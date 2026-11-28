@@ -264,8 +264,8 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 			uint256[] memory outcomes = new uint256[](1);
 			outcomes[0] = outcomeIndex;
 			zoltar.splitMigrationRep(sourceUniverseId, source.liveAttoRep, outcomes);
-		} else if (address(zoltar.getRepToken(childUniverseId)) == address(0))
-			zoltar.deployChild(sourceUniverseId, outcomeIndex);
+		}
+		// The fork coordinator prepares the branch, which deploys the child REP token, before creating a child book.
 		books[childUniverseId] = Book({liveAttoRep: source.liveAttoRep, finalAttoRep: 0, questionRoot: source.questionRoot, finalityRoot: source.finalityRoot, frozenRoot: source.frozenRoot, timestamp: source.timestamp, exists: true, isSealed: false, minimumFinalAfter: source.timestamp, finalizedRepPrefix: source.finalizedRepPrefix});
 		(, uint256 forkQuestionId, , , ) = zoltar.universes(sourceUniverseId);
 		(Question memory fixedQuestion, bool alreadyFinal) = _question(childUniverseId, forkQuestionId);

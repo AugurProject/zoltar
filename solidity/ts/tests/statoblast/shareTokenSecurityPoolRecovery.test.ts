@@ -158,4 +158,40 @@ describe('Statoblast: independent security pool share recovery rights', () => {
 		await expect(owner.writeContract({ abi: tokenArtifact.abi, address: token, functionName: 'consumeSecurityPoolRecoveryCompleteSets', args: [0n, owner.account.address, 1n] })).rejects.toThrow('Recovery requires unclaimed complete sets')
 		await expect(owner.writeContract({ abi: tokenArtifact.abi, address: token, functionName: 'migrate', args: [1n, [1n]] })).rejects.toThrow('ShareToken has no new shares to migrate')
 	})
+
+	test('maximum outcome supply tracks the largest branch outcome and unknown or unforked sources carry no recovery rights', async () => {
+		const ethereum = getAnvilWindowEthereum()
+		const owner = createWriteClient(ethereum, TEST_ADDRESSES[0])
+		await setupTestAccounts(ethereum)
+		await ensureZoltarDeployed(owner)
+		const { question, source, token } = await deployRecoverySource(owner, 'maximum outcome supply')
+		const target = { abi: tokenArtifact.abi, address: token }
+		const send = async (call: Parameters<typeof owner.writeContract>[0]) => await writeContractAndWait(owner, () => owner.writeContract(call))
+		const maximumSupply = async (universe: bigint) => await owner.readContract({ ...target, functionName: 'maximumOutcomeSupply', args: [universe] })
+		const recoveryEligible = async (universe: bigint) => await owner.readContract({ ...target, functionName: 'isSecurityPoolRecoveryEligible', args: [universe] })
+		await send({ ...target, functionName: 'authorize', args: [source] })
+		await send({ ...target, functionName: 'mintCompleteSets', args: [0n, owner.account.address, 10n] })
+		expect(await maximumSupply(0n)).toBe(10n)
+		expect(await recoveryEligible(0n)).toBe(false)
+		expect(await recoveryEligible(12345n)).toBe(false)
+		await approveToken(owner, getRepTokenAddress(0n), getZoltarAddress())
+		await forkUniverse(owner, 0n, question)
+		const childIds: bigint[] = []
+		for (const outcome of [1n, 2n]) {
+			const universe = BigInt.asUintN(248, BigInt(keccak256(encodeAbiParameters([{ type: 'uint248' }, { type: 'uint256' }], [0n, outcome]))))
+			childIds.push(universe)
+			const child = await deployContract(owner, encodeDeployData({ abi: poolArtifact.abi, bytecode: `0x${poolArtifact.evm.bytecode.object}`, args: [token, universe, source, owner.account.address] }))
+			await send({ ...target, functionName: 'authorize', args: [child] })
+		}
+		const [yesBranch, noBranch] = childIds
+		if (yesBranch === undefined || noBranch === undefined) throw new Error('Missing child universe')
+		expect(await recoveryEligible(0n)).toBe(true)
+		// Migrating a single source outcome leaves that outcome as the only, and so the largest, branch supply.
+		await send({ ...target, functionName: 'migrate', args: [2n, [1n]] })
+		expect(await owner.readContract({ ...target, functionName: 'totalSupplyForOutcome', args: [yesBranch, 0] })).toBe(0n)
+		expect(await maximumSupply(yesBranch)).toBe(10n)
+		await send({ ...target, functionName: 'migrate', args: [1n, [2n]] })
+		expect(await owner.readContract({ ...target, functionName: 'totalSupplyForOutcome', args: [noBranch, 0] })).toBe(0n)
+		expect(await maximumSupply(noBranch)).toBe(10n)
+	})
 })

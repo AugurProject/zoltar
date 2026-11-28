@@ -76,8 +76,6 @@ contract EscalationGameProofVerifier {
 				cumulativeAmountAttoRep < rewardEligibleCapAttoRep ? cumulativeAmountAttoRep : rewardEligibleCapAttoRep;
 			uint256 rewardEligibleDepositAttoRep =
 				eligibleEndAttoRep > depositStartAttoRep ? eligibleEndAttoRep - depositStartAttoRep : 0;
-			if (rewardEligibleDepositAttoRep > depositAmountAttoRep)
-				rewardEligibleDepositAttoRep = depositAmountAttoRep;
 			uint256 rewardAttoRep =
 				(rewardEligibleDepositAttoRep *
 					((bindingCapitalAttoRep * Constants.ESCALATION_REWARD_NUMERATOR) /

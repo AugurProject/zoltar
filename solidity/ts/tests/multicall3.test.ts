@@ -82,6 +82,34 @@ describe('Multicall3', () => {
 		assert.strictEqual(chainId, 1n, 'test chain id mismatch')
 	})
 
+	test('block-aware aggregate variants and getLastBlockHash report the executing block', async () => {
+		const multicall = await deployMulticall()
+		const abi = statoblast_Multicall3_Multicall3.abi
+		const getBlockNumberCall = { callData: encodeFunctionData({ abi, functionName: 'getBlockNumber', args: [] }), target: multicall }
+		const failingCall = { callData: '0xdeadbeef' as Hex, target: multicall }
+
+		const [tryBlockNumber, tryBlockHash, tryResults] = await client.readContract({ abi, address: multicall, functionName: 'tryBlockAndAggregate', args: [false, [getBlockNumberCall, failingCall]] })
+		const executingBlockNumber = await client.readContract({ abi, address: multicall, functionName: 'getBlockNumber', args: [] })
+		assert.strictEqual(tryBlockNumber, executingBlockNumber, 'tryBlockAndAggregate must report the executing block number')
+		assert.strictEqual(tryBlockHash, `0x${'00'.repeat(32)}`, 'blockhash of the executing block is zero')
+		assert.strictEqual(tryResults.length, 2, 'tryBlockAndAggregate must return one result per call')
+		assert.strictEqual(tryResults[0]?.success, true, 'successful subcall must be reported as successful')
+		assert.strictEqual(tryResults[1]?.success, false, 'failing subcall must be reported as failed when failures are allowed')
+
+		const [blockNumber, blockHash, results] = await client.readContract({ abi, address: multicall, functionName: 'blockAndAggregate', args: [[getBlockNumberCall]] })
+		assert.strictEqual(blockNumber, executingBlockNumber, 'blockAndAggregate must report the executing block number')
+		assert.strictEqual(blockHash, `0x${'00'.repeat(32)}`, 'blockhash of the executing block is zero')
+		assert.strictEqual(results[0]?.success, true, 'blockAndAggregate subcall must succeed')
+
+		const lastBlockHash = await client.readContract({ abi, address: multicall, functionName: 'getLastBlockHash', args: [] })
+		const previousBlock = await client.getBlock({ blockNumber: executingBlockNumber - 1n })
+		assert.strictEqual(lastBlockHash, previousBlock.hash, 'getLastBlockHash must return the hash of the block before the executing block')
+
+		await executeCall(multicall, encodeFunctionData({ abi, functionName: 'getLastBlockHash', args: [] }))
+		await executeCall(multicall, encodeFunctionData({ abi, functionName: 'tryBlockAndAggregate', args: [false, [getBlockNumberCall, failingCall]] }))
+		await executeCall(multicall, encodeFunctionData({ abi, functionName: 'blockAndAggregate', args: [[getBlockNumberCall]] }))
+	})
+
 	test('every required-success aggregate variant exposes the canonical call failure', async () => {
 		const multicall = await deployMulticall()
 		const abi = statoblast_Multicall3_Multicall3.abi

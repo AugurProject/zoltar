@@ -27,6 +27,20 @@ describe('WETH9 failure guards', () => {
 		await setupTestAccounts(mockWindow)
 	})
 
+	test('totalSupply tracks the ETH collateral held by the contract', async () => {
+		const weth = await deployWeth()
+		const totalSupply = async () => await client.readContract({ abi, address: weth, functionName: 'totalSupply', args: [] })
+		assert.strictEqual(await totalSupply(), 0n, 'fresh WETH must report zero supply')
+
+		await writeContractAndWait(client, () => client.writeContract({ abi, address: weth, functionName: 'deposit', args: [], value: 5n }))
+		await writeContractAndWait(operatorClient, () => operatorClient.writeContract({ abi, address: weth, functionName: 'deposit', args: [], value: 3n }))
+		assert.strictEqual(await totalSupply(), 8n, 'deposits must increase the supply')
+
+		await writeContractAndWait(client, () => client.writeContract({ abi, address: weth, functionName: 'withdraw', args: [2n] }))
+		assert.strictEqual(await totalSupply(), 6n, 'withdrawals must decrease the supply')
+		assert.strictEqual(await totalSupply(), await client.getBalance({ address: weth }), 'supply must equal the ETH collateral')
+	})
+
 	test('withdraw and direct transfer reject amounts above the caller balance without changing state', async () => {
 		const weth = await deployWeth()
 

@@ -859,6 +859,20 @@ describe('Statoblast: exact shared commitment and retirement index', () => {
 		await expect(cure(exit, 50n * unit)).rejects.toThrow('Position is not live')
 	})
 
+	test('a cure removes a position with no REP backing entirely and frees no REP', async () => {
+		const unit = 10n ** 18n
+		const unbacked = await create(0n, 40n * unit, unit)
+		const backed = await create(105n * unit, 100n * unit, unit)
+		const args = [unbacked, 2n * unit, 10_500n, 10n * unit, 0n, 0n, false] as const
+		const { result } = await client.simulateContract({ abi: artifact.abi, address, functionName: 'cure', args, account: harness })
+		expect(result).toMatchObject({ removed: 40n * unit, freedRep: 0n, settled: true })
+		await writeContractAndWait(client, () => client.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'cure', args }))
+		expect(await account(unbacked)).toMatchObject({ rep: 0n, commitment: 0n })
+		expect(await account(backed)).toMatchObject({ rep: 105n * unit, commitment: 100n * unit })
+		expect(await totals()).toEqual([105n * unit, 100n * unit])
+		await validate()
+	})
+
 	test('cohort moves and partial takeovers retain source distress while retired positions have no clock', async () => {
 		const source = await create(100n, 10n, 10n)
 		await observe(11n)
