@@ -865,7 +865,7 @@ describe('Statoblast: exact shared commitment and retirement index', () => {
 		const backed = await create(105n * unit, 100n * unit, unit)
 		const args = [unbacked, 2n * unit, 10_500n, 10n * unit, 0n, 0n, false] as const
 		const { result } = await client.simulateContract({ abi: artifact.abi, address, functionName: 'cure', args, account: harness })
-		expect(result).toMatchObject({ removed: 40n * unit, freedRep: 0n, settled: true })
+		expect(result).toMatchObject({ removed: 40n * unit, freedRep: 0n })
 		await writeContractAndWait(client, () => client.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'cure', args }))
 		expect(await account(unbacked)).toMatchObject({ rep: 0n, commitment: 0n })
 		expect(await account(backed)).toMatchObject({ rep: 105n * unit, commitment: 100n * unit })

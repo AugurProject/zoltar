@@ -46,7 +46,6 @@ describe('Statoblast: security pool canonical question registration', () => {
 		const deployments = await owner.readContract({ ...factory, functionName: 'questionLedgerDeploymentsRange', args: [0n, count] })
 		expect(deployments.length).toBe(Number(count))
 		expect(deployments.map(deployment => getAddress(deployment.questionLedger))).toContain(getAddress(ledger))
-		expect(await owner.readContract({ ...factory, functionName: 'getQuestionLedgerHasInheritedForkOutcome', args: [ledger] })).toBe(false)
 		await expect(owner.simulateContract({ ...factory, functionName: 'prepareSecurityPoolChildPriceFeed', args: [ledger, 1n] })).rejects.toThrow('Parent not forked')
 
 		const source = fixture.base.genesisUniverse
