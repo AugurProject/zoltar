@@ -992,7 +992,7 @@ productWorkflow('trading-liquidity', 'trading', '#/markets?simulate=1&genesis=no
 	const [yes, invalid] = await Promise.all([lookupToken('yesTokenId'), lookupToken('invalidTokenId')])
 	const shares = (id: bigint) => readBrowserContract(driver, shareToken, encodeFunctionData({ abi: shareTokenAbi, functionName: 'balanceOf', args: [getAddress(`0x${account}`), id] })).then(BigInt)
 	const [yesBefore, invalidBefore] = await Promise.all([shares(yes), shares(invalid)])
-	const [yesReserve, noReserve] = decodeFunctionResult({ abi: pairAbi, functionName: 'getEffectiveReserves', data: await readBrowserContract(driver, pair, encodeFunctionData({ abi: pairAbi, functionName: 'getEffectiveReserves' })) })
+	const [yesReserve, noReserve] = decodeFunctionResult({ abi: pairAbi, functionName: 'getReserves', data: await readBrowserContract(driver, pair, encodeFunctionData({ abi: pairAbi, functionName: 'getReserves' })) })
 	const fee = decodeFunctionResult({ abi: pairAbi, functionName: 'feeBps', data: await readBrowserContract(driver, pair, encodeFunctionData({ abi: pairAbi, functionName: 'feeBps' })) })
 	expect(
 		await driver.evaluate(`(() => {

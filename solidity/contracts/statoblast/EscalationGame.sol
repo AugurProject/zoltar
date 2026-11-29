@@ -41,7 +41,7 @@ contract EscalationGame is EscalationGameSettlement {
 		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.resumeFromFork, ()));
 	}
 
-	function previewDepositOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep) external view returns (uint256 acceptedAmountAttoRep, uint256 resultingCumulativeAmountAttoRep) {
+	function previewDepositOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep) public view returns (uint256 acceptedAmountAttoRep, uint256 resultingCumulativeAmountAttoRep) {
 		// Keep one reason for this read-only quote path so the size-constrained game
 		// can retain the state-changing paths' more specific failure reasons.
 		// Deposits close once the curve passes the median and a provisional leader exists.
@@ -55,7 +55,7 @@ contract EscalationGame is EscalationGameSettlement {
 
 	/// @notice Quote a reply that must lead, or complete the non-decision threshold.
 	function previewLeadingDepositOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep) external view returns (uint256 accepted, uint256 cumulative) {
-		(accepted, cumulative) = this.previewDepositOnOutcome(outcome, maximumDepositAttoRep);
+		(accepted, cumulative) = previewDepositOnOutcome(outcome, maximumDepositAttoRep);
 		for (uint8 index = 0; index < 3; index++) {
 			if (index != uint8(outcome))
 				require(cumulative > outcomeState[index].balanceAttoRep || cumulative == nonDecisionThresholdAttoRep, 'Deposit does not lead');

@@ -116,8 +116,7 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalState {
 			id = commitmentIndex.create(_capitalOwner(), rep, commitment, maxPrice);
 			owner.positionId = id;
 		} else {
-			commitmentIndex.replace(id, rep, commitment, maxPrice);
-			if (maxPrice >= liquidationPrice) commitmentIndex.clearLiquidation(id);
+			_replaceAndClear(id, rep, commitment, maxPrice);
 		}
 		// Keeping the commitment adds no exposure.
 		if (!useReport && commitment > old.commitment) feed.validateExposure();
@@ -143,9 +142,8 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalState {
 			uint256 multiplier = host.securityMultiplierBps();
 			require(pledged <= position.rep && position.rep - pledged >= _requiredRep(host, position.commitment, _target(owner), multiplier), 'Owner collateral too low');
 			uint256 maxPrice = _maximumHealthyPrice(position.rep - pledged, position.commitment, multiplier);
-			commitmentIndex.replace(owner.positionId, position.rep - pledged, position.commitment, maxPrice);
-			if (position.commitment == 0 || maxPrice >= liquidationPrice)
-				commitmentIndex.clearLiquidation(owner.positionId);
+			// A zero commitment prices at the maximum, so it also clears the liquidation.
+			_replaceAndClear(owner.positionId, position.rep - pledged, position.commitment, maxPrice);
 		}
 		host.repToken().safeTransfer(recipient, amount);
 		emit PrincipalWithdrawn(_capitalOwner(), recipient, amount);
@@ -170,11 +168,7 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalState {
 		ICapitalLifecycleHost host = ICapitalLifecycleHost(address(this));
 		SecurityPoolCommitmentIndex.Cure memory result = commitmentIndex.cure(id, liquidationPrice, host.securityMultiplierBps(), host.minimumCommitmentAttoEth(), demandAttoEth, target, ownerExit);
 		removed = result.removed;
-		if (removed != 0) {
-			owners[result.owner].account.freeAttoRep += result.freedRep;
-			totalFreeAttoRep += result.freedRep;
-			emit CommitmentCured(id, removed);
-		}
+		_recordCure(id, result);
 	}
 
 	function takeOver(uint96 id, uint256 commitment, uint256 minimumTakeoverReward, uint256 maximumOwnRep, TakeoverBounds calldata bounds, bool enforceBounds) external onlyDelegateCall returns (uint96 receiverId) {
@@ -190,11 +184,7 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalState {
 			uint256 debit
 		) = commitmentIndex.takeover(id, repairAuctionCohort.positionId, receiverOwner, commitment, minimumCommitmentAttoEth, demandAttoEth, liquidationPrice, conservativePrice, securityMultiplierBps);
 		require(takeoverReward >= minimumTakeoverReward, 'Takeover reward below minimum');
-		if (cured.removed != 0) {
-			owners[cured.owner].account.freeAttoRep += cured.freedRep;
-			totalFreeAttoRep += cured.freedRep;
-			emit CommitmentCured(id, cured.removed);
-		}
+		_recordCure(id, cured);
 		// A cure that alone repairs the source leaves nothing to take over.
 		if (repaired == 0) return 0;
 		commitment = repaired;
@@ -251,8 +241,7 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalState {
 		// Balanced transfer preserved a closed cohort's commitment. This replacement only
 		// adjusts collateral and therefore cannot refill that cohort.
 		uint256 maxPrice = _maximumHealthyPrice(receiverPrincipalAttoRep, receiverCommitmentAttoEth, multiplier);
-		commitmentIndex.replace(receiverId, receiverPrincipalAttoRep, receiverCommitmentAttoEth, maxPrice);
-		if (maxPrice >= liquidationPrice) commitmentIndex.clearLiquidation(receiverId);
+		_replaceAndClear(receiverId, receiverPrincipalAttoRep, receiverCommitmentAttoEth, maxPrice);
 	}
 
 	function exportChoice(address owner) external onlyDelegateCall returns (ChoicePosition memory choice, uint256 target) {
@@ -300,8 +289,18 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalState {
 		if (frozenBackingAttoRep != 0)
 			ICapitalLifecycleHost(address(this)).repToken().safeTransfer(_capitalOwner(), frozenBackingAttoRep);
 	}
+	function _recordCure(uint96 id, SecurityPoolCommitmentIndex.Cure memory result) private {
+		if (result.removed == 0) return;
+		owners[result.owner].account.freeAttoRep += result.freedRep;
+		totalFreeAttoRep += result.freedRep;
+		emit CommitmentCured(id, result.removed);
+	}
+	function _replaceAndClear(uint96 id, uint256 rep, uint256 commitment, uint256 maxPrice) private {
+		commitmentIndex.replace(id, rep, commitment, maxPrice);
+		if (maxPrice >= liquidationPrice) commitmentIndex.clearLiquidation(id);
+	}
 	function _requireOpen(ICapitalLifecycleHost host) private view {
-		require(!importing && host.zoltar().getForkTime(host.universeId()) == 0 && !frozen, 'Capital universe inactive');
+		require(!importing && host.zoltar().getForkTime(host.universeId()) == 0, 'Capital universe inactive');
 	}
 	function _requiredRep(ICapitalLifecycleHost host, uint256 commitment, uint256 health, uint256 multiplier) private view returns (uint256) {
 		return

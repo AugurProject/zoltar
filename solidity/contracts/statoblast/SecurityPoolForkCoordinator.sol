@@ -430,9 +430,7 @@ contract SecurityPoolForkCoordinator {
 		ISecurityPoolRecoveryShares(address(pool.shareToken())).consumeSecurityPoolRecoveryCompleteSets(source, msg.sender, shares);
 		cash = _recordRecovery(source, questionId, question, shares);
 		uint256 premiumCash = ISecurityPoolForkServices(securityPool.services()).recoverPremiumCash(source, questionId, shares, msg.sender);
-		if (cash != 0) {
-			Collateral.send(ICollateralConfig(address(securityPool)).collateralToken(), msg.sender, cash);
-		}
+		Collateral.send(ICollateralConfig(address(securityPool)).collateralToken(), msg.sender, cash);
 		emit NeutralCashRecovered(source, questionId, msg.sender, shares, cash);
 		// Premium cash is transferred by Services; include it only after paying the settlement subtotal.
 		cash += premiumCash;

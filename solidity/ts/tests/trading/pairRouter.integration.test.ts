@@ -514,7 +514,7 @@ describe('factory, pair, and router integration', () => {
 			const donation = index % 5n === 0n ? 1n : 0n
 			await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'mint', args: [account, inputId, amount + donation] }))
 			if (donation > 0n) await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'safeTransferFrom', args: [account, pair, inputId, donation, '0x'] }))
-			const before = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'getEffectiveReserves' })
+			const before = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'getReserves' })
 			await writeContractAndWait(client, () => client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'swapExactInput', args: [yesForNo, amount, 1n, account, NO_DEADLINE] }))
 			const after = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'getReserves' })
 			expect(after[0] * after[1]).toBeGreaterThanOrEqual(before[0] * before[1])
@@ -566,17 +566,17 @@ describe('factory, pair, and router integration', () => {
 		for (const yesForNo of [true, false] as const) {
 			const inputOutcome = yesForNo ? 1n : 2n
 			await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'mint', args: [account, (universe << 8n) | inputOutcome, 20n * rate] }))
-			const before = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'getEffectiveReserves' })
+			const before = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'getReserves' })
 			await writeContractAndWait(client, () => client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'swapExactInput', args: [yesForNo, 20n * rate, 1n, account, NO_DEADLINE] }))
-			const after = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'getEffectiveReserves' })
+			const after = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'getReserves' })
 			expect(after[0] * after[1]).toBeGreaterThanOrEqual(before[0] * before[1])
 		}
 		for (const yesForNo of [true, false] as const) {
 			const inputOutcome = yesForNo ? 1n : 2n
 			await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'mint', args: [account, (universe << 8n) | inputOutcome, 100n * rate] }))
-			const before = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'getEffectiveReserves' })
+			const before = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'getReserves' })
 			await writeContractAndWait(client, () => client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'swapExactOutput', args: [yesForNo, 10n * rate, 100n * rate, account, NO_DEADLINE] }))
-			const after = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'getEffectiveReserves' })
+			const after = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'getReserves' })
 			expect(after[0] * after[1]).toBeGreaterThanOrEqual(before[0] * before[1])
 		}
 	})

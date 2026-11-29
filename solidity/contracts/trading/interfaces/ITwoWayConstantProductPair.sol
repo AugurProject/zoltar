@@ -40,7 +40,6 @@ interface ITwoWayConstantProductPair {
 	function transferFrom(address sender, address recipient, uint256 amount) external returns (bool);
 	function permit(address owner, address spender, uint256 value, uint256 deadline, uint8 v, bytes32 r, bytes32 s) external;
 	function getReserves() external view returns (uint256 yesReserve, uint256 noReserve);
-	function getEffectiveReserves() external view returns (uint256 yesReserve, uint256 noReserve);
 	function tradingStatus() external view returns (TradingStatus status);
 	function quoteExactInput(bool yesForNo, uint256 amountIn) external view returns (uint256 amountOut, uint256 feeAmount);
 	function quoteExactOutput(bool yesForNo, uint256 amountOut) external view returns (uint256 amountIn, uint256 feeAmount);

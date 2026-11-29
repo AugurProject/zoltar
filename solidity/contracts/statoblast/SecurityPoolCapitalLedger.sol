@@ -167,7 +167,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 				: conservativePrice;
 	}
 	function _requireOpen() private view {
-		require(!importing && zoltar.getForkTime(universeId()) == 0 && !frozen, 'Capital universe inactive');
+		require(!importing && zoltar.getForkTime(universeId()) == 0, 'Capital universe inactive');
 	}
 	function _requireFresh() private view {
 		require(isPriceValid(), 'Capital price stale');
@@ -273,7 +273,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		if (id == 0) return;
 		SecurityPoolCommitmentIndex.Account memory pending = commitmentIndex.accountOf(id);
 		if (pending.batch == 0 || pending.commitment == 0) return;
-		if (!isPriceValid() || frozen || zoltar.getForkTime(universeId()) != 0) return;
+		if (!isPriceValid() || zoltar.getForkTime(universeId()) != 0) return;
 		SecurityPoolCommitmentIndex.Retirement memory result = commitmentIndex.retire(conservativePrice, demandAttoEth, id);
 		retirementCashAttoRep += result.rep;
 		if (result.boundaryPositionId != 0) {
@@ -358,9 +358,10 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	/// new provider's jackpot, and no shared pot exists to receive it. Burn it.
 	function _serviceIncome(uint256 ethAmount, uint256 repAmount) private {
 		if (ethAmount == 0 && repAmount == 0) return;
-		if (repAmount != 0) zoltar.burnRep(universeId(), repAmount);
 		pendingBurnCash += ethAmount;
-		if (repAmount != 0) emit UnassignedFeesBurned(0, repAmount);
+		if (repAmount == 0) return;
+		zoltar.burnRep(universeId(), repAmount);
+		emit UnassignedFeesBurned(0, repAmount);
 	}
 
 	/// @notice Flush quarantined collateral independently of REP operations.
@@ -474,12 +475,9 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	function liquidationStarted(uint96 id) public view returns (uint48 started) {
 		return commitmentIndex.liquidationStarted(id);
 	}
-	function _clearHealthyLiquidation(uint96 id, uint256 commitment, uint256 maxPrice) private {
-		if (commitment == 0 || (isPriceValid() && maxPrice >= liquidationPrice)) commitmentIndex.clearLiquidation(id);
-	}
 	function _replace(uint96 id, uint256 rep, uint256 commitment) private {
 		uint256 maxPrice = _maximumHealthyPrice(rep, commitment, securityMultiplierBps);
 		commitmentIndex.replace(id, rep, commitment, maxPrice);
-		_clearHealthyLiquidation(id, commitment, maxPrice);
+		if (commitment == 0 || (isPriceValid() && maxPrice >= liquidationPrice)) commitmentIndex.clearLiquidation(id);
 	}
 }

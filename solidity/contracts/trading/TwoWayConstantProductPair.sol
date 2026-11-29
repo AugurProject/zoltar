@@ -89,13 +89,9 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 		emit PredeploymentSharesQuarantined(invalidAmount, yesAmount, noAmount);
 	}
 
-	function getReserves() external view returns (uint256, uint256) {
-		return _effectiveReserves();
-	}
-
 	/// @dev Every share inflow passes `onERC1155Received`, which rejects INVALID, so the
 	/// whole YES and NO balances are the effective reserves.
-	function getEffectiveReserves() external view returns (uint256, uint256) {
+	function getReserves() external view returns (uint256, uint256) {
 		return _effectiveReserves();
 	}
 
@@ -196,8 +192,8 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 		uint256 tokenOut = yesForNo ? noTokenId : yesTokenId;
 		shareToken.safeTransferFrom(msg.sender, address(this), tokenIn, amountIn, '');
 		shareToken.safeTransferFrom(address(this), recipient, tokenOut, amountOut, '');
-		_checkReserves(yesForNo ? yesReserve + amountIn : yesReserve - amountOut, yesForNo ? noReserve - amountOut : noReserve + amountIn);
-		emit Swap({sender: msg.sender, recipient: recipient, yesForNo: yesForNo, exactOutput: exactOutput, amountIn: amountIn, amountOut: amountOut, feeAmount: feeAmount, resultingYesReserve: _yesBalance(), resultingNoReserve: _noBalance()});
+		(uint256 yesBalance, uint256 noBalance) = _checkReserves(yesForNo ? yesReserve + amountIn : yesReserve - amountOut, yesForNo ? noReserve - amountOut : noReserve + amountIn);
+		emit Swap({sender: msg.sender, recipient: recipient, yesForNo: yesForNo, exactOutput: exactOutput, amountIn: amountIn, amountOut: amountOut, feeAmount: feeAmount, resultingYesReserve: yesBalance, resultingNoReserve: noBalance});
 	}
 
 	function sync() external nonReentrant {
@@ -256,8 +252,8 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 		return (_yesBalance(), _noBalance());
 	}
 
-	function _checkReserves(uint256 minimumYes, uint256 minimumNo) private {
-		(uint256 yesBalance, uint256 noBalance) = _effectiveReserves();
+	function _checkReserves(uint256 minimumYes, uint256 minimumNo) private returns (uint256 yesBalance, uint256 noBalance) {
+		(yesBalance, noBalance) = _effectiveReserves();
 		require(yesBalance >= minimumYes && noBalance >= minimumNo, 'Balance below expected');
 		emit Sync(yesBalance, noBalance);
 	}

@@ -102,7 +102,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	/// @notice Opening needs a challenged quote covering the maximum possible
 	/// winning commitments and the fresh REP inventory before any bid is accepted.
 	function open() external nonReentrant {
-		require(!opened && !finalized && block.timestamp < closesAt, 'Collateral repair auction opening unavailable');
+		require(!opened && block.timestamp < closesAt, 'Collateral repair auction opening unavailable');
 		require(closesAt - block.timestamp >= 1 days, 'Collateral repair auction requires one day of bidding');
 		require(securityPool.zoltar().getForkTime(universeId) == 0, 'Collateral repair auction universe forked');
 		require(targetLots != 0 && inventoryAttoRep != 0, 'Collateral repair auction has no saleable lots');

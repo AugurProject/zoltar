@@ -147,10 +147,10 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 		require(sharedPriceFeeds[securityPool][universeId] != address(0), 'Prepare shared child price feed');
 		require(address(parent.shareToken()) == address(shareToken), 'Child share token mismatch');
 		uint256 initialReportPriorityFeeAttoEthPerGas = parent.priceFeed().initialReportPriorityFeeAttoEthPerGas();
-		_reserveQuestionLedger(originId, universeId);
+		bytes32 poolId = _reserveQuestionLedger(originId, universeId);
 		SharedPoolPriceFeed priceFeed = _getOrCreateSharedPriceFeed(securityPool, universeId);
 		questionLedger = deployQuestionLedger(shareToken, parent, priceFeed, universeId, questionId, statoblastSecurityMultiplierBps);
-		_registerQuestionLedger(originId, universeId, questionLedger, securityPool);
+		_registerQuestionLedger(originId, poolId, universeId, questionLedger, securityPool);
 		questionLedger.setStartingParams();
 		_recordQuestionLedgerDeployment(QuestionLedgerDeployment({questionLedger: questionLedger, priceFeed: priceFeed, shareToken: shareToken, parent: parent, universeId: universeId, questionId: questionId, statoblastSecurityMultiplierBps: statoblastSecurityMultiplierBps, initialReportPriorityFeeAttoEthPerGas: initialReportPriorityFeeAttoEthPerGas}));
 	}
@@ -187,11 +187,7 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 
 	/// @notice Deploy in the caller's own namespace; another caller can never add a ledger to it.
 	function deploySecurityPoolQuestionLedger(uint248 universeId, uint256 questionId, uint256 statoblastSecurityMultiplierBps, uint256 initialReportPriorityFeeAttoEthPerGas) external returns (IQuestionLedger questionLedger) {
-		return
-			_deployOriginQuestionLedger(msg.sender, universeId, questionId, statoblastSecurityMultiplierBps, initialReportPriorityFeeAttoEthPerGas);
-	}
-
-	function _deployOriginQuestionLedger(address securityPool, uint248 universeId, uint256 questionId, uint256 statoblastSecurityMultiplierBps, uint256 initialReportPriorityFeeAttoEthPerGas) private returns (IQuestionLedger questionLedger) {
+		address securityPool = msg.sender;
 		// The caller's security pool namespace prevents another creator from reserving its question identity.
 		require(securityPoolPriorityFees[securityPool] != 0, 'Security pool configuration missing');
 		require(statoblastSecurityMultiplierBps >= SecurityPoolUtils.MINIMUM_SECURITY_MULTIPLIER_BPS, 'Multiplier must be at least 10500 BPS');
@@ -211,7 +207,7 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 		require(address(reputationToken) != address(0x0), 'Universe REP token missing');
 		require(zoltar.getNonDecisionThresholdAttoRep(universeId) > _getInitialEscalationDepositAttoRep(universeId), 'Escalation threshold too low');
 		bytes32 originId = getQuestionOriginId(securityPool, universeId, questionId, statoblastSecurityMultiplierBps, initialReportPriorityFeeAttoEthPerGas);
-		_reserveQuestionLedger(originId, universeId);
+		bytes32 poolId = _reserveQuestionLedger(originId, universeId);
 		require(initialReportPriorityFeeAttoEthPerGas == securityPoolPriorityFees[securityPool], 'Security pool configuration mismatch');
 		SharedPoolPriceFeed priceFeed = _getOrCreateSharedPriceFeed(securityPool, universeId);
 
@@ -219,21 +215,20 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 		IShareToken shareToken = shareTokenFactory.deployShareToken(originId, questionId);
 		questionLedger = deployQuestionLedger(shareToken, IQuestionLedger(payable(address(0))), priceFeed, universeId, questionId, statoblastSecurityMultiplierBps);
 
-		_registerQuestionLedger(originId, universeId, questionLedger, securityPool);
+		_registerQuestionLedger(originId, poolId, universeId, questionLedger, securityPool);
 		questionLedger.setStartingParams();
 		shareToken.authorize(questionLedger);
 		_recordQuestionLedgerDeployment(QuestionLedgerDeployment({questionLedger: questionLedger, priceFeed: priceFeed, shareToken: shareToken, parent: IQuestionLedger(payable(address(0))), universeId: universeId, questionId: questionId, statoblastSecurityMultiplierBps: statoblastSecurityMultiplierBps, initialReportPriorityFeeAttoEthPerGas: initialReportPriorityFeeAttoEthPerGas}));
 	}
 
-	function _reserveQuestionLedger(bytes32 originId, uint248 universeId) private {
-		bytes32 poolId = getQuestionLedgerId(originId, universeId);
+	function _reserveQuestionLedger(bytes32 originId, uint248 universeId) private returns (bytes32 poolId) {
+		poolId = getQuestionLedgerId(originId, universeId);
 		require(!questionLedgerRegistrations[poolId].claimed, 'Question ledger origin and universe already claimed');
 		questionLedgerRegistrations[poolId].claimed = true;
 	}
 
-	function _registerQuestionLedger(bytes32 originId, uint248 universeId, IQuestionLedger questionLedger, address securityPool) private {
-		bytes32 poolId = getQuestionLedgerId(originId, universeId);
-		require(address(questionLedgerRegistrations[poolId].pool) == address(0x0), 'Pool already registered');
+	/// @dev Only a reservation that just claimed `poolId` reaches this, so no ledger is registered yet.
+	function _registerQuestionLedger(bytes32 originId, bytes32 poolId, uint248 universeId, IQuestionLedger questionLedger, address securityPool) private {
 		questionLedgerRegistrations[poolId].pool = questionLedger;
 		questionLedgerMetadata[questionLedger] = QuestionLedgerMetadata({originId: originId, securityPool: securityPool});
 		emit QuestionLedgerRegistered(originId, poolId, universeId, questionLedger);
