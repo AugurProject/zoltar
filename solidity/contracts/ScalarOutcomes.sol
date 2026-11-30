@@ -90,16 +90,13 @@ library ScalarOutcomes {
 		uint256 fractionalPart = absoluteValue % base;
 		string memory integerString = DecimalStrings.toString(integerPart);
 		if (fractionalPart == 0) return isNegative ? string.concat('-', integerString) : integerString;
-		bytes memory fractionalBytes = bytes(zeroPadLeft(DecimalStrings.toString(fractionalPart), decimals));
-		uint256 trimIndex = fractionalBytes.length;
-		while (trimIndex > 0 && fractionalBytes[trimIndex - 1] == bytes1('0')) {
-			trimIndex--;
+		// Strip trailing zeros before padding; fractionalPart is nonzero and below 10 ** decimals, so width stays positive.
+		uint256 width = decimals;
+		while (fractionalPart % 10 == 0) {
+			fractionalPart /= 10;
+			width--;
 		}
-		bytes memory trimmed = new bytes(trimIndex);
-		for (uint256 index = 0; index < trimIndex; index++) {
-			trimmed[index] = fractionalBytes[index];
-		}
-		string memory result = string.concat(integerString, '.', string(trimmed));
+		string memory result = string.concat(integerString, '.', zeroPadLeft(DecimalStrings.toString(fractionalPart), width));
 		return isNegative ? string.concat('-', result) : result;
 	}
 

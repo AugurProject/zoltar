@@ -9,7 +9,6 @@ library TwoWayConstantProductMath {
 	function quoteExactInput(uint256 reserveIn, uint256 reserveOut, uint256 amountIn, uint256 feeBps) internal pure returns (uint256 amountOut, uint256 feeAmount) {
 		require(reserveIn > 0 && reserveOut > 0, 'Empty reserves');
 		require(amountIn > 0, 'Input is zero');
-		require(feeBps < BPS_DENOMINATOR, 'Invalid fee');
 		uint256 netInput = Math.mulDiv(amountIn, BPS_DENOMINATOR - feeBps, BPS_DENOMINATOR);
 		require(netInput > 0, 'Net input is zero');
 		amountOut = _ratioOfSum(reserveOut, netInput, reserveIn);
@@ -21,7 +20,6 @@ library TwoWayConstantProductMath {
 	function quoteExactOutput(uint256 reserveIn, uint256 reserveOut, uint256 amountOut, uint256 feeBps) internal pure returns (uint256 amountIn, uint256 feeAmount) {
 		require(reserveIn > 0 && reserveOut > 0, 'Empty reserves');
 		require(amountOut > 0 && amountOut < reserveOut, 'Invalid output');
-		require(feeBps < BPS_DENOMINATOR, 'Invalid fee');
 		uint256 netInput = Math.mulDiv(reserveIn, amountOut, reserveOut - amountOut, Math.Rounding.Ceil);
 		amountIn = Math.mulDiv(netInput, BPS_DENOMINATOR, BPS_DENOMINATOR - feeBps, Math.Rounding.Ceil);
 		feeAmount = amountIn - netInput;

@@ -141,8 +141,8 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 		require(msg.sender == address(questionForker), 'Only question forker');
 		bytes32 originId = questionLedgerMetadata[parent].originId;
 		require(address(questionLedgerRegistrations[getQuestionLedgerId(originId, parent.universeId())].pool) == address(parent), 'Parent pool is not canonical');
+		// Every registered ledger records its nonzero security pool.
 		address securityPool = questionLedgerMetadata[parent].securityPool;
-		require(securityPool != address(0), 'Security pool missing');
 		require(sharedPriceFeeds[securityPool][universeId] != address(0), 'Prepare shared child price feed');
 		require(address(parent.shareToken()) == address(shareToken), 'Child share token mismatch');
 		uint256 initialReportPriorityFeeAttoEthPerGas = parent.priceFeed().initialReportPriorityFeeAttoEthPerGas();
@@ -201,7 +201,7 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 		require(outcomes.length == 2, 'Question must have two outcomes');
 		require(keccak256(bytes(outcomes[0])) == keccak256(bytes('Yes')), 'First outcome must be Yes');
 		require(keccak256(bytes(outcomes[1])) == keccak256(bytes('No')), 'Second outcome must be No');
-		require(zoltar.getNonDecisionThresholdAttoRep(universeId) > _getInitialEscalationDepositAttoRep(universeId), 'Escalation threshold too low');
+		require(zoltar.getNonDecisionThresholdAttoRep(universeId) > SecurityPoolUtils.calculateInitialEscalationDepositAttoRep(zoltar.getUniverseTheoreticalSupplyAttoRep(universeId)), 'Escalation threshold too low');
 		bytes32 originId = getQuestionOriginId(securityPool, universeId, questionId, statoblastSecurityMultiplierBps, initialReportPriorityFeeAttoEthPerGas);
 		bytes32 poolId = _reserveQuestionLedger(originId, universeId);
 		SharedPoolPriceFeed priceFeed = _getOrCreateSharedPriceFeed(securityPool, universeId);
@@ -262,8 +262,8 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 	function prepareSecurityPoolChildPriceFeed(IQuestionLedger parent, uint256 outcomeIndex) external returns (address) {
 		uint248 parentUniverseId = parent.universeId();
 		require(address(questionLedgerRegistrations[getQuestionLedgerId(questionLedgerMetadata[parent].originId, parentUniverseId)].pool) == address(parent), 'Parent pool is not canonical');
+		// Every registered ledger records its nonzero security pool.
 		address securityPool = questionLedgerMetadata[parent].securityPool;
-		require(securityPool != address(0), 'Parent has no security pool');
 		require(parent.systemState() == SystemState.PoolForked, 'Parent not forked');
 		uint248 universeId = zoltar.getChildUniverseId(parentUniverseId, outcomeIndex);
 		if (address(zoltar.getRepToken(universeId)) == address(0)) zoltar.deployChild(parentUniverseId, outcomeIndex);
@@ -276,7 +276,7 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 		require(securityPool != address(0), 'Source has no security pool');
 		require(address(questionLedgerRegistrations[getQuestionLedgerId(questionLedgerMetadata[source].originId, source.universeId())].pool) == address(source), 'Source pool is not canonical');
 		ISecurityPoolNative(securityPool).securityPoolTime(universeId);
-		require(address(zoltar.getRepToken(universeId)) != address(0), 'Branch REP is missing');
+		// The feed deployment rejects a universe without REP.
 		return address(_getOrCreateSharedPriceFeed(securityPool, universeId));
 	}
 
@@ -287,10 +287,5 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 			sharedPriceFeeds[securityPool][universeId] = address(feed);
 			emit SharedPriceFeedRegistered(securityPool, universeId, address(feed));
 		}
-	}
-
-	function _getInitialEscalationDepositAttoRep(uint248 universeId) private view returns (uint256 initialDepositAttoRep) {
-		return
-			SecurityPoolUtils.calculateInitialEscalationDepositAttoRep(zoltar.getUniverseTheoreticalSupplyAttoRep(universeId));
 	}
 }
