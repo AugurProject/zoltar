@@ -46,7 +46,8 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	uint48 private distressRestart;
 	uint256 private observedPrice;
 	mapping(uint64 epoch => uint48 timestamp) private observationTimes;
-	mapping(uint96 positionId => uint48 timestamp) private liquidationRestarts;
+	/// Merge time of a receiver a repair-auction merge made distressed; its auction cannot start before it.
+	mapping(uint96 positionId => uint48 timestamp) private auctionStartFloors;
 	struct Account {
 		address owner;
 		uint96 batch;
@@ -226,7 +227,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 				// Distress first observed at the latest report, auctioned from now.
 				// A stale penalty record must not match that observation.
 				mutation = --observed;
-				liquidationRestarts[receiverId] = CheckedCast.toUint48(block.timestamp);
+				auctionStartFloors[receiverId] = CheckedCast.toUint48(block.timestamp);
 				delete liquidationPenalties[receiverId];
 			}
 			_detach(receiver.batch, receiver.node);
@@ -326,10 +327,10 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		return epoch + 1;
 	}
 	/// @dev The auction starts at the adverse observation, or later when an
-	/// auction merge made a healthy receiver distressed. A restart never outlives
+	/// auction merge made a healthy receiver distressed. A merge floor never outlives
 	/// its liquidation: any later observation is newer than the merge.
 	function _auctionStart(uint96 id, uint64 observation) private view returns (uint48) {
-		return uint48(Math.max(observationTimes[observation], liquidationRestarts[id]));
+		return uint48(Math.max(observationTimes[observation], auctionStartFloors[id]));
 	}
 	function liquidationStarted(uint96 id) public view returns (uint48) {
 		uint64 observation = _distressObservation(id);
