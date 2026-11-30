@@ -3,7 +3,6 @@ pragma solidity 0.8.35;
 
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 import { OraclePriceMath } from './OraclePriceMath.sol';
-import { OPEN_ORACLE_PERCENTAGE_PRECISION } from './OraclePriceTypes.sol';
 
 import { SecurityPoolCapitalState } from './SecurityPoolCapitalState.sol';
 import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from './SecurityPoolCommitmentIndex.sol';
@@ -73,7 +72,6 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalState {
 	/// checkpoints all old-price income before forwarding its canonical feed.
 	function acceptPrice(ICapitalPriceExposure feed, uint256 price, uint48 validUntil) external onlyDelegateCall {
 		uint256 uncertainty = feed.targetPriceErrorForDispute();
-		require(uncertainty < OPEN_ORACLE_PERCENTAGE_PRECISION, 'Invalid oracle uncertainty');
 		acceptedPriceEpoch = feed.acceptedEpoch();
 		acceptedPrice = price;
 		conservativePrice = OraclePriceMath.conservativePrice(price, uncertainty);

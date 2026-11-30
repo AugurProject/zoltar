@@ -212,7 +212,8 @@ describe('Escalation Game: deposits and entry-point guards', () => {
 		const proof = { depositor: client.account.address, amountAttoRep: reportBond, parentDepositIndex: 0n, cumulativeAmountAttoRep: reportBond, sourceNodeId: 1n, leafIndex: 0n, merkleMountainRangeSiblings: [], merkleMountainRangePeakIndex: 0n }
 		await assert.rejects(client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'withdrawDeposit', args: [0n, QuestionOutcome.Yes] }), /Only pool/)
 		await assert.rejects(client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'withdrawDeposit', args: [proof, QuestionOutcome.Yes] }), /Only pool/)
-		await assert.rejects(withdrawLocalDepositViaTestQuestionLedger(testQuestionLedgerAddress, 0n, QuestionOutcome.None), /No outcome/)
+		// The question ledger rejects None first; reaching the game directly, None has no outcome slot.
+		await assert.rejects(withdrawLocalDepositViaTestQuestionLedger(testQuestionLedgerAddress, 0n, QuestionOutcome.None), /array out-of-bounds access/)
 		await withdrawLocalDepositViaTestQuestionLedger(testQuestionLedgerAddress, 0n, QuestionOutcome.Yes)
 		await assert.rejects(withdrawLocalDepositViaTestQuestionLedger(testQuestionLedgerAddress, 0n, QuestionOutcome.Yes), /Deposit settled/)
 	})

@@ -37,8 +37,6 @@ interface ISecurityPoolPurchaseAuthority {
 contract QuestionLedgerDelegate is QuestionLedgerStorage {
 	using SafeERC20Ops for IERC20;
 
-	event QuestionAccountingCheckpoint(AccountingReason reason, uint256 settlementCollateralAttoEth, uint256 shareTokenSupplyAttoShares, uint256 lastSettlementSecurityPoolTime);
-
 	function setStartingParams() external {
 		IQuestionLedger pool = IQuestionLedger(payable(address(this)));
 		require(msg.sender == address(pool.securityPoolFactory()), 'Only factory');
@@ -102,10 +100,6 @@ contract QuestionLedgerDelegate is QuestionLedgerStorage {
 			token.safeApprove(address(zoltar), amountAttoRep);
 		zoltar.burnRep(pool.universeId(), amountAttoRep);
 	}
-
-	event AwaitingForkContinuationSet(bool awaitingForkContinuation);
-	event EscalationGameSet(EscalationGame escalationGame);
-	event CompleteSetCreated(address indexed creator, uint256 settlementCollateralProvidedAttoEth, uint256 completeSetsMintedAttoShares, uint256 resultingShareTokenSupplyAttoShares, uint256 resultingSettlementCollateralAttoEth);
 
 	function createCompleteSet(uint256 cash) external returns (uint256 completeSetsToMintAttoShares) {
 		IQuestionLedger pool = IQuestionLedger(payable(address(this)));

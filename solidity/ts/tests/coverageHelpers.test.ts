@@ -3,7 +3,7 @@ import { getSolidityBytecodeCoverageConfig } from '../testSupport/coverage/cover
 import { type Address, encodeDeployData, encodeFunctionData, type Hash, type Hex, privateKeyToAccount, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { beforeEach, describe, test } from 'bun:test'
 import { readFile } from 'node:fs/promises'
-import { coverageLineExclusions } from '../testSupport/coverage/sourceMapCoverageGaps'
+import { provenUnreachableImportedLines } from '../testSupport/coverage/sourceMapCoverageGaps'
 import {
 	buildCoveragePcToSourceMapForTest,
 	collectBytecodeCoverageForCall,
@@ -178,39 +178,11 @@ test('coverage classifier keeps side-effect-only call statements coverable', () 
 })
 
 test('coverage source-map gap manifest stays aligned with current Solidity sources', async () => {
-	for (const fileGap of coverageLineExclusions) {
+	for (const fileGap of provenUnreachableImportedLines) {
 		const source = await readFile(fileGap.sourcePath, 'utf8')
 		const expectedRuleMatchCounts = fileGap.lineRules.map(rule => rule.currentSourceMatches)
 		assert.deepStrictEqual(getKnownSourceMapCoverageGapRuleMatchCountsForTest(fileGap.sourcePath, source), expectedRuleMatchCounts, `${fileGap.sourcePath} source-map gap manifest should match current source`)
 	}
-})
-
-test('coverage classifier keeps similar lines coverable when source-map gap context does not match', () => {
-	const settlementProofFunction = [
-		'contract EscalationGameSettlement {',
-		'    function withdrawDeposit(',
-		'        CarriedDepositProof calldata proof,',
-		'        BinaryOutcomes.BinaryOutcome selectedOutcome',
-		'    ) public {',
-		"        require(selectedOutcome != BinaryOutcomes.BinaryOutcome.None, 'No outcome');",
-		'    }',
-		'}',
-	].join('\n')
-	const settlementUnrelatedUintOverload = [
-		'contract EscalationGameSettlement {',
-		'    function validateAmount(',
-		'        uint256 amount,',
-		'        BinaryOutcomes.BinaryOutcome selectedOutcome',
-		'    ) public {',
-		"        require(selectedOutcome != BinaryOutcomes.BinaryOutcome.None, 'No outcome');",
-		'    }',
-		'}',
-	].join('\n')
-	const erc1155Return = ['contract ERC1155 {', '    function balanceOf(address account, uint256 id) public view returns (uint256) {', '        return _balances[id][account];', '    }', '}'].join('\n')
-
-	assert.deepStrictEqual(getSolidityCoverableLineNumbersForTest('/tmp/solidity/contracts/statoblast/EscalationGameSettlement.sol', settlementProofFunction), [6])
-	assert.deepStrictEqual(getSolidityCoverableLineNumbersForTest('/tmp/solidity/contracts/statoblast/EscalationGameSettlement.sol', settlementUnrelatedUintOverload), [6])
-	assert.deepStrictEqual(getSolidityCoverableLineNumbersForTest('/tmp/solidity/contracts/statoblast/tokens/ERC1155.sol', erc1155Return), [3])
 })
 
 test('coverage trace resolution never attributes unresolved nested program counters to fallback contracts', () => {

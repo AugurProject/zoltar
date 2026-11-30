@@ -63,20 +63,18 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 		)
 	{
 		for (uint8 outcomeIndex = 0; outcomeIndex < 3; outcomeIndex++) {
-			if (_isRetiredOrdinaryOutcome(outcomeIndex)) continue;
-			OutcomeState storage state = outcomeState[outcomeIndex];
-			carryPeaks[outcomeIndex] = state.currentPeaks;
-			carryLeafCounts[outcomeIndex] = state.currentLeafCount;
-			carryTotalsAttoRep[outcomeIndex] =
-				_getEffectiveInheritedUnresolvedTotalAttoRep(outcomeIndex) + state.localUnresolvedTotalAttoRep;
+			(
+				carryPeaks[outcomeIndex],
+				carryLeafCounts[outcomeIndex],
+				,
+				carryTotalsAttoRep[outcomeIndex]
+			) = _getCurrentCarrySnapshot(outcomeIndex);
 		}
 	}
 
 	function getForkCarryRoots() external view returns (bytes32[3] memory carryRoots) {
 		for (uint8 outcomeIndex = 0; outcomeIndex < 3; outcomeIndex++) {
-			if (_isRetiredOrdinaryOutcome(outcomeIndex)) continue;
-			OutcomeState storage state = outcomeState[outcomeIndex];
-			carryRoots[outcomeIndex] = proofVerifier.bagCarryPeaks(state.currentPeaks, state.currentLeafCount);
+			(, , carryRoots[outcomeIndex], ) = _getCurrentCarrySnapshot(outcomeIndex);
 		}
 	}
 
@@ -86,7 +84,7 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 		// The canonical factory binds this inventory to the parent's actual escrow
 		// after irrevocable source surplus and any native fork burn. Outcome
 		// principals are mutually exclusive, so their sum is not the funding requirement.
-		return _reporterRepBalance() >= forkCarryInitialBackingAttoRep;
+		return getDisputeBackingAttoRep() >= forkCarryInitialBackingAttoRep;
 	}
 
 	// Pages unresolved local carry leaves only, in newest-first local linked-list order.

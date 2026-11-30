@@ -364,15 +364,15 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 	/// @notice Game delegatecall target: pays a carried-deposit claim to `bundleId` and releases the consumed fork-carry dispute stake.
 	function creditExternalClaimOwners(address bundleId, uint256 amountAttoRep, uint256 burnAmountAttoRep) external {
 		uint256 backingConsumed = amountAttoRep + (winnerHaircutPaidByFork ? 0 : burnAmountAttoRep);
-		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
+		address poolAddress = IEscalationGameDepositContext(address(this)).questionLedger();
 		// Losing local principal may already be settled while its tokens still fund
 		// this reward. Check actual expenditure against tokens, not logical escrow.
-		require(EscalationGameRepCustody.balance(game.questionLedger()) >= backingConsumed, 'Escrow low');
+		require(EscalationGameRepCustody.balance(poolAddress) >= backingConsumed, 'Escrow low');
 		uint256 inheritedBackingConsumed =
 			backingConsumed < forkCarryDisputeStakedAttoRep ? backingConsumed : forkCarryDisputeStakedAttoRep;
 		forkCarryDisputeStakedAttoRep -= inheritedBackingConsumed;
 		totalDisputeStakedAttoRep -= inheritedBackingConsumed;
-		EscalationGameRepCustody.transfer(game.questionLedger(), bundleId, amountAttoRep);
+		EscalationGameRepCustody.transfer(poolAddress, bundleId, amountAttoRep);
 	}
 
 	function _reporterFinalAfter() private view returns (uint48) {

@@ -5,17 +5,11 @@ import { Pagination } from '../Pagination.sol';
 
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { EscalationGameCarry } from './EscalationGameCarry.sol';
-import { IQuestionForker } from './interfaces/IQuestionForker.sol';
 import { CarriedDepositProof, Deposit, Node, NonDecisionState, OutcomeState } from './EscalationGameTypes.sol';
 import { CarryConsumptionReason } from './interfaces/IEscalationGame.sol';
 import { EscalationGameDepositDelegate } from './EscalationGameDepositDelegate.sol';
 
 abstract contract EscalationGameSettlement is EscalationGameCarry {
-	/// @notice Actual game inventory, distinct from mutually exclusive nominal reporter principal.
-	function getDisputeBackingAttoRep() public view returns (uint256) {
-		return _reporterRepBalance();
-	}
-
 	function getLocalUnresolvedPrincipalByVaultAndOutcome(address vault, BinaryOutcomes.BinaryOutcome outcome) external view returns (uint256) {
 		require(outcome != BinaryOutcomes.BinaryOutcome.None, 'No outcome');
 		if (_isRetiredOrdinaryOutcome(uint8(outcome))) return 0;
@@ -24,8 +18,7 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 
 	function withdrawDeposit(CarriedDepositProof calldata proof, BinaryOutcomes.BinaryOutcome outcome) public returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep) {
 		require(msg.sender == address(questionLedger), 'Only pool');
-		require(outcome != BinaryOutcomes.BinaryOutcome.None, 'No outcome');
-		BinaryOutcomes.BinaryOutcome questionResolution = _getPayoutQuestionResolution();
+		BinaryOutcomes.BinaryOutcome questionResolution = getFinalQuestionResolution();
 		require(questionResolution != BinaryOutcomes.BinaryOutcome.None, 'Question not final');
 		uint8 outcomeIndex = uint8(outcome);
 		depositor = proof.depositor;
@@ -44,8 +37,7 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 	function withdrawDeposit(uint256 depositIndex, BinaryOutcomes.BinaryOutcome outcome) public returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep) {
 		require(msg.sender == address(questionLedger), 'Only pool');
 		require(nonDecisionState == NonDecisionState.None, 'Non-decision done');
-		require(outcome != BinaryOutcomes.BinaryOutcome.None, 'No outcome');
-		BinaryOutcomes.BinaryOutcome questionResolution = _getPayoutQuestionResolution();
+		BinaryOutcomes.BinaryOutcome questionResolution = getFinalQuestionResolution();
 		require(questionResolution != BinaryOutcomes.BinaryOutcome.None, 'Question not final');
 		if (!forkContinuation) {
 			_settleOrdinaryGame(false);
@@ -77,7 +69,7 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 		totalDisputeStakedAttoRep -= reconciledEscrow;
 		forkCarryDisputeStakedAttoRep = 0;
 		require(totalDisputeStakedAttoRep == 0, 'Escrowed REP remains');
-		uint256 amountAttoRep = _reporterRepBalance();
+		uint256 amountAttoRep = getDisputeBackingAttoRep();
 		require(amountAttoRep > 0 || reconciledEscrow > 0, 'No sweepable REP');
 		if (amountAttoRep == 0) return;
 		_safeTransferRep(address(questionLedger), amountAttoRep);
@@ -116,11 +108,6 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 	function getDepositsByOutcomeLength(BinaryOutcomes.BinaryOutcome outcome) external view returns (uint256) {
 		if (outcome == BinaryOutcomes.BinaryOutcome.None) return 0;
 		return outcomeState[uint8(outcome)].localNodeIds.length;
-	}
-
-	function _getPayoutQuestionResolution() private view returns (BinaryOutcomes.BinaryOutcome questionResolution) {
-		questionResolution = getFinalQuestionResolution();
-		require(questionResolution == IQuestionForker(questionLedger.questionForker()).getQuestionOutcome(questionLedger), 'Pool/game outcome mismatch');
 	}
 
 	/// @dev Ordinary games were settled by the caller, so their winning outcome is already fixed.
