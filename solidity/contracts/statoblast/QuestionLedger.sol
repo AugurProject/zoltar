@@ -289,8 +289,9 @@ contract QuestionLedger is QuestionLedgerStorage {
 	}
 
 	/// @notice Forker-only: freezes security pool accounting and leaves the question ledger forked.
+	/// @dev An inherited fixed outcome is not final until its response delay ends, so a fork
+	/// before then must still carry the question; the forker rejects questions already final.
 	function activateForkMode() external onlyForker {
-		if (hasInheritedForkOutcome) revert('Forked');
 		securityPoolAccounting.freezeForFork();
 		// The forker may repeat this call; only the transition itself is a state change.
 		if (systemState == SystemState.PoolForked) return;

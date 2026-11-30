@@ -71,7 +71,7 @@ export const questionForkerContractReference: ContractReference = {
 					name: 'forkZoltarWithOwnEscalationGame',
 				},
 			],
-			preconditions: 'Canonical reporter question has non-decision; the caller has approved the reporter ledger for any shortfall `getOwnForkAdmissionShortfall` reports; universe is not already forked.',
+			preconditions: 'Canonical reporter question has non-decision and no inherited fixed outcome (`Forked`); the caller has approved the reporter ledger for any shortfall `getOwnForkAdmissionShortfall` reports; universe is not already forked.',
 			signals: 'Shared fork, question deployment and reporting continuation events as applicable.',
 		},
 		{
