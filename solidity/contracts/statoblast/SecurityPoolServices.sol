@@ -178,7 +178,8 @@ contract SecurityPoolServices {
 	}
 
 	function _cancelUnusedPremium(SecurityPoolSettlement settlement, uint248 universeId, uint256 questionId) private {
-		if (_settlementQuestion(settlement, universeId, questionId).outcomeSupplyAttoShares == 0) _burn(universeId, premiumLedger.cancel(universeId, questionId));
+		if (_settlementQuestion(settlement, universeId, questionId).outcomeSupplyAttoShares == 0)
+			_burn(universeId, premiumLedger.cancel(universeId, questionId));
 	}
 	function _settlementQuestion(SecurityPoolSettlement settlement, uint248 universeId, uint256 questionId) private view returns (SecurityPoolSettlementBook.Question memory question) {
 		(question, ) = settlement.ledger().question(settlement.bookIds(universeId), questionId);
