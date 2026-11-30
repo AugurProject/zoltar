@@ -6,15 +6,14 @@ import { CheckedCast } from '../CheckedCast.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { SecurityPoolCommitmentTree } from './SecurityPoolCommitmentTree.sol';
 import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
-
-uint256 constant BPS_DENOMINATOR = 10_000;
-uint256 constant PRICE_SCALE = 1e18;
+import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 
 /// @dev Commitment that `rep` backs at price `divisor`, or equivalently the
 /// highest price at which it backs commitment `divisor`. Both divisions round
 /// down; preserve the intermediate rounding when changing the expression.
 function repBackedAmount(uint256 rep, uint256 multiplier, uint256 divisor) pure returns (uint256) {
-	return Math.mulDiv(Math.mulDiv(rep, BPS_DENOMINATOR, multiplier), PRICE_SCALE, divisor);
+	return
+		Math.mulDiv(Math.mulDiv(rep, SecurityPoolUtils.BPS_DENOMINATOR, multiplier), SecurityPoolUtils.PRICE_PRECISION, divisor);
 }
 
 /// @dev Zero commitment returns the uint256 maximum sentinel.
@@ -91,17 +90,17 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	function capitalLedger() public view returns (address) {
 		return SecurityPoolBoundClones.boundAddress();
 	}
+	/// @dev The deployer initializes each fresh clone once, in the transaction that creates it,
+	/// so every later capital-ledger call sees an initialized clone.
 	function initialize() external {
 		require(msg.sender == initializer, 'Only commitment deployer');
 		require(capitalLedger() != address(0), 'Invalid commitment authority');
-		require(nextBatch == 0, 'Commitment index already initialized');
 		nextBatch = 1;
 		lastBatch = 1;
 	}
 
 	modifier onlyCapitalLedger() {
 		require(msg.sender == capitalLedger(), 'Only capital ledger');
-		require(nextBatch != 0, 'Commitment index not initialized');
 		_;
 	}
 
@@ -458,19 +457,19 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 
 	/// @notice Returns required backing in attoREP for a commitment in raw collateral token units.
 	/// @param commitment Underwritten amount in raw collateral token units.
-	/// @param price AttoREP per raw collateral token unit, scaled by PRICE_SCALE.
+	/// @param price AttoREP per raw collateral token unit, scaled by SecurityPoolUtils.PRICE_PRECISION.
 	/// @param multiplier Security multiplier in basis points.
 	/// @param health Target health factor in basis points; 10,000 is 100%.
 	/// @dev Each conversion rounds up separately to avoid understating required backing.
 	/// Preserve these intermediate rounding steps when changing the expression.
 	function requiredRep(uint256 commitment, uint256 price, uint256 multiplier, uint256 health) public pure returns (uint256) {
-		require(health >= BPS_DENOMINATOR && price > 0, 'Invalid health or price');
-		uint256 base = Math.mulDiv(commitment, price, PRICE_SCALE, Math.Rounding.Ceil);
-		base = Math.mulDiv(base, multiplier, BPS_DENOMINATOR, Math.Rounding.Ceil);
-		return Math.mulDiv(base, health, BPS_DENOMINATOR, Math.Rounding.Ceil);
+		require(health >= SecurityPoolUtils.BPS_DENOMINATOR && price > 0, 'Invalid health or price');
+		uint256 base = Math.mulDiv(commitment, price, SecurityPoolUtils.PRICE_PRECISION, Math.Rounding.Ceil);
+		base = Math.mulDiv(base, multiplier, SecurityPoolUtils.BPS_DENOMINATOR, Math.Rounding.Ceil);
+		return Math.mulDiv(base, health, SecurityPoolUtils.BPS_DENOMINATOR, Math.Rounding.Ceil);
 	}
 
-	/// @notice Returns the maximum backing price, in attoREP per raw collateral token unit scaled by PRICE_SCALE.
+	/// @notice Returns the maximum backing price, in attoREP per raw collateral token unit scaled by SecurityPoolUtils.PRICE_PRECISION.
 	/// @dev REP uses attoREP and commitment uses raw collateral token units; multiplier
 	/// is in basis points. Both divisions round down. A zero commitment returns
 	/// the uint256 maximum sentinel. For positive commitment and multiplier, both

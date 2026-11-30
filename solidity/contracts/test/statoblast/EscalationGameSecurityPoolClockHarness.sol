@@ -38,7 +38,7 @@ contract EscalationGameSecurityPoolClockHarness is EscalationGameProofTestQuesti
 	}
 	function registerReporterGame(address game) external override {
 		require(game == address(escalationGame), 'Wrong test game');
-		reporters.registerGame(questionId(), game);
+		reporters.registerGame(universeId, questionId(), game);
 	}
 	/// @dev Real reporter custody credits a game only through its own deposits, and these
 	/// clock scenarios inherit no carried principal that would need funding.

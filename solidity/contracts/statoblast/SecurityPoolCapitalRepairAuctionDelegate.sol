@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.35;
 
+import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 import { SecurityPoolCapitalState, ICapitalRepairAuctions } from './SecurityPoolCapitalState.sol';
 import { ISecurityPoolRepairAuctionCapital } from './interfaces/ISecurityPoolRepairAuctionCapital.sol';
 import { IERC20 } from '../IERC20.sol';
 import { Zoltar } from '../Zoltar.sol';
-import { SecurityPoolCommitmentIndex } from './SecurityPoolCommitmentIndex.sol';
+import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from './SecurityPoolCommitmentIndex.sol';
 
 interface ICapitalRepairAuctionHost {
 	function repToken() external view returns (IERC20);
@@ -56,12 +57,12 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 		// The ordinary index floors REP before dividing by K. This congruence
 		// makes that first division exact per lot, including a one-lot winner.
 		uint256 multiplier = host.securityMultiplierBps();
-		require(mulmod(repPerLot, BPS, multiplier) == 0, 'Auction collateral ratio rounds per vault');
+		require(mulmod(repPerLot, SecurityPoolUtils.BPS_DENOMINATOR, multiplier) == 0, 'Auction collateral ratio rounds per vault');
 		uint256 principal = lots * repPerLot;
 		uint256 commitment = lots * commitmentPerLot;
 		(uint256 existing, ) = commitmentIndex.totals();
 		require(host.repToken().balanceOf(address(this)) >= existing + principal + totalFreeAttoRep + retirementCashAttoRep, 'Auction principal unfunded');
-		uint256 threshold = _maximumHealthyPrice(repPerLot, commitmentPerLot, multiplier);
+		uint256 threshold = maximumHealthyPriceOf(repPerLot, commitmentPerLot, multiplier);
 		uint96 id = commitmentIndex.importPosition(adapter, principal, commitment, threshold, 0, 0, 0);
 		repairAuctionCohort = RepairAuctionCohort({adapter: ISecurityPoolRepairAuctionCapital(adapter), positionId: id, remainingLots: lots, repPerLot: repPerLot, commitmentPerLot: commitmentPerLot});
 		emit RepairAuctionCohortInstalled(adapter, id, lots, repPerLot, commitmentPerLot);
@@ -99,7 +100,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 		uint256 maxPrice;
 		if (id != 0) {
 			SecurityPoolCommitmentIndex.Account memory current = commitmentIndex.accountOf(id);
-			maxPrice = _maximumHealthyPrice(current.rep + principal, current.commitment + commitment, ICapitalRepairAuctionHost(address(this)).securityMultiplierBps());
+			maxPrice = maximumHealthyPriceOf(current.rep + principal, current.commitment + commitment, ICapitalRepairAuctionHost(address(this)).securityMultiplierBps());
 		}
 		id = commitmentIndex.moveRepairAuctionShare(cohort.positionId, bidder, id, principal, commitment, maxPrice);
 		account.positionId = id;
@@ -126,7 +127,8 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 			!host.isPriceValid() ||
 			index.eligibleCommitment(host.conservativePrice()) < host.demandAttoEth()
 		) return (principal, commitment, withdrawable);
-		uint256 target = owner.targetHealthFactorBps == 0 ? BPS : owner.targetHealthFactorBps;
+		uint256 target =
+			owner.targetHealthFactorBps == 0 ? SecurityPoolUtils.BPS_DENOMINATOR : owner.targetHealthFactorBps;
 		uint256 withdrawalCommitment = commitment;
 		if (
 			position.batch != 0 &&

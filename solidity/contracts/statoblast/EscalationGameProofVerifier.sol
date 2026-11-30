@@ -161,16 +161,7 @@ contract EscalationGameProofVerifier {
 	}
 
 	function bagCarryPeaks(bytes32[MERKLE_MOUNTAIN_RANGE_MAX_PEAKS] memory peakHashes, uint256 leafCount) external pure returns (bytes32) {
-		if (leafCount == 0) return bytes32(0);
-
-		uint256 peakCount = 0;
-		for (uint256 peakIndex = 0; peakIndex < MERKLE_MOUNTAIN_RANGE_MAX_PEAKS; peakIndex++) {
-			if (((leafCount >> peakIndex) & 1) == 1) {
-				peakCount += 1;
-			}
-		}
-
-		bytes32[] memory peaks = new bytes32[](peakCount);
+		bytes32[] memory peaks = new bytes32[](_peakCount(leafCount));
 		uint256 writeIndex = 0;
 		for (uint256 peakIndex = 0; peakIndex < MERKLE_MOUNTAIN_RANGE_MAX_PEAKS; peakIndex++) {
 			if (((leafCount >> peakIndex) & 1) == 1) {
@@ -179,7 +170,13 @@ contract EscalationGameProofVerifier {
 			}
 		}
 
-		return MerkleMountainRange.bagPeaks(peaks, peakCount);
+		return MerkleMountainRange.bagPeaks(peaks);
+	}
+
+	function _peakCount(uint256 leafCount) private pure returns (uint256 peakCount) {
+		for (uint256 peakIndex = 0; peakIndex < MERKLE_MOUNTAIN_RANGE_MAX_PEAKS; peakIndex++) {
+			if (((leafCount >> peakIndex) & 1) == 1) peakCount += 1;
+		}
 	}
 
 	// leafIndex is the global MMR position. Claim accounting keys consumed principal
@@ -191,12 +188,7 @@ contract EscalationGameProofVerifier {
 		require(peakHeight == leafPeakHeight, 'Bad carry peak');
 		uint256 peakLeafOffset = leafIndex - peakStartIndex;
 
-		uint256 peakCount = 0;
-		for (uint256 index = 0; index < MERKLE_MOUNTAIN_RANGE_MAX_PEAKS; index++) {
-			if (((leafCount >> index) & 1) == 1) {
-				peakCount += 1;
-			}
-		}
+		uint256 peakCount = _peakCount(leafCount);
 		require(siblings.length == peakHeight + peakCount - 1, 'Bad MMR proof length');
 
 		bytes32 peakRoot = leafHash;
@@ -222,7 +214,7 @@ contract EscalationGameProofVerifier {
 			}
 			writeIndex += 1;
 		}
-		return MerkleMountainRange.bagPeaks(peaks, peakCount);
+		return MerkleMountainRange.bagPeaks(peaks);
 	}
 
 	function _computeAtanhScaled(uint256 z) private pure returns (uint256 atanhScaled) {

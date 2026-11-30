@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.35;
 
+import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 import { OraclePriceMath } from './OraclePriceMath.sol';
 import { OPEN_ORACLE_PERCENTAGE_PRECISION } from './OraclePriceTypes.sol';
 
 import { SecurityPoolCapitalState } from './SecurityPoolCapitalState.sol';
-import { SecurityPoolCommitmentIndex } from './SecurityPoolCommitmentIndex.sol';
+import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from './SecurityPoolCommitmentIndex.sol';
 import { ICapitalPriceExposure, ICapitalLedgerAccounting } from './interfaces/ICapitalAccounting.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { IERC20 } from '../IERC20.sol';
@@ -111,7 +112,7 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalState {
 		require(rep >= _requiredRep(host, commitment, health, multiplier), 'Chosen health target unmet');
 		totalFreeAttoRep -= owner.freeAttoRep;
 		owner.freeAttoRep = 0;
-		uint256 maxPrice = _maximumHealthyPrice(rep, commitment, multiplier);
+		uint256 maxPrice = maximumHealthyPriceOf(rep, commitment, multiplier);
 		if (id == 0) {
 			id = commitmentIndex.create(_capitalOwner(), rep, commitment, maxPrice);
 			owner.positionId = id;
@@ -141,7 +142,7 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalState {
 			SecurityPoolCommitmentIndex.Account memory position = commitmentIndex.accountOf(owner.positionId);
 			uint256 multiplier = host.securityMultiplierBps();
 			require(pledged <= position.rep && position.rep - pledged >= _requiredRep(host, position.commitment, _target(owner), multiplier), 'Owner collateral too low');
-			uint256 maxPrice = _maximumHealthyPrice(position.rep - pledged, position.commitment, multiplier);
+			uint256 maxPrice = maximumHealthyPriceOf(position.rep - pledged, position.commitment, multiplier);
 			// A zero commitment prices at the maximum, so it also clears the liquidation.
 			_replaceAndClear(owner.positionId, position.rep - pledged, position.commitment, maxPrice);
 		}
@@ -209,7 +210,7 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalState {
 		uint256 requiredReceiverPrincipalAttoRep = _requiredRep(host, existing.commitment + commitment, _target(receiver), securityMultiplierBps);
 		require(existing.rep + receiverFreePrincipalAttoRep + takeoverReward >= requiredReceiverPrincipalAttoRep, 'Receiver collateral insufficient');
 		require(existing.commitment + commitment >= minimumCommitmentAttoEth, 'Receiver commitment below minimum');
-		TakeoverPlan memory plan = TakeoverPlan({remainingCommitmentAttoEth: source.commitment - commitment, remainingPrincipalAttoRep: source.rep - debit, receivedPrincipalAttoRep: receiverFreePrincipalAttoRep + takeoverReward, remainingMaxPrice: _maximumHealthyPrice(source.rep - debit, source.commitment - commitment, securityMultiplierBps)});
+		TakeoverPlan memory plan = TakeoverPlan({remainingCommitmentAttoEth: source.commitment - commitment, remainingPrincipalAttoRep: source.rep - debit, receivedPrincipalAttoRep: receiverFreePrincipalAttoRep + takeoverReward, remainingMaxPrice: maximumHealthyPriceOf(source.rep - debit, source.commitment - commitment, securityMultiplierBps)});
 		if (enforceBounds) {
 			require(existing.rep + plan.receivedPrincipalAttoRep <= bounds.maximumOwnerPrincipal, 'Takeover owner principal exceeds limit');
 			require(existing.commitment + commitment <= bounds.maximumOwnerCommitment, 'Takeover owner commitment exceeds limit');
@@ -225,22 +226,18 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalState {
 	}
 
 	function _transferTakeoverPosition(uint96 id, uint256 commitment, uint256 debit, Owner storage receiver, SecurityPoolCommitmentIndex.Account memory existing, TakeoverPlan memory plan, address receiverOwner, uint256 minimumCommitmentAttoEth, uint256 multiplier) private returns (uint96 receiverId) {
+		// A receiver without a position has an empty `existing` account.
+		uint256 receiverPrincipalAttoRep = existing.rep + plan.receivedPrincipalAttoRep;
+		uint256 receiverCommitmentAttoEth = existing.commitment + commitment;
+		uint256 maxPrice = maximumHealthyPriceOf(receiverPrincipalAttoRep, receiverCommitmentAttoEth, multiplier);
 		receiverId = receiver.positionId;
-		uint256 receiverPrincipalAttoRep;
-		uint256 receiverCommitmentAttoEth;
 		if (receiverId == 0) {
-			receiverId = commitmentIndex.split(id, receiverOwner, debit, commitment, plan.remainingMaxPrice, _maximumHealthyPrice(plan.receivedPrincipalAttoRep, commitment, multiplier), minimumCommitmentAttoEth);
+			receiverId = commitmentIndex.split(id, receiverOwner, debit, commitment, plan.remainingMaxPrice, maxPrice, minimumCommitmentAttoEth);
 			receiver.positionId = receiverId;
-			receiverPrincipalAttoRep = plan.receivedPrincipalAttoRep;
-			receiverCommitmentAttoEth = commitment;
-		} else {
-			receiverPrincipalAttoRep = existing.rep + plan.receivedPrincipalAttoRep;
-			receiverCommitmentAttoEth = existing.commitment + commitment;
-			commitmentIndex.transferTo(id, receiverId, debit, commitment, plan.remainingMaxPrice, _maximumHealthyPrice(receiverPrincipalAttoRep, receiverCommitmentAttoEth, multiplier), minimumCommitmentAttoEth);
-		}
+		} else
+			commitmentIndex.transferTo(id, receiverId, debit, commitment, plan.remainingMaxPrice, maxPrice, minimumCommitmentAttoEth);
 		// Balanced transfer preserved a closed cohort's commitment. This replacement only
 		// adjusts collateral and therefore cannot refill that cohort.
-		uint256 maxPrice = _maximumHealthyPrice(receiverPrincipalAttoRep, receiverCommitmentAttoEth, multiplier);
 		_replaceAndClear(receiverId, receiverPrincipalAttoRep, receiverCommitmentAttoEth, maxPrice);
 	}
 
@@ -266,12 +263,12 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalState {
 		commitmentIndex.initCohorts(1, 2);
 	}
 	function importChoice(address owner, ChoicePosition calldata position, uint256 target) external onlyDelegateCall {
-		require(importing && target >= BPS, 'Fork import unavailable');
+		require(importing && target >= SecurityPoolUtils.BPS_DENOMINATOR, 'Fork import unavailable');
 		Owner storage account = owners[owner].account;
 		require(account.positionId == 0 && account.freeAttoRep == 0, 'Owner already imported');
 		account.targetHealthFactorBps = target;
 		require(position.commitment != 0 && position.rep != 0, 'Empty fork choice');
-		uint96 id = commitmentIndex.importPosition(owner, position.rep, position.commitment, _maximumHealthyPrice(position.rep, position.commitment, ICapitalLifecycleHost(address(this)).securityMultiplierBps()), position.batch, position.remainingCommitment, position.retirementOrder);
+		uint96 id = commitmentIndex.importPosition(owner, position.rep, position.commitment, maximumHealthyPriceOf(position.rep, position.commitment, ICapitalLifecycleHost(address(this)).securityMultiplierBps()), position.batch, position.remainingCommitment, position.retirementOrder);
 		account.positionId = id;
 	}
 	function finishForkImport(uint256 fundedDemand) external onlyDelegateCall {

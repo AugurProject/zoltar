@@ -5,6 +5,7 @@ import { useIsolatedAnvilNode } from '../../testSupport/simulator/useIsolatedAnv
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
 import { setupTestAccounts } from '../../testSupport/simulator/utils/utilities'
+import { createBookWithFees, createChildBookWithSourceFees } from './settlementBookFees'
 
 // #1319: a fork child gives each inherited question a share of newly surrendered recovery REP
 // in proportion to its claim units at the fork. Holding fees the child charges before the
@@ -32,7 +33,7 @@ describe('Statoblast: child holding fees preserve inherited recovery REP', () =>
 	const freeze = (book: bigint, at: bigint) => send({ ...target(), functionName: 'freezeMatured', args: [book, Number(at)] })
 	const fundedChild = async (source: bigint, recovery: bigint) => {
 		const required = await client.readContract({ ...target(), functionName: 'requiredForkCash', args: [source] })
-		await send({ ...target(), functionName: 'createChildBook', args: [source, required, recovery] })
+		await createChildBookWithSourceFees(client, address, source, required, recovery)
 		const bookId = await client.readContract({ ...target(), functionName: 'lastBookId' })
 		expect(await client.readContract({ ...target(), functionName: 'isCashFunded', args: [bookId] })).toBe(true)
 		return bookId
@@ -59,7 +60,7 @@ describe('Statoblast: child holding fees preserve inherited recovery REP', () =>
 
 	/** Book 1 holds two equal fee-bearing questions and forks into a funded child with new recovery REP. */
 	const forkTwoEqualQuestions = async (rate: bigint, end: bigint) => {
-		await send({ ...target(), functionName: 'createBook', args: [0] })
+		await createBookWithFees(client, address, 0)
 		for (const question of [1n, 2n]) {
 			await mint(1n, question, SHARES, 0n)
 			await stream(1n, question, rate, end, 0n)
