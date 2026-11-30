@@ -53,18 +53,23 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 				: fundingTargets[bookId];
 	}
 	function quoteMint(uint64 bookId, uint256 questionId, uint256 cashAttoEth) public view returns (uint256 outcomeShares) {
+		(outcomeShares, , ) = _quoteMint(bookId, questionId, cashAttoEth);
+	}
+	/// @dev The minted shares with the question state and claim units that priced them.
+	function _quoteMint(uint64 bookId, uint256 questionId, uint256 cashAttoEth) internal view returns (uint256 outcomeShares, Question memory state, uint256 addedUnits) {
 		Book storage book = _activeBook(bookId);
 		require(isCashFunded(bookId), 'Settlement in runoff');
-		(Question memory state, uint64 frozenBookId) = scaledQuestion(bookId, questionId);
+		uint64 frozenBookId;
+		(state, frozenBookId) = scaledQuestion(bookId, questionId);
 		require(frozenBookId == 0 && state.finalAfter == 0, 'Settlement mint closed');
-		uint256 addedUnits = _mintUnits(bookId, book, cashAttoEth);
+		addedUnits = _mintUnits(bookId, book, cashAttoEth);
 		if (state.outcomeSupplyAttoShares == 0) {
 			require(state.units == 0, 'Outcome accounting mismatch');
-			return cashAttoEth;
+			return (cashAttoEth, state, addedUnits);
 		}
 		uint256 value = SettlementMath.scaledValue(state.units, _netCash(bookId, book), book.units);
 		require(Math.mulDiv(value, EXCHANGE_RATE_SCALE / UNIT_SCALE, state.outcomeSupplyAttoShares) >= minimumOutcomeExchangeRate, 'Outcome exchange below minimum');
-		return Math.mulDiv(addedUnits, state.outcomeSupplyAttoShares, state.units);
+		outcomeShares = Math.mulDiv(addedUnits, state.outcomeSupplyAttoShares, state.units);
 	}
 	function quoteMintPrincipal(uint64 bookId, uint256 questionId, uint256 cashAttoEth) external view returns (uint256) {
 		(Book storage book, uint256 principal, , ) = _quoteMintPrincipal(bookId, questionId, cashAttoEth);
@@ -80,17 +85,16 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 	}
 	/// @dev The minted principal increment and the question's resulting principal, which must stay below the REP precision bound.
 	function _quoteMintPrincipal(uint64 bookId, uint256 questionId, uint256 cashAttoEth) private view returns (Book storage book, uint256 increment, uint256 principal, uint256 addedUnits) {
-		uint256 shares = quoteMint(bookId, questionId, cashAttoEth);
+		uint256 shares;
+		Question memory state;
+		(shares, state, addedUnits) = _quoteMint(bookId, questionId, cashAttoEth);
 		book = _book(bookId);
-		(Question memory state, ) = scaledQuestion(bookId, questionId);
-		addedUnits = _mintUnits(bookId, book, cashAttoEth);
 		increment = SettlementMath.principal(state.feePrincipalAttoEth, state.outcomeSupplyAttoShares, shares, addedUnits);
 		principal = state.feePrincipalAttoEth + increment;
 		require(principal < RECOVERY_SCALE, 'Settlement principal too large');
 	}
 	function quoteMintRecoveryRep(uint64 bookId, uint256 questionId, uint256 cashAttoEth) public view returns (uint256) {
-		uint256 addedShares = quoteMint(bookId, questionId, cashAttoEth);
-		(Question memory state, ) = scaledQuestion(bookId, questionId);
+		(uint256 addedShares, Question memory state, ) = _quoteMint(bookId, questionId, cashAttoEth);
 		return _mintRecoveryRep(bookId, _book(bookId), questionId, state, addedShares);
 	}
 	function _mintRecoveryRep(uint64 bookId, Book storage book, uint256 questionId, Question memory state, uint256 addedShares) internal view returns (uint256) {

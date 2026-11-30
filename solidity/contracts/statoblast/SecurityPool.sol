@@ -29,8 +29,7 @@ import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 
 interface ISecurityPoolForkCoordinator {
-	function initialize(uint248 origin) external;
-	function activateOrigin(uint248 origin) external;
+	function activateOrigin() external;
 	function clocks(uint248 universeId) external view returns (uint48, uint48, bool, bool);
 	function isReady(uint248 universeId) external view returns (bool);
 	function isPriceReportingOpen(uint248 universeId) external view returns (bool);
@@ -220,13 +219,12 @@ contract SecurityPool is ISecurityPoolSettlement {
 			reporters = deployers.reporters.create(address(this), zoltar);
 			reporters.registerUniverse(originUniverseId);
 			forkController = deployers.forks.create(address(this), zoltar);
-			ISecurityPoolForkCoordinator(forkController).initialize(originUniverseId);
 		} else if (setupStage == SETUP_CAPITAL) {
 			capitalImplementation = deployers.capital.createImplementation(zoltar, statoblastSecurityMultiplierBps, minimumCommitmentAttoEth, deployers.fees);
 			_createCapital(originUniverseId);
 		} else if (setupStage == SETUP_PRICE_FEED) {
 			factory.initializeSecurityPoolPriceFeed(originUniverseId, initialReportPriorityFeeAttoEthPerGas);
-			ISecurityPoolForkCoordinator(forkController).activateOrigin(originUniverseId);
+			ISecurityPoolForkCoordinator(forkController).activateOrigin();
 		}
 		setupStage++;
 		emit SetupAdvanced(setupStage);
@@ -320,7 +318,6 @@ contract SecurityPool is ISecurityPoolSettlement {
 		require(questionAdmissionPolicy.isQuestionAllowed(address(this), originUniverseId, questionId), 'Question rejected by admission policy');
 	}
 	function _registerPool(IQuestionLedger pool) private {
-		require(factory.securityPoolOf(pool) == address(this), 'Pool belongs to another security pool');
 		// A factory-deployed ledger's universe and question are immutable.
 		uint248 universeId = pool.universeId();
 		uint256 questionId = pool.questionId();

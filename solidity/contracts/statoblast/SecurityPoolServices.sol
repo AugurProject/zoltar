@@ -5,6 +5,7 @@ import { SecurityPoolResolutionPremiumBook } from './SecurityPoolResolutionPremi
 import { SecurityPoolSettlement } from './SecurityPoolSettlement.sol';
 import { SecurityPoolSettlementBook } from './SecurityPoolSettlementBook.sol';
 import { SecurityPoolCapitalLedger } from './SecurityPoolCapitalLedger.sol';
+import { SecurityPoolPurchase } from './SecurityPoolPurchase.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { CheckedCast } from '../CheckedCast.sol';
 import { Collateral } from '../Collateral.sol';
@@ -63,13 +64,14 @@ contract SecurityPoolServices {
 		ISecurityPoolServiceRoot root = ISecurityPoolServiceRoot(securityPool);
 		IQuestionLedger pool = root.prepareServicePurchase(universeId, questionId);
 		root.capitalLedger(universeId).checkpoint();
+		SecurityPoolPurchase quoteHelper = root.quoteHelper();
 		uint256 premium;
-		(fee, premium) = root.quoteHelper().purchaseQuote(universeId, questionId, cash);
+		(fee, premium) = quoteHelper.purchaseQuote(universeId, questionId, cash);
 		require(fee <= maximumFee, 'Purchase fee exceeds budget');
 		IERC20 collateral = ICollateralConfig(securityPool).collateralToken();
 		Collateral.pull(collateral, trader, address(root.settlement()), cash);
 		Collateral.pull(collateral, trader, address(this), fee);
-		require(cash <= root.quoteHelper().availableMintCapacity(universeId), 'Purchase exceeds healthy capacity');
+		require(cash <= quoteHelper.availableMintCapacity(universeId), 'Purchase exceeds healthy capacity');
 		require(recipient != address(0) && recipient != address(this), 'Invalid share recipient');
 		currentPurchase = Purchase(address(pool), trader, cash, maximumRecoveryAttoRep);
 		minted = pool.createCompleteSet(cash, recipient, minimumShares, fee, premium);
@@ -85,10 +87,9 @@ contract SecurityPoolServices {
 		if (premium != 0) _fundPremium(universeId, pool.questionId(), premium);
 		uint256 earnings = fee - premium;
 		if (earnings != 0) {
-			ISecurityPoolServiceRoot root = ISecurityPoolServiceRoot(securityPool);
-			IERC20 collateral = ICollateralConfig(securityPool).collateralToken();
-			collateral.safeApprove(address(root.capitalLedger(universeId)), earnings);
-			root.capitalLedger(universeId).fundVestedFees(earnings, 0);
+			SecurityPoolCapitalLedger capital = ISecurityPoolServiceRoot(securityPool).capitalLedger(universeId);
+			ICollateralConfig(securityPool).collateralToken().safeApprove(address(capital), earnings);
+			capital.fundVestedFees(earnings, 0);
 		}
 	}
 
@@ -177,8 +178,10 @@ contract SecurityPoolServices {
 	}
 
 	function _cancelUnusedPremium(SecurityPoolSettlement settlement, uint248 universeId, uint256 questionId) private {
-		(SecurityPoolSettlementBook.Question memory question, ) = settlement.ledger().question(settlement.bookIds(universeId), questionId);
-		if (question.outcomeSupplyAttoShares == 0) _burn(universeId, premiumLedger.cancel(universeId, questionId));
+		if (_settlementQuestion(settlement, universeId, questionId).outcomeSupplyAttoShares == 0) _burn(universeId, premiumLedger.cancel(universeId, questionId));
+	}
+	function _settlementQuestion(SecurityPoolSettlement settlement, uint248 universeId, uint256 questionId) private view returns (SecurityPoolSettlementBook.Question memory question) {
+		(question, ) = settlement.ledger().question(settlement.bookIds(universeId), questionId);
 	}
 	function _creditSnapshot(uint248 universeId, SecurityPoolSettlement.Snapshot memory snapshot) private {
 		_creditUniverse(universeId, snapshot.earnedFeesAttoEth, snapshot.demandAttoEth);
@@ -216,9 +219,7 @@ contract SecurityPoolServices {
 		_burn(child, earned + unused);
 	}
 	function recoverPremiumCash(uint248 source, uint256 questionId, uint256 shares, address recipient) external onlyForkController returns (uint256 cash) {
-		SecurityPoolSettlement settlement = ISecurityPoolServiceRoot(securityPool).settlement();
-		(SecurityPoolSettlementBook.Question memory question, ) = settlement.ledger().question(settlement.bookIds(source), questionId);
-		cash = premiumLedger.recover(source, questionId, shares, question.outcomeSupplyAttoShares);
+		cash = premiumLedger.recover(source, questionId, shares, _settlementQuestion(ISecurityPoolServiceRoot(securityPool).settlement(), source, questionId).outcomeSupplyAttoShares);
 		_send(recipient, cash);
 		emit PremiumRecovered(source, questionId, recipient, cash);
 	}

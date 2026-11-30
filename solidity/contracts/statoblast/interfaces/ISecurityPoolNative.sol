@@ -7,7 +7,6 @@ import { IQuestionLedger } from './IQuestionLedger.sol';
 interface ISecurityPoolNative {
 	function securityPoolTime(uint248 universeId) external view returns (uint48);
 	function securityPoolTimeForNative(uint248 universeId, uint48 timestamp) external view returns (uint48);
-	function nativeTimeForSecurityPoolTime(uint248 universeId, uint48 timestamp) external view returns (uint48);
 	function sourceGame(uint248 universeId, uint256 questionId) external view returns (address);
 	function inheritedFixedOutcome(uint248 universeId, uint256 questionId) external view returns (bool, uint256);
 	function reporterLedger(uint248 universeId) external view returns (address);

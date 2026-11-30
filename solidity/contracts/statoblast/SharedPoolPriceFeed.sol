@@ -330,7 +330,7 @@ contract SharedPoolPriceFeed {
 	/// prevent a different sponsor from establishing a fresh, funded observation.
 	function settleReport(uint256 reportId, uint256 amount1, uint256 amount2) external {
 		ReportCandidate memory candidate = reports[reportId];
-		require(address(candidate.escrow) == msg.sender && msg.sender != address(0), 'Wrong report escrow');
+		require(address(candidate.escrow) == msg.sender, 'Wrong report escrow');
 		_completeReport(reportId, amount1, amount2, candidate);
 	}
 
@@ -358,7 +358,7 @@ contract SharedPoolPriceFeed {
 		}
 		processingReport = true;
 		reports[reportId].outcome = accepted ? REPORT_ACCEPTED : REPORT_REJECTED;
-		_clearLatestReport(reportId);
+		if (reportId == pendingReportId) pendingReportId = 0;
 		if (accepted) {
 			// Equal-time reports retain operation authority without replacing shared values.
 			bool canonicalUpdated = priceTimestamp > lastSettlementTimestamp;
@@ -449,11 +449,6 @@ contract SharedPoolPriceFeed {
 		emit PendingReportRecovered(reportId, settlementTimestamp, pendingReportId, pendingReportMaxSettlementBaseFeeAttoEthPerGas(), lastPrice, lastSettlementTimestamp);
 	}
 
-	function _clearLatestReport(uint256 reportId) private {
-		if (reportId != pendingReportId) return;
-		pendingReportId = 0;
-	}
-
 	function _validateSettledReport(uint256 reportId, uint256 amount1, uint256 amount2) private view returns (string memory reason, uint256 priceTimestamp, uint256 price) {
 		// Before activation, closing is anchored to the native recap deadline.
 		// A later callback must reject the candidate without replacing its frozen quote.
@@ -461,17 +456,17 @@ contract SharedPoolPriceFeed {
 			return ('Security pool reporting window closed', 0, 0);
 		(, , , uint48 finalReportTimestamp, , , , , , , , , uint24 numReports, , , , , , , ) = openOracle.storedGame(reportId);
 		if (numReports == type(uint24).max) return ('Counter saturated', 0, 0);
-		if (numReports == 0 || !_isFinalReportProfitable(amount1)) return (UNECONOMIC_REPORT_REASON, 0, 0);
+		if (numReports == 0 || !_isProfitableForExposure(amount1, aggregateExposureAttoEth()))
+			return (UNECONOMIC_REPORT_REASON, 0, 0);
 		if (amount2 < minimumToken2ReportAttoRep()) return ('Report REP inventory budget insufficient', 0, 0);
 		priceTimestamp = uint256(finalReportTimestamp) + settlementTime;
 		if (priceTimestamp < lastSettlementTimestamp) return (OLD_REPORT_REASON, 0, 0);
 		// Equal-time observations are independently challenged evidence. Ordering
 		// their settlements must not suppress a sponsor's authorized operation.
 		if (!_isFreshPriceTimestamp(priceTimestamp)) return ('Report stale', 0, 0);
-		// A profitable report holds at least the security pool's positive report collateral floor.
-		if (amount2 == 0) return ('Empty oracle settlement', 0, 0);
+		// Profitability keeps amount1 above the nonzero collateral floor; a zero
+		// REP amount or price also has a zero liquidation price.
 		price = Math.mulDiv(amount2, SecurityPoolUtils.PRICE_PRECISION, amount1);
-		if (price == 0) return ('Oracle price is zero', 0, 0);
 		if (OraclePriceMath.liquidationPrice(price, targetPriceErrorForDispute) == 0)
 			return ('Oracle liquidation price is zero', 0, 0);
 	}
@@ -515,10 +510,6 @@ contract SharedPoolPriceFeed {
 		require(price != 0, 'Oracle price is zero');
 		conservativeReportPrice = OraclePriceMath.conservativePrice(price, targetPriceErrorForDispute);
 		return (conservativeReportPrice, acceptedEpoch);
-	}
-
-	function _isFinalReportProfitable(uint256 finalAmount1) private view returns (bool) {
-		return _isProfitableForExposure(finalAmount1, aggregateExposureAttoEth());
 	}
 
 	function _isProfitableForExposure(uint256 finalAmount1, uint256 exposure) private view returns (bool) {

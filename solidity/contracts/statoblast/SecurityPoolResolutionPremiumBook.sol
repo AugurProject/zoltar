@@ -121,7 +121,6 @@ contract SecurityPoolResolutionPremiumBook {
 			uint256 rate = state.units / MAXIMUM_REPORTING_WINDOW;
 			require(rate <= type(uint208).max, 'Premium rate exceeds question domain');
 			state.rate = uint208(rate);
-			require(uint256(book.securityPoolTimestamp) + MAXIMUM_REPORTING_WINDOW <= type(uint48).max, 'Premium clock exhausted');
 			state.securityPoolFundedEndTime = book.securityPoolTimestamp + MAXIMUM_REPORTING_WINDOW;
 		}
 		uint256 maximumEnd = state.securityPoolFundedEndTime;

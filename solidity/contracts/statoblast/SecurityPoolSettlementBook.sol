@@ -197,14 +197,14 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		Book storage book = _activeBook(bookId);
 		_accrueFees(bookId, book, securityPoolTimestamp);
 		require(cashAttoEth > 0, 'Zero settlement funding');
-		outcomeShares = quoteMint(bookId, questionId, cashAttoEth);
-		(Question memory state, ) = scaledQuestion(bookId, questionId);
+		Question memory state;
+		uint256 addedUnits;
+		(outcomeShares, state, addedUnits) = _quoteMint(bookId, questionId, cashAttoEth);
 		require(outcomeShares > 0, 'Insufficient outcome shares');
 		require(recoveryAttoRep == _mintRecoveryRep(bookId, book, questionId, state, outcomeShares), 'Recovery REP funding mismatch');
 		uint256 entitlement = _mintEntitlement(bookId, book, questionId, state);
 		// The quote keeps the funded custody below the REP precision bound.
 		book.recoveryAttoRep += recoveryAttoRep;
-		uint256 addedUnits = _mintUnits(bookId, book, cashAttoEth);
 		state.feePrincipalAttoEth += SettlementMath.principal(state.feePrincipalAttoEth, state.outcomeSupplyAttoShares, outcomeShares, addedUnits);
 		require(state.feePrincipalAttoEth < RECOVERY_SCALE, 'Principal above precision bound');
 		state.units += addedUnits;
