@@ -321,6 +321,8 @@ describe('Escalation Game: lifecycle and guards', () => {
 		await assert.rejects(client.readContract({ abi: verifierAbi, address: proofVerifierAddress, functionName: 'computeMerkleMountainRangeRootFromProof', args: [zeroHash(), 3n, 2n, 1n, []] }), /Bad carry peak/)
 		await assert.rejects(client.readContract({ abi: verifierAbi, address: proofVerifierAddress, functionName: 'computeMerkleMountainRangeRootFromProof', args: [zeroHash(), 2n, 2n, 1n, []] }), /Bad carry leaf/)
 		await assert.rejects(client.readContract({ abi: verifierAbi, address: proofVerifierAddress, functionName: 'computeMerkleMountainRangeRootFromProof', args: [zeroHash(), 2n, 0n, 1n, []] }), /Bad MMR proof length/)
+		// A leaf count with no set bit below the 64 peak heights has no peak that can hold an in-range leaf.
+		await assert.rejects(client.readContract({ abi: verifierAbi, address: proofVerifierAddress, functionName: 'computeMerkleMountainRangeRootFromProof', args: [zeroHash(), 1n << 64n, 0n, 0n, []] }), /Carry peak absent/)
 	})
 
 	test('proof verifier preserves exact power-of-two logarithm components', async () => {

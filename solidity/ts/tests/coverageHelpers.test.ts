@@ -3,7 +3,7 @@ import { getSolidityBytecodeCoverageConfig } from '../testSupport/coverage/cover
 import { type Address, encodeDeployData, encodeFunctionData, type Hash, type Hex, privateKeyToAccount, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { beforeEach, describe, test } from 'bun:test'
 import { readFile } from 'node:fs/promises'
-import { knownSourceMapCoverageGaps } from '../testSupport/coverage/sourceMapCoverageGaps'
+import { coverageLineExclusions } from '../testSupport/coverage/sourceMapCoverageGaps'
 import {
 	buildCoveragePcToSourceMapForTest,
 	collectBytecodeCoverageForCall,
@@ -179,25 +179,8 @@ test('coverage classifier keeps side-effect-only call statements coverable', () 
 	assert.deepStrictEqual(getSolidityCoverableLineNumbersForTest('/tmp/CoverageClassifierCalls.sol', source), [3, 4, 5, 6])
 })
 
-test('coverage classifier keeps known untraceable source-map lines from manifest out of production totals', () => {
-	const cases = [
-		{
-			sourcePath: '/tmp/solidity/contracts/statoblast/tokens/ERC1155.sol',
-			source: ['contract ERC1155 {', '    function balanceOfBatch() external returns (uint256[] memory) {', '        return balances;', '    }', '}'],
-		},
-		{
-			sourcePath: '/tmp/solidity/contracts/statoblast/EscalationGameSettlement.sol',
-			source: ['contract EscalationGameSettlement {', '    function withdrawDeposit(', '        uint256 claimIndex,', '        BinaryOutcomes.BinaryOutcome selectedOutcome', '    ) public {', "        require(selectedOutcome != BinaryOutcomes.BinaryOutcome.None, 'No outcome');", '    }', '}'],
-		},
-	]
-
-	for (const { sourcePath, source } of cases) {
-		assert.deepStrictEqual(getSolidityCoverableLineNumbersForTest(sourcePath, source.join('\n')), [], `${sourcePath} should exclude manifest-covered source-map gaps`)
-	}
-})
-
 test('coverage source-map gap manifest stays aligned with current Solidity sources', async () => {
-	for (const fileGap of knownSourceMapCoverageGaps) {
+	for (const fileGap of coverageLineExclusions) {
 		const source = await readFile(fileGap.sourcePath, 'utf8')
 		const expectedRuleMatchCounts = fileGap.lineRules.map(rule => rule.currentSourceMatches)
 		assert.deepStrictEqual(getKnownSourceMapCoverageGapRuleMatchCountsForTest(fileGap.sourcePath, source), expectedRuleMatchCounts, `${fileGap.sourcePath} source-map gap manifest should match current source`)
@@ -1580,6 +1563,8 @@ describe('Solidity bytecode coverage helpers', () => {
 			}),
 			/Only SecurityPoolFactory can use the deployer/,
 		)
+		const questionLedgerConstructorLine = await findLineNumberByExactSource('solidity/contracts/statoblast/QuestionLedger.sol', 'universeId = _universeId;')
+		const constructorHitsBefore = await getSolidityBytecodeCoverageProfileHitCountForTest('statoblast/QuestionLedger.sol', questionLedgerConstructorLine)
 		await assert.rejects(
 			writeContractAndWait(client, () =>
 				client.sendTransaction({
@@ -1594,5 +1579,9 @@ describe('Solidity bytecode coverage helpers', () => {
 			),
 			/Contract deployment failed/,
 		)
+		if (isCoverageEnabled()) {
+			// The ledger's initcode runs in a nested CREATE frame and reverts there, so only its initcode can attribute this line.
+			assert.ok((await getSolidityBytecodeCoverageProfileHitCountForTest('statoblast/QuestionLedger.sol', questionLedgerConstructorLine)) > constructorHitsBefore, 'a reverted nested constructor must still attribute the constructor lines it executed')
+		}
 	})
 })

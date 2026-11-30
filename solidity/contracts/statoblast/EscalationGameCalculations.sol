@@ -32,7 +32,8 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 		if (forkContinuation) {
 			if (forkResumedAt == 0) return type(uint256).max;
 			if (fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None) return _fixedQuestionEndDate();
-			int256 requiredElapsed = int256(_finalityElapsed());
+			// A resumed continuation sealed all three carry snapshots first, so its cache is current.
+			int256 requiredElapsed = int256(cachedFinalityElapsed);
 			uint256 curveEnd =
 				requiredElapsed <= forkElapsedAtStart
 					? forkResumedAt
@@ -40,7 +41,7 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 			return curveEnd;
 		}
 		// The forward curve crossing binding capital is the only deadline: a leader change adds no time.
-		return activationTime + _finalityElapsed();
+		return activationTime + cachedFinalityElapsed;
 	}
 
 	/// @dev A late-activated fixed outcome can be interrupted by another native fork.
@@ -52,16 +53,6 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 		uint48 finalAfter = EscalationGameRepCustody.fixedQuestionFinalAfter(authority, universe, questionLedger.questionId());
 		if (finalAfter == 0) return forkResumedAt + ACTIVATION_DELAY;
 		return securityPool.nativeTimeForSecurityPoolTime(universe, finalAfter);
-	}
-
-	/// @dev Finality is strictly after this last second at or below binding capital.
-	/// Search the forward curve so reporter and settlement schedules cannot mature early.
-	function _finalityElapsed() private view returns (uint256) {
-		// Incomplete carry installation exposes a partial balance snapshot only to
-		// authenticated setup paths. Preserve its exact read semantics until sealed.
-		if (startBondAttoRep != 0 && (!forkContinuation || forkCarrySnapshotOutcomesInitialized == 3))
-			return cachedFinalityElapsed;
-		return computeCurveFinalityElapsed();
 	}
 
 	/// @notice Exact last-open curve second for the current balances, independent of cached state.

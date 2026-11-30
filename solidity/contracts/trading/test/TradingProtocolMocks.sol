@@ -63,6 +63,8 @@ contract TradingMockShareToken {
 	mapping(uint256 => mapping(address => uint256)) private balances;
 	mapping(address => mapping(address => bool)) private approvals;
 	mapping(uint248 => address) public canonicalQuestionLedgerByUniverse;
+	/// @dev Lets tests model a share token that reports a single transfer through the batch receiver hook.
+	bool public reportSingleTransfersAsBatches;
 
 	event TransferSingle(address indexed operator, address indexed from, address indexed to, uint256 id, uint256 value);
 	event TransferBatch(address indexed operator, address indexed from, address indexed to, uint256[] ids, uint256[] values);
@@ -92,8 +94,19 @@ contract TradingMockShareToken {
 	function safeTransferFrom(address from, address to, uint256 id, uint256 value, bytes calldata data) external {
 		require(msg.sender == from || approvals[from][msg.sender], 'ERC1155 approval');
 		_transfer(from, to, id, value);
-		if (to.code.length > 0)
+		if (to.code.length == 0) return;
+		if (reportSingleTransfersAsBatches) {
+			uint256[] memory ids = new uint256[](1);
+			uint256[] memory values = new uint256[](1);
+			ids[0] = id;
+			values[0] = value;
+			require(IERC1155Receiver(to).onERC1155BatchReceived(msg.sender, from, ids, values, data) == IERC1155Receiver.onERC1155BatchReceived.selector, 'Receiver rejected');
+		} else
 			require(IERC1155Receiver(to).onERC1155Received(msg.sender, from, id, value, data) == IERC1155Receiver.onERC1155Received.selector, 'Receiver rejected');
+	}
+
+	function setReportSingleTransfersAsBatches(bool value) external {
+		reportSingleTransfersAsBatches = value;
 	}
 
 	function safeBatchTransferFrom(address from, address to, uint256[] calldata ids, uint256[] calldata values, bytes calldata data) external {

@@ -315,9 +315,11 @@ describe('Statoblast: central capital shared price feed', () => {
 		await openOracleSettle(owner, smallReport)
 		expect(await owner.readContract({ ...target, functionName: 'reportOutcome', args: [smallReport] })).toBe(1n)
 		expect(await owner.readContract({ ...target, functionName: 'acceptedExposureLimitAttoEth' })).toBe(999n * unit)
-		const [protectedPrice] = await owner.readContract({ ...target, functionName: 'reportAuthorization', args: [largeReport, 200n * unit] })
+		const [protectedPrice, protectedEpoch] = await owner.readContract({ ...target, functionName: 'reportAuthorization', args: [largeReport, 200n * unit] })
 		await writeContractAndWait(owner, () => owner.writeContract({ ...capital, functionName: 'setCommitmentWithReport', args: [largeReport, 200n * unit] }))
 		expect(await owner.readContract({ ...capital, functionName: 'ownerConservativePrice', args: [owner.account.address] })).toBe(protectedPrice)
+		// The growth proof records its conservative quote as the owner's funding floor for the accepted epoch, so withdrawals are checked at that price.
+		expect(protectedEpoch).toBe(await owner.readContract({ ...capital, functionName: 'acceptedPriceEpoch' }))
 		await expect(owner.writeContract({ ...capital, functionName: 'withdrawPrincipal', args: [200n * unit, owner.account.address] })).rejects.toThrow('Owner collateral too low')
 		await writeContractAndWait(owner, () => owner.writeContract({ ...capital, functionName: 'withdrawPrincipal', args: [100n * unit, owner.account.address] }))
 		await fixture.refreshPrice()

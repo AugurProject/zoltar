@@ -47,6 +47,10 @@ describe('Statoblast REP authorization entry points', () => {
 		const validBefore = (await client.getBlock()).timestamp + DAY
 		const permit = await signTypedDataV4(mock, signer, { domain, primaryType: 'Permit', types: PERMIT_TYPES, message: { owner: signer, spender: game, value: String(110n * unit), nonce: '0', deadline: String(validBefore) } })
 		await writeContractAndWait(wallet, () => wallet.writeContract({ ...signed, functionName: 'depositRepOnOutcomeWithPermitAndLead', args: [2, 110n * unit, validBefore, permit.v, permit.r, permit.s] }))
+		// A failed permit falls back to the game allowance, which the owner never granted.
+		const zeroWord: Hex = `0x${'00'.repeat(32)}`
+		assert.strictEqual(await client.readContract({ ...token, functionName: 'allowance', args: [client.account.address, game] }), 0n)
+		await assert.rejects(client.writeContract({ ...signed, functionName: 'depositRepOnOutcomeWithPermit', args: [1, 200n * unit, validBefore, 27, zeroWord, zeroWord] }), /Game permit and allowance insufficient/)
 		const nonce: Hex = `0x${'12'.repeat(32)}`
 		const maximum = 20n * unit
 		const data = encodeFunctionData({ ...signed, functionName: 'depositRepOnOutcomeWithAuthorizationAndLead', args: [signer, 1, maximum, 0n, validBefore, nonce, 27, nonce, nonce] })

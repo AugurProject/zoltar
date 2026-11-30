@@ -143,6 +143,14 @@ describe('Escalation Game: deposits and entry-point guards', () => {
 			/Below start bond/,
 			'a recorded amount below the start bond that is not a trimmed tie must revert',
 		)
+		// The preview trims every tie with the leader, so a recorded amount that would exactly tie it must revert.
+		await assert.rejects(
+			writeContractAndWait(client, async () => await client.writeContract({ abi: escalationGameProofTestPoolArtifact.abi, address: testQuestionLedgerAddress, functionName: 'recordDeposit', args: [client.account.address, QuestionOutcome.No, reportBond, reportBond] })),
+			/Preview mismatch/,
+			'a recorded deposit that ties the leader must revert',
+		)
+		const after = await getBalances(client, escalationGameAddress)
+		assert.strictEqual(after.no, 0n, 'the rejected tie must not credit the outcome')
 	})
 
 	test('getEscalationGameDeposits paginates deposits without adding synthetic entries', async () => {

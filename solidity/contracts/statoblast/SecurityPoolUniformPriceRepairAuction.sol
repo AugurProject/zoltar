@@ -289,7 +289,8 @@ contract SecurityPoolUniformPriceRepairAuction {
 		if (fill.filledLots == 0 || bids[bidId].feesRemoved) return (0, 0);
 		uint256 id = root;
 		uint256 start;
-		while (id != 0) {
+		while (true) {
+			require(id != 0, 'Auction fee owner is missing');
 			Node storage node = nodes[id];
 			uint256 before = start + nodes[node.left].subtreeLots;
 			uint256 leftWeight = _remainingWeight(node.left, start);
@@ -314,7 +315,6 @@ contract SecurityPoolUniformPriceRepairAuction {
 				addedAttoRep = rightRep;
 			}
 		}
-		revert('Auction fee owner is missing');
 	}
 
 	function bidderBidCount(address bidder) external view returns (uint256) {
@@ -430,7 +430,8 @@ contract SecurityPoolUniformPriceRepairAuction {
 
 	function _lotAt(uint256 ordinal) private view returns (uint256 id) {
 		id = root;
-		while (id != 0) {
+		while (true) {
+			require(id != 0, 'Auction demand does not cover its clearing limit');
 			Node storage node = nodes[id];
 			uint256 left = nodes[node.left].subtreeLots;
 			if (ordinal <= left) id = node.left;
@@ -440,7 +441,6 @@ contract SecurityPoolUniformPriceRepairAuction {
 				id = node.right;
 			}
 		}
-		revert('Auction demand does not cover its clearing limit');
 	}
 
 	function _before(uint256 a, uint256 b) private view returns (bool) {

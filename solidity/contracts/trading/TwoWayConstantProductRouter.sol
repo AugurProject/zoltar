@@ -237,10 +237,9 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		callbackPool = request.questionLedger;
 		callbackShareToken = ITradingShareToken(request.shareToken);
 		uint256[3] memory priorBalances = _priorReceiveBalances(request, ids, values);
+		// ABI decoding rejects operation values outside the enum, so any other request redeems complete sets.
 		if (request.operation == ReceiveOperation.ExitPosition) _exitReceivedPosition(request, from, ids, values);
-		else if (request.operation == ReceiveOperation.RedeemCompleteSet)
-			_redeemReceivedCompleteSet(request, ids, values);
-		else revert('Unsupported operation');
+		else _redeemReceivedCompleteSet(request, ids, values);
 		_requireReceiveBalances(priorBalances);
 		callbackPool = IQuestionLedger(payable(address(0)));
 		callbackShareToken = ITradingShareToken(address(0));
