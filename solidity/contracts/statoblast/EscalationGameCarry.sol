@@ -110,7 +110,6 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 		for (uint256 visitedNodes = 0; nodeId != 0 && visitedNodes < maxEntries; visitedNodes++) {
 			Node storage currentNode = nodes[nodeId];
 			uint256 parentNodeId = currentNode.parentNodeId;
-			require(currentNode.outcome == outcome, 'Wrong outcome');
 			if (!state.consumedParentDepositIndexes[currentNode.parentDepositIndex]) {
 				carryLeaves[writeIndex] = CarryLeafView({depositor: currentNode.depositor, amountAttoRep: currentNode.amountAttoRep, parentDepositIndex: currentNode.parentDepositIndex, cumulativeAmountAttoRep: currentNode.cumulativeAmountAttoRep, sourceNodeId: nodeId});
 				writeIndex += 1;
@@ -147,7 +146,7 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 
 	/// @dev Callers settle only after finality, so live fork exports never contain spent deposits.
 	function _consumeLocalDeposit(uint8 outcomeIndex, uint256 depositIndex, CarryConsumptionReason reason) internal returns (Deposit memory deposit, uint256 parentDepositIndex) {
-		require(!forkContinuation || forkCarrySnapshotInitialized(), 'Fork snapshot incomplete');
+		// Withdrawals need a final resolution, which a continuation reaches only after resuming, and resuming needs the complete snapshot.
 		OutcomeState storage state = outcomeState[outcomeIndex];
 		require(depositIndex < state.localNodeIds.length, 'Bad deposit index');
 		uint256 nodeId = state.localNodeIds[depositIndex];

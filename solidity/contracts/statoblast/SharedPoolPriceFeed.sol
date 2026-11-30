@@ -230,7 +230,7 @@ contract SharedPoolPriceFeed {
 	/// The caller approves this feed for the configured collateral and the branch's REP; only that caller
 	/// receives the candidate's returned funding. No pool collateral funds reports.
 	function requestSecurityPoolPrice(uint256 proposedRepPerEthPrice, uint256 requestedInitialAttoWeth, uint256 bountyAttoEth) external payable returns (uint256 reportId) {
-		reportId = _requestPrice(msg.sender, proposedRepPerEthPrice, requestedInitialAttoWeth, bountyAttoEth, getSettlementCallbackGasLimit());
+		reportId = _requestPrice(proposedRepPerEthPrice, requestedInitialAttoWeth, bountyAttoEth, getSettlementCallbackGasLimit());
 		_refundExcessBounty(bountyAttoEth);
 	}
 
@@ -249,7 +249,7 @@ contract SharedPoolPriceFeed {
 		require(requiredGas <= batch.gasLimit, 'Operation gas budget insufficient');
 		uint256 callbackGas = uint256(getSettlementCallbackGasLimit()) + batch.gasLimit;
 		require(callbackGas <= MAXIMUM_REPORT_CALLBACK_GAS, 'Callback gas exceeds limit');
-		reportId = _requestPrice(msg.sender, proposedRepPerEthPrice, requestedInitialAttoWeth, bountyAttoEth, uint32(callbackGas));
+		reportId = _requestPrice(proposedRepPerEthPrice, requestedInitialAttoWeth, bountyAttoEth, uint32(callbackGas));
 		IReportOperations.Batch storage stored = operationBatches[reportId];
 		stored.gasLimit = batch.gasLimit;
 		stored.minimumPrice = batch.minimumPrice;
@@ -269,19 +269,19 @@ contract SharedPoolPriceFeed {
 		require(sent, 'Oracle feed failed to refund excess ETH bounty');
 	}
 
-	function _requestPrice(address sponsor, uint256 proposedRepPerEthPrice, uint256 requestedInitialAttoWeth, uint256 bountyAttoEth, uint32 callbackGasLimit) private returns (uint256 reportId) {
+	/// @dev The caller funds the report and becomes its sponsor.
+	function _requestPrice(uint256 proposedRepPerEthPrice, uint256 requestedInitialAttoWeth, uint256 bountyAttoEth, uint32 callbackGasLimit) private returns (uint256 reportId) {
 		require(ISharedPoolSecurityPoolPriceCheckpoint(securityPool).isPriceReportingOpen(universeId()), 'Security pool reporting window closed');
-		require(sponsor != address(0), 'Report sponsor zero');
 		require(proposedRepPerEthPrice > 0, 'Initial oracle price zero');
 		require(bountyAttoEth >= _minimumSettlementBounty(callbackGasLimit), 'Oracle bounty too small');
 		require(msg.value >= bountyAttoEth, 'Not enough ETH for oracle bounty');
 		ReportFundingQuote memory quote = _quoteReportFunding(proposedRepPerEthPrice, requestedInitialAttoWeth, bountyAttoEth);
 		SharedPoolReportEscrow escrow;
-		(reportId, escrow) = this.createReportEscrow(msg.sender, sponsor, quote.collateralAmount, quote.repAttoRep, quote.haltAttoEth, bountyAttoEth, callbackGasLimit);
+		(reportId, escrow) = this.createReportEscrow(msg.sender, msg.sender, quote.collateralAmount, quote.repAttoRep, quote.haltAttoEth, bountyAttoEth, callbackGasLimit);
 		pendingReportId = reportId;
-		reports[reportId] = ReportCandidate({escrow: escrow, sponsor: sponsor, outcome: REPORT_PENDING, maxSettlementBaseFee: quote.maxSettlementBaseFeeAttoEthPerGas});
+		reports[reportId] = ReportCandidate({escrow: escrow, sponsor: msg.sender, outcome: REPORT_PENDING, maxSettlementBaseFee: quote.maxSettlementBaseFeeAttoEthPerGas});
 		emit PriceRequested(reportId, quote.maxSettlementBaseFeeAttoEthPerGas);
-		emit ReportFundingAssigned(reportId, sponsor);
+		emit ReportFundingAssigned(reportId, msg.sender);
 	}
 
 	/// @dev Quote first; custody changes and the self-only escrow call stay in the request path.
@@ -341,8 +341,9 @@ contract SharedPoolPriceFeed {
 	/// freshness check retires it once its validity window closes.
 	function _completeReport(uint256 reportId, uint256 amount1, uint256 amount2, ReportCandidate memory candidate) private returns (bool completed) {
 		require(!processingReport, 'Report processing active');
-		require(reports[reportId].outcome == REPORT_PENDING, 'Report already completed');
-		(string memory reason, uint256 priceTimestamp) = _validateSettledReport(reportId, amount1, amount2);
+		// Both callers loaded the candidate just before, with no write in between.
+		require(candidate.outcome == REPORT_PENDING, 'Report already completed');
+		(string memory reason, uint256 priceTimestamp, uint256 candidatePrice) = _validateSettledReport(reportId, amount1, amount2);
 		bool accepted = bytes(reason).length == 0;
 		bool canonicalOperations =
 			!accepted &&
@@ -359,7 +360,6 @@ contract SharedPoolPriceFeed {
 		reports[reportId].outcome = accepted ? REPORT_ACCEPTED : REPORT_REJECTED;
 		_clearLatestReport(reportId);
 		if (accepted) {
-			uint256 candidatePrice = Math.mulDiv(amount2, SecurityPoolUtils.PRICE_PRECISION, amount1);
 			// Equal-time reports retain operation authority without replacing shared values.
 			bool canonicalUpdated = priceTimestamp > lastSettlementTimestamp;
 			if (canonicalUpdated) {
@@ -442,7 +442,7 @@ contract SharedPoolPriceFeed {
 	/// or by a third party settling them in a high-base-fee block.
 	function recoverReport(uint256 reportId) public {
 		ReportCandidate memory candidate = reports[reportId];
-		require(address(candidate.escrow) != address(0) && reports[reportId].outcome == REPORT_PENDING, 'No report to recover');
+		require(address(candidate.escrow) != address(0) && candidate.outcome == REPORT_PENDING, 'No report to recover');
 		(uint128 amount1, uint128 amount2, , , uint48 settlementTimestamp) = IStoredOpenOracleGame(address(openOracle)).storedGame(reportId);
 		require(settlementTimestamp != 0, 'Report not settled');
 		require(_completeReport(reportId, amount1, amount2, candidate), 'Base fee too high');
@@ -454,25 +454,25 @@ contract SharedPoolPriceFeed {
 		pendingReportId = 0;
 	}
 
-	function _validateSettledReport(uint256 reportId, uint256 amount1, uint256 amount2) private view returns (string memory reason, uint256 priceTimestamp) {
+	function _validateSettledReport(uint256 reportId, uint256 amount1, uint256 amount2) private view returns (string memory reason, uint256 priceTimestamp, uint256 price) {
 		// Before activation, closing is anchored to the native recap deadline.
 		// A later callback must reject the candidate without replacing its frozen quote.
 		if (!ISharedPoolSecurityPoolPriceCheckpoint(securityPool).isPriceReportingOpen(universeId()))
-			return ('Security pool reporting window closed', 0);
+			return ('Security pool reporting window closed', 0, 0);
 		(, , , uint48 finalReportTimestamp, , , , , , , , , uint24 numReports, , , , , , , ) = openOracle.storedGame(reportId);
-		if (numReports == type(uint24).max) return ('Counter saturated', 0);
-		if (numReports == 0 || !_isFinalReportProfitable(amount1)) return (UNECONOMIC_REPORT_REASON, 0);
-		if (amount2 < minimumToken2ReportAttoRep()) return ('Report REP inventory budget insufficient', 0);
+		if (numReports == type(uint24).max) return ('Counter saturated', 0, 0);
+		if (numReports == 0 || !_isFinalReportProfitable(amount1)) return (UNECONOMIC_REPORT_REASON, 0, 0);
+		if (amount2 < minimumToken2ReportAttoRep()) return ('Report REP inventory budget insufficient', 0, 0);
 		priceTimestamp = uint256(finalReportTimestamp) + settlementTime;
-		if (priceTimestamp < lastSettlementTimestamp) return (OLD_REPORT_REASON, 0);
+		if (priceTimestamp < lastSettlementTimestamp) return (OLD_REPORT_REASON, 0, 0);
 		// Equal-time observations are independently challenged evidence. Ordering
 		// their settlements must not suppress a sponsor's authorized operation.
-		if (!_isFreshPriceTimestamp(priceTimestamp)) return ('Report stale', 0);
-		if (amount1 == 0 || amount2 == 0) return ('Empty oracle settlement', 0);
-		uint256 price = Math.mulDiv(amount2, SecurityPoolUtils.PRICE_PRECISION, amount1);
-		if (price == 0) return ('Oracle price is zero', 0);
+		if (!_isFreshPriceTimestamp(priceTimestamp)) return ('Report stale', 0, 0);
+		if (amount1 == 0 || amount2 == 0) return ('Empty oracle settlement', 0, 0);
+		price = Math.mulDiv(amount2, SecurityPoolUtils.PRICE_PRECISION, amount1);
+		if (price == 0) return ('Oracle price is zero', 0, 0);
 		if (OraclePriceMath.liquidationPrice(price, targetPriceErrorForDispute) == 0)
-			return ('Oracle liquidation price is zero', 0);
+			return ('Oracle liquidation price is zero', 0, 0);
 	}
 
 	/// @notice An accepted candidate may authorize growth even when a

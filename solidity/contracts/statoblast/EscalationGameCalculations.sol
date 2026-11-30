@@ -79,23 +79,19 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 		// Freeze the forward curve at the actual fork, including before continuation resume.
 		uint256 timestamp = _getUniverseForkTime();
 		if (timestamp == 0) timestamp = block.timestamp;
+		int256 elapsed;
 		if (forkContinuation) {
-			int256 elapsed = forkElapsedAtStart;
+			elapsed = forkElapsedAtStart;
 			if (forkResumedAt != 0 && timestamp > forkResumedAt) elapsed += int256(timestamp - forkResumedAt);
-			if (elapsed <= 0) return 0;
-			if (elapsed >= int256(ESCALATION_TIME_LENGTH)) return nonDecisionThresholdAttoRep;
-			return computeIterativeAttritionCostAttoRep(uint256(elapsed));
-		}
-		if (activationTime >= timestamp) return 0;
-		uint256 elapsedSinceActivation = timestamp - activationTime;
-		if (elapsedSinceActivation >= ESCALATION_TIME_LENGTH) return nonDecisionThresholdAttoRep;
-		return computeIterativeAttritionCostAttoRep(elapsedSinceActivation);
+		} else elapsed = int256(timestamp) - int256(activationTime);
+		if (elapsed <= 0) return 0;
+		if (elapsed >= int256(ESCALATION_TIME_LENGTH)) return nonDecisionThresholdAttoRep;
+		return computeIterativeAttritionCostAttoRep(uint256(elapsed));
 	}
 
 	// The attrition leader is provisional until getFinalQuestionResolution is non-None.
 	function getQuestionResolution() public view returns (BinaryOutcomes.BinaryOutcome outcome) {
-		(uint256 invalidBalanceAttoRep, uint256 yesBalanceAttoRep, uint256 noBalanceAttoRep) = _getOutcomeBalances();
-		outcome = proofVerifier.resolveQuestion([invalidBalanceAttoRep, yesBalanceAttoRep, noBalanceAttoRep], totalCostAttoRep());
+		outcome = proofVerifier.resolveQuestion(_outcomeBalances(), totalCostAttoRep());
 		if (fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None && block.timestamp > getEscalationGameEndDate())
 			outcome = fixedQuestionOutcome;
 		return outcome;
@@ -118,9 +114,7 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 
 	function hasReachedNonDecision() public view returns (bool) {
 		if (startBondAttoRep == 0) return false;
-		(uint256 invalidBalanceAttoRep, uint256 yesBalanceAttoRep, uint256 noBalanceAttoRep) = _getOutcomeBalances();
-		return
-			proofVerifier.hasReachedNonDecision([invalidBalanceAttoRep, yesBalanceAttoRep, noBalanceAttoRep], nonDecisionThresholdAttoRep);
+		return proofVerifier.hasReachedNonDecision(_outcomeBalances(), nonDecisionThresholdAttoRep);
 	}
 
 	function canTriggerOwnFork() public view returns (bool) {
@@ -131,23 +125,16 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 	}
 
 	function getBindingCapitalAttoRep() public view returns (uint256) {
-		(uint256 invalidBalanceAttoRep, uint256 yesBalanceAttoRep, uint256 noBalanceAttoRep) = _getOutcomeBalances();
-		return proofVerifier.medianBalanceAttoRep([invalidBalanceAttoRep, yesBalanceAttoRep, noBalanceAttoRep]);
+		return proofVerifier.medianBalanceAttoRep(_outcomeBalances());
 	}
 
 	function getOutcomeBalancesAttoRep() public view returns (uint256[3] memory balancesAttoRep) {
-		(uint256 invalidBalanceAttoRep, uint256 yesBalanceAttoRep, uint256 noBalanceAttoRep) = _getOutcomeBalances();
-		balancesAttoRep[0] = invalidBalanceAttoRep;
-		balancesAttoRep[1] = yesBalanceAttoRep;
-		balancesAttoRep[2] = noBalanceAttoRep;
+		return _outcomeBalances();
 	}
 
 	function _getAcceptedDepositAmount(uint256 outcomeIndex, uint256 requestedAmountAttoRep, uint256 currentBalanceAttoRep, uint256 roomAttoRep) internal view returns (uint256 acceptedAmountAttoRep, uint256 newBalanceAttoRep) {
-		uint256 invalidBalanceAttoRep = outcomeState[0].balanceAttoRep;
-		uint256 yesBalanceAttoRep = outcomeState[1].balanceAttoRep;
-		uint256 noBalanceAttoRep = outcomeState[2].balanceAttoRep;
 		return
-			proofVerifier.computeAcceptedDepositAmount(outcomeIndex, requestedAmountAttoRep, currentBalanceAttoRep, roomAttoRep, startBondAttoRep, nonDecisionThresholdAttoRep, [invalidBalanceAttoRep, yesBalanceAttoRep, noBalanceAttoRep]);
+			proofVerifier.computeAcceptedDepositAmount(outcomeIndex, requestedAmountAttoRep, currentBalanceAttoRep, roomAttoRep, startBondAttoRep, nonDecisionThresholdAttoRep, _outcomeBalances());
 	}
 
 	/// @dev Ordinary claims partition one cumulative payout curve. Continuation claims, local or
@@ -162,13 +149,9 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 			proofVerifier.computeAllocatedWinningWithdrawal(depositAmountAttoRep, cumulativeAmountAttoRep, bindingCapitalAttoRep, winningOutcomeBalanceAttoRep, settlementForkThresholdAttoRep, nonDecisionThresholdAttoRep);
 	}
 
-	function _getOutcomeBalances()
-		private
-		view
-		returns (uint256 invalidBalanceAttoRep, uint256 yesBalanceAttoRep, uint256 noBalanceAttoRep)
-	{
-		invalidBalanceAttoRep = outcomeState[0].balanceAttoRep;
-		yesBalanceAttoRep = outcomeState[1].balanceAttoRep;
-		noBalanceAttoRep = outcomeState[2].balanceAttoRep;
+	function _outcomeBalances() private view returns (uint256[3] memory balancesAttoRep) {
+		balancesAttoRep[0] = outcomeState[0].balanceAttoRep;
+		balancesAttoRep[1] = outcomeState[1].balanceAttoRep;
+		balancesAttoRep[2] = outcomeState[2].balanceAttoRep;
 	}
 }

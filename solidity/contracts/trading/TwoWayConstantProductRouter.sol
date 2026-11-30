@@ -173,7 +173,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		require(recipient != address(0) && recipient != address(this), 'Invalid recipient');
 		IQuestionLedger pool = pair.questionLedger();
 		(uint256 startInvalid, uint256 startYes, uint256 startNo) = _beginShareOperation(pool);
-		(uint256 yesBefore, uint256 noBefore) = pair.getEffectiveReserves();
+		(uint256 yesBefore, uint256 noBefore) = pair.getReserves();
 		uint256 spent = _mintCompleteSets(pool, cash, funding);
 		(uint256 mintedInvalid, uint256 mintedYes, uint256 mintedNo) = _balanceDeltas(startInvalid, startYes, startNo);
 		require(mintedInvalid > 0 && mintedInvalid == mintedYes && mintedYes == mintedNo, 'Unequal complete set');

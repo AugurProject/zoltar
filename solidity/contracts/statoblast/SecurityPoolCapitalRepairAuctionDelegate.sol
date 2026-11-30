@@ -26,7 +26,6 @@ interface ICapitalRepairAuctionHost {
 	function repairAuctionBidClaimed(uint256 bidId) external view returns (bool);
 	function forkAuthority() external view returns (address);
 	function importing() external view returns (bool);
-	function frozen() external view returns (bool);
 	function exported(address owner) external view returns (bool);
 	function isPriceValid() external view returns (bool);
 	function ownerConservativePrice(address owner) external view returns (uint256);
@@ -122,7 +121,6 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 		if (commitment == 0) return (principal, 0, principal);
 		if (
 			host.importing() ||
-			host.frozen() ||
 			host.exported(holder) ||
 			host.zoltar().getForkTime(host.universeId()) != 0 ||
 			!host.isPriceValid() ||
@@ -132,7 +130,6 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 		uint256 withdrawalCommitment = commitment;
 		if (
 			position.batch != 0 &&
-			position.commitment != 0 &&
 			index.previewRetirement(owner.positionId, host.conservativePrice(), host.demandAttoEth()).status ==
 				SecurityPoolCommitmentIndex.RetirementStatus.Ready
 		) withdrawalCommitment -= position.commitment - position.remainingCommitment;

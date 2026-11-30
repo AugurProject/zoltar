@@ -452,7 +452,7 @@ for (const definitionId of deadlineOperations) {
 			}
 			if (boundary === 'quote') {
 				pair.yesReserve = '1'
-				pair.effectiveYesReserve = '1'
+				pair.yesReserve = '1'
 				pool.projectedSettlementCollateralAttoEth = '1'
 				pool.settlementCollateralAttoEth = '1'
 			}

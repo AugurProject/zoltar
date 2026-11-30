@@ -215,7 +215,7 @@ export async function loadLiveMarket(client: PublicClient, configuration: Deploy
 	let tradingStatus: number | undefined
 	if (canonicalPair !== undefined) {
 		const [reserves, supply, pairFee, pairStatus] = await Promise.all([
-			client.readContract({ abi: pair.abi, address: canonicalPair, blockNumber: poolSettings.blockNumber, functionName: 'getEffectiveReserves' }),
+			client.readContract({ abi: pair.abi, address: canonicalPair, blockNumber: poolSettings.blockNumber, functionName: 'getReserves' }),
 			client.readContract({ abi: pair.abi, address: canonicalPair, blockNumber: poolSettings.blockNumber, functionName: 'totalSupply' }),
 			client.readContract({ abi: pair.abi, address: canonicalPair, blockNumber: poolSettings.blockNumber, functionName: 'feeBps' }),
 			client.readContract({ abi: pair.abi, address: canonicalPair, blockNumber: poolSettings.blockNumber, functionName: 'tradingStatus' }),

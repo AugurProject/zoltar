@@ -12,7 +12,7 @@ import { Constants } from '../Constants.sol';
 contract SecurityPoolResolutionPremiumBook {
 	using SecurityPoolMaturityMap for SecurityPoolMaturityMap.Store;
 	using SecurityPoolQuestionMap for SecurityPoolQuestionMap.Store;
-	uint256 public constant UNIT_SCALE = 1e9;
+	uint256 internal constant UNIT_SCALE = 1e9;
 	uint48 public constant MAXIMUM_REPORTING_WINDOW = Constants.RESOLUTION_PREMIUM_WINDOW;
 	uint256 private constant MAXIMUM_INHERITED_UNITS_PER_CASH = 1e12;
 	// Rates are units per second and security pool times fit uint48, so rate integrals stay within

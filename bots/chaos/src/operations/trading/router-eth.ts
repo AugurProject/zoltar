@@ -32,7 +32,7 @@ function routerEthPairReady(snapshot: EcosystemSnapshot, pair: PairSnapshot, kin
 	const pool = poolForPair(snapshot, pair)
 	if (pool === undefined || !routerEthPoolReady(snapshot, pool, options)) return false
 	const minted = projectedEthToShares(pool, amount(pool.purchaseQuote?.mintAttoEth ?? '0'))
-	if (kind === 'initialize') return minted > MINIMUM_INITIAL_LIQUIDITY && amount(pair.effectiveYesReserve) === 0n && amount(pair.effectiveNoReserve) === 0n
+	if (kind === 'initialize') return minted > MINIMUM_INITIAL_LIQUIDITY && amount(pair.yesReserve) === 0n && amount(pair.noReserve) === 0n
 	if (kind === 'add') return proportionalLiquidity(pair, minted, minted) !== undefined
 	return minted > 0n && [true, false].some(yesForNo => quoteExactInput(pair, yesForNo, minted) > 0n)
 }

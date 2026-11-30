@@ -234,7 +234,7 @@ contract SecurityPoolSettlement {
 	/// @notice A fork fixes its triggering question even before a native child pool exists.
 	function fixInheritedQuestionFinality(uint248 universeId, uint256 questionId, uint48 finalAfter) external onlyForkAuthority nonReentrant {
 		uint64 bookId = _bookId(universeId);
-		(, uint64 frozenBookId) = ledger.question(bookId, questionId);
+		(, uint64 frozenBookId) = ledger.scaledQuestion(bookId, questionId);
 		if (frozenBookId != 0) return;
 		(, , , uint48 timestamp, ) = ledger.totals(bookId);
 		ledger.replaceFeeStream(bookId, questionId, 0, 0, timestamp);
@@ -333,22 +333,18 @@ contract SecurityPoolSettlement {
 
 	function _snapshot(QuestionSource memory source, uint256 fees) private view returns (Snapshot memory snapshot) {
 		uint64 bookId = _bookId(source.universeId);
-		(SecurityPoolSettlementBook.Question memory state, uint64 frozenBookId) = ledger.question(bookId, source.questionId);
+		(SecurityPoolSettlementBook.Question memory state, uint64 frozenBookId) = ledger.scaledQuestion(bookId, source.questionId);
+		(snapshot.demandAttoEth, , , snapshot.timestamp, ) = ledger.totals(bookId);
+		snapshot.earnedFeesAttoEth = fees;
 		if (frozenBookId != 0) {
 			(, , uint64 sourceBookId, ) = ledger.frozenBooks(frozenBookId);
-			if (sourceBookId != bookId) {
-				(snapshot.demandAttoEth, , , snapshot.timestamp, ) = ledger.totals(bookId);
-				snapshot.earnedFeesAttoEth = fees;
-				return snapshot;
-			}
+			if (sourceBookId != bookId) return snapshot;
 		}
 		snapshot.outcomeSupplyAttoShares = state.outcomeSupplyAttoShares;
 		if (state.outcomeSupplyAttoShares != 0) {
 			(snapshot.questionCashAttoEth, ) = ledger.quoteRedemption(bookId, source.questionId, state.outcomeSupplyAttoShares);
 			snapshot.questionRecoveryAttoRep = ledger.historicalRecoveryRep(bookId, source.questionId, state.outcomeSupplyAttoShares);
 		}
-		(snapshot.demandAttoEth, , , snapshot.timestamp, ) = ledger.totals(bookId);
-		snapshot.earnedFeesAttoEth = fees;
 	}
 
 	function _collectFees(uint64 bookId) private returns (uint256 cashAttoEth) {

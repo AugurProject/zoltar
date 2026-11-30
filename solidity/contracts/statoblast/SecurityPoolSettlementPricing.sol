@@ -7,8 +7,8 @@ import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 
 /// @notice Cash-index pricing and representable-domain checks for settlement claim weights.
 abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
-	uint256 public constant EXCHANGE_RATE_SCALE = 1e18;
-	uint256 public constant UNIT_SCALE = SettlementMath.SCALE;
+	uint256 internal constant EXCHANGE_RATE_SCALE = 1e18;
+	uint256 internal constant UNIT_SCALE = SettlementMath.SCALE;
 	uint256 internal constant RECOVERY_SCALE = 1 << 128;
 	uint256 public immutable minimumOutcomeExchangeRate;
 
@@ -63,7 +63,7 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 			return cashAttoEth;
 		}
 		uint256 value = SettlementMath.scaledValue(state.units, _netCash(bookId, book), book.units);
-		require(state.units > 0 && Math.mulDiv(value, EXCHANGE_RATE_SCALE / UNIT_SCALE, state.outcomeSupplyAttoShares) >= minimumOutcomeExchangeRate, 'Outcome exchange below minimum');
+		require(Math.mulDiv(value, EXCHANGE_RATE_SCALE / UNIT_SCALE, state.outcomeSupplyAttoShares) >= minimumOutcomeExchangeRate, 'Outcome exchange below minimum');
 		return Math.mulDiv(addedUnits, state.outcomeSupplyAttoShares, state.units);
 	}
 	function quoteMintPrincipal(uint64 bookId, uint256 questionId, uint256 cashAttoEth) external view returns (uint256) {

@@ -19,8 +19,8 @@ for (const kind of ['create-and-initialize', 'initialize', 'add', 'enter'] as co
 		if (kind === 'initialize') {
 			pair.status = 6
 			pair.totalSupply = '0'
-			pair.effectiveYesReserve = '0'
-			pair.effectiveNoReserve = '0'
+			pair.yesReserve = '0'
+			pair.noReserve = '0'
 		}
 		const options = planningOptionsFixture({ maxEthSpendAttoEth: 1303000n.toString() })
 		const operation = routerEthDefinition(kind)

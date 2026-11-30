@@ -95,7 +95,6 @@ contract ZoltarQuestionData {
 
 	function getQuestions(uint256 startIndex, uint256 numberOfEntries) external view returns (uint256[] memory returnQuestionIds) {
 		uint256 iterateUntil = Pagination.sliceEnd(startIndex, numberOfEntries, questionIds.length);
-		if (iterateUntil <= startIndex) return new uint256[](0);
 		returnQuestionIds = new uint256[](iterateUntil - startIndex);
 		for (uint256 i = startIndex; i < iterateUntil; i++) {
 			returnQuestionIds[i - startIndex] = questionIds[i];
@@ -108,7 +107,6 @@ contract ZoltarQuestionData {
 
 	function getOutcomeLabels(uint256 questionId, uint256 startIndex, uint256 numberOfEntries) external view returns (string[] memory returnOutcomeLabels) {
 		uint256 iterateUntil = Pagination.sliceEnd(startIndex, numberOfEntries, outcomeLabels[questionId].length);
-		if (iterateUntil <= startIndex) return new string[](0);
 		returnOutcomeLabels = new string[](iterateUntil - startIndex);
 		for (uint256 i = startIndex; i < iterateUntil; i++) {
 			returnOutcomeLabels[i - startIndex] = outcomeLabels[questionId][i];

@@ -76,14 +76,14 @@ function directLiquidityReady(snapshot: EcosystemSnapshot, pair: PairSnapshot, k
 	const prerequisiteCount = shareApproval(shares, pair.address, snapshot.wallet.address).length
 	if (!poolLifecycleOpen(snapshot, pool, options, prerequisiteCount)) return false
 	const spend = cappedTradingSpend(amount(shares.yes) < amount(shares.no) ? amount(shares.yes) : amount(shares.no))
-	if (kind === 'initialize') return pair.status === 6 && amount(pair.effectiveYesReserve) === 0n && amount(pair.effectiveNoReserve) === 0n && spend > MINIMUM_INITIAL_LIQUIDITY
+	if (kind === 'initialize') return pair.status === 6 && amount(pair.yesReserve) === 0n && amount(pair.noReserve) === 0n && spend > MINIMUM_INITIAL_LIQUIDITY
 	return pair.status === 0 && proportionalLiquidity(pair, spend, spend) !== undefined
 }
 
 /** Liquidity the pair would mint for `shareAmount` of each side plus the event proving it, or `undefined` when the pair is not in the required state. */
 function expectedDirectLiquidity(pair: PairSnapshot, kind: DirectLiquidityKind, shareAmount: bigint) {
 	if (kind === 'initialize') {
-		if (pair.status !== 6 || amount(pair.effectiveYesReserve) !== 0n || amount(pair.effectiveNoReserve) !== 0n || shareAmount <= MINIMUM_INITIAL_LIQUIDITY) return undefined
+		if (pair.status !== 6 || amount(pair.yesReserve) !== 0n || amount(pair.noReserve) !== 0n || shareAmount <= MINIMUM_INITIAL_LIQUIDITY) return undefined
 		return { expectedLiquidity: shareAmount - MINIMUM_INITIAL_LIQUIDITY, signature: 'LiquidityInitialized(address,address,uint256,uint256,uint256)' }
 	}
 	if (pair.status !== 0) return undefined
@@ -195,18 +195,19 @@ export function directLiquidity(kind: DirectLiquidityKind): OperationDefinition 
 	}
 }
 
-const pairHasExcessBalances = (pair: PairSnapshot) => amount(pair.totalSupply) > 0n && (amount(pair.effectiveYesReserve) !== amount(pair.yesReserve) || amount(pair.effectiveNoReserve) !== amount(pair.noReserve))
+/** The pair stores no reserves, so `sync` only re-emits `Sync` with the current balances of an initialized pair. */
+const pairIsInitialized = (pair: PairSnapshot) => amount(pair.totalSupply) > 0n
 
 export const syncPair: OperationDefinition = {
 	buildPlan(snapshot, options) {
-		const pair = choose(snapshot.pairs.filter(pairHasExcessBalances), mixSeed(options.seed, syncPair.id))
+		const pair = choose(snapshot.pairs.filter(pairIsInitialized), mixSeed(options.seed, syncPair.id))
 		if (pair === undefined) return undefined
 		return planBase({
 			definitionId: syncPair.id,
 			ecosystem: 'trading',
 			label: syncPair.label,
 			metadata: { pair: pair.address },
-			postconditions: ['Stored reserves equal current pair share balances'],
+			postconditions: ['Sync reports the current pair share balances'],
 			risk: 'low',
 			snapshot,
 			steps: [encodeStep({ abi: twoWayConstantProductPairAbi, evidence: [eventEvidence(pair.address, 'Sync(uint256,uint256)')], functionName: 'sync', id: 'sync', label: 'Synchronize pair', to: pair.address })],
@@ -214,10 +215,10 @@ export const syncPair: OperationDefinition = {
 	},
 	classification: 'selectable',
 	contract: 'TwoWayConstantProductPair',
-	description: 'Permissionlessly synchronizes stored reserves with ERC-1155 balances.',
+	description: 'Permissionlessly emits Sync with the current ERC-1155 balances.',
 	discoveryInputs: ['trading pairs'],
 	ecosystem: 'trading',
-	evaluate: snapshot => eligible(snapshot.pairs.some(pairHasExcessBalances) ? undefined : 'No initialized pair has excess balances to synchronize'),
+	evaluate: snapshot => eligible(snapshot.pairs.some(pairIsInitialized) ? undefined : 'No initialized pair to synchronize'),
 	id: 'trading.pair.sync',
 	label: 'Synchronize pair',
 	method: 'sync',
