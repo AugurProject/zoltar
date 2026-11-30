@@ -36,7 +36,11 @@ contract QuestionForker {
 	/// @dev When the live fork threshold exceeds the question's escrow (genesis supply grew after the game started),
 	/// the caller pays the shortfall from REP approved to the reporter ledger; see `getOwnForkAdmissionShortfall`.
 	function forkZoltarWithOwnEscalationGame(IQuestionLedger questionLedger) external {
-		ISecurityPoolNative(questionLedger.securityPoolFactory().securityPoolOf(questionLedger)).forkWithReporterQuestion(questionLedger, msg.sender);
+		ISecurityPoolNative securityPool = ISecurityPoolNative(questionLedger.securityPoolFactory().securityPoolOf(questionLedger));
+		// A question whose outcome an ancestor fork fixed can be carried by a later fork, never fork on its own.
+		(bool isFixed, ) = _inheritedFixedOutcome(securityPool, questionLedger);
+		require(!isFixed, 'Forked');
+		securityPool.forkWithReporterQuestion(questionLedger, msg.sender);
 		questionLedger.activateForkMode();
 	}
 
