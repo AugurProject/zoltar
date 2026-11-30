@@ -4,7 +4,6 @@ import { buildSecurityPoolCapitalTakeOverRequest } from '@zoltar/statoblast-shar
 import {
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as artifact,
 	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
-	statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as feeStreamsArtifact,
 	test_statoblast_CapitalLedgerHarness_CapitalLedgerHarness as harnessArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
 } from '../../types/contractArtifact'
@@ -563,8 +562,6 @@ describe('Statoblast: individual shared-custody capital', () => {
 		const refreshBurns = await receiptBurns(alice, refresh)
 		expect(refreshBurns.unassignedEth).toBe(0n)
 		expect(refreshBurns.unassignedRep).toBe(0n)
-		const feeStreams = await alice.readContract({ abi: artifact.abi, address: ledger, functionName: 'feeStreams' })
-		expect(await alice.readContract({ abi: feeStreamsArtifact.abi, address: feeStreams, functionName: 'deferredEth' })).toBe(0n)
 		expect(await burnedCollateralBalance(alice, harness)).toBe(burnedBefore + refreshBurns.unassignedEth)
 		expect(await collateralBalance(alice, harness, harness)).toBe(harnessBefore)
 		const before = await position(id)

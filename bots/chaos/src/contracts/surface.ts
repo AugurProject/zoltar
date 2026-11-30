@@ -201,7 +201,6 @@ export const MUTATING_CONTRACT_SURFACE: readonly ContractMethodClassification[] 
 	entry('SecurityPoolCapitalFeeStreams', 'checkpoint', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
 	entry('SecurityPoolCapitalFeeStreams', 'initialize', 'role-restricted', undefined, 'The fee streams deployer initializes the vesting clock atomically with clone creation.'),
 	entry('SecurityPoolCapitalFeeStreams', 'release', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
-	entry('SecurityPoolCapitalFeeStreams', 'takeDeferred', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
 	entry('SecurityPoolCapitalLedger', 'executeReportOperation', 'role-restricted', undefined, 'Only the canonical shared price feed may execute an authorized sponsor operation during settlement.'),
 	entry('SecurityPoolCapitalLedger', 'acceptPrice', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
 	entry('SecurityPoolCapitalLedger', 'beginForkImport', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),

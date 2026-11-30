@@ -73,7 +73,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 	/// A bid that won nothing only stops counting as unclaimed. Repeating a claim
 	/// changes nothing. Returns the bidder, whose account holds the claimed lots.
 	function materializeBid(uint256 bidId) external onlyDelegateCall returns (address bidder) {
-		require(!importing && bidId != 0, 'Auction capital unavailable');
+		require(!importing, 'Auction capital unavailable');
 		ISecurityPoolRepairAuctionCapital auction = _repairAuction(ICapitalRepairAuctionHost(address(this)));
 		// An unfinalized auction reports only bids already excluded by better ones.
 		ISecurityPoolRepairAuctionCapital.BidPosition memory bid = auction.bidPosition(bidId);
@@ -85,7 +85,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 		state.unclaimedRepairAuctionBids -= 1;
 		if (bid.filledLots == 0) return bidder;
 		RepairAuctionCohort storage cohort = repairAuctionCohort;
-		require(address(cohort.adapter) == address(auction) && bid.filledLots <= cohort.remainingLots, 'Invalid auction position');
+		require(address(cohort.adapter) == address(auction), 'Invalid auction position');
 		// Claim released REP and fees first, so the receiving position is live.
 		_settleOwner(bidder);
 		require(!state.exported, 'Auction bidder already exported');

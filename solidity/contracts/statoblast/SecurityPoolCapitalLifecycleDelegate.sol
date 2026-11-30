@@ -254,9 +254,9 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalState {
 		owners[owner].exported = true;
 		target = _target(account);
 	}
+	/// @dev The index accepts imports only on a fresh index, before any position
+	/// or earlier import, and opens and seals them together with `importing`.
 	function beginForkImport() external onlyDelegateCall {
-		(uint256 rep, uint256 commitment) = commitmentIndex.totals();
-		require(rep == 0 && commitment == 0 && !importing, 'Capital already used');
 		importing = true;
 		commitmentIndex.initCohorts(1, 2);
 	}
@@ -270,7 +270,6 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalState {
 		account.positionId = id;
 	}
 	function finishForkImport(uint256 fundedDemand) external onlyDelegateCall {
-		require(importing, 'Fork import unavailable');
 		(uint256 pledged, ) = commitmentIndex.totals();
 		require(ICapitalLifecycleHost(address(this)).repToken().balanceOf(address(this)) >= pledged + totalFreeAttoRep + retirementCashAttoRep, 'Fork principal unfunded');
 		commitmentIndex.sealImports();

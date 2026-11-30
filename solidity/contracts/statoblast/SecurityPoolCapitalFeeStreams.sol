@@ -20,8 +20,6 @@ contract SecurityPoolCapitalFeeStreams {
 	uint48 public rewardDuration;
 	uint256 public outstandingEth;
 	uint256 public outstandingRep;
-	uint256 public deferredEth;
-	uint256 public deferredRep;
 	uint256 private lastEthIntegralNumerator;
 	uint256 private lastRepIntegralNumerator;
 
@@ -63,7 +61,7 @@ contract SecurityPoolCapitalFeeStreams {
 		require(ethAmount != 0 || repAmount != 0, 'Empty fee stream');
 		outstandingEth += ethAmount;
 		outstandingRep += repAmount;
-		require(outstandingEth + deferredEth <= MAX_OUTSTANDING && outstandingRep + deferredRep <= MAX_OUTSTANDING, 'Fee budget exceeds token domain');
+		require(outstandingEth <= MAX_OUTSTANDING && outstandingRep <= MAX_OUTSTANDING, 'Fee budget exceeds token domain');
 		uint48 end = releasedThrough + rewardDuration;
 		Expiry memory previous = expiries[lastExpiryId];
 		if (previous.end != end) ++lastExpiryId;
@@ -86,24 +84,12 @@ contract SecurityPoolCapitalFeeStreams {
 		releasedExpiryId = expiredId;
 	}
 
-	/// @notice Checkpoint old eligibility before the authority changes it. Stale
-	/// elapsed income stays funded separately from the amount returned for credit.
-	function checkpoint(uint48 eligibleThrough) external onlyCapitalLedger returns (uint256 ethAmount, uint256 repAmount) {
+	/// @notice Checkpoint old eligibility before the authority changes it. Income
+	/// earned through `eligibleThrough` is returned for credit; stale elapsed income
+	/// after it is returned separately, and the authority must burn it.
+	function checkpoint(uint48 eligibleThrough) external onlyCapitalLedger returns (uint256 ethAmount, uint256 repAmount, uint256 staleEth, uint256 staleRep) {
 		if (eligibleThrough > releasedThrough) (ethAmount, repAmount) = release(eligibleThrough);
-		if (block.timestamp > releasedThrough) {
-			(uint256 staleEth, uint256 staleRep) = release(CheckedCast.toUint48(block.timestamp));
-			deferredEth += staleEth;
-			deferredRep += staleRep;
-		}
-	}
-
-	/// @dev Only the authority can withdraw deferred accounting. It does so after
-	/// every checkpoint and must burn exactly the returned amounts.
-	function takeDeferred() external onlyCapitalLedger returns (uint256 ethAmount, uint256 repAmount) {
-		ethAmount = deferredEth;
-		repAmount = deferredRep;
-		deferredEth = 0;
-		deferredRep = 0;
+		if (block.timestamp > releasedThrough) (staleEth, staleRep) = release(CheckedCast.toUint48(block.timestamp));
 	}
 
 	/// @dev Future quote times are permitted. They do not release any assets.

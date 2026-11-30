@@ -33,7 +33,7 @@ const event = (blockNumber: number, logIndex: number, emitter: StoredLog['addres
 	decoded: { status: 'decoded', name, summary: name, arguments: argumentsValue },
 })
 
-const fees = (bookId: string) => ({ annualFeeBps: '200', purchaseFeeBps: '30', settlementBook: lower(book), bookId, services: lower(services), vestingOutstandingAttoEth: '700', deferredAttoEth: '3' })
+const fees = (bookId: string) => ({ annualFeeBps: '200', purchaseFeeBps: '30', settlementBook: lower(book), bookId, services: lower(services), vestingOutstandingAttoEth: '700' })
 
 test.skipIf(url === undefined)('fee economics sum each universe own book, purchases, claims and burns', async () => {
 	if (url === undefined) throw new Error('POSTGRES_TEST_URL is required')

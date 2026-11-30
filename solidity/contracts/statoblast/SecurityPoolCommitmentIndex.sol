@@ -426,7 +426,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		require(observation != 0, 'Adverse observation missing');
 		uint48 started = observationTimes[observation];
 		uint256 elapsed = block.timestamp - started;
-		uint256 penaltyPaid = liquidationPenaltyPaid(id);
+		uint256 penaltyPaid = liquidationPenalties[id].started == started ? liquidationPenalties[id].paidAttoRep : 0;
 		source = accountOf(id);
 		require(source.owner != receiver && source.maxHealthyPrice < price, 'Position does not need takeover');
 		require(requested > 0 && requested <= source.commitment, 'Invalid takeover commitment');
@@ -535,18 +535,15 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		return (ethAmount - assignedEth, repAmount - assignedRep);
 	}
 
-	/// @notice Serves exactly the requested position when ready. Zero never processes other positions.
-	function retire(uint256 acceptedPrice, uint256 demand, uint96 id) external onlyCapitalLedger operational returns (Retirement memory result) {
-		if (id != 0) return _retirePosition(id, acceptedPrice, demand);
-	}
-
+	/// @notice Serves exactly the requested position when ready. A position without
+	/// a pending request, including zero, is left unchanged.
 	/// @dev A requested position may finish without processing earlier owners,
 	/// provided their healthy queued reductions remain fully reserved. Targeted
 	/// service is all-or-nothing: partial rekeying could otherwise jump the same
 	/// earlier requests on a subsequent call without adding any collateral.
-	function _retirePosition(uint96 id, uint256 acceptedPrice, uint256 demand) private returns (Retirement memory result) {
+	function retire(uint256 acceptedPrice, uint256 demand, uint96 id) external onlyCapitalLedger operational returns (Retirement memory result) {
 		RetirementPreview memory preview = previewRetirement(id, acceptedPrice, demand);
-		require(preview.status != RetirementStatus.NotRetiring, 'Position is not retiring');
+		if (preview.status == RetirementStatus.NotRetiring) return result;
 		_touch(id);
 		_promote();
 		if (preview.status != RetirementStatus.Ready) return result;

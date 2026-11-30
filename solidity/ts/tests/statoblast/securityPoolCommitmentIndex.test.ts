@@ -419,15 +419,17 @@ describe('Statoblast: exact shared commitment and retirement index', () => {
 		await validate()
 	})
 
-	test('targeted service rejects active positions and leaves underfunded demand untouched', async () => {
+	test('targeted service leaves active positions and underfunded demand untouched', async () => {
 		const id = await create(100n, 10n, 20n)
-		await expect(retirePosition(id, 20n, 0n)).rejects.toThrow('Position is not retiring')
+		await retirePosition(id, 20n, 0n)
+		expect(await account(id)).toMatchObject({ batch: 0n, commitment: 10n, rep: 100n, remainingCommitment: 0n, releasedRep: 0n })
 		await requestPartial(id, 6n)
 		await retirePosition(id, 20n, 11n)
 		expect(await account(id)).toMatchObject({ commitment: 10n, remainingCommitment: 6n })
 		await retirePosition(id, 20n, 6n)
 		expect(await account(id)).toMatchObject({ batch: 0n, commitment: 6n, remainingCommitment: 0n })
-		await expect(retirePosition(id, 20n, 0n)).rejects.toThrow('Position is not retiring')
+		await retirePosition(id, 20n, 0n)
+		expect(await account(id)).toMatchObject({ batch: 0n, commitment: 6n, remainingCommitment: 0n })
 		await validate()
 	})
 
