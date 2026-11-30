@@ -1008,14 +1008,14 @@ describe('chaos operation catalog', () => {
 		expect(BigInt(maximumRep)).toBeLessThanOrEqual(BigInt(requestOptions.maxRepSpendAttoRep))
 	})
 
-	test('excludes already-initialized dust and reserve-synchronized pairs', () => {
+	test('excludes already-initialized dust and synchronizes only initialized pairs', () => {
 		const snapshot = snapshotFixture()
 		expect(eligibleOperationPlans(snapshot, permissiveOptions).find(candidate => candidate.definitionId === 'open-oracle.dust')).toBeUndefined()
-		expect(eligibleOperationPlans(snapshot, permissiveOptions).find(candidate => candidate.definitionId === 'trading.pair.sync')).toBeUndefined()
+		expect(eligibleOperationPlans(snapshot, permissiveOptions).find(candidate => candidate.definitionId === 'trading.pair.sync')).toBeDefined()
 		const pair = snapshot.pairs[0]
 		if (pair === undefined) throw new Error('Pair fixture missing')
-		pair.effectiveYesReserve = (BigInt(pair.yesReserve) + 1n).toString()
-		expect(eligibleOperationPlans(snapshot, permissiveOptions).find(candidate => candidate.definitionId === 'trading.pair.sync')).toBeDefined()
+		pair.totalSupply = '0'
+		expect(eligibleOperationPlans(snapshot, permissiveOptions).find(candidate => candidate.definitionId === 'trading.pair.sync')).toBeUndefined()
 	})
 
 	test('admits safe share migration directly from an operational forked pool and rejects an unsafe origin deployment threshold', () => {
@@ -1041,16 +1041,16 @@ describe('chaos operation catalog', () => {
 		const pair = snapshot.pairs[0]
 		const question = snapshot.questions[0]
 		if (pair === undefined || question === undefined) throw new Error('Trading fixture missing')
-		pair.effectiveYesReserve = '1000000000000000000000000000000'
-		pair.effectiveNoReserve = '1'
+		pair.yesReserve = '1000000000000000000000000000000'
+		pair.noReserve = '1'
 		const skewed = eligibleOperationPlans(snapshot, permissiveOptions)
 		expect(skewed.find(candidate => candidate.definitionId === 'trading.liquidity.add-shares')).toBeUndefined()
 		expect(skewed.find(candidate => candidate.definitionId === 'trading.liquidity.add-eth')).toBeUndefined()
 
 		pair.status = 6
 		pair.totalSupply = '0'
-		pair.effectiveYesReserve = '0'
-		pair.effectiveNoReserve = '0'
+		pair.yesReserve = '0'
+		pair.noReserve = '0'
 		question.endTime = snapshot.anchor.timestamp
 		expect(eligibleOperationPlans(snapshot, permissiveOptions).find(candidate => candidate.definitionId === 'trading.pair.initialize-shares')).toBeUndefined()
 	})

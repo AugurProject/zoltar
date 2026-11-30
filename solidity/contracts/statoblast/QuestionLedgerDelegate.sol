@@ -142,7 +142,6 @@ contract QuestionLedgerDelegate is QuestionLedgerStorage {
 			escalationGame = pool.escalationGameFactory().deployEscalationGame(pool.initialEscalationGameDepositAttoRep(), zoltar.getNonDecisionThresholdAttoRep(universeId));
 			emit EscalationGameSet(escalationGame);
 		}
-		require(!escalationGame.forkContinuation() || escalationGame.forkResumedAt() != 0, 'Fork game');
 		(uint256 depositedAttoRep, uint256 resultingCumulativeAttoRep) = requireLead
 			? escalationGame.previewLeadingDepositOnOutcome(outcome, maximumDepositAttoRep)
 			: escalationGame.previewDepositOnOutcome(outcome, maximumDepositAttoRep);

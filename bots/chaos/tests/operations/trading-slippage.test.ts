@@ -69,8 +69,8 @@ describe('trading economic bounds', () => {
 		if (directPair === undefined) throw new Error('Trading pair fixture is missing')
 		directPair.status = 6
 		directPair.totalSupply = '0'
-		directPair.effectiveYesReserve = '0'
-		directPair.effectiveNoReserve = '0'
+		directPair.yesReserve = '0'
+		directPair.noReserve = '0'
 		const direct = decodeFunctionData({ abi: twoWayConstantProductPairAbi, data: planData('trading.pair.initialize-shares', directSnapshot) })
 		const router = decodeFunctionData({ abi: twoWayConstantProductRouterAbi, data: planData('trading.pair.initialize-eth', directSnapshot) })
 		positive(direct.args[2], 'direct initialization minimum liquidity')
@@ -90,7 +90,7 @@ test.each([
 	const snapshot = openTradingSnapshot()
 	const pair = snapshot.pairs[0]
 	if (pair === undefined) throw new Error('Missing pair fixture')
-	Object.assign(pair, { totalSupply: '1000', walletLiquidity: '10', effectiveYesReserve: yesReserve, effectiveNoReserve: noReserve })
+	Object.assign(pair, { totalSupply: '1000', walletLiquidity: '10', yesReserve: yesReserve, noReserve: noReserve })
 	const remove = decodeFunctionData({ abi: twoWayConstantProductPairAbi, data: planData('trading.liquidity.remove', snapshot) })
 	expect(remove.args.slice(0, 3)).toEqual([10n, minYes, minNo])
 })
@@ -99,6 +99,6 @@ test('dust LP stays unavailable when both outputs round to zero', () => {
 	const snapshot = openTradingSnapshot()
 	const pair = snapshot.pairs[0]
 	if (pair === undefined) throw new Error('Missing pair fixture')
-	Object.assign(pair, { totalSupply: '1000', walletLiquidity: '10', effectiveYesReserve: '1', effectiveNoReserve: '1' })
+	Object.assign(pair, { totalSupply: '1000', walletLiquidity: '10', yesReserve: '1', noReserve: '1' })
 	expect(eligibleOperationPlans(snapshot, options).some(plan => plan.definitionId === 'trading.liquidity.remove')).toBe(false)
 })

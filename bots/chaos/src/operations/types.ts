@@ -274,8 +274,6 @@ export interface PairSnapshot {
 	yesReserve: string
 	noReserve: string
 	/** Live ERC-1155 balances used after the pair synchronizes at execution. */
-	effectiveYesReserve: string
-	effectiveNoReserve: string
 	totalSupply: string
 	walletLiquidity: string
 }

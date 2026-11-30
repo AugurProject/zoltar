@@ -211,8 +211,6 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		state.outcomeSupplyAttoShares += outcomeShares;
 		book.cashAttoEth += cashAttoEth;
 		book.units += addedUnits;
-		SettlementMath.netCash(book.cashAttoEth, feeRemainders[bookId]);
-		require(book.units < RECOVERY_SCALE, 'Units exceed precision bound');
 		uint256 correction;
 		unchecked {
 			correction = entitlement + recoveryAttoRep * RECOVERY_SCALE - state.units * recoveryStates[bookId].index;
@@ -369,8 +367,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		Book storage book = _book(bookId);
 		(Question memory state, uint64 frozenBookId) = scaledQuestion(bookId, questionId);
 		if (book.isSealed && frozenBookId == 0) return (0, 0);
-		if (frozenBookId != 0 || book.isSealed)
-			return _quoteRedemption(bookId, questionId, outcomeShares, securityPoolTimestamp);
+		if (frozenBookId != 0) return _quoteRedemption(bookId, questionId, outcomeShares, securityPoolTimestamp);
 		require(securityPoolTimestamp >= book.securityPoolTimestamp && securityPoolTimestamp <= block.timestamp, 'Invalid settlement clock');
 		uint256 cash = book.cashAttoEth;
 		uint256 units = book.units;
@@ -626,11 +623,10 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	}
 
 	function _writeQuestion(uint64 bookId, Book storage book, uint256 questionId, Question memory state) private {
-		(Question memory previous, ) = scaledQuestion(bookId, questionId);
+		// Callers change only fee and finality fields, never units, so state still prices the stored recovery.
 		uint256 correction;
 		unchecked {
-			correction =
-				_scaledRecovery(bookId, book, questionId, previous) - state.units * recoveryStates[bookId].index;
+			correction = _scaledRecovery(bookId, book, questionId, state) - state.units * recoveryStates[bookId].index;
 		}
 		_writeQuestionWithRecovery(bookId, questionId, state, correction, 0);
 	}

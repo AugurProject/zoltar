@@ -313,12 +313,9 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		uint256 cursor = positions[id].node;
 		Node storage leaf = nodes[cursor];
 		if (cursor == 0 || leaf.commitment == 0 || leaf.retired || leaf.price >= observedPrice) return 0;
-		uint64 epoch = positions[id].healthyMutationEpoch;
-		while (cursor != 0) {
-			Node storage node = nodes[cursor];
-			if (epoch < node.healthEpoch) epoch = node.healthEpoch;
-			cursor = node.parent;
-		}
+		uint64 epoch = healthEpoch(id);
+		uint64 mutationEpoch = positions[id].healthyMutationEpoch;
+		if (epoch < mutationEpoch) epoch = mutationEpoch;
 		if (epoch == healthObservationEpoch) return 0;
 		return epoch + 1;
 	}
@@ -505,6 +502,11 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	function creditFees(uint256 acceptedPrice, uint256 ethAmount, uint256 repAmount) public onlyCapitalLedger operational returns (bool assigned) {
 		uint256 total = eligibleCommitment(acceptedPrice);
 		if (total == 0) return false;
+		_creditFees(acceptedPrice, total, ethAmount, repAmount);
+		return true;
+	}
+
+	function _creditFees(uint256 acceptedPrice, uint256 total, uint256 ethAmount, uint256 repAmount) private {
 		uint96[3] memory batches = [uint96(0), currentBatch, nextBatch];
 		for (uint256 i; i < 3; i++) {
 			if (i == 1 && currentBatch == 0) continue;
@@ -518,7 +520,6 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 			ethAmount -= ethPart;
 			repAmount -= repPart;
 		}
-		return true;
 	}
 
 	/// @notice Unhealthy commitment remains in the earnings denominator. The
@@ -528,7 +529,10 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		uint256 eligible = acceptedPrice == 0 ? 0 : eligibleCommitment(acceptedPrice);
 		uint256 assignedEth = total == 0 ? 0 : Math.mulDiv(ethAmount, eligible, total);
 		uint256 assignedRep = total == 0 ? 0 : Math.mulDiv(repAmount, eligible, total);
-		if (eligible != 0) creditFees(acceptedPrice, assignedEth, assignedRep);
+		if (eligible != 0) {
+			require(!importsOpen, 'Commitment imports are open');
+			_creditFees(acceptedPrice, eligible, assignedEth, assignedRep);
+		}
 		return (ethAmount - assignedEth, repAmount - assignedRep);
 	}
 

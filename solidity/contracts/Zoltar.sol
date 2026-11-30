@@ -147,10 +147,11 @@ contract Zoltar {
 		uint256 migrationRepBalanceAttoRep = forkThresholdAttoRep - forkThresholdAttoRep / forkBurnDivisor;
 		// The initiator's uncredited admission haircut is permanently absent from
 		// every child. Later REP added to the migration balance still converts 1:1.
+		uint256 theoreticalSupplyAttoRep = getUniverseTheoreticalSupplyAttoRep(universeId);
 		childUniverseTheoreticalSupplySnapshotsAttoRep[universeId] =
-			getUniverseTheoreticalSupplyAttoRep(universeId) + migrationRepBalanceAttoRep;
+			theoreticalSupplyAttoRep + migrationRepBalanceAttoRep;
 		migrationRepBalances[msg.sender][universeId].migrationRepBalanceAttoRep = migrationRepBalanceAttoRep;
-		emit UniverseForked(msg.sender, universeId, questionId, block.timestamp, forkThresholdAttoRep, migrationRepBalanceAttoRep, getUniverseTheoreticalSupplyAttoRep(universeId));
+		emit UniverseForked(msg.sender, universeId, questionId, block.timestamp, forkThresholdAttoRep, migrationRepBalanceAttoRep, theoreticalSupplyAttoRep);
 	}
 
 	/// @notice Burns the caller's REP in `universeId` without creating migration credit.
@@ -208,7 +209,6 @@ contract Zoltar {
 	{
 		uint256[] storage deployedOutcomeIndexes = deployedChildOutcomeIndexes[universeId];
 		uint256 iterateUntil = Pagination.sliceEnd(startIndex, count, deployedOutcomeIndexes.length);
-		if (iterateUntil <= startIndex) return (new uint256[](0), new uint248[](0), new Universe[](0));
 		uint256 resultLength = iterateUntil - startIndex;
 		outcomeIndexes = new uint256[](resultLength);
 		childUniverseIds = new uint248[](resultLength);
