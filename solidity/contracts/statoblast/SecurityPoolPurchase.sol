@@ -75,9 +75,9 @@ contract SecurityPoolPurchase {
 		SecurityPoolSettlement engine = root.settlement();
 		uint248 universeId = pool.universeId();
 		uint256 questionId = pool.questionId();
-		uint48 nativeTime = engine.feeTimestamp(universeId);
 		if (address(pool.escalationGame()) != address(0)) return (0, 0);
 		if (root.sourceGame(universeId, questionId) != address(0)) return (0, 0);
+		uint48 nativeTime = engine.feeTimestamp(universeId);
 		SecurityPoolSettlementBook book = engine.ledger();
 		uint64 bookId = engine.bookIds(universeId);
 		(SecurityPoolSettlementBook.Question memory question, ) = book.scaledQuestion(bookId, questionId);

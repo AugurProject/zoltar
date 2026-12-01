@@ -6,11 +6,11 @@ import { DecimalStrings } from './DecimalStrings.sol';
 library ScalarOutcomes {
 	uint256 internal constant DECIMALS = 18;
 
-	function getScalarOutcomeName(uint120[2] memory payoutNumerators, string memory unit, uint256 numTicks, int256 minValue, int256 maxValue) internal pure returns (string memory) {
+	/// @param payout The answer's second payout numerator, which positions it on the scalar range.
+	function getScalarOutcomeName(uint256 payout, string memory unit, uint256 numTicks, int256 minValue, int256 maxValue) internal pure returns (string memory) {
 		// Callers pass a stored scalar question (`numTicks > 0`, `maxValue > minValue`) and a
 		// well-formed payout (`payout <= numTicks`), so `minValue + scalarValueU` stays within
 		// `[minValue, maxValue]` and two's-complement addition is exact.
-		uint256 payout = uint256(payoutNumerators[1]);
 		uint256 diffU;
 		unchecked {
 			diffU = uint256(maxValue) - uint256(minValue);

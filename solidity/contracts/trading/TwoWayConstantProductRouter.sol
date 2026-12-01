@@ -194,7 +194,8 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		try pair.permit(msg.sender, address(this), liquidity, deadline, v, r, s) {} catch {
 			require(pair.allowance(msg.sender, address(this)) >= liquidity, 'LP permit or allowance');
 		}
-		require(pair.transferFrom(msg.sender, address(this), liquidity), 'LP transfer failed');
+		// A registered pair's transferFrom returns true or reverts.
+		pair.transferFrom(msg.sender, address(this), liquidity);
 		return pair.removeLiquidity(liquidity, minYesOut, minNoOut, recipient, deadline);
 	}
 

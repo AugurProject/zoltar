@@ -103,7 +103,7 @@ describe('audit: settlement book recovery REP property test', () => {
 		}
 		const frozenSource = async (frozenBookId: bigint) => (await client.readContract({ ...target(), functionName: 'frozenBooks', args: [frozenBookId] }))[2]
 
-		const mintAt = (bookId: bigint, questionId: bigint, cash: bigint, timestamp: number) => send(() => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [bookId, questionId, cash, 0n, timestamp] }))
+		const mintAt = (bookId: bigint, questionId: bigint, cash: bigint, timestamp: number) => send(() => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [bookId, questionId, cash, timestamp] }))
 		const replaceFeeStream = (bookId: bigint, questionId: bigint, rate: bigint, endsAt: number, timestamp: number) => send(() => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [bookId, questionId, rate, endsAt, timestamp] }))
 		const tryMint = async (bookId: bigint) => {
 			const book = await bookState(bookId)
@@ -139,7 +139,6 @@ describe('audit: settlement book recovery REP property test', () => {
 			const timestamp = await now(bookId)
 			const finalAfter = random.int(6) === 0 ? 0 : timestamp + random.int(8)
 			note(`schedule b${bookId} q${questionId} finalAfter ${finalAfter}`)
-			await replaceFeeStream(bookId, questionId, 0n, 0, timestamp).catch(error => fail(`stop fee reverted: ${String(error)}`))
 			await send(() => client.writeContract({ ...target(), functionName: 'scheduleFinality', args: [bookId, questionId, finalAfter, timestamp] })).catch(error => fail(`scheduleFinality reverted: ${String(error)}`))
 		}
 		const redeem = async (bookId: bigint, questionId: bigint, shares: bigint) => {

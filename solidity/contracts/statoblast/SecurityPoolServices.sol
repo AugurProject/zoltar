@@ -83,7 +83,11 @@ contract SecurityPoolServices {
 		delete currentPurchase;
 		IQuestionLedger pool = IQuestionLedger(payable(msg.sender));
 		uint248 universeId = pool.universeId();
-		if (premium != 0) _fundPremium(universeId, pool.questionId(), premium);
+		if (premium != 0) {
+			uint256 questionId = pool.questionId();
+			uint256 units = premiumLedger.fund(universeId, questionId, premium);
+			emit PremiumFunded(universeId, questionId, premium, units);
+		}
 		uint256 earnings = fee - premium;
 		if (earnings != 0) {
 			SecurityPoolCapitalLedger capital = ISecurityPoolServiceRoot(securityPool).capitalLedger(universeId);
@@ -187,10 +191,6 @@ contract SecurityPoolServices {
 	}
 	function registerUniverse(uint248 universeId) external onlySecurityPool {
 		premiumLedger.register(universeId, CheckedCast.toUint48(block.timestamp));
-	}
-	function _fundPremium(uint248 universeId, uint256 questionId, uint256 amount) private {
-		uint256 units = premiumLedger.fund(universeId, questionId, amount);
-		emit PremiumFunded(universeId, questionId, amount, units);
 	}
 	function freezePremiumUniverse(uint248 source) external onlyForkController {
 		premiumLedger.freeze(source);

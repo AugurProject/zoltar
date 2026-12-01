@@ -195,14 +195,13 @@ contract SecurityPoolForkHarness {
 		capital.initialize(indexDeployer.create(address(capital)), ICapitalFeeStreams(address(streamsDeployer.create(address(capital), 1 days))), forkController, address(this));
 		capitalLedger[u] = capital;
 	}
-	function prepareForkChild(uint248 source, uint256 outcome) external returns (SecurityPoolCapitalLedger capital) {
+	function prepareForkChild(uint248 source, uint256 outcome) external {
 		require(msg.sender == forkController, 'Only fork coordinator');
 		uint248 child = zoltar.getChildUniverseId(source, outcome);
 		if (address(zoltar.getRepToken(child)) == address(0)) zoltar.deployChild(source, outcome);
 		require(!clocks[child].registered, 'Child exists');
 		clocks[child] = Clock(securityPoolTime(source), uint48(zoltar.getForkRecapitalizationDeadline(source)), true, false);
-		capital = _createCapital(child);
-		capital.beginForkImport();
+		_createCapital(child).beginForkImport();
 	}
 	function activateForkChild(uint248 u) external {
 		require(msg.sender == forkController, 'Only fork coordinator');

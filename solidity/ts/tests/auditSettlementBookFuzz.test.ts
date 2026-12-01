@@ -312,9 +312,12 @@ const apply = (model: Model, op: Op, blockTime: number): Outcome => {
 			const problem = active() ?? advance(model, op.b, book, op.ts, frozenTouched)
 			if (problem !== undefined) return reject(problem)
 			const state = questionOf(book, op.q)
-			if (state.frozen !== 0 || isMature(book, state)) return reject('final claim immutable')
+			if (state.frozen !== 0) return reject('final claim fees closed')
+			if (isMature(book, state)) return reject('final claim immutable')
 			if (op.finalAfter !== 0 && op.finalAfter < op.ts) return reject('finality elapsed')
-			if (op.finalAfter !== 0 && state.rate !== 0n && state.feeEnd > book.ts + book.offset) return reject('stop fees first')
+			// Scheduling stops the question's fee stream.
+			state.rate = 0n
+			state.feeEnd = 0
 			state.finalAfter = op.finalAfter
 			return { ok: true, touched, frozenTouched }
 		}
@@ -556,9 +559,11 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 			try {
 				const b = BigInt(op.b)
 				switch (op.k) {
-					case 'mint':
-						await transact(encodeFunctionData({ abi: artifact.abi, functionName: 'mintWithRecoveryRep', args: [b, BigInt(op.q), op.cash, 0n, op.ts] }))
-						return { reverted: undefined }
+					case 'mint': {
+						const minted = await client.simulateContract({ ...target, functionName: 'mintWithRecoveryRep', args: [b, BigInt(op.q), op.cash, op.ts] })
+						await transact(encodeFunctionData({ abi: artifact.abi, functionName: 'mintWithRecoveryRep', args: [b, BigInt(op.q), op.cash, op.ts] }))
+						return { reverted: undefined, returned: [minted.result[0], minted.result[1], 0n] }
+					}
 					case 'redeem': {
 						const quote = await client.simulateContract({ ...target, functionName: 'redeem', args: [b, BigInt(op.q), op.shares, op.ts] })
 						await transact(encodeFunctionData({ abi: artifact.abi, functionName: 'redeem', args: [b, BigInt(op.q), op.shares, op.ts] }))
@@ -700,9 +705,10 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 			const blockTime = op.k === 'enable' ? Number((await client.getBlock()).timestamp) + 1 : 0
 			const next = cloneModel(model)
 			let outcome: Outcome
+			// REP ownership is outside this ETH model; a mint funds exactly its separately quoted REP.
+			let requiredRecovery = 0n
 			try {
 				outcome = apply(next, op, blockTime)
-				// REP ownership is outside this ETH model; cash-only minting must still respect its separate funding quote.
 				// A requirement of 2^128 attoREP or more is unrepresentable and rejected with a reason, never a panic.
 				if (outcome.ok && op.k === 'mint' && book !== undefined && book.rec !== 0n) {
 					const required = await client.readContract({ ...target, functionName: 'quoteMintRecoveryRep', args: [BigInt(op.b), BigInt(op.q), op.cash] }).catch((error: unknown) => {
@@ -710,7 +716,7 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 						throw error
 					})
 					if (required === undefined) outcome = reject('recovery precision bound')
-					else if (required !== 0n) outcome = reject('recovery funding needed')
+					else requiredRecovery = required
 				}
 			} catch (error) {
 				return `${String(error instanceof Error ? error.message : error)} at ${show(op)}${context()}`
@@ -730,6 +736,12 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 				if (growth >= (keepsDust ? UNIT_SCALE + 4n : 4n) * book.units) return `INDEX GROWTH book ${op.b}: net cash per unit rose by ${growth}/${book.units * after.units} at ${show(op)}${context()}`
 			}
 			model = next
+			if (op.k === 'mint' && result.returned !== undefined) {
+				const recovery = result.returned[1]
+				if (recovery !== requiredRecovery) return `mint funded ${recovery} REP != quote ${requiredRecovery} at ${show(op)}${context()}`
+				const funding = model.books.get(op.b)
+				if (funding !== undefined) funding.recIn += recovery
+			}
 			if (op.k === 'redeem' && result.returned !== undefined) {
 				const [cash, , recovery] = result.returned
 				if (cash !== outcome.paid) return `redeem returned cash ${cash} != model ${outcome.paid} at ${show(op)}${context()}`

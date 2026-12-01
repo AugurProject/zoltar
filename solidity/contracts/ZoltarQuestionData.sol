@@ -119,12 +119,12 @@ contract ZoltarQuestionData {
 			if (answer == 0) return 'Invalid';
 			return answer > labelCount ? 'Malformed' : outcomeLabels[questionId][answer - 1];
 		}
-		(bool malformed, bool invalid, uint120 firstPart, uint120 secondPart) = _classifyScalarAnswer(questionId, answer);
+		(bool malformed, bool invalid, , uint120 secondPart) = _classifyScalarAnswer(questionId, answer);
 		if (malformed) return 'Malformed';
 		if (invalid) return 'Invalid';
 		QuestionData storage question = questions[questionId];
 		return
-			ScalarOutcomes.getScalarOutcomeName([firstPart, secondPart], question.answerUnit, question.numTicks, question.displayValueMin, question.displayValueMax);
+			ScalarOutcomes.getScalarOutcomeName(secondPart, question.answerUnit, question.numTicks, question.displayValueMin, question.displayValueMax);
 	}
 
 	/// @dev Bit 255 is set for a non-invalid scalar answer; bits 240..254 are reserved and must be zero.

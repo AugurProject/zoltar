@@ -53,6 +53,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	uint256 private immutable minimumLotAttoEth;
 	SecurityPoolCommitmentIndex private immutable commitmentIndex;
 	IERC20 private immutable collateralToken;
+	Zoltar private immutable zoltar;
 	uint256 public openingConservativePrice;
 	uint256 public minimumCollateralAttoRepPerLot;
 	bool private constant REQUIRE_FRESH_QUOTE = true;
@@ -70,7 +71,8 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		securityPool = ICollateralRepairAuctionSecurityPool(root);
 		capital = securityPool.capitalLedger(child);
 		require(address(capital) != address(0), 'Collateral repair auction capital missing');
-		repToken = IERC20(address(securityPool.zoltar().getRepToken(child)));
+		zoltar = securityPool.zoltar();
+		repToken = IERC20(address(zoltar.getRepToken(child)));
 		universeId = child;
 		closesAt = deadline;
 		inventoryAttoRep = inventory;
@@ -103,17 +105,18 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	function open() external nonReentrant {
 		require(!opened && block.timestamp < closesAt, 'Collateral repair auction opening unavailable');
 		require(closesAt - block.timestamp >= 1 days, 'Collateral repair auction requires one day of bidding');
-		require(securityPool.zoltar().getForkTime(universeId) == 0, 'Collateral repair auction universe forked');
+		require(zoltar.getForkTime(universeId) == 0, 'Collateral repair auction universe forked');
 		require(targetLots != 0 && inventoryAttoRep != 0, 'Collateral repair auction has no saleable lots');
 		ICollateralRepairAuctionPriceFeed feed = ICollateralRepairAuctionPriceFeed(securityPool.priceFeed(universeId));
 		require(address(feed) != address(0) && _fundedQuote(feed, block.timestamp, REQUIRE_FRESH_QUOTE), 'Collateral repair auction quote is not funded and fresh');
-		openingConservativePrice = feed.conservativePrice();
-		(uint256 required, uint256 floor) = _lotFloor(openingConservativePrice);
+		uint256 price = feed.conservativePrice();
+		openingConservativePrice = price;
+		(uint256 required, uint256 floor) = _lotFloor(price);
 		// Fewer, larger lots bound REP-grid rounding while still covering the
 		// whole deficit. A single full-deficit lot is the liveness exception.
 		while (targetLots > 1 && (floor - required) * 100 >= required) {
 			(targetLots, lotAttoEth) = _coveringLots(shortfallAttoEth, targetLots / 2, minimumLotAttoEth);
-			(required, floor) = _lotFloor(openingConservativePrice);
+			(required, floor) = _lotFloor(price);
 		}
 		// A positive lot at a positive price needs at least one REP grid unit.
 		minimumCollateralAttoRepPerLot = floor;
@@ -121,7 +124,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		require(_fundedQuote(feed, block.timestamp, REQUIRE_FRESH_QUOTE), 'Collateral repair auction quote does not cover final lots');
 		engine.startRepairAuction(closesAt, lotAttoEth, targetLots, inventoryAttoRep, repGrid);
 		opened = true;
-		emit RepairAuctionOpened(openingConservativePrice, minimumCollateralAttoRepPerLot, engine.maximumBidAttoRepPerLot());
+		emit RepairAuctionOpened(price, floor, engine.maximumBidAttoRepPerLot());
 	}
 
 	/// @notice Only the collateral purchase amount is paid upfront.
@@ -131,7 +134,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	/// owner chooses any higher health target after the auction. The engine
 	/// accepts bids only while open and rejects an empty bid.
 	function submitBid(uint256 lots, uint256 minimumAttoRepPerLot) external nonReentrant returns (uint256 bidId) {
-		require(securityPool.zoltar().getForkTime(universeId) == 0, 'Collateral repair auction universe forked');
+		require(zoltar.getForkTime(universeId) == 0, 'Collateral repair auction universe forked');
 		require(minimumAttoRepPerLot >= minimumCollateralAttoRepPerLot, 'Auction bid does not back its lots');
 		Collateral.pull(collateralToken, msg.sender, address(engine), lots * lotAttoEth);
 		bidId = engine.submitBid(msg.sender, lots, minimumAttoRepPerLot);
@@ -147,7 +150,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		finalized = true;
 		if (opened) {
 			ICollateralRepairAuctionPriceFeed feed = ICollateralRepairAuctionPriceFeed(securityPool.priceFeed(universeId));
-			uint256 forkTime = securityPool.zoltar().getForkTime(universeId);
+			uint256 forkTime = zoltar.getForkTime(universeId);
 			// A final-day observation survives short settlement delays, while an
 			// unattended auction cannot silently reuse its week-old opening quote.
 			bool eligible =

@@ -29,8 +29,8 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 		uint256 burnAmountAttoRep;
 		(amountToWithdrawAttoRep, burnAmountAttoRep) = _computeWinningWithdrawal(outcomeIndex, proof.amountAttoRep, proof.cumulativeAmountAttoRep);
 		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.creditExternalClaimOwners, (depositor, amountToWithdrawAttoRep, burnAmountAttoRep)));
-		_burnWinningHaircut(burnAmountAttoRep, winnerHaircutPaidByFork);
 		if (winnerHaircutPaidByFork) emit WinningHaircutPrepaid(outcome, proof.parentDepositIndex, burnAmountAttoRep);
+		else _burnRep(burnAmountAttoRep);
 		emit ClaimDeposit(depositor, outcome, proof.parentDepositIndex, originalDepositAmountAttoRep, amountToWithdrawAttoRep, winnerHaircutPaidByFork ? 0 : burnAmountAttoRep, true);
 	}
 
@@ -65,17 +65,17 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 		// A continuation never settles as an ordinary game, and once final only the
 		// resolved outcome keeps its inherited principal.
 		require(outcomeState[uint8(questionResolution)].inheritedUnresolvedTotalAttoRep + outcomeState[0].localUnresolvedTotalAttoRep + outcomeState[1].localUnresolvedTotalAttoRep + outcomeState[2].localUnresolvedTotalAttoRep == 0, 'Principal remains');
+		// Logical escrow is the remaining inherited backing plus local unresolved
+		// principal, and no local principal remains, so it is all inherited backing.
 		uint256 reconciledEscrow = forkCarryDisputeStakedAttoRep;
-		totalDisputeStakedAttoRep -= reconciledEscrow;
+		totalDisputeStakedAttoRep = 0;
 		forkCarryDisputeStakedAttoRep = 0;
-		require(totalDisputeStakedAttoRep == 0, 'Escrowed REP remains');
 		uint256 amountAttoRep = getDisputeBackingAttoRep();
 		require(amountAttoRep > 0 || reconciledEscrow > 0, 'No sweepable REP');
 		if (amountAttoRep == 0) return;
-		_safeTransferRep(address(questionLedger), amountAttoRep);
 		// Continuation backing predates every child-local owner class. Burning its
 		// terminal residual prevents both late capture and ownerless stranding.
-		questionLedger.burnEscalationWinnerHaircut(amountAttoRep);
+		_burnRep(amountAttoRep);
 		emit ForkContinuationResidualRepBurned(amountAttoRep);
 	}
 
@@ -118,15 +118,14 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 		(amountToWithdrawAttoRep, burnAmountAttoRep) = _computeWinningWithdrawal(uint8(outcome), deposit.amountAttoRep, deposit.cumulativeAmountAttoRep);
 		if (ordinarySettlementInitialized) ordinaryWinningReserveAttoRep -= amountToWithdrawAttoRep + burnAmountAttoRep;
 		_consumeEscrowedRepForBundle(depositor, originalDepositAmountAttoRep);
-		_burnWinningHaircut(burnAmountAttoRep, false);
+		_burnRep(burnAmountAttoRep);
 		emit ClaimDeposit(depositor, outcome, parentDepositIndex, originalDepositAmountAttoRep, amountToWithdrawAttoRep, burnAmountAttoRep, true);
 		_safeTransferRep(depositor, amountToWithdrawAttoRep);
 	}
 
-	function _burnWinningHaircut(uint256 burnAmountAttoRep, bool haircutPaidByFork) private {
-		if (burnAmountAttoRep == 0) return;
-		if (haircutPaidByFork) return;
-		_safeTransferRep(address(questionLedger), burnAmountAttoRep);
-		questionLedger.burnEscalationWinnerHaircut(burnAmountAttoRep);
+	function _burnRep(uint256 amountAttoRep) private {
+		if (amountAttoRep == 0) return;
+		_safeTransferRep(address(questionLedger), amountAttoRep);
+		questionLedger.burnEscalationWinnerHaircut(amountAttoRep);
 	}
 }

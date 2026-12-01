@@ -25,9 +25,8 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 		uint256 remainingMaxPrice;
 	}
 
-	/// @dev The ledger validates the floor and checkpoints old-price income first.
+	/// @dev The ledger validates the floor, checkpoints old-price income, and settles the owner first.
 	function setHealthTarget(uint256 targetHealthFactorBps) external onlyDelegateCall {
-		_settleOwner(_capitalOwner());
 		Owner storage owner = owners[_capitalOwner()].account;
 		if (owner.positionId != 0 && targetHealthFactorBps > _target(owner)) {
 			require(isPriceValid(), 'Capital price stale');

@@ -12,14 +12,16 @@ import { AuthorizationSignatures } from '../vendor/authorization/AuthorizationSi
  * descriptive revert strings and the repository's Solidity version.
  */
 abstract contract TradingLiquidityToken is ERC20 {
+	string private constant NAME = 'Zoltar Two-Way LP';
+	bytes32 private constant NAME_HASH = keccak256(bytes(NAME));
 	bytes32 private constant VERSION_HASH = keccak256('1');
 	bytes32 private constant PERMIT_TYPEHASH = keccak256('Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)');
 	mapping(address => uint256) public nonces;
 
-	constructor() ERC20('Zoltar Two-Way LP', 'Z2LP') {}
+	constructor() ERC20(NAME, 'Z2LP') {}
 
 	function DOMAIN_SEPARATOR() public view returns (bytes32) {
-		return AuthorizationSignatures.domainSeparator(keccak256(bytes(name())), VERSION_HASH, address(this));
+		return AuthorizationSignatures.domainSeparator(NAME_HASH, VERSION_HASH, address(this));
 	}
 
 	function permit(address owner, address spender, uint256 value, uint256 deadline, uint8 v, bytes32 r, bytes32 s) external {

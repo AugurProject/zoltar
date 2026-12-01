@@ -89,7 +89,6 @@ export const MUTATING_CONTRACT_SURFACE: readonly ContractMethodClassification[] 
 
 	entry('SharedPoolPriceFeed', 'requestSecurityPoolPrice', 'excluded-dangerous', undefined, 'Direct security pool sponsorship requires authenticated branch selection and explicit report funding outside the question-level random workflow.'),
 	entry('SharedPoolPriceFeed', 'requestSecurityPoolPriceWithOperations', 'excluded-dangerous', undefined, 'Owner-operation batches require explicit sponsor intent, authenticated capital targets and individual gas/funding bounds outside randomized question reporting.'),
-	entry('SharedPoolPriceFeed', 'createReportEscrow', 'role-restricted', undefined, 'Only the shared feed itself can create its independently funded report escrow.'),
 	entry('SharedPoolPriceFeed', 'settleReport', 'role-restricted', undefined, 'Only the authenticated candidate escrow can deliver its report outcome.'),
 	entry('SharedPoolPriceFeed', 'recoverSettledPendingReport', 'excluded-dangerous', undefined, 'Recovery is routed through the selected question coordinator to retain operation queue recovery.'),
 	entry('SharedPoolPriceFeed', 'recoverReport', 'excluded-dangerous', undefined, 'Recovering an older candidate requires its separately authenticated report identity.'),

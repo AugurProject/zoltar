@@ -229,16 +229,22 @@ contract ShareToken is ERC1155, IShareToken {
 
 	/// @notice Final claims keep ordinary redemption and cannot detach source recovery rights.
 	function isSecurityPoolRecoveryEligible(uint248 sourceUniverse) public view returns (bool) {
+		return address(_liveRecoveryAuthority(sourceUniverse)) != address(0);
+	}
+
+	/// @dev Returns the forked canonical source's security pool while its recovery right is live, otherwise zero.
+	function _liveRecoveryAuthority(uint248 sourceUniverse) private view returns (IShareTokenSecurityPoolForkAuthority securityPool) {
 		IQuestionLedger source = canonicalQuestionLedgerByUniverse[sourceUniverse];
 		if (
 			address(source) == address(0) ||
 			source.securityPoolCustody() == address(0) ||
 			zoltar.getForkTime(sourceUniverse) == 0
-		) return false;
-		IShareTokenSecurityPoolForkAuthority securityPool = IShareTokenSecurityPoolForkAuthority(source.securityPoolFactory().securityPoolOf(source));
+		) return securityPool;
+		securityPool = IShareTokenSecurityPoolForkAuthority(source.securityPoolFactory().securityPoolOf(source));
 		SecurityPoolSettlement settlement = securityPool.settlement();
-		return
-			settlement.ledger().hasLiveForkRecoveryRight(settlement.bookIds(sourceUniverse), source.questionId(), securityPool.forkSecurityPoolTime(sourceUniverse));
+		if (
+			!settlement.ledger().hasLiveForkRecoveryRight(settlement.bookIds(sourceUniverse), source.questionId(), securityPool.forkSecurityPoolTime(sourceUniverse))
+		) securityPool = IShareTokenSecurityPoolForkAuthority(address(0));
 	}
 
 	/// @notice Transfer only the caller's recovery rights; all source and child share balances stay intact.
@@ -258,10 +264,10 @@ contract ShareToken is ERC1155, IShareToken {
 		emit SecurityPoolRecoveryRightsTransferred(sourceUniverse, msg.sender, recipient, amountsAttoShares);
 	}
 
-	function _requireSecurityPoolRecoverySource(uint248 sourceUniverse) private view returns (IQuestionLedger source) {
+	function _requireSecurityPoolRecoverySource(uint248 sourceUniverse) private view returns (IShareTokenSecurityPoolForkAuthority securityPool) {
 		// Eligibility also requires a forked, security-pool-backed canonical source.
-		require(isSecurityPoolRecoveryEligible(sourceUniverse), 'No live source recovery right');
-		source = canonicalQuestionLedgerByUniverse[sourceUniverse];
+		securityPool = _liveRecoveryAuthority(sourceUniverse);
+		require(address(securityPool) != address(0), 'No live source recovery right');
 	}
 
 	function _spendSecurityPoolRecoveryRights(uint256 id, address holder, uint256 amount, string memory insufficientReason) private {
@@ -280,9 +286,7 @@ contract ShareToken is ERC1155, IShareToken {
 
 	/// @notice Consume one independent recovery right per outcome, preserving every branch entitlement.
 	function consumeSecurityPoolRecoveryCompleteSets(uint248 sourceUniverse, address holder, uint256 amountAttoShares) external returns (uint256 cumulativeClaimedAttoShares) {
-		IQuestionLedger source = _requireSecurityPoolRecoverySource(sourceUniverse);
-		address securityPool = source.securityPoolFactory().securityPoolOf(source);
-		require(msg.sender == IShareTokenSecurityPoolForkAuthority(securityPool).forkController(), 'Only security pool recovery authority');
+		require(msg.sender == _requireSecurityPoolRecoverySource(sourceUniverse).forkController(), 'Only security pool recovery authority');
 		require(amountAttoShares != 0, 'Recovery amount is zero');
 		for (uint8 outcome; outcome < Constants.NUM_OUTCOMES; outcome++) {
 			uint256 id = TokenId.getTokenId(sourceUniverse, BinaryOutcomes.BinaryOutcome(outcome));

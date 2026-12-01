@@ -139,10 +139,10 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 
 	function deployChildQuestionLedger(IQuestionLedger parent, IShareToken shareToken, uint248 universeId, uint256 questionId, uint256 statoblastSecurityMultiplierBps) external returns (IQuestionLedger questionLedger) {
 		require(msg.sender == address(questionForker), 'Only question forker');
-		bytes32 originId = questionLedgerMetadata[parent].originId;
-		require(address(questionLedgerRegistrations[getQuestionLedgerId(originId, parent.universeId())].pool) == address(parent), 'Parent pool is not canonical');
-		// Every registered ledger records its nonzero security pool.
+		// Only registration records a ledger's security pool, which is never zero.
 		address securityPool = questionLedgerMetadata[parent].securityPool;
+		require(securityPool != address(0), 'Parent pool is not canonical');
+		bytes32 originId = questionLedgerMetadata[parent].originId;
 		require(sharedPriceFeeds[securityPool][universeId] != address(0), 'Prepare shared child price feed');
 		require(address(parent.shareToken()) == address(shareToken), 'Child share token mismatch');
 		uint256 initialReportPriorityFeeAttoEthPerGas = parent.priceFeed().initialReportPriorityFeeAttoEthPerGas();
@@ -261,9 +261,9 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 	/// @dev Anyone may prepare; the canonical forked parent fixes all namespace and oracle configuration.
 	function prepareSecurityPoolChildPriceFeed(IQuestionLedger parent, uint256 outcomeIndex) external returns (address) {
 		uint248 parentUniverseId = parent.universeId();
-		require(address(questionLedgerRegistrations[getQuestionLedgerId(questionLedgerMetadata[parent].originId, parentUniverseId)].pool) == address(parent), 'Parent pool is not canonical');
-		// Every registered ledger records its nonzero security pool.
+		// Only registration records a ledger's security pool, which is never zero.
 		address securityPool = questionLedgerMetadata[parent].securityPool;
+		require(securityPool != address(0), 'Parent pool is not canonical');
 		require(parent.systemState() == SystemState.PoolForked, 'Parent not forked');
 		uint248 universeId = zoltar.getChildUniverseId(parentUniverseId, outcomeIndex);
 		if (address(zoltar.getRepToken(universeId)) == address(0)) zoltar.deployChild(parentUniverseId, outcomeIndex);
@@ -273,8 +273,8 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 	/// @notice Prepare one known security pool branch without materializing its ancestor questions.
 	function prepareSecurityPoolPriceFeed(IQuestionLedger source, uint248 universeId) external returns (address) {
 		address securityPool = questionLedgerMetadata[source].securityPool;
+		// Only registration records a security pool, together with the ledger's origin and universe slot.
 		require(securityPool != address(0), 'Source has no security pool');
-		require(address(questionLedgerRegistrations[getQuestionLedgerId(questionLedgerMetadata[source].originId, source.universeId())].pool) == address(source), 'Source pool is not canonical');
 		ISecurityPoolNative(securityPool).securityPoolTime(universeId);
 		// The feed deployment rejects a universe without REP.
 		return address(_getOrCreateSharedPriceFeed(securityPool, universeId));

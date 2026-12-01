@@ -443,9 +443,12 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		require(observation != 0, 'Adverse observation missing');
 		uint256 elapsed = block.timestamp - _auctionStart(id, observation);
 		uint256 penaltyPaid = _penaltyPaid(id, observation);
-		source = accountOf(id);
-		require(source.owner != receiver && source.maxHealthyPrice < price, 'Position does not need takeover');
-		require(requested > 0 && requested <= source.commitment, 'Invalid takeover commitment');
+		{
+			// An adverse observation implies a live, unretired leaf.
+			Node storage leaf = nodes[positions[id].node];
+			require(positions[id].owner != receiver && leaf.price < price, 'Position does not need takeover');
+			require(requested > 0 && requested <= leaf.commitment, 'Invalid takeover commitment');
+		}
 		require(id != cohort, 'Materialize an individual repair auction bidder');
 		cured = cure(id, repairPrice, multiplier, minimumCommitment, demand, 0, false);
 		source = accountOf(id);

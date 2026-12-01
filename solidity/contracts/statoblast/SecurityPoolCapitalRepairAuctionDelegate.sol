@@ -38,7 +38,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 	/// changes nothing. Returns the bidder, whose account holds the claimed lots.
 	function materializeBid(uint256 bidId) external onlyDelegateCall returns (address bidder) {
 		require(!importing, 'Auction capital unavailable');
-		ISecurityPoolRepairAuctionCapital auction = _repairAuction(ICapitalHost(address(this)));
+		ISecurityPoolRepairAuctionCapital auction = _repairAuction(forkAuthority, universeId());
 		// An unfinalized auction reports only bids already excluded by better ones.
 		ISecurityPoolRepairAuctionCapital.BidPosition memory bid = auction.bidPosition(bidId);
 		bidder = bid.bidder;
@@ -109,7 +109,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 	/// account, whose own position (`ownerAccount(bidder).positionId`) and
 	/// earnings it reports instead.
 	function previewRepairAuctionPositions(ICapitalHost host, uint256[] calldata bidIds) external view returns (RepairAuctionPosition[] memory results) {
-		ISecurityPoolRepairAuctionCapital auction = _repairAuction(host);
+		ISecurityPoolRepairAuctionCapital auction = _repairAuction(host.forkAuthority(), host.universeId());
 		(
 			ISecurityPoolRepairAuctionCapital adapter,
 			uint96 cohortId,
@@ -134,8 +134,8 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 			(result.earnedAttoEth, result.earnedAttoRep) = auction.previewBidFees(bidIds[slot], aggregate.ethFees, aggregate.repFees);
 		}
 	}
-	function _repairAuction(ICapitalHost host) private view returns (ISecurityPoolRepairAuctionCapital auction) {
-		auction = ISecurityPoolRepairAuctionCapital(ICapitalRepairAuctions(host.forkAuthority()).repairAuctions(host.universeId()));
+	function _repairAuction(address authority, uint248 universe) private view returns (ISecurityPoolRepairAuctionCapital auction) {
+		auction = ISecurityPoolRepairAuctionCapital(ICapitalRepairAuctions(authority).repairAuctions(universe));
 		require(address(auction) != address(0), 'Auction capital unavailable');
 	}
 }

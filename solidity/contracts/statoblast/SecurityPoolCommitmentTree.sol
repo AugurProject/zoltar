@@ -58,9 +58,9 @@ abstract contract SecurityPoolCommitmentTree {
 		node.retainedCommitment = left.retainedCommitment + right.retainedCommitment;
 	}
 
-	function _branch(uint256 id, uint256 left, uint256 right, uint256 parent) private {
+	/// @dev The caller attaches the new branch to its parent.
+	function _branch(uint256 id, uint256 left, uint256 right) private {
 		Node storage node = nodes[id];
-		node.parent = parent;
 		node.left = left;
 		node.right = right;
 		nodes[left].parent = id;
@@ -83,8 +83,8 @@ abstract contract SecurityPoolCommitmentTree {
 		}
 		uint256 parent = nodes[cursor].parent;
 		uint256 branch = ++lastNode;
-		if (_before(leaf, nodes[cursor])) _branch(branch, leafId, cursor, parent);
-		else _branch(branch, cursor, leafId, parent);
+		if (_before(leaf, nodes[cursor])) _branch(branch, leafId, cursor);
+		else _branch(branch, cursor, leafId);
 		_attach(batch, parent, cursor, branch);
 		_repair(batch, parent);
 	}
@@ -124,18 +124,13 @@ abstract contract SecurityPoolCommitmentTree {
 		Node storage node = nodes[id];
 		if (nodes[node.left].height > nodes[node.right].height + 1) {
 			uint256 left = node.left;
-			if (nodes[nodes[left].right].height > nodes[nodes[left].left].height) {
-				node.left = _rotateLeft(left);
-				nodes[node.left].parent = id;
-			}
+			// Each child's parent is `id`, so the rotation keeps that parent.
+			if (nodes[nodes[left].right].height > nodes[nodes[left].left].height) node.left = _rotateLeft(left);
 			return _rotateRight(id);
 		}
 		if (nodes[node.right].height > nodes[node.left].height + 1) {
 			uint256 right = node.right;
-			if (nodes[nodes[right].left].height > nodes[nodes[right].right].height) {
-				node.right = _rotateRight(right);
-				nodes[node.right].parent = id;
-			}
+			if (nodes[nodes[right].left].height > nodes[nodes[right].right].height) node.right = _rotateRight(right);
 			return _rotateLeft(id);
 		}
 		return id;

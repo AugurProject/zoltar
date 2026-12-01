@@ -17,10 +17,10 @@ describe('Statoblast: settlement rounding dust (#1827)', () => {
 	let address: Address
 	const target = () => ({ abi: artifact.abi, address })
 	const mint = async (question: bigint, cash: bigint, timestamp = hour) => {
-		const request = { ...target(), functionName: 'mintWithRecoveryRep' as const, args: [book, question, cash, 0n, timestamp] as const }
+		const request = { ...target(), functionName: 'mintWithRecoveryRep' as const, args: [book, question, cash, timestamp] as const }
 		const { result } = await client.simulateContract(request)
 		await writeContractAndWait(client, () => client.writeContract(request))
-		return result
+		return result[0]
 	}
 	const redeem = async (question: bigint, shares: bigint) => {
 		const request = { ...target(), functionName: 'redeem' as const, args: [book, question, shares, hour] as const }
@@ -143,7 +143,7 @@ describe('Statoblast: settlement rounding dust (#1827)', () => {
 		await createChildBookWithSourceFees(client, address, book, childCash, 0n)
 		const child = 2n
 		const childQuestion = async () => (await client.readContract({ ...target(), functionName: 'scaledQuestion', args: [child, 2n] }))[0]
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [child, 2n, 1_000n, 0n, hour] }))
+		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [child, 2n, 1_000n, hour] }))
 		const before = await childQuestion()
 		expect(before.feePrincipalAttoEth % before.outcomeSupplyAttoShares).not.toBe(0n)
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'redeem', args: [child, 2n, before.outcomeSupplyAttoShares - 1n, hour] }))

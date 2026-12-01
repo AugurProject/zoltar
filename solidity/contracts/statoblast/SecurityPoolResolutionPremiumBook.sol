@@ -143,9 +143,13 @@ contract SecurityPoolResolutionPremiumBook {
 		Question memory state = _question(book, id);
 		if (state.units == 0) return 0;
 		_removeSchedule(book, state);
-		unusedCash = _takeUnits(book, state.units);
+		unusedCash = state.units == book.units ? book.cash : Math.mulDiv(book.cash, state.units, book.units);
+		book.units -= state.units;
+		book.cash -= unusedCash;
+		totalCash -= unusedCash;
 		delete conversionEpochs[universe];
-		_write(book, id, Question({units: 0, rate: 0, securityPoolStartTime: 0, securityPoolEndTime: 0, securityPoolFundedEndTime: 0}));
+		Question memory cleared;
+		_write(book, id, cleared);
 	}
 	function checkpoint(uint248 universe, uint48 securityPoolTimestamp) external onlyServices returns (uint256 earnedCash, uint256 unusedCash) {
 		Book storage book = books[universe];
@@ -222,9 +226,10 @@ contract SecurityPoolResolutionPremiumBook {
 		state = questions[uint64(questionMap.get(book.questionRoot, id))];
 		if (state.securityPoolEndTime == 0) return state;
 		// A child response window cannot restore units already refunded in any ancestor.
-		if (state.securityPoolEndTime < book.refundedBefore)
-			return
-				Question({units: 0, rate: 0, securityPoolStartTime: 0, securityPoolEndTime: 0, securityPoolFundedEndTime: 0});
+		if (state.securityPoolEndTime < book.refundedBefore) {
+			Question memory refunded;
+			return refunded;
+		}
 		uint48 end = uint48(Math.min(book.securityPoolTimestamp, state.securityPoolEndTime));
 		if (end == state.securityPoolFundedEndTime) state.units = 0;
 		else if (end > state.securityPoolStartTime)
@@ -255,12 +260,6 @@ contract SecurityPoolResolutionPremiumBook {
 		totalCash -= earnedCash + unusedCash;
 	}
 
-	function _takeUnits(Book storage book, uint256 units) private returns (uint256 cash) {
-		cash = units == book.units ? book.cash : Math.mulDiv(book.cash, units, book.units);
-		book.units -= units;
-		book.cash -= cash;
-		totalCash -= cash;
-	}
 	function _removeSchedule(Book storage book, Question memory state) private {
 		if (state.securityPoolEndTime != 0) _applySchedule(book, state, false);
 	}

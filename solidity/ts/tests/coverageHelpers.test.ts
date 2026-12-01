@@ -1241,7 +1241,7 @@ describe('Solidity bytecode coverage helpers', () => {
 			encodeFunctionData({
 				abi: helperAbi,
 				functionName: 'getScalarOutcomeName',
-				args: [[0n, 1000n], '', 1000n, -500n * 10n ** SCALAR_DECIMALS, 500n * 10n ** SCALAR_DECIMALS],
+				args: [1000n, '', 1000n, -500n * 10n ** SCALAR_DECIMALS, 500n * 10n ** SCALAR_DECIMALS],
 			}),
 		)
 		await transact(
@@ -1249,7 +1249,7 @@ describe('Solidity bytecode coverage helpers', () => {
 			encodeFunctionData({
 				abi: helperAbi,
 				functionName: 'getScalarOutcomeName',
-				args: [[500n, 500n], 'km', 1000n, -500n * 10n ** SCALAR_DECIMALS, 500n * 10n ** SCALAR_DECIMALS],
+				args: [500n, 'km', 1000n, -500n * 10n ** SCALAR_DECIMALS, 500n * 10n ** SCALAR_DECIMALS],
 			}),
 		)
 		await transact(
