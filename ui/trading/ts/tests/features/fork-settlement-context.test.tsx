@@ -7,13 +7,11 @@ import { installDomTestLifecycle } from '@zoltar/ui-core-shared/tests/testUtils/
 import { LiveSettlementControls } from '../../features/LiveSettlementControls.js'
 import type { ForkMigrationContext } from '../../protocol/forks.js'
 import { shareBalanceScope } from '../../protocol/live.js'
-// Wait past the former quote debounce to detect accidental background reads.
-const QUOTE_SETTLE_MILLISECONDS = 400
 import { DEFAULT_TRADE_SETTINGS } from '../../lib/tradeSettings.js'
 import { renderIntoDocument } from '@zoltar/ui-core-shared/tests/testUtils/renderIntoDocument.js'
 import { createMarketDetails } from '@zoltar/ui-core-shared/tests/testUtils/marketFixtures.js'
 import { deploymentConfigurationFixture } from '../support/deploymentConfigurationFixture.js'
-import { buttonByLabel } from '../support/dom.js'
+import { buttonByLabel, waitForDom } from '../support/dom.js'
 import { forkedMarketFixture } from '../support/liveMarketFixture.js'
 
 const account = getAddress(`0x${'11'.repeat(20)}`)
@@ -152,15 +150,11 @@ describe('live fork settlement context', () => {
 			input.value = '0.1'
 			input.dispatchEvent(new Event('input', { bubbles: true }))
 		})
-		await act(async () => {
-			await Bun.sleep(QUOTE_SETTLE_MILLISECONDS)
-		})
+		await waitForDom(() => !buttonByLabel('Redeem complete sets').disabled, 'enabled redemption')
 		await act(() => {
 			buttonByLabel('Redeem complete sets').click()
 		})
-		await act(async () => {
-			await Bun.sleep(50)
-		})
+		await waitForDom(() => submissions === 1 && input.value === '', 'one completed redemption submission')
 		expect(submissions).toBe(1)
 		expect(input.value).toBe('')
 		expect(buttonByLabel('Redeem complete sets').disabled).toBe(true)
@@ -216,10 +210,7 @@ describe('live fork settlement context', () => {
 		})
 		// Selecting a target uses loaded metadata and balances without wallet simulation.
 		expect(document.body.textContent).not.toContain('Simulate authoritative settlement')
-		await act(async () => {
-			await Bun.sleep(QUOTE_SETTLE_MILLISECONDS)
-		})
-		await settleEffects()
+		await waitForDom(() => document.body.textContent?.includes('Migrates your entire balance') === true, 'migration acknowledgment')
 		// The acknowledgment states the consequence once; no separate preflight summary repeats it.
 		expect(document.body.textContent).not.toContain('simulation ready at block')
 		// Migration moves the whole balance and locks it in the parent universe, so it waits for an explicit acknowledgment.

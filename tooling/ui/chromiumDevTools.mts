@@ -170,9 +170,11 @@ type EvaluateOptions = {
 }
 
 export type WaitForOptions = EvaluateOptions & {
+	/** With `intervalMilliseconds`, sets the wait's time limit: `attempts × intervalMilliseconds`. Defaults to 100. */
 	readonly attempts?: number
+	/** Delay between polls. Defaults to 100. */
 	readonly intervalMilliseconds?: number
-	/** Timeout message; defaults to `Timed out: <expression>`. */
+	/** Timeout message; defaults to `Timed out after <limit>ms: <expression>`. */
 	readonly message?: string
 	/** Keep polling after a failed evaluation and append the last failure to the timeout message. */
 	readonly retryFailures?: boolean
@@ -188,7 +190,7 @@ const describeEvaluationException = (details: unknown) => {
 }
 
 /** Creates `evaluate` and `waitFor` helpers; per-call options override `defaults`. */
-function createPageEvaluator(send: DevToolsCommand, defaults: WaitForOptions = {}) {
+export function createPageEvaluator(send: DevToolsCommand, defaults: WaitForOptions = {}) {
 	const evaluate = async (expression: string, options: EvaluateOptions = {}): Promise<unknown> => {
 		const { awaitPromise = true, exceptions = 'throw' } = { ...defaults, ...options }
 		const response = await send('Runtime.evaluate', { awaitPromise, expression, returnByValue: true })
@@ -199,8 +201,12 @@ function createPageEvaluator(send: DevToolsCommand, defaults: WaitForOptions = {
 	}
 	const waitFor = async (expression: string, options: WaitForOptions = {}): Promise<void> => {
 		const { attempts = 100, awaitPromise, exceptions, intervalMilliseconds = 100, message, retryFailures = false } = { ...defaults, ...options }
+		// A time limit, not a poll count: on a loaded machine each evaluation is slow, and counting polls
+		// let one wait outlast its test's own timeout, which then hid the expression that never held.
+		const limitMilliseconds = attempts * intervalMilliseconds
+		const deadline = performance.now() + limitMilliseconds
 		let lastFailure: unknown
-		for (let attempt = 0; attempt < attempts; attempt++) {
+		for (;;) {
 			try {
 				if (await evaluate(expression, { ...(awaitPromise === undefined ? {} : { awaitPromise }), ...(exceptions === undefined ? {} : { exceptions }) })) return
 				lastFailure = undefined
@@ -208,10 +214,12 @@ function createPageEvaluator(send: DevToolsCommand, defaults: WaitForOptions = {
 				if (!retryFailures) throw error
 				lastFailure = error
 			}
-			await Bun.sleep(intervalMilliseconds)
+			const remaining = deadline - performance.now()
+			if (remaining <= 0) break
+			await Bun.sleep(Math.min(intervalMilliseconds, remaining))
 		}
 		const failureDetail = lastFailure === undefined ? '' : ` (last error: ${lastFailure instanceof Error ? lastFailure.message : String(lastFailure)})`
-		throw new Error(`${message ?? `Timed out: ${expression}`}${failureDetail}`)
+		throw new Error(`${message ?? `Timed out after ${limitMilliseconds}ms: ${expression}`}${failureDetail}`)
 	}
 	return { evaluate, waitFor }
 }

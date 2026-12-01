@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
-import { encodeDeployData, type Address } from '@zoltar/core-shared/evm/ethereum'
+import { decodeEventLog, encodeDeployData, type Address } from '@zoltar/core-shared/evm/ethereum'
 import { statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as artifact } from '../types/contractArtifact'
 import { useIsolatedAnvilNode } from '../testSupport/simulator/useIsolatedAnvilNode'
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../testSupport/simulator/utils/clients'
@@ -112,6 +112,27 @@ describe('Statoblast: settlement rounding dust (#1827)', () => {
 		// Each 7-share burn is worth just under 7 raw units; the dropped fractions become fee escrow.
 		expect(paid).toBe(20n * 6n)
 		expect(feesAfter - feesBefore).toBeGreaterThan(0n)
+	})
+
+	test('every raw unit of dust moved to fee escrow is reported as accrued fees', async () => {
+		await seed(1_000_000n)
+		const [, , feesBefore] = await totals()
+		let reported = 0n
+		for (let burn = 0; burn < 20; burn++) {
+			const hash = await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'redeem', args: [book, 1n, 7n, hour] }))
+			const receipt = await client.getTransactionReceipt({ hash })
+			for (const log of receipt.logs) {
+				const event = decodeEventLog({ abi: artifact.abi, topics: log.topics, data: log.data })
+				if (event.eventName !== 'AggregateFeesAccrued') continue
+				expect(event.args.bookId).toBe(book)
+				expect(BigInt(event.args.securityPoolTimestamp)).toBe(BigInt(hour))
+				reported += event.args.cashAttoEth
+			}
+		}
+		const [, , feesAfter] = await totals()
+		expect(feesAfter - feesBefore).toBeGreaterThan(0n)
+		// No time passes, so dust is the only source of new fee escrow; an indexer summing the event sees all of it.
+		expect(reported).toBe(feesAfter - feesBefore)
 	})
 
 	test('a partial burn rounds the remaining fee principal up', async () => {

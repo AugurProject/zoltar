@@ -10,11 +10,8 @@ for (const viewport of qaViewports) {
 				`${origin}/operations?demo=1&chainId=1&operationsKpiCapped=1`,
 				viewport,
 				async session => {
-					const { evaluate } = session
-					for (let attempt = 0; attempt < 100; attempt++) {
-						if (await evaluate(`document.querySelector('.operations-metrics .operations-card')?.textContent.includes('OpenOracle reports')`)) break
-						await Bun.sleep(100)
-					}
+					const { evaluate, waitFor } = session
+					await waitFor(`document.querySelector('.operations-metrics .operations-card')?.textContent.includes('OpenOracle reports')`)
 					const reports = String(await evaluate(`[...document.querySelectorAll('.operations-metrics .operations-card')].find(card => card.querySelector('span')?.textContent === 'OpenOracle reports')?.textContent`))
 					const escalations = String(await evaluate(`[...document.querySelectorAll('.operations-metrics .operations-card')].find(card => card.querySelector('span')?.textContent === 'Escalation games')?.textContent`))
 					const auctions = String(await evaluate(`[...document.querySelectorAll('.operations-metrics .operations-card')].find(card => card.querySelector('span')?.textContent === 'Collateral repair auctions')?.textContent`))
