@@ -95,7 +95,18 @@ runs:
       shell: bash
       env:
         PROFILE: ${{ inputs.profile }}
+        # The native compiler produces the same output as the pinned WASM `solc` several times faster. Keep this
+        # release and checksum in step with `solc` in solidity/package.json; solidity/ts/nativeSolc.ts rejects a mismatch.
+        SOLC_RELEASE: v0.8.35+commit.47b9dedd
+        SOLC_SHA256: fa8ac9a32d301ad023a36ee5a29f8e291fe3200c60244e43c142539e82a617f4
       run: |
+        if [[ "${RUNNER_OS}" == "Linux" && "${RUNNER_ARCH}" == "X64" ]]; then
+          solc_path="${RUNNER_TEMP}/solc-${SOLC_RELEASE}"
+          curl --fail --silent --show-error --location --retry 3 --output "${solc_path}" "https://binaries.soliditylang.org/linux-amd64/solc-linux-amd64-${SOLC_RELEASE}"
+          echo "${SOLC_SHA256}  ${solc_path}" | sha256sum --check --strict
+          chmod +x "${solc_path}"
+          export ZOLTAR_SOLC_NATIVE_PATH="${solc_path}"
+        fi
         if [[ "${PROFILE}" == "contracts" ]]; then
           bun ./tooling/contracts/ensure-contract-artifacts.mts --headless
         else
