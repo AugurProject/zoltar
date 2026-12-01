@@ -18,7 +18,7 @@ export function getGenesisUniverseHref(outcome: GenesisOutcome | undefined, rese
 	const params = new URLSearchParams(route.search)
 	params.delete('genesis')
 	if (resetUniverse) {
-		const environmentParameters = ['genesis', 'network', 'rpcUrl', 'simScenario', 'simulate', 'simWallet']
+		const environmentParameters = ['genesis', 'network', 'rpcUrl', 'simBlockPollMs', 'simScenario', 'simulate', 'simWallet']
 		for (const key of [...params.keys()]) if (!environmentParameters.includes(key)) params.delete(key)
 		for (const key of [...url.searchParams.keys()]) if (!environmentParameters.includes(key)) url.searchParams.delete(key)
 	}

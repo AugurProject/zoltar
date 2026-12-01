@@ -6,7 +6,7 @@ import { browserTest, origin, qaViewports } from './browser-test.ts'
 // cover that work; a fixed sleep in the test process could end before a loaded browser had painted.
 const afterNextFrames = 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))'
 
-// Run against `bun run qa:serve`; the demo emits a new block every 2.5 seconds.
+// The demo stream interval comes from `AUGURSCAN_DEMO_STREAM_INTERVAL_MS`: 2.5 s under `bun run qa:serve`, 500 ms under `test:browser:chromium`.
 for (const viewport of qaViewports) {
 	browserTest(
 		`log toggles and live refresh preserve reading context at ${viewport.width}px`,

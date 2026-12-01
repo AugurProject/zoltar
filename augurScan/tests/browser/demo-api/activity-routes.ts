@@ -195,33 +195,10 @@ export async function demoLogsRoute(env: DemoEnvironment, path: string): Promise
 		throw new Error('RPC history is temporarily unavailable')
 	}
 	if (demoState === 'loading') return await new Promise(() => {})
-	if (demoState === 'delayed-logs') {
-		counters.routeRequestsInFlight++
-		counters.maxRouteRequestsInFlight = Math.max(counters.maxRouteRequestsInFlight, counters.routeRequestsInFlight)
-		window.__demoMaxRouteRequestsInFlight = counters.maxRouteRequestsInFlight
-		window.__demoRouteRequestsInFlight = counters.routeRequestsInFlight
-		try {
-			await new Promise(resolve => setTimeout(resolve, 800))
-		} finally {
-			counters.routeRequestsInFlight--
-			window.__demoRouteRequestsInFlight = counters.routeRequestsInFlight
-		}
-	}
 	const request = new URL(path, location.origin)
-	if (context.pageUrl.searchParams.get('logRouteRefreshDelayAfterLoad') === '1' && counters.logRequests > 1 && !request.searchParams.has('cursor')) {
-		counters.routeRequestsInFlight++
-		window.__demoRouteRequestsInFlight = counters.routeRequestsInFlight
-		try {
-			await new Promise(resolve => setTimeout(resolve, 1_500))
-		} finally {
-			counters.routeRequestsInFlight--
-			window.__demoRouteRequestsInFlight = counters.routeRequestsInFlight
-		}
-	}
 	const chainId = request.searchParams.get('chainId')
 	const event = request.searchParams.get('event')?.toLowerCase()
 	const address = request.searchParams.get('address')?.toLowerCase()
-	if (context.pageUrl.searchParams.get('logAppendDelay') === '1' && request.searchParams.has('cursor')) await new Promise(resolve => setTimeout(resolve, 3_500))
 	if (address && !/^0x[0-9a-f]{40}$/.test(address)) throw new Error('Address filter is invalid')
 	const filtered = demoState === 'empty' ? [] : demoLogs.filter(item => (!chainId || item.chain_id === chainId) && (event === undefined || item.event_name?.toLowerCase().includes(event) === true) && (!address || [item.emitter_address, item.origin_address].some(candidate => candidate?.toLowerCase() === address)))
 	if (context.pageUrl.searchParams.get('logPaginationDemo') !== '1' || filtered.length === 0) return { items: filtered }

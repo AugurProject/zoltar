@@ -578,13 +578,15 @@ async function openSavedStatoblastItem(driver: ProductionBrowserDriver, kind: 'p
 	throw new Error(`No saved ${kind} link appeared`)
 }
 
+const IDLE_BLOCK_POLL_MILLISECONDS = 1_000
+
 test(
 	'Statoblast seeded Capital loads account data and stays within the manual refresh and idle request budgets',
 	async () => {
 		if (server === undefined) throw new Error('Production test server did not start')
 		const baseUrl = server.url.toString().replace(/\/$/, '')
 		await loadProductionDocumentInChromium(
-			`${baseUrl}/statoblast/#/watchlist?simulate=1&genesis=yes&simScenario=securitypoolx2`,
+			`${baseUrl}/statoblast/#/watchlist?simulate=1&genesis=yes&simScenario=securitypoolx2&simBlockPollMs=${IDLE_BLOCK_POLL_MILLISECONDS}`,
 			{ height: 900, width: 1440 },
 			async driver => {
 				await driver.waitForBodyText('Saved questions')
@@ -603,7 +605,8 @@ test(
 				await driver.waitForButtonEnabled('Refresh')
 				const methods = await driver.evaluate('window.__statoblastRpcMethods.slice()')
 				if (!Array.isArray(methods) || methods.length === 0 || methods.length > 4) throw new Error(`Expected one to four RPCs for a warm Capital refresh, received ${JSON.stringify(methods)}`)
-				await Bun.sleep(35_000)
+				// Outlast one simulation block poll, shortened from its 30 s default for this check.
+				await Bun.sleep(IDLE_BLOCK_POLL_MILLISECONDS + 1_000)
 				expect(await driver.evaluate('window.__statoblastRpcMethods.slice()')).toEqual(methods)
 			},
 			SECURITY_POOL_BROWSER_TIMEOUT_MILLISECONDS - PRODUCTION_BROWSER_TIMEOUT_MILLISECONDS,
