@@ -497,9 +497,9 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 			(uint256 cashFees, uint256 remainder) = SettlementMath.feeCash(fees, _netCash(bookId, book), book.units, feeRemainders[bookId]);
 			book.units -= fees;
 			feeRemainders[bookId] = remainder;
-			book.cashAttoEth -= cashFees;
-			book.feeCashAttoEth += cashFees;
-			if (cashFees != 0) emit AggregateFeesAccrued(bookId, securityPoolTimestamp, cashFees);
+			// The escrow reports at the book clock, so advance it first.
+			book.securityPoolTimestamp = securityPoolTimestamp;
+			_escrowFees(bookId, book, cashFees);
 		}
 		book.securityPoolTimestamp = securityPoolTimestamp;
 	}
@@ -619,14 +619,25 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	/// @dev Rounding dust is scaled cash that backs no unit. It joins the fee carry, which moves each
 	/// whole raw unit to fee escrow. Without this, repeated dust could compound a dust-only book's
 	/// cash index until purchases lose unit precision.
+	/// The escrow arises even while fee accrual is disabled, and only Services can collect it: every
+	/// caller that reaches this on a funded book must collect through Services in the same transaction,
+	/// or the next fork seal reverts on uncollected fees.
 	function _carryDust(uint64 bookId, Book storage book, uint256 dust) private {
 		uint256 carry = feeRemainders[bookId] + dust;
 		if (carry >= UNIT_SCALE) {
 			carry -= UNIT_SCALE;
-			book.cashAttoEth -= 1;
-			book.feeCashAttoEth += 1;
+			// Every caller accrues fees first, so the book clock is the current one.
+			_escrowFees(bookId, book, 1);
 		}
 		feeRemainders[bookId] = carry;
+	}
+
+	/// @dev Move raw cash from the book to fee escrow and report it at the book clock.
+	function _escrowFees(uint64 bookId, Book storage book, uint256 cashAttoEth) private {
+		if (cashAttoEth == 0) return;
+		book.cashAttoEth -= cashAttoEth;
+		book.feeCashAttoEth += cashAttoEth;
+		emit AggregateFeesAccrued(bookId, book.securityPoolTimestamp, cashAttoEth);
 	}
 
 	function _clearEmptyBook(uint64 bookId, Book storage book) private {
