@@ -13,7 +13,8 @@ library MerkleMountainRange {
 		return keccak256(abi.encodePacked(left, right));
 	}
 
-	function bagPeaks(bytes32[] memory peaks, uint256 peakCount) internal pure returns (bytes32 root) {
+	function bagPeaks(bytes32[] memory peaks) internal pure returns (bytes32 root) {
+		uint256 peakCount = peaks.length;
 		if (peakCount == 0) return bytes32(0);
 		root = peaks[peakCount - 1];
 		for (uint256 peakIndex = peakCount - 1; peakIndex > 0; peakIndex--) {

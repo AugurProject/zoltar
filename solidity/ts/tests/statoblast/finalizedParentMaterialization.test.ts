@@ -40,7 +40,7 @@ describe('Statoblast: reject materializing a question that finalized before an u
 		await base.mockWindow.setTime(end - 1n)
 		await forkUniverse(owner, base.genesisUniverse, getQuestionId(unrelated, base.outcomes))
 		expect((await getUniverseData(owner, base.genesisUniverse)).forkTime).toBe(end)
-		await expect(owner.simulateContract({ abi: poolArtifact.abi, address: sourcePool(), functionName: 'withdrawFromEscalationGame', args: [1, [0n]] })).rejects.toThrow('Deposits carry to child games')
+		await expect(owner.simulateContract({ abi: poolArtifact.abi, address: sourcePool(), functionName: 'withdrawFromEscalationGame', args: [1, [0n]] })).rejects.toThrow('Question not final')
 	})
 
 	test.each([true, false])('game finalized in the parent before an unrelated fork (disputed: %s)', async disputed => {

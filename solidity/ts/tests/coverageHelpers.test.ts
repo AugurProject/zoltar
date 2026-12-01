@@ -42,8 +42,6 @@ import { isObjectRecord } from '@zoltar/core-shared/validation/guards'
 const ZERO_BYTES32 = '0x0000000000000000000000000000000000000000000000000000000000000000'
 const SCALAR_DECIMALS = 18n
 const ATTO_REP = 10n ** 18n
-const MAX_INT256 = 2n ** 255n - 1n
-const MIN_INT256 = -(2n ** 255n)
 const DEFAULT_ANVIL_PRIVATE_KEY = '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
 
 type CoverageFileSummary = {
@@ -829,38 +827,6 @@ describe('Solidity bytecode coverage helpers', () => {
 			{
 				data: encodeFunctionData({
 					abi: helperAbi,
-					functionName: 'getScalarOutcomeName',
-					args: [[0n, 0n], '', 0n, 0n, 1n],
-				}),
-				expected: /Scalar question numTicks must be positive/,
-			},
-			{
-				data: encodeFunctionData({
-					abi: helperAbi,
-					functionName: 'getScalarOutcomeName',
-					args: [[0n, 0n], '', 1n, 1n, 1n],
-				}),
-				expected: /Scalar question display max must be greater than display min/,
-			},
-			{
-				data: encodeFunctionData({
-					abi: helperAbi,
-					functionName: 'addInt256Uint256',
-					args: [MAX_INT256, 1n],
-				}),
-				expected: /Scalar value addition exceeds int256 maximum/,
-			},
-			{
-				data: encodeFunctionData({
-					abi: helperAbi,
-					functionName: 'addInt256Uint256',
-					args: [-1n, 2n ** 255n + 1n],
-				}),
-				expected: /Scalar value positive result exceeds int256 maximum/,
-			},
-			{
-				data: encodeFunctionData({
-					abi: helperAbi,
 					functionName: 'mulDiv',
 					args: [1n, 1n, 0n],
 				}),
@@ -1314,7 +1280,7 @@ describe('Solidity bytecode coverage helpers', () => {
 			encodeFunctionData({
 				abi: helperAbi,
 				functionName: 'bagPeaks',
-				args: [[], 0n],
+				args: [[]],
 			}),
 		)
 		await transact(
@@ -1322,7 +1288,7 @@ describe('Solidity bytecode coverage helpers', () => {
 			encodeFunctionData({
 				abi: helperAbi,
 				functionName: 'bagPeaks',
-				args: [[bytes32(1n), bytes32(2n), bytes32(3n)], 3n],
+				args: [[bytes32(1n), bytes32(2n), bytes32(3n)]],
 			}),
 		)
 		await transact(
@@ -1371,38 +1337,6 @@ describe('Solidity bytecode coverage helpers', () => {
 				abi: helperAbi,
 				functionName: 'getScalarOutcomeName',
 				args: [[500n, 500n], 'km', 1000n, -500n * 10n ** SCALAR_DECIMALS, 500n * 10n ** SCALAR_DECIMALS],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'addInt256Uint256',
-				args: [5n, 7n],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'addInt256Uint256',
-				args: [-5n, 7n],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'addInt256Uint256',
-				args: [-7n, 5n],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'addInt256Uint256',
-				args: [MIN_INT256, 0n],
 			}),
 		)
 		await transact(
@@ -1484,17 +1418,6 @@ describe('Solidity bytecode coverage helpers', () => {
 				functionName: 'uintToString',
 				args: [12345n],
 			}),
-		)
-
-		assert.strictEqual(
-			await client.readContract({
-				abi: helperAbi,
-				address: helperAddress,
-				functionName: 'addInt256Uint256',
-				args: [MAX_INT256, 0n],
-			}),
-			MAX_INT256,
-			'scalar arithmetic wrapper should preserve max int when adding zero',
 		)
 	})
 

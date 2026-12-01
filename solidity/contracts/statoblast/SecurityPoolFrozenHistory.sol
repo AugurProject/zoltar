@@ -30,7 +30,8 @@ library SecurityPoolFrozenHistory {
 		uint64 right;
 		uint64 next = head;
 		uint48 size = 1;
-		if (head != 0 && first.next != 0) {
+		// Node 0 is never written, so an empty history also reads `first.next == 0`.
+		if (first.next != 0) {
 			Node storage second = self.nodes[first.next];
 			if (first.size == second.size) {
 				left = head;

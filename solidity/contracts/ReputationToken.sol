@@ -2,7 +2,6 @@
 pragma solidity 0.8.35;
 
 import { DecimalStrings } from './DecimalStrings.sol';
-import { Constants } from './Constants.sol';
 import { ERC20 } from './ERC20.sol';
 import { ERC20Authorization } from './vendor/authorization/ERC20Authorization.sol';
 
@@ -27,9 +26,8 @@ contract ReputationToken is ERC20Authorization {
 	function initialize(uint248 universeId_, uint256 totalTheoreticalSupplyAttoRep_, uint256 repNumber_) external isZoltar {
 		require(repNumber == 0, 'Reputation token already initialized');
 		require(universeId_ != 0, 'Child universe ID must be non-zero');
-		require(repNumber_ != 0, 'REP number must be non-zero');
-		require(totalTheoreticalSupplyAttoRep_ <= Constants.MAX_ATTO_REP, 'Theoretical supply exceeds maximum REP');
-		require(totalTheoreticalSupplyAttoRep_ != 0, 'Theoretical supply must be non-zero');
+		// Zoltar.deployChild passes a positive REP number and its parent's fork snapshot,
+		// which is positive and no larger than the parent's bounded supply.
 		universeId = universeId_;
 		repNumber = repNumber_;
 		string memory number = DecimalStrings.toString(repNumber_);

@@ -485,7 +485,7 @@ describe('audit fuzz: reporter ledger against an explicit per-question reference
 						if (deployed === undefined) throw new Error('game deployment failed')
 						const repToken = await token(op.u)
 						if (BigInt(repToken) !== 0n) await aux(repToken, encodeFunctionData({ abi: erc20, functionName: 'approve', args: [deployed, (1n << 255n) - 1n] }))
-						await transact(authority, asAuthority(encodeFunctionData({ abi: artifact.abi, functionName: 'registerGame', args: [questionId(op.q), deployed] })), time)
+						await transact(authority, asAuthority(encodeFunctionData({ abi: artifact.abi, functionName: 'registerGame', args: [id, questionId(op.q), deployed] })), time)
 						games.set(`${op.u}:${op.q}`, deployed)
 						return undefined
 					}

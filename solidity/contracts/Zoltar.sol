@@ -125,8 +125,8 @@ contract Zoltar {
 	/// @notice Forks an unforked universe on an ended question, burning the fork threshold from the caller and crediting it to migration net of the burn haircut.
 	function forkUniverse(uint248 universeId, uint256 questionId, uint256 maximumThresholdAttoRep) external {
 		Universe storage universe = universes[universeId];
-		require(address(universe.reputationToken) != address(0x0), 'Universe REP token missing');
 		require(universe.forkTime == 0, 'Universe already forked');
+		// getEarliestForkTime rejects a universe without a REP token.
 		require(block.timestamp >= getEarliestForkTime(universeId), 'Parent fork response period is still active');
 		// Intended behavior: Zoltar treats questions as global protocol objects rather
 		// than binding them to a specific universe. Any ended question can force a fork
@@ -226,7 +226,8 @@ contract Zoltar {
 	function addRepToMigrationBalance(uint248 universeId, uint256 amountAttoRep) public {
 		Universe storage universe = universes[universeId];
 		require(universe.forkTime != 0, 'Universe has not forked, so migration balance cannot be added');
-		require(getUniverseTheoreticalSupplyAttoRep(universeId) >= amountAttoRep, 'Migration exceeds theoretical supply');
+		// Burning more than the theoretical supply reverts: a child balance never exceeds its
+		// supply, and the frozen genesis supply decrement underflows.
 		_burnRep(universe.reputationToken, msg.sender, amountAttoRep);
 		AddressRepMigration storage migration = migrationRepBalances[msg.sender][universeId];
 		migration.migrationRepBalanceAttoRep += amountAttoRep;

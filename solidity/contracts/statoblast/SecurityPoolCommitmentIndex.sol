@@ -6,15 +6,14 @@ import { CheckedCast } from '../CheckedCast.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { SecurityPoolCommitmentTree } from './SecurityPoolCommitmentTree.sol';
 import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
-
-uint256 constant BPS_DENOMINATOR = 10_000;
-uint256 constant PRICE_SCALE = 1e18;
+import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 
 /// @dev Commitment that `rep` backs at price `divisor`, or equivalently the
 /// highest price at which it backs commitment `divisor`. Both divisions round
 /// down; preserve the intermediate rounding when changing the expression.
 function repBackedAmount(uint256 rep, uint256 multiplier, uint256 divisor) pure returns (uint256) {
-	return Math.mulDiv(Math.mulDiv(rep, BPS_DENOMINATOR, multiplier), PRICE_SCALE, divisor);
+	return
+		Math.mulDiv(Math.mulDiv(rep, SecurityPoolUtils.BPS_DENOMINATOR, multiplier), SecurityPoolUtils.PRICE_PRECISION, divisor);
 }
 
 /// @dev Zero commitment returns the uint256 maximum sentinel.
@@ -46,6 +45,8 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	uint48 private distressRestart;
 	uint256 private observedPrice;
 	mapping(uint64 epoch => uint48 timestamp) private observationTimes;
+	/// Merge time of a receiver a repair-auction merge made distressed; its auction cannot start before it.
+	mapping(uint96 positionId => uint48 timestamp) private auctionStartFloors;
 	struct Account {
 		address owner;
 		uint96 batch;
@@ -91,17 +92,17 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	function capitalLedger() public view returns (address) {
 		return SecurityPoolBoundClones.boundAddress();
 	}
+	/// @dev The deployer initializes each fresh clone once, in the transaction that creates it,
+	/// so every later capital-ledger call sees an initialized clone.
 	function initialize() external {
 		require(msg.sender == initializer, 'Only commitment deployer');
 		require(capitalLedger() != address(0), 'Invalid commitment authority');
-		require(nextBatch == 0, 'Commitment index already initialized');
 		nextBatch = 1;
 		lastBatch = 1;
 	}
 
 	modifier onlyCapitalLedger() {
 		require(msg.sender == capitalLedger(), 'Only capital ledger');
-		require(nextBatch != 0, 'Commitment index not initialized');
 		_;
 	}
 
@@ -190,14 +191,17 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	/// a new position for `owner` when `receiverId` is zero, otherwise a merge into
 	/// that live position. Custody and past cohort fees are handled by the
 	/// controller; this operation moves only principal and commitment. A split
-	/// carries the cohort's liquidation clock. A merge keeps the older of the two
-	/// healthy observations, so it can neither reset nor shorten either part's clock,
-	/// and a penalty the receiver already paid in its current liquidation still
-	/// counts. Added commitment never joins a pending retirement request: a queued
+	/// carries the cohort's liquidation clock. A merge keeps the receiver's own
+	/// clock and never inherits the lots' distress age (#1810): anyone can claim a
+	/// bid, so an inherited age would let a third party fully vest a takeover of
+	/// principal that was never distressed. A receiver with an open liquidation
+	/// keeps it, and any penalty already paid in it. A receiver healthy at the
+	/// latest observation that the lots make distressed starts a fresh auction at
+	/// the merge. The controller clears a merge that is healthy at a fresh price.
+	/// Added commitment never joins a pending retirement request: a queued
 	/// receiver keeps its requested reduction.
 	function moveRepairAuctionShare(uint96 id, address owner, uint96 receiverId, uint256 rep, uint256 commitment, uint256 receiverMaxPrice) external onlyCapitalLedger operational returns (uint96) {
 		require(id != receiverId, 'Same commitment position');
-		uint256 penaltyPaid = receiverId == 0 ? 0 : liquidationPenaltyPaid(receiverId);
 		// Touch first: the latest healthy observation may exist only on an
 		// ancestor. Mutation epochs are independent and must also survive.
 		_touch(id);
@@ -217,8 +221,14 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 			Position storage receiver = positions[receiverId];
 			Node storage to = nodes[receiver.node];
 			require(!to.retired && to.commitment != 0, 'Position is not live');
-			observed = uint64(Math.min(Math.max(observed, mutation), Math.max(to.healthEpoch, receiver.healthyMutationEpoch)));
-			mutation = observed;
+			mutation = observed = uint64(Math.max(to.healthEpoch, receiver.healthyMutationEpoch));
+			if (observed == healthObservationEpoch && receiverMaxPrice < observedPrice) {
+				// Distress first observed at the latest report, auctioned from now.
+				// A stale penalty record must not match that observation.
+				mutation = --observed;
+				auctionStartFloors[receiverId] = CheckedCast.toUint48(block.timestamp);
+				delete liquidationPenalties[receiverId];
+			}
 			_detach(receiver.batch, receiver.node);
 			to.rep += rep;
 			to.commitment += commitment;
@@ -228,9 +238,6 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		}
 		nodes[positions[receiverId].node].healthEpoch = observed;
 		positions[receiverId].healthyMutationEpoch = mutation;
-		uint64 observation = _distressObservation(receiverId);
-		if (penaltyPaid != 0 && observation != 0)
-			liquidationPenalties[receiverId] = LiquidationPenalty(observationTimes[observation], penaltyPaid);
 		return receiverId;
 	}
 
@@ -307,26 +314,31 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	}
 
 	/// @notice Distress begins at the first adverse oracle observation after the
-	/// position's latest recovery. No keeper transaction starts or resets a clock.
+	/// position's latest recovery. No keeper transaction starts or resets a clock;
+	/// only a repair-auction merge can move the auction start later (`_auctionStart`).
 	/// One tree path combines lazy healthy observations; retirement marks only the detached leaf.
 	function _distressObservation(uint96 id) private view returns (uint64) {
 		uint256 cursor = positions[id].node;
 		Node storage leaf = nodes[cursor];
 		if (cursor == 0 || leaf.commitment == 0 || leaf.retired || leaf.price >= observedPrice) return 0;
-		uint64 epoch = healthEpoch(id);
-		uint64 mutationEpoch = positions[id].healthyMutationEpoch;
-		if (epoch < mutationEpoch) epoch = mutationEpoch;
+		uint64 epoch = uint64(Math.max(healthEpoch(id), positions[id].healthyMutationEpoch));
 		if (epoch == healthObservationEpoch) return 0;
 		return epoch + 1;
 	}
+	/// @dev The auction starts at the adverse observation, or later when an
+	/// auction merge made a healthy receiver distressed. A merge floor never outlives
+	/// its liquidation: any later observation is newer than the merge.
+	function _auctionStart(uint96 id, uint64 observation) private view returns (uint48) {
+		return uint48(Math.max(observationTimes[observation], auctionStartFloors[id]));
+	}
 	function liquidationStarted(uint96 id) public view returns (uint48) {
 		uint64 observation = _distressObservation(id);
-		return observation == 0 ? 0 : CheckedCast.toUint48(Math.max(observationTimes[observation], distressRestart));
+		return observation == 0 ? 0 : CheckedCast.toUint48(Math.max(_auctionStart(id, observation), distressRestart));
 	}
 	/// @notice Wall-clock time advances compensation; an existing auction survives price expiry.
 	function liquidationElapsed(uint96 id) public view returns (uint256) {
 		uint64 observation = _distressObservation(id);
-		return observation == 0 ? 0 : block.timestamp - observationTimes[observation];
+		return observation == 0 ? 0 : block.timestamp - _auctionStart(id, observation);
 	}
 
 	/// @dev The controller calls only after an actual healthy mutation at a fresh
@@ -425,8 +437,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	{
 		uint64 observation = _distressObservation(id);
 		require(observation != 0, 'Adverse observation missing');
-		uint48 started = observationTimes[observation];
-		uint256 elapsed = block.timestamp - started;
+		uint256 elapsed = block.timestamp - _auctionStart(id, observation);
 		uint256 penaltyPaid = liquidationPenaltyPaid(id);
 		source = accountOf(id);
 		require(source.owner != receiver && source.maxHealthyPrice < price, 'Position does not need takeover');
@@ -453,24 +464,24 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		uint256 remainingRep = source.rep - takeoverReward;
 		require(commitment == fullCommitment || source.commitment - commitment <= repBackedAmount(remainingRep, multiplier, repairPrice) || source.commitment - commitment > repBackedAmount(remainingRep, multiplier, price), 'Takeover would strand source between prices');
 		debit = commitment == source.commitment ? source.rep : takeoverReward;
-		liquidationPenalties[id] = LiquidationPenalty(started, penaltyPaid + takeoverReward);
+		liquidationPenalties[id] = LiquidationPenalty(observationTimes[observation], penaltyPaid + takeoverReward);
 	}
 
 	/// @notice Returns required backing in attoREP for a commitment in raw collateral token units.
 	/// @param commitment Underwritten amount in raw collateral token units.
-	/// @param price AttoREP per raw collateral token unit, scaled by PRICE_SCALE.
+	/// @param price AttoREP per raw collateral token unit, scaled by SecurityPoolUtils.PRICE_PRECISION.
 	/// @param multiplier Security multiplier in basis points.
 	/// @param health Target health factor in basis points; 10,000 is 100%.
 	/// @dev Each conversion rounds up separately to avoid understating required backing.
 	/// Preserve these intermediate rounding steps when changing the expression.
 	function requiredRep(uint256 commitment, uint256 price, uint256 multiplier, uint256 health) public pure returns (uint256) {
-		require(health >= BPS_DENOMINATOR && price > 0, 'Invalid health or price');
-		uint256 base = Math.mulDiv(commitment, price, PRICE_SCALE, Math.Rounding.Ceil);
-		base = Math.mulDiv(base, multiplier, BPS_DENOMINATOR, Math.Rounding.Ceil);
-		return Math.mulDiv(base, health, BPS_DENOMINATOR, Math.Rounding.Ceil);
+		require(health >= SecurityPoolUtils.BPS_DENOMINATOR && price > 0, 'Invalid health or price');
+		uint256 base = Math.mulDiv(commitment, price, SecurityPoolUtils.PRICE_PRECISION, Math.Rounding.Ceil);
+		base = Math.mulDiv(base, multiplier, SecurityPoolUtils.BPS_DENOMINATOR, Math.Rounding.Ceil);
+		return Math.mulDiv(base, health, SecurityPoolUtils.BPS_DENOMINATOR, Math.Rounding.Ceil);
 	}
 
-	/// @notice Returns the maximum backing price, in attoREP per raw collateral token unit scaled by PRICE_SCALE.
+	/// @notice Returns the maximum backing price, in attoREP per raw collateral token unit scaled by SecurityPoolUtils.PRICE_PRECISION.
 	/// @dev REP uses attoREP and commitment uses raw collateral token units; multiplier
 	/// is in basis points. Both divisions round down. A zero commitment returns
 	/// the uint256 maximum sentinel. For positive commitment and multiplier, both

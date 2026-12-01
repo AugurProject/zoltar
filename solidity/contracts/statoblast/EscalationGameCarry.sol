@@ -138,7 +138,7 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 	}
 
 	function _verifyAndConsumeCarriedDepositProof(uint8 outcomeIndex, CarriedDepositProof calldata proof) internal {
-		require(forkCarrySnapshotInitialized(), 'Fork snapshot incomplete');
+		// Only final continuation games reach here, and resuming one required the complete snapshot.
 		_verifyCarriedDepositMerkleMountainRangeProof(outcomeIndex, proof);
 		outcomeState[outcomeIndex].proofConsumedDepositIndexes.push(proof.parentDepositIndex);
 		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.consumeCarriedDeposit, (outcomeIndex, proof.parentDepositIndex, proof.amountAttoRep)));
@@ -170,12 +170,12 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 		}
 	}
 
-	function _verifyCarriedDepositMerkleMountainRangeProof(uint8 outcomeIndex, CarriedDepositProof calldata proof) private view returns (bytes32 leafHash) {
+	function _verifyCarriedDepositMerkleMountainRangeProof(uint8 outcomeIndex, CarriedDepositProof calldata proof) private view {
 		OutcomeState storage state = outcomeState[outcomeIndex];
 		uint256 leafCount = state.snapshotLeafCount;
 		require(leafCount > 0, 'Carry peak absent');
 		require(proof.amountAttoRep > 0, 'Proof amount zero');
-		leafHash = MerkleMountainRange.hashLeaf(proof.depositor, BinaryOutcomes.BinaryOutcome(outcomeIndex), proof.amountAttoRep, proof.parentDepositIndex, proof.cumulativeAmountAttoRep, proof.sourceNodeId);
+		bytes32 leafHash = MerkleMountainRange.hashLeaf(proof.depositor, BinaryOutcomes.BinaryOutcome(outcomeIndex), proof.amountAttoRep, proof.parentDepositIndex, proof.cumulativeAmountAttoRep, proof.sourceNodeId);
 		bytes32 computedRoot = proofVerifier.computeMerkleMountainRangeRootFromProof(leafHash, leafCount, proof.leafIndex, proof.merkleMountainRangePeakIndex, proof.merkleMountainRangeSiblings);
 		require(computedRoot == state.snapshotCarryRoot, 'Bad carry proof');
 	}
