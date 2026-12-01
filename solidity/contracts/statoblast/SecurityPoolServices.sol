@@ -3,7 +3,6 @@ pragma solidity 0.8.35;
 
 import { SecurityPoolResolutionPremiumBook } from './SecurityPoolResolutionPremiumBook.sol';
 import { SecurityPoolSettlement } from './SecurityPoolSettlement.sol';
-import { SecurityPoolSettlementBook } from './SecurityPoolSettlementBook.sol';
 import { SecurityPoolCapitalLedger } from './SecurityPoolCapitalLedger.sol';
 import { SecurityPoolPurchase } from './SecurityPoolPurchase.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
@@ -84,7 +83,11 @@ contract SecurityPoolServices {
 		delete currentPurchase;
 		IQuestionLedger pool = IQuestionLedger(payable(msg.sender));
 		uint248 universeId = pool.universeId();
-		if (premium != 0) _fundPremium(universeId, pool.questionId(), premium);
+		if (premium != 0) {
+			uint256 questionId = pool.questionId();
+			uint256 units = premiumLedger.fund(universeId, questionId, premium);
+			emit PremiumFunded(universeId, questionId, premium, units);
+		}
 		uint256 earnings = fee - premium;
 		if (earnings != 0) {
 			SecurityPoolCapitalLedger capital = ISecurityPoolServiceRoot(securityPool).capitalLedger(universeId);
@@ -111,10 +114,11 @@ contract SecurityPoolServices {
 		uint248 universeId = pool.universeId();
 		SecurityPoolCapitalLedger capital = root.capitalLedger(universeId);
 		capital.checkpoint();
-		SecurityPoolSettlement settlement = root.settlement();
-		(uint256 paid, SecurityPoolSettlement.Snapshot memory snapshot) = settlement.redeem(address(pool), recipient, shares, root.securityPoolTime(universeId));
+		(uint256 paid, SecurityPoolSettlement.Snapshot memory snapshot) = root.settlement().redeem(address(pool), recipient, shares, root.securityPoolTime(universeId));
 		_creditSnapshot(universeId, snapshot);
-		_cancelUnusedPremium(settlement, universeId, pool.questionId());
+		// Redeem rejects claims frozen into another book, so the snapshot holds the question's live supply.
+		if (snapshot.outcomeSupplyAttoShares == 0)
+			_burn(universeId, premiumLedger.cancel(universeId, pool.questionId()));
 		return (paid, snapshot.outcomeSupplyAttoShares, snapshot.questionCashAttoEth);
 	}
 	function checkpointQuestionSettlement(IQuestionLedger pool, bool refresh) external onlySecurityPool returns (uint256, uint256, uint48) {
@@ -177,13 +181,6 @@ contract SecurityPoolServices {
 		premiumLedger.schedule(universeId, pool.questionId(), finalAfter);
 	}
 
-	function _cancelUnusedPremium(SecurityPoolSettlement settlement, uint248 universeId, uint256 questionId) private {
-		if (_settlementQuestion(settlement, universeId, questionId).outcomeSupplyAttoShares == 0)
-			_burn(universeId, premiumLedger.cancel(universeId, questionId));
-	}
-	function _settlementQuestion(SecurityPoolSettlement settlement, uint248 universeId, uint256 questionId) private view returns (SecurityPoolSettlementBook.Question memory question) {
-		(question, ) = settlement.ledger().question(settlement.bookIds(universeId), questionId);
-	}
 	function _creditSnapshot(uint248 universeId, SecurityPoolSettlement.Snapshot memory snapshot) private {
 		_creditUniverse(universeId, snapshot.earnedFeesAttoEth, snapshot.demandAttoEth);
 	}
@@ -194,10 +191,6 @@ contract SecurityPoolServices {
 	}
 	function registerUniverse(uint248 universeId) external onlySecurityPool {
 		premiumLedger.register(universeId, CheckedCast.toUint48(block.timestamp));
-	}
-	function _fundPremium(uint248 universeId, uint256 questionId, uint256 amount) private {
-		uint256 units = premiumLedger.fund(universeId, questionId, amount);
-		emit PremiumFunded(universeId, questionId, amount, units);
 	}
 	function freezePremiumUniverse(uint248 source) external onlyForkController {
 		premiumLedger.freeze(source);
@@ -219,8 +212,9 @@ contract SecurityPoolServices {
 		(uint256 earned, uint256 unused) = premiumLedger.checkpoint(child, root.securityPoolTime(child));
 		_burn(child, earned + unused);
 	}
-	function recoverPremiumCash(uint248 source, uint256 questionId, uint256 shares, address recipient) external onlyForkController returns (uint256 cash) {
-		cash = premiumLedger.recover(source, questionId, shares, _settlementQuestion(ISecurityPoolServiceRoot(securityPool).settlement(), source, questionId).outcomeSupplyAttoShares);
+	/// @param supply The sealed source question's outcome supply, which the fork controller has already read.
+	function recoverPremiumCash(uint248 source, uint256 questionId, uint256 shares, uint256 supply, address recipient) external onlyForkController returns (uint256 cash) {
+		cash = premiumLedger.recover(source, questionId, shares, supply);
 		_send(recipient, cash);
 		emit PremiumRecovered(source, questionId, recipient, cash);
 	}

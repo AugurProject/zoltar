@@ -137,9 +137,9 @@ describe('Statoblast: bounded fork initialization', () => {
 		const indexFactoryCaller = createWriteClient(base.mockWindow, BigInt(indexDeployer))
 		const streamsFactoryCaller = createWriteClient(base.mockWindow, BigInt(streamsDeployer))
 		const branchBlock = await owner().getBlock({ blockNumber: (await owner().waitForTransactionReceipt({ hash: branchHash })).blockNumber })
-		const streamArgs = [branchBlock.timestamp, await owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'rewardVestingSeconds' })] as const
-		expect(await owner().readContract({ ...streams, functionName: 'releasedThrough' })).toBe(streamArgs[0])
-		expect(await owner().readContract({ ...streams, functionName: 'rewardDuration' })).toBe(streamArgs[1])
+		const streamArgs = [await owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'rewardVestingSeconds' })] as const
+		expect(await owner().readContract({ ...streams, functionName: 'releasedThrough' })).toBe(branchBlock.timestamp)
+		expect(await owner().readContract({ ...streams, functionName: 'rewardDuration' })).toBe(streamArgs[0])
 		expect(await owner().readContract({ ...index, functionName: 'nextBatch' })).toBe(2n)
 		for (const [address, implementation] of [
 			[index.address, indexImplementation],

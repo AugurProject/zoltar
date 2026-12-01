@@ -115,12 +115,10 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 			nodeId = parentNodeId;
 		}
 		nextPageNodeId = nodeId;
-		if (writeIndex == maxEntries) return (carryLeaves, nextPageNodeId);
-		CarryLeafView[] memory trimmedCarryLeaves = new CarryLeafView[](writeIndex);
-		for (uint256 index = 0; index < writeIndex; index++) {
-			trimmedCarryLeaves[index] = carryLeaves[index];
+		// Drop the unused tail; shrinking a memory array's length is memory-safe.
+		assembly ('memory-safe') {
+			mstore(carryLeaves, writeIndex)
 		}
-		return (trimmedCarryLeaves, nextPageNodeId);
 	}
 
 	// Returns proof-consumed inherited indexes in proof-consumption order, not sorted parentDepositIndex order.
@@ -128,7 +126,6 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 		if (outcome == BinaryOutcomes.BinaryOutcome.None) return new uint256[](0);
 		uint256[] storage consumedIndexes = outcomeState[uint8(outcome)].proofConsumedDepositIndexes;
 		uint256 endIndex = Pagination.sliceEnd(startIndex, numberOfEntries, consumedIndexes.length);
-		if (endIndex <= startIndex) return new uint256[](0);
 		parentDepositIndexes = new uint256[](endIndex - startIndex);
 		for (uint256 index = startIndex; index < endIndex; index++) {
 			parentDepositIndexes[index - startIndex] = consumedIndexes[index];
@@ -154,7 +151,7 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 		state.consumedParentDepositIndexes[parentDepositIndex] = true;
 		deposit = Deposit({depositor: node.depositor, amountAttoRep: node.amountAttoRep, cumulativeAmountAttoRep: node.cumulativeAmountAttoRep});
 		state.localUnresolvedTotalAttoRep -= deposit.amountAttoRep;
-		_consumeUnresolvedRepForClaimOwners(deposit.depositor, outcomeIndex, deposit.amountAttoRep);
+		localUnresolvedPrincipalByVault[deposit.depositor][outcomeIndex] -= deposit.amountAttoRep;
 		_emitCarryDepositConsumed(outcomeIndex, deposit.depositor, deposit.amountAttoRep, parentDepositIndex, nodeId, reason);
 	}
 

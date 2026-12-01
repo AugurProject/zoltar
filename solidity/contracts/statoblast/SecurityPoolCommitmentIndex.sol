@@ -304,8 +304,13 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		observationTimes[epoch] = uint48(block.timestamp);
 		observedPrice = price;
 		_observeHealthy(roots[0], price, epoch);
-		if (currentBatch != 0) _observeHealthy(roots[currentBatch], price, epoch);
+		_observeHealthy(_currentRoot(), price, epoch);
 		_observeHealthy(roots[nextBatch], price, epoch);
+	}
+
+	/// @dev The closed retirement cohort's root, or zero when no cohort is current.
+	function _currentRoot() private view returns (uint256) {
+		return currentBatch == 0 ? 0 : roots[currentBatch];
 	}
 
 	/// @notice Distress begins at the first adverse oracle observation after the
@@ -404,7 +409,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	function eligibleCommitment(uint256 acceptedPrice) public view returns (uint256) {
 		return
 			_eligibleAmount(roots[0], acceptedPrice, false) +
-			(currentBatch == 0 ? 0 : _eligibleAmount(roots[currentBatch], acceptedPrice, false)) +
+			_eligibleAmount(_currentRoot(), acceptedPrice, false) +
 			_eligibleAmount(roots[nextBatch], acceptedPrice, false);
 	}
 	struct LiquidationPenalty {
@@ -415,8 +420,12 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	uint256 public constant LIQUIDATION_AUCTION_DURATION = 1 hours;
 
 	function liquidationPenaltyPaid(uint96 id) public view returns (uint256) {
+		return _penaltyPaid(id, _distressObservation(id));
+	}
+
+	function _penaltyPaid(uint96 id, uint64 observation) private view returns (uint256) {
 		return
-			liquidationPenalties[id].started == observationTimes[_distressObservation(id)]
+			liquidationPenalties[id].started == observationTimes[observation]
 				? liquidationPenalties[id].paidAttoRep
 				: 0;
 	}
@@ -433,13 +442,13 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		uint64 observation = _distressObservation(id);
 		require(observation != 0, 'Adverse observation missing');
 		uint256 elapsed = block.timestamp - _auctionStart(id, observation);
-		uint256 penaltyPaid =
-			liquidationPenalties[id].started == observationTimes[observation]
-				? liquidationPenalties[id].paidAttoRep
-				: 0;
-		source = accountOf(id);
-		require(source.owner != receiver && source.maxHealthyPrice < price, 'Position does not need takeover');
-		require(requested > 0 && requested <= source.commitment, 'Invalid takeover commitment');
+		uint256 penaltyPaid = _penaltyPaid(id, observation);
+		{
+			// An adverse observation implies a live, unretired leaf.
+			Node storage leaf = nodes[positions[id].node];
+			require(positions[id].owner != receiver && leaf.price < price, 'Position does not need takeover');
+			require(requested > 0 && requested <= leaf.commitment, 'Invalid takeover commitment');
+		}
 		require(id != cohort, 'Materialize an individual repair auction bidder');
 		cured = cure(id, repairPrice, multiplier, minimumCommitment, demand, 0, false);
 		source = accountOf(id);
@@ -494,13 +503,13 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	function eligibleActiveCommitment(uint256 acceptedPrice) external view returns (uint256) {
 		return
 			_eligibleAmount(roots[0], acceptedPrice, false) +
-			(currentBatch == 0 ? 0 : _eligibleAmount(roots[currentBatch], acceptedPrice, true)) +
+			_eligibleAmount(_currentRoot(), acceptedPrice, true) +
 			_eligibleAmount(roots[nextBatch], acceptedPrice, true);
 	}
 
 	function totals() public view returns (uint256 rep, uint256 commitment) {
 		Node storage active = nodes[roots[0]];
-		Node storage current = nodes[currentBatch == 0 ? 0 : roots[currentBatch]];
+		Node storage current = nodes[_currentRoot()];
 		Node storage next = nodes[roots[nextBatch]];
 		return (active.rep + current.rep + next.rep, active.commitment + current.commitment + next.commitment);
 	}
@@ -516,10 +525,9 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	}
 
 	function _creditFees(uint256 acceptedPrice, uint256 total, uint256 ethAmount, uint256 repAmount) private {
-		uint96[3] memory batches = [uint96(0), currentBatch, nextBatch];
+		uint256[3] memory batchRoots = [roots[0], _currentRoot(), roots[nextBatch]];
 		for (uint256 i; i < 3; i++) {
-			if (i == 1 && currentBatch == 0) continue;
-			uint256 root = roots[batches[i]];
+			uint256 root = batchRoots[i];
 			uint256 eligible = _eligibleAmount(root, acceptedPrice, false);
 			if (eligible == 0) continue;
 			uint256 ethPart = Math.mulDiv(ethAmount, eligible, total);
@@ -564,7 +572,8 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		_syncReservation(id, 0);
 		if (position.remainingCommitment == 0) {
 			result.rep = leaf.rep;
-			_close(position.node);
+			// Detached above, so the closed leaf has no ancestors.
+			leaf.retired = true;
 		} else {
 			leaf.commitment = position.remainingCommitment;
 			_reinsert(position);
@@ -579,8 +588,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	/// retirement is read from the position's own leaf without mutating claims.
 	function previewRetirement(uint96 id, uint256 acceptedPrice, uint256 demand) public view returns (RetirementPreview memory result) {
 		result.effectiveCurrentBatch = currentBatch;
-		if (currentBatch == 0 || roots[currentBatch] == 0)
-			result.effectiveCurrentBatch = roots[nextBatch] == 0 ? 0 : nextBatch;
+		if (_currentRoot() == 0) result.effectiveCurrentBatch = roots[nextBatch] == 0 ? 0 : nextBatch;
 		Account memory account = accountOf(id);
 		if (account.batch == 0 || account.commitment == 0) return result;
 		result.commitmentReduction = account.commitment - account.remainingCommitment;
@@ -709,7 +717,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	}
 
 	function _promote() private {
-		if (currentBatch != 0 && roots[currentBatch] != 0) return;
+		if (_currentRoot() != 0) return;
 		currentBatch = 0;
 		if (roots[nextBatch] == 0) return;
 		currentBatch = nextBatch;

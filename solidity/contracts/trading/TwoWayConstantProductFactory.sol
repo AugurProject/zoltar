@@ -28,27 +28,30 @@ contract TwoWayConstantProductFactory {
 	}
 
 	function createPair(IQuestionLedger pool) external returns (ITwoWayConstantProductPair pair) {
-		_validateCanonicalPool(pool);
+		(IShareToken shareToken, uint248 universeId) = _validateCanonicalPool(pool);
 		pair = getPair[pool];
 		if (address(pair) != address(0)) return pair;
 		bytes32 salt = keccak256(abi.encode(pool));
-		pair = ITwoWayConstantProductPair(address(new TwoWayConstantProductPair{salt: salt}(address(this), pool, feeBps, predeploymentShareSink)));
+		pair = ITwoWayConstantProductPair(address(new TwoWayConstantProductPair{salt: salt}(pool, feeBps, predeploymentShareSink)));
 		getPair[pool] = pair;
 		isPair[address(pair)] = true;
-		emit PairCreated(pool, pool.shareToken(), pool.universeId(), pair, feeBps);
+		emit PairCreated(pool, shareToken, universeId, pair, feeBps);
 	}
 
 	function predictPair(IQuestionLedger pool) external view returns (address predicted) {
 		bytes32 salt = keccak256(abi.encode(pool));
-		bytes32 initCodeHash = keccak256(abi.encodePacked(type(TwoWayConstantProductPair).creationCode, abi.encode(address(this), pool, feeBps, predeploymentShareSink)));
+		bytes32 initCodeHash = keccak256(abi.encodePacked(type(TwoWayConstantProductPair).creationCode, abi.encode(pool, feeBps, predeploymentShareSink)));
 		predicted = Create2Address.predict(address(this), salt, initCodeHash);
 	}
 
-	function _validateCanonicalPool(IQuestionLedger pool) private view {
+	/// @dev Returns the canonical ledger's immutable share token and universe.
+	function _validateCanonicalPool(IQuestionLedger pool) private view returns (IShareToken shareToken, uint248 universeId) {
 		require(address(pool) != address(0), 'Question ledger is zero');
 		require(address(pool.securityPoolFactory()) == address(securityPoolFactory), 'Wrong security pool factory');
 		bytes32 originId = securityPoolFactory.getQuestionLedgerOriginId(pool);
-		require(address(securityPoolFactory.getQuestionLedger(originId, pool.universeId())) == address(pool), 'Noncanonical question ledger');
-		require(address(pool.shareToken().canonicalQuestionLedgerByUniverse(pool.universeId())) == address(pool), 'Noncanonical share pool');
+		universeId = pool.universeId();
+		require(address(securityPoolFactory.getQuestionLedger(originId, universeId)) == address(pool), 'Noncanonical question ledger');
+		shareToken = pool.shareToken();
+		require(address(shareToken.canonicalQuestionLedgerByUniverse(universeId)) == address(pool), 'Noncanonical share pool');
 	}
 }

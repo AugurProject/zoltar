@@ -196,7 +196,7 @@ describe('factory, pair, and router integration', () => {
 	})
 
 	test('direct canonical deployment initializes ERC-20 identity from the inherited constructor', async () => {
-		const directPair = await deploy(pairArtifact, [account, pool, 30n, account])
+		const directPair = await deploy(pairArtifact, [pool, 30n, account])
 		expect(await client.readContract({ abi: pairArtifact.abi, address: directPair, functionName: 'name' })).toBe('Zoltar Two-Way LP')
 		expect(await client.readContract({ abi: pairArtifact.abi, address: directPair, functionName: 'symbol' })).toBe('Z2LP')
 		expect(await client.readContract({ abi: pairArtifact.abi, address: directPair, functionName: 'factory' })).toBe(account)

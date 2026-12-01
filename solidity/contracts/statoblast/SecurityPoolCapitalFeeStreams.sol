@@ -37,14 +37,13 @@ contract SecurityPoolCapitalFeeStreams {
 		return SecurityPoolBoundClones.boundAddress();
 	}
 	/// @dev The deployer initializes each fresh clone once, in the transaction that creates it,
-	/// so every later capital-ledger call sees an initialized clone.
-	function initialize(uint48 timestamp, uint48 vestingDuration) external {
+	/// so every later capital-ledger call sees an initialized clone. Fees accrue from creation.
+	function initialize(uint48 vestingDuration) external {
 		require(msg.sender == initializer, 'Only fee streams deployer');
 		require(capitalLedger() != address(0), 'Invalid fee authority');
-		require(timestamp <= block.timestamp, 'Future fee checkpoint');
 		require(vestingDuration != 0, 'Invalid fee duration');
 		rewardDuration = vestingDuration;
-		releasedThrough = timestamp;
+		releasedThrough = CheckedCast.toUint48(block.timestamp);
 	}
 
 	modifier onlyCapitalLedger() {
@@ -70,8 +69,7 @@ contract SecurityPoolCapitalFeeStreams {
 		lastRepIntegralNumerator += repAmount * releasedThrough;
 	}
 
-	/// @notice Return income earned since the previous checkpoint. The authority
-	/// may split one wall-clock interval at an exact oracle expiry before release.
+	/// @notice Return income earned since the previous checkpoint.
 	function release(uint48 until) public onlyCapitalLedger returns (uint256 ethAmount, uint256 repAmount) {
 		require(until <= block.timestamp, 'Future fee checkpoint');
 		uint48 expiredId;
@@ -84,12 +82,10 @@ contract SecurityPoolCapitalFeeStreams {
 		releasedExpiryId = expiredId;
 	}
 
-	/// @notice Checkpoint old eligibility before the authority changes it. Income
-	/// earned through `eligibleThrough` is returned for credit; stale elapsed income
-	/// after it is returned separately, and the authority must burn it.
-	function checkpoint(uint48 eligibleThrough) external onlyCapitalLedger returns (uint256 ethAmount, uint256 repAmount, uint256 staleEth, uint256 staleRep) {
-		if (eligibleThrough > releasedThrough) (ethAmount, repAmount) = release(eligibleThrough);
-		if (block.timestamp > releasedThrough) (staleEth, staleRep) = release(CheckedCast.toUint48(block.timestamp));
+	/// @notice Checkpoint old eligibility before the authority changes it. Returns
+	/// all income earned since the previous checkpoint for the authority to credit.
+	function checkpoint() external onlyCapitalLedger returns (uint256 ethAmount, uint256 repAmount) {
+		if (block.timestamp > releasedThrough) return release(CheckedCast.toUint48(block.timestamp));
 	}
 
 	/// @dev Future quote times are permitted. They do not release any assets.

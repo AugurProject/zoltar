@@ -195,7 +195,8 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		emit SettlementBookRepaired(bookId, cashAttoEth);
 	}
 
-	function mintWithRecoveryRep(uint64 bookId, uint256 questionId, uint256 cashAttoEth, uint256 recoveryAttoRep, uint48 securityPoolTimestamp) external onlySecurityPool returns (uint256 outcomeShares) {
+	/// @notice Mint outcome shares for funded cash and the recovery REP the caller must fund atomically.
+	function mintWithRecoveryRep(uint64 bookId, uint256 questionId, uint256 cashAttoEth, uint48 securityPoolTimestamp) external onlySecurityPool returns (uint256 outcomeShares, uint256 recoveryAttoRep) {
 		Book storage book = _activeBook(bookId);
 		_accrueFees(bookId, book, securityPoolTimestamp);
 		require(cashAttoEth > 0, 'Zero settlement funding');
@@ -203,7 +204,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		uint256 addedUnits;
 		(outcomeShares, state, addedUnits) = _quoteMint(bookId, questionId, cashAttoEth);
 		require(outcomeShares > 0, 'Insufficient outcome shares');
-		require(recoveryAttoRep == _mintRecoveryRep(bookId, book, questionId, state, outcomeShares), 'Recovery REP funding mismatch');
+		recoveryAttoRep = _mintRecoveryRep(bookId, book, questionId, state, outcomeShares);
 		uint256 entitlement = _mintEntitlement(bookId, book, questionId, state);
 		// The quote keeps the funded custody below the REP precision bound.
 		book.recoveryAttoRep += recoveryAttoRep;
@@ -287,10 +288,22 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	/// down to feeEndGranularity. Runoff pauses accrual globally; pausing never extends the absolute
 	/// end, so skipped intervals cannot be charged after recap.
 	function replaceFeeStream(uint64 bookId, uint256 questionId, uint96 rateAttoEthPerSecond, uint48 end, uint48 securityPoolTimestamp) external onlySecurityPool {
-		Book storage book = _activeBook(bookId);
+		(Book storage book, Question memory state) = _liveQuestion(bookId, questionId, securityPoolTimestamp);
+		_replaceFeeStream(bookId, book, questionId, state, rateAttoEthPerSecond, end);
+		_writeQuestion(bookId, book, questionId, state);
+	}
+
+	/// @dev Checkpoint fees, then load a question whose claim is not yet frozen.
+	function _liveQuestion(uint64 bookId, uint256 questionId, uint48 securityPoolTimestamp) private returns (Book storage book, Question memory state) {
+		book = _activeBook(bookId);
 		_accrueFees(bookId, book, securityPoolTimestamp);
-		(Question memory state, uint64 frozenBookId) = scaledQuestion(bookId, questionId);
+		uint64 frozenBookId;
+		(state, frozenBookId) = scaledQuestion(bookId, questionId);
 		require(frozenBookId == 0, 'Final claim fees closed');
+	}
+
+	/// @dev Install the normalized stream in `state` and the aggregate fee-rate index; the caller writes `state`.
+	function _replaceFeeStream(uint64 bookId, Book storage book, uint256 questionId, Question memory state, uint96 rateAttoEthPerSecond, uint48 end) private {
 		uint48 feeClockTimestamp = _feeTimestamp(book);
 		require(rateAttoEthPerSecond == 0 || (state.finalAfter == 0 && end > feeClockTimestamp), 'Invalid question fee interval');
 		(rateAttoEthPerSecond, end) = normalizeFeeStream(rateAttoEthPerSecond, end, feeClockTimestamp, _feeBudget(bookId, book, state));
@@ -306,8 +319,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		state.feeRateAttoEthPerSecond = rateAttoEthPerSecond;
 		state.feeStart = feeClockTimestamp;
 		state.feeEnd = nextEnd;
-		_writeQuestion(bookId, book, questionId, state);
-		emit FeeStreamReplaced(bookId, questionId, rateAttoEthPerSecond, state.feeEnd);
+		emit FeeStreamReplaced(bookId, questionId, rateAttoEthPerSecond, nextEnd);
 	}
 
 	function collectFees(uint64 bookId, uint256 cashAttoEth) external onlySecurityPool {
@@ -325,28 +337,30 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		_syncFeeMode(bookId, book);
 	}
 
-	/// @notice Schedule a bound outcome's irreversible deadline; ordinary question end is insufficient.
+	/// @notice Stop a bound outcome's holding-fee stream and schedule its irreversible deadline;
+	/// ordinary question end is insufficient.
 	/// @dev The authority must replace/cancel this schedule atomically whenever reporting changes it.
 	function scheduleFinality(uint64 bookId, uint256 questionId, uint48 finalAfter, uint48 securityPoolTimestamp) external onlySecurityPool {
-		Book storage book = _activeBook(bookId);
-		_accrueFees(bookId, book, securityPoolTimestamp);
-		(Question memory state, uint64 frozenBookId) = scaledQuestion(bookId, questionId);
-		require(frozenBookId == 0 && !_isMature(book, state.finalAfter, book.securityPoolTimestamp), 'Final claim immutable');
+		(Book storage book, Question memory state) = _liveQuestion(bookId, questionId, securityPoolTimestamp);
+		_replaceFeeStream(bookId, book, questionId, state, 0, 0);
+		require(!_isMature(book, state.finalAfter, book.securityPoolTimestamp), 'Final claim immutable');
 		require(finalAfter == 0 || finalAfter >= securityPoolTimestamp, 'Finality already elapsed');
-		require(finalAfter == 0 || state.feeRateAttoEthPerSecond == 0 || state.feeEnd <= _feeTimestamp(book), 'Stop fees before finality');
 		state.finalAfter = finalAfter;
 		_writeQuestion(bookId, book, questionId, state);
-		emit FinalityScheduled(bookId, questionId, state.finalAfter);
+		emit FinalityScheduled(bookId, questionId, finalAfter);
 	}
 
-	/// @notice Checkpoint time fees only. Unrelated maturities stay pending.
+	/// @notice Checkpoint time fees only. Unrelated maturities stay pending. A sealed book is left unchanged.
 	function checkpointFees(uint64 bookId, uint48 securityPoolTimestamp) external onlySecurityPool {
-		_accrueFees(bookId, _activeBook(bookId), securityPoolTimestamp);
+		Book storage book = _book(bookId);
+		if (!book.isSealed) _accrueFees(bookId, book, securityPoolTimestamp);
 	}
 
 	/// @notice Reserve one question's finalized claim without waiting for a redemption.
+	/// A sealed book is left unchanged.
 	function finalizeQuestion(uint64 bookId, uint256 questionId, uint48 securityPoolTimestamp) external onlySecurityPool {
-		Book storage book = _activeBook(bookId);
+		Book storage book = _book(bookId);
+		if (book.isSealed) return;
 		_accrueFees(bookId, book, securityPoolTimestamp);
 		(Question memory state, uint64 frozenBookId) = scaledQuestion(bookId, questionId);
 		if (frozenBookId == 0) _finalizeQuestion(bookId, book, questionId, state);
@@ -492,16 +506,15 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		require(securityPoolTimestamp >= book.securityPoolTimestamp && securityPoolTimestamp <= block.timestamp, 'Invalid settlement clock');
 		uint48 previousFeeTime = _feeTimestamp(book);
 		uint48 nextFeeTime = securityPoolTimestamp + book.feeTimeOffset;
+		// The escrow reports at the book clock, so advance it first.
+		book.securityPoolTimestamp = securityPoolTimestamp;
 		if (feeModes[uint64(tree.floor(book.feeModeRoot, previousFeeTime))].funded && nextFeeTime > previousFeeTime) {
 			uint256 fees = _feeIntegral(book, nextFeeTime) - _feeIntegral(book, previousFeeTime);
 			(uint256 cashFees, uint256 remainder) = SettlementMath.feeCash(fees, _netCash(bookId, book), book.units, feeRemainders[bookId]);
 			book.units -= fees;
 			feeRemainders[bookId] = remainder;
-			// The escrow reports at the book clock, so advance it first.
-			book.securityPoolTimestamp = securityPoolTimestamp;
 			_escrowFees(bookId, book, cashFees);
 		}
-		book.securityPoolTimestamp = securityPoolTimestamp;
 	}
 
 	function _isMature(Book storage book, uint48 deadline, uint48 securityPoolTimestamp) private view returns (bool) {

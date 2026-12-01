@@ -149,8 +149,8 @@ contract CoverageHelpersHarness {
 			proofVerifier.computeMerkleMountainRangeRootFromProof(leafHash, leafCount, leafIndex, peakHeight, siblings);
 	}
 
-	function getScalarOutcomeName(uint120[2] memory payoutNumerators, string memory unit, uint256 numTicks, int256 minValue, int256 maxValue) external pure returns (string memory) {
-		return ScalarOutcomes.getScalarOutcomeName(payoutNumerators, unit, numTicks, minValue, maxValue);
+	function getScalarOutcomeName(uint256 payout, string memory unit, uint256 numTicks, int256 minValue, int256 maxValue) external pure returns (string memory) {
+		return ScalarOutcomes.getScalarOutcomeName(payout, unit, numTicks, minValue, maxValue);
 	}
 
 	function absoluteInt256(int256 value) external pure returns (uint256) {

@@ -22,7 +22,7 @@
 				<h2 id="interactions">State-changing interactions</h2>
 				<p>The <a href="../contracts.html#table-columns">contract index</a> defines the columns.</p>
 				<!-- Validated read ABI fingerprint: 3819ae727baff0e646f2a799b2dd12c3a017761782e0ae1a9e26cc3991926571 -->
-				<!-- Validated complete compiled ABI fingerprint: f1402f55adad9f9a715c92c9cf59927c31f27795329671e03966bb67443be5b2 -->
+				<!-- Validated complete compiled ABI fingerprint: 2a43bfa20d8a46b7f5130f712bcf177ebbadb1a9164cbb580114757d3f4ba60c -->
 				<table>
 					<thead>
 						<tr>
@@ -47,13 +47,6 @@
 							<td>Same funding checks; unexpired batch, price bounds and sufficient bounded callback gas.</td>
 							<td>Opens a report and retains the caller as sponsor for ordered bounded capital operations after acceptance.</td>
 							<td><code>PriceRequested</code>, <code>ReportFundingAssigned</code>, <code>ReportOperationAttempted</code></td>
-						</tr>
-						<tr>
-							<td><code>createReportEscrow(sponsor, wethAmount, repAmount, haltAmount, bounty, callbackGasLimit)</code><wbr /></td>
-							<td>This feed only</td>
-							<td>Authenticated self-call from report creation; OpenOracle amount and bounty widths already checked.</td>
-							<td>Creates the report escrow and pulls caller-funded tokens into it atomically.</td>
-							<td>OpenOracle report creation</td>
 						</tr>
 						<tr>
 							<td><code>settleReport(reportId, amount1, amount2)</code><wbr /></td>

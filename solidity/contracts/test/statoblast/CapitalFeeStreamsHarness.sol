@@ -11,7 +11,7 @@ contract CapitalFeeStreamsHarness {
 	constructor(uint48 vestingDuration) {
 		SecurityPoolCapitalFeeStreams implementation = new SecurityPoolCapitalFeeStreams();
 		streams = SecurityPoolCapitalFeeStreams(SecurityPoolBoundClones.create(address(implementation), abi.encodePacked(address(this))));
-		streams.initialize(uint48(block.timestamp), vestingDuration);
+		streams.initialize(vestingDuration);
 	}
 	function add(uint256 ethAmount, uint256 repAmount) external {
 		_release(uint48(block.timestamp));

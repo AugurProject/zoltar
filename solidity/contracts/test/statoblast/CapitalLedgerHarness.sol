@@ -54,7 +54,7 @@ contract CapitalLedgerTestComponents {
 		return indexDeployer.create(authority);
 	}
 	function createStreams(address authority, uint48 duration) external returns (ICapitalFeeStreams) {
-		return ICapitalFeeStreams(address(streamsDeployer.create(authority, uint48(block.timestamp), duration)));
+		return ICapitalFeeStreams(address(streamsDeployer.create(authority, duration)));
 	}
 }
 

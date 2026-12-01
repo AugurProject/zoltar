@@ -1,7 +1,7 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const oracleMarketContractReferences: ContractReference[] = [
 	{
-		compiledAbiFingerprint: 'f1402f55adad9f9a715c92c9cf59927c31f27795329671e03966bb67443be5b2',
+		compiledAbiFingerprint: '2a43bfa20d8a46b7f5130f712bcf177ebbadb1a9164cbb580114757d3f4ba60c',
 		name: 'SharedPoolPriceFeed',
 		purpose: 'Canonical REP/collateral reporting and price source for every question in one security pool and universe.',
 		readAbiFingerprint: '3819ae727baff0e646f2a799b2dd12c3a017761782e0ae1a9e26cc3991926571',
@@ -78,14 +78,6 @@ export const oracleMarketContractReferences: ContractReference[] = [
 				preconditions: 'Same funding checks; unexpired batch, price bounds and sufficient bounded callback gas.',
 				signals: '`PriceRequested`, `ReportFundingAssigned`, `ReportOperationAttempted`',
 				declarations: [{ name: 'requestSecurityPoolPriceWithOperations' }],
-			},
-			{
-				call: '`createReportEscrow(sponsor, wethAmount, repAmount, haltAmount, bounty, callbackGasLimit)`',
-				caller: 'This feed only',
-				effect: 'Creates the report escrow and pulls caller-funded tokens into it atomically.',
-				preconditions: 'Authenticated self-call from report creation; OpenOracle amount and bounty widths already checked.',
-				signals: 'OpenOracle report creation',
-				declarations: [{ name: 'createReportEscrow' }],
 			},
 			{
 				call: '`settleReport(reportId, amount1, amount2)`',

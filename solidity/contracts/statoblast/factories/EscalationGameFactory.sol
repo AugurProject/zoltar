@@ -41,7 +41,8 @@ contract EscalationGameFactory is CreationCodeDeployer {
 		address securityPool = EscalationGameRepCustody.securityPool(address(child));
 		require(securityPool != address(0), 'Reporter security pool required');
 		{
-			(SecurityPoolReporterLedger.Question memory state, ) = SecurityPoolReporterLedger(ISecurityPoolNative(securityPool).reporterLedger(child.universeId())).question(child.universeId(), child.questionId());
+			uint248 universeId = child.universeId();
+			(SecurityPoolReporterLedger.Question memory state, ) = SecurityPoolReporterLedger(ISecurityPoolNative(securityPool).reporterLedger(universeId)).question(universeId, child.questionId());
 			winnerHaircutPaidByFork = state.winnerHaircutPaidByFork;
 			forkCarryInitialBackingAttoRep = state.balanceAttoRep;
 		}

@@ -8,7 +8,6 @@ import {
 	ICapitalLedgerAccounting,
 	ICapitalServiceAccounting
 } from './interfaces/ICapitalAccounting.sol';
-import { CheckedCast } from '../CheckedCast.sol';
 import { Collateral } from '../Collateral.sol';
 import { ICollateralConfig } from './interfaces/ICollateralConfig.sol';
 import { SecurityPoolCapitalState, ICapitalRepairAuctions, ICapitalHost } from './SecurityPoolCapitalState.sol';
@@ -187,16 +186,17 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 
 	function withdrawPrincipal(uint256 amount, address recipient) external nonReentrant {
 		_checkpointAccounting();
-		_serveRetirement(owners[_capitalOwner()].account.positionId);
+		if (zoltar.getForkTime(universeId()) == 0) _serveRetirement(owners[_capitalOwner()].account.positionId);
 		DelegateCall.invoke(address(lifecycleDelegate), abi.encodeCall(lifecycleDelegate.withdrawPrincipal, (amount, recipient)));
 	}
 
 	function setHealthTarget(uint256 targetHealthFactorBps) external nonReentrant {
 		_requireOpen();
 		_checkpointAccounting();
+		_settleOwner(_capitalOwner());
 		_setHealthTarget(targetHealthFactorBps);
 	}
-	/// @dev The caller has required an open universe and checkpointed fees.
+	/// @dev The caller has required an open universe, checkpointed fees, and settled the owner.
 	function _setHealthTarget(uint256 targetHealthFactorBps) private {
 		require(targetHealthFactorBps >= SecurityPoolUtils.BPS_DENOMINATOR, 'Health below protocol floor');
 		DelegateCall.invoke(address(lifecycleDelegate), abi.encodeCall(lifecycleDelegate.setHealthTarget, (targetHealthFactorBps)));
@@ -249,9 +249,9 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		require(id == 0 || id != repairAuctionCohort.positionId, 'Materialize an individual repair auction bidder');
 		_serveRetirement(id);
 	}
+	/// @dev The caller has required an unforked universe.
 	function _serveRetirement(uint96 id) private {
-		if (id == 0) return;
-		if (!isPriceValid() || zoltar.getForkTime(universeId()) != 0) return;
+		if (id == 0 || !isPriceValid()) return;
 		SecurityPoolCommitmentIndex.Retirement memory result = commitmentIndex.retire(conservativePrice, demandAttoEth, id);
 		retirementCashAttoRep += result.rep;
 		// A partial retirement leaves the served position itself as the boundary.
@@ -308,19 +308,14 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		if (importing) return;
 		if (checkpointing) return;
 		checkpointing = true;
-		uint48 effective = effectiveTime();
-		uint48 through = uint48(Math.min(effective, priceValidUntil));
 		// The canonical book pauses cash-funded fees at stale-price boundaries.
-		ICapitalServiceAccounting(services).checkpointCapitalFees(universeId(), through);
-		// Prepaid rewards keep their original vesting dates after a fork. Their
-		// old commitments and eligibility are immutable, and parent earnings stay
-		// separately claimable even after the owner has selected a child.
-		if (effective < block.timestamp && effective < priceValidUntil) through = CheckedCast.toUint48(block.timestamp);
-		// Prepaid income belongs to the commitments at the last accepted price.
-		// Every weight mutation checkpoints first, including during a price lapse.
-		(uint256 ethAmount, uint256 repAmount, uint256 staleEth, uint256 staleRep) = feeStreams.checkpoint(acceptedPrice == 0 ? through : CheckedCast.toUint48(block.timestamp));
+		ICapitalServiceAccounting(services).checkpointCapitalFees(universeId(), uint48(Math.min(effectiveTime(), priceValidUntil)));
+		// Prepaid rewards keep their original vesting dates after a fork and belong
+		// to the commitments at the last accepted price, including during a price
+		// lapse; without an accepted price, all of them are unassigned and burned.
+		// Every weight mutation checkpoints first.
+		(uint256 ethAmount, uint256 repAmount) = feeStreams.checkpoint();
 		_creditEarnings(ethAmount, repAmount);
-		_serviceIncome(staleEth, staleRep);
 		checkpointing = false;
 	}
 
