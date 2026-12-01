@@ -612,14 +612,15 @@ describe('Statoblast: central internal settlement units', () => {
 		expect((await book(2n)).slice(0, 2)).toEqual([0n, 0n])
 		expect(await client.readContract({ ...target(), functionName: 'recoveryRep', args: [2n] })).toBe(0n)
 	})
-	test('a fully chosen child preserves legitimate cash dust after a fractional redemption', async () => {
+	test('a fully chosen child preserves cash after a fractional redemption carries its dust to fees', async () => {
 		await mint(1n, 1n, 100n)
 		await mint(1n, 2n, 100n)
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [1n, 1n, 600_000_000n, 100, 0] }))
 		await freeze(1n, 1)
 		await redeem(1n, 1n, 1n, 1)
 		const cash = (await book(1n))[0]
-		expect(cash).toBeGreaterThan((await book(1n))[1])
+		// #1827: the dropped fraction joins the fee carry instead of raising the remaining units' value.
+		expect(cash).toBe((await book(1n))[1])
 		await seal(1n, 1)
 		await child(1n, cash)
 		expect((await book(2n))[0]).toBe(cash)

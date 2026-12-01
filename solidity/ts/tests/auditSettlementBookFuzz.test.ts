@@ -91,6 +91,8 @@ type ModelBook = {
 	feesAccrued: bigint
 	recIn: bigint
 	recPaid: bigint
+	// Times the book emptied and reset its index; an operation that resets may legitimately raise the index.
+	empties: number
 }
 type ModelFrozen = { cash: bigint; units: bigint; source: number; rec: bigint }
 // granularity mirrors the book's feeEndGranularity: stream ends round down to a multiple of it.
@@ -125,16 +127,42 @@ const feeBudget = (model: Model, book: ModelBook, state: ModelQuestion) => {
 }
 const clearEmpty = (book: ModelBook) => {
 	if (book.units === 0n) {
+		book.empties += 1
 		book.remainder = 0n
 		book.targetNumerator = 1n
 		book.targetDenominator = 1n
 	}
 }
+// #1827: rounding dust backs no unit. It joins the fee carry, and each whole raw unit moves to fee escrow.
+const carryDust = (book: ModelBook, dust: bigint) => {
+	book.remainder += dust
+	if (book.remainder < UNIT_SCALE) return
+	book.remainder -= UNIT_SCALE
+	book.cash -= 1n
+	book.feeCash += 1n
+	book.feesAccrued += 1n
+}
+// Only the final removal takes every remaining raw unit. Partial removals from a funded book carry
+// their dust, except a fork seal's freeze; in runoff it stays as backing for the underfunded units.
+const releaseUnits = (book: ModelBook, units: bigint, carry = true) => {
+	let cash = book.cash
+	if (units !== book.units) {
+		const value = (units * netCash(book)) / book.units
+		cash = value / UNIT_SCALE
+		if (carry && isCashFunded(book)) carryDust(book, value % UNIT_SCALE)
+	}
+	book.cash -= cash
+	book.units -= units
+	clearEmpty(book)
+	return cash
+}
 const initialModel = (minimum: bigint, granularity: bigint): Model => ({
 	minimum,
 	granularity,
 	frozen: new Map(),
-	books: new Map([[1, { cash: 0n, units: 0n, remainder: 0n, targetNumerator: 1n, targetDenominator: 1n, feeCash: 0n, ts: START, offset: 0, isSealed: false, enabled: true, minimumFinalAfter: 0, rec: 0n, depth: 0, children: 0, questions: new Map(), cashIn: 0n, cashPaid: 0n, feesAccrued: 0n, recIn: 0n, recPaid: 0n }]]),
+	books: new Map([
+		[1, { cash: 0n, units: 0n, remainder: 0n, targetNumerator: 1n, targetDenominator: 1n, feeCash: 0n, ts: START, offset: 0, isSealed: false, enabled: true, minimumFinalAfter: 0, rec: 0n, depth: 0, children: 0, questions: new Map(), cashIn: 0n, cashPaid: 0n, feesAccrued: 0n, recIn: 0n, recPaid: 0n, empties: 0 }],
+	]),
 })
 const cloneModel = (model: Model): Model => ({
 	minimum: model.minimum,
@@ -149,7 +177,7 @@ const reject = (why: string): Outcome => ({ ok: false, why })
 const isMature = (book: ModelBook, state: ModelQuestion) => book.ts > book.minimumFinalAfter && state.finalAfter !== 0 && state.finalAfter < book.ts
 
 // Reference semantics. Mutates `model`; callers clone first and discard on rejection.
-const advance = (model: Model, bookId: number, book: ModelBook, ts: number, frozenTouched: number[], maturity?: number | 'all'): string | undefined => {
+const advance = (model: Model, bookId: number, book: ModelBook, ts: number, frozenTouched: number[], maturity?: number | 'all', carryDust = true): string | undefined => {
 	if (ts < book.ts) return 'clock backwards'
 	const before = book.ts + book.offset
 	const after = ts + book.offset
@@ -178,10 +206,8 @@ const advance = (model: Model, bookId: number, book: ModelBook, ts: number, froz
 	const due = candidates.filter(state => state.frozen === 0 && isMature(book, state))
 	const matured = due.reduce((total, state) => total + state.units, 0n)
 	if (matured === 0n) return undefined
-	const cash = cashFor(book.cash, book.units, matured, book.remainder)
-	book.cash -= cash
-	book.units -= matured
-	clearEmpty(book)
+	// Only a fork seal's freeze keeps its rounding dust with the live units.
+	const cash = releaseUnits(book, matured, carryDust)
 	const frozenId = model.frozen.size + 1
 	model.frozen.set(frozenId, { cash, units: matured, source: bookId, rec: 0n })
 	for (const state of due) state.frozen = frozenId
@@ -219,6 +245,7 @@ const apply = (model: Model, op: Op, blockTime: number): Outcome => {
 			const principal = state.principal + (state.supply === 0n ? added : ceilDiv(state.principal * shares, state.supply))
 			if (principal >= UNIT_BOUND) return reject('principal precision bound')
 			if (book.units + added >= UNIT_BOUND || book.cash + op.cash >= UNIT_BOUND) return reject('precision bound')
+			if (book.units !== 0n) carryDust(book, op.cash * UNIT_SCALE - ceilDiv(added * netCash(book), book.units))
 			state.units += added
 			state.supply += shares
 			state.principal = principal
@@ -240,10 +267,7 @@ const apply = (model: Model, op: Op, blockTime: number): Outcome => {
 			if (state.frozen === 0) {
 				if (book.isSealed) return reject('use child')
 				availableCash = book.cash
-				cash = cashFor(book.cash, book.units, burned, book.remainder)
-				book.cash -= cash
-				book.units -= burned
-				clearEmpty(book)
+				cash = releaseUnits(book, burned)
 			} else {
 				const frozen = model.frozen.get(state.frozen)
 				if (frozen === undefined) throw new Error('MODEL: missing frozen book')
@@ -257,7 +281,7 @@ const apply = (model: Model, op: Op, blockTime: number): Outcome => {
 			// A payout is bounded by its own active or frozen book's cash custody.
 			if (cash > availableCash) throw new Error(`MODEL: redemption pays ${cash} beyond its book's ${availableCash} cash`)
 			state.units -= burned
-			state.principal = (state.principal * (state.supply - op.shares)) / state.supply
+			state.principal = ceilDiv(state.principal * (state.supply - op.shares), state.supply)
 			state.rate = (state.rate * (state.supply - op.shares)) / state.supply
 			state.supply -= op.shares
 			book.cashPaid += cash
@@ -319,7 +343,7 @@ const apply = (model: Model, op: Op, blockTime: number): Outcome => {
 			return { ok: true, touched, frozenTouched }
 		}
 		case 'seal': {
-			const problem = active() ?? advance(model, op.b, book, op.ts, frozenTouched, 'all')
+			const problem = active() ?? advance(model, op.b, book, op.ts, frozenTouched, 'all', false)
 			if (problem !== undefined) return reject(problem)
 			book.isSealed = true
 			return { ok: true, touched, frozenTouched }
@@ -354,6 +378,7 @@ const apply = (model: Model, op: Op, blockTime: number): Outcome => {
 				feesAccrued: 0n,
 				recIn: op.rec,
 				recPaid: 0n,
+				empties: 0,
 			})
 			book.children++
 			return { ok: true, touched: [op.b, childId], frozenTouched, created: childId }
@@ -694,6 +719,16 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 			if (outcome.ok && result.reverted !== undefined) return `UNEXPECTED REVERT (model: must succeed) at ${show(op)}: ${result.reverted}${context()}`
 			if (!outcome.ok && result.reverted === undefined) return `UNEXPECTED SUCCESS (model: must revert, ${outcome.why}) at ${show(op)}${context()}`
 			if (!outcome.ok) return undefined
+			// #1827: rounding dust must not compound the cash per unit. With net cash N and units U before and N', U' after,
+			// N'U - NU' = dU, where each fee accrual, mint or release adds d < 1 scaled cash unit. Only a fork seal, or a
+			// release while the book is in runoff, keeps up to one raw unit (d < UNIT_SCALE) with the live units. An operation
+			// that empties the book resets its index and is not compared.
+			const after = next.books.get(op.b)
+			if (book !== undefined && after !== undefined && book.units !== 0n && after.units !== 0n && after.empties === book.empties) {
+				const growth = netCash(after) * book.units - netCash(book) * after.units
+				const keepsDust = op.k === 'seal' || !isCashFunded(book) || !isCashFunded(after)
+				if (growth >= (keepsDust ? UNIT_SCALE + 4n : 4n) * book.units) return `INDEX GROWTH book ${op.b}: net cash per unit rose by ${growth}/${book.units * after.units} at ${show(op)}${context()}`
+			}
 			model = next
 			if (op.k === 'redeem' && result.returned !== undefined) {
 				const [cash, , recovery] = result.returned
