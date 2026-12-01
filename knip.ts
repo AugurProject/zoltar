@@ -45,7 +45,6 @@ const config = (options => {
 					'@scure/base',
 					'micro-eth-signer',
 					'micro-packed',
-					'pino',
 				],
 				paths: {
 					'@zoltar/core-shared/*': ['shared/core/ts/*'],
