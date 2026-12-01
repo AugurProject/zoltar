@@ -5,6 +5,19 @@ import { stringValue } from './dashboard-data.ts'
 /** Settings mutations validate and persist on the server, so they get longer than the shared read timeouts. */
 const mutationRequestTimeoutMilliseconds = 5_000
 
+/**
+ * `?mutationTimeoutMs=` replaces the settings-mutation timeout, for a host that persists slowly or to exercise the
+ * may-have-committed recovery without waiting the default. Reads keep their own timeouts, which recovery relies on.
+ * Bounded, so a mistyped value cannot abort every save at once.
+ */
+function mutationTimeoutMilliseconds() {
+	if (typeof location === 'undefined') return mutationRequestTimeoutMilliseconds
+	const raw = new URLSearchParams(location.search).get('mutationTimeoutMs')
+	if (raw === null || !/^[0-9]+$/.test(raw)) return mutationRequestTimeoutMilliseconds
+	const milliseconds = Number(raw)
+	return milliseconds >= 500 && milliseconds <= 120_000 ? milliseconds : mutationRequestTimeoutMilliseconds
+}
+
 export async function requestJson(path: string, timeoutMilliseconds: number, init?: RequestInit) {
 	let response: Response
 	let value: unknown
@@ -81,7 +94,7 @@ function sendPut(path: string, value: unknown, timeoutMilliseconds: number) {
 	})
 }
 
-export async function put(path: string, value: unknown, timeoutMilliseconds = mutationRequestTimeoutMilliseconds) {
+export async function put(path: string, value: unknown, timeoutMilliseconds = mutationTimeoutMilliseconds()) {
 	mutationsInFlight += 1
 	try {
 		return await sendPut(path, value, timeoutMilliseconds)

@@ -120,7 +120,8 @@ export function startWorkflowRecoveryDashboard(): WorkflowRecoveryServer {
 			fixture.connectivityMutations.push(value)
 			if (fixture.delayNextConnectivityMutation) {
 				fixture.delayNextConnectivityMutation = false
-				await Bun.sleep(5_250)
+				// Outlasts the ordinary mutation timeout, which the settings step lowers to 1 s with `mutationTimeoutMs`; connectivity has its own longer one.
+				await Bun.sleep(1_250)
 			}
 		},
 		setObligation: () => {},

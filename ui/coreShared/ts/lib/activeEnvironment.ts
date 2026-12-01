@@ -78,6 +78,20 @@ function getSimulationWalletMode(location: LocationLike) {
 	return parseSimulationWalletMode(readLocationParams(location).get(SIMULATION_WALLET_QUERY_PARAM))
 }
 
+const SIMULATION_BLOCK_POLL_QUERY_PARAM = 'simBlockPollMs'
+
+/**
+ * A simulation can shorten its fallback block poll, so a check that must outlast one poll does not wait the
+ * default interval. Ignored outside simulation, and bounded so a typo cannot make the page poll in a busy loop.
+ */
+export function getSimulationBlockPollIntervalMilliseconds(location: LocationLike = window.location) {
+	if (!shouldUseSimulationLocation(location)) return undefined
+	const raw = readLocationParams(location).get(SIMULATION_BLOCK_POLL_QUERY_PARAM)
+	if (raw === null || !/^[0-9]+$/.test(raw)) return undefined
+	const milliseconds = Number(raw)
+	return milliseconds >= 100 && milliseconds <= 60_000 ? milliseconds : undefined
+}
+
 export function getSimulationStateId(location: LocationLike) {
 	const params = readLocationParams(location)
 	const stateId = params.get('simState')
