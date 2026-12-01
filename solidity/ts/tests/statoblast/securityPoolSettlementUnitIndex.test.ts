@@ -47,8 +47,8 @@ describe('Statoblast: settlement cash per claim unit', () => {
 		for (let question = 1n; question <= 20n; question++) await redeem(question, 1n)
 		const [cash, units, fees] = await totals()
 		expect([cash, units]).toEqual([0n, 0n])
-		expect(fees).toBeGreaterThanOrEqual(198n)
-		expect(fees).toBeLessThanOrEqual(200n)
+		// The 19 partial redemptions before the last drop 1.9 raw units: one becomes fee escrow and the final burn takes the rest.
+		expect(fees).toBe(199n)
 	})
 	test('a fresh low-decimal purchase pays its cash APR', async () => {
 		const cash = 1_000_000_000_000n

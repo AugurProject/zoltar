@@ -112,10 +112,9 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 		expect((await question()).feeRateAttoEthPerSecond).toBe(initial.feeRateAttoEthPerSecond)
 		await writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ ...capital(), functionName: 'setCommitment', args: [0n] }))
 		expect((await question()).feeRateAttoEthPerSecond).toBe(initial.feeRateAttoEthPerSecond)
-		// #1827: the stream rounds its claim-unit rate up, adding at most one scaled unit per second.
-		const floorRate = (initial.feePrincipalAttoEth * 1_000n * 1_000_000_000n) / (10_000n * 365n * 86_400n)
-		expect(initial.feeRateAttoEthPerSecond).toBeGreaterThanOrEqual(floorRate)
-		expect(initial.feeRateAttoEthPerSecond).toBeLessThanOrEqual(floorRate + 1n)
+		// #1827: the stream rounds its claim-unit rate up.
+		const denominator = 10_000n * 365n * 86_400n
+		expect(initial.feeRateAttoEthPerSecond).toBe((initial.feePrincipalAttoEth * 1_000n * 1_000_000_000n + denominator - 1n) / denominator)
 		await writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ ...capital(), functionName: 'withdrawPrincipal', args: [500n * unit, fixture.other().account.address] }))
 	})
 

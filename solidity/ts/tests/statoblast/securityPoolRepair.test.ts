@@ -228,10 +228,7 @@ describe('Statoblast: permissionless settlement repair', () => {
 		expect(donated).toBeLessThan(priorDeficit)
 		expect((await finalState())[1]).not.toBe(0n)
 		expect((await quote(fixture.base.questionId))[0]).toBe(finalPayout)
-		// The donation rounds the carried fee remainder up to a whole raw unit (#1827), which can add one unit to this claim.
-		const [secondPayout] = await quote(fixture.secondQuestionId)
-		expect(secondPayout).toBeGreaterThanOrEqual(10n * unit)
-		expect(secondPayout).toBeLessThanOrEqual(10n * unit + 1n)
+		expect((await quote(fixture.secondQuestionId))[0]).toBe(10n * unit)
 	})
 
 	test('#1321 a redemption that moves the deficit before inclusion does not revert a bounded repair', async () => {

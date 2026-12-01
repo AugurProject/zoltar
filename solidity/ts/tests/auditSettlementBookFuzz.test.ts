@@ -91,6 +91,8 @@ type ModelBook = {
 	feesAccrued: bigint
 	recIn: bigint
 	recPaid: bigint
+	// Times the book emptied and reset its index; an operation that resets may legitimately raise the index.
+	empties: number
 }
 type ModelFrozen = { cash: bigint; units: bigint; source: number; rec: bigint }
 // granularity mirrors the book's feeEndGranularity: stream ends round down to a multiple of it.
@@ -125,6 +127,7 @@ const feeBudget = (model: Model, book: ModelBook, state: ModelQuestion) => {
 }
 const clearEmpty = (book: ModelBook) => {
 	if (book.units === 0n) {
+		book.empties += 1
 		book.remainder = 0n
 		book.targetNumerator = 1n
 		book.targetDenominator = 1n
@@ -157,7 +160,9 @@ const initialModel = (minimum: bigint, granularity: bigint): Model => ({
 	minimum,
 	granularity,
 	frozen: new Map(),
-	books: new Map([[1, { cash: 0n, units: 0n, remainder: 0n, targetNumerator: 1n, targetDenominator: 1n, feeCash: 0n, ts: START, offset: 0, isSealed: false, enabled: true, minimumFinalAfter: 0, rec: 0n, depth: 0, children: 0, questions: new Map(), cashIn: 0n, cashPaid: 0n, feesAccrued: 0n, recIn: 0n, recPaid: 0n }]]),
+	books: new Map([
+		[1, { cash: 0n, units: 0n, remainder: 0n, targetNumerator: 1n, targetDenominator: 1n, feeCash: 0n, ts: START, offset: 0, isSealed: false, enabled: true, minimumFinalAfter: 0, rec: 0n, depth: 0, children: 0, questions: new Map(), cashIn: 0n, cashPaid: 0n, feesAccrued: 0n, recIn: 0n, recPaid: 0n, empties: 0 }],
+	]),
 })
 const cloneModel = (model: Model): Model => ({
 	minimum: model.minimum,
@@ -373,6 +378,7 @@ const apply = (model: Model, op: Op, blockTime: number): Outcome => {
 				feesAccrued: 0n,
 				recIn: op.rec,
 				recPaid: 0n,
+				empties: 0,
 			})
 			book.children++
 			return { ok: true, touched: [op.b, childId], frozenTouched, created: childId }
@@ -670,10 +676,6 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 			if (expected.cashIn !== expected.cashPaid + expected.feesAccrued + chain.cash + frozenCash) return `${where}: CASH CONSERVATION funded ${expected.cashIn} != paid ${expected.cashPaid} + fees ${expected.feesAccrued} + book ${chain.cash} + frozen ${frozenCash}`
 			if (expected.recIn !== expected.recPaid + chain.rec + frozenRec) return `${where}: REP CONSERVATION funded ${expected.recIn} != paid ${expected.recPaid} + book ${chain.rec} + frozen ${frozenRec}`
 			if (chain.cash === chain.units && chain.cash !== expected.cashIn - expected.cashPaid - expected.feesAccrued - frozenCash) return `${where}: fully backed book lost cash`
-			// #1827: rounding dust must not accumulate behind live units. Each operation leaves a 1:1-target book less
-			// than one scaled cash unit above its units; runoff, a fork seal or a repair can add at most one raw unit.
-			const indexExcess = netCash(expected) - expected.units
-			if (expected.targetNumerator === expected.targetDenominator && expected.units !== 0n && indexExcess > BigInt(history.length) + 2n * UNIT_SCALE) return `${where}: INDEX GROWTH net cash exceeds units by ${indexExcess} scaled units after ${history.length} operations`
 			return undefined
 		}
 		const checkAll = async () => {
@@ -717,6 +719,16 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 			if (outcome.ok && result.reverted !== undefined) return `UNEXPECTED REVERT (model: must succeed) at ${show(op)}: ${result.reverted}${context()}`
 			if (!outcome.ok && result.reverted === undefined) return `UNEXPECTED SUCCESS (model: must revert, ${outcome.why}) at ${show(op)}${context()}`
 			if (!outcome.ok) return undefined
+			// #1827: rounding dust must not compound the cash per unit. With net cash N and units U before and N', U' after,
+			// N'U - NU' = dU, where each fee accrual, mint or release adds d < 1 scaled cash unit. Only a fork seal, or a
+			// release while the book is in runoff, keeps up to one raw unit (d < UNIT_SCALE) with the live units. An operation
+			// that empties the book resets its index and is not compared.
+			const after = next.books.get(op.b)
+			if (book !== undefined && after !== undefined && book.units !== 0n && after.units !== 0n && after.empties === book.empties) {
+				const growth = netCash(after) * book.units - netCash(book) * after.units
+				const keepsDust = op.k === 'seal' || !isCashFunded(book) || !isCashFunded(after)
+				if (growth >= (keepsDust ? UNIT_SCALE + 4n : 4n) * book.units) return `INDEX GROWTH book ${op.b}: net cash per unit rose by ${growth}/${book.units * after.units} at ${show(op)}${context()}`
+			}
 			model = next
 			if (op.k === 'redeem' && result.returned !== undefined) {
 				const [cash, , recovery] = result.returned
