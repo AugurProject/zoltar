@@ -438,7 +438,10 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		uint64 observation = _distressObservation(id);
 		require(observation != 0, 'Adverse observation missing');
 		uint256 elapsed = block.timestamp - _auctionStart(id, observation);
-		uint256 penaltyPaid = liquidationPenalties[id].started == observationTimes[observation] ? liquidationPenalties[id].paidAttoRep : 0;
+		uint256 penaltyPaid =
+			liquidationPenalties[id].started == observationTimes[observation]
+				? liquidationPenalties[id].paidAttoRep
+				: 0;
 		source = accountOf(id);
 		require(source.owner != receiver && source.maxHealthyPrice < price, 'Position does not need takeover');
 		require(requested > 0 && requested <= source.commitment, 'Invalid takeover commitment');
