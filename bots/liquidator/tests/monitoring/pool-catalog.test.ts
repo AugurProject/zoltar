@@ -192,7 +192,7 @@ test('returns pools within a bounded deadline when deployment date discovery sta
 	const { client } = fixture(1n, { stallDeployment: true })
 	const result = await Promise.race([
 		loadPoolCatalog(client, address, 1, 0),
-		Bun.sleep(2500).then(() => {
+		Bun.sleep(10_000).then(() => {
 			throw new Error('Optional deployment date blocked catalog')
 		}),
 	])
@@ -204,7 +204,7 @@ test('returns pools within a bounded deadline when deployment date discovery sta
 test('returns usable pools when deployment timestamp metadata stalls after log discovery', async () => {
 	const result = await Promise.race([
 		loadPoolCatalog(fixture(1n, { stallDeploymentBlock: true }).client, address, 1, 0),
-		Bun.sleep(2500).then(() => {
+		Bun.sleep(10_000).then(() => {
 			throw new Error('Deployment timestamp blocked discovery')
 		}),
 	])

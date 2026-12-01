@@ -5,7 +5,7 @@ import { act } from 'preact/test-utils'
 import { zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import type { LoadableValueState } from '@zoltar/ui-core-shared/lib/loadState.js'
 import { installDomTestLifecycle } from '@zoltar/ui-core-shared/tests/testUtils/domTestLifecycle.js'
-import { fireEvent, within, waitFor } from '@zoltar/ui-core-shared/tests/testUtils/queries.js'
+import { fireEvent, within } from '@zoltar/ui-core-shared/tests/testUtils/queries.js'
 import { renderIntoDocument } from '@zoltar/ui-core-shared/tests/testUtils/renderIntoDocument.js'
 import { installTestRouting } from '@zoltar/ui-core-shared/tests/testUtils/testRouting.js'
 import type { ZoltarUniverseSummary } from '@zoltar/ui-core-shared/types/contracts.js'
@@ -15,6 +15,7 @@ import { ZoltarWorkspaceProvider, type ZoltarWorkspace } from '@zoltar/ui-zoltar
 import { describe, expect, mock, test } from 'bun:test'
 import { createMarketDetails } from '@zoltar/ui-core-shared/tests/testUtils/marketFixtures.js'
 import { createForkedUniverseSummary } from '@zoltar/ui-core-shared/tests/testUtils/universeFixtures.js'
+import { withFakeClock } from '@zoltar/ui-core-shared/tests/testUtils/fakeClock.js'
 
 function createUniverse(overrides: Partial<ZoltarUniverseSummary> = {}): ZoltarUniverseSummary {
 	return createForkedUniverseSummary({
@@ -152,42 +153,42 @@ describe('ZoltarRoutes', () => {
 		}
 	}
 
+	// The lookup is debounced by 300 ms. A fake clock keeps the "not yet" checks exact on a loaded runner,
+	// where a real 100 ms + 200 ms sleep could overrun the debounce and fire the lookup early.
 	test('debounces valid fork questions while typing and ignores invalid input', async () => {
-		const loadZoltarQuestion = mock(async () => undefined)
-		const id = `0x${'12'.repeat(32)}`
-		const screen = await renderRoute('fork', createUniverse({ childUniverses: [], hasForked: false }), 'ready', undefined, { zoltarForkQuestionId: '0xinvalid', loadZoltarQuestion })
-		await act(async () => {
-			await Bun.sleep(350)
+		await withFakeClock(async clock => {
+			const loadZoltarQuestion = mock(async () => undefined)
+			const id = `0x${'12'.repeat(32)}`
+			const screen = await renderRoute('fork', createUniverse({ childUniverses: [], hasForked: false }), 'ready', undefined, { zoltarForkQuestionId: '0xinvalid', loadZoltarQuestion })
+			await clock.advance(350)
+			expect(loadZoltarQuestion).not.toHaveBeenCalled()
+			expect(screen.queries.queryByText('Question not found')).toBeNull()
+			expect(document.body.textContent).not.toContain('retrieving…')
+			await screen.update({ zoltarForkQuestionId: id })
+			await clock.advance(100)
+			expect(loadZoltarQuestion).not.toHaveBeenCalled()
+			await screen.update({ zoltarForkQuestionId: `0x${'13'.repeat(32)}` })
+			await clock.advance(299)
+			expect(loadZoltarQuestion).not.toHaveBeenCalled()
+			await clock.advance(1)
+			expect(loadZoltarQuestion).toHaveBeenCalledTimes(1)
+			expect(loadZoltarQuestion).toHaveBeenCalledWith(`0x${'13'.repeat(32)}`)
 		})
-		expect(loadZoltarQuestion).not.toHaveBeenCalled()
-		expect(screen.queries.queryByText('Question not found')).toBeNull()
-		expect(document.body.textContent).not.toContain('retrieving…')
-		await screen.update({ zoltarForkQuestionId: id })
-		await act(async () => {
-			await Bun.sleep(100)
-		})
-		expect(loadZoltarQuestion).not.toHaveBeenCalled()
-		await screen.update({ zoltarForkQuestionId: `0x${'13'.repeat(32)}` })
-		await act(async () => {
-			await Bun.sleep(200)
-		})
-		expect(loadZoltarQuestion).not.toHaveBeenCalled()
-		await waitFor(() => expect(loadZoltarQuestion).toHaveBeenCalledTimes(1))
-		expect(loadZoltarQuestion).toHaveBeenCalledWith(`0x${'13'.repeat(32)}`)
 	})
 
 	for (const id of [`0x${'a'.repeat(63)}`, '0x1a', `0x${'b'.repeat(64)}`])
 		test(`looks up valid unpadded question ${id} after the delay`, async () => {
-			const loadZoltarQuestion = mock(async () => undefined)
-			const screen = await renderRoute('fork', createUniverse({ childUniverses: [], hasForked: false }), 'ready', undefined, { zoltarForkQuestionId: id, loadZoltarQuestion })
-			expect(loadZoltarQuestion).not.toHaveBeenCalled()
-			expect(screen.queries.queryByText('Question not found')).toBeNull()
-			await waitFor(() => expect(loadZoltarQuestion).toHaveBeenCalledTimes(1))
-			expect(loadZoltarQuestion).toHaveBeenCalledWith(id)
-			await act(async () => {
-				await Bun.sleep(350)
+			await withFakeClock(async clock => {
+				const loadZoltarQuestion = mock(async () => undefined)
+				const screen = await renderRoute('fork', createUniverse({ childUniverses: [], hasForked: false }), 'ready', undefined, { zoltarForkQuestionId: id, loadZoltarQuestion })
+				expect(loadZoltarQuestion).not.toHaveBeenCalled()
+				expect(screen.queries.queryByText('Question not found')).toBeNull()
+				await clock.advance(300)
+				expect(loadZoltarQuestion).toHaveBeenCalledTimes(1)
+				expect(loadZoltarQuestion).toHaveBeenCalledWith(id)
+				await clock.advance(350)
+				expect(loadZoltarQuestion).toHaveBeenCalledTimes(1)
 			})
-			expect(loadZoltarQuestion).toHaveBeenCalledTimes(1)
 		})
 
 	test('shows the wrong-network state in the REP tile for a connected wrong-network wallet', async () => {

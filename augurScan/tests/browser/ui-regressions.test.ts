@@ -293,6 +293,15 @@ test('route focus skips headings that are not rendered', async () => {
 	})
 })
 
+/** Polls `condition` until it holds; the limit only delays reporting a real failure. */
+const waitUntil = async (condition: () => boolean, description: string, timeoutMilliseconds = 5_000) => {
+	const deadline = performance.now() + timeoutMilliseconds
+	while (!condition()) {
+		if (performance.now() > deadline) throw new Error(`Timed out after ${timeoutMilliseconds}ms waiting for ${description}`)
+		await Bun.sleep(10)
+	}
+}
+
 const searchFixture = '<form id="global-search"><input id="global-search-input" /><div id="global-search-results" role="status" hidden></div></form><button id="elsewhere">Elsewhere</button>'
 
 test('search shows a result count, the server detail, and closes when attention moves elsewhere', async () => {
@@ -311,7 +320,7 @@ test('search shows a result count, the server detail, and closes when attention 
 		if (input === null || results === null) throw new Error('Search fixture is incomplete')
 		input.value = 'rain'
 		browser.document.querySelector('#global-search-input')?.dispatchEvent(new browser.Event('input', { bubbles: true }))
-		await Bun.sleep(300)
+		await waitUntil(() => results.querySelector('[role="status"]')?.textContent === '2 results', 'the debounced search to render its results')
 		expect(results.hidden).toBe(false)
 		expect(results.hasAttribute('role')).toBe(false)
 		expect(results.querySelector('[role="status"]')?.textContent).toBe('2 results')

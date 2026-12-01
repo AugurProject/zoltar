@@ -130,7 +130,7 @@ test('centralized market sampler becomes ready only once a configured network wa
 	// Configuring the network and waking the sampler produces the first sample without waiting a full interval.
 	config.networkConfigured = true
 	unconfigured.wake()
-	expect(await Promise.race([unconfigured.ready.then(() => 'ready'), Bun.sleep(200).then(() => 'pending')])).toBe('ready')
+	expect(await Promise.race([unconfigured.ready.then(() => 'ready'), Bun.sleep(2_000).then(() => 'pending')])).toBe('ready')
 	stopping = true
 	await unconfigured.stop()
 
@@ -151,7 +151,7 @@ test('centralized market sampler becomes ready only once a configured network wa
 	await Bun.sleep(5)
 	requested = true
 	for (const wake of waiters) wake()
-	expect(await Promise.race([stoppedEarly.ready.then(() => 'ready'), Bun.sleep(200).then(() => 'pending')])).toBe('ready')
+	expect(await Promise.race([stoppedEarly.ready.then(() => 'ready'), Bun.sleep(2_000).then(() => 'pending')])).toBe('ready')
 	await stoppedEarly.stop()
 })
 

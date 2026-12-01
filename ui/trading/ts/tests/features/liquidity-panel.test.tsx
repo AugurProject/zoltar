@@ -8,6 +8,7 @@ import { createWalletClient, custom, type Address } from '@zoltar/core-shared/ev
 import { act } from 'preact/test-utils'
 import { installDomTestLifecycle } from '@zoltar/ui-core-shared/tests/testUtils/domTestLifecycle.js'
 import { renderIntoDocument } from '@zoltar/ui-core-shared/tests/testUtils/renderIntoDocument.js'
+import { withFakeClock } from '@zoltar/ui-core-shared/tests/testUtils/fakeClock.js'
 import { shareBalanceScope, type LiveBalances, type LiveMarket } from '../../protocol/live.js'
 import { LiveLiquidityControls, type LiveLiquidityServices } from '../../features/LiveLiquidityControls.js'
 import { estimateLiquidity, outcomeSharesValueAttoEth } from '../../features/live/liquidityEstimate.js'
@@ -72,6 +73,15 @@ async function typeAmount(value: string) {
 		input.value = value
 		input.dispatchEvent(new Event('input', { bubbles: true }))
 	})
+}
+
+// Longer than any quote debounce the liquidity panel has used, so a timer-started wallet read would have fired.
+const QUIET_PERIOD_MILLISECONDS = 400
+
+/** Advances the fake clock past the quiet period and settles any read a timer started. */
+async function passQuietPeriod(clock: Readonly<{ advance: (milliseconds: number) => Promise<void> }>) {
+	await clock.advance(QUIET_PERIOD_MILLISECONDS)
+	await act(async () => {})
 }
 
 function operationButtons() {
@@ -147,64 +157,68 @@ describe('liquidity panel', () => {
 	})
 
 	test('previews additions instantly without wallet requests', async () => {
-		let requests = 0
-		const walletClient = createWalletClient({
-			account,
-			transport: custom({
-				request: async () => {
-					requests++
-					throw new Error('Unexpected wallet read')
-				},
-			}),
+		await withFakeClock(async clock => {
+			let requests = 0
+			const walletClient = createWalletClient({
+				account,
+				transport: custom({
+					request: async () => {
+						requests++
+						throw new Error('Unexpected wallet read')
+					},
+				}),
+			})
+			const rendered = await renderPanel(openMarket, true, undefined, services, walletClient)
+			try {
+				await typeAmount('0.1')
+				await passQuietPeriod(clock)
+				expect(document.body.textContent).not.toContain('Getting a quote…')
+				expect(document.querySelector('section[aria-label="Liquidity estimate"]')?.textContent).toContain('0.1 LP')
+				const action = Array.from(document.querySelectorAll('button')).find(button => button.textContent === 'Add liquidity')
+				expect(action?.disabled).toBe(false)
+				expect(requests).toBe(0)
+			} finally {
+				await rendered.cleanup()
+			}
 		})
-		const rendered = await renderPanel(openMarket, true, undefined, services, walletClient)
-		try {
-			await typeAmount('0.1')
-			await act(async () => await new Promise(resolve => setTimeout(resolve, 400)))
-			expect(document.body.textContent).not.toContain('Getting a quote…')
-			expect(document.querySelector('section[aria-label="Liquidity estimate"]')?.textContent).toContain('0.1 LP')
-			const action = Array.from(document.querySelectorAll('button')).find(button => button.textContent === 'Add liquidity')
-			expect(action?.disabled).toBe(false)
-			expect(requests).toBe(0)
-		} finally {
-			await rendered.cleanup()
-		}
 	})
 
 	test('previews initialization instantly without any wallet quote requests', async () => {
-		let requests = 0
-		const walletClient = createWalletClient({
-			account,
-			transport: custom({
-				request: async () => {
-					requests++
-					throw new Error('Unexpected wallet read')
-				},
-			}),
+		await withFakeClock(async clock => {
+			let requests = 0
+			const walletClient = createWalletClient({
+				account,
+				transport: custom({
+					request: async () => {
+						requests++
+						throw new Error('Unexpected wallet read')
+					},
+				}),
+			})
+			const rendered = await renderPanel({ ...openMarket, pair: undefined, lpTotalSupply: 0n }, true, undefined, services, walletClient)
+			try {
+				await typeAmount('0.1')
+				expect(document.querySelector('section[aria-label="Liquidity estimate"]')?.textContent).toContain('0.1000 Invalid')
+				expect(document.querySelector('section[aria-label="Liquidity estimate"]')?.textContent).toContain('Estimate from your price and the current collateral rate. Rechecked before your wallet opens.')
+				expect(document.body.textContent).not.toContain('Getting a quote…')
+				await passQuietPeriod(clock)
+				expect(requests).toBe(0)
+				const action = Array.from(document.querySelectorAll('button')).find(button => button.textContent === 'Create market and add liquidity')
+				expect(action?.disabled).toBe(false)
+				expect(requests).toBe(0)
+			} finally {
+				await rendered.cleanup()
+			}
+			// An existing trading pool without liquidity is only initialized, so the action does not claim to create the market.
+			const existing = await renderPanel({ ...openMarket, yesReserve: 0n, noReserve: 0n, lpTotalSupply: 0n }, true, undefined, services, walletClient)
+			try {
+				const labels = Array.from(document.querySelectorAll('button')).map(button => button.textContent)
+				expect(labels).toContain('Add first liquidity')
+				expect(labels).not.toContain('Create market and add liquidity')
+			} finally {
+				await existing.cleanup()
+			}
 		})
-		const rendered = await renderPanel({ ...openMarket, pair: undefined, lpTotalSupply: 0n }, true, undefined, services, walletClient)
-		try {
-			await typeAmount('0.1')
-			expect(document.querySelector('section[aria-label="Liquidity estimate"]')?.textContent).toContain('0.1000 Invalid')
-			expect(document.querySelector('section[aria-label="Liquidity estimate"]')?.textContent).toContain('Estimate from your price and the current collateral rate. Rechecked before your wallet opens.')
-			expect(document.body.textContent).not.toContain('Getting a quote…')
-			await act(async () => await new Promise(resolve => setTimeout(resolve, 400)))
-			expect(requests).toBe(0)
-			const action = Array.from(document.querySelectorAll('button')).find(button => button.textContent === 'Create market and add liquidity')
-			expect(action?.disabled).toBe(false)
-			expect(requests).toBe(0)
-		} finally {
-			await rendered.cleanup()
-		}
-		// An existing trading pool without liquidity is only initialized, so the action does not claim to create the market.
-		const existing = await renderPanel({ ...openMarket, yesReserve: 0n, noReserve: 0n, lpTotalSupply: 0n }, true, undefined, services, walletClient)
-		try {
-			const labels = Array.from(document.querySelectorAll('button')).map(button => button.textContent)
-			expect(labels).toContain('Add first liquidity')
-			expect(labels).not.toContain('Create market and add liquidity')
-		} finally {
-			await existing.cleanup()
-		}
 	})
 
 	test('explains malformed and over-precise amounts with one specific message each, at the field and the action', async () => {

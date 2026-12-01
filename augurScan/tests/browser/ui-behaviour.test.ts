@@ -60,7 +60,9 @@ browserTest(
 		await withBrowserPage(`${origin}/?demo=1&chainId=1`, desktopViewport, async session => {
 			const { evaluate, waitFor } = session
 			await waitFor(`document.querySelector('.log-row .cell-time .activity-age') !== null`)
-			await Bun.sleep(2_200)
+			// Wait on the page's clock, where the one-second relative-time interval was scheduled first and so
+			// ticks at least twice. A sleep in the test process could end before a loaded browser had ticked.
+			await evaluate('new Promise(resolve => setTimeout(resolve, 2_200))')
 			expect(await evaluate(`[...document.querySelectorAll('.log-row .cell-time')].every(cell => cell.children.length === 3 && cell.querySelector(':scope > .activity-field-label') !== null && cell.querySelector(':scope > .activity-time-value') !== null && cell.querySelector(':scope > .activity-age') !== null)`)).toBe(
 				true,
 			)

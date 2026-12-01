@@ -4,7 +4,7 @@ import { render } from 'preact'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import { installDomTestLifecycle } from '@zoltar/ui-core-shared/tests/testUtils/domTestLifecycle.js'
 import { renderIntoDocument } from '@zoltar/ui-core-shared/tests/testUtils/renderIntoDocument.js'
-import { fireEvent } from '@zoltar/ui-core-shared/tests/testUtils/queries.js'
+import { fireEvent, waitFor } from '@zoltar/ui-core-shared/tests/testUtils/queries.js'
 import { LivePositionControls, type PositionTicket, type TicketBalances, type TicketWallet } from '../../features/LivePositionControls.js'
 import { MarketPosition } from '../../features/MarketPosition.js'
 import { DEFAULT_TRADE_SETTINGS, type TradeSettings } from '../../lib/tradeSettings.js'
@@ -183,10 +183,8 @@ describe('trade ticket states', () => {
 		expect(feedback()?.textContent).toContain('Updating estimate…')
 		expect(feedback()?.getAttribute('aria-live')).toBe('off')
 		expect(quoteStatus()?.textContent).toBe(firstQuote)
-		await act(async () => {
-			await Bun.sleep(300)
-		})
-		expect(feedback()?.getAttribute('aria-live')).toBe('polite')
+		// The live region turns polite once the 250 ms estimate debounce settles.
+		await waitFor(() => expect(feedback()?.getAttribute('aria-live')).toBe('polite'))
 		expect(feedback()?.textContent).not.toContain('Updating estimate…')
 		expect(quoteStatus()?.textContent).toMatch(/^Estimate: you receive ≈ [\d.]+ Yes\.$/)
 		expect(quoteStatus()?.textContent).not.toBe(firstQuote)

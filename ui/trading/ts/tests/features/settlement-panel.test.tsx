@@ -3,6 +3,7 @@ import { createPublicClient, createWalletClient, custom, getAddress } from '@zol
 import { act } from 'preact/test-utils'
 import { installDomTestLifecycle } from '@zoltar/ui-core-shared/tests/testUtils/domTestLifecycle.js'
 import { renderIntoDocument } from '@zoltar/ui-core-shared/tests/testUtils/renderIntoDocument.js'
+import { withFakeClock } from '@zoltar/ui-core-shared/tests/testUtils/fakeClock.js'
 import { LiveSettlementControls, type LiveSettlementServices } from '../../features/LiveSettlementControls.js'
 import { shareBalanceScope, type LiveMarket } from '../../protocol/live.js'
 import { DEFAULT_TRADE_SETTINGS } from '../../lib/tradeSettings.js'
@@ -54,6 +55,15 @@ function renderPanel(market: LiveMarket, holdings: Readonly<{ invalid: bigint; y
 			services={options.services ?? services}
 		/>,
 	)
+}
+
+// Longer than any quote debounce the settlement panel has used, so a timer-started background read would have fired.
+const QUIET_PERIOD_MILLISECONDS = 400
+
+/** Advances the fake clock past the quiet period and settles any read a timer started. */
+async function passQuietPeriod(clock: Readonly<{ advance: (milliseconds: number) => Promise<void> }>) {
+	await clock.advance(QUIET_PERIOD_MILLISECONDS)
+	await act(async () => {})
 }
 
 function operationButton(label: string) {
@@ -122,21 +132,23 @@ describe('settlement panel', () => {
 	})
 
 	test('shows the complete sets held and fills the full redemption value with Max', async () => {
-		const rendered = await renderPanel(closedMarket, { invalid: 2n * 10n ** 18n, yes: 3n * 10n ** 18n, no: 25n * 10n ** 17n })
-		try {
-			expect(describedText(amountInput())).toContain('You hold 2 complete sets, worth 2 ETH')
-			await act(() => buttonByLabel('Max').click())
-			expect(amountInput().value).toBe('2')
-			expect(buttonByLabel('Redeem complete sets').disabled).toBe(false)
-			expect(document.querySelector('.trade-estimate')?.textContent?.replaceAll('\u00a0', ' ')).toContain('2.00 ETH')
-			expect(document.querySelector('.trade-estimate')?.textContent).toContain('Estimate from the current collateral rate. Rechecked before your wallet opens.')
-			expect(document.body.textContent).not.toContain('Getting a quote')
-			await act(async () => await Bun.sleep(400))
-			expect(walletRequests).toBe(0)
-			expect(amountInput().getAttribute('aria-invalid')).toBeNull()
-		} finally {
-			await rendered.cleanup()
-		}
+		await withFakeClock(async clock => {
+			const rendered = await renderPanel(closedMarket, { invalid: 2n * 10n ** 18n, yes: 3n * 10n ** 18n, no: 25n * 10n ** 17n })
+			try {
+				expect(describedText(amountInput())).toContain('You hold 2 complete sets, worth 2 ETH')
+				await act(() => buttonByLabel('Max').click())
+				expect(amountInput().value).toBe('2')
+				expect(buttonByLabel('Redeem complete sets').disabled).toBe(false)
+				expect(document.querySelector('.trade-estimate')?.textContent?.replaceAll('\u00a0', ' ')).toContain('2.00 ETH')
+				expect(document.querySelector('.trade-estimate')?.textContent).toContain('Estimate from the current collateral rate. Rechecked before your wallet opens.')
+				expect(document.body.textContent).not.toContain('Getting a quote')
+				await passQuietPeriod(clock)
+				expect(walletRequests).toBe(0)
+				expect(amountInput().getAttribute('aria-invalid')).toBeNull()
+			} finally {
+				await rendered.cleanup()
+			}
+		})
 	})
 
 	test('Max redeems every complete set exactly, so no unredeemable remainder is left behind', async () => {
@@ -196,15 +208,17 @@ describe('settlement panel', () => {
 	})
 
 	test('enables winning redemption from loaded balances without wallet requests', async () => {
-		const rendered = await renderPanel({ ...closedMarket, questionOutcome: 1 }, { invalid: 0n, yes: 10n ** 18n, no: 0n })
-		try {
-			expect(buttonByLabel('Redeem Yes').disabled).toBe(false)
-			await act(async () => await Bun.sleep(400))
-			expect(walletRequests).toBe(0)
-			expect(document.body.textContent).not.toContain('Getting a quote')
-		} finally {
-			await rendered.cleanup()
-		}
+		await withFakeClock(async clock => {
+			const rendered = await renderPanel({ ...closedMarket, questionOutcome: 1 }, { invalid: 0n, yes: 10n ** 18n, no: 0n })
+			try {
+				expect(buttonByLabel('Redeem Yes').disabled).toBe(false)
+				await passQuietPeriod(clock)
+				expect(walletRequests).toBe(0)
+				expect(document.body.textContent).not.toContain('Getting a quote')
+			} finally {
+				await rendered.cleanup()
+			}
+		})
 	})
 
 	for (const originUniverseId of [undefined, 0n])
