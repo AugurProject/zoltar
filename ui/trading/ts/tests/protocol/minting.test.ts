@@ -57,10 +57,10 @@ test('final token funding uses actual spend and rechecks fee, balance and allowa
 	await expect(validate()).rejects.toThrow('budget')
 })
 
-test('#1773 purchase precision rejection suppresses a mint quote while a valid control proceeds', async () => {
+test('#1773 a rejected purchase quote suppresses a mint quote while a valid control proceeds', async () => {
 	const market = smallReserveMarketFixture()
-	const funding = { balance: 100n, allowance: 100n, fee: 0n, quoteError: 'Fee precision annual loss exceeds limit' }
-	await expect(loadBudgetMint(mintClient(market, 0n, funding), market, 10n, 1n)).rejects.toThrow('Fee precision')
+	const funding = { balance: 100n, allowance: 100n, fee: 0n, quoteError: 'Settlement purchase below unit precision' }
+	await expect(loadBudgetMint(mintClient(market, 0n, funding), market, 10n, 1n)).rejects.toThrow('Settlement purchase below unit precision')
 	await expect(loadBudgetMint(mintClient(market), market, 10n, 1n)).resolves.toBeGreaterThan(0n)
 })
 
