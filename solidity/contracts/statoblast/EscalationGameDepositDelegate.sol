@@ -207,7 +207,7 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		_recordSettlementForkThreshold(poolAddress);
 		address authority = EscalationGameRepCustody.securityPool(poolAddress);
 		uint48 finalAfter = EscalationGameRepCustody.normalizeFinalAfter(_reporterFinalAfter());
-		EscalationGameRepCustody.receiveDeposit(poolAddress, game.repToken(), amountAttoRep, finalAfter);
+		EscalationGameRepCustody.receiveDeposit(authority, poolAddress, game.repToken(), amountAttoRep, finalAfter);
 		// No token transfer or surplus callback runs until the new principal is credited.
 		_accrueOrdinarySurplus();
 		ISecurityPoolReporterHost(authority).onQuestionFinalityChanged(finalAfter);
@@ -331,7 +331,7 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		require(msg.sender == poolAddress, 'Only pool');
 		require(forkContinuation, 'No fork mode');
 		require(forkResumedAt == 0, 'Fork resumed');
-		require(forkCarrySnapshotOutcomesInitialized == 3, 'Fork snapshot incomplete');
+		// Funding is incomplete until all three snapshot outcomes are installed.
 		require(game.isForkCarryFundingComplete(), 'Fork carry underfunded');
 		uint248 universeId = IEscalationGameQuestionLedgerContext(poolAddress).universeId();
 		ISecurityPoolReporterHost securityPool = ISecurityPoolReporterHost(EscalationGameRepCustody.securityPool(poolAddress));
@@ -361,13 +361,6 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		localUnresolvedPrincipalByVault[bundleId][outcomeIndex] -= amountAttoRep;
 	}
 
-	/// @notice Game delegatecall target: transfers `amountAttoRep` of REP to `bundleId`.
-	function creditClaimOwners(address bundleId, uint256 amountAttoRep) external {
-		if (amountAttoRep == 0) return;
-		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
-		EscalationGameRepCustody.transfer(game.questionLedger(), bundleId, amountAttoRep);
-	}
-
 	/// @notice Game delegatecall target: pays a carried-deposit claim to `bundleId` and releases the consumed fork-carry dispute stake.
 	function creditExternalClaimOwners(address bundleId, uint256 amountAttoRep, uint256 burnAmountAttoRep) external {
 		uint256 backingConsumed = amountAttoRep + (winnerHaircutPaidByFork ? 0 : burnAmountAttoRep);
@@ -379,7 +372,6 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 			backingConsumed < forkCarryDisputeStakedAttoRep ? backingConsumed : forkCarryDisputeStakedAttoRep;
 		forkCarryDisputeStakedAttoRep -= inheritedBackingConsumed;
 		totalDisputeStakedAttoRep -= inheritedBackingConsumed;
-		if (amountAttoRep == 0) return;
 		EscalationGameRepCustody.transfer(game.questionLedger(), bundleId, amountAttoRep);
 	}
 

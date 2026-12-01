@@ -36,7 +36,7 @@
 						<tr>
 							<td><code>initialize(universeId, totalTheoreticalSupplyAttoRep, repNumber)</code><wbr /></td>
 							<td><code>Zoltar</code> only</td>
-							<td>Called once by Zoltar as part of child-universe creation; universe, REP number, and theoretical supply are nonzero; supply does not exceed 11 million REP.</td>
+							<td>Called once by Zoltar as part of child-universe creation, with a nonzero universe. Zoltar always supplies a nonzero REP number and a nonzero theoretical supply of at most 11 million REP.</td>
 							<td>Atomically assigns the child universe, global display sequence, name, symbol, and theoretical-supply ceiling used to bound migration mints.</td>
 							<td><code>ReputationTokenInitialized</code></td>
 						</tr>

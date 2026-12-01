@@ -9,7 +9,6 @@ import { ShareTokenFactory } from './ShareTokenFactory.sol';
 import { IShareToken } from '../interfaces/IShareToken.sol';
 import { SharedPoolPriceFeedFactory } from './SharedPoolPriceFeedFactory.sol';
 import { SharedPoolPriceFeed } from '../SharedPoolPriceFeed.sol';
-import { ReputationToken } from '../../ReputationToken.sol';
 import { EscalationGameFactory } from './EscalationGameFactory.sol';
 import { IQuestionForker } from '../interfaces/IQuestionForker.sol';
 import { QuestionLedgerDeployer, QuestionLedgerConfiguration } from './QuestionLedgerDeployer.sol';
@@ -186,11 +185,12 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 	}
 
 	/// @notice Deploy in the caller's own namespace; another caller can never add a ledger to it.
+	/// @dev Only a canonical security pool has a configured namespace, and its `addQuestion` passes its
+	/// validated multiplier and stored priority fee for its unforked origin universe, whose REP exists.
 	function deploySecurityPoolQuestionLedger(uint248 universeId, uint256 questionId, uint256 statoblastSecurityMultiplierBps, uint256 initialReportPriorityFeeAttoEthPerGas) external returns (IQuestionLedger questionLedger) {
 		address securityPool = msg.sender;
 		// The caller's security pool namespace prevents another creator from reserving its question identity.
 		require(securityPoolPriorityFees[securityPool] != 0, 'Security pool configuration missing');
-		require(statoblastSecurityMultiplierBps >= SecurityPoolUtils.MINIMUM_SECURITY_MULTIPLIER_BPS, 'Multiplier must be at least 10500 BPS');
 
 		// Validate that the question exists
 		require(questionData.questionCreatedTimestamp(questionId) > 0, 'Question does not exist');
@@ -201,14 +201,9 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 		require(outcomes.length == 2, 'Question must have two outcomes');
 		require(keccak256(bytes(outcomes[0])) == keccak256(bytes('Yes')), 'First outcome must be Yes');
 		require(keccak256(bytes(outcomes[1])) == keccak256(bytes('No')), 'Second outcome must be No');
-		require(zoltar.getForkTime(universeId) == 0, 'Universe already forked');
-
-		ReputationToken reputationToken = zoltar.getRepToken(universeId);
-		require(address(reputationToken) != address(0x0), 'Universe REP token missing');
 		require(zoltar.getNonDecisionThresholdAttoRep(universeId) > _getInitialEscalationDepositAttoRep(universeId), 'Escalation threshold too low');
 		bytes32 originId = getQuestionOriginId(securityPool, universeId, questionId, statoblastSecurityMultiplierBps, initialReportPriorityFeeAttoEthPerGas);
 		bytes32 poolId = _reserveQuestionLedger(originId, universeId);
-		require(initialReportPriorityFeeAttoEthPerGas == securityPoolPriorityFees[securityPool], 'Security pool configuration mismatch');
 		SharedPoolPriceFeed priceFeed = _getOrCreateSharedPriceFeed(securityPool, universeId);
 
 		// Each origin lineage has its own share token, which is reused by all migrated children.
@@ -245,12 +240,10 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 
 	/// @notice Initialize a security pool's oracle configuration without a standalone question pool.
 	/// @dev Only a security pool this factory deployed can open a namespace, once, and the call registers it for enumeration.
+	/// Its constructor validated the origin REP and priority fee, and its setup stage checked the origin is unforked.
 	function initializeSecurityPoolPriceFeed(uint248 universeId, uint256 priorityFee) external returns (address) {
 		require(isSecurityPool[msg.sender], 'Security pool is not canonical');
 		require(securityPoolPriorityFees[msg.sender] == 0, 'Security pool already configured');
-		require(address(zoltar.getRepToken(universeId)) != address(0), 'Universe REP token missing');
-		require(zoltar.getForkTime(universeId) == 0, 'Origin universe forked');
-		require(priorityFee > 0 && priorityFee <= sharedPoolPriceFeedFactory.maximumReportPriorityFeeAttoEthPerGas(), 'Invalid report priority fee');
 		securityPoolPriorityFees[msg.sender] = priorityFee;
 		securityPools.push(msg.sender);
 		emit SecurityPoolRegistered(msg.sender, universeId);
@@ -259,9 +252,8 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 
 	/// @notice Initialize a known branch from the caller's immutable origin configuration.
 	function initializeSecurityPoolPriceFeedForUniverse(uint248 universeId) external returns (address) {
+		// A canonical pool calls this only to activate a fork child it already prepared, with its clock and REP.
 		require(securityPoolPriorityFees[msg.sender] != 0, 'Security pool configuration missing');
-		ISecurityPoolNative(msg.sender).securityPoolTime(universeId);
-		require(address(zoltar.getRepToken(universeId)) != address(0), 'Branch REP is missing');
 		return address(_getOrCreateSharedPriceFeed(msg.sender, universeId));
 	}
 

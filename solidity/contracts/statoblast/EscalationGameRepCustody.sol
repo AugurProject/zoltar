@@ -24,7 +24,11 @@ library EscalationGameRepCustody {
 	}
 
 	function ledger(address poolAddress) internal view returns (ISecurityPoolReporterLedger custody) {
-		address ledgerAddress = ISecurityPoolReporterHost(securityPool(poolAddress)).reporterLedger(IQuestionLedger(payable(poolAddress)).universeId());
+		return _ledgerOf(securityPool(poolAddress), poolAddress);
+	}
+
+	function _ledgerOf(address authority, address poolAddress) private view returns (ISecurityPoolReporterLedger custody) {
+		address ledgerAddress = ISecurityPoolReporterHost(authority).reporterLedger(IQuestionLedger(payable(poolAddress)).universeId());
 		require(ledgerAddress.code.length != 0, 'Security pool reporter ledger is missing');
 		return ISecurityPoolReporterLedger(ledgerAddress);
 	}
@@ -49,10 +53,10 @@ library EscalationGameRepCustody {
 		return ledger(poolAddress).balanceOfGame(address(this));
 	}
 
-	function receiveDeposit(address poolAddress, address tokenAddress, uint256 amountAttoRep, uint48 finalAfter) internal {
-		address authority = securityPool(poolAddress);
+	/// @dev `authority` is `securityPool(poolAddress)` and `finalAfter` is already normalized.
+	function receiveDeposit(address authority, address poolAddress, address tokenAddress, uint256 amountAttoRep, uint48 finalAfter) internal {
 		ISecurityPoolReporterHost(authority).registerReporterGame(address(this));
-		ISecurityPoolReporterLedger custody = ledger(poolAddress);
+		ISecurityPoolReporterLedger custody = _ledgerOf(authority, poolAddress);
 		IERC20(tokenAddress).safeTransfer(address(custody), amountAttoRep);
 		custody.depositAndScheduleFinality(address(this), amountAttoRep, _finalityInSecurityPoolTime(authority, poolAddress, finalAfter));
 	}
@@ -64,13 +68,14 @@ library EscalationGameRepCustody {
 
 	function scheduleFinality(address poolAddress, uint48 finalAfter) internal {
 		address authority = securityPool(poolAddress);
+		finalAfter = normalizeFinalAfter(finalAfter);
 		ISecurityPoolReporterHost(authority).registerReporterGame(address(this));
-		ledger(poolAddress).scheduleFinality(address(this), _finalityInSecurityPoolTime(authority, poolAddress, finalAfter));
-		ISecurityPoolReporterHost(authority).onQuestionFinalityChanged(normalizeFinalAfter(finalAfter));
+		_ledgerOf(authority, poolAddress).scheduleFinality(address(this), _finalityInSecurityPoolTime(authority, poolAddress, finalAfter));
+		ISecurityPoolReporterHost(authority).onQuestionFinalityChanged(finalAfter);
 	}
 
+	/// @dev `finalAfter` is already normalized.
 	function _finalityInSecurityPoolTime(address authority, address poolAddress, uint48 finalAfter) private view returns (uint48) {
-		finalAfter = normalizeFinalAfter(finalAfter);
 		return
 			finalAfter == 0
 				? 0

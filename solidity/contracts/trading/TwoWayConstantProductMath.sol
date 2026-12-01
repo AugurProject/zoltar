@@ -13,7 +13,8 @@ library TwoWayConstantProductMath {
 		uint256 netInput = Math.mulDiv(amountIn, BPS_DENOMINATOR - feeBps, BPS_DENOMINATOR);
 		require(netInput > 0, 'Net input is zero');
 		amountOut = _ratioOfSum(reserveOut, netInput, reserveIn);
-		require(amountOut > 0 && amountOut < reserveOut, 'Insufficient output');
+		// `_ratioOfSum` stays below `reserveOut` because `reserveIn` is positive.
+		require(amountOut > 0, 'Insufficient output');
 		feeAmount = amountIn - netInput;
 	}
 

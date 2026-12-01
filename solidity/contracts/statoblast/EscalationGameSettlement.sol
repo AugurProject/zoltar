@@ -64,12 +64,15 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 	}
 
 	function sweepResidualRepToQuestionLedger() external {
-		require(getFinalQuestionResolution() != BinaryOutcomes.BinaryOutcome.None, 'Question not final');
+		BinaryOutcomes.BinaryOutcome questionResolution = getFinalQuestionResolution();
+		require(questionResolution != BinaryOutcomes.BinaryOutcome.None, 'Question not final');
 		if (!forkContinuation) {
 			require(_settleOrdinaryGame(true) > 0, 'No sweepable REP');
 			return;
 		}
-		require(_totalUnresolvedPrincipal() == 0, 'Principal remains');
+		// A continuation never settles as an ordinary game, and once final only the
+		// resolved outcome keeps its inherited principal.
+		require(outcomeState[uint8(questionResolution)].inheritedUnresolvedTotalAttoRep + outcomeState[0].localUnresolvedTotalAttoRep + outcomeState[1].localUnresolvedTotalAttoRep + outcomeState[2].localUnresolvedTotalAttoRep == 0, 'Principal remains');
 		uint256 reconciledEscrow = forkCarryDisputeStakedAttoRep;
 		totalDisputeStakedAttoRep -= reconciledEscrow;
 		forkCarryDisputeStakedAttoRep = 0;
@@ -131,16 +134,7 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 		_consumeEscrowedRepForBundle(depositor, originalDepositAmountAttoRep);
 		_burnWinningHaircut(burnAmountAttoRep, false);
 		emit ClaimDeposit(depositor, outcome, parentDepositIndex, originalDepositAmountAttoRep, amountToWithdrawAttoRep, burnAmountAttoRep, true);
-		_creditClaimOwners(depositor, amountToWithdrawAttoRep);
-	}
-
-	function _totalUnresolvedPrincipal() private view returns (uint256 unresolvedPrincipal) {
-		for (uint8 outcomeIndex = 0; outcomeIndex < 3; outcomeIndex++) {
-			if (_isRetiredOrdinaryOutcome(outcomeIndex)) continue;
-			unresolvedPrincipal +=
-				_getEffectiveInheritedUnresolvedTotalAttoRep(outcomeIndex) +
-				outcomeState[outcomeIndex].localUnresolvedTotalAttoRep;
-		}
+		_safeTransferRep(depositor, amountToWithdrawAttoRep);
 	}
 
 	function _burnWinningHaircut(uint256 burnAmountAttoRep, bool haircutPaidByFork) private {

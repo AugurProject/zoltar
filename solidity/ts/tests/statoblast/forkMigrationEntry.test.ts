@@ -133,7 +133,7 @@ describe('Statoblast: shared security pool fork entry', () => {
 		await expect(outsider.writeContract({ ...first, functionName: 'registerReporterGame', args: [secondGame] })).rejects.toThrow('Unknown question callback')
 		await expect(outsider.writeContract({ ...first, functionName: 'forkWithReporterQuestion', args: [secondPool, outsider.account.address] })).rejects.toThrow('Unknown question callback')
 		await expect(outsider.writeContract({ ...first, functionName: 'forkWithReporterQuestion', args: [firstPool, outsider.account.address] })).rejects.toThrow('Only canonical native forker')
-		await expect(outsider.writeContract({ ...target, functionName: 'registerGame', args: [fixture.base.questionId, secondGame] })).rejects.toThrow('Only security pool')
+		await expect(outsider.writeContract({ ...target, functionName: 'registerGame', args: [0n, fixture.base.questionId, secondGame] })).rejects.toThrow('Only security pool')
 		await expect(outsider.writeContract({ ...target, functionName: 'transferFromGame', args: [firstGame, outsider.account.address, unit] })).rejects.toThrow('Only canonical reporter game')
 		expect(await snapshot()).toEqual(before)
 		const factory = { abi: factoryArtifact.abi, address: getInfraContractAddresses().securityPoolFactory }

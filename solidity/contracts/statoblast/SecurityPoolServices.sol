@@ -110,9 +110,10 @@ contract SecurityPoolServices {
 		uint248 universeId = pool.universeId();
 		SecurityPoolCapitalLedger capital = root.capitalLedger(universeId);
 		capital.checkpoint();
-		(uint256 paid, SecurityPoolSettlement.Snapshot memory snapshot) = root.settlement().redeem(address(pool), recipient, shares, root.securityPoolTime(universeId));
+		SecurityPoolSettlement settlement = root.settlement();
+		(uint256 paid, SecurityPoolSettlement.Snapshot memory snapshot) = settlement.redeem(address(pool), recipient, shares, root.securityPoolTime(universeId));
 		_creditSnapshot(universeId, snapshot);
-		_cancelUnusedPremium(pool);
+		_cancelUnusedPremium(settlement, universeId, pool.questionId());
 		return (paid, snapshot.outcomeSupplyAttoShares, snapshot.questionCashAttoEth);
 	}
 	function checkpointQuestionSettlement(IQuestionLedger pool, bool refresh) external onlySecurityPool returns (uint256, uint256, uint48) {
@@ -175,13 +176,9 @@ contract SecurityPoolServices {
 		premiumLedger.schedule(universeId, pool.questionId(), finalAfter);
 	}
 
-	function _cancelUnusedPremium(IQuestionLedger pool) private {
-		ISecurityPoolServiceRoot root = ISecurityPoolServiceRoot(securityPool);
-		(SecurityPoolSettlementBook.Question memory question, ) = root.settlement().ledger().question(root.settlement().bookIds(pool.universeId()), pool.questionId());
-		if (question.outcomeSupplyAttoShares == 0) {
-			uint256 unused = premiumLedger.cancel(pool.universeId(), pool.questionId());
-			_burn(pool.universeId(), unused);
-		}
+	function _cancelUnusedPremium(SecurityPoolSettlement settlement, uint248 universeId, uint256 questionId) private {
+		(SecurityPoolSettlementBook.Question memory question, ) = settlement.ledger().question(settlement.bookIds(universeId), questionId);
+		if (question.outcomeSupplyAttoShares == 0) _burn(universeId, premiumLedger.cancel(universeId, questionId));
 	}
 	function _creditSnapshot(uint248 universeId, SecurityPoolSettlement.Snapshot memory snapshot) private {
 		_creditUniverse(universeId, snapshot.earnedFeesAttoEth, snapshot.demandAttoEth);

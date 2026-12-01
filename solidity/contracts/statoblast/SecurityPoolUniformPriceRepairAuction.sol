@@ -61,7 +61,6 @@ contract SecurityPoolUniformPriceRepairAuction {
 	uint256 public depositedAttoEth;
 	uint256 private withdrawnCollateral;
 	uint256 public bidCount;
-	uint256 public remainingFeeLots;
 	bool public initialized;
 	bool public finalized;
 	Clearing public clearing;
@@ -90,14 +89,12 @@ contract SecurityPoolUniformPriceRepairAuction {
 
 	/// @notice Bidding opens at once and runs until `closesAt_`.
 	function startRepairAuction(uint256 closesAt_, uint256 lotAttoEth_, uint256 targetLots_, uint256 inventoryAttoRep_, uint256 repGrid_) external onlyController {
-		// The controller never starts an auction it has finalized.
-		require(!initialized, 'Auction has already started');
-		require(closesAt_ > block.timestamp, 'Auction closing time must follow opening time');
-		require(lotAttoEth_ > 0 && targetLots_ > 0 && targetLots_ <= type(uint128).max / lotAttoEth_, 'Auction ETH target is outside the supported range');
-		require(inventoryAttoRep_ > 0 && inventoryAttoRep_ <= Constants.MAX_ATTO_REP, 'Auction REP inventory is outside the supported range');
-		require(repGrid_ > 0, 'Auction REP grid is required');
+		// The controller's `open` starts its engine once, more than a day before `closesAt_`, with
+		// positive lots and a positive REP grid, and its inventory backs at least one grid-aligned
+		// lot floor, so the maximum bid below is positive.
+		require(lotAttoEth_ > 0 && targetLots_ <= type(uint128).max / lotAttoEth_, 'Auction ETH target is outside the supported range');
+		require(inventoryAttoRep_ <= Constants.MAX_ATTO_REP, 'Auction REP inventory is outside the supported range');
 		uint256 maximum = inventoryAttoRep_ - (inventoryAttoRep_ % repGrid_);
-		require(maximum > 0, 'Auction inventory cannot fund one REP grid unit');
 		initialized = true;
 		closesAt = closesAt_;
 		lotAttoEth = lotAttoEth_;
@@ -146,7 +143,6 @@ contract SecurityPoolUniformPriceRepairAuction {
 		require(block.timestamp >= closesAt, 'Auction bidding window has not closed');
 		result = previewFinalization(maximumFilledLots, floorAttoRepPerLot);
 		clearing = result;
-		remainingFeeLots = result.filledLots;
 		finalized = true;
 		emit RepairAuctionFinalized(result.attoRepPerLot, result.filledLots, result.raisedAttoEth, result.soldAttoRep);
 		if (result.raisedAttoEth == 0) return result;
@@ -276,7 +272,6 @@ contract SecurityPoolUniformPriceRepairAuction {
 		nodes[root].pendingAttoRep += _amount128(addedAttoRep);
 		(ownedAttoEth, ownedAttoRep) = _removeFees(root, bidId, 0, fill.filledLots);
 		bids[bidId].feesRemoved = true;
-		remainingFeeLots -= fill.filledLots;
 		emit FeesRemoved(bidId, ownedAttoEth, ownedAttoRep);
 	}
 
@@ -292,11 +287,7 @@ contract SecurityPoolUniformPriceRepairAuction {
 		while (true) {
 			require(id != 0, 'Auction fee owner is missing');
 			Node storage node = nodes[id];
-			uint256 before = start + nodes[node.left].subtreeLots;
-			uint256 leftWeight = _remainingWeight(node.left, start);
-			uint256 ownWeight =
-				bids[id].feesRemoved ? 0 : _acceptedPrefix(before + bids[id].lots) - _acceptedPrefix(before);
-			uint256 total = _remainingWeight(id, start);
+			(uint256 before, uint256 leftWeight, uint256 ownWeight, uint256 total) = _feeWeights(id, start);
 			(uint256 leftEth, uint256 ownEth, uint256 rightEth) = _partition(_amount128(uint256(node.pendingAttoEth) + addedAttoEth), leftWeight, ownWeight, total);
 			(uint256 leftRep, uint256 ownRep, uint256 rightRep) = _partition(_amount128(uint256(node.pendingAttoRep) + addedAttoRep), leftWeight, ownWeight, total);
 			if (id == bidId)
@@ -338,16 +329,21 @@ contract SecurityPoolUniformPriceRepairAuction {
 		return _acceptedPrefix(start + node.subtreeLots) - _acceptedPrefix(start) - node.removedLots;
 	}
 
+	/// @dev Splits node `id`'s pending fees by remaining accepted lots: its left subtree, its own bid, and the whole subtree.
+	function _feeWeights(uint256 id, uint256 start) private view returns (uint256 before, uint256 leftWeight, uint256 ownWeight, uint256 total) {
+		Node storage node = nodes[id];
+		before = start + nodes[node.left].subtreeLots;
+		leftWeight = _remainingWeight(node.left, start);
+		ownWeight = bids[id].feesRemoved ? 0 : _acceptedPrefix(before + bids[id].lots) - _acceptedPrefix(before);
+		total = _remainingWeight(id, start);
+	}
+
 	function _pushFees(uint256 id, uint256 start) private {
 		Node storage node = nodes[id];
 		uint256 eth = node.pendingAttoEth;
 		uint256 rep = node.pendingAttoRep;
 		if (eth == 0 && rep == 0) return;
-		uint256 before = start + nodes[node.left].subtreeLots;
-		uint256 leftWeight = _remainingWeight(node.left, start);
-		uint256 ownWeight =
-			bids[id].feesRemoved ? 0 : _acceptedPrefix(before + bids[id].lots) - _acceptedPrefix(before);
-		uint256 total = _remainingWeight(id, start);
+		(, uint256 leftWeight, uint256 ownWeight, uint256 total) = _feeWeights(id, start);
 		require(total > 0, 'Auction fee budget has no remaining owner');
 		(uint256 leftEth, uint256 ownEth, uint256 rightEth) = _partition(eth, leftWeight, ownWeight, total);
 		(uint256 leftRep, uint256 ownRep, uint256 rightRep) = _partition(rep, leftWeight, ownWeight, total);

@@ -49,8 +49,9 @@
     parentDepositIndex, cumulativeAmountAttoRep, sourceNodeId))
 parentHash(left, right) = keccak256(abi.encodePacked(left, right))
 
-// peaks[0..peakCount-1] are the occupied peaks in ascending height order
-bagPeaks(peaks, peakCount):
+// peaks are the occupied peaks in ascending height order
+bagPeaks(peaks):
+    peakCount = length(peaks)
     if peakCount == 0: return bytes32(0)
     root = peaks[peakCount - 1]
     for i = peakCount - 1 down to 1:

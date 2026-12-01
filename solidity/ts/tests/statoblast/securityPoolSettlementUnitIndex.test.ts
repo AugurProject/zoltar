@@ -6,6 +6,7 @@ import { useIsolatedAnvilNode } from '../../testSupport/simulator/useIsolatedAnv
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
 import { setupTestAccounts } from '../../testSupport/simulator/utils/utilities'
+import { createBookWithFees, createChildBookWithSourceFees } from './settlementBookFees'
 
 const scale = 1_000_000_000n
 
@@ -23,7 +24,7 @@ describe('Statoblast: settlement cash per claim unit', () => {
 		const receipt = await client.waitForTransactionReceipt({ hash: await client.sendTransaction({ data: encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [client.account.address, 1n, 1n] }) }) })
 		if (receipt.contractAddress === undefined) throw new Error('Settlement unit-index ledger missing')
 		address = receipt.contractAddress
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'createBook', args: [0] }))
+		await createBookWithFees(client, address, 0)
 		for (let question = 1n; question <= 20n; question++) {
 			await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [1n, question, 10n, 0n, 0] }))
 			await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [1n, question, 9n * scale, 1, 0] }))
@@ -71,19 +72,19 @@ describe('Statoblast: settlement cash per claim unit', () => {
 	})
 	test('fork cash targets preserve an inflated source value and an earlier impairment', async () => {
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'sealForFork', args: [1n, 1] }))
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'createChildBook', args: [1n, 20n, 0n] }))
+		await createChildBookWithSourceFees(client, address, 1n, 20n, 0n)
 		expect(await client.readContract({ ...target(), functionName: 'quoteMint', args: [2n, 100n, 1n] })).toBe(1n)
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'createChildBook', args: [1n, 10n, 0n] }))
+		await createChildBookWithSourceFees(client, address, 1n, 10n, 0n)
 		await expect(client.readContract({ ...target(), functionName: 'quoteMint', args: [3n, 100n, 1n] })).rejects.toThrow('Settlement in runoff')
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'sealForFork', args: [3n, 1] }))
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'createChildBook', args: [3n, 10n, 0n] }))
+		await createChildBookWithSourceFees(client, address, 3n, 10n, 0n)
 		await expect(client.readContract({ ...target(), functionName: 'quoteMint', args: [4n, 100n, 1n] })).rejects.toThrow('Settlement in runoff')
 	})
 
 	test('positive-fee purchases reject an index that cannot represent their cash APR accurately', async () => {
 		const validationAbi = parseAbi(['function validateMintFeePrecision(uint64 bookId,uint256 questionId,uint256 cash,uint256 annualFeeBps) view'])
 		const principal = 10n ** 18n
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'createBook', args: [0] }))
+		await createBookWithFees(client, address, 0)
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [2n, 1n, principal, 0n, 0] }))
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [2n, 1n, (principal - 2n) * scale, 1, 0] }))
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'freezeMatured', args: [2n, 1] }))
@@ -107,7 +108,7 @@ describe('Statoblast: settlement cash per claim unit', () => {
 	})
 
 	test('redemptions keep pending fee cash out of the claim price', async () => {
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'createBook', args: [0] }))
+		await createBookWithFees(client, address, 0)
 		for (const question of [1n, 2n]) {
 			await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [2n, question, 100n, 0n, 0] }))
 			await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [2n, question, 300_000_000n, 100, 0] }))
@@ -134,7 +135,7 @@ describe('Statoblast: settlement cash per claim unit', () => {
 
 	test('an emptied indexed child accepts a fresh deposit without becoming underfunded', async () => {
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'sealForFork', args: [1n, 1] }))
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'createChildBook', args: [1n, 20n, 0n] }))
+		await createChildBookWithSourceFees(client, address, 1n, 20n, 0n)
 		for (let question = 1n; question <= 20n; question++) await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'redeem', args: [2n, question, 1n, 1] }))
 		expect((await client.readContract({ ...target(), functionName: 'totals', args: [2n] })).slice(0, 2)).toEqual([0n, 0n])
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [2n, 100n, 4n, 0n, 1] }))
