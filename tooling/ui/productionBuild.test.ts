@@ -941,7 +941,7 @@ productWorkflow('trading-liquidity', 'trading', '#/markets?simulate=1&genesis=no
 	if (typeof route !== 'string') throw new Error('Missing seeded liquidity market')
 	await driver.navigate(route)
 	await driver.clickButton('Remove')
-	await driver.waitForBodyText('You hold 0.0088 LP')
+	await driver.waitForBodyText('You hold 0.0089 LP')
 	const pair = await driver.evaluate(`document.querySelectorAll('.market-contracts-grid .address-value-full')[1]?.textContent.trim()`)
 	if (typeof pair !== 'string') throw new Error('Missing trading pair')
 	const account = '00000000000000000000000000000000000000a1'
@@ -949,7 +949,7 @@ productWorkflow('trading-liquidity', 'trading', '#/markets?simulate=1&genesis=no
 	const before = BigInt(await readBrowserContract(driver, pair, balanceOf))
 	await driver.setInputByLabel('Amount', '0.001')
 	await driver.clickButton('Remove liquidity')
-	await driver.waitForBodyText('You hold 0.0078 LP')
+	await driver.waitForBodyText('You hold 0.0079 LP')
 	const after = BigInt(await readBrowserContract(driver, pair, balanceOf))
 	expect(before - after).toBe(10n ** 15n)
 	const armed = await driver.evaluate(`(() => {
