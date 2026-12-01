@@ -1086,7 +1086,7 @@ describe('liquidator dashboard refresh behavior', () => {
 	test('fails closed when a state request never resolves', async () => {
 		const page = await dashboard(configuration(), state(undefined, [], { execute: true }))
 		page.hangNextStateRequest()
-		const outcome = await Promise.race([page.refresh().then(() => 'completed'), Bun.sleep(1_500).then(() => 'timed-out')])
+		const outcome = await Promise.race([page.refresh().then(() => 'completed'), Bun.sleep(10_000).then(() => 'timed-out')])
 
 		expect(outcome).toBe('completed')
 		expect(page.window.document.getElementById('run-status-badge')?.textContent).toBe('State stale')

@@ -1,5 +1,5 @@
 import { expect } from 'bun:test'
-import { walletAddress } from './dashboard-harness.ts'
+import { refreshDashboard, walletAddress } from './dashboard-harness.ts'
 import { pausedWorkflowRenderingState, rpcSecret } from './dashboard-workflow-fixtures.ts'
 import type { WorkflowRecoveryContext, WorkflowViewport } from './workflow-recovery-harness.ts'
 
@@ -55,8 +55,8 @@ export async function verifySettingsConnectivityAndSigner(context: WorkflowRecov
 		quorum.dispatchEvent(new InputEvent('input', { bubbles: true }))
 		return true
 	})()`)
-	await cdp.evaluate("window.dispatchEvent(new Event('focus'))")
-	await waitFor("document.querySelector('#rpc-health-retry-button')?.disabled === false && document.querySelector('#rpc-quorum')?.value === '1'", `${viewport.label} RPC quorum draft was not preserved across a same-revision refresh`)
+	await refreshDashboard(cdp, () => fixture.configurationRequests, `${viewport.label} same-revision refresh did not settle`)
+	await waitFor("document.querySelector('#rpc-quorum')?.value === '1'", `${viewport.label} RPC quorum draft was not preserved across a same-revision refresh`)
 	await cdp.evaluate("document.querySelector('#discard-connectivity')?.click()")
 	await waitFor("document.querySelector('#rpc-quorum')?.value === '2'", `${viewport.label} discarded RPC quorum draft did not restore the current configuration`)
 	await cdp.evaluate(`(() => {
@@ -69,9 +69,7 @@ export async function verifySettingsConnectivityAndSigner(context: WorkflowRecov
 	})()`)
 	// A revision bump that leaves the saved endpoint set untouched (a pause, another panel's save) carries the draft over.
 	fixture.configurationRevision = `${viewport.nextConfigurationRevision}-unrelated`
-	await cdp.evaluate("window.dispatchEvent(new Event('focus'))")
-	await waitFor("document.querySelector('#rpc-health-retry-button')?.disabled === false", `${viewport.label} dashboard did not refresh after an unrelated configuration change`)
-	await Bun.sleep(100)
+	await refreshDashboard(cdp, () => fixture.configurationRequests, `${viewport.label} dashboard did not refresh after an unrelated configuration change`)
 	expect(await cdp.evaluate("({ read: document.querySelector('#read-rpc-url')?.value, saveDisabled: document.querySelector('#save-connectivity')?.matches(':disabled'), blocked: document.querySelector('#connectivity-status')?.textContent?.startsWith('Configuration changed elsewhere') })")).toEqual({
 		read: 'http://stale-draft.example',
 		saveDisabled: false,

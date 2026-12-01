@@ -1400,41 +1400,41 @@ describe('OpenOracleSection route create view', () => {
 	})
 
 	test('uses the chain clock for the live settlement countdown', async () => {
-		const reportProps = createOpenOracleSectionProps({
-			activeView: 'selected-report',
-			openOracleForm: { ...getDefaultOpenOracleFormState(), reportId: '7' },
-			openOracleReportDetails: createOpenOracleReportDetails({ currentReporter: '0x3000000000000000000000000000000000000000', currentTime: 105n, disputeDelay: 0n, reportTimestamp: 100n, settlementTime: 2n, timeType: true }),
-			openOracleReportLookupState: 'ready',
+		// A fake clock moves the one-second countdown exactly one tick per step. With real sleeps, a loaded
+		// runner could stretch the first wait past two ticks and skip straight to "Ready to settle".
+		await withFakeClock(async clock => {
+			const reportProps = createOpenOracleSectionProps({
+				activeView: 'selected-report',
+				openOracleForm: { ...getDefaultOpenOracleFormState(), reportId: '7' },
+				openOracleReportDetails: createOpenOracleReportDetails({ currentReporter: '0x3000000000000000000000000000000000000000', currentTime: 105n, disputeDelay: 0n, reportTimestamp: 100n, settlementTime: 2n, timeType: true }),
+				openOracleReportLookupState: 'ready',
+			})
+			const renderedComponent = await renderIntoDocument(
+				<ChainTimestampContext.Provider value={100n}>
+					<section aria-label='OpenOracle report'>
+						<OpenOracleSection {...reportProps} />
+					</section>
+				</ChainTimestampContext.Provider>,
+			)
+			cleanupRenderedComponent = renderedComponent.cleanup
+			const surfaces = ['OpenOracle report'].map(name => within(document.body).getByRole('region', { name }))
+			for (const surface of surfaces) {
+				expect(within(surface).getByText('Can settle in 2s')).not.toBeNull()
+				expect(within(surface).getByText('Dispute window closing')).not.toBeNull()
+				expectTransactionButtonDisabled(surface, 'Settle report')
+			}
+			await clock.advance(1000)
+			for (const surface of surfaces) {
+				expect(within(surface).getByText('Can settle in 1s')).not.toBeNull()
+				expectTransactionButtonDisabled(surface, 'Settle report')
+			}
+			await clock.advance(1000)
+			for (const surface of surfaces) {
+				expect(within(surface).queryByText('Can settle in 1s')).toBeNull()
+				expect(within(surface).getByText('Ready to settle')).not.toBeNull()
+				expectTransactionButtonEnabled(surface, 'Settle report')
+			}
 		})
-		const renderedComponent = await renderIntoDocument(
-			<ChainTimestampContext.Provider value={100n}>
-				<section aria-label='OpenOracle report'>
-					<OpenOracleSection {...reportProps} />
-				</section>
-			</ChainTimestampContext.Provider>,
-		)
-		cleanupRenderedComponent = renderedComponent.cleanup
-		const surfaces = ['OpenOracle report'].map(name => within(document.body).getByRole('region', { name }))
-		for (const surface of surfaces) {
-			expect(within(surface).getByText('Can settle in 2s')).not.toBeNull()
-			expect(within(surface).getByText('Dispute window closing')).not.toBeNull()
-			expectTransactionButtonDisabled(surface, 'Settle report')
-		}
-		await act(async () => {
-			await new Promise(resolve => setTimeout(resolve, 1150))
-		})
-		for (const surface of surfaces) {
-			expect(within(surface).getByText('Can settle in 1s')).not.toBeNull()
-			expectTransactionButtonDisabled(surface, 'Settle report')
-		}
-		await act(async () => {
-			await new Promise(resolve => setTimeout(resolve, 1150))
-		})
-		for (const surface of surfaces) {
-			expect(within(surface).queryByText('Can settle in 1s')).toBeNull()
-			expect(within(surface).getByText('Ready to settle')).not.toBeNull()
-			expectTransactionButtonEnabled(surface, 'Settle report')
-		}
 	})
 
 	test('counts down to settlement and enables the report action at zero', async () => {

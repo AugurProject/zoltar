@@ -406,12 +406,10 @@ describe('live workflow safety boundary', () => {
 				amountInput.value = value
 				amountInput.dispatchEvent(new Event('input', { bubbles: true }))
 			})
-			await act(async () => {
-				await Bun.sleep(300)
-			})
+			// The ticket debounces the typed amount; the entry estimate appears once it settles.
+			await waitForDom(() => document.querySelector('.transaction-review-primary') !== null, `entry estimate for ${value}`)
 		}
 		await typeAmount('0.01')
-		await waitForDom(() => document.querySelector('.transaction-review-primary') !== null, 'entry estimate')
 		expect(buttonByLabel('Buy Yes').classList.contains('tx-action-button')).toBeTrue()
 		expect(hasButton('Preview trade')).toBeFalse()
 		deferPositionBroadcast = true

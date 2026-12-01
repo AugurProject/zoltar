@@ -5,11 +5,10 @@ import { act } from 'preact/test-utils'
 import { render, type ComponentChildren } from 'preact'
 import { installDomTestLifecycle } from '@zoltar/ui-core-shared/tests/testUtils/domTestLifecycle.js'
 import { renderIntoDocument } from '@zoltar/ui-core-shared/tests/testUtils/renderIntoDocument.js'
+import { withFakeClock } from '@zoltar/ui-core-shared/tests/testUtils/fakeClock.js'
 import type { LiveMarket } from '../../protocol/live.js'
 import { LiveLiquidityControls, type LiveLiquidityServices } from '../../features/LiveLiquidityControls.js'
 import { useLiquidityWorkflowController } from '../../features/live/useLiquidityWorkflowController.js'
-// Wait past the former quote debounce to catch accidental background requests.
-const QUOTE_SETTLE_MILLISECONDS = 400
 import { DEFAULT_TRADE_SETTINGS } from '../../lib/tradeSettings.js'
 import { createDeferred } from '@zoltar/ui-core-shared/tests/testUtils/deferred.js'
 import { deploymentConfigurationFixture } from '../support/deploymentConfigurationFixture.js'
@@ -71,11 +70,12 @@ async function flush() {
 	})
 }
 
-// Waits long enough to detect a regression to automatic quoting.
-async function settleQuote() {
-	await act(async () => {
-		await Bun.sleep(QUOTE_SETTLE_MILLISECONDS)
-	})
+// Longer than the former quote debounce, so a regression to automatic, timer-started quoting would have sent its request.
+const QUOTE_SETTLE_MILLISECONDS = 400
+
+/** Advances the fake clock past the former quote debounce and settles any request a timer started. */
+async function settleQuote(clock: Readonly<{ advance: (milliseconds: number) => Promise<void> }>) {
+	await clock.advance(QUOTE_SETTLE_MILLISECONDS)
 	await flush()
 }
 
@@ -113,7 +113,7 @@ describe('liquidity workflow controller state', () => {
 			await act(() => {
 				controller?.updateAmount('0.01')
 			})
-			await settleQuote()
+			await flush()
 			expect(controller?.estimate?.operation).toBe('initialize')
 			await act(async () => {
 				await controller?.submit()
@@ -295,49 +295,51 @@ describe('liquidity workflow controller state', () => {
 	})
 
 	test('updates previews immediately as inputs and reserves change without wallet reads', async () => {
-		let requests = 0
-		const walletClient = createWalletClient({
-			account,
-			transport: custom({
-				request: async () => {
-					requests++
-					throw new Error('Unexpected read')
-				},
-			}),
+		await withFakeClock(async clock => {
+			let requests = 0
+			const walletClient = createWalletClient({
+				account,
+				transport: custom({
+					request: async () => {
+						requests++
+						throw new Error('Unexpected read')
+					},
+				}),
+			})
+			const services: LiveLiquidityServices = { submitFreshLiquidity: async () => transactionHash }
+			let controller: Controller | undefined
+			const onController = (next: Controller) => {
+				controller = next
+			}
+			const onLockChange = () => undefined
+			const scaledMarket = { ...market, yesReserve: 10n ** 18n, noReserve: 2n * 10n ** 18n, lpTotalSupply: 10n ** 18n }
+			const rendered = await renderIntoDocument(controllerProbe(walletClient, services, onController, onLockChange, scaledMarket))
+			try {
+				await act(() => {
+					controller?.updateAmount('0.01')
+				})
+				expect(controller?.estimate).toMatchObject({ operation: 'add', amount: 10n ** 16n, liquidity: 5n * 10n ** 15n })
+				await act(() => {
+					controller?.updateAmount('0.02')
+				})
+				expect(controller?.estimate).toMatchObject({ amount: 2n * 10n ** 16n, liquidity: 10n ** 16n })
+				await act(() => {
+					controller?.selectOperation('remove')
+				})
+				await act(() => {
+					controller?.updateAmount('0.01')
+				})
+				expect(controller?.estimate).toMatchObject({ operation: 'remove', yesOut: 10n ** 16n, noOut: 2n * 10n ** 16n })
+				await act(() => {
+					render(controllerProbe(walletClient, services, onController, onLockChange, { ...scaledMarket, noReserve: 3n * 10n ** 18n }), rendered.container)
+				})
+				expect(controller?.estimate).toMatchObject({ yesOut: 10n ** 16n, noOut: 3n * 10n ** 16n })
+				await settleQuote(clock)
+				expect(requests).toBe(0)
+			} finally {
+				await rendered.cleanup()
+			}
 		})
-		const services: LiveLiquidityServices = { submitFreshLiquidity: async () => transactionHash }
-		let controller: Controller | undefined
-		const onController = (next: Controller) => {
-			controller = next
-		}
-		const onLockChange = () => undefined
-		const scaledMarket = { ...market, yesReserve: 10n ** 18n, noReserve: 2n * 10n ** 18n, lpTotalSupply: 10n ** 18n }
-		const rendered = await renderIntoDocument(controllerProbe(walletClient, services, onController, onLockChange, scaledMarket))
-		try {
-			await act(() => {
-				controller?.updateAmount('0.01')
-			})
-			expect(controller?.estimate).toMatchObject({ operation: 'add', amount: 10n ** 16n, liquidity: 5n * 10n ** 15n })
-			await act(() => {
-				controller?.updateAmount('0.02')
-			})
-			expect(controller?.estimate).toMatchObject({ amount: 2n * 10n ** 16n, liquidity: 10n ** 16n })
-			await act(() => {
-				controller?.selectOperation('remove')
-			})
-			await act(() => {
-				controller?.updateAmount('0.01')
-			})
-			expect(controller?.estimate).toMatchObject({ operation: 'remove', yesOut: 10n ** 16n, noOut: 2n * 10n ** 16n })
-			await act(() => {
-				render(controllerProbe(walletClient, services, onController, onLockChange, { ...scaledMarket, noReserve: 3n * 10n ** 18n }), rendered.container)
-			})
-			expect(controller?.estimate).toMatchObject({ yesOut: 10n ** 16n, noOut: 3n * 10n ** 16n })
-			await settleQuote()
-			expect(requests).toBe(0)
-		} finally {
-			await rendered.cleanup()
-		}
 	})
 
 	test('retains the market lock when its tab unmounts during wallet approval', async () => {
@@ -367,7 +369,7 @@ describe('liquidity workflow controller state', () => {
 		await act(() => {
 			controller?.updateAmount('0.01')
 		})
-		await settleQuote()
+		await flush()
 		const submission = controller?.submit()
 		await signatureRequested.promise
 		await rendered.cleanup()
@@ -402,7 +404,7 @@ describe('liquidity workflow controller state', () => {
 		await act(() => {
 			controller?.updateAmount('0.01')
 		})
-		await settleQuote()
+		await flush()
 		const submission = controller?.submit()
 		await flush()
 		await act(async () => {
@@ -513,43 +515,45 @@ describe('liquidity workflow controller state', () => {
 	})
 
 	test('keeps the local preview after a failed validation without requesting background quotes', async () => {
-		const walletClient = createWalletClient({ account, transport: custom({ request: async () => undefined }) })
-		let submissions = 0
-		const services: LiveLiquidityServices = {
-			submitFreshLiquidity: async () => {
-				submissions++
-				throw new Error('Refreshed estimate no longer satisfies the approved minimum LP tokens')
-			},
-		}
-		let controller: Controller | undefined
-		const rendered = await renderIntoDocument(
-			controllerProbe(
-				walletClient,
-				services,
-				value => {
-					controller = value
+		await withFakeClock(async clock => {
+			const walletClient = createWalletClient({ account, transport: custom({ request: async () => undefined }) })
+			let submissions = 0
+			const services: LiveLiquidityServices = {
+				submitFreshLiquidity: async () => {
+					submissions++
+					throw new Error('Refreshed estimate no longer satisfies the approved minimum LP tokens')
 				},
-				() => undefined,
-			),
-		)
-		try {
-			await act(() => {
-				controller?.updateAmount('0.01')
-			})
-			await act(async () => {
-				await controller?.submit()
-			})
-			expect(controller?.transaction.state).toBe('error')
-			expect(controller?.transaction.error).toContain('The price moved past your slippage limit.')
-			expect(controller?.estimate?.amount).toBe(10n ** 16n)
-			await settleQuote()
-			expect(submissions).toBe(1)
-			await act(async () => {
-				await controller?.submit()
-			})
-			expect(submissions).toBe(2)
-		} finally {
-			await rendered.cleanup()
-		}
+			}
+			let controller: Controller | undefined
+			const rendered = await renderIntoDocument(
+				controllerProbe(
+					walletClient,
+					services,
+					value => {
+						controller = value
+					},
+					() => undefined,
+				),
+			)
+			try {
+				await act(() => {
+					controller?.updateAmount('0.01')
+				})
+				await act(async () => {
+					await controller?.submit()
+				})
+				expect(controller?.transaction.state).toBe('error')
+				expect(controller?.transaction.error).toContain('The price moved past your slippage limit.')
+				expect(controller?.estimate?.amount).toBe(10n ** 16n)
+				await settleQuote(clock)
+				expect(submissions).toBe(1)
+				await act(async () => {
+					await controller?.submit()
+				})
+				expect(submissions).toBe(2)
+			} finally {
+				await rendered.cleanup()
+			}
+		})
 	})
 })
