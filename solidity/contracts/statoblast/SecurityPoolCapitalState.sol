@@ -69,7 +69,9 @@ abstract contract SecurityPoolCapitalState {
 	event CommitmentCured(uint96 indexed positionId, uint256 removedCommitment);
 	event CommitmentTakenOver(uint96 indexed sourceId, uint96 indexed receiverId, uint256 commitment, uint256 takeoverRewardAttoRep);
 	SecurityPoolCommitmentIndex public commitmentIndex;
+	/// @dev Purchase fees and resolution fees vest over their own periods.
 	ICapitalFeeStreams public feeStreams;
+	ICapitalFeeStreams public resolutionFeeStreams;
 	address public services;
 	address public forkAuthority;
 	uint256 public acceptedPrice;

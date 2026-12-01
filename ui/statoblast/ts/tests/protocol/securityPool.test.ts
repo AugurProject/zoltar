@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { boundCloneRuntimeCode } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import { loadSecurityPoolAccount, loadSecurityPoolSetup, verifyRuntimeCode } from '@zoltar/ui-statoblast-shared/protocol/securityPool.js'
 import { capitalClient, modules } from '../features/security-pools/capitalClient.js'
 import { capitalSnapshot, owner, securityPool, capital, index } from '../features/security-pools/capitalFixture.js'
@@ -6,7 +7,8 @@ test('custody authentication and bounded accounting pin every read to one mined 
 	const fixture = capitalClient(capitalSnapshot({ questionCount: 10_000n }))
 	const snapshot = await loadSecurityPoolAccount(fixture.client, securityPool, owner, 0n)
 	expect(snapshot.positions).toHaveLength(1)
-	expect(fixture.reads.filter(read => read.name === 'capitalLedger' && read.args === undefined)).toHaveLength(2)
+	// The capacity index and both fee streams each name their capital ledger.
+	expect(fixture.reads.filter(read => read.name === 'capitalLedger' && read.args === undefined)).toHaveLength(3)
 	expect(snapshot.questions).toHaveLength(64)
 	expect(new Set(fixture.reads.map(read => read.blockNumber))).toEqual(new Set([10n]))
 	expect(fixture.reads.length).toBeLessThan(86)
@@ -83,16 +85,18 @@ test('capital accounting must use the pool operations contract', async () => {
 	await expect(loadSecurityPoolAccount(fixture.client, securityPool, owner, 0n)).rejects.toThrow('The capital contract is linked to a different pool operations contract')
 })
 
-for (const [module, label] of [
-	[modules.services, 'pool operations contract'],
-	[modules.premium, 'reporting fees contract'],
-] as const) {
-	test(`unrecognized ${label} code blocks security pool approval`, async () => {
-		const fixture = capitalClient()
-		fixture.codes.set(module, '0x6000')
-		await expect(loadSecurityPoolAccount(fixture.client, securityPool, owner, 0n)).rejects.toThrow(`Could not verify the ${label} code.`)
-	})
-}
+test('unrecognized pool operations contract code blocks security pool approval', async () => {
+	const fixture = capitalClient()
+	fixture.codes.set(modules.services, '0x6000')
+	await expect(loadSecurityPoolAccount(fixture.client, securityPool, owner, 0n)).rejects.toThrow('Could not verify the pool operations contract code.')
+})
+test('a resolution fee stream that is not a fee stream bound to this capital ledger blocks security pool approval', async () => {
+	const fixture = capitalClient()
+	fixture.codes.set(modules.resolutionFees, boundCloneRuntimeCode(modules.feesImplementation, index))
+	await expect(loadSecurityPoolAccount(fixture.client, securityPool, owner, 0n)).rejects.toThrow('Could not verify the code or linked addresses for the resolution fees contract.')
+	fixture.codes.set(modules.resolutionFees, boundCloneRuntimeCode(modules.indexImplementation, capital))
+	await expect(loadSecurityPoolAccount(fixture.client, securityPool, owner, 0n)).rejects.toThrow('Could not verify the resolution fees contract code.')
+})
 test('runtime masking requires repeated immutable instances to agree', () => {
 	const refs = {
 		'1': [

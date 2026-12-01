@@ -246,7 +246,7 @@ describe('audit fuzz: settlement custody holds exactly what the book owes', () =
 					problem = await attempt(`replaceFeeStream u${universe.id} q${question} rate ${rate} ts ${ts}`, encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'replaceFeeStream', args: [poolAddress, rate, clock + random.pick([1, 5, 60, 5_000, 300_000]), ts] }))
 				} else if (choice < 64) {
 					const finalAfter = random.pick([0, 0, ts, ts + 1, ts + 5, ts + 1_000, ts + RESPONSE, ts + 300_000])
-					problem = await attempt(`scheduleFinality u${universe.id} q${question} finalAfter ${finalAfter} ts ${ts} (frozen ${frozenBookId})`, encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'scheduleFinality', args: [poolAddress, finalAfter, ts] }))
+					problem = await attempt(`scheduleFinality u${universe.id} q${question} finalAfter ${finalAfter} ts ${ts} (frozen ${frozenBookId})`, encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'scheduleFinality', args: [poolAddress, finalAfter, ts, 0n] }))
 				} else if (choice < 74) problem = await attempt(`checkpointUniverse u${universe.id} ts ${ts}`, encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'checkpointUniverse', args: [universe.id, ts] }))
 				else if (choice < 80) problem = await attempt(`checkpointQuestion u${universe.id} q${question} ts ${ts}`, encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'checkpointQuestion', args: [poolAddress, ts] }))
 				else if (choice < 88) problem = await attempt(`setFeesEnabled u${universe.id} ${!book.enabled} ts ${ts}`, encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'setFeesEnabled', args: [universe.id, !book.enabled || random.int(3) === 0, ts] }))

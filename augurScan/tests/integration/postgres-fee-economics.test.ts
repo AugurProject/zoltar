@@ -17,7 +17,6 @@ const ledger = address('1')
 const childLedger = address('2')
 const securityPool = address('3')
 const book = address('4')
-const services = address('5')
 const owner = address('a')
 const usdc = { address: lower(address('9')), symbol: 'USDC', decimals: 6 }
 
@@ -33,7 +32,7 @@ const event = (blockNumber: number, logIndex: number, emitter: StoredLog['addres
 	decoded: { status: 'decoded', name, summary: name, arguments: argumentsValue },
 })
 
-const fees = (bookId: string) => ({ annualFeeBps: '200', purchaseFeeBps: '30', settlementBook: lower(book), bookId, services: lower(services), vestingOutstandingAttoEth: '700' })
+const fees = (bookId: string) => ({ annualFeeBps: '200', purchaseFeePeriod: '86400', resolutionFeePeriod: '259200', settlementBook: lower(book), bookId, vestingOutstandingAttoEth: '700', resolutionVestingOutstandingAttoEth: '50' })
 
 test.skipIf(url === undefined)('fee economics sum each universe own book, purchases, claims and burns', async () => {
 	if (url === undefined) throw new Error('POSTGRES_TEST_URL is required')
@@ -50,14 +49,13 @@ test.skipIf(url === undefined)('fee economics sum each universe own book, purcha
 		const snapshot = async (identity: string, blockNumber: number, readResult: Record<string, unknown>) =>
 			await connection`INSERT INTO entity_state_snapshots (chain_id, entity_type, entity_identity, block_number, block_hash, block_timestamp, source_method, read_status, read_result, canonical)
 				VALUES (${chainId}, 'capital-ledger', ${identity}, ${blockNumber}, ${blockHash(blockNumber)}, now(), 'augurscan.capital-ledger-state.v1', 'success', ${JSON.stringify(readResult)}::text::jsonb, true)`
-		// Both universes share one security pool, one settlement book contract and one services contract; each owns a numbered book.
+		// Both universes share one security pool and one settlement book contract; each owns a numbered book.
 		await snapshot(lower(ledger), 1, { securityPool: lower(securityPool), universeId: '0', collateral: usdc, fees: fees('1') })
 		await snapshot(lower(ledger), 3, { securityPool: lower(securityPool), universeId: '0', collateral: usdc, fees: fees('1') })
 		await snapshot(lower(childLedger), 3, { securityPool: lower(securityPool), universeId: '7', collateral: usdc, feeReadError: 'execution reverted' })
 
 		const events: readonly StoredLog[] = [
 			event(1, 0, securityPool, 'CompleteSetsFunded', { universeId: '0', questionId: '42', recipient: owner, cashAttoEth: '1000', shares: '1000', purchaseFeeAttoEth: '30' }),
-			event(1, 1, services, 'PremiumFunded', { universeId: '0', questionId: '42', amountAttoEth: '4', units: '4' }),
 			event(1, 2, book, 'FeeStreamReplaced', { bookId: '1', questionId: '42', rateAttoEthPerSecond: '2', end: '1800000000' }),
 			event(2, 0, book, 'AggregateFeesAccrued', { bookId: '1', securityPoolTimestamp: '100', cashAttoEth: '11' }),
 			event(2, 1, book, 'AggregateFeesAccrued', { bookId: '1', securityPoolTimestamp: '200', cashAttoEth: '9' }),
@@ -67,7 +65,6 @@ test.skipIf(url === undefined)('fee economics sum each universe own book, purcha
 			event(2, 4, securityPool, 'CompleteSetsFunded', { universeId: '7', questionId: '42', recipient: owner, cashAttoEth: '500', shares: '500', purchaseFeeAttoEth: '99' }),
 			event(2, 5, book, 'AggregateFeesAccrued', { bookId: '2', securityPoolTimestamp: '200', cashAttoEth: '77' }),
 			event(2, 6, childLedger, 'EarningsClaimed', { owner, ethAmount: '55', repAmount: '5' }),
-			event(2, 7, services, 'PremiumFunded', { universeId: '7', questionId: '42', amountAttoEth: '8', units: '8' }),
 			// A later replacement is the question's current stream; another question has ended its stream.
 			event(3, 0, book, 'FeeStreamReplaced', { bookId: '1', questionId: '42', rateAttoEthPerSecond: '3', end: '1900000000' }),
 			event(3, 1, book, 'FeeStreamReplaced', { bookId: '1', questionId: '43', rateAttoEthPerSecond: '0', end: '0' }),
@@ -89,7 +86,6 @@ test.skipIf(url === undefined)('fee economics sum each universe own book, purcha
 			purchase_fees_atto_eth: '30',
 			purchase_cash_atto_eth: '1000',
 			purchase_count: 1,
-			premium_funded_atto_eth: '4',
 			claimed_atto_eth: '15',
 			claimed_atto_rep: '2',
 			claim_count: 1,
@@ -97,9 +93,9 @@ test.skipIf(url === undefined)('fee economics sum each universe own book, purcha
 			burned_atto_rep: '0',
 			burn_count: 1,
 		})
-		// No read has ever carried the child's book or services contract, so its accrual and premium have no source and are
-		// left out, not reported as zero; ledger and security pool events still count.
-		expect(rows[1]).toMatchObject({ ledger_address: lower(childLedger), universe_id: '7', fees: null, fee_read_error: 'execution reverted', accrued_atto_eth: null, accrual_count: null, premium_funded_atto_eth: null, purchase_fees_atto_eth: '99', claimed_atto_eth: '55', claimed_atto_rep: '5', burn_count: 0 })
+		// No read has ever carried the child's book, so its accrual has no source and is left out, not reported as zero;
+		// ledger and security pool events still count.
+		expect(rows[1]).toMatchObject({ ledger_address: lower(childLedger), universe_id: '7', fees: null, fee_read_error: 'execution reverted', accrued_atto_eth: null, accrual_count: null, purchase_fees_atto_eth: '99', claimed_atto_eth: '55', claimed_atto_rep: '5', burn_count: 0 })
 		// At block 2 the third accrual has not happened.
 		expect((await feeEconomicsRows(connection, chainId, '2'))[0]).toMatchObject({ accrued_atto_eth: '20', accrual_count: 2 })
 		expect(await feeEconomicsRows(connection, chainId, '0')).toEqual([])
@@ -117,13 +113,12 @@ test.skipIf(url === undefined)('fee economics sum each universe own book, purcha
 			return response
 		}
 		const body = (await (await api(`/api/v1/state/fees?chainId=${chainId}&limit=1`)).json()) as { data: { universes: Record<string, unknown>[]; questionStreams: { items: Record<string, unknown>[]; truncated: boolean } } }
-		// The purchase fee funds the resolution premium first; the rest funds the underwriters' vesting stream.
-		expect(body.data.universes[0]).toMatchObject({ universe_id: '0', purchase_fees_atto_eth: '30', premium_funded_atto_eth: '4', earnings_funded_atto_eth: '26', accrued_atto_eth: '25' })
+		// The whole purchase fee funds the underwriters' vesting stream, so no separate owners' share is derived from it.
+		expect(body.data.universes[0]).toMatchObject({ universe_id: '0', purchase_fees_atto_eth: '30', accrued_atto_eth: '25' })
+		expect(body.data.universes[0]).not.toHaveProperty('earnings_funded_atto_eth')
+		expect(body.data.universes[0]).not.toHaveProperty('premium_funded_atto_eth')
 		expect(body.data.universes[1]).toMatchObject({ universe_id: '7', fee_read_error: 'execution reverted' })
 		expect(body.data.universes[1]).not.toHaveProperty('fees')
-		// The owners' share of the purchase fee is not derived from an unknown premium.
-		expect(body.data.universes[1]).not.toHaveProperty('earnings_funded_atto_eth')
-		expect(body.data.universes[1]?.['premium_funded_atto_eth']).toBeNull()
 		expect(body.data.questionStreams).toMatchObject({ truncated: true, items: [{ question_id: '43', rate_claim_units_per_year: '0' }] })
 		const full = (await (await api(`/api/v1/state/fees?chainId=${chainId}`)).json()) as typeof body
 		// Internal claim units annualized over 365 days; these are not raw collateral amounts.
@@ -131,10 +126,10 @@ test.skipIf(url === undefined)('fee economics sum each universe own book, purcha
 		expect(full.data.questionStreams.items[1]).not.toHaveProperty('rate_atto_eth_per_second')
 		expect(full.data.questionStreams.items[1]).not.toHaveProperty('rate_atto_eth_per_year')
 		expect(((await (await api(`/api/v1/state/fees?chainId=${chainId}&atBlock=2`)).json()) as typeof body).data.universes[0]).toMatchObject({ accrued_atto_eth: '20' })
-		// The origin's latest fee read fails. Its book and services contract are known from the earlier read, so its totals stand.
+		// The origin's latest fee read fails. Its book is known from the earlier read, so its totals stand.
 		await connection`INSERT INTO blocks (chain_id, number, hash, parent_hash, canonical, timestamp) VALUES (${chainId}, 4, ${blockHash(4)}, ${zeroHash}, true, now())`
 		await snapshot(lower(ledger), 4, { securityPool: lower(securityPool), universeId: '0', collateral: usdc, feeReadError: 'fee streams unavailable' })
-		expect((await feeEconomicsRows(connection, chainId, '4'))[0]).toMatchObject({ fees: null, fee_read_error: 'fee streams unavailable', accrued_atto_eth: '25', premium_funded_atto_eth: '4', purchase_fees_atto_eth: '30' })
+		expect((await feeEconomicsRows(connection, chainId, '4'))[0]).toMatchObject({ fees: null, fee_read_error: 'fee streams unavailable', accrued_atto_eth: '25', purchase_fees_atto_eth: '30' })
 		expect(await questionFeeStreamRows(connection, chainId, '4', 10)).toHaveLength(2)
 		// A question created after the snapshot block lends no title to an earlier snapshot.
 		expect((await questionFeeStreamRows(connection, chainId, '3', 10))[1]).toMatchObject({ question_title: 'Will it rain?' })
@@ -143,7 +138,7 @@ test.skipIf(url === undefined)('fee economics sum each universe own book, purcha
 
 		type RiskFees = { feeEconomics: Record<string, unknown>[]; questionFeeStreams: Record<string, unknown>[] }
 		const overview = (await (await api(`/api/v1/operations?chainId=${chainId}`)).json()) as { data: { feeEconomics: Record<string, unknown>[]; risk: RiskFees } }
-		expect(overview.data.feeEconomics[0]).toMatchObject({ universe_id: '0', accrued_atto_eth: '25', earnings_funded_atto_eth: '26' })
+		expect(overview.data.feeEconomics[0]).toMatchObject({ universe_id: '0', accrued_atto_eth: '25', purchase_fees_atto_eth: '30' })
 		// The Risk section reads both collections from the `risk` object of the overview and of the risk catalog.
 		const riskCatalog = (await (await api(`/api/v1/state/risk?chainId=${chainId}`)).json()) as { data: RiskFees }
 		for (const risk of [overview.data.risk, riskCatalog.data]) {

@@ -5,9 +5,8 @@ import { CheckedCast } from '../CheckedCast.sol';
 
 import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
 
-/// @notice Exact vesting of independently funded collateral and REP fee budgets.
-/// @dev Collateral amounts use raw token units; REP amounts use attoREP.
-/// The authority holds the tokens. Nothing here transfers assets or visits
+/// @notice Exact vesting of independently funded collateral fee budgets.
+/// @dev Amounts use raw collateral token units. The authority holds the tokens. Nothing here transfers assets or visits
 /// an old stream. All streams share the immutable reward duration, so rates and
 /// integrals keep exact numerators over that denominator until income is released. Later funding never accelerates an existing stream.
 contract SecurityPoolCapitalFeeStreams {
@@ -19,16 +18,12 @@ contract SecurityPoolCapitalFeeStreams {
 	uint48 private releasedExpiryId;
 	uint48 public rewardDuration;
 	uint256 public outstandingEth;
-	uint256 public outstandingRep;
 	uint256 private lastEthIntegralNumerator;
-	uint256 private lastRepIntegralNumerator;
 
 	struct Expiry {
 		uint48 end;
 		uint256 ethRateNumerator;
-		uint256 repRateNumerator;
 		uint256 ethIntegralNumerator;
-		uint256 repIntegralNumerator;
 	}
 	mapping(uint48 => Expiry) private expiries;
 
@@ -54,54 +49,45 @@ contract SecurityPoolCapitalFeeStreams {
 	/// @dev The caller must allocate all older income before it funds a new stream.
 	/// One checkpoint per wall-clock second is sufficient, regardless of calls.
 	/// Each funded amount is its stream's rate numerator over the shared duration.
-	function addStream(uint256 ethAmount, uint256 repAmount) external onlyCapitalLedger {
+	function addStream(uint256 ethAmount) external onlyCapitalLedger {
 		require(releasedThrough == block.timestamp, 'Checkpoint fees before funding');
 		require(uint256(releasedThrough) + rewardDuration <= MAX_TIMESTAMP, 'Invalid fee duration');
-		require(ethAmount != 0 || repAmount != 0, 'Empty fee stream');
+		require(ethAmount != 0, 'Empty fee stream');
 		outstandingEth += ethAmount;
-		outstandingRep += repAmount;
-		require(outstandingEth <= MAX_OUTSTANDING && outstandingRep <= MAX_OUTSTANDING, 'Fee budget exceeds token domain');
+		require(outstandingEth <= MAX_OUTSTANDING, 'Fee budget exceeds token domain');
 		uint48 end = releasedThrough + rewardDuration;
 		Expiry memory previous = expiries[lastExpiryId];
 		if (previous.end != end) ++lastExpiryId;
-		expiries[lastExpiryId] = Expiry({end: end, ethRateNumerator: previous.ethRateNumerator + ethAmount, repRateNumerator: previous.repRateNumerator + repAmount, ethIntegralNumerator: previous.ethIntegralNumerator + ethAmount * end, repIntegralNumerator: previous.repIntegralNumerator + repAmount * end});
+		expiries[lastExpiryId] = Expiry({end: end, ethRateNumerator: previous.ethRateNumerator + ethAmount, ethIntegralNumerator: previous.ethIntegralNumerator + ethAmount * end});
 		lastEthIntegralNumerator += ethAmount * releasedThrough;
-		lastRepIntegralNumerator += repAmount * releasedThrough;
 	}
 
 	/// @notice Return income earned since the previous checkpoint.
-	function release(uint48 until) public onlyCapitalLedger returns (uint256 ethAmount, uint256 repAmount) {
+	function release(uint48 until) public onlyCapitalLedger returns (uint256 ethAmount) {
 		require(until <= block.timestamp, 'Future fee checkpoint');
 		uint48 expiredId;
-		(ethAmount, repAmount, expiredId) = _preview(until);
+		(ethAmount, expiredId) = _preview(until);
 		lastEthIntegralNumerator += ethAmount * rewardDuration;
-		lastRepIntegralNumerator += repAmount * rewardDuration;
 		outstandingEth -= ethAmount;
-		outstandingRep -= repAmount;
 		releasedThrough = until;
 		releasedExpiryId = expiredId;
 	}
 
 	/// @notice Checkpoint old eligibility before the authority changes it. Returns
 	/// all income earned since the previous checkpoint for the authority to credit.
-	function checkpoint() external onlyCapitalLedger returns (uint256 ethAmount, uint256 repAmount) {
+	function checkpoint() external onlyCapitalLedger returns (uint256 ethAmount) {
 		if (block.timestamp > releasedThrough) return release(CheckedCast.toUint48(block.timestamp));
 	}
 
 	/// @dev Future quote times are permitted. They do not release any assets.
-	function preview(uint48 until) public view returns (uint256 ethAmount, uint256 repAmount) {
-		(ethAmount, repAmount, ) = _preview(until);
+	function preview(uint48 until) public view returns (uint256 ethAmount) {
+		(ethAmount, ) = _preview(until);
 	}
 
-	function _preview(uint48 until) private view returns (uint256 ethAmount, uint256 repAmount, uint48 expiredId) {
+	function _preview(uint48 until) private view returns (uint256 ethAmount, uint48 expiredId) {
 		require(until >= releasedThrough, 'Fee time moved backwards');
 		expiredId = _expired(until);
-		(uint256 ethIntegralNumerator, uint256 repIntegralNumerator) = _integral(until, expiredId);
-		return (
-			(ethIntegralNumerator - lastEthIntegralNumerator) / rewardDuration,
-			(repIntegralNumerator - lastRepIntegralNumerator) / rewardDuration,
-			expiredId
-		);
+		return ((_integral(until, expiredId) - lastEthIntegralNumerator) / rewardDuration, expiredId);
 	}
 
 	/// @dev The immutable horizon orders every funded expiry. Funding appends or
@@ -113,15 +99,11 @@ contract SecurityPoolCapitalFeeStreams {
 	/// lifetime funded budgets below 2^176 and timestamp-weighted integral
 	/// numerators below 2^224: at most one outstanding uint128 budget can be reused
 	/// per second. The common duration denominator needs no extra scaling bits.
-	function _integral(uint48 timestamp, uint48 expiredId) private view returns (uint256 ethIntegralNumerator, uint256 repIntegralNumerator) {
-		Expiry storage latest = expiries[lastExpiryId];
+	function _integral(uint48 timestamp, uint48 expiredId) private view returns (uint256) {
 		Expiry storage expired = expiries[expiredId];
-		ethIntegralNumerator =
-			(latest.ethRateNumerator - expired.ethRateNumerator) * timestamp +
+		return
+			(expiries[lastExpiryId].ethRateNumerator - expired.ethRateNumerator) * timestamp +
 			expired.ethIntegralNumerator;
-		repIntegralNumerator =
-			(latest.repRateNumerator - expired.repRateNumerator) * timestamp +
-			expired.repIntegralNumerator;
 	}
 
 	function _expired(uint48 timestamp) private view returns (uint48) {

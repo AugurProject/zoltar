@@ -84,13 +84,14 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		entered = false;
 	}
 
-	function initialize(SecurityPoolCommitmentIndex index, ICapitalFeeStreams streams, address coordinator, address serviceAuthority) external {
+	function initialize(SecurityPoolCommitmentIndex index, ICapitalFeeStreams streams, ICapitalFeeStreams resolutionStreams, address coordinator, address serviceAuthority) external {
 		require(msg.sender == securityPool, 'Only security pool');
 		(uint248 universe, address token) = SecurityPoolBoundClones.universeBindings();
 		require(address(commitmentIndex) == address(0), 'Capital already initialized');
 		require(index.capitalLedger() == address(this), 'Wrong commitment authority');
 		commitmentIndex = index;
 		feeStreams = streams;
+		resolutionFeeStreams = resolutionStreams;
 		services = serviceAuthority;
 		forkAuthority = coordinator;
 		if (universe == 0) IERC20(token).safeApprove(address(zoltar), type(uint256).max);
@@ -310,12 +311,11 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		checkpointing = true;
 		// The canonical book pauses cash-funded fees at stale-price boundaries.
 		ICapitalServiceAccounting(services).checkpointCapitalFees(universeId(), uint48(Math.min(effectiveTime(), priceValidUntil)));
-		// Prepaid rewards keep their original vesting dates after a fork and belong
+		// Purchase and resolution fees keep their original vesting dates after a fork and belong
 		// to the commitments at the last accepted price, including during a price
 		// lapse; without an accepted price, all of them are unassigned and burned.
 		// Every weight mutation checkpoints first.
-		(uint256 ethAmount, uint256 repAmount) = feeStreams.checkpoint();
-		_creditEarnings(ethAmount, repAmount);
+		_creditEarnings(feeStreams.checkpoint() + resolutionFeeStreams.checkpoint(), 0);
 		checkpointing = false;
 	}
 
@@ -349,12 +349,22 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		_creditEarnings(cash, 0);
 	}
 
-	function fundVestedFees(uint256 cash, uint256 repAmount) external onlyAccounting {
+	/// @notice Vest a purchase fee over the purchase-fee period.
+	function fundVestedFees(uint256 cash) external onlyAccounting {
 		require(!importing, 'Capital imports are not complete');
 		_checkpointAccounting();
-		if (repAmount != 0) repToken().safeTransferFrom(msg.sender, address(this), repAmount);
 		Collateral.pull(ICollateralConfig(securityPool).collateralToken(), msg.sender, address(this), cash);
-		feeStreams.addStream(cash, repAmount);
+		feeStreams.addStream(cash);
+	}
+
+	/// @notice Vest a resolution fee over the resolution-fee period while Services keeps its custody,
+	/// so reporting never depends on a collateral transfer.
+	function fundDeferredResolutionFees(uint256 cash) external {
+		require(msg.sender == services, 'Only capital services');
+		require(!importing, 'Capital imports are not complete');
+		_checkpointAccounting();
+		pendingServiceCash += cash;
+		resolutionFeeStreams.addStream(cash);
 	}
 
 	function claimEarnings(address recipient) external nonReentrant {

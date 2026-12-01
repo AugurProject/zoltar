@@ -142,7 +142,7 @@ describe('useTradingOperations', () => {
 			source.setRead('securityPoolFactory', token)
 			source.setRead('securityPoolOf', securityPool)
 			source.setRead('questionId', zeroHash)
-			source.setRead('purchaseQuote', [0n])
+			source.setRead('purchaseQuote', 0n)
 			source.setRead('refreshSecurityPoolFees', undefined)
 			source.setRead('quoteMintRecoveryRep', 0n)
 			source.setRead('attoEthToAttoShares', 10n ** BigInt(collateralDecimals))

@@ -152,18 +152,26 @@ export const liquidationSummary = (item: Readonly<Record<string, unknown>>, { un
 }
 
 /**
- * One universe's fee economics in two lines: the configured rates with what has accrued and been funded, and
- * what owners claimed, what the capital ledger burned, and what the fee stream has yet to release. Collateral amounts use the
- * ledger's collateral token.
+ * One universe's fee economics in two lines: the configured annual rate, the periods it prices purchase and
+ * resolution fees over, and what each owner fee stream has yet to release; then what has accrued and been charged,
+ * what owners claimed, and what the capital ledger burned. Collateral amounts use the ledger's collateral token.
  */
 export const feeEconomicsSummary = (item: Readonly<Record<string, unknown>>): { readonly rates: string; readonly flows: string } => {
 	const collateral = collateralUnit(item)
 	const cash = (value: unknown) => amount(value, collateral.decimals, collateral.symbol)
 	const fees = isPlainRecord(item['fees']) ? item['fees'] : undefined
 	const rate = (value: unknown) => (integer(value) === undefined ? 'unavailable' : percentFromBps(String(value)))
+	const period = (value: unknown) => {
+		const seconds = integer(value)
+		if (seconds === undefined) return 'unavailable'
+		return BigInt(seconds) % 86_400n === 0n ? `${BigInt(seconds) / 86_400n}-day` : `${seconds}-second`
+	}
 	return {
-		rates: fees === undefined ? 'Rates unavailable' : `${rate(fees['annualFeeBps'])} annual holding fee · ${rate(fees['purchaseFeeBps'])} base purchase fee · ${cash(fees['vestingOutstandingAttoEth'])} unreleased owner fees`,
-		flows: `${cash(item['accrued_atto_eth'])} holding fees accrued · ${cash(item['purchase_fees_atto_eth'])} purchase charges, ${cash(item['earnings_funded_atto_eth'])} to owners · ${cash(item['claimed_atto_eth'])} and ${amount(item['claimed_atto_rep'], 18, 'REP')} claimed · ${cash(item['burned_atto_eth'])} and ${amount(item['burned_atto_rep'], 18, 'REP')} burned by the capital ledger`,
+		rates:
+			fees === undefined
+				? 'Rates unavailable'
+				: `${rate(fees['annualFeeBps'])} annual fee · ${period(fees['purchaseFeePeriod'])} purchase fee · ${period(fees['resolutionFeePeriod'])} resolution fee · ${cash(fees['vestingOutstandingAttoEth'])} purchase and ${cash(fees['resolutionVestingOutstandingAttoEth'])} resolution fees unreleased to owners`,
+		flows: `${cash(item['accrued_atto_eth'])} holding and resolution fees accrued · ${cash(item['purchase_fees_atto_eth'])} purchase fees to owners · ${cash(item['claimed_atto_eth'])} and ${amount(item['claimed_atto_rep'], 18, 'REP')} claimed · ${cash(item['burned_atto_eth'])} and ${amount(item['burned_atto_rep'], 18, 'REP')} burned by the capital ledger`,
 	}
 }
 

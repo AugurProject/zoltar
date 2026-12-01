@@ -843,21 +843,18 @@ describe('audit fuzz: commitment index and fee streams against naive reference m
 			const random = createRandom(seed)
 			const target = random.pick(streamHarnesses)
 			const abi = streamsHarnessArtifact.abi
-			const streams: { start: bigint; eth: bigint; rep: bigint }[] = []
+			const streams: { start: bigint; eth: bigint }[] = []
 			const integral = (at: bigint) => {
 				let eth = 0n
-				let rep = 0n
 				for (const stream of streams) {
 					if (at >= stream.start + target.duration) {
 						eth += stream.eth * target.duration
-						rep += stream.rep * target.duration
 						continue
 					}
 					const elapsed = at > stream.start ? at - stream.start : 0n
 					eth += stream.eth * elapsed
-					rep += stream.rep * elapsed
 				}
-				return [eth / target.duration, rep / target.duration] as const
+				return eth / target.duration
 			}
 			let releasedThrough = target.deployedAt
 			const amount = () => (random.chance(0.1) ? 0n : BigInt(1 + random.int(1_000_000)) * 10n ** BigInt(random.int(20)) + BigInt(random.int(100_000)))
@@ -875,18 +872,16 @@ describe('audit fuzz: commitment index and fee streams against naive reference m
 				}
 				if (roll < 55) {
 					const eth = amount()
-					const rep = amount()
-					if (eth === 0n && rep === 0n) expected = 'Empty fee stream'
-					else streams.push({ start: now, eth, rep })
+					if (eth === 0n) expected = 'Empty fee stream'
+					else streams.push({ start: now, eth })
 					if (expected === undefined) releasedThrough = now
-					data = encodeFunctionData({ abi, functionName: 'add', args: [eth, rep] })
-					trace.push(`add ${eth} ${rep} at ${now}`)
+					data = encodeFunctionData({ abi, functionName: 'add', args: [eth] })
+					trace.push(`add ${eth} at ${now}`)
 				} else if (roll < 70) {
-					const values = [amount(), amount(), amount(), amount()] as const
-					if (values[0] === 0n && values[1] === 0n) expected = 'Empty fee stream'
-					else if (values[2] === 0n && values[3] === 0n) expected = 'Empty fee stream'
+					const values = [amount(), amount()] as const
+					if (values[0] === 0n || values[1] === 0n) expected = 'Empty fee stream'
 					else {
-						streams.push({ start: now, eth: values[0], rep: values[1] }, { start: now, eth: values[2], rep: values[3] })
+						streams.push({ start: now, eth: values[0] }, { start: now, eth: values[1] })
 						releasedThrough = now
 					}
 					data = encodeFunctionData({ abi, functionName: 'addTwice', args: [...values] })
@@ -894,8 +889,8 @@ describe('audit fuzz: commitment index and fee streams against naive reference m
 				} else if (roll < 75) {
 					const eth = amount() + 1n
 					if (releasedThrough !== now) expected = 'Checkpoint fees before funding'
-					else streams.push({ start: now, eth, rep: 0n })
-					data = encodeFunctionData({ abi, functionName: 'addWithoutCheckpoint', args: [eth, 0n] })
+					else streams.push({ start: now, eth })
+					data = encodeFunctionData({ abi, functionName: 'addWithoutCheckpoint', args: [eth] })
 					trace.push(`addWithoutCheckpoint ${eth} at ${now}`)
 				} else {
 					// Split one wall-clock interval at an arbitrary earlier boundary, as the ledger does at a price expiry.
@@ -915,22 +910,17 @@ describe('audit fuzz: commitment index and fee streams against naive reference m
 				}
 				const context = `seed ${seed} duration ${target.duration}\n${trace.join('\n')}`
 				expect(`${actual}\n${context}`).toBe(`${expected}\n${context}`)
-				const [releasedEth, releasedRep] = integral(releasedThrough)
+				const releasedEth = integral(releasedThrough)
 				const fundedEth = streams.reduce((sum, stream) => sum + stream.eth, 0n)
-				const fundedRep = streams.reduce((sum, stream) => sum + stream.rep, 0n)
 				const future = releasedThrough + BigInt(random.int(Number(target.duration) * 2 + 2))
-				const [futureEth, futureRep] = integral(future)
-				const [paidEth, paidRep, outstandingEth, outstandingRep, through, quote] = await Promise.all([
+				const futureEth = integral(future)
+				const [paidEth, outstandingEth, through, quote] = await Promise.all([
 					client().readContract({ abi, address: target.address, functionName: 'releasedEth' }),
-					client().readContract({ abi, address: target.address, functionName: 'releasedRep' }),
 					client().readContract({ abi: streamsArtifact.abi, address: target.streams, functionName: 'outstandingEth' }),
-					client().readContract({ abi: streamsArtifact.abi, address: target.streams, functionName: 'outstandingRep' }),
 					client().readContract({ abi: streamsArtifact.abi, address: target.streams, functionName: 'releasedThrough' }),
 					client().readContract({ abi: streamsArtifact.abi, address: target.streams, functionName: 'preview', args: [Number(future)] }),
 				])
-				expect(`${stringify({ paidEth, paidRep, outstanding: [outstandingEth, outstandingRep], through: BigInt(through), quote })}\n${context}`).toBe(
-					`${stringify({ paidEth: releasedEth, paidRep: releasedRep, outstanding: [fundedEth - releasedEth, fundedRep - releasedRep], through: releasedThrough, quote: [futureEth - releasedEth, futureRep - releasedRep] })}\n${context}`,
-				)
+				expect(`${stringify({ paidEth, outstandingEth, through: BigInt(through), quote })}\n${context}`).toBe(`${stringify({ paidEth: releasedEth, outstandingEth: fundedEth - releasedEth, through: releasedThrough, quote: futureEth - releasedEth })}\n${context}`)
 			}
 		}
 	})

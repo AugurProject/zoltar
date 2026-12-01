@@ -60,15 +60,15 @@ describe('Statoblast: owner health policy', () => {
 	const collateral = (client: WriteClient) => alice.readContract({ abi: artifact.abi, address: ledger, functionName: 'ownerCollateral', args: [client.account.address] })
 	const retire = (client: WriteClient) => writeContractAndWait(client, () => client.writeContract({ abi: artifact.abi, address: ledger, functionName: 'setCommitment', args: [0n] }))
 
-	test('withdrawal quote preserves the saved target and excludes earned REP', async () => {
+	test('withdrawal quote preserves the saved target and excludes earned income', async () => {
 		await target(alice, 12_000n)
 		await deposit(alice, 126n * E)
 		const id = await authorize(alice, 100n * E)
 		await demand(100n * E)
-		await writeContractAndWait(alice, () => alice.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'fundRepFees', args: [21n * E] }))
+		await writeContractAndWait(alice, () => alice.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'fundFees', value: 21n * E }))
 		await getAnvilWindowEthereum().advanceTime(86_401n)
 		await writeContractAndWait(alice, () => alice.writeContract({ abi: artifact.abi, address: ledger, functionName: 'checkpoint' }))
-		expect((await account(alice)).feesAttoRep + (await position(id)).repFees).toBe(21n * E)
+		expect((await account(alice)).feesAttoEth + (await position(id)).ethFees).toBe(21n * E)
 		expect([...(await collateral(alice))]).toEqual([126n * E, 100n * E, 0n])
 	})
 

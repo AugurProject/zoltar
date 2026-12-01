@@ -79,10 +79,10 @@ function DeploymentFields({ actions, step }: DeployStepProps) {
 				<fieldset className='statoblast-deploy-section'>
 					<SecurityPoolInput label={copy.securityMultiplier} hint={copy.securityMultiplierHint} value={actions.multiplierInput} onChange={actions.setMultiplierInput} disabled={disabled} numeric />
 					<MetricGrid>
-						<SecurityPoolInput label={copy.purchaseFeePercent} value={actions.economicsDraft.purchaseFeePercent} onChange={value => actions.setEconomicsField('purchaseFeePercent', value)} disabled={disabled} numeric />
+						<SecurityPoolInput label={capitalCopy.purchaseFeePeriod} hint={capitalCopy.purchaseFeePeriodHint} value={actions.economicsDraft.purchaseFeePeriodDays} onChange={value => actions.setEconomicsField('purchaseFeePeriodDays', value)} disabled={disabled} numeric />
 						<SecurityPoolInput label={collateralCopy.purchaseFee(actions.collateral.symbol)} value={actions.economicsDraft.minimumPurchaseFee} onChange={value => actions.setEconomicsField('minimumPurchaseFee', value)} disabled={disabled} numeric />
+						<SecurityPoolInput label={capitalCopy.resolutionFeePeriod} hint={capitalCopy.resolutionFeePeriodHint} value={actions.economicsDraft.resolutionFeePeriodDays} onChange={value => actions.setEconomicsField('resolutionFeePeriodDays', value)} disabled={disabled} numeric />
 						<SecurityPoolInput label={collateralCopy.commitment(actions.collateral.symbol)} hint={capitalCopy.minimumCommitmentHint} value={actions.economicsDraft.minimumCommitment} onChange={value => actions.setEconomicsField('minimumCommitment', value)} disabled={disabled} numeric />
-						<SecurityPoolInput label={capitalCopy.rewardVesting} value={actions.economicsDraft.rewardVestingHours} onChange={value => actions.setEconomicsField('rewardVestingHours', value)} disabled={disabled} numeric />
 						<SecurityPoolInput label={capitalCopy.annualFee} hint={capitalCopy.annualFeeHint} value={actions.economicsDraft.annualFeePercent} onChange={value => actions.setEconomicsField('annualFeePercent', value)} disabled={disabled} numeric />
 						<SecurityPoolInput label={capitalCopy.outcomeRate} hint={capitalCopy.outcomeRateHint} value={actions.economicsDraft.minimumOutcomeRate} onChange={value => actions.setEconomicsField('minimumOutcomeRate', value)} disabled={disabled} numeric />
 					</MetricGrid>
@@ -166,14 +166,14 @@ function DeploymentSummary({ actions, economicsOnly = false }: { actions: Securi
 	const universeName = useUniverseName(universeId ?? 0n)
 	const amount = (value: string) => (value === '' ? undefined : `${value} ${collateral.symbol}`)
 	const minimumOutcomeRate = securityPoolAmountOrUndefined(economicsDraft.minimumOutcomeRate)
-	const purchaseFee = economicsDraft.purchaseFeePercent && economicsDraft.minimumPurchaseFee ? pageCopy.deploySummaryPurchaseFee(economicsDraft.purchaseFeePercent, economicsDraft.minimumPurchaseFee, collateral.symbol) : undefined
+	const purchaseFee = economicsDraft.purchaseFeePeriodDays && economicsDraft.minimumPurchaseFee ? pageCopy.deploySummaryPurchaseFee(economicsDraft.purchaseFeePeriodDays, economicsDraft.minimumPurchaseFee, collateral.symbol) : undefined
 	const economics = [
 		[copy.securityMultiplier, actions.multiplierInput && pageCopy.formatMultiplier(actions.multiplierInput)],
 		[pageCopy.purchaseFee, purchaseFee],
+		[pageCopy.resolutionFee, economicsDraft.resolutionFeePeriodDays && pageCopy.formatFeeDays(economicsDraft.resolutionFeePeriodDays)],
 		[pageCopy.holdingFee, economicsDraft.annualFeePercent && pageCopy.formatAnnualFee(economicsDraft.annualFeePercent)],
 		[pageCopy.deploySummaryCommitment, amount(economicsDraft.minimumCommitment)],
 		[pageCopy.deploySummaryOutcomeRate, minimumOutcomeRate === undefined ? undefined : pageCopy.formatMultiplier(formatUnits(minimumOutcomeRate, 16))],
-		[pageCopy.deploySummaryRewardVesting, economicsDraft.rewardVestingHours && pageCopy.deploySummaryVesting(economicsDraft.rewardVestingHours)],
 	] as const
 	return (
 		<dl className='statoblast-deploy-summary-fields'>

@@ -17,11 +17,11 @@ const abi = parseAbi([
 	'function zoltar() view returns (address)',
 	'function getForkTime(uint248 universeId) view returns (uint256)',
 	'function getForkChoiceDeadline(uint248 universeId) view returns (uint256)',
-	'function purchaseFeeBps() view returns (uint256)',
 	'function annualFeeBps() view returns (uint256)',
 	'function minimumPurchaseFeeAttoEth() view returns (uint256)',
 	'function minimumCommitmentAttoEth() view returns (uint256)',
-	'function rewardVestingSeconds() view returns (uint48)',
+	'function purchaseFeePeriod() view returns (uint48)',
+	'function resolutionFeePeriod() view returns (uint48)',
 	'function priceFeed(uint248 universeId) view returns (address)',
 	'function acceptedExposureLimitAttoEth() view returns (uint256)',
 	'function settlement() view returns (address)',
@@ -311,15 +311,15 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 	const blockNumber = block.number
 	const read = (target: Address, functionName: string, args: readonly AbiValue[] = []) => client.readContract({ address: target, abi, functionName, args, blockNumber })
 	const universeId = decodeUint(parameters.universeId ?? (await read(securityPool, 'originUniverseId')), 'Universe ID', 248)
-	const [ledgerValue, zoltarValue, settlementValue, feeBps, annualFeeBps, minimumFee, minimumCommitment, duration, feedValue] = await Promise.all([
+	const [ledgerValue, zoltarValue, settlementValue, annualFeeBps, minimumFee, minimumCommitment, purchaseFeePeriod, resolutionFeePeriod, feedValue] = await Promise.all([
 		read(securityPool, 'capitalLedger', [universeId]),
 		read(securityPool, 'zoltar'),
 		read(securityPool, 'settlement'),
-		read(securityPool, 'purchaseFeeBps'),
 		read(securityPool, 'annualFeeBps'),
 		read(securityPool, 'minimumPurchaseFeeAttoEth'),
 		read(securityPool, 'minimumCommitmentAttoEth'),
-		read(securityPool, 'rewardVestingSeconds'),
+		read(securityPool, 'purchaseFeePeriod'),
+		read(securityPool, 'resolutionFeePeriod'),
 		read(securityPool, 'priceFeed', [universeId]),
 	])
 	const capitalLedger = decodeAddress(ledgerValue, 'Capital contract')
@@ -431,12 +431,12 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 		accruedFeesAttoEth: account.feesAttoEth + positions.reduce((sum, position) => sum + position.feesAttoEth, 0n),
 		accruedFeesAttoRep: account.feesAttoRep + positions.reduce((sum, position) => sum + position.feesAttoRep, 0n),
 		economics: {
-			purchaseFeeBps: decodeUint(feeBps, 'Purchase fee'),
 			annualFeeBps: decodeUint(annualFeeBps, 'Annual fee'),
 			minimumPurchaseFeeAttoEth: decodeUint(minimumFee, 'Minimum purchase fee'),
 			minimumCommitmentAttoEth: decodeUint(minimumCommitment, 'Minimum commitment'),
 			minimumOutcomeRate: decodeUint(minimumOutcomeRate, 'Minimum outcome rate'),
-			rewardVestingSeconds: decodeUint(duration, 'Vesting duration', 48),
+			purchaseFeePeriod: decodeUint(purchaseFeePeriod, 'Purchase fee period', 48),
+			resolutionFeePeriod: decodeUint(resolutionFeePeriod, 'Resolution fee period', 48),
 		},
 	}
 }

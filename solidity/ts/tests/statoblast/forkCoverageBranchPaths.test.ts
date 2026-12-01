@@ -129,7 +129,7 @@ describe('Statoblast: lazily reached fork branch paths', () => {
 		expect(await owner.readContract({ ...ledger, functionName: 'securityPoolCustody' })).toBe(zeroAddress)
 		await expect(owner.readContract({ ...ledger, functionName: 'additionalMintCapacityAttoEth' })).rejects.toThrow('Security pool settlement missing')
 		// Collateralized entry points fail closed before delegating when no custody is bound.
-		await expect(owner.simulateContract({ ...ledger, functionName: 'createCompleteSet', args: [unit, owner.account.address, 0n, 0n, 0n] })).rejects.toThrow('Security pool settlement missing')
+		await expect(owner.simulateContract({ ...ledger, functionName: 'createCompleteSet', args: [unit, owner.account.address, 0n, 0n] })).rejects.toThrow('Security pool settlement missing')
 	})
 
 	test('a counterfeit operational pool in a prepared but unready branch falls back to the branch anchor deadline', async () => {

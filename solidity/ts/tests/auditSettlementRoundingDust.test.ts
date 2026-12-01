@@ -84,7 +84,7 @@ describe('Statoblast: settlement rounding dust (#1827)', () => {
 		await write({ ...target(), functionName: 'checkpointFees', args: [book, now] })
 		// Each cycle finalizes the older question, leaving one live dust share, then buys one raw unit in a new question.
 		for (let questionId = 1n; questionId <= 30n; questionId++) {
-			await write({ ...target(), functionName: 'scheduleFinality', args: [book, questionId, now, now] })
+			await write({ ...target(), functionName: 'scheduleFinality', args: [book, questionId, now, now, 0n] })
 			await node.getAnvilWindowEthereum().advanceTime(10n)
 			now += 5
 			await write({ ...target(), functionName: 'finalizeQuestion', args: [book, questionId, now] })

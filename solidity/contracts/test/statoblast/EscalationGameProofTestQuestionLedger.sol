@@ -125,10 +125,6 @@ contract EscalationGameProofTestQuestionLedger {
 		zoltar.burnRep(universeId, amount);
 	}
 
-	function creditEscalationSurplus(uint256) external view {
-		require(msg.sender == address(escalationGame), 'Only game');
-	}
-
 	function refreshSecurityPoolFees() external view {
 		require(msg.sender == address(escalationGame), 'Only game');
 	}

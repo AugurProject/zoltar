@@ -43,9 +43,9 @@ abstract contract EscalationGameStorage {
 	bool public ordinarySettlementInitialized;
 	BinaryOutcomes.BinaryOutcome internal ordinarySettlementOutcome;
 	uint256 public ordinaryWinningReserveAttoRep;
-	// Ordinary deposits irrevocably release the minimum outcome balance. Reporter
+	// Ordinary deposits irrevocably burn the minimum outcome balance. Reporter
 	// principal remains nominal because only one outcome can claim in each child.
-	uint256 public creditedSurplusAttoRep;
+	uint256 public burnedSurplusAttoRep;
 	// Winning claims scale by the universe's fork threshold as it stood when the game
 	// last changed: every accepted deposit and a continuation's resume record it. REP
 	// burned once the game can no longer change, including each claim's own haircut,

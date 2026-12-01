@@ -85,12 +85,6 @@ contract QuestionLedgerDelegate is QuestionLedgerStorage {
 		_synchronizeSettlement(true);
 	}
 
-	function creditEscalationSurplus(ReputationToken repToken, uint256 amountAttoRep) external {
-		require(msg.sender == address(escalationGame), 'Only escalation game');
-		IERC20(address(repToken)).safeTransfer(address(securityPoolAccounting), amountAttoRep);
-		ISecurityPoolSettlement(address(securityPoolAccounting)).onQuestionRepIncome(amountAttoRep);
-	}
-
 	function burnEscalationWinnerHaircut(Zoltar zoltar, ReputationToken repToken, uint248 universeId, uint256 amountAttoRep) external {
 		require(msg.sender == address(escalationGame), 'Only escalation game');
 		if (address(repToken) == address(zoltar.genesisReputationToken()))

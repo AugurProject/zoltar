@@ -1,16 +1,12 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
-import {
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as ledgerArtifact,
-	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
-	test_statoblast_CapitalLedgerHarness_CapitalLedgerHarness as harnessArtifact,
-	ReputationToken_ReputationToken as tokenArtifact,
-} from '../../types/contractArtifact'
+import { statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as ledgerArtifact, statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact, test_statoblast_CapitalLedgerHarness_CapitalLedgerHarness as harnessArtifact } from '../../types/contractArtifact'
 import { useIsolatedAnvilNode } from '../../testSupport/simulator/useIsolatedAnvilNode'
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
 import { setupTestAccounts } from '../../testSupport/simulator/utils/utilities'
 import { deployCapitalLedgerHarness, fundCapitalOwners } from './securityPoolCapitalTestComponents'
+import { collateralBalance } from './burnEvidence'
 
 const E = 10n ** 18n
 
@@ -22,7 +18,6 @@ describe('Statoblast: owner-wide deposited collateral', () => {
 	let ledger: Address
 	let index: Address
 	let harness: Address
-	let token: Address
 	const account = (client: WriteClient) => alice.readContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'ownerAccount', args: [client.account.address] })
 	const position = (id: bigint) => alice.readContract({ abi: indexArtifact.abi, address: index, functionName: 'accountOf', args: [id] })
 	const deposit = (client: WriteClient, amount: bigint) => writeContractAndWait(client, () => client.writeContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'deposit', args: [amount] }))
@@ -51,7 +46,6 @@ describe('Statoblast: owner-wide deposited collateral', () => {
 		const deployment = await deployCapitalLedgerHarness(alice)
 		harness = deployment.harness
 		ledger = deployment.ledger
-		token = deployment.token
 		index = deployment.index
 		await fundCapitalOwners(alice, deployment, [alice, bob, keeper], 10_000n * E)
 		await price(E)
@@ -212,20 +206,20 @@ describe('Statoblast: owner-wide deposited collateral', () => {
 		expect((await position(receiver)).batch).not.toBe(0n)
 	})
 
-	test('REP earnings remain claimable income and cannot conceal an undercollateralized commitment', async () => {
+	test('earnings remain claimable income and cannot conceal an undercollateralized commitment', async () => {
 		await deposit(alice, 105n * E)
 		const id = await authorize(alice, 100n * E)
 		await demand(100n * E)
-		await writeContractAndWait(alice, () => alice.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'fundRepFees', args: [86400n * E] }))
+		await writeContractAndWait(alice, () => alice.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'fundFees', value: 86400n * E }))
 		await getAnvilWindowEthereum().advanceTime(200n)
 		await price(2n * E)
-		expect((await position(id)).repFees).toBeGreaterThanOrEqual(200n * E)
+		expect((await position(id)).ethFees).toBeGreaterThanOrEqual(200n * E)
 		expect((await position(id)).rep).toBe(105n * E)
 		expect(await healthy()).toBe(0n)
 		expect([...(await alice.readContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'ownerCollateral', args: [alice.account.address] }))]).toEqual([105n * E, 100n * E, 0n])
-		const before = await alice.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [alice.account.address] })
+		const before = await collateralBalance(alice, harness, alice.account.address)
 		await writeContractAndWait(alice, () => alice.writeContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'claimEarnings', args: [alice.account.address] }))
-		const after = await alice.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [alice.account.address] })
+		const after = await collateralBalance(alice, harness, alice.account.address)
 		expect(after - before).toBeGreaterThanOrEqual(200n * E)
 		expect((await position(id)).rep).toBe(105n * E)
 		expect(await healthy()).toBe(0n)

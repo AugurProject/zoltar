@@ -7,7 +7,6 @@ import {
 	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
 	statoblast_EscalationGame_EscalationGame as gameArtifact,
 	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
-	statoblast_SecurityPoolResolutionPremiumBook_SecurityPoolResolutionPremiumBook as premiumArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
 	test_statoblast_SecurityPoolPurchaseReceiver_SecurityPoolPurchaseReceiver as receiverArtifact,
@@ -28,7 +27,9 @@ describe('Statoblast: reporting and unresolved capital compensation', () => {
 	const securityPool = () => ({ abi: securityPoolArtifact.abi, address: fixture.securityPool })
 	const pool = () => ({ abi: poolArtifact.abi, address: fixture.poolFor(fixture.base.questionId).questionLedger })
 	const service = async () => ({ abi: servicesArtifact.abi, address: await fixture.owner().readContract({ ...securityPool(), functionName: 'services' }) })
-	const premium = async () => ({ abi: premiumArtifact.abi, address: await fixture.owner().readContract({ ...(await service()), functionName: 'premiumLedger' }) })
+	const streams = async (functionName: 'feeStreams' | 'resolutionFeeStreams') => ({ abi: streamsArtifact.abi, address: await fixture.owner().readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName }) })
+	const outstanding = async (functionName: 'feeStreams' | 'resolutionFeeStreams') => fixture.owner().readContract({ ...(await streams(functionName)), functionName: 'outstandingEth' })
+	const yearBps = 10_000n * 365n * 86_400n
 	const questionState = async () => {
 		const client = fixture.owner()
 		const engine = await client.readContract({ ...securityPool(), functionName: 'settlement' })
@@ -46,34 +47,33 @@ describe('Statoblast: reporting and unresolved capital compensation', () => {
 		// The inverse attrition curve rounds independently of its forward value.
 		await fixture.base.mockWindow.setTime(deadline + 60n)
 	}
-	test('purchases pay only backing fees and resolution premium, with no reporting subsidy', async () => {
+	test('purchases pay only the purchase fee, with nothing prepaid for reporting', async () => {
 		await fixture.prepare()
 		const cash = 10n * unit
 		const quote = await fixture.owner().readContract({ ...securityPool(), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
-		const base = await fixture.owner().readContract({ ...securityPool(), functionName: 'purchaseFee', args: [cash] })
-		expect(quote[0]).toBe(base + quote[1])
+		// A fresh question's principal is the minted cash; the purchase-fee period is one day here.
+		expect(quote).toBe((cash * securityPoolEconomics.annualFeeBps * securityPoolEconomics.purchaseFeePeriod + yearBps - 1n) / yearBps)
 		await fixture.mint(cash)
+		expect(await outstanding('resolutionFeeStreams')).toBe(0n)
 		const shares = await balanceOfShares(fixture.other(), fixture.poolFor(fixture.base.questionId).shareToken, fixture.base.genesisUniverse, fixture.other().account.address)
 		expect((await questionState()).outcomeSupplyAttoShares).toBe(shares[0])
 	})
-	test('base purchase quotes preserve separate collateral and fee rounding at dust boundaries', async () => {
+	test('purchase quotes round the period fee up at dust boundaries and apply the minimum after rounding', async () => {
 		await fixture.prepare()
 		for (const minimum of [0n, 3n]) {
-			const created = await fixture.deploySecurityPool(undefined, { ...securityPoolEconomics, purchaseFeeBps: 4_000n, annualFeeBps: 0n, minimumPurchaseFeeAttoEth: minimum }, { securityMultiplierBps: 10_500n })
-			// The minimum 105% backing rounds 2 attoETH to 3, then its 40% fee to 2.
-			// One combined division would charge only 1. Minimum fees apply after both steps.
+			// A 100% annual fee for 1 day charges principal / 365, rounded up.
+			const created = await fixture.deploySecurityPool(undefined, { ...securityPoolEconomics, annualFeeBps: 10_000n, purchaseFeePeriod: 86_400n, minimumPurchaseFeeAttoEth: minimum }, { securityMultiplierBps: 10_500n })
 			for (const [cash, expected] of [
 				[1n, 1n],
-				[2n, 2n],
-				[19n, 8n],
-				[20n, 9n],
-				[21n, 10n],
+				[365n, 1n],
+				[366n, 2n],
+				[730n, 2n],
+				[731n, 3n],
+				[1_096n, 4n],
 			]) {
 				if (cash === undefined || expected === undefined) throw new Error('Missing rounding case')
-				const expectedFee = expected > minimum ? expected : minimum
-				expect(await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: created, functionName: 'purchaseFee', args: [cash] })).toBe(expectedFee)
 				const quote = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: created, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
-				expect([...quote]).toEqual([expectedFee, 0n])
+				expect(quote).toBe(expected > minimum ? expected : minimum)
 			}
 		}
 	})
@@ -92,53 +92,43 @@ describe('Statoblast: reporting and unresolved capital compensation', () => {
 		const capacity = await fixture.owner().readContract({ ...securityPool(), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })
 		await expect(fixture.mint(capacity + 1n)).rejects.toThrow('Purchase exceeds healthy capacity')
 		expect((await questionState()).outcomeSupplyAttoShares).toBe(0n)
-		expect((await fixture.owner().readContract({ ...(await premium()), functionName: 'question', args: [fixture.base.genesisUniverse, fixture.base.questionId] }))[1]).toBe(0n)
+		expect(await outstanding('feeStreams')).toBe(0n)
 	})
-	test('every purchase pays only its premium and the whole base fee to underwriters', async () => {
+	test('every purchase pays its whole fee to underwriters', async () => {
 		await fixture.prepare()
 		const amount = 10n * unit
-		const quote = async () => {
-			const [fee, premium] = await fixture.owner().readContract({ ...securityPool(), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, amount] })
-			return { fee, premium }
-		}
-		const base = await fixture.owner().readContract({ ...securityPool(), functionName: 'purchaseFee', args: [amount] })
-		const streams = await fixture.owner().readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'feeStreams' })
-		const outstanding = async () => await fixture.owner().readContract({ abi: streamsArtifact.abi, address: streams, functionName: 'outstandingEth' })
+		const quote = () => fixture.owner().readContract({ ...securityPool(), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, amount] })
 		const paidFor = async (expected: bigint, drift = 0n) => {
 			const buyer = fixture.other()
 			const before = await collateralBalance(buyer, fixture.securityPool, buyer.account.address)
 			const burnedBefore = await burnedCollateralBalance(buyer, fixture.securityPool)
-			const outstandingBefore = await outstanding()
+			const outstandingBefore = await outstanding('feeStreams')
 			const hash = await fixture.mint(amount)
 			const receipt = await buyer.getTransactionReceipt({ hash })
 			expect(receipt.status).toBe('success')
 			const paid = before - (await collateralBalance(buyer, fixture.securityPool, buyer.account.address))
 			expect(paid).toBeGreaterThanOrEqual(amount + expected)
 			expect(paid).toBeLessThanOrEqual(amount + expected + drift)
-			// The entire base fee vests to underwriters; no part funds a service budget or is burned.
+			// The entire fee vests to underwriters; no part funds a service budget or is burned.
 			// Earlier streams may vest a few seconds during the purchase checkpoint.
-			const funded = (await outstanding()) - outstandingBefore
-			expect(funded).toBeLessThanOrEqual(base)
-			expect(funded).toBeGreaterThan(base - outstandingBefore / 1_000n - 1n)
+			const funded = (await outstanding('feeStreams')) - outstandingBefore
+			expect(funded).toBeLessThanOrEqual(paid - amount)
+			expect(funded).toBeGreaterThan(paid - amount - outstandingBefore / 1_000n - 1n)
 			expect(await burnedCollateralBalance(buyer, fixture.securityPool)).toBe(burnedBefore)
 		}
 		const first = await quote()
-		expect(first.premium).toBeGreaterThan(0n)
-		expect(first.fee).toBe(base + first.premium)
-		await paidFor(first.fee)
-		const second = await quote()
-		expect(second.fee).toBe(base + second.premium)
+		expect(first).toBeGreaterThan(0n)
+		await paidFor(first)
 		// Holding fees change the principal basis between the quote and mined purchase.
-		await paidFor(second.fee, unit / 100_000_000n)
+		await paidFor(await quote(), unit / 100_000_000n)
 	})
-	test('recipient callbacks observe the completed purchase premium accounting', async () => {
+	test('recipient callbacks observe the completed purchase fee funding', async () => {
 		await fixture.prepare()
-		const services = await service()
-		const receiver = await deployContract(fixture.owner(), encodeDeployData({ abi: receiverArtifact.abi, bytecode: `0x${receiverArtifact.evm.bytecode.object}`, args: [services.address, fixture.base.genesisUniverse, fixture.base.questionId] }))
+		const receiver = await deployContract(fixture.owner(), encodeDeployData({ abi: receiverArtifact.abi, bytecode: `0x${receiverArtifact.evm.bytecode.object}`, args: [(await streams('feeStreams')).address] }))
 		await fixture.mint(10n * unit, fixture.base.questionId, { recipient: receiver })
-		const observed = await fixture.owner().readContract({ abi: receiverArtifact.abi, address: receiver, functionName: 'observedPremium' })
+		const observed = await fixture.owner().readContract({ abi: receiverArtifact.abi, address: receiver, functionName: 'observedFeeBudget' })
 		expect(observed).toBeGreaterThan(0n)
-		expect(observed).toBe((await fixture.owner().readContract({ ...(await premium()), functionName: 'question', args: [fixture.base.genesisUniverse, fixture.base.questionId] }))[1])
+		expect(observed).toBe(await outstanding('feeStreams'))
 	})
 	test('#1536 mints directly to the recipient without temporary Services custody', async () => {
 		await fixture.prepare()
@@ -156,59 +146,54 @@ describe('Statoblast: reporting and unresolved capital compensation', () => {
 		expect(transfers[0]?.values).toHaveLength(3)
 	})
 
-	test('returning all trader complete sets releases the premium without any question sweep', async () => {
+	test('returning all trader complete sets before reporting leaves no reporting charge to cancel', async () => {
 		await fixture.prepare()
 		await fixture.mint(10n * unit)
 		const services = await service()
-		const premiumCash = (await fixture.owner().readContract({ ...(await premium()), functionName: 'question', args: [fixture.base.genesisUniverse, fixture.base.questionId] }))[1]
-		expect(premiumCash).toBeGreaterThan(0n)
 		const native = fixture.poolFor(fixture.base.questionId)
 		const shares = await balanceOfShares(fixture.other(), native.shareToken, fixture.base.genesisUniverse, fixture.other().account.address)
-		const burnedBefore = await burnedCollateralBalance(fixture.owner(), fixture.securityPool)
 		const hash = await redeemCompleteSet(fixture.other(), native.questionLedger, shares[0])
-		expect((await fixture.owner().readContract({ ...(await premium()), functionName: 'question', args: [fixture.base.genesisUniverse, fixture.base.questionId] }))[1]).toBe(0n)
-		// The cancelled premium has no recorded payer and is burned rather than kept by services.
 		expect((await receiptBurns(fixture.owner(), hash)).serviceEth).toBe(0n)
-		const cancelled = await fixture.owner().readContract({ ...services, functionName: 'pendingBurnCash', args: [fixture.base.genesisUniverse] })
-		expect(await burnedCollateralBalance(fixture.owner(), fixture.securityPool)).toBe(burnedBefore)
-		const flush = await writeContractAndWait(fixture.owner(), () => fixture.owner().writeContract({ ...services, functionName: 'flushBurn', args: [fixture.base.genesisUniverse] }))
-		expect((await receiptBurns(fixture.owner(), flush)).serviceEth).toBe(cancelled)
-		expect(cancelled).toBeGreaterThan(0n)
-		expect(cancelled).toBeLessThanOrEqual(premiumCash)
-		expect((await burnedCollateralBalance(fixture.owner(), fixture.securityPool)) - burnedBefore).toBeGreaterThanOrEqual(cancelled)
-		const question = await questionState()
-		expect(question.outcomeSupplyAttoShares).toBe(0n)
+		expect(await fixture.owner().readContract({ ...services, functionName: 'pendingBurnCash', args: [fixture.base.genesisUniverse] })).toBe(0n)
+		expect(await outstanding('resolutionFeeStreams')).toBe(0n)
+		expect((await questionState()).outcomeSupplyAttoShares).toBe(0n)
 	})
 
-	test('reporting earns its premium only until actual finality and the unearned remainder is burned', async () => {
+	test('reporting charges one fixed resolution fee that vests over the resolution-fee period, whatever the resolution time', async () => {
 		await fixture.prepare()
 		await fixture.mint(10n * unit)
-		const services = await service()
-		const funded = await fixture.owner().readContract({ ...(await premium()), functionName: 'question', args: [fixture.base.genesisUniverse, fixture.base.questionId] })
-		expect(funded[1]).toBeGreaterThan(0n)
 		await fixture.base.mockWindow.setTime(fixture.base.questionData.endTime + 1n)
+		await fixture.refreshPrice()
+		const before = await questionState()
+		const reportBlock = (await fixture.owner().getBlockNumber()) + 1n
 		const game = await report(fixture.owner(), 1)
-		expect((await fixture.owner().readContract({ ...(await premium()), functionName: 'question', args: [fixture.base.genesisUniverse, fixture.base.questionId] }))[1]).toBe(funded[1])
-		expect((await questionState()).feeRateAttoEthPerSecond).toBe(0n)
-		const burnedBefore = await burnedCollateralBalance(fixture.owner(), fixture.securityPool)
-		const servicesCashBefore = await collateralBalance(fixture.owner(), fixture.securityPool, services.address)
-		const settlement = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'settlement' })
-		const pendingSettlementFees = await fixture.owner().readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'pendingServiceFees' })
+		const after = await questionState()
+		const services = await service()
+		const charges = (await fixture.owner().getLogs({ address: services.address, fromBlock: reportBlock })).map(log => decodeEventLog({ abi: servicesArtifact.abi, topics: log.topics, data: log.data })).filter(event => event.eventName === 'ResolutionFeeCharged')
+		expect(after.feeRateAttoEthPerSecond).toBe(0n)
+		expect(after.resolutionFeeCharged).toBe(true)
+		const charged = await outstanding('resolutionFeeStreams')
+		// The resolution-fee period of holding fee on the question's principal, within rounding.
+		const expected = (before.feePrincipalAttoEth * securityPoolEconomics.annualFeeBps * securityPoolEconomics.resolutionFeePeriod) / yearBps
+		expect(charged).toBeGreaterThanOrEqual(expected - 2n)
+		expect(charged).toBeLessThanOrEqual(expected + 2n)
+		expect(charges.map(log => log.args)).toEqual([{ universeId: fixture.base.genesisUniverse, questionId: fixture.base.questionId, amountAttoEth: charged }])
+		const resolutionStreams = await streams('resolutionFeeStreams')
+		expect(BigInt(await fixture.owner().readContract({ ...resolutionStreams, functionName: 'rewardDuration' }))).toBe(securityPoolEconomics.resolutionFeePeriod)
+		// Later finality changes neither recharge the question nor restart its stream.
+		await report(fixture.other(), 2, 200n * unit)
+		expect((await questionState()).resolutionFeeCharged).toBe(true)
+		expect(await outstanding('resolutionFeeStreams')).toBeLessThanOrEqual(charged)
+		// Undisputed finality comes before the stream ends; the fee keeps vesting and nothing is burned.
 		await mature(game)
-		const hash = await writeContractAndWait(fixture.owner(), () => fixture.owner().writeContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'checkpoint' }))
-		expect((await fixture.owner().readContract({ ...(await premium()), functionName: 'question', args: [fixture.base.genesisUniverse, fixture.base.questionId] }))[1]).toBe(0n)
-		expect((await receiptBurns(fixture.owner(), hash)).serviceEth).toBe(0n)
-		const unused = await fixture.owner().readContract({ ...services, functionName: 'pendingBurnCash', args: [fixture.base.genesisUniverse] })
-		expect(await burnedCollateralBalance(fixture.owner(), fixture.securityPool)).toBe(burnedBefore)
-		const flush = await writeContractAndWait(fixture.owner(), () => fixture.owner().writeContract({ ...services, functionName: 'flushBurn', args: [fixture.base.genesisUniverse] }))
-		const burns = await receiptBurns(fixture.owner(), flush)
-		expect(unused).toBeGreaterThan(0n)
-		expect(await burnedCollateralBalance(fixture.owner(), fixture.securityPool)).toBe(burnedBefore + burns.totalEth)
-		// The flush collects pending settlement fees but cannot consume already assigned capital income.
-		expect(await collateralBalance(fixture.owner(), fixture.securityPool, services.address)).toBe(servicesCashBefore + pendingSettlementFees - unused)
+		await writeContractAndWait(fixture.owner(), () => fixture.owner().writeContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'checkpoint' }))
+		expect(await fixture.owner().readContract({ ...services, functionName: 'pendingBurnCash', args: [fixture.base.genesisUniverse] })).toBe(0n)
+		await fixture.base.mockWindow.advanceTime(securityPoolEconomics.resolutionFeePeriod)
+		await writeContractAndWait(fixture.owner(), () => fixture.owner().writeContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'checkpoint' }))
+		expect(await outstanding('resolutionFeeStreams')).toBe(0n)
 	})
 
-	test('a minimum-size newcomer cannot collect a large finalized question premium tail', async () => {
+	test('a minimum-size newcomer earns only its time share of a vesting resolution fee', async () => {
 		await fixture.prepare()
 		await fixture.mint(100n * unit)
 		await fixture.base.mockWindow.setTime(fixture.base.questionData.endTime + 1n)
@@ -219,10 +204,12 @@ describe('Statoblast: reporting and unresolved capital compensation', () => {
 		await fixture.refreshPrice()
 		await fixture.deposit(10n * unit, fixture.other())
 		await fixture.authorize(unit, fixture.other())
+		const resolutionFee = await outstanding('resolutionFeeStreams')
 		await fixture.base.mockWindow.advanceTime(60n)
 		await writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'checkpoint' }))
 		const newcomer = await loadSecurityPoolCapitalSnapshot({ client: fixture.other(), owner: fixture.other().account.address, securityPool: fixture.securityPool })
-		expect(newcomer.accruedFeesAttoEth).toBe(0n)
+		// The fee releases at the holding rate, so a minute of sole commitment earns about a minute of it.
+		expect(newcomer.accruedFeesAttoEth).toBeLessThanOrEqual((resolutionFee * 62n) / securityPoolEconomics.resolutionFeePeriod + 1n)
 	})
 
 	test('#1334 stale-price reporting preserves REP claims without paying the reporter a collateral subsidy', async () => {

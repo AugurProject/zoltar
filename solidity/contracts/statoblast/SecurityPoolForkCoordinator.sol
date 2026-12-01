@@ -27,7 +27,6 @@ interface ISecurityPoolForkRoot {
 	function capitalLedger(uint248 universeId) external view returns (SecurityPoolCapitalLedger);
 	function settlement() external view returns (SecurityPoolSettlement);
 	function reporters() external view returns (SecurityPoolReporterLedger);
-	function services() external view returns (address);
 	function prepareForkChild(uint248 parent, uint256 outcome) external;
 	function activateForkChild(uint248 child) external;
 	function getQuestionLedger(uint256 questionId, uint248 universeId) external view returns (IQuestionLedger);
@@ -37,14 +36,6 @@ interface ISecurityPoolForkRoot {
 
 interface ISecurityPoolCollateralRepairAuctionDeployer {
 	function create(address authority, address securityPool, uint248 child, uint256 close, uint256 inventory, uint256 shortfall) external returns (address);
-}
-
-interface ISecurityPoolForkServices {
-	function freezePremiumUniverse(uint248 source) external;
-	function onPremiumChoice(uint248 source, uint248 child, uint256 branchChosenK, uint256 totalSourceK) external;
-	function createPremiumChild(uint248 source, uint248 child) external;
-	function checkpointPreparationPremium(uint248 child) external;
-	function recoverPremiumCash(uint248 source, uint256 questionId, uint256 shares, uint256 supply, address recipient) external returns (uint256);
 }
 
 interface ISecurityPoolRecoveryShares {
@@ -217,7 +208,6 @@ contract SecurityPoolForkCoordinator {
 		capital.freeze();
 		(fork.cash, fork.units, fork.recoveryAttoRep) = securityPool.settlement().sealUniverse(universeId, _securityPoolTimeAt(universeId, forkTime));
 		capital.synchronizeDemand(fork.cash);
-		ISecurityPoolForkServices(securityPool.services()).freezePremiumUniverse(universeId);
 		securityPool.reporters().freezeFork(universeId);
 		fork.backing = capital.frozenBackingAttoRep();
 		fork.commitment = capital.frozenCommitmentAttoEth();
@@ -245,7 +235,6 @@ contract SecurityPoolForkCoordinator {
 		// move more ETH into a branch than its owners committed to underwrite.
 		require(fork.commitment != 0, 'Fork commitment missing');
 		branch.parentCash = Math.mulDiv(fork.cash, branch.chosenCommitment, fork.commitment);
-		ISecurityPoolForkServices(securityPool.services()).onPremiumChoice(source, child, branch.chosenCommitment, fork.commitment);
 		fork.assignedCash += branch.parentCash - previousCash;
 		choices[source][msg.sender] = Choice(outcome, true);
 		securityPool.capitalLedger(child).importChoice(msg.sender, position, target);
@@ -314,7 +303,6 @@ contract SecurityPoolForkCoordinator {
 			branch.recoveryAttoRep = 0;
 		}
 		_createBranchRepairAuctionIfNeeded(child, branch, fork, token);
-		ISecurityPoolForkServices(securityPool.services()).createPremiumChild(branch.parent, child);
 		emit BranchStarted(child, branch.parentCash, branch.recoveryAttoRep);
 	}
 
@@ -364,7 +352,6 @@ contract SecurityPoolForkCoordinator {
 		// No inherited reporting time elapses while the branch is in preparation.
 		clocks[child].wallAnchor = CheckedCast.toUint48(block.timestamp);
 		_initializeChildSettlement(child, branch, raisedAttoEth);
-		ISecurityPoolForkServices(securityPool.services()).checkpointPreparationPremium(child);
 		securityPool.capitalLedger(child).finishForkImport(branch.parentCash + raisedAttoEth);
 		branch.ready = true;
 		clocks[child].ready = true;
@@ -430,11 +417,8 @@ contract SecurityPoolForkCoordinator {
 		IQuestionLedger pool = securityPool.getQuestionLedger(questionId, source);
 		ISecurityPoolRecoveryShares(address(pool.shareToken())).consumeSecurityPoolRecoveryCompleteSets(source, msg.sender, shares);
 		cash = _recordRecovery(source, questionId, question, shares);
-		uint256 premiumCash = ISecurityPoolForkServices(securityPool.services()).recoverPremiumCash(source, questionId, shares, question.outcomeSupplyAttoShares, msg.sender);
 		Collateral.send(ICollateralConfig(address(securityPool)).collateralToken(), msg.sender, cash);
 		emit NeutralCashRecovered(source, questionId, msg.sender, shares, cash);
-		// Premium cash is transferred by Services; include it only after paying the settlement subtotal.
-		cash += premiumCash;
 	}
 
 	function _recoveryQuestion(uint248 source, uint256 questionId) private returns (SecurityPoolSettlementBook.Question memory question) {
@@ -458,8 +442,6 @@ contract SecurityPoolForkCoordinator {
 		require(afterShares <= question.outcomeSupplyAttoShares, 'Recovery exceeds source supply');
 		recoveredQuestionShares[source][questionId] = afterShares;
 		uint256 units = SecurityPoolUtils.cumulativeShare(question.units, beforeShares, afterShares, question.outcomeSupplyAttoShares);
-		// Fully accrued holding fees can exhaust ETH units while the separate
-		// prepaid resolution budget still belongs to these authenticated shares.
 		// Apply the same cumulative allocation to the fixed neutral cash basket.
 		if (fork.units != 0)
 			cash = SecurityPoolUtils.cumulativeShare(fork.neutralCash, fork.recoveredUnits, fork.recoveredUnits + units, fork.units);

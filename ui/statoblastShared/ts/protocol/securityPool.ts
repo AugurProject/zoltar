@@ -39,7 +39,6 @@ import {
 	statoblast_SecurityPoolPurchase_SecurityPoolPurchase as purchaseArtifact,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
 	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
-	statoblast_SecurityPoolResolutionPremiumBook_SecurityPoolResolutionPremiumBook as premiumArtifact,
 } from '../contractArtifact.js'
 import { getInfraContractAddresses, getSecurityPoolCreationCode, getSecurityPoolRuntimeCode } from './deploymentHelpers.js'
 import { invalidPool, missingPoolContract } from '../copy/watchlist.js'
@@ -69,12 +68,12 @@ const linksAbi = parseAbi([
 	'function universeId() view returns (uint248)',
 	'function ledger() view returns (address)',
 	'function feeStreams() view returns (address)',
+	'function resolutionFeeStreams() view returns (address)',
 	'function lifecycleDelegate() view returns (address)',
 	'function repairAuctionDelegate() view returns (address)',
 	'function repairAuctionDeployer() view returns (address)',
 	'function services() view returns (address)',
 	'function forkAuthority() view returns (address)',
-	'function premiumLedger() view returns (address)',
 	'function getRepToken(uint248 universeId) view returns (address)',
 	'function getForkTime(uint248 universeId) view returns (uint256)',
 	'function setupStage() view returns (uint8)',
@@ -227,30 +226,30 @@ export async function loadSecurityPoolAccount(client: ReadClient, securityPool: 
 		owner === undefined ? 0n : client.readContract({ address: collateralToken, abi: ABIS.mainnet.erc20, functionName: 'balanceOf', args: [owner], blockNumber }),
 		owner === undefined ? 0n : client.readContract({ address: collateralToken, abi: ABIS.mainnet.erc20, functionName: 'allowance', args: [owner, services], blockNumber }),
 	])
-	const [questions, admission, walletAttoRep, allowanceAttoRep, walletAttoEth, bookValue, premiumValue] = await Promise.all([
+	const [questions, admission, walletAttoRep, allowanceAttoRep, walletAttoEth, bookValue, resolutionFeeStreamsValue] = await Promise.all([
 		includeQuestions ? client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'getQuestions', args: [start, 64n], blockNumber }) : [],
 		loadSecurityPoolAdmission(client, admissionAddress, originUniverseId, blockNumber, admissionStart),
 		owner === undefined ? 0n : client.readContract({ address: snapshot.repToken, abi: ABIS.mainnet.erc20, functionName: 'balanceOf', args: [owner], blockNumber }),
 		owner === undefined ? 0n : client.readContract({ address: snapshot.repToken, abi: ABIS.mainnet.erc20, functionName: 'allowance', args: [owner, snapshot.capitalLedger], blockNumber }),
 		owner === undefined ? 0n : client.getBalance({ address: owner, blockNumber }),
 		client.readContract({ address: settlement, abi: linksAbi, functionName: 'ledger', blockNumber }),
-		client.readContract({ address: services, abi: linksAbi, functionName: 'premiumLedger', blockNumber }),
+		client.readContract({ address: snapshot.capitalLedger, abi: linksAbi, functionName: 'resolutionFeeStreams', blockNumber }),
 	])
 	const book = requireAddressValue(bookValue, 'payout records')
-	const premium = requireAddressValue(premiumValue, 'reporting fees contract')
+	const resolutionFeeStreams = requireAddressValue(resolutionFeeStreamsValue, 'resolution fees contract')
 	await Promise.all([
 		verifyCapitalLedgerClone(client, securityPool, snapshot.capitalLedger, universeId, snapshot.repToken, blockNumber),
 		verifyModule(client, lifecycle, lifecycleArtifact, lifecycle, 'pool setup contract', blockNumber, 'implementation'),
 		verifyModule(client, repairAuctionDelegate, auctionDelegateArtifact, repairAuctionDelegate, 'pool auction contract', blockNumber, 'implementation'),
 		verifyCapitalModuleClone(client, snapshot.commitmentIndex, indexArtifact, snapshot.capitalLedger, 'pool capacity contract', blockNumber),
 		verifyCapitalModuleClone(client, feeStreams, feesArtifact, snapshot.capitalLedger, 'pool fees contract', blockNumber),
+		verifyCapitalModuleClone(client, resolutionFeeStreams, feesArtifact, snapshot.capitalLedger, 'resolution fees contract', blockNumber),
 		verifyModule(client, settlement, settlementArtifact, securityPool, 'payout contract', blockNumber),
 		verifyModule(client, book, bookArtifact, settlement, 'payout records', blockNumber),
 		verifyModule(client, reporters, reporterArtifact, securityPool, 'reporting contract', blockNumber),
 		verifyModule(client, quoteHelper, purchaseArtifact, securityPool, 'security pool purchase helper', blockNumber),
 		verifyModule(client, forkController, forkArtifact, securityPool, 'fork contract', blockNumber),
 		verifyModule(client, services, servicesArtifact, securityPool, 'pool operations contract', blockNumber),
-		verifyModule(client, premium, premiumArtifact, services, 'reporting fees contract', blockNumber, 'services'),
 	])
 	const [capitalUniverse, capitalProtocol, reporterProtocol, forkProtocol, canonicalRep] = await Promise.all([
 		client.readContract({ address: snapshot.capitalLedger, abi: linksAbi, functionName: 'universeId', blockNumber }),

@@ -103,14 +103,15 @@ export async function loadStatoblastQuestion(client: ReadClient, pool: Address, 
 
 async function readSharesFacts(client: ReadClient, pool: Address, universeId: bigint, blockNumber: bigint) {
 	const contract = { abi: statoblast_SecurityPool_SecurityPool.abi, address: pool }
-	const [collateral, capacity, annual, purchase, minimum] = await readOptionalMulticall(
+	const [collateral, capacity, annual, purchasePeriod, minimum, resolutionPeriod] = await readOptionalMulticall(
 		client,
 		[
 			{ ...contract, functionName: 'collateralToken' },
 			{ ...contract, functionName: 'availableMintCapacity', args: [universeId] },
 			{ ...contract, functionName: 'annualFeeBps' },
-			{ ...contract, functionName: 'purchaseFeeBps' },
+			{ ...contract, functionName: 'purchaseFeePeriod' },
 			{ ...contract, functionName: 'minimumPurchaseFeeAttoEth' },
+			{ ...contract, functionName: 'resolutionFeePeriod' },
 		],
 		blockNumber,
 	)
@@ -118,7 +119,8 @@ async function readSharesFacts(client: ReadClient, pool: Address, universeId: bi
 		collateral: collateral.status === 'success' ? collateral.result : undefined,
 		capacity: capacity.status === 'success' ? capacity.result : undefined,
 		annualFeeBps: annual.status === 'success' ? annual.result : undefined,
-		purchaseFeeBps: purchase.status === 'success' ? purchase.result : undefined,
+		purchaseFeePeriod: purchasePeriod.status === 'success' ? BigInt(purchasePeriod.result) : undefined,
 		minimumPurchaseFee: minimum.status === 'success' ? minimum.result : undefined,
+		resolutionFeePeriod: resolutionPeriod.status === 'success' ? BigInt(resolutionPeriod.result) : undefined,
 	}
 }

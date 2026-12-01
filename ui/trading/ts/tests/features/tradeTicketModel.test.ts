@@ -429,13 +429,13 @@ test('an exhausted pool has no buy estimate or purchase shortcuts', () => {
 
 test('token entry needs expected spend rather than the unused budget ceiling (#1768)', () => {
 	const collateral = { token: '0x00000000000000000000000000000000000000aa' as const, symbol: 'USDC', decimals: 6, native: false }
-	const tokenMarket = { ...market, collateral, mintFees: { ...market.mintFees, securityMultiplierBps: 20_000n, purchaseFeeBps: 100n, minimumPurchaseFeeAttoEth: 0n, annualFeeBps: 0n, feePrincipalAttoEth: 0n } }
+	const tokenMarket = { ...market, collateral, mintFees: { minimumPurchaseFeeAttoEth: 20_000n, annualFeeBps: 0n, purchaseFeePeriod: 7n * 86_400n, feePrincipalAttoEth: 0n } }
 	const result = tradeTicketModel({ ...ready, amount: '1', market: tokenMarket, walletEthAttoEth: 999_950n })
 	expect(result.insufficientReason).toBeUndefined()
 })
 
 test('#1757 buy economics use expected spend while retaining the funding ceiling', () => {
-	const chargedMarket = { ...market, mintFees: { ...market.mintFees, securityMultiplierBps: market.statoblastSecurityMultiplierBps, purchaseFeeBps: 1000n, annualFeeBps: 0n, minimumPurchaseFeeAttoEth: 1n, feePrincipalAttoEth: 0n, feeEndTimestamp: market.endTime, currentTimestamp: 1n } }
+	const chargedMarket = { ...market, mintFees: { annualFeeBps: 10_000n, purchaseFeePeriod: 30n * 86_400n, minimumPurchaseFeeAttoEth: 1n, feePrincipalAttoEth: 10n ** 18n, feeEndTimestamp: market.endTime, currentTimestamp: 1n } }
 	const estimate = ticketEstimateFor(chargedMarket, 'entry', '1')
 	if (estimate.kind !== 'entry') throw new Error('Expected buy')
 	const spend = estimateBudgetSpend(chargedMarket, estimate.payAttoEth)

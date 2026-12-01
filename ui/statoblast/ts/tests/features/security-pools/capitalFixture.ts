@@ -59,11 +59,11 @@ export function capitalSnapshot(overrides: Partial<SecurityPoolAccountSnapshot> 
 		accruedFeesAttoRep: 2n * unit,
 		economics: {
 			annualFeeBps: 1000n,
-			purchaseFeeBps: 100n,
 			minimumPurchaseFeeAttoEth: 10n ** 15n,
 			minimumCommitmentAttoEth: unit,
 			minimumOutcomeRate: 10n ** 16n,
-			rewardVestingSeconds: 86_400n,
+			purchaseFeePeriod: 7n * 86_400n,
+			resolutionFeePeriod: 7n * 86_400n,
 		},
 		questionAdmissionPolicy: token,
 		admission: { address: token, mode: 'open' },
@@ -104,7 +104,7 @@ export function centralSecurityPoolRead(name: string, mode: CentralSecurityPoolM
 		case 'feeTimestamp':
 			return 1000n
 		case 'question':
-			return [{ units: 60n, outcomeSupplyAttoShares: 100n, finalAfter: 0n, feeRateAttoEthPerSecond: 2_000_000_000n, feeStart: 1000n, feeEnd: 2000n, feePrincipalAttoEth: 100n }, mode === 'frozen' ? 1n : 0n]
+			return [{ units: 60n, outcomeSupplyAttoShares: 100n, finalAfter: 0n, resolutionFeeCharged: false, feeRateAttoEthPerSecond: 2_000_000_000n, feeStart: 1000n, feeEnd: 2000n, feePrincipalAttoEth: 100n }, mode === 'frozen' ? 1n : 0n]
 		case 'isCashFunded':
 			return mode !== 'runoff'
 		case 'books':

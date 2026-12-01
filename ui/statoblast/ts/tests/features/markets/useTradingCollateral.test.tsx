@@ -21,7 +21,7 @@ async function setup(balance = 0n, allowance = 0n, recoveryAttoRep = 0n, recover
 	source.setRead('securityPoolFactory', token)
 	source.setRead('securityPoolOf', securityPool)
 	source.setRead('questionId', zeroHash)
-	source.setRead('purchaseQuote', [0n])
+	source.setRead('purchaseQuote', 0n)
 	source.setRead('refreshSecurityPoolFees', undefined)
 	source.setRead('quoteMintRecoveryRep', recoveryAttoRep)
 	source.setRead('attoEthToAttoShares', 1_875_101n)
@@ -70,7 +70,7 @@ async function setup(balance = 0n, allowance = 0n, recoveryAttoRep = 0n, recover
 test('mint preview uses quoted shares, fee and capacity with directional limits in collateral units', async () => {
 	const { source, hook, quoteBatches } = await setup(3_000_000n, 3_000_000n)
 	const before = quoteBatches.mock.calls.length
-	source.setRead('purchaseQuote', [25_001n])
+	source.setRead('purchaseQuote', 25_001n)
 	await act(() => invalidateAppData())
 	await waitFor(() =>
 		expect(hook.state().mintQuote).toMatchObject({
@@ -101,7 +101,7 @@ test('Max finds the largest affordable amount with room for the fresh rounded fe
 	source.client.readContract = createReadContractStub(async request => {
 		blockNumbers.push(request.blockNumber)
 		const amount = request.args?.[2]
-		if (request.functionName === 'purchaseQuote' && typeof amount === 'bigint') return [(amount * 7n + 99n) / 100n + 100n, 0n]
+		if (request.functionName === 'purchaseQuote' && typeof amount === 'bigint') return (amount * 7n + 99n) / 100n + 100n
 		return read(request)
 	})
 	const quote = hook.state().mintQuote
@@ -142,7 +142,7 @@ test('Max does not turn an unresolved quote into a lower verified maximum', asyn
 	source.client.readContract = createReadContractStub(async request => {
 		if (request.functionName === 'purchaseQuote') {
 			if (request.args?.[2] === 2_999_998n) throw new Error('Mint fee precision rate unsupported')
-			return [1n, 0n]
+			return 1n
 		}
 		return read(request)
 	})
@@ -192,7 +192,7 @@ test('external funding, approval, spending, revocation and fee changes refresh w
 	await act(() => invalidateAppData())
 	await waitFor(() => expect(hook.state().reason).toBe('Collateral approval required.'))
 	source.setRead('allowance', 3_000_000n)
-	source.setRead('purchaseQuote', [1_000_000n])
+	source.setRead('purchaseQuote', 1_000_000n)
 	await act(() => invalidateAppData())
 	await waitFor(() => expect(hook.state().requiredCollateral).toBe(3_000_000n))
 	expect(hook.state().reason).toBeUndefined()

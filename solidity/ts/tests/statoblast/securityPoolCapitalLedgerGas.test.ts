@@ -17,7 +17,6 @@ async function fundHistoricalFees(fixture: ReturnType<typeof useCapitalTestFixtu
 		const clusterBoundary = (alternating ? 4n : 2n) * E + (BigInt(count) * 10n ** 12n) / (21n * BigInt(epoch + 1))
 		await fixture.price(epoch % 2 === 0 ? E : clusterBoundary)
 		await writeContractAndWait(sender, () => sender.writeContract({ ...fixture.harness, functionName: 'fundFees', value: BigInt(count) * E }))
-		await writeContractAndWait(sender, () => sender.writeContract({ ...fixture.harness, functionName: 'fundRepFees', args: [BigInt(count) * E] }))
 		await fixture.getAnvilWindowEthereum().advanceTime(18_000n)
 	}
 }

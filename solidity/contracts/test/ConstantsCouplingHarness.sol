@@ -12,7 +12,6 @@ contract ConstantsCouplingHarness is EscalationGameStorage {
 		uint256 activationDelay;
 		uint256 forkResponseTime;
 		uint256 escalationTimeLength;
-		uint256 resolutionPremiumWindow;
 		uint256 minimumForkBurnDivisor;
 		uint256 rewardNumerator;
 		uint256 burnNumerator;
@@ -21,6 +20,6 @@ contract ConstantsCouplingHarness is EscalationGameStorage {
 
 	function coupling() external pure returns (Coupling memory) {
 		return
-			Coupling(Constants.FORK_RESPONSE_DELAY, ACTIVATION_DELAY, Constants.FORK_RESPONSE_TIME, ESCALATION_TIME_LENGTH, Constants.RESOLUTION_PREMIUM_WINDOW, Constants.MINIMUM_FORK_BURN_DIVISOR, Constants.ESCALATION_REWARD_NUMERATOR, Constants.ESCALATION_BURN_NUMERATOR, Constants.ESCALATION_PAYOUT_DENOMINATOR);
+			Coupling(Constants.FORK_RESPONSE_DELAY, ACTIVATION_DELAY, Constants.FORK_RESPONSE_TIME, ESCALATION_TIME_LENGTH, Constants.MINIMUM_FORK_BURN_DIVISOR, Constants.ESCALATION_REWARD_NUMERATOR, Constants.ESCALATION_BURN_NUMERATOR, Constants.ESCALATION_PAYOUT_DENOMINATOR);
 	}
 }

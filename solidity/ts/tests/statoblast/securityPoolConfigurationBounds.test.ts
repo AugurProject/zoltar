@@ -5,7 +5,7 @@ import { getInfraContractAddresses } from '../../testSupport/simulator/utils/con
 import { getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { useSecurityPoolFixture, securityPoolEconomics, maximumQuestionHorizonSeconds } from './securityPoolFixture'
 
-const inputs = parseAbiParameters('address,uint256,uint248,uint256,uint256,uint256,address,uint256,uint256,uint256,uint256,uint256,uint48')
+const inputs = parseAbiParameters('address,uint256,uint248,uint256,uint256,uint256,address,uint256,uint256,uint256,uint256,uint48,uint48')
 const max128 = (1n << 128n) - 1n
 const maxRep = 11_000_000n * 10n ** 18n
 
@@ -24,12 +24,12 @@ describe('security pool absolute configuration bounds', () => {
 			10_000_000_000n,
 			maximumQuestionHorizonSeconds,
 			policy,
-			e.purchaseFeeBps,
 			e.annualFeeBps,
 			changes.fee ?? e.minimumPurchaseFeeAttoEth,
 			changes.commitment ?? e.minimumCommitmentAttoEth,
 			e.minimumOutcomeRate,
-			e.rewardVestingSeconds,
+			e.purchaseFeePeriod,
+			e.resolutionFeePeriod,
 		])
 		return client.simulateContract({ abi: factoryArtifact.abi, address: getInfraContractAddresses().securityPoolFactory, functionName: 'deploySecurityPool', args: [`0x${poolArtifact.evm.bytecode.object}`, configuration] })
 	}

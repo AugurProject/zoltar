@@ -11,14 +11,14 @@ function fixture() {
 	const pool = snapshot.pools[0]
 	if (pool === undefined) throw new Error('Missing question fixture')
 	for (const question of snapshot.questions) question.endTime = '2100000000'
-	pool.purchaseQuote = { spender: pool.coordinator, mintAttoEth: 1000n.toString(), feeAttoEth: 300n.toString(), premiumAttoEth: 200n.toString(), minimumShares: '950' }
+	pool.purchaseQuote = { spender: pool.coordinator, mintAttoEth: 1000n.toString(), feeAttoEth: 300n.toString(), minimumShares: '950' }
 	const token = snapshot.wallet.tokens.find(token => token.address.toLowerCase() === snapshot.deployments.weth.toLowerCase())
 	if (token === undefined) throw new Error('Missing WETH inventory')
 	token.allowances[pool.coordinator] = '1303'
 	return { snapshot, pool, options: planningOptionsFixture({ maxEthSpendAttoEth: 1303n.toString() }) }
 }
 
-test('complete set purchase pays fee and premium through the security pool and protects the share quote', () => {
+test('complete set purchase pays the purchase fee through the security pool and protects the share quote', () => {
 	const { snapshot, pool, options } = fixture()
 	const plan = completeSetDefinition('create').buildPlan(snapshot, options)
 	const step = plan?.steps[0]

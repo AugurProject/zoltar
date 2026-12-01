@@ -13,7 +13,8 @@ import { securityPoolSettings } from '../support/security-pool-observation.ts'
 import { serveMockChainRpc } from '../support/mock-chain-rpc.ts'
 
 describe('security pool operator earnings integration', () => {
-	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n, purchaseFeeBps: 1000n })
+	// No annual rate, so the minimum purchase fee is the whole charge and nothing accrues as a holding fee.
+	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n, minimumPurchaseFeeAttoEth: 10n * unit })
 	test('the keeper collects its own vested purchase fees through the live capital ledger', async () => {
 		const { base } = fixture
 		const mock = base.mockWindow

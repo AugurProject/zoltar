@@ -11,7 +11,7 @@ export const availableCapacity = 'Free capacity'
 export const priceValid = 'Price current'
 export const priceStale = 'New REP price required'
 export const earnings = 'Your earnings'
-export const earningsHint = 'Claiming checkpoints newly earned fees. Prepaid rewards vest over the security pool’s configured duration.'
+export const earningsHint = 'Claiming checkpoints newly earned fees. Purchase and resolution fees vest over the security pool’s fee periods.'
 export const ethEarnings = 'Accrued collateral earnings'
 export const repEarnings = 'Accrued REP earnings'
 export const claim = 'Claim earnings'
@@ -57,7 +57,7 @@ const unclaimedAuctionBids = (count: bigint) => (count === 1n ? '1 repair auctio
 const unclaimedAuctionBidsHint = 'Claim them in the branch’s repair auction. Winning lots join this position once claimed. Unclaimed bids block your next fork choice.'
 export const unclaimedAuctionBidsDetail = (count: bigint) => `${unclaimedAuctionBids(count)}. ${unclaimedAuctionBidsHint}`
 export const liquidationHint = (duration?: string) => `The liquidation penalty grows${duration === undefined ? '' : ` for ${duration}`} after liquidation starts. The new backer can receive up to all of your pledged REP. Add REP or reduce commitment to stay above the liquidation threshold.`
-export const formatRewardVesting = (duration: string) => `More earnings vest over ${duration}.`
+export const formatFeeVesting = (purchasePeriod: string, resolutionPeriod: string) => `More earnings vest over time: purchase fees over ${purchasePeriod}, resolution fees over ${resolutionPeriod}.`
 export const retire = 'Reduce commitment'
 export const retiring = 'Reducing commitment…'
 export const serving = 'Releasing commitment…'
@@ -83,7 +83,10 @@ export const requestReductionReview = (positionId: bigint, releasesPledgedRep: b
 	return `Position ${positionId}. ${consequence} ${queue} You can’t change or cancel the queued reduction. Your saved health target stays unchanged. ${reductionTradeoff}`
 }
 export const releaseReductionReview = (owner: string) => `Release the commitment reduction for ${owner}. Earlier reductions keep their place in queue. Free capacity can change before confirmation. An attempt may spend gas without reducing commitment.`
-export const rewardVesting = 'Reward vesting (hours)'
+export const purchaseFeePeriod = 'Purchase fee period (days)'
+export const purchaseFeePeriodHint = 'Each purchase pays the holding fee for this many days up front, or the minimum purchase fee if that is higher. It vests over the same period.'
+export const resolutionFeePeriod = 'Resolution fee period (days)'
+export const resolutionFeePeriodHint = 'When reporting starts, each question pays the holding fee for this many days once, from collateral above its minimum backing. It vests over the same period.'
 export const outcomeRate = 'Minimum collateral reserved per share'
 export const outcomeRateHint = 'Holding fees stop before reducing backing below this rate. Fixed at creation; fork recovery can pay less.'
 

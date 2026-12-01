@@ -1,10 +1,12 @@
 import { ceilDiv } from '@zoltar/core-shared/math/bigint'
 
+const secondsPerFeeYearBps = 10_000n * 365n * 86_400n
+
 export type SecurityPoolMintFees = Readonly<{
-	securityMultiplierBps: bigint
-	purchaseFeeBps: bigint
 	minimumPurchaseFeeAttoEth: bigint
 	annualFeeBps: bigint
+	/** Seconds of holding fee the purchase fee charges on the minted principal. */
+	purchaseFeePeriod: bigint
 	feePrincipalAttoEth: bigint
 	cashAttoEth: bigint
 	outcomeSupplyAttoShares: bigint
@@ -17,10 +19,8 @@ export function securityPoolMintFee(cash: bigint, state: SecurityPoolMintFees) {
 	if (supply !== 0n && state.cashAttoEth === 0n) throw new Error('Question backing exhausted')
 	const shares = supply === 0n ? cash : (cash * supply) / state.cashAttoEth
 	const principal = supply === 0n ? cash : ceilDiv(state.feePrincipalAttoEth * shares, supply)
-	const backing = ceilDiv(cash * state.securityMultiplierBps, 10_000n)
-	const proportional = ceilDiv(backing * state.purchaseFeeBps, 10_000n)
-	const base = proportional > state.minimumPurchaseFeeAttoEth ? proportional : state.minimumPurchaseFeeAttoEth
-	return base + ceilDiv(principal * state.annualFeeBps * 52n, 10_000n * 365n)
+	const periodFee = ceilDiv(principal * state.annualFeeBps * state.purchaseFeePeriod, secondsPerFeeYearBps)
+	return periodFee > state.minimumPurchaseFeeAttoEth ? periodFee : state.minimumPurchaseFeeAttoEth
 }
 
 /** Off-chain integer search only; contract calls receive an explicit mint amount and ETH ceiling. */

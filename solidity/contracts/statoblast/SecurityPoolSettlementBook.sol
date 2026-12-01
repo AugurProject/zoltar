@@ -39,7 +39,6 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	event FinalityScheduled(uint64 indexed bookId, uint256 indexed questionId, uint48 finalAfter);
 	event FinalClaimsFrozen(uint64 indexed bookId, uint64 indexed frozenBookId, uint48 securityPoolTimestamp, uint256 units, uint256 cashAttoEth);
 	event FeeStreamReplaced(uint64 indexed bookId, uint256 indexed questionId, uint96 rateAttoEthPerSecond, uint48 end);
-	event AggregateFeesAccrued(uint64 indexed bookId, uint48 securityPoolTimestamp, uint256 cashAttoEth);
 
 	constructor(address authority, uint256 minimumExchangeRate, uint48 endGranularity) SecurityPoolSettlementPricing(minimumExchangeRate) {
 		require(authority != address(0), 'Invalid settlement authority');
@@ -142,7 +141,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		Book storage book = _book(bookId);
 		(Question memory state, uint64 frozenBookId) = scaledQuestion(bookId, questionId);
 		// A zero-unit final question has no funded FrozenBook. Its immutable
-		// source cutoff still closes recovery rights to separate premium cash.
+		// source cutoff still closes its recovery rights.
 		uint48 cutoff = book.isSealed ? book.securityPoolTimestamp : forkTimestamp;
 		return
 			frozenBookId == 0 &&
@@ -340,13 +339,31 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	/// @notice Stop a bound outcome's holding-fee stream and schedule its irreversible deadline;
 	/// ordinary question end is insufficient.
 	/// @dev The authority must replace/cancel this schedule atomically whenever reporting changes it.
-	function scheduleFinality(uint64 bookId, uint256 questionId, uint48 finalAfter, uint48 securityPoolTimestamp) external onlySecurityPool {
+	/// Nonzero `resolutionFeeUnits` charge the question's one resolution fee the first time reporting
+	/// schedules it, at most the fee budget above the backing floor; a book in runoff skips the charge.
+	/// The fee joins the fee escrow and is returned so the authority can vest it instead of crediting
+	/// it as time-weighted income.
+	function scheduleFinality(uint64 bookId, uint256 questionId, uint48 finalAfter, uint48 securityPoolTimestamp, uint256 resolutionFeeUnits) external onlySecurityPool returns (uint256 resolutionFeeAttoEth) {
 		(Book storage book, Question memory state) = _liveQuestion(bookId, questionId, securityPoolTimestamp);
 		_replaceFeeStream(bookId, book, questionId, state, 0, 0);
 		require(!_isMature(book, state.finalAfter, book.securityPoolTimestamp), 'Final claim immutable');
 		require(finalAfter == 0 || finalAfter >= securityPoolTimestamp, 'Finality already elapsed');
 		state.finalAfter = finalAfter;
-		_writeQuestion(bookId, book, questionId, state);
+		// The charged units keep the recovery REP the question held before the charge.
+		uint256 entitlement = _scaledRecovery(bookId, book, questionId, state);
+		if (resolutionFeeUnits != 0 && !state.resolutionFeeCharged) {
+			state.resolutionFeeCharged = true;
+			resolutionFeeUnits = Math.min(resolutionFeeUnits, _feeBudget(bookId, book, state));
+			if (isCashFunded(bookId)) {
+				resolutionFeeAttoEth = _chargeFees(bookId, book, resolutionFeeUnits);
+				state.units -= resolutionFeeUnits;
+			}
+		}
+		uint256 correction;
+		unchecked {
+			correction = entitlement - state.units * recoveryStates[bookId].index;
+		}
+		_writeQuestionWithRecovery(bookId, questionId, state, correction, 0);
 		emit FinalityScheduled(bookId, questionId, finalAfter);
 	}
 
@@ -509,11 +526,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		// The escrow reports at the book clock, so advance it first.
 		book.securityPoolTimestamp = securityPoolTimestamp;
 		if (feeModes[uint64(tree.floor(book.feeModeRoot, previousFeeTime))].funded && nextFeeTime > previousFeeTime) {
-			uint256 fees = _feeIntegral(book, nextFeeTime) - _feeIntegral(book, previousFeeTime);
-			(uint256 cashFees, uint256 remainder) = SettlementMath.feeCash(fees, _netCash(bookId, book), book.units, feeRemainders[bookId]);
-			book.units -= fees;
-			feeRemainders[bookId] = remainder;
-			_escrowFees(bookId, book, cashFees);
+			_chargeFees(bookId, book, _feeIntegral(book, nextFeeTime) - _feeIntegral(book, previousFeeTime));
 		}
 	}
 
@@ -627,30 +640,6 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		book.cashAttoEth -= cashAttoEth;
 		book.units -= units;
 		_clearEmptyBook(bookId, book);
-	}
-
-	/// @dev Rounding dust is scaled cash that backs no unit. It joins the fee carry, which moves each
-	/// whole raw unit to fee escrow. Without this, repeated dust could compound a dust-only book's
-	/// cash index until purchases lose unit precision.
-	/// The escrow arises even while fee accrual is disabled, and only Services can collect it: every
-	/// caller that reaches this on a funded book must collect through Services in the same transaction,
-	/// or the next fork seal reverts on uncollected fees.
-	function _carryDust(uint64 bookId, Book storage book, uint256 dust) private {
-		uint256 carry = feeRemainders[bookId] + dust;
-		if (carry >= UNIT_SCALE) {
-			carry -= UNIT_SCALE;
-			// Every caller accrues fees first, so the book clock is the current one.
-			_escrowFees(bookId, book, 1);
-		}
-		feeRemainders[bookId] = carry;
-	}
-
-	/// @dev Move raw cash from the book to fee escrow and report it at the book clock.
-	function _escrowFees(uint64 bookId, Book storage book, uint256 cashAttoEth) private {
-		if (cashAttoEth == 0) return;
-		book.cashAttoEth -= cashAttoEth;
-		book.feeCashAttoEth += cashAttoEth;
-		emit AggregateFeesAccrued(bookId, book.securityPoolTimestamp, cashAttoEth);
 	}
 
 	function _clearEmptyBook(uint64 bookId, Book storage book) private {

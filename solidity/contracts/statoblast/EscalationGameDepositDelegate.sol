@@ -203,13 +203,14 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		// Indexing outcomeState panics for None before any check below runs.
 		_validateAcceptedDeposit(outcomeIndex, outcomeState[outcomeIndex].balanceAttoRep, amountAttoRep, expectedCumulativeRepAmountAttoRep);
 		parentDepositIndex = _appendDeposit(depositor, outcome, amountAttoRep, expectedCumulativeRepAmountAttoRep);
-		// Every accepted deposit records the threshold settlement scales by.
-		_recordSettlementForkThreshold(poolAddress, universeId);
 		address authority = EscalationGameRepCustody.securityPool(poolAddress);
 		uint48 finalAfter = EscalationGameRepCustody.normalizeFinalAfter(_reporterFinalAfter());
 		EscalationGameRepCustody.receiveDeposit(authority, poolAddress, token, amountAttoRep, finalAfter);
-		// No token transfer or surplus callback runs until the new principal is credited.
+		// No token transfer or surplus burn runs until the new principal is credited.
 		_accrueOrdinarySurplus(poolAddress);
+		// Every accepted deposit records the threshold settlement scales by, after the
+		// surplus burn has lowered the universe supply that the threshold derives from.
+		_recordSettlementForkThreshold(poolAddress, universeId);
 		ISecurityPoolReporterHost(authority).onQuestionFinalityChanged(finalAfter);
 		IQuestionLedger(poolAddress).refreshSecurityPoolFees();
 	}
@@ -262,17 +263,19 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		}
 	}
 
+	/// @dev The minimum outcome balance is lost whichever outcome wins. Burning it
+	/// as it accrues keeps it out of any security pool's prepaid income (#1824).
 	function _accrueOrdinarySurplus(address poolAddress) private {
 		if (forkContinuation) return;
 		uint256 minimumBalance = outcomeState[0].balanceAttoRep;
 		if (outcomeState[1].balanceAttoRep < minimumBalance) minimumBalance = outcomeState[1].balanceAttoRep;
 		if (outcomeState[2].balanceAttoRep < minimumBalance) minimumBalance = outcomeState[2].balanceAttoRep;
-		uint256 amount = minimumBalance - creditedSurplusAttoRep;
+		uint256 amount = minimumBalance - burnedSurplusAttoRep;
 		if (amount == 0) return;
-		creditedSurplusAttoRep = minimumBalance;
+		burnedSurplusAttoRep = minimumBalance;
 		EscalationGameRepCustody.transfer(poolAddress, poolAddress, amount);
-		IQuestionLedger(poolAddress).creditEscalationSurplus(amount);
-		emit EscalationSurplusAccrued(amount, minimumBalance);
+		IQuestionLedger(poolAddress).burnEscalationWinnerHaircut(amount);
+		emit EscalationSurplusBurned(amount, minimumBalance);
 	}
 
 	function _validateAcceptedDeposit(uint8 outcomeIndex, uint256 currentBalanceAttoRep, uint256 amountAttoRep, uint256 expectedCumulativeRepAmountAttoRep) private view {

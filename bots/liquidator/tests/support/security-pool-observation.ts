@@ -70,12 +70,12 @@ export function securityPoolObservation(): SecurityPoolObservation {
 			accruedFeesAttoEth: 0n,
 			accruedFeesAttoRep: 0n,
 			economics: {
-				purchaseFeeBps: 100n,
 				annualFeeBps: 100n,
 				minimumPurchaseFeeAttoEth: 1n,
 				minimumCommitmentAttoEth: unit,
 				minimumOutcomeRate: 1n,
-				rewardVestingSeconds: 86_400n,
+				purchaseFeePeriod: 86_400n,
+				resolutionFeePeriod: 3n * 86_400n,
 			},
 		},
 	}

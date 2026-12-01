@@ -24,7 +24,7 @@ describe('shared capital complete-set purchases', () => {
 
 	test('quotes attainable shares after the holding-fee checkpoint (#1733)', async () => {
 		const calls: string[] = []
-		const responses: Record<string, unknown> = { questionOriginIds: `0x${'11'.repeat(32)}`, getQuestionLedger: pool, capitalLedger, purchaseQuote: [20n, 8n], quoteQuestionMint: 99n, availableMintCapacity: 200n, isPriceValid: true, quoteMintRecoveryRep: 0n }
+		const responses: Record<string, unknown> = { questionOriginIds: `0x${'11'.repeat(32)}`, getQuestionLedger: pool, capitalLedger, purchaseQuote: 20n, quoteQuestionMint: 99n, availableMintCapacity: 200n, isPriceValid: true, quoteMintRecoveryRep: 0n }
 		const client = {
 			multicall: createPublicClient({
 				transport: custom({
@@ -56,7 +56,6 @@ describe('shared capital complete-set purchases', () => {
 			maximumPurchaseFeeAttoEth: 21n,
 			recoveryAttoRep: 0n,
 			maximumRecoveryAttoRep: 0n,
-			resolutionPremiumAttoEth: 8n,
 			availableCommitmentAttoEth: 200n,
 			priceValid: true,
 			blockNumber: 45n,
@@ -86,7 +85,7 @@ test('quotes an unregistered origin question without reading a nonexistent pool'
 		getBlock: async () => ({ number: 45n, timestamp: 100n }),
 		readContract: async (parameters: Parameters<SecurityPoolReadClient['readContract']>[0]) => {
 			calls.push(parameters.functionName)
-			const responses: Record<string, unknown> = { questionOriginIds: zeroHash, originUniverseId: 7n, capitalLedger, purchaseQuote: [20n, 8n], availableMintCapacity: 200n, isPriceValid: true, quoteMintRecoveryRep: 0n }
+			const responses: Record<string, unknown> = { questionOriginIds: zeroHash, originUniverseId: 7n, capitalLedger, purchaseQuote: 20n, availableMintCapacity: 200n, isPriceValid: true, quoteMintRecoveryRep: 0n }
 			if (!(parameters.functionName in responses)) throw new Error(`Unexpected read ${parameters.functionName}`)
 			return responses[parameters.functionName]
 		},

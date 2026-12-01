@@ -40,7 +40,7 @@ function mintClient(send: Parameters<typeof createMockWriteClient>[0], currentTi
 				if (request.functionName === 'securityPoolOf') return securityPool
 				if (request.functionName === 'isSecurityPool') return true
 				if (request.functionName === 'getQuestionLedger') return pool
-				if (request.functionName === 'purchaseQuote') return [0n, 0n]
+				if (request.functionName === 'purchaseQuote') return 0n
 				if (request.functionName === 'quoteMintRecoveryRep') return recovery.required
 				if (request.functionName === 'universes') return [1n, pool, 0n, 0n]
 				if (request.functionName === 'availableMintCapacity' || request.functionName === 'attoEthToAttoShares') return 10n ** 18n
@@ -265,7 +265,7 @@ for (const mode of ['purchase', 'insufficient backing', 'child pool'] as const) 
 							return 0n
 						case 'purchaseQuote':
 							expect(request.args).toEqual([1n, 7n, 100n])
-							return [quoteFee, 1n]
+							return quoteFee
 						case 'availableMintCapacity':
 							return mode === 'insufficient backing' ? 99n : 100n
 						case 'attoEthToAttoShares':
@@ -384,7 +384,7 @@ test('mint validation requires the fresh actual fee while preserving its signed 
 		...base,
 		estimateGas: async () => 100_000n,
 		readContract: createReadContractStub(async request => {
-			if (request.functionName === 'purchaseQuote') return [fee, 0n]
+			if (request.functionName === 'purchaseQuote') return fee
 			if (request.functionName === 'balanceOf') return balance
 			if (request.functionName === 'allowance') return allowance
 			return base.readContract(request)
@@ -419,7 +419,7 @@ test('mint binds chosen limits and rejects worse fees or shares before review an
 		...base,
 		multicall: mintShareQuote(() => shares),
 		readContract: createReadContractStub(async request => {
-			if (request.functionName === 'purchaseQuote') return [fee, 0n]
+			if (request.functionName === 'purchaseQuote') return fee
 			return base.readContract(request)
 		}),
 		onTransactionPlan: (steps: readonly TransactionPlanStep[]) => {

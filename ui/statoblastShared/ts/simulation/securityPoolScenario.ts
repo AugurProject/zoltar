@@ -42,11 +42,11 @@ export async function seedSecurityPoolScenario({ accounts, createReadClient, cre
 		client,
 		securityPoolCreationRequest(owner, { collateralToken: collateral.address, minimumReportCollateral: collateralUnit / 100n, universeId: 0n, securityMultiplierBps: 20_000n, reportPriorityFeeAttoEthPerGas: 10_000_000_000n }, 366n * 86400n, policy, {
 			annualFeeBps: 1000n,
-			purchaseFeeBps: 100n,
 			minimumPurchaseFeeAttoEth: collateralUnit / 1000n,
 			minimumCommitmentAttoEth: collateralUnit,
 			minimumOutcomeRate: 10n ** 16n,
-			rewardVestingSeconds: 86400n,
+			purchaseFeePeriod: 7n * 86400n,
+			resolutionFeePeriod: 7n * 86400n,
 		}),
 		poolSetup.deploy,
 	)

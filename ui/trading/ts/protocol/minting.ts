@@ -12,13 +12,8 @@ import type { LiveMarket } from './liveMarket.js'
 
 export async function loadMintFees(client: PublicClient, central: Awaited<ReturnType<typeof loadCentralSecurityPoolQuestion>>, blockNumber: bigint) {
 	const target = { abi: securityPoolArtifact.abi, address: central.securityPoolAddress, blockNumber }
-	const [securityMultiplierBps, purchaseFeeBps, minimumPurchaseFeeAttoEth, annualFeeBps] = await Promise.all([
-		client.readContract({ ...target, functionName: 'statoblastSecurityMultiplierBps' }),
-		client.readContract({ ...target, functionName: 'purchaseFeeBps' }),
-		client.readContract({ ...target, functionName: 'minimumPurchaseFeeAttoEth' }),
-		client.readContract({ ...target, functionName: 'annualFeeBps' }),
-	])
-	return { securityMultiplierBps, purchaseFeeBps, minimumPurchaseFeeAttoEth, annualFeeBps, feePrincipalAttoEth: central.feePrincipalAttoEth }
+	const [minimumPurchaseFeeAttoEth, annualFeeBps, purchaseFeePeriod] = await Promise.all([client.readContract({ ...target, functionName: 'minimumPurchaseFeeAttoEth' }), client.readContract({ ...target, functionName: 'annualFeeBps' }), client.readContract({ ...target, functionName: 'purchaseFeePeriod' })])
+	return { minimumPurchaseFeeAttoEth, annualFeeBps, purchaseFeePeriod: BigInt(purchaseFeePeriod), feePrincipalAttoEth: central.feePrincipalAttoEth }
 }
 
 function mintWithMargin(budget: bigint, state: SecurityPoolMintFees) {
@@ -76,7 +71,7 @@ export async function requireTokenMintFunding(client: PublicClient, configuratio
 	const blockNumber = block.number
 	const capital = await client.readContract({ abi: poolArtifact.abi, address: market.pool, functionName: 'securityPoolCustody', blockNumber })
 	const central = await loadCentralSecurityPoolQuestion(client, market.pool, capital, blockNumber)
-	const [fee] = await client.readContract({ abi: securityPoolArtifact.abi, address: central.securityPoolAddress, functionName: 'purchaseQuote', args: [market.universeId, market.questionId, cash], blockNumber })
+	const fee = await client.readContract({ abi: securityPoolArtifact.abi, address: central.securityPoolAddress, functionName: 'purchaseQuote', args: [market.universeId, market.questionId, cash], blockNumber })
 	const required = cash + fee
 	if (required > budget) throw new Error('Purchase cost exceeds the approved budget; refresh the quote')
 	const address = collateralAsset(market).token

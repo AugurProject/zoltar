@@ -12,7 +12,7 @@ const abi = parseAbi([
 	'function getQuestionLedger(uint256 questionId,uint248 universeId) view returns (address)',
 	'function quoteQuestionMint(address pool,uint256 cash) view returns (uint256)',
 	'function refreshSecurityPoolFees()',
-	'function purchaseQuote(uint248 universeId,uint256 questionId,uint256 mintAttoEth) view returns (uint256 fee,uint256 premium)',
+	'function purchaseQuote(uint248 universeId,uint256 questionId,uint256 mintAttoEth) view returns (uint256 fee)',
 	'function capitalLedger(uint248 universeId) view returns (address)',
 	'function isPriceValid() view returns (bool)',
 	'function availableMintCapacity(uint248 universeId) view returns (uint256)',
@@ -56,7 +56,6 @@ export type SecurityPoolMintQuote = {
 	maximumPurchaseFeeAttoEth: bigint
 	recoveryAttoRep: bigint
 	maximumRecoveryAttoRep: bigint
-	resolutionPremiumAttoEth: bigint
 	availableCommitmentAttoEth: bigint
 	priceValid: boolean
 	blockNumber: bigint
@@ -82,8 +81,7 @@ export async function loadSecurityPoolMintQuote(parameters: { client: SecurityPo
 		read(securityPool, 'purchaseQuote', [universeId, questionId, cash]),
 		read(securityPool, 'quoteMintRecoveryRep', [universeId, questionId, cash]),
 	])
-	if (!Array.isArray(feeQuote) || feeQuote.length !== 2) throw new Error('Invalid funded purchase fee quote.')
-	const fee = decodeUint(feeQuote[0], 'Purchase fee')
+	const fee = decodeUint(feeQuote, 'Purchase fee')
 	const pool = decodeAddress(poolValue, 'Question pool', !registered)
 	const capitalLedger = decodeAddress(capitalValue, 'Capital contract')
 	const [shares, valid, capacity] = await Promise.all([
@@ -113,7 +111,6 @@ export async function loadSecurityPoolMintQuote(parameters: { client: SecurityPo
 		maximumPurchaseFeeAttoEth: decodeUint((fee * 10_100n + 9_999n) / 10_000n, 'Maximum purchase fee'),
 		recoveryAttoRep: decodeUint(recoveryQuote, 'Recovery REP contribution'),
 		maximumRecoveryAttoRep: securityPoolRecoveryMintBudget(decodeUint(recoveryQuote, 'Recovery REP contribution')),
-		resolutionPremiumAttoEth: decodeUint(feeQuote[1], 'Resolution fee'),
 		availableCommitmentAttoEth: available,
 		priceValid: valid,
 		blockNumber,

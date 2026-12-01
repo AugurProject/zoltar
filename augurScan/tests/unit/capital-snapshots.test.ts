@@ -13,6 +13,7 @@ const owner = getAddress('0x6666666666666666666666666666666666666666')
 const other = getAddress('0x7777777777777777777777777777777777777777')
 const zoltar = getAddress('0x8888888888888888888888888888888888888888')
 const streams = getAddress('0x9999999999999999999999999999999999999999')
+const resolutionStreams = getAddress('0x1212121212121212121212121212121212121212')
 const settlement = getAddress('0xaAaAaAaaAaAaAaaAaAAAAAAAAaaaAaAaAaaAaaAa')
 const book = getAddress('0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB')
 const engine = getAddress('0xcccccccccccccccccccccccccccccccccccccccc')
@@ -23,6 +24,7 @@ const kinds: Readonly<Record<string, string>> = {
 	[securityPool]: 'securityPool',
 	[zoltar]: 'zoltar',
 	[streams]: 'securityPoolCapitalFeeStreams',
+	[resolutionStreams]: 'securityPoolCapitalFeeStreams',
 	[settlement]: 'securityPoolSettlement',
 	[other]: 'securityPoolRepairAuction',
 	[book]: 'securityPoolSettlementBook',
@@ -59,14 +61,19 @@ const ledgerOutputs: Outputs = {
 	repairAuctionCohort: [zeroAddress, 0n, 0n, 0n, 0n],
 	unclaimedRepairAuctionBids: [0n],
 	annualFeeBps: [200n],
-	purchaseFeeBps: [30n],
+	purchaseFeePeriod: [86_400],
+	resolutionFeePeriod: [259_200],
 	feeStreams: [streams],
+	resolutionFeeStreams: [resolutionStreams],
 	settlement: [settlement],
 	services: [services],
 	outstandingEth: [700n],
-	outstandingRep: [80n],
 	releasedThrough: [1_700_000_100],
-	rewardDuration: [604_800],
+	rewardDuration: [86_400],
+	// The resolution fee stream answers the same getters with its own balances; `name:address` keys select it.
+	[`outstandingEth:${resolutionStreams}`]: [50n],
+	[`releasedThrough:${resolutionStreams}`]: [1_700_000_200],
+	[`rewardDuration:${resolutionStreams}`]: [259_200],
 	ledger: [book],
 	bookIds: [4n],
 	books: [5_000n, 4_900n, 60n, 0n, 0n, 0n, 1_700_000_000, false, 0n, 0n, true, 0, 0, 0n, 0n],
@@ -87,7 +94,7 @@ const reader =
 		const method = compiled.find(item => item.type === 'function' && toFunctionSelector(item) === input.slice(0, 10))
 		if (method?.type !== 'function' || method.outputs === undefined) throw new Error(`Missing compiled function ${kind}.${functionName}`)
 		calls.push(`${kind}.${functionName}`)
-		const answer = overrides[functionName] ?? ledgerOutputs[functionName]
+		const answer = overrides[`${functionName}:${address}`] ?? ledgerOutputs[`${functionName}:${address}`] ?? overrides[functionName] ?? ledgerOutputs[functionName]
 		if (answer === undefined) throw new Error(`Unexpected read ${functionName}`)
 		return decodeFunctionResult({ abi, functionName, data: encodeAbiParameters(method.outputs, typeof answer === 'function' ? answer(args) : answer) })
 	}
@@ -122,13 +129,17 @@ test('a capital ledger snapshot reads its price, totals, feed and last position 
 		lastPositionId: '9',
 		fees: {
 			annualFeeBps: '200',
-			purchaseFeeBps: '30',
+			purchaseFeePeriod: '86400',
+			resolutionFeePeriod: '259200',
 			feeStreams: streams.toLowerCase(),
+			resolutionFeeStreams: resolutionStreams.toLowerCase(),
 			services: services.toLowerCase(),
 			vestingOutstandingAttoEth: '700',
-			vestingOutstandingAttoRep: '80',
 			vestingReleasedThrough: '1700000100',
-			vestingDurationSeconds: '604800',
+			vestingDurationSeconds: '86400',
+			resolutionVestingOutstandingAttoEth: '50',
+			resolutionVestingReleasedThrough: '1700000200',
+			resolutionVestingDurationSeconds: '259200',
 			settlementBook: book.toLowerCase(),
 			bookId: '4',
 			bookCashAttoEth: '5000',

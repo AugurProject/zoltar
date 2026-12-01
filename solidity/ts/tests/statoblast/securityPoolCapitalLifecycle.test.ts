@@ -112,7 +112,7 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 			if (aliceId === undefined || bobId === undefined || carolId === undefined) throw new Error('Missing economic model position')
 			let price = E
 			let fundedEth = 0n
-			let fundedRep = 0n
+			const fundedRep = 0n
 			let paidEth = 0n
 			let paidRep = 0n
 			const principal = 1361n * U
@@ -145,14 +145,13 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 					}
 				}
 				const outstandingEth = await sender.readContract({ ...streams, functionName: 'outstandingEth' })
-				const outstandingRep = await sender.readContract({ ...streams, functionName: 'outstandingRep' })
 				const custodyRep = (await sender.readContract({ ...fixture.token, functionName: 'balanceOf', args: [fixture.capital.address] })) + (await sender.readContract({ ...fixture.token, functionName: 'balanceOf', args: [fixture.harness.address] }))
 				expect((await sender.readContract({ ...fixture.capital, functionName: 'totals' }))[1]).toBe(totalK)
 				expect(await sender.readContract({ ...fixture.commitments, functionName: 'eligibleCommitment', args: [price] })).toBe(healthy)
 				expect(await sender.readContract({ ...fixture.commitments, functionName: 'eligibleActiveCommitment', args: [price] })).toBe(active)
-				expect(custodyRep).toBe(principal + feesRep + outstandingRep)
+				expect(custodyRep).toBe(principal + feesRep)
 				const burnedRep = initialSupply + fundedRep - (await sender.readContract({ ...fixture.token, functionName: 'totalSupply' }))
-				expect(fundedRep).toBe(feesRep + outstandingRep + paidRep + burnedRep)
+				expect(fundedRep).toBe(feesRep + paidRep + burnedRep)
 				const pendingBurn = await sender.readContract({ ...fixture.capital, functionName: 'pendingBurnCash' })
 				expect(await collateralBalance(sender, fixture.harness.address, fixture.capital.address)).toBe(feesEth + outstandingEth + pendingBurn)
 				// Unassigned income is burned; nothing is retained by the harness authority.
@@ -208,13 +207,6 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 				() => writeContractAndWait(sender, () => sender.writeContract({ ...fixture.harness, functionName: 'fundFees', value: 30n * U })),
 				() => {
 					fundedEth += 30n * U
-				},
-			)
-			await action(
-				'fund REP fees',
-				() => writeContractAndWait(sender, () => sender.writeContract({ ...fixture.harness, functionName: 'fundRepFees', args: [90n * U] })),
-				() => {
-					fundedRep += 90n * U
 				},
 			)
 			await action(

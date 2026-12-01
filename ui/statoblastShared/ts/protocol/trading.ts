@@ -164,8 +164,8 @@ export async function quoteTradingCollateral(client: ReadClient, collateral: Tra
 	securityPoolRecoveryMintBudget(required)
 	onRecoveryRequirement?.(required)
 	const recovery = await loadRecoveryMintFunding(client, securityPool, universeId, collateral.owner, required)
-	if (!Array.isArray(result) || typeof result[0] !== 'bigint') throw new Error(shareErrors.feeQuote)
-	const fee = result[0]
+	if (typeof result !== 'bigint') throw new Error(shareErrors.feeQuote)
+	const fee = result
 	return { amount, fee, shares, capacity: requireBigintValue(capacity, 'mint capacity'), recovery, ...defaultMintLimits(fee, shares) }
 }
 
@@ -177,8 +177,8 @@ async function readMintCandidates(client: ReadClient, collateral: TradingCollate
 	return amounts.flatMap((amount, index): MintCandidate[] => {
 		const [fee, recovery, shares] = results.slice(index * 3, index * 3 + 3)
 		if (fee?.status !== 'success' || recovery?.status !== 'success' || shares?.status !== 'success') return []
-		if (!Array.isArray(fee.result) || typeof fee.result[0] !== 'bigint' || typeof recovery.result !== 'bigint' || typeof shares.result !== 'bigint') return []
-		return [{ amount, fee: fee.result[0], shares: shares.result, recoveryAttoRep: recovery.result }]
+		if (typeof fee.result !== 'bigint' || typeof recovery.result !== 'bigint' || typeof shares.result !== 'bigint') return []
+		return [{ amount, fee: fee.result, shares: shares.result, recoveryAttoRep: recovery.result }]
 	})
 }
 
@@ -394,7 +394,7 @@ const purchaseAbi = parseAbi([
 	'function securityPoolOf(address pool) view returns (address)',
 	'function isSecurityPool(address securityPool) view returns (bool)',
 	'function getQuestionLedger(uint256 questionId,uint248 universeId) view returns (address)',
-	'function purchaseQuote(uint248 universeId,uint256 questionId,uint256 amount) view returns (uint256 fee,uint256 premium)',
+	'function purchaseQuote(uint248 universeId,uint256 questionId,uint256 amount) view returns (uint256 fee)',
 	'function availableMintCapacity(uint248 universeId) view returns (uint256)',
 	'function quoteMintRecoveryRep(uint248 universeId,uint256 questionId,uint256 cash) view returns(uint256)',
 	'function createCompleteSetWithRecoveryRep(uint248 universeId,uint256 questionId,uint256 mintAttoEth,address recipient,uint256 minimumShares,uint256 maximumFee,uint256 maximumRecoveryAttoRep)',
@@ -424,10 +424,9 @@ export async function createCompleteSetInQuestionLedger(client: WriteClient, que
 			client.readContract({ abi: purchaseAbi, address: securityPool, functionName: 'availableMintCapacity', args: [universeId] }),
 			client.readContract({ abi: purchaseAbi, address: securityPool, functionName: 'quoteMintRecoveryRep', args: [universeId, questionId, amount] }),
 		])
-		if (!Array.isArray(quoted) || typeof quoted[0] !== 'bigint' || quoted.length !== 2 || typeof quoted[1] !== 'bigint') throw new Error(shareErrors.purchaseQuote)
-		const fee = quoted[0]
+		if (typeof quoted !== 'bigint' || quoted < 0n) throw new Error(shareErrors.purchaseQuote)
+		const fee = quoted
 		if (typeof capacity !== 'bigint' || capacity < amount) throw new Error(insufficientMintCapacity)
-		if (typeof fee !== 'bigint' || fee < 0n) throw new Error(shareErrors.purchaseQuote)
 		return { fee, capacity, recoveryAttoRep: requireBigintValue(recoveryValue, 'recovery REP contribution') }
 	}
 	const collateral = await loadTradingCollateral(client, questionLedgerAddress, client.account.address)

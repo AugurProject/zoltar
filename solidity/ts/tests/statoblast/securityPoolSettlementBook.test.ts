@@ -43,7 +43,7 @@ describe('Statoblast: central internal settlement units', () => {
 	const child = (source: bigint, cash: bigint, recovery = 0n) => createChildBookWithSourceFees(client, address, source, cash, recovery)
 	const schedule = async (book: bigint, question: bigint, finalAfter: number, timestamp?: number) => {
 		const nowTime = timestamp ?? Number((await client.readContract({ ...target(), functionName: 'totals', args: [book] }))[3])
-		return writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'scheduleFinality', args: [book, question, finalAfter, nowTime] }))
+		return writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'scheduleFinality', args: [book, question, finalAfter, nowTime, 0n] }))
 	}
 	const freeze = (book: bigint, timestamp: number) => writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'freezeMatured', args: [book, timestamp] }))
 	/** Mints `shares` into questions 1 and 2 of book 1, charges each all but one unit as fees, then forks book 1 into child book 2 with `recoveryRep`. */
@@ -285,6 +285,111 @@ describe('Statoblast: central internal settlement units', () => {
 		expect(await quote(1n, 2n, 200n)).toEqual([200n, 200n])
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'collectFees', args: [1n, 20n] }))
 		expect((await book(1n)).slice(0, 3)).toEqual([280n, 280n, 0n])
+	})
+
+	const scheduleWithFee = async (bookId: bigint, questionId: bigint, finalAfter: number, units: bigint) => {
+		const nowTime = Number((await book(bookId))[3])
+		return writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'scheduleFinality', args: [bookId, questionId, finalAfter, nowTime, units] }))
+	}
+	const recoveryRep = (bookId: bigint, questionId: bigint, shares: bigint) => client.readContract({ ...target(), functionName: 'quoteRecoveryRep', args: [bookId, questionId, shares] })
+
+	test('the resolution fee charges once from a question with recovery REP and leaves every REP entitlement unchanged', async () => {
+		const shares = 10n ** 18n
+		await mint(1n, 1n, shares)
+		await mint(1n, 2n, shares)
+		await seal(1n)
+		await child(1n, 2n * shares, 2_000n * shares)
+		const firstRep = await recoveryRep(2n, 1n, shares)
+		const repBefore = [firstRep, await recoveryRep(2n, 2n, shares)]
+		expect(firstRep).toBeGreaterThan(999n * shares)
+		const cashBefore = (await book(2n))[0]
+		// Ten percent of the question's claim weight, in full-precision units.
+		await scheduleWithFee(2n, 1n, 0, (shares * 1_000_000_000n) / 10n)
+		const charged = (await book(2n))[2]
+		expect(charged).toBe(shares / 10n)
+		expect((await book(2n))[0]).toBe(cashBefore - charged)
+		expect((await question(2n, 1n))[0]).toMatchObject({ units: (shares * 9n) / 10n, outcomeSupplyAttoShares: shares, resolutionFeeCharged: true })
+		expect((await question(2n, 2n))[0]).toMatchObject({ units: shares, resolutionFeeCharged: false })
+		expect([await recoveryRep(2n, 1n, shares), await recoveryRep(2n, 2n, shares)]).toEqual(repBefore)
+		// A later schedule of the same question never charges again.
+		const deadline = 3 * 86_400 + 10
+		await scheduleWithFee(2n, 1n, deadline, (shares * 1_000_000_000n) / 10n)
+		expect((await book(2n))[2]).toBe(charged)
+		expect((await question(2n, 1n))[0].units).toBe((shares * 9n) / 10n)
+		// The charged question still finalizes with its remaining cash and all of its REP.
+		await freeze(2n, deadline + 1)
+		expect(await quote(2n, 1n, shares)).toEqual([(shares * 9n) / 10n, (shares * 9n) / 10n])
+		expect(await recoveryRep(2n, 1n, shares)).toBe(firstRep)
+		await redeem(2n, 1n, shares, deadline + 1)
+		await redeem(2n, 2n, shares, deadline + 1)
+		expect((await book(2n)).slice(0, 2)).toEqual([0n, 0n])
+		expect(await client.readContract({ ...target(), functionName: 'recoveryRep', args: [2n] })).toBe(0n)
+	})
+
+	test('a resolution fee charged over lazy holding fees inherited across a fork keeps the question recovery REP', async () => {
+		const shares = 10n ** 18n
+		await mint(1n, 1n, shares)
+		await mint(1n, 2n, shares)
+		const start = Number((await book(1n))[3])
+		const nativeTime = Number(await client.readContract({ ...target(), functionName: 'feeTimestamp', args: [1n] }))
+		// A slow holding stream leaves lazily charged units on question 1 when the book forks.
+		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [1n, 1n, 1_000n * 1_000_000_000n, nativeTime + 100_000, start] }))
+		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'checkpointFees', args: [1n, start + 50] }))
+		await seal(1n, start + 100)
+		await child(1n, await client.readContract({ ...target(), functionName: 'requiredForkCash', args: [1n] }), 2_000n * shares)
+		const later = start + 300
+		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'checkpointFees', args: [2n, later] }))
+		const before = [await recoveryRep(2n, 1n, shares), await recoveryRep(2n, 2n, shares)]
+		const unitsBefore = (await question(2n, 1n))[0].units
+		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'scheduleFinality', args: [2n, 1n, 0, later, (shares * 1_000_000_000n) / 10n] }))
+		expect((await question(2n, 1n))[0].units).toBe(unitsBefore - shares / 10n)
+		expect([await recoveryRep(2n, 1n, shares), await recoveryRep(2n, 2n, shares)]).toEqual(before)
+	})
+
+	test('the resolution fee stops at the backing floor and a book in runoff records the question without charging it', async () => {
+		await deployBook(10n ** 12n)
+		const supply = 10n ** 18n
+		const reserve = 10n ** 12n
+		await mint(1n, 1n, supply)
+		await mint(1n, 2n, supply)
+		await scheduleWithFee(1n, 1n, 0, 10n ** 40n)
+		expect((await question(1n, 1n))[0]).toMatchObject({ units: reserve, resolutionFeeCharged: true })
+		expect((await book(1n))[2]).toBe(supply - reserve)
+		expect(await quote(1n, 1n, supply)).toEqual([reserve, reserve])
+		await seal(1n)
+		await child(1n, supply)
+		expect(await client.readContract({ ...target(), functionName: 'isCashFunded', args: [2n] })).toBe(false)
+		await scheduleWithFee(2n, 2n, 0, supply * 1_000_000_000n)
+		expect((await question(2n, 2n))[0]).toMatchObject({ units: supply, resolutionFeeCharged: true })
+		expect((await book(2n))[2]).toBe(0n)
+	})
+
+	test('a child inherits a charged question and charges only questions its parent never charged, after an inherited deadline too', async () => {
+		const shares = 10n ** 18n
+		await mint(1n, 1n, shares)
+		await mint(1n, 2n, shares)
+		await scheduleWithFee(1n, 1n, 0, (shares * 1_000_000_000n) / 10n)
+		expect((await book(1n))[2]).toBe(shares / 10n)
+		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'collectFees', args: [1n, shares / 10n] }))
+		await seal(1n)
+		await child(1n, shares + (shares * 9n) / 10n)
+		expect((await question(2n, 1n))[0].resolutionFeeCharged).toBe(true)
+		await scheduleWithFee(2n, 1n, 0, (shares * 1_000_000_000n) / 10n)
+		expect((await book(2n))[2]).toBe(0n)
+		// An inherited fixed deadline schedules question 2 without a charge; its first report charges it.
+		const deadline = 3 * 86_400 + 10
+		await schedule(2n, 2n, deadline)
+		expect((await question(2n, 2n))[0]).toMatchObject({ resolutionFeeCharged: false, finalAfter: BigInt(deadline) })
+		await scheduleWithFee(2n, 2n, deadline + 5, (shares * 1_000_000_000n) / 10n)
+		expect((await question(2n, 2n))[0]).toMatchObject({ units: (shares * 9n) / 10n, resolutionFeeCharged: true, finalAfter: BigInt(deadline + 5) })
+		expect((await book(2n))[2]).toBe(shares / 10n)
+		// The moved deadline carries the charged units: nothing matures at the old deadline.
+		await freeze(2n, deadline + 1)
+		expect(await quote(2n, 2n, shares)).toEqual([(shares * 9n) / 10n, (shares * 9n) / 10n])
+		await freeze(2n, deadline + 6)
+		await redeem(2n, 2n, shares, deadline + 6)
+		await redeem(2n, 1n, shares, deadline + 6)
+		expect((await book(2n)).slice(0, 2)).toEqual([0n, 0n])
 	})
 
 	test('underfunded forks preserve all inherited supply before migration and pause entry and fees', async () => {

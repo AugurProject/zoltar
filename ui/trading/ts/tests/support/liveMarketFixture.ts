@@ -18,7 +18,7 @@ export function liveMarketFixture(overrides: Partial<LiveMarket> = {}): LiveMark
 		title: 'Fixture market',
 		description: '',
 		endTime: 2n ** 255n,
-		mintFees: { securityMultiplierBps: 20_000n, purchaseFeeBps: 0n, minimumPurchaseFeeAttoEth: 0n, annualFeeBps: 0n, feePrincipalAttoEth: 10n ** 18n },
+		mintFees: { minimumPurchaseFeeAttoEth: 0n, annualFeeBps: 0n, purchaseFeePeriod: 7n * 86_400n, feePrincipalAttoEth: 10n ** 18n },
 		statoblastSecurityMultiplierBps: 20_000n,
 		initialReportPriorityFeeAttoEthPerGas: 0n,
 		systemState: 0,

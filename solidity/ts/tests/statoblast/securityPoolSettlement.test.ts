@@ -128,7 +128,7 @@ describe('Statoblast: central settlement ERC20 custody', () => {
 		await mint(nativePool, 200n)
 		await mint(otherPool, 300n)
 		await mint(finalPool, 100n)
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'scheduleFinality', args: [finalPool, 99, 0] }))
+		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'scheduleFinality', args: [finalPool, 99, 0, 0n] }))
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'sealUniverse', args: [0n, 100] }))
 		expect((await client.readContract({ ...target(), functionName: 'universes', args: [0n] }))[2]).toBe(500n)
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'createChildUniverse', args: [0n, 1n, 200n, zeroAddress, 0n, 0n] }))

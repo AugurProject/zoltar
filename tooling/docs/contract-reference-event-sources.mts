@@ -37,7 +37,7 @@ export const eventSourceByName: Record<string, string> = {
 	RepBurned: 'solidity/contracts/Zoltar.sol',
 	ReputationTokenInitialized: 'solidity/contracts/ReputationToken.sol',
 	OrdinarySettlementInitialized: 'solidity/contracts/statoblast/interfaces/IEscalationGame.sol',
-	EscalationSurplusAccrued: 'solidity/contracts/statoblast/interfaces/IEscalationGame.sol',
+	EscalationSurplusBurned: 'solidity/contracts/statoblast/interfaces/IEscalationGame.sol',
 	OrdinaryResidualRepBurned: 'solidity/contracts/statoblast/interfaces/IEscalationGame.sol',
 	ForkContinuationResidualRepBurned: 'solidity/contracts/statoblast/EscalationGameState.sol',
 	QuestionLedgerRegistered: 'solidity/contracts/statoblast/factories/SecurityPoolFactory.sol',

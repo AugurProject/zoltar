@@ -1,6 +1,6 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const questionLedgerContractReference: ContractReference = {
-	compiledAbiFingerprint: '29557625ba7d46482cc032464251e7f97fcca0699ae9d9ad9225f00b2d76ad8e',
+	compiledAbiFingerprint: 'b7e99cf6321d7b05afec6019ebe41cd2eee16b774728ad40c29315a55ce34fc6',
 	name: 'QuestionLedger',
 	interactionNotes: 'See the [security pool module boundaries](./contract-inventory.html#security-pool-boundary) for capital, settlement, and reporter custody.',
 	purpose: 'Question ledger for one shared security pool, question and universe. Shares and reporting are question-specific; provider capital, settlement cash and fees are accounted centrally.',
@@ -116,18 +116,6 @@ export const questionLedgerContractReference: ContractReference = {
 			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
 		},
 		{
-			call: '`creditEscalationSurplus(amountAttoRep)`',
-			caller: 'The active escalation game',
-			effect: 'Transfers irrevocable surplus REP to the security pool for vested provider earnings. Reporter principal remains separate.',
-			declarations: [
-				{
-					name: 'creditEscalationSurplus',
-				},
-			],
-			preconditions: 'Caller matches the configured game; REP has already been transferred.',
-			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
-		},
-		{
 			call: '`refreshSecurityPoolFees()`',
 			caller: 'Anyone',
 			effect: 'Refreshes the question linear stream and settlement mirrors.',
@@ -142,7 +130,7 @@ export const questionLedgerContractReference: ContractReference = {
 		{
 			call: '`burnEscalationWinnerHaircut(amountAttoRep)`',
 			caller: 'The active escalation game',
-			effect: 'Burns the winning settlement haircut through Zoltar.',
+			effect: 'Burns the winning settlement haircut, ordinary surplus and terminal residual REP through Zoltar.',
 			declarations: [
 				{
 					name: 'burnEscalationWinnerHaircut',
@@ -152,7 +140,7 @@ export const questionLedgerContractReference: ContractReference = {
 			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
 		},
 		{
-			call: '`createCompleteSet(cash, recipient, minimumShares, fee, premium)`',
+			call: '`createCompleteSet(cash, recipient, minimumShares, fee)`',
 			caller: 'The registered security pool purchase route',
 			effect: 'Completes central settlement and purchase-fee funding, then mints question complete sets directly to the recipient.',
 			declarations: [

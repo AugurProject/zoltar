@@ -36,7 +36,7 @@ interface IQuestionAdmissionHost {
 }
 
 interface ICompletePurchaseFunding {
-	function completePurchaseFunding(uint256 fee, uint256 premium) external;
+	function completePurchaseFunding(uint256 fee) external;
 }
 
 // Question ledger for one question and one universe, settled in its configured collateral token.
@@ -130,11 +130,6 @@ contract QuestionLedger is QuestionLedgerStorage {
 	function setSecurityPoolCustody(address custody) external {
 		_delegate(abi.encodeCall(QuestionLedgerDelegate.setSecurityPoolCustody, (custody)));
 	}
-	/// @notice Credit irrevocable REP surplus already transferred by the active game.
-	function creditEscalationSurplus(uint256 amountAttoRep) external {
-		_delegate(abi.encodeCall(QuestionLedgerDelegate.creditEscalationSurplus, (repToken, amountAttoRep)));
-	}
-
 	/// @dev Delegatecall preserves the original caller; authorization lives in each named target method.
 	function _delegate(bytes memory callData) private returns (bytes memory) {
 		return DelegateCall.invoke(delegate, callData);
@@ -189,13 +184,13 @@ contract QuestionLedger is QuestionLedgerStorage {
 
 	// Complete Sets
 	/// @notice Mints complete sets through the authorized security pool purchase path for `cash` raw collateral units while no escalation game exists.
-	function createCompleteSet(uint256 cash, address recipient, uint256 minimumShares, uint256 fee, uint256 premium) external isOperational returns (uint256 completeSetsToMintAttoShares) {
+	function createCompleteSet(uint256 cash, address recipient, uint256 minimumShares, uint256 fee) external isOperational returns (uint256 completeSetsToMintAttoShares) {
 		bytes memory result = _delegate(abi.encodeCall(QuestionLedgerDelegate.createCompleteSet, (cash)));
 		completeSetsToMintAttoShares = abi.decode(result, (uint256));
 		require(completeSetsToMintAttoShares > 0 && completeSetsToMintAttoShares >= minimumShares, 'Minimum shares not met');
 		_emitQuestionLedgerAccountingCheckpoint(AccountingReason.CollateralReconciliation);
 		refreshSecurityPoolFees();
-		ICompletePurchaseFunding(msg.sender).completePurchaseFunding(fee, premium);
+		ICompletePurchaseFunding(msg.sender).completePurchaseFunding(fee);
 		shareToken.mintCompleteSets(universeId, recipient, completeSetsToMintAttoShares);
 	}
 

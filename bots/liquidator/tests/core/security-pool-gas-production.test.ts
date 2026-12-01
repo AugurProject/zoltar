@@ -40,7 +40,7 @@ describe('security pool operator production gas execution', () => {
 		for (let epoch = 0; epoch < 6; epoch++) {
 			await fixture.price(epoch % 2 === 0 ? E : 4n * E + (64n * 10n ** 12n) / (21n * BigInt(epoch + 1)))
 			await writeContractAndWait(sender, () => sender.writeContract({ ...fixture.harness, functionName: 'fundFees', value: 64n * E }))
-			await writeContractAndWait(sender, () => sender.writeContract({ ...fixture.harness, functionName: 'fundRepFees', args: [64n * E] }))
+			await writeContractAndWait(sender, () => sender.writeContract({ ...fixture.harness, functionName: 'fundResolutionFees', value: 64n * E }))
 			await ethereum.advanceTime(18_000n)
 		}
 		await fixture.price(2n * E)

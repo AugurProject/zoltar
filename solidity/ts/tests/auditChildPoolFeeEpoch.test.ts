@@ -92,7 +92,7 @@ describe('Shared security pool child fee clock', () => {
 			expect(await cash()).toBeLessThan(liveCash)
 			const capital = await owner.readContract({ ...securityPool, functionName: 'capitalLedger', args: [child] })
 			expect(await owner.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'demandAttoEth' })).toBe(await cash())
-			// Reporting replaces the holding charge with the prepaid resolution premium.
+			// Reporting replaces the holding charge with the one-time resolution fee.
 			await base.mockWindow.setTime(base.questionData.endTime + 1n)
 			await manipulatePriceOracle(owner, base.mockWindow, oracle, unit, 100n * unit)
 			await refresh()

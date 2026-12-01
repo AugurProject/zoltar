@@ -300,8 +300,7 @@ const generate = (m: Model, random: Random, owners: number, plan: Plan): Operati
 		if (roll < 45) return generateWithdraw(m, random, o, owners)
 		if (roll < 60) return { c: 'claim', o }
 		if (roll < 70) return generateTime(m, random)
-		if (roll < 76) return { c: 'fundEth', amount: randomAmount(random, 3, 18) }
-		if (roll < 80) return { c: 'fundRep', amount: randomAmount(random, 3, 18) }
+		if (roll < 80) return { c: 'fundEth', amount: randomAmount(random, 3, 18) }
 		if (roll < 84) return { c: 'creditTimed', amount: randomAmount(random, 0, 17) }
 		if (roll < 88) return { c: 'checkpoint', o }
 		if (roll < 92) return { c: 'releaseBacking' }
@@ -376,8 +375,7 @@ const generate = (m: Model, random: Random, owners: number, plan: Plan): Operati
 	if (roll < 650) return generateTakeover(m, random, owners)
 	if (roll < 740) return generatePrice(m, random)
 	if (roll < 800) return generateDemand(m, random)
-	if (roll < 830) return { c: 'fundEth', amount: randomAmount(random, random.chance(0.1) ? 0 : 9, 18) }
-	if (roll < 855) return { c: 'fundRep', amount: randomAmount(random, random.chance(0.1) ? 0 : 9, 19) }
+	if (roll < 855) return { c: 'fundEth', amount: randomAmount(random, random.chance(0.1) ? 0 : 9, 18) }
 	if (roll < 870) return { c: 'creditTimed', amount: randomAmount(random, 0, 17) }
 	if (roll < 880) return { c: 'checkpoint', o }
 	if (roll < 885) return { c: 'priceError', value: random.pick([0n, 1n, 50_000n, 200_000n, 1_000_000n]) }
@@ -644,8 +642,6 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 				return [asOwner(op.o, encodeFunctionData({ abi: capitalAbi, functionName: 'takeOverRepairAuctionBid', args: [op.bid, op.k, op.minimumTakeoverReward, op.maxOwn, op.bounds] }))]
 			case 'fundEth':
 				return [asAdmin(encodeFunctionData({ abi: harnessAbi, functionName: 'fundFees' }), op.amount)]
-			case 'fundRep':
-				return [asAdmin(encodeFunctionData({ abi: harnessAbi, functionName: 'fundRepFees', args: [op.amount] }))]
 			case 'creditTimed':
 				return [asAdmin(encodeFunctionData({ abi: harnessAbi, functionName: 'creditFees' }), op.amount)]
 			case 'checkpoint':
@@ -751,7 +747,7 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 				cached(`index.${functionName}`, () => encodeFunctionData({ abi: indexAbi, functionName })),
 				first,
 			)
-		const feeScalar = (functionName: 'outstandingEth' | 'outstandingRep' | 'releasedThrough') =>
+		const feeScalar = (functionName: 'outstandingEth' | 'releasedThrough') =>
 			add(
 				streams,
 				cached(`fees.${functionName}`, () => encodeFunctionData({ abi: feesAbi, functionName })),
@@ -797,7 +793,6 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 			first,
 		)
 		const outstandingEth = feeScalar('outstandingEth')
-		const outstandingRep = feeScalar('outstandingRep')
 		const releasedThrough = feeScalar('releasedThrough')
 		const supply = add(
 			token,
@@ -863,7 +858,6 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 			eligibleCommitment: eligibleCommitment(),
 			eligibleActiveCommitment: eligibleActiveCommitment(),
 			outstandingEth: outstandingEth(),
-			outstandingRep: outstandingRep(),
 			pendingBurn: pendingBurn(),
 			releasedThrough: releasedThrough(),
 			supply: supply(),
@@ -924,9 +918,8 @@ const compare = (m: Model, a: Snapshot, owners: number, addressOf: (o: number) =
 	check('ELIGIBLE.active', a.eligibleActiveCommitment, eligibleActive(m, m.cons))
 	check('POSITIONS.count', a.lastPositionId, BigInt(m.positions.length))
 	check('STREAM.releasedThrough', a.releasedThrough, m.importing ? a.releasedThrough : m.releasedThrough)
-	const [releasedEth, releasedRep] = integral(m, m.releasedThrough)
+	const [releasedEth] = integral(m, m.releasedThrough)
 	check('STREAM.outstandingEth', a.outstandingEth, m.streams.reduce((sum, stream) => sum + stream.eth, 0n) - releasedEth)
-	check('STREAM.outstandingRep', a.outstandingRep, m.streams.reduce((sum, stream) => sum + stream.rep, 0n) - releasedRep)
 	check('BATCH.current', a.currentBatch, m.currentBatch)
 	check('BATCH.next', a.nextBatch, m.nextBatch)
 	let pendingEth = 0n
@@ -1005,13 +998,13 @@ const compare = (m: Model, a: Snapshot, owners: number, addressOf: (o: number) =
 	const serviceEth = a.wethBalances[owners + 2]
 	if (ledgerRep === undefined || ledgerEth === undefined || burnedEth === undefined || serviceEth === undefined) throw new Error('Balance read missing')
 	// (a) custody: every held REP and collateral unit has exactly one claimant, including cash held by the fee service until withdrawal.
-	check('CONSERVATION.rep', ledgerRep + (m.backingReleased ? m.frozenBacking : 0n), a.indexTotals[0] + a.totalFree + a.retirementCash + pendingRep + ownerRep + a.mockRep + a.outstandingRep)
+	check('CONSERVATION.rep', ledgerRep + (m.backingReleased ? m.frozenBacking : 0n), a.indexTotals[0] + a.totalFree + a.retirementCash + pendingRep + ownerRep + a.mockRep)
 	check('CONSERVATION.eth', ledgerEth + serviceEth, pendingEth + ownerEth + a.mockEth + a.outstandingEth + a.pendingBurn)
 	// (c) every funded unit is credited, still vesting, or burned: no dust is created or lost.
 	check('FEES.totalEth', pendingEth + ownerEth + a.mockEth + earnedEth + burnedEth + a.outstandingEth + a.pendingBurn, m.fundedEth)
 	check('FEES.unassignedEth', burnedEth + a.pendingBurn, m.unassignedEth)
 	const burnedRep = m.genesisSupply + m.fundedRep + m.mintedToLedger - a.supply
-	check('FEES.totalRep', pendingRep + ownerRep + a.mockRep + earnedRep + burnedRep + a.outstandingRep, m.fundedRep)
+	check('FEES.totalRep', pendingRep + ownerRep + a.mockRep + earnedRep + burnedRep, m.fundedRep)
 	check('FEES.burnedRep', burnedRep, m.burnedRep)
 	// (b) commitment never falls below demand.
 	if (a.indexTotals[1] < a.demand && !m.everImported) issues.push(`SOLVENCY.total: commitment ${a.indexTotals[1]} below demand ${a.demand}`)

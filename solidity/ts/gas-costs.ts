@@ -64,7 +64,7 @@ try {
 		origin: { collateralToken: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', minimumReportCollateral: 10n ** 16n, universeId: 0n, securityMultiplierBps: 20_000n, reportPriorityFeeAttoEthPerGas: 10n * 10n ** 9n },
 		maximumQuestionHorizonSeconds: 20n * 365n * DAY,
 		questionAdmissionPolicy: policy,
-		economics: { purchaseFeeBps: 100n, annualFeeBps: 0n, minimumPurchaseFeeAttoEth: unit / 1_000n, minimumCommitmentAttoEth: unit, minimumOutcomeRate: 1_000n, rewardVestingSeconds: DAY },
+		economics: { annualFeeBps: 0n, minimumPurchaseFeeAttoEth: unit / 1_000n, minimumCommitmentAttoEth: unit, minimumOutcomeRate: 1_000n, purchaseFeePeriod: 7n * DAY, resolutionFeePeriod: 7n * DAY },
 		creationCode: `0x${securityPoolArtifact.evm.bytecode.object}`,
 	})
 	const deployed = await measure('1. Security pool deployment', 'Deploy shared security pool', owner, () => owner.sendTransaction({ ...deployment, gas: 16_777_216n }))
@@ -87,9 +87,9 @@ try {
 	const quote = await trader.readContract({ ...securityPool, functionName: 'purchaseQuote', args: [0n, questionId, 100n * unit] })
 	const collateral = await trader.readContract({ ...securityPool, functionName: 'collateralToken' })
 	const services = await trader.readContract({ ...securityPool, functionName: 'services' })
-	await wrapWeth(trader, 101n * unit + quote[0])
+	await wrapWeth(trader, 101n * unit + quote)
 	await approveToken(trader, collateral, services)
-	await measure('2. Shared underwriting and trading', 'Purchase complete sets', trader, () => trader.writeContract({ ...securityPool, functionName: 'createCompleteSet', args: [0n, questionId, 100n * unit, trader.account.address, 0n, 100n * unit + (quote[0] * 10_100n + 9_999n) / 10_000n - 100n * unit], value: 0n }))
+	await measure('2. Shared underwriting and trading', 'Purchase complete sets', trader, () => trader.writeContract({ ...securityPool, functionName: 'createCompleteSet', args: [0n, questionId, 100n * unit, trader.account.address, 0n, 100n * unit + (quote * 10_100n + 9_999n) / 10_000n - 100n * unit], value: 0n }))
 	const shares = await trader.readContract({ ...pool, functionName: 'shareTokenSupplyAttoShares' })
 	await measure('2. Shared underwriting and trading', 'Return half of complete sets', trader, () => trader.writeContract({ ...pool, functionName: 'redeemCompleteSet', args: [shares / 2n] }))
 	await measure('2. Shared underwriting and trading', 'Checkpoint question accounting', trader, () => trader.writeContract({ ...pool, functionName: 'updateSettlementCollateral' }))

@@ -126,31 +126,36 @@ const ledgerFields = (state: LedgerState): Record<string, unknown> => ({
 })
 
 /**
- * The fee state of one universe: the security pool's fee configuration, the ledger's vesting fee streams, and the
- * universe's book in the security pool settlement book. Fee reads are optional: a failure is recorded beside an
- * otherwise valid ledger snapshot instead of failing it.
+ * The fee state of one universe: the security pool's fee configuration, the ledger's two vesting fee streams (purchase
+ * fees and resolution fees), and the universe's book in the security pool settlement book. Fee reads are optional: a
+ * failure is recorded beside an otherwise valid ledger snapshot instead of failing it.
  */
 const universeFees = async (ledger: Address, state: LedgerState, read: StateRead): Promise<Readonly<Record<string, unknown>>> => {
 	const call = caller(read)
+	const streamKind = 'securityPoolCapitalFeeStreams'
+	// Funded fees awaiting release at a checkpoint, the time they are released through, and the vesting duration.
+	const vesting = async (streams: Address) => {
+		const [outstandingEth, releasedThrough, rewardDuration] = await Promise.all([call(streams, streamKind, 'outstandingEth'), call(streams, streamKind, 'releasedThrough'), call(streams, streamKind, 'rewardDuration')])
+		return {
+			outstandingAttoEth: quantity(outstandingEth, 'outstandingEth').toString(),
+			releasedThrough: quantity(releasedThrough, 'releasedThrough').toString(),
+			durationSeconds: quantity(rewardDuration, 'rewardDuration').toString(),
+		}
+	}
 	try {
-		const [annualFeeBps, purchaseFeeBps, rawStreams, rawSettlement, rawServices] = await Promise.all([
+		const [annualFeeBps, purchaseFeePeriod, resolutionFeePeriod, rawStreams, rawResolutionStreams, rawSettlement, rawServices] = await Promise.all([
 			call(state.securityPool, 'securityPool', 'annualFeeBps'),
-			call(state.securityPool, 'securityPool', 'purchaseFeeBps'),
+			call(state.securityPool, 'securityPool', 'purchaseFeePeriod'),
+			call(state.securityPool, 'securityPool', 'resolutionFeePeriod'),
 			call(ledger, 'securityPoolCapitalLedger', 'feeStreams'),
+			call(ledger, 'securityPoolCapitalLedger', 'resolutionFeeStreams'),
 			call(state.securityPool, 'securityPool', 'settlement'),
 			call(state.securityPool, 'securityPool', 'services'),
 		])
 		const streams = address(rawStreams, 'feeStreams')
+		const resolutionStreams = address(rawResolutionStreams, 'resolutionFeeStreams')
 		const settlement = address(rawSettlement, 'settlement')
-		const streamKind = 'securityPoolCapitalFeeStreams'
-		const [outstandingEth, outstandingRep, releasedThrough, rewardDuration, rawBook, rawBookId] = await Promise.all([
-			call(streams, streamKind, 'outstandingEth'),
-			call(streams, streamKind, 'outstandingRep'),
-			call(streams, streamKind, 'releasedThrough'),
-			call(streams, streamKind, 'rewardDuration'),
-			call(settlement, 'securityPoolSettlement', 'ledger'),
-			call(settlement, 'securityPoolSettlement', 'bookIds', [state.universeId]),
-		])
+		const [purchaseVesting, resolutionVesting, rawBook, rawBookId] = await Promise.all([vesting(streams), vesting(resolutionStreams), call(settlement, 'securityPoolSettlement', 'ledger'), call(settlement, 'securityPoolSettlement', 'bookIds', [state.universeId])])
 		const book = address(rawBook, 'settlement.ledger')
 		const bookId = quantity(rawBookId, 'bookIds')
 		// A universe without a registered book has id 0, which the book contract rejects.
@@ -158,14 +163,17 @@ const universeFees = async (ledger: Address, state: LedgerState, read: StateRead
 		return {
 			fees: {
 				annualFeeBps: quantity(annualFeeBps, 'annualFeeBps').toString(),
-				purchaseFeeBps: quantity(purchaseFeeBps, 'purchaseFeeBps').toString(),
+				purchaseFeePeriod: quantity(purchaseFeePeriod, 'purchaseFeePeriod').toString(),
+				resolutionFeePeriod: quantity(resolutionFeePeriod, 'resolutionFeePeriod').toString(),
 				feeStreams: streams.toLowerCase(),
+				resolutionFeeStreams: resolutionStreams.toLowerCase(),
 				services: address(rawServices, 'services').toLowerCase(),
-				// Funded fees awaiting release at a checkpoint.
-				vestingOutstandingAttoEth: quantity(outstandingEth, 'outstandingEth').toString(),
-				vestingOutstandingAttoRep: quantity(outstandingRep, 'outstandingRep').toString(),
-				vestingReleasedThrough: quantity(releasedThrough, 'releasedThrough').toString(),
-				vestingDurationSeconds: quantity(rewardDuration, 'rewardDuration').toString(),
+				vestingOutstandingAttoEth: purchaseVesting.outstandingAttoEth,
+				vestingReleasedThrough: purchaseVesting.releasedThrough,
+				vestingDurationSeconds: purchaseVesting.durationSeconds,
+				resolutionVestingOutstandingAttoEth: resolutionVesting.outstandingAttoEth,
+				resolutionVestingReleasedThrough: resolutionVesting.releasedThrough,
+				resolutionVestingDurationSeconds: resolutionVesting.durationSeconds,
 				settlementBook: book.toLowerCase(),
 				bookId: bookId.toString(),
 				...(bookState === undefined

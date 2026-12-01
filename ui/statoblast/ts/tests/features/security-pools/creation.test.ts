@@ -4,16 +4,28 @@ import { initialDeploymentDraft, parseDeploymentDraft, parseSecurityPoolCreation
 test('creation configures pool fees and minimums while health remains a personal setting', () => {
 	expect(parseSecurityPoolCreationEconomics(initialDeploymentDraft('0').economicsDraft)).toEqual({
 		annualFeeBps: 1000n,
-		purchaseFeeBps: 100n,
 		minimumPurchaseFeeAttoEth: 10n ** 15n,
 		minimumCommitmentAttoEth: 10n ** 18n,
 		minimumOutcomeRate: 10n ** 16n,
-		rewardVestingSeconds: 86_400n,
+		purchaseFeePeriod: 7n * 86_400n,
+		resolutionFeePeriod: 7n * 86_400n,
 	})
-	expect(parseSecurityPoolCreationEconomics({ ...initialDeploymentDraft('0').economicsDraft, purchaseFeePercent: '0.07', minimumPurchaseFee: '0', rewardVestingHours: '24.5' })).toMatchObject({ purchaseFeeBps: 7n, minimumPurchaseFeeAttoEth: 0n, rewardVestingSeconds: 88_200n })
+	expect(parseSecurityPoolCreationEconomics({ ...initialDeploymentDraft('0').economicsDraft, purchaseFeePeriodDays: '1', minimumPurchaseFee: '0', resolutionFeePeriodDays: '30' })).toMatchObject({ purchaseFeePeriod: 86_400n, minimumPurchaseFeeAttoEth: 0n, resolutionFeePeriod: 30n * 86_400n })
 	expect(parseSecurityPoolCreationEconomics({ ...initialDeploymentDraft('0').economicsDraft, annualFeePercent: '51.23' })).toMatchObject({ annualFeeBps: 5_123n })
-	for (const patch of [{ annualFeePercent: '100.01' }, { annualFeePercent: '0.001' }, { purchaseFeePercent: '100.01' }, { purchaseFeePercent: '0.001' }, { minimumCommitment: '0' }, { minimumOutcomeRate: '1.01' }, { rewardVestingHours: '0' }, { rewardVestingHours: '23.99' }])
+	for (const patch of [
+		{ annualFeePercent: '100.01' },
+		{ annualFeePercent: '0.001' },
+		{ purchaseFeePeriodDays: '0' },
+		{ purchaseFeePeriodDays: '31' },
+		{ purchaseFeePeriodDays: '1.5' },
+		{ resolutionFeePeriodDays: '2' },
+		{ resolutionFeePeriodDays: '31' },
+		{ resolutionFeePeriodDays: '' },
+		{ minimumCommitment: '0' },
+		{ minimumOutcomeRate: '1.01' },
+	])
 		expect(() => parseSecurityPoolCreationEconomics({ ...initialDeploymentDraft('0').economicsDraft, ...patch })).toThrow()
+	expect(() => parseSecurityPoolCreationEconomics({ ...initialDeploymentDraft('0').economicsDraft, purchaseFeePeriodDays: '1.5' })).toThrow('Purchase fee period must be a whole number of days.')
 })
 test('fixed policy questions normalize duplicate IDs and preserve full uint256 precision', () => {
 	const draft = { ...initialDeploymentDraft('0'), admissionMode: 'fixed' as const }
@@ -35,7 +47,9 @@ test('the deployment review states the purchase fee floor and minimum commitment
 	const config = parseSecurityPoolCreationEconomics({ ...initialDeploymentDraft('0').economicsDraft, minimumCommitment: '100', minimumPurchaseFee: '1.5' }, 6)
 	const review = securityPoolDeploymentReviewDescription('open', config, { decimals: 6, symbol: 'USDC' }, { ...deployment, horizon: 30n * 86_400n })
 	expect(review).toContain('minimum 1.5 USDC.')
-	expect(review).toContain('Minimum collateral commitment 100 USDC. Rewards vest over 1 day.')
+	expect(review).toContain('Each purchase pays 7 days of holding fee, minimum 1.5 USDC.')
+	expect(review).toContain('When reporting starts, each question pays 7 days of holding fee once')
+	expect(review).toContain('Minimum collateral commitment 100 USDC.')
 	expect(review).toContain('30 days.')
 })
 

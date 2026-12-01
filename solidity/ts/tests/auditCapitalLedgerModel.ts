@@ -446,7 +446,6 @@ export type Operation =
 	| { c: 'takeover'; o: number; id: bigint; k: bigint; minimumTakeoverReward: bigint; maxOwn: bigint; bounds: Bounds | undefined; sponsored?: boolean }
 	| { c: 'takeoverBid'; o: number; bid: bigint; k: bigint; minimumTakeoverReward: bigint; maxOwn: bigint; bounds: Bounds }
 	| { c: 'fundEth'; amount: bigint }
-	| { c: 'fundRep'; amount: bigint }
 	| { c: 'creditTimed'; amount: bigint }
 	| { c: 'checkpoint'; o: number }
 	| { c: 'materialize'; o: number; bid: bigint }
@@ -783,16 +782,12 @@ export const applyModel = (m: Model, op: Operation): TakeoverResult | undefined 
 			serve(m, 0n)
 			return takeover(m, op.o, id, op.k, op.minimumTakeoverReward, op.maxOwn, op.bounds)
 		}
-		case 'fundEth':
-		case 'fundRep': {
+		case 'fundEth': {
 			requireModel(!m.importing, 'Capital imports are not complete')
 			checkpoint(m)
 			requireModel(op.amount !== 0n, 'Empty fee stream')
-			const eth = op.c === 'fundEth' ? op.amount : 0n
-			const rep = op.c === 'fundRep' ? op.amount : 0n
-			m.streams.push({ start: m.now, end: m.now + DAY, eth, rep })
-			m.fundedEth += eth
-			m.fundedRep += rep
+			m.streams.push({ start: m.now, end: m.now + DAY, eth: op.amount, rep: 0n })
+			m.fundedEth += op.amount
 			return undefined
 		}
 		case 'creditTimed':

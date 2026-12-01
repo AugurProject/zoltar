@@ -708,7 +708,7 @@ describe('event-only replay', () => {
 					resultingTotalDisputeStakedAttoRep: 4n,
 				},
 			}),
-			createReplayLog({ emitter: game, eventName: 'EscalationSurplusAccrued', logIndex: 15, args: { amountAttoRep: 2n, cumulativeSurplusAttoRep: 2n } }),
+			createReplayLog({ emitter: game, eventName: 'EscalationSurplusBurned', logIndex: 15, args: { amountAttoRep: 2n, cumulativeSurplusAttoRep: 2n } }),
 		]
 
 		const replayed = replayZoltarEvents(logs.toReversed())
@@ -721,7 +721,7 @@ describe('event-only replay', () => {
 		if (replayed.escalationTotalEscrowedRep.get(game) !== 4n) throw new Error('total escrow mismatch')
 		if (replayed.escalationLocalUnresolvedByVault.get(game)?.get(vault)?.[1] !== 0n) throw new Error('consumed vault unresolved mismatch')
 		if (replayed.escalationLocalUnresolvedByVault.get(game)?.get(secondVault)?.[2] !== 4n) throw new Error('vault unresolved mismatch')
-		if (replayed.escalationSurplusAccrued.get(game) !== 2n) throw new Error('source-accrued REP surplus mismatch')
+		if (replayed.escalationSurplusBurned.get(game) !== 2n) throw new Error('source-burned REP surplus mismatch')
 	})
 
 	test('protocol reducers reconstruct relationships, REP, lifecycle, and commitment state', () => {

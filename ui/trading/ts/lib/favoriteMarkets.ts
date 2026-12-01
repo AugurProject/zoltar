@@ -15,7 +15,7 @@ function decodeCachedLiveMarket(value: unknown) {
 		const collateral = { token: asset.address('token'), symbol: asset.string('symbol'), decimals, native: asset.boolean('native') }
 		const mintFees = read.optional('mintFees', key => {
 			const fees = read.record(key)
-			return { annualFeeBps: fees.bigint('annualFeeBps'), purchaseFeeBps: fees.bigint('purchaseFeeBps'), minimumPurchaseFeeAttoEth: fees.bigint('minimumPurchaseFeeAttoEth'), securityMultiplierBps: fees.bigint('securityMultiplierBps'), feePrincipalAttoEth: fees.bigint('feePrincipalAttoEth') }
+			return { annualFeeBps: fees.bigint('annualFeeBps'), minimumPurchaseFeeAttoEth: fees.bigint('minimumPurchaseFeeAttoEth'), purchaseFeePeriod: fees.bigint('purchaseFeePeriod'), feePrincipalAttoEth: fees.bigint('feePrincipalAttoEth') }
 		})
 		const settlementRecoveryAttoRep = read.optional('settlementRecoveryAttoRep', read.bigint)
 		const valuation = read.optional('valuation', key => {

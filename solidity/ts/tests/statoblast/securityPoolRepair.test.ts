@@ -126,7 +126,7 @@ describe('Statoblast: permissionless settlement repair', () => {
 		const beforeCash = await collateralBalance(owner, fixture.securityPool, owner.account.address)
 		const beforeBook = await owner.readContract({ ...book, functionName: 'totals', args: [bookId] })
 		const buy = async (questionId: bigint, maximumRep?: bigint) => {
-			const [fee] = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [child, questionId, unit] })
+			const fee = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [child, questionId, unit] })
 			if (maximumRep === undefined) return writeContractAndWait(owner, () => owner.writeContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'createCompleteSet', args: [child, questionId, unit, owner.account.address, unit, fee] }))
 			return writeContractAndWait(owner, () => owner.writeContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'createCompleteSetWithRecoveryRep', args: [child, questionId, unit, owner.account.address, unit, fee, maximumRep] }))
 		}

@@ -6,8 +6,6 @@ import {
 	statoblast_EscalationGame_EscalationGame as gameArtifact,
 	statoblast_factories_EscalationGameFactory_EscalationGameFactory as gameFactoryArtifact,
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
-	statoblast_SecurityPoolResolutionPremiumBook_SecurityPoolResolutionPremiumBook as premiumArtifact,
 	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
 	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as coordinatorArtifact,
@@ -247,7 +245,7 @@ describe('Statoblast: native finalized security pool redemptions', () => {
 		for (const [level, { id }] of reported.entries()) {
 			const key = level === 24 ? cutoff : Number(BigInt(cutoff) ^ (1n << BigInt(2 * level + 1)))
 			const game = await owner.readContract({ abi: poolArtifact.abi, address: fixture.poolFor(id).questionLedger, functionName: 'escalationGame' })
-			await writeContractAndWait(settlementAuthority, () => settlementAuthority.writeContract({ ...ledger, functionName: 'scheduleFinality', args: [parentBook, id, key, stressTime] }))
+			await writeContractAndWait(settlementAuthority, () => settlementAuthority.writeContract({ ...ledger, functionName: 'scheduleFinality', args: [parentBook, id, key, stressTime, 0n] }))
 			// The reporter ledger accepts schedules only from the canonical game itself.
 			const reporterAuthority = createWriteClient(mockWindow, BigInt(game))
 			await mockWindow.setBalance(game, unit)
@@ -285,21 +283,6 @@ describe('Statoblast: native finalized security pool redemptions', () => {
 		await mockWindow.anvilRevert(fullDepth)
 		await mockWindow.setTime(BigInt(cutoff) - 650n)
 		await fixture.refreshPrice()
-		const serviceAddress = await owner.readContract({ ...securityPool(), functionName: 'services' })
-		const premiumAuthority = createWriteClient(mockWindow, BigInt(serviceAddress))
-		const premium = { abi: premiumArtifact.abi, address: await owner.readContract({ abi: servicesArtifact.abi, address: serviceAddress, functionName: 'premiumLedger' }) }
-		const stressCollateral = await owner.readContract({ ...securityPool(), functionName: 'collateralToken' })
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: tokenArtifact.abi, address: stressCollateral, functionName: 'transfer', args: [serviceAddress, 12n] }))
-		await mockWindow.setBalance(serviceAddress, unit)
-		await mockWindow.impersonateAccount(serviceAddress)
-		// Active premium ends must fit the reporting window. Populate every
-		// alternating radix level in the available forward part of that window.
-		for (let level = 0; level <= 11; level++) {
-			const id = BigInt(level + 1)
-			const end = level === 11 ? cutoff : cutoff + 2 ** (2 * level + 1)
-			await writeContractAndWait(premiumAuthority, () => premiumAuthority.writeContract({ ...premium, functionName: 'fund', args: [genesisUniverse, id, 1n] }))
-			await writeContractAndWait(premiumAuthority, () => premiumAuthority.writeContract({ ...premium, functionName: 'schedule', args: [genesisUniverse, id, end] }))
-		}
 		await mockWindow.setTime(BigInt(cutoff))
 		await forkUniverse(owner, genesisUniverse, forkQuestion)
 		expect((await getUniverseData(owner, genesisUniverse)).forkTime).toBe(BigInt(cutoff) + 1n)
@@ -336,9 +319,9 @@ describe('Statoblast: native finalized security pool redemptions', () => {
 		expect(beforeReport[1]).toBe(0n)
 		const reportHash = await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'depositWalletRepToEscalationGame', args: [1, 100n * unit], gas: 14_000_000n }))
 		const [firstReport] = await owner.readContract({ ...ledger, functionName: 'scaledQuestion', args: [childBook, reportTarget] })
-		const services = await owner.readContract({ ...securityPool(), functionName: 'services' })
-		const [premiumUnits] = await owner.readContract({ abi: premiumArtifact.abi, address: await owner.readContract({ abi: servicesArtifact.abi, address: services, functionName: 'premiumLedger' }), functionName: 'question', args: [child, reportTarget] })
-		expect(premiumUnits).toBeGreaterThan(0n)
+		// The first report in the child charges the question's resolution fee there.
+		expect(beforeReport[0].resolutionFeeCharged).toBe(false)
+		expect(firstReport.resolutionFeeCharged).toBe(true)
 		const childGame = await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })
 		const activation = await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'activationTime' })
 		await mockWindow.setTime(activation - 1n)

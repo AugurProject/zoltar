@@ -49,7 +49,7 @@ test('security pool simulation mints use each funded purchase quote, including f
 					expect(parameters.args).toEqual([0n, BigInt(quoteIndex + 1), unit])
 					const fee = fees[quoteIndex++]
 					if (fee === undefined) throw new Error('Unexpected quote')
-					return [fee, fee / 2n]
+					return fee
 				}
 				default:
 					throw new Error(`Unexpected read ${parameters.functionName}`)

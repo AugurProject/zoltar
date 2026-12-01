@@ -20,7 +20,7 @@
 			</section>
 			<section id="capacity-and-health">
 				<h2>When a position is liquidatable</h2>
-				<p>All free and committed REP deposited for the owner in this security pool and universe counts toward its backing. Earned REP income is separate. The owner's voluntary health target controls new exposure and surplus withdrawals; merely falling below that buffer does not trigger liquidation.</p>
+				<p>All free and committed REP deposited for the owner in this security pool and universe counts toward its backing. Earned income is separate. The owner's voluntary health target controls new exposure and surplus withdrawals; merely falling below that buffer does not trigger liquidation.</p>
 				<p>The protocol detects distress at the protective liquidation price. Admission and receiver backing use the conservative price. A fresh adverse observation starts an auction whose takeover reward grows from zero to all pledged REP over one hour. Partial fills consume vested rewards without restarting the clock. The auction remains fillable after the observation expires, and a later accepted price updates the valuation or ends the auction if health recovers.</p>
 			</section>
 			<section id="rule">

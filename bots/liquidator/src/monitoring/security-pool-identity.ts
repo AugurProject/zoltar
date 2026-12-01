@@ -17,10 +17,10 @@ const links = [
 	parseAbiItem('function quoteHelper() view returns (address)'),
 	parseAbiItem('function forkController() view returns (address)'),
 	parseAbiItem('function feeStreams() view returns (address)'),
+	parseAbiItem('function resolutionFeeStreams() view returns (address)'),
 	parseAbiItem('function services() view returns (address)'),
 	parseAbiItem('function lifecycleDelegate() view returns (address)'),
 	parseAbiItem('function repairAuctionDelegate() view returns (address)'),
-	parseAbiItem('function premiumLedger() view returns (address)'),
 ] as const
 
 type RuntimeName = keyof typeof securityPoolRuntimeIdentities
@@ -44,17 +44,18 @@ export async function verifySecurityPoolCustody(client: ReadClient, snapshot: Se
 		if ((await readAddress(address, 'capitalLedger')) !== snapshot.capitalLedger) throw new Error(`${name} belongs to another authority`)
 	}
 	await verifyCode(snapshot.securityPool, 'SecurityPool')
-	const [settlement, reporters, quote, fork, fees, services, lifecycle, repairAuctionDelegate] = await Promise.all([
+	const [settlement, reporters, quote, fork, fees, resolutionFees, services, lifecycle, repairAuctionDelegate] = await Promise.all([
 		readAddress(snapshot.securityPool, 'settlement'),
 		readAddress(snapshot.securityPool, 'reporters'),
 		readAddress(snapshot.securityPool, 'quoteHelper'),
 		readAddress(snapshot.securityPool, 'forkController'),
 		readAddress(snapshot.capitalLedger, 'feeStreams'),
+		readAddress(snapshot.capitalLedger, 'resolutionFeeStreams'),
 		readAddress(snapshot.securityPool, 'services'),
 		readAddress(snapshot.capitalLedger, 'lifecycleDelegate'),
 		readAddress(snapshot.capitalLedger, 'repairAuctionDelegate'),
 	])
-	const [book, premium, capitalServices, forkAuthority] = await Promise.all([readAddress(settlement, 'ledger'), readAddress(services, 'premiumLedger'), readAddress(snapshot.capitalLedger, 'services'), readAddress(snapshot.capitalLedger, 'forkAuthority')])
+	const [book, capitalServices, forkAuthority] = await Promise.all([readAddress(settlement, 'ledger'), readAddress(snapshot.capitalLedger, 'services'), readAddress(snapshot.capitalLedger, 'forkAuthority')])
 	if (capitalServices !== services) throw new Error('Capital ledger uses another services authority')
 	if (forkAuthority !== fork) throw new Error('Capital ledger uses another fork authority')
 	for (const module of [snapshot.capitalLedger, reporters, fork]) if ((await readAddress(module, 'zoltar')) !== protocol) throw new Error('Security pool custody module uses another protocol')
@@ -65,6 +66,7 @@ export async function verifySecurityPoolCustody(client: ReadClient, snapshot: Se
 		verifyModule(capitalImplementation, 'SecurityPoolCapitalLedger', snapshot.securityPool),
 		verifyCapitalClone(snapshot.commitmentIndex, 'SecurityPoolCommitmentIndex'),
 		verifyCapitalClone(fees, 'SecurityPoolCapitalFeeStreams'),
+		verifyCapitalClone(resolutionFees, 'SecurityPoolCapitalFeeStreams'),
 		verifyModule(settlement, 'SecurityPoolSettlement', snapshot.securityPool),
 		verifyModule(book, 'SecurityPoolSettlementBook', settlement),
 		verifyModule(reporters, 'SecurityPoolReporterLedger', snapshot.securityPool),
@@ -73,6 +75,5 @@ export async function verifySecurityPoolCustody(client: ReadClient, snapshot: Se
 		verifyModule(services, 'SecurityPoolServices', snapshot.securityPool),
 		verifyModule(lifecycle, 'SecurityPoolCapitalLifecycleDelegate', lifecycle, 'implementation'),
 		verifyModule(repairAuctionDelegate, 'SecurityPoolCapitalRepairAuctionDelegate', repairAuctionDelegate, 'implementation'),
-		verifyModule(premium, 'SecurityPoolResolutionPremiumBook', services, 'services'),
 	])
 }

@@ -79,7 +79,7 @@ test.skipIf(url === undefined)('canonical semantic state respects snapshots, mig
 		for (const [index, [entityType, eventName, identity]] of [
 			['auction', 'BidSettled', token],
 			['pool', 'SystemStateSet', token],
-			['security-pool-services', 'PremiumFunded', `${services}:0`],
+			['security-pool-services', 'UnusedServiceCashBurned', `${services}:0`],
 			['price-feed', 'PriceReported', priceFeed],
 			['price-feed', 'PriceReported', untaggedFeed],
 		].entries())

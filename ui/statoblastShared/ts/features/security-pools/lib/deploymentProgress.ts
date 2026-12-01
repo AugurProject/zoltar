@@ -53,11 +53,11 @@ function decodeProgress(raw: string) {
 				fixedQuestions: draft.string('fixedQuestions'),
 				economicsDraft: {
 					annualFeePercent: economics.string('annualFeePercent'),
-					purchaseFeePercent: economics.string('purchaseFeePercent'),
+					purchaseFeePeriodDays: economics.string('purchaseFeePeriodDays'),
 					minimumPurchaseFee: economics.string('minimumPurchaseFee'),
+					resolutionFeePeriodDays: economics.string('resolutionFeePeriodDays'),
 					minimumCommitment: economics.string('minimumCommitment'),
 					minimumOutcomeRate: economics.string('minimumOutcomeRate'),
-					rewardVestingHours: economics.string('rewardVestingHours'),
 				},
 			},
 		}
