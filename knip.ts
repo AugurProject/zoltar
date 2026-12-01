@@ -43,11 +43,8 @@ const config = (options => {
 					'@noble/hashes',
 					'@noble/curves',
 					'@scure/base',
-					'isows',
 					'micro-eth-signer',
 					'micro-packed',
-					'ox',
-					'pino',
 				],
 				paths: {
 					'@zoltar/core-shared/*': ['shared/core/ts/*'],
