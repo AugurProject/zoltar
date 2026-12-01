@@ -73,6 +73,31 @@ describe('Statoblast: settlement rounding dust (#1827)', () => {
 		}
 	})
 
+	test('repeated finality on a dust-only book cannot compound the cash per unit', async () => {
+		const write = async (request: Parameters<WriteClient['writeContract']>[0]) => await writeContractAndWait(client, () => client.writeContract(request))
+		await mint(1n, 2n, 0)
+		await mint(2n, 1n, 0)
+		// A few fee units leave the first question's value non-integral, so each finality rounds.
+		await write({ ...target(), functionName: 'replaceFeeStream', args: [book, 1n, 7n, 1, 0] })
+		await node.getAnvilWindowEthereum().advanceTime(100n)
+		let now = 10
+		await write({ ...target(), functionName: 'checkpointFees', args: [book, now] })
+		// Each cycle finalizes the older question, leaving one live dust share, then buys one raw unit in a new question.
+		for (let questionId = 1n; questionId <= 30n; questionId++) {
+			await write({ ...target(), functionName: 'scheduleFinality', args: [book, questionId, now, now] })
+			await node.getAnvilWindowEthereum().advanceTime(10n)
+			now += 5
+			await write({ ...target(), functionName: 'finalizeQuestion', args: [book, questionId, now] })
+			await mint(questionId + 2n, 1n, now)
+		}
+		const [cash] = await totals()
+		expect(cash * scale).toBeLessThanOrEqual(2n * (await units()) + scale)
+		for (let probe = 0n; probe < 50n; probe++) {
+			const amount = 10n ** 15n + probe * 7_919n
+			expect(await client.readContract({ ...target(), functionName: 'quoteMint', args: [book, 999n, amount] })).toBe(amount)
+		}
+	})
+
 	test('partial redemptions carry their rounding dust to fees instead of the remaining holders', async () => {
 		await seed(1_000_000n)
 		await mint(2n, 1_000_000n)

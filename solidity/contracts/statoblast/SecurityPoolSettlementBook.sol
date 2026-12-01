@@ -72,7 +72,9 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	/// @dev Sealed sources allow frozen claims and fee collection, but no active-unit redemptions.
 	function sealForFork(uint64 bookId, uint48 securityPoolTimestamp) external onlySecurityPool {
 		Book storage book = _activeBook(bookId);
-		_freezeMatured(bookId, book, securityPoolTimestamp);
+		// Sealing keeps finality dust with the live units: the fork authority then collects fees
+		// without Services, so this freeze must not create fee escrow. It happens once per fork.
+		_freezeMatured(bookId, book, securityPoolTimestamp, false);
 		book.isSealed = true;
 	}
 
@@ -237,7 +239,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		if (frozenBookId == 0) {
 			require(!book.isSealed, 'Use child settlement book');
 			book.recoveryAttoRep -= recoveryAttoRep;
-			cashAttoEth = _releaseUnits(bookId, book, unitsBurned);
+			cashAttoEth = _releaseUnits(bookId, book, unitsBurned, true);
 		} else {
 			FrozenBook storage frozen = frozenBooks[frozenBookId];
 			require(frozen.sourceBookId == bookId, 'Use source final claim');
@@ -352,7 +354,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 
 	function freezeMatured(uint64 bookId, uint48 securityPoolTimestamp) external onlySecurityPool returns (uint64 frozenBookId) {
 		Book storage book = _activeBook(bookId);
-		return _freezeMatured(bookId, book, securityPoolTimestamp);
+		return _freezeMatured(bookId, book, securityPoolTimestamp, true);
 	}
 
 	function quoteRedemption(uint64 bookId, uint256 questionId, uint256 outcomeShares) public view returns (uint256 cashAttoEth, uint256 unitsBurned) {
@@ -509,7 +511,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	function _finalizeQuestion(uint64 bookId, Book storage book, uint256 questionId, Question memory state) private returns (uint64 frozenBookId) {
 		if (!_isMature(book, state.finalAfter, book.securityPoolTimestamp) || state.units == 0) return 0;
 		uint256 entitlement = _scaledRecovery(bookId, book, questionId, state);
-		frozenBookId = _reserveClaim(bookId, book, state.units, entitlement);
+		frozenBookId = _reserveClaim(bookId, book, state.units, entitlement, true);
 		uint256 correction;
 		unchecked {
 			correction = entitlement - state.units * recoveryStates[bookId].index;
@@ -517,7 +519,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		_writeQuestionWithRecovery(bookId, questionId, state, correction, frozenBookId);
 	}
 
-	function _freezeMatured(uint64 bookId, Book storage book, uint48 securityPoolTimestamp) private returns (uint64 frozenBookId) {
+	function _freezeMatured(uint64 bookId, Book storage book, uint48 securityPoolTimestamp, bool carryDust) private returns (uint64 frozenBookId) {
 		_accrueFees(bookId, book, securityPoolTimestamp);
 		if (securityPoolTimestamp <= book.minimumFinalAfter) return 0;
 		(uint256 prefix, uint256 correctionPrefix) = maturities.prefix(book.finalityRoot, securityPoolTimestamp - 1);
@@ -535,19 +537,14 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 			scaledRecovery = units * recovery.index + correctionPrefix - recovery.finalizedPrefix;
 		}
 		recovery.finalizedPrefix = correctionPrefix;
-		frozenBookId = _reserveClaim(bookId, book, units, scaledRecovery);
+		frozenBookId = _reserveClaim(bookId, book, units, scaledRecovery, carryDust);
 		book.frozenRoot = frozenHistory.append(book.frozenRoot, securityPoolTimestamp - 1, frozenBookId);
 	}
 
-	function _reserveClaim(uint64 bookId, Book storage book, uint256 units, uint256 scaledRecovery) private returns (uint64 frozenBookId) {
-		// Finality keeps its rounding dust with the live units: sealing freezes matured claims after the
-		// pre-fork checkpoint has collected every fee, and each freeze needs a question to reach finality.
-		uint256 cashAttoEth = SettlementMath.cashForUnits(book.cashAttoEth, book.units, feeRemainders[bookId], units);
+	function _reserveClaim(uint64 bookId, Book storage book, uint256 units, uint256 scaledRecovery, bool carryDust) private returns (uint64 frozenBookId) {
 		uint256 recoveryAttoRep = units == book.units ? book.recoveryAttoRep : scaledRecovery / RECOVERY_SCALE;
-		book.cashAttoEth -= cashAttoEth;
 		book.recoveryAttoRep -= recoveryAttoRep;
-		book.units -= units;
-		_clearEmptyBook(bookId, book);
+		uint256 cashAttoEth = _releaseUnits(bookId, book, units, carryDust);
 		frozenBookId = ++lastFrozenBookId;
 		frozenBooks[frozenBookId] = FrozenBook(cashAttoEth, units, bookId, recoveryAttoRep);
 		_syncFeeMode(bookId, book);
@@ -602,16 +599,17 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		return mode.fundedSeconds + (mode.funded ? nativeTimestamp - mode.nativeTimestamp : 0);
 	}
 
-	/// @dev Redeem active units at the floored net index. Only the final redemption takes every remaining
-	/// raw unit. A partial redemption from a funded book carries its sub-unit rounding dust into the fee
-	/// remainder, so redemptions never raise the remaining units' cash index above their target. In
-	/// runoff the dust stays as backing for the underfunded units; mints are closed there.
-	function _releaseUnits(uint64 bookId, Book storage book, uint256 units) private returns (uint256 cashAttoEth) {
+	/// @dev Remove active units for a redemption or a finality reservation at the floored net index.
+	/// Only the final removal takes every remaining raw unit. A partial removal from a funded book carries
+	/// its sub-unit rounding dust into the fee remainder when `carryDust` is set, so neither redemptions
+	/// nor repeated finality can raise the remaining units' cash index above their target. In runoff the
+	/// dust stays as backing for the underfunded units; mints are closed there.
+	function _releaseUnits(uint64 bookId, Book storage book, uint256 units, bool carryDust) private returns (uint256 cashAttoEth) {
 		if (units == book.units) cashAttoEth = book.cashAttoEth;
 		else {
 			uint256 value = SettlementMath.scaledValue(units, _netCash(bookId, book), book.units);
 			cashAttoEth = value / UNIT_SCALE;
-			if (isCashFunded(bookId)) _carryDust(bookId, book, value % UNIT_SCALE);
+			if (carryDust && isCashFunded(bookId)) _carryDust(bookId, book, value % UNIT_SCALE);
 		}
 		book.cashAttoEth -= cashAttoEth;
 		book.units -= units;

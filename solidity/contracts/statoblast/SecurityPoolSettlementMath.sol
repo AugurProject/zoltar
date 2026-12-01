@@ -3,7 +3,7 @@ pragma solidity 0.8.35;
 
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 
-/// @dev Claim weights trade at the book's net cash per unit, including redemption dust.
+/// @dev Claim weights trade at the book's net cash per unit; rounding dust joins the fee carry.
 library SecurityPoolSettlementMath {
 	uint256 internal constant SCALE = 1e9;
 	uint256 internal constant LIMIT = 1 << 128;

@@ -140,13 +140,13 @@ const carryDust = (book: ModelBook, dust: bigint) => {
 	book.feesAccrued += 1n
 }
 // Only the final removal takes every remaining raw unit. Partial removals from a funded book carry
-// their dust; in runoff it stays as backing for the underfunded units.
-const releaseUnits = (book: ModelBook, units: bigint) => {
+// their dust, except a fork seal's freeze; in runoff it stays as backing for the underfunded units.
+const releaseUnits = (book: ModelBook, units: bigint, carry = true) => {
 	let cash = book.cash
 	if (units !== book.units) {
 		const value = (units * netCash(book)) / book.units
 		cash = value / UNIT_SCALE
-		if (isCashFunded(book)) carryDust(book, value % UNIT_SCALE)
+		if (carry && isCashFunded(book)) carryDust(book, value % UNIT_SCALE)
 	}
 	book.cash -= cash
 	book.units -= units
@@ -172,7 +172,7 @@ const reject = (why: string): Outcome => ({ ok: false, why })
 const isMature = (book: ModelBook, state: ModelQuestion) => book.ts > book.minimumFinalAfter && state.finalAfter !== 0 && state.finalAfter < book.ts
 
 // Reference semantics. Mutates `model`; callers clone first and discard on rejection.
-const advance = (model: Model, bookId: number, book: ModelBook, ts: number, frozenTouched: number[], maturity?: number | 'all'): string | undefined => {
+const advance = (model: Model, bookId: number, book: ModelBook, ts: number, frozenTouched: number[], maturity?: number | 'all', carryDust = true): string | undefined => {
 	if (ts < book.ts) return 'clock backwards'
 	const before = book.ts + book.offset
 	const after = ts + book.offset
@@ -201,11 +201,8 @@ const advance = (model: Model, bookId: number, book: ModelBook, ts: number, froz
 	const due = candidates.filter(state => state.frozen === 0 && isMature(book, state))
 	const matured = due.reduce((total, state) => total + state.units, 0n)
 	if (matured === 0n) return undefined
-	// Finality keeps its rounding dust with the live units.
-	const cash = cashFor(book.cash, book.units, matured, book.remainder)
-	book.cash -= cash
-	book.units -= matured
-	clearEmpty(book)
+	// Only a fork seal's freeze keeps its rounding dust with the live units.
+	const cash = releaseUnits(book, matured, carryDust)
 	const frozenId = model.frozen.size + 1
 	model.frozen.set(frozenId, { cash, units: matured, source: bookId, rec: 0n })
 	for (const state of due) state.frozen = frozenId
@@ -341,7 +338,7 @@ const apply = (model: Model, op: Op, blockTime: number): Outcome => {
 			return { ok: true, touched, frozenTouched }
 		}
 		case 'seal': {
-			const problem = active() ?? advance(model, op.b, book, op.ts, frozenTouched, 'all')
+			const problem = active() ?? advance(model, op.b, book, op.ts, frozenTouched, 'all', false)
 			if (problem !== undefined) return reject(problem)
 			book.isSealed = true
 			return { ok: true, touched, frozenTouched }
@@ -673,6 +670,10 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 			if (expected.cashIn !== expected.cashPaid + expected.feesAccrued + chain.cash + frozenCash) return `${where}: CASH CONSERVATION funded ${expected.cashIn} != paid ${expected.cashPaid} + fees ${expected.feesAccrued} + book ${chain.cash} + frozen ${frozenCash}`
 			if (expected.recIn !== expected.recPaid + chain.rec + frozenRec) return `${where}: REP CONSERVATION funded ${expected.recIn} != paid ${expected.recPaid} + book ${chain.rec} + frozen ${frozenRec}`
 			if (chain.cash === chain.units && chain.cash !== expected.cashIn - expected.cashPaid - expected.feesAccrued - frozenCash) return `${where}: fully backed book lost cash`
+			// #1827: rounding dust must not accumulate behind live units. Each operation leaves a 1:1-target book less
+			// than one scaled cash unit above its units; runoff, a fork seal or a repair can add at most one raw unit.
+			const indexExcess = netCash(expected) - expected.units
+			if (expected.targetNumerator === expected.targetDenominator && expected.units !== 0n && indexExcess > BigInt(history.length) + 2n * UNIT_SCALE) return `${where}: INDEX GROWTH net cash exceeds units by ${indexExcess} scaled units after ${history.length} operations`
 			return undefined
 		}
 		const checkAll = async () => {
