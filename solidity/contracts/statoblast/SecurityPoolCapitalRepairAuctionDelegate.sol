@@ -102,7 +102,11 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 			SecurityPoolCommitmentIndex.Account memory current = commitmentIndex.accountOf(id);
 			maxPrice = maximumHealthyPriceOf(current.rep + principal, current.commitment + commitment, ICapitalRepairAuctionHost(address(this)).securityMultiplierBps());
 		}
+		bool merged = id != 0;
 		id = commitmentIndex.moveRepairAuctionShare(cohort.positionId, bidder, id, principal, commitment, maxPrice);
+		// Like any healthy mutation, a merge healthy at a fresh price ends the receiver's liquidation (#1812).
+		if (merged && maxPrice >= liquidationPrice && ICapitalRepairAuctionHost(address(this)).isPriceValid())
+			commitmentIndex.clearLiquidation(id);
 		account.positionId = id;
 		account.feesAttoEth += ethFees;
 		account.feesAttoRep += repFees;

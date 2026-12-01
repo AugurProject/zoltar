@@ -596,24 +596,21 @@ const materialize = (m: Model, bidId: bigint) => {
 	} else {
 		requireModel(inTree(existing), 'Position is not live')
 		id = existing.id
-		// The merged position keeps the older liquidation start and any penalty already paid in it.
-		const startBefore = existing.auctionStart ?? started(m, id)
-		const paid = existing.penaltyStarted === startBefore ? (existing.penaltyPaid ?? 0n) : 0n
+		// The merged position keeps its own clock and never inherits the lots' age (#1810).
+		const openLiquidation = existing.auctionStart !== undefined
 		existing.rep += principal
 		existing.k += k
 		existing.price = maxHealthyPrice(existing.rep, existing.k)
 		if (existing.batch !== 0n) existing.remaining += k
-		const older = (a: bigint | undefined, b: bigint | undefined) => {
-			if (a === undefined) return b
-			if (b === undefined) return a
-			return min(a, b)
+		if (!openLiquidation && existing.price < m.observedPrice) {
+			// A receiver healthy at the latest observation starts a fresh auction at the merge.
+			existing.distress = m.now
+			existing.auctionStart = m.now
+			delete existing.penaltyStarted
+			delete existing.penaltyPaid
 		}
-		existing.distress = older(existing.distress, source.distress)
-		existing.auctionStart = older(existing.auctionStart, source.auctionStart)
-		if (paid !== 0n && existing.price < m.observedPrice && existing.auctionStart !== undefined) {
-			existing.penaltyStarted = existing.auctionStart
-			existing.penaltyPaid = paid
-		}
+		// A merge healthy at a fresh price ends the receiver's liquidation (#1812).
+		if (priceValid(m) && existing.price >= m.liq) clear(existing)
 	}
 	bid.positionId = id
 	owner.settledEth += ownedEth
