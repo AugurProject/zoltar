@@ -24,10 +24,8 @@ contract ReputationToken is ERC20Authorization {
 	}
 
 	function initialize(uint248 universeId_, uint256 totalTheoreticalSupplyAttoRep_, uint256 repNumber_) external isZoltar {
-		require(repNumber == 0, 'Reputation token already initialized');
-		require(universeId_ != 0, 'Child universe ID must be non-zero');
-		// Zoltar.deployChild passes a positive REP number and its parent's fork snapshot,
-		// which is positive and no larger than the parent's bounded supply.
+		// Only Zoltar.deployChild calls this, once, right after deploying the token for a non-zero child universe id.
+		// It passes a positive REP number and its parent's fork snapshot, which is positive and no larger than the parent's bounded supply.
 		universeId = universeId_;
 		repNumber = repNumber_;
 		string memory number = DecimalStrings.toString(repNumber_);

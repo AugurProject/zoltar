@@ -41,6 +41,21 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 		expect([...discarded]).toEqual([0n, 0n])
 	})
 
+	test('#1827 the fee stream rounds its rate up instead of rejecting truncated purchases', async () => {
+		await fixture.prepare()
+		await fixture.mint(100n * unit)
+		const client = fixture.owner()
+		const settlement = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'settlement' })
+		const book = await client.readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'ledger' })
+		const bookId = await client.readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'bookIds', args: [fixture.base.genesisUniverse] })
+		const [state] = await client.readContract({ abi: bookArtifact.abi, address: book, functionName: 'scaledQuestion', args: [bookId, fixture.base.questionId] })
+		const annualFeeBps = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'annualFeeBps' })
+		const denominator = 10_000n * 365n * 86_400n
+		const numerator = state.feePrincipalAttoEth * annualFeeBps
+		expect(numerator % denominator).not.toBe(0n)
+		expect(state.feeRateAttoEthPerSecond).toBe(numerator / denominator + 1n)
+	})
+
 	test('#1246 purchase premium quotes use the same fractional backing as minting', async () => {
 		await fixture.prepare()
 		await fixture.mint(300_000_000n)
@@ -97,7 +112,9 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 		expect((await question()).feeRateAttoEthPerSecond).toBe(initial.feeRateAttoEthPerSecond)
 		await writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ ...capital(), functionName: 'setCommitment', args: [0n] }))
 		expect((await question()).feeRateAttoEthPerSecond).toBe(initial.feeRateAttoEthPerSecond)
-		expect(initial.feeRateAttoEthPerSecond).toBe((initial.feePrincipalAttoEth * 1_000n * 1_000_000_000n) / (10_000n * 365n * 86_400n))
+		// #1827: the stream rounds its claim-unit rate up.
+		const denominator = 10_000n * 365n * 86_400n
+		expect(initial.feeRateAttoEthPerSecond).toBe((initial.feePrincipalAttoEth * 1_000n * 1_000_000_000n + denominator - 1n) / denominator)
 		await writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ ...capital(), functionName: 'withdrawPrincipal', args: [500n * unit, fixture.other().account.address] }))
 	})
 

@@ -10,7 +10,6 @@ interface ISecurityPoolReporterLedger {
 
 interface ISecurityPoolReporterHost {
 	function settlement() external view returns (address);
-	function securityPoolTime(uint248 universeId) external view returns (uint48);
 	function securityPoolTimeForNative(uint248 universeId, uint48 timestamp) external view returns (uint48);
 	function nativeTimeForSecurityPoolTime(uint248 universeId, uint48 timestamp) external view returns (uint48);
 	function reporterLedger(uint248 universeId) external view returns (address);

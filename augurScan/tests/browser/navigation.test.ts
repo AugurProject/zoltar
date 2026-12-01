@@ -2,18 +2,19 @@ import { expect } from 'bun:test'
 import { type DevToolsSession, withBrowserPage } from '../../../tooling/ui/browserSmoke.mts'
 import { browserTest, desktopViewport, mobileViewport, origin } from './browser-test.ts'
 
+// Each journey opens its own page: a single long journey shared one test budget, and on a loaded CI
+// runner the slowdown across all of its steps added up to a timeout that did not name the slow step.
 browserTest(
-	'search, internal evidence links, canonical entity selection, and history work',
+	'the activity log renders and global search opens a block on its own network',
 	async () => {
 		await withBrowserPage(`${origin}/?demo=1`, desktopViewport, async session => {
 			const { evaluate, waitFor } = session
 			await waitFor(`document.querySelector('.log-row .cell-tx') !== null`)
-			await Bun.sleep(300)
-			expect(await evaluate(`document.querySelector('.log-row .cell-time').scrollWidth <= document.querySelector('.log-row .cell-time').clientWidth`)).toBe(true)
-			expect(await evaluate(`document.querySelector('#connection-label')?.textContent`)).toContain('live · #23,184,712')
+			await waitFor(`(cell => cell.scrollWidth <= cell.clientWidth)(document.querySelector('.log-row .cell-time'))`)
+			await waitFor(`document.querySelector('#connection-label')?.textContent.includes('live · #23,184,712')`)
 			expect(await evaluate(`document.querySelector('.log-row .activity-summary-text')?.textContent.length > 0`)).toBe(true)
 			await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }))`)
-			expect(await evaluate(`document.activeElement?.id`)).toBe('global-search-input')
+			await waitFor(`document.activeElement?.id === 'global-search-input'`)
 			await evaluate(`document.querySelector('#global-search-input').value = '23184711'; document.querySelector('#global-search-input').dispatchEvent(new Event('input', { bubbles: true }))`)
 			await waitFor(`document.querySelector('#global-search-results a') !== null`)
 			expect(await evaluate(`document.querySelector('#global-search-results').textContent.includes('Block #23184711')`)).toBe(true)
@@ -27,6 +28,17 @@ browserTest(
 			await waitFor(`document.querySelector('#global-search-results').hidden`)
 			await evaluate(`history.back()`)
 			await waitFor(`location.pathname === '/' && document.querySelector('.log-row .cell-tx') !== null`)
+		})
+	},
+	30_000,
+)
+
+browserTest(
+	'transaction evidence opens its event, and history returns through the linked block',
+	async () => {
+		await withBrowserPage(`${origin}/?demo=1`, desktopViewport, async session => {
+			const { evaluate, waitFor } = session
+			await waitFor(`document.querySelector('.log-row .cell-tx') !== null`)
 			await evaluate(`document.querySelector('#global-network-filter').value = '1'; document.querySelector('#global-network-apply').click()`)
 			await waitFor(`new URL(location.href).searchParams.get('chainId') === '1' && document.querySelector('.log-row .cell-tx') !== null`)
 			await evaluate(`document.querySelector('.log-row .cell-tx').click()`)
@@ -44,33 +56,74 @@ browserTest(
 			await waitFor(`location.pathname.startsWith('/tx/') && document.querySelector('#explorer-content .static-grid') !== null`)
 			await evaluate(`document.querySelector('#global-network-filter').value = '11155111'; document.querySelector('#global-network-apply').click()`)
 			await waitFor(`location.search.includes('chainId=11155111') && document.querySelector('#explorer-content h2')?.textContent === 'Evidence unavailable'`)
-			await session.send('Page.navigate', { url: `${origin}/block/23184711?demo=1&chainId=1&block251=1` })
+		})
+	},
+	30_000,
+)
+
+browserTest(
+	'a block with more than 250 indexed transactions notes the truncation',
+	async () => {
+		await withBrowserPage(`${origin}/block/23184711?demo=1&chainId=1&block251=1`, desktopViewport, async ({ evaluate, waitFor }) => {
 			await waitFor(`document.querySelector('#explorer-content h3')?.textContent === 'First 250 transactions'`)
 			expect(await evaluate(`document.querySelector('#explorer-content .data-note')?.textContent`)).toContain('More indexed transactions')
-			await session.send('Page.navigate', { url: `${origin}/operations?demo=1&chainId=1` })
+		})
+	},
+	30_000,
+)
+
+browserTest(
+	'the operations overview shows pool accounting without vault positions',
+	async () => {
+		await withBrowserPage(`${origin}/operations?demo=1&chainId=1`, desktopViewport, async ({ evaluate, waitFor }) => {
 			await waitFor(`document.querySelector('#operations-content')?.textContent.includes('Pool accounting')`)
 			expect(await evaluate(`document.querySelector('#operations-content')?.textContent.includes('Vault position')`)).toBe(false)
-			await session.send('Page.navigate', { url: `${origin}/addresses?demo=1` })
+		})
+	},
+	30_000,
+)
+
+browserTest(
+	'the address list exports CSV, switches to cards, and opens an address profile',
+	async () => {
+		await withBrowserPage(`${origin}/addresses?demo=1`, desktopViewport, async ({ evaluate, waitFor }) => {
 			await waitFor(`document.querySelector('.data-table tbody tr') !== null`)
 			expect(await evaluate(`document.title`)).toBe('Addresses · augurScan')
 			expect(await evaluate(`document.querySelector('#rich-sort').value`)).toBe('transactions')
 			expect(await evaluate(`document.querySelector('.data-table tbody tr td:nth-child(2)')?.textContent`)).toBe('912.000000000000000001 REP · 0x221657…f5c9bb')
 			await evaluate(`const createObjectURL = URL.createObjectURL.bind(URL); URL.createObjectURL = blob => { window.exportedCsv = blob.text(); return createObjectURL(blob) }; document.querySelector('.data-table-toolbar button').click()`)
+			await waitFor(`window.exportedCsv !== undefined`)
 			expect(await evaluate(`window.exportedCsv`)).toContain('"912.000000000000000001","REP","0x221657')
 			expect(await evaluate(`document.querySelector('#richlist-table').hidden === false && document.querySelector('#richlist-shell').hidden === true`)).toBe(true)
 			await evaluate(`document.querySelector('#rich-view-toggle').click()`)
-			expect(await evaluate(`location.search.includes('view=cards') && document.querySelector('#richlist-table').hidden && !document.querySelector('#richlist-shell').hidden`)).toBe(true)
+			await waitFor(`location.search.includes('view=cards') && document.querySelector('#richlist-table').hidden && !document.querySelector('#richlist-shell').hidden`)
 			expect(await evaluate(`document.querySelector('#richlist-rows')?.textContent`)).toContain('Pool associations')
 			await evaluate(`document.querySelector('#richlist-rows .rich-address').click()`)
 			await waitFor(`document.querySelector('.address-profile-panel .rich-position') !== null`)
 			expect(await evaluate(`new URL(document.querySelector('#address-back').href).pathname`)).toBe('/addresses')
 			expect(await evaluate(`document.querySelector('#address-profile')?.textContent ?? document.body.textContent`)).toContain('Question ledgers')
-			await session.send('Page.navigate', { url: `${origin}/question/501?demo=1&chainId=1&entity501=1` })
+		})
+	},
+	30_000,
+)
+
+browserTest(
+	'a question deep link selects its canonical entity in a large catalog',
+	async () => {
+		await withBrowserPage(`${origin}/question/501?demo=1&chainId=1&entity501=1`, desktopViewport, async ({ evaluate, waitFor }) => {
 			await waitFor(`document.querySelector('#state-detail')?.textContent.includes('Question 501')`)
 			expect(await evaluate(`document.querySelector('#state-detail .state-detail-title')?.textContent`)).toBe('Question 501')
 			expect(await evaluate(`document.querySelector('#entity-count')?.textContent`)).toBe('501')
 			expect(await evaluate(`document.querySelectorAll('#entity-list .entity-row[data-key="1:501"]').length`)).toBe(1)
-			await session.send('Page.navigate', { url: `${origin}/richlist?demo=1` })
+		})
+	},
+	30_000,
+)
+
+browserTest(
+	'an unknown route shows the not-found page',
+	async () => {
+		await withBrowserPage(`${origin}/richlist?demo=1`, desktopViewport, async ({ evaluate, waitFor }) => {
 			await waitFor(`document.title === 'Page not found · augurScan'`)
 			expect(await evaluate(`document.querySelector('#not-found').hidden`)).toBe(false)
 		})

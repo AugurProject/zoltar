@@ -49,7 +49,7 @@ contract EscalationGame is EscalationGameSettlement {
 		uint256 outcomeIndex = uint256(outcome);
 		uint256 currentBalance = outcomeState[outcomeIndex].balanceAttoRep;
 		require(currentBalance < nonDecisionThresholdAttoRep && amountAttoRep >= startBondAttoRep, 'Invalid deposit preview');
-		(acceptedAmountAttoRep, resultingCumulativeAmountAttoRep) = _getAcceptedDepositAmount(outcomeIndex, amountAttoRep, currentBalance, nonDecisionThresholdAttoRep - currentBalance);
+		(acceptedAmountAttoRep, resultingCumulativeAmountAttoRep) = proofVerifier.computeAcceptedDepositAmount(outcomeIndex, amountAttoRep, startBondAttoRep, nonDecisionThresholdAttoRep, getOutcomeBalancesAttoRep());
 		require(acceptedAmountAttoRep != 0, 'Invalid deposit preview');
 	}
 
@@ -85,7 +85,7 @@ contract EscalationGame is EscalationGameSettlement {
 		if (owner != msg.sender) revert('Only owner');
 		// Both start paths set a positive start bond, so a zero bond marks an unstarted game. The factory reuses a
 		// prepared game at its CREATE2 address, so the game itself must refuse a second start of either kind.
-		require(startBondAttoRep == 0 && activationTime == 0 && _nonDecisionThresholdAttoRep > _startBondAttoRep && _startBondAttoRep > 0, 'Invalid game start');
+		require(startBondAttoRep == 0 && _nonDecisionThresholdAttoRep > _startBondAttoRep && _startBondAttoRep > 0, 'Invalid game start');
 		startBondAttoRep = _startBondAttoRep;
 		nonDecisionThresholdAttoRep = _nonDecisionThresholdAttoRep;
 		lnRatioScaled = proofVerifier.computeLnRatioScaled(_startBondAttoRep, _nonDecisionThresholdAttoRep);

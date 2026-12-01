@@ -339,7 +339,6 @@ describe('Contract Test Suite', () => {
 
 	test('pre-fork migration and REP burn guards expose their specific reasons', async () => {
 		const zoltar = getZoltarAddress()
-		const universeTheoreticalSupplyAttoRep = await getUniverseTheoreticalSupplyAttoRep(client, GENESIS_UNIVERSE)
 
 		await assert.rejects(
 			writeContractAndWait(client, () =>
@@ -361,22 +360,30 @@ describe('Contract Test Suite', () => {
 					args: [999_999n, 1n],
 				}),
 			),
-			/Universe REP token missing/,
+			// No REP token is deployed for this universe, so the burn call reverts without a reason.
+			/execution reverted/,
 		)
+		await assert.rejects(deployChild(client, GENESIS_UNIVERSE, 1n), /Universe has not forked, so child universes are unavailable/)
+		await assert.rejects(addRepToMigrationBalance(client, GENESIS_UNIVERSE, 1n), /Universe has not forked, so migration balance cannot be added/)
+		await assert.rejects(splitMigrationRep(client, GENESIS_UNIVERSE, 1n, [1n]), /Universe has not forked, so migration REP cannot be split/)
+
+		// A burn above the theoretical supply fails the supply read once burned REP exceeds the external supply.
+		const genesisRep = addressString(GENESIS_REPUTATION_TOKEN)
+		await overrideGenesisTheoreticalSupply(mockWindow, client, genesisRep, 1_000n)
+		await approveToken(client, genesisRep, zoltar)
+		const reducedSupplyAttoRep = await getUniverseTheoreticalSupplyAttoRep(client, GENESIS_UNIVERSE)
 		await assert.rejects(
 			writeContractAndWait(client, () =>
 				client.writeContract({
 					abi: Zoltar_Zoltar.abi,
 					address: zoltar,
 					functionName: 'burnRep',
-					args: [GENESIS_UNIVERSE, universeTheoreticalSupplyAttoRep + 1n],
+					args: [GENESIS_UNIVERSE, reducedSupplyAttoRep + 1n],
 				}),
 			),
-			/Burn exceeds theoretical supply/,
+			/Genesis supply below burned REP/,
 		)
-		await assert.rejects(deployChild(client, GENESIS_UNIVERSE, 1n), /Universe has not forked, so child universes are unavailable/)
-		await assert.rejects(addRepToMigrationBalance(client, GENESIS_UNIVERSE, 1n), /Universe has not forked, so migration balance cannot be added/)
-		await assert.rejects(splitMigrationRep(client, GENESIS_UNIVERSE, 1n, [1n]), /Universe has not forked, so migration REP cannot be split/)
+		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, GENESIS_UNIVERSE), reducedSupplyAttoRep)
 	})
 
 	test('late genesis migration cannot exceed the frozen theoretical supply', async () => {

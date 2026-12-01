@@ -294,19 +294,19 @@ contract ShareToken is ERC1155, IShareToken {
 	}
 
 	function _burn(address account, uint256 id, uint256 value) internal override {
-		uint256 spent = sourceAccounts[id][account].recoverySourceSpent;
-		if (spent != 0)
-			require(value <= balanceOf(account, id) - spent, 'ShareToken source recovery rights already separated');
+		_requireUnseparatedBurn(account, id, value);
 		super._burn(account, id, value);
 	}
 
 	function _burnBatch(address account, uint256[] memory ids, uint256[] memory values) internal override {
-		for (uint256 i; i < ids.length; i++) {
-			uint256 spent = sourceAccounts[ids[i]][account].recoverySourceSpent;
-			if (spent != 0)
-				require(values[i] <= balanceOf(account, ids[i]) - spent, 'ShareToken source recovery rights already separated');
-		}
+		for (uint256 i; i < ids.length; i++) _requireUnseparatedBurn(account, ids[i], values[i]);
 		super._burnBatch(account, ids, values);
+	}
+
+	function _requireUnseparatedBurn(address account, uint256 id, uint256 value) private view {
+		uint256 spent = sourceAccounts[id][account].recoverySourceSpent;
+		if (spent != 0)
+			require(value <= balanceOf(account, id) - spent, 'ShareToken source recovery rights already separated');
 	}
 
 	function _internalTransferFrom(address from, address to, uint256 id, uint256 value, bytes memory data) internal override {

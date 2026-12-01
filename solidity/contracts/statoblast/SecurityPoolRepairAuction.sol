@@ -54,6 +54,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	uint256 public targetLots;
 	uint256 public immutable repGrid;
 	uint256 private immutable securityMultiplierBps;
+	uint256 private immutable minimumLotAttoEth;
 	SecurityPoolCommitmentIndex private immutable commitmentIndex;
 	IERC20 private immutable collateralToken;
 	uint256 public openingConservativePrice;
@@ -79,6 +80,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		inventoryAttoRep = inventory;
 		shortfallAttoEth = shortfall;
 		uint256 minimumLot = securityPool.minimumCommitmentAttoEth();
+		minimumLotAttoEth = minimumLot;
 		(targetLots, lotAttoEth) = _coveringLots(shortfall, Math.max(1, shortfall / minimumLot), minimumLot);
 		uint256 multiplier = capital.securityMultiplierBps();
 		securityMultiplierBps = multiplier;
@@ -114,11 +116,12 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		// Fewer, larger lots bound REP-grid rounding while still covering the
 		// whole deficit. A single full-deficit lot is the liveness exception.
 		while (targetLots > 1 && (floor - required) * 100 >= required) {
-			(targetLots, lotAttoEth) = _coveringLots(shortfallAttoEth, targetLots / 2, securityPool.minimumCommitmentAttoEth());
+			(targetLots, lotAttoEth) = _coveringLots(shortfallAttoEth, targetLots / 2, minimumLotAttoEth);
 			(required, floor) = _lotFloor(openingConservativePrice);
 		}
+		// A positive lot at a positive price needs at least one REP grid unit.
 		minimumCollateralAttoRepPerLot = floor;
-		require(minimumCollateralAttoRepPerLot != 0 && minimumCollateralAttoRepPerLot <= inventoryAttoRep, 'Collateral repair auction inventory cannot back one lot');
+		require(floor <= inventoryAttoRep, 'Collateral repair auction inventory cannot back one lot');
 		require(_fundedQuote(feed, block.timestamp, REQUIRE_FRESH_QUOTE), 'Collateral repair auction quote does not cover final lots');
 		engine.startRepairAuction(closesAt, lotAttoEth, targetLots, inventoryAttoRep, repGrid);
 		opened = true;
@@ -207,9 +210,10 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	}
 
 	function _fundedQuote(ICollateralRepairAuctionPriceFeed feed, uint256 atTime, bool requireFresh) private view returns (bool) {
+		uint256 settled = feed.lastSettlementTimestamp();
 		return
-			feed.lastSettlementTimestamp() != 0 &&
-			feed.lastSettlementTimestamp() <= atTime &&
+			settled != 0 &&
+			settled <= atTime &&
 			(!requireFresh || feed.priceValidUntil() > atTime) &&
 			feed.acceptedExposureLimitAttoEth() >= securityPool.oracleExposure(universeId) &&
 			feed.acceptedRepExposureLimitAttoRep() >= inventoryAttoRep;

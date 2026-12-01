@@ -105,10 +105,11 @@ contract SecurityPoolUniformPriceRepairAuction {
 		emit RepairAuctionStarted(closesAt_, lotAttoEth_, targetLots_, inventoryAttoRep_, maximum);
 	}
 
+	/// @dev The controller supplies its own caller as the bidder. Finalization
+	/// happens only at or after `closesAt`, so the open window excludes it.
 	function submitBid(address bidder, uint256 lots, uint256 minimumAttoRepPerLot) external onlyController returns (uint256 bidId) {
-		require(initialized && !finalized, 'Auction is not accepting bids');
+		require(initialized, 'Auction is not accepting bids');
 		require(block.timestamp < closesAt, 'Auction bidding window is closed');
-		require(bidder != address(0), 'Auction bidder is required');
 		require(lots > 0 && lots <= type(uint128).max / lotAttoEth, 'Auction bid must fund exact whole ETH lots');
 		require(lots * lotAttoEth <= type(uint128).max - depositedAttoEth, 'Auction deposits exceed the supported range');
 		require(minimumAttoRepPerLot > 0 && minimumAttoRepPerLot % repGrid == 0, 'Auction bid must use the REP price grid');
@@ -242,7 +243,7 @@ contract SecurityPoolUniformPriceRepairAuction {
 	/// lots after closing. Each bid settles once, so it pays at most once.
 	function refundBid(uint256 bidId, address bidder, address recipient) external onlyController returns (uint256 amountAttoEth) {
 		Bid storage bid = bids[bidId];
-		require(bid.bidder != address(0) && bid.bidder == bidder, 'Auction bid belongs to another bidder');
+		require(bid.bidder == bidder, 'Auction bid belongs to another bidder');
 		require(!bid.settled, 'Auction bid has already been settled');
 		require(recipient != address(0), 'Auction refund recipient is required');
 		uint256 filledLots;

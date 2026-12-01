@@ -33,7 +33,6 @@ abstract contract SecurityPoolCommitmentTree {
 		address owner;
 		uint96 batch;
 		uint256 node;
-		uint256 releasedRep;
 		bool retiredRepClaimed;
 		uint64 healthyMutationEpoch;
 		uint256 remainingCommitment;
@@ -170,15 +169,7 @@ abstract contract SecurityPoolCommitmentTree {
 		_refresh(replacement);
 	}
 
-	function _eligible(uint256 cursor, uint256 price) internal view returns (uint256) {
-		return _eligibleAmount(cursor, price, false);
-	}
-
-	function _eligibleRetained(uint256 cursor, uint256 price) internal view returns (uint256) {
-		return _eligibleAmount(cursor, price, true);
-	}
-
-	function _eligibleAmount(uint256 cursor, uint256 price, bool retained) private view returns (uint256 amount) {
+	function _eligibleAmount(uint256 cursor, uint256 price, bool retained) internal view returns (uint256 amount) {
 		while (cursor != 0) {
 			Node storage node = nodes[cursor];
 			if (retained && node.retainedCommitment == 0) return amount;

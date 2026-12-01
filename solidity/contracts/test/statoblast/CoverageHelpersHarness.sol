@@ -157,10 +157,6 @@ contract CoverageHelpersHarness {
 		return ScalarOutcomes.absoluteInt256(value);
 	}
 
-	function mulDiv(uint256 x, uint256 y, uint256 denominator) external pure returns (uint256) {
-		return ScalarOutcomes.mulDiv(x, y, denominator);
-	}
-
 	function intToDecimalString(int256 value, uint256 decimals) external pure returns (string memory) {
 		return ScalarOutcomes.intToDecimalString(value, decimals);
 	}

@@ -106,10 +106,6 @@ test('coverage classifier keeps known untraceable source-map lines from manifest
 			sourcePath: '/tmp/solidity/contracts/statoblast/openOracle/OpenOracle.sol',
 			source: ['contract OpenOracle {', '    function dispute() external {', '        tokenHolder[disputer][token2] += oldAmount2 - token2Needed;', '    }', '}'],
 		},
-		{
-			sourcePath: '/tmp/solidity/contracts/statoblast/EscalationGameSettlement.sol',
-			source: ['contract EscalationGameSettlement {', '    function withdrawDeposit(', '        uint256 claimIndex,', '        BinaryOutcomes.BinaryOutcome selectedOutcome', '    ) public {', "        require(selectedOutcome != BinaryOutcomes.BinaryOutcome.None, 'No outcome');", '    }', '}'],
-		},
 	]
 
 	for (const { sourcePath, source } of cases) {

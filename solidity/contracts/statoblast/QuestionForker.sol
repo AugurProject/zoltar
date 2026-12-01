@@ -57,12 +57,24 @@ contract QuestionForker {
 	}
 
 	function materializeSecurityPoolQuestion(IQuestionLedger source, uint248 targetUniverse) public returns (IQuestionLedger child) {
+		return _materialize(source, targetUniverse, true);
+	}
+
+	/// @dev Prepares the child and activates it unless already operational. A target that forked
+	/// before this question was materialized there cannot activate a live question: it reverts
+	/// when `requireActivation`, otherwise leaves the prepared, forked ledger for share migration.
+	function _materialize(IQuestionLedger source, uint248 targetUniverse, bool requireActivation) private returns (IQuestionLedger child) {
 		ISecurityPoolNative securityPool;
 		address sourceGame;
 		(child, securityPool, sourceGame, source) = _prepareSecurityPoolQuestion(source, targetUniverse);
 		if (child.systemState() == SystemState.Operational) return child;
-		if (zoltar.getForkTime(targetUniverse) != 0)
-			require(_canActivateInForkedUniverse(securityPool, targetUniverse, source.questionId()), 'Only finalized questions can activate in a forked universe');
+		if (
+			zoltar.getForkTime(targetUniverse) != 0 &&
+			!_canActivateInForkedUniverse(securityPool, targetUniverse, source.questionId())
+		) {
+			require(!requireActivation, 'Only finalized questions can activate in a forked universe');
+			return child;
+		}
 		_activate(securityPool, source, child, sourceGame);
 	}
 
@@ -131,21 +143,7 @@ contract QuestionForker {
 		securityPool.prepareQuestionUniverse(targetUniverse);
 		address game = securityPool.sourceGame(targetUniverse, source.questionId());
 		if (game != address(0)) source = EscalationGame(game).questionLedger();
-		(
-			IQuestionLedger child,
-			ISecurityPoolNative authority,
-			address sourceGame,
-			IQuestionLedger effectiveSource
-		) = _prepareSecurityPoolQuestion(source, targetUniverse);
-		if (child.systemState() == SystemState.Operational) return;
-		// A target that forked before this question was materialized there cannot
-		// activate a live question. Its prepared, forked ledger is all that shares
-		// need in order to migrate on through that universe.
-		if (
-			zoltar.getForkTime(targetUniverse) != 0 &&
-			!_canActivateInForkedUniverse(authority, targetUniverse, effectiveSource.questionId())
-		) return;
-		_activate(authority, effectiveSource, child, sourceGame);
+		_materialize(source, targetUniverse, false);
 	}
 
 	function _canActivateInForkedUniverse(ISecurityPoolNative securityPool, uint248 targetUniverse, uint256 questionId) private view returns (bool) {

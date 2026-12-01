@@ -3,7 +3,7 @@ pragma solidity 0.8.35;
 
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 
-/// @dev Claim weights trade at the book's net cash per unit, including redemption dust.
+/// @dev Claim weights trade at the book's net cash per unit; rounding dust joins the fee carry.
 library SecurityPoolSettlementMath {
 	uint256 internal constant SCALE = 1e9;
 	uint256 internal constant LIMIT = 1 << 128;
@@ -49,13 +49,6 @@ library SecurityPoolSettlementMath {
 	/// by (2^128 - 1) * SCALE, and fee carry is below SCALE; see INV-04.
 	function requiredCash(uint256 units, uint256 numerator, uint256 denominator, uint256 remainder) internal pure returns (uint256) {
 		return Math.ceilDiv(Math.mulDiv(units, numerator, denominator, Math.Rounding.Ceil) + remainder, SCALE);
-	}
-	function validateFeePrecision(uint256 principalUnits, uint256 net, uint256 units, uint256 annualBps) internal pure {
-		uint256 denominator = 10_000 * 365 days;
-		uint256 rate = Math.mulDiv(principalUnits, annualBps, denominator);
-		require(rate != 0 && rate <= type(uint96).max, 'Fee precision rate unsupported');
-		uint256 remainder = mulmod(principalUnits, annualBps, denominator);
-		require(Math.mulDiv(remainder, net, units * 10_000) < SCALE, 'Fee precision annual loss exceeds limit');
 	}
 	function feeBudget(uint256 questionUnits, uint256 supply, uint256 minimumRate, uint256 net, uint256 totalUnits) internal pure returns (uint256) {
 		if (net == 0 || totalUnits == 0) return 0;

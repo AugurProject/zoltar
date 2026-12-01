@@ -7,15 +7,50 @@ import { ICollateralConfig } from './interfaces/ICollateralConfig.sol';
 import { ICapitalFeeStreams } from './interfaces/ICapitalAccounting.sol';
 import { SecurityPoolCommitmentIndex } from './SecurityPoolCommitmentIndex.sol';
 import { ISecurityPoolRepairAuctionCapital } from './interfaces/ISecurityPoolRepairAuctionCapital.sol';
+import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
+import { IERC20 } from '../IERC20.sol';
+import { Zoltar } from '../Zoltar.sol';
+import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 
 /// @dev The fork coordinator's registry of each universe's repair auction.
 interface ICapitalRepairAuctions {
 	function repairAuctions(uint248 universeId) external view returns (address);
 }
 
-/// @dev Exact shared storage for the custody ledger and its lifecycle delegate.
-/// The delegate uses host getters for immutable configuration; only the ledger
-/// holds assets or authorizes calls. Keep all mutable ledger state here.
+/// @dev The ledger getters its delegates read through the ledger: its immutable
+/// configuration during a delegatecall, and every input of the static previews,
+/// which run in the delegate's own empty context.
+interface ICapitalHost {
+	function securityPool() external view returns (address);
+	function securityMultiplierBps() external view returns (uint256);
+	function minimumCommitmentAttoEth() external view returns (uint256);
+	function ownerAccount(address owner) external view returns (SecurityPoolCapitalState.Owner memory);
+	function commitmentIndex() external view returns (SecurityPoolCommitmentIndex);
+	function repairAuctionCohort()
+		external
+		view
+		returns (
+			ISecurityPoolRepairAuctionCapital adapter,
+			uint96 positionId,
+			uint256 remainingLots,
+			uint256 repPerLot,
+			uint256 commitmentPerLot
+		);
+	function repairAuctionBidClaimed(uint256 bidId) external view returns (bool);
+	function forkAuthority() external view returns (address);
+	function importing() external view returns (bool);
+	function exported(address owner) external view returns (bool);
+	function isPriceValid() external view returns (bool);
+	function ownerConservativePrice(address owner) external view returns (uint256);
+	function demandAttoEth() external view returns (uint256);
+	function conservativePrice() external view returns (uint256);
+	function zoltar() external view returns (Zoltar);
+	function universeId() external view returns (uint248);
+}
+
+/// @dev Exact shared storage for the custody ledger and its delegates.
+/// The delegates read immutable configuration through `ICapitalHost`; only the
+/// ledger holds assets or authorizes calls. Keep all mutable ledger state here.
 abstract contract SecurityPoolCapitalState {
 	struct TakeoverBounds {
 		uint256 maximumOwnerPrincipal;
@@ -86,6 +121,27 @@ abstract contract SecurityPoolCapitalState {
 
 	function exported(address owner) public view returns (bool) {
 		return owners[owner].exported;
+	}
+
+	/// @dev Read from the ledger clone's appended bindings, also under delegatecall.
+	function universeId() public view returns (uint248 universe) {
+		(universe, ) = SecurityPoolBoundClones.universeBindings();
+	}
+	function repToken() public view returns (IERC20) {
+		(, address token) = SecurityPoolBoundClones.universeBindings();
+		return IERC20(token);
+	}
+	/// @dev Only an accepted positive price sets a nonzero validity end.
+	function isPriceValid() public view returns (bool) {
+		return block.timestamp < priceValidUntil;
+	}
+	/// @notice A funded growth proof keeps its collateral floor until a newer
+	/// canonical report covers the enlarged security pool. No owner scan is needed.
+	function ownerConservativePrice(address owner) public view returns (uint256) {
+		return
+			owners[owner].fundingPrice.epoch == acceptedPriceEpoch
+				? Math.max(conservativePrice, owners[owner].fundingPrice.floor)
+				: conservativePrice;
 	}
 
 	struct RepairAuctionCohort {

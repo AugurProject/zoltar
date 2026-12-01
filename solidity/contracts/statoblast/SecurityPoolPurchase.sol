@@ -42,7 +42,6 @@ contract SecurityPoolPurchase {
 		SecurityPoolSettlementBook book = engine.ledger();
 		uint64 bookId = engine.bookIds(universeId);
 		uint256 annualFeeBps = root.annualFeeBps();
-		book.validateMintFeePrecision(bookId, questionId, cash, annualFeeBps);
 		uint256 principal = book.quoteMintPrincipal(bookId, questionId, cash);
 		premium = Math.mulDiv(principal, annualFeeBps * RESOLUTION_WINDOW, SecurityPoolUtils.BPS_DENOMINATOR * 365 days, Math.Rounding.Ceil);
 		fee = _basePurchaseFee(root, cash) + premium;
@@ -83,7 +82,8 @@ contract SecurityPoolPurchase {
 		uint64 bookId = engine.bookIds(universeId);
 		(SecurityPoolSettlementBook.Question memory question, ) = book.scaledQuestion(bookId, questionId);
 		if (question.finalAfter != 0) return (0, 0);
-		uint256 calculated = Math.mulDiv(question.feePrincipalAttoEth, root.annualFeeBps(), SecurityPoolUtils.BPS_DENOMINATOR * 365 days);
+		// Round the stream up so truncation never undercharges the underwriters.
+		uint256 calculated = Math.mulDiv(question.feePrincipalAttoEth, root.annualFeeBps(), SecurityPoolUtils.BPS_DENOMINATOR * 365 days, Math.Rounding.Ceil);
 		require(calculated <= type(uint96).max, 'Question fee domain exceeded');
 		if (calculated == 0) return (0, 0);
 		uint256 budget = book.scaledAvailableFeeBudget(bookId, questionId);
