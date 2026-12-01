@@ -16,7 +16,6 @@ import {
 	ReputationToken_ReputationToken,
 	test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as escalationGameProofTestPoolArtifact,
 	test_statoblast_FalseReturningERC20_FalseReturningERC20,
-	test_statoblast_IncompatibleEscalationGameProofVerifier_IncompatibleEscalationGameProofVerifier as incompatibleProofVerifierArtifact,
 } from '../../types/contractArtifact'
 import { isIgnorableLogDecodeError } from '../logDecodeErrors'
 import { computeForkContinuationParentDepositIndex, createCarryProof as createCarryProofFromHelpers, readCarryLeafHash as readCarryLeafHashFromHelpers } from '../carryProofHelpers'
@@ -94,17 +93,6 @@ export function useEscalationGameFixture() {
 		})
 		const testQuestionLedgerDeploymentReceipt = await client.waitForTransactionReceipt({ hash: testQuestionLedgerDeploymentHash })
 		return requireContractAddress(testQuestionLedgerDeploymentReceipt.contractAddress, 'proof test question ledger deployment address')
-	}
-
-	async function deployIncompatibleProofVerifier() {
-		const verifierDeploymentHash = await client.sendTransaction({
-			data: encodeDeployData({
-				abi: incompatibleProofVerifierArtifact.abi,
-				bytecode: `0x${incompatibleProofVerifierArtifact.evm.bytecode.object}`,
-			}),
-		})
-		const verifierDeploymentReceipt = await client.waitForTransactionReceipt({ hash: verifierDeploymentHash })
-		return requireContractAddress(verifierDeploymentReceipt.contractAddress, 'incompatible proof verifier deployment address')
 	}
 
 	async function deployFalseReturningToken() {
@@ -419,7 +407,6 @@ export function useEscalationGameFixture() {
 		deployEscalationGameTestQuestionLedger,
 		deployEscalationGameWithProofPool,
 		deployProofTestQuestionLedger,
-		deployIncompatibleProofVerifier,
 		deployFalseReturningToken,
 		startEscalation,
 		startEscalationFromFork,

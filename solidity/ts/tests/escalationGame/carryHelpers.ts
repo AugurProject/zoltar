@@ -170,12 +170,6 @@ export function createEscalationGameCarryHelpers(getClient: () => WriteClient) {
 			functionName: 'getForkCarrySnapshot',
 			args: [],
 		})
-		const roots = await getClient().readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
-			address: escalationGameAddress,
-			functionName: 'getForkCarryRoots',
-			args: [],
-		})
 		const outcomes = [
 			{ outcome: QuestionOutcome.Invalid, snapshotIndex: 0 },
 			{ outcome: QuestionOutcome.Yes, snapshotIndex: 1 },
@@ -187,7 +181,7 @@ export function createEscalationGameCarryHelpers(getClient: () => WriteClient) {
 			const snapshotPeaks = snapshot[0][snapshotIndex]
 			const snapshotLeafCount = snapshot[1][snapshotIndex]
 			const snapshotCarryTotal = snapshot[2][snapshotIndex]
-			const snapshotRoot = roots[snapshotIndex]
+			const snapshotRoot = snapshot[3][snapshotIndex]
 			assert.deepStrictEqual(snapshotPeaks, state.currentPeaks, `${label}: exported peaks should match outcome ${outcome.toString()} state`)
 			assert.strictEqual(snapshotLeafCount, state.currentLeafCount, `${label}: exported leaf count should match outcome ${outcome.toString()} state`)
 			assert.strictEqual(snapshotCarryTotal, state.currentCarryTotalAttoRep, `${label}: exported carry total should match outcome ${outcome.toString()} state`)

@@ -110,7 +110,7 @@ contract ZoltarQuestionData {
 	function isMalformedAnswerOption(uint256 questionId, uint256 answer) external view returns (bool malformed) {
 		uint256 labelCount = outcomeLabels[questionId].length;
 		if (labelCount != 0) return answer > labelCount;
-		(malformed, , , ) = _classifyScalarAnswer(questionId, answer);
+		(malformed, , ) = _classifyScalarAnswer(questionId, answer);
 	}
 
 	function getAnswerOptionName(uint256 questionId, uint256 answer) external view returns (string memory) {
@@ -119,7 +119,7 @@ contract ZoltarQuestionData {
 			if (answer == 0) return 'Invalid';
 			return answer > labelCount ? 'Malformed' : outcomeLabels[questionId][answer - 1];
 		}
-		(bool malformed, bool invalid, , uint120 secondPart) = _classifyScalarAnswer(questionId, answer);
+		(bool malformed, bool invalid, uint120 secondPart) = _classifyScalarAnswer(questionId, answer);
 		if (malformed) return 'Malformed';
 		if (invalid) return 'Invalid';
 		QuestionData storage question = questions[questionId];
@@ -131,12 +131,12 @@ contract ZoltarQuestionData {
 	/// Bits 120..239 and 0..119 hold the two uint120 payout numerators. Invalid is only the all-zero
 	/// answer; a non-invalid answer is well formed iff its numerators sum to the question's numTicks.
 	/// An unregistered question has zero ticks and so no valid non-invalid scalar answer.
-	function _classifyScalarAnswer(uint256 questionId, uint256 answer) private view returns (bool malformed, bool invalid, uint120 firstPart, uint120 secondPart) {
-		if (answer & SCALAR_RESERVED_BITS_MASK != 0) return (true, false, 0, 0);
+	function _classifyScalarAnswer(uint256 questionId, uint256 answer) private view returns (bool malformed, bool invalid, uint120 secondPart) {
+		if (answer & SCALAR_RESERVED_BITS_MASK != 0) return (true, false, 0);
 		invalid = answer >> 255 == 0;
-		firstPart = uint120(answer >> 120);
+		uint120 firstPart = uint120(answer >> 120);
 		secondPart = uint120(answer);
-		if (invalid) return (firstPart != 0 || secondPart != 0, true, firstPart, secondPart);
+		if (invalid) return (firstPart != 0 || secondPart != 0, true, secondPart);
 		uint256 numTicks = questions[questionId].numTicks;
 		malformed = numTicks == 0 || uint256(firstPart) + secondPart != numTicks;
 	}

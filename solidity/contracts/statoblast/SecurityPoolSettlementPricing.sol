@@ -121,10 +121,6 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 		return
 			SettlementMath.feeBudget(state.units, state.outcomeSupplyAttoShares, minimumOutcomeExchangeRate, _netCash(bookId, book), book.units);
 	}
-	function _missingCash(uint64 bookId, Book storage book) internal view returns (uint256) {
-		uint256 required = requiredCash(bookId);
-		return required > book.cashAttoEth ? required - book.cashAttoEth : 0;
-	}
 	function _book(uint64 bookId) internal view returns (Book storage book) {
 		require(bookId != 0 && bookId <= lastBookId, 'Unknown settlement book');
 		return books[bookId];

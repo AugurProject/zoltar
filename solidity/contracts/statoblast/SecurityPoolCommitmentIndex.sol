@@ -22,6 +22,18 @@ function maximumHealthyPriceOf(uint256 rep, uint256 commitment, uint256 multipli
 	return repBackedAmount(rep, multiplier, commitment);
 }
 
+/// @dev Required backing in attoREP for `commitment` raw collateral token units at `price`
+/// (attoREP per unit, scaled by SecurityPoolUtils.PRICE_PRECISION), security multiplier
+/// `multiplier` and target health `health`, both in basis points. Each conversion rounds up
+/// separately to avoid understating required backing; preserve these intermediate rounding
+/// steps when changing the expression.
+function requiredRepOf(uint256 commitment, uint256 price, uint256 multiplier, uint256 health) pure returns (uint256) {
+	require(health >= SecurityPoolUtils.BPS_DENOMINATOR && price > 0, 'Invalid health or price');
+	uint256 base = Math.mulDiv(commitment, price, SecurityPoolUtils.PRICE_PRECISION, Math.Rounding.Ceil);
+	base = Math.mulDiv(base, multiplier, SecurityPoolUtils.BPS_DENOMINATOR, Math.Rounding.Ceil);
+	return Math.mulDiv(base, health, SecurityPoolUtils.BPS_DENOMINATOR, Math.Rounding.Ceil);
+}
+
 /// @notice Security pool-owned collateral, commitment, fee and retirement accounting.
 /// @dev The controller settles time and prices before mutations and owns token
 /// custody. Keys are exact uint256 health thresholds followed by unique uint96
@@ -122,14 +134,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		require(importsOpen, 'Commitment imports are sealed');
 		require(batch == 0 || batch == currentBatch || batch == nextBatch, 'Unknown imported cohort');
 		require(remainingCommitment < commitment && (batch != 0 || remainingCommitment == 0), 'Invalid imported retirement target');
-		uint96 id = _create(owner, batch, rep, commitment, maxHealthyPrice, remainingCommitment);
-		if (batch != 0 && order != 0) {
-			_syncReservation(id, 0);
-			retirementOrder[id] = order;
-			if (lastRetirementOrder < order) lastRetirementOrder = order;
-			_syncReservation(id, commitment - remainingCommitment);
-		}
-		return id;
+		return _create(owner, batch, rep, commitment, maxHealthyPrice, remainingCommitment, order);
 	}
 
 	function sealImports() external onlyCapitalLedger {
@@ -140,7 +145,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	/// @dev New commitments always start active. The controller limits the live
 	/// slots per owner and checks collateral and desired health.
 	function create(address owner, uint256 rep, uint256 commitment, uint256 maxHealthyPrice) external onlyCapitalLedger operational returns (uint96) {
-		return _create(owner, 0, rep, commitment, maxHealthyPrice, 0);
+		return _create(owner, 0, rep, commitment, maxHealthyPrice, 0, 0);
 	}
 
 	/// @dev A closed retirement cohort may shrink or gain collateral, never gain commitment.
@@ -179,7 +184,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		// A residual target below the economic minimum becomes a full exit (#1563).
 		if (remaining < minimumCommitment) remaining = 0;
 		_reinsert(source);
-		receiverId = _create(receiver, batch, rep, commitment, receiverMaxPrice, remaining);
+		receiverId = _create(receiver, batch, rep, commitment, receiverMaxPrice, remaining, 0);
 	}
 
 	/// @notice Move an exact share of an active auction cohort to its winner:
@@ -210,7 +215,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		from.rep -= rep;
 		from.commitment -= commitment;
 		_reinsert(source);
-		if (receiverId == 0) receiverId = _create(owner, 0, rep, commitment, from.price, 0);
+		if (receiverId == 0) receiverId = _create(owner, 0, rep, commitment, from.price, 0, 0);
 		else {
 			_touch(receiverId);
 			Position storage receiver = positions[receiverId];
@@ -480,22 +485,8 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	/// @param multiplier Security multiplier in basis points.
 	/// @param health Target health factor in basis points; 10,000 is 100%.
 	/// @dev Each conversion rounds up separately to avoid understating required backing.
-	/// Preserve these intermediate rounding steps when changing the expression.
-	function requiredRep(uint256 commitment, uint256 price, uint256 multiplier, uint256 health) public pure returns (uint256) {
-		require(health >= SecurityPoolUtils.BPS_DENOMINATOR && price > 0, 'Invalid health or price');
-		uint256 base = Math.mulDiv(commitment, price, SecurityPoolUtils.PRICE_PRECISION, Math.Rounding.Ceil);
-		base = Math.mulDiv(base, multiplier, SecurityPoolUtils.BPS_DENOMINATOR, Math.Rounding.Ceil);
-		return Math.mulDiv(base, health, SecurityPoolUtils.BPS_DENOMINATOR, Math.Rounding.Ceil);
-	}
-
-	/// @notice Returns the maximum backing price, in attoREP per raw collateral token unit scaled by SecurityPoolUtils.PRICE_PRECISION.
-	/// @dev REP uses attoREP and commitment uses raw collateral token units; multiplier
-	/// is in basis points. Both divisions round down. A zero commitment returns
-	/// the uint256 maximum sentinel. For positive commitment and multiplier, both
-	/// rounded intermediate and final results must fit uint256; overflow reverts
-	/// rather than saturating, even when every representable price is healthy.
-	function maximumHealthyPrice(uint256 rep, uint256 commitment, uint256 multiplier) external pure returns (uint256) {
-		return maximumHealthyPriceOf(rep, commitment, multiplier);
+	function requiredRep(uint256 commitment, uint256 price, uint256 multiplier, uint256 health) external pure returns (uint256) {
+		return requiredRepOf(commitment, price, multiplier, health);
 	}
 
 	/// @notice Fresh demand can use active K and the residual K a retiring owner
@@ -514,17 +505,8 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		return (active.rep + current.rep + next.rep, active.commitment + current.commitment + next.commitment);
 	}
 
-	/// @notice Assign exact, already funded budgets to currently healthy K.
-	/// @return assigned False when there are no healthy commitments; the controller
-	/// retains the undistributed funds and applies its explicit no-recipient policy.
-	function creditFees(uint256 acceptedPrice, uint256 ethAmount, uint256 repAmount) public onlyCapitalLedger operational returns (bool assigned) {
-		uint256 total = eligibleCommitment(acceptedPrice);
-		if (total == 0) return false;
-		_creditFees(acceptedPrice, total, ethAmount, repAmount);
-		return true;
-	}
-
-	function _creditFees(uint256 acceptedPrice, uint256 total, uint256 ethAmount, uint256 repAmount) private {
+	/// @dev Assigns exact, already funded budgets to currently healthy K, which totals `total`.
+	function _creditFees(uint256 acceptedPrice, uint256 total, uint256 ethAmount, uint256 repAmount) internal {
 		uint256[3] memory batchRoots = [roots[0], _currentRoot(), roots[nextBatch]];
 		for (uint256 i; i < 3; i++) {
 			uint256 root = batchRoots[i];
@@ -679,7 +661,9 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		}
 	}
 
-	function _create(address owner, uint96 batch, uint256 rep, uint256 commitment, uint256 price, uint256 remainingCommitment) private returns (uint96 id) {
+	/// @dev A retiring position takes `order` when it is nonzero, which keeps an imported
+	/// position's place in the retirement queue, and the next order otherwise.
+	function _create(address owner, uint96 batch, uint256 rep, uint256 commitment, uint256 price, uint256 remainingCommitment, uint64 order) private returns (uint96 id) {
 		require(owner != address(0) && commitment != 0, 'Invalid commitment position');
 		require(lastPositionId != type(uint96).max, 'Commitment IDs exhausted');
 		id = ++lastPositionId;
@@ -688,7 +672,11 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		positions[id] = Position({owner: owner, batch: batch, node: node, retiredRepClaimed: false, healthyMutationEpoch: healthObservationEpoch, remainingCommitment: remainingCommitment});
 		_insert(batch, node);
 		if (batch != 0) {
-			_assignRetirementOrder(id);
+			if (order == 0) _assignRetirementOrder(id);
+			else {
+				retirementOrder[id] = order;
+				if (lastRetirementOrder < order) lastRetirementOrder = order;
+			}
 			_syncReservation(id, commitment - remainingCommitment);
 		}
 	}

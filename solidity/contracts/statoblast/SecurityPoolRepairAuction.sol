@@ -9,7 +9,7 @@ import { IERC20 } from '../IERC20.sol';
 import { SafeERC20Ops } from '../SafeERC20Ops.sol';
 import { Zoltar } from '../Zoltar.sol';
 import { SecurityPoolCapitalLedger } from './SecurityPoolCapitalLedger.sol';
-import { SecurityPoolCommitmentIndex } from './SecurityPoolCommitmentIndex.sol';
+import { requiredRepOf } from './SecurityPoolCommitmentIndex.sol';
 import { SecurityPoolUniformPriceRepairAuction } from './SecurityPoolUniformPriceRepairAuction.sol';
 import { CreationCodeDeployer } from './CreationCodeStorage.sol';
 import { ISecurityPoolRepairAuctionCapital } from './interfaces/ISecurityPoolRepairAuctionCapital.sol';
@@ -51,7 +51,6 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	uint256 public immutable repGrid;
 	uint256 private immutable securityMultiplierBps;
 	uint256 private immutable minimumLotAttoEth;
-	SecurityPoolCommitmentIndex private immutable commitmentIndex;
 	IERC20 private immutable collateralToken;
 	Zoltar private immutable zoltar;
 	uint256 public openingConservativePrice;
@@ -83,8 +82,6 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		uint256 multiplier = capital.securityMultiplierBps();
 		securityMultiplierBps = multiplier;
 		repGrid = multiplier / _gcd(multiplier, SecurityPoolUtils.BPS_DENOMINATOR);
-		// The child ledger is initialized with its index before any auction exists.
-		commitmentIndex = capital.commitmentIndex();
 		collateralToken = ICollateralConfig(root).collateralToken();
 		engine = new SecurityPoolUniformPriceRepairAuction(address(this), collateralToken);
 	}
@@ -220,7 +217,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	/// @dev REP that backs one lot at the protocol floor at `price`, and that
 	/// amount rounded up to the REP grid.
 	function _lotFloor(uint256 price) private view returns (uint256 required, uint256 floor) {
-		required = commitmentIndex.requiredRep(lotAttoEth, price, securityMultiplierBps, SecurityPoolUtils.BPS_DENOMINATOR);
+		required = requiredRepOf(lotAttoEth, price, securityMultiplierBps, SecurityPoolUtils.BPS_DENOMINATOR);
 		floor = Math.ceilDiv(required, repGrid) * repGrid;
 	}
 	function _gcd(uint256 a, uint256 b) private pure returns (uint256) {

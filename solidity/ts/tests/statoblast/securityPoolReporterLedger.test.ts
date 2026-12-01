@@ -47,12 +47,13 @@ describe('Statoblast: central reporter custody', () => {
 	const withdraw = async (game: Address, amount: bigint) => await writeContractAndWait(owner, () => owner.writeContract({ abi: harness.abi, address: game, functionName: 'withdraw', args: [owner.account.address, amount] }))
 	const balance = async (game: Address) => await owner.readContract({ abi: artifact.abi, address: ledger, functionName: 'balanceOfGame', args: [game] })
 	const book = async (universe = 0n) => await owner.readContract({ abi: artifact.abi, address: ledger, functionName: 'books', args: [universe] })
-	const createChild = async (outcome: bigint) => {
+	/** The fork authority passes the fork question that Zoltar recorded. */
+	const createChild = async (outcome: bigint, forkQuestion = questionId) => {
 		await rootCall(
 			encodeFunctionData({
 				abi: artifact.abi,
 				functionName: 'createChild',
-				args: [0n, outcome, false],
+				args: [0n, outcome, forkQuestion, false],
 			}),
 		)
 		return BigInt.asUintN(248, BigInt(keccak256(encodeAbiParameters([{ type: 'uint248' }, { type: 'uint256' }], [0n, outcome]))))
@@ -64,8 +65,7 @@ describe('Statoblast: central reporter custody', () => {
 		await setupTestAccounts(ethereum)
 		await ensureZoltarDeployed(owner)
 		authority = await deployContract(owner, encodeDeployData({ abi: authorityArtifact.abi, bytecode: `0x${authorityArtifact.evm.bytecode.object}`, args: [getZoltarAddress()] }))
-		ledger = await deployContract(owner, encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [authority, getZoltarAddress()] }))
-		await rootCall(encodeFunctionData({ abi: artifact.abi, functionName: 'registerUniverse', args: [0n] }))
+		ledger = await deployContract(owner, encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [authority, getZoltarAddress(), 0n] }))
 		const data = { ...makeQuestion('central reporter fork'), startTime: 0n, endTime: 0n }
 		const outcomes = sortStringArrayByKeccak(['Yes', 'No'])
 		await createQuestion(owner, data, outcomes)
@@ -227,7 +227,7 @@ describe('Statoblast: central reporter custody', () => {
 		await createQuestion(owner, forkQuestion, outcomes)
 		const source = await forkWithScheduledSource(2_000, getQuestionId(forkQuestion, outcomes))
 		await rootCall(encodeFunctionData({ abi: artifact.abi, functionName: 'freezeFork', args: [0n] }))
-		const child = await createChild(1n)
+		const child = await createChild(1n, getQuestionId(forkQuestion, outcomes))
 		const unrelated = await createGame(questionId + 2n, child)
 		const floor = 2_000n
 		await ethereum.setTime(floor - 1n)

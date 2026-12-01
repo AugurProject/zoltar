@@ -156,7 +156,7 @@ describe('audit4: carry proofs three generations deep with multi-peak mountain r
 			['truncated path', { ...honest, merkleMountainRangeSiblings: honest.merkleMountainRangeSiblings.slice(0, 3) }, 'Bad MMR proof length'],
 			['padded path', { ...honest, merkleMountainRangeSiblings: [...honest.merkleMountainRangeSiblings, honest.leafIndex === 5n ? leafAt(yes, 4).hash : leafAt(yes, 5).hash] }, 'Bad MMR proof length'],
 			['swapped siblings', { ...honest, merkleMountainRangeSiblings: [...honest.merkleMountainRangeSiblings.slice(0, 2).reverse(), ...honest.merkleMountainRangeSiblings.slice(2)] }, 'Bad carry proof'],
-			['zero amount', { ...honest, amountAttoRep: 0n }, 'Proof amount zero'],
+			['zero amount', { ...honest, amountAttoRep: 0n }, 'Bad carry proof'],
 		]
 		for (const [label, proof, reason] of forgeries) await expect(simulate(childAAA.pool, YES, [proof]), label).rejects.toThrow(reason)
 		// A leaf of another outcome, and a proof against the two-generation or one-generation commitment, fail.

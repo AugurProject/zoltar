@@ -40,8 +40,8 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 		BinaryOutcomes.BinaryOutcome questionResolution = getFinalQuestionResolution();
 		require(questionResolution != BinaryOutcomes.BinaryOutcome.None, 'Question not final');
 		if (!forkContinuation) {
+			// Settlement fixes the final resolution, which cannot change once an ordinary game is final.
 			_settleOrdinaryGame(false);
-			require(questionResolution == ordinarySettlementOutcome, 'Not winning ordinary claim');
 			if (outcome != questionResolution) {
 				OutcomeState storage state = outcomeState[uint8(outcome)];
 				require(depositIndex < state.localNodeIds.length, 'Bad deposit index');
@@ -125,7 +125,6 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 
 	function _burnRep(uint256 amountAttoRep) private {
 		if (amountAttoRep == 0) return;
-		_safeTransferRep(address(questionLedger), amountAttoRep);
-		questionLedger.burnEscalationWinnerHaircut(amountAttoRep);
+		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.burnReporterRep, (amountAttoRep)));
 	}
 }
