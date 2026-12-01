@@ -5,6 +5,7 @@ import { SecurityPoolQuestionMap } from './SecurityPoolQuestionMap.sol';
 import { SecurityPoolMaturityMap } from './SecurityPoolMaturityMap.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { Constants } from '../Constants.sol';
+import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 
 /// @notice Question-owned reporting premiums earn only until their funded finality.
 /// @dev Custody stays with Services. Prefix integrals settle all expired streams
@@ -121,7 +122,6 @@ contract SecurityPoolResolutionPremiumBook {
 			uint256 rate = state.units / MAXIMUM_REPORTING_WINDOW;
 			require(rate <= type(uint208).max, 'Premium rate exceeds question domain');
 			state.rate = uint208(rate);
-			require(uint256(book.securityPoolTimestamp) + MAXIMUM_REPORTING_WINDOW <= type(uint48).max, 'Premium clock exhausted');
 			state.securityPoolFundedEndTime = book.securityPoolTimestamp + MAXIMUM_REPORTING_WINDOW;
 		}
 		uint256 maximumEnd = state.securityPoolFundedEndTime;
@@ -211,15 +211,10 @@ contract SecurityPoolResolutionPremiumBook {
 		uint256 afterShares = beforeShares + shares;
 		require(afterShares <= supply, 'Premium recovery exceeds supply');
 		recoveredShares[source][id] = afterShares;
-		// Differences of cumulative floors conserve every unit across partial claims;
-		// flooring each claim independently would leave rounding dust unallocated.
-		uint256 units =
-			Math.mulDiv(questionUnits, afterShares, supply) - Math.mulDiv(questionUnits, beforeShares, supply);
+		uint256 units = SecurityPoolUtils.cumulativeShare(questionUnits, beforeShares, afterShares, supply);
 		uint256 neutral = book.cash - book.assignedCash;
 		// Apply the same cumulative allocation to the fixed neutral cash basket.
-		cash =
-			Math.mulDiv(neutral, book.recoveredUnits + units, book.units) -
-			Math.mulDiv(neutral, book.recoveredUnits, book.units);
+		cash = SecurityPoolUtils.cumulativeShare(neutral, book.recoveredUnits, book.recoveredUnits + units, book.units);
 		book.recoveredUnits += units;
 		totalCash -= cash;
 	}

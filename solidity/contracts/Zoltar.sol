@@ -159,10 +159,10 @@ contract Zoltar {
 	/// the winner haircut through an own-question universe fork.
 	function burnRep(uint248 universeId, uint256 amountAttoRep) external {
 		require(amountAttoRep > 0, 'Burn amount zero');
-		ReputationToken reputationToken = universes[universeId].reputationToken;
-		require(address(reputationToken) != address(0x0), 'Universe REP token missing');
-		require(getUniverseTheoreticalSupplyAttoRep(universeId) >= amountAttoRep, 'Burn exceeds theoretical supply');
-		_burnRep(reputationToken, msg.sender, amountAttoRep);
+		// The burn reverts for a universe without REP (a call to a codeless address) and for an amount above the
+		// theoretical supply: a child token and the frozen genesis snapshot underflow, and pre-fork genesis
+		// fails the supply read below once burned REP exceeds the external supply.
+		_burnRep(universes[universeId].reputationToken, msg.sender, amountAttoRep);
 		emit RepBurned(msg.sender, universeId, amountAttoRep, getUniverseTheoreticalSupplyAttoRep(universeId));
 	}
 

@@ -208,8 +208,7 @@
 					<li>final REP funding is below the live REP exposure minimum: <code>Report REP inventory budget insufficient</code>;</li>
 					<li>for a shared feed, settlement eligibility is earlier than the accepted observation (<code>Report timestamp not newer</code>);</li>
 					<li>the freshness window measured from settlement eligibility has already closed: <code>Report stale</code>;</li>
-					<li>the settled REP amount is zero: <code>Empty oracle settlement</code>;</li>
-					<li>the integer REP/collateral calculation produces a zero price: <code>Oracle price is zero</code>.</li>
+					<li>the integer REP/collateral price, reduced by the dispute price error, is zero, including when the settled REP amount is zero: <code>Oracle liquidation price is zero</code>.</li>
 				</ul>
 
 				<p id="settlement-base-fee-cap">Each report also records a settlement base-fee cap: <code>request block.basefee + initialReportPriorityFeeAttoEthPerGas</code>, scaled by <code>maxSettlementBaseFeeMultiplierBps / 10000</code>. Because anyone may choose the settlement block, a base fee above the cap never rejects a report. When a candidate passes price validation, or its signed operations can use a fresh canonical price, and the base fee exceeds the cap, the feed emits <code>PriceReportDeferred(reportId, baseFee, maxSettlementBaseFee)</code> instead. OpenOracle completes settlement and pays the final reporter. Released funding remains available through the report escrow’s separate <a href="#report-funding-withdrawal">withdrawal methods</a>. The report stays pending: <code>reportOutcome(reportId)</code> stays <code>0</code>, no price or sponsor operation is applied. Recovery completes it later, as described below.</p>

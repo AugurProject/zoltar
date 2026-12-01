@@ -76,7 +76,9 @@ contract SecurityPoolReporterAuthorityHarness {
 		return owner;
 	}
 	function forkSecurityPoolTime(uint248 universeId) external view returns (uint48) {
-		return uint48(zoltar.getForkTime(universeId));
+		uint256 forkTime = zoltar.getForkTime(universeId);
+		require(forkTime != 0, 'Universe has not forked');
+		return uint48(forkTime);
 	}
 	function execute(address target, bytes calldata callData) external returns (bytes memory result) {
 		require(msg.sender == owner, 'Only test owner');

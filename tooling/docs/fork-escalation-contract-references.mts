@@ -20,7 +20,7 @@ export const forkEscalationContractReferences: ContractReference[] = [
 			},
 			{
 				name: 'getDisputeBackingAttoRep',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameSettlement.sol',
+				sourcePath: 'solidity/contracts/statoblast/EscalationGameState.sol',
 			},
 			{
 				name: 'computeIterativeAttritionCostAttoRep',
@@ -317,7 +317,8 @@ export const forkEscalationContractReferences: ContractReference[] = [
 				],
 				effect:
 					'Settles one local deposit after resolution. An ordinary first claim freezes the winning liability but leaves terminal surplus for an explicit `settleOrdinaryGame()` or `sweepResidualRepToQuestionLedger()` call; ordinary losers retire together and a valid losing index returns zero repeatedly. A winner consumes its reserved payout and burn and pays the immutable depositor. Continuation losers still consume their individual escrow.',
-				preconditions: 'Explicit non-decision state is `None`; non-`None` supplied outcome; game final; game and question ledger final outcomes match; valid local deposit index, unsettled unless it is a retired ordinary loser.',
+				preconditions:
+					'Explicit non-decision state is `None`; game final; valid local deposit index, unsettled unless it is a retired ordinary loser. The calling question ledger requires a non-`None` supplied outcome (`No outcome`), which selects the deposit\u2019s side, and a final question outcome, which it reads from the game\u2019s `getFinalQuestionResolution()`.',
 				signals:
 					'`OrdinarySettlementInitialized` on first ordinary settlement. Winners and continuation losers emit `CarryDepositConsumed` and `VaultEscrowUpdated`; winners also emit `ClaimDeposit`, whose burn amount records only REP burned by that claim, and positive payout or burn signals. Retired ordinary losers emit no per-deposit settlement event.',
 			},
@@ -345,7 +346,7 @@ export const forkEscalationContractReferences: ContractReference[] = [
 					},
 				],
 				effect: 'Consumes an inherited proof, transfers any positive winning payout, and burns the positive escalation haircut unless the fork already paid it.',
-				preconditions: 'Non-`None` supplied outcome; game final and matching the question ledger final outcome; supplied outcome is the winner; parent deposit was not directly claimed; valid membership proof and an unconsumed deposit identity.',
+				preconditions: 'Game final; supplied outcome is the game\u2019s final outcome, so never `None`; parent deposit was not directly claimed; valid membership proof and an unconsumed deposit identity.',
 				signals: '`CarryDepositConsumed` and `ClaimDeposit` with `transferredRep = true` and the actual claim burn; `WinningHaircutPrepaid` records the assessed haircut when the fork already paid it. REP payout `Transfer` and escalation-haircut burn signals occur only when positive',
 			},
 			{

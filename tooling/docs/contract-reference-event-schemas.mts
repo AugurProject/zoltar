@@ -87,7 +87,7 @@ export const documentedEventSchemas: Array<{ name: string; parameters: string; s
 	{
 		name: 'AwaitingForkContinuationSet',
 		parameters: 'bool awaitingForkContinuation',
-		sourcePath: 'solidity/contracts/statoblast/QuestionLedger.sol',
+		sourcePath: 'solidity/contracts/statoblast/QuestionLedgerStorage.sol',
 	},
 	{
 		name: 'SystemStateSet',

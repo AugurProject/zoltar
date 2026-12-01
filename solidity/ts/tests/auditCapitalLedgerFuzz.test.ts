@@ -471,7 +471,6 @@ const KNOWN_REVERTS = [
 	'Retirement pending',
 	'Commitment below minimum',
 	'Retirement below economic minimum',
-	'Position is not retiring',
 	'Position is not live',
 	'Materialize an individual repair auction bidder',
 	'Healthy commitment insufficient',
@@ -506,8 +505,8 @@ const KNOWN_REVERTS = [
 	'Auction position is not active',
 	'Auction split must be proportional',
 	'Fork import unavailable',
+	'Commitment imports are sealed',
 	'Owner already imported',
-	'Capital already used',
 	'Commitment imports already initialized',
 	'Fork principal unfunded',
 	'Closed retirement commitment cannot increase',
@@ -752,7 +751,7 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 				cached(`index.${functionName}`, () => encodeFunctionData({ abi: indexAbi, functionName })),
 				first,
 			)
-		const feeScalar = (functionName: 'outstandingEth' | 'outstandingRep' | 'deferredEth' | 'deferredRep' | 'releasedThrough') =>
+		const feeScalar = (functionName: 'outstandingEth' | 'outstandingRep' | 'releasedThrough') =>
 			add(
 				streams,
 				cached(`fees.${functionName}`, () => encodeFunctionData({ abi: feesAbi, functionName })),
@@ -799,8 +798,6 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 		)
 		const outstandingEth = feeScalar('outstandingEth')
 		const outstandingRep = feeScalar('outstandingRep')
-		const deferredEth = feeScalar('deferredEth')
-		const deferredRep = feeScalar('deferredRep')
 		const releasedThrough = feeScalar('releasedThrough')
 		const supply = add(
 			token,
@@ -867,9 +864,7 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 			eligibleActiveCommitment: eligibleActiveCommitment(),
 			outstandingEth: outstandingEth(),
 			outstandingRep: outstandingRep(),
-			deferredEth: deferredEth(),
 			pendingBurn: pendingBurn(),
-			deferredRep: deferredRep(),
 			releasedThrough: releasedThrough(),
 			supply: supply(),
 			mockEth: mockEth(),
@@ -932,8 +927,6 @@ const compare = (m: Model, a: Snapshot, owners: number, addressOf: (o: number) =
 	const [releasedEth, releasedRep] = integral(m, m.releasedThrough)
 	check('STREAM.outstandingEth', a.outstandingEth, m.streams.reduce((sum, stream) => sum + stream.eth, 0n) - releasedEth)
 	check('STREAM.outstandingRep', a.outstandingRep, m.streams.reduce((sum, stream) => sum + stream.rep, 0n) - releasedRep)
-	check('STREAM.deferredEth', a.deferredEth, 0n)
-	check('STREAM.deferredRep', a.deferredRep, 0n)
 	check('BATCH.current', a.currentBatch, m.currentBatch)
 	check('BATCH.next', a.nextBatch, m.nextBatch)
 	let pendingEth = 0n
@@ -1012,13 +1005,13 @@ const compare = (m: Model, a: Snapshot, owners: number, addressOf: (o: number) =
 	const serviceEth = a.wethBalances[owners + 2]
 	if (ledgerRep === undefined || ledgerEth === undefined || burnedEth === undefined || serviceEth === undefined) throw new Error('Balance read missing')
 	// (a) custody: every held REP and collateral unit has exactly one claimant, including cash held by the fee service until withdrawal.
-	check('CONSERVATION.rep', ledgerRep + (m.backingReleased ? m.frozenBacking : 0n), a.indexTotals[0] + a.totalFree + a.retirementCash + pendingRep + ownerRep + a.mockRep + a.outstandingRep + a.deferredRep)
-	check('CONSERVATION.eth', ledgerEth + serviceEth, pendingEth + ownerEth + a.mockEth + a.outstandingEth + a.deferredEth + a.pendingBurn)
+	check('CONSERVATION.rep', ledgerRep + (m.backingReleased ? m.frozenBacking : 0n), a.indexTotals[0] + a.totalFree + a.retirementCash + pendingRep + ownerRep + a.mockRep + a.outstandingRep)
+	check('CONSERVATION.eth', ledgerEth + serviceEth, pendingEth + ownerEth + a.mockEth + a.outstandingEth + a.pendingBurn)
 	// (c) every funded unit is credited, still vesting, or burned: no dust is created or lost.
-	check('FEES.totalEth', pendingEth + ownerEth + a.mockEth + earnedEth + burnedEth + a.outstandingEth + a.deferredEth + a.pendingBurn, m.fundedEth)
+	check('FEES.totalEth', pendingEth + ownerEth + a.mockEth + earnedEth + burnedEth + a.outstandingEth + a.pendingBurn, m.fundedEth)
 	check('FEES.unassignedEth', burnedEth + a.pendingBurn, m.unassignedEth)
 	const burnedRep = m.genesisSupply + m.fundedRep + m.mintedToLedger - a.supply
-	check('FEES.totalRep', pendingRep + ownerRep + a.mockRep + earnedRep + burnedRep + a.outstandingRep + a.deferredRep, m.fundedRep)
+	check('FEES.totalRep', pendingRep + ownerRep + a.mockRep + earnedRep + burnedRep + a.outstandingRep, m.fundedRep)
 	check('FEES.burnedRep', burnedRep, m.burnedRep)
 	// (b) commitment never falls below demand.
 	if (a.indexTotals[1] < a.demand && !m.everImported) issues.push(`SOLVENCY.total: commitment ${a.indexTotals[1]} below demand ${a.demand}`)

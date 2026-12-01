@@ -2,39 +2,9 @@
 pragma solidity 0.8.35;
 
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
-import { SecurityPoolCapitalState, ICapitalRepairAuctions } from './SecurityPoolCapitalState.sol';
+import { SecurityPoolCapitalState, ICapitalRepairAuctions, ICapitalHost } from './SecurityPoolCapitalState.sol';
 import { ISecurityPoolRepairAuctionCapital } from './interfaces/ISecurityPoolRepairAuctionCapital.sol';
-import { IERC20 } from '../IERC20.sol';
-import { Zoltar } from '../Zoltar.sol';
 import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from './SecurityPoolCommitmentIndex.sol';
-
-interface ICapitalRepairAuctionHost {
-	function repToken() external view returns (IERC20);
-	function securityMultiplierBps() external view returns (uint256);
-	function minimumCommitmentAttoEth() external view returns (uint256);
-	function ownerAccount(address owner) external view returns (SecurityPoolCapitalState.Owner memory);
-	function commitmentIndex() external view returns (SecurityPoolCommitmentIndex);
-	function repairAuctionCohort()
-		external
-		view
-		returns (
-			ISecurityPoolRepairAuctionCapital adapter,
-			uint96 positionId,
-			uint256 remainingLots,
-			uint256 repPerLot,
-			uint256 commitmentPerLot
-		);
-	function repairAuctionBidClaimed(uint256 bidId) external view returns (bool);
-	function forkAuthority() external view returns (address);
-	function importing() external view returns (bool);
-	function exported(address owner) external view returns (bool);
-	function isPriceValid() external view returns (bool);
-	function ownerConservativePrice(address owner) external view returns (uint256);
-	function demandAttoEth() external view returns (uint256);
-	function conservativePrice() external view returns (uint256);
-	function zoltar() external view returns (Zoltar);
-	function universeId() external view returns (uint248);
-}
 
 /// @notice A funded auction cohort represents individually owned, equal-ratio
 /// lots. Each bid is claimed on its own: its winning lots join the bidder's
@@ -52,7 +22,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 
 	function install(address adapter, uint256 lots, uint256 repPerLot, uint256 commitmentPerLot) external onlyDelegateCall {
 		require(importing && address(repairAuctionCohort.adapter) == address(0), 'Auction cohort installation unavailable');
-		ICapitalRepairAuctionHost host = ICapitalRepairAuctionHost(address(this));
+		ICapitalHost host = ICapitalHost(address(this));
 		require(adapter.code.length != 0 && lots != 0 && repPerLot != 0 && commitmentPerLot >= host.minimumCommitmentAttoEth(), 'Invalid auction cohort');
 		// The ordinary index floors REP before dividing by K. This congruence
 		// makes that first division exact per lot, including a one-lot winner.
@@ -61,7 +31,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 		uint256 principal = lots * repPerLot;
 		uint256 commitment = lots * commitmentPerLot;
 		(uint256 existing, ) = commitmentIndex.totals();
-		require(host.repToken().balanceOf(address(this)) >= existing + principal + totalFreeAttoRep + retirementCashAttoRep, 'Auction principal unfunded');
+		require(repToken().balanceOf(address(this)) >= existing + principal + totalFreeAttoRep + retirementCashAttoRep, 'Auction principal unfunded');
 		uint256 threshold = maximumHealthyPriceOf(repPerLot, commitmentPerLot, multiplier);
 		uint96 id = commitmentIndex.importPosition(adapter, principal, commitment, threshold, 0, 0, 0);
 		repairAuctionCohort = RepairAuctionCohort({adapter: ISecurityPoolRepairAuctionCapital(adapter), positionId: id, remainingLots: lots, repPerLot: repPerLot, commitmentPerLot: commitmentPerLot});
@@ -73,8 +43,8 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 	/// A bid that won nothing only stops counting as unclaimed. Repeating a claim
 	/// changes nothing. Returns the bidder, whose account holds the claimed lots.
 	function materializeBid(uint256 bidId) external onlyDelegateCall returns (address bidder) {
-		require(!importing && bidId != 0, 'Auction capital unavailable');
-		ISecurityPoolRepairAuctionCapital auction = _repairAuction(ICapitalRepairAuctionHost(address(this)));
+		require(!importing, 'Auction capital unavailable');
+		ISecurityPoolRepairAuctionCapital auction = _repairAuction(ICapitalHost(address(this)));
 		// An unfinalized auction reports only bids already excluded by better ones.
 		ISecurityPoolRepairAuctionCapital.BidPosition memory bid = auction.bidPosition(bidId);
 		bidder = bid.bidder;
@@ -85,7 +55,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 		state.unclaimedRepairAuctionBids -= 1;
 		if (bid.filledLots == 0) return bidder;
 		RepairAuctionCohort storage cohort = repairAuctionCohort;
-		require(address(cohort.adapter) == address(auction) && bid.filledLots <= cohort.remainingLots, 'Invalid auction position');
+		require(address(cohort.adapter) == address(auction), 'Invalid auction position');
 		// Claim released REP and fees first, so the receiving position is live.
 		_settleOwner(bidder);
 		require(!state.exported, 'Auction bidder already exported');
@@ -100,13 +70,12 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 		uint256 maxPrice;
 		if (id != 0) {
 			SecurityPoolCommitmentIndex.Account memory current = commitmentIndex.accountOf(id);
-			maxPrice = maximumHealthyPriceOf(current.rep + principal, current.commitment + commitment, ICapitalRepairAuctionHost(address(this)).securityMultiplierBps());
+			maxPrice = maximumHealthyPriceOf(current.rep + principal, current.commitment + commitment, ICapitalHost(address(this)).securityMultiplierBps());
 		}
 		bool merged = id != 0;
 		id = commitmentIndex.moveRepairAuctionShare(cohort.positionId, bidder, id, principal, commitment, maxPrice);
 		// Like any healthy mutation, a merge healthy at a fresh price ends the receiver's liquidation (#1812).
-		if (merged && maxPrice >= liquidationPrice && ICapitalRepairAuctionHost(address(this)).isPriceValid())
-			commitmentIndex.clearLiquidation(id);
+		if (merged && maxPrice >= liquidationPrice && isPriceValid()) commitmentIndex.clearLiquidation(id);
 		account.positionId = id;
 		account.feesAttoEth += ethFees;
 		account.feesAttoRep += repFees;
@@ -116,7 +85,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 	/// @dev View calls read the selected host explicitly; they do not delegatecall
 	/// or inspect this helper's empty state. Heavy previews stay outside the host's
 	/// runtime while its ordinary public getters keep the same interpretation.
-	function previewCollateral(ICapitalRepairAuctionHost host, address holder) external view returns (uint256 principal, uint256 commitment, uint256 withdrawable) {
+	function previewCollateral(ICapitalHost host, address holder) external view returns (uint256 principal, uint256 commitment, uint256 withdrawable) {
 		Owner memory owner = host.ownerAccount(holder);
 		SecurityPoolCommitmentIndex index = host.commitmentIndex();
 		SecurityPoolCommitmentIndex.Account memory position = index.accountOf(owner.positionId);
@@ -145,7 +114,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 	/// @notice Each bid's winning lots. Once claimed, they are part of the bidder's
 	/// account, whose own position (`ownerAccount(bidder).positionId`) and
 	/// earnings it reports instead.
-	function previewRepairAuctionPositions(ICapitalRepairAuctionHost host, uint256[] calldata bidIds) external view returns (RepairAuctionPosition[] memory results) {
+	function previewRepairAuctionPositions(ICapitalHost host, uint256[] calldata bidIds) external view returns (RepairAuctionPosition[] memory results) {
 		ISecurityPoolRepairAuctionCapital auction = _repairAuction(host);
 		(
 			ISecurityPoolRepairAuctionCapital adapter,
@@ -171,7 +140,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 			(result.earnedAttoEth, result.earnedAttoRep) = auction.previewBidFees(bidIds[slot], aggregate.ethFees, aggregate.repFees);
 		}
 	}
-	function _repairAuction(ICapitalRepairAuctionHost host) private view returns (ISecurityPoolRepairAuctionCapital auction) {
+	function _repairAuction(ICapitalHost host) private view returns (ISecurityPoolRepairAuctionCapital auction) {
 		auction = ISecurityPoolRepairAuctionCapital(ICapitalRepairAuctions(host.forkAuthority()).repairAuctions(host.universeId()));
 		require(address(auction) != address(0), 'Auction capital unavailable');
 	}

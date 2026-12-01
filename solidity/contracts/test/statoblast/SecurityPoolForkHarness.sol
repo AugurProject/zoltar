@@ -2,8 +2,9 @@
 pragma solidity 0.8.35;
 
 interface ITestForkInitializer {
-	function initialize(uint248 origin) external;
-	function activateOrigin(uint248 origin) external;
+	function activateOrigin() external;
+	function securityPoolTime(uint248 universeId) external view returns (uint48);
+	function forkSecurityPoolTime(uint248 universeId) external view returns (uint48);
 }
 
 import { WETH9 } from '../../statoblast/WETH9.sol';
@@ -175,22 +176,19 @@ contract SecurityPoolForkHarness {
 		settlement = engine;
 		reporters = reporter;
 		forkController = coordinator;
-		ITestForkInitializer(coordinator).initialize(0);
 		settlement.initialize(book);
 		settlement.authorizeServices(address(this));
 		settlement.registerUniverse(0, uint48(block.timestamp));
 		reporters.registerUniverse(0);
 		_createCapital(0);
-		ITestForkInitializer(coordinator).activateOrigin(0);
+		ITestForkInitializer(coordinator).activateOrigin();
 	}
+	/// @dev Like the production root, the coordinator owns every universe clock.
 	function securityPoolTime(uint248 u) public view returns (uint48) {
-		uint256 wall = zoltar.getForkTime(u);
-		if (wall == 0) wall = block.timestamp;
-		Clock memory c = clocks[u];
-		return c.securityPoolTimeAnchor + (wall > c.wallAnchor ? uint48(wall - c.wallAnchor) : 0);
+		return ITestForkInitializer(forkController).securityPoolTime(u);
 	}
 	function forkSecurityPoolTime(uint248 u) external view returns (uint48) {
-		return securityPoolTime(u);
+		return ITestForkInitializer(forkController).forkSecurityPoolTime(u);
 	}
 	function _createCapital(uint248 u) private returns (SecurityPoolCapitalLedger capital) {
 		capital = capitalDeployer.create(capitalImplementation, u);

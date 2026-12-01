@@ -5,7 +5,7 @@ import { findDeadCallFallthroughPcs } from './deadCallFallthrough'
 import { buildPcToSourceMap, normalizeBytecode, type ParsedSourceMapSegment } from './sourceMapParser'
 import { getSolidityBytecodeCoverageConfig, isSolidityBytecodeCoverageEnabled } from './coverageConfig'
 import { writeCoverageArtifacts } from './reporter'
-import { coverageLineExclusions, type KnownSourceMapCoverageGapLineRule } from './sourceMapCoverageGaps'
+import { provenUnreachableImportedLines, type KnownSourceMapCoverageGapLineRule } from './sourceMapCoverageGaps'
 import { isObjectRecord } from '@zoltar/core-shared/validation/guards'
 import { alignCreationInputs, creationFrameKey, isCreationFrameKey, isCreationOp, parseCallTracerCreationInputs, rootCreationFrameKey, type CreationFrame } from './creationFrames'
 import { callTracerConfig, parseTraceSteps, requestTrace, requestTraceCall, type RpcRequest, type RpcTransactionReceiptData, type RpcTransactionRequest } from './traceRequests'
@@ -347,25 +347,17 @@ const sourcePathMatchesKnownGap = (absoluteSourcePath: string, sourcePath: strin
 
 const isKnownSourceMapCoverageGapRuleMatch = (rule: KnownSourceMapCoverageGapLineRule, lines: readonly string[], lineIndex: number): boolean => {
 	const line = lines[lineIndex]
-	if (line === undefined || !rule.linePattern.test(line)) return false
-	const precedingRule = rule.precededBy
-	if (precedingRule === undefined) return true
-	const startIndex = Math.max(0, lineIndex - precedingRule.maxPreviousLines)
-	for (let previousLineIndex = startIndex; previousLineIndex < lineIndex; previousLineIndex++) {
-		const previousLine = lines[previousLineIndex]
-		if (previousLine !== undefined && precedingRule.linePattern.test(previousLine)) return true
-	}
-	return false
+	return line !== undefined && rule.linePattern.test(line)
 }
 
 const isKnownSourceMapCoverageGapLine = (absoluteSourcePath: string, lines: readonly string[], lineIndex: number): boolean => {
-	const fileGap = coverageLineExclusions.find(gap => sourcePathMatchesKnownGap(absoluteSourcePath, gap.sourcePath))
+	const fileGap = provenUnreachableImportedLines.find(gap => sourcePathMatchesKnownGap(absoluteSourcePath, gap.sourcePath))
 	if (fileGap === undefined) return false
 	return fileGap.lineRules.some(rule => isKnownSourceMapCoverageGapRuleMatch(rule, lines, lineIndex))
 }
 
 export const getKnownSourceMapCoverageGapRuleMatchCountsForTest = (absoluteSourcePath: string, source: string): readonly number[] => {
-	const fileGap = coverageLineExclusions.find(gap => sourcePathMatchesKnownGap(absoluteSourcePath, gap.sourcePath))
+	const fileGap = provenUnreachableImportedLines.find(gap => sourcePathMatchesKnownGap(absoluteSourcePath, gap.sourcePath))
 	if (fileGap === undefined) return []
 	const lines = stripSolidityComments(source)
 	return fileGap.lineRules.map(rule => lines.filter((_, lineIndex) => isKnownSourceMapCoverageGapRuleMatch(rule, lines, lineIndex)).length)

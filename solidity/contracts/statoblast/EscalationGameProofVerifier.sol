@@ -39,7 +39,9 @@ contract EscalationGameProofVerifier {
 		return cost > nonDecisionThresholdAttoRep ? nonDecisionThresholdAttoRep : cost;
 	}
 
-	function computeAcceptedDepositAmount(uint256 outcomeIndex, uint256 requestedAmountAttoRep, uint256 currentBalanceAttoRep, uint256 roomAttoRep, uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, uint256[3] calldata balancesAttoRep) external pure returns (uint256 acceptedAmountAttoRep, uint256 newBalanceAttoRep) {
+	function computeAcceptedDepositAmount(uint256 outcomeIndex, uint256 requestedAmountAttoRep, uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, uint256[3] calldata balancesAttoRep) external pure returns (uint256 acceptedAmountAttoRep, uint256 newBalanceAttoRep) {
+		uint256 currentBalanceAttoRep = balancesAttoRep[outcomeIndex];
+		uint256 roomAttoRep = nonDecisionThresholdAttoRep - currentBalanceAttoRep;
 		acceptedAmountAttoRep = requestedAmountAttoRep > roomAttoRep ? roomAttoRep : requestedAmountAttoRep;
 		newBalanceAttoRep = currentBalanceAttoRep + acceptedAmountAttoRep;
 		// The start bond applies to the amount offered. The tie trim below may then

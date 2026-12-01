@@ -106,7 +106,7 @@
 						<tr>
 							<td><code>withdrawDeposit(depositIndex, outcome)</code>, the <code>uint256</code> overload<wbr /></td>
 							<td>Owning <code>QuestionLedger</code> only (<code>Only pool</code>)</td>
-							<td>Explicit non-decision state is <code>None</code>; non-<code>None</code> supplied outcome; game final; game and question ledger final outcomes match; valid local deposit index, unsettled unless it is a retired ordinary loser.</td>
+							<td>Explicit non-decision state is <code>None</code>; game final; valid local deposit index, unsettled unless it is a retired ordinary loser. The calling question ledger requires a non-<code>None</code> supplied outcome (<code>No outcome</code>), which selects the deposit’s side, and a final question outcome, which it reads from the game’s <code>getFinalQuestionResolution()</code>.</td>
 							<td>Settles one local deposit after resolution. An ordinary first claim freezes the winning liability but leaves terminal surplus for an explicit <code>settleOrdinaryGame()</code> or <code>sweepResidualRepToQuestionLedger()</code> call; ordinary losers retire together and a valid losing index returns zero repeatedly. A winner consumes its reserved payout and burn and pays the immutable depositor. Continuation losers still consume their individual escrow.</td>
 							<td><code>OrdinarySettlementInitialized</code> on first ordinary settlement. Winners and continuation losers emit <code>CarryDepositConsumed</code> and <code>VaultEscrowUpdated</code>; winners also emit <code>ClaimDeposit</code>, whose burn amount records only REP burned by that claim, and positive payout or burn signals. Retired ordinary losers emit no per-deposit settlement event.</td>
 						</tr>
@@ -120,7 +120,7 @@
 						<tr>
 							<td><code>withdrawDeposit(proof, outcome)</code>, the <code>CarriedDepositProof</code> overload<wbr /></td>
 							<td>Owning <code>QuestionLedger</code> only (<code>Only pool</code>)</td>
-							<td>Non-<code>None</code> supplied outcome; game final and matching the question ledger final outcome; supplied outcome is the winner; parent deposit was not directly claimed; valid membership proof and an unconsumed deposit identity.</td>
+							<td>Game final; supplied outcome is the game’s final outcome, so never <code>None</code>; parent deposit was not directly claimed; valid membership proof and an unconsumed deposit identity.</td>
 							<td>Consumes an inherited proof, transfers any positive winning payout, and burns the positive escalation haircut unless the fork already paid it.</td>
 							<td><code>CarryDepositConsumed</code> and <code>ClaimDeposit</code> with <code>transferredRep = true</code> and the actual claim burn; <code>WinningHaircutPrepaid</code> records the assessed haircut when the fork already paid it. REP payout <code>Transfer</code> and escalation-haircut burn signals occur only when positive</td>
 						</tr>

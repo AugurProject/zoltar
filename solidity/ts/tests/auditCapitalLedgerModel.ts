@@ -336,7 +336,7 @@ const previewRetirement = (m: Model, id: bigint): Preview => {
 const retireOne = (m: Model, id: bigint): Retirement => {
 	const result = { rep: 0n, k: 0n, boundary: 0n }
 	const preview = previewRetirement(m, id)
-	requireModel(preview.status !== 'NotRetiring', 'Position is not retiring')
+	if (preview.status === 'NotRetiring') return result
 	promote(m)
 	if (preview.status !== 'Ready') return result
 	const p = positionOf(m, id)
@@ -555,16 +555,16 @@ const takeover = (m: Model, o: number, id: bigint, k: bigint, minimumTakeoverRew
 }
 /** Anyone claims one bid: its winning lots join the bidder's account; a bid that won nothing only stops counting. */
 const materialize = (m: Model, bidId: bigint) => {
-	requireModel(!m.importing && bidId !== 0n, 'Auction capital unavailable')
+	requireModel(!m.importing, 'Auction capital unavailable')
 	const bid = m.bids[bidId.toString()]
-	// The adapter reports no bidder for an unknown bid.
+	// The adapter reports no bidder for an unknown bid, including bid zero.
 	if (bid === undefined) return fail('Auction bid missing')
 	const owner = ownerOf(m, bid.owner)
 	if (bid.claimed) return owner.positionId
 	bid.claimed = true
 	owner.unclaimed -= 1n
 	if (bid.lots === 0n) return owner.positionId
-	requireModel(m.cohortId !== 0n && bid.lots <= m.cohortLots, 'Invalid auction position')
+	requireModel(m.cohortId !== 0n, 'Invalid auction position')
 	settle(m, bid.owner)
 	requireModel(!owner.exported, 'Auction bidder already exported')
 	const source = positionOf(m, m.cohortId)
@@ -813,7 +813,6 @@ export const applyModel = (m: Model, op: Operation): TakeoverResult | undefined 
 			materialize(m, op.bid)
 			return undefined
 		case 'beginImport':
-			requireModel(totalRep(m) === 0n && totalCommitment(m) === 0n && !m.importing, 'Capital already used')
 			requireModel(!m.everImported && m.positions.length === 0, 'Commitment imports already initialized')
 			m.importing = true
 			m.everImported = true
@@ -850,7 +849,7 @@ export const applyModel = (m: Model, op: Operation): TakeoverResult | undefined 
 			return undefined
 		}
 		case 'finishImport':
-			requireModel(m.importing, 'Fork import unavailable')
+			requireModel(m.importing, 'Commitment imports are sealed')
 			m.importing = false
 			m.demand = op.demand
 			if (priceValid(m)) observe(m)

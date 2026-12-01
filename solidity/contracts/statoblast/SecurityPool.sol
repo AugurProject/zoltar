@@ -29,8 +29,7 @@ import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 
 interface ISecurityPoolForkCoordinator {
-	function initialize(uint248 origin) external;
-	function activateOrigin(uint248 origin) external;
+	function activateOrigin() external;
 	function clocks(uint248 universeId) external view returns (uint48, uint48, bool, bool);
 	function isReady(uint248 universeId) external view returns (bool);
 	function isPriceReportingOpen(uint248 universeId) external view returns (bool);
@@ -84,17 +83,6 @@ contract SecurityPool is ISecurityPoolSettlement {
 		SecurityPoolServicesDeployer services;
 		ISecurityPoolRepairAuctionDeployer repairAuctions;
 	}
-	/// @dev The deployers used after construction. Services is created in the constructor and the
-	/// repair auction deployer is the `repairAuctionDeployer` immutable.
-	struct LaterDeployers {
-		SecurityPoolCapitalLedgerDeployer capital;
-		SecurityPoolCommitmentIndexDeployer commitments;
-		SecurityPoolCapitalFeeStreamsDeployer fees;
-		SecurityPoolSettlementBookDeployer books;
-		SecurityPoolSettlementDeployer settlement;
-		SecurityPoolReporterLedgerDeployer reporters;
-		ISecurityPoolForkCoordinatorDeployer forks;
-	}
 	ISecurityPoolFactory public immutable factory;
 
 	Zoltar public immutable zoltar;
@@ -125,7 +113,7 @@ contract SecurityPool is ISecurityPoolSettlement {
 	uint8 private constant SETUP_PRICE_FEED = 3;
 	uint8 private constant SETUP_COMPLETE = 4;
 	uint8 public setupStage;
-	LaterDeployers private deployers;
+	Deployers private deployers;
 	SecurityPoolCapitalLedger public capitalImplementation;
 	mapping(uint248 => SecurityPoolCapitalLedger) public capitalLedger;
 	mapping(uint256 => bytes32) public questionOriginIds;
@@ -186,7 +174,7 @@ contract SecurityPool is ISecurityPoolSettlement {
 		minimumOutcomeRate = config.minimumOutcomeRate;
 		rewardVestingSeconds = config.rewardVestingSeconds;
 		repairAuctionDeployer = deployment.repairAuctions;
-		deployers = LaterDeployers({capital: deployment.capital, commitments: deployment.commitments, fees: deployment.fees, books: deployment.books, settlement: deployment.settlement, reporters: deployment.reporters, forks: deployment.forks});
+		deployers = deployment;
 		quoteHelper = new SecurityPoolPurchase(address(this));
 		services = deployment.services.create(address(this));
 	}
@@ -220,13 +208,12 @@ contract SecurityPool is ISecurityPoolSettlement {
 			reporters = deployers.reporters.create(address(this), zoltar);
 			reporters.registerUniverse(originUniverseId);
 			forkController = deployers.forks.create(address(this), zoltar);
-			ISecurityPoolForkCoordinator(forkController).initialize(originUniverseId);
 		} else if (setupStage == SETUP_CAPITAL) {
 			capitalImplementation = deployers.capital.createImplementation(zoltar, statoblastSecurityMultiplierBps, minimumCommitmentAttoEth, deployers.fees);
 			_createCapital(originUniverseId);
 		} else if (setupStage == SETUP_PRICE_FEED) {
 			factory.initializeSecurityPoolPriceFeed(originUniverseId, initialReportPriorityFeeAttoEthPerGas);
-			ISecurityPoolForkCoordinator(forkController).activateOrigin(originUniverseId);
+			ISecurityPoolForkCoordinator(forkController).activateOrigin();
 		}
 		setupStage++;
 		emit SetupAdvanced(setupStage);
@@ -320,7 +307,6 @@ contract SecurityPool is ISecurityPoolSettlement {
 		require(questionAdmissionPolicy.isQuestionAllowed(address(this), originUniverseId, questionId), 'Question rejected by admission policy');
 	}
 	function _registerPool(IQuestionLedger pool) private {
-		require(factory.securityPoolOf(pool) == address(this), 'Pool belongs to another security pool');
 		// A factory-deployed ledger's universe and question are immutable.
 		uint248 universeId = pool.universeId();
 		uint256 questionId = pool.questionId();
