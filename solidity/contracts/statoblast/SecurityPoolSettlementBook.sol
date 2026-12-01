@@ -58,13 +58,13 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		require(msg.sender == securityPool, 'Only security pool');
 	}
 
+	/// @notice New books start with fee accrual disabled; the security pool enables it once prices are valid.
 	function createBook(uint48 securityPoolTimestamp) external onlySecurityPool returns (uint64 bookId) {
 		require(securityPoolTimestamp <= block.timestamp, 'Future settlement clock');
 		bookId = ++lastBookId;
 		fundingTargets[bookId] = FundingTarget(1, 1);
 		books[bookId].securityPoolTimestamp = securityPoolTimestamp;
-		books[bookId].feesEnabled = true;
-		_setFeeMode(books[bookId], true);
+		_setFeeMode(books[bookId], false);
 		emit BookCreated(bookId, 0, 0, 0);
 	}
 
@@ -80,6 +80,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	/// @dev Source fee escrow and finalized claims remain source obligations and are not duplicated.
 	/// Inherit claim weights and snapshot roots from the sealed source book.
 	/// The supplied cash and recovery REP set the balances available to the child.
+	/// The child starts with fee accrual disabled.
 	function createChildBook(uint64 sourceBookId, uint256 fundedCashAttoEth, uint256 recoveryAttoRep) external onlySecurityPool returns (uint64 bookId) {
 		Book storage source = _book(sourceBookId);
 		require(source.isSealed, 'Settlement source not sealed');
@@ -98,7 +99,6 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		child.securityPoolTimestamp = source.securityPoolTimestamp;
 		child.feeRateRoot = source.feeRateRoot;
 		child.feeModeRoot = source.feeModeRoot;
-		child.feesEnabled = source.feesEnabled;
 		child.minimumFinalAfter = source.securityPoolTimestamp;
 		child.feeTimeOffset = source.feeTimeOffset;
 		child.finalizedUnitsPrefix = source.finalizedUnitsPrefix;
@@ -119,7 +119,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 			// MaturityMap ignores key zero, so a fork at fee time zero is keyed one later.
 			_addPrefix(bookId, false, forkTime + 1, increment, weight);
 		}
-		_setFeeMode(child, isCashFunded(bookId) && source.feesEnabled);
+		_setFeeMode(child, false);
 		emit BookCreated(bookId, sourceBookId, fundedCashAttoEth, _descaled(source.units));
 	}
 

@@ -268,7 +268,7 @@ export const coreContractReferences: ContractReference[] = [
 						name: 'initialize',
 					},
 				],
-				preconditions: 'Called once by Zoltar as part of child-universe creation; universe, REP number, and theoretical supply are nonzero; supply does not exceed 11 million REP.',
+				preconditions: 'Called once by Zoltar as part of child-universe creation, with a nonzero universe. Zoltar always supplies a nonzero REP number and a nonzero theoretical supply of at most 11 million REP.',
 				signals: '`ReputationTokenInitialized`',
 			},
 			{
@@ -466,7 +466,7 @@ export const coreContractReferences: ContractReference[] = [
 					},
 				],
 				preconditions:
-					'The caller has not configured its namespace before (`Security pool already configured`). The universe has a REP token and has not forked. The priority fee is nonzero and at most the feed-factory ceiling (`Invalid report priority fee`). The feed starts without an accepted price. The caller satisfies `isSecurityPool` (`Security pool is not canonical`), so no other contract can open a namespace. This call neither registers a question nor allocates REP.',
+					'The caller has not configured its namespace before (`Security pool already configured`). The security pool’s constructor already required the universe to have a REP token and a nonzero priority fee at most the feed-factory ceiling, and its setup requires the universe to be unforked. The feed starts without an accepted price. The caller satisfies `isSecurityPool` (`Security pool is not canonical`), so no other contract can open a namespace. This call neither registers a question nor allocates REP.',
 				signals: 'Returns the new feed address and emits `SecurityPoolRegistered` and `SharedPriceFeedRegistered` with the security pool, universe and feed address.',
 			},
 			{
@@ -478,7 +478,7 @@ export const coreContractReferences: ContractReference[] = [
 						name: 'initializeSecurityPoolPriceFeedForUniverse',
 					},
 				],
-				preconditions: 'The caller has configured its namespace; the caller\u2019s security pool clock recognizes the target universe; the target REP token exists.',
+				preconditions: 'The caller has configured its namespace (`Security pool configuration missing`). The factory does not check the target universe: a canonical security pool calls this only to activate a fork child it has already prepared, so the child has a security pool clock and a REP token.',
 				signals: 'Returns the canonical feed address. A newly deployed feed emits `SharedPriceFeedRegistered`.',
 			},
 			{
@@ -504,7 +504,7 @@ export const coreContractReferences: ContractReference[] = [
 					},
 				],
 				preconditions:
-					'The caller has configured its namespace (`Security pool configuration missing`), which only a factory-deployed security pool can do. The ordinary origin deployment checks apply; no lineage for this question/configuration has been claimed in the caller namespace. The namespace is derived from msg.sender and cannot be supplied on behalf of another security pool.',
+					'The caller has configured its namespace (`Security pool configuration missing`), which only a factory-deployed security pool can do. The question exists (`Question does not exist`), has not ended, has exactly the outcomes `Yes` and `No`, and the universe escalation threshold exceeds the initial escalation deposit; no lineage for this question/configuration has been claimed in the caller namespace. The calling canonical security pool guarantees its validated multiplier, its stored priority fee, an unforked origin universe and that universe\u2019s REP token, so the factory does not recheck them. The namespace is derived from msg.sender and cannot be supplied on behalf of another security pool.',
 				signals: '`QuestionLedgerRegistered` and `DeployQuestionLedger`',
 			},
 			{

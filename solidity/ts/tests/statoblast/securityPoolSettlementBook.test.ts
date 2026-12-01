@@ -5,6 +5,7 @@ import { useIsolatedAnvilNode } from '../../testSupport/simulator/useIsolatedAnv
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
 import { setupTestAccounts } from '../../testSupport/simulator/utils/utilities'
+import { createBookWithFees, createChildBookWithSourceFees } from './settlementBookFees'
 
 describe('Statoblast: central internal settlement units', () => {
 	const { getAnvilWindowEthereum, setBaselineSnapshot } = useIsolatedAnvilNode()
@@ -39,7 +40,7 @@ describe('Statoblast: central internal settlement units', () => {
 		const nowTime = timestamp ?? Number((await client.readContract({ ...target(), functionName: 'totals', args: [book] }))[3])
 		return writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'sealForFork', args: [book, nowTime] }))
 	}
-	const child = (source: bigint, cash: bigint, recovery = 0n) => writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'createChildBook', args: [source, cash, recovery] }))
+	const child = (source: bigint, cash: bigint, recovery = 0n) => createChildBookWithSourceFees(client, address, source, cash, recovery)
 	const schedule = async (book: bigint, question: bigint, finalAfter: number, timestamp?: number) => {
 		const nowTime = timestamp ?? Number((await client.readContract({ ...target(), functionName: 'totals', args: [book] }))[3])
 		return writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'scheduleFinality', args: [book, question, finalAfter, nowTime] }))
@@ -62,7 +63,7 @@ describe('Statoblast: central internal settlement units', () => {
 		const receipt = await client.waitForTransactionReceipt({ hash: await client.sendTransaction({ data: encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [client.account.address, minimumRate, 1n] }) }) })
 		if (receipt.contractAddress === undefined) throw new Error('Settlement ledger deployment address missing')
 		address = receipt.contractAddress
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'createBook', args: [0] }))
+		await createBookWithFees(client, address, 0)
 	}
 
 	beforeAll(async () => {
@@ -530,7 +531,7 @@ describe('Statoblast: central internal settlement units', () => {
 		await expect(child(1n, 0n, scale)).rejects.toThrow('Invalid child recovery REP')
 		await child(1n, 0n, scale - 1n)
 		expect(await client.readContract({ ...target(), functionName: 'quoteRecoveryRep', args: [2n, 1n, maximumRaw] })).toBe(scale - 1n)
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'createBook', args: [0] }))
+		await createBookWithFees(client, address, 0)
 		await mint(3n, 1n, 1000n)
 		await seal(3n)
 		await child(3n, 1000n, scale - 1n)

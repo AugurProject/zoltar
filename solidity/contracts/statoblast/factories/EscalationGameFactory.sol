@@ -11,18 +11,16 @@ import { EscalationGame } from '../EscalationGame.sol';
 import { EscalationGameProofVerifier } from '../EscalationGameProofVerifier.sol';
 import { BinaryOutcomes } from '../BinaryOutcomes.sol';
 import { EscalationGameDepositDelegate } from '../EscalationGameDepositDelegate.sol';
-import { CreationCodeStorage } from '../CreationCodeStorage.sol';
+import { CreationCodeDeployer, CreationCodeStorage } from '../CreationCodeStorage.sol';
 
-contract EscalationGameFactory {
+/// @dev The base constructor stores the game creation code at nonces 1 and 2; the proof verifier is nonce 3.
+contract EscalationGameFactory is CreationCodeDeployer {
 	EscalationGameProofVerifier public immutable proofVerifier;
 	EscalationGameDepositDelegate public immutable depositDelegate;
-	address private immutable escalationGameCreationCodePartOne;
-	address private immutable escalationGameCreationCodePartTwo;
 
-	constructor(EscalationGameDepositDelegate _depositDelegate) {
+	constructor(EscalationGameDepositDelegate _depositDelegate) CreationCodeDeployer(type(EscalationGame).creationCode) {
 		require(address(_depositDelegate).code.length > 0, 'Deposit delegate');
 		proofVerifier = new EscalationGameProofVerifier();
-		(escalationGameCreationCodePartOne, escalationGameCreationCodePartTwo) = CreationCodeStorage.store(type(EscalationGame).creationCode);
 		// Stateless delegate code is shared by every game; game storage stays isolated through delegatecall.
 		depositDelegate = _depositDelegate;
 	}
@@ -79,10 +77,6 @@ contract EscalationGameFactory {
 	}
 
 	function _escalationGameInitCode(IQuestionLedger questionLedger) private view returns (bytes memory) {
-		bytes memory creationCode = CreationCodeStorage.load(escalationGameCreationCodePartOne, escalationGameCreationCodePartTwo);
-		// Code storage is cheaper to deploy and read than one storage slot per 32-byte
-		// word, while two fixed parts keep each carrier below EIP-170.
-		return
-			abi.encodePacked(creationCode, abi.encode(questionLedger, questionLedger.repToken(), proofVerifier, depositDelegate));
+		return _initCode(abi.encode(questionLedger, questionLedger.repToken(), proofVerifier, depositDelegate));
 	}
 }

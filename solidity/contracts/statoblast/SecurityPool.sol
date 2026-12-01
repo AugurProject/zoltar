@@ -7,7 +7,6 @@ import { CheckedCast } from '../CheckedCast.sol';
 import { IQuestionLedger, ISecurityPoolFactory } from './interfaces/IQuestionLedger.sol';
 import { ISecurityPoolQuestionAdmissionPolicy } from './interfaces/ISecurityPoolQuestionAdmissionPolicy.sol';
 import { ISecurityPoolSettlement } from './interfaces/ISecurityPoolSettlement.sol';
-import { Collateral } from '../Collateral.sol';
 import { IERC20 } from '../IERC20.sol';
 import { SafeERC20Ops } from '../SafeERC20Ops.sol';
 import { Zoltar } from '../Zoltar.sol';
@@ -85,6 +84,17 @@ contract SecurityPool is ISecurityPoolSettlement {
 		SecurityPoolServicesDeployer services;
 		ISecurityPoolRepairAuctionDeployer repairAuctions;
 	}
+	/// @dev The deployers used after construction. Services is created in the constructor and the
+	/// repair auction deployer is the `repairAuctionDeployer` immutable.
+	struct LaterDeployers {
+		SecurityPoolCapitalLedgerDeployer capital;
+		SecurityPoolCommitmentIndexDeployer commitments;
+		SecurityPoolCapitalFeeStreamsDeployer fees;
+		SecurityPoolSettlementBookDeployer books;
+		SecurityPoolSettlementDeployer settlement;
+		SecurityPoolReporterLedgerDeployer reporters;
+		ISecurityPoolForkCoordinatorDeployer forks;
+	}
 	ISecurityPoolFactory public immutable factory;
 
 	Zoltar public immutable zoltar;
@@ -115,7 +125,7 @@ contract SecurityPool is ISecurityPoolSettlement {
 	uint8 private constant SETUP_PRICE_FEED = 3;
 	uint8 private constant SETUP_COMPLETE = 4;
 	uint8 public setupStage;
-	Deployers private deployers;
+	LaterDeployers private deployers;
 	SecurityPoolCapitalLedger public capitalImplementation;
 	mapping(uint248 => SecurityPoolCapitalLedger) public capitalLedger;
 	mapping(uint256 => bytes32) public questionOriginIds;
@@ -176,7 +186,7 @@ contract SecurityPool is ISecurityPoolSettlement {
 		minimumOutcomeRate = config.minimumOutcomeRate;
 		rewardVestingSeconds = config.rewardVestingSeconds;
 		repairAuctionDeployer = deployment.repairAuctions;
-		deployers = deployment;
+		deployers = LaterDeployers({capital: deployment.capital, commitments: deployment.commitments, fees: deployment.fees, books: deployment.books, settlement: deployment.settlement, reporters: deployment.reporters, forks: deployment.forks});
 		quoteHelper = new SecurityPoolPurchase(address(this));
 		services = deployment.services.create(address(this));
 	}
@@ -311,11 +321,14 @@ contract SecurityPool is ISecurityPoolSettlement {
 	}
 	function _registerPool(IQuestionLedger pool) private {
 		require(factory.securityPoolOf(pool) == address(this), 'Pool belongs to another security pool');
-		require(address(getQuestionLedger(pool.questionId(), pool.universeId())) == address(pool), 'Pool is not canonical');
+		// A factory-deployed ledger's universe and question are immutable.
+		uint248 universeId = pool.universeId();
+		uint256 questionId = pool.questionId();
+		require(address(getQuestionLedger(questionId, universeId)) == address(pool), 'Pool is not canonical');
 		if (registeredLedgers[address(pool)]) return;
 		registeredLedgers[address(pool)] = true;
-		settlement.registerQuestion(address(pool), pool.universeId(), pool.questionId());
-		pool.setSecurityPoolCustody(address(capitalLedger[pool.universeId()]));
+		settlement.registerQuestion(address(pool), universeId, questionId);
+		pool.setSecurityPoolCustody(address(capitalLedger[universeId]));
 	}
 	function registerChildQuestionLedger(IQuestionLedger pool) external {
 		ISecurityPoolForkCoordinator(forkController).ensureReady(pool.universeId());
@@ -404,7 +417,7 @@ contract SecurityPool is ISecurityPoolSettlement {
 		// Until every carried outcome is installed, the parent's game must remain
 		// the authoritative source for the next permissionless materialization step.
 		require(!identity.forkContinuation() || identity.forkCarrySnapshotInitialized(), 'Reporter fork snapshot incomplete');
-		reporters.registerGame(pool.questionId(), game);
+		reporters.registerGame(pool.universeId(), pool.questionId(), game);
 	}
 	function onQuestionFinalityChanged(uint48 nativeFinalAfter) external {
 		IQuestionLedger pool = ISecurityPoolReporterIdentity(msg.sender).questionLedger();

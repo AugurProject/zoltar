@@ -98,7 +98,7 @@ export function createInfraContractAddressHelper(config: InfraContractAddressCon
 		const questionLedgerDelegate = getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.questionLedgerDelegateBytecode)
 		const escalationGameProofVerifier = getCreateAddress({
 			from: escalationGameFactory,
-			nonce: 1n,
+			nonce: 3n,
 		})
 
 		return {

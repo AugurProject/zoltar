@@ -31,8 +31,7 @@ contract SecurityPoolPurchase {
 		securityPool = authority;
 	}
 	function purchaseFee(uint256 cash) external view returns (uint256) {
-		ISecurityPoolPurchaseRoot root = ISecurityPoolPurchaseRoot(securityPool);
-		return _basePurchaseFee(root, cash);
+		return _basePurchaseFee(ISecurityPoolPurchaseRoot(securityPool), cash);
 	}
 	/// @notice Every purchase prepays its resolution tail.
 	/// @dev Quotes use the current central checkpoint. The transaction checkpoints
@@ -40,9 +39,11 @@ contract SecurityPoolPurchase {
 	function purchaseQuote(uint248 universeId, uint256 questionId, uint256 cash) external view returns (uint256 fee, uint256 premium) {
 		ISecurityPoolPurchaseRoot root = ISecurityPoolPurchaseRoot(securityPool);
 		SecurityPoolSettlement engine = root.settlement();
+		SecurityPoolSettlementBook book = engine.ledger();
 		uint64 bookId = engine.bookIds(universeId);
-		uint256 principal = engine.ledger().quoteMintPrincipal(bookId, questionId, cash);
-		premium = Math.mulDiv(principal, root.annualFeeBps() * RESOLUTION_WINDOW, SecurityPoolUtils.BPS_DENOMINATOR * 365 days, Math.Rounding.Ceil);
+		uint256 annualFeeBps = root.annualFeeBps();
+		uint256 principal = book.quoteMintPrincipal(bookId, questionId, cash);
+		premium = Math.mulDiv(principal, annualFeeBps * RESOLUTION_WINDOW, SecurityPoolUtils.BPS_DENOMINATOR * 365 days, Math.Rounding.Ceil);
 		fee = _basePurchaseFee(root, cash) + premium;
 	}
 	/// @dev Round collateral up before rounding its fee up; combining these divisions changes dust fees.

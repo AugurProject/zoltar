@@ -103,9 +103,7 @@ contract SecurityPoolSettlement {
 	/// @dev The new book starts with fee accrual disabled.
 	function registerUniverse(uint248 universeId, uint48 timestamp) external onlySecurityPool {
 		require(universes[universeId].bookId == 0, 'Settlement universe registered');
-		uint64 bookId = ledger.createBook(timestamp);
-		ledger.setFeeAccrualEnabled(bookId, false, timestamp);
-		universes[universeId].bookId = bookId;
+		universes[universeId].bookId = ledger.createBook(timestamp);
 	}
 
 	function registerQuestion(address pool, uint248 universeId, uint256 questionId) external onlySecurityPool {
@@ -183,15 +181,13 @@ contract SecurityPoolSettlement {
 		uint64 bookId = _bookId(universeId);
 		(, , , , bool isSealed) = ledger.totals(bookId);
 		if (!isSealed) ledger.checkpointFees(bookId, timestamp);
-		earnedFeesAttoEth = _collectFees(bookId);
-		(demandAttoEth, , , , ) = ledger.totals(bookId);
+		(earnedFeesAttoEth, demandAttoEth) = _collectFeesAndCash(bookId);
 	}
 
 	function setFeesEnabled(uint248 universeId, bool enabled, uint48 timestamp) external onlySecurityPool nonReentrant returns (uint256 earnedFeesAttoEth, uint256 demandAttoEth) {
 		uint64 bookId = _bookId(universeId);
 		ledger.setFeeAccrualEnabled(bookId, enabled, timestamp);
-		earnedFeesAttoEth = _collectFees(bookId);
-		(demandAttoEth, , , , ) = ledger.totals(bookId);
+		(earnedFeesAttoEth, demandAttoEth) = _collectFeesAndCash(bookId);
 	}
 
 	function feeTimestamp(uint248 universeId) external view returns (uint48) {
@@ -206,11 +202,11 @@ contract SecurityPoolSettlement {
 	function sealUniverse(uint248 universeId, uint48 timestamp) external onlyForkAuthority nonReentrant returns (uint256 cashAttoEth, uint256 units) {
 		uint64 bookId = _bookId(universeId);
 		ledger.sealForFork(bookId, timestamp);
-		(cashAttoEth, , , , ) = ledger.totals(bookId);
+		// Collecting fees changes only the fee escrow, never the book's cash.
+		(, cashAttoEth) = _collectFeesAndCash(bookId);
 		units = ledger.scaledUnits(bookId);
 		universes[universeId].availableForkCashAttoEth = cashAttoEth;
 		universes[universeId].availableForkRecoveryAttoRep = ledger.recoveryRep(bookId);
-		_collectFees(bookId);
 	}
 
 	/// @notice Fund one child's claim basket with assigned collateral and forfeited child REP.
@@ -224,8 +220,6 @@ contract SecurityPoolSettlement {
 		universes[sourceUniverseId].availableForkCashAttoEth = available - parentContributionAttoEth;
 		Collateral.pull(collateralToken, msg.sender, address(this), repairAuctionCash);
 		bookId = ledger.createChildBook(_bookId(sourceUniverseId), parentContributionAttoEth + repairAuctionCash, recoveryAttoRep);
-		(, , , uint48 timestamp, ) = ledger.totals(bookId);
-		ledger.setFeeAccrualEnabled(bookId, false, timestamp);
 		universes[childUniverseId].bookId = bookId;
 		universes[childUniverseId].recoveryToken = recoveryToken;
 		if (recoveryAttoRep != 0) recoveryToken.safeTransferFrom(msg.sender, address(this), recoveryAttoRep);
@@ -347,14 +341,19 @@ contract SecurityPoolSettlement {
 		}
 	}
 
-	function _collectFees(uint64 bookId) private returns (uint256 cashAttoEth) {
-		(, , cashAttoEth, , ) = ledger.totals(bookId);
-		if (cashAttoEth == 0) return 0;
+	function _collectFees(uint64 bookId) private returns (uint256 feesAttoEth) {
+		(feesAttoEth, ) = _collectFeesAndCash(bookId);
+	}
+
+	/// @dev Also returns the book's cash, which fee collection leaves unchanged.
+	function _collectFeesAndCash(uint64 bookId) private returns (uint256 feesAttoEth, uint256 cashAttoEth) {
+		(cashAttoEth, , feesAttoEth, , ) = ledger.totals(bookId);
+		if (feesAttoEth == 0) return (0, cashAttoEth);
 		// Only Services can credit earned fees to capital; every other caller
 		// (fork sealing) runs after a checkpoint that collected them.
 		require(msg.sender == services, 'Uncollected settlement fees');
-		ledger.collectFees(bookId, cashAttoEth);
-		pendingServiceFees += cashAttoEth;
+		ledger.collectFees(bookId, feesAttoEth);
+		pendingServiceFees += feesAttoEth;
 	}
 
 	/// @notice Move already accounted service income only when a payout needs it.

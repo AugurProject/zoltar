@@ -5,6 +5,7 @@ import { useIsolatedAnvilNode } from '../testSupport/simulator/useIsolatedAnvilN
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../testSupport/simulator/utils/constants'
 import { setupTestAccounts } from '../testSupport/simulator/utils/utilities'
+import { createBookWithFees, createChildBookWithSourceFees } from './statoblast/settlementBookFees'
 
 const scale = 1_000_000_000n
 const book = 1n
@@ -44,7 +45,7 @@ describe('Statoblast: settlement rounding dust (#1827)', () => {
 		const receipt = await client.waitForTransactionReceipt({ hash: await client.sendTransaction({ data: encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [client.account.address, 1n, 1n] }) }) })
 		if (receipt.contractAddress === undefined) throw new Error('Settlement book missing')
 		address = receipt.contractAddress
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'createBook', args: [0] }))
+		await createBookWithFees(client, address, 0)
 		await node.setBaselineSnapshot()
 	})
 
@@ -93,7 +94,7 @@ describe('Statoblast: settlement rounding dust (#1827)', () => {
 		// The child snapshots the source's raw cash over its units, so carried fee dust moves its index off one.
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'sealForFork', args: [book, hour] }))
 		const childCash = await client.readContract({ ...target(), functionName: 'requiredForkCash', args: [book] })
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'createChildBook', args: [book, childCash, 0n] }))
+		await createChildBookWithSourceFees(client, address, book, childCash, 0n)
 		const child = 2n
 		const childQuestion = async () => (await client.readContract({ ...target(), functionName: 'scaledQuestion', args: [child, 2n] }))[0]
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [child, 2n, 1_000n, 0n, hour] }))

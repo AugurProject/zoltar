@@ -272,14 +272,7 @@ contract QuestionLedger is QuestionLedgerStorage {
 	function withdrawFromEscalationGame(BinaryOutcomes.BinaryOutcome outcome, uint256[] calldata depositIndexes) external {
 		BinaryOutcomes.BinaryOutcome questionOutcome = _operationalQuestionOutcome();
 		require(outcome != BinaryOutcomes.BinaryOutcome.None, 'No outcome');
-		uint256 forkTime = zoltar.getForkTime(universeId);
-		if (
-			forkTime > 0 &&
-			forkTime <= escalationGame.getEscalationGameEndDate() &&
-			!escalationGame.hasReachedNonDecision()
-		) {
-			revert('Deposits carry to child games');
-		}
+		// A fork at or before the game's end leaves the final resolution None.
 		require(questionOutcome != BinaryOutcomes.BinaryOutcome.None, 'Question not final');
 		address beneficiary;
 		for (uint256 index = 0; index < depositIndexes.length; index++) {

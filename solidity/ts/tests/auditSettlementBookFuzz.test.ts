@@ -364,7 +364,8 @@ const apply = (model: Model, op: Op, blockTime: number): Outcome => {
 				ts: book.ts,
 				offset: book.offset,
 				isSealed: false,
-				enabled: book.enabled,
+				// Child books start with fee accrual disabled.
+				enabled: false,
 				minimumFinalAfter: book.ts,
 				rec: op.rec,
 				depth: book.depth + 1,
@@ -543,6 +544,8 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 			throw new Error('no receipt')
 		}
 		await transact(encodeFunctionData({ abi: artifact.abi, functionName: 'createBook', args: [START] }))
+		// Books start disabled; the reference model's root book starts with fees enabled.
+		await transact(encodeFunctionData({ abi: artifact.abi, functionName: 'setFeeAccrualEnabled', args: [1n, true, START] }))
 		let model = initialModel(minimum, granularity)
 		const history: string[] = []
 
