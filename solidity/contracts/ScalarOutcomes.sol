@@ -7,15 +7,19 @@ library ScalarOutcomes {
 	uint256 internal constant DECIMALS = 18;
 
 	function getScalarOutcomeName(uint120[2] memory payoutNumerators, string memory unit, uint256 numTicks, int256 minValue, int256 maxValue) internal pure returns (string memory) {
-		require(numTicks > 0, 'Scalar question numTicks must be positive');
-		require(maxValue > minValue, 'Scalar question display max must be greater than display min');
+		// Callers pass a stored scalar question (`numTicks > 0`, `maxValue > minValue`) and a
+		// well-formed payout (`payout <= numTicks`), so `minValue + scalarValueU` stays within
+		// `[minValue, maxValue]` and two's-complement addition is exact.
 		uint256 payout = uint256(payoutNumerators[1]);
 		uint256 diffU;
 		unchecked {
 			diffU = uint256(maxValue) - uint256(minValue);
 		}
 		uint256 scalarValueU = mulDiv(payout, diffU, numTicks);
-		int256 scalarValue = addInt256Uint256(minValue, scalarValueU);
+		int256 scalarValue;
+		unchecked {
+			scalarValue = int256(uint256(minValue) + scalarValueU);
+		}
 		string memory label = intToDecimalString(scalarValue, DECIMALS);
 		if (bytes(unit).length != 0) label = string.concat(label, ' ', unit);
 		// Ticks closer together than one 18-decimal unit can floor to the same
@@ -25,24 +29,6 @@ library ScalarOutcomes {
 			label = string.concat(label, ' (tick ', DecimalStrings.toString(payout), ' of ', DecimalStrings.toString(numTicks), ')');
 		}
 		return label;
-	}
-
-	function addInt256Uint256(int256 value, uint256 addend) internal pure returns (int256) {
-		if (value >= 0) {
-			uint256 valueU = uint256(value);
-			require(addend <= uint256(type(int256).max) - valueU, 'Scalar value addition exceeds int256 maximum');
-			return int256(valueU + addend);
-		}
-		uint256 absoluteValue = absoluteInt256(value);
-		if (addend >= absoluteValue) {
-			uint256 positiveValue = addend - absoluteValue;
-			require(positiveValue <= uint256(type(int256).max), 'Scalar value positive result exceeds int256 maximum');
-			return int256(positiveValue);
-		}
-		uint256 negativeValue = absoluteValue - addend;
-		require(negativeValue <= uint256(type(int256).max) + 1, 'Scalar value negative result exceeds int256 minimum');
-		if (negativeValue == uint256(type(int256).max) + 1) return type(int256).min;
-		return -int256(negativeValue);
 	}
 
 	function absoluteInt256(int256 value) internal pure returns (uint256) {

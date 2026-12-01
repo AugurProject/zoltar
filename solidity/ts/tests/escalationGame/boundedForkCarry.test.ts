@@ -25,7 +25,7 @@ describe('Escalation game: bounded carry readiness', () => {
 		for (let stage = 0; stage < 3; stage++) {
 			expect(await count()).toBe(BigInt(stage))
 			expect(await funded()).toBe(false)
-			await expect(client.simulateContract({ abi: poolArtifact.abi, address: child.testQuestionLedgerAddress, functionName: 'resumeEscalationGameFromFork' })).rejects.toThrow('Fork snapshot incomplete')
+			await expect(client.simulateContract({ abi: poolArtifact.abi, address: child.testQuestionLedgerAddress, functionName: 'resumeEscalationGameFromFork' })).rejects.toThrow('Fork carry underfunded')
 			await expect(client.simulateContract({ abi: poolArtifact.abi, address: child.testQuestionLedgerAddress, functionName: 'recordDeposit', args: [client.account.address, QuestionOutcome.Yes, reportBond, reportBond] })).rejects.toThrow('Fork snapshot incomplete')
 			if (stage > 0) await expect(client.simulateContract({ abi: initializeForkCarrySnapshotWithResolutionBalancesAbi, address: child.testQuestionLedgerAddress, functionName: 'initializeForkCarrySnapshotWithResolutionBalances', args: [peaks, zeros, zeros, [reportBond, 0n, 0n]] })).rejects.toThrow('Snapshot changed')
 			const hash = await advance()

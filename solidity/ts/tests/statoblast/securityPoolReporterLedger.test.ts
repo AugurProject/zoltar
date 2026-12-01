@@ -29,7 +29,7 @@ describe('Statoblast: central reporter custody', () => {
 
 	const createGame = async (question: bigint, universe = 0n) => {
 		const game = await deployContract(owner, encodeDeployData({ abi: harness.abi, bytecode: `0x${harness.evm.bytecode.object}`, args: [getZoltarAddress(), ledger, universe, question] }))
-		await rootCall(encodeFunctionData({ abi: artifact.abi, functionName: 'registerGame', args: [question, game] }))
+		await rootCall(encodeFunctionData({ abi: artifact.abi, functionName: 'registerGame', args: [universe, question, game] }))
 		await approveToken(owner, getRepTokenAddress(universe), game)
 		return game
 	}
@@ -96,7 +96,7 @@ describe('Statoblast: central reporter custody', () => {
 			args: [0n],
 		})
 		await addRepToMigrationBalance(owner, 0n, remaining)
-		await expect(rootCall(encodeFunctionData({ abi: artifact.abi, functionName: 'freezeFork', args: [0n] }))).rejects.toThrow('Migration exceeds theoretical supply')
+		await expect(rootCall(encodeFunctionData({ abi: artifact.abi, functionName: 'freezeFork', args: [0n] }))).rejects.toThrow('arithmetic underflow or overflow')
 		await withdraw(finalGame, 10n * unit)
 		expect(await balance(finalGame)).toBe(0n)
 		expect(await balance(liveGame)).toBe(20n * unit)

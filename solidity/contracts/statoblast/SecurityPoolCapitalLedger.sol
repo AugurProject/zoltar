@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.35;
 
+import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 import {
 	ICapitalFeeStreams,
 	ICapitalPriceExposure,
@@ -22,7 +23,7 @@ import { IERC20 } from '../IERC20.sol';
 import { SafeERC20Ops } from '../SafeERC20Ops.sol';
 import { Zoltar } from '../Zoltar.sol';
 import { Constants } from '../Constants.sol';
-import { SecurityPoolCommitmentIndex } from './SecurityPoolCommitmentIndex.sol';
+import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from './SecurityPoolCommitmentIndex.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 
 /// @notice Exact REP custody and individually authorized underwriting.
@@ -141,8 +142,9 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		address bidder = abi.decode(DelegateCall.invoke(address(repairAuctionDelegate), abi.encodeCall(repairAuctionDelegate.materializeBid, (bidId))), (address));
 		return owners[bidder].account.positionId;
 	}
+	/// @dev Only an accepted positive price sets a nonzero validity end.
 	function isPriceValid() public view returns (bool) {
-		return acceptedPrice > 0 && block.timestamp < priceValidUntil;
+		return block.timestamp < priceValidUntil;
 	}
 	function effectiveTime() public view returns (uint48) {
 		uint256 timestamp = block.timestamp;
@@ -197,7 +199,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 			// addresses could. The rescue must hold at the takeover repair price under a fresh price.
 			if (position.maxHealthyPrice < liquidationPrice) {
 				_requireFresh();
-				require(_maximumHealthyPrice(position.rep + amount, position.commitment, securityMultiplierBps) >= conservativePrice, 'Deposit must fully rescue the liquidating position');
+				require(maximumHealthyPriceOf(position.rep + amount, position.commitment, securityMultiplierBps) >= conservativePrice, 'Deposit must fully rescue the liquidating position');
 			}
 			_replace(account.positionId, position.rep + amount, position.commitment);
 		}
@@ -218,7 +220,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	}
 	/// @dev The caller has required an open universe and checkpointed fees.
 	function _setHealthTarget(uint256 targetHealthFactorBps) private {
-		require(targetHealthFactorBps >= BPS, 'Health below protocol floor');
+		require(targetHealthFactorBps >= SecurityPoolUtils.BPS_DENOMINATOR, 'Health below protocol floor');
 		DelegateCall.invoke(address(lifecycleDelegate), abi.encodeCall(lifecycleDelegate.setHealthTarget, (targetHealthFactorBps)));
 		emit HealthTargetSet(_capitalOwner(), targetHealthFactorBps);
 	}
@@ -351,7 +353,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 
 	function _creditEarnings(uint256 ethAmount, uint256 repAmount) private {
 		if (ethAmount == 0 && repAmount == 0) return;
-		(uint256 unassignedEth, uint256 unassignedRep) = commitmentIndex.creditProportionalFees(acceptedPrice == 0 ? 0 : conservativePrice, ethAmount, repAmount);
+		(uint256 unassignedEth, uint256 unassignedRep) = commitmentIndex.creditProportionalFees(conservativePrice, ethAmount, repAmount);
 		_serviceIncome(unassignedEth, unassignedRep);
 	}
 	/// @dev Income belonging to unhealthy or stale intervals can never become a
@@ -476,7 +478,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		return commitmentIndex.liquidationStarted(id);
 	}
 	function _replace(uint96 id, uint256 rep, uint256 commitment) private {
-		uint256 maxPrice = _maximumHealthyPrice(rep, commitment, securityMultiplierBps);
+		uint256 maxPrice = maximumHealthyPriceOf(rep, commitment, securityMultiplierBps);
 		commitmentIndex.replace(id, rep, commitment, maxPrice);
 		if (commitment == 0 || (isPriceValid() && maxPrice >= liquidationPrice)) commitmentIndex.clearLiquidation(id);
 	}

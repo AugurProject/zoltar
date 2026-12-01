@@ -57,7 +57,7 @@ contract ZoltarQuestionData {
 		questions[questionId] = questionData;
 		questionCreatedTimestamp[questionId] = block.timestamp;
 		questionIds.push(questionId);
-		emit QuestionCreated(questionId, questionCreatedTimestamp[questionId], questionData, outcomeOptions);
+		emit QuestionCreated(questionId, block.timestamp, questionData, outcomeOptions);
 
 		return questionId;
 	}

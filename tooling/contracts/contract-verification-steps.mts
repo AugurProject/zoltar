@@ -19,7 +19,8 @@ export const CREATE_DERIVED_CONTRACTS: Readonly<Record<string, StepDefinition & 
 		compilerProfile: 'main',
 		contractName: 'EscalationGameProofVerifier',
 		createdBy: 'escalationGameFactory',
-		createNonce: 1n,
+		// The factory's base constructor creates the two game creation-code carriers first.
+		createNonce: 3n,
 	},
 }
 

@@ -129,8 +129,8 @@ contract CoverageHelpersHarness {
 		return MerkleMountainRange.hashParent(left, right);
 	}
 
-	function bagPeaks(bytes32[] memory peaks, uint256 peakCount) external pure returns (bytes32) {
-		return MerkleMountainRange.bagPeaks(peaks, peakCount);
+	function bagPeaks(bytes32[] memory peaks) external pure returns (bytes32) {
+		return MerkleMountainRange.bagPeaks(peaks);
 	}
 
 	function bagCarryPeaks(bytes32[MERKLE_MOUNTAIN_RANGE_MAX_PEAKS] memory peakHashes, uint256 leafCount) external view returns (bytes32) {
@@ -151,10 +151,6 @@ contract CoverageHelpersHarness {
 
 	function getScalarOutcomeName(uint120[2] memory payoutNumerators, string memory unit, uint256 numTicks, int256 minValue, int256 maxValue) external pure returns (string memory) {
 		return ScalarOutcomes.getScalarOutcomeName(payoutNumerators, unit, numTicks, minValue, maxValue);
-	}
-
-	function addInt256Uint256(int256 value, uint256 addend) external pure returns (int256) {
-		return ScalarOutcomes.addInt256Uint256(value, addend);
 	}
 
 	function absoluteInt256(int256 value) external pure returns (uint256) {

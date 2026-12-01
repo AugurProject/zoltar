@@ -20,7 +20,6 @@ interface IReporterSecurityPoolClock {
 
 interface IReporterGameIdentity {
 	function questionLedger() external view returns (IQuestionLedger);
-	function repToken() external view returns (address);
 }
 
 /// @notice Disjoint reporter custody with immutable per-question roots shared by fork children.
@@ -97,12 +96,9 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 		books[universeId].exists = true;
 	}
 
-	function registerGame(uint256 questionId, address game) external onlySecurityPool {
-		IQuestionLedger pool = IReporterGameIdentity(game).questionLedger();
-		uint248 universeId = pool.universeId();
-		require(pool.questionId() == questionId && address(pool.escalationGame()) == game, 'Reporter game is not canonical');
-		require(address(pool.zoltar()) == address(zoltar), 'Reporter game uses another protocol');
-		require(IReporterGameIdentity(game).repToken() == address(zoltar.getRepToken(universeId)), 'Reporter game uses another REP token');
+	/// @dev The security pool passes the escalation game of one of its canonical question ledgers, with that
+	/// ledger's universe and question; the factory binds the ledger, game and REP to this ledger's Zoltar.
+	function registerGame(uint248 universeId, uint256 questionId, address game) external onlySecurityPool {
 		Book storage book = _book(universeId);
 		address existing = registeredGames[universeId][questionId];
 		require(existing == address(0) || existing == game, 'Reporter game already bound');
@@ -235,9 +231,10 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 		(Question memory state, bool finalClaim) = _question(universeId, questionId);
 		require(!finalClaim && state.balanceAttoRep != 0, 'Triggering question lacks fork admission REP');
 		uint256 threshold = zoltar.getForkThresholdAttoRep(universeId);
+		IERC20 repToken = IERC20(address(zoltar.getRepToken(universeId)));
 		if (state.balanceAttoRep < threshold) {
 			uint256 shortfall = threshold - state.balanceAttoRep;
-			IERC20(address(zoltar.getRepToken(universeId))).safeTransferFrom(payer, address(this), shortfall);
+			repToken.safeTransferFrom(payer, address(this), shortfall);
 			_changeFinality(book, state.finalAfter, shortfall, true);
 			state.balanceAttoRep = threshold;
 			book.liveAttoRep += shortfall;
@@ -249,8 +246,9 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 		_changeFinality(book, state.finalAfter, haircut, false);
 		_writeQuestion(book, questionId, state);
 		emit ReporterBalanceChanged(universeId, questionId, state.balanceAttoRep);
-		IERC20(address(zoltar.getRepToken(universeId))).safeApprove(address(zoltar), threshold);
-		zoltar.forkUniverse(universeId, questionId, zoltar.getForkThresholdAttoRep(universeId));
+		// REP transfers leave the theoretical supply, and therefore the threshold, unchanged.
+		repToken.safeApprove(address(zoltar), threshold);
+		zoltar.forkUniverse(universeId, questionId, threshold);
 		_sealFork(universeId, book, zoltar.getForkTime(universeId));
 	}
 

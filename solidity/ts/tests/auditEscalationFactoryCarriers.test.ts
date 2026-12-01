@@ -17,8 +17,8 @@ describe('audit: escalation game creation-code carriers start with STOP', () => 
 		const owner = fixture.owner()
 		const pool = { abi: poolArtifact.abi, address: fixture.poolFor(fixture.base.questionId).questionLedger }
 		const factory = await owner.readContract({ ...pool, functionName: 'escalationGameFactory' })
-		// The factory creates its proof verifier first, then the two carriers.
-		const carriers = [2n, 3n].map(nonce => getCreateAddress({ from: factory, nonce }))
+		// The factory's base constructor creates the two carriers first, then its proof verifier.
+		const carriers = [1n, 2n].map(nonce => getCreateAddress({ from: factory, nonce }))
 		let carried = 0
 		for (const address of carriers) {
 			const code = await owner.getBytecode({ address })

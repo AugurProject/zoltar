@@ -303,7 +303,7 @@ describe('Contract Test Suite', () => {
 		await createQuestion(client, questionData, outcomes)
 		const questionId = getQuestionId(questionData, outcomes)
 
-		await assert.rejects(forkUniverse(client, missingUniverseId, questionId), /Universe REP token missing/)
+		await assert.rejects(forkUniverse(client, missingUniverseId, questionId), /Unknown universe/)
 
 		const universeData = await getUniverseData(client, missingUniverseId)
 		assert.strictEqual(universeData.forkTime, 0n, 'missing universe should remain unforked')
@@ -391,7 +391,7 @@ describe('Contract Test Suite', () => {
 		const credit = await getMigrationRepBalanceAttoRep(client, GENESIS_UNIVERSE, client.account.address)
 		const walletBalance = await getERC20Balance(client, genesisRep, client.account.address)
 
-		await assert.rejects(addRepToMigrationBalance(client, GENESIS_UNIVERSE, supply + 1n), /Migration exceeds theoretical supply/)
+		await assert.rejects(addRepToMigrationBalance(client, GENESIS_UNIVERSE, supply + 1n), /arithmetic underflow or overflow/)
 		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, GENESIS_UNIVERSE), supply)
 		assert.strictEqual(await getMigrationRepBalanceAttoRep(client, GENESIS_UNIVERSE, client.account.address), credit)
 		assert.strictEqual(await getERC20Balance(client, genesisRep, client.account.address), walletBalance)

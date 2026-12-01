@@ -140,8 +140,8 @@ export function getBootstrapDescendantAddresses(profile: NetworkProfile = getRun
 	return {
 		sharedPoolPriceFeedCreationCodeFirstChunk: getCreateAddress({ from: infrastructure.sharedPoolPriceFeedDeploymentWorker, nonce: 1n }),
 		sharedPoolPriceFeedCreationCodeSecondChunk: getCreateAddress({ from: infrastructure.sharedPoolPriceFeedDeploymentWorker, nonce: 2n }),
-		escalationGameCreationCodePartOne: getCreateAddress({ from: infrastructure.escalationGameFactory, nonce: 2n }),
-		escalationGameCreationCodePartTwo: getCreateAddress({ from: infrastructure.escalationGameFactory, nonce: 3n }),
+		escalationGameCreationCodePartOne: getCreateAddress({ from: infrastructure.escalationGameFactory, nonce: 1n }),
+		escalationGameCreationCodePartTwo: getCreateAddress({ from: infrastructure.escalationGameFactory, nonce: 2n }),
 		escalationGameProofVerifier: infrastructure.escalationGameProofVerifier,
 		questionLedgerDeployer,
 		questionLedgerCreationCodeFirstChunk: getCreateAddress({ from: questionLedgerDeployer, nonce: 1n }),

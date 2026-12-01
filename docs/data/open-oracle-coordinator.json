@@ -86,7 +86,7 @@
 		"aggregateExposureAttoEth": "aggregateExposureAttoEth()",
 		"collateralToken": "collateralToken()",
 		"conservativePrice": "conservativePrice()",
-		"createReportEscrow": "createReportEscrow(address,address,uint256,uint256,uint256,uint256,uint32)",
+		"createReportEscrow": "createReportEscrow(address,uint256,uint256,uint256,uint256,uint32)",
 		"disputeDelay": "disputeDelay()",
 		"escalationHaltMultiplierBps": "escalationHaltMultiplierBps()",
 		"feePercentage": "feePercentage()",

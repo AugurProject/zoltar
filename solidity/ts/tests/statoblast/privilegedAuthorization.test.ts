@@ -245,14 +245,6 @@ describe('Statoblast: privileged authorization matrix', () => {
 				}),
 			},
 			{
-				name: 'creditClaimOwners',
-				data: encodeFunctionData({
-					abi: statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate.abi,
-					functionName: 'creditClaimOwners',
-					args: [attacker.account.address, 1n],
-				}),
-			},
-			{
 				name: 'creditExternalClaimOwners',
 				data: encodeFunctionData({
 					abi: statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate.abi,
