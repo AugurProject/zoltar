@@ -44,7 +44,7 @@ interface ISecurityPoolForkServices {
 	function onPremiumChoice(uint248 source, uint248 child, uint256 branchChosenK, uint256 totalSourceK) external;
 	function createPremiumChild(uint248 source, uint248 child) external;
 	function checkpointPreparationPremium(uint248 child) external;
-	function recoverPremiumCash(uint248 source, uint256 questionId, uint256 shares, address recipient) external returns (uint256);
+	function recoverPremiumCash(uint248 source, uint256 questionId, uint256 shares, uint256 supply, address recipient) external returns (uint256);
 }
 
 interface ISecurityPoolRecoveryShares {
@@ -215,13 +215,12 @@ contract SecurityPoolForkCoordinator {
 		require(clocks[universeId].ready, 'Prepare source branch first');
 		SecurityPoolCapitalLedger capital = securityPool.capitalLedger(universeId);
 		capital.freeze();
-		(fork.cash, fork.units) = securityPool.settlement().sealUniverse(universeId, _securityPoolTimeAt(universeId, forkTime));
+		(fork.cash, fork.units, fork.recoveryAttoRep) = securityPool.settlement().sealUniverse(universeId, _securityPoolTimeAt(universeId, forkTime));
 		capital.synchronizeDemand(fork.cash);
 		ISecurityPoolForkServices(securityPool.services()).freezePremiumUniverse(universeId);
 		securityPool.reporters().freezeFork(universeId);
 		fork.backing = capital.frozenBackingAttoRep();
 		fork.commitment = capital.frozenCommitmentAttoEth();
-		(, , , fork.recoveryAttoRep) = securityPool.settlement().universes(universeId);
 		fork.frozen = true;
 		// Capital.freeze checkpoints every pre-fork earned fee before weights freeze.
 		emit ForkFrozen(universeId, fork.backing, fork.cash, fork.units, fork.recoveryAttoRep);
@@ -431,7 +430,7 @@ contract SecurityPoolForkCoordinator {
 		IQuestionLedger pool = securityPool.getQuestionLedger(questionId, source);
 		ISecurityPoolRecoveryShares(address(pool.shareToken())).consumeSecurityPoolRecoveryCompleteSets(source, msg.sender, shares);
 		cash = _recordRecovery(source, questionId, question, shares);
-		uint256 premiumCash = ISecurityPoolForkServices(securityPool.services()).recoverPremiumCash(source, questionId, shares, msg.sender);
+		uint256 premiumCash = ISecurityPoolForkServices(securityPool.services()).recoverPremiumCash(source, questionId, shares, question.outcomeSupplyAttoShares, msg.sender);
 		Collateral.send(ICollateralConfig(address(securityPool)).collateralToken(), msg.sender, cash);
 		emit NeutralCashRecovered(source, questionId, msg.sender, shares, cash);
 		// Premium cash is transferred by Services; include it only after paying the settlement subtotal.

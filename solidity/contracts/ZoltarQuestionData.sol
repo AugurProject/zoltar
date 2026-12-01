@@ -65,28 +65,21 @@ contract ZoltarQuestionData {
 	/// @dev An allow-list bounds validation and excludes invisible, malformed and confusable Unicode.
 	function _validatedOutcomeLabelHash(bytes memory label) private pure returns (bytes32) {
 		require(label.length != 0 && label.length <= 64, 'Outcome label must use 1-64 printable ASCII characters with single interior spaces');
+		// Interior spaces remain significant for uniqueness, but not for reserved protocol names.
+		bytes memory withoutSpaces = new bytes(label.length);
+		uint256 withoutSpacesLength;
 		for (uint256 i; i < label.length; i++) {
 			uint8 character = uint8(label[i]);
 			require(character >= 0x20 && character <= 0x7e && (character != 0x20 || (i != 0 && i + 1 < label.length && label[i - 1] != 0x20)), 'Outcome label must use 1-64 printable ASCII characters with single interior spaces');
 			if (character >= 65 && character <= 90) label[i] = bytes1(character + 32);
+			if (character != 0x20) withoutSpaces[withoutSpacesLength++] = label[i];
 		}
-		require(!_isReservedOutcomeLabel(label), 'Reserved protocol outcome label');
+		assembly ('memory-safe') {
+			mstore(withoutSpaces, withoutSpacesLength)
+		}
+		bytes32 reservedHash = keccak256(withoutSpaces);
+		require(reservedHash != keccak256('invalid') && reservedHash != keccak256('malformed'), 'Reserved protocol outcome label');
 		return keccak256(label);
-	}
-
-	function _isReservedOutcomeLabel(bytes memory label) private pure returns (bool) {
-		bytes memory normalized = new bytes(label.length);
-		uint256 length;
-		// The caller has validated and lowercased printable ASCII. Interior spaces
-		// remain significant for uniqueness, but not for reserved protocol names.
-		for (uint256 i; i < label.length; i++) {
-			if (label[i] != 0x20) normalized[length++] = label[i];
-		}
-		assembly {
-			mstore(normalized, length)
-		}
-		bytes32 hash = keccak256(normalized);
-		return hash == keccak256('invalid') || hash == keccak256('malformed');
 	}
 
 	function getQuestionCount() external view returns (uint256) {

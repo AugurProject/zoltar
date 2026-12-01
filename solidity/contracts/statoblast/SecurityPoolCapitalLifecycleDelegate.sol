@@ -4,7 +4,7 @@ pragma solidity 0.8.35;
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 import { OraclePriceMath } from './OraclePriceMath.sol';
 
-import { SecurityPoolCapitalState, ICapitalHost } from './SecurityPoolCapitalState.sol';
+import { SecurityPoolCapitalDelegate, ICapitalHost } from './SecurityPoolCapitalState.sol';
 import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from './SecurityPoolCommitmentIndex.sol';
 import { ICapitalPriceExposure, ICapitalLedgerAccounting } from './interfaces/ICapitalAccounting.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
@@ -18,18 +18,11 @@ interface ICapitalSettlementRepairRoot {
 /// @notice Owner registration and bounded fork choices in the custody ledger's context.
 /// @dev Direct mutations are rejected. Ledger
 /// wrappers guard owner authorization and authenticate fork accounting callers.
-contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalState {
+contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 	using SafeERC20Ops for IERC20;
 	struct TakeoverPlan {
-		uint256 remainingCommitmentAttoEth;
-		uint256 remainingPrincipalAttoRep;
 		uint256 receivedPrincipalAttoRep;
 		uint256 remainingMaxPrice;
-	}
-	address public immutable implementation = address(this);
-	modifier onlyDelegateCall() {
-		require(address(this) != implementation, 'Only capital delegatecall');
-		_;
 	}
 
 	/// @dev The ledger validates the floor and checkpoints old-price income first.
@@ -195,7 +188,7 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalState {
 		uint256 requiredReceiverPrincipalAttoRep = _requiredRep(existing.commitment + commitment, _target(receiver), securityMultiplierBps);
 		require(existing.rep + receiverFreePrincipalAttoRep + takeoverReward >= requiredReceiverPrincipalAttoRep, 'Receiver collateral insufficient');
 		require(existing.commitment + commitment >= minimumCommitmentAttoEth, 'Receiver commitment below minimum');
-		TakeoverPlan memory plan = TakeoverPlan({remainingCommitmentAttoEth: source.commitment - commitment, remainingPrincipalAttoRep: source.rep - debit, receivedPrincipalAttoRep: receiverFreePrincipalAttoRep + takeoverReward, remainingMaxPrice: maximumHealthyPriceOf(source.rep - debit, source.commitment - commitment, securityMultiplierBps)});
+		TakeoverPlan memory plan = TakeoverPlan({receivedPrincipalAttoRep: receiverFreePrincipalAttoRep + takeoverReward, remainingMaxPrice: maximumHealthyPriceOf(source.rep - debit, source.commitment - commitment, securityMultiplierBps)});
 		if (enforceBounds) {
 			require(existing.rep + plan.receivedPrincipalAttoRep <= bounds.maximumOwnerPrincipal, 'Takeover owner principal exceeds limit');
 			require(existing.commitment + commitment <= bounds.maximumOwnerCommitment, 'Takeover owner commitment exceeds limit');

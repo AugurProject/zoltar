@@ -141,13 +141,11 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 	}
 
 	function initializeWithCollateral(ITwoWayConstantProductPair pair, uint256 cash, uint256 probability, uint256 maxYes, uint256 maxNo, uint256 minYes, uint256 minNo, uint256 minimum, address recipient, uint256 deadline, uint256 budget) external validTokenBudget(budget) nonReentrant returns (LiquidityResult memory) {
-		_validatePair(pair);
 		return
 			_provideLiquidity(pair, LiquidityRequest({cash: cash, conditionalYesBps: probability, maxYes: maxYes, maxNo: maxNo, minYes: minYes, minNo: minNo, minimumLiquidity: minimum, recipient: recipient, deadline: deadline}), Funding(FundingMode.CollateralToken, budget));
 	}
 
 	function addLiquidityWithCollateral(ITwoWayConstantProductPair pair, uint256 cash, uint256 maxYes, uint256 maxNo, uint256 minimum, address recipient, uint256 deadline, uint256 budget) external validTokenBudget(budget) nonReentrant returns (LiquidityResult memory) {
-		_validatePair(pair);
 		return
 			_provideLiquidity(pair, LiquidityRequest({cash: cash, conditionalYesBps: 0, maxYes: maxYes, maxNo: maxNo, minYes: 0, minNo: 0, minimumLiquidity: minimum, recipient: recipient, deadline: deadline}), Funding(FundingMode.CollateralToken, budget));
 	}
@@ -183,12 +181,10 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 	}
 
 	function initializeWithEth(ITwoWayConstantProductPair pair, uint256 mintAttoEth, uint256 conditionalYesBpsValue, uint256 maxYesUsed, uint256 maxNoUsed, uint256 minYesUsed, uint256 minNoUsed, uint256 minLiquidity, address recipient, uint256 deadline) public payable nonReentrant returns (LiquidityResult memory result) {
-		_validatePair(pair);
 		result = _provideLiquidity(pair, LiquidityRequest({cash: mintAttoEth, conditionalYesBps: conditionalYesBpsValue, maxYes: maxYesUsed, maxNo: maxNoUsed, minYes: minYesUsed, minNo: minNoUsed, minimumLiquidity: minLiquidity, recipient: recipient, deadline: deadline}), Funding(FundingMode.NativeEth, msg.value));
 	}
 
 	function addLiquidityWithEth(ITwoWayConstantProductPair pair, uint256 mintAttoEth, uint256 maxYesUsed, uint256 maxNoUsed, uint256 minLiquidity, address recipient, uint256 deadline) public payable nonReentrant returns (LiquidityResult memory result) {
-		_validatePair(pair);
 		result = _provideLiquidity(pair, LiquidityRequest({cash: mintAttoEth, conditionalYesBps: 0, maxYes: maxYesUsed, maxNo: maxNoUsed, minYes: 0, minNo: 0, minimumLiquidity: minLiquidity, recipient: recipient, deadline: deadline}), Funding(FundingMode.NativeEth, msg.value));
 	}
 
@@ -242,7 +238,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 	function _exitReceivedPosition(ReceiveContext memory context, address owner, uint256[] calldata ids, uint256[] calldata values) private {
 		bool longYes = _isDirectionalOutcome(context.request.longOutcome);
 		uint256 longTokenId = longYes ? context.yesTokenId : context.noTokenId;
-		require(ids.length == 2 && values.length == 2, 'Exit share count');
+		require(ids.length == 2, 'Exit share count');
 		require(ids[0] == context.invalidTokenId && ids[1] == longTokenId, 'Exit share IDs');
 		require(values[0] == context.request.completeSetShares && values[1] == context.request.maxLongSharesIn, 'Exit share amounts');
 		(uint256 swapInput, ) = context.request.pair.quoteExactOutput(longYes, context.request.completeSetShares);
@@ -262,7 +258,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 	}
 
 	function _redeemReceivedCompleteSet(ReceiveContext memory context, uint256[] calldata ids, uint256[] calldata values) private {
-		require(ids.length == 3 && values.length == 3, 'Complete set share count');
+		require(ids.length == 3, 'Complete set share count');
 		require(ids[0] == context.invalidTokenId && ids[1] == context.yesTokenId && ids[2] == context.noTokenId, 'Complete set IDs');
 		require(values[0] == context.request.completeSetShares && values[1] == context.request.completeSetShares && values[2] == context.request.completeSetShares, 'Complete set amounts');
 		require(context.request.maxLongSharesIn == 0 && context.request.longOutcome == BinaryOutcomes.BinaryOutcome.None, 'Unexpected redeem fields');
@@ -354,6 +350,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 	/// @dev An empty pair requires a nonzero requested conditional YES price.
 	/// An initialized pair adds complete sets proportionally at the pair's own price.
 	function _provideLiquidity(ITwoWayConstantProductPair pair, LiquidityRequest memory request, Funding memory funding) private returns (LiquidityResult memory result) {
+		_validatePair(pair);
 		require(request.recipient != address(0) && request.recipient != address(this), 'Invalid recipient');
 		IQuestionLedger pool = pair.questionLedger();
 		(uint256 startInvalid, uint256 startYes, uint256 startNo) = _beginShareOperation(pool);

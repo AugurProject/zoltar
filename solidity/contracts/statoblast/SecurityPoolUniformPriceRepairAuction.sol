@@ -153,13 +153,9 @@ contract SecurityPoolUniformPriceRepairAuction {
 
 	/// @notice Highest grid-aligned limit that a new bid can enter at this block.
 	/// Inclusive demand gives every existing equal-price bid its submission priority.
+	/// `closesAt` is zero until the auction starts, and finalization needs it passed.
 	function maximumAdmissibleBidAttoRepPerLot() external view returns (uint256) {
-		if (
-			!initialized ||
-			finalized ||
-			block.timestamp >= closesAt ||
-			lotAttoEth > type(uint128).max - depositedAttoEth
-		) return 0;
+		if (block.timestamp >= closesAt || lotAttoEth > type(uint128).max - depositedAttoEth) return 0;
 		uint256 low;
 		uint256 high = maximumBidAttoRepPerLot / repGrid;
 		while (low < high) {
@@ -211,7 +207,8 @@ contract SecurityPoolUniformPriceRepairAuction {
 	/// so neither clearing nor lazy fee ownership needs a deletion or a scan.
 	function earlyRefundAttoEth(uint256 bidId) public view returns (uint256) {
 		Bid storage bid = bids[bidId];
-		if (!initialized || finalized || bid.bidder == address(0) || bid.settled) return 0;
+		// Only a started auction records bidders.
+		if (finalized || bid.bidder == address(0) || bid.settled) return 0;
 		uint256 capacity = Math.min(targetLots, inventoryAttoRep / bid.minimumAttoRepPerLot);
 		if (_bidPrefix(bidId) < capacity) return 0;
 		return bid.lots * lotAttoEth;

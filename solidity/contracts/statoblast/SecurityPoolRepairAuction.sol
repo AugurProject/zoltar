@@ -23,10 +23,6 @@ interface ICollateralRepairAuctionSecurityPool {
 	function oracleExposure(uint248 universeId) external view returns (uint256);
 }
 
-interface IRepairAuctionCapitalBidders {
-	function registerRepairAuctionBidder(address bidder) external;
-}
-
 interface ICollateralRepairAuctionPriceFeed {
 	function conservativePrice() external view returns (uint256);
 	function priceValidUntil() external view returns (uint256);
@@ -139,7 +135,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		require(minimumAttoRepPerLot >= minimumCollateralAttoRepPerLot, 'Auction bid does not back its lots');
 		Collateral.pull(collateralToken, msg.sender, address(engine), lots * lotAttoEth);
 		bidId = engine.submitBid(msg.sender, lots, minimumAttoRepPerLot);
-		IRepairAuctionCapitalBidders(address(capital)).registerRepairAuctionBidder(msg.sender);
+		capital.registerRepairAuctionBidder(msg.sender);
 	}
 
 	/// @notice Closing never requires a bidder transaction. The quote is tested

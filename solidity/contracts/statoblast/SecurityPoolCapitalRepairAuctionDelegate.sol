@@ -2,7 +2,7 @@
 pragma solidity 0.8.35;
 
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
-import { SecurityPoolCapitalState, ICapitalRepairAuctions, ICapitalHost } from './SecurityPoolCapitalState.sol';
+import { SecurityPoolCapitalDelegate, ICapitalRepairAuctions, ICapitalHost } from './SecurityPoolCapitalState.sol';
 import { ISecurityPoolRepairAuctionCapital } from './interfaces/ISecurityPoolRepairAuctionCapital.sol';
 import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from './SecurityPoolCommitmentIndex.sol';
 
@@ -10,15 +10,9 @@ import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from './SecurityPo
 /// lots. Each bid is claimed on its own: its winning lots join the bidder's
 /// account and the bidder's unclaimed-bid count falls. No path loops over a
 /// bidder's bids, so a bidder may place any number of them.
-contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
-	address public immutable implementation = address(this);
+contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate {
 	event RepairAuctionCohortInstalled(address indexed adapter, uint96 indexed positionId, uint256 lots, uint256 repPerLot, uint256 commitmentPerLot);
 	event RepairAuctionBidMaterialized(uint256 indexed bidId, address indexed bidder, uint96 indexed positionId, uint256 principal, uint256 commitment);
-
-	modifier onlyDelegateCall() {
-		require(address(this) != implementation, 'Only capital delegatecall');
-		_;
-	}
 
 	function install(address adapter, uint256 lots, uint256 repPerLot, uint256 commitmentPerLot) external onlyDelegateCall {
 		require(importing && address(repairAuctionCohort.adapter) == address(0), 'Auction cohort installation unavailable');

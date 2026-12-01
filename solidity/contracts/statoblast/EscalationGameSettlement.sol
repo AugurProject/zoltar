@@ -93,7 +93,6 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 		uint8 outcomeIndex = uint8(outcome);
 		OutcomeState storage state = outcomeState[outcomeIndex];
 		uint256 iterateUntil = Pagination.sliceEnd(startIndex, numberOfEntries, state.localNodeIds.length);
-		if (iterateUntil <= startIndex) return new Deposit[](0);
 		returnDeposits = new Deposit[](iterateUntil - startIndex);
 		for (uint256 index = startIndex; index < iterateUntil; index++) {
 			Node storage node = nodes[state.localNodeIds[index]];

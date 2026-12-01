@@ -370,21 +370,19 @@ contract SecurityPool is ISecurityPoolSettlement {
 	function refreshQuestionSettlement() external returns (uint256, uint256, uint48) {
 		return services.checkpointQuestionSettlement(_pool(msg.sender), true);
 	}
+	/// @dev Settlement registers exactly the ledgers this pool registers and rejects any other address.
 	function quoteQuestionSettlement(address pool, uint256 shares) external view returns (uint256) {
-		uint248 universeId = _pool(pool).universeId();
-		return settlement.quoteRedemptionAt(pool, shares, securityPoolTime(universeId));
+		return settlement.quoteRedemptionAt(pool, shares);
 	}
 	function quoteQuestionRecoveryRep(address pool, uint256 shares) external view returns (uint256) {
-		_pool(pool);
 		return settlement.quoteRecoveryRep(pool, shares);
 	}
 	function quoteQuestionMint(address pool, uint256 cash) external view returns (uint256) {
-		_pool(pool);
 		return settlement.quoteMint(pool, cash);
 	}
 	function onSharedPriceAccepted(uint248 universeId, uint256 price, uint48 validUntil) external {
+		// The canonical feed rejects every report while reporting is closed, in this same call.
 		require(msg.sender == factory.sharedPriceFeeds(address(this), universeId), 'Only canonical shared feed');
-		require(ISecurityPoolForkCoordinator(forkController).isPriceReportingOpen(universeId), 'Security pool reporting window closed');
 		capitalLedger[universeId].acceptPrice(price, validUntil);
 		if (ISecurityPoolForkCoordinator(forkController).isReady(universeId)) services.activateFees(universeId);
 	}
@@ -426,7 +424,7 @@ contract SecurityPool is ISecurityPoolSettlement {
 	}
 	function _createCapital(uint248 universeId) private returns (SecurityPoolCapitalLedger capital) {
 		capital = deployers.capital.create(capitalImplementation, universeId);
-		capital.initialize(deployers.commitments.create(address(capital)), ICapitalFeeStreams(address(deployers.fees.create(address(capital), CheckedCast.toUint48(block.timestamp), rewardVestingSeconds))), forkController, address(services));
+		capital.initialize(deployers.commitments.create(address(capital)), ICapitalFeeStreams(address(deployers.fees.create(address(capital), rewardVestingSeconds))), forkController, address(services));
 		capitalLedger[universeId] = capital;
 		emit UniversePrepared(universeId, address(capital));
 	}

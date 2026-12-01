@@ -61,7 +61,6 @@ contract Zoltar {
 		uint256 genesisSupply = _genesisReputationToken.getTotalTheoreticalSupply();
 		require(genesisSupply != 0, 'Genesis REP missing supply: theoretical supply must be non-zero');
 		require(genesisSupply <= Constants.MAX_ATTO_REP, 'Genesis REP exceeds maximum supply');
-		frozenGenesisTheoreticalSupply = genesisSupply;
 		emit UniverseInitialized(0, 0, 0, 0, ReputationToken(address(_genesisReputationToken)), 0, genesisSupply);
 	}
 
@@ -172,8 +171,8 @@ contract Zoltar {
 		// Genesis is using REPv2 which we cannot actually burn
 		if (address(reputationToken) == address(genesisReputationToken)) {
 			IERC20(address(reputationToken)).safeTransferFrom(migrator, Constants.BURN_ADDRESS, amountAttoRep);
-			burnedGenesisAttoRep += amountAttoRep;
 			if (universes[0].forkTime != 0) frozenGenesisTheoreticalSupply -= amountAttoRep;
+			else burnedGenesisAttoRep += amountAttoRep;
 		} else {
 			ReputationToken(address(reputationToken)).burn(migrator, amountAttoRep);
 		}

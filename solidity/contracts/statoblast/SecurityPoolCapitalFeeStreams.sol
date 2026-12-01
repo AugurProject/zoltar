@@ -37,14 +37,13 @@ contract SecurityPoolCapitalFeeStreams {
 		return SecurityPoolBoundClones.boundAddress();
 	}
 	/// @dev The deployer initializes each fresh clone once, in the transaction that creates it,
-	/// so every later capital-ledger call sees an initialized clone.
-	function initialize(uint48 timestamp, uint48 vestingDuration) external {
+	/// so every later capital-ledger call sees an initialized clone. Fees accrue from creation.
+	function initialize(uint48 vestingDuration) external {
 		require(msg.sender == initializer, 'Only fee streams deployer');
 		require(capitalLedger() != address(0), 'Invalid fee authority');
-		require(timestamp <= block.timestamp, 'Future fee checkpoint');
 		require(vestingDuration != 0, 'Invalid fee duration');
 		rewardDuration = vestingDuration;
-		releasedThrough = timestamp;
+		releasedThrough = CheckedCast.toUint48(block.timestamp);
 	}
 
 	modifier onlyCapitalLedger() {

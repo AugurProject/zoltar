@@ -68,7 +68,7 @@ contract QuestionLedgerDelegate is QuestionLedgerStorage {
 		require(custody != address(0) && securityPoolCustody == address(0), 'Custody already bound');
 		securityPoolCustody = custody;
 		securityPoolAccounting = ISecurityPoolAccounting(msg.sender);
-		pool.refreshSecurityPoolFees();
+		_synchronizeSettlement(true);
 	}
 
 	function creditEscalationSurplus(uint256 amountAttoRep) external {
@@ -140,7 +140,7 @@ contract QuestionLedgerDelegate is QuestionLedgerStorage {
 		if (escalationGame.forkResumedAt() == 0) return;
 		awaitingForkContinuation = false;
 		emit AwaitingForkContinuationSet(false);
-		IQuestionLedger(payable(address(this))).refreshSecurityPoolFees();
+		_synchronizeSettlement(true);
 	}
 
 	/// @notice Pool delegatecall target: burns `redeemer`'s winning shares and returns the settlement collateral owed.

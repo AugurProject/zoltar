@@ -351,12 +351,6 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		state.inheritedUnresolvedTotalAttoRep -= amountAttoRep;
 	}
 
-	/// @notice Game delegatecall target: reduces `bundleId`'s local unresolved principal on `outcomeIndex` by `amountAttoRep`.
-	function consumeUnresolvedRepForClaimOwners(address bundleId, uint8 outcomeIndex, uint256 amountAttoRep) external {
-		require(localUnresolvedPrincipalByVault[bundleId][outcomeIndex] >= amountAttoRep, 'Claim accounting remainder');
-		localUnresolvedPrincipalByVault[bundleId][outcomeIndex] -= amountAttoRep;
-	}
-
 	/// @notice Game delegatecall target: pays a carried-deposit claim to `bundleId` and releases the consumed fork-carry dispute stake.
 	function creditExternalClaimOwners(address bundleId, uint256 amountAttoRep, uint256 burnAmountAttoRep) external {
 		uint256 backingConsumed = amountAttoRep + (winnerHaircutPaidByFork ? 0 : burnAmountAttoRep);

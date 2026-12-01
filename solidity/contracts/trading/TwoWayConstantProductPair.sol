@@ -11,6 +11,7 @@ import { ITradingShareToken } from './interfaces/ITradingShareToken.sol';
 import { ITwoWayConstantProductPair } from './interfaces/ITwoWayConstantProductPair.sol';
 import { TradingLiquidityToken } from './TradingLiquidityToken.sol';
 import { TwoWayConstantProductMath } from './TwoWayConstantProductMath.sol';
+import { TokenId } from '../statoblast/tokens/TokenId.sol';
 
 contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 	uint256 public constant MINIMUM_LIQUIDITY = 1_000;
@@ -47,22 +48,22 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 		_;
 	}
 
-	constructor(address _factory, IQuestionLedger _questionLedger, uint256 _feeBps, address predeploymentShareSink) {
-		factory = _factory;
+	constructor(IQuestionLedger _questionLedger, uint256 _feeBps, address predeploymentShareSink) {
+		factory = msg.sender;
 		questionLedger = _questionLedger;
 		shareToken = ITradingShareToken(address(_questionLedger.shareToken()));
 		universeId = _questionLedger.universeId();
 		questionId = _questionLedger.questionId();
-		invalidTokenId = shareToken.getTokenId(universeId, BinaryOutcomes.BinaryOutcome.Invalid);
-		yesTokenId = shareToken.getTokenId(universeId, BinaryOutcomes.BinaryOutcome.Yes);
-		noTokenId = shareToken.getTokenId(universeId, BinaryOutcomes.BinaryOutcome.No);
+		invalidTokenId = TokenId.getTokenId(universeId, BinaryOutcomes.BinaryOutcome.Invalid);
+		yesTokenId = TokenId.getTokenId(universeId, BinaryOutcomes.BinaryOutcome.Yes);
+		noTokenId = TokenId.getTokenId(universeId, BinaryOutcomes.BinaryOutcome.No);
 		feeBps = _feeBps;
 		_quarantinePredeploymentShares(predeploymentShareSink);
 	}
 
 	function _quarantinePredeploymentShares(address sink) private {
 		uint256 invalidAmount = shareToken.balanceOf(address(this), invalidTokenId);
-		(uint256 yesAmount, uint256 noAmount) = _effectiveReserves();
+		(uint256 yesAmount, uint256 noAmount) = getReserves();
 		if (invalidAmount == 0 && yesAmount == 0 && noAmount == 0) return;
 		uint256[] memory ids = new uint256[](3);
 		uint256[] memory amounts = new uint256[](3);
@@ -78,8 +79,8 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 
 	/// @dev Every share inflow passes `onERC1155Received`, which rejects INVALID, so the
 	/// whole YES and NO balances are the effective reserves.
-	function getReserves() external view returns (uint256, uint256) {
-		return _effectiveReserves();
+	function getReserves() public view returns (uint256, uint256) {
+		return (shareToken.balanceOf(address(this), yesTokenId), shareToken.balanceOf(address(this), noTokenId));
 	}
 
 	function tradingStatus() public view returns (ITwoWayConstantProductPair.TradingStatus status) {
@@ -120,7 +121,7 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 
 	function addLiquidity(uint256 maxYes, uint256 maxNo, uint256 minLiquidity, address recipient, uint256 deadline) external nonReentrant beforeDeadline(deadline) returns (uint256 yesUsed, uint256 noUsed, uint256 liquidity) {
 		_requireLifecycleOpen(true);
-		(uint256 yesReserve, uint256 noReserve) = _effectiveReserves();
+		(uint256 yesReserve, uint256 noReserve) = getReserves();
 		(yesUsed, noUsed) = TwoWayConstantProductMath.proportionalDeposit(yesReserve, noReserve, maxYes, maxNo);
 		require(yesUsed > 0 && noUsed > 0, 'Liquidity rounds to zero');
 		uint256 yesLiquidity = Math.mulDiv(yesUsed, totalSupply(), yesReserve);
@@ -137,7 +138,7 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 	function removeLiquidity(uint256 liquidity, uint256 minYes, uint256 minNo, address recipient, uint256 deadline) external nonReentrant beforeDeadline(deadline) returns (uint256 yesOut, uint256 noOut) {
 		require(recipient != address(this), 'Recipient is pair');
 		require(liquidity > 0, 'Liquidity is zero');
-		(uint256 yesReserve, uint256 noReserve) = _effectiveReserves();
+		(uint256 yesReserve, uint256 noReserve) = getReserves();
 		yesOut = Math.mulDiv(yesReserve, liquidity, totalSupply());
 		noOut = Math.mulDiv(noReserve, liquidity, totalSupply());
 		require(yesOut >= minYes && noOut >= minNo, 'Liquidity slippage');
@@ -172,7 +173,7 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 	function _swap(bool yesForNo, bool exactOutput, uint256 amount, address recipient) private returns (uint256 quoted, uint256 feeAmount) {
 		require(recipient != address(this), 'Recipient is pair');
 		_requireLifecycleOpen(true);
-		(uint256 yesReserve, uint256 noReserve) = _effectiveReserves();
+		(uint256 yesReserve, uint256 noReserve) = getReserves();
 		(quoted, feeAmount) = _quote(yesReserve, noReserve, yesForNo, exactOutput, amount);
 		(uint256 amountIn, uint256 amountOut) = exactOutput ? (quoted, amount) : (amount, quoted);
 		uint256 tokenIn = yesForNo ? yesTokenId : noTokenId;
@@ -185,17 +186,17 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 
 	function sync() external nonReentrant {
 		require(totalSupply() > 0, 'Uninitialized');
-		(uint256 yesReserve, uint256 noReserve) = _effectiveReserves();
+		(uint256 yesReserve, uint256 noReserve) = getReserves();
 		emit Sync(yesReserve, noReserve);
 	}
 
 	function quoteExactInput(bool yesForNo, uint256 amountIn) external view returns (uint256 amountOut, uint256 feeAmount) {
-		(uint256 yesReserve, uint256 noReserve) = _effectiveReserves();
+		(uint256 yesReserve, uint256 noReserve) = getReserves();
 		return _quote(yesReserve, noReserve, yesForNo, false, amountIn);
 	}
 
 	function quoteExactOutput(bool yesForNo, uint256 amountOut) external view returns (uint256 amountIn, uint256 feeAmount) {
-		(uint256 yesReserve, uint256 noReserve) = _effectiveReserves();
+		(uint256 yesReserve, uint256 noReserve) = getReserves();
 		return _quote(yesReserve, noReserve, yesForNo, true, amountOut);
 	}
 
@@ -239,12 +240,8 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 		require(status != ITwoWayConstantProductPair.TradingStatus.QuestionResolved, 'Question resolved');
 	}
 
-	function _effectiveReserves() private view returns (uint256 effectiveYes, uint256 effectiveNo) {
-		return (shareToken.balanceOf(address(this), yesTokenId), shareToken.balanceOf(address(this), noTokenId));
-	}
-
 	function _checkReserves(uint256 minimumYes, uint256 minimumNo) private returns (uint256 yesBalance, uint256 noBalance) {
-		(yesBalance, noBalance) = _effectiveReserves();
+		(yesBalance, noBalance) = getReserves();
 		require(yesBalance >= minimumYes && noBalance >= minimumNo, 'Balance below expected');
 		emit Sync(yesBalance, noBalance);
 	}

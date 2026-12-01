@@ -133,7 +133,7 @@ contract SecurityPoolSettlement {
 		(cashAttoEth, , recoveryAttoRep) = ledger.redeem(bookId, source.questionId, shares, timestamp);
 		snapshot = _snapshot(source, bookId, _collectFees(bookId));
 		_payRecoveryRep(source, recipient, recoveryAttoRep);
-		_sendCollateral(recipient, cashAttoEth);
+		Collateral.send(collateralToken, recipient, cashAttoEth);
 	}
 
 	/// @notice Reserve a mature ledger claim even if its native child pool has not been deployed.
@@ -188,14 +188,15 @@ contract SecurityPoolSettlement {
 	}
 
 	/// @dev Capital.freeze checkpoints every fee through the fork time before sealing, so none remain.
-	function sealUniverse(uint248 universeId, uint48 timestamp) external onlyForkAuthority nonReentrant returns (uint256 cashAttoEth, uint256 units) {
+	function sealUniverse(uint248 universeId, uint48 timestamp) external onlyForkAuthority nonReentrant returns (uint256 cashAttoEth, uint256 units, uint256 recoveryAttoRep) {
 		uint64 bookId = _bookId(universeId);
 		ledger.sealForFork(bookId, timestamp);
 		// Collecting fees changes only the fee escrow, never the book's cash.
 		(, cashAttoEth) = _collectFeesAndCash(bookId);
 		units = ledger.scaledUnits(bookId);
+		recoveryAttoRep = ledger.recoveryRep(bookId);
 		universes[universeId].availableForkCashAttoEth = cashAttoEth;
-		universes[universeId].availableForkRecoveryAttoRep = ledger.recoveryRep(bookId);
+		universes[universeId].availableForkRecoveryAttoRep = recoveryAttoRep;
 	}
 
 	/// @notice Fund one child's claim basket with assigned collateral and forfeited child REP.
@@ -228,12 +229,12 @@ contract SecurityPoolSettlement {
 	function withdrawForkRecoveryCash(uint248 universeId, uint256 cashAttoEth) external onlyForkAuthority nonReentrant {
 		require(cashAttoEth <= universes[universeId].availableForkCashAttoEth, 'Fork settlement cash insufficient');
 		universes[universeId].availableForkCashAttoEth -= cashAttoEth;
-		_sendCollateral(msg.sender, cashAttoEth);
+		Collateral.send(collateralToken, msg.sender, cashAttoEth);
 	}
 
 	/// @notice Migrate only live claim REP once; finalized source REP stays payable.
-	function withdrawForkRecoveryRep(uint248 universeId) external onlyForkAuthority nonReentrant returns (uint256 recoveryAttoRep) {
-		recoveryAttoRep = universes[universeId].availableForkRecoveryAttoRep;
+	function withdrawForkRecoveryRep(uint248 universeId) external onlyForkAuthority nonReentrant {
+		uint256 recoveryAttoRep = universes[universeId].availableForkRecoveryAttoRep;
 		universes[universeId].availableForkRecoveryAttoRep = 0;
 		if (recoveryAttoRep != 0) universes[universeId].recoveryToken.safeTransfer(msg.sender, recoveryAttoRep);
 	}
@@ -255,9 +256,11 @@ contract SecurityPoolSettlement {
 		(cashAttoEth, ) = ledger.quoteRedemption(bookId, source.questionId, shares);
 	}
 
-	function quoteRedemptionAt(address pool, uint256 shares, uint48 securityPoolTimestamp) external view returns (uint256 cashAttoEth) {
+	/// @notice Quote a redemption at the question's current security pool clock.
+	function quoteRedemptionAt(address pool, uint256 shares) external view returns (uint256 cashAttoEth) {
 		(QuestionSource memory source, uint64 bookId) = _question(pool);
 		ISecurityPoolForkAuthority root = ISecurityPoolForkAuthority(securityPool);
+		uint48 securityPoolTimestamp = root.securityPoolTime(source.universeId);
 		SecurityPoolCapitalLedger capital = root.capitalLedger(source.universeId);
 		uint48 through =
 			capital.importing()
@@ -355,7 +358,7 @@ contract SecurityPoolSettlement {
 		require(msg.sender == services, 'Only settlement services');
 		uint256 amount = pendingServiceFees;
 		pendingServiceFees = 0;
-		_sendCollateral(services, amount);
+		Collateral.send(collateralToken, services, amount);
 	}
 
 	/// @dev A registered question's universe has a book: registration requires one and a
@@ -369,11 +372,6 @@ contract SecurityPoolSettlement {
 	function _bookId(uint248 universeId) private view returns (uint64 bookId) {
 		bookId = universes[universeId].bookId;
 		require(bookId != 0, 'Unknown settlement universe');
-	}
-
-	function _sendCollateral(address recipient, uint256 cashAttoEth) private {
-		if (cashAttoEth == 0) return;
-		Collateral.send(collateralToken, recipient, cashAttoEth);
 	}
 
 	function _payRecoveryRep(QuestionSource memory source, address recipient, uint256 amount) private {

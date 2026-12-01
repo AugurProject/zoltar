@@ -32,7 +32,7 @@ contract TwoWayConstantProductFactory {
 		pair = getPair[pool];
 		if (address(pair) != address(0)) return pair;
 		bytes32 salt = keccak256(abi.encode(pool));
-		pair = ITwoWayConstantProductPair(address(new TwoWayConstantProductPair{salt: salt}(address(this), pool, feeBps, predeploymentShareSink)));
+		pair = ITwoWayConstantProductPair(address(new TwoWayConstantProductPair{salt: salt}(pool, feeBps, predeploymentShareSink)));
 		getPair[pool] = pair;
 		isPair[address(pair)] = true;
 		emit PairCreated(pool, pool.shareToken(), pool.universeId(), pair, feeBps);
@@ -40,7 +40,7 @@ contract TwoWayConstantProductFactory {
 
 	function predictPair(IQuestionLedger pool) external view returns (address predicted) {
 		bytes32 salt = keccak256(abi.encode(pool));
-		bytes32 initCodeHash = keccak256(abi.encodePacked(type(TwoWayConstantProductPair).creationCode, abi.encode(address(this), pool, feeBps, predeploymentShareSink)));
+		bytes32 initCodeHash = keccak256(abi.encodePacked(type(TwoWayConstantProductPair).creationCode, abi.encode(pool, feeBps, predeploymentShareSink)));
 		predicted = Create2Address.predict(address(this), salt, initCodeHash);
 	}
 

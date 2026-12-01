@@ -276,11 +276,6 @@ abstract contract SecurityPoolCommitmentTree {
 		while (depth != 0) _push(path[--depth]);
 	}
 
-	/// @dev The caller detaches the leaf first, so it has no ancestors.
-	function _close(uint256 leafId) internal {
-		nodes[leafId].retired = true;
-	}
-
 	function _preview(uint256 leafId) internal view returns (bool retired, uint256 ethFees, uint256 repFees) {
 		retired = nodes[leafId].retired;
 		uint256[MAX_DEPTH] memory path;

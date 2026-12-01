@@ -192,7 +192,7 @@ contract SecurityPoolForkHarness {
 	}
 	function _createCapital(uint248 u) private returns (SecurityPoolCapitalLedger capital) {
 		capital = capitalDeployer.create(capitalImplementation, u);
-		capital.initialize(indexDeployer.create(address(capital)), ICapitalFeeStreams(address(streamsDeployer.create(address(capital), uint48(block.timestamp), 1 days))), forkController, address(this));
+		capital.initialize(indexDeployer.create(address(capital)), ICapitalFeeStreams(address(streamsDeployer.create(address(capital), 1 days))), forkController, address(this));
 		capitalLedger[u] = capital;
 	}
 	function prepareForkChild(uint248 source, uint256 outcome) external returns (SecurityPoolCapitalLedger capital) {
@@ -241,16 +241,15 @@ contract SecurityPoolForkHarness {
 	function fundRecoveryPremium(uint256 questionId) external payable {
 		recoveryPremiumAttoEth[questionId] += msg.value;
 	}
-	function recoverPremiumCash(uint248 u, uint256 questionId, uint256 shares, address recipient) external returns (uint256 cash) {
+	function recoverPremiumCash(uint248, uint256 questionId, uint256 shares, uint256 supply, address recipient) external returns (uint256 cash) {
 		require(msg.sender == forkController, 'Only fork coordinator');
-		(SecurityPoolSettlementBook.Question memory question, ) = settlement.ledger().question(settlement.bookIds(u), questionId);
 		uint256 beforeShares = recoveredPremiumShares[questionId];
 		uint256 afterShares = beforeShares + shares;
-		require(afterShares <= question.outcomeSupplyAttoShares, 'Premium exceeds supply');
+		require(afterShares <= supply, 'Premium exceeds supply');
 		recoveredPremiumShares[questionId] = afterShares;
 		cash =
-			(recoveryPremiumAttoEth[questionId] * afterShares) / question.outcomeSupplyAttoShares -
-			(recoveryPremiumAttoEth[questionId] * beforeShares) / question.outcomeSupplyAttoShares;
+			(recoveryPremiumAttoEth[questionId] * afterShares) / supply -
+			(recoveryPremiumAttoEth[questionId] * beforeShares) / supply;
 		recoveredPremiumAttoEth[recipient] += cash;
 		if (cash != 0) {
 			(bool sent, ) = recipient.call{value: cash}('');
