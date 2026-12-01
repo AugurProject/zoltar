@@ -42,6 +42,7 @@ test('builds scanner metadata from source with verified compiler caches and vend
 			'solidity/contracts',
 			'solidity/ts/compile.ts',
 			'solidity/ts/contractProjects.ts',
+			'solidity/ts/nativeSolc.ts',
 			'solidity/.contract-hash.json',
 			'solidity/artifacts/Contracts.json',
 			'docs/mainnet-deployment-addresses.json',

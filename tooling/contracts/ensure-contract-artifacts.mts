@@ -19,7 +19,7 @@ const sharedFreshnessCachePath = path.join(sharedRoot, '.freshness-hash')
 const requiredContractArtifactRelativePaths = ['solidity/artifacts/Contracts.json', 'solidity/ts/types/contractArtifact.ts', 'ui/coreShared/ts/contractArtifact.ts', 'ui/statoblastShared/ts/contractArtifact.ts', 'ui/coreShared/ts/abis.ts']
 const requiredOutputs = requiredContractArtifactRelativePaths.map(relativePath => path.join(repositoryRoot, relativePath))
 // Project ownership (solidity/ts/contractProjects.ts) decides which contracts each generated export contains, so it is a producer input.
-const freshnessInputRelativePaths = ['bun.lock', 'solidity/package.json', 'solidity/tsconfig-compile.json', 'solidity/ts/abi/abis.ts', 'solidity/ts/compile.ts', 'solidity/ts/contractProjects.ts', 'tooling/ui/projectArtifacts.mts']
+const freshnessInputRelativePaths = ['bun.lock', 'solidity/package.json', 'solidity/tsconfig-compile.json', 'solidity/ts/abi/abis.ts', 'solidity/ts/compile.ts', 'solidity/ts/contractProjects.ts', 'solidity/ts/nativeSolc.ts', 'tooling/ui/projectArtifacts.mts']
 const freshnessInputs = freshnessInputRelativePaths.map(relativePath => path.join(repositoryRoot, relativePath))
 const sharedFreshnessInputs = [path.join(repositoryRoot, 'shared/tsconfig.base.json'), path.join(repositoryRoot, 'shared/tsconfig.strict.json'), ...sharedPackages.flatMap(entry => [path.join(repositoryRoot, entry.path, 'package.json'), path.join(repositoryRoot, entry.path, 'tsconfig.json')])]
 const unexpectedSharedSourceOutputSuffixes = ['.js', '.js.map', '.d.ts', '.d.ts.map']

@@ -48,6 +48,7 @@ COPY bots/open-oracle-arbitrager/src/contracts/artifacts.generated.ts ./bots/ope
 COPY solidity/contracts ./solidity/contracts
 COPY solidity/ts/compile.ts ./solidity/ts/compile.ts
 COPY solidity/ts/contractProjects.ts ./solidity/ts/contractProjects.ts
+COPY solidity/ts/nativeSolc.ts ./solidity/ts/nativeSolc.ts
 COPY shared/core/ts ./shared/core/ts
 COPY augurScan/scripts ./augurScan/scripts
 COPY augurScan/config/dependency-abis.json ./augurScan/config/dependency-abis.json

@@ -52,6 +52,7 @@ test('ensure-contract-artifacts removes compiled outputs that can shadow shared 
 test('local contract freshness tracks every CI contract-cache producer input the local compile consumes', () => {
 	const localInputs = getContractFreshnessInputRelativePaths()
 	expect(localInputs).toContain('solidity/ts/contractProjects.ts')
+	expect(localInputs).toContain('solidity/ts/nativeSolc.ts')
 	const ciContractInputs = projectDependencyClosure(['contracts']).flatMap(project => project.tasks.build?.cacheInputs ?? project.tasks.build?.inputs ?? [])
 	// Plain files under solidity/ts plus the UI artifact producer are inputs to the local compile:current chain.
 	const consumedPlainFiles = ciContractInputs.filter(input => !/[*?[\]{}]/u.test(input) && (input.startsWith('solidity/ts/') || input === 'tooling/ui/projectArtifacts.mts'))
