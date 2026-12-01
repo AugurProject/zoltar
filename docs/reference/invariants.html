@@ -415,6 +415,14 @@
 						</tr>
 						<tr>
 							<td>
+								<a href="#inv-66"><code>INV-66</code></a>
+							</td>
+							<td>Question attoshare value on issuance and redemption</td>
+							<td>Conservation</td>
+							<td>Tested property</td>
+						</tr>
+						<tr>
+							<td>
 								<a href="#inv-08"><code>INV-08</code></a>
 							</td>
 							<td>Checkpoint frequency</td>
@@ -1605,6 +1613,30 @@
 									<dt>Primary evidence</dt>
 									<dd>
 										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/invariantMath.test.ts"><code>invariantMath.test.ts</code></a>
+									</dd>
+								</div>
+							</dl>
+						</div>
+					</details>
+					<details class="invariant-entry" id="inv-66">
+						<summary><code>INV-66</code><span class="invariant-title">Question attoshare value on issuance and redemption</span></summary>
+						<div class="invariant-details">
+							<p class="invariant-label">Required property</p>
+							<div class="invariant-property">A mint or partial redemption raises a question’s claim units per attoshare by less than one claim unit, in favour of the holders who stay. A mint of <code>s</code> attoshares into a question with existing supply <code>T &gt; 0</code> attoshares and question claim units <code>Q</code> credits <code>⌈s × Q / T⌉</code> claim units, never more than the purchased units (<code>a</code> in INV-05), so units per attoshare rise by less than <code>1 / (T + s)</code>. A mint into a question with no outcome supply credits all purchased units. The purchased value above the credited units joins the carried fee remainder (<code>feeRemainders</code>), whose whole raw units move to fee escrow, instead of going to the question’s holders.</div>
+							<p>Without this bound, the sole holder of a question could ratchet one attoshare’s value by buying just under two attoshares’ worth, receiving one, and redeeming one. A large attoshare value blocks smaller purchases, takes the paid-for but unminted fraction of an attoshare from later buyers, and, because fee principal grows with minted attoshares, leaves the question little fee principal relative to its cash.</p>
+							<dl class="invariant-metadata">
+								<div>
+									<dt>Type</dt>
+									<dd>Conservation</dd>
+								</div>
+								<div>
+									<dt>Enforcement status</dt>
+									<dd>Tested property</dd>
+								</div>
+								<div>
+									<dt>Primary evidence</dt>
+									<dd>
+										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditQuestionShareInflation.test.ts"><code>auditQuestionShareInflation.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>

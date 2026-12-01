@@ -42,7 +42,7 @@ export const EXPECTED_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonl
 	escalationGameFactory: '0xbcac1a671ee895d9344578c3c8d85ebc086673b7b2e16ca0c4f068c0e6c12597',
 	openOracle: '0x994db45e5c25cab071f7f8cfecbe28badd177f9015fd8efe58f17dbf18aab408',
 	sharedPoolPriceFeedFactory: '0xfc1e26b7f19e9567897660c06c61123d0621264014be4a75cb090e704235c922',
-	securityPoolFactory: '0x17bb459faa516dd4fc1e96245b0787f3ae3b5cdd462802230072d7fa14091573',
+	securityPoolFactory: '0x04f2dca8b0dab475da2ea7f47587684f5bc5a5879d5c82d3559822ad8e73cadd',
 	questionForker: '0xdde3d50ecfec0bd97345fbaa69307bf945a005f597696d0ea7222809c1a71cec',
 	questionLedgerDelegate: '0x86ed7455e79b1407b5fda0fe5ff043527ff54dd7efde55038068cdfb0a065cde',
 	shareTokenFactory: '0x9923b8e29aca764cbded72749ece56f7912c049b8de788e56f3481c2fb55efe1',
@@ -51,7 +51,7 @@ export const EXPECTED_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonl
 
 const EXPECTED_NO_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
 	...EXPECTED_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES,
-	securityPoolFactory: '0x4bf4f0d49e9dc4c46358254f5cfd09880b2369d61d87cb882d454ac17766afe7',
+	securityPoolFactory: '0x75433b8ddbf4a689fbe8418f9db118920c52034236ca374ce5e32e651854da39',
 	questionForker: '0x80419a4a6636959df53497db955c52f97eb95e9e8bfd6b72108edef6db463bb2',
 	shareTokenFactory: '0x07fec6821cdecefaa79202af574d97b9eb0ce3ea4b65c09a83c5089524b48bbd',
 }
@@ -123,7 +123,7 @@ const EXPECTED_MAINNET_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentSt
 	escalationGameFactory: '0xbcac1a671ee895d9344578c3c8d85ebc086673b7b2e16ca0c4f068c0e6c12597',
 	openOracle: '0x994db45e5c25cab071f7f8cfecbe28badd177f9015fd8efe58f17dbf18aab408',
 	sharedPoolPriceFeedFactory: '0x82738ad73c50bdb447eadbd0a585a2b9b5232a141289cbfc2d243fcde6c0e9c5',
-	securityPoolFactory: '0xf6b225177f57ce6ae88d2035a641ec7a7ef72214f9183ef277eaece8ce904207',
+	securityPoolFactory: '0x4ebfc9608be5b5bcfa87145b40606966d2ec27d052f7c114137f2c35873b68d9',
 	questionForker: '0x00b39b9584cf0b0fe4a25a19056ebc48a3d2fc93adec6ef62922b148b1d60f3d',
 	questionLedgerDelegate: '0x86ed7455e79b1407b5fda0fe5ff043527ff54dd7efde55038068cdfb0a065cde',
 	shareTokenFactory: '0x986909245f83047f56a24fd0f4cf0eaa0f65e9bc11e522685aaed87ae8050e09',
@@ -132,7 +132,7 @@ const EXPECTED_MAINNET_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentSt
 
 const EXPECTED_NO_MAINNET_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
 	...EXPECTED_MAINNET_RUNTIME_CODE_HASHES,
-	securityPoolFactory: '0x47be9ca1a30905d932e2447c29a33c37a751d8b815c10b5e7c37de1a773c10ae',
+	securityPoolFactory: '0x754092ff1debad98f4c8d830287e8383ec34eba2fa1fe53f07593e903e75a6b4',
 	questionForker: '0xbe7cdb95287ba937e05d135907a0334818064566c0ee95eef41d6bcfc74a2370',
 	shareTokenFactory: '0x795186a78dc648df80b808d601ad0effa03b8ec88c106f268b53a6a5c2a126d9',
 }
