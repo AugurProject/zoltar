@@ -72,9 +72,12 @@ describe('Statoblast: reporting and unresolved capital compensation', () => {
 				if (cash === undefined || expected === undefined) throw new Error('Missing rounding case')
 				const expectedFee = expected > minimum ? expected : minimum
 				expect(await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: created, functionName: 'purchaseFee', args: [cash] })).toBe(expectedFee)
-				const quote = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: created, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
-				expect([...quote]).toEqual([expectedFee, 0n])
+				// An opening purchase below the minimum live supply cannot execute, so its quote reverts too.
+				await expect(fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: created, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })).rejects.toThrow('Outcome supply below minimum')
 			}
+			// At the minimum live supply the quote is the base fee alone: 1,000,021 backs 1,050,023, whose 40% fee rounds up to 420,010.
+			const quote = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: created, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, 1_000_021n] })
+			expect([...quote]).toEqual([420_010n, 0n])
 		}
 	})
 	test('an unreported question keeps paying for occupied underwriting after its calendar end', async () => {

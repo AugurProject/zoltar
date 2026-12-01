@@ -14,6 +14,8 @@ import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 const CAP = 16_777_216n
 const YEAR = 365n * 86_400n
 const REACHABLE_LEVELS = 11n
+// SecurityPoolSettlementBookDeployer.MINIMUM_LIVE_OUTCOME_SUPPLY: the smallest first purchase.
+const MINIMUM_LIVE_SUPPLY = 10n ** 6n
 
 describe('Statoblast security pool: fee-stream end keys chosen by dust buyers', () => {
 	const fixture = useSecurityPoolFixture()
@@ -45,20 +47,6 @@ describe('Statoblast security pool: fee-stream end keys chosen by dust buyers', 
 			const rate = (units * annualFeeBps) / (10_000n * YEAR)
 			return rate === 0n ? 0n : (units - reservedCash * 10n ** 9n) / rate
 		}
-		// Largest duration(n) <= need for n in [2, 10^12]; duration grows with n up to integer jitter.
-		const bestDust = (need: bigint) => {
-			let low = 2n
-			let high = 10n ** 12n
-			if (duration(high) <= need) return high
-			while (low < high) {
-				const middle = (low + high + 1n) / 2n
-				if (duration(middle) <= need) low = middle
-				else high = middle - 1n
-			}
-			let best = low
-			for (let n = low > 400n ? low - 400n : 2n; n <= low + 400n; n++) if (duration(n) <= need && duration(n) > duration(best)) best = n
-			return best
-		}
 		const now0 = await window.getTime()
 		const makeId = async (title: string) => {
 			// The fixture can advance by up to 2,048 daily buckets.
@@ -72,44 +60,55 @@ describe('Statoblast security pool: fee-stream end keys chosen by dust buyers', 
 		await fixture.register(victimId, fixture.securityPool, victim)
 		const victimPool = fixture.poolFor(victimId).questionLedger
 		const victimDuration = duration(10n * unit)
+		// Every dust buyer opens its question with the minimum live supply, so each of its streams
+		// lasts the same time; the buyer picks each stream's end bucket by choosing when to buy.
+		const dustDuration = duration(MINIMUM_LIVE_SUPPLY)
 		const mask = (1n << REACHABLE_LEVELS) - 1n
-		const earliest = (await window.getTime()) + 2n * granularity + 5_000n + victimDuration
+		// Every sibling subtree lies below the victim's bucket, and its dust purchase must still be in the future.
+		const earliest = (await window.getTime()) + 2n * granularity + 5_000n + dustDuration + (1n << REACHABLE_LEVELS) * granularity
 		const bucket = ((earliest + granularity - 1n) / granularity) | mask
 		const key = bucket * granularity
+		const purchaseAt = async (when: bigint) => {
+			await window.setTime(when - 700n)
+			await fixture.refreshPrice()
+			await window.setTime(when - 1n)
+		}
 		const victimPurchase = key - victimDuration + granularity / 2n
-		await window.setTime(victimPurchase - 700n)
-		await fixture.refreshPrice()
-		await window.setTime(victimPurchase - 1n)
-		await fixture.mint(10n * unit, victimId, { sender: victim })
-		expect(await feeEnd(victimId)).toBe(key)
+		const buyVictimStream = async () => {
+			await purchaseAt(victimPurchase)
+			await fixture.mint(10n * unit, victimId, { sender: victim })
+			expect(await feeEnd(victimId)).toBe(key)
+		}
 		const redeemWithCap = async () => {
 			const hash = await victim.writeContract({ abi: poolArtifact.abi, address: victimPool, functionName: 'redeemCompleteSet', args: [unit], gas: CAP })
 			return victim.waitForTransactionReceipt({ hash })
 		}
 		const snapshot = await window.anvilSnapshot()
+		await buyVictimStream()
 		const baseline = await redeemWithCap()
 		expect(baseline.status).toBe('success')
 		await window.anvilRevert(snapshot)
 
+		// Sibling subtrees at higher levels end earlier, so buy from the top level down.
 		const placed: bigint[] = []
-		for (let level = 0n; level < REACHABLE_LEVELS; level++) {
+		for (let level = REACHABLE_LEVELS - 1n; level >= 0n; level--) {
 			const width = (1n << level) * granularity
 			const lo = (((bucket >> level) ^ 1n) << level) * granularity
-			await fixture.refreshPrice()
-			const when = (await window.getTime()) + 3n
-			const amount = bestDust(lo + width - 1n - width / 8n - when)
-			expect(when + duration(amount)).toBeGreaterThanOrEqual(lo + width / 8n)
+			const when = lo + width / 2n - dustDuration
+			expect(when).toBeGreaterThan(await window.getTime())
 			const id = await makeId(`fee end depth dust ${level}`)
 			await fixture.register(id, fixture.securityPool, attacker)
-			await window.setTime(when - 1n)
-			await fixture.mint(amount, id, { sender: attacker })
+			await purchaseAt(when)
+			await fixture.mint(MINIMUM_LIVE_SUPPLY, id, { sender: attacker })
 			const end = await feeEnd(id)
 			expect(end % granularity).toBe(0n)
 			expect(end >= lo && end < lo + width).toBe(true)
 			placed.push(level)
 		}
+
 		expect(placed.length).toBe(Number(REACHABLE_LEVELS))
-		expect(await feeEnd(victimId)).toBe(key)
+		expect(victimPurchase).toBeGreaterThan(await window.getTime())
+		await buyVictimStream()
 
 		await fixture.refreshPrice()
 		const receipt = await redeemWithCap()

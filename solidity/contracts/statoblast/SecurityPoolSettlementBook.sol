@@ -41,7 +41,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	event FeeStreamReplaced(uint64 indexed bookId, uint256 indexed questionId, uint96 rateAttoEthPerSecond, uint48 end);
 	event AggregateFeesAccrued(uint64 indexed bookId, uint48 securityPoolTimestamp, uint256 cashAttoEth);
 
-	constructor(address authority, uint256 minimumExchangeRate, uint48 endGranularity) SecurityPoolSettlementPricing(minimumExchangeRate) {
+	constructor(address authority, uint256 minimumExchangeRate, uint48 endGranularity, uint256 minimumLiveSupply) SecurityPoolSettlementPricing(minimumExchangeRate, minimumLiveSupply) {
 		require(authority != address(0), 'Invalid settlement authority');
 		require(endGranularity != 0 && endGranularity <= FEE_END_LIMIT >> 1, 'Invalid fee end granularity');
 		securityPool = authority;
@@ -232,6 +232,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		(Question memory state, uint64 frozenBookId) = scaledQuestion(bookId, questionId);
 		if (!book.isSealed && frozenBookId == 0) frozenBookId = _finalizeQuestion(bookId, book, questionId, state);
 		require(outcomeShares > 0 && outcomeShares <= state.outcomeSupplyAttoShares, 'Invalid outcome burn');
+		_requireExitFloor(state.outcomeSupplyAttoShares, outcomeShares, frozenBookId != 0 || state.finalAfter != 0);
 		uint256 scaledRecovery = _scaledRecovery(bookId, book, questionId, state);
 		recoveryAttoRep = _quoteRecovery(book, state, frozenBookId, outcomeShares, scaledRecovery);
 		unitsBurned = SettlementMath.unitsForRedeemedShares(state.units, state.outcomeSupplyAttoShares, outcomeShares);
@@ -371,6 +372,8 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		return _freezeMatured(bookId, book, securityPoolTimestamp, true);
 	}
 
+	/// @notice Values outcome shares at the current rate. Redemption quotes do not apply the minimum live
+	/// outcome supply, so a quoted partial exit can still revert in `redeem`.
 	function quoteRedemption(uint64 bookId, uint256 questionId, uint256 outcomeShares) public view returns (uint256 cashAttoEth, uint256 unitsBurned) {
 		return _quoteRedemption(bookId, questionId, outcomeShares, _book(bookId).securityPoolTimestamp);
 	}

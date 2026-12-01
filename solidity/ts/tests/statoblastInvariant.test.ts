@@ -16,25 +16,28 @@ import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 // Fee-stream, liquidation, retirement-tree, fork, and auction invariants have their
 // own model/consumer suites. This flat cash/share model exercises their common
 // question boundary without reproducing the implementation's settlement book.
+// SecurityPoolSettlementBookDeployer.MINIMUM_LIVE_OUTCOME_SUPPLY: a live question keeps zero or at least this supply.
+const MINIMUM_LIVE_SUPPLY = 10n ** 6n
+
 describe('Security pool cross-question conservation model', () => {
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n, minimumPurchaseFeeAttoEth: 0n })
 	test('two questions share the last unit of underwriting capacity', async () => {
 		await fixture.prepare(1_000n * unit, unit)
 		const buyer = fixture.other()
 		const capacity = () => buyer.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })
-		await fixture.mint(unit - 1n, fixture.base.questionId)
-		expect(await capacity()).toBe(1n)
-		await fixture.mint(1n, fixture.secondQuestionId)
+		await fixture.mint(unit - MINIMUM_LIVE_SUPPLY, fixture.base.questionId)
+		expect(await capacity()).toBe(MINIMUM_LIVE_SUPPLY)
+		await fixture.mint(MINIMUM_LIVE_SUPPLY, fixture.secondQuestionId)
 		expect(await capacity()).toBe(0n)
 		for (const id of [fixture.base.questionId, fixture.secondQuestionId]) {
 			await expect(fixture.mint(1n, id)).rejects.toThrow('Purchase exceeds healthy capacity')
-			const outstanding = id === fixture.base.questionId ? unit - 1n : 1n
+			const outstanding = id === fixture.base.questionId ? unit - MINIMUM_LIVE_SUPPLY : MINIMUM_LIVE_SUPPLY
 			expect(await balanceOfShares(buyer, fixture.poolFor(id).shareToken, fixture.base.genesisUniverse, buyer.account.address)).toEqual([outstanding, outstanding, outstanding])
 		}
 		const second = fixture.poolFor(fixture.secondQuestionId)
-		await writeContractAndWait(buyer, () => buyer.writeContract({ abi: poolArtifact.abi, address: second.questionLedger, functionName: 'redeemCompleteSet', args: [1n] }))
-		expect(await capacity()).toBe(1n)
-		await fixture.mint(1n, fixture.base.questionId)
+		await writeContractAndWait(buyer, () => buyer.writeContract({ abi: poolArtifact.abi, address: second.questionLedger, functionName: 'redeemCompleteSet', args: [MINIMUM_LIVE_SUPPLY] }))
+		expect(await capacity()).toBe(MINIMUM_LIVE_SUPPLY)
+		await fixture.mint(MINIMUM_LIVE_SUPPLY, fixture.base.questionId)
 		expect(await capacity()).toBe(0n)
 	})
 	const seeds = [0x51a2e5n, 0x1164n, 0xc0ffeen]
@@ -78,7 +81,9 @@ describe('Security pool cross-question conservation model', () => {
 				const question = questions[Number(random(2n))]
 				if (question === undefined) throw new Error('Model question missing')
 				if (question.cash !== 0n && random(3n) === 0n) {
-					const amount = random(question.cash) + 1n
+					const drawn = random(question.cash) + 1n
+					// A partial return that would leave less than the minimum live supply becomes a full exit.
+					const amount = question.cash - drawn < MINIMUM_LIVE_SUPPLY ? question.cash : drawn
 					const before = await collateralBalance(trader, fixture.securityPool, trader.account.address)
 					const hash = await writeContractAndWait(trader, () => trader.writeContract({ abi: poolArtifact.abi, address: question.questionLedger, functionName: 'redeemCompleteSet', args: [amount] }))
 					const receipt = await trader.waitForTransactionReceipt({ hash })
@@ -86,7 +91,9 @@ describe('Security pool cross-question conservation model', () => {
 					expect(await collateralBalance(trader, fixture.securityPool, trader.account.address)).toBe(before + amount)
 					question.cash -= amount
 				} else {
-					const amount = step === 0 ? 1n : random(3n * unit) + 1n
+					const drawn = step === 0 ? 1n : random(3n * unit) + 1n
+					// An opening purchase mints at least the minimum live supply.
+					const amount = question.cash === 0n && drawn < MINIMUM_LIVE_SUPPLY ? MINIMUM_LIVE_SUPPLY : drawn
 					await fixture.mint(amount, question.id, { sender: trader })
 					question.cash += amount
 				}

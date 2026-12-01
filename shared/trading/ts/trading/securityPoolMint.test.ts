@@ -22,6 +22,11 @@ test('zero supply starts at one share per collateral unit; existing fees use his
 	expect(() => securityPoolMintWithinBudget(10n, { ...state, cashAttoEth: 0n })).toThrow('backing exhausted')
 })
 
+test('#1834 shares worth more than their fee principal still charge the purchase its full principal', () => {
+	// 900 cash mints 1,000 shares whose proportional principal is only 100; the resolution premium uses 900.
+	expect(securityPoolMintFee(900n, { ...state, minimumPurchaseFeeAttoEth: 0n, purchaseFeeBps: 0n, feePrincipalAttoEth: 10n })).toBe(13n)
+})
+
 test('#1640 authoritative fee revalidation reduces a seed that underestimates fractional fees', async () => {
 	const { securityPoolMintForQuotedBudget } = await import('./securityPoolMint')
 	const seen: bigint[] = []

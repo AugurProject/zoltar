@@ -57,9 +57,13 @@ contract SecurityPoolCapitalFeeStreamsDeployer {
 contract SecurityPoolSettlementBookDeployer is CreationCodeDeployer {
 	/// @dev Daily bucket numbers below the fee-end ceiling fit in 17 bits.
 	uint48 public constant FEE_END_GRANULARITY = 1 days;
+	/// @dev Rounding against the entrant moves at most one share's value per mint or burn; a supply
+	/// of at least 10^6 attoshares bounds how fast that drift can raise one share's value or recovery REP.
+	uint256 public constant MINIMUM_LIVE_OUTCOME_SUPPLY = 1e6;
 	constructor() CreationCodeDeployer(type(SecurityPoolSettlementBook).creationCode) {}
 	function create(address authority, uint256 minimumOutcomeRate) external returns (SecurityPoolSettlementBook) {
-		return SecurityPoolSettlementBook(_deploy(abi.encode(authority, minimumOutcomeRate, FEE_END_GRANULARITY)));
+		return
+			SecurityPoolSettlementBook(_deploy(abi.encode(authority, minimumOutcomeRate, FEE_END_GRANULARITY, MINIMUM_LIVE_OUTCOME_SUPPLY)));
 	}
 }
 contract SecurityPoolSettlementDeployer {

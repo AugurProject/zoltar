@@ -30,6 +30,8 @@ const SCALE = 10n ** 18n
 const UNIT_SCALE = 10n ** 9n
 const ceilDiv = (n: bigint, d: bigint) => (n + d - 1n) / d
 const UNIT_BOUND = 1n << 128n
+// Mirrors MINIMUM_LIVE_OUTCOME_SUPPLY: a question that can still mint keeps zero or at least this supply.
+const MINIMUM_LIVE_SUPPLY = 10n ** 6n
 const RESPONSE = 259_200
 const START = 1_000
 const MAX_BOOKS = 8
@@ -240,9 +242,12 @@ const apply = (model: Model, op: Op, blockTime: number): Outcome => {
 				if ((((state.units * netCash(book)) / book.units) * (SCALE / UNIT_SCALE)) / state.supply < model.minimum) return reject('below minimum')
 				shares = (added * state.supply) / state.units
 			}
+			if (state.supply === 0n ? shares < MINIMUM_LIVE_SUPPLY : state.supply < MINIMUM_LIVE_SUPPLY) return reject('supply minimum')
 			if (shares === 0n) return reject('no shares')
 			// A fee-eroded question mints many shares per weight, so its principal can outgrow the bound.
-			const principal = state.principal + (state.supply === 0n ? added : ceilDiv(state.principal * shares, state.supply))
+			// New principal never falls below the added claim weight.
+			const proportional = state.supply === 0n ? added : ceilDiv(state.principal * shares, state.supply)
+			const principal = state.principal + (proportional > added ? proportional : added)
 			if (principal >= UNIT_BOUND) return reject('principal precision bound')
 			if (book.units + added >= UNIT_BOUND || book.cash + op.cash >= UNIT_BOUND) return reject('precision bound')
 			if (book.units !== 0n) carryDust(book, op.cash * UNIT_SCALE - ceilDiv(added * netCash(book), book.units))
@@ -261,6 +266,8 @@ const apply = (model: Model, op: Op, blockTime: number): Outcome => {
 			}
 			const state = questionOf(book, op.q)
 			if (op.shares === 0n || op.shares > state.supply) return reject('invalid burn')
+			const remaining = state.supply - op.shares
+			if (state.frozen === 0 && state.finalAfter === 0 && state.supply >= MINIMUM_LIVE_SUPPLY && remaining !== 0n && remaining < MINIMUM_LIVE_SUPPLY) return reject('supply minimum')
 			const burned = op.shares === state.supply ? state.units : (state.units * op.shares) / state.supply
 			let cash: bigint
 			let availableCash: bigint
@@ -443,7 +450,10 @@ const generate = (model: Model, random: Random, blockStart: number, index: numbe
 	const clock = ts + book.offset
 	if (choice < 20) {
 		const cash = random.int(40) === 0 ? (1n << 120n) + random.big(1n << 100n) : random.pick([1n, 2n, 7n, 1000n, 10n ** 9n, 10n ** 18n, 3n * 10n ** 20n]) + random.big(1000n)
-		return [{ k: 'mint', b, q, cash: random.int(50) === 0 ? 0n : cash, ts }]
+		// A first mint below the supply floor reverts: even questions open above it, odd ones keep exercising the revert.
+		// Adjusting the amount instead of drawing a new one keeps every seed's random stream unchanged.
+		const opening = state.supply === 0n && cash < MINIMUM_LIVE_SUPPLY && q % 2 === 0 ? cash + MINIMUM_LIVE_SUPPLY : cash
+		return [{ k: 'mint', b, q, cash: random.int(50) === 0 ? 0n : opening, ts }]
 	}
 	if (choice < 36) return [{ k: 'redeem', b, q, shares: shares(), ts }]
 	if (choice < 56) {
@@ -495,8 +505,10 @@ const drainOps = (model: Model): Op[] => {
 			if (state.supply === 0n) continue
 			const frozen = state.frozen === 0 ? undefined : model.frozen.get(state.frozen)
 			if (frozen === undefined ? book.isSealed : frozen.source !== b) continue
-			if (state.supply > 3n) ops.push({ k: 'redeem', b, q, shares: state.supply / 3n, ts })
-			ops.push({ k: 'redeem', b, q, shares: state.supply - (state.supply > 3n ? state.supply / 3n : 0n), ts })
+			// A live question keeps the supply floor, so only a partial burn that respects it is split off.
+			const partial = state.supply > 3n && (state.finalAfter !== 0 || state.supply - state.supply / 3n >= MINIMUM_LIVE_SUPPLY) ? state.supply / 3n : 0n
+			if (partial !== 0n) ops.push({ k: 'redeem', b, q, shares: partial, ts })
+			ops.push({ k: 'redeem', b, q, shares: state.supply - partial, ts })
 		}
 	}
 	return ops
@@ -527,7 +539,7 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 		// Anvil slows down as blocks accumulate, so every lifecycle starts from the same snapshot.
 		await ethereum.anvilRevert(baseline)
 		baseline = await ethereum.anvilSnapshot()
-		const receipt = await client.waitForTransactionReceipt({ hash: await client.sendTransaction({ data: encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [client.account.address, minimum, granularity] }) }) })
+		const receipt = await client.waitForTransactionReceipt({ hash: await client.sendTransaction({ data: encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [client.account.address, minimum, granularity, MINIMUM_LIVE_SUPPLY] }) }) })
 		if (receipt.contractAddress === undefined) throw new Error('deployment address missing')
 		const address: Address = receipt.contractAddress
 		const target = { abi: artifact.abi, address }

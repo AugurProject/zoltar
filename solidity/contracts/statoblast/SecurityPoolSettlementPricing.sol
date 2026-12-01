@@ -11,10 +11,16 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 	uint256 internal constant UNIT_SCALE = SettlementMath.SCALE;
 	uint256 internal constant RECOVERY_SCALE = 1 << 128;
 	uint256 public immutable minimumOutcomeExchangeRate;
+	/// @notice Smallest nonzero outcome supply a question may keep while it can still mint.
+	/// @dev Rounding against the entrant moves at most one share's value per mint or burn. A floor on
+	/// supply bounds how fast that drift can inflate one share's value or its recovery REP.
+	uint256 public immutable minimumLiveOutcomeSupply;
 
-	constructor(uint256 minimumExchangeRate) {
+	constructor(uint256 minimumExchangeRate, uint256 minimumLiveSupply) {
 		require(minimumExchangeRate > 0 && minimumExchangeRate <= EXCHANGE_RATE_SCALE, 'Invalid minimum exchange rate');
+		require(minimumLiveSupply > 0, 'Invalid minimum outcome supply');
 		minimumOutcomeExchangeRate = minimumExchangeRate;
+		minimumLiveOutcomeSupply = minimumLiveSupply;
 	}
 	function scaledQuestion(uint64 bookId, uint256 questionId) public view virtual returns (Question memory, uint64);
 	function _scaledRecovery(uint64 bookId, Book storage book, uint256 questionId, Question memory state) internal view virtual returns (uint256);
@@ -65,11 +71,29 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 		addedUnits = _mintUnits(bookId, book, cashAttoEth);
 		if (state.outcomeSupplyAttoShares == 0) {
 			require(state.units == 0, 'Outcome accounting mismatch');
-			return (cashAttoEth, state, addedUnits);
+			outcomeShares = cashAttoEth;
+		} else {
+			uint256 value = SettlementMath.scaledValue(state.units, _netCash(bookId, book), book.units);
+			require(Math.mulDiv(value, EXCHANGE_RATE_SCALE / UNIT_SCALE, state.outcomeSupplyAttoShares) >= minimumOutcomeExchangeRate, 'Outcome exchange below minimum');
+			outcomeShares = Math.mulDiv(addedUnits, state.outcomeSupplyAttoShares, state.units);
 		}
-		uint256 value = SettlementMath.scaledValue(state.units, _netCash(bookId, book), book.units);
-		require(Math.mulDiv(value, EXCHANGE_RATE_SCALE / UNIT_SCALE, state.outcomeSupplyAttoShares) >= minimumOutcomeExchangeRate, 'Outcome exchange below minimum');
-		outcomeShares = Math.mulDiv(addedUnits, state.outcomeSupplyAttoShares, state.units);
+		_requireMintFloor(state.outcomeSupplyAttoShares, outcomeShares);
+	}
+	/// @dev An opening mint reaches the floor. A remainder below it, left by a redemption while
+	/// finality was scheduled, never reopens to mints.
+	function _requireMintFloor(uint256 supply, uint256 minted) private view {
+		uint256 floor = minimumLiveOutcomeSupply;
+		_requireSupplyFloor(supply == 0 ? minted >= floor : supply >= floor);
+	}
+	/// @dev While mints remain open, a partial exit keeps the supply floor. Closed mints, or a supply
+	/// already below the floor that _requireMintFloor keeps closed, leave every exit free.
+	function _requireExitFloor(uint256 supply, uint256 burned, bool mintsClosed) internal view {
+		uint256 floor = minimumLiveOutcomeSupply;
+		uint256 remaining = supply - burned;
+		_requireSupplyFloor(mintsClosed || supply < floor || remaining == 0 || remaining >= floor);
+	}
+	function _requireSupplyFloor(bool allowed) private pure {
+		require(allowed, 'Outcome supply below minimum');
 	}
 	function quoteMintPrincipal(uint64 bookId, uint256 questionId, uint256 cashAttoEth) external view returns (uint256) {
 		(uint256 shares, Question memory state, uint256 addedUnits) = _quoteMint(bookId, questionId, cashAttoEth);

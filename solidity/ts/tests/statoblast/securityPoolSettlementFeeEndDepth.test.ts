@@ -30,7 +30,7 @@ describe('Statoblast: fee-stream end keys have a bounded depth', () => {
 	const redeem = (questionId: bigint, shares: bigint) => gasOf(() => client.writeContract({ ...target(), functionName: 'redeem', args: [1n, questionId, shares, 0] }))
 	const stream = (questionId: bigint, rateAttoEthPerSecond: bigint, end: bigint) => gasOf(() => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [1n, questionId, rateAttoEthPerSecond * UNIT_SCALE, Number(end), 0] }))
 	const deployBook = async (granularity: bigint) => {
-		const receipt = await client.waitForTransactionReceipt({ hash: await client.sendTransaction({ data: encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [client.account.address, 1n, granularity] }) }) })
+		const receipt = await client.waitForTransactionReceipt({ hash: await client.sendTransaction({ data: encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [client.account.address, 1n, granularity, 1n] }) }) })
 		if (receipt.contractAddress === undefined) throw new Error('Settlement book deployment address missing')
 		address = receipt.contractAddress
 		await createBookWithFees(client, address, 0)
@@ -98,7 +98,7 @@ describe('Statoblast: fee-stream end keys have a bounded depth', () => {
 
 	test('the constructor rejects zero granularity or granularity above 2^32', async () => {
 		for (const granularity of [0n, (1n << 32n) + 1n]) {
-			const deployment = client.sendTransaction({ data: encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [client.account.address, 1n, granularity] }), gas: CAP })
+			const deployment = client.sendTransaction({ data: encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [client.account.address, 1n, granularity, 1n] }), gas: CAP })
 			await expect(deployment).rejects.toThrow('Invalid fee end granularity')
 		}
 	})

@@ -258,6 +258,9 @@ describe('Statoblast: security pool holding fee backing floor', () => {
 	})
 })
 
+// SecurityPoolSettlementBookDeployer.MINIMUM_LIVE_OUTCOME_SUPPLY: the smallest residual a live question keeps.
+const MINIMUM_LIVE_SUPPLY = 10n ** 6n
+
 describe('Statoblast: low-rate residual exits', () => {
 	// A full backing floor leaves no holding-fee budget, including for the final share.
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 1n, minimumOutcomeRate: unit })
@@ -267,15 +270,15 @@ describe('Statoblast: low-rate residual exits', () => {
 		const buyer = fixture.other()
 		const pool = fixture.poolFor(fixture.base.questionId)
 		const [shares] = await balanceOfShares(buyer, pool.shareToken, fixture.base.genesisUniverse, buyer.account.address)
-		await redeemCompleteSet(buyer, pool.questionLedger, shares - 1n)
+		await redeemCompleteSet(buyer, pool.questionLedger, shares - MINIMUM_LIVE_SUPPLY)
 		const settlement = await buyer.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'settlement' })
 		const book = await buyer.readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'ledger' })
 		const bookId = await buyer.readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'bookIds', args: [fixture.base.genesisUniverse] })
 		const [residual] = await buyer.readContract({ abi: bookArtifact.abi, address: book, functionName: 'question', args: [bookId, fixture.base.questionId] })
-		expect(residual.outcomeSupplyAttoShares).toBe(1n)
+		expect(residual.outcomeSupplyAttoShares).toBe(MINIMUM_LIVE_SUPPLY)
 		expect(residual.feeRateAttoEthPerSecond).toBe(0n)
 		expect(await buyer.readContract({ abi: bookArtifact.abi, address: book, functionName: 'scaledAvailableFeeBudget', args: [bookId, fixture.base.questionId] })).toBe(0n)
-		await redeemCompleteSet(buyer, pool.questionLedger, 1n)
+		await redeemCompleteSet(buyer, pool.questionLedger, MINIMUM_LIVE_SUPPLY)
 		const [closed] = await buyer.readContract({ abi: bookArtifact.abi, address: book, functionName: 'question', args: [bookId, fixture.base.questionId] })
 		expect(closed.outcomeSupplyAttoShares).toBe(0n)
 		expect((await buyer.readContract({ abi: bookArtifact.abi, address: book, functionName: 'totals', args: [bookId] })).slice(0, 2)).toEqual([0n, 0n])

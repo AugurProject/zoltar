@@ -77,7 +77,13 @@ describe('Trading: security-pool-funded complete sets', () => {
 			const central = await loadCentralSecurityPoolQuestion(owner, native.questionLedger, fixture.capitalLedger, blockNumber)
 			const state = { ...(await loadMintFees(owner, central, blockNumber)), cashAttoEth: central.settlementCollateralAttoEth, outcomeSupplyAttoShares: central.shareTokenSupplyAttoShares }
 			for (const cash of [1n, unit / 100n, unit, 3n * unit + 1n]) {
-				const [fee] = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash], blockNumber })
+				const quote = owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash], blockNumber })
+				// An opening purchase below the minimum live outcome supply (10^6 attoshares) cannot mint, so it has no quote.
+				if (state.outcomeSupplyAttoShares === 0n && cash < 1_000_000n) {
+					await expect(quote).rejects.toThrow('Outcome supply below minimum')
+					continue
+				}
+				const [fee] = await quote
 				expect(securityPoolMintFee(cash, state)).toBe(fee)
 				const budget = cash + fee
 				expect(securityPoolMintWithinBudget(budget, state)).toBe(cash)
