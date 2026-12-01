@@ -53,6 +53,7 @@ interface ISharedPoolSecurityPoolPriceCheckpoint {
 contract SharedPoolPriceFeed {
 	string private constant UNECONOMIC_REPORT_REASON = 'Report uneconomic';
 	string private constant OLD_REPORT_REASON = 'Report timestamp not newer';
+	string private constant REP_BUDGET_REASON = 'Report REP inventory budget insufficient';
 
 	bool public constant timeType = true;
 	bool public constant trackDisputes = true;
@@ -351,6 +352,7 @@ contract SharedPoolPriceFeed {
 				lastPrice != 0 &&
 				_isFreshPriceTimestamp(lastSettlementTimestamp) &&
 				(keccak256(bytes(reason)) == keccak256(bytes(UNECONOMIC_REPORT_REASON)) ||
+					keccak256(bytes(reason)) == keccak256(bytes(REP_BUDGET_REASON)) ||
 					keccak256(bytes(reason)) == keccak256(bytes(OLD_REPORT_REASON)));
 		if ((accepted || canonicalOperations) && block.basefee > candidate.maxSettlementBaseFee) {
 			emit PriceReportDeferred(reportId, block.basefee, candidate.maxSettlementBaseFee);
@@ -462,7 +464,7 @@ contract SharedPoolPriceFeed {
 		(, , , uint48 finalReportTimestamp, , , , , , , , , uint24 numReports, , , , , , , ) = openOracle.storedGame(reportId);
 		if (numReports == type(uint24).max) return ('Counter saturated', 0, 0);
 		if (numReports == 0 || !_isFinalReportProfitable(amount1)) return (UNECONOMIC_REPORT_REASON, 0, 0);
-		if (amount2 < minimumToken2ReportAttoRep()) return ('Report REP inventory budget insufficient', 0, 0);
+		if (amount2 < minimumToken2ReportAttoRep()) return (REP_BUDGET_REASON, 0, 0);
 		priceTimestamp = uint256(finalReportTimestamp) + settlementTime;
 		if (priceTimestamp < lastSettlementTimestamp) return (OLD_REPORT_REASON, 0, 0);
 		// Equal-time observations are independently challenged evidence. Ordering
