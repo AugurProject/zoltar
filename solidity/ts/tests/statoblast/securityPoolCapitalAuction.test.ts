@@ -1,6 +1,6 @@
 import { collateralBalance } from './burnEvidence'
 import { beforeAll, describe, expect, test } from 'bun:test'
-import { encodeDeployData, keccak256, type Address } from '@zoltar/core-shared/evm/ethereum'
+import { decodeEventLog, encodeDeployData, keccak256, type Address, type Hash } from '@zoltar/core-shared/evm/ethereum'
 import {
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_SecurityPoolCapitalRepairAuctionDelegate_SecurityPoolCapitalRepairAuctionDelegate as delegateArtifact,
@@ -284,7 +284,7 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 	const liquidationStarted = (id: bigint) => caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'liquidationStarted', args: [id] })
 	const cohortId = async () => (await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'repairAuctionCohort' }))[1]
 
-	test('winning lots merge into the bidder’s existing position, which keeps the older liquidation start', async () => {
+	test('winning lots merge into the bidder’s distressed position, which keeps its own liquidation start', async () => {
 		// The imported position holds 1 ETH of commitment per REP lot: unhealthy above price 1, the lots above 2.
 		await importChoice(first.account.address, active(REP, 2n * LOT))
 		await activate()
@@ -304,27 +304,94 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		const account = await owner(first.account.address)
 		expect(account.positionId).toBe(existing)
 		expect(await position(existing)).toMatchObject({ rep: 3n * REP, commitment: 4n * LOT, batch: 0n })
-		// Merging can neither reset nor shorten the older clock.
+		// The receiver's open liquidation neither restarts nor takes the lots' clock.
 		expect(await liquidationStarted(existing)).toBe(existingStart)
 		expect(await unclaimed(first.account.address)).toBe(0n)
 		expect(await bidPosition(2n)).toMatchObject({ liquidationStarted: cohortStart, claimed: false })
 		expect(await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'totals' })).toMatchObject({ rep: 4n * REP, commitment: 5n * LOT })
 	})
 
-	test('a healthy existing position inherits the older distress of the winning lots it absorbs', async () => {
-		// The imported position stays healthy up to price 6; the lots become unhealthy above 2.
+	const liquidationElapsed = (id: bigint) => caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'liquidationElapsed', args: [id] })
+	const blockTime = async (hash: Hash) => (await caller.getBlock({ blockNumber: (await caller.getTransactionReceipt({ hash })).blockNumber })).timestamp
+	const fundKeeper = async (amount: bigint) => {
+		await writeContractAndWait(caller, () => caller.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'mint', args: [caller.account.address, amount] }))
+		await writeContractAndWait(caller, () => caller.writeContract({ abi: tokenArtifact.abi, address: token, functionName: 'approve', args: [capital, amount] }))
+		await writeContractAndWait(caller, () => caller.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'deposit', args: [amount] }))
+	}
+	const takeoverReward = async (hash: Hash) => {
+		const receipt = await caller.getTransactionReceipt({ hash })
+		const log = receipt.logs.find(entry => entry.topics[0] === keccak256('CommitmentTakenOver(uint96,uint96,uint256,uint256)'))
+		if (log === undefined) throw new Error('Takeover event missing')
+		const event = decodeEventLog({ abi: capitalArtifact.abi, topics: log.topics, data: log.data })
+		if (event.eventName !== 'CommitmentTakenOver') throw new Error('Unexpected takeover event')
+		return event.args.takeoverRewardAttoRep
+	}
+
+	test('a third-party claim of long-distressed lots starts a fresh auction for the healthy receiver (#1810)', async () => {
+		// The imported position stays healthy up to price 6, the lots up to 2, and the merged position up to 10/3.
 		await importChoice(first.account.address, active(3n * REP, LOT))
-		await activate()
+		// Demand equals all commitment, so no spare lets a takeover cure instead.
+		await activate(4n * LOT)
 		const existing = (await owner(first.account.address)).positionId
-		await setPrice(3n * ATTO_ETH_PER_ETH)
-		const cohortStart = await liquidationStarted(await cohortId())
-		expect(cohortStart).not.toBe(0n)
+		// At 5.5 a takeover moves at least the one-lot minimum commitment.
+		const PRICE = (11n * ATTO_ETH_PER_ETH) / 2n
+		await setPrice(PRICE)
+		expect(await liquidationStarted(await cohortId())).not.toBe(0n)
 		expect(await liquidationStarted(existing)).toBe(0n)
 		await getAnvilWindowEthereum().advanceTime(3601n)
-		await setPrice(7n * ATTO_ETH_PER_ETH)
-		expect(await liquidationStarted(existing)).toBeGreaterThan(cohortStart)
+		await setPrice(PRICE)
+		// The lots' own auction is fully vested.
+		expect(await liquidationElapsed(await cohortId())).toBeGreaterThanOrEqual(3600n)
+		// `caller` is not the bidder: anyone can claim a winning bid.
+		const mergedAt = await blockTime(await materialize(1n))
+		expect(await position(existing)).toMatchObject({ rep: 5n * REP, commitment: 3n * LOT })
+		expect(await liquidationStarted(existing)).toBe(mergedAt)
+		expect(await liquidationElapsed(existing)).toBe(0n)
+		await fundKeeper(10n * REP)
+		const hash = await writeContractAndWait(caller, () => caller.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'takeOver', args: [existing, 3n * LOT, 0n, 10n * REP] }))
+		// The reward vests from the merge, not from the lots' older distress.
+		const elapsed = (await blockTime(hash)) - mergedAt
+		expect(elapsed).toBeLessThan(60n)
+		expect(await takeoverReward(hash)).toBeLessThanOrEqual((5n * REP * elapsed) / 3600n)
+	})
+
+	test('only a claim into a position healthy at the latest report restarts its auction; later claims keep that clock', async () => {
+		// A third winning bid lets the same bidder claim twice.
+		await writeContractAndWait(caller, () => caller.writeContract({ abi: adapterArtifact.abi, address: adapter, functionName: 'setBid', args: [3n, first.account.address, 1n] }))
+		await importChoice(first.account.address, active(3n * REP, LOT))
+		await writeContractAndWait(caller, () => caller.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'mint', args: [capital, 4n * REP] }))
+		await writeContractAndWait(caller, () => caller.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'installRepairAuction', args: [adapter, 4n, REP, LOT] }))
+		await writeContractAndWait(caller, () => caller.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'finishImport', args: [5n * LOT] }))
+		const existing = (await owner(first.account.address)).positionId
+		await setPrice(4n * ATTO_ETH_PER_ETH)
+		await getAnvilWindowEthereum().advanceTime(3601n)
+		await setPrice(4n * ATTO_ETH_PER_ETH)
+		const mergedAt = await blockTime(await materialize(1n))
+		expect(await liquidationStarted(existing)).toBe(mergedAt)
+		await getAnvilWindowEthereum().advanceTime(1800n)
+		await setPrice(4n * ATTO_ETH_PER_ETH)
+		await materialize(3n)
+		expect(await position(existing)).toMatchObject({ rep: 6n * REP, commitment: 4n * LOT })
+		expect(await liquidationStarted(existing)).toBe(mergedAt)
+		expect(await liquidationElapsed(existing)).toBeGreaterThanOrEqual(1800n)
+		expect(await unclaimed(first.account.address)).toBe(0n)
+	})
+
+	test('a merge healthy at a fresh price ends the receiver’s liquidation, so the next adverse report starts a new auction (#1812)', async () => {
+		// The imported position is healthy up to price 1, the lots up to 2 and the merged position up to 1.5.
+		await importChoice(first.account.address, active(REP, 2n * LOT))
+		await activate(5n * LOT)
+		const existing = (await owner(first.account.address)).positionId
+		await setPrice((5n * ATTO_ETH_PER_ETH) / 4n)
+		expect(await liquidationStarted(existing)).not.toBe(0n)
+		await getAnvilWindowEthereum().advanceTime(7200n)
+		await setPrice((5n * ATTO_ETH_PER_ETH) / 4n)
 		await materialize(1n)
-		expect(await liquidationStarted(existing)).toBe(cohortStart)
+		expect(await liquidationStarted(existing)).toBe(0n)
+		await getAnvilWindowEthereum().advanceTime(86_400n)
+		const reportedAt = await blockTime(await setPrice((7n * ATTO_ETH_PER_ETH) / 4n))
+		expect(await liquidationStarted(existing)).toBe(reportedAt)
+		expect(await liquidationElapsed(existing)).toBe(0n)
 	})
 
 	test('lots that join a healthy merged position clear its distress at the observed price', async () => {
@@ -338,7 +405,7 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		await expect(caller.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'takeOver', args: [existing, LOT, 0n, 0n] })).rejects.toThrow()
 	})
 
-	test('a merge that moves the liquidation start to the lots’ older distress keeps the penalty already paid', async () => {
+	test('a merge into a position under liquidation keeps its clock and the penalty already paid', async () => {
 		// The imported position becomes unhealthy above price 6, the lots above 2.
 		await importChoice(first.account.address, active(6n * REP, 2n * LOT))
 		await activate(5n * LOT)
@@ -358,10 +425,38 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		const paid = await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'liquidationPenaltyPaid', args: [existing] })
 		expect(paid).toBeGreaterThan(0n)
 		expect((await position(existing)).commitment).toBe(LOT)
+		const existingStart = await liquidationStarted(existing)
 		await materialize(1n)
-		expect(await liquidationStarted(existing)).toBe(cohortStart)
-		// Without carrying the payment, the older clock would reopen the whole penalty on REP that already paid it.
+		expect(await liquidationStarted(existing)).toBe(existingStart)
+		// Without carrying the payment, the same clock would reopen the whole penalty on REP that already paid it.
 		expect(await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'liquidationPenaltyPaid', args: [existing] })).toBe(paid)
+	})
+
+	test('a restarted auction does not reuse a penalty paid in an earlier liquidation from the same report', async () => {
+		// The imported position becomes unhealthy above price 6, the lots above 2.
+		await importChoice(first.account.address, active(6n * REP, 2n * LOT))
+		await activate(5n * LOT)
+		const existing = (await owner(first.account.address)).positionId
+		await setPrice(3n * ATTO_ETH_PER_ETH)
+		await getAnvilWindowEthereum().advanceTime(600n)
+		// The position's liquidation and its later restart both use this, the latest, report.
+		await setPrice(7n * ATTO_ETH_PER_ETH)
+		await getAnvilWindowEthereum().advanceTime(1800n)
+		await fundKeeper(10n * REP)
+		const takeover = await writeContractAndWait(caller, () => caller.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'takeOver', args: [existing, LOT, 0n, 10n * REP] }))
+		// The paid penalty stays recorded against this report's observation.
+		expect(await takeoverReward(takeover)).toBeGreaterThan(0n)
+		// Rescue to 4 REP for 1 ETH: healthy up to 8, while the merge below is healthy only up to 4.
+		const rescue = 4n * REP - (await position(existing)).rep
+		if (rescue > 0n) {
+			await writeContractAndWait(caller, () => caller.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'mint', args: [first.account.address, rescue] }))
+			await writeContractAndWait(first, () => first.writeContract({ abi: tokenArtifact.abi, address: token, functionName: 'approve', args: [capital, rescue] }))
+			await writeContractAndWait(first, () => first.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'deposit', args: [rescue] }))
+		}
+		expect(await liquidationStarted(existing)).toBe(0n)
+		const mergedAt = await blockTime(await materialize(1n))
+		expect(await liquidationStarted(existing)).toBe(mergedAt)
+		expect(await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'liquidationPenaltyPaid', args: [existing] })).toBe(0n)
 	})
 
 	test.each([1n, 2n])('lots merged into a queued retirement (batch %s) keep the owner’s requested reduction', async batch => {
