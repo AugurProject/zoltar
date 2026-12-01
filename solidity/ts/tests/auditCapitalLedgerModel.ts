@@ -244,18 +244,12 @@ const creditEarnings = (m: Model, eth: bigint, rep: bigint) => {
 }
 export const checkpoint = (m: Model) => {
 	if (m.importing) return
-	const effective = m.forkTime !== 0n ? min(m.now, m.forkTime) : m.now
 	// Prepaid fees belong to the commitments at the last accepted price through stale
-	// live time and after a fork, exactly as the ledger's stream checkpoint credits them.
-	const through = m.accepted !== 0n ? m.now : min(effective, m.validUntil)
-	let eth = 0n
-	let rep = 0n
-	if (through > m.releasedThrough) [eth, rep] = release(m, through)
+	// live time and after a fork. Without an accepted price, all of them are unassigned.
 	if (m.now > m.releasedThrough) {
-		const [staleEth, staleRep] = release(m, m.now)
-		burn(m, staleEth, staleRep)
+		const [eth, rep] = release(m, m.now)
+		creditEarnings(m, eth, rep)
 	}
-	creditEarnings(m, eth, rep)
 }
 const settle = (m: Model, o: number) => {
 	const owner = ownerOf(m, o)

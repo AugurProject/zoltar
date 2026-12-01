@@ -25,7 +25,7 @@ import { ZoltarQuestionData } from '../ZoltarQuestionData.sol';
 import { IQuestionForker } from './interfaces/IQuestionForker.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { QuestionLedgerStorage } from './QuestionLedgerStorage.sol';
-import { QuestionLedgerDelegate } from './QuestionLedgerDelegate.sol';
+import { QuestionLedgerDelegate, WalletDepositContext } from './QuestionLedgerDelegate.sol';
 import { DelegateCall } from './DelegateCall.sol';
 import { IQuestionLedgerDeployerConfiguration } from './interfaces/IQuestionLedgerDeployerConfiguration.sol';
 import { ISecurityPoolSettlement } from './interfaces/ISecurityPoolSettlement.sol';
@@ -118,13 +118,13 @@ contract QuestionLedger is QuestionLedgerStorage {
 		return
 			hasInheritedForkOutcome ||
 			(address(escalationGame) != address(0x0) &&
-				IQuestionForker(questionForker).getQuestionOutcome(IQuestionLedger(payable(address(this)))) !=
-					BinaryOutcomes.BinaryOutcome.None);
+				systemState == SystemState.Operational &&
+				escalationGame.getFinalQuestionResolution() != BinaryOutcomes.BinaryOutcome.None);
 	}
 
 	/// @notice Active-game-only burn of REP already transferred for settlement.
 	function burnEscalationWinnerHaircut(uint256 amountAttoRep) external {
-		_delegate(abi.encodeCall(QuestionLedgerDelegate.burnEscalationWinnerHaircut, (amountAttoRep)));
+		_delegate(abi.encodeCall(QuestionLedgerDelegate.burnEscalationWinnerHaircut, (zoltar, repToken, universeId, amountAttoRep)));
 	}
 	/// @notice Binds the canonical security pool's central capital ledger once.
 	function setSecurityPoolCustody(address custody) external {
@@ -132,7 +132,7 @@ contract QuestionLedger is QuestionLedgerStorage {
 	}
 	/// @notice Credit irrevocable REP surplus already transferred by the active game.
 	function creditEscalationSurplus(uint256 amountAttoRep) external {
-		_delegate(abi.encodeCall(QuestionLedgerDelegate.creditEscalationSurplus, (amountAttoRep)));
+		_delegate(abi.encodeCall(QuestionLedgerDelegate.creditEscalationSurplus, (repToken, amountAttoRep)));
 	}
 
 	/// @dev Delegatecall preserves the original caller; authorization lives in each named target method.
@@ -236,7 +236,7 @@ contract QuestionLedger is QuestionLedgerStorage {
 	function _operationalQuestionOutcome() private view returns (BinaryOutcomes.BinaryOutcome) {
 		require(address(escalationGame) != address(0x0), 'Game missing');
 		require(systemState == SystemState.Operational, 'Pool inactive');
-		return IQuestionForker(questionForker).getQuestionOutcome(IQuestionLedger(payable(address(this))));
+		return escalationGame.getFinalQuestionResolution();
 	}
 
 	function _requireOneDepositor(address beneficiary, address depositor) private pure returns (address) {
@@ -259,7 +259,8 @@ contract QuestionLedger is QuestionLedgerStorage {
 
 	function _depositWalletRep(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, bool requireLead) private {
 		if (hasInheritedForkOutcome) revert('Forked');
-		_delegate(abi.encodeCall(QuestionLedgerDelegate.depositWalletRep, (outcome, maximumDepositAttoRep, requireLead)));
+		WalletDepositContext memory context = WalletDepositContext({zoltar: zoltar, universeId: universeId, repToken: repToken, questionData: questionData, questionId: questionId, escalationGameFactory: escalationGameFactory, initialEscalationGameDepositAttoRep: initialEscalationGameDepositAttoRep});
+		_delegate(abi.encodeCall(QuestionLedgerDelegate.depositWalletRep, (context, outcome, maximumDepositAttoRep, requireLead)));
 	}
 
 	/// @notice Withdraws local escalation deposits after the question is final; all indexes must share one depositor.

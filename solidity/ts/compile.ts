@@ -1,4 +1,5 @@
 import { isContractProjectSource, parseContractProject, type ContractProject } from './contractProjects.js'
+import { NATIVE_SOLC_PATH_VARIABLE, selectMainCompiler } from './nativeSolc.js'
 import { createHash } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import * as path from 'node:path'
@@ -542,7 +543,9 @@ const compileContracts = async () => {
 					outputSelection: Object.fromEntries([...mainSources.keys()].filter(sourcePath => !isTemporaryCompilerSourcePath(sourcePath) && !isReplacedLocalOracleSourcePath(sourcePath)).map(sourcePath => [sourcePath, mainCompilerSettings.outputSelection['*']])),
 				}
 			: mainCompilerSettings
-		const mainResult = compileSourceMap('main contracts', solc, mainSources, mainSettings)
+		const mainCompiler = selectMainCompiler(solc)
+		if (mainCompiler !== solc) console.log(`Using native solc from ${NATIVE_SOLC_PATH_VARIABLE}.`)
+		const mainResult = compileSourceMap('main contracts', mainCompiler, mainSources, mainSettings)
 		const mergedResult = sources.has(OPEN_ORACLE_LOCAL_PATH) ? CompileResult.parse(mergeCompileResults(mainResult, compileSourceMap('OpenOracle', openOracleCompiler, createOpenOracleCompilerSources(sources), openOracleCompilerSettings), openOracleCompiler)) : mainResult
 
 		if (!(await exists(ARTIFACTS_DIR))) await fs.mkdir(ARTIFACTS_DIR, { recursive: true })

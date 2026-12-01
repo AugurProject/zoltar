@@ -41,7 +41,7 @@ abstract contract EscalationGameState is EscalationGameStorage, IEscalationGameE
 
 	/// @dev Every deposit node holds a positive amount, so `amountAttoRep` is never zero.
 	function _consumeEscrowedRepForBundle(address depositor, uint256 amountAttoRep) internal {
-		// Local principal was consumed once by consumeUnresolvedRepForClaimOwners.
+		// Local principal was consumed once by _consumeLocalDeposit.
 		// This separate step accounts for global logical escrow and its event.
 		totalDisputeStakedAttoRep -= amountAttoRep;
 		emit VaultEscrowUpdated(depositor, disputeStakedRepByVaultAttoRep(depositor), totalDisputeStakedAttoRep);
@@ -57,10 +57,6 @@ abstract contract EscalationGameState is EscalationGameStorage, IEscalationGameE
 	}
 
 	function _getDepositDelegate() internal view virtual returns (address);
-
-	function _consumeUnresolvedRepForClaimOwners(address bundleId, uint8 outcomeIndex, uint256 amountAttoRep) internal {
-		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.consumeUnresolvedRepForClaimOwners, (bundleId, outcomeIndex, amountAttoRep)));
-	}
 
 	function _safeTransferRep(address receiver, uint256 amountAttoRep) internal {
 		if (amountAttoRep == 0) return;

@@ -49,9 +49,9 @@ contract SecurityPoolCapitalFeeStreamsDeployer {
 		immutable repairAuctionDelegate = new SecurityPoolCapitalRepairAuctionDelegate();
 	SecurityPoolCapitalFeeStreams public immutable implementation = new SecurityPoolCapitalFeeStreams();
 
-	function create(address authority, uint48 timestamp, uint48 vestingDuration) external returns (SecurityPoolCapitalFeeStreams streams) {
+	function create(address authority, uint48 vestingDuration) external returns (SecurityPoolCapitalFeeStreams streams) {
 		streams = SecurityPoolCapitalFeeStreams(SecurityPoolBoundClones.create(address(implementation), abi.encodePacked(authority)));
-		streams.initialize(timestamp, vestingDuration);
+		streams.initialize(vestingDuration);
 	}
 }
 contract SecurityPoolSettlementBookDeployer is CreationCodeDeployer {

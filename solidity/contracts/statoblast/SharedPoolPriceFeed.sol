@@ -277,14 +277,14 @@ contract SharedPoolPriceFeed {
 		require(msg.value >= bountyAttoEth, 'Not enough ETH for oracle bounty');
 		ReportFundingQuote memory quote = _quoteReportFunding(proposedRepPerEthPrice, requestedInitialAttoWeth, bountyAttoEth);
 		SharedPoolReportEscrow escrow;
-		(reportId, escrow) = this.createReportEscrow(msg.sender, quote.collateralAmount, quote.repAttoRep, quote.haltAttoEth, bountyAttoEth, callbackGasLimit);
+		(reportId, escrow) = _createReportEscrow(msg.sender, quote.collateralAmount, quote.repAttoRep, quote.haltAttoEth, bountyAttoEth, callbackGasLimit);
 		pendingReportId = reportId;
 		reports[reportId] = ReportCandidate({escrow: escrow, sponsor: msg.sender, outcome: REPORT_PENDING, maxSettlementBaseFee: quote.maxSettlementBaseFeeAttoEthPerGas});
 		emit PriceRequested(reportId, quote.maxSettlementBaseFeeAttoEthPerGas);
 		emit ReportFundingAssigned(reportId, msg.sender);
 	}
 
-	/// @dev Quote first; custody changes and the self-only escrow call stay in the request path.
+	/// @dev Quote first; custody changes and escrow creation stay in the request path.
 	function _quoteReportFunding(uint256 proposedRepPerEthPrice, uint256 requestedInitialAttoWeth, uint256 bountyAttoEth) private view returns (ReportFundingQuote memory quote) {
 		require(requestedInitialAttoWeth >= minimumToken1ReportAttoEthForPrice(proposedRepPerEthPrice), 'Report funding below minimum');
 		quote.collateralAmount = requestedInitialAttoWeth;
@@ -299,9 +299,8 @@ contract SharedPoolPriceFeed {
 		quote.maxSettlementBaseFeeAttoEthPerGas = _maxSettlementBaseFee();
 	}
 
-	/// @dev The sponsor funds its own report.
-	function createReportEscrow(address sponsor, uint256 wethAmount, uint256 repAmount, uint256 haltAmount, uint256 bounty, uint32 callbackGasLimit) external returns (uint256 id, SharedPoolReportEscrow escrow) {
-		require(msg.sender == address(this), 'Only report creation');
+	/// @dev The sponsor funds its own report; the bounty comes from this feed's ETH balance.
+	function _createReportEscrow(address sponsor, uint256 wethAmount, uint256 repAmount, uint256 haltAmount, uint256 bounty, uint32 callbackGasLimit) private returns (uint256 id, SharedPoolReportEscrow escrow) {
 		ReputationToken rep = reputationToken();
 		escrow = new SharedPoolReportEscrow(sponsor, openOracle, collateralToken, rep, callbackGasLimit);
 		Collateral.pull(collateralToken, sponsor, address(escrow), wethAmount);

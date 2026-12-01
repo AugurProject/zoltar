@@ -75,9 +75,9 @@ contract SecurityPoolPurchase {
 		SecurityPoolSettlement engine = root.settlement();
 		uint248 universeId = pool.universeId();
 		uint256 questionId = pool.questionId();
-		uint256 nativeTime = engine.feeTimestamp(universeId);
 		if (address(pool.escalationGame()) != address(0)) return (0, 0);
 		if (root.sourceGame(universeId, questionId) != address(0)) return (0, 0);
+		uint48 nativeTime = engine.feeTimestamp(universeId);
 		SecurityPoolSettlementBook book = engine.ledger();
 		uint64 bookId = engine.bookIds(universeId);
 		(SecurityPoolSettlementBook.Question memory question, ) = book.scaledQuestion(bookId, questionId);
@@ -85,10 +85,8 @@ contract SecurityPoolPurchase {
 		// Round the stream up so truncation never undercharges the underwriters.
 		uint256 calculated = Math.mulDiv(question.feePrincipalAttoEth, root.annualFeeBps(), SecurityPoolUtils.BPS_DENOMINATOR * 365 days, Math.Rounding.Ceil);
 		require(calculated <= type(uint96).max, 'Question fee domain exceeded');
-		if (calculated == 0) return (0, 0);
-		uint256 budget = book.scaledAvailableFeeBudget(bookId, questionId);
-		uint256 duration = Math.min(type(uint48).max - nativeTime, budget / calculated);
-		if (duration == 0) return (0, 0);
-		return book.normalizeFeeStream(uint96(calculated), uint48(nativeTime + duration), uint48(nativeTime), budget);
+		// Normalization stops a zero rate and bounds the end by the budget and fee horizon.
+		return
+			book.normalizeFeeStream(uint96(calculated), type(uint48).max, nativeTime, book.scaledAvailableFeeBudget(bookId, questionId));
 	}
 }

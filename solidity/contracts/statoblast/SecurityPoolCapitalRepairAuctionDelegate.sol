@@ -2,7 +2,7 @@
 pragma solidity 0.8.35;
 
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
-import { SecurityPoolCapitalState, ICapitalRepairAuctions, ICapitalHost } from './SecurityPoolCapitalState.sol';
+import { SecurityPoolCapitalDelegate, ICapitalRepairAuctions, ICapitalHost } from './SecurityPoolCapitalState.sol';
 import { ISecurityPoolRepairAuctionCapital } from './interfaces/ISecurityPoolRepairAuctionCapital.sol';
 import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from './SecurityPoolCommitmentIndex.sol';
 
@@ -10,15 +10,9 @@ import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from './SecurityPo
 /// lots. Each bid is claimed on its own: its winning lots join the bidder's
 /// account and the bidder's unclaimed-bid count falls. No path loops over a
 /// bidder's bids, so a bidder may place any number of them.
-contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
-	address public immutable implementation = address(this);
+contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate {
 	event RepairAuctionCohortInstalled(address indexed adapter, uint96 indexed positionId, uint256 lots, uint256 repPerLot, uint256 commitmentPerLot);
 	event RepairAuctionBidMaterialized(uint256 indexed bidId, address indexed bidder, uint96 indexed positionId, uint256 principal, uint256 commitment);
-
-	modifier onlyDelegateCall() {
-		require(address(this) != implementation, 'Only capital delegatecall');
-		_;
-	}
 
 	function install(address adapter, uint256 lots, uint256 repPerLot, uint256 commitmentPerLot) external onlyDelegateCall {
 		require(importing && address(repairAuctionCohort.adapter) == address(0), 'Auction cohort installation unavailable');
@@ -44,7 +38,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 	/// changes nothing. Returns the bidder, whose account holds the claimed lots.
 	function materializeBid(uint256 bidId) external onlyDelegateCall returns (address bidder) {
 		require(!importing, 'Auction capital unavailable');
-		ISecurityPoolRepairAuctionCapital auction = _repairAuction(ICapitalHost(address(this)));
+		ISecurityPoolRepairAuctionCapital auction = _repairAuction(forkAuthority, universeId());
 		// An unfinalized auction reports only bids already excluded by better ones.
 		ISecurityPoolRepairAuctionCapital.BidPosition memory bid = auction.bidPosition(bidId);
 		bidder = bid.bidder;
@@ -115,7 +109,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 	/// account, whose own position (`ownerAccount(bidder).positionId`) and
 	/// earnings it reports instead.
 	function previewRepairAuctionPositions(ICapitalHost host, uint256[] calldata bidIds) external view returns (RepairAuctionPosition[] memory results) {
-		ISecurityPoolRepairAuctionCapital auction = _repairAuction(host);
+		ISecurityPoolRepairAuctionCapital auction = _repairAuction(host.forkAuthority(), host.universeId());
 		(
 			ISecurityPoolRepairAuctionCapital adapter,
 			uint96 cohortId,
@@ -140,8 +134,8 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalState {
 			(result.earnedAttoEth, result.earnedAttoRep) = auction.previewBidFees(bidIds[slot], aggregate.ethFees, aggregate.repFees);
 		}
 	}
-	function _repairAuction(ICapitalHost host) private view returns (ISecurityPoolRepairAuctionCapital auction) {
-		auction = ISecurityPoolRepairAuctionCapital(ICapitalRepairAuctions(host.forkAuthority()).repairAuctions(host.universeId()));
+	function _repairAuction(address authority, uint248 universe) private view returns (ISecurityPoolRepairAuctionCapital auction) {
+		auction = ISecurityPoolRepairAuctionCapital(ICapitalRepairAuctions(authority).repairAuctions(universe));
 		require(address(auction) != address(0), 'Auction capital unavailable');
 	}
 }

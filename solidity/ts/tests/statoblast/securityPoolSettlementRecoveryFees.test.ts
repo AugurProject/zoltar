@@ -27,7 +27,7 @@ describe('Statoblast: child holding fees preserve inherited recovery REP', () =>
 	let address: Address
 	const target = () => ({ abi: artifact.abi, address })
 	const send = (request: Parameters<WriteClient['writeContract']>[0]) => writeContractAndWait(client, () => client.writeContract(request))
-	const mint = (book: bigint, question: bigint, cash: bigint, at: bigint) => send({ ...target(), functionName: 'mintWithRecoveryRep', args: [book, question, cash, 0n, Number(at)] })
+	const mint = (book: bigint, question: bigint, cash: bigint, at: bigint) => send({ ...target(), functionName: 'mintWithRecoveryRep', args: [book, question, cash, Number(at)] })
 	const stream = (book: bigint, question: bigint, rate: bigint, end: bigint, at: bigint) => send({ ...target(), functionName: 'replaceFeeStream', args: [book, question, rate, Number(end), Number(at)] })
 	const seal = (book: bigint, at: bigint) => send({ ...target(), functionName: 'sealForFork', args: [book, Number(at)] })
 	const freeze = (book: bigint, at: bigint) => send({ ...target(), functionName: 'freezeMatured', args: [book, Number(at)] })

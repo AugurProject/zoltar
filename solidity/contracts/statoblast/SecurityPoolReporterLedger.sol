@@ -311,7 +311,7 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	function _freezeMatured(uint248 universeId, Book storage book, uint48 timestamp) private {
 		require(timestamp >= book.timestamp, 'Reporter clock moved backwards');
 		book.timestamp = timestamp;
-		if (timestamp == 0 || timestamp <= book.minimumFinalAfter) return;
+		if (timestamp <= book.minimumFinalAfter) return;
 		(uint256 prefix, ) = tree.prefix(book.finalityRoot, timestamp - 1);
 		uint256 amountAttoRep;
 		// Unprocessed scheduled REP is bounded by live custody. Historical

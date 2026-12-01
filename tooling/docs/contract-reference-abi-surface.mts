@@ -86,7 +86,6 @@ export const entrypointSignaturesBySource: Record<string, Record<string, string[
 	'solidity/contracts/statoblast/SharedPoolPriceFeed.sol': {
 		requestSecurityPoolPrice: ['external(uint256,uint256,uint256)'],
 		requestSecurityPoolPriceWithOperations: ['external(uint256,uint256,uint256,IReportOperations.Batch)'],
-		createReportEscrow: ['external(address,uint256,uint256,uint256,uint256,uint32)'],
 		settleReport: ['external(uint256,uint256,uint256)'],
 		recoverReport: ['public(uint256)'],
 		recoverSettledPendingReport: ['external()'],
@@ -131,7 +130,7 @@ export const stateChangingAbiFingerprintBySource: Record<string, string> = {
 	'solidity/contracts/statoblast/EscalationGameSettlement.sol': '25d6c89aa4959542f2598476b3a0875c4e912241961b792338a9da178909fd34',
 	'solidity/contracts/statoblast/EscalationGameState.sol': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
 	'solidity/contracts/statoblast/EscalationGameStorage.sol': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-	'solidity/contracts/statoblast/SharedPoolPriceFeed.sol': '33bcb87168372248eb4668f75a8ff005b73034727f054d9eab71b8102b7a7f71',
+	'solidity/contracts/statoblast/SharedPoolPriceFeed.sol': 'bf9f19414715cdf1fc6398b36d3e753b3e79183d376063b87d26139de5ea87b3',
 	'solidity/contracts/statoblast/QuestionLedger.sol': '1ec3a647c25019057e1c5a4e5e56ff78f1ae4a177f1ac73ec4b8d3fed48bb7d9',
 	'solidity/contracts/statoblast/QuestionForker.sol': '04e488e9cd2e23d2a7b9a0a052180fdd7ec2dfa1cded5445bf142ae78e8af15b',
 	'solidity/contracts/statoblast/factories/SecurityPoolFactory.sol': '24a5c8cc53cbe4c2c3a9ad75e52d462010f1f91f40172fd416a2d3573849aa18',

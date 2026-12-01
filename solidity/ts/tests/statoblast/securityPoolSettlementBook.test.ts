@@ -24,7 +24,7 @@ describe('Statoblast: central internal settlement units', () => {
 	const target = () => ({ abi: artifact.abi, address })
 	const mint = async (book: bigint, question: bigint, cash: bigint, timestamp?: number) => {
 		const nowTime = timestamp ?? Number((await client.readContract({ ...target(), functionName: 'totals', args: [book] }))[3])
-		return writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [book, question, cash, 0n, nowTime] }))
+		return writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [book, question, cash, nowTime] }))
 	}
 	const redeem = async (book: bigint, question: bigint, shares: bigint, timestamp?: number) => {
 		const nowTime = timestamp ?? Number((await client.readContract({ ...target(), functionName: 'totals', args: [book] }))[3])
@@ -139,7 +139,7 @@ describe('Statoblast: central internal settlement units', () => {
 				await mint(1n, id, 1000n)
 			}
 			const read = await client.estimateContractGas({ ...target(), functionName: 'question', args: [1n, 0n] })
-			const update = await client.estimateContractGas({ ...target(), functionName: 'mintWithRecoveryRep', args: [1n, 0n, 1000n, 0n, 0] })
+			const update = await client.estimateContractGas({ ...target(), functionName: 'mintWithRecoveryRep', args: [1n, 0n, 1000n, 0] })
 			const redemption = await client.estimateContractGas({ ...target(), functionName: 'redeem', args: [1n, 0n, 1000n, 0] })
 			return { read, update, redemption }
 		}
@@ -205,9 +205,9 @@ describe('Statoblast: central internal settlement units', () => {
 		await repair(2n, 1n)
 		const required = await recoveryMintQuote(2n, 1n, 100n)
 		expect(required).toBe(recovery / 10n)
-		await expect(mint(2n, 1n, 100n)).rejects.toThrow('Recovery REP funding mismatch')
-		for (const amount of [required - 1n, required + 1n]) await expect(client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [2n, 1n, 100n, amount, 0] })).rejects.toThrow('Recovery REP funding mismatch')
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [2n, 1n, 100n, required, 0] }))
+		const request = { ...target(), functionName: 'mintWithRecoveryRep' as const, args: [2n, 1n, 100n, 0] as const }
+		expect((await client.simulateContract(request)).result[1]).toBe(required)
+		await writeContractAndWait(client, () => client.writeContract(request))
 		const oldRep = await client.readContract({ ...target(), functionName: 'quoteRecoveryRep', args: [2n, 1n, 1000n] })
 		expect(oldRep).toBeGreaterThanOrEqual(recovery - 1n)
 		expect(oldRep).toBeLessThanOrEqual(recovery + 1n)
@@ -536,7 +536,7 @@ describe('Statoblast: central internal settlement units', () => {
 		await seal(3n)
 		await child(3n, 1000n, scale - 1n)
 		await expect(recoveryMintQuote(4n, 1n, 1n)).rejects.toThrow('Recovery REP too large')
-		await expect(client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [4n, 1n, 1n, 1n << 120n, 0] })).rejects.toThrow('Recovery REP too large')
+		await expect(client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [4n, 1n, 1n, 0] })).rejects.toThrow('Recovery REP too large')
 	})
 
 	test('#1320 a recovery REP quote beyond 2^256 scaled REP reverts with the precision bound instead of panicking', async () => {
@@ -546,7 +546,7 @@ describe('Statoblast: central internal settlement units', () => {
 		await child(1n, 1n, (1n << 127n) - 1n)
 		const cash = 300_000_000_000n * 10n ** 18n
 		await expect(recoveryMintQuote(2n, 1n, cash)).rejects.toThrow('Recovery REP too large')
-		await expect(client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [2n, 1n, cash, 0n, 0] })).rejects.toThrow('Recovery REP too large')
+		await expect(client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [2n, 1n, cash, 0] })).rejects.toThrow('Recovery REP too large')
 	})
 
 	test('partial basket redemptions conserve every REP unit and the final holder receives the remainder', async () => {
@@ -569,7 +569,9 @@ describe('Statoblast: central internal settlement units', () => {
 		await mint(1n, 1n, 100n)
 		await seal(1n)
 		await child(1n, 100n, 200n)
-		await expect(mint(2n, 1n, 100n)).rejects.toThrow('Recovery REP funding mismatch')
+		const required = await recoveryMintQuote(2n, 1n, 100n)
+		expect(required).toBeGreaterThan(0n)
+		expect((await client.simulateContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [2n, 1n, 100n, 0] })).result[1]).toBe(required)
 		await mint(2n, 2n, 100n)
 		expect(await client.readContract({ ...target(), functionName: 'quoteRecoveryRep', args: [2n, 2n, 100n] })).toBe(0n)
 		await fee(2n, 1n, 1n)
@@ -957,7 +959,7 @@ describe('Statoblast: central internal settlement units', () => {
 		expect((await book(1n)).slice(0, 3)).toEqual([270n, 270n, 20n])
 		await freeze(1n, 51)
 		expect((await book(1n)).slice(0, 3)).toEqual([180n, 180n, 20n])
-		await expect(schedule(1n, 1n, 100, 51)).rejects.toThrow('Final claim immutable')
+		await expect(schedule(1n, 1n, 100, 51)).rejects.toThrow('Final claim fees closed')
 		await expect(fee(1n, 1n, 1n, 51)).rejects.toThrow('Final claim fees closed')
 		await redeem(1n, 1n, 90n, 51)
 		expect((await book(1n)).slice(0, 3)).toEqual([180n, 180n, 20n])
@@ -982,7 +984,7 @@ describe('Statoblast: central internal settlement units', () => {
 
 	test('unauthorized callers cannot create virtual funding or consume claims', async () => {
 		const outsider = createWriteClient(getAnvilWindowEthereum(), TEST_ADDRESSES[1])
-		await expect(writeContractAndWait(outsider, () => outsider.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [1n, 1n, 100n, 0n, 0] }))).rejects.toThrow('Only security pool')
+		await expect(writeContractAndWait(outsider, () => outsider.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [1n, 1n, 100n, 0] }))).rejects.toThrow('Only security pool')
 		await expect(writeContractAndWait(outsider, () => outsider.writeContract({ ...target(), functionName: 'createChildBook', args: [1n, 0n, 0n] }))).rejects.toThrow('Only security pool')
 	})
 
@@ -1082,12 +1084,11 @@ describe('Statoblast: central internal settlement units', () => {
 		await expect(writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'setFeeAccrualEnabled', args: [2n, true, 0] }))).rejects.toThrow('Fee activation is in the future')
 	})
 
-	test('a bound finality schedule cannot hide future time-fee deductions', async () => {
+	test('a bound finality schedule stops the time fee instead of hiding future deductions', async () => {
 		await mint(1n, 1n, 1_000n)
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [1n, 1n, 5n * 1_000_000_000n, 100, 0] }))
-		await expect(schedule(1n, 1n, 80, 40)).rejects.toThrow('Stop fees before finality')
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [1n, 1n, 0n * 1_000_000_000n, 0, 40] }))
 		await schedule(1n, 1n, 80, 40)
+		expect((await client.readContract({ ...target(), functionName: 'scaledQuestion', args: [1n, 1n] }))[0].feeRateAttoEthPerSecond).toBe(0n)
 		await freeze(1n, 81)
 		expect((await book(1n)).slice(0, 3)).toEqual([0n, 0n, 200n])
 		expect(await quote(1n, 1n, 1_000n)).toEqual([800n, 800n])

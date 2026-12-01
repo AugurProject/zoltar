@@ -62,7 +62,7 @@ describe('#1827 finality dust escrow through the public security pool paths', ()
 		const time = await owner.readContract({ ...securityPool, functionName: 'forkSecurityPoolTime', args: [fixture.base.genesisUniverse] })
 		// Sealing reverts with 'Uncollected settlement fees' if any dust escrow remained.
 		const { result } = await authority.simulateContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'sealUniverse', args: [fixture.base.genesisUniverse, time] })
-		expect(result).toHaveLength(2)
+		expect(result).toHaveLength(3)
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: forkArtifact.abi, address: coordinator, functionName: 'freeze', args: [fixture.base.genesisUniverse] }))
 		const [, , , , isSealed] = await owner.readContract({ ...book, functionName: 'totals', args: [bookId] })
 		expect(isSealed).toBe(true)

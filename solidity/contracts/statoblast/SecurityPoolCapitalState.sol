@@ -194,12 +194,17 @@ abstract contract SecurityPoolCapitalState {
 			pendingServiceCash = 0;
 			ICapitalServiceCash(services).withdrawCapitalCash();
 		}
-		Collateral.send(ICollateralConfig(ICapitalSecurityPool(address(this)).securityPool()).collateralToken(), recipient, amount);
+		Collateral.send(ICollateralConfig(ICapitalHost(address(this)).securityPool()).collateralToken(), recipient, amount);
 	}
 }
 
-interface ICapitalSecurityPool {
-	function securityPool() external view returns (address);
+/// @dev A ledger delegate: callable only through the ledger's delegatecall.
+abstract contract SecurityPoolCapitalDelegate is SecurityPoolCapitalState {
+	address public immutable implementation = address(this);
+	modifier onlyDelegateCall() {
+		require(address(this) != implementation, 'Only capital delegatecall');
+		_;
+	}
 }
 
 interface ICapitalServiceCash {
