@@ -1,3 +1,4 @@
+import { getSimulationBlockPollIntervalMilliseconds } from './activeEnvironment.js'
 import { createBlockWatcher, createDocumentBlockWatcherEnvironment } from './blockWatcher.js'
 import { createQueryCache } from './queryCache.js'
 
@@ -15,7 +16,7 @@ export const appQueryCache = createQueryCache()
 appBlockWatcher.subscribe(event => appQueryCache.invalidateAll(event.reason))
 
 export function blockPollIntervalMilliseconds(simulation: boolean) {
-	return simulation ? SIMULATION_BLOCK_POLL_INTERVAL_MILLISECONDS : LIVE_BLOCK_POLL_INTERVAL_MILLISECONDS
+	return simulation ? (getSimulationBlockPollIntervalMilliseconds() ?? SIMULATION_BLOCK_POLL_INTERVAL_MILLISECONDS) : LIVE_BLOCK_POLL_INTERVAL_MILLISECONDS
 }
 
 /** Refreshes every visible query in place, for example after a transaction or a simulation control changed the chain. */

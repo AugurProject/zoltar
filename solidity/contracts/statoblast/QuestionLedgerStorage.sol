@@ -2,7 +2,7 @@
 pragma solidity 0.8.35;
 
 import { EscalationGame } from './EscalationGame.sol';
-import { SystemState } from './interfaces/IQuestionLedger.sol';
+import { AccountingReason, SystemState } from './interfaces/IQuestionLedger.sol';
 import { ISecurityPoolAccounting } from './interfaces/ISecurityPoolAccounting.sol';
 
 /// @dev Per-question checkpoint evidence and reporting state. All delegate targets share this layout.
@@ -19,6 +19,11 @@ abstract contract QuestionLedgerStorage {
 	SystemState public systemState;
 	address public securityPoolCustody;
 	ISecurityPoolAccounting internal securityPoolAccounting;
+
+	event QuestionAccountingCheckpoint(AccountingReason reason, uint256 settlementCollateralAttoEth, uint256 shareTokenSupplyAttoShares, uint256 lastSettlementSecurityPoolTime);
+	event AwaitingForkContinuationSet(bool awaitingForkContinuation);
+	event EscalationGameSet(EscalationGame escalationGame);
+	event CompleteSetCreated(address indexed creator, uint256 settlementCollateralProvidedAttoEth, uint256 completeSetsMintedAttoShares, uint256 resultingShareTokenSupplyAttoShares, uint256 resultingSettlementCollateralAttoEth);
 
 	function _requireUnforkedOperational(uint256 forkTime) internal view {
 		require(forkTime == 0, 'Forked');

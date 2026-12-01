@@ -67,7 +67,8 @@ abstract contract EscalationGameState is EscalationGameStorage, IEscalationGameE
 		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.transferReporterRep, (receiver, amountAttoRep)));
 	}
 
-	function _reporterRepBalance() internal view returns (uint256) {
+	/// @notice Actual game inventory, distinct from mutually exclusive nominal reporter principal.
+	function getDisputeBackingAttoRep() public view returns (uint256) {
 		return EscalationGameRepCustody.balance(address(questionLedger));
 	}
 }

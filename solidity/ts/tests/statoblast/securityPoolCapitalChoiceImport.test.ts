@@ -44,7 +44,7 @@ describe('Statoblast: funded fork choice imports', () => {
 		await expect(finish()).rejects.toThrow('Fork principal unfunded')
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'mint', args: [ledger, 284n * E] }))
 		await finish()
-		await expect(finish()).rejects.toThrow('Fork import unavailable')
+		await expect(finish()).rejects.toThrow('Commitment imports are sealed')
 	})
 
 	test('choice import requires authenticated authority without an ETH payment', async () => {

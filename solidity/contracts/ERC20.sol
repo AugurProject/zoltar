@@ -4,7 +4,6 @@
 pragma solidity 0.8.35;
 
 import { IERC20 } from './IERC20.sol';
-import { IERC20Metadata } from './IERC20Metadata.sol';
 
 /**
  * @dev Implementation of the {IERC20} interface.
@@ -24,7 +23,7 @@ import { IERC20Metadata } from './IERC20Metadata.sol';
  * conventional and does not conflict with the expectations of ERC-20
  * applications.
  */
-abstract contract ERC20 is IERC20, IERC20Metadata {
+abstract contract ERC20 is IERC20 {
 	mapping(address account => uint256) internal _balances;
 
 	mapping(address account => mapping(address spender => uint256)) internal _allowances;

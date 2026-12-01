@@ -8,19 +8,11 @@ import { IERC165 } from '../statoblast/interfaces/IERC165.sol';
 import { IERC1155Receiver } from '../statoblast/interfaces/IERC1155Receiver.sol';
 import { Math } from '../statoblast/openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { ITradingShareToken } from './interfaces/ITradingShareToken.sol';
+import { ITwoWayConstantProductPair } from './interfaces/ITwoWayConstantProductPair.sol';
 import { TradingLiquidityToken } from './TradingLiquidityToken.sol';
 import { TwoWayConstantProductMath } from './TwoWayConstantProductMath.sol';
 
 contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
-	enum TradingStatus {
-		Open,
-		QuestionEnded,
-		PoolInactive,
-		AwaitingForkContinuation,
-		UniverseForked,
-		QuestionResolved,
-		Uninitialized
-	}
 	uint256 public constant MINIMUM_LIQUIDITY = 1_000;
 	address public constant MINIMUM_LIQUIDITY_LOCK = address(1);
 
@@ -56,10 +48,6 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 	}
 
 	constructor(address _factory, IQuestionLedger _questionLedger, uint256 _feeBps, address predeploymentShareSink) {
-		require(_factory != address(0), 'Factory is zero');
-		require(address(_questionLedger) != address(0), 'Question ledger is zero');
-		require(_feeBps < TwoWayConstantProductMath.BPS_DENOMINATOR, 'Invalid fee');
-		require(predeploymentShareSink != address(0), 'Share sink is zero');
 		factory = _factory;
 		questionLedger = _questionLedger;
 		shareToken = ITradingShareToken(address(_questionLedger.shareToken()));
@@ -94,28 +82,30 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 		return _effectiveReserves();
 	}
 
-	function tradingStatus() public view returns (TradingStatus status) {
-		return totalSupply() == 0 ? TradingStatus.Uninitialized : _lifecycleStatus();
+	function tradingStatus() public view returns (ITwoWayConstantProductPair.TradingStatus status) {
+		return totalSupply() == 0 ? ITwoWayConstantProductPair.TradingStatus.Uninitialized : _lifecycleStatus();
 	}
 
 	/// @dev The trading status of an initialized pair; `tradingStatus` and `_requireLifecycleOpen` share it.
-	function _lifecycleStatus() private view returns (TradingStatus) {
+	function _lifecycleStatus() private view returns (ITwoWayConstantProductPair.TradingStatus) {
 		if (block.timestamp >= questionLedger.questionData().getQuestionEndDate(questionId))
-			return TradingStatus.QuestionEnded;
-		if (questionLedger.zoltar().getForkTime(universeId) != 0) return TradingStatus.UniverseForked;
-		if (questionLedger.awaitingForkContinuation()) return TradingStatus.AwaitingForkContinuation;
-		if (questionLedger.systemState() != SystemState.Operational) return TradingStatus.PoolInactive;
+			return ITwoWayConstantProductPair.TradingStatus.QuestionEnded;
+		if (questionLedger.zoltar().getForkTime(universeId) != 0)
+			return ITwoWayConstantProductPair.TradingStatus.UniverseForked;
+		if (questionLedger.awaitingForkContinuation())
+			return ITwoWayConstantProductPair.TradingStatus.AwaitingForkContinuation;
+		if (questionLedger.systemState() != SystemState.Operational)
+			return ITwoWayConstantProductPair.TradingStatus.PoolInactive;
 		if (
 			IQuestionForker(questionLedger.questionForker()).getQuestionOutcome(questionLedger) !=
 			BinaryOutcomes.BinaryOutcome.None
-		) return TradingStatus.QuestionResolved;
-		return TradingStatus.Open;
+		) return ITwoWayConstantProductPair.TradingStatus.QuestionResolved;
+		return ITwoWayConstantProductPair.TradingStatus.Open;
 	}
 
 	function initialize(uint256 yesAmount, uint256 noAmount, uint256 minLiquidity, address recipient, uint256 deadline) external nonReentrant beforeDeadline(deadline) returns (uint256 liquidity) {
 		require(totalSupply() == 0, 'Already initialized');
 		_requireLifecycleOpen(false);
-		require(recipient != address(0), 'Recipient is zero');
 		uint256 scale = yesAmount < noAmount ? yesAmount : noAmount;
 		require(scale > MINIMUM_LIQUIDITY, 'Initial liquidity too small');
 		shareToken.safeTransferFrom(msg.sender, address(this), yesTokenId, yesAmount, '');
@@ -130,7 +120,6 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 
 	function addLiquidity(uint256 maxYes, uint256 maxNo, uint256 minLiquidity, address recipient, uint256 deadline) external nonReentrant beforeDeadline(deadline) returns (uint256 yesUsed, uint256 noUsed, uint256 liquidity) {
 		_requireLifecycleOpen(true);
-		require(recipient != address(0), 'Recipient is zero');
 		(uint256 yesReserve, uint256 noReserve) = _effectiveReserves();
 		(yesUsed, noUsed) = TwoWayConstantProductMath.proportionalDeposit(yesReserve, noReserve, maxYes, maxNo);
 		require(yesUsed > 0 && noUsed > 0, 'Liquidity rounds to zero');
@@ -147,7 +136,6 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 
 	function removeLiquidity(uint256 liquidity, uint256 minYes, uint256 minNo, address recipient, uint256 deadline) external nonReentrant beforeDeadline(deadline) returns (uint256 yesOut, uint256 noOut) {
 		require(recipient != address(this), 'Recipient is pair');
-		require(recipient != address(0), 'Recipient is zero');
 		require(liquidity > 0, 'Liquidity is zero');
 		(uint256 yesReserve, uint256 noReserve) = _effectiveReserves();
 		yesOut = Math.mulDiv(yesReserve, liquidity, totalSupply());
@@ -184,7 +172,6 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 	function _swap(bool yesForNo, bool exactOutput, uint256 amount, address recipient) private returns (uint256 quoted, uint256 feeAmount) {
 		require(recipient != address(this), 'Recipient is pair');
 		_requireLifecycleOpen(true);
-		require(recipient != address(0), 'Recipient is zero');
 		(uint256 yesReserve, uint256 noReserve) = _effectiveReserves();
 		(quoted, feeAmount) = _quote(yesReserve, noReserve, yesForNo, exactOutput, amount);
 		(uint256 amountIn, uint256 amountOut) = exactOutput ? (quoted, amount) : (amount, quoted);
@@ -244,12 +231,12 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 
 	function _requireLifecycleOpen(bool requireInitialized) private view {
 		if (requireInitialized) require(totalSupply() > 0, 'Uninitialized');
-		TradingStatus status = _lifecycleStatus();
-		require(status != TradingStatus.QuestionEnded, 'Question ended');
-		require(status != TradingStatus.UniverseForked, 'Universe forked');
-		require(status != TradingStatus.AwaitingForkContinuation, 'Fork continuation pending');
-		require(status != TradingStatus.PoolInactive, 'Pool inactive');
-		require(status != TradingStatus.QuestionResolved, 'Question resolved');
+		ITwoWayConstantProductPair.TradingStatus status = _lifecycleStatus();
+		require(status != ITwoWayConstantProductPair.TradingStatus.QuestionEnded, 'Question ended');
+		require(status != ITwoWayConstantProductPair.TradingStatus.UniverseForked, 'Universe forked');
+		require(status != ITwoWayConstantProductPair.TradingStatus.AwaitingForkContinuation, 'Fork continuation pending');
+		require(status != ITwoWayConstantProductPair.TradingStatus.PoolInactive, 'Pool inactive');
+		require(status != ITwoWayConstantProductPair.TradingStatus.QuestionResolved, 'Question resolved');
 	}
 
 	function _effectiveReserves() private view returns (uint256 effectiveYes, uint256 effectiveNo) {

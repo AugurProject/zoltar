@@ -20,7 +20,6 @@ import {
 import { OpenOracle } from './openOracle/OpenOracle.sol';
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 import { EscalationGameFactory } from './factories/EscalationGameFactory.sol';
-import { EscalationGame } from './EscalationGame.sol';
 import { CarriedDepositProof } from './EscalationGameTypes.sol';
 import { ZoltarQuestionData } from '../ZoltarQuestionData.sol';
 import { IQuestionForker } from './interfaces/IQuestionForker.sol';
@@ -43,7 +42,6 @@ interface ICompletePurchaseFunding {
 // Question ledger for one question and one universe, settled in its configured collateral token.
 contract QuestionLedger is QuestionLedgerStorage {
 	using SafeERC20Ops for IERC20;
-	event QuestionAccountingCheckpoint(AccountingReason reason, uint256 settlementCollateralAttoEth, uint256 shareTokenSupplyAttoShares, uint256 lastSettlementSecurityPoolTime);
 
 	/// @notice Seconds between the first report and activation of an ordinary escalation game.
 	uint256 public constant initialReportingResponseWindow = Constants.FORK_RESPONSE_DELAY;
@@ -67,10 +65,7 @@ contract QuestionLedger is QuestionLedgerStorage {
 	/// @dev Fixed delegatecall target for accounting and operations; it shares this contract's storage layout.
 	address private immutable delegate;
 
-	event EscalationGameSet(EscalationGame escalationGame);
-	event AwaitingForkContinuationSet(bool awaitingForkContinuation);
 	event SystemStateSet(SystemState systemState);
-	event CompleteSetCreated(address indexed creator, uint256 settlementCollateralProvidedAttoEth, uint256 completeSetsMintedAttoShares, uint256 resultingShareTokenSupplyAttoShares, uint256 resultingSettlementCollateralAttoEth);
 	event CompleteSetRedeemed(address indexed redeemer, uint256 completeSetsBurnedAttoShares, uint256 settlementCollateralRedeemedAttoEth, uint256 resultingShareTokenSupplyAttoShares, uint256 resultingSettlementCollateralAttoEth);
 	event SharesRedeemed(address indexed redeemer, uint256 winningSharesBurnedAttoShares, uint256 settlementCollateralRedeemedAttoEth, uint256 resultingShareTokenSupplyAttoShares, uint256 resultingSettlementCollateralAttoEth);
 

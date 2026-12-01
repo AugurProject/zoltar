@@ -3,8 +3,7 @@ pragma solidity 0.8.35;
 
 interface ICapitalFeeStreams {
 	function addStream(uint256 ethAmount, uint256 repAmount) external;
-	function checkpoint(uint48 eligibleThrough) external returns (uint256 ethAmount, uint256 repAmount);
-	function takeDeferred() external returns (uint256 ethAmount, uint256 repAmount);
+	function checkpoint(uint48 eligibleThrough) external returns (uint256 ethAmount, uint256 repAmount, uint256 staleEth, uint256 staleRep);
 }
 
 interface ICapitalPriceExposure {

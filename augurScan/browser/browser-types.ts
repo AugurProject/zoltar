@@ -32,6 +32,8 @@ declare global {
 		__demoTransactionRequests?: number
 		__demoRouteRequestsInFlight?: number
 		__demoMaxRouteRequestsInFlight?: number
+		/** Set while the demo holds an older risk-history page (`riskHistoryAppendHold=1`); calling it answers the request. */
+		__demoReleaseRiskHistoryAppend?: () => void
 	}
 }
 

@@ -15,7 +15,6 @@ export async function demoCatalogRoute(env: DemoEnvironment, path: string): Prom
 		throw new Error('The state catalog could not be read from the database')
 	}
 	if (demoState === 'loading') return await new Promise(() => {})
-	if (demoState === 'delayed') await new Promise(resolve => setTimeout(resolve, 300))
 	const request = new URL(path, location.origin)
 	const chainId = request.searchParams.get('chainId')
 	let catalogSize: number | undefined

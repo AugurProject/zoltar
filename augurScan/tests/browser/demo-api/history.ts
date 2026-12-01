@@ -144,7 +144,6 @@ export async function demoStateHistoryRoute(env: DemoEnvironment, path: string):
 	counters.stateDetailRequests++
 	const stateHistoryRequest = new URL(path, location.origin)
 	const stateHistoryOffset = stateHistoryRequest.searchParams.has('cursor') ? 1000 : 0
-	if (stateHistoryOffset > 0 && context.pageUrl.searchParams.get('stateHistoryAppendDelay') === '1') await new Promise(resolve => setTimeout(resolve, 2_500))
 	if (stateHistoryOffset > 0 && context.pageUrl.searchParams.get('stateHistoryAppendError') === '1' && !counters.stateHistoryAppendErrorConsumed) {
 		counters.stateHistoryAppendErrorConsumed = true
 		throw new Error('Older state history could not be loaded')
@@ -155,6 +154,5 @@ export async function demoStateHistoryRoute(env: DemoEnvironment, path: string):
 	}
 	if (detailState === 'refresh-error' && counters.stateDetailRequests === 2) throw new Error('The newest checkpoint could not be read')
 	if (detailState === 'loading') return await new Promise(() => {})
-	if (detailState === 'delayed') await new Promise(resolve => setTimeout(resolve, 800))
 	return demoHistory(env, path)
 }

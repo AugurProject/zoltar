@@ -22,7 +22,6 @@ export async function demoRiskCatalogRoute(env: DemoEnvironment, path: string): 
 	const baseRisk = operations.data.risk
 	const more = context.pageUrl.searchParams.get('catalogMore') === '1'
 	const poolCursor = request.searchParams.get('poolCursor')
-	if (poolCursor !== null && context.pageUrl.searchParams.get('catalogAppendDelay') === '1') await new Promise(resolve => setTimeout(resolve, 2_500))
 	if (poolCursor !== null && context.pageUrl.searchParams.get('catalogAppendError') === '1') throw new Error('Additional risk records could not be loaded')
 	const pools = poolCursor === null ? baseRisk.pools : baseRisk.pools.map(pool => ({ ...pool, pool_address: demoAddress('98'), block_number: String(BigInt(operations.asOf.blockNumber) - 100n) }))
 	return {
@@ -175,7 +174,6 @@ export async function demoOperationsCatalogRoute(env: DemoEnvironment, path: str
 	const continuationFixture = context.pageUrl.searchParams.get('catalogMore') === '1'
 	const cursor = request.searchParams.get('cursor')
 	if (continuationFixture && cursor !== null) {
-		if (context.pageUrl.searchParams.get('catalogAppendDelay') === '1') await new Promise(resolve => setTimeout(resolve, 2_500))
 		if (context.pageUrl.searchParams.get('catalogAppendError') === '1') throw new Error('Older canonical records could not be loaded')
 		const older = items.at(-1)
 		return {
@@ -228,12 +226,17 @@ export async function demoOperationsDetailRoute(env: DemoEnvironment, path: stri
 	if (demoState === 'error') throw new Error('Operations detail could not be loaded')
 	const request = new URL(path, location.origin)
 	const riskHistoryContinuation = request.pathname.includes('/risk/') && request.searchParams.has('cursor')
-	if (riskHistoryContinuation && context.pageUrl.searchParams.get('riskHistoryAppendDelay') === '1') await new Promise(resolve => setTimeout(resolve, 2_500))
+	// The test releases the held page once it has seen the in-flight state, so it never waits a fixed delay.
+	if (riskHistoryContinuation && context.pageUrl.searchParams.get('riskHistoryAppendHold') === '1') {
+		await new Promise<void>(resolve => {
+			window.__demoReleaseRiskHistoryAppend = () => resolve()
+		})
+		delete window.__demoReleaseRiskHistoryAppend
+	}
 	if (riskHistoryContinuation && context.pageUrl.searchParams.get('riskHistoryAppendError') === '1' && !counters.riskHistoryAppendErrorConsumed) {
 		counters.riskHistoryAppendErrorConsumed = true
 		throw new Error('Older risk history could not be loaded')
 	}
-	if (request.searchParams.has('cursor') && context.pageUrl.searchParams.get('detailAppendDelay') === '1') await new Promise(resolve => setTimeout(resolve, 2_500))
 	if (request.searchParams.has('cursor') && context.pageUrl.searchParams.get('detailAppendError') === '1') throw new Error('Older canonical evidence could not be loaded')
 	return demoOperationsDetail(env, path)
 }

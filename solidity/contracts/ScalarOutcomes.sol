@@ -15,7 +15,10 @@ library ScalarOutcomes {
 		unchecked {
 			diffU = uint256(maxValue) - uint256(minValue);
 		}
-		uint256 scalarValueU = mulDiv(payout, diffU, numTicks);
+		// floor(payout * diffU / numTicks) split as diffU = q * numTicks + r. Since
+		// payout <= numTicks, q * payout <= diffU and remainderProduct < numTicks ** 2 <= 2 ** 240.
+		uint256 remainderProduct = (diffU % numTicks) * payout;
+		uint256 scalarValueU = (diffU / numTicks) * payout + remainderProduct / numTicks;
 		int256 scalarValue;
 		unchecked {
 			scalarValue = int256(uint256(minValue) + scalarValueU);
@@ -25,7 +28,7 @@ library ScalarOutcomes {
 		// Ticks closer together than one 18-decimal unit can floor to the same
 		// displayed value. Name every such inexact tick by its index so distinct
 		// answers never share a label; exact values are already unique.
-		if (diffU < numTicks && mulmod(payout, diffU, numTicks) != 0) {
+		if (diffU < numTicks && remainderProduct % numTicks != 0) {
 			label = string.concat(label, ' (tick ', DecimalStrings.toString(payout), ' of ', DecimalStrings.toString(numTicks), ')');
 		}
 		return label;
@@ -38,50 +41,6 @@ library ScalarOutcomes {
 		}
 	}
 
-	function mulDiv(uint256 x, uint256 y, uint256 denominator) internal pure returns (uint256 result) {
-		require(denominator > 0, 'mulDiv denominator must be greater than zero');
-		unchecked {
-			// Compute the 512-bit product x * y as prod1:prod0, matching the standard
-			// full-precision mulDiv pattern used by Uniswap-style implementations.
-			uint256 prod0;
-			uint256 prod1;
-			assembly {
-				let mm := mulmod(x, y, not(0))
-				prod0 := mul(x, y)
-				prod1 := sub(sub(mm, prod0), lt(mm, prod0))
-			}
-			if (prod1 == 0) {
-				return prod0 / denominator;
-			}
-			require(denominator > prod1, 'mulDiv result would overflow uint256');
-			uint256 remainder;
-			assembly {
-				remainder := mulmod(x, y, denominator)
-				prod1 := sub(prod1, gt(remainder, prod0))
-				prod0 := sub(prod0, remainder)
-			}
-			// Remove the powers of two from the denominator so the modular inverse
-			// can be computed on an odd number.
-			uint256 twos = denominator & (~denominator + 1);
-			assembly {
-				denominator := div(denominator, twos)
-				prod0 := div(prod0, twos)
-				twos := add(div(sub(0, twos), twos), 1)
-			}
-			prod0 |= prod1 * twos;
-			// Seed the Newton-Raphson iteration with the standard xor-based
-			// approximation. The `^` is bitwise XOR, not exponentiation.
-			uint256 inverse = (3 * denominator) ^ 2;
-			inverse *= 2 - denominator * inverse;
-			inverse *= 2 - denominator * inverse;
-			inverse *= 2 - denominator * inverse;
-			inverse *= 2 - denominator * inverse;
-			inverse *= 2 - denominator * inverse;
-			inverse *= 2 - denominator * inverse;
-			result = prod0 * inverse;
-		}
-	}
-
 	function intToDecimalString(int256 value, uint256 decimals) internal pure returns (string memory) {
 		bool isNegative = value < 0;
 		uint256 absoluteValue = absoluteInt256(value);
@@ -90,16 +49,13 @@ library ScalarOutcomes {
 		uint256 fractionalPart = absoluteValue % base;
 		string memory integerString = DecimalStrings.toString(integerPart);
 		if (fractionalPart == 0) return isNegative ? string.concat('-', integerString) : integerString;
-		bytes memory fractionalBytes = bytes(zeroPadLeft(DecimalStrings.toString(fractionalPart), decimals));
-		uint256 trimIndex = fractionalBytes.length;
-		while (trimIndex > 0 && fractionalBytes[trimIndex - 1] == bytes1('0')) {
-			trimIndex--;
+		// Strip trailing zeros before padding; fractionalPart is nonzero and below 10 ** decimals, so width stays positive.
+		uint256 width = decimals;
+		while (fractionalPart % 10 == 0) {
+			fractionalPart /= 10;
+			width--;
 		}
-		bytes memory trimmed = new bytes(trimIndex);
-		for (uint256 index = 0; index < trimIndex; index++) {
-			trimmed[index] = fractionalBytes[index];
-		}
-		string memory result = string.concat(integerString, '.', string(trimmed));
+		string memory result = string.concat(integerString, '.', zeroPadLeft(DecimalStrings.toString(fractionalPart), width));
 		return isNegative ? string.concat('-', result) : result;
 	}
 

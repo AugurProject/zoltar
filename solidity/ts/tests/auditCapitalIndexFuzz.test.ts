@@ -137,9 +137,8 @@ const preview = (m: Model, id: bigint, price: bigint, demand: bigint) => {
 }
 const retire = (m: Model, price: bigint, demand: bigint, id: bigint) => {
 	operational(m)
-	if (id === 0n) return
 	const result = preview(m, id, price, demand)
-	requireModel(result.status !== 'NotRetiring', 'Position is not retiring')
+	if (result.status === 'NotRetiring') return
 	promote(m)
 	if (result.status !== 'Ready') return
 	const p = known(m, id)
@@ -346,7 +345,6 @@ const REVERTS = [
 	'Position is not active',
 	'Retirement must reduce commitment',
 	'Retirement below economic minimum',
-	'Position is not retiring',
 	'Invalid commitment transfer',
 	'Residual REP has no commitment',
 	'Same commitment position',

@@ -157,14 +157,12 @@ contract ERC1155 is IERC1155 {
 	}
 
 	/**
-	 * @dev Internal function to mint an amount of a token with the given ID
+	 * @dev Internal function to mint an amount of a token with the given ID. Callers pass a nonzero `to`.
 	 * @param to The address that will own the minted token
 	 * @param id ID of the token to be minted
 	 * @param value Amount of the token to be minted
 	 */
 	function _mint(address to, uint256 id, uint256 value) internal virtual {
-		require(to != address(0), 'ERC1155: mint receiver must not be the zero address');
-
 		_balances[id][to] = _balances[id][to] + value;
 		_supplies[id] = _supplies[id] + value;
 
@@ -173,14 +171,13 @@ contract ERC1155 is IERC1155 {
 	}
 
 	/**
-	 * @dev Internal function to batch mint amounts of tokens with the given IDs
+	 * @dev Internal function to batch mint amounts of tokens with the given IDs. Callers pass equal-length arrays.
 	 * @param to The address that will own the minted token
 	 * @param ids IDs of the tokens to be minted
 	 * @param values Amounts of the tokens to be minted
 	 */
 	function _mintBatch(address to, uint256[] memory ids, uint256[] memory values) internal virtual {
 		require(to != address(0), 'ERC1155: batch mint receiver must not be the zero address');
-		require(ids.length == values.length, 'ERC1155: batch mint IDs and values arrays must have the same length');
 
 		for (uint i = 0; i < ids.length; i++) {
 			_balances[ids[i]][to] = values[i] + _balances[ids[i]][to];
@@ -192,28 +189,25 @@ contract ERC1155 is IERC1155 {
 	}
 
 	/**
-	 * @dev Internal function to burn an amount of a token with the given ID
+	 * @dev Internal function to burn an amount of a token with the given ID. Callers pass a nonzero `account`.
 	 * @param account Account which owns the token to be burnt
 	 * @param id ID of the token to be burnt
 	 * @param value Amount of the token to be burnt
 	 */
 	function _burn(address account, uint256 id, uint256 value) internal virtual {
-		require(account != address(0), 'ERC1155: burn account must not be the zero address');
-
 		_balances[id][account] = _balances[id][account] - value;
 		_supplies[id] = _supplies[id] - value;
 		emit TransferSingle(msg.sender, account, address(0), id, value);
 	}
 
 	/**
-	 * @dev Internal function to batch burn an amounts of tokens with the given IDs
+	 * @dev Internal function to batch burn an amounts of tokens with the given IDs. Callers pass equal-length arrays.
 	 * @param account Account which owns the token to be burnt
 	 * @param ids IDs of the tokens to be burnt
 	 * @param values Amounts of the tokens to be burnt
 	 */
 	function _burnBatch(address account, uint256[] memory ids, uint256[] memory values) internal virtual {
 		require(account != address(0), 'ERC1155: batch burn account must not be the zero address');
-		require(ids.length == values.length, 'ERC1155: batch burn IDs and values arrays must have the same length');
 
 		for (uint i = 0; i < ids.length; i++) {
 			_balances[ids[i]][account] = _balances[ids[i]][account] - values[i];

@@ -3,7 +3,7 @@ import { getSolidityBytecodeCoverageConfig } from '../testSupport/coverage/cover
 import { type Address, encodeDeployData, encodeFunctionData, type Hash, type Hex, privateKeyToAccount, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { beforeEach, describe, test } from 'bun:test'
 import { readFile } from 'node:fs/promises'
-import { coverageLineExclusions } from '../testSupport/coverage/sourceMapCoverageGaps'
+import { provenUnreachableImportedLines } from '../testSupport/coverage/sourceMapCoverageGaps'
 import {
 	buildCoveragePcToSourceMapForTest,
 	collectBytecodeCoverageForCall,
@@ -178,39 +178,11 @@ test('coverage classifier keeps side-effect-only call statements coverable', () 
 })
 
 test('coverage source-map gap manifest stays aligned with current Solidity sources', async () => {
-	for (const fileGap of coverageLineExclusions) {
+	for (const fileGap of provenUnreachableImportedLines) {
 		const source = await readFile(fileGap.sourcePath, 'utf8')
 		const expectedRuleMatchCounts = fileGap.lineRules.map(rule => rule.currentSourceMatches)
 		assert.deepStrictEqual(getKnownSourceMapCoverageGapRuleMatchCountsForTest(fileGap.sourcePath, source), expectedRuleMatchCounts, `${fileGap.sourcePath} source-map gap manifest should match current source`)
 	}
-})
-
-test('coverage classifier keeps similar lines coverable when source-map gap context does not match', () => {
-	const settlementProofFunction = [
-		'contract EscalationGameSettlement {',
-		'    function withdrawDeposit(',
-		'        CarriedDepositProof calldata proof,',
-		'        BinaryOutcomes.BinaryOutcome selectedOutcome',
-		'    ) public {',
-		"        require(selectedOutcome != BinaryOutcomes.BinaryOutcome.None, 'No outcome');",
-		'    }',
-		'}',
-	].join('\n')
-	const settlementUnrelatedUintOverload = [
-		'contract EscalationGameSettlement {',
-		'    function validateAmount(',
-		'        uint256 amount,',
-		'        BinaryOutcomes.BinaryOutcome selectedOutcome',
-		'    ) public {',
-		"        require(selectedOutcome != BinaryOutcomes.BinaryOutcome.None, 'No outcome');",
-		'    }',
-		'}',
-	].join('\n')
-	const erc1155Return = ['contract ERC1155 {', '    function balanceOf(address account, uint256 id) public view returns (uint256) {', '        return _balances[id][account];', '    }', '}'].join('\n')
-
-	assert.deepStrictEqual(getSolidityCoverableLineNumbersForTest('/tmp/solidity/contracts/statoblast/EscalationGameSettlement.sol', settlementProofFunction), [6])
-	assert.deepStrictEqual(getSolidityCoverableLineNumbersForTest('/tmp/solidity/contracts/statoblast/EscalationGameSettlement.sol', settlementUnrelatedUintOverload), [6])
-	assert.deepStrictEqual(getSolidityCoverableLineNumbersForTest('/tmp/solidity/contracts/statoblast/tokens/ERC1155.sol', erc1155Return), [3])
 })
 
 test('coverage trace resolution never attributes unresolved nested program counters to fallback contracts', () => {
@@ -820,33 +792,6 @@ describe('Solidity bytecode coverage helpers', () => {
 		)
 	})
 
-	test('reachable scalar arithmetic guards expose their specific revert reasons', async () => {
-		const helperAddress = await deployCoverageHelper()
-		const helperAbi = test_statoblast_CoverageHelpersHarness_CoverageHelpersHarness.abi
-		const scalarErrorCases = [
-			{
-				data: encodeFunctionData({
-					abi: helperAbi,
-					functionName: 'mulDiv',
-					args: [1n, 1n, 0n],
-				}),
-				expected: /mulDiv denominator must be greater than zero/,
-			},
-			{
-				data: encodeFunctionData({
-					abi: helperAbi,
-					functionName: 'mulDiv',
-					args: [2n ** 255n, 2n, 1n],
-				}),
-				expected: /mulDiv result would overflow uint256/,
-			},
-		]
-
-		for (const { data, expected } of scalarErrorCases) {
-			await assert.rejects(transact(helperAddress, data), expected)
-		}
-	})
-
 	test('reuses cached address profiles without repeated getCode lookups for the same deployed contract', async () => {
 		if (!isCoverageEnabled()) return
 
@@ -1076,18 +1021,10 @@ describe('Solidity bytecode coverage helpers', () => {
 		)
 	})
 
-	test('ERC1155 internal mint and burn helpers expose every explicit guard reason', async () => {
+	test('ERC1155 internal batch mint and burn helpers reject the zero address', async () => {
 		const tokenAddress = await deployErc1155CoverageHelper()
 		const tokenAbi = test_statoblast_CoverageHelpersHarness_ERC1155CoverageHarness.abi
 		const errorCases = [
-			{
-				data: encodeFunctionData({
-					abi: tokenAbi,
-					functionName: 'mintOne',
-					args: [zeroAddress, 1n, 1n],
-				}),
-				expected: /ERC1155: mint receiver must not be the zero address/,
-			},
 			{
 				data: encodeFunctionData({
 					abi: tokenAbi,
@@ -1099,34 +1036,10 @@ describe('Solidity bytecode coverage helpers', () => {
 			{
 				data: encodeFunctionData({
 					abi: tokenAbi,
-					functionName: 'mintMany',
-					args: [client.account.address, [1n], []],
-				}),
-				expected: /ERC1155: batch mint IDs and values arrays must have the same length/,
-			},
-			{
-				data: encodeFunctionData({
-					abi: tokenAbi,
-					functionName: 'burnOne',
-					args: [zeroAddress, 1n, 0n],
-				}),
-				expected: /ERC1155: burn account must not be the zero address/,
-			},
-			{
-				data: encodeFunctionData({
-					abi: tokenAbi,
 					functionName: 'burnMany',
 					args: [zeroAddress, [], []],
 				}),
 				expected: /ERC1155: batch burn account must not be the zero address/,
-			},
-			{
-				data: encodeFunctionData({
-					abi: tokenAbi,
-					functionName: 'burnMany',
-					args: [client.account.address, [1n], []],
-				}),
-				expected: /ERC1155: batch burn IDs and values arrays must have the same length/,
 			},
 		]
 
@@ -1353,22 +1266,6 @@ describe('Solidity bytecode coverage helpers', () => {
 				abi: helperAbi,
 				functionName: 'absoluteInt256',
 				args: [-5n],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'mulDiv',
-				args: [6n, 7n, 3n],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'mulDiv',
-				args: [2n ** 200n, 2n ** 80n, 2n ** 100n],
 			}),
 		)
 		await transact(

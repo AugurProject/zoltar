@@ -143,11 +143,9 @@ const universeFees = async (ledger: Address, state: LedgerState, read: StateRead
 		const streams = address(rawStreams, 'feeStreams')
 		const settlement = address(rawSettlement, 'settlement')
 		const streamKind = 'securityPoolCapitalFeeStreams'
-		const [outstandingEth, outstandingRep, deferredEth, deferredRep, releasedThrough, rewardDuration, rawBook, rawBookId] = await Promise.all([
+		const [outstandingEth, outstandingRep, releasedThrough, rewardDuration, rawBook, rawBookId] = await Promise.all([
 			call(streams, streamKind, 'outstandingEth'),
 			call(streams, streamKind, 'outstandingRep'),
-			call(streams, streamKind, 'deferredEth'),
-			call(streams, streamKind, 'deferredRep'),
 			call(streams, streamKind, 'releasedThrough'),
 			call(streams, streamKind, 'rewardDuration'),
 			call(settlement, 'securityPoolSettlement', 'ledger'),
@@ -163,11 +161,9 @@ const universeFees = async (ledger: Address, state: LedgerState, read: StateRead
 				purchaseFeeBps: quantity(purchaseFeeBps, 'purchaseFeeBps').toString(),
 				feeStreams: streams.toLowerCase(),
 				services: address(rawServices, 'services').toLowerCase(),
-				// Funded fees awaiting release at a checkpoint and deferred stale income awaiting burn.
+				// Funded fees awaiting release at a checkpoint.
 				vestingOutstandingAttoEth: quantity(outstandingEth, 'outstandingEth').toString(),
 				vestingOutstandingAttoRep: quantity(outstandingRep, 'outstandingRep').toString(),
-				deferredAttoEth: quantity(deferredEth, 'deferredEth').toString(),
-				deferredAttoRep: quantity(deferredRep, 'deferredRep').toString(),
 				vestingReleasedThrough: quantity(releasedThrough, 'releasedThrough').toString(),
 				vestingDurationSeconds: quantity(rewardDuration, 'rewardDuration').toString(),
 				settlementBook: book.toLowerCase(),

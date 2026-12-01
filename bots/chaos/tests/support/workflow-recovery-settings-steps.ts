@@ -8,7 +8,8 @@ import type { WorkflowRecoveryContext, WorkflowViewport } from './workflow-recov
 /** Settings copy, RPC draft preservation and revision conflicts, connectivity saves, and unresolved signer reconciliation. */
 export async function verifySettingsConnectivityAndSigner(context: WorkflowRecoveryContext, viewport: WorkflowViewport) {
 	const { cdp, dashboard, dashboardPort, expectVisibleIdentifiers, fixture, waitFor, waitForConnectivityMutation } = context
-	await cdp.command('Page.navigate', { url: new URL('/settings', dashboard.url).href })
+	// A 1 s ordinary mutation timeout lets a connectivity save slower than it (1.25 s) prove that connectivity uses its own longer timeout, without waiting the 5 s default.
+	await cdp.command('Page.navigate', { url: new URL('/settings?mutationTimeoutMs=1000', dashboard.url).href })
 	await waitFor("document.querySelector('#signer-summary .identifier-value') !== null", `${viewport.label} signer identifier did not render`)
 	await expectVisibleIdentifiers([{ type: 'transaction signer address', value: walletAddress }], viewport.width === 390 ? 44 : 32)
 	expect(
