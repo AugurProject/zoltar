@@ -363,7 +363,6 @@ describe('audit fuzz: uniform price auction engine versus a brute-force model', 
 		const stored = await client.readContract({ abi: engineArtifact.abi, address: engine.address, functionName: 'clearing' })
 		const [attoRepPerLot, filledLots, raisedAttoEth, soldAttoRep, raiseLimitReached] = stored
 		expect({ context, attoRepPerLot, filledLots, raisedAttoEth, soldAttoRep, raiseLimitReached }).toEqual({ context, ...expectedFields })
-		expect(await client.readContract({ abi: engineArtifact.abi, address: engine.address, functionName: 'remainingFeeLots' })).toBe(expected.filledLots)
 
 		const order = priceOrder(bids)
 		const removed = new Set<bigint>()
@@ -495,7 +494,6 @@ describe('audit fuzz: uniform price auction engine versus a brute-force model', 
 			}
 		}
 		if (paidEth !== addedEthTotal || paidRep !== addedRepTotal) throw new Error(`fees left behind after the last removal: ${context}`)
-		expect(await client.readContract({ abi: engineArtifact.abi, address: engine.address, functionName: 'remainingFeeLots' })).toBe(0n)
 		// Refunds equal each bidder's unfilled lots; everything leaves the engine.
 		const bidders = [...new Set(bids.map(bid => bid.bidder))]
 		for (const bidder of bidders) {
@@ -569,7 +567,6 @@ describe('audit fuzz: uniform price auction engine versus a brute-force model', 
 		expect(await reasonOf(refundOf(1n, bidder))).toContain('Auction bid belongs to another bidder')
 		expect(await reasonOf(refundOf(1n, bidder), stranger)).toContain('Only the auction controller')
 		expect(await reasonOf(encodeFunctionData({ abi: engineArtifact.abi, functionName: 'allocateAndRemoveFees', args: [1n, 0n, 0n] }), stranger)).toContain('Only the auction controller')
-		expect(await reasonOf(encodeFunctionData({ abi: engineArtifact.abi, functionName: 'startRepairAuction', args: [CLOSE, 1n, 1n, 1n, 1n] }))).toContain('already started')
 		await send(engine.address, bid(1n, 14n))
 		engine.bids.push({ id: 1n, lots: 1n, min: 14n, bidder })
 		expect(await reasonOf(refundOf(1n, bidder))).toContain('Bid may still win')
@@ -704,7 +701,6 @@ describe('audit fuzz: uniform price auction engine versus a brute-force model', 
 				totalRep += result[1]
 			}
 			expect([totalCash, totalRep]).toEqual([cash, rep])
-			expect(await client.readContract({ ...target, functionName: 'remainingFeeLots' })).toBe(0n)
 			await revert(saved)
 		}
 	})

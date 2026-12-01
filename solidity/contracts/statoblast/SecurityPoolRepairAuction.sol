@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.35;
 
+import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 import { Collateral } from '../Collateral.sol';
 import { Constants } from '../Constants.sol';
 import { ICollateralConfig } from './interfaces/ICollateralConfig.sol';
@@ -81,7 +82,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		(targetLots, lotAttoEth) = _coveringLots(shortfall, Math.max(1, shortfall / minimumLot), minimumLot);
 		uint256 multiplier = capital.securityMultiplierBps();
 		securityMultiplierBps = multiplier;
-		repGrid = multiplier / _gcd(multiplier, 10_000);
+		repGrid = multiplier / _gcd(multiplier, SecurityPoolUtils.BPS_DENOMINATOR);
 		// The child ledger is initialized with its index before any auction exists.
 		commitmentIndex = capital.commitmentIndex();
 		collateralToken = ICollateralConfig(root).collateralToken();
@@ -216,7 +217,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	/// @dev REP that backs one lot at the protocol floor at `price`, and that
 	/// amount rounded up to the REP grid.
 	function _lotFloor(uint256 price) private view returns (uint256 required, uint256 floor) {
-		required = commitmentIndex.requiredRep(lotAttoEth, price, securityMultiplierBps, 10_000);
+		required = commitmentIndex.requiredRep(lotAttoEth, price, securityMultiplierBps, SecurityPoolUtils.BPS_DENOMINATOR);
 		floor = Math.ceilDiv(required, repGrid) * repGrid;
 	}
 	function _gcd(uint256 a, uint256 b) private pure returns (uint256) {

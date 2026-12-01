@@ -183,7 +183,7 @@ describe('Escalation Game: lifecycle and guards', () => {
 			}),
 			/Only pool/,
 		)
-		await assert.rejects(resumeEscalationFromFork(fork.escalationGameAddress), /Fork snapshot incomplete/)
+		await assert.rejects(resumeEscalationFromFork(fork.escalationGameAddress), /Fork carry underfunded/)
 		await initializeSnapshotViaTestQuestionLedger(fork.testQuestionLedgerAddress, [zeroPeakArray(), zeroPeakArray(), zeroPeakArray()], [0n, 0n, 0n], [0n, 0n, 0n])
 		await resumeEscalationFromFork(fork.escalationGameAddress)
 		await assert.rejects(resumeEscalationFromFork(fork.escalationGameAddress), /Fork resumed/)

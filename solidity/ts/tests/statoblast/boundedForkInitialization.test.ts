@@ -151,10 +151,8 @@ describe('Statoblast: bounded fork initialization', () => {
 			await expect(other().call({ to: address, value: 1n, gas: 23_300n })).rejects.toThrow()
 		}
 		await expect(other().simulateContract({ ...index, functionName: 'initialize' })).rejects.toThrow('Only commitment deployer')
-		await expect(indexFactoryCaller.simulateContract({ ...index, functionName: 'initialize' })).rejects.toThrow('Commitment index already initialized')
 		await expect(indexFactoryCaller.simulateContract({ ...index, address: indexImplementation, functionName: 'initialize' })).rejects.toThrow('Capital module requires a clone')
 		await expect(other().simulateContract({ ...streams, functionName: 'initialize', args: streamArgs })).rejects.toThrow('Only fee streams deployer')
-		await expect(streamsFactoryCaller.simulateContract({ ...streams, functionName: 'initialize', args: streamArgs })).rejects.toThrow('Fee streams already initialized')
 		await expect(streamsFactoryCaller.simulateContract({ ...streams, address: streamsImplementation, functionName: 'initialize', args: streamArgs })).rejects.toThrow('Capital module requires a clone')
 
 		await checkGas(await initiateQuestionLedgerFork(owner(), parent), 'question fork initiation')

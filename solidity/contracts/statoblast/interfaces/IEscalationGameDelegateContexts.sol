@@ -16,8 +16,6 @@ interface IEscalationGameDepositContext {
 	function questionLedger() external view returns (address);
 	function computeCurveFinalityElapsed() external view returns (uint256);
 	function getBindingCapitalAttoRep() external view returns (uint256);
-	function totalCostAttoRep() external view returns (uint256);
-	function computeTimeSinceStartFromAttritionCostAttoRep(uint256 amountAttoRep) external view returns (uint256);
 	function isForkCarryFundingComplete() external view returns (bool);
 }
 
@@ -25,7 +23,6 @@ interface IEscalationGameDepositContext {
 interface IEscalationGameQuestionLedgerContext {
 	function escalationGame() external view returns (address);
 	function questionId() external view returns (uint256);
-	function questionForker() external view returns (address);
 	function systemState() external view returns (SystemState);
 	function universeId() external view returns (uint248);
 	function zoltar() external view returns (address);

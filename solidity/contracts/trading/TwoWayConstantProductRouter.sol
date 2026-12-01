@@ -181,7 +181,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		(uint256 additionalLong, uint256 feeAmount) = pair.swapExactInput(!longYes, mintedInvalid, 0, address(this), deadline);
 		uint256 totalLong = mintedInvalid + additionalLong;
 		require(totalLong >= minLongSharesOut, 'Minimum long shares');
-		_transferPosition(pool, recipient, longYes, mintedInvalid, totalLong);
+		_transferPosition(recipient, longYes, mintedInvalid, totalLong);
 		(uint256 yesAfter, uint256 noAfter) = pair.getReserves();
 		_endShareOperation(startInvalid, startYes, startNo);
 		_refundBudget(spent, funding);
@@ -409,7 +409,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		require(yesUsed >= request.minYes && noUsed >= request.minNo && yesUsed <= request.maxYes && noUsed <= request.maxNo, 'Liquidity price slippage');
 		uint256 yesReturned = mintedYes - yesUsed;
 		uint256 noReturned = mintedNo - noUsed;
-		_transferShares(pool, request.recipient, mintedInvalid, yesReturned, noReturned);
+		_transferShares(request.recipient, mintedInvalid, yesReturned, noReturned);
 		_endShareOperation(startInvalid, startYes, startNo);
 		_refundBudget(spent, funding);
 		result = LiquidityResult({pair: pair, completeSetShares: mintedInvalid, yesUsed: yesUsed, noUsed: noUsed, yesReturned: yesReturned, noReturned: noReturned, liquidity: liquidity});
@@ -422,7 +422,9 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		// Quote after the same-block capital/fee checkpoint used by purchase.
 		pool.refreshSecurityPoolFees();
 		ITradingSecurityPoolSettlement securityPool = ITradingSecurityPoolSettlement(root);
-		(uint256 fee, ) = securityPool.purchaseQuote(pool.universeId(), pool.questionId(), cash);
+		uint248 universe = pool.universeId();
+		uint256 questionId = pool.questionId();
+		(uint256 fee, ) = securityPool.purchaseQuote(universe, questionId, cash);
 		spent = cash + fee;
 		IERC20 collateral = ICollateralConfig(root).collateralToken();
 		require(spent <= funding.budget, 'Purchase fee exceeds budget');
@@ -433,7 +435,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 			IWeth9(address(collateral)).deposit{value: spent}();
 		}
 		collateral.safeApprove(securityPool.services(), spent);
-		securityPool.createCompleteSet(pool.universeId(), pool.questionId(), cash, address(this), 0, spent - cash);
+		securityPool.createCompleteSet(universe, questionId, cash, address(this), 0, spent - cash);
 	}
 
 	function _refundBudget(uint256 spent, Funding memory funding) private {
@@ -486,21 +488,21 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 			callbackShareToken.setApprovalForAll(address(pair), true);
 	}
 
-	function _transferPosition(IQuestionLedger pool, address recipient, bool longYes, uint256 invalidAmount, uint256 longAmount) private {
-		ITradingShareToken token = ITradingShareToken(address(pool.shareToken()));
-		uint248 universe = pool.universeId();
+	/// @dev Runs inside a share operation, so the callback fields hold the operation's ledger and share token.
+	function _transferPosition(address recipient, bool longYes, uint256 invalidAmount, uint256 longAmount) private {
+		uint248 universe = callbackPool.universeId();
 		uint256[] memory ids = new uint256[](2);
 		uint256[] memory values = new uint256[](2);
 		ids[0] = TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.Invalid);
 		ids[1] = TokenId.getTokenId(universe, longYes ? BinaryOutcomes.BinaryOutcome.Yes : BinaryOutcomes.BinaryOutcome.No);
 		values[0] = invalidAmount;
 		values[1] = longAmount;
-		token.safeBatchTransferFrom(address(this), recipient, ids, values, '');
+		callbackShareToken.safeBatchTransferFrom(address(this), recipient, ids, values, '');
 	}
 
-	function _transferShares(IQuestionLedger pool, address recipient, uint256 invalidAmount, uint256 yesAmount, uint256 noAmount) private {
-		ITradingShareToken token = ITradingShareToken(address(pool.shareToken()));
-		uint248 universe = pool.universeId();
+	/// @dev Runs inside a share operation, so the callback fields hold the operation's ledger and share token.
+	function _transferShares(address recipient, uint256 invalidAmount, uint256 yesAmount, uint256 noAmount) private {
+		uint248 universe = callbackPool.universeId();
 		uint256[] memory ids = new uint256[](3);
 		uint256[] memory values = new uint256[](3);
 		ids[0] = TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.Invalid);
@@ -509,7 +511,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		values[0] = invalidAmount;
 		values[1] = yesAmount;
 		values[2] = noAmount;
-		token.safeBatchTransferFrom(address(this), recipient, ids, values, '');
+		callbackShareToken.safeBatchTransferFrom(address(this), recipient, ids, values, '');
 	}
 
 	function _validateShareCallback(uint256 id) private view {

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.35;
 
+import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 import { Collateral } from '../Collateral.sol';
 import { ICollateralConfig } from './interfaces/ICollateralConfig.sol';
 import { ICapitalFeeStreams } from './interfaces/ICapitalAccounting.sol';
-import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from './SecurityPoolCommitmentIndex.sol';
+import { SecurityPoolCommitmentIndex } from './SecurityPoolCommitmentIndex.sol';
 import { ISecurityPoolRepairAuctionCapital } from './interfaces/ISecurityPoolRepairAuctionCapital.sol';
 
 /// @dev The fork coordinator's registry of each universe's repair auction.
@@ -16,7 +17,6 @@ interface ICapitalRepairAuctions {
 /// The delegate uses host getters for immutable configuration; only the ledger
 /// holds assets or authorizes calls. Keep all mutable ledger state here.
 abstract contract SecurityPoolCapitalState {
-	uint256 internal constant BPS = 10_000;
 	struct TakeoverBounds {
 		uint256 maximumOwnerPrincipal;
 		uint256 maximumOwnerCommitment;
@@ -129,11 +129,8 @@ abstract contract SecurityPoolCapitalState {
 	function _capitalOwner() internal view returns (address) {
 		return msg.sender == address(this) && reportOwner != address(0) ? reportOwner : msg.sender;
 	}
-	function _maximumHealthyPrice(uint256 rep, uint256 commitment, uint256 multiplier) internal pure returns (uint256) {
-		return maximumHealthyPriceOf(rep, commitment, multiplier);
-	}
 	function _target(Owner storage owner) internal view returns (uint256) {
-		return owner.targetHealthFactorBps == 0 ? BPS : owner.targetHealthFactorBps;
+		return owner.targetHealthFactorBps == 0 ? SecurityPoolUtils.BPS_DENOMINATOR : owner.targetHealthFactorBps;
 	}
 	function _sendCollateral(address recipient, uint256 amount) internal {
 		if (amount == 0) return;

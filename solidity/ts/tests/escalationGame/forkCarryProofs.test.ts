@@ -317,7 +317,7 @@ describe('Escalation Game: fork carry and MMR proofs', () => {
 			merkleMountainRangeSiblings: [],
 			merkleMountainRangePeakIndex: 0n,
 		}
-		await assert.rejects(advanceForkContinuationPastStart(child.escalationGameAddress), /Fork snapshot incomplete/)
+		await assert.rejects(advanceForkContinuationPastStart(child.escalationGameAddress), /Fork carry underfunded/)
 		await assert.rejects(withdrawDepositViaProofTestQuestionLedger(child.testQuestionLedgerAddress, QuestionOutcome.Yes, proof), /Question not final/)
 		await initializeSnapshotViaTestQuestionLedger(child.testQuestionLedgerAddress, [zeroPeakArray(), zeroPeakArray(), zeroPeakArray()], [0n, 0n, 0n], [0n, 0n, 0n])
 		await advanceForkContinuationPastStart(child.escalationGameAddress)

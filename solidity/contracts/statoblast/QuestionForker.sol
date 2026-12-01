@@ -248,7 +248,8 @@ contract QuestionForker {
 		uint8 outcomeIndex = childGame.forkCarrySnapshotOutcomesInitialized();
 		if (outcomeIndex < 3)
 			child.initializeForkCarryOutcome(address(game), snapshotId, peaks[outcomeIndex], leafCounts[outcomeIndex], carryTotals[outcomeIndex], balances[outcomeIndex]);
-		return childGame.forkCarrySnapshotInitialized();
+		// Installing the third outcome (index 2) seals the snapshot; a sealed one stays sealed.
+		return outcomeIndex >= 2;
 	}
 
 	function _initializeReporterGame(ISecurityPoolNative securityPool, IQuestionLedger source, IQuestionLedger child, EscalationGame game) private {

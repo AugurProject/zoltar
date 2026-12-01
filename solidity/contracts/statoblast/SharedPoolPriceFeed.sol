@@ -272,12 +272,11 @@ contract SharedPoolPriceFeed {
 	/// @dev The caller funds the report and becomes its sponsor.
 	function _requestPrice(uint256 proposedRepPerEthPrice, uint256 requestedInitialAttoWeth, uint256 bountyAttoEth, uint32 callbackGasLimit) private returns (uint256 reportId) {
 		require(ISharedPoolSecurityPoolPriceCheckpoint(securityPool).isPriceReportingOpen(universeId()), 'Security pool reporting window closed');
-		require(proposedRepPerEthPrice > 0, 'Initial oracle price zero');
 		require(bountyAttoEth >= _minimumSettlementBounty(callbackGasLimit), 'Oracle bounty too small');
 		require(msg.value >= bountyAttoEth, 'Not enough ETH for oracle bounty');
 		ReportFundingQuote memory quote = _quoteReportFunding(proposedRepPerEthPrice, requestedInitialAttoWeth, bountyAttoEth);
 		SharedPoolReportEscrow escrow;
-		(reportId, escrow) = this.createReportEscrow(msg.sender, msg.sender, quote.collateralAmount, quote.repAttoRep, quote.haltAttoEth, bountyAttoEth, callbackGasLimit);
+		(reportId, escrow) = this.createReportEscrow(msg.sender, quote.collateralAmount, quote.repAttoRep, quote.haltAttoEth, bountyAttoEth, callbackGasLimit);
 		pendingReportId = reportId;
 		reports[reportId] = ReportCandidate({escrow: escrow, sponsor: msg.sender, outcome: REPORT_PENDING, maxSettlementBaseFee: quote.maxSettlementBaseFeeAttoEthPerGas});
 		emit PriceRequested(reportId, quote.maxSettlementBaseFeeAttoEthPerGas);
@@ -299,12 +298,13 @@ contract SharedPoolPriceFeed {
 		quote.maxSettlementBaseFeeAttoEthPerGas = _maxSettlementBaseFee();
 	}
 
-	function createReportEscrow(address payer, address sponsor, uint256 wethAmount, uint256 repAmount, uint256 haltAmount, uint256 bounty, uint32 callbackGasLimit) external returns (uint256 id, SharedPoolReportEscrow escrow) {
+	/// @dev The sponsor funds its own report.
+	function createReportEscrow(address sponsor, uint256 wethAmount, uint256 repAmount, uint256 haltAmount, uint256 bounty, uint32 callbackGasLimit) external returns (uint256 id, SharedPoolReportEscrow escrow) {
 		require(msg.sender == address(this), 'Only report creation');
 		ReputationToken rep = reputationToken();
 		escrow = new SharedPoolReportEscrow(sponsor, openOracle, collateralToken, rep, callbackGasLimit);
-		Collateral.pull(collateralToken, payer, address(escrow), wethAmount);
-		require(rep.transferFrom(payer, address(escrow), repAmount), 'REP transfer for initial report failed');
+		Collateral.pull(collateralToken, sponsor, address(escrow), wethAmount);
+		require(rep.transferFrom(sponsor, address(escrow), repAmount), 'REP transfer for initial report failed');
 		OpenOracle.OracleGame memory parameters;
 		parameters.currentAmount1 = uint128(wethAmount);
 		parameters.currentAmount2 = uint128(repAmount);
@@ -468,7 +468,8 @@ contract SharedPoolPriceFeed {
 		// Equal-time observations are independently challenged evidence. Ordering
 		// their settlements must not suppress a sponsor's authorized operation.
 		if (!_isFreshPriceTimestamp(priceTimestamp)) return ('Report stale', 0, 0);
-		if (amount1 == 0 || amount2 == 0) return ('Empty oracle settlement', 0, 0);
+		// A profitable report holds at least the security pool's positive report collateral floor.
+		if (amount2 == 0) return ('Empty oracle settlement', 0, 0);
 		price = Math.mulDiv(amount2, SecurityPoolUtils.PRICE_PRECISION, amount1);
 		if (price == 0) return ('Oracle price is zero', 0, 0);
 		if (OraclePriceMath.liquidationPrice(price, targetPriceErrorForDispute) == 0)
