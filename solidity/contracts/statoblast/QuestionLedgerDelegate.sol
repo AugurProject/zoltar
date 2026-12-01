@@ -10,21 +10,7 @@ import { SafeERC20Ops } from '../SafeERC20Ops.sol';
 import { Zoltar } from '../Zoltar.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { IQuestionForker } from './interfaces/IQuestionForker.sol';
-import { EscalationGame } from './EscalationGame.sol';
-import { EscalationGameFactory } from './factories/EscalationGameFactory.sol';
 import { IShareToken } from './interfaces/IShareToken.sol';
-import { ZoltarQuestionData } from '../ZoltarQuestionData.sol';
-
-interface IQuestionLedgerRepDepositContext {
-	function escalationGameFactory() external view returns (EscalationGameFactory);
-	function initialEscalationGameDepositAttoRep() external view returns (uint256);
-	function questionId() external view returns (uint256);
-	function questionData() external view returns (address);
-	function repToken() external view returns (address);
-	function universeId() external view returns (uint248);
-	function refreshSecurityPoolFees() external;
-	function zoltar() external view returns (address);
-}
 
 interface ISecurityPoolPurchaseAuthority {
 	function services() external view returns (address);
@@ -126,13 +112,13 @@ contract QuestionLedgerDelegate is QuestionLedgerStorage {
 	/// @notice Pool delegatecall target: deposits the caller's wallet REP into the escalation game, deploying the game if needed.
 	/// @dev With `requireLead`, reverts unless the deposit leads outright or fills its non-decision threshold.
 	function depositWalletRep(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, bool requireLead) external {
-		IQuestionLedgerRepDepositContext pool = IQuestionLedgerRepDepositContext(address(this));
-		Zoltar zoltar = Zoltar(pool.zoltar());
+		IQuestionLedger pool = IQuestionLedger(payable(address(this)));
+		Zoltar zoltar = pool.zoltar();
 		uint248 universeId = pool.universeId();
 		_requireUnforkedOperational(zoltar.getForkTime(universeId));
 		require(!awaitingForkContinuation, 'Fork await');
 		if (address(escalationGame) == address(0)) {
-			require(block.timestamp >= ZoltarQuestionData(pool.questionData()).getQuestionEndDate(pool.questionId()), 'Question active');
+			require(block.timestamp >= pool.questionData().getQuestionEndDate(pool.questionId()), 'Question active');
 			escalationGame = pool.escalationGameFactory().deployEscalationGame(pool.initialEscalationGameDepositAttoRep(), zoltar.getNonDecisionThresholdAttoRep(universeId));
 			emit EscalationGameSet(escalationGame);
 		}
@@ -140,7 +126,7 @@ contract QuestionLedgerDelegate is QuestionLedgerStorage {
 			? escalationGame.previewLeadingDepositOnOutcome(outcome, maximumDepositAttoRep)
 			: escalationGame.previewDepositOnOutcome(outcome, maximumDepositAttoRep);
 		// Wallet funding enters dispute escrow directly and never acquires pool backing or capacity.
-		IERC20(pool.repToken()).safeTransferFrom(msg.sender, address(escalationGame), depositedAttoRep);
+		IERC20(address(pool.repToken())).safeTransferFrom(msg.sender, address(escalationGame), depositedAttoRep);
 		escalationGame.recordDepositFromQuestionLedger(msg.sender, outcome, depositedAttoRep, resultingCumulativeAttoRep);
 	}
 
@@ -154,7 +140,7 @@ contract QuestionLedgerDelegate is QuestionLedgerStorage {
 		if (escalationGame.forkResumedAt() == 0) return;
 		awaitingForkContinuation = false;
 		emit AwaitingForkContinuationSet(false);
-		IQuestionLedgerRepDepositContext(address(this)).refreshSecurityPoolFees();
+		IQuestionLedger(payable(address(this))).refreshSecurityPoolFees();
 	}
 
 	/// @notice Pool delegatecall target: burns `redeemer`'s winning shares and returns the settlement collateral owed.

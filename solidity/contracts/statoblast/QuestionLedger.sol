@@ -20,7 +20,6 @@ import {
 import { OpenOracle } from './openOracle/OpenOracle.sol';
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 import { EscalationGameFactory } from './factories/EscalationGameFactory.sol';
-import { EscalationGame } from './EscalationGame.sol';
 import { CarriedDepositProof } from './EscalationGameTypes.sol';
 import { ZoltarQuestionData } from '../ZoltarQuestionData.sol';
 import { IQuestionForker } from './interfaces/IQuestionForker.sol';

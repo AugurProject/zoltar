@@ -48,10 +48,6 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 	}
 
 	constructor(address _factory, IQuestionLedger _questionLedger, uint256 _feeBps, address predeploymentShareSink) {
-		require(_factory != address(0), 'Factory is zero');
-		require(address(_questionLedger) != address(0), 'Question ledger is zero');
-		require(_feeBps < TwoWayConstantProductMath.BPS_DENOMINATOR, 'Invalid fee');
-		require(predeploymentShareSink != address(0), 'Share sink is zero');
 		factory = _factory;
 		questionLedger = _questionLedger;
 		shareToken = ITradingShareToken(address(_questionLedger.shareToken()));
@@ -110,7 +106,6 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 	function initialize(uint256 yesAmount, uint256 noAmount, uint256 minLiquidity, address recipient, uint256 deadline) external nonReentrant beforeDeadline(deadline) returns (uint256 liquidity) {
 		require(totalSupply() == 0, 'Already initialized');
 		_requireLifecycleOpen(false);
-		require(recipient != address(0), 'Recipient is zero');
 		uint256 scale = yesAmount < noAmount ? yesAmount : noAmount;
 		require(scale > MINIMUM_LIQUIDITY, 'Initial liquidity too small');
 		shareToken.safeTransferFrom(msg.sender, address(this), yesTokenId, yesAmount, '');
@@ -125,7 +120,6 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 
 	function addLiquidity(uint256 maxYes, uint256 maxNo, uint256 minLiquidity, address recipient, uint256 deadline) external nonReentrant beforeDeadline(deadline) returns (uint256 yesUsed, uint256 noUsed, uint256 liquidity) {
 		_requireLifecycleOpen(true);
-		require(recipient != address(0), 'Recipient is zero');
 		(uint256 yesReserve, uint256 noReserve) = _effectiveReserves();
 		(yesUsed, noUsed) = TwoWayConstantProductMath.proportionalDeposit(yesReserve, noReserve, maxYes, maxNo);
 		require(yesUsed > 0 && noUsed > 0, 'Liquidity rounds to zero');
@@ -142,7 +136,6 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 
 	function removeLiquidity(uint256 liquidity, uint256 minYes, uint256 minNo, address recipient, uint256 deadline) external nonReentrant beforeDeadline(deadline) returns (uint256 yesOut, uint256 noOut) {
 		require(recipient != address(this), 'Recipient is pair');
-		require(recipient != address(0), 'Recipient is zero');
 		require(liquidity > 0, 'Liquidity is zero');
 		(uint256 yesReserve, uint256 noReserve) = _effectiveReserves();
 		yesOut = Math.mulDiv(yesReserve, liquidity, totalSupply());
@@ -179,7 +172,6 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 	function _swap(bool yesForNo, bool exactOutput, uint256 amount, address recipient) private returns (uint256 quoted, uint256 feeAmount) {
 		require(recipient != address(this), 'Recipient is pair');
 		_requireLifecycleOpen(true);
-		require(recipient != address(0), 'Recipient is zero');
 		(uint256 yesReserve, uint256 noReserve) = _effectiveReserves();
 		(quoted, feeAmount) = _quote(yesReserve, noReserve, yesForNo, exactOutput, amount);
 		(uint256 amountIn, uint256 amountOut) = exactOutput ? (quoted, amount) : (amount, quoted);

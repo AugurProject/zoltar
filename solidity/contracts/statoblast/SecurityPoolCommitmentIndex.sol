@@ -34,13 +34,11 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	uint96 public lastPositionId;
 	uint96 public currentBatch;
 	uint96 public nextBatch;
-	uint96 private lastBatch;
 	uint64 private lastRetirementOrder;
 	mapping(uint96 => uint64) public retirementOrder;
 	mapping(uint96 positionId => uint256 reduction) private reservedReduction;
 	mapping(uint256 order => uint256 total) private retirementSums;
 	bool public importsOpen;
-	bool private importsInitialized;
 	uint64 public healthObservationEpoch;
 	uint48 private distressRestart;
 	uint256 private observedPrice;
@@ -98,7 +96,6 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		require(msg.sender == initializer, 'Only commitment deployer');
 		require(capitalLedger() != address(0), 'Invalid commitment authority');
 		nextBatch = 1;
-		lastBatch = 1;
 	}
 
 	modifier onlyCapitalLedger() {
@@ -114,12 +111,10 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	/// @dev Only a newly created child ledger can initialize imported cohorts.
 	/// Opening the child requires sealImports; sealed cohorts cannot reopen.
 	function initCohorts(uint96 currentId, uint96 nextId) external onlyCapitalLedger {
-		require(!importsInitialized && lastPositionId == 0, 'Commitment imports already initialized');
+		require(nextBatch == 1 && lastPositionId == 0, 'Commitment imports already initialized');
 		require(currentId != 0 && currentId < nextId, 'Invalid imported cohorts');
 		currentBatch = currentId;
 		nextBatch = nextId;
-		lastBatch = nextId;
-		importsInitialized = true;
 		importsOpen = true;
 	}
 
@@ -333,7 +328,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	}
 	function liquidationStarted(uint96 id) public view returns (uint48) {
 		uint64 observation = _distressObservation(id);
-		return observation == 0 ? 0 : CheckedCast.toUint48(Math.max(_auctionStart(id, observation), distressRestart));
+		return observation == 0 ? 0 : uint48(Math.max(_auctionStart(id, observation), distressRestart));
 	}
 	/// @notice Wall-clock time advances compensation; an existing auction survives price expiry.
 	function liquidationElapsed(uint96 id) public view returns (uint256) {
@@ -408,9 +403,9 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 
 	function eligibleCommitment(uint256 acceptedPrice) public view returns (uint256) {
 		return
-			_eligible(roots[0], acceptedPrice) +
-			(currentBatch == 0 ? 0 : _eligible(roots[currentBatch], acceptedPrice)) +
-			_eligible(roots[nextBatch], acceptedPrice);
+			_eligibleAmount(roots[0], acceptedPrice, false) +
+			(currentBatch == 0 ? 0 : _eligibleAmount(roots[currentBatch], acceptedPrice, false)) +
+			_eligibleAmount(roots[nextBatch], acceptedPrice, false);
 	}
 	struct LiquidationPenalty {
 		uint48 started;
@@ -498,9 +493,9 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	/// explicitly retained. Only the requested reduction is reserved for exit.
 	function eligibleActiveCommitment(uint256 acceptedPrice) external view returns (uint256) {
 		return
-			_eligible(roots[0], acceptedPrice) +
-			(currentBatch == 0 ? 0 : _eligibleRetained(roots[currentBatch], acceptedPrice)) +
-			_eligibleRetained(roots[nextBatch], acceptedPrice);
+			_eligibleAmount(roots[0], acceptedPrice, false) +
+			(currentBatch == 0 ? 0 : _eligibleAmount(roots[currentBatch], acceptedPrice, true)) +
+			_eligibleAmount(roots[nextBatch], acceptedPrice, true);
 	}
 
 	function totals() public view returns (uint256 rep, uint256 commitment) {
@@ -525,7 +520,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		for (uint256 i; i < 3; i++) {
 			if (i == 1 && currentBatch == 0) continue;
 			uint256 root = roots[batches[i]];
-			uint256 eligible = _eligible(root, acceptedPrice);
+			uint256 eligible = _eligibleAmount(root, acceptedPrice, false);
 			if (eligible == 0) continue;
 			uint256 ethPart = Math.mulDiv(ethAmount, eligible, total);
 			uint256 repPart = Math.mulDiv(repAmount, eligible, total);
@@ -646,10 +641,8 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		_touch(id);
 		Position storage position = positions[id];
 		Node storage leaf = nodes[position.node];
-		releasedRep = position.releasedRep;
-		position.releasedRep = 0;
 		if (leaf.retired && !position.retiredRepClaimed) {
-			releasedRep += leaf.rep;
+			releasedRep = leaf.rep;
 			position.retiredRepClaimed = true;
 		}
 		ethFees = leaf.ethFees;
@@ -666,13 +659,12 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		account.owner = position.owner;
 		account.batch = position.batch;
 		account.maxHealthyPrice = leaf.price;
-		account.releasedRep = position.releasedRep;
 		account.remainingCommitment = position.remainingCommitment;
 		(bool retired, uint256 ethFees, uint256 repFees) = _preview(position.node);
 		account.ethFees = ethFees;
 		account.repFees = repFees;
 		if (retired) {
-			if (!position.retiredRepClaimed) account.releasedRep += leaf.rep;
+			if (!position.retiredRepClaimed) account.releasedRep = leaf.rep;
 		} else {
 			account.rep = leaf.rep;
 			account.commitment = leaf.commitment;
@@ -685,7 +677,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		id = ++lastPositionId;
 		uint256 node = ++lastNode;
 		nodes[node] = Node({parent: 0, left: 0, right: 0, rep: rep, commitment: commitment, ethFees: 0, repFees: 0, price: price, maximumPrice: price, positionId: id, height: 0, retired: false, healthEpoch: 0, retainedCommitment: remainingCommitment});
-		positions[id] = Position({owner: owner, batch: batch, node: node, releasedRep: 0, retiredRepClaimed: false, healthyMutationEpoch: healthObservationEpoch, remainingCommitment: remainingCommitment});
+		positions[id] = Position({owner: owner, batch: batch, node: node, retiredRepClaimed: false, healthyMutationEpoch: healthObservationEpoch, remainingCommitment: remainingCommitment});
 		_insert(batch, node);
 		if (batch != 0) {
 			_assignRetirementOrder(id);
@@ -721,7 +713,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		currentBatch = 0;
 		if (roots[nextBatch] == 0) return;
 		currentBatch = nextBatch;
-		require(lastBatch != type(uint96).max, 'Retirement batch IDs exhausted');
-		nextBatch = ++lastBatch;
+		require(nextBatch != type(uint96).max, 'Retirement batch IDs exhausted');
+		++nextBatch;
 	}
 }

@@ -114,8 +114,7 @@ contract SecurityPoolSettlement {
 	/// @notice Services funds `cash` collateral to this custody before the native pool callback;
 	/// the native question ledger enforces the buyer's share slippage bound.
 	function mintWithRecoveryRep(address pool, address payer, uint256 cash, uint256 maximumRecoveryAttoRep, uint48 timestamp) external onlySecurityPool nonReentrant returns (uint256 shares, Snapshot memory snapshot) {
-		QuestionSource memory source = _question(pool);
-		uint64 bookId = _bookId(source.universeId);
+		(QuestionSource memory source, uint64 bookId) = _question(pool);
 		ledger.checkpointFees(bookId, timestamp);
 		uint256 recoveryAttoRep = ledger.quoteMintRecoveryRep(bookId, source.questionId, cash);
 		require(recoveryAttoRep <= maximumRecoveryAttoRep, 'Recovery REP exceeds budget');
@@ -129,8 +128,7 @@ contract SecurityPoolSettlement {
 
 	function redeem(address pool, address recipient, uint256 shares, uint48 timestamp) external onlySecurityPool nonReentrant returns (uint256 cashAttoEth, Snapshot memory snapshot) {
 		require(recipient != address(0), 'Invalid settlement recipient');
-		QuestionSource memory source = _question(pool);
-		uint64 bookId = _bookId(source.universeId);
+		(QuestionSource memory source, uint64 bookId) = _question(pool);
 		uint256 recoveryAttoRep;
 		(cashAttoEth, , recoveryAttoRep) = ledger.redeem(bookId, source.questionId, shares, timestamp);
 		snapshot = _snapshot(source, bookId, _collectFees(bookId));
@@ -148,24 +146,21 @@ contract SecurityPoolSettlement {
 	}
 
 	function checkpointQuestion(address pool, uint48 timestamp) external onlySecurityPool nonReentrant returns (Snapshot memory snapshot) {
-		QuestionSource memory source = _question(pool);
-		uint64 bookId = _bookId(source.universeId);
+		(QuestionSource memory source, uint64 bookId) = _question(pool);
 		(, , , , bool isSealed) = ledger.totals(bookId);
 		if (!isSealed) ledger.finalizeQuestion(bookId, source.questionId, timestamp);
 		return _snapshot(source, bookId, _collectFees(bookId));
 	}
 
 	function replaceFeeStream(address pool, uint96 rateAttoEthPerSecond, uint48 end, uint48 timestamp) external onlySecurityPool nonReentrant returns (Snapshot memory snapshot) {
-		QuestionSource memory source = _question(pool);
-		uint64 bookId = _bookId(source.universeId);
+		(QuestionSource memory source, uint64 bookId) = _question(pool);
 		ledger.replaceFeeStream(bookId, source.questionId, rateAttoEthPerSecond, end, timestamp);
 		return _snapshot(source, bookId, _collectFees(bookId));
 	}
 
 	/// @notice Reporting first stops its time fee, then installs a bound irreversible deadline.
 	function scheduleFinality(address pool, uint48 finalAfter, uint48 timestamp) external onlySecurityPool nonReentrant returns (Snapshot memory snapshot) {
-		QuestionSource memory source = _question(pool);
-		uint64 bookId = _bookId(source.universeId);
+		(QuestionSource memory source, uint64 bookId) = _question(pool);
 		ledger.replaceFeeStream(bookId, source.questionId, 0, 0, timestamp);
 		ledger.scheduleFinality(bookId, source.questionId, finalAfter, timestamp);
 		return _snapshot(source, bookId, _collectFees(bookId));
@@ -244,36 +239,36 @@ contract SecurityPoolSettlement {
 	}
 
 	function snapshotQuestion(address pool) external view returns (Snapshot memory) {
-		QuestionSource memory source = _question(pool);
-		return _snapshot(source, _bookId(source.universeId), 0);
+		(QuestionSource memory source, uint64 bookId) = _question(pool);
+		return _snapshot(source, bookId, 0);
 	}
 
 	/// @notice Scheduled claims have already stopped their holding-fee stream.
 	function isQuestionScheduled(address pool) external view returns (bool) {
-		QuestionSource memory source = _question(pool);
-		(SecurityPoolSettlementBook.Question memory state, ) = ledger.scaledQuestion(_bookId(source.universeId), source.questionId);
+		(QuestionSource memory source, uint64 bookId) = _question(pool);
+		(SecurityPoolSettlementBook.Question memory state, ) = ledger.scaledQuestion(bookId, source.questionId);
 		return state.finalAfter != 0;
 	}
 
 	function quoteRedemption(address pool, uint256 shares) external view returns (uint256 cashAttoEth) {
-		QuestionSource memory source = _question(pool);
-		(cashAttoEth, ) = ledger.quoteRedemption(_bookId(source.universeId), source.questionId, shares);
+		(QuestionSource memory source, uint64 bookId) = _question(pool);
+		(cashAttoEth, ) = ledger.quoteRedemption(bookId, source.questionId, shares);
 	}
 
 	function quoteRedemptionAt(address pool, uint256 shares, uint48 securityPoolTimestamp) external view returns (uint256 cashAttoEth) {
-		QuestionSource memory source = _question(pool);
+		(QuestionSource memory source, uint64 bookId) = _question(pool);
 		ISecurityPoolForkAuthority root = ISecurityPoolForkAuthority(securityPool);
 		SecurityPoolCapitalLedger capital = root.capitalLedger(source.universeId);
 		uint48 through =
 			capital.importing()
 				? securityPoolTimestamp
 				: root.securityPoolTimeForNative(source.universeId, uint48(Math.min(capital.effectiveTime(), capital.priceValidUntil())));
-		(cashAttoEth, ) = ledger.quoteRedemptionThrough(_bookId(source.universeId), source.questionId, shares, securityPoolTimestamp, through);
+		(cashAttoEth, ) = ledger.quoteRedemptionThrough(bookId, source.questionId, shares, securityPoolTimestamp, through);
 	}
 
 	function quoteRecoveryRep(address pool, uint256 shares) external view returns (uint256) {
-		QuestionSource memory source = _question(pool);
-		return ledger.quoteRecoveryRep(_bookId(source.universeId), source.questionId, shares);
+		(QuestionSource memory source, uint64 bookId) = _question(pool);
+		return ledger.quoteRecoveryRep(bookId, source.questionId, shares);
 	}
 
 	/// @notice Restore an impaired branch by replacing its entire active cash
@@ -321,8 +316,8 @@ contract SecurityPoolSettlement {
 	}
 
 	function quoteMint(address pool, uint256 cashAttoEth) external view returns (uint256) {
-		QuestionSource memory source = _question(pool);
-		return ledger.quoteMint(_bookId(source.universeId), source.questionId, cashAttoEth);
+		(QuestionSource memory source, uint64 bookId) = _question(pool);
+		return ledger.quoteMint(bookId, source.questionId, cashAttoEth);
 	}
 
 	function _snapshot(QuestionSource memory source, uint64 bookId, uint256 fees) private view returns (Snapshot memory snapshot) {
@@ -363,9 +358,12 @@ contract SecurityPoolSettlement {
 		_sendCollateral(services, amount);
 	}
 
-	function _question(address pool) private view returns (QuestionSource memory source) {
+	/// @dev A registered question's universe has a book: registration requires one and a
+	/// nonzero book id is never replaced.
+	function _question(address pool) private view returns (QuestionSource memory source, uint64 bookId) {
 		source = questions[pool];
 		require(source.registered, 'Unknown settlement question');
+		bookId = universes[source.universeId].bookId;
 	}
 
 	function _bookId(uint248 universeId) private view returns (uint64 bookId) {

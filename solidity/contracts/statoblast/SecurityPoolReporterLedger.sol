@@ -137,13 +137,7 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	/// @notice Credit funded REP and move the complete balance to its resulting deadline in one snapshot.
 	function depositAndScheduleFinality(address game, uint256 amountAttoRep, uint48 finalAfter) external {
 		Game memory identity = _authorizedGame(game);
-		Book storage book = _book(identity.universeId);
-		require(!book.isSealed && zoltar.getForkTime(identity.universeId) == 0, 'Reporter universe is forked');
-		uint48 timestamp = _securityPoolTime(identity.universeId);
-		_freezeMatured(identity.universeId, book, timestamp);
-		(Question memory state, bool finalClaim) = _question(identity.universeId, identity.questionId);
-		require(!finalClaim, 'Reporter claim is final');
-		require(finalAfter == 0 || finalAfter >= timestamp, 'Reporter finality already elapsed');
+		(Book storage book, Question memory state) = _liveQuestion(identity.universeId, identity.questionId, finalAfter);
 		require(IERC20(address(zoltar.getRepToken(identity.universeId))).balanceOf(address(this)) >= book.liveAttoRep + book.finalAttoRep + amountAttoRep, 'Reporter deposit is not funded');
 		if (state.finalAfter == finalAfter) _changeFinality(book, finalAfter, amountAttoRep, true);
 		else {
@@ -184,14 +178,7 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	/// @dev Games update this when reporting changes the unique leader or response deadline.
 	function scheduleFinality(address game, uint48 finalAfter) external {
 		Game memory identity = _authorizedGame(game);
-		Book storage book = _book(identity.universeId);
-		require(!book.isSealed && zoltar.getForkTime(identity.universeId) == 0, 'Reporter universe is forked');
-		uint48 timestamp = _securityPoolTime(identity.universeId);
-		_freezeMatured(identity.universeId, book, timestamp);
-		(Question memory state, bool finalClaim) = _question(identity.universeId, identity.questionId);
-		require(!finalClaim, 'Reporter finality is immutable');
-		// Deadlines are expressed in the security pool clock, which pauses across forks.
-		require(finalAfter == 0 || finalAfter >= timestamp, 'Reporter finality already elapsed');
+		(Book storage book, Question memory state) = _liveQuestion(identity.universeId, identity.questionId, finalAfter);
 		// Deposits already credit new REP at the stored deadline.
 		if (state.finalAfter != finalAfter) {
 			_changeFinality(book, state.finalAfter, state.balanceAttoRep, false);
@@ -226,11 +213,8 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	/// follows the live external supply. Any shortfall is pulled from `payer` (who approves this ledger)
 	/// and joins the question's escrow as a donation without a separate claim.
 	function triggerFork(uint248 universeId, uint256 questionId, address payer) external onlySecurityPool {
-		Book storage book = _book(universeId);
-		require(!book.isSealed && zoltar.getForkTime(universeId) == 0, 'Reporter universe is forked');
-		_freezeMatured(universeId, book, _securityPoolTime(universeId));
-		(Question memory state, bool finalClaim) = _question(universeId, questionId);
-		require(!finalClaim && state.balanceAttoRep != 0, 'Triggering question lacks fork admission REP');
+		(Book storage book, Question memory state) = _liveQuestion(universeId, questionId, 0);
+		require(state.balanceAttoRep != 0, 'Triggering question lacks fork admission REP');
 		uint256 threshold = zoltar.getForkThresholdAttoRep(universeId);
 		IERC20 repToken = IERC20(address(zoltar.getRepToken(universeId)));
 		if (state.balanceAttoRep < threshold) {
@@ -296,6 +280,20 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 		if (book.isSealed) return;
 		_freezeMatured(universeId, book, IReporterSecurityPoolClock(securityPool).forkSecurityPoolTime(universeId));
 		book.isSealed = true;
+	}
+
+	/// @dev Shared prologue of the live-question mutations: the universe must be unsealed and unforked,
+	/// matured deadlines are frozen first, and a nonzero new deadline must not have elapsed.
+	function _liveQuestion(uint248 universeId, uint256 questionId, uint48 finalAfter) private returns (Book storage book, Question memory state) {
+		book = _book(universeId);
+		require(!book.isSealed && zoltar.getForkTime(universeId) == 0, 'Reporter universe is forked');
+		uint48 timestamp = _securityPoolTime(universeId);
+		_freezeMatured(universeId, book, timestamp);
+		bool finalClaim;
+		(state, finalClaim) = _question(universeId, questionId);
+		require(!finalClaim, 'Reporter claim is final');
+		// Deadlines are expressed in the security pool clock, which pauses across forks.
+		require(finalAfter == 0 || finalAfter >= timestamp, 'Reporter finality already elapsed');
 	}
 
 	function _question(uint248 universeId, uint256 questionId) private view returns (Question memory state, bool finalClaim) {

@@ -11,12 +11,9 @@ import {
 import { CheckedCast } from '../CheckedCast.sol';
 import { Collateral } from '../Collateral.sol';
 import { ICollateralConfig } from './interfaces/ICollateralConfig.sol';
-import { SecurityPoolCapitalState, ICapitalRepairAuctions } from './SecurityPoolCapitalState.sol';
+import { SecurityPoolCapitalState, ICapitalRepairAuctions, ICapitalHost } from './SecurityPoolCapitalState.sol';
 import { SecurityPoolCapitalLifecycleDelegate } from './SecurityPoolCapitalLifecycleDelegate.sol';
-import {
-	SecurityPoolCapitalRepairAuctionDelegate,
-	ICapitalRepairAuctionHost
-} from './SecurityPoolCapitalRepairAuctionDelegate.sol';
+import { SecurityPoolCapitalRepairAuctionDelegate } from './SecurityPoolCapitalRepairAuctionDelegate.sol';
 import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
 import { DelegateCall } from './DelegateCall.sol';
 import { IERC20 } from '../IERC20.sol';
@@ -61,13 +58,6 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		repairAuctionDelegate = repairAuction;
 	}
 
-	function universeId() public view returns (uint248 universe) {
-		(universe, ) = SecurityPoolBoundClones.universeBindings();
-	}
-	function repToken() public view returns (IERC20) {
-		(, address token) = SecurityPoolBoundClones.universeBindings();
-		return IERC20(token);
-	}
 	function _requireInitialized() private view {
 		require(address(commitmentIndex) != address(0), 'Capital not initialized');
 	}
@@ -113,10 +103,10 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	/// @notice Deposited principal includes virtual winning bids and excludes
 	/// earnings, even before either the position or its earnings are claimed.
 	function ownerCollateral(address owner) external view returns (uint256 principal, uint256 commitment, uint256 withdrawable) {
-		return repairAuctionDelegate.previewCollateral(ICapitalRepairAuctionHost(address(this)), owner);
+		return repairAuctionDelegate.previewCollateral(ICapitalHost(address(this)), owner);
 	}
 	function repairAuctionPositions(uint256[] calldata bidIds) external view returns (RepairAuctionPosition[] memory) {
-		return repairAuctionDelegate.previewRepairAuctionPositions(ICapitalRepairAuctionHost(address(this)), bidIds);
+		return repairAuctionDelegate.previewRepairAuctionPositions(ICapitalHost(address(this)), bidIds);
 	}
 	function installRepairAuctionCohort(address adapter, uint256 lots, uint256 repPerLot, uint256 commitmentPerLot) external onlyForkAuthority nonReentrant {
 		DelegateCall.invoke(address(repairAuctionDelegate), abi.encodeCall(repairAuctionDelegate.install, (adapter, lots, repPerLot, commitmentPerLot)));
@@ -142,10 +132,6 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		address bidder = abi.decode(DelegateCall.invoke(address(repairAuctionDelegate), abi.encodeCall(repairAuctionDelegate.materializeBid, (bidId))), (address));
 		return owners[bidder].account.positionId;
 	}
-	/// @dev Only an accepted positive price sets a nonzero validity end.
-	function isPriceValid() public view returns (bool) {
-		return block.timestamp < priceValidUntil;
-	}
 	function effectiveTime() public view returns (uint48) {
 		uint256 timestamp = block.timestamp;
 		uint256 forkTimestamp = zoltar.getForkTime(universeId());
@@ -159,14 +145,6 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	}
 	function requiredRep(uint256 commitment, uint256 health) public view returns (uint256) {
 		return commitmentIndex.requiredRep(commitment, conservativePrice, securityMultiplierBps, health);
-	}
-	/// @notice A funded growth proof keeps its collateral floor until a newer
-	/// canonical report covers the enlarged security pool. No owner scan is needed.
-	function ownerConservativePrice(address owner) public view returns (uint256) {
-		return
-			owners[owner].fundingPrice.epoch == acceptedPriceEpoch
-				? Math.max(conservativePrice, owners[owner].fundingPrice.floor)
-				: conservativePrice;
 	}
 	function _requireOpen() private view {
 		require(!importing && zoltar.getForkTime(universeId()) == 0, 'Capital universe inactive');

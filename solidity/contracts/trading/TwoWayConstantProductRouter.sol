@@ -107,7 +107,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 	// Enabled only around redemption or WETH withdrawal; receive() also checks the sender.
 	bool private ethCallbackActive;
 	// Ordinary operations bind this context in _beginShareOperation and clear it in
-	// _endShareOperation. Transfer-driven operations bind and clear it in the batch receiver.
+	// _endShareOperation. Transfer-driven operations bind it in the batch receiver and clear it through _endShareOperation.
 	IQuestionLedger private callbackPool;
 	ITradingShareToken private callbackShareToken;
 	// Additional ETH sender during redemption/withdrawal; cleared after each external call.
@@ -203,18 +203,14 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 	}
 
 	function onERC1155Received(address operator, address, uint256 id, uint256, bytes calldata) external view returns (bytes4) {
-		if (receiveInternalShareCallback) _validateReceiveInternalShare(operator, id);
-		else _validateShareCallback(id);
+		_validateCallbackShare(operator, id);
 		return IERC1155Receiver.onERC1155Received.selector;
 	}
 
 	function onERC1155BatchReceived(address operator, address from, uint256[] calldata ids, uint256[] calldata values, bytes calldata data) external returns (bytes4) {
 		if (entered) {
-			if (receiveInternalShareCallback) _validateReceiveInternalCallback(operator, ids, values);
-			else {
-				require(ids.length > 0, 'Empty share batch');
-				for (uint256 index = 0; index < ids.length; index++) _validateShareCallback(ids[index]);
-			}
+			require(ids.length > 0, 'Empty share batch');
+			for (uint256 index = 0; index < ids.length; index++) _validateCallbackShare(operator, ids[index]);
 			return IERC1155Receiver.onERC1155BatchReceived.selector;
 		}
 		entered = true;
@@ -224,14 +220,13 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		require(block.timestamp <= context.request.deadline, 'Deadline expired');
 		callbackPool = context.request.questionLedger;
 		callbackShareToken = ITradingShareToken(context.shareToken);
-		uint256[3] memory priorBalances = _priorReceiveBalances(context, ids, values);
+		(uint256 priorInvalid, uint256 priorYes, uint256 priorNo) = _priorReceiveBalances(context, ids, values);
 		// ABI decoding rejects operation values outside the enum, so any other request redeems complete sets.
 		if (context.request.operation == ReceiveOperation.ExitPosition)
 			_exitReceivedPosition(context, from, ids, values);
 		else _redeemReceivedCompleteSet(context, ids, values);
-		_requireReceiveBalances(priorBalances);
-		callbackPool = IQuestionLedger(payable(address(0)));
-		callbackShareToken = ITradingShareToken(address(0));
+		// callbackActive is already false on this path, so _endShareOperation only checks residue and clears the context.
+		_endShareOperation(priorInvalid, priorYes, priorNo);
 		entered = false;
 		return IERC1155Receiver.onERC1155BatchReceived.selector;
 	}
@@ -327,42 +322,33 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 			require(address(shares.canonicalQuestionLedgerByUniverse(universe)) == address(request.questionLedger), 'Noncanonical share pool');
 			context.shareToken = address(shares);
 		}
-		context.invalidTokenId = TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.Invalid);
-		context.yesTokenId = TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.Yes);
-		context.noTokenId = TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.No);
+		(context.invalidTokenId, context.yesTokenId, context.noTokenId) = _tokenIds(universe);
 		context.request = request;
 	}
 
-	function _validateReceiveInternalCallback(address operator, uint256[] calldata ids, uint256[] calldata values) private view {
-		require(ids.length == values.length && ids.length > 0, 'Invalid callback batch');
-		for (uint256 index = 0; index < ids.length; index++) _validateReceiveInternalShare(operator, ids[index]);
+	function _validateCallbackShare(address operator, uint256 id) private view {
+		if (receiveInternalShareCallback) _validateReceiveInternalShare(operator, id);
+		else _validateShareCallback(id);
 	}
 
 	/// @dev While enabled, only the bound pair's exit swap may send this ledger's YES or NO to the router.
 	function _validateReceiveInternalShare(address operator, uint256 id) private view {
 		require(msg.sender == address(callbackShareToken), 'Unexpected share callback');
 		require(operator == address(factory.getPair(callbackPool)), 'Unexpected callback operator');
-		uint248 universe = callbackPool.universeId();
-		require(id == TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.Yes) || id == TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.No), 'Unexpected callback ID');
+		(, uint256 yesId, uint256 noId) = _tokenIds(callbackPool.universeId());
+		require(id == yesId || id == noId, 'Unexpected callback ID');
 	}
 
-	function _priorReceiveBalances(ReceiveContext memory context, uint256[] calldata ids, uint256[] calldata values) private view returns (uint256[3] memory prior) {
-		prior[0] = callbackShareToken.balanceOf(address(this), context.invalidTokenId);
-		prior[1] = callbackShareToken.balanceOf(address(this), context.yesTokenId);
-		prior[2] = callbackShareToken.balanceOf(address(this), context.noTokenId);
+	function _priorReceiveBalances(ReceiveContext memory context, uint256[] calldata ids, uint256[] calldata values) private view returns (uint256 priorInvalid, uint256 priorYes, uint256 priorNo) {
+		priorInvalid = callbackShareToken.balanceOf(address(this), context.invalidTokenId);
+		priorYes = callbackShareToken.balanceOf(address(this), context.yesTokenId);
+		priorNo = callbackShareToken.balanceOf(address(this), context.noTokenId);
 		for (uint256 index = 0; index < ids.length; index++) {
-			if (ids[index] == context.invalidTokenId) prior[0] -= values[index];
-			else if (ids[index] == context.yesTokenId) prior[1] -= values[index];
-			else if (ids[index] == context.noTokenId) prior[2] -= values[index];
+			if (ids[index] == context.invalidTokenId) priorInvalid -= values[index];
+			else if (ids[index] == context.yesTokenId) priorYes -= values[index];
+			else if (ids[index] == context.noTokenId) priorNo -= values[index];
 			else revert('Unexpected share ID');
 		}
-	}
-
-	function _requireReceiveBalances(uint256[3] memory expected) private view {
-		(uint256 invalidBalance, uint256 yesBalance, uint256 noBalance) = _balances();
-		require(invalidBalance == expected[0], 'Router INVALID residue');
-		require(yesBalance == expected[1], 'Router YES residue');
-		require(noBalance == expected[2], 'Router NO residue');
 	}
 
 	/// @dev An empty pair requires a nonzero requested conditional YES price.
@@ -453,10 +439,16 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 	}
 
 	function _balances() private view returns (uint256 invalidBalance, uint256 yesBalance, uint256 noBalance) {
-		uint248 universe = callbackPool.universeId();
-		invalidBalance = callbackShareToken.balanceOf(address(this), TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.Invalid));
-		yesBalance = callbackShareToken.balanceOf(address(this), TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.Yes));
-		noBalance = callbackShareToken.balanceOf(address(this), TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.No));
+		(uint256 invalidId, uint256 yesId, uint256 noId) = _tokenIds(callbackPool.universeId());
+		invalidBalance = callbackShareToken.balanceOf(address(this), invalidId);
+		yesBalance = callbackShareToken.balanceOf(address(this), yesId);
+		noBalance = callbackShareToken.balanceOf(address(this), noId);
+	}
+
+	function _tokenIds(uint248 universe) private pure returns (uint256 invalidId, uint256 yesId, uint256 noId) {
+		invalidId = TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.Invalid);
+		yesId = TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.Yes);
+		noId = TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.No);
 	}
 
 	function _approvePair(ITwoWayConstantProductPair pair) private {
@@ -466,11 +458,11 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 
 	/// @dev Runs inside a share operation, so the callback fields hold the operation's ledger and share token.
 	function _transferPosition(address recipient, bool longYes, uint256 invalidAmount, uint256 longAmount) private {
-		uint248 universe = callbackPool.universeId();
+		(uint256 invalidId, uint256 yesId, uint256 noId) = _tokenIds(callbackPool.universeId());
 		uint256[] memory ids = new uint256[](2);
 		uint256[] memory values = new uint256[](2);
-		ids[0] = TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.Invalid);
-		ids[1] = TokenId.getTokenId(universe, longYes ? BinaryOutcomes.BinaryOutcome.Yes : BinaryOutcomes.BinaryOutcome.No);
+		ids[0] = invalidId;
+		ids[1] = longYes ? yesId : noId;
 		values[0] = invalidAmount;
 		values[1] = longAmount;
 		callbackShareToken.safeBatchTransferFrom(address(this), recipient, ids, values, '');
@@ -478,12 +470,9 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 
 	/// @dev Runs inside a share operation, so the callback fields hold the operation's ledger and share token.
 	function _transferShares(address recipient, uint256 invalidAmount, uint256 yesAmount, uint256 noAmount) private {
-		uint248 universe = callbackPool.universeId();
 		uint256[] memory ids = new uint256[](3);
 		uint256[] memory values = new uint256[](3);
-		ids[0] = TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.Invalid);
-		ids[1] = TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.Yes);
-		ids[2] = TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.No);
+		(ids[0], ids[1], ids[2]) = _tokenIds(callbackPool.universeId());
 		values[0] = invalidAmount;
 		values[1] = yesAmount;
 		values[2] = noAmount;
@@ -492,10 +481,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 
 	function _validateShareCallback(uint256 id) private view {
 		require(callbackActive && msg.sender == address(callbackShareToken), 'Unexpected share callback');
-		uint248 universe = callbackPool.universeId();
-		uint256 invalidId = TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.Invalid);
-		uint256 yesId = TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.Yes);
-		uint256 noId = TokenId.getTokenId(universe, BinaryOutcomes.BinaryOutcome.No);
+		(uint256 invalidId, uint256 yesId, uint256 noId) = _tokenIds(callbackPool.universeId());
 		require(id == invalidId || id == yesId || id == noId, 'Unexpected share ID');
 	}
 

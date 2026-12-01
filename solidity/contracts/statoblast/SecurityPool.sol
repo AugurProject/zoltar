@@ -83,17 +83,6 @@ contract SecurityPool is ISecurityPoolSettlement {
 		SecurityPoolServicesDeployer services;
 		ISecurityPoolRepairAuctionDeployer repairAuctions;
 	}
-	/// @dev The deployers used after construction. Services is created in the constructor and the
-	/// repair auction deployer is the `repairAuctionDeployer` immutable.
-	struct LaterDeployers {
-		SecurityPoolCapitalLedgerDeployer capital;
-		SecurityPoolCommitmentIndexDeployer commitments;
-		SecurityPoolCapitalFeeStreamsDeployer fees;
-		SecurityPoolSettlementBookDeployer books;
-		SecurityPoolSettlementDeployer settlement;
-		SecurityPoolReporterLedgerDeployer reporters;
-		ISecurityPoolForkCoordinatorDeployer forks;
-	}
 	ISecurityPoolFactory public immutable factory;
 
 	Zoltar public immutable zoltar;
@@ -124,7 +113,7 @@ contract SecurityPool is ISecurityPoolSettlement {
 	uint8 private constant SETUP_PRICE_FEED = 3;
 	uint8 private constant SETUP_COMPLETE = 4;
 	uint8 public setupStage;
-	LaterDeployers private deployers;
+	Deployers private deployers;
 	SecurityPoolCapitalLedger public capitalImplementation;
 	mapping(uint248 => SecurityPoolCapitalLedger) public capitalLedger;
 	mapping(uint256 => bytes32) public questionOriginIds;
@@ -185,7 +174,7 @@ contract SecurityPool is ISecurityPoolSettlement {
 		minimumOutcomeRate = config.minimumOutcomeRate;
 		rewardVestingSeconds = config.rewardVestingSeconds;
 		repairAuctionDeployer = deployment.repairAuctions;
-		deployers = LaterDeployers({capital: deployment.capital, commitments: deployment.commitments, fees: deployment.fees, books: deployment.books, settlement: deployment.settlement, reporters: deployment.reporters, forks: deployment.forks});
+		deployers = deployment;
 		quoteHelper = new SecurityPoolPurchase(address(this));
 		services = deployment.services.create(address(this));
 	}

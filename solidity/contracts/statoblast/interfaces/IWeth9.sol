@@ -2,11 +2,6 @@
 pragma solidity 0.8.35;
 
 interface IWeth9 {
-	// ERC-20 metadata
-	function name() external view returns (string memory);
-	function symbol() external view returns (string memory);
-	function decimals() external view returns (uint8);
-
 	// ERC-20 standard events
 	event Approval(address indexed src, address indexed guy, uint wad);
 	event Transfer(address indexed src, address indexed dst, uint wad);

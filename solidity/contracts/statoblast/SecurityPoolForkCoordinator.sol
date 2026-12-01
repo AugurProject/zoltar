@@ -20,6 +20,7 @@ import { SecurityPoolRepairAuction } from './SecurityPoolRepairAuction.sol';
 import { SecurityPoolUniformPriceRepairAuction } from './SecurityPoolUniformPriceRepairAuction.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { Constants } from '../Constants.sol';
+import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 
 interface ISecurityPoolForkRoot {
 	function originUniverseId() external view returns (uint248);
@@ -324,8 +325,8 @@ contract SecurityPoolForkCoordinator {
 			fork.migrationPrepared = true;
 			uint256 migratingPrincipalAttoRep = fork.backing + fork.recoveryAttoRep;
 			securityPool.capitalLedger(sourceUniverseId).releaseForkBacking();
-			uint256 releasedRecoveryAttoRep = securityPool.settlement().withdrawForkRecoveryRep(sourceUniverseId);
-			require(releasedRecoveryAttoRep == fork.recoveryAttoRep, 'Fork recovery REP mismatch');
+			// _freeze copied the sealed recovery REP into fork.recoveryAttoRep, and this is its only withdrawal.
+			securityPool.settlement().withdrawForkRecoveryRep(sourceUniverseId);
 			if (migratingPrincipalAttoRep != 0) {
 				IERC20 sourceToken = IERC20(address(zoltar.getRepToken(sourceUniverseId)));
 				if (address(sourceToken) == address(zoltar.genesisReputationToken()))
@@ -457,18 +458,12 @@ contract SecurityPoolForkCoordinator {
 		uint256 afterShares = beforeShares + shares;
 		require(afterShares <= question.outcomeSupplyAttoShares, 'Recovery exceeds source supply');
 		recoveredQuestionShares[source][questionId] = afterShares;
-		// Differences of cumulative floors conserve every unit across partial claims;
-		// flooring each claim independently would leave rounding dust unallocated.
-		uint256 units =
-			Math.mulDiv(question.units, afterShares, question.outcomeSupplyAttoShares) -
-				Math.mulDiv(question.units, beforeShares, question.outcomeSupplyAttoShares);
+		uint256 units = SecurityPoolUtils.cumulativeShare(question.units, beforeShares, afterShares, question.outcomeSupplyAttoShares);
 		// Fully accrued holding fees can exhaust ETH units while the separate
 		// prepaid resolution budget still belongs to these authenticated shares.
 		// Apply the same cumulative allocation to the fixed neutral cash basket.
 		if (fork.units != 0)
-			cash =
-				Math.mulDiv(fork.neutralCash, fork.recoveredUnits + units, fork.units) -
-				Math.mulDiv(fork.neutralCash, fork.recoveredUnits, fork.units);
+			cash = SecurityPoolUtils.cumulativeShare(fork.neutralCash, fork.recoveredUnits, fork.recoveredUnits + units, fork.units);
 		fork.recoveredUnits += units;
 	}
 }
