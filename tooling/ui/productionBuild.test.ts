@@ -16,6 +16,7 @@ import * as capitalCopy from '../../ui/statoblastShared/ts/copy/securityPoolCapi
 import { UI_APP_IDS, featureStylesheets, getUiAppPaths, getUiCoreSharedPaths, isUiAppId, type UiAppId } from './appPaths.mts'
 import { launchChromium, writeViewportScreenshot } from './chromiumDevTools.mts'
 import { getChromiumPath, withChromiumTestLock } from './chromiumPath.js'
+import { createVirtualClock, installProductionBrowserHooks } from './productionBrowserClock.ts'
 import { createProductionBrowserNavigation } from './productionBrowserNavigation.ts'
 import { browserButtonNameExpression, createProductionBrowserActions } from './productionBrowserActions.ts'
 import { productionWorkflowTestName, selectProductionWorkflowScenarios, type ProductionWorkflowScenario } from './productionWorkflowScenarios.ts'
@@ -27,6 +28,8 @@ const PRODUCTION_BROWSER_TIMEOUT_MILLISECONDS = 120_000
 const SECURITY_POOL_BROWSER_TIMEOUT_MILLISECONDS = 600_000
 const SLOW_RPC_BROWSER_TIMEOUT_MILLISECONDS = 900_000
 const PRODUCTION_WORKFLOW_TIMEOUT_MILLISECONDS = 600_000
+// Pages opened with ?virtualTime=1 skip artificial waits; see productionBrowserClock.ts.
+const PRODUCTION_BROWSER_HOOKS_SOURCE = `(${installProductionBrowserHooks.toString()})(${createVirtualClock.toString()})`
 
 let server: Bun.Server<undefined> | undefined
 
@@ -343,32 +346,7 @@ async function loadProductionDocumentInChromiumUnlocked(pageUrl: string, viewpor
 
 		await send('Runtime.enable')
 		await send('Page.enable')
-		await send('Page.addScriptToEvaluateOnNewDocument', {
-			source: `(() => {
-				const NativeWorker = window.Worker;
-				window.__zoltarProductionWorkers = [];
-				window.__statoblastRpcMethods = [];
-				window.__delayedRpcMethods = [];
-				window.__rpcDelay = Number(new URLSearchParams(location.search).get('rpcDelay'));
-				window.Worker = class TrackedProductionWorker extends NativeWorker {
-					constructor(...args) {
-						super(...args);
-						window.__zoltarProductionWorkers.push(this);
-					}
-					postMessage(message, ...options) {
-						if (message?.type === 'rpc') {
-							window.__statoblastRpcMethods.push(message.method);
-							if (location.pathname.startsWith('/statoblast/') && message.method === 'eth_getLogs') throw new Error('Statoblast attempted to query event logs');
-							if (window.__rpcDelay > 0) {
-								window.__delayedRpcMethods.push(message.method);
-								return void setTimeout(() => super.postMessage(message, ...options), window.__rpcDelay);
-							}
-						}
-						return super.postMessage(message, ...options);
-					}
-				}
-			})()`,
-		})
+		await send('Page.addScriptToEvaluateOnNewDocument', { source: PRODUCTION_BROWSER_HOOKS_SOURCE })
 		await resize(viewport)
 		await navigation.navigate(pageUrl)
 		const driver: ProductionBrowserDriver = {
@@ -632,6 +610,8 @@ test(
 		if (discoveredQuestion === undefined) throw new Error('Could not discover the seeded question URL')
 		const coldQuestion = new URL(discoveredQuestion)
 		coldQuestion.searchParams.set('rpcDelay', '10000')
+		// Held until the test has seen the loading skeleton, so its short real window cannot be missed.
+		coldQuestion.searchParams.set('virtualTime', 'held')
 		await loadProductionDocumentInChromium(
 			coldQuestion.href,
 			{ height: 844, width: 390 },
@@ -639,6 +619,7 @@ test(
 				expect(await driver.evaluate('sessionStorage.getItem("production-link-discovery")')).toBeNull()
 				await driver.waitForExpression('document.querySelector(".statoblast-question-loading .skeleton-line") !== null')
 				expect(await driver.evaluate('document.body.innerText')).not.toContain('Resolution rules and details')
+				await driver.evaluate('window.__virtualClock.release()')
 				await driver.waitForBodyText('Resolution rules and details', 180_000)
 				await driver.waitForBodyText('1.00 sets')
 				expect(await driver.evaluate('document.querySelector(".statoblast-question-loading") === null')).toBe(true)
@@ -665,9 +646,10 @@ test(
 				await driver.waitForExpression('Array.from(document.querySelectorAll("[role=dialog]")).some(dialog => dialog.innerText.includes("Confirmed"))')
 				await driver.pressEscape()
 
-				await driver.navigate(`?rpcDelay=10000${watchlist}`)
+				await driver.navigate(`?rpcDelay=10000&virtualTime=held${watchlist}`)
 				await driver.waitForBodyText('Saved security pools')
 				await driver.waitForBodyText('Refreshing saved items…')
+				await driver.evaluate('window.__virtualClock.release()')
 				await driver.waitForBodyWithoutText('Refreshing saved items…')
 				await driver.waitForButtonEnabled('Refresh', 0, 120_000)
 				await driver.evaluate('window.__statoblastRpcMethods.length = 0; window.__delayedRpcMethods.length = 0')
@@ -689,7 +671,8 @@ test(
 		if (server === undefined) throw new Error('Production test server did not start')
 		const baseUrl = server.url.toString().replace(/\/$/, '')
 		await loadProductionDocumentInChromium(
-			`${baseUrl}/statoblast/#/watchlist?simulate=1&genesis=yes&simScenario=securitypoolx2`,
+			// Held so the slow read stays pending until the test has seen it; see productionBrowserClock.ts.
+			`${baseUrl}/statoblast/?virtualTime=held#/watchlist?simulate=1&genesis=yes&simScenario=securitypoolx2`,
 			{ height: 844, width: 390 },
 			async driver => {
 				await openSavedStatoblastItem(driver, 'pool')
@@ -704,7 +687,7 @@ test(
 					if (message?.type !== 'rpc' || message.method !== 'eth_getBlockByNumber') return original(message, ...args)
 					Object.defineProperty(worker, 'postMessage', { configurable: true, value: original })
 					const delay = ${delay}
-					if (delay !== undefined) setTimeout(() => original(message, ...args), delay)
+					if (delay !== undefined) window.__virtualClock.delay(delay, () => original(message, ...args))
 				} })
 				return true
 			})()`)
@@ -713,10 +696,13 @@ test(
 				await driver.waitForBodyText('Refreshing…')
 				expect(await securityPoolMetric(driver, capitalCopy.principalRep)).toBe('5000REP')
 				expect(await driver.evaluate('document.querySelector("main")?.inert')).toBe(false)
+				await driver.evaluate('window.__virtualClock.release()')
 				await driver.waitForButtonEnabled('Refresh')
 				expect(await securityPoolMetric(driver, capitalCopy.principalRep)).toBe('5000REP')
 				expect(await intercept(undefined)).toBe(true)
 				await driver.clickButton('Refresh')
+				// The dropped read can only end at the app's 30-second read timeout.
+				await driver.evaluateAsync('window.__virtualClock.advanceBy(31_000)')
 				await driver.waitForBodyText('Couldn’t refresh, showing data from')
 				expect(await driver.evaluate('document.body.innerText')).toMatch(/showing data from \d+s ago/)
 				expect(await securityPoolMetric(driver, capitalCopy.principalRep)).toBe('5000REP')
