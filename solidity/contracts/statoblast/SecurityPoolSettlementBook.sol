@@ -205,6 +205,9 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		// The quote keeps the funded custody below the REP precision bound.
 		book.recoveryAttoRep += recoveryAttoRep;
 		uint256 addedUnits = _mintUnits(bookId, book, cashAttoEth);
+		// The deposit's value above its floored units is fee carry, not a gain for incumbent units.
+		if (book.units != 0)
+			_carryDust(bookId, book, cashAttoEth * UNIT_SCALE - Math.mulDiv(addedUnits, _netCash(bookId, book), book.units, Math.Rounding.Ceil));
 		state.feePrincipalAttoEth += SettlementMath.principal(state.feePrincipalAttoEth, state.outcomeSupplyAttoShares, outcomeShares, addedUnits);
 		require(state.feePrincipalAttoEth < RECOVERY_SCALE, 'Principal above precision bound');
 		state.units += addedUnits;
@@ -233,11 +236,8 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		// Finalized claims draw from the frozen book owned by this source book.
 		if (frozenBookId == 0) {
 			require(!book.isSealed, 'Use child settlement book');
-			cashAttoEth = SettlementMath.cashForUnits(book.cashAttoEth, book.units, feeRemainders[bookId], unitsBurned);
-			book.cashAttoEth -= cashAttoEth;
 			book.recoveryAttoRep -= recoveryAttoRep;
-			book.units -= unitsBurned;
-			_clearEmptyBook(bookId, book);
+			cashAttoEth = _releaseUnits(bookId, book, unitsBurned);
 		} else {
 			FrozenBook storage frozen = frozenBooks[frozenBookId];
 			require(frozen.sourceBookId == bookId, 'Use source final claim');
@@ -247,7 +247,8 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 			frozen.units -= unitsBurned;
 		}
 		state.units -= unitsBurned;
-		state.feePrincipalAttoEth = Math.mulDiv(state.feePrincipalAttoEth, state.outcomeSupplyAttoShares - outcomeShares, state.outcomeSupplyAttoShares);
+		// Round up so remaining shares never keep supply without fee principal.
+		state.feePrincipalAttoEth = Math.mulDiv(state.feePrincipalAttoEth, state.outcomeSupplyAttoShares - outcomeShares, state.outcomeSupplyAttoShares, Math.Rounding.Ceil);
 		if (state.feeRateAttoEthPerSecond != 0) {
 			uint256 remainingRate = Math.mulDiv(state.feeRateAttoEthPerSecond, state.outcomeSupplyAttoShares - outcomeShares, state.outcomeSupplyAttoShares);
 			// One net write: the stream keeps its end, so its key is changed once instead of removed and re-added.
@@ -539,6 +540,8 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	}
 
 	function _reserveClaim(uint64 bookId, Book storage book, uint256 units, uint256 scaledRecovery) private returns (uint64 frozenBookId) {
+		// Finality keeps its rounding dust with the live units: sealing freezes matured claims after the
+		// pre-fork checkpoint has collected every fee, and each freeze needs a question to reach finality.
 		uint256 cashAttoEth = SettlementMath.cashForUnits(book.cashAttoEth, book.units, feeRemainders[bookId], units);
 		uint256 recoveryAttoRep = units == book.units ? book.recoveryAttoRep : scaledRecovery / RECOVERY_SCALE;
 		book.cashAttoEth -= cashAttoEth;
@@ -597,6 +600,35 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		require(modeId != 0, 'Fee clock predates settlement');
 		FeeMode storage mode = feeModes[modeId];
 		return mode.fundedSeconds + (mode.funded ? nativeTimestamp - mode.nativeTimestamp : 0);
+	}
+
+	/// @dev Redeem active units at the floored net index. Only the final redemption takes every remaining
+	/// raw unit. A partial redemption from a funded book carries its sub-unit rounding dust into the fee
+	/// remainder, so redemptions never raise the remaining units' cash index above their target. In
+	/// runoff the dust stays as backing for the underfunded units; mints are closed there.
+	function _releaseUnits(uint64 bookId, Book storage book, uint256 units) private returns (uint256 cashAttoEth) {
+		if (units == book.units) cashAttoEth = book.cashAttoEth;
+		else {
+			uint256 value = SettlementMath.scaledValue(units, _netCash(bookId, book), book.units);
+			cashAttoEth = value / UNIT_SCALE;
+			if (isCashFunded(bookId)) _carryDust(bookId, book, value % UNIT_SCALE);
+		}
+		book.cashAttoEth -= cashAttoEth;
+		book.units -= units;
+		_clearEmptyBook(bookId, book);
+	}
+
+	/// @dev Rounding dust is scaled cash that backs no unit. It joins the fee carry, which moves each
+	/// whole raw unit to fee escrow. Without this, repeated dust could compound a dust-only book's
+	/// cash index until purchases lose unit precision.
+	function _carryDust(uint64 bookId, Book storage book, uint256 dust) private {
+		uint256 carry = feeRemainders[bookId] + dust;
+		if (carry >= UNIT_SCALE) {
+			carry -= UNIT_SCALE;
+			book.cashAttoEth -= 1;
+			book.feeCashAttoEth += 1;
+		}
+		feeRemainders[bookId] = carry;
 	}
 
 	function _clearEmptyBook(uint64 bookId, Book storage book) private {

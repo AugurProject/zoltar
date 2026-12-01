@@ -130,6 +130,29 @@ const clearEmpty = (book: ModelBook) => {
 		book.targetDenominator = 1n
 	}
 }
+// #1827: rounding dust backs no unit. It joins the fee carry, and each whole raw unit moves to fee escrow.
+const carryDust = (book: ModelBook, dust: bigint) => {
+	book.remainder += dust
+	if (book.remainder < UNIT_SCALE) return
+	book.remainder -= UNIT_SCALE
+	book.cash -= 1n
+	book.feeCash += 1n
+	book.feesAccrued += 1n
+}
+// Only the final removal takes every remaining raw unit. Partial removals from a funded book carry
+// their dust; in runoff it stays as backing for the underfunded units.
+const releaseUnits = (book: ModelBook, units: bigint) => {
+	let cash = book.cash
+	if (units !== book.units) {
+		const value = (units * netCash(book)) / book.units
+		cash = value / UNIT_SCALE
+		if (isCashFunded(book)) carryDust(book, value % UNIT_SCALE)
+	}
+	book.cash -= cash
+	book.units -= units
+	clearEmpty(book)
+	return cash
+}
 const initialModel = (minimum: bigint, granularity: bigint): Model => ({
 	minimum,
 	granularity,
@@ -178,6 +201,7 @@ const advance = (model: Model, bookId: number, book: ModelBook, ts: number, froz
 	const due = candidates.filter(state => state.frozen === 0 && isMature(book, state))
 	const matured = due.reduce((total, state) => total + state.units, 0n)
 	if (matured === 0n) return undefined
+	// Finality keeps its rounding dust with the live units.
 	const cash = cashFor(book.cash, book.units, matured, book.remainder)
 	book.cash -= cash
 	book.units -= matured
@@ -219,6 +243,7 @@ const apply = (model: Model, op: Op, blockTime: number): Outcome => {
 			const principal = state.principal + (state.supply === 0n ? added : ceilDiv(state.principal * shares, state.supply))
 			if (principal >= UNIT_BOUND) return reject('principal precision bound')
 			if (book.units + added >= UNIT_BOUND || book.cash + op.cash >= UNIT_BOUND) return reject('precision bound')
+			if (book.units !== 0n) carryDust(book, op.cash * UNIT_SCALE - ceilDiv(added * netCash(book), book.units))
 			state.units += added
 			state.supply += shares
 			state.principal = principal
@@ -240,10 +265,7 @@ const apply = (model: Model, op: Op, blockTime: number): Outcome => {
 			if (state.frozen === 0) {
 				if (book.isSealed) return reject('use child')
 				availableCash = book.cash
-				cash = cashFor(book.cash, book.units, burned, book.remainder)
-				book.cash -= cash
-				book.units -= burned
-				clearEmpty(book)
+				cash = releaseUnits(book, burned)
 			} else {
 				const frozen = model.frozen.get(state.frozen)
 				if (frozen === undefined) throw new Error('MODEL: missing frozen book')
@@ -257,7 +279,7 @@ const apply = (model: Model, op: Op, blockTime: number): Outcome => {
 			// A payout is bounded by its own active or frozen book's cash custody.
 			if (cash > availableCash) throw new Error(`MODEL: redemption pays ${cash} beyond its book's ${availableCash} cash`)
 			state.units -= burned
-			state.principal = (state.principal * (state.supply - op.shares)) / state.supply
+			state.principal = ceilDiv(state.principal * (state.supply - op.shares), state.supply)
 			state.rate = (state.rate * (state.supply - op.shares)) / state.supply
 			state.supply -= op.shares
 			book.cashPaid += cash
