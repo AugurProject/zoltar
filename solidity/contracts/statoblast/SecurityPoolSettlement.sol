@@ -89,22 +89,14 @@ contract SecurityPoolSettlement {
 		entered = false;
 	}
 
-	function authorizeServices(address serviceAuthority) external {
+	/// @notice Installs the book and services, then opens the origin universe's book with fee accrual disabled.
+	/// @dev The security pool creates `book` with this settlement as its authority.
+	function initialize(SecurityPoolSettlementBook book, address serviceAuthority, uint248 originUniverseId, uint48 timestamp) external {
 		require(msg.sender == securityPool, 'Only security pool');
-		require(services == address(0) && serviceAuthority != address(0), 'Settlement services initialized');
-		services = serviceAuthority;
-	}
-
-	function initialize(SecurityPoolSettlementBook book) external onlySecurityPool {
-		require(address(ledger) == address(0) && address(book) != address(0), 'Settlement ledger initialized');
-		require(book.securityPool() == address(this), 'Incorrect settlement ledger authority');
+		require(address(ledger) == address(0) && address(book) != address(0) && serviceAuthority != address(0), 'Settlement ledger initialized');
 		ledger = book;
-	}
-
-	/// @dev The new book starts with fee accrual disabled.
-	function registerUniverse(uint248 universeId, uint48 timestamp) external onlySecurityPool {
-		require(universes[universeId].bookId == 0, 'Settlement universe registered');
-		universes[universeId].bookId = ledger.createBook(timestamp);
+		services = serviceAuthority;
+		universes[originUniverseId].bookId = book.createBook(timestamp);
 	}
 
 	function registerQuestion(address pool, uint248 universeId, uint256 questionId) external onlySecurityPool {
@@ -128,7 +120,6 @@ contract SecurityPoolSettlement {
 	}
 
 	function redeem(address pool, address recipient, uint256 shares, uint48 timestamp) external onlySecurityPool nonReentrant returns (uint256 cashAttoEth, Snapshot memory snapshot) {
-		require(recipient != address(0), 'Invalid settlement recipient');
 		(QuestionSource memory source, uint64 bookId) = _question(pool);
 		uint256 recoveryAttoRep;
 		(cashAttoEth, , recoveryAttoRep) = ledger.redeem(bookId, source.questionId, shares, timestamp);
@@ -189,10 +180,6 @@ contract SecurityPoolSettlement {
 		return ledger.feeTimestamp(_bookId(universeId));
 	}
 
-	function setFeeClock(uint248 universeId, uint48 nativeTimestamp) external onlyForkAuthority nonReentrant {
-		ledger.setFeeClock(_bookId(universeId), nativeTimestamp);
-	}
-
 	/// @dev Capital.freeze checkpoints every fee through the fork time before sealing, so none remain.
 	function sealUniverse(uint248 universeId, uint48 timestamp) external onlyForkAuthority nonReentrant returns (uint256 cashAttoEth, uint256 units, uint256 recoveryAttoRep) {
 		uint64 bookId = _bookId(universeId);
@@ -205,11 +192,13 @@ contract SecurityPoolSettlement {
 		universes[universeId].availableForkRecoveryAttoRep = recoveryAttoRep;
 	}
 
-	/// @notice Fund one child's claim basket with assigned collateral and forfeited child REP.
+	/// @notice Fund one child's claim basket with assigned collateral and forfeited child REP,
+	/// start its fee clock at `nativeTimestamp` and, when `finalAfter` is nonzero, fix the fork's
+	/// triggering question `fixedQuestionId` even before a native child pool exists.
 	/// @dev Pull repairAuctionCash collateral tokens from the fork authority. Only assigned source
 	/// cash consumes the parent's balance; old recovery REP, and unsold auction REP when the
 	/// sale did not raise the whole shortfall, stay claims.
-	function createChildUniverse(uint248 sourceUniverseId, uint248 childUniverseId, uint256 parentContributionAttoEth, IERC20 recoveryToken, uint256 recoveryAttoRep, uint256 repairAuctionCash) external onlyForkAuthority nonReentrant returns (uint64 bookId) {
+	function createChildUniverse(uint248 sourceUniverseId, uint248 childUniverseId, uint256 parentContributionAttoEth, IERC20 recoveryToken, uint256 recoveryAttoRep, uint256 repairAuctionCash, uint48 nativeTimestamp, uint256 fixedQuestionId, uint48 finalAfter) external onlyForkAuthority nonReentrant returns (uint64 bookId) {
 		require(universes[childUniverseId].bookId == 0, 'Settlement universe registered');
 		uint256 available = universes[sourceUniverseId].availableForkCashAttoEth;
 		require(parentContributionAttoEth <= available, 'Fork settlement cash insufficient');
@@ -219,15 +208,14 @@ contract SecurityPoolSettlement {
 		universes[childUniverseId].bookId = bookId;
 		universes[childUniverseId].recoveryToken = recoveryToken;
 		if (recoveryAttoRep != 0) recoveryToken.safeTransferFrom(msg.sender, address(this), recoveryAttoRep);
-	}
-
-	/// @notice A fork fixes its triggering question even before a native child pool exists.
-	function fixInheritedQuestionFinality(uint248 universeId, uint256 questionId, uint48 finalAfter) external onlyForkAuthority nonReentrant {
-		uint64 bookId = _bookId(universeId);
-		(, uint64 frozenBookId) = ledger.scaledQuestion(bookId, questionId);
-		if (frozenBookId != 0) return;
-		(, , , uint48 timestamp, ) = ledger.totals(bookId);
-		ledger.scheduleFinality(bookId, questionId, finalAfter, timestamp, 0);
+		ledger.setFeeClock(bookId, nativeTimestamp);
+		if (finalAfter != 0) {
+			(, uint64 frozenBookId) = ledger.scaledQuestion(bookId, fixedQuestionId);
+			if (frozenBookId == 0) {
+				(, , , uint48 timestamp, ) = ledger.totals(bookId);
+				ledger.scheduleFinality(bookId, fixedQuestionId, finalAfter, timestamp, 0);
+			}
+		}
 	}
 
 	/// @notice Transfer an explicit part of unassigned source cash to the security pool's recovery book.
@@ -248,7 +236,11 @@ contract SecurityPoolSettlement {
 		(QuestionSource memory source, uint64 bookId) = _question(pool);
 		Snapshot memory snapshot;
 		(snapshot.demandAttoEth, , , snapshot.timestamp, ) = ledger.totals(bookId);
-		return _snapshot(source, bookId, snapshot);
+		snapshot = _snapshot(source, bookId, snapshot);
+		// Only this view reports the claim's recovery REP; the mutations' callers never read it.
+		if (snapshot.outcomeSupplyAttoShares != 0)
+			snapshot.questionRecoveryAttoRep = ledger.historicalRecoveryRep(bookId, source.questionId, snapshot.outcomeSupplyAttoShares);
+		return snapshot;
 	}
 
 	/// @notice Scheduled claims have already stopped their holding-fee stream.
@@ -298,7 +290,7 @@ contract SecurityPoolSettlement {
 		// Protect already-final claims at the old exchange rate, then release
 		// their capital demand before the donation reprices the live basket.
 		if (ledger.freezeMatured(bookId, timestamp) != 0) capital.checkpoint();
-		cashAttoEth = _repair(universeId, maximumCashAttoEth);
+		cashAttoEth = _repair(universeId, bookId, capital, maximumCashAttoEth);
 		// The custody lock is released before capital synchronizes the repaired
 		// cash demand through its ordinary settlement callback.
 		capital.checkpoint();
@@ -312,8 +304,7 @@ contract SecurityPoolSettlement {
 		capital = root.capitalLedger(universeId);
 	}
 
-	function _repair(uint248 universeId, uint256 maximumCashAttoEth) private nonReentrant returns (uint256 cashAttoEth) {
-		uint64 bookId = _bookId(universeId);
+	function _repair(uint248 universeId, uint64 bookId, SecurityPoolCapitalLedger capital, uint256 maximumCashAttoEth) private nonReentrant returns (uint256 cashAttoEth) {
 		(uint256 demand, , , , ) = ledger.totals(bookId);
 		uint256 required = ledger.requiredCash(bookId);
 		require(required > demand, 'No settlement deficit');
@@ -321,7 +312,7 @@ contract SecurityPoolSettlement {
 		require(cashAttoEth <= maximumCashAttoEth, 'Settlement deficit exceeds maximum');
 		Collateral.pull(collateralToken, msg.sender, address(this), cashAttoEth);
 		ledger.topUp(bookId, cashAttoEth);
-		ISecurityPoolForkAuthority(securityPool).capitalLedger(universeId).recordSettlementRepair(required);
+		capital.recordSettlementRepair(required);
 		emit SettlementRepaired(universeId, msg.sender, cashAttoEth);
 	}
 
@@ -338,10 +329,8 @@ contract SecurityPoolSettlement {
 			if (sourceBookId != bookId) return snapshot;
 		}
 		snapshot.outcomeSupplyAttoShares = state.outcomeSupplyAttoShares;
-		if (state.outcomeSupplyAttoShares != 0) {
+		if (state.outcomeSupplyAttoShares != 0)
 			(snapshot.questionCashAttoEth, ) = ledger.quoteRedemption(bookId, source.questionId, state.outcomeSupplyAttoShares);
-			snapshot.questionRecoveryAttoRep = ledger.historicalRecoveryRep(bookId, source.questionId, state.outcomeSupplyAttoShares);
-		}
 		return snapshot;
 	}
 

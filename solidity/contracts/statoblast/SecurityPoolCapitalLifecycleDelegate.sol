@@ -5,7 +5,7 @@ import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 import { OraclePriceMath } from './OraclePriceMath.sol';
 
 import { SecurityPoolCapitalDelegate, ICapitalHost } from './SecurityPoolCapitalState.sol';
-import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from './SecurityPoolCommitmentIndex.sol';
+import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf, requiredRepOf } from './SecurityPoolCommitmentIndex.sol';
 import { ICapitalPriceExposure, ICapitalLedgerAccounting } from './interfaces/ICapitalAccounting.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { IERC20 } from '../IERC20.sol';
@@ -25,15 +25,18 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 		uint256 remainingMaxPrice;
 	}
 
-	/// @dev The ledger validates the floor, checkpoints old-price income, and settles the owner first.
+	/// @dev The ledger checkpoints old-price income and settles the owner first.
 	function setHealthTarget(uint256 targetHealthFactorBps) external onlyDelegateCall {
-		Owner storage owner = owners[_capitalOwner()].account;
+		require(targetHealthFactorBps >= SecurityPoolUtils.BPS_DENOMINATOR, 'Health below protocol floor');
+		address ownerAddress = _capitalOwner();
+		Owner storage owner = owners[ownerAddress].account;
 		if (owner.positionId != 0 && targetHealthFactorBps > _target(owner)) {
 			require(isPriceValid(), 'Capital price stale');
 			SecurityPoolCommitmentIndex.Account memory position = commitmentIndex.accountOf(owner.positionId);
 			require(position.rep >= _requiredRep(position.commitment, targetHealthFactorBps, ICapitalHost(address(this)).securityMultiplierBps()), 'Chosen health target unmet');
 		}
 		owner.targetHealthFactorBps = targetHealthFactorBps;
+		emit HealthTargetSet(ownerAddress, targetHealthFactorBps);
 	}
 
 	/// @notice Record a canonical settlement's donation without changing index weights.
@@ -47,15 +50,15 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 		demandAttoEth = demand;
 	}
 
-	/// @dev The ledger authenticates the security pool, validates the input, and
-	/// checkpoints all old-price income before forwarding its canonical feed.
+	/// @dev The canonical feed has validated the price (unforked universe, fresh report, nonzero
+	/// liquidation price); the ledger authenticates the security pool and checkpoints all
+	/// old-price income before forwarding that feed.
 	function acceptPrice(ICapitalPriceExposure feed, uint256 price, uint48 validUntil) external onlyDelegateCall {
 		uint256 uncertainty = feed.targetPriceErrorForDispute();
 		acceptedPriceEpoch = feed.acceptedEpoch();
 		acceptedPrice = price;
 		conservativePrice = OraclePriceMath.conservativePrice(price, uncertainty);
 		liquidationPrice = OraclePriceMath.liquidationPrice(price, uncertainty);
-		require(liquidationPrice != 0, 'Liquidation price rounds to zero');
 		if (!importing && block.timestamp >= priceValidUntil) commitmentIndex.restartLiquidationClock();
 		priceValidUntil = validUntil;
 		// Child reports can fund the fork auction before capital activation.
@@ -275,6 +278,6 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 		require(!importing && host.zoltar().getForkTime(universeId()) == 0, 'Capital universe inactive');
 	}
 	function _requiredRep(uint256 commitment, uint256 health, uint256 multiplier) private view returns (uint256) {
-		return commitmentIndex.requiredRep(commitment, ownerConservativePrice(_capitalOwner()), multiplier, health);
+		return requiredRepOf(commitment, ownerConservativePrice(_capitalOwner()), multiplier, health);
 	}
 }

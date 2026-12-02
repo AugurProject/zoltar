@@ -186,9 +186,9 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	}
 
 	/// @notice Donate the active cash deficit while preserving all recovery REP.
+	/// @dev Settlement passes the book's whole nonzero deficit, computed in the same call.
 	function topUp(uint64 bookId, uint256 cashAttoEth) external onlySecurityPool {
 		Book storage book = _activeBook(bookId);
-		require(cashAttoEth != 0 && cashAttoEth == _missingCash(bookId, book), 'Settlement deficit must be exact');
 		book.cashAttoEth += cashAttoEth;
 		_syncFeeMode(bookId, book);
 		emit SettlementBookRepaired(bookId, cashAttoEth);

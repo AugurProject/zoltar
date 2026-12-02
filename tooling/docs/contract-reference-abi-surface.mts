@@ -101,14 +101,14 @@ export const entrypointSignaturesBySource: Record<string, Record<string, string[
 		authorize: ['external(IQuestionLedger)'],
 		mintCompleteSets: ['external(uint248,address,uint256)'],
 		burnCompleteSets: ['external(uint248,address,uint256)'],
-		burnTokenIdAndGetRemainingSupply: ['external(uint256,address)'],
+		burnTokenId: ['external(uint256,address)'],
 	},
 }
 export const fallbackRoutedEntrypointSignatures: Record<string, Record<string, Record<string, string[]>>> = {
 	'solidity/contracts/statoblast/EscalationGame.sol': {
 		'solidity/contracts/statoblast/EscalationGameDepositDelegate.sol': {
 			depositRepOnOutcomeWithAuthorization: ['external(address,BinaryOutcomes.BinaryOutcome,uint256,uint256,uint256,bytes32,uint8,bytes32,bytes32)'],
-			depositRepOnOutcomeWithPermit: ['public(BinaryOutcomes.BinaryOutcome,uint256,uint256,uint8,bytes32,bytes32)'],
+			depositRepOnOutcomeWithPermit: ['external(BinaryOutcomes.BinaryOutcome,uint256,uint256,uint8,bytes32,bytes32)'],
 			depositRepOnOutcomeWithPermitAndLead: ['external(BinaryOutcomes.BinaryOutcome,uint256,uint256,uint8,bytes32,bytes32)'],
 		},
 	},
@@ -134,7 +134,7 @@ export const stateChangingAbiFingerprintBySource: Record<string, string> = {
 	'solidity/contracts/statoblast/QuestionForker.sol': '04e488e9cd2e23d2a7b9a0a052180fdd7ec2dfa1cded5445bf142ae78e8af15b',
 	'solidity/contracts/statoblast/factories/SecurityPoolFactory.sol': '24a5c8cc53cbe4c2c3a9ad75e52d462010f1f91f40172fd416a2d3573849aa18',
 	'solidity/contracts/statoblast/tokens/ERC1155.sol': 'b844f1985ddaa7d364d1fa2a4a145a8f8ea1c2506dc625a4c68a485d5148da21',
-	'solidity/contracts/statoblast/tokens/ShareToken.sol': 'e1eb94e04ee65aa3f3f1147cdf1be9a855e30e7ba5900e6f8e048107d92cc400',
+	'solidity/contracts/statoblast/tokens/ShareToken.sol': '53898cf8fc77bca7dd1f90ef5481d49b0afb7cae275d77b39e8eb57ada68a30f',
 	'solidity/contracts/vendor/authorization/ERC20Authorization.sol': '6bfae34f9210ed80f176774eb2b5a3624060ce4be34825ca84949ddcfb8024d2',
 }
 export const readDeclarationExclusionsBySource: Record<string, string[]> = {

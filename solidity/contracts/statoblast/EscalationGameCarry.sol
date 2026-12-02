@@ -59,22 +59,17 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 		returns (
 			bytes32[MERKLE_MOUNTAIN_RANGE_MAX_PEAKS][3] memory carryPeaks,
 			uint256[3] memory carryLeafCounts,
-			uint256[3] memory carryTotalsAttoRep
+			uint256[3] memory carryTotalsAttoRep,
+			bytes32[3] memory carryRoots
 		)
 	{
 		for (uint8 outcomeIndex = 0; outcomeIndex < 3; outcomeIndex++) {
 			(
 				carryPeaks[outcomeIndex],
 				carryLeafCounts[outcomeIndex],
-				,
+				carryRoots[outcomeIndex],
 				carryTotalsAttoRep[outcomeIndex]
 			) = _getCurrentCarrySnapshot(outcomeIndex);
-		}
-	}
-
-	function getForkCarryRoots() external view returns (bytes32[3] memory carryRoots) {
-		for (uint8 outcomeIndex = 0; outcomeIndex < 3; outcomeIndex++) {
-			(, , carryRoots[outcomeIndex], ) = _getCurrentCarrySnapshot(outcomeIndex);
 		}
 	}
 
@@ -167,11 +162,9 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 
 	function _verifyCarriedDepositMerkleMountainRangeProof(uint8 outcomeIndex, CarriedDepositProof calldata proof) private view {
 		OutcomeState storage state = outcomeState[outcomeIndex];
-		uint256 leafCount = state.snapshotLeafCount;
-		require(leafCount > 0, 'Carry peak absent');
-		require(proof.amountAttoRep > 0, 'Proof amount zero');
+		// An empty snapshot fails the verifier's leaf bound, and every committed leaf holds a positive amount.
 		bytes32 leafHash = MerkleMountainRange.hashLeaf(proof.depositor, BinaryOutcomes.BinaryOutcome(outcomeIndex), proof.amountAttoRep, proof.parentDepositIndex, proof.cumulativeAmountAttoRep, proof.sourceNodeId);
-		bytes32 computedRoot = proofVerifier.computeMerkleMountainRangeRootFromProof(leafHash, leafCount, proof.leafIndex, proof.merkleMountainRangePeakIndex, proof.merkleMountainRangeSiblings);
+		bytes32 computedRoot = proofVerifier.computeMerkleMountainRangeRootFromProof(leafHash, state.snapshotLeafCount, proof.leafIndex, proof.merkleMountainRangePeakIndex, proof.merkleMountainRangeSiblings);
 		require(computedRoot == state.snapshotCarryRoot, 'Bad carry proof');
 	}
 

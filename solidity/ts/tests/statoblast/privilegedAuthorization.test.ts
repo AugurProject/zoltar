@@ -244,6 +244,14 @@ describe('Statoblast: privileged authorization matrix', () => {
 					args: [attacker.account.address, 1n, 0n],
 				}),
 			},
+			{
+				name: 'burnReporterRep',
+				data: encodeFunctionData({
+					abi: statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate.abi,
+					functionName: 'burnReporterRep',
+					args: [1n],
+				}),
+			},
 		]
 		for (const call of internalDelegateCalls) {
 			await assertUnauthorizedUnchanged(() => attacker.sendTransaction({ to: escalationGame, data: call.data }), /revert/i)

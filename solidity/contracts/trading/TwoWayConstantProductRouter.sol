@@ -245,12 +245,10 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		(uint256 swapInput, ) = context.request.pair.quoteExactOutput(longYes, context.request.completeSetShares);
 		uint256 totalLong = context.request.completeSetShares + swapInput;
 		require(totalLong <= context.request.maxLongSharesIn, 'Maximum long shares');
-		bool wasApproved = callbackShareToken.isApprovedForAll(address(this), address(context.request.pair));
-		if (!wasApproved) callbackShareToken.setApprovalForAll(address(context.request.pair), true);
+		_approvePair(context.request.pair);
 		receiveInternalShareCallback = true;
 		context.request.pair.swapExactOutput(longYes, context.request.completeSetShares, swapInput, address(this), context.request.deadline);
 		receiveInternalShareCallback = false;
-		if (!wasApproved) callbackShareToken.setApprovalForAll(address(context.request.pair), false);
 		_redeemReceivedShares(context);
 		uint256 refund = context.request.maxLongSharesIn - totalLong;
 		if (refund > 0)
@@ -273,8 +271,8 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		uint256 collateralBefore = collateral.balanceOf(address(this));
 		IERC20 rep = IERC20(address(context.request.questionLedger.repToken()));
 		uint256 repBefore = rep.balanceOf(address(this));
-		if (context.request.questionLedger.securityPoolCustody() != address(0))
-			callbackSettlement = ITradingSecurityPoolSettlement(securityPool).settlement();
+		// redeemCompleteSet requires bound security pool custody.
+		callbackSettlement = ITradingSecurityPoolSettlement(securityPool).settlement();
 		ethCallbackActive = true;
 		context.request.questionLedger.redeemCompleteSet(context.request.completeSetShares);
 		ethCallbackActive = false;

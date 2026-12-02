@@ -74,10 +74,12 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	event ReporterChildCreated(uint248 indexed sourceUniverseId, uint248 indexed childUniverseId, uint256 escrowAttoRep);
 	event ReporterFinalityScheduled(address indexed game, uint48 finalAfter);
 
-	constructor(address authority, Zoltar protocol) {
+	/// @dev The security pool constructor has already checked that the origin universe has a REP token.
+	constructor(address authority, Zoltar protocol, uint248 originUniverseId) {
 		require(authority != address(0) && address(protocol).code.length != 0, 'Invalid reporter custody authority');
 		securityPool = authority;
 		zoltar = protocol;
+		books[originUniverseId].exists = true;
 	}
 
 	modifier onlySecurityPool() {
@@ -88,12 +90,6 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	modifier onlyForkAuthority() {
 		require(msg.sender == securityPool || msg.sender == IReporterSecurityPoolClock(securityPool).forkController(), 'Only security pool fork authority');
 		_;
-	}
-
-	function registerUniverse(uint248 universeId) external onlySecurityPool {
-		require(!books[universeId].exists, 'Reporter universe already exists');
-		require(address(zoltar.getRepToken(universeId)) != address(0), 'Reporter universe is missing');
-		books[universeId].exists = true;
 	}
 
 	/// @dev The security pool passes the escalation game of one of its canonical question ledgers, with that
@@ -238,10 +234,11 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	}
 
 	/// @notice Duplicate all live reporter balances into one branch with one native migration.
-	function createChild(uint248 sourceUniverseId, uint256 outcomeIndex, bool preserveFixedDeadline) external onlyForkAuthority returns (uint248 childUniverseId) {
+	/// @param forkQuestionId The source universe's fork question, which the fork authority has already read.
+	function createChild(uint248 sourceUniverseId, uint256 outcomeIndex, uint256 forkQuestionId, bool preserveFixedDeadline) external onlyForkAuthority {
 		Book storage source = _book(sourceUniverseId);
 		require(source.isSealed, 'Reporter source is not sealed');
-		childUniverseId = zoltar.getChildUniverseId(sourceUniverseId, outcomeIndex);
+		uint248 childUniverseId = zoltar.getChildUniverseId(sourceUniverseId, outcomeIndex);
 		require(!books[childUniverseId].exists, 'Reporter child already exists');
 		if (source.liveAttoRep != 0) {
 			uint256[] memory outcomes = new uint256[](1);
@@ -250,7 +247,6 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 		}
 		// The fork coordinator prepares the branch, which deploys the child REP token, before creating a child book.
 		books[childUniverseId] = Book({liveAttoRep: source.liveAttoRep, finalAttoRep: 0, questionRoot: source.questionRoot, finalityRoot: source.finalityRoot, frozenRoot: source.frozenRoot, timestamp: source.timestamp, exists: true, isSealed: false, minimumFinalAfter: source.timestamp, finalizedRepPrefix: source.finalizedRepPrefix});
-		(, uint256 forkQuestionId, , , ) = zoltar.universes(sourceUniverseId);
 		(Question memory fixedQuestion, bool alreadyFinal) = _question(childUniverseId, forkQuestionId);
 		if (!alreadyFinal && !preserveFixedDeadline && fixedQuestion.balanceAttoRep != 0) {
 			Book storage child = books[childUniverseId];

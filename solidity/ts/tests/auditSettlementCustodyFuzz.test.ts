@@ -95,12 +95,10 @@ describe('audit fuzz: settlement custody holds exactly what the book owes', () =
 		const custodyTarget = { abi: custodyArtifact.abi, address: custody }
 		const ledgerTarget = { abi: bookArtifact.abi, address: ledger }
 		const call = (data: Hex) => transact(custody, data)
-		await call(encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'initialize', args: [ledger] }))
 		// The owner acts as both security pool and Services: earned fees accrue as pending service income in custody.
-		await call(encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'authorizeServices', args: [owner] }))
+		await call(encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'initialize', args: [ledger, owner, 0n, START] }))
 		await transact(collateral, encodeFunctionData({ abi: tokenArtifact.abi, functionName: 'mint', args: [owner, 1n << 200n] }))
 		await transact(collateral, encodeFunctionData({ abi: tokenArtifact.abi, functionName: 'approve', args: [custody, (1n << 256n) - 1n] }))
-		await call(encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'registerUniverse', args: [0n, START] }))
 		const universes: Universe[] = [{ id: 0n, bookId: 1n, token: undefined, isSealed: false, depth: 0, children: 0 }]
 		const pool = (universe: bigint, question: number): Address => `0x${(0x1000n + universe * 16n + BigInt(question)).toString(16).padStart(40, '0')}`
 		for (const question of QUESTIONS) await call(encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'registerQuestion', args: [pool(0n, question), 0n, BigInt(question)] }))
@@ -200,10 +198,12 @@ describe('audit fuzz: settlement custody holds exactly what the book owes', () =
 					const recovery = book.rec + (book.units === 0n || random.int(2) === 0 ? 0n : random.pick([1n, 10n ** 18n + random.big(10n ** 18n), 7n * 10n ** 24n]))
 					await transact(token, encodeFunctionData({ abi: tokenArtifact.abi, functionName: 'mint', args: [owner, recovery] }))
 					await transact(token, encodeFunctionData({ abi: tokenArtifact.abi, functionName: 'approve', args: [custody, (1n << 256n) - 1n] }))
-					const created = universes.length
+					// The child's fee clock starts at or after the source's, and half the children fix an inherited question.
+					const nativeClock = book.ts + book.offset + random.pick([0, 1, 3_000])
+					const finalAfter = random.int(2) === 0 ? book.ts + RESPONSE : 0
 					problem = await attempt(
-						`createChildUniverse u${universe.id} -> u${childId} contribution ${contribution} auction ${auction} recovery ${recovery}`,
-						encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'createChildUniverse', args: [universe.id, childId, contribution, token, recovery, auction] }),
+						`createChildUniverse u${universe.id} -> u${childId} contribution ${contribution} auction ${auction} recovery ${recovery} clock ${nativeClock} fixes q${question} at ${finalAfter}`,
+						encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'createChildUniverse', args: [universe.id, childId, contribution, token, recovery, auction, nativeClock, BigInt(question), finalAfter] }),
 						async () => {
 							const bookId = await client.readContract({ ...custodyTarget, functionName: 'bookIds', args: [childId] })
 							universes.push({ id: childId, bookId, token, isSealed: false, depth: universe.depth + 1, children: 0 })
@@ -212,10 +212,6 @@ describe('audit fuzz: settlement custody holds exactly what the book owes', () =
 							return checkCustody()
 						},
 					)
-					if (problem === undefined && universes.length > created && random.int(2) === 0) {
-						const child = universes[created]
-						if (child !== undefined) problem = await attempt(`fixInheritedQuestionFinality u${childId} q${question}`, encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'fixInheritedQuestionFinality', args: [childId, BigInt(question), book.ts + RESPONSE] }))
-					}
 				} else if (choice < 10) {
 					const amount = random.pick([available, random.big(available), available + 1n])
 					const before = await balance(collateral, owner)
@@ -250,7 +246,6 @@ describe('audit fuzz: settlement custody holds exactly what the book owes', () =
 				} else if (choice < 74) problem = await attempt(`checkpointUniverse u${universe.id} ts ${ts}`, encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'checkpointUniverse', args: [universe.id, ts] }))
 				else if (choice < 80) problem = await attempt(`checkpointQuestion u${universe.id} q${question} ts ${ts}`, encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'checkpointQuestion', args: [poolAddress, ts] }))
 				else if (choice < 88) problem = await attempt(`setFeesEnabled u${universe.id} ${!book.enabled} ts ${ts}`, encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'setFeesEnabled', args: [universe.id, !book.enabled || random.int(3) === 0, ts] }))
-				else if (choice < 92) problem = await attempt(`setFeeClock u${universe.id}`, encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'setFeeClock', args: [universe.id, book.ts + book.offset + random.pick([0, 1, 3_000])] }))
 				else if (step >= 20 * (universe.depth + 1) && universe.depth <= 1 && universes.length <= 5)
 					problem = await attempt(`sealUniverse u${universe.id} ts ${ts}`, encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'sealUniverse', args: [universe.id, ts] }), async () => {
 						universe.isSealed = true

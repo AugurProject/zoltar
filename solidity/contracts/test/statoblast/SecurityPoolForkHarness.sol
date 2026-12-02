@@ -176,10 +176,7 @@ contract SecurityPoolForkHarness {
 		settlement = engine;
 		reporters = reporter;
 		forkController = coordinator;
-		settlement.initialize(book);
-		settlement.authorizeServices(address(this));
-		settlement.registerUniverse(0, uint48(block.timestamp));
-		reporters.registerUniverse(0);
+		settlement.initialize(book, address(this), 0, uint48(block.timestamp));
 		_createCapital(0);
 		ITestForkInitializer(coordinator).activateOrigin();
 	}

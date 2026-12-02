@@ -499,7 +499,6 @@ const KNOWN_REVERTS = [
 	'Unknown commitment position',
 	'Checkpoint fees before funding',
 	'Duplicate test bid',
-	'Invalid auction position',
 	'Auction position is not active',
 	'Auction split must be proportional',
 	'Fork import unavailable',

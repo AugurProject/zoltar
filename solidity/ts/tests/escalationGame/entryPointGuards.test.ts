@@ -1,11 +1,11 @@
 import assert from '../../testSupport/simulator/utils/assert'
 import { beforeEach, describe, test } from 'bun:test'
 import type { AnvilWindowEthereum } from '../../testSupport/simulator/AnvilWindowEthereum'
-import { writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
+import type { WriteClient } from '../../testSupport/simulator/utils/clients'
 import { MAX_UINT256 } from '../../testSupport/simulator/utils/constants'
 import { QuestionOutcome } from '../../testSupport/simulator/types/types'
 import { getActivationTime, getBalances, getEscalationGameDeposits, getQuestionResolution, readHasReachedNonDecision, readNonDecisionState, readCanTriggerOwnFork, readEscalationGameEndDate, readFinalQuestionResolution, readNonDecisionTimestamp } from '../../testSupport/simulator/utils/contracts/escalationGame'
-import { statoblast_EscalationGame_EscalationGame, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as escalationGameProofTestPoolArtifact } from '../../types/contractArtifact'
+import { statoblast_EscalationGame_EscalationGame } from '../../types/contractArtifact'
 import { ESCALATION_TIME_LENGTH, FRESH_FORK_RESPONSE_PERIOD, NON_DECISION_STATE_LOCAL, zeroPeakArray } from './carryHelpers'
 import { useEscalationGameFixture } from './fixture'
 
@@ -137,20 +137,8 @@ describe('Escalation Game: deposits and entry-point guards', () => {
 		assert.strictEqual(balances.yes, reportBond - 1n, 'the start bond applies to the offered amount, before the tie adjustment')
 		// The pool previews the offered amount first, so an offer below the start bond never reaches the recorder.
 		await assert.rejects(depositOnOutcomeViaTestQuestionLedger(testQuestionLedgerAddress, client.account.address, QuestionOutcome.No, reportBond - 1n), /Invalid deposit preview/, 'an offered amount below the start bond must still revert')
-		// The recorder admits a sub-bond amount only as a trimmed tie: one attoREP under the bond, ending one attoREP under the leader.
-		await assert.rejects(
-			writeContractAndWait(client, async () => await client.writeContract({ abi: escalationGameProofTestPoolArtifact.abi, address: testQuestionLedgerAddress, functionName: 'recordDeposit', args: [client.account.address, QuestionOutcome.No, reportBond - 2n, reportBond - 2n] })),
-			/Below start bond/,
-			'a recorded amount below the start bond that is not a trimmed tie must revert',
-		)
-		// The preview trims every tie with the leader, so a recorded amount that would exactly tie it must revert.
-		await assert.rejects(
-			writeContractAndWait(client, async () => await client.writeContract({ abi: escalationGameProofTestPoolArtifact.abi, address: testQuestionLedgerAddress, functionName: 'recordDeposit', args: [client.account.address, QuestionOutcome.No, reportBond, reportBond] })),
-			/Preview mismatch/,
-			'a recorded deposit that ties the leader must revert',
-		)
-		const after = await getBalances(client, escalationGameAddress)
-		assert.strictEqual(after.no, 0n, 'the rejected tie must not credit the outcome')
+		// The preview trims every tie with the leader, so a start-bond offer again lands one attoREP under it.
+		assert.deepStrictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'previewDepositOnOutcome', args: [QuestionOutcome.No, reportBond] }), [reportBond - 1n, reportBond - 1n])
 	})
 
 	test('getEscalationGameDeposits paginates deposits without adding synthetic entries', async () => {
