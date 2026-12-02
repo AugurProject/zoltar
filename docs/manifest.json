@@ -246,10 +246,10 @@
 		{
 			"path": "explanation/fees.html",
 			"title": "Open-interest fees",
-			"summary": "How healthy security pool commitments earn fixed annual holding fees, how prepaid rewards vest, and when accrual stops.",
+			"summary": "The holding, purchase and resolution fees a security pool charges on open interest, when each is charged, who earns it, and why the fees work this way.",
 			"section": "explanation",
 			"topic": "Economics",
-			"keywords": ["fees", "holding fees", "vesting", "capital", "securityPools"]
+			"keywords": ["fees", "holding fees", "purchase fee", "resolution fee", "vesting", "capital", "securityPools"]
 		},
 		{
 			"path": "explanation/collateral-repair-auctions.html",
