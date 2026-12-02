@@ -20,7 +20,8 @@ proves INV-39 child mint supply with public-call and constructor coverage and an
 proves INV-45 scalar label uniqueness and exact endpoints through the public question-data getter,
 proves INV-08 checkpoint frequency and full vesting against the capital fee stream contract,
 proves the revised INV-27 oracle bounds for every uint256 input,
-and checks INV-01 and INV-04 at their numeric boundaries. A failed proof, build, test or source declaration check exits nonzero.
+and checks INV-01 and INV-04 at their numeric boundaries. Set SOLIDCORE_INV43_REPLAY=1
+to include the creation-code store/load proof. A failed proof, build, test or source declaration check exits nonzero.
 HELP
 }
 if [[ ${1:-} == --help ]]; then usage; exit 0; fi
@@ -57,6 +58,11 @@ fi
 (
   cd "$sc"
   lake build +SolidCore.Solidity.Checked:olean
+  if [[ ${SOLIDCORE_INV43_REPLAY:-0} == 1 ]]; then
+    lake build +EvmYul.SharedStateOps:olean
+    toolchain=$(lake env lean --print-prefix)
+    REPO="$repo" SC="$sc" SOLC_035="$solc35" LEAN="$toolchain/bin/lean" bash "$here/inv43/replay.sh"
+  fi
   lake build +SolidCore.Witness.ConstScopeShadow:olean
   SOLC="$solc35" SOLIDCORE_ROOT="$sc" python3 "$here/test_call_types.py"
   python3 prototypes/mul512/replay.py "$repo" --solc "$solc35" --anvil "$anvil"
