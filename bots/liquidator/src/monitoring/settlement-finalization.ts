@@ -30,6 +30,7 @@ const bookAbi = [
 					{ type: 'uint256', name: 'units' },
 					{ type: 'uint256', name: 'outcomeSupplyAttoShares' },
 					{ type: 'uint48', name: 'finalAfter' },
+					{ type: 'bool', name: 'resolutionFeeCharged' },
 					{ type: 'uint256', name: 'feeRateAttoEthPerSecond' },
 					{ type: 'uint48', name: 'feeStart' },
 					{ type: 'uint48', name: 'feeEnd' },

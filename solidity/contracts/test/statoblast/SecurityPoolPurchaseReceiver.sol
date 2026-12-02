@@ -3,24 +3,23 @@ pragma solidity 0.8.35;
 
 import { IERC1155Receiver } from '../../statoblast/interfaces/IERC1155Receiver.sol';
 import { IERC165 } from '../../statoblast/interfaces/IERC165.sol';
-import { SecurityPoolServices } from '../../statoblast/SecurityPoolServices.sol';
 
-/// @dev Records the premium visible at the first untrusted recipient callback.
+interface IObservedFeeStreams {
+	function outstandingEth() external view returns (uint256);
+}
+
+/// @dev Records the purchase-fee budget already vesting at the first untrusted recipient callback.
 contract SecurityPoolPurchaseReceiver is IERC1155Receiver {
-	SecurityPoolServices public immutable services;
-	uint248 public immutable universeId;
-	uint256 public immutable questionId;
-	uint256 public observedPremium;
-	constructor(SecurityPoolServices service, uint248 universe, uint256 question) {
-		services = service;
-		universeId = universe;
-		questionId = question;
+	IObservedFeeStreams public immutable streams;
+	uint256 public observedFeeBudget;
+	constructor(IObservedFeeStreams purchaseFeeStreams) {
+		streams = purchaseFeeStreams;
 	}
 	function onERC1155Received(address, address, uint256, uint256, bytes calldata) external pure returns (bytes4) {
 		return IERC1155Receiver.onERC1155Received.selector;
 	}
 	function onERC1155BatchReceived(address, address, uint256[] calldata, uint256[] calldata, bytes calldata) external returns (bytes4) {
-		(, observedPremium) = services.premiumLedger().question(universeId, questionId);
+		observedFeeBudget = streams.outstandingEth();
 		return IERC1155Receiver.onERC1155BatchReceived.selector;
 	}
 	function supportsInterface(bytes4 interfaceId) external pure returns (bool) {

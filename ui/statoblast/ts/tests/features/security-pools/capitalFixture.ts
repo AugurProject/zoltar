@@ -50,20 +50,19 @@ export function capitalSnapshot(overrides: Partial<SecurityPoolAccountSnapshot> 
 		importing: false,
 		exported: false,
 		unclaimedRepairAuctionBids: 0n,
-		ownerAccount: { freeAttoRep: 0n, feesAttoEth: unit, feesAttoRep: 2n * unit, targetHealthFactorBps: 12_000n, positionId: 1n },
-		positions: [{ id: 1n, owner, batch: 0n, rep: 30n * unit, commitment: 10n * unit, maxHealthyPrice: (28n * unit) / 10n, releasedRep: 0n, feesAttoEth: 0n, feesAttoRep: 0n, liquidationStarted: 0n, remainingCommitment: 0n, retirementPreview: undefined }],
+		ownerAccount: { freeAttoRep: 0n, feesAttoEth: unit, targetHealthFactorBps: 12_000n, positionId: 1n },
+		positions: [{ id: 1n, owner, batch: 0n, rep: 30n * unit, commitment: 10n * unit, maxHealthyPrice: (28n * unit) / 10n, releasedRep: 0n, feesAttoEth: 0n, liquidationStarted: 0n, remainingCommitment: 0n, retirementPreview: undefined }],
 		ownerPrincipalAttoRep: 30n * unit,
 		ownerCommitmentAttoEth: 10n * unit,
 		withdrawableAttoRep: (48n * unit) / 10n,
 		accruedFeesAttoEth: unit,
-		accruedFeesAttoRep: 2n * unit,
 		economics: {
 			annualFeeBps: 1000n,
-			purchaseFeeBps: 100n,
 			minimumPurchaseFeeAttoEth: 10n ** 15n,
 			minimumCommitmentAttoEth: unit,
 			minimumOutcomeRate: 10n ** 16n,
-			rewardVestingSeconds: 86_400n,
+			purchaseFeePeriod: 7n * 86_400n,
+			resolutionFeePeriod: 7n * 86_400n,
 		},
 		questionAdmissionPolicy: token,
 		admission: { address: token, mode: 'open' },
@@ -104,7 +103,7 @@ export function centralSecurityPoolRead(name: string, mode: CentralSecurityPoolM
 		case 'feeTimestamp':
 			return 1000n
 		case 'question':
-			return [{ units: 60n, outcomeSupplyAttoShares: 100n, finalAfter: 0n, feeRateAttoEthPerSecond: 2_000_000_000n, feeStart: 1000n, feeEnd: 2000n, feePrincipalAttoEth: 100n }, mode === 'frozen' ? 1n : 0n]
+			return [{ units: 60n, outcomeSupplyAttoShares: 100n, finalAfter: 0n, resolutionFeeCharged: false, feeRateAttoEthPerSecond: 2_000_000_000n, feeStart: 1000n, feeEnd: 2000n, feePrincipalAttoEth: 100n }, mode === 'frozen' ? 1n : 0n]
 		case 'isCashFunded':
 			return mode !== 'runoff'
 		case 'books':

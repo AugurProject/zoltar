@@ -1,12 +1,7 @@
 import { collateralBalance } from './burnEvidence'
 import { describe, expect, test } from 'bun:test'
 import type { Hex } from '@zoltar/core-shared/evm/ethereum'
-import {
-	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_tokens_ShareToken_ShareToken as shareArtifact,
-	statoblast_SecurityPoolResolutionPremiumBook_SecurityPoolResolutionPremiumBook as premiumArtifact,
-} from '../../types/contractArtifact'
+import { statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact, statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_tokens_ShareToken_ShareToken as shareArtifact } from '../../types/contractArtifact'
 import { formatStorageSlot, getAddressMappingStorageSlot, getUintMappingStorageSlot } from '../../testSupport/storage'
 import { balanceOfShares } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { getShareTokenSupplyAttoShares, redeemCompleteSet } from '../../testSupport/simulator/utils/contracts/questionLedger'
@@ -44,10 +39,9 @@ describe('Statoblast: bound complete-set delivery', () => {
 		const delivered = (await getShareTokenSupplyAttoShares(owner(), pool.questionLedger)) - unit
 		expect(await balanceOfShares(owner(), pool.shareToken, base.genesisUniverse, other().account.address)).toEqual([delivered, delivered, delivered])
 		expect(await balanceOfShares(owner(), pool.shareToken, base.genesisUniverse, helper)).toEqual([unit, unit, unit])
-		const premiumLedger = await owner().readContract({ abi: servicesArtifact.abi, address: helper, functionName: 'premiumLedger' })
-		const reservedPremium = await owner().readContract({ abi: premiumArtifact.abi, address: premiumLedger, functionName: 'totalCash' })
+		// Purchase fees move straight into the capital ledger's vesting stream; Services keeps none.
 		expect(await owner().getBalance({ address: helper })).toBe(7n)
-		expect(await collateralBalance(owner(), fixture.securityPool, helper)).toBe(reservedPremium)
+		expect(await collateralBalance(owner(), fixture.securityPool, helper)).toBe(0n)
 	})
 })
 

@@ -13,6 +13,8 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 	uint256 internal constant AMOUNT_BOUND = 1 << 128;
 	uint256 public immutable minimumOutcomeExchangeRate;
 
+	event AggregateFeesAccrued(uint64 indexed bookId, uint48 securityPoolTimestamp, uint256 cashAttoEth);
+
 	constructor(uint256 minimumExchangeRate) {
 		require(minimumExchangeRate > 0 && minimumExchangeRate <= EXCHANGE_RATE_SCALE, 'Invalid minimum exchange rate');
 		minimumOutcomeExchangeRate = minimumExchangeRate;
@@ -109,5 +111,36 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 	function _activeBook(uint64 bookId) internal view returns (Book storage book) {
 		book = _book(bookId);
 		require(!book.isSealed, 'Settlement book sealed');
+	}
+
+	/// @dev Move `units` of claim weight to the fee escrow at the net cash index.
+	function _chargeFees(uint64 bookId, Book storage book, uint256 units) internal returns (uint256 cashAttoEth) {
+		uint256 remainder;
+		(cashAttoEth, remainder) = SettlementMath.feeCash(units, _netCash(bookId, book), book.units, feeRemainders[bookId]);
+		book.units -= units;
+		feeRemainders[bookId] = remainder;
+		_escrowFees(bookId, book, cashAttoEth);
+	}
+
+	/// @dev Rounding dust is scaled cash that backs no unit. It joins the fee carry, which moves every
+	/// whole raw unit to fee escrow. Without this, repeated dust could compound a dust-only book's
+	/// cash index until purchases lose unit precision. A mint's dust also holds the purchased fraction
+	/// of a share, so it can exceed one raw unit.
+	/// The escrow arises even while fee accrual is disabled, and only Services can collect it: every
+	/// caller that reaches this on a funded book must collect through Services in the same transaction,
+	/// or the next fork seal reverts on uncollected fees.
+	function _carryDust(uint64 bookId, Book storage book, uint256 dust) internal {
+		uint256 carry = feeRemainders[bookId] + dust;
+		// Every caller accrues fees first, so the book clock is the current one.
+		_escrowFees(bookId, book, carry / UNIT_SCALE);
+		feeRemainders[bookId] = carry % UNIT_SCALE;
+	}
+
+	/// @dev Move raw cash from the book to fee escrow and report it at the book clock.
+	function _escrowFees(uint64 bookId, Book storage book, uint256 cashAttoEth) internal {
+		if (cashAttoEth == 0) return;
+		book.cashAttoEth -= cashAttoEth;
+		book.feeCashAttoEth += cashAttoEth;
+		emit AggregateFeesAccrued(bookId, book.securityPoolTimestamp, cashAttoEth);
 	}
 }

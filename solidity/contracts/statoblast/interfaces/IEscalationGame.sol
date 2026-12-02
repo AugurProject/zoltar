@@ -9,8 +9,8 @@ enum CarryConsumptionReason {
 }
 
 interface IEscalationGameEvents {
-	/// @notice Ordinary minimum-outcome surplus was paid irrevocably when its source deposit arrived.
-	event EscalationSurplusAccrued(uint256 amountAttoRep, uint256 cumulativeSurplusAttoRep);
+	/// @notice Ordinary minimum-outcome surplus was burned irrevocably when its source deposit arrived.
+	event EscalationSurplusBurned(uint256 amountAttoRep, uint256 cumulativeSurplusAttoRep);
 	/// @notice Terminal rounding, threshold adjustments, and unsolicited REP cannot become a late pool windfall.
 	event OrdinaryResidualRepBurned(uint256 amountAttoRep);
 	/// @notice The game reached its non-decision threshold; timestamp uses Unix seconds.

@@ -108,7 +108,6 @@ test('personal capital shows exact principal and keeps distinct approval, deposi
 	expect(amounts(copy.principalRep)).toEqual(['30REP'])
 	expect(amounts(copy.commitment)).toEqual(['10WETH'])
 	expect(amounts(copy.ethEarnings)).toEqual(['1WETH'])
-	expect(amounts(copy.repEarnings)).toEqual(['2REP'])
 	expect(text).toContain('120%')
 	const labels = Array.from(view.container.querySelectorAll('button')).map(button => button.textContent ?? '')
 	expect(labels.some(label => label.includes('Approve'))).toBe(true)
@@ -178,7 +177,7 @@ test('stale prices and closed universes never present a ready retirement preview
 })
 
 test('earnings show what claiming pays, and the credited amounts when that preview is unavailable', async () => {
-	const snapshot = capitalSnapshot({ accruedFeesAttoEth: unit, accruedFeesAttoRep: 2n * unit })
+	const snapshot = capitalSnapshot({ accruedFeesAttoEth: unit })
 	const metric = (view: Awaited<ReturnType<typeof renderIntoDocument>>, label: string) =>
 		[...view.container.querySelectorAll('.metric-label')]
 			.find(node => node.textContent === label)
@@ -187,17 +186,15 @@ test('earnings show what claiming pays, and the credited amounts when that previ
 			?.replaceAll(/\s/g, '')
 	const credited = await renderIntoDocument(<Harness snapshot={snapshot} />)
 	expect(metric(credited, copy.ethEarnings)).toBe('1WETH')
-	expect(metric(credited, copy.repEarnings)).toBe('2REP')
 	await credited.cleanup()
-	const claimable = await renderIntoDocument(<Harness snapshot={{ ...snapshot, claimableEarnings: { attoEth: 5n * unit, attoRep: 7n * unit } }} />)
+	const claimable = await renderIntoDocument(<Harness snapshot={{ ...snapshot, claimableEarnings: { attoEth: 5n * unit } }} />)
 	lifecycle.trackRendered(claimable)
 	expect(metric(claimable, copy.ethEarnings)).toBe('5WETH')
-	expect(metric(claimable, copy.repEarnings)).toBe('7REP')
 })
 
 test('claims remain usable and describe the age of the last successful Capital read', async () => {
 	await withFakeClock(async ({ advance }) => {
-		const snapshot = capitalSnapshot({ accruedFeesAttoEth: unit, accruedFeesAttoRep: 2n * unit })
+		const snapshot = capitalSnapshot({ accruedFeesAttoEth: unit })
 		const view = lifecycle.trackRendered(await renderIntoDocument(<Harness snapshot={snapshot} displayedAt={Date.now() - 59_999} />))
 		const earnings = view.container.querySelector('section:has([id$="-earnings"])')
 		const description = () => earnings?.querySelector('.section-block-copy')?.textContent

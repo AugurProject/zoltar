@@ -13,6 +13,6 @@ export async function loadMintPurchaseQuote(client: Pick<PublicClient, 'multical
 		],
 		blockNumber,
 	)
-	if (!Array.isArray(value) || value.length !== 2 || typeof value[0] !== 'bigint') throw new Error('Invalid purchase quote')
-	return { fee: value[0] }
+	if (typeof value !== 'bigint') throw new Error('Invalid purchase quote')
+	return { fee: value }
 }

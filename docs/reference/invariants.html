@@ -449,7 +449,7 @@
 							<td>
 								<a href="#inv-50"><code>INV-50</code></a>
 							</td>
-							<td>Base purchase fee</td>
+							<td>Purchase fee</td>
 							<td>Conservation</td>
 							<td>Tested property</td>
 						</tr>
@@ -513,7 +513,7 @@
 							<td>
 								<a href="#inv-17"><code>INV-17</code></a>
 							</td>
-							<td>Prepaid reporting horizon</td>
+							<td>One resolution fee</td>
 							<td>Conservation</td>
 							<td>Tested property</td>
 						</tr>
@@ -1103,7 +1103,7 @@
 						<summary><code>CAPITAL-HEALTH</code><span class="invariant-title">Owner commitments and loss isolation</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Each owner authorizes its commitment and health target. Health counts that owner’s free and pledged principal against its full commitment. A liquidation affects the target’s position; other owners do not absorb its penalty. Unvested REP income is excluded from principal health.</div>
+							<div class="invariant-property">Each owner authorizes its commitment and health target. Health counts that owner’s free and pledged principal against its full commitment. A liquidation affects the target’s position; other owners do not absorb its penalty. Fee income is paid in collateral and never counts as principal.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1662,7 +1662,7 @@
 						<summary><code>INV-08</code><span class="invariant-title">Checkpoint frequency</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">With a fixed set of funded capital fee streams and fixed eligibility, subdividing a time interval into checkpoints gives exactly the same cumulative vested amount for each token. Fractional accrual survives intermediate checkpoints. At the last stream expiry all funded amounts have vested.</div>
+							<div class="invariant-property">With a fixed set of funded capital fee streams and fixed eligibility, subdividing a time interval into checkpoints gives exactly the same cumulative vested amount. Fractional accrual survives intermediate checkpoints. At the last stream expiry all funded amounts have vested.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1705,10 +1705,10 @@
 						</div>
 					</details>
 					<details class="invariant-entry" id="inv-50">
-						<summary><code>INV-50</code><span class="invariant-title">Base purchase fee</span></summary>
+						<summary><code>INV-50</code><span class="invariant-title">Purchase fee</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Base purchase fees depend on the configured fee minimum, security multiplier, fee rate and purchase cash. Under unchanged configuration a temporary increase in idle healthy underwriting capacity cannot discount the base fee. Round the backing value up before charging the percentage. Prepaid resolution premium is a separate component.</div>
+							<div class="invariant-property">A purchase fee is the configured purchase-fee period of the annual fee on the cash the purchase adds, or on its principal when that is smaller, rounded up, or the configured minimum fee if that is larger. Under unchanged configuration a temporary increase in idle healthy underwriting capacity cannot discount it. The fee vests over the same period, so above the minimum it never pays providers faster than the holding rate on that principal.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1744,7 +1744,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCollateral.test.ts"><code>securityPoolCollateral.test.ts</code></a> and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolPreparationPremium.test.ts"><code>securityPoolPreparationPremium.test.ts</code></a>
+										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCollateral.test.ts"><code>securityPoolCollateral.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1818,7 +1818,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolResolutionPremiumBook.test.ts"><code>securityPoolResolutionPremiumBook.test.ts</code></a>
+										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1894,10 +1894,10 @@
 						</div>
 					</details>
 					<details class="invariant-entry" id="inv-17">
-						<summary><code>INV-17</code><span class="invariant-title">Prepaid reporting horizon</span></summary>
+						<summary><code>INV-17</code><span class="invariant-title">One resolution fee</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">The first schedule fixes a question’s prepaid reporting horizon. Timely disputes may redistribute future earnings only through that horizon. An early-finality refund becomes effective strictly after its boundary. A refunded inherited balance cannot be revived in a descendant.</div>
+							<div class="invariant-property">A question pays one resolution fee when reporting first schedules it: the configured resolution-fee period of the annual fee on its principal, capped by its budget above the backing floor. Later schedules, ties and forks never charge it again, and a descendant inherits that it was charged. The fee vests over the resolution-fee period whatever the resolution time, and the holding-fee stream keeps it in reserve.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1910,7 +1910,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolResolutionPremiumBook.test.ts"><code>securityPoolResolutionPremiumBook.test.ts</code></a>
+										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolResolutionEconomics.test.ts"><code>securityPoolResolutionEconomics.test.ts</code></a> and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolFeePeriods.test.ts"><code>securityPoolFeePeriods.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2133,7 +2133,7 @@
 						<summary><code>INV-61</code><span class="invariant-title">Order of bid claims</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">If a fixed cash and REP award goes to the aggregate auction position before any further winning bid is claimed, the <em>individual</em> amounts that belong to each winning bid are independent of the order in which bids are claimed. Each matches the preview taken before that bid is claimed. Later fee accrual changes the set of eligible owners and begins a new comparison.</div>
+							<div class="invariant-property">If a fixed collateral fee award goes to the aggregate auction position before any further winning bid is claimed, the <em>individual</em> amounts that belong to each winning bid are independent of the order in which bids are claimed. Each matches the preview taken before that bid is claimed. Later fee accrual changes the set of eligible owners and begins a new comparison.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -2734,7 +2734,7 @@
 					</dd>
 					<dt>Health</dt>
 					<dd>
-						Withdrawal and takeover limits use the owner’s full commitment, eligible principal and applicable price. Earned REP income remains separate from principal. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolHealthPolicy.test.ts"><code>securityPoolHealthPolicy.test.ts</code></a
+						Withdrawal and takeover limits use the owner’s full commitment, eligible principal and applicable price. Earned income remains separate from principal. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolHealthPolicy.test.ts"><code>securityPoolHealthPolicy.test.ts</code></a
 						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalTakeoverBounds.test.ts"><code>securityPoolCapitalTakeoverBounds.test.ts</code></a
 						>.
 					</dd>
@@ -2757,7 +2757,7 @@
 					</dd>
 					<dt>Fees</dt>
 					<dd>
-						Funded streams reconcile to vested income and remaining amounts in each asset. Checkpoint frequency and same-second funding preserve entitlements across price changes and forks. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalFeeStreams.test.ts"><code>securityPoolCapitalFeeStreams.test.ts</code></a
+						Funded streams reconcile to vested income and remaining collateral. Checkpoint frequency and same-second funding preserve entitlements across price changes and forks. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalFeeStreams.test.ts"><code>securityPoolCapitalFeeStreams.test.ts</code></a
 						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditForkFeeConservation.test.ts"><code>auditForkFeeConservation.test.ts</code></a
 						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditChildPoolFeeEpoch.test.ts"><code>auditChildPoolFeeEpoch.test.ts</code></a
 						>.

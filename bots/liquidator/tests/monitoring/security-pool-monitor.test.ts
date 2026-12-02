@@ -56,7 +56,7 @@ test('never exposes the protected aggregate auction cohort as an ordinary keeper
 })
 
 test('marks unchanged blocked retirement only after repeated observations', async () => {
-	const fixture = securityPoolClient({ accountOf: { owner: securityPoolAddress, batch: 1n, rep: 1n, commitment: 10n ** 18n, maxHealthyPrice: 1n, releasedRep: 0n, ethFees: 0n, repFees: 0n, remainingCommitment: 0n }, previewRetirement: { status: 3n } })
+	const fixture = securityPoolClient({ accountOf: { owner: securityPoolAddress, batch: 1n, rep: 1n, commitment: 10n ** 18n, maxHealthyPrice: 1n, releasedRep: 0n, ethFees: 0n, remainingCommitment: 0n }, previewRetirement: { status: 3n } })
 	const scope = { ...fixture.observation.nextScope, retirementObservations: [{ id: 1n, batch: 1n, commitment: 10n ** 18n, since: 1n }] }
 	const result = await loadSecurityPoolObservation(fixture.client, fixture.settings, fixture.observation.snapshot.owner, scope, 123n)
 	expect(result.positions[0]).toMatchObject({ retirementStatus: 'Capacity reserved for earlier requests', stalledRetirement: true })
@@ -157,11 +157,11 @@ function auctionFixture() {
 		controller: auction,
 		bidCount: 2n,
 		nextUnmaterializedBid: 1n,
-		repairAuctionPositions: [{ bidder, positionId: 0n, claimed: false, materialized: false, principal: 18n, commitment: 20n, liquidationStarted: 100n, earnedAttoEth: 0n, earnedAttoRep: 0n }],
+		repairAuctionPositions: [{ bidder, positionId: 0n, claimed: false, materialized: false, principal: 18n, commitment: 20n, liquidationStarted: 100n, earnedAttoEth: 0n }],
 		previewBid: { bidder, filledLots: 2n, usedAttoEth: 20n, principalAttoRep: 8n, refundAttoEth: 0n },
 		// The bidder already holds position 5; the simulated claim reports the combined position.
 		materializeRepairAuctionBids: [5n],
-		'projected:accountOf': { owner: bidder, batch: 0n, rep: 117n, commitment: 120n, maxHealthyPrice: 7n, releasedRep: 0n, ethFees: 0n, repFees: 0n, remainingCommitment: 0n },
+		'projected:accountOf': { owner: bidder, batch: 0n, rep: 117n, commitment: 120n, maxHealthyPrice: 7n, releasedRep: 0n, ethFees: 0n, remainingCommitment: 0n },
 	})
 	fixture.settings.securityPoolPolicy.maximumPositionsPerScan = 1
 	return { ...fixture, auction, engine, bidder }
@@ -176,7 +176,7 @@ test('targets a winning bid as its bidder position after the simulated claim of 
 	// Both simulations claim only the targeted bid.
 	expect(fixture.reads.filter(read => read.functionName === 'materializeRepairAuctionBids').map(read => read.args)).toEqual([[[1n]], [[1n]]])
 	expect(fixture.reads.every(read => read.blockNumber === 123n)).toBe(true)
-	fixture.values['repairAuctionPositions'] = [{ bidder: fixture.bidder, positionId: 0n, claimed: true, materialized: false, principal: 18n, commitment: 20n, liquidationStarted: 100n, earnedAttoEth: 0n, earnedAttoRep: 0n }]
+	fixture.values['repairAuctionPositions'] = [{ bidder: fixture.bidder, positionId: 0n, claimed: true, materialized: false, principal: 18n, commitment: 20n, liquidationStarted: 100n, earnedAttoEth: 0n }]
 	const claimed = await loadSecurityPoolObservation(fixture.client, fixture.settings, fixture.observation.snapshot.owner, fixture.observation.nextScope, 123n)
 	expect(claimed.positions).toHaveLength(0)
 })
@@ -193,7 +193,7 @@ test('rejects counterfeit auction links, runtime and bidder identity before expo
 			fixture.values['materializeRepairAuctionBids'] = [0n]
 		},
 		(fixture: ReturnType<typeof auctionFixture>) => {
-			fixture.values['projected:accountOf'] = { owner: securityPoolAddress, batch: 0n, rep: 1n, commitment: 1n, maxHealthyPrice: 1n, releasedRep: 0n, ethFees: 0n, repFees: 0n, remainingCommitment: 0n }
+			fixture.values['projected:accountOf'] = { owner: securityPoolAddress, batch: 0n, rep: 1n, commitment: 1n, maxHealthyPrice: 1n, releasedRep: 0n, ethFees: 0n, remainingCommitment: 0n }
 		},
 		(fixture: ReturnType<typeof auctionFixture>) => {
 			fixture.codes.set(fixture.engine, '0x6000')

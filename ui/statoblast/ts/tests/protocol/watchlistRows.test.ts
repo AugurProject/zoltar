@@ -64,9 +64,10 @@ test('saved questions and pools share a block-pinned fork read before reading a 
 						expect(call.address).toBe(controller)
 						return result([0n, 2n, 0n, 0n, 0n, true, false, false, zeroAddress, 0n])
 					case 'annualFeeBps':
-					case 'purchaseFeeBps':
 					case 'minimumPurchaseFeeAttoEth':
 						return result(0n)
+					case 'purchaseFeePeriod':
+						return result(7 * 86_400)
 					case 'questions':
 						return result(['Saved question', '', 0n, 4n])
 					case 'getQuestionOutcome':

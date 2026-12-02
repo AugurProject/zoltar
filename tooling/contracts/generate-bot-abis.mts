@@ -66,7 +66,6 @@ const SECURITY_POOL_RUNTIME_CONTRACTS = [
 	'SecurityPoolRepairAuction',
 	'SecurityPoolUniformPriceRepairAuction',
 	'Multicall3',
-	'SecurityPoolResolutionPremiumBook',
 ] as const
 
 function renderRuntimeIdentities(contracts: Record<string, unknown>) {

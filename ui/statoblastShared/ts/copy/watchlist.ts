@@ -67,7 +67,9 @@ export const missingPoolContract = 'No contract exists at this address.'
 
 export const reportingOpen = 'Reporting open'
 export const poolPolicy = { open: ' · Open questions', fixed: ' · Fixed question list', custom: ' · Custom question rules' }
-export const formatPurchaseFee = (percent: string) => ` · ${percent}% purchase fee`
+export const formatPurchaseFee = (days: string) => ` · ${days}-day purchase fee`
+export const minimumPurchaseFeeLead = ' (min '
+export const minimumPurchaseFeeTail = ')'
 export const capacitySeparator = ' of '
 
 export const afterTheFork = 'After the fork'

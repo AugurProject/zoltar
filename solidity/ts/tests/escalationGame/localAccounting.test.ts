@@ -10,7 +10,7 @@ import { QuestionOutcome } from '../../testSupport/simulator/types/types'
 import { getActivationTime, getEscalationGameOutcomeState, getEscrowedRepByVault, getTotalEscrowedRep, readCarryTotal, drainEscalationGameRepForTest } from '../../testSupport/simulator/utils/contracts/escalationGame'
 import { getRepTokenAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { ensureDefined } from '../../testSupport/simulator/utils/testUtils'
-import { statoblast_EscalationGame_EscalationGame } from '../../types/contractArtifact'
+import { Zoltar_Zoltar, statoblast_EscalationGame_EscalationGame, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as testQuestionLedgerArtifact } from '../../types/contractArtifact'
 import { isIgnorableLogDecodeError } from '../logDecodeErrors'
 import { hashCarryLeaf } from '../carryProofHelpers'
 import { ESCALATION_TIME_LENGTH, createDeterministicRng, zeroPeakArray, type LocalAccountingDeposit } from './carryHelpers'
@@ -42,11 +42,16 @@ describe('Escalation Game: local accounting', () => {
 		client = fixture.client
 	})
 
-	test('ordinary surplus preserves reporter principal and conserves actual game inventory', async () => {
+	test('ordinary surplus is burned as it accrues, preserving reporter principal and actual game inventory', async () => {
 		const { escalationGameAddress, testQuestionLedgerAddress } = await deployEscalationGameTestQuestionLedger()
 		const yesReporter = client.account.address
 		const noReporter = addressString(TEST_ADDRESSES[1])
 		const invalidReporter = addressString(TEST_ADDRESSES[2])
+		const ledger = { abi: testQuestionLedgerArtifact.abi, address: testQuestionLedgerAddress } as const
+		const zoltar = { abi: Zoltar_Zoltar.abi, address: await client.readContract({ ...ledger, functionName: 'zoltar' }) } as const
+		const universeId = await client.readContract({ ...ledger, functionName: 'universeId' })
+		const supply = () => client.readContract({ ...zoltar, functionName: 'getUniverseTheoreticalSupplyAttoRep', args: [universeId] })
+		const supplyBefore = await supply()
 		await depositOnOutcomeViaProofTestQuestionLedger(testQuestionLedgerAddress, yesReporter, QuestionOutcome.Yes, 30n * reportBond)
 		await depositOnOutcomeViaProofTestQuestionLedger(testQuestionLedgerAddress, noReporter, QuestionOutcome.No, 20n * reportBond)
 		await depositOnOutcomeViaProofTestQuestionLedger(testQuestionLedgerAddress, invalidReporter, QuestionOutcome.Invalid, 10n * reportBond)
@@ -54,7 +59,9 @@ describe('Escalation Game: local accounting', () => {
 		assert.strictEqual(await getEscrowedRepByVault(client, escalationGameAddress, yesReporter), 30n * reportBond)
 		assert.strictEqual(await getEscrowedRepByVault(client, escalationGameAddress, noReporter), 20n * reportBond)
 		assert.strictEqual(await getEscrowedRepByVault(client, escalationGameAddress, invalidReporter), 25n * reportBond)
-		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'creditedSurplusAttoRep' }), 20n * reportBond)
+		// The surplus is destroyed, and settlement records the fork threshold after that burn.
+		assert.strictEqual(await supply(), supplyBefore - 20n * reportBond)
+		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'settlementForkThresholdAttoRep' }), await client.readContract({ ...zoltar, functionName: 'getForkThresholdAttoRep', args: [universeId] }))
 		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'getDisputeBackingAttoRep' }), 55n * reportBond)
 	})
 

@@ -16,7 +16,6 @@ import {
 	statoblast_SecurityPoolPurchase_SecurityPoolPurchase as purchaseArtifact,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
 	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
-	statoblast_SecurityPoolResolutionPremiumBook_SecurityPoolResolutionPremiumBook as premiumArtifact,
 	statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openArtifact,
 } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { capitalSnapshot, owner, securityPool, capital, token, index } from './capitalFixture.js'
@@ -32,7 +31,7 @@ export const modules = {
 	fork: getAddress('0x0000000000000000000000000000000000000066'),
 	lifecycle: getAddress('0x0000000000000000000000000000000000000067'),
 	services: getAddress('0x0000000000000000000000000000000000000068'),
-	premium: getAddress('0x0000000000000000000000000000000000000070'),
+	resolutionFees: getAddress('0x0000000000000000000000000000000000000070'),
 	repairAuctionDelegate: getAddress('0x0000000000000000000000000000000000000071'),
 }
 export function capitalClient(initial = capitalSnapshot()) {
@@ -52,6 +51,7 @@ export function capitalClient(initial = capitalSnapshot()) {
 		[index, boundCloneRuntimeCode(modules.indexImplementation, capital)],
 		[modules.indexImplementation, `0x${indexArtifact.evm.deployedBytecode.object}`],
 		[modules.fees, boundCloneRuntimeCode(modules.feesImplementation, capital)],
+		[modules.resolutionFees, boundCloneRuntimeCode(modules.feesImplementation, capital)],
 		[modules.feesImplementation, `0x${feesArtifact.evm.deployedBytecode.object}`],
 		[modules.engine, `0x${engineArtifact.evm.deployedBytecode.object}`],
 		[modules.book, `0x${bookArtifact.evm.deployedBytecode.object}`],
@@ -59,7 +59,6 @@ export function capitalClient(initial = capitalSnapshot()) {
 		[modules.purchase, `0x${purchaseArtifact.evm.deployedBytecode.object}`],
 		[modules.fork, `0x${forkArtifact.evm.deployedBytecode.object}`],
 		[modules.services, `0x${servicesArtifact.evm.deployedBytecode.object}`],
-		[modules.premium, `0x${premiumArtifact.evm.deployedBytecode.object}`],
 		[token, `0x${openArtifact.evm.deployedBytecode.object}`],
 	])
 	const client = createPublicClient({ transport: http('https://example.test') }).extend(() => ({
@@ -104,7 +103,6 @@ export function capitalClient(initial = capitalSnapshot()) {
 				repairAuctionDeployer: infrastructure?.securityPoolRepairAuctionDeployer,
 				services: modules.services,
 				forkAuthority: modules.fork,
-				premiumLedger: modules.premium,
 				minimumOutcomeExchangeRate: snapshot.economics.minimumOutcomeRate,
 				...snapshot.economics,
 				acceptedPrice: snapshot.acceptedPrice,
@@ -135,6 +133,7 @@ export function capitalClient(initial = capitalSnapshot()) {
 				quoteHelper: modules.purchase,
 				forkController: modules.fork,
 				feeStreams: modules.fees,
+				resolutionFeeStreams: modules.resolutionFees,
 				questionCount: snapshot.questionCount,
 				balanceOf: request.address === snapshot.collateralToken ? snapshot.walletCollateral : snapshot.walletAttoRep,
 				allowance: request.address === snapshot.collateralToken ? snapshot.collateralAllowance : snapshot.allowanceAttoRep,
@@ -151,7 +150,7 @@ export function capitalClient(initial = capitalSnapshot()) {
 			if (request.functionName === 'accountOf' || request.functionName === 'liquidationStarted' || request.functionName === 'liquidationPenaltyPaid' || request.functionName === 'liquidationElapsed') {
 				const position = snapshot.positions.find(position => position.id === request.args?.[0])
 				if (position === undefined) throw new Error('Unknown position')
-				if (request.functionName === 'accountOf') return [position.owner, position.batch, position.rep, position.commitment, position.maxHealthyPrice, position.releasedRep, position.feesAttoEth, position.feesAttoRep, position.remainingCommitment]
+				if (request.functionName === 'accountOf') return [position.owner, position.batch, position.rep, position.commitment, position.maxHealthyPrice, position.releasedRep, position.feesAttoEth, position.remainingCommitment]
 				return request.functionName === 'liquidationPenaltyPaid' ? (position.liquidationPenaltyPaid ?? 0n) : position.liquidationStarted
 			}
 			if (request.functionName === 'previewRetirement') {

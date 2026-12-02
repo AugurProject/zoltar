@@ -46,7 +46,7 @@ for (const viewport of qaViewports) {
 			await withBrowserPage(`${origin}/capital/${ledger}/${owner}?demo=1&chainId=1`, viewport, async ({ evaluate, waitFor }) => {
 				await waitFor(`document.querySelector('#operations-content h2')?.textContent.replaceAll('\\u2060', '') === 'Capital position 0x000000…579bde'`)
 				const cards = await evaluate(`Object.fromEntries([...document.querySelectorAll('#operations-content .operations-metrics > *')].map(card => [card.querySelector('span')?.textContent, card.querySelector('strong')?.textContent]))`)
-				expect(cards).toMatchObject({ 'Protocol state': 'Take-over preconditions met', Principal: '12,350 REP', Commitment: '50 USDC', 'Health factor': '86.66%', Withdrawable: '0 REP', 'Credited fees awaiting claim': '1.5 USDC · 2 REP' })
+				expect(cards).toMatchObject({ 'Protocol state': 'Take-over preconditions met', Principal: '12,350 REP', Commitment: '50 USDC', 'Health factor': '86.66%', Withdrawable: '0 REP', 'Credited fees awaiting claim': '1.5 USDC' })
 				const risk = await evaluate(`${panel('Current risk state')}.textContent`)
 				expect(risk).toContain('Critical · Pledged REP is below the requirement at the liquidation price')
 				expect(risk).toContain('190 REP/USDC')
@@ -121,8 +121,8 @@ for (const viewport of qaViewports)
 			await withBrowserPage(`${origin}/operations/risk?demo=1&chainId=1`, viewport, async ({ evaluate, waitFor }) => {
 				await waitFor(`${panel('Fee economics')} !== undefined`)
 				const fees = await evaluate(`${panel('Fee economics')}.textContent`)
-				expect(fees).toContain('2% annual holding fee · 0.3% base purchase fee · 700 USDC unreleased owner fees')
-				expect(fees).toContain('1,250 USDC holding fees accrued · 960 USDC purchase charges, 900 USDC to owners · 1,100 USDC and 12 REP claimed · 25 USDC and 0 REP burned by the capital ledger')
+				expect(fees).toContain('2% annual fee · 1-day purchase fee · 3-day resolution fee · 700 USDC purchase and 50 USDC resolution fees unreleased to owners')
+				expect(fees).toContain('1,250 USDC holding and resolution fees accrued · 960 USDC purchase fees to owners · 1,100 USDC claimed · 25 USDC burned by the capital ledger')
 				const streams = await evaluate(`${panel('Question fee streams')}.textContent`)
 				expect(streams).toContain('Scheduled fee stream · ends 2030-01-01 00:00:00 UTC · universe 0')
 				expect(streams).toContain('No fee stream')
@@ -134,7 +134,7 @@ for (const viewport of qaViewports)
 			})
 			await withBrowserPage(`${origin}/operations?demo=1&chainId=1`, viewport, async ({ evaluate, waitFor }) => {
 				await waitFor(`${panel('Fee economics')} !== undefined`)
-				expect(await evaluate(`${panel('Fee economics')}.textContent`)).toContain('1,250 USDC holding fees accrued')
+				expect(await evaluate(`${panel('Fee economics')}.textContent`)).toContain('1,250 USDC holding and resolution fees accrued')
 				expect(await evaluate(noOverflow)).toBe(true)
 			})
 		},

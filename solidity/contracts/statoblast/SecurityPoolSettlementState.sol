@@ -43,10 +43,12 @@ abstract contract SecurityPoolSettlementState {
 	// units are cash-allocation weights, not outcome shares; feeStart/feeEnd are native time.
 	// Principal and rates are claim-unit weights internally; question() converts them to cash.
 	// finalAfter is security pool time and remains independent of the native fee deadline.
+	// resolutionFeeCharged records the one resolution fee; child books inherit it with the question.
 	struct Question {
 		uint256 units;
 		uint256 outcomeSupplyAttoShares;
 		uint48 finalAfter;
+		bool resolutionFeeCharged;
 		uint256 feeRateAttoEthPerSecond;
 		uint48 feeStart;
 		uint48 feeEnd;

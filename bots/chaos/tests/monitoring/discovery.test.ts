@@ -561,14 +561,14 @@ function refundBackfillClient(_walletVaultRegistered = false, overrides: RefundB
 				case 'engine':
 					return address(24)
 				case 'ownerAccount':
-					return [0n, 0n, 0n, 10000n, 0n]
+					return [0n, 0n, 10000n, 0n]
 				case 'ownerCollateral':
 				case 'totals':
 					return [0n, 0n, 0n]
 				case 'bids':
 					return [address(1), false, false, 1n, 100n]
 				case 'purchaseQuote':
-					return [0n, 0n]
+					return 0n
 				case 'attoSharesToAttoEth':
 					return parameters.args?.[0]
 				case 'attoEthToAttoShares':
@@ -601,11 +601,11 @@ function refundBackfillClient(_walletVaultRegistered = false, overrides: RefundB
 				case 'maximumAdmissibleBidAttoRepPerLot':
 					return 1000n
 				case 'originUniverseId':
-				case 'purchaseFeeBps':
 				case 'annualFeeBps':
 				case 'minimumPurchaseFeeAttoEth':
 				case 'minimumCommitmentAttoEth':
-				case 'rewardVestingSeconds':
+				case 'purchaseFeePeriod':
+				case 'resolutionFeePeriod':
 				case 'demandAttoEth':
 				case 'totalFreeAttoRep':
 				case 'getForkChoiceDeadline':

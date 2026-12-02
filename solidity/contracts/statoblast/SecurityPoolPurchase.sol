@@ -7,16 +7,15 @@ import { SecurityPoolSettlement } from './SecurityPoolSettlement.sol';
 import { SecurityPoolSettlementBook } from './SecurityPoolSettlementBook.sol';
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
-import { Constants } from '../Constants.sol';
 
 interface ISecurityPoolPurchaseRoot {
 	function capitalLedger(uint248 universeId) external view returns (SecurityPoolCapitalLedger);
 	function settlement() external view returns (SecurityPoolSettlement);
 	function forkController() external view returns (address);
-	function statoblastSecurityMultiplierBps() external view returns (uint256);
-	function purchaseFeeBps() external view returns (uint256);
 	function annualFeeBps() external view returns (uint256);
 	function minimumPurchaseFeeAttoEth() external view returns (uint256);
+	function purchaseFeePeriod() external view returns (uint48);
+	function resolutionFeePeriod() external view returns (uint48);
 	function sourceGame(uint248 universeId, uint256 questionId) external view returns (address);
 }
 interface IPurchaseForkReadiness {
@@ -25,32 +24,25 @@ interface IPurchaseForkReadiness {
 
 /// @notice Read-only purchase, capacity, and linear fee quotes.
 contract SecurityPoolPurchase {
-	uint256 public constant RESOLUTION_WINDOW = Constants.RESOLUTION_PREMIUM_WINDOW;
 	address public immutable securityPool;
 	constructor(address authority) {
 		securityPool = authority;
 	}
-	function purchaseFee(uint256 cash) external view returns (uint256) {
-		return _basePurchaseFee(ISecurityPoolPurchaseRoot(securityPool), cash);
-	}
-	/// @notice Every purchase prepays its resolution tail.
+	/// @notice The purchase fee is `purchaseFeePeriod` of holding fee on the cash a purchase adds, or on
+	/// its principal when that is smaller, at least the minimum purchase fee. It vests over that period.
+	/// @dev A decayed question's principal increment exceeds the cash added; the cash is the risk
+	/// providers newly underwrite, so it caps the basis.
 	/// @dev Quotes use the current central checkpoint. The transaction checkpoints
 	/// again before enforcing the caller's total raw-collateral budget.
-	function purchaseQuote(uint248 universeId, uint256 questionId, uint256 cash) external view returns (uint256 fee, uint256 premium) {
+	function purchaseQuote(uint248 universeId, uint256 questionId, uint256 cash) external view returns (uint256 fee) {
 		ISecurityPoolPurchaseRoot root = ISecurityPoolPurchaseRoot(securityPool);
 		SecurityPoolSettlement engine = root.settlement();
-		SecurityPoolSettlementBook book = engine.ledger();
-		uint64 bookId = engine.bookIds(universeId);
-		uint256 annualFeeBps = root.annualFeeBps();
-		uint256 principal = book.quoteMintPrincipal(bookId, questionId, cash);
-		premium = Math.mulDiv(principal, annualFeeBps * RESOLUTION_WINDOW, SecurityPoolUtils.BPS_DENOMINATOR * 365 days, Math.Rounding.Ceil);
-		fee = _basePurchaseFee(root, cash) + premium;
+		uint256 principal = engine.ledger().quoteMintPrincipal(engine.bookIds(universeId), questionId, cash);
+		fee = Math.max(root.minimumPurchaseFeeAttoEth(), _periodFee(Math.min(cash, principal), root.annualFeeBps(), root.purchaseFeePeriod()));
 	}
-	/// @dev Round collateral up before rounding its fee up; combining these divisions changes dust fees.
-	function _basePurchaseFee(ISecurityPoolPurchaseRoot root, uint256 cashAttoEth) private view returns (uint256) {
-		uint256 backingValueAttoEth = Math.mulDiv(cashAttoEth, root.statoblastSecurityMultiplierBps(), SecurityPoolUtils.BPS_DENOMINATOR, Math.Rounding.Ceil);
+	function _periodFee(uint256 principal, uint256 annualFeeBps, uint48 period) private pure returns (uint256) {
 		return
-			Math.max(root.minimumPurchaseFeeAttoEth(), Math.mulDiv(backingValueAttoEth, root.purchaseFeeBps(), SecurityPoolUtils.BPS_DENOMINATOR, Math.Rounding.Ceil));
+			Math.mulDiv(principal, annualFeeBps * period, SecurityPoolUtils.BPS_DENOMINATOR * 365 days, Math.Rounding.Ceil);
 	}
 	function availableMintCapacity(uint248 universeId) external view returns (uint256) {
 		ISecurityPoolPurchaseRoot root = ISecurityPoolPurchaseRoot(securityPool);
@@ -81,8 +73,11 @@ contract SecurityPoolPurchase {
 		// Round the stream up so truncation never undercharges the underwriters.
 		uint256 calculated = Math.mulDiv(question.feePrincipalAttoEth, root.annualFeeBps(), SecurityPoolUtils.BPS_DENOMINATOR * 365 days, Math.Rounding.Ceil);
 		require(calculated <= type(uint96).max, 'Question fee domain exceeded');
+		// The budget keeps the question's resolution fee in reserve, so reporting can always charge it.
+		uint256 budget = book.scaledAvailableFeeBudget(bookId, questionId);
+		uint256 reserve = _periodFee(question.feePrincipalAttoEth, root.annualFeeBps(), root.resolutionFeePeriod());
 		// Normalization stops a zero rate and bounds the end by the budget and fee horizon.
 		return
-			book.normalizeFeeStream(uint96(calculated), type(uint48).max, nativeTime, book.scaledAvailableFeeBudget(bookId, questionId));
+			book.normalizeFeeStream(uint96(calculated), type(uint48).max, nativeTime, budget > reserve ? budget - reserve : 0);
 	}
 }

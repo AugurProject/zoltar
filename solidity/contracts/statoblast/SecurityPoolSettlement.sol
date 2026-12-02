@@ -21,6 +21,8 @@ interface ISecurityPoolForkAuthority {
 /// its monotonic security pool clock. Every returned earned fee is transferred to that authority;
 /// it must credit old underwriting weights before changing commitments or accepted prices.
 contract SecurityPoolSettlement {
+	/// @dev The basis-point denominator over one year in seconds.
+	uint256 private constant RESOLUTION_FEE_DENOMINATOR = 10_000 * 365 days;
 	address public immutable securityPool;
 	IERC20 public immutable collateralToken;
 	address public services;
@@ -132,11 +134,15 @@ contract SecurityPoolSettlement {
 		return _snapshot(source, bookId, _collectFees(bookId));
 	}
 
-	/// @notice Reporting stops its time fee and installs a bound irreversible deadline.
-	function scheduleFinality(address pool, uint48 finalAfter, uint48 timestamp) external onlySecurityPool nonReentrant returns (Snapshot memory snapshot) {
+	/// @notice Reporting stops its time fee, charges its one resolution fee and installs a bound irreversible deadline.
+	/// @return snapshot Its earned fees include `resolutionFeeAttoEth`.
+	/// @param resolutionFeeNumerator The annual fee in basis points times the resolution-fee period in seconds.
+	function scheduleFinality(address pool, uint48 finalAfter, uint48 timestamp, uint256 resolutionFeeNumerator) external onlySecurityPool nonReentrant returns (Snapshot memory snapshot, uint256 resolutionFeeAttoEth) {
 		(QuestionSource memory source, uint64 bookId) = _question(pool);
-		ledger.scheduleFinality(bookId, source.questionId, finalAfter, timestamp);
-		return _snapshot(source, bookId, _collectFees(bookId));
+		(SecurityPoolSettlementBook.Question memory state, ) = ledger.scaledQuestion(bookId, source.questionId);
+		uint256 units = Math.mulDiv(state.feePrincipalAttoEth, resolutionFeeNumerator, RESOLUTION_FEE_DENOMINATOR, Math.Rounding.Ceil);
+		resolutionFeeAttoEth = ledger.scheduleFinality(bookId, source.questionId, finalAfter, timestamp, units);
+		snapshot = _snapshot(source, bookId, _collectFees(bookId));
 	}
 
 	function checkpointUniverse(uint248 universeId, uint48 timestamp) external onlySecurityPool nonReentrant returns (uint256 earnedFeesAttoEth, uint256 demandAttoEth) {
@@ -186,7 +192,7 @@ contract SecurityPoolSettlement {
 			(, uint64 frozenBookId) = ledger.scaledQuestion(bookId, fixedQuestionId);
 			if (frozenBookId == 0) {
 				(, , , uint48 timestamp, ) = ledger.totals(bookId);
-				ledger.scheduleFinality(bookId, fixedQuestionId, finalAfter, timestamp);
+				ledger.scheduleFinality(bookId, fixedQuestionId, finalAfter, timestamp, 0);
 			}
 		}
 	}

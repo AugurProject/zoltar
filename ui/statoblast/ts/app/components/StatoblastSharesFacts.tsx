@@ -38,14 +38,15 @@ export function StatoblastSharesFacts({ question, facts, now }: { question: List
 			</MetricField>
 			<MetricField label={poolCopy.holdingFee}>{facts?.annualFeeBps === undefined ? undefined : poolCopy.formatAnnualFee(formatUnits(facts.annualFeeBps, 2))}</MetricField>
 			<MetricField label={poolCopy.purchaseFee}>
-				{facts?.purchaseFeeBps === undefined ? undefined : (
+				{facts?.purchaseFeePeriod === undefined ? undefined : (
 					<>
-						{formatUnits(facts.purchaseFeeBps, 2)}
-						{poolCopy.minimumFeeTail}
+						{poolCopy.formatFeePeriod(facts.purchaseFeePeriod)}
+						{poolCopy.minimumFeeLead}
 						<CurrencyValue value={facts.minimumPurchaseFee} suffix={token.symbol} units={token.decimals} />)
 					</>
 				)}
 			</MetricField>
+			<MetricField label={poolCopy.resolutionFee}>{facts?.resolutionFeePeriod === undefined ? undefined : poolCopy.formatFeePeriod(facts.resolutionFeePeriod)}</MetricField>
 		</div>
 	)
 }

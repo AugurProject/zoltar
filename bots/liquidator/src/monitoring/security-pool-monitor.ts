@@ -33,7 +33,7 @@ const securityPoolMonitorAbi = [
 	parseAbiItem('function acceptedPriceEpoch() view returns (uint256)'),
 	parseAbiItem('function getRepToken(uint248 universeId) view returns (address)'),
 	parseAbiItem('function lastPositionId() view returns (uint96)'),
-	parseAbiItem('function accountOf(uint96 id) view returns ((address owner,uint96 batch,uint256 rep,uint256 commitment,uint256 maxHealthyPrice,uint256 releasedRep,uint256 ethFees,uint256 repFees,uint256 remainingCommitment) account)'),
+	parseAbiItem('function accountOf(uint96 id) view returns ((address owner,uint96 batch,uint256 rep,uint256 commitment,uint256 maxHealthyPrice,uint256 releasedRep,uint256 ethFees,uint256 remainingCommitment) account)'),
 	parseAbiItem('function liquidationStarted(uint96 id) view returns (uint48)'),
 	parseAbiItem('function liquidationPenaltyPaid(uint96 id) view returns (uint256)'),
 	parseAbiItem('function liquidationElapsed(uint96 id) view returns (uint256)'),
@@ -144,7 +144,6 @@ export async function loadSecurityPoolObservation(client: ReadClient, settings: 
 	await verifySecurityPoolCustody(client, snapshot, settings.deployment.zoltar)
 	const earnings = await loadSecurityPoolClaimableEarnings(snapshot, async (contracts, blockNumber) => await client.multicall({ contracts, allowFailure: false, blockNumber, multicallAddress: settings.deployment.multicall3 }))
 	snapshot.accruedFeesAttoEth = earnings.attoEth
-	snapshot.accruedFeesAttoRep = earnings.attoRep
 	let chosenChildUniverseId: bigint | undefined
 	if (snapshot.exported) {
 		const controller = address(await client.readContract({ address: scope.address, abi: securityPoolMonitorAbi, functionName: 'forkController', blockNumber }))

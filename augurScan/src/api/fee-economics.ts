@@ -6,19 +6,8 @@ import { operationsAsOfFromUrl } from './snapshot.ts'
 const SECONDS_PER_YEAR = 365n * 86_400n
 const unsigned = (value: unknown): bigint | undefined => (typeof value === 'string' && /^\d+$/.test(value) ? BigInt(value) : undefined)
 
-/**
- * One universe's fee economics. `earnings_funded_atto_eth` is the part of the purchase fees that funds the
- * underwriters' vesting stream: the services contract funds `fee - premium` on every purchase.
- */
-const universeFees = (row: Record<string, unknown>): Record<string, unknown> => {
-	const purchaseFees = unsigned(row['purchase_fees_atto_eth'])
-	const premiums = unsigned(row['premium_funded_atto_eth'])
-	return {
-		...row,
-		fees: row['fees'] === null ? undefined : jsonRecord(row['fees']),
-		earnings_funded_atto_eth: purchaseFees === undefined || premiums === undefined || premiums > purchaseFees ? undefined : (purchaseFees - premiums).toString(),
-	}
-}
+/** One universe's fee economics. */
+const universeFees = (row: Record<string, unknown>): Record<string, unknown> => ({ ...row, fees: row['fees'] === null ? undefined : jsonRecord(row['fees']) })
 
 /** Annualize internal claim-unit rates without implying a historical cash-to-unit index. */
 const questionStream = (row: Record<string, unknown>): Record<string, unknown> => {

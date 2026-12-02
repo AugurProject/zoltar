@@ -23,12 +23,12 @@ import { useSecurityPoolProtocolFixture } from './securityPoolProtocolFixture'
 export const unit = 10n ** 18n
 export const maximumQuestionHorizonSeconds = 20n * 365n * DAY
 export const securityPoolEconomics: SecurityPoolEconomicsConfig = {
-	purchaseFeeBps: 100n,
 	annualFeeBps: 1_000n,
 	minimumPurchaseFeeAttoEth: unit / 1_000n,
 	minimumCommitmentAttoEth: unit,
 	minimumOutcomeRate: 1_000n,
-	rewardVestingSeconds: DAY,
+	purchaseFeePeriod: DAY,
+	resolutionFeePeriod: 7n * DAY,
 }
 
 export function useSecurityPoolFixture(economicsOverrides: Partial<SecurityPoolEconomicsConfig> = {}, multiplierOverride?: bigint) {
@@ -108,11 +108,11 @@ export function useSecurityPoolFixture(economicsOverrides: Partial<SecurityPoolE
 		const services = await sender.readContract({ abi: securityPoolArtifact.abi, address: namespace, functionName: 'services' })
 		const allowance = await sender.readContract({ abi: parseAbi(['function allowance(address,address) view returns (uint256)']), address: token, functionName: 'allowance', args: [sender.account.address, services] })
 		if (typeof allowance !== 'bigint') throw new Error('Collateral allowance unavailable')
-		if (allowance < amount + quote[0]) {
+		if (allowance < amount + quote) {
 			if (allowance !== 0n) await writeContractAndWait(sender, () => sender.writeContract({ abi: parseAbi(['function approve(address,uint256) returns (bool)']), address: token, functionName: 'approve', args: [services, 0n] }))
 			await approveToken(sender, token, services)
 		}
-		const fee = options.budget ?? (quote[0] * 10_100n + 9_999n) / 10_000n
+		const fee = options.budget ?? (quote * 10_100n + 9_999n) / 10_000n
 		return writeContractAndWait(sender, () => sender.writeContract({ abi: securityPoolArtifact.abi, address: namespace, functionName: 'createCompleteSet', args: [base.genesisUniverse, question, amount, options.recipient ?? sender.account.address, options.minimumShares ?? 0n, amount + fee - amount], value: 0n }))
 	}
 	/** Forks the genesis universe on the base question, has the owner choose Yes, and starts that branch 56 days after the fork. */

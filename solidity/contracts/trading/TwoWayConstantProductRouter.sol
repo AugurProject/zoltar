@@ -19,7 +19,7 @@ import { TokenId } from '../statoblast/tokens/TokenId.sol';
 interface ITradingSecurityPoolSettlement {
 	function settlement() external view returns (address);
 	function services() external view returns (address);
-	function purchaseQuote(uint248 universeId, uint256 questionId, uint256 cash) external view returns (uint256 fee, uint256 premium);
+	function purchaseQuote(uint248 universeId, uint256 questionId, uint256 cash) external view returns (uint256 fee);
 	function createCompleteSet(uint248 universeId, uint256 questionId, uint256 cash, address recipient, uint256 minimumShares, uint256 maximumFee) external returns (uint256);
 }
 
@@ -378,7 +378,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		ITradingSecurityPoolSettlement securityPool = ITradingSecurityPoolSettlement(root);
 		uint248 universe = pool.universeId();
 		uint256 questionId = pool.questionId();
-		(uint256 fee, ) = securityPool.purchaseQuote(universe, questionId, cash);
+		uint256 fee = securityPool.purchaseQuote(universe, questionId, cash);
 		spent = cash + fee;
 		IERC20 collateral = ICollateralConfig(root).collateralToken();
 		require(spent <= funding.budget, 'Purchase fee exceeds budget');

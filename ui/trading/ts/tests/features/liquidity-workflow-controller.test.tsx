@@ -195,7 +195,7 @@ describe('liquidity workflow controller state', () => {
 		}
 	})
 
-	test.each([0n, 100n])('bounds add-liquidity holding fees using mint cash after %s bps purchase fees', async purchaseFeeBps => {
+	test.each([86_400n, 30n * 86_400n])('bounds add-liquidity holding fees using mint cash after a %s-second purchase fee period', async purchaseFeePeriod => {
 		let controller: Controller | undefined
 		const unit = 10n ** 18n
 		const feeAccounting = {
@@ -207,7 +207,7 @@ describe('liquidity workflow controller state', () => {
 		}
 		const endingMarket = {
 			...market,
-			mintFees: { securityMultiplierBps: 20_000n, purchaseFeeBps, minimumPurchaseFeeAttoEth: 0n, annualFeeBps: 100n, feePrincipalAttoEth: 100n * unit },
+			mintFees: { minimumPurchaseFeeAttoEth: 0n, annualFeeBps: 100n, purchaseFeePeriod, feePrincipalAttoEth: 100n * unit },
 			...feeAccounting,
 			endTime: 101n,
 			shareTokenSupplyAttoShares: 100n * unit,

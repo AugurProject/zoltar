@@ -39,7 +39,7 @@ function fixture() {
 		bidderBidCount: 0n,
 		bids: [owner, false, false, 1n, 3n * unit],
 		previewBid: { bidder: owner, filledLots: 1n, usedAttoEth: unit, principalAttoRep: 10n * unit, refundAttoEth: 0n },
-		repairAuctionPositions: [{ bidder: owner, principal: 10n * unit, commitment: unit, liquidationStarted: 0n, claimed: false, earnedAttoEth: 7n, earnedAttoRep: 9n }],
+		repairAuctionPositions: [{ bidder: owner, principal: 10n * unit, commitment: unit, liquidationStarted: 0n, claimed: false, earnedAttoEth: 7n }],
 		clearing: [10n * unit, 1n, unit, 10n * unit, false],
 	}
 	const scoped = new Map<string, unknown>()
@@ -77,7 +77,7 @@ test('branch auction loading rejects bids of another bidder', async () => {
 	source.values['bids'] = [token, false, false, 1n, 3n * unit]
 	await expect(loadSecurityPoolBranchAuction(source.client, securityPool, owner, 42n)).rejects.toThrow('another wallet')
 	source.values['bids'] = [owner, false, false, 1n, 3n * unit]
-	source.values['repairAuctionPositions'] = [{ bidder: token, principal: 10n * unit, commitment: unit, liquidationStarted: 0n, claimed: false, earnedAttoEth: 7n, earnedAttoRep: 9n }]
+	source.values['repairAuctionPositions'] = [{ bidder: token, principal: 10n * unit, commitment: unit, liquidationStarted: 0n, claimed: false, earnedAttoEth: 7n }]
 	await expect(loadSecurityPoolBranchAuction(source.client, securityPool, owner, 42n)).rejects.toThrow('identity')
 })
 

@@ -56,8 +56,8 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 		// Claim released REP and fees first, so the receiving position is live.
 		_settleOwner(bidder);
 		require(!state.exported, 'Auction bidder already exported');
-		(, uint256 addedEth, uint256 addedRep, ) = commitmentIndex.claim(cohort.positionId);
-		(uint256 ethFees, uint256 repFees) = auction.claimAndRemoveFees(bidId, addedEth, addedRep);
+		(, uint256 addedEth, ) = commitmentIndex.claim(cohort.positionId);
+		uint256 ethFees = auction.claimAndRemoveFees(bidId, addedEth);
 		uint256 principal = bid.filledLots * cohort.repPerLot;
 		uint256 commitment = bid.filledLots * cohort.commitmentPerLot;
 		cohort.remainingLots -= bid.filledLots;
@@ -73,7 +73,6 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 		if (merged && maxPrice >= liquidationPrice && isPriceValid()) commitmentIndex.clearLiquidation(id);
 		account.positionId = id;
 		account.feesAttoEth += ethFees;
-		account.feesAttoRep += repFees;
 		emit RepairAuctionBidMaterialized(bidId, bidder, id, principal, commitment);
 		return id;
 	}
@@ -140,7 +139,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 				cohortLoaded = true;
 			}
 			result.liquidationStarted = liquidationStarted;
-			(result.earnedAttoEth, result.earnedAttoRep) = auction.previewBidFees(bidIds[slot], aggregate.ethFees, aggregate.repFees);
+			result.earnedAttoEth = auction.previewBidFees(bidIds[slot], aggregate.ethFees);
 		}
 	}
 	function _repairAuction(address authority, uint248 universe) private view returns (ISecurityPoolRepairAuctionCapital auction) {

@@ -105,7 +105,7 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		expect((await owner(first.account.address)).targetHealthFactorBps).toBe(0n)
 		await writeContractAndWait(caller, () => caller.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'creditFees', value: 30n }))
 		expect(await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'pendingServiceCash' })).toBe(30n)
-		expect(await bidPosition(1n)).toMatchObject({ principal: 2n * REP, commitment: 2n * LOT, earnedAttoEth: 20n, earnedAttoRep: 0n, claimed: false })
+		expect(await bidPosition(1n)).toMatchObject({ principal: 2n * REP, commitment: 2n * LOT, earnedAttoEth: 20n, claimed: false })
 		await materialize(1n)
 		const firstOwner = await owner(first.account.address)
 		expect(firstOwner).toMatchObject({ targetHealthFactorBps: 0n, feesAttoEth: 20n })
@@ -158,7 +158,6 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		await writeContractAndWait(second, () => second.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'claimEarnings', args: [second.account.address] }))
 		expect((await owner(second.account.address)).freeAttoRep).toBe(REP)
 		expect(await owner(caller.account.address)).toEqual(callerBefore)
-		expect((await owner(caller.account.address)).feesAttoRep).toBe(0n)
 		expect(await caller.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [capital] })).toBe(3n * REP)
 		expect(await position(1n)).toMatchObject({ rep: 2n * REP, commitment: 2n * LOT })
 		expect(await caller.readContract({ abi: adapterArtifact.abi, address: adapter, functionName: 'remainingLots' })).toBe(2n)
@@ -184,7 +183,6 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		expect(await position(secondId)).toMatchObject({ rep: REP, commitment: LOT })
 		expect((await position(secondId)).batch).not.toBe(0n)
 		expect((await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'totals' })).commitment).toBe(2n * LOT)
-		expect((await owner(caller.account.address)).feesAttoRep).toBe(0n)
 		expect((await owner(caller.account.address)).feesAttoEth).toBe(0n)
 		// Once healthy commitment covers the returned demand, the queued unbacked exit completes with all its REP.
 		await writeContractAndWait(caller, () => caller.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'setDemand', args: [LOT] }))
@@ -197,7 +195,6 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		await activate(0n)
 		await setPrice(3n * ATTO_ETH_PER_ETH)
 		await writeContractAndWait(caller, () => caller.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'materializeRepairAuctionBids', args: [[2n]], gasPrice: 10n ** 9n }))
-		expect((await owner(caller.account.address)).feesAttoRep).toBe(0n)
 		expect((await owner(caller.account.address)).feesAttoEth).toBe(0n)
 		expect(await collateralBalance(caller, harness, adapter)).toBe(0n)
 		expect(await position(1n)).toMatchObject({ rep: 2n * REP, commitment: 2n * LOT })
@@ -210,7 +207,6 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		const id = (await owner(second.account.address)).positionId
 		await setCommitment(second, LOT)
 		expect(await position(id)).toMatchObject({ rep: REP, commitment: LOT })
-		expect((await owner(caller.account.address)).feesAttoRep).toBe(0n)
 		expect((await owner(caller.account.address)).feesAttoEth).toBe(0n)
 	})
 

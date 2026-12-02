@@ -10,7 +10,7 @@ const abi = parseAbi([
 	'function getQuestionLedger(uint256 questionId,uint248 universeId) view returns (address)',
 	'function quoteQuestionMint(address pool,uint256 cash) view returns (uint256)',
 	'function refreshSecurityPoolFees()',
-	'function purchaseQuote(uint248 universeId,uint256 questionId,uint256 mintAttoEth) view returns (uint256 fee,uint256 premium)',
+	'function purchaseQuote(uint248 universeId,uint256 questionId,uint256 mintAttoEth) view returns (uint256 fee)',
 	'function capitalLedger(uint248 universeId) view returns (address)',
 	'function isPriceValid() view returns (bool)',
 	'function availableMintCapacity(uint248 universeId) view returns (uint256)',
@@ -45,7 +45,6 @@ export type SecurityPoolMintQuote = {
 	shares: bigint
 	purchaseFeeAttoEth: bigint
 	maximumPurchaseFeeAttoEth: bigint
-	resolutionPremiumAttoEth: bigint
 	availableCommitmentAttoEth: bigint
 	priceValid: boolean
 	blockNumber: bigint
@@ -66,8 +65,7 @@ export async function loadSecurityPoolMintQuote(parameters: { client: SecurityPo
 	const registered = questionOrigin !== zeroHash
 	if (!registered && decodeUint(await read(securityPool, 'originUniverseId'), 'Origin universe', 248) !== universeId) throw new Error('New questions can only be purchased in the origin universe.')
 	const [poolValue, capitalValue, feeQuote] = await Promise.all([registered ? read(securityPool, 'getQuestionLedger', [questionId, universeId]) : zeroAddress, read(securityPool, 'capitalLedger', [universeId]), read(securityPool, 'purchaseQuote', [universeId, questionId, cash])])
-	if (!Array.isArray(feeQuote) || feeQuote.length !== 2) throw new Error('Invalid funded purchase fee quote.')
-	const fee = decodeUint(feeQuote[0], 'Purchase fee')
+	const fee = decodeUint(feeQuote, 'Purchase fee')
 	const pool = decodeAddress(poolValue, 'Question pool', !registered)
 	const capitalLedger = decodeAddress(capitalValue, 'Capital contract')
 	const [shares, valid, capacity] = await Promise.all([
@@ -95,7 +93,6 @@ export async function loadSecurityPoolMintQuote(parameters: { client: SecurityPo
 		shares: decodeUint(shares, 'Quoted shares'),
 		purchaseFeeAttoEth: fee,
 		maximumPurchaseFeeAttoEth: decodeUint((fee * 10_100n + 9_999n) / 10_000n, 'Maximum purchase fee'),
-		resolutionPremiumAttoEth: decodeUint(feeQuote[1], 'Resolution fee'),
 		availableCommitmentAttoEth: available,
 		priceValid: valid,
 		blockNumber,

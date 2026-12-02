@@ -156,8 +156,8 @@ function mintCapacityCall({ securityPool, universeId }: TradingCollateral) {
 
 export async function quoteTradingCollateral(client: ReadClient, collateral: TradingCollateral, questionLedger: Address, amount: bigint) {
 	const [, result, shares, capacity] = await readRequiredMulticall(client, [mintFeeCheckpoint(questionLedger), ...mintQuoteCalls(collateral, questionLedger, amount), mintCapacityCall(collateral)] as const)
-	if (!Array.isArray(result) || typeof result[0] !== 'bigint') throw new Error(shareErrors.feeQuote)
-	const fee = result[0]
+	if (typeof result !== 'bigint') throw new Error(shareErrors.feeQuote)
+	const fee = result
 	return { amount, fee, shares, capacity: requireBigintValue(capacity, 'mint capacity'), ...defaultMintLimits(fee, shares) }
 }
 
@@ -169,8 +169,8 @@ async function readMintCandidates(client: ReadClient, collateral: TradingCollate
 	return amounts.flatMap((amount, index): MintCandidate[] => {
 		const [fee, shares] = results.slice(index * 2, index * 2 + 2)
 		if (fee?.status !== 'success' || shares?.status !== 'success') return []
-		if (!Array.isArray(fee.result) || typeof fee.result[0] !== 'bigint' || typeof shares.result !== 'bigint') return []
-		return [{ amount, fee: fee.result[0], shares: shares.result }]
+		if (typeof fee.result !== 'bigint' || typeof shares.result !== 'bigint') return []
+		return [{ amount, fee: fee.result, shares: shares.result }]
 	})
 }
 
@@ -384,7 +384,7 @@ const purchaseAbi = parseAbi([
 	'function securityPoolOf(address pool) view returns (address)',
 	'function isSecurityPool(address securityPool) view returns (bool)',
 	'function getQuestionLedger(uint256 questionId,uint248 universeId) view returns (address)',
-	'function purchaseQuote(uint248 universeId,uint256 questionId,uint256 amount) view returns (uint256 fee,uint256 premium)',
+	'function purchaseQuote(uint248 universeId,uint256 questionId,uint256 amount) view returns (uint256 fee)',
 	'function availableMintCapacity(uint248 universeId) view returns (uint256)',
 	'function createCompleteSet(uint248 universeId,uint256 questionId,uint256 mintAttoEth,address recipient,uint256 minimumShares,uint256 maximumFee)',
 ])
@@ -408,10 +408,9 @@ export async function createCompleteSetInQuestionLedger(client: WriteClient, que
 		const canonicalPool = await client.readContract({ abi: purchaseAbi, address: securityPool, functionName: 'getQuestionLedger', args: [questionId, universeId] })
 		if (typeof canonicalPool !== 'string' || canonicalPool.toLowerCase() !== questionLedgerAddress.toLowerCase()) throw new Error(questionPoolVerificationFailed)
 		const [quoted, capacity] = await Promise.all([client.readContract({ abi: purchaseAbi, address: securityPool, functionName: 'purchaseQuote', args: [universeId, questionId, amount] }), client.readContract({ abi: purchaseAbi, address: securityPool, functionName: 'availableMintCapacity', args: [universeId] })])
-		if (!Array.isArray(quoted) || typeof quoted[0] !== 'bigint' || quoted.length !== 2 || typeof quoted[1] !== 'bigint') throw new Error(shareErrors.purchaseQuote)
-		const fee = quoted[0]
+		if (typeof quoted !== 'bigint' || quoted < 0n) throw new Error(shareErrors.purchaseQuote)
+		const fee = quoted
 		if (typeof capacity !== 'bigint' || capacity < amount) throw new Error(insufficientMintCapacity)
-		if (typeof fee !== 'bigint' || fee < 0n) throw new Error(shareErrors.purchaseQuote)
 		return { fee, capacity }
 	}
 	const collateral = await loadTradingCollateral(client, questionLedgerAddress, client.account.address)

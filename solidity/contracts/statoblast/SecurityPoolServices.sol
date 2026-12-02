@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.35;
 
-import { SecurityPoolResolutionPremiumBook } from './SecurityPoolResolutionPremiumBook.sol';
 import { SecurityPoolSettlement } from './SecurityPoolSettlement.sol';
 import { SecurityPoolCapitalLedger } from './SecurityPoolCapitalLedger.sol';
 import { SecurityPoolPurchase } from './SecurityPoolPurchase.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
-import { CheckedCast } from '../CheckedCast.sol';
 import { Collateral } from '../Collateral.sol';
 import { ICollateralConfig } from './interfaces/ICollateralConfig.sol';
 import { IERC20 } from '../IERC20.sol';
@@ -15,14 +13,12 @@ import { Constants } from '../Constants.sol';
 import { IQuestionLedger } from './interfaces/IQuestionLedger.sol';
 import { ISecurityPoolServiceRoot } from './interfaces/ISecurityPoolServiceRoot.sol';
 
-/// @notice Question-specific prepaid resolution risk compensation.
-/// @dev Premium roots copy across forks; no call walks questions or ancestors.
-/// No shared pot pays keepers or price sponsors. Collateral whose payer is not
+/// @notice Purchase funding, settlement callbacks and fee routing to capital.
+/// @dev No shared pot pays keepers or price sponsors. Collateral whose payer is not
 /// recorded, or that would otherwise accrue to no one, is burned.
 contract SecurityPoolServices {
 	using SafeERC20Ops for IERC20;
 	address public immutable securityPool;
-	SecurityPoolResolutionPremiumBook public immutable premiumLedger;
 	bool private entered;
 	// Services alone owns the funded purchase and consumes each callback once.
 	struct Purchase {
@@ -34,20 +30,14 @@ contract SecurityPoolServices {
 	mapping(address => uint256) public pendingCapitalCash;
 	mapping(uint248 => uint256) public pendingBurnCash;
 
-	event PremiumFunded(uint248 indexed universeId, uint256 indexed questionId, uint256 amountAttoEth, uint256 units);
-	event PremiumRecovered(uint248 indexed universeId, uint256 indexed questionId, address indexed recipient, uint256 amountAttoEth);
 	event UnusedServiceCashBurned(uint248 indexed universeId, uint256 amountAttoEth);
+	event ResolutionFeeCharged(uint248 indexed universeId, uint256 indexed questionId, uint256 amountAttoEth);
 
 	constructor(address authority) {
 		securityPool = authority;
-		premiumLedger = new SecurityPoolResolutionPremiumBook(address(this));
 	}
 	modifier onlySecurityPool() {
 		require(msg.sender == securityPool, 'Only service security pool');
-		_;
-	}
-	modifier onlyForkController() {
-		require(msg.sender == ISecurityPoolServiceRoot(securityPool).forkController(), 'Only service fork controller');
 		_;
 	}
 	modifier nonReentrant() {
@@ -62,8 +52,7 @@ contract SecurityPoolServices {
 		IQuestionLedger pool = root.prepareServicePurchase(universeId, questionId);
 		root.capitalLedger(universeId).checkpoint();
 		SecurityPoolPurchase quoteHelper = root.quoteHelper();
-		uint256 premium;
-		(fee, premium) = quoteHelper.purchaseQuote(universeId, questionId, cash);
+		fee = quoteHelper.purchaseQuote(universeId, questionId, cash);
 		require(fee <= maximumFee, 'Purchase fee exceeds budget');
 		IERC20 collateral = ICollateralConfig(securityPool).collateralToken();
 		Collateral.pull(collateral, trader, address(root.settlement()), cash);
@@ -71,27 +60,18 @@ contract SecurityPoolServices {
 		require(cash <= quoteHelper.availableMintCapacity(universeId), 'Purchase exceeds healthy capacity');
 		require(recipient != address(0) && recipient != address(this), 'Invalid share recipient');
 		currentPurchase = Purchase(address(pool), cash);
-		minted = pool.createCompleteSet(cash, recipient, minimumShares, fee, premium);
+		minted = pool.createCompleteSet(cash, recipient, minimumShares, fee);
 		require(currentPurchase.pool == address(0), 'Purchase funding incomplete');
 	}
 	/// @dev The canonical ledger calls back after its accounting and fee stream are complete,
 	/// but before minting shares to an untrusted recipient.
-	function completePurchaseFunding(uint256 fee, uint256 premium) external {
+	function completePurchaseFunding(uint256 fee) external {
 		require(msg.sender == currentPurchase.pool && currentPurchase.cash == 0, 'No prepared purchase');
 		delete currentPurchase;
-		IQuestionLedger pool = IQuestionLedger(payable(msg.sender));
-		uint248 universeId = pool.universeId();
-		if (premium != 0) {
-			uint256 questionId = pool.questionId();
-			uint256 units = premiumLedger.fund(universeId, questionId, premium);
-			emit PremiumFunded(universeId, questionId, premium, units);
-		}
-		uint256 earnings = fee - premium;
-		if (earnings != 0) {
-			SecurityPoolCapitalLedger capital = ISecurityPoolServiceRoot(securityPool).capitalLedger(universeId);
-			ICollateralConfig(securityPool).collateralToken().safeApprove(address(capital), earnings);
-			capital.fundVestedFees(earnings, 0);
-		}
+		if (fee == 0) return;
+		SecurityPoolCapitalLedger capital = ISecurityPoolServiceRoot(securityPool).capitalLedger(IQuestionLedger(payable(msg.sender)).universeId());
+		ICollateralConfig(securityPool).collateralToken().safeApprove(address(capital), fee);
+		capital.fundVestedFees(fee);
 	}
 
 	function mintQuestionSettlement(IQuestionLedger pool, uint256 cash) external onlySecurityPool returns (uint256, uint256, uint256) {
@@ -114,9 +94,6 @@ contract SecurityPoolServices {
 		capital.checkpoint();
 		(uint256 paid, SecurityPoolSettlement.Snapshot memory snapshot) = root.settlement().redeem(address(pool), recipient, shares, root.securityPoolTime(universeId));
 		_creditSnapshot(universeId, snapshot);
-		// Redeem rejects claims frozen into another book, so the snapshot holds the question's live supply.
-		if (snapshot.outcomeSupplyAttoShares == 0)
-			_burn(universeId, premiumLedger.cancel(universeId, pool.questionId()));
 		return (paid, snapshot.outcomeSupplyAttoShares, snapshot.questionCashAttoEth);
 	}
 	function checkpointQuestionSettlement(IQuestionLedger pool, bool refresh) external onlySecurityPool returns (uint256, uint256, uint48) {
@@ -160,23 +137,25 @@ contract SecurityPoolServices {
 			(uint256 fees, uint256 demand) = settlement.checkpointUniverse(universeId, nowTime);
 			_creditUniverse(universeId, fees, demand);
 		}
-		(, , uint48 premiumTime, bool premiumSealed) = premiumLedger.totals(universeId);
-		if (!premiumSealed) {
-			(uint256 earned, uint256 unused) = premiumLedger.checkpoint(universeId, uint48(Math.max(premiumTime, capital.acceptedPrice() == 0 ? earnedThrough : nowTime)));
-			if (earned != 0) _creditTimedFees(capital, earned);
-			// Only income without an accepted underwriting price is unassigned.
-			// Stale prices still retain their checkpointed commitment weights.
-			(uint256 stale, uint256 remainingUnused) = premiumLedger.checkpoint(universeId, nowTime);
-			_burn(universeId, unused + stale + remainingUnused);
-		}
 	}
+	/// @dev The first schedule charges the question's resolution fee, even while a stale or
+	/// missing price pauses holding fees; income no accepted price can assign is burned as it
+	/// vests. It vests over the resolution-fee period, so the reporter who starts reporting
+	/// cannot pick the block that earns it, and a later schedule never charges again. Questions
+	/// only reach reporting once their universe's capital ledger has finished importing.
 	function onQuestionFinalityChanged(IQuestionLedger pool, uint48 nativeFinalAfter) external onlySecurityPool {
 		ISecurityPoolServiceRoot root = ISecurityPoolServiceRoot(securityPool);
 		uint248 universeId = pool.universeId();
-		root.capitalLedger(universeId).checkpoint();
+		SecurityPoolCapitalLedger capital = root.capitalLedger(universeId);
+		capital.checkpoint();
 		uint48 finalAfter = nativeFinalAfter == 0 ? 0 : root.securityPoolTimeForNative(universeId, nativeFinalAfter);
-		_creditSnapshot(universeId, root.settlement().scheduleFinality(address(pool), finalAfter, root.securityPoolTime(universeId)));
-		premiumLedger.schedule(universeId, pool.questionId(), finalAfter);
+		(SecurityPoolSettlement.Snapshot memory snapshot, uint256 resolutionFee) = root.settlement().scheduleFinality(address(pool), finalAfter, root.securityPoolTime(universeId), root.annualFeeBps() * root.resolutionFeePeriod());
+		snapshot.earnedFeesAttoEth -= resolutionFee;
+		_creditSnapshot(universeId, snapshot);
+		if (resolutionFee == 0) return;
+		emit ResolutionFeeCharged(universeId, pool.questionId(), resolutionFee);
+		pendingCapitalCash[address(capital)] += resolutionFee;
+		capital.fundDeferredResolutionFees(resolutionFee);
 	}
 
 	function _creditSnapshot(uint248 universeId, SecurityPoolSettlement.Snapshot memory snapshot) private {
@@ -187,36 +166,6 @@ contract SecurityPoolServices {
 		if (fees != 0) _creditTimedFees(capital, fees);
 		capital.synchronizeDemand(demand);
 	}
-	function registerUniverse(uint248 universeId) external onlySecurityPool {
-		premiumLedger.register(universeId, CheckedCast.toUint48(block.timestamp));
-	}
-	function freezePremiumUniverse(uint248 source) external onlyForkController {
-		premiumLedger.freeze(source);
-	}
-	function onPremiumChoice(uint248 source, uint248 child, uint256 branchChosenK, uint256 totalSourceK) external onlyForkController {
-		premiumLedger.choose(source, child, branchChosenK, totalSourceK);
-	}
-	/// @param questionId The source universe's fork question, which the fork controller has already read.
-	function createPremiumChild(uint248 source, uint248 child, uint256 questionId) external onlyForkController {
-		_burn(child, premiumLedger.createChild(source, child));
-		premiumLedger.schedule(child, questionId, premiumLedger.minimumFinalAfter(child) + Constants.FORK_RESPONSE_DELAY);
-	}
-	/// @notice Preparation time cannot become retroactive underwriting income.
-	/// @dev The child reporting clock remains paused until branch activation.
-	/// Checkpoint inherited accounting before capital becomes operational.
-	function checkpointPreparationPremium(uint248 child) external onlyForkController {
-		ISecurityPoolServiceRoot root = ISecurityPoolServiceRoot(securityPool);
-		require(root.capitalLedger(child).importing(), 'Premium preparation unavailable');
-		(uint256 earned, uint256 unused) = premiumLedger.checkpoint(child, root.securityPoolTime(child));
-		_burn(child, earned + unused);
-	}
-	/// @param supply The sealed source question's outcome supply, which the fork controller has already read.
-	function recoverPremiumCash(uint248 source, uint256 questionId, uint256 shares, uint256 supply, address recipient) external onlyForkController returns (uint256 cash) {
-		cash = premiumLedger.recover(source, questionId, shares, supply);
-		_send(recipient, cash);
-		emit PremiumRecovered(source, questionId, recipient, cash);
-	}
-
 	function _creditTimedFees(SecurityPoolCapitalLedger capital, uint256 amount) private {
 		pendingCapitalCash[address(capital)] += amount;
 		capital.creditDeferredTimedFees(amount);

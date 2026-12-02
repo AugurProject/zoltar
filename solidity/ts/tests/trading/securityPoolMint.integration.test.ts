@@ -29,7 +29,7 @@ describe('Trading: security-pool-funded complete sets', () => {
 		await fixture.base.mockWindow.advanceTime(elapsed)
 		const factory = await deployContract(owner, encodeDeployData({ abi: factoryArtifact.abi, bytecode: `0x${factoryArtifact.evm.bytecode.object}`, args: [getInfraContractAddresses().securityPoolFactory, 30n] }))
 		const router = await deployContract(owner, encodeDeployData({ abi: routerArtifact.abi, bytecode: `0x${routerArtifact.evm.bytecode.object}`, args: [factory] }))
-		const [fee] = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, unit] })
+		const fee = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, unit] })
 		await writeContractAndWait(owner, () =>
 			owner.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'createPairAndInitializeWithEth', args: [native.questionLedger, unit, 5_000n, maxUint256, maxUint256, 0n, 0n, 1n, owner.account.address, fixture.base.questionData.endTime - 1n], value: unit + fee + unit / 10n }),
 		)
@@ -77,7 +77,7 @@ describe('Trading: security-pool-funded complete sets', () => {
 			const central = await loadCentralSecurityPoolQuestion(owner, native.questionLedger, fixture.capitalLedger, blockNumber)
 			const state = { ...(await loadMintFees(owner, central, blockNumber)), cashAttoEth: central.settlementCollateralAttoEth, outcomeSupplyAttoShares: central.shareTokenSupplyAttoShares }
 			for (const cash of [1n, unit / 100n, unit, 3n * unit + 1n]) {
-				const [fee] = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash], blockNumber })
+				const fee = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash], blockNumber })
 				expect(securityPoolMintFee(cash, state)).toBe(fee)
 				const budget = cash + fee
 				expect(securityPoolMintWithinBudget(budget, state)).toBe(cash)

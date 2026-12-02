@@ -56,7 +56,7 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 		expect(state.feeRateAttoEthPerSecond).toBe(numerator / denominator + 1n)
 	})
 
-	test('#1246 purchase premium quotes use the same fractional backing as minting', async () => {
+	test('#1246 purchase fee quotes use the minting principal, capped by the cash on a decayed question', async () => {
 		await fixture.prepare()
 		await fixture.mint(300_000_000n)
 		await fixture.base.mockWindow.advanceTime(300n)
@@ -71,9 +71,13 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 		const principalUnits = (state.feePrincipalAttoEth * shares + state.outcomeSupplyAttoShares - 1n) / state.outcomeSupplyAttoShares
 		const principal = (principalUnits + 1_000_000_000n - 1n) / 1_000_000_000n
 		const denominator = 10_000n * 365n * 86_400n
-		const expected = (principal * 1_000n * 52n * 86_400n + denominator - 1n) / denominator
-		const [, premium] = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
-		expect(premium).toBe(expected)
+		const purchaseFeePeriod = BigInt(await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseFeePeriod' }))
+		// Holding fees have lowered each share's value, so the minted principal exceeds the cash added
+		// and the cash is the fee basis.
+		expect(principal).toBeGreaterThan(cash)
+		const expected = (cash * 1_000n * purchaseFeePeriod + denominator - 1n) / denominator
+		const fee = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+		expect(fee).toBe(expected)
 	})
 
 	test('#1246 low-decimal-sized principal pays holding fees over elapsed time', async () => {
@@ -88,16 +92,19 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 		expect(paid).toBeLessThanOrEqual(300n)
 	})
 
-	test('purchase fees use the same backing-based rule on every buy and reject insufficient budgets atomically', async () => {
+	test('purchase fees charge the purchase-fee period of holding fee, at least the minimum, and reject insufficient budgets atomically', async () => {
 		await fixture.prepare()
 		const target = { abi: securityPoolArtifact.abi, address: fixture.securityPool }
-		const fee = await fixture.owner().readContract({ ...target, functionName: 'purchaseFee', args: [10n * unit] })
-		expect(fee).toBe((200n * unit) / 1_000n)
-		expect(await fixture.owner().readContract({ ...target, functionName: 'purchaseFee', args: [1n] })).toBe(unit / 1_000n)
+		const quote = (cash: bigint) => fixture.owner().readContract({ ...target, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+		// One day at a 10% annual rate on a fresh question's principal, rounded up.
+		const fee = await quote(10n * unit)
+		expect(fee).toBe((10n * unit * 1_000n * 86_400n + 10_000n * 365n * 86_400n - 1n) / (10_000n * 365n * 86_400n))
+		expect(await quote(1n)).toBe(unit / 1_000n)
 		await expect(fixture.mint(10n * unit, fixture.base.questionId, { budget: fee - 1n })).rejects.toThrow('Purchase fee exceeds budget')
 		expect(await fixture.owner().readContract({ ...capital(), functionName: 'demandAttoEth' })).toBe(0n)
 		await fixture.mint(10n * unit)
-		expect(await fixture.owner().readContract({ ...target, functionName: 'purchaseFee', args: [10n * unit] })).toBe(fee)
+		// Later buyers pay the same period on their own principal.
+		expect(await quote(10n * unit)).toBeLessThanOrEqual(fee)
 		const streams = await fixture.owner().readContract({ ...capital(), functionName: 'feeStreams' })
 		expect(await fixture.owner().readContract({ abi: streamArtifact.abi, address: streams, functionName: 'outstandingEth' })).toBeGreaterThan(0n)
 	})
@@ -162,12 +169,12 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 	test('#1332 prepaid purchase rewards remain earned by the existing backing after price expiry', async () => {
 		await fixture.prepare()
 		const cash = 100n * unit
-		const [fee, premium] = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+		const fee = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 		await fixture.mint(cash)
 		await fixture.base.mockWindow.advanceTime(2n * 86_400n)
 		await checkpoint()
 		const owner = await loadSecurityPoolCapitalSnapshot({ client: fixture.owner(), owner: fixture.owner().account.address, securityPool: fixture.securityPool })
-		expect(owner.accruedFeesAttoEth).toBeGreaterThanOrEqual(fee - premium - 1n)
+		expect(owner.accruedFeesAttoEth).toBeGreaterThanOrEqual(fee - 1n)
 	})
 
 	test('new deposits do not capture old earnings and stale time stops charging outcome holders', async () => {
@@ -225,11 +232,13 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 })
 
 describe('Statoblast: security pool holding fee backing floor', () => {
-	const minimumOutcomeRate = (unit * 9_999_999n) / 10_000_000n
+	// The holding fee keeps seven days of a 10% annual fee in reserve for the resolution fee; above that,
+	// one ten-millionth of each share's value is left for it.
+	const minimumOutcomeRate = unit - (unit * 7n) / 3_650n - unit / 10_000_000n
 	const fixture = useSecurityPoolFixture({ minimumOutcomeRate })
 	test('capital checkpoints stop fees at the floor and purchases and redemptions remain available', async () => {
 		await fixture.prepare()
-		// The budget above this floor lasts about 31 seconds, and stream ends round down to the book's
+		// The budget above this floor and the reserve lasts about 31 seconds, and stream ends round down to the book's
 		// granularity. Buy 20 seconds before a granularity boundary so the stream ends at that boundary.
 		const settlement = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'settlement' })
 		const book = await fixture.owner().readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'ledger' })

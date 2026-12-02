@@ -16,7 +16,7 @@ function mintClient(current: ReturnType<typeof smallReserveMarketFixture>, fundi
 				if (typeof call !== 'object' || call === null || !('data' in call) || typeof call.data !== 'string' || !isHex(call.data)) throw new Error('Missing call data')
 				if (funding !== undefined) {
 					const selector = (signature: string) => keccak256(stringToHex(signature)).slice(0, 10)
-					if (call.data.startsWith(selector('purchaseQuote(uint248,uint256,uint256)'))) return encodeAbiParameters([{ type: 'uint256' }, { type: 'uint256' }], [funding.fee, 0n])
+					if (call.data.startsWith(selector('purchaseQuote(uint248,uint256,uint256)'))) return encodeAbiParameters([{ type: 'uint256' }], [funding.fee])
 					if (call.data.startsWith(selector('balanceOf(address)'))) return encodeAbiParameters([{ type: 'uint256' }], [funding.balance])
 					if (call.data.startsWith(selector('allowance(address,address)'))) return encodeAbiParameters([{ type: 'uint256' }], [funding.allowance])
 				}

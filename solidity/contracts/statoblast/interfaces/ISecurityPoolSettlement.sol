@@ -16,5 +16,4 @@ interface ISecurityPoolSettlement {
 		returns (uint256 totalEconomicShares, uint256 questionCashAttoEth, uint48 securityPoolTime);
 	function quoteQuestionSettlement(address pool, uint256 outcomeShares) external view returns (uint256 cashAttoEth);
 	function quoteQuestionMint(address pool, uint256 cashAttoEth) external view returns (uint256 outcomeShares);
-	function onQuestionRepIncome(uint256 amountAttoRep) external;
 }

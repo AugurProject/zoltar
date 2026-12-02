@@ -12,11 +12,11 @@ import { creationInvalid, enterOrigin, horizonInvalid } from '../../../copy/secu
 export type CuratedAdmissionMode = 'open' | 'fixed'
 export type SecurityPoolCreationDraft = {
 	annualFeePercent: string
-	purchaseFeePercent: string
+	purchaseFeePeriodDays: string
 	minimumPurchaseFee: string
+	resolutionFeePeriodDays: string
 	minimumCommitment: string
 	minimumOutcomeRate: string
-	rewardVestingHours: string
 }
 
 export type DeploymentDraft = {
@@ -33,11 +33,11 @@ export type DeploymentDraft = {
 
 const defaultSecurityPoolCreationDraft = (): SecurityPoolCreationDraft => ({
 	annualFeePercent: '10',
-	purchaseFeePercent: '1',
+	purchaseFeePeriodDays: '7',
 	minimumPurchaseFee: '0.001',
+	resolutionFeePeriodDays: '7',
 	minimumCommitment: '1',
 	minimumOutcomeRate: '0.01',
-	rewardVestingHours: '24',
 })
 
 export function initialDeploymentDraft(originInput: string): DeploymentDraft {
@@ -67,6 +67,11 @@ export function securityPoolBasisPointsOrUndefined(value: string) {
 	return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'))
 }
 
+function feePeriodSeconds(value: string, label: string) {
+	if (!/^\d{1,6}$/.test(value.trim())) throw new Error(copy.invalidFeePeriod(label))
+	return BigInt(value.trim()) * 86_400n
+}
+
 function collateralAmount(value: string, decimals: number) {
 	const amount = securityPoolAmountOrUndefined(value, decimals)
 	if (amount === undefined) throw new Error(copy.invalidCollateral(decimals))
@@ -76,11 +81,11 @@ function collateralAmount(value: string, decimals: number) {
 export function parseSecurityPoolCreationEconomics(draft: SecurityPoolCreationDraft, decimals = 18) {
 	const config = {
 		annualFeeBps: securityPoolBasisPoints(draft.annualFeePercent, copy.annualHoldingFee),
-		purchaseFeeBps: securityPoolBasisPoints(draft.purchaseFeePercent, copy.purchaseFee),
 		minimumPurchaseFeeAttoEth: collateralAmount(draft.minimumPurchaseFee, decimals),
 		minimumCommitmentAttoEth: collateralAmount(draft.minimumCommitment, decimals),
 		minimumOutcomeRate: parseSecurityPoolAmount(draft.minimumOutcomeRate),
-		rewardVestingSeconds: (parseSecurityPoolAmount(draft.rewardVestingHours) * 3600n) / 10n ** 18n,
+		purchaseFeePeriod: feePeriodSeconds(draft.purchaseFeePeriodDays, copy.purchaseFeePeriod),
+		resolutionFeePeriod: feePeriodSeconds(draft.resolutionFeePeriodDays, copy.resolutionFeePeriod),
 	}
 	validateSecurityPoolEconomics(config)
 	return config
@@ -159,8 +164,8 @@ export function securityPoolDeploymentReviewDescription(mode: CuratedAdmissionMo
 	return [
 		copy.reviewOrigin(deployment.origin.universeId, deployment.origin.collateralToken, deployment.policy),
 		copy.reviewQuestionRules(mode, duration(deployment.horizon)),
-		copy.reviewFees(formatUnits(config.annualFeeBps, 2), formatUnits(config.purchaseFeeBps, 2), amount(config.minimumPurchaseFeeAttoEth)),
-		copy.reviewCommitment(amount(config.minimumCommitmentAttoEth), duration(config.rewardVestingSeconds)),
+		copy.reviewFees(formatUnits(config.annualFeeBps, 2), duration(config.purchaseFeePeriod), amount(config.minimumPurchaseFeeAttoEth), duration(config.resolutionFeePeriod)),
+		copy.reviewCommitment(amount(config.minimumCommitmentAttoEth)),
 		copy.reviewBacking(formatUnits(deployment.origin.securityMultiplierBps, 2), `${formatUnits(config.minimumOutcomeRate, 18)} ${collateral.symbol}`),
 		copy.reviewPriceReport(amount(deployment.origin.minimumReportCollateral), formatUnits(deployment.origin.reportPriorityFeeAttoEthPerGas, 9)),
 	].join(' ')

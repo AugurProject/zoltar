@@ -193,7 +193,7 @@ describe('auditE2E: an auction-repaired child keeps winner rights and conserves 
 			expect(held['coordinator']).toBe(0n)
 			expect(sum(held)).toBe(state.chosenBacking)
 		}
-		// The forked child keeps no pledged REP; its unvested or unclaimed REP fees stay claimable there.
+		// The forked child keeps no pledged REP.
 
 		// ---- q2 claims follow origin -> C -> grandchildren ----
 		for (const outcome of OUTCOMES) await e2e.migrateShares(trader, U0, outcome, [YES], q2)

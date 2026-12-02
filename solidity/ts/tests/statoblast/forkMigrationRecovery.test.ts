@@ -88,7 +88,7 @@ describe('Statoblast: lazy child outcome supply', () => {
 		const services = await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'services' })
 		await approveToken(newcomer, collateral, services)
 		await writeContractAndWait(owner(), () => owner().writeContract({ abi: tokenArtifact.abi, address: collateral, functionName: 'transfer', args: [newcomer.account.address, 2n * unit] }))
-		const [fee] = await newcomer.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'purchaseQuote', args: [child, base.questionId, unit] })
+		const fee = await newcomer.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'purchaseQuote', args: [child, base.questionId, unit] })
 		await writeContractAndWait(newcomer, () => newcomer.writeContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'createCompleteSet', args: [child, base.questionId, unit, newcomer.account.address, unit, unit + fee - unit], value: 0n }))
 		expect(await materialized()).toEqual([0, 1, 2].map(outcome => (outcomes.includes(outcome) ? 10n * unit : 0n) + unit))
 		expect(await owner().readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'shareTokenSupplyAttoShares' })).toBe(21n * unit)

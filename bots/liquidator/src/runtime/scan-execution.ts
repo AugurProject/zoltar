@@ -90,9 +90,9 @@ export async function executeSecurityPoolAutomation(
 			}
 			const price = { repToken: securityPool.snapshot.repToken, lastPrice: securityPool.snapshot.acceptedPrice }
 			const priceAllowed = priceAllowsExecution
-			if (securityPoolEarningsCoverGas(securityPool, runtime.settings, marketPriceAllowsExecution(price, runtime.settings, state))) {
+			if (securityPoolEarningsCoverGas(securityPool, runtime.settings)) {
 				try {
-					await execution.earnings(activeWallet, runtime.settings, state, runtime.readPool, securityPool, priceAllowed)
+					await execution.earnings(activeWallet, runtime.settings, state, runtime.readPool, securityPool)
 					return true
 				} catch (error) {
 					if (!(error instanceof SecurityPoolGasBudgetExceeded) || state.pendingTransactions.length !== 0) throw error

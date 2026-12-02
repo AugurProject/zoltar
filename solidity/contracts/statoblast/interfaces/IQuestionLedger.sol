@@ -48,13 +48,12 @@ interface IQuestionLedger {
 	function isEscalationResolved() external view returns (bool);
 	function initialEscalationGameDepositAttoRep() external view returns (uint256);
 	function burnEscalationWinnerHaircut(uint256 amountAttoRep) external;
-	function creditEscalationSurplus(uint256 amountAttoRep) external;
 
 	function setStartingParams() external;
 
 	function updateSettlementCollateral() external;
 
-	function createCompleteSet(uint256 cash, address recipient, uint256 minimumShares, uint256 fee, uint256 premium) external returns (uint256);
+	function createCompleteSet(uint256 cash, address recipient, uint256 minimumShares, uint256 fee) external returns (uint256);
 	function redeemCompleteSet(uint256 amountAttoShares) external;
 
 	function escalationGame() external view returns (EscalationGame);

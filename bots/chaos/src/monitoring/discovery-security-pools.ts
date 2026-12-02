@@ -98,7 +98,6 @@ export async function discoverSecurityPoolCapital(context: EcosystemDiscoveryCon
 			commitmentAttoEth: canonicalUintString(capital.ownerCommitmentAttoEth),
 			withdrawableAttoRep: canonicalUintString(capital.withdrawableAttoRep),
 			feesAttoEth: canonicalUintString(capital.accruedFeesAttoEth),
-			feesAttoRep: canonicalUintString(capital.accruedFeesAttoRep),
 			targetHealthFactorBps: canonicalUintString(capital.ownerAccount.targetHealthFactorBps),
 			minimumCommitmentAttoEth: canonicalUintString(capital.economics.minimumCommitmentAttoEth),
 			securityMultiplierBps: canonicalUintString(capital.securityMultiplierBps),

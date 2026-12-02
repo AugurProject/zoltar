@@ -111,7 +111,7 @@ describe('audit: settlement book fork lifecycle property test', () => {
 			const timestamp = await now(bookId)
 			const finalAfter = random.int(6) === 0 ? 0 : timestamp + random.int(8)
 			note(`schedule b${bookId} q${questionId} finalAfter ${finalAfter}`)
-			await send(() => client.writeContract({ ...target(), functionName: 'scheduleFinality', args: [bookId, questionId, finalAfter, timestamp] })).catch(error => fail(`scheduleFinality reverted: ${String(error)}`))
+			await send(() => client.writeContract({ ...target(), functionName: 'scheduleFinality', args: [bookId, questionId, finalAfter, timestamp, 0n] })).catch(error => fail(`scheduleFinality reverted: ${String(error)}`))
 		}
 		const redeem = async (bookId: bigint, questionId: bigint, shares: bigint) => {
 			const before = await questionState(bookId, questionId)

@@ -134,7 +134,7 @@ export interface PoolSnapshot {
 	awaitingForkContinuation: boolean
 	questionOutcome: number
 	settlementCollateralAttoEth: CanonicalUintString
-	purchaseQuote?: { spender: Address; mintAttoEth: CanonicalUintString; feeAttoEth: CanonicalUintString; premiumAttoEth: CanonicalUintString; minimumShares: string } | undefined
+	purchaseQuote?: { spender: Address; mintAttoEth: CanonicalUintString; feeAttoEth: CanonicalUintString; minimumShares: string } | undefined
 	projectedSettlementCollateralAttoEth: CanonicalUintString
 	shareTokenSupplyAttoShares: CanonicalUintString
 	additionalMintCapacityAttoEth: CanonicalUintString

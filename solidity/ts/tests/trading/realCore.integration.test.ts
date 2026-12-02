@@ -28,7 +28,7 @@ const attoEthToAttoSharesAbi = [{ type: 'function', name: 'attoEthToAttoShares',
 const attoSharesToAttoEthAbi = [{ type: 'function', name: 'attoSharesToAttoEth', stateMutability: 'view', inputs: [{ name: 'amountAttoShares', type: 'uint256' }], outputs: [{ type: 'uint256' }] }] as const satisfies Abi
 
 describe('trading against authoritative Zoltar contracts', () => {
-	const securityPool = useSecurityPoolFixture({ purchaseFeeBps: 0n, annualFeeBps: 0n, minimumPurchaseFeeAttoEth: 0n })
+	const securityPool = useSecurityPoolFixture({ annualFeeBps: 0n, minimumPurchaseFeeAttoEth: 0n })
 	const fixture = securityPool.base
 	const native = () => securityPool.poolFor(fixture.questionId)
 	let account: Address

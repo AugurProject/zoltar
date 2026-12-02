@@ -22,7 +22,7 @@
 				<h2 id="interactions">State-changing interactions</h2>
 				<p>The <a href="../contracts.html#table-columns">contract index</a> defines the columns. See the <a href="../contract-inventory.html#security-pool-boundary">security pool module boundaries</a> for capital, settlement, and reporter custody.</p>
 				<!-- Validated read ABI fingerprint: ddbb3803fa6e8f0eb85e41a3dc3d094b451e64ce50aee00f0513aee3ac7ee4ad -->
-				<!-- Validated complete compiled ABI fingerprint: 943d9905c61537cd9633eb644e501b9ff9ea3e3e21e8368824806d97855b1863 -->
+				<!-- Validated complete compiled ABI fingerprint: 378264a85fddb0fcb1ade85a65a16db23cd3b95811916f672444362d2f075656 -->
 				<table>
 					<thead>
 						<tr>
@@ -42,13 +42,6 @@
 							<td>Relevant share, reporting or central accounting events; no standalone vault accounting.</td>
 						</tr>
 						<tr>
-							<td><code>creditEscalationSurplus(amountAttoRep)</code></td>
-							<td>The active escalation game</td>
-							<td>Caller matches the configured game; REP has already been transferred.</td>
-							<td>Transfers irrevocable surplus REP to the security pool for vested provider earnings. Reporter principal remains separate.</td>
-							<td>Relevant share, reporting or central accounting events; no standalone vault accounting.</td>
-						</tr>
-						<tr>
 							<td><code>refreshSecurityPoolFees()</code></td>
 							<td>Anyone</td>
 							<td>Central accounting is bound.</td>
@@ -59,11 +52,11 @@
 							<td><code>burnEscalationWinnerHaircut(amountAttoRep)</code></td>
 							<td>The active escalation game</td>
 							<td>Caller matches the configured game; REP has already been transferred.</td>
-							<td>Burns the winning settlement haircut through Zoltar.</td>
+							<td>Burns the winning settlement haircut, ordinary surplus and terminal residual REP through Zoltar.</td>
 							<td>Relevant share, reporting or central accounting events; no standalone vault accounting.</td>
 						</tr>
 						<tr>
-							<td><code>createCompleteSet(cash, recipient, minimumShares, fee, premium)</code><wbr /></td>
+							<td><code>createCompleteSet(cash, recipient, minimumShares, fee)</code><wbr /></td>
 							<td>The registered security pool purchase route</td>
 							<td>Operational unforked universe, reporting not started, question not ended, authenticated purchase and sufficient healthy backing.</td>
 							<td>Completes central settlement and purchase-fee funding, then mints question complete sets directly to the recipient.</td>

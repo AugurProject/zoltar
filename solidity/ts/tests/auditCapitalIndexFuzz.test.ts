@@ -49,7 +49,7 @@ const requireModel = (condition: boolean, reason: string) => {
 	if (!condition) throw new ModelRevert(reason)
 }
 
-type Position = { id: bigint; order: bigint; batch: bigint; rep: bigint; k: bigint; price: bigint; remaining: bigint; retired: boolean; repClaimed: boolean; distress: bigint | undefined; ethFees: bigint; repFees: bigint; dust: bigint; paidRep: bigint; paidEth: bigint; paidRepFees: bigint }
+type Position = { id: bigint; order: bigint; batch: bigint; rep: bigint; k: bigint; price: bigint; remaining: bigint; retired: boolean; repClaimed: boolean; distress: bigint | undefined; ethFees: bigint; dust: bigint; paidRep: bigint; paidEth: bigint }
 type Model = {
 	now: bigint
 	lastOrder: bigint
@@ -63,9 +63,7 @@ type Model = {
 	released: bigint
 	retiredCommitment: bigint
 	creditedEth: bigint
-	creditedRep: bigint
 	unassignedEth: bigint
-	unassignedRep: bigint
 }
 
 const find = (m: Model, id: bigint) => (id === 0n ? undefined : m.positions[Number(id) - 1])
@@ -94,7 +92,7 @@ const reinsert = (p: Position) => {
 const create = (m: Model, batch: bigint, rep: bigint, k: bigint, price: bigint, remaining: bigint) => {
 	requireModel(k !== 0n, 'Invalid commitment position')
 	const id = BigInt(m.positions.length + 1)
-	m.positions.push({ id, order: batch === 0n ? 0n : ++m.lastOrder, batch, rep, k, price, remaining, retired: false, repClaimed: false, distress: undefined, ethFees: 0n, repFees: 0n, dust: 0n, paidRep: 0n, paidEth: 0n, paidRepFees: 0n })
+	m.positions.push({ id, order: batch === 0n ? 0n : ++m.lastOrder, batch, rep, k, price, remaining, retired: false, repClaimed: false, distress: undefined, ethFees: 0n, dust: 0n, paidRep: 0n, paidEth: 0n })
 	return id
 }
 const replace = (m: Model, id: bigint, rep: bigint, k: bigint, price: bigint) => {
@@ -152,17 +150,15 @@ const retire = (m: Model, price: bigint, demand: bigint, id: bigint) => {
 	}
 }
 
-const credit = (m: Model, price: bigint, eth: bigint, rep: bigint) => {
+const credit = (m: Model, price: bigint, eth: bigint) => {
 	const recipients = live(m).filter(p => p.price >= price)
 	const share = recipients.reduce((sum, p) => sum + p.k, 0n)
 	if (share === 0n) return false
 	for (const p of recipients) {
 		p.ethFees += (eth * p.k * SCALE) / share
-		p.repFees += (rep * p.k * SCALE) / share
 		p.dust += DUST_PER_CREDIT
 	}
 	m.creditedEth += eth
-	m.creditedRep += rep
 	return true
 }
 
@@ -175,7 +171,7 @@ type Operation =
 	| { c: 'transfer'; from: bigint; to: bigint; rep: bigint; k: bigint; oldPrice: bigint; newPrice: bigint }
 	| { c: 'cure'; id: bigint; price: bigint; multiplier: bigint; minimum: bigint; demand: bigint; target: bigint; ownerExit: boolean }
 	| { c: 'observe'; first: bigint; second: bigint | undefined }
-	| { c: 'credit'; price: bigint; eth: bigint; rep: bigint; proportional: boolean }
+	| { c: 'credit'; price: bigint; eth: bigint; proportional: boolean }
 	| { c: 'claim'; id: bigint }
 	| { c: 'initCohorts' }
 	| { c: 'import'; rep: bigint; k: bigint; price: bigint; batch: bigint; remaining: bigint }
@@ -288,19 +284,17 @@ const apply = (m: Model, op: Operation) => {
 		case 'credit': {
 			if (!op.proportional) {
 				operational(m)
-				requireModel(credit(m, op.price, op.eth, op.rep), 'No eligible recipients')
+				requireModel(credit(m, op.price, op.eth), 'No eligible recipients')
 				return
 			}
 			const total = live(m).reduce((sum, p) => sum + p.k, 0n)
 			const share = op.price === 0n ? 0n : eligible(m, op.price)
 			const assignedEth = total === 0n ? 0n : (op.eth * share) / total
-			const assignedRep = total === 0n ? 0n : (op.rep * share) / total
 			if (share !== 0n) {
 				operational(m)
-				credit(m, op.price, assignedEth, assignedRep)
+				credit(m, op.price, assignedEth)
 			}
 			m.unassignedEth += op.eth - assignedEth
-			m.unassignedRep += op.rep - assignedRep
 			return
 		}
 		case 'claim': {
@@ -473,7 +467,7 @@ const generate = (m: Model, random: Random, wide: boolean, capacity: number): Op
 		}
 	}
 	if (roll < 90) return { c: 'observe', first: price(), second: random.chance(0.25) ? price() : undefined }
-	if (roll < 96) return { c: 'credit', price: random.chance(0.15) ? 0n : price(), eth: BigInt(1 + random.int(1_000_000)), rep: BigInt(random.int(1_000_000)) * 10n ** BigInt(random.int(12)), proportional: random.chance(0.5) }
+	if (roll < 96) return { c: 'credit', price: random.chance(0.15) ? 0n : price(), eth: BigInt(1 + random.int(1_000_000)) * 10n ** BigInt(random.int(12)), proportional: random.chance(0.5) }
 	return { c: 'claim', id: anyId() }
 }
 
@@ -562,7 +556,7 @@ describe('audit fuzz: commitment index and fee streams against naive reference m
 				case 'observe':
 					return op.second === undefined ? encodeFunctionData({ abi, functionName: 'observeHealthy', args: [op.first] }) : encodeFunctionData({ abi, functionName: 'observeHealthyTwice', args: [op.first, op.second] })
 				case 'credit':
-					return encodeFunctionData({ abi, functionName: op.proportional ? 'creditProportional' : 'credit', args: [op.price, op.eth, op.rep] })
+					return encodeFunctionData({ abi, functionName: op.proportional ? 'creditProportional' : 'credit', args: [op.price, op.eth] })
 				case 'claim':
 					return encodeFunctionData({ abi, functionName: 'claim', args: [op.id] })
 				case 'initCohorts':
@@ -610,7 +604,7 @@ describe('audit fuzz: commitment index and fee streams against naive reference m
 				cached(functionName, () => encodeFunctionData({ abi: indexAbi, functionName })),
 			),
 		)
-		const tallies = (['releasedRep', 'retiredCommitment', 'unassignedEth', 'unassignedRep'] as const).map(functionName =>
+		const tallies = (['releasedRep', 'retiredCommitment', 'unassignedEth'] as const).map(functionName =>
 			add(
 				harness,
 				cached(functionName, () => encodeFunctionData({ abi: harnessAbi, functionName })),
@@ -652,7 +646,7 @@ describe('audit fuzz: commitment index and fee streams against naive reference m
 		const wide = random.chance(0.5)
 		const capacity = random.pick([6, 20, 60, 150, 300])
 		const imports = random.chance(0.25)
-		let m: Model = { now: genesis, lastOrder: 0n, positions: [], currentBatch: 0n, nextBatch: 1n, lastBatch: 1n, observedPrice: 0n, importsOpen: false, imported: false, released: 0n, retiredCommitment: 0n, creditedEth: 0n, creditedRep: 0n, unassignedEth: 0n, unassignedRep: 0n }
+		let m: Model = { now: genesis, lastOrder: 0n, positions: [], currentBatch: 0n, nextBatch: 1n, lastBatch: 1n, observedPrice: 0n, importsOpen: false, imported: false, released: 0n, retiredCommitment: 0n, creditedEth: 0n, unassignedEth: 0n }
 		const trace: Operation[] = []
 		const total = fixed === undefined ? steps : fixed.length
 		for (let step = 0; step < total; step++) {
@@ -716,17 +710,15 @@ describe('audit fuzz: commitment index and fee streams against naive reference m
 				check('RETIRED.rep', a.tallies[0], m.released)
 				check('RETIRED.commitment', a.tallies[1], m.retiredCommitment)
 				check('FEES.unassignedEth', a.tallies[2], m.unassignedEth)
-				check('FEES.unassignedRep', a.tallies[3], m.unassignedRep)
 				prices.forEach((price, offset) => {
 					check(`ELIGIBLE[${price}]`, a.eligible[offset], eligible(m, price))
 					check(`ELIGIBLE.active[${price}]`, a.active[offset], eligibleActive(m, price))
 				})
 				let feesEth = 0n
-				let feesRep = 0n
 				for (const p of m.positions) {
 					const snapshot = a.snapshots[Number(p.id) - 1]
 					if (snapshot === undefined) throw new Error('Account read missing')
-					const { account, paidEth, paidRepFees } = snapshot
+					const { account, paidEth } = snapshot
 					const tag = `POSITION[${p.id}]`
 					check(`${tag}.rep`, account.rep, inTree(p) ? p.rep : 0n)
 					check(`${tag}.commitment`, account.commitment, inTree(p) ? p.k : 0n)
@@ -737,13 +729,10 @@ describe('audit fuzz: commitment index and fee streams against naive reference m
 					check(`LIQUIDATION[${p.id}]`, snapshot.started, started(m, p))
 					check(`${tag}.paidRep`, snapshot.paidRep, p.paidRep)
 					if (!within(paidEth + account.ethFees, p.ethFees, p.dust)) issues.push(`FEES.eth[${p.id}]: actual ${paidEth + account.ethFees} model ${p.ethFees / SCALE} dust ${p.dust}`)
-					if (!within(paidRepFees + account.repFees, p.repFees, p.dust)) issues.push(`FEES.rep[${p.id}]: actual ${paidRepFees + account.repFees} model ${p.repFees / SCALE} dust ${p.dust}`)
 					feesEth += paidEth + account.ethFees
-					feesRep += paidRepFees + account.repFees
 				}
 				// Every credited unit belongs to exactly one position: tree rounding creates and loses nothing.
 				check('FEES.conservedEth', feesEth, m.creditedEth)
-				check('FEES.conservedRep', feesRep, m.creditedRep)
 				probes.forEach((probe, offset) => {
 					const actualPreview = a.previews[offset]
 					const expectedPreview = preview(m, probe.id, probe.price, probe.demand)
@@ -843,21 +832,18 @@ describe('audit fuzz: commitment index and fee streams against naive reference m
 			const random = createRandom(seed)
 			const target = random.pick(streamHarnesses)
 			const abi = streamsHarnessArtifact.abi
-			const streams: { start: bigint; eth: bigint; rep: bigint }[] = []
+			const streams: { start: bigint; eth: bigint }[] = []
 			const integral = (at: bigint) => {
 				let eth = 0n
-				let rep = 0n
 				for (const stream of streams) {
 					if (at >= stream.start + target.duration) {
 						eth += stream.eth * target.duration
-						rep += stream.rep * target.duration
 						continue
 					}
 					const elapsed = at > stream.start ? at - stream.start : 0n
 					eth += stream.eth * elapsed
-					rep += stream.rep * elapsed
 				}
-				return [eth / target.duration, rep / target.duration] as const
+				return eth / target.duration
 			}
 			let releasedThrough = target.deployedAt
 			const amount = () => (random.chance(0.1) ? 0n : BigInt(1 + random.int(1_000_000)) * 10n ** BigInt(random.int(20)) + BigInt(random.int(100_000)))
@@ -875,18 +861,16 @@ describe('audit fuzz: commitment index and fee streams against naive reference m
 				}
 				if (roll < 55) {
 					const eth = amount()
-					const rep = amount()
-					if (eth === 0n && rep === 0n) expected = 'Empty fee stream'
-					else streams.push({ start: now, eth, rep })
+					if (eth === 0n) expected = 'Empty fee stream'
+					else streams.push({ start: now, eth })
 					if (expected === undefined) releasedThrough = now
-					data = encodeFunctionData({ abi, functionName: 'add', args: [eth, rep] })
-					trace.push(`add ${eth} ${rep} at ${now}`)
+					data = encodeFunctionData({ abi, functionName: 'add', args: [eth] })
+					trace.push(`add ${eth} at ${now}`)
 				} else if (roll < 70) {
-					const values = [amount(), amount(), amount(), amount()] as const
-					if (values[0] === 0n && values[1] === 0n) expected = 'Empty fee stream'
-					else if (values[2] === 0n && values[3] === 0n) expected = 'Empty fee stream'
+					const values = [amount(), amount()] as const
+					if (values[0] === 0n || values[1] === 0n) expected = 'Empty fee stream'
 					else {
-						streams.push({ start: now, eth: values[0], rep: values[1] }, { start: now, eth: values[2], rep: values[3] })
+						streams.push({ start: now, eth: values[0] }, { start: now, eth: values[1] })
 						releasedThrough = now
 					}
 					data = encodeFunctionData({ abi, functionName: 'addTwice', args: [...values] })
@@ -894,8 +878,8 @@ describe('audit fuzz: commitment index and fee streams against naive reference m
 				} else if (roll < 75) {
 					const eth = amount() + 1n
 					if (releasedThrough !== now) expected = 'Checkpoint fees before funding'
-					else streams.push({ start: now, eth, rep: 0n })
-					data = encodeFunctionData({ abi, functionName: 'addWithoutCheckpoint', args: [eth, 0n] })
+					else streams.push({ start: now, eth })
+					data = encodeFunctionData({ abi, functionName: 'addWithoutCheckpoint', args: [eth] })
 					trace.push(`addWithoutCheckpoint ${eth} at ${now}`)
 				} else {
 					// Split one wall-clock interval at an arbitrary earlier boundary, as the ledger does at a price expiry.
@@ -915,22 +899,17 @@ describe('audit fuzz: commitment index and fee streams against naive reference m
 				}
 				const context = `seed ${seed} duration ${target.duration}\n${trace.join('\n')}`
 				expect(`${actual}\n${context}`).toBe(`${expected}\n${context}`)
-				const [releasedEth, releasedRep] = integral(releasedThrough)
+				const releasedEth = integral(releasedThrough)
 				const fundedEth = streams.reduce((sum, stream) => sum + stream.eth, 0n)
-				const fundedRep = streams.reduce((sum, stream) => sum + stream.rep, 0n)
 				const future = releasedThrough + BigInt(random.int(Number(target.duration) * 2 + 2))
-				const [futureEth, futureRep] = integral(future)
-				const [paidEth, paidRep, outstandingEth, outstandingRep, through, quote] = await Promise.all([
+				const futureEth = integral(future)
+				const [paidEth, outstandingEth, through, quote] = await Promise.all([
 					client().readContract({ abi, address: target.address, functionName: 'releasedEth' }),
-					client().readContract({ abi, address: target.address, functionName: 'releasedRep' }),
 					client().readContract({ abi: streamsArtifact.abi, address: target.streams, functionName: 'outstandingEth' }),
-					client().readContract({ abi: streamsArtifact.abi, address: target.streams, functionName: 'outstandingRep' }),
 					client().readContract({ abi: streamsArtifact.abi, address: target.streams, functionName: 'releasedThrough' }),
 					client().readContract({ abi: streamsArtifact.abi, address: target.streams, functionName: 'preview', args: [Number(future)] }),
 				])
-				expect(`${stringify({ paidEth, paidRep, outstanding: [outstandingEth, outstandingRep], through: BigInt(through), quote })}\n${context}`).toBe(
-					`${stringify({ paidEth: releasedEth, paidRep: releasedRep, outstanding: [fundedEth - releasedEth, fundedRep - releasedRep], through: releasedThrough, quote: [futureEth - releasedEth, futureRep - releasedRep] })}\n${context}`,
-				)
+				expect(`${stringify({ paidEth, outstandingEth, through: BigInt(through), quote })}\n${context}`).toBe(`${stringify({ paidEth: releasedEth, outstandingEth: fundedEth - releasedEth, through: releasedThrough, quote: futureEth - releasedEth })}\n${context}`)
 			}
 		}
 	})

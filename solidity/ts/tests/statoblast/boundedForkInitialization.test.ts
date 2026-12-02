@@ -73,7 +73,7 @@ describe('Statoblast: bounded fork initialization', () => {
 		const ledgerImplementation = await owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'capitalImplementation' })
 		const implementation = { abi: capitalArtifact.abi, address: ledgerImplementation } as const
 		const securityPoolCaller = createWriteClient(base.mockWindow, BigInt(fixture.securityPool))
-		const emptyModules = [zeroAddress, zeroAddress, zeroAddress, zeroAddress] as const
+		const emptyModules = [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress] as const
 		await expect(owner().readContract({ ...implementation, functionName: 'universeId' })).rejects.toThrow('Universe module requires a clone')
 		await expect(securityPoolCaller.simulateContract({ ...implementation, functionName: 'initialize', args: emptyModules })).rejects.toThrow('Universe module requires a clone')
 		await base.mockWindow.setTime(fixture.secondEndTime + 1n)
@@ -130,6 +130,7 @@ describe('Statoblast: bounded fork initialization', () => {
 		await expect(other().call({ to: childLedger, value: 1n, gas: 23_300n })).rejects.toThrow()
 		const index = { abi: indexArtifact.abi, address: await owner().readContract({ ...ledger, functionName: 'commitmentIndex' }) } as const
 		const streams = { abi: streamsArtifact.abi, address: await owner().readContract({ ...ledger, functionName: 'feeStreams' }) } as const
+		const resolutionStreams = { abi: streamsArtifact.abi, address: await owner().readContract({ ...ledger, functionName: 'resolutionFeeStreams' }) } as const
 		const indexDeployer = getInfraContractAddresses().securityPoolCommitmentIndexDeployer
 		const streamsDeployer = getInfraContractAddresses().securityPoolCapitalFeeStreamsDeployer
 		const indexImplementation = await owner().readContract({ abi: indexDeployerArtifact.abi, address: indexDeployer, functionName: 'implementation' })
@@ -137,13 +138,18 @@ describe('Statoblast: bounded fork initialization', () => {
 		const indexFactoryCaller = createWriteClient(base.mockWindow, BigInt(indexDeployer))
 		const streamsFactoryCaller = createWriteClient(base.mockWindow, BigInt(streamsDeployer))
 		const branchBlock = await owner().getBlock({ blockNumber: (await owner().waitForTransactionReceipt({ hash: branchHash })).blockNumber })
-		const streamArgs = [await owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'rewardVestingSeconds' })] as const
+		const streamArgs = [await owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseFeePeriod' })] as const
 		expect(await owner().readContract({ ...streams, functionName: 'releasedThrough' })).toBe(branchBlock.timestamp)
 		expect(await owner().readContract({ ...streams, functionName: 'rewardDuration' })).toBe(streamArgs[0])
+		// Resolution fees vest in their own clone over the resolution-fee period.
+		expect(resolutionStreams.address).not.toBe(streams.address)
+		expect(await owner().readContract({ ...resolutionStreams, functionName: 'releasedThrough' })).toBe(branchBlock.timestamp)
+		expect(await owner().readContract({ ...resolutionStreams, functionName: 'rewardDuration' })).toBe(await owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'resolutionFeePeriod' }))
 		expect(await owner().readContract({ ...index, functionName: 'nextBatch' })).toBe(2n)
 		for (const [address, implementation] of [
 			[index.address, indexImplementation],
 			[streams.address, streamsImplementation],
+			[resolutionStreams.address, streamsImplementation],
 		] as const) {
 			expect((await owner().getCode({ address }))?.toLowerCase()).toBe(boundCloneRuntimeCode(implementation, childLedger).toLowerCase())
 			expect(await owner().readContract({ ...index, address, functionName: 'capitalLedger' })).toBe(childLedger)

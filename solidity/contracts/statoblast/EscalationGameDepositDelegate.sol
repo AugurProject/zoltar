@@ -187,17 +187,19 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		// Every caller previews this exact deposit earlier in the same call, which enforces the open
 		// game, its start bond, the room left and the tie trim. Indexing outcomeState panics for None.
 		require(outcomeState[uint8(outcome)].balanceAttoRep < nonDecisionThresholdAttoRep, 'Outcome full');
+		uint256 minimumBefore = _minimumOutcomeBalance();
 		parentDepositIndex = _appendDeposit(depositor, outcome, amountAttoRep, expectedCumulativeRepAmountAttoRep);
-		// Every accepted deposit records the threshold settlement scales by; deposits require an unforked universe.
-		settlementForkThresholdAttoRep = IQuestionLedger(poolAddress).zoltar().getForkThresholdAttoRep(universeId);
 		address authority = EscalationGameRepCustody.securityPool(poolAddress);
 		uint48 finalAfter = EscalationGameRepCustody.normalizeFinalAfter(_reporterFinalAfter());
 		// Continuations register before resuming. Ordinary games register on their first local deposit.
 		if (!forkContinuation && nextNodeId == 2)
 			ISecurityPoolReporterHost(authority).registerReporterGame(address(this));
 		EscalationGameRepCustody.receiveDeposit(authority, poolAddress, token, amountAttoRep, finalAfter);
-		// No token transfer or surplus callback runs until the new principal is credited.
-		_accrueOrdinarySurplus(poolAddress);
+		// No token transfer or surplus burn runs until the new principal is credited.
+		_accrueOrdinarySurplus(poolAddress, minimumBefore);
+		// Every accepted deposit records the threshold settlement scales by, after the surplus burn
+		// has lowered the universe supply it derives from; deposits require an unforked universe.
+		settlementForkThresholdAttoRep = IQuestionLedger(poolAddress).zoltar().getForkThresholdAttoRep(universeId);
 		ISecurityPoolReporterHost(authority).onQuestionFinalityChanged(finalAfter);
 		IQuestionLedger(poolAddress).refreshSecurityPoolFees();
 	}
@@ -250,17 +252,23 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		}
 	}
 
-	function _accrueOrdinarySurplus(address poolAddress) private {
+	/// @dev The minimum outcome balance is lost whichever outcome wins, so ordinary games burn it as it
+	/// grows (#1824). Ordinary balances only rise, each deposit raises one outcome and every deposit runs
+	/// this burn, so the minimum before the deposit is exactly what earlier deposits already burned.
+	function _accrueOrdinarySurplus(address poolAddress, uint256 minimumBefore) private {
 		if (forkContinuation) return;
-		uint256 minimumBalance = outcomeState[0].balanceAttoRep;
+		uint256 minimumBalance = _minimumOutcomeBalance();
+		uint256 amount = minimumBalance - minimumBefore;
+		if (amount == 0) return;
+		EscalationGameRepCustody.transfer(poolAddress, poolAddress, amount);
+		IQuestionLedger(poolAddress).burnEscalationWinnerHaircut(amount);
+		emit EscalationSurplusBurned(amount, minimumBalance);
+	}
+
+	function _minimumOutcomeBalance() private view returns (uint256 minimumBalance) {
+		minimumBalance = outcomeState[0].balanceAttoRep;
 		if (outcomeState[1].balanceAttoRep < minimumBalance) minimumBalance = outcomeState[1].balanceAttoRep;
 		if (outcomeState[2].balanceAttoRep < minimumBalance) minimumBalance = outcomeState[2].balanceAttoRep;
-		uint256 amount = minimumBalance - creditedSurplusAttoRep;
-		if (amount == 0) return;
-		creditedSurplusAttoRep = minimumBalance;
-		EscalationGameRepCustody.transfer(poolAddress, poolAddress, amount);
-		IQuestionLedger(poolAddress).creditEscalationSurplus(amount);
-		emit EscalationSurplusAccrued(amount, minimumBalance);
 	}
 
 	function _appendCarryLeaf(OutcomeState storage state, uint256 nodeId) private {

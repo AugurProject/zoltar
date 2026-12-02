@@ -10,12 +10,12 @@ export type SecurityPoolOriginConfig = {
 	reportPriorityFeeAttoEthPerGas: bigint
 }
 export type SecurityPoolEconomicsConfig = {
-	purchaseFeeBps: bigint
 	annualFeeBps: bigint
 	minimumPurchaseFeeAttoEth: bigint
 	minimumCommitmentAttoEth: bigint
 	minimumOutcomeRate: bigint
-	rewardVestingSeconds: bigint
+	purchaseFeePeriod: bigint
+	resolutionFeePeriod: bigint
 }
 
 function uint(value: bigint, bits: number, label: string) {
@@ -28,27 +28,28 @@ function address(value: Address, label: string) {
 export const minimumSecurityMultiplierBps = 10_500n
 const maximumFeeBps = 10_000n
 const secondsPerDay = 86_400n
-const maximumVestingDays = 3650n
+const minimumPurchaseFeePeriodDays = 1n
+const minimumResolutionFeePeriodDays = 3n
+const maximumFeePeriodDays = 30n
 
 export function validateSecurityPoolEconomics(config: SecurityPoolEconomicsConfig) {
-	uint(config.purchaseFeeBps, 256, 'Purchase fee')
 	uint(config.annualFeeBps, 256, 'Annual fee')
 	uint(config.minimumPurchaseFeeAttoEth, 256, 'Minimum purchase fee')
 	uint(config.minimumCommitmentAttoEth, 256, 'Minimum commitment')
 	uint(config.minimumOutcomeRate, 256, 'Minimum outcome exchange rate')
-	uint(config.rewardVestingSeconds, 48, 'Fee vesting duration')
+	uint(config.purchaseFeePeriod, 48, 'Purchase fee period')
+	uint(config.resolutionFeePeriod, 48, 'Resolution fee period')
 	if (config.minimumPurchaseFeeAttoEth >= 1n << 128n) throw new Error('Minimum purchase fee exceeds fee stream capacity.')
-	if (config.purchaseFeeBps > maximumFeeBps) throw new Error(`Purchase fee cannot exceed ${formatUnits(maximumFeeBps, 2)}%.`)
 	if (config.annualFeeBps > maximumFeeBps) throw new Error(`Annual fee cannot exceed ${formatUnits(maximumFeeBps, 2)}%.`)
-	if (config.minimumCommitmentAttoEth === 0n || config.rewardVestingSeconds === 0n) throw new Error('Minimum commitment and fee vesting duration must be positive.')
-	if (config.rewardVestingSeconds > maximumVestingDays * secondsPerDay) throw new Error(`Fee vesting duration cannot exceed ${maximumVestingDays} days.`)
-	if (config.rewardVestingSeconds < secondsPerDay) throw new Error(`Fee vesting duration must be at least ${secondsPerDay / 3_600n} hours.`)
+	if (config.minimumCommitmentAttoEth === 0n) throw new Error('Minimum commitment must be positive.')
+	if (config.purchaseFeePeriod < minimumPurchaseFeePeriodDays * secondsPerDay || config.purchaseFeePeriod > maximumFeePeriodDays * secondsPerDay) throw new Error(`Purchase fee period must be between ${minimumPurchaseFeePeriodDays} and ${maximumFeePeriodDays} days.`)
+	if (config.resolutionFeePeriod < minimumResolutionFeePeriodDays * secondsPerDay || config.resolutionFeePeriod > maximumFeePeriodDays * secondsPerDay) throw new Error(`Resolution fee period must be between ${minimumResolutionFeePeriodDays} and ${maximumFeePeriodDays} days.`)
 	if (config.minimumOutcomeRate === 0n || config.minimumOutcomeRate > 10n ** 18n) throw new Error('Minimum outcome exchange rate must be positive and at most one.')
 }
 
 const securityPoolFactoryAbi = parseAbi(['function deploySecurityPool(bytes creationCode, bytes configuration) returns (address securityPool)'])
 // Every member is a static word, so the constructor's two structs encode exactly as this flat list.
-const securityPoolConfigurationParameters = parseAbiParameters('address, uint256, uint248, uint256, uint256, uint256, address, uint256, uint256, uint256, uint256, uint256, uint48')
+const securityPoolConfigurationParameters = parseAbiParameters('address, uint256, uint248, uint256, uint256, uint256, address, uint256, uint256, uint256, uint256, uint48, uint48')
 
 /**
  * The canonical factory deploys every security pool from its pinned creation code and module deployers, so the creator
@@ -88,12 +89,12 @@ export function buildSecurityPoolDeploymentRequest(parameters: { owner: Address;
 		origin.reportPriorityFeeAttoEthPerGas,
 		parameters.maximumQuestionHorizonSeconds,
 		parameters.questionAdmissionPolicy,
-		economics.purchaseFeeBps,
 		economics.annualFeeBps,
 		economics.minimumPurchaseFeeAttoEth,
 		economics.minimumCommitmentAttoEth,
 		economics.minimumOutcomeRate,
-		economics.rewardVestingSeconds,
+		economics.purchaseFeePeriod,
+		economics.resolutionFeePeriod,
 	])
 	return { account: parameters.owner, to: parameters.factory, value: 0n, data: encodeFunctionData({ abi: securityPoolFactoryAbi, functionName: 'deploySecurityPool', args: [parameters.creationCode, configuration] }) }
 }

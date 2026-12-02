@@ -192,7 +192,7 @@ export const richListRows = async (sql: SQL, query: { readonly snapshotBlock?: s
 					'ledgerAddress', position.ledger_address, 'securityPool', position.read_result->>'securityPool', 'universeId', position.read_result->>'universeId',
 					'readStatus', position.read_status, 'principalAttoRep', position.read_result->>'principalAttoRep',
 					'commitmentAttoEth', position.read_result->>'commitmentAttoEth', 'healthFactorBps', position.read_result->>'healthFactorBps',
-					'unclaimedFeesAttoEth', position.read_result->>'unclaimedFeesAttoEth', 'unclaimedFeesAttoRep', position.read_result->>'unclaimedFeesAttoRep',
+					'unclaimedFeesAttoEth', position.read_result->>'unclaimedFeesAttoEth',
 					'collateral', position.read_result->'collateral', 'blockNumber', position.block_number::text
 				) ORDER BY position.ledger_address), '[]'::jsonb) AS items
 				FROM (SELECT count(*) OVER () AS total, ledger.address AS ledger_address, latest.read_status, latest.read_result, latest.block_number

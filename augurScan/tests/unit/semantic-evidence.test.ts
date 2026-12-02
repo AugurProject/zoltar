@@ -27,10 +27,10 @@ test('formats auction collateral amounts, including nested clearing, with the co
 	])
 })
 
-test('timeline security pool premiums use the security pool collateral token, never native ETH', () => {
-	const premium = { entity_type: 'security-pool-services', summary_data: { universeId: '0', amountAttoEth: '14247' } }
-	expect(timelineTransitionSummary({ ...premium, collateral: { symbol: 'USDC', decimals: 6 } }, 'ETH')).toBe('Universe Id: 0 · Amount: 0.014247 USDC')
-	expect(timelineTransitionSummary(premium, 'ETH')).toBe('Universe Id: 0 · Amount: 14,247 collateral units')
+test('timeline security pool services amounts use the security pool collateral token, never native ETH', () => {
+	const burned = { entity_type: 'security-pool-services', summary_data: { universeId: '0', amountAttoEth: '14247' } }
+	expect(timelineTransitionSummary({ ...burned, collateral: { symbol: 'USDC', decimals: 6 } }, 'ETH')).toBe('Universe Id: 0 · Amount: 0.014247 USDC')
+	expect(timelineTransitionSummary(burned, 'ETH')).toBe('Universe Id: 0 · Amount: 14,247 collateral units')
 	for (const entity_type of ['pool', 'security-pool-settlement', 'security-pool-auction']) {
 		expect(timelineTransitionSummary({ entity_type, collateral: { symbol: 'USDC', decimals: 6 }, summary_data: { amountAttoEth: '1000000' } }, 'ETH')).toBe('Amount: 1 USDC')
 	}

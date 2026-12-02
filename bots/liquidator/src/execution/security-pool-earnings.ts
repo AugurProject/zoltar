@@ -11,13 +11,13 @@ type Wallet = WalletClient<Transport, Chain, Account>
 type RpcPool = ReturnType<typeof createRpcEndpointPool>
 
 /** Earned fees are collected separately, with no principal or commitment mutation. */
-export async function executeSecurityPoolEarnings(wallet: Wallet, settings: OperatorSettings, state: RuntimeState, pool: RpcPool, target: SecurityPoolObservation, priceAllowed: (observation: SecurityPoolObservation) => Promise<boolean>, execution = { refresh: refreshSecurityPoolExecution, submit: submitCall }) {
+export async function executeSecurityPoolEarnings(wallet: Wallet, settings: OperatorSettings, state: RuntimeState, pool: RpcPool, target: SecurityPoolObservation, execution = { refresh: refreshSecurityPoolExecution, submit: submitCall }) {
 	if (!settings.securityPoolPolicy.allowFundedTakeovers || !settings.runtime.execute) throw new Error('Security pool automation is disabled')
 	if (state.pendingTransactions.length !== 0) throw new Error('Pending recovery blocks security pool earnings withdrawal')
 	const refresh = async () => {
 		const current = await execution.refresh(wallet, settings, state.securityPoolScopes, pool, target, undefined)
 		const observation = current.observation
-		if (!securityPoolEarningsCoverGas(observation, settings, await priceAllowed(observation))) throw new SecurityPoolOpportunityExpired('Security pool earnings do not cover claim gas and minimum profit')
+		if (!securityPoolEarningsCoverGas(observation, settings)) throw new SecurityPoolOpportunityExpired('Security pool earnings do not cover claim gas and minimum profit')
 		return observation
 	}
 	const current = await refresh()

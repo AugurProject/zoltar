@@ -975,7 +975,7 @@ test('rejects obsolete retirement overrides without completion evidence', () => 
 
 test('#1685 pending pledged retirement blocks completion until principal is recovered', () => {
 	const snapshot = drainedWalletSnapshotFixture()
-	const capital = { ...capitalFixture(snapshot), withdrawableAttoRep: 0n.toString(), feesAttoEth: 0n.toString(), feesAttoRep: 0n.toString(), retirementPending: true, retirementReady: false }
+	const capital = { ...capitalFixture(snapshot), withdrawableAttoRep: 0n.toString(), feesAttoEth: 0n.toString(), retirementPending: true, retirementReady: false }
 	snapshot.securityPoolCapital = [capital]
 	const parameters = { blockHash: hash(100), blockNumber: 100n, canonicalScanComplete: true, evaluations: [], retirement: request(), snapshot, state: initialDurableState(snapshot.chainId), v3: [] }
 	expect(assessRetirement(parameters).status).toBe('waiting')

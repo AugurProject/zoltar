@@ -565,7 +565,7 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 						await transact(encodeFunctionData({ abi: artifact.abi, functionName: 'replaceFeeStream', args: [b, BigInt(op.q), op.rate, op.end, op.ts] }))
 						return { reverted: undefined }
 					case 'sched':
-						await transact(encodeFunctionData({ abi: artifact.abi, functionName: 'scheduleFinality', args: [b, BigInt(op.q), op.finalAfter, op.ts] }))
+						await transact(encodeFunctionData({ abi: artifact.abi, functionName: 'scheduleFinality', args: [b, BigInt(op.q), op.finalAfter, op.ts, 0n] }))
 						return { reverted: undefined }
 					case 'freeze':
 						await transact(encodeFunctionData({ abi: artifact.abi, functionName: 'freezeMatured', args: [b, op.ts] }))

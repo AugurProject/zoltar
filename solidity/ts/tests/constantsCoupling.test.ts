@@ -2,13 +2,7 @@ import { beforeAll, describe, expect, test } from 'bun:test'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { encodeDeployData, type Address } from '@zoltar/core-shared/evm/ethereum'
-import {
-	test_ConstantsCouplingHarness_ConstantsCouplingHarness as harnessArtifact,
-	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
-	statoblast_SecurityPoolPurchase_SecurityPoolPurchase as purchaseArtifact,
-	statoblast_SecurityPoolResolutionPremiumBook_SecurityPoolResolutionPremiumBook as premiumArtifact,
-	statoblast_SecurityPoolModuleDeployers_SecurityPoolSettlementBookDeployer as bookDeployerArtifact,
-} from '../types/contractArtifact'
+import { test_ConstantsCouplingHarness_ConstantsCouplingHarness as harnessArtifact, statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact, statoblast_SecurityPoolModuleDeployers_SecurityPoolSettlementBookDeployer as bookDeployerArtifact } from '../types/contractArtifact'
 import { deployContract } from '../testSupport/deployContract'
 import { useIsolatedAnvilNode } from '../testSupport/simulator/useIsolatedAnvilNode'
 import { createWriteClient, type WriteClient } from '../testSupport/simulator/utils/clients'
@@ -39,16 +33,12 @@ describe('protocol constant coupling', () => {
 		return address
 	}
 
-	test('the fork response, premium window, payout split, fee-end depth and clone layout stay coupled', async () => {
+	test('the fork response, payout split, fee-end depth and clone layout stay coupled', async () => {
 		const harness = await deployContract(client, encodeDeployData({ abi: harnessArtifact.abi, bytecode: `0x${harnessArtifact.evm.bytecode.object}` }))
 		const constants = await client.readContract({ abi: harnessArtifact.abi, address: harness, functionName: 'coupling' })
 		const book = await installRuntime(bookArtifact, '0x0000000000000000000000000000000000c01001')
-		const purchase = await installRuntime(purchaseArtifact, '0x0000000000000000000000000000000000c01002')
-		const premium = await installRuntime(premiumArtifact, '0x0000000000000000000000000000000000c01003')
 		const bookDeployer = await installRuntime(bookDeployerArtifact, '0x0000000000000000000000000000000000c01004')
 		const feeEndLimit = await client.readContract({ abi: bookArtifact.abi, address: book, functionName: 'FEE_END_LIMIT' })
-		const resolutionWindow = await client.readContract({ abi: purchaseArtifact.abi, address: purchase, functionName: 'RESOLUTION_WINDOW' })
-		const maximumReportingWindow = await client.readContract({ abi: premiumArtifact.abi, address: premium, functionName: 'MAXIMUM_REPORTING_WINDOW' })
 		const feeEndGranularity = await client.readContract({ abi: bookDeployerArtifact.abi, address: bookDeployer, functionName: 'FEE_END_GRANULARITY' })
 
 		// One three-day response period: game activation and fixed-outcome inherited finality.
@@ -56,11 +46,7 @@ describe('protocol constant coupling', () => {
 		expect(constants.activationDelay).toBe(constants.forkResponseDelay)
 		// A child universe cannot fork again before inherited outcomes finalize.
 		expect(constants.forkResponseTime).toBeGreaterThan(constants.forkResponseDelay)
-		// The premium is paid and streamed over the same window: activation delay plus escalation length.
 		expect(constants.escalationTimeLength).toBe(7n * WEEK)
-		expect(constants.resolutionPremiumWindow).toBe(constants.forkResponseDelay + constants.escalationTimeLength)
-		expect(resolutionWindow).toBe(constants.resolutionPremiumWindow)
-		expect(BigInt(maximumReportingWindow)).toBe(constants.resolutionPremiumWindow)
 		// Reward and burn split binding capital; after an own-question fork the child escrow (2N − T/d)
 		// covers winners (N + reward) only when the minimum burn divisor is large enough.
 		expect(constants.rewardNumerator + constants.burnNumerator).toBe(constants.payoutDenominator)

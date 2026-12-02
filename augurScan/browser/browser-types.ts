@@ -168,7 +168,6 @@ export interface RichListRecord {
 		commitmentAttoEth: string | null
 		healthFactorBps: string | null
 		unclaimedFeesAttoEth: string | null
-		unclaimedFeesAttoRep: string | null
 		collateral: { address?: string; symbol: string; decimals: number } | null
 		blockNumber: string
 	}>

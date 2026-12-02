@@ -33,12 +33,14 @@ export async function discoverSecurityPoolEventDependencies(emitter: ContractMet
 		const capital = address(await call(securityPool, 'securityPool', 'capitalLedger', [universe]))
 		if (capital === zeroAddress || address(await call(capital, 'securityPoolCapitalLedger', 'securityPool')) !== securityPool || (await call(capital, 'securityPoolCapitalLedger', 'universeId')) !== universe) throw new Error('Security pool capital binding mismatch')
 		if (decoded.name === 'UniversePrepared' && address(decoded.arguments?.['capitalLedger']) !== capital) throw new Error('Security pool capital event mismatch')
-		// The ledger holds the tokens; its commitment index and fee streams only account for them and emit nothing.
+		// The ledger holds the tokens; its commitment index and its purchase and resolution fee streams only account for them and emit nothing.
 		const index = address(await call(capital, 'securityPoolCapitalLedger', 'commitmentIndex'))
 		if (index === zeroAddress || address(await call(index, 'securityPoolCommitmentIndex', 'capitalLedger')) !== capital) throw new Error('Security pool capital commitment index binding mismatch')
 		const streams = address(await call(capital, 'securityPoolCapitalLedger', 'feeStreams'))
 		if (streams === zeroAddress || address(await call(streams, 'securityPoolCapitalFeeStreams', 'capitalLedger')) !== capital) throw new Error('Security pool capital fee streams binding mismatch')
-		return [component('capitalLedger', capital), component('commitmentIndex', index), component('feeStreams', streams)]
+		const resolutionStreams = address(await call(capital, 'securityPoolCapitalLedger', 'resolutionFeeStreams'))
+		if (resolutionStreams === zeroAddress || resolutionStreams === streams || address(await call(resolutionStreams, 'securityPoolCapitalFeeStreams', 'capitalLedger')) !== capital) throw new Error('Security pool capital resolution fee streams binding mismatch')
+		return [component('capitalLedger', capital), component('commitmentIndex', index), component('feeStreams', streams), component('resolutionFeeStreams', resolutionStreams)]
 	}
 	const discoverServices = async (securityPool: Address) => {
 		const services = address(await call(securityPool, 'securityPool', 'services'))

@@ -79,8 +79,12 @@ export async function repairAuctionTerms(context: RepairAuction) {
 	return { collateralPerLot, lotCount, repPerLot, minimumRepPerLot, grid }
 }
 
-/** Keeps fee-bearing demand divisible without relying on the old one-ETH lots. */
-export async function prepareKeeperCollateralRepairAuction(fixture: ReturnType<typeof useSecurityPoolFixture>) {
+/**
+ * Keeps fee-bearing demand divisible without relying on the old one-ETH lots. With `feeBearingQuestion`, the source
+ * also funds the fixture's second question before the fork, so the child inherits its holding-fee stream: the fork
+ * question itself resolves at the fork and pays no fee in the child.
+ */
+export async function prepareKeeperCollateralRepairAuction(fixture: ReturnType<typeof useSecurityPoolFixture>, { feeBearingQuestion = false } = {}) {
 	// An exact fee denominator makes the integer-per-second holding fee
 	// divisible by eight at any whole basis-point rate, preserving that divisor at a fork.
 	const quantum = 365n * DAY * 10_000n * 8n
@@ -89,7 +93,9 @@ export async function prepareKeeperCollateralRepairAuction(fixture: ReturnType<t
 		mint: async (amount = 10n * unit, question, options) => {
 			const principal = amount - (amount % quantum)
 			expect(principal).toBeGreaterThan(0n)
-			return await fixture.mint(principal, question, options)
+			const hash = await fixture.mint(principal, question, options)
+			if (feeBearingQuestion) await fixture.mint(principal, fixture.secondQuestionId, options)
+			return hash
 		},
 	})
 }
