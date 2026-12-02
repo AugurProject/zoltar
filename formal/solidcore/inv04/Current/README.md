@@ -168,6 +168,11 @@ live question inclusion, the zero-supply condition and the exact
 source budget bound. A successful fee call supplies
 `rem ≤ cash * S` through checked `_netCash`.
 
+The [holding-index proof](../HoldingIndex/README.md) derives the indexed
+debit from the live slices over modeled histories of index writes and
+funded clock advances. It uses this equality for both required-cash
+queries after a checkpoint.
+
 The other correspondence assumptions remain: new IDs start with
 fresh storage, the canonical authority is the only writer, and the
 ordinary repair deficit is computed and applied to the same book
