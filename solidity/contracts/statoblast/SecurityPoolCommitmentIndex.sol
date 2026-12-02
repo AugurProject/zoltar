@@ -5,7 +5,7 @@ import { CheckedCast } from '../CheckedCast.sol';
 
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { SecurityPoolCommitmentTree } from './SecurityPoolCommitmentTree.sol';
-import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
+import { SecurityPoolCapitalModule } from './SecurityPoolCapitalModule.sol';
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 
 /// @dev Commitment that `rep` backs at price `divisor`, or equivalently the
@@ -41,7 +41,7 @@ function requiredRepOf(uint256 commitment, uint256 price, uint256 multiplier, ui
 /// Batch zero holds active positions. The current retirement cohort is closed to
 /// new requests, which enter the next cohort. A reservation tracks the reduction
 /// requested when a position retires to its remaining commitment target.
-contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
+contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree, SecurityPoolCapitalModule {
 	address private immutable initializer = msg.sender;
 	uint96 public lastPositionId;
 	uint96 public currentBatch;
@@ -97,21 +97,12 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		uint256 releasedRep;
 	}
 
-	/// @dev The capital ledger authorizes mutations and holds tokens; this contract only accounts for them.
-	function capitalLedger() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress();
-	}
 	/// @dev The deployer initializes each fresh clone once, in the transaction that creates it,
 	/// so every later capital-ledger call sees an initialized clone.
 	function initialize() external {
 		require(msg.sender == initializer, 'Only commitment deployer');
 		require(capitalLedger() != address(0), 'Invalid commitment authority');
 		nextBatch = 1;
-	}
-
-	modifier onlyCapitalLedger() {
-		require(msg.sender == capitalLedger(), 'Only capital ledger');
-		_;
 	}
 
 	modifier operational() {
