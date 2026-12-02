@@ -174,7 +174,7 @@ describe('trading against authoritative Zoltar contracts', () => {
 		const [longCost] = await fixture.client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'quoteExactOutput', args: [true, exitAmount] })
 		const refundRecipient = addressString(TEST_ADDRESSES[2])
 		const refundBefore = await shareBalance(refundRecipient, 1n)
-		const exitData = (minimumEth: bigint) => encodeReceiveRequest([3, 0, native().questionLedger, pair, 1, exitAmount, entry.result.totalLongShares, minimumEth, account, refundRecipient, deadline, 0n])
+		const exitData = (minimumEth: bigint) => encodeReceiveRequest([3, 0, native().questionLedger, pair, 1, exitAmount, entry.result.totalLongShares, minimumEth, account, refundRecipient, deadline])
 		const balancesBeforeSlippage = await Promise.all([shareBalance(account, 0n), shareBalance(account, 1n), shareBalance(account, 2n)])
 		await expect(fixture.client.writeContract({ abi: shareTokenAbi, address: shareTokenAddress, functionName: 'safeBatchTransferFrom', args: [account, router, [ids[0], ids[1]], [exitAmount, entry.result.totalLongShares], exitData(exactExitEth + 1n)] })).rejects.toThrow()
 		expect(await Promise.all([shareBalance(account, 0n), shareBalance(account, 1n), shareBalance(account, 2n)])).toEqual(balancesBeforeSlippage)

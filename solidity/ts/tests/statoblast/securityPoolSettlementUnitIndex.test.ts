@@ -14,7 +14,7 @@ describe('Statoblast: settlement cash per claim unit', () => {
 	let client: WriteClient
 	let address: Address
 	const target = () => ({ abi: artifact.abi, address })
-	const mint = (question: bigint, cash: bigint) => writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [1n, question, cash, 1] }))
+	const mint = (question: bigint, cash: bigint) => writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mint', args: [1n, question, cash, 1] }))
 	const redeem = (question: bigint, shares: bigint) => writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'redeem', args: [1n, question, shares, 1] }))
 	const totals = () => client.readContract({ ...target(), functionName: 'totals', args: [1n] })
 	beforeAll(async () => {
@@ -25,7 +25,7 @@ describe('Statoblast: settlement cash per claim unit', () => {
 		address = receipt.contractAddress
 		await createBookWithFees(client, address, 0)
 		for (let question = 1n; question <= 20n; question++) {
-			await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [1n, question, 10n, 0] }))
+			await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mint', args: [1n, question, 10n, 0] }))
 			await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [1n, question, 9n * scale, 1, 0] }))
 		}
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'freezeMatured', args: [1n, 1] }))
@@ -76,19 +76,19 @@ describe('Statoblast: settlement cash per claim unit', () => {
 	})
 	test('fork cash targets preserve the source value and an earlier impairment', async () => {
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'sealForFork', args: [1n, 1] }))
-		await createChildBookWithSourceFees(client, address, 1n, 2n, 0n)
+		await createChildBookWithSourceFees(client, address, 1n, 2n)
 		expect(await client.readContract({ ...target(), functionName: 'quoteMint', args: [2n, 100n, 1n] })).toBe(1n)
-		await createChildBookWithSourceFees(client, address, 1n, 1n, 0n)
+		await createChildBookWithSourceFees(client, address, 1n, 1n)
 		await expect(client.readContract({ ...target(), functionName: 'quoteMint', args: [3n, 100n, 1n] })).rejects.toThrow('Settlement in runoff')
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'sealForFork', args: [3n, 1] }))
-		await createChildBookWithSourceFees(client, address, 3n, 1n, 0n)
+		await createChildBookWithSourceFees(client, address, 3n, 1n)
 		await expect(client.readContract({ ...target(), functionName: 'quoteMint', args: [4n, 100n, 1n] })).rejects.toThrow('Settlement in runoff')
 	})
 
 	test('redemptions keep pending fee cash out of the claim price', async () => {
 		await createBookWithFees(client, address, 0)
 		for (const question of [1n, 2n]) {
-			await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [2n, question, 100n, 0] }))
+			await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mint', args: [2n, question, 100n, 0] }))
 			await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [2n, question, 300_000_000n, 100, 0] }))
 		}
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'freezeMatured', args: [2n, 1] }))
@@ -115,10 +115,10 @@ describe('Statoblast: settlement cash per claim unit', () => {
 
 	test('an emptied indexed child accepts a fresh deposit without becoming underfunded', async () => {
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'sealForFork', args: [1n, 1] }))
-		await createChildBookWithSourceFees(client, address, 1n, 2n, 0n)
+		await createChildBookWithSourceFees(client, address, 1n, 2n)
 		for (let question = 1n; question <= 20n; question++) await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'redeem', args: [2n, question, 1n, 1] }))
 		expect((await client.readContract({ ...target(), functionName: 'totals', args: [2n] })).slice(0, 2)).toEqual([0n, 0n])
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [2n, 100n, 4n, 1] }))
+		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mint', args: [2n, 100n, 4n, 1] }))
 		const fundedAbi = parseAbi(['function isCashFunded(uint64 bookId) view returns(bool)'])
 		expect(await client.readContract({ abi: fundedAbi, address, functionName: 'isCashFunded', args: [2n] })).toBe(true)
 		expect(await client.readContract({ ...target(), functionName: 'quoteMint', args: [2n, 101n, 1n] })).toBe(1n)

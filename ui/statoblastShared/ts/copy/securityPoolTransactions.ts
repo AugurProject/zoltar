@@ -119,7 +119,7 @@ export const fork = {
 	choiceUnavailable: 'Fork choice is no longer available.',
 	prepareReview: 'Create this branch’s REP token and shared capital contracts when needed.',
 	startReview: 'Move shared REP to this branch and set up its repair auction.',
-	activateReview: 'Activate this branch’s collateral and REP claims and the positions that chose it.',
+	activateReview: 'Activate this branch’s collateral claims and the positions that chose it.',
 }
 
 export const invalidPoolUniverse = 'Enter a valid universe ID.'

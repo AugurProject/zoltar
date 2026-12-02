@@ -72,7 +72,7 @@ const eventDomains: Readonly<Record<string, EventDomainDefinition>> = {
 	// One settlement book contract serves a security pool; each universe owns one numbered book in it.
 	...definitions('risk', 'settlement-book', ['BookCreated', 'SettlementMinted', 'SettlementRedeemed', 'FinalityScheduled', 'FinalClaimsFrozen', 'FeeStreamReplaced', 'AggregateFeesAccrued'], ['bookId']),
 	...definitions('risk', 'security-pool-services', ['PremiumFunded', 'PremiumRecovered', 'UnusedServiceCashBurned'], ['universeId']),
-	...definitions('risk', 'security-pool-settlement', ['RecoveryRepPaid', 'RecoveryRepFunded', 'SettlementRepaired'], ['universeId']),
+	...definitions('risk', 'security-pool-settlement', ['SettlementRepaired'], ['universeId']),
 	...definitions('risk', 'settlement-book', ['SettlementBookRepaired'], ['bookId']),
 	// A report escrow completes one funded report for the shared feed that created it, so the event joins that feed's history.
 	...definitions('oracle', 'price-feed', ['ReportCompleted'], ['priceFeed']),

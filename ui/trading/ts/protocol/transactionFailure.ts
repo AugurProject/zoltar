@@ -6,7 +6,7 @@ export type TransactionFailureExplanation = Readonly<{ cause: string; nextStep: 
 
 type RevertExplanation = TransactionFailureExplanation & Readonly<{ reasons: readonly string[] }>
 
-const SLIPPAGE_REASONS = ['Minimum REP output', 'Minimum long shares', 'Maximum long shares', 'Minimum ETH output', 'Swap slippage', 'Liquidity slippage', 'Liquidity price slippage', 'Minimum liquidity', 'Refreshed estimate no longer satisfies']
+const SLIPPAGE_REASONS = ['Minimum long shares', 'Maximum long shares', 'Minimum ETH output', 'Swap slippage', 'Liquidity slippage', 'Liquidity price slippage', 'Minimum liquidity', 'Refreshed estimate no longer satisfies']
 
 // Contracts revert with plain strings (see solidity/contracts/trading and QuestionLedger); each group shares one explanation.
 const REVERT_EXPLANATIONS: readonly RevertExplanation[] = [

@@ -3,7 +3,7 @@ import { loadCentralSecurityPoolQuestion } from '@zoltar/ui-statoblast-shared/pr
 import { createMockLoaderClient } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
 import { centralSecurityPoolRead, owner, securityPool, capital, type CentralSecurityPoolMode } from '../features/security-pools/capitalFixture.js'
 
-test.each<CentralSecurityPoolMode>(['active', 'stale', 'runoff', 'sealed', 'disabled', 'frozen', 'basket'])('bound question previews use native fee time and central inherited supply while %s', async mode => {
+test.each<CentralSecurityPoolMode>(['active', 'stale', 'runoff', 'sealed', 'disabled', 'frozen'])('bound question previews use native fee time and central inherited supply while %s', async mode => {
 	const blocks: (bigint | undefined)[] = []
 	const client = createMockLoaderClient({
 		getBlock: async () => ({ timestamp: 5_000n }),
@@ -22,14 +22,13 @@ test.each<CentralSecurityPoolMode>(['active', 'stale', 'runoff', 'sealed', 'disa
 		securityPoolAddress: securityPool,
 		feePrincipalAttoEth: 100n,
 		settlementCollateralAttoEth: 60n,
-		settlementRecoveryAttoRep: mode === 'basket' ? 90n : 0n,
 		shareTokenSupplyAttoShares: 100n,
 		mintingCapacityAttoEth: 80n,
 		totalPoolHeldAttoRep: 300n,
 		totalUnderwritingLimitAttoEth: 200n,
 		feeEligibleUnderwritingLimitAttoEth: 120n,
 		lastFeeCheckpointNativeTime: 1000n,
-		linearFee: { rateAttoEthPerSecond: mode === 'active' || mode === 'basket' ? 2_000_000_000n : 0n, rateScale: 1_000_000_000n, endTime: 2000n },
+		linearFee: { rateAttoEthPerSecond: mode === 'active' ? 2_000_000_000n : 0n, rateScale: 1_000_000_000n, endTime: 2000n },
 		feeEndTimestamp: 2000n,
 	})
 	expect(blocks).toEqual([99n, 99n, 99n, 99n])

@@ -126,11 +126,6 @@ function createTradingSectionProps(overrides: Partial<TradingSectionProps> = {})
 			loading: false,
 			error: undefined,
 			pending: false,
-			pendingRecovery: false,
-			approvalActive: false,
-			recoveryApplicable: false,
-			recovery: { required: 0n, maximum: 0n, balance: 0n, allowance: 0n, token: undefined, spender: undefined },
-			approveRecovery: async () => undefined,
 			approve: async () => undefined,
 		},
 
@@ -317,35 +312,6 @@ void describe('TradingSection', () => {
 		expect(getTransactionButtonState(document.body, 'Redeem complete sets').disabled).toBe(false)
 	})
 
-	test.each([false, true])('recovery purchases show their REP contribution and separate approval (pending: %s)', async pending => {
-		const props = createTradingSectionProps()
-		const funding = props.collateralFunding
-		if (funding === undefined) throw new Error('Missing collateral funding fixture')
-		const rendered = await renderIntoDocument(
-			<TradingSection
-				{...props}
-				tradingForm={createTradingForm({ completeSetAmount: '1' })}
-				collateralFunding={{
-					...funding,
-					recoveryApplicable: true,
-					recovery: { required: 2n * 10n ** 18n, maximum: (2n * 10n ** 18n * 101n) / 100n + 1n, balance: 0n, allowance: 0n, token: zeroAddress, spender: zeroAddress },
-					pendingRecovery: pending,
-					approvalActive: pending,
-					reason: pending ? 'Wait for the current approval to finish.' : 'Insufficient REP for the proportional recovery contribution.',
-				}}
-			/>,
-		)
-		cleanupRenderedComponent = rendered.cleanup
-		fireEvent.click(within(document.body).getByRole('tab', { name: 'Mint sets' }))
-		const form = within(document.body).getByRole('tabpanel')
-		expect(form.textContent).toContain('Recovery REP contribution')
-		expect(form.textContent).toContain('Your proportional contribution preserves existing holders')
-		expect(getExactValueTitles(form, '2 REP').length).toBeGreaterThan(0)
-		const approval = within(form).getByRole('button', { name: /REP/ })
-		expect(approval.textContent).toContain(pending ? 'Approving REP' : 'Approve')
-		expect(getTransactionButtonState(form, 'Mint complete sets').disabled).toBe(true)
-	})
-
 	test('the mint form labels stablecoin collateral and keeps its token precision', async () => {
 		const props = createTradingSectionProps()
 		const funding = props.collateralFunding
@@ -359,8 +325,7 @@ void describe('TradingSection', () => {
 		if (!(input instanceof HTMLInputElement)) throw new Error('Missing collateral input')
 		expect(input.value).toBe('1.234567')
 		expect(form.textContent).toContain('USDC')
-		expect(form.textContent).not.toContain('Recovery REP contribution')
-		expect(form.textContent).not.toContain('REP approval amount')
+		expect(form.textContent).not.toContain('REP')
 		expect(form.textContent).not.toContain('ETH to mint with')
 	})
 
@@ -374,13 +339,13 @@ void describe('TradingSection', () => {
 		})
 		const props = createTradingSectionProps({ selectedPool, onCreateCompleteSet, tradingForm: createTradingForm({ completeSetAmount: '0.1' }) })
 		const funding = props.collateralFunding
-		if (funding?.recovery === undefined) throw new Error('Missing collateral funding fixture')
+		if (funding === undefined) throw new Error('Missing collateral funding fixture')
 		const rendered = await renderIntoDocument(
 			<TradingSection
 				{...props}
 				collateralFunding={{
 					...funding,
-					mintQuote: { amount: 10n ** 17n, fee: 10n ** 16n, shares: 10n ** 17n, capacity: 10n ** 18n, maximumFee: 2n * 10n ** 16n, minimumShares: 10n ** 17n, recovery: funding.recovery },
+					mintQuote: { amount: 10n ** 17n, fee: 10n ** 16n, shares: 10n ** 17n, capacity: 10n ** 18n, maximumFee: 2n * 10n ** 16n, minimumShares: 10n ** 17n },
 				}}
 			/>,
 		)
@@ -865,7 +830,7 @@ void describe('TradingSection', () => {
 		const renderedComponent = await renderIntoDocument(
 			<TradingSection
 				{...createTradingSectionProps({
-					selectedPool: createSelectedPool({ questionOutcome: 'yes', settlementCollateralAttoEth: 6n * 10n ** 18n, settlementRecoveryAttoRep: 8n * 10n ** 18n, shareTokenSupplyAttoShares: 4n * 10n ** 18n }),
+					selectedPool: createSelectedPool({ questionOutcome: 'yes', settlementCollateralAttoEth: 6n * 10n ** 18n, shareTokenSupplyAttoShares: 4n * 10n ** 18n }),
 					onRedeemShares: redeem,
 				})}
 			/>,
@@ -882,12 +847,11 @@ void describe('TradingSection', () => {
 		const panelQueries = within(form)
 		const sharesMetric = panelQueries.getByText('Winning Yes shares').parentElement
 		const payoutMetric = panelQueries.getByText('Expected collateral payout').parentElement
-		const repMetric = panelQueries.getByText('Expected REP payout').parentElement
-		if (sharesMetric === null || payoutMetric === null || repMetric === null) throw new Error('Expected resolved-share redemption metrics')
+		if (sharesMetric === null || payoutMetric === null) throw new Error('Expected resolved-share redemption metrics')
 		expect(getExactValueTitles(sharesMetric, '3')).toHaveLength(1)
-		// 3 winning shares of a 4-share supply backed by 6 WETH and 8 recovery REP.
+		// 3 winning shares of a 4-share supply backed by 6 WETH; claims pay collateral only.
 		expect(getExactValueTitles(payoutMetric, '4.5')).toHaveLength(1)
-		expect(getExactValueTitles(repMetric, '6 REP')).toHaveLength(1)
+		expect(form.textContent).not.toContain('REP')
 		await act(() => {
 			fireEvent.click(panelQueries.getByRole('button', { name: 'Redeem winning shares' }))
 		})
@@ -957,7 +921,7 @@ void describe('TradingSection', () => {
 	})
 
 	void test('shows the redeemable complete sets and their ETH value in the redeem form', async () => {
-		const renderedComponent = await renderIntoDocument(<TradingSection {...createTradingSectionProps({ selectedPool: createSelectedPool({ settlementCollateralAttoEth: 3n * 10n ** 18n, settlementRecoveryAttoRep: 8n * 10n ** 18n, shareTokenSupplyAttoShares: 4n * 10n ** 18n }) })} />)
+		const renderedComponent = await renderIntoDocument(<TradingSection {...createTradingSectionProps({ selectedPool: createSelectedPool({ settlementCollateralAttoEth: 3n * 10n ** 18n, shareTokenSupplyAttoShares: 4n * 10n ** 18n }) })} />)
 		cleanupRenderedComponent = renderedComponent.cleanup
 
 		const documentQueries = within(document.body)
@@ -968,12 +932,10 @@ void describe('TradingSection', () => {
 		const panelQueries = within(documentQueries.getByRole('tabpanel', { name: 'Redeem sets' }))
 		const setsMetric = panelQueries.getByText('Redeemable complete sets').parentElement
 		const ethMetric = panelQueries.getByText('Available to redeem').parentElement
-		const repMetric = panelQueries.getByText('REP available to redeem').parentElement
-		if (setsMetric === null || ethMetric === null || repMetric === null) throw new Error('Expected complete-set redemption metrics')
+		if (setsMetric === null || ethMetric === null) throw new Error('Expected complete-set redemption metrics')
 		expect(getExactValueTitles(setsMetric, '2 sets')).toHaveLength(1)
 		expect(getExactValueTitles(ethMetric, '1.5 WETH')).toHaveLength(1)
-		// 2 of a 4-set supply recover half of the 8 REP.
-		expect(getExactValueTitles(repMetric, '4 REP')).toHaveLength(1)
+		expect(panelQueries.queryByText('REP available to redeem')).toBeNull()
 	})
 
 	void test('keeps minting visible with a reason after the question finalizes', async () => {

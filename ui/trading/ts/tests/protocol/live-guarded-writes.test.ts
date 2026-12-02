@@ -86,7 +86,6 @@ describe('live guarded transaction writes', () => {
 		const quote = await simulateExit(client, configuration, market, account, 'YES', 10n, 7n, 500n)
 		expect(quote.maximumLongShares).toBe(12n)
 		expect(quote.minimumEth).toBe(9n)
-		expect(quote.minimumAttoRep).toBe(0n)
 		expect(await submitFreshExit(client, configuration, account, quote, async write => await write())).toBe(transactionHash)
 		expect(shareCalls).toHaveLength(3)
 		expect(shareCalls[1]).toBe(shareCalls[0])
@@ -95,7 +94,7 @@ describe('live guarded transaction writes', () => {
 		if (firstTransfer === undefined) throw new Error('Missing first transfer')
 		const decodedTransfer = decodeFunctionData({ abi: shareTokenAbi, data: firstTransfer })
 		if (decodedTransfer.args === undefined) throw new Error('Missing share transfer arguments')
-		expect(decodedTransfer.args[4]).toBe(encodeAbiParameters([receiveRequestParameter], [[3, 0, pool, pair, 1, 10n, quote.maximumLongShares, quote.minimumEth, account, account, quote.deadline, quote.minimumAttoRep]]))
+		expect(decodedTransfer.args[4]).toBe(encodeAbiParameters([receiveRequestParameter], [[3, 0, pool, pair, 1, 10n, quote.maximumLongShares, quote.minimumEth, account, account, quote.deadline]]))
 		longBalance = 13n
 		const largerApprovedQuote = await simulateExit(client, configuration, market, account, 'YES', 10n, 7n, 500n)
 		expect(largerApprovedQuote.maximumLongShares).toBe(13n)

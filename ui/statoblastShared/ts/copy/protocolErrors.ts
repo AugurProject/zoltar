@@ -59,8 +59,6 @@ export const questionErrors = {
 }
 
 export const shareErrors = {
-	invalidRecoveryAmount: 'Enter a valid amount of REP for recovery.',
-	recoveryFundsUnavailable: 'Recovery REP funding is unavailable.',
 	mintCapacityBlock: 'Mint capacity requires a mined block.',
 	balancesResponse: 'Could not read the share balances.',
 	mintPoolUnverified: 'Could not verify how this market’s security pool was created.',
@@ -68,7 +66,6 @@ export const shareErrors = {
 	mintingClosed: 'Minting closed when the question ended.',
 	purchaseQuote: 'Could not read the REP purchase quote.',
 	mintBalance: 'Insufficient collateral for minting and purchase fees.',
-	recoveryQuoteChanged: 'Recovery REP quote changed. Review the amount again.',
 	mintReviewBlock: 'Mint review requires a mined block.',
 }
 

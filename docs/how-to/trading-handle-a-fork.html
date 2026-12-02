@@ -38,7 +38,7 @@
 					<li><strong>Multiple children.</strong> Each must already have a canonical question ledger. Migrate to each missing ledger in its own call. A token locked by an earlier migration can still migrate to a new child.</li>
 				</ul>
 				<p>To migrate directly, call <code>ShareToken.migrate(fromId, targetOutcomeIndexes)</code> for each source token ID with strictly increasing target outcome indexes.</p>
-				<p>A child can open a trading pool only if its question ledger returns to <code>Operational</code> before question end. To recover collateral without trading, follow <a href="./trading-handle-resolution.html">Handle resolution</a>. An eligible complete set or winning share can pay ETH and REP together or REP alone, without a trading pool or auction bid.</p>
+				<p>A child can open a trading pool only if its question ledger returns to <code>Operational</code> before question end. To recover collateral without trading, follow <a href="./trading-handle-resolution.html">Handle resolution</a>. An eligible complete set or winning share pays the market’s collateral without a trading pool or auction bid; see that guide for how each is paid in a WETH-backed market.</p>
 				<p><a href="../explanation/trading/forks-and-resolution.html">Forks and resolution</a> explains why the trading pool behaves this way.</p>
 			</section>
 		</main>

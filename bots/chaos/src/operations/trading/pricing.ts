@@ -73,8 +73,8 @@ export function proportionalLiquidity(pair: PairSnapshot, maxYes: bigint, maxNo:
 
 export function minimumPositivePayoutShares(pool: PoolSnapshot) {
 	const supply = amount(pool.shareTokenSupplyAttoShares)
-	const backing = [amount(pool.projectedSettlementCollateralAttoEth), amount(pool.projectedSettlementRecoveryAttoRep)].filter(value => value > 0n)
-	return supply <= 0n || backing.length === 0 ? undefined : minimumOf(backing.map(value => ceilDiv(supply, value)))
+	const collateral = amount(pool.projectedSettlementCollateralAttoEth)
+	return supply <= 0n || collateral <= 0n ? undefined : ceilDiv(supply, collateral)
 }
 
 export const minimumOf = (values: readonly bigint[]) => values.reduce((minimum, value) => (value < minimum ? value : minimum))

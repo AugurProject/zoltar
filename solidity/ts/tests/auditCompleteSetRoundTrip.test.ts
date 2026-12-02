@@ -15,7 +15,7 @@ const root = 1n
 const child = 2n
 const hour = 3_600
 const actorQuestion = 2n
-const expectedMintReverts = ['Insufficient outcome shares', 'Settlement purchase below unit precision', 'Settlement units too large', 'Settlement cash too large', 'Settlement principal too large', 'Principal above precision bound', 'Recovery REP too large']
+const expectedMintReverts = ['Insufficient outcome shares', 'Settlement purchase below unit precision', 'Settlement units too large', 'Settlement cash too large', 'Settlement principal too large', 'Principal above precision bound']
 
 const makeRandom = (seed: number) => {
 	let state = BigInt(seed) * 0x9e3779b97f4a7c15n + 1n
@@ -37,11 +37,11 @@ describe('Statoblast: complete-set round trips never return more than deposited 
 	let address: Address
 	const target = () => ({ abi: artifact.abi, address })
 	const tryMint = async (book: bigint, question: bigint, cash: bigint, timestamp = hour) => {
-		const request = { ...target(), functionName: 'mintWithRecoveryRep' as const, args: [book, question, cash, timestamp] as const }
+		const request = { ...target(), functionName: 'mint' as const, args: [book, question, cash, timestamp] as const }
 		try {
 			const { result } = await client.simulateContract(request)
 			await writeContractAndWait(client, () => client.writeContract(request))
-			return result[0]
+			return result
 		} catch (error) {
 			// Too small to mint an attoshare, or past a precision bound: the actor deposits nothing.
 			if (error instanceof Error && expectedMintReverts.some(reason => error.message.includes(reason))) return undefined

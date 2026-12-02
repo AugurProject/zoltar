@@ -51,7 +51,6 @@ const tradingLegs = (sql: SQL, filter: TradingLegFilter) => {
 		), raw_pool_events AS (
 			SELECT market.pair_address AS standalone_pair_address, market.pool_address, market.share_token_address, market.universe_id, log.block_hash, log.tx_hash, log.block_number, log.log_index,
 				EXTRACT(EPOCH FROM block.timestamp)::bigint AS timestamp_seconds, log.event_name, payout.recipient AS payout_recipient, payout.pair_address AS payout_pair_address, payout.event_name AS payout_event_name, payout.log_index AS payout_log_index, funding.mint_log_index,
-				recovery.amount AS recovery_rep,
 				COALESCE(router.address = lower(funding.arguments->>'recipient') AND action.function_name IN ('enterPosition', 'initializeWithEth', 'createPairAndInitializeWithEth', 'addLiquidityWithEth'), false)
 					OR (funding.mint_log_index IS NOT NULL AND EXISTS (
 						SELECT 1 FROM logs deposit
@@ -75,7 +74,7 @@ const tradingLegs = (sql: SQL, filter: TradingLegFilter) => {
 							AND lower(withdrawal.arguments->>'src') = lower(log.arguments->>'redeemer')
 							AND withdrawal.arguments->>'wad' = log.arguments->>'settlementCollateralRedeemedAttoEth'
 					) AS native_collateral,
-				CASE WHEN (tx.to_address = funding.emitter_address AND action.function_name IN ('createCompleteSet', 'createCompleteSetWithRecoveryRep'))
+				CASE WHEN (tx.to_address = funding.emitter_address AND action.function_name = 'createCompleteSet')
 					OR (router.address = lower(funding.arguments->>'recipient') AND action.function_name IN ('enterPosition', 'enterPositionWithCollateral', 'initializeWithEth', 'initializeWithCollateral',
 						'createPairAndInitializeWithEth', 'createPairAndInitializeWithCollateral', 'addLiquidityWithEth', 'addLiquidityWithCollateral')) THEN tx.from_address END AS payer,
 				lower(COALESCE(funding.arguments->>'recipient', log.arguments->>'creator', log.arguments->>'redeemer')) AS actor,
@@ -135,26 +134,6 @@ const tradingLegs = (sql: SQL, filter: TradingLegFilter) => {
 					)
 				ORDER BY exit.log_index LIMIT 1
 			) payout ON log.event_name = 'CompleteSetRedeemed'
-			LEFT JOIN LATERAL (
-				-- Settlement pays recovery REP after the ledger burns the shares and before the ledger records redemption.
-				SELECT paid.arguments->>'amountAttoRep' AS amount
-				FROM logs paid
-				JOIN contracts settlement ON settlement.chain_id = paid.chain_id AND settlement.address = paid.emitter_address
-					AND settlement.canonical AND settlement.kind = 'securityPoolSettlement'
-				WHERE paid.chain_id = log.chain_id AND paid.block_hash = log.block_hash AND paid.tx_hash = log.tx_hash
-					AND paid.canonical AND paid.event_name = 'RecoveryRepPaid' AND paid.log_index < log.log_index
-					AND paid.arguments->>'universeId' = market.universe_id::text AND paid.arguments->>'questionId' = pool.question_id::text
-					AND lower(paid.arguments->>'recipient') = lower(log.arguments->>'redeemer')
-					AND paid.log_index > (
-						SELECT max(burn.log_index) FROM logs burn
-						WHERE burn.chain_id = log.chain_id AND burn.block_hash = log.block_hash AND burn.tx_hash = log.tx_hash
-							AND burn.emitter_address = market.share_token_address AND burn.canonical AND burn.log_index < log.log_index
-							AND burn.event_name IN ('TransferSingle', 'TransferBatch')
-							AND lower(burn.arguments->>'from') = lower(log.arguments->>'redeemer')
-							AND lower(burn.arguments->>'to') = '0x0000000000000000000000000000000000000000'
-					)
-				ORDER BY paid.log_index DESC LIMIT 1
-			) recovery ON log.event_name IN ('CompleteSetRedeemed', 'SharesRedeemed')
 		), pool_events AS (
 			SELECT event.*, lag(log_index) OVER pool_event_order AS previous_pool_log_index,
 				lead(log_index) OVER pool_event_order AS next_pool_log_index,
@@ -253,7 +232,7 @@ const tradingLegs = (sql: SQL, filter: TradingLegFilter) => {
 			END AS shares,
 			CASE WHEN event_name = 'CompleteSetCreated' THEN eth ELSE 0 END AS eth_in,
 			CASE WHEN event_name = 'CompleteSetCreated' THEN 0 ELSE eth END AS eth_out,
-			companion_log_index, recovery_rep, native_collateral
+			companion_log_index, native_collateral
 		FROM pool_legs
 		WHERE ${markets}::text IS NULL OR pair_address IN (SELECT pair_address FROM requested_pairs)
 		UNION ALL
@@ -262,7 +241,7 @@ const tradingLegs = (sql: SQL, filter: TradingLegFilter) => {
 			CASE WHEN pair_event.event_name <> 'Swap' THEN NULL WHEN pair_event.event_data->>'yesForNo' = 'true' THEN 'NO' ELSE 'YES' END AS side,
 			pair_event.recipient AS account, NULL::text AS payout_recipient, COALESCE(lp_funder.owner, pair_event.caller) AS input_owner, NULL::integer AS mint_log_index, NULL::text AS pool_actor,
 			(CASE WHEN pair_event.event_name = 'Swap' THEN pair_event.event_data->>'amountOut' ELSE pair_event.event_data->>'liquidity' END)::numeric AS shares,
-			NULL::numeric AS eth_in, NULL::numeric AS eth_out, NULL::integer AS companion_log_index, NULL::text AS recovery_rep, false AS native_collateral
+			NULL::numeric AS eth_in, NULL::numeric AS eth_out, NULL::integer AS companion_log_index, false AS native_collateral
 		FROM pair_events pair_event
 		LEFT JOIN LATERAL (
 			-- The permit router pulls LP and then burns it without another pair Transfer between those two logs.
@@ -313,7 +292,7 @@ export const tradingActivityRows = async (sql: SQL, query: TradingActivityQuery)
 	const { cursorBlock, cursorLog, cursorTx, queryLimit } = query
 	return await sql`
 		SELECT leg.block_hash, leg.tx_hash, leg.block_number::text, leg.log_index, leg.timestamp_seconds::text, leg.kind, leg.side, leg.account, leg.payout_recipient, CASE WHEN leg.eth_in > 0 THEN leg.input_owner END AS payer_address,
-			leg.shares::text, leg.eth_in::text AS eth_in_atto_eth, leg.eth_out::text AS eth_out_atto_eth, leg.recovery_rep AS recovery_rep_atto_rep, leg.native_collateral, network.explorer_base_url,
+			leg.shares::text, leg.eth_in::text AS eth_in_atto_eth, leg.eth_out::text AS eth_out_atto_eth, leg.native_collateral, network.explorer_base_url,
 			(SELECT state.read_result->'collateral' FROM entity_state_snapshots state
 			 JOIN amm_markets market ON market.chain_id = state.chain_id AND market.pool_address = state.entity_identity AND market.canonical
 			 WHERE state.chain_id = ${query.chainId} AND market.pair_address = leg.pair_address AND state.entity_type = 'pool' AND state.canonical AND state.read_status = 'success' AND state.block_number <= ${query.asOfBlock}

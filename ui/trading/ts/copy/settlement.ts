@@ -47,10 +47,6 @@ export function formatCompleteSetLimit(available: string, completeSets: string) 
 	return `Enter no more than ${available} (your ${completeSets}).`
 }
 
-export function formatSetQuantityLimit(completeSets: string) {
-	return `Enter no more than ${completeSets}.`
-}
-
 export function formatZeroShareBalance(outcome: 'INVALID' | 'YES' | 'NO') {
 	return `Your ${outcomeLabel(outcome)} balance is zero.`
 }
@@ -79,19 +75,15 @@ export function formatWinningRedemptionGuidance(outcome: 'INVALID' | 'YES' | 'NO
 export const settlementTransaction = 'Settlement transaction'
 export const transactionFailed = 'Settlement transaction failed.'
 export const estimateHeading = 'Redemption estimate'
-export { minimumReceived, recoveryRep, youReceiveEstimate as youReceive } from './tradeTicket.js'
+export { minimumReceived, youReceiveEstimate as youReceive } from './tradeTicket.js'
 export const redeemCompleteSetsAction = 'Redeem complete sets'
 
 export function migrationAction(count: number) {
 	return count === 0 ? 'Migrate shares' : `Migrate to ${count.toString()} child ${count === 1 ? 'universe' : 'universes'}`
 }
 
-export const zeroRedemptionReason = 'Complete-set redemption would return no collateral or REP.'
-export const completeSetsToRedeem = 'Complete sets to redeem'
-export const sets = 'sets'
+export const zeroRedemptionReason = 'Complete-set redemption would return no collateral.'
 
 export const estimateNote = `Estimate from the current collateral rate. ${recheckedBeforeWallet}`
-
-export const minimumRecoveryRep = 'Minimum recovery REP'
 
 export const refreshForkDetails = 'Refresh fork details'

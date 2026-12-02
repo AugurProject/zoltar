@@ -10,7 +10,6 @@ function revertError(reason: string) {
 describe('transaction failure explanations', () => {
 	test.each([
 		['Purchase fee exceeds budget', 'The purchase fee exceeded your funding budget.'],
-		['Minimum REP output', 'The price moved past your slippage limit.'],
 		['Exchange rate undefined', 'The amount is too small to trade.'],
 		['Minimum long shares', 'The price moved past your slippage limit.'],
 		['Liquidity price slippage', 'The price moved past your slippage limit.'],
@@ -44,7 +43,6 @@ describe('transaction failure explanations', () => {
 	test('refreshes only slippage failures, excluding wallet cancellations and RPC failures', () => {
 		expect(isSlippageFailure(revertError('Swap slippage'))).toBeTrue()
 		expect(isSlippageFailure(revertError('Purchase fee exceeds budget'))).toBeTrue()
-		expect(isSlippageFailure(revertError('Minimum REP output'))).toBeTrue()
 		expect(isSlippageFailure(new Error('Refreshed estimate no longer satisfies the approved maximum NO deposit'))).toBeTrue()
 		expect(isSlippageFailure(Object.assign(new Error('Swap slippage'), { code: 4001 }))).toBeFalse()
 		expect(isSlippageFailure(new Error('RPC timed out'))).toBeFalse()

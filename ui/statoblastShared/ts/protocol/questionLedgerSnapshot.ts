@@ -50,7 +50,6 @@ export async function loadQuestionLedgerDetails(client: ReadClient, questionLedg
 		hasEscalationGame: escalationGameAddress !== zeroAddress,
 		hasReachedNonDecision,
 		settlementCollateralAttoEth: central.settlementCollateralAttoEth,
-		settlementRecoveryAttoRep: central.settlementRecoveryAttoRep,
 		mintingCapacityAttoEth: escalationGameAddress === zeroAddress ? central.mintingCapacityAttoEth : 0n,
 		feeAccrualState: {
 			centralSettlement: true,

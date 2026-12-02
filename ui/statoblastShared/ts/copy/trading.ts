@@ -3,10 +3,9 @@ export const migrateShares = 'Migrate shares'
 export const mintCompleteSets = 'Mint complete sets'
 export const redeemCompleteSets = 'Redeem complete sets'
 export const estimatedRedemptionCollateral = 'Estimated collateral received'
-export const estimatedRedemptionRep = 'Estimated REP received'
 export const redemptionNeedsBlock = 'Couldn’t check the redemption at a confirmed block. Try again.'
 export const redemptionInsufficientShares = 'Your balance is too low for this redemption. Review the available shares and try again.'
-export const redemptionEstimate = (shares: string, collateral: string, rep: string) => `Redeem ${shares} for approximately ${collateral} and ${rep} in this universe.`
+export const redemptionEstimate = (shares: string, collateral: string) => `Redeem ${shares} for approximately ${collateral} in this universe.`
 export const childDeployed = 'Created'
 export const childNotDeployed = 'Not created yet'
 export const clear = 'Clear'
@@ -22,8 +21,6 @@ export const formatMalformedOutcomeLabel = (outcomeIndex: string) => `Malformed 
 export const selectAll = 'Select all'
 export const childTargetsLockedReason = 'Child universe targets unlock after this universe forks.'
 export const redeemCompleteSetsAmount = 'Complete sets to redeem'
-export const availableRecoveryRep = 'REP available to redeem'
-export const expectedRepPayout = 'Expected REP payout'
 export const redeemCompleteSetsFeeDetail = 'The security pool deducts accrued holding fees before redeeming, so you may receive slightly less collateral than shown. Max redeems every complete set you hold.'
 export const shareMigrationWalletRequiredReason = commonCopy.formatConnectWalletBefore('migrating shares')
 export const completeSetMintWalletRequiredReason = commonCopy.formatConnectWalletBefore('minting complete sets')

@@ -1,14 +1,14 @@
 import { bigintToSafeNumber } from '@zoltar/core-shared/evm/ethereum'
 import { collateralAsset, tokenFunded, formatCollateralAmount } from '../../protocol/collateral.js'
 import * as collateralCopy from '../../copy/collateral.js'
-import { estimateBudgetMint, estimateBudgetSpend, recoveryMintBlocker } from '../../protocol/minting.js'
+import { estimateBudgetMint, estimateBudgetSpend } from '../../protocol/minting.js'
 import { capSubmissionDeadline, submissionWindowBlocker } from '../../protocol/submissionWindow.js'
 import { largestExitForLongShares, quoteEnterPosition, quoteExitPosition, type EnterPositionQuote, type ExitPositionQuote } from '@zoltar/trading-shared/trading/positions'
 import { getAmountInputErrorMessage, validateAmountInput } from '@zoltar/ui-core-shared/forms/amountInput.js'
 import { createActionAvailability } from '@zoltar/ui-core-shared/transactions/actionAvailability.js'
 import { ETH_GAS_RESERVE_ATTO_ETH, getSpendableEthBalance } from '@zoltar/ui-core-shared/lib/ethGasReserve.js'
 import { formatTrimmedUnits } from '@zoltar/ui-core-shared/lib/formatters.js'
-import { attoSharesToCollateralAttoEth, attoSharesToRecoveryAttoRep, collateralAttoEthToAttoShares, formatOutcomeQuantity } from '../../lib/shareValue.js'
+import { attoSharesToCollateralAttoEth, collateralAttoEthToAttoShares, formatOutcomeQuantity } from '../../lib/shareValue.js'
 import type { TradeSettings } from '../../lib/tradeSettings.js'
 import type { LiveBalances, LiveMarket } from '../../protocol/live.js'
 import { maximumAfterSlippage, minimumAfterSlippage } from '../../protocol/tradeQuote.js'
@@ -58,9 +58,6 @@ type SellEstimate = Readonly<{
 	maximumLongShares: bigint
 	receiveAttoEth: bigint
 	minimumAttoEth: bigint
-	/** Recovery REP a fork-child pool pays beside collateral for the burned complete sets; zero elsewhere. */
-	receiveAttoRep: bigint
-	minimumAttoRep: bigint
 	impactBps: bigint
 }>
 
@@ -91,8 +88,7 @@ type EstimateResult = Readonly<{ estimate: TradeEstimate | undefined; problem: s
 
 function estimateBuy(market: LiveMarket, side: Side, payAttoEth: bigint, slippageBps: bigint): EstimateResult {
 	if (payAttoEth === 0n) return { estimate: undefined, problem: undefined }
-	const recoveryBlocker = recoveryMintBlocker(market)
-	if (recoveryBlocker !== undefined) return { estimate: undefined, problem: recoveryBlocker }
+	if (market.mintQuoteError !== undefined) return { estimate: undefined, problem: market.mintQuoteError }
 	const mintAmount = estimateBudgetMint(market, payAttoEth)
 	const completeSets = mintAmount === undefined ? undefined : collateralAttoEthToAttoShares(mintAmount, market)
 	if (completeSets === undefined || completeSets === 0n) return { estimate: undefined, problem: ticketCopy.amountTooSmall }
@@ -120,13 +116,12 @@ function estimateSell(market: LiveMarket, side: Side, requestedShares: bigint, s
 	if (completeSets === 0n) return { estimate: undefined, problem: ticketCopy.amountTooSmall }
 	const quote = quoteExitPosition(side, completeSets, market)
 	const receiveAttoEth = attoSharesToCollateralAttoEth(completeSets, market)
-	const receiveAttoRep = attoSharesToRecoveryAttoRep(completeSets, market)
-	// The router refuses a redemption that pays neither collateral nor REP.
-	if (receiveAttoEth === 0n && receiveAttoRep === 0n) return { estimate: undefined, problem: ticketCopy.amountTooSmall }
+	// The router refuses a redemption that pays no collateral.
+	if (receiveAttoEth === 0n) return { estimate: undefined, problem: ticketCopy.amountTooSmall }
 	const allowed = minimum(maximumAfterSlippage(quote.totalLongShares, slippageBps), requestedShares)
 	const maximumLongShares = longBalance === undefined ? allowed : minimum(allowed, longBalance)
 	return {
-		estimate: { kind: 'exit', side, requestedShares, quote, maximumLongShares, receiveAttoEth, minimumAttoEth: minimumAfterSlippage(receiveAttoEth, slippageBps), receiveAttoRep, minimumAttoRep: minimumAfterSlippage(receiveAttoRep, slippageBps), impactBps: sellImpactBps(side, quote, market) },
+		estimate: { kind: 'exit', side, requestedShares, quote, maximumLongShares, receiveAttoEth, minimumAttoEth: minimumAfterSlippage(receiveAttoEth, slippageBps), impactBps: sellImpactBps(side, quote, market) },
 		problem: undefined,
 	}
 }
@@ -248,7 +243,7 @@ function inputSizingMarket(market: LiveMarket): LiveMarket {
  */
 function buyShortcuts(loadedMarket: LiveMarket, side: Side, walletEthAttoEth: bigint | undefined, slippageBps: bigint) {
 	const market = inputSizingMarket(loadedMarket)
-	if (walletEthAttoEth === undefined || recoveryMintBlocker(market) !== undefined) return []
+	if (walletEthAttoEth === undefined || market.mintQuoteError !== undefined) return []
 	const budget = tokenFunded(market) ? walletEthAttoEth : getSpendableEthBalance(walletEthAttoEth)
 	const buyable = largestTradableBuy(market, side, largestBudgetWithinMintingCapacity(market, budget), slippageBps)
 	return [
@@ -472,7 +467,7 @@ export function tradeTicketModel(inputs: TradeTicketInputs) {
 export type TradeTicketModel = ReturnType<typeof tradeTicketModel>
 
 /** The authoritative simulation may price differently from the local estimate; beyond the slippage bound, stop and show the new price. */
-export function authoritativeQuoteMoved(estimate: TradeEstimate, authoritativeLongShares: bigint, authoritativeAttoEthOut?: bigint, authoritativeAttoRepOut?: bigint) {
+export function authoritativeQuoteMoved(estimate: TradeEstimate, authoritativeLongShares: bigint, authoritativeAttoEthOut?: bigint) {
 	if (estimate.kind === 'entry') return authoritativeLongShares < estimate.minimumLongShares
-	return authoritativeLongShares > estimate.maximumLongShares || (authoritativeAttoEthOut !== undefined && authoritativeAttoEthOut < estimate.minimumAttoEth) || (authoritativeAttoRepOut !== undefined && authoritativeAttoRepOut < estimate.minimumAttoRep)
+	return authoritativeLongShares > estimate.maximumLongShares || (authoritativeAttoEthOut !== undefined && authoritativeAttoEthOut < estimate.minimumAttoEth)
 }
