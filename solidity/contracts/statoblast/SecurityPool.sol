@@ -416,7 +416,6 @@ contract SecurityPool is ISecurityPoolSettlement {
 		require(pool.escalationGame().canTriggerOwnFork(), 'Reporter game cannot fork');
 		uint248 universeId = pool.universeId();
 		reporters.triggerFork(universeId, pool.questionId(), payer);
-		ISecurityPoolForkCoordinator(forkController).freeze(universeId);
 	}
 	function _createCapital(uint248 universeId) private returns (SecurityPoolCapitalLedger capital) {
 		capital = deployers.capital.create(capitalImplementation, universeId);

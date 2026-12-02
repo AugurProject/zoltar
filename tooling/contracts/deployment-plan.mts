@@ -31,32 +31,32 @@ const EXPECTED_RUNTIME_CODE_HASHES: Readonly<Record<string, Hash>> = {
 const EXPECTED_TRADING_RUNTIME_CODE_HASHES: Readonly<Record<BootstrapDescendantHashProfile, Readonly<Record<GenesisOutcome, Readonly<Record<string, Hash>>>>>> = {
 	sepolia: {
 		yes: {
-			tradingFactory: '0x10492cf7af0fe8bf17db9981843b41e2143585023d7b11d2d9b11fc8a9cac926',
-			tradingRouter: '0x1c63fdeb54b159f265b169dae6625f10c6ad8d105ab98eedab19a6a092dca20e',
+			tradingFactory: '0x1cb6a2a5dd5ca4ba3be4c784c511446d971969c26df49fb8887dbfb10e1b7dcb',
+			tradingRouter: '0x66a12b7a261a76a0e0374e50d67d704e5d76d03283295e1e8f666ce979c909bd',
 		},
 		no: {
-			tradingFactory: '0xcad21bcc8a54e665871a87465f768cf832aed62b49717e7bd10117a9500b3f27',
-			tradingRouter: '0xa5ac7bf095efcc3224f98b39566566555d3c36d11d29da2ed82c63cce7f88c0f',
+			tradingFactory: '0x4c6f6d80eaba67d751a2cd99b4b094c672260acc83e534b5aad2b908758273b4',
+			tradingRouter: '0x65578e9458cd9ce8af23e71f2925e5e3f024eb8d3769c89797e99debf0cedc88',
 		},
 	},
 	deterministic: {
 		yes: {
-			tradingFactory: '0xad0d85f48b2a86e5f1c02ebf0533e25792af2a975045ead8871a71db4d207968',
-			tradingRouter: '0x1f87a6a5158297fda10a3369ee064acb73162533ae9b549a724fe5563e4b7421',
+			tradingFactory: '0x3a2ab6111eed1c130efe9b48644089a48989ba8f16a53c58288e3185d6959591',
+			tradingRouter: '0x344ba279fc82e5129857ed5d35fdf5edad4965461858ec8d98d1d483735a86d0',
 		},
 		no: {
-			tradingFactory: '0x19828bec6a629f0274a605e528df667933caa9f00bc4aed9569c539c1b70e41b',
-			tradingRouter: '0xd64565f4ea6254046ee44e0e451438292269feffa0ed39f4cd5590f3dbe867cb',
+			tradingFactory: '0x00f71dd829deb57b4a9c240d2634c912ab88aca8124d8da3a19ea303486af27c',
+			tradingRouter: '0x36bb4e2ea0dd6134d927c1f691cf981d69111c2cf7e47b76bb3275953553c1bf',
 		},
 	},
 	mainnet: {
 		yes: {
-			tradingFactory: '0xa6a24e489497cef9bc9d7229d93e361ca27a207744cc0a45ae6425139af12577',
-			tradingRouter: '0x53810426503470373ae649d5abb8fc1803815d9e6d51e3f6991bd1b581ca1c02',
+			tradingFactory: '0x48f20a390a81db9c2ef34519c09b65f1a3f91296d747676bdf3e7a07fafac2c2',
+			tradingRouter: '0x48ca3e4d6fdd5049432ca735cf3d80189cdb6791c47b9a12d1774086fc89e602',
 		},
 		no: {
-			tradingFactory: '0x6e849226b77b9c2f7d2020a702e6e4d417033249c42c2b54b40433fcf4c8ccb1',
-			tradingRouter: '0x3add0dee80ee7dd15606d1108a544286b7903e0790286589978c064c6bcd3b14',
+			tradingFactory: '0xcbb0ca680e4f60734882eea947834d4f6ba3c0a627b1389bcaf213e861412f28',
+			tradingRouter: '0xad9b5ba3059eee5b7fe1b4a3058bfbc37bed544898e4a097a3410c889aaf6eb6',
 		},
 	},
 }
@@ -65,11 +65,11 @@ const EXPECTED_TRADING_RUNTIME_CODE_HASHES: Readonly<Record<BootstrapDescendantH
 const DETERMINISTIC_WETH_DEPENDENT_RUNTIME_CODE_HASHES: Readonly<Record<GenesisOutcome, Readonly<Record<string, Hash>>>> = {
 	yes: {
 		sharedPoolPriceFeedFactory: '0x0aa7330d0e18942115c84f4f88fd9d462108487ffc6ebbeab7d3c0b7ce9087bf',
-		securityPoolFactory: '0xb9f321ed6228af99e52ef8f7df8f1dc29a64fb89fd8243e655ce8d1a4c4c0e86',
+		securityPoolFactory: '0x960fc632ee6453ba891e4d6d9fa9f2c56f5bc16cfb741d6ff8c18008588edf61',
 	},
 	no: {
 		sharedPoolPriceFeedFactory: '0x0aa7330d0e18942115c84f4f88fd9d462108487ffc6ebbeab7d3c0b7ce9087bf',
-		securityPoolFactory: '0xed1737649d9b1bd44663d54e036b8ee8e1905b7e7b05e020e0878a194c16a35e',
+		securityPoolFactory: '0xc7ea0986c057c364649ad285543f31cd31be3a58f156ce300e13a2c405835fa0',
 	},
 }
 

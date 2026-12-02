@@ -47,6 +47,7 @@ contract EscalationGameProofTestQuestionLedger {
 	}
 
 	function resumeEscalationGameFromFork() external {
+		this.registerReporterGame(address(escalationGame));
 		escalationGame.resumeFromFork();
 	}
 
