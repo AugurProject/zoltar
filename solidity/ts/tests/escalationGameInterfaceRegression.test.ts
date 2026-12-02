@@ -138,10 +138,9 @@ test('EscalationGame storage layout matches the shared delegate accounting', () 
 			{ label: 'ordinarySettlementInitialized', slot: '239', offset: 0, type: 'bool' },
 			{ label: 'ordinarySettlementOutcome', slot: '239', offset: 1, type: 'enum BinaryOutcomes.BinaryOutcome' },
 			{ label: 'ordinaryWinningReserveAttoRep', slot: '240', offset: 0, type: 'uint256' },
-			{ label: 'burnedSurplusAttoRep', slot: '241', offset: 0, type: 'uint256' },
-			{ label: 'settlementForkThresholdAttoRep', slot: '242', offset: 0, type: 'uint256' },
-			{ label: 'cachedBindingCapitalAttoRep', slot: '243', offset: 0, type: 'uint256' },
-			{ label: 'cachedFinalityElapsed', slot: '244', offset: 0, type: 'uint256' },
+			{ label: 'settlementForkThresholdAttoRep', slot: '241', offset: 0, type: 'uint256' },
+			{ label: 'cachedBindingCapitalAttoRep', slot: '242', offset: 0, type: 'uint256' },
+			{ label: 'cachedFinalityElapsed', slot: '243', offset: 0, type: 'uint256' },
 		],
 	)
 

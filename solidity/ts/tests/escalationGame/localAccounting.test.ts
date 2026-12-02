@@ -59,7 +59,6 @@ describe('Escalation Game: local accounting', () => {
 		assert.strictEqual(await getEscrowedRepByVault(client, escalationGameAddress, yesReporter), 30n * reportBond)
 		assert.strictEqual(await getEscrowedRepByVault(client, escalationGameAddress, noReporter), 20n * reportBond)
 		assert.strictEqual(await getEscrowedRepByVault(client, escalationGameAddress, invalidReporter), 25n * reportBond)
-		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'burnedSurplusAttoRep' }), 20n * reportBond)
 		// The surplus is destroyed, and settlement records the fork threshold after that burn.
 		assert.strictEqual(await supply(), supplyBefore - 20n * reportBond)
 		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'settlementForkThresholdAttoRep' }), await client.readContract({ ...zoltar, functionName: 'getForkThresholdAttoRep', args: [universeId] }))

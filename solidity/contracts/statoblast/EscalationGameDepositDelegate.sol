@@ -187,6 +187,7 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		// Every caller previews this exact deposit earlier in the same call, which enforces the open
 		// game, its start bond, the room left and the tie trim. Indexing outcomeState panics for None.
 		require(outcomeState[uint8(outcome)].balanceAttoRep < nonDecisionThresholdAttoRep, 'Outcome full');
+		uint256 minimumBefore = _minimumOutcomeBalance();
 		parentDepositIndex = _appendDeposit(depositor, outcome, amountAttoRep, expectedCumulativeRepAmountAttoRep);
 		address authority = EscalationGameRepCustody.securityPool(poolAddress);
 		uint48 finalAfter = EscalationGameRepCustody.normalizeFinalAfter(_reporterFinalAfter());
@@ -195,7 +196,7 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 			ISecurityPoolReporterHost(authority).registerReporterGame(address(this));
 		EscalationGameRepCustody.receiveDeposit(authority, poolAddress, token, amountAttoRep, finalAfter);
 		// No token transfer or surplus burn runs until the new principal is credited.
-		_accrueOrdinarySurplus(poolAddress);
+		_accrueOrdinarySurplus(poolAddress, minimumBefore);
 		// Every accepted deposit records the threshold settlement scales by, after the surplus burn
 		// has lowered the universe supply it derives from; deposits require an unforked universe.
 		settlementForkThresholdAttoRep = IQuestionLedger(poolAddress).zoltar().getForkThresholdAttoRep(universeId);
@@ -251,19 +252,23 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		}
 	}
 
-	/// @dev The minimum outcome balance is lost whichever outcome wins. Burning it
-	/// as it accrues keeps it out of any security pool's prepaid income (#1824).
-	function _accrueOrdinarySurplus(address poolAddress) private {
+	/// @dev The minimum outcome balance is lost whichever outcome wins, so ordinary games burn it as it
+	/// grows (#1824). Ordinary balances only rise, each deposit raises one outcome and every deposit runs
+	/// this burn, so the minimum before the deposit is exactly what earlier deposits already burned.
+	function _accrueOrdinarySurplus(address poolAddress, uint256 minimumBefore) private {
 		if (forkContinuation) return;
-		uint256 minimumBalance = outcomeState[0].balanceAttoRep;
-		if (outcomeState[1].balanceAttoRep < minimumBalance) minimumBalance = outcomeState[1].balanceAttoRep;
-		if (outcomeState[2].balanceAttoRep < minimumBalance) minimumBalance = outcomeState[2].balanceAttoRep;
-		uint256 amount = minimumBalance - burnedSurplusAttoRep;
+		uint256 minimumBalance = _minimumOutcomeBalance();
+		uint256 amount = minimumBalance - minimumBefore;
 		if (amount == 0) return;
-		burnedSurplusAttoRep = minimumBalance;
 		EscalationGameRepCustody.transfer(poolAddress, poolAddress, amount);
 		IQuestionLedger(poolAddress).burnEscalationWinnerHaircut(amount);
 		emit EscalationSurplusBurned(amount, minimumBalance);
+	}
+
+	function _minimumOutcomeBalance() private view returns (uint256 minimumBalance) {
+		minimumBalance = outcomeState[0].balanceAttoRep;
+		if (outcomeState[1].balanceAttoRep < minimumBalance) minimumBalance = outcomeState[1].balanceAttoRep;
+		if (outcomeState[2].balanceAttoRep < minimumBalance) minimumBalance = outcomeState[2].balanceAttoRep;
 	}
 
 	function _appendCarryLeaf(OutcomeState storage state, uint256 nodeId) private {
