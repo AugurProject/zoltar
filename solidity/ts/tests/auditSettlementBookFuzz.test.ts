@@ -135,14 +135,15 @@ const clearEmpty = (book: ModelBook) => {
 		book.targetDenominator = 1n
 	}
 }
-// #1827: rounding dust backs no unit. It joins the fee carry, and each whole raw unit moves to fee escrow.
+// #1827: rounding dust backs no unit. It joins the fee carry, and every whole raw unit moves to fee escrow.
+// #1832: a mint's dust includes the purchased fraction of a share, so it can exceed one raw unit.
 const carryDust = (book: ModelBook, dust: bigint) => {
 	book.remainder += dust
-	if (book.remainder < UNIT_SCALE) return
-	book.remainder -= UNIT_SCALE
-	book.cash -= 1n
-	book.feeCash += 1n
-	book.feesAccrued += 1n
+	const escrowed = book.remainder / UNIT_SCALE
+	book.remainder %= UNIT_SCALE
+	book.cash -= escrowed
+	book.feeCash += escrowed
+	book.feesAccrued += escrowed
 }
 // Only the final removal takes every remaining raw unit. Partial removals from a funded book carry
 // their dust, except a fork seal's freeze; in runoff it stays as backing for the underfunded units.
@@ -244,18 +245,21 @@ const apply = (model: Model, op: Op, blockTime: number): Outcome => {
 			}
 			if (state.supply === 0n ? shares < MINIMUM_LIVE_SUPPLY : state.supply < MINIMUM_LIVE_SUPPLY) return reject('supply minimum')
 			if (shares === 0n) return reject('no shares')
+			// #1832: an existing question credits only what its whole new shares are worth, rounded up for the incumbents.
+			const credited = state.supply === 0n ? added : ceilDiv(shares * state.units, state.supply)
 			// A fee-eroded question mints many shares per weight, so its principal can outgrow the bound.
-			// New principal never falls below the added claim weight.
-			const proportional = state.supply === 0n ? added : ceilDiv(state.principal * shares, state.supply)
-			const principal = state.principal + (proportional > added ? proportional : added)
+			const principal = state.principal + (state.supply === 0n ? added : ceilDiv(state.principal * shares, state.supply))
 			if (principal >= UNIT_BOUND) return reject('principal precision bound')
 			if (book.units + added >= UNIT_BOUND || book.cash + op.cash >= UNIT_BOUND) return reject('precision bound')
-			if (book.units !== 0n) carryDust(book, op.cash * UNIT_SCALE - ceilDiv(added * netCash(book), book.units))
-			state.units += added
+			const dust = book.units === 0n ? 0n : op.cash * UNIT_SCALE - ceilDiv(credited * netCash(book), book.units)
+			// INV-66: the mint raises the question's units per share by under one scaled unit.
+			if ((state.units + credited) * state.supply - state.units * (state.supply + shares) >= (state.supply === 0n ? 1n : state.supply)) throw new Error('MODEL: mint raised units per share')
+			state.units += credited
 			state.supply += shares
 			state.principal = principal
 			book.cash += op.cash
-			book.units += added
+			book.units += credited
+			carryDust(book, dust)
 			book.cashIn += op.cash
 			return { ok: true, touched, frozenTouched }
 		}

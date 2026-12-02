@@ -16,12 +16,10 @@ export function securityPoolMintFee(cash: bigint, state: SecurityPoolMintFees) {
 	const supply = state.outcomeSupplyAttoShares
 	if (supply !== 0n && state.cashAttoEth === 0n) throw new Error('Question backing exhausted')
 	const shares = supply === 0n ? cash : (cash * supply) / state.cashAttoEth
-	// The settlement book never adds less principal than the purchase's own value (#1834).
-	const proportional = supply === 0n ? cash : ceilDiv(state.feePrincipalAttoEth * shares, supply)
-	const principal = proportional > cash ? proportional : cash
+	const principal = supply === 0n ? cash : ceilDiv(state.feePrincipalAttoEth * shares, supply)
 	const backing = ceilDiv(cash * state.securityMultiplierBps, 10_000n)
-	const backingFee = ceilDiv(backing * state.purchaseFeeBps, 10_000n)
-	const base = backingFee > state.minimumPurchaseFeeAttoEth ? backingFee : state.minimumPurchaseFeeAttoEth
+	const proportional = ceilDiv(backing * state.purchaseFeeBps, 10_000n)
+	const base = proportional > state.minimumPurchaseFeeAttoEth ? proportional : state.minimumPurchaseFeeAttoEth
 	return base + ceilDiv(principal * state.annualFeeBps * 52n, 10_000n * 365n)
 }
 

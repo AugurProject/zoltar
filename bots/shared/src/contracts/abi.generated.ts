@@ -5508,34 +5508,34 @@ export const securityPoolRuntimeIdentities = {
 		},
 	},
 	SecurityPoolSettlementBook: {
-		runtimeCodeHash: '0xb591ea95b51a1ee77dac8f7d4cb9351cea87e8b4bc7da600459134e5e5343317',
-		runtimeCodeLength: 23689,
+		runtimeCodeHash: '0xed42d1982c409cb04b503058ec84a4d84ad5088316ad67f6483dfd0df82b9bdc',
+		runtimeCodeLength: 23598,
 		immutableReferences: {
 			'47769': [
-				{ length: 32, start: 3047 },
-				{ length: 32, start: 12238 },
+				{ length: 32, start: 2086 },
+				{ length: 32, start: 12275 },
 			],
 			'47772': [
-				{ length: 32, start: 4044 },
-				{ length: 32, start: 16563 },
+				{ length: 32, start: 4069 },
+				{ length: 32, start: 16607 },
 			],
 			'47775': [
-				{ length: 32, start: 2963 },
-				{ length: 32, start: 9843 },
-				{ length: 32, start: 19828 },
-				{ length: 32, start: 19917 },
-				{ length: 32, start: 19998 },
-				{ length: 32, start: 20791 },
+				{ length: 32, start: 2002 },
+				{ length: 32, start: 9880 },
+				{ length: 32, start: 19750 },
+				{ length: 32, start: 19839 },
+				{ length: 32, start: 19920 },
+				{ length: 32, start: 20713 },
 			],
-			'51892': [
-				{ length: 32, start: 8435 },
-				{ length: 32, start: 16989 },
-				{ length: 32, start: 20945 },
+			'51888': [
+				{ length: 32, start: 8472 },
+				{ length: 32, start: 17034 },
+				{ length: 32, start: 20867 },
 			],
-			'51895': [
-				{ length: 32, start: 4660 },
-				{ length: 32, start: 4840 },
-				{ length: 32, start: 16826 },
+			'51891': [
+				{ length: 32, start: 4680 },
+				{ length: 32, start: 4860 },
+				{ length: 32, start: 16870 },
 			],
 		},
 	},
@@ -5783,7 +5783,7 @@ export const securityPoolRuntimeIdentities = {
 		runtimeCodeHash: '0x8e01114ca98d0a941a8a45fdb35b9c31890de40042bb0f8b8e064adf8589018a',
 		runtimeCodeLength: 12345,
 		immutableReferences: {
-			'53362': [
+			'53372': [
 				{ length: 32, start: 353 },
 				{ length: 32, start: 426 },
 				{ length: 32, start: 959 },
@@ -5793,7 +5793,7 @@ export const securityPoolRuntimeIdentities = {
 				{ length: 32, start: 4631 },
 				{ length: 32, start: 6881 },
 			],
-			'53463': [
+			'53473': [
 				{ length: 32, start: 1426 },
 				{ length: 32, start: 2182 },
 				{ length: 32, start: 2546 },

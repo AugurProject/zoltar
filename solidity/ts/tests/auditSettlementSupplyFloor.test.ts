@@ -7,15 +7,11 @@ import { TEST_ADDRESSES } from '../testSupport/simulator/utils/constants'
 import { setupTestAccounts } from '../testSupport/simulator/utils/utilities'
 import { createBookWithFees } from './statoblast/settlementBookFees'
 
-// #1832 and #1834: the sole holder of a question can exit to one attoshare and then mint one share
-// at a time, because minting rounds shares down. Each round adds up to one share's value to the
-// remaining share. A root book's cash index stays at exactly one (#1827), so a share stays worth at
-// most one raw unit there, but a fork child's index starts slightly above one, so a child question's
-// share value can be pumped. Two fixes are covered here:
-// - Fee principal: a purchase adds at least its own claim weight, so a pumped question still charges
-//   new money its full holding fee and resolution premium.
-// - Supply floor: while a question can mint, its supply is zero or at least the minimum live supply,
-//   which bounds both the share-value pump and the child recovery REP ratchet.
+// #1834: in a fork child, the sole holder of a question can exit to one attoshare and repeat
+// mint-one-share / redeem-one-share rounds. Minting rounds recovery REP up and redemption rounds it
+// down, so each round raises the recovery REP that the next buyer must post per ETH. #1832 already
+// stops the same rounds from raising a share's cash value. The supply floor bounds the REP ratchet:
+// while a question can mint, its supply is zero or at least the minimum live supply.
 
 const START = 1_000
 const T = START + 3_600
@@ -25,10 +21,10 @@ const ROOT = 1n
 const CHILD = 2n
 const recoveryAttoRep = 10n ** 18n
 
-describe('Statoblast: settlement share pump (#1832, #1834)', () => {
+describe('Statoblast: settlement supply floor (#1834)', () => {
 	const node = useIsolatedAnvilNode()
 	let client: WriteClient
-	// Deployed without a meaningful supply floor, to show the pump and the fee-principal fix alone.
+	// Deployed without a meaningful supply floor, to show the REP ratchet it prevents.
 	let unflooredAddress: Address
 	// Deployed with the production supply floor.
 	let flooredAddress: Address
@@ -58,19 +54,6 @@ describe('Statoblast: settlement share pump (#1832, #1834)', () => {
 		const quotePrincipal = async (book: bigint, question: bigint, cash: bigint) => await client.readContract({ ...target, functionName: 'quoteMintPrincipal', args: [book, question, cash] })
 		const quoteRep = async (book: bigint, question: bigint, cash: bigint) => await client.readContract({ ...target, functionName: 'quoteMintRecoveryRep', args: [book, question, cash] })
 		const shareValue = async (book: bigint, question: bigint, shares: bigint) => (await client.readContract({ ...target, functionName: 'quoteRedemption', args: [book, question, shares] }))[0]
-		// The most cash that still mints exactly one share, which leaves the most value with the incumbents.
-		const largestOneShare = async (book: bigint, question: bigint) => {
-			const sharesFor = async (cash: bigint) => await quoteMint(book, question, cash).catch(() => 0n)
-			let low = 1n
-			let high = 4n * ((await shareValue(book, question, 1n)) + 2n)
-			while (low < high) {
-				const middle = (low + high + 1n) / 2n
-				const shares = await sharesFor(middle)
-				if (shares <= 1n) low = middle
-				else high = middle - 1n
-			}
-			return (await sharesFor(low)) === 1n ? low : undefined
-		}
 		// The least cash that mints one share, which keeps the share value and only moves recovery REP.
 		const smallestOneShare = async (book: bigint, question: bigint) => {
 			let low = 1n
@@ -108,11 +91,9 @@ describe('Statoblast: settlement share pump (#1832, #1834)', () => {
 			const required = await client.readContract({ ...target, functionName: 'requiredForkCash', args: [ROOT] })
 			await write({ ...target, functionName: 'createChildBook', args: [ROOT, required, recoveryAttoRep] })
 		}
-		// Pumping pays the most cash per share, so each round adds value to the remaining shares.
-		const pump = async (book: bigint, question: bigint, rounds: number) => await cycle(book, question, rounds, largestOneShare)
 		// Ratcheting pays the least, so each round only rounds the recovery REP per share up.
 		const ratchet = async (book: bigint, question: bigint, rounds: number) => await cycle(book, question, rounds, smallestOneShare)
-		return { target, write, mint, redeem, scaled, quoteMint, quotePrincipal, quoteRep, shareValue, pump, ratchet, forkWithCarry }
+		return { target, write, mint, redeem, scaled, quoteMint, quotePrincipal, quoteRep, ratchet, forkWithCarry }
 	}
 
 	beforeAll(async () => {
@@ -122,46 +103,6 @@ describe('Statoblast: settlement share pump (#1832, #1834)', () => {
 		unflooredAddress = await deploy(1n)
 		flooredAddress = await deploy(MINIMUM_LIVE_SUPPLY)
 		await node.setBaselineSnapshot()
-	})
-
-	test('a root book cannot be pumped even without the supply floor', async () => {
-		const book = bookAt(unflooredAddress)
-		await createBookWithFees(client, unflooredAddress, START)
-		const shares = await book.mint(ROOT, 7n, MINIMUM_LIVE_SUPPLY)
-		await book.redeem(ROOT, 7n, shares - 1n)
-		expect(await book.pump(ROOT, 7n, 25)).toBe(25)
-		// The root index is exactly one, so the last share is still worth one raw unit and entry stays one to one.
-		expect(await book.shareValue(ROOT, 7n, 1n)).toBeLessThanOrEqual(1n)
-		expect(await book.quoteMint(ROOT, 7n, 10n ** 15n)).toBe(10n ** 15n)
-	})
-
-	test('a purchase into a pumped child question pays its full fee principal', async () => {
-		const book = bookAt(unflooredAddress)
-		await book.forkWithCarry(undefined)
-		const pumped = 7n
-		const ordinary = 8n
-		const shares = await book.mint(CHILD, pumped, MINIMUM_LIVE_SUPPLY)
-		await book.redeem(CHILD, pumped, shares - 1n)
-		await book.pump(CHILD, pumped, 25)
-		// Without the supply floor the child question's last share is worth far more than one raw unit.
-		expect(await book.shareValue(CHILD, pumped, 1n)).toBeGreaterThan(1_000n)
-		await book.mint(CHILD, ordinary, ATTO_ETH_PER_ETH)
-
-		const before = await book.scaled(CHILD, pumped)
-		const quoted = await book.quotePrincipal(CHILD, pumped, ATTO_ETH_PER_ETH)
-		// Proportional principal for the pumped question would be about 1 ETH divided by the share value.
-		expect(quoted).toBeGreaterThanOrEqual(ATTO_ETH_PER_ETH - 1n)
-		expect(quoted).toBeLessThanOrEqual(ATTO_ETH_PER_ETH)
-		// New money in a pumped question pays the same fee basis as in an ordinary one.
-		const ordinaryQuote = await book.quotePrincipal(CHILD, ordinary, ATTO_ETH_PER_ETH)
-		expect(quoted - ordinaryQuote).toBeLessThanOrEqual(1n)
-		expect(ordinaryQuote - quoted).toBeLessThanOrEqual(1n)
-
-		await book.mint(CHILD, pumped, ATTO_ETH_PER_ETH)
-		const after = await book.scaled(CHILD, pumped)
-		// The minted principal is at least the minted claim weight, so principal never falls below units.
-		expect(after.feePrincipalAttoEth - before.feePrincipalAttoEth).toBe(after.units - before.units)
-		expect(after.feePrincipalAttoEth).toBeGreaterThanOrEqual(after.units)
 	})
 
 	test('the supply floor rejects sub-floor openings and partial exits while the question can mint', async () => {
@@ -199,22 +140,6 @@ describe('Statoblast: settlement share pump (#1832, #1834)', () => {
 		await book.redeem(ROOT, 7n, 1n)
 		// Once empty, the question opens again.
 		expect(await book.quoteMint(ROOT, 7n, MINIMUM_LIVE_SUPPLY)).toBe(MINIMUM_LIVE_SUPPLY)
-	})
-
-	test('the supply floor bounds the child share pump', async () => {
-		const dust = 6n
-		const rounds = 30
-		const book = bookAt(flooredAddress)
-		await book.forkWithCarry(dust)
-		// The sole holder cannot exit an inherited question below the floor.
-		await expect(book.redeem(CHILD, dust, MINIMUM_LIVE_SUPPLY - 1n)).rejects.toThrow('Outcome supply below minimum')
-		const before = await book.shareValue(CHILD, dust, MINIMUM_LIVE_SUPPLY)
-		expect(await book.pump(CHILD, dust, rounds)).toBe(rounds)
-		// Each round moves under two shares' value, now spread over at least the floor of shares.
-		expect((await book.shareValue(CHILD, dust, MINIMUM_LIVE_SUPPLY)) - before).toBeLessThanOrEqual(2n * BigInt(rounds))
-		expect(await book.shareValue(CHILD, dust, 1n)).toBeLessThanOrEqual(1n)
-		// A full exit still works.
-		await book.redeem(CHILD, dust, (await book.scaled(CHILD, dust)).outcomeSupplyAttoShares)
 	})
 
 	test('the supply floor bounds the child recovery REP ratchet', async () => {

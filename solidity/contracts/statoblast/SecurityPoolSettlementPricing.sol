@@ -61,21 +61,26 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 	function quoteMint(uint64 bookId, uint256 questionId, uint256 cashAttoEth) public view returns (uint256 outcomeShares) {
 		(outcomeShares, , ) = _quoteMint(bookId, questionId, cashAttoEth);
 	}
-	/// @dev The minted shares with the question state and claim units that priced them.
-	function _quoteMint(uint64 bookId, uint256 questionId, uint256 cashAttoEth) internal view returns (uint256 outcomeShares, Question memory state, uint256 addedUnits) {
+	/// @dev The minted shares with the question state and the claim units the mint credits.
+	/// An existing question credits only the units its whole minted shares are worth, rounded up for the
+	/// incumbents. The purchased fraction of a share is not a gift to them: if it were, a sole holder could
+	/// ratchet one share's value without bound by buying just under two shares and redeeming one (#1832).
+	function _quoteMint(uint64 bookId, uint256 questionId, uint256 cashAttoEth) internal view returns (uint256 outcomeShares, Question memory state, uint256 creditedUnits) {
 		Book storage book = _activeBook(bookId);
 		require(isCashFunded(bookId), 'Settlement in runoff');
 		uint64 frozenBookId;
 		(state, frozenBookId) = scaledQuestion(bookId, questionId);
 		require(frozenBookId == 0 && state.finalAfter == 0, 'Settlement mint closed');
-		addedUnits = _mintUnits(bookId, book, cashAttoEth);
+		creditedUnits = _mintUnits(bookId, book, cashAttoEth);
 		if (state.outcomeSupplyAttoShares == 0) {
 			require(state.units == 0, 'Outcome accounting mismatch');
 			outcomeShares = cashAttoEth;
 		} else {
 			uint256 value = SettlementMath.scaledValue(state.units, _netCash(bookId, book), book.units);
 			require(Math.mulDiv(value, EXCHANGE_RATE_SCALE / UNIT_SCALE, state.outcomeSupplyAttoShares) >= minimumOutcomeExchangeRate, 'Outcome exchange below minimum');
-			outcomeShares = Math.mulDiv(addedUnits, state.outcomeSupplyAttoShares, state.units);
+			outcomeShares = Math.mulDiv(creditedUnits, state.outcomeSupplyAttoShares, state.units);
+			// outcomeShares * units / supply <= the purchased units, so the ceiling never exceeds them.
+			creditedUnits = Math.mulDiv(outcomeShares, state.units, state.outcomeSupplyAttoShares, Math.Rounding.Ceil);
 		}
 		_requireMintFloor(state.outcomeSupplyAttoShares, outcomeShares);
 	}
@@ -96,9 +101,9 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 		require(allowed, 'Outcome supply below minimum');
 	}
 	function quoteMintPrincipal(uint64 bookId, uint256 questionId, uint256 cashAttoEth) external view returns (uint256) {
-		(uint256 shares, Question memory state, uint256 addedUnits) = _quoteMint(bookId, questionId, cashAttoEth);
+		(uint256 shares, Question memory state, uint256 creditedUnits) = _quoteMint(bookId, questionId, cashAttoEth);
 		Book storage book = _book(bookId);
-		uint256 increment = SettlementMath.principal(state.feePrincipalAttoEth, state.outcomeSupplyAttoShares, shares, addedUnits);
+		uint256 increment = SettlementMath.principal(state.feePrincipalAttoEth, state.outcomeSupplyAttoShares, shares, creditedUnits);
 		// The minted question principal must stay below the REP precision bound.
 		require(state.feePrincipalAttoEth + increment < RECOVERY_SCALE, 'Settlement principal too large');
 		return

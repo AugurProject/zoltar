@@ -201,22 +201,28 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		_accrueFees(bookId, book, securityPoolTimestamp);
 		require(cashAttoEth > 0, 'Zero settlement funding');
 		Question memory state;
-		uint256 addedUnits;
-		(outcomeShares, state, addedUnits) = _quoteMint(bookId, questionId, cashAttoEth);
+		uint256 creditedUnits;
+		(outcomeShares, state, creditedUnits) = _quoteMint(bookId, questionId, cashAttoEth);
 		require(outcomeShares > 0, 'Insufficient outcome shares');
 		recoveryAttoRep = _mintRecoveryRep(bookId, book, questionId, state, outcomeShares);
 		uint256 entitlement = _mintEntitlement(bookId, book, questionId, state);
 		// The quote keeps the funded custody below the REP precision bound.
 		book.recoveryAttoRep += recoveryAttoRep;
-		// The deposit's value above its floored units is fee carry, not a gain for incumbent units.
-		if (book.units != 0)
-			_carryDust(bookId, book, cashAttoEth * UNIT_SCALE - Math.mulDiv(addedUnits, _netCash(bookId, book), book.units, Math.Rounding.Ceil));
-		state.feePrincipalAttoEth += SettlementMath.principal(state.feePrincipalAttoEth, state.outcomeSupplyAttoShares, outcomeShares, addedUnits);
+		// The deposit's value above its credited units, including any purchased fraction of a share,
+		// is fee carry, not a gain for incumbent units. Price it at the pre-mint index.
+		uint256 dust =
+			book.units == 0
+				? 0
+				: cashAttoEth * UNIT_SCALE -
+					Math.mulDiv(creditedUnits, _netCash(bookId, book), book.units, Math.Rounding.Ceil);
+		state.feePrincipalAttoEth += SettlementMath.principal(state.feePrincipalAttoEth, state.outcomeSupplyAttoShares, outcomeShares, creditedUnits);
 		require(state.feePrincipalAttoEth < RECOVERY_SCALE, 'Principal above precision bound');
-		state.units += addedUnits;
+		state.units += creditedUnits;
 		state.outcomeSupplyAttoShares += outcomeShares;
 		book.cashAttoEth += cashAttoEth;
-		book.units += addedUnits;
+		book.units += creditedUnits;
+		// Carry only after the deposit is booked: the excess can be whole raw units, more than a tiny book held before.
+		_carryDust(bookId, book, dust);
 		uint256 correction;
 		unchecked {
 			correction = entitlement + recoveryAttoRep * RECOVERY_SCALE - state.units * recoveryStates[bookId].index;
@@ -632,20 +638,18 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		_clearEmptyBook(bookId, book);
 	}
 
-	/// @dev Rounding dust is scaled cash that backs no unit. It joins the fee carry, which moves each
+	/// @dev Rounding dust is scaled cash that backs no unit. It joins the fee carry, which moves every
 	/// whole raw unit to fee escrow. Without this, repeated dust could compound a dust-only book's
-	/// cash index until purchases lose unit precision.
+	/// cash index until purchases lose unit precision. A mint's dust also holds the purchased fraction
+	/// of a share, so it can exceed one raw unit.
 	/// The escrow arises even while fee accrual is disabled, and only Services can collect it: every
 	/// caller that reaches this on a funded book must collect through Services in the same transaction,
 	/// or the next fork seal reverts on uncollected fees.
 	function _carryDust(uint64 bookId, Book storage book, uint256 dust) private {
 		uint256 carry = feeRemainders[bookId] + dust;
-		if (carry >= UNIT_SCALE) {
-			carry -= UNIT_SCALE;
-			// Every caller accrues fees first, so the book clock is the current one.
-			_escrowFees(bookId, book, 1);
-		}
-		feeRemainders[bookId] = carry;
+		// Every caller accrues fees first, so the book clock is the current one.
+		_escrowFees(bookId, book, carry / UNIT_SCALE);
+		feeRemainders[bookId] = carry % UNIT_SCALE;
 	}
 
 	/// @dev Move raw cash from the book to fee escrow and report it at the book clock.
