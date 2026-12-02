@@ -38,20 +38,20 @@ import { PROXY_DEPLOYER_ADDRESS, ZERO_SALT } from './deploymentHelpers.js'
 export { loadErc20Balance } from '@zoltar/ui-zoltar-shared/protocol/deployment.js'
 
 export const EXPECTED_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
-	escalationGameDepositDelegate: '0xbc3b57db88da289bbdea9a90d4f050c3fd96f4c153a7aa73904097cc06db5392',
-	escalationGameFactory: '0x74f0192e5f885406f891c21fe61d2472c0f01ed9b7e0ec8c5a71c6ce1f5fd77b',
+	escalationGameDepositDelegate: '0xfd2bb7f2cedaa4c27e0c2c7ec4f8ff30ba22aa3bcb0904b314acb60fae84f903',
+	escalationGameFactory: '0x961ccfc3e6a7d8638f687fb1cbf2d5d0b69e51eb9be5f9eb44ff2246c4370839',
 	openOracle: '0x994db45e5c25cab071f7f8cfecbe28badd177f9015fd8efe58f17dbf18aab408',
 	sharedPoolPriceFeedFactory: '0x0dcda56901a112b6085b9df642d1e60480c3d6d9ad921b9f7fe540eac0e31913',
-	securityPoolFactory: '0xefc760c098200ec1bc9c61976e18736e1c31321ef0d0c03d9e60c282eb407758',
+	securityPoolFactory: '0x217793da439ff9f7fc091d52edabbf8aa1b13726d6c7e4b901a7d275d169f4e4',
 	questionForker: '0x9e70fa472a8b682abe75de4a36481d99e865e7c5b428399131e63f29bc794170',
-	questionLedgerDelegate: '0x3691446ed161238d759f18ce5e36ae3be4a040e7fe65ddbfc5576e37a575fb8d',
+	questionLedgerDelegate: '0xf91dcfd19815347810dbd342c3c640132b8eae254f03a6eff0252d170fbccd9d',
 	shareTokenFactory: '0x90b266e33e745b2259ede75fae88284e08c787b45ee01bddae3223fe6e1ae274',
 	sharedPoolPriceFeedDeploymentWorker: '0xd71946355e628865c576475f40cb7ac1890a6ae2e833ae51de6d98b8a5c81ee0',
 }
 
 const EXPECTED_NO_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
 	...EXPECTED_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES,
-	securityPoolFactory: '0xfbe3b401a52df923c75131ba276383cd78d4a1bd12be3b8ef9c2f94eb800e974',
+	securityPoolFactory: '0xfc0960238b1f4e61ac06fdd68e238df90bfb6a0d443ac4d0eb661c510a92165a',
 	questionForker: '0xb7f93a385aa16931827b0b7ee309fb99fbcf6fe280b023596f40525b244b1b1a',
 	shareTokenFactory: '0x86b0788b526134b3689564df532a26dfb7b411554bfbacd0ff7082faed666b62',
 }
@@ -119,20 +119,20 @@ export function assertStaticStatoblastDeploymentArtifactRuntimeCodeHashes(
 }
 
 const EXPECTED_MAINNET_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
-	escalationGameDepositDelegate: '0xbc3b57db88da289bbdea9a90d4f050c3fd96f4c153a7aa73904097cc06db5392',
-	escalationGameFactory: '0x74f0192e5f885406f891c21fe61d2472c0f01ed9b7e0ec8c5a71c6ce1f5fd77b',
+	escalationGameDepositDelegate: '0xfd2bb7f2cedaa4c27e0c2c7ec4f8ff30ba22aa3bcb0904b314acb60fae84f903',
+	escalationGameFactory: '0x961ccfc3e6a7d8638f687fb1cbf2d5d0b69e51eb9be5f9eb44ff2246c4370839',
 	openOracle: '0x994db45e5c25cab071f7f8cfecbe28badd177f9015fd8efe58f17dbf18aab408',
 	sharedPoolPriceFeedFactory: '0xdf16227a1cb840abeefb6fa7d2178d63e625bbb2c8661c41fed05cb2d56a44fd',
-	securityPoolFactory: '0x5ee5671705dcf6b83cf879d5f77cdada7dc74e930d253641e1b75d6dc1a6e425',
+	securityPoolFactory: '0x937c882f0841c87d014b0ab36fb16e3135915502a5d763fedfdd2e0fc6ea20b6',
 	questionForker: '0x2132e7d68c6171d93829876006d846c1e996a49f38903498d3a6edcd10564bea',
-	questionLedgerDelegate: '0x3691446ed161238d759f18ce5e36ae3be4a040e7fe65ddbfc5576e37a575fb8d',
+	questionLedgerDelegate: '0xf91dcfd19815347810dbd342c3c640132b8eae254f03a6eff0252d170fbccd9d',
 	shareTokenFactory: '0xe5b9d6fb7aeb232a1547b6dccb10090e27dc2030c6dddc24cb8566a08ca7bcc3',
 	sharedPoolPriceFeedDeploymentWorker: '0xd71946355e628865c576475f40cb7ac1890a6ae2e833ae51de6d98b8a5c81ee0',
 }
 
 const EXPECTED_NO_MAINNET_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
 	...EXPECTED_MAINNET_RUNTIME_CODE_HASHES,
-	securityPoolFactory: '0x77cb3ca4bb555b14a956bb014513af31743db9aaf5ba0b8e8cf04cf1bba64e54',
+	securityPoolFactory: '0x1777de9c83e3cc718b39a824c8d95392a06cc1c704a9dffe194450aafba4c84c',
 	questionForker: '0xec7623853262a7ba9e5ae450cc8b97ff99b144cce761b3331e28d62006bcc020',
 	shareTokenFactory: '0x7d1c6a6ac85a99f4a7c6ce3663e69e049d17f06f02f4b947a245a75908302036',
 }

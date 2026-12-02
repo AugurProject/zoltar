@@ -369,14 +369,12 @@ describe('useReportingOperations', () => {
 			viewerWalletRepAllowanceAttoRep: 10n * ATTO_REP,
 			viewerWalletRepBalanceAttoRep: 10n * ATTO_REP,
 		})
-		let submittedRequireLead: boolean | undefined
 		let submittedMaximumAttoRep: bigint | undefined
 		let submittedReviewAttoRep: bigint | undefined
 		const loadReportingDetails = mock(async () => walletFundingDetails)
 		const reportOutcomeInQuestionLedger = mock(async (...args: Parameters<UseReportingOperationsDependencies['reportOutcomeInQuestionLedger']>) => {
 			submittedMaximumAttoRep = args[4]
 			submittedReviewAttoRep = args[5]
-			submittedRequireLead = args[7]
 			return {
 				action: 'reportOutcome' as const,
 				hash: '0x00000000000000000000000000000000000000000000000000000000000000a1' as const,
@@ -398,7 +396,6 @@ describe('useReportingOperations', () => {
 		})
 
 		expect(reportOutcomeInQuestionLedger).toHaveBeenCalledTimes(1)
-		expect(submittedRequireLead).toBe(true)
 		// The typed 5 REP exceeds the remaining threshold room, so the previewed accepted amount is smaller.
 		expect(submittedReviewAttoRep ?? 0n).toBeLessThan(5n * ATTO_REP)
 		// Wallet deposits pull the accepted amount with transferFrom, so the maximum must not exceed the reviewed and approved amount.
@@ -419,14 +416,12 @@ describe('useReportingOperations', () => {
 			activationTime: 10_000n,
 			startBondAttoRep: bond,
 		})
-		let submittedRequireLead: boolean | undefined
 		let submittedMaximumAttoRep: bigint | undefined
 		let submittedReviewAttoRep: bigint | undefined
 		const loadReportingDetails = mock(async () => tiedDetails)
 		const reportOutcomeInQuestionLedger = mock(async (...args: Parameters<UseReportingOperationsDependencies['reportOutcomeInQuestionLedger']>) => {
 			submittedMaximumAttoRep = args[4]
 			submittedReviewAttoRep = args[5]
-			submittedRequireLead = args[7]
 			return { action: 'reportOutcome' as const, hash: '0x00000000000000000000000000000000000000000000000000000000000000a4' as const, outcome: 'no' as const, questionLedgerAddress, universeId: 1n }
 		})
 		const { state, setForm } = await renderOperations(createReportingOperationsDependencies({ loadReportingDetails, reportOutcomeInQuestionLedger }))
@@ -438,7 +433,6 @@ describe('useReportingOperations', () => {
 		// The tie leaves the report one attoREP behind the leader, but the game's preview only accepts offers of at least the start bond.
 		expect(submittedReviewAttoRep).toBe(bond - 1n)
 		expect(submittedMaximumAttoRep).toBe(bond)
-		expect(submittedRequireLead).toBe(false)
 	})
 
 	test.each([true, false])('reportOutcome marks fork-triggering reports for review only when the displayed report already triggered the fork (displayed: %s)', async displayedTriggersFork => {

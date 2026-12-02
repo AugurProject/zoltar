@@ -21,7 +21,7 @@ import { PERMIT_TYPES, RECEIVE_WITH_AUTHORIZATION_TYPES, signTypedDataV4, tokenD
 describe('Statoblast REP authorization entry points', () => {
 	const fixture = useSecurityPoolFixture()
 	const reportBond = 100n * unit
-	test('#1328 protected child permit and authorization deposits retain lead and signature bounds', async () => {
+	test('#1328 child permit and authorization deposits retain signature bounds', async () => {
 		const client = fixture.owner()
 		const mock = fixture.base.mockWindow
 		await fixture.prepare()
@@ -40,36 +40,32 @@ describe('Statoblast REP authorization entry points', () => {
 		await writeContractAndWait(client, () => client.writeContract({ ...token, functionName: 'transfer', args: [signer, 500n * unit] }))
 		await mock.setTime(fixture.secondEndTime + 1n)
 		await approveToken(client, token.address, pool)
-		await writeContractAndWait(client, () => client.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'depositWalletRepToEscalationGameWithLead', args: [1, 100n * unit] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'depositWalletRepToEscalationGame', args: [1, 100n * unit] }))
 		const game = await client.readContract({ abi: poolArtifact.abi, address: pool, functionName: 'escalationGame' })
 		const signed = { abi: statoblast_interfaces_IEscalationGame_IEscalationGameAuthorization.abi, address: game }
 		const domain = tokenDomain(token.address, await client.readContract({ ...token, functionName: 'name' }))
 		const validBefore = (await client.getBlock()).timestamp + DAY
 		const permit = await signTypedDataV4(mock, signer, { domain, primaryType: 'Permit', types: PERMIT_TYPES, message: { owner: signer, spender: game, value: String(110n * unit), nonce: '0', deadline: String(validBefore) } })
-		await writeContractAndWait(wallet, () => wallet.writeContract({ ...signed, functionName: 'depositRepOnOutcomeWithPermitAndLead', args: [2, 110n * unit, validBefore, permit.v, permit.r, permit.s] }))
+		await writeContractAndWait(wallet, () => wallet.writeContract({ ...signed, functionName: 'depositRepOnOutcomeWithPermit', args: [2, 110n * unit, validBefore, permit.v, permit.r, permit.s] }))
 		// A failed permit falls back to the game allowance, which the owner never granted.
 		const zeroWord: Hex = `0x${'00'.repeat(32)}`
 		assert.strictEqual(await client.readContract({ ...token, functionName: 'allowance', args: [client.account.address, game] }), 0n)
 		await assert.rejects(client.writeContract({ ...signed, functionName: 'depositRepOnOutcomeWithPermit', args: [1, 200n * unit, validBefore, 27, zeroWord, zeroWord] }), /Game permit and allowance insufficient/)
 		const nonce: Hex = `0x${'12'.repeat(32)}`
 		const maximum = 20n * unit
-		const data = encodeFunctionData({ ...signed, functionName: 'depositRepOnOutcomeWithAuthorizationAndLead', args: [signer, 1, maximum, 0n, validBefore, nonce, 27, nonce, nonce] })
+		const data = encodeFunctionData({ ...signed, functionName: 'depositRepOnOutcomeWithAuthorization', args: [signer, 1, maximum, 0n, validBefore, nonce, 27, nonce, nonce] })
 		const selector: Hex = `0x${data.slice(2, 10)}`
 		const operationHash = keccak256(encodeAbiParameters(parseAbiParameters('bytes4,address,address,uint248,uint256,uint8,uint256,uint256'), [selector, signer, pool, child, fixture.secondQuestionId, 1, maximum, maximum]))
 		const boundNonce = keccak256(encodeAbiParameters(parseAbiParameters('bytes32,bytes32,address'), [nonce, operationHash, signer]))
 		const authorization = await signTypedDataV4(mock, signer, { domain, primaryType: 'ReceiveWithAuthorization', types: RECEIVE_WITH_AUTHORIZATION_TYPES, message: { from: signer, to: game, value: String(maximum), validAfter: '0', validBefore: String(validBefore), nonce: boundNonce } })
 		const args = [signer, 1, maximum, 0n, validBefore, nonce, authorization.v, authorization.r, authorization.s] as const
-		await assert.rejects(client.writeContract({ ...signed, functionName: 'depositRepOnOutcomeWithAuthorization', args }), /invalid signer|reverted/i)
-		await writeContractAndWait(client, () => client.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'depositWalletRepToEscalationGame', args: [2, maximum] }))
+		// The authorization binds the operation: a different maximum does not match the signed nonce.
+		await assert.rejects(client.writeContract({ ...signed, functionName: 'depositRepOnOutcomeWithAuthorization', args: [signer, 1, maximum + 1n, 0n, validBefore, nonce, authorization.v, authorization.r, authorization.s] }), /invalid signer|reverted/i)
 		const balance = await client.readContract({ ...token, functionName: 'balanceOf', args: [signer] })
-		await assert.rejects(client.writeContract({ ...signed, functionName: 'depositRepOnOutcomeWithAuthorizationAndLead', args }), /Deposit does not lead/)
-		assert.strictEqual(await client.readContract({ ...token, functionName: 'authorizationState', args: [signer, boundNonce] }), false)
-		assert.strictEqual(await client.readContract({ ...token, functionName: 'balanceOf', args: [signer] }), balance)
-		// The same operation becomes valid after the signer funds enough additional support.
-		await approveToken(wallet, token.address, pool)
-		await writeContractAndWait(wallet, () => wallet.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'depositWalletRepToEscalationGame', args: [1, maximum] }))
-		await writeContractAndWait(client, () => client.writeContract({ ...signed, functionName: 'depositRepOnOutcomeWithAuthorizationAndLead', args }))
+		await writeContractAndWait(client, () => client.writeContract({ ...signed, functionName: 'depositRepOnOutcomeWithAuthorization', args }))
 		assert.strictEqual(await client.readContract({ ...token, functionName: 'authorizationState', args: [signer, boundNonce] }), true)
+		assert.strictEqual(await client.readContract({ ...token, functionName: 'balanceOf', args: [signer] }), balance - maximum)
+		await assert.rejects(client.writeContract({ ...signed, functionName: 'depositRepOnOutcomeWithAuthorization', args }))
 	})
 	const initializeEscalationGame = async () => {
 		const client = fixture.owner()
@@ -79,7 +75,7 @@ describe('Statoblast REP authorization entry points', () => {
 		await writeContractAndWait(client, () => client.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'depositWalletRepToEscalationGame', args: [1, reportBond] }))
 		return client.readContract({ abi: poolArtifact.abi, address: pool, functionName: 'escalationGame' })
 	}
-	test.each(['depositRepOnOutcomeWithPermit', 'depositRepOnOutcomeWithPermitAndLead'] as const)('genesis REP escalation deposits reject %s routing', async functionName => {
+	test.each(['depositRepOnOutcomeWithPermit'] as const)('genesis REP escalation deposits reject %s routing', async functionName => {
 		const client = fixture.owner()
 		const escalationGame = await initializeEscalationGame()
 		await assert.rejects(
@@ -93,7 +89,7 @@ describe('Statoblast REP authorization entry points', () => {
 		)
 	})
 
-	test.each(['depositRepOnOutcomeWithAuthorization', 'depositRepOnOutcomeWithAuthorizationAndLead'] as const)('genesis REP escalation deposits reject %s routing', async functionName => {
+	test.each(['depositRepOnOutcomeWithAuthorization'] as const)('genesis REP escalation deposits reject %s routing', async functionName => {
 		const client = fixture.owner()
 		const escalationGame = await initializeEscalationGame()
 		await assert.rejects(

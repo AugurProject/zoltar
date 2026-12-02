@@ -9,7 +9,6 @@ interface IEscalationGameDepositContext {
 	function getFinalQuestionResolution() external view returns (BinaryOutcomes.BinaryOutcome);
 	function getEscalationGameEndDate() external view returns (uint256);
 	function previewDepositOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep) external view returns (uint256 acceptedAmountAttoRep, uint256 resultingCumulativeAmountAttoRep);
-	function previewLeadingDepositOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep) external view returns (uint256 acceptedAmountAttoRep, uint256 resultingCumulativeAmountAttoRep);
 	function repToken() external view returns (address);
 	function questionLedger() external view returns (address);
 	function computeCurveFinalityElapsed() external view returns (uint256);

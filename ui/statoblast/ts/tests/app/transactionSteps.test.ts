@@ -199,8 +199,6 @@ test('titles transaction status from the prepared transaction labels instead of 
 
 for (const [functionName, title, args] of [
 	['depositWalletRepToEscalationGame', 'Report No · 2\u00a0REP', [2n, 2n * 10n ** 18n]],
-	['depositRepOnOutcomeWithLead', 'Report No · 2\u00a0REP', [2n, 2n * 10n ** 18n]],
-	['depositWalletRepToEscalationGameWithLead', 'Report No · 2\u00a0REP', [2n, 2n * 10n ** 18n]],
 	['depositRepOnOutcome', 'Report No · 2\u00a0REP', [2n, 2n * 10n ** 18n]],
 	['settle', 'Settle report #7', [7n]],
 	['withdrawFromEscalationGame', 'Claim reporting deposits', []],
@@ -210,7 +208,7 @@ for (const [functionName, title, args] of [
 	test(`uses explicit reporting copy for ${functionName}`, async () => {
 		const step = await sendPreparedTransaction({ functionName, contractAddress: account, args })
 		expect(step?.title).toBe(title)
-		if (functionName === 'depositWalletRepToEscalationGame' || functionName === 'depositRepOnOutcome' || functionName === 'depositRepOnOutcomeWithLead' || functionName === 'depositWalletRepToEscalationGameWithLead') expect(step?.paidFrom).toBe('Wallet REP')
+		if (functionName === 'depositWalletRepToEscalationGame' || functionName === 'depositRepOnOutcome') expect(step?.paidFrom).toBe('Wallet REP')
 	})
 }
 
@@ -1382,7 +1380,7 @@ test('a report that becomes fork-triggering during review requires new confirmat
 				if (request.functionName === 'escalationGame' || request.functionName === 'repToken') return account
 				if (request.functionName === 'systemState') return 0
 				if (request.functionName === 'getEscalationGameEndDate') return 1000n
-				if (request.functionName === 'previewLeadingDepositOnOutcome') return [5n, threshold]
+				if (request.functionName === 'previewDepositOnOutcome') return [5n, threshold]
 				if (request.functionName === 'nonDecisionThresholdAttoRep') return threshold
 				if (request.functionName === 'getOutcomeBalancesAttoRep') return [0n, 15n, noBalance]
 				if (request.functionName === 'getLocalUnresolvedPrincipalByVaultAndOutcome') return 0n
@@ -1395,7 +1393,7 @@ test('a report that becomes fork-triggering during review requires new confirmat
 		undefined,
 		true,
 	)
-	const sending = reportOutcomeInQuestionLedger(reviewed, account, 'yes', 5n, 5n, false, true)
+	const sending = reportOutcomeInQuestionLedger(reviewed, account, 'yes', 5n, 5n)
 	await waitForTransactionStep(0)
 	noBalance = threshold
 	transactionSteps.value?.confirmStep(0)
@@ -1411,7 +1409,7 @@ test('report review shows the wallet and staked REP at the freshly checked block
 		if (request.functionName === 'escalationGame' || request.functionName === 'repToken') return account
 		if (request.functionName === 'systemState') return 0
 		if (request.functionName === 'getEscalationGameEndDate') return 1000n
-		if (request.functionName === 'previewLeadingDepositOnOutcome') return [2n * rep, 15n * rep]
+		if (request.functionName === 'previewDepositOnOutcome') return [2n * rep, 15n * rep]
 		if (request.functionName === 'nonDecisionThresholdAttoRep') return 20n * rep
 		if (request.functionName === 'getOutcomeBalancesAttoRep') return [0n, 13n * rep, 14n * rep]
 		if (request.functionName === 'forkContinuation') return false
@@ -1426,7 +1424,7 @@ test('report review shows the wallet and staked REP at the freshly checked block
 		throw new Error(`Unexpected read: ${request.functionName}`)
 	})
 	const reviewed = createReviewedClient({ ...client, sendTransaction, getBlock: async () => ({ ...createBlockWithTimestamp(10n), number: 1n }), waitForTransactionReceipt: async () => ({ ...receipt, transactionHash: hash }), readContract }, undefined, undefined, undefined, true)
-	const sending = reportOutcomeInQuestionLedger(reviewed, account, 'yes', 2n * rep, 2n * rep, false, true)
+	const sending = reportOutcomeInQuestionLedger(reviewed, account, 'yes', 2n * rep, 2n * rep)
 	await waitForTransactionStep(0)
 	const rows = transactionSteps.value?.steps[0]?.reviewRows
 	transactionSteps.value?.confirmStep(0)
