@@ -14,6 +14,26 @@ The opening book can contain incumbent cash and units. Each outstanding quote
 requests the actor's current complete sets and uses the same endpoint and
 accounting clock. The sum measures independent quotes at that endpoint.
 
+## Opening a suffix with existing holdings
+
+Issue #1874 concerns where the deposit and payout counters start. The checked
+theorem `positive_redemption_without_suffix_deposits` takes the existing
+two-purchase history from zero holdings and starts the suffix immediately
+before its first redemption. At that boundary the actor owns a complete set
+in the question being redeemed. The sole suffix call successfully burns one
+set and pays one collateral unit, with zero deposits in the suffix.
+
+For any ordinary funded, no-fee, unscheduled history measured from such a
+boundary, `suffix_allowance` derives the bound from Portfolio:
+
+```text
+suffix payouts + sum of endpoint ordinary redemption quotes
+    ≤ suffix deposits + opening portfolio allowance
+```
+
+The allowance is the opening Portfolio potential divided down by the scale.
+It accounts for holdings already present when the counters start.
+
 ## What the proof derives
 
 - `Balances.held` takes the minimum of the Invalid, Yes and No token balances.
@@ -31,7 +51,8 @@ accounting clock. The sum measures independent quotes at that endpoint.
   and operands, and `History.toPortfolio` composes the transitions.
   `History.common_clock` propagates the clock across the history.
   `Snapshot.quoteSum_eq` reuses the ordinary source quote theorem and
-  `deposits_only` applies the existing portfolio result to that run.
+  `deposits_only` applies the zero-opening-holdings Portfolio result to that
+  run.
 
 ## Remaining source projection obligations
 

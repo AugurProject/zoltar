@@ -28,7 +28,7 @@ python3 -I -B "$here/bind-source.py" "$repo" "$solc" > "$work/Inv66Source.lean"
     "$lean" -DwarningAsError=true --root="$proof_root" -o "$module.olean" "$proof_root/$module.lean" >> dependencies.log
   done
   "$lean" -DwarningAsError=true --root="$proof_root" -o PublicRun/Correspondence.olean "$here/Correspondence.lean" | tee axioms.log
-  "$lean" -DwarningAsError=true --root="$proof_root" "$here/Examples.lean"
+  "$lean" -DwarningAsError=true --root="$proof_root" "$here/Examples.lean" | tee -a axioms.log
 
   python3 -I -B - <<'PY'
 import re
@@ -38,7 +38,8 @@ expected = {
     'Inv67.PublicRun.' + name for name in (
         'Balances.split_held', 'Balances.merge_held', 'Step.keeps_clock',
         'Step.toPortfolio', 'History.toPortfolio', 'History.common_clock',
-        'Snapshot.quoteSum_eq', 'deposits_only',
+        'Snapshot.quoteSum_eq', 'suffix_allowance', 'deposits_only',
+        'positive_redemption_without_suffix_deposits',
     )
 }
 allowed = {'propext', 'Classical.choice', 'Quot.sound'}

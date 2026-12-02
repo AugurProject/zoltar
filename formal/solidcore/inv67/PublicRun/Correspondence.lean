@@ -169,6 +169,13 @@ theorem Snapshot.quoteSum_eq {s : Snapshot} (valid : s.project.WellFormed) :
   exact (Portfolio.question_quote_source s.project q.project valid
     (List.mem_map_of_mem member)).symm
 
+/-- A history measured from a suffix boundary includes the value held at that boundary. -/
+theorem suffix_allowance (history : History opening calls z) :
+    payouts calls + z.quoteSum ≤ deposits calls + opening.project.openingAllowance := by
+  obtain ⟨valid, run⟩ := history.toPortfolio
+  rw [Snapshot.quoteSum_eq valid]
+  exact Portfolio.finite_redemption_bound run
+
 theorem deposits_only (history : History opening calls z)
     (empty : ∀ q ∈ opening.questions, q.balances.held = 0) :
     payouts calls + z.quoteSum ≤ deposits calls := by
@@ -186,6 +193,7 @@ theorem deposits_only (history : History opening calls z)
 #print axioms History.toPortfolio
 #print axioms History.common_clock
 #print axioms Snapshot.quoteSum_eq
+#print axioms suffix_allowance
 #print axioms deposits_only
 
 end Inv67.PublicRun
