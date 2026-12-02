@@ -10,6 +10,13 @@ Import `Inv16Catalogue`. The statements in `Inv16FreshRoot.Catalogue` cover ques
 | `inheritedPublic` | Given an inherited hit and represented snapshots, the reached tail models a getter and child-root assignment, and the child reads back the inherited outcome. |
 | `firstFix` | Given a modeled nonzero insertion, a supplied successful setter response and represented snapshots, the reached tail models the guard miss, write and child-root assignment, and the child reads back the proposal. |
 
+The [setter storage proof](../SetterStorage/README.md) derives the
+post-write representation used by `firstFix` from the represented
+starting storage and the setter’s modeled word writes. It covers both
+allocation of a new question index and reuse of an existing index.
+Applying it to an execution still requires the concrete write trace,
+returned root, and separation of the storage slots.
+
 ## Replay
 
 Run this from a checkout containing the proof package. Its Solidity inputs must match the audit revision `c11e5e56f5dfa5499cbebcab6130d6d550693f99`, and Git must have that commit locally.
