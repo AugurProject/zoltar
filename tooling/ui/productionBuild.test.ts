@@ -747,6 +747,8 @@ productionBrowserTest('Statoblast mobile universe sheet traps focus, restores it
 		const trigger = '.statoblast-universe-menu > button'
 		await driver.evaluate(`document.querySelector(${JSON.stringify(trigger)}).click()`)
 		await driver.waitForBodyText('Universes')
+		// The sheet moves focus inside once its focus isolation is installed; Tab must then stay inside.
+		await driver.waitForExpression("document.activeElement?.closest('.statoblast-universe-panel') !== null")
 		await driver.pressTab()
 		expect(await driver.evaluate("document.activeElement?.closest('.statoblast-universe-panel') !== null")).toBe(true)
 		await driver.pressEscape()
