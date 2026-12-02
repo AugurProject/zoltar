@@ -57,14 +57,17 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 	function quoteMint(uint64 bookId, uint256 questionId, uint256 cashAttoEth) public view returns (uint256 outcomeShares) {
 		(outcomeShares, , ) = _quoteMint(bookId, questionId, cashAttoEth);
 	}
-	/// @dev The minted shares with the question state and claim units that priced them.
-	function _quoteMint(uint64 bookId, uint256 questionId, uint256 cashAttoEth) internal view returns (uint256 outcomeShares, Question memory state, uint256 addedUnits) {
+	/// @dev The minted shares with the question state and the claim units the mint credits.
+	/// An existing question credits only the units its whole minted shares are worth, rounded up for the
+	/// incumbents. The purchased fraction of a share is not a gift to them: if it were, a sole holder could
+	/// ratchet one share's value without bound by buying just under two shares and redeeming one (#1832).
+	function _quoteMint(uint64 bookId, uint256 questionId, uint256 cashAttoEth) internal view returns (uint256 outcomeShares, Question memory state, uint256 creditedUnits) {
 		Book storage book = _activeBook(bookId);
 		require(isCashFunded(bookId), 'Settlement in runoff');
 		uint64 frozenBookId;
 		(state, frozenBookId) = scaledQuestion(bookId, questionId);
 		require(frozenBookId == 0 && state.finalAfter == 0, 'Settlement mint closed');
-		addedUnits = _mintUnits(bookId, book, cashAttoEth);
+		uint256 addedUnits = _mintUnits(bookId, book, cashAttoEth);
 		if (state.outcomeSupplyAttoShares == 0) {
 			require(state.units == 0, 'Outcome accounting mismatch');
 			return (cashAttoEth, state, addedUnits);
@@ -72,11 +75,13 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 		uint256 value = SettlementMath.scaledValue(state.units, _netCash(bookId, book), book.units);
 		require(Math.mulDiv(value, EXCHANGE_RATE_SCALE / UNIT_SCALE, state.outcomeSupplyAttoShares) >= minimumOutcomeExchangeRate, 'Outcome exchange below minimum');
 		outcomeShares = Math.mulDiv(addedUnits, state.outcomeSupplyAttoShares, state.units);
+		// outcomeShares * units / supply <= addedUnits, so the ceiling never exceeds the purchased units.
+		creditedUnits = Math.mulDiv(outcomeShares, state.units, state.outcomeSupplyAttoShares, Math.Rounding.Ceil);
 	}
 	function quoteMintPrincipal(uint64 bookId, uint256 questionId, uint256 cashAttoEth) external view returns (uint256) {
-		(uint256 shares, Question memory state, uint256 addedUnits) = _quoteMint(bookId, questionId, cashAttoEth);
+		(uint256 shares, Question memory state, uint256 creditedUnits) = _quoteMint(bookId, questionId, cashAttoEth);
 		Book storage book = _book(bookId);
-		uint256 increment = SettlementMath.principal(state.feePrincipalAttoEth, state.outcomeSupplyAttoShares, shares, addedUnits);
+		uint256 increment = SettlementMath.principal(state.feePrincipalAttoEth, state.outcomeSupplyAttoShares, shares, creditedUnits);
 		// The minted question principal must stay below the REP precision bound.
 		require(state.feePrincipalAttoEth + increment < RECOVERY_SCALE, 'Settlement principal too large');
 		return
@@ -141,20 +146,18 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 		_escrowFees(bookId, book, cashAttoEth);
 	}
 
-	/// @dev Rounding dust is scaled cash that backs no unit. It joins the fee carry, which moves each
+	/// @dev Rounding dust is scaled cash that backs no unit. It joins the fee carry, which moves every
 	/// whole raw unit to fee escrow. Without this, repeated dust could compound a dust-only book's
-	/// cash index until purchases lose unit precision.
+	/// cash index until purchases lose unit precision. A mint's dust also holds the purchased fraction
+	/// of a share, so it can exceed one raw unit.
 	/// The escrow arises even while fee accrual is disabled, and only Services can collect it: every
 	/// caller that reaches this on a funded book must collect through Services in the same transaction,
 	/// or the next fork seal reverts on uncollected fees.
 	function _carryDust(uint64 bookId, Book storage book, uint256 dust) internal {
 		uint256 carry = feeRemainders[bookId] + dust;
-		if (carry >= UNIT_SCALE) {
-			carry -= UNIT_SCALE;
-			// Every caller accrues fees first, so the book clock is the current one.
-			_escrowFees(bookId, book, 1);
-		}
-		feeRemainders[bookId] = carry;
+		// Every caller accrues fees first, so the book clock is the current one.
+		_escrowFees(bookId, book, carry / UNIT_SCALE);
+		feeRemainders[bookId] = carry % UNIT_SCALE;
 	}
 
 	/// @dev Move raw cash from the book to fee escrow and report it at the book clock.
