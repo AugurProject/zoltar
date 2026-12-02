@@ -190,7 +190,7 @@ contract QuestionLedger is QuestionLedgerStorage {
 	// Complete Sets
 	/// @notice Mints complete sets through the authorized security pool purchase path for `cash` raw collateral units while no escalation game exists.
 	function createCompleteSet(uint256 cash, address recipient, uint256 minimumShares, uint256 fee, uint256 premium) external isOperational returns (uint256 completeSetsToMintAttoShares) {
-		bytes memory result = _delegate(abi.encodeCall(QuestionLedgerDelegate.createCompleteSet, (cash)));
+		bytes memory result = _delegate(abi.encodeCall(QuestionLedgerDelegate.createCompleteSet, (securityPoolFactory, hasInheritedForkOutcome, questionData, questionId, cash)));
 		completeSetsToMintAttoShares = abi.decode(result, (uint256));
 		require(completeSetsToMintAttoShares > 0 && completeSetsToMintAttoShares >= minimumShares, 'Minimum shares not met');
 		_emitQuestionLedgerAccountingCheckpoint(AccountingReason.CollateralReconciliation);

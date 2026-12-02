@@ -39,14 +39,13 @@ contract EscalationGameProofVerifier {
 		return cost > nonDecisionThresholdAttoRep ? nonDecisionThresholdAttoRep : cost;
 	}
 
-	function computeAcceptedDepositAmount(uint256 outcomeIndex, uint256 requestedAmountAttoRep, uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, uint256[3] calldata balancesAttoRep) external pure returns (uint256 acceptedAmountAttoRep, uint256 newBalanceAttoRep) {
+	function computeAcceptedDepositAmount(uint256 outcomeIndex, uint256 requestedAmountAttoRep, uint256 nonDecisionThresholdAttoRep, uint256[3] calldata balancesAttoRep) external pure returns (uint256 acceptedAmountAttoRep, uint256 newBalanceAttoRep) {
 		uint256 currentBalanceAttoRep = balancesAttoRep[outcomeIndex];
 		uint256 roomAttoRep = nonDecisionThresholdAttoRep - currentBalanceAttoRep;
 		acceptedAmountAttoRep = requestedAmountAttoRep > roomAttoRep ? roomAttoRep : requestedAmountAttoRep;
 		newBalanceAttoRep = currentBalanceAttoRep + acceptedAmountAttoRep;
-		// The start bond applies to the amount offered. The tie trim below may then
-		// leave a start-bond report one attoREP under the bond, behind the leader.
-		require(acceptedAmountAttoRep >= startBondAttoRep || newBalanceAttoRep == nonDecisionThresholdAttoRep, 'Below start bond');
+		// The caller requires the amount offered to meet the start bond, so a capped amount fills the
+		// outcome. The tie trim below may then leave a start-bond report one attoREP under the bond.
 		uint256 maxBalanceAttoRep = _maxOutcomeBalance(balancesAttoRep[0], balancesAttoRep[1], balancesAttoRep[2]);
 		bool otherHasMax = _otherOutcomeHasBalance(outcomeIndex, balancesAttoRep[0], balancesAttoRep[1], balancesAttoRep[2], maxBalanceAttoRep);
 		if (newBalanceAttoRep == maxBalanceAttoRep && otherHasMax && maxBalanceAttoRep < nonDecisionThresholdAttoRep) {

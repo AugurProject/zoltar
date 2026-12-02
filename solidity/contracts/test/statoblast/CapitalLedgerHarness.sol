@@ -103,15 +103,20 @@ contract CapitalLedgerHarness {
 		return address(0);
 	}
 	function setPrice(uint256 price, uint48 until) external {
-		++acceptedEpoch;
-		ledger.acceptPrice(price, until);
+		_acceptPrice(price, until);
 	}
 	function checkpointAndSetPrices(uint256 first, uint256 second, uint48 until) external {
 		ledger.checkpoint();
+		_acceptPrice(first, until);
+		_acceptPrice(second, until);
+	}
+	/// @dev Applies the canonical feed's acceptance guarantees, which the ledger relies on.
+	function _acceptPrice(uint256 price, uint48 until) private {
 		++acceptedEpoch;
-		ledger.acceptPrice(first, until);
-		++acceptedEpoch;
-		ledger.acceptPrice(second, until);
+		require(zoltar.forkTime() == 0, 'Fork price already frozen');
+		require(price > 0 && until > block.timestamp, 'Invalid capital price');
+		ledger.acceptPrice(price, until);
+		require(ledger.liquidationPrice() != 0, 'Liquidation price rounds to zero');
 	}
 	function setDemand(uint256 demand) external {
 		ledger.setDemand(demand);

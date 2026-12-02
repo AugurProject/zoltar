@@ -61,7 +61,6 @@ contract SecurityPoolUniformPriceRepairAuction {
 	uint256 public depositedAttoEth;
 	uint256 private withdrawnCollateral;
 	uint256 public bidCount;
-	bool public initialized;
 	bool public finalized;
 	Clearing public clearing;
 	mapping(uint256 => Bid) public bids;
@@ -77,6 +76,12 @@ contract SecurityPoolUniformPriceRepairAuction {
 	event RefundWithdrawn(address indexed bidder, address indexed recipient, uint256 amountAttoEth);
 
 	IERC20 public immutable collateralToken;
+
+	/// @notice Whether bidding has started; the controller always starts with a future close.
+	function initialized() public view returns (bool) {
+		return closesAt != 0;
+	}
+
 	constructor(address controller_, IERC20 token) {
 		collateralToken = token;
 		controller = controller_;
@@ -95,7 +100,6 @@ contract SecurityPoolUniformPriceRepairAuction {
 		require(lotAttoEth_ > 0 && targetLots_ <= type(uint128).max / lotAttoEth_, 'Auction ETH target is outside the supported range');
 		require(inventoryAttoRep_ <= Constants.MAX_ATTO_REP, 'Auction REP inventory is outside the supported range');
 		uint256 maximum = inventoryAttoRep_ - (inventoryAttoRep_ % repGrid_);
-		initialized = true;
 		closesAt = closesAt_;
 		lotAttoEth = lotAttoEth_;
 		targetLots = targetLots_;
@@ -108,7 +112,7 @@ contract SecurityPoolUniformPriceRepairAuction {
 	/// @dev The controller supplies its own caller as the bidder. Finalization
 	/// happens only at or after `closesAt`, so the open window excludes it.
 	function submitBid(address bidder, uint256 lots, uint256 minimumAttoRepPerLot) external onlyController returns (uint256 bidId) {
-		require(initialized, 'Auction is not accepting bids');
+		require(initialized(), 'Auction is not accepting bids');
 		require(block.timestamp < closesAt, 'Auction bidding window is closed');
 		require(lots > 0 && lots <= type(uint128).max / lotAttoEth, 'Auction bid must fund exact whole ETH lots');
 		require(lots * lotAttoEth <= type(uint128).max - depositedAttoEth, 'Auction deposits exceed the supported range');
@@ -131,7 +135,7 @@ contract SecurityPoolUniformPriceRepairAuction {
 
 	/// @notice Records an empty clearing when the controller closes without opening bidding.
 	function finalizeUnopened() external onlyController {
-		require(!initialized && !finalized, 'Auction cannot be finalized');
+		require(!initialized() && !finalized, 'Auction cannot be finalized');
 		finalized = true;
 		emit RepairAuctionFinalized(0, 0, 0, 0);
 	}
@@ -140,7 +144,7 @@ contract SecurityPoolUniformPriceRepairAuction {
 	/// fit the inventory at every winner's minimum collateral amount per lot.
 	/// The raised collateral goes to the controller in the same call.
 	function finalize(uint256 maximumFilledLots, uint256 floorAttoRepPerLot) external onlyController returns (Clearing memory result) {
-		require(initialized && !finalized, 'Auction cannot be finalized');
+		require(initialized() && !finalized, 'Auction cannot be finalized');
 		require(block.timestamp >= closesAt, 'Auction bidding window has not closed');
 		result = previewFinalization(maximumFilledLots, floorAttoRepPerLot);
 		clearing = result;
@@ -174,7 +178,7 @@ contract SecurityPoolUniformPriceRepairAuction {
 	/// raises the clearing REP per lot, and never changes which bids rank first.
 	function previewFinalization(uint256 maximumFilledLots, uint256 floorAttoRepPerLot) public view returns (Clearing memory result) {
 		if (finalized) return clearing;
-		require(initialized, 'Auction has not started');
+		require(initialized(), 'Auction has not started');
 		require(maximumFilledLots <= targetLots, 'Auction raise limit exceeds its target');
 		require(floorAttoRepPerLot % repGrid == 0, 'Auction floor must use the REP price grid');
 		if (maximumFilledLots == 0) return result;

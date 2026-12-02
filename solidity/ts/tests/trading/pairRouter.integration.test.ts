@@ -934,7 +934,8 @@ describe('factory, pair, and router integration', () => {
 		expect(yesBeforeExit - (await tokenBalance(account, 1n))).toBe(exitAmount + swapInput)
 		expect((await client.getBalance({ address: recipient })) - exitRecipientEthBefore).toBe(1n)
 		expect(await shareBalances(currentRouter)).toEqual(routerResidue)
-		expect(await client.readContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'isApprovedForAll', args: [currentRouter, currentPair] })).toBe(false)
+		// Like entry and liquidity, an exit leaves the router's standing approval for the factory-registered pair.
+		expect(await client.readContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'isApprovedForAll', args: [currentRouter, currentPair] })).toBe(true)
 
 		const malformedRequests = [
 			{ name: 'version', data: redeemRequest({ version: 1 }) },
