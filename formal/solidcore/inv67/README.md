@@ -153,6 +153,12 @@ if their post-fee inputs match the run endpoint. This result covers active
 questions and dedicated frozen tranches.
 [Public quote correspondence](PublicQuote/README.md)
 
+For a pooled frozen tranche, each question's public quote uses its own
+share conversion and the shared tranche's cash and units. If all reads
+match one mixed-run endpoint, cumulative payouts plus their sum stay
+within deposits when opening active cash and opening frozen holdings are
+zero. [Pooled public quote theorem and replay](PooledQuote/README.md)
+
 ## Focused check
 
 From the repository root, with Lean 4.28.0 and native Solidity
