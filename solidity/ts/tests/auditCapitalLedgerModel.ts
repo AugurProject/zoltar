@@ -558,7 +558,8 @@ const materialize = (m: Model, bidId: bigint) => {
 	bid.claimed = true
 	owner.unclaimed -= 1n
 	if (bid.lots === 0n) return owner.positionId
-	requireModel(m.cohortId !== 0n, 'Invalid auction position')
+	// Filled bids exist only after the auction cohort is installed.
+	if (m.cohortId === 0n) throw new Error('MODEL: filled auction bid without an installed cohort')
 	settle(m, bid.owner)
 	requireModel(!owner.exported, 'Auction bidder already exported')
 	const source = positionOf(m, m.cohortId)

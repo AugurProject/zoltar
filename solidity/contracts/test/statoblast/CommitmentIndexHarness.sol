@@ -1,10 +1,23 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.35;
 
-import { SecurityPoolCommitmentIndex } from '../../statoblast/SecurityPoolCommitmentIndex.sol';
+import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from '../../statoblast/SecurityPoolCommitmentIndex.sol';
 import { SecurityPoolBoundClones } from '../../statoblast/SecurityPoolBoundClones.sol';
 
 contract InspectableCommitmentIndex is SecurityPoolCommitmentIndex {
+	/// @notice Credits fees to eligible commitment only; production credits proportionally.
+	/// @return assigned False when there are no healthy commitments.
+	function creditFees(uint256 acceptedPrice, uint256 ethAmount, uint256 repAmount) external onlyCapitalLedger operational returns (bool assigned) {
+		uint256 total = eligibleCommitment(acceptedPrice);
+		if (total == 0) return false;
+		_creditFees(acceptedPrice, total, ethAmount, repAmount);
+		return true;
+	}
+	/// @notice The maximum backing price; a zero commitment returns the uint256 maximum sentinel and
+	/// overflow reverts rather than saturating.
+	function maximumHealthyPrice(uint256 rep, uint256 commitment, uint256 multiplier) external pure returns (uint256) {
+		return maximumHealthyPriceOf(rep, commitment, multiplier);
+	}
 	struct Checked {
 		uint256 rep;
 		uint256 commitment;

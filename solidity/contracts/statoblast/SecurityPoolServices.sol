@@ -198,9 +198,9 @@ contract SecurityPoolServices {
 	function onPremiumChoice(uint248 source, uint248 child, uint256 branchChosenK, uint256 totalSourceK) external onlyForkController {
 		premiumLedger.choose(source, child, branchChosenK, totalSourceK);
 	}
-	function createPremiumChild(uint248 source, uint248 child) external onlyForkController {
+	/// @param questionId The source universe's fork question, which the fork controller has already read.
+	function createPremiumChild(uint248 source, uint248 child, uint256 questionId) external onlyForkController {
 		_burn(child, premiumLedger.createChild(source, child));
-		(, uint256 questionId, , , ) = ISecurityPoolServiceRoot(securityPool).capitalLedger(source).zoltar().universes(source);
 		premiumLedger.schedule(child, questionId, premiumLedger.minimumFinalAfter(child) + Constants.FORK_RESPONSE_DELAY);
 	}
 	/// @notice Preparation time cannot become retroactive underwriting income.

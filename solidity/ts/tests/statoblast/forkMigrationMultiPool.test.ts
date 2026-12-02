@@ -145,7 +145,7 @@ describe('Statoblast: shared security pool multi-branch migration', () => {
 		await assert.rejects(openInterestHolder.writeContract({ abi: poolArtifact.abi, address: questionLedgerAddresses.questionLedger, functionName: 'redeemShares', args: [] }), /Pool inactive/)
 		await assert.rejects(openInterestHolder.writeContract({ abi: poolArtifact.abi, address: questionLedgerAddresses.questionLedger, functionName: 'redeemCompleteSet', args: [1n] }), /Forked/)
 		await assert.rejects(openInterestHolder.writeContract({ abi: statoblast_tokens_ShareToken_ShareToken.abi, address: questionLedgerAddresses.shareToken, functionName: 'burnCompleteSets', args: [genesisUniverse, holderAddress, 1n] }), /not authorized/)
-		await assert.rejects(openInterestHolder.writeContract({ abi: statoblast_tokens_ShareToken_ShareToken.abi, address: questionLedgerAddresses.shareToken, functionName: 'burnTokenIdAndGetRemainingSupply', args: [parentYesTokenId, holderAddress] }), /not authorized/)
+		await assert.rejects(openInterestHolder.writeContract({ abi: statoblast_tokens_ShareToken_ShareToken.abi, address: questionLedgerAddresses.shareToken, functionName: 'burnTokenId', args: [parentYesTokenId, holderAddress] }), /not authorized/)
 		// Recovery consumes independent rights, not locked branch entitlements.
 		const recoveryController = await controller()
 		await writeContractAndWait(openInterestHolder, () => openInterestHolder.writeContract({ ...recoveryController, functionName: 'recoverUnchosenCash', args: [genesisUniverse, questionId, 1n] }))

@@ -108,7 +108,7 @@ describe('Statoblast: independent security pool share recovery rights', () => {
 		await send(owner, { ...target, functionName: 'consumeSecurityPoolRecoveryCompleteSets', args: [0n, owner.account.address, 7n] })
 		await expect(send(owner, { ...target, functionName: 'consumeSecurityPoolRecoveryCompleteSets', args: [0n, owner.account.address, 1n] })).rejects.toThrow('unclaimed complete sets')
 		await expect(send(owner, { ...target, functionName: 'burnCompleteSets', args: [0n, owner.account.address, 1n] })).rejects.toThrow('recovery rights already separated')
-		await expect(send(owner, { ...target, functionName: 'burnTokenIdAndGetRemainingSupply', args: [1n, owner.account.address] })).rejects.toThrow('recovery rights already separated')
+		await expect(send(owner, { ...target, functionName: 'burnTokenId', args: [1n, owner.account.address] })).rejects.toThrow('recovery rights already separated')
 		for (const client of [bob, carol]) await transfer(client, owner.account.address, [1n, 1n, 1n])
 		await send(owner, { ...target, functionName: 'consumeSecurityPoolRecoveryCompleteSets', args: [0n, owner.account.address, 2n] })
 		expect(await owner.readContract({ ...target, functionName: 'recoveredCompleteSetShares', args: [0n, owner.account.address] })).toBe(16n)

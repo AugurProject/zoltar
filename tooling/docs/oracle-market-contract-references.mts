@@ -106,7 +106,7 @@ export const oracleMarketContractReferences: ContractReference[] = [
 		],
 	},
 	{
-		compiledAbiFingerprint: '86a6bb12743771825b87d9434972986a3d8e447ec45914304efb9f60ea1a3d82',
+		compiledAbiFingerprint: '027a007a60f7dfc032cdb419a7ac2edfb5026e86c1fe65b14cefbe47b120e72e',
 		name: 'ShareToken',
 		purpose: "Stores universe-aware ERC-1155 [outcome shares](./glossary.html#outcome-share) and materializes a holder's persistent source entitlement in selected fork branches.",
 		readAbiFingerprint: '63bee446e706bd2649894030c62fb557ff7f1dee8c047636aec23271bcab51bb',
@@ -301,12 +301,12 @@ export const oracleMarketContractReferences: ContractReference[] = [
 				signals: '`TransferBatch`',
 			},
 			{
-				call: '`burnTokenIdAndGetRemainingSupply(tokenId, owner)`',
+				call: '`burnTokenId(tokenId, owner)`',
 				caller: 'An authorized `QuestionLedger`',
-				effect: "Burns `owner`'s full balance of `tokenId` and returns the burned amount and that token ID's remaining supply.",
+				effect: "Burns `owner`'s full balance of `tokenId` and returns the burned amount.",
 				declarations: [
 					{
-						name: 'burnTokenIdAndGetRemainingSupply',
+						name: 'burnTokenId',
 					},
 				],
 				preconditions: '`owner` is nonzero; caller is authorized; no source-backed recovery rights have already been separated for this token.',

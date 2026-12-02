@@ -110,6 +110,7 @@ describe('audit4: privileged and claim-checkpoint entry points are inert', () =>
 					['recordDepositFromQuestionLedger', () => caller.simulateContract({ ...g, functionName: 'recordDepositFromQuestionLedger', args: [caller.account.address, YES, K, 1_000n * K] })],
 					// Selectors that exist only on the deposit delegate never reach it through the game's fallback.
 					['fallback transferReporterRep', () => caller.simulateContract({ ...viaDeposit, functionName: 'transferReporterRep', args: [caller.account.address, K] })],
+					['fallback burnReporterRep', () => caller.simulateContract({ ...viaDeposit, functionName: 'burnReporterRep', args: [K] })],
 					['fallback creditExternalClaimOwners', () => caller.simulateContract({ ...viaDeposit, functionName: 'creditExternalClaimOwners', args: [caller.account.address, K, 0n] })],
 					['fallback consumeCarriedDeposit', () => caller.simulateContract({ ...viaDeposit, functionName: 'consumeCarriedDeposit', args: [YES, firstLeaf.parentDepositIndex, firstLeaf.amount] })],
 					['fallback recordDeposit', () => caller.simulateContract({ ...viaDeposit, functionName: 'recordDeposit', args: [caller.account.address, YES, K, 1_000n * K] })],

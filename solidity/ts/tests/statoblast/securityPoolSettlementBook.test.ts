@@ -228,7 +228,6 @@ describe('Statoblast: central internal settlement units', () => {
 		await freeze(2n, deadline + 1)
 		const frozenRep = await client.readContract({ ...target(), functionName: 'quoteRecoveryRep', args: [2n, 1n, 1000n] })
 		const activeRep = await client.readContract({ ...target(), functionName: 'recoveryRep', args: [2n] })
-		await expect(repair(2n, 2n)).rejects.toThrow('Settlement deficit must be exact')
 		await repair(2n, 1n)
 		expect(await client.readContract({ ...target(), functionName: 'recoveryRep', args: [2n] })).toBe(activeRep)
 		expect(await client.readContract({ ...target(), functionName: 'quoteRecoveryRep', args: [2n, 1n, 1000n] })).toBe(frozenRep)

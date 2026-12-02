@@ -14,8 +14,7 @@ contract EscalationGameSecurityPoolClockHarness is EscalationGameProofTestQuesti
 	constructor(Zoltar protocol, uint48 wallStart, uint48 securityPoolStartTime) EscalationGameProofTestQuestionLedger(protocol, 0) {
 		wallAnchor = wallStart;
 		securityPoolTimeAnchor = securityPoolStartTime;
-		reporters = new SecurityPoolReporterLedger(address(this), protocol);
-		reporters.registerUniverse(0);
+		reporters = new SecurityPoolReporterLedger(address(this), protocol, 0);
 	}
 
 	function questionId() public pure override returns (uint256) {

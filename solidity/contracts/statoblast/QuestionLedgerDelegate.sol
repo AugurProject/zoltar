@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.35;
 
-import { IQuestionLedger, AccountingReason, SystemState } from './interfaces/IQuestionLedger.sol';
+import { IQuestionLedger, AccountingReason, ISecurityPoolFactory, SystemState } from './interfaces/IQuestionLedger.sol';
 import { QuestionLedgerStorage } from './QuestionLedgerStorage.sol';
 import { ISecurityPoolAccounting } from './interfaces/ISecurityPoolAccounting.sol';
 import { ISecurityPoolSettlement } from './interfaces/ISecurityPoolSettlement.sol';
@@ -98,15 +98,15 @@ contract QuestionLedgerDelegate is QuestionLedgerStorage {
 		zoltar.burnRep(universeId, amountAttoRep);
 	}
 
-	function createCompleteSet(uint256 cash) external returns (uint256 completeSetsToMintAttoShares) {
-		IQuestionLedger pool = IQuestionLedger(payable(address(this)));
+	/// @dev The host supplies its own immutables. Without a game, the host's `isEscalationResolved` is `hasInheritedForkOutcome`.
+	function createCompleteSet(ISecurityPoolFactory securityPoolFactory, bool hasInheritedForkOutcome, ZoltarQuestionData questionData, uint256 questionId, uint256 cash) external returns (uint256 completeSetsToMintAttoShares) {
 		require(!awaitingForkContinuation, 'Fork await');
 		// The factory binds custody in the same transaction that deploys a security pool ledger.
-		address securityPool = pool.securityPoolFactory().securityPoolOf(pool);
+		address securityPool = securityPoolFactory.securityPoolOf(IQuestionLedger(payable(address(this))));
 		require(msg.sender == ISecurityPoolPurchaseAuthority(securityPool).services(), 'Use security pool purchase');
 		require(address(escalationGame) == address(0), 'Escalation mint closed');
-		if (cash == 0 || pool.isEscalationResolved()) revert('Settlement unavailable');
-		require(block.timestamp < pool.questionData().getQuestionEndDate(pool.questionId()), 'Question ended');
+		if (cash == 0 || hasInheritedForkOutcome) revert('Settlement unavailable');
+		require(block.timestamp < questionData.getQuestionEndDate(questionId), 'Question ended');
 		(
 			completeSetsToMintAttoShares,
 			shareTokenSupplyAttoShares,
@@ -147,8 +147,8 @@ contract QuestionLedgerDelegate is QuestionLedgerStorage {
 	function resumeForkedEscalationGame() external {
 		if (!awaitingForkContinuation || systemState != SystemState.Operational)
 			revert('Fork continuation unavailable');
+		// A successful resume always records a nonzero native resume time.
 		escalationGame.resumeFromFork();
-		if (escalationGame.forkResumedAt() == 0) return;
 		awaitingForkContinuation = false;
 		emit AwaitingForkContinuationSet(false);
 		_synchronizeSettlement(true);
@@ -159,7 +159,7 @@ contract QuestionLedgerDelegate is QuestionLedgerStorage {
 		BinaryOutcomes.BinaryOutcome outcome = forker.getQuestionOutcome(IQuestionLedger(payable(address(this))));
 		require(outcome != BinaryOutcomes.BinaryOutcome.None, 'Question not final');
 		uint256 tokenId = shareToken.getTokenId(universeId, outcome);
-		(winningSharesBurnedAttoShares, ) = shareToken.burnTokenIdAndGetRemainingSupply(tokenId, redeemer);
+		winningSharesBurnedAttoShares = shareToken.burnTokenId(tokenId, redeemer);
 		return (winningSharesBurnedAttoShares, _redeemSecurityPoolSettlement(redeemer, winningSharesBurnedAttoShares));
 	}
 

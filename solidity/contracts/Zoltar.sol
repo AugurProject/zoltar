@@ -96,7 +96,10 @@ contract Zoltar {
 
 	/// @notice Returns the universe's theoretical REP supply divided by the fork threshold divisor, rounded up.
 	function getForkThresholdAttoRep(uint248 universeId) public view returns (uint256) {
-		uint256 theoreticalSupplyAttoRep = getUniverseTheoreticalSupplyAttoRep(universeId);
+		return _forkThresholdAttoRep(getUniverseTheoreticalSupplyAttoRep(universeId));
+	}
+
+	function _forkThresholdAttoRep(uint256 theoreticalSupplyAttoRep) private view returns (uint256) {
 		return
 			theoreticalSupplyAttoRep / forkThresholdDivisor +
 			(theoreticalSupplyAttoRep % forkThresholdDivisor == 0 ? 0 : 1);
@@ -134,19 +137,21 @@ contract Zoltar {
 		require(zoltarQuestionData.questionCreatedTimestamp(questionId) > 0, 'Question does not exist');
 		uint256 endTime = zoltarQuestionData.getQuestionEndDate(questionId);
 		require(block.timestamp >= endTime, 'Question has not ended, so it cannot force a fork yet');
+		uint256 theoreticalSupplyAttoRep = getUniverseTheoreticalSupplyAttoRep(universeId);
 		// Freeze the genesis supply before the fork time switches its reads to the snapshot.
-		if (universeId == 0) frozenGenesisTheoreticalSupply = getUniverseTheoreticalSupplyAttoRep(0);
+		if (universeId == 0) frozenGenesisTheoreticalSupply = theoreticalSupplyAttoRep;
 		universe.forkTime = block.timestamp;
 		universe.forkQuestionId = questionId;
 		// A zero threshold means a zero theoretical supply.
-		uint256 forkThresholdAttoRep = getForkThresholdAttoRep(universeId);
+		uint256 forkThresholdAttoRep = _forkThresholdAttoRep(theoreticalSupplyAttoRep);
 		require(forkThresholdAttoRep != 0, 'Fork threshold must be non-zero');
 		require(forkThresholdAttoRep <= maximumThresholdAttoRep, 'Fork threshold exceeds maximum');
 		_burnRep(universe.reputationToken, msg.sender, forkThresholdAttoRep);
+		// The burn reduced the theoretical supply by exactly the threshold.
+		theoreticalSupplyAttoRep -= forkThresholdAttoRep;
 		uint256 migrationRepBalanceAttoRep = forkThresholdAttoRep - forkThresholdAttoRep / forkBurnDivisor;
 		// The initiator's uncredited admission haircut is permanently absent from
 		// every child. Later REP added to the migration balance still converts 1:1.
-		uint256 theoreticalSupplyAttoRep = getUniverseTheoreticalSupplyAttoRep(universeId);
 		childUniverseTheoreticalSupplySnapshotsAttoRep[universeId] =
 			theoreticalSupplyAttoRep + migrationRepBalanceAttoRep;
 		migrationRepBalances[msg.sender][universeId].migrationRepBalanceAttoRep = migrationRepBalanceAttoRep;

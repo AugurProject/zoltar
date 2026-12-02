@@ -102,11 +102,10 @@ contract ShareToken is ERC1155, IShareToken {
 		}
 	}
 
-	function burnTokenIdAndGetRemainingSupply(uint256 _tokenId, address _owner) external returns (uint256 balanceAttoShares, uint256 remainingSupplyAttoShares) {
+	function burnTokenId(uint256 _tokenId, address _owner) external returns (uint256 balanceAttoShares) {
 		require(authorized[msg.sender], 'ShareToken caller is not authorized to burn this token id');
 		balanceAttoShares = balanceOf(_owner, _tokenId);
 		_burn(_owner, _tokenId, balanceAttoShares);
-		remainingSupplyAttoShares = totalSupply(_tokenId);
 	}
 
 	function totalSupplyForOutcome(uint248 _universeId, BinaryOutcomes.BinaryOutcome _outcome) public view returns (uint256 totalSupplyAttoShares) {

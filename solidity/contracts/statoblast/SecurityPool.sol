@@ -200,13 +200,10 @@ contract SecurityPool is ISecurityPoolSettlement {
 		require(zoltar.getForkTime(originUniverseId) == 0, 'Origin universe forked');
 		if (setupStage == SETUP_SETTLEMENT) {
 			settlement = deployers.settlement.create(address(this));
-			settlement.initialize(deployers.books.create(address(settlement), minimumOutcomeRate));
-			settlement.authorizeServices(address(services));
-			settlement.registerUniverse(originUniverseId, CheckedCast.toUint48(block.timestamp));
+			settlement.initialize(deployers.books.create(address(settlement), minimumOutcomeRate), address(services), originUniverseId, CheckedCast.toUint48(block.timestamp));
 			services.registerUniverse(originUniverseId);
 		} else if (setupStage == SETUP_REPORTERS_AND_FORKS) {
-			reporters = deployers.reporters.create(address(this), zoltar);
-			reporters.registerUniverse(originUniverseId);
+			reporters = deployers.reporters.create(address(this), zoltar, originUniverseId);
 			forkController = deployers.forks.create(address(this), zoltar);
 		} else if (setupStage == SETUP_CAPITAL) {
 			capitalImplementation = deployers.capital.createImplementation(zoltar, statoblastSecurityMultiplierBps, minimumCommitmentAttoEth, deployers.fees);
@@ -305,10 +302,8 @@ contract SecurityPool is ISecurityPoolSettlement {
 	function _requireAdmitted(uint256 questionId) private view {
 		require(questionAdmissionPolicy.isQuestionAllowed(address(this), originUniverseId, questionId), 'Question rejected by admission policy');
 	}
-	/// @dev `universeId` and `questionId` are the ledger's immutable identity.
+	/// @dev `pool` is the unregistered canonical ledger of `questionId` in `universeId`.
 	function _registerPool(IQuestionLedger pool, uint248 universeId, uint256 questionId) private {
-		require(address(getQuestionLedger(questionId, universeId)) == address(pool), 'Pool is not canonical');
-		if (registeredLedgers[address(pool)]) return;
 		registeredLedgers[address(pool)] = true;
 		settlement.registerQuestion(address(pool), universeId, questionId);
 		pool.setSecurityPoolCustody(address(capitalLedger[universeId]));
@@ -316,7 +311,9 @@ contract SecurityPool is ISecurityPoolSettlement {
 	function registerChildQuestionLedger(IQuestionLedger pool) external {
 		uint248 universeId = pool.universeId();
 		ISecurityPoolForkCoordinator(forkController).ensureReady(universeId);
-		_registerPool(pool, universeId, pool.questionId());
+		uint256 questionId = pool.questionId();
+		require(address(getQuestionLedger(questionId, universeId)) == address(pool), 'Pool is not canonical');
+		if (!registeredLedgers[address(pool)]) _registerPool(pool, universeId, questionId);
 	}
 	function prepareQuestionUniverse(uint248 universeId) external {
 		ISecurityPoolForkCoordinator(forkController).ensureReady(universeId);

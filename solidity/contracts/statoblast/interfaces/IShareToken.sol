@@ -14,6 +14,6 @@ interface IShareToken {
 	function canonicalQuestionLedgerByUniverse(uint248 universeId) external view returns (IQuestionLedger);
 	function mintCompleteSets(uint248 _universeId, address _account, uint256 amountAttoShares) external;
 	function burnCompleteSets(uint248 _universeId, address _owner, uint256 amountAttoShares) external;
-	function burnTokenIdAndGetRemainingSupply(uint256 _tokenId, address _owner) external returns (uint256 balanceAttoShares, uint256 remainingSupplyAttoShares);
+	function burnTokenId(uint256 _tokenId, address _owner) external returns (uint256 balanceAttoShares);
 	function getTokenId(uint248 _universeId, BinaryOutcomes.BinaryOutcome _outcome) external pure returns (uint256 _tokenId);
 }
