@@ -144,6 +144,12 @@ the stored maturity-prefix difference.
 [Mixed pooled trace](PooledRun/README.md)
 [Pooled-tranche theorem and replay](PooledFrozen/README.md)
 
+For a book whose active questions and stored index reads agree with the
+modeled schedule history, `Projection.selects` derives the cohort and its
+weight from the prefix difference. Multiple questions may share a deadline,
+and either cumulative prefix may wrap. The active weight must fit a uint256.
+[Maturity cohort proof and replay](Cohort/README.md)
+
 At a common observation time, a public redemption quote may project a
 mature reservation before a frozen tranche is stored. The public-quote
 proof sums these reads against the same backing, including when one
