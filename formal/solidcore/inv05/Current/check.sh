@@ -11,10 +11,13 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 
 python3 -IB "$repo/formal/solidcore/inv66/bind-source.py" "$repo" "$solc" > "$work/Inv66Source.lean"
-cp "$repo/formal/solidcore/inv66/Inv66.lean" "$here/Issuance.lean" "$work/"
+python3 -IB "$here/bind-opening.py" "$repo" > "$work/Inv05OpeningSource.lean"
+cp "$repo/formal/solidcore/inv66/Inv66.lean" "$here/Issuance.lean" "$here/FirstIssuance.lean" "$work/"
 cd -- "$work"
 export LEAN_PATH="$work"
 "$lean" -DwarningAsError=true -o Inv66Source.olean Inv66Source.lean
 "$lean" -DwarningAsError=true -o Inv66.olean Inv66.lean
 "$lean" -DwarningAsError=true Issuance.lean
-echo 'INV-05 issuance theorem passed'
+"$lean" -DwarningAsError=true -o Inv05OpeningSource.olean Inv05OpeningSource.lean
+"$lean" -DwarningAsError=true FirstIssuance.lean
+echo 'INV-05 incumbent and first issuance theorems passed'

@@ -6,6 +6,12 @@ The catalogue’s cited fixture measures **new units** using the return from the
 
 At the book boundary the mint quote converts the purchased units into whole outcome shares and credits their unit value. The resulting credit `c` can be smaller than `a`. The book carries excess deposit value into fees. After that movement, net backing equals `N + ⌈c × N / U⌉`, and total units equal `U + c`. Cross multiplication gives the incumbent-value comparison on the final balances. Substituting credited units into the purchase residual adds `(a − c) × N`, so the strict upper bound requires the purchased-unit interpretation. [Current theorem](Issuance.lean) · [Mint and fee accounting](../../inv66/Inv66.lean)
 
+## First issuance
+
+At a fresh book's opening, `createBook` increments `lastBookId` and sets the funding target to `1:1`. The proof projects Solidity's zero defaults for cash, units, and fee remainder at the unused mapping key. The source binding checks the creation and fee-mode initialization writes, which leave those fields at their defaults, and the pricing expressions that read them. Freshness of the allocated key is the storage assumption for this projection. [Source binding](bind-opening.py)
+
+The two ceiling operations in `requiredCash` give zero, so the opening book passes the cash-funding check. The Lean calculation holds for every natural deposit. For a Solidity mint that reaches bootstrap pricing, the zero-unit branch buys `C × S` units. At this opening, the amount guards require `C > 0`, `C < 2¹²⁸`, and `C × S < 2¹²⁸`. A zero deposit fails the first guard. The first deposit to fail the scaled-unit guard is `⌈2¹²⁸ / S⌉`. With `U = N = 0`, the purchase residual is zero and its strict upper bound would require `0 < 0`. There are no incumbent units to price at the opening. The incumbent-value comparison and strict residual bound apply with `U > 0` and `N > 0`. [First-issuance theorem](FirstIssuance.lean) · [Issue #1873](https://github.com/AugurProject/zoltar/issues/1873)
+
 ## Replay
 
 From the repository root with Bash, Python 3, Lean 4.28.0 and native solc 0.8.35 available, run:
@@ -14,4 +20,4 @@ From the repository root with Bash, Python 3, Lean 4.28.0 and native solc 0.8.35
 bash formal/solidcore/inv05/Current/check.sh
 ```
 
-Set `LEAN` or `SOLC` to override the executables. The checker uses the published INV-66 compiler bindings, which require its pinned Git revision, and rebuilds the two dependency modules in temporary storage. The new theorem uses the decoded mint and fee-carry transitions, assumes pre-mint cash covers the incoming fee remainder, and applies to successful executions with positive net backing. The book credits the deposit before moving dust to fee escrow. The total raw movement from the incoming remainder and mint dust is bounded by the pre-mint cash plus the deposit. The source correspondence and full-precision arithmetic assumptions are recorded in the [INV-66 proof notes](../../inv66/README.md).
+Set `LEAN` or `SOLC` to override the executables. The checker uses the published INV-66 compiler bindings, which require its pinned Git revision, and checks the opening source against the same audited closure. It builds the dependency modules in temporary storage and kernel-checks both INV-05 theorems. The incumbent theorem assumes pre-mint cash covers the incoming fee remainder. The book credits the deposit before moving dust to fee escrow, and the total raw movement from the incoming remainder and mint dust is bounded by the pre-mint cash plus the deposit. The first-issuance theorem covers the opening funding check and helper arithmetic. The source correspondence and full-precision arithmetic assumptions are recorded in the [INV-66 proof notes](../../inv66/README.md).
