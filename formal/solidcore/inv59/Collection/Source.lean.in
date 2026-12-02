@@ -1,0 +1,30 @@
+import Collection
+
+namespace Inv59.Collection.Source
+
+def creditTimed (@CREDIT_PARAMETERS@ : Nat) (s : Cash) : Option (Cash × List Credit) :=
+  @TIMED_CREDIT@
+
+def timed (capitalLedger : Nat → Nat) (universeId : Nat) (s : Cash) :
+    Option (Cash × List Credit) := do
+  let (collected, amount) ← collect true s
+  creditTimed (capitalLedger universeId) amount collected
+
+def finality (capitalLedger : Nat → Nat) (universeId resolution : Nat) (s : Cash) :
+    Option (Cash × List Credit) := do
+  let (collected, amount) ← collect true s
+  if resolution > amount then none else
+    let owner := capitalLedger universeId
+    let (afterTimed, timedLog) ← creditTimed owner (amount - resolution) collected
+    let (afterResolution, resolutionLog) ← credit owner .resolution resolution afterTimed
+    pure (afterResolution, timedLog ++ resolutionLog)
+
+def sealUniverse (s : Cash) : Option Cash := do
+  let (collected, _) ← collect false s
+  pure collected
+
+-- One transition per collection. A stopping checkpoint may execute two:
+-- setFeesEnabled first, then checkpointUniverse with a fresh book read.
+@ROUTES@
+
+end Inv59.Collection.Source
