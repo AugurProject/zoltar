@@ -58,8 +58,8 @@
 							<td><code>depositRepOnOutcome(outcome, maximumDepositAttoRep)</code><wbr /></td>
 							<td>Any REP holder</td>
 							<td>Current game is ordinary or a resumed security pool continuation without a fixed outcome; provisional resolution <code>None</code>; question ledger operational; universe unforked; outcome non-<code>None</code>; caller allowance to this game covers the accepted REP; the requested amount is at least the start bond, and preview accepts a positive amount within the remaining threshold room, which may be one attoREP short to avoid a tie or below the start bond when it fills the threshold (<code>Invalid deposit preview</code>).</td>
-							<td>Transfers accepted REP from the caller into dispute escrow and appends its nominal deposit and carry leaf, without minting reporter backing units. Ordinary games release increases in the minimum outcome balance to vested REP income from the security pool. Continuations do not release this ordinary surplus.</td>
-							<td>REP <code>Transfer</code>, <code>LocalDepositAppended</code>, <code>DepositOnOutcome</code>, <code>EscalationSurplusAccrued</code> when the ordinary minimum increases, and <code>NonDecisionReached</code> when the deposit reaches non-decision</td>
+							<td>Transfers accepted REP from the caller into dispute escrow and appends its nominal deposit and carry leaf, without minting reporter backing units. Ordinary games burn increases in the minimum outcome balance through the question ledger. Continuations do not burn this ordinary surplus.</td>
+							<td>REP <code>Transfer</code>, <code>LocalDepositAppended</code>, <code>DepositOnOutcome</code>, <code>EscalationSurplusBurned</code> when the ordinary minimum increases, and <code>NonDecisionReached</code> when the deposit reaches non-decision</td>
 						</tr>
 						<tr>
 							<td><code>depositRepOnOutcomeWithPermitAndLead(outcome, maximumDepositAttoRep, deadline, v, r, s)</code> through <code>fallback()</code><wbr /></td>
@@ -94,14 +94,14 @@
 							<td>Anyone relaying the owner's ERC-3009 signature</td>
 							<td>The <code>depositRepOnOutcome</code> game, question ledger, and preview prerequisites; the question ledger universe is not genesis (<code>Genesis REP does not support authorization</code>); the signature authorizes the token nonce <code>keccak256(abi.encode(nonce, operationHash, owner))</code>, where <code>operationHash</code> is <code>keccak256(abi.encode(depositRepOnOutcomeWithAuthorization.selector, owner, questionLedger, universeId, questionId, outcome, maximumDepositAttoRep, previewedAmount))</code>.</td>
 							<td>Pulls the previewed amount from <code>owner</code> to this game through the REP token <code>receiveWithAuthorization</code> and records the deposit for <code>owner</code>.</td>
-							<td>REP <code>AuthorizationUsed</code> and <code>Transfer</code>, <code>LocalDepositAppended</code>, <code>DepositOnOutcome</code>, <code>EscalationSurplusAccrued</code> when the ordinary minimum increases, and <code>NonDecisionReached</code> when the deposit reaches non-decision</td>
+							<td>REP <code>AuthorizationUsed</code> and <code>Transfer</code>, <code>LocalDepositAppended</code>, <code>DepositOnOutcome</code>, <code>EscalationSurplusBurned</code> when the ordinary minimum increases, and <code>NonDecisionReached</code> when the deposit reaches non-decision</td>
 						</tr>
 						<tr>
 							<td><code>recordDepositFromQuestionLedger(depositor, outcome, amountAttoRep, expectedCumulativeAttoRep)</code><wbr /></td>
 							<td>Owning <code>QuestionLedger</code> only (<code>Only pool</code>)</td>
 							<td>The <code>previewDepositOnOutcome</code> prerequisites: the question ledger previews the same deposit earlier in the call and records exactly the quoted amount and cumulative balance. The outcome is below the threshold (<code>Outcome full</code>).</td>
-							<td>Appends the nominal deposit and carry leaf. In ordinary games, it releases any increase in the minimum outcome balance through the same security-pool-income path as <code>depositRepOnOutcome</code>; only the new report’s retained contribution receives collateral credit. Continuations release no ordinary surplus.</td>
-							<td><code>LocalDepositAppended</code>, <code>DepositOnOutcome</code>, <code>EscalationSurplusAccrued</code> when the ordinary minimum increases, and <code>NonDecisionReached</code> when the deposit reaches non-decision</td>
+							<td>Appends the nominal deposit and carry leaf. In ordinary games, it burns any increase in the minimum outcome balance through the same path as <code>depositRepOnOutcome</code>; only the new report’s retained contribution receives collateral credit. Continuations burn no ordinary surplus.</td>
+							<td><code>LocalDepositAppended</code>, <code>DepositOnOutcome</code>, <code>EscalationSurplusBurned</code> when the ordinary minimum increases, and <code>NonDecisionReached</code> when the deposit reaches non-decision</td>
 						</tr>
 						<tr>
 							<td><code>withdrawDeposit(depositIndex, outcome)</code>, the <code>uint256</code> overload<wbr /></td>

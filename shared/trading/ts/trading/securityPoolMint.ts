@@ -19,7 +19,9 @@ export function securityPoolMintFee(cash: bigint, state: SecurityPoolMintFees) {
 	if (supply !== 0n && state.cashAttoEth === 0n) throw new Error('Question backing exhausted')
 	const shares = supply === 0n ? cash : (cash * supply) / state.cashAttoEth
 	const principal = supply === 0n ? cash : ceilDiv(state.feePrincipalAttoEth * shares, supply)
-	const periodFee = ceilDiv(principal * state.annualFeeBps * state.purchaseFeePeriod, secondsPerFeeYearBps)
+	// A decayed question's principal exceeds the cash added; the cash caps the fee basis.
+	const basis = principal < cash ? principal : cash
+	const periodFee = ceilDiv(basis * state.annualFeeBps * state.purchaseFeePeriod, secondsPerFeeYearBps)
 	return periodFee > state.minimumPurchaseFeeAttoEth ? periodFee : state.minimumPurchaseFeeAttoEth
 }
 

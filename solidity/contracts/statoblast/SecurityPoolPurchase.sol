@@ -28,15 +28,17 @@ contract SecurityPoolPurchase {
 	constructor(address authority) {
 		securityPool = authority;
 	}
-	/// @notice The purchase fee is `purchaseFeePeriod` of holding fee on the minted principal,
-	/// at least the minimum purchase fee. It vests over that same period.
+	/// @notice The purchase fee is `purchaseFeePeriod` of holding fee on the cash a purchase adds, or on
+	/// its principal when that is smaller, at least the minimum purchase fee. It vests over that period.
+	/// @dev A decayed question's principal increment exceeds the cash added; the cash is the risk
+	/// providers newly underwrite, so it caps the basis.
 	/// @dev Quotes use the current central checkpoint. The transaction checkpoints
 	/// again before enforcing the caller's total raw-collateral budget.
 	function purchaseQuote(uint248 universeId, uint256 questionId, uint256 cash) external view returns (uint256 fee) {
 		ISecurityPoolPurchaseRoot root = ISecurityPoolPurchaseRoot(securityPool);
 		SecurityPoolSettlement engine = root.settlement();
 		uint256 principal = engine.ledger().quoteMintPrincipal(engine.bookIds(universeId), questionId, cash);
-		fee = Math.max(root.minimumPurchaseFeeAttoEth(), _periodFee(principal, root.annualFeeBps(), root.purchaseFeePeriod()));
+		fee = Math.max(root.minimumPurchaseFeeAttoEth(), _periodFee(Math.min(cash, principal), root.annualFeeBps(), root.purchaseFeePeriod()));
 	}
 	function _periodFee(uint256 principal, uint256 annualFeeBps, uint48 period) private pure returns (uint256) {
 		return

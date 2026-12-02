@@ -17,10 +17,11 @@ test('a budget includes the minimum and period purchase fee without overspending
 	}
 })
 
-test('zero supply starts at one share per collateral unit; existing fees use historical principal', () => {
+test('zero supply starts at one share per collateral unit; a decayed question charges on the cash added', () => {
 	// 10% a year on 365,000 principal for 7 days.
 	expect(securityPoolMintFee(365_000n, { ...state, minimumPurchaseFeeAttoEth: 0n, outcomeSupplyAttoShares: 0n })).toBe(700n)
-	// 900 cash mints 1,000 shares carrying 1,000 historical principal; its 7-day fee rounds up from 1.92.
+	// 900 cash mints 1,000 shares carrying 1,000 historical principal; the fee uses the smaller 900 cash basis,
+	// so its 7-day fee rounds up from 1.73.
 	expect(securityPoolMintFee(900n, { ...state, minimumPurchaseFeeAttoEth: 0n })).toBe(2n)
 	expect(securityPoolMintFee(900n, state)).toBe(10n)
 	expect(securityPoolMintFee(365_000n, { ...state, outcomeSupplyAttoShares: 0n, annualFeeBps: 0n })).toBe(10n)

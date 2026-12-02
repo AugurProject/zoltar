@@ -56,7 +56,7 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 		expect(state.feeRateAttoEthPerSecond).toBe(numerator / denominator + 1n)
 	})
 
-	test('#1246 purchase fee quotes use the same fractional principal as minting', async () => {
+	test('#1246 purchase fee quotes use the minting principal, capped by the cash on a decayed question', async () => {
 		await fixture.prepare()
 		await fixture.mint(300_000_000n)
 		await fixture.base.mockWindow.advanceTime(300n)
@@ -72,7 +72,10 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 		const principal = (principalUnits + 1_000_000_000n - 1n) / 1_000_000_000n
 		const denominator = 10_000n * 365n * 86_400n
 		const purchaseFeePeriod = BigInt(await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseFeePeriod' }))
-		const expected = (principal * 1_000n * purchaseFeePeriod + denominator - 1n) / denominator
+		// Holding fees have lowered each share's value, so the minted principal exceeds the cash added
+		// and the cash is the fee basis.
+		expect(principal).toBeGreaterThan(cash)
+		const expected = (cash * 1_000n * purchaseFeePeriod + denominator - 1n) / denominator
 		const fee = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 		expect(fee).toBe(expected)
 	})

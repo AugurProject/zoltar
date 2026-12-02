@@ -1,5 +1,5 @@
 import { outcomeLabel } from './outcomes.js'
-export const holdingFeeNote = 'Holding fees reduce collateral payouts until fee accrual ends. Token quantities stay unchanged.'
+export const holdingFeeNote = 'Holding fees reduce collateral payouts until reporting starts, and reporting takes one more fee of a few days of holding fees. Token quantities stay unchanged.'
 export const conditionalNote = 'Outcome payouts use the current collateral rate and are zero if the question resolves to another outcome. These are not sale quotes.'
 export const redemptionValue = 'Complete-set redemption value'
 export const backingValue = 'Complete-set backing'
