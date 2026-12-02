@@ -99,6 +99,12 @@ ineligible for early refund.
   `clearing.filledLots` and the same target even when settled.
   [Lifecycle](Lifecycle/README.md) · [Composition](Composition/README.md)
 
+For a represented closing snapshot, the finalization proof follows the
+engine’s successful writes from the fresh preview through the stored fill.
+When the bid mapping cells are disjoint from those writes, the refunded
+bid retains its bidder and reads back with zero filled lots.
+[Closing preview](ClosingRead/README.md) · [Finalization readback](Finalization/README.md)
+
 The result is a source-level proof with those premises. Establishing them
 for concrete transactions requires storage and execution refinement,
 including transfer behavior, callbacks and rollback. The node-test bound
