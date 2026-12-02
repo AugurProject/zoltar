@@ -121,6 +121,9 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 		) = host.repairAuctionCohort();
 		SecurityPoolCommitmentIndex index = host.commitmentIndex();
 		results = new RepairAuctionPosition[](bidIds.length);
+		SecurityPoolCommitmentIndex.Account memory aggregate;
+		uint48 liquidationStarted;
+		bool cohortLoaded;
 		for (uint256 slot = 0; slot < bidIds.length; slot++) {
 			RepairAuctionPosition memory result = results[slot];
 			ISecurityPoolRepairAuctionCapital.BidPosition memory bid = auction.bidPosition(bidIds[slot]);
@@ -131,8 +134,12 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 			result.principal = bid.filledLots * repPerLot;
 			result.commitment = bid.filledLots * commitmentPerLot;
 			if (result.claimed) continue;
-			SecurityPoolCommitmentIndex.Account memory aggregate = index.accountOf(cohortId);
-			result.liquidationStarted = index.liquidationStarted(cohortId);
+			if (!cohortLoaded) {
+				aggregate = index.accountOf(cohortId);
+				liquidationStarted = index.liquidationStarted(cohortId);
+				cohortLoaded = true;
+			}
+			result.liquidationStarted = liquidationStarted;
 			(result.earnedAttoEth, result.earnedAttoRep) = auction.previewBidFees(bidIds[slot], aggregate.ethFees, aggregate.repFees);
 		}
 	}
