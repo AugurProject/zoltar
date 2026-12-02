@@ -3,13 +3,13 @@ pragma solidity 0.8.35;
 
 import { CheckedCast } from '../CheckedCast.sol';
 
-import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
+import { SecurityPoolCapitalModule } from './SecurityPoolCapitalModule.sol';
 
 /// @notice Exact vesting of independently funded collateral fee budgets.
 /// @dev Amounts use raw collateral token units. The authority holds the tokens. Nothing here transfers assets or visits
 /// an old stream. All streams share the immutable reward duration, so rates and
 /// integrals keep exact numerators over that denominator until income is released. Later funding never accelerates an existing stream.
-contract SecurityPoolCapitalFeeStreams {
+contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 	uint256 private constant MAX_TIMESTAMP = type(uint48).max;
 	uint256 private constant MAX_OUTSTANDING = type(uint128).max;
 	address private immutable initializer = msg.sender;
@@ -27,10 +27,6 @@ contract SecurityPoolCapitalFeeStreams {
 	}
 	mapping(uint48 => Expiry) private expiries;
 
-	/// @dev The capital ledger authorizes mutations and holds tokens; this contract only accounts for them.
-	function capitalLedger() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress();
-	}
 	/// @dev The deployer initializes each fresh clone once, in the transaction that creates it,
 	/// so every later capital-ledger call sees an initialized clone. Fees accrue from creation.
 	function initialize(uint48 vestingDuration) external {
@@ -39,11 +35,6 @@ contract SecurityPoolCapitalFeeStreams {
 		require(vestingDuration != 0, 'Invalid fee duration');
 		rewardDuration = vestingDuration;
 		releasedThrough = CheckedCast.toUint48(block.timestamp);
-	}
-
-	modifier onlyCapitalLedger() {
-		require(msg.sender == capitalLedger(), 'Only capital ledger');
-		_;
 	}
 
 	/// @dev The caller must allocate all older income before it funds a new stream.

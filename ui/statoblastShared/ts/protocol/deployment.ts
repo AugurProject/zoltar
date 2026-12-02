@@ -39,10 +39,10 @@ export { loadErc20Balance } from '@zoltar/ui-zoltar-shared/protocol/deployment.j
 
 export const EXPECTED_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
 	escalationGameDepositDelegate: '0xd37ca1d06657cf97f5b7df8c3342b8af2d60ca6e477e349f3aa84255e5548c0f',
-	escalationGameFactory: '0xb4c8a52a31fbb7fd876b10b4678a9e708da25cea187b5bd1717752a6533420a3',
+	escalationGameFactory: '0x7a55a045ef6c24933f1f9f5377d97795fd535ba806d48a1275c13f7d44e4ad3b',
 	openOracle: '0x994db45e5c25cab071f7f8cfecbe28badd177f9015fd8efe58f17dbf18aab408',
 	sharedPoolPriceFeedFactory: '0x0dcda56901a112b6085b9df642d1e60480c3d6d9ad921b9f7fe540eac0e31913',
-	securityPoolFactory: '0x66baaa066fcae18de963fcdea3e5e7731f044911e37d95d72705738186f9b6d9',
+	securityPoolFactory: '0x590de2dc3c78d458c148ed61f8dfe94f8a34aedfad029111951c6d90866d1164',
 	questionForker: '0x727250bbda2a849bfad00da3e84c372327ec7b76616a8af8123290b4c27b106b',
 	questionLedgerDelegate: '0x3eabc7dc79f548987507c143334f20d806b6f8225952dd8d23a8b5a9862a0dae',
 	shareTokenFactory: '0x90b266e33e745b2259ede75fae88284e08c787b45ee01bddae3223fe6e1ae274',
@@ -51,7 +51,7 @@ export const EXPECTED_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonl
 
 const EXPECTED_NO_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
 	...EXPECTED_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES,
-	securityPoolFactory: '0x24aa536f6f336354d13d0c7b6f7568d7e48e76726dca2c56bab2a86eee7b9195',
+	securityPoolFactory: '0x4cadcaec9aa53356e02cdc671425d09d737ad4e60b025c838f3bc1b7e5dbb8fe',
 	questionForker: '0x5106e42321c2b242f241063e7868af528c11f9fc750dc2f5c057635b150d3560',
 	shareTokenFactory: '0x86b0788b526134b3689564df532a26dfb7b411554bfbacd0ff7082faed666b62',
 }
@@ -120,10 +120,10 @@ export function assertStaticStatoblastDeploymentArtifactRuntimeCodeHashes(
 
 const EXPECTED_MAINNET_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
 	escalationGameDepositDelegate: '0xd37ca1d06657cf97f5b7df8c3342b8af2d60ca6e477e349f3aa84255e5548c0f',
-	escalationGameFactory: '0xb4c8a52a31fbb7fd876b10b4678a9e708da25cea187b5bd1717752a6533420a3',
+	escalationGameFactory: '0x7a55a045ef6c24933f1f9f5377d97795fd535ba806d48a1275c13f7d44e4ad3b',
 	openOracle: '0x994db45e5c25cab071f7f8cfecbe28badd177f9015fd8efe58f17dbf18aab408',
 	sharedPoolPriceFeedFactory: '0xdf16227a1cb840abeefb6fa7d2178d63e625bbb2c8661c41fed05cb2d56a44fd',
-	securityPoolFactory: '0x02076bc0eed2eae999a7b6875081269acf30be2f7978e370389a9fd74ac503ef',
+	securityPoolFactory: '0xfcf9254c8d7e09c23a2fa533bce31cf6e0ce4d986a04aa6e05333cbb2a014a6d',
 	questionForker: '0x079f0aec6fd56a74c3b3b0cd96ee08bece00f9dea47b0089ffaff4278ee7ec14',
 	questionLedgerDelegate: '0x3eabc7dc79f548987507c143334f20d806b6f8225952dd8d23a8b5a9862a0dae',
 	shareTokenFactory: '0xe5b9d6fb7aeb232a1547b6dccb10090e27dc2030c6dddc24cb8566a08ca7bcc3',
@@ -132,7 +132,7 @@ const EXPECTED_MAINNET_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentSt
 
 const EXPECTED_NO_MAINNET_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
 	...EXPECTED_MAINNET_RUNTIME_CODE_HASHES,
-	securityPoolFactory: '0x9dde13fd4146225eda6e1febe2a201f6ae4ed039e464cc572ea4624a31d22ff9',
+	securityPoolFactory: '0xb78fc772e9c342ebb8217a793162c694c70c4d05174b82eff87864eec537ffea',
 	questionForker: '0x375874ebea1dec333218f5220e59ed70faddb36bf3857f2c0fbc7759bb9f1b84',
 	shareTokenFactory: '0x7d1c6a6ac85a99f4a7c6ce3663e69e049d17f06f02f4b947a245a75908302036',
 }
