@@ -996,7 +996,7 @@ describe('Statoblast: exact shared commitment and retirement index', () => {
 		for (const factor of [1n, 2n]) {
 			const multiplier = factor * 10000n
 			const backing = factor * (lastQuotient + 1n)
-			const maximumPrice = (rep: bigint) => client.readContract({ abi: artifact.abi, address, functionName: 'maximumHealthyPrice', args: [rep, 1n, multiplier] })
+			const maximumPrice = (rep: bigint) => client.readContract({ abi: inspectableArtifact.abi, address, functionName: 'maximumHealthyPrice', args: [rep, 1n, multiplier] })
 			expect(await client.readContract({ abi: artifact.abi, address, functionName: 'requiredRep', args: [1n, maxWord, multiplier, 10000n] })).toBe(backing)
 			expect(await maximumPrice(backing - 1n)).toBe(lastQuotient * scale)
 			await expect(maximumPrice(backing)).rejects.toThrow(/overflow|0x11/i)
