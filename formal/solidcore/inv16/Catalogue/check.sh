@@ -13,8 +13,13 @@ case "$("$lean" --version)" in
   *) echo 'INV-16 Catalogue requires Lean 4.28.0' >&2; exit 1 ;;
 esac
 
-build=$(mktemp -d "${TMPDIR:-/tmp}/inv16-catalogue.XXXXXXXX")
-trap 'rm -rf -- "$build"' 0
+if [ -n "${INV16_CATALOGUE_OUTPUT:-}" ]; then
+  mkdir -- "$INV16_CATALOGUE_OUTPUT"
+  build=$(CDPATH= cd -- "$INV16_CATALOGUE_OUTPUT" && pwd)
+else
+  build=$(mktemp -d "${TMPDIR:-/tmp}/inv16-catalogue.XXXXXXXX")
+  trap 'rm -rf -- "$build"' 0
+fi
 trap 'exit 1' HUP INT TERM
 export PYTHONDONTWRITEBYTECODE=1
 export LEAN_PATH="$build:$INV16_SHARED_IMPORTS"
