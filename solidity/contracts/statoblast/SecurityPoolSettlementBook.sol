@@ -379,11 +379,10 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		if (state.outcomeSupplyAttoShares == 0) return (0, 0);
 		require(outcomeShares <= state.outcomeSupplyAttoShares, 'Invalid outcome burn');
 		uint256 burned = SettlementMath.unitsForRedeemedShares(state.units, state.outcomeSupplyAttoShares, outcomeShares);
-		if (_isMature(book, state.finalAfter, securityPoolTimestamp)) {
-			uint256 reserved = SettlementMath.cashForUnits(cash, units, remainder, state.units);
-			return (SettlementMath.cashForUnits(reserved, state.units, 0, burned), _descaled(burned));
-		}
-		return (SettlementMath.cashForUnits(cash, units, remainder, burned), _descaled(burned));
+		return (
+			_redemptionCash(cash, units, remainder, state.units, burned, _isMature(book, state.finalAfter, securityPoolTimestamp)),
+			_descaled(burned)
+		);
 	}
 
 	function _quoteRedemption(uint64 bookId, uint256 questionId, uint256 outcomeShares, uint48 securityPoolTimestamp) private view returns (uint256 cashAttoEth, uint256 unitsBurned) {
@@ -395,16 +394,21 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		if (outcomeShares == 0) return (0, 0);
 		unitsBurned = SettlementMath.unitsForRedeemedShares(state.units, state.outcomeSupplyAttoShares, outcomeShares);
 		if (frozenBookId == 0) {
-			if (!book.isSealed && _isMature(book, state.finalAfter, securityPoolTimestamp)) {
-				uint256 reserved = SettlementMath.cashForUnits(book.cashAttoEth, book.units, feeRemainders[bookId], state.units);
-				cashAttoEth = SettlementMath.cashForUnits(reserved, state.units, 0, unitsBurned);
-			} else
-				cashAttoEth = SettlementMath.cashForUnits(book.cashAttoEth, book.units, feeRemainders[bookId], unitsBurned);
+			cashAttoEth = _redemptionCash(book.cashAttoEth, book.units, feeRemainders[bookId], state.units, unitsBurned, !book.isSealed && _isMature(book, state.finalAfter, securityPoolTimestamp));
 			return (cashAttoEth, _descaled(unitsBurned));
 		}
 		FrozenBook storage frozen = frozenBooks[frozenBookId];
 		if (frozen.sourceBookId != bookId) return (0, 0);
 		return (SettlementMath.cashForUnits(frozen.cashAttoEth, frozen.units, 0, unitsBurned), _descaled(unitsBurned));
+	}
+
+	/// @dev Mature questions reserve their backing before an individual burn is priced.
+	function _redemptionCash(uint256 cash, uint256 units, uint256 remainder, uint256 questionUnits, uint256 burned, bool mature) private pure returns (uint256) {
+		if (mature) {
+			uint256 reserved = SettlementMath.cashForUnits(cash, units, remainder, questionUnits);
+			return SettlementMath.cashForUnits(reserved, questionUnits, 0, burned);
+		}
+		return SettlementMath.cashForUnits(cash, units, remainder, burned);
 	}
 
 	function _accrueFees(uint64 bookId, Book storage book, uint48 securityPoolTimestamp) private {

@@ -331,9 +331,13 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		if (amount != 0) emit UnassignedFeesBurned(amount);
 	}
 
-	/// @dev Services retain custody until an earnings or burn payout needs cash.
-	function creditDeferredTimedFees(uint256 cash) external {
+	modifier onlyServices() {
 		require(msg.sender == services, 'Only capital services');
+		_;
+	}
+
+	/// @dev Services retain custody until an earnings or burn payout needs cash.
+	function creditDeferredTimedFees(uint256 cash) external onlyServices {
 		pendingServiceCash += cash;
 		_creditEarnings(cash);
 	}
@@ -348,8 +352,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 
 	/// @notice Vest a resolution fee over the resolution-fee period while Services keeps its custody,
 	/// so reporting never depends on a collateral transfer.
-	function fundDeferredResolutionFees(uint256 cash) external {
-		require(msg.sender == services, 'Only capital services');
+	function fundDeferredResolutionFees(uint256 cash) external onlyServices {
 		require(!importing, 'Capital imports are not complete');
 		_checkpointAccounting();
 		pendingServiceCash += cash;
