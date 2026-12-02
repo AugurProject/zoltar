@@ -1,80 +1,86 @@
 # INV-21 Winner cursor
 
-For an auction frozen after finalization, a sweep starts with cursor zero,
-uses each returned bid ID as the next cursor, and stops on the first zero
-result. The proof uses the published INV-51 tree and its strict inorder
-comparison by minimum REP per lot, then increasing submission ID at equal
-prices. It treats a bid as a remaining winner when its accepted interval
-has positive length and its fee ownership is still attached.
+`public_history` proves the pinned engine’s cursor behavior for one frozen auction. Start
+with public cursor zero, pass each nonzero result back as the next cursor,
+and stop on zero. Every returned bid was a winner with attached fee
+ownership at its call. The results are in increasing minimum REP per lot,
+then increasing submission ID among equal prices, with no repeated ID.
+Every winner still attached at the terminal call appears in the results.
+The sweep takes at most the initial attached winner count plus one call,
+including the terminal zero. A winning claim between reads can suppress
+a future result. The independent catalogue clause that bid settlement can remove a winner is false.
+A refund sets `settled` and leaves cursor eligibility unchanged, including
+for a partially filled winner. A winning claim detaches fee ownership. The caller
+can still advance using a cursor whose bid has since been claimed.
 
-- `next_suffix` identifies the next result as the first remaining winner
-  strictly after the cursor in that order. The cursor may name a detached
-  bid or a loser. Zero starts at the beginning.
-- `stable_sweep` constructs the full sweep and its terminal zero. Its
-  results equal the entire filtered suffix, including a partial winner.
-- `sweep_terminates` constructs a trace for any schedule of exact caches
-  and monotone detachment flags. It uses successive snapshots and passes
-  each returned entry as the next cursor. Each nonzero result strictly
-  shortens the remaining book suffix. The schedule can repeat the last
-  snapshot from the terminal call onward.
-- `reachable_sweep` starts at zero on a reachable book and reaches the
-  terminal zero in at most the initial remaining winner count plus one
-  call. It counts every returned winner and the terminal call. Results are
-  a sublist of the initial winners in price/time order, with unique bid
-  IDs. Every winner still attached at the terminal call appears in the
-  results. A previously returned winner can detach and still serve as the
-  next cursor.
-- `claim_next` shows that detaching one bid deletes exactly that ID from
-  every cursor's remaining candidates. `refund_cursor` shows that settling
-  the unused collateral is cursor-neutral, including for a partial winner.
-  Any settlement workflow that materializes a winning bid removes it
-  through fee detachment. The engine's `settled` bit by itself has no such
-  effect.
+The proof connects the operations and reads through one history. At
+finalization the removal log is empty. A successful fee detachment uses
+the registered slot of the claimed ID, adds its clipped fill at each node
+on the recursive path exactly once, sets its removal marker, and records
+the ID. A refund changes the separate settlement flag. Ordered batches
+of these operations lead to the snapshots read by the public cursor.
+`removal_path_nodup` and `path_writes` establish the path updates and
+the identity frame on all other tree nodes. `updates_preserve` reuses
+`writes_preserve` to show that each node's cache is the sum of accepted lots
+of detached bids in its subtree. The removal marker is true exactly for
+IDs in the duplicate-free removal log. `public_iteration` uses that
+derived invariant to identify the first attached winner strictly after
+the cursor. The fixed tree preserves every registered cursor's raw end
+cutoff, including the unfilled lots of a partial winner.
 
 ## Replay
 
-Run from a checkout containing Git revision
-`7c5ca6df326927b85d51dfdb025da728bef215b7` with Python 3.10+, Lean 4.28.0,
-and native solc 0.8.35+commit.47b9dedd.
+Run with Python 3.10+, Lean 4.28.0 and native solc
+0.8.35+commit.47b9dedd from a checkout containing baseline `62fe9e7f1b`.
 
 ```sh
 LEAN=/path/to/lean SOLC_035=/path/to/solc python3 formal/solidcore/inv21/check.py
 ```
 
-The checker compares the catalogue, all Solidity inputs in the four
-contracts' import closure, and the published INV-51 dependency sources
-against pinned Git blobs. It compiles the Solidity inputs without a
-filesystem import callback and compiles the Lean dependencies and new
-modules in a fresh directory. It treats warnings as errors, rejects proof
-holes, and audits the results for Lean's standard logical axioms. The
-included fixture checks a lower-priced later bid, equal-priced bids,
-partial fill, empty clearing and refund. Its interleaved sweep detaches
-both an unvisited winner and the previously returned cursor between the
-first and second calls. The exact cache skips the unvisited winner, the
-detached cursor advances to the remaining winner, and the third call
-returns zero.
-The check has no historical replay or precompiled-cache dependency.
+The checker pins the catalogue, the coordinator used for routing, the
+four entry contracts and their Solidity import closure, and the published
+INV-51 Lean dependencies to the baseline Git blobs. It compiles the four
+entry contracts with their import closure and without a
+filesystem import callback, builds the Lean modules in a fresh directory
+with warnings treated as errors, and audits the theorems for Lean's
+standard logical axioms. The replay uses neither a historical suite nor
+a precompiled proof cache.
 
-## Source correspondence and assumptions
+The interleaved public fixture reads bid 2 first at the lower price. It
+then refunds partial winner 3, claims cursor bid 2, takes a cursor-neutral
+step, and claims unvisited bid 1. The next read, using detached ID 2,
+returns partial winner 3. A claim of bid 3 adds one accepted lot to its
+path and the final read returns zero. The fixture checks the removal
+logs, the surviving marker after refund, the cache at the root and on
+and off the final claim path, and the derived exact cache invariant.
+Other fixtures exercise equal-price ordering, empty clearing, and
+refund without detachment.
 
-The checked theorem works on decoded storage fields at committed call
-boundaries. The following correspondence is a manual audit of the pinned
-source; the Solidity compilation checks the inputs but does not establish
-a bytecode simulation.
+## Execution premises
 
-| Source | Correspondence |
+The source correspondence below is a manual audit of the pinned Solidity.
+The Lean theorems concern decoded fields and committed operations. The
+solc check verifies the inputs compile, and correspondence with EVM
+execution is an execution premise.
+
+| Source | Projection at the observed boundaries |
 | --- | --- |
-| [Engine registration and close](../../../solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol#L112) | The INV-51 root decodes to the same stored links, bid ID, price, positive bid lots, and raw subtree weight. In the proof INV-51 supplies the sorted, unique-ID tree, and the engine's positive-lots guard justifies the positive-lots premise. The zero sentinel has no entry and zero weight. Bid IDs are positive, with the public count and valid cursor referring to the same frozen book. The view is used on finalized snapshots; between calls the tree, bid payloads and clearing cap remain fixed. |
-| [Cursor and tree traversal](../../../solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol#L222) and [prefix loop](../../../solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol#L393) | A nonzero cursor resolves to its registered entry. `locate` follows the loop's exact ID comparison, price/time comparator and accumulator, returning the slot including the raw end cutoff. `search` models the sentinel, cutoff and zero-weight guards, then the left, own and right checks. The option result represents the positive bid ID or Solidity zero. |
-| [Accepted prefix and weight](../../../solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol#L310) | The proof takes the stored `clearing.filledLots` as given. Clipped raw intervals telescope to the accepted weight, including when a subtree crosses the marginal bid. An exact cache equals the sum of accepted lots of detached bids in the subtree. This gives a safe subtraction and justifies pruning when the remaining weight is zero. Positive raw lots make each bid's raw end strictly advance. Offsets and partial sums fit the root's INV-51 uint128 lot bound and therefore also uint256; removed-cache additions fit because the updated removed weight is bounded by the subtree's raw weight. |
-| [Refund and fee removal](../../../solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol#L243) and [recursive fee removal](../../../solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol#L352) | Initially all flags and caches are zero. On a committed first winning detachment, the amount is the accepted interval from `previewBid`. `_removeFees` uses the same ID test and ordering branches as `locate` and increments each visited node once on return. The target belongs to exactly those subtrees on that path. The audited effect is the `Writes` premise, including the identity frame on every other node. Pending and owned fee transfers are outside the projection. `writes_preserve` proves that this effect maintains the cache invariant; `allocateAndRemoveFees` sets the target flag after the path update. Refund touches the separate settlement flag and refund accounting. |
-| [Capital claim entry](../../../solidity/contracts/statoblast/SecurityPoolCapitalLedger.sol#L124), [materialization](../../../solidity/contracts/statoblast/SecurityPoolCapitalRepairAuctionDelegate.sol#L42), and [controller adapter](../../../solidity/contracts/statoblast/SecurityPoolRepairAuction.sol#L194) | A successful first claim with positive fill calls fee removal for that bid on the corresponding engine. Zero-filled or already claimed bids return before that call. Multiple successful removals compose (the flag set only grows); reverted calls leave the committed projection unchanged. |
+| [Engine registration and close](../../../solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol#L112) and [controller close](../../../solidity/contracts/statoblast/SecurityPoolRepairAuction.sol#L144) | Use the engine of the canonical controller after its close commits, including the empty unopened case. The INV-51 reachable root must decode to these same links, IDs, limit prices, raw lots and subtree weights. ID zero is the sentinel; the engine's consecutive registration IDs are positive and bounded by `bidCount`. Successful submission supplies positive lots. The controller starts once before the deadline and submits only within the bidding window, and closing requires the deadline and happens once. The modeled operations thereafter preserve the root, links, weights, registered entries, count, and `clearing.filledLots`. That stored clearing value is the fixed cap. Before engine finalization, `previewBid` rejects fee removal, so flags and caches begin at zero even if earlier losing refunds have set settlement flags. |
+| [Public read](../../../solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol#L222), [prefix walk](../../../solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol#L393), and [comparison](../../../solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol#L421) | Observe successful reads of this engine on committed snapshots. The same registered ID decodes to the same entry after a refund or claim. `_bidPrefix` follows the ID and comparator branches of `locate`; the public cutoff is zero at start and otherwise raw prefix plus raw bid lots. `search` follows sentinel, cutoff and remaining-weight checks, then left, own and right checks. `none` decodes to returned zero and `some slot` to its positive registered ID. |
+| [Preview and refund](../../../solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol#L193), [refund entry](../../../solidity/contracts/statoblast/SecurityPoolRepairAuction.sol#L204), and [fee removal](../../../solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol#L268) | A successful refund meets the bidder, freshness, recipient, positive refund and transfer conditions. Its only projected write is `settled` on that ID. A successful fee detachment must have positive `previewBid.filledLots` and a clear `feesRemoved` marker. The amount is the difference of the two clipped prefixes for the same registered slot. [`_removeFees`](../../../solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol#L352) follows the ID test and the same priority branches as the prefix walk. On return it adds that amount at every visited node. `_pushFees` affects fee balances. The caller sets `feesRemoved` after the recursive return. The proof uses the path and amount to derive exactness instead of supplying an exact cache at each read. |
+| [Ledger batch](../../../solidity/contracts/statoblast/SecurityPoolCapitalLedger.sol#L124), [takeover](../../../solidity/contracts/statoblast/SecurityPoolCapitalLedger.sol#L387), [delegate](../../../solidity/contracts/statoblast/SecurityPoolCapitalRepairAuctionDelegate.sol#L42), [controller adapter](../../../solidity/contracts/statoblast/SecurityPoolRepairAuction.sol#L194), and [coordinator](../../../solidity/contracts/statoblast/SecurityPoolForkCoordinator.sol#L95) | The delegate call runs in the selected ledger and resolves the canonical controller through the coordinator’s branch lookup. The controller reads the fill and routes `claimAndRemoveFees` to the same engine for the same bid ID. Already-claimed and zero-filled items return before fee removal. A committed first positive-fill item reaches the engine once, including when materialization precedes a successful takeover. A successful batch contributes its items in calldata order. A reverted outer call contributes no projected writes, including when an earlier batch item or an early part of a takeover reached the engine. |
 
-The result assumes correct deployment and adapter routing for the selected
-auction, standard checked Solidity arithmetic and transaction rollback,
-and calls with enough gas. It covers successful cursor calls and the
-observable effects of committed operations. Clearing computation, refund
-eligibility, fee distribution amounts, and the availability of a winning
-claim under other guards are outside the proof. The public view rejects
-calls before finalization or with an out-of-range cursor. The modeled
-sweep supplies only zero and IDs returned by the same frozen auction.
+The selected auction's complete sequence of projected effects must be
+represented, including effects from nested calls if present. Reads occur
+at transaction boundaries with the appropriate finalization and cursor
+guards satisfied and enough gas to succeed. Between reads, ledger and
+controller calls use the intended deployed code and routing, standard
+Solidity checked arithmetic and EVM rollback. The decoded root's
+INV-51 uint128 bound controls raw offsets, and exactness bounds removed
+lots by the corresponding accepted weight, so remaining weight does
+not underflow. Refund eligibility, fee distribution arithmetic, funding
+and the ability to execute an arbitrary claim are separate from the
+cursor result. When a finite sequence of external operations stops, its
+last snapshot may be repeated for subsequent reads. The existence
+statement is for the resulting modeled reads, whose successful public
+execution is subject to the premises above.

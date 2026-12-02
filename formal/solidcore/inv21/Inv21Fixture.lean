@@ -1,4 +1,4 @@
-import Inv21Removal
+import Inv21History
 
 namespace Inv21
 open Inv51
@@ -76,6 +76,47 @@ theorem interleaved_sweep_fixture :
     · apply Sweep.visit (pre := [⟨(1,5,2), 2⟩])
       · decide
       · exact Sweep.stop (by decide)
+  · decide
+
+private def best : Slot := ⟨(2,3,2), 0⟩
+private def earlierTie : Slot := ⟨(1,5,2), 2⟩
+private def atClose : Snapshot := Snapshot.initial emptyFlags
+private def refunded : Snapshot := atClose.refund 3
+private def removedCursor : Snapshot := refunded.claim book 5 best
+private def beforePartial : Snapshot := removedCursor.claim book 5 earlierTie
+private def afterPartial : Snapshot := beforePartial.claim book 5 marginal
+
+private def interleavedHistory : History book 5 where
+  snapshot
+    | 0 => atClose
+    | 1 => beforePartial
+    | _ => afterPartial
+  settledAtClose := emptyFlags
+  beforeFirst := .nil _
+  between i := by
+    match i with
+    | 0 =>
+      exact .snoc (.snoc (.snoc (.snoc (.nil _) (.refund _ 3 ⟨marginal, by decide, rfl⟩ rfl))
+        (.claim _ best (by decide) (by decide) (by decide))) (.unchanged _))
+        (.claim _ earlierTie (by decide) (by decide) (by decide))
+    | 1 => exact .snoc (.nil _) (.claim _ marginal (by decide) (by decide) (by decide))
+    | _ + 2 => exact .nil _
+
+theorem interleaved_public_fixture :
+    PublicCalls book 5 interleavedHistory 0 none [best, marginal] ∧
+    (interleavedHistory.snapshot 1).flags.settled 3 = true ∧
+    (interleavedHistory.snapshot 1).flags.feesRemoved 3 = false ∧
+    (interleavedHistory.snapshot 1).removals = [1, 2] ∧
+    (interleavedHistory.snapshot 2).removals = [3, 1, 2] ∧
+    (interleavedHistory.snapshot 2).cache 1 = 5 ∧
+    (interleavedHistory.snapshot 2).cache 3 = 1 ∧
+    (interleavedHistory.snapshot 2).cache 4 = 0 := by
+  exact ⟨.visit (by decide) (.visit (by decide) (.stop (by decide))), by decide⟩
+
+theorem interleaved_cache_fixture : Consistent book 5 (interleavedHistory.snapshot 2) := by
+  apply history_consistent
+  · unfold Tree.ordered
+    decide
   · decide
 
 end Inv21

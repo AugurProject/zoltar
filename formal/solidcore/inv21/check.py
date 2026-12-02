@@ -11,16 +11,18 @@ import tempfile
 
 PACKAGE = Path(__file__).resolve().parent
 REPO = PACKAGE.parents[2]
-REVISION = '7c5ca6df326927b85d51dfdb025da728bef215b7'
+REVISION = '62fe9e7f1b0c558404bf40e590773a0c80cd72fc'
 CONTRACTS = 'solidity/contracts/statoblast'
 ROOTS = ('SecurityPoolUniformPriceRepairAuction', 'SecurityPoolRepairAuction',
          'SecurityPoolCapitalLedger', 'SecurityPoolCapitalRepairAuctionDelegate')
 IMPORT = re.compile(r'^import\s+[^;]*?["\']([^"\']+)["\']\s*;', re.MULTILINE)
 TREE = ('Height', 'Rotations', 'Order', 'Insert', 'Traversal', 'Stored', 'History')
-PROOFS = ('Cursor', 'Sweep', 'Removal', 'Fixture')
+PROOFS = ('Cursor', 'Sweep', 'Removal', 'History', 'Fixture')
 AUDIT = ('search_correct', 'locate_correct', 'next_suffix', 'initial_exact',
          'writes_preserve', 'refund_cursor', 'claim_next', 'stable_sweep',
-         'sweep_terminates', 'sweep_complete', 'reachable_sweep', 'interleaved_sweep_fixture')
+         'sweep_terminates', 'sweep_complete', 'reachable_sweep', 'interleaved_sweep_fixture',
+         'removal_path_nodup', 'path_writes', 'updates_preserve', 'history_consistent', 'frozen_cutoff',
+         'public_iteration', 'public_history', 'interleaved_public_fixture', 'interleaved_cache_fixture')
 AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 
 
@@ -59,6 +61,7 @@ def check_sources(solc):
             require(dependency.startswith(('./', '../')), f'Unexpected external import in {path}')
             pending.append(posixpath.normpath(posixpath.join(posixpath.dirname(path), dependency)))
 
+    pinned(f'{CONTRACTS}/SecurityPoolForkCoordinator.sol')
     catalogue_path = 'docs/reference/invariants.html'
     catalogue = pinned(catalogue_path).decode()
     entry = catalogue.split('id="inv-21">', 1)[1].split('</details>', 1)[0]
@@ -73,7 +76,7 @@ def check_sources(solc):
     require(not errors, '\n'.join(errors))
     for path, name in roots.items():
         require('storageLayout' in result['contracts'][path][name], f'Missing compiled contract: {name}')
-    print(f'PASS: pinned INV-21 catalogue and {len(sources)} compiled Solidity sources', flush=True)
+    print(f'PASS: pinned INV-21 catalogue, coordinator and {len(sources)} compiled Solidity sources', flush=True)
 
 
 def check_proofs(lean):

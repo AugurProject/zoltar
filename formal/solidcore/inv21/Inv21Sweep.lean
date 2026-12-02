@@ -54,7 +54,7 @@ inductive Sweep (t : Tree) (cap : Nat) (schedule : CallSchedule t cap) :
       (restOfSweep : Sweep t cap schedule (i + 1) (some s.entry) post rest) :
       Sweep t cap schedule i after (pre ++ s :: post) (s :: rest)
 
-private theorem suffix_advance {book xs pre post : List Slot} {after : Option Entry} {s : Slot}
+theorem suffix_advance {book xs pre post : List Slot} {after : Option Entry} {s : Slot}
     (suffix : Suffix book after xs) (split : xs = pre ++ s :: post) :
     Suffix book (some s.entry) post := by
   cases after with
