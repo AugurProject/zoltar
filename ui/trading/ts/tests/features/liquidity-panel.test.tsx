@@ -1,3 +1,4 @@
+import { minimumInitialCompleteSets, liquiditySlippageBounds } from '../../protocol/liquidity.js'
 import { describe, expect, test } from 'bun:test'
 import { installActiveEnvironmentForTesting, resetActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
 import { createFakeBackend } from '@zoltar/ui-core-shared/tests/testUtils/fakeBackend.js'
@@ -10,7 +11,7 @@ import { renderIntoDocument } from '@zoltar/ui-core-shared/tests/testUtils/rende
 import { withFakeClock } from '@zoltar/ui-core-shared/tests/testUtils/fakeClock.js'
 import { shareBalanceScope, type LiveBalances, type LiveMarket } from '../../protocol/live.js'
 import { LiveLiquidityControls, type LiveLiquidityServices } from '../../features/LiveLiquidityControls.js'
-import { estimateLiquidity, outcomeSharesValueAttoEth } from '../../features/live/liquidityEstimate.js'
+import { estimateLiquidity, formatInitialLockPercent, outcomeSharesValueAttoEth } from '../../features/live/liquidityEstimate.js'
 import { DEFAULT_TRADE_SETTINGS } from '../../lib/tradeSettings.js'
 import { deploymentConfigurationFixture } from '../support/deploymentConfigurationFixture.js'
 import { etherScaleMarketFixture } from '../support/liveMarketFixture.js'
@@ -150,6 +151,23 @@ describe('liquidity panel', () => {
 				await typeAmount('0.1')
 				expect(action?.disabled).toBe(false)
 			}
+		} finally {
+			await rendered.cleanup()
+		}
+	})
+
+	test.each([
+		{ fee: 10n ** 17n, feeText: '0.1 ETH', spentText: '0.499 ETH' },
+		{ fee: 10n ** 15n, feeText: '0.001 ETH', spentText: '0.49999 ETH' },
+		{ fee: 1_234_567_890_123_456n, feeText: '0.001234567890123456 ETH', spentText: '0.499987654321098765 ETH' },
+	])('preserves quoted fee and spend precision for a 0.5 ETH budget ($feeText)', async ({ fee, feeText, spentText }) => {
+		const market = etherScaleMarketFixture({ mintFees: { minimumPurchaseFeeAttoEth: fee, annualFeeBps: 0n, purchaseFeePeriod: 604_800n, feePrincipalAttoEth: 10n ** 18n } })
+		const rendered = await renderPanel(market, false)
+		try {
+			await typeAmount('0.5')
+			const preview = document.querySelector('section[aria-label="Liquidity estimate"]')?.textContent
+			expect(preview).toContain(`Purchase fee${feeText} (`)
+			expect(preview).toContain(`Estimated collateral spent${spentText}`)
 		} finally {
 			await rendered.cleanup()
 		}
@@ -418,4 +436,27 @@ describe('public liquidity estimate', () => {
 		const skewed = etherScaleMarketFixture({ yesReserve: 20n * 10n ** 18n, noReserve: 80n * 10n ** 18n })
 		expect(outcomeSharesValueAttoEth(skewed, 2n * 10n ** 18n, 8n * 10n ** 18n)).toBe(32n * 10n ** 17n)
 	})
+})
+
+test('initial LP lock acceptance survives slippage and permits an explicit larger lock', () => {
+	const expectation = { expectedLiquidity: 99_000n, expectedYes: 0n, expectedNo: 0n, expectedYesDeposit: 100_000n, expectedNoDeposit: 100_000n }
+	for (const limit of [1n, 100n, 333n, 5_000n, 10_000n]) {
+		const threshold = minimumInitialCompleteSets(limit, 5_000n)
+		const bounds = liquiditySlippageBounds({ ...expectation, expectedLiquidity: threshold - 1_000n, maximumInitialLockBps: limit }, 500n)
+		expect(bounds.minimumLiquidity).toBe(threshold - 1_000n)
+		expect(1_000n * 10_000n <= threshold * limit).toBe(true)
+		if (threshold > 1_001n) expect(1_000n * 10_000n > (threshold - 1n) * limit).toBe(true)
+		else expect(threshold).toBe(1_001n)
+	}
+	expect(liquiditySlippageBounds({ ...expectation, maximumInitialLockBps: 100n }, 500n).minimumLiquidity).toBe(99_000n)
+	expect(liquiditySlippageBounds({ ...expectation, maximumInitialLockBps: 5_000n }, 500n).minimumLiquidity).toBe(94_050n)
+	expect(() => minimumInitialCompleteSets(0n, 5_000n)).toThrow()
+	expect(() => minimumInitialCompleteSets(10_001n, 5_000n)).toThrow()
+})
+
+test('initial lock percentages distinguish exact, approximate and sub-display fractions', () => {
+	expect(formatInitialLockPercent(100_000n)).toBe('1%')
+	expect(formatInitialLockPercent(100_001n)).toBe('≈ 0.99999%')
+	expect(formatInitialLockPercent(10n ** 18n)).toBe('<0.000001%')
+	expect(() => formatInitialLockPercent(1_000n)).toThrow()
 })

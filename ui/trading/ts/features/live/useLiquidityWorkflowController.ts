@@ -12,7 +12,7 @@ import type { LiveLiquidityServices } from '../LiveLiquidityControls.js'
 import type { LiveWorkflowContext } from './liveTradingTypes.js'
 import { useTransactionSubmission } from './useTransactionSubmission.js'
 import { liquidityHoldingFeeBlocker } from '../../protocol/holdingFees.js'
-import { liquiditySlippageBounds } from '../../protocol/liquidity.js'
+import { liquiditySlippageBounds, minimumInitialCompleteSets } from '../../protocol/liquidity.js'
 import { estimateLiquidity, type LiquidityPreview } from './liquidityEstimate.js'
 
 export function liquidityOperationAvailable(operation: LiquidityOperation, market: LiveMarket, nowSeconds: bigint) {
@@ -60,6 +60,9 @@ export function useLiquidityWorkflowController({
 	const [operation, setOperation] = useState<LiquidityOperation>(() => defaultLiquidityOperation(loadedMarket, nowSeconds))
 	const [amount, setAmount] = useState('')
 	const [probability, setProbability] = useState('50')
+	const [maximumLock, setMaximumLock] = useState('1')
+	const parsedLock = tryParseNonNegativeDecimalInput(maximumLock.trim(), 2)
+	const maximumInitialLockBps = operation === 'initialize' && parsedLock !== undefined && parsedLock > 0n && parsedLock <= 10_000n ? parsedLock : undefined
 	const parsed = tryParseNonNegativeDecimalInput(amount.trim(), operation === 'remove' ? 18 : collateralAsset(loadedMarket).decimals)
 	const market = useMintQuote(loadedMarket, parsed, operation !== 'remove')
 	const parsedProbability = tryParseNonNegativeDecimalInput(probability.trim(), 2)
@@ -79,11 +82,13 @@ export function useLiquidityWorkflowController({
 		failureFallback: liquidityCopy.transactionFailed,
 	})
 	const estimate = parsed === undefined ? undefined : estimateLiquidity(market, operation, parsed, conditionalBps)
-	const bounds = estimate === undefined ? undefined : liquiditySlippageBounds(liquidityExpectation(estimate), settings.slippageBps)
+	const bounds = estimate === undefined ? undefined : liquiditySlippageBounds({ ...liquidityExpectation(estimate), maximumInitialLockBps }, settings.slippageBps)
 	let previewBlocker: string | undefined
 	const mintBlocker = operation === 'remove' ? undefined : market.mintQuoteError
 	const mintAmount = operation === 'remove' || parsed === undefined ? undefined : estimateBudgetMint(market, parsed)
-	if (mintBlocker !== undefined) previewBlocker = mintBlocker
+	if (operation === 'initialize' && maximumInitialLockBps === undefined) previewBlocker = liquidityCopy.maximumLockInvalid
+	else if (estimate?.operation === 'initialize' && bounds !== undefined && estimate.liquidity < bounds.minimumLiquidity) previewBlocker = liquidityCopy.lockLimitExceeded
+	else if (mintBlocker !== undefined) previewBlocker = mintBlocker
 	else if (mintAmount !== undefined && mintAmount > market.availableMintingCapacityAttoEth) previewBlocker = liquidityCopy.mintingCapacityExceeded
 	else if (estimate === undefined || bounds === undefined) {
 		if (parsed !== undefined && parsed > 0n) previewBlocker = operation === 'remove' ? liquidityCopy.removalAmountTooSmall : liquidityCopy.initialAmountTooSmall
@@ -124,6 +129,7 @@ export function useLiquidityWorkflowController({
 					deadline: { validityMinutes: settings.validityMinutes },
 					slippageBps: settings.slippageBps,
 					...liquidityExpectation(estimate),
+					maximumInitialLockBps,
 				}
 			},
 			send: async (prepared, requestSignature) => {
@@ -142,9 +148,13 @@ export function useLiquidityWorkflowController({
 	}
 
 	return {
+		market,
 		operation,
 		amount,
 		probability,
+		maximumLock,
+		maximumInitialLockBps,
+		minimumCompleteSets: maximumInitialLockBps === undefined || conditionalBps === undefined ? undefined : minimumInitialCompleteSets(maximumInitialLockBps, conditionalBps),
 		parsed,
 		conditionalBps,
 		operationAvailable,
@@ -166,6 +176,10 @@ export function useLiquidityWorkflowController({
 		updateProbability(value: string) {
 			if (!transaction.invalidate()) return
 			setProbability(value)
+		},
+		updateMaximumLock(value: string) {
+			if (!transaction.invalidate()) return
+			setMaximumLock(value)
 		},
 		submit,
 	}

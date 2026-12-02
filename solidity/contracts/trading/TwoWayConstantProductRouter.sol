@@ -31,7 +31,6 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		uint256 completeSetShares;
 		uint256 additionalLongShares;
 		uint256 totalLongShares;
-		uint256 feeAmount;
 		uint256 conditionalYesBpsBefore;
 		uint256 conditionalYesBpsAfter;
 	}
@@ -163,14 +162,14 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		(uint256 yesBefore, uint256 noBefore) = pair.getReserves();
 		(uint256 spent, uint256 minted) = _mintCompleteSets(pool, cash, funding, startInvalid, startYes, startNo);
 		_approvePair(pair);
-		(uint256 additionalLong, uint256 feeAmount) = pair.swapExactInput(!longYes, minted, 0, address(this), deadline);
+		uint256 additionalLong = pair.swapExactInput(!longYes, minted, 0, address(this), deadline);
 		uint256 totalLong = minted + additionalLong;
 		require(totalLong >= minLongSharesOut, 'Minimum long shares');
 		_transferPosition(recipient, longYes, minted, totalLong);
 		(uint256 yesAfter, uint256 noAfter) = pair.getReserves();
 		_endShareOperation(startInvalid, startYes, startNo);
 		_refundBudget(spent, funding);
-		result = EnterResult({ethSpent: spent, completeSetShares: minted, additionalLongShares: additionalLong, totalLongShares: totalLong, feeAmount: feeAmount, conditionalYesBpsBefore: TwoWayConstantProductMath.conditionalYesBps(yesBefore, noBefore), conditionalYesBpsAfter: TwoWayConstantProductMath.conditionalYesBps(yesAfter, noAfter)});
+		result = EnterResult({ethSpent: spent, completeSetShares: minted, additionalLongShares: additionalLong, totalLongShares: totalLong, conditionalYesBpsBefore: TwoWayConstantProductMath.conditionalYesBps(yesBefore, noBefore), conditionalYesBpsAfter: TwoWayConstantProductMath.conditionalYesBps(yesAfter, noAfter)});
 	}
 
 	/// @notice Seeds the pair at `conditionalYesBpsValue`. If anyone already initialized it, the same call adds
@@ -241,7 +240,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		require(ids.length == 2, 'Exit share count');
 		require(ids[0] == context.invalidTokenId && ids[1] == longTokenId, 'Exit share IDs');
 		require(values[0] == context.request.completeSetShares && values[1] == context.request.maxLongSharesIn, 'Exit share amounts');
-		(uint256 swapInput, ) = context.request.pair.quoteExactOutput(longYes, context.request.completeSetShares);
+		uint256 swapInput = context.request.pair.quoteExactOutput(longYes, context.request.completeSetShares);
 		uint256 totalLong = context.request.completeSetShares + swapInput;
 		require(totalLong <= context.request.maxLongSharesIn, 'Maximum long shares');
 		_approvePair(context.request.pair);

@@ -101,7 +101,7 @@ test('reconstructs pre-swap reserves and exact price impact from Swap evidence',
 			yesForNo: true,
 			amountIn: '100',
 			amountOut: '90',
-			feeAmount: '1',
+			feeBps: '100',
 			resultingYesReserve: '1100',
 			resultingNoReserve: '910',
 		}),
@@ -167,4 +167,13 @@ test('orders auction demand by fill priority and builds exact candles', () => {
 			observations: 3,
 		}),
 	])
+})
+
+test('nominal fees preserve sub-unit precision and the input outcome', () => {
+	for (const yesForNo of [true, false]) {
+		const analytics = swapAnalytics({ yesForNo, amountIn: '1', amountOut: '2', feeBps: '30', resultingYesReserve: yesForNo ? '1002' : '3001', resultingNoReserve: yesForNo ? '3001' : '1002' })
+		expect(analytics.feeNumerator).toBe('30')
+		expect(analytics.feeDenominator).toBe('10000')
+		expect(analytics.baseAsset).toBe(yesForNo ? 'YES' : 'NO')
+	}
 })

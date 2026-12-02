@@ -60,19 +60,17 @@ const ceilDivide = (numerator: bigint, denominator: bigint) => (numerator + deno
 // Exact models: undefined means the Solidity must revert.
 const modelExactInput = (reserveIn: bigint, reserveOut: bigint, amountIn: bigint, feeBps: bigint) => {
 	if (reserveIn === 0n || reserveOut === 0n || amountIn === 0n || feeBps >= BPS) return undefined
-	const net = (amountIn * (BPS - feeBps)) / BPS
-	if (net === 0n) return undefined
-	const amountOut = (reserveOut * net) / (reserveIn + net)
+	const net = amountIn * (BPS - feeBps)
+	const amountOut = (reserveOut * net) / (reserveIn * BPS + net)
 	if (amountOut === 0n || amountOut >= reserveOut) return undefined
-	return { first: amountOut, second: amountIn - net, net }
+	return { first: amountOut, second: undefined, net }
 }
 const modelExactOutput = (reserveIn: bigint, reserveOut: bigint, amountOut: bigint, feeBps: bigint) => {
 	if (reserveIn === 0n || reserveOut === 0n || amountOut === 0n || amountOut >= reserveOut || feeBps >= BPS) return undefined
-	const net = ceilDivide(reserveIn * amountOut, reserveOut - amountOut)
-	if (net > MAX) return undefined
-	const amountIn = ceilDivide(net * BPS, BPS - feeBps)
+	const amountIn = ceilDivide(reserveIn * amountOut * BPS, (reserveOut - amountOut) * (BPS - feeBps))
+	const net = amountIn * (BPS - feeBps)
 	if (amountIn > MAX) return undefined
-	return { first: amountIn, second: amountIn - net, net }
+	return { first: amountIn, second: undefined, net }
 }
 const modelProportionalDeposit = (yesReserve: bigint, noReserve: bigint, maxYes: bigint, maxNo: bigint) => {
 	if (yesReserve === 0n || noReserve === 0n) return undefined
@@ -156,7 +154,7 @@ describe('audit fuzz: constant-product trading math and pair', () => {
 	const callData = (kind: Kind, values: readonly bigint[]): Hex => `0x${selectors[kind].slice(2)}${values.map(value => value.toString(16).padStart(64, '0')).join('')}`
 	const evaluate = async (cases: readonly { kind: Kind; values: readonly bigint[] }[]) => {
 		const { result } = await client.simulateContract({ abi: multicallArtifact.abi, address: multicall, functionName: 'aggregate3', args: [cases.map(item => ({ target: harness, allowFailure: true, callData: callData(item.kind, item.values) }))] })
-		return result.map(outcome => (outcome.success && outcome.returnData.length === 130 ? { first: BigInt(`0x${outcome.returnData.slice(2, 66)}`), second: BigInt(`0x${outcome.returnData.slice(66, 130)}`) } : undefined))
+		return result.map(outcome => (outcome.success && (outcome.returnData.length === 130 || outcome.returnData.length === 66) ? { first: BigInt(`0x${outcome.returnData.slice(2, 66)}`), second: outcome.returnData.length === 130 ? BigInt(`0x${outcome.returnData.slice(66, 130)}`) : undefined } : undefined))
 	}
 
 	beforeAll(async () => {
@@ -225,15 +223,15 @@ describe('audit fuzz: constant-product trading math and pair', () => {
 					if (expected !== undefined) {
 						if (a + expected.net > MAX) wideDenominator++
 						// k never decreases, with or without the fee kept in the reserve.
-						if ((a + expected.net) * (b - expected.first) < a * b) throw new Error(`k decreases after exactInput(${item.values.join(', ')})`)
+						if ((a * BPS + expected.net) * (b - expected.first) < a * b * BPS) throw new Error(`k decreases after exactInput(${item.values.join(', ')})`)
 						// One more unit of output would break the invariant: the output is the largest safe one.
-						if ((a + expected.net) * (b - expected.first - 1n) >= a * b) throw new Error(`exactInput(${item.values.join(', ')}) pays less than the invariant allows`)
+						if ((a * BPS + expected.net) * (b - expected.first - 1n) >= a * b * BPS) throw new Error(`exactInput(${item.values.join(', ')}) pays less than the invariant allows`)
 					}
 				} else if (item.kind === 'exactOutput') {
 					const expected = modelExactOutput(a, b, c, d)
 					if (expected?.first !== actual?.first || expected?.second !== actual?.second) fail(item.kind, item.values, actual, expected)
 					if (expected !== undefined) {
-						if ((a + expected.net) * (b - c) < a * b) throw new Error(`k decreases after exactOutput(${item.values.join(', ')})`)
+						if ((a * BPS + expected.net) * (b - c) < a * b * BPS) throw new Error(`k decreases after exactOutput(${item.values.join(', ')})`)
 						followUps.push({ kind: 'exactInput', values: [a, b, expected.first, d], requested: c, charged: expected.first })
 					}
 				} else {
@@ -358,7 +356,7 @@ describe('audit fuzz: constant-product trading math and pair', () => {
 						const back = modelExactInput(yesForNo ? no : yes, yesForNo ? yes : no, quote.first, feeBps)
 						if (back !== undefined) {
 							const { result } = await client.simulateContract({ account, abi: pairArtifact.abi, address: pair, functionName: 'swapExactInput', args: [!yesForNo, quote.first, 0n, account, NO_DEADLINE] })
-							if (result[0] !== back.first || result[0] > amountIn) throw new Error(`swap round trip returns ${result[0]} for ${amountIn}: ${context()}`)
+							if (result !== back.first || result > amountIn) throw new Error(`swap round trip returns ${result} for ${amountIn}: ${context()}`)
 						}
 						await revert(saved)
 					}

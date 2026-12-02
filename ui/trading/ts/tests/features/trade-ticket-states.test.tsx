@@ -1,4 +1,9 @@
 import { describe, expect, test } from 'bun:test'
+import { createPublicClient, custom, isHex } from '@zoltar/core-shared/evm/ethereum'
+import { installActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
+import { createFakeBackend } from '@zoltar/ui-core-shared/tests/testUtils/fakeBackend.js'
+import { createDeferred } from '@zoltar/ui-core-shared/tests/testUtils/deferred.js'
+import { feeAccountingRpcResult } from '../support/feeAccountingRpc.js'
 import { act } from 'preact/test-utils'
 import { render } from 'preact'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
@@ -26,10 +31,13 @@ function buttonNamed(container: ParentNode, name: string) {
 
 describe('trade ticket states', () => {
 	let cleanup: (() => Promise<void>) | undefined
+	let restoreEnvironment: (() => void) | undefined
 	installDomTestLifecycle({
 		afterTest: async () => {
 			await cleanup?.()
 			cleanup = undefined
+			restoreEnvironment?.()
+			restoreEnvironment = undefined
 		},
 		url: 'http://localhost/#/market',
 	})
@@ -157,7 +165,7 @@ describe('trade ticket states', () => {
 		expect(visible).toMatch(/Profit if the question resolves Yes≈ \+[\d.]+ ETH \(\+[\d.]+%\)/)
 		expect(visible).not.toContain('Price impact')
 		const details = container.querySelector('.trade-estimate details')?.textContent
-		for (const phrase of ['Price impact', 'Trading fee', '0.3% · 0.000750 ETH', 'you keep their Invalid shares', 'Holding fees reduce collateral payouts']) expect(details).toContain(phrase)
+		for (const phrase of ['Price impact', 'Nominal LP fee', '0.3% · 0.0015 NO shares', 'you keep their Invalid shares', 'Holding fees reduce collateral payouts']) expect(details).toContain(phrase)
 		// The headline states what each resolution pays: the bought outcome, the Invalid shares the buy keeps, and nothing on the other outcome.
 		const headline = container.querySelector('.transaction-review-primary')?.textContent
 		for (const phrase of ['You receive', 'if the question resolves Yes', 'Invalid insurance', 'if the question resolves Invalid', '0.00 ETH if No']) expect(headline).toContain(phrase)
@@ -167,6 +175,41 @@ describe('trade ticket states', () => {
 		// The odds preview sits in the estimate, below the amount, so typing never moves the field.
 		expect(container.querySelector('.trade-estimate .probability')).not.toBeNull()
 		expect(container.querySelector('.position-controls > .probability')).toBeNull()
+	})
+
+	test.each([
+		{ fee: eth / 10n, feeText: '0.1 ETH (25.06% of the pre-fee amount)', spent: '0.499 ETH', average: '62.74%', budgetAverage: '62.87%' },
+		{ fee: eth / 1_000n, feeText: '0.001 ETH (0.2% of the pre-fee amount)', spent: '0.49999 ETH', average: '50.29%', budgetAverage: '50.3%' },
+		{ fee: 1_234_567_890_123_456n, feeText: '0.001234567890123456 ETH (0.24% of the pre-fee amount)', spent: '0.499987654321098765 ETH', average: '50.32%', budgetAverage: '50.32%' },
+	])('a live buy displays the resolved $feeText and prices only the quoted spend (#1838)', async ({ fee, feeText, spent, average, budgetAverage }) => {
+		const quoted = liveMarketFixture({ ...market, requiresMintQuote: true, mintFees: { ...market.mintFees, minimumPurchaseFeeAttoEth: fee, annualFeeBps: 0n, purchaseFeePeriod: 604_800n, feePrincipalAttoEth: eth } })
+		const blockReady = createDeferred<undefined>()
+		const client = createPublicClient({
+			transport: custom({
+				async request({ method, params }) {
+					if (method === 'eth_getBlockByNumber') {
+						await blockReady.promise
+						return { number: '0x1', hash: `0x${'01'.repeat(32)}`, timestamp: '0x1', transactions: [] }
+					}
+					if (method !== 'eth_call' || !Array.isArray(params)) throw new Error(`Unexpected RPC ${method}`)
+					const call: unknown = params[0]
+					if (typeof call !== 'object' || call === null || !('data' in call) || typeof call.data !== 'string' || !isHex(call.data)) throw new Error('Missing call data')
+					const result = feeAccountingRpcResult(`0x${call.data.slice(2)}`, quoted, 1n)
+					if (result === undefined) throw new Error(`Unexpected contract call ${call.data}`)
+					return result
+				},
+			}),
+		})
+		restoreEnvironment = installActiveEnvironmentForTesting({ ...createFakeBackend(), createReadClient: () => client })
+		const container = await renderTicket(positionTicket({ amount: '0.5' }), { market: quoted })
+		expect(container.querySelector('.trade-estimate')).toBeNull()
+		await act(async () => blockReady.resolve(undefined))
+		await waitFor(() => expect(container.querySelector('.trade-estimate')).not.toBeNull())
+		// Fee headroom stays in the wallet; the review names the executable spend separately from the budget.
+		expect(container.querySelector('.trade-estimate details')?.textContent).toContain(`Purchase fee${feeText}`)
+		expect(container.querySelector('.trade-estimate details')?.textContent).toContain(`Estimated collateral spent${spent}`)
+		expect(container.querySelector('.transaction-review-details')?.textContent).toContain(`Average price${average}`)
+		if (average !== budgetAverage) expect(container.querySelector('.transaction-review-details')?.textContent).not.toContain(`Average price${budgetAverage}`)
 	})
 
 	test('typing does not announce the estimate catching up, and the settled estimate is announced once', async () => {

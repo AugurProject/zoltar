@@ -484,7 +484,7 @@ async function simulateExitWithExpiry(client: WalletClient, configuration: Deplo
 		expiry,
 		async (block, deadline) => {
 			const quote = await client.simulateContract({ abi: pair.abi, address: pairAddress, functionName: 'quoteExactOutput', account, args: [side === 'YES', completeSets], blockNumber: block.blockNumber })
-			const longSharesSwapped = quote.result[0]
+			const longSharesSwapped = quote.result
 			const totalLongShares = completeSets + longSharesSwapped
 			const scope = shareBalanceScope(market)
 			const longTokenId = side === 'YES' ? scope.yesTokenId : scope.noTokenId
@@ -497,7 +497,7 @@ async function simulateExitWithExpiry(client: WalletClient, configuration: Deplo
 			const transfer = receiveBasedExitArguments(market, side, completeSets, maximumLongShares, minimumEth, account, deadline)
 			const simulation = await client.simulateContract({ abi: shareTokenAbi, address: market.shareToken, functionName: 'safeBatchTransferFrom', account, args: [account, shareOperationRouter(configuration), transfer.ids, transfer.amounts, transfer.data], blockNumber: block.blockNumber })
 			void simulation
-			return { simulation: { result: { completeSetShares: completeSets, longSharesSwapped, totalLongShares, invalidInsurance: completeSets, ethOut: estimatedEthOut, feeAmount: quote.result[1] } }, longBalance, maximumLongShares }
+			return { simulation: { result: { completeSetShares: completeSets, longSharesSwapped, totalLongShares, invalidInsurance: completeSets, ethOut: estimatedEthOut } }, longBalance, maximumLongShares }
 		},
 		(block, deadline) => submissionDeadline(client, market, 'exit', block, deadline),
 	)

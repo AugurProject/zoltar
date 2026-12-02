@@ -220,6 +220,14 @@ describe('USDC on-chain UI funding flows', () => {
 			if (empty === undefined) throw new Error('Missing uninitialized token market')
 			rendered = await renderIntoDocument(<LiveLiquidityControls {...(await context(empty))} walletEthAttoEth={10n ** 18n} walletEthStatus='ready' />)
 			await typeAmount('0.1')
+			await waitFor(() => expect(document.body.textContent).toContain('Increase the seed or accept a larger permanent LP lock.'), simulationWaitOptions)
+			expect(buttonByLabel('Create market and add liquidity').disabled).toBe(true)
+			const lock = document.querySelector('input[name="maximumLock"]')
+			if (!(lock instanceof HTMLInputElement)) throw new Error('Missing initial lock limit')
+			await act(() => {
+				lock.value = '2'
+				lock.dispatchEvent(new Event('input', { bubbles: true }))
+			})
 			await waitFor(() => expect(approvalButton().disabled).toBe(false), { timeout: 10_000, interval: 50 })
 			expect(buttonByLabel('Create market and add liquidity').disabled).toBe(true)
 			await act(() => approvalButton().click())
