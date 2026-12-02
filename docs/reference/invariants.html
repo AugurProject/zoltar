@@ -423,6 +423,14 @@
 						</tr>
 						<tr>
 							<td>
+								<a href="#inv-67"><code>INV-67</code></a>
+							</td>
+							<td>No profit from complete-set round trips</td>
+							<td>Conservation</td>
+							<td>Tested property</td>
+						</tr>
+						<tr>
+							<td>
 								<a href="#inv-08"><code>INV-08</code></a>
 							</td>
 							<td>Checkpoint frequency</td>
@@ -1637,6 +1645,30 @@
 									<dt>Primary evidence</dt>
 									<dd>
 										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditQuestionShareInflation.test.ts"><code>auditQuestionShareInflation.test.ts</code></a>
+									</dd>
+								</div>
+							</dl>
+						</div>
+					</details>
+					<details class="invariant-entry" id="inv-67">
+						<summary><code>INV-67</code><span class="invariant-title">No profit from complete-set round trips</span></summary>
+						<div class="invariant-details">
+							<p class="invariant-label">Required property</p>
+							<div class="invariant-property">Any sequence of complete-set mints and redemptions by one actor on one settlement book returns at most the raw collateral the actor deposited, provided nothing else happens in between: no other actor’s operation, no fee accrual and no fork seal. After each step, the actor’s withdrawn collateral plus the redemption value of the attoshares it still holds is at most its deposits. This holds whether the actor holds a question alone or beside other holders, and when it redeems the last units of a book. The bound covers raw collateral; recovery REP paid by a redemption is outside it.</div>
+							<p>Every rounding in the actor’s own mints and redemptions favours the book. A mint rounds minted attoshares down and charges the credited claim units rounded up (<a href="#inv-66"><code>INV-66</code></a>). A partial redemption rounds burned units down (<a href="#inv-66"><code>INV-66</code></a>) and paid collateral down (<a href="#inv-07"><code>INV-07</code></a>). On a cash-funded book, whole raw units of rounding dust move to fee escrow and the sub-unit carry stays with the book. Only a final redemption that empties the book takes that carry, and within such a sequence the carry is residue of the actor’s own deposits. The excluded events can each leave a rounding residue with every remaining unit, the actor’s included: another actor’s mint or redemption (<a href="#inv-05"><code>INV-05</code></a>, <a href="#inv-07"><code>INV-07</code></a>, <a href="#inv-66"><code>INV-66</code></a>), and a fee checkpoint inside the actor’s own operation, which removes other holders’ fees rounded down. Each such residue is on the order of one scaled cash unit, a billionth of a raw unit. A fork moves holdings to a child book funded at its own rounded requirement. A full purchase transaction also pays the purchase fee, which only lowers the actor’s return.</p>
+							<dl class="invariant-metadata">
+								<div>
+									<dt>Type</dt>
+									<dd>Conservation</dd>
+								</div>
+								<div>
+									<dt>Enforcement status</dt>
+									<dd>Tested property</dd>
+								</div>
+								<div>
+									<dt>Primary evidence</dt>
+									<dd>
+										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditCompleteSetRoundTrip.test.ts"><code>auditCompleteSetRoundTrip.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>

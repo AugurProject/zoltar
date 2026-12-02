@@ -5,7 +5,7 @@ import { useIsolatedAnvilNode } from '../testSupport/simulator/useIsolatedAnvilN
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../testSupport/simulator/utils/constants'
 import { setupTestAccounts } from '../testSupport/simulator/utils/utilities'
-import { createBookWithFees, createChildBookWithSourceFees } from './statoblast/settlementBookFees'
+import { createBookWithFees, forkChildFromSeededRoot, largestSingleShareCash as sharedLargestSingleShareCash } from './statoblast/settlementBookFees'
 
 const root = 1n
 const child = 2n
@@ -28,34 +28,13 @@ describe('Statoblast: question share value inflation (#1832)', () => {
 	const quoteMint = async (book: bigint, questionId: bigint, cash: bigint) => await client.readContract({ ...target(), functionName: 'quoteMint', args: [book, questionId, cash] })
 	const redemptionValue = async (book: bigint, questionId: bigint, shares: bigint) => (await client.readContract({ ...target(), functionName: 'quoteRedemption', args: [book, questionId, shares] }))[0]
 	const totals = async (book: bigint) => await client.readContract({ ...target(), functionName: 'totals', args: [book] })
-	// A fee stream leaves the root's raw cash over its units non-integral. A fork child snapshots that
-	// ratio as its funding target, so the child's cash per unit is off one and share prices round.
-	const forkChild = async (cash: bigint) => {
-		await mint(root, 1n, cash, 0)
-		await write({ ...target(), functionName: 'replaceFeeStream', args: [root, 1n, 123_456_789n, hour, 0] })
-		await node.getAnvilWindowEthereum().advanceTime(BigInt(hour))
-		await write({ ...target(), functionName: 'checkpointFees', args: [root, hour] })
-		await write({ ...target(), functionName: 'sealForFork', args: [root, hour] })
-		const childCash = await client.readContract({ ...target(), functionName: 'requiredForkCash', args: [root] })
-		await createChildBookWithSourceFees(client, address, root, childCash, 0n)
-	}
+	const forkChild = async (cash: bigint) => await forkChildFromSeededRoot(client, address, node.getAnvilWindowEthereum(), root, cash)
 	// The issue's bootstrap: the first buyer keeps a single share, which holds the rounded-up units.
 	const bootstrap = async (questionId: bigint) => {
 		await mint(child, questionId, 1_000_000n)
 		await redeem(child, questionId, 1_000_000n - 1n)
 	}
-	// The largest purchase that still mints exactly one share: just under two shares' value.
-	const largestSingleShareCash = async (questionId: bigint) => {
-		let low = 1n
-		let high = 2n
-		while ((await quoteMint(child, questionId, high)) < 2n) high *= 2n
-		while (high - low > 1n) {
-			const middle = (low + high) / 2n
-			if ((await quoteMint(child, questionId, middle)) < 2n) low = middle
-			else high = middle
-		}
-		return low
-	}
+	const largestSingleShareCash = async (questionId: bigint) => await sharedLargestSingleShareCash(client, address, child, questionId)
 	// Buy just under two shares for one share, then redeem one: the issue's ratchet.
 	const pump = async (questionId: bigint, cycles: number) => {
 		for (let cycle = 0; cycle < cycles; cycle++) {
