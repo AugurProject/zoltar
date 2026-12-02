@@ -446,11 +446,10 @@ describe('audit fuzz: reporter ledger against an explicit per-question reference
 		const aux = (to: Address | undefined, data: Hex) => transact(to, data, lastTime + 1)
 		const authority = await aux(undefined, encodeDeployData({ abi: authorityArtifact.abi, bytecode: `0x${authorityArtifact.evm.bytecode.object}`, args: [getZoltarAddress()] }))
 		if (authority === undefined) throw new Error('authority deployment failed')
-		const ledger = await aux(undefined, encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [authority, getZoltarAddress()] }))
+		const ledger = await aux(undefined, encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [authority, getZoltarAddress(), 0n] }))
 		if (ledger === undefined) throw new Error('ledger deployment failed')
 		const target = { abi: artifact.abi, address: ledger }
 		const asAuthority = (data: Hex) => encodeFunctionData({ abi: authorityArtifact.abi, functionName: 'execute', args: [ledger, data] })
-		await aux(authority, asAuthority(encodeFunctionData({ abi: artifact.abi, functionName: 'registerUniverse', args: [0n] })))
 
 		let model: Model = { books: new Map([['', { migrationPrepared: false, live: 0n, final: 0n, ts: 0, isSealed: false, minimumFinalAfter: 0, questions: new Map(), registered: new Set() }]]), forkTime: new Map(), forkQuestion: new Map(), now: lastTime }
 		const history: string[] = []
@@ -516,9 +515,12 @@ describe('audit fuzz: reporter ledger against an explicit per-question reference
 					case 'frz':
 						await transact(authority, asAuthority(encodeFunctionData({ abi: artifact.abi, functionName: 'freezeFork', args: [id] })), time)
 						return undefined
-					case 'child':
-						await transact(authority, asAuthority(encodeFunctionData({ abi: artifact.abi, functionName: 'createChild', args: [id, BigInt(op.outcome), false] })), time)
+					case 'child': {
+						// The fork authority passes the source's fork question, which Zoltar recorded when it forked.
+						const forkQuestion = model.forkQuestion.get(op.u)
+						await transact(authority, asAuthority(encodeFunctionData({ abi: artifact.abi, functionName: 'createChild', args: [id, BigInt(op.outcome), forkQuestion === undefined ? 0n : questionId(forkQuestion), false] })), time)
 						return undefined
+					}
 					default:
 						throw new Error('Unknown operation')
 				}

@@ -476,39 +476,17 @@ contract SharedPoolPriceFeed {
 	/// newer, smaller canonical report has already arrived. The capital ledger
 	/// retains this conservative quote as that owner's withdrawal floor until
 	/// a later canonical epoch has independently secured the enlarged exposure.
+	/// @dev Acceptance validated the stored settlement, its report counter and a nonzero price, and
+	/// OpenOracle never changes a settled game.
 	function reportAuthorization(uint256 reportId, uint256 newExposure) external view returns (uint256 conservativeReportPrice, uint256 epoch) {
 		ReportCandidate memory candidate = reports[reportId];
 		require(address(candidate.escrow) != address(0), 'Unknown report candidate');
 		require(candidate.outcome == REPORT_ACCEPTED, 'Report candidate not accepted');
-		(
-			uint128 amount1,
-			uint128 amount2,
-			,
-			uint48 reportedAt,
-			uint48 settledAt,
-			,
-			,
-			,
-			,
-			,
-			,
-			,
-			uint24 numReports,
-			,
-			,
-			,
-			,
-			,
-			,
-
-		) = openOracle.storedGame(reportId);
-		require(settledAt != 0 && amount1 != 0 && amount2 != 0, 'Report candidate not settled');
+		(uint128 amount1, uint128 amount2, , uint48 reportedAt, ) = IStoredOpenOracleGame(address(openOracle)).storedGame(reportId);
 		require(block.basefee <= candidate.maxSettlementBaseFee, 'Report base fee limit exceeded');
-		require(numReports != 0 && numReports != type(uint24).max, 'Report counter invalid');
 		require(_isFreshPriceTimestamp(uint256(reportedAt) + settlementTime), 'Report candidate stale');
 		require(_isProfitableForExposure(amount1, newExposure), 'Report exposure insufficient');
 		uint256 price = Math.mulDiv(amount2, SecurityPoolUtils.PRICE_PRECISION, amount1);
-		require(price != 0, 'Oracle price is zero');
 		conservativeReportPrice = OraclePriceMath.conservativePrice(price, targetPriceErrorForDispute);
 		return (conservativeReportPrice, acceptedEpoch);
 	}

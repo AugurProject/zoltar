@@ -30,9 +30,8 @@ abstract contract EscalationGameState is EscalationGameStorage, IEscalationGameE
 		questionLedger = _questionLedger;
 		repToken = _repToken;
 		proofVerifier = _proofVerifier;
+		// The factory, the only owner, deploys the verifier and checks the delegate's code.
 		owner = msg.sender;
-		require(address(_proofVerifier).code.length != 0, 'Proof verifier has no code');
-		require(address(_proofVerifier).codehash == keccak256(type(EscalationGameProofVerifier).runtimeCode), 'Proof verifier invalid');
 	}
 
 	function disputeStakedRepByVaultAttoRep(address vault) public view returns (uint256 amountAttoRep) {

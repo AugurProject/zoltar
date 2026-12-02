@@ -60,12 +60,10 @@ bagPeaks(peaks):
 				<p>The fold starts at the highest occupied peak and places each lower peak as the left operand. With occupied heights <code>0</code>, <code>2</code>, and <code>3</code>, the root is <code>parentHash(peak0, parentHash(peak2, peak3))</code>. A single peak is the root itself, and an empty range has root <code>bytes32(0)</code>.</p>
 				<p>Proof verification rejects each of the following with the quoted revert string:</p>
 				<ul>
-					<li>an outcome whose snapshot has no leaves: <code>Carry peak absent</code>;</li>
-					<li>a zero <code>amountAttoRep</code>: <code>Proof amount zero</code>;</li>
-					<li><code>leafIndex &gt;= leafCount</code>: <code>Bad carry leaf</code>;</li>
+					<li><code>leafIndex &gt;= leafCount</code>, including every proof against an outcome whose snapshot has no leaves: <code>Bad carry leaf</code>;</li>
 					<li>a <code>merkleMountainRangePeakIndex</code> that is not the height of the peak containing <code>leafIndex</code>: <code>Bad carry peak</code>;</li>
 					<li>a sibling array whose length is not <code>peakHeight + peakCount - 1</code>: <code>Bad MMR proof length</code>;</li>
-					<li>a reconstructed root that differs from the stored snapshot root: <code>Bad carry proof</code>;</li>
+					<li>a reconstructed root that differs from the stored snapshot root, including a zero <code>amountAttoRep</code> because every committed leaf is positive: <code>Bad carry proof</code>;</li>
 					<li>a <code>parentDepositIndex</code> this game has already settled: <code>Deposit settled</code>.</li>
 				</ul>
 				<h3>Conformance vectors</h3>
@@ -240,7 +238,7 @@ bagPeaks(peaks):
 						</tr>
 					</tbody>
 				</table>
-				<p><code>getForkCarrySnapshot()</code> reports the current carry peaks, leaf counts, and unresolved totals after local appends and settlement. <code>getCarryLeafPageByOutcome()</code> pages only local unresolved leaves in newest-first order. Its <code>maxEntries</code> parameter bounds visited nodes, including consumed leaves. An empty or short page can return a nonzero <code>nextPageNodeId</code>; pass that cursor as <code>startNodeId</code> to continue until the cursor is zero.</p>
+				<p><code>getForkCarrySnapshot()</code> reports the current carry peaks, leaf counts, unresolved totals, and bagged carry roots after local appends and settlement. <code>getCarryLeafPageByOutcome()</code> pages only local unresolved leaves in newest-first order. Its <code>maxEntries</code> parameter bounds visited nodes, including consumed leaves. An empty or short page can return a nonzero <code>nextPageNodeId</code>; pass that cursor as <code>startNodeId</code> to continue until the cursor is zero.</p>
 			</section>
 
 			<section id="sources">

@@ -1103,7 +1103,7 @@ describe('event-only replay', () => {
 		expect(replayed.escalationVaultEscrowedRep.get(game)?.get(client.account.address)).toBe(ordinaryEscalationPrincipals.winningPrincipal)
 		expect(replayed.escalationLocalUnresolvedByVault.get(game)?.get(client.account.address)).toEqual([0n, ordinaryEscalationPrincipals.winningPrincipal, 0n])
 		const snapshot = await client.readContract({ abi, address: game, functionName: 'getForkCarrySnapshot' })
-		expect(replayed.escalationCarryRoots.get(game)).toEqual([...(await client.readContract({ abi, address: game, functionName: 'getForkCarryRoots' }))])
+		expect(replayed.escalationCarryRoots.get(game)).toEqual([...snapshot[3]])
 		expect(replayed.escalationLeafCounts.get(game)).toEqual([...snapshot[1]])
 		expect(replayed.escalationUnresolvedTotals.get(game)).toEqual([...snapshot[2]])
 		expect(replayed.escalationLifecycles.get(game)?.ordinarySettlementOutcome).toBe(BigInt(QuestionOutcome.Yes))
@@ -1153,7 +1153,7 @@ describe('event-only replay', () => {
 		const replayed = replayZoltarEvents([...deploymentLogs, ...sourcePoolLogs, ...sourceGameLogs, ...forkerLogs, ...receiptLogs], new Set(), new Set([factory]))
 		const deployment = replayed.poolDeployments.get(child.questionLedger)
 		if (deployment === undefined) throw new Error('child pool deployment replay missing')
-		const [storedStatoblastSecurityMultiplierBps, storedPriorityFee, storedSystemState, storedCarryRoots, storedCarrySnapshot] = await Promise.all([
+		const [storedStatoblastSecurityMultiplierBps, storedPriorityFee, storedSystemState, storedCarrySnapshot] = await Promise.all([
 			client.readContract({ address: child.questionLedger, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'statoblastSecurityMultiplierBps', args: [] }),
 			client.readContract({
 				address: child.priceFeed,
@@ -1162,7 +1162,6 @@ describe('event-only replay', () => {
 				args: [],
 			}),
 			client.readContract({ address: child.questionLedger, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'systemState', args: [] }),
-			client.readContract({ address: child.escalationGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'getForkCarryRoots', args: [] }),
 			client.readContract({ address: child.escalationGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'getForkCarrySnapshot', args: [] }),
 		])
 		const storedOutcomeStates = await Promise.all(
@@ -1198,7 +1197,7 @@ describe('event-only replay', () => {
 		}
 		const emptyHash = `0x${'0'.repeat(64)}` as Hex
 		for (const outcomeIndex of [0, 1, 2] as const) {
-			strictEqualTypeSafe(replayedCarryRoots[outcomeIndex], storedCarryRoots[outcomeIndex], `child carry root replay mismatch for outcome ${outcomeIndex.toString()}`)
+			strictEqualTypeSafe(replayedCarryRoots[outcomeIndex], storedCarrySnapshot[3][outcomeIndex], `child carry root replay mismatch for outcome ${outcomeIndex.toString()}`)
 			strictEqualTypeSafe(replayedLeafCounts[outcomeIndex], storedCarrySnapshot[1][outcomeIndex], `child carry leaf-count replay mismatch for outcome ${outcomeIndex.toString()}`)
 			strictEqualTypeSafe(replayedCarryTotals[outcomeIndex], storedCarrySnapshot[2][outcomeIndex], `child carry total replay mismatch for outcome ${outcomeIndex.toString()}`)
 			const storedOutcomeState = storedOutcomeStates[outcomeIndex]

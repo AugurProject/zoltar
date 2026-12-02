@@ -518,7 +518,7 @@ describe('ERC1155 Compliance Test Suite', () => {
 				operatorClient.writeContract({
 					abi: tokenAbi,
 					address: shareTokenAddress,
-					functionName: 'burnTokenIdAndGetRemainingSupply',
+					functionName: 'burnTokenId',
 					args: [tokenId, client.account.address],
 				}),
 			),
@@ -999,7 +999,7 @@ describe('ERC1155 Compliance Test Suite', () => {
 				await client.writeContract({
 					abi: statoblast_tokens_ShareToken_ShareToken.abi,
 					address: shareTokenAddress,
-					functionName: 'burnTokenIdAndGetRemainingSupply',
+					functionName: 'burnTokenId',
 					args: [yesTokenId, client.account.address],
 				}),
 		)
@@ -1111,7 +1111,7 @@ describe('ERC1155 Compliance Test Suite', () => {
 				await client.writeContract({
 					abi: statoblast_tokens_ShareToken_ShareToken.abi,
 					address: shareTokenAddress,
-					functionName: 'burnTokenIdAndGetRemainingSupply',
+					functionName: 'burnTokenId',
 					args: [tokenIds[2], thirdClient.account.address],
 				}),
 		)

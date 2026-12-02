@@ -42,7 +42,7 @@ interface ISecurityPoolCollateralRepairAuctionDeployer {
 interface ISecurityPoolForkServices {
 	function freezePremiumUniverse(uint248 source) external;
 	function onPremiumChoice(uint248 source, uint248 child, uint256 branchChosenK, uint256 totalSourceK) external;
-	function createPremiumChild(uint248 source, uint248 child) external;
+	function createPremiumChild(uint248 source, uint248 child, uint256 questionId) external;
 	function checkpointPreparationPremium(uint248 child) external;
 	function recoverPremiumCash(uint248 source, uint256 questionId, uint256 shares, uint256 supply, address recipient) external returns (uint256);
 }
@@ -306,15 +306,16 @@ contract SecurityPoolForkCoordinator {
 		}
 		IERC20 token = IERC20(address(zoltar.getRepToken(child)));
 		if (branch.chosenBacking != 0) token.safeTransfer(address(childCapital), branch.chosenBacking);
+		(, uint256 forkQuestionId, , , ) = zoltar.universes(branch.parent);
 		// _prepare keeps the parent root exactly when the fork question was already fixed.
-		securityPool.reporters().createChild(branch.parent, branch.outcome, branch.fixedRoot == branches[branch.parent].fixedRoot);
+		securityPool.reporters().createChild(branch.parent, branch.outcome, forkQuestionId, branch.fixedRoot == branches[branch.parent].fixedRoot);
 		branch.recoveryAttoRep = migratingPrincipalAttoRep - branch.chosenBacking;
 		if (fork.units == 0 && branch.recoveryAttoRep != 0) {
 			zoltar.burnRep(child, branch.recoveryAttoRep);
 			branch.recoveryAttoRep = 0;
 		}
 		_createBranchRepairAuctionIfNeeded(child, branch, fork, token);
-		ISecurityPoolForkServices(securityPool.services()).createPremiumChild(branch.parent, child);
+		ISecurityPoolForkServices(securityPool.services()).createPremiumChild(branch.parent, child, forkQuestionId);
 		emit BranchStarted(child, branch.parentCash, branch.recoveryAttoRep);
 	}
 
@@ -396,14 +397,15 @@ contract SecurityPoolForkCoordinator {
 		IERC20 token = IERC20(address(zoltar.getRepToken(child)));
 		if (branch.recoveryAttoRep != 0) token.safeApprove(address(settlement), branch.recoveryAttoRep);
 		ICollateralConfig(address(securityPool)).collateralToken().safeApprove(address(settlement), raisedAttoEth);
-		settlement.createChildUniverse(branch.parent, child, branch.parentCash, token, branch.recoveryAttoRep, raisedAttoEth);
 		uint256 nativeForkTime = zoltar.getForkTime(child);
-		settlement.setFeeClock(child, CheckedCast.toUint48(nativeForkTime == 0 ? block.timestamp : nativeForkTime));
 		// _prepare replaces the parent root exactly when it fixes the fork question.
+		uint256 forkQuestion;
+		uint48 finalAfter;
 		if (branch.fixedRoot != branches[branch.parent].fixedRoot) {
-			(, uint256 forkQuestion, , , ) = zoltar.universes(branch.parent);
-			settlement.fixInheritedQuestionFinality(child, forkQuestion, clocks[child].securityPoolTimeAnchor + Constants.FORK_RESPONSE_DELAY);
+			(, forkQuestion, , , ) = zoltar.universes(branch.parent);
+			finalAfter = clocks[child].securityPoolTimeAnchor + Constants.FORK_RESPONSE_DELAY;
 		}
+		settlement.createChildUniverse(branch.parent, child, branch.parentCash, token, branch.recoveryAttoRep, raisedAttoEth, CheckedCast.toUint48(nativeForkTime == 0 ? block.timestamp : nativeForkTime), forkQuestion, finalAfter);
 	}
 
 	/// @notice Resolve only this actual fork, never recursively walk ancestors.
