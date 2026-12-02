@@ -71,7 +71,7 @@ contract SecurityPoolPurchase {
 		(SecurityPoolSettlementBook.Question memory question, ) = book.scaledQuestion(bookId, questionId);
 		if (question.finalAfter != 0) return (0, 0);
 		// Round the stream up so truncation never undercharges the underwriters.
-		uint256 calculated = Math.mulDiv(question.feePrincipalAttoEth, root.annualFeeBps(), SecurityPoolUtils.BPS_DENOMINATOR * 365 days, Math.Rounding.Ceil);
+		uint256 calculated = _periodFee(question.feePrincipalAttoEth, root.annualFeeBps(), 1);
 		require(calculated <= type(uint96).max, 'Question fee domain exceeded');
 		// The budget keeps the question's resolution fee in reserve, so reporting can always charge it.
 		uint256 budget = book.scaledAvailableFeeBudget(bookId, questionId);

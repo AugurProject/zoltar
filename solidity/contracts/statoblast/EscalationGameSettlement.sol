@@ -94,12 +94,11 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 		OutcomeState storage state = outcomeState[outcomeIndex];
 		uint256 iterateUntil = Pagination.sliceEnd(startIndex, numberOfEntries, state.localNodeIds.length);
 		returnDeposits = new Deposit[](iterateUntil - startIndex);
+		bool retired = _isRetiredOrdinaryOutcome(outcomeIndex);
 		for (uint256 index = startIndex; index < iterateUntil; index++) {
 			Node storage node = nodes[state.localNodeIds[index]];
 			uint256 amountAttoRep =
-				_isRetiredOrdinaryOutcome(outcomeIndex) || state.consumedParentDepositIndexes[node.parentDepositIndex]
-					? 0
-					: node.amountAttoRep;
+				retired || state.consumedParentDepositIndexes[node.parentDepositIndex] ? 0 : node.amountAttoRep;
 			returnDeposits[index - startIndex] = Deposit({depositor: node.depositor, amountAttoRep: amountAttoRep, cumulativeAmountAttoRep: node.cumulativeAmountAttoRep});
 		}
 	}
