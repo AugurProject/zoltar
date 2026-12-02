@@ -131,27 +131,20 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 
 	/// @notice Game delegatecall target: transfers the caller's previewed REP deposit on `outcome` into the game and records it.
 	function depositRepOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep) external {
-		_depositRepOnOutcome(outcome, maximumDepositAttoRep, false);
-	}
-
-	function depositRepOnOutcomeWithLead(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep) external {
-		_depositRepOnOutcome(outcome, maximumDepositAttoRep, true);
+		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
+		(address poolAddress, uint248 universeId) = _validateGameForDeposit(game);
+		(uint256 depositedAttoRep, uint256 resultingCumulativeAttoRep) = game.previewDepositOnOutcome(outcome, maximumDepositAttoRep);
+		address token = game.repToken();
+		IERC20(token).safeTransferFrom(msg.sender, address(this), depositedAttoRep);
+		_recordDeposit(poolAddress, universeId, token, msg.sender, outcome, depositedAttoRep, resultingCumulativeAttoRep);
 	}
 
 	/// @notice Game delegatecall target: like `depositRepOnOutcome`, after a permit, falling back to an existing allowance.
 	function depositRepOnOutcomeWithPermit(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, uint256 deadline, uint8 v, bytes32 r, bytes32 s) external {
-		_depositWithPermit(outcome, maximumDepositAttoRep, deadline, v, r, s, false);
-	}
-
-	function depositRepOnOutcomeWithPermitAndLead(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, uint256 deadline, uint8 v, bytes32 r, bytes32 s) external {
-		_depositWithPermit(outcome, maximumDepositAttoRep, deadline, v, r, s, true);
-	}
-
-	function _depositWithPermit(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, uint256 deadline, uint8 v, bytes32 r, bytes32 s, bool requireLead) private {
 		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
 		(address poolAddress, uint248 universeId) = _validateGameForDeposit(game);
 		require(universeId != 0, 'Genesis REP does not support permit');
-		(uint256 depositedAttoRep, uint256 resultingCumulativeAttoRep) = _previewDeposit(game, outcome, maximumDepositAttoRep, requireLead);
+		(uint256 depositedAttoRep, uint256 resultingCumulativeAttoRep) = game.previewDepositOnOutcome(outcome, maximumDepositAttoRep);
 		address token = game.repToken();
 		try
 			IERC20PermitAuthorization(token).permit(msg.sender, address(this), depositedAttoRep, deadline, v, r, s)
@@ -164,38 +157,14 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 
 	/// @notice Game delegatecall target: pulls `owner`'s previewed deposit through an ERC-3009 authorization bound to this operation and records it.
 	function depositRepOnOutcomeWithAuthorization(address owner, BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, uint256 validAfter, uint256 validBefore, bytes32 nonce, uint8 v, bytes32 r, bytes32 s) external {
-		_depositAuthorized(owner, outcome, maximumDepositAttoRep, validAfter, validBefore, nonce, v, r, s, false);
-	}
-
-	function depositRepOnOutcomeWithAuthorizationAndLead(address owner, BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, uint256 validAfter, uint256 validBefore, bytes32 nonce, uint8 v, bytes32 r, bytes32 s) external {
-		_depositAuthorized(owner, outcome, maximumDepositAttoRep, validAfter, validBefore, nonce, v, r, s, true);
-	}
-
-	function _depositAuthorized(address owner, BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, uint256 validAfter, uint256 validBefore, bytes32 nonce, uint8 v, bytes32 r, bytes32 s, bool requireLead) private {
 		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
 		(address poolAddress, uint248 universeId) = _validateGameForDeposit(game);
-		(uint256 depositedAttoRep, uint256 resultingCumulativeAttoRep) = _previewDeposit(game, outcome, maximumDepositAttoRep, requireLead);
+		(uint256 depositedAttoRep, uint256 resultingCumulativeAttoRep) = game.previewDepositOnOutcome(outcome, maximumDepositAttoRep);
 		require(universeId != 0, 'Genesis REP does not support authorization');
-		bytes32 operationHash = keccak256(abi.encode((requireLead ? this.depositRepOnOutcomeWithAuthorizationAndLead.selector : this.depositRepOnOutcomeWithAuthorization.selector), owner, poolAddress, universeId, IQuestionLedger(poolAddress).questionId(), outcome, maximumDepositAttoRep, depositedAttoRep));
+		bytes32 operationHash = keccak256(abi.encode(this.depositRepOnOutcomeWithAuthorization.selector, owner, poolAddress, universeId, IQuestionLedger(poolAddress).questionId(), outcome, maximumDepositAttoRep, depositedAttoRep));
 		address token = game.repToken();
 		IERC3009Authorization(token).receiveWithAuthorization(owner, address(this), depositedAttoRep, validAfter, validBefore, keccak256(abi.encode(nonce, operationHash, owner)), v, r, s);
 		_recordDeposit(poolAddress, universeId, token, owner, outcome, depositedAttoRep, resultingCumulativeAttoRep);
-	}
-
-	function _depositRepOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, bool requireLead) private {
-		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
-		(address poolAddress, uint248 universeId) = _validateGameForDeposit(game);
-		(uint256 depositedAttoRep, uint256 resultingCumulativeAttoRep) = _previewDeposit(game, outcome, maximumDepositAttoRep, requireLead);
-		address token = game.repToken();
-		IERC20(token).safeTransferFrom(msg.sender, address(this), depositedAttoRep);
-		_recordDeposit(poolAddress, universeId, token, msg.sender, outcome, depositedAttoRep, resultingCumulativeAttoRep);
-	}
-
-	function _previewDeposit(IEscalationGameDepositContext game, BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, bool requireLead) private view returns (uint256 accepted, uint256 cumulative) {
-		return
-			requireLead
-				? game.previewLeadingDepositOnOutcome(outcome, maximumDepositAttoRep)
-				: game.previewDepositOnOutcome(outcome, maximumDepositAttoRep);
 	}
 
 	/// @dev Returns the game's own pool and universe, read through the game so a direct delegate call fails here.

@@ -341,7 +341,7 @@ function getReportReviewText(outcome: ReportingOutcomeKey, amountAttoRep: bigint
 	}
 }
 
-export async function reportOutcomeInQuestionLedger(client: WriteClient, questionLedgerAddress: Address, outcome: ReportingOutcomeKey, amountAttoRep: bigint, reviewAmountAttoRep = amountAttoRep, triggersFork = false, requireLead = false) {
+export async function reportOutcomeInQuestionLedger(client: WriteClient, questionLedgerAddress: Address, outcome: ReportingOutcomeKey, amountAttoRep: bigint, reviewAmountAttoRep = amountAttoRep, triggersFork = false) {
 	const profile = getRuntimeNetworkProfile()
 	const [universeId, escalationGameAddress] = await Promise.all([
 		readQuestionLedgerUniverseId(client, questionLedgerAddress),
@@ -361,7 +361,7 @@ export async function reportOutcomeInQuestionLedger(client: WriteClient, questio
 	const callParams = {
 		address: questionLedgerAddress,
 		abi: statoblast_QuestionLedger_QuestionLedger.abi,
-		functionName: requireLead ? 'depositWalletRepToEscalationGameWithLead' : 'depositWalletRepToEscalationGame',
+		functionName: 'depositWalletRepToEscalationGame',
 		...getReportReviewText(outcome, reviewAmountAttoRep, triggersFork),
 		args: [getReportingOutcomeValue(outcome), amountAttoRep],
 	}
@@ -397,7 +397,7 @@ export async function reportOutcomeInQuestionLedger(client: WriteClient, questio
 				if (currentGame !== zeroAddress) {
 					const [endTime, acceptedDeposit, balances, threshold] = await Promise.all([
 						client.readContract({ address: currentGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'getEscalationGameEndDate', blockNumber }),
-						client.readContract({ address: currentGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: requireLead ? 'previewLeadingDepositOnOutcome' : 'previewDepositOnOutcome', args: [outcomeIndex, amountAttoRep], blockNumber }),
+						client.readContract({ address: currentGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'previewDepositOnOutcome', args: [outcomeIndex, amountAttoRep], blockNumber }),
 						client.readContract({ address: currentGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'getOutcomeBalancesAttoRep', blockNumber }),
 						client.readContract({ address: currentGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'nonDecisionThresholdAttoRep', blockNumber }),
 					])

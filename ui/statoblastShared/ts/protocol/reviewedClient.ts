@@ -54,7 +54,7 @@ async function describeTransaction(client: WriteClient, preview: TransactionRequ
 		amount: undefined,
 		ethValueAttoEth: preview.value,
 	}
-	if (preview.functionName === 'depositRepOnOutcome' || preview.functionName === 'depositRepOnOutcomeWithLead' || preview.functionName === 'depositWalletRepToEscalationGame' || preview.functionName === 'depositWalletRepToEscalationGameWithLead') {
+	if (preview.functionName === 'depositRepOnOutcome' || preview.functionName === 'depositWalletRepToEscalationGame') {
 		const [outcome, amount] = preview.args ?? []
 		if (typeof amount !== 'bigint' || (outcome !== 0 && outcome !== 1 && outcome !== 2 && outcome !== 0n && outcome !== 1n && outcome !== 2n)) throw new Error(reviewErrors.reportingDeposit)
 		let label = commonCopy.no

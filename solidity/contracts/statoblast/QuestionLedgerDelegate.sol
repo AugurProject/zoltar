@@ -115,9 +115,8 @@ contract QuestionLedgerDelegate is QuestionLedgerStorage {
 	}
 
 	/// @notice Pool delegatecall target: deposits the caller's wallet REP into the escalation game, deploying the game if needed.
-	/// @dev With `requireLead`, reverts unless the deposit leads outright or fills its non-decision threshold.
-	/// The host supplies its own immutables; a direct call fails on this contract's unbound custody.
-	function depositWalletRep(WalletDepositContext calldata context, BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, bool requireLead) external {
+	/// @dev The host supplies its own immutables; a direct call fails on this contract's unbound custody.
+	function depositWalletRep(WalletDepositContext calldata context, BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep) external {
 		Zoltar zoltar = context.zoltar;
 		uint248 universeId = context.universeId;
 		_requireUnforkedOperational(zoltar.getForkTime(universeId));
@@ -127,9 +126,7 @@ contract QuestionLedgerDelegate is QuestionLedgerStorage {
 			escalationGame = context.escalationGameFactory.deployEscalationGame(context.initialEscalationGameDepositAttoRep, zoltar.getNonDecisionThresholdAttoRep(universeId));
 			emit EscalationGameSet(escalationGame);
 		}
-		(uint256 depositedAttoRep, uint256 resultingCumulativeAttoRep) = requireLead
-			? escalationGame.previewLeadingDepositOnOutcome(outcome, maximumDepositAttoRep)
-			: escalationGame.previewDepositOnOutcome(outcome, maximumDepositAttoRep);
+		(uint256 depositedAttoRep, uint256 resultingCumulativeAttoRep) = escalationGame.previewDepositOnOutcome(outcome, maximumDepositAttoRep);
 		// Wallet funding enters dispute escrow directly and never acquires pool backing or capacity.
 		IERC20(address(context.repToken)).safeTransferFrom(msg.sender, address(escalationGame), depositedAttoRep);
 		escalationGame.recordDepositFromQuestionLedger(msg.sender, outcome, depositedAttoRep, resultingCumulativeAttoRep);

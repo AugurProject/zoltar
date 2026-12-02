@@ -363,6 +363,9 @@ describe('Statoblast: native finalized security pool redemptions', () => {
 		const deadline = await prepareReportedQuestion()
 		await fixture.base.mockWindow.setTime(deadline)
 		await expect(fixture.other().simulateContract({ ...pool(), functionName: 'redeemShares', args: [] })).rejects.toThrow('Question not final')
+		// Quote at the redemption's own timestamp: a later second accrues more fee on the other
+		// question, which shifts the floor-rounded residual by a raw unit.
+		const atDeadline = await fixture.base.mockWindow.anvilSnapshot()
 		await fixture.base.mockWindow.setTime(deadline + 1n)
 		const beforeShares = await shares()
 		const expectedCash = await fixture.other().readContract({ ...securityPool(), functionName: 'quoteQuestionSettlement', args: [pool().address, beforeShares[1]] })
@@ -375,8 +378,11 @@ describe('Statoblast: native finalized security pool redemptions', () => {
 		expect(unquotedCash).toBeGreaterThanOrEqual(0n)
 		expect(unquotedCash).toBeLessThanOrEqual(2n)
 		const balance = await collateralBalance(fixture.other(), fixture.securityPool, fixture.other().account.address)
+		// Back to the deadline block, so the redemption mines at deadline + 1, the quoted second.
+		await fixture.base.mockWindow.anvilRevert(atDeadline)
 		const hash = await writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ ...pool(), functionName: 'redeemShares', args: [] }))
 		const receipt = await fixture.other().waitForTransactionReceipt({ hash })
+		expect((await fixture.other().getBlock({ blockNumber: receipt.blockNumber })).timestamp).toBe(deadline + 1n)
 		if (receipt.effectiveGasPrice === undefined) throw new Error('Redemption receipt must include its effective gas price')
 		expect(await collateralBalance(fixture.other(), fixture.securityPool, fixture.other().account.address)).toBe(balance + expectedCash)
 		expect(await shares()).toEqual([beforeShares[0], 0n, beforeShares[2]])
