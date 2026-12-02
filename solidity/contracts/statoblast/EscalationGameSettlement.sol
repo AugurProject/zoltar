@@ -16,8 +16,11 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 		return localUnresolvedPrincipalByVault[vault][uint8(outcome)];
 	}
 
-	function withdrawDeposit(CarriedDepositProof calldata proof, BinaryOutcomes.BinaryOutcome outcome) public returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep) {
-		require(msg.sender == address(questionLedger), 'Only pool');
+	function withdrawDeposit(CarriedDepositProof calldata proof, BinaryOutcomes.BinaryOutcome outcome)
+		public
+		onlyQuestionLedger
+		returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep)
+	{
 		BinaryOutcomes.BinaryOutcome questionResolution = getFinalQuestionResolution();
 		require(questionResolution != BinaryOutcomes.BinaryOutcome.None, 'Question not final');
 		uint8 outcomeIndex = uint8(outcome);
@@ -34,8 +37,11 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 		emit ClaimDeposit(depositor, outcome, proof.parentDepositIndex, originalDepositAmountAttoRep, amountToWithdrawAttoRep, winnerHaircutPaidByFork ? 0 : burnAmountAttoRep, true);
 	}
 
-	function withdrawDeposit(uint256 depositIndex, BinaryOutcomes.BinaryOutcome outcome) public returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep) {
-		require(msg.sender == address(questionLedger), 'Only pool');
+	function withdrawDeposit(uint256 depositIndex, BinaryOutcomes.BinaryOutcome outcome)
+		public
+		onlyQuestionLedger
+		returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep)
+	{
 		require(nonDecisionState == NonDecisionState.None, 'Non-decision done');
 		BinaryOutcomes.BinaryOutcome questionResolution = getFinalQuestionResolution();
 		require(questionResolution != BinaryOutcomes.BinaryOutcome.None, 'Question not final');
