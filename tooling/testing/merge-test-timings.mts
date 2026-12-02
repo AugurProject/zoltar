@@ -1,6 +1,6 @@
 import { promises as fs } from 'node:fs'
 import * as path from 'node:path'
-import { discoverTestFilesForDomain, isTestDomain } from './test-discovery.mts'
+import { discoverBalancedTestFiles, isTestDomain } from './test-discovery.mts'
 import { createTestTimingReport, haveExactManifestUnion, mergeTestTimingHistory, readTestTimingHistory, renderTestTimingMarkdown, TEST_TIMING_HISTORY_VERSION, type TestTimingObservation } from './test-timings.mts'
 
 function isTestTimingObservation(value: unknown): value is TestTimingObservation {
@@ -77,7 +77,7 @@ for (const observation of observations) {
 	if (!haveExactManifestUnion(Object.keys(observation.testCaseSecondsByFile), reportedFiles)) throw new Error('Timing observation testcase manifest differs from reported files')
 	if (observation.fingerprintsByFile === undefined || !haveExactManifestUnion(Object.keys(observation.fingerprintsByFile), reportedFiles)) throw new Error('Timing observation fingerprint manifest differs from reported files')
 }
-const expectedFiles = await discoverTestFilesForDomain(observationDomain)
+const expectedFiles = await discoverBalancedTestFiles(observationDomain, process.cwd(), process.env['ZOLTAR_PREFLIGHT_COMPLETE'] === '1')
 if (!haveExactManifestUnion(selectedFiles, expectedFiles)) throw new Error('Timing observations are not an exact union of the expected domain manifest')
 const timingReport = createTestTimingReport(previousHistory, observations)
 const timingMarkdown = renderTestTimingMarkdown(timingReport)

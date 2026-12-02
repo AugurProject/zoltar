@@ -64,7 +64,6 @@ export function useLiquidityWorkflowController({
 	const market = useMintQuote(loadedMarket, parsed, operation !== 'remove')
 	const parsedProbability = tryParseNonNegativeDecimalInput(probability.trim(), 2)
 	const conditionalBps = parsedProbability !== undefined && parsedProbability > 0n && parsedProbability < 10_000n ? parsedProbability : undefined
-	const operationAvailable = liquidityOperationAvailable(operation, market, nowSeconds)
 	const transaction = useTransactionSubmission({
 		operation: 'liquidity',
 		label: liquidityCopy.liquidityTransaction,
@@ -147,7 +146,6 @@ export function useLiquidityWorkflowController({
 		probability,
 		parsed,
 		conditionalBps,
-		operationAvailable,
 		estimate,
 		/** The minimums and maximums the transaction signs for this estimate, shown in the preview. */
 		bounds,

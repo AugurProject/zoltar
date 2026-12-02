@@ -1,8 +1,7 @@
-import type { Hash } from '@zoltar/core-shared/evm/ethereum'
 import { useRef, useState } from 'preact/hooks'
 import type { DataFreshness } from '@zoltar/ui-core-shared/lib/freshness.js'
 import type { DeploymentConfiguration } from '../../protocol/config.js'
-import { createQuestionLedgerDeploymentIndex, type LiveMarket, type QuestionLedgerDeployment } from '../../protocol/live.js'
+import type { LiveMarket } from '../../protocol/live.js'
 
 type DiscoverySnapshot = {
 	configuration: DeploymentConfiguration | undefined
@@ -30,7 +29,6 @@ export function useMarketDiscovery(configuration: DeploymentConfiguration | unde
 		if (!matchesContext(context.current)) return
 		setSnapshot(previous => apply(matchesContext(previous) ? previous : emptyDiscovery(configuration, scope)))
 	}
-	const deploymentIndex = useRef(createQuestionLedgerDeploymentIndex<QuestionLedgerDeployment, { blockNumber: bigint; blockHash: Hash }>()).current
 
 	return {
 		markets: current.markets,
@@ -46,6 +44,5 @@ export function useMarketDiscovery(configuration: DeploymentConfiguration | unde
 		setFreshness: (freshness: DataFreshness | ((previous: DataFreshness) => DataFreshness)) => update(value => ({ ...value, freshness: typeof freshness === 'function' ? freshness(value.freshness) : freshness })),
 		marketPage: current.marketPage,
 		setMarketPage: (marketPage: DiscoverySnapshot['marketPage']) => update(value => ({ ...value, marketPage })),
-		deploymentIndex,
 	}
 }

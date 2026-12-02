@@ -16,9 +16,8 @@ const allowances = (reason: string, entries: readonly (readonly [path: string, m
 export const sourceSizeAllowances = new Map<string, SourceSizeAllowance>([
 	...allowances('Bot QA and documentation capture scripts grew with every dashboard surface they exercise.', [['bots/chaos/scripts/capture-dashboard-qa.mts', 884]]),
 	...allowances('Documentation runtime bundles and Solidity-side TypeScript utilities still need responsibility extraction.', [
-		['docs/charts/chartRuntime.ts', 874],
 		['solidity/ts/testSupport/coverage/traceToSource.ts', 832],
-		['solidity/ts/testSupport/simulator/AnvilWindowEthereum.ts', 606],
+		['solidity/ts/testSupport/simulator/AnvilWindowEthereum.ts', 602],
 	]),
 ])
 
@@ -38,7 +37,7 @@ export const testSourceSizeAllowances = new Map<string, SourceSizeAllowance>([
 		['bots/chaos/tests/execution/transaction-executor.test.ts', 1847],
 		['bots/chaos/tests/monitoring/discovery.test.ts', 1597],
 		['bots/chaos/tests/runtime/dashboard-controller.test.ts', 1655],
-		['bots/liquidator/tests/dashboard/dashboard-refresh.test.ts', 2088],
+		['bots/liquidator/tests/dashboard/dashboard-refresh.test.ts', 2022],
 		['bots/open-oracle-arbitrager/tests/dashboard/dashboard-refresh.test.ts', 1566],
 		['shared/core/ts/evm/ethereum.test.ts', 3118],
 		['ui/coreShared/ts/tests/app/useOnchainState.integration.test.tsx', 2160],

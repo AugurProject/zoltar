@@ -2,7 +2,7 @@ import * as process from 'node:process'
 import { promises as fs } from 'node:fs'
 import * as path from 'node:path'
 import { runBunTestProcess } from './run-bun-test-process.mts'
-import { createBalancedTestShards, discoverTestFilesForDomain, isTestDomain, toBunTestPath, type TestDomain, type WeightedTestFile } from './test-discovery.mts'
+import { createBalancedTestShards, discoverBalancedTestFiles, isTestDomain, toBunTestPath, type TestDomain, type WeightedTestFile } from './test-discovery.mts'
 import { createTestFingerprints, filterTestTimingHistory, getHistoricalTestWeights, readTestTimingHistory, writeTestTimingObservation } from './test-timings.mts'
 
 const repositoryRoot = process.cwd()
@@ -109,8 +109,8 @@ export function parseShardOption(args: readonly string[]): { domain: TestDomain;
 	return { domain, listOnly, shardIndex, shardCount, passthroughArgs }
 }
 
-export async function getWeightedTestFiles(historyPath?: string, domain: TestDomain = 'all') {
-	const files = await discoverTestFilesForDomain(domain, repositoryRoot)
+export async function getWeightedTestFiles(historyPath?: string, domain: TestDomain = 'all', preflightComplete = false) {
+	const files = await discoverBalancedTestFiles(domain, repositoryRoot, preflightComplete)
 	const uniqueFiles = new Set(files)
 	if (historyPath !== undefined) {
 		const history = await readTestTimingHistory(historyPath)
@@ -136,7 +136,7 @@ if (import.meta.main) {
 	const { domain, listOnly, shardIndex, shardCount, passthroughArgs } = parseShardOption(process.argv.slice(2))
 	const timingHistoryPath = process.env['ZOLTAR_TEST_TIMING_HISTORY']
 	const timingOutputPath = process.env['ZOLTAR_TEST_TIMING_OUTPUT']
-	const testFiles = await getWeightedTestFiles(timingHistoryPath, domain)
+	const testFiles = await getWeightedTestFiles(timingHistoryPath, domain, process.env['ZOLTAR_PREFLIGHT_COMPLETE'] === '1')
 	const shards = createBalancedTestShards(testFiles, shardCount)
 	const selectedShard = shards[shardIndex - 1]
 	if (selectedShard === undefined) throw new Error(`Unable to select shard ${shardIndex.toString()}/${shardCount.toString()}`)
