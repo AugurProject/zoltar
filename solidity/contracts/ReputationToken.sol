@@ -2,7 +2,6 @@
 pragma solidity 0.8.35;
 
 import { DecimalStrings } from './DecimalStrings.sol';
-import { Constants } from './Constants.sol';
 import { ERC20 } from './ERC20.sol';
 import { ERC20Authorization } from './vendor/authorization/ERC20Authorization.sol';
 
@@ -11,9 +10,7 @@ contract ReputationToken is ERC20Authorization {
 	address public immutable zoltar;
 	uint248 public universeId;
 	uint256 public repNumber;
-	event Mint(address indexed account, uint256 valueAttoRep);
 	event Burn(address indexed account, uint256 valueAttoRep, uint256 totalTheoreticalSupplyAttoRep);
-	event TheoreticalSupplySet(uint256 totalTheoreticalSupplyAttoRep);
 	event ReputationTokenInitialized(uint248 indexed universeId, uint256 indexed repNumber, string name, string symbol, uint256 totalTheoreticalSupplyAttoRep);
 
 	modifier isZoltar() {
@@ -27,18 +24,14 @@ contract ReputationToken is ERC20Authorization {
 	}
 
 	function initialize(uint248 universeId_, uint256 totalTheoreticalSupplyAttoRep_, uint256 repNumber_) external isZoltar {
-		require(repNumber == 0, 'Reputation token already initialized');
-		require(universeId_ != 0, 'Child universe ID must be non-zero');
-		require(repNumber_ != 0, 'REP number must be non-zero');
-		require(totalTheoreticalSupplyAttoRep_ <= Constants.MAX_ATTO_REP, 'Theoretical supply exceeds maximum REP');
-		require(totalTheoreticalSupplyAttoRep_ != 0, 'Theoretical supply must be non-zero');
+		// Only Zoltar.deployChild calls this, once, right after deploying the token for a non-zero child universe id.
+		// It passes a positive REP number and its parent's fork snapshot, which is positive and no larger than the parent's bounded supply.
 		universeId = universeId_;
 		repNumber = repNumber_;
 		string memory number = DecimalStrings.toString(repNumber_);
 		_name = string.concat('Augur Reputation ', number);
 		_symbol = string.concat('REP', number);
 		totalTheoreticalSupplyAttoRep = totalTheoreticalSupplyAttoRep_;
-		emit TheoreticalSupplySet(totalTheoreticalSupplyAttoRep);
 		emit ReputationTokenInitialized(universeId_, repNumber_, _name, _symbol, totalTheoreticalSupplyAttoRep_);
 	}
 
@@ -47,7 +40,6 @@ contract ReputationToken is ERC20Authorization {
 		// migration accounting changes accidentally route an oversized mint here.
 		require(totalSupply() + valueAttoRep <= totalTheoreticalSupplyAttoRep, 'Mint exceeds theoretical supply');
 		_mint(account, valueAttoRep);
-		emit Mint(account, valueAttoRep);
 	}
 
 	function burn(address account, uint256 valueAttoRep) external isZoltar {

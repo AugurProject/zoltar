@@ -41,21 +41,20 @@ contract EscalationGame is EscalationGameSettlement {
 		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.resumeFromFork, ()));
 	}
 
-	function previewDepositOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep) external view returns (uint256 acceptedAmountAttoRep, uint256 resultingCumulativeAmountAttoRep) {
+	function previewDepositOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep) public view returns (uint256 acceptedAmountAttoRep, uint256 resultingCumulativeAmountAttoRep) {
 		// Keep one reason for this read-only quote path so the size-constrained game
 		// can retain the state-changing paths' more specific failure reasons.
-		BinaryOutcomes.BinaryOutcome provisional = getQuestionResolution();
-		require((!forkContinuation || (forkResumedAt != 0 && fixedQuestionOutcome == BinaryOutcomes.BinaryOutcome.None)) && _getUniverseForkTime() == 0 && outcome != BinaryOutcomes.BinaryOutcome.None && nonDecisionState == NonDecisionState.None && _isDepositResolutionOpen(provisional), 'Invalid deposit preview');
-		uint256 outcomeIndex = uint256(outcome);
-		uint256 currentBalance = outcomeState[outcomeIndex].balanceAttoRep;
-		require(currentBalance < nonDecisionThresholdAttoRep && amountAttoRep >= startBondAttoRep, 'Invalid deposit preview');
-		(acceptedAmountAttoRep, resultingCumulativeAmountAttoRep) = _getAcceptedDepositAmount(outcomeIndex, amountAttoRep, currentBalance, nonDecisionThresholdAttoRep - currentBalance);
+		// Deposits close once the curve passes the median and a provisional leader exists.
+		require((!forkContinuation || (forkResumedAt != 0 && fixedQuestionOutcome == BinaryOutcomes.BinaryOutcome.None)) && _getUniverseForkTime() == 0 && outcome != BinaryOutcomes.BinaryOutcome.None && nonDecisionState == NonDecisionState.None && getQuestionResolution() == BinaryOutcomes.BinaryOutcome.None, 'Invalid deposit preview');
+		require(amountAttoRep >= startBondAttoRep, 'Invalid deposit preview');
+		// A full outcome has no room, so the verifier accepts nothing and the check below rejects it.
+		(acceptedAmountAttoRep, resultingCumulativeAmountAttoRep) = proofVerifier.computeAcceptedDepositAmount(uint256(outcome), amountAttoRep, startBondAttoRep, nonDecisionThresholdAttoRep, getOutcomeBalancesAttoRep());
 		require(acceptedAmountAttoRep != 0, 'Invalid deposit preview');
 	}
 
 	/// @notice Quote a reply that must lead, or complete the non-decision threshold.
 	function previewLeadingDepositOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep) external view returns (uint256 accepted, uint256 cumulative) {
-		(accepted, cumulative) = this.previewDepositOnOutcome(outcome, maximumDepositAttoRep);
+		(accepted, cumulative) = previewDepositOnOutcome(outcome, maximumDepositAttoRep);
 		for (uint8 index = 0; index < 3; index++) {
 			if (index != uint8(outcome))
 				require(cumulative > outcomeState[index].balanceAttoRep || cumulative == nonDecisionThresholdAttoRep, 'Deposit does not lead');
@@ -85,7 +84,7 @@ contract EscalationGame is EscalationGameSettlement {
 		if (owner != msg.sender) revert('Only owner');
 		// Both start paths set a positive start bond, so a zero bond marks an unstarted game. The factory reuses a
 		// prepared game at its CREATE2 address, so the game itself must refuse a second start of either kind.
-		require(startBondAttoRep == 0 && activationTime == 0 && _nonDecisionThresholdAttoRep > _startBondAttoRep && _startBondAttoRep > 0, 'Invalid game start');
+		require(startBondAttoRep == 0 && _nonDecisionThresholdAttoRep > _startBondAttoRep && _startBondAttoRep > 0, 'Invalid game start');
 		startBondAttoRep = _startBondAttoRep;
 		nonDecisionThresholdAttoRep = _nonDecisionThresholdAttoRep;
 		lnRatioScaled = proofVerifier.computeLnRatioScaled(_startBondAttoRep, _nonDecisionThresholdAttoRep);

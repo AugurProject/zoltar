@@ -36,14 +36,22 @@ export async function explainTakeoverReceiptExpiry(intent: PendingTransactionInt
 				client.readContract({ ...atReceipt, functionName: 'universeId' }),
 			])
 			const forkTime = await client.readContract({ address: zoltar, abi: zoltarAbi, functionName: 'getForkTime', args: [universeId], blockNumber })
-			const positionId = call.functionName === 'takeOverWithBounds' ? target : await client.readContract({ ...atReceipt, functionName: 'repairAuctionBidPositionIds', args: [target] })
+			const positionId = call.functionName === 'takeOverWithBounds' ? target : await claimedBidPositionId(client, atReceipt, target)
 			const position = positionId === 0n ? undefined : await client.readContract({ address: index, abi: securityPoolCommitmentIndexAbi, functionName: 'accountOf', args: [positionId], blockNumber })
+			// An owner may rescue its position in place; the rescue ends the liquidation without changing its commitment.
+			const [liquidationStarted, priorLiquidationStarted] =
+				positionId === 0n
+					? [undefined, undefined]
+					: await Promise.all([
+							client.readContract({ address: index, abi: securityPoolCommitmentIndexAbi, functionName: 'liquidationStarted', args: [positionId], blockNumber }),
+							client.readContract({ address: index, abi: securityPoolCommitmentIndexAbi, functionName: 'liquidationStarted', args: [positionId], blockNumber: intent.submissionBlock }),
+						])
 			const priorPosition = call.functionName === 'takeOverWithBounds' ? await client.readContract({ address: index, abi: securityPoolCommitmentIndexAbi, functionName: 'accountOf', args: [target], blockNumber: intent.submissionBlock }) : undefined
 			const [receiptCheck, submissionCheck] = await Promise.all([client.getBlock({ blockNumber }), client.getBlock({ blockNumber: intent.submissionBlock })])
 			if (receiptCheck.hash !== confirmed.hash || submissionCheck.hash !== submission.hash) throw new Error('Takeover evidence changed during reconciliation')
 			// Price expiry cannot invalidate an existing auction. Universe lifecycle guards still apply.
 			const inactive = importing || frozen || forkTime !== 0n
-			return { endpoint, value: { epoch, oldDemand, demand, position, priorPosition, inactive, submissionHash: submission.hash } }
+			return { endpoint, value: { epoch, oldDemand, demand, position, priorPosition, liquidationStarted, priorLiquidationStarted, inactive, submissionHash: submission.hash } }
 		}),
 		quorum,
 	)
@@ -52,6 +60,15 @@ export async function explainTakeoverReceiptExpiry(intent: PendingTransactionInt
 	if (state.oldDemand !== state.demand) return 'Security pool demand changed'
 	if (state.position !== undefined && state.position.commitment === 0n) return 'Target position is no longer live'
 	if (state.position !== undefined && state.position.batch !== bounds.expectedSourceBatch) return 'Target retirement cohort changed'
+	// Only a liquidation that was running when the takeover was signed and ended before it landed is an expiry.
+	if (state.position !== undefined && state.priorLiquidationStarted !== 0n && state.priorLiquidationStarted !== undefined && state.liquidationStarted === 0n) return 'Target position is no longer liquidating'
 	if (state.position !== undefined && state.priorPosition !== undefined && (state.position.owner !== state.priorPosition.owner || state.position.commitment !== state.priorPosition.commitment)) return 'Target position changed'
 	return undefined
+}
+
+/** A claimed bid's lots joined its bidder's own position; an unclaimed bid's lots are still in the auction cohort. A bid that won no lots joined no position. */
+async function claimedBidPositionId(client: ReadClient, atReceipt: { address: `0x${string}`; abi: typeof securityPoolCapitalLedgerAbi; blockNumber: bigint }, bidId: bigint) {
+	const [bid] = await client.readContract({ ...atReceipt, functionName: 'repairAuctionPositions', args: [[bidId]] })
+	if (bid === undefined || !bid.claimed || bid.principal === 0n) return 0n
+	return (await client.readContract({ ...atReceipt, functionName: 'ownerAccount', args: [bid.bidder] })).positionId
 }

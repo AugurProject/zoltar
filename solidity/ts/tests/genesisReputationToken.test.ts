@@ -90,29 +90,8 @@ describe('GenesisReputationToken', () => {
 		await assert.rejects(deploy([client.account.address], [11_000_000n * 10n ** 18n + 1n]), /exceeds maximum supply|reverted/i)
 	})
 
-	test('rejects a child theoretical supply above the protocol REP maximum', async () => {
-		const data = encodeDeployData({
-			abi: ReputationToken_ReputationToken.abi,
-			bytecode: `0x${ReputationToken_ReputationToken.evm.bytecode.object}`,
-			args: [client.account.address],
-		})
-		const hash = await client.sendTransaction({ data })
-		const receipt = await client.waitForTransactionReceipt({ hash })
-		const tokenAddress = receipt.contractAddress as Address | null | undefined
-		if (tokenAddress === undefined || tokenAddress === null) throw new Error('Child REP deployment address missing')
-
-		await assert.rejects(
-			client.writeContract({
-				abi: ReputationToken_ReputationToken.abi,
-				address: tokenAddress,
-				functionName: 'initialize',
-				args: [1n, 11_000_000n * 10n ** 18n + 1n, 1n],
-			}),
-			/exceeds maximum REP|reverted/i,
-		)
-	})
-
-	test('child REP initialization is Zoltar-only and one-time', async () => {
+	// Zoltar.deployChild initializes each child token once, right after deploying it.
+	test('child REP initialization is Zoltar-only', async () => {
 		const data = encodeDeployData({
 			abi: ReputationToken_ReputationToken.abi,
 			bytecode: `0x${ReputationToken_ReputationToken.evm.bytecode.object}`,
@@ -124,7 +103,6 @@ describe('GenesisReputationToken', () => {
 		const attacker = createWriteClient(mockWindow, TEST_ADDRESSES[1])
 		await assert.rejects(attacker.writeContract({ abi: ReputationToken_ReputationToken.abi, address: tokenAddress, functionName: 'initialize', args: [1n, 100n, 1n] }), /ReputationToken caller must be the Zoltar contract|reverted/i)
 		await client.waitForTransactionReceipt({ hash: await client.writeContract({ abi: ReputationToken_ReputationToken.abi, address: tokenAddress, functionName: 'initialize', args: [1n, 100n, 1n] }) })
-		await assert.rejects(client.writeContract({ abi: ReputationToken_ReputationToken.abi, address: tokenAddress, functionName: 'initialize', args: [2n, 200n, 2n] }), /already initialized|reverted/i)
 		assert.strictEqual(await client.readContract({ abi: ReputationToken_ReputationToken.abi, address: tokenAddress, functionName: 'name' }), 'Augur Reputation 1')
 		assert.strictEqual(await client.readContract({ abi: ReputationToken_ReputationToken.abi, address: tokenAddress, functionName: 'symbol' }), 'REP1')
 	})

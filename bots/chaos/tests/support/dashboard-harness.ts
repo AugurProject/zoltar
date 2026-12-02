@@ -49,6 +49,22 @@ export async function connectToChromium() {
 
 type DashboardBrowser = Awaited<ReturnType<typeof connectToChromium>>
 
+/**
+ * Dispatches a window focus refresh and waits until it has rendered: a controller read counted by `reads` reached the
+ * dashboard server after the dispatch, then the RPC health retry button re-enabled. The button alone can re-enable when a
+ * refresh that read the server before the dispatch finishes, because the focus refresh joins it, so a check could run
+ * against the previous render. Reads wait for this page's in-flight mutations, so call this only when none is pending.
+ */
+export async function refreshDashboard(cdp: Pick<DashboardBrowser, 'evaluate' | 'waitFor'>, reads: () => number, message = 'dashboard refresh did not settle') {
+	const readsBefore = reads()
+	await cdp.evaluate("window.dispatchEvent(new Event('focus'))")
+	for (let attempt = 0; reads() <= readsBefore; attempt += 1) {
+		if (attempt >= 400) throw new Error(`${message}: no read reached the dashboard server`)
+		await Bun.sleep(25)
+	}
+	await cdp.waitFor("document.querySelector('#rpc-health-retry-button')?.disabled === false", { attempts: 400, message })
+}
+
 /** Reads the accessible name and role Chromium computes for the element matching `selector`. */
 export async function readAccessibilityIdentity(cdp: DashboardBrowser, selector: string) {
 	const documentResult = await cdp.command('DOM.getDocument', { depth: 0 })

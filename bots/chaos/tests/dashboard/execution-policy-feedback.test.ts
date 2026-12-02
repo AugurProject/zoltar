@@ -2,7 +2,7 @@ import { expect } from 'bun:test'
 import { startDashboardServer } from '../../src/dashboard/dashboard-server.ts'
 import { CONFIGURATION_COMMITTED_SAFELY_PAUSED } from '../../src/runtime/configuration-commit.ts'
 import { browserTest, CHROMIUM_STARTUP_BUDGET_MILLISECONDS, chromiumExecutable, startChromiumSession } from '../support/chromium.ts'
-import { inertDashboardControls } from '../support/dashboard-harness.ts'
+import { inertDashboardControls, refreshDashboard } from '../support/dashboard-harness.ts'
 
 const wallet = `0x${'ab'.repeat(20)}`
 const repToken = `0x${'e1'.repeat(20)}`
@@ -18,38 +18,42 @@ browserTest(
 		let releaseSave = () => {}
 		let notifySaveReceived: (() => void) | undefined
 		let saveGate: Promise<void> | undefined
+		let configurationReads = 0
 		const executionMutations: unknown[] = []
 		const settingsMutations: unknown[] = []
 		const checkedAt = () => new Date().toISOString()
 		const dashboard = startDashboardServer(0, {
 			...inertDashboardControls,
-			getConfiguration: () => ({
-				hasSigner: ready,
-				revision: String(revision),
-				settings: {
-					connectivity: ready ? { publicRpcUrls: ['https://submit.example/'], quorumRpcUrls: [], readRpcUrl: 'https://read.example/', rpcQuorum: 1 } : undefined,
-					network: { chainId: 11_155_111, explorerUrl: 'https://sepolia.etherscan.io', name: 'sepolia' },
-					networkConfigured: ready,
-					paused: true,
-					runtime: { execute },
-					scheduler: { maximumDelaySeconds: 3_600, minimumDelaySeconds: 60 },
-					strategy: {
-						allowHighRiskOperations: false,
-						allowIrreversibleOperations: false,
-						enabledEcosystems: ['open-oracle'],
-						initializeGenesisUniverse: false,
-						maximumEthPerOperation: '0.05',
-						maximumGasCostEth: '0.02',
-						maximumRepPerOperation: '10',
-						minimumEthReserve: ready ? '0.05' : '0',
-						minimumRepReserve: '10',
-						selectableOperationAllowlist: ['open-oracle.weth.wrap'],
-						workflowValidForBlocks: 288,
+			getConfiguration: () => {
+				configurationReads += 1
+				return {
+					hasSigner: ready,
+					revision: String(revision),
+					settings: {
+						connectivity: ready ? { publicRpcUrls: ['https://submit.example/'], quorumRpcUrls: [], readRpcUrl: 'https://read.example/', rpcQuorum: 1 } : undefined,
+						network: { chainId: 11_155_111, explorerUrl: 'https://sepolia.etherscan.io', name: 'sepolia' },
+						networkConfigured: ready,
+						paused: true,
+						runtime: { execute },
+						scheduler: { maximumDelaySeconds: 3_600, minimumDelaySeconds: 60 },
+						strategy: {
+							allowHighRiskOperations: false,
+							allowIrreversibleOperations: false,
+							enabledEcosystems: ['open-oracle'],
+							initializeGenesisUniverse: false,
+							maximumEthPerOperation: '0.05',
+							maximumGasCostEth: '0.02',
+							maximumRepPerOperation: '10',
+							minimumEthReserve: ready ? '0.05' : '0',
+							minimumRepReserve: '10',
+							selectableOperationAllowlist: ['open-oracle.weth.wrap'],
+							workflowValidForBlocks: 288,
+						},
+						submission: { minimumBundleRelaySuccesses: 1, mode: 'public', relayUrls: [] },
 					},
-					submission: { minimumBundleRelaySuccesses: 1, mode: 'public', relayUrls: [] },
-				},
-				signerAddress: ready ? wallet : undefined,
-			}),
+					signerAddress: ready ? wallet : undefined,
+				}
+			},
 			getState: () => ({
 				activities: [],
 				evaluations: [],
@@ -145,8 +149,7 @@ browserTest(
 				expect(await cdp.evaluate("document.querySelector('#execution-form button[type=\"submit\"]').matches(':disabled')")).toBe(false)
 				expect(await cdp.evaluate('Array.from(document.querySelectorAll(\'.settings-badges[data-form="execution-form"] .settings-badge\'), badge => badge.textContent)')).toEqual(['Unsaved changes'])
 				// The periodic refresh reloads the configuration without discarding the unsaved flip.
-				await cdp.evaluate("window.dispatchEvent(new Event('focus'))")
-				await Bun.sleep(300)
+				await refreshDashboard(session, () => configurationReads)
 				expect(await cdp.evaluate("document.querySelector('#execution-enabled')?.checked")).toBe(true)
 				expect(await cdp.evaluate('Array.from(document.querySelectorAll(\'.settings-badges[data-form="execution-form"] .settings-badge\'), badge => badge.textContent)')).toEqual(['Unsaved changes'])
 				rejectSave = true

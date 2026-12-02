@@ -2,8 +2,9 @@
 pragma solidity 0.8.35;
 
 interface ITestForkInitializer {
-	function initialize(uint248 origin) external;
-	function activateOrigin(uint248 origin) external;
+	function activateOrigin() external;
+	function securityPoolTime(uint248 universeId) external view returns (uint48);
+	function forkSecurityPoolTime(uint248 universeId) external view returns (uint48);
 }
 
 import { WETH9 } from '../../statoblast/WETH9.sol';
@@ -166,6 +167,7 @@ contract SecurityPoolForkHarness {
 		uint256 amount = assignedCapitalCash[msg.sender];
 		require(amount != 0, 'No assigned capital cash');
 		assignedCapitalCash[msg.sender] = 0;
+		settlement.withdrawServiceFees();
 		require(collateralToken.transfer(msg.sender, amount), 'Capital cash transfer failed');
 	}
 
@@ -174,35 +176,32 @@ contract SecurityPoolForkHarness {
 		settlement = engine;
 		reporters = reporter;
 		forkController = coordinator;
-		ITestForkInitializer(coordinator).initialize(0);
 		settlement.initialize(book);
+		settlement.authorizeServices(address(this));
 		settlement.registerUniverse(0, uint48(block.timestamp));
 		reporters.registerUniverse(0);
 		_createCapital(0);
-		ITestForkInitializer(coordinator).activateOrigin(0);
+		ITestForkInitializer(coordinator).activateOrigin();
 	}
+	/// @dev Like the production root, the coordinator owns every universe clock.
 	function securityPoolTime(uint248 u) public view returns (uint48) {
-		uint256 wall = zoltar.getForkTime(u);
-		if (wall == 0) wall = block.timestamp;
-		Clock memory c = clocks[u];
-		return c.securityPoolTimeAnchor + (wall > c.wallAnchor ? uint48(wall - c.wallAnchor) : 0);
+		return ITestForkInitializer(forkController).securityPoolTime(u);
 	}
 	function forkSecurityPoolTime(uint248 u) external view returns (uint48) {
-		return securityPoolTime(u);
+		return ITestForkInitializer(forkController).forkSecurityPoolTime(u);
 	}
 	function _createCapital(uint248 u) private returns (SecurityPoolCapitalLedger capital) {
 		capital = capitalDeployer.create(capitalImplementation, u);
-		capital.initialize(indexDeployer.create(address(capital)), ICapitalFeeStreams(address(streamsDeployer.create(address(capital), uint48(block.timestamp), 1 days))), forkController, address(this));
+		capital.initialize(indexDeployer.create(address(capital)), ICapitalFeeStreams(address(streamsDeployer.create(address(capital), 1 days))), forkController, address(this));
 		capitalLedger[u] = capital;
 	}
-	function prepareForkChild(uint248 source, uint256 outcome) external returns (SecurityPoolCapitalLedger capital) {
+	function prepareForkChild(uint248 source, uint256 outcome) external {
 		require(msg.sender == forkController, 'Only fork coordinator');
 		uint248 child = zoltar.getChildUniverseId(source, outcome);
 		if (address(zoltar.getRepToken(child)) == address(0)) zoltar.deployChild(source, outcome);
 		require(!clocks[child].registered, 'Child exists');
 		clocks[child] = Clock(securityPoolTime(source), uint48(zoltar.getForkRecapitalizationDeadline(source)), true, false);
-		capital = _createCapital(child);
-		capital.beginForkImport();
+		_createCapital(child).beginForkImport();
 	}
 	function activateForkChild(uint248 u) external {
 		require(msg.sender == forkController, 'Only fork coordinator');
@@ -241,16 +240,15 @@ contract SecurityPoolForkHarness {
 	function fundRecoveryPremium(uint256 questionId) external payable {
 		recoveryPremiumAttoEth[questionId] += msg.value;
 	}
-	function recoverPremiumCash(uint248 u, uint256 questionId, uint256 shares, address recipient) external returns (uint256 cash) {
+	function recoverPremiumCash(uint248, uint256 questionId, uint256 shares, uint256 supply, address recipient) external returns (uint256 cash) {
 		require(msg.sender == forkController, 'Only fork coordinator');
-		(SecurityPoolSettlementBook.Question memory question, ) = settlement.ledger().question(settlement.bookIds(u), questionId);
 		uint256 beforeShares = recoveredPremiumShares[questionId];
 		uint256 afterShares = beforeShares + shares;
-		require(afterShares <= question.outcomeSupplyAttoShares, 'Premium exceeds supply');
+		require(afterShares <= supply, 'Premium exceeds supply');
 		recoveredPremiumShares[questionId] = afterShares;
 		cash =
-			(recoveryPremiumAttoEth[questionId] * afterShares) / question.outcomeSupplyAttoShares -
-			(recoveryPremiumAttoEth[questionId] * beforeShares) / question.outcomeSupplyAttoShares;
+			(recoveryPremiumAttoEth[questionId] * afterShares) / supply -
+			(recoveryPremiumAttoEth[questionId] * beforeShares) / supply;
 		recoveredPremiumAttoEth[recipient] += cash;
 		if (cash != 0) {
 			(bool sent, ) = recipient.call{value: cash}('');
@@ -281,11 +279,11 @@ contract SecurityPoolForkHarness {
 	function mintQuestion(uint256 q) external payable {
 		capitalLedger[0].setDemand(capitalLedger[0].demandAttoEth() + msg.value);
 		collateralToken.deposit{value: msg.value}();
-		collateralToken.approve(address(settlement), msg.value);
-		settlement.mint(address(pools[0][q]), msg.value, 0, securityPoolTime(0));
+		require(collateralToken.transfer(address(settlement), msg.value), 'Settlement funding failed');
+		settlement.mintWithRecoveryRep(address(pools[0][q]), address(this), msg.value, 0, securityPoolTime(0));
 	}
 	function redeemQuestion(uint248 u, uint256 q, uint256 shares, address recipient) external {
-		settlement.redeem(address(pools[u][q]), recipient, shares, 0, securityPoolTime(u));
+		settlement.redeem(address(pools[u][q]), recipient, shares, securityPoolTime(u));
 		(uint256 fees, uint256 demand) = settlement.checkpointUniverse(u, securityPoolTime(u));
 		if (fees != 0) _creditFees(u, fees);
 		capitalLedger[u].synchronizeDemand(demand);

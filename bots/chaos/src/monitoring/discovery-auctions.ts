@@ -1,5 +1,6 @@
 import * as abis from '@zoltar/bot-shared/contracts/abi'
 import { getAddress, zeroAddress } from '@zoltar/bot-shared/ethereum'
+import { securityPoolAuctionClaimBatch } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import type { AuctionSnapshot, PoolSnapshot } from '../operations/types.ts'
 import type { EcosystemDiscoveryContext } from './discovery-context.ts'
 import { requireGraphEdge } from './discovery-graph.ts'
@@ -49,33 +50,45 @@ export async function discoverAuctions(context: EcosystemDiscoveryContext, pools
 		const engine = getAddress(engineAddress)
 		const engineController = await client.readContract({ abi: abis.securityPoolUniformPriceRepairAuctionAbi, address: engine, functionName: 'controller', blockNumber })
 		requireGraphEdge(getAddress(engineController), address, 'Auction engine controller binding')
-		const [opensAt, maximumBid, admissibleBid, pendingRefund] = await Promise.all([
-			client.readContract({ abi: abis.securityPoolUniformPriceRepairAuctionAbi, address: engine, functionName: 'opensAt', blockNumber }),
+		const [maximumBid, admissibleBid] = await Promise.all([
 			client.readContract({ abi: abis.securityPoolUniformPriceRepairAuctionAbi, address: engine, functionName: 'maximumBidAttoRepPerLot', blockNumber }),
 			client.readContract({ abi: abis.securityPoolUniformPriceRepairAuctionAbi, address: engine, functionName: 'maximumAdmissibleBidAttoRepPerLot', blockNumber }),
-			wallet === undefined ? Promise.resolve(0n) : client.readContract({ abi: abis.securityPoolUniformPriceRepairAuctionAbi, address: engine, functionName: 'refundCreditAttoEth', args: [wallet], blockNumber }),
 		])
 		const bids = (context.indexedAuctionBids?.[engine.toLowerCase()] ?? []).map(bid => ({ ...bid }))
 		const refundableBidIds: string[] = []
 		for (const bid of bids) {
 			const stored = await client.readContract({ abi: abis.securityPoolUniformPriceRepairAuctionAbi, address: engine, functionName: 'bids', args: [BigInt(bid.bidId)], blockNumber })
-			if (wallet === undefined || stored[0].toLowerCase() !== wallet.toLowerCase() || stored[1].toLowerCase() !== bid.vault.toLowerCase() || stored[2].toString() !== bid.targetHealthBps || stored[3].toString() !== bid.lots || stored[4].toString() !== bid.minimumAttoRepPerLot)
-				throw new Error('Indexed auction bid differs from anchored engine state')
-			bid.settled = stored[5]
+			if (wallet === undefined || stored[0].toLowerCase() !== wallet.toLowerCase() || stored[3].toString() !== bid.lots || stored[4].toString() !== bid.minimumAttoRepPerLot) throw new Error('Indexed auction bid differs from anchored engine state')
+			bid.settled = stored[1]
 			if (bid.settled) continue
 			if (finalized) {
 				const fill = await client.readContract({ abi: abis.securityPoolUniformPriceRepairAuctionAbi, address: engine, functionName: 'previewBid', args: [BigInt(bid.bidId)], blockNumber })
 				if (fill.refundAttoEth === 0n) continue
 			}
 			try {
-				await client.simulateContract({ abi: abis.securityPoolRepairAuctionAbi, address, account: wallet, functionName: 'settleRefund', args: [BigInt(bid.bidId)], blockNumber })
+				await client.simulateContract({ abi: abis.securityPoolRepairAuctionAbi, address, account: wallet, functionName: 'refundBid', args: [BigInt(bid.bidId), wallet], blockNumber })
 				refundableBidIds.push(bid.bidId)
 			} catch (error) {
 				if (!contractSimulationReverted(error)) throw error
 			}
 		}
-		const indexedRefund = context.indexedAuctionRefunds?.[engine.toLowerCase()]
-		const generation = pendingRefund > 0n && indexedRefund !== undefined && BigInt(indexedRefund.pendingAttoEth) === pendingRefund ? indexedRefund.generation : undefined
+		// Every bid must be claimed, winning or not, before its bidder can choose a branch in a later fork. A bid can be
+		// claimed once the auction is finalized, or earlier once it was excluded and refunded.
+		const unclaimedBidIds: string[] = []
+		for (const bid of bids) {
+			if (!finalized && !bid.settled) continue
+			if (!(await client.readContract({ abi: abis.securityPoolCapitalLedgerAbi, address: capital, functionName: 'repairAuctionBidClaimed', args: [BigInt(bid.bidId)], blockNumber }))) unclaimedBidIds.push(bid.bidId)
+		}
+		const claimableBidIds = [...unclaimedBidIds]
+		if (claimableBidIds.length > 0) {
+			try {
+				// Simulate the batch the claim operation sends next.
+				await client.simulateContract({ abi: abis.securityPoolCapitalLedgerAbi, address: capital, ...(wallet === undefined ? {} : { account: wallet }), functionName: 'materializeRepairAuctionBids', args: [securityPoolAuctionClaimBatch(claimableBidIds.map(BigInt)).bidIds], blockNumber })
+			} catch (error) {
+				if (!contractSimulationReverted(error)) throw error
+				claimableBidIds.length = 0
+			}
+		}
 		auctions.push({
 			openingExpectedSuccess,
 			address,
@@ -83,7 +96,6 @@ export async function discoverAuctions(context: EcosystemDiscoveryContext, pools
 			securityPool: pool.securityPool,
 			universeId: pool.universeId,
 			forkController: controller,
-			startTime: opensAt.toString(),
 			endTime: closesAt.toString(),
 			opened,
 			finalized,
@@ -95,10 +107,11 @@ export async function discoverAuctions(context: EcosystemDiscoveryContext, pools
 			unroundedCollateralAttoRepPerLot: unroundedCollateral.toString(),
 			maximumBidAttoRepPerLot: maximumBid.toString(),
 			maximumAdmissibleBidAttoRepPerLot: admissibleBid.toString(),
-			pendingEthRefund: pendingRefund.toString(),
-			...(generation === undefined ? {} : { pendingEthRefundGeneration: generation }),
 			bids,
 			refundableBidIds,
+			capital,
+			claimableBidIds,
+			unclaimedBidIds,
 		})
 	}
 	return auctions

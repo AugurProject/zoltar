@@ -4,7 +4,7 @@ import { CONFIGURATION_REVISION_CONFLICT } from '@zoltar/bot-shared/config/durab
 import { startDashboardServer } from '../../src/dashboard/dashboard-server.ts'
 import { CONFIGURATION_COMMITTED_SAFELY_PAUSED } from '../../src/runtime/configuration-commit.ts'
 import { browserTest, CHROMIUM_STARTUP_BUDGET_MILLISECONDS } from '../support/chromium.ts'
-import { connectToChromium, inertDashboardControls, state, walletAddress } from '../support/dashboard-harness.ts'
+import { connectToChromium, inertDashboardControls, refreshDashboard, state, walletAddress } from '../support/dashboard-harness.ts'
 
 type Controller = Parameters<typeof startDashboardServer>[1]
 type Browser = Awaited<ReturnType<typeof connectToChromium>>
@@ -41,13 +41,24 @@ function configuration(revision: string) {
 	}
 }
 
-/** Runs one scenario against a dashboard whose controller methods the scenario overrides, then closes both. */
+/**
+ * Runs one scenario against a dashboard whose controller methods the scenario overrides, then closes both. The scenario's
+ * `refresh` returns once a focus refresh that read the server after it was requested has rendered.
+ */
 async function withDashboard(overrides: Partial<Controller>, path: string, scenario: (cdp: Browser, refresh: () => Promise<void>) => Promise<void>) {
+	const { getConfiguration = () => configuration('revision-1'), getState = () => state({ wallet: walletAddress }) } = overrides
+	let reads = 0
 	const dashboard = startDashboardServer(0, {
-		getConfiguration: () => configuration('revision-1'),
-		getState: () => state({ wallet: walletAddress }),
 		...inertDashboardControls,
 		...overrides,
+		getConfiguration: () => {
+			reads += 1
+			return getConfiguration()
+		},
+		getState: () => {
+			reads += 1
+			return getState()
+		},
 	})
 	let browser: Browser | undefined
 	try {
@@ -55,11 +66,7 @@ async function withDashboard(overrides: Partial<Controller>, path: string, scena
 		browser = cdp
 		await cdp.command('Page.navigate', { url: new URL(path, dashboard.url).href })
 		await cdp.waitFor("document.querySelector('#mode-badge')?.textContent === 'Dry run'", { message: 'dashboard did not load' })
-		const refresh = async () => {
-			await cdp.evaluate("window.dispatchEvent(new Event('focus'))")
-			await Bun.sleep(150)
-			await cdp.waitFor("document.querySelector('#rpc-health-retry-button')?.disabled === false", { message: 'dashboard refresh did not settle' })
-		}
+		const refresh = async () => await refreshDashboard(cdp, () => reads)
 		await scenario(cdp, refresh)
 		expect(cdp.issues.filter(issue => issue.kind === 'pageerror')).toEqual([])
 	} finally {
@@ -340,14 +347,15 @@ browserTest(
 				},
 			},
 			'/catalog',
-			async cdp => {
+			async (cdp, refresh) => {
 				await previewAndExecuteFirstOperation(cdp)
 				for (let attempt = 0; attempt < 100 && !actions.includes('execute'); attempt++) await Bun.sleep(25)
-				await cdp.evaluate("document.querySelector('#operation-dialog').close()")
+				await cdp.evaluate("(() => { const dialog = document.querySelector('#operation-dialog'); dialog.addEventListener('close', () => { window.qaClosed = true }, { once: true }); dialog.close() })()")
 				// Let the dialog's close event land before the request fails, as it does when an operator closes it mid-request.
-				await Bun.sleep(200)
+				await cdp.waitFor('window.qaClosed === true', { message: 'operation dialog close event did not fire' })
 				execution.release()
-				await Bun.sleep(300)
+				// The refresh reads the server only after this page's execute request settles, so its rejection has been handled.
+				await refresh()
 				await cdp.evaluate("document.querySelector('.operation-open').click()")
 				await cdp.waitFor("document.querySelector('#operation-input-amount') !== null && document.querySelector('#operation-dialog fieldset')?.disabled === false", { message: 'operation did not reload' })
 				expect(actions).not.toContain('status')
@@ -447,7 +455,9 @@ browserTest(
 				await refresh()
 				await cdp.evaluate("document.querySelector('#operator-confirm-submit')?.click()")
 				await cdp.waitFor("document.querySelector('.operator-confirm-dialog') === null", { message: 'policy review did not close' })
-				await Bun.sleep(300)
+				// The reviewed save leaves after the dialog closes; wait until the page has handled the server's conflict answer.
+				await cdp.waitFor("document.querySelector('#settings-save-status')?.textContent === 'Configuration changed after these values were loaded. Reload and review the current policy before saving again.'", { attempts: 400, message: 'reviewed policy save did not settle' })
+				expect(saves).toHaveLength(1)
 				// The reviewed patch carries the old mode, so it may only travel under the revision it was built from.
 				expect(saves.map(save => (typeof save === 'object' && save !== null ? Reflect.get(save, 'revision') : undefined)).filter(sent => sent !== 'revision-1')).toEqual([])
 				await refresh()

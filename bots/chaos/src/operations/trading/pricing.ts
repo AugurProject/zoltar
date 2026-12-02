@@ -22,8 +22,8 @@ const feeIsValid = (pair: PairSnapshot) => pair.feeBps >= 0 && pair.feeBps < 10_
 
 function directionalReserves(pair: PairSnapshot, yesForNo: boolean) {
 	return {
-		reserveIn: amount(yesForNo ? pair.effectiveYesReserve : pair.effectiveNoReserve),
-		reserveOut: amount(yesForNo ? pair.effectiveNoReserve : pair.effectiveYesReserve),
+		reserveIn: amount(yesForNo ? pair.yesReserve : pair.noReserve),
+		reserveOut: amount(yesForNo ? pair.noReserve : pair.yesReserve),
 	}
 }
 
@@ -46,21 +46,21 @@ export function removableLiquidity(pair: PairSnapshot) {
 	const totalSupply = amount(pair.totalSupply)
 	const liquidity = amount(pair.walletLiquidity) > MAXIMUM_TRADING_SPEND ? MAXIMUM_TRADING_SPEND : amount(pair.walletLiquidity)
 	if (liquidity === 0n || totalSupply === 0n) return 0n
-	if ((amount(pair.effectiveYesReserve) * liquidity) / totalSupply === 0n && (amount(pair.effectiveNoReserve) * liquidity) / totalSupply === 0n) return 0n
+	if ((amount(pair.yesReserve) * liquidity) / totalSupply === 0n && (amount(pair.noReserve) * liquidity) / totalSupply === 0n) return 0n
 	return liquidity
 }
 
 export function removableLiquidityQuote(pair: PairSnapshot, liquidity: bigint) {
 	const totalSupply = amount(pair.totalSupply)
 	if (liquidity <= 0n || totalSupply <= 0n) return undefined
-	const yesOut = (amount(pair.effectiveYesReserve) * liquidity) / totalSupply
-	const noOut = (amount(pair.effectiveNoReserve) * liquidity) / totalSupply
+	const yesOut = (amount(pair.yesReserve) * liquidity) / totalSupply
+	const noOut = (amount(pair.noReserve) * liquidity) / totalSupply
 	return yesOut > 0n || noOut > 0n ? { noOut, yesOut } : undefined
 }
 
 export function proportionalLiquidity(pair: PairSnapshot, maxYes: bigint, maxNo: bigint) {
-	const yesReserve = amount(pair.effectiveYesReserve)
-	const noReserve = amount(pair.effectiveNoReserve)
+	const yesReserve = amount(pair.yesReserve)
+	const noReserve = amount(pair.noReserve)
 	const totalSupply = amount(pair.totalSupply)
 	if (yesReserve === 0n || noReserve === 0n || totalSupply === 0n || maxYes === 0n || maxNo === 0n) return undefined
 	const [yesUsed, noUsed] = maxYes * noReserve <= maxNo * yesReserve ? [maxYes, (maxYes * noReserve) / yesReserve] : [(maxNo * yesReserve) / noReserve, maxNo]

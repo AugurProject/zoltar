@@ -20,10 +20,8 @@ export const CANONICAL_MUTATING_CONTRACT_MANIFEST: readonly CanonicalMutatingCon
 	{ artifactSource: 'contracts/ReputationToken.sol', contract: 'ReputationToken', exposure: 'dynamic-endpoint' },
 	{ artifactSource: 'contracts/statoblast/factories/SecurityPoolFactory.sol', contract: 'SecurityPoolFactory', exposure: 'static-endpoint' },
 	{ artifactSource: 'contracts/statoblast/factories/QuestionLedgerDeployer.sol', contract: 'QuestionLedgerDeployer', exposure: 'deployment-helper' },
-	{ artifactSource: 'contracts/statoblast/factories/QuestionLedgerDeployer.sol', contract: 'QuestionLedgerDeploymentWorker', exposure: 'deployment-helper' },
 	{ artifactSource: 'contracts/statoblast/QuestionLedger.sol', contract: 'QuestionLedger', exposure: 'dynamic-endpoint' },
-	{ artifactSource: 'contracts/statoblast/QuestionLedgerOperationsDelegate.sol', contract: 'QuestionLedgerOperationsDelegate', exposure: 'delegate-module' },
-	{ artifactSource: 'contracts/statoblast/QuestionLedgerAccountingModule.sol', contract: 'QuestionLedgerAccountingModule', exposure: 'delegate-module' },
+	{ artifactSource: 'contracts/statoblast/QuestionLedgerDelegate.sol', contract: 'QuestionLedgerDelegate', exposure: 'delegate-module' },
 	{ artifactSource: 'contracts/statoblast/SharedPoolPriceFeed.sol', contract: 'SharedPoolPriceFeed', exposure: 'dynamic-endpoint' },
 	{ artifactSource: 'contracts/statoblast/SharedPoolReportEscrow.sol', contract: 'SharedPoolReportEscrow', exposure: 'dynamic-endpoint' },
 	{ artifactSource: 'contracts/statoblast/factories/SharedPoolPriceFeedFactory.sol', contract: 'SharedPoolPriceFeedDeploymentWorker', exposure: 'static-endpoint' },
@@ -61,7 +59,6 @@ export const CANONICAL_MUTATING_CONTRACT_MANIFEST: readonly CanonicalMutatingCon
 	{ artifactSource: 'contracts/statoblast/SecurityPoolReporterLedger.sol', contract: 'SecurityPoolReporterLedger', exposure: 'dynamic-endpoint' },
 	{ artifactSource: 'contracts/statoblast/SecurityPoolSettlementBook.sol', contract: 'SecurityPoolSettlementBook', exposure: 'dynamic-endpoint' },
 	{ artifactSource: 'contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol', contract: 'SecurityPoolUniformPriceRepairAuction', exposure: 'dynamic-endpoint' },
-	{ artifactSource: 'contracts/statoblast/SecurityPoolRepairAuctionVault.sol', contract: 'SecurityPoolRepairAuctionVault', exposure: 'dynamic-endpoint' },
 	{ artifactSource: 'contracts/statoblast/SecurityPoolResolutionPremiumBook.sol', contract: 'SecurityPoolResolutionPremiumBook', exposure: 'dynamic-endpoint' },
 ] as const
 

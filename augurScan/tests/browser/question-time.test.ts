@@ -12,11 +12,8 @@ for (const viewport of qaViewports) {
 					route,
 					viewport,
 					async session => {
-						const { evaluate } = session
-						for (let attempt = 0; attempt < 100; attempt++) {
-							if (await evaluate(`document.querySelector('#state-detail')?.textContent.includes('Question definition') ?? false`)) break
-							await Bun.sleep(100)
-						}
+						const { evaluate, waitFor } = session
+						await waitFor(`document.querySelector('#state-detail')?.textContent.includes('Question definition') ?? false`)
 						const text = await evaluate(`document.querySelector('#state-detail')?.textContent`)
 						expect(text).toContain('Question definition')
 						expect(text).not.toContain('Invalid Date')

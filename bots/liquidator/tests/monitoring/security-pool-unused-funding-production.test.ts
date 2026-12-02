@@ -34,8 +34,8 @@ describe('security pool abandoned funding integration', () => {
 				const before = state.activities.filter(activity => activity.status === 'confirmed').length
 				await executeSecurityPoolTakeover(wallet, settings, state, pool, next, securityPoolTarget(winner), async () => true)
 				expect(state.activities.filter(activity => activity.status === 'confirmed')).toHaveLength(before + 1)
-				const after = await reader.readContract({ address: context.capital, abi: capitalAbi, functionName: 'repairAuctionPosition', args: [second.id] })
-				expect(after.materialized).toBe(false)
+				const [after] = await reader.readContract({ address: context.capital, abi: capitalAbi, functionName: 'repairAuctionPositions', args: [[second.id]] })
+				expect(after?.claimed).toBe(false)
 			}
 			const funded = await loadSecurityPoolObservation(reader, settings, account.address, scope, await reader.getBlockNumber())
 			const journal = unusedSecurityPoolFunding(state, funded)
@@ -49,14 +49,14 @@ describe('security pool abandoned funding integration', () => {
 			// Unrelated manual deposits are not part of the operator's funding journal.
 			await writeContractAndWait(context.owner, () => context.owner.writeContract({ address: context.token, abi: erc20Abi, functionName: 'transfer', args: [account.address, 5n * unit] }))
 			await writeContractAndWait(keeper, () => keeper.writeContract({ address: context.token, abi: erc20Abi, functionName: 'approve', args: [context.capital, 5n * unit] }))
-			await writeContractAndWait(keeper, () => keeper.writeContract({ address: context.capital, abi: capitalAbi, functionName: 'depositFor', args: [account.address, 5n * unit] }))
+			await writeContractAndWait(keeper, () => keeper.writeContract({ address: context.capital, abi: capitalAbi, functionName: 'deposit', args: [5n * unit] }))
 			const walletBefore = await context.balance(account.address)
 			expect(await executeUnusedSecurityPoolFunding(wallet, settings, state, pool, funded, async () => true)).toBe(true)
 			expect(await context.balance(account.address)).toBe(walletBefore + journal.amount)
 			const returned = await loadSecurityPoolObservation(reader, settings, account.address, scope, await reader.getBlockNumber())
 			expect(unusedSecurityPoolFunding(state, returned).amount).toBe(0n)
 			expect(returned.snapshot.ownerPrincipalAttoRep).toBe(5n * unit)
-			expect((await reader.readContract({ address: context.capital, abi: capitalAbi, functionName: 'repairAuctionPosition', args: [second.id] })).materialized).toBe(false)
+			expect((await reader.readContract({ address: context.capital, abi: capitalAbi, functionName: 'repairAuctionPositions', args: [[second.id]] }))[0]?.claimed).toBe(false)
 			const persisted = await loadDurableState(settings.runtime.stateFile, settings.network.chainId)
 			expect(persisted.securityPoolFunding).toEqual({})
 			expect(await executeUnusedSecurityPoolFunding(wallet, settings, state, pool, returned, async () => true)).toBe(false)

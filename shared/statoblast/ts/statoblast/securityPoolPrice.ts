@@ -240,7 +240,7 @@ export function buildSecurityPoolPriceOperationsRequest(snapshot: SecurityPoolPr
 	if (batch.deadline <= snapshot.timestamp || batch.minimumPrice > batch.maximumPrice || batch.maximumPrice === 0n || batch.operations.length === 0) throw new Error('Invalid report operation batch.')
 	const supportedSelectors = new Set<string>(
 		parseAbi([
-			'function depositFor(address owner,uint256 amount)',
+			'function deposit(uint256 amount)',
 			'function depositAndSetHealthTarget(uint256 amount,uint256 targetHealthFactorBps)',
 			'function withdrawPrincipal(uint256 amount,address recipient)',
 			'function setHealthTarget(uint256 targetHealthFactorBps)',
@@ -250,7 +250,7 @@ export function buildSecurityPoolPriceOperationsRequest(snapshot: SecurityPoolPr
 			'function claimEarnings(address recipient)',
 			'function takeOver(uint96 id,uint256 commitment,uint256 minimumTakeoverReward,uint256 maximumOwnRep) returns (uint96)',
 			'function takeOverWithBounds(uint96 id,uint256 commitment,uint256 minimumTakeoverReward,uint256 maximumOwnRep,(uint256 maximumOwnerPrincipal,uint256 maximumOwnerCommitment,uint256 expectedTargetHealthFactorBps,uint256 expectedAcceptedPriceEpoch,uint96 expectedSourceBatch) bounds) returns (uint96)',
-			'function materializeRepairAuctionBid(uint256 bidId)',
+			'function materializeRepairAuctionBids(uint256[] bidIds)',
 			'function takeOverRepairAuctionBid(uint256 bidId,uint256 commitment,uint256 minimumTakeoverReward,uint256 maximumOwnRep,(uint256 maximumOwnerPrincipal,uint256 maximumOwnerCommitment,uint256 expectedTargetHealthFactorBps,uint256 expectedAcceptedPriceEpoch,uint96 expectedSourceBatch) bounds)',
 		]).map(item => toFunctionSelector(item)),
 	)

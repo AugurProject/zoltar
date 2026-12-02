@@ -95,7 +95,6 @@ describe('state projections', () => {
 	})
 
 	test('normalizes every share supply event to the same logical field', () => {
-		const [explicitSupply] = projectionsFrom(log('ShareTokenSupplySet', { shareTokenSupplyAttoShares: atomic(80n) }))
 		const [createdSupply] = projectionsFrom(
 			log('CompleteSetCreated', {
 				resultingShareTokenSupplyAttoShares: atomic(100n),
@@ -109,7 +108,6 @@ describe('state projections', () => {
 			}),
 		)
 
-		expect(explicitSupply).toMatchObject({ type: 'poolState', state: { shareTokenSupplyAttoShares: atomic(80n) } })
 		expect(createdSupply).toMatchObject({ type: 'poolState', state: { shareTokenSupplyAttoShares: atomic(100n) } })
 		expect(redeemedSupply).toMatchObject({ type: 'poolState', state: { shareTokenSupplyAttoShares: atomic(60n) } })
 	})
@@ -332,13 +330,12 @@ describe('state projections', () => {
 			entityIdentity: `${pool.toLowerCase()}:42`,
 			semanticEventKind: 'ReportSubmitted',
 		})
-		const auction = projectionsFrom(log('BidSubmitted', { bidId: '1', bidder: vault, vault, lots: '2', minimumAttoRepPerLot: atomic(10n), targetHealthBps: '12000' })).at(-1)
+		const auction = projectionsFrom(log('BidSubmitted', { bidId: '1', bidder: vault, lots: '2', minimumAttoRepPerLot: atomic(10n) })).at(-1)
 		expect(auction).toMatchObject({ type: 'domainEvent', domain: 'auction', semanticEventKind: 'BidSubmitted' })
 		// Refund accounting reads these auction events, so each must reach the auction projection.
 		for (const [name, data] of [
 			['RefundWithdrawn', { bidder: vault, recipient: vault, amountAttoEth: atomic(1n) }],
 			['FeesRemoved', { bidId: '1', attoEth: atomic(1n), attoRep: atomic(2n) }],
-			['RaisedWithdrawn', { recipient: vault, amountAttoEth: atomic(3n) }],
 		] as const)
 			expect(projectionsFrom(log(name, data)).at(-1)).toMatchObject({ type: 'domainEvent', domain: 'auction', entityType: 'auction', semanticEventKind: name })
 	})
@@ -349,7 +346,6 @@ describe('state projections', () => {
 			['SecurityPoolDeployed', { securityPool: vault, creator: pool }, 'risk', 'security-pool', vault.toLowerCase()],
 			['SecurityPoolRegistered', { securityPool: vault, originUniverseId: '0' }, 'risk', 'security-pool', vault.toLowerCase()],
 			['RepairAuctionOpened', { conservativePrice: '1', minimumCollateralAttoRepPerLot: atomic(2n), maximumBidAttoRepPerLot: atomic(3n) }, 'risk', 'security-pool-auction', pool.toLowerCase()],
-			['BidVaultCreated', { bidId: '1', bidder: vault, vault }, 'risk', 'security-pool-auction', pool.toLowerCase()],
 			['RepairAuctionClosed', { filledLots: '1', raisedAttoEth: atomic(1n), soldAttoRep: atomic(2n) }, 'risk', 'security-pool-auction', pool.toLowerCase()],
 			['SecurityPoolRecoveryRightsTransferred', { universeId: '1', from: vault, to: vault, amountsAttoShares: ['1', '2', '3'] }, 'system', 'share-token', pool.toLowerCase()],
 			['SecurityPoolRecoveryRightsConsumed', { universeId: '1', holder: vault, amountAttoShares: atomic(1n), cumulativeAttoShares: atomic(1n) }, 'system', 'share-token', pool.toLowerCase()],
@@ -358,8 +354,8 @@ describe('state projections', () => {
 		expect(projectionsFrom({ ...log('URI', { value: 'ipfs://share', id: '1' }), contractKind: 'shareToken' })).toEqual([])
 	})
 
-	test('a materialized auction bid belongs to the vault that owns the new position', () => {
-		expect(projectionsFrom(log('RepairAuctionBidMaterialized', { bidId: '4', vault, positionId: '3', principal: '70', commitment: '10' })).at(-1)).toMatchObject({ domain: 'risk', entityType: 'vault', entityIdentity: `${pool.toLowerCase()}:${vault.toLowerCase()}` })
+	test('a materialized auction bid belongs to the bidder whose account received its lots', () => {
+		expect(projectionsFrom(log('RepairAuctionBidMaterialized', { bidId: '4', bidder: vault, positionId: '3', principal: '70', commitment: '10' })).at(-1)).toMatchObject({ domain: 'risk', entityType: 'vault', entityIdentity: `${pool.toLowerCase()}:${vault.toLowerCase()}` })
 		// The cohort is the auction adapter's aggregate position, identified by its position id.
 		expect(projectionsFrom(log('RepairAuctionCohortInstalled', { adapter: vault, positionId: '3', lots: '1', repPerLot: '2', commitmentPerLot: '3' })).at(-1)).toMatchObject({ entityType: 'capital-position', entityIdentity: `${pool.toLowerCase()}:3` })
 	})
@@ -477,7 +473,6 @@ describe('previously raw-only lifecycle evidence', () => {
 	for (const [name, data, kind, entityType, identity] of [
 		['OrdinarySettlementInitialized', { outcome: '1', winningPrincipalAttoRep: 100n.toString(), reservedAttoRep: 130n.toString() }, 'escalationGame', 'escalation', pool],
 		['ReputationTokenInitialized', { universeId: '7', repNumber: '2' }, 'reputationToken', 'reputation-token', pool],
-		['ChildReputationTokenInitialized', { universeId: '7', reputationToken: vault, repNumber: '2' }, 'zoltar', 'fork', '7'],
 		['PositionExitedByTransfer', { owner: vault, pair: vault, completeSetShares: '12' }, 'ammRouter', 'amm', vault],
 		['CompleteSetRedeemedByTransfer', { questionLedger: vault, completeSetShares: '12' }, 'ammRouter', 'pool', vault],
 	] as const) {

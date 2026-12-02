@@ -31,8 +31,7 @@ contract SecurityPoolPurchase {
 		securityPool = authority;
 	}
 	function purchaseFee(uint256 cash) external view returns (uint256) {
-		ISecurityPoolPurchaseRoot root = ISecurityPoolPurchaseRoot(securityPool);
-		return _basePurchaseFee(root, cash);
+		return _basePurchaseFee(ISecurityPoolPurchaseRoot(securityPool), cash);
 	}
 	/// @notice Every purchase prepays its resolution tail.
 	/// @dev Quotes use the current central checkpoint. The transaction checkpoints
@@ -40,10 +39,11 @@ contract SecurityPoolPurchase {
 	function purchaseQuote(uint248 universeId, uint256 questionId, uint256 cash) external view returns (uint256 fee, uint256 premium) {
 		ISecurityPoolPurchaseRoot root = ISecurityPoolPurchaseRoot(securityPool);
 		SecurityPoolSettlement engine = root.settlement();
+		SecurityPoolSettlementBook book = engine.ledger();
 		uint64 bookId = engine.bookIds(universeId);
-		engine.ledger().validateMintFeePrecision(bookId, questionId, cash, root.annualFeeBps());
-		uint256 principal = engine.ledger().quoteMintPrincipal(bookId, questionId, cash);
-		premium = Math.mulDiv(principal, root.annualFeeBps() * RESOLUTION_WINDOW, SecurityPoolUtils.BPS_DENOMINATOR * 365 days, Math.Rounding.Ceil);
+		uint256 annualFeeBps = root.annualFeeBps();
+		uint256 principal = book.quoteMintPrincipal(bookId, questionId, cash);
+		premium = Math.mulDiv(principal, annualFeeBps * RESOLUTION_WINDOW, SecurityPoolUtils.BPS_DENOMINATOR * 365 days, Math.Rounding.Ceil);
 		fee = _basePurchaseFee(root, cash) + premium;
 	}
 	/// @dev Round collateral up before rounding its fee up; combining these divisions changes dust fees.
@@ -73,17 +73,20 @@ contract SecurityPoolPurchase {
 	function feeStream(IQuestionLedger pool) external view returns (uint96 rate, uint48 stop) {
 		ISecurityPoolPurchaseRoot root = ISecurityPoolPurchaseRoot(securityPool);
 		SecurityPoolSettlement engine = root.settlement();
-		uint256 nativeTime = engine.feeTimestamp(pool.universeId());
+		uint248 universeId = pool.universeId();
+		uint256 questionId = pool.questionId();
 		if (address(pool.escalationGame()) != address(0)) return (0, 0);
-		if (root.sourceGame(pool.universeId(), pool.questionId()) != address(0)) return (0, 0);
-		(SecurityPoolSettlementBook.Question memory question, ) = engine.ledger().scaledQuestion(engine.bookIds(pool.universeId()), pool.questionId());
+		if (root.sourceGame(universeId, questionId) != address(0)) return (0, 0);
+		uint48 nativeTime = engine.feeTimestamp(universeId);
+		SecurityPoolSettlementBook book = engine.ledger();
+		uint64 bookId = engine.bookIds(universeId);
+		(SecurityPoolSettlementBook.Question memory question, ) = book.scaledQuestion(bookId, questionId);
 		if (question.finalAfter != 0) return (0, 0);
-		uint256 calculated = Math.mulDiv(question.feePrincipalAttoEth, root.annualFeeBps(), SecurityPoolUtils.BPS_DENOMINATOR * 365 days);
+		// Round the stream up so truncation never undercharges the underwriters.
+		uint256 calculated = Math.mulDiv(question.feePrincipalAttoEth, root.annualFeeBps(), SecurityPoolUtils.BPS_DENOMINATOR * 365 days, Math.Rounding.Ceil);
 		require(calculated <= type(uint96).max, 'Question fee domain exceeded');
-		if (calculated == 0) return (0, 0);
-		uint256 duration = Math.min(type(uint48).max - nativeTime, engine.ledger().scaledAvailableFeeBudget(engine.bookIds(pool.universeId()), pool.questionId()) / calculated);
-		if (duration == 0) return (0, 0);
+		// Normalization stops a zero rate and bounds the end by the budget and fee horizon.
 		return
-			engine.ledger().normalizeFeeStream(uint96(calculated), uint48(nativeTime + duration), uint48(nativeTime), engine.ledger().scaledAvailableFeeBudget(engine.bookIds(pool.universeId()), pool.questionId()));
+			book.normalizeFeeStream(uint96(calculated), type(uint48).max, nativeTime, book.scaledAvailableFeeBudget(bookId, questionId));
 	}
 }

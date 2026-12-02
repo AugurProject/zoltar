@@ -58,7 +58,9 @@ for (const viewport of qaViewports)
 		30_000,
 	)
 
-const interruptedPoolHistoryUrl = `${origin}/pool/0x9999999999999999999999999999999999999999?demo=1&chainId=1&tab=history&riskHistoryMore=1&riskHistoryAppendError=1&riskHistoryAppendDelay=1`
+// Waits until the demo is holding the older risk-history page, then answers it.
+const releaseHeldPage = `new Promise(resolve => { const release = () => { if (window.__demoReleaseRiskHistoryAppend === undefined) return setTimeout(release, 10); window.__demoReleaseRiskHistoryAppend(); resolve(true) }; release() })`
+const interruptedPoolHistoryUrl = `${origin}/pool/0x9999999999999999999999999999999999999999?demo=1&chainId=1&tab=history&riskHistoryMore=1&riskHistoryAppendError=1&riskHistoryAppendHold=1`
 
 for (const viewport of qaViewports)
 	browserTest(
@@ -70,12 +72,14 @@ for (const viewport of qaViewports)
 				await waitFor(pager)
 				await evaluate(`${pager}.focus(); ${pager}.click()`)
 				await waitFor(`${pager}?.disabled && ${pager}?.getAttribute('aria-busy') === 'true'`)
+				await evaluate(releaseHeldPage)
 				await waitFor(`${panel}?.textContent.includes('Older pool evidence could not be loaded.')`)
 				expect(await evaluate(`document.activeElement === ${pager} && !${pager}.disabled && !${pager}.hasAttribute('aria-busy')`)).toBe(true)
 				expect(await evaluate(`${pager}.getAttribute('aria-label')`)).toBe('Retry older pool risk history')
 				const status = `${panel}.querySelector('.operations-history-status')`
 				expect(await evaluate(`${pager}.getBoundingClientRect().bottom <= ${status}.getBoundingClientRect().top`)).toBe(true)
 				await evaluate(`${pager}.click()`)
+				await evaluate(releaseHeldPage)
 				await waitFor(`document.querySelector('#operations-content')?.textContent.includes('EscalationGameSet') && !${pager}`)
 				expect(await evaluate("document.activeElement?.classList.contains('operations-history-complete')")).toBe(true)
 				expect(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth')).toBe(true)
@@ -92,6 +96,8 @@ browserTest(
 			const tab = 'document.querySelector(".entity-detail-tabs a[data-detail-tab=history]")'
 			await waitFor(pager)
 			await evaluate(`${pager}.focus(); ${pager}.click(); ${tab}.focus()`)
+			// The page is still held, so focus moved while it was loading; answer it now.
+			await evaluate(releaseHeldPage)
 			await waitFor(`${pager}?.textContent === 'Retry older pool risk history'`)
 			expect(await evaluate(`document.activeElement === ${tab}`)).toBe(true)
 		})

@@ -5,6 +5,7 @@ import { useIsolatedAnvilNode } from '../../testSupport/simulator/useIsolatedAnv
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
 import { setupTestAccounts } from '../../testSupport/simulator/utils/utilities'
+import { createBookWithFees } from './settlementBookFees'
 
 // Daily bucket numbers fit in 17 bits before the absolute fee-end ceiling.
 const GRANULARITY = 86_400n
@@ -25,14 +26,14 @@ describe('Statoblast: fee-stream end keys have a bounded depth', () => {
 
 	const gasOf = async (execute: () => Promise<Hex>) => (await client.waitForTransactionReceipt({ hash: await writeContractAndWait(client, execute) })).gasUsed
 	const target = () => ({ abi: artifact.abi, address, gas: CAP })
-	const mint = (questionId: bigint, cash: bigint) => gasOf(() => client.writeContract({ ...target(), functionName: 'mint', args: [1n, questionId, cash, 0n, 0] }))
-	const redeem = (questionId: bigint, shares: bigint) => gasOf(() => client.writeContract({ ...target(), functionName: 'redeem', args: [1n, questionId, shares, 0n, 0] }))
+	const mint = (questionId: bigint, cash: bigint) => gasOf(() => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [1n, questionId, cash, 0] }))
+	const redeem = (questionId: bigint, shares: bigint) => gasOf(() => client.writeContract({ ...target(), functionName: 'redeem', args: [1n, questionId, shares, 0] }))
 	const stream = (questionId: bigint, rateAttoEthPerSecond: bigint, end: bigint) => gasOf(() => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [1n, questionId, rateAttoEthPerSecond * UNIT_SCALE, Number(end), 0] }))
 	const deployBook = async (granularity: bigint) => {
 		const receipt = await client.waitForTransactionReceipt({ hash: await client.sendTransaction({ data: encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [client.account.address, 1n, granularity] }) }) })
 		if (receipt.contractAddress === undefined) throw new Error('Settlement book deployment address missing')
 		address = receipt.contractAddress
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'createBook', args: [0] }))
+		await createBookWithFees(client, address, 0)
 	}
 	const question = async (questionId: bigint) => (await client.readContract({ abi: artifact.abi, address, functionName: 'question', args: [1n, questionId] }))[0]
 	const feeEnd = async (questionId: bigint) => BigInt((await question(questionId)).feeEnd)

@@ -143,6 +143,7 @@ export {
 	buildSecurityPoolCapitalServeRetirementRequest,
 	buildSecurityPoolCapitalClaimEarningsRequest,
 	loadSecurityPoolCapitalSnapshot,
+	loadSecurityPoolUnclaimedRepairAuctionBids,
 	minimumSecurityPoolHealthFactorBps,
 	loadSecurityPoolClaimableEarnings,
 	type SecurityPoolCapitalSnapshot,
@@ -180,20 +181,17 @@ export {
 export {
 	loadSecurityPoolAuctionSnapshot,
 	securityPoolAuctionOpeningReason,
-	minimumSecurityPoolAuctionRepPerLot,
 	quoteSecurityPoolAuctionBid,
 	buildSecurityPoolAuctionOpenRequest,
 	buildSecurityPoolAuctionBidRequest,
 	buildSecurityPoolAuctionMaterializeRequest,
-	buildSecurityPoolAuctionRefundCreditRequest,
-	buildSecurityPoolAuctionRefundWithdrawRequest,
-	quoteSecurityPoolAuctionRefundClaim,
-	buildSecurityPoolAuctionRefundClaimRequest,
-	buildSecurityPoolAuctionVaultExecuteRequest,
-	buildSecurityPoolAuctionVaultDepositRequest,
+	buildSecurityPoolAuctionClaimAllRequest,
+	MAX_REPAIR_AUCTION_CLAIM_BATCH,
+	securityPoolAuctionClaimBatch,
+	securityPoolAuctionClaimReason,
+	loadSecurityPoolAuctionClaimableBidIds,
+	quoteSecurityPoolAuctionRefund,
+	buildSecurityPoolAuctionRefundRequest,
 	type SecurityPoolAuctionBid,
 } from './securityPoolRepairAuction.js'
-/** @public Vault clone code and address derivation for external verifiers, fixtures and smart-account tooling. */
-export { auctionVaultCreationCode, auctionVaultRuntimeCode } from './securityPoolRepairAuctionVaultClones.js'
-export { decodeAuctionVaultBindings, predictAuctionVaultAddress, verifyAuctionVaultCode } from './securityPoolRepairAuctionVaultClones.js'
 export { boundCloneImplementation, boundCloneRuntimeCode, verifyBoundCloneCode, universeCloneBindings } from './securityPoolBoundClone.js'

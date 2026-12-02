@@ -84,8 +84,6 @@ export const reportErrors = {
 	inheritedDepositsUnverified: 'Couldn’t verify the inherited deposits.',
 	depositOrder: 'Couldn’t verify the order of recorded deposits.',
 	invalidSavedDeposit: 'A saved parent deposit record is invalid.',
-	missingClaimedDeposit: 'A claimed deposit is missing from the deposit history.',
-	claimedDepositsUnverified: 'Couldn’t verify which inherited deposits have already been claimed.',
 	searchBlock: 'Deposit search requires a confirmed block.',
 	searchChainChanged: 'The chain changed during the deposit search. Retry this page.',
 }
@@ -123,14 +121,6 @@ export const priceErrors = {
 export const auctionErrors = {
 	auctionNotVerified: 'Could not verify the auction for this pool.',
 	auctionChanged: 'The auction changed. Refresh and retry.',
-	positionCode: 'Could not verify the auction vault contract.',
-	positionAddress: 'The auction vault address does not match the selected bid.',
-	positionPool: 'Could not verify the pool for this auction vault.',
-	positionVersion: 'The auction vault uses unexpected contract code.',
-	positionNotFromPool: 'Auction vault does not belong to the selected security pool and bidder.',
-	closingStatus: 'Could not check whether the auction has closed.',
-	fillMismatch: 'The winning bid does not match this auction vault.',
-	positionMismatch: 'Could not verify the auction vault.',
 	collateralContractMismatch: 'The address holding auction collateral does not match this pool.',
 }
 

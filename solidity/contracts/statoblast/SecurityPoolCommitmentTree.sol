@@ -5,13 +5,14 @@ import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 
 /// @dev Leaf-oriented AVL tree. Unique uint96 position IDs bound the number of
 /// live leaves below 2^96; AVL height is below 192 even at that numeric limit.
-/// Health key width does not determine execution depth. Retired subtrees detach
+/// Health key width does not determine execution depth. Retired leaves detach
 /// before later rotations, preserving direct, bounded paths to historical claims.
 abstract contract SecurityPoolCommitmentTree {
 	uint256 private constant MAX_DEPTH = 192;
 	uint256 internal lastNode;
 	// Leaves hold one position; internal nodes aggregate principal and commitment.
-	// Fee balances and health/retirement tags may remain lazy on internal nodes.
+	// Fee balances and health tags may remain lazy on internal nodes. Only a
+	// detached leaf is ever marked retired.
 	struct Node {
 		uint256 parent;
 		uint256 left;
@@ -32,7 +33,6 @@ abstract contract SecurityPoolCommitmentTree {
 		address owner;
 		uint96 batch;
 		uint256 node;
-		uint256 releasedRep;
 		bool retiredRepClaimed;
 		uint64 healthyMutationEpoch;
 		uint256 remainingCommitment;
@@ -58,9 +58,9 @@ abstract contract SecurityPoolCommitmentTree {
 		node.retainedCommitment = left.retainedCommitment + right.retainedCommitment;
 	}
 
-	function _branch(uint256 id, uint256 left, uint256 right, uint256 parent) private {
+	/// @dev The caller attaches the new branch to its parent.
+	function _branch(uint256 id, uint256 left, uint256 right) private {
 		Node storage node = nodes[id];
-		node.parent = parent;
 		node.left = left;
 		node.right = right;
 		nodes[left].parent = id;
@@ -83,8 +83,8 @@ abstract contract SecurityPoolCommitmentTree {
 		}
 		uint256 parent = nodes[cursor].parent;
 		uint256 branch = ++lastNode;
-		if (_before(leaf, nodes[cursor])) _branch(branch, leafId, cursor, parent);
-		else _branch(branch, cursor, leafId, parent);
+		if (_before(leaf, nodes[cursor])) _branch(branch, leafId, cursor);
+		else _branch(branch, cursor, leafId);
 		_attach(batch, parent, cursor, branch);
 		_repair(batch, parent);
 	}
@@ -124,18 +124,13 @@ abstract contract SecurityPoolCommitmentTree {
 		Node storage node = nodes[id];
 		if (nodes[node.left].height > nodes[node.right].height + 1) {
 			uint256 left = node.left;
-			if (nodes[nodes[left].right].height > nodes[nodes[left].left].height) {
-				node.left = _rotateLeft(left);
-				nodes[node.left].parent = id;
-			}
+			// Each child's parent is `id`, so the rotation keeps that parent.
+			if (nodes[nodes[left].right].height > nodes[nodes[left].left].height) node.left = _rotateLeft(left);
 			return _rotateRight(id);
 		}
 		if (nodes[node.right].height > nodes[node.left].height + 1) {
 			uint256 right = node.right;
-			if (nodes[nodes[right].left].height > nodes[nodes[right].right].height) {
-				node.right = _rotateRight(right);
-				nodes[node.right].parent = id;
-			}
+			if (nodes[nodes[right].left].height > nodes[nodes[right].right].height) node.right = _rotateRight(right);
 			return _rotateLeft(id);
 		}
 		return id;
@@ -169,15 +164,7 @@ abstract contract SecurityPoolCommitmentTree {
 		_refresh(replacement);
 	}
 
-	function _eligible(uint256 cursor, uint256 price) internal view returns (uint256) {
-		return _eligibleAmount(cursor, price, false);
-	}
-
-	function _eligibleRetained(uint256 cursor, uint256 price) internal view returns (uint256) {
-		return _eligibleAmount(cursor, price, true);
-	}
-
-	function _eligibleAmount(uint256 cursor, uint256 price, bool retained) private view returns (uint256 amount) {
+	function _eligibleAmount(uint256 cursor, uint256 price, bool retained) internal view returns (uint256 amount) {
 		while (cursor != 0) {
 			Node storage node = nodes[cursor];
 			if (retained && node.retainedCommitment == 0) return amount;
@@ -243,10 +230,6 @@ abstract contract SecurityPoolCommitmentTree {
 			if (right.healthEpoch < node.healthEpoch) right.healthEpoch = node.healthEpoch;
 			node.healthEpoch = 0;
 		}
-		if (node.retired) {
-			left.retired = true;
-			right.retired = true;
-		}
 		if (node.ethFees != 0 || node.repFees != 0) {
 			uint256 ethAmount = Math.mulDiv(node.ethFees, left.commitment, node.commitment);
 			uint256 repAmount = Math.mulDiv(node.repFees, left.commitment, node.commitment);
@@ -265,6 +248,16 @@ abstract contract SecurityPoolCommitmentTree {
 		node.repFees = uint128(repTotal);
 	}
 
+	/// @notice The latest healthy observation recorded on the position's tree path.
+	function healthEpoch(uint96 id) public view returns (uint64 epoch) {
+		uint256 cursor = positions[id].node;
+		while (cursor != 0) {
+			Node storage node = nodes[cursor];
+			if (epoch < node.healthEpoch) epoch = node.healthEpoch;
+			cursor = node.parent;
+		}
+	}
+
 	/// @dev Push ancestors root-first so a position sees every pending credit and health tag.
 	function _touch(uint96 id) internal {
 		uint256 cursor = positions[id].node;
@@ -278,12 +271,8 @@ abstract contract SecurityPoolCommitmentTree {
 		while (depth != 0) _push(path[--depth]);
 	}
 
-	function _close(uint256 root) internal {
-		nodes[root].retired = true;
-		nodes[root].parent = 0;
-	}
-
 	function _preview(uint256 leafId) internal view returns (bool retired, uint256 ethFees, uint256 repFees) {
+		retired = nodes[leafId].retired;
 		uint256[MAX_DEPTH] memory path;
 		uint256 depth;
 		uint256 cursor = leafId;
@@ -293,7 +282,6 @@ abstract contract SecurityPoolCommitmentTree {
 		}
 		while (true) {
 			Node storage node = nodes[cursor];
-			retired = retired || node.retired;
 			ethFees += node.ethFees;
 			repFees += node.repFees;
 			if (depth == 0) break;

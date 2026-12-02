@@ -183,7 +183,7 @@ export const demoCapitalDetail = (ledger: string, owner: string, blockNumber: st
 			items: [
 				...demoLiquidations(blockNumber).filter(item => item.source_owner === position.owner_address || item.receiver_owner === position.owner_address || item.event_data['sponsor'] === position.owner_address),
 				event('CommitmentAuthorized', 1, { owner: position.owner_address, positionId: position.read_result['positionId'], rep: rep(12_650n), commitment: usdcUnits(100n), targetHealthFactorBps: '12000' }),
-				event('PrincipalDeposited', 0, { payer: position.owner_address, owner: position.owner_address, amountAttoRep: rep(12_650n) }),
+				event('PrincipalDeposited', 0, { owner: position.owner_address, amountAttoRep: rep(12_650n) }),
 			],
 			limit: 100,
 			hasMore: false,
@@ -199,7 +199,7 @@ export const demoFeeEconomics = (blockNumber: string) => [
 		universe_id: '0',
 		collateral: usdc,
 		block_number: blockNumber,
-		fees: { annualFeeBps: '200', purchaseFeeBps: '30', vestingOutstandingAttoEth: usdcUnits(700n), vestingOutstandingAttoRep: '0', deferredAttoEth: '0', deferredAttoRep: '0', settlementBook: `0x${'8'.repeat(40)}`, bookId: '1', bookFeesEnabled: true },
+		fees: { annualFeeBps: '200', purchaseFeeBps: '30', vestingOutstandingAttoEth: usdcUnits(700n), vestingOutstandingAttoRep: '0', settlementBook: `0x${'8'.repeat(40)}`, bookId: '1', bookFeesEnabled: true },
 		accrued_atto_eth: usdcUnits(1_250n),
 		accrual_count: 41,
 		purchase_fees_atto_eth: usdcUnits(960n),

@@ -79,11 +79,10 @@ async function discoverPairs(context: EcosystemDiscoveryContext, pools: readonly
 		if (rawPair === zeroAddress) continue
 		if (cachedPair === undefined) mutation.changed = true
 		const address = getAddress(rawPair)
-		const [status, feeBps, reserves, effectiveReserves, totalSupply, walletLiquidity, pairFactory, pairPool, pairShareToken, pairUniverseId, pairQuestionId] = await drainConcurrent([
+		const [status, feeBps, reserves, totalSupply, walletLiquidity, pairFactory, pairPool, pairShareToken, pairUniverseId, pairQuestionId] = await drainConcurrent([
 			client.readContract({ abi: abis.twoWayConstantProductPairAbi, address, blockNumber, functionName: 'tradingStatus' }),
 			client.readContract({ abi: abis.twoWayConstantProductPairAbi, address, blockNumber, functionName: 'feeBps' }),
 			client.readContract({ abi: abis.twoWayConstantProductPairAbi, address, blockNumber, functionName: 'getReserves' }),
-			client.readContract({ abi: abis.twoWayConstantProductPairAbi, address, blockNumber, functionName: 'getEffectiveReserves' }),
 			client.readContract({ abi: abis.twoWayConstantProductPairAbi, address, blockNumber, functionName: 'totalSupply' }),
 			wallet === undefined ? Promise.resolve(0n) : client.readContract({ abi: abis.twoWayConstantProductPairAbi, address, args: [wallet], blockNumber, functionName: 'balanceOf' }),
 			cachedPair === undefined ? client.readContract({ abi: abis.twoWayConstantProductPairAbi, address, blockNumber, functionName: 'factory' }) : Promise.resolve(deployments.tradingFactory),
@@ -108,8 +107,6 @@ async function discoverPairs(context: EcosystemDiscoveryContext, pools: readonly
 		topology.pairsByPool[pairCacheKey] = address
 		pairs.push({
 			address,
-			effectiveNoReserve: effectiveReserves[1].toString(),
-			effectiveYesReserve: effectiveReserves[0].toString(),
 			feeBps: bigintToSafeNumber(feeBps),
 			noReserve: reserves[1].toString(),
 			pool: pool.address,

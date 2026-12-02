@@ -7,6 +7,17 @@ const CONTENT_TYPES = new Map([
 ])
 
 const root = path.resolve(import.meta.dir, '../public')
+
+/**
+ * Delay between demo stream blocks. Manual QA keeps the realistic default; the Chromium suite shortens it, because
+ * its live-refresh checks otherwise spend most of their time waiting for the next block.
+ */
+const parseStreamIntervalMilliseconds = (raw: string | undefined) => {
+	if (raw === undefined || raw === '') return 2_500
+	if (!/^[0-9]+$/.test(raw) || Number(raw) < 100) throw new Error(`AUGURSCAN_DEMO_STREAM_INTERVAL_MS must be a whole number of at least 100, received ${raw}`)
+	return Number(raw)
+}
+const streamIntervalMilliseconds = parseStreamIntervalMilliseconds(process.env['AUGURSCAN_DEMO_STREAM_INTERVAL_MS'])
 const server = Bun.serve({
 	port: Number(process.env['PORT'] ?? '3001'),
 	hostname: '127.0.0.1',
@@ -26,9 +37,9 @@ const server = Bun.serve({
 						controller.enqueue(
 							new TextEncoder().encode(emitReorg && sequence === 1 ? `id: ${sequence}\nevent: reorg\ndata: ${JSON.stringify({ chainId: 1, depth: 1, reason: 'chain-reorg', sequence })}\n\n` : `id: ${sequence}\nevent: block\ndata: ${JSON.stringify({ chainId: 1, blockNumber: 23_184_712 + sequence, sequence })}\n\n`),
 						)
-						timer = setTimeout(send, emitBurst && sequence < 10 ? 150 : 2_500)
+						timer = setTimeout(send, emitBurst && sequence < 10 ? 150 : streamIntervalMilliseconds)
 					}
-					timer = setTimeout(send, emitBurst ? 150 : 2_500)
+					timer = setTimeout(send, emitBurst ? 150 : streamIntervalMilliseconds)
 				},
 				cancel() {
 					if (timer !== undefined) clearTimeout(timer)

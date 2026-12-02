@@ -19,7 +19,8 @@ export const CREATE_DERIVED_CONTRACTS: Readonly<Record<string, StepDefinition & 
 		compilerProfile: 'main',
 		contractName: 'EscalationGameProofVerifier',
 		createdBy: 'escalationGameFactory',
-		createNonce: 1n,
+		// The factory's base constructor creates the two game creation-code carriers first.
+		createNonce: 3n,
 	},
 }
 
@@ -103,15 +104,10 @@ export const STEP_DEFINITIONS: Readonly<Record<string, StepDefinition>> = {
 		compilerProfile: 'main',
 		contractName: 'SecurityPoolRepairAuctionDeployer',
 	},
-	questionLedgerEventEmitter: {
-		artifactPath: 'contracts/statoblast/QuestionLedgerAccountingModule.sol',
+	questionLedgerDelegate: {
+		artifactPath: 'contracts/statoblast/QuestionLedgerDelegate.sol',
 		compilerProfile: 'main',
-		contractName: 'QuestionLedgerAccountingModule',
-	},
-	questionLedgerOperationsDelegate: {
-		artifactPath: 'contracts/statoblast/QuestionLedgerOperationsDelegate.sol',
-		compilerProfile: 'main',
-		contractName: 'QuestionLedgerOperationsDelegate',
+		contractName: 'QuestionLedgerDelegate',
 	},
 	openOracle: {
 		artifactPath: 'contracts/statoblast/openOracle/OpenOracle.sol',

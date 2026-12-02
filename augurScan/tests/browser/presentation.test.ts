@@ -2,7 +2,11 @@ import { expect } from 'bun:test'
 import { withBrowserPage } from '../../../tooling/ui/browserSmoke.mts'
 import { browserTest, origin, qaViewports } from './browser-test.ts'
 
-// Run against `bun run qa:serve`; the demo emits a new block every 2.5 seconds.
+// Live updates flash and restore scroll in `requestAnimationFrame`. Two frames on the page's own clock
+// cover that work; a fixed sleep in the test process could end before a loaded browser had painted.
+const afterNextFrames = 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))'
+
+// The demo stream interval comes from `AUGURSCAN_DEMO_STREAM_INTERVAL_MS`: 2.5 s under `bun run qa:serve`, 500 ms under `test:browser:chromium`.
 for (const viewport of qaViewports) {
 	browserTest(
 		`log toggles and live refresh preserve reading context at ${viewport.width}px`,
@@ -35,7 +39,7 @@ for (const viewport of qaViewports) {
 					const scroll = await evaluate('window.scrollY')
 					await evaluate(`window.qaBlock = document.querySelector('.log-row').dataset.liveKey`)
 					await waitFor(`document.querySelector('.log-row').dataset.liveKey !== window.qaBlock`)
-					await Bun.sleep(500)
+					await evaluate(afterNextFrames)
 					expect(await evaluate('window.scrollY')).toBe(scroll)
 					expect(await evaluate(`document.querySelector('details[data-disclosure-key="transaction-receipt"]').open`)).toBe(true)
 					expect(await evaluate(`document.querySelectorAll('.event-detail-drawer').length`)).toBe(2)
@@ -58,7 +62,7 @@ for (const viewport of qaViewports) {
 				`)
 					const systemScroll = await evaluate('window.scrollY')
 					await waitFor(`window.qaStateUpdates > 0`)
-					await Bun.sleep(500)
+					await evaluate(afterNextFrames)
 					expect(await evaluate('window.scrollY')).toBe(systemScroll)
 					expect(await evaluate('window.qaStateFlashed')).toBe(false)
 					await session.send('Page.navigate', { url: `${origin}/contracts?demo=1` })

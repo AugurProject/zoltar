@@ -3,7 +3,7 @@ import { getSolidityBytecodeCoverageConfig } from '../testSupport/coverage/cover
 import { type Address, encodeDeployData, encodeFunctionData, type Hash, type Hex, privateKeyToAccount, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { beforeEach, describe, test } from 'bun:test'
 import { readFile } from 'node:fs/promises'
-import { knownSourceMapCoverageGaps } from '../testSupport/coverage/sourceMapCoverageGaps'
+import { provenUnreachableImportedLines } from '../testSupport/coverage/sourceMapCoverageGaps'
 import {
 	buildCoveragePcToSourceMapForTest,
 	collectBytecodeCoverageForCall,
@@ -28,10 +28,8 @@ import {
 	statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate,
 	statoblast_factories_EscalationGameFactory_EscalationGameFactory,
 	statoblast_factories_QuestionLedgerDeployer_QuestionLedgerDeployer,
-	statoblast_factories_QuestionLedgerDeployer_QuestionLedgerDeploymentWorker,
 	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory,
-	statoblast_QuestionLedgerOperationsDelegate_QuestionLedgerOperationsDelegate,
-	statoblast_QuestionLedgerAccountingModule_QuestionLedgerAccountingModule,
+	statoblast_QuestionLedgerDelegate_QuestionLedgerDelegate,
 	test_statoblast_CoverageHelpersHarness_CoverageAttributionDecoy,
 	test_statoblast_CoverageHelpersHarness_CoverageAttributionExecuted,
 	test_statoblast_CoverageHelpersHarness_CoverageHelpersHarness,
@@ -44,8 +42,6 @@ import { isObjectRecord } from '@zoltar/core-shared/validation/guards'
 const ZERO_BYTES32 = '0x0000000000000000000000000000000000000000000000000000000000000000'
 const SCALAR_DECIMALS = 18n
 const ATTO_REP = 10n ** 18n
-const MAX_INT256 = 2n ** 255n - 1n
-const MIN_INT256 = -(2n ** 255n)
 const DEFAULT_ANVIL_PRIVATE_KEY = '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
 
 type CoverageFileSummary = {
@@ -181,79 +177,12 @@ test('coverage classifier keeps side-effect-only call statements coverable', () 
 	assert.deepStrictEqual(getSolidityCoverableLineNumbersForTest('/tmp/CoverageClassifierCalls.sol', source), [3, 4, 5, 6])
 })
 
-test('coverage classifier keeps known untraceable source-map lines from manifest out of production totals', () => {
-	const cases = [
-		{
-			sourcePath: '/tmp/solidity/contracts/statoblast/tokens/ERC1155.sol',
-			source: [
-				'contract ERC1155 {',
-				'    function balanceOfBatch() external returns (uint256[] memory) {',
-				'        return balances;',
-				'    }',
-				'    function legacyTransfer(address sender, address recipient, uint256 tokenId, uint256 amount) internal {',
-				"        _transferFrom(sender, recipient, tokenId, amount, '');",
-				'    }',
-				'}',
-			],
-		},
-		{
-			sourcePath: '/tmp/solidity/contracts/statoblast/EscalationGameSettlement.sol',
-			source: ['contract EscalationGameSettlement {', '    function withdrawDeposit(', '        uint256 claimIndex,', '        BinaryOutcomes.BinaryOutcome selectedOutcome', '    ) public {', "        require(selectedOutcome != BinaryOutcomes.BinaryOutcome.None, 'No outcome');", '    }', '}'],
-		},
-		{
-			sourcePath: '/tmp/solidity/contracts/statoblast/EscalationGameCarry.sol',
-			source: [
-				'contract EscalationGameCarry {',
-				'    function verify(bytes32[] calldata proofSiblings, uint8 selectedOutcome, uint256 parentDepositIndex, uint256 amount) internal {',
-				'        if (currentRoot != bytes32(0)) return currentRoot;',
-				"        require(proofSiblings.length == NULLIFIER_DEPTH, 'Bad nullifier length');",
-				'        bytes32 observedRoot = _getCurrentNullifierRoot(selectedOutcome);',
-				"        require(emptyRoot == observedRoot, 'Bad nullifier proof');",
-				'    }',
-				'}',
-			],
-		},
-	]
-
-	for (const { sourcePath, source } of cases) {
-		assert.deepStrictEqual(getSolidityCoverableLineNumbersForTest(sourcePath, source.join('\n')), [], `${sourcePath} should exclude manifest-covered source-map gaps`)
-	}
-})
-
 test('coverage source-map gap manifest stays aligned with current Solidity sources', async () => {
-	for (const fileGap of knownSourceMapCoverageGaps) {
+	for (const fileGap of provenUnreachableImportedLines) {
 		const source = await readFile(fileGap.sourcePath, 'utf8')
 		const expectedRuleMatchCounts = fileGap.lineRules.map(rule => rule.currentSourceMatches)
 		assert.deepStrictEqual(getKnownSourceMapCoverageGapRuleMatchCountsForTest(fileGap.sourcePath, source), expectedRuleMatchCounts, `${fileGap.sourcePath} source-map gap manifest should match current source`)
 	}
-})
-
-test('coverage classifier keeps similar lines coverable when source-map gap context does not match', () => {
-	const settlementProofFunction = [
-		'contract EscalationGameSettlement {',
-		'    function withdrawDeposit(',
-		'        CarriedDepositProof calldata proof,',
-		'        BinaryOutcomes.BinaryOutcome selectedOutcome',
-		'    ) public {',
-		"        require(selectedOutcome != BinaryOutcomes.BinaryOutcome.None, 'No outcome');",
-		'    }',
-		'}',
-	].join('\n')
-	const settlementUnrelatedUintOverload = [
-		'contract EscalationGameSettlement {',
-		'    function validateAmount(',
-		'        uint256 amount,',
-		'        BinaryOutcomes.BinaryOutcome selectedOutcome',
-		'    ) public {',
-		"        require(selectedOutcome != BinaryOutcomes.BinaryOutcome.None, 'No outcome');",
-		'    }',
-		'}',
-	].join('\n')
-	const erc1155Return = ['contract ERC1155 {', '    function balanceOf(address account, uint256 id) public view returns (uint256) {', '        return _balances[id][account];', '    }', '}'].join('\n')
-
-	assert.deepStrictEqual(getSolidityCoverableLineNumbersForTest('/tmp/solidity/contracts/statoblast/EscalationGameSettlement.sol', settlementProofFunction), [6])
-	assert.deepStrictEqual(getSolidityCoverableLineNumbersForTest('/tmp/solidity/contracts/statoblast/EscalationGameSettlement.sol', settlementUnrelatedUintOverload), [6])
-	assert.deepStrictEqual(getSolidityCoverableLineNumbersForTest('/tmp/solidity/contracts/statoblast/tokens/ERC1155.sol', erc1155Return), [3])
 })
 
 test('coverage trace resolution never attributes unresolved nested program counters to fallback contracts', () => {
@@ -347,7 +276,7 @@ describe('Solidity bytecode coverage helpers', () => {
 				data: encodeDeployData({
 					abi: factoryArtifact.abi,
 					bytecode: `0x${factoryArtifact.evm.bytecode.object}`,
-					args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, `0x${'00'.repeat(32)}`, securityPoolModuleDeployers],
+					args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, `0x${'00'.repeat(32)}`, securityPoolModuleDeployers],
 				}),
 			}),
 			/Security pool creation code hash missing/,
@@ -357,44 +286,26 @@ describe('Solidity bytecode coverage helpers', () => {
 				data: encodeDeployData({
 					abi: factoryArtifact.abi,
 					bytecode: `0x${factoryArtifact.evm.bytecode.object}`,
-					args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, securityPoolCreationCodeHash, securityPoolModuleDeployers],
+					args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, securityPoolCreationCodeHash, securityPoolModuleDeployers],
 				}),
 			}),
-			/Operations delegate zero/,
+			/Question ledger delegate has no code/,
 		)
 		await assert.rejects(
 			client.sendTransaction({
 				data: encodeDeployData({
 					abi: factoryArtifact.abi,
 					bytecode: `0x${factoryArtifact.evm.bytecode.object}`,
-					args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, client.account.address, zeroAddress, securityPoolCreationCodeHash, securityPoolModuleDeployers],
+					args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, client.account.address, securityPoolCreationCodeHash, securityPoolModuleDeployers],
 				}),
 			}),
-			/Operations delegate has no code/,
+			/Question ledger delegate has no code/,
 		)
-		const operationsDelegate = await deployContract(
+		const questionLedgerDelegate = await deployContract(
 			client,
 			encodeDeployData({
-				abi: statoblast_QuestionLedgerOperationsDelegate_QuestionLedgerOperationsDelegate.abi,
-				bytecode: `0x${statoblast_QuestionLedgerOperationsDelegate_QuestionLedgerOperationsDelegate.evm.bytecode.object}`,
-			}),
-		)
-
-		await assert.rejects(
-			client.sendTransaction({
-				data: encodeDeployData({
-					abi: factoryArtifact.abi,
-					bytecode: `0x${factoryArtifact.evm.bytecode.object}`,
-					args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, operationsDelegate, zeroAddress, securityPoolCreationCodeHash, securityPoolModuleDeployers],
-				}),
-			}),
-			/Accounting delegate has no code/,
-		)
-		const eventEmitter = await deployContract(
-			client,
-			encodeDeployData({
-				abi: statoblast_QuestionLedgerAccountingModule_QuestionLedgerAccountingModule.abi,
-				bytecode: `0x${statoblast_QuestionLedgerAccountingModule_QuestionLedgerAccountingModule.evm.bytecode.object}`,
+				abi: statoblast_QuestionLedgerDelegate_QuestionLedgerDelegate.abi,
+				bytecode: `0x${statoblast_QuestionLedgerDelegate_QuestionLedgerDelegate.evm.bytecode.object}`,
 			}),
 		)
 
@@ -403,7 +314,7 @@ describe('Solidity bytecode coverage helpers', () => {
 			encodeDeployData({
 				abi: factoryArtifact.abi,
 				bytecode: `0x${factoryArtifact.evm.bytecode.object}`,
-				args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, operationsDelegate, eventEmitter, securityPoolCreationCodeHash, securityPoolModuleDeployers],
+				args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, questionLedgerDelegate, securityPoolCreationCodeHash, securityPoolModuleDeployers],
 			}),
 		)
 		await assert.rejects(
@@ -881,65 +792,6 @@ describe('Solidity bytecode coverage helpers', () => {
 		)
 	})
 
-	test('reachable scalar arithmetic guards expose their specific revert reasons', async () => {
-		const helperAddress = await deployCoverageHelper()
-		const helperAbi = test_statoblast_CoverageHelpersHarness_CoverageHelpersHarness.abi
-		const scalarErrorCases = [
-			{
-				data: encodeFunctionData({
-					abi: helperAbi,
-					functionName: 'getScalarOutcomeName',
-					args: [[0n, 0n], '', 0n, 0n, 1n],
-				}),
-				expected: /Scalar question numTicks must be positive/,
-			},
-			{
-				data: encodeFunctionData({
-					abi: helperAbi,
-					functionName: 'getScalarOutcomeName',
-					args: [[0n, 0n], '', 1n, 1n, 1n],
-				}),
-				expected: /Scalar question display max must be greater than display min/,
-			},
-			{
-				data: encodeFunctionData({
-					abi: helperAbi,
-					functionName: 'addInt256Uint256',
-					args: [MAX_INT256, 1n],
-				}),
-				expected: /Scalar value addition exceeds int256 maximum/,
-			},
-			{
-				data: encodeFunctionData({
-					abi: helperAbi,
-					functionName: 'addInt256Uint256',
-					args: [-1n, 2n ** 255n + 1n],
-				}),
-				expected: /Scalar value positive result exceeds int256 maximum/,
-			},
-			{
-				data: encodeFunctionData({
-					abi: helperAbi,
-					functionName: 'mulDiv',
-					args: [1n, 1n, 0n],
-				}),
-				expected: /mulDiv denominator must be greater than zero/,
-			},
-			{
-				data: encodeFunctionData({
-					abi: helperAbi,
-					functionName: 'mulDiv',
-					args: [2n ** 255n, 2n, 1n],
-				}),
-				expected: /mulDiv result would overflow uint256/,
-			},
-		]
-
-		for (const { data, expected } of scalarErrorCases) {
-			await assert.rejects(transact(helperAddress, data), expected)
-		}
-	})
-
 	test('reuses cached address profiles without repeated getCode lookups for the same deployed contract', async () => {
 		if (!isCoverageEnabled()) return
 
@@ -1121,7 +973,7 @@ describe('Solidity bytecode coverage helpers', () => {
 			encodeFunctionData({
 				abi: test_statoblast_CoverageHelpersHarness_ERC1155CoverageHarness.abi,
 				functionName: 'safeTransferFrom',
-				args: [client.account.address, participantClient.account.address, 1n, 2n],
+				args: [client.account.address, participantClient.account.address, 1n, 2n, '0x'],
 			}),
 		)
 		await transact(
@@ -1129,7 +981,7 @@ describe('Solidity bytecode coverage helpers', () => {
 			encodeFunctionData({
 				abi: test_statoblast_CoverageHelpersHarness_ERC1155CoverageHarness.abi,
 				functionName: 'safeBatchTransferFrom',
-				args: [client.account.address, participantClient.account.address, [2n, 3n], [2n, 3n]],
+				args: [client.account.address, participantClient.account.address, [2n, 3n], [2n, 3n], '0x'],
 			}),
 		)
 		await transact(
@@ -1137,7 +989,7 @@ describe('Solidity bytecode coverage helpers', () => {
 			encodeFunctionData({
 				abi: test_statoblast_CoverageHelpersHarness_ERC1155CoverageHarness.abi,
 				functionName: 'safeBatchTransferFrom',
-				args: [client.account.address, participantClient.account.address, [], []],
+				args: [client.account.address, participantClient.account.address, [], [], '0x'],
 			}),
 		)
 		await transact(
@@ -1169,18 +1021,10 @@ describe('Solidity bytecode coverage helpers', () => {
 		)
 	})
 
-	test('ERC1155 internal mint and burn helpers expose every explicit guard reason', async () => {
+	test('ERC1155 internal batch mint and burn helpers reject the zero address', async () => {
 		const tokenAddress = await deployErc1155CoverageHelper()
 		const tokenAbi = test_statoblast_CoverageHelpersHarness_ERC1155CoverageHarness.abi
 		const errorCases = [
-			{
-				data: encodeFunctionData({
-					abi: tokenAbi,
-					functionName: 'mintOne',
-					args: [zeroAddress, 1n, 1n],
-				}),
-				expected: /ERC1155: mint receiver must not be the zero address/,
-			},
 			{
 				data: encodeFunctionData({
 					abi: tokenAbi,
@@ -1192,34 +1036,10 @@ describe('Solidity bytecode coverage helpers', () => {
 			{
 				data: encodeFunctionData({
 					abi: tokenAbi,
-					functionName: 'mintMany',
-					args: [client.account.address, [1n], []],
-				}),
-				expected: /ERC1155: batch mint IDs and values arrays must have the same length/,
-			},
-			{
-				data: encodeFunctionData({
-					abi: tokenAbi,
-					functionName: 'burnOne',
-					args: [zeroAddress, 1n, 0n],
-				}),
-				expected: /ERC1155: burn account must not be the zero address/,
-			},
-			{
-				data: encodeFunctionData({
-					abi: tokenAbi,
 					functionName: 'burnMany',
 					args: [zeroAddress, [], []],
 				}),
 				expected: /ERC1155: batch burn account must not be the zero address/,
-			},
-			{
-				data: encodeFunctionData({
-					abi: tokenAbi,
-					functionName: 'burnMany',
-					args: [client.account.address, [1n], []],
-				}),
-				expected: /ERC1155: batch burn IDs and values arrays must have the same length/,
 			},
 		]
 
@@ -1330,7 +1150,6 @@ describe('Solidity bytecode coverage helpers', () => {
 	test('traces pure production libraries through transaction-backed harness calls', async () => {
 		const helperAddress = await deployCoverageHelper()
 		const helperAbi = test_statoblast_CoverageHelpersHarness_CoverageHelpersHarness.abi
-		const siblingHashes = Array.from({ length: 64 }, (_, index) => bytes32(BigInt(index + 1)))
 
 		assert.strictEqual(
 			await client.readContract({
@@ -1351,22 +1170,8 @@ describe('Solidity bytecode coverage helpers', () => {
 				args: [7n, 1],
 			}),
 		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'getTokenIds',
-				args: [7n, [0, 1, 2]],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'unpackTokenId',
-				args: [(7n << 8n) | 1n],
-			}),
-		)
+		assert.strictEqual(await client.readContract({ abi: helperAbi, address: helperAddress, functionName: 'getTokenUniverseId', args: [(7n << 8n) | 1n] }), 7n, 'token ids should unpack their universe')
+		assert.strictEqual(await client.readContract({ abi: helperAbi, address: helperAddress, functionName: 'getChildTokenId', args: [(7n << 8n) | 2n, 9n] }), (9n << 8n) | 2n, 'child token ids should keep the outcome byte')
 		await transact(
 			helperAddress,
 			encodeFunctionData({
@@ -1388,7 +1193,7 @@ describe('Solidity bytecode coverage helpers', () => {
 			encodeFunctionData({
 				abi: helperAbi,
 				functionName: 'bagPeaks',
-				args: [[], 0n],
+				args: [[]],
 			}),
 		)
 		await transact(
@@ -1396,30 +1201,7 @@ describe('Solidity bytecode coverage helpers', () => {
 			encodeFunctionData({
 				abi: helperAbi,
 				functionName: 'bagPeaks',
-				args: [[bytes32(1n), bytes32(2n), bytes32(3n)], 3n],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'computeEmptyNullifierRoot',
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'getCurrentCarryPeakForLeaf',
-				args: [3n, 0n],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'getCurrentCarryPeakForLeaf',
-				args: [3n, 2n],
+				args: [[bytes32(1n), bytes32(2n), bytes32(3n)]],
 			}),
 		)
 		await transact(
@@ -1458,8 +1240,8 @@ describe('Solidity bytecode coverage helpers', () => {
 			helperAddress,
 			encodeFunctionData({
 				abi: helperAbi,
-				functionName: 'computeNullifierRoot',
-				args: [5n, siblingHashes, bytes32(99n)],
+				functionName: 'getScalarOutcomeName',
+				args: [1000n, '', 1000n, -500n * 10n ** SCALAR_DECIMALS, 500n * 10n ** SCALAR_DECIMALS],
 			}),
 		)
 		await transact(
@@ -1467,47 +1249,7 @@ describe('Solidity bytecode coverage helpers', () => {
 			encodeFunctionData({
 				abi: helperAbi,
 				functionName: 'getScalarOutcomeName',
-				args: [[0n, 1000n], '', 1000n, -500n * 10n ** SCALAR_DECIMALS, 500n * 10n ** SCALAR_DECIMALS],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'getScalarOutcomeName',
-				args: [[500n, 500n], 'km', 1000n, -500n * 10n ** SCALAR_DECIMALS, 500n * 10n ** SCALAR_DECIMALS],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'addInt256Uint256',
-				args: [5n, 7n],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'addInt256Uint256',
-				args: [-5n, 7n],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'addInt256Uint256',
-				args: [-7n, 5n],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'addInt256Uint256',
-				args: [MIN_INT256, 0n],
+				args: [500n, 'km', 1000n, -500n * 10n ** SCALAR_DECIMALS, 500n * 10n ** SCALAR_DECIMALS],
 			}),
 		)
 		await transact(
@@ -1524,22 +1266,6 @@ describe('Solidity bytecode coverage helpers', () => {
 				abi: helperAbi,
 				functionName: 'absoluteInt256',
 				args: [-5n],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'mulDiv',
-				args: [6n, 7n, 3n],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'mulDiv',
-				args: [2n ** 200n, 2n ** 80n, 2n ** 100n],
 			}),
 		)
 		await transact(
@@ -1589,17 +1315,6 @@ describe('Solidity bytecode coverage helpers', () => {
 				functionName: 'uintToString',
 				args: [12345n],
 			}),
-		)
-
-		assert.strictEqual(
-			await client.readContract({
-				abi: helperAbi,
-				address: helperAddress,
-				functionName: 'addInt256Uint256',
-				args: [MAX_INT256, 0n],
-			}),
-			MAX_INT256,
-			'scalar arithmetic wrapper should preserve max int when adding zero',
 		)
 	})
 
@@ -1651,37 +1366,6 @@ describe('Solidity bytecode coverage helpers', () => {
 				bytecode: `0x${test_statoblast_QuestionLedgerConstructorFailureZoltar_QuestionLedgerConstructorFailureZoltar.evm.bytecode.object}`,
 			}),
 		)
-		const deploymentWorkerAddress = await deployContract(
-			client,
-			encodeDeployData({
-				abi: statoblast_factories_QuestionLedgerDeployer_QuestionLedgerDeploymentWorker.abi,
-				bytecode: `0x${statoblast_factories_QuestionLedgerDeployer_QuestionLedgerDeploymentWorker.evm.bytecode.object}`,
-				args: [zeroAddress, zeroAddress, zeroAddress],
-			}),
-		)
-		await assert.rejects(
-			participantClient.writeContract({
-				abi: statoblast_factories_QuestionLedgerDeployer_QuestionLedgerDeploymentWorker.abi,
-				address: deploymentWorkerAddress,
-				functionName: 'deploy',
-				args: [{ questionForker: zeroAddress, questionData: zeroAddress, escalationGameFactory: zeroAddress, priceFeed: zeroAddress, shareToken: zeroAddress, openOracle: zeroAddress, parent: zeroAddress, zoltar: fakeZoltar, universeId: 0n, questionId: 0n, statoblastSecurityMultiplierBps: 2n }],
-			}),
-			/Only QuestionLedgerDeployer can use the deployment worker/,
-		)
-		await assert.rejects(
-			writeContractAndWait(client, () =>
-				client.sendTransaction({
-					to: deploymentWorkerAddress,
-					data: encodeFunctionData({
-						abi: statoblast_factories_QuestionLedgerDeployer_QuestionLedgerDeploymentWorker.abi,
-						functionName: 'deploy',
-						args: [{ questionForker: zeroAddress, questionData: zeroAddress, escalationGameFactory: zeroAddress, priceFeed: zeroAddress, shareToken: zeroAddress, openOracle: zeroAddress, parent: zeroAddress, zoltar: fakeZoltar, universeId: 0n, questionId: 0n, statoblastSecurityMultiplierBps: 2n }],
-					}),
-					gas: 10_000_000n,
-				}),
-			),
-			/Question ledger deployment failed/,
-		)
 		const questionLedgerDeployerAddress = await deployContract(
 			client,
 			encodeDeployData({
@@ -1699,6 +1383,8 @@ describe('Solidity bytecode coverage helpers', () => {
 			}),
 			/Only SecurityPoolFactory can use the deployer/,
 		)
+		const questionLedgerConstructorLine = await findLineNumberByExactSource('solidity/contracts/statoblast/QuestionLedger.sol', 'universeId = _universeId;')
+		const constructorHitsBefore = await getSolidityBytecodeCoverageProfileHitCountForTest('statoblast/QuestionLedger.sol', questionLedgerConstructorLine)
 		await assert.rejects(
 			writeContractAndWait(client, () =>
 				client.sendTransaction({
@@ -1711,7 +1397,11 @@ describe('Solidity bytecode coverage helpers', () => {
 					gas: 10_000_000n,
 				}),
 			),
-			/Question ledger deployment failed/,
+			/Contract deployment failed/,
 		)
+		if (isCoverageEnabled()) {
+			// The ledger's initcode runs in a nested CREATE frame and reverts there, so only its initcode can attribute this line.
+			assert.ok((await getSolidityBytecodeCoverageProfileHitCountForTest('statoblast/QuestionLedger.sol', questionLedgerConstructorLine)) > constructorHitsBefore, 'a reverted nested constructor must still attribute the constructor lines it executed')
+		}
 	})
 })

@@ -33,7 +33,10 @@ const events = []
 const database = { close: async () => events.push('close') }
 runIndexerProcess({
   runtimeConfig: { disableIndexer: true },
-  initialize: async () => ({ database, networks: [], evidenceProvenance: { indexerRunId: '1', abiSourceHash: 'abi', applicationSourceHash: 'app', projectionSourceHash: 'proj' }, indexerRunId: '1' }),
+  initialize: async () => {
+    console.log('ready')
+    return { database, networks: [], evidenceProvenance: { indexerRunId: '1', abiSourceHash: 'abi', applicationSourceHash: 'app', projectionSourceHash: 'proj' }, indexerRunId: '1' }
+  },
   start: () => { events.push('start'); return [] },
   recordStop: async () => { events.push('stop') },
   untilTerminated: terminationSignal(),
@@ -48,13 +51,23 @@ runIndexerProcess({
 		{ cwd: projectRoot, stdout: 'pipe', stderr: 'pipe' },
 	)
 
-	await Bun.sleep(500)
+	// `terminationSignal()` installs the SIGTERM handler before `initialize` runs, so `ready` means a
+	// signal sent now is handled. A fixed sleep could send it before the handler, killing the child with 143.
+	const stdout = child.stdout.getReader()
+	const decoder = new TextDecoder()
+	let output = ''
+	while (!output.includes('ready\n')) {
+		const chunk = await stdout.read()
+		if (chunk.done) throw new Error(`Indexer process exited before it was ready: ${output}${await new Response(child.stderr).text()}`)
+		output += decoder.decode(chunk.value, { stream: true })
+	}
 	const earlyExit = await Promise.race([child.exited.then(code => ({ exited: true, code })), Bun.sleep(50).then(() => ({ exited: false as const }))])
 	expect(earlyExit).toEqual({ exited: false })
 
 	child.kill('SIGTERM')
 	expect(await child.exited).toBe(0)
-	expect(await new Response(child.stdout).text()).toContain('["stop","close"]')
+	for (let chunk = await stdout.read(); !chunk.done; chunk = await stdout.read()) output += decoder.decode(chunk.value, { stream: true })
+	expect(output).toContain('["stop","close"]')
 	expect(await new Response(child.stderr).text()).toBe('')
 })
 
@@ -78,7 +91,8 @@ test('signal-triggered shutdown aborts active indexers before recording and clos
 		untilTerminated: termination.promise,
 	})
 	termination.resolve()
-	await expect(Promise.race([running.then(() => 'stopped'), Bun.sleep(250).then(() => 'timed-out')])).resolves.toBe('stopped')
+	// Everything here is in memory; the bound only costs time when shutdown hangs.
+	await expect(Promise.race([running.then(() => 'stopped'), Bun.sleep(2_000).then(() => 'timed-out')])).resolves.toBe('stopped')
 	expect(events).toEqual(['indexer-stopped', 'stop-recorded', 'close'])
 })
 

@@ -11,6 +11,7 @@ import { act } from 'preact/test-utils'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import { installDomTestLifecycle } from '@zoltar/ui-core-shared/tests/testUtils/domTestLifecycle.js'
 import { renderIntoDocument } from '@zoltar/ui-core-shared/tests/testUtils/renderIntoDocument.js'
+import { withFakeClock } from '@zoltar/ui-core-shared/tests/testUtils/fakeClock.js'
 import { useLiveTradingController } from '../../features/liveTradingController.js'
 import { liveTradingControllerServices } from '../../features/liveTradingControllerHelpers.js'
 import { shareBalanceScope, type LiveBalances, type LiveMarket } from '../../protocol/live.js'
@@ -103,49 +104,60 @@ describe('live balance selection', () => {
 	})
 
 	test('gradual portfolio discovery reuses slow reads and skips queued pools after navigation', async () => {
-		const first = createDeferred<void>()
-		const calls: Address[] = []
-		const services = {
-			...liveTradingControllerServices,
-			createTradingPublicClient: () => testDouble<PublicClient>({}),
-			loadLiveBalances: async (_client: unknown, selected: LiveMarket) => {
-				calls.push(selected.pool)
-				await first.promise
-				return balancesFor(selected, 1n)
-			},
-		}
-		const portfolioBalanceRequests = createLatestRequestGuard()
-		const balanceRequests = createLatestRequestGuard()
-		const accountRef = { current: account }
-		let state: ReturnType<typeof usePortfolioQueries> | undefined
-		function Probe({ markets, route = 'portfolio' }: { markets: readonly LiveMarket[]; route?: string }) {
-			const queries = usePortfolioQueries()
-			state = queries
-			usePortfolioRefreshEffects({ route, configuration, account, selected: undefined, visibleMarkets: markets, marketRevision: markets, selectedUniverseId: '1', walletContextInvalidated: false, accountRef, queries, services, portfolioBalanceRequests, balanceRequests })
-			return <div />
-		}
-		const rendered = await renderIntoDocument(<Probe markets={[market]} />)
-		cleanupRendered = rendered.cleanup
-		await flush()
-		await act(() => {
-			render(<Probe markets={[market, secondMarket]} />, rendered.container)
+		// The portfolio spaces balance reads a second apart; the fake clock moves past that spacing exactly, however loaded the runner is.
+		await withFakeClock(async clock => {
+			const first = createDeferred<void>()
+			const calls: Address[] = []
+			const services = {
+				...liveTradingControllerServices,
+				createTradingPublicClient: () => testDouble<PublicClient>({}),
+				loadLiveBalances: async (_client: unknown, selected: LiveMarket) => {
+					calls.push(selected.pool)
+					await first.promise
+					return balancesFor(selected, 1n)
+				},
+			}
+			const portfolioBalanceRequests = createLatestRequestGuard()
+			const balanceRequests = createLatestRequestGuard()
+			const accountRef = { current: account }
+			let state: ReturnType<typeof usePortfolioQueries> | undefined
+			function Probe({ markets, route = 'portfolio' }: { markets: readonly LiveMarket[]; route?: string }) {
+				const queries = usePortfolioQueries()
+				state = queries
+				usePortfolioRefreshEffects({ route, configuration, account, selected: undefined, visibleMarkets: markets, marketRevision: markets, selectedUniverseId: '1', walletContextInvalidated: false, accountRef, queries, services, portfolioBalanceRequests, balanceRequests })
+				return <div />
+			}
+			const settle = async () => {
+				await clock.advance(5)
+				await act(async () => {
+					await Promise.resolve()
+					await Promise.resolve()
+				})
+			}
+			const rendered = await renderIntoDocument(<Probe markets={[market]} />)
+			cleanupRendered = rendered.cleanup
+			await settle()
+			await act(() => {
+				render(<Probe markets={[market, secondMarket]} />, rendered.container)
+			})
+			await settle()
+			expect(calls).toEqual([market.pool])
+			await act(() => {
+				render(<Probe markets={[market, secondMarket]} />, rendered.container)
+			})
+			first.resolve()
+			for (let attempt = 0; attempt < 20 && state?.portfolioEntries[0]?.balances?.yes !== 10n ** 18n; attempt++) await settle()
+			expect(state?.portfolioEntries[0]?.balances?.yes).toBe(10n ** 18n)
+			expect(calls).toEqual([market.pool])
+			await act(() => {
+				render(<Probe markets={[]} route='market' />, rendered.container)
+			})
+			// Past the one-second read spacing, the queued second pool would have been read had navigation not skipped it.
+			await clock.advance(1_000)
+			await act(async () => {})
+			expect(calls).toEqual([market.pool])
+			expect(state?.portfolioEntries).toEqual([])
 		})
-		await flush()
-		expect(calls).toEqual([market.pool])
-		await act(() => {
-			render(<Probe markets={[market, secondMarket]} />, rendered.container)
-		})
-		first.resolve()
-		await waitForDom(() => state?.portfolioEntries[0]?.balances?.yes === 10n ** 18n, 'first progressive balance')
-		expect(calls).toEqual([market.pool])
-		await act(() => {
-			render(<Probe markets={[]} route='market' />, rendered.container)
-		})
-		await act(async () => {
-			await Bun.sleep(1_100)
-		})
-		expect(calls).toEqual([market.pool])
-		expect(state?.portfolioEntries).toEqual([])
 	})
 
 	async function renderController(initialRoute: string) {

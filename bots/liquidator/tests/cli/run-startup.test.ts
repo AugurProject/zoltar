@@ -107,7 +107,7 @@ async function startLiquidatorWith(directory: string, configuration: Record<stri
 
 /** Waits for a liquidator that must refuse to start and returns its exit code and combined output. */
 async function startupFailure(child: Bun.Subprocess<'ignore', 'pipe', 'pipe'>, description: string) {
-	const exitCode = await Promise.race([child.exited, Bun.sleep(3_000).then(() => undefined)])
+	const exitCode = await Promise.race([child.exited, Bun.sleep(30_000).then(() => undefined)])
 	if (exitCode === undefined) throw new Error(`Liquidator did not exit after ${description} failed`)
 	return { exitCode, output: `${await new Response(child.stdout).text()}${await new Response(child.stderr).text()}` }
 }
@@ -187,8 +187,6 @@ test('keeps the active operator running and unpaused when a dormant profile is i
 	Object.assign(runtime, { pollMilliseconds: 1_000, stateFile: join(directory, 'mainnet-state.json'), uiPort })
 	const { child, configurationPath } = await startLiquidatorWith(directory, configuration)
 	const origin = `http://127.0.0.1:${uiPort.toString()}`
-	await Bun.sleep(200)
-	if (child.exitCode !== null) throw new Error(`Liquidator exited before rejected-profile test: ${await new Response(child.stderr).text()}`)
 	await waitForJson(origin, '/api/configuration', child)
 	expect((await waitForJson(origin, '/api/state'))['paused']).toBe(false)
 

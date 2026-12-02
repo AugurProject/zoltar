@@ -1,23 +1,14 @@
 import { maskBytecodeRanges, findCompatibleProfilesForBytecode, findProfilesForCreationBytecode, type BytecodeRange, type CoverageProfile, type CoverageProfileMap } from './bytecodeMatching'
 import * as path from 'node:path'
 import { promises as fs } from 'node:fs'
+import { findDeadCallFallthroughPcs } from './deadCallFallthrough'
 import { buildPcToSourceMap, normalizeBytecode, type ParsedSourceMapSegment } from './sourceMapParser'
 import { getSolidityBytecodeCoverageConfig, isSolidityBytecodeCoverageEnabled } from './coverageConfig'
 import { writeCoverageArtifacts } from './reporter'
-import { knownSourceMapCoverageGaps, type KnownSourceMapCoverageGapLineRule } from './sourceMapCoverageGaps'
+import { provenUnreachableImportedLines, type KnownSourceMapCoverageGapLineRule } from './sourceMapCoverageGaps'
 import { isObjectRecord } from '@zoltar/core-shared/validation/guards'
-
-type RpcRequest = (args: { method: string; params?: unknown[] | undefined }) => Promise<unknown>
-
-type RpcTransactionReceiptData = {
-	readonly to?: string
-	readonly contractAddress?: string
-}
-
-type RpcTransactionRequest = {
-	readonly to?: string
-	readonly data?: string
-}
+import { alignCreationInputs, creationFrameKey, isCreationFrameKey, isCreationOp, parseCallTracerCreationInputs, rootCreationFrameKey, type CreationFrame } from './creationFrames'
+import { callTracerConfig, parseTraceSteps, requestTrace, requestTraceCall, type RpcRequest, type RpcTransactionReceiptData, type RpcTransactionRequest } from './traceRequests'
 
 type CoverageProfileMaps = {
 	readonly creation: CoverageProfileMap
@@ -51,7 +42,6 @@ type SourceFileData = {
 type SegmentCoverageLines = {
 	readonly absoluteSourcePath: string
 	readonly lineNumbers: readonly number[]
-	readonly scopeOnly: boolean
 }
 
 type ContractArtifactEvmBytecode = {
@@ -156,7 +146,10 @@ const isBytecodeProfile = (bytecode: string | undefined, sourceMap: string | und
 	if (bytecode === undefined || sourceMap === undefined) return undefined
 	const bytecodeHex = normalizeBytecode(bytecode)
 	if (bytecodeHex.length === 0) return undefined
-	const pcToSource = buildPcToSourceMap(maskBytecodeRanges(bytecodeHex, linkRanges), sourceMap)
+	const maskedBytecode = maskBytecodeRanges(bytecodeHex, linkRanges)
+	const pcToSource = new Map(buildPcToSourceMap(maskedBytecode, sourceMap))
+	// Dead instructions never run, so dropping them only stops their source ranges from counting as executable lines.
+	for (const deadPc of findDeadCallFallthroughPcs(Buffer.from(maskedBytecode, 'hex'))) pcToSource.delete(deadPc)
 	if (pcToSource.size === 0) return undefined
 	return { sourceFileNames, pcToSource, mutableRanges: [...immutableRanges, ...linkRanges] }
 }
@@ -354,25 +347,17 @@ const sourcePathMatchesKnownGap = (absoluteSourcePath: string, sourcePath: strin
 
 const isKnownSourceMapCoverageGapRuleMatch = (rule: KnownSourceMapCoverageGapLineRule, lines: readonly string[], lineIndex: number): boolean => {
 	const line = lines[lineIndex]
-	if (line === undefined || !rule.linePattern.test(line)) return false
-	const precedingRule = rule.precededBy
-	if (precedingRule === undefined) return true
-	const startIndex = Math.max(0, lineIndex - precedingRule.maxPreviousLines)
-	for (let previousLineIndex = startIndex; previousLineIndex < lineIndex; previousLineIndex++) {
-		const previousLine = lines[previousLineIndex]
-		if (previousLine !== undefined && precedingRule.linePattern.test(previousLine)) return true
-	}
-	return false
+	return line !== undefined && rule.linePattern.test(line)
 }
 
 const isKnownSourceMapCoverageGapLine = (absoluteSourcePath: string, lines: readonly string[], lineIndex: number): boolean => {
-	const fileGap = knownSourceMapCoverageGaps.find(gap => sourcePathMatchesKnownGap(absoluteSourcePath, gap.sourcePath))
+	const fileGap = provenUnreachableImportedLines.find(gap => sourcePathMatchesKnownGap(absoluteSourcePath, gap.sourcePath))
 	if (fileGap === undefined) return false
 	return fileGap.lineRules.some(rule => isKnownSourceMapCoverageGapRuleMatch(rule, lines, lineIndex))
 }
 
 export const getKnownSourceMapCoverageGapRuleMatchCountsForTest = (absoluteSourcePath: string, source: string): readonly number[] => {
-	const fileGap = knownSourceMapCoverageGaps.find(gap => sourcePathMatchesKnownGap(absoluteSourcePath, gap.sourcePath))
+	const fileGap = provenUnreachableImportedLines.find(gap => sourcePathMatchesKnownGap(absoluteSourcePath, gap.sourcePath))
 	if (fileGap === undefined) return []
 	const lines = stripSolidityComments(source)
 	return fileGap.lineRules.map(rule => lines.filter((_, lineIndex) => isKnownSourceMapCoverageGapRuleMatch(rule, lines, lineIndex)).length)
@@ -415,7 +400,7 @@ const readSourceFileBySourcePath = async (rootPath: string, sourcePath: string):
 		try {
 			const sourceCode = await fs.readFile(candidate, 'utf8')
 			const relativeSourcePath = path.relative(rootPath, candidate).split(path.sep).join('/')
-			if (relativeSourcePath.startsWith('solidity/contracts/test/')) {
+			if (relativeSourcePath.startsWith('solidity/contracts/test/') || relativeSourcePath.startsWith('solidity/contracts/trading/test/')) {
 				// Harness contracts drive production traces but are intentionally excluded from production coverage totals.
 				sourceFilesBySourcePath.set(sourcePath, undefined)
 				return undefined
@@ -437,12 +422,6 @@ const readSourceFileBySourcePath = async (rootPath: string, sourcePath: string):
 	return undefined
 }
 
-const parseTraceSteps = (traceResponse: unknown): unknown[] => {
-	if (!isObjectRecord(traceResponse)) return []
-	const structLogs = traceResponse['structLogs']
-	return Array.isArray(structLogs) ? structLogs : []
-}
-
 const parseStackAddress = (value: unknown): string | undefined => {
 	if (typeof value !== 'string') return undefined
 	const normalized = value.startsWith('0x') ? value.slice(2) : value
@@ -458,10 +437,18 @@ const parseCallTargetAddress = (step: Record<string, unknown>): string | undefin
 	return parseStackAddress(stack[stack.length - 2])
 }
 
-const resolveTraceSteps = (rawSteps: readonly unknown[], rootCodeAddress?: string): ResolvedTraceStep[] => {
+type ResolvedTrace = {
+	readonly steps: ResolvedTraceStep[]
+	// Every CREATE or CREATE2 in execution order; `entered` records whether the initcode ran in a child frame.
+	readonly creationFrames: readonly CreationFrame[]
+}
+
+const resolveTraceSteps = (rawSteps: readonly unknown[], rootCodeAddress?: string): ResolvedTrace => {
 	const codeAddressByDepth = new Map<number, string>()
 	const pendingCodeAddressByDepth = new Map<number, string>()
 	const resolvedSteps: ResolvedTraceStep[] = []
+	const creationFrames: { key: string; entered: boolean }[] = []
+	const creationFrameIndexByKey = new Map<string, number>()
 	let rootDepth: number | undefined
 
 	for (const rawStep of rawSteps) {
@@ -470,7 +457,7 @@ const resolveTraceSteps = (rawSteps: readonly unknown[], rootCodeAddress?: strin
 		const depth = parseDepthValue(rawStep['depth']) ?? 0
 		if (rootDepth === undefined) {
 			rootDepth = depth
-			if (rootCodeAddress !== undefined) codeAddressByDepth.set(depth, normalizeAddress(rootCodeAddress))
+			if (rootCodeAddress !== undefined) codeAddressByDepth.set(depth, isCreationFrameKey(rootCodeAddress) ? rootCodeAddress : normalizeAddress(rootCodeAddress))
 		}
 		for (const mappedDepth of [...codeAddressByDepth.keys()]) {
 			if (mappedDepth > depth) codeAddressByDepth.delete(mappedDepth)
@@ -483,6 +470,9 @@ const resolveTraceSteps = (rawSteps: readonly unknown[], rootCodeAddress?: strin
 		if (pendingCodeAddress !== undefined) {
 			codeAddressByDepth.set(depth, pendingCodeAddress)
 			pendingCodeAddressByDepth.delete(depth)
+			const creationFrameIndex = creationFrameIndexByKey.get(pendingCodeAddress)
+			const creationFrame = creationFrameIndex === undefined ? undefined : creationFrames[creationFrameIndex]
+			if (creationFrame !== undefined) creationFrame.entered = true
 		}
 
 		const stepAddress = traceStepAddress(rawStep)
@@ -496,13 +486,19 @@ const resolveTraceSteps = (rawSteps: readonly unknown[], rootCodeAddress?: strin
 
 		const callTargetAddress = parseCallTargetAddress(rawStep)
 		if (callTargetAddress !== undefined) pendingCodeAddressByDepth.set(depth + 1, callTargetAddress)
+		if (isCreationOp(rawStep['op'])) {
+			const key = creationFrameKey(creationFrames.length)
+			creationFrameIndexByKey.set(key, creationFrames.length)
+			creationFrames.push({ key, entered: false })
+			pendingCodeAddressByDepth.set(depth + 1, key)
+		}
 	}
 
-	return resolvedSteps
+	return { steps: resolvedSteps, creationFrames }
 }
 
 export const resolveTraceStepAddressesForTest = (rawSteps: readonly unknown[], rootCodeAddress?: string) =>
-	resolveTraceSteps(rawSteps, rootCodeAddress).map(step => ({
+	resolveTraceSteps(rawSteps, rootCodeAddress).steps.map(step => ({
 		codeAddress: step.codeAddress,
 		stepAddress: step.stepAddress,
 	}))
@@ -558,6 +554,25 @@ const collectProfilesForAddresses = async (addresses: readonly string[], request
 
 const segmentCoverageKey = (segment: ParsedSourceMapSegment): string => `${segment.sourceIndex}:${segment.sourceOffset}:${segment.sourceLength}`
 
+/**
+ * A segment is attributed only to the line where its source range starts. Enclosing ranges such as an `if`
+ * statement, a function body, or the contract scope would otherwise credit every line inside them whenever their
+ * own instructions run, and lines whose bytecode the optimizer merged into another statement would be counted as
+ * executable although no instruction maps to them. A line is executable only when some segment starts on it.
+ */
+const segmentAttributedLines = (sourceBytes: Buffer, lineStartOffsets: readonly number[], coverableLines: readonly boolean[], sourceOffset: number, sourceLength: number): readonly number[] => {
+	const prefix = sourceBytes.toString('utf8', sourceOffset, Math.min(sourceOffset + sourceLength, sourceOffset + 96))
+	if (/^(?:(?:abstract\s+)?contract|library|interface)\s+/.test(prefix.trimStart())) return []
+	const { startLine } = lineRangeFromSourceOffset(sourceBytes.length, lineStartOffsets, sourceOffset, sourceLength)
+	return coverableLines[startLine - 1] === true ? [startLine] : []
+}
+
+export const getSegmentAttributedLinesForTest = (source: string, sourceOffset: number, sourceLength: number): readonly number[] => {
+	const lines = stripSolidityComments(source)
+	const coverableLines = lines.map((line, lineIndex) => isSolidityCoverableLine(line, '', lines, lineIndex))
+	return segmentAttributedLines(Buffer.from(source, 'utf8'), computeLineStartOffsets(source), coverableLines, sourceOffset, sourceLength)
+}
+
 const getSegmentCoverageLines = async (profile: CoverageProfile, segment: ParsedSourceMapSegment, rootPath: string): Promise<SegmentCoverageLines | undefined> => {
 	let segmentCoverageLinesByKey = segmentCoverageLinesByProfile.get(profile)
 	if (segmentCoverageLinesByKey === undefined) {
@@ -580,26 +595,14 @@ const getSegmentCoverageLines = async (profile: CoverageProfile, segment: Parsed
 		return undefined
 	}
 
-	const { startLine, endLine } = lineRangeFromSourceOffset(sourceFile.sourceBytes.length, sourceFile.lineStartOffsets, segment.sourceOffset, segment.sourceLength)
-	if (startLine <= 0 || endLine <= 0) {
-		segmentCoverageLinesByKey.set(cacheKey, undefined)
-		return undefined
-	}
-	const lineNumbers: number[] = []
-	for (let line = startLine; line <= endLine; line++) {
-		if (sourceFile.coverableLines[line - 1] !== true) continue
-		lineNumbers.push(line)
-	}
-	const prefix = sourceFile.sourceBytes.toString('utf8', segment.sourceOffset, Math.min(segment.sourceOffset + segment.sourceLength, segment.sourceOffset + 96))
-	const scopeOnly = /^(?:(?:abstract\s+)?contract|library|interface)\s+/.test(prefix.trimStart())
-	const segmentCoverageLines = { absoluteSourcePath: sourceFile.absoluteSourcePath, lineNumbers, scopeOnly }
+	const segmentCoverageLines = { absoluteSourcePath: sourceFile.absoluteSourcePath, lineNumbers: segmentAttributedLines(sourceFile.sourceBytes, sourceFile.lineStartOffsets, sourceFile.coverableLines, segment.sourceOffset, segment.sourceLength) }
 	segmentCoverageLinesByKey.set(cacheKey, segmentCoverageLines)
 	return segmentCoverageLines
 }
 
 const recordLineHitsForProfileSegment = async (profile: CoverageProfile, segment: ParsedSourceMapSegment, hitCount: number, rootPath: string, lineCoverage: Map<string, Map<number, number>>): Promise<void> => {
 	const segmentCoverageLines = await getSegmentCoverageLines(profile, segment, rootPath)
-	if (segmentCoverageLines === undefined || segmentCoverageLines.lineNumbers.length === 0 || segmentCoverageLines.scopeOnly) return
+	if (segmentCoverageLines === undefined || segmentCoverageLines.lineNumbers.length === 0) return
 
 	let fileCoverage = lineCoverage.get(segmentCoverageLines.absoluteSourcePath)
 	if (fileCoverage === undefined) {
@@ -696,6 +699,7 @@ export const flushSolidityBytecodeCoverageForTest = async (): Promise<void> => {
 	}
 }
 
+/** Hits recorded for segments that start on `lineNumber`, including harness sources the report excludes. */
 export const getSolidityBytecodeCoverageProfileHitCountForTest = async (sourceSuffix: string, lineNumber: number): Promise<number> => {
 	const config = getSolidityBytecodeCoverageConfig()
 	let hitCount = 0
@@ -707,8 +711,9 @@ export const getSolidityBytecodeCoverageProfileHitCountForTest = async (sourceSu
 			for (const candidate of candidates) {
 				try {
 					const source = await fs.readFile(candidate, 'utf8')
-					const { startLine, endLine } = lineRangeFromSourceOffset(Buffer.byteLength(source), computeLineStartOffsets(source), segment.sourceOffset, segment.sourceLength)
-					if (lineNumber >= startLine && lineNumber <= endLine) hitCount += segmentHitCount
+					// Same start-line rule as the report: an enclosing segment's hits do not count for the lines inside it.
+					const { startLine } = lineRangeFromSourceOffset(Buffer.byteLength(source), computeLineStartOffsets(source), segment.sourceOffset, segment.sourceLength)
+					if (lineNumber === startLine) hitCount += segmentHitCount
 					break
 				} catch (error) {
 					if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') throw error
@@ -717,50 +722,6 @@ export const getSolidityBytecodeCoverageProfileHitCountForTest = async (sourceSu
 		}
 	}
 	return hitCount
-}
-
-function isIgnorableTraceRequestError(error: unknown) {
-	if (typeof error !== 'object' || error === null) return false
-
-	const errorCode = 'code' in error ? error.code : undefined
-	if (errorCode === -32601 || errorCode === -32000) return true
-
-	const errorMessage = 'message' in error && typeof error.message === 'string' ? error.message.toLowerCase() : undefined
-	if (errorMessage === undefined) return false
-	return errorMessage.includes('debug_tracetransaction') || errorMessage.includes('method not found') || errorMessage.includes('resource not found') || errorMessage.includes('transaction not found')
-}
-
-const requestTrace = async (request: RpcRequest, transactionHash: string): Promise<unknown[]> => {
-	try {
-		const trace = await request({
-			method: 'debug_traceTransaction',
-			params: [transactionHash, { disableStack: false, disableMemory: true, disableStorage: true }],
-		})
-		return parseTraceSteps(trace)
-	} catch (error) {
-		if (!isIgnorableTraceRequestError(error)) throw error
-		return []
-	}
-}
-
-const requestTraceCall = async (options: { readonly request: RpcRequest; readonly transaction: RpcTransactionRequest; readonly blockNumberOrHash?: unknown; readonly stateOverrides?: unknown; readonly blockOverrides?: unknown }): Promise<unknown[]> => {
-	try {
-		const traceCallConfig: Record<string, unknown> = {
-			disableStack: false,
-			disableMemory: true,
-			disableStorage: true,
-		}
-		if (options.stateOverrides !== undefined) traceCallConfig['stateOverrides'] = options.stateOverrides
-		if (options.blockOverrides !== undefined) traceCallConfig['blockOverrides'] = options.blockOverrides
-		const trace = await options.request({
-			method: 'debug_traceCall',
-			params: [options.transaction, options.blockNumberOrHash ?? 'latest', traceCallConfig],
-		})
-		return parseTraceSteps(trace)
-	} catch (error) {
-		if (!isIgnorableTraceRequestError(error)) throw error
-		return []
-	}
 }
 
 export const resetSolidityBytecodeCoverageAddressCache = (): void => {
@@ -774,7 +735,17 @@ export const invalidateSolidityBytecodeCoverageAddressCache = (address: string):
 	}
 }
 
-const collectBytecodeCoverageForTrace = async (options: { readonly request: RpcRequest; readonly transaction: RpcTransactionRequest; readonly structLogs: readonly unknown[]; readonly receipt?: RpcTransactionReceiptData; readonly blockNumberOrHash?: unknown; readonly stateOverrides?: unknown }): Promise<void> => {
+export const resolveTraceCreationInputsForTest = (rawSteps: readonly unknown[], callTrace: unknown): ReadonlyMap<string, string> => alignCreationInputs(resolveTraceSteps(rawSteps).creationFrames, parseCallTracerCreationInputs(callTrace))
+
+const collectBytecodeCoverageForTrace = async (options: {
+	readonly request: RpcRequest
+	readonly transaction: RpcTransactionRequest
+	readonly structLogs: readonly unknown[]
+	readonly requestCallTrace: () => Promise<unknown>
+	readonly receipt?: RpcTransactionReceiptData
+	readonly blockNumberOrHash?: unknown
+	readonly stateOverrides?: unknown
+}): Promise<void> => {
 	if (!isSolidityBytecodeCoverageEnabled()) return
 	if (options.structLogs.length === 0) return
 
@@ -791,22 +762,24 @@ const collectBytecodeCoverageForTrace = async (options: { readonly request: RpcR
 	const receiptToAddresses = toAddressList(options.receipt?.to)
 	const receiptContractAddresses = toAddressList(options.receipt?.contractAddress)
 	for (const contractAddress of receiptContractAddresses) invalidateSolidityBytecodeCoverageAddressCache(contractAddress)
-	const rootCodeAddress = txToAddresses[0] ?? receiptToAddresses[0] ?? receiptContractAddresses[0]
-	const resolvedSteps = resolveTraceSteps(options.structLogs, rootCodeAddress)
-	const addresses = new Set([...txToAddresses, ...receiptToAddresses, ...receiptContractAddresses])
+	const rootCreationCode = txToAddresses.length === 0 && receiptToAddresses.length === 0 && options.transaction.data !== undefined ? normalizeBytecode(options.transaction.data) : undefined
+	const rootCodeAddress = txToAddresses[0] ?? receiptToAddresses[0] ?? (rootCreationCode === undefined ? undefined : rootCreationFrameKey)
+	const { steps: resolvedSteps, creationFrames } = resolveTraceSteps(options.structLogs, rootCodeAddress)
+	const addresses = new Set([...txToAddresses, ...receiptToAddresses])
 	for (const step of resolvedSteps) {
 		if (step.stepAddress !== undefined) addresses.add(step.stepAddress)
-		if (step.codeAddress !== undefined) addresses.add(step.codeAddress)
+		if (step.codeAddress !== undefined && !isCreationFrameKey(step.codeAddress)) addresses.add(step.codeAddress)
 	}
 
 	const profilesByAddress = await collectProfilesForAddresses([...addresses], options.request, profileMaps.deployed, addressProfileCache, {
 		blockNumberOrHash: options.blockNumberOrHash,
 		stateOverrides: options.stateOverrides,
 	})
-	const creationCode = options.transaction.data === undefined ? undefined : normalizeBytecode(options.transaction.data)
-	const creationProfiles = creationCode === undefined ? undefined : findProfilesForCreationBytecode(profileMaps.creation, creationCode)
-	for (const contractAddress of receiptContractAddresses) {
-		if (creationProfiles !== undefined && creationProfiles.length > 0) profilesByAddress.set(contractAddress, creationProfiles)
+	const creationCodeByKey = creationFrames.some(frame => frame.entered) ? alignCreationInputs(creationFrames, parseCallTracerCreationInputs(await options.requestCallTrace())) : new Map<string, string>()
+	if (rootCreationCode !== undefined) creationCodeByKey.set(rootCreationFrameKey, rootCreationCode)
+	for (const [key, creationCode] of creationCodeByKey) {
+		const creationProfiles = findProfilesForCreationBytecode(profileMaps.creation, normalizeBytecode(creationCode))
+		if (creationProfiles !== undefined && creationProfiles.length > 0) profilesByAddress.set(key, creationProfiles)
 	}
 	const segmentHitCountsByProfile = new Map<CoverageProfile, Map<string, { segment: ParsedSourceMapSegment; hitCount: number }>>()
 
@@ -816,9 +789,8 @@ const collectBytecodeCoverageForTrace = async (options: { readonly request: RpcR
 
 		const codeAddressProfileSet = codeAddress === undefined ? undefined : profilesByAddress.get(codeAddress)
 		const stepAddressProfileSet = stepAddress === undefined ? undefined : profilesByAddress.get(stepAddress)
-		const activeProfiles = codeAddressProfileSet ?? stepAddressProfileSet
+		const activeProfiles = isCreationFrameKey(codeAddress) ? codeAddressProfileSet : (codeAddressProfileSet ?? stepAddressProfileSet)
 		if (activeProfiles === undefined) continue
-
 		for (const profile of activeProfiles) {
 			const segment = profile.pcToSource.get(pc)
 			if (segment === undefined) continue
@@ -849,12 +821,12 @@ const collectBytecodeCoverageForTrace = async (options: { readonly request: RpcR
 
 export const collectBytecodeCoverageForTransaction = async (options: { readonly request: RpcRequest; readonly transactionHash: string; readonly transaction: RpcTransactionRequest; readonly receipt?: RpcTransactionReceiptData }): Promise<void> => {
 	if (!isSolidityBytecodeCoverageEnabled()) return
-	const structLogs = await requestTrace(options.request, options.transactionHash)
-	await collectBytecodeCoverageForTrace({ ...options, structLogs })
+	const structLogs = parseTraceSteps(await requestTrace(options.request, options.transactionHash))
+	await collectBytecodeCoverageForTrace({ ...options, structLogs, requestCallTrace: async () => await requestTrace(options.request, options.transactionHash, callTracerConfig) })
 }
 
 export const collectBytecodeCoverageForCall = async (options: { readonly request: RpcRequest; readonly transaction: RpcTransactionRequest; readonly blockNumberOrHash?: unknown; readonly stateOverrides?: unknown; readonly blockOverrides?: unknown }): Promise<void> => {
 	if (!isSolidityBytecodeCoverageEnabled()) return
-	const structLogs = await requestTraceCall(options)
-	await collectBytecodeCoverageForTrace({ ...options, structLogs })
+	const structLogs = parseTraceSteps(await requestTraceCall(options))
+	await collectBytecodeCoverageForTrace({ ...options, structLogs, requestCallTrace: async () => await requestTraceCall(options, callTracerConfig) })
 }

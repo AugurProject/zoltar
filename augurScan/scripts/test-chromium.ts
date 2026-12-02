@@ -52,7 +52,8 @@ if ((await registration.exited) !== 0) throw new Error('Could not establish the 
 const registered = await readTestCases(registeredReport)
 if (registered.skipped === 0 || new Set(registered.cases.map(testCase => testCase.file)).size !== files.length) throw new Error('Incomplete augurScan browser case manifest')
 
-const server = Bun.spawn(['bun', 'scripts/serve-demo.ts'], { env: { ...process.env, PORT: '0' }, stdout: 'pipe', stderr: log })
+// A faster demo stream keeps live-refresh checks from waiting the realistic 2.5 s per block.
+const server = Bun.spawn(['bun', 'scripts/serve-demo.ts'], { env: { ...process.env, AUGURSCAN_DEMO_STREAM_INTERVAL_MS: '500', PORT: '0' }, stdout: 'pipe', stderr: log })
 try {
 	const reader = server.stdout.getReader()
 	const first = await Promise.race([

@@ -126,6 +126,30 @@ test('a mutation that never answers delays a refresh only for the bounded wait',
 	}
 })
 
+test('a mutationTimeoutMs page parameter replaces the default settings-mutation timeout within its bounds', async () => {
+	const originalFetch = globalThis.fetch
+	// A server that never answers, so only the page's timeout ends a save.
+	globalThis.fetch = Object.assign(async (_input: unknown, init?: RequestInit) => await new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))), { preconnect: originalFetch.preconnect })
+	const openAt = (search: string) => Object.defineProperty(globalThis, 'location', { configurable: true, value: new URL(`http://127.0.0.1/settings${search}`) })
+	try {
+		openAt('?mutationTimeoutMs=500')
+		const started = performance.now()
+		await expect(put('/api/settings', {})).rejects.toThrow('The mutation timed out and may have committed.')
+		// Well before the 5 s default.
+		expect(performance.now() - started).toBeLessThan(4_000)
+		// Below the floor, the default applies, so the save is still waiting after a second.
+		openAt('?mutationTimeoutMs=499')
+		const save = put('/api/settings', {}).then(
+			() => 'answered',
+			() => 'timed out',
+		)
+		expect(await Promise.race([save, Bun.sleep(1_000).then(() => 'pending')])).toBe('pending')
+	} finally {
+		globalThis.fetch = originalFetch
+		Reflect.deleteProperty(globalThis, 'location')
+	}
+})
+
 test('recovery badge excludes latent tracking and includes blocked selectable continuations', () => {
 	expect(recoveryItemCount(parseSnapshot({ obligations: [{ status: 'deferred' }] }))).toBe(0)
 	expect(recoveryItemCount(parseSnapshot({ obligations: [{ status: 'deferred', notBefore: '2026-11-21T12:00:00Z' }] }))).toBe(1)

@@ -85,9 +85,14 @@ describe('Statoblast: shared security pool fork entry', () => {
 		const child = getChildUniverseId(universe, 1)
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: forkArtifact.abi, address: controller, functionName: 'startBranch', args: [universe, 1n] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: forkArtifact.abi, address: controller, functionName: 'finalizeBranch', args: [child] }))
-		for (let outcome = 0; outcome < 3; outcome++) await writeContractAndWait(owner, () => owner.writeContract({ abi: forkerArtifact.abi, address: forker, functionName: 'materializeSecurityPoolQuestion', args: [pool, child] }))
+		const materialize = () => writeContractAndWait(owner, () => owner.writeContract({ abi: forkerArtifact.abi, address: forker, functionName: 'materializeSecurityPoolQuestion', args: [pool, child] }))
+		await materialize()
 		const childPool = await owner.readContract({ ...securityPool, functionName: 'getQuestionLedger', args: [fixture.base.questionId, child] })
 		const childGame = await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })
+		// The continuation is registered only once its carry is installed, yet it already reads its canonical claim.
+		expect(await owner.readContract({ ...securityPool, functionName: 'sourceGame', args: [child, fixture.base.questionId] })).not.toBe(childGame)
+		expect(await owner.readContract({ abi: reporterArtifact.abi, address: reporters, functionName: 'balanceOfGame', args: [childGame] })).toBe(reporterBacking)
+		for (let outcome = 1; outcome < 3; outcome++) await materialize()
 		expect(await owner.readContract({ abi: reporterArtifact.abi, address: reporters, functionName: 'balanceOfGame', args: [childGame] })).toBe(reporterBacking)
 		const childCapital = await owner.readContract({ ...securityPool, functionName: 'capitalLedger', args: [child] })
 		expect((await owner.readContract({ abi: capitalArtifact.abi, address: childCapital, functionName: 'ownerCollateral', args: [owner.account.address] }))[0]).toBe(1_000n * unit)
@@ -128,7 +133,7 @@ describe('Statoblast: shared security pool fork entry', () => {
 		await expect(outsider.writeContract({ ...first, functionName: 'registerReporterGame', args: [secondGame] })).rejects.toThrow('Unknown question callback')
 		await expect(outsider.writeContract({ ...first, functionName: 'forkWithReporterQuestion', args: [secondPool, outsider.account.address] })).rejects.toThrow('Unknown question callback')
 		await expect(outsider.writeContract({ ...first, functionName: 'forkWithReporterQuestion', args: [firstPool, outsider.account.address] })).rejects.toThrow('Only canonical native forker')
-		await expect(outsider.writeContract({ ...target, functionName: 'registerGame', args: [fixture.base.questionId, secondGame] })).rejects.toThrow('Only security pool')
+		await expect(outsider.writeContract({ ...target, functionName: 'registerGame', args: [0n, fixture.base.questionId, secondGame] })).rejects.toThrow('Only security pool')
 		await expect(outsider.writeContract({ ...target, functionName: 'transferFromGame', args: [firstGame, outsider.account.address, unit] })).rejects.toThrow('Only canonical reporter game')
 		expect(await snapshot()).toEqual(before)
 		const factory = { abi: factoryArtifact.abi, address: getInfraContractAddresses().securityPoolFactory }
@@ -153,8 +158,9 @@ describe('Statoblast: shared security pool fork entry', () => {
 		expect(await owner.readContract({ ...victim, functionName: 'systemState' })).toBe(0n)
 		const attack = () => (functionName === 'createChildUniverse' ? attacker.writeContract({ ...forker, functionName, args: [counterfeit, 1n] }) : attacker.writeContract({ ...forker, functionName, args: [counterfeit, universe] }))
 		// The counterfeit names its own universe as the target, which no longer descends from it, for the two
-		// question entrypoints; createChildUniverse targets a real child and reaches the provenance check.
-		await expect(writeContractAndWait(attacker, attack)).rejects.toThrow(functionName === 'createChildUniverse' ? 'Child pool is not from the source factory' : 'Target universe does not descend from source')
+		// question entrypoints; createChildUniverse targets a real child and reaches the provenance check,
+		// which rejects the real pool because its parent is not the counterfeit source.
+		await expect(writeContractAndWait(attacker, attack)).rejects.toThrow(functionName === 'createChildUniverse' ? 'Child pool does not continue the source' : 'Target universe does not descend from source')
 		expect(await owner.readContract({ ...victim, functionName: 'systemState' })).toBe(0n)
 	})
 })

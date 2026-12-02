@@ -5,6 +5,7 @@ import { useIsolatedAnvilNode } from '../testSupport/simulator/useIsolatedAnvilN
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../testSupport/simulator/utils/constants'
 import { setupTestAccounts } from '../testSupport/simulator/utils/utilities'
+import { createBookWithFees, createChildBookWithSourceFees } from './statoblast/settlementBookFees'
 
 // Property test: SecurityPoolSettlementBook recovery-REP accounting against an exact
 // rational per-question entitlement model, over mint/fee/finality/freeze/redeem and two forks.
@@ -59,7 +60,7 @@ describe('audit: settlement book recovery REP property test', () => {
 		const receipt = await client.waitForTransactionReceipt({ hash: await client.sendTransaction({ data: encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [client.account.address, 1n, 1n] }) }) })
 		if (receipt.contractAddress === undefined) throw new Error('deployment address missing')
 		address = receipt.contractAddress
-		await send(() => client.writeContract({ ...target(), functionName: 'createBook', args: [0] }))
+		await createBookWithFees(client, address, 0)
 	}
 
 	beforeAll(async () => {
@@ -94,7 +95,7 @@ describe('audit: settlement book recovery REP property test', () => {
 		const now = async (bookId: bigint) => Number((await client.readContract({ ...target(), functionName: 'totals', args: [bookId] }))[3])
 		const bookState = async (bookId: bigint) => {
 			const value = await client.readContract({ ...target(), functionName: 'books', args: [bookId] })
-			return { cash: value[0], units: value[1], recovery: value[15] }
+			return { cash: value[0], units: value[1], recovery: value[14] }
 		}
 		const questionState = async (bookId: bigint, questionId: bigint) => {
 			const [state, frozenBookId] = await client.readContract({ ...target(), functionName: 'scaledQuestion', args: [bookId, questionId] })
@@ -102,7 +103,7 @@ describe('audit: settlement book recovery REP property test', () => {
 		}
 		const frozenSource = async (frozenBookId: bigint) => (await client.readContract({ ...target(), functionName: 'frozenBooks', args: [frozenBookId] }))[2]
 
-		const mintAt = (bookId: bigint, questionId: bigint, cash: bigint, timestamp: number) => send(() => client.writeContract({ ...target(), functionName: 'mint', args: [bookId, questionId, cash, 0n, timestamp] }))
+		const mintAt = (bookId: bigint, questionId: bigint, cash: bigint, timestamp: number) => send(() => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [bookId, questionId, cash, timestamp] }))
 		const replaceFeeStream = (bookId: bigint, questionId: bigint, rate: bigint, endsAt: number, timestamp: number) => send(() => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [bookId, questionId, rate, endsAt, timestamp] }))
 		const tryMint = async (bookId: bigint) => {
 			const book = await bookState(bookId)
@@ -138,7 +139,6 @@ describe('audit: settlement book recovery REP property test', () => {
 			const timestamp = await now(bookId)
 			const finalAfter = random.int(6) === 0 ? 0 : timestamp + random.int(8)
 			note(`schedule b${bookId} q${questionId} finalAfter ${finalAfter}`)
-			await replaceFeeStream(bookId, questionId, 0n, 0, timestamp).catch(error => fail(`stop fee reverted: ${String(error)}`))
 			await send(() => client.writeContract({ ...target(), functionName: 'scheduleFinality', args: [bookId, questionId, finalAfter, timestamp] })).catch(error => fail(`scheduleFinality reverted: ${String(error)}`))
 		}
 		const redeem = async (bookId: bigint, questionId: bigint, shares: bigint) => {
@@ -146,7 +146,7 @@ describe('audit: settlement book recovery REP property test', () => {
 			const timestamp = await now(bookId)
 			const quote = await client.readContract({ ...target(), functionName: 'quoteRecoveryRep', args: [bookId, questionId, shares] }).catch(error => fail(`quoteRecoveryRep reverted b${bookId} q${questionId} ${shares}: ${String(error)}`))
 			note(`redeem b${bookId} q${questionId} ${shares}/${before.supply} units ${before.units} frozen ${before.frozenBookId} quote ${quote}`)
-			await send(() => client.writeContract({ ...target(), functionName: 'redeem', args: [bookId, questionId, shares, 0n, timestamp] })).catch(error => fail(`REDEEM REVERTED b${bookId} q${questionId} ${shares}/${before.supply}: ${String(error)}`))
+			await send(() => client.writeContract({ ...target(), functionName: 'redeem', args: [bookId, questionId, shares, timestamp] })).catch(error => fail(`REDEEM REVERTED b${bookId} q${questionId} ${shares}/${before.supply}: ${String(error)}`))
 			const entitlements = bookOf(entitlement, bookId)
 			const owed = entitlements.get(questionId) ?? fraction(0n)
 			roundings.set(bookId, (roundings.get(bookId) ?? 0n) + 1n)
@@ -182,7 +182,7 @@ describe('audit: settlement book recovery REP property test', () => {
 				const extra = source.units === 0n ? 0n : random.pick([0n, 0n, 1n, 3n, 10n ** 6n, 10n ** 18n + random.big(10n ** 18n), 7n * 10n ** 24n + random.big(10n ** 20n), (1n << 127n) - source.recovery - 1n])
 				const recovery = source.recovery + extra
 				note(`child of b${sourceBookId}: cash ${cash}/${source.units} recovery ${recovery} (source ${source.recovery})`)
-				await send(() => client.writeContract({ ...target(), functionName: 'createChildBook', args: [sourceBookId, cash, recovery] })).catch(error => fail(`createChildBook reverted: ${String(error)}`))
+				await createChildBookWithSourceFees(client, address, sourceBookId, cash, recovery).catch(error => fail(`createChildBook reverted: ${String(error)}`))
 				const childId = await client.readContract({ ...target(), functionName: 'lastBookId' })
 				created.push(childId)
 				const childEntitlements = new Map<bigint, Fraction>()

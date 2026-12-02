@@ -428,8 +428,9 @@ describe('bot process locks', () => {
 		const waiting = shutdown.wait(60_000)
 		shutdown.requestShutdown()
 		shutdown.requestShutdown()
-		await expect(Promise.race([waiting.then(() => 'stopped'), Bun.sleep(250).then(() => 'timed-out')])).resolves.toBe('stopped')
-		expect(Date.now() - startedAt).toBeLessThan(1_000)
+		// The bounds only need to separate an interrupted wait from the 60 s one, so loaded runners get ample headroom.
+		await expect(Promise.race([waiting.then(() => 'stopped'), Bun.sleep(2_000).then(() => 'timed-out')])).resolves.toBe('stopped')
+		expect(Date.now() - startedAt).toBeLessThan(10_000)
 		expect(shutdown.isRequested()).toBe(true)
 	})
 

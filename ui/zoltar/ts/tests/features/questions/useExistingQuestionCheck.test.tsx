@@ -1,6 +1,7 @@
 /// <reference types='bun-types' />
 
 import { installDomTestLifecycle } from '@zoltar/ui-core-shared/tests/testUtils/domTestLifecycle.js'
+import { withFakeClock } from '@zoltar/ui-core-shared/tests/testUtils/fakeClock.js'
 import { createMarketDetails } from '@zoltar/ui-core-shared/tests/testUtils/marketFixtures.js'
 import { renderIntoDocument } from '@zoltar/ui-core-shared/tests/testUtils/renderIntoDocument.js'
 import { useExistingQuestionCheck, type ExistingQuestionCheck, type UseExistingQuestionCheckDependencies } from '@zoltar/ui-zoltar-shared/features/questions/hooks/useExistingQuestionCheck.js'
@@ -24,7 +25,18 @@ const validForm: MarketFormState = {
 	title: 'Will this happen?',
 }
 
-const waitForLookup = async () => await act(async () => await new Promise(resolve => setTimeout(resolve, 350)))
+const EXISTING_QUESTION_CHECK_DELAY_MILLISECONDS = 300
+
+// Runs `body` on a fake clock: the lookup is debounced, and the "never reads" checks must not depend on
+// how long a real sleep takes on a loaded runner. `waitForLookup` passes the debounce, then settles the read.
+const withLookupClock = async (body: (waitForLookup: () => Promise<void>) => Promise<void>) =>
+	await withFakeClock(
+		async clock =>
+			await body(async () => {
+				await clock.advance(EXISTING_QUESTION_CHECK_DELAY_MILLISECONDS)
+				await act(async () => {})
+			}),
+	)
 
 describe('useExistingQuestionCheck', () => {
 	let cleanupRendered: (() => Promise<void>) | undefined
@@ -48,40 +60,46 @@ describe('useExistingQuestionCheck', () => {
 	}
 
 	test('looks up the ID the valid draft would create and reports an existing question', async () => {
-		const parameters = createQuestionParameters(validForm)
-		const expectedQuestionId = getQuestionId(parameters.questionData, parameters.outcomeLabels)
-		const existing = createMarketDetails({ title: validForm.title })
-		const loadQuestion = mock(async (_questionId: bigint) => existing)
-		const check = await renderCheck(loadQuestion, { enabled: true, form: validForm })
-		expect(check.latest()).toEqual({ status: 'checking' })
-		await waitForLookup()
-		expect(loadQuestion).toHaveBeenCalledTimes(1)
-		expect(loadQuestion.mock.calls[0]?.[0]).toBe(expectedQuestionId)
-		expect(check.latest()).toEqual({ question: existing, status: 'existing' })
+		await withLookupClock(async waitForLookup => {
+			const parameters = createQuestionParameters(validForm)
+			const expectedQuestionId = getQuestionId(parameters.questionData, parameters.outcomeLabels)
+			const existing = createMarketDetails({ title: validForm.title })
+			const loadQuestion = mock(async (_questionId: bigint) => existing)
+			const check = await renderCheck(loadQuestion, { enabled: true, form: validForm })
+			expect(check.latest()).toEqual({ status: 'checking' })
+			await waitForLookup()
+			expect(loadQuestion).toHaveBeenCalledTimes(1)
+			expect(loadQuestion.mock.calls[0]?.[0]).toBe(expectedQuestionId)
+			expect(check.latest()).toEqual({ question: existing, status: 'existing' })
+		})
 	})
 
 	test('reports a new question as available and never reads for an invalid or disabled draft', async () => {
-		const loadQuestion = mock(async (_questionId: bigint) => createMarketDetails({ exists: false }))
-		const check = await renderCheck(loadQuestion, { enabled: true, form: { ...validForm, title: '' } })
-		await waitForLookup()
-		expect(check.latest()).toBeUndefined()
-		await check.rerender({ enabled: false, form: validForm })
-		await waitForLookup()
-		expect(check.latest()).toBeUndefined()
-		expect(loadQuestion).not.toHaveBeenCalled()
-		await check.rerender({ enabled: true, form: validForm })
-		await waitForLookup()
-		expect(check.latest()).toEqual({ status: 'available' })
+		await withLookupClock(async waitForLookup => {
+			const loadQuestion = mock(async (_questionId: bigint) => createMarketDetails({ exists: false }))
+			const check = await renderCheck(loadQuestion, { enabled: true, form: { ...validForm, title: '' } })
+			await waitForLookup()
+			expect(check.latest()).toBeUndefined()
+			await check.rerender({ enabled: false, form: validForm })
+			await waitForLookup()
+			expect(check.latest()).toBeUndefined()
+			expect(loadQuestion).not.toHaveBeenCalled()
+			await check.rerender({ enabled: true, form: validForm })
+			await waitForLookup()
+			expect(check.latest()).toEqual({ status: 'available' })
+		})
 	})
 
 	test('does not block creation when the lookup fails', async () => {
-		const check = await renderCheck(
-			mock(async () => {
-				throw Object.assign(new Error('rpc unavailable'), { name: 'HttpRequestError' })
-			}),
-			{ enabled: true, form: validForm },
-		)
-		await waitForLookup()
-		expect(check.latest()).toEqual({ status: 'unavailable' })
+		await withLookupClock(async waitForLookup => {
+			const check = await renderCheck(
+				mock(async () => {
+					throw Object.assign(new Error('rpc unavailable'), { name: 'HttpRequestError' })
+				}),
+				{ enabled: true, form: validForm },
+			)
+			await waitForLookup()
+			expect(check.latest()).toEqual({ status: 'unavailable' })
+		})
 	})
 })

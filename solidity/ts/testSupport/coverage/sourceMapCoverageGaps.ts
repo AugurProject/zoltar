@@ -1,12 +1,6 @@
-interface KnownSourceMapCoverageGapContext {
-	readonly maxPreviousLines: number
-	readonly linePattern: RegExp
-}
-
 export interface KnownSourceMapCoverageGapLineRule {
 	readonly currentSourceMatches: number
 	readonly linePattern: RegExp
-	readonly precededBy?: KnownSourceMapCoverageGapContext
 }
 
 interface KnownSourceMapCoverageGapFileRule {
@@ -14,35 +8,17 @@ interface KnownSourceMapCoverageGapFileRule {
 	readonly lineRules: readonly KnownSourceMapCoverageGapLineRule[]
 }
 
-// Source-map ranges with adjacent executed PCs but no traceable PC for the line itself.
-export const knownSourceMapCoverageGaps = [
+/**
+ * Lines in imported compatibility contracts that the repository must not modify and that no input can execute.
+ * First-party dead code is deleted instead; only these contracts may be listed here, each with its proof.
+ */
+export const provenUnreachableImportedLines = [
 	{
-		sourcePath: 'solidity/contracts/statoblast/tokens/ERC1155.sol',
-		lineRules: [
-			{ currentSourceMatches: 1, linePattern: /^return\s+[A-Za-z_][A-Za-z0-9_]*;$/ },
-			{ currentSourceMatches: 1, linePattern: /^_transferFrom\s*\(\s*[^,]+,\s*[^,]+,\s*[^,]+,\s*[^,]+,\s*''\s*\);$/ },
-		],
-	},
-	{
-		sourcePath: 'solidity/contracts/statoblast/EscalationGameSettlement.sol',
-		lineRules: [
-			{
-				currentSourceMatches: 2,
-				linePattern: /^require\s*\(\s*[A-Za-z_][A-Za-z0-9_]*\s*!=\s*BinaryOutcomes\.BinaryOutcome\.None,\s*'No outcome'\s*\);$/,
-				precededBy: {
-					maxPreviousLines: 8,
-					linePattern: /^(?:uint256\s+[A-Za-z_][A-Za-z0-9_]*Index,?|function\s+[A-Za-z_][A-Za-z0-9_]*\([^)]*uint256\s+[A-Za-z_][A-Za-z0-9_]*Index,)/,
-				},
-			},
-		],
-	},
-	{
-		sourcePath: 'solidity/contracts/statoblast/EscalationGameCarry.sol',
-		lineRules: [
-			{ currentSourceMatches: 1, linePattern: /^if\s*\([A-Za-z_][A-Za-z0-9_]*\s*!=\s*bytes32\(0\)\)\s*return\s+[A-Za-z_][A-Za-z0-9_]*;$/ },
-			{ currentSourceMatches: 1, linePattern: /^require\s*\(\s*[A-Za-z_][A-Za-z0-9_]*\.length\s*==\s*NULLIFIER_DEPTH,\s*'Bad nullifier length'\s*\);$/ },
-			{ currentSourceMatches: 1, linePattern: /^bytes32\s+[A-Za-z_][A-Za-z0-9_]*\s*=\s*_getCurrentNullifierRoot\s*\(\s*[A-Za-z_][A-Za-z0-9_]*\s*\);$/ },
-			{ currentSourceMatches: 1, linePattern: /^require\s*\(\s*[A-Za-z_][A-Za-z0-9_]*\s*==\s*[A-Za-z_][A-Za-z0-9_]*,\s*'Bad nullifier proof'\s*\);$/ },
-		],
+		sourcePath: 'solidity/contracts/statoblast/openOracle/OpenOracle.sol',
+		// A self-dispute that swaps token2 has newAmount2 * oldAmount1 > oldAmount2 * newAmount1. Every accepted
+		// escalation keeps newAmount1 >= oldAmount1 (the multiplier is at least 1x, the halt clamp exceeds the old
+		// amount, and the halted path adds one), so newAmount2 > oldAmount2 and newAmount2 + protocolFee never
+		// falls below oldAmount2. The refund branch for that case cannot run.
+		lineRules: [{ currentSourceMatches: 1, linePattern: /^tokenHolder\[disputer\]\[token2\]\s*\+=\s*oldAmount2\s*-\s*token2Needed;$/ }],
 	},
 ] satisfies readonly KnownSourceMapCoverageGapFileRule[]

@@ -64,8 +64,8 @@ describe('trading exact continuations', () => {
 			if (definitionId === 'trading.pair.initialize-shares') {
 				pair.status = 6
 				pair.totalSupply = '0'
-				pair.effectiveYesReserve = '0'
-				pair.effectiveNoReserve = '0'
+				pair.yesReserve = '0'
+				pair.noReserve = '0'
 			}
 			const original = requiredPlan(snapshot, definitionId)
 			const originalArgs = decodeFunctionData({ abi: twoWayConstantProductPairAbi, data: requiredAction(original).data }).args
@@ -133,7 +133,7 @@ describe('trading exact continuations', () => {
 		expect(decodeFunctionData({ abi: erc1155Abi, data: requiredAction(insufficientInventory).data }).args).toEqual([pair.address, false])
 
 		shares.yes = (10n ** 18n).toString()
-		pair.effectiveYesReserve = (10n ** 24n).toString()
+		pair.yesReserve = (10n ** 24n).toString()
 
 		const cleanup = exactContinuation(snapshot, original, confirmedStepId)
 		if (cleanup === undefined) throw new Error('Missing exact-output cleanup')
@@ -228,8 +228,8 @@ describe('trading exact continuations', () => {
 			if (definitionId === 'trading.pair.initialize-shares') {
 				pair.status = 6
 				pair.totalSupply = '0'
-				pair.effectiveYesReserve = '0'
-				pair.effectiveNoReserve = '0'
+				pair.yesReserve = '0'
+				pair.noReserve = '0'
 			}
 			const original = requiredPlan(snapshot, definitionId)
 			const shareAmount = requiredBigint(decodeFunctionData({ abi: twoWayConstantProductPairAbi, data: requiredAction(original).data }).args[0], `${definitionId} share amount`)

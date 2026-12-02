@@ -36,10 +36,10 @@ describe('audit: collateral repair auction equal-limit bids fill in submission o
 	const startEngine = async () => {
 		const engine = await deployContract(client, encodeDeployData({ abi: engineArtifact.abi, bytecode: `0x${engineArtifact.evm.bytecode.object}`, args: [controller, token] }))
 		const now = (await client.getBlock()).timestamp
-		await writeContractAndWait(client, () => client.writeContract({ abi: engineArtifact.abi, address: engine, functionName: 'startRepairAuction', args: [now, now + 1_000n, LOT, TARGET, TARGET * FLOOR * 10n, GRID, controller] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: engineArtifact.abi, address: engine, functionName: 'startRepairAuction', args: [now + 1_000n, LOT, TARGET, TARGET * FLOOR * 10n, GRID] }))
 		const bid = async (bidder: Address, lots: bigint) => {
 			await writeContractAndWait(client, () => client.writeContract({ abi: tokenArtifact.abi, address: token, functionName: 'mint', args: [engine, lots * LOT] }))
-			await writeContractAndWait(client, () => client.writeContract({ abi: engineArtifact.abi, address: engine, functionName: 'submitBid', args: [bidder, bidder, 12_000n, lots, FLOOR] }))
+			await writeContractAndWait(client, () => client.writeContract({ abi: engineArtifact.abi, address: engine, functionName: 'submitBid', args: [bidder, lots, FLOOR] }))
 			return await client.readContract({ abi: engineArtifact.abi, address: engine, functionName: 'bidCount' })
 		}
 		const finalize = async () => {
@@ -63,7 +63,7 @@ describe('audit: collateral repair auction equal-limit bids fill in submission o
 		const { engine, bid, finalize, filled } = await startEngine()
 		const first = await bid(honest, TARGET)
 		await writeContractAndWait(client, () => client.writeContract({ abi: tokenArtifact.abi, address: token, functionName: 'mint', args: [engine, 10_000n * LOT] }))
-		await expect(client.simulateContract({ abi: engineArtifact.abi, address: engine, functionName: 'submitBid', args: [attacker, attacker, 12_000n, 10_000n, FLOOR] })).rejects.toThrow('Better bids already exclude this bid')
+		await expect(client.simulateContract({ abi: engineArtifact.abi, address: engine, functionName: 'submitBid', args: [attacker, 10_000n, FLOOR] })).rejects.toThrow('Better bids already exclude this bid')
 		await finalize()
 		expect(await filled(first)).toBe(TARGET)
 	})

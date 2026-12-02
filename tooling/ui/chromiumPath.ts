@@ -84,12 +84,15 @@ const probeChromiumTestLock = async (port: number): Promise<'released' | 'zoltar
 		})
 	})
 
-const acquireChromiumTestLock = async (port: number): Promise<Server> => {
+const acquireChromiumTestLock = async (port: number, onLockHeld: (attempt: number) => void): Promise<Server> => {
 	const deadline = Date.now() + CHROMIUM_TEST_LOCK_TIMEOUT_MS
+	let attempt = 0
 	while (Date.now() < deadline) {
 		const server = await listenForChromiumTestLock(port)
 		if (server !== undefined) return server
 		if ((await probeChromiumTestLock(port)) === 'released') continue
+		attempt += 1
+		onLockHeld(attempt)
 		await sleep(100)
 	}
 	throw new Error(`Timed out waiting ${CHROMIUM_TEST_LOCK_TIMEOUT_MS.toString()}ms for the shared Chromium test lock.`)
@@ -97,8 +100,9 @@ const acquireChromiumTestLock = async (port: number): Promise<Server> => {
 
 const closeServer = async (server: Server): Promise<void> => await new Promise((resolve, reject) => server.close(error => (error === undefined ? resolve() : reject(error))))
 
-export const withChromiumTestLock = async <TValue>(run: () => Promise<TValue>, { port = CHROMIUM_TEST_LOCK_PORT }: { readonly port?: number } = {}): Promise<TValue> => {
-	const server = await acquireChromiumTestLock(port)
+/** `onLockHeld` reports each retry while another owner holds the lock, so a caller can observe the wait. */
+export const withChromiumTestLock = async <TValue>(run: () => Promise<TValue>, { onLockHeld = () => undefined, port = CHROMIUM_TEST_LOCK_PORT }: { readonly onLockHeld?: (attempt: number) => void; readonly port?: number } = {}): Promise<TValue> => {
+	const server = await acquireChromiumTestLock(port, onLockHeld)
 	try {
 		return await run()
 	} finally {

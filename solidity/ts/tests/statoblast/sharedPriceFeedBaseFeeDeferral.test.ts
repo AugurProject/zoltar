@@ -9,7 +9,7 @@ import {
 } from '../../types/contractArtifact'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { approveToken } from '../../testSupport/simulator/utils/utilities'
-import { openOracleSettleWithGasPrice, wrapWeth } from '../../testSupport/simulator/utils/contracts/statoblast'
+import { getPendingReportId, getRequestPriceCostAttoEth, openOracleSettle, openOracleSettleWithGasPrice, requestPriceWithValue, wrapWeth } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 
 const batchAbi = parseAbi(['function requestSecurityPoolPriceWithOperations(uint256 price,uint256 weth,uint256 bounty,(uint32 gasLimit,uint256 minimumPrice,uint256 maximumPrice,uint48 deadline,(uint32 gasLimit,bytes data)[] operations) batch) payable returns(uint256)'])
@@ -190,5 +190,30 @@ describe('Statoblast: shared price feed defers settlements above the report base
 		expect(await freeAttoRep(sponsor.account.address)).toBe(3_000n * unit)
 		await setNextBlockBaseFee(1n * attoEthPerNanoEth)
 		await expect(sponsor.writeContract({ ...feed, functionName: 'recoverReport', args: [report], gasPrice: 2n * attoEthPerNanoEth, gas: 5_000_000n })).rejects.toThrow('No report to recover')
+	})
+
+	test('an older report settled after a newer canonical price is rejected yet still runs its sponsor operations', async () => {
+		const { sponsor, settler, feed, escrow, report, ceiling } = await sponsorReportWithWithdrawal()
+		await fixture.base.mockWindow.advanceTime(10n)
+		await setNextBlockBaseFee(0n)
+		await requestPriceWithValue(settler, feed.address, await getRequestPriceCostAttoEth(settler, feed.address), unit)
+		const newerReport = await getPendingReportId(settler, feed.address)
+		expect(newerReport).not.toBe(report)
+		await fixture.base.mockWindow.advanceTime(481n)
+		await openOracleSettle(settler, newerReport)
+		expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [newerReport] })).toBe(REPORT_ACCEPTED)
+		const lastPrice = await sponsor.readContract({ ...feed, functionName: 'lastPrice' })
+		const liquidationPrice = await sponsor.readContract({ ...feed, functionName: 'liquidationPrice' })
+		expect(liquidationPrice).toBeLessThan(lastPrice)
+		expect(liquidationPrice).toBeGreaterThan(0n)
+		expect(await sponsor.readContract({ ...feed, functionName: 'conservativePrice' })).toBeGreaterThan(lastPrice)
+		await setNextBlockBaseFee(ceiling)
+		const receipt = await settler.waitForTransactionReceipt({ hash: await openOracleSettleWithGasPrice(settler, report, ceiling) })
+
+		// The older observation grants no price authority, but the fresh canonical price still satisfies the sponsor's signed bounds.
+		expect(feedEvents(receipt.logs, feed.address)).toEqual(['PriceReportRejected(Report timestamp not newer)', 'ReportOperationAttempted(success=true)'])
+		expect(reportCompletedOutcomes(receipt.logs, escrow)).toEqual([{ reportId: report, priceFeed: feed.address, outcome: REPORT_REJECTED }])
+		expect(await sponsor.readContract({ ...feed, functionName: 'lastPrice' })).toBe(lastPrice)
+		expect(await freeAttoRep(sponsor.account.address)).toBe(2_999n * unit)
 	})
 })

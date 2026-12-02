@@ -14,6 +14,8 @@ export type WorkflowRecoveryFixture = {
 	configurationRevision: string
 	/** Extra saved public RPCs, so a step can change the saved endpoint set under an unsaved RPC draft. */
 	additionalPublicRpcUrls: string[]
+	/** Configuration reads the controller has answered, so a step can wait for a refresh that observed its change. */
+	configurationRequests: number
 	readonly connectivityMutations: unknown[]
 	delayNextConnectivityMutation: boolean
 	executeMode: boolean
@@ -54,6 +56,7 @@ export function startWorkflowRecoveryDashboard(): WorkflowRecoveryServer {
 	if (firstScenario === undefined) throw new Error('Recovery scenarios are required')
 	const fixture: WorkflowRecoveryFixture = {
 		additionalPublicRpcUrls: [],
+		configurationRequests: 0,
 		configurationRevision: 'fixture-1',
 		connectivityMutations: [],
 		delayNextConnectivityMutation: true,
@@ -69,31 +72,34 @@ export function startWorkflowRecoveryDashboard(): WorkflowRecoveryServer {
 		submissionConfigured: true,
 	}
 	const dashboard = startDashboardServer(0, {
-		getConfiguration: () => ({
-			hasSigner: true,
-			revision: fixture.configurationRevision,
-			settings: {
-				connectivity: {
-					publicRpcUrls: [`https://submit.example/?token=${rpcSecret}`, ...fixture.additionalPublicRpcUrls],
-					quorumRpcUrls: ['https://read-two.example/?api_key=private', 'https://read-three.example/private'],
-					readRpcUrl: `https://operator:${rpcSecret}@read-one.example/private`,
-					rpcQuorum: 2,
+		getConfiguration: () => {
+			fixture.configurationRequests += 1
+			return {
+				hasSigner: true,
+				revision: fixture.configurationRevision,
+				settings: {
+					connectivity: {
+						publicRpcUrls: [`https://submit.example/?token=${rpcSecret}`, ...fixture.additionalPublicRpcUrls],
+						quorumRpcUrls: ['https://read-two.example/?api_key=private', 'https://read-three.example/private'],
+						readRpcUrl: `https://operator:${rpcSecret}@read-one.example/private`,
+						rpcQuorum: 2,
+					},
+					network: { chainId: 11_155_111, explorerUrl, name: 'sepolia' },
+					paused: Reflect.get(fixture.initialDashboardState, 'paused') === true,
+					runtime: { execute: fixture.executeMode },
+					submission: fixture.submissionConfigured
+						? {
+								minimumBundleRelaySuccesses: 2,
+								mode: 'private',
+								relayUrls: [`https://relay-one.example/private?token=${rpcSecret}`, 'https://relay-two.example/private', 'https://relay-three.example/private'],
+							}
+						: undefined,
+					scheduler: { maximumDelaySeconds: 3_600, minimumDelaySeconds: 60 },
+					strategy: dashboardFixtureStrategy(fixture.selectableOperationAllowlist),
 				},
-				network: { chainId: 11_155_111, explorerUrl, name: 'sepolia' },
-				paused: Reflect.get(fixture.initialDashboardState, 'paused') === true,
-				runtime: { execute: fixture.executeMode },
-				submission: fixture.submissionConfigured
-					? {
-							minimumBundleRelaySuccesses: 2,
-							mode: 'private',
-							relayUrls: [`https://relay-one.example/private?token=${rpcSecret}`, 'https://relay-two.example/private', 'https://relay-three.example/private'],
-						}
-					: undefined,
-				scheduler: { maximumDelaySeconds: 3_600, minimumDelaySeconds: 60 },
-				strategy: dashboardFixtureStrategy(fixture.selectableOperationAllowlist),
-			},
-			signerAddress: walletAddress,
-		}),
+				signerAddress: walletAddress,
+			}
+		},
 		getState: async () => {
 			fixture.stateRequests += 1
 			if (fixture.failNextStateRead) {
@@ -114,7 +120,8 @@ export function startWorkflowRecoveryDashboard(): WorkflowRecoveryServer {
 			fixture.connectivityMutations.push(value)
 			if (fixture.delayNextConnectivityMutation) {
 				fixture.delayNextConnectivityMutation = false
-				await Bun.sleep(5_250)
+				// Outlasts the ordinary mutation timeout, which the settings step lowers to 1 s with `mutationTimeoutMs`; connectivity has its own longer one.
+				await Bun.sleep(1_250)
 			}
 		},
 		setObligation: () => {},

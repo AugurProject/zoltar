@@ -234,7 +234,7 @@
 					</li>
 					<li id="assumption-a20" value="20">
 						<h3><span class="assumption-id">A20</span> Canonical chain data and proof construction remain available</h3>
-						<p>Participants can obtain canonical history through the required snapshot and reconstruct the outcome root for an inherited claim. Standalone games also need a nullifier proof. Canonical games use a consumed-deposit check.</p>
+						<p>Participants can obtain canonical history through the required snapshot and reconstruct the outcome root for an inherited claim. Each game rejects a deposit identity it has already consumed.</p>
 						<p class="assumption-failure"><strong>Failure boundary:</strong> A valid dispute, settlement, migration, or inherited claim can become practically unavailable even while its contract entrypoint remains live.</p>
 						<p class="assumption-links"><a href="../how-to/monitor-security-assumptions.html#check-deployment">Monitoring checks</a>. Mechanics: <a href="https://github.com/AugurProject/zoltar/blob/main/augurScan/STATE_MODEL.md">indexer replay and canonicality</a>, <a href="../reference/merkle-mountain-range.html#proofs">carry proofs</a>, and <a href="#security-review-orientation">operator orientation</a>.</p>
 					</li>
@@ -249,9 +249,9 @@
 						<h3><span class="assumption-id">A21</span> REP and selected collateral obey the required accounting model</h3>
 						<p>The accounting assumptions depend on the asset and the path using it.</p>
 						<ul>
-							<li><strong>Genesis REP.</strong> The theoretical supply is accurate and stays within the <a href="./contracts/zoltar.html">pre-fork gross supply bounds</a>. Transfers deliver the requested 18-decimal units, and the burn sink remains inaccessible. Sepolia uses the reviewed genesis token once its deployment is verified under <a href="#assumption-a23">A23</a>.</li>
+							<li><strong>Genesis REP.</strong> The theoretical supply is accurate and stays within the <a href="./contracts/zoltar.html">pre-fork gross supply bounds</a>. Transfers deliver the requested 18-decimal units, and the burn address remains inaccessible. Sepolia uses the reviewed genesis token once its deployment is verified under <a href="#assumption-a23">A23</a>.</li>
 							<li><strong>Child REP.</strong> Canonical children use the reviewed <code>ReputationToken</code> implementation.</li>
-							<li><strong>Selected collateral.</strong> Transfers deliver exactly the raw units requested. The token supports the integration’s return-value and allowance conventions, including nonzero allowance changes where required. Rebases, fees, unexpected callbacks, blacklisting, pauses or unauthorized minting can break accounting or block delivery. Pools reject their deployment’s canonical REP as collateral.</li>
+							<li><strong>Selected collateral.</strong> Transfers deliver exactly the raw units requested. The token supports the integration’s return-value and allowance conventions, including nonzero allowance changes where required. Rebases, fees, unexpected callbacks, blacklisting, pauses or unauthorized minting can break accounting or block delivery. This includes transfers to the burn address. A token that refuses them leaves queued collateral burns pending, and because a repair auction burns its surplus as it finalizes, it can also stop that fork branch from activating. Pools reject their deployment’s canonical REP as collateral.</li>
 							<li><strong>WETH collateral.</strong> Holders can redeem WETH for ETH at parity. The Sepolia deployment checks the published WETH runtime hash.</li>
 						</ul>
 						<p class="assumption-failure"><strong>Failure boundary:</strong> Origin question ledger, genesis-fork, or oracle accounting can overstate balances, backing, burned supply, or collateral value.</p>

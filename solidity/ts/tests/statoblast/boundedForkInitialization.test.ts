@@ -87,7 +87,7 @@ describe('Statoblast: bounded fork initialization', () => {
 		// Exercise the largest fixed-width carry representation, independent of the
 		// number of historical questions, deposits and prior native forks.
 		for (const outcome of outcomes) {
-			const outcomeSlot = 8n + 76n * BigInt(outcome)
+			const outcomeSlot = 8n + 74n * BigInt(outcome)
 			stateDiff[formatStorageSlot(outcomeSlot + 4n)] = leafCount
 			for (let peak = 0; peak < 64; peak++) stateDiff[formatStorageSlot(outcomeSlot + 5n + BigInt(peak))] = BigInt(keccak256(formatStorageSlot(BigInt(1 + outcome * 64 + peak))))
 		}
@@ -137,9 +137,9 @@ describe('Statoblast: bounded fork initialization', () => {
 		const indexFactoryCaller = createWriteClient(base.mockWindow, BigInt(indexDeployer))
 		const streamsFactoryCaller = createWriteClient(base.mockWindow, BigInt(streamsDeployer))
 		const branchBlock = await owner().getBlock({ blockNumber: (await owner().waitForTransactionReceipt({ hash: branchHash })).blockNumber })
-		const streamArgs = [branchBlock.timestamp, await owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'rewardVestingSeconds' })] as const
-		expect(await owner().readContract({ ...streams, functionName: 'releasedThrough' })).toBe(streamArgs[0])
-		expect(await owner().readContract({ ...streams, functionName: 'rewardDuration' })).toBe(streamArgs[1])
+		const streamArgs = [await owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'rewardVestingSeconds' })] as const
+		expect(await owner().readContract({ ...streams, functionName: 'releasedThrough' })).toBe(branchBlock.timestamp)
+		expect(await owner().readContract({ ...streams, functionName: 'rewardDuration' })).toBe(streamArgs[0])
 		expect(await owner().readContract({ ...index, functionName: 'nextBatch' })).toBe(2n)
 		for (const [address, implementation] of [
 			[index.address, indexImplementation],
@@ -151,10 +151,8 @@ describe('Statoblast: bounded fork initialization', () => {
 			await expect(other().call({ to: address, value: 1n, gas: 23_300n })).rejects.toThrow()
 		}
 		await expect(other().simulateContract({ ...index, functionName: 'initialize' })).rejects.toThrow('Only commitment deployer')
-		await expect(indexFactoryCaller.simulateContract({ ...index, functionName: 'initialize' })).rejects.toThrow('Commitment index already initialized')
 		await expect(indexFactoryCaller.simulateContract({ ...index, address: indexImplementation, functionName: 'initialize' })).rejects.toThrow('Capital module requires a clone')
 		await expect(other().simulateContract({ ...streams, functionName: 'initialize', args: streamArgs })).rejects.toThrow('Only fee streams deployer')
-		await expect(streamsFactoryCaller.simulateContract({ ...streams, functionName: 'initialize', args: streamArgs })).rejects.toThrow('Fee streams already initialized')
 		await expect(streamsFactoryCaller.simulateContract({ ...streams, address: streamsImplementation, functionName: 'initialize', args: streamArgs })).rejects.toThrow('Capital module requires a clone')
 
 		await checkGas(await initiateQuestionLedgerFork(owner(), parent), 'question fork initiation')
@@ -238,7 +236,7 @@ describe('Statoblast: bounded fork initialization', () => {
 		await base.mockWindow.setTime(forkTime + 56n * DAY + 1n)
 		const startHash = await writeContractAndWait(other(), () => other().writeContract({ ...coordinator, functionName: 'startBranch', args: [source, BigInt(QuestionOutcome.No)], gas: 4_000_000n }))
 		expect(await nativeToken(no)).toBe(getRepTokenAddress(no))
-		expect((await owner().readContract({ ...coordinator, functionName: 'branches', args: [no] })).slice(6)).toEqual([true, true, false])
+		expect((await owner().readContract({ ...coordinator, functionName: 'branches', args: [no] })).slice(6, 9)).toEqual([true, true, false])
 		if (process.env['REPORT_BOUNDED_FORK_GAS'] === '1') console.log('Fresh branch entrypoint gas', { choose: (await owner().getTransactionReceipt({ hash: choiceHash })).gasUsed, startBranch: (await owner().getTransactionReceipt({ hash: startHash })).gasUsed })
 	})
 })

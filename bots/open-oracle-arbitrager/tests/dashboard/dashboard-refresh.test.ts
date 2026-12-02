@@ -172,7 +172,7 @@ test('keeps all mutations locked and ignores deferred old-chain responses until 
 	if (dashboardOutput === undefined) throw new Error('Dashboard fixture build returned no output')
 	page.evaluate(await dashboardOutput.text())
 	await page.waitUntilComplete()
-	await Bun.sleep(100)
+	for (let attempt = 0; attempt < 500 && !element(window, 'settings-chain-scope', window.HTMLElement).textContent.includes('Ethereum mainnet'); attempt++) await Bun.sleep(10)
 	const initialConfigurationStatus = element(window, 'configuration-status', window.HTMLElement).textContent
 	if (!element(window, 'settings-chain-scope', window.HTMLElement).textContent.includes('Ethereum mainnet')) throw new Error(`Initial configuration did not load: ${initialConfigurationStatus}`)
 	expect(element(window, 'settings-chain-scope', window.HTMLElement).textContent).toContain('Ethereum mainnet')

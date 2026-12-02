@@ -19,10 +19,8 @@ export async function demoAddressSecurityPoolRoute(env: DemoEnvironment, path: s
 	const lpCursor = request.searchParams.get('lpCursor')
 	const forkCursor = request.searchParams.get('forkCursor')
 	const reportCursor = request.searchParams.get('reportCursor')
-	const refundCursor = request.searchParams.get('refundCursor')
 	const positionCursor = request.searchParams.get('positionCursor')
-	const continuationRequested = [lpCursor, forkCursor, reportCursor, refundCursor, positionCursor].some(cursor => cursor !== null)
-	if (continuationRequested && context.pageUrl.searchParams.get('securityPoolAppendDelay') === '1') await new Promise(resolve => setTimeout(resolve, 2_500))
+	const continuationRequested = [lpCursor, forkCursor, reportCursor, positionCursor].some(cursor => cursor !== null)
 	if (continuationRequested && context.pageUrl.searchParams.get('securityPoolAppendError') === '1' && !counters.securityPoolAppendErrorConsumed) {
 		counters.securityPoolAppendErrorConsumed = true
 		throw new Error('Additional account evidence could not be loaded')
@@ -72,7 +70,6 @@ export async function demoAddressSecurityPoolRoute(env: DemoEnvironment, path: s
 				truncated: false,
 				basis: 'Canonical indexed transfers',
 			},
-			pending_refunds: [{ auction_address: refundCursor === null ? demoAddress('8') : demoAddress('b8'), pending_atto_eth: refundCursor === null ? '100001' : '200002', collateral: { address: demoAddress('c0'), symbol: 'USDC', decimals: 6 } }],
 			...(claimsTruncated
 				? {
 						escalation_claims_truncated: true,
@@ -101,7 +98,6 @@ export async function demoAddressSecurityPoolRoute(env: DemoEnvironment, path: s
 			fork_participation: forkParticipation,
 			report_participation: reportParticipation,
 			securityPoolPagination: {
-				refunds: { total: more ? 2 : 1, limit: 100, offset: refundCursor === null ? 0 : 1, hasMore: more && refundCursor === null, ...(more && refundCursor === null ? { nextCursor: 'demo-refund-older' } : {}) },
 				positions: { total: more ? 2 : 1, limit: 100, offset: positionCursor === null ? 0 : 1, hasMore: more && positionCursor === null, ...(more && positionCursor === null ? { nextCursor: 'demo-position-older' } : {}) },
 				lp: {
 					total: more ? 2 : 1,
@@ -138,14 +134,10 @@ export async function demoAddressTransactionsRoute(env: DemoEnvironment, path: s
 	const cursor = request.searchParams.get('cursor')
 	counters.transactionRequests++
 	window.__demoTransactionRequests = counters.transactionRequests
-	if (context.pageUrl.searchParams.get('transactionAppendDelay') === '1' && cursor !== null) await new Promise(resolve => setTimeout(resolve, 1_500))
 	if (context.pageUrl.searchParams.get('transactionAppendErrorOnce') === '1' && cursor !== null && !counters.transactionAppendErrorConsumed) {
 		counters.transactionAppendErrorConsumed = true
 		throw new Error('The next transaction page could not be read')
 	}
-	if ((context.pageUrl.searchParams.get('transactionLiveRefreshDelay') === '1' || context.pageUrl.searchParams.get('transactionLiveRefreshDelayLong') === '1') && !context.canonicalRefreshRequired && cursor === null && counters.transactionRequests > 1)
-		await new Promise(resolve => setTimeout(resolve, context.pageUrl.searchParams.get('transactionLiveRefreshDelayLong') === '1' ? 3_500 : 800))
-	if (context.pageUrl.searchParams.get('transactionRestoreDelay') === '1' && context.canonicalRefreshRequired && cursor === null && counters.transactionRequests > 1) await new Promise(resolve => setTimeout(resolve, 800))
 	if (context.pageUrl.searchParams.get('transactionRestoreErrorOnce') === '1' && cursor === null && counters.transactionRequests > 1 && !counters.transactionRestoreErrorConsumed) {
 		counters.transactionRestoreErrorConsumed = true
 		throw new Error('The account transactions could not be restored')
@@ -287,7 +279,6 @@ export async function demoRichListRoute(env: DemoEnvironment, path: string): Pro
 	const address = request.searchParams.get('address')?.toLowerCase()
 	const offset = Number(request.searchParams.get('offset') ?? 0)
 	const limit = Number(request.searchParams.get('limit') ?? 50)
-	if (context.pageUrl.searchParams.get('richAppendDelay') === '1' && offset > 0) await new Promise(resolve => setTimeout(resolve, 1_500))
 	const filtered = demoRichList.filter(item => (!chainId || item.chain_id === chainId) && (!address || item.address.toLowerCase() === address) && !(counters.reorgObserved && context.pageUrl.searchParams.get('evictAccountOnReorg') === '1' && item.address.toLowerCase() === counters.evictedAddress))
 	const paginationDemo = context.pageUrl.searchParams.get('richPaginationDemo')
 	const largePagination = paginationDemo === 'large'

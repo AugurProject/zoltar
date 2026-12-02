@@ -11,19 +11,16 @@ import { EscalationGame } from '../EscalationGame.sol';
 import { EscalationGameProofVerifier } from '../EscalationGameProofVerifier.sol';
 import { BinaryOutcomes } from '../BinaryOutcomes.sol';
 import { EscalationGameDepositDelegate } from '../EscalationGameDepositDelegate.sol';
-import { CreationCodeStorage } from '../CreationCodeStorage.sol';
-import { Create2Deployment } from './Create2Deployment.sol';
+import { CreationCodeDeployer, CreationCodeStorage } from '../CreationCodeStorage.sol';
 
-contract EscalationGameFactory {
+/// @dev The base constructor stores the game creation code at nonces 1 and 2; the proof verifier is nonce 3.
+contract EscalationGameFactory is CreationCodeDeployer {
 	EscalationGameProofVerifier public immutable proofVerifier;
 	EscalationGameDepositDelegate public immutable depositDelegate;
-	address private immutable escalationGameCreationCodePartOne;
-	address private immutable escalationGameCreationCodePartTwo;
 
-	constructor(EscalationGameDepositDelegate _depositDelegate) {
+	constructor(EscalationGameDepositDelegate _depositDelegate) CreationCodeDeployer(type(EscalationGame).creationCode) {
 		require(address(_depositDelegate).code.length > 0, 'Deposit delegate');
 		proofVerifier = new EscalationGameProofVerifier();
-		(escalationGameCreationCodePartOne, escalationGameCreationCodePartTwo) = CreationCodeStorage.store(type(EscalationGame).creationCode);
 		// Stateless delegate code is shared by every game; game storage stays isolated through delegatecall.
 		depositDelegate = _depositDelegate;
 	}
@@ -44,7 +41,8 @@ contract EscalationGameFactory {
 		address securityPool = EscalationGameRepCustody.securityPool(address(child));
 		require(securityPool != address(0), 'Reporter security pool required');
 		{
-			(SecurityPoolReporterLedger.Question memory state, ) = SecurityPoolReporterLedger(ISecurityPoolNative(securityPool).reporterLedger(child.universeId())).question(child.universeId(), child.questionId());
+			uint248 universeId = child.universeId();
+			(SecurityPoolReporterLedger.Question memory state, ) = SecurityPoolReporterLedger(ISecurityPoolNative(securityPool).reporterLedger(universeId)).question(universeId, child.questionId());
 			winnerHaircutPaidByFork = state.winnerHaircutPaidByFork;
 			forkCarryInitialBackingAttoRep = state.balanceAttoRep;
 		}
@@ -72,9 +70,7 @@ contract EscalationGameFactory {
 		// A reused game may be unstarted (prepared) or already started; start and startFromFork accept only this
 		// factory, and the game refuses any second start, so reuse can never restart or re-parameterize a game.
 		if (prepared.code.length != 0) return EscalationGame(prepared);
-		address deployed = Create2Deployment.deploy(initCode, 0);
-		require(deployed != address(0x0), 'Escalation game deployment failed');
-		return EscalationGame(deployed);
+		return EscalationGame(CreationCodeStorage.deploy2(initCode, 0));
 	}
 
 	function _create2Address(bytes memory initCode) private view returns (address) {
@@ -82,10 +78,6 @@ contract EscalationGameFactory {
 	}
 
 	function _escalationGameInitCode(IQuestionLedger questionLedger) private view returns (bytes memory) {
-		bytes memory creationCode = CreationCodeStorage.load(escalationGameCreationCodePartOne, escalationGameCreationCodePartTwo);
-		// Code storage is cheaper to deploy and read than one storage slot per 32-byte
-		// word, while two fixed parts keep each carrier below EIP-170.
-		return
-			abi.encodePacked(creationCode, abi.encode(questionLedger, questionLedger.repToken(), proofVerifier, depositDelegate));
+		return _initCode(abi.encode(questionLedger, questionLedger.repToken(), proofVerifier, depositDelegate));
 	}
 }

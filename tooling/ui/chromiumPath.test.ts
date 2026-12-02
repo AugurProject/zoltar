@@ -72,13 +72,15 @@ test('Chromium test lock serializes competing owners and releases after failure'
 	while (!firstOwnerAcquired) await Bun.sleep(1)
 
 	let secondOwnerAcquired = false
+	let secondOwnerRetries = 0
 	const secondOwner = withChromiumTestLock(
 		async () => {
 			secondOwnerAcquired = true
 		},
-		{ port },
+		{ onLockHeld: attempt => (secondOwnerRetries = attempt), port },
 	)
-	await Bun.sleep(2_100)
+	// Several retries that each found the lock held prove the second owner is blocked, without a fixed wait.
+	while (secondOwnerRetries < 3) await Bun.sleep(10)
 	expect(secondOwnerAcquired).toBe(false)
 	if (releaseFirstOwner === undefined) throw new Error('Expected first Chromium lock owner release callback')
 	releaseFirstOwner()

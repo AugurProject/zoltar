@@ -419,15 +419,17 @@ describe('Statoblast: exact shared commitment and retirement index', () => {
 		await validate()
 	})
 
-	test('targeted service rejects active positions and leaves underfunded demand untouched', async () => {
+	test('targeted service leaves active positions and underfunded demand untouched', async () => {
 		const id = await create(100n, 10n, 20n)
-		await expect(retirePosition(id, 20n, 0n)).rejects.toThrow('Position is not retiring')
+		await retirePosition(id, 20n, 0n)
+		expect(await account(id)).toMatchObject({ batch: 0n, commitment: 10n, rep: 100n, remainingCommitment: 0n, releasedRep: 0n })
 		await requestPartial(id, 6n)
 		await retirePosition(id, 20n, 11n)
 		expect(await account(id)).toMatchObject({ commitment: 10n, remainingCommitment: 6n })
 		await retirePosition(id, 20n, 6n)
 		expect(await account(id)).toMatchObject({ batch: 0n, commitment: 6n, remainingCommitment: 0n })
-		await expect(retirePosition(id, 20n, 0n)).rejects.toThrow('Position is not retiring')
+		await retirePosition(id, 20n, 0n)
+		expect(await account(id)).toMatchObject({ batch: 0n, commitment: 6n, remainingCommitment: 0n })
 		await validate()
 	})
 
@@ -857,6 +859,20 @@ describe('Statoblast: exact shared commitment and retirement index', () => {
 		await cure(exit, 0n)
 		expect((await account(exit)).commitment).toBe(50n * unit)
 		await expect(cure(exit, 50n * unit)).rejects.toThrow('Position is not live')
+	})
+
+	test('a cure removes a position with no REP backing entirely and frees no REP', async () => {
+		const unit = 10n ** 18n
+		const unbacked = await create(0n, 40n * unit, unit)
+		const backed = await create(105n * unit, 100n * unit, unit)
+		const args = [unbacked, 2n * unit, 10_500n, 10n * unit, 0n, 0n, false] as const
+		const { result } = await client.simulateContract({ abi: artifact.abi, address, functionName: 'cure', args, account: harness })
+		expect(result).toMatchObject({ removed: 40n * unit, freedRep: 0n })
+		await writeContractAndWait(client, () => client.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'cure', args }))
+		expect(await account(unbacked)).toMatchObject({ rep: 0n, commitment: 0n })
+		expect(await account(backed)).toMatchObject({ rep: 105n * unit, commitment: 100n * unit })
+		expect(await totals()).toEqual([105n * unit, 100n * unit])
+		await validate()
 	})
 
 	test('cohort moves and partial takeovers retain source distress while retired positions have no clock', async () => {

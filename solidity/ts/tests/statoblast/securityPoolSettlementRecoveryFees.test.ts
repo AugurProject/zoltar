@@ -5,6 +5,7 @@ import { useIsolatedAnvilNode } from '../../testSupport/simulator/useIsolatedAnv
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
 import { setupTestAccounts } from '../../testSupport/simulator/utils/utilities'
+import { createBookWithFees, createChildBookWithSourceFees } from './settlementBookFees'
 
 // #1319: a fork child gives each inherited question a share of newly surrendered recovery REP
 // in proportion to its claim units at the fork. Holding fees the child charges before the
@@ -26,13 +27,13 @@ describe('Statoblast: child holding fees preserve inherited recovery REP', () =>
 	let address: Address
 	const target = () => ({ abi: artifact.abi, address })
 	const send = (request: Parameters<WriteClient['writeContract']>[0]) => writeContractAndWait(client, () => client.writeContract(request))
-	const mint = (book: bigint, question: bigint, cash: bigint, at: bigint) => send({ ...target(), functionName: 'mint', args: [book, question, cash, 0n, Number(at)] })
+	const mint = (book: bigint, question: bigint, cash: bigint, at: bigint) => send({ ...target(), functionName: 'mintWithRecoveryRep', args: [book, question, cash, Number(at)] })
 	const stream = (book: bigint, question: bigint, rate: bigint, end: bigint, at: bigint) => send({ ...target(), functionName: 'replaceFeeStream', args: [book, question, rate, Number(end), Number(at)] })
 	const seal = (book: bigint, at: bigint) => send({ ...target(), functionName: 'sealForFork', args: [book, Number(at)] })
 	const freeze = (book: bigint, at: bigint) => send({ ...target(), functionName: 'freezeMatured', args: [book, Number(at)] })
 	const fundedChild = async (source: bigint, recovery: bigint) => {
 		const required = await client.readContract({ ...target(), functionName: 'requiredForkCash', args: [source] })
-		await send({ ...target(), functionName: 'createChildBook', args: [source, required, recovery] })
+		await createChildBookWithSourceFees(client, address, source, required, recovery)
 		const bookId = await client.readContract({ ...target(), functionName: 'lastBookId' })
 		expect(await client.readContract({ ...target(), functionName: 'isCashFunded', args: [bookId] })).toBe(true)
 		return bookId
@@ -42,7 +43,7 @@ describe('Statoblast: child holding fees preserve inherited recovery REP', () =>
 	const custody = (book: bigint) => client.readContract({ ...target(), functionName: 'recoveryRep', args: [book] })
 	const redeemAll = async (book: bigint, question: bigint, at: bigint) => {
 		const before = await custody(book)
-		await send({ ...target(), functionName: 'redeem', args: [book, question, await supply(book, question), 0n, Number(at)] })
+		await send({ ...target(), functionName: 'redeem', args: [book, question, await supply(book, question), Number(at)] })
 		return before - (await custody(book))
 	}
 
@@ -59,7 +60,7 @@ describe('Statoblast: child holding fees preserve inherited recovery REP', () =>
 
 	/** Book 1 holds two equal fee-bearing questions and forks into a funded child with new recovery REP. */
 	const forkTwoEqualQuestions = async (rate: bigint, end: bigint) => {
-		await send({ ...target(), functionName: 'createBook', args: [0] })
+		await createBookWithFees(client, address, 0)
 		for (const question of [1n, 2n]) {
 			await mint(1n, question, SHARES, 0n)
 			await stream(1n, question, rate, end, 0n)

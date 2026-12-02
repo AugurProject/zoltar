@@ -29,7 +29,7 @@ describe('Statoblast: central reporter custody', () => {
 
 	const createGame = async (question: bigint, universe = 0n) => {
 		const game = await deployContract(owner, encodeDeployData({ abi: harness.abi, bytecode: `0x${harness.evm.bytecode.object}`, args: [getZoltarAddress(), ledger, universe, question] }))
-		await rootCall(encodeFunctionData({ abi: artifact.abi, functionName: 'registerGame', args: [question, game] }))
+		await rootCall(encodeFunctionData({ abi: artifact.abi, functionName: 'registerGame', args: [universe, question, game] }))
 		await approveToken(owner, getRepTokenAddress(universe), game)
 		return game
 	}
@@ -96,7 +96,7 @@ describe('Statoblast: central reporter custody', () => {
 			args: [0n],
 		})
 		await addRepToMigrationBalance(owner, 0n, remaining)
-		await expect(rootCall(encodeFunctionData({ abi: artifact.abi, functionName: 'freezeFork', args: [0n] }))).rejects.toThrow('Migration exceeds theoretical supply')
+		await expect(rootCall(encodeFunctionData({ abi: artifact.abi, functionName: 'freezeFork', args: [0n] }))).rejects.toThrow('arithmetic underflow or overflow')
 		await withdraw(finalGame, 10n * unit)
 		expect(await balance(finalGame)).toBe(0n)
 		expect(await balance(liveGame)).toBe(20n * unit)
@@ -111,7 +111,8 @@ describe('Statoblast: central reporter custody', () => {
 		expect(await balance(second)).toBe(20n * unit)
 		expect((await book())[0]).toBe(30n * unit)
 		expect(await getERC20Balance(owner, getRepTokenAddress(0n), ledger)).toBe(30n * unit)
-		await expect(owner.writeContract({ abi: artifact.abi, address: ledger, functionName: 'depositForGame', args: [first, unit] })).rejects.toThrow('Only canonical reporter game')
+		await expect(owner.writeContract({ abi: artifact.abi, address: ledger, functionName: 'depositAndScheduleFinality', args: [first, unit, 0] })).rejects.toThrow('Only canonical reporter game')
+		await expect(owner.writeContract({ abi: artifact.abi, address: ledger, functionName: 'scheduleFinality', args: [first, 0] })).rejects.toThrow('Only canonical reporter game')
 		await expect(owner.writeContract({ abi: artifact.abi, address: ledger, functionName: 'transferFromGame', args: [first, owner.account.address, unit] })).rejects.toThrow('Only canonical reporter game')
 		await expect(owner.writeContract({ abi: harness.abi, address: first, functionName: 'creditUnfunded', args: [unit] })).rejects.toThrow('Reporter deposit is not funded')
 		await expect(withdraw(first, 11n * unit)).rejects.toThrow('Reporter escrow is insufficient')

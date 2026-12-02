@@ -58,7 +58,7 @@
 						<tr>
 							<td><code>forkZoltarWithOwnEscalationGame(questionLedger)</code></td>
 							<td>Anyone</td>
-							<td>Canonical reporter question has non-decision; the caller has approved the reporter ledger for any shortfall <code>getOwnForkAdmissionShortfall</code> reports; universe is not already forked.</td>
+							<td>Canonical reporter question has non-decision and no inherited fixed outcome (<code>Forked</code>); the caller has approved the reporter ledger for any shortfall <code>getOwnForkAdmissionShortfall</code> reports; universe is not already forked.</td>
 							<td>Uses this question’s reporter custody to pay native fork admission and freezes its security pool. A game fixes its non-decision threshold when it opens, but the genesis fork threshold follows the live external supply until the first fork, so the escrow can fall short. The caller then pays the shortfall from REP approved to the reporter ledger. That REP joins the question’s escrow with no separate claim.</td>
 							<td>Shared fork, question deployment and reporting continuation events as applicable.</td>
 						</tr>

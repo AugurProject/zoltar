@@ -5,6 +5,7 @@ import { SecurityPoolQuestionMap } from './SecurityPoolQuestionMap.sol';
 import { SecurityPoolMaturityMap } from './SecurityPoolMaturityMap.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { Constants } from '../Constants.sol';
+import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 
 /// @notice Question-owned reporting premiums earn only until their funded finality.
 /// @dev Custody stays with Services. Prefix integrals settle all expired streams
@@ -12,7 +13,7 @@ import { Constants } from '../Constants.sol';
 contract SecurityPoolResolutionPremiumBook {
 	using SecurityPoolMaturityMap for SecurityPoolMaturityMap.Store;
 	using SecurityPoolQuestionMap for SecurityPoolQuestionMap.Store;
-	uint256 public constant UNIT_SCALE = 1e9;
+	uint256 internal constant UNIT_SCALE = 1e9;
 	uint48 public constant MAXIMUM_REPORTING_WINDOW = Constants.RESOLUTION_PREMIUM_WINDOW;
 	uint256 private constant MAXIMUM_INHERITED_UNITS_PER_CASH = 1e12;
 	// Rates are units per second and security pool times fit uint48, so rate integrals stay within
@@ -121,7 +122,6 @@ contract SecurityPoolResolutionPremiumBook {
 			uint256 rate = state.units / MAXIMUM_REPORTING_WINDOW;
 			require(rate <= type(uint208).max, 'Premium rate exceeds question domain');
 			state.rate = uint208(rate);
-			require(uint256(book.securityPoolTimestamp) + MAXIMUM_REPORTING_WINDOW <= type(uint48).max, 'Premium clock exhausted');
 			state.securityPoolFundedEndTime = book.securityPoolTimestamp + MAXIMUM_REPORTING_WINDOW;
 		}
 		uint256 maximumEnd = state.securityPoolFundedEndTime;
@@ -134,11 +134,7 @@ contract SecurityPoolResolutionPremiumBook {
 		_removeSchedule(book, state);
 		state.securityPoolStartTime = book.securityPoolTimestamp;
 		state.securityPoolEndTime = newEnd;
-		_changeRate(book, state.securityPoolEndTime, state.rate, true);
-		uint256 tail = state.units - uint256(state.rate) * (state.securityPoolEndTime - state.securityPoolStartTime);
-		if (state.securityPoolEndTime == state.securityPoolFundedEndTime)
-			_changeTail(book, state.securityPoolEndTime, tail, true);
-		else _changeRefund(book, state.securityPoolEndTime, tail, true);
+		_applySchedule(book, state, true);
 		_write(book, id, state);
 	}
 	function cancel(uint248 universe, uint256 id) external onlyServices returns (uint256 unusedCash) {
@@ -147,9 +143,13 @@ contract SecurityPoolResolutionPremiumBook {
 		Question memory state = _question(book, id);
 		if (state.units == 0) return 0;
 		_removeSchedule(book, state);
-		unusedCash = _takeUnits(book, state.units);
+		unusedCash = state.units == book.units ? book.cash : Math.mulDiv(book.cash, state.units, book.units);
+		book.units -= state.units;
+		book.cash -= unusedCash;
+		totalCash -= unusedCash;
 		delete conversionEpochs[universe];
-		_write(book, id, Question({units: 0, rate: 0, securityPoolStartTime: 0, securityPoolEndTime: 0, securityPoolFundedEndTime: 0}));
+		Question memory cleared;
+		_write(book, id, cleared);
 	}
 	function checkpoint(uint248 universe, uint48 securityPoolTimestamp) external onlyServices returns (uint256 earnedCash, uint256 unusedCash) {
 		Book storage book = books[universe];
@@ -190,7 +190,8 @@ contract SecurityPoolResolutionPremiumBook {
 		Book storage parent = books[source];
 		require(parent.isSealed && !books[child].exists, 'Invalid premium child');
 		uint256 cash = branchCash[child];
-		if (cash == 0 || parent.units / cash > MAXIMUM_INHERITED_UNITS_PER_CASH * UNIT_SCALE) {
+		bool inherits = cash != 0 && parent.units / cash <= MAXIMUM_INHERITED_UNITS_PER_CASH * UNIT_SCALE;
+		if (!inherits) {
 			// Inherited units without cash are worth nothing, and a book holding only
 			// such units could never price new funding. Units carrying only dust would
 			// price new funding in so many units that, after a few thinly chosen forks,
@@ -201,10 +202,9 @@ contract SecurityPoolResolutionPremiumBook {
 			parent.cash -= cash;
 			totalCash -= cash;
 			branchCash[child] = 0;
-			books[child] = Book({cash: 0, units: 0, assignedCash: 0, recoveredUnits: 0, refundedPrefix: 0, questionRoot: 0, rateRoot: 0, tailRoot: 0, securityPoolTimestamp: parent.securityPoolTimestamp, minimumFinalAfter: parent.securityPoolTimestamp, refundedBefore: parent.refundedBefore, exists: true, isSealed: false});
-			return cash;
+			dustCash = cash;
 		}
-		books[child] = Book({cash: cash, units: parent.units, assignedCash: 0, recoveredUnits: 0, refundedPrefix: parent.refundedPrefix, questionRoot: parent.questionRoot, rateRoot: parent.rateRoot, tailRoot: parent.tailRoot, securityPoolTimestamp: parent.securityPoolTimestamp, minimumFinalAfter: parent.securityPoolTimestamp, refundedBefore: parent.refundedBefore, exists: true, isSealed: false});
+		books[child] = Book({cash: cash - dustCash, units: inherits ? parent.units : 0, assignedCash: 0, recoveredUnits: 0, refundedPrefix: inherits ? parent.refundedPrefix : 0, questionRoot: inherits ? parent.questionRoot : 0, rateRoot: inherits ? parent.rateRoot : 0, tailRoot: inherits ? parent.tailRoot : 0, securityPoolTimestamp: parent.securityPoolTimestamp, minimumFinalAfter: parent.securityPoolTimestamp, refundedBefore: parent.refundedBefore, exists: true, isSealed: false});
 	}
 	function recover(uint248 source, uint256 id, uint256 shares, uint256 supply) external onlyServices returns (uint256 cash) {
 		Book storage book = books[source];
@@ -215,15 +215,10 @@ contract SecurityPoolResolutionPremiumBook {
 		uint256 afterShares = beforeShares + shares;
 		require(afterShares <= supply, 'Premium recovery exceeds supply');
 		recoveredShares[source][id] = afterShares;
-		// Differences of cumulative floors conserve every unit across partial claims;
-		// flooring each claim independently would leave rounding dust unallocated.
-		uint256 units =
-			Math.mulDiv(questionUnits, afterShares, supply) - Math.mulDiv(questionUnits, beforeShares, supply);
+		uint256 units = SecurityPoolUtils.cumulativeShare(questionUnits, beforeShares, afterShares, supply);
 		uint256 neutral = book.cash - book.assignedCash;
 		// Apply the same cumulative allocation to the fixed neutral cash basket.
-		cash =
-			Math.mulDiv(neutral, book.recoveredUnits + units, book.units) -
-			Math.mulDiv(neutral, book.recoveredUnits, book.units);
+		cash = SecurityPoolUtils.cumulativeShare(neutral, book.recoveredUnits, book.recoveredUnits + units, book.units);
 		book.recoveredUnits += units;
 		totalCash -= cash;
 	}
@@ -231,9 +226,10 @@ contract SecurityPoolResolutionPremiumBook {
 		state = questions[uint64(questionMap.get(book.questionRoot, id))];
 		if (state.securityPoolEndTime == 0) return state;
 		// A child response window cannot restore units already refunded in any ancestor.
-		if (state.securityPoolEndTime < book.refundedBefore)
-			return
-				Question({units: 0, rate: 0, securityPoolStartTime: 0, securityPoolEndTime: 0, securityPoolFundedEndTime: 0});
+		if (state.securityPoolEndTime < book.refundedBefore) {
+			Question memory refunded;
+			return refunded;
+		}
 		uint48 end = uint48(Math.min(book.securityPoolTimestamp, state.securityPoolEndTime));
 		if (end == state.securityPoolFundedEndTime) state.units = 0;
 		else if (end > state.securityPoolStartTime)
@@ -264,23 +260,16 @@ contract SecurityPoolResolutionPremiumBook {
 		totalCash -= earnedCash + unusedCash;
 	}
 
-	function _takeUnits(Book storage book, uint256 units) private returns (uint256 cash) {
-		cash = units == book.units ? book.cash : Math.mulDiv(book.cash, units, book.units);
-		book.units -= units;
-		book.cash -= cash;
-		totalCash -= cash;
-	}
 	function _removeSchedule(Book storage book, Question memory state) private {
-		if (state.securityPoolEndTime == 0) return;
-		_changeRate(book, state.securityPoolEndTime, state.rate, false);
-		uint256 duration =
-			state.securityPoolEndTime > state.securityPoolStartTime
-				? state.securityPoolEndTime - state.securityPoolStartTime
-				: 0;
-		uint256 tail = state.units - uint256(state.rate) * duration;
-		if (state.securityPoolEndTime == state.securityPoolFundedEndTime)
-			_changeTail(book, state.securityPoolEndTime, tail, false);
-		else _changeRefund(book, state.securityPoolEndTime, tail, false);
+		if (state.securityPoolEndTime != 0) _applySchedule(book, state, false);
+	}
+	/// @dev Adds or removes a scheduled question's rate and its remainder at its end:
+	/// an earned tail at the funded deadline, otherwise a refund.
+	function _applySchedule(Book storage book, Question memory state, bool increase) private {
+		uint48 end = state.securityPoolEndTime;
+		_changeRate(book, end, state.rate, increase);
+		uint256 duration = end > state.securityPoolStartTime ? end - state.securityPoolStartTime : 0;
+		_changeTail(book, end, state.units - uint256(state.rate) * duration, increase, end == state.securityPoolFundedEndTime);
 	}
 	function _integral(Book storage book, uint48 securityPoolTimestamp) private view returns (uint256) {
 		(uint256 endedRate, uint256 weightedEnds) = tree.prefix(book.rateRoot, securityPoolTimestamp);
@@ -300,25 +289,17 @@ contract SecurityPoolResolutionPremiumBook {
 		require(tree.total(book.rateRoot) <= type(uint208).max, 'Premium rate domain exceeded');
 	}
 
-	function _changeTail(Book storage book, uint48 end, uint256 units, bool increase) private {
+	/// @dev The tail tree's first value holds earned tails and its second holds refunds.
+	function _changeTail(Book storage book, uint48 end, uint256 units, bool increase, bool earned) private {
 		if (units == 0) return;
 		if (!increase) {
-			(uint256 prior, ) = tree.get(book.tailRoot, end);
-			require(prior >= units, 'Premium deadline tail too low');
+			(uint256 priorTail, uint256 priorRefund) = tree.get(book.tailRoot, end);
+			if (earned) require(priorTail >= units, 'Premium deadline tail too low');
+			else require(priorRefund >= units, 'Premium deadline refund too low');
 		}
 		unchecked {
-			book.tailRoot = tree.add(book.tailRoot, end, increase ? units : 0 - units, 0);
-		}
-	}
-
-	function _changeRefund(Book storage book, uint48 end, uint256 units, bool increase) private {
-		if (units == 0) return;
-		if (!increase) {
-			(, uint256 prior) = tree.get(book.tailRoot, end);
-			require(prior >= units, 'Premium deadline refund too low');
-		}
-		unchecked {
-			book.tailRoot = tree.add(book.tailRoot, end, 0, increase ? units : 0 - units);
+			uint256 delta = increase ? units : 0 - units;
+			book.tailRoot = tree.add(book.tailRoot, end, earned ? delta : 0, earned ? 0 : delta);
 		}
 	}
 	function _write(Book storage book, uint256 id, Question memory state) private {

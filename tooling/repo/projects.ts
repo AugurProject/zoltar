@@ -141,7 +141,7 @@ export const projects: readonly Project[] = [
 			type: 'contracts',
 			dependencies: app === 'zoltar' ? [] : [app === 'statoblast' ? 'contracts-zoltar' : 'contracts-statoblast'],
 			tasks: {
-				build: rootTask(['bun', './tooling/contracts/build-app-contracts.mts', app], ['solidity/ts/compile.ts', 'solidity/ts/abi/**', 'solidity/contracts/**', 'solidity/ts/contractProjects.ts', 'tooling/contracts/build-app-contracts.mts', 'tooling/ui/projectArtifacts.mts']),
+				build: rootTask(['bun', './tooling/contracts/build-app-contracts.mts', app], ['solidity/ts/compile.ts', 'solidity/ts/abi/**', 'solidity/contracts/**', 'solidity/ts/contractProjects.ts', 'solidity/ts/nativeSolc.ts', 'tooling/contracts/build-app-contracts.mts', 'tooling/ui/projectArtifacts.mts']),
 			},
 			generatedDirectories: [],
 			ci: { scope: 'core' },
@@ -155,7 +155,7 @@ export const projects: readonly Project[] = [
 		tasks: {
 			setup: packageInstallTask('solidity'),
 			build: packageTask('solidity', 'compile-contracts:current', {
-				cacheInputs: [...packageInputs('solidity'), 'solidity/tsconfig-compile.json', 'solidity/ts/abi/**', 'solidity/ts/compile.ts', 'solidity/contracts/**', 'tooling/ui/projectArtifacts.mts'],
+				cacheInputs: [...packageInputs('solidity'), 'solidity/tsconfig-compile.json', 'solidity/ts/abi/**', 'solidity/ts/compile.ts', 'solidity/ts/nativeSolc.ts', 'solidity/contracts/**', 'tooling/ui/projectArtifacts.mts'],
 				groups: ['generated', 'component-artifacts'],
 				outputs: ['solidity/artifacts', 'solidity/js', 'solidity/.contract-hash.json', 'solidity/ts/types/contractArtifact.ts', 'ui/coreShared/ts/abis.ts', 'ui/coreShared/ts/contractArtifact.ts', 'ui/statoblastShared/ts/contractArtifact.ts', 'ui/trading/ts/generated/contractArtifact.ts'],
 			}),

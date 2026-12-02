@@ -79,21 +79,6 @@ describe('Contract Test Suite', () => {
 		assert.strictEqual(await read(getChildUniverseId(0n, 1n)), deadline + 604800n)
 	})
 
-	test('#1554 only a universe that actually forked matches its fork question', async () => {
-		const matches = (universe: bigint, question: bigint) => client.readContract({ abi: Zoltar_Zoltar.abi, address: getZoltarAddress(), functionName: 'forkQuestionMatches', args: [universe, question] })
-		const question = makeQuestion('Fork question identity')
-		await createQuestion(client, question, ['Yes', 'No'])
-		const id = getQuestionId(question, ['Yes', 'No'])
-		assert.strictEqual(await matches(0n, 0n), false)
-		assert.strictEqual(await matches(123456n, 0n), false)
-		await approveToken(client, addressString(GENESIS_REPUTATION_TOKEN), getZoltarAddress())
-		await forkUniverse(client, 0n, id)
-		assert.strictEqual(await matches(0n, id), true)
-		assert.strictEqual(await matches(0n, id + 1n), false)
-		await deployChild(client, 0n, 1n)
-		assert.strictEqual(await matches(getChildUniverseId(0n, 1n), id), false)
-	})
-
 	test('canDeployContract', async () => {
 		const isDeployed = await isZoltarDeployed(client)
 		assert.ok(isDeployed, 'Not Deployed!')
@@ -318,7 +303,7 @@ describe('Contract Test Suite', () => {
 		await createQuestion(client, questionData, outcomes)
 		const questionId = getQuestionId(questionData, outcomes)
 
-		await assert.rejects(forkUniverse(client, missingUniverseId, questionId), /Universe REP token missing/)
+		await assert.rejects(forkUniverse(client, missingUniverseId, questionId), /Unknown universe/)
 
 		const universeData = await getUniverseData(client, missingUniverseId)
 		assert.strictEqual(universeData.forkTime, 0n, 'missing universe should remain unforked')
@@ -349,12 +334,11 @@ describe('Contract Test Suite', () => {
 		}
 		assert.strictEqual(totalBurned, universeTheoreticalSupplyAttoRep, 'funded test accounts should hold the complete tracked REP supply')
 		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, GENESIS_UNIVERSE), 0n, 'full-supply burn should reach the public zero-supply state')
-		await assert.rejects(forkUniverse(client, GENESIS_UNIVERSE, questionId), /Universe theoretical REP supply must be non-zero/)
+		await assert.rejects(forkUniverse(client, GENESIS_UNIVERSE, questionId), /Fork threshold must be non-zero/)
 	})
 
 	test('pre-fork migration and REP burn guards expose their specific reasons', async () => {
 		const zoltar = getZoltarAddress()
-		const universeTheoreticalSupplyAttoRep = await getUniverseTheoreticalSupplyAttoRep(client, GENESIS_UNIVERSE)
 
 		await assert.rejects(
 			writeContractAndWait(client, () =>
@@ -376,22 +360,30 @@ describe('Contract Test Suite', () => {
 					args: [999_999n, 1n],
 				}),
 			),
-			/Universe REP token missing/,
+			// No REP token is deployed for this universe, so the burn call reverts without a reason.
+			/execution reverted/,
 		)
+		await assert.rejects(deployChild(client, GENESIS_UNIVERSE, 1n), /Universe has not forked, so child universes are unavailable/)
+		await assert.rejects(addRepToMigrationBalance(client, GENESIS_UNIVERSE, 1n), /Universe has not forked, so migration balance cannot be added/)
+		await assert.rejects(splitMigrationRep(client, GENESIS_UNIVERSE, 1n, [1n]), /Universe has not forked, so migration REP cannot be split/)
+
+		// A burn above the theoretical supply fails the supply read once burned REP exceeds the external supply.
+		const genesisRep = addressString(GENESIS_REPUTATION_TOKEN)
+		await overrideGenesisTheoreticalSupply(mockWindow, client, genesisRep, 1_000n)
+		await approveToken(client, genesisRep, zoltar)
+		const reducedSupplyAttoRep = await getUniverseTheoreticalSupplyAttoRep(client, GENESIS_UNIVERSE)
 		await assert.rejects(
 			writeContractAndWait(client, () =>
 				client.writeContract({
 					abi: Zoltar_Zoltar.abi,
 					address: zoltar,
 					functionName: 'burnRep',
-					args: [GENESIS_UNIVERSE, universeTheoreticalSupplyAttoRep + 1n],
+					args: [GENESIS_UNIVERSE, reducedSupplyAttoRep + 1n],
 				}),
 			),
-			/Burn exceeds theoretical supply/,
+			/Genesis supply below burned REP/,
 		)
-		await assert.rejects(deployChild(client, GENESIS_UNIVERSE, 1n), /Universe has not forked, so child universes are unavailable/)
-		await assert.rejects(addRepToMigrationBalance(client, GENESIS_UNIVERSE, 1n), /Universe has not forked, so migration balance cannot be added/)
-		await assert.rejects(splitMigrationRep(client, GENESIS_UNIVERSE, 1n, [1n]), /Universe has not forked, so migration REP cannot be split/)
+		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, GENESIS_UNIVERSE), reducedSupplyAttoRep)
 	})
 
 	test('late genesis migration cannot exceed the frozen theoretical supply', async () => {
@@ -406,7 +398,7 @@ describe('Contract Test Suite', () => {
 		const credit = await getMigrationRepBalanceAttoRep(client, GENESIS_UNIVERSE, client.account.address)
 		const walletBalance = await getERC20Balance(client, genesisRep, client.account.address)
 
-		await assert.rejects(addRepToMigrationBalance(client, GENESIS_UNIVERSE, supply + 1n), /Migration exceeds theoretical supply/)
+		await assert.rejects(addRepToMigrationBalance(client, GENESIS_UNIVERSE, supply + 1n), /arithmetic underflow or overflow/)
 		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, GENESIS_UNIVERSE), supply)
 		assert.strictEqual(await getMigrationRepBalanceAttoRep(client, GENESIS_UNIVERSE, client.account.address), credit)
 		assert.strictEqual(await getERC20Balance(client, genesisRep, client.account.address), walletBalance)
@@ -752,13 +744,13 @@ describe('Contract Test Suite', () => {
 		const zoltarInitialization = firstDeploymentReceipt.logs
 			.filter(log => log.address.toLowerCase() === zoltar.toLowerCase())
 			.map(log => decodeEventLog({ abi: Zoltar_Zoltar.abi, data: log.data, topics: log.topics }))
-			.find(log => log.eventName === 'ChildReputationTokenInitialized')
+			.find(log => log.eventName === 'DeployChild')
 		const tokenInitialization = firstDeploymentReceipt.logs
 			.filter(log => log.address.toLowerCase() === secondPredictedAddress.toLowerCase())
 			.map(log => decodeEventLog({ abi: ReputationToken_ReputationToken.abi, data: log.data, topics: log.topics }))
 			.find(log => log.eventName === 'ReputationTokenInitialized')
 		if (zoltarInitialization === undefined || tokenInitialization === undefined) throw new Error('Child REP initialization events missing')
-		assert.deepStrictEqual([zoltarInitialization.args.universeId, zoltarInitialization.args.reputationToken, zoltarInitialization.args.repNumber], [secondUniverseId, secondPredictedAddress, 1n])
+		assert.deepStrictEqual([zoltarInitialization.args.childUniverseId, zoltarInitialization.args.childReputationToken], [secondUniverseId, secondPredictedAddress])
 		assert.deepStrictEqual([tokenInitialization.args.universeId, tokenInitialization.args.repNumber, tokenInitialization.args.name, tokenInitialization.args.symbol], [secondUniverseId, 1n, 'Augur Reputation 1', 'REP1'])
 		assert.strictEqual(await client.readContract({ abi: ReputationToken_ReputationToken.abi, address: addressString(GENESIS_REPUTATION_TOKEN), functionName: 'name' }), 'Reputation')
 		assert.strictEqual(await client.readContract({ abi: ReputationToken_ReputationToken.abi, address: addressString(GENESIS_REPUTATION_TOKEN), functionName: 'symbol' }), 'REP')
@@ -857,7 +849,7 @@ describe('Contract Test Suite', () => {
 		assert.ok(!(await contractExists(client, childRepToken)), 'malformed child universe rep token should not be deployed')
 
 		const migrationBalance = await getMigrationRepBalanceAttoRep(client, GENESIS_UNIVERSE, client.account.address)
-		await assert.rejects(splitMigrationRep(client, GENESIS_UNIVERSE, migrationBalance, [malformedOutcomeIndex]), /Malformed outcome index for the fork migration question/)
+		await assert.rejects(splitMigrationRep(client, GENESIS_UNIVERSE, migrationBalance, [malformedOutcomeIndex]), /Malformed outcome index for the universe fork question/)
 	})
 
 	test('child universe ids remain deterministic and scalar malformed answers never deploy', async () => {
@@ -912,9 +904,9 @@ describe('Contract Test Suite', () => {
 						topics: log.topics,
 					}),
 				)
-				.find(log => log.eventName === 'TheoreticalSupplySet')
+				.find(log => log.eventName === 'ReputationTokenInitialized')
 			if (deployChildLog === undefined) throw new Error('missing DeployChild log')
-			if (theoreticalSupplyLog === undefined) throw new Error('missing TheoreticalSupplySet log')
+			if (theoreticalSupplyLog === undefined) throw new Error('missing ReputationTokenInitialized log')
 
 			strictEqualTypeSafe(childUniverseData.parentUniverseId, GENESIS_UNIVERSE, 'child universe should point back to the parent universe')
 			strictEqualTypeSafe(childUniverseData.forkingOutcomeIndex, outcomeIndex, 'child universe should store the exact scalar answer index')
@@ -925,7 +917,7 @@ describe('Contract Test Suite', () => {
 			assert.strictEqual(deployChildLog.args.childUniverseId, childUniverseId, 'DeployChild should identify the child universe')
 			assert.strictEqual(deployChildLog.args.childReputationToken, childRepToken, 'DeployChild should identify the child REP token')
 			assert.strictEqual(deployChildLog.args.childUniverseTheoreticalSupplyAttoRep, childSupply, 'DeployChild should expose the child theoretical supply')
-			assert.strictEqual(theoreticalSupplyLog.args.totalTheoreticalSupplyAttoRep, childSupply, 'TheoreticalSupplySet should expose the stored child token supply')
+			assert.strictEqual(theoreticalSupplyLog.args.totalTheoreticalSupplyAttoRep, childSupply, 'ReputationTokenInitialized should expose the stored child token supply')
 			if (firstChildSupply === undefined) {
 				firstChildSupply = childSupply
 			} else {
@@ -946,7 +938,7 @@ describe('Contract Test Suite', () => {
 		assert.ok(!(await contractExists(client, getRepTokenAddress(aliasedChildUniverseId))), 'reserved-bit scalar alias should not deploy a child universe')
 
 		const migrationBalance = await getMigrationRepBalanceAttoRep(client, GENESIS_UNIVERSE, client.account.address)
-		await assert.rejects(splitMigrationRep(client, GENESIS_UNIVERSE, migrationBalance, [aliasedScalarOutcomeIndex]), /Malformed outcome index for the fork migration question/)
+		await assert.rejects(splitMigrationRep(client, GENESIS_UNIVERSE, migrationBalance, [aliasedScalarOutcomeIndex]), /Malformed outcome index for the universe fork question/)
 	})
 
 	test('getDeployedChildUniverses pages deployed child universes', async () => {
@@ -1209,7 +1201,7 @@ describe('Contract Test Suite', () => {
 
 		// Try to migrate with a malformed outcome index (5 is > 4 outcomes)
 		const malformedOutcomeIndex = 5n
-		await assert.rejects(splitMigrationRep(client, GENESIS_UNIVERSE, balance, [malformedOutcomeIndex]), /Malformed outcome index for the fork migration question/)
+		await assert.rejects(splitMigrationRep(client, GENESIS_UNIVERSE, balance, [malformedOutcomeIndex]), /Malformed outcome index for the universe fork question/)
 	})
 	test('fork and nondecision thresholds have exact supply steps with independent one-less witnesses', async () => {
 		const d = await client.readContract({ abi: Zoltar_Zoltar.abi, address: getZoltarAddress(), functionName: 'forkThresholdDivisor' })
