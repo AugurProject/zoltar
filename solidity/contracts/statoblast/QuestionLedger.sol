@@ -243,18 +243,9 @@ contract QuestionLedger is QuestionLedgerStorage {
 	/// @notice Deposits REP from the caller's wallet directly into the escalation game on `outcome`, deploying the game if needed.
 	/// @dev Wallet-funded deposits never acquire pool backing or capacity.
 	function depositWalletRepToEscalationGame(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep) external {
-		_depositWalletRep(outcome, maximumDepositAttoRep, false);
-	}
-
-	/// @notice Reverts unless the deposit leads outright or fills its non-decision threshold.
-	function depositWalletRepToEscalationGameWithLead(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep) external {
-		_depositWalletRep(outcome, maximumDepositAttoRep, true);
-	}
-
-	function _depositWalletRep(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, bool requireLead) private {
 		if (hasInheritedForkOutcome) revert('Forked');
 		WalletDepositContext memory context = WalletDepositContext({zoltar: zoltar, universeId: universeId, repToken: repToken, questionData: questionData, questionId: questionId, escalationGameFactory: escalationGameFactory, initialEscalationGameDepositAttoRep: initialEscalationGameDepositAttoRep});
-		_delegate(abi.encodeCall(QuestionLedgerDelegate.depositWalletRep, (context, outcome, maximumDepositAttoRep, requireLead)));
+		_delegate(abi.encodeCall(QuestionLedgerDelegate.depositWalletRep, (context, outcome, maximumDepositAttoRep)));
 	}
 
 	/// @notice Withdraws local escalation deposits after the question is final; all indexes must share one depositor.

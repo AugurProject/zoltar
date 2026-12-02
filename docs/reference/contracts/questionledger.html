@@ -22,7 +22,7 @@
 				<h2 id="interactions">State-changing interactions</h2>
 				<p>The <a href="../contracts.html#table-columns">contract index</a> defines the columns. See the <a href="../contract-inventory.html#security-pool-boundary">security pool module boundaries</a> for capital, settlement, and reporter custody.</p>
 				<!-- Validated read ABI fingerprint: ddbb3803fa6e8f0eb85e41a3dc3d094b451e64ce50aee00f0513aee3ac7ee4ad -->
-				<!-- Validated complete compiled ABI fingerprint: 0370151508cf2b766f22f808299828a5f5be6efa8ccafd8976181adb0b354733 -->
+				<!-- Validated complete compiled ABI fingerprint: 943d9905c61537cd9633eb644e501b9ff9ea3e3e21e8368824806d97855b1863 -->
 				<table>
 					<thead>
 						<tr>
@@ -89,13 +89,6 @@
 							<td>Valid outcome, wallet allowance and balance, operational reporting window; no inherited fixed outcome.</td>
 							<td>Transfers accepted wallet REP into separate reporter custody and records the chosen outcome; starts the game if needed, deploying it unless <code>EscalationGameFactory.prepareEscalationGame</code> already did.</td>
 							<td><code>EscalationGameSet</code> when the game is created, followed by reporter deposit and REP transfer events.</td>
-						</tr>
-						<tr>
-							<td><code>depositWalletRepToEscalationGameWithLead(outcome, maximumDepositAttoRep)</code><wbr /></td>
-							<td>Any reporter</td>
-							<td>Ordinary wallet reporting prerequisites; the resulting outcome balance exceeds every other balance or fills its threshold (<code>Deposit does not lead</code>). An opposing top-up that invalidates this condition causes the whole transaction to revert.</td>
-							<td>Performs the ordinary wallet deposit only if it leaves the chosen outcome strictly leading, or fills its non-decision threshold. The reporting UI uses this protected form when the caller requests a leading result.</td>
-							<td>The ordinary wallet deposit signals; none survive a failed lead condition.</td>
 						</tr>
 						<tr>
 							<td><code>withdrawFromEscalationGame(outcome, depositIndexes)</code><wbr /></td>

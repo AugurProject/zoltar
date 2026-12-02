@@ -1,6 +1,6 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const questionLedgerContractReference: ContractReference = {
-	compiledAbiFingerprint: '0370151508cf2b766f22f808299828a5f5be6efa8ccafd8976181adb0b354733',
+	compiledAbiFingerprint: '943d9905c61537cd9633eb644e501b9ff9ea3e3e21e8368824806d97855b1863',
 	name: 'QuestionLedger',
 	interactionNotes: 'See the [security pool module boundaries](./contract-inventory.html#security-pool-boundary) for capital, settlement, and reporter custody.',
 	purpose: 'Question ledger for one shared security pool, question and universe. Shares and reporting are question-specific; provider capital, settlement cash and fees are accounted centrally.',
@@ -195,14 +195,6 @@ export const questionLedgerContractReference: ContractReference = {
 			],
 			preconditions: 'Valid outcome, wallet allowance and balance, operational reporting window; no inherited fixed outcome.',
 			signals: '`EscalationGameSet` when the game is created, followed by reporter deposit and REP transfer events.',
-		},
-		{
-			call: '`depositWalletRepToEscalationGameWithLead(outcome, maximumDepositAttoRep)`',
-			caller: 'Any reporter',
-			effect: 'Performs the ordinary wallet deposit only if it leaves the chosen outcome strictly leading, or fills its non-decision threshold. The reporting UI uses this protected form when the caller requests a leading result.',
-			declarations: [{ name: 'depositWalletRepToEscalationGameWithLead' }],
-			preconditions: 'Ordinary wallet reporting prerequisites; the resulting outcome balance exceeds every other balance or fills its threshold (`Deposit does not lead`). An opposing top-up that invalidates this condition causes the whole transaction to revert.',
-			signals: 'The ordinary wallet deposit signals; none survive a failed lead condition.',
 		},
 		{
 			call: '`withdrawFromEscalationGame(outcome, depositIndexes)`',

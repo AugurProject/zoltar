@@ -46,7 +46,6 @@ export type UseReportingOperationsDependencies = {
 		amount: bigint,
 		reviewAmount?: bigint,
 		triggersFork?: boolean,
-		requireLead?: boolean,
 	) => ReturnType<typeof reportOutcomeInQuestionLedger>
 	withdrawEscalationFromQuestionLedger: (
 		accountAddress: Address,
@@ -61,7 +60,7 @@ export type UseReportingOperationsDependencies = {
 const defaultUseReportingOperationsDependencies: UseReportingOperationsDependencies = {
 	approveReportingRep: async (accountAddress, callbacks, questionLedgerAddress, outcome, amount) => await approveReportingRep(createWalletWriteClient(accountAddress, callbacks), questionLedgerAddress, outcome, amount),
 	loadReportingDetails: async (questionLedgerAddress, accountAddress, includeSchedule) => await loadReportingDetails(withStatoblastRequestTimeout(createConnectedReadClient(), reportingCopy.reportingRefreshTimedOut), questionLedgerAddress, accountAddress, includeSchedule),
-	reportOutcomeInQuestionLedger: async (accountAddress, callbacks, questionLedgerAddress, outcome, amount, reviewAmount, triggersFork, requireLead) => await reportOutcomeInQuestionLedger(createWalletWriteClient(accountAddress, callbacks), questionLedgerAddress, outcome, amount, reviewAmount, triggersFork, requireLead),
+	reportOutcomeInQuestionLedger: async (accountAddress, callbacks, questionLedgerAddress, outcome, amount, reviewAmount, triggersFork) => await reportOutcomeInQuestionLedger(createWalletWriteClient(accountAddress, callbacks), questionLedgerAddress, outcome, amount, reviewAmount, triggersFork),
 	withdrawEscalationFromQuestionLedger: async (accountAddress, callbacks, questionLedgerAddress, outcome, depositIndexes, claimAmount) => await withdrawEscalationFromQuestionLedger(createWalletWriteClient(accountAddress, callbacks), questionLedgerAddress, outcome, depositIndexes, claimAmount),
 }
 
@@ -288,16 +287,8 @@ export function useReportingOperations(
 				// is submitted as the start bond the user offered; the pool still transfers only the previewed accepted amount.
 				const minimumOfferAttoRep = preflight.reportAmount < preflight.latestDetails.startBondAttoRep ? preflight.reportAmount : preflight.latestDetails.startBondAttoRep
 				const walletMaximumAttoRep = preflight.actualDepositAmount > minimumOfferAttoRep ? preflight.actualDepositAmount : minimumOfferAttoRep
-				const latestDetails = preflight.latestDetails
-				let requireLead = true
-				if (latestDetails.status === 'active') {
-					const selectedSide = latestDetails.sides.find(side => side.key === preflight.selectedOutcome)
-					if (selectedSide === undefined) throw new Error(reportingCopy.reportingOutcomeUnavailable)
-					const resultingBalance = selectedSide.balance + preflight.actualDepositAmount
-					requireLead = triggersFork || latestDetails.sides.every(side => side.key === preflight.selectedOutcome || resultingBalance > side.balance)
-				}
 				return {
-					...(await dependencies.reportOutcomeInQuestionLedger(walletAddress, { onTransactionPrepared, onTransactionSubmitted, reviewSignal: context.reviewSignal }, questionLedgerAddress, preflight.selectedOutcome, walletMaximumAttoRep, preflight.actualDepositAmount, triggersFork, requireLead)),
+					...(await dependencies.reportOutcomeInQuestionLedger(walletAddress, { onTransactionPrepared, onTransactionSubmitted, reviewSignal: context.reviewSignal }, questionLedgerAddress, preflight.selectedOutcome, walletMaximumAttoRep, preflight.actualDepositAmount, triggersFork)),
 					amountAttoRep: preflight.actualDepositAmount,
 				}
 			},

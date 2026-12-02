@@ -338,32 +338,6 @@ describe('reporting protocol client', () => {
 		expect(sent).toEqual([])
 	})
 
-	test('#1328 a reply can require the reviewed outcome to lead', async () => {
-		const previews: TransactionRequestPreview[] = []
-		const client = asWriteClient(
-			createMockWriteClient(
-				() => undefined,
-				async request => {
-					if (request.functionName === 'universeId') return 9n
-					if (request.functionName === 'escalationGame') return zeroAddress
-					if (request.functionName === 'escalationGameFactory') return escalationGameFactoryAddress
-					if (request.functionName === 'systemState') return 0
-					if (request.functionName === 'questionData') return zoltarAddress
-					if (request.functionName === 'questionId') return 5n
-					if (request.functionName === 'getQuestionEndDate') return questionEndTime
-					if (request.functionName === 'escalationGameAddress') return escalationGameAddress
-					throw new Error(`Unexpected read: ${request.functionName}`)
-				},
-			),
-		)
-		client.getCode = async () => preparedGameCode
-		client.getBlock = async () => createBlockWithTimestamp(questionEndTime)
-		client.onTransactionPrepared = preview => previews.push(preview)
-		await reportOutcomeInQuestionLedger(client, questionLedgerAddress, 'yes', 7n, 7n, false, true)
-		expect(previews[0]?.functionName).toBe('depositWalletRepToEscalationGameWithLead')
-		expect(previews[0]?.args).toEqual([1, 7n])
-	})
-
 	test('reportOutcomeInQuestionLedger routes active ordinary-game wallet contributions through the pool to game escrow', async () => {
 		let capturedData: Hex | undefined
 		let capturedTo: Address | null | undefined
