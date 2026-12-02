@@ -31,8 +31,8 @@ export const maximumMintAmountNotFunded = 'No mint amount fits the current walle
 export const insufficientMintCapacity = 'Insufficient shared REP backing after queued commitment reductions.'
 export const mintFeeChanged = 'Purchase fee changed. Review the amount again.'
 export const mintSharesChanged = 'The shares received changed. Review the mint amount again.'
-export const mintReview = ({ amount, purchaseFee, feeCap, minimum, recovery }: { amount: string; purchaseFee: string | undefined; feeCap: string; minimum: string; recovery: { amount: string; cap: string } | undefined }) =>
-	`Mint with ${amount}. The purchase fee is ${purchaseFee === undefined ? '' : `estimated at ${purchaseFee}, `}capped at ${feeCap}. Receive at least ${minimum} of each outcome.${recovery === undefined ? '' : ` The recovery contribution is estimated at ${recovery.amount} REP, capped at ${recovery.cap} REP.`} Queued commitment reductions use their reserved capacity.`
+export const mintReview = ({ amount, purchaseFee, feeCap, minimum }: { amount: string; purchaseFee: string | undefined; feeCap: string; minimum: string }) =>
+	`Mint with ${amount}. The purchase fee is ${purchaseFee === undefined ? '' : `estimated at ${purchaseFee}, `}capped at ${feeCap}. Receive at least ${minimum} of each outcome. Queued commitment reductions use their reserved capacity.`
 
 export const estimatedPurchaseFee = 'Purchase fee'
 export const admissionMode = 'Which questions can be registered'
@@ -42,7 +42,6 @@ export const admissionOpenHint = 'Anyone can register an eligible question.'
 export const admissionFixedHint = 'The approved list is permanent after deployment.'
 export const fixedQuestionIds = 'Approved question IDs'
 export const fixedQuestionIdsHint = 'Separate decimal or hexadecimal IDs with commas or spaces.'
-export const purchaseFeePercent = 'Purchase fee (%)'
 export const deployAdmission = 'Prepare question rules'
 export const deployingAdmission = 'Preparing question rules…'
 export const deployAdmissionFirst = 'Deploy the selected question rules first'

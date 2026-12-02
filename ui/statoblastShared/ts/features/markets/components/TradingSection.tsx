@@ -103,10 +103,6 @@ export function TradingSection({
 	const loadingShareValues = loadingTradingDetails && tradingDetails === undefined
 	const maxRedeemableCompleteSetsAttoShares = tradingDetails?.maxRedeemableCompleteSetsAttoShares
 	const displayMaxRedeemableCompleteSets = convertAttoSharesToSettlementCollateralAttoEth(maxRedeemableCompleteSetsAttoShares, selectedPool?.settlementCollateralAttoEth, selectedPool?.shareTokenSupplyAttoShares)
-	const recoveryRep = (shares: bigint | undefined) => {
-		if (shares === undefined || selectedPool === undefined) return undefined
-		return selectedPool.shareTokenSupplyAttoShares === 0n ? 0n : (shares * (selectedPool.settlementRecoveryAttoRep ?? 0n)) / selectedPool.shareTokenSupplyAttoShares
-	}
 	const displayShareBalances = getShareSettlementBalances(shareBalances, selectedPool?.settlementCollateralAttoEth, selectedPool?.shareTokenSupplyAttoShares)
 	// Once balances load and every one is zero, a single line replaces the empty sets figure and three empty bars.
 	const holdsNoShares = shareBalances !== undefined && !hasShares(shareBalances)
@@ -280,17 +276,14 @@ export function TradingSection({
 			)}
 		</>
 	)
-	// Both redemption forms show the shares being redeemed beside the collateral and recovery REP they pay out.
-	const renderPayoutMetrics = ({ attoShares, collateralLabel, collateralPayout, repLabel, sharesLabel, sharesUnit }: { attoShares: bigint | undefined; collateralLabel: string; collateralPayout: bigint | undefined; repLabel: string; sharesLabel: string; sharesUnit: string }) => (
+	// Both redemption forms show the shares being redeemed beside the collateral they pay out.
+	const renderPayoutMetrics = ({ attoShares, collateralLabel, collateralPayout, sharesLabel, sharesUnit }: { attoShares: bigint | undefined; collateralLabel: string; collateralPayout: bigint | undefined; sharesLabel: string; sharesUnit: string }) => (
 		<MetricGrid>
 			<MetricField label={sharesLabel}>
 				<CurrencyValue exactWhenRoundedToZero loading={loadingShareValues} value={attoShares} suffix={sharesUnit} units={collateralDecimals} />
 			</MetricField>
 			<MetricField label={collateralLabel}>
 				<CurrencyValue exactWhenRoundedToZero loading={loadingShareValues} decimals={4} value={collateralPayout} suffix={collateralSymbol} units={collateralDecimals} />
-			</MetricField>
-			<MetricField label={repLabel}>
-				<CurrencyValue exactWhenRoundedToZero loading={loadingShareValues} value={recoveryRep(attoShares)} suffix={commonCopy.rep} />
 			</MetricField>
 		</MetricGrid>
 	)
@@ -337,7 +330,7 @@ export function TradingSection({
 					allowanceLoading={collateralFunding?.loading ?? true}
 					approvedAmount={collateralFunding?.collateral?.allowance}
 					guardMessage={mintGuardMessage}
-					disabled={tradingActiveAction !== undefined || collateralFunding?.approvalActive === true}
+					disabled={tradingActiveAction !== undefined || collateralFunding?.pending === true}
 					onApprove={amount => {
 						if (amount !== undefined) void collateralFunding?.approve(amount)
 					}}
@@ -348,37 +341,6 @@ export function TradingSection({
 					tokenSymbol={collateralFunding?.collateral?.symbol ?? collateralCopy.fallback}
 					tokenUnits={collateralFunding?.collateral?.decimals ?? 18}
 				/>
-				{collateralFunding?.recoveryApplicable && (
-					<>
-						<UserMessage detail={collateralCopy.recoveryContributionHint} />
-						<MetricGrid>
-							<MetricField label={collateralCopy.recoveryContribution}>
-								<CurrencyValue exactWhenRoundedToZero value={collateralFunding?.recovery?.required} suffix={commonCopy.rep} />
-							</MetricField>
-							<MetricField label={collateralCopy.maximumRecoveryContribution}>
-								<CurrencyValue precision='exact' value={collateralFunding?.recovery?.maximum} suffix={commonCopy.rep} />
-							</MetricField>
-						</MetricGrid>
-						<TokenApprovalControl
-							amountPrecision='exact'
-							actionLabel={tradingCopy.mintCompleteSets}
-							tokenSymbol={commonCopy.rep}
-							tokenUnits={18}
-							approvedAmount={collateralFunding?.recovery?.allowance}
-							requiredAmount={collateralFunding?.recovery?.maximum}
-							allowanceError={collateralFunding?.error}
-							allowanceLoading={collateralFunding?.loading ?? true}
-							guardMessage={mintGuardMessage}
-							disabled={tradingActiveAction !== undefined || collateralFunding?.approvalActive === true || collateralFunding?.recovery === undefined || collateralFunding.error !== undefined}
-							pending={collateralFunding?.pendingRecovery ?? false}
-							pendingLabel={commonCopy.formatApprovingToken(commonCopy.rep)}
-							resetKey={`${selectedPool?.questionLedgerAddress}:${collateralFunding?.recovery?.required}`}
-							onApprove={amount => {
-								if (amount !== undefined) void collateralFunding?.approveRecovery(amount)
-							}}
-						/>
-					</>
-				)}
 				<div className='actions'>
 					<TransactionActionButton
 						idleLabel={tradingCopy.mintCompleteSets}
@@ -395,7 +357,6 @@ export function TradingSection({
 					attoShares: maxRedeemableCompleteSetsAttoShares,
 					collateralLabel: tradingCopy.availableToRedeem,
 					collateralPayout: displayMaxRedeemableCompleteSets,
-					repLabel: tradingCopy.availableRecoveryRep,
 					sharesLabel: tradingCopy.redeemableCompleteSets,
 					sharesUnit: tradingCopy.setsUnit,
 				})}
@@ -437,7 +398,6 @@ export function TradingSection({
 					attoShares: winningAttoShares,
 					collateralLabel: tradingCopy.expectedCollateralPayout,
 					collateralPayout: expectedRedemptionPayoutAttoEth,
-					repLabel: tradingCopy.expectedRepPayout,
 					sharesLabel: tradingCopy.formatWinningOutcomeShares(winningOutcomeLabel ?? ''),
 					sharesUnit: tradingCopy.sharesUnit,
 				})}

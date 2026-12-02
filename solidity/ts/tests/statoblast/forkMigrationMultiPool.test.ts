@@ -199,7 +199,7 @@ describe('Statoblast: shared security pool multi-branch migration', () => {
 		strictEqualTypeSafe(lazilyCreatedBalances[1], parentYesBalance, 'a single missing target should create its canonical child and materialize the source balance')
 	})
 
-	test('two questions preserve their cash and recovery shares when owners choose different branches', async () => {
+	test('two questions preserve their cash shares and pay no REP when owners choose different branches', async () => {
 		await fixture.prepare()
 		await fixture.deposit(1_000n * unit, fixture.other())
 		await fixture.authorize(200n * unit, fixture.other())
@@ -233,11 +233,10 @@ describe('Statoblast: shared security pool multi-branch migration', () => {
 				const cash = await client.readContract({ ...securityPool(), functionName: 'quoteQuestionSettlement', args: [childPool, amount] })
 				expect(cash).toBeGreaterThanOrEqual(amount / 2n - 1n)
 				expect(cash).toBeLessThanOrEqual((amount + 1n) / 2n)
-				const recovery = await client.readContract({ ...securityPool(), functionName: 'quoteQuestionRecoveryRep', args: [childPool, amount] })
-				expect(recovery).toBeGreaterThan(0n)
+				// Claims are collateral only: the unchosen backing was auctioned or burned, never paid to holders.
 				const balanceBefore = await getERC20Balance(client, getRepTokenAddress(child), fixture.other().account.address)
 				await writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'redeemCompleteSet', args: [amount] }))
-				expect(await getERC20Balance(client, getRepTokenAddress(child), fixture.other().account.address)).toBe(balanceBefore + recovery)
+				expect(await getERC20Balance(client, getRepTokenAddress(child), fixture.other().account.address)).toBe(balanceBefore)
 				paid += cash
 				expect(await collateralBalance(client, fixture.securityPool, settlement)).toBe(cashBefore - paid)
 				expect(await client.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'shareTokenSupplyAttoShares' })).toBe(0n)

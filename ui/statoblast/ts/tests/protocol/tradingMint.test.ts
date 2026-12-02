@@ -22,15 +22,12 @@ function mintShareQuote(shares: () => bigint) {
 }
 
 /** A security-pool-backed pool with ample collateral, approvals, and mint capacity, no escalation game, and the given question end. */
-function mintClient(send: Parameters<typeof createMockWriteClient>[0], currentTimestamp: bigint, questionEndDate: bigint, recovery = { required: 0n, balance: 10n ** 21n, allowance: 10n ** 21n }) {
+function mintClient(send: Parameters<typeof createMockWriteClient>[0], currentTimestamp: bigint, questionEndDate: bigint) {
 	return {
 		...asWriteClient(
 			createMockWriteClient(send, async request => {
 				if (request.functionName === 'collateralToken') return getActiveNetworkProfile().wethAddress
 				if (request.functionName === 'services' || request.functionName === 'settlement') return securityPool
-				if (request.functionName === 'universes') return [1n, pool, 0n, 0n]
-				if (request.address === pool && request.functionName === 'balanceOf') return recovery.balance
-				if (request.address === pool && request.functionName === 'allowance') return recovery.allowance
 				if (request.functionName === 'balanceOf' || request.functionName === 'allowance') return 10n ** 21n
 				if (request.functionName === 'escalationGame') return zeroAddress
 				if (request.functionName === 'shareToken') return pool
@@ -40,9 +37,7 @@ function mintClient(send: Parameters<typeof createMockWriteClient>[0], currentTi
 				if (request.functionName === 'securityPoolOf') return securityPool
 				if (request.functionName === 'isSecurityPool') return true
 				if (request.functionName === 'getQuestionLedger') return pool
-				if (request.functionName === 'purchaseQuote') return [0n, 0n]
-				if (request.functionName === 'quoteMintRecoveryRep') return recovery.required
-				if (request.functionName === 'universes') return [1n, pool, 0n, 0n]
+				if (request.functionName === 'purchaseQuote') return 0n
 				if (request.functionName === 'availableMintCapacity' || request.functionName === 'attoEthToAttoShares') return 10n ** 18n
 				if (request.functionName === 'questionData') return pool
 				if (request.functionName === 'getQuestionEndDate') return questionEndDate
@@ -77,13 +72,12 @@ void describe('complete-set mint submission', () => {
 const securityPool = getAddress('0x00000000000000000000000000000000000000b1')
 const securityPoolMintAbi = parseAbi(['function createCompleteSet(uint248 universeId,uint256 questionId,uint256 mintEth,address recipient,uint256 minimumShares,uint256 maximumFee)'])
 
-test.each(['winning shares', 'complete sets'] as const)('%s redemption allows both payout estimates to fall without payout floor arguments', async operation => {
+test.each(['winning shares', 'complete sets'] as const)('%s redemption allows the collateral estimate to fall without payout floor arguments', async operation => {
 	const unit = 10n ** 18n
 	let review: TransactionRequestPreview | undefined
 	let plan: readonly TransactionPlanStep[] = []
 	let balances: [bigint, bigint, bigint] = [unit, 2n * unit, 3n * unit]
 	let quotedCash = unit
-	let quotedRep = 2n * unit
 	let identityReads = 0
 	let blockNumber = 99n
 	const send = mock((request: MockSentTransaction) => {
@@ -101,7 +95,6 @@ test.each(['winning shares', 'complete sets'] as const)('%s redemption allows bo
 				if (['collateralToken', 'services', 'securityPoolFactory', 'securityPoolOf', 'isSecurityPool'].includes(request.functionName)) identityReads += 1
 				if (request.functionName === 'collateralToken') return getActiveNetworkProfile().wethAddress
 				if (request.functionName === 'services' || request.functionName === 'settlement') return securityPool
-				if (request.functionName === 'universes') return [1n, pool, 0n, 0n]
 				if (request.functionName === 'balanceOf' || request.functionName === 'allowance') return 10n ** 21n
 				if (request.functionName === 'universeId') return 1n
 				if (request.functionName === 'securityPoolFactory') return pool
@@ -121,9 +114,8 @@ test.each(['winning shares', 'complete sets'] as const)('%s redemption allows bo
 			expect(request.contracts.map(contract => ({ address: contract.address, functionName: contract.functionName, args: contract.args }))).toEqual([
 				{ address: pool, functionName: 'refreshSecurityPoolFees', args: [] },
 				{ address: pool, functionName: 'attoSharesToAttoEth', args: [operation === 'winning shares' ? balances[2] : unit] },
-				{ address: pool, functionName: 'attoSharesToAttoRep', args: [operation === 'winning shares' ? balances[2] : unit] },
 			])
-			return [undefined, quotedCash, quotedRep]
+			return [undefined, quotedCash]
 		}),
 		onTransactionPrepared: (value: TransactionRequestPreview) => {
 			review = value
@@ -136,7 +128,7 @@ test.each(['winning shares', 'complete sets'] as const)('%s redemption allows bo
 	else await redeemCompleteSetInQuestionLedger(client, pool, unit)
 	expect(pinned).toEqual(operation === 'winning shares' ? [99n, 99n, 99n] : [99n])
 	expect(review?.reviewDescription).toMatch(/1\sWETH/)
-	expect(review?.reviewDescription).toMatch(/2\sREP/)
+	expect(review?.reviewDescription).not.toContain('REP')
 	expect(send).toHaveBeenCalledTimes(1)
 	expect(identityReads).toBe(5)
 	expect(plan[0]?.requireReview).toBe(true)
@@ -152,13 +144,9 @@ test.each(['winning shares', 'complete sets'] as const)('%s redemption allows bo
 	await expect(step.validateBeforeSubmit()).resolves.toBeUndefined()
 	expect(step.readReviewRows()).toContainEqual({ label: 'Estimated collateral received', value: '0\u00a0WETH', allowValueChange: true })
 	quotedCash = unit
-	quotedRep = 0n
-	await expect(step.validateBeforeSubmit()).resolves.toBeUndefined()
-	expect(step.readReviewRows()).toContainEqual({ label: 'Estimated REP received', value: '0\u00a0REP', allowValueChange: true })
-	quotedRep = 2n * unit
+	expect(step.readReviewRows().some(row => row.label.includes('REP'))).toBe(false)
 	if (operation === 'winning shares') {
 		balances = [unit, 2n * unit, 4n * unit]
-		quotedRep = 4n * unit
 		await expect(step.validateBeforeSubmit()).rejects.toThrow('Changed since you reviewed')
 		if (step.refreshReviewData === undefined) throw new Error('Missing winning-share review refresh')
 		const data = await step.refreshReviewData()
@@ -184,8 +172,8 @@ test('complete-set redemption refreshes all three share balances and its payout 
 			return base.readContract(request)
 		}),
 		multicall: createMulticallStub(request => {
-			expect(request.contracts.map(contract => contract.functionName)).toEqual(['refreshSecurityPoolFees', 'attoSharesToAttoEth', 'attoSharesToAttoRep'])
-			return [undefined, cash, 0n]
+			expect(request.contracts.map(contract => contract.functionName)).toEqual(['refreshSecurityPoolFees', 'attoSharesToAttoEth'])
+			return [undefined, cash]
 		}),
 		onTransactionPlan: (next: readonly TransactionPlanStep[]) => {
 			plan = next
@@ -201,7 +189,6 @@ test('complete-set redemption refreshes all three share balances and its payout 
 		['No shares', '3 → 2'],
 		['Invalid shares', '1 → 0'],
 		['Estimated collateral received', '1\u00a0WETH'],
-		['Estimated REP received', '0\u00a0REP'],
 	])
 	holdings = [unit, 0n, 3n * unit]
 	await expect(step.validateBeforeSubmit()).rejects.toThrow('Your balance is too low')
@@ -238,7 +225,6 @@ for (const mode of ['purchase', 'insufficient backing', 'child pool'] as const) 
 				createMockWriteClient(send, async request => {
 					if (request.functionName === 'collateralToken') return getActiveNetworkProfile().wethAddress
 					if (request.functionName === 'services' || request.functionName === 'settlement') return securityPool
-					if (request.functionName === 'universes') return [1n, pool, 0n, 0n]
 					if (request.functionName === 'balanceOf') return walletBalance
 					if (request.functionName === 'allowance') return 10n ** 21n
 					reads.push(request.functionName)
@@ -261,11 +247,9 @@ for (const mode of ['purchase', 'insufficient backing', 'child pool'] as const) 
 							return mode === 'child pool' ? 0n : 1n
 						case 'getQuestionEndDate':
 							return 100n
-						case 'quoteMintRecoveryRep':
-							return 0n
 						case 'purchaseQuote':
 							expect(request.args).toEqual([1n, 7n, 100n])
-							return [quoteFee, 1n]
+							return quoteFee
 						case 'availableMintCapacity':
 							return mode === 'insufficient backing' ? 99n : 100n
 						case 'attoEthToAttoShares':
@@ -321,38 +305,6 @@ for (const mode of ['purchase', 'insufficient backing', 'child pool'] as const) 
 	})
 }
 
-test('a funded recovery purchase binds REP and rechecks funding before submission', async () => {
-	const recovery = { required: 5n, balance: 10n, allowance: 7n }
-	const recoveryAbi = parseAbi(['function createCompleteSetWithRecoveryRep(uint248,uint256,uint256,address,uint256,uint256,uint256)'])
-	const send = mock((request: MockSentTransaction) => {
-		if (request.data === undefined) throw new Error('Missing funded purchase calldata')
-		expect(decodeFunctionData({ abi: recoveryAbi, data: request.data }).args?.[6]).toBe(7n)
-	})
-	let steps: readonly TransactionPlanStep[] = []
-	const client = {
-		...mintClient(send, 10n, 100n, recovery),
-		onTransactionPlan: (value: readonly TransactionPlanStep[]) => {
-			steps = value
-		},
-		estimateGas: async () => 100_000n,
-	}
-	await createCompleteSetInQuestionLedger(client, pool, 100n)
-	const validate = steps[0]?.validateBeforeSubmit
-	if (validate === undefined) throw new Error('Missing funded purchase validation')
-	await validate()
-	recovery.allowance = 0n
-	await expect(validate()).rejects.toThrow('Recovery REP approval required')
-	recovery.allowance = 7n
-	recovery.balance = 0n
-	await expect(validate()).rejects.toThrow('Insufficient REP')
-	recovery.balance = 10n
-	recovery.required = 6n
-	await validate()
-	recovery.required = 8n
-	await expect(validate()).rejects.toThrow('Recovery REP quote changed')
-	expect(send).toHaveBeenCalledTimes(1)
-})
-
 test('a pool security pool is trusted only when the factory that registered the pool deployed it, at the requested block', async () => {
 	for (const scenario of [
 		{ recorded: securityPool, deployed: true, failure: undefined },
@@ -384,7 +336,7 @@ test('mint validation requires the fresh actual fee while preserving its signed 
 		...base,
 		estimateGas: async () => 100_000n,
 		readContract: createReadContractStub(async request => {
-			if (request.functionName === 'purchaseQuote') return [fee, 0n]
+			if (request.functionName === 'purchaseQuote') return fee
 			if (request.functionName === 'balanceOf') return balance
 			if (request.functionName === 'allowance') return allowance
 			return base.readContract(request)
@@ -419,7 +371,7 @@ test('mint binds chosen limits and rejects worse fees or shares before review an
 		...base,
 		multicall: mintShareQuote(() => shares),
 		readContract: createReadContractStub(async request => {
-			if (request.functionName === 'purchaseQuote') return [fee, 0n]
+			if (request.functionName === 'purchaseQuote') return fee
 			return base.readContract(request)
 		}),
 		onTransactionPlan: (steps: readonly TransactionPlanStep[]) => {
@@ -459,29 +411,4 @@ test('USDC share migration reviews the amount at six decimal precision', async (
 	await migrateSharesFromUniverse(client, pool, 'yes', [1n], 2_500_000n)
 	expect(review?.reviewAmount).toMatch(/2[.,]5/)
 	expect(send).toHaveBeenCalledTimes(1)
-})
-
-test('exact recovery funds keep an affordable signed maximum and simulate final calldata (#1694)', async () => {
-	const recovery = { required: 100n, balance: 100n, allowance: 100n }
-	const recoveryAbi = parseAbi(['function createCompleteSetWithRecoveryRep(uint248,uint256,uint256,address,uint256,uint256,uint256)'])
-	let validate: TransactionPlanStep['validateBeforeSubmit']
-	let simulations = 0
-	const client = {
-		...mintClient(() => undefined, 10n, 100n, recovery),
-		estimateGas: async (request: { data?: `0x${string}` | undefined }) => {
-			if (request.data === undefined) throw new Error('Missing final calldata')
-			expect(decodeFunctionData({ abi: recoveryAbi, data: request.data }).args?.[6]).toBe(100n)
-			simulations++
-			return 100_000n
-		},
-		onTransactionPlan: (steps: readonly TransactionPlanStep[]) => {
-			validate = steps[0]?.validateBeforeSubmit
-		},
-	}
-	await createCompleteSetInQuestionLedger(client, pool, 10n ** 18n)
-	if (validate === undefined) throw new Error('Missing mint validation')
-	await expect(validate()).resolves.toBeUndefined()
-	expect(simulations).toBe(1)
-	recovery.required = 101n
-	await expect(validate()).rejects.toThrow('Recovery REP quote changed')
 })

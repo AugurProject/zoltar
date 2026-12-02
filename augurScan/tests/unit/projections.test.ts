@@ -335,7 +335,7 @@ describe('state projections', () => {
 		// Refund accounting reads these auction events, so each must reach the auction projection.
 		for (const [name, data] of [
 			['RefundWithdrawn', { bidder: vault, recipient: vault, amountAttoEth: atomic(1n) }],
-			['FeesRemoved', { bidId: '1', attoEth: atomic(1n), attoRep: atomic(2n) }],
+			['FeesRemoved', { bidId: '1', attoEth: atomic(1n) }],
 		] as const)
 			expect(projectionsFrom(log(name, data)).at(-1)).toMatchObject({ type: 'domainEvent', domain: 'auction', entityType: 'auction', semanticEventKind: name })
 	})
@@ -371,10 +371,8 @@ describe('state projections', () => {
 			['FinalClaimsFrozen', { bookId: '1', frozenBookId: '1', securityPoolTimestamp: '100', units: '5', cashAttoEth: atomic(5n) }, 'risk', 'settlement-book', `${emitter}:1`],
 			['FeeStreamReplaced', { bookId: '1', questionId: '42', rateAttoEthPerSecond: atomic(3n), end: '200' }, 'risk', 'settlement-book', `${emitter}:1`],
 			['AggregateFeesAccrued', { bookId: '1', securityPoolTimestamp: '150', cashAttoEth: atomic(9n) }, 'risk', 'settlement-book', `${emitter}:1`],
-			['PremiumFunded', { universeId: '3', questionId: '42', amountAttoEth: atomic(1n), units: '1' }, 'risk', 'security-pool-services', `${emitter}:3`],
-			['PremiumRecovered', { universeId: '3', questionId: '42', recipient: vault, amountAttoEth: atomic(1n) }, 'risk', 'security-pool-services', `${emitter}:3`],
 			['UnusedServiceCashBurned', { universeId: '3', amountAttoEth: atomic(1n) }, 'risk', 'security-pool-services', `${emitter}:3`],
-			['RecoveryRepPaid', { universeId: '3', questionId: '42', recipient: vault, amountAttoRep: atomic(2n) }, 'risk', 'security-pool-settlement', `${emitter}:3`],
+			['ResolutionFeeCharged', { universeId: '3', questionId: '42', amountAttoEth: atomic(1n) }, 'risk', 'security-pool-services', `${emitter}:3`],
 			['ReporterBalanceChanged', { universeId: '3', questionId: '42', balanceAttoRep: atomic(7n) }, 'risk', 'reporter-ledger', `${emitter}:3`],
 			// The reporter ledger names the game, so both events belong to that game rather than to the ledger.
 			['GameRegistered', { universeId: '3', questionId: '42', game: vault }, 'escalation', 'escalation', game],
@@ -388,16 +386,13 @@ describe('state projections', () => {
 		for (const [name, data, domain, entityType, entityIdentity] of cases) expect(projectionsFrom(log(name, data)).at(-1)).toMatchObject({ type: 'domainEvent', domain, entityType, entityIdentity, semanticEventKind: name })
 	})
 
-	test('repair and recovery funding evidence keeps custody universes separate from settlement book IDs', () => {
+	test('repair funding evidence keeps custody universes separate from settlement book IDs', () => {
 		const emitter = pool.toLowerCase()
 		const cashAttoEth = atomic(5n)
-		const amountAttoRep = atomic(2n)
 		const bookRepair = { ...log('SettlementBookRepaired', { bookId: '7', cashAttoEth }), contractKind: 'securityPoolSettlementBook' as const }
 		const custodyRepair = { ...log('SettlementRepaired', { universeId: '3', sponsor: vault, cashAttoEth }), contractKind: 'securityPoolSettlement' as const }
-		const funded = { ...log('RecoveryRepFunded', { universeId: '3', questionId: '42', payer: vault, amountAttoRep }), contractKind: 'securityPoolSettlement' as const }
 		expect(projectionsFrom(bookRepair).at(-1)).toMatchObject({ domain: 'risk', entityType: 'settlement-book', entityIdentity: `${emitter}:7`, data: { bookId: '7', cashAttoEth } })
 		expect(projectionsFrom(custodyRepair).at(-1)).toMatchObject({ domain: 'risk', entityType: 'security-pool-settlement', entityIdentity: `${emitter}:3`, data: { universeId: '3', sponsor: vault, cashAttoEth } })
-		expect(projectionsFrom(funded).at(-1)).toMatchObject({ domain: 'risk', entityType: 'security-pool-settlement', entityIdentity: `${emitter}:3`, data: { questionId: '42', payer: vault, amountAttoRep } })
 	})
 
 	test('records standalone health changes in owner activity (#1418)', () => {

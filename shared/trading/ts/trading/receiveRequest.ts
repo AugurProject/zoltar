@@ -17,12 +17,11 @@ export const receiveRequestParameter = {
 		{ name: 'payoutRecipient', type: 'address' },
 		{ name: 'refundRecipient', type: 'address' },
 		{ name: 'deadline', type: 'uint256' },
-		{ name: 'minRepOut', type: 'uint256' },
 	],
 } as const
 
 /** Positional receive request fields, in `receiveRequestParameter` component order. */
-export type ReceiveRequest = readonly [version: number, operation: number, questionLedger: Address, pair: Address, longOutcome: number, completeSetShares: bigint, maxLongSharesIn: bigint, minEthOutAttoEth: bigint, payoutRecipient: Address, refundRecipient: Address, deadline: bigint, minRepOutAttoRep: bigint]
+export type ReceiveRequest = readonly [version: number, operation: number, questionLedger: Address, pair: Address, longOutcome: number, completeSetShares: bigint, maxLongSharesIn: bigint, minEthOutAttoEth: bigint, payoutRecipient: Address, refundRecipient: Address, deadline: bigint]
 
 export function encodeReceiveRequest(request: ReceiveRequest): Hex {
 	return encodeAbiParameters([receiveRequestParameter], [request])

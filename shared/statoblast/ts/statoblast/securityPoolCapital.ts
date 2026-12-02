@@ -17,11 +17,11 @@ const abi = parseAbi([
 	'function zoltar() view returns (address)',
 	'function getForkTime(uint248 universeId) view returns (uint256)',
 	'function getForkChoiceDeadline(uint248 universeId) view returns (uint256)',
-	'function purchaseFeeBps() view returns (uint256)',
 	'function annualFeeBps() view returns (uint256)',
 	'function minimumPurchaseFeeAttoEth() view returns (uint256)',
 	'function minimumCommitmentAttoEth() view returns (uint256)',
-	'function rewardVestingSeconds() view returns (uint48)',
+	'function purchaseFeePeriod() view returns (uint48)',
+	'function resolutionFeePeriod() view returns (uint48)',
 	'function priceFeed(uint248 universeId) view returns (address)',
 	'function acceptedExposureLimitAttoEth() view returns (uint256)',
 	'function settlement() view returns (address)',
@@ -42,12 +42,12 @@ const abi = parseAbi([
 	'function importing() view returns (bool)',
 	'function exported(address owner) view returns (bool)',
 	'function checkpoint()',
-	'function ownerAccount(address owner) view returns ((uint256 freeAttoRep,uint256 feesAttoEth,uint256 feesAttoRep,uint256 targetHealthFactorBps,uint96 positionId) account)',
+	'function ownerAccount(address owner) view returns ((uint256 freeAttoRep,uint256 feesAttoEth,uint256 targetHealthFactorBps,uint96 positionId) account)',
 	'function ownerCollateral(address owner) view returns (uint256 principal,uint256 commitment,uint256 withdrawable)',
 	'function totals() view returns (uint256 rep,uint256 commitment,uint256 healthy)',
 	'function currentBatch() view returns (uint96)',
 	'function nextBatch() view returns (uint96)',
-	'function accountOf(uint96 id) view returns ((address owner,uint96 batch,uint256 rep,uint256 commitment,uint256 maxHealthyPrice,uint256 releasedRep,uint256 ethFees,uint256 repFees,uint256 remainingCommitment) account)',
+	'function accountOf(uint96 id) view returns ((address owner,uint96 batch,uint256 rep,uint256 commitment,uint256 maxHealthyPrice,uint256 releasedRep,uint256 ethFees,uint256 remainingCommitment) account)',
 	'function previewRetirement(uint96 id,uint256 acceptedPrice,uint256 demand) view returns ((uint8 status,uint96 effectiveCurrentBatch,uint256 healthyCommitment,uint256 spareCommitment,uint256 queuedAheadCommitment,uint256 commitmentReduction,uint256 releasedRep) preview)',
 	'function liquidationStarted(uint96 id) view returns (uint48)',
 	'function liquidationPenaltyPaid(uint96 id) view returns (uint256)',
@@ -67,7 +67,6 @@ const abi = parseAbi([
 type SecurityPoolCapitalOwner = {
 	freeAttoRep: bigint
 	feesAttoEth: bigint
-	feesAttoRep: bigint
 	targetHealthFactorBps: bigint
 	positionId: bigint
 }
@@ -96,7 +95,6 @@ type SecurityPoolCapitalPosition = {
 	maxHealthyPrice: bigint
 	releasedRep: bigint
 	feesAttoEth: bigint
-	feesAttoRep: bigint
 	liquidationStarted: bigint
 	liquidationPenaltyPaid?: bigint
 	liquidationElapsed?: bigint
@@ -152,7 +150,6 @@ export type SecurityPoolCapitalSnapshot = {
 	withdrawableAttoRep: bigint
 	/** Fees already credited by the index; the next checkpoint may add earnings. */
 	accruedFeesAttoEth: bigint
-	accruedFeesAttoRep: bigint
 	economics: SecurityPoolEconomicsConfig
 }
 
@@ -197,11 +194,10 @@ function retirementPreview(value: unknown): SecurityPoolRetirementPreview {
 	}
 }
 function ownerAccount(value: unknown): SecurityPoolCapitalOwner {
-	const [free, eth, rep, health, id] = decodeFields(value, ['freeAttoRep', 'feesAttoEth', 'feesAttoRep', 'targetHealthFactorBps', 'positionId'], 'Invalid capital accounting response.')
+	const [free, eth, health, id] = decodeFields(value, ['freeAttoRep', 'feesAttoEth', 'targetHealthFactorBps', 'positionId'], 'Invalid capital accounting response.')
 	return {
 		freeAttoRep: decodeUint(free, 'Free REP'),
 		feesAttoEth: decodeUint(eth, 'ETH earnings'),
-		feesAttoRep: decodeUint(rep, 'REP earnings'),
 		targetHealthFactorBps: decodeUint(health, 'Health target'),
 		positionId: decodeUint(id, 'Position ID', 96),
 	}
@@ -237,7 +233,7 @@ export function buildSecurityPoolCapitalSetCommitmentRequest(parameters: Capital
 export function buildSecurityPoolCapitalServeRetirementRequest(parameters: CapitalRequest & { positionId: bigint }) {
 	return request(parameters, 'serveRetirement', [positive(decodeUint(parameters.positionId, 'Position ID', 96), 'Position ID')])
 }
-/** Pays REP and collateral earnings to `recipient`, defaulting to the owner, so a token that refuses the owner cannot strand them. */
+/** Pays collateral earnings to `recipient`, defaulting to the owner, so a token that refuses the owner cannot strand them. */
 export function buildSecurityPoolCapitalClaimEarningsRequest(parameters: CapitalRequest & { recipient?: Address }) {
 	return request(parameters, 'claimEarnings', [decodeAddress(parameters.recipient ?? parameters.owner, 'Recipient')])
 }
@@ -296,9 +292,9 @@ export async function loadSecurityPoolClaimableEarnings(
 	)
 	const [ownerValue, positionValue] = values.slice(1)
 	const account = ownerAccount(ownerValue)
-	if (positionValue === undefined) return { attoEth: account.feesAttoEth, attoRep: account.feesAttoRep }
-	const [eth, rep] = decodeFields(positionValue, ['ethFees', 'repFees'], 'Invalid capital accounting response.')
-	return { attoEth: account.feesAttoEth + decodeUint(eth, 'ETH earnings'), attoRep: account.feesAttoRep + decodeUint(rep, 'REP earnings') }
+	if (positionValue === undefined) return { attoEth: account.feesAttoEth }
+	const [eth] = decodeFields(positionValue, ['ethFees'], 'Invalid capital accounting response.')
+	return { attoEth: account.feesAttoEth + decodeUint(eth, 'ETH earnings') }
 }
 
 /** All reads share one block. A position is only read when an owner is supplied. */
@@ -311,15 +307,15 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 	const blockNumber = block.number
 	const read = (target: Address, functionName: string, args: readonly AbiValue[] = []) => client.readContract({ address: target, abi, functionName, args, blockNumber })
 	const universeId = decodeUint(parameters.universeId ?? (await read(securityPool, 'originUniverseId')), 'Universe ID', 248)
-	const [ledgerValue, zoltarValue, settlementValue, feeBps, annualFeeBps, minimumFee, minimumCommitment, duration, feedValue] = await Promise.all([
+	const [ledgerValue, zoltarValue, settlementValue, annualFeeBps, minimumFee, minimumCommitment, purchaseFeePeriod, resolutionFeePeriod, feedValue] = await Promise.all([
 		read(securityPool, 'capitalLedger', [universeId]),
 		read(securityPool, 'zoltar'),
 		read(securityPool, 'settlement'),
-		read(securityPool, 'purchaseFeeBps'),
 		read(securityPool, 'annualFeeBps'),
 		read(securityPool, 'minimumPurchaseFeeAttoEth'),
 		read(securityPool, 'minimumCommitmentAttoEth'),
-		read(securityPool, 'rewardVestingSeconds'),
+		read(securityPool, 'purchaseFeePeriod'),
+		read(securityPool, 'resolutionFeePeriod'),
 		read(securityPool, 'priceFeed', [universeId]),
 	])
 	const capitalLedger = decodeAddress(ledgerValue, 'Capital contract')
@@ -350,7 +346,7 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 		owner === undefined ? 0n : read(capitalLedger, 'unclaimedRepairAuctionBids', [owner]),
 	])
 	const commitmentIndex = decodeAddress(indexValue, 'Pool capacity contract')
-	const account = owner === undefined ? { freeAttoRep: 0n, feesAttoEth: 0n, feesAttoRep: 0n, targetHealthFactorBps: 0n, positionId: 0n } : ownerAccount(ownerValue)
+	const account = owner === undefined ? { freeAttoRep: 0n, feesAttoEth: 0n, targetHealthFactorBps: 0n, positionId: 0n } : ownerAccount(ownerValue)
 	const [principal, commitment, withdrawable] = decodeFields(collateralValue, ['principal', 'commitment', 'withdrawable'], 'Invalid capital accounting response.')
 	const ownerPrincipalAttoRep = decodeUint(principal, 'Position pledged REP')
 	const withdrawableAttoRep = decodeUint(withdrawable, 'Withdrawable REP')
@@ -360,7 +356,7 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 	const positions = await Promise.all(
 		(owner === undefined || account.positionId === 0n ? [] : [{ id: account.positionId, owner }]).map(async ({ id, owner }) => {
 			const [value, liquidation, penaltyPaid, elapsed] = await Promise.all([read(commitmentIndex, 'accountOf', [id]), read(capitalLedger, 'liquidationStarted', [id]), read(capitalLedger, 'liquidationPenaltyPaid', [id]), read(capitalLedger, 'liquidationElapsed', [id])])
-			const [holder, batch, rep, commitment, maximum, released, eth, repFees, remaining] = decodeFields(value, ['owner', 'batch', 'rep', 'commitment', 'maxHealthyPrice', 'releasedRep', 'ethFees', 'repFees', 'remainingCommitment'], 'Invalid capital accounting response.')
+			const [holder, batch, rep, commitment, maximum, released, eth, remaining] = decodeFields(value, ['owner', 'batch', 'rep', 'commitment', 'maxHealthyPrice', 'releasedRep', 'ethFees', 'remainingCommitment'], 'Invalid capital accounting response.')
 			if (decodeAddress(holder, 'Position owner').toLowerCase() !== owner.toLowerCase()) throw new Error('Capital position belongs to another owner.')
 			const cohort = decodeUint(batch, 'Reduction batch ID', 96)
 			const liveCommitment = decodeUint(commitment, 'Commitment')
@@ -374,7 +370,6 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 				maxHealthyPrice: decodeUint(maximum, 'Maximum healthy price'),
 				releasedRep: decodeUint(released, 'Released REP'),
 				feesAttoEth: decodeUint(eth, 'ETH earnings'),
-				feesAttoRep: decodeUint(repFees, 'REP earnings'),
 				liquidationStarted: decodeUint(liquidation, 'Liquidation start', 48),
 				liquidationPenaltyPaid: decodeUint(penaltyPaid, 'Liquidation penalty paid'),
 				liquidationElapsed: decodeUint(elapsed, 'Liquidation elapsed'),
@@ -429,14 +424,13 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 		ownerCommitmentAttoEth: decodeUint(commitment, 'Owner commitment'),
 		withdrawableAttoRep,
 		accruedFeesAttoEth: account.feesAttoEth + positions.reduce((sum, position) => sum + position.feesAttoEth, 0n),
-		accruedFeesAttoRep: account.feesAttoRep + positions.reduce((sum, position) => sum + position.feesAttoRep, 0n),
 		economics: {
-			purchaseFeeBps: decodeUint(feeBps, 'Purchase fee'),
 			annualFeeBps: decodeUint(annualFeeBps, 'Annual fee'),
 			minimumPurchaseFeeAttoEth: decodeUint(minimumFee, 'Minimum purchase fee'),
 			minimumCommitmentAttoEth: decodeUint(minimumCommitment, 'Minimum commitment'),
 			minimumOutcomeRate: decodeUint(minimumOutcomeRate, 'Minimum outcome rate'),
-			rewardVestingSeconds: decodeUint(duration, 'Vesting duration', 48),
+			purchaseFeePeriod: decodeUint(purchaseFeePeriod, 'Purchase fee period', 48),
+			resolutionFeePeriod: decodeUint(resolutionFeePeriod, 'Resolution fee period', 48),
 		},
 	}
 }

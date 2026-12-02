@@ -24,7 +24,6 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 		'SecurityPoolCapitalRepairAuctionDelegate',
 		'SecurityPoolRepairAuction',
 		'SecurityPoolUniformPriceRepairAuction',
-		'SecurityPoolResolutionPremiumBook',
 	]
 	const modules = new Map(names.map((name, index) => [name, index === 0 ? snapshot.securityPool : getAddress(`0x${(256 + index).toString(16).padStart(40, '0')}`)]))
 	const module = (name: string) => {
@@ -61,6 +60,9 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 	setClone(snapshot.capitalLedger, capitalImplementation, universeCloneBindings(snapshot.universeId, snapshot.repToken))
 	setClone(snapshot.commitmentIndex, getAddress('0x00000000000000000000000000000000000000AB'), snapshot.capitalLedger)
 	setClone(module('SecurityPoolCapitalFeeStreams'), getAddress('0x00000000000000000000000000000000000000AC'), snapshot.capitalLedger)
+	// Both vesting streams are clones of the same fee-stream implementation bound to the capital ledger.
+	const resolutionFeeStreams = getAddress('0x00000000000000000000000000000000000000AD')
+	codes.set(resolutionFeeStreams, boundCloneRuntimeCode(getAddress('0x00000000000000000000000000000000000000AC'), snapshot.capitalLedger))
 	const reads: { address: string; functionName: string; blockNumber?: bigint; args?: readonly unknown[] }[] = []
 	const values: Record<string, unknown> = {
 		collateralToken: settings.deployment.weth,
@@ -78,6 +80,7 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 		forkController: module('SecurityPoolForkCoordinator'),
 		forkAuthority: module('SecurityPoolForkCoordinator'),
 		feeStreams: module('SecurityPoolCapitalFeeStreams'),
+		resolutionFeeStreams,
 		services: module('SecurityPoolServices'),
 		lifecycleDelegate: module('SecurityPoolCapitalLifecycleDelegate'),
 		repairAuctionDelegate: module('SecurityPoolCapitalRepairAuctionDelegate'),
@@ -85,7 +88,6 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 		bidderBidCount: 0n,
 		unclaimedRepairAuctionBids: 0n,
 		repairAuctionCohort: ['0x0000000000000000000000000000000000000000', 0n, 0n, 0n, 0n],
-		premiumLedger: module('SecurityPoolResolutionPremiumBook'),
 		priceFeed: snapshot.priceFeed,
 		sponsorOperationReport: 0n,
 		...snapshot.economics,
@@ -122,7 +124,7 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 		liquidationStarted: 100n,
 		liquidationPenaltyPaid: 0n,
 		liquidationElapsed: snapshot.timestamp - 100n,
-		accountOf: { owner: targetAddress, batch: 0n, rep: 99n * 10n ** 18n, commitment: snapshot.totalCommitmentAttoEth, maxHealthyPrice: 1n, releasedRep: 0n, ethFees: 0n, repFees: 0n, remainingCommitment: 0n },
+		accountOf: { owner: targetAddress, batch: 0n, rep: 99n * 10n ** 18n, commitment: snapshot.totalCommitmentAttoEth, maxHealthyPrice: 1n, releasedRep: 0n, ethFees: 0n, remainingCommitment: 0n },
 		...overrides,
 	}
 	const network = createPublicClient({
@@ -158,7 +160,7 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 			if (property === 'readContract')
 				return async (parameters: { address: string; functionName: string; blockNumber?: bigint; args?: readonly unknown[] }) => {
 					reads.push(parameters)
-					if (parameters.functionName === 'capitalLedger' && [snapshot.commitmentIndex, module('SecurityPoolCapitalFeeStreams')].includes(getAddress(parameters.address))) return snapshot.capitalLedger
+					if (parameters.functionName === 'capitalLedger' && [snapshot.commitmentIndex, module('SecurityPoolCapitalFeeStreams'), resolutionFeeStreams].includes(getAddress(parameters.address))) return snapshot.capitalLedger
 					if (parameters.functionName === 'securityPool') {
 						if (getAddress(parameters.address) === module('SecurityPoolSettlementBook')) return module('SecurityPoolSettlement')
 					}

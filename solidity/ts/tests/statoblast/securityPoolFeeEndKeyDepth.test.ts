@@ -30,6 +30,7 @@ describe('Statoblast security pool: fee-stream end keys chosen by dust buyers', 
 		expect(granularity).toBe(86_400n)
 		const annualFeeBps = await attacker.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'annualFeeBps' })
 		const minimumRate = await attacker.readContract({ abi: bookArtifact.abi, address: book, functionName: 'minimumOutcomeExchangeRate' })
+		const resolutionFeePeriod = BigInt(await attacker.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'resolutionFeePeriod' }))
 		const services = await attacker.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'services' })
 		const collateral = await attacker.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'collateralToken' })
 		await approveToken(attacker, collateral, services)
@@ -37,13 +38,16 @@ describe('Statoblast security pool: fee-stream end keys chosen by dust buyers', 
 		await fixture.prepare()
 
 		// Unrounded stream length of a first purchase of n attoETH into an empty question of a book whose
-		// unit price is exactly 1e-9 attoETH (SecurityPoolPurchase.feeStream and the book budget).
+		// unit price is exactly 1e-9 attoETH (SecurityPoolPurchase.feeStream and the book budget). The
+		// stream leaves the question's resolution fee in reserve.
 		const duration = (n: bigint) => {
 			const units = n * 10n ** 9n
 			const reservedCash = (n * minimumRate + 10n ** 18n - 1n) / 10n ** 18n
 			if (reservedCash >= n) return 0n
 			const rate = (units * annualFeeBps) / (10_000n * YEAR)
-			return rate === 0n ? 0n : (units - reservedCash * 10n ** 9n) / rate
+			const budget = units - reservedCash * 10n ** 9n
+			const resolutionFee = (units * annualFeeBps * resolutionFeePeriod + 10_000n * YEAR - 1n) / (10_000n * YEAR)
+			return rate === 0n || budget <= resolutionFee ? 0n : (budget - resolutionFee) / rate
 		}
 		// Largest duration(n) <= need for n in [2, 10^12]; duration grows with n up to integer jitter.
 		const bestDust = (need: bigint) => {

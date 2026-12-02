@@ -73,7 +73,7 @@ contract CapitalLedgerHarness {
 		SecurityPoolCapitalLedgerDeployer deployer = components.capitalDeployer();
 		SecurityPoolCapitalLedger implementation = deployer.createImplementation(Zoltar(address(zoltar)), 10_500, 1e15, components.streamsDeployer());
 		ledger = deployer.create(implementation, 1);
-		ledger.initialize(components.createIndex(address(ledger)), components.createStreams(address(ledger), 1 days), _coordinator(), address(this));
+		ledger.initialize(components.createIndex(address(ledger)), components.createStreams(address(ledger), 1 days), components.createStreams(address(ledger), 3 days), _coordinator(), address(this));
 	}
 	/// @dev The ledger's fork authority; none unless a harness plays the fork coordinator.
 	function _coordinator() internal view virtual returns (address) {
@@ -124,12 +124,12 @@ contract CapitalLedgerHarness {
 	function fundFees() external payable {
 		collateralToken.deposit{value: msg.value}();
 		collateralToken.approve(address(ledger), msg.value);
-		ledger.fundVestedFees(msg.value, 0);
+		ledger.fundVestedFees(msg.value);
 	}
-	function fundRepFees(uint256 amount) external {
-		zoltar.mint(address(this), amount);
-		token.approve(address(ledger), amount);
-		ledger.fundVestedFees(0, amount);
+	function fundResolutionFees() external payable {
+		collateralToken.deposit{value: msg.value}();
+		assignedCapitalCash += msg.value;
+		ledger.fundDeferredResolutionFees(msg.value);
 	}
 	function setFork(uint256 timestamp) external {
 		zoltar.setFork(timestamp);

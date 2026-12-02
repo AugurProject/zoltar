@@ -32,8 +32,8 @@ interface ICollateralRepairAuctionPriceFeed {
 }
 
 /// @notice A fixed-deadline collateral repair auction whose winners are funded underwriters.
-/// Only newly forfeited backing is sold. Old recovery REP and chosen capital
-/// never enter this custody; missing demand or reports leave claims in runoff.
+/// Only newly forfeited backing is sold; chosen capital never enters this custody.
+/// Missing demand or reports leave claims in runoff.
 contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	using SafeERC20Ops for IERC20;
 
@@ -191,11 +191,11 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		SecurityPoolUniformPriceRepairAuction.Fill memory fill = engine.previewBid(bidId);
 		return BidPosition(fill.bidder, fill.filledLots);
 	}
-	function claimAndRemoveFees(uint256 bidId, uint256 addedAttoEth, uint256 addedAttoRep) external onlyCapital returns (uint256 ownedAttoEth, uint256 ownedAttoRep) {
-		return engine.allocateAndRemoveFees(bidId, addedAttoEth, addedAttoRep);
+	function claimAndRemoveFees(uint256 bidId, uint256 addedAttoEth) external onlyCapital returns (uint256 ownedAttoEth) {
+		return engine.allocateAndRemoveFees(bidId, addedAttoEth);
 	}
-	function previewBidFees(uint256 bidId, uint256 addedAttoEth, uint256 addedAttoRep) external view returns (uint256 ownedAttoEth, uint256 ownedAttoRep) {
-		return engine.previewBidFees(bidId, addedAttoEth, addedAttoRep);
+	function previewBidFees(uint256 bidId, uint256 addedAttoEth) external view returns (uint256 ownedAttoEth) {
+		return engine.previewBidFees(bidId, addedAttoEth);
 	}
 	/// @notice The bidder takes back one bid's unused collateral: the whole bid once
 	/// better bids exclude it before closing, or its unfilled lots after closing.

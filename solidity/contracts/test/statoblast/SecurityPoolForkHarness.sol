@@ -189,7 +189,7 @@ contract SecurityPoolForkHarness {
 	}
 	function _createCapital(uint248 u) private returns (SecurityPoolCapitalLedger capital) {
 		capital = capitalDeployer.create(capitalImplementation, u);
-		capital.initialize(indexDeployer.create(address(capital)), ICapitalFeeStreams(address(streamsDeployer.create(address(capital), 1 days))), forkController, address(this));
+		capital.initialize(indexDeployer.create(address(capital)), ICapitalFeeStreams(address(streamsDeployer.create(address(capital), 1 days))), ICapitalFeeStreams(address(streamsDeployer.create(address(capital), 3 days))), forkController, address(this));
 		capitalLedger[u] = capital;
 	}
 	function prepareForkChild(uint248 source, uint256 outcome) external {
@@ -227,31 +227,6 @@ contract SecurityPoolForkHarness {
 	function services() external view returns (address) {
 		return address(this);
 	}
-	function freezePremiumUniverse(uint248) external pure {}
-	function onPremiumChoice(uint248, uint248, uint256, uint256) external pure {}
-	function createPremiumChild(uint248, uint248, uint256) external pure {}
-	function checkpointPreparationPremium(uint248) external pure {}
-	mapping(uint256 => uint256) public recoveryPremiumAttoEth;
-	mapping(uint256 => uint256) public recoveredPremiumShares;
-	mapping(address => uint256) public recoveredPremiumAttoEth;
-	function fundRecoveryPremium(uint256 questionId) external payable {
-		recoveryPremiumAttoEth[questionId] += msg.value;
-	}
-	function recoverPremiumCash(uint248, uint256 questionId, uint256 shares, uint256 supply, address recipient) external returns (uint256 cash) {
-		require(msg.sender == forkController, 'Only fork coordinator');
-		uint256 beforeShares = recoveredPremiumShares[questionId];
-		uint256 afterShares = beforeShares + shares;
-		require(afterShares <= supply, 'Premium exceeds supply');
-		recoveredPremiumShares[questionId] = afterShares;
-		cash =
-			(recoveryPremiumAttoEth[questionId] * afterShares) / supply -
-			(recoveryPremiumAttoEth[questionId] * beforeShares) / supply;
-		recoveredPremiumAttoEth[recipient] += cash;
-		if (cash != 0) {
-			(bool sent, ) = recipient.call{value: cash}('');
-			require(sent, 'Premium recovery failed');
-		}
-	}
 	function setQuestionFee(uint248 u, uint256 q, uint96 rate, uint48 end) external {
 		settlement.setFeesEnabled(u, true, securityPoolTime(u));
 		settlement.replaceFeeStream(address(pools[u][q]), rate, end, securityPoolTime(u));
@@ -277,7 +252,7 @@ contract SecurityPoolForkHarness {
 		capitalLedger[0].setDemand(capitalLedger[0].demandAttoEth() + msg.value);
 		collateralToken.deposit{value: msg.value}();
 		require(collateralToken.transfer(address(settlement), msg.value), 'Settlement funding failed');
-		settlement.mintWithRecoveryRep(address(pools[0][q]), address(this), msg.value, 0, securityPoolTime(0));
+		settlement.mint(address(pools[0][q]), msg.value, securityPoolTime(0));
 	}
 	function redeemQuestion(uint248 u, uint256 q, uint256 shares, address recipient) external {
 		settlement.redeem(address(pools[u][q]), recipient, shares, securityPoolTime(u));
@@ -286,6 +261,6 @@ contract SecurityPoolForkHarness {
 		capitalLedger[u].synchronizeDemand(demand);
 	}
 	function scheduleQuestionFinality(uint248 u, uint256 q, uint48 finalAfter) external {
-		settlement.scheduleFinality(address(pools[u][q]), finalAfter, securityPoolTime(u));
+		settlement.scheduleFinality(address(pools[u][q]), finalAfter, securityPoolTime(u), 0);
 	}
 }

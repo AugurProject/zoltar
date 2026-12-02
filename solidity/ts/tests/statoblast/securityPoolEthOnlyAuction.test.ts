@@ -54,7 +54,7 @@ describe('Statoblast: ETH-only collateral-repair-auction funding', () => {
 		await context.finalize()
 		const position = await repairAuctionPositionOf(context.owner, context.capital, bid.id)
 		expect(position.commitment).toBe(2n * unit)
-		expect(position.principal + position.earnedAttoRep).toBe(2n * minimum)
+		expect(position.principal).toBe(2n * minimum)
 	})
 
 	test.each([false, true])('closing a repair auction without bids finalizes its engine (opened %s) (#1412)', async opened => {
@@ -151,13 +151,9 @@ describe('Statoblast: ETH-only collateral-repair-auction funding', () => {
 		const virtual = await repairAuctionPositionOf(context.owner, context.capital, bid.id)
 		expect(virtual.principal).toBe(3n * result.attoRepPerLot)
 		expect(virtual.principal).toBeGreaterThanOrEqual(3n * required)
-		expect(virtual.earnedAttoRep).toBe(0n)
-		const incumbent = await context.owner.readContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'ownerAccount', args: [context.owner.account.address] })
-		expect(incumbent.feesAttoRep).toBe(0n)
 		await writeContractAndWait(context.owner, () => context.owner.writeContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'materializeRepairAuctionBids', args: [[bid.id]] }))
 		const materialized = await repairAuctionPositionOf(context.owner, context.capital, bid.id)
-		expect(materialized.principal + materialized.earnedAttoRep).toBe(3n * minimum)
-		expect(materialized.earnedAttoRep).toBe(0n)
+		expect(materialized.principal).toBe(3n * minimum)
 		expect(await context.balance(context.capital)).toBe(1_000n * unit + result.soldAttoRep)
 		// Unsold inventory creates no winner earning, including after the winner
 		// migrates its purchased principal to another fork.
@@ -173,7 +169,6 @@ describe('Statoblast: ETH-only collateral-repair-auction funding', () => {
 		const before = await context.balance(context.other.account.address)
 		await writeContractAndWait(context.other, () => context.other.writeContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'claimEarnings', args: [context.other.account.address] }))
 		expect(await context.balance(context.other.account.address)).toBe(before + 0n)
-		expect((await repairAuctionPositionOf(context.owner, context.capital, bid.id)).earnedAttoRep).toBe(0n)
 	})
 
 	test.each([1n, 2n * unit])('#1242 an adequately backed clearing survives an upward closing price %s', async price => {

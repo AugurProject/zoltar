@@ -73,7 +73,7 @@ describe('Statoblast: bounded fork initialization', () => {
 		const ledgerImplementation = await owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'capitalImplementation' })
 		const implementation = { abi: capitalArtifact.abi, address: ledgerImplementation } as const
 		const securityPoolCaller = createWriteClient(base.mockWindow, BigInt(fixture.securityPool))
-		const emptyModules = [zeroAddress, zeroAddress, zeroAddress, zeroAddress] as const
+		const emptyModules = [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress] as const
 		await expect(owner().readContract({ ...implementation, functionName: 'universeId' })).rejects.toThrow('Universe module requires a clone')
 		await expect(securityPoolCaller.simulateContract({ ...implementation, functionName: 'initialize', args: emptyModules })).rejects.toThrow('Universe module requires a clone')
 		await base.mockWindow.setTime(fixture.secondEndTime + 1n)
@@ -101,7 +101,7 @@ describe('Statoblast: bounded fork initialization', () => {
 		await forkUniverse(owner(), base.genesisUniverse, base.questionId)
 		const forkTime = (await getUniverseData(owner(), base.genesisUniverse)).forkTime
 		const readNativeToken = () => owner().readContract({ abi: zoltarArtifact.abi, address: getZoltarAddress(), functionName: 'getRepToken', args: [childUniverse] })
-		expect((await owner().readContract({ ...prepare, functionName: 'forks', args: [base.genesisUniverse] }))[8]).toBe(false)
+		expect((await owner().readContract({ ...prepare, functionName: 'forks', args: [base.genesisUniverse] })).frozen).toBe(false)
 		expect(await readCapital()).toBe(zeroAddress)
 		expect(await readNativeToken()).toBe(zeroAddress)
 		const branchHash = await writeContractAndWait(other(), () => other().writeContract(prepare))
@@ -115,7 +115,7 @@ describe('Statoblast: bounded fork initialization', () => {
 		const childLedger = await readCapital()
 		expect(childLedger).not.toBe(zeroAddress)
 		expect(await readNativeToken()).toBe(getRepTokenAddress(childUniverse))
-		expect((await owner().readContract({ ...prepare, functionName: 'forks', args: [base.genesisUniverse] }))[8]).toBe(true)
+		expect((await owner().readContract({ ...prepare, functionName: 'forks', args: [base.genesisUniverse] })).frozen).toBe(true)
 		const ledger = { abi: capitalArtifact.abi, address: childLedger } as const
 		expect(await owner().readContract({ abi: tokenArtifact.abi, address: getRepTokenAddress(childUniverse), functionName: 'allowance', args: [childLedger, getZoltarAddress()] })).toBe(0n)
 		await expect(other().simulateContract({ ...ledger, functionName: 'initialize', args: emptyModules })).rejects.toThrow('Only security pool')
@@ -130,6 +130,7 @@ describe('Statoblast: bounded fork initialization', () => {
 		await expect(other().call({ to: childLedger, value: 1n, gas: 23_300n })).rejects.toThrow()
 		const index = { abi: indexArtifact.abi, address: await owner().readContract({ ...ledger, functionName: 'commitmentIndex' }) } as const
 		const streams = { abi: streamsArtifact.abi, address: await owner().readContract({ ...ledger, functionName: 'feeStreams' }) } as const
+		const resolutionStreams = { abi: streamsArtifact.abi, address: await owner().readContract({ ...ledger, functionName: 'resolutionFeeStreams' }) } as const
 		const indexDeployer = getInfraContractAddresses().securityPoolCommitmentIndexDeployer
 		const streamsDeployer = getInfraContractAddresses().securityPoolCapitalFeeStreamsDeployer
 		const indexImplementation = await owner().readContract({ abi: indexDeployerArtifact.abi, address: indexDeployer, functionName: 'implementation' })
@@ -137,13 +138,18 @@ describe('Statoblast: bounded fork initialization', () => {
 		const indexFactoryCaller = createWriteClient(base.mockWindow, BigInt(indexDeployer))
 		const streamsFactoryCaller = createWriteClient(base.mockWindow, BigInt(streamsDeployer))
 		const branchBlock = await owner().getBlock({ blockNumber: (await owner().waitForTransactionReceipt({ hash: branchHash })).blockNumber })
-		const streamArgs = [await owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'rewardVestingSeconds' })] as const
+		const streamArgs = [await owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseFeePeriod' })] as const
 		expect(await owner().readContract({ ...streams, functionName: 'releasedThrough' })).toBe(branchBlock.timestamp)
 		expect(await owner().readContract({ ...streams, functionName: 'rewardDuration' })).toBe(streamArgs[0])
+		// Resolution fees vest in their own clone over the resolution-fee period.
+		expect(resolutionStreams.address).not.toBe(streams.address)
+		expect(await owner().readContract({ ...resolutionStreams, functionName: 'releasedThrough' })).toBe(branchBlock.timestamp)
+		expect(await owner().readContract({ ...resolutionStreams, functionName: 'rewardDuration' })).toBe(await owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'resolutionFeePeriod' }))
 		expect(await owner().readContract({ ...index, functionName: 'nextBatch' })).toBe(2n)
 		for (const [address, implementation] of [
 			[index.address, indexImplementation],
 			[streams.address, streamsImplementation],
+			[resolutionStreams.address, streamsImplementation],
 		] as const) {
 			expect((await owner().getCode({ address }))?.toLowerCase()).toBe(boundCloneRuntimeCode(implementation, childLedger).toLowerCase())
 			expect(await owner().readContract({ ...index, address, functionName: 'capitalLedger' })).toBe(childLedger)
@@ -236,7 +242,7 @@ describe('Statoblast: bounded fork initialization', () => {
 		await base.mockWindow.setTime(forkTime + 56n * DAY + 1n)
 		const startHash = await writeContractAndWait(other(), () => other().writeContract({ ...coordinator, functionName: 'startBranch', args: [source, BigInt(QuestionOutcome.No)], gas: 4_000_000n }))
 		expect(await nativeToken(no)).toBe(getRepTokenAddress(no))
-		expect((await owner().readContract({ ...coordinator, functionName: 'branches', args: [no] })).slice(6, 9)).toEqual([true, true, false])
+		expect((await owner().readContract({ ...coordinator, functionName: 'branches', args: [no] })).slice(5, 8)).toEqual([true, true, false])
 		if (process.env['REPORT_BOUNDED_FORK_GAS'] === '1') console.log('Fresh branch entrypoint gas', { choose: (await owner().getTransactionReceipt({ hash: choiceHash })).gasUsed, startBranch: (await owner().getTransactionReceipt({ hash: startHash })).gasUsed })
 	})
 })

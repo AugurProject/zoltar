@@ -24,7 +24,8 @@ export async function repairAuctionPositionOf(client: WriteClient, capital: Addr
 	return position
 }
 
-export async function prepareSecurityPoolCollateralRepairAuction(fixture: ReturnType<typeof useSecurityPoolFixture>, mintAttoEth = 10n * unit) {
+/** `questionId` holds the minted claims; the default is the question the source universe forks on. */
+export async function prepareSecurityPoolCollateralRepairAuction(fixture: ReturnType<typeof useSecurityPoolFixture>, mintAttoEth = 10n * unit, questionId = fixture.base.questionId) {
 	const owner = fixture.owner()
 	const other = fixture.other()
 	const mock = fixture.base.mockWindow
@@ -33,7 +34,7 @@ export async function prepareSecurityPoolCollateralRepairAuction(fixture: Return
 	await writeContractAndWait(owner, () => owner.writeContract({ abi: tokenArtifact.abi, address: getRepTokenAddress(source), functionName: 'transfer', args: [other.account.address, 1_000n * unit] }))
 	await fixture.deposit(1_000n * unit, other)
 	await fixture.authorize(200n * unit, other)
-	await fixture.mint(mintAttoEth)
+	await fixture.mint(mintAttoEth, questionId)
 	const { forks, forkTime, child } = await fixture.forkAndStartYesBranch()
 	const auction = await owner.readContract({ abi: forkArtifact.abi, address: forks, functionName: 'repairAuctions', args: [child] })
 	if (auction === zeroAddress) throw new Error('Collateral repair auction was not created')

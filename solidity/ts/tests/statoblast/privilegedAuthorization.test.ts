@@ -141,7 +141,7 @@ describe('Statoblast: privileged authorization matrix', () => {
 	test('escalation accounting rejects direct callers without changing capital', async () => {
 		await securityPool.prepare()
 		const attacker = securityPool.other()
-		for (const functionName of ['creditEscalationSurplus', 'burnEscalationWinnerHaircut'] as const) {
+		for (const functionName of ['burnEscalationWinnerHaircut'] as const) {
 			await assertRejectsWithoutStateChange(readPoolSnapshot, () => attacker.writeContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedger, functionName, args: [1n] }), /Only escalation game/)
 		}
 	})

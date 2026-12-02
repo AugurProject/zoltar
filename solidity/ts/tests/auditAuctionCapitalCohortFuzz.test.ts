@@ -156,7 +156,7 @@ describe('audit fuzz: capital auction cohort owned by bidders', () => {
 						if (position === undefined) throw new Error(`${label}: bid ${bid.id} view missing`)
 						if (getAddress(position.bidder) !== holder.address || position.claimed !== bid.claimed) throw new Error(`${label}: bid ${bid.id} bidder or claim flag wrong: ${context()}`)
 						// A claimed bid's lots and earnings belong to its bidder's own position.
-						if (bid.claimed && ((account.positionId === 0n && !holder.takenOver) || position.earnedAttoEth !== 0n || position.earnedAttoRep !== 0n || BigInt(position.liquidationStarted) !== 0n)) throw new Error(`${label}: claimed bid ${bid.id} is not part of its bidder's position ${account.positionId}: ${context()}`)
+						if (bid.claimed && ((account.positionId === 0n && !holder.takenOver) || position.earnedAttoEth !== 0n || BigInt(position.liquidationStarted) !== 0n)) throw new Error(`${label}: claimed bid ${bid.id} is not part of its bidder's position ${account.positionId}: ${context()}`)
 						if (position.principal !== bid.lots * repPerLot || position.commitment !== bid.lots * LOT) throw new Error(`${label}: bid ${bid.id} principal ${position.principal} commitment ${position.commitment}, expected ${bid.lots} lots: ${context()}`)
 						ownerEarned += position.earnedAttoEth
 					}

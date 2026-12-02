@@ -7,16 +7,16 @@ const factory: Address = '0x0000000000000000000000000000000000000002'
 const origin: SecurityPoolOriginConfig = { collateralToken: '0x0000000000000000000000000000000000000001', minimumReportCollateral: 10n ** 16n, universeId: 0n, securityMultiplierBps: 20_000n, reportPriorityFeeAttoEthPerGas: 10_000_000_000n }
 const questionAdmissionPolicy: Address = '0x0000000000000000000000000000000000000004'
 const economics: SecurityPoolEconomicsConfig = {
-	purchaseFeeBps: 100n,
 	annualFeeBps: 1_000n,
 	minimumPurchaseFeeAttoEth: 10n ** 15n,
 	minimumCommitmentAttoEth: 10n ** 15n,
 	minimumOutcomeRate: 10n ** 9n,
-	rewardVestingSeconds: 86_400n,
+	purchaseFeePeriod: 7n * 86_400n,
+	resolutionFeePeriod: 7n * 86_400n,
 }
 // The security pool constructor's creator-chosen arguments, after the factory and deployer arguments the factory prepends.
 const configurationInputs = parseAbiParameters(
-	'(address collateralToken,uint256 minimumReportCollateral,uint248 universeId,uint256 securityMultiplierBps,uint256 reportPriorityFeeAttoEthPerGas) origin,uint256 horizon,address admission,(uint256 purchaseFeeBps,uint256 annualFeeBps,uint256 minimumPurchaseFeeAttoEth,uint256 minimumCommitmentAttoEth,uint256 minimumOutcomeRate,uint48 rewardVestingSeconds) economics',
+	'(address collateralToken,uint256 minimumReportCollateral,uint248 universeId,uint256 securityMultiplierBps,uint256 reportPriorityFeeAttoEthPerGas) origin,uint256 horizon,address admission,(uint256 annualFeeBps,uint256 minimumPurchaseFeeAttoEth,uint256 minimumCommitmentAttoEth,uint256 minimumOutcomeRate,uint48 purchaseFeePeriod,uint48 resolutionFeePeriod) economics',
 )
 const factoryAbi = parseAbi(['function deploySecurityPool(bytes creationCode, bytes configuration) returns (address securityPool)'])
 const creationCode = '0x1234' as const
@@ -46,18 +46,19 @@ describe('shared capital security pool deployment', () => {
 		expect(() => securityPoolAddressFromDeploymentLogs([{ ...log, topics: [topic(factory), topic(securityPool), topic(owner)] }], factory)).toThrow('deployment event is missing')
 	})
 
-	test('validates configurable fees, economic position minimums and vesting horizon', () => {
-		expect(() => validateSecurityPoolEconomics({ ...economics, purchaseFeeBps: 0n, minimumPurchaseFeeAttoEth: 0n })).not.toThrow()
-		for (const key of ['minimumCommitmentAttoEth', 'rewardVestingSeconds']) expect(() => validateSecurityPoolEconomics({ ...economics, [key]: 0n })).toThrow('must be positive')
-		for (const rewardVestingSeconds of [1n, 86_399n]) expect(() => validateSecurityPoolEconomics({ ...economics, rewardVestingSeconds })).toThrow('at least 24 hours')
-		for (const rewardVestingSeconds of [86_400n, 86_401n]) expect(() => validateSecurityPoolEconomics({ ...economics, rewardVestingSeconds })).not.toThrow()
-		expect(() => validateSecurityPoolEconomics({ ...economics, rewardVestingSeconds: 3650n * 86_400n })).not.toThrow()
-		expect(() => validateSecurityPoolEconomics({ ...economics, rewardVestingSeconds: 3650n * 86_400n + 1n })).toThrow('3650 days')
-		expect(() => validateSecurityPoolEconomics({ ...economics, purchaseFeeBps: 10_001n })).toThrow('100%')
+	test('validates configurable fees, economic position minimums and fee periods', () => {
+		const day = 86_400n
+		expect(() => validateSecurityPoolEconomics({ ...economics, minimumPurchaseFeeAttoEth: 0n })).not.toThrow()
+		expect(() => validateSecurityPoolEconomics({ ...economics, minimumCommitmentAttoEth: 0n })).toThrow('must be positive')
+		for (const purchaseFeePeriod of [0n, day - 1n, 30n * day + 1n]) expect(() => validateSecurityPoolEconomics({ ...economics, purchaseFeePeriod })).toThrow('Purchase fee period must be between 1 and 30 days.')
+		for (const purchaseFeePeriod of [day, 30n * day]) expect(() => validateSecurityPoolEconomics({ ...economics, purchaseFeePeriod })).not.toThrow()
+		for (const resolutionFeePeriod of [0n, day, 3n * day - 1n, 30n * day + 1n]) expect(() => validateSecurityPoolEconomics({ ...economics, resolutionFeePeriod })).toThrow('Resolution fee period must be between 3 and 30 days.')
+		for (const resolutionFeePeriod of [3n * day, 30n * day]) expect(() => validateSecurityPoolEconomics({ ...economics, resolutionFeePeriod })).not.toThrow()
 		expect(() => validateSecurityPoolEconomics({ ...economics, annualFeeBps: 10_001n })).toThrow('100%')
 		expect(() => validateSecurityPoolEconomics({ ...economics, annualFeeBps: 0n })).not.toThrow()
 		expect(() => validateSecurityPoolEconomics({ ...economics, minimumOutcomeRate: 10n ** 18n + 1n })).toThrow('exchange rate')
-		expect(() => validateSecurityPoolEconomics({ ...economics, rewardVestingSeconds: 2n ** 48n })).toThrow('Fee vesting duration is out of range.')
+		expect(() => validateSecurityPoolEconomics({ ...economics, purchaseFeePeriod: 2n ** 48n })).toThrow('Purchase fee period is out of range.')
+		expect(() => validateSecurityPoolEconomics({ ...economics, resolutionFeePeriod: 2n ** 48n })).toThrow('Resolution fee period is out of range.')
 		expect(() => buildSecurityPoolDeploymentRequest({ ...base, maximumQuestionHorizonSeconds: 0n })).toThrow('positive')
 	})
 

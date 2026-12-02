@@ -432,11 +432,12 @@ export function StatoblastWatchlist({ enabled, universe, owner, environmentKey, 
 												{row?.collateral}
 												{row?.admission === undefined ? undefined : pageCopy.poolPolicy[row.admission]}
 												{row?.annualFee === undefined ? '' : pageCopy.formatAnnualFee(formatUnits(row.annualFee, 2))}
-												{row?.purchaseFee === undefined ? undefined : pageCopy.formatPurchaseFee(formatUnits(row.purchaseFee, 2))}
+												{row?.purchaseFeePeriod === undefined ? undefined : pageCopy.formatPurchaseFee(formatUnits((row.purchaseFeePeriod * 100n) / 86_400n, 2))}
 												{row?.minimumFee === undefined || row.minimumFee === 0n ? undefined : (
 													<>
-														{' '}
-														· <CurrencyValue value={row.minimumFee} suffix={row.collateral ?? ''} units={row.collateralDecimals ?? 18} />
+														{pageCopy.minimumPurchaseFeeLead}
+														<CurrencyValue value={row.minimumFee} suffix={row.collateral ?? ''} units={row.collateralDecimals ?? 18} />
+														{pageCopy.minimumPurchaseFeeTail}
 													</>
 												)}
 											</small>
@@ -485,10 +486,10 @@ export function StatoblastWatchlist({ enabled, universe, owner, environmentKey, 
 															{row.healthBps === undefined ? undefined : ` · ${formatUnits(row.healthBps, 2)}${pageCopy.healthTail}`}
 														</small>
 													)}
-													{row.earnedCollateral === undefined || row.earnedRep === undefined || row.earnedCollateral + row.earnedRep === 0n ? undefined : (
+													{row.earnedCollateral === undefined || row.earnedCollateral === 0n ? undefined : (
 														<small>
 															{pageCopy.earnedLead}
-															<CurrencyValue value={row.earnedCollateral} suffix={row.collateral ?? ''} units={row.collateralDecimals ?? 18} /> · <CurrencyValue value={row.earnedRep} suffix={pageCopy.rep} />
+															<CurrencyValue value={row.earnedCollateral} suffix={row.collateral ?? ''} units={row.collateralDecimals ?? 18} />
 														</small>
 													)}
 												</>

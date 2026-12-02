@@ -63,9 +63,9 @@ test('a claimed repair auction bid that won no lots reports no position change f
 	receipt.status = 'reverted'
 	receipt.blockNumber = 123n
 	const bidder = getAddress('0x0000000000000000000000000000000000000077')
-	const claimedBid = (principal: bigint) => [{ bidder, principal, commitment: principal, liquidationStarted: 0, claimed: true, earnedAttoEth: 0n, earnedAttoRep: 0n }]
+	const claimedBid = (principal: bigint) => [{ bidder, principal, commitment: principal, liquidationStarted: 0, claimed: true, earnedAttoEth: 0n }]
 	// The bidder's own position closed, so reading it would wrongly report the target as no longer live.
-	const closedOwnPosition = { ownerAccount: { positionId: 7n }, accountOf: { owner: bidder, batch: 0n, rep: 0n, commitment: 0n, maxHealthyPrice: 0n, releasedRep: 0n, ethFees: 0n, repFees: 0n, remainingCommitment: 0n } }
+	const closedOwnPosition = { ownerAccount: { positionId: 7n }, accountOf: { owner: bidder, batch: 0n, rep: 0n, commitment: 0n, maxHealthyPrice: 0n, releasedRep: 0n, ethFees: 0n, remainingCommitment: 0n } }
 	const explain = async (principal: bigint) => {
 		const fixture = securityPoolClient({ acceptedPriceEpoch: 2n, repairAuctionPositions: claimedBid(principal), ...closedOwnPosition })
 		receipt.blockHash = fixture.observation.snapshot.blockHash

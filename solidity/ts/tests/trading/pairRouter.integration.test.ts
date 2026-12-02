@@ -117,82 +117,62 @@ describe('factory, pair, and router integration', () => {
 		expect(await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'invalidTokenId' })).toBe(universe << 8n)
 	})
 
-	for (const onlyRep of [false, true]) {
-		test(`forwards a security pool ${onlyRep ? 'REP-only' : 'ETH and REP'} recovery basket without sweeping prior REP`, async () => {
-			await initialize()
-			await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'createCompleteSet', value: 10n }))
-			await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureRecovery', args: [7n, onlyRep, true] }))
-			await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockCoreFactory.abi, address: coreFactory, functionName: 'setSecurityPool', args: [pool, pool] }))
-			const rep = await client.readContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'repToken' })
-			const repAbi = parseAbi(['function mint(address owner,uint256 amount)', 'function balanceOf(address owner) view returns (uint256)'])
-			await writeContractAndWait(client, () => client.writeContract({ abi: repAbi, address: rep, functionName: 'mint', args: [router, 11n] }))
-			const recipient = `0x${TEST_ADDRESSES[1].toString(16).padStart(40, '0')}` as const
-			const beforeEth = await client.getBalance({ address: recipient })
-			const ids = [universe << 8n, (universe << 8n) | 1n, (universe << 8n) | 2n]
-			const redeem = (minEth: bigint, minRep: bigint) =>
-				client.writeContract({
-					abi: mocks.TradingMockShareToken.abi,
-					address: token,
-					functionName: 'safeBatchTransferFrom',
-					args: [account, router, ids, [rate, rate, rate], encodeReceiveBasedRedeemRequest({ shareToken: token, pool, pair: onlyRep ? zeroAddress : pair, universeId: universe, questionId: question }, rate, minEth, recipient, 10n ** 12n, minRep)],
-				})
-			const minEth = onlyRep ? 0n : 1n
-			if (onlyRep) await expect(redeem(1n, 0n)).rejects.toThrow('Minimum ETH output')
-			const holderBalances = () => Promise.all(([0n, 1n, 2n] as const).map(outcome => tokenBalance(account, outcome)))
-			const beforeShares = await holderBalances()
-			await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureRecovery', args: [6n, onlyRep, true] }))
-			await expect(redeem(minEth, 7n)).rejects.toThrow('Minimum REP output')
-			expect(await holderBalances()).toEqual(beforeShares)
-			expect(await client.getBalance({ address: recipient })).toBe(beforeEth)
-			expect(await client.readContract({ abi: repAbi, address: rep, functionName: 'balanceOf', args: [recipient] })).toBe(0n)
-			await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureRecovery', args: [7n, onlyRep, true] }))
-			await writeContractAndWait(client, () => redeem(minEth, 7n))
-			expect(await client.getBalance({ address: recipient })).toBe(beforeEth + (onlyRep ? 0n : 1n))
-			expect(await client.readContract({ abi: repAbi, address: rep, functionName: 'balanceOf', args: [recipient] })).toBe(7n)
-			expect(await client.readContract({ abi: repAbi, address: rep, functionName: 'balanceOf', args: [router] })).toBe(11n)
-		})
-	}
-
-	test('#1445: a sell built by receiveBasedExitArguments enforces the quoted recovery REP minimum', async () => {
+	test('redeems a security pool basket for ETH and enforces the ETH minimum', async () => {
 		await initialize()
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'createCompleteSet', value: 10n }))
-		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureRecovery', args: [7n, false, true] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureRedemption', args: [false, true] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockCoreFactory.abi, address: coreFactory, functionName: 'setSecurityPool', args: [pool, pool] }))
-		const rep = await client.readContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'repToken' })
-		const repAbi = parseAbi(['function balanceOf(address owner) view returns (uint256)'])
 		const recipient = `0x${TEST_ADDRESSES[1].toString(16).padStart(40, '0')}` as const
-		const [swapInput] = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'quoteExactOutput', args: [true, rate] })
-		const maximumLongShares = rate + swapInput
-		const transfer = receiveBasedExitArguments({ shareToken: token, pool, pair, universeId: universe, questionId: question }, 'YES', rate, maximumLongShares, 1n, recipient, 10n ** 12n, 7n)
-		const exit = () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'safeBatchTransferFrom', args: [account, router, transfer.ids, transfer.amounts, transfer.data] })
-		const beforeShares = await shareBalances(account)
-		// The pool's recovery REP per complete set drops between the quote and the signed submission.
-		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureRecovery', args: [6n, false, true] }))
-		await expect(exit()).rejects.toThrow('Minimum REP output')
-		expect(await shareBalances(account)).toEqual(beforeShares)
-		expect(await client.readContract({ abi: repAbi, address: rep, functionName: 'balanceOf', args: [recipient] })).toBe(0n)
-		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureRecovery', args: [7n, false, true] }))
-		await writeContractAndWait(client, exit)
-		expect(await client.readContract({ abi: repAbi, address: rep, functionName: 'balanceOf', args: [recipient] })).toBe(7n)
+		const beforeEth = await client.getBalance({ address: recipient })
+		const ids = [universe << 8n, (universe << 8n) | 1n, (universe << 8n) | 2n]
+		const redeem = (minEth: bigint) =>
+			client.writeContract({
+				abi: mocks.TradingMockShareToken.abi,
+				address: token,
+				functionName: 'safeBatchTransferFrom',
+				args: [account, router, ids, [rate, rate, rate], encodeReceiveBasedRedeemRequest({ shareToken: token, pool, pair, universeId: universe, questionId: question }, rate, minEth, recipient, 10n ** 12n)],
+			})
+		const holderBalances = () => Promise.all(([0n, 1n, 2n] as const).map(outcome => tokenBalance(account, outcome)))
+		const beforeShares = await holderBalances()
+		await expect(redeem(2n)).rejects.toThrow('Minimum ETH output')
+		expect(await holderBalances()).toEqual(beforeShares)
+		expect(await client.getBalance({ address: recipient })).toBe(beforeEth)
+		await writeContractAndWait(client, () => redeem(1n))
+		expect(await client.getBalance({ address: recipient })).toBe(beforeEth + 1n)
+	})
+
+	test('rejects a redemption that pays no ETH even with a zero ETH minimum', async () => {
+		await initialize()
+		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'createCompleteSet', value: 10n }))
+		// The mock ledger pays no collateral for the burned basket.
+		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureRedemption', args: [true, true] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockCoreFactory.abi, address: coreFactory, functionName: 'setSecurityPool', args: [pool, pool] }))
+		const recipient = `0x${TEST_ADDRESSES[1].toString(16).padStart(40, '0')}` as const
+		const beforeEth = await client.getBalance({ address: recipient })
+		const ids = [universe << 8n, (universe << 8n) | 1n, (universe << 8n) | 2n]
+		const beforeShares = await Promise.all(([0n, 1n, 2n] as const).map(outcome => tokenBalance(account, outcome)))
+		const request = encodeReceiveBasedRedeemRequest({ shareToken: token, pool, pair: zeroAddress, universeId: universe, questionId: question }, rate, 0n, recipient, 10n ** 12n)
+		await expect(client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'safeBatchTransferFrom', args: [account, router, ids, [rate, rate, rate], request] })).rejects.toThrow('Minimum ETH output')
+		expect(await Promise.all(([0n, 1n, 2n] as const).map(outcome => tokenBalance(account, outcome)))).toEqual(beforeShares)
+		expect(await client.getBalance({ address: recipient })).toBe(beforeEth)
 	})
 
 	test('a transferred exit accepts the internal swap output when the share token reports it through the batch hook', async () => {
 		await initialize()
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'createCompleteSet', value: 10n }))
-		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureRecovery', args: [7n, false, true] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureRedemption', args: [false, true] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockCoreFactory.abi, address: coreFactory, functionName: 'setSecurityPool', args: [pool, pool] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'setReportSingleTransfersAsBatches', args: [true] }))
-		const rep = await client.readContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'repToken' })
-		const repAbi = parseAbi(['function balanceOf(address owner) view returns (uint256)'])
 		const recipient = `0x${TEST_ADDRESSES[1].toString(16).padStart(40, '0')}` as const
 		const [swapInput] = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'quoteExactOutput', args: [true, rate] })
-		const transfer = receiveBasedExitArguments({ shareToken: token, pool, pair, universeId: universe, questionId: question }, 'YES', rate, rate + swapInput, 1n, recipient, 10n ** 12n, 7n)
+		const transfer = receiveBasedExitArguments({ shareToken: token, pool, pair, universeId: universe, questionId: question }, 'YES', rate, rate + swapInput, 1n, recipient, 10n ** 12n)
+		const beforeEth = await client.getBalance({ address: recipient })
 		const [beforeInvalid, beforeYes, beforeNo] = await shareBalances(account)
 		// The pair pays the swap output with a single transfer, which this token reports to the router's batch hook.
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'safeBatchTransferFrom', args: [account, router, transfer.ids, transfer.amounts, transfer.data] }))
 		expect(await shareBalances(account)).toEqual([beforeInvalid - rate, beforeYes - rate - swapInput, beforeNo])
 		expect(await shareBalances(router)).toEqual([0n, 0n, 0n])
-		expect(await client.readContract({ abi: repAbi, address: rep, functionName: 'balanceOf', args: [recipient] })).toBe(7n)
+		expect(await client.getBalance({ address: recipient })).toBeGreaterThanOrEqual(beforeEth + 1n)
 	})
 
 	test('direct canonical deployment initializes ERC-20 identity from the inherited constructor', async () => {
@@ -415,7 +395,7 @@ describe('factory, pair, and router integration', () => {
 			return {
 				yesReserve,
 				noReserve,
-				mintFees: { securityMultiplierBps: 12_000n, purchaseFeeBps: 0n, minimumPurchaseFeeAttoEth: 0n, annualFeeBps: 0n, feePrincipalAttoEth: 0n },
+				mintFees: { minimumPurchaseFeeAttoEth: 0n, annualFeeBps: 0n, purchaseFeePeriod: 86_400n, feePrincipalAttoEth: 0n },
 				lpTotalSupply: await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'totalSupply' }),
 				settlementCollateralAttoEth: await client.readContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'settlementCollateralAttoEth' }),
 				shareTokenSupplyAttoShares: await client.readContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'shareTokenSupplyAttoShares' }),
@@ -906,7 +886,7 @@ describe('factory, pair, and router integration', () => {
 			payoutRecipient: Address
 			refundRecipient: Address
 			requestDeadline: bigint
-		}> = {}) => encodeReceiveRequest([version, operation, questionLedger, configuredPair, longOutcome, completeSetShares, maxLongSharesIn, minEthOut, payoutRecipient, refundRecipient, requestDeadline, 0n])
+		}> = {}) => encodeReceiveRequest([version, operation, questionLedger, configuredPair, longOutcome, completeSetShares, maxLongSharesIn, minEthOut, payoutRecipient, refundRecipient, requestDeadline])
 		const requestData = encodeReceiveBasedRedeemRequest({ shareToken: token, pool, pair: currentPair, universeId: universe, questionId: question }, redeemAmount, 1n, recipient, deadline)
 		const sharesBeforeRedeem = await shareBalances(account)
 		expect(await client.readContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'isApprovedForAll', args: [account, currentRouter] })).toBe(false)
@@ -929,7 +909,7 @@ describe('factory, pair, and router integration', () => {
 		const maximumLongShares = exitAmount + swapInput + 17n
 		const yesBeforeExit = await tokenBalance(account, 1n)
 		const exitRecipientEthBefore = await client.getBalance({ address: recipient })
-		const exitData = encodeReceiveRequest([3, 0, pool, currentPair, 1, exitAmount, maximumLongShares, 1n, recipient, account, deadline, 0n])
+		const exitData = encodeReceiveRequest([3, 0, pool, currentPair, 1, exitAmount, maximumLongShares, 1n, recipient, account, deadline])
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'safeBatchTransferFrom', args: [account, currentRouter, [ids[0], ids[1]], [exitAmount, maximumLongShares], exitData] }))
 		expect(yesBeforeExit - (await tokenBalance(account, 1n))).toBe(exitAmount + swapInput)
 		expect((await client.getBalance({ address: recipient })) - exitRecipientEthBefore).toBe(1n)
@@ -1125,7 +1105,7 @@ describe('factory, pair, and router integration', () => {
 		const ids = [universe << 8n, (universe << 8n) | 1n, foreignId]
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'mintCompleteSets', args: [universe, account, 10n] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'mint', args: [account, foreignId, 10n] }))
-		const redeemData = encodeReceiveRequest([3, 1, pool, zeroAddress, 3, 10n, 0n, 0n, account, account, 10n ** 12n, 0n])
+		const redeemData = encodeReceiveRequest([3, 1, pool, zeroAddress, 3, 10n, 0n, 0n, account, account, 10n ** 12n])
 		const before = await shareBalances(account)
 		await expect(client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'safeBatchTransferFrom', args: [account, router, ids, [10n, 10n, 10n], redeemData] })).rejects.toThrow('Unexpected share ID')
 		expect(await shareBalances(account)).toEqual(before)
@@ -1138,7 +1118,7 @@ describe('factory, pair, and router integration', () => {
 		const ids = [universe << 8n, (universe << 8n) | 1n, foreignId]
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'mintCompleteSets', args: [universe, account, 10n] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'mint', args: [account, foreignId, 10n] }))
-		const transferWithOperation = (operation: number) => encodeFunctionData({ abi: mocks.TradingMockShareToken.abi, functionName: 'safeBatchTransferFrom', args: [account, router, ids, [10n, 10n, 10n], encodeReceiveRequest([3, operation, pool, zeroAddress, 3, 10n, 0n, 0n, account, account, 10n ** 12n, 0n])] })
+		const transferWithOperation = (operation: number) => encodeFunctionData({ abi: mocks.TradingMockShareToken.abi, functionName: 'safeBatchTransferFrom', args: [account, router, ids, [10n, 10n, 10n], encodeReceiveRequest([3, operation, pool, zeroAddress, 3, 10n, 0n, 0n, account, account, 10n ** 12n])] })
 		const ethereum = getAnvilWindowEthereum()
 		// The same request with the last valid operation decodes and reaches the router's share-ID guard.
 		await expect(ethereum.request({ method: 'eth_call', params: [{ from: account, to: token, data: transferWithOperation(1) }, 'latest'] })).rejects.toThrow('Unexpected share ID')

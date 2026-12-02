@@ -7,30 +7,27 @@ import { SecurityPoolBoundClones } from '../../statoblast/SecurityPoolBoundClone
 contract CapitalFeeStreamsHarness {
 	SecurityPoolCapitalFeeStreams public immutable streams;
 	uint256 public releasedEth;
-	uint256 public releasedRep;
 	constructor(uint48 vestingDuration) {
 		SecurityPoolCapitalFeeStreams implementation = new SecurityPoolCapitalFeeStreams();
 		streams = SecurityPoolCapitalFeeStreams(SecurityPoolBoundClones.create(address(implementation), abi.encodePacked(address(this))));
 		streams.initialize(vestingDuration);
 	}
-	function add(uint256 ethAmount, uint256 repAmount) external {
+	function add(uint256 ethAmount) external {
 		_release(uint48(block.timestamp));
-		streams.addStream(ethAmount, repAmount);
+		streams.addStream(ethAmount);
 	}
-	function addWithoutCheckpoint(uint256 ethAmount, uint256 repAmount) external {
-		streams.addStream(ethAmount, repAmount);
+	function addWithoutCheckpoint(uint256 ethAmount) external {
+		streams.addStream(ethAmount);
 	}
-	function addTwice(uint256 firstEth, uint256 firstRep, uint256 secondEth, uint256 secondRep) external {
+	function addTwice(uint256 firstEth, uint256 secondEth) external {
 		_release(uint48(block.timestamp));
-		streams.addStream(firstEth, firstRep);
-		streams.addStream(secondEth, secondRep);
+		streams.addStream(firstEth);
+		streams.addStream(secondEth);
 	}
 	function release(uint48 timestamp) external {
 		_release(timestamp);
 	}
 	function _release(uint48 timestamp) private {
-		(uint256 ethAmount, uint256 repAmount) = streams.release(timestamp);
-		releasedEth += ethAmount;
-		releasedRep += repAmount;
+		releasedEth += streams.release(timestamp);
 	}
 }

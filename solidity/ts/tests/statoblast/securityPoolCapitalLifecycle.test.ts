@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { concatHex, encodeFunctionData, hexToBytes, parseAbi } from '@zoltar/core-shared/evm/ethereum'
+import { concatHex, encodeFunctionData, hexToBytes } from '@zoltar/core-shared/evm/ethereum'
 import {
 	statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_SecurityPoolCapitalLifecycleDelegate_SecurityPoolCapitalLifecycleDelegate as delegateArtifact,
 	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
 	test_statoblast_CapitalLedgerHarness_CapitalLedgerHarness as harnessArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
@@ -16,20 +17,13 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 	test('lifecycle delegate rejects direct updates and isolates foreign storage', async () => {
 		const sender = fixture.client()
 		const delegate = await sender.readContract({ ...fixture.capital, functionName: 'lifecycleDelegate' })
-		const delegateAbi = parseAbi([
-			'function acceptPrice(address feed,uint256 price,uint48 validUntil)',
-			'function setHealthTarget(uint256 targetHealthFactorBps)',
-			'function recordSettlementRepair(uint256 demand)',
-			'function beginForkImport()',
-			'function authorize(uint256 commitment,uint256 reportId,bool useReport)',
-			'function importChoice(address owner,(uint256 rep,uint256 commitment,uint96 batch,uint256 remainingCommitment,uint64 retirementOrder) position,uint256 target)',
-		])
+		const delegateAbi = delegateArtifact.abi
 		const ownerUpdates = [encodeFunctionData({ abi: delegateAbi, functionName: 'setHealthTarget', args: [10_000n] }), encodeFunctionData({ abi: delegateAbi, functionName: 'recordSettlementRepair', args: [0n] })]
 		for (const data of [
 			...ownerUpdates,
 			encodeFunctionData({ abi: delegateAbi, functionName: 'acceptPrice', args: [fixture.harness.address, E, 1_000_000] }),
 			encodeFunctionData({ abi: delegateAbi, functionName: 'beginForkImport' }),
-			encodeFunctionData({ abi: delegateAbi, functionName: 'authorize', args: [E, 0n, false] }),
+			encodeFunctionData({ abi: delegateAbi, functionName: 'authorize', args: [E, 0n, false, 0n, 0n] }),
 			encodeFunctionData({ abi: delegateAbi, functionName: 'importChoice', args: [sender.account.address, { rep: 2n * E, commitment: E, batch: 0n, remainingCommitment: 0n, retirementOrder: 0n }, 10_000n] }),
 		])
 			await expect(sender.call({ to: delegate, data })).rejects.toThrow('Only capital delegatecall')
@@ -112,9 +106,7 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 			if (aliceId === undefined || bobId === undefined || carolId === undefined) throw new Error('Missing economic model position')
 			let price = E
 			let fundedEth = 0n
-			let fundedRep = 0n
 			let paidEth = 0n
-			let paidRep = 0n
 			const principal = 1361n * U
 			const initialSupply = await sender.readContract({ ...fixture.token, functionName: 'totalSupply' })
 			const initialBurnedEth = await burnedCollateralBalance(sender, fixture.harness.address)
@@ -122,7 +114,6 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 			const trace: string[] = []
 			const check = async () => {
 				let feesEth = 0n
-				let feesRep = 0n
 				let healthy = 0n
 				let active = 0n
 				let totalK = 0n
@@ -137,7 +128,6 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 					expect(position.remainingCommitment).toBe(entry.remaining)
 					if (entry.commitment !== 0n) expect(position.batch !== 0n).toBe(entry.queued)
 					feesEth += owner.feesAttoEth + position.ethFees
-					feesRep += owner.feesAttoRep + position.repFees
 					totalK += entry.commitment
 					if (entry.commitment !== 0n && (((entry.principal * 10_000n) / 10_500n) * E) / entry.commitment >= price) {
 						healthy += entry.commitment
@@ -145,14 +135,13 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 					}
 				}
 				const outstandingEth = await sender.readContract({ ...streams, functionName: 'outstandingEth' })
-				const outstandingRep = await sender.readContract({ ...streams, functionName: 'outstandingRep' })
 				const custodyRep = (await sender.readContract({ ...fixture.token, functionName: 'balanceOf', args: [fixture.capital.address] })) + (await sender.readContract({ ...fixture.token, functionName: 'balanceOf', args: [fixture.harness.address] }))
 				expect((await sender.readContract({ ...fixture.capital, functionName: 'totals' }))[1]).toBe(totalK)
 				expect(await sender.readContract({ ...fixture.commitments, functionName: 'eligibleCommitment', args: [price] })).toBe(healthy)
 				expect(await sender.readContract({ ...fixture.commitments, functionName: 'eligibleActiveCommitment', args: [price] })).toBe(active)
-				expect(custodyRep).toBe(principal + feesRep + outstandingRep)
-				const burnedRep = initialSupply + fundedRep - (await sender.readContract({ ...fixture.token, functionName: 'totalSupply' }))
-				expect(fundedRep).toBe(feesRep + outstandingRep + paidRep + burnedRep)
+				// REP custody is principal only, and no path burns REP.
+				expect(custodyRep).toBe(principal)
+				expect(await sender.readContract({ ...fixture.token, functionName: 'totalSupply' })).toBe(initialSupply)
 				const pendingBurn = await sender.readContract({ ...fixture.capital, functionName: 'pendingBurnCash' })
 				expect(await collateralBalance(sender, fixture.harness.address, fixture.capital.address)).toBe(feesEth + outstandingEth + pendingBurn)
 				// Unassigned income is burned; nothing is retained by the harness authority.
@@ -208,13 +197,6 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 				() => writeContractAndWait(sender, () => sender.writeContract({ ...fixture.harness, functionName: 'fundFees', value: 30n * U })),
 				() => {
 					fundedEth += 30n * U
-				},
-			)
-			await action(
-				'fund REP fees',
-				() => writeContractAndWait(sender, () => sender.writeContract({ ...fixture.harness, functionName: 'fundRepFees', args: [90n * U] })),
-				() => {
-					fundedRep += 90n * U
 				},
 			)
 			await action(
@@ -318,7 +300,7 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 				const entry = expected[i]
 				if (entry === undefined) throw new Error('Child model owner missing')
 				const owner = await sender.readContract({ abi: capitalArtifact.abi, address: child.ledger, functionName: 'ownerAccount', args: [fixture.client(i).account.address] })
-				expect(await sender.readContract({ abi: indexArtifact.abi, address: child.index, functionName: 'accountOf', args: [owner.positionId] })).toMatchObject({ rep: entry.principal, commitment: entry.commitment, remainingCommitment: entry.remaining, ethFees: 0n, repFees: 0n })
+				expect(await sender.readContract({ abi: indexArtifact.abi, address: child.index, functionName: 'accountOf', args: [owner.positionId] })).toMatchObject({ rep: entry.principal, commitment: entry.commitment, remainingCommitment: entry.remaining, ethFees: 0n })
 			}
 			await writeContractAndWait(sender, () => sender.writeContract({ ...childHarness, functionName: 'setDemand', args: [160n * U] }))
 			await writeContractAndWait(fixture.client(1), () => fixture.client(1).writeContract({ abi: capitalArtifact.abi, address: child.ledger, functionName: 'serveRetirement', args: [2n] }))
@@ -336,13 +318,11 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 				const owner = await fixture.owner(i)
 				const position = await fixture.position(owner.positionId)
 				const eth = owner.feesAttoEth + position.ethFees
-				const rep = owner.feesAttoRep + position.repFees
 				await action(
 					`claim old parent income ${i}`,
 					() => writeContractAndWait(fixture.client(i), () => fixture.client(i).writeContract({ ...fixture.capital, functionName: 'claimEarnings', args: [fixture.client(i).account.address] })),
 					() => {
 						paidEth += eth
-						paidRep += rep
 					},
 				)
 			}

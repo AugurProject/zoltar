@@ -314,13 +314,10 @@ export function SecurityPoolAggregatePanel({ model, actions, priceDeadlineChecki
 				/>
 				<SecurityPoolButton model={actions} action='withdrawSecurityPoolRep' label={copy.withdraw} pendingLabel={copy.withdrawing} reason={model.withdrawReason} onClick={model.withdraw} />
 			</SectionBlock>
-			<SectionBlock headingId={`${capitalId}-earnings`} title={copy.earnings} description={actionDescription(snapshot !== undefined ? copy.formatRewardVesting(formatDuration(snapshot.economics.rewardVestingSeconds)) : copy.earningsHint)}>
+			<SectionBlock headingId={`${capitalId}-earnings`} title={copy.earnings} description={actionDescription(snapshot !== undefined ? copy.formatFeeVesting(formatDuration(snapshot.economics.purchaseFeePeriod), formatDuration(snapshot.economics.resolutionFeePeriod)) : copy.earningsHint)}>
 				<MetricGrid>
 					<MetricField label={copy.ethEarnings} loading={fieldsLoading}>
 						<CurrencyValue value={snapshot?.claimableEarnings?.attoEth ?? snapshot?.accruedFeesAttoEth} suffix={snapshot?.collateral.symbol ?? collateralCopy.fallback} units={snapshot?.collateral.decimals ?? 0} />
-					</MetricField>
-					<MetricField label={copy.repEarnings} loading={fieldsLoading}>
-						<CurrencyValue value={snapshot?.claimableEarnings?.attoRep ?? snapshot?.accruedFeesAttoRep} suffix={common.rep} />
 					</MetricField>
 				</MetricGrid>
 				<SecurityPoolButton model={actions} action='claimSecurityPoolEarnings' label={copy.claim} pendingLabel={copy.claiming} reason={model.claimReason} onClick={model.claim} />

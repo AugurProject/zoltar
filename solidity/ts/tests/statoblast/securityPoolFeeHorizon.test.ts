@@ -14,12 +14,16 @@ describe('Statoblast: funded security pool time-fee horizon', () => {
 		const [question] = await client.readContract({ abi: bookArtifact.abi, address: book, functionName: 'question', args: [bookId, fixture.secondQuestionId] })
 		const [, , , timestamp] = await client.readContract({ abi: bookArtifact.abi, address: book, functionName: 'totals', args: [bookId] })
 		const reserve = (question.outcomeSupplyAttoShares * securityPoolEconomics.minimumOutcomeRate + unit - 1n) / unit
-		const budget = question.units - reserve
+		// The holding fee leaves the question's resolution fee in reserve.
+		const resolutionFee = (question.feePrincipalAttoEth * 10_000n * securityPoolEconomics.resolutionFeePeriod) / (10_000n * 365n * 86_400n)
+		const budget = question.units - reserve - resolutionFee
 		expect(question.feeRateAttoEthPerSecond).toBeGreaterThan(0n)
 		// The budget-limited end rounds down to the book's fee-end granularity.
 		const granularity = await client.readContract({ abi: bookArtifact.abi, address: book, functionName: 'feeEndGranularity' })
 		const unroundedEnd = BigInt(timestamp) + (budget * 1_000_000_000n) / question.feeRateAttoEthPerSecond
-		expect(BigInt(question.feeEnd)).toBe(unroundedEnd - (unroundedEnd % granularity))
+		const expectedEnd = unroundedEnd - (unroundedEnd % granularity)
+		// Unit rounding of the reserve can move the end by one second, so allow the bucket just below.
+		expect([expectedEnd, expectedEnd - granularity]).toContain(BigInt(question.feeEnd))
 		expect(BigInt(question.feeEnd)).toBeLessThan(fixture.secondEndTime)
 		expect(question.feeRateAttoEthPerSecond * (BigInt(question.feeEnd) - BigInt(timestamp))).toBeLessThanOrEqual(budget * 1_000_000_000n)
 	})

@@ -126,46 +126,54 @@ const ledgerFields = (state: LedgerState): Record<string, unknown> => ({
 })
 
 /**
- * The fee state of one universe: the security pool's fee configuration, the ledger's vesting fee streams, and the
- * universe's book in the security pool settlement book. Fee reads are optional: a failure is recorded beside an
- * otherwise valid ledger snapshot instead of failing it.
+ * The fee state of one universe: the security pool's fee configuration, the ledger's two vesting fee streams (purchase
+ * fees and resolution fees), and the universe's book in the security pool settlement book. Fee reads are optional: a
+ * failure is recorded beside an otherwise valid ledger snapshot instead of failing it.
  */
 const universeFees = async (ledger: Address, state: LedgerState, read: StateRead): Promise<Readonly<Record<string, unknown>>> => {
 	const call = caller(read)
+	const streamKind = 'securityPoolCapitalFeeStreams'
+	// Funded fees awaiting release at a checkpoint, the time they are released through, and the vesting duration.
+	const vesting = async (streams: Address) => {
+		const [outstandingEth, releasedThrough, rewardDuration] = await Promise.all([call(streams, streamKind, 'outstandingEth'), call(streams, streamKind, 'releasedThrough'), call(streams, streamKind, 'rewardDuration')])
+		return {
+			outstandingAttoEth: quantity(outstandingEth, 'outstandingEth').toString(),
+			releasedThrough: quantity(releasedThrough, 'releasedThrough').toString(),
+			durationSeconds: quantity(rewardDuration, 'rewardDuration').toString(),
+		}
+	}
 	try {
-		const [annualFeeBps, purchaseFeeBps, rawStreams, rawSettlement, rawServices] = await Promise.all([
+		const [annualFeeBps, purchaseFeePeriod, resolutionFeePeriod, rawStreams, rawResolutionStreams, rawSettlement, rawServices] = await Promise.all([
 			call(state.securityPool, 'securityPool', 'annualFeeBps'),
-			call(state.securityPool, 'securityPool', 'purchaseFeeBps'),
+			call(state.securityPool, 'securityPool', 'purchaseFeePeriod'),
+			call(state.securityPool, 'securityPool', 'resolutionFeePeriod'),
 			call(ledger, 'securityPoolCapitalLedger', 'feeStreams'),
+			call(ledger, 'securityPoolCapitalLedger', 'resolutionFeeStreams'),
 			call(state.securityPool, 'securityPool', 'settlement'),
 			call(state.securityPool, 'securityPool', 'services'),
 		])
 		const streams = address(rawStreams, 'feeStreams')
+		const resolutionStreams = address(rawResolutionStreams, 'resolutionFeeStreams')
 		const settlement = address(rawSettlement, 'settlement')
-		const streamKind = 'securityPoolCapitalFeeStreams'
-		const [outstandingEth, outstandingRep, releasedThrough, rewardDuration, rawBook, rawBookId] = await Promise.all([
-			call(streams, streamKind, 'outstandingEth'),
-			call(streams, streamKind, 'outstandingRep'),
-			call(streams, streamKind, 'releasedThrough'),
-			call(streams, streamKind, 'rewardDuration'),
-			call(settlement, 'securityPoolSettlement', 'ledger'),
-			call(settlement, 'securityPoolSettlement', 'bookIds', [state.universeId]),
-		])
+		const [purchaseVesting, resolutionVesting, rawBook, rawBookId] = await Promise.all([vesting(streams), vesting(resolutionStreams), call(settlement, 'securityPoolSettlement', 'ledger'), call(settlement, 'securityPoolSettlement', 'bookIds', [state.universeId])])
 		const book = address(rawBook, 'settlement.ledger')
 		const bookId = quantity(rawBookId, 'bookIds')
 		// A universe without a registered book has id 0, which the book contract rejects.
-		const bookState = bookId === 0n ? undefined : tuple(await call(book, 'securityPoolSettlementBook', 'books', [bookId]), 15, 'books')
+		const bookState = bookId === 0n ? undefined : tuple(await call(book, 'securityPoolSettlementBook', 'books', [bookId]), 14, 'books')
 		return {
 			fees: {
 				annualFeeBps: quantity(annualFeeBps, 'annualFeeBps').toString(),
-				purchaseFeeBps: quantity(purchaseFeeBps, 'purchaseFeeBps').toString(),
+				purchaseFeePeriod: quantity(purchaseFeePeriod, 'purchaseFeePeriod').toString(),
+				resolutionFeePeriod: quantity(resolutionFeePeriod, 'resolutionFeePeriod').toString(),
 				feeStreams: streams.toLowerCase(),
+				resolutionFeeStreams: resolutionStreams.toLowerCase(),
 				services: address(rawServices, 'services').toLowerCase(),
-				// Funded fees awaiting release at a checkpoint.
-				vestingOutstandingAttoEth: quantity(outstandingEth, 'outstandingEth').toString(),
-				vestingOutstandingAttoRep: quantity(outstandingRep, 'outstandingRep').toString(),
-				vestingReleasedThrough: quantity(releasedThrough, 'releasedThrough').toString(),
-				vestingDurationSeconds: quantity(rewardDuration, 'rewardDuration').toString(),
+				vestingOutstandingAttoEth: purchaseVesting.outstandingAttoEth,
+				vestingReleasedThrough: purchaseVesting.releasedThrough,
+				vestingDurationSeconds: purchaseVesting.durationSeconds,
+				resolutionVestingOutstandingAttoEth: resolutionVesting.outstandingAttoEth,
+				resolutionVestingReleasedThrough: resolutionVesting.releasedThrough,
+				resolutionVestingDurationSeconds: resolutionVesting.durationSeconds,
 				settlementBook: book.toLowerCase(),
 				bookId: bookId.toString(),
 				...(bookState === undefined
@@ -235,7 +243,6 @@ type UnclaimedRepairAuctionLots = {
 	readonly principal: bigint
 	readonly commitment: bigint
 	readonly earnedAttoEth: bigint
-	readonly earnedAttoRep: bigint
 	readonly liquidationStarted: bigint
 }
 
@@ -257,7 +264,6 @@ const unclaimedRepairAuctionLots = async (ledger: Address, adapter: Address, own
 	let principal = 0n
 	let commitment = 0n
 	let earnedAttoEth = 0n
-	let earnedAttoRep = 0n
 	let liquidationStarted = 0n
 	const unclaimedIds: string[] = []
 	for (const [slot, bidId] of bidIds.entries()) {
@@ -270,13 +276,12 @@ const unclaimedRepairAuctionLots = async (ledger: Address, adapter: Address, own
 		principal += lots
 		commitment += quantity(bid['commitment'], 'repairAuctionPositions.commitment')
 		earnedAttoEth += quantity(bid['earnedAttoEth'], 'repairAuctionPositions.earnedAttoEth')
-		earnedAttoRep += quantity(bid['earnedAttoRep'], 'repairAuctionPositions.earnedAttoRep')
 		// Every unclaimed lot sits in the one cohort position, so the bids share its liquidation start.
 		const started = quantity(bid['liquidationStarted'], 'repairAuctionPositions.liquidationStarted')
 		if (started !== 0n && (liquidationStarted === 0n || started < liquidationStarted)) liquidationStarted = started
 	}
 	if (unclaimedIds.length === 0) return undefined
-	return { bidIds: unclaimedIds, principal, commitment, earnedAttoEth, earnedAttoRep, liquidationStarted }
+	return { bidIds: unclaimedIds, principal, commitment, earnedAttoEth, liquidationStarted }
 }
 
 /** One owner's capital in one universe's ledger: principal, commitment, health and unclaimed earnings. */
@@ -298,7 +303,6 @@ export const capitalOwnerSnapshot = async (ledger: Address, owner: Address, read
 	let commitment = quantity(collateral[1], 'ownerCollateral.commitment')
 	let pledged = principal - freeAttoRep
 	let unclaimedEth = quantity(account['feesAttoEth'], 'ownerAccount.feesAttoEth')
-	let unclaimedRep = quantity(account['feesAttoRep'], 'ownerAccount.feesAttoRep')
 	let position: Record<string, unknown> = {}
 	// A bidder's winning lots stay in the auction cohort until someone claims the bid. `ownerCollateral` covers only the
 	// account's own position, so the unclaimed lots' REP, commitment and earnings are read per bid and added here once.
@@ -319,7 +323,6 @@ export const capitalOwnerSnapshot = async (ledger: Address, owner: Address, read
 		}
 		// The index holds earnings the ledger has not yet moved to the owner's account.
 		unclaimedEth += quantity(indexed['ethFees'], 'accountOf.ethFees') + (pending?.earnedAttoEth ?? 0n)
-		unclaimedRep += quantity(indexed['repFees'], 'accountOf.repFees') + (pending?.earnedAttoRep ?? 0n)
 		// The take-over condition belongs to this index position alone, not to the bidder's unclaimed cohort lots.
 		const belowLiquidationPrice = quantity(indexed['commitment'], 'accountOf.commitment') !== 0n && state.liquidationPrice !== 0n && maxHealthyPrice < state.liquidationPrice
 		position = {
@@ -339,7 +342,6 @@ export const capitalOwnerSnapshot = async (ledger: Address, owner: Address, read
 		// the bidder's own account may already hold fees from earlier positions.
 		pledged += pending.principal
 		unclaimedEth += pending.earnedAttoEth
-		unclaimedRep += pending.earnedAttoRep
 		position['liquidationStartedAt'] = pending.liquidationStarted.toString()
 	}
 	// Every unclaimed bid, including one that won nothing, blocks the owner's fork-choice export until it is claimed.
@@ -351,7 +353,6 @@ export const capitalOwnerSnapshot = async (ledger: Address, owner: Address, read
 			repairAuctionPendingPrincipalAttoRep: pending.principal.toString(),
 			repairAuctionPendingCommitmentAttoEth: pending.commitment.toString(),
 			repairAuctionPendingEarnedAttoEth: pending.earnedAttoEth.toString(),
-			repairAuctionPendingEarnedAttoRep: pending.earnedAttoRep.toString(),
 		}
 	// The pure index formula at the protocol health floor; it rejects a zero price, so it is read only once a price exists.
 	const required = commitment === 0n || state.liquidationPrice === 0n ? undefined : quantity(await call(state.index, 'securityPoolCommitmentIndex', 'requiredRep', [commitment, state.liquidationPrice, state.multiplier, BPS]), 'requiredRep')
@@ -368,7 +369,6 @@ export const capitalOwnerSnapshot = async (ledger: Address, owner: Address, read
 		pledgedAttoRep: pledged.toString(),
 		targetHealthFactorBps: effectiveTargetHealthFactorBps(quantity(account['targetHealthFactorBps'], 'ownerAccount.targetHealthFactorBps')).toString(),
 		unclaimedFeesAttoEth: unclaimedEth.toString(),
-		unclaimedFeesAttoRep: unclaimedRep.toString(),
 		ownerConservativePrice: quantity(ownerPrice, 'ownerConservativePrice').toString(),
 		requiredAttoRep: required?.toString(),
 		healthFactorBps: capitalHealthFactorBps(pledged, required),

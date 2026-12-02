@@ -23,7 +23,7 @@ import { maximumQuestionHorizonSeconds, securityPoolEconomics, unit, useSecurity
 
 // The creator-chosen tail of the security pool constructor, which the factory appends to its own leading arguments.
 const securityPoolConfigurationInputs = parseAbiParameters(
-	'(address collateralToken,uint256 minimumReportCollateral,uint248 universeId,uint256 securityMultiplierBps,uint256 reportPriorityFeeAttoEthPerGas) origin,uint256 horizon,address admission,(uint256 purchaseFeeBps,uint256 annualFeeBps,uint256 minimumPurchaseFeeAttoEth,uint256 minimumCommitmentAttoEth,uint256 minimumOutcomeRate,uint48 rewardVestingSeconds) economics',
+	'(address collateralToken,uint256 minimumReportCollateral,uint248 universeId,uint256 securityMultiplierBps,uint256 reportPriorityFeeAttoEthPerGas) origin,uint256 horizon,address admission,(uint256 annualFeeBps,uint256 minimumPurchaseFeeAttoEth,uint256 minimumCommitmentAttoEth,uint256 minimumOutcomeRate,uint48 purchaseFeePeriod,uint48 resolutionFeePeriod) economics',
 )
 
 describe('Statoblast: central security pool and native question integration', () => {
@@ -61,14 +61,14 @@ describe('Statoblast: central security pool and native question integration', ()
 		for (const multiplier of [10_002n, 10_499n]) await expect(deploy(securityPoolEconomics, 10_000_000_000n, multiplier)).rejects.toThrow('Multiplier must be at least 10500 BPS')
 		for (const minimumOutcomeRate of [0n, unit + 1n]) await expect(deploy({ ...securityPoolEconomics, minimumOutcomeRate })).rejects.toThrow('Invalid minimum exchange rate')
 		await expect(deploy({ ...securityPoolEconomics, annualFeeBps: 10_001n })).rejects.toThrow('Invalid security pool economics')
-		// Fee streams end at the funding time plus the vesting duration and must fit the uint48 clock. A longer
-		// duration deployed, then made every fee funding revert: purchases and escalation deposits with it.
-		for (const rewardVestingSeconds of [1n, 86_399n, 2n ** 48n - 1n, 10n * 365n * 86_400n + 1n]) await expect(deploy({ ...securityPoolEconomics, rewardVestingSeconds })).rejects.toThrow('Invalid security pool duration')
+		// Each fee period is both the holding time a fee charges for and its vesting duration:
+		// a purchase fee period of 1 to 30 days and a resolution fee period of 3 to 30 days.
+		for (const purchaseFeePeriod of [0n, 1n, 86_399n, 30n * 86_400n + 1n, 2n ** 48n - 1n]) await expect(deploy({ ...securityPoolEconomics, purchaseFeePeriod })).rejects.toThrow('Invalid purchase fee period')
+		for (const resolutionFeePeriod of [0n, 86_400n, 3n * 86_400n - 1n, 30n * 86_400n + 1n, 2n ** 48n - 1n]) await expect(deploy({ ...securityPoolEconomics, resolutionFeePeriod })).rejects.toThrow('Invalid resolution fee period')
 		expect(await securityPoolCount()).toBe(before)
-		// The longest accepted duration still deploys.
-		await deploy({ ...securityPoolEconomics, rewardVestingSeconds: 10n * 365n * 86_400n })
-		await deploy({ ...securityPoolEconomics, rewardVestingSeconds: 86_400n })
-		await deploy({ ...securityPoolEconomics, rewardVestingSeconds: 86_401n })
+		// Both bounds of each range deploy.
+		await deploy({ ...securityPoolEconomics, purchaseFeePeriod: 86_400n, resolutionFeePeriod: 30n * 86_400n })
+		await deploy({ ...securityPoolEconomics, purchaseFeePeriod: 30n * 86_400n, resolutionFeePeriod: 3n * 86_400n })
 		// A creator can no longer choose module deployers. The constructor still rejects a deployer without code,
 		// which is what stops a factory whose pinned deployers are not all deployed yet from creating a security pool.
 		const construct = (modules: typeof deployers) =>

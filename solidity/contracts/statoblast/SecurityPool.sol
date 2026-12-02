@@ -64,13 +64,17 @@ contract SecurityPool is ISecurityPoolSettlement {
 		uint256 securityMultiplierBps;
 		uint256 reportPriorityFeeAttoEthPerGas;
 	}
+	/// @dev Each fee charges `annualFeeBps` on question principal: the holding fee while the
+	/// question waits for reporting, `purchaseFeePeriod` of it at each purchase and
+	/// `resolutionFeePeriod` of it once when reporting starts. Each period is also the time
+	/// its fee vests over, so above the minimum purchase fee neither one pays providers faster than the holding rate.
 	struct EconomicsConfig {
-		uint256 purchaseFeeBps;
 		uint256 annualFeeBps;
 		uint256 minimumPurchaseFeeAttoEth;
 		uint256 minimumCommitmentAttoEth;
 		uint256 minimumOutcomeRate;
-		uint48 rewardVestingSeconds;
+		uint48 purchaseFeePeriod;
+		uint48 resolutionFeePeriod;
 	}
 	struct Deployers {
 		SecurityPoolCapitalLedgerDeployer capital;
@@ -93,13 +97,16 @@ contract SecurityPool is ISecurityPoolSettlement {
 	uint256 public immutable minimumReportCollateral;
 	uint256 public immutable initialReportPriorityFeeAttoEthPerGas;
 	uint256 public immutable maximumQuestionHorizonSeconds;
-	uint256 public immutable purchaseFeeBps;
 	uint256 public immutable annualFeeBps;
 	uint256 public immutable minimumPurchaseFeeAttoEth;
 	uint256 public immutable minimumCommitmentAttoEth;
 	uint256 public immutable minimumOutcomeRate;
-	uint48 private constant MAXIMUM_REWARD_VESTING_SECONDS = 3650 days;
-	uint48 public immutable rewardVestingSeconds;
+	uint48 private constant MINIMUM_PURCHASE_FEE_PERIOD = 1 days;
+	/// @dev An undisputed report resolves after the activation delay, so the resolution fee covers at least that.
+	uint48 private constant MINIMUM_RESOLUTION_FEE_PERIOD = Constants.FORK_RESPONSE_DELAY;
+	uint48 private constant MAXIMUM_FEE_PERIOD = 30 days;
+	uint48 public immutable purchaseFeePeriod;
+	uint48 public immutable resolutionFeePeriod;
 	ISecurityPoolRepairAuctionDeployer public immutable repairAuctionDeployer;
 	SecurityPoolPurchase public immutable quoteHelper;
 	SecurityPoolServices public immutable services;
@@ -131,12 +138,13 @@ contract SecurityPool is ISecurityPoolSettlement {
 	constructor(ISecurityPoolFactory _factory, Deployers memory deployment, OriginConfig memory origin, uint256 horizon, ISecurityPoolQuestionAdmissionPolicy admission, EconomicsConfig memory config) {
 		require(address(admission).code.length != 0, 'Admission policy has no code');
 		require(config.minimumPurchaseFeeAttoEth <= type(uint128).max, 'Minimum purchase fee exceeds fee stream capacity');
-		require(config.purchaseFeeBps <= 10_000 && config.annualFeeBps <= 10_000 && config.minimumCommitmentAttoEth > 0, 'Invalid security pool economics');
+		require(config.annualFeeBps <= 10_000 && config.minimumCommitmentAttoEth > 0, 'Invalid security pool economics');
 		require(address(deployment.repairAuctions).code.length != 0, 'Auction deployer has no code');
 		require(config.minimumOutcomeRate > 0 && config.minimumOutcomeRate <= 1e18, 'Invalid minimum exchange rate');
 		require(address(deployment.capital).code.length != 0 && address(deployment.commitments).code.length != 0 && address(deployment.fees).code.length != 0 && address(deployment.books).code.length != 0 && address(deployment.settlement).code.length != 0 && address(deployment.reporters).code.length != 0 && address(deployment.forks).code.length != 0 && address(deployment.services).code.length != 0, 'Security pool deployer has no code');
-		// A fee stream ends one vesting duration after its funding time and must fit the uint48 clock.
-		require(config.rewardVestingSeconds >= 1 days && config.rewardVestingSeconds <= MAXIMUM_REWARD_VESTING_SECONDS && horizon > 0 && horizon <= type(uint48).max, 'Invalid security pool duration');
+		require(config.purchaseFeePeriod >= MINIMUM_PURCHASE_FEE_PERIOD && config.purchaseFeePeriod <= MAXIMUM_FEE_PERIOD, 'Invalid purchase fee period');
+		require(config.resolutionFeePeriod >= MINIMUM_RESOLUTION_FEE_PERIOD && config.resolutionFeePeriod <= MAXIMUM_FEE_PERIOD, 'Invalid resolution fee period');
+		require(horizon > 0 && horizon <= type(uint48).max, 'Invalid security pool duration');
 		require(origin.reportPriorityFeeAttoEthPerGas > 0, 'Initial priority fee zero');
 		require(origin.reportPriorityFeeAttoEthPerGas <= _factory.maximumReportPriorityFeeAttoEthPerGas(), 'Initial report priority fee exceeds OpenOracle limits');
 		require(origin.securityMultiplierBps >= SecurityPoolUtils.MINIMUM_SECURITY_MULTIPLIER_BPS, 'Multiplier must be at least 10500 BPS');
@@ -167,12 +175,12 @@ contract SecurityPool is ISecurityPoolSettlement {
 		collateralToken = origin.collateralToken;
 		minimumReportCollateral = origin.minimumReportCollateral;
 		initialReportPriorityFeeAttoEthPerGas = origin.reportPriorityFeeAttoEthPerGas;
-		purchaseFeeBps = config.purchaseFeeBps;
 		annualFeeBps = config.annualFeeBps;
 		minimumPurchaseFeeAttoEth = config.minimumPurchaseFeeAttoEth;
 		minimumCommitmentAttoEth = config.minimumCommitmentAttoEth;
 		minimumOutcomeRate = config.minimumOutcomeRate;
-		rewardVestingSeconds = config.rewardVestingSeconds;
+		purchaseFeePeriod = config.purchaseFeePeriod;
+		resolutionFeePeriod = config.resolutionFeePeriod;
 		repairAuctionDeployer = deployment.repairAuctions;
 		deployers = deployment;
 		quoteHelper = new SecurityPoolPurchase(address(this));
@@ -201,7 +209,6 @@ contract SecurityPool is ISecurityPoolSettlement {
 		if (setupStage == SETUP_SETTLEMENT) {
 			settlement = deployers.settlement.create(address(this));
 			settlement.initialize(deployers.books.create(address(settlement), minimumOutcomeRate), address(services), originUniverseId, CheckedCast.toUint48(block.timestamp));
-			services.registerUniverse(originUniverseId);
 		} else if (setupStage == SETUP_REPORTERS_AND_FORKS) {
 			reporters = deployers.reporters.create(address(this), zoltar, originUniverseId);
 			forkController = deployers.forks.create(address(this), zoltar);
@@ -322,27 +329,13 @@ contract SecurityPool is ISecurityPoolSettlement {
 		require(registeredLedgers[caller], 'Unknown question callback');
 		return IQuestionLedger(payable(caller));
 	}
-	function purchaseFee(uint256 mintAttoEth) public view returns (uint256) {
-		return quoteHelper.purchaseFee(mintAttoEth);
-	}
-	function purchaseQuote(uint248 universeId, uint256 questionId, uint256 mintAttoEth) external view returns (uint256 fee, uint256 premium) {
+	function purchaseQuote(uint248 universeId, uint256 questionId, uint256 mintAttoEth) external view returns (uint256 fee) {
 		return quoteHelper.purchaseQuote(universeId, questionId, mintAttoEth);
 	}
-	function quoteMintRecoveryRep(uint248 universeId, uint256 questionId, uint256 mintAttoEth) external view returns (uint256) {
-		return quoteHelper.quoteMintRecoveryRep(universeId, questionId, mintAttoEth);
-	}
 	function createCompleteSet(uint248 universeId, uint256 questionId, uint256 mintAttoEth, address recipient, uint256 minimumShares, uint256 maximumFee) external nonReentrant returns (uint256) {
-		return _purchase(universeId, questionId, mintAttoEth, recipient, minimumShares, maximumFee, 0);
-	}
-	/// @notice Buy into inherited recovery claims with an explicit REP spending limit.
-	function createCompleteSetWithRecoveryRep(uint248 universeId, uint256 questionId, uint256 mintAttoEth, address recipient, uint256 minimumShares, uint256 maximumFee, uint256 maximumRecoveryAttoRep) external nonReentrant returns (uint256) {
-		return
-			_purchase(universeId, questionId, mintAttoEth, recipient, minimumShares, maximumFee, maximumRecoveryAttoRep);
-	}
-	function _purchase(uint248 universeId, uint256 questionId, uint256 mintAttoEth, address recipient, uint256 minimumShares, uint256 maximumFee, uint256 maximumRecoveryAttoRep) private returns (uint256 minted) {
-		uint256 fee;
-		(minted, fee) = services.purchase(msg.sender, universeId, questionId, mintAttoEth, recipient, minimumShares, maximumFee, maximumRecoveryAttoRep);
+		(uint256 minted, uint256 fee) = services.purchase(msg.sender, universeId, questionId, mintAttoEth, recipient, minimumShares, maximumFee);
 		emit CompleteSetsFunded(universeId, questionId, recipient, mintAttoEth, minted, fee);
+		return minted;
 	}
 	function prepareServicePurchase(uint248 universeId, uint256 questionId) external onlyServices returns (IQuestionLedger pool) {
 		require(setupStage == SETUP_COMPLETE, 'Security pool setup incomplete');
@@ -369,9 +362,6 @@ contract SecurityPool is ISecurityPoolSettlement {
 	function quoteQuestionSettlement(address pool, uint256 shares) external view returns (uint256) {
 		return settlement.quoteRedemptionAt(pool, shares);
 	}
-	function quoteQuestionRecoveryRep(address pool, uint256 shares) external view returns (uint256) {
-		return settlement.quoteRecoveryRep(pool, shares);
-	}
 	function quoteQuestionMint(address pool, uint256 cash) external view returns (uint256) {
 		return settlement.quoteMint(pool, cash);
 	}
@@ -380,13 +370,6 @@ contract SecurityPool is ISecurityPoolSettlement {
 		require(msg.sender == factory.sharedPriceFeeds(address(this), universeId), 'Only canonical shared feed');
 		capitalLedger[universeId].acceptPrice(price, validUntil);
 		if (ISecurityPoolForkCoordinator(forkController).isReady(universeId)) services.activateFees(universeId);
-	}
-	function onQuestionRepIncome(uint256 amountAttoRep) external {
-		IQuestionLedger pool = _pool(msg.sender);
-		IERC20 token = IERC20(address(pool.repToken()));
-		SecurityPoolCapitalLedger capital = capitalLedger[pool.universeId()];
-		token.safeApprove(address(capital), amountAttoRep);
-		capital.fundVestedFees(0, amountAttoRep);
 	}
 	function registerReporterGame(address game) external {
 		ISecurityPoolReporterIdentity identity = ISecurityPoolReporterIdentity(game);
@@ -416,11 +399,12 @@ contract SecurityPool is ISecurityPoolSettlement {
 		require(pool.escalationGame().canTriggerOwnFork(), 'Reporter game cannot fork');
 		uint248 universeId = pool.universeId();
 		reporters.triggerFork(universeId, pool.questionId(), payer);
-		ISecurityPoolForkCoordinator(forkController).freeze(universeId);
 	}
 	function _createCapital(uint248 universeId) private returns (SecurityPoolCapitalLedger capital) {
 		capital = deployers.capital.create(capitalImplementation, universeId);
-		capital.initialize(deployers.commitments.create(address(capital)), ICapitalFeeStreams(address(deployers.fees.create(address(capital), rewardVestingSeconds))), forkController, address(services));
+		ICapitalFeeStreams purchaseStreams = ICapitalFeeStreams(address(deployers.fees.create(address(capital), purchaseFeePeriod)));
+		ICapitalFeeStreams resolutionStreams = ICapitalFeeStreams(address(deployers.fees.create(address(capital), resolutionFeePeriod)));
+		capital.initialize(deployers.commitments.create(address(capital)), purchaseStreams, resolutionStreams, forkController, address(services));
 		capitalLedger[universeId] = capital;
 		emit UniversePrepared(universeId, address(capital));
 	}

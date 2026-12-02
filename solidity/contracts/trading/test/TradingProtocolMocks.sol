@@ -186,18 +186,6 @@ contract TradingMockCoreFactory {
 	}
 }
 
-contract TradingMockRecoveryToken {
-	mapping(address => uint256) public balanceOf;
-	function mint(address owner, uint256 amount) external {
-		balanceOf[owner] += amount;
-	}
-	function transfer(address owner, uint256 amount) external returns (bool) {
-		balanceOf[msg.sender] -= amount;
-		balanceOf[owner] += amount;
-		return true;
-	}
-}
-
 contract TradingMockSettlementSender {
 	function pay(address recipient) external payable {
 		(bool success, ) = recipient.call{value: msg.value}('');
@@ -228,15 +216,12 @@ contract TradingMockQuestionLedger {
 	uint256 public sharesPerEth;
 	uint256 public shareTokenSupplyAttoShares;
 	uint256 public settlementCollateralAttoEth;
-	TradingMockRecoveryToken public immutable repToken = new TradingMockRecoveryToken();
 	TradingMockSettlementSender public immutable settlement = new TradingMockSettlementSender();
 	address public securityPoolCustody;
-	uint256 public recoveryPerCompleteSet;
-	bool public recoveryOnly;
+	bool public paysNoCollateral;
 
-	function configureRecovery(uint256 repPerCompleteSet, bool onlyRep, bool centralCash) external {
-		recoveryPerCompleteSet = repPerCompleteSet;
-		recoveryOnly = onlyRep;
+	function configureRedemption(bool noCollateral, bool centralCash) external {
+		paysNoCollateral = noCollateral;
 		securityPoolCustody = centralCash ? address(this) : address(0);
 	}
 
@@ -269,11 +254,7 @@ contract TradingMockQuestionLedger {
 	}
 
 	function attoSharesToAttoEth(uint256 amountAttoShares) public view returns (uint256) {
-		return recoveryOnly ? 0 : amountAttoShares / sharesPerEth;
-	}
-
-	function attoSharesToAttoRep(uint256 amountAttoShares) public view returns (uint256) {
-		return (amountAttoShares / sharesPerEth) * recoveryPerCompleteSet;
+		return paysNoCollateral ? 0 : amountAttoShares / sharesPerEth;
 	}
 
 	function refreshSecurityPoolFees() external {}
@@ -306,7 +287,6 @@ contract TradingMockQuestionLedger {
 		shareToken.burnCompleteSets(universeId, msg.sender, amount);
 		shareTokenSupplyAttoShares -= amount;
 		settlementCollateralAttoEth -= ethAmount;
-		repToken.mint(msg.sender, attoSharesToAttoRep(amount));
 		collateralToken.transfer(msg.sender, ethAmount);
 	}
 

@@ -39,10 +39,9 @@ export type WatchlistRow = {
 	escalationEnd?: bigint
 	collateralDecimals?: number
 	earnedCollateral?: bigint
-	earnedRep?: bigint
 	collateral?: string
 	annualFee?: bigint
-	purchaseFee?: bigint
+	purchaseFeePeriod?: bigint
 	minimumFee?: bigint
 	admission?: 'open' | 'fixed' | 'custom'
 	observedAt?: bigint
@@ -79,7 +78,7 @@ function decodeWatchlistRow(value: unknown): WatchlistRow | undefined {
 		if (entity === undefined) return undefined
 		const status = read.oneOf('status', ['pool', 'question', 'failed', 'invalid-pool', 'non-statoblast-contract', 'unregistered-question', 'unprepared-question'])
 		const row: WatchlistRow = { entity, status }
-		for (const key of ['missingDeposits', 'reportingPrincipal', 'escalationEnd', 'earnedCollateral', 'earnedRep', 'annualFee', 'purchaseFee', 'minimumFee', 'observedAt', 'capacity', 'commitment', 'demand', 'pledged', 'healthBps', 'forkedAt', 'forkQuestionId', 'forkChoiceDeadline', 'forkChildUniverse'] as const) {
+		for (const key of ['missingDeposits', 'reportingPrincipal', 'escalationEnd', 'earnedCollateral', 'annualFee', 'purchaseFeePeriod', 'minimumFee', 'observedAt', 'capacity', 'commitment', 'demand', 'pledged', 'healthBps', 'forkedAt', 'forkQuestionId', 'forkChoiceDeadline', 'forkChildUniverse'] as const) {
 			const amount = read.optional(key, read.bigint)
 			if (amount !== undefined && amount >= 0n) row[key] = amount
 		}
@@ -206,9 +205,9 @@ async function readPoolFork(read: ReadWatchlistBatch, fork: ReturnType<typeof wa
 	if (child.status === 'success') {
 		fields.forkChildUniverse = child.result
 		const [branch] = await read([{ ...coordinator, functionName: 'branches', args: [child.result] }])
-		if (branch.status === 'success' && branch.result[0] === universeId && branch.result[1] === outcome && branch.result[6]) {
-			fields.forkBranchStarted = branch.result[7]
-			fields.forkBranchReady = branch.result[8]
+		if (branch.status === 'success' && branch.result[0] === universeId && branch.result[1] === outcome && branch.result[5]) {
+			fields.forkBranchStarted = branch.result[6]
+			fields.forkBranchReady = branch.result[7]
 		}
 	}
 	return fields
@@ -220,7 +219,7 @@ async function readPoolRow(read: ReadWatchlistBatch, client: ReadClient, block: 
 		{ abi: poolAbi, address, functionName: 'capitalLedger', args: [universeId] },
 		{ abi: poolAbi, address, functionName: 'collateralToken' },
 		{ abi: poolAbi, address, functionName: 'annualFeeBps' },
-		{ abi: poolAbi, address, functionName: 'purchaseFeeBps' },
+		{ abi: poolAbi, address, functionName: 'purchaseFeePeriod' },
 		{ abi: poolAbi, address, functionName: 'minimumPurchaseFeeAttoEth' },
 		{ abi: poolAbi, address, functionName: 'questionAdmissionPolicy' },
 	])
@@ -231,7 +230,7 @@ async function readPoolRow(read: ReadWatchlistBatch, client: ReadClient, block: 
 		row.collateralDecimals = token?.decimals ?? 0
 	}
 	if (fee.status === 'success') row.annualFee = fee.result
-	if (purchase.status === 'success') row.purchaseFee = purchase.result
+	if (purchase.status === 'success') row.purchaseFeePeriod = BigInt(purchase.result)
 	if (minimum.status === 'success') row.minimumFee = minimum.result
 	if (policy.status === 'success' && policy.result !== zeroAddress) {
 		const code = await client.getCode({ address: policy.result, blockNumber: block }).catch(error => {
@@ -257,7 +256,6 @@ async function readPoolRow(read: ReadWatchlistBatch, client: ReadClient, block: 
 	if (demand.status === 'success') row.demand = demand.result
 	if (owner !== undefined && account.status === 'success') {
 		row.earnedCollateral = account.result.feesAttoEth
-		row.earnedRep = account.result.feesAttoRep
 		if (position.status === 'success') {
 			const [principal, commitment] = position.result
 			row.commitment = commitment

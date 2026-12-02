@@ -50,7 +50,7 @@ function useBranchBacking(fork: VerifiedFork | undefined, children: readonly Kno
 				for (const [index, target] of targets.entries()) {
 					const read = results[index]
 					if (read?.status !== 'success') continue
-					const [parent, outcomeIndex, backing, , , , prepared] = read.result
+					const [parent, outcomeIndex, backing, , , prepared] = read.result
 					if (!prepared) amounts.set(target.outcomeIndex, 0n)
 					else if (parent === fork.universeId && outcomeIndex === target.outcomeIndex) amounts.set(outcomeIndex, backing)
 				}
@@ -162,7 +162,6 @@ export function SecurityPoolForkDiagram({
 	const showMove = !confirmed && position !== undefined && position.rep > 0n && position.commitment > 0n && now !== undefined && deadline !== undefined && now < deadline
 	const hasPositionOwner = snapshot !== undefined && snapshot.owner !== zeroAddress
 	const feesEth = snapshot?.claimableEarnings?.attoEth ?? snapshot?.accruedFeesAttoEth
-	const feesRep = snapshot?.claimableEarnings?.attoRep ?? snapshot?.accruedFeesAttoRep
 	const unpledgedRep = snapshot?.ownerAccount.freeAttoRep ?? 0n
 	return (
 		<figure className='statoblast-fork-diagram' aria-label={copy.diagram}>
@@ -196,7 +195,6 @@ export function SecurityPoolForkDiagram({
 					{hasPositionOwner && (
 						<div className='statoblast-fork-diagram-amounts'>
 							<CurrencyValue value={feesEth} units={snapshot.collateral.decimals} suffix={snapshot.collateral.symbol} />
-							<CurrencyValue value={feesRep} suffix={common.rep} />
 						</div>
 					)}
 					{unpledgedRep > 0n && (

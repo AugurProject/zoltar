@@ -20,18 +20,13 @@ export function useTradingCollateral({ pool, amountInput, ...parameters }: Write
 	const { accountAddress, enabled, onTransactionCanceled, onTransactionFailed, onTransactionFinished, onTransactionPresented, onTransactionPrepared, onTransactionRequested, onTransactionSubmitted, refreshState } = parameters
 	const tradingError = useSignal<string | undefined>(undefined)
 	const collateralLoaded = useSignal<{ key: string; collateral?: Awaited<ReturnType<typeof loadTradingCollateral>>; quoteInput?: string; quote?: Awaited<ReturnType<typeof quoteTradingCollateral>> | undefined; error?: string }>()
-	const recoveryKnowledge = useSignal<{ key: string; applicable: boolean }>()
-	const approvalPending = useSignal<'collateral' | 'recovery' | undefined>(undefined)
+	const approvalPending = useSignal(false)
 	const maximumSearch = useSignal<{ key: string; abort: AbortController }>()
 	const maximumError = useSignal<{ key: string; message: string }>()
 	const collateralVersion = useSignal(0)
 	const backend = getActiveBackend()
 	const collateralPool = pool !== undefined && isAddress(pool) ? getAddress(pool) : undefined
 	const collateralKey = `${backend.id}:${collateralPool}:${accountAddress}`
-	const recoverySelection = `${collateralKey}:${amountInput}`
-	useEffect(() => {
-		recoveryKnowledge.value = undefined
-	}, [recoverySelection])
 	useEffect(() => {
 		const cancelSearch = () => {
 			const search = maximumSearch.peek()
@@ -72,12 +67,7 @@ export function useTradingCollateral({ pool, amountInput, ...parameters }: Write
 				const collateral = await loadTradingCollateral(client, collateralPool, accountAddress, identity)
 				identity = collateral
 				const amount = parseCompleteSetAmountInput(quoteInput, collateral.decimals)
-				const quote =
-					amount !== undefined && amount > 0n
-						? await quoteTradingCollateral(client, collateral, collateralPool, amount, required => {
-								if (active && getActiveBackend() === backend && currentAmount.current === quoteInput) recoveryKnowledge.value = { key: `${collateralKey}:${quoteInput}`, applicable: required > 0n }
-							})
-						: undefined
+				const quote = amount !== undefined && amount > 0n ? await quoteTradingCollateral(client, collateral, collateralPool, amount) : undefined
 				if (active && getActiveBackend() === backend) collateralLoaded.value = { key: collateralKey, collateral, quote, quoteInput }
 			})()
 				.catch(error => {
@@ -147,24 +137,21 @@ export function useTradingCollateral({ pool, amountInput, ...parameters }: Write
 	else if (collateralQuote !== undefined && collateralQuote.amount > collateralQuote.capacity) collateralReason = insufficientMintCapacity
 	else if (collateral.balance < requiredCollateral) collateralReason = collateralCopy.formatInsufficientBalance(collateral.symbol)
 	else if (collateral.allowance < requiredCollateral) collateralReason = collateralCopy.approvalRequired
-	else if (collateralQuote !== undefined && collateralQuote.recovery.balance < collateralQuote.recovery.maximum) collateralReason = collateralCopy.insufficientRecoveryRep
-	else if (collateralQuote !== undefined && collateralQuote.recovery.allowance < collateralQuote.recovery.maximum) collateralReason = collateralCopy.recoveryApprovalRequired
 
-	const approve = async (amount: bigint, recovery: boolean) => {
-		if (approvalPending.value !== undefined || collateral === undefined || accountAddress === undefined || selectedCollateral?.error !== undefined) return
-		const asset = recovery ? collateralQuote?.recovery : { token: collateral.token, spender: collateral.services }
-		if (asset?.token === undefined || asset.spender === undefined) return
-		approvalPending.value = recovery ? 'recovery' : 'collateral'
+	const approve = async (amount: bigint) => {
+		if (approvalPending.value || collateral === undefined || accountAddress === undefined || selectedCollateral?.error !== undefined) return
+		const { token, services } = collateral
+		approvalPending.value = true
 		try {
 			await runWriteAction(
 				buildWriteActionConfig({ accountAddress, onTransactionCanceled, onTransactionFailed, onTransactionFinished, onTransactionPresented, onTransactionPrepared, onTransactionRequested, refreshState }, tradingError, commonCopy.formatConnectWalletBefore(collateralCopy.approvingCollateralAction), {
-					action: recovery ? 'approvePurchaseRecoveryRep' : 'approvePurchaseCollateral',
+					action: 'approvePurchaseCollateral',
 					source: completeSets,
-					submittedTitle: recovery ? collateralCopy.approveRecoveryRep : collateralCopy.approveCollateral,
+					submittedTitle: collateralCopy.approveCollateral,
 				}),
 				async (account, context) => {
 					const client = createWalletWriteClient(account, { onTransactionPrepared, onTransactionSubmitted, reviewSignal: context.reviewSignal })
-					const hash = await client.writeContract({ address: asset.token, abi: ABIS.mainnet.erc20, functionName: 'approve', args: [asset.spender, amount] })
+					const hash = await client.writeContract({ address: token, abi: ABIS.mainnet.erc20, functionName: 'approve', args: [services, amount] })
 					const receipt = await client.waitForTransactionReceipt({ hash })
 					if (receipt.status !== 'success') throw new Error(collateralCopy.approvalFailed)
 					return { hash }
@@ -173,10 +160,10 @@ export function useTradingCollateral({ pool, amountInput, ...parameters }: Write
 			)
 			collateralVersion.value++
 		} finally {
-			approvalPending.value = undefined
+			approvalPending.value = false
 		}
 	}
-	if (approvalPending.value !== undefined) collateralReason = collateralCopy.approvalPending
+	if (approvalPending.value) collateralReason = collateralCopy.approvalPending
 	return {
 		...(collateralQuote === undefined ? {} : { mintQuote: collateralQuote }),
 		...(enabled && collateral !== undefined
@@ -186,17 +173,12 @@ export function useTradingCollateral({ pool, amountInput, ...parameters }: Write
 					maximumMintAmountError: maximumError.value?.key === collateralKey ? maximumError.value.message : undefined,
 				}
 			: {}),
-		recoveryApplicable: recoveryKnowledge.value?.key === recoverySelection && recoveryKnowledge.value.applicable,
-		recovery: collateralQuote?.recovery,
-		approve: (amount: bigint) => approve(amount, false),
-		approveRecovery: (amount: bigint) => approve(amount, true),
+		approve,
 		collateral,
 		requiredCollateral,
 		reason: collateralReason,
 		loading: selectedCollateral === undefined,
 		error: tradingError.value ?? selectedCollateral?.error,
-		pending: approvalPending.value === 'collateral',
-		pendingRecovery: approvalPending.value === 'recovery',
-		approvalActive: approvalPending.value !== undefined,
+		pending: approvalPending.value,
 	}
 }

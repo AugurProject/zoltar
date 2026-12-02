@@ -42,7 +42,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 
 	event PrincipalDeposited(address indexed owner, uint256 amountAttoRep);
 	event RetirementServed(uint256 rep, uint256 commitment);
-	event UnassignedFeesBurned(uint256 ethAmount, uint256 repAmount);
+	event UnassignedFeesBurned(uint256 ethAmount);
 
 	constructor(address authority, Zoltar protocol, uint256 multiplier, uint256 minimumCommitment, SecurityPoolCapitalLifecycleDelegate lifecycle, SecurityPoolCapitalRepairAuctionDelegate repairAuction) {
 		require(address(lifecycle).code.length != 0 && address(repairAuction).code.length != 0, 'Capital delegate has no code');
@@ -83,13 +83,14 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		entered = false;
 	}
 
-	function initialize(SecurityPoolCommitmentIndex index, ICapitalFeeStreams streams, address coordinator, address serviceAuthority) external {
+	function initialize(SecurityPoolCommitmentIndex index, ICapitalFeeStreams streams, ICapitalFeeStreams resolutionStreams, address coordinator, address serviceAuthority) external {
 		require(msg.sender == securityPool, 'Only security pool');
 		(uint248 universe, address token) = SecurityPoolBoundClones.universeBindings();
 		require(address(commitmentIndex) == address(0), 'Capital already initialized');
 		require(index.capitalLedger() == address(this), 'Wrong commitment authority');
 		commitmentIndex = index;
 		feeStreams = streams;
+		resolutionFeeStreams = resolutionStreams;
 		services = serviceAuthority;
 		forkAuthority = coordinator;
 		if (universe == 0) IERC20(token).safeApprove(address(zoltar), type(uint256).max);
@@ -224,7 +225,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		if (commitment >= position.commitment) {
 			_requireFresh();
 			return
-				abi.decode(DelegateCall.invoke(address(lifecycleDelegate), abi.encodeCall(lifecycleDelegate.authorize, (commitment, reportId, useReport))), (uint96));
+				abi.decode(DelegateCall.invoke(address(lifecycleDelegate), abi.encodeCall(lifecycleDelegate.authorize, (commitment, reportId, useReport, position.rep, position.commitment))), (uint96));
 		}
 		require(!useReport, 'Reports price growth only');
 		require(commitment == 0 || commitment >= minimumCommitmentAttoEth, 'Commitment below minimum');
@@ -307,28 +308,19 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		checkpointing = true;
 		// The canonical book pauses cash-funded fees at stale-price boundaries.
 		ICapitalServiceAccounting(services).checkpointCapitalFees(universeId(), uint48(Math.min(effectiveTime(), priceValidUntil)));
-		// Prepaid rewards keep their original vesting dates after a fork and belong
+		// Purchase and resolution fees keep their original vesting dates after a fork and belong
 		// to the commitments at the last accepted price, including during a price
 		// lapse; without an accepted price, all of them are unassigned and burned.
 		// Every weight mutation checkpoints first.
-		(uint256 ethAmount, uint256 repAmount) = feeStreams.checkpoint();
-		_creditEarnings(ethAmount, repAmount);
+		_creditEarnings(feeStreams.checkpoint() + resolutionFeeStreams.checkpoint());
 		checkpointing = false;
 	}
 
-	function _creditEarnings(uint256 ethAmount, uint256 repAmount) private {
-		if (ethAmount == 0 && repAmount == 0) return;
-		(uint256 unassignedEth, uint256 unassignedRep) = commitmentIndex.creditProportionalFees(conservativePrice, ethAmount, repAmount);
-		_serviceIncome(unassignedEth, unassignedRep);
-	}
 	/// @dev Income belonging to unhealthy or stale intervals can never become a
 	/// new provider's jackpot, and no shared pot exists to receive it. Burn it.
-	function _serviceIncome(uint256 ethAmount, uint256 repAmount) private {
-		if (ethAmount == 0 && repAmount == 0) return;
-		pendingBurnCash += ethAmount;
-		if (repAmount == 0) return;
-		zoltar.burnRep(universeId(), repAmount);
-		emit UnassignedFeesBurned(0, repAmount);
+	function _creditEarnings(uint256 ethAmount) private {
+		if (ethAmount == 0) return;
+		pendingBurnCash += commitmentIndex.creditProportionalFees(conservativePrice, ethAmount);
 	}
 
 	/// @notice Flush quarantined collateral independently of REP operations.
@@ -336,22 +328,35 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		uint256 amount = pendingBurnCash;
 		pendingBurnCash = 0;
 		_sendCollateral(Constants.BURN_ADDRESS, amount);
-		if (amount != 0) emit UnassignedFeesBurned(amount, 0);
+		if (amount != 0) emit UnassignedFeesBurned(amount);
+	}
+
+	modifier onlyServices() {
+		require(msg.sender == services, 'Only capital services');
+		_;
 	}
 
 	/// @dev Services retain custody until an earnings or burn payout needs cash.
-	function creditDeferredTimedFees(uint256 cash) external {
-		require(msg.sender == services, 'Only capital services');
+	function creditDeferredTimedFees(uint256 cash) external onlyServices {
 		pendingServiceCash += cash;
-		_creditEarnings(cash, 0);
+		_creditEarnings(cash);
 	}
 
-	function fundVestedFees(uint256 cash, uint256 repAmount) external onlyAccounting {
+	/// @notice Vest a purchase fee over the purchase-fee period.
+	function fundVestedFees(uint256 cash) external onlyAccounting {
 		require(!importing, 'Capital imports are not complete');
 		_checkpointAccounting();
-		if (repAmount != 0) repToken().safeTransferFrom(msg.sender, address(this), repAmount);
 		Collateral.pull(ICollateralConfig(securityPool).collateralToken(), msg.sender, address(this), cash);
-		feeStreams.addStream(cash, repAmount);
+		feeStreams.addStream(cash);
+	}
+
+	/// @notice Vest a resolution fee over the resolution-fee period while Services keeps its custody,
+	/// so reporting never depends on a collateral transfer.
+	function fundDeferredResolutionFees(uint256 cash) external onlyServices {
+		require(!importing, 'Capital imports are not complete');
+		_checkpointAccounting();
+		pendingServiceCash += cash;
+		resolutionFeeStreams.addStream(cash);
 	}
 
 	function claimEarnings(address recipient) external nonReentrant {

@@ -18,7 +18,6 @@ import { QUESTION_LEDGER_QUESTION_OUTCOME_ABI } from '@zoltar/ui-statoblast-shar
 import { shareBalanceScope, type LiveBalances, type LiveMarket } from './liveMarket.js'
 import { latestBlockIdentity, maximumAfterSlippage, minimumAfterSlippage, requireTransactionSlippageBps, requireTransactionValidityMinutes, retainApprovedMaximum, retainApprovedMinimum, simulateWithDeadline, UI_SLIPPAGE_BPS, type GuardedWalletWrite, type TransactionExpiry } from './tradeQuote.js'
 import { loadTransactionFeeMarket, loadRedemptionPayout, sellHoldingFeeBlocker } from './holdingFees.js'
-import { attoSharesToRecoveryAttoRep } from '../lib/shareValue.js'
 import { receiveBasedExitArguments, shareOperationRouter, shareTokenAbi } from './authorization.js'
 import { largestMigratedShares, loadForkMigrationContext } from './forks.js'
 
@@ -75,7 +74,6 @@ async function loadLiveQuestionLedgerSettings(client: PublicClient, pool: Addres
 		parent,
 		shareTokenSupplyAttoShares: central.shareTokenSupplyAttoShares,
 		settlementCollateralAttoEth: current.settlementCollateralAfterFeesAttoEth,
-		settlementRecoveryAttoRep: central?.settlementRecoveryAttoRep ?? 0n,
 		valuation: { timestamp: block.timestamp, feeEndTime, projectedCollateralAttoEth: projected.settlementCollateralAfterFeesAttoEth, feeAccounting },
 		totalUnderwritingLimitAttoEth: central.totalUnderwritingLimitAttoEth,
 		feeEligibleUnderwritingLimitAttoEth: central.feeEligibleUnderwritingLimitAttoEth,
@@ -199,7 +197,7 @@ export async function loadLiveMarket(client: PublicClient, configuration: Deploy
 	const shareToken = getAddress(shareTokenAddress)
 	const factoryArtifact = tradingContracts['contracts/trading/TwoWayConstantProductFactory.sol'].TwoWayConstantProductFactory
 	const [poolSettings, pairAddress] = await Promise.all([loadLiveQuestionLedgerSettings(client, pool, configuration.securityPoolFactory), client.readContract({ abi: factoryArtifact.abi, address: configuration.factory, functionName: 'getPair', args: [pool] })])
-	const { questionData, zoltar, parent, shareTokenSupplyAttoShares, settlementCollateralAttoEth, settlementRecoveryAttoRep, totalUnderwritingLimitAttoEth, feeEligibleUnderwritingLimitAttoEth, mintingCapacityCeilingAttoEth, availableMintingCapacityAttoEth, systemState, awaitingForkContinuation, forker } = poolSettings
+	const { questionData, zoltar, parent, shareTokenSupplyAttoShares, settlementCollateralAttoEth, totalUnderwritingLimitAttoEth, feeEligibleUnderwritingLimitAttoEth, mintingCapacityCeilingAttoEth, availableMintingCapacityAttoEth, systemState, awaitingForkContinuation, forker } = poolSettings
 	const [question, questionOutcome, universeForkTime, originUniverseId] = await Promise.all([
 		client.readContract({ abi: questionDataAbi, address: getAddress(questionData), functionName: 'questions', args: [questionId] }),
 		client.readContract({ abi: QUESTION_LEDGER_QUESTION_OUTCOME_ABI, address: getAddress(forker), functionName: 'getQuestionOutcome', args: [pool] }),
@@ -243,7 +241,6 @@ export async function loadLiveMarket(client: PublicClient, configuration: Deploy
 		universeForkTime,
 		shareTokenSupplyAttoShares,
 		settlementCollateralAttoEth,
-		settlementRecoveryAttoRep,
 		collateral: poolSettings.collateral,
 		valuation: poolSettings.valuation,
 		mintFees: poolSettings.mintFees,
@@ -481,7 +478,7 @@ async function simulateExitWithExpiry(client: WalletClient, configuration: Deplo
 		blockNumber,
 		blockHash,
 		deadline,
-		result: { simulation, longBalance, maximumLongShares, expectedAttoRep },
+		result: { simulation, longBalance, maximumLongShares },
 	} = await simulateWithDeadline(
 		client,
 		expiry,
@@ -493,17 +490,14 @@ async function simulateExitWithExpiry(client: WalletClient, configuration: Deplo
 			const longTokenId = side === 'YES' ? scope.yesTokenId : scope.noTokenId
 			const longBalance = await client.readContract({ abi: shareTokenAbi, address: market.shareToken, functionName: 'balanceOf', args: [account, longTokenId], blockNumber: block.blockNumber })
 			if (totalLongShares > longBalance) throw new Error(`Insufficient ${outcomeLabel(side)} balance for this exit`)
-			const feeMarket = await loadTransactionFeeMarket(client, market, block.blockNumber, block.blockTimestamp)
 			const estimatedEthOut = await loadRedemptionPayout(client, market, completeSets, block.blockNumber)
 			const slippageMaximum = maximumAfterSlippage(totalLongShares, slippageBps)
 			const maximumLongShares = slippageMaximum < longBalance ? slippageMaximum : longBalance
 			const minimumEth = minimumAfterSlippage(estimatedEthOut, slippageBps)
-			// A fork-child pool pays recovery REP beside collateral for each burned complete set (#1445).
-			const expectedAttoRep = attoSharesToRecoveryAttoRep(completeSets, feeMarket)
-			const transfer = receiveBasedExitArguments(market, side, completeSets, maximumLongShares, minimumEth, account, deadline, minimumAfterSlippage(expectedAttoRep, slippageBps))
+			const transfer = receiveBasedExitArguments(market, side, completeSets, maximumLongShares, minimumEth, account, deadline)
 			const simulation = await client.simulateContract({ abi: shareTokenAbi, address: market.shareToken, functionName: 'safeBatchTransferFrom', account, args: [account, shareOperationRouter(configuration), transfer.ids, transfer.amounts, transfer.data], blockNumber: block.blockNumber })
 			void simulation
-			return { simulation: { result: { completeSetShares: completeSets, longSharesSwapped, totalLongShares, invalidInsurance: completeSets, ethOut: estimatedEthOut, feeAmount: quote.result[1] } }, longBalance, maximumLongShares, expectedAttoRep }
+			return { simulation: { result: { completeSetShares: completeSets, longSharesSwapped, totalLongShares, invalidInsurance: completeSets, ethOut: estimatedEthOut, feeAmount: quote.result[1] } }, longBalance, maximumLongShares }
 		},
 		(block, deadline) => submissionDeadline(client, market, 'exit', block, deadline),
 	)
@@ -519,8 +513,6 @@ async function simulateExitWithExpiry(client: WalletClient, configuration: Deplo
 		longBalance,
 		maximumLongShares,
 		minimumEth: minimumAfterSlippage(simulation.result.ethOut, slippageBps),
-		expectedAttoRep,
-		minimumAttoRep: minimumAfterSlippage(expectedAttoRep, slippageBps),
 	}
 }
 
@@ -536,12 +528,10 @@ export async function submitFreshExit(client: WalletClient, configuration: Deplo
 	if (refreshed.longBalance < quote.maximumLongShares) throw new Error('Your Yes or No balance no longer covers this sale; try again')
 	const maximumLongShares = retainApprovedMaximum(quote.maximumLongShares, refreshed.result.totalLongShares, 'long shares')
 	const minimumEth = retainApprovedMinimum(quote.minimumEth, refreshed.result.ethOut, 'ETH output')
-	const minimumRep = retainApprovedMinimum(quote.minimumAttoRep, refreshed.expectedAttoRep, 'REP output')
-	const transfer = receiveBasedExitArguments(quote.market, quote.side, quote.completeSets, maximumLongShares, minimumEth, account, quote.deadline, minimumRep)
+	const transfer = receiveBasedExitArguments(quote.market, quote.side, quote.completeSets, maximumLongShares, minimumEth, account, quote.deadline)
 	return await guardedWrite(async () => {
 		const block = await latestBlockIdentity(client)
 		const feeMarket = await loadTransactionFeeMarket(client, quote.market, block.blockNumber, block.blockTimestamp)
-		retainApprovedMinimum(minimumRep, attoSharesToRecoveryAttoRep(quote.completeSets, feeMarket), 'REP output')
 		const feeBlocker = sellHoldingFeeBlocker(feeMarket, quote.completeSets, minimumEth, quote.deadline, await loadRedemptionPayout(client, quote.market, quote.completeSets, block.blockNumber))
 		if (feeBlocker !== undefined) throw new Error(feeBlocker)
 		await requireFreshSubmissionWindow(client, quote.market, 'exit', quote.deadline)

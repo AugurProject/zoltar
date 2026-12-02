@@ -13,7 +13,6 @@ contract CapitalRepairAuctionAdapterMock is ISecurityPoolRepairAuctionCapital {
 	mapping(uint256 => bool) public removed;
 	uint256 public remainingLots;
 	uint256 public ethFees;
-	uint256 public repFees;
 
 	constructor(SecurityPoolCapitalLedger ledger) {
 		capital = ledger;
@@ -27,22 +26,16 @@ contract CapitalRepairAuctionAdapterMock is ISecurityPoolRepairAuctionCapital {
 	function bidPosition(uint256 id) external view returns (BidPosition memory) {
 		return bids[id];
 	}
-	function previewBidFees(uint256 id, uint256 ethAmount, uint256 repAmount) external view returns (uint256 ownedEth, uint256 ownedRep) {
-		if (removed[id] || bids[id].filledLots == 0) return (0, 0);
-		return (
-			((ethFees + ethAmount) * bids[id].filledLots) / remainingLots,
-			((repFees + repAmount) * bids[id].filledLots) / remainingLots
-		);
+	function previewBidFees(uint256 id, uint256 ethAmount) external view returns (uint256 ownedEth) {
+		if (removed[id] || bids[id].filledLots == 0) return 0;
+		return ((ethFees + ethAmount) * bids[id].filledLots) / remainingLots;
 	}
-	function claimAndRemoveFees(uint256 id, uint256 ethAmount, uint256 repAmount) external returns (uint256 ownedEth, uint256 ownedRep) {
+	function claimAndRemoveFees(uint256 id, uint256 ethAmount) external returns (uint256 ownedEth) {
 		require(msg.sender == address(capital) && !removed[id], 'Test bid unavailable');
 		ethFees += ethAmount;
-		repFees += repAmount;
 		uint256 lots = bids[id].filledLots;
 		ownedEth = (ethFees * lots) / remainingLots;
-		ownedRep = (repFees * lots) / remainingLots;
 		ethFees -= ownedEth;
-		repFees -= ownedRep;
 		remainingLots -= lots;
 		removed[id] = true;
 	}

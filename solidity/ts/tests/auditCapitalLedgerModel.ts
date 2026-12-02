@@ -52,11 +52,9 @@ type ModelOwner = {
 	unclaimed: bigint
 	// Scaled by SCALE: every fee ever settled into the owner account.
 	settledEth: bigint
-	settledRep: bigint
 	dust: bigint
 	// Actual base units already paid out.
 	claimedEth: bigint
-	claimedRep: bigint
 	walletRep: bigint
 }
 export type ModelPosition = {
@@ -75,7 +73,6 @@ export type ModelPosition = {
 	penaltyStarted?: bigint
 	penaltyPaid?: bigint
 	ethFees: bigint
-	repFees: bigint
 	dust: bigint
 }
 type ModelBid = { owner: number; lots: bigint; positionId: bigint; claimed: boolean }
@@ -103,12 +100,10 @@ export type Model = {
 	nextBatch: bigint
 	lastBatch: bigint
 	observedPrice: bigint
-	streams: { start: bigint; end: bigint; eth: bigint; rep: bigint }[]
+	streams: { start: bigint; end: bigint; eth: bigint }[]
 	releasedThrough: bigint
 	fundedEth: bigint
-	fundedRep: bigint
 	unassignedEth: bigint
-	burnedRep: bigint
 	creditEvents: bigint
 	cohortId: bigint
 	cohortLots: bigint
@@ -116,7 +111,6 @@ export type Model = {
 	bids: Record<string, ModelBid>
 	mockLots: bigint
 	mockEth: bigint
-	mockRep: bigint
 	mockDust: bigint
 	mintedToLedger: bigint
 	genesisSupply: bigint
@@ -140,7 +134,7 @@ export const newModel = (now: bigint, releasedThrough: bigint, wallet: bigint, g
 	forkTime: 0n,
 	frozenBacking: 0n,
 	backingReleased: false,
-	owners: Array.from({ length: OWNER_COUNT }, () => ({ free: 0n, target: 0n, positionId: 0n, exported: false, unclaimed: 0n, settledEth: 0n, settledRep: 0n, dust: 0n, claimedEth: 0n, claimedRep: 0n, walletRep: wallet })),
+	owners: Array.from({ length: OWNER_COUNT }, () => ({ free: 0n, target: 0n, positionId: 0n, exported: false, unclaimed: 0n, settledEth: 0n, dust: 0n, claimedEth: 0n, walletRep: wallet })),
 	positions: [],
 	currentBatch: 0n,
 	nextBatch: 1n,
@@ -149,9 +143,7 @@ export const newModel = (now: bigint, releasedThrough: bigint, wallet: bigint, g
 	streams: [],
 	releasedThrough,
 	fundedEth: 0n,
-	fundedRep: 0n,
 	unassignedEth: 0n,
-	burnedRep: 0n,
 	creditEvents: 0n,
 	cohortId: 0n,
 	cohortLots: 0n,
@@ -159,7 +151,6 @@ export const newModel = (now: bigint, releasedThrough: bigint, wallet: bigint, g
 	bids: {},
 	mockLots: 0n,
 	mockEth: 0n,
-	mockRep: 0n,
 	mockDust: 0n,
 	mintedToLedger: 0n,
 	genesisSupply,
@@ -201,54 +192,40 @@ const requireFresh = (m: Model) => requireModel(priceValid(m), 'Capital price st
 
 export const integral = (m: Model, at: bigint) => {
 	let eth = 0n
-	let rep = 0n
 	for (const stream of m.streams) {
-		if (at >= stream.end) {
-			eth += stream.eth * DAY
-			rep += stream.rep * DAY
-		} else if (at > stream.start) {
-			eth += stream.eth * (at - stream.start)
-			rep += stream.rep * (at - stream.start)
-		}
+		if (at >= stream.end) eth += stream.eth * DAY
+		else if (at > stream.start) eth += stream.eth * (at - stream.start)
 	}
-	return [eth / DAY, rep / DAY] as const
+	return eth / DAY
 }
 const release = (m: Model, until: bigint) => {
-	const [beforeEth, beforeRep] = integral(m, m.releasedThrough)
-	const [afterEth, afterRep] = integral(m, until)
+	const before = integral(m, m.releasedThrough)
 	m.releasedThrough = until
-	return [afterEth - beforeEth, afterRep - beforeRep] as const
+	return integral(m, until) - before
 }
-const burn = (m: Model, eth: bigint, rep: bigint) => {
-	m.unassignedEth += eth
-	m.burnedRep += rep
-}
-const creditEarnings = (m: Model, eth: bigint, rep: bigint) => {
-	if (eth === 0n && rep === 0n) return
+const creditEarnings = (m: Model, eth: bigint) => {
+	if (eth === 0n) return
 	const price = m.accepted === 0n ? 0n : m.cons
 	const total = totalCommitment(m)
 	const recipients = price === 0n ? [] : live(m).filter(p => p.price >= price)
 	const share = recipients.reduce((sum, p) => sum + p.k, 0n)
 	const assignedEth = total === 0n ? 0n : (eth * share) / total
-	const assignedRep = total === 0n ? 0n : (rep * share) / total
 	if (share !== 0n) {
 		requireModel(!m.importing, 'Commitment imports are open')
 		m.creditEvents++
 		for (const p of recipients) {
 			p.ethFees += (assignedEth * p.k * SCALE) / share
-			p.repFees += (assignedRep * p.k * SCALE) / share
 			p.dust += DUST_PER_CREDIT
 		}
 	}
-	burn(m, eth - assignedEth, rep - assignedRep)
+	m.unassignedEth += eth - assignedEth
 }
 export const checkpoint = (m: Model) => {
 	if (m.importing) return
 	// Prepaid fees belong to the commitments at the last accepted price through stale
 	// live time and after a fork. Without an accepted price, all of them are unassigned.
 	if (m.now > m.releasedThrough) {
-		const [eth, rep] = release(m, m.now)
-		creditEarnings(m, eth, rep)
+		creditEarnings(m, release(m, m.now))
 	}
 }
 const settle = (m: Model, o: number) => {
@@ -263,10 +240,8 @@ const settle = (m: Model, o: number) => {
 			m.retCash -= p.rep
 		}
 		owner.settledEth += p.ethFees
-		owner.settledRep += p.repFees
 		owner.dust += p.dust
 		p.ethFees = 0n
-		p.repFees = 0n
 		p.dust = 0n
 		if (!inTree(p)) owner.positionId = 0n
 	}
@@ -301,7 +276,7 @@ const create = (m: Model, owner: number, batch: bigint, rep: bigint, k: bigint, 
 	requireModel(k !== 0n, 'Invalid commitment position')
 	const id = BigInt(m.positions.length + 1)
 	const order = batch === 0n ? 0n : m.positions.reduce((last, p) => max(last, p.order), 0n) + 1n
-	m.positions.push({ id, owner, batch, rep, k, price, remaining, order, retired: false, repClaimed: false, distress: undefined, ethFees: 0n, repFees: 0n, dust: 0n })
+	m.positions.push({ id, owner, batch, rep, k, price, remaining, order, retired: false, repClaimed: false, distress: undefined, ethFees: 0n, dust: 0n })
 	return id
 }
 const promote = (m: Model) => {
@@ -446,7 +421,6 @@ export type Operation =
 	| { c: 'takeover'; o: number; id: bigint; k: bigint; minimumTakeoverReward: bigint; maxOwn: bigint; bounds: Bounds | undefined; sponsored?: boolean }
 	| { c: 'takeoverBid'; o: number; bid: bigint; k: bigint; minimumTakeoverReward: bigint; maxOwn: bigint; bounds: Bounds }
 	| { c: 'fundEth'; amount: bigint }
-	| { c: 'fundRep'; amount: bigint }
 	| { c: 'creditTimed'; amount: bigint }
 	| { c: 'checkpoint'; o: number }
 	| { c: 'materialize'; o: number; bid: bigint }
@@ -564,15 +538,11 @@ const materialize = (m: Model, bidId: bigint) => {
 	requireModel(!owner.exported, 'Auction bidder already exported')
 	const source = positionOf(m, m.cohortId)
 	m.mockEth += source.ethFees
-	m.mockRep += source.repFees
 	m.mockDust += source.dust
 	source.ethFees = 0n
-	source.repFees = 0n
 	source.dust = 0n
 	const ownedEth = (m.mockEth * bid.lots) / m.mockLots
-	const ownedRep = (m.mockRep * bid.lots) / m.mockLots
 	m.mockEth -= ownedEth
-	m.mockRep -= ownedRep
 	m.mockLots -= bid.lots
 	const principal = bid.lots * m.repPerLot
 	const k = bid.lots * MINC
@@ -609,7 +579,6 @@ const materialize = (m: Model, bidId: bigint) => {
 	}
 	bid.positionId = id
 	owner.settledEth += ownedEth
-	owner.settledRep += ownedRep
 	// The adapter mock floors each bidder's share of the cohort's own tree-rounded fees.
 	owner.dust += m.mockDust + 2n
 	return id
@@ -784,21 +753,17 @@ export const applyModel = (m: Model, op: Operation): TakeoverResult | undefined 
 			serve(m, 0n)
 			return takeover(m, op.o, id, op.k, op.minimumTakeoverReward, op.maxOwn, op.bounds)
 		}
-		case 'fundEth':
-		case 'fundRep': {
+		case 'fundEth': {
 			requireModel(!m.importing, 'Capital imports are not complete')
 			checkpoint(m)
 			requireModel(op.amount !== 0n, 'Empty fee stream')
-			const eth = op.c === 'fundEth' ? op.amount : 0n
-			const rep = op.c === 'fundRep' ? op.amount : 0n
-			m.streams.push({ start: m.now, end: m.now + DAY, eth, rep })
-			m.fundedEth += eth
-			m.fundedRep += rep
+			m.streams.push({ start: m.now, end: m.now + DAY, eth: op.amount })
+			m.fundedEth += op.amount
 			return undefined
 		}
 		case 'creditTimed':
 			m.fundedEth += op.amount
-			creditEarnings(m, op.amount, 0n)
+			creditEarnings(m, op.amount)
 			return undefined
 		case 'checkpoint':
 			checkpoint(m)

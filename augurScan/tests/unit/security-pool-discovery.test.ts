@@ -14,6 +14,7 @@ const book = getAddress('0xaAaAaAaaAaAaAaaAaAAAAAAAAaaaAaAaAaaAaaAa')
 const reporters = getAddress('0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB')
 const index = getAddress('0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC')
 const streams = getAddress('0xDDdDddDdDdddDDddDDddDDDDdDdDDdDDdDDDDDDd')
+const resolutionStreams = getAddress('0x1212121212121212121212121212121212121212')
 const feed = getAddress('0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE')
 const escrow = getAddress('0xFFfFfFffFFfffFFfFFfFFFFFffFFFffffFfFFFfF')
 const emitter = { address: factory, kind: 'securityPoolFactory', label: 'Question factory', provenance: 'test' }
@@ -30,14 +31,15 @@ const readTargets: Readonly<Record<string, readonly string[]>> = {
 	universeId: [capital],
 	commitmentIndex: [capital],
 	feeStreams: [capital],
+	resolutionFeeStreams: [capital],
 	securityPool: [controller, capital, services, settlement, book, reporters],
-	capitalLedger: [securityPool, index, streams],
+	capitalLedger: [securityPool, index, streams, resolutionStreams],
 }
 const reader =
 	(overrides: Readonly<Record<string, unknown>> = {}): StateRead =>
 	async (address, abi, name, args = []) => {
 		encodeFunctionData({ abi, functionName: name, args })
-		const values: Readonly<Record<string, unknown>> = { securityPoolOf: securityPool, factory, forkController: controller, services, settlement, reporters, ledger: book, commitmentIndex: index, feeStreams: streams, universeId: 0n, ...overrides }
+		const values: Readonly<Record<string, unknown>> = { securityPoolOf: securityPool, factory, forkController: controller, services, settlement, reporters, ledger: book, commitmentIndex: index, feeStreams: streams, resolutionFeeStreams: resolutionStreams, universeId: 0n, ...overrides }
 		if (name === 'securityPoolOf') expect(args).toEqual([pool])
 		expect(readTargets[name]).toContain(address)
 		// The settlement book's authority is the settlement contract; every other back-reference is the security pool.
@@ -50,6 +52,7 @@ const capitalComponents = [
 	{ address: capital, kind: 'securityPoolCapitalLedger', label: 'Security Pool Capital Ledger' },
 	{ address: index, kind: 'securityPoolCommitmentIndex', label: 'Capital Commitment Index' },
 	{ address: streams, kind: 'securityPoolCapitalFeeStreams', label: 'Capital Fee Streams' },
+	{ address: resolutionStreams, kind: 'securityPoolCapitalFeeStreams', label: 'Capital Resolution Fee Streams' },
 ]
 
 test('question factory deployment discovers authenticated security pool and shared fork controller', async () => {
@@ -77,6 +80,9 @@ for (const [override, value, error] of [
 	[`capitalLedger:${index}`, pool, 'commitment index binding'],
 	['feeStreams', zeroAddress, 'fee streams binding'],
 	[`capitalLedger:${streams}`, pool, 'fee streams binding'],
+	['resolutionFeeStreams', zeroAddress, 'resolution fee streams binding'],
+	['resolutionFeeStreams', streams, 'resolution fee streams binding'],
+	[`capitalLedger:${resolutionStreams}`, pool, 'resolution fee streams binding'],
 ] as const) {
 	test(`rejects an unauthenticated security pool component edge ${override}`, async () => {
 		await expect(discoverSecurityPoolEventDependencies(emitter, event, reader({ [override]: value }))).rejects.toThrow(error)

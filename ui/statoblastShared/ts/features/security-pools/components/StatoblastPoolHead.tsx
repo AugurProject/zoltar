@@ -135,12 +135,13 @@ export function StatoblastPoolHead({ page, model, wallet, priceChecking, fundsRe
 				<MetricField label={pageCopy.purchaseFee}>
 					{snapshot === undefined ? undefined : (
 						<>
-							{formatUnits(snapshot.economics.purchaseFeeBps, 2)}
-							{pageCopy.minimumFeeTail}
+							{pageCopy.formatFeePeriod(snapshot.economics.purchaseFeePeriod)}
+							{pageCopy.minimumFeeLead}
 							{collateral(snapshot.economics.minimumPurchaseFeeAttoEth)})
 						</>
 					)}
 				</MetricField>
+				<MetricField label={pageCopy.resolutionFee}>{snapshot === undefined ? undefined : pageCopy.formatFeePeriod(snapshot.economics.resolutionFeePeriod)}</MetricField>
 				<MetricField label={copy.securityMultiplier}>{snapshot === undefined ? undefined : `${formatUnits(snapshot.securityMultiplierBps, 2)}%`}</MetricField>
 				<MetricField label={capitalCopy.minimumCommitment}>{collateral(snapshot?.economics.minimumCommitmentAttoEth)}</MetricField>
 			</div>

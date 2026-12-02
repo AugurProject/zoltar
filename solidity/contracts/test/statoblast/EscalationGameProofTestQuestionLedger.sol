@@ -47,6 +47,7 @@ contract EscalationGameProofTestQuestionLedger {
 	}
 
 	function resumeEscalationGameFromFork() external {
+		this.registerReporterGame(address(escalationGame));
 		escalationGame.resumeFromFork();
 	}
 
@@ -123,10 +124,6 @@ contract EscalationGameProofTestQuestionLedger {
 	function burnEscalationWinnerHaircut(uint256 amount) external {
 		require(msg.sender == address(escalationGame), 'Only game');
 		zoltar.burnRep(universeId, amount);
-	}
-
-	function creditEscalationSurplus(uint256) external view {
-		require(msg.sender == address(escalationGame), 'Only game');
 	}
 
 	function refreshSecurityPoolFees() external view {

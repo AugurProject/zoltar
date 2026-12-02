@@ -41,7 +41,7 @@ function transactionOf(params: unknown) {
 
 // A chain whose head advances on demand; `longSharesOut` lets a test move the price between blocks.
 function createAdvancingChain() {
-	const chain: { redemptionAttoEth?: bigint; redemptionAttoRep?: bigint; head: bigint; feeMarket: LiveMarket; longSharesOut: bigint; sends: Hex[]; simulatedBlocks: unknown[]; blockRequests: unknown[]; transactionSimulations: string[] } = {
+	const chain: { redemptionAttoEth?: bigint; head: bigint; feeMarket: LiveMarket; longSharesOut: bigint; sends: Hex[]; simulatedBlocks: unknown[]; blockRequests: unknown[]; transactionSimulations: string[] } = {
 		head: 2n,
 		feeMarket: market,
 		longSharesOut: 10n,
@@ -83,7 +83,7 @@ function createAdvancingChain() {
 				throw new Error(`Unexpected share token simulation ${decoded.functionName}`)
 			}
 
-			const feeResponse = feeAccountingRpcResult(transaction.data, chain.feeMarket, chain.head, chain.redemptionAttoEth, chain.redemptionAttoRep)
+			const feeResponse = feeAccountingRpcResult(transaction.data, chain.feeMarket, chain.head, chain.redemptionAttoEth)
 			if (feeResponse !== undefined) return feeResponse
 			const decoded = decodeFunctionData({ abi: routerAbi, data: transaction.data })
 			chain.transactionSimulations.push(decoded.functionName)
@@ -334,36 +334,6 @@ describe('submitting a quote after the chain advances', () => {
 		expect(submitted.args).toEqual([pair, 10n, 1n, 9n, account, 2n + 7n * 60n])
 	})
 
-	test('#1445: a sale signs the quoted recovery REP floor and refuses a lower refreshed REP output', async () => {
-		const signedMinimumRep = (data: Hex | undefined) => {
-			if (data === undefined) throw new Error('Missing share transfer')
-			const transfer = decodeFunctionData({ abi: shareTokenAbi, data })
-			if (transfer.functionName !== 'safeBatchTransferFrom') throw new Error('Expected a share batch transfer')
-			// The receive request is a static tuple whose final word is the minimum REP output.
-			const request = transfer.args[4]
-			if (request === undefined) throw new Error('Missing receive request')
-			return BigInt(`0x${request.slice(-64)}`)
-		}
-		const recovery = { ...market, settlementRecoveryAttoRep: 1_000n }
-		const { chain, client } = createAdvancingChain()
-		chain.feeMarket = recovery
-		const quote = await simulateExit(client, configuration, recovery, account, 'YES', 10n, 7n, 100n)
-		expect(quote.expectedAttoRep).toBe(100n)
-		expect(quote.minimumAttoRep).toBe(99n)
-		chain.feeMarket = { ...recovery, settlementRecoveryAttoRep: 980n }
-		await expect(submitFreshExit(client, configuration, account, quote, write)).rejects.toThrow('approved minimum REP output')
-		chain.feeMarket = recovery
-		const lowerBeforeBroadcast = async <T>(send: () => Promise<T>) => {
-			chain.feeMarket = { ...recovery, settlementRecoveryAttoRep: 980n }
-			return await send()
-		}
-		await expect(submitFreshExit(client, configuration, account, quote, lowerBeforeBroadcast)).rejects.toThrow('approved minimum REP output')
-		expect(chain.sends).toHaveLength(0)
-		chain.feeMarket = { ...recovery, settlementRecoveryAttoRep: 1_010n }
-		expect(await submitFreshExit(client, configuration, account, quote, write)).toBe(transactionHash)
-		expect(signedMinimumRep(chain.sends[0])).toBe(99n)
-	})
-
 	test('rejects a later-block quote that falls below the approved minimum without broadcasting', async () => {
 		const { chain, client } = createAdvancingChain()
 		const entry = await simulateEntry(client, configuration, market, account, 'YES', 10n, 7n, 500n)
@@ -393,16 +363,4 @@ test('partial cash redemption uses the size-specific ledger quote (#1729)', asyn
 	const quote = await simulateSettlement(client, configuration, market, account, 'redeem-complete-set', { amount: 2n })
 	expect(quote.expectedAttoEth).toBe(1n)
 	expect(await submitFreshSettlement(client, configuration, account, quote, async send => await send())).toBe(transactionHash)
-})
-
-test.each([
-	{ amount: 2n, payout: 1n },
-	{ amount: 3n, payout: 2n },
-])('#1673 recovery redemption uses the size-specific REP quote, including the final claim ($amount)', async ({ amount, payout }) => {
-	const { chain, client } = createAdvancingChain()
-	chain.redemptionAttoEth = 0n
-	chain.redemptionAttoRep = payout
-	chain.feeMarket = { ...market, settlementCollateralAttoEth: 0n, shareTokenSupplyAttoShares: 3n, settlementRecoveryAttoRep: 1n }
-	const quote = await simulateSettlement(client, configuration, chain.feeMarket, account, 'redeem-complete-set', { amount })
-	expect(quote.expectedAttoRep).toBe(payout)
 })

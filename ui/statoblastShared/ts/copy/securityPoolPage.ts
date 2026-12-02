@@ -1,3 +1,4 @@
+import { formatUnits } from '@zoltar/core-shared/evm/ethereum'
 import { openDeploymentPromptWarning } from './securityPoolTransactions.js'
 
 export const commitmentSection = 'Change commitment'
@@ -70,7 +71,10 @@ export const rep = 'REP'
 export const holdingFee = 'Holding fee'
 export const formatAnnualFee = (detail: string) => `${detail}%/yr`
 export const purchaseFee = 'Purchase fee'
-export const minimumFeeTail = '% (min '
+export const resolutionFee = 'Resolution fee'
+export const formatFeeDays = (days: string) => `${days} ${days === '1' ? 'day' : 'days'} of holding fee`
+export const formatFeePeriod = (seconds: bigint) => formatFeeDays(formatUnits((seconds * 100n) / 86_400n, 2))
+export const minimumFeeLead = ' (min '
 export const securityPoolViews = 'Security pool views'
 export const pageLead = 'Page '
 export const poolTabLabels = { capital: 'Capital', questions: 'Questions', price: 'REP price', liquidations: 'Liquidations', fork: forkRecovery }
@@ -114,14 +118,12 @@ export const deploySummary = 'Summary'
 export const deploySummaryPriceStake = 'Min report collateral'
 export const deploySummaryCommitment = 'Min commitment'
 export const deploySummaryOutcomeRate = 'Minimum outcome rate'
-export const deploySummaryRewardVesting = 'Reward vesting'
 export const deploySettingsPermanent = 'Nothing here can be changed after deployment.'
 export const deploySettingsLocked = 'Locked after the first transaction.'
 export const deployProgressSaved = 'Progress is saved on this device. The security pool is ready after all six transactions.'
 export const deployQuestionListCount = (count: number) => `Fixed list of ${count}`
 export const deployValidQuestionCount = (count: number) => (count === 1 ? '✓ 1 valid ID' : `✓ ${count} valid IDs`)
-export const deploySummaryPurchaseFee = (percent: string, minimum: string, symbol: string) => `${percent}% (min ${minimum} ${symbol})`
-export const deploySummaryVesting = (hours: string) => `${hours} hours`
+export const deploySummaryPurchaseFee = (days: string, minimum: string, symbol: string) => `${formatFeeDays(days)} (min ${minimum} ${symbol})`
 export const deploySaveToWatchlist = 'Then saved to your Watchlist'
 export const deployReady = 'Security pool ready'
 export const deployLocked = 'Locked'

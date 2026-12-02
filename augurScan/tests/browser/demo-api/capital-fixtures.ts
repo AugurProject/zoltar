@@ -39,7 +39,6 @@ const positionStates = [
 		pledgedAttoRep: rep(12_350n),
 		targetHealthFactorBps: '12000',
 		unclaimedFeesAttoEth: '1500000',
-		unclaimedFeesAttoRep: rep(2n),
 		ownerConservativePrice: price(210n),
 		requiredAttoRep: rep(14_250n),
 		healthFactorBps: '8666',
@@ -60,7 +59,6 @@ const positionStates = [
 		pledgedAttoRep: rep(13_000n),
 		targetHealthFactorBps: '11000',
 		unclaimedFeesAttoEth: '0',
-		unclaimedFeesAttoRep: '0',
 		ownerConservativePrice: price(210n),
 		requiredAttoRep: rep(11_400n),
 		healthFactorBps: '11403',
@@ -72,7 +70,7 @@ const positionStates = [
 		belowLiquidationPrice: false,
 		takeoverPreconditionsMet: false,
 	}),
-	ownerState(idle, { positionId: '0', principalAttoRep: rep(700n), commitmentAttoEth: '0', withdrawableAttoRep: rep(700n), freeAttoRep: rep(700n), pledgedAttoRep: '0', targetHealthFactorBps: '10000', unclaimedFeesAttoEth: '0', unclaimedFeesAttoRep: '0', ownerConservativePrice: price(210n) }),
+	ownerState(idle, { positionId: '0', principalAttoRep: rep(700n), commitmentAttoEth: '0', withdrawableAttoRep: rep(700n), freeAttoRep: rep(700n), pledgedAttoRep: '0', targetHealthFactorBps: '10000', unclaimedFeesAttoEth: '0', ownerConservativePrice: price(210n) }),
 ]
 
 const risks = [
@@ -145,7 +143,6 @@ export const demoOwnedCapitalPositions = (owner: string, blockNumber: string) =>
 				commitmentAttoEth: text('commitmentAttoEth'),
 				healthFactorBps: text('healthFactorBps'),
 				unclaimedFeesAttoEth: text('unclaimedFeesAttoEth'),
-				unclaimedFeesAttoRep: text('unclaimedFeesAttoRep'),
 				collateral: usdc,
 				blockNumber,
 			}
@@ -199,19 +196,15 @@ export const demoFeeEconomics = (blockNumber: string) => [
 		universe_id: '0',
 		collateral: usdc,
 		block_number: blockNumber,
-		fees: { annualFeeBps: '200', purchaseFeeBps: '30', vestingOutstandingAttoEth: usdcUnits(700n), vestingOutstandingAttoRep: '0', settlementBook: `0x${'8'.repeat(40)}`, bookId: '1', bookFeesEnabled: true },
+		fees: { annualFeeBps: '200', purchaseFeePeriod: '86400', resolutionFeePeriod: '259200', vestingOutstandingAttoEth: usdcUnits(700n), resolutionVestingOutstandingAttoEth: usdcUnits(50n), settlementBook: `0x${'8'.repeat(40)}`, bookId: '1', bookFeesEnabled: true },
 		accrued_atto_eth: usdcUnits(1_250n),
 		accrual_count: 41,
 		purchase_fees_atto_eth: usdcUnits(960n),
 		purchase_cash_atto_eth: usdcUnits(320_000n),
 		purchase_count: 18,
-		premium_funded_atto_eth: usdcUnits(60n),
-		earnings_funded_atto_eth: usdcUnits(900n),
 		claimed_atto_eth: usdcUnits(1_100n),
-		claimed_atto_rep: rep(12n),
 		claim_count: 7,
 		burned_atto_eth: usdcUnits(25n),
-		burned_atto_rep: '0',
 		burn_count: 2,
 	},
 ]

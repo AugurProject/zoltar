@@ -112,10 +112,11 @@ describe('USDC on-chain UI funding flows', () => {
 			await waitFor(() => expect(approvalButton().disabled).toBe(false), { timeout: 10_000, interval: 50 })
 			const beforeFullApproval = requests.length
 			await act(() => approvalButton().click())
-			await waitFor(async () => expect(await allowance()).toBe(99_965n), { timeout: 10_000, interval: 50 })
+			// The 0.001 USDC minimum purchase fee exceeds 7 days of holding fee on 0.1 USDC; the mint estimate leaves 1% of that fee unspent for accrual.
+			await waitFor(async () => expect(await allowance()).toBe(99_990n), { timeout: 10_000, interval: 50 })
 			await waitFor(() => expect(buttonByLabel('Add liquidity').disabled).toBe(false), { timeout: 10_000, interval: 50 })
 			expect(requests).toHaveLength(beforeFullApproval + 1)
-			expect(requests.at(-1)).toMatchObject({ address: token, functionName: 'approve', args: [configuration.router, 99_965n] })
+			expect(requests.at(-1)).toMatchObject({ address: token, functionName: 'approve', args: [configuration.router, 99_990n] })
 			const previousLp = (await loadLiveBalances(read, market, account)).lp
 			const beforeAdd = requests.length
 			await act(() => buttonByLabel('Add liquidity').click())

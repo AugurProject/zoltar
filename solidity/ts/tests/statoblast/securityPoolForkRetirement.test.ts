@@ -103,7 +103,9 @@ describe('Statoblast: chosen underwriting and claimant recovery remain separate'
 		expect(await owner.readContract({ ...ledger(childCapital), functionName: 'demandAttoEth' })).toBe(E)
 		expect((await owner.readContract({ ...ledger(childCapital), functionName: 'ownerAccount', args: [forks] })).positionId).toBe(0n)
 		const token = await owner.readContract({ ...zoltarTarget(), functionName: 'getRepToken', args: [child] })
-		expect(await owner.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [engine] })).toBe((110_505n * E) / 100n)
+		// Only the owner's chosen backing survives; the unchosen 1,105.05 REP is burned rather than held for claims.
+		expect(await owner.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [engine] })).toBe(0n)
+		expect(await owner.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'totalSupply' })).toBe(10_000n * E)
 	})
 
 	test('claim basket redemptions free actual cash demand without adding protocol retirement work', async () => {
@@ -123,8 +125,7 @@ describe('Statoblast: chosen underwriting and claimant recovery remain separate'
 		const token = await owner.readContract({ ...zoltarTarget(), functionName: 'getRepToken', args: [child] })
 		const repBalance = (address: Address) => owner.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [address] })
 		const initialBuyerRep = await repBalance(buyer.account.address)
-		const initialRecoveryRep = await repBalance(engine)
-		expect(initialRecoveryRep).toBe(1000n * E)
+		expect(await repBalance(engine)).toBe(0n)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...rootTarget(), functionName: 'redeemQuestion', args: [child, 1n, 20n * E, buyer.account.address] }))
 		await writeContractAndWait(alice, () => alice.writeContract({ ...ledger(childCapital), functionName: 'serveRetirement', args: [first.positionId] }))
 		const firstPosition = await owner.readContract({ abi: indexArtifact.abi, address: index, functionName: 'accountOf', args: [first.positionId] })
@@ -133,21 +134,14 @@ describe('Statoblast: chosen underwriting and claimant recovery remain separate'
 		expect(firstPosition.releasedRep).toBe((105n * E) / 100n)
 		expect(secondPosition.commitment).toBe(99n * E)
 		expect(await owner.readContract({ ...ledger(childCapital), functionName: 'demandAttoEth' })).toBe((909n * E) / 10n)
-		// Q128 recovery indexing can leave one attoREP on a partial claim; custody retains that exact residual.
-		const partialBuyerRep = await repBalance(buyer.account.address)
-		const remainingRecoveryRep = await repBalance(engine)
-		const partialPayout = partialBuyerRep - initialBuyerRep
-		expect(partialPayout).toBeGreaterThanOrEqual(100n * E - 1n)
-		expect(partialPayout).toBeLessThanOrEqual(100n * E)
-		expect(partialPayout + remainingRecoveryRep).toBe(initialRecoveryRep)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...rootTarget(), functionName: 'redeemQuestion', args: [child, 1n, 180n * E, buyer.account.address] }))
-		expect((await repBalance(buyer.account.address)) - partialBuyerRep).toBe(remainingRecoveryRep)
-		expect((await repBalance(buyer.account.address)) - initialBuyerRep).toBe(initialRecoveryRep)
+		// Claims are paid in collateral only; redemptions never move REP.
+		expect(await repBalance(buyer.account.address)).toBe(initialBuyerRep)
 		expect(await repBalance(engine)).toBe(0n)
 		expect(await owner.readContract({ ...ledger(childCapital), functionName: 'demandAttoEth' })).toBe(0n)
 	})
 
-	test('a zero-choice branch has no capital position but preserves the full REP recovery basket', async () => {
+	test('a zero-choice branch has no capital position and burns all of its unchosen REP', async () => {
 		await moveTo(forkTime + 9n * week)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...forkTarget(), functionName: 'startBranch', args: [0n, 1n] }))
 		const child = await childId(1n)
@@ -156,7 +150,8 @@ describe('Statoblast: chosen underwriting and claimant recovery remain separate'
 		expect(await owner.readContract({ ...ledger(childCapital), functionName: 'demandAttoEth' })).toBe(0n)
 		expect((await owner.readContract({ ...ledger(childCapital), functionName: 'ownerAccount', args: [forks] })).positionId).toBe(0n)
 		const token = await owner.readContract({ ...zoltarTarget(), functionName: 'getRepToken', args: [child] })
-		expect(await owner.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [engine] })).toBe((1_110_505n * E) / 100n)
+		expect(await owner.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [engine] })).toBe(0n)
+		expect(await owner.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'totalSupply' })).toBe(0n)
 	})
 	test('a chosen partial retirement carries its stop into the child and keeps its owners REP', async () => {
 		await choose(bob, 1n)

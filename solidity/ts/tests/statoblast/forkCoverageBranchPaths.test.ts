@@ -44,7 +44,7 @@ describe('Statoblast: lazily reached fork branch paths', () => {
 		// Nobody chooses a branch, so all frozen backing becomes repair-auction inventory for the Yes child.
 		const yes = await e2e.startBranch(U0, YES)
 		const yesBranch = await owner.readContract({ ...coordinator, functionName: 'branches', args: [yes] })
-		const repairAuction = { abi: repairAuctionArtifact.abi, address: yesBranch[9] }
+		const repairAuction = { abi: repairAuctionArtifact.abi, address: yesBranch.repairAuction }
 		expect(repairAuction.address).not.toBe(zeroAddress)
 		const targetLots = await owner.readContract({ ...repairAuction, functionName: 'targetLots' })
 		const lot = await owner.readContract({ ...repairAuction, functionName: 'lotAttoEth' })
@@ -57,11 +57,11 @@ describe('Statoblast: lazily reached fork branch paths', () => {
 		// The No branch was never prepared by the coordinator. After the activation window,
 		// creating the child universe through the forker prepares, starts and activates it in one call.
 		const no = getChildUniverseId(U0, NO)
-		expect((await owner.readContract({ ...coordinator, functionName: 'branches', args: [no] }))[6]).toBe(false)
+		expect((await owner.readContract({ ...coordinator, functionName: 'branches', args: [no] })).prepared).toBe(false)
 		expect(await owner.readContract({ ...e2e.zoltar(), functionName: 'getRepToken', args: [no] })).toBe(zeroAddress)
 		await base.mockWindow.setTime(fork0 + 9n * WEEK)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...e2e.forker(), functionName: 'createChildUniverse', args: [source, BigInt(NO)], gas: BRANCH_GAS }))
-		expect((await owner.readContract({ ...coordinator, functionName: 'branches', args: [no] })).slice(6, 9)).toEqual([true, true, true])
+		expect((await owner.readContract({ ...coordinator, functionName: 'branches', args: [no] })).slice(5, 8)).toEqual([true, true, true])
 		const child = await e2e.poolOf(base.questionId, no)
 		expect(await owner.readContract({ abi: poolArtifact.abi, address: child, functionName: 'systemState' })).toBe(OPERATIONAL)
 		expect(await owner.readContract({ ...e2e.forker(), functionName: 'getQuestionOutcome', args: [child] })).toBe(3n)
@@ -129,7 +129,7 @@ describe('Statoblast: lazily reached fork branch paths', () => {
 		expect(await owner.readContract({ ...ledger, functionName: 'securityPoolCustody' })).toBe(zeroAddress)
 		await expect(owner.readContract({ ...ledger, functionName: 'additionalMintCapacityAttoEth' })).rejects.toThrow('Security pool settlement missing')
 		// Collateralized entry points fail closed before delegating when no custody is bound.
-		await expect(owner.simulateContract({ ...ledger, functionName: 'createCompleteSet', args: [unit, owner.account.address, 0n, 0n, 0n] })).rejects.toThrow('Security pool settlement missing')
+		await expect(owner.simulateContract({ ...ledger, functionName: 'createCompleteSet', args: [unit, owner.account.address, 0n, 0n] })).rejects.toThrow('Security pool settlement missing')
 	})
 
 	test('a counterfeit operational pool in a prepared but unready branch falls back to the branch anchor deadline', async () => {

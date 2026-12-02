@@ -9,8 +9,6 @@ import {
 	statoblast_EscalationGame_EscalationGame as gameArtifact,
 	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
 	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
-	statoblast_SecurityPoolResolutionPremiumBook_SecurityPoolResolutionPremiumBook as premiumArtifact,
-	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
 	statoblast_tokens_ShareToken_ShareToken as shareArtifact,
 	statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
 } from '../types/contractArtifact'
@@ -53,7 +51,6 @@ describe('audit: multi-question security pool across two universe forks', () => 
 		await fixture.mint(10n * unit, q2)
 		const collateral = await owner.readContract({ ...p, functionName: 'collateralToken' })
 		const engine = await owner.readContract({ ...p, functionName: 'settlement' })
-		const services = await owner.readContract({ ...p, functionName: 'services' })
 		const book = { abi: bookArtifact.abi, address: await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'ledger' }) }
 		const coordinator = { abi: coordinatorArtifact.abi, address: await owner.readContract({ ...p, functionName: 'forkController' }) }
 		const forker = { abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker }
@@ -61,7 +58,6 @@ describe('audit: multi-question security pool across two universe forks', () => 
 		const bookId = (universe: bigint) => owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'bookIds', args: [universe] })
 		const totals = async (universe: bigint) => owner.readContract({ ...book, functionName: 'totals', args: [await bookId(universe)] })
 		const question = async (universe: bigint, id: bigint) => owner.readContract({ ...book, functionName: 'question', args: [await bookId(universe), id] })
-		const premiumBook = { abi: premiumArtifact.abi, address: await owner.readContract({ abi: servicesArtifact.abi, address: services, functionName: 'premiumLedger' }) }
 		const source1 = fixture.poolFor(q1).questionLedger
 		const source2 = fixture.poolFor(q2).questionLedger
 		const shares1 = { abi: shareArtifact.abi, address: fixture.poolFor(q1).shareToken }
@@ -156,15 +152,12 @@ describe('audit: multi-question security pool across two universe forks', () => 
 
 		const engineAfter = await cash(engine)
 		const coordinatorCash = await cash(coordinator.address)
-		const servicesCash = await cash(services)
-		const premiumTotal = await owner.readContract({ ...premiumBook, functionName: 'totalCash' })
 		// Every attoETH of sealed origin settlement cash is either paid to the holder or still accounted.
 		const pendingFees = await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'pendingServiceFees' })
 		expect(engineAfter).toBeGreaterThanOrEqual(pendingFees)
 		expect(engineAfter - pendingFees).toBeLessThanOrEqual(8n)
 		expect(coordinatorCash).toBeLessThanOrEqual(8n)
 		expect(q2FromA1 + q2FromU0 + q2FromA + q1FromA + q1FromU0).toBeGreaterThanOrEqual(sealed0[0] - 16n)
-		expect(servicesCash).toBeGreaterThanOrEqual(premiumTotal)
 	})
 
 	// QuestionForker's 'Final reporter game cannot export live carry' guard is defense in depth: a reporter

@@ -62,7 +62,6 @@ describe('Security pool cross-question conservation model', () => {
 					const supplies = await Promise.all([0, 1, 2].map(outcome => owner.readContract({ abi: shareArtifact.abi, address: question.shareToken, functionName: 'totalSupplyForOutcome', args: [fixture.base.genesisUniverse, outcome] })))
 					expect(supplies).toEqual([question.cash, question.cash, question.cash])
 					expect(snapshot.demandAttoEth).toBe(questions.reduce((sum, item) => sum + item.cash, 0n))
-					expect(snapshot.questionRecoveryAttoRep).toBe(0n)
 					expect(await balanceOfShares(owner, question.shareToken, fixture.base.genesisUniverse, trader.account.address)).toEqual([question.cash, question.cash, question.cash])
 					expect(await owner.getBalance({ address: question.questionLedger })).toBe(forcedSurplus)
 					expect(await getERC20Balance(owner, getRepTokenAddress(fixture.base.genesisUniverse), question.questionLedger)).toBe(0n)

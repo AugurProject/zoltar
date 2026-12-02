@@ -5,7 +5,7 @@ import { decodeAddress, decodeBool, decodeFields, decodeUint } from './securityP
 const abi = parseAbi([
 	'function collateralToken() view returns (address)',
 	'function minimumCommitmentAttoEth() view returns (uint256)',
-	'function branches(uint248 universeId) view returns (uint248 parent,uint256 outcome,uint256 chosenBacking,uint256 chosenCommitment,uint256 parentCash,uint256 recoveryAttoRep,bool prepared,bool started,bool ready,address repairAuction,uint64 fixedRoot)',
+	'function branches(uint248 universeId) view returns (uint248 parent,uint256 outcome,uint256 chosenBacking,uint256 chosenCommitment,uint256 parentCash,bool prepared,bool started,bool ready,address repairAuction,uint64 fixedRoot)',
 	'function balanceOf(address owner) view returns (uint256)',
 	'function allowance(address owner,address spender) view returns (uint256)',
 	'function factory() view returns (address)',
@@ -49,7 +49,7 @@ const abi = parseAbi([
 	'function bidderBidId(address bidder,uint256 index) view returns (uint256)',
 	'function bids(uint256 id) view returns (address bidder,bool settled,bool feesRemoved,uint256 lots,uint256 minimumAttoRepPerLot)',
 	'function previewBid(uint256 id) view returns ((address bidder,uint256 filledLots,uint256 usedAttoEth,uint256 principalAttoRep,uint256 refundAttoEth) fill)',
-	'function repairAuctionPositions(uint256[] bidIds) view returns ((address bidder,uint256 principal,uint256 commitment,uint48 liquidationStarted,bool claimed,uint256 earnedAttoEth,uint256 earnedAttoRep)[] results)',
+	'function repairAuctionPositions(uint256[] bidIds) view returns ((address bidder,uint256 principal,uint256 commitment,uint48 liquidationStarted,bool claimed,uint256 earnedAttoEth)[] results)',
 	'function unclaimedRepairAuctionBids(address owner) view returns (uint256)',
 	'function importing() view returns (bool)',
 	'function clearing() view returns (uint256 attoRepPerLot,uint256 filledLots,uint256 raisedAttoEth,uint256 soldAttoRep,bool raiseLimitReached)',
@@ -69,7 +69,7 @@ export type SecurityPoolAuctionBid = {
 	/** The bid's winning lots joined the bidder's own capital account, whose earnings then include theirs. */
 	materialized: boolean
 	/** A winning bid's lots; its liquidation clock and earnings are reported here only until the bid is claimed. */
-	position: { principalAttoRep: bigint; commitmentAttoEth: bigint; liquidationStarted: bigint; earnedAttoEth: bigint; earnedAttoRep: bigint } | undefined
+	position: { principalAttoRep: bigint; commitmentAttoEth: bigint; liquidationStarted: bigint; earnedAttoEth: bigint } | undefined
 	fill: { filledLots: bigint; usedAttoEth: bigint; refundAttoEth: bigint; principalAttoRep: bigint } | undefined
 }
 
@@ -188,7 +188,7 @@ export async function loadSecurityPoolAuctionSnapshot(parameters: { client: Auct
 			read(capitalLedger, 'importing'),
 		])
 		if (decodeAddress(engineController, 'Auction contract address') !== auctionAddress || decodeBool(initialized, 'Invalid auction state.') !== opened || decodeBool(engineFinalized, 'Invalid auction state.') !== finalized) throw new Error('The auction status or contract address does not match this branch.')
-		const [, , , chosenCommitment] = decodeFields(branchValue, ['parent', 'outcome', 'chosenBacking', 'chosenCommitment', 'parentCash', 'recoveryAttoRep', 'prepared', 'started', 'ready', 'repairAuction', 'fixedRoot'], 'Invalid auction branch state.')
+		const [, , , chosenCommitment] = decodeFields(branchValue, ['parent', 'outcome', 'chosenBacking', 'chosenCommitment', 'parentCash', 'prepared', 'started', 'ready', 'repairAuction', 'fixedRoot'], 'Invalid auction branch state.')
 		const terms = {
 			address: auctionAddress,
 			engine,
@@ -288,7 +288,7 @@ export type SecurityPoolAuctionSnapshot = Awaited<ReturnType<typeof loadSecurity
 function decodeRepairAuctionPositions(value: unknown, length: number) {
 	if (!Array.isArray(value) || value.length !== length) throw new Error('Invalid auction response.')
 	return value.map(item => {
-		const current = decodeFields(item, ['bidder', 'principal', 'commitment', 'liquidationStarted', 'claimed', 'earnedAttoEth', 'earnedAttoRep'], 'Invalid auction response.')
+		const current = decodeFields(item, ['bidder', 'principal', 'commitment', 'liquidationStarted', 'claimed', 'earnedAttoEth'], 'Invalid auction response.')
 		return {
 			bidder: decodeAddress(current[0], 'Capital auction bidder'),
 			principalAttoRep: decodeUint(current[1], 'Current pledged REP'),
@@ -296,7 +296,6 @@ function decodeRepairAuctionPositions(value: unknown, length: number) {
 			liquidationStarted: decodeUint(current[3], 'Liquidation start', 48),
 			claimed: decodeBool(current[4], 'Invalid auction state.'),
 			earnedAttoEth: decodeUint(current[5], 'Earned ETH'),
-			earnedAttoRep: decodeUint(current[6], 'Earned REP'),
 		}
 	})
 }

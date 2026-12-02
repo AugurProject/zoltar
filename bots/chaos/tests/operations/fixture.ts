@@ -101,7 +101,6 @@ export function snapshotFixture(): EcosystemSnapshot {
 				questionOutcome: 3,
 				repToken: rep,
 				requestPriceCostAttoEth: 784_107n.toString(),
-				projectedSettlementRecoveryAttoRep: 0n.toString(),
 				projectedSettlementCollateralAttoEth: (10n ** 18n).toString(),
 				settlementCollateralAttoEth: (10n ** 18n).toString(),
 				shareTokenSupplyAttoShares: (10n ** 36n).toString(),

@@ -113,7 +113,7 @@ contract QuestionForker {
 			uint64 bookId
 		) = _settlementQuestion(securityPool, universe, questionId);
 		if (frozenBookId == 0 || question.outcomeSupplyAttoShares == 0) return false;
-		(, , uint64 sourceBookId, ) = ledger.frozenBooks(frozenBookId);
+		(, , uint64 sourceBookId) = ledger.frozenBooks(frozenBookId);
 		return sourceBookId == bookId;
 	}
 

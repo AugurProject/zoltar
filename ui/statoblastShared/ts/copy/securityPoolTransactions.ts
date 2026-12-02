@@ -49,14 +49,17 @@ export const deployment = {
 	invalidPercentage: (label: string) => `${label} must be a nonnegative percentage with at most two decimal places.`,
 	invalidCollateral: (decimals: number) => `Enter a nonnegative amount with up to ${decimals} decimal places.`,
 	annualHoldingFee: 'Annual holding fee',
-	purchaseFee: 'Purchase fee',
+	purchaseFeePeriod: 'Purchase fee period',
+	resolutionFeePeriod: 'Resolution fee period',
+	invalidFeePeriod: (label: string) => `${label} must be a whole number of days.`,
 	fixedQuestionsRequired: 'Enter at least one approved question ID.',
 	invalidQuestionList: 'Use decimal or hexadecimal question IDs separated by commas or spaces.',
 	questionIdTooLarge: 'Question ID is out of range.',
 	reviewOrigin: (universeId: bigint, collateral: string, rules: string) => `Origin universe ${universeId}. Collateral token ${collateral}. Question rules contract ${rules}.`,
 	reviewQuestionRules: (mode: 'open' | 'fixed', horizon: string) => `${mode === 'open' ? 'Any eligible question may be registered.' : 'Only questions on the fixed list may be registered.'} Maximum time to the question close is ${horizon}.`,
-	reviewFees: (annual: string, purchase: string, floor: string) => `Annual holding fee ${annual}%. Purchase fee ${purchase}% of required backing value, minimum ${floor}.`,
-	reviewCommitment: (minimum: string, vesting: string) => `Minimum collateral commitment ${minimum}. Rewards vest over ${vesting}.`,
+	reviewFees: (annual: string, purchasePeriod: string, floor: string, resolutionPeriod: string) =>
+		`Annual holding fee ${annual}%. Each purchase pays ${purchasePeriod} of holding fee, minimum ${floor}. When reporting starts, each question pays ${resolutionPeriod} of holding fee once. Each fee vests over its own period.`,
+	reviewCommitment: (minimum: string) => `Minimum collateral commitment ${minimum}.`,
 	reviewDuration: (days: string) => `${days} ${days === '1' ? 'day' : 'days'}`,
 	reviewDurationExact: (days: string, seconds: bigint) => `${days} (${seconds} seconds)`,
 	reviewBacking: (multiplier: string, minimumPerShare: string) => `Security multiplier ${multiplier}%. Minimum backing per share ${minimumPerShare}.`,
@@ -119,7 +122,7 @@ export const fork = {
 	choiceUnavailable: 'Fork choice is no longer available.',
 	prepareReview: 'Create this branch’s REP token and shared capital contracts when needed.',
 	startReview: 'Move shared REP to this branch and set up its repair auction.',
-	activateReview: 'Activate this branch’s collateral and REP claims and the positions that chose it.',
+	activateReview: 'Activate this branch’s collateral claims and the positions that chose it.',
 }
 
 export const invalidPoolUniverse = 'Enter a valid universe ID.'

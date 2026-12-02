@@ -64,13 +64,15 @@ abstract contract SecurityPoolCapitalState {
 	// emits them in the ledger's context, and the ledger's ABI carries them.
 	event HealthTargetSet(address indexed owner, uint256 targetHealthFactorBps);
 	event PrincipalWithdrawn(address indexed owner, address indexed recipient, uint256 amountAttoRep);
-	event EarningsClaimed(address indexed owner, uint256 ethAmount, uint256 repAmount);
+	event EarningsClaimed(address indexed owner, uint256 ethAmount);
 	event CommitmentAuthorized(address indexed owner, uint96 indexed positionId, uint256 rep, uint256 commitment, uint256 targetHealthFactorBps);
 	event CapitalPriceAccepted(uint256 price, uint48 validUntil);
 	event CommitmentCured(uint96 indexed positionId, uint256 removedCommitment);
 	event CommitmentTakenOver(uint96 indexed sourceId, uint96 indexed receiverId, uint256 commitment, uint256 takeoverRewardAttoRep);
 	SecurityPoolCommitmentIndex public commitmentIndex;
+	/// @dev Purchase fees and resolution fees vest over their own periods.
 	ICapitalFeeStreams public feeStreams;
+	ICapitalFeeStreams public resolutionFeeStreams;
 	address public services;
 	address public forkAuthority;
 	uint256 public acceptedPrice;
@@ -94,7 +96,6 @@ abstract contract SecurityPoolCapitalState {
 	struct Owner {
 		uint256 freeAttoRep;
 		uint256 feesAttoEth;
-		uint256 feesAttoRep;
 		uint256 targetHealthFactorBps;
 		uint96 positionId;
 	}
@@ -161,7 +162,6 @@ abstract contract SecurityPoolCapitalState {
 		uint48 liquidationStarted;
 		bool claimed;
 		uint256 earnedAttoEth;
-		uint256 earnedAttoRep;
 	}
 	RepairAuctionCohort public repairAuctionCohort;
 	mapping(uint256 => bool) public repairAuctionBidClaimed;
@@ -171,11 +171,10 @@ abstract contract SecurityPoolCapitalState {
 		Owner storage account = owners[owner].account;
 		uint96 id = account.positionId;
 		if (id == 0) return;
-		(uint256 rep, uint256 ethFees, uint256 repFees, uint256 commitment) = commitmentIndex.claim(id);
+		(uint256 rep, uint256 ethFees, uint256 commitment) = commitmentIndex.claim(id);
 		account.freeAttoRep += rep;
 		totalFreeAttoRep += rep;
 		retirementCashAttoRep -= rep;
-		account.feesAttoRep += repFees;
 		account.feesAttoEth += ethFees;
 		if (commitment == 0) account.positionId = 0;
 	}

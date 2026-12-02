@@ -51,7 +51,6 @@ export function capitalFixture(snapshot: EcosystemSnapshot) {
 		commitmentAttoEth: 1000000000000000n.toString(),
 		withdrawableAttoRep: 100n.toString(),
 		feesAttoEth: 20n.toString(),
-		feesAttoRep: 10n.toString(),
 		targetHealthFactorBps: '15000',
 		minimumCommitmentAttoEth: 100n.toString(),
 		securityMultiplierBps: '12000',

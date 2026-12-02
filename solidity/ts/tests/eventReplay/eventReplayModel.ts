@@ -201,7 +201,7 @@ export type ReplayState = {
 	escalationClaimBundles: Map<Address, Map<Address, EscalationClaimBundleReplay>>
 	escalationVaultEscrowedRep: Map<Address, Map<Address, bigint>>
 	escalationLocalUnresolvedByVault: Map<Address, Map<Address, BigIntTriple>>
-	escalationSurplusAccrued: Map<Address, bigint>
+	escalationSurplusBurned: Map<Address, bigint>
 	escalationResidualRepBurned: Map<Address, bigint>
 	escalationTotalEscrowedRep: Map<Address, bigint>
 	auctionBids: Map<Address, Map<string, AuctionBidReplay>>
@@ -244,7 +244,7 @@ export function createReplayState(): ReplayState {
 		escalationClaimBundles: new Map(),
 		escalationVaultEscrowedRep: new Map(),
 		escalationLocalUnresolvedByVault: new Map(),
-		escalationSurplusAccrued: new Map(),
+		escalationSurplusBurned: new Map(),
 		escalationResidualRepBurned: new Map(),
 		escalationTotalEscrowedRep: new Map(),
 		auctionBids: new Map(),
@@ -975,8 +975,8 @@ export function reduceEscalationEvent(state: ReplayState, log: ReplayLog) {
 		state.escalationTotalEscrowedRep.set(log.emitter, requireBigInt(log.args, 'totalDisputeStakedAttoRep'))
 		return
 	}
-	if (log.eventName === 'EscalationSurplusAccrued') {
-		state.escalationSurplusAccrued.set(log.emitter, requireBigInt(log.args, 'cumulativeSurplusAttoRep'))
+	if (log.eventName === 'EscalationSurplusBurned') {
+		state.escalationSurplusBurned.set(log.emitter, requireBigInt(log.args, 'cumulativeSurplusAttoRep'))
 	}
 	if (log.eventName === 'OrdinaryResidualRepBurned' || log.eventName === 'ForkContinuationResidualRepBurned') {
 		state.escalationResidualRepBurned.set(log.emitter, (state.escalationResidualRepBurned.get(log.emitter) ?? 0n) + requireBigInt(log.args, 'amountAttoRep'))

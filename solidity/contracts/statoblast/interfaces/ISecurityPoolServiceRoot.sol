@@ -14,4 +14,6 @@ interface ISecurityPoolServiceRoot {
 	function prepareServicePurchase(uint248 universeId, uint256 questionId) external returns (IQuestionLedger);
 	function securityPoolTime(uint248 universeId) external view returns (uint48);
 	function securityPoolTimeForNative(uint248 universeId, uint48 timestamp) external view returns (uint48);
+	function annualFeeBps() external view returns (uint256);
+	function resolutionFeePeriod() external view returns (uint48);
 }

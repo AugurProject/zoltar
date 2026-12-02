@@ -17,10 +17,10 @@ describe('Statoblast: settlement rounding dust (#1827)', () => {
 	let address: Address
 	const target = () => ({ abi: artifact.abi, address })
 	const mint = async (question: bigint, cash: bigint, timestamp = hour) => {
-		const request = { ...target(), functionName: 'mintWithRecoveryRep' as const, args: [book, question, cash, timestamp] as const }
+		const request = { ...target(), functionName: 'mint' as const, args: [book, question, cash, timestamp] as const }
 		const { result } = await client.simulateContract(request)
 		await writeContractAndWait(client, () => client.writeContract(request))
-		return result[0]
+		return result
 	}
 	const redeem = async (question: bigint, shares: bigint) => {
 		const request = { ...target(), functionName: 'redeem' as const, args: [book, question, shares, hour] as const }
@@ -84,7 +84,7 @@ describe('Statoblast: settlement rounding dust (#1827)', () => {
 		await write({ ...target(), functionName: 'checkpointFees', args: [book, now] })
 		// Each cycle finalizes the older question, leaving one live dust share, then buys one raw unit in a new question.
 		for (let questionId = 1n; questionId <= 30n; questionId++) {
-			await write({ ...target(), functionName: 'scheduleFinality', args: [book, questionId, now, now] })
+			await write({ ...target(), functionName: 'scheduleFinality', args: [book, questionId, now, now, 0n] })
 			await node.getAnvilWindowEthereum().advanceTime(10n)
 			now += 5
 			await write({ ...target(), functionName: 'finalizeQuestion', args: [book, questionId, now] })
@@ -140,10 +140,10 @@ describe('Statoblast: settlement rounding dust (#1827)', () => {
 		// The child snapshots the source's raw cash over its units, so carried fee dust moves its index off one.
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'sealForFork', args: [book, hour] }))
 		const childCash = await client.readContract({ ...target(), functionName: 'requiredForkCash', args: [book] })
-		await createChildBookWithSourceFees(client, address, book, childCash, 0n)
+		await createChildBookWithSourceFees(client, address, book, childCash)
 		const child = 2n
 		const childQuestion = async () => (await client.readContract({ ...target(), functionName: 'scaledQuestion', args: [child, 2n] }))[0]
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [child, 2n, 1_000n, hour] }))
+		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mint', args: [child, 2n, 1_000n, hour] }))
 		const before = await childQuestion()
 		expect(before.feePrincipalAttoEth % before.outcomeSupplyAttoShares).not.toBe(0n)
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'redeem', args: [child, 2n, before.outcomeSupplyAttoShares - 1n, hour] }))

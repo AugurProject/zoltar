@@ -9,7 +9,7 @@ import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 /// @notice A branch auction of exact collateral lots. Lower REP-per-lot limits bid a
 /// higher price; every winning lot pledges exactly the same clearing REP.
 /// Only filled lots sell REP; unsold inventory, including grid residue, returns to the fork
-/// coordinator, which burns it after a full repair and otherwise keeps it as recovery REP.
+/// coordinator, which burns it.
 /// Its AVL tree freezes at closing and also owns unmaterialized winners' fees.
 /// Bidding, clearing and detaching one winner use logarithmic paths, never scans.
 contract SecurityPoolUniformPriceRepairAuction {
@@ -46,9 +46,7 @@ contract SecurityPoolUniformPriceRepairAuction {
 		uint128 subtreeLots;
 		uint128 removedLots;
 		uint128 pendingAttoEth;
-		uint128 pendingAttoRep;
 		uint128 ownedAttoEth;
-		uint128 ownedAttoRep;
 	}
 
 	address public immutable controller;
@@ -72,7 +70,7 @@ contract SecurityPoolUniformPriceRepairAuction {
 	event BidSubmitted(uint256 indexed bidId, address indexed bidder, uint256 lots, uint256 minimumAttoRepPerLot);
 	event RepairAuctionFinalized(uint256 attoRepPerLot, uint256 filledLots, uint256 raisedAttoEth, uint256 soldAttoRep);
 	event BidSettled(uint256 indexed bidId, address indexed bidder, uint256 filledLots, uint256 refundAttoEth);
-	event FeesRemoved(uint256 indexed bidId, uint256 attoEth, uint256 attoRep);
+	event FeesRemoved(uint256 indexed bidId, uint256 attoEth);
 	event RefundWithdrawn(address indexed bidder, address indexed recipient, uint256 amountAttoEth);
 
 	IERC20 public immutable collateralToken;
@@ -267,23 +265,21 @@ contract SecurityPoolUniformPriceRepairAuction {
 	/// @notice Accounting only: the capital ledger retains custody of these fees.
 	/// Push exact integer budgets before removing ownership, so a late claimant
 	/// keeps old earnings and cannot collect any later earnings after detaching.
-	function allocateAndRemoveFees(uint256 bidId, uint256 addedAttoEth, uint256 addedAttoRep) external onlyController returns (uint256 ownedAttoEth, uint256 ownedAttoRep) {
+	function allocateAndRemoveFees(uint256 bidId, uint256 addedAttoEth) external onlyController returns (uint256 ownedAttoEth) {
 		Fill memory fill = previewBid(bidId);
 		require(fill.filledLots > 0 && !bids[bidId].feesRemoved, 'Auction bid has no remaining fee ownership');
 		nodes[root].pendingAttoEth += _amount128(addedAttoEth);
-		nodes[root].pendingAttoRep += _amount128(addedAttoRep);
-		(ownedAttoEth, ownedAttoRep) = _removeFees(root, bidId, 0, fill.filledLots);
+		ownedAttoEth = _removeFees(root, bidId, 0, fill.filledLots);
 		bids[bidId].feesRemoved = true;
-		emit FeesRemoved(bidId, ownedAttoEth, ownedAttoRep);
+		emit FeesRemoved(bidId, ownedAttoEth);
 	}
 
 	/// @notice Exact fees this bid would receive if detached with the supplied
 	/// newly checkpointed aggregate fees. Reading does not change any ownership.
-	function previewBidFees(uint256 bidId, uint256 addedAttoEth, uint256 addedAttoRep) external view returns (uint256 ownedAttoEth, uint256 ownedAttoRep) {
+	function previewBidFees(uint256 bidId, uint256 addedAttoEth) external view returns (uint256 ownedAttoEth) {
 		_amount128(addedAttoEth);
-		_amount128(addedAttoRep);
 		Fill memory fill = previewBid(bidId);
-		if (fill.filledLots == 0 || bids[bidId].feesRemoved) return (0, 0);
+		if (fill.filledLots == 0 || bids[bidId].feesRemoved) return 0;
 		uint256 id = root;
 		uint256 start;
 		while (true) {
@@ -291,21 +287,14 @@ contract SecurityPoolUniformPriceRepairAuction {
 			Node storage node = nodes[id];
 			(uint256 before, uint256 leftWeight, uint256 ownWeight, uint256 total) = _feeWeights(id, start);
 			(uint256 leftEth, uint256 ownEth, uint256 rightEth) = _partition(_amount128(uint256(node.pendingAttoEth) + addedAttoEth), leftWeight, ownWeight, total);
-			(uint256 leftRep, uint256 ownRep, uint256 rightRep) = _partition(_amount128(uint256(node.pendingAttoRep) + addedAttoRep), leftWeight, ownWeight, total);
-			if (id == bidId)
-				return (
-					_amount128(uint256(node.ownedAttoEth) + ownEth),
-					_amount128(uint256(node.ownedAttoRep) + ownRep)
-				);
+			if (id == bidId) return _amount128(uint256(node.ownedAttoEth) + ownEth);
 			if (_before(bidId, id)) {
 				id = node.left;
 				addedAttoEth = leftEth;
-				addedAttoRep = leftRep;
 			} else {
 				start = before + bids[id].lots;
 				id = node.right;
 				addedAttoEth = rightEth;
-				addedAttoRep = rightRep;
 			}
 		}
 	}
@@ -343,24 +332,14 @@ contract SecurityPoolUniformPriceRepairAuction {
 	function _pushFees(uint256 id, uint256 start) private {
 		Node storage node = nodes[id];
 		uint256 eth = node.pendingAttoEth;
-		uint256 rep = node.pendingAttoRep;
-		if (eth == 0 && rep == 0) return;
+		if (eth == 0) return;
 		(, uint256 leftWeight, uint256 ownWeight, uint256 total) = _feeWeights(id, start);
 		require(total > 0, 'Auction fee budget has no remaining owner');
 		(uint256 leftEth, uint256 ownEth, uint256 rightEth) = _partition(eth, leftWeight, ownWeight, total);
-		(uint256 leftRep, uint256 ownRep, uint256 rightRep) = _partition(rep, leftWeight, ownWeight, total);
 		node.pendingAttoEth = 0;
-		node.pendingAttoRep = 0;
 		node.ownedAttoEth += _amount128(ownEth);
-		node.ownedAttoRep += _amount128(ownRep);
-		if (node.left != 0) {
-			nodes[node.left].pendingAttoEth += _amount128(leftEth);
-			nodes[node.left].pendingAttoRep += _amount128(leftRep);
-		}
-		if (node.right != 0) {
-			nodes[node.right].pendingAttoEth += _amount128(rightEth);
-			nodes[node.right].pendingAttoRep += _amount128(rightRep);
-		}
+		if (node.left != 0) nodes[node.left].pendingAttoEth += _amount128(leftEth);
+		if (node.right != 0) nodes[node.right].pendingAttoEth += _amount128(rightEth);
 	}
 
 	function _partition(uint256 budget, uint256 left, uint256 own, uint256 total) private pure returns (uint256 leftBudget, uint256 ownBudget, uint256 rightBudget) {
@@ -370,16 +349,14 @@ contract SecurityPoolUniformPriceRepairAuction {
 		rightBudget = budget - throughOwn;
 	}
 
-	function _removeFees(uint256 id, uint256 target, uint256 start, uint256 weight) private returns (uint256 eth, uint256 rep) {
+	function _removeFees(uint256 id, uint256 target, uint256 start, uint256 weight) private returns (uint256 eth) {
 		Node storage node = nodes[id];
 		_pushFees(id, start);
 		if (id == target) {
 			eth = node.ownedAttoEth;
-			rep = node.ownedAttoRep;
 			node.ownedAttoEth = 0;
-			node.ownedAttoRep = 0;
-		} else if (_before(target, id)) (eth, rep) = _removeFees(node.left, target, start, weight);
-		else (eth, rep) = _removeFees(node.right, target, start + nodes[node.left].subtreeLots + bids[id].lots, weight);
+		} else if (_before(target, id)) eth = _removeFees(node.left, target, start, weight);
+		else eth = _removeFees(node.right, target, start + nodes[node.left].subtreeLots + bids[id].lots, weight);
 		node.removedLots += _amount128(weight);
 	}
 

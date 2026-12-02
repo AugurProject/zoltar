@@ -447,17 +447,9 @@
 						</tr>
 						<tr>
 							<td>
-								<a href="#inv-47"><code>INV-47</code></a>
-							</td>
-							<td>New shares and recovery REP</td>
-							<td>Conservation</td>
-							<td>Tested property</td>
-						</tr>
-						<tr>
-							<td>
 								<a href="#inv-50"><code>INV-50</code></a>
 							</td>
-							<td>Base purchase fee</td>
+							<td>Purchase fee</td>
 							<td>Conservation</td>
 							<td>Tested property</td>
 						</tr>
@@ -466,14 +458,6 @@
 								<a href="#inv-59"><code>INV-59</code></a>
 							</td>
 							<td>Deferred service cash</td>
-							<td>Conservation</td>
-							<td>Tested property</td>
-						</tr>
-						<tr>
-							<td>
-								<a href="#inv-60"><code>INV-60</code></a>
-							</td>
-							<td>Recovery REP through subsequent forks</td>
 							<td>Conservation</td>
 							<td>Tested property</td>
 						</tr>
@@ -529,7 +513,7 @@
 							<td>
 								<a href="#inv-17"><code>INV-17</code></a>
 							</td>
-							<td>Prepaid reporting horizon</td>
+							<td>One resolution fee</td>
 							<td>Conservation</td>
 							<td>Tested property</td>
 						</tr>
@@ -1111,7 +1095,7 @@
 						<summary><code>CAPITAL-HEALTH</code><span class="invariant-title">Owner commitments and loss isolation</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Each owner authorizes its commitment and health target. Health counts that owner’s free and pledged principal against its full commitment. A liquidation affects the target’s position; other owners do not absorb its penalty. Unvested REP income is excluded from principal health.</div>
+							<div class="invariant-property">Each owner authorizes its commitment and health target. Health counts that owner’s free and pledged principal against its full commitment. A liquidation affects the target’s position; other owners do not absorb its penalty. Fee income is paid in collateral and never counts as principal.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1231,7 +1215,7 @@
 						<summary><code>AUCTIONS</code><span class="invariant-title">Uniform branch auction and automatic owners</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Only freshly unchosen provider REP is auction inventory; reporter escrow and previously owed recovery REP are excluded. Winners pay the same grid-rounded REP-per-lot price, and every winning lot receives at least the REP that backs it at the closing conservative price. Winning principal and obligations enter aggregate accounting at closing even if a bidder delays activating individual controls.</div>
+							<div class="invariant-property">Only unchosen provider REP is auction inventory; reporter escrow is excluded, and inventory left unsold at finalization is burned. Winners pay the same grid-rounded REP-per-lot price, and every winning lot receives at least the REP that backs it at the closing conservative price. Winning principal and obligations enter aggregate accounting at closing even if a bidder delays activating individual controls.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1646,7 +1630,7 @@
 						<summary><code>INV-67</code><span class="invariant-title">No profit from complete-set round trips</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Any sequence of complete-set mints and redemptions by one actor on one settlement book returns at most the raw collateral the actor deposited, provided nothing else happens in between: no other actor’s operation, no fee accrual and no fork (which seals the book). After each step, the actor’s withdrawn collateral plus the redemption value of the attoshares it still holds is at most its deposits. This holds whether the actor holds a question alone or beside other holders, and when it redeems the last units of a book. The bound covers raw collateral; recovery REP paid by a redemption is outside it.</div>
+							<div class="invariant-property">Any sequence of complete-set mints and redemptions by one actor on one settlement book returns at most the raw collateral the actor deposited, provided nothing else happens in between: no other actor’s operation, no fee accrual and no fork (which seals the book). After each step, the actor’s withdrawn collateral plus the redemption value of the attoshares it still holds is at most its deposits. This holds whether the actor holds a question alone or beside other holders, and when it redeems the last units of a book.</div>
 							<p>Every rounding in the actor’s own mints and redemptions favours the book. A mint into a question with existing supply rounds minted attoshares down and charges the credited claim units rounded up (<a href="#inv-66"><code>INV-66</code></a>); a mint into a question with no supply mints attoshares one-for-one and rounds its purchased units down (<a href="#inv-05"><code>INV-05</code></a>). A partial redemption rounds burned units down (<a href="#inv-66"><code>INV-66</code></a>) and paid collateral down (<a href="#inv-07"><code>INV-07</code></a>). On a cash-funded book, whole raw units of rounding dust move to fee escrow and the sub-unit carry stays with the book. Only a final redemption that empties the book takes that carry, and within such a sequence the carry is residue of the actor’s own deposits. Mints require a cash-funded book, and the actor’s own mints and redemptions keep it funded, so runoff, where redemption dust stays with the remaining units, cannot begin within the sequence. The excluded events can each leave a rounding residue with every remaining unit, the actor’s included: another actor’s mint or redemption (<a href="#inv-05"><code>INV-05</code></a>, <a href="#inv-07"><code>INV-07</code></a>, <a href="#inv-66"><code>INV-66</code></a>), and a fee checkpoint inside the actor’s own operation, which removes other holders’ fees rounded down. Each such residue is on the order of one scaled cash unit, a billionth of a raw unit. A fork moves holdings to a child book funded at its own rounded requirement. A full purchase transaction also pays the purchase fee, which only lowers the actor’s return.</p>
 							<dl class="invariant-metadata">
 								<div>
@@ -1670,7 +1654,7 @@
 						<summary><code>INV-08</code><span class="invariant-title">Checkpoint frequency</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">With a fixed set of funded capital fee streams and fixed eligibility, subdividing a time interval into checkpoints gives exactly the same cumulative vested amount for each token. Fractional accrual survives intermediate checkpoints. At the last stream expiry all funded amounts have vested.</div>
+							<div class="invariant-property">With a fixed set of funded capital fee streams and fixed eligibility, subdividing a time interval into checkpoints gives exactly the same cumulative vested amount. Fractional accrual survives intermediate checkpoints. At the last stream expiry all funded amounts have vested.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1712,34 +1696,11 @@
 							</dl>
 						</div>
 					</details>
-					<details class="invariant-entry" id="inv-47">
-						<summary><code>INV-47</code><span class="invariant-title">New shares and recovery REP</span></summary>
-						<div class="invariant-details">
-							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">If a live question owns all book units and all associated recovery REP <code>R</code>, issuing <code>a</code> new shares against prior supply <code>s&gt;0</code> requires exactly <code>⌈R × a / s⌉</code> new REP. A genuinely new question with zero prior outcome supply has a zero recovery-REP quote.</div>
-							<dl class="invariant-metadata">
-								<div>
-									<dt>Type</dt>
-									<dd>Conservation</dd>
-								</div>
-								<div>
-									<dt>Enforcement status</dt>
-									<dd>Tested property</dd>
-								</div>
-								<div>
-									<dt>Primary evidence</dt>
-									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a>
-									</dd>
-								</div>
-							</dl>
-						</div>
-					</details>
 					<details class="invariant-entry" id="inv-50">
-						<summary><code>INV-50</code><span class="invariant-title">Base purchase fee</span></summary>
+						<summary><code>INV-50</code><span class="invariant-title">Purchase fee</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Base purchase fees depend on the configured fee minimum, security multiplier, fee rate and purchase cash. Under unchanged configuration a temporary increase in idle healthy underwriting capacity cannot discount the base fee. Round the backing value up before charging the percentage. Prepaid resolution premium is a separate component.</div>
+							<div class="invariant-property">A purchase fee is the configured purchase-fee period of the annual fee on the cash the purchase adds, or on its principal when that is smaller, rounded up, or the configured minimum fee if that is larger. Under unchanged configuration a temporary increase in idle healthy underwriting capacity cannot discount it. The fee vests over the same period, so above the minimum it never pays providers faster than the holding rate on that principal.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1775,30 +1736,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCollateral.test.ts"><code>securityPoolCollateral.test.ts</code></a> and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolPreparationPremium.test.ts"><code>securityPoolPreparationPremium.test.ts</code></a>
-									</dd>
-								</div>
-							</dl>
-						</div>
-					</details>
-					<details class="invariant-entry" id="inv-60">
-						<summary><code>INV-60</code><span class="invariant-title">Recovery REP through subsequent forks</span></summary>
-						<div class="invariant-details">
-							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">For each recovery fork, the increment in newly surrendered REP belongs to the question units present at that fork. Subsequent holding fees cannot retroactively shrink that allocation. Inherited recovery REP retains its previous ownership through another fork, including after partial burns.</div>
-							<dl class="invariant-metadata">
-								<div>
-									<dt>Type</dt>
-									<dd>Conservation</dd>
-								</div>
-								<div>
-									<dt>Enforcement status</dt>
-									<dd>Tested property</dd>
-								</div>
-								<div>
-									<dt>Primary evidence</dt>
-									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementRecoveryFees.test.ts"><code>securityPoolSettlementRecoveryFees.test.ts</code></a>
+										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCollateral.test.ts"><code>securityPoolCollateral.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1872,7 +1810,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolResolutionPremiumBook.test.ts"><code>securityPoolResolutionPremiumBook.test.ts</code></a>
+										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1948,10 +1886,10 @@
 						</div>
 					</details>
 					<details class="invariant-entry" id="inv-17">
-						<summary><code>INV-17</code><span class="invariant-title">Prepaid reporting horizon</span></summary>
+						<summary><code>INV-17</code><span class="invariant-title">One resolution fee</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">The first schedule fixes a question’s prepaid reporting horizon. Timely disputes may redistribute future earnings only through that horizon. An early-finality refund becomes effective strictly after its boundary. A refunded inherited balance cannot be revived in a descendant.</div>
+							<div class="invariant-property">A question pays one resolution fee when reporting first schedules it: the configured resolution-fee period of the annual fee on its principal, capped by its budget above the backing floor. Later schedules, ties and forks never charge it again, and a descendant inherits that it was charged. The fee vests over the resolution-fee period whatever the resolution time, and the holding-fee stream keeps it in reserve.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1964,7 +1902,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolResolutionPremiumBook.test.ts"><code>securityPoolResolutionPremiumBook.test.ts</code></a>
+										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolResolutionEconomics.test.ts"><code>securityPoolResolutionEconomics.test.ts</code></a> and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolFeePeriods.test.ts"><code>securityPoolFeePeriods.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2187,7 +2125,7 @@
 						<summary><code>INV-61</code><span class="invariant-title">Order of bid claims</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">If a fixed cash and REP award goes to the aggregate auction position before any further winning bid is claimed, the <em>individual</em> amounts that belong to each winning bid are independent of the order in which bids are claimed. Each matches the preview taken before that bid is claimed. Later fee accrual changes the set of eligible owners and begins a new comparison.</div>
+							<div class="invariant-property">If a fixed collateral fee award goes to the aggregate auction position before any further winning bid is claimed, the <em>individual</em> amounts that belong to each winning bid are independent of the order in which bids are claimed. Each matches the preview taken before that bid is claimed. Later fee accrual changes the set of eligible owners and begins a new comparison.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -2765,7 +2703,7 @@
 					</dd>
 					<dt>Health</dt>
 					<dd>
-						Withdrawal and takeover limits use the owner’s full commitment, eligible principal and applicable price. Earned REP income remains separate from principal. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolHealthPolicy.test.ts"><code>securityPoolHealthPolicy.test.ts</code></a
+						Withdrawal and takeover limits use the owner’s full commitment, eligible principal and applicable price. Earned income remains separate from principal. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolHealthPolicy.test.ts"><code>securityPoolHealthPolicy.test.ts</code></a
 						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalTakeoverBounds.test.ts"><code>securityPoolCapitalTakeoverBounds.test.ts</code></a
 						>.
 					</dd>
@@ -2788,7 +2726,7 @@
 					</dd>
 					<dt>Fees</dt>
 					<dd>
-						Funded streams reconcile to vested income and remaining amounts in each asset. Checkpoint frequency and same-second funding preserve entitlements across price changes and forks. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalFeeStreams.test.ts"><code>securityPoolCapitalFeeStreams.test.ts</code></a
+						Funded streams reconcile to vested income and remaining collateral. Checkpoint frequency and same-second funding preserve entitlements across price changes and forks. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalFeeStreams.test.ts"><code>securityPoolCapitalFeeStreams.test.ts</code></a
 						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditForkFeeConservation.test.ts"><code>auditForkFeeConservation.test.ts</code></a
 						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditChildPoolFeeEpoch.test.ts"><code>auditChildPoolFeeEpoch.test.ts</code></a
 						>.
@@ -2893,7 +2831,7 @@
 				<dl>
 					<dt>Inventory</dt>
 					<dd>
-						Only eligible unchosen provider REP funds auction inventory. Reporter escrow and REP already owed to recovery holders retain their respective beneficiaries. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a
+						Only eligible unchosen provider REP funds auction inventory, and the unsold remainder is burned. Reporter escrow retains its beneficiaries. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a
 						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditE2EAuctionChildSecondFork.test.ts"><code>auditE2EAuctionChildSecondFork.test.ts</code></a
 						>.
 					</dd>

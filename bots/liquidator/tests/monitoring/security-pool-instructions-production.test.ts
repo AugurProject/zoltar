@@ -18,7 +18,7 @@ import { securityPoolRepairAuctionAbi as auctionAbi } from '@zoltar/bot-shared/c
 describe('explicit security pool instruction lifecycle', () => {
 	const fixture = useSecurityPoolFixture()
 	test('bids once across restart, counts pending exposure, claims the winning lots and manages the joined capital account', async () => {
-		const context = await prepareKeeperCollateralRepairAuction(fixture)
+		const context = await prepareKeeperCollateralRepairAuction(fixture, { feeBearingQuestion: true })
 		await context.report()
 		await context.open()
 		const { account, reader: client, scope, settings, wallet } = repairAuctionKeeper(fixture, context)
@@ -129,7 +129,9 @@ describe('explicit security pool instruction lifecycle', () => {
 			if (earningsHash === undefined) throw new Error('Missing earnings transaction')
 			const earningsReceipt = await client.getTransactionReceipt({ hash: earningsHash })
 			if (earningsReceipt.effectiveGasPrice === undefined) throw new Error('Missing earnings gas price')
+			// The inherited second question keeps paying holding fees in the child, so the claim pays collateral out.
 			expect(await client.readContract({ address: settings.deployment.weth, abi: erc20Abi, functionName: 'balanceOf', args: [account.address] })).toBeGreaterThan(beforeEarnings)
+			expect((await client.readContract({ address: context.capital, abi: capitalAbi, functionName: 'ownerAccount', args: [account.address] })).feesAttoEth).toBe(0n)
 			expect(await executeSecurityPoolInstruction(wallet, settings, state, pool, { ...base, id: 'retire', action: 'capital-retire', commitmentAttoEth: unit }, async () => true)).toBe(true)
 			const retired = await loadSecurityPoolObservation(client, settings, account.address, pending.nextScope, await client.getBlockNumber())
 			expect(retired.snapshot.ownerCommitmentAttoEth).toBe(unit)

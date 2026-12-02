@@ -1,6 +1,5 @@
 import { loadCompleteSetRedemptionQuote } from '@zoltar/ui-statoblast-shared/protocol/trading.js'
 import { loadCentralSecurityPoolQuestion } from '@zoltar/ui-statoblast-shared/protocol/securityPoolState.js'
-import { attoSharesToRecoveryAttoRep } from '../lib/shareValue.js'
 import type { LinearFeeState } from '@zoltar/statoblast-shared/statoblast/linearFees'
 import type { WalletClient } from '@zoltar/core-shared/evm/ethereum'
 import { statoblast_QuestionLedger_QuestionLedger } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
@@ -32,21 +31,14 @@ export async function loadRedemptionPayout(client: WalletClient, market: LiveMar
 	return (await loadCompleteSetRedemptionQuote(client, market.pool, amount, blockNumber)).cash
 }
 
-/** The size-specific REP quote retains fractional recovery precision through the chosen burn. */
-export async function loadRedemptionRecoveryPayout(client: WalletClient, market: LiveMarket, amount: bigint, blockNumber: bigint) {
-	return (await loadCompleteSetRedemptionQuote(client, market.pool, amount, blockNumber)).rep
-}
-
 export function projectTransactionFeeMarket(market: LiveMarket, central: Awaited<ReturnType<typeof loadCentralSecurityPoolQuestion>>, timestamp: bigint): LiveMarket {
 	const feeEndTime = central.feeEndTimestamp
-	const recovery = central.settlementRecoveryAttoRep
 	const feeAccounting = central
 	const checkpoint = estimateMintCheckpoint({ ...feeAccounting, currentTimestamp: timestamp, feeEndTimestamp: feeEndTime })
 	if (checkpoint === undefined) throw new Error(copy.holdingFeesUnavailableReason)
 	return {
 		...market,
 		shareTokenSupplyAttoShares: central.shareTokenSupplyAttoShares,
-		settlementRecoveryAttoRep: recovery,
 		settlementCollateralAttoEth: checkpoint.settlementCollateralAfterFeesAttoEth,
 		feeEligibleUnderwritingLimitAttoEth: feeAccounting.feeEligibleUnderwritingLimitAttoEth,
 		totalUnderwritingLimitAttoEth: feeAccounting.totalUnderwritingLimitAttoEth,
@@ -62,13 +54,13 @@ function projectedCollateral(market: LiveMarket, deadline: bigint) {
 }
 
 /** A minimum approved today must remain payable through the signed transaction's validity, without other state changes. */
-export function sellHoldingFeeBlocker(market: LiveMarket, completeSets: bigint, minimumAttoEth: bigint, deadline: bigint, currentPayoutAttoEth?: bigint, currentRecoveryAttoRep?: bigint) {
+export function sellHoldingFeeBlocker(market: LiveMarket, completeSets: bigint, minimumAttoEth: bigint, deadline: bigint, currentPayoutAttoEth?: bigint) {
 	const collateral = projectedCollateral(market, deadline)
 	if (collateral === undefined) return copy.holdingFeesUnavailableReason
 	const feeLoss = market.settlementCollateralAttoEth > collateral && market.shareTokenSupplyAttoShares > 0n ? ((market.settlementCollateralAttoEth - collateral) * completeSets + market.shareTokenSupplyAttoShares - 1n) / market.shareTokenSupplyAttoShares : 0n
 	let payout = market.shareTokenSupplyAttoShares === 0n ? completeSets : (completeSets * collateral) / market.shareTokenSupplyAttoShares
 	if (currentPayoutAttoEth !== undefined) payout = currentPayoutAttoEth > feeLoss ? currentPayoutAttoEth - feeLoss : 0n
-	return (payout === 0n && (currentRecoveryAttoRep ?? attoSharesToRecoveryAttoRep(completeSets, market)) === 0n) || payout < minimumAttoEth ? copy.holdingFeesBoundsReason : undefined
+	return payout === 0n || payout < minimumAttoEth ? copy.holdingFeesBoundsReason : undefined
 }
 
 /** Fee accrual increases complete sets minted per ETH, so both directional deposit ceilings need time coverage. */

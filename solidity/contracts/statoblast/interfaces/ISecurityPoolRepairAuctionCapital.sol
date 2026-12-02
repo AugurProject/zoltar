@@ -12,6 +12,6 @@ interface ISecurityPoolRepairAuctionCapital {
 	}
 
 	function bidPosition(uint256 bidId) external view returns (BidPosition memory);
-	function previewBidFees(uint256 bidId, uint256 addedAttoEth, uint256 addedAttoRep) external view returns (uint256 ownedAttoEth, uint256 ownedAttoRep);
-	function claimAndRemoveFees(uint256 bidId, uint256 addedAttoEth, uint256 addedAttoRep) external returns (uint256 ownedAttoEth, uint256 ownedAttoRep);
+	function previewBidFees(uint256 bidId, uint256 addedAttoEth) external view returns (uint256 ownedAttoEth);
+	function claimAndRemoveFees(uint256 bidId, uint256 addedAttoEth) external returns (uint256 ownedAttoEth);
 }

@@ -7,24 +7,10 @@ import { TEST_ADDRESSES } from '../testSupport/simulator/utils/constants'
 import { setupTestAccounts } from '../testSupport/simulator/utils/utilities'
 import { createBookWithFees, createChildBookWithSourceFees } from './statoblast/settlementBookFees'
 
-// Property test: SecurityPoolSettlementBook recovery-REP accounting against an exact
-// rational per-question entitlement model, over mint/fee/finality/freeze/redeem and two forks.
+// Property test: SecurityPoolSettlementBook lifecycles over mint/fee/finality/freeze/redeem and two
+// fork levels. Every valid redemption succeeds, and draining leaves no live or frozen cash or units.
 // The default run is short. To cover more seeds, for example:
 //   RECOVERY_FUZZ_FIRST_SEED=1 RECOVERY_FUZZ_SEEDS=24 bun ./tooling/testing/bun-test.mts --timeout 3000000 solidity/ts/tests/auditSettlementRecoveryFuzz.test.ts
-
-const gcd = (a: bigint, b: bigint): bigint => {
-	while (b !== 0n) [a, b] = [b, a % b]
-	return a < 0n ? -a : a
-}
-type Fraction = { n: bigint; d: bigint }
-const fraction = (n: bigint, d = 1n): Fraction => {
-	const g = gcd(n, d)
-	return g === 0n ? { n: 0n, d: 1n } : { n: n / g, d: d / g }
-}
-const add = (a: Fraction, b: Fraction) => fraction(a.n * b.d + b.n * a.d, a.d * b.d)
-const mulDiv = (a: Fraction, n: bigint, d: bigint) => fraction(a.n * n, a.d * d)
-const floor = (a: Fraction) => a.n / a.d
-const ceil = (a: Fraction) => (a.n + a.d - 1n) / a.d
 
 const makeRandom = (seed: number) => {
 	let state = BigInt(seed) * 0x9e3779b97f4a7c15n + 1n
@@ -49,7 +35,7 @@ const QUESTIONS = [1n, 2n, 3n, 4n] as const
 const SEEDS = Number(process.env['RECOVERY_FUZZ_SEEDS'] ?? '3')
 const FIRST_SEED = Number(process.env['RECOVERY_FUZZ_FIRST_SEED'] ?? '1')
 
-describe('audit: settlement book recovery REP property test', () => {
+describe('audit: settlement book fork lifecycle property test', () => {
 	const { getAnvilWindowEthereum } = useIsolatedAnvilNode()
 	let client: WriteClient
 	let address: Address
@@ -77,25 +63,12 @@ describe('audit: settlement book recovery REP property test', () => {
 		const fail = (text: string): never => {
 			throw new Error(`seed ${seed}: ${text}\n${log.slice(-60).join('\n')}`)
 		}
-		// Model: per book, per question exact entitlement in attoREP, and rounding allowance.
-		const entitlement = new Map<bigint, Map<bigint, Fraction>>()
-		const roundings = new Map<bigint, bigint>()
 		const sealedBooks = new Set<bigint>()
-		const bookOf = (map: Map<bigint, Map<bigint, Fraction>>, bookId: bigint) => {
-			let value = map.get(bookId)
-			if (value === undefined) {
-				value = new Map()
-				map.set(bookId, value)
-			}
-			return value
-		}
-		entitlement.set(1n, new Map())
-		roundings.set(1n, 0n)
 
 		const now = async (bookId: bigint) => Number((await client.readContract({ ...target(), functionName: 'totals', args: [bookId] }))[3])
 		const bookState = async (bookId: bigint) => {
 			const value = await client.readContract({ ...target(), functionName: 'books', args: [bookId] })
-			return { cash: value[0], units: value[1], recovery: value[14] }
+			return { cash: value[0], units: value[1] }
 		}
 		const questionState = async (bookId: bigint, questionId: bigint) => {
 			const [state, frozenBookId] = await client.readContract({ ...target(), functionName: 'scaledQuestion', args: [bookId, questionId] })
@@ -103,11 +76,10 @@ describe('audit: settlement book recovery REP property test', () => {
 		}
 		const frozenSource = async (frozenBookId: bigint) => (await client.readContract({ ...target(), functionName: 'frozenBooks', args: [frozenBookId] }))[2]
 
-		const mintAt = (bookId: bigint, questionId: bigint, cash: bigint, timestamp: number) => send(() => client.writeContract({ ...target(), functionName: 'mintWithRecoveryRep', args: [bookId, questionId, cash, timestamp] }))
+		const mintAt = (bookId: bigint, questionId: bigint, cash: bigint, timestamp: number) => send(() => client.writeContract({ ...target(), functionName: 'mint', args: [bookId, questionId, cash, timestamp] }))
 		const replaceFeeStream = (bookId: bigint, questionId: bigint, rate: bigint, endsAt: number, timestamp: number) => send(() => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [bookId, questionId, rate, endsAt, timestamp] }))
 		const tryMint = async (bookId: bigint) => {
-			const book = await bookState(bookId)
-			if (!(await client.readContract({ ...target(), functionName: 'isCashFunded', args: [bookId] })) || book.recovery !== 0n) return
+			if (!(await client.readContract({ ...target(), functionName: 'isCashFunded', args: [bookId] }))) return
 			const questionId = random.pick(QUESTIONS)
 			const state = await questionState(bookId, questionId)
 			if (state.finalAfter !== 0 || state.frozenBookId !== 0n) return
@@ -139,25 +111,13 @@ describe('audit: settlement book recovery REP property test', () => {
 			const timestamp = await now(bookId)
 			const finalAfter = random.int(6) === 0 ? 0 : timestamp + random.int(8)
 			note(`schedule b${bookId} q${questionId} finalAfter ${finalAfter}`)
-			await send(() => client.writeContract({ ...target(), functionName: 'scheduleFinality', args: [bookId, questionId, finalAfter, timestamp] })).catch(error => fail(`scheduleFinality reverted: ${String(error)}`))
+			await send(() => client.writeContract({ ...target(), functionName: 'scheduleFinality', args: [bookId, questionId, finalAfter, timestamp, 0n] })).catch(error => fail(`scheduleFinality reverted: ${String(error)}`))
 		}
 		const redeem = async (bookId: bigint, questionId: bigint, shares: bigint) => {
 			const before = await questionState(bookId, questionId)
 			const timestamp = await now(bookId)
-			const quote = await client.readContract({ ...target(), functionName: 'quoteRecoveryRep', args: [bookId, questionId, shares] }).catch(error => fail(`quoteRecoveryRep reverted b${bookId} q${questionId} ${shares}: ${String(error)}`))
-			note(`redeem b${bookId} q${questionId} ${shares}/${before.supply} units ${before.units} frozen ${before.frozenBookId} quote ${quote}`)
+			note(`redeem b${bookId} q${questionId} ${shares}/${before.supply} units ${before.units} frozen ${before.frozenBookId}`)
 			await send(() => client.writeContract({ ...target(), functionName: 'redeem', args: [bookId, questionId, shares, timestamp] })).catch(error => fail(`REDEEM REVERTED b${bookId} q${questionId} ${shares}/${before.supply}: ${String(error)}`))
-			const entitlements = bookOf(entitlement, bookId)
-			const owed = entitlements.get(questionId) ?? fraction(0n)
-			roundings.set(bookId, (roundings.get(bookId) ?? 0n) + 1n)
-			const allowance = (roundings.get(bookId) ?? 0n) + 2n
-			const expected = mulDiv(owed, shares, before.supply)
-			// Never pay more than this question's own remaining entitlement (plus dust).
-			if (quote > ceil(owed) + allowance) fail(`OVERPAID b${bookId} q${questionId}: paid ${quote}, remaining entitlement ${owed.n}/${owed.d}`)
-			if (quote > ceil(expected) + allowance && shares !== before.supply) fail(`PARTIAL OVERPAID b${bookId} q${questionId}: paid ${quote}, pro rata ${expected.n}/${expected.d}`)
-			if (quote + allowance < floor(expected)) fail(`UNDERPAID b${bookId} q${questionId}: paid ${quote}, pro rata ${expected.n}/${expected.d}`)
-			const remaining = add(owed, fraction(-quote))
-			entitlements.set(questionId, remaining.n < 0n ? fraction(0n) : remaining)
 		}
 		const tryRedeem = async (bookId: bigint, everything = false) => {
 			const questionId = random.pick(QUESTIONS)
@@ -174,30 +134,15 @@ describe('audit: settlement book recovery REP property test', () => {
 			await send(() => client.writeContract({ ...target(), functionName: 'sealForFork', args: [sourceBookId, timestamp] })).catch(error => fail(`sealForFork reverted: ${String(error)}`))
 			sealedBooks.add(sourceBookId)
 			const source = await bookState(sourceBookId)
-			const sourceEntitlements = bookOf(entitlement, sourceBookId)
 			const capacity = await client.readContract({ ...target(), functionName: 'requiredForkCash', args: [sourceBookId] })
 			const created: bigint[] = []
 			for (let index = 0; index < children; index++) {
 				const cash = random.pick([0n, capacity, random.big(capacity), capacity / 2n])
-				const extra = source.units === 0n ? 0n : random.pick([0n, 0n, 1n, 3n, 10n ** 6n, 10n ** 18n + random.big(10n ** 18n), 7n * 10n ** 24n + random.big(10n ** 20n), (1n << 127n) - source.recovery - 1n])
-				const recovery = source.recovery + extra
-				note(`child of b${sourceBookId}: cash ${cash}/${source.units} recovery ${recovery} (source ${source.recovery})`)
-				await createChildBookWithSourceFees(client, address, sourceBookId, cash, recovery).catch(error => fail(`createChildBook reverted: ${String(error)}`))
-				const childId = await client.readContract({ ...target(), functionName: 'lastBookId' })
-				created.push(childId)
-				const childEntitlements = new Map<bigint, Fraction>()
-				for (const questionId of QUESTIONS) {
-					const state = await questionState(sourceBookId, questionId)
-					if (state.frozenBookId !== 0n || state.supply === 0n) continue
-					const inherited = sourceEntitlements.get(questionId) ?? fraction(0n)
-					childEntitlements.set(questionId, add(inherited, fraction(extra * state.units, source.units === 0n ? 1n : source.units)))
-				}
-				entitlement.set(childId, childEntitlements)
-				roundings.set(childId, BigInt(QUESTIONS.length))
-				const child = await bookState(childId)
-				let total = fraction(0n)
-				for (const value of childEntitlements.values()) total = add(total, value)
-				if (ceil(total) > child.recovery + BigInt(QUESTIONS.length) + (roundings.get(sourceBookId) ?? 0n)) fail(`child b${childId} entitlements ${total.n}/${total.d} exceed custody ${child.recovery}`)
+				// Former recovery REP draws, still consumed so each seed keeps its operation stream.
+				if (source.units !== 0n) random.pick([0n, 0n, 1n, 3n, 10n ** 6n, random.big(10n ** 18n), random.big(10n ** 20n), 0n])
+				note(`child of b${sourceBookId}: cash ${cash}/${source.units}`)
+				await createChildBookWithSourceFees(client, address, sourceBookId, cash).catch(error => fail(`createChildBook reverted: ${String(error)}`))
+				created.push(await client.readContract({ ...target(), functionName: 'lastBookId' }))
 			}
 			return created
 		}
@@ -224,10 +169,7 @@ describe('audit: settlement book recovery REP property test', () => {
 			}
 			if (sealedBooks.has(bookId)) return
 			const end = await bookState(bookId)
-			const allowance = (roundings.get(bookId) ?? 0n) + 8n
 			if (end.units !== 0n || end.cash !== 0n) fail(`b${bookId} not drained: cash ${end.cash} units ${end.units}`)
-			// Live custody must be fully paid; only frozen books may retain dust.
-			if (end.recovery > allowance) fail(`b${bookId} stranded live recovery REP ${end.recovery}`)
 		}
 
 		for (let index = 0; index < 6; index++) await tryMint(1n)
@@ -246,17 +188,16 @@ describe('audit: settlement book recovery REP property test', () => {
 			await operate(bookId, 8)
 		}
 		for (const bookId of [1n, ...children, ...grandchildren]) await drain(bookId)
-		// Frozen claims: total frozen recovery left must be dust only.
+		// Frozen claims: every frozen book is fully paid out.
 		const frozenCount = await client.readContract({ ...target(), functionName: 'lastFrozenBookId' })
 		for (let id = 1n; id <= frozenCount; id++) {
 			const frozen = await client.readContract({ ...target(), functionName: 'frozenBooks', args: [id] })
 			if (frozen[1] !== 0n) fail(`frozen book ${id} retains units ${frozen[1]}`)
-			if (frozen[3] > 64n) fail(`frozen book ${id} strands recovery REP ${frozen[3]}`)
 			if (frozen[0] !== 0n) fail(`frozen book ${id} strands cash ${frozen[0]}`)
 		}
 	}
 
-	test('random lifecycles never revert a valid redemption or move REP between questions', async () => {
+	test('random lifecycles never revert a valid redemption or strand frozen cash', async () => {
 		await getAnvilWindowEthereum().advanceTime(5_000_000n)
 		const independentSeedBlock = await client.getBlockNumber()
 		let baseline = await getAnvilWindowEthereum().anvilSnapshot()

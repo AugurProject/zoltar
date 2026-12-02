@@ -8,7 +8,6 @@ import {
 	statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
 	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
 	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
-	statoblast_SecurityPoolResolutionPremiumBook_SecurityPoolResolutionPremiumBook as premiumArtifact,
 	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
 } from '../types/contractArtifact'
 import { DAY } from '../testSupport/simulator/utils/constants'
@@ -37,7 +36,6 @@ describe('audit: fee conservation at the fork instant', () => {
 		const capital = { abi: capitalArtifact.abi, address: fixture.capitalLedger }
 		const book = { abi: bookArtifact.abi, address: await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'ledger' }) }
 		const coordinator = { abi: coordinatorArtifact.abi, address: await owner.readContract({ ...p, functionName: 'forkController' }) }
-		const premiumBook = { abi: premiumArtifact.abi, address: await owner.readContract({ abi: servicesArtifact.abi, address: services, functionName: 'premiumLedger' }) }
 		const cash = (holder: Address) => getERC20Balance(owner, collateral, holder)
 		const validUntil = BigInt(await owner.readContract({ ...capital, functionName: 'priceValidUntil' }))
 		const now = await base.mockWindow.getTime()
@@ -54,7 +52,6 @@ describe('audit: fee conservation at the fork instant', () => {
 		const totals = await owner.readContract({ ...book, functionName: 'totals', args: [bookId] })
 		const fork = await owner.readContract({ ...coordinator, functionName: 'forks', args: [base.genesisUniverse] })
 		const after = { engine: await cash(engine), services: await cash(services), securityPool: await cash(fixture.securityPool), coordinator: await cash(coordinator.address) }
-		const premiumTotal = await owner.readContract({ ...premiumBook, functionName: 'totalCash' })
 		const streams = { abi: streamsArtifact.abi, address: await owner.readContract({ ...capital, functionName: 'feeStreams' }) }
 		// Sealing strands nothing in the security pool or the coordinator.
 		expect(after.securityPool).toBe(0n)
@@ -69,7 +66,7 @@ describe('audit: fee conservation at the fork instant', () => {
 		// the settlement portion of that income has not moved into services yet.
 		const pendingCapitalCash = await owner.readContract({ abi: servicesArtifact.abi, address: services, functionName: 'pendingCapitalCash', args: [fixture.capitalLedger] })
 		const pendingBurnCash = await owner.readContract({ abi: servicesArtifact.abi, address: services, functionName: 'pendingBurnCash', args: [base.genesisUniverse] })
-		expect(after.services).toBe(premiumTotal + pendingCapitalCash + pendingBurnCash - pendingSettlementFees)
+		expect(after.services).toBe(pendingCapitalCash + pendingBurnCash - pendingSettlementFees)
 		// A later payout drains assigned fee escrow without consuming sealed trader cash.
 		await base.mockWindow.advanceTime(30n * DAY)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...capital, functionName: 'claimEarnings', args: [owner.account.address] }))

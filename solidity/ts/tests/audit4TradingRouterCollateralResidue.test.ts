@@ -98,7 +98,7 @@ describe('audit4: router keeps no wrapped collateral or services allowance', () 
 			await expectEmptyRouter()
 
 			const exitAmount = quote.result.completeSetShares / 3n
-			const exitData = encodeReceiveRequest([3, 0, native.questionLedger, pair, 1, exitAmount, quote.result.totalLongShares, 0n, account, account, deadline, 0n])
+			const exitData = encodeReceiveRequest([3, 0, native.questionLedger, pair, 1, exitAmount, quote.result.totalLongShares, 0n, account, account, deadline])
 			await writeContractAndWait(owner, () => owner.writeContract({ abi: sharesArtifact.abi, address: native.shareToken, functionName: 'safeBatchTransferFrom', args: [account, router, [ids[0], ids[1]], [exitAmount, quote.result.totalLongShares], exitData] }))
 			await expectEmptyRouter()
 		}
@@ -108,7 +108,7 @@ describe('audit4: router keeps no wrapped collateral or services allowance', () 
 // Audit pass 4: the pair cannot call ShareToken.migrate, so LP claims on a forked universe survive only if
 // withdrawn source shares stay transferable out of the pair and migratable by the LP afterwards.
 describe('audit4: LP claims survive a universe fork', () => {
-	const securityPool = useSecurityPoolFixture({ purchaseFeeBps: 0n, annualFeeBps: 0n, minimumPurchaseFeeAttoEth: 0n })
+	const securityPool = useSecurityPoolFixture({ annualFeeBps: 0n, minimumPurchaseFeeAttoEth: 0n })
 	const fixture = securityPool.base
 
 	test('an LP withdraws source shares after the fork and materializes them in a child universe', async () => {

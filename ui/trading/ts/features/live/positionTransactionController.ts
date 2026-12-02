@@ -1,6 +1,5 @@
 import { withReadTimeout } from '@zoltar/ui-core-shared/lib/promise.js'
 import { formatCollateralAmount } from '../../protocol/collateral.js'
-import { formatTrimmedUnits } from '@zoltar/ui-core-shared/lib/formatters.js'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import type { DeploymentConfiguration } from '../../protocol/config.js'
 import type { LiveMarket } from '../../protocol/live.js'
@@ -25,14 +24,14 @@ function priceMovedDetail(estimate: TradeEstimate, authoritativeLongShares: bigi
 
 /**
  * The wallet is held to the bounds the ticket displayed, not to fresh slippage around the chain's price: the
- * minimum received (collateral and any recovery REP) and the most shares sold are the estimate's, which the chain result
+ * minimum received and the most shares sold are the estimate's, which the chain result
  * already satisfies.
  */
 function withApprovedBounds(quote: Quote, estimate: TradeEstimate): Quote {
 	if (quote.kind === 'entry' && estimate.kind === 'entry') return { ...quote, value: { ...quote.value, minimumLongShares: estimate.minimumLongShares } }
 	if (quote.kind === 'exit' && estimate.kind === 'exit') {
 		const maximumLongShares = estimate.maximumLongShares < quote.value.longBalance ? estimate.maximumLongShares : quote.value.longBalance
-		return { ...quote, value: { ...quote.value, maximumLongShares, minimumEth: estimate.minimumAttoEth, minimumAttoRep: estimate.minimumAttoRep } }
+		return { ...quote, value: { ...quote.value, maximumLongShares, minimumEth: estimate.minimumAttoEth } }
 	}
 	return quote
 }
@@ -86,14 +85,9 @@ export function createPositionTransactionController({
 					estimate.kind === 'entry'
 						? { ...quoteContext, kind: 'entry', value: await withReadTimeout(services.simulateEntry(walletClient, configuration, market, account, side, estimate.payAttoEth, validityMinutes, slippageBps)) }
 						: { ...quoteContext, kind: 'exit', value: await withReadTimeout(services.simulateExit(walletClient, configuration, market, account, side, estimate.quote.completeSetShares, validityMinutes, slippageBps)) }
-				if (authoritativeQuoteMoved(estimate, quote.value.result.totalLongShares, quote.kind === 'exit' ? quote.value.result.ethOut : undefined, quote.kind === 'exit' ? quote.value.expectedAttoRep : undefined)) {
+				if (authoritativeQuoteMoved(estimate, quote.value.result.totalLongShares, quote.kind === 'exit' ? quote.value.result.ethOut : undefined)) {
 					let detail = priceMovedDetail(estimate, quote.value.result.totalLongShares, quote.value.market)
-					if (estimate.kind === 'exit' && quote.kind === 'exit') {
-						const proceeds = []
-						if (quote.value.result.ethOut < estimate.minimumAttoEth) proceeds.push(formatCollateralAmount(quote.value.result.ethOut, market, 18))
-						if (quote.value.expectedAttoRep < estimate.minimumAttoRep) proceeds.push(`${formatTrimmedUnits(quote.value.expectedAttoRep, 18, 18)} REP`)
-						if (proceeds.length > 0) detail = ticketCopy.formatRequotedReceive(proceeds.join(' and '))
-					}
+					if (estimate.kind === 'exit' && quote.kind === 'exit' && quote.value.result.ethOut < estimate.minimumAttoEth) detail = ticketCopy.formatRequotedReceive(formatCollateralAmount(quote.value.result.ethOut, market, 18))
 					// Reload the reserves before the ticket unlocks, so the estimate on screen shows the price the chain now quotes
 					// and pressing again cannot reuse the old one. A refresh that failed, timed out, or was held or superseded left the
 					// old estimate on screen, so the notice says the estimate could not be updated instead of asking for a review.

@@ -222,7 +222,7 @@ describe('audit fuzz: uniform price auction engine versus a brute-force model', 
 		earlyRefund: encodeFunctionData({ abi: engineArtifact.abi, functionName: 'earlyRefundAttoEth', args: [0n] }).slice(0, 10),
 		previewBid: encodeFunctionData({ abi: engineArtifact.abi, functionName: 'previewBid', args: [0n] }).slice(0, 10),
 		next: encodeFunctionData({ abi: engineArtifact.abi, functionName: 'nextUnmaterializedBid', args: [0n] }).slice(0, 10),
-		fees: encodeFunctionData({ abi: engineArtifact.abi, functionName: 'previewBidFees', args: [0n, 0n, 0n] }).slice(0, 10),
+		fees: encodeFunctionData({ abi: engineArtifact.abi, functionName: 'previewBidFees', args: [0n, 0n] }).slice(0, 10),
 	}
 	const withWords = (prefix: string, ...values: bigint[]): Hex => `0x${prefix.slice(2)}${values.map(value => value.toString(16).padStart(64, '0')).join('')}`
 	const engineCall = {
@@ -230,7 +230,7 @@ describe('audit fuzz: uniform price auction engine versus a brute-force model', 
 		earlyRefund: (id: bigint) => withWords(selector.earlyRefund, id),
 		previewBid: (id: bigint) => withWords(selector.previewBid, id),
 		next: (id: bigint) => withWords(selector.next, id),
-		fees: (id: bigint, eth: bigint, rep: bigint) => withWords(selector.fees, id, eth, rep),
+		fees: (id: bigint, eth: bigint) => withWords(selector.fees, id, eth),
 	}
 
 	type Engine = { address: Address; config: Config; bids: ModelBid[]; everRefundable: Set<bigint>; settledEarly: Set<bigint>; refunded: Map<Address, bigint>; floors: bigint[] }
@@ -409,15 +409,9 @@ describe('audit fuzz: uniform price auction engine versus a brute-force model', 
 		// Random interleaving of refunds and fee detachment.
 		const winners = order.filter(bid => (fills.get(bid.id) ?? 0n) > 0n)
 		const entitlementEth = new Map<bigint, Fraction>()
-		const entitlementRep = new Map<bigint, Fraction>()
-		for (const bid of winners) {
-			entitlementEth.set(bid.id, fraction(0n, 1n))
-			entitlementRep.set(bid.id, fraction(0n, 1n))
-		}
+		for (const bid of winners) entitlementEth.set(bid.id, fraction(0n, 1n))
 		let addedEthTotal = 0n
-		let addedRepTotal = 0n
 		let paidEth = 0n
-		let paidRep = 0n
 		const depth = Math.ceil(Math.log2(bids.length + 1)) + 2
 		const amount = () => pick([0n, 0n, 1n, BigInt(below(50)), BigInt(below(1_000_000)), BigInt(Math.floor(random() * 2 ** 50)) * 10n ** BigInt(below(18))])
 		type Step = { kind: 'settle'; bid: ModelBid } | { kind: 'fees'; bid: ModelBid }
@@ -434,24 +428,20 @@ describe('audit fuzz: uniform price auction engine versus a brute-force model', 
 			const remaining = winners.filter(bid => !removed.has(bid.id))
 			const results = await batch(
 				engine.address,
-				bids.map(bid => engineCall.fees(bid.id, 0n, 0n)),
+				bids.map(bid => engineCall.fees(bid.id, 0n)),
 			)
 			let eth = 0n
-			let rep = 0n
 			bids.forEach((bid, index) => {
 				const outcome = results[index]
 				if (outcome === undefined || !outcome.success) throw new Error(`previewBidFees(${bid.id}) reverted: ${context}`)
-				const feeWords = wordsOf(outcome.returnData, 2)
-				const ownedEth = wordAt(feeWords, 0)
-				const ownedRep = wordAt(feeWords, 1)
-				if (!remaining.includes(bid) && (ownedEth !== 0n || ownedRep !== 0n)) throw new Error(`previewBidFees(${bid.id}) is nonzero for a loser or detached winner: ${context}`)
+				const ownedEth = wordAt(wordsOf(outcome.returnData, 1), 0)
+				if (!remaining.includes(bid) && ownedEth !== 0n) throw new Error(`previewBidFees(${bid.id}) is nonzero for a loser or detached winner: ${context}`)
 				eth += ownedEth
-				rep += ownedRep
 			})
-			return { eth, rep }
+			return eth
 		}
 		const initial = await pendingSum()
-		if (initial.eth !== 0n || initial.rep !== 0n) throw new Error(`initial fee ownership ${initial.rep} != zero: ${context}`)
+		if (initial !== 0n) throw new Error(`initial fee ownership ${initial} != zero: ${context}`)
 		for (const step of steps) {
 			if (step.kind === 'settle') {
 				const owed = (step.bid.lots - (fills.get(step.bid.id) ?? 0n)) * config.lot
@@ -463,37 +453,29 @@ describe('audit fuzz: uniform price auction engine versus a brute-force model', 
 				}
 			} else {
 				const eth = amount()
-				const rep = amount()
 				const remaining = winners.filter(bid => !removed.has(bid.id))
 				const weight = remaining.reduce((sum, bid) => sum + (fills.get(bid.id) ?? 0n), 0n)
 				for (const bid of remaining) {
 					const share = fills.get(bid.id) ?? 0n
 					entitlementEth.set(bid.id, addFractions(entitlementEth.get(bid.id) ?? fraction(0n, 1n), fraction(eth * share, weight)))
-					entitlementRep.set(bid.id, addFractions(entitlementRep.get(bid.id) ?? fraction(0n, 1n), fraction(rep * share, weight)))
 				}
 				addedEthTotal += eth
-				addedRepTotal += rep
-				const preview = await client.readContract({ abi: engineArtifact.abi, address: engine.address, functionName: 'previewBidFees', args: [step.bid.id, eth, rep] })
-				const { result } = await client.simulateContract({ account: controller, abi: engineArtifact.abi, address: engine.address, functionName: 'allocateAndRemoveFees', args: [step.bid.id, eth, rep] })
-				if (preview[0] !== result[0] || preview[1] !== result[1]) throw new Error(`previewBidFees ${preview} != allocateAndRemoveFees ${result} for bid ${step.bid.id}: ${context}`)
-				await send(engine.address, encodeFunctionData({ abi: engineArtifact.abi, functionName: 'allocateAndRemoveFees', args: [step.bid.id, eth, rep] }))
+				const preview = await client.readContract({ abi: engineArtifact.abi, address: engine.address, functionName: 'previewBidFees', args: [step.bid.id, eth] })
+				const { result } = await client.simulateContract({ account: controller, abi: engineArtifact.abi, address: engine.address, functionName: 'allocateAndRemoveFees', args: [step.bid.id, eth] })
+				if (preview !== result) throw new Error(`previewBidFees ${preview} != allocateAndRemoveFees ${result} for bid ${step.bid.id}: ${context}`)
+				await send(engine.address, encodeFunctionData({ abi: engineArtifact.abi, functionName: 'allocateAndRemoveFees', args: [step.bid.id, eth] }))
 				removed.add(step.bid.id)
-				paidEth += result[0]
-				paidRep += result[1]
-				for (const [paid, entitlement] of [
-					[result[0], entitlementEth.get(step.bid.id)],
-					[result[1], entitlementRep.get(step.bid.id)],
-				] as const) {
-					if (entitlement === undefined) throw new Error('Entitlement missing')
-					const deviation = absoluteFraction(addFractions(fraction(paid, 1n), { numerator: -entitlement.numerator, denominator: entitlement.denominator }))
-					if (greater(deviation, fraction(BigInt(depth * winners.length), 1n))) throw new Error(`fee share of bid ${step.bid.id} is ${paid}, model ${fractionText(entitlement)}: ${context}`)
-				}
+				paidEth += result
+				const entitlement = entitlementEth.get(step.bid.id)
+				if (entitlement === undefined) throw new Error('Entitlement missing')
+				const deviation = absoluteFraction(addFractions(fraction(result, 1n), { numerator: -entitlement.numerator, denominator: entitlement.denominator }))
+				if (greater(deviation, fraction(BigInt(depth * winners.length), 1n))) throw new Error(`fee share of bid ${step.bid.id} is ${result}, model ${fractionText(entitlement)}: ${context}`)
 				const pending = await pendingSum()
-				if (paidEth + pending.eth !== addedEthTotal || paidRep + pending.rep !== addedRepTotal) throw new Error(`fee conservation broken after removing ${step.bid.id}: paid ${paidEth}/${paidRep} + pending ${pending.eth}/${pending.rep} != added ${addedEthTotal}/${addedRepTotal}: ${context}`)
+				if (paidEth + pending !== addedEthTotal) throw new Error(`fee conservation broken after removing ${step.bid.id}: paid ${paidEth} + pending ${pending} != added ${addedEthTotal}: ${context}`)
 				await checkCursors()
 			}
 		}
-		if (paidEth !== addedEthTotal || paidRep !== addedRepTotal) throw new Error(`fees left behind after the last removal: ${context}`)
+		if (paidEth !== addedEthTotal) throw new Error(`fees left behind after the last removal: ${context}`)
 		// Refunds equal each bidder's unfilled lots; everything leaves the engine.
 		const bidders = [...new Set(bids.map(bid => bid.bidder))]
 		for (const bidder of bidders) {
@@ -680,26 +662,23 @@ describe('audit fuzz: uniform price auction engine versus a brute-force model', 
 			if (filledLots > 0n) winners.push(bid.id)
 		}
 		expect(winners.length).toBe(4)
-		const cash = 17n,
-			rep = 23n
-		const preview = (id: bigint, c: bigint, r: bigint) => client.readContract({ ...target, functionName: 'previewBidFees', args: [id, c, r] })
-		const planned = new Map(await Promise.all(winners.map(async id => [id, await preview(id, cash, rep)] as const)))
+		const cash = 17n
+		const preview = (id: bigint, c: bigint) => client.readContract({ ...target, functionName: 'previewBidFees', args: [id, c] })
+		const planned = new Map(await Promise.all(winners.map(async id => [id, await preview(id, cash)] as const)))
 		for (const first of winners) {
 			const saved = await snapshot()
 			const order = [first, ...winners.filter(id => id !== first).reverse()]
-			let totalCash = 0n,
-				totalRep = 0n
+			let totalCash = 0n
 			for (const [index, id] of order.entries()) {
-				const args = [id, index === 0 ? cash : 0n, index === 0 ? rep : 0n] as const
+				const args = [id, index === 0 ? cash : 0n] as const
 				const { result } = await client.simulateContract({ ...target, functionName: 'allocateAndRemoveFees', args, account: controller })
 				const expected = planned.get(id)
-				if (!expected) throw new Error('Missing fee entitlement for winning bid')
-				expect(result).toEqual(expected)
+				if (expected === undefined) throw new Error('Missing fee entitlement for winning bid')
+				expect(result).toBe(expected)
 				await send(engine.address, encodeFunctionData({ ...target, functionName: 'allocateAndRemoveFees', args }))
-				totalCash += result[0]
-				totalRep += result[1]
+				totalCash += result
 			}
-			expect([totalCash, totalRep]).toEqual([cash, rep])
+			expect(totalCash).toBe(cash)
 			await revert(saved)
 		}
 	})

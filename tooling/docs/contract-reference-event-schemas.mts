@@ -111,4 +111,4 @@ export const assemblyEventEmissions: Array<{ dataArguments: string; indexedArgum
 		sourcePath: 'solidity/contracts/statoblast/EscalationGameCarry.sol',
 	},
 ]
-export const referencedEventAbiFingerprint = '19c2621340395708ec2a76ef18f2a9bd5d7df8b8c4eb5e31af988042c341115e'
+export const referencedEventAbiFingerprint = '35d1591a1526f6e0c705d40f1ff3e0d62cfd9cde3d645cd5b9a4aa9fb7ef3974'

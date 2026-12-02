@@ -254,10 +254,7 @@ export async function discoverPools({
 				: ([emptyDirectEscalationDepositQuote(), emptyDirectEscalationDepositQuote(), emptyDirectEscalationDepositQuote()] satisfies PoolSnapshot['directEscalationDepositQuotes'])
 		const pendingReportSettled = pendingReportId === 0n ? false : (await client.readContract({ abi: abis.openOracleAbi, address: deployments.openOracle, args: [pendingReportId], blockNumber, functionName: 'storedGame' })).settlementTimestamp !== 0n
 		const forkQuestion = questionById.get(universe.forkQuestionId)
-		const [projectedSettlementCollateral, projectedSettlementRecovery] = await Promise.all([
-			client.readContract({ abi: abis.questionLedgerAbi, address, args: [shareTokenSupply], blockNumber, functionName: 'attoSharesToAttoEth' }),
-			client.readContract({ abi: abis.questionLedgerAbi, address, args: [shareTokenSupply], blockNumber, functionName: 'attoSharesToAttoRep' }),
-		])
+		const projectedSettlementCollateral = await client.readContract({ abi: abis.questionLedgerAbi, address, args: [shareTokenSupply], blockNumber, functionName: 'attoSharesToAttoEth' })
 		let ownQuestionForkReady = false
 		let ownQuestionForkSpender = zeroAddress
 		let ownQuestionForkShortfallAttoRep = 0n
@@ -310,7 +307,6 @@ export async function discoverPools({
 			questionOutcome: bigintToSafeNumber(questionOutcome),
 			repToken: getAddress(repToken),
 			projectedSettlementCollateralAttoEth: projectedSettlementCollateral.toString(),
-			projectedSettlementRecoveryAttoRep: projectedSettlementRecovery.toString(),
 			settlementCollateralAttoEth: settlementCollateral.toString(),
 			shareTokenSupplyAttoShares: shareTokenSupply.toString(),
 			escalationRepBalanceAttoRep: escalationRepBalanceAttoRep.toString(),

@@ -7,7 +7,7 @@ import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { EscalationGameStorage } from './EscalationGameStorage.sol';
 import { EscalationGameProofVerifier } from './EscalationGameProofVerifier.sol';
 import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
-import { ISecurityPoolReporterHost } from './interfaces/ISecurityPoolReporterLedger.sol';
+import { ISecurityPoolReporterHost, ISecurityPoolReporterLedger } from './interfaces/ISecurityPoolReporterLedger.sol';
 import { IQuestionLedger, SystemState } from './interfaces/IQuestionLedger.sol';
 import { IEscalationGameEvents } from './interfaces/IEscalationGame.sol';
 import { IEscalationGameDepositContext } from './interfaces/IEscalationGameDelegateContexts.sol';
@@ -45,22 +45,26 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		require(!forkContinuation && nonDecisionState == NonDecisionState.None, 'Not ordinary settlement');
 		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
 		address poolAddress = game.questionLedger();
+		ISecurityPoolReporterLedger custody;
 		if (!ordinarySettlementInitialized) {
 			BinaryOutcomes.BinaryOutcome outcome = game.getFinalQuestionResolution();
 			require(outcome != BinaryOutcomes.BinaryOutcome.None, 'Question not final');
 			uint256 winningPrincipal = outcomeState[uint8(outcome)].balanceAttoRep;
 			(uint256 payout, uint256 burn) = verifier.computeOrdinaryWinningWithdrawal(winningPrincipal, winningPrincipal, game.getBindingCapitalAttoRep(), winningPrincipal, settlementForkThresholdAttoRep, nonDecisionThresholdAttoRep);
 			ordinaryWinningReserveAttoRep = payout + burn;
-			require(EscalationGameRepCustody.balance(poolAddress) >= ordinaryWinningReserveAttoRep, 'Winner reserve underfunded');
+			custody = EscalationGameRepCustody.ledger(poolAddress);
+			require(EscalationGameRepCustody.balance(custody) >= ordinaryWinningReserveAttoRep, 'Winner reserve underfunded');
 			ordinarySettlementOutcome = outcome;
 			ordinarySettlementInitialized = true;
 			totalDisputeStakedAttoRep = winningPrincipal;
 			emit OrdinarySettlementInitialized(outcome, winningPrincipal, ordinaryWinningReserveAttoRep);
 		}
 		if (!releaseSurplus) return 0;
-		uint256 amount = EscalationGameRepCustody.balance(poolAddress) - ordinaryWinningReserveAttoRep;
+		if (address(custody) == address(0)) custody = EscalationGameRepCustody.ledger(poolAddress);
+		uint256 amount = EscalationGameRepCustody.balance(custody) - ordinaryWinningReserveAttoRep;
 		if (amount == 0) return 0;
-		_burnReporterRep(poolAddress, amount);
+		EscalationGameRepCustody.transfer(custody, poolAddress, amount);
+		IQuestionLedger(poolAddress).burnEscalationWinnerHaircut(amount);
 		emit OrdinaryResidualRepBurned(amount);
 		return amount;
 	}
@@ -183,14 +187,19 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		// Every caller previews this exact deposit earlier in the same call, which enforces the open
 		// game, its start bond, the room left and the tie trim. Indexing outcomeState panics for None.
 		require(outcomeState[uint8(outcome)].balanceAttoRep < nonDecisionThresholdAttoRep, 'Outcome full');
+		uint256 minimumBefore = _minimumOutcomeBalance();
 		parentDepositIndex = _appendDeposit(depositor, outcome, amountAttoRep, expectedCumulativeRepAmountAttoRep);
-		// Every accepted deposit records the threshold settlement scales by; deposits require an unforked universe.
-		settlementForkThresholdAttoRep = IQuestionLedger(poolAddress).zoltar().getForkThresholdAttoRep(universeId);
 		address authority = EscalationGameRepCustody.securityPool(poolAddress);
 		uint48 finalAfter = EscalationGameRepCustody.normalizeFinalAfter(_reporterFinalAfter());
+		// Continuations register before resuming. Ordinary games register on their first local deposit.
+		if (!forkContinuation && nextNodeId == 2)
+			ISecurityPoolReporterHost(authority).registerReporterGame(address(this));
 		EscalationGameRepCustody.receiveDeposit(authority, poolAddress, token, amountAttoRep, finalAfter);
-		// No token transfer or surplus callback runs until the new principal is credited.
-		_accrueOrdinarySurplus(poolAddress);
+		// No token transfer or surplus burn runs until the new principal is credited.
+		_accrueOrdinarySurplus(poolAddress, minimumBefore);
+		// Every accepted deposit records the threshold settlement scales by, after the surplus burn
+		// has lowered the universe supply it derives from; deposits require an unforked universe.
+		settlementForkThresholdAttoRep = IQuestionLedger(poolAddress).zoltar().getForkThresholdAttoRep(universeId);
 		ISecurityPoolReporterHost(authority).onQuestionFinalityChanged(finalAfter);
 		IQuestionLedger(poolAddress).refreshSecurityPoolFees();
 	}
@@ -243,17 +252,23 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		}
 	}
 
-	function _accrueOrdinarySurplus(address poolAddress) private {
+	/// @dev The minimum outcome balance is lost whichever outcome wins, so ordinary games burn it as it
+	/// grows (#1824). Ordinary balances only rise, each deposit raises one outcome and every deposit runs
+	/// this burn, so the minimum before the deposit is exactly what earlier deposits already burned.
+	function _accrueOrdinarySurplus(address poolAddress, uint256 minimumBefore) private {
 		if (forkContinuation) return;
-		uint256 minimumBalance = outcomeState[0].balanceAttoRep;
+		uint256 minimumBalance = _minimumOutcomeBalance();
+		uint256 amount = minimumBalance - minimumBefore;
+		if (amount == 0) return;
+		EscalationGameRepCustody.transfer(poolAddress, poolAddress, amount);
+		IQuestionLedger(poolAddress).burnEscalationWinnerHaircut(amount);
+		emit EscalationSurplusBurned(amount, minimumBalance);
+	}
+
+	function _minimumOutcomeBalance() private view returns (uint256 minimumBalance) {
+		minimumBalance = outcomeState[0].balanceAttoRep;
 		if (outcomeState[1].balanceAttoRep < minimumBalance) minimumBalance = outcomeState[1].balanceAttoRep;
 		if (outcomeState[2].balanceAttoRep < minimumBalance) minimumBalance = outcomeState[2].balanceAttoRep;
-		uint256 amount = minimumBalance - creditedSurplusAttoRep;
-		if (amount == 0) return;
-		creditedSurplusAttoRep = minimumBalance;
-		EscalationGameRepCustody.transfer(poolAddress, poolAddress, amount);
-		IQuestionLedger(poolAddress).creditEscalationSurplus(amount);
-		emit EscalationSurplusAccrued(amount, minimumBalance);
 	}
 
 	function _appendCarryLeaf(OutcomeState storage state, uint256 nodeId) private {
@@ -314,12 +329,13 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		address poolAddress = IEscalationGameDepositContext(address(this)).questionLedger();
 		// Losing local principal may already be settled while its tokens still fund
 		// this reward. Check actual expenditure against tokens, not logical escrow.
-		require(EscalationGameRepCustody.balance(poolAddress) >= backingConsumed, 'Escrow low');
+		ISecurityPoolReporterLedger custody = EscalationGameRepCustody.ledger(poolAddress);
+		require(EscalationGameRepCustody.balance(custody) >= backingConsumed, 'Escrow low');
 		uint256 inheritedBackingConsumed =
 			backingConsumed < forkCarryDisputeStakedAttoRep ? backingConsumed : forkCarryDisputeStakedAttoRep;
 		forkCarryDisputeStakedAttoRep -= inheritedBackingConsumed;
 		totalDisputeStakedAttoRep -= inheritedBackingConsumed;
-		EscalationGameRepCustody.transfer(poolAddress, bundleId, amountAttoRep);
+		EscalationGameRepCustody.transfer(custody, bundleId, amountAttoRep);
 	}
 
 	function _reporterFinalAfter() private view returns (uint48) {

@@ -478,7 +478,6 @@ interface RefundBackfillOverrides {
 	auctionRefundAttoEth?: bigint
 	auctionOpened?: boolean
 	auctionOpeningError?: Error
-	recoveryAttoRep?: bigint
 	purchaseShares?: bigint
 	sharedExposure?: bigint
 	auctionFinalized?: boolean
@@ -562,16 +561,14 @@ function refundBackfillClient(_walletVaultRegistered = false, overrides: RefundB
 				case 'engine':
 					return address(24)
 				case 'ownerAccount':
-					return [0n, 0n, 0n, 10000n, 0n]
+					return [0n, 0n, 10000n, 0n]
 				case 'ownerCollateral':
 				case 'totals':
 					return [0n, 0n, 0n]
 				case 'bids':
 					return [address(1), false, false, 1n, 100n]
 				case 'purchaseQuote':
-					return [0n, 0n]
-				case 'attoSharesToAttoRep':
-					return overrides.recoveryAttoRep ?? 0n
+					return 0n
 				case 'attoSharesToAttoEth':
 					return parameters.args?.[0]
 				case 'attoEthToAttoShares':
@@ -604,11 +601,11 @@ function refundBackfillClient(_walletVaultRegistered = false, overrides: RefundB
 				case 'maximumAdmissibleBidAttoRepPerLot':
 					return 1000n
 				case 'originUniverseId':
-				case 'purchaseFeeBps':
 				case 'annualFeeBps':
 				case 'minimumPurchaseFeeAttoEth':
 				case 'minimumCommitmentAttoEth':
-				case 'rewardVestingSeconds':
+				case 'purchaseFeePeriod':
+				case 'resolutionFeePeriod':
 				case 'demandAttoEth':
 				case 'totalFreeAttoRep':
 				case 'getForkChoiceDeadline':
@@ -1570,12 +1567,6 @@ test('auction discovery distinguishes a successful opening from a provider failu
 	expect(snapshot.auctions[0]?.openingExpectedSuccess).toBe(true)
 	const failed = refundBackfillClient(false, { auctionOpened: false, auctionOpeningError: new Error('Read provider unavailable') })
 	await expect(discoverEcosystemSnapshot({ anchorBlockNumber: 10n, client: failed.client, deployments: snapshotFixture().deployments, wallet: undefined })).rejects.toThrow('Read provider unavailable')
-})
-
-test('discovery samples recovery REP redemption alongside the live collateral quote', async () => {
-	const fake = refundBackfillClient(false, { recoveryAttoRep: 250n })
-	const snapshot = await discoverEcosystemSnapshot({ anchorBlockNumber: 10n, client: fake.client, deployments: snapshotFixture().deployments, wallet: undefined })
-	expect(snapshot.pools[0]?.projectedSettlementRecoveryAttoRep).toBe('250')
 })
 
 test('#1506: purchase discovery uses additional capacity without subtracting existing question cash', async () => {

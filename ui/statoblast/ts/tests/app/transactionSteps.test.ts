@@ -890,8 +890,7 @@ function setupMintReview(alwaysReview: boolean) {
 			if (request.functionName === 'services') return account
 			if (request.functionName === 'balanceOf') return (balanceReads++ === 0 ? 100n : 90n) * 10n ** 18n
 			if (request.functionName === 'allowance') return 10n ** 20n
-			if (request.functionName === 'purchaseQuote') return [0n, 0n]
-			if (request.functionName === 'quoteMintRecoveryRep') return 0n
+			if (request.functionName === 'purchaseQuote') return 0n
 			if (request.functionName === 'availableMintCapacity' || request.functionName === 'attoEthToAttoShares') return 10n ** 18n
 			if (request.functionName === 'questionData') return account
 			if (request.functionName === 'questionId') return 1n
@@ -1234,11 +1233,10 @@ test.each(['writeContract', 'sendTransaction'] as const)('%s sends the exact ref
 	expect(sendTransaction).toHaveBeenCalledWith(expect.objectContaining({ to: account, data: refreshed, gas: 50_000n }))
 })
 
-test.each(['complete sets', 'winning shares'] as const)('aged %s review accepts falling collateral and recovery REP estimates', async operation => {
+test.each(['complete sets', 'winning shares'] as const)('aged %s review accepts falling collateral estimates', async operation => {
 	const unit = 10n ** 18n
 	const { client, receipt, sendTransaction } = setup()
 	let cash = unit
-	let recovery = 2n * unit
 	const now = spyOn(performance, 'now').mockReturnValue(0)
 	const createNativeClient = () =>
 		createReviewedClient(
@@ -1249,8 +1247,8 @@ test.each(['complete sets', 'winning shares'] as const)('aged %s review accepts 
 				estimateGas: async () => 100_000n,
 				getBlock: async () => ({ ...createBlockWithTimestamp(1n), number: 1n }),
 				multicall: createMulticallStub(({ contracts }) => {
-					expect(contracts.map(contract => contract.functionName)).toEqual(['refreshSecurityPoolFees', 'attoSharesToAttoEth', 'attoSharesToAttoRep'])
-					return [undefined, cash, recovery]
+					expect(contracts.map(contract => contract.functionName)).toEqual(['refreshSecurityPoolFees', 'attoSharesToAttoEth'])
+					return [undefined, cash]
 				}),
 				readContract: createReadContractStub(request => {
 					if (request.functionName === 'collateralToken') return getActiveNetworkProfile().wethAddress
@@ -1289,11 +1287,12 @@ test.each(['complete sets', 'winning shares'] as const)('aged %s review accepts 
 		expect(decodeFunctionData({ abi: parseAbi(['function redeemShares()', 'function redeemCompleteSet(uint256)']), data }).args).toEqual(operation === 'complete sets' ? [unit] : [])
 		transactionSteps.value?.cancel()
 		now.mockReturnValue(0)
-		// A new action also permits its recovery REP estimate to decrease.
+		// A new action also permits its collateral estimate to decrease.
+		cash = unit
 		const nextRedemption = redeem()
 		void nextRedemption.catch(() => undefined)
 		await waitForTransactionStep(0)
-		recovery = 0n
+		cash = 0n
 		now.mockReturnValue(31_000)
 		transactionSteps.value?.confirmStep(0)
 		await expect(nextRedemption).resolves.toMatchObject({ hash })
@@ -1313,10 +1312,7 @@ test('an aged review sends when only an explicitly variable estimate changes', a
 			{
 				functionName: 'redeemShares',
 				contractAddress: account,
-				readReviewRows: () => [
-					{ label: 'Estimated collateral received', value: collateral, allowValueChange: true },
-					{ label: 'Estimated REP received', value: '0 REP', allowValueChange: true },
-				],
+				readReviewRows: () => [{ label: 'Estimated collateral received', value: collateral, allowValueChange: true }],
 			},
 		])
 		reviewed.onTransactionPrepared?.({ account, chainName: client.chain.name, contractAddress: account, functionName: 'redeemShares', args: [], data: '0x1234', value: undefined })
