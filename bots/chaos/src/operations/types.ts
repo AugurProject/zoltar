@@ -136,7 +136,6 @@ export interface PoolSnapshot {
 	settlementCollateralAttoEth: CanonicalUintString
 	purchaseQuote?: { spender: Address; mintAttoEth: CanonicalUintString; feeAttoEth: CanonicalUintString; premiumAttoEth: CanonicalUintString; minimumShares: string } | undefined
 	projectedSettlementCollateralAttoEth: CanonicalUintString
-	projectedSettlementRecoveryAttoRep: CanonicalUintString
 	shareTokenSupplyAttoShares: CanonicalUintString
 	additionalMintCapacityAttoEth: CanonicalUintString
 	securityPoolTime: string

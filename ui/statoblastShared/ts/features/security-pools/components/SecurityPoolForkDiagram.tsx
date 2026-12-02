@@ -50,7 +50,7 @@ function useBranchBacking(fork: VerifiedFork | undefined, children: readonly Kno
 				for (const [index, target] of targets.entries()) {
 					const read = results[index]
 					if (read?.status !== 'success') continue
-					const [parent, outcomeIndex, backing, , , , prepared] = read.result
+					const [parent, outcomeIndex, backing, , , prepared] = read.result
 					if (!prepared) amounts.set(target.outcomeIndex, 0n)
 					else if (parent === fork.universeId && outcomeIndex === target.outcomeIndex) amounts.set(outcomeIndex, backing)
 				}

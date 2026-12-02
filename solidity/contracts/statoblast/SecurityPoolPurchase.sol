@@ -52,10 +52,6 @@ contract SecurityPoolPurchase {
 		return
 			Math.max(root.minimumPurchaseFeeAttoEth(), Math.mulDiv(backingValueAttoEth, root.purchaseFeeBps(), SecurityPoolUtils.BPS_DENOMINATOR, Math.Rounding.Ceil));
 	}
-	function quoteMintRecoveryRep(uint248 universeId, uint256 questionId, uint256 cash) external view returns (uint256) {
-		SecurityPoolSettlement engine = ISecurityPoolPurchaseRoot(securityPool).settlement();
-		return engine.ledger().quoteMintRecoveryRep(engine.bookIds(universeId), questionId, cash);
-	}
 	function availableMintCapacity(uint248 universeId) external view returns (uint256) {
 		ISecurityPoolPurchaseRoot root = ISecurityPoolPurchaseRoot(securityPool);
 		address coordinator = root.forkController();

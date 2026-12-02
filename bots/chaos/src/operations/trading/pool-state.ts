@@ -39,6 +39,6 @@ export function protocolQuestionDeadline(snapshot: EcosystemSnapshot, pool: Pool
 	return question === undefined ? undefined : (amount(question.endTime) - 1n).toString()
 }
 
-export function receiveRequestData(snapshot: EcosystemSnapshot, pool: PoolSnapshot, pair: PairSnapshot, operation: 0 | 1, longOutcome: 1 | 2 | 3, completeAmount: bigint, maximumLong: bigint, minimumEthAttoEth: bigint, deadline: bigint, minimumRepAttoRep: bigint) {
-	return encodeReceiveRequest([RECEIVE_REQUEST_VERSION, operation, pool.address, pair.address, longOutcome, completeAmount, maximumLong, minimumEthAttoEth, snapshot.wallet.address, snapshot.wallet.address, deadline, minimumRepAttoRep])
+export function receiveRequestData(snapshot: EcosystemSnapshot, pool: PoolSnapshot, pair: PairSnapshot, operation: 0 | 1, longOutcome: 1 | 2 | 3, completeAmount: bigint, maximumLong: bigint, minimumEthAttoEth: bigint, deadline: bigint) {
+	return encodeReceiveRequest([RECEIVE_REQUEST_VERSION, operation, pool.address, pair.address, longOutcome, completeAmount, maximumLong, minimumEthAttoEth, snapshot.wallet.address, snapshot.wallet.address, deadline])
 }

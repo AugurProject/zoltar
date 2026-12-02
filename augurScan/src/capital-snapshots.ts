@@ -154,7 +154,7 @@ const universeFees = async (ledger: Address, state: LedgerState, read: StateRead
 		const book = address(rawBook, 'settlement.ledger')
 		const bookId = quantity(rawBookId, 'bookIds')
 		// A universe without a registered book has id 0, which the book contract rejects.
-		const bookState = bookId === 0n ? undefined : tuple(await call(book, 'securityPoolSettlementBook', 'books', [bookId]), 15, 'books')
+		const bookState = bookId === 0n ? undefined : tuple(await call(book, 'securityPoolSettlementBook', 'books', [bookId]), 14, 'books')
 		return {
 			fees: {
 				annualFeeBps: quantity(annualFeeBps, 'annualFeeBps').toString(),

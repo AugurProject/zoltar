@@ -324,7 +324,6 @@ test.skipIf(url === undefined)('derives market ETH volume, activity, and account
 		await connection`UPDATE logs SET log_index = 118 WHERE tx_hash = ${hash(3)} AND emitter_address = ${shareToken} AND log_index = 24`
 		await connection`UPDATE logs SET log_index = 120 WHERE tx_hash = ${hash(3)} AND emitter_address = ${pool} AND event_name = 'CompleteSetRedeemed'`
 		await insertLogs([
-			{ block: 2, tx: 3, logIndex: 119, emitter: settlement, name: 'RecoveryRepPaid', data: { universeId: '0', questionId: '42', recipient: router, amountAttoRep: String(7n) } },
 			{ block: 2, tx: 3, logIndex: 121, emitter: weth, name: 'Withdrawal', data: { src: router, wad: '4' } },
 			{ block: 2, tx: 3, logIndex: 122, emitter: router, name: 'PositionExitedByTransfer', data: { pair, completeSetShares: '4', payoutRecipient } },
 		])
@@ -333,10 +332,10 @@ test.skipIf(url === undefined)('derives market ETH volume, activity, and account
 			data: {
 				activity: {
 					items: expect.arrayContaining([
-						expect.objectContaining({ kind: 'exit', eth_out_atto_eth: '4', recovery_rep_atto_rep: '7', native_collateral: true, payout_recipient: payoutRecipient }),
+						expect.objectContaining({ kind: 'exit', eth_out_atto_eth: '4', native_collateral: true, payout_recipient: payoutRecipient }),
 						expect.objectContaining({ kind: 'enter', native_collateral: false }),
 						expect.objectContaining({ kind: 'add-liquidity', native_collateral: true, account: liquidityProvider }),
-						expect.objectContaining({ kind: 'settlement', native_collateral: false, recovery_rep_atto_rep: null }),
+						expect.objectContaining({ kind: 'settlement', native_collateral: false }),
 					]),
 				},
 			},

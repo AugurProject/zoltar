@@ -15,11 +15,6 @@ export const commitment = (symbol: string) => amount('Minimum commitment', symbo
 export const reportStake = (symbol: string) => amount('Report collateral', symbol)
 export const walletBalance = (symbol: string) => `Wallet ${symbol}`
 export const released = (symbol: string) => `Released ${symbol}`
-export const recoveryContribution = 'Recovery REP contribution'
-export const maximumRecoveryContribution = 'Maximum recovery REP contribution'
-export const insufficientRecoveryRep = 'Insufficient REP for the proportional recovery contribution.'
-export const recoveryApprovalRequired = 'Recovery REP approval required.'
-export const recoveryContributionHint = 'These complete sets include inherited REP. Your proportional contribution preserves existing holders’ backing.'
 export const approvalPending = 'Wait for the current approval to finish.'
 
 export const fundingReadFailed = 'Unable to load collateral funding.'
@@ -27,6 +22,5 @@ export const fundingReadFailed = 'Unable to load collateral funding.'
 export const updatingCollateralQuote = 'Updating collateral quote.'
 export const positiveCollateralAmountRequired = 'Enter a positive collateral amount.'
 
-export const approveRecoveryRep = 'Approve recovery REP'
 export const approveCollateral = 'Approve collateral'
 export const approvingCollateralAction = 'approving collateral'

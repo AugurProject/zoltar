@@ -1,12 +1,11 @@
 import { collateralBalance } from './burnEvidence'
 import { describe, expect, test } from 'bun:test'
+import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import { useSecurityPoolFixture, unit } from './securityPoolFixture'
 import {
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as coordinatorArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
-	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
 	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
 	statoblast_tokens_ShareToken_ShareToken as sharesArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
@@ -19,7 +18,7 @@ import { forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } f
 describe('Statoblast: native fork claim basket recovery', () => {
 	const fixture = useSecurityPoolFixture()
 
-	test.each([{ chosen: true }, { chosen: false }])('winning claims collect actual ETH and forfeited REP without a child oracle or auction: $chosen', async ({ chosen }) => {
+	test.each([{ chosen: true }, { chosen: false }])('winning claims collect actual ETH without a child oracle or auction while forfeited REP is burned: $chosen', async ({ chosen }) => {
 		const { owner, other, base, securityPool } = fixture
 		await fixture.prepare()
 		await fixture.deposit(1_000n * unit, other())
@@ -45,27 +44,24 @@ describe('Statoblast: native fork claim basket recovery', () => {
 		const childPool = await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'getQuestionLedger', args: [base.questionId, child] })
 		const capital = await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'capitalLedger', args: [child] })
 		const engine = await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'settlement' })
-		const book = await owner().readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'ledger' })
-		const bookId = await owner().readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'bookIds', args: [child] })
-		const basketRep = await owner().readContract({ abi: bookArtifact.abi, address: book, functionName: 'recoveryRep', args: [bookId] })
-		expect(basketRep).toBe(chosen ? 1_000n * unit : 2_000n * unit)
 		expect(await owner().readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'priceValidUntil' })).toBe(0n)
-		const expectedRep = await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'quoteQuestionRecoveryRep', args: [childPool, balances[1]] })
 		const expectedCash = await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'quoteQuestionSettlement', args: [childPool, balances[1]] })
-		expect(await owner().readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'attoSharesToAttoRep', args: [balances[1]] })).toBe(expectedRep)
-		expect(expectedRep).toBeGreaterThan(0n)
-		if (!chosen) expect(expectedCash).toBe(0n)
+		if (chosen) expect(expectedCash).toBeGreaterThan(0n)
+		else expect(expectedCash).toBe(0n)
 		const token = await owner().readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'repToken' })
-		const repBefore = await owner().readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [other().account.address] })
+		const repOf = (holder: Address) => owner().readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [holder] })
+		// Forfeited backing never reaches settlement custody: claims hold collateral only.
+		for (const holder of [engine, coordinator]) expect(await repOf(holder)).toBe(0n)
+		const repBefore = await repOf(other().account.address)
 		const cashBefore = await collateralBalance(owner(), fixture.securityPool, engine)
 		await base.mockWindow.setTime(activatedAt + 3n * DAY)
 		await expect(other().simulateContract({ abi: poolArtifact.abi, address: childPool, functionName: 'redeemShares', args: [] })).rejects.toThrow('Question not final')
 		await base.mockWindow.setTime(activatedAt + 3n * DAY + 1n)
 		await writeContractAndWait(other(), () => other().writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'redeemShares', args: [] }))
-		expect(await owner().readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [other().account.address] })).toBe(repBefore + expectedRep)
+		expect(await owner().readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [other().account.address] })).toBe(repBefore)
 		expect(await collateralBalance(owner(), fixture.securityPool, engine)).toBe(cashBefore - expectedCash)
 		expect((await other().readContract({ abi: sharesArtifact.abi, address: shares, functionName: 'balanceOfShares', args: [child, other().account.address] }))[1]).toBe(0n)
 		await writeContractAndWait(other(), () => other().writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'redeemShares', args: [] }))
-		expect(await owner().readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [other().account.address] })).toBe(repBefore + expectedRep)
+		expect(await owner().readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [other().account.address] })).toBe(repBefore)
 	})
 })

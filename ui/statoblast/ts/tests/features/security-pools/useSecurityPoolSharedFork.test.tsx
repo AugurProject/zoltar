@@ -34,11 +34,11 @@ async function setup(overrides: Parameters<typeof capitalSnapshot>[0] = {}, extr
 			const values: Record<string, unknown> = {
 				getForkChoiceDeadline: 2_000n,
 				getForkRecapitalizationDeadline: 3_000n,
-				forks: [100n * unit, 20n * unit, 10n * unit, 10n * unit, 2n * unit, 0n, 0n, 0n, true, false, true],
+				forks: [100n * unit, 20n * unit, 10n * unit, 10n * unit, 0n, 0n, 0n, true, false, true],
 				choices: [1n, chosen],
 				getChildUniverseId: 42n,
 				getRepToken: token,
-				branches: [0n, 1n, 0n, 0n, 0n, 100n * unit, prepared || chosen, started, ready, zeroAddress, 0n],
+				branches: [0n, 1n, 0n, 0n, 0n, prepared || chosen, started, ready, zeroAddress, 0n],
 				universes: [900n, 7n, 0n, false, 0n],
 				zoltarQuestionData: token,
 				questions: ['Fork question', 0n, 0n, 0n, 0n, 0n, 0n, ''],
@@ -262,7 +262,6 @@ test('shared preparation waits until cutoff and activation waits until the activ
 	expect(hook.state().startReason).toBeUndefined()
 	await act(() => hook.state().start())
 	expect(requests).toHaveLength(1)
-	expect(hook.state().state?.branch?.recoveryAttoRep).toBe(100n * unit)
 })
 
 test('a viewer can prepare, start and activate a branch using their own wallet', async () => {

@@ -17,7 +17,6 @@ function decodeCachedLiveMarket(value: unknown) {
 			const fees = read.record(key)
 			return { annualFeeBps: fees.bigint('annualFeeBps'), purchaseFeeBps: fees.bigint('purchaseFeeBps'), minimumPurchaseFeeAttoEth: fees.bigint('minimumPurchaseFeeAttoEth'), securityMultiplierBps: fees.bigint('securityMultiplierBps'), feePrincipalAttoEth: fees.bigint('feePrincipalAttoEth') }
 		})
-		const settlementRecoveryAttoRep = read.optional('settlementRecoveryAttoRep', read.bigint)
 		const valuation = read.optional('valuation', key => {
 			const stored = read.record(key)
 			const feeAccounting = stored.optional('feeAccounting', key => {
@@ -44,7 +43,6 @@ function decodeCachedLiveMarket(value: unknown) {
 		return {
 			collateral,
 			...(mintFees === undefined ? {} : { mintFees }),
-			...(settlementRecoveryAttoRep === undefined ? {} : { settlementRecoveryAttoRep }),
 			availableMintingCapacityAttoEth: read.bigint('availableMintingCapacityAttoEth'),
 			awaitingForkContinuation: read.boolean('awaitingForkContinuation'),
 			description: read.string('description'),

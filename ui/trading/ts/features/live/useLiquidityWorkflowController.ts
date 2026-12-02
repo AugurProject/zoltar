@@ -1,5 +1,5 @@
 import { useMintQuote } from './useMintQuote.js'
-import { estimateBudgetSpend, estimateBudgetMint, recoveryMintBlocker } from '../../protocol/minting.js'
+import { estimateBudgetSpend, estimateBudgetMint } from '../../protocol/minting.js'
 import { collateralAsset } from '../../protocol/collateral.js'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import { capSubmissionDeadline } from '../../protocol/submissionWindow.js'
@@ -81,9 +81,9 @@ export function useLiquidityWorkflowController({
 	const estimate = parsed === undefined ? undefined : estimateLiquidity(market, operation, parsed, conditionalBps)
 	const bounds = estimate === undefined ? undefined : liquiditySlippageBounds(liquidityExpectation(estimate), settings.slippageBps)
 	let previewBlocker: string | undefined
-	const recoveryBlocker = operation === 'remove' ? undefined : recoveryMintBlocker(market)
+	const mintBlocker = operation === 'remove' ? undefined : market.mintQuoteError
 	const mintAmount = operation === 'remove' || parsed === undefined ? undefined : estimateBudgetMint(market, parsed)
-	if (recoveryBlocker !== undefined) previewBlocker = recoveryBlocker
+	if (mintBlocker !== undefined) previewBlocker = mintBlocker
 	else if (mintAmount !== undefined && mintAmount > market.availableMintingCapacityAttoEth) previewBlocker = liquidityCopy.mintingCapacityExceeded
 	else if (estimate === undefined || bounds === undefined) {
 		if (parsed !== undefined && parsed > 0n) previewBlocker = operation === 'remove' ? liquidityCopy.removalAmountTooSmall : liquidityCopy.initialAmountTooSmall

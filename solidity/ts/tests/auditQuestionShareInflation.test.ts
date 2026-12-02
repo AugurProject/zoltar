@@ -18,10 +18,10 @@ describe('Statoblast: question share value inflation (#1832)', () => {
 	const target = () => ({ abi: artifact.abi, address })
 	const write = async (request: Parameters<WriteClient['writeContract']>[0]) => await writeContractAndWait(client, () => client.writeContract(request))
 	const mint = async (book: bigint, question: bigint, cash: bigint, timestamp = hour) => {
-		const request = { ...target(), functionName: 'mintWithRecoveryRep' as const, args: [book, question, cash, timestamp] as const }
+		const request = { ...target(), functionName: 'mint' as const, args: [book, question, cash, timestamp] as const }
 		const { result } = await client.simulateContract(request)
 		await writeContractAndWait(client, () => client.writeContract(request))
-		return result[0]
+		return result
 	}
 	const redeem = async (book: bigint, question: bigint, shares: bigint) => await write({ ...target(), functionName: 'redeem', args: [book, question, shares, hour] })
 	const question = async (book: bigint, questionId: bigint) => (await client.readContract({ ...target(), functionName: 'question', args: [book, questionId] }))[0]

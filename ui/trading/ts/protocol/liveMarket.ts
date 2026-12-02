@@ -29,8 +29,6 @@ export type LiveMarket = Readonly<{
 	universeForkTime: bigint
 	shareTokenSupplyAttoShares: bigint
 	settlementCollateralAttoEth: bigint
-	/** Child REP delivered alongside the question’s ETH on redemption. */
-	settlementRecoveryAttoRep?: bigint
 	valuation?: Readonly<{ timestamp: bigint; feeEndTime: bigint; projectedCollateralAttoEth: bigint; feeAccounting?: FeeAccounting }>
 	totalUnderwritingLimitAttoEth: bigint
 	feeEligibleUnderwritingLimitAttoEth: bigint

@@ -133,7 +133,7 @@ export function useSecurityPoolSharedFork({ snapshot, presentationSnapshot = sna
 							choiceDeadline,
 							activationDeadline,
 							choice,
-							branch: branch === undefined ? undefined : { universeId: branch.universeId, outcomeIndex: branch.outcomeIndex, prepared: branch.prepared, started: branch.started, ready: branch.ready, parentCash: branch.parentCash, recoveryAttoRep: branch.recoveryAttoRep },
+							branch: branch === undefined ? undefined : { universeId: branch.universeId, outcomeIndex: branch.outcomeIndex, prepared: branch.prepared, started: branch.started, ready: branch.ready, parentCash: branch.parentCash },
 						}
 						displayCache?.write(display, block)
 						if (outcomeIndex !== undefined && choice.recorded && choice.outcomeIndex === outcomeIndex) forkDisplayCache(profile, securityPool, owner, universeId).write(display, block)

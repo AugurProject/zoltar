@@ -99,7 +99,6 @@ for (const id of ['trading.complete-set.redeem', 'trading.position.exit'])
 		pair,
 		amountField(['metadata', 'completeAmount'], 'Complete sets'),
 		amountField(['metadata', 'minimumEthAttoEth'], 'Minimum collateral received', 'minimumEthAttoEth', '0'),
-		amountField(['metadata', 'minimumRepAttoRep'], 'Minimum recovery REP received', 'minimumRepAttoRep', '0'),
 		...(id === 'trading.position.exit'
 			? [
 					{

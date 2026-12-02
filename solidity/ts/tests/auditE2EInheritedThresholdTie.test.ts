@@ -164,13 +164,12 @@ describe('auditE2E: an inherited threshold tie resolves through a second-generat
 		const cashTable: Record<string, unknown>[] = []
 		for (const { outcome, universe, pool } of grandchildren) {
 			const quoteCash = await owner.readContract({ ...e2e.securityPool(), functionName: 'quoteQuestionSettlement', args: [pool, 10n * unit] })
-			const quoteRep = await owner.readContract({ ...e2e.securityPool(), functionName: 'quoteQuestionRecoveryRep', args: [pool, 10n * unit] })
 			const got = await e2e.redeemShares(trader, pool)
-			expect(got).toEqual({ cash: quoteCash, rep: quoteRep })
+			expect(got).toEqual({ cash: quoteCash, rep: 0n })
 			expect(await e2e.shareBalance(trader.account.address, universe, outcome)).toBe(0n)
 			expect(await e2e.rep(universe, engine)).toBe(0n)
 			cashOut += got.cash
-			cashTable.push({ grandchild: ['Invalid', 'Yes', 'No'][outcome], cash: got.cash, recoveryRep: got.rep })
+			cashTable.push({ grandchild: ['Invalid', 'Yes', 'No'][outcome], cash: got.cash })
 		}
 		expect(cashOut).toBe(sealedCash)
 		expect(await e2e.cash(engine)).toBe(0n)

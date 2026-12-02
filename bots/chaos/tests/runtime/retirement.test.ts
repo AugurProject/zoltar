@@ -480,10 +480,9 @@ describe('Drain & Retire planning', () => {
 	})
 
 	test.each([
-		['100', '0', '0', 0],
-		['0', '100', '0', 1],
-		['0', '0', '100', 1],
-	] as const)('winning-share retirement uses live cash and REP quotes: %s/%s/%s', (storedCash, projectedCash, projectedRep, claimableAssets) => {
+		['100', '0', 0],
+		['0', '100', 1],
+	] as const)('winning-share retirement uses the live cash quote: %s/%s', (storedCash, projectedCash, claimableAssets) => {
 		const snapshot = drainedWalletSnapshotFixture()
 		const pool = snapshot.pools[0]
 		const shares = snapshotFixture().wallet.shares[0]
@@ -492,7 +491,6 @@ describe('Drain & Retire planning', () => {
 		pool.shareTokenSupplyAttoShares = '100'
 		pool.settlementCollateralAttoEth = storedCash
 		pool.projectedSettlementCollateralAttoEth = projectedCash
-		pool.projectedSettlementRecoveryAttoRep = projectedRep
 		snapshot.wallet.shares = [{ ...shares, invalid: '0', yes: '1', no: '0', isApprovedForAll: {} }]
 		const result = assessRetirement({ blockHash: hash(1), blockNumber: 1n, canonicalScanComplete: true, evaluations: [], retirement: request(), snapshot, state: initialDurableState(31337), v3: [] })
 		expect(result.proof.claimableAssets).toBe(claimableAssets)

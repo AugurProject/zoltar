@@ -101,7 +101,7 @@ describe('Statoblast: bounded fork initialization', () => {
 		await forkUniverse(owner(), base.genesisUniverse, base.questionId)
 		const forkTime = (await getUniverseData(owner(), base.genesisUniverse)).forkTime
 		const readNativeToken = () => owner().readContract({ abi: zoltarArtifact.abi, address: getZoltarAddress(), functionName: 'getRepToken', args: [childUniverse] })
-		expect((await owner().readContract({ ...prepare, functionName: 'forks', args: [base.genesisUniverse] }))[8]).toBe(false)
+		expect((await owner().readContract({ ...prepare, functionName: 'forks', args: [base.genesisUniverse] })).frozen).toBe(false)
 		expect(await readCapital()).toBe(zeroAddress)
 		expect(await readNativeToken()).toBe(zeroAddress)
 		const branchHash = await writeContractAndWait(other(), () => other().writeContract(prepare))
@@ -115,7 +115,7 @@ describe('Statoblast: bounded fork initialization', () => {
 		const childLedger = await readCapital()
 		expect(childLedger).not.toBe(zeroAddress)
 		expect(await readNativeToken()).toBe(getRepTokenAddress(childUniverse))
-		expect((await owner().readContract({ ...prepare, functionName: 'forks', args: [base.genesisUniverse] }))[8]).toBe(true)
+		expect((await owner().readContract({ ...prepare, functionName: 'forks', args: [base.genesisUniverse] })).frozen).toBe(true)
 		const ledger = { abi: capitalArtifact.abi, address: childLedger } as const
 		expect(await owner().readContract({ abi: tokenArtifact.abi, address: getRepTokenAddress(childUniverse), functionName: 'allowance', args: [childLedger, getZoltarAddress()] })).toBe(0n)
 		await expect(other().simulateContract({ ...ledger, functionName: 'initialize', args: emptyModules })).rejects.toThrow('Only security pool')
@@ -236,7 +236,7 @@ describe('Statoblast: bounded fork initialization', () => {
 		await base.mockWindow.setTime(forkTime + 56n * DAY + 1n)
 		const startHash = await writeContractAndWait(other(), () => other().writeContract({ ...coordinator, functionName: 'startBranch', args: [source, BigInt(QuestionOutcome.No)], gas: 4_000_000n }))
 		expect(await nativeToken(no)).toBe(getRepTokenAddress(no))
-		expect((await owner().readContract({ ...coordinator, functionName: 'branches', args: [no] })).slice(6, 9)).toEqual([true, true, false])
+		expect((await owner().readContract({ ...coordinator, functionName: 'branches', args: [no] })).slice(5, 8)).toEqual([true, true, false])
 		if (process.env['REPORT_BOUNDED_FORK_GAS'] === '1') console.log('Fresh branch entrypoint gas', { choose: (await owner().getTransactionReceipt({ hash: choiceHash })).gasUsed, startBranch: (await owner().getTransactionReceipt({ hash: startHash })).gasUsed })
 	})
 })

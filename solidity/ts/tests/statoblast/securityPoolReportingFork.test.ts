@@ -179,7 +179,6 @@ describe('Statoblast: native fork reporter registration', () => {
 		const { childPool } = await activateUnrelatedFork(true)
 		const owner = fixture.owner()
 		expect(await owner.readContract({ abi: poolArtifact.abi, address: sourcePool(), functionName: 'attoSharesToAttoEth', args: [10n * unit] })).toBe(0n)
-		expect(await owner.readContract({ abi: poolArtifact.abi, address: sourcePool(), functionName: 'attoSharesToAttoRep', args: [10n * unit] })).toBe(0n)
 		expect(await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'attoSharesToAttoEth', args: [10n * unit] })).toBeGreaterThan(0n)
 	})
 

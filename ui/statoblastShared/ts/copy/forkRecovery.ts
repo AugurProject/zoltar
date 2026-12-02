@@ -39,7 +39,7 @@ export const recoveryOpens = 'Opens'
 export const recoveryOpen = 'Recovery open'
 export const repaymentWarning = 'Collateral repayment may be partial.'
 export const recoveryDisclosure = 'How recovery works'
-export const recoveryExplanation = 'After activation, a branch pays complete sets and winning shares from its collateral and pledged REP nobody moved. After the choice deadline, each share gives one recovery right. A complete set of rights recovers collateral left in this universe.'
+export const recoveryExplanation = 'After activation, a branch pays complete sets and winning shares from its collateral. After the choice deadline, each share gives one recovery right. A complete set of rights recovers collateral left in this universe.'
 export const yourRecoveryRights = 'Your recovery rights'
 export const recoverySetsAvailable = (amount: string) => `${amount} ${amount === '1' ? 'set' : 'sets'} available`
 export const transferRightsDisclosure = 'Send recovery rights to another address'
