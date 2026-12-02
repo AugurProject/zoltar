@@ -59,7 +59,6 @@ contract SecurityPoolSettlement {
 	constructor(address authority, IERC20 token) {
 		require(address(token).code.length != 0, 'Collateral token missing');
 		collateralToken = token;
-		require(authority != address(0), 'Invalid settlement authority');
 		securityPool = authority;
 	}
 
@@ -69,7 +68,7 @@ contract SecurityPoolSettlement {
 	}
 
 	modifier onlyForkAuthority() {
-		require(msg.sender == securityPool || (securityPool.code.length != 0 && msg.sender == ISecurityPoolForkAuthority(securityPool).forkController()), 'Only security pool fork authority');
+		require(msg.sender == securityPool || msg.sender == ISecurityPoolForkAuthority(securityPool).forkController(), 'Only security pool fork authority');
 		_;
 	}
 

@@ -175,7 +175,6 @@ contract SecurityPoolResolutionPremiumBook {
 		book.securityPoolTimestamp = securityPoolTimestamp;
 	}
 	function freeze(uint248 universe) external onlyServices {
-		require(books[universe].exists, 'Unknown premium source');
 		books[universe].isSealed = true;
 	}
 	function choose(uint248 source, uint248 child, uint256 chosen, uint256 total) external onlyServices {

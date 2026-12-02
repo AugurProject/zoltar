@@ -35,7 +35,6 @@ abstract contract SecurityPoolCommitmentTree {
 		uint256 node;
 		bool retiredRepClaimed;
 		uint64 healthyMutationEpoch;
-		uint256 remainingCommitment;
 	}
 	mapping(uint256 => Node) internal nodes;
 	mapping(uint96 => Position) internal positions;

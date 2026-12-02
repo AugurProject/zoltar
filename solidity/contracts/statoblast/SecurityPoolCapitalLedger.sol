@@ -224,7 +224,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		if (commitment >= position.commitment) {
 			_requireFresh();
 			return
-				abi.decode(DelegateCall.invoke(address(lifecycleDelegate), abi.encodeCall(lifecycleDelegate.authorize, (commitment, reportId, useReport))), (uint96));
+				abi.decode(DelegateCall.invoke(address(lifecycleDelegate), abi.encodeCall(lifecycleDelegate.authorize, (commitment, reportId, useReport, position.rep, position.commitment))), (uint96));
 		}
 		require(!useReport, 'Reports price growth only');
 		require(commitment == 0 || commitment >= minimumCommitmentAttoEth, 'Commitment below minimum');
