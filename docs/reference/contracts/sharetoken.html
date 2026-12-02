@@ -21,7 +21,7 @@
 				<h2 id="interactions">State-changing interactions</h2>
 				<p>The <a href="../contracts.html#table-columns">contract index</a> defines the columns.</p>
 				<!-- Validated read ABI fingerprint: 63bee446e706bd2649894030c62fb557ff7f1dee8c047636aec23271bcab51bb -->
-				<!-- Validated complete compiled ABI fingerprint: 86a6bb12743771825b87d9434972986a3d8e447ec45914304efb9f60ea1a3d82 -->
+				<!-- Validated complete compiled ABI fingerprint: 027a007a60f7dfc032cdb419a7ac2edfb5026e86c1fe65b14cefbe47b120e72e -->
 				<table>
 					<thead>
 						<tr>
@@ -97,10 +97,10 @@
 							<td><code>TransferBatch</code></td>
 						</tr>
 						<tr>
-							<td><code>burnTokenIdAndGetRemainingSupply(tokenId, owner)</code><wbr /></td>
+							<td><code>burnTokenId(tokenId, owner)</code><wbr /></td>
 							<td>An authorized <code>QuestionLedger</code></td>
 							<td><code>owner</code> is nonzero; caller is authorized; no source-backed recovery rights have already been separated for this token.</td>
-							<td>Burns <code>owner</code>'s full balance of <code>tokenId</code> and returns the burned amount and that token ID's remaining supply.</td>
+							<td>Burns <code>owner</code>'s full balance of <code>tokenId</code> and returns the burned amount.</td>
 							<td><code>TransferSingle</code>, including when the burned balance is zero</td>
 						</tr>
 					</tbody>

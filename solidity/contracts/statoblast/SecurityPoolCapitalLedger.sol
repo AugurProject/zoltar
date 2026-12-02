@@ -41,7 +41,6 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	bool private constant USE_ACCEPTED_PRICE = false;
 
 	event PrincipalDeposited(address indexed owner, uint256 amountAttoRep);
-	event HealthTargetSet(address indexed owner, uint256 targetHealthFactorBps);
 	event RetirementServed(uint256 rep, uint256 commitment);
 	event UnassignedFeesBurned(uint256 ethAmount, uint256 repAmount);
 
@@ -128,8 +127,8 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 			positionIds[slot] = _materializeRepairAuctionBid(bidIds[slot]);
 	}
 	function _materializeRepairAuctionBid(uint256 bidId) private returns (uint96) {
-		address bidder = abi.decode(DelegateCall.invoke(address(repairAuctionDelegate), abi.encodeCall(repairAuctionDelegate.materializeBid, (bidId))), (address));
-		return owners[bidder].account.positionId;
+		return
+			abi.decode(DelegateCall.invoke(address(repairAuctionDelegate), abi.encodeCall(repairAuctionDelegate.materializeBid, (bidId))), (uint96));
 	}
 	function effectiveTime() public view returns (uint48) {
 		uint256 timestamp = block.timestamp;
@@ -198,9 +197,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	}
 	/// @dev The caller has required an open universe, checkpointed fees, and settled the owner.
 	function _setHealthTarget(uint256 targetHealthFactorBps) private {
-		require(targetHealthFactorBps >= SecurityPoolUtils.BPS_DENOMINATOR, 'Health below protocol floor');
 		DelegateCall.invoke(address(lifecycleDelegate), abi.encodeCall(lifecycleDelegate.setHealthTarget, (targetHealthFactorBps)));
-		emit HealthTargetSet(_capitalOwner(), targetHealthFactorBps);
 	}
 
 	/// @notice Set the owner's single commitment, which all deposited principal backs.
@@ -290,12 +287,12 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 
 	/// @dev The callback checkpoints the ledger's cached old price before reading
 	/// the feed's new epoch and bounds; all acceptance changes are atomic.
+	/// @dev The security pool forwards only its canonical feed's acceptance, which has already
+	/// required an unforked universe, a fresh report and a nonzero liquidation price, outside any
+	/// report operation.
 	function acceptPrice(uint256 price, uint48 validUntil) external {
 		require(msg.sender == securityPool, 'Only security pool');
 		_requireInitialized();
-		require(reportOwner == address(0), 'Report operation active');
-		require(zoltar.getForkTime(universeId()) == 0, 'Fork price already frozen');
-		require(price > 0 && validUntil > block.timestamp, 'Invalid capital price');
 		_checkpointAccounting();
 		ICapitalPriceExposure feed = ICapitalPriceExposure(ICapitalLedgerAccounting(securityPool).priceFeed(universeId()));
 		DelegateCall.invoke(address(lifecycleDelegate), abi.encodeCall(lifecycleDelegate.acceptPrice, (feed, price, validUntil)));

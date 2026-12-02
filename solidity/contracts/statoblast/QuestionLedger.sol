@@ -190,7 +190,7 @@ contract QuestionLedger is QuestionLedgerStorage {
 	// Complete Sets
 	/// @notice Mints complete sets through the authorized security pool purchase path for `cash` raw collateral units while no escalation game exists.
 	function createCompleteSet(uint256 cash, address recipient, uint256 minimumShares, uint256 fee, uint256 premium) external isOperational returns (uint256 completeSetsToMintAttoShares) {
-		bytes memory result = _delegate(abi.encodeCall(QuestionLedgerDelegate.createCompleteSet, (cash)));
+		bytes memory result = _delegate(abi.encodeCall(QuestionLedgerDelegate.createCompleteSet, (securityPoolFactory, hasInheritedForkOutcome, questionData, questionId, cash)));
 		completeSetsToMintAttoShares = abi.decode(result, (uint256));
 		require(completeSetsToMintAttoShares > 0 && completeSetsToMintAttoShares >= minimumShares, 'Minimum shares not met');
 		_emitQuestionLedgerAccountingCheckpoint(AccountingReason.CollateralReconciliation);
@@ -249,18 +249,9 @@ contract QuestionLedger is QuestionLedgerStorage {
 	/// @notice Deposits REP from the caller's wallet directly into the escalation game on `outcome`, deploying the game if needed.
 	/// @dev Wallet-funded deposits never acquire pool backing or capacity.
 	function depositWalletRepToEscalationGame(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep) external {
-		_depositWalletRep(outcome, maximumDepositAttoRep, false);
-	}
-
-	/// @notice Reverts unless the deposit leads outright or fills its non-decision threshold.
-	function depositWalletRepToEscalationGameWithLead(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep) external {
-		_depositWalletRep(outcome, maximumDepositAttoRep, true);
-	}
-
-	function _depositWalletRep(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, bool requireLead) private {
 		if (hasInheritedForkOutcome) revert('Forked');
 		WalletDepositContext memory context = WalletDepositContext({zoltar: zoltar, universeId: universeId, repToken: repToken, questionData: questionData, questionId: questionId, escalationGameFactory: escalationGameFactory, initialEscalationGameDepositAttoRep: initialEscalationGameDepositAttoRep});
-		_delegate(abi.encodeCall(QuestionLedgerDelegate.depositWalletRep, (context, outcome, maximumDepositAttoRep, requireLead)));
+		_delegate(abi.encodeCall(QuestionLedgerDelegate.depositWalletRep, (context, outcome, maximumDepositAttoRep)));
 	}
 
 	/// @notice Withdraws local escalation deposits after the question is final; all indexes must share one depositor.

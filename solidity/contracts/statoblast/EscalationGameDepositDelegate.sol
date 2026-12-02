@@ -31,6 +31,16 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		EscalationGameRepCustody.transfer(game.questionLedger(), recipient, amountAttoRep);
 	}
 
+	/// @notice Game delegatecall target: moves `amountAttoRep` from reporter custody to the question ledger and burns it there.
+	function burnReporterRep(uint256 amountAttoRep) external {
+		_burnReporterRep(IEscalationGameDepositContext(address(this)).questionLedger(), amountAttoRep);
+	}
+
+	function _burnReporterRep(address poolAddress, uint256 amountAttoRep) private {
+		EscalationGameRepCustody.transfer(poolAddress, poolAddress, amountAttoRep);
+		IQuestionLedger(poolAddress).burnEscalationWinnerHaircut(amountAttoRep);
+	}
+
 	function settleOrdinaryGame(EscalationGameProofVerifier verifier, bool releaseSurplus) external returns (uint256) {
 		require(!forkContinuation && nonDecisionState == NonDecisionState.None, 'Not ordinary settlement');
 		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
@@ -50,8 +60,7 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		if (!releaseSurplus) return 0;
 		uint256 amount = EscalationGameRepCustody.balance(poolAddress) - ordinaryWinningReserveAttoRep;
 		if (amount == 0) return 0;
-		EscalationGameRepCustody.transfer(poolAddress, poolAddress, amount);
-		IQuestionLedger(poolAddress).burnEscalationWinnerHaircut(amount);
+		_burnReporterRep(poolAddress, amount);
 		emit OrdinaryResidualRepBurned(amount);
 		return amount;
 	}
@@ -122,15 +131,16 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 
 	/// @notice Game delegatecall target: transfers the caller's previewed REP deposit on `outcome` into the game and records it.
 	function depositRepOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep) external {
-		_depositRepOnOutcome(outcome, maximumDepositAttoRep, false);
-	}
-
-	function depositRepOnOutcomeWithLead(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep) external {
-		_depositRepOnOutcome(outcome, maximumDepositAttoRep, true);
+		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
+		(address poolAddress, uint248 universeId) = _validateGameForDeposit(game);
+		(uint256 depositedAttoRep, uint256 resultingCumulativeAttoRep) = game.previewDepositOnOutcome(outcome, maximumDepositAttoRep);
+		address token = game.repToken();
+		IERC20(token).safeTransferFrom(msg.sender, address(this), depositedAttoRep);
+		_recordDeposit(poolAddress, universeId, token, msg.sender, outcome, depositedAttoRep, resultingCumulativeAttoRep);
 	}
 
 	/// @notice Game delegatecall target: like `depositRepOnOutcome`, after a permit, falling back to an existing allowance.
-	function depositRepOnOutcomeWithPermit(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, uint256 deadline, uint8 v, bytes32 r, bytes32 s) public {
+	function depositRepOnOutcomeWithPermit(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, uint256 deadline, uint8 v, bytes32 r, bytes32 s) external {
 		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
 		(address poolAddress, uint248 universeId) = _validateGameForDeposit(game);
 		require(universeId != 0, 'Genesis REP does not support permit');
@@ -145,45 +155,16 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		_recordDeposit(poolAddress, universeId, token, msg.sender, outcome, depositedAttoRep, resultingCumulativeAttoRep);
 	}
 
-	function depositRepOnOutcomeWithPermitAndLead(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, uint256 deadline, uint8 v, bytes32 r, bytes32 s) external {
-		depositRepOnOutcomeWithPermit(outcome, maximumDepositAttoRep, deadline, v, r, s);
-		require(_strictStakeLeader() == outcome || outcomeState[uint256(outcome)].balanceAttoRep == nonDecisionThresholdAttoRep, 'Deposit does not take the lead');
-	}
-
 	/// @notice Game delegatecall target: pulls `owner`'s previewed deposit through an ERC-3009 authorization bound to this operation and records it.
 	function depositRepOnOutcomeWithAuthorization(address owner, BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, uint256 validAfter, uint256 validBefore, bytes32 nonce, uint8 v, bytes32 r, bytes32 s) external {
-		_depositAuthorized(owner, outcome, maximumDepositAttoRep, validAfter, validBefore, nonce, v, r, s, false);
-	}
-
-	function depositRepOnOutcomeWithAuthorizationAndLead(address owner, BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, uint256 validAfter, uint256 validBefore, bytes32 nonce, uint8 v, bytes32 r, bytes32 s) external {
-		_depositAuthorized(owner, outcome, maximumDepositAttoRep, validAfter, validBefore, nonce, v, r, s, true);
-	}
-
-	function _depositAuthorized(address owner, BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, uint256 validAfter, uint256 validBefore, bytes32 nonce, uint8 v, bytes32 r, bytes32 s, bool requireLead) private {
 		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
 		(address poolAddress, uint248 universeId) = _validateGameForDeposit(game);
-		(uint256 depositedAttoRep, uint256 resultingCumulativeAttoRep) = _previewDeposit(game, outcome, maximumDepositAttoRep, requireLead);
+		(uint256 depositedAttoRep, uint256 resultingCumulativeAttoRep) = game.previewDepositOnOutcome(outcome, maximumDepositAttoRep);
 		require(universeId != 0, 'Genesis REP does not support authorization');
-		bytes32 operationHash = keccak256(abi.encode((requireLead ? this.depositRepOnOutcomeWithAuthorizationAndLead.selector : this.depositRepOnOutcomeWithAuthorization.selector), owner, poolAddress, universeId, IQuestionLedger(poolAddress).questionId(), outcome, maximumDepositAttoRep, depositedAttoRep));
+		bytes32 operationHash = keccak256(abi.encode(this.depositRepOnOutcomeWithAuthorization.selector, owner, poolAddress, universeId, IQuestionLedger(poolAddress).questionId(), outcome, maximumDepositAttoRep, depositedAttoRep));
 		address token = game.repToken();
 		IERC3009Authorization(token).receiveWithAuthorization(owner, address(this), depositedAttoRep, validAfter, validBefore, keccak256(abi.encode(nonce, operationHash, owner)), v, r, s);
 		_recordDeposit(poolAddress, universeId, token, owner, outcome, depositedAttoRep, resultingCumulativeAttoRep);
-	}
-
-	function _depositRepOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, bool requireLead) private {
-		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
-		(address poolAddress, uint248 universeId) = _validateGameForDeposit(game);
-		(uint256 depositedAttoRep, uint256 resultingCumulativeAttoRep) = _previewDeposit(game, outcome, maximumDepositAttoRep, requireLead);
-		address token = game.repToken();
-		IERC20(token).safeTransferFrom(msg.sender, address(this), depositedAttoRep);
-		_recordDeposit(poolAddress, universeId, token, msg.sender, outcome, depositedAttoRep, resultingCumulativeAttoRep);
-	}
-
-	function _previewDeposit(IEscalationGameDepositContext game, BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, bool requireLead) private view returns (uint256 accepted, uint256 cumulative) {
-		return
-			requireLead
-				? game.previewLeadingDepositOnOutcome(outcome, maximumDepositAttoRep)
-				: game.previewDepositOnOutcome(outcome, maximumDepositAttoRep);
 	}
 
 	/// @dev Returns the game's own pool and universe, read through the game so a direct delegate call fails here.
@@ -199,12 +180,12 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 
 	/// @dev `poolAddress`, `universeId` and `token` are the game's immutable pool, its universe and the game's REP token.
 	function _recordDeposit(address poolAddress, uint248 universeId, address token, address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep, uint256 expectedCumulativeRepAmountAttoRep) private returns (uint256 parentDepositIndex) {
-		uint8 outcomeIndex = uint8(outcome);
-		// Indexing outcomeState panics for None before any check below runs.
-		_validateAcceptedDeposit(outcomeIndex, outcomeState[outcomeIndex].balanceAttoRep, amountAttoRep, expectedCumulativeRepAmountAttoRep);
+		// Every caller previews this exact deposit earlier in the same call, which enforces the open
+		// game, its start bond, the room left and the tie trim. Indexing outcomeState panics for None.
+		require(outcomeState[uint8(outcome)].balanceAttoRep < nonDecisionThresholdAttoRep, 'Outcome full');
 		parentDepositIndex = _appendDeposit(depositor, outcome, amountAttoRep, expectedCumulativeRepAmountAttoRep);
-		// Every accepted deposit records the threshold settlement scales by.
-		_recordSettlementForkThreshold(poolAddress, universeId);
+		// Every accepted deposit records the threshold settlement scales by; deposits require an unforked universe.
+		settlementForkThresholdAttoRep = IQuestionLedger(poolAddress).zoltar().getForkThresholdAttoRep(universeId);
 		address authority = EscalationGameRepCustody.securityPool(poolAddress);
 		uint48 finalAfter = EscalationGameRepCustody.normalizeFinalAfter(_reporterFinalAfter());
 		EscalationGameRepCustody.receiveDeposit(authority, poolAddress, token, amountAttoRep, finalAfter);
@@ -275,39 +256,6 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		emit EscalationSurplusAccrued(amount, minimumBalance);
 	}
 
-	function _validateAcceptedDeposit(uint8 outcomeIndex, uint256 currentBalanceAttoRep, uint256 amountAttoRep, uint256 expectedCumulativeRepAmountAttoRep) private view {
-		require(!forkContinuation || forkCarrySnapshotOutcomesInitialized == 3, 'Fork snapshot incomplete');
-		require(nonDecisionState == NonDecisionState.None, 'Non-decision done');
-		// Ordinary and resumed games close when the curve passes the median.
-		// Equality remains open, matching finality; resuming adds no grace period.
-		require(IEscalationGameDepositContext(address(this)).getQuestionResolution() == BinaryOutcomes.BinaryOutcome.None, 'Question resolved');
-		require(currentBalanceAttoRep < nonDecisionThresholdAttoRep, 'Outcome full');
-		require(amountAttoRep > 0, 'Deposit zero');
-		require(expectedCumulativeRepAmountAttoRep == currentBalanceAttoRep + amountAttoRep, 'Preview mismatch');
-		require(expectedCumulativeRepAmountAttoRep <= nonDecisionThresholdAttoRep, 'Deposit exceeds room');
-		uint256 maxBalance = outcomeState[0].balanceAttoRep;
-		if (outcomeState[1].balanceAttoRep > maxBalance) maxBalance = outcomeState[1].balanceAttoRep;
-		if (outcomeState[2].balanceAttoRep > maxBalance) maxBalance = outcomeState[2].balanceAttoRep;
-		// A start-bond report that would tie the leader is trimmed by one attoREP.
-		require(amountAttoRep >= startBondAttoRep || expectedCumulativeRepAmountAttoRep == nonDecisionThresholdAttoRep || (amountAttoRep + 1 == startBondAttoRep && expectedCumulativeRepAmountAttoRep + 1 == maxBalance && maxBalance < nonDecisionThresholdAttoRep), 'Below start bond');
-		if (expectedCumulativeRepAmountAttoRep != maxBalance || maxBalance >= nonDecisionThresholdAttoRep) return;
-		for (uint8 otherOutcomeIndex = 0; otherOutcomeIndex < 3; otherOutcomeIndex++) {
-			if (otherOutcomeIndex != outcomeIndex && outcomeState[otherOutcomeIndex].balanceAttoRep == maxBalance) {
-				revert('Preview mismatch');
-			}
-		}
-	}
-
-	/// @dev A final continuation can materialize after its universe forked again.
-	/// Migration after finality must not scale down its already-earned claims.
-	function _recordSettlementForkThreshold(address poolAddress, uint248 universeId) private {
-		Zoltar registry = IQuestionLedger(poolAddress).zoltar();
-		settlementForkThresholdAttoRep =
-			registry.getForkTime(universeId) != 0
-				? nonDecisionThresholdAttoRep
-				: registry.getForkThresholdAttoRep(universeId);
-	}
-
 	function _appendCarryLeaf(OutcomeState storage state, uint256 nodeId) private {
 		Node storage node = nodes[nodeId];
 		bytes32 carryHash = MerkleMountainRange.hashLeaf(node.depositor, node.outcome, node.amountAttoRep, node.parentDepositIndex, node.cumulativeAmountAttoRep, nodeId);
@@ -337,7 +285,13 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		uint48 securityPoolTimeAnchor = securityPool.securityPoolTimeForNative(universeId, 0);
 		forkResumedAt = securityPool.nativeTimeForSecurityPoolTime(universeId, securityPoolTimeAnchor);
 		require(block.timestamp >= forkResumedAt, 'Security pool response period has not started');
-		_recordSettlementForkThreshold(poolAddress, universeId);
+		// A final continuation can materialize after its universe forked again.
+		// Migration after finality must not scale down its already-earned claims.
+		Zoltar registry = IQuestionLedger(poolAddress).zoltar();
+		settlementForkThresholdAttoRep =
+			registry.getForkTime(universeId) != 0
+				? nonDecisionThresholdAttoRep
+				: registry.getForkThresholdAttoRep(universeId);
 		if (game.getEscalationGameEndDate() >= block.timestamp)
 			EscalationGameRepCustody.scheduleFinality(poolAddress, _reporterFinalAfter());
 		IQuestionLedger(poolAddress).refreshSecurityPoolFees();

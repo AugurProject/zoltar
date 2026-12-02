@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as artifact, test_statoblast_CommitmentIndexHarness_CommitmentIndexHarness as harnessArtifact } from '../../types/contractArtifact'
+import { statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as artifact, test_statoblast_CommitmentIndexHarness_CommitmentIndexHarness as harnessArtifact, test_statoblast_CommitmentIndexHarness_InspectableCommitmentIndex as inspectableArtifact } from '../../types/contractArtifact'
 import { useIsolatedAnvilNode } from '../../testSupport/simulator/useIsolatedAnvilNode'
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
@@ -973,7 +973,7 @@ describe('Statoblast: exact shared commitment and retirement index', () => {
 		await validate()
 	})
 	test('the last healthy price is the inverse of rounded required backing at each owner target', async () => {
-		const maximumPrice = (rep: bigint, commitment: bigint, multiplier: bigint) => client.readContract({ abi: artifact.abi, address, functionName: 'maximumHealthyPrice', args: [rep, commitment, multiplier] })
+		const maximumPrice = (rep: bigint, commitment: bigint, multiplier: bigint) => client.readContract({ abi: inspectableArtifact.abi, address, functionName: 'maximumHealthyPrice', args: [rep, commitment, multiplier] })
 		for (const multiplier of [10000n, 10001n, 13750n, 17500n]) {
 			for (const commitment of [1n, 10n ** 18n + 1n]) {
 				for (const rep of [7n, 10n ** 18n + 11n]) {
@@ -1006,7 +1006,7 @@ describe('Statoblast: exact shared commitment and retirement index', () => {
 		const wordMax = (1n << 256n) - 1n
 		const scale = 10n ** 18n
 		const quotient = wordMax / scale
-		const maximumPrice = (rep: bigint) => client.readContract({ abi: artifact.abi, address, functionName: 'maximumHealthyPrice', args: [rep, 1n, 10000n] })
+		const maximumPrice = (rep: bigint) => client.readContract({ abi: inspectableArtifact.abi, address, functionName: 'maximumHealthyPrice', args: [rep, 1n, 10000n] })
 		const required = (price: bigint) => client.readContract({ abi: artifact.abi, address, functionName: 'requiredRep', args: [1n, price, 10000n, 10000n] })
 		expect(await required(wordMax)).toBe(quotient + 1n)
 		expect(await maximumPrice(quotient)).toBe(quotient * scale)
@@ -1014,7 +1014,7 @@ describe('Statoblast: exact shared commitment and retirement index', () => {
 		expect(await required(quotient * scale + 1n)).toBe(quotient + 1n)
 		await expect(maximumPrice(quotient + 1n)).rejects.toThrow('overflow')
 		// An exactly representable maximum has no uint256 successor to quote.
-		expect(await client.readContract({ abi: artifact.abi, address, functionName: 'maximumHealthyPrice', args: [wordMax, scale, 10000n] })).toBe(wordMax)
+		expect(await client.readContract({ abi: inspectableArtifact.abi, address, functionName: 'maximumHealthyPrice', args: [wordMax, scale, 10000n] })).toBe(wordMax)
 		expect(await client.readContract({ abi: artifact.abi, address, functionName: 'requiredRep', args: [scale, wordMax, 10000n, 10000n] })).toBe(wordMax)
 	})
 	test('rep-grid alignment preserves the healthy price across identical winning lots', async () => {
@@ -1025,7 +1025,7 @@ describe('Statoblast: exact shared commitment and retirement index', () => {
 			[25000n, 5n],
 		] as const) {
 			for (const commitment of [17n, 10n ** 18n + 1n]) {
-				const price = (lots: bigint) => client.readContract({ abi: artifact.abi, address, functionName: 'maximumHealthyPrice', args: [13n * grid * lots, commitment * lots, multiplier] })
+				const price = (lots: bigint) => client.readContract({ abi: inspectableArtifact.abi, address, functionName: 'maximumHealthyPrice', args: [13n * grid * lots, commitment * lots, multiplier] })
 				const single = await price(1n)
 				for (const lots of [2n, 7n, 101n]) expect(await price(lots)).toBe(single)
 			}

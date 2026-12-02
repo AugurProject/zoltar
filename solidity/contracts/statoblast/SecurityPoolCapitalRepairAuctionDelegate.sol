@@ -4,7 +4,7 @@ pragma solidity 0.8.35;
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 import { SecurityPoolCapitalDelegate, ICapitalRepairAuctions, ICapitalHost } from './SecurityPoolCapitalState.sol';
 import { ISecurityPoolRepairAuctionCapital } from './interfaces/ISecurityPoolRepairAuctionCapital.sol';
-import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from './SecurityPoolCommitmentIndex.sol';
+import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf, requiredRepOf } from './SecurityPoolCommitmentIndex.sol';
 
 /// @notice A funded auction cohort represents individually owned, equal-ratio
 /// lots. Each bid is claimed on its own: its winning lots join the bidder's
@@ -35,31 +35,32 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 	/// @notice Claim one bid. Its winning lots, if any, join the bidder's account:
 	/// a new position when it has none, otherwise a merge into its live position.
 	/// A bid that won nothing only stops counting as unclaimed. Repeating a claim
-	/// changes nothing. Returns the bidder, whose account holds the claimed lots.
-	function materializeBid(uint256 bidId) external onlyDelegateCall returns (address bidder) {
+	/// changes nothing.
+	/// @return The bidder's position after materializing.
+	/// @dev Filled lots exist only after the fork coordinator installed this auction's cohort, which is
+	/// always active and never retires.
+	function materializeBid(uint256 bidId) external onlyDelegateCall returns (uint96) {
 		require(!importing, 'Auction capital unavailable');
 		ISecurityPoolRepairAuctionCapital auction = _repairAuction(forkAuthority, universeId());
 		// An unfinalized auction reports only bids already excluded by better ones.
 		ISecurityPoolRepairAuctionCapital.BidPosition memory bid = auction.bidPosition(bidId);
-		bidder = bid.bidder;
+		address bidder = bid.bidder;
 		require(bidder != address(0), 'Auction bid missing');
-		if (repairAuctionBidClaimed[bidId]) return bidder;
-		repairAuctionBidClaimed[bidId] = true;
 		OwnerState storage state = owners[bidder];
+		Owner storage account = state.account;
+		if (repairAuctionBidClaimed[bidId]) return account.positionId;
+		repairAuctionBidClaimed[bidId] = true;
 		state.unclaimedRepairAuctionBids -= 1;
-		if (bid.filledLots == 0) return bidder;
+		if (bid.filledLots == 0) return account.positionId;
 		RepairAuctionCohort storage cohort = repairAuctionCohort;
-		require(address(cohort.adapter) == address(auction), 'Invalid auction position');
 		// Claim released REP and fees first, so the receiving position is live.
 		_settleOwner(bidder);
 		require(!state.exported, 'Auction bidder already exported');
-		(uint256 released, uint256 addedEth, uint256 addedRep, ) = commitmentIndex.claim(cohort.positionId);
-		require(released == 0, 'Auction cohort cannot retire');
+		(, uint256 addedEth, uint256 addedRep, ) = commitmentIndex.claim(cohort.positionId);
 		(uint256 ethFees, uint256 repFees) = auction.claimAndRemoveFees(bidId, addedEth, addedRep);
 		uint256 principal = bid.filledLots * cohort.repPerLot;
 		uint256 commitment = bid.filledLots * cohort.commitmentPerLot;
 		cohort.remainingLots -= bid.filledLots;
-		Owner storage account = state.account;
 		uint96 id = account.positionId;
 		uint256 maxPrice;
 		if (id != 0) {
@@ -74,6 +75,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 		account.feesAttoEth += ethFees;
 		account.feesAttoRep += repFees;
 		emit RepairAuctionBidMaterialized(bidId, bidder, id, principal, commitment);
+		return id;
 	}
 
 	/// @dev View calls read the selected host explicitly; they do not delegatecall
@@ -102,7 +104,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 			index.previewRetirement(owner.positionId, host.conservativePrice(), host.demandAttoEth()).status ==
 				SecurityPoolCommitmentIndex.RetirementStatus.Ready
 		) withdrawalCommitment -= position.commitment - position.remainingCommitment;
-		uint256 required = index.requiredRep(withdrawalCommitment, host.ownerConservativePrice(holder), host.securityMultiplierBps(), target);
+		uint256 required = requiredRepOf(withdrawalCommitment, host.ownerConservativePrice(holder), host.securityMultiplierBps(), target);
 		if (position.rep > required) withdrawable += position.rep - required;
 	}
 	/// @notice Each bid's winning lots. Once claimed, they are part of the bidder's

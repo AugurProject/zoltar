@@ -176,10 +176,7 @@ contract SecurityPoolForkHarness {
 		settlement = engine;
 		reporters = reporter;
 		forkController = coordinator;
-		settlement.initialize(book);
-		settlement.authorizeServices(address(this));
-		settlement.registerUniverse(0, uint48(block.timestamp));
-		reporters.registerUniverse(0);
+		settlement.initialize(book, address(this), 0, uint48(block.timestamp));
 		_createCapital(0);
 		ITestForkInitializer(coordinator).activateOrigin();
 	}
@@ -232,7 +229,7 @@ contract SecurityPoolForkHarness {
 	}
 	function freezePremiumUniverse(uint248) external pure {}
 	function onPremiumChoice(uint248, uint248, uint256, uint256) external pure {}
-	function createPremiumChild(uint248, uint248) external pure {}
+	function createPremiumChild(uint248, uint248, uint256) external pure {}
 	function checkpointPreparationPremium(uint248) external pure {}
 	mapping(uint256 => uint256) public recoveryPremiumAttoEth;
 	mapping(uint256 => uint256) public recoveredPremiumShares;

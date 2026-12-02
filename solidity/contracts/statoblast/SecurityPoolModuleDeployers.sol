@@ -74,7 +74,7 @@ contract SecurityPoolServicesDeployer is CreationCodeDeployer {
 	}
 }
 contract SecurityPoolReporterLedgerDeployer {
-	function create(address authority, Zoltar zoltar) external returns (SecurityPoolReporterLedger) {
-		return new SecurityPoolReporterLedger(authority, zoltar);
+	function create(address authority, Zoltar zoltar, uint248 originUniverseId) external returns (SecurityPoolReporterLedger) {
+		return new SecurityPoolReporterLedger(authority, zoltar, originUniverseId);
 	}
 }

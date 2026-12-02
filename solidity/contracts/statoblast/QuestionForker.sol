@@ -237,9 +237,13 @@ contract QuestionForker {
 			_initializeReporterGame(securityPool, source, child, game);
 			childGame = child.escalationGame();
 		}
-		(bytes32[64][3] memory peaks, uint256[3] memory leafCounts, uint256[3] memory carryTotals) = game.getForkCarrySnapshot();
+		(
+			bytes32[64][3] memory peaks,
+			uint256[3] memory leafCounts,
+			uint256[3] memory carryTotals,
+			bytes32[3] memory carryRoots
+		) = game.getForkCarrySnapshot();
 		uint256[3] memory balances = game.getOutcomeBalancesAttoRep();
-		bytes32[3] memory carryRoots = game.getForkCarryRoots();
 		bytes32 snapshotId = keccak256(abi.encode(address(game), carryRoots, leafCounts, carryTotals, balances));
 		// At most one fixed 64-peak outcome is installed per transaction. Keep the
 		// reporter source and native pool inactive until all three are complete.

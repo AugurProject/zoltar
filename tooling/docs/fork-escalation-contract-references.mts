@@ -1,19 +1,18 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const forkEscalationContractReferences: ContractReference[] = [
 	{
-		compiledAbiFingerprint: '48e2c438ed7dfaf02cfaf860d93fd087c77ce841bda2f7ec1ae7d6360b6d7dac',
+		compiledAbiFingerprint: '626e98daa6e79e13a209b1949181adf05ea8aedc6c50c54cbcf0218f1dd6a0a3',
 		name: 'EscalationGame',
 		purpose: 'Escrows outcome REP, raises the running resolution cost, detects [non-decision](./glossary.html#non-decision-threshold), and settles local or carried deposits.',
-		readAbiFingerprint: '9ca4ca25cecaf676db7163747971c0d5d555cdea43369e0eb8642b0f759e3985',
+		readAbiFingerprint: '65bf8a21183813fb3884dfe0673cd42979593bc247b35e0c2b44dfa3bbc601b8',
 		readSurface:
-			'Before start, `hasReachedNonDecision()` is false and `getEscalationGameEndDate()` returns `uint256.max` to indicate no finite deadline. A paused fork continuation uses the same deadline sentinel. Base getters are `questionLedger`, `repToken`, `activationTime`, `nonDecisionThresholdAttoRep`, `startBondAttoRep`, `nonDecisionTimestamp`, `nonDecisionState`, `forkContinuation`, `forkElapsedAtStart`, `forkResumedAt`, `fixedQuestionOutcome`, `nodes`, `disputeStakedRepByVaultAttoRep`, `totalDisputeStakedAttoRep`, `ordinarySettlementInitialized`, `ordinaryWinningReserveAttoRep`, `creditedSurplusAttoRep`, `settlementForkThresholdAttoRep`, and `winnerHaircutPaidByFork`. Every accepted deposit, and a continuation\u2019s resume in an unforked universe, records the universe fork threshold in `settlementForkThresholdAttoRep`. A final continuation resumed after its universe forked again records `nonDecisionThresholdAttoRep` instead, preserving unscaled entitlements; winning claims scale by that value, so REP burned after the game\u2019s last change cannot lower any payout. Ordinary settlement fixes the winner liability; losing local deposits and escrow read as zero afterward, while raw historical nodes remain stored. The fallback accepts only the three signed deposit selectors delegated to `EscalationGameDepositDelegate`; other unknown selectors revert. Every game is bound to a security pool and holds REP in its reporter custody. Inherited claims use the authenticated leaf’s unchanged principal and reward interval, independently of ancestry depth or claim order. Membership proofs and per-game consumed-deposit checks remain mandatory. Carry roots only append: local deposits are consumed only after finality, consumed leaves stay in the current root, and live fork exports never contain spent deposits. `disputeStakedRepByVaultAttoRep` is nominal reporter principal, not collateral value. `getDisputeBackingAttoRep` returns actual game REP; Inherited carry remains aggregate commitment state until proof settlement. Use `previewLeadingDepositOnOutcome` for a required lead and `previewDepositOnOutcome`, `computeIterativeAttritionCostAttoRep`, `computeTimeSinceStartFromAttritionCostAttoRep`, `computeCurveFinalityElapsed`, `totalCostAttoRep`, `getEscalationGameEndDate`, `getQuestionResolution`, `getFinalQuestionResolution`, `hasReachedNonDecision`, `canTriggerOwnFork`, `getBindingCapitalAttoRep`, `getOutcomeBalancesAttoRep`, `getDepositsByOutcome`, `getDepositsByOutcomeLength`, `forkCarrySnapshotInitialized`, `forkCarrySnapshotOutcomesInitialized`, `getOutcomeState`, `getForkCarrySnapshot`, `getForkCarryRoots`, `isForkCarryFundingComplete`, `getCarryLeafPageByOutcome`, `getProofConsumedCarriedDepositIndexesByOutcome`, and `getLocalUnresolvedPrincipalByVaultAndOutcome` for calculations, lifecycle authorization, pages, carry state, and escrow. `getCarryLeafPageByOutcome` limits visited nodes by `maxEntries`, including consumed nodes; empty or short pages may return a nonzero continuation cursor. A nonzero start cursor must be an issued node of the requested outcome. Wallet reports and finalized withdrawals route through `QuestionLedger`; after an ordinary game starts, wallet-funded deposits use `depositRepOnOutcome`, `depositRepOnOutcomeWithPermit`, or `depositRepOnOutcomeWithAuthorization` and mint no pool backing units.',
+			'Before start, `hasReachedNonDecision()` is false and `getEscalationGameEndDate()` returns `uint256.max` to indicate no finite deadline. A paused fork continuation uses the same deadline sentinel. Base getters are `questionLedger`, `repToken`, `activationTime`, `nonDecisionThresholdAttoRep`, `startBondAttoRep`, `nonDecisionTimestamp`, `nonDecisionState`, `forkContinuation`, `forkElapsedAtStart`, `forkResumedAt`, `fixedQuestionOutcome`, `nodes`, `disputeStakedRepByVaultAttoRep`, `totalDisputeStakedAttoRep`, `ordinarySettlementInitialized`, `ordinaryWinningReserveAttoRep`, `creditedSurplusAttoRep`, `settlementForkThresholdAttoRep`, and `winnerHaircutPaidByFork`. Every accepted deposit, and a continuation\u2019s resume in an unforked universe, records the universe fork threshold in `settlementForkThresholdAttoRep`. A final continuation resumed after its universe forked again records `nonDecisionThresholdAttoRep` instead, preserving unscaled entitlements; winning claims scale by that value, so REP burned after the game\u2019s last change cannot lower any payout. Ordinary settlement fixes the winner liability; losing local deposits and escrow read as zero afterward, while raw historical nodes remain stored. The fallback accepts only the two signed deposit selectors delegated to `EscalationGameDepositDelegate`; other unknown selectors revert. Every game is bound to a security pool and holds REP in its reporter custody. Inherited claims use the authenticated leaf’s unchanged principal and reward interval, independently of ancestry depth or claim order. Membership proofs and per-game consumed-deposit checks remain mandatory. Carry roots only append: local deposits are consumed only after finality, consumed leaves stay in the current root, and live fork exports never contain spent deposits. `disputeStakedRepByVaultAttoRep` is nominal reporter principal, not collateral value. `getDisputeBackingAttoRep` returns actual game REP; Inherited carry remains aggregate commitment state until proof settlement. Use `previewDepositOnOutcome`, `computeIterativeAttritionCostAttoRep`, `computeTimeSinceStartFromAttritionCostAttoRep`, `computeCurveFinalityElapsed`, `totalCostAttoRep`, `getEscalationGameEndDate`, `getQuestionResolution`, `getFinalQuestionResolution`, `hasReachedNonDecision`, `canTriggerOwnFork`, `getBindingCapitalAttoRep`, `getOutcomeBalancesAttoRep`, `getDepositsByOutcome`, `getDepositsByOutcomeLength`, `forkCarrySnapshotInitialized`, `forkCarrySnapshotOutcomesInitialized`, `getOutcomeState`, `getForkCarrySnapshot`, `isForkCarryFundingComplete`, `getCarryLeafPageByOutcome`, `getProofConsumedCarriedDepositIndexesByOutcome`, and `getLocalUnresolvedPrincipalByVaultAndOutcome` for calculations, lifecycle authorization, pages, carry state, and escrow. `getCarryLeafPageByOutcome` limits visited nodes by `maxEntries`, including consumed nodes; empty or short pages may return a nonzero continuation cursor. A nonzero start cursor must be an issued node of the requested outcome. Wallet reports and finalized withdrawals route through `QuestionLedger`; after an ordinary game starts, wallet-funded deposits use `depositRepOnOutcome`, `depositRepOnOutcomeWithPermit`, or `depositRepOnOutcomeWithAuthorization` and mint no pool backing units.',
 		interactionNotes:
-			'Rows marked "through `fallback()`" are not in the compiled ABI: the fallback forwards the signed and lead-protected deposit selectors to `EscalationGameDepositDelegate` by `delegatecall`, returning or reverting with the delegate output. Every other unknown selector reverts. A call restricted to the owning question ledger or its forker reverts without reason data for any other caller. See [escalation deadlines and continuations](../explanation/escalation-game.html) and [carry proofs](./merkle-mountain-range.html#proofs).',
+			'Rows marked "through `fallback()`" are not in the compiled ABI: the fallback forwards the signed deposit selectors to `EscalationGameDepositDelegate` by `delegatecall`, returning or reverting with the delegate output. Every other unknown selector reverts. A call restricted to the owning question ledger or its forker reverts without reason data for any other caller. See [escalation deadlines and continuations](../explanation/escalation-game.html) and [carry proofs](./merkle-mountain-range.html#proofs).',
 		readDeclarations: [
 			{
 				name: 'previewDepositOnOutcome',
 			},
-			{ name: 'previewLeadingDepositOnOutcome' },
 			{
 				name: 'disputeStakedRepByVaultAttoRep',
 				sourcePath: 'solidity/contracts/statoblast/EscalationGameState.sol',
@@ -84,10 +83,6 @@ export const forkEscalationContractReferences: ContractReference[] = [
 			},
 			{
 				name: 'getForkCarrySnapshot',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCarry.sol',
-			},
-			{
-				name: 'getForkCarryRoots',
 				sourcePath: 'solidity/contracts/statoblast/EscalationGameCarry.sol',
 			},
 			{
@@ -241,30 +236,6 @@ export const forkEscalationContractReferences: ContractReference[] = [
 				signals: 'REP `Transfer`, `LocalDepositAppended`, `DepositOnOutcome`, `EscalationSurplusAccrued` when the ordinary minimum increases, and `NonDecisionReached` when the deposit reaches non-decision',
 			},
 			{
-				call: '`depositRepOnOutcomeWithPermitAndLead(outcome, maximumDepositAttoRep, deadline, v, r, s)` through `fallback()`',
-				caller: 'Any child-universe REP holder',
-				effect: 'Performs the permit-funded deposit with the same atomic lead or threshold condition as `depositRepOnOutcomeWithLead`.',
-				declarations: [{ kind: 'fallback-routed', name: 'depositRepOnOutcomeWithPermitAndLead', sourcePath: 'solidity/contracts/statoblast/EscalationGameDepositDelegate.sol' }],
-				preconditions: 'Permit-funded deposit prerequisites and the lead or threshold condition. A failed condition rolls back the permit nonce, allowance, transfer and deposit.',
-				signals: 'Permit-funded deposit signals; none survive a failed lead condition.',
-			},
-			{
-				call: '`depositRepOnOutcomeWithLead(outcome, maximumDepositAttoRep)`',
-				caller: 'Any REP holder',
-				effect: 'Performs the ordinary wallet deposit only when its result leads or reaches the non-decision threshold. A reordered reply that would become trailing support reverts without spending REP.',
-				declarations: [{ name: 'depositRepOnOutcomeWithLead' }],
-				preconditions: 'The ordinary direct-deposit prerequisites. The resulting outcome balance exceeds every competing balance or equals the non-decision threshold (`Deposit does not lead`). `previewLeadingDepositOnOutcome` quotes this bound.',
-				signals: 'The ordinary `depositRepOnOutcome` signals.',
-			},
-			{
-				call: '`depositRepOnOutcomeWithAuthorizationAndLead(owner, outcome, maximumDepositAttoRep, validAfter, validBefore, nonce, v, r, s)`',
-				caller: "Anyone relaying the owner's ERC-3009 signature",
-				effect: 'Pulls and records the owner’s previewed REP only when its outcome leads or completes the non-decision threshold. The authorization is bound to this guarded selector and cannot be submitted through the unguarded authorization method.',
-				declarations: [{ name: 'depositRepOnOutcomeWithAuthorizationAndLead' }],
-				preconditions: 'The `depositRepOnOutcomeWithLead` and child-universe authorization prerequisites. Compute the operation hash and token nonce as for the unguarded authorization method, substituting `depositRepOnOutcomeWithAuthorizationAndLead.selector`.',
-				signals: 'REP `AuthorizationUsed` and the ordinary deposit signals.',
-			},
-			{
 				call: '`depositRepOnOutcomeWithPermit(outcome, maximumDepositAttoRep, deadline, v, r, s)` through `fallback()`',
 				caller: 'Any child-universe REP holder',
 				effect: 'Calls the REP token `permit` for the previewed amount from the caller to this game, ignores a failed permit when the existing allowance already covers that amount, then performs the `depositRepOnOutcome` deposit.',
@@ -303,7 +274,7 @@ export const forkEscalationContractReferences: ContractReference[] = [
 						name: 'recordDepositFromQuestionLedger',
 					},
 				],
-				preconditions: 'Explicit non-decision state is `None`; provisional resolution `None` (`Question resolved`); valid outcome; preview and accepted cumulative amount match; room remains below threshold.',
+				preconditions: 'The `previewDepositOnOutcome` prerequisites: the question ledger previews the same deposit earlier in the call and records exactly the quoted amount and cumulative balance. The outcome is below the threshold (`Outcome full`).',
 				signals: '`LocalDepositAppended`, `DepositOnOutcome`, `EscalationSurplusAccrued` when the ordinary minimum increases, and `NonDecisionReached` when the deposit reaches non-decision',
 			},
 			{
