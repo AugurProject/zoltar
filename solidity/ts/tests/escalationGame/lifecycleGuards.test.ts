@@ -40,13 +40,13 @@ describe('Escalation Game: lifecycle and guards', () => {
 		client = fixture.client
 	})
 
-	test('#1669 both deposit previews reject an unresumed continuation and open after resume', async () => {
+	test('#1669 the deposit preview rejects an unresumed continuation and opens after resume', async () => {
 		const child = await deployForkContinuationEscalationGame()
-		const preview = (functionName: 'previewDepositOnOutcome' | 'previewLeadingDepositOnOutcome') => client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName, args: [QuestionOutcome.Yes, reportBond] })
-		for (const name of ['previewDepositOnOutcome', 'previewLeadingDepositOnOutcome'] as const) await assert.rejects(preview(name), /Invalid deposit preview/)
+		const preview = () => client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'previewDepositOnOutcome', args: [QuestionOutcome.Yes, reportBond] })
+		await assert.rejects(preview(), /Invalid deposit preview/)
 		await initializeSnapshotViaTestQuestionLedger(child.testQuestionLedgerAddress, [zeroPeakArray(), zeroPeakArray(), zeroPeakArray()], [0n, 0n, 0n], [0n, 0n, 0n])
 		await resumeEscalationFromFork(child.escalationGameAddress)
-		for (const name of ['previewDepositOnOutcome', 'previewLeadingDepositOnOutcome'] as const) assert.deepStrictEqual(await preview(name), [reportBond, reportBond])
+		assert.deepStrictEqual(await preview(), [reportBond, reportBond])
 	})
 
 	test('a start-bond lead flip at activation buys no response period beyond the curve', async () => {
