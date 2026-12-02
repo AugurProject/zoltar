@@ -42,7 +42,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 
 	event PrincipalDeposited(address indexed owner, uint256 amountAttoRep);
 	event RetirementServed(uint256 rep, uint256 commitment);
-	event UnassignedFeesBurned(uint256 ethAmount, uint256 repAmount);
+	event UnassignedFeesBurned(uint256 ethAmount);
 
 	constructor(address authority, Zoltar protocol, uint256 multiplier, uint256 minimumCommitment, SecurityPoolCapitalLifecycleDelegate lifecycle, SecurityPoolCapitalRepairAuctionDelegate repairAuction) {
 		require(address(lifecycle).code.length != 0 && address(repairAuction).code.length != 0, 'Capital delegate has no code');
@@ -312,23 +312,15 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		// to the commitments at the last accepted price, including during a price
 		// lapse; without an accepted price, all of them are unassigned and burned.
 		// Every weight mutation checkpoints first.
-		_creditEarnings(feeStreams.checkpoint() + resolutionFeeStreams.checkpoint(), 0);
+		_creditEarnings(feeStreams.checkpoint() + resolutionFeeStreams.checkpoint());
 		checkpointing = false;
 	}
 
-	function _creditEarnings(uint256 ethAmount, uint256 repAmount) private {
-		if (ethAmount == 0 && repAmount == 0) return;
-		(uint256 unassignedEth, uint256 unassignedRep) = commitmentIndex.creditProportionalFees(conservativePrice, ethAmount, repAmount);
-		_serviceIncome(unassignedEth, unassignedRep);
-	}
 	/// @dev Income belonging to unhealthy or stale intervals can never become a
 	/// new provider's jackpot, and no shared pot exists to receive it. Burn it.
-	function _serviceIncome(uint256 ethAmount, uint256 repAmount) private {
-		if (ethAmount == 0 && repAmount == 0) return;
-		pendingBurnCash += ethAmount;
-		if (repAmount == 0) return;
-		zoltar.burnRep(universeId(), repAmount);
-		emit UnassignedFeesBurned(0, repAmount);
+	function _creditEarnings(uint256 ethAmount) private {
+		if (ethAmount == 0) return;
+		pendingBurnCash += commitmentIndex.creditProportionalFees(conservativePrice, ethAmount);
 	}
 
 	/// @notice Flush quarantined collateral independently of REP operations.
@@ -336,14 +328,14 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		uint256 amount = pendingBurnCash;
 		pendingBurnCash = 0;
 		_sendCollateral(Constants.BURN_ADDRESS, amount);
-		if (amount != 0) emit UnassignedFeesBurned(amount, 0);
+		if (amount != 0) emit UnassignedFeesBurned(amount);
 	}
 
 	/// @dev Services retain custody until an earnings or burn payout needs cash.
 	function creditDeferredTimedFees(uint256 cash) external {
 		require(msg.sender == services, 'Only capital services');
 		pendingServiceCash += cash;
-		_creditEarnings(cash, 0);
+		_creditEarnings(cash);
 	}
 
 	/// @notice Vest a purchase fee over the purchase-fee period.

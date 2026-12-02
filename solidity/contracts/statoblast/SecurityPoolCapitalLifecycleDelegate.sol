@@ -130,18 +130,15 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 		emit PrincipalWithdrawn(_capitalOwner(), recipient, amount);
 	}
 	/// @dev Pays to a recipient the owner chooses, so a token that refuses the owner
-	/// cannot strand either the REP or the collateral earnings.
+	/// cannot strand the collateral earnings.
 	function claimEarnings(address recipient) external onlyDelegateCall {
 		require(recipient != address(0) && recipient != address(this), 'Invalid earnings recipient');
 		_settleOwner(_capitalOwner());
 		Owner storage owner = owners[_capitalOwner()].account;
 		uint256 ethAmount = owner.feesAttoEth;
-		uint256 repAmount = owner.feesAttoRep;
 		owner.feesAttoEth = 0;
-		owner.feesAttoRep = 0;
-		if (repAmount != 0) repToken().safeTransfer(recipient, repAmount);
 		_sendCollateral(recipient, ethAmount);
-		emit EarningsClaimed(_capitalOwner(), ethAmount, repAmount);
+		emit EarningsClaimed(_capitalOwner(), ethAmount);
 	}
 
 	function cure(uint96 id, uint256 target, bool ownerExit) external onlyDelegateCall returns (uint256 removed) {

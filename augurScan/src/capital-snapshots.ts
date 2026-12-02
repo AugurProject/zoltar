@@ -243,7 +243,6 @@ type UnclaimedRepairAuctionLots = {
 	readonly principal: bigint
 	readonly commitment: bigint
 	readonly earnedAttoEth: bigint
-	readonly earnedAttoRep: bigint
 	readonly liquidationStarted: bigint
 }
 
@@ -265,7 +264,6 @@ const unclaimedRepairAuctionLots = async (ledger: Address, adapter: Address, own
 	let principal = 0n
 	let commitment = 0n
 	let earnedAttoEth = 0n
-	let earnedAttoRep = 0n
 	let liquidationStarted = 0n
 	const unclaimedIds: string[] = []
 	for (const [slot, bidId] of bidIds.entries()) {
@@ -278,13 +276,12 @@ const unclaimedRepairAuctionLots = async (ledger: Address, adapter: Address, own
 		principal += lots
 		commitment += quantity(bid['commitment'], 'repairAuctionPositions.commitment')
 		earnedAttoEth += quantity(bid['earnedAttoEth'], 'repairAuctionPositions.earnedAttoEth')
-		earnedAttoRep += quantity(bid['earnedAttoRep'], 'repairAuctionPositions.earnedAttoRep')
 		// Every unclaimed lot sits in the one cohort position, so the bids share its liquidation start.
 		const started = quantity(bid['liquidationStarted'], 'repairAuctionPositions.liquidationStarted')
 		if (started !== 0n && (liquidationStarted === 0n || started < liquidationStarted)) liquidationStarted = started
 	}
 	if (unclaimedIds.length === 0) return undefined
-	return { bidIds: unclaimedIds, principal, commitment, earnedAttoEth, earnedAttoRep, liquidationStarted }
+	return { bidIds: unclaimedIds, principal, commitment, earnedAttoEth, liquidationStarted }
 }
 
 /** One owner's capital in one universe's ledger: principal, commitment, health and unclaimed earnings. */
@@ -306,7 +303,6 @@ export const capitalOwnerSnapshot = async (ledger: Address, owner: Address, read
 	let commitment = quantity(collateral[1], 'ownerCollateral.commitment')
 	let pledged = principal - freeAttoRep
 	let unclaimedEth = quantity(account['feesAttoEth'], 'ownerAccount.feesAttoEth')
-	let unclaimedRep = quantity(account['feesAttoRep'], 'ownerAccount.feesAttoRep')
 	let position: Record<string, unknown> = {}
 	// A bidder's winning lots stay in the auction cohort until someone claims the bid. `ownerCollateral` covers only the
 	// account's own position, so the unclaimed lots' REP, commitment and earnings are read per bid and added here once.
@@ -327,7 +323,6 @@ export const capitalOwnerSnapshot = async (ledger: Address, owner: Address, read
 		}
 		// The index holds earnings the ledger has not yet moved to the owner's account.
 		unclaimedEth += quantity(indexed['ethFees'], 'accountOf.ethFees') + (pending?.earnedAttoEth ?? 0n)
-		unclaimedRep += quantity(indexed['repFees'], 'accountOf.repFees') + (pending?.earnedAttoRep ?? 0n)
 		// The take-over condition belongs to this index position alone, not to the bidder's unclaimed cohort lots.
 		const belowLiquidationPrice = quantity(indexed['commitment'], 'accountOf.commitment') !== 0n && state.liquidationPrice !== 0n && maxHealthyPrice < state.liquidationPrice
 		position = {
@@ -347,7 +342,6 @@ export const capitalOwnerSnapshot = async (ledger: Address, owner: Address, read
 		// the bidder's own account may already hold fees from earlier positions.
 		pledged += pending.principal
 		unclaimedEth += pending.earnedAttoEth
-		unclaimedRep += pending.earnedAttoRep
 		position['liquidationStartedAt'] = pending.liquidationStarted.toString()
 	}
 	// Every unclaimed bid, including one that won nothing, blocks the owner's fork-choice export until it is claimed.
@@ -359,7 +353,6 @@ export const capitalOwnerSnapshot = async (ledger: Address, owner: Address, read
 			repairAuctionPendingPrincipalAttoRep: pending.principal.toString(),
 			repairAuctionPendingCommitmentAttoEth: pending.commitment.toString(),
 			repairAuctionPendingEarnedAttoEth: pending.earnedAttoEth.toString(),
-			repairAuctionPendingEarnedAttoRep: pending.earnedAttoRep.toString(),
 		}
 	// The pure index formula at the protocol health floor; it rejects a zero price, so it is read only once a price exists.
 	const required = commitment === 0n || state.liquidationPrice === 0n ? undefined : quantity(await call(state.index, 'securityPoolCommitmentIndex', 'requiredRep', [commitment, state.liquidationPrice, state.multiplier, BPS]), 'requiredRep')
@@ -376,7 +369,6 @@ export const capitalOwnerSnapshot = async (ledger: Address, owner: Address, read
 		pledgedAttoRep: pledged.toString(),
 		targetHealthFactorBps: effectiveTargetHealthFactorBps(quantity(account['targetHealthFactorBps'], 'ownerAccount.targetHealthFactorBps')).toString(),
 		unclaimedFeesAttoEth: unclaimedEth.toString(),
-		unclaimedFeesAttoRep: unclaimedRep.toString(),
 		ownerConservativePrice: quantity(ownerPrice, 'ownerConservativePrice').toString(),
 		requiredAttoRep: required?.toString(),
 		healthFactorBps: capitalHealthFactorBps(pledged, required),

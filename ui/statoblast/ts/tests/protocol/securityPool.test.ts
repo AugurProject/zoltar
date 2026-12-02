@@ -125,13 +125,13 @@ test('claimable earnings include what the next checkpoint credits, read at the s
 	const position = credited.positions[0]
 	if (position === undefined) throw new Error('Missing position')
 	fixture.setRead('checkpoint', undefined)
-	fixture.setRead('ownerAccount', { ...credited.ownerAccount, feesAttoEth: credited.ownerAccount.feesAttoEth + 5n, feesAttoRep: credited.ownerAccount.feesAttoRep })
-	fixture.setRead('accountOf', { owner, batch: position.batch, rep: position.rep, commitment: position.commitment, maxHealthyPrice: position.maxHealthyPrice, releasedRep: position.releasedRep, ethFees: position.feesAttoEth + 2n, repFees: position.feesAttoRep + 3n, remainingCommitment: position.remainingCommitment })
+	fixture.setRead('ownerAccount', { ...credited.ownerAccount, feesAttoEth: credited.ownerAccount.feesAttoEth + 5n })
+	fixture.setRead('accountOf', { owner, batch: position.batch, rep: position.rep, commitment: position.commitment, maxHealthyPrice: position.maxHealthyPrice, releasedRep: position.releasedRep, ethFees: position.feesAttoEth + 2n, remainingCommitment: position.remainingCommitment })
 	fixture.setRead('ownerAccount', credited.ownerAccount, capital)
-	fixture.setRead('accountOf', { owner, batch: position.batch, rep: position.rep, commitment: position.commitment, maxHealthyPrice: position.maxHealthyPrice, releasedRep: position.releasedRep, ethFees: position.feesAttoEth, repFees: position.feesAttoRep, remainingCommitment: position.remainingCommitment }, index)
+	fixture.setRead('accountOf', { owner, batch: position.batch, rep: position.rep, commitment: position.commitment, maxHealthyPrice: position.maxHealthyPrice, releasedRep: position.releasedRep, ethFees: position.feesAttoEth, remainingCommitment: position.remainingCommitment }, index)
 	const snapshot = await loadSecurityPoolAccount(fixture.client, securityPool, owner, 0n)
 	expect(snapshot.accruedFeesAttoEth).toBe(credited.accruedFeesAttoEth)
-	expect(snapshot.claimableEarnings).toEqual({ attoEth: credited.accruedFeesAttoEth + 7n, attoRep: credited.accruedFeesAttoRep + 3n })
+	expect(snapshot.claimableEarnings).toEqual({ attoEth: credited.accruedFeesAttoEth + 7n })
 	expect(new Set(fixture.multicallBlocks)).toEqual(new Set([snapshot.blockNumber]))
 })
 

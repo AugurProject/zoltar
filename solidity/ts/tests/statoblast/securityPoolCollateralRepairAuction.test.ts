@@ -201,8 +201,8 @@ describe('Statoblast: collateral repair auction winners own their lots', () => {
 		expect(await context.owner.readContract({ ...capital, functionName: 'totals' })).toEqual(totals)
 		const [winnerView, partialView, loserView] = await bidPositions([winner.id, partial.id, loser.id])
 		// Claimed lots belong to the bidder's account, whose position the account reports.
-		expect(winnerView).toMatchObject({ bidder, claimed: true, principal: winnerFill.principalAttoRep, earnedAttoEth: 0n, earnedAttoRep: 0n })
-		expect(partialView).toMatchObject({ bidder, claimed: true, principal: partialFill.principalAttoRep, earnedAttoEth: 0n, earnedAttoRep: 0n })
+		expect(winnerView).toMatchObject({ bidder, claimed: true, principal: winnerFill.principalAttoRep, earnedAttoEth: 0n })
+		expect(partialView).toMatchObject({ bidder, claimed: true, principal: partialFill.principalAttoRep, earnedAttoEth: 0n })
 		expect(loserView).toMatchObject({ bidder: losing, claimed: true, principal: 0n })
 		expect((await account(losing)).positionId).toBe(0n)
 	})

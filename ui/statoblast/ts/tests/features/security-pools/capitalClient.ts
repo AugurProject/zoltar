@@ -151,7 +151,7 @@ export function capitalClient(initial = capitalSnapshot()) {
 			if (request.functionName === 'accountOf' || request.functionName === 'liquidationStarted' || request.functionName === 'liquidationPenaltyPaid' || request.functionName === 'liquidationElapsed') {
 				const position = snapshot.positions.find(position => position.id === request.args?.[0])
 				if (position === undefined) throw new Error('Unknown position')
-				if (request.functionName === 'accountOf') return [position.owner, position.batch, position.rep, position.commitment, position.maxHealthyPrice, position.releasedRep, position.feesAttoEth, position.feesAttoRep, position.remainingCommitment]
+				if (request.functionName === 'accountOf') return [position.owner, position.batch, position.rep, position.commitment, position.maxHealthyPrice, position.releasedRep, position.feesAttoEth, position.remainingCommitment]
 				return request.functionName === 'liquidationPenaltyPaid' ? (position.liquidationPenaltyPaid ?? 0n) : position.liquidationStarted
 			}
 			if (request.functionName === 'previewRetirement') {

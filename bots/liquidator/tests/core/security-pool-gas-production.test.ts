@@ -240,7 +240,6 @@ describe('atomic unpaid cure and security pool takeover', () => {
 			expect(submitted).toBe(1)
 			expect(await fixture.position(1n)).toMatchObject({ rep: 0n, commitment: 0n })
 			const receiver = await buyer.readContract({ ...fixture.capital, functionName: 'ownerAccount', args: [account.address] })
-			expect(receiver.feesAttoRep).toBe(0n)
 			expect(await fixture.position(receiver.positionId)).toMatchObject({ rep: 305n * E, commitment: 90n * E, batch: 0n, remainingCommitment: 0n })
 		})
 })

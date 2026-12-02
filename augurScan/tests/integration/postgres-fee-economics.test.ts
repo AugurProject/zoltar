@@ -59,12 +59,12 @@ test.skipIf(url === undefined)('fee economics sum each universe own book, purcha
 			event(1, 2, book, 'FeeStreamReplaced', { bookId: '1', questionId: '42', rateAttoEthPerSecond: '2', end: '1800000000' }),
 			event(2, 0, book, 'AggregateFeesAccrued', { bookId: '1', securityPoolTimestamp: '100', cashAttoEth: '11' }),
 			event(2, 1, book, 'AggregateFeesAccrued', { bookId: '1', securityPoolTimestamp: '200', cashAttoEth: '9' }),
-			event(2, 2, ledger, 'EarningsClaimed', { owner, ethAmount: '15', repAmount: '2' }),
-			event(2, 3, ledger, 'UnassignedFeesBurned', { ethAmount: '1', repAmount: '0' }),
+			event(2, 2, ledger, 'EarningsClaimed', { owner, ethAmount: '15' }),
+			event(2, 3, ledger, 'UnassignedFeesBurned', { ethAmount: '1' }),
 			// The child universe's own purchase, book and ledger events must not be added to the origin universe.
 			event(2, 4, securityPool, 'CompleteSetsFunded', { universeId: '7', questionId: '42', recipient: owner, cashAttoEth: '500', shares: '500', purchaseFeeAttoEth: '99' }),
 			event(2, 5, book, 'AggregateFeesAccrued', { bookId: '2', securityPoolTimestamp: '200', cashAttoEth: '77' }),
-			event(2, 6, childLedger, 'EarningsClaimed', { owner, ethAmount: '55', repAmount: '5' }),
+			event(2, 6, childLedger, 'EarningsClaimed', { owner, ethAmount: '55' }),
 			// A later replacement is the question's current stream; another question has ended its stream.
 			event(3, 0, book, 'FeeStreamReplaced', { bookId: '1', questionId: '42', rateAttoEthPerSecond: '3', end: '1900000000' }),
 			event(3, 1, book, 'FeeStreamReplaced', { bookId: '1', questionId: '43', rateAttoEthPerSecond: '0', end: '0' }),
@@ -87,15 +87,13 @@ test.skipIf(url === undefined)('fee economics sum each universe own book, purcha
 			purchase_cash_atto_eth: '1000',
 			purchase_count: 1,
 			claimed_atto_eth: '15',
-			claimed_atto_rep: '2',
 			claim_count: 1,
 			burned_atto_eth: '1',
-			burned_atto_rep: '0',
 			burn_count: 1,
 		})
 		// No read has ever carried the child's book, so its accrual has no source and is left out, not reported as zero;
 		// ledger and security pool events still count.
-		expect(rows[1]).toMatchObject({ ledger_address: lower(childLedger), universe_id: '7', fees: null, fee_read_error: 'execution reverted', accrued_atto_eth: null, accrual_count: null, purchase_fees_atto_eth: '99', claimed_atto_eth: '55', claimed_atto_rep: '5', burn_count: 0 })
+		expect(rows[1]).toMatchObject({ ledger_address: lower(childLedger), universe_id: '7', fees: null, fee_read_error: 'execution reverted', accrued_atto_eth: null, accrual_count: null, purchase_fees_atto_eth: '99', claimed_atto_eth: '55', burn_count: 0 })
 		// At block 2 the third accrual has not happened.
 		expect((await feeEconomicsRows(connection, chainId, '2'))[0]).toMatchObject({ accrued_atto_eth: '20', accrual_count: 2 })
 		expect(await feeEconomicsRows(connection, chainId, '0')).toEqual([])

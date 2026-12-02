@@ -160,7 +160,7 @@ describe('ERC20 security pool collateral', () => {
 		expect(again).toBeGreaterThanOrEqual(after)
 		expect(again - after).toBeLessThan(unit / 1_000_000n)
 	})
-	test('#1567 a provider the collateral token blocks still claims REP and collateral earnings to another recipient', async () => {
+	test('#1567 a provider the collateral token blocks still claims its collateral earnings to another recipient', async () => {
 		const owner = fixture.owner()
 		const other = fixture.other()
 		const token = await deployContract(owner, encodeDeployData({ abi: tokenArtifact.abi, bytecode: `0x${tokenArtifact.evm.bytecode.object}`, args: [18] }))

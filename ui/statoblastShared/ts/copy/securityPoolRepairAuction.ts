@@ -37,7 +37,6 @@ export const bidLabel = (id: bigint) => `Bid ${id}`
 export const principal = 'REP pledged by this bid'
 export const commitment = 'Current collateral commitment'
 export const earnedEth = 'Unclaimed collateral fees'
-export const earnedRep = 'Unclaimed REP fees'
 export const funded = 'Winning lots'
 export const noFill = 'No winning lots'
 export const closedWithShortfall = 'No lots sold. Bid collateral is refundable. The branch activates with its collateral shortfall.'

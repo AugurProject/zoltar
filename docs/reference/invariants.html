@@ -1103,7 +1103,7 @@
 						<summary><code>CAPITAL-HEALTH</code><span class="invariant-title">Owner commitments and loss isolation</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Each owner authorizes its commitment and health target. Health counts that owner’s free and pledged principal against its full commitment. A liquidation affects the target’s position; other owners do not absorb its penalty. Unvested REP income is excluded from principal health.</div>
+							<div class="invariant-property">Each owner authorizes its commitment and health target. Health counts that owner’s free and pledged principal against its full commitment. A liquidation affects the target’s position; other owners do not absorb its penalty. Fee income is paid in collateral and never counts as principal.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1683,7 +1683,7 @@
 						<summary><code>INV-50</code><span class="invariant-title">Purchase fee</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">A purchase fee is the configured purchase-fee period of the annual fee on the principal the purchase adds, rounded up, or the configured minimum fee if that is larger. Under unchanged configuration a temporary increase in idle healthy underwriting capacity cannot discount it. The fee vests over the same period, so above the minimum it never pays providers faster than the holding rate on that principal.</div>
+							<div class="invariant-property">A purchase fee is the configured purchase-fee period of the annual fee on the cash the purchase adds, or on its principal when that is smaller, rounded up, or the configured minimum fee if that is larger. Under unchanged configuration a temporary increase in idle healthy underwriting capacity cannot discount it. The fee vests over the same period, so above the minimum it never pays providers faster than the holding rate on that principal.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -2131,7 +2131,7 @@
 						<summary><code>INV-61</code><span class="invariant-title">Order of bid claims</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">If a fixed cash and REP award goes to the aggregate auction position before any further winning bid is claimed, the <em>individual</em> amounts that belong to each winning bid are independent of the order in which bids are claimed. Each matches the preview taken before that bid is claimed. Later fee accrual changes the set of eligible owners and begins a new comparison.</div>
+							<div class="invariant-property">If a fixed collateral fee award goes to the aggregate auction position before any further winning bid is claimed, the <em>individual</em> amounts that belong to each winning bid are independent of the order in which bids are claimed. Each matches the preview taken before that bid is claimed. Later fee accrual changes the set of eligible owners and begins a new comparison.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -2755,7 +2755,7 @@
 					</dd>
 					<dt>Fees</dt>
 					<dd>
-						Funded streams reconcile to vested income and remaining amounts in each asset. Checkpoint frequency and same-second funding preserve entitlements across price changes and forks. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalFeeStreams.test.ts"><code>securityPoolCapitalFeeStreams.test.ts</code></a
+						Funded streams reconcile to vested income and remaining collateral. Checkpoint frequency and same-second funding preserve entitlements across price changes and forks. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalFeeStreams.test.ts"><code>securityPoolCapitalFeeStreams.test.ts</code></a
 						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditForkFeeConservation.test.ts"><code>auditForkFeeConservation.test.ts</code></a
 						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditChildPoolFeeEpoch.test.ts"><code>auditChildPoolFeeEpoch.test.ts</code></a
 						>.

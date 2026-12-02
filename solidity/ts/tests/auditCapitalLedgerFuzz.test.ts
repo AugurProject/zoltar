@@ -696,8 +696,8 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 		if (data.length < 2 + 64 * (offset + 1)) throw new Error('Return data too short')
 		return BigInt(`0x${data.slice(2 + 64 * offset, 66 + 64 * offset)}`)
 	}
-	const accountFrom = (data: string) => ({ owner: addressString(word(data, 0)), batch: word(data, 1), rep: word(data, 2), commitment: word(data, 3), maxHealthyPrice: word(data, 4), releasedRep: word(data, 5), ethFees: word(data, 6), repFees: word(data, 7), remainingCommitment: word(data, 8) })
-	const ownerFrom = (data: string) => ({ freeAttoRep: word(data, 0), feesAttoEth: word(data, 1), feesAttoRep: word(data, 2), targetHealthFactorBps: word(data, 3), positionId: word(data, 4) })
+	const accountFrom = (data: string) => ({ owner: addressString(word(data, 0)), batch: word(data, 1), rep: word(data, 2), commitment: word(data, 3), maxHealthyPrice: word(data, 4), releasedRep: word(data, 5), ethFees: word(data, 6), remainingCommitment: word(data, 7) })
+	const ownerFrom = (data: string) => ({ freeAttoRep: word(data, 0), feesAttoEth: word(data, 1), targetHealthFactorBps: word(data, 2), positionId: word(data, 3) })
 	const tripleFrom = (data: string) => [word(data, 0), word(data, 1), word(data, 2)] as const
 	const pairFrom = (data: string) => [word(data, 0), word(data, 1)] as const
 	const verifyDecoding = async () => {
@@ -803,11 +803,6 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 			cached('mock.eth', () => encodeFunctionData({ abi: adapterAbi, functionName: 'ethFees' })),
 			first,
 		)
-		const mockRep = add(
-			adapter,
-			cached('mock.rep', () => encodeFunctionData({ abi: adapterAbi, functionName: 'repFees' })),
-			first,
-		)
 		const ids = Array.from({ length: positions }, (_unused, offset) => BigInt(offset + 1))
 		const addresses = Array.from({ length: count }, (_unused, o) => ownerAddress(o))
 		const accounts = ids.map(id =>
@@ -861,7 +856,6 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 			releasedThrough: releasedThrough(),
 			supply: supply(),
 			mockEth: mockEth(),
-			mockRep: mockRep(),
 			frozen: frozen() !== 0n,
 			totals: totals(),
 			indexTotals: indexTotals(),
@@ -917,12 +911,11 @@ const compare = (m: Model, a: Snapshot, owners: number, addressOf: (o: number) =
 	check('ELIGIBLE.active', a.eligibleActiveCommitment, eligibleActive(m, m.cons))
 	check('POSITIONS.count', a.lastPositionId, BigInt(m.positions.length))
 	check('STREAM.releasedThrough', a.releasedThrough, m.importing ? a.releasedThrough : m.releasedThrough)
-	const [releasedEth] = integral(m, m.releasedThrough)
+	const releasedEth = integral(m, m.releasedThrough)
 	check('STREAM.outstandingEth', a.outstandingEth, m.streams.reduce((sum, stream) => sum + stream.eth, 0n) - releasedEth)
 	check('BATCH.current', a.currentBatch, m.currentBatch)
 	check('BATCH.next', a.nextBatch, m.nextBatch)
 	let pendingEth = 0n
-	let pendingRep = 0n
 	let sumRep = 0n
 	let sumCommitment = 0n
 	let unclaimedRelease = 0n
@@ -943,9 +936,7 @@ const compare = (m: Model, a: Snapshot, owners: number, addressOf: (o: number) =
 		}
 		check(`LIQUIDATION[${p.id}].started`, a.startedAt[Number(p.id) - 1], started(m, p.id))
 		if (!within(account.ethFees, p.ethFees, p.dust)) issues.push(`FEES.position[${p.id}].eth: actual ${account.ethFees} model ${p.ethFees / SCALE} dust ${p.dust}`)
-		if (!within(account.repFees, p.repFees, p.dust)) issues.push(`FEES.position[${p.id}].rep: actual ${account.repFees} model ${p.repFees / SCALE} dust ${p.dust}`)
 		pendingEth += account.ethFees
-		pendingRep += account.repFees
 		sumRep += account.rep
 		sumCommitment += account.commitment
 		unclaimedRelease += account.releasedRep
@@ -958,9 +949,7 @@ const compare = (m: Model, a: Snapshot, owners: number, addressOf: (o: number) =
 	check('TOTALS.commitment', a.totals[1], a.indexTotals[1])
 	let free = 0n
 	let ownerEth = 0n
-	let ownerRep = 0n
 	let earnedEth = 0n
-	let earnedRep = 0n
 	for (let o = 0; o < owners; o++) {
 		const owner = ownerOf(m, o)
 		const stored = a.stored[o]
@@ -979,16 +968,12 @@ const compare = (m: Model, a: Snapshot, owners: number, addressOf: (o: number) =
 		const p = findPosition(m, owner.positionId)
 		const account = owner.positionId === 0n ? undefined : a.accounts[Number(owner.positionId) - 1]
 		const actualEth = owner.claimedEth + stored.feesAttoEth + (account === undefined ? 0n : account.ethFees)
-		const actualRep = owner.claimedRep + stored.feesAttoRep + (account === undefined ? 0n : account.repFees)
 		const dust = owner.dust + (p === undefined ? 0n : p.dust)
 		// (c) each owner's lifetime earnings equal its exact pro-rata share of every healthy interval.
 		if (!within(actualEth, owner.settledEth + (p === undefined ? 0n : p.ethFees), dust)) issues.push(`FEES.owner[${o}].eth: actual ${actualEth} model ${(owner.settledEth + (p === undefined ? 0n : p.ethFees)) / SCALE} dust ${dust}`)
-		if (!within(actualRep, owner.settledRep + (p === undefined ? 0n : p.repFees), dust)) issues.push(`FEES.owner[${o}].rep: actual ${actualRep} model ${(owner.settledRep + (p === undefined ? 0n : p.repFees)) / SCALE} dust ${dust}`)
 		free += stored.freeAttoRep
 		ownerEth += stored.feesAttoEth
-		ownerRep += stored.feesAttoRep
 		earnedEth += owner.claimedEth
-		earnedRep += owner.claimedRep
 	}
 	check('SUM.free', a.totalFree, free)
 	const ledgerRep = a.repBalances[owners]
@@ -997,14 +982,13 @@ const compare = (m: Model, a: Snapshot, owners: number, addressOf: (o: number) =
 	const serviceEth = a.wethBalances[owners + 2]
 	if (ledgerRep === undefined || ledgerEth === undefined || burnedEth === undefined || serviceEth === undefined) throw new Error('Balance read missing')
 	// (a) custody: every held REP and collateral unit has exactly one claimant, including cash held by the fee service until withdrawal.
-	check('CONSERVATION.rep', ledgerRep + (m.backingReleased ? m.frozenBacking : 0n), a.indexTotals[0] + a.totalFree + a.retirementCash + pendingRep + ownerRep + a.mockRep)
+	check('CONSERVATION.rep', ledgerRep + (m.backingReleased ? m.frozenBacking : 0n), a.indexTotals[0] + a.totalFree + a.retirementCash)
 	check('CONSERVATION.eth', ledgerEth + serviceEth, pendingEth + ownerEth + a.mockEth + a.outstandingEth + a.pendingBurn)
 	// (c) every funded unit is credited, still vesting, or burned: no dust is created or lost.
 	check('FEES.totalEth', pendingEth + ownerEth + a.mockEth + earnedEth + burnedEth + a.outstandingEth + a.pendingBurn, m.fundedEth)
 	check('FEES.unassignedEth', burnedEth + a.pendingBurn, m.unassignedEth)
-	const burnedRep = m.genesisSupply + m.fundedRep + m.mintedToLedger - a.supply
-	check('FEES.totalRep', pendingRep + ownerRep + a.mockRep + earnedRep + burnedRep, m.fundedRep)
-	check('FEES.burnedRep', burnedRep, m.burnedRep)
+	// No capital path burns REP: supply moves only by REP minted to the ledger.
+	check('SUPPLY.rep', a.supply, m.genesisSupply + m.mintedToLedger)
 	// (b) commitment never falls below demand.
 	if (a.indexTotals[1] < a.demand && !m.everImported) issues.push(`SOLVENCY.total: commitment ${a.indexTotals[1]} below demand ${a.demand}`)
 	return issues
@@ -1245,13 +1229,10 @@ describe('audit fuzz: capital ledger against a naive reference model', () => {
 				// Payouts are fed back from the chain: the model checks each owner's lifetime total.
 				const owner = ownerOf(m, op.o)
 				const paidEth = (after.wethBalances[op.o] ?? 0n) - owner.claimedEth
-				const paidRep = (after.repBalances[op.o] ?? 0n) - owner.walletRep
-				if (paidEth < 0n || paidRep < 0n) issues.push(`CLAIM: negative payout ${paidEth} ${paidRep}`)
+				if (paidEth < 0n) issues.push(`CLAIM: negative payout ${paidEth}`)
 				owner.claimedEth += paidEth
-				owner.claimedRep += paidRep
-				owner.walletRep += paidRep
 				const stored = after.stored[op.o]
-				if (stored !== undefined && (stored.feesAttoEth !== 0n || stored.feesAttoRep !== 0n)) issues.push('CLAIM: fees remained after a claim')
+				if (stored !== undefined && stored.feesAttoEth !== 0n) issues.push('CLAIM: fees remained after a claim')
 			}
 			if (issues.length === 0) {
 				issues.push(...compare(m, after, owners, driver.ownerAddress, driver.addresses().adapter))

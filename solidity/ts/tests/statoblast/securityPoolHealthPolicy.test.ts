@@ -146,7 +146,6 @@ describe('Statoblast: owner health policy', () => {
 		expect((await position(id)).commitment).toBe(100n * E)
 		expect(await alice.readContract({ abi: artifact.abi, address: ledger, functionName: 'liquidationStarted', args: [id] })).toBe(0n)
 		expect((await account(keeper)).feesAttoEth).toBe(0n)
-		expect((await account(keeper)).feesAttoRep).toBe(0n)
 		await expect(authorize(alice, 101n * E)).rejects.toThrow('Chosen health target unmet')
 	})
 

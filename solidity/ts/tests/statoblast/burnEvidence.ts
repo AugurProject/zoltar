@@ -27,7 +27,6 @@ export const receiptBurns = async (client: ReadClient, hash: Hash) => {
 	const receipt = await client.getTransactionReceipt({ hash })
 	const service: { universeId: bigint; amount: bigint }[] = []
 	let unassignedEth = 0n
-	let unassignedRep = 0n
 	for (const log of receipt.logs) {
 		const selector = log.topics[0]?.toLowerCase()
 		if (selector === serviceBurnSelector) {
@@ -38,9 +37,8 @@ export const receiptBurns = async (client: ReadClient, hash: Hash) => {
 			const decoded = decodeEventLog({ abi: capitalArtifact.abi, data: log.data, topics: log.topics })
 			if (decoded.eventName !== 'UnassignedFeesBurned') throw new Error('Unexpected capital burn event')
 			unassignedEth += decoded.args.ethAmount
-			unassignedRep += decoded.args.repAmount
 		}
 	}
 	const serviceEth = service.reduce((total, entry) => total + entry.amount, 0n)
-	return { service, serviceEth, unassignedEth, unassignedRep, totalEth: serviceEth + unassignedEth }
+	return { service, serviceEth, unassignedEth, totalEth: serviceEth + unassignedEth }
 }

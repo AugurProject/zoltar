@@ -73,7 +73,6 @@ function decodeAuctionBid(value: unknown): SecurityPoolAuctionBid | undefined {
 				commitmentAttoEth: position.bigint('commitmentAttoEth'),
 				liquidationStarted: position.bigint('liquidationStarted'),
 				earnedAttoEth: position.bigint('earnedAttoEth'),
-				earnedAttoRep: position.bigint('earnedAttoRep'),
 			},
 		}
 	})

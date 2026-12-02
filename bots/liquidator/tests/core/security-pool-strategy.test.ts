@@ -84,7 +84,7 @@ test('receiver cohort and exact health consent are required; dust spare capacity
 	observation.snapshot.ownerAccount.targetHealthFactorBps = 10_000n
 	expect(evaluate(observation).reason).toContain('health target')
 	observation.snapshot.ownerAccount.targetHealthFactorBps = 15_000n
-	observation.snapshot.positions = [{ id: 2n, owner: observation.snapshot.owner, batch: 2n, rep: unit, commitment: unit, maxHealthyPrice: unit, releasedRep: 0n, feesAttoEth: 0n, feesAttoRep: 0n, liquidationStarted: 0n, remainingCommitment: 0n, retirementPreview: undefined }]
+	observation.snapshot.positions = [{ id: 2n, owner: observation.snapshot.owner, batch: 2n, rep: unit, commitment: unit, maxHealthyPrice: unit, releasedRep: 0n, feesAttoEth: 0n, liquidationStarted: 0n, remainingCommitment: 0n, retirementPreview: undefined }]
 	expect(evaluate(observation).reason).toContain('cohorts differ')
 	observation.snapshot.positions = []
 	observation.snapshot.demandAttoEth--
@@ -258,7 +258,7 @@ test('#1255 active keepers accept queued targets while retiring keepers retain t
 	observation.snapshot.ownerAccount.freeAttoRep = 200n * unit
 	const result = evaluate(observation)
 	expect(result.plan).toMatchObject({ commitment: 90n * unit, expectedSourceBatch: 0n })
-	const receiver = { id: 2n, owner: observation.snapshot.owner, batch: 0n, rep: 200n * unit, commitment: unit, maxHealthyPrice: 100n * unit, releasedRep: 0n, feesAttoEth: 0n, feesAttoRep: 0n, liquidationStarted: 0n, remainingCommitment: 0n, retirementPreview: undefined }
+	const receiver = { id: 2n, owner: observation.snapshot.owner, batch: 0n, rep: 200n * unit, commitment: unit, maxHealthyPrice: 100n * unit, releasedRep: 0n, feesAttoEth: 0n, liquidationStarted: 0n, remainingCommitment: 0n, retirementPreview: undefined }
 	observation.snapshot.positions = [receiver]
 	observation.snapshot.ownerAccount.freeAttoRep = 0n
 	observation.snapshot.ownerCommitmentAttoEth = unit
@@ -307,7 +307,7 @@ test('a pledged takeover reward can justify repair without projecting future fee
 
 test('#1448: a liquidating keeper cannot plan a forbidden principal top-up', () => {
 	const observation = securityPoolObservation()
-	observation.snapshot.positions = [{ id: 2n, owner: observation.snapshot.owner, batch: 0n, rep: unit, commitment: unit, maxHealthyPrice: 0n, releasedRep: 0n, feesAttoEth: 0n, feesAttoRep: 0n, liquidationStarted: 1n, remainingCommitment: 0n, retirementPreview: undefined }]
+	observation.snapshot.positions = [{ id: 2n, owner: observation.snapshot.owner, batch: 0n, rep: unit, commitment: unit, maxHealthyPrice: 0n, releasedRep: 0n, feesAttoEth: 0n, liquidationStarted: 1n, remainingCommitment: 0n, retirementPreview: undefined }]
 	observation.snapshot.ownerPrincipalAttoRep = unit
 	observation.snapshot.ownerCommitmentAttoEth = unit
 	const result = evaluate(observation)

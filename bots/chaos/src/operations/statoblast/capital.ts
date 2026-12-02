@@ -160,7 +160,7 @@ export function capitalAction(kind: CapitalAction): OperationDefinition {
 	function candidates(snapshot: EcosystemSnapshot, options: PlanningOptions) {
 		return (kind === 'withdraw' || kind === 'claim' ? ownerCapital(snapshot, options) : openCapital(snapshot, options)).filter(capital => {
 			if (kind === 'withdraw') return amount(capital.withdrawableAttoRep) > 0n
-			if (kind === 'claim') return amount(capital.feesAttoEth) + amount(capital.feesAttoRep) > 0n
+			if (kind === 'claim') return amount(capital.feesAttoEth) > 0n
 			if (kind === 'retire') return amount(capital.commitmentAttoEth) > 0n && !capital.retirementPending
 			return capital.retirementReady && capital.priceValid && amount(capital.priceValidUntil) > amount(snapshot.anchor.timestamp)
 		})

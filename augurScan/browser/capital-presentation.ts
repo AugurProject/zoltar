@@ -33,20 +33,7 @@ export const capitalPositionSummary = (state: Readonly<Record<string, unknown>>)
 }
 
 /** Read fields the detail page already shows as metric cards, in its identity, or through the protocol state. */
-export const capitalSummarizedFields: ReadonlySet<string> = new Set([
-	'principalAttoRep',
-	'commitmentAttoEth',
-	'healthFactorBps',
-	'withdrawableAttoRep',
-	'unclaimedFeesAttoEth',
-	'unclaimedFeesAttoRep',
-	'ledger',
-	'owner',
-	'belowLiquidationPrice',
-	'takeoverPreconditionsMet',
-	'repairAuctionUnclaimedBids',
-	'repairAuctionPendingPrincipalAttoRep',
-])
+export const capitalSummarizedFields: ReadonlySet<string> = new Set(['principalAttoRep', 'commitmentAttoEth', 'healthFactorBps', 'withdrawableAttoRep', 'unclaimedFeesAttoEth', 'ledger', 'owner', 'belowLiquidationPrice', 'takeoverPreconditionsMet', 'repairAuctionUnclaimedBids', 'repairAuctionPendingPrincipalAttoRep'])
 
 /** The title and summary of an owned position's card, shared by the address profile and the rich list. */
 export const capitalPositionCard = (position: { readonly universeId: string | null; readonly readStatus: string } & Readonly<Record<string, unknown>>): { readonly title: string; readonly summary: string } => ({
@@ -61,7 +48,7 @@ export const capitalSummaryMetrics = (state: Readonly<Record<string, unknown>>):
 		['Commitment', amount(state['commitmentAttoEth'], collateral.decimals, collateral.symbol)],
 		['Health factor', capitalHealthText(state['healthFactorBps'])],
 		['Withdrawable', amount(state['withdrawableAttoRep'], 18, 'REP')],
-		['Credited fees awaiting claim', `${amount(state['unclaimedFeesAttoEth'], collateral.decimals, collateral.symbol)} · ${amount(state['unclaimedFeesAttoRep'], 18, 'REP')}`],
+		['Credited fees awaiting claim', amount(state['unclaimedFeesAttoEth'], collateral.decimals, collateral.symbol)],
 		...unclaimedAuctionBidsMetric(state),
 	]
 }
@@ -107,7 +94,7 @@ export const capitalEventPresentation = (item: Readonly<Record<string, unknown>>
 		PrincipalDeposited: () => amount(data['amountAttoRep'], 18, 'REP'),
 		PrincipalWithdrawn: () => `${amount(data['amountAttoRep'], 18, 'REP')} to ${account(data['recipient']) ?? 'unknown recipient'}`,
 		CommitmentAuthorized: () => `position ${integer(data['positionId']) ?? '—'} · ${amount(data['rep'], 18, 'REP')} backing ${commitment(data['commitment'])} · target health ${capitalHealthText(data['targetHealthFactorBps'])}`,
-		EarningsClaimed: () => `${commitment(data['ethAmount'])} · ${amount(data['repAmount'], 18, 'REP')}`,
+		EarningsClaimed: () => commitment(data['ethAmount']),
 		RepairAuctionBidMaterialized: () => `bid ${integer(data['bidId']) ?? '—'} claimed into position ${integer(data['positionId']) ?? '—'} · ${amount(data['principal'], 18, 'REP')} principal · ${commitment(data['commitment'])} commitment`,
 	}
 	return { title, summary: summaries[String(item['event_name'])]?.() ?? title }
@@ -171,7 +158,7 @@ export const feeEconomicsSummary = (item: Readonly<Record<string, unknown>>): { 
 			fees === undefined
 				? 'Rates unavailable'
 				: `${rate(fees['annualFeeBps'])} annual fee · ${period(fees['purchaseFeePeriod'])} purchase fee · ${period(fees['resolutionFeePeriod'])} resolution fee · ${cash(fees['vestingOutstandingAttoEth'])} purchase and ${cash(fees['resolutionVestingOutstandingAttoEth'])} resolution fees unreleased to owners`,
-		flows: `${cash(item['accrued_atto_eth'])} holding and resolution fees accrued · ${cash(item['purchase_fees_atto_eth'])} purchase fees to owners · ${cash(item['claimed_atto_eth'])} and ${amount(item['claimed_atto_rep'], 18, 'REP')} claimed · ${cash(item['burned_atto_eth'])} and ${amount(item['burned_atto_rep'], 18, 'REP')} burned by the capital ledger`,
+		flows: `${cash(item['accrued_atto_eth'])} holding and resolution fees accrued · ${cash(item['purchase_fees_atto_eth'])} purchase fees to owners · ${cash(item['claimed_atto_eth'])} claimed · ${cash(item['burned_atto_eth'])} burned by the capital ledger`,
 	}
 }
 

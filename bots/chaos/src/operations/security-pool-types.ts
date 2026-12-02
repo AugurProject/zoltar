@@ -18,7 +18,6 @@ export interface SecurityPoolCapitalSnapshot {
 	commitmentAttoEth: CanonicalUintString
 	withdrawableAttoRep: CanonicalUintString
 	feesAttoEth: CanonicalUintString
-	feesAttoRep: CanonicalUintString
 	targetHealthFactorBps: CanonicalUintString
 	minimumCommitmentAttoEth: CanonicalUintString
 	securityMultiplierBps: CanonicalUintString

@@ -335,7 +335,7 @@ describe('state projections', () => {
 		// Refund accounting reads these auction events, so each must reach the auction projection.
 		for (const [name, data] of [
 			['RefundWithdrawn', { bidder: vault, recipient: vault, amountAttoEth: atomic(1n) }],
-			['FeesRemoved', { bidId: '1', attoEth: atomic(1n), attoRep: atomic(2n) }],
+			['FeesRemoved', { bidId: '1', attoEth: atomic(1n) }],
 		] as const)
 			expect(projectionsFrom(log(name, data)).at(-1)).toMatchObject({ type: 'domainEvent', domain: 'auction', entityType: 'auction', semanticEventKind: name })
 	})

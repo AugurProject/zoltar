@@ -112,9 +112,7 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 			if (aliceId === undefined || bobId === undefined || carolId === undefined) throw new Error('Missing economic model position')
 			let price = E
 			let fundedEth = 0n
-			const fundedRep = 0n
 			let paidEth = 0n
-			let paidRep = 0n
 			const principal = 1361n * U
 			const initialSupply = await sender.readContract({ ...fixture.token, functionName: 'totalSupply' })
 			const initialBurnedEth = await burnedCollateralBalance(sender, fixture.harness.address)
@@ -122,7 +120,6 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 			const trace: string[] = []
 			const check = async () => {
 				let feesEth = 0n
-				let feesRep = 0n
 				let healthy = 0n
 				let active = 0n
 				let totalK = 0n
@@ -137,7 +134,6 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 					expect(position.remainingCommitment).toBe(entry.remaining)
 					if (entry.commitment !== 0n) expect(position.batch !== 0n).toBe(entry.queued)
 					feesEth += owner.feesAttoEth + position.ethFees
-					feesRep += owner.feesAttoRep + position.repFees
 					totalK += entry.commitment
 					if (entry.commitment !== 0n && (((entry.principal * 10_000n) / 10_500n) * E) / entry.commitment >= price) {
 						healthy += entry.commitment
@@ -149,9 +145,9 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 				expect((await sender.readContract({ ...fixture.capital, functionName: 'totals' }))[1]).toBe(totalK)
 				expect(await sender.readContract({ ...fixture.commitments, functionName: 'eligibleCommitment', args: [price] })).toBe(healthy)
 				expect(await sender.readContract({ ...fixture.commitments, functionName: 'eligibleActiveCommitment', args: [price] })).toBe(active)
-				expect(custodyRep).toBe(principal + feesRep)
-				const burnedRep = initialSupply + fundedRep - (await sender.readContract({ ...fixture.token, functionName: 'totalSupply' }))
-				expect(fundedRep).toBe(feesRep + paidRep + burnedRep)
+				// REP custody is principal only, and no path burns REP.
+				expect(custodyRep).toBe(principal)
+				expect(await sender.readContract({ ...fixture.token, functionName: 'totalSupply' })).toBe(initialSupply)
 				const pendingBurn = await sender.readContract({ ...fixture.capital, functionName: 'pendingBurnCash' })
 				expect(await collateralBalance(sender, fixture.harness.address, fixture.capital.address)).toBe(feesEth + outstandingEth + pendingBurn)
 				// Unassigned income is burned; nothing is retained by the harness authority.
@@ -310,7 +306,7 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 				const entry = expected[i]
 				if (entry === undefined) throw new Error('Child model owner missing')
 				const owner = await sender.readContract({ abi: capitalArtifact.abi, address: child.ledger, functionName: 'ownerAccount', args: [fixture.client(i).account.address] })
-				expect(await sender.readContract({ abi: indexArtifact.abi, address: child.index, functionName: 'accountOf', args: [owner.positionId] })).toMatchObject({ rep: entry.principal, commitment: entry.commitment, remainingCommitment: entry.remaining, ethFees: 0n, repFees: 0n })
+				expect(await sender.readContract({ abi: indexArtifact.abi, address: child.index, functionName: 'accountOf', args: [owner.positionId] })).toMatchObject({ rep: entry.principal, commitment: entry.commitment, remainingCommitment: entry.remaining, ethFees: 0n })
 			}
 			await writeContractAndWait(sender, () => sender.writeContract({ ...childHarness, functionName: 'setDemand', args: [160n * U] }))
 			await writeContractAndWait(fixture.client(1), () => fixture.client(1).writeContract({ abi: capitalArtifact.abi, address: child.ledger, functionName: 'serveRetirement', args: [2n] }))
@@ -328,13 +324,11 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 				const owner = await fixture.owner(i)
 				const position = await fixture.position(owner.positionId)
 				const eth = owner.feesAttoEth + position.ethFees
-				const rep = owner.feesAttoRep + position.repFees
 				await action(
 					`claim old parent income ${i}`,
 					() => writeContractAndWait(fixture.client(i), () => fixture.client(i).writeContract({ ...fixture.capital, functionName: 'claimEarnings', args: [fixture.client(i).account.address] })),
 					() => {
 						paidEth += eth
-						paidRep += rep
 					},
 				)
 			}

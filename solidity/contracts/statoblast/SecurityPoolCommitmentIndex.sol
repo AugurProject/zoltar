@@ -65,7 +65,6 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		uint256 maxHealthyPrice;
 		uint256 releasedRep;
 		uint256 ethFees;
-		uint256 repFees;
 		uint256 remainingCommitment;
 	}
 	struct Cure {
@@ -506,33 +505,30 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	}
 
 	/// @dev Assigns exact, already funded budgets to currently healthy K, which totals `total`.
-	function _creditFees(uint256 acceptedPrice, uint256 total, uint256 ethAmount, uint256 repAmount) internal {
+	function _creditFees(uint256 acceptedPrice, uint256 total, uint256 ethAmount) internal {
 		uint256[3] memory batchRoots = [roots[0], _currentRoot(), roots[nextBatch]];
 		for (uint256 i; i < 3; i++) {
 			uint256 root = batchRoots[i];
 			uint256 eligible = _eligibleAmount(root, acceptedPrice, false);
 			if (eligible == 0) continue;
 			uint256 ethPart = Math.mulDiv(ethAmount, eligible, total);
-			uint256 repPart = Math.mulDiv(repAmount, eligible, total);
-			_credit(root, acceptedPrice, eligible, ethPart, repPart);
+			_credit(root, acceptedPrice, eligible, ethPart);
 			total -= eligible;
 			ethAmount -= ethPart;
-			repAmount -= repPart;
 		}
 	}
 
 	/// @notice Unhealthy commitment remains in the earnings denominator. The
 	/// controller handles the unassigned funds without scanning their owners.
-	function creditProportionalFees(uint256 acceptedPrice, uint256 ethAmount, uint256 repAmount) external onlyCapitalLedger returns (uint256 unassignedEth, uint256 unassignedRep) {
+	function creditProportionalFees(uint256 acceptedPrice, uint256 ethAmount) external onlyCapitalLedger returns (uint256 unassignedEth) {
 		(, uint256 total) = totals();
 		uint256 eligible = acceptedPrice == 0 ? 0 : eligibleCommitment(acceptedPrice);
 		uint256 assignedEth = total == 0 ? 0 : Math.mulDiv(ethAmount, eligible, total);
-		uint256 assignedRep = total == 0 ? 0 : Math.mulDiv(repAmount, eligible, total);
 		if (eligible != 0) {
 			require(!importsOpen, 'Commitment imports are open');
-			_creditFees(acceptedPrice, eligible, assignedEth, assignedRep);
+			_creditFees(acceptedPrice, eligible, assignedEth);
 		}
-		return (ethAmount - assignedEth, repAmount - assignedRep);
+		return ethAmount - assignedEth;
 	}
 
 	/// @notice Serves exactly the requested position when ready. A position without
@@ -622,12 +618,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 
 	/// @dev Also returns the live commitment after settling lazy retirement, so the
 	/// caller can tell a retired position apart without a second fee preview.
-	function claim(uint96 id)
-		external
-		onlyCapitalLedger
-		operational
-		returns (uint256 releasedRep, uint256 ethFees, uint256 repFees, uint256 commitment)
-	{
+	function claim(uint96 id) external onlyCapitalLedger operational returns (uint256 releasedRep, uint256 ethFees, uint256 commitment) {
 		_touch(id);
 		Position storage position = positions[id];
 		Node storage leaf = nodes[position.node];
@@ -636,9 +627,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 			position.retiredRepClaimed = true;
 		}
 		ethFees = leaf.ethFees;
-		repFees = leaf.repFees;
 		leaf.ethFees = 0;
-		leaf.repFees = 0;
 		if (!leaf.retired) commitment = leaf.commitment;
 	}
 
@@ -650,9 +639,8 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		account.batch = position.batch;
 		account.maxHealthyPrice = leaf.price;
 		account.remainingCommitment = position.remainingCommitment;
-		(bool retired, uint256 ethFees, uint256 repFees) = _preview(position.node);
+		(bool retired, uint256 ethFees) = _preview(position.node);
 		account.ethFees = ethFees;
-		account.repFees = repFees;
 		if (retired) {
 			if (!position.retiredRepClaimed) account.releasedRep = leaf.rep;
 		} else {
@@ -668,7 +656,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		require(lastPositionId != type(uint96).max, 'Commitment IDs exhausted');
 		id = ++lastPositionId;
 		uint256 node = ++lastNode;
-		nodes[node] = Node({parent: 0, left: 0, right: 0, rep: rep, commitment: commitment, ethFees: 0, repFees: 0, price: price, maximumPrice: price, positionId: id, height: 0, retired: false, healthEpoch: 0, retainedCommitment: remainingCommitment});
+		nodes[node] = Node({parent: 0, left: 0, right: 0, rep: rep, commitment: commitment, ethFees: 0, price: price, maximumPrice: price, positionId: id, height: 0, retired: false, healthEpoch: 0, retainedCommitment: remainingCommitment});
 		positions[id] = Position({owner: owner, batch: batch, node: node, retiredRepClaimed: false, healthyMutationEpoch: healthObservationEpoch, remainingCommitment: remainingCommitment});
 		_insert(batch, node);
 		if (batch != 0) {

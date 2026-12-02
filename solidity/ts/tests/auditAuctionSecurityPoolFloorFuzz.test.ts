@@ -129,17 +129,14 @@ describe('audit fuzz: collateral repair auction closing-price floor on the full 
 			const cohort = await context.owner.readContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'repairAuctionCohort' })
 			expect(cohort[2]).toBe(expected.filled)
 			if (expected.filled !== 0n) expect(cohort[3]).toBe(expected.attoRepPerLot)
-			let roundingOwned = 0n
 			// Without any filled lot no cohort is installed; each bid still reads as an unclaimed bid without lots.
 			if (expected.filled === 0n) for (const bid of bids) expect(await repairAuctionPositionOf(context.owner, context.capital, bid.id)).toMatchObject({ claimed: false, principal: 0n, commitment: 0n })
 			for (const bid of expected.filled === 0n ? [] : bids) {
 				const fill = expected.fills.get(bid.id) ?? 0n
 				const position = await repairAuctionPositionOf(context.owner, context.capital, bid.id)
 				expect({ label, bid: bid.id, principal: position.principal, commitment: position.commitment, claimed: position.claimed }).toEqual({ label, bid: bid.id, principal: fill * expected.attoRepPerLot, commitment: fill * lot, claimed: false })
-				roundingOwned += position.earnedAttoRep
 				if (fill !== 0n && BigInt(position.liquidationStarted) !== 0n) throw new Error(`winner ${bid.id} is under an adverse observation (${position.liquidationStarted}, ${typeof position.liquidationStarted}) immediately after closing: ${label}`)
 			}
-			expect(roundingOwned).toBe(0n)
 			// Lazy materialization into each bidder's own account, in random bid order. Whichever of a
 			// bidder's bids comes first moves all its winning lots; the owner also holds an imported position.
 			const bidders = [context.owner, context.other]
@@ -161,12 +158,10 @@ describe('audit fuzz: collateral repair auction closing-price floor on the full 
 				order[other] = first
 			}
 			for (const bid of order) await writeContractAndWait(bid.bidder, () => bid.bidder.writeContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'materializeRepairAuctionBids', args: [[bid.id]] }))
-			let roundingPaid = 0n
 			for (const [slot, bidder] of bidders.entries()) {
 				const base = bases[slot]
 				if (base === undefined) throw new Error('Bidder base missing')
 				const owner = await accountOf(bidder)
-				roundingPaid += owner.feesAttoRep
 				const won = bids.filter(bid => bid.bidder === bidder).reduce((sum, bid) => sum + (expected.fills.get(bid.id) ?? 0n), 0n)
 				expect(await context.owner.readContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'unclaimedRepairAuctionBids', args: [bidder.account.address] })).toBe(0n)
 				if (won === 0n) {
@@ -174,7 +169,7 @@ describe('audit fuzz: collateral repair auction closing-price floor on the full 
 					continue
 				}
 				if (base.positionId !== 0n) expect(owner.positionId).toBe(base.positionId)
-				for (const bid of bids.filter(candidate => candidate.bidder === bidder && (expected.fills.get(candidate.id) ?? 0n) !== 0n)) expect(await repairAuctionPositionOf(context.owner, context.capital, bid.id)).toMatchObject({ claimed: true, earnedAttoEth: 0n, earnedAttoRep: 0n })
+				for (const bid of bids.filter(candidate => candidate.bidder === bidder && (expected.fills.get(candidate.id) ?? 0n) !== 0n)) expect(await repairAuctionPositionOf(context.owner, context.capital, bid.id)).toMatchObject({ claimed: true, earnedAttoEth: 0n })
 				const position = await positionOf(owner.positionId)
 				expect({ label, bidder: slot, rep: position.rep, commitment: position.commitment }).toEqual({ label, bidder: slot, rep: base.rep + won * expected.attoRepPerLot, commitment: base.commitment + won * lot })
 				if (base.positionId !== 0n) continue
@@ -182,7 +177,6 @@ describe('audit fuzz: collateral repair auction closing-price floor on the full 
 				expect(BigInt(await context.owner.readContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'liquidationStarted', args: [owner.positionId] }))).toBe(0n)
 				expect(position.rep).toBeGreaterThanOrEqual(await context.owner.readContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'requiredRep', args: [position.commitment, 10_000n] }))
 			}
-			expect(roundingPaid).toBe(0n)
 			expect((await context.owner.readContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'repairAuctionCohort' }))[2]).toBe(0n)
 			for (const bidder of [context.owner, context.other]) {
 				const owed = bids.filter(bid => bid.bidder === bidder).reduce((sum, bid) => sum + (bid.lots - (expected.fills.get(bid.id) ?? 0n)) * lot, 0n)

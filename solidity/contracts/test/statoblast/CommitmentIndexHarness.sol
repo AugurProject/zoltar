@@ -7,10 +7,10 @@ import { SecurityPoolBoundClones } from '../../statoblast/SecurityPoolBoundClone
 contract InspectableCommitmentIndex is SecurityPoolCommitmentIndex {
 	/// @notice Credits fees to eligible commitment only; production credits proportionally.
 	/// @return assigned False when there are no healthy commitments.
-	function creditFees(uint256 acceptedPrice, uint256 ethAmount, uint256 repAmount) external onlyCapitalLedger operational returns (bool assigned) {
+	function creditFees(uint256 acceptedPrice, uint256 ethAmount) external onlyCapitalLedger operational returns (bool assigned) {
 		uint256 total = eligibleCommitment(acceptedPrice);
 		if (total == 0) return false;
-		_creditFees(acceptedPrice, total, ethAmount, repAmount);
+		_creditFees(acceptedPrice, total, ethAmount);
 		return true;
 	}
 	/// @notice The maximum backing price; a zero commitment returns the uint256 maximum sentinel and
@@ -67,10 +67,8 @@ contract CommitmentIndexHarness {
 	uint256 public retiredCommitment;
 	uint96 public boundaryPositionId;
 	uint256 public unassignedEth;
-	uint256 public unassignedRep;
 	mapping(uint96 => uint256) public paidRep;
 	mapping(uint96 => uint256) public paidEthFees;
-	mapping(uint96 => uint256) public paidRepFees;
 
 	constructor() {
 		InspectableCommitmentIndex implementation = new InspectableCommitmentIndex();
@@ -82,13 +80,12 @@ contract CommitmentIndexHarness {
 		uint256 started;
 		uint256 paidRep;
 		uint256 paidEth;
-		uint256 paidRepFees;
 	}
 
 	function positionSnapshots(uint96 count) external view returns (PositionSnapshot[] memory snapshots) {
 		snapshots = new PositionSnapshot[](count);
 		for (uint96 id = 1; id <= count; ++id) {
-			snapshots[id - 1] = PositionSnapshot(index.accountOf(id), index.liquidationStarted(id), paidRep[id], paidEthFees[id], paidRepFees[id]);
+			snapshots[id - 1] = PositionSnapshot(index.accountOf(id), index.liquidationStarted(id), paidRep[id], paidEthFees[id]);
 		}
 	}
 
@@ -146,13 +143,11 @@ contract CommitmentIndexHarness {
 	function cure(uint96 id, uint256 price, uint256 multiplier, uint256 minimumCommitment, uint256 demand, uint256 target, bool ownerExit) external {
 		index.cure(id, price, multiplier, minimumCommitment, demand, target, ownerExit);
 	}
-	function credit(uint256 price, uint256 ethAmount, uint256 repAmount) external {
-		require(index.creditFees(price, ethAmount, repAmount), 'No eligible recipients');
+	function credit(uint256 price, uint256 ethAmount) external {
+		require(index.creditFees(price, ethAmount), 'No eligible recipients');
 	}
-	function creditProportional(uint256 price, uint256 ethAmount, uint256 repAmount) external {
-		(uint256 ethAmountLeft, uint256 repAmountLeft) = index.creditProportionalFees(price, ethAmount, repAmount);
-		unassignedEth += ethAmountLeft;
-		unassignedRep += repAmountLeft;
+	function creditProportional(uint256 price, uint256 ethAmount) external {
+		unassignedEth += index.creditProportionalFees(price, ethAmount);
 	}
 	function retire(uint256 price, uint256 demand) external {
 		_recordRetirement(index.retire(price, demand, 0));
@@ -166,18 +161,16 @@ contract CommitmentIndexHarness {
 		boundaryPositionId = result.boundaryPositionId;
 	}
 	function claim(uint96 id) external {
-		(uint256 rep, uint256 ethFees, uint256 repFees, ) = index.claim(id);
+		(uint256 rep, uint256 ethFees, ) = index.claim(id);
 		paidRep[id] += rep;
 		paidEthFees[id] += ethFees;
-		paidRepFees[id] += repFees;
 	}
-	function creditAndClaim(uint256 price, uint256 ethAmount, uint256 repAmount, uint96[3] calldata ids) external {
-		require(index.creditFees(price, ethAmount, repAmount), 'No eligible recipients');
+	function creditAndClaim(uint256 price, uint256 ethAmount, uint96[3] calldata ids) external {
+		require(index.creditFees(price, ethAmount), 'No eligible recipients');
 		for (uint256 i; i < 3; i++) {
-			(uint256 rep, uint256 ethFees, uint256 repFees, ) = index.claim(ids[i]);
+			(uint256 rep, uint256 ethFees, ) = index.claim(ids[i]);
 			paidRep[ids[i]] += rep;
 			paidEthFees[ids[i]] += ethFees;
-			paidRepFees[ids[i]] += repFees;
 		}
 	}
 	function createIdentical(uint256 count, uint256 rep, uint256 commitment, uint256 price, bool retiring) external {

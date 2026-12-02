@@ -68,9 +68,9 @@ function fixture(overrides: Record<string, unknown> = {}) {
 		nextBatch: 10n,
 		getForkTime: 0n,
 		getForkChoiceDeadline: 0n,
-		ownerAccount: { freeAttoRep: 0n, feesAttoEth: 3n, feesAttoRep: 4n, targetHealthFactorBps: 12_000n, positionId: 1n },
+		ownerAccount: { freeAttoRep: 0n, feesAttoEth: 3n, targetHealthFactorBps: 12_000n, positionId: 1n },
 		ownerCollateral: [260n, 20n, 17n],
-		accountOf: { owner, batch: 0n, rep: 200n, commitment: 20n, maxHealthyPrice: 20n, releasedRep: 60n, ethFees: 11n, repFees: 13n, remainingCommitment: 0n },
+		accountOf: { owner, batch: 0n, rep: 200n, commitment: 20n, maxHealthyPrice: 20n, releasedRep: 60n, ethFees: 11n, remainingCommitment: 0n },
 		liquidationStarted: 0n,
 		liquidationPenaltyPaid: 0n,
 		liquidationElapsed: 0n,
@@ -157,7 +157,6 @@ describe('personal security pool capital SDK', () => {
 			ownerCommitmentAttoEth: 20n,
 			withdrawableAttoRep: 17n,
 			accruedFeesAttoEth: 14n,
-			accruedFeesAttoRep: 17n,
 		})
 		expect(snapshot.positions.map(position => position.id)).toEqual([1n])
 		expect(snapshot.positions[0]).toMatchObject({ releasedRep: 60n, commitment: 20n })
@@ -195,14 +194,14 @@ describe('personal security pool capital SDK', () => {
 		expect(new Set(calls.map(call => call.blockNumber))).toEqual(new Set([39n]))
 	})
 	test('a partial retirement exposes its fixed stopping point without additional history reads', async () => {
-		const { client, calls } = fixture({ accountOf: { owner, batch: 9n, rep: 200n, commitment: 20n, maxHealthyPrice: 20n, releasedRep: 0n, ethFees: 11n, repFees: 13n, remainingCommitment: 7n } })
+		const { client, calls } = fixture({ accountOf: { owner, batch: 9n, rep: 200n, commitment: 20n, maxHealthyPrice: 20n, releasedRep: 0n, ethFees: 11n, remainingCommitment: 7n } })
 		const snapshot = await loadSecurityPoolCapitalSnapshot({ client, securityPool, owner })
 		expect(snapshot.positions[0]).toMatchObject({ batch: 9n, commitment: 20n, remainingCommitment: 7n, retirementPreview: { status: 'ready', effectiveCurrentBatch: 9n, healthyCommitment: 50n, spareCommitment: 10n, queuedAheadCommitment: 0n, commitmentReduction: 13n, releasedRep: 0n } })
 		expect(calls.filter(call => call.functionName === 'accountOf')).toHaveLength(1)
 		expect(calls.filter(call => call.functionName === 'previewRetirement')).toEqual([{ functionName: 'previewRetirement', address: index, blockNumber: 42n, args: [1n, 3n, 40n] }])
 	})
 	test('retirement preview rejects an unknown status and does not inspect active or lazily closed history', async () => {
-		const retiring = { owner, batch: 9n, rep: 200n, commitment: 20n, maxHealthyPrice: 20n, releasedRep: 0n, ethFees: 0n, repFees: 0n, remainingCommitment: 7n }
+		const retiring = { owner, batch: 9n, rep: 200n, commitment: 20n, maxHealthyPrice: 20n, releasedRep: 0n, ethFees: 0n, remainingCommitment: 7n }
 		await expect(loadSecurityPoolCapitalSnapshot({ client: fixture({ accountOf: retiring, previewRetirement: [6n, 9n, 50n, 10n, 0n, 13n, 0n] }).client, securityPool, owner })).rejects.toThrow('Invalid commitment reduction preview status')
 		for (const overrides of [{}, { accountOf: { ...retiring, commitment: 0n, rep: 0n, releasedRep: 200n } }]) {
 			const { client, calls } = fixture(overrides)
@@ -213,7 +212,7 @@ describe('personal security pool capital SDK', () => {
 	})
 
 	test('rejects malformed ownership and reorgs instead of double-counting or mixing snapshots', async () => {
-		const malformed = fixture({ ownerAccount: [10n, 3n, 4n, 12_000n, 1n << 96n] })
+		const malformed = fixture({ ownerAccount: [10n, 3n, 12_000n, 1n << 96n] })
 		await expect(loadSecurityPoolCapitalSnapshot({ client: malformed.client, securityPool, owner })).rejects.toThrow('Position ID is out of range.')
 		const reorg = fixture()
 		let reads = 0
@@ -223,7 +222,7 @@ describe('personal security pool capital SDK', () => {
 })
 
 test('idle owners need no position reads and retain the canonical stale-price withdrawal allowance', async () => {
-	const { client, calls } = fixture({ ownerAccount: [100n, 3n, 4n, 12_000n, 0n], ownerCollateral: [100n, 0n, 100n], isPriceValid: false })
+	const { client, calls } = fixture({ ownerAccount: [100n, 3n, 12_000n, 0n], ownerCollateral: [100n, 0n, 100n], isPriceValid: false })
 	const snapshot = await loadSecurityPoolCapitalSnapshot({ client, securityPool, owner })
 	expect(snapshot).toMatchObject({ positions: [], ownerPrincipalAttoRep: 100n, ownerCommitmentAttoEth: 0n, withdrawableAttoRep: 100n, priceValid: false })
 	expect(calls.some(call => call.functionName === 'accountOf')).toBe(false)
@@ -233,7 +232,7 @@ test('live collateral never becomes withdrawable merely because principal exists
 	const { client } = fixture({ ownerCollateral: [260n, 20n, 0n], isPriceValid: false })
 	expect((await loadSecurityPoolCapitalSnapshot({ client, securityPool, owner })).withdrawableAttoRep).toBe(0n)
 	await expect(loadSecurityPoolCapitalSnapshot({ client: fixture({ ownerCollateral: [260n, 20n, 261n] }).client, securityPool, owner })).rejects.toThrow('exceeds pledged REP')
-	await expect(loadSecurityPoolCapitalSnapshot({ client: fixture({ accountOf: { owner: securityPool, batch: 0n, rep: 200n, commitment: 20n, maxHealthyPrice: 20n, releasedRep: 60n, ethFees: 11n, repFees: 13n } }).client, securityPool, owner })).rejects.toThrow('another owner')
+	await expect(loadSecurityPoolCapitalSnapshot({ client: fixture({ accountOf: { owner: securityPool, batch: 0n, rep: 200n, commitment: 20n, maxHealthyPrice: 20n, releasedRep: 60n, ethFees: 11n } }).client, securityPool, owner })).rejects.toThrow('another owner')
 })
 
 test('takeover builders encode the receiver minimum takeover reward', () => {
@@ -242,18 +241,18 @@ test('takeover builders encode the receiver minimum takeover reward', () => {
 
 test('#1683 claimable earnings pay only the account; unclaimed auction lots keep their earnings per bid', async () => {
 	const { loadSecurityPoolClaimableEarnings } = await import('./securityPoolCapital.js')
-	const snapshot = { blockNumber: 42n, capitalLedger, commitmentIndex: index, owner, ownerAccount: { freeAttoRep: 0n, feesAttoEth: 0n, feesAttoRep: 0n, targetHealthFactorBps: 10000n, positionId: 0n } }
+	const snapshot = { blockNumber: 42n, capitalLedger, commitmentIndex: index, owner, ownerAccount: { freeAttoRep: 0n, feesAttoEth: 0n, targetHealthFactorBps: 10000n, positionId: 0n } }
 	const plain = await loadSecurityPoolClaimableEarnings(snapshot, async (calls, block) => {
 		expect(block).toBe(42n)
 		expect(calls.map(call => call.functionName)).toEqual(['checkpoint', 'ownerAccount'])
-		return [undefined, [0n, 5n, 6n, 10000n, 0n]]
+		return [undefined, [0n, 5n, 10000n, 0n]]
 	})
-	expect(plain).toEqual({ attoEth: 5n, attoRep: 6n })
+	expect(plain).toEqual({ attoEth: 5n })
 	const withPosition = await loadSecurityPoolClaimableEarnings({ ...snapshot, ownerAccount: { ...snapshot.ownerAccount, positionId: 3n } }, async calls => {
 		expect(calls.map(call => call.functionName)).toEqual(['checkpoint', 'ownerAccount', 'accountOf'])
-		return [undefined, [0n, 1n, 2n, 10000n, 3n], { owner, batch: 0n, rep: 200n, commitment: 20n, maxHealthyPrice: 20n, releasedRep: 0n, ethFees: 10n, repFees: 20n, remainingCommitment: 0n }]
+		return [undefined, [0n, 1n, 10000n, 3n], { owner, batch: 0n, rep: 200n, commitment: 20n, maxHealthyPrice: 20n, releasedRep: 0n, ethFees: 10n, remainingCommitment: 0n }]
 	})
-	expect(withPosition).toEqual({ attoEth: 11n, attoRep: 22n })
+	expect(withPosition).toEqual({ attoEth: 11n })
 })
 
 test('#1683 reports the unclaimed repair auction bid count of the owner from the ledger', async () => {

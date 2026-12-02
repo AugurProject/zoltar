@@ -304,9 +304,6 @@ function AuctionBid({ auction, bid, model, parameters, collateral, isOpen }: { a
 							</MetricField>
 							<MetricField label={copy.commitment}>{money(bid.position?.commitmentAttoEth)}</MetricField>
 							<MetricField label={copy.earnedEth}>{money(bid.position?.earnedAttoEth)}</MetricField>
-							<MetricField label={copy.earnedRep}>
-								<CurrencyValue value={bid.position?.earnedAttoRep} suffix={common.rep} />
-							</MetricField>
 							<MetricField label={copy.purchasedPrincipal}>
 								<CurrencyValue value={bid.fill?.principalAttoRep} suffix={common.rep} />
 							</MetricField>

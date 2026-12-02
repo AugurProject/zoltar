@@ -39,7 +39,6 @@ export type WatchlistRow = {
 	escalationEnd?: bigint
 	collateralDecimals?: number
 	earnedCollateral?: bigint
-	earnedRep?: bigint
 	collateral?: string
 	annualFee?: bigint
 	purchaseFeePeriod?: bigint
@@ -79,7 +78,7 @@ function decodeWatchlistRow(value: unknown): WatchlistRow | undefined {
 		if (entity === undefined) return undefined
 		const status = read.oneOf('status', ['pool', 'question', 'failed', 'invalid-pool', 'non-statoblast-contract', 'unregistered-question', 'unprepared-question'])
 		const row: WatchlistRow = { entity, status }
-		for (const key of ['missingDeposits', 'reportingPrincipal', 'escalationEnd', 'earnedCollateral', 'earnedRep', 'annualFee', 'purchaseFeePeriod', 'minimumFee', 'observedAt', 'capacity', 'commitment', 'demand', 'pledged', 'healthBps', 'forkedAt', 'forkQuestionId', 'forkChoiceDeadline', 'forkChildUniverse'] as const) {
+		for (const key of ['missingDeposits', 'reportingPrincipal', 'escalationEnd', 'earnedCollateral', 'annualFee', 'purchaseFeePeriod', 'minimumFee', 'observedAt', 'capacity', 'commitment', 'demand', 'pledged', 'healthBps', 'forkedAt', 'forkQuestionId', 'forkChoiceDeadline', 'forkChildUniverse'] as const) {
 			const amount = read.optional(key, read.bigint)
 			if (amount !== undefined && amount >= 0n) row[key] = amount
 		}
@@ -257,7 +256,6 @@ async function readPoolRow(read: ReadWatchlistBatch, client: ReadClient, block: 
 	if (demand.status === 'success') row.demand = demand.result
 	if (owner !== undefined && account.status === 'success') {
 		row.earnedCollateral = account.result.feesAttoEth
-		row.earnedRep = account.result.feesAttoRep
 		if (position.status === 'success') {
 			const [principal, commitment] = position.result
 			row.commitment = commitment
