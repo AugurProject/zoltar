@@ -10,6 +10,13 @@ source baseline as the adjacent INV-66 package.
 
 ## Checked results
 
+For ordinary public purchases and redemptions in a funded, unscheduled
+book at a common accounting clock with zero fees, the public-call proof
+derives complete sets from the actor’s three outcome-token balances.
+With zero opening complete sets, payouts plus the remaining quotes across
+questions are bounded by deposits even if the book opens with incumbent
+cash. [Public-call proof and projection assumptions](PublicRun/README.md)
+
 - `no_profit_zero_holdings` proves that cumulative raw withdrawals plus
   the raw quote for all still-held shares are at most cumulative raw
   deposits. At the start the actor owns zero shares and either the book
