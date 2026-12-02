@@ -179,7 +179,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		leaf.rep -= rep;
 		leaf.commitment -= commitment;
 		leaf.price = remainingMaxPrice;
-		uint256 remaining = _transferRemaining(source, leaf.commitment);
+		uint256 remaining = _transferRemaining(leaf, leaf.commitment);
 		// A residual target below the economic minimum becomes a full exit (#1563).
 		if (remaining < minimumCommitment) remaining = 0;
 		_reinsert(source);
@@ -232,7 +232,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 			to.rep += rep;
 			to.commitment += commitment;
 			to.price = receiverMaxPrice;
-			if (receiver.batch != 0) receiver.remainingCommitment += commitment;
+			if (receiver.batch != 0) to.retainedCommitment += commitment;
 			_reinsert(receiver);
 		}
 		nodes[positions[receiverId].node].healthEpoch = observed;
@@ -270,10 +270,10 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		to.rep += rep;
 		to.commitment += commitment;
 		to.price = receiverMaxPrice;
-		uint256 transferredRemaining = _transferRemaining(source, from.commitment);
+		uint256 transferredRemaining = _transferRemaining(from, from.commitment);
 		// Never leave the receiver a residual target below the economic minimum (#1563).
-		if (receiver.batch != 0 && receiver.remainingCommitment + transferredRemaining >= minimumCommitment)
-			receiver.remainingCommitment += transferredRemaining;
+		if (receiver.batch != 0 && to.retainedCommitment + transferredRemaining >= minimumCommitment)
+			to.retainedCommitment += transferredRemaining;
 		_reinsert(source);
 		_reinsert(receiver);
 	}
@@ -288,7 +288,6 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		_detach(0, position.node);
 		position.batch = nextBatch;
 		_assignRetirementOrder(id);
-		position.remainingCommitment = remainingCommitment;
 		leaf.retainedCommitment = remainingCommitment;
 		_insert(nextBatch, position.node);
 		_syncReservation(id, leaf.commitment - remainingCommitment);
@@ -548,12 +547,12 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		_detach(position.batch, position.node);
 		result.commitment = preview.commitmentReduction;
 		_syncReservation(id, 0);
-		if (position.remainingCommitment == 0) {
+		if (leaf.retainedCommitment == 0) {
 			result.rep = leaf.rep;
 			// Detached above, so the closed leaf has no ancestors.
 			leaf.retired = true;
 		} else {
-			leaf.commitment = position.remainingCommitment;
+			leaf.commitment = leaf.retainedCommitment;
 			_reinsert(position);
 			result.boundaryPositionId = id;
 		}
@@ -638,7 +637,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		account.owner = position.owner;
 		account.batch = position.batch;
 		account.maxHealthyPrice = leaf.price;
-		account.remainingCommitment = position.remainingCommitment;
+		account.remainingCommitment = leaf.retainedCommitment;
 		(bool retired, uint256 ethFees) = _preview(position.node);
 		account.ethFees = ethFees;
 		if (retired) {
@@ -657,7 +656,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 		id = ++lastPositionId;
 		uint256 node = ++lastNode;
 		nodes[node] = Node({parent: 0, left: 0, right: 0, rep: rep, commitment: commitment, ethFees: 0, price: price, maximumPrice: price, positionId: id, height: 0, retired: false, healthEpoch: 0, retainedCommitment: remainingCommitment});
-		positions[id] = Position({owner: owner, batch: batch, node: node, retiredRepClaimed: false, healthyMutationEpoch: healthObservationEpoch, remainingCommitment: remainingCommitment});
+		positions[id] = Position({owner: owner, batch: batch, node: node, retiredRepClaimed: false, healthyMutationEpoch: healthObservationEpoch});
 		_insert(batch, node);
 		if (batch != 0) {
 			if (order == 0) _assignRetirementOrder(id);
@@ -672,10 +671,10 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	/// @dev Takeovers transfer requested exits first. Only commitment beyond the
 	/// source's queued reduction carries residual intent to the receiver, keeping
 	/// the closed cohort's aggregate requested reduction unchanged.
-	function _transferRemaining(Position storage source, uint256 commitment) private returns (uint256 transferred) {
-		if (source.remainingCommitment > commitment) {
-			transferred = source.remainingCommitment - commitment;
-			source.remainingCommitment = commitment;
+	function _transferRemaining(Node storage source, uint256 commitment) private returns (uint256 transferred) {
+		if (source.retainedCommitment > commitment) {
+			transferred = source.retainedCommitment - commitment;
+			source.retainedCommitment = commitment;
 		}
 	}
 
@@ -683,13 +682,12 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree {
 	/// Forced reductions can also fulfill a pending voluntary residual goal.
 	function _reinsert(Position storage position) private {
 		Node storage leaf = nodes[position.node];
-		if (position.remainingCommitment != 0 && leaf.commitment <= position.remainingCommitment) {
-			position.remainingCommitment = 0;
+		if (leaf.retainedCommitment != 0 && leaf.commitment <= leaf.retainedCommitment) {
+			leaf.retainedCommitment = 0;
 			position.batch = 0;
 		}
-		leaf.retainedCommitment = position.remainingCommitment;
 		if (leaf.commitment != 0) _insert(position.batch, position.node);
-		_syncReservation(leaf.positionId, position.batch == 0 || leaf.commitment == 0 ? 0 : leaf.commitment - position.remainingCommitment);
+		_syncReservation(leaf.positionId, position.batch == 0 || leaf.commitment == 0 ? 0 : leaf.commitment - leaf.retainedCommitment);
 	}
 
 	function _promote() private {

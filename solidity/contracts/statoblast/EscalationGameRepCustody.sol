@@ -50,12 +50,15 @@ library EscalationGameRepCustody {
 	}
 
 	function balance(address poolAddress) internal view returns (uint256) {
-		return ledger(poolAddress).balanceOfGame(address(this));
+		return balance(ledger(poolAddress));
+	}
+
+	function balance(ISecurityPoolReporterLedger custody) internal view returns (uint256) {
+		return custody.balanceOfGame(address(this));
 	}
 
 	/// @dev `authority` is `securityPool(poolAddress)` and `finalAfter` is already normalized.
 	function receiveDeposit(address authority, address poolAddress, address tokenAddress, uint256 amountAttoRep, uint48 finalAfter) internal {
-		ISecurityPoolReporterHost(authority).registerReporterGame(address(this));
 		ISecurityPoolReporterLedger custody = _ledgerOf(authority, poolAddress);
 		IERC20(tokenAddress).safeTransfer(address(custody), amountAttoRep);
 		custody.depositAndScheduleFinality(address(this), amountAttoRep, _finalityInSecurityPoolTime(authority, poolAddress, finalAfter));
@@ -63,13 +66,17 @@ library EscalationGameRepCustody {
 
 	function transfer(address poolAddress, address recipient, uint256 amountAttoRep) internal {
 		if (amountAttoRep == 0) return;
-		ledger(poolAddress).transferFromGame(address(this), recipient, amountAttoRep);
+		transfer(ledger(poolAddress), recipient, amountAttoRep);
+	}
+
+	function transfer(ISecurityPoolReporterLedger custody, address recipient, uint256 amountAttoRep) internal {
+		if (amountAttoRep == 0) return;
+		custody.transferFromGame(address(this), recipient, amountAttoRep);
 	}
 
 	function scheduleFinality(address poolAddress, uint48 finalAfter) internal {
 		address authority = securityPool(poolAddress);
 		finalAfter = normalizeFinalAfter(finalAfter);
-		ISecurityPoolReporterHost(authority).registerReporterGame(address(this));
 		_ledgerOf(authority, poolAddress).scheduleFinality(address(this), _finalityInSecurityPoolTime(authority, poolAddress, finalAfter));
 		ISecurityPoolReporterHost(authority).onQuestionFinalityChanged(finalAfter);
 	}

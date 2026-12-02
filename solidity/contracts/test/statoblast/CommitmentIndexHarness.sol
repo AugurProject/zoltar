@@ -41,11 +41,10 @@ contract InspectableCommitmentIndex is SecurityPoolCommitmentIndex {
 			require(node.right == 0 && node.height == 0 && node.price == node.maximumPrice, 'Invalid leaf');
 			require(positions[node.positionId].node == id && node.commitment != 0, 'Invalid leaf identity');
 			Position storage position = positions[node.positionId];
-			bool leafPartial = position.remainingCommitment != 0;
-			require(node.retainedCommitment == position.remainingCommitment, 'Invalid partial retirement leaf');
-			require(!leafPartial || (position.batch != 0 && position.remainingCommitment < node.commitment), 'Invalid partial retirement goal');
+			bool leafPartial = node.retainedCommitment != 0;
+			require(!leafPartial || (position.batch != 0 && node.retainedCommitment < node.commitment), 'Invalid partial retirement goal');
 			return
-				Checked(node.rep, node.commitment, node.price, node.price, node.positionId, node.positionId, 0, 1, position.remainingCommitment);
+				Checked(node.rep, node.commitment, node.price, node.price, node.positionId, node.positionId, 0, 1, node.retainedCommitment);
 		}
 		Checked memory left = _check(node.left, id);
 		Checked memory right = _check(node.right, id);

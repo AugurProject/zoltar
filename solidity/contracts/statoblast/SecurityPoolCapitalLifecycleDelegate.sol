@@ -72,22 +72,20 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 	/// price. It calls only for a commitment at least the current one, which a
 	/// position queued for retirement can never request, because its saved
 	/// remaining commitment is always below its live commitment.
-	function authorize(uint256 commitment, uint256 reportId, bool useReport) external onlyDelegateCall returns (uint96 id) {
+	function authorize(uint256 commitment, uint256 reportId, bool useReport, uint256 oldRep, uint256 oldCommitment) external onlyDelegateCall returns (uint96 id) {
 		ICapitalHost host = ICapitalHost(address(this));
 		Owner storage owner = owners[_capitalOwner()].account;
 		uint256 health = _target(owner);
 		require(commitment >= host.minimumCommitmentAttoEth(), 'Commitment below minimum');
 		id = owner.positionId;
-		SecurityPoolCommitmentIndex.Account memory old;
-		if (id != 0) old = commitmentIndex.accountOf(id);
 		ICapitalPriceExposure feed = ICapitalPriceExposure(ICapitalLedgerAccounting(host.securityPool()).priceFeed(universeId()));
 		if (useReport) {
 			(, uint256 totalCommitment) = commitmentIndex.totals();
-			(uint256 reportPrice, uint256 epoch) = feed.reportAuthorization(reportId, Math.max(demandAttoEth, totalCommitment - old.commitment + commitment));
+			(uint256 reportPrice, uint256 epoch) = feed.reportAuthorization(reportId, Math.max(demandAttoEth, totalCommitment - oldCommitment + commitment));
 			require(epoch == acceptedPriceEpoch, 'Capital price epoch changed');
 			owners[_capitalOwner()].fundingPrice = FundingPrice(Math.max(ownerConservativePrice(_capitalOwner()), reportPrice), epoch);
 		}
-		uint256 rep = owner.freeAttoRep + old.rep;
+		uint256 rep = owner.freeAttoRep + oldRep;
 		uint256 multiplier = host.securityMultiplierBps();
 		require(rep >= _requiredRep(commitment, health, multiplier), 'Chosen health target unmet');
 		totalFreeAttoRep -= owner.freeAttoRep;
@@ -100,7 +98,7 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 			_replaceAndClear(id, rep, commitment, maxPrice);
 		}
 		// Keeping the commitment adds no exposure.
-		if (!useReport && commitment > old.commitment) feed.validateExposure();
+		if (!useReport && commitment > oldCommitment) feed.validateExposure();
 		emit CommitmentAuthorized(_capitalOwner(), id, rep, commitment, health);
 	}
 

@@ -76,7 +76,6 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 
 	/// @dev The security pool constructor has already checked that the origin universe has a REP token.
 	constructor(address authority, Zoltar protocol, uint248 originUniverseId) {
-		require(authority != address(0) && address(protocol).code.length != 0, 'Invalid reporter custody authority');
 		securityPool = authority;
 		zoltar = protocol;
 		books[originUniverseId].exists = true;

@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { concatHex, encodeFunctionData, hexToBytes, parseAbi } from '@zoltar/core-shared/evm/ethereum'
+import { concatHex, encodeFunctionData, hexToBytes } from '@zoltar/core-shared/evm/ethereum'
 import {
 	statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_SecurityPoolCapitalLifecycleDelegate_SecurityPoolCapitalLifecycleDelegate as delegateArtifact,
 	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
 	test_statoblast_CapitalLedgerHarness_CapitalLedgerHarness as harnessArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
@@ -16,20 +17,13 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 	test('lifecycle delegate rejects direct updates and isolates foreign storage', async () => {
 		const sender = fixture.client()
 		const delegate = await sender.readContract({ ...fixture.capital, functionName: 'lifecycleDelegate' })
-		const delegateAbi = parseAbi([
-			'function acceptPrice(address feed,uint256 price,uint48 validUntil)',
-			'function setHealthTarget(uint256 targetHealthFactorBps)',
-			'function recordSettlementRepair(uint256 demand)',
-			'function beginForkImport()',
-			'function authorize(uint256 commitment,uint256 reportId,bool useReport)',
-			'function importChoice(address owner,(uint256 rep,uint256 commitment,uint96 batch,uint256 remainingCommitment,uint64 retirementOrder) position,uint256 target)',
-		])
+		const delegateAbi = delegateArtifact.abi
 		const ownerUpdates = [encodeFunctionData({ abi: delegateAbi, functionName: 'setHealthTarget', args: [10_000n] }), encodeFunctionData({ abi: delegateAbi, functionName: 'recordSettlementRepair', args: [0n] })]
 		for (const data of [
 			...ownerUpdates,
 			encodeFunctionData({ abi: delegateAbi, functionName: 'acceptPrice', args: [fixture.harness.address, E, 1_000_000] }),
 			encodeFunctionData({ abi: delegateAbi, functionName: 'beginForkImport' }),
-			encodeFunctionData({ abi: delegateAbi, functionName: 'authorize', args: [E, 0n, false] }),
+			encodeFunctionData({ abi: delegateAbi, functionName: 'authorize', args: [E, 0n, false, 0n, 0n] }),
 			encodeFunctionData({ abi: delegateAbi, functionName: 'importChoice', args: [sender.account.address, { rep: 2n * E, commitment: E, batch: 0n, remainingCommitment: 0n, retirementOrder: 0n }, 10_000n] }),
 		])
 			await expect(sender.call({ to: delegate, data })).rejects.toThrow('Only capital delegatecall')

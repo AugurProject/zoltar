@@ -114,7 +114,6 @@ contract SecurityPoolForkCoordinator {
 	event NeutralCashRecovered(uint248 indexed universeId, uint256 indexed questionId, address indexed owner, uint256 shares, uint256 cash);
 
 	constructor(address authority, Zoltar protocol) {
-		require(authority != address(0) && address(protocol).code.length != 0, 'Fork dependencies missing');
 		securityPool = ISecurityPoolForkRoot(authority);
 		zoltar = protocol;
 		uint248 origin = securityPool.originUniverseId();

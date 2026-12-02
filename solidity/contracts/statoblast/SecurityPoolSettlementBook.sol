@@ -41,7 +41,6 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	event FeeStreamReplaced(uint64 indexed bookId, uint256 indexed questionId, uint96 rateAttoEthPerSecond, uint48 end);
 
 	constructor(address authority, uint256 minimumExchangeRate, uint48 endGranularity) SecurityPoolSettlementPricing(minimumExchangeRate) {
-		require(authority != address(0), 'Invalid settlement authority');
 		require(endGranularity != 0 && endGranularity <= FEE_END_LIMIT >> 1, 'Invalid fee end granularity');
 		securityPool = authority;
 		writer = new SecurityPoolSettlementWriter();
@@ -59,7 +58,6 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 
 	/// @notice New books start with fee accrual disabled; the security pool enables it once prices are valid.
 	function createBook(uint48 securityPoolTimestamp) external onlySecurityPool returns (uint64 bookId) {
-		require(securityPoolTimestamp <= block.timestamp, 'Future settlement clock');
 		bookId = ++lastBookId;
 		fundingTargets[bookId] = FundingTarget(1, 1);
 		books[bookId].securityPoolTimestamp = securityPoolTimestamp;
