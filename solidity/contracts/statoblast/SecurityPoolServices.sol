@@ -23,9 +23,7 @@ contract SecurityPoolServices {
 	// Services alone owns the funded purchase and consumes each callback once.
 	struct Purchase {
 		address pool;
-		address payer;
 		uint256 cash;
-		uint256 maximumRecoveryAttoRep;
 	}
 	Purchase private currentPurchase;
 	mapping(uint248 => bool) public feesEnabled;
@@ -48,7 +46,7 @@ contract SecurityPoolServices {
 		_;
 		entered = false;
 	}
-	function purchase(address trader, uint248 universeId, uint256 questionId, uint256 cash, address recipient, uint256 minimumShares, uint256 maximumFee, uint256 maximumRecoveryAttoRep) external onlySecurityPool nonReentrant returns (uint256 minted, uint256 fee) {
+	function purchase(address trader, uint248 universeId, uint256 questionId, uint256 cash, address recipient, uint256 minimumShares, uint256 maximumFee) external onlySecurityPool nonReentrant returns (uint256 minted, uint256 fee) {
 		require(cash != 0, 'Purchase amount zero');
 		ISecurityPoolServiceRoot root = ISecurityPoolServiceRoot(securityPool);
 		IQuestionLedger pool = root.prepareServicePurchase(universeId, questionId);
@@ -61,7 +59,7 @@ contract SecurityPoolServices {
 		Collateral.pull(collateral, trader, address(this), fee);
 		require(cash <= quoteHelper.availableMintCapacity(universeId), 'Purchase exceeds healthy capacity');
 		require(recipient != address(0) && recipient != address(this), 'Invalid share recipient');
-		currentPurchase = Purchase(address(pool), trader, cash, maximumRecoveryAttoRep);
+		currentPurchase = Purchase(address(pool), cash);
 		minted = pool.createCompleteSet(cash, recipient, minimumShares, fee);
 		require(currentPurchase.pool == address(0), 'Purchase funding incomplete');
 	}
@@ -85,7 +83,7 @@ contract SecurityPoolServices {
 		uint248 universeId = pool.universeId();
 		SecurityPoolCapitalLedger capital = root.capitalLedger(universeId);
 		capital.setDemand(capital.demandAttoEth() + cash);
-		(uint256 minted, SecurityPoolSettlement.Snapshot memory snapshot) = root.settlement().mintWithRecoveryRep(address(pool), active.payer, cash, active.maximumRecoveryAttoRep, root.securityPoolTime(universeId));
+		(uint256 minted, SecurityPoolSettlement.Snapshot memory snapshot) = root.settlement().mint(address(pool), cash, root.securityPoolTime(universeId));
 		_creditSnapshot(universeId, snapshot);
 		return (minted, snapshot.outcomeSupplyAttoShares, snapshot.questionCashAttoEth);
 	}

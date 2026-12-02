@@ -14,7 +14,7 @@ import { capitalClient } from '../security-pools/capitalClient.js'
 import { capitalSnapshot, owner, securityPool, token } from '../security-pools/capitalFixture.js'
 
 const lifecycle = installDomTestLifecycle({ afterTest: resetActiveEnvironmentForTesting })
-async function setup(balance = 0n, allowance = 0n, recoveryAttoRep = 0n, recoveryToken = token) {
+async function setup(balance = 0n, allowance = 0n) {
 	const collateralToken = MAINNET_NETWORK_PROFILE.usdcAddress
 	if (collateralToken === undefined) throw new Error('Missing USDC fixture')
 	const source = capitalClient(capitalSnapshot({ collateralToken, walletCollateral: balance, collateralAllowance: allowance }))
@@ -23,10 +23,8 @@ async function setup(balance = 0n, allowance = 0n, recoveryAttoRep = 0n, recover
 	source.setRead('questionId', zeroHash)
 	source.setRead('purchaseQuote', 0n)
 	source.setRead('refreshSecurityPoolFees', undefined)
-	source.setRead('quoteMintRecoveryRep', recoveryAttoRep)
 	source.setRead('attoEthToAttoShares', 1_875_101n)
 	source.setRead('availableMintCapacity', 20_000_000n)
-	source.setRead('universes', [1n, recoveryToken, 0n, 0n])
 	const quoteBatches = mock((_functionNames: readonly string[]) => undefined)
 	source.client.multicall = createMulticallStub(async request => {
 		quoteBatches(request.contracts.map(contract => contract.functionName))
@@ -83,7 +81,7 @@ test('mint preview uses quoted shares, fee and capacity with directional limits 
 		}),
 	)
 	expect(quoteBatches).toHaveBeenCalledTimes(before + 1)
-	expect(quoteBatches.mock.calls.at(-1)?.[0]).toEqual(['refreshSecurityPoolFees', 'purchaseQuote', 'quoteMintRecoveryRep', 'attoEthToAttoShares', 'availableMintCapacity'])
+	expect(quoteBatches.mock.calls.at(-1)?.[0]).toEqual(['refreshSecurityPoolFees', 'purchaseQuote', 'attoEthToAttoShares', 'availableMintCapacity'])
 })
 
 test('the current mint quote blocks an amount above free pool capacity', async () => {
@@ -115,25 +113,6 @@ test('Max finds the largest affordable amount with room for the fresh rounded fe
 	expect(blockNumbers.length).toBeGreaterThan(0)
 	expect(blockNumbers.every(block => block !== undefined && block === blockNumbers[0])).toBe(true)
 	expect(hook.state().mintQuote).toBe(quote)
-})
-
-test('Max uses the recovery REP actually required before approvals', async () => {
-	const { source, hook } = await setup(3_000_000n, 0n)
-	const read = source.client.readContract
-	source.setRead('balanceOf', 102n, token)
-	source.setRead('allowance', 0n, token)
-	source.setRead('availableMintCapacity', 3_000n)
-	source.client.readContract = createReadContractStub(async request => {
-		const amount = request.args?.[2]
-		if (request.functionName === 'quoteMintRecoveryRep' && typeof amount === 'bigint') return (amount + 9n) / 10n
-		return read(request)
-	})
-	let maximum: bigint | undefined
-	await act(async () => {
-		maximum = await hook.state().findMaximumMintAmount?.()
-	})
-	expect(maximum).toBe(1_020n)
-	expect(hook.state().maximumMintAmountError).toBeUndefined()
 })
 
 test('Max does not turn an unresolved quote into a lower verified maximum', async () => {
@@ -297,44 +276,4 @@ test('quotes every amount the mint guard accepts, including a leading decimal po
 	await hook.setProps({ amountInput: '1 0' })
 	await waitFor(() => expect(hook.state().requiredCollateral).toBe(10_000_000n))
 	expect(hook.state().reason).toBeUndefined()
-})
-
-test('a recovery REP quote refreshes balance and approval independently from collateral', async () => {
-	const { source, hook, transactions } = await setup(3_000_000n, 3_000_000n)
-	source.setRead('quoteMintRecoveryRep', 2n * 10n ** 18n)
-	source.setRead('universes', [1n, token, 0n, 0n])
-	source.setRead('balanceOf', 0n, token)
-	source.setRead('allowance', 0n, token)
-	await act(() => invalidateAppData())
-	await waitFor(() => expect(hook.state().reason).toBe('Insufficient REP for the proportional recovery contribution.'))
-	expect(hook.state().recovery?.required).toBe(2n * 10n ** 18n)
-	expect(hook.state().recoveryApplicable).toBe(true)
-	source.setRead('balanceOf', 3n * 10n ** 18n, token)
-	await act(() => invalidateAppData())
-	await waitFor(() => expect(hook.state().reason).toBe('Recovery REP approval required.'))
-	source.setRead('allowance', (2n * 10n ** 18n * 101n) / 100n + 1n, token)
-	await act(() => invalidateAppData())
-	await waitFor(() => expect(hook.state().reason).toBeUndefined())
-	expect(transactions).toEqual([])
-})
-
-test('a changed recovery quote stays blocked while loading and an invalid funding read blocks approval', async () => {
-	const { source, hook, transactions } = await setup(3_000_000n, 3_000_000n)
-	const pending = createDeferred<bigint>()
-	source.setRead('quoteMintRecoveryRep', pending.promise)
-	await hook.setProps({ amountInput: '2.1' })
-	await waitFor(() => expect(hook.state().reason).toBe('Updating collateral quote.'))
-	source.setRead('universes', [1n, '0x0000000000000000000000000000000000000000', 0n, 0n])
-	pending.resolve(2n * 10n ** 18n)
-	await waitFor(() => expect(hook.state().reason).toContain('Recovery REP funding is unavailable.'))
-	expect(hook.state().recoveryApplicable).toBe(true)
-	await act(() => hook.state().approveRecovery(2n * 10n ** 18n))
-	expect(transactions).toEqual([])
-})
-
-test('an initial positive market quote retains recovery context when its funding read fails', async () => {
-	const { hook } = await setup(3_000_000n, 3_000_000n, 2n * 10n ** 18n, '0x0000000000000000000000000000000000000000')
-	expect(hook.state().reason).toContain('Recovery REP funding is unavailable.')
-	expect(hook.state().recoveryApplicable).toBe(true)
-	expect(hook.state().recovery).toBeUndefined()
 })

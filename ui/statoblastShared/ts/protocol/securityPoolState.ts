@@ -15,13 +15,13 @@ const abi = parseAbi([
 	'function isPriceValid() view returns(bool)',
 	'function question(uint64 bookId,uint256 questionId) view returns((uint256 units,uint256 outcomeSupplyAttoShares,uint48 finalAfter,bool resolutionFeeCharged,uint256 feeRateAttoEthPerSecond,uint48 feeStart,uint48 feeEnd,uint256 feePrincipalAttoEth) state,uint64 frozenBookId)',
 	'function isCashFunded(uint64 bookId) view returns(bool)',
-	'function books(uint64 bookId) view returns(uint256 cash,uint256 units,uint256 fees,uint64 questionRoot,uint64 finalityRoot,uint64 frozenRoot,uint48 timestamp,bool isSealed,uint64 feeRateRoot,uint64 feeModeRoot,bool feesEnabled,uint48 minimumFinalAfter,uint48 feeTimeOffset,uint256 finalizedUnitsPrefix,uint256 recoveryAttoRep)',
+	'function books(uint64 bookId) view returns(uint256 cash,uint256 units,uint256 fees,uint64 questionRoot,uint64 finalityRoot,uint64 frozenRoot,uint48 timestamp,bool isSealed,uint64 feeRateRoot,uint64 feeModeRoot,bool feesEnabled,uint48 minimumFinalAfter,uint48 feeTimeOffset,uint256 finalizedUnitsPrefix)',
 	'function securityPool() view returns (address)',
 	'function universeId() view returns (uint248)',
 	'function settlement() view returns (address)',
 	'function additionalMintCapacityAttoEth() view returns (uint256)',
 	'function totals() view returns (uint256 rep,uint256 commitment,uint256 healthy)',
-	'function snapshotQuestion(address pool) view returns ((uint256 outcomeSupplyAttoShares,uint256 questionCashAttoEth,uint256 questionRecoveryAttoRep,uint256 demandAttoEth,uint256 earnedFeesAttoEth,uint48 timestamp) snapshot)',
+	'function snapshotQuestion(address pool) view returns ((uint256 outcomeSupplyAttoShares,uint256 questionCashAttoEth,uint256 demandAttoEth,uint256 earnedFeesAttoEth,uint48 timestamp) snapshot)',
 ])
 
 /** Bound native fields are caches. Read the central economic supply, including inherited outcomes. */
@@ -73,7 +73,7 @@ export async function loadCentralSecurityPoolQuestion(client: Pick<ReadClient, '
 	const remainingCapacity = requireBigintValue(remainingValue, 'available capacity')
 	const question = requireTupleValue(questionValue, 2, 'question fee details')
 	const stream = requireObjectValue(question[0], 'question fee state')
-	const state = requireTupleValue(bookStateValue, 15, 'payout status')
+	const state = requireTupleValue(bookStateValue, 14, 'payout status')
 	const feeTime = BigInt(requireIntegerLikeValue(feeTimestampValue, 'last fee update time'))
 	const feeEnd = BigInt(requireIntegerLikeValue(Reflect.get(stream, 'feeEnd'), 'fee end time'))
 	const feesActive =
@@ -93,7 +93,6 @@ export async function loadCentralSecurityPoolQuestion(client: Pick<ReadClient, '
 		priceValidUntil: requireBigintValue(validUntilValue, 'accepted price expiry'),
 		centralCheckpointTimestamp: requireBigintValue(checkpointValue, 'time of the payout read'),
 		settlementCollateralAttoEth: cash,
-		settlementRecoveryAttoRep: requireBigintValue(Reflect.get(snapshot, 'questionRecoveryAttoRep'), 'question recovery REP'),
 		shareTokenSupplyAttoShares: requireBigintValue(Reflect.get(snapshot, 'outcomeSupplyAttoShares'), 'shares outstanding'),
 		mintingCapacityAttoEth: cash + remainingCapacity,
 		totalPoolHeldAttoRep: requireBigintValue(totals[0], 'total REP'),

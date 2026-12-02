@@ -205,9 +205,9 @@ async function readPoolFork(read: ReadWatchlistBatch, fork: ReturnType<typeof wa
 	if (child.status === 'success') {
 		fields.forkChildUniverse = child.result
 		const [branch] = await read([{ ...coordinator, functionName: 'branches', args: [child.result] }])
-		if (branch.status === 'success' && branch.result[0] === universeId && branch.result[1] === outcome && branch.result[6]) {
-			fields.forkBranchStarted = branch.result[7]
-			fields.forkBranchReady = branch.result[8]
+		if (branch.status === 'success' && branch.result[0] === universeId && branch.result[1] === outcome && branch.result[5]) {
+			fields.forkBranchStarted = branch.result[6]
+			fields.forkBranchReady = branch.result[7]
 		}
 	}
 	return fields

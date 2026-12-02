@@ -15,7 +15,7 @@ const engine = getAddress('0x3333333333333333333333333333333333333333')
 test('branch events discover the uniform engine, index its auction event and sample the projected auction identity', async () => {
 	const { database, indexer, hash, tx, header, position } = discoveredReceiptReplay()
 	const logs: Log[] = [
-		{ ...position, address: controller, logIndex: 0n, topics: [keccak256(stringToHex('BranchStarted(uint248,uint256,uint256)')), toHex(2n, { size: 32 })], data: encodeAbiParameters([{ type: 'uint256' }, { type: 'uint256' }], [100n, 200n]) },
+		{ ...position, address: controller, logIndex: 0n, topics: [keccak256(stringToHex('BranchStarted(uint248,uint256)')), toHex(2n, { size: 32 })], data: encodeAbiParameters([{ type: 'uint256' }], [100n]) },
 		{
 			...position,
 			address: engine,

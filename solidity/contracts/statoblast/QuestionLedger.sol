@@ -171,12 +171,6 @@ contract QuestionLedger is QuestionLedgerStorage {
 			ISecurityPoolSettlement(address(securityPoolAccounting)).quoteQuestionSettlement(address(this), amountAttoShares);
 	}
 
-	/// @notice Quotes the child REP paid alongside the configured collateral token when redeeming security pool claims.
-	function attoSharesToAttoRep(uint256 amountAttoShares) external view returns (uint256) {
-		return
-			ISecurityPoolSettlement(address(securityPoolAccounting)).quoteQuestionRecoveryRep(address(this), amountAttoShares);
-	}
-
 	/// @notice Quotes shares for raw collateral units from the security pool's central settlement book.
 	function attoEthToAttoShares(uint256 amountAttoEth) public view returns (uint256) {
 		return ISecurityPoolSettlement(address(securityPoolAccounting)).quoteQuestionMint(address(this), amountAttoEth);

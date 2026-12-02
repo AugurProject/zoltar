@@ -42,11 +42,9 @@ export const tradingActivitySummary = (item: JsonRecord, nativeSymbol: string): 
 	const parts = [exactUnit(text(item['shares']) ?? '0', shareUnit(item) === 'LP tokens' ? 18 : collateral.decimals, shareUnit(item))]
 	const ethIn = text(item['eth_in_atto_eth'])
 	const ethOut = text(item['eth_out_atto_eth'])
-	const rep = text(item['recovery_rep_atto_rep'])
 	if (ethIn !== undefined && ethIn !== '0') parts.push(`${exactUnit(ethIn, collateral.decimals, collateral.symbol)} paid`)
 	else if (ethOut !== undefined && ethOut !== '0') parts.push(`${exactUnit(ethOut, collateral.decimals, collateral.symbol)} received`)
-	else if (rep === undefined || rep === '0') parts.push(`No ${collateral.symbol} moved`)
-	if (rep !== undefined && rep !== '0') parts.push(`${exactUnit(rep, 18, 'REP')} received`)
+	else parts.push(`No ${collateral.symbol} moved`)
 	const seconds = text(item['timestamp_seconds'])
 	if (seconds !== undefined) parts.push(utcDateTime(Number(seconds) * 1000))
 	return parts.join(' · ')

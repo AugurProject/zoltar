@@ -34,9 +34,9 @@
 			<section id="approval-free">
 				<h2>Exits and complete-set redemption by share transfer</h2>
 				<p>To exit or redeem, call the <a href="../glossary.html#outcome-share">ShareToken</a>’s <code>safeBatchTransferFrom</code> as caller and owner, with the router as recipient and an encoded request in <code>data</code>. The callback requires <code>operator == from</code> for top-level transfers. It authenticates the ledger through the factory and checks the actual token and IDs against the canonical ledger. No <code>setApprovalForAll</code> is required.</p>
-				<p><a href="./sdk.html#receive-request"><code>encodeReceiveRequest</code></a> produces the 12-word ABI payload in this order:</p>
+				<p><a href="./sdk.html#receive-request"><code>encodeReceiveRequest</code></a> produces the 11-word ABI payload in this order:</p>
 				<pre class="code-scroll" tabindex="0"><code>version, operation, questionLedger, pair, longOutcome, completeSetShares,
-maxLongSharesIn, minEthOut, payoutRecipient, refundRecipient, deadline, minRepOut</code></pre>
+maxLongSharesIn, minEthOut, payoutRecipient, refundRecipient, deadline</code></pre>
 				<p>Use <code>CALLBACK_VERSION</code> (3) and operation <code>0</code> for <code>ExitPosition</code> or <code>1</code> for <code>RedeemCompleteSet</code>.</p>
 				<ul>
 					<li>
@@ -45,7 +45,7 @@ maxLongSharesIn, minEthOut, payoutRecipient, refundRecipient, deadline, minRepOu
 					<li><strong>Complete-set redemption.</strong> The transfer carries exactly three IDs in the order <code>[invalidTokenId, yesTokenId, noTokenId]</code>, each with the value <code>completeSetShares</code>; <code>longOutcome</code> must be <code>None</code> (3) and <code>maxLongSharesIn</code> zero. The router redeems them at the exact canonical question ledger and emits <code>CompleteSetRedeemedByTransfer</code>.</li>
 				</ul>
 				<p>Both operations require <code>completeSetShares &gt; 0</code>, a <code>payoutRecipient</code> and a <code>refundRecipient</code> that are neither zero nor the router, and canonical question ledger, share-token, universe, question and outcome IDs. An insured exit requires the factory's canonical pair. Complete-set redemption permits a zero <code>pair</code>; a supplied nonzero pair must still be canonical. A child with no trading pair can therefore redeem directly through this transfer route.</p>
-				<p>Both operations measure the collateral and native REP produced by redemption and forward those deltas to the payout recipient. The collateral output must meet <code>minEthOut</code> in raw collateral units, and the REP output must meet <code>minRepOut</code> in attoREP. At least one asset must be positive. For a REP-only basket, set the collateral minimum to zero and set the REP minimum to the smallest payout you accept. Wrapped ETH collateral is unwrapped before payout.</p>
+				<p>Both operations measure the collateral produced by redemption and forward it to the payout recipient. The output must be positive and meet <code>minEthOut</code> in raw collateral units (<code>Minimum ETH output</code>). Wrapped ETH collateral is unwrapped before payout.</p>
 				<p>For LP removal through the router, Safes and integrations without signature support may use ordinary exact allowances instead of a permit.</p>
 			</section>
 		</main>

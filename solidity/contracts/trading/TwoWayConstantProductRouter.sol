@@ -85,7 +85,6 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		address payable payoutRecipient;
 		address refundRecipient;
 		uint256 deadline;
-		uint256 minRepOut;
 	}
 
 	struct ReceiveContext {
@@ -269,8 +268,6 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		address securityPool = context.request.questionLedger.securityPoolFactory().securityPoolOf(context.request.questionLedger);
 		IERC20 collateral = ICollateralConfig(securityPool).collateralToken();
 		uint256 collateralBefore = collateral.balanceOf(address(this));
-		IERC20 rep = IERC20(address(context.request.questionLedger.repToken()));
-		uint256 repBefore = rep.balanceOf(address(this));
 		// redeemCompleteSet requires bound security pool custody.
 		callbackSettlement = ITradingSecurityPoolSettlement(securityPool).settlement();
 		ethCallbackActive = true;
@@ -278,10 +275,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		ethCallbackActive = false;
 		callbackSettlement = address(0);
 		uint256 collateralOut = collateral.balanceOf(address(this)) - collateralBefore;
-		uint256 repOut = rep.balanceOf(address(this)) - repBefore;
-		require(collateralOut >= context.request.minEthOut && (collateralOut > 0 || repOut > 0), 'Minimum ETH output');
-		require(repOut >= context.request.minRepOut, 'Minimum REP output');
-		if (repOut != 0) rep.safeTransfer(context.request.payoutRecipient, repOut);
+		require(collateralOut >= context.request.minEthOut && collateralOut > 0, 'Minimum ETH output');
 		if (collateralOut != 0) {
 			if (address(collateral) == address(context.request.questionLedger.priceFeed().weth())) {
 				callbackSettlement = address(collateral);

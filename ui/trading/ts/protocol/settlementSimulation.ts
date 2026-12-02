@@ -5,7 +5,7 @@ import type { LiveMarket } from './liveMarket.js'
 import type { SettlementOperation, ShareOutcome } from './settlement.js'
 import { minimumAfterSlippage, requireTransactionSlippageBps, simulateWithDeadline, stableSimulation, UI_SLIPPAGE_BPS, type TransactionExpiry } from './tradeQuote.js'
 import { encodeReceiveBasedRedeemRequest, shareOperationRouter, shareTokenAbi } from './authorization.js'
-import { loadTransactionFeeMarket, loadRedemptionPayout, loadRedemptionRecoveryPayout, sellHoldingFeeBlocker } from './holdingFees.js'
+import { loadTransactionFeeMarket, loadRedemptionPayout, sellHoldingFeeBlocker } from './holdingFees.js'
 const questionLedgerAbi = statoblast_QuestionLedger_QuestionLedger.abi
 
 export function outcomeValue(outcome: ShareOutcome) {
@@ -52,10 +52,9 @@ export async function simulateSettlement(
 			const invalidTokenId = market.universeId << 8n
 			const estimatedEthOut = await loadRedemptionPayout(client, market, amount, block.blockNumber)
 			const minimumEth = minimumAfterSlippage(estimatedEthOut, slippageBps)
-			const expectedAttoRep = await loadRedemptionRecoveryPayout(client, market, amount, block.blockNumber)
-			const feeBlocker = sellHoldingFeeBlocker(feeMarket, amount, minimumEth, deadline, estimatedEthOut, expectedAttoRep)
+			const feeBlocker = sellHoldingFeeBlocker(feeMarket, amount, minimumEth, deadline, estimatedEthOut)
 			if (feeBlocker !== undefined) throw new Error(feeBlocker)
-			const data = encodeReceiveBasedRedeemRequest(market, amount, minimumEth, account, deadline, minimumAfterSlippage(expectedAttoRep, slippageBps))
+			const data = encodeReceiveBasedRedeemRequest(market, amount, minimumEth, account, deadline)
 			const simulation = await client.simulateContract({
 				abi: shareTokenAbi,
 				address: market.shareToken,
@@ -65,10 +64,10 @@ export async function simulateSettlement(
 				blockNumber: block.blockNumber,
 			})
 			void simulation
-			return { result: estimatedEthOut, expectedAttoRep, feeMarket }
+			return { result: estimatedEthOut, feeMarket }
 		})
-		if (simulation.result <= 0n && simulation.expectedAttoRep === 0n) throw new Error('Complete-set redemption would return no ETH or REP')
-		return { blockNumber, blockHash, operation, market: simulation.feeMarket, amount, deadline, slippageBps, expectedAttoEth: simulation.result, expectedAttoRep: simulation.expectedAttoRep, minimumAttoEth: minimumAfterSlippage(simulation.result, slippageBps) }
+		if (simulation.result <= 0n) throw new Error('Complete-set redemption would return no ETH')
+		return { blockNumber, blockHash, operation, market: simulation.feeMarket, amount, deadline, slippageBps, expectedAttoEth: simulation.result, minimumAttoEth: minimumAfterSlippage(simulation.result, slippageBps) }
 	}
 	if (operation === 'redeem-winning-shares') {
 		const { blockNumber, blockHash } = await stableSimulation(client, async block => await client.simulateContract({ abi: questionLedgerAbi, address: market.pool, functionName: 'redeemShares', account, args: [], blockNumber: block.blockNumber }))

@@ -84,7 +84,6 @@ export function capitalClient(initial = capitalSnapshot()) {
 			const infrastructure = ['zoltar', 'factory', 'repairAuctionDeployer'].includes(request.functionName) ? getInfraContractAddresses() : undefined
 			const values: Record<string, unknown> = {
 				setupStage,
-				quoteMintRecoveryRep: 0n,
 				collateralToken: snapshot.collateralToken,
 				originUniverseId: snapshot.originUniverseId,
 				universeId: snapshot.universeId,

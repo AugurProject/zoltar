@@ -3,7 +3,7 @@ import { collateralAsset, tokenFunded, type TradingCollateral, type CollateralMa
 import { quoteExactOutput } from '@zoltar/trading-shared/trading/math'
 import { maximumInsuredExit } from '@zoltar/trading-shared/trading/positions'
 import { compareBigint } from '@zoltar/core-shared/math/bigint'
-import { attoSharesToRecoveryAttoRep, attoSharesToCollateralAttoEth } from '../lib/shareValue.js'
+import { attoSharesToCollateralAttoEth } from '../lib/shareValue.js'
 import { forkMigrationSettled, marketAcceptsNewRisk, settlementAvailability, type LiveBalances, type LiveMarket } from '../protocol/live.js'
 import type { PortfolioBalanceEntry } from './live/liveTradingTypes.js'
 
@@ -22,9 +22,9 @@ type PortfolioRowState = 'open' | 'closed' | 'resolved' | 'settlement-required' 
  * `redemption` values a resolved position at its winning-share payout. Settlement and failed reads have no price.
  */
 export type PortfolioValuation = (
-	| Readonly<{ kind: 'exit'; attoEth: bigint; attoRep?: bigint; pendingResolution: boolean }>
-	| Readonly<{ kind: 'complete-sets'; attoEth: bigint; attoRep?: bigint; pendingResolution: boolean }>
-	| Readonly<{ kind: 'redemption'; attoEth: bigint; attoRep?: bigint }>
+	| Readonly<{ kind: 'exit'; attoEth: bigint; pendingResolution: boolean }>
+	| Readonly<{ kind: 'complete-sets'; attoEth: bigint; pendingResolution: boolean }>
+	| Readonly<{ kind: 'redemption'; attoEth: bigint }>
 	| Readonly<{ kind: 'unavailable'; reason: 'settlement-required' | 'pool-inactive' | 'market-unavailable' | 'balance-unavailable' }>
 ) &
 	CollateralMarket
@@ -57,7 +57,6 @@ export type PortfolioOverview = Readonly<{
 	positionCount: number
 	totalValueAttoEth: bigint
 	totalsByAsset?: readonly { asset: TradingCollateral; value: bigint }[]
-	recoveryRepCount?: number
 	/** Rows left out of the total because they have no trustworthy value yet. */
 	unvaluedCount: number
 	/** Rows with shares left out of the total until the question resolves. */
@@ -108,17 +107,17 @@ function exitPosition(market: Pick<LiveMarket, 'yesReserve' | 'noReserve' | 'lpT
 	return { completeSets, exitedSets, leftover }
 }
 
-function hasPendingShares(leftover: readonly bigint[], market: Pick<LiveMarket, 'settlementCollateralAttoEth' | 'shareTokenSupplyAttoShares' | 'settlementRecoveryAttoRep' | 'collateral'>) {
+function hasPendingShares(leftover: readonly bigint[], market: Pick<LiveMarket, 'settlementCollateralAttoEth' | 'shareTokenSupplyAttoShares' | 'collateral'>) {
 	return leftover.some(amount => amount > 0n && !isDust(amount, market))
 }
 
-/** Shares that pay no REP and less than the smallest displayed ETH amount even if their outcome wins are rounding dust. */
-function isDust(attoShares: bigint, market: Pick<LiveMarket, 'settlementCollateralAttoEth' | 'shareTokenSupplyAttoShares' | 'settlementRecoveryAttoRep' | 'collateral'>) {
-	return attoSharesToCollateralAttoEth(attoShares, market) < 10n ** BigInt(Math.max(0, collateralAsset(market).decimals - 4)) && attoSharesToRecoveryAttoRep(attoShares, market) === 0n
+/** Shares that pay less than the smallest displayed ETH amount even if their outcome wins are rounding dust. */
+function isDust(attoShares: bigint, market: Pick<LiveMarket, 'settlementCollateralAttoEth' | 'shareTokenSupplyAttoShares' | 'collateral'>) {
+	return attoSharesToCollateralAttoEth(attoShares, market) < 10n ** BigInt(Math.max(0, collateralAsset(market).decimals - 4))
 }
 
 /** LP whose larger reserve claim is dust is a rounding remainder; withdrawing it is not worth an action item. */
-function holdsLiquidity(market: Pick<LiveMarket, 'yesReserve' | 'noReserve' | 'lpTotalSupply' | 'settlementCollateralAttoEth' | 'shareTokenSupplyAttoShares' | 'settlementRecoveryAttoRep' | 'collateral'>, lp: bigint) {
+function holdsLiquidity(market: Pick<LiveMarket, 'yesReserve' | 'noReserve' | 'lpTotalSupply' | 'settlementCollateralAttoEth' | 'shareTokenSupplyAttoShares' | 'collateral'>, lp: bigint) {
 	if (lp === 0n) return false
 	const claims = lpReserveClaims(market, lp)
 	return !isDust(claims.yes > claims.no ? claims.yes : claims.no, market)
@@ -147,18 +146,13 @@ function baseRowValuation(entry: PortfolioBalanceEntry, state: PortfolioRowState
 	if (market.loadError !== undefined) return { kind: 'unavailable', reason: 'market-unavailable' }
 	if (balances === undefined || entry.error !== undefined) return { kind: 'unavailable', reason: 'balance-unavailable' }
 	if (state === 'settlement-required') return { kind: 'unavailable', reason: market.universeForkTime === 0n ? 'pool-inactive' : 'settlement-required' }
-	const recovery = (shares: bigint) => {
-		const attoRep = attoSharesToRecoveryAttoRep(shares, market)
-		return attoRep === 0n ? {} : { attoRep }
-	}
-	if (state === 'resolved') return { kind: 'redemption', ...recovery(winningAttoShares(market, balances)), attoEth: attoSharesToCollateralAttoEth(winningAttoShares(market, balances), market) }
+	if (state === 'resolved') return { kind: 'redemption', attoEth: attoSharesToCollateralAttoEth(winningAttoShares(market, balances), market) }
 	if (state === 'closed') {
 		const { completeSets, remainingInvalid, remainingYes, remainingNo } = completeSetSplit(market, balances)
-		return { kind: 'complete-sets', ...recovery(completeSets), attoEth: attoSharesToCollateralAttoEth(completeSets, market), pendingResolution: hasPendingShares([remainingInvalid, remainingYes, remainingNo], market) }
+		return { kind: 'complete-sets', attoEth: attoSharesToCollateralAttoEth(completeSets, market), pendingResolution: hasPendingShares([remainingInvalid, remainingYes, remainingNo], market) }
 	}
 	const exit = exitPosition(market, balances)
-	const attoRep = attoSharesToRecoveryAttoRep(exit.completeSets, market) + attoSharesToRecoveryAttoRep(exit.exitedSets, market)
-	return { kind: 'exit', ...(attoRep === 0n ? {} : { attoRep }), attoEth: attoSharesToCollateralAttoEth(exit.completeSets, market) + attoSharesToCollateralAttoEth(exit.exitedSets, market), pendingResolution: hasPendingShares(exit.leftover, market) }
+	return { kind: 'exit', attoEth: attoSharesToCollateralAttoEth(exit.completeSets, market) + attoSharesToCollateralAttoEth(exit.exitedSets, market), pendingResolution: hasPendingShares(exit.leftover, market) }
 }
 
 function portfolioRow(entry: PortfolioBalanceEntry, nowSeconds: bigint): PortfolioRow {
@@ -171,7 +165,7 @@ function portfolioRow(entry: PortfolioBalanceEntry, nowSeconds: bigint): Portfol
 	const pairTradable = market.pair !== undefined && market.yesReserve > 0n && market.noReserve > 0n
 	// Exits pair a long share with INVALID insurance, so a bare YES or NO holding has nothing the ticket can sell.
 	const sellableSets = state === 'open' && pairTradable && balances.invalid > 0n ? maximumInsuredExit({ ...market, longOutcome: sellSide, longBalance: sellSide === 'YES' ? balances.yes : balances.no, invalidBalance: balances.invalid }) : 0n
-	const canSell = attoSharesToCollateralAttoEth(sellableSets, market) > 0n || attoSharesToRecoveryAttoRep(sellableSets, market) > 0n
+	const canSell = attoSharesToCollateralAttoEth(sellableSets, market) > 0n
 	const canRedeem = availability.canRedeemWinningShares || availability.canRedeemCompleteSets
 	const item = (kind: PortfolioActionKind, action: PortfolioAction, deadline: bigint | undefined = undefined): PortfolioActionItem => ({ kind, action, pool: market.pool, deadline, sellSide })
 	// Dust stays redeemable and withdrawable from the row, but rounding remainders never keep a position in "Needs attention".
@@ -225,10 +219,8 @@ export function portfolioOverview(entries: readonly PortfolioBalanceEntry[], now
 		.filter(row => row.actionItems.length > 0)
 		.map(row => ({ pool: row.entry.market.pool, title: row.entry.market.title, deadline: soonestDeadline(row.actionItems), items: row.actionItems }))
 		.sort(compareActionGroups)
-	const recoveryRepCount = rows.filter(row => row.valuation.kind !== 'unavailable' && (row.valuation.attoRep ?? 0n) > 0n).length
 	return {
 		...(rows.some(row => tokenFunded(row.entry.market)) ? { totalsByAsset: [...totals.values()] } : {}),
-		...(recoveryRepCount === 0 ? {} : { recoveryRepCount }),
 		rows,
 		positionCount: entries.filter(entry => entry.balances !== undefined && hasPortfolioBalance(entry.balances)).length,
 		totalValueAttoEth,

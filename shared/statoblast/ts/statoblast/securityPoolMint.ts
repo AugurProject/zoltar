@@ -4,8 +4,6 @@ import { decodeAddress, decodeUint } from './securityPoolDecoding.js'
 
 const abi = parseAbi([
 	'function createCompleteSet(uint248 universeId,uint256 questionId,uint256 mintAttoEth,address recipient,uint256 minimumShares,uint256 maximumFee)',
-	'function createCompleteSetWithRecoveryRep(uint248 universeId,uint256 questionId,uint256 mintAttoEth,address recipient,uint256 minimumShares,uint256 maximumFee,uint256 maximumRecoveryAttoRep)',
-	'function quoteMintRecoveryRep(uint248 universeId,uint256 questionId,uint256 cash) view returns(uint256)',
 	'function addQuestion(uint256 questionId) returns (address)',
 	'function questionOriginIds(uint256 questionId) view returns (bytes32)',
 	'function originUniverseId() view returns (uint248)',
@@ -18,27 +16,20 @@ const abi = parseAbi([
 	'function availableMintCapacity(uint248 universeId) view returns (uint256)',
 ])
 
-/** Finite approval and transaction headroom for fee accrual between review and inclusion. */
-export function securityPoolRecoveryMintBudget(required: bigint) {
-	decodeUint(required, 'Recovery REP contribution')
-	return required === 0n ? 0n : decodeUint((required * 10_100n + 9_999n) / 10_000n + 1n, 'Maximum recovery REP')
-}
-
-/** Complete sets remain question-specific; recovery-bearing claims require an explicitly bounded proportional REP contribution. */
-export function buildSecurityPoolMintRequest(parameters: { trader: Address; securityPool: Address; universeId: bigint; questionId: bigint; recipient: Address; minimumShares: bigint; mintAttoEth: bigint; maximumPurchaseFeeAttoEth: bigint; maximumRecoveryAttoRep?: bigint }) {
+/** Complete sets remain question-specific and are funded by collateral alone. */
+export function buildSecurityPoolMintRequest(parameters: { trader: Address; securityPool: Address; universeId: bigint; questionId: bigint; recipient: Address; minimumShares: bigint; mintAttoEth: bigint; maximumPurchaseFeeAttoEth: bigint }) {
 	const universeId = decodeUint(parameters.universeId, 'Universe ID', 248)
 	const questionId = decodeUint(parameters.questionId, 'Question ID')
 	const cash = decodeUint(parameters.mintAttoEth, 'Mint collateral')
 	if (cash === 0n) throw new Error('Enter a positive collateral amount.')
 	const fee = decodeUint(parameters.maximumPurchaseFeeAttoEth, 'Maximum purchase fee')
-	const maximumRecoveryAttoRep = decodeUint(parameters.maximumRecoveryAttoRep ?? 0n, 'Maximum recovery REP')
 	const args = [universeId, questionId, cash, decodeAddress(parameters.recipient, 'Recipient'), decodeUint(parameters.minimumShares, 'Minimum shares'), fee] as const
 	decodeUint(cash + fee, 'Total collateral')
 	return {
 		account: decodeAddress(parameters.trader, 'Trader'),
 		to: decodeAddress(parameters.securityPool, 'Security pool'),
 		value: 0n,
-		data: maximumRecoveryAttoRep === 0n ? encodeFunctionData({ abi, functionName: 'createCompleteSet', args }) : encodeFunctionData({ abi, functionName: 'createCompleteSetWithRecoveryRep', args: [...args, maximumRecoveryAttoRep] }),
+		data: encodeFunctionData({ abi, functionName: 'createCompleteSet', args }),
 	}
 }
 
@@ -54,8 +45,6 @@ export type SecurityPoolMintQuote = {
 	shares: bigint
 	purchaseFeeAttoEth: bigint
 	maximumPurchaseFeeAttoEth: bigint
-	recoveryAttoRep: bigint
-	maximumRecoveryAttoRep: bigint
 	availableCommitmentAttoEth: bigint
 	priceValid: boolean
 	blockNumber: bigint
@@ -75,12 +64,7 @@ export async function loadSecurityPoolMintQuote(parameters: { client: SecurityPo
 	if (typeof questionOrigin !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(questionOrigin)) throw new Error('Invalid question registration response.')
 	const registered = questionOrigin !== zeroHash
 	if (!registered && decodeUint(await read(securityPool, 'originUniverseId'), 'Origin universe', 248) !== universeId) throw new Error('New questions can only be purchased in the origin universe.')
-	const [poolValue, capitalValue, feeQuote, recoveryQuote] = await Promise.all([
-		registered ? read(securityPool, 'getQuestionLedger', [questionId, universeId]) : zeroAddress,
-		read(securityPool, 'capitalLedger', [universeId]),
-		read(securityPool, 'purchaseQuote', [universeId, questionId, cash]),
-		read(securityPool, 'quoteMintRecoveryRep', [universeId, questionId, cash]),
-	])
+	const [poolValue, capitalValue, feeQuote] = await Promise.all([registered ? read(securityPool, 'getQuestionLedger', [questionId, universeId]) : zeroAddress, read(securityPool, 'capitalLedger', [universeId]), read(securityPool, 'purchaseQuote', [universeId, questionId, cash])])
 	const fee = decodeUint(feeQuote, 'Purchase fee')
 	const pool = decodeAddress(poolValue, 'Question pool', !registered)
 	const capitalLedger = decodeAddress(capitalValue, 'Capital contract')
@@ -109,8 +93,6 @@ export async function loadSecurityPoolMintQuote(parameters: { client: SecurityPo
 		shares: decodeUint(shares, 'Quoted shares'),
 		purchaseFeeAttoEth: fee,
 		maximumPurchaseFeeAttoEth: decodeUint((fee * 10_100n + 9_999n) / 10_000n, 'Maximum purchase fee'),
-		recoveryAttoRep: decodeUint(recoveryQuote, 'Recovery REP contribution'),
-		maximumRecoveryAttoRep: securityPoolRecoveryMintBudget(decodeUint(recoveryQuote, 'Recovery REP contribution')),
 		availableCommitmentAttoEth: available,
 		priceValid: valid,
 		blockNumber,

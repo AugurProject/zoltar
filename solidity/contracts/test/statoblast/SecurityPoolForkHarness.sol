@@ -252,7 +252,7 @@ contract SecurityPoolForkHarness {
 		capitalLedger[0].setDemand(capitalLedger[0].demandAttoEth() + msg.value);
 		collateralToken.deposit{value: msg.value}();
 		require(collateralToken.transfer(address(settlement), msg.value), 'Settlement funding failed');
-		settlement.mintWithRecoveryRep(address(pools[0][q]), address(this), msg.value, 0, securityPoolTime(0));
+		settlement.mint(address(pools[0][q]), msg.value, securityPoolTime(0));
 	}
 	function redeemQuestion(uint248 u, uint256 q, uint256 shares, address recipient) external {
 		settlement.redeem(address(pools[u][q]), recipient, shares, securityPoolTime(u));

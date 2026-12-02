@@ -230,15 +230,6 @@ describe('portfolio overview', () => {
 	})
 })
 
-test('portfolio records REP-only redemption without inventing an ETH value', () => {
-	const overview = portfolioOverview([entry({ questionOutcome: 1, settlementCollateralAttoEth: 0n, settlementRecoveryAttoRep: 300n * SET }, { yes: 2n * SET })], NOW)
-	expect(overview.rows[0]?.valuation).toEqual({ kind: 'redemption', attoEth: 0n, attoRep: 6n * SET })
-	expect(overview.rows[0]?.canRedeem).toBe(true)
-	expect(overview.rows[0]?.actionItems.map(item => item.kind)).toContain('redeem')
-	expect(overview.totalValueAttoEth).toBe(0n)
-	expect(overview.recoveryRepCount).toBe(1)
-})
-
 test('keeps ETH, USDC and other token portfolio totals separate', () => {
 	const usdc = { token: '0x0000000000000000000000000000000000000001' as const, symbol: 'USDC', decimals: 6, native: false }
 	const other = { token: '0x0000000000000000000000000000000000000002' as const, symbol: 'TKN', decimals: 6, native: false }

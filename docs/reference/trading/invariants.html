@@ -98,7 +98,7 @@
 					</dd>
 					<dt id="invariant-56">Directional exit</dt>
 					<dd>
-						To exit <code>m</code> complete sets by transfer, the router consumes <code>m</code> Invalid shares and exactly <code>m + quoteExactOutput(m)</code> long shares at the unchanged pre-swap reserves. Supplied long shares above that amount go to the designated refund recipient. Minimum cash and REP outputs apply independently to what redemption actually produces. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/trading/realCore.integration.test.ts"><code>realCore.integration.test.ts</code></a> and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/trading/pairRouter.integration.test.ts"><code>pairRouter.integration.test.ts</code></a
+						To exit <code>m</code> complete sets by transfer, the router consumes <code>m</code> Invalid shares and exactly <code>m + quoteExactOutput(m)</code> long shares at the unchanged pre-swap reserves. Supplied long shares above that amount go to the designated refund recipient. The minimum collateral output (<code>minEthOut</code>) applies to what redemption actually produces. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/trading/realCore.integration.test.ts"><code>realCore.integration.test.ts</code></a> and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/trading/pairRouter.integration.test.ts"><code>pairRouter.integration.test.ts</code></a
 						>.
 					</dd>
 					<dt id="invariant-62">Predeployment shares and initial supply</dt>

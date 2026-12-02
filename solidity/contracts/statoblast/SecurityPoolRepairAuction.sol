@@ -32,8 +32,8 @@ interface ICollateralRepairAuctionPriceFeed {
 }
 
 /// @notice A fixed-deadline collateral repair auction whose winners are funded underwriters.
-/// Only newly forfeited backing is sold. Old recovery REP and chosen capital
-/// never enter this custody; missing demand or reports leave claims in runoff.
+/// Only newly forfeited backing is sold; chosen capital never enters this custody.
+/// Missing demand or reports leave claims in runoff.
 contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	using SafeERC20Ops for IERC20;
 

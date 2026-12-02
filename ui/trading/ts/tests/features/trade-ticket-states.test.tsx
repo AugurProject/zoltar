@@ -207,17 +207,6 @@ describe('trade ticket states', () => {
 		expect(explanation).not.toContain('ETH if')
 	})
 
-	test('#1445: a fork-child sale shows the recovery REP it pays and the REP minimum it signs', async () => {
-		const holdings: TicketBalances = { ...readyHoldings, balances: readyHoldings.balances === undefined ? undefined : { ...readyHoldings.balances, yes: 3n * eth, invalid: eth } }
-		const plain = await renderTicket(positionTicket({ mode: 'exit', amount: '0.5' }), { holdings })
-		expect(plain.querySelector('.trade-estimate')?.textContent).not.toContain('Recovery REP')
-		await cleanup?.()
-		const recovered = { ...market, settlementRecoveryAttoRep: 2n * market.shareTokenSupplyAttoShares }
-		const container = await renderTicket(positionTicket({ mode: 'exit', amount: '0.5' }), { holdings, market: recovered })
-		expect(container.querySelector('.trade-estimate')?.textContent).toContain('Recovery REP')
-		expect(container.querySelector('.transaction-review-details')?.textContent).toContain('Minimum recovery REP')
-	})
-
 	test('a buy waits for an unknown wallet ETH balance', async () => {
 		const rendered = await renderIntoDocument(<LivePositionControls market={market} nowSeconds={1n} settings={DEFAULT_TRADE_SETTINGS} ticket={positionTicket({ amount: '0.5' })} wallet={{ ...connectedWallet, walletEthAttoEth: undefined, walletEthState: 'loading' }} holdings={readyHoldings} externallyLocked={false} />)
 		cleanup = rendered.cleanup

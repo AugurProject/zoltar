@@ -64,9 +64,3 @@ export const favoriteGuidance = 'Connect a wallet to discover holdings across re
 export const browseMarkets = 'Browse markets'
 
 export const refreshPortfolio = 'Refresh portfolio'
-
-export const recoveryRepExcluded = 'REP recovery is shown per position and excluded from collateral totals.'
-
-export function formatRecoveryRepTail(amount: string) {
-	return ` + ${amount} REP`
-}

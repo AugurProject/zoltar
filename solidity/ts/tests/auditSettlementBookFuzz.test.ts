@@ -10,19 +10,14 @@ import { setupTestAccounts } from '../testSupport/simulator/utils/utilities'
 // Stateful fuzz of SecurityPoolSettlementBook ETH accounting against an eager, per-question
 // reference model (no trees, no lazy fees, no prefix sums). The model predicts for EVERY
 // operation whether it must succeed and the exact resulting state; any difference fails.
-// Recovery REP amounts are not modelled (auditSettlementRecoveryFuzz.test.ts does that); they
-// are read back and checked for conservation; their quote gates the separate mint-funding requirement.
 // Long run: AUDIT_FUZZ_SEEDS=40 AUDIT_FUZZ_FIRST_SEED=1 AUDIT_FUZZ_STEPS=150 AUDIT_FUZZ_SHRINK_MS=60000 bun ./tooling/testing/bun-test.mts --timeout 3000000 solidity/ts/tests/auditSettlementBookFuzz.test.ts
 
 const SEEDS = Number(process.env['AUDIT_FUZZ_SEEDS'] ?? '6')
 const FIRST_SEED = Number(process.env['AUDIT_FUZZ_FIRST_SEED'] ?? '1')
-// Seeds 7016 and 7027 reach a recovery REP requirement above the 2^128 bound (#1320) with
-// unrounded fee-stream ends, so they always run at fee end granularity 1.
-const PRECISION_BOUND_SEEDS = [7016, 7027]
 // Seeds 9100038 and 51312 (#1463, minimum outcome rate 1 attoETH) erode a question with a fee stream until the next mint
 // exceeds the settlement principal bound.
 const PRINCIPAL_BOUND_SEEDS = [9100038, 51312]
-const REGRESSION_SEEDS = process.env['AUDIT_FUZZ_SEEDS'] === undefined ? [...PRECISION_BOUND_SEEDS, ...PRINCIPAL_BOUND_SEEDS] : []
+const REGRESSION_SEEDS = process.env['AUDIT_FUZZ_SEEDS'] === undefined ? PRINCIPAL_BOUND_SEEDS : []
 const STEPS = Number(process.env['AUDIT_FUZZ_STEPS'] ?? '150')
 const SHRINK_MS = Number(process.env['AUDIT_FUZZ_SHRINK_MS'] ?? '60000')
 const QUESTIONS = [1, 2, 3, 4, 5, 6] as const
@@ -64,7 +59,7 @@ type Op =
 	| { k: 'clock'; b: number; native: number }
 	| { k: 'collect'; b: number; amount: bigint }
 	| { k: 'seal'; b: number; ts: number }
-	| { k: 'child'; b: number; cash: bigint; rec: bigint }
+	| { k: 'child'; b: number; cash: bigint }
 const show = (value: unknown) => JSON.stringify(value, (_key, item) => (typeof item === 'bigint' ? `${item}n` : item))
 
 // principal mirrors feePrincipalAttoEth: claim weights at mint, scaled down by redemptions, untouched by fees.
@@ -81,7 +76,6 @@ type ModelBook = {
 	isSealed: boolean
 	enabled: boolean
 	minimumFinalAfter: number
-	rec: bigint
 	depth: number
 	children: number
 	questions: Map<number, ModelQuestion>
@@ -89,12 +83,10 @@ type ModelBook = {
 	cashIn: bigint
 	cashPaid: bigint
 	feesAccrued: bigint
-	recIn: bigint
-	recPaid: bigint
 	// Times the book emptied and reset its index; an operation that resets may legitimately raise the index.
 	empties: number
 }
-type ModelFrozen = { cash: bigint; units: bigint; source: number; rec: bigint }
+type ModelFrozen = { cash: bigint; units: bigint; source: number }
 // granularity mirrors the book's feeEndGranularity: stream ends round down to a multiple of it.
 type Model = { books: Map<number, ModelBook>; frozen: Map<number, ModelFrozen>; minimum: bigint; granularity: bigint }
 const FEE_END_LIMIT = 1n << 33n
@@ -161,9 +153,7 @@ const initialModel = (minimum: bigint, granularity: bigint): Model => ({
 	minimum,
 	granularity,
 	frozen: new Map(),
-	books: new Map([
-		[1, { cash: 0n, units: 0n, remainder: 0n, targetNumerator: 1n, targetDenominator: 1n, feeCash: 0n, ts: START, offset: 0, isSealed: false, enabled: true, minimumFinalAfter: 0, rec: 0n, depth: 0, children: 0, questions: new Map(), cashIn: 0n, cashPaid: 0n, feesAccrued: 0n, recIn: 0n, recPaid: 0n, empties: 0 }],
-	]),
+	books: new Map([[1, { cash: 0n, units: 0n, remainder: 0n, targetNumerator: 1n, targetDenominator: 1n, feeCash: 0n, ts: START, offset: 0, isSealed: false, enabled: true, minimumFinalAfter: 0, depth: 0, children: 0, questions: new Map(), cashIn: 0n, cashPaid: 0n, feesAccrued: 0n, empties: 0 }]]),
 })
 const cloneModel = (model: Model): Model => ({
 	minimum: model.minimum,
@@ -210,7 +200,7 @@ const advance = (model: Model, bookId: number, book: ModelBook, ts: number, froz
 	// Only a fork seal's freeze keeps its rounding dust with the live units.
 	const cash = releaseUnits(book, matured, carryDust)
 	const frozenId = model.frozen.size + 1
-	model.frozen.set(frozenId, { cash, units: matured, source: bookId, rec: 0n })
+	model.frozen.set(frozenId, { cash, units: matured, source: bookId })
 	for (const state of due) state.frozen = frozenId
 	frozenTouched.push(frozenId)
 	return undefined
@@ -362,8 +352,6 @@ const apply = (model: Model, op: Op, blockTime: number): Outcome => {
 			const targetNumerator = book.units !== 0n && isCashFunded(book) ? book.cash * UNIT_SCALE : book.targetNumerator
 			const targetDenominator = book.units !== 0n && isCashFunded(book) ? book.units : book.targetDenominator
 			if (op.cash > ceilDiv(ceilDiv(book.units * targetNumerator, targetDenominator), UNIT_SCALE)) return reject('child cash exceeds liabilities')
-			if (op.rec !== 0n && book.units === 0n) return reject('no claimants')
-			if (op.rec < book.rec || op.rec >= UNIT_BOUND) return reject('invalid child recovery')
 			const childId = model.books.size + 1
 			model.books.set(childId, {
 				cash: op.cash,
@@ -378,15 +366,12 @@ const apply = (model: Model, op: Op, blockTime: number): Outcome => {
 				// Child books start with fee accrual disabled.
 				enabled: false,
 				minimumFinalAfter: book.ts,
-				rec: op.rec,
 				depth: book.depth + 1,
 				children: 0,
 				questions: new Map([...book.questions].map(([id, state]) => [id, { ...state }])),
 				cashIn: op.cash,
 				cashPaid: 0n,
 				feesAccrued: 0n,
-				recIn: op.rec,
-				recPaid: 0n,
 				empties: 0,
 			})
 			book.children++
@@ -411,8 +396,9 @@ const generate = (model: Model, random: Random, blockStart: number, index: numbe
 		if (source === undefined) throw new Error('unreachable')
 		const limit = source.units !== 0n && isCashFunded(source) ? source.cash : ceilDiv(ceilDiv(source.units * source.targetNumerator, source.targetDenominator), UNIT_SCALE)
 		const cash = random.pick([0n, limit, limit, limit, source.units, source.units, source.units === 0n ? 0n : source.units - 1n, random.big(limit), limit / 2n, 1n, limit + 1n])
-		const extra = source.units === 0n || random.int(4) !== 0 ? 0n : random.pick([1n, 3n, 10n ** 6n, 10n ** 18n + random.big(10n ** 18n), (1n << 127n) - source.rec - 1n])
-		return [{ k: 'child', b, cash, rec: source.rec + extra }]
+		// Former recovery REP draws, still consumed so each seed keeps its operation stream.
+		if (source.units !== 0n && random.int(4) === 0) random.pick([1n, 3n, 10n ** 6n, random.big(10n ** 18n), 0n])
+		return [{ k: 'child', b, cash }]
 	}
 	const b = open.length !== 0 && random.int(5) !== 0 ? random.pick(open) : random.pick(ids)
 	const book = model.books.get(b)
@@ -561,19 +547,19 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 		let model = initialModel(minimum, granularity)
 		const history: string[] = []
 
-		const send = async (op: Op): Promise<{ reverted: string | undefined; returned?: readonly [bigint, bigint, bigint] }> => {
+		const send = async (op: Op): Promise<{ reverted: string | undefined; returned?: readonly [bigint, bigint] }> => {
 			try {
 				const b = BigInt(op.b)
 				switch (op.k) {
 					case 'mint': {
-						const minted = await client.simulateContract({ ...target, functionName: 'mintWithRecoveryRep', args: [b, BigInt(op.q), op.cash, op.ts] })
-						await transact(encodeFunctionData({ abi: artifact.abi, functionName: 'mintWithRecoveryRep', args: [b, BigInt(op.q), op.cash, op.ts] }))
-						return { reverted: undefined, returned: [minted.result[0], minted.result[1], 0n] }
+						const minted = await client.simulateContract({ ...target, functionName: 'mint', args: [b, BigInt(op.q), op.cash, op.ts] })
+						await transact(encodeFunctionData({ abi: artifact.abi, functionName: 'mint', args: [b, BigInt(op.q), op.cash, op.ts] }))
+						return { reverted: undefined, returned: [minted.result, 0n] }
 					}
 					case 'redeem': {
 						const quote = await client.simulateContract({ ...target, functionName: 'redeem', args: [b, BigInt(op.q), op.shares, op.ts] })
 						await transact(encodeFunctionData({ abi: artifact.abi, functionName: 'redeem', args: [b, BigInt(op.q), op.shares, op.ts] }))
-						return { reverted: undefined, returned: [quote.result[0], quote.result[1], quote.result[2]] }
+						return { reverted: undefined, returned: [quote.result[0], quote.result[1]] }
 					}
 					case 'fee':
 						await transact(encodeFunctionData({ abi: artifact.abi, functionName: 'replaceFeeStream', args: [b, BigInt(op.q), op.rate, op.end, op.ts] }))
@@ -597,7 +583,7 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 						await transact(encodeFunctionData({ abi: artifact.abi, functionName: 'sealForFork', args: [b, op.ts] }))
 						return { reverted: undefined }
 					case 'child':
-						await transact(encodeFunctionData({ abi: artifact.abi, functionName: 'createChildBook', args: [b, op.cash, op.rec] }))
+						await transact(encodeFunctionData({ abi: artifact.abi, functionName: 'createChildBook', args: [b, op.cash] }))
 						return { reverted: undefined }
 					default:
 						throw new Error('Unknown operation')
@@ -609,11 +595,11 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 
 		const readBook = async (bookId: number) => {
 			const [value, required] = await Promise.all([client.readContract({ ...target, functionName: 'books', args: [BigInt(bookId)] }), client.readContract({ ...target, functionName: 'requiredCash', args: [BigInt(bookId)] })])
-			return { required, cash: value[0], units: value[1], feeCash: value[2], ts: Number(value[6]), isSealed: value[7], enabled: value[10], minimumFinalAfter: Number(value[11]), offset: Number(value[12]), rec: value[14] }
+			return { required, cash: value[0], units: value[1], feeCash: value[2], ts: Number(value[6]), isSealed: value[7], enabled: value[10], minimumFinalAfter: Number(value[11]), offset: Number(value[12]) }
 		}
 		const readFrozen = async (frozenId: number) => {
 			const value = await client.readContract({ ...target, functionName: 'frozenBooks', args: [BigInt(frozenId)] })
-			return { cash: value[0], units: value[1], source: Number(value[2]), rec: value[3] }
+			return { cash: value[0], units: value[1], source: Number(value[2]) }
 		}
 
 		// Compare one book (and its own frozen books) with the model and check chain-side invariants.
@@ -621,7 +607,6 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 			const expected = model.books.get(bookId)
 			if (expected === undefined) return undefined
 			const [chain, ...questions] = await Promise.all([readBook(bookId), ...QUESTIONS.map(id => client.readContract({ ...target, functionName: 'scaledQuestion', args: [BigInt(bookId), BigInt(id)] }))])
-			expected.rec = chain.rec
 			const where = `book ${bookId}`
 			if (chain.required !== requiredCash(expected)) return `${where}: required cash ${chain.required} != model ${requiredCash(expected)}`
 			if (chain.cash !== expected.cash) return `${where}: cash ${chain.cash} != model ${expected.cash}`
@@ -667,15 +652,12 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 			// The aggregate fee integral and the per-question lazy fees must agree exactly.
 			if (liveUnits !== chain.units) return `${where}: INVARIANT sum of live question units ${liveUnits} != book units ${chain.units} (fee drift ${chain.units - liveUnits})`
 			let frozenCash = 0n
-			let frozenRec = 0n
 			let frozenUnits = 0n
 			for (const [frozenId, frozenModel] of model.frozen) {
 				if (frozenModel.source !== bookId) continue
 				const frozen = await readFrozen(frozenId)
-				frozenModel.rec = frozen.rec
 				if (frozen.cash !== frozenModel.cash || frozen.units !== frozenModel.units || frozen.source !== frozenModel.source) return `frozen book ${frozenId}: ${show(frozen)} != model ${show(frozenModel)}`
 				frozenCash += frozen.cash
-				frozenRec += frozen.rec
 				frozenUnits += frozen.units
 			}
 			let frozenQuestionUnits = 0n
@@ -685,7 +667,6 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 			}
 			if (frozenQuestionUnits !== frozenUnits) return `${where}: INVARIANT frozen question units ${frozenQuestionUnits} != own frozen books ${frozenUnits}`
 			if (expected.cashIn !== expected.cashPaid + expected.feesAccrued + chain.cash + frozenCash) return `${where}: CASH CONSERVATION funded ${expected.cashIn} != paid ${expected.cashPaid} + fees ${expected.feesAccrued} + book ${chain.cash} + frozen ${frozenCash}`
-			if (expected.recIn !== expected.recPaid + chain.rec + frozenRec) return `${where}: REP CONSERVATION funded ${expected.recIn} != paid ${expected.recPaid} + book ${chain.rec} + frozen ${frozenRec}`
 			if (chain.cash === chain.units && chain.cash !== expected.cashIn - expected.cashPaid - expected.feesAccrued - frozenCash) return `${where}: fully backed book lost cash`
 			return undefined
 		}
@@ -702,28 +683,12 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 		const execute = async (op: Op, index: number): Promise<string | undefined> => {
 			history.push(`#${index} ${show(op)}`)
 			const context = () => `\n  last operations:\n    ${history.slice(-25).join('\n    ')}`
-			// A mint behind a freeze that may empty the REP basket: split so the model sees the basket first.
 			const book = model.books.get(op.b)
-			if (op.k === 'mint' && book !== undefined && !book.isSealed && book.rec !== 0n && op.ts > book.ts) {
-				const problem = await execute({ k: 'freeze', b: op.b, ts: op.ts }, index)
-				if (problem !== undefined) return problem
-			}
 			const blockTime = op.k === 'enable' ? Number((await client.getBlock()).timestamp) + 1 : 0
 			const next = cloneModel(model)
 			let outcome: Outcome
-			// REP ownership is outside this ETH model; a mint funds exactly its separately quoted REP.
-			let requiredRecovery = 0n
 			try {
 				outcome = apply(next, op, blockTime)
-				// A requirement of 2^128 attoREP or more is unrepresentable and rejected with a reason, never a panic.
-				if (outcome.ok && op.k === 'mint' && book !== undefined && book.rec !== 0n) {
-					const required = await client.readContract({ ...target, functionName: 'quoteMintRecoveryRep', args: [BigInt(op.b), BigInt(op.q), op.cash] }).catch((error: unknown) => {
-						if (error instanceof Error && error.message.includes('Recovery REP too large')) return undefined
-						throw error
-					})
-					if (required === undefined) outcome = reject('recovery precision bound')
-					else requiredRecovery = required
-				}
 			} catch (error) {
 				return `${String(error instanceof Error ? error.message : error)} at ${show(op)}${context()}`
 			}
@@ -742,17 +707,9 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 				if (growth >= (keepsDust ? UNIT_SCALE + 4n : 4n) * book.units) return `INDEX GROWTH book ${op.b}: net cash per unit rose by ${growth}/${book.units * after.units} at ${show(op)}${context()}`
 			}
 			model = next
-			if (op.k === 'mint' && result.returned !== undefined) {
-				const recovery = result.returned[1]
-				if (recovery !== requiredRecovery) return `mint funded ${recovery} REP != quote ${requiredRecovery} at ${show(op)}${context()}`
-				const funding = model.books.get(op.b)
-				if (funding !== undefined) funding.recIn += recovery
-			}
 			if (op.k === 'redeem' && result.returned !== undefined) {
-				const [cash, , recovery] = result.returned
+				const [cash] = result.returned
 				if (cash !== outcome.paid) return `redeem returned cash ${cash} != model ${outcome.paid} at ${show(op)}${context()}`
-				const paying = model.books.get(op.b)
-				if (paying !== undefined) paying.recPaid += recovery
 			}
 			for (const id of outcome.touched) {
 				const problem = await checkBook(id, false)
@@ -785,7 +742,7 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 		const random = makeRandom(seed)
 		const minimum = random.pick([1n, 1n, 1n, SCALE / 2n, SCALE / 2n, (SCALE * 9n) / 10n, 333_333_333_333_333_333n, 333_333_333_333_333_333n, seed % 9 === 0 ? SCALE : SCALE - 1n])
 		// Derived from the seed so the random stream, and every existing seed's operations, stay unchanged.
-		const granularity = PRECISION_BOUND_SEEDS.includes(seed) ? 1n : ([1n, 16n, 4_096n][seed % 3] ?? 1n)
+		const granularity = [1n, 16n, 4_096n][seed % 3] ?? 1n
 		const recorded: Op[] = []
 		let drained = false
 		const failure = await run(

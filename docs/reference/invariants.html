@@ -447,14 +447,6 @@
 						</tr>
 						<tr>
 							<td>
-								<a href="#inv-47"><code>INV-47</code></a>
-							</td>
-							<td>New shares and recovery REP</td>
-							<td>Conservation</td>
-							<td>Tested property</td>
-						</tr>
-						<tr>
-							<td>
 								<a href="#inv-50"><code>INV-50</code></a>
 							</td>
 							<td>Purchase fee</td>
@@ -466,14 +458,6 @@
 								<a href="#inv-59"><code>INV-59</code></a>
 							</td>
 							<td>Deferred service cash</td>
-							<td>Conservation</td>
-							<td>Tested property</td>
-						</tr>
-						<tr>
-							<td>
-								<a href="#inv-60"><code>INV-60</code></a>
-							</td>
-							<td>Recovery REP through subsequent forks</td>
 							<td>Conservation</td>
 							<td>Tested property</td>
 						</tr>
@@ -1239,7 +1223,7 @@
 						<summary><code>AUCTIONS</code><span class="invariant-title">Uniform branch auction and automatic owners</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Only freshly unchosen provider REP is auction inventory; reporter escrow and previously owed recovery REP are excluded. Winners pay the same grid-rounded REP-per-lot price, and every winning lot receives at least the REP that backs it at the closing conservative price. Winning principal and obligations enter aggregate accounting at closing even if a bidder delays activating individual controls.</div>
+							<div class="invariant-property">Only unchosen provider REP is auction inventory; reporter escrow is excluded, and inventory left unsold at finalization is burned. Winners pay the same grid-rounded REP-per-lot price, and every winning lot receives at least the REP that backs it at the closing conservative price. Winning principal and obligations enter aggregate accounting at closing even if a bidder delays activating individual controls.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1654,7 +1638,7 @@
 						<summary><code>INV-67</code><span class="invariant-title">No profit from complete-set round trips</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Any sequence of complete-set mints and redemptions by one actor on one settlement book returns at most the raw collateral the actor deposited, provided nothing else happens in between: no other actor’s operation, no fee accrual and no fork (which seals the book). After each step, the actor’s withdrawn collateral plus the redemption value of the attoshares it still holds is at most its deposits. This holds whether the actor holds a question alone or beside other holders, and when it redeems the last units of a book. The bound covers raw collateral; recovery REP paid by a redemption is outside it.</div>
+							<div class="invariant-property">Any sequence of complete-set mints and redemptions by one actor on one settlement book returns at most the raw collateral the actor deposited, provided nothing else happens in between: no other actor’s operation, no fee accrual and no fork (which seals the book). After each step, the actor’s withdrawn collateral plus the redemption value of the attoshares it still holds is at most its deposits. This holds whether the actor holds a question alone or beside other holders, and when it redeems the last units of a book.</div>
 							<p>Every rounding in the actor’s own mints and redemptions favours the book. A mint into a question with existing supply rounds minted attoshares down and charges the credited claim units rounded up (<a href="#inv-66"><code>INV-66</code></a>); a mint into a question with no supply mints attoshares one-for-one and rounds its purchased units down (<a href="#inv-05"><code>INV-05</code></a>). A partial redemption rounds burned units down (<a href="#inv-66"><code>INV-66</code></a>) and paid collateral down (<a href="#inv-07"><code>INV-07</code></a>). On a cash-funded book, whole raw units of rounding dust move to fee escrow and the sub-unit carry stays with the book. Only a final redemption that empties the book takes that carry, and within such a sequence the carry is residue of the actor’s own deposits. Mints require a cash-funded book, and the actor’s own mints and redemptions keep it funded, so runoff, where redemption dust stays with the remaining units, cannot begin within the sequence. The excluded events can each leave a rounding residue with every remaining unit, the actor’s included: another actor’s mint or redemption (<a href="#inv-05"><code>INV-05</code></a>, <a href="#inv-07"><code>INV-07</code></a>, <a href="#inv-66"><code>INV-66</code></a>), and a fee checkpoint inside the actor’s own operation, which removes other holders’ fees rounded down. Each such residue is on the order of one scaled cash unit, a billionth of a raw unit. A fork moves holdings to a child book funded at its own rounded requirement. A full purchase transaction also pays the purchase fee, which only lowers the actor’s return.</p>
 							<dl class="invariant-metadata">
 								<div>
@@ -1720,29 +1704,6 @@
 							</dl>
 						</div>
 					</details>
-					<details class="invariant-entry" id="inv-47">
-						<summary><code>INV-47</code><span class="invariant-title">New shares and recovery REP</span></summary>
-						<div class="invariant-details">
-							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">If a live question owns all book units and all associated recovery REP <code>R</code>, issuing <code>a</code> new shares against prior supply <code>s&gt;0</code> requires exactly <code>⌈R × a / s⌉</code> new REP. A genuinely new question with zero prior outcome supply has a zero recovery-REP quote.</div>
-							<dl class="invariant-metadata">
-								<div>
-									<dt>Type</dt>
-									<dd>Conservation</dd>
-								</div>
-								<div>
-									<dt>Enforcement status</dt>
-									<dd>Tested property</dd>
-								</div>
-								<div>
-									<dt>Primary evidence</dt>
-									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a>
-									</dd>
-								</div>
-							</dl>
-						</div>
-					</details>
 					<details class="invariant-entry" id="inv-50">
 						<summary><code>INV-50</code><span class="invariant-title">Purchase fee</span></summary>
 						<div class="invariant-details">
@@ -1784,29 +1745,6 @@
 									<dt>Primary evidence</dt>
 									<dd>
 										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCollateral.test.ts"><code>securityPoolCollateral.test.ts</code></a>
-									</dd>
-								</div>
-							</dl>
-						</div>
-					</details>
-					<details class="invariant-entry" id="inv-60">
-						<summary><code>INV-60</code><span class="invariant-title">Recovery REP through subsequent forks</span></summary>
-						<div class="invariant-details">
-							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">For each recovery fork, the increment in newly surrendered REP belongs to the question units present at that fork. Subsequent holding fees cannot retroactively shrink that allocation. Inherited recovery REP retains its previous ownership through another fork, including after partial burns.</div>
-							<dl class="invariant-metadata">
-								<div>
-									<dt>Type</dt>
-									<dd>Conservation</dd>
-								</div>
-								<div>
-									<dt>Enforcement status</dt>
-									<dd>Tested property</dd>
-								</div>
-								<div>
-									<dt>Primary evidence</dt>
-									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementRecoveryFees.test.ts"><code>securityPoolSettlementRecoveryFees.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2924,7 +2862,7 @@
 				<dl>
 					<dt>Inventory</dt>
 					<dd>
-						Only eligible unchosen provider REP funds auction inventory. Reporter escrow and REP already owed to recovery holders retain their respective beneficiaries. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a
+						Only eligible unchosen provider REP funds auction inventory, and the unsold remainder is burned. Reporter escrow retains its beneficiaries. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a
 						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditE2EAuctionChildSecondFork.test.ts"><code>auditE2EAuctionChildSecondFork.test.ts</code></a
 						>.
 					</dd>

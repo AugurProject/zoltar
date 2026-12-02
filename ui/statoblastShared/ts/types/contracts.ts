@@ -122,7 +122,6 @@ export type OpenOracleReportDetails = OpenOracleReportSummary & {
 
 export type ListedQuestionLedger = {
 	securityPoolAddress: Address
-	settlementRecoveryAttoRep?: bigint
 	mintingCapacityAttoEth?: bigint
 	settlementCollateralAttoEth: bigint
 	feeAccrualState?: {

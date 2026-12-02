@@ -83,12 +83,12 @@ const settledClaimSnapshot = async (pool: Address, securityPool: Address, shareS
 	if (supply !== shareSupply) return undefined
 	const frozen = BigInt(exact(rawFrozen, 'scaledQuestion.frozenBookId'))
 	if (frozen !== 0n) {
-		const [cash, units, source] = tuple(await call(book, 'securityPoolSettlementBook', 'frozenBooks', [frozen]), 4, 'frozenBooks')
+		const [cash, units, source] = tuple(await call(book, 'securityPoolSettlementBook', 'frozenBooks', [frozen]), 3, 'frozenBooks')
 		if (source !== bookId) return undefined
 		return { outcome, supply, questionUnits, bookUnits: exact(units, 'frozenBook.units'), bookCash: exact(cash, 'frozenBook.cash') }
 	}
 	const [rawBookState, rawClock] = await Promise.all([call(book, 'securityPoolSettlementBook', 'books', [bookId]), call(securityPool, 'securityPool', 'securityPoolTime', [universe])])
-	const bookState = tuple(rawBookState, 15, 'books')
+	const bookState = tuple(rawBookState, 14, 'books')
 	const clock = BigInt(exact(rawClock, 'securityPoolTime'))
 	const deadline = BigInt(exact(rawState['finalAfter'], 'question.finalAfter'))
 	if (bookState[7] !== false || deadline === 0n || deadline >= clock || BigInt(exact(bookState[11], 'book.minimumFinalAfter')) >= clock) return undefined

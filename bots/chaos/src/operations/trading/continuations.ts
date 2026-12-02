@@ -80,7 +80,7 @@ function sameBigintArray(actual: unknown, expected: readonly bigint[]) {
 	return Array.isArray(actual) && actual.length === expected.length && actual.every((value, index) => value === expected[index])
 }
 
-export function previousReceiveActionMatches(snapshot: EcosystemSnapshot, context: OperationContinuationContext, pool: PoolSnapshot, pair: PairSnapshot, shares: ShareInventory, operation: 0 | 1, longOutcome: 1 | 2 | 3, completeAmount: bigint, maximumLong: bigint, minimumEthAttoEth: bigint, minimumRepAttoRep: bigint) {
+export function previousReceiveActionMatches(snapshot: EcosystemSnapshot, context: OperationContinuationContext, pool: PoolSnapshot, pair: PairSnapshot, shares: ShareInventory, operation: 0 | 1, longOutcome: 1 | 2 | 3, completeAmount: bigint, maximumLong: bigint, minimumEthAttoEth: bigint) {
 	const step = previousAction(context, operation === 0 ? 'exitPosition' : 'redeemCompleteSet', shares.shareToken)
 	const deadline = context.previousPlan.deadlineTimestamp
 	if (step === undefined || deadline === undefined) return false
@@ -95,7 +95,7 @@ export function previousReceiveActionMatches(snapshot: EcosystemSnapshot, contex
 				decodedAddressMatches(call.args[1], snapshot.deployments.tradingRouter) &&
 				sameBigintArray(call.args[2], tokenIds) &&
 				sameBigintArray(call.args[3], values) &&
-				call.args[4] === receiveRequestData(snapshot, pool, pair, operation, longOutcome, completeAmount, maximumLong, minimumEthAttoEth, BigInt(deadline), minimumRepAttoRep)
+				call.args[4] === receiveRequestData(snapshot, pool, pair, operation, longOutcome, completeAmount, maximumLong, minimumEthAttoEth, BigInt(deadline))
 			)
 		}) ?? false
 	)

@@ -76,7 +76,7 @@ export function capitalSnapshot(overrides: Partial<SecurityPoolAccountSnapshot> 
 		...overrides,
 	}
 }
-export type CentralSecurityPoolMode = 'active' | 'stale' | 'runoff' | 'sealed' | 'disabled' | 'frozen' | 'basket'
+export type CentralSecurityPoolMode = 'active' | 'stale' | 'runoff' | 'sealed' | 'disabled' | 'frozen'
 // Central security pool, question and book reads for a capital ledger bound to `securityPool` at universe 42, question 7.
 export function centralSecurityPoolRead(name: string, mode: CentralSecurityPoolMode) {
 	switch (name) {
@@ -107,14 +107,14 @@ export function centralSecurityPoolRead(name: string, mode: CentralSecurityPoolM
 		case 'isCashFunded':
 			return mode !== 'runoff'
 		case 'books':
-			return [mode === 'runoff' ? 50n : 100n, 100_000_000_000n, 0n, 1n, 0n, 0n, 123n, mode === 'sealed', 1n, 1n, mode !== 'disabled', 0n, 877n, 40n, mode === 'basket' ? 150n : 0n]
+			return [mode === 'runoff' ? 50n : 100n, 100_000_000_000n, 0n, 1n, 0n, 0n, 123n, mode === 'sealed', 1n, 1n, mode !== 'disabled', 0n, 877n, 40n]
 		case 'settlement':
 			return token
 		case 'additionalMintCapacityAttoEth':
 		case 'availableMintCapacity':
 			return 20n
 		case 'snapshotQuestion':
-			return { outcomeSupplyAttoShares: 100n, questionCashAttoEth: 60n, questionRecoveryAttoRep: mode === 'basket' ? 90n : 0n, demandAttoEth: 100n, earnedFeesAttoEth: 0n, timestamp: 123n }
+			return { outcomeSupplyAttoShares: 100n, questionCashAttoEth: 60n, demandAttoEth: 100n, earnedFeesAttoEth: 0n, timestamp: 123n }
 		default:
 			throw new Error(`Unexpected ${name}`)
 	}

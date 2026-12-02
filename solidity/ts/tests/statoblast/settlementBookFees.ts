@@ -19,9 +19,9 @@ export const createBookWithFees = async (client: WriteClient, address: Address, 
 }
 
 /** Creates a child book whose fee accrual matches its source's and returns the creation transaction hash. */
-export const createChildBookWithSourceFees = async (client: WriteClient, address: Address, sourceBookId: bigint, cashAttoEth: bigint, recoveryAttoRep: bigint) => {
+export const createChildBookWithSourceFees = async (client: WriteClient, address: Address, sourceBookId: bigint, cashAttoEth: bigint) => {
 	const source = await client.readContract({ abi: artifact.abi, address, functionName: 'books', args: [sourceBookId] })
-	const hash = await writeContractAndWait(client, () => client.writeContract({ abi: artifact.abi, address, functionName: 'createChildBook', args: [sourceBookId, cashAttoEth, recoveryAttoRep] }))
+	const hash = await writeContractAndWait(client, () => client.writeContract({ abi: artifact.abi, address, functionName: 'createChildBook', args: [sourceBookId, cashAttoEth] }))
 	const bookId = await client.readContract({ abi: artifact.abi, address, functionName: 'lastBookId' })
 	// The `books` getter returns the security pool timestamp at index 6 and `feesEnabled` at index 10.
 	const sourceFeesEnabled = source[10]
@@ -37,7 +37,7 @@ const SEEDED_FEE_SECONDS = 3_600
  */
 export const seedRootWithFeeDust = async (client: WriteClient, address: Address, ethereum: AnvilWindowEthereum, rootBookId: bigint, questionId: bigint, cashAttoEth: bigint) => {
 	const write = async (request: Parameters<WriteClient['writeContract']>[0]) => await writeContractAndWait(client, () => client.writeContract(request))
-	await write({ abi: artifact.abi, address, functionName: 'mintWithRecoveryRep', args: [rootBookId, questionId, cashAttoEth, 0] })
+	await write({ abi: artifact.abi, address, functionName: 'mint', args: [rootBookId, questionId, cashAttoEth, 0] })
 	await write({ abi: artifact.abi, address, functionName: 'replaceFeeStream', args: [rootBookId, questionId, 123_456_789n, SEEDED_FEE_SECONDS, 0] })
 	await ethereum.advanceTime(BigInt(SEEDED_FEE_SECONDS))
 	await write({ abi: artifact.abi, address, functionName: 'checkpointFees', args: [rootBookId, SEEDED_FEE_SECONDS] })
@@ -51,7 +51,7 @@ export const forkChildFromSeededRoot = async (client: WriteClient, address: Addr
 	await seedRootWithFeeDust(client, address, ethereum, rootBookId, 1n, cashAttoEth)
 	await writeContractAndWait(client, () => client.writeContract({ abi: artifact.abi, address, functionName: 'sealForFork', args: [rootBookId, SEEDED_FEE_SECONDS] }))
 	const childCash = await client.readContract({ abi: artifact.abi, address, functionName: 'requiredForkCash', args: [rootBookId] })
-	await createChildBookWithSourceFees(client, address, rootBookId, childCash, 0n)
+	await createChildBookWithSourceFees(client, address, rootBookId, childCash)
 }
 
 /** The largest purchase that still mints exactly one attoshare into a question with supply: just under two attoshares' value. */
