@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-BASELINE = '5bc5a84de4f6be01081e03e4e47d423090404954'
+BASELINE = '007d38df2d340043442fd757e9dc2a3a08d80bff'
 ROOT = 'solidity/contracts/statoblast/'
 repo, solc = sys.argv[1:]
 
@@ -33,7 +33,10 @@ catalogue = pinned('docs/reference/invariants.html')
 entry = catalogue.split(b'id="inv-17">', 1)[1].split(b'</details>', 1)[0]
 for phrase in (
     b'One resolution fee',
-    b'with a positive fee',
+    b'with a positive fee while its book is funded',
+    b'A schedule that requests no fee leaves the question uncharged',
+    b'A book in runoff neither debits collateral nor marks the question charged',
+    b'the first positive schedule after the book is funded again charges it',
     b'feeRemainders',
     b'The whole raw units of that sum',
     b'records no question or fee kind',
@@ -168,6 +171,9 @@ direct_call(host, service)
 direct_call(service, schedule)
 direct_call(schedule, ('SecurityPoolSettlement', '_collectFees'))
 direct_call(book, charge)
+funding = ('SecurityPoolSettlementPricing', 'isCashFunded')
+direct_call(book, funding)
+contains(funding, b'_book(bookId).cashAttoEth >= requiredCash(bookId)', kind='BinaryOperation')
 direct_call(service, capital)
 direct_call(capital, ('ICapitalFeeStreams', 'addStream'))
 direct_call(fork, ('SecurityPoolSettlementBook', 'createChildBook'))
@@ -219,16 +225,11 @@ book_body = declaration(*book)['body']['statements']
     statement for statement in book_body
     if statement['nodeType'] == 'IfStatement'
 ]
-require(source_text(gate['condition']) == b'resolutionFeeUnits != 0 && !state.resolutionFeeCharged'
+require(source_text(gate['condition']) == b'resolutionFeeUnits != 0 && !state.resolutionFeeCharged && isCashFunded(bookId)'
         and gate.get('falseBody') is None, 'Unexpected resolution fee gate')
-latch, cap, funded = gate['trueBody']['statements']
-require(source_text(latch) == b'state.resolutionFeeCharged = true'
-        and source_text(cap) ==
-        b'resolutionFeeUnits = Math.min(resolutionFeeUnits, _feeBudget(bookId, book, state))',
-        'Unexpected latch/cap order or operands')
-require(source_text(funded['condition']) == b'isCashFunded(bookId)'
-        and funded.get('falseBody') is None, 'Unexpected funding gate')
-require([source_text(statement) for statement in funded['trueBody']['statements']] == [
+require([source_text(statement) for statement in gate['trueBody']['statements']] == [
+    b'state.resolutionFeeCharged = true',
+    b'resolutionFeeUnits = Math.min(resolutionFeeUnits, _feeBudget(bookId, book, state))',
     b'resolutionFeeAttoEth = _chargeFees(bookId, book, resolutionFeeUnits)',
     b'state.units -= resolutionFeeUnits',
 ], 'Unexpected funded debit')
@@ -408,7 +409,7 @@ for name, contract, symbol in [
 ]:
     print(f'def {name} : Nat := {constant(contract, symbol)}')
 print("""def charge (paid funded : Bool) (request available : Nat) : Bool × Nat :=
-  if request != 0 && !paid then
-    (true, if funded then min request available else 0)
+  if request != 0 && !paid && funded then
+    (true, min request available)
   else (paid, 0)
 end OneResolutionFee""")

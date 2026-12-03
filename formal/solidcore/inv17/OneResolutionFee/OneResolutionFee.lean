@@ -17,8 +17,8 @@ def budget (questionUnits reservedCash net totalUnits : Nat) : Nat :=
   else if reservedCash > questionUnits * net / (totalUnits * scale) then 0
   else questionUnits - ceilDiv (reservedCash * (totalUnits * scale)) net
 
-theorem first_positive_request (funded : Bool) (q b : Nat) (positive : 0 < q) :
-    charge false funded q b = (true, if funded then min q b else 0) := by
+theorem first_positive_request (q b : Nat) (positive : 0 < q) :
+    charge false true q b = (true, min q b) := by
   simp [charge, Nat.ne_of_gt positive]
 
 theorem zero_request (paid funded : Bool) (b : Nat) :
@@ -50,17 +50,43 @@ theorem paid_lineage (events : List Event) : replay true events = (true, 0) := b
   | nil => rfl
   | cons e tail ih => simp [replay, paid_step, ih]
 
-theorem first_then_lineage (funded : Bool) (q b : Nat) (events : List Event)
+theorem first_then_lineage (q b : Nat) (events : List Event)
     (positive : 0 < q) :
-    replay false (.reportingSchedule funded q b :: events) =
-      (true, if funded then min q b else 0) := by
-  simp [replay, step, first_positive_request funded q b positive, paid_lineage]
+    replay false (.reportingSchedule true q b :: events) =
+      (true, min q b) := by
+  simp [replay, step, first_positive_request q b positive, paid_lineage]
+
+theorem runoff (paid : Bool) (q b : Nat) :
+    charge paid false q b = (paid, 0) := by simp [charge]
+
+/-- Every skipped reporting schedule, child edge and fixed fork schedule before
+    refunding preserves eligibility for the first positive funded schedule. -/
+def skipsCharge : Event → Prop
+  | .reportingSchedule funded q _ => funded = false ∨ q = 0
+  | _ => True
+
+theorem first_funded_after_skips (prior tail : List Event) (q b : Nat)
+    (skipped : ∀ e ∈ prior, skipsCharge e) (positive : 0 < q) :
+    replay false (prior ++ .reportingSchedule true q b :: tail) = (true, min q b) := by
+  induction prior with
+  | nil => exact first_then_lineage q b tail positive
+  | cons e rest ih =>
+    have h := skipped e (by simp)
+    have unchanged : step false e = (false, 0) := by
+      cases e with
+      | reportingSchedule f r a =>
+        change f = false ∨ r = 0 at h
+        rcases h with rfl | rfl <;> simp [step, runoff, zero_request]
+      | forkSchedule => rfl
+      | inherit => rfl
+      | preserve => rfl
+    simp [replay, unchanged, ih (fun x hx => skipped x (by simp [hx]))]
 
 theorem charge_bounded (paid funded : Bool) (q b : Nat) :
     (charge paid funded q b).2 ≤ q ∧ (charge paid funded q b).2 ≤ b := by
   unfold charge
   split
-  · cases funded <;> simp [Nat.min_le_left, Nat.min_le_right]
+  · simp [Nat.min_le_left, Nat.min_le_right]
   · simp
 
 theorem ceil_lower (n d : Nat) (hd : 0 < d) : n ≤ ceilDiv n d * d := by
@@ -196,11 +222,11 @@ theorem first_zero_request_lineage {principal annualBps period : Nat} {events : 
   · subst annualBps
     simp [zero_rate_lineage trace paid]
 
-theorem first_zero_cap_lineage (funded : Bool) (request : Nat) (events : List Event)
+theorem first_zero_cap_lineage (request : Nat) (events : List Event)
     (positive : 0 < request) :
-    replay false (.reportingSchedule funded request 0 :: events) = (true, 0) := by
-  rw [first_then_lineage funded request 0 events positive]
-  cases funded <;> simp
+    replay false (.reportingSchedule true request 0 :: events) = (true, 0) := by
+  rw [first_then_lineage request 0 events positive]
+  simp
 
 theorem backing_rounding (supply minimumRate raw : Nat) :
     floorCash supply minimumRate ≤ raw ↔ supply * minimumRate ≤ raw * exchangeRateScale :=
@@ -448,9 +474,9 @@ theorem expiry_partition (streams : List (Nat × Nat)) (time : Nat) :
 -- source constraints on the post-end trace are essential to exclude it.
 example : replay false [.reportingSchedule true 0 1, .reportingSchedule true 1 1] =
     (true, 1) := by decide
--- Positive request with a zero cap or in runoff consumes the latch without a debit.
+-- Positive request while funded with a zero cap consumes the latch without a debit.
 example : charge false true 1 0 = (true, 0) := by decide
-example : charge false false 1 1 = (true, 0) := by decide
+example : charge false false 1 1 = (false, 0) := by decide
 -- A debit may also convert to zero raw cash while adding to fee carry.
 example : cashFee 1 scale scale 0 = (0, 1) := by decide
 
@@ -482,9 +508,8 @@ theorem first_charge_matures (q cap net total carry start duration time otherInt
       (otherIntegral + cash.1 * (min time (start + duration) - start)) / duration =
         otherIntegral / duration + cash.1 := by
   dsimp only
-  rw [first_positive_request true q cap positive]
-  simp only [if_true]
-  exact ⟨first_then_lineage true q cap tail positive,
+  rw [first_positive_request q cap positive]
+  exact ⟨first_then_lineage q cap tail positive,
     (cash_and_carry _ _ _ _).1, (cash_and_carry _ _ _ _).2, by
       rw [Nat.min_eq_right mature, Nat.add_sub_cancel_left, Nat.add_mul_div_right _ _ period]⟩
 
@@ -512,3 +537,7 @@ end OneResolutionFee
 #print axioms OneResolutionFee.successive_conversions
 
 #print axioms OneResolutionFee.first_charge_matures
+
+#print axioms OneResolutionFee.runoff
+#print axioms OneResolutionFee.zero_request
+#print axioms OneResolutionFee.first_funded_after_skips

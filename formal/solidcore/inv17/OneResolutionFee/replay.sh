@@ -16,4 +16,15 @@ export LEAN_PATH="$work"
 python3 -I -B "$here/bind.py" "$repo" "$solc" > PinnedProjection.lean
 cat PinnedProjection.lean
 "$lean" -DwarningAsError=true -o PinnedProjection.olean PinnedProjection.lean
-"$lean" -DwarningAsError=true --root="$here" "$here/OneResolutionFee.lean"
+"$lean" -DwarningAsError=true --root="$here" "$here/OneResolutionFee.lean" | tee axioms.log
+python3 - "$here/OneResolutionFee.lean" <<'PYTHON'
+import re
+import sys
+from pathlib import Path
+
+reports = Path('axioms.log').read_text()
+for name in re.findall(r'^#print axioms (\S+)$', Path(sys.argv[1]).read_text(), re.M):
+    report = re.search(rf"^'{re.escape(name)}' depends on axioms: \[([^\]]*)\]$", reports, re.M)
+    if not report or set(report[1].split(', ')) - {'propext', 'Classical.choice', 'Quot.sound'}:
+        sys.exit(f'Missing or unexpected axiom report for {name}')
+PYTHON
