@@ -1,0 +1,18 @@
+{
+	"liquidationFits": ["propext"],
+	"liquidation_exec": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"],
+	"priceGate_ok": ["Classical.choice", "Quot.sound", "propext"],
+	"rounded_eq": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"],
+	"getter_iff": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"],
+	"getter_reverts": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"],
+	"getter_least": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"],
+	"getter_monotone": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"],
+	"ledger_conservation": ["Classical.choice", "Quot.sound", "propext"],
+	"ledger_pair_fits": ["Classical.choice", "Quot.sound", "propext"],
+	"created_distinct": ["propext"],
+	"checkpoint_pair_fits": ["Classical.choice", "Quot.sound", "propext"],
+	"transfer_effect": ["Quot.sound", "propext"],
+	"transfer_exact_balances": ["Quot.sound", "propext"],
+	"request_link": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"],
+	"request_funds": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"]
+}
