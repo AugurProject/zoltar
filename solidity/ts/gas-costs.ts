@@ -64,7 +64,7 @@ try {
 		origin: { collateralToken: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', minimumReportCollateral: 10n ** 16n, universeId: 0n, securityMultiplierBps: 20_000n, reportPriorityFeeAttoEthPerGas: 10n * 10n ** 9n },
 		maximumQuestionHorizonSeconds: 20n * 365n * DAY,
 		questionAdmissionPolicy: policy,
-		economics: { annualFeeBps: 0n, minimumPurchaseFeeAttoEth: unit / 1_000n, minimumCommitmentAttoEth: unit, minimumOutcomeRate: 1_000n, purchaseFeePeriod: 7n * DAY, resolutionFeePeriod: 7n * DAY },
+		economics: { annualFeeBps: 0n, minimumPurchaseFeeAttoEth: unit / 1_000n, minimumCommitmentAttoEth: unit, minimumOutcomeRate: 10n ** 15n, purchaseFeePeriod: 7n * DAY, resolutionFeePeriod: 7n * DAY },
 		creationCode: `0x${securityPoolArtifact.evm.bytecode.object}`,
 	})
 	const deployed = await measure('1. Security pool deployment', 'Deploy shared security pool', owner, () => owner.sendTransaction({ ...deployment, gas: 16_777_216n }))
