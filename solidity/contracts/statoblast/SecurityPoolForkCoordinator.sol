@@ -17,6 +17,7 @@ import { SecurityPoolSettlementBook } from './SecurityPoolSettlementBook.sol';
 import { SecurityPoolReporterLedger } from './SecurityPoolReporterLedger.sol';
 import { SecurityPoolQuestionMap } from './SecurityPoolQuestionMap.sol';
 import { SecurityPoolRepairAuction } from './SecurityPoolRepairAuction.sol';
+import { ISecurityPoolRepairAuctionDeployer } from './SecurityPool.sol';
 import { SecurityPoolUniformPriceRepairAuction } from './SecurityPoolUniformPriceRepairAuction.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { Constants } from '../Constants.sol';
@@ -31,11 +32,7 @@ interface ISecurityPoolForkRoot {
 	function activateForkChild(uint248 child) external;
 	function getQuestionLedger(uint256 questionId, uint248 universeId) external view returns (IQuestionLedger);
 	function minimumCommitmentAttoEth() external view returns (uint256);
-	function repairAuctionDeployer() external view returns (ISecurityPoolCollateralRepairAuctionDeployer);
-}
-
-interface ISecurityPoolCollateralRepairAuctionDeployer {
-	function create(address authority, address securityPool, uint248 child, uint256 close, uint256 inventory, uint256 shortfall) external returns (address);
+	function repairAuctionDeployer() external view returns (ISecurityPoolRepairAuctionDeployer);
 }
 
 interface ISecurityPoolRecoveryShares {
