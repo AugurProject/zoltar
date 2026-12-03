@@ -1,0 +1,16 @@
+import Examples
+import Lean.Util.CollectAxioms
+
+open Lean in
+run_cmd do
+  let env ← getEnv
+  let expected := [`propext, `Classical.choice, `Quot.sound]
+  for root in [`Inv64.RejectedDeposit.stale, `Inv64.RejectedDeposit.undersized,
+      `Inv64.RejectedDeposit.Examples.direct_stale_at_expiry,
+      `Inv64.RejectedDeposit.Examples.sponsored_one_unit_short] do
+    unless env.contains root do
+      throwError "Missing audit root: {root}"
+    let (_, collected) := ((CollectAxioms.collect root).run env).run {}
+    unless collected.axioms.size == expected.length && expected.all collected.axioms.contains do
+      throwError "{root}: expected {expected}, found {collected.axioms}"
+    logInfo m!"{root}: {collected.axioms}"
