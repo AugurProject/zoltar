@@ -997,11 +997,34 @@ const compare = (m: Model, a: Snapshot, owners: number, addressOf: (o: number) =
 const principalOf = (a: Snapshot, o: number) => a.collaterals[o]?.[0] ?? 0n
 
 /** Independent transition properties over the chain state before and after one successful step. */
-const properties = (before: Snapshot, after: Snapshot, op: Operation, owners: number, result: TakeoverResult | undefined, unmaterialized: (o: number) => boolean, queueOrder: ReadonlyMap<bigint, bigint>, claimed: { owner: number; principal: bigint } | undefined) => {
+const properties = (before: Snapshot, after: Snapshot, op: Operation, owners: number, result: TakeoverResult | undefined, unmaterialized: (o: number) => boolean, queueOrder: ReadonlyMap<bigint, bigint>, claimed: { owner: number; principal: bigint; cohortId: bigint } | undefined) => {
 	const issues: string[] = []
 	if (op.c === 'beginImport' || op.c === 'installRepairAuction' || op.c === 'setBid' || op.c === 'importChoice' || op.c === 'finishImport') return issues
-	// (b) a non-price operation never deepens an existing shortfall of healthy commitment.
-	if (op.c !== 'price' && op.c !== 'price2' && before.conservative === after.conservative) {
+	// INV-10 permits a winning-bid merge to make the combined position distressed.
+	// Demand is unchanged; only the bidder and auction cohort explain the backing delta.
+	if (claimed !== undefined) {
+		if (after.demand !== before.demand) issues.push(`SOLVENCY.claimDemand: ${op.c} changed demand`)
+		const affected = new Set([claimed.cohortId])
+		const affectedOwners = [claimed.owner]
+		// A combined claim/takeover also changes the receiver's position.
+		if (op.c === 'takeoverBid') affectedOwners.push(op.o)
+		for (const snapshot of [before, after]) {
+			for (const owner of affectedOwners) {
+				const id = snapshot.stored[owner]?.positionId
+				if (id !== undefined && id !== 0n) affected.add(id)
+			}
+		}
+		const backing = (snapshot: Snapshot) =>
+			[...affected].reduce((sum, id) => {
+				const account = snapshot.accounts[Number(id) - 1]
+				return sum + (account !== undefined && account.maxHealthyPrice >= snapshot.conservative ? account.commitment : 0n)
+			}, 0n)
+		const expected = backing(after) - backing(before)
+		const actual = after.eligibleCommitment - before.eligibleCommitment
+		if (actual !== expected) issues.push(`SOLVENCY.claimBacking: ${op.c} changed eligible backing by ${actual}, expected ${expected}`)
+	}
+	// Other fixed-price operations retain the healthy-shortfall monotonicity check.
+	if (claimed === undefined && op.c !== 'price' && op.c !== 'price2' && before.conservative === after.conservative) {
 		const shortfallBefore = before.demand > before.eligibleCommitment ? before.demand - before.eligibleCommitment : 0n
 		const shortfallAfter = after.demand > after.eligibleCommitment ? after.demand - after.eligibleCommitment : 0n
 		if (shortfallAfter > shortfallBefore) issues.push(`SOLVENCY.shortfall: ${op.c} grew the healthy shortfall from ${shortfallBefore} to ${shortfallAfter}`)
@@ -1179,7 +1202,7 @@ describe('audit fuzz: capital ledger against a naive reference model', () => {
 			}
 			const queueOrder = new Map(op.c === 'serve' ? live(m).map(position => [position.id, position.order] as const) : [])
 			const claimBid = op.c === 'materialize' || op.c === 'takeoverBid' ? m.bids[op.bid.toString()] : undefined
-			const claimed = claimBid !== undefined && !claimBid.claimed && claimBid.lots !== 0n && m.cohortId !== 0n ? { owner: claimBid.owner, principal: claimBid.lots * m.repPerLot } : undefined
+			const claimed = claimBid !== undefined && !claimBid.claimed && claimBid.lots !== 0n && m.cohortId !== 0n ? { owner: claimBid.owner, principal: claimBid.lots * m.repPerLot, cohortId: m.cohortId } : undefined
 			const next = structuredClone(m)
 			let expected: string | undefined
 			let result: TakeoverResult | undefined
@@ -1293,18 +1316,29 @@ describe('audit fuzz: capital ledger against a naive reference model', () => {
 		baseline = ''
 		const steps = positiveFuzzInteger('AUDIT_FUZZ_STEPS', 70)
 		const failures: string[] = []
-		const seeds = auditFuzzSeeds([1, 8, 30, 54, 65, 74, 93, 96])
+		const seeds = auditFuzzSeeds([1, 8, 30, 54, 65, 74, 93, 96, 1536, 2598, 2644])
 		for (const seed of seeds) {
 			const outcome = await run(seed, steps, undefined)
 			if (seed === seeds[0]) await driver.verifyDecoding()
 			if (outcome.failure === undefined) continue
 			const failing = outcome.trace.slice(0, outcome.failure.step + 1)
-			const minimal = process.env['AUDIT_FUZZ_SHRINK'] === '0' ? failing : await shrink(seed, steps, failing, outcome.failure.tag)
-			const replay = await run(seed, steps, minimal)
+			const original = `seed ${seed} step ${outcome.failure.step} tag ${outcome.failure.tag}\n${outcome.failure.issues.join('\n')}`
+			console.log(`\nORIGINAL FUZZ FAILURE\n${original}\n`)
+			let minimal = failing
+			let replay = outcome
+			let minimizationError: string | undefined
+			try {
+				if (process.env['AUDIT_FUZZ_SHRINK'] !== '0') minimal = await shrink(seed, steps, failing, outcome.failure.tag)
+				replay = await run(seed, steps, minimal)
+			} catch (error) {
+				minimizationError = `Minimization failed: ${String(error)}`
+				minimal = failing
+				replay = outcome
+			}
 			const report = [
-				`seed ${seed} step ${outcome.failure.step} tag ${outcome.failure.tag}`,
+				original,
+				...(minimizationError === undefined ? [] : [minimizationError]),
 				`Replay: AUDIT_FUZZ_SEEDS=1 AUDIT_FUZZ_SEED_START=${seed} AUDIT_FUZZ_STEPS=${steps} bun ./tooling/testing/bun-test.mts solidity/ts/tests/auditCapitalLedgerFuzz.test.ts`,
-				...outcome.failure.issues.slice(0, 12),
 				`minimal sequence (${minimal.length} operations, owners ${createScenario(createRandom(seed), steps, genesis).owners}):`,
 				...minimal.map((op, position) => `  ${position}: ${stringify(op)}`),
 				'issues on the minimal sequence:',
