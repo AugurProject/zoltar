@@ -32,6 +32,7 @@ compile "$index/Inv42.lean"
 compile formal/solidcore/inv03/OperandCaps/Caps.lean
 compile "$here/Finality.lean"
 compile "$here/QuestionWriter.lean"
-"$lean" -DwarningAsError=true "$here/IndexWriter.lean" > "$work/audit" || { cat "$work/audit"; exit 1; }
+"$lean" -DwarningAsError=true -o "$work/IndexWriter.olean" "$here/IndexWriter.lean" > "$work/audit" || { cat "$work/audit"; exit 1; }
+"$lean" -DwarningAsError=true "$here/WriterHistory.lean" >> "$work/audit" || { cat "$work/audit"; exit 1; }
 diff -u "$here/index-axioms.txt" "$work/audit"
 cat "$work/audit"

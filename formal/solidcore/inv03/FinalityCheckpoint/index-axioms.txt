@@ -8,3 +8,23 @@
  Lean.ofReduceBool,
  Lean.trustCompiler,
  Quot.sound]
+'Inv03.FinalityCheckpoint.batch_from_history' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv03.FinalityCheckpoint.pending_edit_preserves_cut' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv03.FinalityCheckpoint.writer_history_model' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv03.FinalityCheckpoint.writer_history_prefix' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
