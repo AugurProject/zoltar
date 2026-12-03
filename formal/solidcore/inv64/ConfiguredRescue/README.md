@@ -57,7 +57,7 @@ For offline use, add `--records DIRECTORY` with the five pinned Blockscout
 responses in the [funding replay format](../../inv49/GenesisFunding/README.md#focused-replay).
 The runner checks both current deployment manifests and record digests,
 reuses the funding proof's compiler bindings and build, and checks the exact
-axiom sets. At `7aa27dd648` the ledger differs from the inherited rescue
+axiom sets. At the merged baseline `03e14b8df6`, the runner compiles the current Solidity tree and compares the resulting rescue arithmetic with the inherited proof input. It checks both updated factory addresses and their constructor bindings. The ledger differs from the inherited rescue
 binder's archived source only by deletion of an unused import. Both fixtures
 deposit 19 from 30, raise indexed principal from 81 to 100 and check the
 maximum allowance decrement and the untouched wallet holding 50 REP.

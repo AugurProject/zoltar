@@ -1,11 +1,16 @@
 """Check baseline bytes and bind the genesis-specific Solidity projection."""
 from pathlib import Path
+from contextlib import redirect_stdout
 import runpy
 import subprocess
 import sys
 
 repo, solc = Path(sys.argv[1]), sys.argv[2]
-baseline = '4fcfefef47760a989745423f0fa8c5d182ebbcfd'
+if len(sys.argv) not in (3, 5) or (len(sys.argv) == 5 and sys.argv[3] != '--current'):
+    raise SystemExit('Usage: bind.py REPO SOLC [--current RESCUE_SOURCE]')
+current = len(sys.argv) == 5
+baseline = ('03e14b8df677a8b22fb92d9b3a7ebf804d8a263f' if current
+            else '4fcfefef47760a989745423f0fa8c5d182ebbcfd')
 
 
 def git(*args):
@@ -17,13 +22,20 @@ pinned = set(git('ls-tree', '-r', '--name-only', baseline, '--', 'solidity/contr
 actual = {str(p.relative_to(repo)) for p in root.rglob('*.sol')}
 if actual != {p for p in pinned if p.endswith('.sol')}:
     raise SystemExit('Solidity baseline path drift')
-for name in sorted(actual | {'docs/reference/invariants.html'}):
+for name in sorted(actual if current else actual | {'docs/reference/invariants.html'}):
     if (repo / name).read_bytes() != git('show', f'{baseline}:{name}'):
         raise SystemExit(f'Genesis funding source drift: {name}')
 
 # Use the published INV64 compiler setup, including vendor aliases.
 binder = runpy.run_path(str(Path(__file__).resolve().parents[2] / 'inv64/CanonicalRescue/bind.py'))
-sources, ast = binder['compile_sources'](solc)
+if current:
+    rescue = binder['inv64']
+    rescue.BASELINE = baseline
+    sources, ast = rescue.compile_sources(repo, solc)
+    with Path(sys.argv[4]).open('w') as rescue_source, redirect_stdout(rescue_source):
+        rescue.bind(sources, ast)
+else:
+    sources, ast = binder['compile_sources'](solc)
 binder['check_dispatch'](sources, ast)
 
 contracts = {

@@ -54,7 +54,7 @@ bash formal/solidcore/inv49/GenesisFunding/replay.sh
 
 The driver compares the current INV-49 clause and operative admission source
 files, then rebuilds the inherited compiler projection in a temporary Git
-archive of the original baseline. The complete Solidity input tree is also pinned to `bc1e967771` for current-source drift detection. The intervening coordinator edit changed an auction deployer interface.
+archive of the original baseline. At `03e14b8df6` the runner also compiles the complete merged Solidity input tree and checks the admission, ledger, rescue and token dispatch expressions against its AST. The current and archived binders must emit identical Lean constants and rescue arithmetic. The merged pool constructor constrains collateral decimals and the minimum outcome rate. Both current manifests select new factory addresses and retain their configured Zoltar and REPv2 addresses.
 The driver checks the genesis call and storage-write order in the solc AST, and binds ERC-20 dispatch and the inherited admission projection. It compiles the necessary Lean imports in temporary storage and checks the exported theorem axiom reports, including the activation corollary, against an allowlist. The three [examples](Examples.lean) each perform a pre-fork burn of 10 from an allocation of 110 and derive threshold 20. They exercise covered escrow and a positive seal conversion, then a shortfall of 8 with finite and maximum payer allowances and a zero first-seal remainder. All three use live and seal ticks of 5 with no local maturity checkpoint to append. The covered fixture also exercises activation resealing after its first seal converts 5 and brings migration credit to 21.
 
 To verify the REPv2 source and runtime records separately, run

@@ -12,9 +12,8 @@ work=$(realpath "$1")
 baseline=4fcfefef47760a989745423f0fa8c5d182ebbcfd
 # Current source identity for the public entry, native token calls and reporter writes.
 git -C "$repo" diff --exit-code "$baseline" -- solidity/contracts/{Constants,ERC20,GenesisReputationToken,ReputationToken,Zoltar,SafeERC20Ops}.sol \
-  solidity/contracts/statoblast/{QuestionForker,QuestionLedger,SecurityPool,SecurityPoolReporterLedger,SecurityPoolQuestionMap,SecurityPoolPersistentMap,SecurityPoolFrozenHistory}.sol
-git -C "$repo" diff --exit-code bc1e9677719722f78a9f26ac1acfbc5addc2c71d -- \
-  solidity/contracts
+  solidity/contracts/statoblast/{QuestionForker,QuestionLedger,SecurityPoolReporterLedger,SecurityPoolQuestionMap,SecurityPoolPersistentMap,SecurityPoolFrozenHistory}.sol
+python3 -IB "$here/bind.py" "$repo" "$solc" --current "$work/current-rescue.lean" > "$work/current-source.lean"
 python3 -I -B "$here/../FundingHistory/bind-source.py" "$repo" > /dev/null
 pins="$work/pins"
 mkdir "$pins"
@@ -35,6 +34,9 @@ cp "$here/bind.py" "$base/inv49/GenesisFunding/bind.py"
     "$work/Inv39CurrentSource.lean" "$work/FactoryCatalogue.lean"
 )
 
+# Match the current compiler-derived constants against the imported model.
+diff -u <(tail -n +2 "$work/Inv64Source.lean") <(tail -n +2 "$work/current-rescue.lean")
+diff -u <(tail -n +2 "$work/Inv49GenesisSource.lean") <(tail -n +2 "$work/current-source.lean")
 cp "$base/inv49/Inv49.lean" "$base/inv49/FundingHistory/Inv49FundingHistory.lean" \
   "$base/inv64/Inv64.lean" "$base/inv64/CanonicalRescue/CanonicalRescue.lean" \
   "$base/inv39/Inv39History.lean" "$base/inv39/Inv39Balances.lean" \
