@@ -1,0 +1,4 @@
+'Inv67.FirstPurchase.funding_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.FirstPurchase.only_zero_burn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.FirstPurchase.before_purchase_reads' depends on axioms: [propext]
+'Inv67.FirstPurchase.after_purchase' depends on axioms: [propext, Classical.choice, Quot.sound]
