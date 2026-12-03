@@ -1,0 +1,5 @@
+'Inv58.ConfiguredWithdrawal.dispatch_send' depends on axioms: [propext, Quot.sound]
+'Inv58.ConfiguredWithdrawal.leg_projection' depends on axioms: [propext, Quot.sound]
+'Inv58.ConfiguredWithdrawal.single' depends on axioms: [propext, Quot.sound]
+'Inv58.ConfiguredWithdrawal.batch_projection' depends on axioms: [propext, Quot.sound]
+'Inv58.ConfiguredWithdrawal.retry' depends on axioms: [propext, Quot.sound]
