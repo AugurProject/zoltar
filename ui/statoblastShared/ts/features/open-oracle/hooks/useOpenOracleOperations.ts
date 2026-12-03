@@ -560,10 +560,6 @@ function useOpenOracleOperationsWithDependencies<TWriteClient>(
 		openOracleFeedback: openOracleFeedback.value,
 		openOracleForm: openOracleForm.value,
 		openOracleSectionState,
-		resetOpenOracleCreateForm: () => {
-			openOracleCreateForm.value = getDefaultOpenOracleCreateFormState()
-			openOracleCreateFieldErrors.value = {}
-		},
 		setOpenOracleCreateForm,
 		setOpenOracleForm,
 		settleReport,

@@ -1,10 +1,8 @@
-import { catalogMetrics } from './catalog-metrics.ts'
 import { controlReconnectTimers } from './reconnect-test-clock.ts'
 import { parseSecurityPoolPolicy, serializeSecurityPoolPolicy } from '../../src/config/security-pool-policy.ts'
 import { decodeSnapshot, type MarketSourceRow } from '../../src/dashboard/api-validation.ts'
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { Browser } from 'happy-dom'
-import type { PoolCatalogPage } from '../../src/monitoring/pool-catalog.ts'
 import { startDashboardServer } from '../../src/dashboard/dashboard-server.ts'
 import example from '../../config/operator.example.json'
 
@@ -214,12 +212,7 @@ async function dashboard(initialConfiguration = mainnetConfiguration(), initialS
 		window.clearTimeout(timeout)
 		return timeout
 	}
-	let catalogOverride: PoolCatalogPage | undefined
-	let catalogRevision = 0
-	let catalogFailure = false
 	let selectionFailure = false
-	const catalogRequests: string[] = []
-	const catalogSearches: (string | null)[] = []
 	const marketConfigurationRequests: unknown[] = []
 	let snapshot = initialState
 	let stateResponseOverride: unknown
@@ -263,54 +256,6 @@ async function dashboard(initialConfiguration = mainnetConfiguration(), initialS
 		const inputUrl = typeof input === 'string' || input instanceof window.URL ? input.toString() : Reflect.get(input, 'url')
 		if (typeof inputUrl !== 'string') throw new Error('Unexpected request URL')
 		const url = new URL(inputUrl, server.url)
-		if (url.pathname === '/api/pool-catalog') {
-			if (catalogFailure) return new window.Response('{}', { status: 503 })
-			if (catalogOverride !== undefined) {
-				catalogRequests.push(url.searchParams.get('page') ?? '0')
-				catalogSearches.push(url.searchParams.get('address'))
-				return new window.Response(JSON.stringify(catalogOverride))
-			}
-			if (url.searchParams.get('scope') === 'monitored') {
-				const address = url.searchParams.get('address')
-				const pools = snapshot.pools
-					.filter(pool => address === null || pool.address.toLowerCase() === address.toLowerCase())
-					.map(pool => ({ ...pool, parent: '0x0000000000000000000000000000000000000000', universeId: '7', metrics: catalogMetrics(pool.systemState, pool.address, pool.totalPoolHeldRep, pool.knownVaultCount) }))
-				const page = Number(url.searchParams.get('page'))
-				return new window.Response(JSON.stringify({ chainId: currentConfiguration.network?.chainId, snapshotTimestamp: '1789560000', page, pageCount: String(Math.ceil(pools.length / 12)), total: String(pools.length), pools: pools.slice(page * 12, (page + 1) * 12) }))
-			}
-			catalogRequests.push(url.searchParams.get('page') ?? '0')
-			const address = url.searchParams.get('address')
-			catalogSearches.push(address)
-			const found = address === null || /^0xa{40}$/i.test(address)
-			return new window.Response(
-				JSON.stringify(
-					catalogFailure
-						? { error: 'RPC failed' }
-						: {
-								chainId: currentConfiguration.network?.chainId,
-								page: Number(url.searchParams.get('page')),
-								pageCount: address === null ? '2' : String(Number(found)),
-								total: address === null ? String(13 + catalogRevision) : String(Number(found)),
-								snapshotTimestamp: String(1789560000 + catalogRevision * 60),
-								pools: found
-									? [
-											{
-												address: address ?? '0x2222222222222222222222222222222222222222',
-												parent: '0x0000000000000000000000000000000000000000',
-												questionId: String(42 + catalogRevision),
-												universeId: '7',
-												multiplierBps: '12500',
-												metrics: catalogMetrics('0', '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', String(2 + catalogRevision), (BigInt(3 + catalogRevision) * 10n ** 18n).toString()),
-												deploymentDate: '1789560000',
-												questionDates: { startTime: '1789473600', endTime: '1792065600' },
-											},
-										]
-									: [],
-							},
-				),
-				{ status: catalogFailure ? 503 : 200 },
-			)
-		}
 		if (url.pathname === '/api/supported-security-pool') {
 			supportedPoolRequests.push(JSON.parse(String(init?.body)))
 			if (releaseSelectedPoolRequest !== undefined) await new Promise<void>(resolve => (releaseSelectedPoolRequest = resolve))
@@ -479,18 +424,7 @@ async function dashboard(initialConfiguration = mainnetConfiguration(), initialS
 			link.click()
 			await page.waitUntilComplete()
 		},
-		setCatalog: (catalog: PoolCatalogPage) => {
-			catalogOverride = catalog
-		},
-		advanceCatalog: () => {
-			catalogRevision += 1
-		},
-		catalogRequests,
-		catalogSearches,
 		marketConfigurationRequests,
-		setCatalogFailure: (failed: boolean) => {
-			catalogFailure = failed
-		},
 		setSelectionFailure: (failed: boolean) => {
 			selectionFailure = failed
 		},

@@ -152,18 +152,12 @@ for (const page of manifest.pages) {
 		}
 		node = walker.nextNode()
 	}
-	for (const [index, chunk] of searchChunks.entries())
+	for (const chunk of searchChunks)
 		searchIndex.push({
 			fragment: chunk.fragment,
 			heading: chunk.heading,
-			keywords: index === 0 ? page.keywords : [],
 			path: page.path,
-			sectionTitle: section.title,
-			summary: page.summary,
 			text: chunk.text.join(' '),
-			title: page.title,
-			topic: page.topic,
-			weight: index === 0 ? 1 : 0,
 		})
 	pageWindow.close()
 }

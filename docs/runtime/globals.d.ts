@@ -9,6 +9,7 @@ interface StatoblastDocumentationPage {
 	topic: string
 	title: string
 	summary: string
+	keywords: string[]
 }
 
 interface StatoblastDocumentationData {
@@ -19,14 +20,8 @@ interface StatoblastDocumentationData {
 interface StatoblastDocumentationSearchEntry {
 	fragment: string
 	heading: string
-	keywords: string[]
 	path: string
-	sectionTitle: string
-	summary: string
 	text: string
-	title: string
-	topic: string
-	weight: number
 }
 
 interface Window {
