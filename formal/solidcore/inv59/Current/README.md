@@ -1,0 +1,78 @@
+# INV-59 payment correspondence at the Services cleanup
+
+Solidity baseline `7acfd24847a796624553b8336e36a6fd0e6eba8c`. The Services changes entered at `a6fa932901`. The replay checks that subsequent trading changes lie outside the compiler-resolved imports of the Statoblast contracts.
+
+Services has one writer to `pendingBurnCash`. Public `flushBurn(uint248)`
+clears its decoded key before testing the saved amount. The mapping has no
+initializer, and the fresh Services constructor only sets the pool authority.
+The compiled source has no `_burn` member. The distinct Capital scalar keeps
+its allocator credit in `_creditEarnings` and its clear in `flushBurn()`.
+
+The private Services `_send` has exactly two resolved references.
+`withdrawCapitalCash()` requires a positive caller-keyed assignment before
+clearing it and pulling Settlement funding. `flushBurn(uint248)` returns
+for a zero saved amount before pulling funding. In both paths the amount
+sent is the same saved word used by the guard. The replay checks both
+complete bodies and the forwarding helper. It also checks the assignment,
+ledger marker, distinct ledger burn, and aggregate Settlement queue writers.
+In-memory Solidity regressions remove each nonzero guard, replace the
+zero clear with a positive write, and add an unguarded helper caller.
+Each must fail its corresponding typed check.
+
+`OpeningHistory` starts at projected Services construction. Construction
+zeros this instance's burn mapping in logical storage. Committed clears
+write zero to their decoded slot. Framed writes change slots outside this
+mapping, combined effects run in order, and a reverted attempt restores
+its input storage. `projected_history` derives the queue history by
+induction over these operations. `positive_opening_impossible` rules out a
+positive burn word at any key in such a history.
+
+`installed_history` applies the result to the installation's Services
+address and the exact opening storage at the payment checkpoint.
+`public_services_flush` preserves that opening projection and emits an empty
+transfer trace for every decoded universe key, including any key that has
+never been touched. It needs no Capital registry entry at that key.
+
+`capital_flush_retry` applies to a positive scalar on an installed
+Capital ledger. It derives the ordered funding trace and the terminal
+ledger-to-burn payment. If funding succeeds and that terminal leg fails,
+the modeled attempt has no result and commit restores the opening queues,
+balances and empty trace. An eligible retry at a fresh checkpoint with the
+restored queues and successful checked WETH sends commits the same trace once. It clears
+the ledger scalar, leaves every Services burn key at zero, and establishes the
+balance equation at every account.
+
+The source-to-model interpretation uses Solidity zero-initialized storage,
+ordinary call and delegatecall contexts, and transaction rollback. Applying
+it to execution requires a projected storage history ending at the observed
+payment checkpoint and the installation and runtime evidence specified by
+InstalledPayments and Installation. The replay checks the source basis of
+the projection. Chain history and runtime attestation are external inputs.
+
+## Binder scope and replay
+
+| Historical binder | Current coverage |
+| --- | --- |
+| Base, Payout, ServiceWrites | The old unreachable private credit and redundant helper guard belong to the historical source snapshots. The current runner checks the new Services bodies, references and writer census, and imports the pinned accounting and payout logic. |
+| Collection | Its declaration fingerprints and resolved credit consumers still match the current AST. The removed helper was outside its collection projection. |
+| CanonicalDelivery, EntryReads, Installation | Installation edges, decoded entry fields and configured WETH checks are exercised on the current compiler inputs. The pinned Lean modules supply the executed payment model. |
+| InstalledPayments | The pinned payment theorems and fixtures compose with the new history and capital retry theorems. The older positive Services fixture represents a hypothetical seed outside canonical history. |
+| ClaimSettlement | The current AST is checked against its checkpoint, tree and owner-settlement bindings. The cleanup leaves those checked bodies and the claim delivery projection intact. Its separate Lean closure remains historical. |
+
+The old runners inherit the historical compiler input pin and should be
+used at their documented baselines. This replay checks the full Services
+delta against the base proof and checks that the only other Solidity
+changes in the compared snapshots are the three EscalationGame files
+outside the modeled bodies. Imported Lean and binder sources are pinned
+at the merge revision. The compiler input audit covers the Solidity inputs
+and their loader. A separate byte comparison checks the complete INV-59
+catalogue entry against the merge revision and accepts edits to other entries.
+
+```sh
+python3 -B formal/solidcore/inv59/Current/replay.py \
+  --lean /path/to/lean --solc /path/to/solc-0.8.35
+```
+
+The catalogue check uses Chromium on PATH or the executable selected by `CHROMIUM`.
+The runner uses Lean 4.28.0 and the pinned Linux x86-64 native solc 0.8.35.
+It checks exact axiom reports across the focused Lean closure.
