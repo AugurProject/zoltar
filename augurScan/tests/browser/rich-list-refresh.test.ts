@@ -54,14 +54,18 @@ browserTest('retry after a snapshot conflict gets a fresh ranking before appendi
 	})
 })
 
-browserTest('keeps the full wrapped balance on the ranking and labels the capped profile breakdown', async () => {
-	const query = '?demo=1&chainId=1&wrapperLimitDemo=1'
-	await withBrowserPage(`${origin}/addresses${query}`, desktopViewport, async session => {
+const wrappedTokenQuery = '?demo=1&chainId=1&wrapperLimitDemo=1'
+
+browserTest('keeps the full wrapped balance on the ranking', async () => {
+	await withBrowserPage(`${origin}/addresses${wrappedTokenQuery}`, desktopViewport, async session => {
 		await session.waitFor("document.querySelector('.rich-wallet')?.textContent.includes('101 WETH')")
 		expect(await session.evaluate("document.querySelector('.rich-wallet').textContent")).not.toContain('first 100')
 	})
+})
+
+browserTest('labels the capped profile wrapped-token breakdown', async () => {
 	const owner = `0x${(2n * 0x123456789abcdefn).toString(16).padStart(40, '0')}`
-	await withBrowserPage(`${origin}/address/${owner}${query}`, desktopViewport, async session => {
+	await withBrowserPage(`${origin}/address/${owner}${wrappedTokenQuery}`, desktopViewport, async session => {
 		await session.waitFor("document.body?.textContent.includes('Showing the first 100 sampled wrapped native tokens.')")
 		expect(await session.evaluate("Array.from(document.querySelectorAll('.address-balance-grid strong')).filter(node => node.textContent === '1 WETH').length")).toBe(100)
 	})
