@@ -1557,7 +1557,7 @@ test('the resume readiness check follows each poll, names a queued signer, survi
 	// A refusal from the bot is not a lost connection: the check closes, the notice explains, and Settings stay editable.
 	failures.paused = new Error('Recover the pending executor deployment before resuming execution')
 	element(window, 'confirm-resume', window.HTMLButtonElement).click()
-	for (let attempt = 0; attempt < 100 && element(window, 'notice-title', window.HTMLElement).textContent !== 'Unable to change bot state'; attempt++) await Bun.sleep(10)
+	for (let attempt = 0; attempt < 100 && element(window, 'pause-button', window.HTMLButtonElement).disabled; attempt++) await Bun.sleep(10)
 	expect(requests.paused).toEqual([false])
 	expect(element(window, 'notice-title', window.HTMLElement).textContent).toBe('Unable to change bot state')
 	expect(dialog.hasAttribute('open')).toBe(false)
