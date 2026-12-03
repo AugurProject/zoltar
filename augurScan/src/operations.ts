@@ -180,7 +180,7 @@ export type SwapAnalyticsInput = {
 	readonly yesForNo: boolean
 	readonly amountIn: string
 	readonly amountOut: string
-	readonly feeAmount: string
+	readonly feeBps: string
 	readonly resultingYesReserve: string
 	readonly resultingNoReserve: string
 }
@@ -188,7 +188,9 @@ export type SwapAnalyticsInput = {
 export const swapAnalytics = (input: SwapAnalyticsInput) => {
 	const amountIn = positiveInteger(input.amountIn, 'amountIn')
 	const amountOut = positiveInteger(input.amountOut, 'amountOut')
-	const feeAmount = positiveInteger(input.feeAmount, 'feeAmount')
+	const feeBps = positiveInteger(input.feeBps, 'feeBps')
+	if (feeBps >= BPS_DENOMINATOR) throw new Error('Swap fee rate is out of range')
+	const feeNumerator = amountIn * feeBps
 	const resultingYesReserve = positiveInteger(input.resultingYesReserve, 'resultingYesReserve')
 	const resultingNoReserve = positiveInteger(input.resultingNoReserve, 'resultingNoReserve')
 	const resultingReserveIn = input.yesForNo ? resultingYesReserve : resultingNoReserve
@@ -196,9 +198,8 @@ export const swapAnalytics = (input: SwapAnalyticsInput) => {
 	if (resultingReserveIn < amountIn) throw new Error('Swap resulting input reserve is smaller than amountIn')
 	const reserveInBefore = resultingReserveIn - amountIn
 	const reserveOutBefore = resultingReserveOut + amountOut
-	if (feeAmount > amountIn) throw new Error('Swap fee is larger than amountIn')
-	const impactDenominator = reserveOutBefore * (amountIn - feeAmount)
-	const impactNumerator = impactDenominator > amountOut * reserveInBefore ? impactDenominator - amountOut * reserveInBefore : 0n
+	const impactDenominator = reserveOutBefore * amountIn * (BPS_DENOMINATOR - feeBps)
+	const impactNumerator = impactDenominator > amountOut * reserveInBefore * BPS_DENOMINATOR ? impactDenominator - amountOut * reserveInBefore * BPS_DENOMINATOR : 0n
 	const [reducedImpactNumerator, reducedImpactDenominator] = reduced(impactNumerator, impactDenominator)
 	return {
 		direction: input.yesForNo ? ('YES to NO' as const) : ('NO to YES' as const),
@@ -206,7 +207,9 @@ export const swapAnalytics = (input: SwapAnalyticsInput) => {
 		quoteAsset: input.yesForNo ? ('NO' as const) : ('YES' as const),
 		amountIn: amountIn.toString(),
 		amountOut: amountOut.toString(),
-		feeAmount: feeAmount.toString(),
+		feeNumerator: feeNumerator.toString(),
+		feeDenominator: BPS_DENOMINATOR.toString(),
+		feeBps: feeBps.toString(),
 		reserveInBefore: reserveInBefore.toString(),
 		reserveOutBefore: reserveOutBefore.toString(),
 		spotPriceBefore: { numerator: reserveOutBefore.toString(), denominator: reserveInBefore.toString() },

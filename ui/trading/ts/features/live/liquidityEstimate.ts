@@ -1,10 +1,11 @@
+import { formatCurrencyInputBalance } from '@zoltar/ui-core-shared/lib/formatters.js'
 import { estimateBudgetMint } from '../../protocol/minting.js'
 import { attoSharesToCollateralAttoEth, collateralAttoEthToAttoShares } from '../../lib/shareValue.js'
 import type { LiquidityOperation, LiveMarket } from '../../protocol/live.js'
 
+import { MINIMUM_LIQUIDITY } from '@zoltar/trading-shared/trading/math'
+export { MINIMUM_LIQUIDITY }
 const BPS = 10_000n
-/** Mirrors TwoWayConstantProductPair.MINIMUM_LIQUIDITY, the LP locked forever by the first deposit. */
-export const MINIMUM_LIQUIDITY = 1_000n
 
 type PoolState = Pick<LiveMarket, 'mintFees' | 'yesReserve' | 'noReserve' | 'lpTotalSupply' | 'settlementCollateralAttoEth' | 'shareTokenSupplyAttoShares' | 'requiresMintQuote' | 'mintQuote' | 'mintQuoteError'>
 
@@ -70,4 +71,14 @@ export function outcomeSharesValueAttoEth(market: PoolState, yes: bigint, no: bi
 	if (market.yesReserve + market.noReserve === 0n) return undefined
 	const weighted = yes * market.noReserve + no * market.yesReserve
 	return attoSharesToCollateralAttoEth(weighted / (market.yesReserve + market.noReserve), market)
+}
+
+/** Show tiny positive locks without presenting a rounded percentage as the actual fraction. */
+export function formatInitialLockPercent(initialSupply: bigint) {
+	if (initialSupply <= MINIMUM_LIQUIDITY) throw new Error('Initial supply must exceed the permanent LP lock')
+	const numerator = MINIMUM_LIQUIDITY * 100n * 1_000_000n
+	const shown = numerator / initialSupply
+	if (shown === 0n) return '<0.000001%'
+	const prefix = numerator % initialSupply === 0n ? '' : '≈ '
+	return `${prefix}${formatCurrencyInputBalance(shown, 6)}%`
 }

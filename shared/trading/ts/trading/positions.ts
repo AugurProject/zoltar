@@ -8,7 +8,8 @@ export type EnterPositionQuote = Readonly<{
 	completeSetShares: bigint
 	additionalLongShares: bigint
 	totalLongShares: bigint
-	feeAmount: bigint
+	feeNumerator: bigint
+	feeDenominator: bigint
 	conditionalYesBpsBefore: bigint
 	conditionalYesBpsAfter: bigint
 }>
@@ -26,7 +27,8 @@ export function quoteEnterPosition(longOutcome: 'YES' | 'NO', completeSetShares:
 		completeSetShares,
 		additionalLongShares: swap.amountOut,
 		totalLongShares: completeSetShares + swap.amountOut,
-		feeAmount: swap.feeAmount,
+		feeNumerator: swap.feeNumerator,
+		feeDenominator: swap.feeDenominator,
 		conditionalYesBpsBefore: conditionalYesBps(yesReserve, noReserve),
 		conditionalYesBpsAfter: conditionalYesBps(yesAfter, noAfter),
 	}
@@ -38,7 +40,8 @@ export type ExitPositionQuote = Readonly<{
 	longSharesSwapped: bigint
 	totalLongShares: bigint
 	invalidRequired: bigint
-	feeAmount: bigint
+	feeNumerator: bigint
+	feeDenominator: bigint
 	conditionalYesBpsBefore: bigint
 	conditionalYesBpsAfter: bigint
 }>
@@ -54,7 +57,8 @@ export function quoteExitPosition(longOutcome: 'YES' | 'NO', completeSetShares: 
 		longSharesSwapped: swap.amountIn,
 		totalLongShares: completeSetShares + swap.amountIn,
 		invalidRequired: completeSetShares,
-		feeAmount: swap.feeAmount,
+		feeNumerator: swap.feeNumerator,
+		feeDenominator: swap.feeDenominator,
 		conditionalYesBpsBefore: conditionalYesBps(yesReserve, noReserve),
 		conditionalYesBpsAfter: conditionalYesBps(yesAfter, noAfter),
 	}

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { sharePositionSummary, tradingActivitySummary, tradingActivityTitle, tradingPnlHoldings, tradingPnlSummary } from '../../browser/trading-panels.ts'
+import { nominalFeeSummary, sharePositionSummary, tradingActivitySummary, tradingActivityTitle, tradingPnlHoldings, tradingPnlSummary } from '../../browser/trading-panels.ts'
 
 test('labels trading activity by kind, side, and ETH direction', () => {
 	const enter = { collateral: { symbol: 'ETH', decimals: 18 }, kind: 'enter', side: 'YES', shares: '16000000000000000000', eth_in_atto_eth: '10000000000000000000', eth_out_atto_eth: '0', timestamp_seconds: '1767225600' }
@@ -54,4 +54,10 @@ test('shows the collateral delivered by the router', () => {
 	expect(tradingActivitySummary({ ...receipt, eth_out_atto_eth: '0' }, 'ETH')).toBe('1 YES shares · No ETH moved')
 	expect(tradingActivitySummary({ ...receipt, eth_out_atto_eth: '2000000000000000000' }, 'ETH')).toBe('1 YES shares · 2 ETH received')
 	expect(tradingActivitySummary({ ...receipt, native_collateral: false, kind: 'settlement', side: null, eth_out_atto_eth: '2000000000000000000' }, 'ETH')).toBe('1 winning shares · 2 WETH received')
+})
+
+test('fee windows preserve fractional input shares and their outcome denomination', () => {
+	const summary = { yes_fee_numerator_24h: '30', no_fee_numerator_24h: '70', yes_fee_numerator_7d: '101', no_fee_numerator_7d: '203' }
+	expect(nominalFeeSummary(summary, '24h', 0)).toBe('0.003 YES / 0.007 NO nominal fees')
+	expect(nominalFeeSummary(summary, '7d', 2)).toBe('0.000101 YES / 0.000203 NO nominal fees')
 })

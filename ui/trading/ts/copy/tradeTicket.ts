@@ -23,6 +23,7 @@ export const averagePrice = 'Average price'
 export const invalidInsurance = 'Invalid insurance'
 export const invalidUsed = 'Invalid used'
 export const tradingFee = 'Trading fee'
+export const nominalLpFee = 'Nominal LP fee'
 export const completeSets = 'Complete sets'
 export const moreDetails = 'Trade details'
 export const invalidInsuranceNote = 'Buying mints complete sets; you keep their Invalid shares. Selling for collateral later uses 1 per set.'
@@ -87,9 +88,6 @@ export function formatHoldingAfter(outcome: 'YES' | 'NO') {
 }
 
 /** The trading fee as its rate and its ETH value, which arrives already marked as approximate or as an upper bound. */
-export function formatTradingFeeValue(rate: string, ethAmount: string, symbol = 'ETH') {
-	return `${rate} · ${ethAmount} ${symbol}`
-}
 
 export function swapped(outcome: 'YES' | 'NO') {
 	return `${outcomeLabel(outcome)} swapped in the trading pool`

@@ -61,3 +61,15 @@ export const minimumDeposit = 'Minimum Yes / No deposit'
 
 export const maximumDeposit = 'Maximum deposit'
 export const mintingCapacityExceeded = 'This question cannot mint enough complete sets for this deposit.'
+
+export const lockLimitExceeded = 'Accept this permanent LP lock or increase the seed.'
+export const lockLimitWarning = 'This seed permanently locks more than 1% of the initial LP supply.'
+export const acceptInitialLock = (percent: string) => `Accept ${percent} permanent LP lock`
+export const permanentlyLocked = 'Permanently locked LP supply'
+export const minimumCompleteSets = 'Complete sets for at most 1% locked'
+export const totalInitialLp = 'Total initial LP'
+
+export const totalPurchaseFee = 'Purchase fee'
+export const totalSpend = 'Estimated collateral spent'
+
+export const purchaseFeeRateBasis = (rate: string, hasFee: boolean) => `${hasFee && rate === '0%' ? '<0.01%' : rate} of the pre-fee amount`
