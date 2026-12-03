@@ -1897,7 +1897,7 @@
 						<summary><code>INV-17</code><span class="invariant-title">One resolution fee</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">A question pays one resolution fee when reporting first schedules it: the configured resolution-fee period of the annual fee on its principal, capped by its budget above the backing floor. Later schedules, ties and forks never charge it again, and a descendant inherits that it was charged. The fee vests over the resolution-fee period whatever the resolution time, and the holding-fee stream keeps it in reserve.</div>
+							<div class="invariant-property">A question pays one resolution fee when reporting first schedules it with a positive fee: the configured resolution-fee period of the annual fee on its principal, capped by its budget above the backing floor. Later schedules, ties and forks never charge it again, and a descendant inherits that it was charged. A schedule that requests no fee leaves the question uncharged. In a book in runoff, the first positive request marks the question charged without debiting collateral. The whole raw collateral that the charge moves to fee escrow vests over the resolution-fee period whatever the resolution time, and the holding-fee stream keeps it in reserve. A fraction of a raw unit stays in the book’s shared fee carry, and the next collection that releases it pays it as holding-fee income.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1910,7 +1910,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolResolutionEconomics.test.ts"><code>securityPoolResolutionEconomics.test.ts</code></a> and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolFeePeriods.test.ts"><code>securityPoolFeePeriods.test.ts</code></a>
+										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolResolutionEconomics.test.ts"><code>securityPoolResolutionEconomics.test.ts</code></a
+										>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolFeePeriods.test.ts"><code>securityPoolFeePeriods.test.ts</code></a> and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>

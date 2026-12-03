@@ -272,6 +272,23 @@ describe('Statoblast: central internal settlement units', () => {
 		expect((await book(2n))[2]).toBe(0n)
 	})
 
+	test('INV-17 the resolution charge escrows only whole raw cash and a later holding charge releases its fractional carry (#1872)', async () => {
+		const shares = 10n ** 18n
+		const half = 500_000_000n
+		await mint(1n, 1n, shares)
+		await mint(1n, 2n, shares)
+		const start = Number((await book(1n))[3])
+		// Half a raw unit above a tenth of question 1's weight; the book prices one unit at one scaled unit.
+		await scheduleWithFee(1n, 1n, 0, (shares * 1_000_000_000n) / 10n + half)
+		expect((await question(1n, 1n))[0]).toMatchObject({ resolutionFeeCharged: true })
+		expect((await book(1n)).slice(0, 3)).toEqual([2n * shares - shares / 10n, 2n * shares - shares / 10n, shares / 10n])
+		// Another question's holding stream earns the other half a raw unit, and that collection escrows the whole unit.
+		const nativeTime = Number(await client.readContract({ ...target(), functionName: 'feeTimestamp', args: [1n] }))
+		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [1n, 2n, half, nativeTime + 100, start] }))
+		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'checkpointFees', args: [1n, start + 1] }))
+		expect((await book(1n))[2]).toBe(shares / 10n + 1n)
+	})
+
 	test('a child inherits a charged question and charges only questions its parent never charged, after an inherited deadline too', async () => {
 		const shares = 10n ** 18n
 		await mint(1n, 1n, shares)
