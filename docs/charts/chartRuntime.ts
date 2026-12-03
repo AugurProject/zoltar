@@ -3,22 +3,11 @@ import { computeCanonicalEscalationBindingCapital, computeCanonicalEscalationDea
 import { ESCALATION_ACTIVATION_DELAY_DAYS, ESCALATION_TIME_LENGTH_DAYS, quantitativeChartAxisLabels, quantitativeChartIds } from './chartModels'
 import { centeredDiagramScrollLeft, type DiagramAttributeState, type DiagramBackgroundState, enforceDiagramBackground, expandDiagramAttributes, hasDiagramOverflow, isolateDiagramBackground, resolveChartEnvelopeWidth, restoreDiagramAttributes, restoreDiagramBackground, updateDiagramControl } from './diagramControl'
 import { fitArrowEndpointOutsideRectangles, layerDiagramRectangles } from './diagramGeometry'
-import chartSpecsSource from 'virtual:diagram-layouts'
+import { quantitativeChartMetadata } from './chartMetadata'
+import type { ChartMetadata, DiagramPlotRectangle, DiagramPlotSpec } from './diagramTypes'
+import diagramSpecs from 'virtual:diagram-layouts'
 
-type ChartNode = {
-	attributes?: Record<string, string>
-	children?: ChartNode[]
-	tag?: string
-	text?: string
-}
-
-type ChartSpec = {
-	ariaDescription: string
-	ariaLabel: string
-	height: number
-	nodes: ChartNode[]
-	width: number
-}
+type ChartSpec = ChartMetadata | DiagramPlotSpec
 
 function attoRepToNumber(value: bigint) {
 	const sign = value < 0n ? '-' : ''
@@ -28,331 +17,29 @@ function attoRepToNumber(value: bigint) {
 	return Number.parseFloat(`${sign}${integer.toString()}.${fractional}`)
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function parseChartNode(value: unknown): ChartNode {
-	if (!isRecord(value)) {
-		throw new Error('Plot diagram node must be an object')
-	}
-	const text = value['text']
-	if (typeof text === 'string') {
-		return { text }
-	}
-	const tag = value['tag']
-	if (typeof tag !== 'string' || tag.length === 0) {
-		throw new Error('Plot diagram node is missing a tag')
-	}
-	const rawAttributes = value['attributes']
-	const attributes: Record<string, string> = {}
-	if (rawAttributes !== undefined) {
-		if (!isRecord(rawAttributes)) {
-			throw new Error(`Plot diagram ${tag} attributes must be an object`)
-		}
-		for (const [name, attributeValue] of Object.entries(rawAttributes)) {
-			if (typeof attributeValue !== 'string') {
-				throw new Error(`Plot diagram ${tag} attribute ${name} must be a string`)
-			}
-			attributes[name] = attributeValue
-		}
-	}
-	const rawChildren = value['children']
-	let children: ChartNode[] = []
-	if (rawChildren !== undefined) {
-		if (!Array.isArray(rawChildren)) {
-			throw new Error(`Plot diagram ${tag} children must be an array`)
-		}
-		children = rawChildren.map(parseChartNode)
-	}
-	return {
-		...(Object.keys(attributes).length === 0 ? {} : { attributes }),
-		...(children.length === 0 ? {} : { children }),
-		tag,
-	}
-}
-
-function parseChartSpec(value: unknown, chartId: string): ChartSpec {
-	if (!isRecord(value)) {
-		throw new Error(`Plot chart ${chartId} specification must be an object`)
-	}
-	const { ariaDescription, ariaLabel, height, nodes, width } = value
-	if (typeof ariaDescription !== 'string' || typeof ariaLabel !== 'string') {
-		throw new Error(`Plot chart ${chartId} needs accessible text`)
-	}
-	if (typeof width !== 'number' || typeof height !== 'number' || width <= 0 || height <= 0) {
-		throw new Error(`Plot chart ${chartId} needs positive dimensions`)
-	}
-	if (!Array.isArray(nodes)) {
-		throw new Error(`Plot chart ${chartId} nodes must be an array`)
-	}
-	return { ariaDescription, ariaLabel, height, nodes: nodes.map(parseChartNode), width }
-}
-
-if (!isRecord(chartSpecsSource)) {
-	throw new Error('Plot diagram specifications must be an object')
-}
-const specs = Object.fromEntries(Object.entries(chartSpecsSource).map(([chartId, value]) => [chartId, parseChartSpec(value, chartId)]))
+const specs: Partial<Record<string, ChartSpec>> = { ...diagramSpecs, ...quantitativeChartMetadata }
 const quantitativeChartIdSet = new Set<string>(quantitativeChartIds)
 
-type DiagramRect = {
-	attributes: Record<string, string>
-	className: string | undefined
-	height: number
-	rx: number
-	width: number
-	x: number
-	y: number
-}
-
-type DiagramText = {
-	attributes: Record<string, string>
-	className: string | undefined
-	fontSize: number
-	fontWeight: number
-	text: string
-	textAnchor: 'end' | 'middle' | 'start'
-	x: number
-	y: number
-}
-
-type DiagramLine = {
-	attributes: Record<string, string>
-	className: string | undefined
-	hasArrow: boolean
-	points: { x: number; y: number }[]
-	stroke: string
-	strokeDasharray: string | undefined
-	strokeWidth: number
-}
-
-type DiagramDot = {
-	className: string | undefined
-	fill: string
-	r: number
-	x: number
-	y: number
-}
-
-function numericAttribute(attributes: Record<string, string>, name: string, fallback = 0): number {
-	const value = Number(attributes[name])
-	return Number.isFinite(value) ? value : fallback
-}
-
-function textContent(node: ChartNode): string {
-	if (node.text !== undefined) return node.text
-	return (node.children ?? []).map(textContent).join('')
-}
-
-function textStyle(className: string | undefined): { fontSize: number; fontWeight: number } {
-	if (className === 'svg-label') return { fontSize: 17, fontWeight: 800 }
-	if (className === 'elk-edge-label') return { fontSize: 11, fontWeight: 700 }
-	if (className === 'elk-panel-description') return { fontSize: 11, fontWeight: 500 }
-	if (className === 'svg-micro') return { fontSize: 11, fontWeight: 650 }
-	return { fontSize: 13, fontWeight: className === 'svg-small' ? 650 : 500 }
-}
-
-function textAnchor(attributes: Record<string, string>): DiagramText['textAnchor'] {
-	if (attributes['text-anchor'] === 'end') return 'end'
-	if (attributes['text-anchor'] === 'middle') return 'middle'
-	return 'start'
-}
-
-function parsePathPoints(source: string): { x: number; y: number }[] {
-	const tokens = source.match(/[MLHVCZz]|-?(?:\d+\.?\d*|\.\d+)/g) ?? []
-	const points: { x: number; y: number }[] = []
-	let command = ''
-	let index = 0
-	let x = 0
-	let y = 0
-	while (index < tokens.length) {
-		const token = tokens[index]
-		if (token === undefined) break
-		if (/^[MLHVCZz]$/.test(token)) {
-			command = token
-			index += 1
-			if (command === 'Z' || command === 'z') continue
-		}
-		if (command === 'M' || command === 'L') {
-			x = Number(tokens[index])
-			y = Number(tokens[index + 1])
-			index += 2
-			points.push({ x, y })
-			command = command === 'M' ? 'L' : command
-			continue
-		}
-		if (command === 'H') {
-			x = Number(tokens[index])
-			index += 1
-			points.push({ x, y })
-			continue
-		}
-		if (command === 'V') {
-			y = Number(tokens[index])
-			index += 1
-			points.push({ x, y })
-			continue
-		}
-		if (command === 'C') {
-			const control1X = Number(tokens[index])
-			const control1Y = Number(tokens[index + 1])
-			const control2X = Number(tokens[index + 2])
-			const control2Y = Number(tokens[index + 3])
-			const endX = Number(tokens[index + 4])
-			const endY = Number(tokens[index + 5])
-			index += 6
-			const startX = x
-			const startY = y
-			for (let step = 1; step <= 16; step++) {
-				const progress = step / 16
-				const remaining = 1 - progress
-				points.push({
-					x: remaining ** 3 * startX + 3 * remaining ** 2 * progress * control1X + 3 * remaining * progress ** 2 * control2X + progress ** 3 * endX,
-					y: remaining ** 3 * startY + 3 * remaining ** 2 * progress * control1Y + 3 * remaining * progress ** 2 * control2Y + progress ** 3 * endY,
-				})
-			}
-			x = endX
-			y = endY
-			continue
-		}
-		throw new Error(`Unsupported Plot diagram path command in ${source}`)
-	}
-	return points
-}
-
-function parsePolylinePoints(source: string): { x: number; y: number }[] {
-	const values = source
-		.trim()
-		.split(/[\s,]+/)
-		.map(Number)
-	const points: { x: number; y: number }[] = []
-	for (let index = 0; index + 1 < values.length; index += 2) {
-		const x = values[index]
-		const y = values[index + 1]
-		if (x !== undefined && y !== undefined && Number.isFinite(x) && Number.isFinite(y)) points.push({ x, y })
-	}
-	return points
-}
-
-function diagramData(spec: ChartSpec): { dots: DiagramDot[]; lines: DiagramLine[]; rectangles: DiagramRect[]; texts: DiagramText[] } {
-	const rectangles: DiagramRect[] = []
-	const texts: DiagramText[] = []
-	const lines: DiagramLine[] = []
-	const dots: DiagramDot[] = []
-	function visit(node: ChartNode, insideDefinitions = false): void {
-		if (node.text !== undefined) return
-		const attributes = node.attributes ?? {}
-		const className = attributes['class']
-		if (node.tag === 'defs') {
-			for (const child of node.children ?? []) visit(child, true)
-			return
-		}
-		if (insideDefinitions) return
-		if (node.tag === 'rect') {
-			rectangles.push({
-				attributes,
-				className,
-				height: numericAttribute(attributes, 'height'),
-				rx: numericAttribute(attributes, 'rx'),
-				width: numericAttribute(attributes, 'width'),
-				x: numericAttribute(attributes, 'x'),
-				y: numericAttribute(attributes, 'y'),
-			})
-		} else if (node.tag === 'text') {
-			const parentX = numericAttribute(attributes, 'x')
-			let lineY = numericAttribute(attributes, 'y')
-			const tspanChildren = (node.children ?? []).filter(child => child.tag === 'tspan')
-			const textNodes = tspanChildren.length > 0 ? tspanChildren : [node]
-			for (const textNode of textNodes) {
-				const textAttributes = textNode === node ? attributes : { ...attributes, ...(textNode.attributes ?? {}) }
-				lineY += numericAttribute(textNode.attributes ?? {}, 'dy')
-				const style = textStyle(textAttributes['class'])
-				texts.push({
-					attributes: textAttributes,
-					className: textAttributes['class'],
-					fontSize: style.fontSize,
-					fontWeight: style.fontWeight,
-					text: textContent(textNode).trim(),
-					textAnchor: textAnchor(textAttributes),
-					x: numericAttribute(textAttributes, 'x', parentX),
-					y: lineY - style.fontSize * 0.34,
-				})
-			}
-		} else if (node.tag === 'path') {
-			lines.push({
-				attributes,
-				className,
-				hasArrow: attributes['marker-end'] !== undefined,
-				points: parsePathPoints(attributes['d'] ?? ''),
-				stroke: attributes['stroke'] ?? 'currentColor',
-				strokeDasharray: attributes['stroke-dasharray'],
-				strokeWidth: numericAttribute(attributes, 'stroke-width', 2.35),
-			})
-		} else if (node.tag === 'line') {
-			lines.push({
-				attributes,
-				className,
-				hasArrow: attributes['marker-end'] !== undefined,
-				points: [
-					{ x: numericAttribute(attributes, 'x1'), y: numericAttribute(attributes, 'y1') },
-					{ x: numericAttribute(attributes, 'x2'), y: numericAttribute(attributes, 'y2') },
-				],
-				stroke: attributes['stroke'] ?? 'currentColor',
-				strokeDasharray: attributes['stroke-dasharray'],
-				strokeWidth: numericAttribute(attributes, 'stroke-width', 2.35),
-			})
-		} else if (node.tag === 'polyline') {
-			lines.push({
-				attributes,
-				className,
-				hasArrow: attributes['marker-end'] !== undefined,
-				points: parsePolylinePoints(attributes['points'] ?? ''),
-				stroke: attributes['stroke'] ?? 'currentColor',
-				strokeDasharray: attributes['stroke-dasharray'],
-				strokeWidth: numericAttribute(attributes, 'stroke-width', 2.35),
-			})
-		} else if (node.tag === 'circle') {
-			dots.push({
-				className,
-				fill: attributes['fill'] ?? 'currentColor',
-				r: numericAttribute(attributes, 'r', 4),
-				x: numericAttribute(attributes, 'cx'),
-				y: numericAttribute(attributes, 'cy'),
-			})
-		}
-		for (const child of node.children ?? []) visit(child, insideDefinitions)
-	}
-	for (const node of spec.nodes) visit(node)
-	return { dots, lines, rectangles, texts }
-}
-
-function copyDataAttributes(element: Element | undefined, attributes: Record<string, string>): void {
-	if (element === undefined) return
-	for (const [name, value] of Object.entries(attributes)) {
-		if (name.startsWith('data-')) element.setAttribute(name, value)
-	}
-}
-
-function markDrivenDiagramChart(spec: ChartSpec): SVGSVGElement {
-	const data = diagramData(spec)
+function markDrivenDiagramChart(data: DiagramPlotSpec): SVGSVGElement {
+	const strokeWidth = 2.2
 	const rectangleLayers = layerDiagramRectangles(data.rectangles)
 	const orderedRectangles = [...rectangleLayers.background, ...rectangleLayers.foreground]
 	const lineMarks = data.lines.map(item =>
-		line(item.hasArrow ? fitArrowEndpointOutsideRectangles(item.points, data.rectangles, Math.max(5, item.strokeWidth * 2)) : item.points, {
-			...(item.className === undefined ? {} : { className: item.className }),
+		line(fitArrowEndpointOutsideRectangles(item.points, data.rectangles, 5), {
+			className: item.className,
 			curve: 'linear',
-			...(item.hasArrow ? { markerEnd: 'arrow' } : {}),
-			stroke: item.stroke,
+			markerEnd: 'arrow',
+			stroke: 'currentColor',
 			...(item.strokeDasharray === undefined ? {} : { strokeDasharray: item.strokeDasharray }),
-			strokeWidth: item.strokeWidth,
+			strokeWidth,
 			x: 'x',
 			y: 'y',
 		}),
 	)
-	const rectangleMarks = (rectangles: DiagramRect[]) =>
+	const rectangleMarks = (rectangles: DiagramPlotRectangle[]) =>
 		rectangles.map(item =>
 			rect([item], {
-				...(item.className === undefined ? {} : { className: item.className }),
+				className: item.className,
 				rx: item.rx,
 				x1: 'x',
 				x2: datum => datum.x + datum.width,
@@ -360,18 +47,9 @@ function markDrivenDiagramChart(spec: ChartSpec): SVGSVGElement {
 				y2: datum => datum.y + datum.height,
 			}),
 		)
-	const dotMarks = data.dots.map(item =>
-		dot([item], {
-			...(item.className === undefined ? {} : { className: item.className }),
-			fill: item.fill,
-			r: item.r,
-			x: 'x',
-			y: 'y',
-		}),
-	)
 	const textMarks = data.texts.map(item =>
 		text([item], {
-			...(item.className === undefined ? {} : { className: item.className }),
+			className: item.className,
 			fontSize: item.fontSize,
 			fontWeight: item.fontWeight,
 			text: 'text',
@@ -381,26 +59,30 @@ function markDrivenDiagramChart(spec: ChartSpec): SVGSVGElement {
 		}),
 	)
 	const chart = plot({
-		ariaDescription: spec.ariaDescription,
-		ariaLabel: spec.ariaLabel,
-		height: spec.height,
+		ariaDescription: data.ariaDescription,
+		ariaLabel: data.ariaLabel,
+		height: data.height,
 		margin: 0,
-		marks: [...rectangleMarks(rectangleLayers.background), ...lineMarks, ...rectangleMarks(rectangleLayers.foreground), ...dotMarks, ...textMarks],
+		marks: [...rectangleMarks(rectangleLayers.background), ...lineMarks, ...rectangleMarks(rectangleLayers.foreground), ...textMarks],
 		style: {
 			background: 'transparent',
 			color: 'currentColor',
 			overflow: 'visible',
 		},
-		width: spec.width,
-		x: { axis: null, domain: [0, spec.width] },
-		y: { axis: null, domain: [spec.height, 0] },
+		width: data.width,
+		x: { axis: null, domain: [0, data.width] },
+		y: { axis: null, domain: [data.height, 0] },
 	}) as SVGSVGElement
 	const rectangleElements = Array.from(chart.querySelectorAll<SVGRectElement>('g[aria-label="rect"] > rect'))
 	const lineElements = Array.from(chart.querySelectorAll<SVGPathElement>('g[aria-label="line"] > path'))
 	const textElements = Array.from(chart.querySelectorAll<SVGTextElement>('g[aria-label="text"] > text'))
-	for (const [index, item] of orderedRectangles.entries()) copyDataAttributes(rectangleElements[index], item.attributes)
-	for (const [index, item] of data.lines.entries()) copyDataAttributes(lineElements[index], item.attributes)
-	for (const [index, item] of data.texts.entries()) copyDataAttributes(textElements[index], item.attributes)
+	for (const [index, item] of orderedRectangles.entries()) {
+		if (item.nodeId !== undefined) rectangleElements[index]?.setAttribute('data-node-id', item.nodeId)
+	}
+	for (const [index, item] of data.lines.entries()) lineElements[index]?.setAttribute('data-edge-id', item.id)
+	for (const [index, item] of data.texts.entries()) {
+		if (item.nodeId !== undefined) textElements[index]?.setAttribute('data-node-id', item.nodeId)
+	}
 	return chart
 }
 
@@ -519,7 +201,12 @@ function createChart(chartId: string, spec: ChartSpec): SVGSVGElement {
 	if (chartId === 'fig-zoltar-fork-threshold-decay') {
 		return forkThresholdDecayChart(spec)
 	}
-	return markDrivenDiagramChart(spec)
+	return markDrivenDiagramChart(requireDiagramSpec(spec, chartId))
+}
+
+function requireDiagramSpec(spec: ChartSpec, chartId: string): DiagramPlotSpec {
+	if (!('rectangles' in spec)) throw new Error(`Plot diagram ${chartId} must define its marks`)
+	return spec
 }
 
 function chartEnvelopeWidth(overflowEnvelope: HTMLElement): number {

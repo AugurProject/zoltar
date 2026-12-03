@@ -8,11 +8,6 @@
 	box-shadow: var(--shadow-raised);
 }
 
-.simulation-banner-header {
-	border-image: linear-gradient(90deg, var(--simulation-border-hover), var(--simulation-border-subtle) 50%, var(--simulation-border-hover)) 1;
-}
-
-.simulation-banner-header .detail,
 .simulation-banner .detail {
 	color: var(--simulation-text-secondary);
 }
@@ -20,21 +15,6 @@
 .simulation-banner .detail[data-message-tone="warning"] {
 	margin-top: var(--space-2);
 	color: var(--simulation-text-warning);
-}
-
-.simulation-banner-warning {
-	margin-top: 0.75rem;
-	border: 1px solid var(--simulation-border);
-	border-radius: var(--radius-overlay);
-	padding: 0.7rem 0.8rem;
-	background: color-mix(in srgb, var(--simulation-accent) 16%, transparent);
-	color: var(--simulation-text);
-	font-size: var(--font-caption);
-	line-height: var(--line-height-body);
-}
-
-.simulation-banner-warning strong {
-	color: var(--simulation-text);
 }
 
 .simulation-banner-list {

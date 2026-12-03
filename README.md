@@ -51,7 +51,7 @@ bun run setup
 
 Important:
 
-- `bun run setup` installs the Bun workspace from the root frozen lockfile once, generates shared contract and vendor inputs once, and builds the UI and test outputs in dependency order.
+- `bun run setup` installs the Bun workspace from the root frozen lockfile once, generates shared contract and vendor inputs once, and builds the UI in dependency order. Use `bun run ui:build:tests` when you need compiled test JavaScript.
 - The root install includes the repository-pinned native Anvil binary on supported platforms. Set `ANVIL_BIN` to another installation only when overriding it intentionally.
 - Standalone commands like `bun run tsc` and `bun run test` assume the root dependencies are already installed.
 
@@ -124,7 +124,7 @@ Each serve command first builds the selected app and its dependencies, then serv
 | Set up a fresh checkout                           | `bun run setup`                                                                                      |
 | Develop one app                                   | `bun run app:serve:<app>` or `bun run app:watch:<app>` (`zoltar`, `statoblast`, `trading`, `openoracle`)          |
 | Regenerate contract bindings and vendor assets    | `bun run generate` (contracts only: `bun run compile-contracts`)                                    |
-| Build every UI app and test bundle                | `bun run ui:build` (production bundles: `bun run ui:build:prod`)                                    |
+| Build every UI app                                | `bun run ui:build` (production bundles: `bun run ui:build:prod`, test bundles: `bun run ui:build:tests`)                                    |
 | Type-check                                        | `bun run tsc`                                                                                        |
 | Find and run focused tests                        | `bun run test:plan`, then run the relevant suggested test commands                                   |
 | Run checks for affected projects                  | `bun run check:affected` (preview with `bun run check:affected -- --dry-run`)                          |

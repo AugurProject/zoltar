@@ -82,6 +82,9 @@ export function selectProjectIdsFromArguments(taskName: ProjectTaskName, args: r
 if (import.meta.main) {
 	const [taskName, ...args] = process.argv.slice(2)
 	if (!projectTaskNames.includes(taskName as ProjectTaskName)) throw new Error(`Task must be one of: ${projectTaskNames.join(', ')}`)
-	const exitCode = await runProjectTaskPlan(createProjectTaskPlan(taskName as ProjectTaskName, selectProjectIdsFromArguments(taskName as ProjectTaskName, args)))
+	const prepared = (taskName === 'vendor' || taskName === 'workers') && args.includes('--artifacts-current')
+	const selection = prepared ? args.filter(argument => argument !== '--artifacts-current') : args
+	const plan = createProjectTaskPlan(taskName as ProjectTaskName, selectProjectIdsFromArguments(taskName as ProjectTaskName, selection))
+	const exitCode = await runProjectTaskPlan(prepared ? plan.map(entry => ({ ...entry, command: [...entry.command, '--artifacts-current'] })) : plan)
 	if (exitCode !== 0) process.exit(exitCode)
 }

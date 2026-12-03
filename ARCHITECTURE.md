@@ -50,5 +50,5 @@ The UI apps are dependency leaves: shared libraries never import apps, and apps 
 ## Generate pipeline
 
 - `bun run generate` compiles the contracts (building the `shared/*` packages first, then writing `solidity/artifacts` and the TypeScript contract bindings in `solidity/ts/types` and the UI packages), vendors browser dependencies into `ui/*/vendor`, and builds the augurScan metadata and browser bundle.
-- `bun run setup` installs dependencies from the root frozen lockfile, runs `generate`, then builds the UI libraries, apps, workers, and test bundles in dependency order.
+- `bun run setup` installs dependencies from the root frozen lockfile, runs `generate`, then builds the UI libraries, apps, and workers in dependency order. Test bundles are built by `bun run ui:build:tests`.
 - Most test, typecheck, and build commands run `ensure-contract-artifacts` first, which rebuilds stale shared packages and contract artifacts from content hashes. Commands ending in `:current` skip their preparation step and use what is already on disk; see [Script families](./README.md#script-families).

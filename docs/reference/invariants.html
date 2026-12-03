@@ -1638,7 +1638,8 @@
 						<summary><code>INV-67</code><span class="invariant-title">No profit from complete-set round trips</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Any sequence of complete-set mints and redemptions by one actor on one settlement book returns at most the raw collateral the actor deposited, provided nothing else happens in between: no other actor’s operation, no fee accrual and no fork (which seals the book). After each step, the actor’s withdrawn collateral plus the redemption value of the attoshares it still holds is at most its deposits. This holds whether the actor holds a question alone or beside other holders, and when it redeems the last units of a book.</div>
+							<div class="invariant-property">Any sequence of complete-set mints and redemptions by one actor on one settlement book, starting when the actor holds no attoshares on that book, returns at most the raw collateral the actor deposited during the sequence, provided nothing else happens in between: no other actor’s operation, no fee accrual and no fork (which seals the book). After each step, the actor’s withdrawn collateral plus the redemption value of the attoshares it still holds is at most its deposits since the sequence began. This holds whether the actor holds a question alone or beside other holders, and when it redeems the last units of a book.</div>
+							<p>A sequence that begins with existing holdings is outside this property: redeeming them can pay collateral deposited before the sequence began.</p>
 							<p>Every rounding in the actor’s own mints and redemptions favours the book. A mint into a question with existing supply rounds minted attoshares down and charges the credited claim units rounded up (<a href="#inv-66"><code>INV-66</code></a>); a mint into a question with no supply mints attoshares one-for-one and rounds its purchased units down (<a href="#inv-05"><code>INV-05</code></a>). A partial redemption rounds burned units down (<a href="#inv-66"><code>INV-66</code></a>) and paid collateral down (<a href="#inv-07"><code>INV-07</code></a>). On a cash-funded book, whole raw units of rounding dust move to fee escrow and the sub-unit carry stays with the book. Only a final redemption that empties the book takes that carry, and within such a sequence the carry is residue of the actor’s own deposits. Mints require a cash-funded book, and the actor’s own mints and redemptions keep it funded, so runoff, where redemption dust stays with the remaining units, cannot begin within the sequence. The excluded events can each leave a rounding residue with every remaining unit, the actor’s included: another actor’s mint or redemption (<a href="#inv-05"><code>INV-05</code></a>, <a href="#inv-07"><code>INV-07</code></a>, <a href="#inv-66"><code>INV-66</code></a>), and a fee checkpoint inside the actor’s own operation, which removes other holders’ fees rounded down. Each such residue is on the order of one scaled cash unit, a billionth of a raw unit. A fork moves holdings to a child book funded at its own rounded requirement. A full purchase transaction also pays the purchase fee, which only lowers the actor’s return.</p>
 							<dl class="invariant-metadata">
 								<div>
@@ -1943,7 +1944,7 @@
 						<summary><code>INV-63</code><span class="invariant-title">Unclaimed auction bids block fork choice</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">An owner’s fork choice cannot be exported while the owner has any unclaimed repair-auction bid, winning or losing. Each submitted bid adds one to the owner’s unclaimed count and each first claim of that bid removes one, so the export can succeed only after every bid the owner placed has been claimed and its winning lots, if any, are in the owner’s own position.</div>
+							<div class="invariant-property">An owner’s fork choice cannot be exported while the owner has any unclaimed repair-auction bid, winning or losing. Each submitted bid adds one to its bidder’s unclaimed count. The first claim of a bid removes one and, for a winning bid, credits its filled lots to the recorded bidder’s position at that moment; repeated claims change nothing. Export requires the owner’s count to be zero, settles the owner’s released REP and accrued fees into the account, and then exports the position the owner holds at that moment. That position can differ from the credited lots, because ordinary position changes such as a takeover may move commitment between the claim and the export.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1956,7 +1957,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalLifecycleDelegate.sol"><code>SecurityPoolCapitalLifecycleDelegate.exportChoice</code></a
+										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalRepairAuctionDelegate.sol"><code>SecurityPoolCapitalRepairAuctionDelegate.materializeBid</code></a
+										>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalLifecycleDelegate.sol"><code>SecurityPoolCapitalLifecycleDelegate.exportChoice</code></a
 										>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a>
 									</dd>
 								</div>
@@ -2369,7 +2371,9 @@
 						<summary><code>INV-48</code><span class="invariant-title">Two-asset report funding</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">With the same price feed exposures, let <code>C</code> be its collateral-side minimum, <code>R</code> the REP-side minimum, <code>P&gt;0</code> the proposed price, and <code>S=10¹⁸</code>. The minimum report collateral <code>a</code> is the smallest integer with both <code>a ≥ C</code> and <code>a × P ≥ R × S</code>. Raising only <code>P</code> cannot increase <code>a</code>. The actual initial REP transfer rounds up separately.</div>
+							<div class="invariant-property">
+								Let <code>collateralMinimum</code> be the price feed’s collateral-side minimum, <code>repMinimum</code> its REP-side minimum, <code>proposedPrice</code> the proposed price, <code>uncertainty</code> the configured target price error, <code>pricePrecision=10¹⁸</code>, and <code>uncertaintyPrecision=10⁷</code>. A quote succeeds only when <code>proposedPrice&gt;0</code>, the rounded liquidation price <code>⌊proposedPrice × uncertaintyPrecision / (uncertaintyPrecision + uncertainty)⌋</code> from <a href="#inv-27"><code>INV-27</code></a> is nonzero, and the REP-side bound <code>⌈repMinimum × pricePrecision / proposedPrice⌉</code> fits in <code>uint256</code>; otherwise the quote reverts. For a successful quote, the minimum report collateral <code>reportCollateral</code> is the smallest integer with both <code>reportCollateral ≥ collateralMinimum</code> and <code>reportCollateral × proposedPrice ≥ repMinimum × pricePrecision</code>. At fixed exposures, raising only <code>proposedPrice</code> cannot increase <code>reportCollateral</code>. The actual initial REP transfer rounds up separately.
+							</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
