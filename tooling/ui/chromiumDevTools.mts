@@ -8,6 +8,11 @@ const DEVTOOLS_COMMAND_TIMEOUT_MILLISECONDS = 15_000
 const DEVTOOLS_INITIALIZATION_TIMEOUT_MILLISECONDS = 60_000
 const BROWSER_TERMINATION_TIMEOUT_MILLISECONDS = 2_000
 
+/** Leave room for one cold browser launch and both cleanup signals outside the journey's budget. */
+export function chromiumTestTimeout(journeyTimeoutMilliseconds = 30_000) {
+	return DEVTOOLS_INITIALIZATION_TIMEOUT_MILLISECONDS + journeyTimeoutMilliseconds + 2 * BROWSER_TERMINATION_TIMEOUT_MILLISECONDS
+}
+
 export type ChromiumViewport = { readonly height: number; readonly width: number }
 type DevToolsTarget = { readonly type: string; readonly webSocketDebuggerUrl: string }
 
