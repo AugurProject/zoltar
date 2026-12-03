@@ -1,0 +1,207 @@
+import Inv31
+
+namespace Inv31.Dispatch
+
+structure Registration where
+  reportId : Nat
+  caller : Address
+  submitted : Batch
+  timestamp : Nat
+  settlementTime : Nat
+
+structure Stored where
+  reportId : Nat
+  sponsor : Address
+  batch : Batch
+
+-- The funding and refund path has reached a committed return.
+noncomputable def register (r : Registration) : Option Stored := by
+  classical
+  exact if r.caller ≠ 0 ∧ admitted r.submitted Source.baseCallback r.timestamp r.settlementTime then
+    some ⟨r.reportId, r.caller, r.submitted⟩
+  else none
+
+theorem registered (r : Registration) (s : Stored) (h : register r = some s) :
+    s = ⟨r.reportId, r.caller, r.submitted⟩ ∧ r.caller ≠ 0 ∧
+    admitted r.submitted Source.baseCallback r.timestamp r.settlementTime := by
+  unfold register at h
+  split at h
+  · exact ⟨(Option.some.inj h).symm, by assumption⟩
+  · contradiction
+
+structure Environment where
+  feed : Address
+  canonicalFeed : Address
+  ledger : Address
+  settler : Address
+  timestamp : Nat
+  entryGas : Nat
+  guardGas : Nat → Nat
+
+def context (s : Stored) (e : Environment) : Context :=
+  ⟨s.reportId, s.sponsor, e.feed, e.canonicalFeed, e.ledger, e.timestamp, e.entryGas, e.guardGas⟩
+
+structure Frame where
+  wrapperSender : Address
+  target : Address
+  selfSender : Address
+  owner : Address
+  payload : List UInt8
+  callGasOperand : Nat
+
+def frame (e : Environment) (sponsor : Address) (op : Operation) : Frame :=
+  ⟨e.feed, e.ledger, e.ledger, sponsor, op.data, op.gasLimit⟩
+
+structure Calls (World : Type) where
+  price : World → Nat
+  -- Includes the wrapper's idle and clear-owner requirements.
+  blocked : World → Bool
+  -- The returned result of the bounded frame, with committed world on success.
+  returned : Frame → World → Option World
+
+def ledger (e : Environment) (calls : Calls World) : Ledger World :=
+  ⟨calls.price, calls.blocked, fun owner op gas world =>
+    calls.returned { frame e owner op with callGasOperand := gas } world⟩
+
+theorem exact_call (s : Stored) (e : Environment) (calls : Calls World)
+    (op : Operation) (w : World) (linked : e.feed = e.canonicalFeed)
+    (clear : calls.blocked w = false) (nonzero : s.sponsor ≠ 0) :
+    wrapper (context s e) e.feed (ledger e calls) op w =
+      calls.returned (frame e s.sponsor op) w :=
+  wrapper_uses_funder (context s e) (ledger e calls) op w linked clear nonzero
+
+-- Between consecutive dispatched slots. All parent-frame work from return
+-- through the next GAS sample is included in spent.
+structure Remaining (e : Environment) (nextIndex : Nat) where
+  afterReturn : Nat
+  spent : Nat
+  balance : afterReturn = spent + e.guardGas nextIndex
+
+theorem adjacent_after_failure (r : Registration) (s : Stored) (e : Environment)
+    (calls : Calls World) (before rest : List Operation) (failed next : Operation)
+    (initial current final : World) (prior events : List Attempt)
+    (registration : register r = some s)
+    (declared : s.batch.operations = before ++ failed :: next :: rest)
+    (linked : e.feed = e.canonicalFeed)
+    (clear : calls.blocked current = false)
+    (prefixRun : run (context s e) s.batch (ledger e calls) before 0 initial = some (prior, current))
+    (candidate : eligible s.batch e.timestamp (calls.price current) failed = true)
+    (firstGas : e.guardGas before.length > gasThreshold failed)
+    (returnedFalse : calls.returned (frame e r.caller failed) current = none)
+    (nextEligible : eligible s.batch e.timestamp (calls.price current) next = true)
+    (remaining : Remaining e (before.length + 1))
+    (completed : complete (context s e) s.batch (ledger e calls) e.settler true initial =
+      some (events, final)) :
+    remaining.afterReturn > remaining.spent + gasThreshold next ∧
+    ∃ event later nextWorld,
+      step (context s e) s.batch (ledger e calls) (before.length + 1) next current =
+        some (event, nextWorld) ∧ event.dispatched = true ∧
+      run (context s e) s.batch (ledger e calls) rest (before.length + 1 + 1) nextWorld =
+        some (later, final) ∧
+      events = prior ++ ⟨r.reportId, r.caller, before.length, true, false⟩ :: event :: later := by
+  obtain ⟨rfl, nonzero, _⟩ := registered r s registration
+  have failure := (exact_call ⟨r.reportId, r.caller, r.submitted⟩ e calls failed current linked clear nonzero).trans returnedFalse
+  obtain ⟨suffix, suffixRun, allEvents⟩ := completed_failure_preserves_prefix_and_runs_suffix
+    _ _ _ _ before (next :: rest) failed _ _ _ _ _ declared completed prefixRun candidate firstGas failure
+  have nextGate : eligible r.submitted (context ⟨r.reportId, r.caller, r.submitted⟩ e).now
+      ((ledger e calls).price current) next = true := nextEligible
+  have nextGas : e.guardGas (before.length + 1) > gasThreshold next := by
+    by_cases h : e.guardGas (before.length + 1) > gasThreshold next
+    · exact h
+    · simp only [run, step, nextGate, if_true] at suffixRun
+      simp [context, h] at suffixRun
+  have remainingGas := remaining.balance
+  refine ⟨by omega, ?_⟩
+  cases hs : step (context ⟨r.reportId, r.caller, r.submitted⟩ e)
+      r.submitted (ledger e calls) (before.length + 1) next current with
+  | none => simp [run, hs] at suffixRun
+  | some pair =>
+    obtain ⟨event, nextWorld⟩ := pair
+    cases ht : run (context ⟨r.reportId, r.caller, r.submitted⟩ e)
+        r.submitted (ledger e calls) rest (before.length + 1 + 1) nextWorld with
+    | none => simp [run, hs, ht] at suffixRun
+    | some outcome =>
+      obtain ⟨later, last⟩ := outcome
+      obtain ⟨rfl, rfl⟩ := by simpa [run, hs, ht] using suffixRun
+      have dispatched := (dispatch_exact _ _ _ _ _ _ _ _ hs).2.2.2.trans nextGate
+      exact ⟨event, later, nextWorld, rfl, dispatched, ht, allEvents⟩
+
+-- Sufficient local dispatch conditions. The next call can itself return false.
+theorem next_dispatch (s : Stored) (e : Environment) (calls : Calls World)
+    (i : Nat) (op : Operation) (w : World) (remaining : Remaining e i)
+    (enough : remaining.afterReturn > remaining.spent + gasThreshold op)
+    (gate : eligible s.batch e.timestamp (calls.price w) op = true)
+    (linked : e.feed = e.canonicalFeed) (clear : calls.blocked w = false)
+    (nonzero : s.sponsor ≠ 0) :
+    let actual := calls.returned (frame e s.sponsor op) w
+    step (context s e) s.batch (ledger e calls) i op w =
+      some (⟨s.reportId, s.sponsor, i, true, actual.isSome⟩, actual.getD w) := by
+  have balance := remaining.balance
+  have gas : e.guardGas i > gasThreshold op := by omega
+  exact eligible_call_uses_funder _ _ _ _ _ _ gate gas linked clear nonzero
+
+-- Applies to any decomposition of the surviving suffix at a later slot.
+theorem later_eligible_slot (s : Stored) (e : Environment) (calls : Calls World)
+    (earlier later : List Operation) (op : Operation) (start : Nat)
+    (initial current final : World) (prior events : List Attempt)
+    (prefixRun : run (context s e) s.batch (ledger e calls) earlier start initial =
+      some (prior, current))
+    (suffixRun : run (context s e) s.batch (ledger e calls) (earlier ++ op :: later) start initial =
+      some (events, final))
+    (gate : eligible s.batch e.timestamp (calls.price current) op = true)
+    (linked : e.feed = e.canonicalFeed) (clear : calls.blocked current = false)
+    (nonzero : s.sponsor ≠ 0) :
+    let i := start + earlier.length
+    let actual := calls.returned (frame e s.sponsor op) current
+    let attempt : Attempt := ⟨s.reportId, s.sponsor, i, true, actual.isSome⟩
+    e.guardGas i > gasThreshold op ∧
+      ∃ tail, run (context s e) s.batch (ledger e calls) later (i + 1) (actual.getD current) =
+        some (tail, final) ∧ events = prior ++ attempt :: tail := by
+  dsimp only
+  rw [run_append, prefixRun] at suffixRun
+  have gas : e.guardGas (start + earlier.length) > gasThreshold op := by
+    by_cases h : e.guardGas (start + earlier.length) > gasThreshold op
+    · exact h
+    · simp [run, step, context, ledger, gate, h, bind, Option.bind] at suffixRun
+  refine ⟨gas, ?_⟩
+  let actual := calls.returned (frame e s.sponsor op) current
+  have dispatch : step (context s e) s.batch (ledger e calls) (start + earlier.length) op current =
+      some (⟨s.reportId, s.sponsor, start + earlier.length, true, actual.isSome⟩,
+        actual.getD current) :=
+    eligible_call_uses_funder _ _ _ _ _ _ gate gas linked clear nonzero
+  simp only [run, dispatch, bind, Option.bind, pure, Pure.pure] at suffixRun
+  cases ht : run (context s e) s.batch (ledger e calls) later (start + earlier.length + 1)
+      (actual.getD current) with
+  | none => rw [ht] at suffixRun; contradiction
+  | some pair =>
+    obtain ⟨tail, last⟩ := pair
+    rw [ht] at suffixRun
+    obtain ⟨rfl, rfl⟩ := by simpa using suffixRun
+    exact ⟨tail, rfl, rfl⟩
+
+theorem settled_order_and_authority (r : Registration) (s : Stored) (e : Environment)
+    (calls : Calls World) (initial final : World) (events : List Attempt)
+    (registration : register r = some s)
+    (completed : complete (context s e) s.batch (ledger e calls) e.settler true initial =
+      some (events, final))
+    (external : e.settler ≠ e.ledger) (notFeed : e.settler ≠ e.canonicalFeed) :
+    events.map (fun event => (event.index, event.reportId, event.sponsor)) =
+      (List.range r.submitted.operations.length).map (fun i => (i, r.reportId, r.caller)) ∧
+    capitalOwner e.ledger e.settler (some r.caller) = e.settler ∧
+    (∀ op, wrapper (context s e) e.settler (ledger e calls) op initial = none) ∧
+    ∀ other, complete (context s e) s.batch (ledger e calls) other true initial =
+      some (events, final) := by
+  obtain ⟨rfl, _, admittedBatch⟩ := registered r s registration
+  refine ⟨ordered_completion _ _ _ _ _ _ _ admittedBatch.2.2.2.1 completed,
+    external_owner _ _ _ external, fun op => wrapper_requires_feed _ _ _ op _ notFeed, ?_⟩
+  intro other
+  exact (completion_independent_of_settler _ _ _ other e.settler _ _).trans completed
+
+#print axioms registered
+#print axioms exact_call
+#print axioms adjacent_after_failure
+#print axioms next_dispatch
+#print axioms later_eligible_slot
+#print axioms settled_order_and_authority
+
+end Inv31.Dispatch
