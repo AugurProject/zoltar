@@ -1,0 +1,6 @@
+'Inv67.PublicReservations.Escrow.frame_projection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.PublicReservations.project' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.PublicReservations.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.PublicReservations.opening_zero' depends on axioms: [propext, Quot.sound]
+'Inv67.PublicReservations.deposits_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.PublicReservations.allowance' depends on axioms: [propext, Classical.choice, Quot.sound]
