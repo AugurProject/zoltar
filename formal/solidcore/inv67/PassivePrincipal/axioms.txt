@@ -1,0 +1,4 @@
+'Inv67.PassivePrincipal.protected_position' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.PassivePrincipal.principal_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.PassivePrincipal.deposits_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.PassivePrincipal.all_opening_weight_passive' depends on axioms: [propext, Classical.choice, Quot.sound]
