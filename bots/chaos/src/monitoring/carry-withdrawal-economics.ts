@@ -1,6 +1,5 @@
-export function computeWinningEconomics(parameters: { actualForkThresholdAttoRep: bigint; bindingCapitalAttoRep: bigint; cumulativeAmountAttoRep: bigint; depositAmountAttoRep: bigint; nonDecisionThresholdAttoRep: bigint; winningOutcomeBalanceAttoRep: bigint }) {
+export function computeWinningEconomics(parameters: { bindingCapitalAttoRep: bigint; cumulativeAmountAttoRep: bigint; depositAmountAttoRep: bigint; winningOutcomeBalanceAttoRep: bigint }) {
 	if (parameters.cumulativeAmountAttoRep < parameters.depositAmountAttoRep) throw new Error('Retained carry cumulative amount is below its deposit amount')
-	if (parameters.nonDecisionThresholdAttoRep === 0n) throw new Error('Carry winning economics has a zero non-decision threshold')
 	const depositStartAttoRep = parameters.cumulativeAmountAttoRep - parameters.depositAmountAttoRep
 	const rewardEligibleCapAttoRep = parameters.bindingCapitalAttoRep + parameters.bindingCapitalAttoRep / 2n
 	const rewardEligiblePrincipalAttoRep = parameters.winningOutcomeBalanceAttoRep < rewardEligibleCapAttoRep ? parameters.winningOutcomeBalanceAttoRep : rewardEligibleCapAttoRep
@@ -13,9 +12,6 @@ export function computeWinningEconomics(parameters: { actualForkThresholdAttoRep
 		const rewardAttoRep = (rewardEligibleDepositAttoRep * ((parameters.bindingCapitalAttoRep * 3n) / 5n)) / rewardEligiblePrincipalAttoRep
 		burnAmountAttoRep = (rewardEligibleDepositAttoRep * ((parameters.bindingCapitalAttoRep * 2n) / 5n)) / rewardEligiblePrincipalAttoRep
 		amountToWithdrawAttoRep += rewardAttoRep
-	}
-	if (parameters.actualForkThresholdAttoRep < parameters.nonDecisionThresholdAttoRep) {
-		amountToWithdrawAttoRep = (amountToWithdrawAttoRep * parameters.actualForkThresholdAttoRep) / parameters.nonDecisionThresholdAttoRep
 	}
 	return { amountToWithdrawAttoRep, burnAmountAttoRep }
 }

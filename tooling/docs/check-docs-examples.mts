@@ -205,8 +205,6 @@ assert.equal(
 		bindingCapitalAttoRep: 10n * payoutFixture,
 		cumulativeAmountAttoRep: 15n * payoutFixture,
 		depositAmountAttoRep: 5n * payoutFixture,
-		forkThresholdAttoRep: 10n * payoutFixture,
-		nonDecisionThresholdAttoRep: 10n * payoutFixture,
 		winningOutcomeBalanceAttoRep: 15n * payoutFixture,
 	}),
 	7n * payoutFixture,
@@ -217,12 +215,10 @@ assert.equal(
 		bindingCapitalAttoRep: 10n * payoutFixture,
 		cumulativeAmountAttoRep: 20n * payoutFixture,
 		depositAmountAttoRep: 5n * payoutFixture,
-		forkThresholdAttoRep: 8n * payoutFixture,
-		nonDecisionThresholdAttoRep: 10n * payoutFixture,
 		winningOutcomeBalanceAttoRep: 20n * payoutFixture,
 	}),
-	4n * payoutFixture,
-	'fork scaling should reduce even an above-cap principal-only withdrawal',
+	5n * payoutFixture,
+	'an above-cap winning deposit should return exactly its principal',
 )
 const forkThresholdSeries = calculateForkThresholdSeries(21)
 assert.equal(forkThresholdSeries.length, 21, 'fork-threshold Plot should include genesis plus twenty descendants')

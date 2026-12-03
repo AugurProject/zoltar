@@ -37,17 +37,19 @@ type ProbeProps = Readonly<{
 	onController: (controller: Controller) => void
 	onLockChange: (locked: boolean) => void
 	market: LiveMarket
+	account?: Address
+	configuration?: typeof configuration
 	refresh?: (options?: Readonly<{ background?: boolean }>) => Promise<void>
 }>
 
 // One stable component type so re-rendering with a new market object updates the hook instead of remounting it.
-function Probe({ walletClient, services, onController, onLockChange, market: probeMarket, refresh = async () => undefined }: ProbeProps) {
+function Probe({ walletClient, services, onController, onLockChange, market: probeMarket, account: probeAccount = account, configuration: probeConfiguration = configuration, refresh = async () => undefined }: ProbeProps) {
 	const controller = useLiquidityWorkflowController({
 		...passthroughWorkflowContext,
-		configuration,
+		configuration: probeConfiguration,
 		market: probeMarket,
 		balanceState: 'ready',
-		account,
+		account: probeAccount,
 		walletClient,
 		nowSeconds: 1n,
 		settings: DEFAULT_TRADE_SETTINGS,
@@ -120,6 +122,63 @@ describe('liquidity workflow controller state', () => {
 			})
 			expect(sends).toBe(1)
 			expect(controller?.transaction.state).toBe('confirmed')
+		} finally {
+			await rendered.cleanup()
+		}
+	})
+
+	test('scopes an initial-lock override to the exact seed, quote and wallet context', async () => {
+		let controller: Controller | undefined
+		let submissions = 0
+		const initialMarket = { ...market, pair: undefined, lpTotalSupply: 0n }
+		const walletClient = createWalletClient({ account, transport: custom({ request: async () => undefined }) })
+		const services: LiveLiquidityServices = {
+			submitFreshLiquidity: async (_client, _config, _account, approval) => {
+				submissions++
+				expect(approval.minimumInitialLiquidity).toBe(98_999n)
+				expect(approval.maximumInitialLockBps).toBeUndefined()
+				throw new Error('Signature rejected')
+			},
+		}
+		const onController = (value: Controller) => {
+			controller = value
+		}
+		const onLockChange = () => undefined
+		const probe = (currentMarket = initialMarket, currentAccount = account, currentConfiguration = configuration) => <Probe walletClient={walletClient} services={services} onController={onController} onLockChange={onLockChange} market={currentMarket} account={currentAccount} configuration={currentConfiguration} />
+		const rendered = await renderIntoDocument(probe())
+		try {
+			await act(() => controller?.updateAmount('0.000000000000099999'))
+			expect(controller?.initialLockAboveDefault).toBe(true)
+			expect(controller?.bounds?.minimumLiquidity).toBe(99_000n)
+			await act(async () => {
+				await controller?.submit()
+			})
+			expect(submissions).toBe(0)
+			await act(() => controller?.acceptInitialLock(true))
+			expect(controller?.initialLockAccepted).toBe(true)
+			expect(controller?.bounds?.minimumLiquidity).toBe(98_999n)
+			await act(async () => {
+				await controller?.submit()
+			})
+			expect(submissions).toBe(1)
+			await act(() => controller?.updateAmount('0.000000000000099999'))
+			expect(controller?.initialLockAccepted).toBe(false)
+			await act(() => controller?.acceptInitialLock(true))
+			await act(() => controller?.updateProbability('49'))
+			expect(controller?.initialLockAccepted).toBe(false)
+			await act(() => controller?.acceptInitialLock(true))
+			await act(() => render(probe({ ...initialMarket, settlementCollateralAttoEth: 101n }), rendered.container))
+			expect(controller?.initialLockAccepted).toBe(false)
+			await act(() => render(probe(), rendered.container))
+			expect(controller?.initialLockAccepted).toBe(false)
+			await act(() => controller?.acceptInitialLock(true))
+			await act(() => render(probe(initialMarket, `0x${'99'.repeat(20)}`), rendered.container))
+			expect(controller?.initialLockAccepted).toBe(false)
+			await act(() => render(probe(), rendered.container))
+			expect(controller?.initialLockAccepted).toBe(false)
+			await act(() => controller?.acceptInitialLock(true))
+			await act(() => render(probe(initialMarket, account, { ...configuration, chainId: 1 }), rendered.container))
+			expect(controller?.initialLockAccepted).toBe(false)
 		} finally {
 			await rendered.cleanup()
 		}

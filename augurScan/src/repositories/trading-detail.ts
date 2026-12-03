@@ -56,13 +56,15 @@ export const tradingDetailData = async (sql: SQL, query: TradingDetailQuery) => 
 			count(*) FILTER (WHERE event.event_name = 'Swap' AND block.timestamp >= to_timestamp(${asOfTimestamp}::numeric - 604800))::integer AS swaps_7d,
 			COALESCE(sum((event.event_data->>'amountIn')::numeric) FILTER (WHERE event.event_name = 'Swap' AND block.timestamp >= to_timestamp(${asOfTimestamp}::numeric - 86400)), 0)::text AS input_volume_24h,
 			COALESCE(sum((event.event_data->>'amountIn')::numeric) FILTER (WHERE event.event_name = 'Swap' AND block.timestamp >= to_timestamp(${asOfTimestamp}::numeric - 604800)), 0)::text AS input_volume_7d,
-			COALESCE(sum((event.event_data->>'feeAmount')::numeric) FILTER (WHERE event.event_name = 'Swap' AND block.timestamp >= to_timestamp(${asOfTimestamp}::numeric - 86400)), 0)::text AS fees_24h,
-			COALESCE(sum((event.event_data->>'feeAmount')::numeric) FILTER (WHERE event.event_name = 'Swap' AND block.timestamp >= to_timestamp(${asOfTimestamp}::numeric - 604800)), 0)::text AS fees_7d,
+			COALESCE(sum(((event.event_data->>'amountIn')::numeric * (event.event_data->>'feeBps')::numeric)) FILTER (WHERE event.event_name = 'Swap' AND (event.event_data->>'yesForNo')::boolean = true AND block.timestamp >= to_timestamp(${asOfTimestamp}::numeric - 86400)), 0)::text AS yes_fee_numerator_24h,
+			COALESCE(sum(((event.event_data->>'amountIn')::numeric * (event.event_data->>'feeBps')::numeric)) FILTER (WHERE event.event_name = 'Swap' AND (event.event_data->>'yesForNo')::boolean = false AND block.timestamp >= to_timestamp(${asOfTimestamp}::numeric - 86400)), 0)::text AS no_fee_numerator_24h,
+			COALESCE(sum(((event.event_data->>'amountIn')::numeric * (event.event_data->>'feeBps')::numeric)) FILTER (WHERE event.event_name = 'Swap' AND (event.event_data->>'yesForNo')::boolean = true AND block.timestamp >= to_timestamp(${asOfTimestamp}::numeric - 604800)), 0)::text AS yes_fee_numerator_7d,
+			COALESCE(sum(((event.event_data->>'amountIn')::numeric * (event.event_data->>'feeBps')::numeric)) FILTER (WHERE event.event_name = 'Swap' AND (event.event_data->>'yesForNo')::boolean = false AND block.timestamp >= to_timestamp(${asOfTimestamp}::numeric - 604800)), 0)::text AS no_fee_numerator_7d,
 			count(*) FILTER (WHERE event.event_name IN ('LiquidityInitialized', 'LiquidityAdded', 'LiquidityRemoved') AND block.timestamp >= to_timestamp(${asOfTimestamp}::numeric - 604800))::integer AS liquidity_events_7d
 		FROM amm_trade_events event JOIN blocks block ON block.chain_id = event.chain_id AND block.hash = event.block_hash
 		WHERE event.chain_id = ${chainId} AND event.market_address = ${market} AND event.canonical
 			AND event.block_number <= ${asOfBlock}
-			AND (event.event_name <> 'Swap' OR (event.event_data ? 'amountIn' AND event.event_data ? 'feeAmount'
+			AND (event.event_name <> 'Swap' OR (event.event_data ? 'amountIn' AND event.event_data ? 'feeBps'
 				AND event.event_data ? 'resultingYesReserve' AND event.event_data ? 'resultingNoReserve'))
 			AND (event.event_name <> 'Sync' OR (event.event_data ? 'yesReserve' AND event.event_data ? 'noReserve'))
 	`

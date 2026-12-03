@@ -173,14 +173,14 @@ export const expectTradingAndSecurityPoolPagination = async ({ database, operati
 	if (tradingResponse === undefined) throw new Error('trading endpoint did not return a response')
 	const trading = (await tradingResponse.json()) as {
 		data: {
-			summary: { swaps_7d: number; input_volume_7d: string; fees_7d: string }
+			summary: { swaps_7d: number; input_volume_7d: string; yes_fee_numerator_7d: string; no_fee_numerator_7d: string }
 			twap7d: { state: string }
 			observationsTruncated: boolean
 			observationRange: { firstTimestamp: string; lastTimestamp: string; count: number }
 		}
 	}
 	expect(trading.data).toMatchObject({
-		summary: { swaps_7d: 10002, input_volume_7d: '10002', fees_7d: '10002' },
+		summary: { swaps_7d: 10002, input_volume_7d: '10002', yes_fee_numerator_7d: '300060', no_fee_numerator_7d: '0' },
 		twap7d: { state: 'Partial coverage' },
 		observationsTruncated: true,
 		observationRange: { firstTimestamp: '1767225624', lastTimestamp: '1767235623', count: 10000 },

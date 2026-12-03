@@ -143,7 +143,7 @@ export const seedBulkTradingHistory = async ({ database, operationsChainId, orac
 			SELECT ${operationsChainId}, '0x' || lpad(to_hex(item + 20000), 64, '0'),
 				'0x' || lpad(to_hex(item), 64, '0'), item, 0, 0,
 				${oracle.toLowerCase()}, '[]'::jsonb, '0x', 'Swap',
-				jsonb_build_object('yesForNo', true, 'amountIn', '1', 'amountOut', '1', 'feeAmount', '1',
+				jsonb_build_object('yesForNo', true, 'amountIn', '1', 'amountOut', '1', 'feeBps', '30',
 					'resultingYesReserve', item::text, 'resultingNoReserve', (item * 2)::text),
 				'[]'::jsonb, 'decoded', 'Swap', true, true
 			FROM generate_series(2, 10003) item
@@ -154,7 +154,7 @@ export const seedBulkTradingHistory = async ({ database, operationsChainId, orac
 			)
 			SELECT ${operationsChainId}, '0x' || lpad(to_hex(item), 64, '0'),
 				'0x' || lpad(to_hex(item + 20000), 64, '0'), 0, item, ${oracle.toLowerCase()}, 'Swap',
-				jsonb_build_object('yesForNo', true, 'amountIn', '1', 'amountOut', '1', 'feeAmount', '1',
+				jsonb_build_object('yesForNo', true, 'amountIn', '1', 'amountOut', '1', 'feeBps', '30',
 					'resultingYesReserve', item::text, 'resultingNoReserve', (item * 2)::text), true
 				FROM generate_series(2, 10003) item
 			`
