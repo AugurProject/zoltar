@@ -8,7 +8,10 @@ then increasing submission ID among equal prices, with no repeated ID.
 Every winner still attached at the terminal call appears in the results.
 The sweep takes at most the initial attached winner count plus one call,
 including the terminal zero. A winning claim between reads can suppress
-a future result. The independent catalogue clause that bid settlement can remove a winner is false.
+a future result. The revised catalogue at #1883 distinguishes detachment from settlement.
+`catalogue_updates` proves that every later cursor cutoff excludes the detached bid,
+and settlement alone preserves the cursor read at every cutoff. The former
+settlement-removal wording and issue #1875 describe the historical clause.
 A refund sets `settled` and leaves cursor eligibility unchanged, including
 for a partially filled winner. A winning claim detaches fee ownership. The caller
 can still advance using a cursor whose bid has since been claimed.
@@ -31,7 +34,7 @@ cutoff, including the unfilled lots of a partial winner.
 ## Replay
 
 Run with Python 3.10+, Lean 4.28.0 and native solc
-0.8.35+commit.47b9dedd from a checkout containing baseline `62fe9e7f1b`.
+0.8.35+commit.47b9dedd from a checkout containing baseline `ad13c00207`.
 
 ```sh
 LEAN=/path/to/lean SOLC_035=/path/to/solc python3 formal/solidcore/inv21/check.py

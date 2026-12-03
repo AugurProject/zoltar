@@ -322,4 +322,26 @@ theorem public_history {auction : Auction} {t : Tree} {cap : Nat}
     obtain ⟨order, nodup⟩ := sweep_priority ordered unique (List.Sublist.refl _) sub
     exact ⟨order, nodup, sub, by simpa using cover, Nat.add_le_add_right sub.length_le 1⟩
 
+/-- After a first winning fee detachment, even later cursor calls with a
+    different cutoff exclude that bid. Settlement alone preserves every read. -/
+theorem catalogue_updates {t : Tree} {cap : Nat} {s : Slot} {before later : Snapshot}
+    (ordered : t.ordered) (unique : (t.entries.map Prod.fst).Nodup)
+    (positive : ∀ a ∈ slots t 0, 0 < a.entry.2.2)
+    (initial : Consistent t cap before) (registered : s ∈ slots t 0)
+    (winning : 0 < s.fill cap) (fresh : before.flags.feesRemoved s.entry.1 = false)
+    (updates : Updates t cap (before.claim t cap s) later)
+    {after : Option Entry} {xs : List Slot} (suffix : Suffix (slots t 0) after xs) :
+    (∀ id, next cap (before.refund id).flags.feesRemoved (before.refund id).cache t after =
+      next cap before.flags.feesRemoved before.cache t after) ∧
+    next cap later.flags.feesRemoved later.cache t after ≠ some s := by
+  refine ⟨fun _ => rfl, ?_⟩
+  have claimed := (updates_preserve ordered unique
+    (.snoc (.nil before) (.claim before s registered winning fresh)) initial).1
+  obtain ⟨consistent, persists⟩ := updates_preserve ordered unique updates claimed
+  have marked := persists s.entry.1 (by simp [Snapshot.claim, detach])
+  rw [next_suffix suffix positive ordered unique consistent.1]
+  intro returned
+  have accepted := List.find?_some returned
+  simp [live, marked] at accepted
+
 end Inv21

@@ -11,7 +11,7 @@ import tempfile
 
 PACKAGE = Path(__file__).resolve().parent
 REPO = PACKAGE.parents[2]
-REVISION = '62fe9e7f1b0c558404bf40e590773a0c80cd72fc'
+REVISION = 'ad13c00207e91fdce61937b45016300bf193a8fe'
 CONTRACTS = 'solidity/contracts/statoblast'
 ROOTS = ('SecurityPoolUniformPriceRepairAuction', 'SecurityPoolRepairAuction',
          'SecurityPoolCapitalLedger', 'SecurityPoolCapitalRepairAuctionDelegate')
@@ -22,7 +22,7 @@ AUDIT = ('search_correct', 'locate_correct', 'next_suffix', 'initial_exact',
          'writes_preserve', 'refund_cursor', 'claim_next', 'stable_sweep',
          'sweep_terminates', 'sweep_complete', 'reachable_sweep', 'interleaved_sweep_fixture',
          'removal_path_nodup', 'path_writes', 'updates_preserve', 'history_consistent', 'frozen_cutoff',
-         'public_iteration', 'public_history', 'interleaved_public_fixture', 'interleaved_cache_fixture')
+         'public_iteration', 'public_history', 'catalogue_updates', 'interleaved_public_fixture', 'interleaved_cache_fixture')
 AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 
 
