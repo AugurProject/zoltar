@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 /// @dev Minimal canonical token namespace for independent branch/recovery rights tests.
 contract ShareTokenRecoveryTestPool {

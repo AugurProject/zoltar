@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 /// @notice Security pool question admission. Implementations may impose any onchain admission policy.
 /// @dev Called with STATICCALL on registration and purchases, never on withdrawals or recovery.

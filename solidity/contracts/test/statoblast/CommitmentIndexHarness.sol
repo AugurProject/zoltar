@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from '../../statoblast/SecurityPoolCommitmentIndex.sol';
 import { SecurityPoolBoundClones } from '../../statoblast/SecurityPoolBoundClones.sol';
