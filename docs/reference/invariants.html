@@ -2370,7 +2370,9 @@
 						<summary><code>INV-48</code><span class="invariant-title">Two-asset report funding</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">With the same price feed exposures, let <code>C</code> be its collateral-side minimum, <code>R</code> the REP-side minimum, <code>P&gt;0</code> the proposed price, and <code>S=10¹⁸</code>. The minimum report collateral <code>a</code> is the smallest integer with both <code>a ≥ C</code> and <code>a × P ≥ R × S</code>. Raising only <code>P</code> cannot increase <code>a</code>. The actual initial REP transfer rounds up separately.</div>
+							<div class="invariant-property">
+								Let <code>collateralMinimum</code> be the price feed’s collateral-side minimum, <code>repMinimum</code> its REP-side minimum, <code>proposedPrice</code> the proposed price, <code>uncertainty</code> the configured target price error, <code>pricePrecision=10¹⁸</code>, and <code>uncertaintyPrecision=10⁷</code>. A quote succeeds only when <code>proposedPrice&gt;0</code>, the rounded liquidation price <code>⌊proposedPrice × uncertaintyPrecision / (uncertaintyPrecision + uncertainty)⌋</code> from <a href="#inv-27"><code>INV-27</code></a> is nonzero, and the REP-side bound <code>⌈repMinimum × pricePrecision / proposedPrice⌉</code> fits in <code>uint256</code>; otherwise the quote reverts. For a successful quote, the minimum report collateral <code>reportCollateral</code> is the smallest integer with both <code>reportCollateral ≥ collateralMinimum</code> and <code>reportCollateral × proposedPrice ≥ repMinimum × pricePrecision</code>. At fixed exposures, raising only <code>proposedPrice</code> cannot increase <code>reportCollateral</code>. The actual initial REP transfer rounds up separately.
+							</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
