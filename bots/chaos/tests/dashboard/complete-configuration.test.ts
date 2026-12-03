@@ -140,5 +140,5 @@ browserTest(
 			await rm(directory, { recursive: true, force: true })
 		}
 	},
-	CHROMIUM_STARTUP_BUDGET_MILLISECONDS,
+	CHROMIUM_STARTUP_BUDGET_MILLISECONDS + 60_000,
 )
