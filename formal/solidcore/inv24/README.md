@@ -34,7 +34,7 @@ A local non-decision selects its recorded timestamp before the curve branch.
 ## Source correspondence
 
 The source binder checks the exact Solidity bytes used for this manual
-projection at `54eed6d8e85dab24567ccb8e780a0c5e9d1f9677`. The current
+projection at `dfde6bb0652cf8c92ea8341fc20ead5fd32b296b`. The current
 checkout is the validation input.
 
 | Solidity location | Lean projection and correspondence |
@@ -81,6 +81,8 @@ checkout is the validation input.
 
 ## Validation
 
+The payout change in #1882 preserves the forward cost, median search and cache refresh. The updated source pins and Lean proof were replayed on the merged sources.
+
 From the repository root with Lean 4.28.0 and the repository's Bun and Anvil
 dependencies installed:
 
@@ -100,7 +102,7 @@ PATH="$PWD/node_modules/.bin:$PATH" bun ./tooling/testing/bun-test.mts \
   solidity/ts/tests/escalationGame/continuationTies.test.ts
 ```
 
-The first fixture run passed 32 cases, including exact cached and recomputed
+At the original proof revision `54eed6d8e8`, the first fixture run passed 32 cases, including exact cached and recomputed
 elapsed crossings after balance changes, forward and inverse endpoints,
 the small interior step and zero-log plateau, and the deadline around
 activation or a fork. The second passed six fixed-outcome and inherited-tie
