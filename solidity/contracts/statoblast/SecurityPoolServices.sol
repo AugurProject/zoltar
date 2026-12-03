@@ -13,8 +13,7 @@ import { IQuestionLedger } from './interfaces/IQuestionLedger.sol';
 import { ISecurityPoolServiceRoot } from './interfaces/ISecurityPoolServiceRoot.sol';
 
 /// @notice Purchase funding, settlement callbacks and fee routing to capital.
-/// @dev No shared pot pays keepers or price sponsors. Collateral whose payer is not
-/// recorded, or that would otherwise accrue to no one, is burned.
+/// @dev No shared pot pays keepers or price sponsors.
 contract SecurityPoolServices {
 	using SafeERC20Ops for IERC20;
 	address public immutable securityPool;
