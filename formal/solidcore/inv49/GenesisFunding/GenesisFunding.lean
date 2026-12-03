@@ -12,16 +12,21 @@ open Inv64.CanonicalRescue (TokenState maxWord transferFrom writeBalance)
 def spent (allowance amount : Nat) : Nat :=
   if allowance < maxWord then allowance - amount else allowance
 
-structure Movement (before after : TokenState) (operator sender recipient amount : Nat) : Prop where
+def remainingAllowance (preserveMaximum : Bool) (allowance amount : Nat) : Nat :=
+  if preserveMaximum then spent allowance amount else allowance - amount
+
+structure Movement (before after : TokenState) (operator sender recipient amount : Nat)
+    (preserveMaximum : Bool := true) : Prop where
   debit : after.balanceOf sender + amount = before.balanceOf sender
   credit : after.balanceOf recipient = before.balanceOf recipient + amount
   balances : ∀ a, a ≠ sender → a ≠ recipient → after.balanceOf a = before.balanceOf a
-  allowance : after.allowance sender operator = spent (before.allowance sender operator) amount
+  allowance : after.allowance sender operator = remainingAllowance preserveMaximum (before.allowance sender operator) amount
   allowances : ∀ a b, a ≠ sender ∨ b ≠ operator → after.allowance a b = before.allowance a b
   supply : after.totalSupply = before.totalSupply
 
 /-- Successful external observations at token checkpoints on the ordinary route. -/
 structure TokenBehavior where
+  preserveMaximum : Bool := true
   reads : TokenState → Nat → Prop
   moves : TokenState → Nat → Nat → Nat → Nat → TokenState → Prop
   approves : TokenState → Nat → Nat → Nat → TokenState → Prop
@@ -31,7 +36,7 @@ structure TokenBehavior where
   stableApprove : ∀ {s t owner op n x y}, approves s owner op n t →
     reads s x → reads t y → y = x
   moveEffect : ∀ {s t op sender to n}, sender ≠ to → moves s op sender to n t →
-    Movement s t op sender to n
+    Movement s t op sender to n preserveMaximum
   approveEffect : ∀ {s t owner op n}, approves s owner op n t → t = approve s owner op n
 
 /-- INV64's transfer model with independent spender and destination. -/
@@ -53,7 +58,7 @@ theorem deployedMove {s t : TokenState} {op sender to n : Nat}
     · simp [writeBalance, Ne.symm distinct, Nat.mod_eq_of_lt credit]
     · intro a ha hb
       simp [writeBalance, ha, hb]
-    · simp [spent]
+    · simp [remainingAllowance, spent]
     · intro a b other
       rcases other with ha | hb
       · simp [ha]
@@ -246,7 +251,7 @@ theorem successful {b : TokenBehavior} {i : Invocation} {tr : Trace}
     tr.final.balanceOf reporter + T + R = tr.before.balanceOf reporter + D ∧
     tr.final.balanceOf Source.burnAddress = tr.before.balanceOf Source.burnAddress + T + R ∧
     tr.final.totalSupply = tr.before.totalSupply ∧
-    tr.final.allowance payer reporter = spent (tr.before.allowance payer reporter) D ∧
+    tr.final.allowance payer reporter = remainingAllowance b.preserveMaximum (tr.before.allowance payer reporter) D ∧
     tr.approved.allowance reporter i.zoltar = T ∧
     tr.admitted.allowance reporter i.zoltar = 0 ∧
     tr.sealApproved.allowance reporter i.zoltar = R ∧
@@ -284,12 +289,12 @@ theorem successful {b : TokenBehavior} {i : Invocation} {tr : Trace}
       tr.funded.balanceOf i.route.reporter = tr.before.balanceOf i.route.reporter + D ∧
       tr.funded.balanceOf Source.burnAddress = tr.before.balanceOf Source.burnAddress ∧
       tr.funded.totalSupply = tr.before.totalSupply ∧
-      tr.funded.allowance i.call.caller i.route.reporter = spent (tr.before.allowance i.call.caller i.route.reporter) D := by
+      tr.funded.allowance i.call.caller i.route.reporter = remainingAllowance b.preserveMaximum (tr.before.allowance i.call.caller i.route.reporter) D := by
     by_cases h : D = 0
     · have eq := if_pos h ▸ fund
       have read := c.fundedRead
       rw [eq] at read
-      simp [eq, h, spent, b.readUnique c.reporterRead read]
+      cases b.preserveMaximum <;> simp [eq, h, remainingAllowance, spent, b.readUnique c.reporterRead read]
     · have moved := if_neg h ▸ fund
       have m := b.moveEffect c.distinct moved
       exact ⟨b.stableMove moved c.reporterRead c.fundedRead, m.debit, m.credit,
@@ -346,7 +351,7 @@ theorem successful {b : TokenBehavior} {i : Invocation} {tr : Trace}
   rw [nativeT] at admission
   have paid := b.moveEffect c.reporterNotBurn admission
   have admittedAllowance : tr.admitted.allowance i.route.reporter i.zoltar = 0 := by
-    simp [paid.allowance, approvedAllowance, spent, thresholdFits]
+    simp [paid.allowance, approvedAllowance, remainingAllowance, spent, thresholdFits]
   have admittedPayer : tr.admitted.balanceOf i.call.caller = tr.funded.balanceOf i.call.caller := by
     rw [paid.balances i.call.caller c.distinct c.payerNotBurn, approved]
     rfl
@@ -380,7 +385,7 @@ theorem successful {b : TokenBehavior} {i : Invocation} {tr : Trace}
       · rw [m.allowances i.call.caller i.route.reporter (Or.inl c.distinct), eq]
         simp [approve, c.distinct]
       · simp [eq, approve]
-      · simp [m.allowance, eq, approve, spent, remainingFits]
+      · simp [m.allowance, eq, approve, remainingAllowance, spent, remainingFits]
   obtain ⟨sealPayer, sealDebit, sealSink, sealTotal, sealPayerAllowance, sealAllowed, finalAllowed⟩ := sealed
   have funds : D ≤ tr.before.balanceOf i.call.caller := by omega
   have checked : Checked i.route (opening i tr) i.call i.clocks (i.genesis.read tr.nativeExternal) :=

@@ -1,4 +1,4 @@
-import GenesisFunding
+import ExternalRep
 
 set_option autoImplicit false
 
@@ -179,5 +179,50 @@ theorem maximumShortfall : Observed (invocation 12 16) (trace maxWord 8 0) (init
   exact ⟨pre, preBurn_accounting pre, rt, nt, snap, admitted, net, seed, frozen 500,
     migration, pulls, allowance, finalAllowance, rfl, sink, supply, balance, claims,
     (frame neighbor (by decide)).2, (frame foreign (by decide)).2⟩
+
+-- A completed parent fork selects the totalSupply getter arm. The payer has
+-- a maximum allowance; the configured REPv2 implementation consumes eight.
+private def externalTrace : Trace :=
+  let before := (trace maxWord 8 0).before
+  let funded := (externalTransfer before 12 11 12 8).getD before
+  let approved := approve funded 12 13 20
+  let admitted := (externalTransfer approved 13 12 Source.burnAddress 20).getD approved
+  ⟨before, funded, approved, admitted, admitted, admitted, 110, 110, 110⟩
+
+private theorem externalRun : Committed afterParentFork (invocation 12 16) externalTrace where
+  authenticated := ⟨rfl, rfl, rfl, rfl, rfl⟩
+  zero := rfl
+  installed := rfl
+  unforked := rfl
+  timePositive := by decide
+  liveClock := rfl
+  sameTick := rfl
+  sealNoAppend := rfl
+  thresholdDivisor := by decide
+  burnDivisor := by decide
+  distinct := by decide
+  payerNotBurn := by decide
+  reporterNotBurn := by decide
+  allocated := allocation 12
+  escrowPositive := by decide
+  live := Or.inl rfl
+  reporterRead := rfl
+  reporterBound := by decide
+  fund := rfl
+  fundedRead := rfl
+  approval := ⟨by decide, by decide, rfl⟩
+  nativeRead := rfl
+  nativePositive := by decide
+  admission := rfl
+  sealCovered := by decide
+  sealStep := ⟨rfl, rfl⟩
+  sealSupply := by decide
+
+theorem externalMaximumShortfall :
+    externalTrace.final.balanceOf 11 + 8 = externalTrace.before.balanceOf 11 ∧
+    externalTrace.final.allowance 11 12 = maxWord - 8 ∧
+    readBalance (((book 12).final key 20 5 (invocation 12 16).clocks).project) key = 16 := by
+  obtain ⟨_, debit, allowance, _, escrow, _⟩ := external_admission externalRun
+  exact ⟨debit, allowance, escrow⟩
 
 end Inv49.GenesisFunding.Examples

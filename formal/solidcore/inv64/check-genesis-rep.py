@@ -51,7 +51,10 @@ def check_manifest(repo, outcome, manifest, zoltar, factory, token):
     data = (repo / path).read_bytes()
     baseline = subprocess.check_output(['git', '-C', str(repo), 'show', f'{BASELINE}:{path}'])
     require(data == baseline, f'{path} differs from the INV-64 baseline')
-    config = json.loads(data)
+    check_configuration(json.loads(data), path, outcome, zoltar, factory, token)
+
+
+def check_configuration(config, path, outcome, zoltar, factory, token):
     network = config['network']
     require((network['chainId'], network['genesisOutcome'], network['genesisRepTokenAddress'])
             == (1, outcome, token), f'{path}: wrong network identity')

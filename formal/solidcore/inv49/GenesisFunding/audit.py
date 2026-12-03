@@ -5,7 +5,7 @@ import sys
 
 prefix = 'Inv49.GenesisFunding.'
 expected = {
-    'deployedMove', 'preBurn_accounting', 'preBurn_token_effect', 'successful',
+    'Examples.externalMaximumShortfall', 'external_movement', 'external_admission', 'deployedMove', 'preBurn_accounting', 'preBurn_token_effect', 'successful',
     'activationReseal', 'Examples.coveredEscrowReseal', 'Examples.coveredEscrow', 'Examples.finiteShortfall', 'Examples.maximumShortfall',
 }
 for line in Path(sys.argv[1]).read_text().splitlines():

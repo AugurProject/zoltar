@@ -9,3 +9,6 @@ import Examples
 #print axioms Inv49.GenesisFunding.Examples.coveredEscrowReseal
 #print axioms Inv49.GenesisFunding.Examples.finiteShortfall
 #print axioms Inv49.GenesisFunding.Examples.maximumShortfall
+#print axioms Inv49.GenesisFunding.external_movement
+#print axioms Inv49.GenesisFunding.external_admission
+#print axioms Inv49.GenesisFunding.Examples.externalMaximumShortfall
