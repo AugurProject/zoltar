@@ -4518,7 +4518,7 @@ export const twoWayConstantProductPairAbi = [
 			{ name: 'exactOutput', type: 'bool', internalType: 'bool', indexed: false },
 			{ name: 'amountIn', type: 'uint256', internalType: 'uint256', indexed: false },
 			{ name: 'amountOut', type: 'uint256', internalType: 'uint256', indexed: false },
-			{ name: 'feeAmount', type: 'uint256', internalType: 'uint256', indexed: false },
+			{ name: 'feeBps', type: 'uint16', internalType: 'uint16', indexed: false },
 			{ name: 'resultingYesReserve', type: 'uint256', internalType: 'uint256', indexed: false },
 			{ name: 'resultingNoReserve', type: 'uint256', internalType: 'uint256', indexed: false },
 		],
@@ -4664,10 +4664,7 @@ export const twoWayConstantProductPairAbi = [
 			{ name: 'yesForNo', type: 'bool', internalType: 'bool' },
 			{ name: 'amountIn', type: 'uint256', internalType: 'uint256' },
 		],
-		outputs: [
-			{ name: 'amountOut', type: 'uint256', internalType: 'uint256' },
-			{ name: 'feeAmount', type: 'uint256', internalType: 'uint256' },
-		],
+		outputs: [{ name: 'amountOut', type: 'uint256', internalType: 'uint256' }],
 	},
 	{
 		type: 'function',
@@ -4677,10 +4674,7 @@ export const twoWayConstantProductPairAbi = [
 			{ name: 'yesForNo', type: 'bool', internalType: 'bool' },
 			{ name: 'amountOut', type: 'uint256', internalType: 'uint256' },
 		],
-		outputs: [
-			{ name: 'amountIn', type: 'uint256', internalType: 'uint256' },
-			{ name: 'feeAmount', type: 'uint256', internalType: 'uint256' },
-		],
+		outputs: [{ name: 'amountIn', type: 'uint256', internalType: 'uint256' }],
 	},
 	{
 		type: 'function',
@@ -4711,10 +4705,7 @@ export const twoWayConstantProductPairAbi = [
 			{ name: 'recipient', type: 'address', internalType: 'address' },
 			{ name: 'deadline', type: 'uint256', internalType: 'uint256' },
 		],
-		outputs: [
-			{ name: 'amountOut', type: 'uint256', internalType: 'uint256' },
-			{ name: 'feeAmount', type: 'uint256', internalType: 'uint256' },
-		],
+		outputs: [{ name: 'amountOut', type: 'uint256', internalType: 'uint256' }],
 	},
 	{
 		type: 'function',
@@ -4727,10 +4718,7 @@ export const twoWayConstantProductPairAbi = [
 			{ name: 'recipient', type: 'address', internalType: 'address' },
 			{ name: 'deadline', type: 'uint256', internalType: 'uint256' },
 		],
-		outputs: [
-			{ name: 'amountIn', type: 'uint256', internalType: 'uint256' },
-			{ name: 'feeAmount', type: 'uint256', internalType: 'uint256' },
-		],
+		outputs: [{ name: 'amountIn', type: 'uint256', internalType: 'uint256' }],
 	},
 	{ type: 'function', name: 'symbol', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'string', internalType: 'string' }] },
 	{ type: 'function', name: 'sync', stateMutability: 'nonpayable', inputs: [], outputs: [] },
@@ -4937,7 +4925,6 @@ export const twoWayConstantProductRouterAbi = [
 					{ name: 'completeSetShares', type: 'uint256', internalType: 'uint256' },
 					{ name: 'additionalLongShares', type: 'uint256', internalType: 'uint256' },
 					{ name: 'totalLongShares', type: 'uint256', internalType: 'uint256' },
-					{ name: 'feeAmount', type: 'uint256', internalType: 'uint256' },
 					{ name: 'conditionalYesBpsBefore', type: 'uint256', internalType: 'uint256' },
 					{ name: 'conditionalYesBpsAfter', type: 'uint256', internalType: 'uint256' },
 				],
@@ -4967,7 +4954,6 @@ export const twoWayConstantProductRouterAbi = [
 					{ name: 'completeSetShares', type: 'uint256', internalType: 'uint256' },
 					{ name: 'additionalLongShares', type: 'uint256', internalType: 'uint256' },
 					{ name: 'totalLongShares', type: 'uint256', internalType: 'uint256' },
-					{ name: 'feeAmount', type: 'uint256', internalType: 'uint256' },
 					{ name: 'conditionalYesBpsBefore', type: 'uint256', internalType: 'uint256' },
 					{ name: 'conditionalYesBpsAfter', type: 'uint256', internalType: 'uint256' },
 				],

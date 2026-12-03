@@ -6,11 +6,11 @@ import { Math } from '../../statoblast/openOracle/openzeppelin/contracts/utils/m
 import { Panic } from '../../statoblast/openOracle/openzeppelin/contracts/utils/Panic.sol';
 
 contract TwoWayConstantProductMathHarness {
-	function quoteExactInput(uint256 reserveIn, uint256 reserveOut, uint256 amountIn, uint256 feeBps) external pure returns (uint256 amountOut, uint256 feeAmount) {
+	function quoteExactInput(uint256 reserveIn, uint256 reserveOut, uint256 amountIn, uint256 feeBps) external pure returns (uint256 amountOut) {
 		return TwoWayConstantProductMath.quoteExactInput(reserveIn, reserveOut, amountIn, feeBps);
 	}
 
-	function quoteExactOutput(uint256 reserveIn, uint256 reserveOut, uint256 amountOut, uint256 feeBps) external pure returns (uint256 amountIn, uint256 feeAmount) {
+	function quoteExactOutput(uint256 reserveIn, uint256 reserveOut, uint256 amountOut, uint256 feeBps) external pure returns (uint256 amountIn) {
 		return TwoWayConstantProductMath.quoteExactOutput(reserveIn, reserveOut, amountOut, feeBps);
 	}
 

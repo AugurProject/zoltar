@@ -163,7 +163,7 @@ describe('state projections', () => {
 						exactOutput: false,
 						amountIn: '100',
 						amountOut: '90',
-						feeAmount: '1',
+						feeBps: '100',
 						resultingYesReserve: '400',
 						resultingNoReserve: '600',
 					},

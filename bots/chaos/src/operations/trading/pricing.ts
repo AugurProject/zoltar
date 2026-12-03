@@ -30,9 +30,9 @@ function directionalReserves(pair: PairSnapshot, yesForNo: boolean) {
 export function quoteExactInput(pair: PairSnapshot, yesForNo: boolean, input: bigint) {
 	const { reserveIn, reserveOut } = directionalReserves(pair, yesForNo)
 	if (input <= 0n || reserveIn <= 0n || reserveOut <= 0n || !feeIsValid(pair)) return 0n
-	const netInput = (input * (BPS_DENOMINATOR - BigInt(pair.feeBps))) / BPS_DENOMINATOR
-	if (netInput === 0n) return 0n
-	return (reserveOut * netInput) / (reserveIn + netInput)
+	const adjusted = input * (BPS_DENOMINATOR - BigInt(pair.feeBps))
+	if (adjusted === 0n) return 0n
+	return (reserveOut * adjusted) / (reserveIn * BPS_DENOMINATOR + adjusted)
 }
 
 export function quoteExactOutput(pair: PairSnapshot, yesForNo: boolean, output: bigint) {

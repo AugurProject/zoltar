@@ -68,3 +68,12 @@ export async function requireTokenMintFunding(client: PublicClient, configuratio
 	if (balance < required) throw new Error('Insufficient collateral balance')
 	if (allowance < required) throw new Error('Collateral approval required')
 }
+
+/** Components of the same input-specific quote used by the budget preview. */
+export function estimatePurchaseCharges(market: LiveMarket, budget: bigint) {
+	const cash = estimateBudgetMint(market, budget)
+	const spent = estimateBudgetSpend(market, budget)
+	if (cash === undefined || spent === undefined || market.mintFees === undefined) return undefined
+	const fee = spent - cash
+	return { cash, fee, spent }
+}
