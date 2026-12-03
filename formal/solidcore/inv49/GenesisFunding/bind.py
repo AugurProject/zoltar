@@ -9,7 +9,7 @@ repo, solc = Path(sys.argv[1]), sys.argv[2]
 if len(sys.argv) not in (3, 5) or (len(sys.argv) == 5 and sys.argv[3] != '--current'):
     raise SystemExit('Usage: bind.py REPO SOLC [--current RESCUE_SOURCE]')
 current = len(sys.argv) == 5
-baseline = ('03e14b8df677a8b22fb92d9b3a7ebf804d8a263f' if current
+baseline = ('007d38df2d340043442fd757e9dc2a3a08d80bff' if current
             else '4fcfefef47760a989745423f0fa8c5d182ebbcfd')
 
 

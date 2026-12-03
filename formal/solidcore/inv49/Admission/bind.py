@@ -9,9 +9,9 @@ repo = Path(__file__).resolve().parents[4]
 work = Path(sys.argv[1])
 root = work / 'admission-bindings'
 formal = Path('formal/solidcore')
-current = '792b1ad096488db56925320e150e054d7571751e'
+current = '007d38df2d340043442fd757e9dc2a3a08d80bff'
 # CanonicalRescue's digest covers all compiler inputs, including the alias setup.
-digest = '24ce30e040d8dafca41077a39b9d26a024379a54761bb9c6698eac29fb0de9fd'
+digest = 'b59532a5982ba7f9cf9df96965cfc09aa114aa0e42e84edb622d79e90599b251'
 
 # The older binders hard-code their revisions. Retarget only their source pins
 # in a temporary layout so all semantic checks run unchanged.

@@ -30,8 +30,8 @@ def record(address, name):
 
 # The current manifests retain Zoltar but configure newer factory deployments.
 factories = {
-    'yes': '0x13809c0a6EAf0fE817Cb2b765dB6443D5D3708F6',
-    'no': '0x800DC08677D0c6203276655aeAfA17B996b870D8',
+    'yes': '0x6E551CdfD7911F2391402117e935F8a22AEB06B7',
+    'no': '0xfA8F85Fe7015A3263feb6B5E3a3bFC18ce1d0217',
 }
 record(identity['AUGUR'], 'Augur')
 for profile, manifest, zoltar, _, token, universe in identity['PROFILES']:
