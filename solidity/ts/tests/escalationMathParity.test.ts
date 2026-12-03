@@ -80,19 +80,19 @@ describe('Escalation math parity', () => {
 		const receipt = await client.waitForTransactionReceipt({ hash })
 		const verifier = requireContractAddress(receipt.contractAddress, 'Proof verifier')
 		const abi = statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.abi
-		for (const [rewardAmount, rewardCumulative, binding, winningBalance, forkThreshold, nonDecisionThreshold] of [
-			[33n, 75n, 100n, 160n, 500n, 1000n],
-			[77n, 160n, 100n, 160n, 1000n, 1000n],
-			[1n, 1000n, 0n, 1000n, 0n, 1000n],
-			[7n * 10n ** 18n + 1n, 19n * 10n ** 18n + 3n, 11n * 10n ** 18n, 20n * 10n ** 18n, 713n, 1000n],
+		for (const [rewardAmount, rewardCumulative, binding, winningBalance] of [
+			[33n, 75n, 100n, 160n],
+			[77n, 160n, 100n, 160n],
+			[1n, 1000n, 0n, 1000n],
+			[7n * 10n ** 18n + 1n, 19n * 10n ** 18n + 3n, 11n * 10n ** 18n, 20n * 10n ** 18n],
 		] as const) {
 			// A claim's principal is its authenticated deposit amount.
-			const expected = await client.readContract({ abi, address: verifier, functionName: 'computeAllocatedWinningWithdrawal', args: [rewardAmount, rewardCumulative, binding, winningBalance, forkThreshold, nonDecisionThreshold] })
-			const actual = allocatedWinningPayout({ principal: rewardAmount, rewardAmount, rewardCumulative, binding, winningBalance, forkThreshold, nonDecisionThreshold })
+			const expected = await client.readContract({ abi, address: verifier, functionName: 'computeAllocatedWinningWithdrawal', args: [rewardAmount, rewardCumulative, binding, winningBalance] })
+			const actual = allocatedWinningPayout({ principal: rewardAmount, rewardAmount, rewardCumulative, binding, winningBalance })
 			assert.strictEqual(actual.payout, expected.amountToWithdrawAttoRep)
 			assert.strictEqual(actual.burn, expected.burnAmountAttoRep)
-			const ordinary = await client.readContract({ abi, address: verifier, functionName: 'computeOrdinaryWinningWithdrawal', args: [rewardAmount, rewardCumulative, binding, winningBalance, forkThreshold, nonDecisionThreshold] })
-			const ordinaryModel = ordinaryWinningPayout({ principal: rewardAmount, rewardAmount, rewardCumulative, binding, winningBalance, forkThreshold, nonDecisionThreshold })
+			const ordinary = await client.readContract({ abi, address: verifier, functionName: 'computeOrdinaryWinningWithdrawal', args: [rewardAmount, rewardCumulative, binding, winningBalance] })
+			const ordinaryModel = ordinaryWinningPayout({ principal: rewardAmount, rewardAmount, rewardCumulative, binding, winningBalance })
 			assert.strictEqual(ordinaryModel.payout, ordinary.amountToWithdrawAttoRep)
 			assert.strictEqual(ordinaryModel.burn, ordinary.burnAmountAttoRep)
 			assert.strictEqual(
@@ -101,8 +101,6 @@ describe('Escalation math parity', () => {
 					cumulativeAmountAttoRep: rewardCumulative,
 					bindingCapitalAttoRep: binding,
 					winningOutcomeBalanceAttoRep: winningBalance,
-					forkThresholdAttoRep: forkThreshold,
-					nonDecisionThresholdAttoRep: nonDecisionThreshold,
 					ordinarySettlement: true,
 				}),
 				ordinary.amountToWithdrawAttoRep,
@@ -224,8 +222,6 @@ describe('Escalation math parity', () => {
 			bindingCapitalAttoRep: await readBindingCapital(escalationGameAddress),
 			cumulativeAmountAttoRep: firstWinningDeposit.cumulativeAmountAttoRep,
 			depositAmountAttoRep: firstWinningDeposit.amountAttoRep,
-			forkThresholdAttoRep: nonDecisionThresholdAttoRep,
-			nonDecisionThresholdAttoRep,
 			winningOutcomeBalanceAttoRep: balances.yes,
 			ordinarySettlement: true,
 		})
@@ -266,8 +262,6 @@ describe('Escalation math parity', () => {
 		const sharedWithdrawal = getWinningImportedEscalationDepositClaimAmount({
 			bindingCapitalAttoRep: childBindingCapital,
 			depositAmountAttoRep: secondProof.amountAttoRep,
-			forkThresholdAttoRep: nonDecisionThresholdAttoRep,
-			nonDecisionThresholdAttoRep,
 			postDepositCumulativeAmountAttoRep: secondProof.cumulativeAmountAttoRep,
 			winningOutcomeBalanceAttoRep: childBalances.yes,
 		})

@@ -178,16 +178,6 @@ test('deep canonical claims settle without ancestry preparation', async () => {
 	expect(fixture.calls.some(call => call.functionName?.includes('ClaimCheckpoint'))).toBeFalse()
 })
 
-test('derives the payout from the threshold frozen at the first winning claim', async () => {
-	const fixture = storageFixture()
-	// Frozen at the live value, the derived payout still equals the simulated one.
-	fixture.setFrozenForkThreshold(10n)
-	expect((await scan(fixture)).withdrawals).toHaveLength((await scan(storageFixture())).withdrawals.length)
-	// A frozen threshold below the non-decision threshold scales the derived payout, which the unscaled simulation no longer matches.
-	fixture.setFrozenForkThreshold(5n)
-	await expect(scan(fixture)).rejects.toThrow('economics')
-})
-
 test('#1539 canonical carry retains game-local replay filtering', async () => {
 	const fixture = storageFixture()
 	expect((await scan(fixture)).withdrawals).toHaveLength(1)

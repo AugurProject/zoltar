@@ -86,7 +86,7 @@ const buildMmrProof = (hashes: readonly Hex[], leafIndex: number) => {
 	return { siblings, peakHeight: BigInt(own.height) }
 }
 
-/** Mirror of `EscalationGameProofVerifier.computeAllocatedWinningWithdrawal` for unscaled claims. */
+/** Mirror of `EscalationGameProofVerifier.computeAllocatedWinningWithdrawal`. */
 export const expectedWinningClaim = (amount: bigint, cumulative: bigint, binding: bigint, winningBalance: bigint) => {
 	const cap = binding + binding / 2n
 	const eligiblePrincipal = winningBalance < cap ? winningBalance : cap

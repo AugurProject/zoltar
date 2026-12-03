@@ -29,12 +29,12 @@ describe('escalation math', () => {
 		expect(computeEscalationFinalityElapsed(bond, 10n * bond, 0n)).toBe(0n)
 		expect(computeEscalationFinalityElapsed(bond, 10n * bond, 10n * bond)).toBe(ESCALATION_TIME_LENGTH)
 	})
-	test('ordinary intervals preserve total payout through reward and haircut rounding', () => {
-		const base = { bindingCapitalAttoRep: 7n, winningOutcomeBalanceAttoRep: 11n, forkThresholdAttoRep: 13n, nonDecisionThresholdAttoRep: 19n, ordinarySettlement: true }
+	test('ordinary intervals preserve total payout through reward rounding', () => {
+		const base = { bindingCapitalAttoRep: 7n, winningOutcomeBalanceAttoRep: 11n, ordinarySettlement: true }
 		let total = 0n
 		for (let end = 1n; end <= 11n; end++) total += getWinningEscalationDepositClaimAmount({ ...base, depositAmountAttoRep: 1n, cumulativeAmountAttoRep: end })
 		expect(total).toBe(getWinningEscalationDepositClaimAmount({ ...base, depositAmountAttoRep: 11n, cumulativeAmountAttoRep: 11n }))
-		expect(total).toBe(10n)
+		expect(total).toBe(15n)
 	})
 	test('includes the final two seconds of power-of-two forward plateaus', () => {
 		const bond = 10n ** 18n
@@ -108,7 +108,7 @@ describe('escalation math', () => {
 })
 
 void test('inherited rewards retain the canonical principal after distinct ancestry haircuts', () => {
-	expect(getWinningImportedEscalationDepositClaimAmount({ bindingCapitalAttoRep: 100n, depositAmountAttoRep: 10n, principalAttoRep: 4n, postDepositCumulativeAmountAttoRep: 10n, forkThresholdAttoRep: 100n, nonDecisionThresholdAttoRep: 100n, winningOutcomeBalanceAttoRep: 100n })).toBe(10n)
+	expect(getWinningImportedEscalationDepositClaimAmount({ bindingCapitalAttoRep: 100n, depositAmountAttoRep: 10n, principalAttoRep: 4n, postDepositCumulativeAmountAttoRep: 10n, winningOutcomeBalanceAttoRep: 100n })).toBe(10n)
 })
 
 test('the offered deposit must meet the start bond even when only a smaller threshold remainder fits', () => {
