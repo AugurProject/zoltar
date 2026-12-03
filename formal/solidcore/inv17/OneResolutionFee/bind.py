@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-BASELINE = '3cb143ecc5d02b4683f8d2639c0fa1993a699673'
+BASELINE = '5bc5a84de4f6be01081e03e4e47d423090404954'
 ROOT = 'solidity/contracts/statoblast/'
 repo, solc = sys.argv[1:]
 
@@ -33,6 +33,10 @@ catalogue = pinned('docs/reference/invariants.html')
 entry = catalogue.split(b'id="inv-17">', 1)[1].split(b'</details>', 1)[0]
 for phrase in (
     b'One resolution fee',
+    b'with a positive fee',
+    b'feeRemainders',
+    b'The whole raw units of that sum',
+    b'records no question or fee kind',
     b'when reporting first schedules it',
     b'capped by its budget above the backing floor',
     b'Later schedules, ties and forks never charge it again',
@@ -231,6 +235,32 @@ require([source_text(statement) for statement in funded['trueBody']['statements'
 require(source_text(book_body[book_body.index(gate) + 1]) ==
         b'_storeQuestion(bookId, questionId, state, 0)', 'Expected charge to persist its question')
 
+
+# Track the conversion output to the same resolution stream, including the zero-return branch.
+require(source_text(declaration('SecurityPoolSettlementState', 'feeRemainders', 'VariableDeclaration'))
+        == b'mapping(uint64 => uint256) internal feeRemainders', 'Unexpected fee remainder key')
+contains(charge,
+         b'(cashAttoEth, remainder) = SettlementMath.feeCash(units, _netCash(bookId, book), book.units, feeRemainders[bookId])',
+         b'feeRemainders[bookId] = remainder', kind='Assignment')
+contains(charge, b'_escrowFees(bookId, book, cashAttoEth)', kind='FunctionCall')
+contains(('SecurityPoolSettlementMath', 'feeCash'), b'scaledValue(fees, net, units) + remainder',
+         b'(earned / SCALE, earned % SCALE)')
+contains(('SecurityPoolSettlementPricing', '_escrowFees'), b'book.cashAttoEth -= cashAttoEth',
+         b'book.feeCashAttoEth += cashAttoEth', kind='Assignment')
+contains(service, b'snapshot.earnedFeesAttoEth -= resolutionFee', b'if (resolutionFee == 0) return;',
+         b'capital.fundDeferredResolutionFees(resolutionFee)')
+contains(capital, b'resolutionFeeStreams.addStream(cash)')
+contains(('SecurityPool', '_createCapital'), b'deployers.fees.create(address(capital), resolutionFeePeriod)',
+         kind='FunctionCall')
+
+streams = 'SecurityPoolCapitalFeeStreams'
+contains((streams, 'addStream'), b'releasedThrough == block.timestamp',
+         b'releasedThrough + rewardDuration', b'previous.ethRateNumerator + ethAmount',
+         b'previous.ethIntegralNumerator + ethAmount * end', b'lastEthIntegralNumerator += ethAmount * releasedThrough')
+contains((streams, '_preview'), b'(_integral(until, expiredId) - lastEthIntegralNumerator) / rewardDuration')
+contains(('SecurityPoolPurchase', 'feeStream'),
+         b'_periodFee(question.feePrincipalAttoEth, root.annualFeeBps(), root.resolutionFeePeriod())',
+         b'budget > reserve ? budget - reserve : 0')
 
 # Bind the actual reporting input, the immutable root and its positive period.
 contains(service, b'root.annualFeeBps() * root.resolutionFeePeriod()', kind='BinaryOperation')

@@ -469,6 +469,25 @@ example :
     replay false [.inherit, .reportingSchedule true 1 1] = (true, 1) ∧
     replay false [.inherit, .reportingSchedule true 2 2] = (true, 2) := by decide
 
+/-- The first positive charge on a lineage contributes precisely its raw quotient to
+    release at maturity, even in a stream book with an arbitrary other integral. -/
+theorem first_charge_matures (q cap net total carry start duration time otherIntegral : Nat)
+    (tail : List Event) (positive : 0 < q) (period : 0 < duration)
+    (mature : start + duration ≤ time) :
+    let debit := (charge false true q cap).2
+    let cash := cashFee debit net total carry
+    replay false (.reportingSchedule true q cap :: tail) = (true, min q cap) ∧
+      cash.1 * scale + cash.2 = scaledFee (min q cap) net total + carry ∧
+      cash.2 < scale ∧
+      (otherIntegral + cash.1 * (min time (start + duration) - start)) / duration =
+        otherIntegral / duration + cash.1 := by
+  dsimp only
+  rw [first_positive_request true q cap positive]
+  simp only [if_true]
+  exact ⟨first_then_lineage true q cap tail positive,
+    (cash_and_carry _ _ _ _).1, (cash_and_carry _ _ _ _).2, by
+      rw [Nat.min_eq_right mature, Nat.add_sub_cancel_left, Nat.add_mul_div_right _ _ period]⟩
+
 end OneResolutionFee
 
 #print axioms OneResolutionFee.first_then_lineage
@@ -491,3 +510,5 @@ end OneResolutionFee
 #print axioms OneResolutionFee.first_zero_cap_lineage
 
 #print axioms OneResolutionFee.successive_conversions
+
+#print axioms OneResolutionFee.first_charge_matures
