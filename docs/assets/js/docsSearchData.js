@@ -706,7 +706,7 @@ window.statoblastDocsSearch = [
     "fragment": "inv-21",
     "heading": "INV-21 Winner cursor",
     "path": "reference/invariants.html",
-    "text": "Required property From a frozen auction book, repeatedly requesting the next unmaterialized bid visits each remaining winner exactly once in price and time priority. Settlement, or a claim of a winning bid, between cursor calls can remove that bid from future results. Bid IDs themselves need not increase. Type Conservation Enforcement status Tested property Primary evidence auditAuctionEngineFuzz.test.ts"
+    "text": "Required property From a frozen auction book, repeatedly requesting the next unmaterialized bid visits each remaining winner exactly once in price and time priority. A winning claim that detaches fee ownership between cursor calls removes that bid from future results. Bid settlement alone preserves cursor eligibility. Bid IDs themselves need not increase. Type Conservation Enforcement status Tested property Primary evidence auditAuctionEngineFuzz.test.ts"
   },
   {
     "fragment": "inv-22",
