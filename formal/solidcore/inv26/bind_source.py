@@ -3,16 +3,16 @@
 from hashlib import sha256
 from pathlib import Path
 
-BASELINE = 'da63b76ac74ccd4c8074e9377f87955baeadc20a'
+BASELINE = 'dfde6bb0652cf8c92ea8341fc20ead5fd32b296b'
 CATALOGUE = 'docs/reference/invariants.html'
 ENTRY = '7e0fc1ef2e72d90ed62a529f2e6ef52601156793f208ec1ea667a5c35a9eb8b1'
 SOURCES = {
     'solidity/contracts/statoblast/EscalationGameCarry.sol':
         'd8d8d1b203dc15750776046dfb8bd7224fec4b6e9e5ae5ba95a34e42e26f0ab8',
     'solidity/contracts/statoblast/EscalationGameDepositDelegate.sol':
-        '22123763e97dccf229b6e509c3ec286675b07aa97b6cee01a76b2bc6cd146367',
+        '5f6866b2fb957e15e0dcf3fd48f74c1a4a830ebe0c5bde51ec59ac89cfa8db66',
     'solidity/contracts/statoblast/EscalationGameProofVerifier.sol':
-        'c631c325eb9d83c9bb506645e8af6b0083063d5ea30b4e2103d6e81559987681',
+        '7477b026a1c57a0be72f3f5a5d3d5991fb6a4c796a4124a1d9ee06bd4fc3f42e',
     'solidity/contracts/statoblast/EscalationGameTypes.sol':
         '5cd972d3a943567f75d9f1e5fd8ad91609c9f5672e5f04686fa13fd9f2b2f6a3',
     'solidity/contracts/statoblast/MerkleMountainRange.sol':

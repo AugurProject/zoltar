@@ -1,7 +1,7 @@
 # INV-26 Carry proof geometry
 
 The [current catalogue entry](../../../docs/reference/invariants.html#inv-26) at
-`da63b76ac74ccd4c8074e9377f87955baeadc20a` requires the mountains to partition
+`dfde6bb0652cf8c92ea8341fc20ead5fd32b296b` requires the mountains to partition
 the supported leaf interval without gaps or overlaps. The containing mountain
 determines each leaf's offset and branch orientation. The proof has exactly
 `peakHeight + popcount(leafCount) − 1` sibling hashes.
@@ -37,15 +37,15 @@ The following correspondences are checked by reading those sources.
 
 | Solidity | Lean projection |
 | --- | --- |
-| [EscalationGameTypes.sol](../../../solidity/contracts/statoblast/EscalationGameTypes.sol#L13) fixes the peak table width at 64. [EscalationGameDepositDelegate.sol](../../../solidity/contracts/statoblast/EscalationGameDepositDelegate.sol#L73) requires an installed snapshot count below `2^64`. | `width` and `Supported` |
-| [EscalationGameProofVerifier.sol](../../../solidity/contracts/statoblast/EscalationGameProofVerifier.sol#L150) scans set bits from height 63 to 0, adds `1 << height` to the running end, and returns at the first end above the leaf index. | `heights`, `mountains` and `locate` |
-| [EscalationGameProofVerifier.sol](../../../solidity/contracts/statoblast/EscalationGameProofVerifier.sol#L177) counts set bits from height 0 to 63. | `peakCount`. Reversing the traversal preserves its length. |
-| [EscalationGameProofVerifier.sol](../../../solidity/contracts/statoblast/EscalationGameProofVerifier.sol#L186) checks the global index, supplied peak height and sibling length. The local loop reads `siblings[level]` and puts the current node on the left when its offset bit is zero, or on the right when it is one. | `shape`, `currentIsRight` and the prefix of `siblingReads` |
+| [EscalationGameTypes.sol](../../../solidity/contracts/statoblast/EscalationGameTypes.sol#L13) fixes the peak table width at 64. [EscalationGameDepositDelegate.sol](../../../solidity/contracts/statoblast/EscalationGameDepositDelegate.sol#L72) requires an installed snapshot count below `2^64`. | `width` and `Supported` |
+| [EscalationGameProofVerifier.sol](../../../solidity/contracts/statoblast/EscalationGameProofVerifier.sol#L146) scans set bits from height 63 to 0, adds `1 << height` to the running end, and returns at the first end above the leaf index. | `heights`, `mountains` and `locate` |
+| [EscalationGameProofVerifier.sol](../../../solidity/contracts/statoblast/EscalationGameProofVerifier.sol#L173) counts set bits from height 0 to 63. | `peakCount`. Reversing the traversal preserves its length. |
+| [EscalationGameProofVerifier.sol](../../../solidity/contracts/statoblast/EscalationGameProofVerifier.sol#L182) checks the global index, supplied peak height and sibling length. The local loop reads `siblings[level]` and puts the current node on the left when its offset bit is zero, or on the right when it is one. | `shape`, `currentIsRight` and the prefix of `siblingReads` |
 | The verifier's second loop scans heights from 0 to 63, inserts the computed peak root at the selected height and reads one suffix entry at every other set height. [MerkleMountainRange.sol](../../../solidity/contracts/statoblast/MerkleMountainRange.sol#L16) then bags the resulting ascending-height array. | `otherPeaks` and the suffix of `siblingReads` |
 | [EscalationGameCarry.sol](../../../solidity/contracts/statoblast/EscalationGameCarry.sol#L163) passes the recorded snapshot count, the supplied global leaf index and the field named `merkleMountainRangePeakIndex`. This last field is checked as a height. The caller separately compares the computed root with the snapshot root. | Geometry ends at the verifier's shape and sibling traversal. |
 
 The supported interval includes the empty snapshot and ends at `2^64 − 1`.
-The append loop [caps the destination height](../../../solidity/contracts/statoblast/EscalationGameDepositDelegate.sol#L274).
+The append loop [caps the destination height](../../../solidity/contracts/statoblast/EscalationGameDepositDelegate.sol#L270).
 Starting at a supported count, a successful append adds one, and an append
 at `2^64 − 1` would encounter 64 consecutive set bits and fail the height
 guard. The standalone verifier has a `uint256` count argument. The claim is
@@ -63,6 +63,8 @@ canonical wiring, gas or ABI handling, or authenticity of the computed
 root. It uses no cryptographic assumption.
 
 ## Validation
+
+The payout change in #1882 preserves the peak search, proof traversal and append height guard. The updated source pins, catalogue entry and Lean proof were replayed on the merged sources.
 
 From the repository root with cached Lean 4.28.0 and the repository's Bun
 and Anvil dependencies:
