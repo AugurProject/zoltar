@@ -717,6 +717,37 @@ theorem revised_export {events : List Event} {p : State} {s : Capital} {owner : 
   · intro live
     exact ⟨(settle_owned (freeze_owned owned effectiveCredit) owner owner live).2, by simp [choose, live]⟩
 
+/-- The coordinator's committed payload, account credits and historical bid
+receipts all belong to the same call and owner. -/
+theorem committed_export {events : List Event} {p : State} {s : Capital}
+    {owner target : Nat} {position : Choice} {ledgerExit : World}
+    (prior : History events ⟨p, s⟩)
+    (ledger : Step ⟨p, s⟩ (.exportChoice owner) (.choice position target) ledgerExit)
+    (positive : position.rep ≠ 0) :
+    let committed := finishChoice ⟨p, s⟩ ledgerExit position true
+    let id := (committed.capital.accounts owner).positionId
+    History (.exportChoice owner :: events) committed ∧ p.count owner = 0 ∧
+    id ≠ 0 ∧ committed.capital.holder id = owner ∧ position = choose committed.capital owner ∧
+    (∃ credit, ExportBalances s (freeze s credit) committed.capital owner) ∧
+    (∀ bidId, (bidId, owner) ∈ events.foldr recordSubmission [] →
+      ∃ bid ∈ p.bids, bid.id = bidId ∧ bid.owner = owner ∧
+        ∃ clearing receipt, bid.status = .claimed receipt ∧ p.clearing = some clearing ∧
+          InstallationMatches clearing bidId owner receipt) := by
+  have receipts := export_submitted_history (history_sound prior).1 (project ledger)
+  have balances := committed_choice_balances ledger positive
+  refine ⟨.choice prior ledger positive, ?_⟩
+  simp only [finishChoice, positive, if_false, if_true] at balances ⊢
+  generalize eq : Output.choice position target = out at ledger
+  cases ledger with
+  | exportChoice credit unexported guard =>
+    have selected := (Output.choice.inj eq).1
+    have read := export_read (freeze s credit) owner (freeze_owned (history_sound prior).2 credit)
+    have payload := selected.trans read.1
+    have live : ((exportCapital (freeze s credit) owner).accounts owner).positionId ≠ 0 := by
+      intro zero
+      exact positive (congrArg Choice.rep (payload.trans (read.2.1 zero)))
+    exact ⟨guard, live, (read.2.2 live).1, payload, balances, receipts⟩
+
 theorem pending_blocks_choice {events : List Event} {w v : World} {owner : Owner}
     {output : Output} {bid : Bid} (history : History events w)
     (found : bid ∈ w.pending.bids) (own : bid.owner = owner) (pending : bid.status = .pending) :
@@ -1011,6 +1042,7 @@ theorem retirement_to_export_trace :
 #print axioms Inv63.Current.activation_to_export_trace
 #print axioms Inv63.Current.settle_account
 #print axioms Inv63.Current.transfer_balances
+#print axioms Inv63.Current.committed_export
 #print axioms Inv63.Current.revised_export
 #print axioms Inv63.Current.pending_blocks_choice
 #print axioms Inv63.Current.zero_fill

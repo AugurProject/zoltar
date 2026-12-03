@@ -33,7 +33,7 @@ for axioms, names in (
         'Inv63.preserves', 'Inv63.reachable_valid', 'Inv63.export_submitted_history',
         'Inv63.export_all_claimed', 'Inv63.pending_blocks_export',
         'Inv63.Current.settle_account', 'Inv63.Current.transfer_balances',
-        'Inv63.Current.revised_export', 'Inv63.Current.pending_blocks_choice',
+        'Inv63.Current.committed_export', 'Inv63.Current.revised_export', 'Inv63.Current.pending_blocks_choice',
         'Inv63.Current.depleted_leaf_blocks_claim', 'Inv63.Current.claim_cohort_debit', 'Inv63.Current.freeze_export_account',
         'Inv63.Current.activation_to_export_trace', 'Inv63.Current.batch_repeat_trace',
         'Inv63.Current.retirement_to_export_trace', 'Inv63.Current.takeover_suffixes',

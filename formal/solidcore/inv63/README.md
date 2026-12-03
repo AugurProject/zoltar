@@ -1,5 +1,15 @@
 # INV-63 after #1880 at 932b90a9c3
 
+`Current.committed_export` takes the reachable entry history, the ledger return
+with its actual payload, and the coordinator's successful choice suffix. It
+derives a zero pending count and a matching claim receipt for every bid the
+owner submitted. In the committed world the owner holds a nonzero position ID,
+the entire returned choice equals the read at that ID, and the same call has
+credited the owner's released REP and fees. A takeover between claim and
+export can change that read. The separate `choice_rollback` theorem covers
+an empty REP payload or a failed suffix.
+
+
 `Current.revised_export` composes the prior bid-history induction with an
 owner-account and commitment-index projection. Every submitted bid for the
 exporting owner has a first claim, including a zero-fill bid. Activation of a
