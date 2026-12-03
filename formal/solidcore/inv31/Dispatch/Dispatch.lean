@@ -197,6 +197,73 @@ theorem settled_order_and_authority (r : Registration) (s : Stored) (e : Environ
   intro other
   exact (completion_independent_of_settler _ _ _ other e.settler _ _).trans completed
 
+/-- Observed gas consumption from a slot's guard cut to the next cut,
+including bounded call, event, and loop work. For a skipped slot a cut
+can be placed at the corresponding loop iteration. The last successor
+is the terminal parent-frame observation. -/
+def withinAllowances (gas : Nat → Nat) (i : Nat) : List Operation → Bool
+  | [] => true
+  | op :: rest =>
+    decide (gas i ≤ gas (i + 1) + (op.gasLimit + Source.overhead)) &&
+      withinAllowances gas (i + 1) rest
+
+/-- A single opening reserve covers the strict guard at every remaining
+index. This induction constructs the loop result without assuming completed
+dispatch, even when a callee returns false or changes the price. -/
+theorem funded_suffix (ctx : Context) (batch : Batch) (calls : Ledger World)
+    (ops : List Operation) (i margin : Nat) (world : World)
+    (reserve : requiredGas ops + margin < ctx.callGas i)
+    (caps : ∀ op ∈ ops, (op.gasLimit + 62) / 63 ≤ margin)
+    (spent : withinAllowances ctx.callGas i ops = true) :
+    ∃ events final, run ctx batch calls ops i world = some (events, final) ∧
+      margin < ctx.callGas (i + ops.length) := by
+  induction ops generalizing i world with
+  | nil => exact ⟨[], world, rfl, by simpa [requiredGas] using reserve⟩
+  | cons op rest ih =>
+    have cap := caps op (.head _)
+    have sum : requiredGas (op :: rest) = op.gasLimit + Source.overhead + requiredGas rest := rfl
+    rw [sum] at reserve
+    simp only [withinAllowances, Bool.and_eq_true, decide_eq_true_eq] at spent
+    have guard : ctx.callGas i > gasThreshold op := by unfold gasThreshold; omega
+    obtain ⟨event, next, head⟩ : ∃ event next, step ctx batch calls i op world = some (event, next) := by
+      simp only [step, if_pos guard]
+      split <;> exact ⟨_, _, rfl⟩
+    have remaining : requiredGas rest + margin < ctx.callGas (i + 1) := by
+      have := spent.1
+      omega
+    obtain ⟨events, final, tail, terminal⟩ := ih (i + 1) next remaining
+      (fun o ho => caps o (.tail _ ho)) spent.2
+    exact ⟨event :: events, final, by simp [run, head, tail],
+      by simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using terminal⟩
+
+theorem dispatch_from_entry (r : Registration) (s : Stored) (e : Environment)
+    (calls : Calls World) (world : World) (prelude margin : Nat)
+    (registration : register r = some s)
+    (entry : s.batch.gasLimit + Source.overhead < e.entryGas)
+    (firstCut : e.entryGas ≤ e.guardGas 0 + prelude)
+    (slack : prelude + margin ≤ Source.overhead)
+    (caps : ∀ op ∈ s.batch.operations, (op.gasLimit + 62) / 63 ≤ margin)
+    (spent : withinAllowances e.guardGas 0 s.batch.operations = true) :
+    ∃ events final, complete (context s e) s.batch (ledger e calls) e.settler true world =
+      some (events, final) ∧ margin < e.guardGas s.batch.operations.length ∧
+      events.map (fun event => (event.index, event.reportId, event.sponsor)) =
+        (List.range s.batch.operations.length).map (fun i => (i, s.reportId, s.sponsor)) := by
+  obtain ⟨rfl, _, admittedBatch⟩ := registered r s registration
+  have budget := admittedBatch.2.2.2.2.2.1
+  have reserve : requiredGas r.submitted.operations + margin < e.guardGas 0 := by
+    dsimp at entry
+    omega
+  obtain ⟨events, final, ran, terminal⟩ := funded_suffix (context ⟨r.reportId, r.caller, r.submitted⟩ e) r.submitted
+    (ledger e calls) r.submitted.operations 0 margin world reserve caps spent
+  have nonempty := admittedBatch.2.2.2.1
+  have completed : complete (context ⟨r.reportId, r.caller, r.submitted⟩ e) r.submitted (ledger e calls) e.settler true world =
+      some (events, final) := by
+    simpa [complete, nonempty, context, entry] using ran
+  exact ⟨events, final, completed, by simpa [context] using terminal,
+    ordered_completion _ _ _ _ _ _ _ nonempty completed⟩
+
+#print axioms funded_suffix
+#print axioms dispatch_from_entry
 #print axioms registered
 #print axioms exact_call
 #print axioms adjacent_after_failure

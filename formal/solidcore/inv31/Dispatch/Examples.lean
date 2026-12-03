@@ -49,6 +49,22 @@ theorem example_exact_next_call :
   next_dispatch saved env calls 2 last intermediateBalance remaining
     example_failure_preserves_next_dispatch.1 (by decide) rfl rfl (by decide)
 
+/-- Actual guard samples and the gas remaining at the outer return satisfy
+the forward theorem, independently of the observed call return flags. -/
+theorem example_forward_reserve :
+    ∃ events final, complete (context saved env) saved.batch (ledger env calls)
+        env.settler true initialBalance = some (events, final) ∧
+      1588 < env.guardGas saved.batch.operations.length ∧
+      events.map (fun event => (event.index, event.reportId, event.sponsor)) =
+        (List.range saved.batch.operations.length).map (fun i => (i, saved.reportId, saved.sponsor)) := by
+  apply dispatch_from_entry request saved env calls initialBalance
+    (env.entryGas - env.guardGas 0) 1588 example_registration (by decide)
+    (by decide) (by decide) _ (by decide)
+  intro op mem
+  simp only [saved, request, ops, List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl | rfl <;> decide
+
+#print axioms example_forward_reserve
 #print axioms example_registration
 #print axioms example_completion
 #print axioms example_failure_preserves_next_dispatch

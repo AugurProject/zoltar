@@ -17,11 +17,33 @@ The composition starts from committed registration and a selected, nondeferred f
 
 At the next consecutive eligible dispatch, `afterReturn = spent + guardGas` accounts for the parent work between the first resumed instruction and the next `gasleft()`. The strict check is `guardGas > allowance + ceil(allowance / 63) + overhead`. Successful selected completion implies that check passed at each eligible slot. In the forward direction the same inequality suffices for the next local dispatch with an authenticated ready wrapper. The call may still report failure. Admission limits and a false call return alone provide no lower bound for the next guard. A proof that a particular outer transaction will complete would also need sufficient gas through intervening checks, event emission, cleanup and enclosing code, plus the relevant route and state premises. A successful OpenOracle settlement receipt alone does not establish that the feed completion committed.
 
+### Forward bound for the whole loop
+
+`dispatch_from_entry` constructs a successful projected loop result from
+committed registration and the entry guard. It derives the order and sponsor
+of every event, and a lower bound on gas at the terminal cut. Its proof
+allows an arbitrary low-level result and rechecks eligibility against the
+world left by the preceding slot.
+
+Choose a margin covering each operation’s rounded-up one-sixty-third
+allowance. Let the prelude cover the gas spent between the entry check and
+the first slot. The prelude and margin together must fit within the fixed
+entry overhead. From each slot to its successor, gas consumption must fit
+within that slot’s allowance plus the fixed overhead. The interval includes
+the ledger call when dispatched, its return, and the intervening feed work.
+A skipped slot uses a cut at its loop iteration. The last successor is a
+terminal parent-frame cut. Under these bounds, the source admission budget
+leaves strictly more than each eligible slot’s required gas, including
+after an ordinary failure, and strictly more than the margin at the end.
+The bounds are sufficient conditions on parent execution costs. A universal
+bound on those costs across compiler outputs, and success of any enclosing
+work after the terminal cut, remain separate obligations.
+
 ## Compiled normal-path witness
 
 The fixture compiles the original registration and refund bodies, selector filter and dispatch loop, ledger wrapper, and owner resolver under solc 0.8.35. The baseline binding separately pins the full production source. Fixture funding assigns a report in place of token transfers and escrow creation. Fixture settlement selects that stored report directly, with constant price and universe. A minimal principal withdrawal supplies the ordinary business rule, and unused selectors only supply their signatures. The witness uses the compiler's default optimizer settings and an isolated Osaka Anvil node. The gas measurements apply to that fixture.
 
-The sponsor registers withdrawals of 2, 4 and 3 from principal 5 and a distinct account settles. The middle withdrawal returns an ordinary insufficient-principal revert after the first withdrawal has left 3. The final withdrawal consumes that 3. The replay checks receipts, stored sponsor and report, attempt logs, principal writes and the final balance. The opcode trace checks the exact target, ordered payloads, zero call value, sponsor argument, self-call target and payload, requested and received allowance, and actual low-level return bits `[true, false, true]`. Compiler source maps identify the guard samples. Parent gas after the middle call is 7,870,290, with 16,582 spent through the next guard, leaving 7,853,708 against the strict threshold of 201,588. The trace observations feed the Lean examples and the checker audits their axioms.
+The sponsor registers withdrawals of 2, 4 and 3 from principal 5 and a distinct account settles. The middle withdrawal returns an ordinary insufficient-principal revert after the first withdrawal has left 3. The final withdrawal consumes that 3. The replay checks receipts, stored sponsor and report, attempt logs, principal writes and the final balance. The opcode trace checks the exact target, ordered payloads, zero call value, sponsor argument, self-call target and payload, requested and received allowance, and actual low-level return bits `[true, false, true]`. Compiler source maps identify the guard samples. Parent gas after the middle call is 7,870,290, with 16,582 spent through the next guard, leaving 7,853,708 against the strict threshold of 201,588. The forward example uses all three guard samples and the gas remaining after the parent return instruction. It checks the interval bounds and uses a margin of 1,588 gas. The trace observations feed the Lean examples and the checker audits their axioms.
 
 ## Replay
 
@@ -33,4 +55,4 @@ python3 -B formal/solidcore/inv31/Dispatch/replay.py \
   --solc /tmp/zoltar-solc-0.8.35
 ```
 
-Use `--anvil /path/to/anvil` for a different installation location. The replay builds in a temporary directory, treats Lean warnings as errors, and audits ten baseline theorems, six extension theorems and four normal-path examples. The permitted kernel axiom dependencies are `propext`, `Classical.choice` and `Quot.sound`. The theorem premises express the source-to-model and execution assumptions. The compiler trace corroborates the extracted source path for the fixture.
+Use `--anvil /path/to/anvil` for a different installation location. The replay builds in a temporary directory, treats Lean warnings as errors, and audits ten baseline theorems, eight extension theorems and five normal-path examples. The permitted kernel axiom dependencies are `propext`, `Classical.choice` and `Quot.sound`. The theorem premises express the source-to-model and execution assumptions. The compiler trace corroborates the extracted source path for the fixture.

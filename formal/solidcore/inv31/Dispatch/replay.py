@@ -246,6 +246,8 @@ def observe(anvil, feed, ledger_methods, source):
             require(b'Insufficient fixture principal' in memory[offset:offset + size],
                     'Wrong ordinary rejection')
             require([sample[2] for sample in samples] == [1, 0, 1], 'Wrong bounded CALL return flags')
+            require(parent[-1]['op'] in ('STOP', 'RETURN'), 'Expected successful outer return')
+            terminal_gas = parent[-1]['gas'] - parent[-1]['gasCost']
             entry = gas_ops[0]
             entry_gas = stack(parent[entry + 1], 1)
             require(entry_gas > uint(batch, 0) + 100000, 'Wrong entry gas sample')
@@ -260,7 +262,7 @@ def observe(anvil, feed, ledger_methods, source):
                 'feed': int(feed_address, 16), 'ledger': int(ledger_address, 16), 'entryGas': entry_gas,
                 'registeredAt': timestamp(registration), 'settledAt': timestamp(settlement),
                 'batchGas': uint(batch, 0), 'minimum': uint(batch, 32), 'maximum': uint(batch, 64),
-                'deadline': uint(batch, 96), 'samples': samples, 'operations': expected,
+                'deadline': uint(batch, 96), 'samples': samples, 'terminalGas': terminal_gas, 'operations': expected,
                 'initial': initial, 'intermediate': writes[0], 'final': final,
             }
         finally:
@@ -271,7 +273,7 @@ def observed_lean(obs):
     declarations = '\n'.join(f'def {name} : Operation := ⟨{cap}, {list(data)}⟩'
                              for name, (cap, data) in zip(('first', 'refused', 'last'), obs['operations']))
     flags = ', '.join('true' if sample[2] else 'false' for sample in obs['samples'])
-    gas = ', '.join(str(sample[0]) for sample in obs['samples'])
+    gas = ', '.join(str(g) for g in [*(sample[0] for sample in obs['samples']), obs['terminalGas']])
     after = obs['samples'][1][1]
     spent = after - obs['samples'][2][0]
     return f'''import Dispatch
@@ -336,12 +338,13 @@ def main():
         base.audit(run('Inv31'))
         audit(run('Dispatch'), 'Inv31.Dispatch', {
             'registered', 'exact_call', 'adjacent_after_failure', 'next_dispatch',
+            'funded_suffix', 'dispatch_from_entry',
             'settled_order_and_authority', 'later_eligible_slot',
         })
         run('Observed')
         audit(run('Examples'), 'Inv31.Dispatch.Example', {
             'example_registration', 'example_completion', 'example_failure_preserves_next_dispatch',
-            'example_exact_next_call',
+            'example_exact_next_call', 'example_forward_reserve',
         })
     print('INV-31 dispatch replay passed')
 
