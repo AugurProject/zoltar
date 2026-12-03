@@ -1,0 +1,16 @@
+'Inv49.OpeningState.nativePersistence' depends on axioms: [propext]
+'Inv49.OpeningState.reachableFrozenRequiresFork' depends on axioms: [propext]
+'Inv49.OpeningState.noFrozenZeroContinuation' depends on axioms: [propext]
+'Inv49.OpeningState.openingToken' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv49.OpeningState.publicRunFromHistory' depends on axioms: [propext]
+'Inv49.ChildActivation.successfulWrapper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv49.OpeningState.successfulWrapperFromHistory' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv49.ChildActivation.Examples.sharedFirstSplit' does not depend on any axioms
+'Inv49.ChildActivation.Examples.publicApplication' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv49.ChildActivation.Examples.frozenChildAfterReuse' depends on axioms: [propext]
+'Inv49.ChildActivation.Examples.revertedEnclosingFrame' does not depend on any axioms
+'Inv49.ChildActivation.Examples.absentInstallationCannotJoin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv49.ChildActivation.Examples.rolledBackInstallationCannotJoin' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Inv49.ChildActivation.Examples.foreignForkDoesNotWitnessFreeze' depends on axioms: [propext]
