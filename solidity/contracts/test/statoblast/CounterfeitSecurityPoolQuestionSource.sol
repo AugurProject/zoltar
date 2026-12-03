@@ -41,7 +41,7 @@ contract CounterfeitSecurityPoolQuestionSource {
 		return address(this);
 	}
 	function checkpoint(uint248) external {}
-	function question(uint248, uint256) external pure returns (SecurityPoolReporterLedger.Question memory state, bool finalClaim) {}
+	function question(uint248, uint256) external pure returns (SecurityPoolReporterLedger.Question memory, bool) {}
 	function questionId() external pure returns (uint256) {
 		return 0;
 	}

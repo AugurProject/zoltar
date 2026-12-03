@@ -9,13 +9,11 @@ import { Collateral } from '../Collateral.sol';
 import { ICollateralConfig } from './interfaces/ICollateralConfig.sol';
 import { IERC20 } from '../IERC20.sol';
 import { SafeERC20Ops } from '../SafeERC20Ops.sol';
-import { Constants } from '../Constants.sol';
 import { IQuestionLedger } from './interfaces/IQuestionLedger.sol';
 import { ISecurityPoolServiceRoot } from './interfaces/ISecurityPoolServiceRoot.sol';
 
 /// @notice Purchase funding, settlement callbacks and fee routing to capital.
-/// @dev No shared pot pays keepers or price sponsors. Collateral whose payer is not
-/// recorded, or that would otherwise accrue to no one, is burned.
+/// @dev No shared pot pays keepers or price sponsors.
 contract SecurityPoolServices {
 	using SafeERC20Ops for IERC20;
 	address public immutable securityPool;
@@ -28,9 +26,7 @@ contract SecurityPoolServices {
 	Purchase private currentPurchase;
 	mapping(uint248 => bool) public feesEnabled;
 	mapping(address => uint256) public pendingCapitalCash;
-	mapping(uint248 => uint256) public pendingBurnCash;
 
-	event UnusedServiceCashBurned(uint248 indexed universeId, uint256 amountAttoEth);
 	event ResolutionFeeCharged(uint248 indexed universeId, uint256 indexed questionId, uint256 amountAttoEth);
 
 	constructor(address authority) {
@@ -179,17 +175,8 @@ contract SecurityPoolServices {
 		ISecurityPoolServiceRoot(securityPool).settlement().withdrawServiceFees();
 		_send(msg.sender, amount);
 	}
-	/// @notice A failing collateral burn cannot block accounting or REP actions.
-	function flushBurn(uint248 universeId) external nonReentrant {
-		uint256 amount = pendingBurnCash[universeId];
-		pendingBurnCash[universeId] = 0;
-		if (amount == 0) return;
-		ISecurityPoolServiceRoot(securityPool).settlement().withdrawServiceFees();
-		_send(Constants.BURN_ADDRESS, amount);
-		emit UnusedServiceCashBurned(universeId, amount);
-	}
 
-	/// @dev Both callers have already established a nonzero payout.
+	/// @dev The caller has already established a nonzero payout.
 	function _send(address recipient, uint256 amount) private {
 		Collateral.send(ICollateralConfig(securityPool).collateralToken(), recipient, amount);
 	}
