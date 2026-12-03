@@ -26,7 +26,7 @@ export const securityPoolEconomics: SecurityPoolEconomicsConfig = {
 	annualFeeBps: 1_000n,
 	minimumPurchaseFeeAttoEth: unit / 1_000n,
 	minimumCommitmentAttoEth: unit,
-	minimumOutcomeRate: 1_000n,
+	minimumOutcomeRate: 10n ** 15n,
 	purchaseFeePeriod: DAY,
 	resolutionFeePeriod: 7n * DAY,
 }

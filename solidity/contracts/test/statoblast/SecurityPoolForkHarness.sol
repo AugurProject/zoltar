@@ -227,7 +227,7 @@ contract SecurityPoolForkHarness {
 	function services() external view returns (address) {
 		return address(this);
 	}
-	function setQuestionFee(uint248 u, uint256 q, uint96 rate, uint48 end) external {
+	function setQuestionFee(uint248 u, uint256 q, uint128 rate, uint48 end) external {
 		settlement.setFeesEnabled(u, true, securityPoolTime(u));
 		settlement.replaceFeeStream(address(pools[u][q]), rate, end, securityPoolTime(u));
 	}

@@ -106,7 +106,7 @@ export const oracleMarketContractReferences: ContractReference[] = [
 		],
 	},
 	{
-		compiledAbiFingerprint: '027a007a60f7dfc032cdb419a7ac2edfb5026e86c1fe65b14cefbe47b120e72e',
+		compiledAbiFingerprint: '0ee0d66122441b93fa3185ea63f7157d3c54380568d1f1d1555349ff8d58bfa7',
 		name: 'ShareToken',
 		purpose: "Stores universe-aware ERC-1155 [outcome shares](./glossary.html#outcome-share) and materializes a holder's persistent source entitlement in selected fork branches.",
 		readAbiFingerprint: '63bee446e706bd2649894030c62fb557ff7f1dee8c047636aec23271bcab51bb',

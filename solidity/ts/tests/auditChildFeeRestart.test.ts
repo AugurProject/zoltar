@@ -19,7 +19,7 @@ import { forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } f
 import { createQuestion } from '../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 
-const feeStreamAbi = parseAbi(['function feeStream(address pool) view returns (uint96 rate, uint48 stop)'])
+const feeStreamAbi = parseAbi(['function feeStream(address pool) view returns (uint128 rate, uint48 stop)'])
 
 // Audit regression: a holding fee ends when reporting on its question begins. A fork child registers its
 // pool before the branch's own escalation game exists, and a parent game that reached non-decision leaves the inherited question

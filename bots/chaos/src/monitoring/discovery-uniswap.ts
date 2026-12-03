@@ -5,7 +5,7 @@ import * as abis from '@zoltar/bot-shared/contracts/abi'
 import { bigintToSafeNumber, getAddress, zeroAddress } from '@zoltar/bot-shared/ethereum'
 import { CANONICAL_PROXY_DEPLOYER, GENESIS_UNISWAP_FEE, genesisUniswapSeederDeployment } from '../core/genesis-uniswap.ts'
 import { UNISWAP_POSITION_RANGES } from '../core/uniswap-ranges.ts'
-import { chaosUniswapV3FeesAbi, chaosUniswapV3RouterAbi } from '../contracts/uniswap-abi.ts'
+import { chaosUniswapV3FeesAbi, chaosUniswapV3RouterAbi, genesisUniswapV3FactoryAbi, genesisUniswapV3PoolStateAbi } from '../contracts/uniswap-abi.ts'
 import { retirementUniswapV3PositionAbi } from '../contracts/retirement-abi.ts'
 import { uniswapV3PositionKey } from '../state/retirement.ts'
 import type { UniverseSnapshot } from '../operations/types.ts'
@@ -26,15 +26,15 @@ export async function discoverUniverseUniswap(context: EcosystemDiscoveryContext
 	const [factory, authenticatedProxy, authenticatedSeeder] = [hasCode(factoryCode), hasCode(proxyCode), hasCode(seederCode)]
 	const pools = await mapWithConcurrency(universes, UNISWAP_POOL_DISCOVERY_CONCURRENCY, async (universe): Promise<UniverseUniswapPoolSnapshot> => {
 		if (!factory) return { initialized: false, liquidity: '0', repToken: universe.repToken, universeId: universe.id }
-		const pool = getAddress(await context.client.readContract({ abi: abis.genesisUniswapV3FactoryAbi, address: uniswapFactory, args: [universe.repToken, context.deployments.weth, GENESIS_UNISWAP_FEE], blockNumber, functionName: 'getPool' }))
+		const pool = getAddress(await context.client.readContract({ abi: genesisUniswapV3FactoryAbi, address: uniswapFactory, args: [universe.repToken, context.deployments.weth, GENESIS_UNISWAP_FEE], blockNumber, functionName: 'getPool' }))
 		if (pool === zeroAddress) return { initialized: false, liquidity: '0', repToken: universe.repToken, universeId: universe.id }
 		const [poolFactory, token0, token1, fee, slot0, liquidity] = await drainConcurrent([
-			context.client.readContract({ abi: abis.genesisUniswapV3PoolStateAbi, address: pool, blockNumber, functionName: 'factory' }),
-			context.client.readContract({ abi: abis.genesisUniswapV3PoolStateAbi, address: pool, blockNumber, functionName: 'token0' }),
-			context.client.readContract({ abi: abis.genesisUniswapV3PoolStateAbi, address: pool, blockNumber, functionName: 'token1' }),
-			context.client.readContract({ abi: abis.genesisUniswapV3PoolStateAbi, address: pool, blockNumber, functionName: 'fee' }),
-			context.client.readContract({ abi: abis.genesisUniswapV3PoolStateAbi, address: pool, blockNumber, functionName: 'slot0' }),
-			context.client.readContract({ abi: abis.genesisUniswapV3PoolStateAbi, address: pool, blockNumber, functionName: 'liquidity' }),
+			context.client.readContract({ abi: genesisUniswapV3PoolStateAbi, address: pool, blockNumber, functionName: 'factory' }),
+			context.client.readContract({ abi: genesisUniswapV3PoolStateAbi, address: pool, blockNumber, functionName: 'token0' }),
+			context.client.readContract({ abi: genesisUniswapV3PoolStateAbi, address: pool, blockNumber, functionName: 'token1' }),
+			context.client.readContract({ abi: genesisUniswapV3PoolStateAbi, address: pool, blockNumber, functionName: 'fee' }),
+			context.client.readContract({ abi: genesisUniswapV3PoolStateAbi, address: pool, blockNumber, functionName: 'slot0' }),
+			context.client.readContract({ abi: genesisUniswapV3PoolStateAbi, address: pool, blockNumber, functionName: 'liquidity' }),
 		])
 		requireGraphEdge(getAddress(poolFactory), uniswapFactory, `Universe ${universe.id} Uniswap pool ${pool} factory edge`)
 		const expected = [universe.repToken.toLowerCase(), context.deployments.weth.toLowerCase()].sort()

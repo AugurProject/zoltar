@@ -9,19 +9,13 @@ import { EscalationGameProofVerifier } from './EscalationGameProofVerifier.sol';
 import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
 import { ISecurityPoolReporterHost, ISecurityPoolReporterLedger } from './interfaces/ISecurityPoolReporterLedger.sol';
 import { IQuestionLedger, SystemState } from './interfaces/IQuestionLedger.sol';
-import { IEscalationGameEvents } from './interfaces/IEscalationGame.sol';
+import { IEscalationGameAuthorization, IEscalationGameEvents } from './interfaces/IEscalationGame.sol';
 import { IEscalationGameDepositContext } from './interfaces/IEscalationGameDelegateContexts.sol';
 import { MerkleMountainRange } from './MerkleMountainRange.sol';
 import { IERC20PermitAuthorization, IERC3009Authorization } from '../vendor/authorization/IERC20Authorization.sol';
-import {
-	Deposit,
-	MERKLE_MOUNTAIN_RANGE_MAX_PEAKS,
-	Node,
-	NonDecisionState,
-	OutcomeState
-} from './EscalationGameTypes.sol';
+import { MERKLE_MOUNTAIN_RANGE_MAX_PEAKS, Node, NonDecisionState, OutcomeState } from './EscalationGameTypes.sol';
 
-contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGameEvents {
+contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGameEvents, IEscalationGameAuthorization {
 	using SafeERC20Ops for IERC20;
 
 	/// @dev Reachable through the game's internal delegate dispatch, not its public fallback.

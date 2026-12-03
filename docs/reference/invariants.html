@@ -1545,7 +1545,7 @@
 						<summary><code>INV-05</code><span class="invariant-title">Incumbent value on issuance</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Minting units against a funded book weakly increases the incumbent net cash per unit. With pre-mint net scaled cash <code>N</code>, units <code>U</code>, deposit <code>C</code> in raw cash units, settlement scale <code>S = 10⁹</code>, and new units <code>a</code>, the exact rounding residual satisfies <code>0 ≤ C × S × U − a × N &lt; N</code>.</div>
+							<div class="invariant-property">Minting units against a funded book with positive pre-mint units <code>openingUnits &gt; 0</code> and positive net scaled cash <code>openingNetCash &gt; 0</code> weakly increases the incumbent net cash per unit. For a deposit <code>depositCash</code> in raw cash units and settlement scale <code>settlementScale = 10⁹</code>, the helper returns <code>purchasedUnits = ⌊depositCash × settlementScale × openingUnits / openingNetCash⌋</code>. These are the purchased units before conversion into outcome shares and credited claim units. The exact rounding residual satisfies <code>0 ≤ depositCash × settlementScale × openingUnits − purchasedUnits × openingNetCash &lt; openingNetCash</code>. First issuance into an empty book uses <code>purchasedUnits = depositCash × settlementScale</code>; there are no incumbent holders, and the strict residual bound does not apply.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1568,7 +1568,7 @@
 						<summary><code>INV-06</code><span class="invariant-title">Immediate unit redemption</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Immediately redeeming exactly the new units from a successful funded-book mint returns either <code>C</code> or <code>C−1</code> raw units, holding fee remainder and book composition otherwise fixed. This bound applies to the two unit-conversion functions. A full user transaction can also pay fees or acquire other rights.</div>
+							<div class="invariant-property">Immediately redeeming exactly the new units from a successful funded-book mint returns either <code>depositCash</code> or <code>depositCash − 1</code> raw units, where <code>depositCash</code> is the deposited raw cash, holding fee remainder and book composition otherwise fixed. This bound applies to the two unit-conversion functions. A full user transaction can also pay fees or acquire other rights.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1591,7 +1591,7 @@
 						<summary><code>INV-07</code><span class="invariant-title">Remaining backing after redemption</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">A partial redemption can only increase or preserve net backing per unit for the remaining book. With <code>b&lt;U</code> burned, the amount paid is rounded down and the scaled rounding residue is strictly below <code>U × S</code> in the cross-multiplied comparison. The last burn returns all remaining raw cash.</div>
+							<div class="invariant-property">A partial redemption can only increase or preserve net backing per unit for the remaining book. For pre-redemption units <code>openingUnits</code>, burned units <code>burnedUnits &lt; openingUnits</code>, and settlement scale <code>settlementScale = 10⁹</code>, the amount paid is rounded down and the scaled rounding residue is strictly below <code>openingUnits × settlementScale</code> in the cross-multiplied comparison. The last burn returns all remaining raw cash.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1614,7 +1614,7 @@
 						<summary><code>INV-66</code><span class="invariant-title">Question attoshare value on issuance and redemption</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">A mint or partial redemption raises a question’s claim units per attoshare by less than one claim unit, in favour of the holders who stay. A mint of <code>s</code> attoshares into a question with existing supply <code>T &gt; 0</code> attoshares and question claim units <code>Q</code> credits <code>⌈s × Q / T⌉</code> claim units, never more than the purchased units (<code>a</code> in INV-05), so units per attoshare rise by less than <code>1 / (T + s)</code>. A mint into a question with no outcome supply credits all purchased units. The purchased value above the credited units joins the carried fee remainder (<code>feeRemainders</code>), whose whole raw units move to fee escrow, instead of going to the question’s holders.</div>
+							<div class="invariant-property">A mint or partial redemption raises a question’s claim units per attoshare by less than one claim unit, in favour of the holders who stay. A mint of <code>s</code> attoshares into a question with existing supply <code>T &gt; 0</code> attoshares and question claim units <code>Q</code> credits <code>⌈s × Q / T⌉</code> claim units, never more than the purchased units (<code>purchasedUnits</code> in INV-05), so units per attoshare rise by less than <code>1 / (T + s)</code>. A mint into a question with no outcome supply credits all purchased units. The purchased value above the credited units joins the carried fee remainder (<code>feeRemainders</code>), whose whole raw units move to fee escrow, instead of going to the question’s holders.</div>
 							<p>Without this bound, the sole holder of a question could ratchet one attoshare’s value by buying just under two attoshares’ worth, receiving one, and redeeming one. A large attoshare value blocks smaller purchases, takes the paid-for but unminted fraction of an attoshare from later buyers, and, because fee principal grows with minted attoshares, leaves the question little fee principal relative to its cash.</p>
 							<dl class="invariant-metadata">
 								<div>
@@ -1898,7 +1898,7 @@
 						<summary><code>INV-17</code><span class="invariant-title">One resolution fee</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">A question pays one resolution fee when reporting first schedules it: the configured resolution-fee period of the annual fee on its principal, capped by its budget above the backing floor. Later schedules, ties and forks never charge it again, and a descendant inherits that it was charged. The fee vests over the resolution-fee period whatever the resolution time, and the holding-fee stream keeps it in reserve.</div>
+							<div class="invariant-property">A question pays one resolution fee when reporting first schedules it with a positive fee: the configured resolution-fee period of the annual fee on its principal, capped by its budget above the backing floor. Later schedules, ties and forks never charge it again, and a descendant inherits that it was charged. A schedule that requests no fee leaves the question uncharged. In a book in runoff, the first positive request marks the question charged without debiting collateral. The charge’s scaled value is added to the book’s carried fee remainder (<code>feeRemainders</code>). The whole raw units of that sum move to fee escrow and vest over the resolution-fee period whatever the resolution time, and the holding-fee stream keeps them in reserve. The sub-unit leftover stays in the remainder, which records no question or fee kind, and is not part of this question’s vested resolution fee.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1911,7 +1911,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolResolutionEconomics.test.ts"><code>securityPoolResolutionEconomics.test.ts</code></a> and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolFeePeriods.test.ts"><code>securityPoolFeePeriods.test.ts</code></a>
+										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolResolutionEconomics.test.ts"><code>securityPoolResolutionEconomics.test.ts</code></a
+										>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolFeePeriods.test.ts"><code>securityPoolFeePeriods.test.ts</code></a> and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2043,7 +2044,7 @@
 						<summary><code>INV-21</code><span class="invariant-title">Winner cursor</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">From a frozen auction book, repeatedly requesting the next unmaterialized bid visits each remaining winner exactly once in price and time priority. Settlement, or a claim of a winning bid, between cursor calls can remove that bid from future results. Bid IDs themselves need not increase.</div>
+							<div class="invariant-property">From a frozen auction book, repeatedly requesting the next unmaterialized bid visits each remaining winner exactly once in price and time priority. A winning claim that detaches fee ownership between cursor calls removes that bid from future results. Bid settlement alone preserves cursor eligibility. Bid IDs themselves need not increase.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
