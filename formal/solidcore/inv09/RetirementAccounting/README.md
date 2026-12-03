@@ -1,9 +1,28 @@
 # INV-09 retirement accounting
 
 The scope is the retained commitment catalogue entry at
-`6bfeb5523c27a6834274111d0ce1239052b445a6`, interpreted at committed cuts
+`bac46182b979080a1e97fc8aca5b0cf0dc0eeda0`, interpreted at committed cuts
 of the ordinary production paths. The proofs use symbolic word values and
 the Solidity checked-arithmetic readbacks.
+
+[RequestReturn.lean](RequestReturn.lean) connects a healthy owner's new
+request to the end of the same ledger call. At one fixed comparison price,
+the closing mixed eligibility plus the requested reduction equals the
+opening mixed eligibility. The opening and closing values are both obtained
+by the three index cursor reads. Only the opening sum needs a fit bound.
+
+The public ledger calls `_serveRetirement(id)` after it queues the request.
+Skipping service preserves the queued roots. A blocked service may touch
+the leaf and promote the next cohort. Touch propagates fees and observation
+tags, and promotion moves a retained-weight root between the two queued
+slots. Neither changes mixed eligibility. A Ready full exit removes a leaf
+whose retained weight is zero. A Ready partial exit removes the queued
+retained weight and adds the same amount to the active tree, where the
+repriced leaf remains healthy at the captured price. The proof uses the
+ordered detach and insertion edits and the selected node for service. As
+with the standalone Ready proof, applying it requires represented roots
+and the incoming price key derived from the canonical pricing writer.
+Freshness gates still apply when a buyer uses the mixed getter.
 
 - [Retained.lean](Retained.lean) starts at empty position storage. Each
   completed index writer has an ordered accounting-write projection.
@@ -87,8 +106,10 @@ requires the following evidence.
   and prefix read, reservation sync and any side-write disjointness. Getter
   construction requires checked word bounds, including the REP and full
   commitment sums that precede the healthy component of `totals()`.
-  The request cut is after checkpoint and any cure, ending before optional
-  service. The Ready cut is after the applicable checkpoint and ends
+  Both request proofs measure the opening commitment after checkpoint and any
+  cure. `committed_request` ends at queue insertion and reservation
+  sync. `request_return_getter` uses that queued state as an intermediate
+  point and reads eligibility again at ledger return after optional service. The Ready cut is after the applicable checkpoint and ends
   after the ledger rekey and cleanup, before any subsequent withdrawal
   delegate. Comparing purchase results uses the same price and demand and
   the purchase helper's ready, unforked, fresh-price and funded guards.

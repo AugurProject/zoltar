@@ -12,7 +12,7 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parent
 INV = HERE.parent
 FORMAL = INV.parent
-BASELINE = '6bfeb5523c27a6834274111d0ce1239052b445a6'
+BASELINE = 'bac46182b979080a1e97fc8aca5b0cf0dc0eeda0'
 sys.dont_write_bytecode = True
 
 
@@ -220,7 +220,7 @@ def replay(args, work):
                  'inv09/QueuedOrder/QueuedOrder'):
         pinned('formal/solidcore/' + name + '.lean')
         check(FORMAL / (name + '.lean'))
-    for name in ('Retained', 'Accounting', 'Exports', 'Examples'):
+    for name in ('Retained', 'Accounting', 'Exports', 'Examples', 'RequestReturn'):
         check(HERE / (name + '.lean'))
     audit = check(HERE / 'Audit.lean', build=False)
     if audit != (HERE / 'axioms.txt').read_text():
