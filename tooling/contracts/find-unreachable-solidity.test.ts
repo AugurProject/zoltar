@@ -612,6 +612,21 @@ test('parameters every caller passes the same constant for decide branches insid
 	).toEqual([['constant-condition', 4]])
 })
 
+test('an override is not folded from its direct callers, since calls to its virtual base also reach it', () => {
+	expect(
+		single(
+			'abstract contract Base {',
+			'uint256 public stored;',
+			'function f(uint256 v) internal virtual { stored = v; }',
+			'function go() external { f(1); } }',
+			'contract Derived is Base {',
+			'function f(uint256 v) internal override {',
+			'if (v == 2) { stored = 2; } else { stored = 3; } }',
+			'function h() external { f(2); } }',
+		),
+	).toEqual([])
+})
+
 test('values assigned to locals and parameters but never read are dead stores', () => {
 	expect(
 		single(

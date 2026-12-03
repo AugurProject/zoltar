@@ -292,7 +292,8 @@ export function findConstantParameters(sources: readonly AnalyzedSource[], decla
 			const visibility = text(node, 'visibility')
 			const body = child(node, 'body')
 			const sites = callSites.get(id) ?? []
-			if (declaration.kind !== 'function' || body === undefined || (visibility !== 'internal' && visibility !== 'private') || node['virtual'] === true) continue
+			// Calls through a virtual base resolve to the base but run an override, so overrides have unseen callers.
+			if (declaration.kind !== 'function' || body === undefined || (visibility !== 'internal' && visibility !== 'private') || node['virtual'] === true || integerListLength(node, 'baseFunctions') > 0) continue
 			if ((implementations.get(id)?.length ?? 0) > 1 || sites.length === 0 || references.get(id) !== sites.length) continue
 			const parameters = childList(child(node, 'parameters') ?? node, 'parameters')
 			// A call through `using ... for` binds the receiver as the first argument, so it passes one argument fewer.
