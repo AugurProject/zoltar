@@ -149,7 +149,7 @@ describe('trading against authoritative Zoltar contracts', () => {
 		const oppositeBefore = await shareBalance(pair, 2n)
 		const entry = await fixture.client.simulateContract({ abi: routerArtifact.abi, address: router, functionName: 'enterPosition', args: [pair, 2n * unit, 1, 1n, account, deadline], value: 2n * unit })
 		const minted = entry.result.completeSetShares
-		const [longBought] = await fixture.client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'quoteExactInput', args: [false, minted] })
+		const longBought = await fixture.client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'quoteExactInput', args: [false, minted] })
 		await writeContractAndWait(fixture.client, () => fixture.client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'enterPosition', args: [pair, 2n * unit, 1, 1n, account, deadline], value: 2n * unit }))
 		expect(await balances()).toEqual([beforeEntry[0] + minted, beforeEntry[1] + minted + longBought, beforeEntry[2]])
 		expect((await shareBalance(pair, 2n)) - oppositeBefore).toBe(minted)
@@ -171,7 +171,7 @@ describe('trading against authoritative Zoltar contracts', () => {
 		const exactExitEth = await fixture.client.readContract({ abi: attoSharesToAttoEthAbi, address: native().questionLedger, functionName: 'attoSharesToAttoEth', args: [exitAmount] })
 		const acceptedMinimumEth = exactExitEth
 		expect(acceptedMinimumEth).toBeGreaterThan(0n)
-		const [longCost] = await fixture.client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'quoteExactOutput', args: [true, exitAmount] })
+		const longCost = await fixture.client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'quoteExactOutput', args: [true, exitAmount] })
 		const refundRecipient = addressString(TEST_ADDRESSES[2])
 		const refundBefore = await shareBalance(refundRecipient, 1n)
 		const exitData = (minimumEth: bigint) => encodeReceiveRequest([3, 0, native().questionLedger, pair, 1, exitAmount, entry.result.totalLongShares, minimumEth, account, refundRecipient, deadline])
