@@ -359,14 +359,16 @@ describe('Statoblast: native finalized security pool redemptions', () => {
 		}
 	})
 
-	test('winning shares redeem after the strict finality boundary without a prior question checkpoint', async () => {
+	test.each([0, 1, 2, 3, 4, 5, 6, 7])('winning shares redeem after the strict finality boundary without a prior question checkpoint (offset %s)', async offset => {
 		const deadline = await prepareReportedQuestion()
 		await fixture.base.mockWindow.setTime(deadline)
 		await expect(fixture.other().simulateContract({ ...pool(), functionName: 'redeemShares', args: [] })).rejects.toThrow('Question not final')
 		// Quote at the redemption's own timestamp: a later second accrues more fee on the other
 		// question, which shifts the floor-rounded residual by a raw unit.
-		const atDeadline = await fixture.base.mockWindow.anvilSnapshot()
-		await fixture.base.mockWindow.setTime(deadline + 1n)
+		const redemptionTime = deadline + BigInt(offset) + 1n
+		await fixture.base.mockWindow.setTime(redemptionTime - 1n)
+		const beforeRedemption = await fixture.base.mockWindow.anvilSnapshot()
+		await fixture.base.mockWindow.setTime(redemptionTime)
 		const beforeShares = await shares()
 		const expectedCash = await fixture.other().readContract({ ...securityPool(), functionName: 'quoteQuestionSettlement', args: [pool().address, beforeShares[1]] })
 		const otherCash = await secondCash()
@@ -378,11 +380,11 @@ describe('Statoblast: native finalized security pool redemptions', () => {
 		expect(unquotedCash).toBeGreaterThanOrEqual(0n)
 		expect(unquotedCash).toBeLessThanOrEqual(2n)
 		const balance = await collateralBalance(fixture.other(), fixture.securityPool, fixture.other().account.address)
-		// Back to the deadline block, so the redemption mines at deadline + 1, the quoted second.
-		await fixture.base.mockWindow.anvilRevert(atDeadline)
+		// Back to the previous block, so redemption mines at the quoted second.
+		await fixture.base.mockWindow.anvilRevert(beforeRedemption)
 		const hash = await writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ ...pool(), functionName: 'redeemShares', args: [] }))
 		const receipt = await fixture.other().waitForTransactionReceipt({ hash })
-		expect((await fixture.other().getBlock({ blockNumber: receipt.blockNumber })).timestamp).toBe(deadline + 1n)
+		expect((await fixture.other().getBlock({ blockNumber: receipt.blockNumber })).timestamp).toBe(redemptionTime)
 		if (receipt.effectiveGasPrice === undefined) throw new Error('Redemption receipt must include its effective gas price')
 		expect(await collateralBalance(fixture.other(), fixture.securityPool, fixture.other().account.address)).toBe(balance + expectedCash)
 		expect(await shares()).toEqual([beforeShares[0], 0n, beforeShares[2]])
@@ -390,11 +392,14 @@ describe('Statoblast: native finalized security pool redemptions', () => {
 		expect(state.frozenBookId).not.toBe(0n)
 		expect(state.question.outcomeSupplyAttoShares).toBe(0n)
 		expect(state.question.feeRateAttoEthPerSecond).toBe(0n)
-		// The final live question receives the exact unquoted custody residual, including the fractional fee carry.
+		// Removing the finalized question can move a whole raw unit of fractional fee carry
+		// into fee escrow. The surviving question and fee escrow together receive the residual.
 		const settledOtherCash = await secondCash()
-		expect(settledOtherCash - otherCash).toBe(unquotedCash)
-		expect(await collateralBalance(fixture.other(), fixture.securityPool, state.engine)).toBe(custodyBefore - expectedCash)
 		const pendingAfter = await fixture.owner().readContract({ abi: settlementArtifact.abi, address: state.engine, functionName: 'pendingServiceFees' })
+		expect(pendingAfter).toBeGreaterThanOrEqual(pendingFees)
+		expect(settledOtherCash).toBeGreaterThanOrEqual(otherCash)
+		expect(settledOtherCash - otherCash + pendingAfter - pendingFees).toBe(unquotedCash)
+		expect(await collateralBalance(fixture.other(), fixture.securityPool, state.engine)).toBe(custodyBefore - expectedCash)
 		expect(await collateralBalance(fixture.owner(), fixture.securityPool, state.engine)).toBe((await questionCash(fixture.base.questionId)) + (await questionCash(fixture.secondQuestionId)) + pendingAfter)
 		await refresh()
 		await refresh()
