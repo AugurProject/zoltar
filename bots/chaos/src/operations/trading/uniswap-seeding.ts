@@ -1,5 +1,6 @@
 import { canonicalUniswapDeployment } from '@zoltar/bot-shared/config/canonical-deployment'
-import { erc20Abi, genesisUniswapV3FactoryAbi, genesisUniswapV3PoolStateAbi, genesisUniswapV3SeederAbi } from '@zoltar/bot-shared/contracts/abi'
+import { erc20Abi, genesisUniswapV3SeederAbi } from '@zoltar/bot-shared/contracts/abi'
+import { genesisUniswapV3FactoryAbi, genesisUniswapV3PoolStateAbi } from '../../contracts/uniswap-abi.ts'
 import type { Address } from '@zoltar/bot-shared/ethereum'
 import { CANONICAL_PROXY_DEPLOYER, GENESIS_UNISWAP_FEE, GENESIS_UNISWAP_SQRT_PRICE_X96, GENESIS_UNISWAP_TICK_LOWER, GENESIS_UNISWAP_TICK_UPPER, genesisUniswapSeederDeployment } from '../../core/genesis-uniswap.ts'
 import { allowance, amount, eligible, encodeStep, erc20AllowanceEvidence, erc20WalletDebit, optionAmount, planBase, tokenInventory } from '../planning.ts'
