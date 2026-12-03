@@ -1,37 +1,7 @@
 [
 	{
-		"file": "solidity/contracts/test/statoblast/CounterfeitSecurityPoolQuestionSource.sol",
-		"kind": "unassigned-return",
-		"message": "named return value state is never assigned, so the function always returns its default"
-	},
-	{
-		"file": "solidity/contracts/test/statoblast/CounterfeitSecurityPoolQuestionSource.sol",
-		"kind": "unassigned-return",
-		"message": "named return value finalClaim is never assigned, so the function always returns its default"
-	},
-	{
 		"file": "solidity/contracts/test/statoblast/ERC1155ReceiverMock.sol",
 		"kind": "never-assigned-variable",
 		"message": "state variable questionForker is never assigned a value, so every read returns its default"
-	},
-	{
-		"file": "solidity/contracts/test/statoblast/EscalationGameProofTestQuestionLedger.sol",
-		"kind": "unassigned-return",
-		"message": "named return value state is never assigned, so the function always returns its default"
-	},
-	{
-		"file": "solidity/contracts/test/statoblast/EscalationGameProofTestQuestionLedger.sol",
-		"kind": "unassigned-return",
-		"message": "named return value finalClaim is never assigned, so the function always returns its default"
-	},
-	{
-		"file": "solidity/contracts/test/statoblast/ForkerSourceSpoof.sol",
-		"kind": "unassigned-return",
-		"message": "named return value state is never assigned, so the function always returns its default"
-	},
-	{
-		"file": "solidity/contracts/test/statoblast/ForkerSourceSpoof.sol",
-		"kind": "unassigned-return",
-		"message": "named return value finalClaim is never assigned, so the function always returns its default"
 	}
 ]
