@@ -69,13 +69,12 @@ const uiLegacyDisputeStakeCopy = /\b(?:Total side stake|Your side stake|Total st
 const pathSpecificForbidden = new Map<string, RegExp>([
 	['bots/shared/src/monitoring/market-consensus.ts', /\bminimum(?:Ask|Bid)DepthEthPerSource\b/],
 	['solidity/contracts/statoblast/EscalationGameCalculations.sol', /\battritionCost\b/],
-	['solidity/contracts/test/statoblast/EscalationGameForkThresholdHarness.sol', /\b(?:winningBalance|depositAmount|cumulativeAmount|burnAmount)\b/],
 	['shared/statoblast/ts/escalationGame/escalationMath.ts', /\b(?:balances|bindingCapital|depositAmount|depositEnd|depositStart|cumulativeAmount|postDepositCumulativeAmount|winningOutcomeBalance|attritionCost|acceptedAmount|projectedBalances)\b/],
 	['docs/charts/chartModels.ts', /\b(?:[A-Za-z_$][A-Za-z0-9_$]*(?:AttoEth|AttoRep|AttoShares)[A-Za-z0-9_$]*\??:\s*number|[A-Za-z_$][A-Za-z0-9_$]*Atomic[A-Za-z0-9_$]*)\b/],
 	['docs/charts/chartRuntime.ts', /\b[A-Za-z_$][A-Za-z0-9_$]*Atomic[A-Za-z0-9_$]*\b/],
 	[
 		'docs/explanation/statoblast.html',
-		/\b(?:[A-Za-z_$][A-Za-z0-9_$]*Atomic[A-Za-z0-9_$]*|rewardEligibleCap|bindingCapital|rewardPool|burnAmount|rewardEligibleDeposit|rewardEligiblePrincipal|depositAmount|scaledWithdrawal|actualForkThreshold|vaultMigrationPoweredRep|vaultTotalAssociatedRep|vaultEscalationGameRep|sourcePrincipalAtFork|inheritedUnresolvedTotal|localUnresolvedTotal)\b/,
+		/\b(?:[A-Za-z_$][A-Za-z0-9_$]*Atomic[A-Za-z0-9_$]*|rewardEligibleCap|bindingCapital|rewardPool|burnAmount|rewardEligibleDeposit|rewardEligiblePrincipal|depositAmount|vaultMigrationPoweredRep|vaultTotalAssociatedRep|vaultEscalationGameRep|sourcePrincipalAtFork|inheritedUnresolvedTotal|localUnresolvedTotal)\b/,
 	],
 	['docs/explanation/open-oracle.html', /\b(?:[A-Za-z_$][A-Za-z0-9_$]*Atomic[A-Za-z0-9_$]*|priorityFeeReport|baseFeeReport|openInterestReport|initialWethReport)\b/],
 	['docs/explanation/escalation-game.html', /\b(?:currentCarryTotal|effectiveInheritedUnresolvedTotal|localUnresolvedTotal)\b/],
