@@ -58,17 +58,18 @@ test('feature stylesheets own their product rules and load after the shared shee
 	expect(zoltar).toStartWith('/* Zoltar feature styles:')
 	expect(zoltarQuestions).toStartWith('/* Zoltar question styles:')
 	expect(zoltarDeployment).toStartWith('/* Zoltar deployment route styles.')
-	for (const selector of ['.collateral-repair-auction-panel', '.statoblast-report-outcomes', '.question-ledger-strip', '.security-pool-questions-table', '.registered-security-pool-row', '.trading-workspace-layout']) expect(statoblast).toContain(`${selector} {`)
+	for (const selector of ['.statoblast-auction-bid-table', '.statoblast-report-outcomes', '.statoblast-pool-facts', '.statoblast-question-progress', '.trading-workspace-layout']) expect(statoblast).toContain(`${selector} {`)
 	for (const selector of ['.question-create-editor', '.question-preview', '.question-draft-preview']) expect(zoltarQuestions).toContain(`${selector} {`)
 	expect(zoltarDeployment).toContain('.deployment-contract-details {')
 	expect(zoltar).toContain('.categorical-outcomes {')
 	// Statoblast and Trading load only the Zoltar partials they render, so the Zoltar-only sheet must not carry rules they need.
 	for (const selector of ['.question-', '.deployment-']) expect(zoltar).not.toContain(`\n${selector}`)
 	const shared = ['base.css', 'simulation-banner.css', 'protocol-surfaces.css', 'application-surfaces.css', 'controls-and-responsive.css', 'visual-foundation.css', 'protocol-apps.css'].map(readStylesheet).join('\n')
-	for (const selector of ['.collateral-repair-auction-', '.escalation-side', '.question-ledger-strip', '.security-pool-questions-table', '.question-draft-preview', '.deployment-contract-details']) expect(shared).not.toContain(`\n${selector}`)
+	for (const selector of ['.statoblast-auction-', '.escalation-side', '.statoblast-pool-facts', '.statoblast-question-progress', '.question-draft-preview', '.deployment-contract-details']) expect(shared).not.toContain(`\n${selector}`)
 	// Narrow-viewport overrides for feature grids must follow their base rules, so they live in the owning sheet rather than the earlier-loaded shared sheet.
-	for (const selector of ['.question-ledger-strip-stats', '.trading-holdings-layout', '.trading-share-callouts', '.fork-summary-grid', '.categorical-outcome-row', '.question-preview-meta', '.question-draft-preview-meta']) expect(shared).not.toMatch(new RegExp(`\\n\\t?${selector.replaceAll('.', '\\.')}[,\\s{]`))
-	for (const selector of ['.question-ledger-strip-stats', '.trading-holdings-layout']) expect(statoblast.lastIndexOf(`\t${selector},`)).toBeGreaterThan(statoblast.indexOf(`${selector} {`))
+	for (const selector of ['.trading-holdings-layout', '.trading-share-callouts', '.fork-summary-grid', '.categorical-outcome-row', '.question-preview-meta', '.question-draft-preview-meta']) expect(shared).not.toMatch(new RegExp(`\\n\\t?${selector.replaceAll('.', '\\.')}[,\\s{]`))
+	const selector = '.trading-holdings-layout'
+	expect(statoblast.lastIndexOf(`\t${selector},`)).toBeGreaterThan(statoblast.indexOf(`${selector} {`))
 	expect(zoltar.lastIndexOf('\t.categorical-outcome-row')).toBeGreaterThan(zoltar.indexOf('.categorical-outcome-row {'))
 	expect(zoltarQuestions.lastIndexOf('\t.question-preview-meta')).toBeGreaterThan(zoltarQuestions.indexOf('.question-preview-meta {'))
 	expect(readStylesheet('simulation-banner.css')).toContain('.simulation-banner {')

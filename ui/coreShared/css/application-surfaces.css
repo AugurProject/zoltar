@@ -123,12 +123,6 @@
 	margin-left: auto;
 }
 
-.compact-actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-2);
-}
-
 .route-summary-strip {
 	padding-top: var(--space-3);
 	border-top: 1px solid var(--divider-subtle);
@@ -253,81 +247,16 @@
 	overflow-wrap: anywhere;
 }
 
-.metric-tile-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
-	gap: 0.9rem;
-}
-
-.metric-tile-grid[data-columns="2"] {
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.metric-tile-grid[data-columns="3"] {
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.metric-tile-grid[data-columns="4"] {
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.metric-tile {
-	display: grid;
-	gap: 0.35rem;
-	padding: 0.95rem 1rem;
-	border: 1px solid var(--divider-subtle);
-	border-radius: var(--radius-overlay);
-	background: var(--surface-row);
-	box-shadow: none;
-	min-width: 0;
-}
-
-.metric-tile-header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.75rem;
-}
-
-.metric-tile-label {
-	font-size: var(--font-label);
-	color: var(--muted);
-}
-
-.metric-tile-accent {
-	font-size: var(--font-caption);
-	color: var(--text-secondary);
-}
-
-.metric-tile-value {
-	display: block;
-	font-family: var(--font-family-mono);
-	font-size: clamp(1.05rem, 1.4vw, 1.4rem);
-	line-height: var(--line-height-display);
-	font-variant-numeric: tabular-nums;
-	color: var(--value);
-	overflow-wrap: anywhere;
-}
-
-.metric-tile-detail {
-	font-size: var(--font-caption);
-	line-height: var(--line-height-body);
-	color: var(--text-secondary);
-}
-
-.metric-tile.tone-success,
 .ranked-bar-item.tone-success,
 .outcome-chip.tone-success {
 	border-color: var(--success-border);
 }
 
-.metric-tile.tone-warning,
 .ranked-bar-item.tone-warning,
 .outcome-chip.tone-warning {
 	border-color: var(--warning-border);
 }
 
-.metric-tile.tone-danger,
 .ranked-bar-item.tone-danger,
 .outcome-chip.tone-danger {
 	border-color: var(--danger-border);
@@ -390,58 +319,6 @@
 	color: var(--muted);
 }
 
-.stage-timeline {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-	gap: 0.75rem;
-}
-
-.stage-timeline-item {
-	display: grid;
-	grid-template-columns: auto 1fr;
-	gap: 0.65rem;
-	align-items: start;
-	padding: 0.75rem 0.8rem;
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-overlay);
-	background: var(--surface-row);
-	cursor: help;
-}
-
-.stage-timeline-marker {
-	width: 0.72rem;
-	height: 0.72rem;
-	margin-top: 0.15rem;
-	border-radius: var(--radius-pill);
-	background: var(--color-white-16);
-	box-shadow: 0 0 0 4px var(--color-white-04);
-}
-
-.stage-timeline-item.is-complete .stage-timeline-marker {
-	background: var(--success);
-	box-shadow: 0 0 0 4px var(--success-soft);
-}
-
-.stage-timeline-item.is-active .stage-timeline-marker {
-	background: var(--accent);
-	box-shadow: 0 0 0 4px var(--accent-soft);
-}
-
-.stage-timeline-copy {
-	display: grid;
-	gap: 0.18rem;
-}
-
-.stage-timeline-copy strong {
-	font-size: var(--font-caption);
-	color: var(--text);
-}
-
-.stage-timeline-copy span {
-	font-size: var(--font-xs);
-	color: var(--muted);
-}
-
 .outcome-chip-row {
 	display: flex;
 	flex-wrap: wrap;
@@ -472,19 +349,6 @@
 	gap: 0.45rem;
 }
 
-@media (max-width: 64rem) {
-	.metric-tile-grid[data-columns="4"] {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-}
-
-@media (max-width: 40rem) {
-	.metric-tile-grid[data-columns="4"],
-	.metric-tile-grid[data-columns="3"] {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
-
 /* Narrow layout adjustments for shell-owned surfaces. Feature grids collapse in their owning stylesheet so the override follows the base rule. */
 @media (max-width: 64rem) {
 	.app-frame {
@@ -492,8 +356,7 @@
 	}
 
 	.grid,
-	.field-row,
-	.market-grid {
+	.field-row {
 		grid-template-columns: 1fr;
 	}
 
@@ -509,15 +372,6 @@
 
 	.lookup-field-resolved-value .address-value {
 		text-align: left;
-	}
-
-	.panel-header,
-	.overview-wallet-header {
-		grid-template-columns: 1fr;
-	}
-
-	.overview-actions {
-		justify-content: flex-start;
 	}
 
 	.contract-row {

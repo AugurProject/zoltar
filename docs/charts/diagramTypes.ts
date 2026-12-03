@@ -75,3 +75,29 @@ export type DiagramLayoutSpec = ChartMetadata & {
 	nodes: DiagramLayoutNode[]
 	panels: DiagramLayoutPanel[]
 }
+
+export type DiagramPlotRectangle = Pick<DiagramLayoutNode, 'className' | 'height' | 'width' | 'x' | 'y'> & {
+	nodeId?: string
+	rx: number
+}
+
+export type DiagramPlotText = {
+	className: string
+	fontSize: number
+	fontWeight: number
+	nodeId?: string
+	text: string
+	textAnchor: 'middle' | 'start'
+	x: number
+	y: number
+}
+
+type DiagramPlotLine = Pick<DiagramLayoutEdge, 'className' | 'id' | 'points'> & {
+	strokeDasharray?: string
+}
+
+export type DiagramPlotSpec = ChartMetadata & {
+	lines: DiagramPlotLine[]
+	rectangles: DiagramPlotRectangle[]
+	texts: DiagramPlotText[]
+}
