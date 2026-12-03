@@ -1,0 +1,88 @@
+'Inv39.TokenLifetime.installedBooks' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv39.TokenLifetime.initializerUsesFreshCreate2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv39.TokenLifetime.initializerCannotReset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv39.TokenLifetime.successfulInitializerCaller' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv39.TokenLifetime.ownerInitializerExcluded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv39.TokenLifetime.successfulInitializerExcluded' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv39.TokenLifetime.CurrentApproval.actualApproval' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv39.Transfer.transferRejected' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv39.Allowance.actualTransferFrom' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv39.Auth.actualPayment' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv39.Auth.actualPermit' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv39.Auth.actualCancellation' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv39.ReadEvidence.publicReadStorage' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv39.TokenLifetime.framingSelectorNames' depends on axioms: [propext]
+'Inv39.TokenLifetime.PublicEntry.successful' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv39.TokenLifetime.SourceFrame.refines' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv39.TokenLifetime.sourceLifetime' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv39.TokenLifetime.ownerInitializeCannotEnter' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv39.TokenLifetime.mixedCommittedLifetime' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv39.TokenLifetime.noCommittedInitializer' depends on axioms: [propext, Quot.sound]
+'Inv39.TokenLifetime.mintEffect' depends on axioms: [propext]
+'Inv39.Current.burnLowersBoth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv39.Current.transferPreservesBoth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv39.TokenLifetime.selfTransferBalances' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv39.TokenLifetime.zeroTransferBalances' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv39.TokenLifetime.rolledBackMints' depends on axioms: [propext]
+'Inv39.TokenLifetime.transferLedger' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv39.TokenLifetime.nestedMints' depends on axioms: [propext]
