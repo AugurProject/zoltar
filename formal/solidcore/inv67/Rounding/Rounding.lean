@@ -331,6 +331,51 @@ theorem opening_scaled (o : PooledRun.State) (wf : o.Valid)
     rw [(PooledFrozen.budget_source _ (wf.2 t ht)).1, empty_claims _ (frozen t ht), Nat.zero_mul, Nat.zero_div]
   simp [scaled, Book.potential, Book.value, empty_claims _ active, pools, List.map_const']
 
+/-- Each new tranche costs at most one raw unit of cumulative rounding.
+    A frozen burn replaces its tranche in place. -/
+theorem Entries.tranche_charge (e : Entries s d p z gain saving) (valid : s.Valid) :
+    gain + s.tranches.length * scale ≤ saving + z.tranches.length * scale := by
+  cases e with
+  | ordinary step => simp
+  | freeze c qs rs id sel cut =>
+    have bound := partial_charge _ c qs rs valid.1 sel cut
+    dsimp only at bound
+    have rem := Nat.mod_lt (c.reservedUnits * s.active.net / s.active.weight) (by decide : 0 < scale)
+    simp only [List.length_cons, Nat.succ_mul]
+    omega
+  | full c qs rs id sel whole => simp [Nat.succ_mul]
+  | burn left right t next selected burn => simp [selected]
+
+theorem History.tranche_charge (h : History o d p z up down) :
+    up + o.tranches.length * scale ≤ down + z.tranches.length * scale := by
+  induction h with
+  | start valid => simp
+  | next prior step post entry ih =>
+    have := entry.tranche_charge (prior.accounted scale rfl).1
+    omega
+
+private theorem opening_valid (run : PooledRun.Run o d p z) : o.Valid := by
+  induction run with
+  | nil wf => exact wf
+  | snoc _ _ _ ih => exact ih
+
+/-- With no opening holdings, only the tranches actually added during the
+    sequence can contribute to the raw-unit excess in the endpoint bound. -/
+theorem tranche_bound (run : PooledRun.Run o d p z) (e : PooledQuote.Endpoint z)
+    (reads : PooledQuote.Observations e cash)
+    (active : ∀ q ∈ o.active.questions, q.held = 0)
+    (frozen : ∀ t ∈ o.tranches, ∀ q ∈ t.pool.questions, q.held = 0) :
+    p + PooledQuote.observedSum z cash ≤ d + (z.tranches.length - o.tranches.length) := by
+  obtain ⟨up, down, h⟩ := annotate run
+  have bal := (h.accounted scale rfl).2
+  have valid := opening_valid run
+  rw [opening_scaled o valid active frozen] at bal
+  have tracked := h.tranche_charge
+  have observed := observed_scaled scale rfl e (h.accounted scale rfl).1 reads
+  have carryLt := valid.1.2.2.2.1
+  unfold scale at *
+  omega
+
 end Inv67.Rounding
 
 #print axioms Inv67.Rounding.residual_floor
@@ -343,3 +388,6 @@ end Inv67.Rounding
 #print axioms Inv67.Rounding.endpoint_bound
 #print axioms Inv67.Rounding.observed_upper
 #print axioms Inv67.Rounding.opening_scaled
+#print axioms Inv67.Rounding.Entries.tranche_charge
+#print axioms Inv67.Rounding.History.tranche_charge
+#print axioms Inv67.Rounding.tranche_bound

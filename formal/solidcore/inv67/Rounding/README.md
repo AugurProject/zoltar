@@ -15,6 +15,8 @@ Write `S = 10^9` for the number of scaled units per raw unit. For a proper cut o
 
 `endpoint_bound` therefore proves deposits-only for every such history whose opening carry plus charges is strictly less than credits plus terminal margin plus `S`. Closing the literal invariant for arbitrary runs still requires a history-level bound covering that remaining raw-unit threshold or a stronger source argument. The one-scaled-unit bound on the residual floor is local to each cut.
 
+With zero opening actor holdings, `tranche_bound` gives a bound that can be read directly from the opening and closing books. Withdrawals plus all closing quotes are at most deposits plus one raw unit per added tranche. Each partial reservation has a release remainder below one raw unit and a surviving-value increase of at most one scaled unit. Whole-book reservations have zero charge, while frozen burns replace a tranche in place. The induction includes tranches present before the actor's first operation. In particular, if the tranche count is unchanged, the withdrawals and closing quotes are covered by deposits. For a history adding tranches, this ceiling alone leaves the deposits-only conclusion open.
+
 Run from the repository root with Lean 4.28.0 and the repository's pinned solc 0.8.35.
 
 ```sh
