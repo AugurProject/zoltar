@@ -85,7 +85,6 @@ function createActiveReportingClient(getDepositsByOutcome: (outcomeIndex: number
 			if (request.functionName === 'getOutcomeLabels') return ['Yes', 'No']
 			if (request.functionName === 'getForkThresholdAttoRep') return 100n
 			if (request.functionName === 'escalationGame') return escalationGameAddress
-			if (request.functionName === 'settlementForkThresholdAttoRep') return 0n
 			if (request.functionName === 'forkContinuation') return continuation !== undefined
 			if (request.functionName === 'forkResumedAt') return continuation?.resumedAt ?? 0n
 			if (request.functionName === 'forkElapsedAtStart') return 0n
@@ -163,31 +162,6 @@ describe('reporting protocol client', () => {
 		}
 	})
 
-	test('loads the payout threshold the game recorded instead of the live fork threshold', async () => {
-		const base = createActiveReportingClient(() => [])
-		expect((await loadReportingDetails(base, questionLedgerAddress, undefined)).forkThresholdAttoRep).toBe(100n)
-		const client = {
-			...base,
-			readContract: createReadContractStub(async request => {
-				if (request.functionName === 'settlementForkThresholdAttoRep') return 61n
-				return base.readContract(request)
-			}),
-		}
-		expect((await loadReportingDetails(client, questionLedgerAddress, undefined)).forkThresholdAttoRep).toBe(61n)
-	})
-
-	test('a game with no recorded threshold uses the live fork threshold even after a later fork', async () => {
-		const base = createActiveReportingClient(() => [])
-		const client = {
-			...base,
-			readContract: createReadContractStub(async request => {
-				if (request.functionName === 'getForkTime') return 200n
-				return base.readContract(request)
-			}),
-		}
-		expect((await loadReportingDetails(client, questionLedgerAddress, undefined)).forkThresholdAttoRep).toBe(100n)
-	})
-
 	test('loads the earliest Zoltar fork time for an active escalation game', async () => {
 		const details = await loadReportingDetails(
 			createActiveReportingClient(() => []),
@@ -213,7 +187,6 @@ describe('reporting protocol client', () => {
 					if (request.functionName === 'getQuestionEndDate') return questionEndTime
 					if (request.functionName === 'escalationGameAddress') return escalationGameAddress
 					if (request.functionName === 'getEscalationGameEndDate') return 1000n
-					if (request.functionName === 'settlementForkThresholdAttoRep') return 0n
 					if (request.functionName === 'forkContinuation') return false
 					if (request.functionName === 'repToken') return repTokenAddress
 					throw new Error(`Unexpected readContract function: ${request.functionName}`)
@@ -350,7 +323,6 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'universeId') return 9n
 				if (request.functionName === 'escalationGame') return escalationGameAddress
 				if (request.functionName === 'getEscalationGameEndDate') return 1000n
-				if (request.functionName === 'settlementForkThresholdAttoRep') return 0n
 				if (request.functionName === 'forkContinuation') return false
 				throw new Error(`Unexpected readContract function: ${request.functionName}`)
 			},
@@ -383,7 +355,6 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'universeId') return 9n
 				if (request.functionName === 'escalationGame') return escalationGameAddress
 				if (request.functionName === 'getEscalationGameEndDate') return 1000n
-				if (request.functionName === 'settlementForkThresholdAttoRep') return 0n
 				if (request.functionName === 'forkContinuation') return false
 				throw new Error(`Unexpected readContract function: ${request.functionName}`)
 			},
@@ -438,7 +409,6 @@ describe('reporting protocol client', () => {
 				if (name === 'balanceOf') return wallet
 				if (name === 'getOutcomeState') return { balanceAttoRep: 5n * rep }
 				if (name === 'getBindingCapitalAttoRep') return 0n
-				if (name === 'nonDecisionThresholdAttoRep' || name === 'settlementForkThresholdAttoRep') return 10n * rep
 				if (name === 'forkContinuation' || name === 'hasReachedNonDecision') return false
 				if (name === 'getDepositsByOutcome') {
 					const index = contract.args?.[1]
@@ -541,7 +511,6 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'getEarliestForkTime') return 0n
 				if (request.functionName === 'canTriggerOwnFork') return true
 				if (request.functionName === 'hasReachedNonDecision') return true
-				if (request.functionName === 'settlementForkThresholdAttoRep') return 0n
 				if (request.functionName === 'forkContinuation') return false
 				if (request.functionName === 'repToken') return repTokenAddress
 				if (request.functionName === 'balanceOf') return 100n
@@ -614,7 +583,6 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'getEarliestForkTime') return 0n
 				if (request.functionName === 'hasReachedNonDecision') return false
 				if (request.functionName === 'forkData') return [0n, zeroAddress, 0n, 0n, 0n, 0n, 0n, 0n, false, false, 0n, 0n]
-				if (request.functionName === 'settlementForkThresholdAttoRep') return 0n
 				if (request.functionName === 'forkContinuation') return false
 				if (request.functionName === 'repToken') return repTokenAddress
 				if (request.functionName === 'balanceOf') return 100n
@@ -680,7 +648,6 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'getForkTime') return 123n
 				if (request.functionName === 'getEarliestForkTime') return 0n
 				if (request.functionName === 'hasReachedNonDecision') return false
-				if (request.functionName === 'settlementForkThresholdAttoRep') return 0n
 				if (request.functionName === 'forkContinuation') return false
 				if (request.functionName === 'getForkThresholdAttoRep') return 100n
 				if (request.functionName === 'getOutcomeLabels') return ['Yes', 'No']
@@ -734,7 +701,6 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'getForkTime') return 120n
 				if (request.functionName === 'getEarliestForkTime') return 0n
 				if (request.functionName === 'hasReachedNonDecision') return false
-				if (request.functionName === 'settlementForkThresholdAttoRep') return 0n
 				if (request.functionName === 'forkContinuation') return false
 				if (request.functionName === 'repToken') return repTokenAddress
 				if (request.functionName === 'balanceOf') return 100n
@@ -918,7 +884,6 @@ describe('reporting protocol client', () => {
 						snapshotLeafCount: 0n,
 						snapshotCarryRoot: zeroHash,
 					}
-				if (request.functionName === 'settlementForkThresholdAttoRep') return 0n
 				if (request.functionName === 'forkContinuation') return false
 				if (request.functionName === 'nodes') return [0n, vaultAddress, 1, 1n, 'bad-index', 1n, 0n]
 				if (request.functionName === 'getProofConsumedCarriedDepositIndexesByOutcome') return []
@@ -1387,7 +1352,6 @@ for (const remaining of [0n, 1n, 60n, 61n]) {
 			async request => {
 				if (request.functionName === 'universeId') return 0n
 				if (request.functionName === 'escalationGame') return escalationGameAddress
-				if (request.functionName === 'settlementForkThresholdAttoRep') return 0n
 				if (request.functionName === 'forkContinuation') return false
 				if (request.functionName === 'getEscalationGameEndDate') return 1000n
 				throw new Error(`Unexpected read: ${request.functionName}`)

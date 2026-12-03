@@ -1,7 +1,6 @@
 import { DEFAULT_PROTOCOL_CONFIG } from '@zoltar/core-shared/deployment/protocolConfig'
-import { encodeDeployData, type Address } from '@zoltar/core-shared/evm/ethereum'
+import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import { beforeEach, describe, test } from 'bun:test'
-import { deployContract } from '../testSupport/deployContract'
 import type { AnvilWindowEthereum } from '../testSupport/simulator/AnvilWindowEthereum'
 import { QuestionOutcome } from '../testSupport/simulator/types/types'
 import { useSecurityPoolFixture } from './statoblast/securityPoolFixture'
@@ -20,11 +19,7 @@ import {
 	statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier,
 	statoblast_QuestionLedger_QuestionLedger,
-	test_statoblast_EscalationGameForkThresholdHarness_EscalationGameForkBoundaryQuestionLedger,
-	test_statoblast_EscalationGameForkThresholdHarness_EscalationGameForkBoundaryZoltar,
-	test_statoblast_EscalationGameForkThresholdHarness_EscalationGameForkThresholdHarness,
 	Zoltar_Zoltar,
 } from '../types/contractArtifact'
 
@@ -61,7 +56,7 @@ describe('Escalation Game Fork Threshold Test', () => {
 	}
 	const capitalBalance = (owner = client.account.address) => client.readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'ownerCollateral', args: [owner] })
 
-	test('a fork threshold that falls while the game is open scales the winning payout', async () => {
+	test('a fork threshold that falls while the game is open does not scale the winning payout', async () => {
 		const depositAmount = 100n * 10n ** 18n
 		await mockWindow.setTime(questionEndDate + 1n)
 		// The first deposit deploys the game and fixes its non-decision threshold from the healthy supply.
@@ -72,9 +67,7 @@ describe('Escalation Game Fork Threshold Test', () => {
 		const newTotalSupply = initialTotalSupply / 10n
 		await overrideGenesisTheoreticalSupply(newTotalSupply)
 		assert.ok(newTotalSupply / DEFAULT_PROTOCOL_CONFIG.forkThresholdDivisor < escalationThreshold, 'actual fork threshold should be lower after override')
-		// The game's last change records the reduced threshold.
 		await depositToEscalationGame(client, questionLedgerAddresses.questionLedger, QuestionOutcome.Yes, depositAmount / 2n)
-		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: questionLedgerAddresses.escalationGame, functionName: 'settlementForkThresholdAttoRep' }), newTotalSupply / DEFAULT_PROTOCOL_CONFIG.forkThresholdDivisor)
 		await mockWindow.advanceTime(10n * DAY)
 
 		const repBefore = await capitalBalance()
@@ -91,105 +84,26 @@ describe('Escalation Game Fork Threshold Test', () => {
 		for (const index of [1n, 0n]) await withdrawFromEscalationGame(client, questionLedgerAddresses.questionLedger, QuestionOutcome.Yes, [index])
 		assert.deepStrictEqual(await afterClaims(), batched, 'partitioning and reversing the claims must preserve payouts, reporter escrow and provider capital')
 		assert.deepStrictEqual(await capitalBalance(), repBefore, 'reporter settlement must not create underwriting collateral')
-		assert.strictEqual((await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address)) - walletRepBefore, depositAmount / 5n, 'winning payout should be scaled by the lowered fork threshold after applying the single-sided winner payout schedule')
+		assert.strictEqual((await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address)) - walletRepBefore, depositAmount, 'a single-sided winner should receive its full principal however low the fork threshold falls')
 	})
 
-	test('supply changes after the last deposit neither shrink nor enlarge the ordinary payout', async () => {
+	test('supply changes before or after the last deposit never change the ordinary payout', async () => {
 		const depositAmount = 100n * 10n ** 18n
 		await mockWindow.setTime(questionEndDate + 1n)
 		await depositToEscalationGame(client, questionLedgerAddresses.questionLedger, QuestionOutcome.Yes, depositAmount / 2n)
 		const initialSupply = await getTotalTheoreticalSupply(client, getRepTokenAddress(GENESIS_UNIVERSE))
 		await overrideGenesisTheoreticalSupply(initialSupply / 10n)
 		await depositToEscalationGame(client, questionLedgerAddresses.questionLedger, QuestionOutcome.Yes, depositAmount / 2n)
-		// Restoring the supply once the game can no longer change does not lift the recorded scaling.
 		await overrideGenesisTheoreticalSupply(initialSupply)
 		await mockWindow.advanceTime(10n * DAY)
 		const before = await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address)
 		await withdrawFromEscalationGame(client, questionLedgerAddresses.questionLedger, QuestionOutcome.Yes, [0n])
 		await overrideGenesisTheoreticalSupply(initialSupply / 20n)
 		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: questionLedgerAddresses.escalationGame, functionName: 'settleOrdinaryGame' }))
-		assert.strictEqual(await reporterBalance(), depositAmount / 10n, 'the reserve should cover precisely the remaining recorded claim')
+		assert.strictEqual(await reporterBalance(), depositAmount / 2n, 'the reserve should cover precisely the remaining claim')
 		await withdrawFromEscalationGame(client, questionLedgerAddresses.questionLedger, QuestionOutcome.Yes, [1n])
-		assert.strictEqual((await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address)) - before, depositAmount / 5n, 'supply changes after the last deposit must neither enlarge nor shrink the reserved payout')
+		assert.strictEqual((await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address)) - before, depositAmount, 'supply changes must neither enlarge nor shrink the payout')
 		assert.strictEqual(await reporterBalance(), 0n)
-	})
-
-	test('settlement scales by the recorded threshold whenever the universe later forks', async () => {
-		const proofVerifier = await deployContract(
-			client,
-			encodeDeployData({
-				abi: statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.abi,
-				bytecode: `0x${statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.evm.bytecode.object}`,
-			}),
-		)
-		const actualForkThreshold = 25n * 10n ** 18n
-		const nonDecisionThresholdAttoRep = 100n * 10n ** 18n
-		const winningDeposit = 40n * 10n ** 18n
-		const gameEndDate = 10_000_000n
-		const zoltar = await deployContract(
-			client,
-			encodeDeployData({
-				abi: test_statoblast_EscalationGameForkThresholdHarness_EscalationGameForkBoundaryZoltar.abi,
-				bytecode: `0x${test_statoblast_EscalationGameForkThresholdHarness_EscalationGameForkBoundaryZoltar.evm.bytecode.object}`,
-				args: [actualForkThreshold],
-			}),
-		)
-		const questionLedger = await deployContract(
-			client,
-			encodeDeployData({
-				abi: test_statoblast_EscalationGameForkThresholdHarness_EscalationGameForkBoundaryQuestionLedger.abi,
-				bytecode: `0x${test_statoblast_EscalationGameForkThresholdHarness_EscalationGameForkBoundaryQuestionLedger.evm.bytecode.object}`,
-				args: [zoltar],
-			}),
-		)
-		const harness = await deployContract(
-			client,
-			encodeDeployData({
-				abi: test_statoblast_EscalationGameForkThresholdHarness_EscalationGameForkThresholdHarness.abi,
-				bytecode: `0x${test_statoblast_EscalationGameForkThresholdHarness_EscalationGameForkThresholdHarness.evm.bytecode.object}`,
-				args: [questionLedger, proofVerifier],
-			}),
-		)
-		await writeContractAndWait(client, () =>
-			client.writeContract({
-				abi: test_statoblast_EscalationGameForkThresholdHarness_EscalationGameForkThresholdHarness.abi,
-				address: harness,
-				functionName: 'configureBoundary',
-				args: [gameEndDate, nonDecisionThresholdAttoRep, winningDeposit],
-			}),
-		)
-
-		await writeContractAndWait(client, () =>
-			client.writeContract({
-				abi: test_statoblast_EscalationGameForkThresholdHarness_EscalationGameForkThresholdHarness.abi,
-				address: harness,
-				functionName: 'recordSettlementForkThreshold',
-			}),
-		)
-
-		const expectedScaledPayout = (winningDeposit * actualForkThreshold) / nonDecisionThresholdAttoRep
-		for (const boundaryCase of [
-			{ expectedPayout: expectedScaledPayout, forkTime: gameEndDate - 1n, name: 'one second before' },
-			{ expectedPayout: expectedScaledPayout, forkTime: gameEndDate, name: 'exactly at' },
-			{ expectedPayout: expectedScaledPayout, forkTime: gameEndDate + 1n, name: 'one second after' },
-		]) {
-			await writeContractAndWait(client, () =>
-				client.writeContract({
-					abi: test_statoblast_EscalationGameForkThresholdHarness_EscalationGameForkBoundaryZoltar.abi,
-					address: zoltar,
-					functionName: 'setForkTime',
-					args: [boundaryCase.forkTime],
-				}),
-			)
-			const [amountToWithdrawAttoRep, burnAmount] = await client.readContract({
-				abi: test_statoblast_EscalationGameForkThresholdHarness_EscalationGameForkThresholdHarness.abi,
-				address: harness,
-				functionName: 'computeWinningWithdrawal',
-				args: [winningDeposit, winningDeposit],
-			})
-			assert.strictEqual(amountToWithdrawAttoRep, boundaryCase.expectedPayout, `a fork ${boundaryCase.name} game end must not change the recorded payout scaling`)
-			assert.strictEqual(burnAmount, 0n, 'the single-sided boundary harness should not create a reward haircut')
-		}
 	})
 
 	test('late unrelated fork migration cannot reprice a finalized winning deposit or create sweepable residual', async () => {
