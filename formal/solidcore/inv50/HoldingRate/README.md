@@ -8,7 +8,7 @@ whole second. [Lean theorems](HoldingRate.lean)
 
 ## Principal and rate
 
-At revision `1eed3de5c7`, fresh question snapshots have zero principal.
+At revision `007d38df2d`, fresh question snapshots have zero principal.
 The mint checks the updated principal against the strict book bound before
 saving the snapshot. Redemption rounds the retained fraction upward. Its
 numerator uses the remaining shares, which are at most the positive opening
@@ -45,9 +45,13 @@ times the settlement scale. It derives an exact comparison between the
 rounding excesses of the raw period charge and the scaled one-second rate.
 The earlier proofs detail how [raw cash reaches the capital ledger](../Distribution/README.md)
 and how [settlement checkpoints affect purchase quotes](../Checkpoints/README.md).
-The new criterion does not establish that it holds for every reachable
-purchase, or that the two cash amounts reach a given provider under
-arbitrary allocation histories. INV-50 remains open on the literal domain.
+## Exact opening carry and the one-unit bound
+
+Let `S = 10⁹`, let `C` be the opening scaled holding-fee remainder, and keep the same unit conversion index, isolated purchase stream and continuously funded holding stream. Use matched elapsed seconds and exclude other additions to the shared remainder. The cumulative raw holding collection at second `t` is then `floor((r × t + C) / S)`. The purchase stream releases no faster at **every** observation from funding through expiry exactly when `C ≥ max(0, F × S − r × P)`. Necessity follows by observing expiry. Sufficiency follows by multiplying the endpoint inequality by elapsed time and using `t ≤ P`. [ReleaseBound.lean](ReleaseBound.lean)
+
+Above the purchase minimum, if the scaled principal read by the holding quote covers the raw purchase basis times `S`, that least sufficient remainder is strictly below `S`. For **any** actual opening remainder, cumulative purchase release can lead cumulative raw holding collection by at most one raw collateral unit. A lead at any second implies a lead of exactly one at expiry, and the converse holds. The settlement stores the actual remainder produced by its prior conversions. Its range alone does not establish that it meets the lower bound. [Conversion](../../../../solidity/contracts/statoblast/SecurityPoolSettlementMath.sol) · [Remainder write](../../../../solidity/contracts/statoblast/SecurityPoolSettlementPricing.sol)
+
+For a nonempty book at a unit index, `mint_covers_basis` derives the principal premise from the quote and mint operands whenever the prior scaled principal is at least `S − 1` or the new increment is divisible by `S`. It includes the cash cap and the ceiling in the raw quote. The comparison uses the whole principal read by the holding stream. Attribution to an individual provider still depends on allocation, and a rate normalized to zero or cut short cannot supply a full funded period. To close the literal no-faster clause, a source proof would have to derive sufficient carry and covering holding collections for all relevant reachable purchases and provider observations. The bound proved here does not give that universal order.
 
 ## Replay
 
@@ -60,7 +64,7 @@ python3 -IB formal/solidcore/inv50/HoldingRate/replay.py \
 
 The runner compiles the pinned Solidity inputs and checks the direct principal
 and snapshot assignments, the purchase and holding operands, the rounding
-mode, and the normalization branches. Source correspondence uses ordinary
+mode, normalization branches, raw mint quote, holding conversion, carry write and capital stream release. Source correspondence uses ordinary
 Solidity storage and successful full-precision multiplication and division.
 The replay builds the imported period-fee arithmetic from source and compares
-the five kernel axiom reports with the recorded sets.
+the ten kernel axiom reports with the recorded sets.
