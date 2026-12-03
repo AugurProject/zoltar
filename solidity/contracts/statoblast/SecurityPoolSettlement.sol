@@ -128,7 +128,7 @@ contract SecurityPoolSettlement {
 		return _snapshot(source, bookId, _collectFees(bookId));
 	}
 
-	function replaceFeeStream(address pool, uint96 rateAttoEthPerSecond, uint48 end, uint48 timestamp) external onlySecurityPool nonReentrant returns (Snapshot memory snapshot) {
+	function replaceFeeStream(address pool, uint128 rateAttoEthPerSecond, uint48 end, uint48 timestamp) external onlySecurityPool nonReentrant returns (Snapshot memory snapshot) {
 		(QuestionSource memory source, uint64 bookId) = _question(pool);
 		ledger.replaceFeeStream(bookId, source.questionId, rateAttoEthPerSecond, end, timestamp);
 		return _snapshot(source, bookId, _collectFees(bookId));

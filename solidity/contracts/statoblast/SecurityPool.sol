@@ -105,6 +105,15 @@ contract SecurityPool is ISecurityPoolSettlement {
 	/// @dev An undisputed report resolves after the activation delay, so the resolution fee covers at least that.
 	uint48 private constant MINIMUM_RESOLUTION_FEE_PERIOD = Constants.FORK_RESPONSE_DELAY;
 	uint48 private constant MAXIMUM_FEE_PERIOD = 30 days;
+	/// @dev Settlement scales raw collateral by 1e9 and bounds question principal below 2^128.
+	/// Collateral with 6 to 18 decimals keeps that bound above any realistic question size and
+	/// keeps one raw unit of rounding negligible.
+	uint256 private constant MINIMUM_COLLATERAL_DECIMALS = 6;
+	uint256 private constant MAXIMUM_COLLATERAL_DECIMALS = 18;
+	/// @dev Fees can lower a question's value per share only to the minimum outcome rate, so
+	/// principal per unit of new cash grows by at most 1e18 / rate. Flooring the rate at 0.001
+	/// keeps the principal bound at least 1e-3 of its fresh-book size.
+	uint256 private constant MINIMUM_OUTCOME_RATE = 1e15;
 	uint48 public immutable purchaseFeePeriod;
 	uint48 public immutable resolutionFeePeriod;
 	ISecurityPoolRepairAuctionDeployer public immutable repairAuctionDeployer;
@@ -140,7 +149,7 @@ contract SecurityPool is ISecurityPoolSettlement {
 		require(config.minimumPurchaseFeeAttoEth <= type(uint128).max, 'Minimum purchase fee exceeds fee stream capacity');
 		require(config.annualFeeBps <= 10_000 && config.minimumCommitmentAttoEth > 0, 'Invalid security pool economics');
 		require(address(deployment.repairAuctions).code.length != 0, 'Auction deployer has no code');
-		require(config.minimumOutcomeRate > 0 && config.minimumOutcomeRate <= 1e18, 'Invalid minimum exchange rate');
+		require(config.minimumOutcomeRate >= MINIMUM_OUTCOME_RATE && config.minimumOutcomeRate <= 1e18, 'Invalid minimum exchange rate');
 		require(address(deployment.capital).code.length != 0 && address(deployment.commitments).code.length != 0 && address(deployment.fees).code.length != 0 && address(deployment.books).code.length != 0 && address(deployment.settlement).code.length != 0 && address(deployment.reporters).code.length != 0 && address(deployment.forks).code.length != 0 && address(deployment.services).code.length != 0, 'Security pool deployer has no code');
 		require(config.purchaseFeePeriod >= MINIMUM_PURCHASE_FEE_PERIOD && config.purchaseFeePeriod <= MAXIMUM_FEE_PERIOD, 'Invalid purchase fee period');
 		require(config.resolutionFeePeriod >= MINIMUM_RESOLUTION_FEE_PERIOD && config.resolutionFeePeriod <= MAXIMUM_FEE_PERIOD, 'Invalid resolution fee period');
@@ -165,6 +174,10 @@ contract SecurityPool is ISecurityPoolSettlement {
 		require(token.code.length != 0, 'Collateral token missing');
 		// Canonical REP must remain distinct from collateral in every branch's oracle and custody accounting.
 		require(token != address(zoltar.getRepToken(0)), 'REP cannot be security pool collateral');
+		(bool hasDecimals, bytes memory encodedDecimals) = token.staticcall{gas: 30_000}(abi.encodeWithSignature('decimals()'));
+		require(hasDecimals && encodedDecimals.length == 32, 'Collateral decimals unavailable');
+		uint256 collateralDecimals = abi.decode(encodedDecimals, (uint256));
+		require(collateralDecimals >= MINIMUM_COLLATERAL_DECIMALS && collateralDecimals <= MAXIMUM_COLLATERAL_DECIMALS, 'Collateral decimals out of range');
 		(bool hasUniverse, bytes memory encodedUniverse) = token.staticcall{gas: 30_000}(abi.encodeWithSignature('universeId()'));
 		if (hasUniverse && encodedUniverse.length == 32) {
 			uint256 tokenUniverse = abi.decode(encodedUniverse, (uint256));

@@ -39,12 +39,12 @@ describe('Statoblast security pool: fee-stream end keys chosen by dust buyers', 
 
 		// Unrounded stream length of a first purchase of n attoETH into an empty question of a book whose
 		// unit price is exactly 1e-9 attoETH (SecurityPoolPurchase.feeStream and the book budget). The
-		// stream leaves the question's resolution fee in reserve.
+		// stream leaves the question's resolution fee in reserve, and its rate rounds up as feeStream's does.
 		const duration = (n: bigint) => {
 			const units = n * 10n ** 9n
 			const reservedCash = (n * minimumRate + 10n ** 18n - 1n) / 10n ** 18n
 			if (reservedCash >= n) return 0n
-			const rate = (units * annualFeeBps) / (10_000n * YEAR)
+			const rate = (units * annualFeeBps + 10_000n * YEAR - 1n) / (10_000n * YEAR)
 			const budget = units - reservedCash * 10n ** 9n
 			const resolutionFee = (units * annualFeeBps * resolutionFeePeriod + 10_000n * YEAR - 1n) / (10_000n * YEAR)
 			return rate === 0n || budget <= resolutionFee ? 0n : (budget - resolutionFee) / rate
