@@ -1,5 +1,6 @@
 import { decodeFunctionData, type Abi, type JsonValue } from '@zoltar/bot-shared/ethereum'
 import * as contractAbis from '@zoltar/bot-shared/contracts/abi'
+import { genesisUniswapV3FactoryAbi, genesisUniswapV3PoolStateAbi } from '../contracts/uniswap-abi.ts'
 import type { OperationPlan } from './types.ts'
 
 function jsonValue(value: unknown): JsonValue {
@@ -12,8 +13,8 @@ function jsonValue(value: unknown): JsonValue {
 
 const previewAbis: readonly Abi[] = [
 	contractAbis.genesisReputationTokenAbi,
-	contractAbis.genesisUniswapV3FactoryAbi,
-	contractAbis.genesisUniswapV3PoolStateAbi,
+	genesisUniswapV3FactoryAbi,
+	genesisUniswapV3PoolStateAbi,
 	contractAbis.genesisUniswapV3SeederAbi,
 	contractAbis.erc1155Abi,
 	contractAbis.shareTokenAbi,

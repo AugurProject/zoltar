@@ -5,7 +5,6 @@ import { BinaryOutcomes } from '../BinaryOutcomes.sol';
 
 /// @dev Escalation game reads available to the deposit delegate while it runs in the game's context.
 interface IEscalationGameDepositContext {
-	function getQuestionResolution() external view returns (BinaryOutcomes.BinaryOutcome);
 	function getFinalQuestionResolution() external view returns (BinaryOutcomes.BinaryOutcome);
 	function getEscalationGameEndDate() external view returns (uint256);
 	function previewDepositOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep) external view returns (uint256 acceptedAmountAttoRep, uint256 resultingCumulativeAmountAttoRep);
