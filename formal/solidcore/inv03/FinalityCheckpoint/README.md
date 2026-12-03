@@ -1,0 +1,9 @@
+# INV-03 book units after batch finality reservation
+
+At revision `21411eb635`, `SecurityPoolSettlementBook._freezeMatured` accrues fees first. If the clock exceeds the minimum finality time, it reads the maturity prefix through the preceding second, subtracts the stored prefix in unchecked uint256 arithmetic and saves the new prefix. A positive difference goes to `_reserveClaim`, whose `_releaseUnits` subtracts those units from the active book. The frozen book records that same quantity.
+
+`indexed_history` starts with the post-fee live weights and two prefix observations over one census. Previously counted rows contribute to both words. A live row contributes to the new word when its positive deadline is strictly earlier than the clock and the minimum-time guard passes. The proof derives the modular difference and uses the existing book cap to recover its natural-number value. Removing exactly those live weights preserves the book history used by the INV-03 operand bound. Several questions may share a deadline. The example checks two simultaneous maturities, an equal-clock deadline, an unscheduled question and the minimum-time boundary.
+
+Applying the result requires deriving both observations and the complete row census from the stored finality index and its writers, including individual reservations and rescheduling. The minimum-time early return uses unchanged book units and makes no prefix read. This package covers the unit accounting of the batch arm on successful execution. Fee materialization at its opening is addressed by the sibling HoldingCheckpoint package.
+
+Run `bash formal/solidcore/inv03/FinalityCheckpoint/replay.sh` with Lean 4.28.0 on PATH, or set `LEAN` to its executable. Replay checks the pinned settlement source and operand proof, then rebuilds and checks the four local axiom reports.
