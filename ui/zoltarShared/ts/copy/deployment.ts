@@ -15,8 +15,6 @@ export const alreadyDeployedReason = 'Already deployed.'
 export const formatContractDeployed = (contractLabel: string) => `${contractLabel} deployed`
 export const otherDeploymentRunningReason = 'Another deployment is already in progress.'
 export const allContractsDeployedReason = 'All contracts are already deployed.'
-export const deploymentFailed = 'Deployment failed'
-export const deploymentBlocked = 'Deployment blocked'
 export const formatDeployPrerequisiteFirstError = (prerequisiteLabel: string) => `Deploy ${prerequisiteLabel} first.`
 export const deploymentVerificationFailedError = 'Deployment verification failed: no contract code was found at the expected address. Check the selected network and retry.'
 export const formatDeploymentUnverifiableError = (contractLabel: string) => `${contractLabel} cannot be verified on this network, so it cannot be deployed from this app.`

@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import * as path from 'node:path'
+import { scripts } from '../../package.json'
 import { sharedPackages } from '../repo/sharedPackages.ts'
 import { walkFiles } from '../repo/walk.mts'
 
@@ -78,6 +79,18 @@ function getTestRootsForDomain(domain: TestDomain) {
 
 export function discoverTestFilesForDomain(domain: TestDomain, repositoryRoot = process.cwd()) {
 	return discoverTestFiles(repositoryRoot, getTestRootsForDomain(domain))
+}
+
+export async function discoverBalancedTestFiles(domain: TestDomain, repositoryRoot = process.cwd(), preflightComplete = false) {
+	const files = await discoverTestFilesForDomain(domain, repositoryRoot)
+	if (domain !== 'application' || !preflightComplete) return files
+	const preflightFiles = new Set(
+		scripts['test:preflight']
+			.split(' ')
+			.filter(isTestSourceFile)
+			.map(file => file.replace(/^\.\//, '')),
+	)
+	return files.filter(file => !preflightFiles.has(file))
 }
 
 export type WeightedTestFile = {

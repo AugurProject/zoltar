@@ -126,7 +126,6 @@ export function getUiCoreSharedPaths() {
 		uiRoot,
 		coreSharedRoot,
 		coreSharedSourceRoot: path.join(coreSharedRoot, 'ts'),
-		coreSharedGeneratedJsRoot: path.join(coreSharedRoot, 'js'),
 		coreSharedTestSourceRoot: path.join(coreSharedRoot, 'ts', 'tests'),
 		coreSharedTestOutputRoot: path.join(coreSharedRoot, 'js', 'tests'),
 		sharedSourceRoots: sharedPackageClosure(appSharedPackages.zoltar).map(entry => path.join(repositoryRoot, entry.path, 'ts')),

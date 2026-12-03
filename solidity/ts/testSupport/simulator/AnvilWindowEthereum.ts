@@ -260,7 +260,6 @@ const isEvmMineUnsupported = (error: unknown): boolean => {
 export const getMockedEthSimulateWindowEthereum = async (rpcUrl?: string): Promise<AnvilWindowEthereum> => {
 	const ANVIL_RPC = rpcUrl ?? process.env['ANVIL_RPC'] ?? getDefaultAnvilRpcUrl()
 	let currentTimestamp = 0n
-	const snapshotTimestamps = new Map<string, bigint>()
 
 	validateLocalAnvilRpcUrl(ANVIL_RPC)
 
@@ -555,14 +554,12 @@ export const getMockedEthSimulateWindowEthereum = async (rpcUrl?: string): Promi
 	const anvilSnapshot = async (): Promise<string> => {
 		const result = await request({ method: 'anvil_snapshot', params: [] })
 		const snapshotId = parseSnapshotId(result)
-		snapshotTimestamps.set(snapshotId, currentTimestamp)
 		return snapshotId
 	}
 
 	const anvilRevert = async (snapshotId: string): Promise<void> => {
 		const reverted = await request({ method: 'anvil_revert', params: [snapshotId] })
 		if (reverted !== true) throw new AnvilSnapshotUnavailableError(snapshotId)
-		snapshotTimestamps.delete(snapshotId)
 		const latestBlockTimestamp = parseBlockTimestamp(await request({ method: 'eth_getBlockByNumber', params: ['latest', false] }))
 		if (latestBlockTimestamp === undefined) throw new Error('Invalid block timestamp after anvil_revert')
 		currentTimestamp = latestBlockTimestamp
@@ -573,7 +570,6 @@ export const getMockedEthSimulateWindowEthereum = async (rpcUrl?: string): Promi
 		await request({ method: 'anvil_setNextBlockBaseFeePerGas', params: ['0x0'] })
 		const latestBlockTimestamp = parseBlockTimestamp(await request({ method: 'eth_getBlockByNumber', params: ['latest', false] }))
 		currentTimestamp = latestBlockTimestamp ?? 0n
-		snapshotTimestamps.clear()
 	}
 
 	const setNextBlockBaseFeePerGasToZero = async (): Promise<void> => {
