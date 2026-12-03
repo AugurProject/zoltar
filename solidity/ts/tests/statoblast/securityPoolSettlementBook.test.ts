@@ -254,7 +254,7 @@ describe('Statoblast: central internal settlement units', () => {
 		expect((await book(2n))[1]).toBe(bookUnitsBefore - shares / 10n)
 	})
 
-	test('the resolution fee stops at the backing floor and a book in runoff records the question without charging it', async () => {
+	test('the resolution fee stops at the backing floor and a book in runoff leaves the question uncharged until it is funded', async () => {
 		await deployBook(10n ** 12n)
 		const supply = 10n ** 18n
 		const reserve = 10n ** 12n
@@ -268,8 +268,18 @@ describe('Statoblast: central internal settlement units', () => {
 		await child(1n, supply)
 		expect(await client.readContract({ ...target(), functionName: 'isCashFunded', args: [2n] })).toBe(false)
 		await scheduleWithFee(2n, 2n, 0, supply * 1_000_000_000n)
-		expect((await question(2n, 2n))[0]).toMatchObject({ units: supply, resolutionFeeCharged: true })
+		// A skipped charge is not recorded, so a schedule after recapitalization still collects it (#1877).
+		expect((await question(2n, 2n))[0]).toMatchObject({ units: supply, resolutionFeeCharged: false })
 		expect((await book(2n))[2]).toBe(0n)
+		await repair(2n, (await client.readContract({ ...target(), functionName: 'requiredForkCash', args: [1n] })) - supply)
+		expect(await client.readContract({ ...target(), functionName: 'isCashFunded', args: [2n] })).toBe(true)
+		await scheduleWithFee(2n, 2n, 0, supply * 1_000_000_000n)
+		const charged = (await book(2n))[2]
+		expect(charged).toBeGreaterThan(0n)
+		expect((await question(2n, 2n))[0]).toMatchObject({ units: supply - charged, resolutionFeeCharged: true })
+		// The recorded charge is never repeated.
+		await scheduleWithFee(2n, 2n, 0, supply * 1_000_000_000n)
+		expect((await book(2n))[2]).toBe(charged)
 	})
 
 	test('INV-17 the resolution charge escrows only whole raw cash and a later holding charge releases its fractional carry (#1872)', async () => {

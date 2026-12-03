@@ -247,8 +247,10 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 
 	/// @notice Replace one prospective collateral fee stream after checkpointing every old stream.
 	/// @dev Clamp the end to the fee budget above the backing floor and FEE_END_LIMIT, then round it
-	/// down to feeEndGranularity. Runoff pauses accrual globally; pausing never extends the absolute
-	/// end, so skipped intervals cannot be charged after recap.
+	/// down to feeEndGranularity. Runoff and stale prices pause accrual globally, so skipped intervals
+	/// are never charged after recap. The budget bound counts from the current fee clock, so a
+	/// replacement after a pause can end later than the stream it replaces, at the same rate; its
+	/// charges stay within the fee budget above the backing floor.
 	function replaceFeeStream(uint64 bookId, uint256 questionId, uint96 rateAttoEthPerSecond, uint48 end, uint48 securityPoolTimestamp) external onlySecurityPool {
 		(Book storage book, Question memory state) = _liveQuestion(bookId, questionId, securityPoolTimestamp);
 		_replaceFeeStream(bookId, book, questionId, state, rateAttoEthPerSecond, end);
@@ -303,7 +305,8 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	/// ordinary question end is insufficient.
 	/// @dev The authority must replace/cancel this schedule atomically whenever reporting changes it.
 	/// Nonzero `resolutionFeeUnits` charge the question's one resolution fee the first time reporting
-	/// schedules it, at most the fee budget above the backing floor; a book in runoff skips the charge.
+	/// schedules it while the book is funded, at most the fee budget above the backing floor; a book in
+	/// runoff skips the charge and leaves the question uncharged.
 	/// The fee joins the fee escrow and is returned so the authority can vest it instead of crediting
 	/// it as time-weighted income.
 	function scheduleFinality(uint64 bookId, uint256 questionId, uint48 finalAfter, uint48 securityPoolTimestamp, uint256 resolutionFeeUnits) external onlySecurityPool returns (uint256 resolutionFeeAttoEth) {
@@ -312,13 +315,12 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		require(!_isMature(book, state.finalAfter, book.securityPoolTimestamp), 'Final claim immutable');
 		require(finalAfter == 0 || finalAfter >= securityPoolTimestamp, 'Finality already elapsed');
 		state.finalAfter = finalAfter;
-		if (resolutionFeeUnits != 0 && !state.resolutionFeeCharged) {
+		// A book in runoff skips the charge without recording it, so a schedule after recapitalization collects it.
+		if (resolutionFeeUnits != 0 && !state.resolutionFeeCharged && isCashFunded(bookId)) {
 			state.resolutionFeeCharged = true;
 			resolutionFeeUnits = Math.min(resolutionFeeUnits, _feeBudget(bookId, book, state));
-			if (isCashFunded(bookId)) {
-				resolutionFeeAttoEth = _chargeFees(bookId, book, resolutionFeeUnits);
-				state.units -= resolutionFeeUnits;
-			}
+			resolutionFeeAttoEth = _chargeFees(bookId, book, resolutionFeeUnits);
+			state.units -= resolutionFeeUnits;
 		}
 		_storeQuestion(bookId, questionId, state, 0);
 		emit FinalityScheduled(bookId, questionId, finalAfter);

@@ -265,9 +265,12 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 		totalFreeAttoRep += result.freedRep;
 		emit CommitmentCured(id, result.removed);
 	}
+	/// @dev As in the ledger's `_replace`, a stale price cannot reset distress: only a fresh price
+	/// or an empty commitment clears the liquidation, so a takeover receiver healthy only at a
+	/// stale price keeps its liquidation clock (#1877).
 	function _replaceAndClear(uint96 id, uint256 rep, uint256 commitment, uint256 maxPrice) private {
 		commitmentIndex.replace(id, rep, commitment, maxPrice);
-		if (maxPrice >= liquidationPrice) commitmentIndex.clearLiquidation(id);
+		if (commitment == 0 || (isPriceValid() && maxPrice >= liquidationPrice)) commitmentIndex.clearLiquidation(id);
 	}
 	function _requireOpen(ICapitalHost host) private view {
 		require(!importing && host.zoltar().getForkTime(universeId()) == 0, 'Capital universe inactive');

@@ -149,12 +149,11 @@ describe('Statoblast: reporting and unresolved capital compensation', () => {
 	test('returning all trader complete sets before reporting leaves no reporting charge to cancel', async () => {
 		await fixture.prepare()
 		await fixture.mint(10n * unit)
-		const services = await service()
 		const native = fixture.poolFor(fixture.base.questionId)
 		const shares = await balanceOfShares(fixture.other(), native.shareToken, fixture.base.genesisUniverse, fixture.other().account.address)
 		const hash = await redeemCompleteSet(fixture.other(), native.questionLedger, shares[0])
-		expect((await receiptBurns(fixture.owner(), hash)).serviceEth).toBe(0n)
-		expect(await fixture.owner().readContract({ ...services, functionName: 'pendingBurnCash', args: [fixture.base.genesisUniverse] })).toBe(0n)
+		expect((await receiptBurns(fixture.owner(), hash)).unassignedEth).toBe(0n)
+		expect(await fixture.owner().readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'pendingBurnCash' })).toBe(0n)
 		expect(await outstanding('resolutionFeeStreams')).toBe(0n)
 		expect((await questionState()).outcomeSupplyAttoShares).toBe(0n)
 	})
@@ -187,7 +186,7 @@ describe('Statoblast: reporting and unresolved capital compensation', () => {
 		// Undisputed finality comes before the stream ends; the fee keeps vesting and nothing is burned.
 		await mature(game)
 		await writeContractAndWait(fixture.owner(), () => fixture.owner().writeContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'checkpoint' }))
-		expect(await fixture.owner().readContract({ ...services, functionName: 'pendingBurnCash', args: [fixture.base.genesisUniverse] })).toBe(0n)
+		expect(await fixture.owner().readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'pendingBurnCash' })).toBe(0n)
 		await fixture.base.mockWindow.advanceTime(securityPoolEconomics.resolutionFeePeriod)
 		await writeContractAndWait(fixture.owner(), () => fixture.owner().writeContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'checkpoint' }))
 		expect(await outstanding('resolutionFeeStreams')).toBe(0n)
