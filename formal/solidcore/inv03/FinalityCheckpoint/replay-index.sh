@@ -35,5 +35,17 @@ compile "$here/QuestionWriter.lean"
 "$lean" -DwarningAsError=true -o "$work/IndexWriter.olean" "$here/IndexWriter.lean" > "$work/audit" || { cat "$work/audit"; exit 1; }
 "$lean" -DwarningAsError=true -o "$work/WriterHistory.olean" "$here/WriterHistory.lean" >> "$work/audit" || { cat "$work/audit"; exit 1; }
 "$lean" -DwarningAsError=true "$here/SavedPrefix.lean" >> "$work/audit" || { cat "$work/audit"; exit 1; }
+question=formal/solidcore/inv16
+for module in Inv16AncestorModel Inv16Ancestor Inv16AncestorSplit Inv16PathComposition Inv16ValidPops; do
+    src="$question/Tree/$module.lean"
+    git show "2c761b2609:$src" | cmp - "$src"
+    compile "$src"
+done
+for src in "$question/Catalogue/Support/Inv16QuestionMapNonzero.lean" \
+    solidity/contracts/statoblast/SecurityPoolQuestionMap.sol solidity/contracts/statoblast/SecurityPoolPersistentMap.sol; do
+    git show "2c761b2609:$src" | cmp - "$src"
+done
+compile "$question/Catalogue/Support/Inv16QuestionMapNonzero.lean"
+"$lean" -DwarningAsError=true "$here/QuestionSnapshot.lean" >> "$work/audit" || { cat "$work/audit"; exit 1; }
 diff -u "$here/index-axioms.txt" "$work/audit"
 cat "$work/audit"
