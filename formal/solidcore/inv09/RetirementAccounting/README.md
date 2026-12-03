@@ -24,6 +24,18 @@ with the standalone Ready proof, applying it requires represented roots
 and the incoming price key derived from the canonical pricing writer.
 Freshness gates still apply when a buyer uses the mixed getter.
 
+For a healthy owner, `healthy_cure_and_request` measures the reduction from
+the settled commitment **before** the ledger decides whether to cure. The
+INV-27 ledger history supplies the two prices from the same accepted report.
+At a fresh price the index divides its rounded backing numerator by the
+liquidation price. Because that price is at most the conservative price, a
+leaf healthy at the conservative price already has support for its entire
+commitment. Cure sets its healthy epoch and returns zero removed. At a stale
+price the ledger skips cure. In both cases the request reads the same
+commitment and economic roots. For a fresh successful call the two checked
+divisions must return a word. The theorem derives the supported amount's
+lower bound and the closing getter's fit.
+
 - [Retained.lean](Retained.lean) starts at empty position storage. Each
   completed index writer has an ordered accounting-write projection.
   The proof derives the selected readbacks and the other positions' frame
@@ -106,8 +118,12 @@ requires the following evidence.
   and prefix read, reservation sync and any side-write disjointness. Getter
   construction requires checked word bounds, including the REP and full
   commitment sums that precede the healthy component of `totals()`.
-  Both request proofs measure the opening commitment after checkpoint and any
-  cure. `committed_request` ends at queue insertion and reservation
+  `committed_request` and `request_return_getter` measure the opening
+  commitment after checkpoint and any cure. `healthy_cure_and_request`
+  starts before cure. To apply it to one Solidity call, use that call's
+  `isPriceValid()` result for `fresh` and supply the service branch it took.
+  A stale price skips service. The `RequestService` witness by itself does
+  not determine freshness. `committed_request` ends at queue insertion and reservation
   sync. `request_return_getter` uses that queued state as an intermediate
   point and reads eligibility again at ledger return after optional service. The Ready cut is after the applicable checkpoint and ends
   after the ledger rekey and cleanup, before any subsequent withdrawal

@@ -34,3 +34,4 @@
 'Inv09.RetirementAccounting.residual_clear_readbacks' depends on axioms: [propext]
 'Inv09.RetirementAccounting.residual_retirement_order' does not depend on any axioms
 'Inv09.RetirementAccounting.request_return_getter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv09.RetirementAccounting.healthy_cure_and_request' depends on axioms: [propext, Classical.choice, Quot.sound]

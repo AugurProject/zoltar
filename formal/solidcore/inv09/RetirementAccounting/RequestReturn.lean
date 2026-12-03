@@ -1,4 +1,5 @@
 import Getters
+import Inv27Current
 
 namespace Inv09.RetirementAccounting
 open ServiceFrame Service Mutation
@@ -98,6 +99,20 @@ private theorem snapshot_weight (s : Catalogue.Snapshot) (price : Nat) :
   simp only [ReadyExecution.eligibility, purchaseWeight, rootEligible_eq_sum _ _ s.activeOrdered,
     rootEligible_eq_sum _ _ s.currentOrdered, rootEligible_eq_sum _ _ s.nextOrdered]
 
+private theorem request_key {before : Catalogue.Snapshot} {leaf : Leaf} {id mult book entry bypass}
+    (detach : Detach (before.nodeOf id) leaf before.roots.active bypass)
+    (history : WriterHistory.History mult book) (position : book id = some entry)
+    (observed : entry.liveWords = some ⟨before.repOf leaf.id, storedWeight before.words false leaf.id,
+      before.words leaf.id Source.priceOffset⟩) :
+    WriterKey mult (before.repOf leaf.id) leaf.commitment leaf.price := by
+  have activeMember : leaf ∈ rootLeaves before.roots.active :=
+    detach.perm.mem_iff.mpr (by simp)
+  have member : leaf ∈ before.roots.leaves := by
+    simp [Roots.leaves, liveLeaves, activeMember]
+  have represented := ReadyRead.selected_rep (snapshot := before) member
+  rw [represented.weight_read false, represented.min_read] at observed
+  exact history.incomingKey (leaf := {leaf with id}) position observed
+
 theorem request_return_getter {before final : Catalogue.Snapshot} {queued : Roots}
     {mult price target id book entry} {leaf : Leaf} {bypass : Option Tree}
     (detach : Detach (before.nodeOf id) leaf before.roots.active bypass)
@@ -119,16 +134,78 @@ theorem request_return_getter {before final : Catalogue.Snapshot} {queued : Root
     returned + (leaf.commitment - target) = old := by
   have request := requestTrees_of_edits before.positionId detach active next
     before.activeOrdered before.nextOrdered
-  have activeMember : leaf ∈ rootLeaves before.roots.active :=
-    detach.perm.mem_iff.mpr (by simp)
-  have member : leaf ∈ before.roots.leaves := by
-    simp [Roots.leaves, liveLeaves, activeMember]
-  have represented := ReadyRead.selected_rep (snapshot := before) member
-  rw [represented.weight_read false, represented.min_read] at observed
-  have key := history.incomingKey (leaf := {leaf with id}) position observed
+  have key := request_key detach history position observed
   have delta := healthy_request_return request current strict healthy (fun _ => key) service
   rw [← snapshot_weight, ← snapshot_weight] at delta
   exact ⟨ReadyExecution.eligibility_read _ _ _ fits,
     ReadyExecution.eligibility_read _ _ _ (by omega), delta⟩
+
+/-- The wrapper either skips cure, or evaluates the two floor divisions
+and takes the early healthy return. The index's epoch write projects to
+identity on the eligibility roots. Other cure branches are outside this result. -/
+def healthyCurePrefix (fresh : Bool) (liquidation rep mult commitment : Nat)
+    (opening : Roots) : Option (Nat × Roots) := do
+  if !fresh then return (commitment, opening)
+  let supported ← checkedBoundaryPrice rep liquidation mult
+  if supported ≥ commitment then return (commitment - 0, opening)
+  none
+
+private theorem ledger_price_order {cfg cache receipt}
+    (prices : Inv27Current.LedgerHistory cfg cache receipt) :
+    receipt.liquidationPrice ≤ receipt.conservativePrice := by
+  rw [Inv27Current.ledgerReads cfg prices]
+  change cache.price * Inv27Current.D / (Inv27Current.D + cfg.uncertainty) ≤
+    (cache.price * Inv27Current.D + (Inv27Current.D - cfg.uncertainty - 1)) /
+      (Inv27Current.D - cfg.uncertainty)
+  have valid := cfg.validUncertainty
+  apply (Nat.le_div_iff_mul_le (by omega : 0 < Inv27Current.D - cfg.uncertainty)).mpr
+  apply Nat.le_trans (Nat.mul_le_mul_left _ (show Inv27Current.D - cfg.uncertainty ≤
+    Inv27Current.D + cfg.uncertainty by omega))
+  exact Nat.le_trans (Nat.div_mul_le_self _ _) (Nat.le_add_right _ _)
+
+theorem healthy_cure_and_request {before final : Catalogue.Snapshot} {queued : Roots}
+    {mult price liquidation target id book entry} {leaf : Leaf} {bypass : Option Tree}
+    {cfg : Inv27Current.Config} {cache : Inv27Current.Cache}
+    (fresh : Bool) (prices : Inv27Current.LedgerHistory cfg cache ⟨cache.price, price, liquidation⟩)
+    (evaluated : fresh = true → ∃ supported,
+      checkedBoundaryPrice (before.repOf leaf.id) liquidation mult = some supported)
+    (detach : Detach (before.nodeOf id) leaf before.roots.active bypass)
+    (active : RepairRoot bypass queued.active)
+    (next : RepairRoot (some (insertRoot before.positionId
+      {leaf with retainedCommitment := target} before.roots.next)) queued.next)
+    (current : queued.current = before.roots.current)
+    (strict : target < leaf.commitment) (healthy : price ≤ leaf.price)
+    (history : WriterHistory.History mult book) (position : book id = some entry)
+    (observed : entry.liveWords = some ⟨before.repOf leaf.id, storedWeight before.words false leaf.id,
+      before.words leaf.id Source.priceOffset⟩)
+    (service : RequestService before.positionId leaf.id {leaf with retainedCommitment := target}
+      (before.repOf leaf.id) mult queued final.roots)
+    (fits : ReadyExecution.eligibility before price true < Word.limit) :
+    healthyCurePrefix fresh liquidation (before.repOf leaf.id) mult leaf.commitment before.roots =
+      some (leaf.commitment, before.roots) ∧
+    let old := ReadyExecution.eligibility before price true
+    let returned := ReadyExecution.eligibility final price true
+    Nonempty (Catalogue.Query before price true old) ∧ Nonempty (Catalogue.Query final price true returned) ∧
+    returned + (leaf.commitment - target) = old := by
+  refine ⟨?_, request_return_getter detach active next current strict healthy history position observed service fits⟩
+  cases fresh with
+  | false => rfl
+  | true =>
+    obtain ⟨supported, computed⟩ := evaluated rfl
+    have key := request_key detach history position observed
+    have liquidationPositive : 0 < liquidation := by
+      unfold checkedBoundaryPrice at computed
+      split at computed
+      · exact ‹_ ∧ _ ∧ _ ∧ _›.2.1
+      · contradiction
+    have atKey := Nat.le_trans (ledger_price_order prices) healthy
+    rw [key.canonical] at atKey
+    have capPositive : 0 < leaf.commitment := by omega
+    have cover := (Nat.le_div_iff_mul_le capPositive).mp atKey
+    have enough : leaf.commitment ≤ supported := by
+      rw [checkedBoundaryPrice_value computed]
+      apply (Nat.le_div_iff_mul_le liquidationPositive).mpr
+      simpa only [Nat.mul_comm] using cover
+    simp [healthyCurePrefix, computed, enough]
 
 end Inv09.RetirementAccounting

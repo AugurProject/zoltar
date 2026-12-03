@@ -79,6 +79,32 @@ def audit_writers(projection, walk, root_target):
           _syncReservation(leaf.positionId, position.batch == 0 || leaf.commitment == 0 ?
               0 : leaf.commitment - leaf.retainedCommitment); }
     """)
+    ledger_request = projection.body('CapitalLedger', '_setCommitment')['statements']
+    for statement, expected_statement in zip(ledger_request[-3:], (
+        'if (isPriceValid()) current -= _cure(id, commitment, commitment == 0)',
+        'if (current > commitment && !pending) commitmentIndex.requestRetirement('
+        'id, commitment, minimumCommitmentAttoEth)',
+        '_serveRetirement(id)',
+    ), strict=True):
+        projection.check(statement, expected_statement)
+    accept = projection.body('CapitalLifecycleDelegate', 'acceptPrice')['statements']
+    projection.check(accept[0], 'uint256 uncertainty = feed.targetPriceErrorForDispute()')
+    projection.check(accept[3], 'conservativePrice = OraclePriceMath.conservativePrice(price, uncertainty)')
+    projection.check(accept[4], 'liquidationPrice = OraclePriceMath.liquidationPrice(price, uncertainty)')
+    cure = projection.body('CommitmentIndex', 'cure')['statements']
+    projection.check(cure[0], 'Account memory account = accountOf(id)')
+    projection.check(cure[2], 'uint256 supported = repBackedAmount(account.rep, multiplier, price)')
+    projection.check(cure[4], 'if (supported >= account.commitment) { '
+                     'positions[id].healthyMutationEpoch = healthObservationEpoch; return result; }')
+    projection.check(projection.body('CapitalLifecycleDelegate', 'cure')['statements'][1],
+                     'SecurityPoolCommitmentIndex.Cure memory result = commitmentIndex.cure(id, '
+                     'liquidationPrice, host.securityMultiplierBps(), host.minimumCommitmentAttoEth(), '
+                     'demandAttoEth, target, ownerExit)')
+    delegate = projection.body('CapitalLifecycleDelegate', 'cure')['statements']
+    for statement, expected_statement in zip(delegate[2:], ('removed = result.removed', '_recordCure(id, result)'), strict=True):
+        projection.check(statement, expected_statement)
+    projection.check(projection.body('CapitalLifecycleDelegate', '_recordCure')['statements'][0],
+                     'if (result.removed == 0) return')
     transfer = projection.body('CommitmentIndex', 'transferTo')['statements']
     for statement, expected_statement in zip(transfer[-13:], (
         '_detach(source.batch, source.node)',
@@ -215,7 +241,7 @@ def replay(args, work):
         return subprocess.check_output([args.lean, '-DwarningAsError=true',
             '--root=' + str(source.parent), *flags, source], env=env, stderr=subprocess.STDOUT, text=True)
 
-    for name in ('inv09/OrderHistory/OrderHistory', 'inv12/ExportInventory/ExportInventory',
+    for name in ('inv27/Current/Inv27Current', 'inv09/OrderHistory/OrderHistory', 'inv12/ExportInventory/ExportInventory',
                  'inv12/PendingHistory/PendingHistory', 'inv09/SettledExports/SettledExports',
                  'inv09/QueuedOrder/QueuedOrder'):
         pinned('formal/solidcore/' + name + '.lean')

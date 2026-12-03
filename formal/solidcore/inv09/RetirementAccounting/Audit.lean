@@ -38,3 +38,4 @@ import Examples
 #print axioms Inv09.RetirementAccounting.residual_retirement_order
 
 #print axioms Inv09.RetirementAccounting.request_return_getter
+#print axioms Inv09.RetirementAccounting.healthy_cure_and_request
