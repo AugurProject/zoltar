@@ -25,13 +25,19 @@ for (const viewport of qaViewports) {
 		120_000,
 	)
 	browserTest(
-		`auction snapshot and demand curve use the auction collateral token units at ${size}`,
+		`auction demand curve uses the auction collateral token units at ${size}`,
 		async () => {
 			await withBrowserPage(`${origin}/operations/auction/${auction}?demo=1&chainId=1&tab=history`, viewport, async ({ evaluate, waitFor }) => {
 				await waitFor(`${panel('Demand curve data')} !== undefined`)
 				expect(await evaluate(`${panel('Demand curve data')}.textContent`)).toContain('3 lots (3 USDC) · cumulative 3 lots (3 USDC)')
 				expect(await evaluate(noOverflow)).toBe(true)
 			})
+		},
+		120_000,
+	)
+	browserTest(
+		`auction snapshot uses the auction collateral token units at ${size}`,
+		async () => {
 			await withBrowserPage(`${origin}/operations/auction/${auction}?demo=1&chainId=1`, viewport, async ({ evaluate, waitFor }) => {
 				await waitFor(`${panel('Current-state snapshot')} !== undefined`)
 				const snapshot = await evaluate(`${panel('Current-state snapshot')}.textContent`)
@@ -39,6 +45,12 @@ for (const viewport of qaViewports) {
 				expect(snapshot).toContain('Raised: 3 USDC')
 				expect(await evaluate(noOverflow)).toBe(true)
 			})
+		},
+		120_000,
+	)
+	browserTest(
+		`auction finalization uses the auction collateral token units at ${size}`,
+		async () => {
 			await withBrowserPage(`${origin}/operations/auction/${auction}?demo=1&chainId=1&tab=evidence`, viewport, async ({ evaluate, waitFor }) => {
 				await waitFor(`${panel('Auction finalization')} !== undefined`)
 				expect(await evaluate(`${panel('Auction finalization')}.textContent`)).toContain('Raised: 3 USDC')
@@ -47,12 +59,18 @@ for (const viewport of qaViewports) {
 		120_000,
 	)
 	browserTest(
-		`auction amounts keep the sampled collateral token after a failed latest read at ${size}`,
+		`auction demand curve keeps the sampled collateral token after a failed latest read at ${size}`,
 		async () => {
 			await withBrowserPage(`${origin}/operations/auction/${auction}?demo=1&chainId=1&auctionSnapshot=failed&tab=history`, viewport, async ({ evaluate, waitFor }) => {
 				await waitFor(`${panel('Demand curve data')} !== undefined`)
 				expect(await evaluate(`${panel('Demand curve data')}.textContent`)).toContain('3 lots (3 USDC) · cumulative 3 lots (3 USDC)')
 			})
+		},
+		120_000,
+	)
+	browserTest(
+		`auction finalization keeps the sampled collateral token after a failed latest read at ${size}`,
+		async () => {
 			await withBrowserPage(`${origin}/operations/auction/${auction}?demo=1&chainId=1&auctionSnapshot=failed&tab=evidence`, viewport, async ({ evaluate, waitFor }) => {
 				await waitFor(`${panel('Auction finalization')} !== undefined`)
 				expect(await evaluate(`${panel('Auction finalization')}.textContent`)).toContain('Raised: 3 USDC')

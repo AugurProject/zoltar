@@ -3,7 +3,7 @@ import { withBrowserPage } from '../../../tooling/ui/browserSmoke.mts'
 import { browserTest, desktopViewport, mobileViewport, origin, qaViewports, writeScreenshot } from './browser-test.ts'
 
 browserTest(
-	'integrity history ignores block bursts, refreshes periodically, and refreshes after reorgs',
+	'integrity history ignores block bursts and refreshes periodically on desktop',
 	async () => {
 		await withBrowserPage('about:blank', desktopViewport, async session => {
 			await session.send('Page.addScriptToEvaluateOnNewDocument', {
@@ -40,6 +40,13 @@ browserTest(
 			await writeScreenshot(session, '/tmp/augurscan-integrity-desktop-evidence.png')
 			expect(session.issues).toEqual([])
 		})
+	},
+	30_000,
+)
+
+browserTest(
+	'integrity refreshes after reorgs on mobile',
+	async () => {
 		await withBrowserPage(`${origin}/operations/integrity?demo=1&chainId=1&streamDemo=1&reorgDemo=1&integrityCombinedCauses=1`, mobileViewport, async session => {
 			await session.waitFor(`document.querySelector('#operations-content .operations-row') !== null`)
 			await session.evaluate(`window.qaIntegrityRefreshes = 0; new MutationObserver(records => {
@@ -56,11 +63,11 @@ browserTest(
 	30_000,
 )
 
-browserTest(
-	'integrity loading, empty and failure states remain usable at both viewports',
-	async () => {
-		for (const viewport of qaViewports) {
-			for (const state of ['loading', 'empty', 'error']) {
+for (const viewport of qaViewports) {
+	for (const state of ['loading', 'empty', 'error']) {
+		browserTest(
+			`integrity ${state} state remains usable at ${viewport.width}px`,
+			async () => {
 				const scenario = state === 'empty' ? 'catalogEmpty=1' : `state=${state}`
 				await withBrowserPage(`${origin}/operations/integrity?demo=1&chainId=1&${scenario}`, viewport, async session => {
 					await session.waitFor(state === 'loading' ? `document.querySelector('#operations-content')?.getAttribute('aria-busy') === 'true' && document.querySelector('#operations-status')?.textContent.includes('Loading')` : `document.querySelector('#operations-content')?.getAttribute('aria-busy') === 'false'`)
@@ -70,8 +77,8 @@ browserTest(
 					await writeScreenshot(session, `/tmp/augurscan-integrity-${state}-${viewport.width}.png`)
 					expect(session.issues).toEqual([])
 				})
-			}
-		}
-	},
-	30_000,
-)
+			},
+			30_000,
+		)
+	}
+}

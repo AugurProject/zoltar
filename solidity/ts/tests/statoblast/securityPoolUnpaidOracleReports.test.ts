@@ -27,6 +27,6 @@ describe('Statoblast: oracle reports draw on no shared service budget', () => {
 		if (outcome === 1n) expect(await fixture.owner().readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'isPriceValid' })).toBe(true)
 		// Sponsors fund their own reports: no service treasury pays or credits them.
 		expect(await servicesCash()).toBe(serviceBefore)
-		expect((await receiptBurns(fixture.owner(), hash)).serviceEth).toBe(0n)
+		expect((await receiptBurns(fixture.owner(), hash)).unassignedEth).toBe(0n)
 	})
 })

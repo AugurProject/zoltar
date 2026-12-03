@@ -296,7 +296,6 @@ export const MUTATING_CONTRACT_SURFACE: readonly ContractMethodClassification[] 
 	entry('SecurityPoolReporterLedgerDeployer', 'create', 'excluded-dangerous', undefined, 'The deployment workflow supplies authenticated constructor dependencies; random helper calls create unattached components.'),
 	entry('SecurityPoolSettlementBookDeployer', 'create', 'excluded-dangerous', undefined, 'The deployment workflow supplies authenticated constructor dependencies; random helper calls create unattached components.'),
 	entry('SecurityPoolServices', 'withdrawCapitalCash', 'role-restricted', undefined, 'Only a caller with assigned capital income can withdraw its own fixed credit; only bound capital ledgers accrue this credit.'),
-	entry('SecurityPoolServices', 'flushBurn', 'excluded-dangerous', undefined, 'Anyone may flush a universe’s quarantined ownerless collateral; randomized actions do not need irreversible burn housekeeping.'),
 	entry('SecurityPoolServices', 'completePurchaseFunding', 'role-restricted', undefined, 'Only the canonical question ledger for the prepared purchase may complete fee funding before recipient callbacks.'),
 	entry('SecurityPoolServices', 'activateFees', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
 	entry('SecurityPoolServices', 'checkpointCapitalFees', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
