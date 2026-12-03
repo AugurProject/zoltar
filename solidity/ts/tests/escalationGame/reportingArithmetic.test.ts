@@ -39,24 +39,22 @@ test('ordinary resolution follows the median boundary on every small labeled bal
 })
 test('ordinary payout and burn split exactly at any boundary, including reward-cap and haircut dust', async () => {
 	for (const w of [1n, 5n, 19n, 237n, 10n ** 19n + 11n])
-		for (const b of [0n, 1n, w / 3n, (w * 2n) / 3n, w])
-			for (const actual of [1n, 3n, 4n, 7n, 9n]) {
-				const target = 7n,
-					cap = b + b / 2n
-				const cuts = [...new Set([0n, 1n, w / 3n, w / 2n, cap - 1n, cap, cap + 1n, w - 1n, w].filter(v => v >= 0n && v <= w))].sort((x, y) => Number(x - y))
-				const [wholeP, wholeB] = await client.readContract({ abi: artifact.abi, address, functionName: 'computeOrdinaryWinningWithdrawal', args: [w, w, b, w, actual, target] })
-				let prev = 0n,
-					paid = 0n,
-					burn = 0n
-				for (const end of cuts) {
-					const [p, c] = await client.readContract({ abi: artifact.abi, address, functionName: 'computeOrdinaryWinningWithdrawal', args: [end - prev, end, b, w, actual, target] })
-					paid += p
-					burn += c
-					prev = end
-				}
-				expect(paid).toBe(wholeP)
-				expect(burn).toBe(wholeB)
+		for (const b of [0n, 1n, w / 3n, (w * 2n) / 3n, w]) {
+			const cap = b + b / 2n
+			const cuts = [...new Set([0n, 1n, w / 3n, w / 2n, cap - 1n, cap, cap + 1n, w - 1n, w].filter(v => v >= 0n && v <= w))].sort((x, y) => Number(x - y))
+			const [wholeP, wholeB] = await client.readContract({ abi: artifact.abi, address, functionName: 'computeOrdinaryWinningWithdrawal', args: [w, w, b, w] })
+			let prev = 0n,
+				paid = 0n,
+				burn = 0n
+			for (const end of cuts) {
+				const [p, c] = await client.readContract({ abi: artifact.abi, address, functionName: 'computeOrdinaryWinningWithdrawal', args: [end - prev, end, b, w] })
+				paid += p
+				burn += c
+				prev = end
 			}
+			expect(paid).toBe(wholeP)
+			expect(burn).toBe(wholeB)
+		}
 })
 test('MMR peak geometry partitions every leaf without overlap across small and extreme counts', async () => {
 	const zero = `0x${'0'.repeat(64)}` as const

@@ -211,8 +211,6 @@ function getWinningWithdrawalAmount({
 	principalAttoRep = depositAmountAttoRep,
 	depositEndAttoRep,
 	depositStartAttoRep,
-	forkThresholdAttoRep,
-	nonDecisionThresholdAttoRep,
 	winningOutcomeBalanceAttoRep,
 }: {
 	bindingCapitalAttoRep: bigint
@@ -220,8 +218,6 @@ function getWinningWithdrawalAmount({
 	principalAttoRep?: bigint
 	depositEndAttoRep: bigint
 	depositStartAttoRep: bigint
-	forkThresholdAttoRep: bigint
-	nonDecisionThresholdAttoRep: bigint
 	winningOutcomeBalanceAttoRep: bigint
 }) {
 	const rewardEligibleCapAttoRep = bindingCapitalAttoRep + bindingCapitalAttoRep / 2n
@@ -237,7 +233,6 @@ function getWinningWithdrawalAmount({
 		const rewardAttoRep = (cappedRewardEligibleDepositAttoRep * rewardPoolAttoRep) / rewardEligiblePrincipalAttoRep
 		amountToWithdrawAttoRep = principalAttoRep + rewardAttoRep
 	}
-	if (forkThresholdAttoRep < nonDecisionThresholdAttoRep) return (amountToWithdrawAttoRep * forkThresholdAttoRep) / nonDecisionThresholdAttoRep
 	return amountToWithdrawAttoRep
 }
 
@@ -245,21 +240,17 @@ export function getWinningEscalationDepositClaimAmount({
 	bindingCapitalAttoRep,
 	depositAmountAttoRep,
 	cumulativeAmountAttoRep,
-	forkThresholdAttoRep,
-	nonDecisionThresholdAttoRep,
 	winningOutcomeBalanceAttoRep,
 	ordinarySettlement = false,
 }: {
 	bindingCapitalAttoRep: bigint
 	depositAmountAttoRep: bigint
 	cumulativeAmountAttoRep: bigint
-	forkThresholdAttoRep: bigint
-	nonDecisionThresholdAttoRep: bigint
 	winningOutcomeBalanceAttoRep: bigint
 	ordinarySettlement?: boolean
 }) {
 	if (ordinarySettlement) {
-		const cumulativePayout = (end: bigint) => getWinningWithdrawalAmount({ bindingCapitalAttoRep, depositAmountAttoRep: end, depositEndAttoRep: end, depositStartAttoRep: 0n, forkThresholdAttoRep, nonDecisionThresholdAttoRep, winningOutcomeBalanceAttoRep })
+		const cumulativePayout = (end: bigint) => getWinningWithdrawalAmount({ bindingCapitalAttoRep, depositAmountAttoRep: end, depositEndAttoRep: end, depositStartAttoRep: 0n, winningOutcomeBalanceAttoRep })
 		return cumulativePayout(cumulativeAmountAttoRep) - cumulativePayout(cumulativeAmountAttoRep - depositAmountAttoRep)
 	}
 	return getWinningWithdrawalAmount({
@@ -267,8 +258,6 @@ export function getWinningEscalationDepositClaimAmount({
 		depositAmountAttoRep,
 		depositEndAttoRep: cumulativeAmountAttoRep,
 		depositStartAttoRep: cumulativeAmountAttoRep - depositAmountAttoRep,
-		forkThresholdAttoRep,
-		nonDecisionThresholdAttoRep,
 		winningOutcomeBalanceAttoRep,
 	})
 }
@@ -278,16 +267,12 @@ export function getWinningImportedEscalationDepositClaimAmount({
 	depositAmountAttoRep,
 	principalAttoRep,
 	postDepositCumulativeAmountAttoRep,
-	forkThresholdAttoRep,
-	nonDecisionThresholdAttoRep,
 	winningOutcomeBalanceAttoRep,
 }: {
 	bindingCapitalAttoRep: bigint
 	depositAmountAttoRep: bigint
 	principalAttoRep?: bigint
 	postDepositCumulativeAmountAttoRep: bigint
-	forkThresholdAttoRep: bigint
-	nonDecisionThresholdAttoRep: bigint
 	winningOutcomeBalanceAttoRep: bigint
 }) {
 	return getWinningWithdrawalAmount({
@@ -296,8 +281,6 @@ export function getWinningImportedEscalationDepositClaimAmount({
 		principalAttoRep: principalAttoRep ?? depositAmountAttoRep,
 		depositEndAttoRep: postDepositCumulativeAmountAttoRep,
 		depositStartAttoRep: postDepositCumulativeAmountAttoRep - depositAmountAttoRep,
-		forkThresholdAttoRep,
-		nonDecisionThresholdAttoRep,
 		winningOutcomeBalanceAttoRep,
 	})
 }

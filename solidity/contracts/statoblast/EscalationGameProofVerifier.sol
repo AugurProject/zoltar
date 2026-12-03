@@ -56,14 +56,14 @@ contract EscalationGameProofVerifier {
 
 	// Ordinary claims partition one immutable cumulative payout curve. The
 	// differences telescope even when a reward window or haircut rounds down.
-	function computeOrdinaryWinningWithdrawal(uint256 depositAmountAttoRep, uint256 cumulativeAmountAttoRep, uint256 bindingCapitalAttoRep, uint256 winningOutcomeBalanceAttoRep, uint256 actualForkThresholdAttoRep, uint256 nonDecisionThresholdAttoRep) external pure returns (uint256 amountToWithdrawAttoRep, uint256 burnAmountAttoRep) {
+	function computeOrdinaryWinningWithdrawal(uint256 depositAmountAttoRep, uint256 cumulativeAmountAttoRep, uint256 bindingCapitalAttoRep, uint256 winningOutcomeBalanceAttoRep) external pure returns (uint256 amountToWithdrawAttoRep, uint256 burnAmountAttoRep) {
 		uint256 start = cumulativeAmountAttoRep - depositAmountAttoRep;
-		(uint256 payoutEnd, uint256 burnEnd) = computeAllocatedWinningWithdrawal(cumulativeAmountAttoRep, cumulativeAmountAttoRep, bindingCapitalAttoRep, winningOutcomeBalanceAttoRep, actualForkThresholdAttoRep, nonDecisionThresholdAttoRep);
-		(uint256 payoutStart, uint256 burnStart) = computeAllocatedWinningWithdrawal(start, start, bindingCapitalAttoRep, winningOutcomeBalanceAttoRep, actualForkThresholdAttoRep, nonDecisionThresholdAttoRep);
+		(uint256 payoutEnd, uint256 burnEnd) = computeAllocatedWinningWithdrawal(cumulativeAmountAttoRep, cumulativeAmountAttoRep, bindingCapitalAttoRep, winningOutcomeBalanceAttoRep);
+		(uint256 payoutStart, uint256 burnStart) = computeAllocatedWinningWithdrawal(start, start, bindingCapitalAttoRep, winningOutcomeBalanceAttoRep);
 		return (payoutEnd - payoutStart, burnEnd - burnStart);
 	}
 
-	function computeAllocatedWinningWithdrawal(uint256 depositAmountAttoRep, uint256 cumulativeAmountAttoRep, uint256 bindingCapitalAttoRep, uint256 winningOutcomeBalanceAttoRep, uint256 actualForkThresholdAttoRep, uint256 nonDecisionThresholdAttoRep) public pure returns (uint256 amountToWithdrawAttoRep, uint256 burnAmountAttoRep) {
+	function computeAllocatedWinningWithdrawal(uint256 depositAmountAttoRep, uint256 cumulativeAmountAttoRep, uint256 bindingCapitalAttoRep, uint256 winningOutcomeBalanceAttoRep) public pure returns (uint256 amountToWithdrawAttoRep, uint256 burnAmountAttoRep) {
 		uint256 depositStartAttoRep = cumulativeAmountAttoRep - depositAmountAttoRep;
 		uint256 rewardEligibleCapAttoRep = bindingCapitalAttoRep + bindingCapitalAttoRep / EXCESS_REWARD_WINDOW_DIVISOR;
 		uint256 rewardEligiblePrincipalAttoRep =
@@ -86,10 +86,6 @@ contract EscalationGameProofVerifier {
 					((bindingCapitalAttoRep * Constants.ESCALATION_BURN_NUMERATOR) /
 						Constants.ESCALATION_PAYOUT_DENOMINATOR)) / rewardEligiblePrincipalAttoRep;
 			amountToWithdrawAttoRep = depositAmountAttoRep + rewardAttoRep;
-		}
-		if (actualForkThresholdAttoRep < nonDecisionThresholdAttoRep) {
-			amountToWithdrawAttoRep =
-				(amountToWithdrawAttoRep * actualForkThresholdAttoRep) / nonDecisionThresholdAttoRep;
 		}
 	}
 

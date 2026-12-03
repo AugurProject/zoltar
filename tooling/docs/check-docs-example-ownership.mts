@@ -80,9 +80,7 @@ async function assertEscalationRulesMatchContracts(): Promise<void> {
 		/burnAmountAttoRep =\s*\(rewardEligibleDepositAttoRep \*\s*\(\(bindingCapitalAttoRep \* Constants\.ESCALATION_BURN_NUMERATOR\) \/\s*Constants\.ESCALATION_PAYOUT_DENOMINATOR\)\) \/ rewardEligiblePrincipalAttoRep;/,
 		'the haircut must share the haircut pool pro rata across the reward-eligible principal',
 	)
-	assert.match(withdrawal, /if \(actualForkThresholdAttoRep < nonDecisionThresholdAttoRep\) \{\s*amountToWithdrawAttoRep =\s*\(amountToWithdrawAttoRep \* actualForkThresholdAttoRep\) \/ nonDecisionThresholdAttoRep;/, 'fork scaling must multiply by the actual fork threshold over the non-decision threshold')
-	// The published example must be a legal game state: balances never exceed the non-decision threshold.
-	assert.ok(escalationPayoutExample.winningOutcomeBalanceAttoRep <= escalationPayoutExample.nonDecisionThresholdAttoRep, 'the winning balance in the example cannot exceed the non-decision threshold')
+	assert.doesNotMatch(withdrawal, /ForkThreshold/, 'winning withdrawals must not depend on the universe fork threshold')
 	assert.ok(escalationPayoutExample.cumulativeAmountAttoRep <= escalationPayoutExample.winningOutcomeBalanceAttoRep, 'the example deposit must sit inside the winning balance')
 	// Sanity-check the TypeScript port with a boundary the Solidity guarantees: a full-cap position pays the whole pool.
 	const wholeCap = computeOrdinaryWinningWithdrawal({ ...escalationPayoutExample, cumulativeAmountAttoRep: 15n * attoPrecision, depositAmountAttoRep: 15n * attoPrecision, winningOutcomeBalanceAttoRep: 15n * attoPrecision })
@@ -101,7 +99,7 @@ async function assertGeneratedPagesRenderComputedValues(): Promise<void> {
 	const page = async (slug: string) => htmlToDocumentationText(await readFile(`docs/reference/contracts/${slug}.html`, 'utf8'))
 	const escalation = await page('escalationgame')
 	const payout = computeOrdinaryWinningWithdrawal(escalationPayoutExample)
-	for (const value of [payout.rewardAttoRep, payout.payoutAttoRep, payout.burnAttoRep, payout.scaledPayoutAttoRep]) {
+	for (const value of [payout.rewardAttoRep, payout.payoutAttoRep, payout.burnAttoRep]) {
 		assert.ok(escalation.includes(`${formatRep(value)} REP`), `EscalationGame page must render the computed ${formatRep(value)} REP`)
 	}
 	assert.match(escalation, /Accounting examples/)

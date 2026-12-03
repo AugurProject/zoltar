@@ -68,8 +68,6 @@ function getWinningEscalationDepositClaimAmount(details: ActiveReportingDetails,
 		bindingCapitalAttoRep: details.bindingCapital,
 		cumulativeAmountAttoRep: deposit.cumulativeAmountAttoRep,
 		depositAmountAttoRep: deposit.amountAttoRep,
-		forkThresholdAttoRep: details.forkThresholdAttoRep,
-		nonDecisionThresholdAttoRep: details.nonDecisionThresholdAttoRep,
 		winningOutcomeBalanceAttoRep: winningOutcomeBalance,
 		ordinarySettlement: !details.forkContinuation && !details.hasReachedNonDecision,
 	})
@@ -82,8 +80,6 @@ function getWinningImportedEscalationDepositClaimAmount(details: ActiveReporting
 		postDepositCumulativeAmountAttoRep: deposit.cumulativeAmountAttoRep,
 		depositAmountAttoRep: deposit.amountAttoRep,
 		principalAttoRep: deposit.amountAttoRep,
-		forkThresholdAttoRep: details.forkThresholdAttoRep,
-		nonDecisionThresholdAttoRep: details.nonDecisionThresholdAttoRep,
 		winningOutcomeBalanceAttoRep: winningOutcomeBalance,
 	})
 }
