@@ -1,4 +1,4 @@
-import { builtinName, child, childList, integer, isSeparateFrameCall, type Report, type SolcNode, text, walk } from './unreachable-ast.mts'
+import { builtinName, child, childList, integer, isSeparateFrameCall, type Report, type SolcNode, text, typeDescription, walk } from './unreachable-ast.mts'
 
 /**
  * How control can leave a statement. `normal` continues with the next statement, `return` goes back to the caller,
@@ -11,8 +11,101 @@ export const NORMAL: Completions = new Set(['normal'])
 const REVERT: Completions = new Set(['revert'])
 const RETURN: Completions = new Set(['return'])
 
-/** The initializer of a `constant` variable, by declaration id; solc rejects cycles between constants. */
-type ConstantLookup = (declaration: number) => SolcNode | undefined
+/**
+ * The value expression of a declaration known to be constant: a `constant` variable's initializer, or the argument every
+ * caller passes for a parameter. solc rejects cycles between constants.
+ */
+export type ConstantLookup = (declaration: number) => SolcNode | undefined
+
+export type IntegerRange = { minimum: bigint; maximum: bigint }
+
+/** The value range of an integer type name such as `uint8` or `int256`. */
+export function integerRange(type: string | undefined): IntegerRange | undefined {
+	if (type === undefined) return undefined
+	const match = /^(u?)int(\d*)$/.exec(type)
+	if (match === null) return undefined
+	const bits = BigInt(match[2] === undefined || match[2] === '' ? 256 : Number.parseInt(match[2], 10))
+	if (match[1] === 'u') return { minimum: 0n, maximum: 2n ** bits - 1n }
+	return { minimum: -(2n ** (bits - 1n)), maximum: 2n ** (bits - 1n) - 1n }
+}
+
+function foldArithmetic(operator: string | undefined, left: bigint, right: bigint): bigint | undefined {
+	switch (operator) {
+		case '+':
+			return left + right
+		case '-':
+			return left - right
+		case '*':
+			return left * right
+		case '/':
+			return right === 0n ? undefined : left / right
+		case '%':
+			return right === 0n ? undefined : left % right
+		case '**':
+			return right < 0n || right > 256n ? undefined : left ** right
+		case '<<':
+			return right < 0n || right > 256n ? undefined : left << right
+		case '>>':
+			return right < 0n ? undefined : left >> right
+		default:
+			return undefined
+	}
+}
+
+/**
+ * Folds compile-time integers: rational constants solc printed in full, `type(T).min/max`, constants and constant
+ * parameters, and arithmetic over them. A result outside the expression's integer type is not folded.
+ */
+export function constantInteger(expression: SolcNode | undefined, constantValue: ConstantLookup): bigint | undefined {
+	if (expression === undefined) return undefined
+	const rational = /^int_const (-?\d+)$/.exec(typeDescription(expression, 'typeString') ?? '')?.[1]
+	if (rational !== undefined) return BigInt(rational)
+	let value: bigint | undefined
+	if (expression.nodeType === 'MemberAccess' && ['min', 'max'].includes(text(expression, 'memberName') ?? '')) {
+		const typeQuery = child(expression, 'expression')
+		const typeArgument = typeQuery === undefined ? undefined : childList(typeQuery, 'arguments')[0]
+		const typeName = typeArgument === undefined ? undefined : child(typeArgument, 'typeName')
+		const range = integerRange(typeName === undefined ? undefined : text(typeName, 'name'))
+		if (range !== undefined) return text(expression, 'memberName') === 'min' ? range.minimum : range.maximum
+	}
+	if (expression.nodeType === 'Identifier' || expression.nodeType === 'MemberAccess') {
+		const declaration = integer(expression, 'referencedDeclaration')
+		value = declaration === undefined ? undefined : constantInteger(constantValue(declaration), constantValue)
+	} else if (expression.nodeType === 'TupleExpression' && expression['isInlineArray'] !== true && childList(expression, 'components').length === 1) {
+		value = constantInteger(childList(expression, 'components')[0], constantValue)
+	} else if (expression.nodeType === 'UnaryOperation' && text(expression, 'operator') === '-') {
+		const operand = constantInteger(child(expression, 'subExpression'), constantValue)
+		value = operand === undefined ? undefined : -operand
+	} else if (expression.nodeType === 'BinaryOperation') {
+		const left = constantInteger(child(expression, 'leftExpression'), constantValue)
+		const right = constantInteger(child(expression, 'rightExpression'), constantValue)
+		value = left === undefined || right === undefined ? undefined : foldArithmetic(text(expression, 'operator'), left, right)
+	} else if (expression.nodeType === 'FunctionCall' && text(expression, 'kind') === 'typeConversion') {
+		value = constantInteger(childList(expression, 'arguments')[0], constantValue)
+	}
+	const range = integerRange(typeDescription(expression, 'typeString'))
+	if (value === undefined || (range !== undefined && (value < range.minimum || value > range.maximum))) return undefined
+	return value
+}
+
+function compareIntegers(operator: string | undefined, left: bigint, right: bigint): boolean | undefined {
+	switch (operator) {
+		case '<':
+			return left < right
+		case '<=':
+			return left <= right
+		case '>':
+			return left > right
+		case '>=':
+			return left >= right
+		case '==':
+			return left === right
+		case '!=':
+			return left !== right
+		default:
+			return undefined
+	}
+}
 
 export type Analyzer = {
 	/** How a call to this declaration ends when it never returns, whichever override runs; `undefined` if it can return. */
@@ -22,8 +115,8 @@ export type Analyzer = {
 	lineOf: (node: SolcNode) => number
 }
 
-/** Folds `true`, `false`, `constant` variables, parentheses, and negations; anything else is not a constant here. */
-function constantBoolean(expression: SolcNode | undefined, constantValue: ConstantLookup): boolean | undefined {
+/** Folds `true`, `false`, constants, parentheses, negations, `&&`/`||`, and comparisons of constant integers. */
+export function constantBoolean(expression: SolcNode | undefined, constantValue: ConstantLookup): boolean | undefined {
 	if (expression === undefined) return undefined
 	if (expression.nodeType === 'Literal' && text(expression, 'kind') === 'bool') return text(expression, 'value') === 'true'
 	if (expression.nodeType === 'TupleExpression' && expression['isInlineArray'] !== true) {
@@ -38,7 +131,19 @@ function constantBoolean(expression: SolcNode | undefined, constantValue: Consta
 		const declaration = integer(expression, 'referencedDeclaration')
 		return declaration === undefined ? undefined : constantBoolean(constantValue(declaration), constantValue)
 	}
-	return undefined
+	if (expression.nodeType !== 'BinaryOperation') return undefined
+	const operator = text(expression, 'operator')
+	const leftNode = child(expression, 'leftExpression')
+	const rightNode = child(expression, 'rightExpression')
+	if (operator === '&&' || operator === '||') {
+		const left = constantBoolean(leftNode, constantValue)
+		const right = constantBoolean(rightNode, constantValue)
+		if (left === (operator === '||')) return left
+		return left === undefined || right === undefined ? undefined : right
+	}
+	const left = constantInteger(leftNode, constantValue)
+	const right = constantInteger(rightNode, constantValue)
+	return left === undefined || right === undefined ? undefined : compareIntegers(operator, left, right)
 }
 
 export function sameCompletions(left: Completions | undefined, right: Completions | undefined): boolean {

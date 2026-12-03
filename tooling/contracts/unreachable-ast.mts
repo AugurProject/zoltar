@@ -17,6 +17,13 @@ export type UnreachableKind =
 	| 'unused-enum-value'
 	| 'unused-import'
 	| 'unused-assembly-function'
+	| 'dead-store'
+	| 'unused-parameter'
+	| 'unassigned-return'
+	| 'modifier-skips-body'
+	| 'undeployed-contract'
+	| 'unconsumed-event'
+	| 'never-executed'
 
 export type UnreachableFinding = {
 	file: string

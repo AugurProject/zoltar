@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
-import { findUnreachableCode } from './find-unreachable-solidity.mts'
+import { findUnreachableCode, type ScanOptions } from './find-unreachable-solidity.mts'
 import { analyzeSolidity } from './unreachable-ast.mts'
+import { createNameSearch, lineCoverageFromLcov } from './unreachable-evidence.mts'
 
 const { loadMainCompiler } = await import('../../solidity/ts/compile.ts')
 const compiler = loadMainCompiler()
@@ -8,9 +9,9 @@ const header = '// SPDX-License-Identifier: UNLICENSED\npragma solidity ^0.8.0;\
 const headerLines = header.split('\n').length - 1
 
 /** Compiles the files and returns `[kind, line]` pairs, with lines counted from the first line after the header. */
-function scan(files: Record<string, string>, shouldReport?: (file: string) => boolean) {
+function scan(files: Record<string, string>, shouldReport?: (file: string) => boolean, options: ScanOptions = {}) {
 	const sources = new Map(Object.entries(files).map(([file, source]) => [file, `${header}${source}`]))
-	return findUnreachableCode(analyzeSolidity(compiler, sources), shouldReport).map(finding => [finding.kind, finding.line - headerLines])
+	return findUnreachableCode(analyzeSolidity(compiler, sources), { ...options, ...(shouldReport === undefined ? {} : { shouldReport }) }).map(finding => [finding.kind, finding.line - headerLines])
 }
 
 const single = (...lines: string[]) => scan({ 'Example.sol': lines.join('\n') })
@@ -366,11 +367,7 @@ test('contracts outside deployable files do not keep code alive', () => {
 	const files = { 'L.sol': 'library L { function onlyForTests() internal {} function used() internal {} }', 'Prod.sol': 'import "L.sol";\ncontract Prod { function a() external { L.used(); } }', 'test/Harness.sol': 'import "L.sol";\ncontract Harness { function a() external { L.onlyForTests(); } }' }
 	expect(scan(files)).toEqual([])
 	const sources = new Map(Object.entries(files).map(([file, source]) => [file, `${header}${source}`]))
-	const production = findUnreachableCode(
-		analyzeSolidity(compiler, sources),
-		file => !file.startsWith('test/'),
-		file => !file.startsWith('test/'),
-	)
+	const production = findUnreachableCode(analyzeSolidity(compiler, sources), { shouldReport: file => !file.startsWith('test/'), isDeployable: file => !file.startsWith('test/') })
 	expect(production.map(finding => [finding.file, finding.kind, finding.line - headerLines])).toEqual([['L.sol', 'unused-function', 1]])
 })
 
@@ -552,4 +549,171 @@ test('an import that a whole-file importer relies on is used', () => {
 	expect(scan(files, file => file === 'B.sol')).toEqual([])
 	const bare = { ...files, 'A.sol': 'import "B.sol";\ncontract A { function a(S memory s) external pure returns (uint256) { return s.a; } }' }
 	expect(scan(bare, file => file === 'B.sol')).toEqual([])
+})
+
+test('delegate functions are live only when a caller routes to them by reference', () => {
+	expect(
+		single(
+			'contract WorkDelegate {',
+			'function routed(uint256 v) external pure returns (uint256) { return v; }',
+			'function viaSelector() external {}',
+			'function unrouted() external {}',
+			'}',
+			'contract Router {',
+			'WorkDelegate private immutable target = new WorkDelegate();',
+			'function run(uint256 v) external returns (bytes memory result, bytes4 selector) {',
+			'(, result) = address(target).delegatecall(abi.encodeCall(WorkDelegate.routed, (v)));',
+			'selector = WorkDelegate.viaSelector.selector; }',
+			'}',
+		),
+	).toEqual([['unused-function', 4]])
+})
+
+test('named and numeric constants decide conditions', () => {
+	expect(
+		single(
+			'library Limits { uint256 internal constant MAX = 10; uint256 internal constant DOUBLE = MAX * 2; }',
+			'contract Example {',
+			'uint256 public stored;',
+			'uint256 private constant FLOOR = 3;',
+			'function a() external { if (Limits.DOUBLE < FLOOR) {',
+			'stored = 1; } }',
+			'function b() external { while (Limits.MAX == 0) {',
+			'stored = 2; } }',
+			'}',
+		),
+	).toEqual([
+		['constant-condition', 5],
+		['constant-condition', 7],
+	])
+})
+
+test('ranges established by earlier checks decide later comparisons of the same local', () => {
+	expect(single('contract Example {', 'uint256 public stored;', 'function a(uint256 x, uint8 y) external {', 'require(x < 10, "big");', 'if (x > 20) stored = 1;', 'if (x <= 9) stored = 2;', 'if (y >= 100) return;', 'if (y == 150) stored = 3;', 'x = stored;', 'if (x > 20) stored = 4;', '}', '}')).toEqual([
+		['redundant-condition', 5],
+		['redundant-condition', 6],
+		['redundant-condition', 8],
+	])
+})
+
+test('parameters every caller passes the same constant for decide branches inside the callee', () => {
+	expect(
+		single(
+			'contract Example {',
+			'uint256 public stored;',
+			'function helper(bool strict, uint256 value) private {',
+			'if (strict) {',
+			'stored = value; } }',
+			'function bound(uint256 a, uint256 b) private pure returns (uint256) { while (b != 0) (a, b) = (b, a % b); return a; }',
+			'function a(uint256 v) external { helper(false, v); stored = bound(v, 7); }',
+			'function b() external { helper(false, 2); }',
+			'}',
+		),
+	).toEqual([['constant-condition', 4]])
+})
+
+test('values assigned to locals and parameters but never read are dead stores', () => {
+	expect(
+		single(
+			'contract Example {',
+			'uint256 public stored;',
+			'function a(uint256 v) external returns (uint256 total) {',
+			'uint256 x = v;',
+			'x = v + 1;',
+			'stored = x;',
+			'v = 3;',
+			'uint256 unused = v + 2;',
+			'total = 1;',
+			'total = 2;',
+			'}',
+			'function b(uint256 v) external returns (uint256) { uint256 y = v; if (v > 1) y = 2; return y; }',
+			'}',
+		),
+	).toEqual([
+		['dead-store', 4],
+		['dead-store', 8],
+		['dead-store', 9],
+	])
+})
+
+test('unused parameters, unassigned named returns, and modifier arguments', () => {
+	expect(
+		single(
+			'abstract contract Base { uint256 public seed; constructor(uint256 s) { seed = s; } }',
+			'contract Example is Base {',
+			'uint256 public stored;',
+			'modifier above(uint256 limit) { require(stored > limit, "low"); _; }',
+			'constructor(uint256 s) Base(s) {}',
+			'function a(uint256 used, uint256 ignored) external above(used) { stored = 1; }',
+			'function b() external view returns (uint256 forgotten) { stored; }',
+			'function c() external view returns (uint256 explicit) { return stored; }',
+			'function d(uint256[] memory items) external returns (uint256[] memory filled) { filled = items; filled[0] = 1; }',
+			'}',
+		),
+	).toEqual([
+		['unused-parameter', 6],
+		['unassigned-return', 7],
+	])
+})
+
+test('modifiers that never reach the placeholder are reported with the functions they disable', () => {
+	const findings = scan({ 'Example.sol': ['contract Example {', 'uint256 public stored;', 'modifier closed() { revert("closed"); _; }', 'modifier open() { if (stored > 0) { _; } }', 'function a() external closed { stored = 1; }', 'function b() external open { stored = 2; }', '}'].join('\n') })
+	expect(findings).toEqual([
+		['modifier-skips-body', 3],
+		['after-terminator', 3],
+	])
+})
+
+test('never-deployed contracts and unconsumed events need off-chain evidence', () => {
+	const files = { 'Example.sol': ['contract Created {}', 'contract Factory { event Made(address made); event Read(address made); function make() external { emit Made(address(new Created())); emit Read(address(this)); } }', 'contract Orphan {}'].join('\n') }
+	expect(scan(files, undefined, { offChain: { isDeployedByName: name => name === 'Factory', isConsumedByName: name => name === 'Read' } })).toEqual([
+		['unconsumed-event', 2],
+		['undeployed-contract', 3],
+	])
+	expect(scan(files)).toEqual([])
+})
+
+test('live statements the coverage report never ran are reported per function', () => {
+	const source = ['contract Example {', 'uint256 public stored;', 'function a(uint256 v) external {', 'if (v > 1) {', 'stored = 1;', '}', 'stored = 2;', '}', '}'].join('\n')
+	const line = (relative: number) => relative + headerLines
+	const coverage = new Map([
+		[
+			'Example.sol',
+			new Map([
+				[line(4), 1],
+				[line(5), 0],
+				[line(7), 1],
+			]),
+		],
+	])
+	expect(scan({ 'Example.sol': source }, undefined, { coverage })).toEqual([['never-executed', 3]])
+})
+
+test('LCOV parsing and the off-chain name search', () => {
+	const coverage = lineCoverageFromLcov('SF:/repo/solidity/contracts/A.sol\nDA:3,0\nDA:4,2\nLF:2\nLH:1\nend_of_record\nSF:./solidity/contracts/B.sol\nDA:1,1\nLF:1\nLH:1\nend_of_record\n', '/repo')
+	expect([...(coverage.get('solidity/contracts/A.sol') ?? [])]).toEqual([
+		[3, 0],
+		[4, 2],
+	])
+	expect(coverage.has('solidity/contracts/B.sol')).toBe(true)
+	const isNamed = createNameSearch(['const signed = { abi: statoblast_interfaces_IFoo_IFoo.abi }', "deploy('Factory')", 'FactoryLonger'])
+	expect(['IFoo', 'Factory', 'Longer', 'Missing'].map(isNamed)).toEqual([true, true, false, false])
+})
+
+test('dead stores account for break, continue, nested blocks, and in-place filled returns', () => {
+	expect(
+		single(
+			'struct Pair { uint256 a; }',
+			'contract Example {',
+			'uint256 public stored;',
+			'function search(uint256 n) external pure returns (uint256) { uint256 found = 0; for (uint256 i = 0; i < n; i++) { found = i; if (i * i > n) break; found = 0; } return found; }',
+			'function skip(uint256 n) external pure returns (uint256 last) { for (uint256 i = 0; i < n; i++) { last = i; if (i % 2 == 0) continue; last = 0; } }',
+			'function fill(Pair memory p) private pure { p.a = 1; }',
+			'function filled() external pure returns (Pair memory v) { fill(v); }',
+			'function unchecked_(uint256 v) external returns (uint256) { uint256 x = v; unchecked {',
+			'x = 1;',
+			'x = 2; } stored = x; return x; }',
+			'}',
+		),
+	).toEqual([['dead-store', 9]])
 })

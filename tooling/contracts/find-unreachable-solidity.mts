@@ -1,10 +1,14 @@
+import { execFileSync } from 'node:child_process'
 import { promises as fs } from 'node:fs'
 import * as path from 'node:path'
+import { generatedArtifacts } from '../repo/generated-artifacts.ts'
 import { repositoryRoot as projectRoot } from '../repo/root.mts'
 import { type AnalyzedSource, analyzeSolidity, child, childList, createLocator, type Report, type SolcNode, text, type UnreachableFinding, walk } from './unreachable-ast.mts'
 import { reportRedundantConditions, reportTautologicalComparison } from './unreachable-conditions.mts'
 import { type Analyzer, type Completion, type Completions, NORMAL, reportAssemblyDeadCode, reportConstantOperands, sameCompletions, statementCompletions } from './unreachable-control-flow.mts'
-import { collectDeclarations, collectImplementations, type Declaration, describeUnused, findLiveDeclarations } from './unreachable-liveness.mts'
+import { findConstantParameters, reportDataflow } from './unreachable-dataflow.mts'
+import { createNameSearch, type LineCoverage, lineCoverageFromLcov, type OffChainEvidence, reportNeverExecuted, reportOffChainEvidence } from './unreachable-evidence.mts'
+import { collectDeclarations, collectImplementations, type Declaration, describeUnused, findLiveDeclarations, isNamedDelegate } from './unreachable-liveness.mts'
 import { reportUnusedValues } from './unreachable-usage.mts'
 
 const contractsRoot = path.join(projectRoot, 'solidity', 'contracts')
@@ -27,8 +31,7 @@ function isReported(projectPath: string): boolean {
  * found to halt later can add exits to, or restore a normal return to, a caller classified earlier. Without
  * convergence every call is treated as returning.
  */
-function findNeverReturning(declarations: ReadonlyMap<number, Declaration>, base: Omit<Analyzer, 'exitsOfCall'>): Analyzer {
-	const implementations = collectImplementations(declarations)
+function findNeverReturning(declarations: ReadonlyMap<number, Declaration>, implementations: ReadonlyMap<number, readonly number[]>, base: Omit<Analyzer, 'exitsOfCall'>): Analyzer {
 	const neverReturning = new Map<number, Completions>()
 	const exitsOfCall = (id: number) => {
 		const exits = new Set<Completion>()
@@ -59,17 +62,29 @@ function findNeverReturning(declarations: ReadonlyMap<number, Declaration>, base
 	return analyzer
 }
 
-/**
- * Finds code in solc-analyzed sources that can never execute or whose result is never used, reporting only files
- * `shouldReport` accepts. Concrete contracts are deployment roots only in files `isDeployable` accepts, so test
- * harnesses can be kept from counting as users.
- */
-export function findUnreachableCode(sources: readonly AnalyzedSource[], shouldReport: (file: string) => boolean = () => true, isDeployable: (file: string) => boolean = () => true): UnreachableFinding[] {
+export type ScanOptions = {
+	/** Files whose findings are reported; every file still counts as a user of code. */
+	shouldReport?: (file: string) => boolean
+	/** Files whose concrete contracts are deployment roots, so test harnesses can be kept from counting as users. */
+	isDeployable?: (file: string) => boolean
+	/** Contracts that run only through delegatecall; defaults to the `...Delegate` naming convention. */
+	isDelegate?: (contract: Declaration) => boolean
+	/** TypeScript name lookups for the never-deployed contract and unconsumed event checks, which are skipped without it. */
+	offChain?: OffChainEvidence
+	/** Line coverage for the never-executed check, which is skipped without it. */
+	coverage?: LineCoverage
+}
+
+/** Finds code in solc-analyzed sources that can never execute, never runs under tests, or whose result is never used. */
+export function findUnreachableCode(sources: readonly AnalyzedSource[], options: ScanOptions = {}): UnreachableFinding[] {
+	const { shouldReport = () => true, isDeployable = () => true, isDelegate = isNamedDelegate } = options
 	const findings: UnreachableFinding[] = []
 	const locate = createLocator(sources)
+	const lineOf = (node: SolcNode) => locate(node).line
 	const report: Report = (node, kind, message) => findings.push({ ...locate(node), kind, message })
 	const declarations = collectDeclarations(sources)
-	const live = findLiveDeclarations(declarations, isDeployable)
+	const live = findLiveDeclarations(declarations, { isDeployable, isDelegate })
+	const implementations = collectImplementations(declarations)
 
 	const variables = new Map<number, SolcNode>()
 	for (const { ast } of sources) {
@@ -79,11 +94,13 @@ export function findUnreachableCode(sources: readonly AnalyzedSource[], shouldRe
 			return true
 		})
 	}
-	const constantValue = (id: number) => {
+	const declaredConstant = (id: number) => {
 		const variable = variables.get(id)
 		return variable?.['constant'] === true ? child(variable, 'value') : undefined
 	}
-	const silent = findNeverReturning(declarations, { constantValue, report: undefined, lineOf: node => locate(node).line })
+	const parameterConstants = findConstantParameters(sources, declarations, implementations, declaredConstant)
+	const constantValue = (id: number) => parameterConstants.get(id) ?? declaredConstant(id)
+	const silent = findNeverReturning(declarations, implementations, { constantValue, report: undefined, lineOf })
 	const analyzer: Analyzer = { ...silent, report }
 	const conditionContext = { analyzer: silent, report, variables }
 
@@ -99,7 +116,7 @@ export function findUnreachableCode(sources: readonly AnalyzedSource[], shouldRe
 			}
 			if (node.nodeType === 'InlineAssembly') reportAssemblyDeadCode(node, report)
 			reportConstantOperands(node, analyzer)
-			reportTautologicalComparison(node, report)
+			reportTautologicalComparison(node, report, constantValue)
 			return true
 		})
 	}
@@ -107,11 +124,16 @@ export function findUnreachableCode(sources: readonly AnalyzedSource[], shouldRe
 	for (const declaration of declarations.values()) {
 		if (live.has(declaration.id) || !shouldReport(declaration.file)) continue
 		// Members of an unused contract are reported through the contract.
-		if (declaration.container !== undefined && !live.has(declaration.container)) continue
-		const unused = describeUnused(declaration)
+		const container = declaration.container === undefined ? undefined : declarations.get(declaration.container)
+		if (container !== undefined && !live.has(container.id)) continue
+		const unused = describeUnused(declaration, container !== undefined && isDelegate(container))
 		if (unused !== undefined) findings.push({ ...locate(declaration.node), ...unused })
 	}
 	reportUnusedValues({ sources, declarations, live, variables, shouldReport, report })
+	reportDataflow({ declarations, live, shouldReport, report, analyzer: silent, lineOf })
+	const evidenceContext = { sources, declarations, live, shouldReport, report, lineOf }
+	if (options.offChain !== undefined) reportOffChainEvidence(evidenceContext, options.offChain)
+	if (options.coverage !== undefined) reportNeverExecuted(evidenceContext, options.coverage)
 
 	return findings.sort((left, right) => left.file.localeCompare(right.file) || left.line - right.line || left.column - right.column)
 }
@@ -121,17 +143,24 @@ function isTestSource(projectPath: string): boolean {
 	return projectPath.split('/').includes('test')
 }
 
-function parseArguments(argv: readonly string[]): { roots: string[]; json: boolean; production: boolean } {
+type Arguments = { roots: string[]; json: boolean; production: boolean; coverage: string | undefined }
+
+const defaultCoverageReport = path.join(projectRoot, 'solidity', 'coverage', 'lcov.info')
+
+function parseArguments(argv: readonly string[]): Arguments {
 	const roots: string[] = []
 	let json = false
 	let production = false
+	let coverage: string | undefined
 	for (const argument of argv) {
 		if (argument === '--json') json = true
 		else if (argument === '--production') production = true
+		else if (argument === '--coverage') coverage = defaultCoverageReport
+		else if (argument.startsWith('--coverage=')) coverage = path.resolve(argument.slice('--coverage='.length))
 		else if (argument === '--help' || argument === '-h') {
 			console.log(
 				[
-					'Usage: bun tooling/contracts/find-unreachable-solidity.mts [--json] [--production] [paths...]',
+					'Usage: bun tooling/contracts/find-unreachable-solidity.mts [--json] [--production] [--coverage[=lcov.info]] [paths...]',
 					'',
 					'Analyzes solidity/contracts with solc and reports code that can never execute or is never used.',
 					'  after-terminator    statements after return, revert, break, continue, or a call that never returns',
@@ -151,23 +180,58 @@ function parseArguments(argv: readonly string[]): { roots: string[]; json: boole
 					'  unused-enum-value         values never named, in enums whose values only come from source',
 					'  unused-import             imports that provide nothing the file uses',
 					'  unused-assembly-function  Yul functions nothing calls (dead Yul statements use after-terminator)',
+					'  dead-store                values assigned to value-typed locals or parameters that are never read',
+					'  unused-parameter          named parameters a body (or its base constructor or modifier arguments) never uses',
+					'  unassigned-return         named returns never assigned, so callers always get the default',
+					'  modifier-skips-body       modifiers that never reach `_`, naming the functions they disable',
+					'  undeployed-contract       concrete contracts no Solidity creates and no TypeScript names',
+					'  unconsumed-event          emitted events no production TypeScript reads',
+					'  never-executed            (with --coverage) live code the test suite never runs',
+					'',
+					'Delegatecall targets (contracts named ...Delegate) have no entry points of their own: their external',
+					'functions are live only when a caller references them, so unrouted delegate functions are reported.',
+					'Conditions fold named and numeric constants, the ranges earlier checks impose on integer locals, and',
+					'parameters every caller passes the same constant for.',
 					'',
 					'Concrete contracts and their external entry points are live. Anything else is live only when live',
 					'code refers to it through the declaration solc resolved, so code used only by dead code is dead.',
 					'Paths inside solidity/contracts limit what is reported. Imported compatibility contracts and',
 					'vendored code are never reported. Exits 1 when anything is found.',
 					'--production ignores contracts in test directories, so code only test harnesses use is reported.',
+					'--coverage reads an LCOV report (default solidity/coverage/lcov.info from bun run coverage:contracts:bytecode).',
 					'Set ZOLTAR_SOLC_NATIVE_PATH to a matching native solc binary for faster analysis.',
 				].join('\n'),
 			)
 			process.exit(0)
 		} else roots.push(path.resolve(argument))
 	}
-	return { roots, json, production }
+	return { roots, json, production, coverage }
+}
+
+/** Tracked, hand-written TypeScript: generated outputs would name every contract and event. */
+async function loadTypeScript(): Promise<{ all: string[]; production: string[] }> {
+	const excluded = [...generatedArtifacts.map(artifact => `:(exclude,glob)${artifact.pattern}`), ':(exclude,glob)**/*.generated.ts']
+	const output = execFileSync('git', ['ls-files', '-z', '--', '*.ts', '*.mts', '*.tsx', ...excluded], { cwd: projectRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+	const all: string[] = []
+	const production: string[] = []
+	for (const file of output.split('\0')) {
+		if (file === '') continue
+		let source: string
+		try {
+			source = await fs.readFile(path.join(projectRoot, file), 'utf8')
+		} catch (error) {
+			// A tracked file deleted in the worktree but not yet staged is simply gone.
+			if (error instanceof Error && 'code' in error && error.code === 'ENOENT') continue
+			throw error
+		}
+		all.push(source)
+		if (!/(?:^|\/)(?:tests?|testSupport)\/|\.test\.tsx?$/.test(file)) production.push(source)
+	}
+	return { all, production }
 }
 
 async function main(): Promise<void> {
-	const { roots, json, production } = parseArguments(process.argv.slice(2))
+	const { roots, json, production, coverage } = parseArguments(process.argv.slice(2))
 	for (const root of roots) {
 		if (root !== contractsRoot && !root.startsWith(`${contractsRoot}${path.sep}`)) throw new Error(`${root} is not inside ${contractsRoot}`)
 		await fs.stat(root)
@@ -179,11 +243,15 @@ async function main(): Promise<void> {
 	const { createMainCompilerSources, loadContractSources, loadMainCompiler } = await import('../../solidity/ts/compile.ts')
 	const analyzed = analyzeSolidity(loadMainCompiler(), createMainCompilerSources(await loadContractSources())).map(source => ({ ...source, file: `solidity/${source.file}` }))
 	const isOwnedRequest = (file: string) => file.startsWith('solidity/contracts/') && isRequested(file) && !(production && isTestSource(file))
-	const findings = findUnreachableCode(
-		analyzed,
-		file => isOwnedRequest(file) && isReported(file),
-		file => !(production && isTestSource(file)),
-	)
+	const typeScript = await loadTypeScript()
+	const lineCoverage = coverage === undefined ? undefined : lineCoverageFromLcov(await fs.readFile(coverage, 'utf8'), projectRoot)
+	if (lineCoverage !== undefined && !analyzed.some(source => lineCoverage.has(source.file))) throw new Error(`${coverage} covers none of the scanned Solidity files; regenerate it with bun run coverage:contracts:bytecode`)
+	const findings = findUnreachableCode(analyzed, {
+		shouldReport: file => isOwnedRequest(file) && isReported(file),
+		isDeployable: file => !(production && isTestSource(file)),
+		offChain: { isDeployedByName: createNameSearch(typeScript.all), isConsumedByName: createNameSearch(typeScript.production) },
+		...(lineCoverage === undefined ? {} : { coverage: lineCoverage }),
+	})
 	const scanned = analyzed.filter(source => isOwnedRequest(source.file)).length
 	if (json) console.log(JSON.stringify(findings, undefined, '\t'))
 	else {

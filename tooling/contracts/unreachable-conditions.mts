@@ -1,32 +1,6 @@
 import { isPlainRecord } from '@zoltar/core-shared/validation/guards'
 import { builtinName, child, childList, expressionKey, integer, type Report, type SolcNode, text, typeDescription, walk } from './unreachable-ast.mts'
-import { type Analyzer, statementCompletions } from './unreachable-control-flow.mts'
-
-type IntegerRange = { minimum: bigint; maximum: bigint }
-
-function integerRange(type: string | undefined): IntegerRange | undefined {
-	if (type === undefined) return undefined
-	const match = /^(u?)int(\d*)$/.exec(type)
-	if (match === null) return undefined
-	const bits = BigInt(match[2] === undefined || match[2] === '' ? 256 : Number.parseInt(match[2], 10))
-	if (match[1] === 'u') return { minimum: 0n, maximum: 2n ** bits - 1n }
-	return { minimum: -(2n ** (bits - 1n)), maximum: 2n ** (bits - 1n) - 1n }
-}
-
-/** The value of a compile-time integer: a rational constant solc printed in full, or `type(T).min` / `type(T).max`. */
-function constantInteger(expression: SolcNode | undefined): bigint | undefined {
-	if (expression === undefined) return undefined
-	const constant = /^int_const (-?\d+)$/.exec(typeDescription(expression, 'typeString') ?? '')?.[1]
-	if (constant !== undefined) return BigInt(constant)
-	const bound = expression.nodeType === 'MemberAccess' ? text(expression, 'memberName') : undefined
-	if (bound !== 'min' && bound !== 'max') return undefined
-	const typeQuery = child(expression, 'expression')
-	const typeArgument = typeQuery === undefined ? undefined : childList(typeQuery, 'arguments')[0]
-	const typeName = typeArgument === undefined ? undefined : child(typeArgument, 'typeName')
-	const range = integerRange(typeName === undefined ? undefined : text(typeName, 'name'))
-	if (range === undefined) return undefined
-	return bound === 'min' ? range.minimum : range.maximum
-}
+import { type Analyzer, type ConstantLookup, constantInteger, type IntegerRange, integerRange, statementCompletions } from './unreachable-control-flow.mts'
 
 const mirroredOperators = new Map([
 	['<', '>'],
@@ -66,13 +40,13 @@ function comparisonOutcome(range: IntegerRange, operator: string, constant: bigi
 }
 
 /** Reports comparisons whose result the operand's integer type already fixes, such as `unsignedValue >= 0`. */
-export function reportTautologicalComparison(node: SolcNode, report: Report): void {
+export function reportTautologicalComparison(node: SolcNode, report: Report, constantValue: ConstantLookup): void {
 	const operator = node.nodeType === 'BinaryOperation' ? text(node, 'operator') : undefined
 	if (operator === undefined || !mirroredOperators.has(operator)) return
 	const left = child(node, 'leftExpression')
 	const right = child(node, 'rightExpression')
-	const leftConstant = constantInteger(left)
-	const rightConstant = constantInteger(right)
+	const leftConstant = constantInteger(left, constantValue)
+	const rightConstant = constantInteger(right, constantValue)
 	if ((leftConstant === undefined) === (rightConstant === undefined)) return
 	const variable = leftConstant === undefined ? left : right
 	const constant = leftConstant ?? rightConstant
@@ -84,8 +58,11 @@ export function reportTautologicalComparison(node: SolcNode, report: Report): vo
 	if (outcome !== undefined) report(node, 'tautological-comparison', `comparison is always ${outcome} because a ${type ?? 'integer'} value is always within [${range.minimum}, ${range.maximum}]`)
 }
 
-/** A condition known to hold or fail at a point: `holds` is the truth of the expression with leading `!` removed. */
-type Fact = { key: string; holds: boolean; line: number; variables: ReadonlySet<number> }
+/**
+ * A condition known to hold or fail at a point: `holds` is the truth of the expression with leading `!` removed. A range
+ * fact also bounds one integer local, as `x < 10` does.
+ */
+type Fact = { key: string; holds: boolean; line: number; variables: ReadonlySet<number>; range?: { variable: number; name: string; bounds: IntegerRange } }
 
 export type ConditionContext = {
 	analyzer: Analyzer
@@ -203,13 +180,106 @@ function factFor(condition: SolcNode | undefined, holds: boolean, context: Condi
 	return { key, holds: holds === positive, line: context.analyzer.lineOf(condition), variables: variables ?? new Set() }
 }
 
+const negatedOperators = new Map([
+	['<', '>='],
+	['<=', '>'],
+	['>', '<='],
+	['>=', '<'],
+	['==', '!='],
+	['!=', '=='],
+])
+
+type Comparison = { variable: number; name: string; type: IntegerRange; operator: string; constant: bigint }
+
+/** `local <op> constant` (either order, through `!` and parentheses), normalized to the form the condition asserts. */
+function integerComparison(condition: SolcNode, context: ConditionContext): Comparison | undefined {
+	let current = condition
+	let positive = true
+	for (;;) {
+		const components = current.nodeType === 'TupleExpression' && current['isInlineArray'] !== true ? childList(current, 'components') : []
+		const negated = current.nodeType === 'UnaryOperation' && text(current, 'operator') === '!' ? child(current, 'subExpression') : undefined
+		const inner = components.length === 1 ? components[0] : negated
+		if (inner === undefined) break
+		if (negated !== undefined) positive = !positive
+		current = inner
+	}
+	const operator = current.nodeType === 'BinaryOperation' ? text(current, 'operator') : undefined
+	if (operator === undefined || !mirroredOperators.has(operator)) return undefined
+	const left = child(current, 'leftExpression')
+	const right = child(current, 'rightExpression')
+	const rightConstant = constantInteger(right, context.analyzer.constantValue)
+	const leftConstant = constantInteger(left, context.analyzer.constantValue)
+	const local = rightConstant === undefined ? right : left
+	const constant = rightConstant ?? leftConstant
+	const ordered = rightConstant === undefined ? mirroredOperators.get(operator) : operator
+	if (local?.nodeType !== 'Identifier' || constant === undefined || ordered === undefined || (leftConstant !== undefined && rightConstant !== undefined)) return undefined
+	const variable = integer(local, 'referencedDeclaration')
+	const declaration = variable === undefined ? undefined : context.variables.get(variable)
+	const type = integerRange(typeDescription(local, 'typeString'))
+	if (variable === undefined || declaration === undefined || type === undefined || declaration['stateVariable'] === true || declaration['constant'] === true) return undefined
+	const asserted = positive ? ordered : negatedOperators.get(ordered)
+	return asserted === undefined ? undefined : { variable, name: text(local, 'name') ?? '', type, operator: asserted, constant }
+}
+
+/** The values a comparison allows, or nothing for `!=`, which does not narrow to one interval. */
+function allowedRange({ type, operator, constant }: Comparison): IntegerRange | undefined {
+	switch (operator) {
+		case '<':
+			return { minimum: type.minimum, maximum: constant - 1n }
+		case '<=':
+			return { minimum: type.minimum, maximum: constant }
+		case '>':
+			return { minimum: constant + 1n, maximum: type.maximum }
+		case '>=':
+			return { minimum: constant, maximum: type.maximum }
+		case '==':
+			return { minimum: constant, maximum: constant }
+		default:
+			return undefined
+	}
+}
+
+function rangeFactFor(condition: SolcNode | undefined, holds: boolean, context: ConditionContext): Fact | undefined {
+	const comparison = condition === undefined ? undefined : integerComparison(condition, context)
+	if (condition === undefined || comparison === undefined) return undefined
+	const operator = holds ? comparison.operator : negatedOperators.get(comparison.operator)
+	const bounds = operator === undefined ? undefined : allowedRange({ ...comparison, operator })
+	if (bounds === undefined) return undefined
+	const line = context.analyzer.lineOf(condition)
+	return { key: `range:${comparison.variable}:${line}:${holds}`, holds: true, line, variables: new Set([comparison.variable]), range: { variable: comparison.variable, name: comparison.name, bounds } }
+}
+
+function checkRange(condition: SolcNode, known: readonly Fact[], context: ConditionContext): void {
+	const comparison = integerComparison(condition, context)
+	if (comparison === undefined) return
+	const limits = known.filter(fact => fact.range?.variable === comparison.variable)
+	if (limits.length === 0) return
+	let bounds = comparison.type
+	for (const fact of limits) {
+		const limit = fact.range?.bounds ?? bounds
+		bounds = { minimum: limit.minimum > bounds.minimum ? limit.minimum : bounds.minimum, maximum: limit.maximum < bounds.maximum ? limit.maximum : bounds.maximum }
+	}
+	const outcome = comparisonOutcome(bounds, comparison.operator, comparison.constant)
+	if (outcome === undefined) return
+	const lines = [...new Set(limits.map(fact => fact.line))].join(', ')
+	context.report(condition, 'redundant-condition', `condition is always ${outcome} here: line ${lines} limits ${comparison.name} to [${bounds.minimum}, ${bounds.maximum}]`)
+}
+
 function checkCondition(condition: SolcNode | undefined, known: readonly Fact[], context: ConditionContext): void {
 	if (condition === undefined) return
 	const { key, positive } = polarity(condition)
 	const fact = known.find(candidate => candidate.key === key)
-	if (fact === undefined) return
+	if (fact === undefined) {
+		checkRange(condition, known, context)
+		return
+	}
 	const message = fact.holds === positive ? `condition is always true here: line ${fact.line} already established it` : `condition is always false here: it contradicts line ${fact.line}`
 	context.report(condition, 'redundant-condition', message)
+}
+
+/** The facts a condition establishes when it holds (or fails): itself, and the range it implies for an integer local. */
+function factsFor(condition: SolcNode | undefined, holds: boolean, context: ConditionContext): Fact[] {
+	return [...present(factFor(condition, holds, context, false)), ...present(rangeFactFor(condition, holds, context))]
 }
 
 function completesNormally(statement: SolcNode | undefined, context: ConditionContext): boolean {
@@ -226,8 +296,8 @@ function processIf(statement: SolcNode, facts: readonly Fact[], chain: readonly 
 	const falseBody = child(statement, 'falseBody')
 	checkCondition(condition, [...facts, ...chain], context)
 	const base = invalidate(facts, condition)
-	const trueOut = trueBody === undefined ? base : processStatement(trueBody, [...base, ...present(factFor(condition, true, context, false))], [], context)
-	const falseFacts = [...base, ...present(factFor(condition, false, context, false))]
+	const trueOut = trueBody === undefined ? base : processStatement(trueBody, [...base, ...factsFor(condition, true, context)], [], context)
+	const falseFacts = [...base, ...factsFor(condition, false, context)]
 	// Only conditions run between the links of an else-if chain, so a repeated condition there is redundant even if it reads
 	// storage, unless a condition in between has side effects that may change what the earlier ones read.
 	const chainSurvives = falseBody?.nodeType === 'IfStatement' && condition !== undefined && isSideEffectFree(condition)
@@ -244,7 +314,7 @@ function processLoop(statement: SolcNode, facts: readonly Fact[], context: Condi
 	const stable = invalidate(facts, statement)
 	const condition = child(statement, 'condition')
 	if (statement.nodeType !== 'DoWhileStatement') checkCondition(condition, stable, context)
-	const entry = statement.nodeType === 'DoWhileStatement' ? stable : [...stable, ...present(factFor(condition, true, context, false))]
+	const entry = statement.nodeType === 'DoWhileStatement' ? stable : [...stable, ...factsFor(condition, true, context)]
 	const body = child(statement, 'body')
 	if (body !== undefined) processStatement(body, entry, [], context)
 	return stable
@@ -274,7 +344,7 @@ function processStatement(statement: SolcNode, facts: readonly Fact[], chain: re
 			const builtin = expression?.nodeType === 'FunctionCall' ? builtinName(child(expression, 'expression')) : undefined
 			const condition = builtin === 'require' || builtin === 'assert' ? childList(expression ?? statement, 'arguments')[0] : undefined
 			checkCondition(condition, facts, context)
-			return [...invalidate(facts, statement), ...present(factFor(condition, true, context, false))]
+			return [...invalidate(facts, statement), ...factsFor(condition, true, context)]
 		}
 		default:
 			return invalidate(facts, statement)
@@ -284,7 +354,8 @@ function processStatement(statement: SolcNode, facts: readonly Fact[], chain: re
 /**
  * Reports `if`, loop, `require`, and `assert` conditions already decided by an earlier check on the same path, such as
  * `require(a > 0); if (a > 0)` or a repeated condition in an else-if chain. Facts come from conditions over value-typed
- * locals and constants and end at any assignment to those locals; else-if chains also compare conditions that read storage.
+ * locals and constants and end at any assignment to those locals; comparisons of an integer local with a constant also
+ * bound its range, so `require(x < 10); if (x > 20)` is reported. Else-if chains also compare conditions that read storage.
  */
 export function reportRedundantConditions(body: SolcNode, context: ConditionContext): void {
 	processStatement(body, [], [], context)

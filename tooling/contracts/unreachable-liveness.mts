@@ -75,6 +75,21 @@ function isEntryPoint(declaration: Declaration): boolean {
 	return visibility === 'public' || visibility === 'external'
 }
 
+export type LivenessOptions = {
+	/** Files whose concrete contracts are deployment roots. */
+	isDeployable: (file: string) => boolean
+	/**
+	 * Contracts that run only through another contract's delegatecall. Their external functions are entry points only
+	 * when a caller routes to them by reference, such as `abi.encodeCall(Delegate.fn, ...)` or `Delegate.fn.selector`.
+	 */
+	isDelegate: (contract: Declaration) => boolean
+}
+
+/** Delegatecall targets follow the repository's `...Delegate` naming convention. */
+export function isNamedDelegate(contract: Declaration): boolean {
+	return contract.kind === 'contract' && contract.name.endsWith('Delegate')
+}
+
 function isConcreteContract(declaration: Declaration): boolean {
 	return declaration.kind === 'contract' && text(declaration.node, 'contractKind') === 'contract' && declaration.node['abstract'] !== true
 }
@@ -85,7 +100,7 @@ function isConcreteContract(declaration: Declaration): boolean {
  * member makes its contract live; a live implementation makes the unimplemented signature it satisfies live; and a
  * live virtual function or modifier makes its overrides in live contracts live.
  */
-export function findLiveDeclarations(declarations: ReadonlyMap<number, Declaration>, isDeployable: (file: string) => boolean): Set<number> {
+export function findLiveDeclarations(declarations: ReadonlyMap<number, Declaration>, { isDeployable, isDelegate }: LivenessOptions): Set<number> {
 	const eventsBySelector = new Map<string, number[]>()
 	for (const declaration of declarations.values()) {
 		const selector = declaration.kind === 'event' ? text(declaration.node, 'eventSelector') : undefined
@@ -138,7 +153,10 @@ export function findLiveDeclarations(declarations: ReadonlyMap<number, Declarati
 			// Library and interface functions run only through calls solc resolved, so they have no entry points of their own.
 			const contractKind = text(declaration.node, 'contractKind')
 			if (contractKind === 'library' || contractKind === 'interface') continue
-			for (const member of membersByContract.get(declaration.id) ?? []) if (isEntryPoint(member)) markLive(member.id)
+			const delegate = isDelegate(declaration)
+			for (const member of membersByContract.get(declaration.id) ?? []) {
+				if (isEntryPoint(member) && !(delegate && member.kind === 'function' && text(member.node, 'kind') === 'function')) markLive(member.id)
+			}
 		}
 		changed = false
 		for (const declaration of declarations.values()) {
@@ -173,7 +191,7 @@ export function collectImplementations(declarations: ReadonlyMap<number, Declara
 	return implementations
 }
 
-export function describeUnused(declaration: Declaration): { kind: UnreachableKind; message: string } | undefined {
+export function describeUnused(declaration: Declaration, inDelegate = false): { kind: UnreachableKind; message: string } | undefined {
 	const { node, name } = declaration
 	switch (declaration.kind) {
 		case 'contract': {
@@ -185,7 +203,9 @@ export function describeUnused(declaration: Declaration): { kind: UnreachableKin
 			const functionKind = text(node, 'kind')
 			if (functionKind !== 'function' && functionKind !== 'freeFunction') return undefined
 			if (child(node, 'body') === undefined) return { kind: 'unused-function', message: `function ${name} is declared but never called or implemented by live code` }
-			const label = declaration.container === undefined ? 'free function' : `${text(node, 'visibility')} function`
+			const visibility = text(node, 'visibility')
+			if (inDelegate && (visibility === 'external' || visibility === 'public')) return { kind: 'unused-function', message: `delegate function ${name} is never routed to: no caller references it to delegatecall` }
+			const label = declaration.container === undefined ? 'free function' : `${visibility} function`
 			return { kind: 'unused-function', message: `${label} ${name} is never called by live code` }
 		}
 		case 'modifier':
