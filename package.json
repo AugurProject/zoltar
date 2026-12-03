@@ -152,6 +152,7 @@
 		"check:html-structure": "bun tooling/docs/check-html-structure.mts",
 		"check:html-format": "bun tooling/docs/check-html-format.mts",
 		"check:solidity-format": "bun tooling/contracts/format-solidity-one-line.mts --check",
+		"check:solidity-unreachable": "bun tooling/contracts/find-unreachable-solidity.mts",
 		"lint:fix": "bun x @biomejs/biome check --write && bun run format:solidity",
 		"lint:ui-strings": "bun tooling/ui/lint-ui-tsx-strings.mts",
 		"format": "bunx @biomejs/biome format --write && bun run format:html && bun run format:solidity && bun run format:packages",

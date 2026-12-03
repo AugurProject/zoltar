@@ -1,0 +1,247 @@
+import { builtinName, child, childList, integer, isSeparateFrameCall, type Report, type SolcNode, text, walk } from './unreachable-ast.mts'
+
+/**
+ * How control can leave a statement. `normal` continues with the next statement, `return` goes back to the caller,
+ * and `halt` ends the whole call successfully, as assembly `return` and `stop` do.
+ */
+export type Completion = 'normal' | 'return' | 'halt' | 'revert' | 'break' | 'continue'
+export type Completions = ReadonlySet<Completion>
+
+export const NORMAL: Completions = new Set(['normal'])
+const REVERT: Completions = new Set(['revert'])
+const RETURN: Completions = new Set(['return'])
+
+/** The initializer of a `constant` variable, by declaration id; solc rejects cycles between constants. */
+type ConstantLookup = (declaration: number) => SolcNode | undefined
+
+export type Analyzer = {
+	/** How a call to this declaration ends when it never returns, whichever override runs; `undefined` if it can return. */
+	exitsOfCall: (declaration: number) => Completions | undefined
+	constantValue: ConstantLookup
+	report: Report | undefined
+	lineOf: (node: SolcNode) => number
+}
+
+/** Folds `true`, `false`, `constant` variables, parentheses, and negations; anything else is not a constant here. */
+function constantBoolean(expression: SolcNode | undefined, constantValue: ConstantLookup): boolean | undefined {
+	if (expression === undefined) return undefined
+	if (expression.nodeType === 'Literal' && text(expression, 'kind') === 'bool') return text(expression, 'value') === 'true'
+	if (expression.nodeType === 'TupleExpression' && expression['isInlineArray'] !== true) {
+		const components = expression['components']
+		if (Array.isArray(components) && components.length === 1) return constantBoolean(childList(expression, 'components')[0], constantValue)
+	}
+	if (expression.nodeType === 'UnaryOperation' && text(expression, 'operator') === '!') {
+		const value = constantBoolean(child(expression, 'subExpression'), constantValue)
+		return value === undefined ? undefined : !value
+	}
+	if (expression.nodeType === 'Identifier' || expression.nodeType === 'MemberAccess') {
+		const declaration = integer(expression, 'referencedDeclaration')
+		return declaration === undefined ? undefined : constantBoolean(constantValue(declaration), constantValue)
+	}
+	return undefined
+}
+
+export function sameCompletions(left: Completions | undefined, right: Completions | undefined): boolean {
+	if (left === undefined || right === undefined) return left === right
+	return left.size === right.size && [...left].every(completion => right.has(completion))
+}
+
+function union(...sets: Completions[]): Set<Completion> {
+	const result = new Set<Completion>()
+	for (const set of sets) for (const completion of set) result.add(completion)
+	return result
+}
+
+function without(set: Completions, ...removed: Completion[]): Set<Completion> {
+	const result = new Set(set)
+	for (const completion of removed) result.delete(completion)
+	return result
+}
+
+function expressionCompletions(expression: SolcNode | undefined, analyzer: Analyzer): Completions {
+	if (expression?.nodeType !== 'FunctionCall' || text(expression, 'kind') !== 'functionCall') return NORMAL
+	const callee = child(expression, 'expression')
+	const builtin = builtinName(callee)
+	if (builtin === 'revert') return REVERT
+	if ((builtin === 'require' || builtin === 'assert') && constantBoolean(childList(expression, 'arguments')[0], analyzer.constantValue) === false) return REVERT
+	const declaration = callee === undefined ? undefined : integer(callee, 'referencedDeclaration')
+	if (declaration === undefined || callee === undefined) return NORMAL
+	const exits = analyzer.exitsOfCall(declaration)
+	if (exits === undefined || !isSeparateFrameCall(callee)) return exits ?? NORMAL
+	// Assembly `return` or `stop` ends only the callee's frame, so the caller continues; a revert still propagates.
+	return exits.has('halt') ? union(without(exits, 'halt'), NORMAL) : exits
+}
+
+const yulTerminators = new Map<string, Completion>([
+	['revert', 'revert'],
+	['invalid', 'revert'],
+	['return', 'halt'],
+	['stop', 'halt'],
+	['selfdestruct', 'halt'],
+])
+
+function yulCallName(node: SolcNode): string | undefined {
+	const name = node.nodeType === 'YulFunctionCall' ? child(node, 'functionName') : undefined
+	return name === undefined ? undefined : text(name, 'name')
+}
+
+function yulStatementTerminator(statement: SolcNode): Completion | undefined {
+	const call = statement.nodeType === 'YulExpressionStatement' ? child(statement, 'expression') : undefined
+	return call === undefined ? undefined : yulTerminators.get(yulCallName(call) ?? '')
+}
+
+/** Ways a nested Yul statement can leave the assembly block; nested control flow may also fall through. */
+function nestedYulExits(statement: SolcNode): Set<Completion> {
+	const exits = new Set<Completion>()
+	walk(statement, node => {
+		const exit = yulTerminators.get(yulCallName(node) ?? '')
+		if (exit !== undefined) exits.add(exit)
+		return true
+	})
+	return exits
+}
+
+/** A top-level `revert(...)` or `return(...)` ends the block; one nested under `if`, `switch`, or `for` might not run. */
+function assemblyCompletions(statement: SolcNode): Completions {
+	const block = child(statement, 'AST')
+	if (block === undefined) return NORMAL
+	const result = new Set<Completion>()
+	for (const operation of childList(block, 'statements')) {
+		const exit = yulStatementTerminator(operation)
+		if (exit !== undefined) {
+			result.add(exit)
+			return result
+		}
+		for (const nestedExit of nestedYulExits(operation)) result.add(nestedExit)
+	}
+	result.add('normal')
+	return result
+}
+
+const yulJumps = new Set(['YulLeave', 'YulBreak', 'YulContinue'])
+
+/**
+ * Reports Yul statements after a terminating call, `leave`, `break`, or `continue` in the same block, and Yul functions
+ * nothing outside their own body calls. Function definitions are hoisted, so one placed after a terminator is not dead.
+ */
+export function reportAssemblyDeadCode(assembly: SolcNode, report: Report): void {
+	const root = child(assembly, 'AST')
+	if (root === undefined) return
+	const definitions: SolcNode[] = []
+	walk(root, node => {
+		if (node.nodeType === 'YulFunctionDefinition') definitions.push(node)
+		if (node.nodeType !== 'YulBlock') return true
+		const statements = childList(node, 'statements')
+		const ending = statements.findIndex(statement => yulStatementTerminator(statement) !== undefined || yulJumps.has(statement.nodeType))
+		const next = ending < 0 ? undefined : statements.slice(ending + 1).find(statement => statement.nodeType !== 'YulFunctionDefinition')
+		if (next !== undefined) report(next, 'after-terminator', 'assembly statement after a statement that never continues to the next one')
+		return true
+	})
+	for (const definition of definitions) {
+		const name = text(definition, 'name')
+		let calledElsewhere = false
+		walk(root, node => {
+			if (node === definition) return false
+			if (yulCallName(node) === name) calledElsewhere = true
+			return !calledElsewhere
+		})
+		if (!calledElsewhere) report(definition, 'unused-assembly-function', `assembly function ${name ?? ''} is never called`)
+	}
+}
+
+function reportUnreachableBranch(analyzer: Analyzer, node: SolcNode | undefined, what: string): void {
+	if (node !== undefined) analyzer.report?.(node, 'constant-condition', `${what} can never execute because its condition is a constant`)
+}
+
+function loopCompletions(body: Completions, runsForever: boolean): Set<Completion> {
+	const result = without(body, 'normal', 'break', 'continue')
+	if (body.has('break') || !runsForever) result.add('normal')
+	return result
+}
+
+function blockCompletions(statements: readonly SolcNode[], analyzer: Analyzer): Set<Completion> {
+	const result = new Set<Completion>()
+	for (const [index, statement] of statements.entries()) {
+		const completions = statementCompletions(statement, analyzer)
+		for (const completion of without(completions, 'normal')) result.add(completion)
+		if (completions.has('normal')) continue
+		const next = statements[index + 1]
+		if (next !== undefined) {
+			const skipped = statements.length - index - 1
+			analyzer.report?.(next, 'after-terminator', `${skipped} statement${skipped === 1 ? '' : 's'} after a statement that never completes normally (line ${analyzer.lineOf(statement)})`)
+		}
+		return result
+	}
+	result.add('normal')
+	return result
+}
+
+function optionalCompletions(statement: SolcNode | undefined, analyzer: Analyzer): Completions {
+	return statement === undefined ? NORMAL : statementCompletions(statement, analyzer)
+}
+
+export function statementCompletions(statement: SolcNode, analyzer: Analyzer): Completions {
+	switch (statement.nodeType) {
+		case 'Block':
+		case 'UncheckedBlock':
+			return blockCompletions(childList(statement, 'statements'), analyzer)
+		case 'Return':
+			return RETURN
+		case 'RevertStatement':
+			return REVERT
+		case 'Break':
+			return new Set(['break'])
+		case 'Continue':
+			return new Set(['continue'])
+		case 'ExpressionStatement':
+			return expressionCompletions(child(statement, 'expression'), analyzer)
+		case 'InlineAssembly':
+			return assemblyCompletions(statement)
+		case 'IfStatement': {
+			const condition = constantBoolean(child(statement, 'condition'), analyzer.constantValue)
+			const trueBody = child(statement, 'trueBody')
+			const falseBody = child(statement, 'falseBody')
+			if (condition === true) {
+				reportUnreachableBranch(analyzer, falseBody, 'else branch')
+				return optionalCompletions(trueBody, analyzer)
+			}
+			if (condition === false) {
+				reportUnreachableBranch(analyzer, trueBody, 'if branch')
+				return optionalCompletions(falseBody, analyzer)
+			}
+			return union(optionalCompletions(trueBody, analyzer), optionalCompletions(falseBody, analyzer))
+		}
+		case 'WhileStatement':
+		case 'ForStatement': {
+			const conditionNode = child(statement, 'condition')
+			// A `for` loop without a condition runs until something leaves it.
+			const condition = statement.nodeType === 'ForStatement' && conditionNode === undefined ? true : constantBoolean(conditionNode, analyzer.constantValue)
+			if (condition === false) {
+				reportUnreachableBranch(analyzer, child(statement, 'body'), 'loop body')
+				return NORMAL
+			}
+			return loopCompletions(optionalCompletions(child(statement, 'body'), analyzer), condition === true)
+		}
+		case 'DoWhileStatement': {
+			const body = optionalCompletions(child(statement, 'body'), analyzer)
+			const reachesCondition = body.has('normal') || body.has('continue')
+			return loopCompletions(body, !reachesCondition || constantBoolean(child(statement, 'condition'), analyzer.constantValue) === true)
+		}
+		case 'TryStatement':
+			return union(...childList(statement, 'clauses').map(clause => optionalCompletions(child(clause, 'block'), analyzer)))
+		default:
+			return NORMAL
+	}
+}
+
+/** Reports constant-guarded operands of conditional expressions and short-circuit operators. */
+export function reportConstantOperands(node: SolcNode, analyzer: Analyzer): void {
+	if (node.nodeType === 'Conditional') {
+		const condition = constantBoolean(child(node, 'condition'), analyzer.constantValue)
+		if (condition !== undefined) reportUnreachableBranch(analyzer, child(node, condition ? 'falseExpression' : 'trueExpression'), 'conditional branch')
+	} else if (node.nodeType === 'BinaryOperation') {
+		const operator = text(node, 'operator')
+		const left = constantBoolean(child(node, 'leftExpression'), analyzer.constantValue)
+		if ((operator === '&&' && left === false) || (operator === '||' && left === true)) reportUnreachableBranch(analyzer, child(node, 'rightExpression'), `right operand of ${operator}`)
+	}
+}
