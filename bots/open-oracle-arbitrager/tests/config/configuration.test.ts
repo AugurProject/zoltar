@@ -137,8 +137,22 @@ async function unusedPort(exclude: readonly number[] = []) {
 	throw new Error('Could not reserve a port distinct from the mock servers')
 }
 
-async function waitForJson(origin: string, path: string) {
-	for (let attempt = 0; attempt < 100; attempt++) {
+// A cold `bun run.ts` child can take seconds to serve its dashboard on a loaded CI runner.
+const dashboardReadyTimeoutMilliseconds = 40_000
+
+/** Stops the child if it still runs and describes how it ended, including its stderr. */
+async function dashboardFailure(child: Bun.Subprocess, path: string, reason: string) {
+	if (child.exitCode === null && child.signalCode === null) child.kill()
+	const exitCode = await child.exited
+	const stderr = child.stderr instanceof ReadableStream ? await new Response(child.stderr).text() : ''
+	return new Error(`Dashboard ${reason} while waiting for ${path} (exit code ${exitCode.toString()}): ${stderr}`)
+}
+
+/** Polls a dashboard endpoint until it answers. Pass the child right after spawning it, so a crash fails fast with its stderr. */
+async function waitForJson(origin: string, path: string, child?: Bun.Subprocess) {
+	const deadline = Date.now() + dashboardReadyTimeoutMilliseconds
+	while (Date.now() < deadline) {
+		if (child !== undefined && (child.exitCode !== null || child.signalCode !== null)) throw await dashboardFailure(child, path, 'exited')
 		try {
 			const response = await fetch(`${origin}${path}`)
 			if (response.ok) return (await response.json()) as Record<string, unknown>
@@ -148,7 +162,8 @@ async function waitForJson(origin: string, path: string) {
 		}
 		await Bun.sleep(20)
 	}
-	throw new Error('Dashboard did not become ready')
+	if (child !== undefined) throw await dashboardFailure(child, path, `did not become ready within ${dashboardReadyTimeoutMilliseconds.toString()} ms`)
+	throw new Error(`Dashboard did not become ready within ${dashboardReadyTimeoutMilliseconds.toString()} ms at ${path}`)
 }
 
 async function waitForStateValue(origin: string, key: string, expected: unknown) {
@@ -340,11 +355,8 @@ describe('file-only startup configuration', () => {
 		const child = Bun.spawn([executable, runSource], { env: { ...process.env, OPEN_ORACLE_ARBITRAGER_CONFIG: path }, stderr: 'pipe', stdout: 'pipe' })
 		children.push(child)
 		const origin = `http://127.0.0.1:${dashboardPort.toString()}`
-		let snapshot = await waitForJson(origin, '/api/state')
-		for (let attempt = 0; attempt < 100 && snapshot['status'] !== 'connectivity-degraded'; attempt++) {
-			await Bun.sleep(20)
-			snapshot = await waitForJson(origin, '/api/state')
-		}
+		await waitForJson(origin, '/api/state', child)
+		const snapshot = await waitForStateValue(origin, 'status', 'connectivity-degraded')
 		expect(snapshot['status'], JSON.stringify(snapshot)).toBe('connectivity-degraded')
 		expect(child.exitCode).toBeNull()
 	})
@@ -370,7 +382,7 @@ describe('file-only startup configuration', () => {
 		const child = Bun.spawn([executable, runSource], { env: { ...process.env, OPEN_ORACLE_ARBITRAGER_CONFIG: path, ZOLTAR_BOT_RPC_QUORUM: '2' }, stderr: 'pipe', stdout: 'pipe' })
 		children.push(child)
 		const origin = `http://127.0.0.1:${dashboardPort.toString()}`
-		const initial = await waitForJson(origin, '/api/configuration')
+		const initial = await waitForJson(origin, '/api/configuration', child)
 		const initialConfiguration = initial['configuration']
 		expect(initialConfiguration).toMatchObject({ network: 'mainnet', networkConfigured: false })
 		// The unconfigured file stores no connectivity, so the dashboard learns the environment-derived requirement from the envelope.
@@ -690,7 +702,7 @@ describe('file-only startup configuration', () => {
 		const child = Bun.spawn([executable, runSource], { env: { ...process.env, OPEN_ORACLE_ARBITRAGER_CONFIG: path }, stderr: 'pipe', stdout: 'pipe' })
 		children.push(child)
 		const origin = `http://127.0.0.1:${dashboardPort.toString()}`
-		expect(await waitForJson(origin, '/api/state')).toMatchObject({ expectedChainId: 1, network: 'mainnet', networkConfigured: false })
+		expect(await waitForJson(origin, '/api/state', child)).toMatchObject({ expectedChainId: 1, network: 'mainnet', networkConfigured: false })
 		const rpcUrl = `http://127.0.0.1:${rpc.port.toString()}/`
 		const response = await fetch(`${origin}/api/connectivity`, {
 			body: JSON.stringify({ connectivity: { publicRpcUrls: [rpcUrl], readRpcUrl: rpcUrl }, network: 'sepolia', rpcQuorum: 1 }),
@@ -740,7 +752,7 @@ describe('file-only startup configuration', () => {
 		})
 		children.push(child)
 		const origin = `http://127.0.0.1:${dashboardPort.toString()}`
-		await waitForJson(origin, '/api/state')
+		await waitForJson(origin, '/api/state', child)
 		await waitForStateValue(origin, 'consecutivePollFailures', 1)
 		const saveResponse = await fetch(`${origin}/api/connectivity`, {
 			body: JSON.stringify({ connectivity: { publicRpcUrls: [rpcUrl], readRpcUrl: rpcUrl }, network: 'mainnet', rpcQuorum: 2 }),
@@ -810,7 +822,7 @@ describe('file-only startup configuration', () => {
 		})
 		children.push(child)
 		const origin = `http://127.0.0.1:${dashboardPort.toString()}`
-		const snapshot = await waitForJson(origin, '/api/state')
+		const snapshot = await waitForJson(origin, '/api/state', child)
 		expect(snapshot['wallet']).toBe(privateKeyToAccount(savedPrivateKey).address)
 		const activeRpcUrl = `http://127.0.0.1:${rpc.port.toString()}/`
 		const developmentQuorumResponse = await fetch(`${origin}/api/connectivity`, {
