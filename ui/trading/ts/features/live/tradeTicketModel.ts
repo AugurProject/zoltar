@@ -94,8 +94,8 @@ function estimateBuy(market: LiveMarket, side: Side, payAttoEth: bigint, slippag
 	if (completeSets === undefined || completeSets === 0n) return { estimate: undefined, problem: ticketCopy.amountTooSmall }
 	// Mirror the swap's rejection of an input that rounds to no output, so the shared math never throws here.
 	const { reserveIn, reserveOut } = reservesFor(side, market, 'entry')
-	const netInput = (completeSets * (BPS - market.feeBps)) / BPS
-	if (reserveIn <= 0n || reserveOut <= 0n || netInput === 0n || (reserveOut * netInput) / (reserveIn + netInput) === 0n) return { estimate: undefined, problem: ticketCopy.amountTooSmall }
+	const adjusted = completeSets * (BPS - market.feeBps)
+	if (reserveIn <= 0n || reserveOut <= 0n || (reserveOut * adjusted) / (reserveIn * BPS + adjusted) === 0n) return { estimate: undefined, problem: ticketCopy.amountTooSmall }
 	const quote = quoteEnterPosition(side, completeSets, market)
 	return { estimate: { kind: 'entry', side, payAttoEth, quote, minimumLongShares: minimumAfterSlippage(quote.totalLongShares, slippageBps), impactBps: buyImpactBps(side, quote, market) }, problem: undefined }
 }
@@ -328,18 +328,6 @@ export function buyReturn(estimate: BuyEstimate, market: LiveMarket) {
 	const spend = estimateBudgetSpend(market, estimate.payAttoEth) ?? estimate.payAttoEth
 	const profitAttoEth = payoutAttoEth - spend
 	return { payoutAttoEth, profitAttoEth, returnBps: (profitAttoEth * BPS) / spend }
-}
-
-/**
- * The pool fee in ETH. The pair takes it in the outcome sold into it, so it is valued at that outcome's price before
- * the trade and the pool's current backing; an approximation, shown as one.
- */
-export function poolFeeAttoEth(estimate: TradeEstimate, market: LiveMarket) {
-	const feeOutcomeIsYes = estimate.kind === 'entry' ? estimate.side === 'NO' : estimate.side === 'YES'
-	const total = market.yesReserve + market.noReserve
-	if (total === 0n) return 0n
-	const weight = feeOutcomeIsYes ? market.noReserve : market.yesReserve
-	return attoSharesToCollateralAttoEth((estimate.quote.feeAmount * weight) / total, market)
 }
 
 /** The wallet's holding of the traded outcome once the trade settles; undefined while balances are unknown or below the sale. */

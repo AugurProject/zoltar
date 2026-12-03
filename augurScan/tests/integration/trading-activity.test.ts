@@ -36,7 +36,7 @@ type LogFixture = { readonly block: 1 | 2 | 3; readonly tx: number; readonly log
 
 const batch = (from: string, to: string, ids: readonly number[], values: readonly number[]) => ({ operator: router, from, to, ids: ids.map(String), values: values.map(String) })
 const single = (from: string, to: string, id: number, value: number) => ({ operator: router, from, to, id: String(id), value: String(value) })
-const swap = (sender: string, yesForNo: boolean, exactOutput: boolean, amountIn: number, amountOut: number) => ({ sender, recipient: sender, yesForNo, exactOutput, amountIn: String(amountIn), amountOut: String(amountOut), feeAmount: '0', resultingYesReserve: '1000', resultingNoReserve: '1000' })
+const swap = (sender: string, yesForNo: boolean, exactOutput: boolean, amountIn: number, amountOut: number) => ({ sender, recipient: sender, yesForNo, exactOutput, amountIn: String(amountIn), amountOut: String(amountOut), feeBps: '0', resultingYesReserve: '1000', resultingNoReserve: '1000' })
 
 // Router-funded liquidity, a router enter and exit, a direct share swap, and a settlement redemption.
 const poolAndShareLogs: readonly LogFixture[] = [

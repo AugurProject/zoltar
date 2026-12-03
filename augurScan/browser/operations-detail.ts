@@ -13,7 +13,7 @@ import { exactUnit } from './format.ts'
 import { nativeSymbolFor } from './network-freshness.ts'
 import { renderCandleContent } from './operations-candles.ts'
 import type { createOperationsComponents } from './operations-components.ts'
-import { lpBalanceSummary, sharePositionSummary, tradingActivityPanel, tradingVolumeRows } from './trading-panels.ts'
+import { nominalFeeSummary, lpBalanceSummary, sharePositionSummary, tradingActivityPanel, tradingVolumeRows } from './trading-panels.ts'
 import { captureViewState, restoreViewState } from './view-state.ts'
 import { isPlainRecord } from '@zoltar/core-shared/validation/guards'
 
@@ -275,8 +275,8 @@ export const renderOperationsDetail = (deps: OperationsDetailDeps, response: Ope
 			operationsPanel(
 				'Trading summary',
 				[
-					operationRow('24-hour activity', `${operationCounted(tradingSummary['swaps_24h'], 'swap')} · ${exactUnit(String(tradingSummary['input_volume_24h'] ?? '0'), shareDecimals, 'input shares')} · ${exactUnit(String(tradingSummary['fees_24h'] ?? '0'), shareDecimals, 'fee shares')}`, undefined, undefined),
-					operationRow('Seven-day activity', `${operationCounted(tradingSummary['swaps_7d'], 'swap')} · ${exactUnit(String(tradingSummary['input_volume_7d'] ?? '0'), shareDecimals, 'input shares')} · ${exactUnit(String(tradingSummary['fees_7d'] ?? '0'), shareDecimals, 'fee shares')}`, undefined, undefined),
+					operationRow('24-hour activity', `${operationCounted(tradingSummary['swaps_24h'], 'swap')} · ${exactUnit(String(tradingSummary['input_volume_24h'] ?? '0'), shareDecimals, 'input shares')} · ${nominalFeeSummary(tradingSummary, '24h', shareDecimals)}`, undefined, undefined),
+					operationRow('Seven-day activity', `${operationCounted(tradingSummary['swaps_7d'], 'swap')} · ${exactUnit(String(tradingSummary['input_volume_7d'] ?? '0'), shareDecimals, 'input shares')} · ${nominalFeeSummary(tradingSummary, '7d', shareDecimals)}`, undefined, undefined),
 					operationRow('24-hour TWAP', `${String(twap24h['state'] ?? 'Unavailable')} · ${operationRatio(twap24h['numerator'], twap24h['denominator'])} NO per YES · ${operationNumber(twap24h['coverageSeconds'])} covered seconds`, 'Pair Sync observations', undefined),
 					operationRow('Seven-day TWAP', `${String(twap7d['state'] ?? 'Unavailable')} · ${operationRatio(twap7d['numerator'], twap7d['denominator'])} NO per YES · ${operationNumber(twap7d['coverageSeconds'])} covered seconds`, 'Pair Sync observations', undefined),
 				],

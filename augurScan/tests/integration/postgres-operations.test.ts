@@ -55,7 +55,7 @@ const expectTradingObservationBoundary = async ({ database, operationsChainId, o
 				chain_id, block_hash, tx_hash, log_index, block_number, market_address, event_name, event_data, canonical
 			) VALUES (${operationsChainId}, ${`0x${'f'.repeat(64)}`}, ${`0x${'d'.repeat(64)}`}, 0, 0,
 				${oracle.toLowerCase()}, 'Swap',
-				jsonb_build_object('yesForNo', true, 'amountIn', '1', 'amountOut', '1', 'feeAmount', '1',
+				jsonb_build_object('yesForNo', true, 'amountIn', '1', 'amountOut', '1', 'feeBps', '30',
 					'resultingYesReserve', '1', 'resultingNoReserve', '2'), true)
 		`
 	const boundaryResponse = await handleApi(new Request(`http://localhost/api/v1/state/trading/${operationsChainId}/${oracle.toLowerCase()}`), database.sql)
