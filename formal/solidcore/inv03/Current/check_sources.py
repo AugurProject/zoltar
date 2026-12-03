@@ -79,13 +79,23 @@ def settlement_declarations(solc, sources):
     return declarations
 
 
-def check(solc):
+def check(solc, principal_bounds=False):
     version = subprocess.check_output([solc, '--version'], text=True, timeout=30)
     require('Version: 0.8.35+commit.47b9dedd.' in version, 'Expected native solc 0.8.35')
     current = {}
+    if principal_bounds:
+        # The source argument for the writer census uses this protocol revision.
+        writers = [path for path in SOURCE_PINS if path.endswith('.sol')]
+        writers += ['solidity/contracts/statoblast/SecurityPoolSettlement.sol',
+                    'solidity/contracts/statoblast/SecurityPool.sol']
+        subprocess.run(['git', 'diff', '--exit-code', '7f150772e8', '--', *writers],
+                       cwd=REPO, check=True)
     for path, digest in SOURCE_PINS.items():
+        if principal_bounds and not path.endswith('.sol'):
+            continue
         data = (REPO / path).read_bytes()
-        require(sha256(data).hexdigest() == digest, f'Current source differs from binding: {path}')
+        if not principal_bounds:
+            require(sha256(data).hexdigest() == digest, f'Current source differs from binding: {path}')
         current[path] = data
 
     historical = {
@@ -105,4 +115,7 @@ def check(solc):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--solc', default='solc-0.8.35')
-    check(parser.parse_args().solc)
+    parser.add_argument('--principal-bounds', action='store_true',
+                        help='check the Solidity revision used for the question principal induction')
+    args = parser.parse_args()
+    check(args.solc, args.principal_bounds)

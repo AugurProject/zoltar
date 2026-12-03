@@ -1,5 +1,8 @@
 # INV-03 operand caps
 
+The [principal and stream proof](#independent-bounds-from-the-question-principal)
+derives the quote bounds directly from individual question and book writers.
+
 At `6cbd126b8c`, [Caps.lean](Caps.lean) proves
 `q < 2^128 ∧ total < 2^128` for a materialized question with
 `QuestionHistory q` and a quoted book with `BookHistory total live`.
@@ -150,3 +153,86 @@ accounting, the paired caps, and the quote. The cap theorems use
 `propext`, `Classical.choice`, and `Quot.sound`. The quote also inherits
 `Lean.ofReduceBool` and `Lean.trustCompiler` from the published arithmetic
 certificate.
+
+## Independent bounds from the question principal
+
+At Solidity revision `7f150772e8`, `snapshot_quote` derives the same
+maximal-removal result without a census of live questions. Its two inductions
+can follow different books. The getter takes the materialized question from
+`scaledQuestion` and prices it with the requested book's net cash and total
+units, including when that lookup identifies a frozen claim.
+
+For a question with scaled units `q` and scaled fee principal `p`,
+[Snapshot.bounds](Dominance.lean) proves `q ≤ p < 2^128`. Under ordinary
+Solidity storage and arithmetic semantics, trace the selected snapshot
+back through the committed writes as follows.
+
+- A fresh question reads zero. On a first mint the zero-supply branch
+  requires zero units and adds the purchased units to both fields.
+- On a later mint, both increments use the same minted shares and old
+  share supply. The units increment rounds up the proportion of `q`,
+  and the principal increment rounds up the proportion of `p`. Monotonicity
+  preserves their order. Both mint branches check the new principal bound.
+- A partial redemption burns the rounded-down proportion of units and
+  keeps the rounded-up proportion of principal for remaining shares.
+  The proof shows the surviving units still fit under that principal.
+  A full redemption consumes every unit and leaves zero principal.
+- Resolution fees and successful holding-fee materialization only subtract
+  units. A write of the resulting question copies both fields into a new
+  snapshot. The child inherits the source question root. An unchanged
+  snapshot, a frozen lookup, and a reverted operation retain the earlier
+  bound. The descaled reporting view never writes its converted values back.
+
+For the requested book, `Total.bound` starts with zero units.
+`_mintUnits` checks the purchased units against the remaining capacity,
+and `credit_le_added` bounds the actual credit by that purchase.
+Redemption, fee collection from units, and freezing can only reduce the
+stored total. Child creation copies the source total.
+
+The [stream induction](StreamBudget.lean) also proves that the debit used
+to materialize the selected snapshot fits its stored units. At stream
+installation the budget is zero or the excess over the rounded reserve.
+The normalized end is at most the starting clock plus the budget divided
+by the rate. Rounding the end down preserves coverage. The zero-rate and
+expired branches stop the stream. Each mode change stores the accumulated
+funded seconds at its timestamp, then counts either all later seconds or
+none. The interval difference is therefore between zero and the elapsed
+calendar seconds, including across mode changes. A child copies the
+mode root before installing its first mode. A live stream starts after
+book creation, so the floor lookup has an entry throughout that interval.
+
+Materializing consumes at most the elapsed calendar liability and leaves
+enough units for the remaining calendar liability. Minting adds units.
+Redemption rounds the surviving rate down in proportion to remaining
+shares, while the surviving unit balance rounds up. Resolution stops the
+stream before debiting units. A zero-rate view can keep the stored row
+unchanged. A committed read of a positive-rate row uses the current fee
+clock as its new start. Book creation, checked clock advances, and child
+inheritance preserve the ordering of stored starts and the book clock.
+
+[The composed theorem](Quote.lean) starts at the stored row, proves that
+the materialization subtraction fits, and applies the checked helper to
+its result. It covers a positive quoted net and book total at the selected
+cut, including an underfunded question. The read uses the share supply of
+that same snapshot, the constructor-bounded minimum rate, and the requested
+book's cash and fee remainder. The cash bound is the existing
+[INV-04 book invariant](../../inv04/Current/README.md#induction-and-reads)
+and is checked again by `netCash`. Positive net supplies the exact
+subtraction. The result gives every permitted removal, the next-unit failure
+when another unit exists, and the zero return for underfunding.
+
+The ordinary source argument uses the canonical settlement authority,
+persistent-map read and write semantics, committed clock updates, and the
+INV-04 book scope. The Lean endpoint takes the corresponding row, mode
+history, book-total history, cash bound, and scalar getter operands.
+It executes the arithmetic helper in the pinned SolidCore model. Extraction
+of those histories from arbitrary EVM bytecode executions is a separate
+refinement question.
+
+For this proof, run the source check with the current writer pin and
+then the focused replay using the setup above.
+
+```sh
+python3 -B formal/solidcore/inv03/Current/check_sources.py --principal-bounds --solc "$solc"
+python3 -B formal/solidcore/inv03/OperandCaps/replay.py "$models" --lean "$lean"
+```

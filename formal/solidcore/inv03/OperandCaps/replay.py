@@ -25,7 +25,18 @@ EXPECTED = {
         'Inv03.OperandCaps.BookHistory.accounting': KERNEL,
         'Inv03.OperandCaps.operand_caps': KERNEL,
     },
-    'Quote': {'Inv03.OperandCaps.quote': KERNEL | {'Lean.ofReduceBool', 'Lean.trustCompiler'}},
+    'Dominance': {name: KERNEL for name in
+                  ('Inv03.OperandCaps.Snapshot.bounds', 'Inv03.OperandCaps.Total.bound')},
+    'StreamBudget': {
+        'Inv03.OperandCaps.normalized_cover': {'propext'},
+        'Inv03.OperandCaps.materialized_cover': KERNEL,
+        'Inv03.OperandCaps.redeemed_cover': {'propext', 'Quot.sound'},
+        'Inv03.OperandCaps.Modes.interval': KERNEL,
+        'Inv03.OperandCaps.read_cover': KERNEL,
+        'Inv03.OperandCaps.Row.sound': KERNEL,
+    },
+    'Quote': {name: KERNEL | {'Lean.ofReduceBool', 'Lean.trustCompiler'} for name in
+              ('Inv03.OperandCaps.quote', 'Inv03.OperandCaps.snapshot_quote')},
 }
 
 
@@ -39,7 +50,7 @@ def sources(models):
     modules = {Path(path).stem: path for path in paths if path.endswith('.lean')}
 
     def read(module):
-        if module in ('Caps', 'Quote'):
+        if module in ('Caps', 'Dominance', 'StreamBudget', 'Quote'):
             return (HERE / f'{module}.lean').read_bytes()
         if module in MODEL_HASHES:
             path = models / f'{module}.lean'
