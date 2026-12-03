@@ -146,10 +146,6 @@
 			"bun": "./ts/components/TabNavigation.tsx",
 			"default": "./js/components/TabNavigation.js"
 		},
-		"./components/Term.js": {
-			"bun": "./ts/components/Term.tsx",
-			"default": "./js/components/Term.js"
-		},
 		"./components/TransactionPresentationNotice.js": {
 			"bun": "./ts/components/TransactionPresentationNotice.tsx",
 			"default": "./js/components/TransactionPresentationNotice.js"
@@ -334,10 +330,6 @@
 			"bun": "./ts/tests/transactionHashLink.test.tsx",
 			"default": "./js/tests/transactionHashLink.test.js"
 		},
-		"./tests/term.test.js": {
-			"bun": "./ts/tests/term.test.tsx",
-			"default": "./js/tests/term.test.js"
-		},
 		"./tests/transactionPresentationHelpers.test.js": {
 			"bun": "./ts/tests/transactionPresentationHelpers.test.tsx",
 			"default": "./js/tests/transactionPresentationHelpers.test.js"
@@ -345,10 +337,6 @@
 		"./tests/transactionReview.test.js": {
 			"bun": "./ts/tests/transactionReview.test.tsx",
 			"default": "./js/tests/transactionReview.test.js"
-		},
-		"./tests/transactionStatusCard.test.js": {
-			"bun": "./ts/tests/transactionStatusCard.test.tsx",
-			"default": "./js/tests/transactionStatusCard.test.js"
 		},
 		"./tests/useCopyToClipboard.test.js": {
 			"bun": "./ts/tests/useCopyToClipboard.test.tsx",
@@ -642,10 +630,6 @@
 			"bun": "./ts/components/TransactionReview.tsx",
 			"default": "./js/components/TransactionReview.js"
 		},
-		"./components/TransactionStatusCard.js": {
-			"bun": "./ts/components/TransactionStatusCard.tsx",
-			"default": "./js/components/TransactionStatusCard.js"
-		},
 		"./components/ViewTabs.js": {
 			"bun": "./ts/components/ViewTabs.tsx",
 			"default": "./js/components/ViewTabs.js"
@@ -829,10 +813,6 @@
 		"./lib/sepoliaDeploymentConfig.js": {
 			"bun": "./ts/lib/sepoliaDeploymentConfig.ts",
 			"default": "./js/lib/sepoliaDeploymentConfig.js"
-		},
-		"./lib/time.js": {
-			"bun": "./ts/lib/time.ts",
-			"default": "./js/lib/time.js"
 		},
 		"./lib/tokenLabel.js": {
 			"bun": "./ts/lib/tokenLabel.ts",

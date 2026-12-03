@@ -23,7 +23,6 @@
 	--color-white: rgba(255, 255, 255, 1);
 	--color-white-04: light-dark(rgba(14, 26, 43, 0.03), rgba(255, 255, 255, 0.04));
 	--color-white-08: light-dark(rgba(14, 26, 43, 0.06), rgba(255, 255, 255, 0.08));
-	--color-white-16: light-dark(rgba(14, 26, 43, 0.12), rgba(255, 255, 255, 0.16));
 	--mask-opaque: rgba(0, 0, 0, 1);
 
 	/* accents */
@@ -53,7 +52,6 @@
 	/* surfaces */
 	--surface-raised: light-dark(rgba(255, 255, 255, 0.94), rgba(11, 22, 37, 0.9));
 	--surface-overlay: light-dark(rgba(255, 255, 255, 0.92), rgba(5, 11, 21, 0.86));
-	--surface-card-end: light-dark(rgba(248, 250, 253, 0.96), rgba(8, 16, 27, 0.94));
 	--surface-inset: light-dark(rgba(228, 234, 242, 0.7), rgba(9, 18, 31, 0.58));
 	--surface-page: light-dark(rgba(255, 255, 255, 0.72), rgba(8, 16, 28, 0.72));
 	--surface-section: light-dark(rgba(255, 255, 255, 0.88), rgba(10, 20, 34, 0.82));
@@ -213,13 +211,6 @@
 	--simulation-control-bg-opaque: rgba(95, 67, 10, 1);
 	--simulation-success-bg: rgba(29, 111, 85, 0.82);
 	--simulation-focus-ring: 0 0 0 3px color-mix(in srgb, var(--simulation-accent) 14%, transparent);
-
-	/* collateral repair auction */
-	--collateral-repair-auction-track: light-dark(rgba(226, 232, 240, 1), rgba(8, 18, 31, 1));
-	--collateral-repair-auction-eth: light-dark(rgba(196, 122, 20, 1), rgba(232, 166, 68, 1));
-	--collateral-repair-auction-eth-highlight: light-dark(rgba(150, 90, 8, 1), rgba(243, 209, 123, 1));
-	--collateral-repair-auction-rep: light-dark(rgba(40, 136, 98, 1), rgba(62, 159, 120, 1));
-	--collateral-repair-auction-rep-highlight: light-dark(rgba(20, 100, 70, 1), rgba(137, 208, 168, 1));
 
 	/* component hierarchy */
 	--radius-compact: 0.25rem;

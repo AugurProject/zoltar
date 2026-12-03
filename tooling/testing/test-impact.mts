@@ -122,7 +122,7 @@ const TEST_IMPACT_RULES: readonly TestImpactRule[] = [
 	{
 		command: 'bun ./tooling/testing/bun-test.mts tooling/ui/ui-split-workflows.test.ts',
 		reason: 'CI or coverage workflow wiring changed',
-		matches: filePath => filePath.startsWith('workflow/') || filePath.startsWith('.github/workflows/') || filePath.startsWith('.github/actions/'),
+		matches: filePath => filePath.startsWith('.github/workflows/') || filePath.startsWith('.github/actions/'),
 	},
 	...DOCUMENTATION_CONSUMER_RULES,
 	{
