@@ -307,7 +307,7 @@ export function LivePositionControls({
 				{estimate === undefined || model.impactTier === undefined ? undefined : (
 					<TradeEstimatePanel
 						estimate={estimate}
-						market={market}
+						market={quotedMarket}
 						settings={settings}
 						balances={holdings.balances}
 						onSettingsChange={onSettingsChange}

@@ -45,7 +45,8 @@ export const tradingCatalogRows = async (sql: SQL, query: { readonly chainId: nu
 			COALESCE(activity.swap_count, 0)::integer AS swap_count,
 			COALESCE(activity.liquidity_event_count, 0)::integer AS liquidity_event_count,
 			COALESCE(activity.lp_holder_count, 0)::integer AS lp_holder_count,
-			COALESCE(activity.fees_atto_shares, 0)::text AS fees_atto_shares
+			COALESCE(activity.yes_fee_numerator, 0)::text AS yes_fee_numerator,
+			COALESCE(activity.no_fee_numerator, 0)::text AS no_fee_numerator
 		FROM page market
 		LEFT JOIN LATERAL (
 			SELECT count(*) FILTER (WHERE event.event_name = 'Swap') AS swap_count,
@@ -66,7 +67,8 @@ export const tradingCatalogRows = async (sql: SQL, query: { readonly chainId: nu
 					WHERE movement.address NOT IN ('0x0000000000000000000000000000000000000000', '0x0000000000000000000000000000000000000001')
 					GROUP BY movement.address HAVING sum(movement.delta) > 0
 				) holder) AS lp_holder_count,
-				COALESCE(sum((event.event_data->>'feeAmount')::numeric) FILTER (WHERE event.event_name = 'Swap'), 0) AS fees_atto_shares
+				COALESCE(sum(((event.event_data->>'amountIn')::numeric * (event.event_data->>'feeBps')::numeric)) FILTER (WHERE event.event_name = 'Swap' AND (event.event_data->>'yesForNo')::boolean = true), 0) AS yes_fee_numerator,
+				COALESCE(sum(((event.event_data->>'amountIn')::numeric * (event.event_data->>'feeBps')::numeric)) FILTER (WHERE event.event_name = 'Swap' AND (event.event_data->>'yesForNo')::boolean = false), 0) AS no_fee_numerator
 			FROM amm_trade_events event
 			WHERE event.chain_id = market.chain_id AND event.market_address = market.pair_address AND event.canonical
 				AND event.block_number <= ${asOfBlock}

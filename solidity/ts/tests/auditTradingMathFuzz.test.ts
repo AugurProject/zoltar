@@ -1,5 +1,6 @@
 import { waitForRawReceipt } from '../testSupport/waitForRawReceipt'
 import { positiveFuzzInteger } from './auditFuzzBudget'
+import { isSolidityBytecodeCoverageEnabled } from '../testSupport/coverage/coverageConfig'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { encodeDeployData, encodeFunctionData, getAddress, type Abi, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { useIsolatedAnvilNode } from '../testSupport/simulator/useIsolatedAnvilNode'
@@ -24,10 +25,14 @@ import {
 const NO_DEADLINE = 2n ** 64n
 
 // Section E of the audit brief: the constant-product math against exact bigint models
-// (including the 257-bit denominator branch) and a real pair driven by random operations.
+// (including wide intermediate products) and a real pair driven by random operations.
 // Long run: AUDIT_FUZZ_ROUNDS=100 AUDIT_FUZZ_SEED=<n> bun ./tooling/testing/bun-test.mts --timeout 600000 solidity/ts/tests/auditTradingMathFuzz.test.ts
 
-const roundsPerProperty = positiveFuzzInteger('AUDIT_FUZZ_ROUNDS', 24)
+// Instruction traces of the full-word fallback are much larger than ordinary RPC results.
+// Coverage is a bounded smoke run; the untraced domain retains the full fuzz budget.
+const tracing = isSolidityBytecodeCoverageEnabled()
+const roundsPerProperty = positiveFuzzInteger('AUDIT_FUZZ_ROUNDS', tracing ? 1 : 24)
+const casesPerRound = positiveFuzzInteger('AUDIT_FUZZ_CASES_PER_ROUND', tracing ? 1 : 60)
 const initialSeed = Number(BigInt(process.env['AUDIT_FUZZ_SEED'] ?? '20261113') % 0xffffffffn)
 let seed = initialSeed
 const random = () => {
@@ -60,19 +65,17 @@ const ceilDivide = (numerator: bigint, denominator: bigint) => (numerator + deno
 // Exact models: undefined means the Solidity must revert.
 const modelExactInput = (reserveIn: bigint, reserveOut: bigint, amountIn: bigint, feeBps: bigint) => {
 	if (reserveIn === 0n || reserveOut === 0n || amountIn === 0n || feeBps >= BPS) return undefined
-	const net = (amountIn * (BPS - feeBps)) / BPS
-	if (net === 0n) return undefined
-	const amountOut = (reserveOut * net) / (reserveIn + net)
+	const net = amountIn * (BPS - feeBps)
+	const amountOut = (reserveOut * net) / (reserveIn * BPS + net)
 	if (amountOut === 0n || amountOut >= reserveOut) return undefined
-	return { first: amountOut, second: amountIn - net, net }
+	return { first: amountOut, second: undefined, net }
 }
 const modelExactOutput = (reserveIn: bigint, reserveOut: bigint, amountOut: bigint, feeBps: bigint) => {
 	if (reserveIn === 0n || reserveOut === 0n || amountOut === 0n || amountOut >= reserveOut || feeBps >= BPS) return undefined
-	const net = ceilDivide(reserveIn * amountOut, reserveOut - amountOut)
-	if (net > MAX) return undefined
-	const amountIn = ceilDivide(net * BPS, BPS - feeBps)
+	const amountIn = ceilDivide(reserveIn * amountOut * BPS, (reserveOut - amountOut) * (BPS - feeBps))
+	const net = amountIn * (BPS - feeBps)
 	if (amountIn > MAX) return undefined
-	return { first: amountIn, second: amountIn - net, net }
+	return { first: amountIn, second: undefined, net }
 }
 const modelProportionalDeposit = (yesReserve: bigint, noReserve: bigint, maxYes: bigint, maxNo: bigint) => {
 	if (yesReserve === 0n || noReserve === 0n) return undefined
@@ -155,8 +158,15 @@ describe('audit fuzz: constant-product trading math and pair', () => {
 	type Kind = keyof typeof selectors
 	const callData = (kind: Kind, values: readonly bigint[]): Hex => `0x${selectors[kind].slice(2)}${values.map(value => value.toString(16).padStart(64, '0')).join('')}`
 	const evaluate = async (cases: readonly { kind: Kind; values: readonly bigint[] }[]) => {
-		const { result } = await client.simulateContract({ abi: multicallArtifact.abi, address: multicall, functionName: 'aggregate3', args: [cases.map(item => ({ target: harness, allowFailure: true, callData: callData(item.kind, item.values) }))] })
-		return result.map(outcome => (outcome.success && outcome.returnData.length === 130 ? { first: BigInt(`0x${outcome.returnData.slice(2, 66)}`), second: BigInt(`0x${outcome.returnData.slice(66, 130)}`) } : undefined))
+		const outcomes: ({ first: bigint; second: bigint | undefined } | undefined)[] = []
+		// Bound peak trace memory independently of the explicitly requested fuzz budget.
+		const batchSize = tracing ? 1 : Math.max(1, cases.length)
+		for (let offset = 0; offset < cases.length; offset += batchSize) {
+			const batch = cases.slice(offset, offset + batchSize)
+			const { result } = await client.simulateContract({ abi: multicallArtifact.abi, address: multicall, functionName: 'aggregate3', args: [batch.map(item => ({ target: harness, allowFailure: true, callData: callData(item.kind, item.values) }))] })
+			outcomes.push(...result.map(outcome => (outcome.success && (outcome.returnData.length === 130 || outcome.returnData.length === 66) ? { first: BigInt(`0x${outcome.returnData.slice(2, 66)}`), second: outcome.returnData.length === 130 ? BigInt(`0x${outcome.returnData.slice(66, 130)}`) : undefined } : undefined)))
+		}
+		return outcomes
 	}
 
 	beforeAll(async () => {
@@ -189,8 +199,11 @@ describe('audit fuzz: constant-product trading math and pair', () => {
 		let rounds = 0
 		while (rounds < roundsPerProperty) {
 			rounds++
-			const cases: { kind: Kind; values: bigint[] }[] = []
-			for (let index = 0; index < 60; index++) {
+			const cases: { kind: Kind; values: bigint[] }[] = [
+				{ kind: 'exactInput', values: [MAX, 3n, MAX, 30n] },
+				{ kind: 'exactOutput', values: [1n, MAX, 1n, 0n] },
+			]
+			for (let index = 0; index < casesPerRound; index++) {
 				// Realistic reserves, wide reserves, and sums that overflow 256 bits.
 				const reserveIn = anyWord()
 				const reserveOut = anyWord()
@@ -223,17 +236,17 @@ describe('audit fuzz: constant-product trading math and pair', () => {
 					const expected = modelExactInput(a, b, c, d)
 					if (expected?.first !== actual?.first || expected?.second !== actual?.second) fail(item.kind, item.values, actual, expected)
 					if (expected !== undefined) {
-						if (a + expected.net > MAX) wideDenominator++
+						if (a * BPS + expected.net > MAX) wideDenominator++
 						// k never decreases, with or without the fee kept in the reserve.
-						if ((a + expected.net) * (b - expected.first) < a * b) throw new Error(`k decreases after exactInput(${item.values.join(', ')})`)
+						if ((a * BPS + expected.net) * (b - expected.first) < a * b * BPS) throw new Error(`k decreases after exactInput(${item.values.join(', ')})`)
 						// One more unit of output would break the invariant: the output is the largest safe one.
-						if ((a + expected.net) * (b - expected.first - 1n) >= a * b) throw new Error(`exactInput(${item.values.join(', ')}) pays less than the invariant allows`)
+						if ((a * BPS + expected.net) * (b - expected.first - 1n) >= a * b * BPS) throw new Error(`exactInput(${item.values.join(', ')}) pays less than the invariant allows`)
 					}
 				} else if (item.kind === 'exactOutput') {
 					const expected = modelExactOutput(a, b, c, d)
 					if (expected?.first !== actual?.first || expected?.second !== actual?.second) fail(item.kind, item.values, actual, expected)
 					if (expected !== undefined) {
-						if ((a + expected.net) * (b - c) < a * b) throw new Error(`k decreases after exactOutput(${item.values.join(', ')})`)
+						if ((a * BPS + expected.net) * (b - c) < a * b * BPS) throw new Error(`k decreases after exactOutput(${item.values.join(', ')})`)
 						followUps.push({ kind: 'exactInput', values: [a, b, expected.first, d], requested: c, charged: expected.first })
 					}
 				} else {
@@ -251,7 +264,7 @@ describe('audit fuzz: constant-product trading math and pair', () => {
 				if (outcome === undefined || outcome.first < item.requested) throw new Error(`exact output undercharges: paying ${item.charged} into (${item.values.slice(0, 2).join(', ')}) fee ${item.values[3]} delivers ${outcome?.first} < ${item.requested}`)
 			})
 		}
-		// The 257-bit denominator branch must be exercised.
+		// Explicit witnesses keep the wide fallback covered even with a small smoke budget.
 		expect(wideDenominator).toBeGreaterThan(0)
 	})
 
@@ -358,7 +371,7 @@ describe('audit fuzz: constant-product trading math and pair', () => {
 						const back = modelExactInput(yesForNo ? no : yes, yesForNo ? yes : no, quote.first, feeBps)
 						if (back !== undefined) {
 							const { result } = await client.simulateContract({ account, abi: pairArtifact.abi, address: pair, functionName: 'swapExactInput', args: [!yesForNo, quote.first, 0n, account, NO_DEADLINE] })
-							if (result[0] !== back.first || result[0] > amountIn) throw new Error(`swap round trip returns ${result[0]} for ${amountIn}: ${context()}`)
+							if (result !== back.first || result > amountIn) throw new Error(`swap round trip returns ${result} for ${amountIn}: ${context()}`)
 						}
 						await revert(saved)
 					}

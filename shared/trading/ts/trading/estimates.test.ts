@@ -7,15 +7,15 @@ const reserves = { yesReserve: 10_000n, noReserve: 10_000n, feeBps: 30n }
 describe('exact-input quotes', () => {
 	test('take the fee from the input and round the output down', () => {
 		const quote = quoteExactInput(10_000n, 10_000n, 1_000n, 30n)
-		expect(quote.netInput).toBe(997n)
-		expect(quote.feeAmount).toBe(3n)
+		expect(quote.feeDenominator).toBe(10_000n)
+		expect(quote.feeNumerator).toBe(30_000n)
 		// 10000 * 997 / 10997 = 906.61…
 		expect(quote.amountOut).toBe(906n)
 	})
 
 	test('reject empty inputs and invalid fees', () => {
 		expect(() => quoteExactInput(10_000n, 10_000n, 0n, 30n)).toThrow('amountIn must be positive')
-		expect(() => quoteExactInput(10_000n, 10_000n, 1n, 30n)).toThrow('netInput must be positive')
+		expect(() => quoteExactInput(10_000n, 10_000n, 1n, 30n)).toThrow('amountOut is out of range')
 		expect(() => quoteExactInput(10_000n, 10_000n, 10n, 10_000n)).toThrow('feeBps is out of range')
 	})
 
@@ -32,7 +32,7 @@ describe('position estimates', () => {
 		expect(yes.completeSetShares).toBe(1_000n)
 		expect(yes.additionalLongShares).toBe(906n)
 		expect(yes.totalLongShares).toBe(1_906n)
-		expect(yes.feeAmount).toBe(3n)
+		expect(yes.feeNumerator).toBe(30_000n)
 		expect(yes.conditionalYesBpsBefore).toBe(5_000n)
 		// YES reserve 9094, NO reserve 11000.
 		expect(yes.conditionalYesBpsAfter).toBe(conditionalYesBps(9_094n, 11_000n))
