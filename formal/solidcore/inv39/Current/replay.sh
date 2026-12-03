@@ -28,7 +28,8 @@ fi
 
 export LEAN_PATH="$scratch:$cache"
 "$lean" -o "$scratch/Inv39CurrentSource.olean" "$scratch/Inv39CurrentSource.lean" --root="$scratch"
-"$lean" -DwarningAsError=true Proof.lean | tee "$scratch/axioms"
+"$lean" -DwarningAsError=true -o "$scratch/Inv39CurrentProof.olean" Proof.lean | tee "$scratch/axioms"
+"$lean" -DwarningAsError=true Ordinary.lean | tee -a "$scratch/axioms"
 if rg -q 'sorryAx' "$scratch/axioms"; then
     exit 1
 fi

@@ -12,6 +12,32 @@ a zero entry. Reverted calls and calls whose changes an enclosing revert rolls
 back contribute no mint. A mint is identified by its decoded entry point, so a
 transfer event or an attempted mint cannot add to the sum.
 
+## Committed calls at ordinary Solidity storage semantics
+
+`Ordinary.catalogue` takes the initialized cap and an ordered tree of decoded
+calls for that child. A failed frame drops its descendants. On the surviving
+sequence, `applyCall` computes the balance writes and both supply counters
+from the selector and movement operands. Its successful result supplies each
+`Call` used in the induction. In particular, the balance bound needed at a
+later burn follows from the same prefix. Adding the burned amount back to
+each post-burn counter recovers the corresponding pre-burn counter. A
+subsequent successful transfer preserves both counters, including when its
+endpoints coincide. At the same committed prefix, `getTotalTheoreticalSupply()` returns
+`s.theoretical` and `totalSupply()` returns `s.circulating`.
+
+To project an ordinary source execution, use the child returned by the
+successful factory creation and its initializer operand as described below.
+Record each invocation on that receiver under its enclosing call frames. For
+mint and burn use the account and value passed to the owner-only entry. For
+an ERC20 transfer use the endpoints received by `_transfer` and its value.
+The other returning entries contribute zero movement. The token's movement
+writes call no external recipient between the debit and credit. Thus removing
+a reverted frame before interpreting committed movements preserves the
+starting state for its next sibling. The source argument relies on ordinary
+Solidity storage, authenticated callers and rollback. Starting from deployed
+bytecode additionally requires relating concrete calls, mapping slots and
+getter returns to these logical operations.
+
 ## Source and execution boundary
 
 `bind.py` checks the hashes of the complete current Solidity import closure of
