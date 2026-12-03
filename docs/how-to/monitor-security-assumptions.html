@@ -153,6 +153,7 @@
 								<td>Token behavior and recipient compatibility — A21, A22</td>
 								<td>
 									<ul>
+										<li>Verify the selected collateral token’s precision against <a href="../reference/security-model.html#assumption-a21">A21’s supported-asset policy</a> and check its transfer and allowance behavior with the intended integration. Pool creation enforces the precision range; verify the token’s remaining integration behavior separately.</li>
 										<li>Sepolia genesis REP code: keccak-256 of <code>eth_getCode</code> against <code>reputationToken</code> in <code>EXPECTED_SEPOLIA_DEPLOYMENT_RUNTIME_CODE_HASHES</code> (<code>ui/zoltarShared/ts/protocol/deployment.ts</code>)</li>
 										<li>Sepolia WETH code: the same against <code>sepoliaPublished.weth.runtimeCodeHash</code> in <code>scripts/artifacts/uniswap-deployment.json</code></li>
 										<li>Mainnet genesis REP (Augur V2 REP Yes and REP No fork child tokens) and WETH code: an externally sourced reference hash (no repository pin)</li>

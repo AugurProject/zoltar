@@ -75,6 +75,15 @@ describe('Statoblast: reporting and unresolved capital compensation', () => {
 				const quote = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: created, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 				expect(quote).toBe(expected > minimum ? expected : minimum)
 			}
+			// These read-only quotes leave the settlement book empty, so basis equals cash.
+			const quoteCash = (cash: bigint) => fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: created, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+			for (const [a, b] of [
+				[1n, 1n],
+				[365n, 1n],
+				[5_000_000n, 5_000_000n],
+			] as const) {
+				expect((await quoteCash(a)) + (await quoteCash(b))).toBeGreaterThanOrEqual(await quoteCash(a + b))
+			}
 		}
 	})
 	test('an unreported question keeps paying for occupied underwriting after its calendar end', async () => {
