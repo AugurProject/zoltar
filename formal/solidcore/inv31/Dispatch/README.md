@@ -2,7 +2,7 @@
 
 > Ordinary failure of one budgeted sponsor operation leaves later eligible operations executable in declared order and under the sponsor’s identity. The caller who settles a report cannot gain the sponsor’s owner rights.
 
-The current replay binds compiler inputs at `4a81f920cb`. Since the original dispatch baseline `c5bb2b0930`, the capital ledger dropped one unused import. Its wrapper and the feed loop are unchanged. The replay checks the literal catalogue text and reuses the baseline Solidity hashes, compiler-derived selectors, and Lean model.
+The current replay binds the audited Solidity files at `0ff2ee4f48`. The feed now omits a redundant zero-report rejection on the tracked-dispute route. The feed requests dispute tracking, and OpenOracle counts the initial report. The dispatch loop, ledger wrapper, and owner resolver retain their previous bodies. The updated pool constructor checks constrain deployment, and the changed takeover clock rule can affect an operation’s business outcome. The dispatch proof already admits either low-level return flag and uses the resulting world for the next eligibility check. The replay still assumes a selected completion and measures parent gas on the compiled fixture.
 
 | Literal clause | Evidence |
 | --- | --- |

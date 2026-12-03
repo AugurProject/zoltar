@@ -19,7 +19,7 @@ base = importlib.util.module_from_spec(spec)
 BASELINE_INPUTS = {
     'Inv31.lean': 'ec1f03908b9030aba11823f978887d8b5cfb3aea7da224ae54feaa37d82cfebf',
     'check.py': 'f371f14fc6223e219e3ce25de08267ef018da59dc277416ff6aaecee04146581',
-    'sources.sha256': '83765a6c2168ccf792c1b1a29d539f70617f91c2ddd531e08304f83f0945735d',
+    'sources.sha256': '5134edeb76c1364991c8d50bfebcf9f54841fa1530634f3f7ca95ae37d202a86',
 }
 for filename, expected in BASELINE_INPUTS.items():
     if sha256((HERE.parent / filename).read_bytes()).hexdigest() != expected:

@@ -2,7 +2,7 @@
 
 > Ordinary failure of one budgeted sponsor operation leaves later eligible operations executable in declared order and under the sponsor’s identity. The caller who settles a report cannot gain the sponsor’s owner rights.
 
-[Inv31.lean](Inv31.lean) proves the model property for the Solidity sources audited at `57a87e1338`. The checker reads the property inside the unique `inv-31` entry, normalizes whitespace, and compares the entire claim. Other catalogue text and evidence links can change independently. It pins the audited Solidity files by SHA-256 and generates Lean definitions for the feed's allowed four-byte selectors from solc's ledger method identifiers and gas and calldata limits from those files.
+[Inv31.lean](Inv31.lean) proves the model property for the audited Solidity sources, originally bound at `57a87e1338` and rebound at `0ff2ee4f48`. The checker reads the property inside the unique `inv-31` entry, normalizes whitespace, and compares the entire claim. Other catalogue text and evidence links can change independently. It pins the audited Solidity files by SHA-256 and generates Lean definitions for the feed's allowed four-byte selectors from solc's ledger method identifiers and gas and calldata limits from those files.
 
 ## Source correspondence
 
