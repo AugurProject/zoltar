@@ -5,32 +5,23 @@ namespace Inv25
 structure Inputs where
   binding : Nat
   winning : Nat
-  actualThreshold : Nat
-  nonDecisionThreshold : Nat
 
 def Inputs.cap (p : Inputs) : Nat := p.binding + p.binding / 2
 def Inputs.eligiblePrincipal (p : Inputs) : Nat := min p.winning p.cap
 def Inputs.rewardBudget (p : Inputs) : Nat := p.binding * 3 / 5
 def Inputs.burnBudget (p : Inputs) : Nat := p.binding * 2 / 5
 
-def Inputs.haircut (p : Inputs) (gross : Nat) : Nat :=
-  if p.actualThreshold < p.nonDecisionThreshold then
-    gross * p.actualThreshold / p.nonDecisionThreshold
-  else gross
-
 -- Projection of the allocated helper, including its non-prefix inputs.
 def allocated (p : Inputs) (amount cumulative : Nat) : Nat × Nat :=
-  if p.eligiblePrincipal = 0 then (p.haircut amount, 0)
+  if p.eligiblePrincipal = 0 then (amount, 0)
   else
     let eligible := min cumulative p.cap - (cumulative - amount)
-    (p.haircut (amount + eligible * p.rewardBudget / p.eligiblePrincipal),
+    (amount + eligible * p.rewardBudget / p.eligiblePrincipal,
       eligible * p.burnBudget / p.eligiblePrincipal)
 
-def Inputs.gross (p : Inputs) (x : Nat) : Nat :=
+def Inputs.payout (p : Inputs) (x : Nat) : Nat :=
   if p.eligiblePrincipal = 0 then x
   else x + min x p.cap * p.rewardBudget / p.eligiblePrincipal
-
-def Inputs.payout (p : Inputs) (x : Nat) : Nat := p.haircut (p.gross x)
 
 def Inputs.burn (p : Inputs) (x : Nat) : Nat :=
   if p.eligiblePrincipal = 0 then 0
@@ -39,7 +30,7 @@ def Inputs.burn (p : Inputs) (x : Nat) : Nat :=
 theorem allocated_prefix (p : Inputs) (x : Nat) :
     allocated p x x = (p.payout x, p.burn x) := by
   by_cases h : p.eligiblePrincipal = 0 <;>
-    simp [allocated, Inputs.payout, Inputs.gross, Inputs.burn, h]
+    simp [allocated, Inputs.payout, Inputs.burn, h]
 
 def ordinary (p : Inputs) (amount cumulative : Nat) : Nat × Nat :=
   let finish := allocated p cumulative cumulative
@@ -60,19 +51,11 @@ private theorem allocation_mono (cap budget denom : Nat) {a b : Nat} (h : a ≤ 
     min a cap * budget / denom ≤ min b cap * budget / denom :=
   Nat.div_le_div_right (Nat.mul_le_mul_right budget (cap_mono cap h))
 
-theorem gross_mono (p : Inputs) {a b : Nat} (h : a ≤ b) : p.gross a ≤ p.gross b := by
+theorem payout_mono (p : Inputs) {a b : Nat} (h : a ≤ b) : p.payout a ≤ p.payout b := by
   by_cases hz : p.eligiblePrincipal = 0
-  · simpa [Inputs.gross, hz] using h
-  · simpa [Inputs.gross, hz] using
+  · simpa [Inputs.payout, hz] using h
+  · simpa [Inputs.payout, hz] using
       Nat.add_le_add h (allocation_mono p.cap p.rewardBudget p.eligiblePrincipal h)
-
-theorem payout_mono (p : Inputs) {a b : Nat} (h : a ≤ b) :
-    p.payout a ≤ p.payout b := by
-  have hg := gross_mono p h
-  by_cases hh : p.actualThreshold < p.nonDecisionThreshold
-  · simpa [Inputs.payout, Inputs.haircut, hh] using
-      Nat.div_le_div_right (Nat.mul_le_mul_right p.actualThreshold hg)
-  · simpa [Inputs.payout, Inputs.haircut, hh] using hg
 
 theorem burn_mono (p : Inputs) {a b : Nat} (h : a ≤ b) :
     p.burn a ≤ p.burn b := by
@@ -123,19 +106,17 @@ abbrev PrefixFits (p : Inputs) (x : Nat) : Prop :=
   (p.eligiblePrincipal ≠ 0 →
     Uint (p.binding * 3) ∧ Uint (p.binding * 2) ∧
     Uint (min x p.cap * p.rewardBudget) ∧ Uint (min x p.cap * p.burnBudget) ∧
-    Uint (p.gross x)) ∧
-  (p.actualThreshold < p.nonDecisionThreshold → Uint (p.gross x * p.actualThreshold))
+    Uint (p.payout x))
 
 abbrev InputsFit (p : Inputs) : Prop :=
-  Uint p.binding ∧ Uint p.winning ∧ Uint p.actualThreshold ∧ Uint p.nonDecisionThreshold
+  Uint p.binding ∧ Uint p.winning
 
 -- Subtractions and positive divisors are proved separately from overflow bounds.
 theorem ordinary_checked_guards (p : Inputs) {a b : Nat} (h : a ≤ b) :
     b - a ≤ b ∧ p.payout a ≤ p.payout b ∧ p.burn a ≤ p.burn b ∧
-    (p.eligiblePrincipal ≠ 0 → 0 < p.eligiblePrincipal) ∧
-    (p.actualThreshold < p.nonDecisionThreshold → 0 < p.nonDecisionThreshold) := by
+    (p.eligiblePrincipal ≠ 0 → 0 < p.eligiblePrincipal) := by
   exact ⟨Nat.sub_le .., payout_mono p h, burn_mono p h,
-    Nat.pos_of_ne_zero, fun ht => Nat.lt_of_le_of_lt (Nat.zero_le _) ht⟩
+    Nat.pos_of_ne_zero⟩
 
 def checkedOrdinary (p : Inputs) (amount cumulative : Nat) : Option (Nat × Nat) :=
   if _h : InputsFit p ∧ amount ≤ cumulative ∧ PrefixFits p cumulative ∧
@@ -152,18 +133,16 @@ def checkedPieces (p : Inputs) (a : Nat) : List Nat → Option (Nat × Nat)
 
 theorem prefix_fits_of_le (p : Inputs) {x y : Nat} (h : x ≤ y) (fit : PrefixFits p y) :
     PrefixFits p x := by
-  obtain ⟨hy, cap, budgets, haircut⟩ := fit
+  obtain ⟨hy, cap, budgets⟩ := fit
   have he := cap_mono p.cap h
-  have hg := gross_mono p h
-  refine ⟨Nat.lt_of_le_of_lt h hy, cap, ?_, ?_⟩
+  have hg := payout_mono p h
+  refine ⟨Nat.lt_of_le_of_lt h hy, cap, ?_⟩
   · intro hn
     obtain ⟨rewardBase, burnBase, reward, burn, gross⟩ := budgets hn
     exact ⟨rewardBase, burnBase,
       Nat.lt_of_le_of_lt (Nat.mul_le_mul_right _ he) reward,
       Nat.lt_of_le_of_lt (Nat.mul_le_mul_right _ he) burn,
       Nat.lt_of_le_of_lt hg gross⟩
-  · intro ht
-    exact Nat.lt_of_le_of_lt (Nat.mul_le_mul_right _ hg) (haircut ht)
 
 theorem checked_interval (p : Inputs) {x y : Nat} (hxy : x ≤ y)
     (inputs : InputsFit p) (finish : PrefixFits p y) :
@@ -199,8 +178,7 @@ theorem successful_partition (p : Inputs) {a b : Nat} {cuts : List Nat}
 theorem whole (p : Inputs) (x : Nat) :
     ordinary p x x = (p.payout x, p.burn x) := by
   have zero : allocated p 0 0 = (0, 0) := by
-    by_cases h : p.actualThreshold < p.nonDecisionThreshold <;>
-      simp [allocated, Inputs.haircut, h]
+    simp [allocated]
   simp [ordinary, allocated_prefix p x, zero]
 
 theorem split (p : Inputs) {a cut b : Nat} (left : a ≤ cut) (right : cut ≤ b) :
@@ -214,12 +192,12 @@ theorem split (p : Inputs) {a cut b : Nat} (left : a ≤ cut) (right : cut ≤ b
     by simpa [totals] using congrArg Prod.snd totalsEq⟩
 
 -- Cap 7, eligible principal 7, reward budget 3, burn budget 2.
--- The burn jumps at 7 and flattens; the 4/7 payout keeps rounding above 7.
-example : (ordinary ⟨5, 19, 4, 7⟩ 1 7, ordinary ⟨5, 19, 4, 7⟩ 1 9) =
-    ((1, 1), (0, 0)) := by decide
-example : totals ⟨5, 19, 4, 7⟩ 0 [6, 7, 8, 19] = (12, 2) := by decide
-example : ordinary ⟨5, 19, 4, 7⟩ 19 19 = (12, 2) := by decide
-example : ordinary ⟨0, 19, 4, 7⟩ 19 19 = (10, 0) := by decide
+-- The final eligible unit receives one reward and one burn unit.
+example : (ordinary ⟨5, 19⟩ 1 7, ordinary ⟨5, 19⟩ 1 9) =
+    ((2, 1), (1, 0)) := by decide
+example : totals ⟨5, 19⟩ 0 [6, 7, 8, 19] = (22, 2) := by decide
+example : ordinary ⟨5, 19⟩ 19 19 = (22, 2) := by decide
+example : ordinary ⟨0, 19⟩ 19 19 = (19, 0) := by decide
 
 #print axioms allocated_prefix
 #print axioms ordinary_checked_guards
