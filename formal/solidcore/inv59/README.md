@@ -1,7 +1,7 @@
 # INV-59 — Deferred service cash
 
 Use the [current payment replay](Current/README.md) at its compiler baseline
-`e70d2f1e86`. The Services change entered at `a6fa932901`. The source and replay description below refer to the
+`6d939ad55a`. The Services change entered at `a6fa932901`. The source and replay description below refer to the
 historical baseline.
 
 Baseline `3cb143ecc5d02b4683f8d2639c0fa1993a699673`, entry `inv-59` in

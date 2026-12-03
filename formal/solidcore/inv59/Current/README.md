@@ -1,6 +1,6 @@
 # INV-59 payment correspondence at the Services cleanup
 
-Solidity baseline `e70d2f1e866d99519be57d90fd6d5f44d357839a`. The Services changes entered at `a6fa932901`. The replay checks that subsequent trading changes lie outside the compiler-resolved imports of the Statoblast contracts.
+Solidity baseline `6d939ad55a442a01d033d6b90f6d11e11f482f5a`. The Services changes entered at `a6fa932901`. The replay checks that subsequent trading changes lie outside the compiler-resolved imports of the Statoblast contracts.
 
 Services has one writer to `pendingBurnCash`. Public `flushBurn(uint248)`
 clears its decoded key before testing the saved amount. The mapping has no
@@ -116,6 +116,62 @@ Independent callbacks within a delivery require corresponding treatment of
 their own storage effects. Token balance observations have the same scope as
 in the configured collateral burn proof above.
 
+## Credits during Services withdrawal
+
+`WithdrawalCallbacks.saved_payment` covers committed assignment credits
+during the aggregate Settlement transfer and during the final transfer from
+Services. The caller receives the amount saved before its assignment was
+cleared. At public return its assignment is the sum of new credits to that
+key. Every other ledger retains its opening assignment plus its own new
+credits. The proof sums only committed credits, including nested sequences.
+The token observations contain the sender, recipient and saved amount used
+at each required leg. If Settlement has nothing to send, the first callback
+window is skipped.
+
+The lock writer census and modifier body bind the interval from entry to
+return. The only assignment clear is inside the guarded withdrawal.
+A nested attempt therefore cannot clear an assignment before the outer
+withdrawal returns. The other writers add checked timed or resolution fees
+at the registered ledger key. A reverted subcall discards its descendants.
+If a required delivery fails or a callback failure propagates, the enclosing
+revert restores the entire opening assignment mapping. A symbolic fixture
+pays 5 to the caller, keeps its new credit of 2 and a neighbor's new credit
+of 3, and shows restoration when the final delivery is rejected. Applying
+the fixture to a particular deployment requires that those credits actually
+occur in its call history.
+
+## Capital burn through callbacks and retry
+
+Capital's independent reentry lock covers its positive public burn through
+the final collateral send. The ledger reads its scalar and clears it before
+calling Services. Checked additions of unassigned earnings are the sole
+remaining writer to that ledger's burn scalar while this lock is held.
+An independent ledger's burn does not write this ledger's scalar. The
+`BurnCallbacks` projection tracks the addressed scalar, with separate
+callback windows for Settlement funding, assignment delivery and burn delivery.
+For this use of `Effect`, the blocked nested withdrawal denotes the nested
+guarded flush on the selected ledger.
+
+`paid_and_retained` reads the sender, recipient and amount from the executed
+send receipts. The last receipt pays the original scalar to the burn address.
+Any new burn balance is exactly the sum of committed credits during the
+executed windows. `retry` composes failure at any required leg with a later
+successful flush, including credits between calls and during the retry itself.
+The first failure restores the opening burn and discards tentative receipts.
+The retry pays the entire later opening burn to the same fixed address.
+
+Together these arguments cover the literal queue ownership and destination
+claims under ordinary canonical Solidity semantics. The mapping key for
+either Services increment is the canonical ledger receiving that credit.
+The sole Services assignment debit uses its immediate caller as both key and
+recipient. Settlement's aggregate pull funds Services without clearing any
+individual Services assignment. Fresh Services burn slots remain zero. For
+Capital the final transfer uses the saved burn scalar. Solidity reverts the
+entire enclosing call, including its descendants, on a propagated failure.
+Retry requires the normal public guards, sufficient gas and resumed delivery.
+Translating arbitrary deployed bytecode, token state and transaction records
+into these source observations remains a separate refinement obligation.
+
 ## Binder scope and replay
 
 | Historical binder | Current coverage |
@@ -131,7 +187,9 @@ used at their documented baselines. This replay checks the full Services
 delta against the base proof. It checks the original three EscalationGame
 changes through the Services revision, the subsequent trading changes, and
 the later edits to four EscalationGame sources and their threshold harness.
-Those game edits leave the Capital, Services and Settlement writers intact. Imported Lean and binder sources are pinned
+The current compiler inputs include the subsequent nine-file interface cleanup.
+The ledger lost an unused import. Its queue writers and the Services and
+Settlement payment bodies are bound against the compiled source. Imported Lean and binder sources are pinned
 at the merge revision. The compiler input audit covers the Solidity inputs
 and their loader. A separate byte comparison checks the complete INV-59
 catalogue entry against the merge revision and accepts edits to other entries.

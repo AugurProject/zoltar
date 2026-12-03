@@ -23,7 +23,8 @@ INV59 = HERE.parent
 INV58 = INV59.parent / 'inv58'
 SERVICES_REVISION = 'a6fa9329014c6c2711c3d94003eb91b9bfd31999'
 TRADING_REVISION = '7acfd24847a796624553b8336e36a6fd0e6eba8c'
-CURRENT = 'e70d2f1e866d99519be57d90fd6d5f44d357839a'
+GAME_REVISION = 'e70d2f1e866d99519be57d90fd6d5f44d357839a'
+CURRENT = '6d939ad55a442a01d033d6b90f6d11e11f482f5a'
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(INV59))
 from replay import BASELINE, REPO, Source, nodes, require, run
@@ -33,7 +34,7 @@ SERVICE_PATH = f'contracts/statoblast/{SERVICES}.sol'
 CONTRACTS = 'solidity/contracts'
 COMPILER_PATHS = (CONTRACTS, 'solidity/ts/compile.ts', 'solidity/ts/contractProjects.ts',
                   'solidity/ts/nativeSolc.ts')
-AXIOM_REPORT_SHA256 = '670c78f60b4c257dcae300bdcd544fb3b6fef0b51d73e90915c3c3b954758082'
+AXIOM_REPORT_SHA256 = 'af959605747ee998f053dd55e3765b5fffc4aef818d566b707f729ae3c58bc8b'
 
 
 def pin(path):
@@ -154,9 +155,18 @@ console.log(JSON.stringify(Object.fromEntries(createMainCompilerSources(await lo
         'EscalationGameCalculations', 'EscalationGameDepositDelegate',
         'EscalationGameProofVerifier', 'EscalationGameStorage')}
     game_changes.add(f'{CONTRACTS}/test/statoblast/EscalationGameForkThresholdHarness.sol')
-    require(set(run('git', 'diff', '--name-only', TRADING_REVISION, CURRENT, '--',
+    require(set(run('git', 'diff', '--name-only', TRADING_REVISION, GAME_REVISION, '--',
                     *COMPILER_PATHS).decode().splitlines()) == game_changes,
             'Unexpected input change since trading revision')
+    cleanup = {f'{CONTRACTS}/{name}.sol' for name in (
+        'chaos/GenesisUniswapV3Seeder', 'statoblast/EscalationGameDepositDelegate',
+        'statoblast/SecurityPoolCapitalLedger', 'statoblast/SecurityPoolForkCoordinator',
+        'statoblast/interfaces/IERC1155', 'statoblast/interfaces/IEscalationGameDelegateContexts',
+        'statoblast/interfaces/IQuestionLedger', 'statoblast/interfaces/ISecurityPoolServiceRoot',
+        'statoblast/interfaces/IWeth9')}
+    require(set(run('git', 'diff', '--name-only', GAME_REVISION, CURRENT, '--',
+                    *COMPILER_PATHS).decode().splitlines()) == cleanup,
+            'Unexpected input change in the interface cleanup')
     return sources, output
 
 
@@ -214,6 +224,11 @@ def check_queues(source):
             'Unexpected inherited or indirect Services storage writer')
     source.body(SERVICES, '', ['securityPool = authority;'])
 
+    source.census(SERVICES, 'entered', ['entered = true', 'entered = false'], 1)
+    source.body(SERVICES, 'nonReentrant', [
+        "require(!entered, 'Service operation active');", 'entered = true;', '_', 'entered = false;',
+    ])
+
     pull = 'ISecurityPoolServiceRoot(securityPool).settlement().withdrawServiceFees();'
     source.body(SERVICES, 'withdrawCapitalCash', [
         'uint256 amount = pendingCapitalCash[msg.sender];', "require(amount != 0, 'No assigned capital cash');",
@@ -254,6 +269,11 @@ def check_queues(source):
 
 def check_capital_delivery(source):
     capital = 'SecurityPoolCapitalLedger'
+    source.census('SecurityPoolCapitalState', 'entered', ['entered = true', 'entered = false'], 2)
+    source.body(capital, 'nonReentrant', [
+        '_requireInitialized();', "require(!entered, 'Capital operation active');",
+        'entered = true;', '_', 'entered = false;',
+    ])
     source.body(capital, '_creditEarnings', [
         'if (ethAmount == 0) return;',
         'pendingBurnCash += commitmentIndex.creditProportionalFees(conservativePrice, ethAmount);',
@@ -376,7 +396,7 @@ def replay_lean(lean, compile_module, burn, weth_runtime):
             if module.startswith('Base'):
                 content = re.sub(r'^import (Model|Source)$', r'import Base\1', content, flags=re.MULTILINE)
             (work / f'{module}.lean').write_text(content)
-        for name in ('Current', 'ObservedBurn', 'QueuePayments'):
+        for name in ('Current', 'ObservedBurn', 'QueuePayments', 'WithdrawalCallbacks', 'BurnCallbacks'):
             local = (HERE / f'{name}.lean').read_text()
             roots = re.findall(r'^#print axioms ([\w.]+)$', local, re.M)
             declarations = re.findall(r'^theorem (\w+)', local, re.M)
@@ -386,7 +406,7 @@ def replay_lean(lean, compile_module, burn, weth_runtime):
         order.insert(order.index('Installation'), 'WethRuntime')
         reports = StringIO()
         with redirect_stdout(reports):
-            count = sum(compile_module(work, lean, module) for module in (*order, 'Current', 'ObservedBurn', 'QueuePayments'))
+            count = sum(compile_module(work, lean, module) for module in (*order, 'Current', 'ObservedBurn', 'QueuePayments', 'WithdrawalCallbacks', 'BurnCallbacks'))
         report = reports.getvalue()
         print(report, end='')
         require(hashlib.sha256(report.encode()).hexdigest() == AXIOM_REPORT_SHA256,
