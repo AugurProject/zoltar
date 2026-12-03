@@ -1,0 +1,9 @@
+Inv11.GrossExecution.cashOccurrence: Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound, propext
+Inv11.GrossExecution.committedChoice: Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound, propext
+Inv11.GrossExecution.highGuard: Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound, propext
+Inv11.GrossExecution.occurrenceBound: Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound, propext
+Inv11.GrossExecution.occurrenceSuccess: Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound, propext
+Inv11.GrossExecution.zeroGuard: Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound, propext
+Inv32FloorCall.successAt: Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound, propext
+Inv32FloorOverflow.callAt: Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound, propext
+Inv32FloorSuccess.executionAt: Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound, propext

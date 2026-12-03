@@ -1,0 +1,6 @@
+Inv11.GrossExecution.Examples.checkedAggregateOverflow: Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound, propext
+Inv11.GrossExecution.Examples.highEqualsDenominator: Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound, propext
+Inv11.GrossExecution.Examples.narrow: Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound, propext
+Inv11.GrossExecution.Examples.wide: Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound, propext
+Inv11.GrossExecution.Examples.zeroDenominator: Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound, propext
+Inv11.GrossExecution.Examples.zeroDenominatorWide: Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound, propext
