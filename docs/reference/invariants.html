@@ -1943,7 +1943,7 @@
 						<summary><code>INV-63</code><span class="invariant-title">Unclaimed auction bids block fork choice</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">An owner’s fork choice cannot be exported while the owner has any unclaimed repair-auction bid, winning or losing. Each submitted bid adds one to the owner’s unclaimed count and each first claim of that bid removes one, so the export can succeed only after every bid the owner placed has been claimed and its winning lots, if any, are in the owner’s own position.</div>
+							<div class="invariant-property">An owner’s fork choice cannot be exported while the owner has any unclaimed repair-auction bid, winning or losing. Each submitted bid adds one to its bidder’s unclaimed count. The first claim of a bid removes one and, for a winning bid, credits its filled lots to the recorded bidder’s position at that moment; repeated claims change nothing. Export requires the owner’s count to be zero, settles the owner’s released REP and accrued fees into the account, and then exports the position the owner holds at that moment. That position can differ from the credited lots, because ordinary position changes such as a takeover may move commitment between the claim and the export.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1956,7 +1956,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalLifecycleDelegate.sol"><code>SecurityPoolCapitalLifecycleDelegate.exportChoice</code></a
+										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalRepairAuctionDelegate.sol"><code>SecurityPoolCapitalRepairAuctionDelegate.materializeBid</code></a
+										>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalLifecycleDelegate.sol"><code>SecurityPoolCapitalLifecycleDelegate.exportChoice</code></a
 										>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a>
 									</dd>
 								</div>
@@ -2369,7 +2370,9 @@
 						<summary><code>INV-48</code><span class="invariant-title">Two-asset report funding</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">With the same price feed exposures, let <code>C</code> be its collateral-side minimum, <code>R</code> the REP-side minimum, <code>P&gt;0</code> the proposed price, and <code>S=10¹⁸</code>. The minimum report collateral <code>a</code> is the smallest integer with both <code>a ≥ C</code> and <code>a × P ≥ R × S</code>. Raising only <code>P</code> cannot increase <code>a</code>. The actual initial REP transfer rounds up separately.</div>
+							<div class="invariant-property">
+								Let <code>collateralMinimum</code> be the price feed’s collateral-side minimum, <code>repMinimum</code> its REP-side minimum, <code>proposedPrice</code> the proposed price, <code>uncertainty</code> the configured target price error, <code>pricePrecision=10¹⁸</code>, and <code>uncertaintyPrecision=10⁷</code>. A quote succeeds only when <code>proposedPrice&gt;0</code>, the rounded liquidation price <code>⌊proposedPrice × uncertaintyPrecision / (uncertaintyPrecision + uncertainty)⌋</code> from <a href="#inv-27"><code>INV-27</code></a> is nonzero, and the REP-side bound <code>⌈repMinimum × pricePrecision / proposedPrice⌉</code> fits in <code>uint256</code>; otherwise the quote reverts. For a successful quote, the minimum report collateral <code>reportCollateral</code> is the smallest integer with both <code>reportCollateral ≥ collateralMinimum</code> and <code>reportCollateral × proposedPrice ≥ repMinimum × pricePrecision</code>. At fixed exposures, raising only <code>proposedPrice</code> cannot increase <code>reportCollateral</code>. The actual initial REP transfer rounds up separately.
+							</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
