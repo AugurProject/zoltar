@@ -39,7 +39,6 @@ export const createDeterministicRng = (initialSeed: bigint) => {
 type PeakArray = Awaited<ReturnType<typeof readCarryPeaks>>
 
 export const zeroHash = () => `0x${'0'.repeat(64)}` as Hex
-export const oneHash = () => `0x${'0'.repeat(63)}1` as Hex
 
 const toPeakArray = (peaks: readonly Hex[]): PeakArray => {
 	if (peaks.length !== 64) {

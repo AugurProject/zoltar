@@ -185,7 +185,7 @@ for (const suffix of ['', '-soft']) {
 	const values = ['blue', 'green', 'teal'].map(color => shellPaletteValue(`${color}${suffix}`))
 	if (new Set(values).size !== values.length) throw new Error(`Documentation shell ${suffix || 'stroke'} colors must distinguish blue, green, and teal semantics`)
 }
-if (!sharedDocsCssSource.includes('.plot-chart .svg-teal {\n\tfill: var(--teal-soft') || !sharedDocsCssSource.includes('body.paper-zoltar .legend-swatch.teal {\n\tbackground: var(--teal-soft);') || !sharedDocsCssSource.includes('body.paper-zoltar .svg-teal {\n\tfill: var(--teal-soft);')) {
+if (!sharedDocsCssSource.includes('.plot-chart .svg-teal {\n\tfill: var(--teal-soft') || !sharedDocsCssSource.includes('body.paper-page .legend-swatch.teal {\n\tbackground: var(--teal-soft);') || !sharedDocsCssSource.includes('body.paper-page .svg-teal {\n\tfill: var(--teal-soft);')) {
 	throw new Error('Teal diagram nodes and legends must use the distinct teal semantic tokens')
 }
 
@@ -199,7 +199,6 @@ if ([...graphIds].some(chartId => quantitativeIds.has(chartId))) throw new Error
 
 const mountIds: string[] = []
 const mountDimensions = new Map<string, { height: number; width: number }>()
-const mountFallbacks = new Map<string, string>()
 const interactiveStaticDiagramIds = new Set<string>()
 for await (const relativePath of new Bun.Glob('**/*.html').scan({ cwd: docsDirectory, onlyFiles: true })) {
 	const html = await readFile(path.join(docsDirectory, relativePath), 'utf8')
@@ -216,7 +215,6 @@ for await (const relativePath of new Bun.Glob('**/*.html').scan({ cwd: docsDirec
 		if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) throw new Error(`Documentation chart ${chartId} in docs/${relativePath} needs positive dimensions`)
 		mountIds.push(chartId)
 		mountDimensions.set(chartId, { height, width })
-		mountFallbacks.set(chartId, mount.querySelector('.plot-chart-fallback')?.textContent?.trim() ?? '')
 		if (graphIds.has(chartId) && mount.closest('.interactive-example') !== null) interactiveStaticDiagramIds.add(chartId)
 	}
 	window.close()
@@ -291,7 +289,7 @@ if (
 	runtimeSource.includes('contractInteractionChart') ||
 	diagramModelsSource.includes('x1:') ||
 	diagramModelsSource.includes('labelX:') ||
-	!runtimeSource.includes('return markDrivenDiagramChart(spec)') ||
+	!runtimeSource.includes('return markDrivenDiagramChart(requireDiagramSpec(spec, chartId))') ||
 	!runtimeSource.includes("mount.closest<HTMLElement>('figure.diagram, .example-visual')") ||
 	// A fitted chart is not a scroll surface, so only the full-screen scroll surface becomes a keyboard stop.
 	runtimeSource.includes('overflowEnvelope.tabIndex = 0') ||

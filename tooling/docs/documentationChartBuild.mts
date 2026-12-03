@@ -1,79 +1,49 @@
 import path from 'node:path'
 import { repositoryRoot } from '../repo/root.mts'
 
-import { quantitativeChartMetadata } from '../../docs/charts/chartMetadata'
 import { createDiagramLayouts } from '../../docs/charts/diagramLayout'
-import type { ChartMetadata, DiagramLayoutSpec } from '../../docs/charts/diagramTypes'
+import type { DiagramLayoutSpec, DiagramPlotSpec, DiagramPlotText } from '../../docs/charts/diagramTypes'
 
 const entrypoint = path.join(repositoryRoot, 'docs/charts/chartRuntime.ts')
 const virtualLayoutsModule = 'virtual:diagram-layouts'
 
-type PlotDiagramNode = {
-	attributes?: Record<string, string>
-	children?: PlotDiagramNode[]
-	tag?: string
-	text?: string
+const diagramTextStyles = {
+	'elk-edge-label': { fontSize: 11, fontWeight: 700 },
+	'elk-panel-description': { fontSize: 11, fontWeight: 500 },
+	'svg-label': { fontSize: 17, fontWeight: 800 },
+	'svg-small': { fontSize: 13, fontWeight: 650 },
 }
 
-type PlotDiagramSpec = ChartMetadata & {
-	nodes: PlotDiagramNode[]
+function diagramPlotText(text: string, className: keyof typeof diagramTextStyles, x: number, y: number, textAnchor: DiagramPlotText['textAnchor'] = 'middle', nodeId?: string): DiagramPlotText {
+	return { ...diagramTextStyles[className], className, ...(nodeId === undefined ? {} : { nodeId }), text: text.trim(), textAnchor, x, y }
 }
 
-function textNode(text: string, className: string, x: number, y: number, anchor: 'middle' | 'start' = 'middle', nodeId?: string): PlotDiagramNode {
-	let fontSize = 13
-	if (className === 'svg-label') fontSize = 17
-	if (className === 'elk-panel-description' || className === 'elk-edge-label') fontSize = 11
-	return {
-		attributes: { class: className, ...(nodeId === undefined ? {} : { 'data-node-id': nodeId }), x: String(x), y: String(y + fontSize * 0.34), 'text-anchor': anchor },
-		children: [{ text }],
-		tag: 'text',
+function diagramPlotSpec({ ariaDescription, ariaLabel, edges, height, nodes, panels, width }: DiagramLayoutSpec): DiagramPlotSpec {
+	const rectangles: DiagramPlotSpec['rectangles'] = []
+	const lines: DiagramPlotSpec['lines'] = []
+	const texts: DiagramPlotSpec['texts'] = []
+	for (const { description, height, title, width, x, y } of panels) {
+		rectangles.push({ className: 'elk-panel', height, rx: 14, width, x, y })
+		if (title !== undefined) texts.push(diagramPlotText(title, 'svg-label', x + 18, y + 19, 'start'))
+		if (description !== undefined) texts.push(diagramPlotText(description, 'elk-panel-description', x + 18, y + 39, 'start'))
 	}
-}
-
-function diagramPlotSpec(layout: DiagramLayoutSpec): PlotDiagramSpec {
-	const nodes: PlotDiagramNode[] = []
-	for (const panel of layout.panels) {
-		nodes.push({ attributes: { class: 'elk-panel', height: String(panel.height), rx: '14', width: String(panel.width), x: String(panel.x), y: String(panel.y) }, tag: 'rect' })
-		if (panel.title !== undefined) nodes.push(textNode(panel.title, 'svg-label', panel.x + 18, panel.y + 19, 'start'))
-		if (panel.description !== undefined) nodes.push(textNode(panel.description, 'elk-panel-description', panel.x + 18, panel.y + 39, 'start'))
+	for (const { className, dashed, id, label, labelX, labelY, points } of edges) {
+		lines.push({ className, id, points, ...(dashed ? { strokeDasharray: '6,5' } : {}) })
+		if (label !== undefined && labelX !== undefined && labelY !== undefined) texts.push(diagramPlotText(label, 'elk-edge-label', labelX, labelY))
 	}
-	for (const candidate of layout.edges) {
-		nodes.push({
-			attributes: {
-				class: candidate.className,
-				'data-edge-id': candidate.id,
-				'marker-end': 'elk-arrow',
-				points: candidate.points.map(point => `${point.x},${point.y}`).join(' '),
-				...(candidate.dashed ? { 'stroke-dasharray': '6,5' } : {}),
-				'stroke-width': '2.2',
-			},
-			tag: 'polyline',
-		})
-		if (candidate.label !== undefined && candidate.labelX !== undefined && candidate.labelY !== undefined) {
-			nodes.push(textNode(candidate.label, 'elk-edge-label', candidate.labelX, candidate.labelY))
-		}
+	for (const { className, details, height, id, title, width, x, y } of nodes) {
+		rectangles.push({ className, height, nodeId: id, rx: 10, width, x, y })
+		const centerX = x + width / 2
+		const titleY = y + height / 2 - details.length * 9
+		texts.push(diagramPlotText(title, 'svg-label', centerX, titleY, 'middle', id))
+		for (const [index, detail] of details.entries()) texts.push(diagramPlotText(detail, 'svg-small', centerX, titleY + 21 + index * 17, 'middle', id))
 	}
-	for (const candidate of layout.nodes) {
-		nodes.push({ attributes: { class: candidate.className, 'data-node-id': candidate.id, height: String(candidate.height), rx: '10', width: String(candidate.width), x: String(candidate.x), y: String(candidate.y) }, tag: 'rect' })
-		const centerX = candidate.x + candidate.width / 2
-		const centerY = candidate.y + candidate.height / 2
-		const titleY = centerY - candidate.details.length * 9
-		nodes.push(textNode(candidate.title, 'svg-label', centerX, titleY, 'middle', candidate.id))
-		for (const [index, detail] of candidate.details.entries()) nodes.push(textNode(detail, 'svg-small', centerX, titleY + 21 + index * 17, 'middle', candidate.id))
-	}
-	return { ariaDescription: layout.ariaDescription, ariaLabel: layout.ariaLabel, height: layout.height, nodes, width: layout.width }
-}
-
-function quantitativePlotSpec(metadata: ChartMetadata): PlotDiagramSpec {
-	return { ...metadata, nodes: [] }
+	return { ariaDescription, ariaLabel, height, lines, rectangles, texts, width }
 }
 
 export async function buildDocumentationChartBundle(): Promise<string> {
 	const layouts = await createDiagramLayouts()
-	const chartSpecs: Record<string, PlotDiagramSpec> = {}
-	for (const [chartId, layout] of Object.entries(layouts)) chartSpecs[chartId] = diagramPlotSpec(layout)
-	const quantitativeMetadata: Record<string, ChartMetadata> = quantitativeChartMetadata
-	for (const [chartId, metadata] of Object.entries(quantitativeMetadata)) chartSpecs[chartId] = quantitativePlotSpec(metadata)
+	const chartSpecs = Object.fromEntries(Object.entries(layouts).map(([chartId, layout]) => [chartId, diagramPlotSpec(layout)]))
 	const result = await Bun.build({
 		entrypoints: [entrypoint],
 		minify: true,
