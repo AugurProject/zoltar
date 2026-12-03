@@ -1,3 +1,5 @@
+import { estimatePurchaseCharges } from '../protocol/minting.js'
+import * as liquidityCopy from '../copy/liquidity.js'
 import { estimateBudgetSpend } from '../protocol/minting.js'
 import { collateralAsset, formatCollateralAmount } from '../protocol/collateral.js'
 import { UserMessage } from '@zoltar/ui-core-shared/components/UserMessage.js'
@@ -9,7 +11,6 @@ import { DataGrid } from '@zoltar/ui-core-shared/components/DataGrid.js'
 import { MetricField } from '@zoltar/ui-core-shared/components/MetricField.js'
 import { ProbabilityBar } from '../components/ProbabilityBar.js'
 import { TradeSettingsPanel } from '../components/TradeSettingsPanel.js'
-import { formatRoundedUnits } from '../lib/format.js'
 import { averagePriceBps, formatCompleteSetWithValue, formatOutcomePayout, formatOutcomeQuantity, shareOutcome } from '../lib/shareValue.js'
 import { formatSlippagePercent, type TradeSettings } from '../lib/tradeSettings.js'
 import type { LiveBalances, LiveMarket } from '../protocol/live.js'
@@ -17,7 +18,7 @@ import * as commonCopy from '@zoltar/ui-core-shared/copy/common.js'
 import * as ticketCopy from '../copy/tradeTicket.js'
 import * as payoutCopy from '../copy/payout.js'
 import * as settingsCopy from '../copy/tradeSettings.js'
-import { buyReturn, holdingAfterTrade, poolFeeAttoEth, probabilityPercent, type PriceImpactTier, type TradeEstimate } from './live/tradeTicketModel.js'
+import { buyReturn, holdingAfterTrade, probabilityPercent, type PriceImpactTier, type TradeEstimate } from './live/tradeTicketModel.js'
 
 // Six digits keep small trades' estimate and slippage minimum distinguishable.
 const ESTIMATE_DIGITS = 6
@@ -79,12 +80,6 @@ function formatProfit({ profitAttoEth, returnBps }: { profitAttoEth: bigint; ret
 	return format(formatCollateralAmount(absolute(profitAttoEth), market, PAYOUT_DIGITS), formatScaledPercentage(absolute(returnBps), 2, 1))
 }
 
-/** The approximate fee, or the smallest shown amount as an upper bound when the fee rounds to nothing. */
-function formatFeeEth(feeAttoEth: bigint, market: LiveMarket) {
-	const formatted = formatRoundedUnits(feeAttoEth, collateralAsset(market).decimals, ESTIMATE_DIGITS)
-	return feeAttoEth > 0n && formatted === '0' ? `<${formatTrimmedUnits(1n, ESTIMATE_DIGITS, ESTIMATE_DIGITS)}` : formatted
-}
-
 /**
  * The live estimate. Always visible: how the trade moves the odds, what it costs and returns, its average price, the
  * worst case the slippage setting allows (the least a buy receives; the least ETH and the most shares a sale settles
@@ -141,10 +136,17 @@ export function TradeEstimatePanel({
 	const holdingAfter = holdingAfterTrade(estimate, balances)
 	const impactRow = { label: ticketCopy.priceImpact, value: <span className={`trade-impact-value trade-impact-value--${impactTier}`}>{formatImpactPercent(estimate.impactBps)}%</span> }
 	const protection = settingsCopy.protectionTitle(formatSlippagePercent(settings.slippageBps), settings.validityMinutes)
+	const charges = estimate.kind === 'entry' ? estimatePurchaseCharges(market, estimate.payAttoEth) : undefined
 	const detailRows = [
+		...(charges === undefined
+			? []
+			: [
+					{ label: liquidityCopy.totalPurchaseFee, value: `${formatCollateralAmount(charges.fee, market, collateralAsset(market).decimals, 'down')} (${liquidityCopy.purchaseFeeRateBasis(formatScaledPercentage(charges.cash === 0n ? 0n : (charges.fee * 10_000n) / charges.cash, 2), charges.fee > 0n)})` },
+					{ label: liquidityCopy.totalSpend, value: formatCollateralAmount(charges.spent, market, collateralAsset(market).decimals, 'down') },
+				]),
 		// A low price impact needs no attention, so it waits here until it reaches the caution tier.
 		...(impactTier === 'low' ? [impactRow] : []),
-		{ label: ticketCopy.tradingFee, value: ticketCopy.formatTradingFeeValue(formatScaledPercentage(market.feeBps, 2), formatFeeEth(poolFeeAttoEth(estimate, market), market), collateralAsset(market).symbol) },
+		{ label: ticketCopy.nominalLpFee, value: `${formatScaledPercentage(market.feeBps, 2)} · ${formatTrimmedUnits(quote.feeNumerator, collateralAsset(market).decimals + 4, collateralAsset(market).decimals + 4)} ${estimate.kind === 'entry' ? opposite : side} shares` },
 		{ label: ticketCopy.completeSets, value: formatCompleteSetWithValue(quote.completeSetShares, market) },
 		// Swapped shares pass through the pool and are never held, so they have no payout to state.
 		estimate.kind === 'entry' ? { label: ticketCopy.swapped(opposite), value: formatOutcomeQuantity(estimate.quote.completeSetShares, opposite, 4, 'nearest', market) } : { label: ticketCopy.swapped(side), value: formatOutcomeQuantity(estimate.quote.longSharesSwapped, side, 4, 'nearest', market) },

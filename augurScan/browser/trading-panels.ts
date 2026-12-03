@@ -6,6 +6,9 @@ import { isPlainRecord } from '@zoltar/core-shared/validation/guards'
 
 type Components = ReturnType<typeof createOperationsComponents>
 
+/** Exact nominal input-share fees; window totals keep YES and NO separate. */
+export const nominalFeeSummary = (summary: JsonRecord, window: '24h' | '7d', decimals: number): string => `${exactUnit(String(summary[`yes_fee_numerator_${window}`] ?? '0'), decimals + 4, 'YES')} / ${exactUnit(String(summary[`no_fee_numerator_${window}`] ?? '0'), decimals + 4, 'NO')} nominal fees`
+
 const ACTIVITY_LABELS: Readonly<Record<string, string>> = {
 	enter: 'Enter',
 	exit: 'Exit',

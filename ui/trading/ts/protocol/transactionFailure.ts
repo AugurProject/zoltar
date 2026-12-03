@@ -28,7 +28,7 @@ const REVERT_EXPLANATIONS: readonly RevertExplanation[] = [
 	{ reasons: ['Purchase exceeds healthy capacity'], cause: 'This question does not have enough minting capacity for this size.', nextStep: 'Try a smaller amount.' },
 	{ reasons: ['Security pool backing insufficient'], cause: 'The security pool does not have enough backing for this size.', nextStep: 'Try a smaller amount.' },
 	{
-		reasons: ['Insufficient output', 'Net input is zero', 'Input is zero', 'Complete set is zero', 'Exchange rate undefined', 'Liquidity rounds to zero', 'Liquidity output is zero', 'Liquidity is zero', 'Initial reserves round to zero', 'Initial liquidity too small'],
+		reasons: ['Insufficient output', 'Input is zero', 'Complete set is zero', 'Exchange rate undefined', 'Liquidity rounds to zero', 'Liquidity output is zero', 'Liquidity is zero', 'Initial reserves round to zero', 'Initial liquidity too small'],
 		cause: 'The amount is too small to trade.',
 		nextStep: 'Enter a larger amount.',
 	},

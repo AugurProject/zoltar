@@ -1,3 +1,4 @@
+import { swapAnalytics } from '../../../src/operations.ts'
 import { demoTradingActivity } from '../demo-fixtures.ts'
 import { demoCapitalDetail } from './capital-fixtures.ts'
 import { demoAddress, demoHash } from './chain-fixtures.ts'
@@ -215,7 +216,7 @@ export const demoOperationsDetail = (env: DemoEnvironment, path: string): unknow
 			yesForNo: true,
 			amountIn: '1000000000000000000',
 			amountOut: '970000000000000000',
-			feeAmount: '3000000000000000',
+			feeBps: '30',
 			resultingYesReserve: '51000000000000000000',
 			resultingNoReserve: '49030000000000000000',
 		})
@@ -229,8 +230,10 @@ export const demoOperationsDetail = (env: DemoEnvironment, path: string): unknow
 					swaps_7d: 63,
 					input_volume_24h: '18000000000000000000',
 					input_volume_7d: '91000000000000000000',
-					fees_24h: '54000000000000000',
-					fees_7d: '273000000000000000',
+					yes_fee_numerator_24h: '540000000000000000000',
+					no_fee_numerator_24h: '0',
+					yes_fee_numerator_7d: '2730000000000000000000',
+					no_fee_numerator_7d: '0',
 					eth_volume_atto_eth: '48250000000000000000',
 					eth_volume_24h_atto_eth: '6400000000000000000',
 					eth_volume_7d_atto_eth: '21700000000000000000',
@@ -271,7 +274,7 @@ export const demoOperationsDetail = (env: DemoEnvironment, path: string): unknow
 						sent_liquidity: '2500000000000000000',
 					},
 				],
-				events: evidencePage(swap),
+				events: evidencePage({ ...swap, analytics: swapAnalytics({ yesForNo: true, amountIn: '1000000000000000000', amountOut: '970000000000000000', feeBps: '30', resultingYesReserve: '51000000000000000000', resultingNoReserve: '49030000000000000000' }) }),
 			},
 		}
 	}

@@ -23,8 +23,7 @@ beforeAll(async () => {
 const ceil = (value: bigint, divisor: bigint) => (value + divisor - 1n) / divisor
 const B = 10000n
 const quote = (x: bigint, y: bigint, a: bigint, f: bigint) => {
-	const net = (a * (B - f)) / B
-	return (y * net) / (x + net)
+	return (y * a * (B - f)) / (x * B + a * (B - f))
 }
 const price = (args: readonly [bigint, bigint]) => client.readContract({ abi: prices.abi, address: feed, functionName: 'conditionalYesBps', args })
 test('same-direction splitting and immediate reversals cannot improve a trader balance in a fixed pool', async () => {
@@ -41,17 +40,17 @@ test('same-direction splitting and immediate reversals cannot improve a trader b
 				] as const) {
 					const first = quote(x, y, a, f)
 					if (first === 0n) continue
-					const [p] = await client.readContract({ abi: artifact.abi, address, functionName: 'quoteExactInput', args: [x, y, a, f] })
+					const p = await client.readContract({ abi: artifact.abi, address, functionName: 'quoteExactInput', args: [x, y, a, f] })
 					expect(p).toBe(first)
 					const second = quote(x + a, y - first, b, f)
 					if (second > 0n) {
-						const [s] = await client.readContract({ abi: artifact.abi, address, functionName: 'quoteExactInput', args: [x + a, y - first, b, f] })
-						const [single] = await client.readContract({ abi: artifact.abi, address, functionName: 'quoteExactInput', args: [x, y, a + b, f] })
+						const s = await client.readContract({ abi: artifact.abi, address, functionName: 'quoteExactInput', args: [x + a, y - first, b, f] })
+						const single = await client.readContract({ abi: artifact.abi, address, functionName: 'quoteExactInput', args: [x, y, a + b, f] })
 						expect(p + s <= single).toBe(true)
 						count++
 					}
 					if (quote(y - p, x + a, p, f) > 0n) {
-						const [round] = await client.readContract({ abi: artifact.abi, address, functionName: 'quoteExactInput', args: [y - p, x + a, p, f] })
+						const round = await client.readContract({ abi: artifact.abi, address, functionName: 'quoteExactInput', args: [y - p, x + a, p, f] })
 						expect(round <= a).toBe(true)
 						roundTrips++
 					}
@@ -84,23 +83,29 @@ test('exact-output minimum gross input makes fixed-reserve forward quote cross t
 		for (const y of [4n, 7n, 101n, 1n << 96n, 1n << 180n])
 			for (const fee of [0n, 1n, 30n, 9999n]) {
 				for (const q of [1n, y / 2n, y - 1n]) {
-					const needed = ceil(ceil(x * q, y - q) * 10000n, 10000n - fee)
+					const needed = ceil(x * q * 10000n, (y - q) * (10000n - fee))
 					if (needed > (1n << 256n) - 1n) continue
-					const [cost] = await client.readContract({ abi: artifact.abi, address, functionName: 'quoteExactOutput', args: [x, y, q, fee] })
-					const [out] = await client.readContract({ abi: artifact.abi, address, functionName: 'quoteExactInput', args: [x, y, cost, fee] })
+					const cost = await client.readContract({ abi: artifact.abi, address, functionName: 'quoteExactOutput', args: [x, y, q, fee] })
+					const out = await client.readContract({ abi: artifact.abi, address, functionName: 'quoteExactInput', args: [x, y, cost, fee] })
 					expect(out >= q).toBe(true)
 					expect(cost).toBe(needed)
-					const previousNet = ((cost - 1n) * (10000n - fee)) / 10000n
-					const previous = (y * previousNet) / (x + previousNet)
+					const previous = quote(x, y, cost - 1n, fee)
 					if (previous > 0n) {
-						const [actual] = await client.readContract({ abi: artifact.abi, address, functionName: 'quoteExactInput', args: [x, y, cost - 1n, fee] })
+						const actual = await client.readContract({ abi: artifact.abi, address, functionName: 'quoteExactInput', args: [x, y, cost - 1n, fee] })
 						expect(actual < q).toBe(true)
 					} else {
 						let reason = 'Insufficient output'
 						if (cost === 1n) reason = 'Input is zero'
-						else if (previousNet === 0n) reason = 'Net input is zero'
 						await expect(client.readContract({ abi: artifact.abi, address, functionName: 'quoteExactInput', args: [x, y, cost - 1n, fee] })).rejects.toThrow(reason)
 					}
 				}
 			}
+})
+
+test('#1838 fractional net input buys two output units for one input unit', async () => {
+	const args = [1001n, 3003n, 1n, 30n] as const
+	const out = await client.readContract({ abi: artifact.abi, address, functionName: 'quoteExactInput', args })
+	expect(out).toBe(2n)
+	const cost = await client.readContract({ abi: artifact.abi, address, functionName: 'quoteExactOutput', args: [1001n, 3003n, 2n, 30n] })
+	expect(cost).toBe(1n)
 })

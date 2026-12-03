@@ -54,8 +54,7 @@ export type TradingHoldingsValue = {
 /** Mirrors TwoWayConstantProductMath.quoteExactOutput; undefined where the pair would revert. */
 const exactOutputInput = (reserveIn: bigint, reserveOut: bigint, amountOut: bigint, feeBps: bigint): bigint | undefined => {
 	if (reserveIn <= 0n || reserveOut <= 0n || amountOut <= 0n || amountOut >= reserveOut || feeBps < 0n || feeBps >= BPS_DENOMINATOR) return undefined
-	const netInput = ceilDiv(reserveIn * amountOut, reserveOut - amountOut)
-	return ceilDiv(netInput * BPS_DENOMINATOR, BPS_DENOMINATOR - feeBps)
+	return ceilDiv(reserveIn * amountOut * BPS_DENOMINATOR, (reserveOut - amountOut) * (BPS_DENOMINATOR - feeBps))
 }
 
 /** @internal Exported for unit tests. Largest router exit (TwoWayConstantProductRouter._exitReceivedPosition) that fits the INVALID and long balances. */
