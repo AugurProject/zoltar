@@ -6,6 +6,16 @@ Let B be the sum of each operation's registered allowance L plus 100,000. For ca
 
 **The existing entry check alone suffices** for a batch of seven or more slots, and for any batch whose allowances are each at most 838,215. The more precise condition covers additional batches. Starting with reserve 85,201, increase it by 15,575 for each completed slot. At each slot the current reserve plus the entire remaining budget after that slot must cover 71,896 plus ceil(L / 63). Every nonfinal slot meets this condition because each later slot contributes at least 100,000. At a final slot after six predecessors the reserve also covers the largest admitted margin of 93,651. The margin comes from the registered limits proved in Dispatch/Dispatch.lean. These are sufficient bounds. The unresolved cases are short batches with a larger last allowance relying on only the entry guard, and failures with larger returned data. No conclusion that such batches fail follows from the estimate.
 
+## Gas remaining after earlier attempts
+
+For any nonempty batch in the bounded-return domain, `prefixProgress` proves that every nonfinal eligible guard passes under the feed's entry check. Even if all earlier attempts fail, each nonfinal slot can count the still-unspent budget of at least one successor. A skipped final slot requires no additional guard. For an eligible final slot, this sufficient check uses actual costs through each preceding event:
+
+    last preparation cost + ceil(last allowance / 63)
+      ≤ 85,201 + (registered limit − sum of slot budgets)
+        + 15,575 × preceding slots + sum of extra gas saved at those slots
+
+For each preceding slot, the extra gas saved equals its allowance plus 84,425 minus its measured preparation and attempt costs. Skipped slots include their event in preparation. This difference is nonnegative by the production cost bounds. For example, with at least one preceding slot, a combined registration surplus and extra saving of 64,771 gas suffices for any admitted final allowance. `finalSlotCheck` and `afterPrefix` check the arithmetic, and `registeredReserve` carries the resulting balance through final cleanup. Applying the measured bound to a specific call requires its gas observations. A failed operation alone does not establish a minimum extra saving.
+
 ## Production path accounting
 
 | Interval | Conservative gas charge |

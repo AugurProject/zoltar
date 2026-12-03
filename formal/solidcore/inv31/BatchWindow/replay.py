@@ -100,7 +100,7 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as work:
         subprocess.run([args.lean, '-o', str(Path(work) / 'Window.olean'), 'Window.lean'],
                        cwd=HERE.parent / 'ProductionWindow', check=True)
-        lean = subprocess.run([args.lean, str(HERE / 'Batch.lean')], text=True, capture_output=True,
+        lean = subprocess.run([args.lean, '-o', str(Path(work) / 'Batch.olean'), 'Batch.lean'], cwd=HERE, text=True, capture_output=True,
                               env={**os.environ, 'LEAN_PATH': work})
         print(lean.stdout + lean.stderr, end='')
         lean.check_returncode()
@@ -109,3 +109,12 @@ if __name__ == '__main__':
                         'dispatchFromEntry', 'getterForwarding', 'entryExpansion', 'wholeLoop',
                         'finish', 'slotExpansion', 'slotWords'):
             assert f"'BatchWindow.{theorem}'" in lean.stdout
+
+        reserve = subprocess.run([args.lean, '-DwarningAsError=true', 'Reserve.lean'], cwd=HERE,
+                                 env={**os.environ, 'LEAN_PATH': work}, text=True,
+                                 capture_output=True, check=True)
+        print(reserve.stdout, end='')
+        expected = [f"'BatchWindow.{name}' depends on axioms: [propext, Quot.sound]"
+                    for name in ('finalSlotCheck', 'reserveLoop', 'registeredReserve', 'afterPrefix')]
+        expected.append("'BatchWindow.prefixProgress' depends on axioms: [propext, Classical.choice, Quot.sound]")
+        assert reserve.stdout.splitlines() == expected
