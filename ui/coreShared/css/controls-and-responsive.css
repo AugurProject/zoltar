@@ -254,47 +254,6 @@ button.tx-action-wallet-fix {
 	content: attr(data-label);
 }
 
-.transaction-action-status {
-	display: grid;
-	gap: 0.28rem;
-	padding: 0.75rem 0.85rem;
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-record);
-	line-height: var(--line-height-body);
-}
-
-.transaction-action-status.pending {
-	background: var(--status-pending-surface-gradient);
-	border-color: var(--interactive-border);
-}
-
-.transaction-action-status.success {
-	background: var(--success-surface-gradient);
-	border-color: var(--success-border);
-}
-
-.transaction-action-status.error {
-	background: var(--notice-error-gradient);
-	border-color: var(--danger-border);
-}
-
-.transaction-action-status-title {
-	font-size: var(--font-caption);
-}
-
-.transaction-action-status-detail {
-	margin: 0;
-}
-
-.transaction-action-status.warning {
-	gap: 0.28rem;
-}
-
-.transaction-action-status.warning .transaction-action-status-title,
-.transaction-action-status.warning .transaction-action-status-detail {
-	margin: 0;
-}
-
 .tx-action-button {
 	width: 100%;
 	min-block-size: 3rem;
@@ -318,7 +277,6 @@ button.tx-action-button[aria-disabled="true"]:hover {
 
 .workflow-stack,
 .route-workflow-stack,
-.market-panel,
 .contract-panel {
 	display: grid;
 	gap: var(--space-4);
@@ -330,8 +288,7 @@ button.tx-action-button[aria-disabled="true"]:hover {
 	margin-top: 0;
 }
 
-.route-view-flow,
-.market-route-flow {
+.route-view-flow {
 	display: grid;
 	gap: var(--space-2);
 }
@@ -417,26 +374,6 @@ button.tx-action-button[aria-disabled="true"]:hover {
 	text-align: left;
 }
 
-.selected-pool-summary-question {
-	display: grid;
-	gap: 0.38rem;
-}
-
-.selected-pool-summary-title {
-	display: block;
-	font-size: 1rem;
-	line-height: var(--line-height-snug);
-	letter-spacing: -0.02em;
-}
-
-.selected-pool-summary-detail {
-	max-width: 42rem;
-}
-
-.selected-pool-context-description {
-	max-width: 52rem;
-}
-
 .record-card,
 .entity-card {
 	background: var(--surface-record);
@@ -448,8 +385,7 @@ button.tx-action-button[aria-disabled="true"]:hover {
 	display: none;
 }
 
-.workflow-subsection.section-block.embedded,
-.entity-card-subsection {
+.workflow-subsection.section-block.embedded {
 	border: 0;
 	border-top: 1px solid var(--divider-subtle);
 	background: transparent;
@@ -462,14 +398,6 @@ button.tx-action-button[aria-disabled="true"]:hover {
 	border: 0;
 	border-top: 1px solid var(--divider-subtle);
 	background: transparent;
-}
-
-.market-subtab-nav {
-	margin-top: 0;
-	padding: 0;
-	border: 0;
-	background: transparent;
-	box-shadow: none;
 }
 
 .route-subtab-nav {
@@ -487,8 +415,7 @@ button.tx-action-button[aria-disabled="true"]:hover {
 	scroll-padding-inline: var(--space-3);
 }
 
-.route-subtab-nav .view-tab,
-.market-subtab-nav .view-tab {
+.route-subtab-nav .view-tab {
 	flex: 0 0 auto;
 	justify-content: center;
 	scroll-snap-align: start;
@@ -548,13 +475,8 @@ button.tx-action-button[aria-disabled="true"]:hover {
 	transform: scaleX(1);
 }
 
-.route-subtab-nav + .workflow-stack,
-.market-subtab-nav + .workflow-stack {
+.route-subtab-nav + .workflow-stack {
 	margin-top: 0;
-}
-
-.latest-action-grid strong {
-	overflow-wrap: anywhere;
 }
 
 @media (max-width: 64rem) {
@@ -1528,96 +1450,6 @@ button.tx-action-button[aria-disabled="true"]:hover {
 		width: var(--touch-target-min);
 		height: var(--touch-target-min);
 	}
-}
-
-/* Inline glossary term: a dotted underline marks a definition on demand without breaking the sentence it sits in. */
-.term {
-	position: relative;
-	display: inline;
-}
-
-.term-trigger,
-.term-trigger:hover:not(:disabled) {
-	display: inline;
-	min-height: 0;
-	max-width: none;
-	padding: 0;
-	border: 0;
-	border-radius: var(--radius-compact);
-	background: transparent;
-	font: inherit;
-	letter-spacing: inherit;
-	text-align: inherit;
-	text-transform: inherit;
-	color: inherit;
-	text-decoration: underline dotted;
-	text-decoration-thickness: 1px;
-	text-underline-offset: 0.2em;
-	cursor: help;
-}
-
-.term-trigger:hover:not(:disabled),
-.term-trigger[aria-expanded="true"] {
-	color: var(--text);
-	text-decoration-color: var(--accent);
-}
-
-/* The popover can sit inside labels and metrics that restyle their descendant spans and strongs, so its rules are anchored to the term root to reset that context. */
-.term > .term-popover {
-	position: absolute;
-	top: calc(100% + var(--space-2));
-	left: 0;
-	z-index: var(--z-dropdown);
-	display: grid;
-	gap: var(--space-2);
-	width: max-content;
-	max-width: min(20rem, calc(100vw - var(--space-4)));
-	padding: var(--space-3);
-	border: 1px solid var(--border-strong);
-	border-radius: var(--radius-normal);
-	background: var(--surface-modal-opaque);
-	box-shadow: var(--shadow-overlay);
-	font-family: var(--font-family-sans);
-	font-size: var(--font-caption);
-	font-weight: 400;
-	letter-spacing: normal;
-	line-height: var(--line-height-body);
-	text-align: start;
-	text-transform: none;
-	white-space: normal;
-	color: var(--text-secondary);
-}
-
-.term > .term-popover[hidden] {
-	display: none;
-}
-
-.term > .term-popover:focus {
-	outline: none;
-}
-
-.term > .term-popover > .term-popover-label,
-.term > .term-popover > .term-popover-definition,
-.term > .term-popover > .term-popover-link {
-	font-family: var(--font-family-sans);
-	letter-spacing: normal;
-	text-transform: none;
-}
-
-.term > .term-popover > .term-popover-label {
-	font-size: var(--font-body);
-	font-weight: 700;
-	color: var(--text);
-}
-
-.term > .term-popover > .term-popover-definition {
-	font-size: var(--font-caption);
-	color: var(--text-secondary);
-}
-
-.term > .term-popover > .term-popover-link {
-	justify-self: start;
-	font-size: var(--font-caption);
 }
 
 /* Network recovery adds a control: wrap whole groups instead of squeezing adjacent navigation. */

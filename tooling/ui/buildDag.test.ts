@@ -165,17 +165,16 @@ describe('UI build dependency direction', () => {
 		expect(productionBundleIndex).toBeGreaterThan(appBuildIndex)
 	})
 
-	test('setup scripts emit the complete UI DAG before compiling tests', () => {
+	test('setup scripts emit the complete UI DAG without optional test bundles', () => {
 		const scripts = readRootPackageJson().scripts ?? {}
 		const setup = scripts['setup']
 		if (setup === undefined) throw new Error('setup script is missing')
 		const projectsIndex = setup.indexOf('bun run projects:setup')
 		const appsIndex = setup.indexOf('bun run ui:build:apps')
-		const testsIndex = setup.indexOf('bun run ui:build:tests')
 		expect(createProjectTaskPlan('setup').map(entry => entry.projectId)).toEqual(['repository'])
 		expect(projectsIndex).toBeGreaterThanOrEqual(0)
 		expect(appsIndex).toBeGreaterThan(projectsIndex)
-		expect(testsIndex).toBeGreaterThan(appsIndex)
+		expect(setup).not.toContain('bun run ui:build:tests')
 	})
 
 	test('applications depend on shared libraries and no application depends on another application', () => {

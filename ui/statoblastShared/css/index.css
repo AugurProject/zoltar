@@ -5,56 +5,11 @@
 	--content-max: 80rem;
 }
 
-.app-settings-price-oracle {
-	display: grid;
-	gap: 0.35rem;
-	margin-top: var(--space-4);
-	margin-bottom: var(--space-3);
-	padding-top: var(--space-4);
-	border-top: 1px solid var(--border-strong);
-}
-
 /* The label names only the select, so the group keeps the spacing the settings menu gives a wrapping label. */
-.app-settings-menu .app-settings-price-oracle > label {
-	margin-bottom: 0;
-}
 
 /* Hints stay below the label in the settings hierarchy, as they were inside the wrapping label. */
-.app-settings-price-oracle > .field-hint {
-	font-size: var(--font-label);
-}
-
-.app-settings-price-oracle small {
-	color: var(--muted);
-}
-
-.status-list {
-	list-style: none;
-	padding: 0;
-	margin: var(--space-3) 0 0;
-	display: grid;
-	gap: var(--space-3);
-}
-
-.status-list li {
-	display: grid;
-	gap: 0;
-	min-width: 0;
-	padding-top: var(--space-3);
-	border-top: 1px solid var(--border-default);
-}
-
-.status-list li:first-child {
-	padding-top: 0;
-	border-top: 0;
-}
 
 .comparison-record-list {
-	display: grid;
-	gap: var(--space-2);
-}
-
-.question-ledger-overview-record {
 	display: grid;
 	gap: var(--space-2);
 }
@@ -169,115 +124,13 @@
 	gap: var(--space-3);
 }
 
-.question-ledger-card-title-row {
-	display: grid;
-	gap: var(--space-1);
-	grid-template-columns: auto minmax(0, 1fr);
-	align-items: center;
-	padding: 0;
-}
-
-.question-ledger-card {
-	padding: var(--space-3) var(--space-4) var(--space-4);
-	gap: var(--space-2);
-}
-
-.question-ledger-card .entity-card-body {
-	gap: var(--space-2);
-}
-
-.question-ledger-card .entity-card-header {
-	gap: var(--space-1);
-	padding: 0;
-}
-
-.question-ledger-card-title-copy {
-	display: block;
-	font-size: clamp(1.08rem, 1.45vw, 1.35rem);
-	line-height: var(--line-height-none);
-	font-weight: 650;
-	min-width: 0;
-	overflow-wrap: anywhere;
-	padding-top: 0;
-}
-
-.fork-auction-controls {
-	display: grid;
-	gap: var(--space-3);
-	margin: 0;
-	padding: 0;
-	border: 0;
-}
-
-.fork-auction-controls:disabled {
-	opacity: 0.72;
-}
-
 .fork-summary-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
 	gap: var(--space-4);
 }
 
-.fork-stage-nav {
-	margin-top: var(--space-1);
-	padding-bottom: 0;
-	border-bottom: 0;
-}
-
-.collateral-repair-auction-market-board,
-.collateral-repair-auction-market-stack,
-.collateral-repair-auction-level-detail,
-.collateral-repair-auction-progress-group,
-.collateral-repair-auction-ladder,
-.collateral-repair-auction-manual-tools,
-.collateral-repair-auction-stage-actions,
-.collateral-repair-auction-settlement-grid {
-	display: grid;
-}
-
 /* The dated figures take the wider column so a relative time and its UTC line each stay on one line. */
-
-.collateral-repair-auction-panel {
-	padding: 0;
-	border: 0;
-	background: transparent;
-	box-shadow: none;
-}
-
-.collateral-repair-auction-panel,
-.collateral-repair-auction-progress-group,
-.collateral-repair-auction-depth-header,
-.collateral-repair-auction-panel-header,
-.collateral-repair-auction-level-header,
-.collateral-repair-auction-price-row-copy,
-.collateral-repair-auction-bid-row-actions {
-	display: grid;
-	gap: var(--space-3);
-}
-
-.collateral-repair-auction-market-section,
-.collateral-repair-auction-level-detail {
-	display: grid;
-	gap: var(--space-3);
-	align-content: start;
-	min-width: 0;
-}
-
-.collateral-repair-auction-market-section {
-	padding-top: var(--space-3);
-	border-top: 1px solid var(--divider-subtle);
-}
-
-.collateral-repair-auction-market-stack > .collateral-repair-auction-market-section:first-child,
-.collateral-repair-auction-market-detail-grid > .collateral-repair-auction-market-section:first-child,
-.collateral-repair-auction-market-board > .collateral-repair-auction-market-section:first-child {
-	padding-top: 0;
-	border-top: 0;
-}
-
-@media (max-width: 40rem) {
-}
 
 /* Neighbouring timestamps share a row, so a long relative time wraps inside its own column instead of running into the next one. */
 
@@ -285,567 +138,9 @@
 
 /* Migration totals read as figures side by side, label above value, rather than as label-and-value table rows. */
 
-.collateral-repair-auction-progress-track {
-	overflow: hidden;
-	height: 0.7rem;
-	border-radius: var(--radius-pill);
-	border: 1px solid var(--border-default);
-	background: color-mix(in srgb, var(--surface-card-end) 82%, var(--collateral-repair-auction-track) 18%);
-}
-
-.collateral-repair-auction-progress-fill {
-	height: 100%;
-	border-radius: inherit;
-}
-
-.collateral-repair-auction-progress-fill.is-eth {
-	background: linear-gradient(90deg, var(--collateral-repair-auction-eth) 0%, var(--collateral-repair-auction-eth-highlight) 100%);
-}
-
-.collateral-repair-auction-progress-fill.is-rep {
-	background: linear-gradient(90deg, var(--collateral-repair-auction-rep) 0%, var(--collateral-repair-auction-rep-highlight) 100%);
-}
-
-.collateral-repair-auction-market-board {
-	grid-template-columns: minmax(0, 1fr);
-	gap: var(--space-4);
-}
-
-.collateral-repair-auction-market-detail-grid,
-.collateral-repair-auction-market-stack,
-.collateral-repair-auction-ladder,
-.collateral-repair-auction-manual-tools,
-.collateral-repair-auction-stage-actions,
-.collateral-repair-auction-settlement-grid {
-	gap: var(--space-3);
-}
-
-.collateral-repair-auction-market-detail-grid {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	align-items: start;
-}
-
-.collateral-repair-auction-stage-actions,
-.collateral-repair-auction-settlement-grid {
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.collateral-repair-auction-wallet-summary,
-.collateral-repair-auction-selected-bid-summary {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-	gap: var(--space-4);
-}
-
-.collateral-repair-auction-wallet-summary > div,
-.collateral-repair-auction-selected-bid-summary > div {
-	padding-top: var(--space-3);
-	border-top: 1px solid var(--divider-subtle);
-}
-
-.collateral-repair-auction-wallet-summary .metric-label,
-.collateral-repair-auction-selected-bid-summary .metric-label {
-	display: block;
-	margin-bottom: var(--space-1);
-}
-
-.collateral-repair-auction-panel-header,
-.collateral-repair-auction-level-header,
-.collateral-repair-auction-price-row-main,
-.collateral-repair-auction-bid-row,
-.collateral-repair-auction-depth-header {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-2) var(--space-3);
-}
-
-.collateral-repair-auction-panel-header h4,
-.collateral-repair-auction-level-header h4,
-.collateral-repair-auction-depth-header h4 {
-	margin: 0;
-	font-size: var(--font-body);
-}
-
-.collateral-repair-auction-depth-chart {
-	position: relative;
-	min-height: 13rem;
-	border: 0;
-	border-block: 1px solid var(--divider-subtle);
-	border-radius: 0;
-	background: linear-gradient(180deg, color-mix(in srgb, var(--collateral-repair-auction-eth) 4%, transparent), color-mix(in srgb, var(--collateral-repair-auction-rep) 4%, transparent)), color-mix(in srgb, var(--surface-card-end) 82%, var(--collateral-repair-auction-track) 18%);
-	overflow: hidden;
-}
-
-.collateral-repair-auction-depth-chart svg {
-	display: block;
-	width: 100%;
-	height: 13rem;
-}
-
-.collateral-repair-auction-depth-base {
-	fill: color-mix(in srgb, var(--surface-modal-opaque) 12%, transparent);
-	stroke: var(--color-white-04);
-	stroke-width: 1px;
-}
-
-.collateral-repair-auction-depth-line {
-	fill: none;
-	stroke: color-mix(in srgb, var(--collateral-repair-auction-eth) 92%, transparent);
-	stroke-width: 2.5px;
-	stroke-linecap: round;
-	stroke-linejoin: round;
-}
-
-.collateral-repair-auction-depth-hit-targets {
-	position: absolute;
-	inset: 0;
-}
-
-.collateral-repair-auction-depth-hit-target {
-	position: absolute;
-	top: 0;
-	bottom: 0;
-	padding: 0;
-	border: 0;
-	background: transparent;
-	cursor: pointer;
-}
-
-.collateral-repair-auction-depth-hit-target:focus-visible {
-	outline: 2px solid var(--interactive-border-hover);
-	outline-offset: -2px;
-}
-
-.collateral-repair-auction-depth-marker {
-	position: absolute;
-	top: 0.55rem;
-	bottom: 0.55rem;
-	left: 50%;
-	width: 2px;
-	transform: translateX(-50%);
-	background: var(--color-white-16);
-}
-
-.collateral-repair-auction-depth-marker.is-clearing {
-	background: color-mix(in srgb, var(--collateral-repair-auction-eth) 78%, transparent);
-}
-
-.collateral-repair-auction-depth-marker.is-selected {
-	background: color-mix(in srgb, var(--collateral-repair-auction-rep) 92%, transparent);
-}
-
-.collateral-repair-auction-depth-marker.is-preview {
-	box-shadow: 0 0 0 1px color-mix(in srgb, var(--collateral-repair-auction-eth) 28%, transparent);
-}
-
-.collateral-repair-auction-depth-marker-dot {
-	position: absolute;
-	left: 50%;
-	bottom: 0;
-	width: 0.62rem;
-	height: 0.62rem;
-	border: 2px solid color-mix(in srgb, var(--surface-modal-opaque) 52%, transparent);
-	border-radius: var(--radius-pill);
-	background: currentColor;
-	transform: translate(-50%, 35%);
-}
-
-.collateral-repair-auction-depth-marker.is-clearing .collateral-repair-auction-depth-marker-dot {
-	color: var(--collateral-repair-auction-eth);
-}
-
-.collateral-repair-auction-depth-marker.is-selected .collateral-repair-auction-depth-marker-dot {
-	color: var(--collateral-repair-auction-rep);
-}
-
-.collateral-repair-auction-depth-marker.is-preview .collateral-repair-auction-depth-marker-dot {
-	box-shadow: 0 0 0 2px color-mix(in srgb, var(--collateral-repair-auction-eth) 16%, transparent);
-}
-
-.collateral-repair-auction-depth-frame {
-	display: grid;
-	grid-template-columns: minmax(6rem, auto) minmax(0, 1fr);
-	gap: var(--space-3);
-	align-items: stretch;
-}
-
-.collateral-repair-auction-depth-y-axis {
-	position: relative;
-	display: flex;
-	align-items: stretch;
-	gap: var(--space-1);
-	min-width: 0;
-	min-height: 13rem;
-}
-
-.collateral-repair-auction-depth-x-axis {
-	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: var(--space-3);
-	margin-top: var(--space-2);
-}
-
-.collateral-repair-auction-depth-x-axis.no-midpoint {
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.collateral-repair-auction-depth-axis-title {
-	font-size: var(--font-label);
-	font-weight: 600;
-}
-
-.collateral-repair-auction-depth-axis-title-y {
-	color: var(--muted);
-	writing-mode: vertical-rl;
-	transform: rotate(180deg);
-	justify-self: center;
-	align-self: stretch;
-	text-align: center;
-}
-
-.collateral-repair-auction-depth-axis-title-x {
-	margin-top: var(--space-1);
-	color: var(--muted);
-	text-align: center;
-}
-
-.collateral-repair-auction-depth-axis-tick {
-	min-width: 0;
-	color: var(--muted);
-	font-size: var(--font-label);
-	line-height: var(--line-height-snug);
-	font-variant-numeric: tabular-nums;
-	overflow-wrap: anywhere;
-}
-
-.collateral-repair-auction-depth-y-ticks {
-	position: absolute;
-	inset: 0 0 0 1.75rem;
-	pointer-events: none;
-}
-
-.collateral-repair-auction-depth-y-tick {
-	position: absolute;
-	right: 0;
-	left: 0;
-	text-align: right;
-	transform: translateY(-50%);
-}
-
-.collateral-repair-auction-depth-x-tick.is-mid {
-	text-align: center;
-}
-
-.collateral-repair-auction-depth-x-tick.is-min {
-	text-align: right;
-}
-
-.collateral-repair-auction-price-row {
-	position: relative;
-	display: block;
-	overflow: hidden;
-	padding: 0;
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-overlay);
-	background: linear-gradient(180deg, var(--surface-raised) 0%, var(--surface-card-end) 100%);
-	color: inherit;
-	text-align: left;
-	box-shadow: var(--glow-inset-subtle), var(--shadow-raised);
-}
-
-.collateral-repair-auction-price-row:hover {
-	transform: translateY(-1px);
-	box-shadow: var(--glow-inset-subtle), var(--shadow-raised);
-}
-
-.collateral-repair-auction-price-row-bar {
-	position: absolute;
-	inset: auto auto 0 0;
-	height: 100%;
-	min-width: 0;
-	opacity: 0.17;
-	background: linear-gradient(90deg, var(--collateral-repair-auction-eth) 0%, var(--collateral-repair-auction-rep) 100%);
-}
-
-.collateral-repair-auction-price-row-copy {
-	position: relative;
-	padding: var(--space-4);
-}
-
-.collateral-repair-auction-price-value {
-	display: inline-block;
-	max-width: 100%;
-	overflow-wrap: anywhere;
-	font-variant-numeric: tabular-nums;
-}
-
-.collateral-repair-auction-price-row-main strong {
-	font-size: var(--font-body);
-}
-
-.collateral-repair-auction-bid-row-address,
-.collateral-repair-auction-bid-row-label small {
-	color: var(--muted);
-	font-size: var(--font-label);
-}
-
-.collateral-repair-auction-price-row-meta,
-.collateral-repair-auction-bid-row {
-	color: var(--muted);
-	font-size: var(--font-label);
-}
-
-.collateral-repair-auction-price-row-meta {
-	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: var(--space-2) var(--space-3);
-}
-
-.collateral-repair-auction-level-detail {
-	position: sticky;
-	top: 1rem;
-}
-
-.collateral-repair-auction-status-pill {
-	display: inline-flex;
-	align-items: center;
-	padding: var(--space-1) var(--space-2);
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-pill);
-	font-size: var(--font-label);
-	font-weight: 600;
-	letter-spacing: 0.02em;
-	text-transform: uppercase;
-}
-
-.collateral-repair-auction-status-pill.is-success,
-.collateral-repair-auction-price-row.is-success {
-	border-color: color-mix(in srgb, var(--success) 42%, var(--border-default) 58%);
-}
-
-.collateral-repair-auction-status-pill.is-success {
-	color: var(--success);
-	background: color-mix(in srgb, var(--success) 12%, transparent 88%);
-}
-
-.collateral-repair-auction-status-pill.is-warning,
-.collateral-repair-auction-price-row.is-warning {
-	border-color: color-mix(in srgb, var(--collateral-repair-auction-eth) 55%, var(--border-default) 45%);
-}
-
-.collateral-repair-auction-status-pill.is-warning {
-	color: var(--collateral-repair-auction-eth-highlight);
-	background: color-mix(in srgb, var(--collateral-repair-auction-eth) 12%, transparent);
-}
-
-.collateral-repair-auction-status-pill.is-danger,
-.collateral-repair-auction-price-row.is-danger {
-	border-color: color-mix(in srgb, var(--danger) 42%, var(--border-default) 58%);
-}
-
-.collateral-repair-auction-status-pill.is-danger {
-	color: var(--danger);
-	background: color-mix(in srgb, var(--danger) 10%, transparent 90%);
-}
-
-.collateral-repair-auction-status-pill.is-default {
-	color: var(--muted);
-	background: color-mix(in srgb, var(--surface-card-end) 82%, var(--collateral-repair-auction-track) 18%);
-}
-
-.collateral-repair-auction-price-row.is-clearing {
-	outline: 1px solid color-mix(in srgb, var(--collateral-repair-auction-eth) 40%, transparent);
-	outline-offset: -1px;
-}
-
-.collateral-repair-auction-price-row.is-selected {
-	outline: 2px solid color-mix(in srgb, var(--collateral-repair-auction-rep) 68%, transparent 32%);
-	outline-offset: 2px;
-}
-
-.collateral-repair-auction-price-row.is-preview .collateral-repair-auction-price-row-copy {
-	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--collateral-repair-auction-eth) 45%, transparent);
-}
-
-.collateral-repair-auction-price-row-badges {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: flex-end;
-	gap: var(--space-1) var(--space-2);
-}
-
 /* A price where the connected wallet has bids carries an accent edge and the amount, so your position on the ladder reads at a glance. The edge sits over the row's own shadows and depth bar without shifting its layout. */
-.collateral-repair-auction-ladder-row.has-viewer-bid::after {
-	content: "";
-	position: absolute;
-	inset-block: 0;
-	inset-inline-start: 0;
-	width: 3px;
-	background: var(--accent);
-	pointer-events: none;
-}
-
-.collateral-repair-auction-ladder-yours {
-	color: var(--accent);
-	font-size: var(--font-label);
-	font-weight: 600;
-	white-space: nowrap;
-}
-
-.collateral-repair-auction-bidder-you {
-	display: block;
-	color: var(--accent);
-}
-
-.collateral-repair-auction-ladder-helper {
-	display: inline-flex;
-	align-items: center;
-	padding: var(--space-1) var(--space-2);
-	border: 1px solid color-mix(in srgb, var(--collateral-repair-auction-eth) 24%, transparent);
-	border-radius: var(--radius-pill);
-	background: color-mix(in srgb, var(--collateral-repair-auction-eth) 8%, transparent);
-	color: var(--collateral-repair-auction-eth-highlight);
-	font-size: var(--font-label);
-	font-weight: 600;
-}
-
-.collateral-repair-auction-ladder-row-cumulative {
-	color: color-mix(in srgb, var(--text) 72%, var(--muted) 28%);
-}
-
-.collateral-repair-auction-bid-table {
-	display: grid;
-	gap: var(--space-2);
-}
-
-.collateral-repair-auction-bid-table-scroll {
-	max-width: 100%;
-	border-radius: var(--radius-control);
-}
-
-.collateral-repair-auction-bid-table-scroll:focus-visible {
-	outline: 3px solid var(--focus);
-	outline-offset: 2px;
-}
-
-.collateral-repair-auction-bid-row {
-	display: grid;
-	grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.2fr) minmax(0, 0.85fr) minmax(0, 0.9fr) auto minmax(0, 1.15fr);
-	align-items: center;
-	padding: var(--space-3);
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-overlay);
-	background: color-mix(in srgb, var(--surface-raised) 86%, transparent 14%);
-}
-
-.collateral-repair-auction-bid-row.is-wallet {
-	grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 0.85fr) minmax(0, 1.1fr) minmax(0, 1fr);
-}
-
-.collateral-repair-auction-bid-row.is-wide {
-	grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 0.75fr) minmax(0, 1.35fr);
-}
-
-.collateral-repair-auction-bid-row.is-wide.is-no-actions {
-	grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 0.75fr);
-}
-
-.collateral-repair-auction-bid-row.is-wallet.is-no-actions {
-	grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr) minmax(0, 1.1fr) minmax(0, 1fr);
-}
-
-.collateral-repair-auction-bid-row.is-wallet.is-no-estimate {
-	grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 0.85fr) minmax(0, 1fr);
-}
-
-.collateral-repair-auction-bid-row.is-wallet.is-no-actions.is-no-estimate {
-	grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr) minmax(0, 1fr);
-}
-
-.collateral-repair-auction-bid-estimate {
-	display: grid;
-	gap: var(--space-1);
-}
-
-.collateral-repair-auction-bid-guidance {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-2) var(--space-3);
-}
-
-.collateral-repair-auction-bid-guidance > .detail {
-	margin: 0;
-}
 
 /* The bid-price warning grows only its own column, so both inputs stay on the same line. */
-.collateral-repair-auction-bid-fields {
-	align-items: start;
-}
-
-.amount-field .field-hint .collateral-repair-auction-bid-price-warning {
-	color: var(--warning);
-	font-weight: 600;
-}
-
-.collateral-repair-auction-bid-row.is-header {
-	background: transparent;
-	border-color: color-mix(in srgb, var(--border-default) 82%, transparent 18%);
-	color: var(--muted);
-	font-size: 0.9rem;
-	font-weight: 600;
-}
-
-.collateral-repair-auction-bid-row-label {
-	display: grid;
-	gap: var(--space-1);
-	min-width: 0;
-	color: var(--text);
-	font-weight: 600;
-}
-
-.collateral-repair-auction-bid-row > *,
-.collateral-repair-auction-bid-row.is-wallet > *,
-.collateral-repair-auction-bid-row.is-wide > * {
-	min-width: 0;
-}
-
-.collateral-repair-auction-bid-row-address {
-	min-width: 0;
-}
-
-.collateral-repair-auction-bid-row-status {
-	display: flex;
-	justify-content: flex-start;
-}
-
-.collateral-repair-auction-bid-row-actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: flex-start;
-	gap: var(--space-2);
-	min-width: 0;
-}
-
-.collateral-repair-auction-bid-row-actions > button {
-	flex: 0 1 auto;
-	max-width: 100%;
-	min-width: 0;
-}
-
-.collateral-repair-auction-row-empty {
-	color: var(--muted);
-}
-
-.collateral-repair-auction-book-error {
-	color: var(--danger);
-}
 
 @media (max-width: 40rem) {
 	.reporting-shared-action-region .actions,
@@ -1047,220 +342,35 @@
 }
 
 @media (max-width: 64rem) {
-	.collateral-repair-auction-market-board,
-	.collateral-repair-auction-market-detail-grid,
-	.collateral-repair-auction-stage-actions,
-	.collateral-repair-auction-settlement-grid {
-		grid-template-columns: 1fr;
-	}
-
-	.collateral-repair-auction-level-detail {
-		position: static;
-		top: auto;
-	}
-
-	.collateral-repair-auction-depth-chart {
-		min-height: 11rem;
-	}
-
-	.collateral-repair-auction-depth-chart svg {
-		height: 11rem;
-	}
-
-	.collateral-repair-auction-level-header,
-	.collateral-repair-auction-price-row-main,
-	.collateral-repair-auction-price-row-meta,
-	.collateral-repair-auction-depth-header {
-		align-items: flex-start;
-	}
-
-	.collateral-repair-auction-depth-frame {
-		grid-template-columns: minmax(5.25rem, auto) minmax(0, 1fr);
-		gap: var(--space-2);
-	}
-
-	.collateral-repair-auction-depth-y-axis {
-		min-height: 11rem;
-	}
-
-	.collateral-repair-auction-depth-x-axis {
-		gap: var(--space-2);
-	}
-
-	.collateral-repair-auction-depth-x-axis .collateral-repair-auction-depth-axis-tick.is-mid {
-		display: none;
-	}
-
-	.collateral-repair-auction-depth-x-axis.no-midpoint {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
-	.collateral-repair-auction-depth-x-axis:not(.no-midpoint) {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
-	.collateral-repair-auction-price-row-badges {
-		justify-content: flex-start;
-	}
-
-	.collateral-repair-auction-bid-table-scroll {
-		overflow-x: auto;
-		overscroll-behavior-inline: contain;
-	}
-
-	.collateral-repair-auction-bid-table-scroll .collateral-repair-auction-bid-table {
-		min-width: 43rem;
-	}
-
-	.collateral-repair-auction-bid-table-scroll.is-wallet .collateral-repair-auction-bid-table {
-		min-width: 31rem;
-	}
-
-	.collateral-repair-auction-bid-row {
-		padding: var(--space-2) var(--space-3);
-	}
-
 	.reporting-outcome-section .section-block-body {
 		gap: var(--space-2);
 	}
 }
 
 /* Narrow screens stack each bid into a labelled card instead of a sideways-scrolling table. */
-@media (max-width: 40rem) {
-	.collateral-repair-auction-bid-table-scroll .collateral-repair-auction-bid-table,
-	.collateral-repair-auction-bid-table-scroll.is-wallet .collateral-repair-auction-bid-table {
-		min-width: 0;
-	}
-
-	.collateral-repair-auction-bid-row.is-header {
-		display: none;
-	}
-
-	.collateral-repair-auction-bid-row,
-	.collateral-repair-auction-bid-row.is-wallet,
-	.collateral-repair-auction-bid-row.is-wide,
-	.collateral-repair-auction-bid-row.is-wide.is-no-actions,
-	.collateral-repair-auction-bid-row.is-wallet.is-no-actions,
-	.collateral-repair-auction-bid-row.is-wallet.is-no-estimate,
-	.collateral-repair-auction-bid-row.is-wallet.is-no-actions.is-no-estimate {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		align-items: start;
-		gap: var(--space-2) var(--space-3);
-	}
-
-	.collateral-repair-auction-bid-row-status {
-		flex-direction: column;
-		align-items: flex-start;
-	}
-
-	.collateral-repair-auction-bid-row > [data-label]::before {
-		content: attr(data-label);
-		display: block;
-		margin-bottom: var(--space-1);
-		color: var(--muted);
-		font-size: var(--font-label);
-		font-weight: 600;
-	}
-}
-
-.selected-vault-summary-title {
-	display: flex;
-	align-items: flex-start;
-	gap: var(--space-3);
-}
-
-.selected-vault-summary-title-copy {
-	display: grid;
-	gap: var(--space-1);
-	min-width: 0;
-	align-self: flex-start;
-	padding-top: var(--space-1);
-}
-
-.selected-vault-summary-title-copy span {
-	font-size: var(--font-label);
-	color: var(--text-secondary);
-}
-
-.selected-vault-summary-title-copy strong {
-	font-size: var(--font-body);
-}
-.selected-vault-summary-body {
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.question-ledger-strip,
-.question-ledger-strip-stats,
 .trading-holdings-layout,
 .trading-share-callouts {
 	display: grid;
 	gap: var(--space-4);
 }
 
-.question-ledger-strip-stats span,
-.question-ledger-strip-price span,
 .trading-holdings-hero > span,
 .trading-share-callouts span {
 	font-size: var(--font-label);
 	color: var(--muted);
 }
 
-.question-ledger-strip-stats strong,
-.question-ledger-strip-price strong,
 .trading-holdings-hero strong,
 .trading-share-callouts strong {
 	font-size: clamp(1.15rem, 2vw, 1.75rem);
 	line-height: var(--line-height-display);
 }
 
-.question-ledger-strip-stats > div,
 .trading-share-callouts > div {
 	display: grid;
 	gap: var(--space-1);
 }
 
-.question-ledger-card-surface {
-	display: grid;
-	gap: var(--space-4);
-}
-
-.question-ledger-strip {
-	grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 0.95fr);
-	align-items: start;
-	gap: var(--space-5);
-}
-
-.question-ledger-strip-story,
-.question-ledger-strip-signal {
-	display: grid;
-	gap: var(--space-4);
-	min-width: 0;
-}
-
-.question-ledger-strip-question .question-preview-meta {
-	display: none;
-}
-
-.question-ledger-strip-question .question-preview-timeline-item {
-	padding: var(--space-2) 0 0;
-	border: 0;
-	border-top: 1px solid var(--divider-subtle);
-	border-radius: 0;
-	background: transparent;
-}
-
-.question-ledger-strip-stats {
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	padding-top: var(--space-1);
-	padding-bottom: var(--space-1);
-	border-top: 1px solid var(--color-white-08);
-}
-
-.question-ledger-strip-stats button.currency-value.copyable,
-.question-ledger-card-progress button.currency-value.copyable {
-	white-space: nowrap;
-}
-
-.question-ledger-strip-price,
 .trading-holdings-hero {
 	display: grid;
 	gap: var(--space-1);
@@ -1293,45 +403,6 @@
 	margin: 0;
 }
 
-.question-ledger-card-progress {
-	display: grid;
-	gap: var(--space-3);
-}
-
-.question-ledger-strip-meter {
-	padding: var(--space-3) 0;
-	border-width: 0 0 1px;
-	border-radius: 0;
-	background: transparent;
-}
-
-.question-ledger-detail-rail {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-	gap: var(--space-3);
-}
-
-.question-ledger-detail-rail > div {
-	min-width: 0;
-}
-
-.question-ledger-card-inline-details {
-	padding-top: 0;
-	border-top: 1px solid var(--color-white-08);
-}
-
-.question-ledger-card .read-only-detail-accordion {
-	padding: 0;
-	border: 0;
-	border-top: 1px solid var(--divider-subtle);
-	border-radius: 0;
-	background: transparent;
-}
-
-.question-ledger-card .read-only-detail-accordion-content .question-ledger-card-inline-details {
-	border-top: 0;
-}
-
 .vault-position-card .entity-card-content {
 	display: grid;
 	gap: var(--space-3);
@@ -1356,13 +427,8 @@
 /* A blocked liquidation's reason sits under the buttons without widening the actions column. */
 
 /* Below desktop width the address and actions share the first line and the figures take the full width beneath. */
-@media (max-width: 64rem) {
-	/* The address and actions share the first line, so they start at its top even when a blocked row's reason makes the actions taller. */
-}
 
 /* On phones the figures pair up and the actions follow them. */
-@media (max-width: 40rem) {
-}
 
 /* Health, commitment limit, and REP backing share one band across the card; bad debt, dispute stake, and the backing details follow. */
 
@@ -1403,71 +469,19 @@
 	white-space: nowrap;
 }
 
-.question-ledger-strip-meter {
-	padding: 0;
-	border: 0;
-	background: transparent;
-}
-
-.question-ledger-strip-meter.status-compact {
-	padding-top: var(--space-1);
-}
-
 @media (max-width: 64rem) {
-	.question-ledger-strip,
 	.trading-holdings-layout {
 		grid-template-columns: minmax(0, 1fr);
 	}
-
-	.question-ledger-strip-stats {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-}
-
-.selected-pool-workspace {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	min-width: 0;
-	gap: var(--space-3);
 }
 
 /* Horizontal pool workspace tabs: scroll instead of wrapping on narrow screens */
-.selected-pool-workspace-tabs.view-tabs[data-orientation="horizontal"] {
-	flex-wrap: nowrap;
-	overflow-x: auto;
-	max-width: 100%;
-	min-width: 0;
-	padding-bottom: var(--space-1);
-	scroll-snap-type: x proximity;
-}
-
-.selected-pool-workspace-tabs .view-tab {
-	flex: 0 0 auto;
-	white-space: nowrap;
-	scroll-snap-align: center;
-}
-
-.selected-pool-workspace-tabs + .selected-pool-workflow-content {
-	padding-top: var(--space-1);
-}
 
 /* The fork stages are sub-tabs of the Fork & migration tab, styled like the other sub-tabs; the header's stage bar carries progress. */
 
 /* A hovered stage stays lighter than the selected one, so it never reads as the stage on view. */
 
 /* The stage the pool is in carries a small accent dot after its name. */
-
-.selected-pool-workflow-content {
-	display: grid;
-	gap: var(--space-3);
-	min-width: 0;
-}
-
-.selected-pool-change-control {
-	display: grid;
-	width: 100%;
-	max-width: 100%;
-}
 
 .mobile-workflow-context {
 	display: none;
@@ -1539,10 +553,6 @@
 	.comparison-record-action .secondary {
 		width: 100%;
 	}
-
-	.question-ledger-detail-rail {
-		grid-template-columns: minmax(0, 1fr);
-	}
 }
 
 /* Creating a pool pairs a wider question form with its sticky draft preview instead of capping both at the single-column form width. */
@@ -1558,8 +568,6 @@
 }
 
 @media (max-width: 40rem) {
-	.question-ledger-card-progress,
-	.question-ledger-strip-stats,
 	.trading-holdings-layout,
 	.trading-share-callouts {
 		grid-template-columns: minmax(0, 1fr);
@@ -1572,44 +580,6 @@
 
 /* Source and staleness of the REP price behind a derived figure; stale adds an icon and the word "Stale", not only color.
    The element selectors outrank the uppercase label rules of the metric containers the label sits in. */
-.rep-price-refresh {
-	display: flex;
-	align-items: center;
-	gap: var(--space-1);
-}
-
-.rep-price-refresh > button {
-	flex-shrink: 0;
-}
-
-span.rep-price-status {
-	display: block;
-	overflow-wrap: anywhere;
-}
-
-.rep-price-status > .rep-price-status-icon {
-	margin-inline-end: var(--space-1);
-}
-
-span.rep-price-status,
-.rep-price-status > span {
-	color: var(--muted);
-	font-family: var(--font-family-sans);
-	font-size: 0.8125rem;
-	font-weight: 400;
-	letter-spacing: normal;
-	line-height: var(--line-height-snug);
-	text-transform: none;
-}
-
-span.rep-price-status.stale,
-.rep-price-status.stale > span {
-	color: var(--warning);
-}
-
-.rep-price-status.stale > .rep-price-status-title {
-	font-weight: 600;
-}
 
 /* Report rows and the report header pair the favorite star with the status badge; the star centers on the badge instead of stretching the row. */
 .open-oracle-report-badges {
@@ -1633,9 +603,6 @@ span.rep-price-status.stale,
 }
 
 /* Browse rows and the pool header lead with a meter: a taller bar with larger numbers and the share used. */
-
-@media (max-width: 64rem) {
-}
 
 .pool-selection-control {
 	min-width: 0;
@@ -1665,9 +632,6 @@ span.rep-price-status.stale,
 
 /* The trigger resets the tab box-shadow above, so it restores the shared inset ring that marks keyboard focus on route and view tabs. */
 
-@media (max-width: 40rem) {
-}
-
 /* Equal-width launcher columns; each launcher stacks its own button, description, and blocker. */
 
 .vault-health-status {
@@ -1685,17 +649,6 @@ span.rep-price-status.stale,
 }
 
 /* Bad debt and dispute stake read like the band's figures: label above value, never run together. */
-
-@media (max-width: 64rem) {
-	/* Tighter tabs keep all three pool tabs and the tools trigger on one row at phone widths. */
-	/* The trigger sits at the right edge on narrow screens, so the menu opens toward the content. */
-}
-
-@media (max-width: 40rem) {
-}
-
-@media (max-width: 64rem) {
-}
 /* Button, description, then any blocker, stacked per column: equal-height buttons keep the columns aligned, and each blocker stays directly under its own description. */
 
 /* Fixed columns keep the pool parameters in even rows instead of orphaning the last one; labels and values stay top-aligned across a row. */
@@ -1703,9 +656,6 @@ span.rep-price-status.stale,
 /* The question ID takes the full row instead of shrinking to its text, which the negative hover-padding offset leaves one character short. */
 
 /* Keep address controls aligned with the surrounding reference metrics. */
-
-@media (max-width: 64rem) {
-}
 .question-ledger-link.existing-pool-action {
 	display: inline-flex;
 	align-items: center;
@@ -1728,9 +678,6 @@ span.rep-price-status.stale,
 	background: var(--primary-button-bg-hover);
 	color: var(--primary-button-text);
 	text-decoration: none;
-}
-
-@media (max-width: 40rem) {
 }
 
 .pool-selection-control .lookup-field-controls {
@@ -1766,9 +713,6 @@ span.rep-price-status.stale,
 
 /* A loaded pool's address reads as a value: monospace, truncated on narrow screens, with its copy and refresh actions beside it. */
 
-@media (max-width: 40rem) {
-}
-
 /* Each segment carries its stage name, so the whole lifecycle and the current position read at a glance. */
 
 /* Finished stages stay clearly filled, a step quieter than the current one, so progress reads at a glance. */
@@ -1778,21 +722,10 @@ span.rep-price-status.stale,
 /* The current stage is named in full above the bar, so the per-segment names are supplementary context at caption-eyebrow size. */
 
 /* Below full desktop width the segments are too narrow for their names; the heading above names the current stage, and the names remain for assistive technology and as hover titles. */
-@media (max-width: 80rem) {
-}
 
 /* The open tab's row names where its work is instead of offering a control that would do nothing. */
 
-@media (max-width: 40rem) {
-	/* On phones a row keeps its control beside the label, which wraps instead; a status such as "Shown below" drops the button-sized padding and height. */
-	/* On phones the two leading figures share a row and the stage takes the full width beneath, so the header stays short. */
-}
-
 /* First-run role guide on the pool directory: one line of role guides above the list, wrapping on narrow screens. */
-
-@media (max-width: 40rem) {
-	/* The title and Dismiss share the first row; the role guides stack beneath. */
-}
 
 /* Keep hover padding outside the text column. Balance the negative start margin so the copy wrapper reserves the full control width instead of needlessly abbreviating its address. Inline addresses have no hover padding to offset. */
 :is(.route-view-flow, .modal-panel) :is(.address-value, .identifier-value).copyable:not(.transaction-object-context *, .global-transaction-detail-text *) {
@@ -1822,13 +755,6 @@ span.rep-price-status.stale,
 /* A label and its value on one baseline: the wallet REP balance beside the deposit, and the REP/ETH price behind the directory's verdicts. */
 
 /* Directly under the vault card, whose bottom rule already divides them, the form and the preview beside it drop their own top rule. */
-
-@media (max-width: 64rem) {
-	/* Stacked under the form, the preview keeps the rule that separates it. */
-}
-
-@media (max-width: 40rem) {
-}
 
 /* The input's basis is the whole row, so a shrinking add-target button would wrap its reserved pending label and stand taller than the input; stretched, it shares the input's edges like the Max buttons. */
 
@@ -1874,123 +800,14 @@ span.rep-price-status.stale,
 	overflow-wrap: anywhere;
 }
 
-.security-pool-questions-table {
-	min-width: 0;
-	max-width: 100%;
-	overflow-x: auto;
-}
-
-.security-pool-questions-table table {
-	width: 100%;
-}
-
-.registered-security-pool-row {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-2) var(--space-4);
-	min-width: 0;
-}
-
-.registered-security-pool-action {
-	margin-inline-start: auto;
-}
-
-.registered-security-pool-action-labels {
-	display: inline-grid;
-}
-
-.registered-security-pool-action-labels > span {
-	grid-area: 1 / 1;
-}
-
-.registered-security-pool-action-labels > [aria-hidden="true"] {
-	visibility: hidden;
-}
-
-.security-pool-questions-table td,
-.security-pool-questions-table td button,
-.security-pool-questions-table td a {
-	white-space: normal;
-	overflow-wrap: anywhere;
-}
-
 /* Question titles wrap between words, breaking a single overlong token only when it would overflow. */
-.security-pool-questions-table td:first-child button {
-	overflow-wrap: break-word;
-}
-
-.security-pool-questions-table .security-pool-questions-address {
-	font-family: var(--font-family-mono);
-	white-space: nowrap;
-}
 
 /* The address measures the room it has (AddressText) and shows the longest form that fits. Desktop width reserves the
  * full address (42 monospace characters), so a long question title wraps instead of shortening it. Below that the
  * address is capped at its standard short form, so it does not take column width from the title. */
-.security-pool-questions-table .security-pool-questions-address {
-	display: inline-block;
-	min-width: 42ch;
-}
-
-@media (max-width: 64rem) {
-	.security-pool-questions-table .security-pool-questions-address {
-		min-width: 0;
-		max-width: 16ch;
-	}
-}
 
 /* Phones stack each question: the title takes the full width and the security pool and outcome follow as labelled lines,
  * instead of three columns squeezing the title to a word per line. */
-@media (max-width: 40rem) {
-	.security-pool-questions-table thead {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip: rect(0 0 0 0);
-		white-space: nowrap;
-	}
-
-	.security-pool-questions-table table,
-	.security-pool-questions-table tbody,
-	.security-pool-questions-table tr,
-	.security-pool-questions-table td {
-		display: block;
-	}
-
-	.security-pool-questions-table tr {
-		display: grid;
-		gap: var(--space-2);
-		padding-block: var(--space-3);
-		border-top: 1px solid var(--divider-subtle);
-	}
-
-	.security-pool-questions-table td[data-label] {
-		display: flex;
-		justify-content: space-between;
-		gap: var(--space-3);
-	}
-
-	/* The address takes the space left beside its label and sits at the row's end, like the outcome below it. */
-	.security-pool-questions-table td[data-label] > .security-pool-questions-address {
-		min-width: 0;
-	}
-
-	.security-pool-questions-table .security-pool-questions-address .address-value-text {
-		justify-items: end;
-	}
-
-	/* The label is visual only: the cell's column header already names it for assistive technology, so the
-	 * generated text carries empty alternative text where the browser supports it. */
-	.security-pool-questions-table td[data-label]::before {
-		content: attr(data-label);
-		content: attr(data-label) / "";
-		flex-shrink: 0;
-		color: var(--text-secondary);
-		font-size: var(--font-caption);
-	}
-}
 
 .statoblast-header-controls {
 	display: flex;

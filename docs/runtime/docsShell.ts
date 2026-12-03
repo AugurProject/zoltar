@@ -4,21 +4,9 @@ import { appendLandingSectionIndexes, docsSectionPages, docsTopicGroups } from '
 	const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 	const isString = (value: unknown): value is string => typeof value === 'string'
 	const isSection = (value: unknown): value is StatoblastDocumentationSection => isRecord(value) && isString(value['id']) && isString(value['title'])
-	const isPage = (value: unknown): value is StatoblastDocumentationPage => isRecord(value) && isString(value['path']) && isString(value['section']) && isString(value['topic']) && isString(value['title']) && isString(value['summary'])
+	const isPage = (value: unknown): value is StatoblastDocumentationPage => isRecord(value) && isString(value['path']) && isString(value['section']) && isString(value['topic']) && isString(value['title']) && isString(value['summary']) && Array.isArray(value['keywords']) && value['keywords'].every(isString)
 	const isDocumentationData = (value: unknown): value is StatoblastDocumentationData => isRecord(value) && Array.isArray(value['sections']) && value['sections'].every(isSection) && Array.isArray(value['pages']) && value['pages'].every(isPage)
-	const isSearchEntry = (value: unknown): value is StatoblastDocumentationSearchEntry =>
-		isRecord(value) &&
-		isString(value['fragment']) &&
-		isString(value['heading']) &&
-		Array.isArray(value['keywords']) &&
-		value['keywords'].every(isString) &&
-		isString(value['path']) &&
-		isString(value['sectionTitle']) &&
-		isString(value['summary']) &&
-		isString(value['text']) &&
-		isString(value['title']) &&
-		isString(value['topic']) &&
-		typeof value['weight'] === 'number'
+	const isSearchEntry = (value: unknown): value is StatoblastDocumentationSearchEntry => isRecord(value) && isString(value['fragment']) && isString(value['heading']) && isString(value['path']) && isString(value['text'])
 	const isSearchIndex = (value: unknown): value is StatoblastDocumentationSearchEntry[] => Array.isArray(value) && value.every(isSearchEntry)
 
 	type ThemePreference = 'system' | 'light' | 'dark'
@@ -458,21 +446,22 @@ import { appendLandingSectionIndexes, docsSectionPages, docsTopicGroups } from '
 	}
 	// Tutorials and how-to guides answer task questions directly, so they lead when scores tie.
 	const searchSectionRank = ['tutorials', 'how-to', 'start-here', 'explanation', 'reference']
-	function sectionRankForTitle(sectionTitle: string): number {
-		const sectionId = data.sections.find(section => section.title === sectionTitle)?.id ?? ''
+	function sectionRank(sectionId: string): number {
 		const rank = searchSectionRank.indexOf(sectionId)
 		return rank < 0 ? searchSectionRank.length : rank
 	}
-	function searchTermScore(entry: StatoblastDocumentationSearchEntry, normalizedTitle: string, term: string): number {
+	function searchTermScore(entry: StatoblastDocumentationSearchEntry, normalizedTitle: string, keywords: readonly string[], summary: string, term: string): number {
 		if (normalizedTitle.startsWith(term)) return 8
 		if (normalizedTitle.includes(term)) return 5
 		const heading = normalized(entry.heading)
 		if (heading.startsWith(term)) return 6
 		if (heading.includes(term)) return 4
-		if (entry.keywords.some(keyword => normalized(keyword).includes(term))) return 3
-		if (normalized(entry.summary).includes(term)) return 2
+		if (keywords.some(keyword => normalized(keyword).includes(term))) return 3
+		if (normalized(summary).includes(term)) return 2
 		return 1
 	}
+	const pagesByPath = new Map(data.pages.map(page => [page.path, page]))
+	const sectionsById = new Map(data.sections.map(section => [section.id, section.title]))
 	function updateSearch(): void {
 		const query = normalized(searchInput.value)
 		searchResults.replaceChildren()
@@ -487,25 +476,29 @@ import { appendLandingSectionIndexes, docsSectionPages, docsTopicGroups } from '
 			return
 		}
 		const terms = searchTerms(query)
-		const matchesByPath = new Map<string, { entry: StatoblastDocumentationSearchEntry; score: number }>()
+		const matchesByPath = new Map<string, { entry: StatoblastDocumentationSearchEntry; page: StatoblastDocumentationPage; sectionTitle: string; score: number }>()
 		for (const entry of searchIndex) {
-			const title = normalized(entry.title)
-			const haystack = normalized(`${entry.title} ${entry.sectionTitle} ${entry.topic} ${entry.keywords.join(' ')} ${entry.summary} ${entry.heading} ${entry.text}`)
+			const page = pagesByPath.get(entry.path)
+			if (page === undefined) continue
+			const sectionTitle = sectionsById.get(page.section) ?? ''
+			const keywords = entry.fragment === '' ? page.keywords : []
+			const title = normalized(page.title)
+			const haystack = normalized(`${page.title} ${sectionTitle} ${page.topic} ${keywords.join(' ')} ${page.summary} ${entry.heading} ${entry.text}`)
 			if (!terms.every(term => haystack.includes(term))) continue
-			const score = terms.reduce((total, term) => total + searchTermScore(entry, title, term), entry.weight)
+			const score = terms.reduce((total, term) => total + searchTermScore(entry, title, keywords, page.summary, term), entry.fragment === '' ? 1 : 0)
 			const previous = matchesByPath.get(entry.path)
-			if (previous === undefined || score > previous.score) matchesByPath.set(entry.path, { entry, score })
+			if (previous === undefined || score > previous.score) matchesByPath.set(entry.path, { entry, page, sectionTitle, score })
 		}
 		const matches = Array.from(matchesByPath.values())
-			.sort((left, right) => right.score - left.score || sectionRankForTitle(left.entry.sectionTitle) - sectionRankForTitle(right.entry.sectionTitle) || left.entry.title.localeCompare(right.entry.title))
+			.sort((left, right) => right.score - left.score || sectionRank(left.page.section) - sectionRank(right.page.section) || left.page.title.localeCompare(right.page.title))
 			.slice(0, 20)
 		searchStatus.textContent = matches.length === 0 ? 'No matching documentation.' : `${matches.length} result${matches.length === 1 ? '' : 's'}`
-		for (const { entry } of matches) {
+		for (const { entry, page, sectionTitle } of matches) {
 			const item = element('li', '')
 			const link = element('a', '')
 			link.href = docsUrl(entry.path, entry.fragment)
-			const snippet = entry.heading.length > 0 ? `${entry.heading} — ${entry.summary}` : entry.summary
-			link.append(element('span', 'docs-search-result-meta', `${entry.sectionTitle} · ${entry.topic}`), element('strong', '', entry.title), element('span', 'docs-search-result-snippet', snippet))
+			const snippet = entry.heading.length > 0 ? `${entry.heading} — ${page.summary}` : page.summary
+			link.append(element('span', 'docs-search-result-meta', `${sectionTitle} · ${page.topic}`), element('strong', '', page.title), element('span', 'docs-search-result-snippet', snippet))
 			item.append(link)
 			searchResults.append(item)
 		}
