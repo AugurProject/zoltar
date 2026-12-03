@@ -171,10 +171,6 @@ contract SecurityPoolServices {
 		capital.creditDeferredTimedFees(amount);
 	}
 
-	function _burn(uint248 universeId, uint256 amount) private {
-		if (amount == 0) return;
-		pendingBurnCash[universeId] += amount;
-	}
 	/// @notice Pay only income already assigned to the calling capital ledger.
 	function withdrawCapitalCash() external nonReentrant {
 		uint256 amount = pendingCapitalCash[msg.sender];
@@ -193,8 +189,8 @@ contract SecurityPoolServices {
 		emit UnusedServiceCashBurned(universeId, amount);
 	}
 
+	/// @dev Both callers have already established a nonzero payout.
 	function _send(address recipient, uint256 amount) private {
-		if (amount == 0) return;
 		Collateral.send(ICollateralConfig(securityPool).collateralToken(), recipient, amount);
 	}
 }

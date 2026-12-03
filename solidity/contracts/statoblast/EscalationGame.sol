@@ -51,8 +51,7 @@ contract EscalationGame is EscalationGameSettlement {
 		require(acceptedAmountAttoRep != 0, 'Invalid deposit preview');
 	}
 
-	function recordDepositFromQuestionLedger(address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep, uint256 expectedCumulativeAttoRep) external returns (uint256 parentDepositIndex) {
-		require(msg.sender == address(questionLedger), 'Only pool');
+	function recordDepositFromQuestionLedger(address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep, uint256 expectedCumulativeAttoRep) external onlyQuestionLedger returns (uint256 parentDepositIndex) {
 		bytes memory returnData = _delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.recordDeposit, (depositor, outcome, amountAttoRep, expectedCumulativeAttoRep)));
 		parentDepositIndex = abi.decode(returnData, (uint256));
 	}

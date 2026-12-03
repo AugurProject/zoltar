@@ -26,6 +26,11 @@ abstract contract EscalationGameState is EscalationGameStorage, IEscalationGameE
 	event VaultEscrowUpdated(address indexed vault, uint256 disputeStakedRepByVaultAttoRep, uint256 totalDisputeStakedAttoRep);
 	event ForkContinuationResidualRepBurned(uint256 amountAttoRep);
 
+	modifier onlyQuestionLedger() {
+		require(msg.sender == address(questionLedger), 'Only pool');
+		_;
+	}
+
 	constructor(IQuestionLedger _questionLedger, ReputationToken _repToken, EscalationGameProofVerifier _proofVerifier) {
 		questionLedger = _questionLedger;
 		repToken = _repToken;
