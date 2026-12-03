@@ -440,7 +440,9 @@ contract SharedPoolPriceFeed {
 	/// Expired observations retire normally; fresh canonical prices may still serve
 	/// superseded candidates’ bounded operations. Fresh candidates retain
 	/// their original sponsor operations and cannot be killed by callback starvation
-	/// or by a third party settling them in a high-base-fee block.
+	/// or by a third party settling them in a high-base-fee block. This relies on a collateral
+	/// token without transfer callbacks: settling from a callback while a capital operation
+	/// runs makes every queued operation fail as attempted (security model A21).
 	function recoverReport(uint256 reportId) public {
 		ReportCandidate memory candidate = reports[reportId];
 		require(address(candidate.escrow) != address(0) && candidate.outcome == REPORT_PENDING, 'No report to recover');
@@ -457,8 +459,8 @@ contract SharedPoolPriceFeed {
 			return ('Security pool reporting window closed', 0, 0);
 		(, , , uint48 finalReportTimestamp, , , , , , , , , uint24 numReports, , , , , , , ) = openOracle.storedGame(reportId);
 		if (numReports == type(uint24).max) return ('Counter saturated', 0, 0);
-		if (numReports == 0 || !_isProfitableForExposure(amount1, aggregateExposureAttoEth()))
-			return (UNECONOMIC_REPORT_REASON, 0, 0);
+		// FLAG_TRACK_DISPUTES makes OpenOracle count the initial report, so a settled game has numReports >= 1.
+		if (!_isProfitableForExposure(amount1, aggregateExposureAttoEth())) return (UNECONOMIC_REPORT_REASON, 0, 0);
 		if (amount2 < minimumToken2ReportAttoRep()) return (REP_BUDGET_REASON, 0, 0);
 		priceTimestamp = uint256(finalReportTimestamp) + settlementTime;
 		if (priceTimestamp < lastSettlementTimestamp) return (OLD_REPORT_REASON, 0, 0);
