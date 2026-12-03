@@ -41,6 +41,8 @@ describe('canonical test discovery', () => {
 			.map(file => file.replace(/^\.\//, ''))
 		expect(preflightFiles.length).toBeGreaterThan(0)
 		expect(await discoverTestFiles()).toEqual(expect.arrayContaining(preflightFiles))
+		const preparedApplicationTests = await getWeightedTestFiles(undefined, 'application', true)
+		expect(preparedApplicationTests.filter(file => preflightFiles.includes(file.filePath))).toEqual([])
 	})
 
 	test('local and CI discovery include source, shared, and stateful tests exactly once', async () => {

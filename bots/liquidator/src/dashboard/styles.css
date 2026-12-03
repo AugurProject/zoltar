@@ -597,9 +597,6 @@ body[data-page="pools"] #network-badge::before {
 	display: grid;
 	gap: 1rem;
 }
-@media (max-width: 600px) {
-}
-
 /* Market editor: each list or group heading sits on one row with its add or remove action. */
 .panel-heading {
 	display: flex;

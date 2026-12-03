@@ -34,7 +34,7 @@ test.each([
 		reservedRep: 0n,
 		exposureKnown: true,
 		maxSettlementBaseFee: 10n,
-		staleAt: 1n + 480n + validityWindow,
+
 		game: decodeFunctionResult({ abi: openOracleAbi, functionName: 'storedGame', data: encodeAbiParameters(gameAbi.outputs, [1n, 1n, targetAddress, 1n, settledAt, ownerAddress, 0n, 480n, 0n, zeroAddress, 101n, targetAddress, 1n, 0n, 0n, 100n, targetAddress, 7_000_000n, 0n, 1n]) }),
 		helper: Object.assign([targetAddress, 0n, 0n] as const, { creator: targetAddress, blockTimestamp: 0n, blockNumber: 0n }),
 	}

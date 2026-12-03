@@ -104,17 +104,6 @@ export type ReadinessAction = {
 	title: string
 }
 
-export type TransactionStatusCardProps = {
-	actions?: ComponentChildren
-	badge: ComponentChildren
-	className?: string
-	detail?: ComponentChildren
-	metrics?: ComponentChildren
-	secondaryDetail?: ComponentChildren
-	surface?: 'card' | 'flat'
-	title: ComponentChildren
-}
-
 export type RouteHeaderProps = {
 	actions?: ComponentChildren
 	badge?: ComponentChildren

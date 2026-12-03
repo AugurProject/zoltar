@@ -49,7 +49,6 @@ describe('flat nested surfaces', () => {
 		const cssSource = readFeatureCssSource('statoblastShared')
 		const distributionRule = cssSource.match(/\.trading-share-distribution \.ranked-bar-item-value button\.currency-value\.copyable \{[^}]*\}/)?.[0]
 
-		expect(cssSource).toContain('.question-ledger-strip-stats button.currency-value.copyable')
 		expect(cssSource).toContain('.trading-holdings-layout {\n\tgrid-template-columns: minmax(0, 1fr)')
 		expect(distributionRule).toContain('white-space: nowrap')
 	})

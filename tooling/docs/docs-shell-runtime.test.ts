@@ -184,11 +184,12 @@ test('documentation search loads on demand, normalizes Unicode, and links to the
 		expect(document.querySelector('.docs-search-result-snippet')?.textContent).toBe('Why a contestable REP/ETH price guards solvency-sensitive operations, and where it stops.')
 		expect(document.querySelector('.docs-search-status')?.textContent).toMatch(/^\d+ results$/)
 
-		const searchData: unknown = Reflect.get(shell.window, 'statoblastDocsSearch')
-		if (!Array.isArray(searchData) || typeof searchData[0] !== 'object' || searchData[0] === null) throw new Error('Search fixture is missing')
-		const searchEntry = searchData.find(entry => typeof entry === 'object' && entry !== null && Reflect.get(entry, 'path') === 'explanation/open-oracle.html')
-		if (typeof searchEntry !== 'object' || searchEntry === null) throw new Error('Search fixture entry is missing')
-		const keywords: unknown = Reflect.get(searchEntry, 'keywords')
+		const manifest: unknown = Reflect.get(shell.window, 'statoblastDocs')
+		const pages: unknown = typeof manifest === 'object' && manifest !== null ? Reflect.get(manifest, 'pages') : undefined
+		if (!Array.isArray(pages)) throw new Error('Documentation manifest is missing')
+		const page = pages.find(entry => typeof entry === 'object' && entry !== null && Reflect.get(entry, 'path') === 'explanation/open-oracle.html')
+		if (typeof page !== 'object' || page === null) throw new Error('Search fixture page is missing')
+		const keywords: unknown = Reflect.get(page, 'keywords')
 		if (!Array.isArray(keywords)) throw new Error('Search fixture keywords are missing')
 		keywords.push('Diátaxis')
 		input.value = 'diataxis'
@@ -274,25 +275,15 @@ function searchResultTitles(): string[] {
 }
 
 // A fixture index keeps the ranking test independent of page titles and wording in the live corpus.
-const searchFixture = `window.statoblastDocsSearch = ${JSON.stringify([
-	{ fragment: '', heading: '', keywords: [], path: 'explanation/fixture-overview.html', sectionTitle: 'Explanations', summary: 'How the fixture protocol works.', text: 'How the fixture protocol keeps vaults solvent, and how liquidations restore coverage.', title: 'Fixture overview', topic: 'Fixture', weight: 1 },
-	{
-		fragment: '',
-		heading: '',
-		keywords: ['liquidation'],
-		path: 'how-to/fixture-liquidation.html',
-		sectionTitle: 'How-to guides',
-		summary: 'Liquidate an undercollateralized fixture vault.',
-		text: 'Liquidate a vault whose backing no longer covers its commitment.',
-		title: 'Fixture liquidation',
-		topic: 'Fixture',
-		weight: 1,
-	},
-	{ fragment: '', heading: '', keywords: [], path: 'reference/fixture-glossary.html', sectionTitle: 'Reference', summary: 'Fixture terms.', text: 'Reporting and escalation terms.', title: 'Fixture glossary', topic: 'Fixture', weight: 1 },
-])}`
+const searchFixturePages = [
+	{ path: 'explanation/fixture-overview.html', section: 'explanation', keywords: [], summary: 'How the fixture protocol works.', title: 'Fixture overview', topic: 'Fixture', text: 'How the fixture protocol keeps vaults solvent, and how liquidations restore coverage.' },
+	{ path: 'how-to/fixture-liquidation.html', section: 'how-to', keywords: ['liquidation'], summary: 'Liquidate an undercollateralized fixture vault.', title: 'Fixture liquidation', topic: 'Fixture', text: 'Liquidate a vault whose backing no longer covers its commitment.' },
+	{ path: 'reference/fixture-glossary.html', section: 'reference', keywords: [], summary: 'Fixture terms.', title: 'Fixture glossary', topic: 'Fixture', text: 'Reporting and escalation terms.' },
+]
+const searchFixture = `window.statoblastDocsSearch = ${JSON.stringify(searchFixturePages.map(({ path, text }) => ({ path, text, fragment: '', heading: '' })))}`
 
 test('documentation search ignores question filler words and matches other word forms', async () => {
-	const shell = await loadShell()
+	const shell = await loadShell(undefined, undefined, manifest => ({ ...manifest, pages: [...manifest.pages, ...searchFixturePages] }))
 	try {
 		await openLoadedSearch('how do I liquidate a vault', searchFixture)
 		expect(searchResultTitles()[0]).toBe('Fixture liquidation')
