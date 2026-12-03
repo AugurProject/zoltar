@@ -19,6 +19,36 @@ export type ConstantLookup = (declaration: number) => SolcNode | undefined
 
 export type IntegerRange = { minimum: bigint; maximum: bigint }
 
+/**
+ * A synthetic value standing for a declaration's zero default, which a constant lookup returns for state nothing ever
+ * assigns. Reads through it, such as a mapping entry or a struct field, are the default too.
+ */
+export function defaultValueNode(typeString: string | undefined): SolcNode {
+	if (typeString === 'bool') return { nodeType: 'Literal', src: '0:0:-1', kind: 'bool', value: 'false', defaultValue: true }
+	return { nodeType: 'Literal', src: '0:0:-1', kind: 'number', value: '0', defaultValue: true, typeDescriptions: { typeString: 'int_const 0', typeIdentifier: 't_rational_0_by_1' } }
+}
+
+/**
+ * Whether an index, struct-field, or array-length read starts from a variable whose value is its default, so the read
+ * returns the default as well. Other members, such as an address's `balance`, do not derive from the variable's value.
+ */
+function readsDefault(expression: SolcNode, constantValue: ConstantLookup): boolean {
+	let current: SolcNode | undefined = expression
+	let climbed = false
+	while (current?.nodeType === 'IndexAccess' || current?.nodeType === 'MemberAccess') {
+		if (current.nodeType === 'MemberAccess') {
+			const base = child(current, 'expression')
+			const baseType = base === undefined ? '' : (typeDescription(base, 'typeIdentifier') ?? '')
+			const member = text(current, 'memberName')
+			if (!baseType.startsWith('t_struct') && !(member === 'length' && /^t_(?:array|bytes)/.test(baseType))) return false
+			current = base
+		} else current = child(current, 'baseExpression')
+		climbed = true
+	}
+	const root = current?.nodeType === 'Identifier' ? integer(current, 'referencedDeclaration') : undefined
+	return climbed && root !== undefined && constantValue(root)?.['defaultValue'] === true
+}
+
 /** The value range of an integer type name such as `uint8` or `int256`. */
 export function integerRange(type: string | undefined): IntegerRange | undefined {
 	if (type === undefined) return undefined
@@ -83,6 +113,7 @@ export function constantInteger(expression: SolcNode | undefined, constantValue:
 	} else if (expression.nodeType === 'FunctionCall' && text(expression, 'kind') === 'typeConversion') {
 		value = constantInteger(childList(expression, 'arguments')[0], constantValue)
 	}
+	if (value === undefined && readsDefault(expression, constantValue)) value = 0n
 	const range = integerRange(typeDescription(expression, 'typeString'))
 	if (value === undefined || (range !== undefined && (value < range.minimum || value > range.maximum))) return undefined
 	return value
@@ -129,8 +160,10 @@ export function constantBoolean(expression: SolcNode | undefined, constantValue:
 	}
 	if (expression.nodeType === 'Identifier' || expression.nodeType === 'MemberAccess') {
 		const declaration = integer(expression, 'referencedDeclaration')
-		return declaration === undefined ? undefined : constantBoolean(constantValue(declaration), constantValue)
+		const value = declaration === undefined ? undefined : constantBoolean(constantValue(declaration), constantValue)
+		if (value !== undefined) return value
 	}
+	if ((expression.nodeType === 'IndexAccess' || expression.nodeType === 'MemberAccess') && typeDescription(expression, 'typeString') === 'bool' && readsDefault(expression, constantValue)) return false
 	if (expression.nodeType !== 'BinaryOperation') return undefined
 	const operator = text(expression, 'operator')
 	const leftNode = child(expression, 'leftExpression')

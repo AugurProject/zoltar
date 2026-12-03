@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { findUnreachableCode, type ScanOptions } from './find-unreachable-solidity.mts'
 import { analyzeSolidity } from './unreachable-ast.mts'
-import { createNameSearch, lineCoverageFromLcov } from './unreachable-evidence.mts'
+import { branchCoverageFromLcov, createNameSearch, createReadSearch, lineCoverageFromLcov } from './unreachable-evidence.mts'
 
 const { loadMainCompiler } = await import('../../solidity/ts/compile.ts')
 const compiler = loadMainCompiler()
@@ -119,7 +119,10 @@ test('calls resolve to the exact overload and override', () => {
 			'x = true; }',
 			'}',
 		),
-	).toEqual([['after-terminator', 10]])
+	).toEqual([
+		['ignored-return-value', 6],
+		['after-terminator', 10],
+	])
 })
 
 test('a parameter that shares a reverting helper name is not treated as reverting', () => {
@@ -264,6 +267,9 @@ test('unused internal and private state variables and file constants are reporte
 		['unused-variable', 2],
 		['unused-variable', 4],
 		['unused-variable', 5],
+		// Nothing assigns these, so every read returns zero.
+		['never-assigned-variable', 6],
+		['never-assigned-variable', 7],
 	])
 })
 
@@ -681,7 +687,7 @@ test('modifiers that never reach the placeholder are reported with the functions
 
 test('never-deployed contracts and unconsumed events need off-chain evidence', () => {
 	const files = { 'Example.sol': ['contract Created {}', 'contract Factory { event Made(address made); event Read(address made); function make() external { emit Made(address(new Created())); emit Read(address(this)); } }', 'contract Orphan {}'].join('\n') }
-	expect(scan(files, undefined, { offChain: { isDeployedByName: name => name === 'Factory', isConsumedByName: name => name === 'Read' } })).toEqual([
+	expect(scan(files, undefined, { offChain: { isDeployedByName: name => name === 'Factory', isConsumedByName: name => name === 'Read', testReadsOf: () => [] } })).toEqual([
 		['unconsumed-event', 2],
 		['undeployed-contract', 3],
 	])
@@ -731,4 +737,145 @@ test('dead stores account for break, continue, nested blocks, and in-place fille
 			'}',
 		),
 	).toEqual([['dead-store', 9]])
+})
+
+test('state only ever set to its default is reported, and its reads fold to the default', () => {
+	expect(single('contract Example {', 'mapping(uint256 => uint256) public pending;', 'event Burned(uint256 amount);', 'function flush(uint256 id) external { uint256 amount = pending[id]; pending[id] = 0;', 'if (amount == 0) return;', 'emit Burned(amount); }', '}')).toEqual([
+		['never-assigned-variable', 2],
+		['after-terminator', 6],
+	])
+})
+
+test('any write that may store a value other than the default keeps state assignable', () => {
+	expect(
+		single(
+			'interface IFeed { function read() external view returns (uint256); }',
+			'contract Example {',
+			'mapping(uint256 => uint256) public added;',
+			'uint256[] public pushed;',
+			'IFeed public immutable feed;',
+			'uint256 public delegated;',
+			'constructor(IFeed source) { feed = source; }',
+			'function add(uint256 id) external { added[id] += 1; pushed.push(feed.read()); }',
+			'function write() external { assembly { sstore(delegated.slot, 1) } }',
+			'}',
+		),
+	).toEqual([])
+})
+
+test('struct fields only ever set to their default are reported; fields set once to a constant are flags', () => {
+	expect(
+		single(
+			'contract Example {',
+			'struct Entry { uint256 amount; bool settled; bool locked; }',
+			'mapping(uint256 => Entry) private entries;',
+			'function open(uint256 id, uint256 amount) external { entries[id] = Entry({ amount: amount, settled: false, locked: false }); }',
+			'function lock(uint256 id) external { entries[id].locked = true; }',
+			'function read(uint256 id) external view returns (uint256, bool, bool) { Entry storage entry = entries[id]; return (entry.amount, entry.settled, entry.locked); }',
+			'}',
+		),
+	).toEqual([['constant-struct-field', 2]])
+})
+
+test('locals that keep a constant initializer decide conditions', () => {
+	expect(single('contract Example {', 'uint256 public stored;', 'function a(uint256 value) external { uint256 fee = 0;', 'if (fee > 0) {', 'stored = value; } }', '}')).toEqual([['constant-condition', 4]])
+})
+
+test('functions only a fixed contract may call are reported when no Solidity calls them', () => {
+	const source = [
+		'contract Pool { Services public immutable services; constructor() { services = new Services(address(this)); } function go() external { services.used(); } }',
+		'contract Services {',
+		'address public immutable pool; address public owner; uint256 public count;',
+		'constructor(address authority) { pool = authority; owner = msg.sender; }',
+		'modifier onlyPool() { require(msg.sender == pool, "pool"); _; }',
+		'function used() external { require(msg.sender == pool, "pool"); count += 1; }',
+		'function unused() external { require(msg.sender == pool, "pool"); count += 1; }',
+		'function viaModifier() external onlyPool { count += 1; }',
+		'function viaRevert() external { if (msg.sender != pool) revert("pool"); count += 1; }',
+		'function byOwner() external { require(msg.sender == owner, "owner"); count += 1; }',
+		'function byArgument(address who) external { require(msg.sender == who, "who"); count += 1; }',
+		'address public admin; function setAdmin(address next) external { require(msg.sender == pool, "pool"); admin = next; }',
+		'function byAdmin() external { require(msg.sender == admin, "admin"); count += 1; }',
+		'function open() external { count += 1; }',
+		'}',
+	].join('\n')
+	expect(scan({ 'Example.sol': source })).toEqual([
+		['uncalled-restricted-function', 7],
+		['uncalled-restricted-function', 8],
+		['uncalled-restricted-function', 9],
+		// An admin set through a setter may be an account, but the setter itself is only open to the pool.
+		['uncalled-restricted-function', 12],
+	])
+})
+
+test('return values every caller ignores are reported, including unused tuple slots', () => {
+	expect(
+		single(
+			'contract Example {',
+			'uint256 public stored;',
+			'function bump() internal returns (uint256) { stored += 1; return stored; }',
+			'function pair() internal returns (uint256 first, uint256 second) { stored += 2; return (stored, 2); }',
+			'function used() internal returns (uint256) { stored += 3; return stored; }',
+			'function a() external { bump(); (uint256 x, ) = pair(); stored = x + used(); }',
+			'function b() external { bump(); }',
+			'}',
+		),
+	).toEqual([
+		['ignored-return-value', 3],
+		['ignored-return-value', 4],
+	])
+})
+
+test('if/else branches and conditional operands that are the same are reported', () => {
+	expect(single('contract Example {', 'uint256 public stored;', 'function a(bool flag) external { if (flag) { stored = 1; } else { stored = 1; } }', 'function b(bool flag) external { stored = flag ? 2 : 2; }', 'function c(bool flag) external { stored = flag ? 2 : 3; }', '}')).toEqual([
+		['identical-branches', 3],
+		['identical-branches', 4],
+	])
+})
+
+test('ranges every caller keeps an argument within decide conditions inside the callee', () => {
+	expect(
+		single(
+			'contract Example {',
+			'uint256 public stored;',
+			'function helper(uint256 value) private { if (value > 20) {',
+			'stored = value; } }',
+			'function a(uint256 v) external { require(v < 10, "big"); helper(v); }',
+			'function b() external { helper(5); }',
+			'function c(uint256 v) external { helper2(v); }',
+			'function helper2(uint256 value) private { if (value > 20) { stored = value; } }',
+			'}',
+		),
+	).toEqual([['redundant-condition', 3]])
+})
+
+test('conditions and checks the coverage report saw go only one way are reported', () => {
+	const body = ['contract Example {', 'uint256 public stored;', 'function a(uint256 x) external { if (x > 1) {', 'stored = 1; }', 'if (x > 150) return;', 'require(x < 100, "big");', 'stored = 2;', 'if (x != 7) {', 'stored = 3; }', 'if (x == 9) { stored = 4; } }', '}'].join('\n')
+	const source = `${header}${body}`
+	const range = (snippet: string) => ({ offset: source.indexOf(snippet), length: Buffer.byteLength(snippet) })
+	const branch = (snippet: string, jumped: number, fell: number) => {
+		const { offset, length } = range(snippet)
+		return `BRDA:1,${offset},${length * 2},${jumped}\nBRDA:1,${offset},${length * 2 + 1},${fell}`
+	}
+	const lines = Array.from({ length: 10 }, (_, index) => `DA:${index + headerLines + 1},4`).join('\n')
+	// `x > 1` always held (its body on its own line ran); `if (x > 150) return;` never held (the next line ran); the require
+	// never failed; `x != 7` went both ways; and `x == 9` went one way with its body on its own line, so which way is unknown.
+	const branches = [branch('x > 1', 0, 4), branch('if (x > 150) return;', 0, 4), branch('require(x < 100, "big")', 4, 0), branch('x != 7', 2, 2), branch('x == 9', 0, 4)]
+	const report = `SF:Example.sol\n${lines}\n${branches.join('\n')}\nend_of_record\n`
+	const options = { coverage: lineCoverageFromLcov(report, '/repo'), branches: branchCoverageFromLcov(report, '/repo') }
+	expect(scan({ 'Example.sol': body }, undefined, options)).toEqual([
+		['one-way-branch', 3],
+		['one-way-branch', 5],
+		['one-way-branch', 6],
+	])
+})
+
+test('TypeScript tests that read never-assigned public state are reported', () => {
+	const files = { 'Example.sol': ['contract Example {', 'uint256 public pending;', 'uint256 public assigned;', 'function set(uint256 v) external { assigned = v; }', '}'].join('\n') }
+	const testReadsOf = createReadSearch([{ file: 'a.test.ts', source: "read({ functionName: 'assigned' })\nexpect(read({ functionName: 'pending' })).toBe(0n)" }])
+	expect(testReadsOf('pending')).toEqual(['a.test.ts:2'])
+	expect(scan(files, undefined, { offChain: { isDeployedByName: () => true, isConsumedByName: () => true, testReadsOf } })).toEqual([
+		['never-assigned-variable', 2],
+		['constant-test-read', 2],
+	])
 })

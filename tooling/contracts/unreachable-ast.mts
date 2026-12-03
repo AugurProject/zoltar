@@ -24,6 +24,13 @@ export type UnreachableKind =
 	| 'undeployed-contract'
 	| 'unconsumed-event'
 	| 'never-executed'
+	| 'never-assigned-variable'
+	| 'constant-struct-field'
+	| 'uncalled-restricted-function'
+	| 'ignored-return-value'
+	| 'identical-branches'
+	| 'one-way-branch'
+	| 'constant-test-read'
 
 export type UnreachableFinding = {
 	file: string
@@ -96,6 +103,12 @@ export function walk(node: SolcNode, visit: (node: SolcNode) => boolean): void {
 	forEachChild(node, inner => walk(inner, visit))
 }
 
+/** Depth-first traversal that also passes each node's parent. */
+export function walkWithParents(node: SolcNode, visit: (node: SolcNode, parent: SolcNode | undefined) => void, parent?: SolcNode): void {
+	visit(node, parent)
+	forEachChild(node, inner => walkWithParents(inner, visit, node))
+}
+
 /** solc numbers built-ins such as `revert` and `require` downward from 2^32 - 1, far above any source declaration. */
 const firstBuiltinId = 2 ** 31
 
@@ -153,6 +166,19 @@ export function createLocator(sources: readonly AnalyzedSource[]): (node: SolcNo
 		}
 		const lineStart = entry.lineStarts[low] ?? 0
 		return { file: entry.file, line: low + 1, column: entry.bytes.subarray(lineStart, start).toString('utf8').length + 1 }
+	}
+}
+
+/** The source text a node spans, for messages. */
+export function createSourceText(sources: readonly AnalyzedSource[]): (node: SolcNode) => string {
+	const byIndex = new Map<number, Buffer>()
+	for (const { source, ast } of sources) byIndex.set(Number.parseInt(ast.src.split(':')[2] ?? '', 10), Buffer.from(source, 'utf8'))
+	return node => {
+		const [startText, lengthText, indexText] = node.src.split(':')
+		const bytes = byIndex.get(Number.parseInt(indexText ?? '', 10))
+		const start = Number.parseInt(startText ?? '', 10)
+		const length = Number.parseInt(lengthText ?? '', 10)
+		return bytes === undefined || Number.isNaN(start) || Number.isNaN(length) ? '' : bytes.subarray(start, start + length).toString('utf8')
 	}
 }
 

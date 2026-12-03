@@ -62,13 +62,20 @@ export function reportTautologicalComparison(node: SolcNode, report: Report, con
  * A condition known to hold or fail at a point: `holds` is the truth of the expression with leading `!` removed. A range
  * fact also bounds one integer local, as `x < 10` does.
  */
-type Fact = { key: string; holds: boolean; line: number; variables: ReadonlySet<number>; range?: { variable: number; name: string; bounds: IntegerRange } }
+type Fact = { key: string; holds: boolean; line: number; variables: ReadonlySet<number>; range?: { variable: number; name: string; bounds: IntegerRange }; fromCallers?: true }
+
+/** The values each argument of a call can hold where it is made, or nothing when unknown or not an integer. */
+export type ArgumentRanges = readonly (IntegerRange | undefined)[]
 
 export type ConditionContext = {
 	analyzer: Analyzer
 	report: Report
 	/** Every variable declaration by id, to tell value-typed locals from state and storage references. */
 	variables: ReadonlyMap<number, SolcNode>
+	/** Ranges every caller keeps a parameter within, which hold throughout the function. */
+	parameterRanges?: ReadonlyMap<number, IntegerRange>
+	/** Receives each call with the ranges its arguments hold at the call. */
+	recordCall?: (call: SolcNode, ranges: ArgumentRanges) => void
 }
 
 /** Strips parentheses and `!`, returning the remaining expression's key and whether the original asserts it true. */
@@ -261,8 +268,9 @@ function checkRange(condition: SolcNode, known: readonly Fact[], context: Condit
 	}
 	const outcome = comparisonOutcome(bounds, comparison.operator, comparison.constant)
 	if (outcome === undefined) return
-	const lines = [...new Set(limits.map(fact => fact.line))].join(', ')
-	context.report(condition, 'redundant-condition', `condition is always ${outcome} here: line ${lines} limits ${comparison.name} to [${bounds.minimum}, ${bounds.maximum}]`)
+	const lines = [...new Set(limits.filter(fact => fact.fromCallers === undefined).map(fact => fact.line))]
+	const origins = [...(lines.length === 0 ? [] : [`line ${lines.join(', ')}`]), ...(limits.some(fact => fact.fromCallers) ? ['every caller'] : [])]
+	context.report(condition, 'redundant-condition', `condition is always ${outcome} here: ${origins.join(' and ')} limit${origins.length === 1 ? 's' : ''} ${comparison.name} to [${bounds.minimum}, ${bounds.maximum}]`)
 }
 
 function checkCondition(condition: SolcNode | undefined, known: readonly Fact[], context: ConditionContext): void {
@@ -290,8 +298,38 @@ function present(fact: Fact | undefined): Fact[] {
 	return fact === undefined ? [] : [fact]
 }
 
+/** The values an argument holds at a call: a constant, or an integer local narrowed by known range facts. */
+function argumentRange(argument: SolcNode, facts: readonly Fact[], context: ConditionContext): IntegerRange | undefined {
+	const constant = constantInteger(argument, context.analyzer.constantValue)
+	if (constant !== undefined) return { minimum: constant, maximum: constant }
+	let bounds = integerRange(typeDescription(argument, 'typeString'))
+	const id = argument.nodeType === 'Identifier' ? integer(argument, 'referencedDeclaration') : undefined
+	if (bounds === undefined || id === undefined) return bounds
+	for (const fact of facts) {
+		const limit = fact.range?.variable === id ? fact.range.bounds : undefined
+		if (limit !== undefined) bounds = { minimum: limit.minimum > bounds.minimum ? limit.minimum : bounds.minimum, maximum: limit.maximum < bounds.maximum ? limit.maximum : bounds.maximum }
+	}
+	return bounds
+}
+
+/** Passes the calls an expression or simple statement makes, with their argument ranges, to the recorder. Nested blocks are processed on their own. */
+function recordCalls(node: SolcNode | undefined, facts: readonly Fact[], context: ConditionContext): void {
+	const record = context.recordCall
+	if (node === undefined || record === undefined) return
+	walk(node, inner => {
+		if (inner.nodeType === 'Block' || inner.nodeType === 'UncheckedBlock') return false
+		if (inner.nodeType === 'FunctionCall' && text(inner, 'kind') === 'functionCall')
+			record(
+				inner,
+				childList(inner, 'arguments').map(argument => argumentRange(argument, facts, context)),
+			)
+		return true
+	})
+}
+
 function processIf(statement: SolcNode, facts: readonly Fact[], chain: readonly Fact[], context: ConditionContext): Fact[] {
 	const condition = child(statement, 'condition')
+	recordCalls(condition, facts, context)
 	const trueBody = child(statement, 'trueBody')
 	const falseBody = child(statement, 'falseBody')
 	checkCondition(condition, [...facts, ...chain], context)
@@ -311,8 +349,11 @@ function processIf(statement: SolcNode, facts: readonly Fact[], chain: readonly 
 
 function processLoop(statement: SolcNode, facts: readonly Fact[], context: ConditionContext): Fact[] {
 	// Facts about variables the loop assigns do not survive from one iteration to the next.
+	recordCalls(child(statement, 'initializationExpression'), facts, context)
 	const stable = invalidate(facts, statement)
 	const condition = child(statement, 'condition')
+	recordCalls(condition, stable, context)
+	recordCalls(child(statement, 'loopExpression'), stable, context)
 	if (statement.nodeType !== 'DoWhileStatement') checkCondition(condition, stable, context)
 	const entry = statement.nodeType === 'DoWhileStatement' ? stable : [...stable, ...factsFor(condition, true, context)]
 	const body = child(statement, 'body')
@@ -332,6 +373,7 @@ function processStatement(statement: SolcNode, facts: readonly Fact[], chain: re
 		case 'DoWhileStatement':
 			return processLoop(statement, facts, context)
 		case 'TryStatement': {
+			recordCalls(child(statement, 'externalCall'), facts, context)
 			const afterCall = invalidate(facts, child(statement, 'externalCall'))
 			for (const clause of childList(statement, 'clauses')) {
 				const block = child(clause, 'block')
@@ -343,10 +385,12 @@ function processStatement(statement: SolcNode, facts: readonly Fact[], chain: re
 			const expression = child(statement, 'expression')
 			const builtin = expression?.nodeType === 'FunctionCall' ? builtinName(child(expression, 'expression')) : undefined
 			const condition = builtin === 'require' || builtin === 'assert' ? childList(expression ?? statement, 'arguments')[0] : undefined
+			recordCalls(statement, facts, context)
 			checkCondition(condition, facts, context)
 			return [...invalidate(facts, statement), ...factsFor(condition, true, context)]
 		}
 		default:
+			recordCalls(statement, facts, context)
 			return invalidate(facts, statement)
 	}
 }
@@ -357,6 +401,24 @@ function processStatement(statement: SolcNode, facts: readonly Fact[], chain: re
  * locals and constants and end at any assignment to those locals; comparisons of an integer local with a constant also
  * bound its range, so `require(x < 10); if (x > 20)` is reported. Else-if chains also compare conditions that read storage.
  */
-export function reportRedundantConditions(body: SolcNode, context: ConditionContext): void {
-	processStatement(body, [], [], context)
+export function reportRedundantConditions(definition: SolcNode, context: ConditionContext): void {
+	const body = child(definition, 'body')
+	if (body === undefined) return
+	const seeded: Fact[] = []
+	for (const parameter of childList(child(definition, 'parameters') ?? definition, 'parameters')) {
+		const id = integer(parameter, 'id')
+		const bounds = id === undefined ? undefined : context.parameterRanges?.get(id)
+		if (id !== undefined && bounds !== undefined) seeded.push({ key: `callers:${id}`, holds: true, line: 0, variables: new Set([id]), range: { variable: id, name: text(parameter, 'name') ?? '', bounds }, fromCallers: true })
+	}
+	processStatement(body, seeded, [], context)
+}
+
+/** Reports `if`/`else` branches and conditional-expression operands that do the same thing, so the condition decides nothing. */
+export function reportIdenticalBranches(node: SolcNode, report: Report): void {
+	const statement = node.nodeType === 'IfStatement'
+	if (!statement && node.nodeType !== 'Conditional') return
+	const first = child(node, statement ? 'trueBody' : 'trueExpression')
+	const second = child(node, statement ? 'falseBody' : 'falseExpression')
+	const what = statement ? 'if and else branches' : 'both operands of this conditional expression'
+	if (first !== undefined && second !== undefined && expressionKey(first) === expressionKey(second)) report(node, 'identical-branches', `${what} are identical, so the condition decides nothing`)
 }

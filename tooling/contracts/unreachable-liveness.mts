@@ -30,7 +30,8 @@ const declarationKinds = new Map<string, DeclarationKind>([
 /** A canonical signature such as `'Transfer(address,uint256)'`, as hashed for raw `log` topics. */
 const canonicalSignaturePattern = /^[A-Za-z_$][A-Za-z0-9_$]*\([A-Za-z0-9_$,()[\]]*\)$/
 
-function signatureSelector(signature: string): string | undefined {
+/** The keccak-256 hex digest of a canonical signature, without `0x`; a function selector is its first 8 digits. */
+export function signatureSelector(signature: string): string | undefined {
 	return canonicalSignaturePattern.test(signature) ? bytesToHex(keccak_256(new TextEncoder().encode(signature))) : undefined
 }
 

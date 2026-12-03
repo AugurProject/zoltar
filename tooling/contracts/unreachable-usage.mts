@@ -73,7 +73,7 @@ function addParameterTypes(target: Set<number>, list: SolcNode | undefined): voi
  * events, errors, `abi.*` calls, external call results, integer conversions, `type(E).min/max`, and assembly access. Every field of such a
  * struct is observable, and such an enum can hold values its source never names.
  */
-function collectOpaqueTypes({ sources, declarations, variables }: UsageContext): Set<number> {
+export function collectOpaqueTypes({ sources, declarations, variables }: Pick<UsageContext, 'sources' | 'declarations' | 'variables'>): Set<number> {
 	const opaque = new Set<number>()
 	for (const { ast } of sources) {
 		walk(ast, node => {

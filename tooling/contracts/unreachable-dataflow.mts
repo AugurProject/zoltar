@@ -1,6 +1,7 @@
 import { isPlainRecord } from '@zoltar/core-shared/validation/guards'
 import { type AnalyzedSource, child, childList, integer, type Report, type SolcNode, text, typeDescription, walk } from './unreachable-ast.mts'
-import { type Analyzer, type ConstantLookup, constantBoolean, constantInteger, statementCompletions } from './unreachable-control-flow.mts'
+import type { ArgumentRanges } from './unreachable-conditions.mts'
+import { type Analyzer, type ConstantLookup, constantBoolean, constantInteger, type IntegerRange, integerRange, statementCompletions } from './unreachable-control-flow.mts'
 import type { Declaration } from './unreachable-liveness.mts'
 
 function assemblyReferences(node: SolcNode): number[] {
@@ -265,11 +266,11 @@ function constantRendering(expression: SolcNode, constantValue: ConstantLookup):
 }
 
 /**
- * Finds parameters of internal functions that every call site passes the same constant for: the function is never
- * referenced except by direct, unbound calls with positional arguments, is not virtual or overridden, and never
- * assigns the parameter. Inside such a function the parameter is a constant, so branches on it can be dead.
+ * Internal functions whose every caller is known, with their call sites: the function is never referenced except by
+ * direct, unbound calls with one positional argument per parameter, and is not virtual, an override, or overridden.
+ * Inside such a function a parameter it never assigns holds only what those calls pass.
  */
-export function findConstantParameters(sources: readonly AnalyzedSource[], declarations: ReadonlyMap<number, Declaration>, implementations: ReadonlyMap<number, readonly number[]>, constantValue: ConstantLookup): Map<number, SolcNode> {
+export function directCallSites(sources: readonly AnalyzedSource[], declarations: ReadonlyMap<number, Declaration>, implementations: ReadonlyMap<number, readonly number[]>): Map<number, SolcNode[]> {
 	const callSites = new Map<number, SolcNode[]>()
 	const references = new Map<number, number>()
 	for (const { ast } of sources) {
@@ -283,35 +284,80 @@ export function findConstantParameters(sources: readonly AnalyzedSource[], decla
 			return true
 		})
 	}
+	const eligible = new Map<number, SolcNode[]>()
+	for (const declaration of declarations.values()) {
+		const { node, id } = declaration
+		const visibility = text(node, 'visibility')
+		const sites = callSites.get(id) ?? []
+		// Calls through a virtual base resolve to the base but run an override, so overrides have unseen callers.
+		if (declaration.kind !== 'function' || child(node, 'body') === undefined || (visibility !== 'internal' && visibility !== 'private') || node['virtual'] === true || integerListLength(node, 'baseFunctions') > 0) continue
+		if ((implementations.get(id)?.length ?? 0) > 1 || sites.length === 0 || references.get(id) !== sites.length) continue
+		const parameters = childList(child(node, 'parameters') ?? node, 'parameters')
+		// A call through `using ... for` binds the receiver as the first argument, so it passes one argument fewer.
+		if (sites.some(site => childList(site, 'arguments').length !== parameters.length)) continue
+		eligible.set(id, sites)
+	}
+	return eligible
+}
+
+/** Parameters of directly called functions that the function never assigns, with their positions. */
+function unassignedParameters(declarations: ReadonlyMap<number, Declaration>, sites: ReadonlyMap<number, readonly SolcNode[]>): { id: number; parameter: SolcNode; index: number; sites: readonly SolcNode[] }[] {
+	const found: { id: number; parameter: SolcNode; index: number; sites: readonly SolcNode[] }[] = []
+	for (const [functionId, calls] of sites) {
+		const node = declarations.get(functionId)?.node
+		const body = node === undefined ? undefined : child(node, 'body')
+		if (node === undefined || body === undefined) continue
+		const assigned = writesIn(body)
+		for (const [index, parameter] of childList(child(node, 'parameters') ?? node, 'parameters').entries()) {
+			const id = integer(parameter, 'id')
+			if (id !== undefined && !assigned.has(id)) found.push({ id, parameter, index, sites: calls })
+		}
+	}
+	return found
+}
+
+/** Finds parameters every call site passes the same constant for, so branches on them inside the function can be dead. */
+export function findConstantParameters(declarations: ReadonlyMap<number, Declaration>, sites: ReadonlyMap<number, readonly SolcNode[]>, constantValue: ConstantLookup): Map<number, SolcNode> {
 	const parameterConstants = new Map<number, SolcNode>()
 	const lookup: ConstantLookup = id => parameterConstants.get(id) ?? constantValue(id)
+	const candidates = unassignedParameters(declarations, sites)
 	for (let pass = 0, changed = true; changed && pass < 5; pass += 1) {
 		changed = false
-		for (const declaration of declarations.values()) {
-			const { node, id } = declaration
-			const visibility = text(node, 'visibility')
-			const body = child(node, 'body')
-			const sites = callSites.get(id) ?? []
-			// Calls through a virtual base resolve to the base but run an override, so overrides have unseen callers.
-			if (declaration.kind !== 'function' || body === undefined || (visibility !== 'internal' && visibility !== 'private') || node['virtual'] === true || integerListLength(node, 'baseFunctions') > 0) continue
-			if ((implementations.get(id)?.length ?? 0) > 1 || sites.length === 0 || references.get(id) !== sites.length) continue
-			const parameters = childList(child(node, 'parameters') ?? node, 'parameters')
-			// A call through `using ... for` binds the receiver as the first argument, so it passes one argument fewer.
-			if (sites.some(site => childList(site, 'arguments').length !== parameters.length)) continue
-			const assigned = writesIn(body)
-			for (const [index, parameter] of parameters.entries()) {
-				const parameterId = integer(parameter, 'id')
-				if (parameterId === undefined || parameterConstants.has(parameterId) || assigned.has(parameterId)) continue
-				const values = sites.map(site => {
-					const argument = childList(site, 'arguments')[index]
-					return argument === undefined ? undefined : constantRendering(argument, lookup)
-				})
-				const first = childList(sites[0] ?? node, 'arguments')[index]
-				if (first === undefined || values.some(value => value === undefined || value !== values[0])) continue
-				parameterConstants.set(parameterId, first)
-				changed = true
-			}
+		for (const { id, index, sites: calls } of candidates) {
+			if (parameterConstants.has(id)) continue
+			const values = calls.map(site => {
+				const argument = childList(site, 'arguments')[index]
+				return argument === undefined ? undefined : constantRendering(argument, lookup)
+			})
+			const firstCall = calls[0]
+			const first = firstCall === undefined ? undefined : childList(firstCall, 'arguments')[index]
+			if (first === undefined || values.some(value => value === undefined || value !== values[0])) continue
+			parameterConstants.set(id, first)
+			changed = true
 		}
 	}
 	return parameterConstants
+}
+
+/**
+ * Finds the range every call site keeps a parameter within, from the argument ranges a condition pass recorded at each
+ * call. Only ranges narrower than the parameter's type are kept, and only when every call was recorded.
+ */
+export function findParameterRanges(declarations: ReadonlyMap<number, Declaration>, sites: ReadonlyMap<number, readonly SolcNode[]>, recorded: ReadonlyMap<SolcNode, ArgumentRanges>): Map<number, IntegerRange> {
+	const ranges = new Map<number, IntegerRange>()
+	for (const { id, parameter, index, sites: calls } of unassignedParameters(declarations, sites)) {
+		const type = integerRange(typeDescription(parameter, 'typeString'))
+		if (type === undefined) continue
+		let hull: IntegerRange | undefined
+		for (const call of calls) {
+			const range = recorded.get(call)?.[index]
+			if (range === undefined) {
+				hull = undefined
+				break
+			}
+			hull = hull === undefined ? range : { minimum: range.minimum < hull.minimum ? range.minimum : hull.minimum, maximum: range.maximum > hull.maximum ? range.maximum : hull.maximum }
+		}
+		if (hull !== undefined && (hull.minimum > type.minimum || hull.maximum < type.maximum)) ranges.set(id, hull)
+	}
+	return ranges
 }
