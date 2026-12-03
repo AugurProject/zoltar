@@ -89,11 +89,43 @@ def capitalResult (h : CreationHistory) (f : Frame) : Readout :=
     afterFunding ledger {s with localBurn := put s.localBurn ledger 0},
     ledgerFundingTrace (custody h) ledger s ++ [⟨ledger, burnAddress, s.localBurn ledger⟩]⟩
 
+-- Selected installed ledger, observed at completed call boundaries. A timed
+-- checkpoint can run while Services has posted the outer resolution credit
+-- and Capital has yet to record it. Keep the two words independent here.
+inductive TimedCredits : Nat → Nat → Nat → Nat → Prop where
+  | empty : TimedCredits a m a m
+  | credit : TimedCredits a m b n → b + x < 2^256 → n + x < 2^256 →
+      TimedCredits a m (b + x) (n + x)
+
+theorem timed_difference (credits : TimedCredits a m b n) : b + m = n + a := by
+  induction credits <;> omega
+
+inductive AssignmentHistory : Nat → Nat → Prop where
+  | constructed : AssignmentHistory 0 0
+  | timed : AssignmentHistory a m → TimedCredits a m b n → AssignmentHistory b n
+  | resolution : AssignmentHistory a m → a + x < 2^256 →
+      TimedCredits (a + x) m b n → n + x < 2^256 → AssignmentHistory b (n + x)
+  | withdrawal : AssignmentHistory a m → m ≠ 0 → a ≠ 0 → AssignmentHistory 0 0
+  | rollback : AssignmentHistory a m → AssignmentHistory a m
+
+theorem assignment_equal (history : AssignmentHistory a m) : a = m := by
+  induction history with
+  | constructed => rfl
+  | timed _ credits ih => have := timed_difference credits; omega
+  | resolution _ _ credits _ ih => have := timed_difference credits; omega
+  | withdrawal => rfl
+  | rollback _ ih => exact ih
+
+theorem nested_assignment : AssignmentHistory 9 9 := by
+  apply AssignmentHistory.resolution (x := 6) AssignmentHistory.constructed (by decide)
+  · exact TimedCredits.credit (x := 3) TimedCredits.empty (by decide) (by decide)
+  · decide
+
 theorem capital_flush_retry (atCall : PaymentAt h runtime modules f)
     (history : OpeningHistory h f.checkpoint f.words) (dispatch : f.invocation = .ledgerFlushBurn)
     (positive : (opening h f).queues.localBurn f.call.receiver.val ≠ 0)
-    (assigned : (opening h f).queues.localService f.call.receiver.val ≠ 0 →
-      (opening h f).queues.capital f.call.receiver.val ≠ 0)
+    (assignment : AssignmentHistory ((opening h f).queues.capital f.call.receiver.val)
+      ((opening h f).queues.localService f.call.receiver.val))
     (atRetry : RetryAt h retryRuntime modules f retryFrame)
     (sameCall : retryFrame.call = f.call) (sameSelector : retryFrame.invocation = f.invocation)
     (sameQueues : (opening {h with through := retryFrame.checkpoint} retryFrame).queues =
@@ -114,6 +146,10 @@ theorem capital_flush_retry (atCall : PaymentAt h runtime modules f)
     ∀ a, after a + outgoing a (capitalResult h f).trace =
       (opening {h with through := retryFrame.checkpoint} retryFrame).balances a +
         incoming a (capitalResult h f).trace := by
+  have assigned : (opening h f).queues.localService f.call.receiver.val ≠ 0 →
+      (opening h f).queues.capital f.call.receiver.val ≠ 0 := by
+    rw [assignment_equal assignment]
+    exact id
   have read : readPayment h f = some (capitalResult h f) := by
     simpa [positive, capitalResult] using ledger_burn_read atCall dispatch (fun _ => assigned)
   have fundingPositive : ∀ p ∈ ledgerFundingTrace (custody h) f.call.receiver.val
@@ -142,5 +178,8 @@ theorem capital_flush_retry (atCall : PaymentAt h runtime modules f)
 #print axioms installed_history
 #print axioms fresh_services_zero
 #print axioms public_services_flush
+#print axioms timed_difference
+#print axioms assignment_equal
+#print axioms nested_assignment
 #print axioms capital_flush_retry
 end Inv59Current

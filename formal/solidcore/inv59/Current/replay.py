@@ -22,7 +22,8 @@ HERE = Path(__file__).resolve().parent
 INV59 = HERE.parent
 INV58 = INV59.parent / 'inv58'
 SERVICES_REVISION = 'a6fa9329014c6c2711c3d94003eb91b9bfd31999'
-CURRENT = '7acfd24847a796624553b8336e36a6fd0e6eba8c'
+TRADING_REVISION = '7acfd24847a796624553b8336e36a6fd0e6eba8c'
+CURRENT = 'e70d2f1e866d99519be57d90fd6d5f44d357839a'
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(INV59))
 from replay import BASELINE, REPO, Source, nodes, require, run
@@ -32,7 +33,7 @@ SERVICE_PATH = f'contracts/statoblast/{SERVICES}.sol'
 CONTRACTS = 'solidity/contracts'
 COMPILER_PATHS = (CONTRACTS, 'solidity/ts/compile.ts', 'solidity/ts/contractProjects.ts',
                   'solidity/ts/nativeSolc.ts')
-AXIOM_REPORT_SHA256 = '656c46cd0dd0e87e1a601c6da79df729edab5cd65f59209eacd26c7c79371ec5'
+AXIOM_REPORT_SHA256 = 'c3dd7b8e80bd818c50457b011da38078fff3ee1faff988e94477df287b4ed441'
 
 
 def pin(path):
@@ -134,7 +135,7 @@ console.log(JSON.stringify(Object.fromEntries(createMainCompilerSources(await lo
     output = compile_projection(solc, sources, {'outputSelection': {'*': {'': ['ast']}, **signatures}})
     # The intervening trading changes must be outside every payment component's
     # compiler-resolved import closure.
-    changed = set(run('git', 'diff', '--name-only', SERVICES_REVISION, CURRENT,
+    changed = set(run('git', 'diff', '--name-only', SERVICES_REVISION, TRADING_REVISION,
                       '--', *COMPILER_PATHS).decode().splitlines())
     require(all(path.startswith('solidity/contracts/trading/') for path in changed),
             'Unexpected input change since Services revision')
@@ -149,6 +150,13 @@ console.log(JSON.stringify(Object.fromEntries(createMainCompilerSources(await lo
                        if node['nodeType'] == 'ImportDirective')
     require(all('solidity/' + path not in changed for path in reached),
             'Changed trading input in payment import closure')
+    game_changes = {f'{CONTRACTS}/statoblast/{name}.sol' for name in (
+        'EscalationGameCalculations', 'EscalationGameDepositDelegate',
+        'EscalationGameProofVerifier', 'EscalationGameStorage')}
+    game_changes.add(f'{CONTRACTS}/test/statoblast/EscalationGameForkThresholdHarness.sol')
+    require(set(run('git', 'diff', '--name-only', TRADING_REVISION, CURRENT, '--',
+                    *COMPILER_PATHS).decode().splitlines()) == game_changes,
+            'Unexpected input change since trading revision')
     return sources, output
 
 

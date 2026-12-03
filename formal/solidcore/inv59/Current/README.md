@@ -1,6 +1,6 @@
 # INV-59 payment correspondence at the Services cleanup
 
-Solidity baseline `7acfd24847a796624553b8336e36a6fd0e6eba8c`. The Services changes entered at `a6fa932901`. The replay checks that subsequent trading changes lie outside the compiler-resolved imports of the Statoblast contracts.
+Solidity baseline `e70d2f1e866d99519be57d90fd6d5f44d357839a`. The Services changes entered at `a6fa932901`. The replay checks that subsequent trading changes lie outside the compiler-resolved imports of the Statoblast contracts.
 
 Services has one writer to `pendingBurnCash`. Public `flushBurn(uint248)`
 clears its decoded key before testing the saved amount. The mapping has no
@@ -34,7 +34,21 @@ transfer trace for every decoded universe key, including any key that has
 never been touched. It needs no Capital registry entry at that key.
 
 `capital_flush_retry` applies to a positive scalar on an installed
-Capital ledger. It derives the ordered funding trace and the terminal
+Capital ledger. Its assignment history starts with the freshly installed ledger
+and the zero Services mapping entry for its address. Each timed credit adds
+the same argument at the two writer sites. For resolution fees, Services
+adds first. The intervening ledger checkpoint can post timed credits before
+Capital adds the outer fee. `timed_difference` preserves the difference
+between those independently read words during this interval. A withdrawal
+from the selected ledger clears its marker and its caller-keyed assignment
+before external delivery. Subsequent completed credits start from that
+cleared pair, and a reverted enclosing call restores the entry pair. Writes
+to other ledger keys frame the selected pair. At the observed retry input,
+`assignment_equal` supplies the positive assignment from the local marker.
+The trace projection must identify both words for the same installed ledger
+and cover all preceding writes at the payment checkpoint.
+
+The theorem derives the ordered funding trace and the terminal
 ledger-to-burn payment. If funding succeeds and that terminal leg fails,
 the modeled attempt has no result and commit restores the opening queues,
 balances and empty trace. An eligible retry at a fresh checkpoint with the
@@ -61,9 +75,10 @@ the projection. Chain history and runtime attestation are external inputs.
 
 The old runners inherit the historical compiler input pin and should be
 used at their documented baselines. This replay checks the full Services
-delta against the base proof and checks that the only other Solidity
-changes in the compared snapshots are the three EscalationGame files
-outside the modeled bodies. Imported Lean and binder sources are pinned
+delta against the base proof. It checks the original three EscalationGame
+changes through the Services revision, the subsequent trading changes, and
+the later edits to four EscalationGame sources and their threshold harness.
+Those game edits leave the Capital, Services and Settlement writers intact. Imported Lean and binder sources are pinned
 at the merge revision. The compiler input audit covers the Solidity inputs
 and their loader. A separate byte comparison checks the complete INV-59
 catalogue entry against the merge revision and accepts edits to other entries.
