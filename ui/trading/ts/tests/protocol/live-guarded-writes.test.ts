@@ -73,7 +73,7 @@ describe('live guarded transaction writes', () => {
 			if ((method === 'eth_call' || method === 'eth_sendTransaction') && Array.isArray(params)) {
 				const transaction = params[0]
 				if (typeof transaction !== 'object' || transaction === null || !('to' in transaction) || !('data' in transaction) || typeof transaction.to !== 'string' || typeof transaction.data !== 'string') throw new Error('Malformed transaction')
-				if (transaction.to.toLowerCase() === pair.toLowerCase()) return encodeAbiParameters([uint256, uint256], [2n, 1n])
+				if (transaction.to.toLowerCase() === pair.toLowerCase()) return encodeAbiParameters([uint256], [2n])
 				if (transaction.to.toLowerCase() !== shareToken.toLowerCase()) throw new Error('Unexpected transaction target')
 				const decoded = decodeFunctionData({ abi: shareTokenAbi, data: transaction.data as Hex })
 				if (decoded.functionName === 'balanceOf') return encodeAbiParameters([uint256], [longBalance])
@@ -114,7 +114,7 @@ describe('live guarded transaction writes', () => {
 				if (method !== 'eth_call' && method !== 'eth_sendTransaction') throw new Error(`Unexpected RPC method ${method}`)
 				const transaction = Array.isArray(params) ? params[0] : undefined
 				if (typeof transaction !== 'object' || transaction === null || !('to' in transaction) || !('data' in transaction) || typeof transaction.to !== 'string' || typeof transaction.data !== 'string') throw new Error('Malformed transaction')
-				if (transaction.to.toLowerCase() === pair.toLowerCase()) return encodeAbiParameters([uint256, uint256], [longSharesSwapped, 1n])
+				if (transaction.to.toLowerCase() === pair.toLowerCase()) return encodeAbiParameters([uint256], [longSharesSwapped])
 				if (transaction.to.toLowerCase() !== shareToken.toLowerCase()) throw new Error('Unexpected transaction target')
 				const decoded = decodeFunctionData({ abi: shareTokenAbi, data: transaction.data as Hex })
 				if (decoded.functionName === 'balanceOf') return encodeAbiParameters([uint256], [longBalance])
@@ -255,13 +255,13 @@ describe('live guarded transaction writes', () => {
 			if (method === 'eth_call') {
 				const transaction = Array.isArray(params) ? params[0] : undefined
 				const target = typeof transaction === 'object' && transaction !== null && 'to' in transaction && typeof transaction.to === 'string' ? transaction.to.toLowerCase() : ''
-				if (target === pair.toLowerCase()) return encodeAbiParameters([uint256, uint256], [2n, 1n])
+				if (target === pair.toLowerCase()) return encodeAbiParameters([uint256], [2n])
 				if (target === shareToken.toLowerCase()) {
 					const decoded = decodeFunctionData({ abi: shareTokenAbi, data: callData(params) })
 					return decoded.functionName === 'balanceOf' ? encodeAbiParameters([uint256], [13n]) : '0x'
 				}
 				const decoded = decodeFunctionData({ abi: routerAbi, data: callData(params) })
-				if (decoded.functionName === 'enterPosition') return encodeAbiParameters([{ type: 'tuple', components: [uint256, uint256, uint256, uint256, uint256, uint256, uint256] }], [[10n, 10n, 2n, 12n, 1n, 5_000n, 5_001n]])
+				if (decoded.functionName === 'enterPosition') return encodeAbiParameters([{ type: 'tuple', components: [uint256, uint256, uint256, uint256, uint256, uint256] }], [[10n, 10n, 2n, 12n, 5_000n, 5_001n]])
 				if (decoded.functionName === 'addLiquidityWithEth') return encodeAbiParameters([{ type: 'tuple', components: [address, uint256, uint256, uint256, uint256, uint256, uint256] }], [[pair, 10n, 5n, 5n, 5n, 5n, 10n]])
 				throw new Error(`Unexpected simulation ${decoded.functionName}`)
 			}

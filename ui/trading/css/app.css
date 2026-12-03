@@ -111,6 +111,9 @@
 	gap: var(--space-4);
 	min-width: 0;
 }
+.liquidity-controls button.primary {
+	font-weight: 600;
+}
 /* A disabled switcher option states its reason under the switcher, so touch users see it without a hover tooltip. */
 .operation-switcher {
 	display: grid;

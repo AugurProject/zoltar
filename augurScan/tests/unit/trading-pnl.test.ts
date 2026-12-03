@@ -8,8 +8,8 @@ const holdings = (invalidShares: bigint, yesShares: bigint, noShares: bigint, lp
 const bruteForceExit = (longShares: bigint, invalidShares: bigint, reserveIn: bigint, reserveOut: bigint, feeBps: bigint) => {
 	let best = 0n
 	for (let sets = 1n; sets < reserveOut && sets <= invalidShares && sets <= longShares; sets++) {
-		const net = (reserveIn * sets + (reserveOut - sets) - 1n) / (reserveOut - sets)
-		const input = (net * 10_000n + (10_000n - feeBps) - 1n) / (10_000n - feeBps)
+		const divisor = (reserveOut - sets) * (10_000n - feeBps)
+		const input = (reserveIn * sets * 10_000n + divisor - 1n) / divisor
 		if (sets + input <= longShares) best = sets
 	}
 	return best
@@ -31,8 +31,8 @@ describe('trading holdings valuation', () => {
 
 	test('redeems complete sets at the indexed exchange rate before exiting the directional remainder', () => {
 		const value = tradingHoldingsValue(holdings(10n, 16n, 4n), { reserves: { yes: 1_000n, no: 1_000n }, feeBps: 30n, lpTotalSupply: 0n, completeSetRate: rate })
-		// 4 complete sets, then 6 INVALID with 12 YES: the largest exit is 5 sets (5 + 7 YES swapped in).
-		expect(value).toEqual({ valueAttoEth: 18n, completeSetsRedeemed: 4n, insuredExitSets: 5n, unvalued: { invalidShares: 1n, yesShares: 0n, noShares: 0n, lpTokens: 0n } })
+		// 4 complete sets, then 6 INVALID with 12 YES: the largest exit is 5 sets (5 + 6 YES swapped in), leaving one YES.
+		expect(value).toEqual({ valueAttoEth: 18n, completeSetsRedeemed: 4n, insuredExitSets: 5n, unvalued: { invalidShares: 1n, yesShares: 1n, noShares: 0n, lpTokens: 0n } })
 	})
 
 	test('removes LP tokens pro rata and exits against the reduced reserves', () => {

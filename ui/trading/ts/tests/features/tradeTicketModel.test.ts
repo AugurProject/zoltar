@@ -5,7 +5,7 @@ import { quoteEnterPosition } from '@zoltar/trading-shared/trading/positions'
 import { formatTrimmedUnits } from '@zoltar/ui-core-shared/lib/formatters.js'
 import * as commonCopy from '@zoltar/ui-core-shared/copy/common.js'
 import { getDecimalSeparatorError } from '@zoltar/ui-core-shared/forms/decimal.js'
-import { authoritativeQuoteMoved, buyReturn, holdingAfterTrade, poolFeeAttoEth, ticketInputsAfterSelection, tradeTicketModel, type TicketInputs, type TradeTicketInputs } from '../../features/live/tradeTicketModel.js'
+import { authoritativeQuoteMoved, buyReturn, holdingAfterTrade, ticketInputsAfterSelection, tradeTicketModel, type TicketInputs, type TradeTicketInputs } from '../../features/live/tradeTicketModel.js'
 import { shareBalanceScope, type LiveBalances } from '../../protocol/live.js'
 import { DEFAULT_TRADE_SETTINGS } from '../../lib/tradeSettings.js'
 import { MINIMUM_SLIPPAGE_BPS, minimumAfterSlippage } from '../../protocol/tradeQuote.js'
@@ -125,7 +125,7 @@ describe('trade ticket estimate', () => {
 			}
 	})
 
-	test('reports the profit a buy makes if its outcome wins, the fee in ETH, and the holding after the trade', () => {
+	test('reports the profit a buy makes if its outcome wins, the nominal input-share fee, and the holding after the trade', () => {
 		const buy = ticketEstimateFor(market, 'entry', '1')
 		if (buy.kind !== 'entry') throw new Error('Expected a buy estimate')
 		const { payoutAttoEth, profitAttoEth, returnBps } = buyReturn(buy, market)
@@ -133,12 +133,14 @@ describe('trade ticket estimate', () => {
 		expect(payoutAttoEth).toBe(buy.quote.totalLongShares)
 		expect(profitAttoEth).toBe(buy.quote.totalLongShares - eth)
 		expect(returnBps).toBe((profitAttoEth * 10_000n) / eth)
-		// A buy pays the fee in the opposite outcome, priced at 50% before the trade.
-		expect(poolFeeAttoEth(buy, market)).toBe(buy.quote.feeAmount / 2n)
+		// A buy pays the nominal fee in the opposite outcome, retaining fractional precision.
+		expect(buy.quote.feeNumerator).toBe(buy.quote.completeSetShares * market.feeBps)
+		expect(buy.quote.feeDenominator).toBe(10_000n)
 		expect(holdingAfterTrade(buy, balances)).toBe(balances.yes + buy.quote.totalLongShares)
 		expect(holdingAfterTrade(buy, undefined)).toBeUndefined()
 		const sell = ticketEstimateFor(market, 'exit', '2', { ...balances, invalid: 10n * shares })
-		expect(poolFeeAttoEth(sell, market)).toBe(sell.quote.feeAmount / 2n)
+		if (sell.kind !== 'exit') throw new Error('Expected an exit estimate')
+		expect(sell.quote.feeNumerator).toBe(sell.quote.longSharesSwapped * market.feeBps)
 		expect(holdingAfterTrade(sell, balances)).toBe(balances.yes - sell.quote.totalLongShares)
 		// A sale above the holding leaves nothing to report.
 		expect(holdingAfterTrade(sell, { ...balances, yes: shares })).toBeUndefined()
@@ -438,4 +440,17 @@ test('public quote gating preserves input shortcuts while withholding the output
 	const pending = tradeTicketModel({ ...ready, market: { ...market, requiresMintQuote: true, mintQuoteError: 'Checking mint quote…' }, amount: '0.01' })
 	expect(pending.estimate).toBeUndefined()
 	expect(pending.shortcuts.map(shortcut => shortcut.label)).toEqual(['25%', '50%', 'Max'])
+})
+
+test.each([0, 2, 6, 18])('#1838 a one-raw-unit entry keeps fractional swap input at %s collateral decimals', decimals => {
+	const collateral = { token: market.pool, symbol: 'UNIT', decimals, native: false }
+	const small = liveMarketFixture({ collateral, yesReserve: 3_003n, noReserve: 1_001n })
+	const amount = decimals === 0 ? '1' : `0.${'0'.repeat(decimals - 1)}1`
+	const quote = ticketModelFor(small, 'entry', amount).estimate
+	expect(quote?.kind).toBe('entry')
+	if (quote?.kind !== 'entry') throw new Error('Missing executable small entry')
+	expect(quote.quote.totalLongShares).toBe(3n)
+	expect(quote.quote.feeNumerator).toBe(30n)
+	expect(quote.quote.feeDenominator).toBe(10_000n)
+	expect(ticketModelFor({ ...small, noReserve: 3_003n }, 'entry', amount).estimate).toBeUndefined()
 })

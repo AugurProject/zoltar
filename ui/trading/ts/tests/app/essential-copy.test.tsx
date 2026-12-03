@@ -46,7 +46,7 @@ describe('essential trading copy', () => {
 		const buy = ticketEstimateFor(market, 'entry', '1')
 		const sell = ticketEstimateFor(market, 'exit', '2', { scope: shareBalanceScope(market), yes: 10n * 10n ** 18n, no: 0n, invalid: 10n * 10n ** 18n, lp: 0n })
 		const entry = await renderIntoDocument(<TradeEstimatePanel estimate={buy} market={market} settings={DEFAULT_TRADE_SETTINGS} impactTier='low' impactAcknowledged={false} disabled={false} onAcknowledgeImpact={() => undefined} />)
-		for (const phrase of ['You receive', 'Average price', 'Minimum received', 'Price impact', 'Trading fee', '1.25%', 'Invalid insurance', 'ETH if the question resolves Yes', 'Profit if the question resolves Yes', 'ETH if the question resolves Invalid', '0.00 ETH if No', 'Slippage 0.5%'])
+		for (const phrase of ['You receive', 'Average price', 'Minimum received', 'Price impact', 'Nominal LP fee', '1.25%', 'Invalid insurance', 'ETH if the question resolves Yes', 'Profit if the question resolves Yes', 'ETH if the question resolves Invalid', '0.00 ETH if No', 'Slippage 0.5%'])
 			expect(entry.container.textContent).toContain(phrase)
 		// The buy keeps Invalid shares that pay on Invalid, so the headline never says the trade pays nothing otherwise.
 		expect(entry.container.textContent).not.toContain('0 ETH otherwise')
@@ -63,7 +63,7 @@ describe('essential trading copy', () => {
 		await entry.cleanup()
 		const exit = await renderIntoDocument(<TradeEstimatePanel estimate={sell} market={market} settings={DEFAULT_TRADE_SETTINGS} impactTier='low' impactAcknowledged={false} disabled={false} onAcknowledgeImpact={() => undefined} />)
 		cleanupRendered = exit.cleanup
-		for (const phrase of ['You sell', 'You receive', 'Average price', 'Minimum received', 'Maximum sold', 'Invalid used', 'Trading fee']) expect(exit.container.textContent).toContain(phrase)
+		for (const phrase of ['You sell', 'You receive', 'Average price', 'Minimum received', 'Maximum sold', 'Invalid used', 'Nominal LP fee']) expect(exit.container.textContent).toContain(phrase)
 		// A sale names the shares it takes, without a conditional payout beside the ETH it actually pays.
 		expect(exit.container.textContent).not.toContain('if the question resolves')
 		const exitRows = estimateRows(exit.container)
