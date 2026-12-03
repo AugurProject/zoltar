@@ -1,0 +1,10 @@
+'Inv03.FinalityCheckpoint.live_writer_read' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv03.FinalityCheckpoint.writer_prefix_return' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
