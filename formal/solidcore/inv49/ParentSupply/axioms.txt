@@ -4,3 +4,5 @@
 'Inv49.ParentSupply.approval_frame' does not depend on any axioms
 'Inv49.ParentSupply.funding_reads' depends on axioms: [propext]
 'Inv49.ParentSupply.admission' depends on axioms: [propext, Quot.sound]
+'Inv49.Supported.effect' depends on axioms: [propext, Quot.sound]
+'Inv49.Supported.admission' depends on axioms: [propext, Quot.sound]

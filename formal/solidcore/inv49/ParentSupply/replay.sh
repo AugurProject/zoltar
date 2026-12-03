@@ -45,5 +45,7 @@ export LEAN_PATH="$work"
 for module in Inv49ChildActivationSource Inv49ActivationSource Activation ChildActivation Inv49OpeningSource OpeningState Admission ParentSupplySource; do
   "$lean" -DwarningAsError=true -o "$module.olean" "$module.lean"
 done
-"$lean" -DwarningAsError=true "$here/ParentSupply.lean" | tee reports
+for module in ParentSupply Supported; do
+  "$lean" -DwarningAsError=true "$here/$module.lean"
+done | tee reports
 diff -u "$here/axioms.txt" reports

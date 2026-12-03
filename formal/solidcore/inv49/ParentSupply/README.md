@@ -19,6 +19,12 @@ The replay checks both manifest token selections and pinned Blockscout source/ru
 
 Both rows use raw 18-decimal units. They attest the external token dependencies at those block hashes. Neither row is an admission transaction. Application at a different cut requires the same installed runtime identities, clock and ancestry wiring, including the legacy controller's selected implementation for a pre-end read, and authentic input storage words. The common wrapper theorem continues to take a successful committed canonical invocation with its authenticated participants, valid reporter storage projection, sufficient balances and approvals, successful logger authorization, successful arithmetic and activation. Other constructor-supplied genesis implementations retain their own behavioral interface. [Admission scope](../Admission/README.md)
 
+## Other genesis tokens
+
+[Supported.admission](Supported.lean) gives a sufficient token interface for the same four admission conclusions. A successful transfer checks the balance, allowance, addresses and credit width, and moves the requested units. Approval writes only the selected allowance. The proof permits spending the maximum allowance or preserving it. The theoretical-supply getter can be any partial function of issued supply and an environment held fixed across the observed calls. Both balance moves and approvals preserve issued supply, which makes the reporter and native thresholds agree. The wrapper still requires a successful committed call.
+
+Applying this result to another implementation requires establishing those transfer and approval effects and showing that the getter's other inputs stay fixed through funding, approval and any callbacks. The constructor supply-range check alone supplies neither fact. The two configured REPv2 profiles have the separate runtime and getter evidence above.
+
 ## Replay
 
 From the repository root, use native solc 0.8.35 and Lean 4.28.0.
@@ -28,4 +34,4 @@ LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 \
   bash formal/solidcore/inv49/ParentSupply/replay.sh --rpc https://mainnet.gateway.tenderly.co
 ```
 
-By default the binder downloads the Blockscout records by address. To reuse cached responses pass `--records DIRECTORY`. That directory contains the two child token records and two child universe records named `ADDRESS.source`, and `augur.source`, `parent.source`, `parentRep.source`, `legacy.source`, `controller.source`, `implementation.source` and `time.source`. Omitting `--rpc` skips the historical archive checks. With cached records, the source and proof replay then runs offline. The replay recompiles the inherited wrapper and storage bindings on the merged Solidity tree at `da5ce82203` and checks all six theorem axiom reports.
+By default the binder downloads the Blockscout records by address. To reuse cached responses pass `--records DIRECTORY`. That directory contains the two child token records and two child universe records named `ADDRESS.source`, and `augur.source`, `parent.source`, `parentRep.source`, `legacy.source`, `controller.source`, `implementation.source` and `time.source`. Omitting `--rpc` skips the historical archive checks. With cached records, the source and proof replay then runs offline. The replay recompiles the inherited wrapper and storage bindings on the merged Solidity tree at `da5ce82203` and checks all eight theorem axiom reports.
