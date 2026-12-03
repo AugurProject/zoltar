@@ -242,9 +242,11 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		}
 	}
 
-	/// @dev The minimum outcome balance is lost whichever outcome wins, so ordinary games burn it as it
-	/// grows (#1824). Ordinary balances only rise, each deposit raises one outcome and every deposit runs
-	/// this burn, so the minimum before the deposit is exactly what earlier deposits already burned.
+	/// @dev In an ordinary game the minimum outcome balance is lost whichever outcome wins, so it is
+	/// burned as it grows (#1824). Ordinary balances only rise, each deposit raises one outcome and every
+	/// deposit runs this burn, so the minimum before the deposit is exactly what earlier deposits already
+	/// burned. Fork continuations skip it: a fork-fixed outcome can win holding the minimum balance, and
+	/// the other outcomes' escrow repays the principal the parent game already burned.
 	function _accrueOrdinarySurplus(address poolAddress, uint256 minimumBefore) private {
 		if (forkContinuation) return;
 		uint256 minimumBalance = _minimumOutcomeBalance();

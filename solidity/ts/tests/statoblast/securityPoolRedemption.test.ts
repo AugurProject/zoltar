@@ -319,9 +319,10 @@ describe('Statoblast: native finalized security pool redemptions', () => {
 		expect(beforeReport[1]).toBe(0n)
 		const reportHash = await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'depositWalletRepToEscalationGame', args: [1, 100n * unit], gas: 14_000_000n }))
 		const [firstReport] = await owner.readContract({ ...ledger, functionName: 'scaledQuestion', args: [childBook, reportTarget] })
-		// The first report in the child charges the question's resolution fee there.
+		// The child book is still in runoff, so its first report skips the resolution fee and leaves it uncharged (#1877).
+		expect(await owner.readContract({ ...ledger, functionName: 'isCashFunded', args: [childBook] })).toBe(false)
 		expect(beforeReport[0].resolutionFeeCharged).toBe(false)
-		expect(firstReport.resolutionFeeCharged).toBe(true)
+		expect(firstReport.resolutionFeeCharged).toBe(false)
 		const childGame = await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })
 		const activation = await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'activationTime' })
 		await mockWindow.setTime(activation - 1n)

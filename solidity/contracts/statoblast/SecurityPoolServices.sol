@@ -9,7 +9,6 @@ import { Collateral } from '../Collateral.sol';
 import { ICollateralConfig } from './interfaces/ICollateralConfig.sol';
 import { IERC20 } from '../IERC20.sol';
 import { SafeERC20Ops } from '../SafeERC20Ops.sol';
-import { Constants } from '../Constants.sol';
 import { IQuestionLedger } from './interfaces/IQuestionLedger.sol';
 import { ISecurityPoolServiceRoot } from './interfaces/ISecurityPoolServiceRoot.sol';
 
@@ -28,9 +27,7 @@ contract SecurityPoolServices {
 	Purchase private currentPurchase;
 	mapping(uint248 => bool) public feesEnabled;
 	mapping(address => uint256) public pendingCapitalCash;
-	mapping(uint248 => uint256) public pendingBurnCash;
 
-	event UnusedServiceCashBurned(uint248 indexed universeId, uint256 amountAttoEth);
 	event ResolutionFeeCharged(uint248 indexed universeId, uint256 indexed questionId, uint256 amountAttoEth);
 
 	constructor(address authority) {
@@ -138,7 +135,7 @@ contract SecurityPoolServices {
 			_creditUniverse(universeId, fees, demand);
 		}
 	}
-	/// @dev The first schedule charges the question's resolution fee, even while a stale or
+	/// @dev The first schedule while the book is funded charges the question's resolution fee, even while a stale or
 	/// missing price pauses holding fees; income no accepted price can assign is burned as it
 	/// vests. It vests over the resolution-fee period, so the reporter who starts reporting
 	/// cannot pick the block that earns it, and a later schedule never charges again. Questions
@@ -179,17 +176,8 @@ contract SecurityPoolServices {
 		ISecurityPoolServiceRoot(securityPool).settlement().withdrawServiceFees();
 		_send(msg.sender, amount);
 	}
-	/// @notice A failing collateral burn cannot block accounting or REP actions.
-	function flushBurn(uint248 universeId) external nonReentrant {
-		uint256 amount = pendingBurnCash[universeId];
-		pendingBurnCash[universeId] = 0;
-		if (amount == 0) return;
-		ISecurityPoolServiceRoot(securityPool).settlement().withdrawServiceFees();
-		_send(Constants.BURN_ADDRESS, amount);
-		emit UnusedServiceCashBurned(universeId, amount);
-	}
 
-	/// @dev Both callers have already established a nonzero payout.
+	/// @dev The caller has already established a nonzero payout.
 	function _send(address recipient, uint256 amount) private {
 		Collateral.send(ICollateralConfig(securityPool).collateralToken(), recipient, amount);
 	}
