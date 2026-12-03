@@ -210,7 +210,7 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		expect((await owner(caller.account.address)).feesAttoEth).toBe(0n)
 	})
 
-	test.each([false, true])('a funded repair moves only its target takeover reward and preserves another winner’s fees (expired=%s)', async expired => {
+	test.each([false, true])('a funded repair moves only its target takeover reward, preserves another winner’s fees and exports each owner’s held position (expired=%s)', async expired => {
 		await activate()
 		await writeContractAndWait(caller, () => caller.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'creditFees', value: 30n }))
 		await setPrice(6n * ATTO_ETH_PER_ETH, expired ? 60n : 100_000n)
@@ -236,6 +236,20 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		expect(await position(1n)).toMatchObject({ rep: REP, commitment: LOT })
 		await expect(caller.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'takeOverRepairAuctionBid', args: [2n, LOT, 0n, 0n, bounds] })).rejects.toThrow('Receiver collateral insufficient')
 		expect((await owner(second.account.address)).positionId).toBe(0n)
+		// INV-63: the claim credited both winning lots to the bidder, but fork export
+		// carries each owner's position as held after settlement, not the credited lots.
+		const forkTime = (await caller.getBlock()).timestamp
+		await writeContractAndWait(caller, () => caller.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'setFork', args: [forkTime] }))
+		for (const holder of [first.account.address, caller.account.address]) {
+			expect(await unclaimed(holder)).toBe(0n)
+			const { result } = await caller.simulateContract({ abi: capitalArtifact.abi, address: capital, functionName: 'exportChoice', args: [holder], account: harness })
+			await writeContractAndWait(caller, () => caller.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'exportChoice', args: [holder] }))
+			const [choice] = result
+			const held = await position((await owner(holder)).positionId)
+			expect(choice).toMatchObject({ rep: held.rep, commitment: LOT })
+		}
+		expect((await owner(first.account.address)).positionId).toBe(firstAccount.positionId)
+		await expect(caller.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'exportChoice', args: [second.account.address] })).rejects.toThrow('Claim repair auction bids before choosing')
 	})
 
 	test('new income keeps its original ownership when another bidder materializes first', async () => {
