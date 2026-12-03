@@ -289,6 +289,19 @@ describe('Statoblast: central internal settlement units', () => {
 		expect((await book(1n))[2]).toBe(shares / 10n + 1n)
 	})
 
+	test('INV-17 the carried fraction of one resolution charge is released by another question’s resolution charge (#1872)', async () => {
+		const shares = 10n ** 18n
+		const half = 500_000_000n
+		await mint(1n, 1n, shares)
+		await mint(1n, 2n, shares)
+		await scheduleWithFee(1n, 1n, 0, (shares * 1_000_000_000n) / 10n + half)
+		expect((await book(1n))[2]).toBe(shares / 10n)
+		// Half a raw unit of question 2's own fee completes the carried half, so its charge escrows one whole unit.
+		await scheduleWithFee(1n, 2n, 0, half)
+		expect((await question(1n, 2n))[0]).toMatchObject({ resolutionFeeCharged: true })
+		expect((await book(1n))[2]).toBe(shares / 10n + 1n)
+	})
+
 	test('a child inherits a charged question and charges only questions its parent never charged, after an inherited deadline too', async () => {
 		const shares = 10n ** 18n
 		await mint(1n, 1n, shares)
