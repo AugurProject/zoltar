@@ -64,5 +64,5 @@ contract ForkerSourceSpoof {
 		return address(this);
 	}
 	function checkpoint(uint248) external {}
-	function question(uint248, uint256) external pure returns (ReporterQuestion memory state, bool finalClaim) {}
+	function question(uint248, uint256) external pure returns (ReporterQuestion memory, bool) {}
 }

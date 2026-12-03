@@ -93,7 +93,7 @@ contract EscalationGameProofTestQuestionLedger {
 	}
 
 	// Reporter custody.
-	function question(uint248, uint256) external pure returns (SecurityPoolReporterLedger.Question memory state, bool finalClaim) {}
+	function question(uint248, uint256) external pure returns (SecurityPoolReporterLedger.Question memory, bool) {}
 
 	function balanceOfGame(address game) external view returns (uint256) {
 		return game == address(escalationGame) ? reporterBalanceAttoRep : 0;
