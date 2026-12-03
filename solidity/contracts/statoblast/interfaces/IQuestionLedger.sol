@@ -6,7 +6,6 @@ import { IShareToken } from './IShareToken.sol';
 import { ReputationToken } from '../../ReputationToken.sol';
 import { SharedPoolPriceFeed } from '../SharedPoolPriceFeed.sol';
 import { EscalationGame } from '../EscalationGame.sol';
-import { EscalationGameFactory } from '../factories/EscalationGameFactory.sol';
 import { ZoltarQuestionData } from '../../ZoltarQuestionData.sol';
 import { BinaryOutcomes } from '../BinaryOutcomes.sol';
 
@@ -45,8 +44,6 @@ interface IQuestionLedger {
 	function repToken() external view returns (ReputationToken);
 	function securityPoolFactory() external view returns (ISecurityPoolFactory);
 	function priceFeed() external view returns (SharedPoolPriceFeed);
-	function isEscalationResolved() external view returns (bool);
-	function initialEscalationGameDepositAttoRep() external view returns (uint256);
 	function burnEscalationWinnerHaircut(uint256 amountAttoRep) external;
 
 	function setStartingParams() external;
@@ -57,7 +54,6 @@ interface IQuestionLedger {
 	function redeemCompleteSet(uint256 amountAttoShares) external;
 
 	function escalationGame() external view returns (EscalationGame);
-	function escalationGameFactory() external view returns (EscalationGameFactory);
 	function initializeForkedEscalationGame(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, int256 elapsedAtFork, BinaryOutcomes.BinaryOutcome fixedQuestionOutcome) external;
 	function initializeForkCarryOutcome(address sourceGame, bytes32 snapshotId, bytes32[64] memory peaks, uint256 leafCount, uint256 carryTotalAttoRep, uint256 resolutionBalanceAttoRep) external;
 	function resumeForkedEscalationGame() external;

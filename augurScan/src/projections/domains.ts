@@ -15,7 +15,7 @@ const definitions = (domain: DomainEventProjection['domain'], entityType: string
 
 // This is the scanner's explicit semantic taxonomy, keyed by event name. Every
 // event name that a contract kind in `taxonomyContractKinds` declares is listed
-// here, apart from the documented `unclassifiedEvents`. Generic token events
+// here. Generic token events
 // share names across contracts, so `domainProjectionFrom` projects `Transfer`
 // and `Approval` only for AMM pairs, `ApprovalForAll` only for share tokens and
 // `Deposit`/`Withdrawal` only for WETH. Logs are fetched by contract address, so
@@ -116,15 +116,12 @@ const listedTaxonomyContractKinds: readonly SystemContractKind[] = [
 const dependencyKinds: ReadonlySet<SystemContractKind> = new Set(Object.values(dependencyDiscoveryKinds))
 const taxonomyContractKinds = [...new Set([...listedTaxonomyContractKinds, ...discoveredContractKinds.filter(kind => !dependencyKinds.has(kind))])]
 
-// `URI` is declared by IERC1155, but ShareToken never emits it.
-const unclassifiedEvents: ReadonlySet<string> = new Set(['URI'])
-
 // The reverse direction, by event name: a new or renamed event on an indexed
 // contract must be listed here, or it would be stored as a raw log and never projected.
 const unclassifiedEventNames = taxonomyContractKinds.flatMap(kind => {
 	const abi = abiForKind(kind)
 	if (abi === undefined) throw new Error(`Semantic event taxonomy names a contract kind without an ABI: ${kind}`)
-	return abiEventNames(abi).flatMap(eventName => (eventDomains[eventName] === undefined && !unclassifiedEvents.has(eventName) ? [`${kind}.${eventName}`] : []))
+	return abiEventNames(abi).flatMap(eventName => (eventDomains[eventName] === undefined ? [`${kind}.${eventName}`] : []))
 })
 if (unclassifiedEventNames.length > 0) throw new Error(`Semantic event taxonomy is missing events emitted by indexed contracts: ${unclassifiedEventNames.join(', ')}`)
 

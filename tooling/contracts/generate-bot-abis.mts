@@ -46,8 +46,6 @@ const SHARED_ABI_EXPORTS: readonly AbiExport[] = [
 	{ name: 'twoWayConstantProductPairAbi', sources: [trading('TwoWayConstantProductPair')] },
 	{ name: 'twoWayConstantProductRouterAbi', sources: [trading('TwoWayConstantProductRouter')] },
 	{ name: 'genesisUniswapV3SeederAbi', sources: [uniswapSeeder('GenesisUniswapV3Seeder')] },
-	{ name: 'genesisUniswapV3FactoryAbi', sources: [uniswapSeeder('IGenesisUniswapV3Factory')] },
-	{ name: 'genesisUniswapV3PoolStateAbi', sources: [uniswapSeeder('IGenesisUniswapV3PoolState')] },
 	{ name: 'deployQuestionLedgerEvent', source: statoblast('factories/SecurityPoolFactory'), event: 'DeployQuestionLedger' },
 ]
 const SECURITY_POOL_RUNTIME_CONTRACTS = [
