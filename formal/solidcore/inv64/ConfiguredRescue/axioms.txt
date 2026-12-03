@@ -1,0 +1,5 @@
+'Inv64.ConfiguredRescue.successful' depends on axioms: [propext, Quot.sound]
+'Inv64.ConfiguredRescue.stale_or_short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv64.ConfiguredRescue.rejected' depends on axioms: [propext, Quot.sound]
+'Inv64.ConfiguredRescue.configured_examples' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv64.ConfiguredRescue.failed_deposits' depends on axioms: [propext, Classical.choice, Quot.sound]
