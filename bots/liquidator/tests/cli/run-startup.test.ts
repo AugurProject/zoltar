@@ -11,13 +11,22 @@ const directories: string[] = []
 const servers: Bun.Server<unknown>[] = []
 const children: Bun.Subprocess[] = []
 
+// A cold `bun run.ts` child can take seconds to serve its dashboard on a loaded CI runner.
+const dashboardReadyTimeoutMilliseconds = 40_000
+
+/** Stops the child if it still runs and describes how it ended, including its stderr. */
+async function dashboardFailure(child: Bun.Subprocess, path: string, reason: string) {
+	if (child.exitCode === null && child.signalCode === null) child.kill()
+	const exitCode = await child.exited
+	const stderr = child.stderr instanceof ReadableStream ? await new Response(child.stderr).text() : ''
+	return new Error(`Liquidator ${reason} while waiting for ${path} (exit code ${exitCode.toString()}): ${stderr}`)
+}
+
+/** Polls a dashboard endpoint until it answers. Pass the child right after spawning it, so a crash fails fast with its stderr. */
 async function waitForJson(origin: string, path: string, child?: Bun.Subprocess) {
-	for (let attempt = 0; attempt < 2_000; attempt++) {
-		if (child !== undefined && child.exitCode !== null) {
-			const stderr = child.stderr
-			const detail = stderr instanceof ReadableStream ? await new Response(stderr).text() : ''
-			throw new Error(`Liquidator exited while waiting for ${path}: ${detail}`)
-		}
+	const deadline = Date.now() + dashboardReadyTimeoutMilliseconds
+	while (Date.now() < deadline) {
+		if (child !== undefined && (child.exitCode !== null || child.signalCode !== null)) throw await dashboardFailure(child, path, 'exited')
 		try {
 			const response = await fetch(`${origin}${path}`)
 			if (response.ok) return (await response.json()) as Record<string, unknown>
@@ -26,7 +35,8 @@ async function waitForJson(origin: string, path: string, child?: Bun.Subprocess)
 		}
 		await Bun.sleep(20)
 	}
-	throw new Error('Dashboard did not become ready')
+	if (child !== undefined) throw await dashboardFailure(child, path, `did not become ready within ${dashboardReadyTimeoutMilliseconds.toString()} ms`)
+	throw new Error(`Dashboard did not become ready within ${dashboardReadyTimeoutMilliseconds.toString()} ms at ${path}`)
 }
 
 async function waitForRpcMethod(methods: string[], method: string) {
@@ -124,7 +134,7 @@ test('keeps the dashboard available until initial chain and RPC settings are sav
 	Object.assign(runtime, { pollMilliseconds: 1_000, stateFile: join(directory, 'state.json'), uiPort })
 	const { child } = await startLiquidatorWith(directory, configuration)
 	const origin = `http://127.0.0.1:${uiPort.toString()}`
-	const initial = await waitForJson(origin, '/api/configuration')
+	const initial = await waitForJson(origin, '/api/configuration', child)
 	expect(initial).toMatchObject({ network: { name: 'mainnet' }, networkConfigured: false })
 	expect((await waitForJson(origin, '/api/state'))['paused']).toBe(true)
 	for (const [endpoint, body] of [
