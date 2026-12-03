@@ -28,3 +28,18 @@
  Lean.ofReduceBool,
  Lean.trustCompiler,
  Quot.sound]
+'Inv03.FinalityCheckpoint.child_repeat_checkpoint' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv03.FinalityCheckpoint.saved_correspondence' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv03.FinalityCheckpoint.saved_batch' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
