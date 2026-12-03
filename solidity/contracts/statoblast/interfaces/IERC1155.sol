@@ -50,11 +50,6 @@ interface IERC1155 is IERC165 {
 	/// @dev MUST emit when an approval is updated.
 	event ApprovalForAll(address indexed owner, address indexed operator, bool approved);
 
-	/// @dev MUST emit when the URI is updated for a token ID.
-	/// URIs are defined in RFC 3986.
-	/// The URI MUST point a JSON file that conforms to the "ERC-1155 Metadata JSON Schema".
-	event URI(string value, uint256 indexed id);
-
 	/// @notice Transfers value amount of an _id from the _from address to the _to address specified.
 	/// @dev MUST emit TransferSingle event on success.
 	/// Caller must be approved to manage the _from account's tokens (see isApprovedForAll).

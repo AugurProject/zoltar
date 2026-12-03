@@ -1,6 +1,6 @@
 import type { ForkedCarryWithdrawalSnapshot } from '../operations/carry-types.ts'
 import { keccak256, toHex, type Address, type Hash } from '@zoltar/bot-shared/ethereum'
-import { escalationGameAbi, questionLedgerAbi, questionForkerAbi, zoltarAbi } from '@zoltar/bot-shared/contracts/abi'
+import { escalationGameAbi, questionLedgerAbi, questionForkerAbi } from '@zoltar/bot-shared/contracts/abi'
 import { loadCarryStorageCandidates, type CarryStorageRoute } from './carry-proof-storage.ts'
 import { computeWinningEconomics } from './carry-withdrawal-economics.ts'
 import { DISCOVERY_RPC_CONCURRENCY, drainConcurrent, mapWithConcurrency, type ChaosReadClient } from './discovery-client.ts'
@@ -16,19 +16,7 @@ export async function scanCarryStorage(context: { client: Pick<ChaosReadClient, 
 	const withdrawalPresence = candidates.map(candidate => ({ pool: candidate.pool, game: candidate.game, sourceGame: candidate.sourceGame, claimSourceGame: candidate.claimSourceGame, outcome: candidate.outcome, parentDepositIndex: candidate.parentDepositIndex, sourceNodeId: candidate.sourceNodeId }))
 
 	const selected = candidates.filter(candidate => candidate.proof !== undefined)
-	const economicsByGame = new Map<string, ReturnType<typeof readEconomics>>()
-	async function readEconomics(candidate: (typeof candidates)[number]) {
-		const [bindingCapital, nonDecisionThreshold, gameEnd, universeId, zoltar, frozenForkThreshold] = await drainConcurrent([
-			client.readContract({ abi: escalationGameAbi, address: candidate.game, blockNumber, functionName: 'getBindingCapitalAttoRep' }),
-			client.readContract({ abi: escalationGameAbi, address: candidate.game, blockNumber, functionName: 'nonDecisionThresholdAttoRep' }),
-			client.readContract({ abi: escalationGameAbi, address: candidate.game, blockNumber, functionName: 'getEscalationGameEndDate' }),
-			client.readContract({ abi: questionLedgerAbi, address: candidate.pool, blockNumber, functionName: 'universeId' }),
-			client.readContract({ abi: questionLedgerAbi, address: candidate.pool, blockNumber, functionName: 'zoltar' }),
-			client.readContract({ abi: escalationGameAbi, address: candidate.game, blockNumber, functionName: 'settlementForkThresholdAttoRep' }),
-		])
-		const [forkThreshold, forkTime] = await drainConcurrent([client.readContract({ abi: zoltarAbi, address: zoltar, args: [universeId], blockNumber, functionName: 'getForkThresholdAttoRep' }), client.readContract({ abi: zoltarAbi, address: zoltar, args: [universeId], blockNumber, functionName: 'getForkTime' })])
-		return { bindingCapital, nonDecisionThreshold, gameEnd, forkThreshold, forkTime, frozenForkThreshold }
-	}
+	const bindingCapitalByGame = new Map<string, Promise<bigint>>()
 	const verified = await mapWithConcurrency(selected, Math.min(2, DISCOVERY_RPC_CONCURRENCY), async (candidate): Promise<ForkedCarryWithdrawalSnapshot | undefined> => {
 		if (candidate.forker.toLowerCase() !== context.questionForker.toLowerCase()) throw new Error('Carry storage pool uses an unexpected forker')
 		const [poolState, resolved, initialized, resolution, poolOutcome] = await drainConcurrent([
@@ -51,25 +39,21 @@ export async function scanCarryStorage(context: { client: Pick<ChaosReadClient, 
 			merkleMountainRangePeakIndex: BigInt(proof.merkleMountainRangePeakIndex),
 			merkleMountainRangeSiblings: proof.merkleMountainRangeSiblings,
 		}
-		const key = `${candidate.game.toLowerCase()}:${candidate.pool.toLowerCase()}`
-		let gameEconomics = economicsByGame.get(key)
-		if (gameEconomics === undefined) {
-			gameEconomics = readEconomics(candidate)
-			economicsByGame.set(key, gameEconomics)
+		const key = candidate.game.toLowerCase()
+		let gameBindingCapital = bindingCapitalByGame.get(key)
+		if (gameBindingCapital === undefined) {
+			gameBindingCapital = client.readContract({ abi: escalationGameAbi, address: candidate.game, blockNumber, functionName: 'getBindingCapitalAttoRep' })
+			bindingCapitalByGame.set(key, gameBindingCapital)
 		}
-		const [{ bindingCapital, nonDecisionThreshold, gameEnd, forkThreshold, forkTime, frozenForkThreshold }, gameWithdrawal, simulation] = await drainConcurrent([
-			gameEconomics,
+		const [bindingCapital, gameWithdrawal, simulation] = await drainConcurrent([
+			gameBindingCapital,
 			client.simulateContract({ abi: escalationGameAbi, address: candidate.game, account: candidate.pool, args: [argument, candidate.outcome], blockNumber, functionName: 'withdrawDeposit' }),
 			client.simulateContract({ abi: questionLedgerAbi, address: candidate.pool, account: context.wallet, args: [candidate.outcome, [argument]], blockNumber, functionName: 'withdrawForkedEscalationDeposits' }),
 		])
-		const liveForkThreshold = forkTime > gameEnd ? nonDecisionThreshold : forkThreshold
 		const economics = computeWinningEconomics({
-			// A resumed carried game records the threshold at resume and on every deposit; zero means it never changed.
-			actualForkThresholdAttoRep: frozenForkThreshold === 0n ? liveForkThreshold : frozenForkThreshold,
 			bindingCapitalAttoRep: bindingCapital,
 			cumulativeAmountAttoRep: argument.cumulativeAmountAttoRep,
 			depositAmountAttoRep: argument.amountAttoRep,
-			nonDecisionThresholdAttoRep: nonDecisionThreshold,
 			winningOutcomeBalanceAttoRep: candidate.state.balanceAttoRep,
 		})
 		if (simulation.result !== undefined || gameWithdrawal.result.depositor.toLowerCase() !== candidate.depositor.toLowerCase() || gameWithdrawal.result.originalDepositAmountAttoRep !== argument.amountAttoRep || gameWithdrawal.result.amountToWithdrawAttoRep !== economics.amountToWithdrawAttoRep)

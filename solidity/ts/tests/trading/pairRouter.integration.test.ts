@@ -164,7 +164,7 @@ describe('factory, pair, and router integration', () => {
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockCoreFactory.abi, address: coreFactory, functionName: 'setSecurityPool', args: [pool, pool] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'setReportSingleTransfersAsBatches', args: [true] }))
 		const recipient = `0x${TEST_ADDRESSES[1].toString(16).padStart(40, '0')}` as const
-		const [swapInput] = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'quoteExactOutput', args: [true, rate] })
+		const swapInput = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'quoteExactOutput', args: [true, rate] })
 		const transfer = receiveBasedExitArguments({ shareToken: token, pool, pair, universeId: universe, questionId: question }, 'YES', rate, rate + swapInput, 1n, recipient, 10n ** 12n)
 		const beforeEth = await client.getBalance({ address: recipient })
 		const [beforeInvalid, beforeYes, beforeNo] = await shareBalances(account)
@@ -563,8 +563,9 @@ describe('factory, pair, and router integration', () => {
 
 	test('exact-input swaps enforce the quoted minimum down to one outcome share unit', async () => {
 		await initialize(50_000n, 5_000n)
+		expect(await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'MINIMUM_LIQUIDITY' })).toBe(1_000n)
 		const input = 10n * rate
-		const [output] = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'quoteExactInput', args: [true, input] })
+		const output = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'quoteExactInput', args: [true, input] })
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'mint', args: [account, (universe << 8n) | 1n, input] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'setApprovalForAll', args: [pair, true] }))
 		const before = await shareBalances(account)
@@ -579,7 +580,7 @@ describe('factory, pair, and router integration', () => {
 		await initialize(50_000n, 5_000n)
 		const requestedOutput = 10n * rate
 		const quote = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'quoteExactOutput', args: [true, requestedOutput] })
-		const requiredInput = quote[0]
+		const requiredInput = quote
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'mint', args: [account, (universe << 8n) | 1n, requiredInput + rate] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'setApprovalForAll', args: [pair, true] }))
 		await expect(client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'swapExactOutput', args: [true, requestedOutput, requiredInput - 1n, account, NO_DEADLINE] })).rejects.toThrow('Swap slippage')
@@ -905,7 +906,7 @@ describe('factory, pair, and router integration', () => {
 		expect(await client.getBalance({ address: currentRouter })).toBe(7n)
 
 		const exitAmount = rate
-		const [swapInput] = await client.readContract({ abi: pairArtifact.abi, address: currentPair, functionName: 'quoteExactOutput', args: [true, exitAmount] })
+		const swapInput = await client.readContract({ abi: pairArtifact.abi, address: currentPair, functionName: 'quoteExactOutput', args: [true, exitAmount] })
 		const maximumLongShares = exitAmount + swapInput + 17n
 		const yesBeforeExit = await tokenBalance(account, 1n)
 		const exitRecipientEthBefore = await client.getBalance({ address: recipient })

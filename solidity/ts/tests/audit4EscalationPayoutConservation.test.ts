@@ -6,17 +6,11 @@ import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 
 const K = 1_000n * unit
 
-/** Mirror of `computeAllocatedWinningWithdrawal`, including the reduced-threshold scaling of the payout. */
-const scaledClaim = (amount: bigint, cumulative: bigint, binding: bigint, winningBalance: bigint, forkThreshold: bigint, nonDecisionThreshold: bigint) => {
-	const { payout, burn } = expectedWinningClaim(amount, cumulative, binding, winningBalance)
-	return { payout: forkThreshold < nonDecisionThreshold ? (payout * forkThreshold) / nonDecisionThreshold : payout, burn }
-}
-
 // Audit pass 4, target 2: winner payouts, the two-fifths burn and the residual always add up
 // to the escrow, for every way of splitting the winning side, for a three-way contest that
-// Invalid wins in a continuation, and when the fork threshold has fallen below the game's
+// Invalid wins in a continuation, and when REP burns push the fork threshold below the game's
 // non-decision threshold.
-describe('audit4: escalation payouts conserve escrow under every threshold relation', () => {
+describe('audit4: escalation payouts conserve escrow whatever the fork threshold does', () => {
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n })
 	const e2e = createE2E(fixture)
 
@@ -35,9 +29,6 @@ describe('audit4: escalation payouts conserve escrow under every threshold relat
 			const winning = 1n + next(nonDecision)
 			// Binding capital is the median: any value up to the threshold, above or below the winner in a fixed-outcome child.
 			const binding = next(nonDecision + 1n)
-			// Rotate through a healthy threshold, a reduced one, and exact equality.
-			const thresholds = [nonDecision * 2n - next(2n), 1n + next(nonDecision), nonDecision]
-			const forkThreshold = thresholds[round % 3] ?? nonDecision
 			const parts = 1 + Number(next(7n))
 			const cuts = new Set<bigint>([winning])
 			for (let index = 1; index < parts; index++) cuts.add(1n + next(winning))
@@ -49,28 +40,27 @@ describe('audit4: escalation payouts conserve escrow under every threshold relat
 			let ordinaryBurned = 0n
 			for (const end of ends) {
 				const amount = end - start
-				const [payout, burn] = await owner.readContract({ ...verifier, functionName: 'computeAllocatedWinningWithdrawal', args: [amount, end, binding, winning, forkThreshold, nonDecision] })
-				expect({ payout, burn }).toEqual(scaledClaim(amount, end, binding, winning, forkThreshold, nonDecision))
-				if (forkThreshold >= nonDecision) expect(payout).toBeGreaterThanOrEqual(amount)
-				const [ordinaryPayout, ordinaryBurn] = await owner.readContract({ ...verifier, functionName: 'computeOrdinaryWinningWithdrawal', args: [amount, end, binding, winning, forkThreshold, nonDecision] })
+				const [payout, burn] = await owner.readContract({ ...verifier, functionName: 'computeAllocatedWinningWithdrawal', args: [amount, end, binding, winning] })
+				expect({ payout, burn }).toEqual(expectedWinningClaim(amount, end, binding, winning))
+				expect(payout).toBeGreaterThanOrEqual(amount)
+				const [ordinaryPayout, ordinaryBurn] = await owner.readContract({ ...verifier, functionName: 'computeOrdinaryWinningWithdrawal', args: [amount, end, binding, winning] })
 				paid += payout
 				burned += burn
 				ordinaryPaid += ordinaryPayout
 				ordinaryBurned += ordinaryBurn
 				start = end
 			}
-			const [wholePayout, wholeBurn] = await owner.readContract({ ...verifier, functionName: 'computeAllocatedWinningWithdrawal', args: [winning, winning, binding, winning, forkThreshold, nonDecision] })
-			const context = `round ${round}: winning ${winning}, binding ${binding}, fork ${forkThreshold}, non-decision ${nonDecision}, parts ${ends.length}`
+			const [wholePayout, wholeBurn] = await owner.readContract({ ...verifier, functionName: 'computeAllocatedWinningWithdrawal', args: [winning, winning, binding, winning] })
+			const context = `round ${round}: winning ${winning}, binding ${binding}, non-decision ${nonDecision}, parts ${ends.length}`
 			// Ordinary claims telescope to the reserve exactly.
 			expect(ordinaryPaid, context).toBe(wholePayout)
 			expect(ordinaryBurned, context).toBe(wholeBurn)
-			// Continuation claims floor individually (reward, then scaling): never more than the whole, short by at most two units per claim.
+			// Continuation claims floor their rewards individually: never more than the whole, short by at most one unit per claim.
 			expect(paid, context).toBeLessThanOrEqual(wholePayout)
-			expect(wholePayout - paid, context).toBeLessThanOrEqual(2n * BigInt(ends.length))
+			expect(wholePayout - paid, context).toBeLessThanOrEqual(BigInt(ends.length))
 			expect(burned, context).toBeLessThanOrEqual(wholeBurn)
 			expect(wholeBurn - burned, context).toBeLessThanOrEqual(BigInt(ends.length))
 			expect(wholePayout + wholeBurn, context).toBeLessThanOrEqual(winning + binding)
-			if (forkThreshold < nonDecision) expect(wholePayout, context).toBeLessThanOrEqual(((winning + (binding * 3n) / 5n) * forkThreshold) / nonDecision)
 		}
 	})
 
@@ -128,11 +118,8 @@ describe('audit4: escalation payouts conserve escrow under every threshold relat
 		let burned = 0n
 
 		// 1. Healthy threshold: the inherited leaf, whose principal already left as surplus, is paid in full.
-		// The last deposit recorded the threshold every claim of this game is scaled by.
-		const frozen = await threshold()
-		expect(frozen).toBeGreaterThanOrEqual(nonDecision)
-		expect(await owner.readContract({ ...g, functionName: 'settlementForkThresholdAttoRep' })).toBe(frozen)
-		const firstExpected = scaledClaim(first.amount, first.cumulative, binding, balances[INVALID], await threshold(), nonDecision)
+		expect(await threshold()).toBeGreaterThanOrEqual(nonDecision)
+		const firstExpected = expectedWinningClaim(first.amount, first.cumulative, binding, balances[INVALID])
 		expect(firstExpected.payout).toBe(40n * K + 16n * K)
 		// #1541: inherited depletion cannot consume a reporter's child-local deposit.
 		expect((await owner.readContract({ ...g, functionName: 'getOutcomeState', args: [INVALID] })).inheritedUnresolvedTotalAttoRep).toBe(first.amount)
@@ -141,7 +128,6 @@ describe('audit4: escalation payouts conserve escrow under every threshold relat
 		expect(await owner.readContract({ ...g, functionName: 'disputeStakedRepByVaultAttoRep', args: [second.depositor] })).toBe(second.amount)
 		paid += firstExpected.payout
 		burned += firstExpected.burn
-		expect(await owner.readContract({ ...g, functionName: 'settlementForkThresholdAttoRep' })).toBe(frozen)
 
 		// 2. Holders burn until the universe's fork threshold is below the game's non-decision threshold.
 		for (const holder of everyone) {
@@ -154,21 +140,21 @@ describe('audit4: escalation payouts conserve escrow under every threshold relat
 		}
 		const reduced = await threshold()
 		expect(reduced).toBeLessThan(nonDecision)
-		const secondExpected = scaledClaim(second.amount, second.cumulative, binding, balances[INVALID], frozen, nonDecision)
-		expect(secondExpected.payout).toBeGreaterThan(scaledClaim(second.amount, second.cumulative, binding, balances[INVALID], reduced, nonDecision).payout)
+		const secondExpected = expectedWinningClaim(second.amount, second.cumulative, binding, balances[INVALID])
+		expect(secondExpected.payout).toBeGreaterThan(second.amount)
 		expect(await e2e.claimLocal(r6, child.pool, INVALID, [second.localIndex], second.depositor)).toBe(secondExpected.payout)
 		// #1540: consume local principal exactly once, without touching another owner.
 		expect(await owner.readContract({ ...g, functionName: 'disputeStakedRepByVaultAttoRep', args: [second.depositor] })).toBe(0n)
 		expect(await owner.readContract({ ...g, functionName: 'disputeStakedRepByVaultAttoRep', args: [third.depositor] })).toBe(third.amount)
 		paid += secondExpected.payout
 		burned += secondExpected.burn
-		// The claim's own haircut burn lowered the live threshold, which no longer matters to this game.
+		// The claim's own haircut burn lowered the live threshold, which never matters to a payout.
 		expect(await threshold()).toBeLessThan(reduced)
 
 		// 3. A third party burns between two claims of the same game: the later claimant is paid the same.
 		await burnWallet(r6, 5n * K)
 		externalBurn += 5n * K
-		const thirdExpected = scaledClaim(third.amount, third.cumulative, binding, balances[INVALID], frozen, nonDecision)
+		const thirdExpected = expectedWinningClaim(third.amount, third.cumulative, binding, balances[INVALID])
 		expect(await e2e.claimLocal(r6, child.pool, INVALID, [third.localIndex], third.depositor)).toBe(thirdExpected.payout)
 		paid += thirdExpected.payout
 		burned += thirdExpected.burn

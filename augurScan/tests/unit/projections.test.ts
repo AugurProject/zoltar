@@ -163,7 +163,7 @@ describe('state projections', () => {
 						exactOutput: false,
 						amountIn: '100',
 						amountOut: '90',
-						feeAmount: '1',
+						feeBps: '100',
 						resultingYesReserve: '400',
 						resultingNoReserve: '600',
 					},
@@ -351,7 +351,6 @@ describe('state projections', () => {
 			['SecurityPoolRecoveryRightsConsumed', { universeId: '1', holder: vault, amountAttoShares: atomic(1n), cumulativeAttoShares: atomic(1n) }, 'system', 'share-token', pool.toLowerCase()],
 		] as const
 		for (const [name, data, domain, entityType, entityIdentity] of cases) expect(projectionsFrom(log(name, data)).at(-1)).toMatchObject({ type: 'domainEvent', domain, entityType, entityIdentity, semanticEventKind: name })
-		expect(projectionsFrom({ ...log('URI', { value: 'ipfs://share', id: '1' }), contractKind: 'shareToken' })).toEqual([])
 	})
 
 	test('a materialized auction bid belongs to the bidder whose account received its lots', () => {

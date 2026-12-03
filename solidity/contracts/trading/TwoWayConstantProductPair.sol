@@ -32,7 +32,7 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 	event LiquidityInitialized(address indexed provider, address indexed recipient, uint256 yesAmount, uint256 noAmount, uint256 liquidity);
 	event LiquidityAdded(address indexed provider, address indexed recipient, uint256 yesAmount, uint256 noAmount, uint256 liquidity);
 	event LiquidityRemoved(address indexed provider, address indexed recipient, uint256 yesAmount, uint256 noAmount, uint256 liquidity);
-	event Swap(address indexed sender, address indexed recipient, bool yesForNo, bool exactOutput, uint256 amountIn, uint256 amountOut, uint256 feeAmount, uint256 resultingYesReserve, uint256 resultingNoReserve);
+	event Swap(address indexed sender, address indexed recipient, bool yesForNo, bool exactOutput, uint256 amountIn, uint256 amountOut, uint16 feeBps, uint256 resultingYesReserve, uint256 resultingNoReserve);
 	event Sync(uint256 yesReserve, uint256 noReserve);
 	event PredeploymentSharesQuarantined(uint256 invalidAmount, uint256 yesAmount, uint256 noAmount);
 
@@ -159,29 +159,29 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 		emit LiquidityRemoved(msg.sender, recipient, yesOut, noOut, liquidity);
 	}
 
-	function swapExactInput(bool yesForNo, uint256 amountIn, uint256 minAmountOut, address recipient, uint256 deadline) external nonReentrant beforeDeadline(deadline) returns (uint256 amountOut, uint256 feeAmount) {
-		(amountOut, feeAmount) = _swap(yesForNo, false, amountIn, recipient);
+	function swapExactInput(bool yesForNo, uint256 amountIn, uint256 minAmountOut, address recipient, uint256 deadline) external nonReentrant beforeDeadline(deadline) returns (uint256 amountOut) {
+		amountOut = _swap(yesForNo, false, amountIn, recipient);
 		require(amountOut >= minAmountOut, 'Swap slippage');
 	}
 
-	function swapExactOutput(bool yesForNo, uint256 amountOut, uint256 maxAmountIn, address recipient, uint256 deadline) external nonReentrant beforeDeadline(deadline) returns (uint256 amountIn, uint256 feeAmount) {
-		(amountIn, feeAmount) = _swap(yesForNo, true, amountOut, recipient);
+	function swapExactOutput(bool yesForNo, uint256 amountOut, uint256 maxAmountIn, address recipient, uint256 deadline) external nonReentrant beforeDeadline(deadline) returns (uint256 amountIn) {
+		amountIn = _swap(yesForNo, true, amountOut, recipient);
 		require(amountIn <= maxAmountIn, 'Swap slippage');
 	}
 
 	/// @dev Quotes `amount` as the exact input or output, then settles the swap and returns the quoted other side.
-	function _swap(bool yesForNo, bool exactOutput, uint256 amount, address recipient) private returns (uint256 quoted, uint256 feeAmount) {
+	function _swap(bool yesForNo, bool exactOutput, uint256 amount, address recipient) private returns (uint256 quoted) {
 		require(recipient != address(this), 'Recipient is pair');
 		_requireLifecycleOpen(true);
 		(uint256 yesReserve, uint256 noReserve) = getReserves();
-		(quoted, feeAmount) = _quote(yesReserve, noReserve, yesForNo, exactOutput, amount);
+		quoted = _quote(yesReserve, noReserve, yesForNo, exactOutput, amount);
 		(uint256 amountIn, uint256 amountOut) = exactOutput ? (quoted, amount) : (amount, quoted);
 		uint256 tokenIn = yesForNo ? yesTokenId : noTokenId;
 		uint256 tokenOut = yesForNo ? noTokenId : yesTokenId;
 		shareToken.safeTransferFrom(msg.sender, address(this), tokenIn, amountIn, '');
 		shareToken.safeTransferFrom(address(this), recipient, tokenOut, amountOut, '');
 		(uint256 yesBalance, uint256 noBalance) = _checkReserves(yesForNo ? yesReserve + amountIn : yesReserve - amountOut, yesForNo ? noReserve - amountOut : noReserve + amountIn);
-		emit Swap({sender: msg.sender, recipient: recipient, yesForNo: yesForNo, exactOutput: exactOutput, amountIn: amountIn, amountOut: amountOut, feeAmount: feeAmount, resultingYesReserve: yesBalance, resultingNoReserve: noBalance});
+		emit Swap({sender: msg.sender, recipient: recipient, yesForNo: yesForNo, exactOutput: exactOutput, amountIn: amountIn, amountOut: amountOut, feeBps: uint16(feeBps), resultingYesReserve: yesBalance, resultingNoReserve: noBalance});
 	}
 
 	function sync() external nonReentrant {
@@ -190,18 +190,18 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 		emit Sync(yesReserve, noReserve);
 	}
 
-	function quoteExactInput(bool yesForNo, uint256 amountIn) external view returns (uint256 amountOut, uint256 feeAmount) {
+	function quoteExactInput(bool yesForNo, uint256 amountIn) external view returns (uint256 amountOut) {
 		(uint256 yesReserve, uint256 noReserve) = getReserves();
 		return _quote(yesReserve, noReserve, yesForNo, false, amountIn);
 	}
 
-	function quoteExactOutput(bool yesForNo, uint256 amountOut) external view returns (uint256 amountIn, uint256 feeAmount) {
+	function quoteExactOutput(bool yesForNo, uint256 amountOut) external view returns (uint256 amountIn) {
 		(uint256 yesReserve, uint256 noReserve) = getReserves();
 		return _quote(yesReserve, noReserve, yesForNo, true, amountOut);
 	}
 
 	/// @dev Quotes `amount` as the exact input or output of a swap in the `yesForNo` direction.
-	function _quote(uint256 yesReserve, uint256 noReserve, bool yesForNo, bool exactOutput, uint256 amount) private view returns (uint256 quoted, uint256 feeAmount) {
+	function _quote(uint256 yesReserve, uint256 noReserve, bool yesForNo, bool exactOutput, uint256 amount) private view returns (uint256 quoted) {
 		(uint256 reserveIn, uint256 reserveOut) = yesForNo ? (yesReserve, noReserve) : (noReserve, yesReserve);
 		return
 			exactOutput

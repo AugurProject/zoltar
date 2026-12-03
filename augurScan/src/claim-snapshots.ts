@@ -127,15 +127,6 @@ export const sampleClaimPositions = async (gameAddress: Address, read: StateRead
 	const ctx = await context(gameAddress)
 	const resolution = uint(state['finalQuestionResolution'])
 	const poolResolution = uint(await call(ctx.forker, 'questionForker', 'getQuestionOutcome', [ctx.pool]))
-	const zoltar = address(await call(ctx.pool, 'questionLedger', 'zoltar'))
-	const universe = uint(await call(ctx.pool, 'questionLedger', 'universeId'))
-	const readForkThreshold = async () => {
-		// Every accepted deposit and a continuation's resume record the threshold settlement scales by; zero means the game never changed, so the first deposit would record the live threshold.
-		const recorded = uint(await call(gameAddress, 'escalationGame', 'settlementForkThresholdAttoRep'))
-		if (recorded !== 0n) return recorded
-		return uint(await call(zoltar, 'zoltar', 'getForkThresholdAttoRep', [universe]))
-	}
-	const forkThreshold = await readForkThreshold()
 	const positions: Record<string, unknown>[] = []
 	let truncated = false
 	for (let outcome = 0; outcome < 3; outcome++) {
@@ -178,7 +169,7 @@ export const sampleClaimPositions = async (gameAddress: Address, read: StateRead
 			const rewardCumulative = leaf.cumulativeAmountAttoRep
 			if (principal > sourcePrincipal) throw new Error('Retained claim principal exceeds source allocation')
 			const payout = ctx.continuation ? allocatedWinningPayout : ordinaryWinningPayout
-			const result = status === 'claimable' ? payout({ principal, rewardAmount, rewardCumulative, binding: uint(state['bindingCapitalAttoRep']), winningBalance: uint(view['balanceAttoRep']), forkThreshold, nonDecisionThreshold: uint(state['nonDecisionThresholdAttoRep']) }) : undefined
+			const result = status === 'claimable' ? payout({ principal, rewardAmount, rewardCumulative, binding: uint(state['bindingCapitalAttoRep']), winningBalance: uint(view['balanceAttoRep']) }) : undefined
 			positions.push({
 				depositor: leaf.depositor.toLowerCase(),
 				outcome: String(outcome),
@@ -191,7 +182,7 @@ export const sampleClaimPositions = async (gameAddress: Address, read: StateRead
 				retained_principal_atto_rep: principal.toString(),
 				reward_amount_atto_rep: rewardAmount.toString(),
 				reward_cumulative_atto_rep: rewardCumulative.toString(),
-				calculation: { binding_capital_atto_rep: state['bindingCapitalAttoRep'], winning_balance_atto_rep: uint(view['balanceAttoRep']).toString(), fork_threshold_atto_rep: forkThreshold.toString(), non_decision_threshold_atto_rep: state['nonDecisionThresholdAttoRep'] },
+				calculation: { binding_capital_atto_rep: state['bindingCapitalAttoRep'], winning_balance_atto_rep: uint(view['balanceAttoRep']).toString() },
 				payout_atto_rep: result?.payout.toString(),
 				burn_atto_rep: result?.burn.toString(),
 				proof,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { quoteExactOutput } from './math.js'
+import { quoteExactInput, quoteExactOutput } from './math.js'
 
 describe('two-way constant-product math', () => {
 	test('exact-output quotes charge the fee on top of the net input', () => {
@@ -10,10 +10,12 @@ describe('two-way constant-product math', () => {
 			const feeBps = index % 1_000n
 			const quote = quoteExactOutput(reserveIn, reserveOut, requested, feeBps)
 			expect(quote.amountOut).toBe(requested)
-			expect(quote.amountIn - quote.feeAmount).toBe(quote.netInput)
-			expect((quote.amountIn * (10_000n - feeBps)) / 10_000n).toBeGreaterThanOrEqual(quote.netInput)
-			expect(((quote.amountIn - 1n) * (10_000n - feeBps)) / 10_000n).toBeLessThan(quote.netInput)
-			expect((reserveIn + quote.netInput) * (reserveOut - requested)).toBeGreaterThanOrEqual(reserveIn * reserveOut)
+			const target = reserveIn * requested * 10_000n
+			const factor = (reserveOut - requested) * (10_000n - feeBps)
+			expect(quote.amountIn * factor).toBeGreaterThanOrEqual(target)
+			expect((quote.amountIn - 1n) * factor).toBeLessThan(target)
+			expect(quote.feeNumerator).toBe(quote.amountIn * feeBps)
+			expect(quote.feeDenominator).toBe(10_000n)
 		}
 	})
 
@@ -28,4 +30,11 @@ test('exact-output quotes reject rounded results outside uint256 (#1724)', () =>
 	expect(quoteExactOutput(maximum, 2n, 1n, 0n).amountIn).toBe(maximum)
 	expect(() => quoteExactOutput(maximum, 3n, 2n, 0n)).toThrow('uint256')
 	expect(() => quoteExactOutput(maximum, 2n, 1n, 1n)).toThrow('uint256')
+})
+
+// #1838: preserve the fractional fee-adjusted input until the final output division.
+test('a single raw input can buy multiple raw outputs without rounding its net input to zero', () => {
+	expect(quoteExactInput(1001n, 3003n, 1n, 30n).amountOut).toBe(2n)
+	expect(quoteExactOutput(1001n, 3003n, 2n, 30n).amountIn).toBe(1n)
+	expect(() => quoteExactInput(1001n, 1001n, 1n, 30n)).toThrow()
 })

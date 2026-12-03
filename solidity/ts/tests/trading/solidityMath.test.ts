@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
-import { encodeDeployData, type Address } from '@zoltar/core-shared/evm/ethereum'
+import { encodeDeployData, encodeFunctionData, type Address } from '@zoltar/core-shared/evm/ethereum'
 import { useIsolatedAnvilNode } from '../../testSupport/simulator/useIsolatedAnvilNode'
 import { createWriteClient, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
@@ -46,15 +46,13 @@ describe('Solidity and TypeScript AMM math parity', () => {
 			const feeBps = (index * 211n) % 9_999n
 			const expectedInput = quoteExactInput(reserveIn, reserveOut, amountIn, feeBps)
 			const solidityInput = await client.readContract({ abi: artifact.abi, address: harness, functionName: 'quoteExactInput', args: [reserveIn, reserveOut, amountIn, feeBps] })
-			expect(solidityInput[0]).toBe(expectedInput.amountOut)
-			expect(solidityInput[1]).toBe(expectedInput.feeAmount)
+			expect(solidityInput).toBe(expectedInput.amountOut)
 
 			const requested = reserveOut / (index + 2n)
 			const expectedOutput = quoteExactOutput(reserveIn, reserveOut, requested, feeBps)
 			const solidityOutput = await client.readContract({ abi: artifact.abi, address: harness, functionName: 'quoteExactOutput', args: [reserveIn, reserveOut, requested, feeBps] })
-			expect(solidityOutput[0]).toBe(expectedOutput.amountIn)
-			expect(solidityOutput[1]).toBe(expectedOutput.feeAmount)
-			expect(quoteExactInput(reserveIn, reserveOut, solidityOutput[0], feeBps).amountOut).toBeGreaterThanOrEqual(requested)
+			expect(solidityOutput).toBe(expectedOutput.amountIn)
+			expect(quoteExactInput(reserveIn, reserveOut, solidityOutput, feeBps).amountOut).toBeGreaterThanOrEqual(requested)
 		}
 	})
 
@@ -68,8 +66,41 @@ describe('Solidity and TypeScript AMM math parity', () => {
 		const amountIn = maximum
 		const expected = quoteExactInput(reserveIn, reserveOut, amountIn, 30n)
 		const actual = await client.readContract({ abi: artifact.abi, address: harness, functionName: 'quoteExactInput', args: [reserveIn, reserveOut, amountIn, 30n] })
-		expect(actual[0]).toBe(expected.amountOut)
-		expect(actual[1]).toBe(expected.feeAmount)
+		expect(actual).toBe(expected.amountOut)
+	})
+
+	test('full-word forward and inverse quotes agree with an independent rational oracle', async () => {
+		const maximum = (1n << 256n) - 1n
+		for (const [x, y, input] of [
+			[maximum, maximum, maximum],
+			[maximum / 10_000n, maximum, maximum / 10_000n],
+			[1n, maximum, maximum],
+			[maximum, 2n, maximum],
+		] as const) {
+			for (const fee of [0n, 1n, 30n, 9_999n]) {
+				const expected = (input * (10_000n - fee) * y) / (10_000n * x + input * (10_000n - fee))
+				if (expected === 0n) continue
+				expect(await client.readContract({ abi: artifact.abi, address: harness, functionName: 'quoteExactInput', args: [x, y, input, fee] })).toBe(expected)
+				const target = 10_000n * x * expected
+				const divisor = (10_000n - fee) * (y - expected)
+				const cost = (target + divisor - 1n) / divisor
+				expect(await client.readContract({ abi: artifact.abi, address: harness, functionName: 'quoteExactOutput', args: [x, y, expected, fee] })).toBe(cost)
+				expect(cost * divisor >= target).toBe(true)
+				expect((cost - 1n) * divisor < target).toBe(true)
+			}
+		}
+		await expect(client.readContract({ abi: artifact.abi, address: harness, functionName: 'quoteExactOutput', args: [maximum, 2n, 1n, 1n] })).rejects.toThrow('Swap input exceeds uint256')
+		for (const fee of [10_000n, maximum]) await expect(client.readContract({ abi: artifact.abi, address: harness, functionName: 'quoteExactInput', args: [1n, 3n, 1n, fee] })).rejects.toThrow('Invalid fee')
+	})
+
+	test('full-word fallback stays within a bounded quote gas budget', async () => {
+		const maximum = (1n << 256n) - 1n
+		for (const functionName of ['quoteExactInput', 'quoteExactOutput'] as const) {
+			const args = [maximum, maximum, functionName === 'quoteExactInput' ? maximum : maximum / 3n, 30n] as const
+			const gas = await client.estimateGas({ to: harness, data: encodeFunctionData({ abi: artifact.abi, functionName, args }) })
+			expect(gas).toBeLessThan(1_000_000n)
+			console.info(`${functionName} full-word fallback gas: ${gas}`)
+		}
 	})
 
 	test('selects the limiting proportional deposit before dividing an overflowing quotient', async () => {
