@@ -104,7 +104,7 @@ contract SecurityPoolServices {
 		if (!refresh || capital.zoltar().getForkTime(universeId) != 0 || settlement.isQuestionScheduled(address(pool)))
 			snapshot = settlement.checkpointQuestion(address(pool), timestamp);
 		else {
-			(uint96 rate, uint48 end) = root.quoteHelper().feeStream(pool);
+			(uint128 rate, uint48 end) = root.quoteHelper().feeStream(pool);
 			snapshot = settlement.replaceFeeStream(address(pool), rate, end, timestamp);
 		}
 		_creditSnapshot(universeId, snapshot);

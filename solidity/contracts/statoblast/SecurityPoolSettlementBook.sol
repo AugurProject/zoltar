@@ -38,7 +38,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	event SettlementRedeemed(uint64 indexed bookId, uint256 indexed questionId, uint256 outcomeShares, uint256 units, uint256 cashAttoEth);
 	event FinalityScheduled(uint64 indexed bookId, uint256 indexed questionId, uint48 finalAfter);
 	event FinalClaimsFrozen(uint64 indexed bookId, uint64 indexed frozenBookId, uint48 securityPoolTimestamp, uint256 units, uint256 cashAttoEth);
-	event FeeStreamReplaced(uint64 indexed bookId, uint256 indexed questionId, uint96 rateAttoEthPerSecond, uint48 end);
+	event FeeStreamReplaced(uint64 indexed bookId, uint256 indexed questionId, uint128 rateAttoEthPerSecond, uint48 end);
 
 	constructor(address authority, uint256 minimumExchangeRate, uint48 endGranularity) SecurityPoolSettlementPricing(minimumExchangeRate) {
 		require(endGranularity != 0 && endGranularity <= FEE_END_LIMIT >> 1, 'Invalid fee end granularity');
@@ -237,7 +237,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	}
 
 	/// @notice Effective stream after applying the shared horizon, budget and end grid.
-	function normalizeFeeStream(uint96 rate, uint48 end, uint48 clock, uint256 budget) public view returns (uint96, uint48) {
+	function normalizeFeeStream(uint128 rate, uint48 end, uint48 clock, uint256 budget) public view returns (uint128, uint48) {
 		if (rate == 0) return (0, 0);
 		uint256 last = Math.min(Math.min(end, FEE_END_LIMIT - 1), uint256(clock) + budget / rate);
 		last -= last % feeEndGranularity;
@@ -251,7 +251,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	/// are never charged after recap. The budget bound counts from the current fee clock, so a
 	/// replacement after a pause can end later than the stream it replaces, at the same rate; its
 	/// charges stay within the fee budget above the backing floor.
-	function replaceFeeStream(uint64 bookId, uint256 questionId, uint96 rateAttoEthPerSecond, uint48 end, uint48 securityPoolTimestamp) external onlySecurityPool {
+	function replaceFeeStream(uint64 bookId, uint256 questionId, uint128 rateAttoEthPerSecond, uint48 end, uint48 securityPoolTimestamp) external onlySecurityPool {
 		(Book storage book, Question memory state) = _liveQuestion(bookId, questionId, securityPoolTimestamp);
 		_replaceFeeStream(bookId, book, questionId, state, rateAttoEthPerSecond, end);
 		_storeQuestion(bookId, questionId, state, 0);
@@ -267,7 +267,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	}
 
 	/// @dev Install the normalized stream in `state` and the aggregate fee-rate index; the caller writes `state`.
-	function _replaceFeeStream(uint64 bookId, Book storage book, uint256 questionId, Question memory state, uint96 rateAttoEthPerSecond, uint48 end) private {
+	function _replaceFeeStream(uint64 bookId, Book storage book, uint256 questionId, Question memory state, uint128 rateAttoEthPerSecond, uint48 end) private {
 		uint48 feeClockTimestamp = _feeTimestamp(book);
 		require(rateAttoEthPerSecond == 0 || (state.finalAfter == 0 && end > feeClockTimestamp), 'Invalid question fee interval');
 		(rateAttoEthPerSecond, end) = normalizeFeeStream(rateAttoEthPerSecond, end, feeClockTimestamp, _feeBudget(bookId, book, state));

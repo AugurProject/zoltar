@@ -11,6 +11,7 @@ import {
 	trading_TwoWayConstantProductRouter_TwoWayConstantProductRouter as routerArtifact,
 	trading_TwoWayConstantProductPair_TwoWayConstantProductPair as pairArtifact,
 	statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
+	statoblast_SecurityPoolPurchase_SecurityPoolPurchase as purchaseArtifact,
 } from '../../types/contractArtifact'
 import { deployContract } from '../../testSupport/deployContract'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
@@ -190,6 +191,44 @@ describe('ERC20 security pool collateral', () => {
 		const before = await owner.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [other.account.address] })
 		await claimTo(other.account.address)
 		expect(await owner.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [other.account.address] })).toBeGreaterThan(before)
+	})
+
+	test('#1870 creation accepts only collateral that reports 6 to 18 decimals', async () => {
+		const owner = fixture.owner()
+		const token = (decimals: number) => deployContract(owner, encodeDeployData({ abi: tokenArtifact.abi, bytecode: `0x${tokenArtifact.evm.bytecode.object}`, args: [decimals] }))
+		for (const decimals of [0, 5, 19, 30]) await expect(fixture.deploySecurityPool(undefined, securityPoolEconomics, { collateralToken: await token(decimals) })).rejects.toThrow('Collateral decimals out of range')
+		// A contract without decimals() cannot describe its raw units.
+		await expect(fixture.deploySecurityPool(undefined, securityPoolEconomics, { collateralToken: getZoltarAddress() })).rejects.toThrow('Collateral decimals unavailable')
+		for (const decimals of [6, 18]) await fixture.deploySecurityPool(undefined, securityPoolEconomics, { collateralToken: await token(decimals) })
+	})
+
+	test('#1870 a purchase whose holding-fee rate exceeds 96 bits succeeds within capacity', async () => {
+		const owner = fixture.owner()
+		const buyer = fixture.other()
+		const token = await deployContract(owner, encodeDeployData({ abi: tokenArtifact.abi, bytecode: `0x${tokenArtifact.evm.bytecode.object}`, args: [18] }))
+		// At a 100% annual fee, 18-decimal principal above about 2.5e9 tokens needs a per-second rate above 2^96.
+		const securityPool = await fixture.deploySecurityPool(undefined, { ...securityPoolEconomics, annualFeeBps: 10_000n }, { collateralToken: token })
+		await fixture.register(fixture.base.questionId, securityPool)
+		for (const recipient of [owner.account.address, buyer.account.address]) await writeContractAndWait(owner, () => owner.writeContract({ abi: tokenArtifact.abi, address: token, functionName: 'mint', args: [recipient, 10n ** 30n] }))
+		await fixture.deposit(1_000n * unit, owner, securityPool)
+		const feed = await owner.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'priceFeed', args: [fixture.base.genesisUniverse] })
+		await approveToken(owner, token, feed)
+		await approveToken(owner, getRepTokenAddress(fixture.base.genesisUniverse), feed)
+		const bounty = await owner.readContract({ abi: feedArtifact.abi, address: feed, functionName: 'getRequestPriceCostAttoEth' })
+		// One REP backs 1e9 collateral tokens, so 1,000 REP can underwrite a multi-billion-token purchase.
+		const price = 10n ** 9n
+		const minimum = await owner.readContract({ abi: feedArtifact.abi, address: feed, functionName: 'minimumToken1ReportAttoEthForPrice', args: [price] })
+		await writeContractAndWait(owner, () => owner.writeContract({ abi: feedArtifact.abi, address: feed, functionName: 'requestSecurityPoolPrice', args: [price, minimum + 10n ** 28n, bounty], value: bounty }))
+		const report = await owner.readContract({ abi: feedArtifact.abi, address: feed, functionName: 'pendingReportId' })
+		await fixture.base.mockWindow.advanceTime(481n)
+		await openOracleSettle(owner, report)
+		const cash = 3n * 10n ** 27n
+		await fixture.authorize(2n * cash, owner, securityPool)
+		expect(await owner.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })).toBeGreaterThanOrEqual(cash)
+		await fixture.mint(cash, fixture.base.questionId, { namespace: securityPool })
+		const helper = await owner.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'quoteHelper' })
+		const [rate] = await owner.readContract({ abi: purchaseArtifact.abi, address: helper, functionName: 'feeStream', args: [fixture.poolFor(fixture.base.questionId, undefined, undefined, securityPool).questionLedger] })
+		expect(rate).toBeGreaterThan(2n ** 96n)
 	})
 
 	test.each([false, true])('six-decimal collateral funds direct reports and round trips (LP recipient is lock: %s)', async recipientIsLock => {
