@@ -1,0 +1,6 @@
+'Inv50.ElapsedRate.elapsed_envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv50.ElapsedRate.ideal_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv50.ElapsedRate.shared_order' depends on axioms: [propext, Quot.sound]
+'Inv50.ElapsedRate.marginal' depends on axioms: [propext, Quot.sound]
+'Inv50.ElapsedRate.source_envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv50.ElapsedRate.SlotCertificate.amounts' does not depend on any axioms
