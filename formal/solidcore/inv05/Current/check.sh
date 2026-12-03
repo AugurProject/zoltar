@@ -10,7 +10,14 @@ solc=$(realpath "$(command -v "${SOLC:-solc}")")
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 
-python3 -IB "$repo/formal/solidcore/inv66/bind-source.py" "$repo" "$solc" > "$work/Inv66Source.lean"
+# Use the inherited checker's own catalogue pin and the current Solidity files.
+# The checker verifies each imported compiler input against that same Git revision.
+inv66="$repo/formal/solidcore/inv66/bind-source.py"
+baseline=$(python3 -IB -c 'import runpy, sys; print(runpy.run_path(sys.argv[1])["BASELINE"])' "$inv66")
+mkdir -p "$work/binding/docs/reference"
+git -C "$repo" show "$baseline:docs/reference/invariants.html" > "$work/binding/docs/reference/invariants.html"
+ln -s "$repo/solidity" "$work/binding/solidity"
+GIT_DIR=$(git -C "$repo" rev-parse --absolute-git-dir) python3 -IB "$inv66" "$work/binding" "$solc" > "$work/Inv66Source.lean"
 python3 -IB "$here/bind-opening.py" "$repo" > "$work/Inv05OpeningSource.lean"
 cp "$repo/formal/solidcore/inv66/Inv66.lean" "$here/Issuance.lean" "$here/FirstIssuance.lean" "$work/"
 cd -- "$work"
