@@ -29,9 +29,11 @@ export type LiquidityApproval = Readonly<{
 	expectedYesDeposit: bigint
 	expectedNoDeposit: bigint
 	maximumInitialLockBps?: bigint | undefined
+	/** Exact LP floor accepted for a first deposit whose permanent lock exceeds the UI default. */
+	minimumInitialLiquidity?: bigint | undefined
 }>
 
-type LiquidityExpectation = Pick<LiquidityApproval, 'expectedLiquidity' | 'expectedYes' | 'expectedNo' | 'expectedYesDeposit' | 'expectedNoDeposit' | 'maximumInitialLockBps'>
+type LiquidityExpectation = Pick<LiquidityApproval, 'expectedLiquidity' | 'expectedYes' | 'expectedNo' | 'expectedYesDeposit' | 'expectedNoDeposit' | 'maximumInitialLockBps' | 'minimumInitialLiquidity'>
 
 /** A signed LP minimum enforces the accepted initial lock without restricting other initializers. */
 function minimumInitialReserve(maximumLockBps: bigint) {
@@ -44,17 +46,23 @@ export function minimumInitialCompleteSets(maximumLockBps: bigint, yesBps: bigin
 	const minority = yesBps < 5_000n ? yesBps : 10_000n - yesBps
 	return ceilDiv(minimumInitialReserve(maximumLockBps) * (10_000n - minority), minority)
 }
-function initialLiquidityMinimum(liquidity: bigint, slippageBps: bigint, maximumLockBps: bigint | undefined) {
-	const ordinary = minimumAfterSlippage(liquidity, slippageBps)
-	if (maximumLockBps === undefined) return ordinary
-	const lockMinimum = minimumInitialReserve(maximumLockBps) - MINIMUM_LIQUIDITY
-	return ordinary > lockMinimum ? ordinary : lockMinimum
+function initialLiquidityMinimum(expected: LiquidityExpectation, slippageBps: bigint) {
+	let minimum = minimumAfterSlippage(expected.expectedLiquidity, slippageBps)
+	if (expected.maximumInitialLockBps !== undefined) {
+		const lockMinimum = minimumInitialReserve(expected.maximumInitialLockBps) - MINIMUM_LIQUIDITY
+		if (lockMinimum > minimum) minimum = lockMinimum
+	}
+	if (expected.minimumInitialLiquidity !== undefined) {
+		if (expected.minimumInitialLiquidity <= 0n) throw new Error('Minimum initial LP must be positive')
+		if (expected.minimumInitialLiquidity > minimum) minimum = expected.minimumInitialLiquidity
+	}
+	return minimum
 }
 
 /** The bounds a liquidity transaction signs, from the previewed amounts and the slippage setting; the preview shows these same figures. */
 export function liquiditySlippageBounds(expected: LiquidityExpectation, slippageBps: bigint) {
 	return {
-		minimumLiquidity: initialLiquidityMinimum(expected.expectedLiquidity, slippageBps, expected.maximumInitialLockBps),
+		minimumLiquidity: initialLiquidityMinimum(expected, slippageBps),
 		maximumYesDeposit: maximumAfterSlippage(expected.expectedYesDeposit, slippageBps),
 		maximumNoDeposit: maximumAfterSlippage(expected.expectedNoDeposit, slippageBps),
 		minimumYesDeposit: minimumAfterSlippage(expected.expectedYesDeposit, slippageBps),

@@ -8,6 +8,7 @@ import { CollateralFundingControls } from './CollateralFundingControls.js'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import { submissionWindowBlocker } from '../protocol/submissionWindow.js'
 import { UserMessage } from '@zoltar/ui-core-shared/components/UserMessage.js'
+import { WarningSurface } from '@zoltar/ui-core-shared/components/WarningSurface.js'
 import { FormField } from '@zoltar/ui-core-shared/components/FormField.js'
 import { ReadOnlyDetailAccordion } from '@zoltar/ui-core-shared/components/ReadOnlyDetailAccordion.js'
 import { formatCurrencyInputBalance } from '@zoltar/ui-core-shared/lib/formatters.js'
@@ -69,7 +70,7 @@ export function LiveLiquidityControls({
 	}>) {
 	const { market, balanceState, account, walletClient, settings } = context
 	const controller = useLiquidityWorkflowController({ ...context, nowSeconds, services, onMarketCreated })
-	const { operation, amount, probability, parsed, conditionalBps, estimate, bounds, previewBlocker, transaction, selectOperation, updateAmount, updateProbability, maximumLock, updateMaximumLock, submit } = controller
+	const { operation, amount, probability, parsed, conditionalBps, estimate, bounds, previewBlocker, transaction, selectOperation, updateAmount, updateProbability, submit } = controller
 	const { state, workflowLocked } = transaction
 	let required = parsed
 	if (parsed !== undefined && operation !== 'remove' && tokenFunded(market)) required = controller.requiredSpend
@@ -111,8 +112,6 @@ export function LiveLiquidityControls({
 	const amountId = `${fieldId}-amount`
 	const probabilityId = `${fieldId}-probability`
 	const probabilityInvalid = operation === 'initialize' && probability.trim() !== '' && conditionalBps === undefined
-	let maximumLockError = previewBlocker === liquidityCopy.lockLimitExceeded ? liquidityCopy.lockLimitExceeded : undefined
-	if (controller.maximumInitialLockBps === undefined) maximumLockError = liquidityCopy.maximumLockInvalid
 	let actionLabel = liquidityCopy.addLiquidityAction
 	// Without a trading pool the first deposit also creates the market, in the same transaction.
 	if (operation === 'initialize') actionLabel = market.pair === undefined ? liquidityCopy.createMarketAndAddLiquidityAction : liquidityCopy.initializeLiquidityAction
@@ -165,14 +164,6 @@ export function LiveLiquidityControls({
 					<FormField id={probabilityId} label={liquidityCopy.conditionalYesPrice}>
 						<FormInput id={probabilityId} name='probability' value={probability} disabled={inputsDisabled} inputMode='decimal' adornment={liquidityCopy.percent} error={probabilityError} onInput={event => updateProbability(event.currentTarget.value)} />
 					</FormField>
-					<FormField id={`${fieldId}-lock`} label={liquidityCopy.maximumLock}>
-						<FormInput id={`${fieldId}-lock`} name='maximumLock' value={maximumLock} disabled={inputsDisabled} inputMode='decimal' adornment={liquidityCopy.percent} error={maximumLockError} onInput={event => updateMaximumLock(event.currentTarget.value)} />
-					</FormField>
-					{controller.minimumCompleteSets === undefined ? undefined : (
-						<DataGrid dense>
-							<MetricField label={liquidityCopy.minimumCompleteSets}>{formatCurrencyInputBalance(controller.minimumCompleteSets, asset.decimals)}</MetricField>
-						</DataGrid>
-					)}
 				</>
 			) : undefined}
 			<UserMessage className='detail' detail={operation === 'remove' ? liquidityCopy.formatRemovalGuidance(newRiskBlocker === undefined ? undefined : marketSettlementPath(market), market.questionOutcome) : liquidityCopy.additionGuidance} />
@@ -196,7 +187,23 @@ export function LiveLiquidityControls({
 				onSubmit={() => void submit()}
 			>
 				{estimate === undefined || bounds === undefined ? undefined : (
-					<LiquidityPreviewSection preview={estimate} bounds={bounds} market={controller.market} connected={walletConnected} protection={settingsCopy.protectionSummary(formatSlippagePercent(settings.slippageBps), settings.validityMinutes, operation === 'remove' ? undefined : 'question')} />
+					<>
+						<LiquidityPreviewSection preview={estimate} bounds={bounds} market={controller.market} connected={walletConnected} protection={settingsCopy.protectionSummary(formatSlippagePercent(settings.slippageBps), settings.validityMinutes, operation === 'remove' ? undefined : 'question')} />
+						{estimate.operation !== 'initialize' || !controller.initialLockAboveDefault ? undefined : (
+							<WarningSurface surface='flat' variant='compact' className='trade-impact-warning'>
+								<p>{liquidityCopy.lockLimitWarning}</p>
+								<label className='trade-impact-acknowledge'>
+									<input type='checkbox' name='acceptInitialLock' checked={controller.initialLockAccepted} disabled={inputsDisabled} onChange={event => controller.acceptInitialLock(event.currentTarget.checked)} />
+									<span>{liquidityCopy.acceptInitialLock(formatInitialLockPercent(estimate.liquidity + MINIMUM_LIQUIDITY))}</span>
+								</label>
+								{controller.minimumCompleteSets === undefined ? undefined : (
+									<DataGrid dense>
+										<MetricField label={liquidityCopy.minimumCompleteSets}>{formatCurrencyInputBalance(controller.minimumCompleteSets, asset.decimals)}</MetricField>
+									</DataGrid>
+								)}
+							</WarningSurface>
+						)}
+					</>
 				)}
 			</QuotedTransactionPanel>
 		</div>

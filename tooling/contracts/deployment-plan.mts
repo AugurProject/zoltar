@@ -65,11 +65,11 @@ const EXPECTED_TRADING_RUNTIME_CODE_HASHES: Readonly<Record<BootstrapDescendantH
 const DETERMINISTIC_WETH_DEPENDENT_RUNTIME_CODE_HASHES: Readonly<Record<GenesisOutcome, Readonly<Record<string, Hash>>>> = {
 	yes: {
 		sharedPoolPriceFeedFactory: '0x0aa7330d0e18942115c84f4f88fd9d462108487ffc6ebbeab7d3c0b7ce9087bf',
-		securityPoolFactory: '0xd3a5a8576e8353a4d83691a3c07f800a1f4e8d3e7cfa2530c905538204fa5731',
+		securityPoolFactory: '0xaadf0f40cb58e3dc7bd99313c92e1aaad9976c9ab516c54e9729c98679db7f91',
 	},
 	no: {
 		sharedPoolPriceFeedFactory: '0x0aa7330d0e18942115c84f4f88fd9d462108487ffc6ebbeab7d3c0b7ce9087bf',
-		securityPoolFactory: '0x708ec7ec89b508701ce86001728a1bf5ace381eec608c5448fcb42ab6b643104',
+		securityPoolFactory: '0xaa5a61b65aae19c11758ffa11b9ea298bc34f4904dd8ba7da56707c1bb243749',
 	},
 }
 

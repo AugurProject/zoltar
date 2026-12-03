@@ -41,10 +41,11 @@ function transactionOf(params: unknown) {
 
 // A chain whose head advances on demand; `longSharesOut` lets a test move the price between blocks.
 function createAdvancingChain() {
-	const chain: { redemptionAttoEth?: bigint; head: bigint; feeMarket: LiveMarket; longSharesOut: bigint; sends: Hex[]; simulatedBlocks: unknown[]; blockRequests: unknown[]; transactionSimulations: string[] } = {
+	const chain: { redemptionAttoEth?: bigint; head: bigint; feeMarket: LiveMarket; longSharesOut: bigint; liquidityOut: bigint; sends: Hex[]; simulatedBlocks: unknown[]; blockRequests: unknown[]; transactionSimulations: string[] } = {
 		head: 2n,
 		feeMarket: market,
 		longSharesOut: 10n,
+		liquidityOut: 10n,
 		sends: [],
 		simulatedBlocks: [],
 		blockRequests: [],
@@ -89,7 +90,7 @@ function createAdvancingChain() {
 			chain.transactionSimulations.push(decoded.functionName)
 			if (decoded.functionName === 'enterPosition') return encodeAbiParameters([{ type: 'tuple', components: [uint256, uint256, uint256, uint256, uint256, uint256] }], [[10n, 10n, 2n, chain.longSharesOut, 5_000n, 5_001n]])
 			if (decoded.functionName === 'addLiquidityWithEth' || decoded.functionName === 'initializeWithEth' || decoded.functionName === 'createPairAndInitializeWithEth')
-				return encodeAbiParameters([{ type: 'tuple', components: [address, uint256, uint256, uint256, uint256, uint256, uint256] }], [[pair, 10n, 5n, 5n, 5n, 5n, 10n]])
+				return encodeAbiParameters([{ type: 'tuple', components: [address, uint256, uint256, uint256, uint256, uint256, uint256] }], [[pair, 10n, 5n, 5n, 5n, 5n, chain.liquidityOut]])
 			throw new Error(`Unexpected simulation ${decoded.functionName}`)
 		},
 	}
@@ -113,6 +114,25 @@ function blockNumberOnlyBackend(provider: InjectedEthereum, afterRequest: (metho
 }
 
 const write = async <T>(send: () => Promise<T>) => await send()
+
+test.each([undefined, pair])('signs the accepted initial LP floor and rejects a worse refreshed lock (%s)', async existingPair => {
+	const { chain, client } = createAdvancingChain()
+	const initialMarket = { ...market, pair: existingPair, lpTotalSupply: 0n }
+	const quote = await simulateLiquidity(client, configuration, initialMarket, account, 'initialize', 10n, 5_000n, 7n, 500n)
+	const approval = { ...quote, minimumInitialLiquidity: quote.expectedLiquidity }
+	expect(await submitFreshLiquidity(client, configuration, account, approval, write)).toBe(transactionHash)
+	const data = chain.sends[0]
+	if (data === undefined) throw new Error('Missing initialization transaction')
+	const sent = decodeFunctionData({ abi: routerAbi, data })
+	if (sent.functionName !== 'createPairAndInitializeWithEth' && sent.functionName !== 'initializeWithEth') throw new Error('Unexpected initialization route')
+	expect(sent.args[7]).toBe(10n)
+	chain.head++
+	chain.liquidityOut = 9n
+	const refreshed = await simulateLiquidity(client, configuration, initialMarket, account, 'initialize', 10n, 5_000n, 7n, 500n)
+	expect(refreshed.expectedLiquidity).toBe(9n)
+	await expect(submitFreshLiquidity(client, configuration, account, approval, write)).rejects.toThrow('approved minimum LP tokens')
+	expect(chain.sends).toHaveLength(1)
+})
 
 describe('submitting a quote after the chain advances', () => {
 	test('validates local liquidity approvals once and starts validity at the current block', async () => {

@@ -1,4 +1,5 @@
 import { useMintQuote } from './useMintQuote.js'
+import { getActiveBackend } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
 import { estimateBudgetSpend, estimateBudgetMint } from '../../protocol/minting.js'
 import { collateralAsset } from '../../protocol/collateral.js'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
@@ -13,7 +14,9 @@ import type { LiveWorkflowContext } from './liveTradingTypes.js'
 import { useTransactionSubmission } from './useTransactionSubmission.js'
 import { liquidityHoldingFeeBlocker } from '../../protocol/holdingFees.js'
 import { liquiditySlippageBounds, minimumInitialCompleteSets } from '../../protocol/liquidity.js'
-import { estimateLiquidity, type LiquidityPreview } from './liquidityEstimate.js'
+import { MINIMUM_LIQUIDITY, estimateLiquidity, type LiquidityPreview } from './liquidityEstimate.js'
+
+const DEFAULT_MAXIMUM_INITIAL_LOCK_BPS = 100n
 
 export function liquidityOperationAvailable(operation: LiquidityOperation, market: LiveMarket, nowSeconds: bigint) {
 	return operation === 'remove' || marketAcceptsNewRisk(market, nowSeconds)
@@ -60,9 +63,8 @@ export function useLiquidityWorkflowController({
 	const [operation, setOperation] = useState<LiquidityOperation>(() => defaultLiquidityOperation(loadedMarket, nowSeconds))
 	const [amount, setAmount] = useState('')
 	const [probability, setProbability] = useState('50')
-	const [maximumLock, setMaximumLock] = useState('1')
-	const parsedLock = tryParseNonNegativeDecimalInput(maximumLock.trim(), 2)
-	const maximumInitialLockBps = operation === 'initialize' && parsedLock !== undefined && parsedLock > 0n && parsedLock <= 10_000n ? parsedLock : undefined
+	const backend = getActiveBackend()
+	const [lockAcceptance, setLockAcceptance] = useState<{ key: string; backend: typeof backend }>()
 	const parsed = tryParseNonNegativeDecimalInput(amount.trim(), operation === 'remove' ? 18 : collateralAsset(loadedMarket).decimals)
 	const market = useMintQuote(loadedMarket, parsed, operation !== 'remove')
 	const parsedProbability = tryParseNonNegativeDecimalInput(probability.trim(), 2)
@@ -81,12 +83,24 @@ export function useLiquidityWorkflowController({
 		failureFallback: liquidityCopy.transactionFailed,
 	})
 	const estimate = parsed === undefined ? undefined : estimateLiquidity(market, operation, parsed, conditionalBps)
-	const bounds = estimate === undefined ? undefined : liquiditySlippageBounds({ ...liquidityExpectation(estimate), maximumInitialLockBps }, settings.slippageBps)
+	const initialEstimate = estimate?.operation === 'initialize' ? estimate : undefined
+	const initialLockAboveDefault = initialEstimate !== undefined && MINIMUM_LIQUIDITY * 10_000n > (initialEstimate.liquidity + MINIMUM_LIQUIDITY) * DEFAULT_MAXIMUM_INITIAL_LOCK_BPS
+	const acceptanceKey =
+		initialEstimate === undefined
+			? undefined
+			: [account, configuration.chainId, configuration.router, configuration.factory, market.pool, market.pair, amount, conditionalBps, initialEstimate.liquidity, initialEstimate.yesUsed, initialEstimate.noUsed, market.mintQuote?.cash, market.mintQuote?.fee, settings.slippageBps, settings.validityMinutes].join(':')
+	const initialLockAccepted = acceptanceKey !== undefined && lockAcceptance?.key === acceptanceKey && lockAcceptance.backend === backend
+	useEffect(() => {
+		setLockAcceptance(current => (current !== undefined && current.key === acceptanceKey && current.backend === backend ? current : undefined))
+	}, [acceptanceKey, backend])
+	const maximumInitialLockBps = operation === 'initialize' && !initialLockAccepted ? DEFAULT_MAXIMUM_INITIAL_LOCK_BPS : undefined
+	// An override accepts this exact fraction. Slippage must not lower the LP supply and silently enlarge the lock.
+	const minimumInitialLiquidity = initialLockAccepted ? initialEstimate?.liquidity : undefined
+	const bounds = estimate === undefined ? undefined : liquiditySlippageBounds({ ...liquidityExpectation(estimate), maximumInitialLockBps, minimumInitialLiquidity }, settings.slippageBps)
 	let previewBlocker: string | undefined
 	const mintBlocker = operation === 'remove' ? undefined : market.mintQuoteError
 	const mintAmount = operation === 'remove' || parsed === undefined ? undefined : estimateBudgetMint(market, parsed)
-	if (operation === 'initialize' && maximumInitialLockBps === undefined) previewBlocker = liquidityCopy.maximumLockInvalid
-	else if (estimate?.operation === 'initialize' && bounds !== undefined && estimate.liquidity < bounds.minimumLiquidity) previewBlocker = liquidityCopy.lockLimitExceeded
+	if (initialLockAboveDefault && !initialLockAccepted) previewBlocker = liquidityCopy.lockLimitExceeded
 	else if (mintBlocker !== undefined) previewBlocker = mintBlocker
 	else if (mintAmount !== undefined && mintAmount > market.availableMintingCapacityAttoEth) previewBlocker = liquidityCopy.mintingCapacityExceeded
 	else if (estimate === undefined || bounds === undefined) {
@@ -129,6 +143,7 @@ export function useLiquidityWorkflowController({
 					slippageBps: settings.slippageBps,
 					...liquidityExpectation(estimate),
 					maximumInitialLockBps,
+					minimumInitialLiquidity,
 				}
 			},
 			send: async (prepared, requestSignature) => {
@@ -151,9 +166,9 @@ export function useLiquidityWorkflowController({
 		operation,
 		amount,
 		probability,
-		maximumLock,
-		maximumInitialLockBps,
-		minimumCompleteSets: maximumInitialLockBps === undefined || conditionalBps === undefined ? undefined : minimumInitialCompleteSets(maximumInitialLockBps, conditionalBps),
+		initialLockAboveDefault,
+		initialLockAccepted,
+		minimumCompleteSets: operation !== 'initialize' || conditionalBps === undefined ? undefined : minimumInitialCompleteSets(DEFAULT_MAXIMUM_INITIAL_LOCK_BPS, conditionalBps),
 		parsed,
 		conditionalBps,
 		estimate,
@@ -164,20 +179,23 @@ export function useLiquidityWorkflowController({
 		transaction,
 		selectOperation(next: LiquidityOperation) {
 			if (!transaction.invalidate()) return
+			setLockAcceptance(undefined)
 			if (next !== operation) setAmount('')
 			setOperation(next)
 		},
 		updateAmount(value: string) {
 			if (!transaction.invalidate()) return
+			setLockAcceptance(undefined)
 			setAmount(value)
 		},
 		updateProbability(value: string) {
 			if (!transaction.invalidate()) return
+			setLockAcceptance(undefined)
 			setProbability(value)
 		},
-		updateMaximumLock(value: string) {
+		acceptInitialLock(accepted: boolean) {
 			if (!transaction.invalidate()) return
-			setMaximumLock(value)
+			setLockAcceptance(accepted && initialLockAboveDefault && acceptanceKey !== undefined ? { key: acceptanceKey, backend } : undefined)
 		},
 		submit,
 	}

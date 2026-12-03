@@ -200,6 +200,35 @@ describe('liquidity panel', () => {
 		})
 	})
 
+	test('offers explicit acceptance of a large initial lock instead of an editable percentage', async () => {
+		const rendered = await renderPanel({ ...openMarket, pair: undefined, lpTotalSupply: 0n }, true, undefined, services, offlineWalletClient())
+		try {
+			await typeAmount('0.00000000000001')
+			expect(document.querySelector('input[name="maximumLock"]')).toBeNull()
+			const acceptance = document.querySelector('input[name="acceptInitialLock"]')
+			if (!(acceptance instanceof HTMLInputElement)) throw new Error('Missing permanent lock acceptance')
+			const action = Array.from(document.querySelectorAll('button')).find(button => button.textContent === 'Create market and add liquidity')
+			expect(document.body.textContent).toContain('Accept 10% permanent LP lock')
+			expect(acceptance.checked).toBe(false)
+			expect(action?.disabled).toBe(true)
+			await act(() => acceptance.click())
+			expect(acceptance.checked).toBe(true)
+			expect(action?.disabled).toBe(false)
+			await act(() => acceptance.click())
+			expect(acceptance.checked).toBe(false)
+			expect(action?.disabled).toBe(true)
+			await act(() => acceptance.click())
+			await typeAmount('0.00000000000002')
+			expect(acceptance.checked).toBe(false)
+			expect(action?.disabled).toBe(true)
+			await typeAmount('0.0000000000001')
+			expect(document.querySelector('input[name="acceptInitialLock"]')).toBeNull()
+			expect(action?.disabled).toBe(false)
+		} finally {
+			await rendered.cleanup()
+		}
+	})
+
 	test('previews initialization instantly without any wallet quote requests', async () => {
 		await withFakeClock(async clock => {
 			let requests = 0
@@ -459,4 +488,10 @@ test('initial lock percentages distinguish exact, approximate and sub-display fr
 	expect(formatInitialLockPercent(100_001n)).toBe('≈ 0.99999%')
 	expect(formatInitialLockPercent(10n ** 18n)).toBe('<0.000001%')
 	expect(() => formatInitialLockPercent(1_000n)).toThrow()
+})
+
+test('explicit initial-lock acceptance preserves the exact LP minimum despite slippage', () => {
+	const expected = { expectedLiquidity: 98_999n, expectedYes: 0n, expectedNo: 0n, expectedYesDeposit: 99_999n, expectedNoDeposit: 99_999n, minimumInitialLiquidity: 98_999n }
+	expect(liquiditySlippageBounds(expected, 500n).minimumLiquidity).toBe(98_999n)
+	expect(liquiditySlippageBounds({ ...expected, maximumInitialLockBps: 100n }, 500n).minimumLiquidity).toBe(99_000n)
 })
