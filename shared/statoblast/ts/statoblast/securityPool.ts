@@ -27,6 +27,7 @@ function address(value: Address, label: string) {
 
 export const minimumSecurityMultiplierBps = 10_500n
 const maximumFeeBps = 10_000n
+const minimumOutcomeRate = 10n ** 15n
 const secondsPerDay = 86_400n
 const minimumPurchaseFeePeriodDays = 1n
 const minimumResolutionFeePeriodDays = 3n
@@ -44,7 +45,7 @@ export function validateSecurityPoolEconomics(config: SecurityPoolEconomicsConfi
 	if (config.minimumCommitmentAttoEth === 0n) throw new Error('Minimum commitment must be positive.')
 	if (config.purchaseFeePeriod < minimumPurchaseFeePeriodDays * secondsPerDay || config.purchaseFeePeriod > maximumFeePeriodDays * secondsPerDay) throw new Error(`Purchase fee period must be between ${minimumPurchaseFeePeriodDays} and ${maximumFeePeriodDays} days.`)
 	if (config.resolutionFeePeriod < minimumResolutionFeePeriodDays * secondsPerDay || config.resolutionFeePeriod > maximumFeePeriodDays * secondsPerDay) throw new Error(`Resolution fee period must be between ${minimumResolutionFeePeriodDays} and ${maximumFeePeriodDays} days.`)
-	if (config.minimumOutcomeRate === 0n || config.minimumOutcomeRate > 10n ** 18n) throw new Error('Minimum outcome exchange rate must be positive and at most one.')
+	if (config.minimumOutcomeRate < minimumOutcomeRate || config.minimumOutcomeRate > 10n ** 18n) throw new Error(`Minimum outcome exchange rate must be between ${formatUnits(minimumOutcomeRate, 18)} and 1.`)
 }
 
 const securityPoolFactoryAbi = parseAbi(['function deploySecurityPool(bytes creationCode, bytes configuration) returns (address securityPool)'])

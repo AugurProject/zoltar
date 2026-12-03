@@ -58,7 +58,7 @@ contract SecurityPoolPurchase {
 		uint256 demand = capital.demandAttoEth();
 		return active > demand ? active - demand : 0;
 	}
-	function feeStream(IQuestionLedger pool) external view returns (uint96 rate, uint48 stop) {
+	function feeStream(IQuestionLedger pool) external view returns (uint128 rate, uint48 stop) {
 		ISecurityPoolPurchaseRoot root = ISecurityPoolPurchaseRoot(securityPool);
 		SecurityPoolSettlement engine = root.settlement();
 		uint248 universeId = pool.universeId();
@@ -71,13 +71,13 @@ contract SecurityPoolPurchase {
 		(SecurityPoolSettlementBook.Question memory question, ) = book.scaledQuestion(bookId, questionId);
 		if (question.finalAfter != 0) return (0, 0);
 		// Round the stream up so truncation never undercharges the underwriters.
+		// Principal stays below 2^128 and the annual fee is at most 100%, so the per-second rate fits uint128.
 		uint256 calculated = _periodFee(question.feePrincipalAttoEth, root.annualFeeBps(), 1);
-		require(calculated <= type(uint96).max, 'Question fee domain exceeded');
 		// The budget keeps the question's resolution fee in reserve, so reporting can always charge it.
 		uint256 budget = book.scaledAvailableFeeBudget(bookId, questionId);
 		uint256 reserve = _periodFee(question.feePrincipalAttoEth, root.annualFeeBps(), root.resolutionFeePeriod());
 		// Normalization stops a zero rate and bounds the end by the budget and fee horizon.
 		return
-			book.normalizeFeeStream(uint96(calculated), type(uint48).max, nativeTime, budget > reserve ? budget - reserve : 0);
+			book.normalizeFeeStream(uint128(calculated), type(uint48).max, nativeTime, budget > reserve ? budget - reserve : 0);
 	}
 }

@@ -10,7 +10,7 @@ const economics: SecurityPoolEconomicsConfig = {
 	annualFeeBps: 1_000n,
 	minimumPurchaseFeeAttoEth: 10n ** 15n,
 	minimumCommitmentAttoEth: 10n ** 15n,
-	minimumOutcomeRate: 10n ** 9n,
+	minimumOutcomeRate: 10n ** 15n,
 	purchaseFeePeriod: 7n * 86_400n,
 	resolutionFeePeriod: 7n * 86_400n,
 }
@@ -56,7 +56,8 @@ describe('shared capital security pool deployment', () => {
 		for (const resolutionFeePeriod of [3n * day, 30n * day]) expect(() => validateSecurityPoolEconomics({ ...economics, resolutionFeePeriod })).not.toThrow()
 		expect(() => validateSecurityPoolEconomics({ ...economics, annualFeeBps: 10_001n })).toThrow('100%')
 		expect(() => validateSecurityPoolEconomics({ ...economics, annualFeeBps: 0n })).not.toThrow()
-		expect(() => validateSecurityPoolEconomics({ ...economics, minimumOutcomeRate: 10n ** 18n + 1n })).toThrow('exchange rate')
+		for (const minimumOutcomeRate of [0n, 10n ** 15n - 1n, 10n ** 18n + 1n]) expect(() => validateSecurityPoolEconomics({ ...economics, minimumOutcomeRate })).toThrow('Minimum outcome exchange rate must be between 0.001 and 1.')
+		for (const minimumOutcomeRate of [10n ** 15n, 10n ** 18n]) expect(() => validateSecurityPoolEconomics({ ...economics, minimumOutcomeRate })).not.toThrow()
 		expect(() => validateSecurityPoolEconomics({ ...economics, purchaseFeePeriod: 2n ** 48n })).toThrow('Purchase fee period is out of range.')
 		expect(() => validateSecurityPoolEconomics({ ...economics, resolutionFeePeriod: 2n ** 48n })).toThrow('Resolution fee period is out of range.')
 		expect(() => buildSecurityPoolDeploymentRequest({ ...base, maximumQuestionHorizonSeconds: 0n })).toThrow('positive')
