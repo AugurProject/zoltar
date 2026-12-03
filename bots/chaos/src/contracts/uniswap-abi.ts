@@ -45,3 +45,54 @@ export const chaosUniswapV3FeesAbi = [
 		],
 	},
 ] as const
+
+// The canonical Uniswap V3 factory and pool surface genesis seeding and discovery call. Uniswap deploys these
+// contracts, so their ABI is declared here rather than compiled from protocol Solidity.
+export const genesisUniswapV3FactoryAbi = [
+	{
+		type: 'function',
+		name: 'createPool',
+		stateMutability: 'nonpayable',
+		inputs: [
+			{ name: 'tokenA', type: 'address', internalType: 'address' },
+			{ name: 'tokenB', type: 'address', internalType: 'address' },
+			{ name: 'fee', type: 'uint24', internalType: 'uint24' },
+		],
+		outputs: [{ name: 'pool', type: 'address', internalType: 'address' }],
+	},
+	{
+		type: 'function',
+		name: 'getPool',
+		stateMutability: 'view',
+		inputs: [
+			{ name: 'tokenA', type: 'address', internalType: 'address' },
+			{ name: 'tokenB', type: 'address', internalType: 'address' },
+			{ name: 'fee', type: 'uint24', internalType: 'uint24' },
+		],
+		outputs: [{ name: 'pool', type: 'address', internalType: 'address' }],
+	},
+] as const
+
+export const genesisUniswapV3PoolStateAbi = [
+	{ type: 'function', name: 'factory', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'address', internalType: 'address' }] },
+	{ type: 'function', name: 'fee', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'uint24', internalType: 'uint24' }] },
+	{ type: 'function', name: 'initialize', stateMutability: 'nonpayable', inputs: [{ name: 'sqrtPriceX96', type: 'uint160', internalType: 'uint160' }], outputs: [] },
+	{ type: 'function', name: 'liquidity', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'uint128', internalType: 'uint128' }] },
+	{
+		type: 'function',
+		name: 'slot0',
+		stateMutability: 'view',
+		inputs: [],
+		outputs: [
+			{ name: 'sqrtPriceX96', type: 'uint160', internalType: 'uint160' },
+			{ name: 'tick', type: 'int24', internalType: 'int24' },
+			{ name: 'observationIndex', type: 'uint16', internalType: 'uint16' },
+			{ name: 'observationCardinality', type: 'uint16', internalType: 'uint16' },
+			{ name: 'observationCardinalityNext', type: 'uint16', internalType: 'uint16' },
+			{ name: 'feeProtocol', type: 'uint8', internalType: 'uint8' },
+			{ name: 'unlocked', type: 'bool', internalType: 'bool' },
+		],
+	},
+	{ type: 'function', name: 'token0', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'address', internalType: 'address' }] },
+	{ type: 'function', name: 'token1', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'address', internalType: 'address' }] },
+] as const

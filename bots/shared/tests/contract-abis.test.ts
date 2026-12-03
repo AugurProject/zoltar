@@ -2,8 +2,6 @@ import { describe, expect, test } from 'bun:test'
 import * as abis from '../src/contracts/abi.generated.ts'
 import {
 	chaos_GenesisUniswapV3Seeder_GenesisUniswapV3Seeder,
-	chaos_GenesisUniswapV3Seeder_IGenesisUniswapV3Factory,
-	chaos_GenesisUniswapV3Seeder_IGenesisUniswapV3PoolState,
 	GenesisReputationToken_GenesisReputationToken,
 	ReputationToken_ReputationToken,
 	statoblast_EscalationGame_EscalationGame,
@@ -59,8 +57,6 @@ describe('generated bot contract ABIs', () => {
 			[abis.twoWayConstantProductPairAbi, trading_TwoWayConstantProductPair_TwoWayConstantProductPair.abi],
 			[abis.twoWayConstantProductRouterAbi, trading_TwoWayConstantProductRouter_TwoWayConstantProductRouter.abi],
 			[abis.genesisUniswapV3SeederAbi, chaos_GenesisUniswapV3Seeder_GenesisUniswapV3Seeder.abi],
-			[abis.genesisUniswapV3FactoryAbi, chaos_GenesisUniswapV3Seeder_IGenesisUniswapV3Factory.abi],
-			[abis.genesisUniswapV3PoolStateAbi, chaos_GenesisUniswapV3Seeder_IGenesisUniswapV3PoolState.abi],
 		]
 		for (const [abi, artifact] of expected) expect(items(abi)).toEqual(artifact)
 	})
@@ -101,8 +97,6 @@ describe('generated bot contract ABIs', () => {
 			'twoWayConstantProductPairAbi',
 			'twoWayConstantProductRouterAbi',
 			'genesisUniswapV3SeederAbi',
-			'genesisUniswapV3FactoryAbi',
-			'genesisUniswapV3PoolStateAbi',
 			'escalationGameAbi',
 			'deployQuestionLedgerEvent',
 			'securityPoolRuntimeIdentities',

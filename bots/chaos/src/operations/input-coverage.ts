@@ -1,4 +1,4 @@
-import { chaosUniswapV3RouterAbi } from '../contracts/uniswap-abi.ts'
+import { chaosUniswapV3RouterAbi, genesisUniswapV3FactoryAbi, genesisUniswapV3PoolStateAbi } from '../contracts/uniswap-abi.ts'
 import { retirementUniswapV3PositionAbi } from '../contracts/retirement-abi.ts'
 import type { Abi, AbiParameter } from '@zoltar/bot-shared/ethereum'
 import * as abis from '@zoltar/bot-shared/contracts/abi'
@@ -26,8 +26,8 @@ const bindings: Record<string, Abi> = {
 	TwoWayConstantProductPair: abis.twoWayConstantProductPairAbi,
 	TwoWayConstantProductRouter: abis.twoWayConstantProductRouterAbi,
 	GenesisUniswapV3Seeder: abis.genesisUniswapV3SeederAbi,
-	UniswapV3Factory: abis.genesisUniswapV3FactoryAbi,
-	UniswapV3Pool: [...abis.genesisUniswapV3PoolStateAbi, ...retirementUniswapV3PositionAbi],
+	UniswapV3Factory: genesisUniswapV3FactoryAbi,
+	UniswapV3Pool: [...genesisUniswapV3PoolStateAbi, ...retirementUniswapV3PositionAbi],
 }
 
 // Fields read from durable metadata still own these transaction arguments.
