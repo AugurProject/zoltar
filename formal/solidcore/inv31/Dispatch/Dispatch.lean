@@ -262,6 +262,52 @@ theorem dispatch_from_entry (r : Registration) (s : Stored) (e : Environment)
   exact ⟨events, final, completed, by simpa [context] using terminal,
     ordered_completion _ _ _ _ _ _ _ nonempty completed⟩
 
+/-- The largest forwarding margin in the registered payload. -/
+def forwardingMargin : List Operation → Nat
+  | [] => 0
+  | op :: rest => max ((op.gasLimit + 62) / 63) (forwardingMargin rest)
+
+private theorem coversMember {ops : List Operation} {op : Operation} (mem : op ∈ ops) :
+    (op.gasLimit + 62) / 63 ≤ forwardingMargin ops := by
+  induction ops with
+  | nil => contradiction
+  | cons head tail ih =>
+    rcases List.mem_cons.mp mem with rfl | later
+    · exact Nat.le_max_left _ _
+    · exact Nat.le_trans (ih later) (Nat.le_max_right _ _)
+
+private theorem margin_cost (ops : List Operation) :
+    forwardingMargin ops ≤ (requiredGas ops - Source.overhead + 62) / 63 := by
+  induction ops with
+  | nil => decide
+  | cons head tail ih =>
+    have sum : requiredGas (head :: tail) =
+      head.gasLimit + Source.overhead + requiredGas tail := rfl
+    simp only [forwardingMargin, Nat.max_le, sum]
+    constructor <;> omega
+
+theorem registered_margin (r : Registration) (s : Stored) (registration : register r = some s) :
+    forwardingMargin s.batch.operations ≤ 93651 := by
+  obtain ⟨rfl, _, adm⟩ := registered r s registration
+  have limit := (current_budget _ _ _ adm).1
+  have budget := adm.2.2.2.2.2.1
+  have bound := margin_cost r.submitted.operations
+  simp only [Source.overhead] at bound
+  dsimp
+  omega
+
+theorem dispatch_registered (r : Registration) (s : Stored) (e : Environment)
+    (calls : Calls World) (world : World) (registration : register r = some s)
+    (entry : s.batch.gasLimit + Source.overhead < e.entryGas)
+    (prelude : e.entryGas - e.guardGas 0 + forwardingMargin s.batch.operations ≤ Source.overhead)
+    (spent : withinAllowances e.guardGas 0 s.batch.operations = true) :
+    ∃ events final, complete (context s e) s.batch (ledger e calls) e.settler true world =
+      some (events, final) ∧ forwardingMargin s.batch.operations < e.guardGas s.batch.operations.length ∧
+      events.map (fun event => (event.index, event.reportId, event.sponsor)) =
+        (List.range s.batch.operations.length).map (fun i => (i, s.reportId, s.sponsor)) := by
+  exact dispatch_from_entry _ _ _ _ _ _ _ registration entry (by omega) prelude
+    (fun _ mem => coversMember mem) spent
+
 /-- For a fixed sequence of parent gas observations, compute the least opening
 gas that admits every encountered dispatch. Each successful operation changes
 the world used for the next eligibility test. An ordinary failure leaves it intact. -/
@@ -320,6 +366,8 @@ theorem executable_after_failure (ctx : Context) (batch : Batch) (calls : Ledger
   exact exact_dispatch_budget ctx batch calls opening spent meter after _ current
 
 #print axioms executable_after_failure
+#print axioms registered_margin
+#print axioms dispatch_registered
 #print axioms exact_dispatch_budget
 
 #print axioms funded_suffix

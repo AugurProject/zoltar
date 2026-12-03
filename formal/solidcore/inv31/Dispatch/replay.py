@@ -338,7 +338,7 @@ def main():
         base.audit(run('Inv31'))
         audit(run('Dispatch'), 'Inv31.Dispatch', {
             'registered', 'exact_call', 'adjacent_after_failure', 'next_dispatch',
-            'funded_suffix', 'dispatch_from_entry', 'exact_dispatch_budget', 'executable_after_failure',
+            'registered_margin', 'dispatch_registered', 'funded_suffix', 'dispatch_from_entry', 'exact_dispatch_budget', 'executable_after_failure',
             'settled_order_and_authority', 'later_eligible_slot',
         })
         run('Observed')

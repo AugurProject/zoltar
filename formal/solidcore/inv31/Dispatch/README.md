@@ -39,6 +39,8 @@ The bounds are sufficient conditions on parent execution costs. A universal
 bound on those costs across compiler outputs, and success of any enclosing
 work after the terminal cut, remain separate obligations.
 
+`dispatch_registered` computes the largest forwarding margin from the stored operations. The 6,000,000-gas batch ceiling includes at least 100,000 gas of overhead per slot, so an individual allowance can be at most 5,900,000 gas. Its rounded-up one-sixty-third margin is at most 93,651 gas. Consequently a prelude costing at most 6,349 gas fits the entry overhead for every admitted batch. Smaller actual allowances leave more room. The trace example derives its 1,588-gas margin directly from registration. The per-slot cost bounds and the observed prelude cost remain execution premises.
+
 ### Exact condition after an ordinary failure
 
 `executable_after_failure` starts with a prefix that reached a failed call.
@@ -74,4 +76,4 @@ python3 -B formal/solidcore/inv31/Dispatch/replay.py \
   --solc /tmp/zoltar-solc-0.8.35
 ```
 
-Use `--anvil /path/to/anvil` for a different installation location. The replay builds in a temporary directory, treats Lean warnings as errors, and audits ten baseline theorems, ten extension theorems and six normal-path examples. The permitted kernel axiom dependencies are `propext`, `Classical.choice` and `Quot.sound`. The theorem premises express the source-to-model and execution assumptions. The compiler trace corroborates the extracted source path for the fixture.
+Use `--anvil /path/to/anvil` for a different installation location. The replay builds in a temporary directory, treats Lean warnings as errors, and audits ten baseline theorems, twelve extension theorems and six normal-path examples. The permitted kernel axiom dependencies are `propext`, `Classical.choice` and `Quot.sound`. The theorem premises express the source-to-model and execution assumptions. The compiler trace corroborates the extracted source path for the fixture.
