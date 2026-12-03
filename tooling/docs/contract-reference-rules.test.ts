@@ -7,5 +7,5 @@ test('ordinary withdrawals partition the cumulative payout and burn without losi
 	const whole = computeOrdinaryWinningWithdrawal({ ...escalationPayoutExample, depositAmountAttoRep: 15n * 10n ** 18n })
 	expect(end.burnAttoRep).toBe(1_333_333_333_333_333_334n)
 	expect(start.burnAttoRep + end.burnAttoRep).toBe(whole.burnAttoRep)
-	expect(start.scaledPayoutAttoRep + end.scaledPayoutAttoRep).toBe(whole.scaledPayoutAttoRep)
+	expect(start.payoutAttoRep + end.payoutAttoRep).toBe(whole.payoutAttoRep)
 })

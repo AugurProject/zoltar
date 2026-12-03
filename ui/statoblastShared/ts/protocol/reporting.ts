@@ -177,9 +177,6 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 		}
 	}
 	const forkContinuationSnapshot = await readForkContinuation(client, escalationGameAddress)
-	// Every accepted deposit and a continuation's resume record the threshold settlement scales by; zero means the game never changed.
-	const recordedForkThreshold = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'settlementForkThresholdAttoRep' })
-	const settlementForkThreshold = recordedForkThreshold === 0n ? undefined : recordedForkThreshold
 	const continuationTiming = forkContinuationSnapshot
 		? await Promise.all([
 				client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkResumedAt', args: [] }),
@@ -307,7 +304,7 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 		escalationGameAddress,
 		reportingDepositPool,
 		reportingQuestionId: questionId,
-		forkThresholdAttoRep: settlementForkThreshold ?? forkThresholdAttoRep,
+		forkThresholdAttoRep,
 		hasReachedNonDecision,
 		marketDetails,
 		nonDecisionThresholdAttoRep,

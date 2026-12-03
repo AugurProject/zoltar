@@ -61,9 +61,7 @@ const accountingExamplesByContract: ReadonlyMap<string, readonly AccountingExamp
 						`Winning payout: \`${rep(example.depositAmountAttoRep)} + ${rep(payout.rewardAttoRep)} = ${rep(payout.payoutAttoRep)} REP\`.`,
 						`Haircut burned: the difference of the rounded cumulative burn allocations is \`${rep(payout.burnAttoRep)} REP\` at attoREP precision.`,
 					),
-					paragraph(
-						`A winning deposit position above \`${rep(payout.rewardEligibleCapAttoRep)} REP\` returns its principal without an escalation reward. When the Zoltar fork threshold the game recorded at its last deposit is below the game's non-decision threshold, each cumulative payout is scaled by their ratio before taking the difference. If this game's non-decision threshold were \`${rep(example.nonDecisionThresholdAttoRep)} REP\` and the fork threshold \`${rep(example.actualForkThresholdAttoRep)} REP\`, the \`${rep(payout.payoutAttoRep)} REP\` payout becomes \`${rep(payout.scaledPayoutAttoRep)} REP\` after subtracting the two scaled cumulative payouts at attoREP precision. Fork scaling can therefore reduce the final transfer below principal.`,
-					),
+					paragraph(`A winning deposit position above \`${rep(payout.rewardEligibleCapAttoRep)} REP\` returns its principal without an escalation reward. REP burns in the universe lower its fork threshold but never change this payout.`),
 				],
 			},
 		],

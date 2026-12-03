@@ -31,7 +31,6 @@ export function storageFixture() {
 	let cycle = false
 	let badAnchor = false
 	let badEconomics = false
-	let frozenForkThreshold = 0n
 	const principalAttoRep = 10n
 	const forkedGames = new Set<string>()
 	const pool = (game: Address) => getAddress(toHex(BigInt(game) + 1n, { size: 20 }))
@@ -92,19 +91,7 @@ export function storageFixture() {
 			case 'getQuestionOutcome':
 				return [0n]
 			case 'getBindingCapitalAttoRep':
-			case 'nonDecisionThresholdAttoRep':
-			case 'getForkThresholdAttoRep':
 				return [10n]
-			case 'settlementForkThresholdAttoRep':
-				return [frozenForkThreshold]
-			case 'getEscalationGameEndDate':
-				return [100n]
-			case 'getForkTime':
-				return [200n]
-			case 'universeId':
-				return [1n]
-			case 'zoltar':
-				return [address(901)]
 			case 'withdrawForkedEscalationDeposits':
 				return []
 			case 'withdrawDeposit': {
@@ -150,9 +137,6 @@ export function storageFixture() {
 		pool,
 		setForked: (game: Address) => {
 			forkedGames.add(game.toLowerCase())
-		},
-		setFrozenForkThreshold: (threshold: bigint) => {
-			frozenForkThreshold = threshold
 		},
 		setBadSnapshot: () => {
 			badSnapshot = true
