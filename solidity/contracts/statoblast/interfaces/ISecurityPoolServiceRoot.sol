@@ -7,7 +7,6 @@ import { SecurityPoolPurchase } from '../SecurityPoolPurchase.sol';
 import { IQuestionLedger } from './IQuestionLedger.sol';
 
 interface ISecurityPoolServiceRoot {
-	function forkController() external view returns (address);
 	function settlement() external view returns (SecurityPoolSettlement);
 	function capitalLedger(uint248 universeId) external view returns (SecurityPoolCapitalLedger);
 	function quoteHelper() external view returns (SecurityPoolPurchase);

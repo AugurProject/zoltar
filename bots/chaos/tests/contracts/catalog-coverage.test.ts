@@ -30,8 +30,6 @@ const chaosContractAbis = {
 	twoWayConstantProductFactoryAbi: contractAbis.twoWayConstantProductFactoryAbi,
 	twoWayConstantProductPairAbi: contractAbis.twoWayConstantProductPairAbi,
 	twoWayConstantProductRouterAbi: contractAbis.twoWayConstantProductRouterAbi,
-	genesisUniswapV3FactoryAbi: contractAbis.genesisUniswapV3FactoryAbi,
-	genesisUniswapV3PoolStateAbi: contractAbis.genesisUniswapV3PoolStateAbi,
 	weth9Abi: contractAbis.weth9Abi,
 	zoltarAbi: contractAbis.zoltarAbi,
 }
@@ -50,8 +48,6 @@ const {
 	twoWayConstantProductFactoryAbi,
 	twoWayConstantProductPairAbi,
 	twoWayConstantProductRouterAbi,
-	genesisUniswapV3FactoryAbi,
-	genesisUniswapV3PoolStateAbi,
 	weth9Abi,
 	zoltarAbi,
 } = chaosContractAbis
@@ -83,8 +79,6 @@ const curatedAbiBindings = [
 	{ abi: twoWayConstantProductFactoryAbi, artifactSource: 'contracts/trading/TwoWayConstantProductFactory.sol', contract: 'TwoWayConstantProductFactory' },
 	{ abi: twoWayConstantProductPairAbi, artifactSource: 'contracts/trading/TwoWayConstantProductPair.sol', contract: 'TwoWayConstantProductPair' },
 	{ abi: twoWayConstantProductRouterAbi, artifactSource: 'contracts/trading/TwoWayConstantProductRouter.sol', contract: 'TwoWayConstantProductRouter' },
-	{ abi: genesisUniswapV3FactoryAbi, artifactSource: 'contracts/chaos/GenesisUniswapV3Seeder.sol', catalogSurface: false, contract: 'IGenesisUniswapV3Factory' },
-	{ abi: genesisUniswapV3PoolStateAbi, artifactSource: 'contracts/chaos/GenesisUniswapV3Seeder.sol', catalogSurface: false, contract: 'IGenesisUniswapV3PoolState' },
 	{ abi: genesisUniswapV3SeederAbi, artifactSource: 'contracts/chaos/GenesisUniswapV3Seeder.sol', catalogSurface: false, contract: 'GenesisUniswapV3Seeder' },
 ] as const
 
