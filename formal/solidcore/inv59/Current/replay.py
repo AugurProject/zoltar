@@ -33,7 +33,7 @@ SERVICE_PATH = f'contracts/statoblast/{SERVICES}.sol'
 CONTRACTS = 'solidity/contracts'
 COMPILER_PATHS = (CONTRACTS, 'solidity/ts/compile.ts', 'solidity/ts/contractProjects.ts',
                   'solidity/ts/nativeSolc.ts')
-AXIOM_REPORT_SHA256 = 'c3dd7b8e80bd818c50457b011da38078fff3ee1faff988e94477df287b4ed441'
+AXIOM_REPORT_SHA256 = '561aa3a7fc21760dde1b2483faa15355a90a7748785f54d27ffa017f0420d411'
 
 
 def pin(path):
@@ -376,16 +376,17 @@ def replay_lean(lean, compile_module, burn, weth_runtime):
             if module.startswith('Base'):
                 content = re.sub(r'^import (Model|Source)$', r'import Base\1', content, flags=re.MULTILINE)
             (work / f'{module}.lean').write_text(content)
-        local = (HERE / 'Current.lean').read_text()
-        roots = re.findall(r'^#print axioms ([\w.]+)$', local, re.M)
-        declarations = re.findall(r'^theorem (\w+)', local, re.M)
-        require(roots == declarations, 'Unexpected local theorem inventory')
-        (work / 'Current.lean').write_text(local)
+        for name in ('Current', 'ObservedBurn'):
+            local = (HERE / f'{name}.lean').read_text()
+            roots = re.findall(r'^#print axioms ([\w.]+)$', local, re.M)
+            declarations = re.findall(r'^theorem (\w+)', local, re.M)
+            require(roots == declarations, f'Unexpected theorem inventory in {name}')
+            (work / f'{name}.lean').write_text(local)
         order = list(modules)
         order.insert(order.index('Installation'), 'WethRuntime')
         reports = StringIO()
         with redirect_stdout(reports):
-            count = sum(compile_module(work, lean, module) for module in (*order, 'Current'))
+            count = sum(compile_module(work, lean, module) for module in (*order, 'Current', 'ObservedBurn'))
         report = reports.getvalue()
         print(report, end='')
         require(hashlib.sha256(report.encode()).hexdigest() == AXIOM_REPORT_SHA256,

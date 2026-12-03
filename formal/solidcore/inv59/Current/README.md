@@ -63,6 +63,31 @@ payment checkpoint and the installation and runtime evidence specified by
 InstalledPayments and Installation. The replay checks the source basis of
 the projection. Chain history and runtime attestation are external inputs.
 
+## Configured collateral at positive Capital burn
+
+`ObservedBurn.classify` evaluates the public Capital burn projection using
+separate token-call observations for Settlement funding, Services assignment,
+and the terminal payment. Each required call checks code presence, call success,
+optional boolean return, and both checked balance differences on its observed
+sender and recipient. A missing required read fails the attempt. A zero
+Settlement queue skips that funding leg. A zero local assignment skips both
+funding legs. The final recipient is the fixed burn address.
+
+`ObservedBurn.retry` restores the complete opening queue state and discards
+tentative transfers if any required leg fails. When the necessary calls
+subsequently pass from those restored queues, the theorem gives the ordered
+receipts, the cleared local burn, and every neighboring assignment. The
+fixture rejects the middle transfer after Settlement funding, then checks
+a successful retry with all three amounts and a distinct ledger's allocation.
+
+The observations describe the configured token's reported balances at the
+actual calls. The theorem needs corresponding call observations and ordinary
+transaction rollback. It assumes the same queue inputs at retry. Independent
+callbacks that write these queues require their own history, and interpreting
+reported balances as an external token's internal ledger requires evidence
+about that token. The installed WETH theorem above supplies a concrete token
+semantics for its covered case.
+
 ## Binder scope and replay
 
 | Historical binder | Current coverage |
