@@ -79,15 +79,15 @@ test('responsive docs compact equations and label unavoidable equation and table
 				<math>
 					<mtable>
 						<mtr>
-							<mtd><mi>scaledWithdrawal</mi></mtd>
+							<mtd><mi>rewardAttoRep</mi></mtd>
 							<mtd><mo>=</mo></mtd>
 							<mtd>
 								<mfrac>
-									<mrow><mi>amountToWithdrawAttoRep</mi><mo>·</mo><mi>actualForkThreshold</mi></mrow>
-									<mi>nonDecisionThresholdAttoRep</mi>
+									<mrow><mi>rewardEligibleDepositAttoRep</mi><mo>·</mo><mi>rewardPoolAttoRep</mi></mrow>
+									<mi>rewardEligiblePrincipalAttoRep</mi>
 								</mfrac>
 								<mspace linebreak="newline"></mspace>
-								<mtext> if forkTime &lt;= escalationGameEndDate</mtext>
+								<mtext> if rewardEligibleDepositAttoRep &lt;= rewardEligibleCapAttoRep</mtext>
 							</mtd>
 						</mtr>
 					</mtable>
@@ -177,9 +177,9 @@ test('responsive docs compact equations and label unavoidable equation and table
 		const compactEquation = equation.querySelector('.docs-equation-compact')
 		const compactText = compactEquation?.textContent?.replaceAll('\u200b', '')
 		expect(compactEquation?.getAttribute('aria-hidden')).toBe('true')
-		expect(compactText).toContain('scaledWithdrawal')
-		expect(compactText).toContain('amountToWithdrawAttoRep · actualForkThreshold) / (nonDecisionThresholdAttoRep')
-		expect(compactText).toContain('if forkTime <= escalationGameEndDate')
+		expect(compactText).toContain('rewardAttoRep')
+		expect(compactText).toContain('rewardEligibleDepositAttoRep · rewardPoolAttoRep) / (rewardEligiblePrincipalAttoRep')
+		expect(compactText).toContain('if rewardEligibleDepositAttoRep <= rewardEligibleCapAttoRep')
 		expect(math.querySelector('mo')?.getAttribute('linebreak')).toBe('goodbreak')
 		expect(math.querySelector('mo')?.getAttribute('linebreakstyle')).toBe('after')
 		expect(math.querySelector('mspace')?.getAttribute('linebreak')).toBe('newline')

@@ -43,11 +43,6 @@ abstract contract EscalationGameStorage {
 	bool public ordinarySettlementInitialized;
 	BinaryOutcomes.BinaryOutcome internal ordinarySettlementOutcome;
 	uint256 public ordinaryWinningReserveAttoRep;
-	// Winning claims scale by the universe's fork threshold as it stood when the game
-	// last changed: every accepted deposit and a continuation's resume record it. REP
-	// burned once the game can no longer change, including each claim's own haircut,
-	// cannot pay any winner less.
-	uint256 public settlementForkThresholdAttoRep;
 	// Cache elapsed curve time, never the wall-clock deadline: fork pauses and
 	// activation/resume anchors remain authoritative when the deadline is read.
 	uint256 internal cachedBindingCapitalAttoRep;

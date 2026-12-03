@@ -24,8 +24,6 @@ export type EscalationPayoutInput = {
 	winningOutcomeBalanceAttoRep: bigint
 	depositAmountAttoRep: bigint
 	cumulativeAmountAttoRep: bigint
-	nonDecisionThresholdAttoRep: bigint
-	actualForkThresholdAttoRep: bigint
 }
 
 export type EscalationPayout = {
@@ -36,10 +34,9 @@ export type EscalationPayout = {
 	rewardAttoRep: bigint
 	burnAttoRep: bigint
 	payoutAttoRep: bigint
-	scaledPayoutAttoRep: bigint
 }
 
-// Ordinary settlement takes differences of cumulative allocations, including fork scaling.
+// Ordinary settlement takes differences of cumulative allocations.
 export function computeOrdinaryWinningWithdrawal(input: EscalationPayoutInput, rules = escalationRules): EscalationPayout {
 	const rewardEligibleCapAttoRep = input.bindingCapitalAttoRep + input.bindingCapitalAttoRep / rules.excessRewardWindowDivisor
 	const rewardPoolAttoRep = (input.bindingCapitalAttoRep * rules.rewardPoolNumerator) / rules.poolDenominator
@@ -49,9 +46,7 @@ export function computeOrdinaryWinningWithdrawal(input: EscalationPayoutInput, r
 		const eligible = principal < rewardEligibleCapAttoRep ? principal : rewardEligibleCapAttoRep
 		const reward = rewardEligiblePrincipalAttoRep === 0n ? 0n : (eligible * rewardPoolAttoRep) / rewardEligiblePrincipalAttoRep
 		const burn = rewardEligiblePrincipalAttoRep === 0n ? 0n : (eligible * haircutPoolAttoRep) / rewardEligiblePrincipalAttoRep
-		const payout = principal + reward
-		const scaledPayout = input.actualForkThresholdAttoRep < input.nonDecisionThresholdAttoRep ? (payout * input.actualForkThresholdAttoRep) / input.nonDecisionThresholdAttoRep : payout
-		return { reward, burn, payout, scaledPayout }
+		return { reward, burn, payout: principal + reward }
 	}
 	const end = prefix(input.cumulativeAmountAttoRep)
 	const start = prefix(input.cumulativeAmountAttoRep - input.depositAmountAttoRep)
@@ -59,7 +54,6 @@ export function computeOrdinaryWinningWithdrawal(input: EscalationPayoutInput, r
 		rewardAttoRep: end.reward - start.reward,
 		burnAttoRep: end.burn - start.burn,
 		payoutAttoRep: end.payout - start.payout,
-		scaledPayoutAttoRep: end.scaledPayout - start.scaledPayout,
 		haircutPoolAttoRep,
 		rewardEligibleCapAttoRep,
 		rewardEligiblePrincipalAttoRep,
@@ -72,8 +66,6 @@ export const escalationPayoutExample: EscalationPayoutInput = {
 	winningOutcomeBalanceAttoRep: 15n * attoPrecision,
 	depositAmountAttoRep: 5n * attoPrecision,
 	cumulativeAmountAttoRep: 15n * attoPrecision,
-	nonDecisionThresholdAttoRep: 20n * attoPrecision,
-	actualForkThresholdAttoRep: 16n * attoPrecision,
 }
 
 // Renders an attoREP amount as REP with trailing zeros removed, keeping full precision otherwise.
