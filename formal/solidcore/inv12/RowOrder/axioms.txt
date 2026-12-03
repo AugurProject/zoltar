@@ -1,0 +1,5 @@
+'Inv12.RowOrder.orderedDominance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv12.RowOrder.orderedCredits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv12.RowOrder.assigned_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv12.RowOrder.dominanceCredits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv12.RowOrder.dominance_funding_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
