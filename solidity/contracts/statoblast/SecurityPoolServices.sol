@@ -134,7 +134,7 @@ contract SecurityPoolServices {
 			_creditUniverse(universeId, fees, demand);
 		}
 	}
-	/// @dev The first schedule charges the question's resolution fee, even while a stale or
+	/// @dev The first schedule while the book is funded charges the question's resolution fee, even while a stale or
 	/// missing price pauses holding fees; income no accepted price can assign is burned as it
 	/// vests. It vests over the resolution-fee period, so the reporter who starts reporting
 	/// cannot pick the block that earns it, and a later schedule never charges again. Questions

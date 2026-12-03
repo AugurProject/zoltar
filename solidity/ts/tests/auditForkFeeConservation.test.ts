@@ -62,8 +62,8 @@ describe('audit: fee conservation at the fork instant', () => {
 		const pendingSettlementFees = await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'pendingServiceFees' })
 		expect(after.engine).toBe(totals[0] + pendingSettlementFees)
 		expect(fork[2]).toBe(totals[0])
-		// Service custody is earned-but-unpaid income; the settlement portion of that
-		// income has not moved into services yet.
+		// Service custody holds earned-but-unpaid income; the settlement portion of
+		// that income has not moved into services yet.
 		const pendingCapitalCash = await owner.readContract({ abi: servicesArtifact.abi, address: services, functionName: 'pendingCapitalCash', args: [fixture.capitalLedger] })
 		expect(after.services).toBe(pendingCapitalCash - pendingSettlementFees)
 		// A later payout drains assigned fee escrow without consuming sealed trader cash.

@@ -6,7 +6,7 @@ import { statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capit
 
 const burnAddress = addressString(BURN_ADDRESS)
 
-const [unassignedBurnEvent] = parseAbi(['event UnassignedFeesBurned(uint256 ethAmount, uint256 repAmount)'])
+const unassignedBurnEvent = parseAbi(['event UnassignedFeesBurned(uint256 ethAmount, uint256 repAmount)'])[0]
 if (unassignedBurnEvent === undefined) throw new Error('Burn event ABI missing')
 const unassignedBurnSelector = toEventSelector(unassignedBurnEvent).toLowerCase()
 
@@ -20,7 +20,7 @@ export async function collateralBalance(client: ReadClient, configuration: Addre
 }
 export const burnedCollateralBalance = (client: ReadClient, configuration: Address) => collateralBalance(client, configuration, burnAddress)
 
-/** Sum the unassigned-fee collateral a transaction burns. */
+/** Sum every unassigned-fee burn a transaction reports. */
 export const receiptBurns = async (client: ReadClient, hash: Hash) => {
 	const receipt = await client.getTransactionReceipt({ hash })
 	let unassignedEth = 0n

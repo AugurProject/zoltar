@@ -12,7 +12,7 @@ import {
 	test_statoblast_SecurityPoolPurchaseReceiver_SecurityPoolPurchaseReceiver as receiverArtifact,
 } from '../../types/contractArtifact'
 import { securityPoolEconomics, unit, useSecurityPoolFixture } from './securityPoolFixture'
-import { collateralBalance, burnedCollateralBalance } from './burnEvidence'
+import { collateralBalance, burnedCollateralBalance, receiptBurns } from './burnEvidence'
 import { writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { approveToken, getERC20Balance } from '../../testSupport/simulator/utils/utilities'
 import { getRepTokenAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
@@ -160,7 +160,9 @@ describe('Statoblast: reporting and unresolved capital compensation', () => {
 		await fixture.mint(10n * unit)
 		const native = fixture.poolFor(fixture.base.questionId)
 		const shares = await balanceOfShares(fixture.other(), native.shareToken, fixture.base.genesisUniverse, fixture.other().account.address)
-		await redeemCompleteSet(fixture.other(), native.questionLedger, shares[0])
+		const hash = await redeemCompleteSet(fixture.other(), native.questionLedger, shares[0])
+		expect((await receiptBurns(fixture.owner(), hash)).unassignedEth).toBe(0n)
+		expect(await fixture.owner().readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'pendingBurnCash' })).toBe(0n)
 		expect(await outstanding('resolutionFeeStreams')).toBe(0n)
 		expect((await questionState()).outcomeSupplyAttoShares).toBe(0n)
 	})
