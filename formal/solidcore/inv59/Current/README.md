@@ -88,6 +88,34 @@ reported balances as an external token's internal ledger requires evidence
 about that token. The installed WETH theorem above supplies a concrete token
 semantics for its covered case.
 
+## Assigned withdrawal and intervening credits
+
+`QueuePayments.classify_withdrawal` follows the public Services caller's
+mapping lookup. A zero assignment reverts. For a positive assignment the
+optional aggregate pull pays Services, then the assignment pays that caller.
+Both transfers use the configured collateral observations. A successful
+withdrawal clears only that caller's assignment. Other ledger assignments
+retain the values they had at this withdrawal's entry.
+
+`withdrawal_retry` and `burn_retry` allow new credits and changed funding
+between the failed call and its retry. The failed frame restores the complete
+entry queues. Up to the next successful consumption of the selected word,
+`BeforeCollection` represents each checked credit at that word and each
+committed write to a different logical slot. Reverted frames contribute no
+writes. The writer census identifies the selected words as the Services
+assignment for this caller and the Capital burn scalar for this ledger.
+Induction derives that the retry amount includes the original pending amount.
+A successful retry uses the later funding requirements and later neighbor
+balances. The fixture starts with a failed withdrawal of 2, adds a credit
+of 3, changes a neighbor's assignment to 9 and the Settlement queue to 5,
+and checks the retry's two payments of 5 and the neighbor's 9.
+
+These conclusions concern the selected call's writes. The projection of a
+concrete retry must cover the committed intervening writes up to its entry.
+Independent callbacks within a delivery require corresponding treatment of
+their own storage effects. Token balance observations have the same scope as
+in the configured collateral burn proof above.
+
 ## Binder scope and replay
 
 | Historical binder | Current coverage |
