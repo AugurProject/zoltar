@@ -244,7 +244,9 @@ describe('factory, pair, and router integration', () => {
 		// Anyone can seed the canonical pair with dust at a price of their choosing first.
 		for (const outcome of [1n, 2n] as const) await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'mint', args: [account, (universe << 8n) | outcome, 1_001n] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'setApprovalForAll', args: [pair, true] }))
+		await expect(client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'initialize', args: [1_000n, 1_000n, 0n, account, NO_DEADLINE] })).rejects.toThrow('Initial liquidity too small')
 		await writeContractAndWait(client, () => client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'initialize', args: [1_001n, 1_001n, 0n, account, NO_DEADLINE] }))
+		expect(await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'balanceOf', args: [account] })).toBe(1n)
 		const value = 10_000n
 		const shares = value * rate
 		// At 70% YES the caller would deposit 3/7 of its YES; the dust pair sits at 50%, outside those bounds.
@@ -258,6 +260,19 @@ describe('factory, pair, and router integration', () => {
 		expect(await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'getReserves' })).toEqual([shares + 1_001n, shares + 1_001n])
 		expect(await tokenBalance(router, 1n)).toBe(0n)
 		expect(await client.getBalance({ address: router })).toBe(0n)
+	})
+
+	test('a 100,000-raw-share seed locks 1% and keeps backing after all circulating LP exits', async () => {
+		for (const outcome of [1n, 2n] as const) await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'mint', args: [account, (universe << 8n) | outcome, 100_000n] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'setApprovalForAll', args: [pair, true] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'initialize', args: [100_000n, 100_000n, 99_000n, account, NO_DEADLINE] }))
+		const lock = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'MINIMUM_LIQUIDITY_LOCK' })
+		expect(await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'balanceOf', args: [account] })).toBe(99_000n)
+		expect(await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'balanceOf', args: [lock] })).toBe(1_000n)
+		await writeContractAndWait(client, () => client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'removeLiquidity', args: [99_000n, 99_000n, 99_000n, account, NO_DEADLINE] }))
+		expect(await shareBalances(pair)).toEqual([0n, 1_000n, 1_000n])
+		expect(await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'totalSupply' })).toBe(1_000n)
+		expect(await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'balanceOf', args: [lock] })).toBe(1_000n)
 	})
 
 	test('rejects noncanonical pools and pairs from another trading factory', async () => {

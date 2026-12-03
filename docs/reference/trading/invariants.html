@@ -88,7 +88,7 @@
 					</dd>
 					<dt id="invariant-38">Permanently locked liquidity</dt>
 					<dd>
-						Once a pair initializes, at least 1,000 LP units remain at the lock address under the protocol’s ordinary transfer assumptions. Returning all circulating liquidity cannot reset initialization or permit a second initial-price selection. Additional LP tokens sent to the lock can increase its balance. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/trading/pairRouter.integration.test.ts"><code>pairRouter.integration.test.ts</code></a
+						Once a pair initializes, at least 1,000 LP units remain at the lock address under the protocol’s ordinary transfer assumptions. Returning all circulating liquidity cannot reset initialization or permit a second initial-price selection. Additional LP tokens sent to the lock can increase its balance. See <a href="./units-and-rounding.html#initial-lock">initial lock quantities and ownership</a>. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/trading/pairRouter.integration.test.ts"><code>pairRouter.integration.test.ts</code></a
 						>.
 					</dd>
 					<dt id="invariant-55">Directional entry</dt>

@@ -26,6 +26,11 @@
 					<li>Universe IDs are <code>uint248</code>. A token ID is <code>(universeId &lt;&lt; 8) | outcome</code>, with local outcomes Invalid = 0, Yes = 1, No = 2.</li>
 				</ul>
 			</section>
+			<section id="initial-lock">
+				<h2>Initial liquidity lock</h2>
+				<p>Initial LP supply equals the smaller deposited YES/NO reserve in raw shares. The pair permanently locks 1,000 LP units; the recipient receives the remainder. A smaller reserve of 1,000 or less reverts. For a recipient other than the lock address, 1,001 creates one circulating LP unit; 100,000 creates 99,000 and locks 1%. With six-decimal collateral these reserves are 0.001, 0.001001 and 0.1 whole shares respectively.</p>
+				<p>The initial locked fraction is <code>1,000 / min(YES, NO)</code> of deposited pair reserves. Before withdrawal rounding, its pro-rata claim is 1,000 raw shares on the smaller side and <code>1,000 × larger / smaller</code> on the larger side. This is not the same fraction of the initializer’s original collateral principal: unused directional shares and INVALID remain outside the pair. Later reserve changes and donations affect the claim. The Trading app defaults to a maximum 1% initial lock and requires explicit acceptance above it. See <a href="./invariants.html#invariant-38">permanently locked liquidity</a>.</p>
+			</section>
 			<section id="rounding">
 				<h2>Rounding</h2>
 				<p>Exact input computes <code>out = ⌊gross × (10,000 − fee) × reserveOut / (10,000 × reserveIn + gross × (10,000 − fee))⌋</code>. Exact output computes <code>gross = ⌈10,000 × reserveIn × out / ((reserveOut − out) × (10,000 − fee))⌉</code>. The fee-adjusted input retains fractional precision until the final division. The nominal fee is <code>gross × fee / 10,000</code> input shares; it stays inside the reserves. Output and input rounding can add execution cost beyond that fee.</p>
