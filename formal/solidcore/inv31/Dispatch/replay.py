@@ -19,7 +19,7 @@ base = importlib.util.module_from_spec(spec)
 BASELINE_INPUTS = {
     'Inv31.lean': 'ec1f03908b9030aba11823f978887d8b5cfb3aea7da224ae54feaa37d82cfebf',
     'check.py': 'f371f14fc6223e219e3ce25de08267ef018da59dc277416ff6aaecee04146581',
-    'sources.sha256': 'e87377344b4db6aaa339a36b238f0a786b27b2b3cfb813caa5057a1112216429',
+    'sources.sha256': '83765a6c2168ccf792c1b1a29d539f70617f91c2ddd531e08304f83f0945735d',
 }
 for filename, expected in BASELINE_INPUTS.items():
     if sha256((HERE.parent / filename).read_bytes()).hexdigest() != expected:
@@ -338,13 +338,13 @@ def main():
         base.audit(run('Inv31'))
         audit(run('Dispatch'), 'Inv31.Dispatch', {
             'registered', 'exact_call', 'adjacent_after_failure', 'next_dispatch',
-            'funded_suffix', 'dispatch_from_entry',
+            'funded_suffix', 'dispatch_from_entry', 'exact_dispatch_budget', 'executable_after_failure',
             'settled_order_and_authority', 'later_eligible_slot',
         })
         run('Observed')
         audit(run('Examples'), 'Inv31.Dispatch.Example', {
             'example_registration', 'example_completion', 'example_failure_preserves_next_dispatch',
-            'example_exact_next_call', 'example_forward_reserve',
+            'example_exact_next_call', 'example_forward_reserve', 'example_suffix_budget',
         })
     print('INV-31 dispatch replay passed')
 

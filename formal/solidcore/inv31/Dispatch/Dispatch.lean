@@ -262,6 +262,66 @@ theorem dispatch_from_entry (r : Registration) (s : Stored) (e : Environment)
   exact ⟨events, final, completed, by simpa [context] using terminal,
     ordered_completion _ _ _ _ _ _ _ nonempty completed⟩
 
+/-- For a fixed sequence of parent gas observations, compute the least opening
+gas that admits every encountered dispatch. Each successful operation changes
+the world used for the next eligibility test. An ordinary failure leaves it intact. -/
+def dispatchBudget (ctx : Context) (batch : Batch) (calls : Ledger World)
+    (spent : Nat → Nat) : List Operation → Nat → World → Nat
+  | [], _, _ => 0
+  | op :: rest, i, w =>
+    if eligible batch ctx.now (calls.price w) op then
+      let next := (wrapper ctx ctx.feed calls op w).getD w
+      max (spent i + gasThreshold op + 1) (dispatchBudget ctx batch calls spent rest (i + 1) next)
+    else dispatchBudget ctx batch calls spent rest (i + 1) w
+
+/-- This equivalence has no assumed suffix completion or per-iteration spending cap.
+The gas observations count cumulative parent consumption from the same opening. -/
+theorem exact_dispatch_budget (ctx : Context) (batch : Batch) (calls : Ledger World)
+    (opening : Nat) (spent : Nat → Nat)
+    (meter : ∀ i, ctx.callGas i = opening - spent i)
+    (ops : List Operation) (i : Nat) (w : World) :
+    (run ctx batch calls ops i w).isSome = true ↔
+      dispatchBudget ctx batch calls spent ops i w ≤ opening := by
+  induction ops generalizing i w with
+  | nil => simp [run, dispatchBudget]
+  | cons op rest ih =>
+    by_cases gate : eligible batch ctx.now (calls.price w) op = true
+    · simp only [dispatchBudget, gate, ↓reduceIte, Nat.max_le]
+      by_cases gas : ctx.callGas i > gasThreshold op
+      · have funded : spent i + gasThreshold op + 1 ≤ opening := by
+          have := meter i
+          omega
+        simp only [funded, true_and, run, step, gate, gas, ↓reduceIte, bind, Option.bind]
+        specialize ih (i + 1) ((wrapper ctx ctx.feed calls op w).getD w)
+        cases returned : run ctx batch calls rest (i + 1) ((wrapper ctx ctx.feed calls op w).getD w) <;>
+          simpa [returned] using ih
+      · have short : ¬spent i + gasThreshold op + 1 ≤ opening := by
+          have := meter i
+          omega
+        simp [run, step, gate, gas, short]
+    · simp only [dispatchBudget, gate, Bool.false_eq_true, ↓reduceIte, run, step, bind, Option.bind]
+      specialize ih (i + 1) w
+      cases returned : run ctx batch calls rest (i + 1) w <;> simpa [returned] using ih
+
+/-- After an ordinary return of false, the suffix has exactly its own resource
+requirement, measured on the restored world at the original later indices. -/
+theorem executable_after_failure (ctx : Context) (batch : Batch) (calls : Ledger World)
+    (before after : List Operation) (op : Operation) (initial current : World)
+    (prior : List Attempt) (opening : Nat) (spent : Nat → Nat)
+    (meter : ∀ i, ctx.callGas i = opening - spent i)
+    (prefixRun : run ctx batch calls before 0 initial = some (prior, current))
+    (gate : eligible batch ctx.now (calls.price current) op = true)
+    (gas : ctx.callGas before.length > gasThreshold op)
+    (failure : wrapper ctx ctx.feed calls op current = none) :
+    (run ctx batch calls (before ++ op :: after) 0 initial).isSome = true ↔
+      dispatchBudget ctx batch calls spent after (before.length + 1) current ≤ opening := by
+  rw [failure_preserves_prefix_and_runs_suffix ctx batch calls before after op
+    initial current prior prefixRun gate gas failure, Option.isSome_map]
+  exact exact_dispatch_budget ctx batch calls opening spent meter after _ current
+
+#print axioms executable_after_failure
+#print axioms exact_dispatch_budget
+
 #print axioms funded_suffix
 #print axioms dispatch_from_entry
 #print axioms registered

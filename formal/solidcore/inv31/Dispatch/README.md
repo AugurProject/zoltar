@@ -2,7 +2,7 @@
 
 > Ordinary failure of one budgeted sponsor operation leaves later eligible operations executable in declared order and under the sponsor’s identity. The caller who settles a report cannot gain the sponsor’s owner rights.
 
-Baseline `c5bb2b0930`. The replay checks the literal catalogue text and reuses the baseline Solidity hashes, compiler-derived selectors, and Lean model.
+The current replay binds compiler inputs at `4a81f920cb`. Since the original dispatch baseline `c5bb2b0930`, the capital ledger dropped one unused import. Its wrapper and the feed loop are unchanged. The replay checks the literal catalogue text and reuses the baseline Solidity hashes, compiler-derived selectors, and Lean model.
 
 | Literal clause | Evidence |
 | --- | --- |
@@ -39,6 +39,25 @@ The bounds are sufficient conditions on parent execution costs. A universal
 bound on those costs across compiler outputs, and success of any enclosing
 work after the terminal cut, remain separate obligations.
 
+### Exact condition after an ordinary failure
+
+`executable_after_failure` starts with a prefix that reached a failed call.
+For the remaining operations, `dispatchBudget` follows the price in the
+current world, the sponsor's call outcome, and the original list index.
+For each eligible slot it adds the cumulative parent gas spent up to that
+guard to the strict dispatch threshold plus one. The maximum of these
+amounts is the exact opening gas required by the **modeled guards** for
+that cost and outcome sequence. A failed operation restores the world.
+Its consumed gas stays in the cumulative cost. No premise assumes the
+suffix already completed. The separate order and authority theorems
+identify the actual sequence and the registering sponsor.
+
+The compiled example checks the last slot at the exact threshold and one
+unit below it in Lean, using the cumulative cost observed in the trace.
+The equivalence is conditional on the cost and call observations. Deriving
+a universal bound on those costs from the registered budget, including
+parent work outside the explicit guards, remains open.
+
 ## Compiled normal-path witness
 
 The fixture compiles the original registration and refund bodies, selector filter and dispatch loop, ledger wrapper, and owner resolver under solc 0.8.35. The baseline binding separately pins the full production source. Fixture funding assigns a report in place of token transfers and escrow creation. Fixture settlement selects that stored report directly, with constant price and universe. A minimal principal withdrawal supplies the ordinary business rule, and unused selectors only supply their signatures. The witness uses the compiler's default optimizer settings and an isolated Osaka Anvil node. The gas measurements apply to that fixture.
@@ -55,4 +74,4 @@ python3 -B formal/solidcore/inv31/Dispatch/replay.py \
   --solc /tmp/zoltar-solc-0.8.35
 ```
 
-Use `--anvil /path/to/anvil` for a different installation location. The replay builds in a temporary directory, treats Lean warnings as errors, and audits ten baseline theorems, eight extension theorems and five normal-path examples. The permitted kernel axiom dependencies are `propext`, `Classical.choice` and `Quot.sound`. The theorem premises express the source-to-model and execution assumptions. The compiler trace corroborates the extracted source path for the fixture.
+Use `--anvil /path/to/anvil` for a different installation location. The replay builds in a temporary directory, treats Lean warnings as errors, and audits ten baseline theorems, ten extension theorems and six normal-path examples. The permitted kernel axiom dependencies are `propext`, `Classical.choice` and `Quot.sound`. The theorem premises express the source-to-model and execution assumptions. The compiler trace corroborates the extracted source path for the fixture.

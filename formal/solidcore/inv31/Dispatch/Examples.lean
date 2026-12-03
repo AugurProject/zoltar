@@ -64,6 +64,20 @@ theorem example_forward_reserve :
   simp only [saved, request, ops, List.mem_cons, List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl | rfl <;> decide
 
+/-- Hold the observed cumulative cost and returned call semantics fixed.
+At the exact threshold the final slot dispatches. One less fails its guard. -/
+theorem example_suffix_budget :
+    let ctx := context saved env
+    let spent := fun i => env.entryGas - env.guardGas i
+    let need := dispatchBudget ctx saved.batch (ledger env calls) spent [last] 2 intermediateBalance
+    let atOpening := fun gas => { ctx with callGas := fun i => gas - spent i }
+    need = spent 2 + gasThreshold last + 1 ∧ need ≤ env.entryGas ∧
+      run (atOpening need) saved.batch (ledger env calls) [last] 2 intermediateBalance =
+        some ([attempted 2 true], finalBalance) ∧
+      run (atOpening (need - 1)) saved.batch (ledger env calls) [last] 2 intermediateBalance = none := by
+  decide
+
+#print axioms example_suffix_budget
 #print axioms example_forward_reserve
 #print axioms example_registration
 #print axioms example_completion
