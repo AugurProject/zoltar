@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 /// @dev Test-only adversary. One contract answers as the source pool, its factory,
 /// its security pool and its reporter ledger, and names a real pool as the "child".

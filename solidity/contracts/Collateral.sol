@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { IERC20 } from './IERC20.sol';
 import { SafeERC20Ops } from './SafeERC20Ops.sol';

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 /// @notice EIP-712 hashing and strict ECDSA recovery shared by token authorization implementations.
 /// @dev Adapted from OpenZeppelin Contracts v5.2.0 EIP712, ECDSA, and MessageHashUtils.

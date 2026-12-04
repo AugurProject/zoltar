@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 /// @notice The security pool auction controller authenticates one immutable bid
 /// owner and its exact winning lots. Winning lots belong to the bidder's own
