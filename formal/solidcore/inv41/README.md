@@ -42,7 +42,7 @@ Check the lookup, record identity, and writer theorems together:
 SC="$SC" INV52_CACHE="$INV52_CACHE" bash formal/solidcore/inv41/check.sh
 ```
 
-The check compares the cache's INV-52 sources and frozen-history Solidity file with the checkout and verifies the digest of the generated `Inv52Input.lean`. It compiles that input and the two checked-in INV-52 modules, then builds the INV-41 lookup proof, the included Patricia dependency, and the INV-41 writer proof in a fresh temporary directory. It audits the public conclusions for axioms. The SolidCore build supplies the shared library imports. The INV-41 replay uses only source files from the INV-52 cache.
+The check compares the cache's INV-52 sources and frozen-history Solidity file with the checkout and verifies the digest of the generated `Inv52Input.lean`. It compiles that input and the two checked-in INV-52 modules, then builds the INV-41 lookup proof, the shared INV-16 Patricia proof, and the INV-41 writer proof in a fresh temporary directory. It audits the public conclusions for axioms. The SolidCore build supplies the shared library imports. The INV-41 replay uses only source files from the INV-52 cache.
 
 To reproduce the source-only snapshot check from the implementation baseline:
 
@@ -51,11 +51,12 @@ set -euo pipefail
 snapshot=$(mktemp -d)
 git archive 6b9947bbfe | tar -xf - -C "$snapshot"
 cp -R formal/solidcore/inv41 "$snapshot/formal/solidcore/"
+mkdir -p "$snapshot/formal/solidcore/inv16"
+cp -R formal/solidcore/inv16/Tree "$snapshot/formal/solidcore/inv16/"
 mkdir "$snapshot/cache"
 cp "$INV52_CACHE"/{Inv52.lean,Inv52Source.lean,Inv52Input.lean,SecurityPoolFrozenHistory.sol} "$snapshot/cache/"
 (
   cd "$snapshot"
-  test ! -e formal/solidcore/inv16
   test -z "$(find formal cache -name '*.olean' -print -quit)"
   SC="$SC" INV52_CACHE="$snapshot/cache" bash formal/solidcore/inv41/check.sh
 )

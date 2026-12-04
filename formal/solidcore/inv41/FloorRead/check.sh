@@ -38,7 +38,7 @@ for module in Inv41Bounds Inv41Ceiling Inv41Floor Inv41Agreement; do
   compile "$proof/inv41/$module.lean"
 done
 for module in Inv16AncestorModel Inv16Ancestor Inv16AncestorSplit Inv16PathComposition Inv16ValidPops Inv16PathBound Inv16Preservation Inv16Tree; do
-  compile "$proof/inv41/Writers/Patricia/$module.lean"
+  compile "$proof/inv16/Tree/$module.lean"
 done
 compile "$proof/inv16/Catalogue/Support/Inv16QuestionMapNonzero.lean"
 compile "$work/Inv16GetterLayout.lean"

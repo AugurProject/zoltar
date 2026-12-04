@@ -20,4 +20,4 @@ Follow the [INV-41 replay setup](../README.md#check) for Lean, SolidCore and the
 SC="$SC" INV52_CACHE="$INV52_CACHE" bash formal/solidcore/inv41/Writers/check.sh
 ```
 
-[Patricia](Patricia/) contains the eight Lean modules from the INV-16 Tree proof that the writer imports transitively, from `Inv16AncestorModel` through `Inv16Tree`. Their module names and proofs are preserved. The combined check verifies the Solidity source pins for both models and compiles these modules on each run.
+The writer imports the eight [shared Patricia tree modules](../../inv16/Tree/), from `Inv16AncestorModel` through `Inv16Tree`. Keeping them at their original INV-16 paths preserves the source identities checked by historical replays. The combined check verifies the Solidity source pins for both models and compiles the shared Lean sources on each run.

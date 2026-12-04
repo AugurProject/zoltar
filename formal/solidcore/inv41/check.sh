@@ -46,7 +46,7 @@ for module in Inv41Bounds Inv41Ceiling Inv41Floor Inv41Agreement Inv41Source; do
   compile "$here/$module.lean"
 done
 for module in Inv16AncestorModel Inv16Ancestor Inv16AncestorSplit Inv16PathComposition Inv16ValidPops Inv16PathBound Inv16Preservation Inv16Tree; do
-  compile "$here/Writers/Patricia/$module.lean"
+  compile "$repo/formal/solidcore/inv16/Tree/$module.lean"
 done
 for module in Inv41StorageRoot Inv41PatriciaWrite Inv41FrozenWrite Inv41Writers; do
   compile "$here/Writers/$module.lean"
