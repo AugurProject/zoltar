@@ -62,6 +62,7 @@ theorem runPrefixAt (table : FunctionTable) (linked : Inv32Internal.ProductLinke
       seqStep _ _ _ _ _ _ _ (zero _ _ _ _ _),seqStep _ _ _ _ _ _ _ (zero _ _ _ _ _),
       seqStep _ _ _ _ _ _ _ cap,seqStep _ _ _ _ _ _ _ H,seqStep _ _ _ _ _ _ _ L]
 
-abbrev runPrefix := runPrefixAt Inv32Dispatch.model.core.table Inv32Internal.signature
+theorem runPrefix : type_of% (runPrefixAt Inv32Dispatch.model.core.table Inv32Internal.signature) :=
+  runPrefixAt Inv32Dispatch.model.core.table Inv32Internal.signature
 
 end Inv32FloorStart

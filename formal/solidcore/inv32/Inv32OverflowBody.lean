@@ -73,5 +73,6 @@ theorem chooseExecAt (table : FunctionTable) (links : Inv32Rejection.Links table
     exact (seqStep _ _ _ _ _ _ [] cp).trans (by rw [Stmt.evalList])
   unfold choose; rw [Stmt.eval]; dsimp only; rw [ls]; rfl
 
-abbrev chooseExec := chooseExecAt Inv32Dispatch.model.core.table Inv32Rejection.trading
+theorem chooseExec : type_of% (chooseExecAt Inv32Dispatch.model.core.table Inv32Rejection.trading) :=
+  chooseExecAt Inv32Dispatch.model.core.table Inv32Rejection.trading
 end Inv32OverflowBody

@@ -52,7 +52,8 @@ theorem successAt (table : FunctionTable) (linked : Inv32Internal.ProductLinked 
   exact block _ _ _ _ _ _ ((bindArgs (n+13) _ _ _ _ _ _ _ _ _ _ _ args).trans
     ((seqStep _ _ _ _ _ _ _ cap).trans cp))
 
-abbrev success := successAt Inv32Dispatch.model.core.table Inv32Internal.signature Inv32FloorCall.sig
+theorem success : type_of% (successAt Inv32Dispatch.model.core.table Inv32Internal.signature Inv32FloorCall.sig) :=
+  successAt Inv32Dispatch.model.core.table Inv32Internal.signature Inv32FloorCall.sig
 
 theorem overflow (n : Nat) (c : Context) (r : Runtime) (dst : String) (ex ey ed : Expr)
     (x y d : Nat) (hx : x<R) (hy : y<R) (hd : d<R) (hp : 0<d) (large : R≤x*y/d)

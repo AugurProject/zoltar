@@ -14,7 +14,8 @@ private theorem certify (o : Option InternalFunction) (h : (o.map fun f => metad
     simp only [Option.map_some,Option.some.injEq,Bool.and_eq_true] at h
     obtain ⟨metaOk,b⟩ := h
     refine ⟨f,rfl,?_,?_,b⟩ <;> unfold metadata at metaOk <;> split at metaOk <;> simp_all
-def linked := certify _ tested
+theorem linked : ∃ f, model.core.table.lookup? key=some f ∧ f.params=[⟨"absoluteValue",.uint256,false⟩] ∧
+    f.returns=[⟨"_ret0",.bytesCalldata,false⟩] ∧ Frame.stmts f.body := certify _ tested
 theorem preserves (f : InternalFunction) (atKey : model.core.table.lookup? key=some f) (n : Nat) (c : Context) (r : Runtime)
     (good : Frame.plainEnv r.locals) : Frame.Ensures (Stmt.eval n model.core.table c r f.body) (fun res => res.runtime.state.storage=r.state.storage) := by
   obtain ⟨g,found,_,_,safe⟩ := linked

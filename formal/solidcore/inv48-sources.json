@@ -6543,13 +6543,13 @@
 		"Inv48InitialTransferPublic": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48InitialTransferPublic.lean",
-			"sha256": "f9253f4dd4c857dbbb987a1c237bbc9638ca38650b67415aa5f0a627fa07fd35",
+			"sha256": "22d128345efd74fb8b1418b098c10612bfb56e6a5f0700fb85a56b2678fd546d",
 			"imports": ["Inv48InitialTransferCore"]
 		},
 		"Inv48InitialTransferSite": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48InitialTransferSite.lean",
-			"sha256": "25175e0afd92b537cbb6f82ab3fe849de18a67da4659c891482da4ecc757455e",
+			"sha256": "6828e00a2c2af839662db2724841ce7c1d46157e6c73905d8bb30b35c0185b52",
 			"imports": ["Inv48InitialTransferPublic", "Inv48EndToEndFundingRounded"]
 		},
 		"Inv48LiquidationActualFundingBodies": {
@@ -23810,9 +23810,9 @@
 		"Inv48RawPriceMonotonePublic",
 		"Inv48RawPriceMonotoneAudit"
 	],
-	"inv39_registry_sha256": "804369f4f7c7ac49e023df0e43f422c9dc7d2f4e8007ede4729d5dd0b977ebfa",
+	"inv39_registry_sha256": "9d6dc22c932a0d45dfafbb4ace4582df73ab420331aa8a465a8db55ea4671227",
 	"solidcore_revision": "9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12",
 	"lean_version": "4.28.0",
-	"closure_sha256": "fbc66d78ececfd3d72b4e2fa55adc47a6f188d131343814b7c4bfcbf6ed5d5b7",
+	"closure_sha256": "a834be603583cac4f4399eec13e6f7a472ee20ab25d91d05a47156b1c8e9c762",
 	"lean_binary_sha256": "3e0d0d3d801675359f2d4cf9815bfdb417b20b92fdd9d48b3b14c95bbae28bbf"
 }

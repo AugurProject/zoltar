@@ -46,6 +46,6 @@ theorem canonicalTranscript (k : Nat) (c : Context) (state : State)
   simp only [joined,eq,List.append_assoc]
 
 /-- Registered transport export: no alternative quote computation is introduced. -/
-def quoteTransport := Inv48.QuoteTransport.generatedTransport
+alias quoteTransport := Inv48.QuoteTransport.generatedTransport
 
 end Inv48.InitialTransfer

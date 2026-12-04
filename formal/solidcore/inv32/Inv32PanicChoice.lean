@@ -71,5 +71,6 @@ theorem stageExecAt (table : FunctionTable) (links : Inv32Rejection.Links table)
   have last := (Inv32FloorStart.seqStep _ _ _ _ _ _ _ cap).trans (Inv32FloorStart.seqStep _ _ _ _ _ _ [] cp)
   rw [last,Stmt.evalList]; rfl
 
-abbrev stageExec := stageExecAt Inv32Dispatch.model.core.table Inv32Rejection.trading
+theorem stageExec : type_of% (stageExecAt Inv32Dispatch.model.core.table Inv32Rejection.trading) :=
+  stageExecAt Inv32Dispatch.model.core.table Inv32Rejection.trading
 end Inv32PanicChoice

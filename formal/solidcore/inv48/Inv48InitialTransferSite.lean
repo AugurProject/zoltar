@@ -39,7 +39,7 @@ theorem quotedAtRequestSite (k : Nat) (parent c : Context) (state : State)
 
 /-- Existing generated transport and public request boundary remain the owners
 of quote computation and exact request calldata respectively. -/
-def registeredQuoteTransport := Inv48.QuoteTransport.generatedTransport
-def publicRequestBoundary := Inv48.EndToEndFunding.roundedRequestBoundary
+alias registeredQuoteTransport := Inv48.QuoteTransport.generatedTransport
+alias publicRequestBoundary := Inv48.EndToEndFunding.roundedRequestBoundary
 
 end Inv48.InitialTransfer
