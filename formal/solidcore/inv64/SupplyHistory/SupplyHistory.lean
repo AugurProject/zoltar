@@ -1,4 +1,5 @@
 import FactoryHistory
+import BalanceCensus
 import CanonicalRescue
 import Canonical
 
@@ -19,16 +20,6 @@ structure ChildCheckpoint (balanceOf : Nat → Nat → Nat) (totalSupply : Nat �
   balanceRead : ∀ account, balanceOf factory.creationAddress account = balance account child.token.balances
   supplyRead : totalSupply factory.creationAddress = child.token.circulating
 
-private theorem balance_other (rows : Balances) {excluded account : Nat} (distinct : account ≠ excluded) :
-    balance account (other excluded rows) = balance account rows := by
-  induction rows with
-  | nil => rfl
-  | cons row rest ih =>
-    by_cases excludedRow : row.1 = excluded
-    · simpa [balance, other, List.filter_cons, excludedRow, Ne.symm distinct] using ih
-    · by_cases atAccount : row.1 = account <;>
-        simp_all [balance, other]
-
 theorem balanceBudget {balanceOf : Nat → Nat → Nat} {totalSupply : Nat → Nat}
     (p : ChildCheckpoint balanceOf totalSupply) (a b : Nat) (distinct : a ≠ b)
     (recipient : Nat) (outside : recipient ≠ b) :
@@ -40,16 +31,12 @@ theorem balanceBudget {balanceOf : Nat → Nat → Nat} {totalSupply : Nat → N
   have supply := p.supplyRead
   refine ⟨?_, ?_⟩
   · rw [p.balanceRead, p.balanceRead, supply, circulation]
-    have first := splitTotal a p.child.token.balances
-    have second := splitTotal b (other a p.child.token.balances)
-    rw [balance_other _ (Ne.symm distinct)] at second
     split
-    · omega
+    · simpa [census] using census_le_total [a, b] (by simp [distinct]) p.child.token.balances
     next separate =>
-      rw [p.balanceRead, ← balance_other p.child.token.balances separate,
-        ← balance_other (other a p.child.token.balances) outside]
-      have remaining := balanceLE recipient (other b (other a p.child.token.balances))
-      omega
+      rw [p.balanceRead]
+      simpa [census, Nat.add_assoc] using census_le_total [a, b, recipient]
+        (by simp [distinct, Ne.symm separate, Ne.symm outside]) p.child.token.balances
   · unfold Current.wordLimit at word
     unfold CanonicalRescue.maxWord
     omega

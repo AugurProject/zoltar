@@ -147,6 +147,7 @@ def main():
             'Inv58': FORMAL / 'inv58/Inv58.lean',
             'Accounting': FORMAL / 'inv58/Withdrawal/Accounting.lean',
             'Canonical': FORMAL / 'inv58/CanonicalWithdrawal/Canonical.lean',
+            'BalanceCensus': FORMAL / 'shared/BalanceCensus.lean',
             'SupplyHistory': INV64 / 'SupplyHistory/SupplyHistory.lean',
             'DepositRead': INV64 / 'DepositRead/DepositRead.lean',
             'ObservedPrice': INV64 / 'ObservedPrice/ObservedPrice.lean',

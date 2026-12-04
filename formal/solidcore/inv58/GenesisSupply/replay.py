@@ -213,6 +213,8 @@ def check_lean(opening, work, lean, burn):
             body = re.sub(r'^import (Model|Source)$', r'import Base\1', body, flags=re.M)
         (work / f'{name}.lean').write_text(body)
         compile_module(name)
+    (work / 'BalanceCensus.lean').write_bytes((opening['SOLIDCORE'] / 'shared/BalanceCensus.lean').read_bytes())
+    compile_module('BalanceCensus')
     compile_module('GenesisConstants')
     roots = []
     for name in ('GenesisSupply', 'WithdrawalApplication', 'Examples'):

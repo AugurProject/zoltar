@@ -1,5 +1,6 @@
 import GenesisWithdrawal
 import GenesisConstants
+import BalanceCensus
 
 set_option autoImplicit false
 
@@ -9,34 +10,11 @@ open OpeningReads
 open Inv39 (Balances balance total setBalance balanceSet balanceLE movePreserves)
 open Inv64.CanonicalRescue (TokenState writeBalance transferFrom)
 
-def census (rows : Balances) (accounts : List Nat) : Nat :=
-  (accounts.map fun account => balance account rows).sum
-
-private theorem balance_other (rows : Balances) {excluded account : Nat}
-    (distinct : account ≠ excluded) :
-    balance account (Inv39.other excluded rows) = balance account rows := by
-  induction rows with
-  | nil => rfl
-  | cons row rest ih =>
-    by_cases excludedRow : row.1 = excluded
-    · simpa [balance, Inv39.other, List.filter_cons, excludedRow, Ne.symm distinct] using ih
-    · by_cases atAccount : row.1 = account <;> simp_all [balance, Inv39.other]
+abbrev census := Inv39.census
 
 theorem census_bound (accounts : List Nat) (distinct : accounts.Nodup) (rows : Balances) :
-    census rows accounts ≤ total rows := by
-  induction accounts generalizing rows with
-  | nil => simp [census]
-  | cons account rest ih =>
-    obtain ⟨outside, unique⟩ := List.nodup_cons.mp distinct
-    have same : rest.map (fun a => balance a (Inv39.other account rows)) =
-        rest.map (fun a => balance a rows) :=
-      List.map_congr_left fun a ha => balance_other rows (fun eq => outside (eq ▸ ha))
-    have remaining := ih unique (Inv39.other account rows)
-    unfold census at remaining
-    rw [same] at remaining
-    have split := Inv39.splitTotal account rows
-    simp only [census, List.map_cons, List.sum_cons]
-    omega
+    census rows accounts ≤ total rows :=
+  Inv39.census_le_total accounts distinct rows
 
 structure MintState where
   rows : Balances
