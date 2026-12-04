@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { encodeFunctionData, maxUint256 } from '@zoltar/core-shared/evm/ethereum'
 import { DAY } from '../../testSupport/simulator/utils/constants'
 import { forkUniverse, getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { approveToken, getChildUniverseId } from '../../testSupport/simulator/utils/utilities'
@@ -45,6 +46,42 @@ describe('nested child fork during the parent fork phases', () => {
 		const [, , chosenBacking] = await e2e.owner().readContract({ ...target, functionName: 'branches', args: [grandchild] })
 		expect(chosenBacking).toBeGreaterThan(0n)
 	}
+
+	test('a child and its own child forked in the same block before activation still activate', async () => {
+		const { U0, A, forkThreshold } = await forkGenesisWithYesChoice()
+		const forker = e2e.account(5)
+		await e2e.migrateWalletRep(forker, U0, 2n * forkThreshold, [YES])
+		const questionA = await e2e.unrelatedQuestion('nested child fork: same-block parent fork')
+		const questionC = await e2e.unrelatedQuestion('nested child fork: same-block child fork')
+		const C = getChildUniverseId(A, YES)
+		const zoltar = e2e.zoltar()
+		const calls = [
+			encodeFunctionData({ abi: zoltar.abi, functionName: 'forkUniverse', args: [A, questionA, maxUint256] }),
+			encodeFunctionData({ abi: zoltar.abi, functionName: 'addRepToMigrationBalance', args: [A, forkThreshold] }),
+			encodeFunctionData({ abi: zoltar.abi, functionName: 'splitMigrationRep', args: [A, forkThreshold, [BigInt(YES)]] }),
+			encodeFunctionData({ abi: zoltar.abi, functionName: 'forkUniverse', args: [C, questionC, maxUint256] }),
+		]
+		// A universe and its child can fork natively at the same timestamp: mine every call in one block.
+		const raw = e2e.mock().requestRaw
+		await raw({ method: 'evm_setAutomine', params: [false] })
+		try {
+			for (const data of calls) await raw({ method: 'eth_sendTransaction', params: [{ from: forker.account.address, to: zoltar.address, data, gas: '0x1000000' }] })
+			await raw({ method: 'evm_mine', params: [] })
+		} finally {
+			await raw({ method: 'evm_setAutomine', params: [true] })
+		}
+		const forkA = await e2e.forkTime(A)
+		expect(forkA).toBeGreaterThan(0n)
+		expect(await e2e.forkTime(C)).toBe(forkA)
+		// A activates, the owner chooses C in A's fork, and C's branch must still activate.
+		await e2e.finalizeBranch(U0, YES)
+		await e2e.choose(e2e.owner(), A, YES)
+		await e2e.activateBranch(A, YES)
+		const target = await e2e.coordinator()
+		expect(await e2e.owner().readContract({ ...target, functionName: 'isReady', args: [C] })).toBe(true)
+		const [, , chosenBacking] = await e2e.owner().readContract({ ...target, functionName: 'branches', args: [C] })
+		expect(chosenBacking).toBeGreaterThan(0n)
+	})
 
 	test('a game whose deadline is the parent fork second resolves consistently in a child forked before activation', async () => {
 		const { base } = fixture

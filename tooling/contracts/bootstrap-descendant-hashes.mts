@@ -37,27 +37,27 @@ const PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES: Readonly<Rec
 export const EXPECTED_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES: Readonly<Record<BootstrapDescendantHashProfile, Readonly<Record<string, Hash>>>> = {
 	sepolia: {
 		...PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES,
-		questionLedgerDeployer: '0x6689ba1d753631fa2a7d3ea134a66dd8611cdb28ff407dd32f9d94b685be60bf',
+		questionLedgerDeployer: '0xdb4f2fbf2b4aae5e703d343dc3466b41f7d21114cf09ff5cdb8af5dada022b76',
 	},
 	deterministic: {
 		...PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES,
-		questionLedgerDeployer: '0x51e3845232b7925fb6fe1255e8f2243fc142c55244a75c57ebb8e216fb77dfdd',
+		questionLedgerDeployer: '0x4082d5c0d7c0bce46869305ed7c6afd5bfda59198062d71d9190b2a6d95f93b0',
 	},
 	mainnet: {
 		...PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES,
-		questionLedgerDeployer: '0xdb65c055b902d5cb7efcc9e955e5fbc9d00612caa8a8d447e42cd8031e98bb91',
+		questionLedgerDeployer: '0x67b92be7216fa9aa00e70902dc3fe85f78481210896aa176b7f4abd07336ad71',
 	},
 }
 
 // Only descendants that embed a selected Zoltar address differ between the two genesis deployments.
 export const EXPECTED_NO_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES: Readonly<Record<BootstrapDescendantHashProfile, Readonly<Record<string, Hash>>>> = {
 	sepolia: {
-		questionLedgerDeployer: '0x5fc1d31c1ecfa4f6fd86b6440b8d46cedc95b0b2f5969d1f80544ad9f241e80c',
+		questionLedgerDeployer: '0x0128af6768bee987417250ae685bc27865b5e669c4943b2f20a1951ae23a574e',
 	},
 	deterministic: {
-		questionLedgerDeployer: '0x2f095d7cab36a476e40c66d8b09ea098f62e056bc2bfd0aee8fed46b3181c089',
+		questionLedgerDeployer: '0xbe22ca7dedd5a4d482ab7b2a4d38f4696cada0183f26b34d3bd676254b1d7ce5',
 	},
 	mainnet: {
-		questionLedgerDeployer: '0xa2c9bc87ca47f15ac273fbdf20c065d652df07c90eb7209851643824c74b5982',
+		questionLedgerDeployer: '0x46352abc7b0ebcb8f6682627ad27f62047252e2dea9e3fa152b2c7bf4d10cae1',
 	},
 }
