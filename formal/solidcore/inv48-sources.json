@@ -23803,7 +23803,7 @@
 		"Inv48RawPriceMonotonePublic",
 		"Inv48RawPriceMonotoneAudit"
 	],
-	"inv39_registry_sha256": "e6d412485e3a9ce40da2102640aff984e66711c30ca6019ff877288116e36764",
+	"inv39_registry_sha256": "db0f071075db2ded90ebf0cbdb23b56d7f68c3f8c1410cdca14a4aae9a512943",
 	"solidcore_revision": "9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12",
 	"lean_version": "4.28.0",
 	"closure_sha256": "48d878c51ccb0f32c90429eca823f57b9913e2717b160f060a1d0840cfc4096f",
