@@ -290,7 +290,7 @@ describe('nested child fork during the parent fork phases', () => {
 		expect(origin.backing).toBe(3_000n * unit)
 		expect([yes.chosenBacking, no.chosenBacking]).toEqual([2_000n * unit, 1_000n * unit])
 		expect([yes.chosenCommitment, no.chosenCommitment]).toEqual([400n * unit, 200n * unit])
-		// Every owner chose, so the sealed cash is assigned completely, up to one wei of rounding per branch.
+		// Every owner chose, so the sealed cash is assigned completely, up to one attoETH of rounding per branch.
 		expect(origin.cash - yes.parentCash - no.parentCash).toBeLessThanOrEqual(1n)
 		expect(yes.parentCash).toBeGreaterThan(no.parentCash)
 		// The unforked sibling runs normally and has no fork schedule of its own.

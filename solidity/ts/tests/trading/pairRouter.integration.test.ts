@@ -11,6 +11,7 @@ import { useIsolatedAnvilNode } from '../../testSupport/simulator/useIsolatedAnv
 import { createWriteClient, type WriteClient, writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
 import { compileArtifactsForTests } from './compileArtifactsForTests'
+import { pairAddress } from './pairAddress'
 import { PERMIT_TYPES, splitSignature } from '../../testSupport/simulator/utils/typedDataSignatures'
 import { flushSolidityBytecodeCoverageForTest, getSolidityBytecodeCoverageProfileHitCountForTest } from '../../testSupport/coverage/traceToSource'
 import { ensureDefined } from '../../testSupport/simulator/utils/testUtils'
@@ -44,6 +45,13 @@ describe('factory, pair, and router integration', () => {
 	let routerArtifact: TradingContracts['contracts/trading/TwoWayConstantProductRouter.sol']['TwoWayConstantProductRouter']
 
 	const deploy = async (artifact: Readonly<{ abi: Abi; evm: Readonly<{ bytecode: Readonly<{ object: string }> }> }>, args: readonly unknown[] = [], value = 0n) => await deployContract(client, encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args }), value)
+	const predictPair = async (factoryAddress: Address, artifacts = { factory: factoryArtifact, pair: pairArtifact }) =>
+		pairAddress(artifacts.pair, {
+			factory: factoryAddress,
+			questionLedger: pool,
+			feeBps: await client.readContract({ abi: artifacts.factory.abi, address: factoryAddress, functionName: 'feeBps' }),
+			predeploymentShareSink: await client.readContract({ abi: artifacts.factory.abi, address: factoryAddress, functionName: 'predeploymentShareSink' }),
+		})
 
 	async function initialize(value = 10_000n, conditionalYesBps = 7_000n) {
 		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'initializeWithEth', args: [pair, value, conditionalYesBps, unboundedShares, unboundedShares, 0n, 0n, 1n, account, 10n ** 12n], value }))
@@ -111,7 +119,7 @@ describe('factory, pair, and router integration', () => {
 	})
 
 	test('validates canonical identity and deterministic pair address', async () => {
-		const predicted = await client.readContract({ abi: factoryArtifact.abi, address: factory, functionName: 'predictPair', args: [pool] })
+		const predicted = await predictPair(factory)
 		expect(predicted).toBe(pair)
 		expect(await client.readContract({ abi: factoryArtifact.abi, address: factory, functionName: 'isPair', args: [pair] })).toBe(true)
 		expect(await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'invalidTokenId' })).toBe(universe << 8n)
@@ -193,7 +201,7 @@ describe('factory, pair, and router integration', () => {
 
 	test('quarantines canonical shares sent to the counterfactual pair address before deployment', async () => {
 		const freshFactory = await deploy(factoryArtifact, [coreFactory, 30n])
-		const predicted = await client.readContract({ abi: factoryArtifact.abi, address: freshFactory, functionName: 'predictPair', args: [pool] })
+		const predicted = await predictPair(freshFactory)
 		const tokenIds = [universe << 8n, (universe << 8n) | 1n, (universe << 8n) | 2n] as const
 		for (const tokenId of tokenIds) {
 			await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'mint', args: [account, tokenId, 1n] }))
@@ -802,7 +810,7 @@ describe('factory, pair, and router integration', () => {
 		const currentRouter = await deploy(routerArtifact, [currentFactory])
 		await writeContractAndWait(client, () => client.writeContract({ abi: factoryArtifact.abi, address: currentFactory, functionName: 'createPair', args: [pool] }))
 		const currentPair = await client.readContract({ abi: factoryArtifact.abi, address: currentFactory, functionName: 'getPair', args: [pool] })
-		expect(await client.readContract({ abi: factoryArtifact.abi, address: currentFactory, functionName: 'predictPair', args: [pool] })).toBe(currentPair)
+		expect(await predictPair(currentFactory, { factory: factoryArtifact, pair: pairArtifact })).toBe(currentPair)
 		expect(await client.readContract({ abi: pairArtifact.abi, address: currentPair, functionName: 'DOMAIN_SEPARATOR' })).not.toBe(`0x${'00'.repeat(32)}`)
 		await expect(client.writeContract({ abi: pairArtifact.abi, address: currentPair, functionName: 'permit', args: [account, currentRouter, 7n, 0n, 27, `0x${'00'.repeat(32)}`, `0x${'00'.repeat(32)}`] })).rejects.toThrow('ERC2612 permit expired')
 

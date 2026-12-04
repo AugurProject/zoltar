@@ -199,10 +199,6 @@ contract SecurityPoolForkHarness {
 		require(msg.sender == forkController, 'Only fork coordinator');
 		clocks[u].ready = true;
 	}
-	function creditForkFees(uint248 u, uint256 amount) external {
-		require(msg.sender == forkController, 'Only fork coordinator');
-		_creditFees(u, amount);
-	}
 	function setPrice(uint248 u, uint256 price, uint48 expiry) external {
 		capitalLedger[u].acceptPrice(price, expiry);
 	}

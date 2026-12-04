@@ -53,7 +53,7 @@ describe('nested child fork with holding fees', () => {
 		expect(childCash).toBe(sealedCash)
 		// Sealing advances the child's one second of security pool time, and its fee clock with it.
 		expect(await feeTimestamp(A)).toBe(forkA + 1n)
-		// ---- the grandchild starts its fee clock one second before activation, with every wei of the sealed cash ----
+		// ---- the grandchild starts its fee clock one second before activation, with all of the sealed cash ----
 		await e2e.migrateWalletRep(owner, A, 1_000n * unit, [NO])
 		const G = await e2e.activateBranch(A, NO)
 		const activationG = await e2e.activationTime(G)

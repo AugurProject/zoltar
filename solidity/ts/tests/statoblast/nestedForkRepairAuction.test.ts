@@ -219,7 +219,7 @@ describe('Statoblast: collateral repair auctions across a child forked before it
 		const finished = await branch(context, grandchild)
 		expect(finished.ready).toBe(true)
 		// The second sale raised the grandchild's whole shortfall: its book is as funded as the child's was. Equal lots
-		// round the shortfall up by less than one wei each, and that excess never enters the book.
+		// round the shortfall up by less than one attoETH each, and that excess never enters the book.
 		const grandchildCash = (await e2e.bookTotals(grandchild))[0]
 		expect(grandchildCash).toBe(childCash)
 		const excess = finished.parentCash + lots * lot - grandchildCash

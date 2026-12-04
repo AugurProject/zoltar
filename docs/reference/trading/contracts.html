@@ -19,10 +19,9 @@
 				<h2>TwoWayConstantProductFactory</h2>
 				<ul>
 					<li><code>constructor(ISecurityPoolFactory, uint256 feeBps)</code> fixes the core factory and fee; <code>feeBps &lt; 10,000</code>.</li>
-					<li><code>createPair(IQuestionLedger)</code> validates the exact canonical question ledger, deploys with CREATE2, and returns the existing canonical pair on duplicate calls.</li>
+					<li><code>createPair(IQuestionLedger)</code> validates the exact canonical question ledger, deploys with CREATE2, and returns the existing canonical pair on duplicate calls. The CREATE2 deployer is this factory, the salt is <code>keccak256(abi.encode(questionLedger))</code>, and the init code is the pair's creation code with the constructor arguments <code>(questionLedger, feeBps, predeploymentShareSink)</code>, so the address can be derived before the pair exists.</li>
 					<li><code>getPair(IQuestionLedger) → pair</code> maps exact question ledger identity to a pair.</li>
 					<li><code>isPair(address) → bool</code> recognizes router-eligible pairs.</li>
-					<li><code>predictPair(IQuestionLedger) → address</code> calculates the CREATE2 address.</li>
 					<li><code>securityPoolFactory()</code>, <code>feeBps()</code>, and <code>predeploymentShareSink()</code> expose immutable configuration.</li>
 				</ul>
 				<p>Canonical validation requires the question ledger's own <code>securityPoolFactory</code>, the factory's <code>(originId, universeId)</code> lookup, and <code>shareToken.canonicalQuestionLedgerByUniverse(universeId)</code> all to agree.</p>
