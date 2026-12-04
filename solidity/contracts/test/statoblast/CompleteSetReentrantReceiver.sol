@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import '../../statoblast/interfaces/IERC1155Receiver.sol';
 import { IWeth9 } from '../../statoblast/interfaces/IWeth9.sol';

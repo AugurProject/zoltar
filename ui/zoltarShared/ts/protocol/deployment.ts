@@ -21,17 +21,17 @@ const TRUSTED_SIMULATION_CODE_PRESENCE: true = true
 export const CANONICAL_DEPLOYER_RAW_GAS_PRICE = 100_000_000_000n
 export const CANONICAL_DEPLOYER_RAW_TRANSACTION_COST = 10_000_000_000_000_000n
 export const EXPECTED_SEPOLIA_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
-	deploymentStatusOracle: '0x4d74b03ec334c428ccae8674f7caed0288a1d43b3dcf6614a60a78abd21e41cc',
-	multicall3: '0x1ff11a2c64e95bb3d4e330d0235adbe3c3f78eeecb5c5104ac38c89673dfaade',
+	deploymentStatusOracle: '0x42005bd0e69268582da1a35328bba55707a872f24f5b40f645a2618d325c9265',
+	multicall3: '0xad55caea7364f94219be562b8d5eb0484d8262cd419014bec8f8c943fd7ed0db',
 	proxyDeployer: '0x5acaad953250bec20933f7c72a25bb03bfa54767ebd3a750396276512c46a79c',
-	reputationToken: '0x1939fc9070edce2ad78392d5145b884e58d307171bc2e24a95927db370002b86',
-	zoltar: '0xe4f30a136d0f822072a8416a740a7d6eaffa08b793e706d3776f1527dee89882',
-	zoltarQuestionData: '0x7fa67a12193d925f8632f6a05ace0742101d3c6e38414191390ce143212583e3',
+	reputationToken: '0x49dc4428700a7bce080cf0b90c9612b43fdcf90daec715376d7056ffe2f0f4fb',
+	zoltar: '0xac3a8297dfc85dd7edad995b963231e19b3bbc94cfa240e0d7db6e33ac35902d',
+	zoltarQuestionData: '0x19cb604fc7e042284810b0818b7a37ffc13665b8223110c4fde95ccfb3261c27',
 }
 
 const EXPECTED_NO_SEPOLIA_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
 	...EXPECTED_SEPOLIA_DEPLOYMENT_RUNTIME_CODE_HASHES,
-	zoltar: '0xd82b82a3c9007bd66199a5d0f472bcfdd9f46947b3aef8bfbe43e7da8f0f381d',
+	zoltar: '0xc7a2fbc8cf3bb889cd18a3431f744fb8a89c00ed4ac6bb392280e9feafd0ba67',
 }
 
 const STATIC_DEPLOYMENT_ARTIFACT_RUNTIME_CODE_BY_STEP_ID = {
@@ -60,16 +60,16 @@ export function assertStaticDeploymentArtifactRuntimeCodeHashes(
 }
 
 const EXPECTED_MAINNET_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
-	deploymentStatusOracle: '0x4d74b03ec334c428ccae8674f7caed0288a1d43b3dcf6614a60a78abd21e41cc',
-	multicall3: '0x1ff11a2c64e95bb3d4e330d0235adbe3c3f78eeecb5c5104ac38c89673dfaade',
+	deploymentStatusOracle: '0x42005bd0e69268582da1a35328bba55707a872f24f5b40f645a2618d325c9265',
+	multicall3: '0xad55caea7364f94219be562b8d5eb0484d8262cd419014bec8f8c943fd7ed0db',
 	proxyDeployer: '0x5acaad953250bec20933f7c72a25bb03bfa54767ebd3a750396276512c46a79c',
-	zoltar: '0x135137c74cdf3646f66e99a7143854c0350e71c867219c22b997844ad1d7649e',
-	zoltarQuestionData: '0x7fa67a12193d925f8632f6a05ace0742101d3c6e38414191390ce143212583e3',
+	zoltar: '0xdcc9b7f567da1aa36f969745f3e132590bc1f1a0c16cf9b1f8fc6e84dcd74c13',
+	zoltarQuestionData: '0x19cb604fc7e042284810b0818b7a37ffc13665b8223110c4fde95ccfb3261c27',
 }
 
 const EXPECTED_NO_MAINNET_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
 	...EXPECTED_MAINNET_DEPLOYMENT_RUNTIME_CODE_HASHES,
-	zoltar: '0x4cd71cdcc110517dad973f00d7d12bbf34c084ce9e497ddbef201702c320dd8a',
+	zoltar: '0x7e691c8ceb31f68a3ce946525590d7ccdda655875f3c51a3333e30f95b0f7fc8',
 }
 const EXPECTED_PUBLIC_DEPLOYMENT_RUNTIME_CODE_HASHES = {
 	mainnet: { yes: EXPECTED_MAINNET_DEPLOYMENT_RUNTIME_CODE_HASHES, no: EXPECTED_NO_MAINNET_DEPLOYMENT_RUNTIME_CODE_HASHES },

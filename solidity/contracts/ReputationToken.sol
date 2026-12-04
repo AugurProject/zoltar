@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { DecimalStrings } from './DecimalStrings.sol';
 import { ERC20 } from './ERC20.sol';
