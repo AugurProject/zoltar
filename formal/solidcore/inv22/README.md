@@ -52,7 +52,7 @@ SolidCore cache required by INV-62.
 python3 -IB formal/solidcore/inv22/replay.py \
   --solc /path/to/solc-0.8.35 \
   --toolchain /path/to/lean-4.28.0 \
-  --solidcore /path/to/pinned-solidcore
+  --solidcore /path/to/solidity-lean
 ```
 
 The compiled-contract checks cover the position split, individual auction

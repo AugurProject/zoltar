@@ -70,7 +70,7 @@ shared checked arithmetic bridge in temporary storage and audits the
 exported theorems' axioms.
 
 ```sh
-LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 SOLIDCORE=/path/to/pinned-solidcore \
+LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 SOLIDCORE=/path/to/solidity-lean \
   bash formal/solidcore/inv19/replay.sh
 python3 -B formal/solidcore/inv19/test_compiled.py . /path/to/solc-0.8.35 /path/to/anvil /path/to/cast
 ```

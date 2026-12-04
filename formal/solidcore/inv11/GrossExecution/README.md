@@ -48,8 +48,7 @@ equality, both product widths at zero denominator, and checked aggregate overflo
 ## Replay
 
 Run from the Zoltar checkout with Python 3.11.2, native solc 0.8.35, Lean and Lake 4.28.0,
-and Forge 1.5.1 on PATH. The checkout needs the Git objects for the proof
-baseline. Lake fetches the pinned dependencies.
+and Forge 1.5.1 on PATH. The checkout needs the proof baseline Git object. Lake fetches the pinned dependencies.
 
 ```sh
 work=$(mktemp -d)

@@ -64,7 +64,7 @@ is measured at the end of the three collateral legs, before the REP tail.
 ## Focused replay
 
 ```sh
-SC=/path/to/built/pinned/solidity-lean bash formal/solidcore/inv19/Close/replay.sh
+SC=/path/to/solidity-lean bash formal/solidcore/inv19/Close/replay.sh
 ```
 
 Use Lean 4.28.0 and native solc 0.8.35 on PATH (or set `LEAN` and `SOLC_035`). The SolidCore revision and setup are documented in the [INV-19 replay notes](../README.md#replay).
