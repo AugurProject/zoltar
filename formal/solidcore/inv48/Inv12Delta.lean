@@ -3,10 +3,12 @@ import Inv12Inputs
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv12
 
+/-- Checked `+=` on `uint256` member `i` of the storage struct named `name`. -/
 def addMember (name : String) (i : Nat) (rhs : Expr) :=
   Expr.assignment (some .add) (some (.uint 256)) (.index (.var name) (.word i)) rhs
 
 private def cleanWord := Expr.castOp .uintCleanup 256
+/-- The cleaned difference between the branch's current cash member and the saved `previousCash`. -/
 def deltaExpr := cleanWord (cleanWord (.binary .sub (member "branch" 6).value (cleanWord (.var "previousCash"))))
 
 theorem deltaRead (c : Context) (r : Runtime) (b : Ref) (old : Nat) (bound : b.bound r "branch")

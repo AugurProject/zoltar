@@ -4,7 +4,6 @@ open SolidCore.Solidity SolidCore.Solidity.Source EvmCompiler.Simulation
 namespace Inv48.MinimumOperandTransport
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 
 theorem decodeOne (lazy : Bool) (data : List SolidCore.Solidity.Byte) (values : List Value)
     (decoded : ABI.decodeArgsWith? [(lazy,.uint256)] data = .ok values) :
@@ -14,7 +13,7 @@ theorem decodeOne (lazy : Bool) (data : List SolidCore.Solidity.Byte) (values : 
     Bind.bind,Except.bind,Pure.pure,Except.pure] at decoded
   by_cases short : data.length < 32
   · simp [ABI.wordBytes,short] at decoded
-  · simp only [ABI.wordBytes,Nat.mul_one,short,if_false] at decoded
+  · simp only [ABI.wordBytes] at decoded
     cases one : ABI.decodeValueAt? lazy data 0 .uint256 with
     | error e => simp [short,ABI.decodeArgsAux?,one,Bind.bind,Except.bind] at decoded
     | ok v =>
@@ -38,7 +37,7 @@ theorem priceBound (data : List SolidCore.Solidity.Byte) (p : Nat)
   cases cleanups : Inv48.PositiveABI.entry.paramAbiCleanups with
   | nil =>
     simp only [cleanups,List.length_nil,List.map_cons,List.map_nil,List.length_cons,
-      Nat.zero_add,reduceCtorEq,if_false,List.zip_cons_cons,List.zip_nil_left,List.isEmpty_nil,
+      Nat.zero_add,List.isEmpty_nil,
       if_true] at decoded
     have raw : ABI.decodeArgsWith? [(true,.uint256)] data = .ok [.word p] := by
       cases h : ABI.decodeArgsWith? [(true,.uint256)] data <;> simp_all [Bind.bind,Except.bind]
@@ -49,12 +48,12 @@ theorem priceBound (data : List SolidCore.Solidity.Byte) (p : Nat)
     cases cs with
     | nil =>
       simp only [cleanups,List.length_cons,List.length_nil,Nat.zero_add,List.map_cons,List.map_nil,
-        beq_self_eq_true,if_true,List.zip_cons_cons,List.zip_nil_left,List.isEmpty_cons,if_false] at decoded
+        beq_self_eq_true,if_true,List.zip_cons_cons,List.zip_nil_left,List.isEmpty_cons] at decoded
       cases args : ABI.decodeArgsWith? [(ABI.AbiCleanup.decodeLazy cleanup,.uint256)] data with
       | error e => simp [args,Bind.bind,Except.bind] at decoded
       | ok vs =>
         obtain ⟨q,rfl,fit⟩ := decodeOne (ABI.AbiCleanup.decodeLazy cleanup) data vs args
-        simp only [args,pure_bind] at decoded
+        simp only [args] at decoded
         have clean : AbiCleanups.lazyParamValues [cleanup] [.word q] = some [.word p] := by
           simp only [Bind.bind,Except.bind,ABI.abiArgOpt] at decoded
           cases h : AbiCleanups.lazyParamValues [cleanup] [.word q] <;> simp_all
@@ -62,7 +61,7 @@ theorem priceBound (data : List SolidCore.Solidity.Byte) (p : Nat)
         exact fit
     | cons another rest =>
       simp only [cleanups,List.length_cons,List.length_nil,Nat.zero_add,List.map_cons,List.map_nil,
-        List.isEmpty_cons,if_false] at decoded
+        List.isEmpty_cons] at decoded
       have ne : (rest.length + 1 + 1 == 1) = false := by simp
       simp only [ne,Bool.false_eq_true,if_false,List.zip_cons_cons,List.zip_nil_left] at decoded
       cases args : ABI.decodeArgsWith? [(true,.uint256)] data with

@@ -2,18 +2,27 @@ import Inv12ChoiceHistoryFrame
 open SolidCore.Solidity.Source
 namespace Inv12
 
+/-- Commitment at storage offset 4 of each branch, used as its weight in the cash distribution. -/
 def weights (s : State) (branches : List Ref) := branches.map (fun b => b.get s 4)
 
+/-- Pro-rata distribution of the frozen fork cash over `branches` in state `s`. -/
 structure Distribution (f : Ref) (branches : List Ref) (cash total : Nat) (s : State) : Prop where
+  /-- Fork offset 2 holds the frozen cash. -/
   frozenCash : f.get s 2=cash
+  /-- Fork offset 1 holds the total commitment. -/
   frozenCommitment : f.get s 1=total
+  /-- Each branch's parent-cash offset 5 holds its floor share of the cash. -/
   parents : ∀ b ∈ branches, b.get s 5=cash*b.get s 4/total
+  /-- Fork offset 5 holds the sum of the floor shares. -/
   assignedTotal : f.get s 5=assigned cash total (weights s branches)
 
 /-- Separation of the physical slots touched by one choice from fork fields and other branches. -/
 structure BranchSeparation (f b : Ref) (others : List Ref) : Prop where
+  /-- The choosing branch's touched offsets are distinct from the fork offsets it reads or writes. -/
   fork : ∀ i ∈ [3,4,5], ∀ j ∈ [1,2,5], b.addressOf i≠f.addressOf j
+  /-- The fork's assigned-total offset is distinct from the weight and share offsets of other branches. -/
   otherFork : ∀ g ∈ others, ∀ j ∈ [4,5], f.addressOf 5≠g.addressOf j
+  /-- The choosing branch's touched offsets are distinct from the weight and share offsets of other branches. -/
   otherBranch : ∀ g ∈ others, ∀ j ∈ [4,5], ∀ i ∈ [3,4,5], b.addressOf i≠g.addressOf j
 
 theorem distributionStep (f b : Ref) (before after : List Ref) (cash total extra : Nat) (s next : State)

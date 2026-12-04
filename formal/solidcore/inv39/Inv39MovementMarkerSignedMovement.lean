@@ -2,10 +2,15 @@ import Inv39MovementMarkerCore
 import Inv39SignedMovement
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32FloorFastPath
 namespace Inv39.Auth
+/-- After moving `v` from `x` to `y`, the books match and the theoretical supply and REP number are unchanged. -/
 structure MovedMarker (A : Nat→Prop) (b : Balances) (x y v ceiling marker : Nat) (s : State) : Prop where
+  /-- The sender's abstract balance covered `v`. -/
   funded : v≤balance x b
+  /-- The books match the moved balances. -/
   books : Books A s (move x y v b)
+  /-- The theoretical supply slot holds `ceiling`. -/
   cap : s.loadSlot theoretical.slot=ceiling
+  /-- The REP-number slot 7 holds `marker`. -/
   marker : s.loadSlot 7=marker
 theorem movedMarker (n : Nat) (c : Context) (r : Runtime) (A : Nat→Prop) (b : Balances) (x y v : Nat)
     (X : r.lookupLocal? "from"=some (.word x)) (Y : r.lookupLocal? "to"=some (.word y)) (V : r.lookupLocal? "value"=some (.word v))

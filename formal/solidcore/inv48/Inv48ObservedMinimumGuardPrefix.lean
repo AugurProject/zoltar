@@ -4,13 +4,15 @@ namespace Inv48.ObservedMinimumGuard
 open Inv48.WholeQuote Inv48.QuoteMemory Inv48.QuoteMinimumJoin Inv48.Positive
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
-set_option linter.unusedSimpArgs false
-set_option linter.unnecessarySimpa false
 
+/-- Final getter runtime with the caller's local frames restored. -/
 def afterBase (r final : Runtime) : Runtime := {final with locals := r.locals}
+/-- Caller runtime after the minimum prefix: the getter result `m` is stored in the
+destination and declared as the `#view48027` local. -/
 def prefixOut (r final : Runtime) (m : Nat) :=
   (Inv32OneArg.store (afterBase r final) dst m).declareLocal "#view48027" (.word m)
 
+/-- Resolve argument and return temporaries at the observed minimum guard call site. -/
 macro "prefix_simp" : tactic => `(tactic|
   simp [callSite,Inv32OneArg.temps,Inv32OneArg.store,dst,ret,afterBase,
     Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,Runtime.assignLocal?,
@@ -34,8 +36,9 @@ theorem prefixRun (fuel : Nat) (c : Context) (r : Runtime) (rows : ScriptedRespo
     change Expr.evalFuel 3 c input _ = _
     apply Inv32Guards.clean 2 c input _ p hp
     apply Inv32Guards.readWord 1 c input _ p
-    cases eq : r.locals <;> simpa [eq,input,Inv32OneArg.store,dst,Runtime.declareLocal,Runtime.pushScope,
-      Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,LocalEnv.declare,Runtime.lookupLocal?,LocalEnv.lookup?] using P
+    cases eq : r.locals <;> simp [eq,input,Inv32OneArg.store,dst,Runtime.declareLocal,Runtime.pushScope,
+      Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,LocalEnv.declare] at P ⊢
+    exact P
   have D := Inv32Hoist.declEval (fuel+1) t c input Inv32OneArg.argName .uint256
     (clean (.var "proposedRepPerEthPrice")) p read (by rfl)
   have Z := Inv32FloorStart.zero (fuel+1) t c
@@ -49,7 +52,7 @@ theorem prefixRun (fuel : Nat) (c : Context) (r : Runtime) (rows : ScriptedRespo
       (.internalCall [ret] key [.var Inv32OneArg.argName])).runWith rows =
       .ok (.normal (Inv32OneArg.temps next dst ret 0 p m)) := by
     rw [call]
-    simp [internalCallAssign,SolI.runWith,next]
+    simp [internalCallAssign,next]
     prefix_simp
     rfl
   have captured := Inv48.PositiveRuns.capture _ t c _ _ rows [ret] _ called

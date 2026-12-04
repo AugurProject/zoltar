@@ -5,6 +5,7 @@ namespace Inv48.ActualSiteGuardJoin
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- The quote-capture site `q` runs the quote body on arguments `p`, `a` and `b` with fuel `n`, then finishes the internal call and its continuation, splitting the site trace accordingly. -/
 def Joined {root : SolI Result} {trace : Interaction.Transcript} {out : Result}
     (q : Site root Inv48.Source.model.core.table Inv48.RequestQuote.quoteCaptureP.value trace out)
     (n p a b : Nat) (quoteFn : InternalFunction) : Prop :=

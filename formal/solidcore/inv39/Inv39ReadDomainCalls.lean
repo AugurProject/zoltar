@@ -37,6 +37,7 @@ theorem boundAll (ds : List BindingDecl) (vs : List Value) (f : Frame) (tys : ds
           · exact bound _ _ _ tys.1 (safe _ List.mem_cons_self) head
           · exact ih vs f' tys.2 (fun z hz=>safe _ (List.mem_cons_of_mem _ hz)) tail _ h
 
+/-- Whether an internal function has scalar parameters and accepted return types. -/
 def signature (f : InternalFunction) := f.params.all (fun d => Auth.scalar d.ty) && f.returns.all Auth.returnOk
  theorem defaultSafe (d : BindingDecl) (h : Auth.returnOk d) : Init.safeTemplate d.defaultBinding.2 := by
   simp only [Auth.returnOk,Bool.and_eq_true,Bool.not_eq_true',Bool.or_eq_true] at h

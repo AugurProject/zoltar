@@ -5,6 +5,7 @@ open Inv48.EscrowPrefix Inv48.EscrowJoin Inv48.GuardArgsFrame
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
 
+/-- Assign a returned value list to `names` and continue normally; other results pass through. -/
 def capture (names : List String) (out : Result) : SolI Result :=
   match out with
   | .returned r vs =>

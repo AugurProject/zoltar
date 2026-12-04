@@ -3,10 +3,14 @@ import Inv32Blocks
 namespace Inv32BoolHelper
 open SolidCore.Solidity.Source Inv32Scalar
 
+/-- Entry frame of `SafeCast.toUint` holding the flag `b` and the return slot `u`. -/
 def frame (b : Bool) (u : Nat) : Frame := [("b", .word (boolWord b)),("u",.word u)]
 private def eqF := binary .eq (by intro h; cases h) (by intro h; cases h)
+/-- The lowered `toUint` branch condition, which double-negates the flag through two comparisons
+    with zero. -/
 def condition := eqF (choice (eqF (choice (localWord "b") (literal 1) (literal 0)) (literal 0))
   (literal 1) (literal 0)) (literal 0)
+/-- Local environment in which only the flag `b` is bound, to its word encoding. -/
 def env (b : Bool) (name : String) : Option Nat := if name = "b" then some (boolWord b) else none
 private theorem computed : ∀ b : Bool, condition.run false (env b) = some (boolWord b) := by native_decide
 

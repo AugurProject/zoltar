@@ -2,10 +2,15 @@ import Inv45ConditionAssign
 open SolidCore.Solidity.Source
 namespace Inv45.Public
 
+/-- Declaration of the `uint256` local `name` from the question's tick count. -/
 def readTicksInto (name : String) := Stmt.varDecl .uint256 name (some readTickExpr)
+/-- Declaration of `#cond1646` as the test that the tick count is nonzero. -/
 def positiveDecl := Stmt.varDecl .bool "#cond1646" (some positiveExpr)
+/-- Block rereading the tick count and setting `#cond1646` to whether `sum` equals it. -/
 def compareBody := Stmt.block [readTicksInto "#read1644",.assign (.var "#cond1646") sumMatches]
+/-- Statement running `compareBody` when `#cond1646` holds. -/
 def checkEquality := Stmt.ifElse (.var "#cond1646") compareBody .skip
+/-- State after reading tick count `n` and setting `#cond1646` to true. -/
 def readyForLabel (r : Runtime) (n : Nat) := (r.pushScope.declareLocal "#read1637" (.word n)).declareLocal "#cond1646" (.word 1)
 
 private theorem lookupScope (r : Runtime) (name : String) : r.pushScope.lookupLocal? name=r.lookupLocal? name := by

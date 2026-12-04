@@ -1,8 +1,11 @@
 import Inv44Constructor
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv44.Constructor
+/-- Name of the event emitted by the constructor. -/
 abbrev eventName := "DeploymentAddressesSet"
+/-- Signature topic of `DeploymentAddressesSet(address[])`. -/
 def topic : Nat := 6931891043795711501447959464543605198641680688547052028480950274912172638829
+/-- Event declaration expected in the checked model. -/
 def declaration : Source.EventDecl := {name:=eventName,indexedCount:=0,topic?:=some topic,fields:=[⟨ty,false⟩]}
 private def matchesEvent : Option Source.EventDecl → Bool
   | some ⟨"DeploymentAddressesSet",0,some h,[⟨.dynamicArray .address,false⟩]⟩ => h==topic
@@ -18,11 +21,17 @@ theorem eventLookup (c : Context) (fields : c.eventDecls=model.core.context.even
   split at h
   · rw [beq_iff_eq.mp h];rfl
   · contradiction
+/-- ABI words of the addresses. -/
 def addressBytes (xs : List Nat) := xs.flatMap (wordToBytesBE wordBytes)
+/-- ABI length word followed by the address words. -/
 def payload (xs : List Nat) := wordToBytesBE wordBytes xs.length ++ addressBytes xs
+/-- ABI event data: offset word followed by the payload. -/
 def dataBytes (xs : List Nat) := wordToBytesBE wordBytes wordBytes ++ payload xs
+/-- Event logged for the addresses `xs`. -/
 def event (xs : List Nat) : Event := {name:=eventName,indexed:=[],data:=[array xs],topics:=[topic],dataBytes:=dataBytes xs}
+/-- State after logging the event for `xs`. -/
 def logged (s : State) (xs : List Nat) := {s with events:=Shared.Log.append s.events (event xs),worldMutatedSinceAdoption:=true}
+/-- Every word fits in an address. -/
 def valid (xs : List Nat) := ∀ x, x∈xs → x<2^160
 
 theorem dynamicEncoding (xs : List Nat) (valids : valid xs) : abiEncodeDynamicPayload? ty (array xs)=some (payload xs) := by

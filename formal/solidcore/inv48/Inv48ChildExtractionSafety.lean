@@ -5,6 +5,7 @@ namespace Inv48.ChildExtraction
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
+/-- Every transcript event's answer is the one `NestedResponder.answer rows` gives for its query. -/
 def Matches (rows : ScriptedResponder) (trace : Interaction.Transcript) : Prop :=
   ∀ event ∈ trace, Inv48.NestedResponder.answer rows event.query = some event.answer
 

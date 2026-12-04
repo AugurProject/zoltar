@@ -2,8 +2,14 @@ import Inv03FeeBody
 
 open SolidCore.Solidity.Source Inv32Division Inv32FloorHoist
 namespace Inv03.Fee
+
+/-- Compiler local that carries the fourth argument of a hoisted internal call. -/
 abbrev a3 := Inv32CeilHoist.a3
+
+/-- Compiler local that carries the fifth argument of a hoisted internal call. -/
 abbrev a4 := "_ic_arg_4"
+
+/-- Argument reads passed by a hoisted five-argument `feeBudget` call. -/
 def argv : List Expr := [.var a0,.var a1,.var a2,.var a3,.var a4]
 
 private theorem pureBind {α β : Type} (v : α) (k : α → SolI β) : pure v >>= k = k v := rfl

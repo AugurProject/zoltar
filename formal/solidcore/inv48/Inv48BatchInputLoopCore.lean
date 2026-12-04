@@ -6,6 +6,8 @@ open Inv48.EscrowJoin Inv48.EscrowPrefix Inv48.RequestGuards
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
 
+/-- The locals hold the wrapper inputs: price `p`, initial WETH `a`, bounty `b` and the operation
+`batch`. -/
 def Inputs (r : Runtime) (p a b : Nat) (batch : Value) : Prop :=
   r.lookupLocal? "proposedRepPerEthPrice" = some (.word p) ∧
   r.lookupLocal? "requestedInitialAttoWeth" = some (.word a) ∧

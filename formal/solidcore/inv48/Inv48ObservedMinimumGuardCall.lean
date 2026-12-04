@@ -6,7 +6,6 @@ open Inv48.QuoteMinimumJoin
 open Inv48.Positive
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 
 theorem internalGetter (fuel : Nat) (c : Context) (r : Runtime) (rows : ScriptedResponder)
     (p m : Nat) (final : Runtime) (target : String) (args : List Expr)
@@ -27,8 +26,8 @@ theorem internalGetter (fuel : Nat) (c : Context) (r : Runtime) (rows : Scripted
     rows key fn args [.word p] [target] r.locals _ arguments found enter (by rw [body]; exact bodyRun)
   rw [call]
   simp [internalCallFinish,returns,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,
-    Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,start,
-    Runtime.withFrame,Bind.bind,Except.bind]
+    Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,
+    Bind.bind,Except.bind]
 
 #print axioms internalGetter
 end Inv48.ObservedMinimumGuard

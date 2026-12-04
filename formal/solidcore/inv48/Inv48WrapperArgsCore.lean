@@ -7,12 +7,16 @@ set_option maxHeartbeats 12000000
 
 private theorem pb {α β : Type} (v : α) (k : α → SolI β) : pure v >>= k = k v := rfl
 
+/-- Hoisted argument locals passed to the shared `_requestPrice` call. -/
 def callArgs : List Expr := [.var "_ic_arg_0",.var "_ic_arg_1",.var "_ic_arg_2",
   .var "_ic_arg_3",.var "_ic_arg_4"]
 open Inv32Shapes
+/-- Pattern for `callArgs`. -/
 def callArgsP := seq [Expr_var (lit "_ic_arg_0"),Expr_var (lit "_ic_arg_1"),
   Expr_var (lit "_ic_arg_2"),Expr_var (lit "_ic_arg_3"),Expr_var (lit "_ic_arg_4")]
+/-- Argument values for `_requestPrice`: sponsor, proposed price, requested initial WETH, bounty and callback gas. -/
 def inputs (s p a b g : Nat) : List Value := [.word s,.word p,.word a,.word b,.word g]
+/-- The five hoisted argument locals hold `s`, `p`, `a`, `b` and `g`. -/
 def TempValues (r : Runtime) (s p a b g : Nat) : Prop :=
   r.lookupLocal? "_ic_arg_0" = some (.word s) ∧
   r.lookupLocal? "_ic_arg_1" = some (.word p) ∧

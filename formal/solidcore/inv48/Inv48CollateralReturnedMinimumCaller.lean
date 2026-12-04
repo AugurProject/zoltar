@@ -4,7 +4,6 @@ namespace Inv48.CollateralReturnedMinimum
 open Inv48.CollateralCloneStage Inv48.CollateralMinimum Inv48.Minima
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 
 /-- The numeric result is assigned to the actual public caller's collateral
 return target, with its saved locals restored and the actual callee state. -/

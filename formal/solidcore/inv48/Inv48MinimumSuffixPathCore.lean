@@ -6,37 +6,59 @@ open Inv48.Positive Inv48.RequestGuards Inv48.RequestDispatch Inv48.WrapperTrave
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- Price parameter cleaning that opens the public body. -/
 def prologue : List Source.Stmt := [Inv32FloorFastPath.cleanParam "proposedRepPerEthPrice",.skip]
+/-- Price and liquidation guards followed by the `h0` declaration. -/
 def guardPrefix : List Source.Stmt := [.requireStmt condition (some "Initial oracle price zero"),liquidationGuard,.varDecl .uint256 h0 none]
+/-- The `h1` declaration and the REP simple block. -/
 def repPrefix : List Source.Stmt := [.varDecl .uint256 h1 none,simpleCode h1 ret2 key2]
+/-- Rounding, maximum and return statements after both helpers. -/
 abbrev suffix := Inv48.MinimumSuccessInvert.innerTail
+/-- Statements of the inner block of the public body. -/
 abbrev inner := guardPrefix ++ [simpleCode h0 ret1 key1] ++ repPrefix ++ suffix
 
 /-- Successive cuts of one generated list. Neither a second selected site nor
 an independently assumed suffix execution is stored here. -/
 structure Path (n : Nat) (c : Context) (r : Runtime)
     (trace : Interaction.Transcript) (out : Result) where
+  /-- Runtime after the prologue. -/
   outside : Runtime
+  /-- Runtime after the guard prefix. -/
   guarded : Runtime
+  /-- Runtime after the collateral simple block. -/
   collateral : Runtime
+  /-- Runtime after the REP prefix. -/
   rep : Runtime
+  /-- Result of the suffix. -/
   value : Result
+  /-- Interactions emitted by the prologue. -/
   prologueTrace : Interaction.Transcript
+  /-- Interactions emitted by the guard prefix. -/
   guardTrace : Interaction.Transcript
+  /-- Interactions emitted by the collateral simple block. -/
   collateralTrace : Interaction.Transcript
+  /-- Interactions emitted by the REP prefix. -/
   repTrace : Interaction.Transcript
+  /-- Interactions emitted by the suffix. -/
   suffixTrace : Interaction.Transcript
+  /-- The body trace is the ordered concatenation of the segments. -/
   split : trace = prologueTrace ++ (guardTrace ++ (collateralTrace ++ (repTrace ++ suffixTrace)))
+  /-- Execution of the prologue. -/
   prologueRun : Interaction.Executes (Stmt.evalList (n+4) Inv48.Source.model.core.table c r.pushScope prologue)
     prologueTrace (.ok (.normal outside))
+  /-- Execution of the guard prefix. -/
   guardRun : Interaction.Executes (Stmt.evalList (n+3) Inv48.Source.model.core.table c outside.pushScope guardPrefix)
     guardTrace (.ok (.normal guarded))
+  /-- Execution of the collateral simple block. -/
   collateralRun : Interaction.Executes (Stmt.eval (n+3) Inv48.Source.model.core.table c guarded (simpleCode h0 ret1 key1))
     collateralTrace (.ok (.normal collateral))
+  /-- Execution of the REP prefix. -/
   repRun : Interaction.Executes (Stmt.evalList (n+3) Inv48.Source.model.core.table c collateral repPrefix)
     repTrace (.ok (.normal rep))
+  /-- Execution of the suffix. -/
   suffixRun : Interaction.Executes (Stmt.evalList (n+3) Inv48.Source.model.core.table c rep suffix)
     suffixTrace (.ok value)
+  /-- The body result is the suffix result with the two body scopes popped. -/
   originalResult : out = (value.mapRuntime Runtime.popScope).mapRuntime Runtime.popScope
 
  theorem recover (n : Nat) (c : Context) (r : Runtime)

@@ -5,11 +5,15 @@ open Inv48.QuoteMinimumEvents
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- Static-call query issued by the collateral helper to the oracle `d.root`, taken over
+the world snapshot at the helper's start state. -/
 def collateralQuery (s : Inv48.CollateralReturnedMinimum.Joined tr out)
     (d : Inv48.CollateralCloneStage.Deployment s.context s.caller) : Query :=
   .external (snapshotWorld s.context s.start.state)
     (.call (buildCallRequest s.context .staticcall d.root (Inv48.CollateralCloneStage.bytes d) 0 none))
 
+/-- Static-call query issued by the REP helper to the oracle `d.root`, taken over the world
+snapshot at the helper's start state. -/
 def repQuery (s : Inv48.RepReturnedMinimum.Joined tr out)
     (d : Inv48.RepReturnedMinimum.Deployment s.context s.caller) : Query :=
   .external (snapshotWorld s.context s.start.state)

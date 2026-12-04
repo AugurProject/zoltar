@@ -1,7 +1,11 @@
 import Inv05Floor
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Actions Inv32QuoteExpr
 namespace Inv05
+
+/-- Formula constructor for the uint256 inequality operator. -/
 def neF := binary .ne (by intro h; cases h) (by intro h; cases h)
+
+/-- Formula constructor for the uint256 greater-or-equal operator. -/
 def geF := binary .ge (by intro h; cases h) (by intro h; cases h)
 theorem nonzero (c : Context) (r : Runtime) (name : String) (v : Nat) (small : v<R) (V : locals r name = some v) :
     Expr.eval c r (nz name).value = pure (.word (boolWord (decide (v≠0))),r) := by

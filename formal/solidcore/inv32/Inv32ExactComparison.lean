@@ -5,8 +5,11 @@ namespace Inv32Bodies.Comparison
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
 
+/-- Function-table key of the internal function `TwoWayConstantProductMath._productOfSumAtMost`. -/
 def key := "__internal___library_TwoWayConstantProductMath__productOfSumAtMost(uint256,uint256,uint256,uint256,uint256)#[SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256]"
 
+/-- Pattern for the lowered body of `TwoWayConstantProductMath._productOfSumAtMost`, checked against
+    the function table. -/
 def shape : Pattern Stmt :=
 
   Stmt_block
@@ -289,6 +292,7 @@ def shape : Pattern Stmt :=
                         (lit 256)
                         (Expr_var (lit "rightLow")))))])]))])])
 
+/-- Lowered body of `TwoWayConstantProductMath._productOfSumAtMost`. -/
 def body := shape.value
 
 theorem checkedBody :

@@ -13,6 +13,7 @@ theorem latestFits (s : State) : stored s .latest < 2^48 := by
     rwa [show SolidCore.Solidity.Shared.norm (n % 2 ^ 48) = n % 2^48 from Nat.mod_eq_of_lt (lt_trans small (by decide))]
   exact low _
 
+/-- Expiry ID `_expired(tm)` returns in state `s`. -/
 def fromState (s : State) (tm : Nat) := selected (endsAt s) tm (stored s .settled) (stored s .latest)
 
 theorem call (n : Nat) (c : Context) (r : Runtime) (arg : String) (targets : List String) (tm : Nat)

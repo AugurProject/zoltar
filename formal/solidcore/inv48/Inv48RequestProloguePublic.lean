@@ -4,9 +4,11 @@ namespace Inv48.RequestPrologue
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
+/-- Entry frame of `requestSecurityPoolPrice` with its three arguments and zeroed `reportId`. -/
 def publicFrame (p a bounty : Nat) : Frame :=
   [("proposedRepPerEthPrice",.word p),("requestedInitialAttoWeth",.word a),
    ("bountyAttoEth",.word bounty),("reportId",.word 0)]
+/-- Runtime on public entry: the call value is credited to the contract balance, the world is marked mutated and `publicFrame` is the only frame. -/
 def publicBase (c : Context) (state : State) (p a bounty : Nat) : Runtime :=
   {state := {state with
     selfBalance := SolidCore.Solidity.Shared.addWord

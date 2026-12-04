@@ -4,12 +4,17 @@ open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39
 /-- Keccak isolation for account keys appearing in this trace, including both supply counters. -/
 structure SlotSeparation (A : Nat → Prop) : Prop where
+  /-- Distinct tracked accounts have distinct balance slots. -/
   accounts : ∀ x y, A x → A y → Shared.norm (balanceSlot x)=Shared.norm (balanceSlot y) → x=y
+  /-- No tracked balance slot is the circulating supply slot. -/
   circulating : ∀ x, A x → Shared.norm (balanceSlot x) ≠ Shared.norm Inv39.circulating.slot
+  /-- No tracked balance slot is the theoretical supply slot. -/
   theoretical : ∀ x, A x → Shared.norm (balanceSlot x) ≠ Shared.norm Inv39.theoretical.slot
 /-- The balance witness records precisely the circulating REP on all participating accounts. -/
 structure Books (A : Nat → Prop) (s : State) (b : Balances) : Prop where
+  /-- Each tracked account's stored balance equals its abstract balance. -/
   balances : Represents A balanceSlot s b
+  /-- The circulating supply slot holds the abstract total. -/
   issued : s.loadSlot circulating.slot = total b
 theorem Books.ofStorageEq {A : Nat → Prop} {s s' : State} {b : Balances} (eq : s'.storage = s.storage)
     (h : Books A s b) : Books A s' b := by

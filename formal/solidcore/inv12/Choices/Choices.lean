@@ -103,16 +103,13 @@ private theorem totals_step {cash frozen : Nat} {choices : List Choice} {state :
   have backingSum := sum_step state choice.child prior.support prior.distinct state.backing
     (state.backing choice.child + choice.rep) (by
       intro zero
-      have absent : choice.child ∉ choices.map Choice.child := by
-        rw [← prior.complete, prior.support, zero]
-        simp
       rw [prior.backingAt]
-      have empty : choices.filter (fun item => item.child == choice.child) = [] := by
-        apply List.filter_eq_nil_iff.mpr
-        intro item member
-        intro same
-        exact absent (List.mem_map.mpr ⟨item, member, beq_iff_eq.mp same⟩)
-      simp [empty])
+      suffices empty : choices.filter (fun item => item.child == choice.child) = [] by simp [empty]
+      apply List.filter_eq_nil_iff.mpr
+      intro item member same
+      apply Nat.lt_irrefl 0
+      simpa only [zero] using (prior.support choice.child).mp ((prior.complete _).mpr
+        (List.mem_map.mpr ⟨item, member, beq_iff_eq.mp same⟩)))
   have grossSum := sum_step state choice.child prior.support prior.distinct state.gross
     (grossCash cash (addChoice (state.chosen choice.child) choice.commitment) frozen) (by
       intro zero

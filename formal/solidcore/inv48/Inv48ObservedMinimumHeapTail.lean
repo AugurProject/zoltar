@@ -4,7 +4,6 @@ namespace Inv48.ObservedMinimumHeap
 open Inv48.CollateralReturnedMinimum Inv48.CollateralCloneStage Inv48.CollateralMinimum Inv48.Minima
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 theorem tailOperands (s : Joined trace out) (d : BaseDeployment s) (x : Nat)
     (fit : x < Inv32Division.R)
     (X : s.final.lookupLocal? Inv03.Bodies.tmp = some (.word x)) :
@@ -27,7 +26,7 @@ theorem tailOperands (s : Joined trace out) (d : BaseDeployment s) (x : Nat)
     (Inv32Guards.readWord _ _ _ _ _ target) put
   have run := Inv48.CollateralCloneFuel.replayList (Nat.le_add_right (s.sourceN-1) 1) _ _ _ _ _ _ s.copyRun
   rw [Stmt.evalList,copy] at run
-  simp only [pure_bind,Stmt.evalList] at run
+  simp only [Stmt.evalList] at run
   have eq := Result.normal.inj (pureResult run).2
   rw [s.popEq,eq]
   exact ⟨rfl,rfl⟩

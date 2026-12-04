@@ -56,6 +56,7 @@ theorem returned (b : State) (t : FunctionTable) (c : Context) (e : Expr) (h : F
         cases co:ty.coerceValue? v with
         | none => exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ hr
         | some value => exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ (declared _ _ _ _ (Auth.coerced _ _ _ scalar co) hr)
+/-- Leaf statements accepted in read-only bodies. -/
 def simple : Stmt → Bool
   | .skip => true
   | .memoryLocalize _ _ | .memoryVarDecl _ _ none => true
@@ -76,10 +77,12 @@ def simple : Stmt → Bool
   · exact copy _ _ _ _ _
   · contradiction
 mutual
+/-- Whether a statement is accepted in a read-only body, with `extra` accepting further leaves. -/
 def accepted (extra : Stmt → Bool) : Stmt → Bool
   | .block ss => acceptedList extra ss
   | .captureReturn _ body => accepted extra body
   | s => simple s || extra s
+/-- Whether every statement in a list is accepted. -/
 def acceptedList (extra : Stmt → Bool) : List Stmt → Bool
   | [] => true | s::ss => accepted extra s && acceptedList extra ss
 end

@@ -1,6 +1,7 @@
 import Inv45ByteAccess
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Bytes
+/-- Buffer after copying the first `i` bytes of `data` between `before` and `after`, zeros filling the rest. -/
 def copyBuffer (before data after : List Nat) (i : Nat) :=
   (before ++ data.take i) ++ (List.replicate (data.length-i) 0 ++ after)
 theorem copyUpdate (before data after : List Nat) (i : Nat) (inside : i<data.length) :
@@ -21,14 +22,21 @@ theorem copySane (a b c : List Nat) (i : Nat) (A : ∀v∈a,v<256) (B : ∀v∈b
   · exact B v (List.mem_of_mem_take hb)
   · have := List.eq_of_mem_replicate hz;omega
   · exact C v hc
+/-- Loop-body scope over memory `mem` with `index` set to `i`. -/
 def active (r : Runtime) (mem : MemoryMap) (i : Nat) := ((Decimal.withMemory r mem).withFrame [("index",.word i)]).pushScope
+/-- Memory `mem` agrees with `r` on every cell except `id`. -/
 def SameElsewhere (r : Runtime) (mem : MemoryMap) (id : Nat) :=
   ∀j, j≠id → (Decimal.withMemory r mem).loadMemory? j=r.loadMemory? j
+/-- Read obligations for a byte-copy loop into cell `id` through `dest`, writing `bs` from offset `offset`. -/
 structure CopyReads (c : Context) (r : Runtime) (id : Nat) (dest : String) (offset : Nat) (bs : List Nat)
     (limit idx rhs : Pattern Source.Expr) : Prop where
+  /-- The loop bound evaluates to the length of `bs`. -/
   limitRead : ∀m i, SameElsewhere r m id → Inv40.Reads c (active r m i) limit.value bs.length
+  /-- The destination local refers to cell `id`. -/
   target : ∀m i, (active r m i).pushScope.lookupLocal? dest=some (.memoryRef id)
+  /-- The destination index evaluates to `offset + i`. -/
   indexRead : ∀m i, i<bs.length → SameElsewhere r m id → Inv40.Reads c (active r m i).pushScope idx.value (offset+i)
+  /-- The source expression evaluates to byte `i` of `bs` without changing the runtime. -/
   byteRead : ∀m i (inside : i<bs.length), SameElsewhere r m id →
     Expr.evalMemoryRefPreserving c (active r m i).pushScope rhs.value=pure (.word bs[i],(active r m i).pushScope)
 theorem copyLoop (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (id : Nat) (dest : String)

@@ -4,7 +4,6 @@ open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv45.Public
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
-set_option linter.unusedSimpArgs false
 private def metadataCheck (f : FunctionDef) : Bool :=
   f.name == "getAnswerOptionName" && f.selector? == some 2895153088 && !f.payable &&
   match f.params, f.returns with

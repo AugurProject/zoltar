@@ -3,6 +3,7 @@ import Inv05Issuance
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv05
 
+/-- Result of the external `mintUnits` harness call from `s`. -/
 def mint (s : State) (cash units net : Nat) :=
   CheckedWordCall.read Inv03.model s "mintUnits" (Harness.args cash units net)
 

@@ -1,10 +1,12 @@
 import Inv08Release
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.Release
+/-- Function-table key of the internal `release(uint48)` entry. -/
 def internalKey := "__internal_release(uint48)#[SolidCore.Solidity.Ty.uint 48]"
 theorem internalLink : Inv32Library.LinkAt model.core.table internalKey [.word "until"]
     [.word "ethAmount",.word "repAmount"] body.value :=
   Inv32Library.linkAt _ _ _ _ _ (by native_decide) ((Inv32Shapes.Option_some body).sound _ (by native_decide))
+/-- Runtime after an internal `release(tm)` call: the contract code copied to memory and the post-release state. -/
 def afterCall (c : Context) (r : Runtime) (tm : Nat) : Runtime :=
   {Authority.post c r with state:=post r.state tm}
 

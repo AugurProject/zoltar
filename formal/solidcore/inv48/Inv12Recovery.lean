@@ -3,9 +3,11 @@ import Inv12Rounding
 open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies
 namespace Inv12
 
+/-- Pattern for the assignment target `fork[6]`. -/
 def neutralTarget : Pattern LValue :=
   ⟨.index (.var "fork") (.word 6), fun | .index (.var "fork") (.word 6) => true | _ => false,
     by intro v h; dsimp only at h; split at h <;> simp_all⟩
+/-- Pattern for storing the unassigned cash `fork[2] - fork[5]` in `fork[6]`. -/
 def neutralWrite := Stmt_assign neutralTarget
   (clean (clean (Expr_binary BinaryOp_sub (member "fork" 2) (member "fork" 5))))
 

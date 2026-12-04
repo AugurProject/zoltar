@@ -1,6 +1,7 @@
 import Inv44ConstructorShape
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv44.Constructor
+/-- Constructor runtime after the address array argument is copied to memory. -/
 def localized (r : Runtime) (xs : List Nat) := ((r.allocMemory (array xs)).1.withFrame (frame (.memoryRef r.nextMemory))).pushScope
 
 theorem copy (r : Runtime) (xs : List Nat) :

@@ -21,6 +21,7 @@ theorem copySigned (n : Nat) (t : FunctionTable) (c : Context) (r next : Runtime
   change (match (ResolvedLValue.local dst).write c r (.int v) with
     | .ok updated=>(pure (.normal updated) : SolI Result) | .error err=>pure (.reverted r err))=_
   simp [ResolvedLValue.write,put]
+/-- Simplify scalar argument and return assignments in the lowered numeric helper calls. -/
 macro "scalarlocals" : tactic => `(tactic|
   simp [Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,Runtime.assignLocal?,Runtime.assignLocalRaw?,
     Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,Runtime.declareLocal,LocalEnv.declare,LocalEnv.assign?,

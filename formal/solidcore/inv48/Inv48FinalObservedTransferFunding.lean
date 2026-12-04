@@ -10,6 +10,8 @@ open Inv48.QuoteContinuationIdentity Inv48.ObservedQuoteJoin
 open Inv48.RequestGuards Inv48.QuoteMemory Inv48.WholeQuote Inv48.FundingMathTail Inv48.QuoteOperandReads
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 20000000
+/-- Observed-escrow funding obligation: argument evaluation yields `expected`, then the quote site
+reaches the escrow self-call with the funded halt amount. -/
 def Funding {root : SolI Result} {trace : Interaction.Transcript} {out : Result}
     (n helperFuel : Nat) (schedule : Schedule) (parentBudget : Nat)
     (initial : Context)

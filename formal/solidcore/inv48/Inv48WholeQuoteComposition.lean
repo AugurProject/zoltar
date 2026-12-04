@@ -8,31 +8,49 @@ set_option maxRecDepth 1000000
 set_option maxHeartbeats 4000000
 open QuoteMemory
 
+/-- Opaque copy of `e` with its equality, keeping large expressions folded until rewritten. -/
 opaque sealedExpr (e : Expr) : {x : Expr // x=e} := ⟨e,rfl⟩
 
+/-- First halt `mulDiv` operand: cleaned `quote[0]`. -/
 def haltXRaw := (cleanP (fieldP 0)).value
+/-- Second halt `mulDiv` operand: cleaned `escalationHaltMultiplierBps`. -/
 def haltYRaw := (cleanP (immutableP "escalationHaltMultiplierBps")).value
+/-- The basis-point denominator 10000. -/
 def denomRaw := bpsP.value
+/-- First fee `mulDiv` operand: cleaned `block.basefee + initialReportPriorityFeeAttoEthPerGas`. -/
 def feeXRaw := (cleanP (cleanP (Inv32Shapes.Expr_binary Inv32Shapes.BinaryOp_add (cleanP envP)
   (cleanP (immutableP "initialReportPriorityFeeAttoEthPerGas"))))).value
+/-- Second fee `mulDiv` operand: cleaned `maxSettlementBaseFeeMultiplierBps`. -/
 def feeYRaw := (cleanP (immutableP "maxSettlementBaseFeeMultiplierBps")).value
+/-- Sealed form of `haltXRaw`. -/
 def haltX := (sealedExpr haltXRaw).val
 theorem haltX_eq : haltX = haltXRaw := (sealedExpr haltXRaw).property
+/-- Sealed form of `haltYRaw`. -/
 def haltY := (sealedExpr haltYRaw).val
 theorem haltY_eq : haltY = haltYRaw := (sealedExpr haltYRaw).property
+/-- Sealed form of `denomRaw`. -/
 def denom := (sealedExpr denomRaw).val
 theorem denom_eq : denom = denomRaw := (sealedExpr denomRaw).property
+/-- Sealed form of `feeXRaw`. -/
 def feeX := (sealedExpr feeXRaw).val
 theorem feeX_eq : feeX = feeXRaw := (sealedExpr feeXRaw).property
+/-- Sealed form of `feeYRaw`. -/
 def feeY := (sealedExpr feeYRaw).val
 theorem feeY_eq : feeY = feeYRaw := (sealedExpr feeYRaw).property
+/-- Opaque copy of the oracle-exposure statements with their equality. -/
 opaque oracleCodeLock : {code : List Stmt // code = oracleP.map Inv32Shapes.Pattern.value} :=
   ⟨oracleP.map Inv32Shapes.Pattern.value,rfl⟩
+/-- Sealed oracle-exposure statements. -/
 def oracleCode := oracleCodeLock.val
 theorem oracleCode_eq : oracleCode = oracleP.map Inv32Shapes.Pattern.value := oracleCodeLock.property
+/-- Statements computing `minimumToken1ReportAttoEthForPrice(proposedRepPerEthPrice)` into
+`#view48027`. -/
 def minPrefix := minPrefixP.map Inv32Shapes.Pattern.value
+/-- The allocated quote runtime with two scopes pushed for the body blocks. -/
 def prepared (r : Runtime) (p a b : Nat) := (allocated r p a b).pushScope.pushScope
 
+/-- Quote tail: halt `mulDiv` into `quote[2]`, oracle exposure, halt update, `uint128` guards,
+`quote[3]` and fee `mulDiv` into `quote[4]`. -/
 def tailCode := floorCode 2 haltX haltY denom ++ oracleCode ++ [haltUpdateStmt] ++ upperGuards ++
   [.assign (.index (.var "quote") (.word 3)) exposureExpr] ++ floorCode 4 feeX feeY denom
 

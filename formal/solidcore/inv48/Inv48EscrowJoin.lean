@@ -8,6 +8,7 @@ open Inv48.EscrowPrefix
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
+/-- Escrow creation, collateral pull and the hoisted `bool` declaration. -/
 def prefixStatements : List Stmt :=
   [.assign (.var "escrow") creationExpr,pullBlock,.varDecl .bool "_sol_hoist_0" none]
 

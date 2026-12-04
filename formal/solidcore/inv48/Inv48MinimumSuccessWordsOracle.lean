@@ -4,7 +4,6 @@ namespace Inv48.MinimumSuccessWords
 open Inv48.Minima Inv48.RequestDispatch
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 
 /-- A concrete read retains the exact suspension world, request and response.
 This predicate is intentionally independent of scripted responders. -/
@@ -33,8 +32,8 @@ theorem readEvent (n : Nat) (t : FunctionTable) (c : Context) (r final : Runtime
   unfold readWord at run
   rw [Stmt.eval] at run
   simp only [read,Z,E,Value.expectWord,Value.asBytes?,show Shared.norm root=root from Nat.mod_eq_of_lt size,
-    clean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,away,Bool.true_and,Bool.false_and,
-    Bool.not_false,Bool.not_true,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false] at run
+    clean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,away,Bool.false_and,
+    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false] at run
   unfold selfDispatchCall at run
   simp only [selfDispatchKindOk,away,Bool.and_false,Bool.false_eq_true,if_false] at run
   unfold emitLowLevelCall at run
@@ -53,8 +52,8 @@ theorem readSuccessfulEvent (n : Nat) (t : FunctionTable) (c : Context) (r final
   unfold readWord at run
   rw [Stmt.eval] at run
   simp only [read,Z,E,Value.expectWord,Value.asBytes?,show Shared.norm root=root from Nat.mod_eq_of_lt size,
-    clean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,away,Bool.true_and,Bool.false_and,
-    Bool.not_false,Bool.not_true,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false] at run
+    clean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,away,Bool.false_and,
+    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false] at run
   unfold selfDispatchCall at run
   simp only [selfDispatchKindOk,away,Bool.and_false,Bool.false_eq_true,if_false] at run
   unfold emitLowLevelCall at run
@@ -64,7 +63,7 @@ theorem readSuccessfulEvent (n : Nat) (t : FunctionTable) (c : Context) (r final
     cases ok : out.success with
     | true => rfl
     | false =>
-      simp only [decodeCallResponse,ok,Bool.false_eq_true,if_false] at tail
+      simp only [decodeCallResponse,ok] at tail
       simp only [Interaction.bind, Bool.false_eq_true, if_false, TryCatchClause.findMatch?] at tail
       cases h : revertClassify ((byteArrayToBytes out.returnData).map normByte) <;>
         simp [h,TryCatchClause.errorClause?, TryCatchClause.panicClause?, TryCatchClause.catchAllClause?] at tail <;>

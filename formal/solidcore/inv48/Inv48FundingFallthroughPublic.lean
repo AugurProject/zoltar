@@ -146,14 +146,21 @@ open SolidCore.Solidity.Source EvmCompiler.Simulation
 open Inv48.RequestClassify
 /-- A literal source occurrence, without executing surrounding wrapper loops. -/
 inductive Occurs (target : Stmt) : Stmt → Prop where
+  /-- The target statement itself. -/
   | here : Occurs target target
+  /-- An occurrence inside a member of a block. -/
   | block (ss : List Stmt) (child : Stmt) (mem : child ∈ ss)
       (inside : Occurs target child) : Occurs target (.block ss)
+  /-- An occurrence inside a captured-return statement. -/
   | capture (names : List String) (body : Stmt) (inside : Occurs target body) :
       Occurs target (.captureReturn names body)
+  /-- An occurrence inside a checked block. -/
   | checked (body : Stmt) (inside : Occurs target body) : Occurs target (.checked body)
+  /-- An occurrence inside an unchecked block. -/
   | unchecked (body : Stmt) (inside : Occurs target body) : Occurs target (.unchecked body)
+  /-- An occurrence in the then-branch of a conditional. -/
   | left (cond : Expr) (yes no : Stmt) (inside : Occurs target yes) : Occurs target (.ifElse cond yes no)
+  /-- An occurrence in the else-branch of a conditional. -/
   | right (cond : Expr) (yes no : Stmt) (inside : Occurs target no) : Occurs target (.ifElse cond yes no)
 
 theorem callExists (k : Nat) (stmt : Stmt) (hit : callsRequest k stmt = true) :

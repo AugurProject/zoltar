@@ -4,6 +4,8 @@ namespace LiquidationBody
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- The `liquidationPrice` library function takes word parameters `price` and `uncertainty` and
+returns one value. -/
 def signatureCheck : Bool := match t.lookup? GuardRecovery.executionLibraryKey with
   | none => false
   | some fn => decide (Inv32Internal.decode fn.params = some ["price","uncertainty"]) &&

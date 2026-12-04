@@ -5,7 +5,9 @@ namespace Inv39.Frame
 def plain : Value → Prop
   | .word _ | .bytes _ | .memoryRef _ => True
   | _ => False
+/-- Whether every binding in a frame holds a plain value. -/
 def plainFrame (f : Frame) := ∀ p∈f, plain p.2
+/-- Whether every frame of a local environment is plain. -/
 def plainEnv (l : LocalEnv) := ∀ f∈l, plainFrame f
 theorem frameLookup (f : Frame) (name : String) (v : Value) (good : plainFrame f) (read : f.lookup? name=some v) : plain v := by
   induction f with
@@ -59,6 +61,7 @@ theorem envAssign (l next : LocalEnv) (name : String) (v : Value) (good : plainE
         · subst g; exact good _ List.mem_cons_self
         · exact ih _ (fun y h => good y (List.mem_cons_of_mem _ h)) eq g mem
       · contradiction
+/-- Runtime `r` has `base`'s storage and only plain locals. -/
 def region (base : State) (r : Runtime) := r.state.storage=base.storage ∧ plainEnv r.locals
 theorem entered (b : State) (r : Runtime) (h : region b r) : region b r.pushScope := by
   refine ⟨h.1,?_⟩; intro f mem; rcases List.mem_cons.mp mem with eq|mem

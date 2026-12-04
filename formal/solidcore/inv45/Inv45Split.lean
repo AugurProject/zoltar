@@ -2,16 +2,23 @@ import Inv45ShiftValue
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Public
 set_option maxHeartbeats 4000000
-set_option linter.unusedSimpArgs false
+/-- Function-table key of the lowered `splitUint256IntoTwoWithInvalid`. -/
 abbrev splitKey := "__internal_splitUint256IntoTwoWithInvalid(uint256)#[SolidCore.Solidity.Ty.uint 256]"
+/-- Lookup of `splitUint256IntoTwoWithInvalid` in the checked model's function table. -/
 def splitFn? := model.core.table.lookup? splitKey
 theorem splitPresent : splitFn?.isSome := by native_decide
+/-- The lowered `splitUint256IntoTwoWithInvalid` function, present by `splitPresent`. -/
 def splitFn := splitFn?.get splitPresent
+/-- Pattern for right shift. -/
 def shr := Expr_binary (⟨.shr,(fun | .shr=>true | _=>false),by intro v h;cases v <;> simp_all⟩)
+/-- Pattern for the `uint120` conversion of `e`. -/
 def cast120 (e : Pattern Source.Expr) := Expr_castOp CastKind_uintCast (lit 120) e
+/-- Pattern for the invalid-answer test `value >> 255 == 0`. -/
 def flag := Expr_binary BinaryOp_eq (clean (shr (varP "value") (num 255))) (num 0)
+/-- Pattern for the low 120 bits of `value >> 120` when `shift`, otherwise of `value`, as a `uint120`. -/
 def lowBits (shift : Bool) := cast120 (clean (twice (band
   (clean (if shift then shr (varP "value") (num 120) else varP "value")) (twice (num (2^120-1))))))
+/-- Pattern for the lowered body of `splitUint256IntoTwoWithInvalid`. -/
 def splitBody := block [param "value",Stmt_skip,Stmt_skip,Stmt_skip,block [
   Inv03.Bodies.assign "invalid" flag,Inv03.Bodies.assign "firstPart" (lowBits true),Inv03.Bodies.assign "secondPart" (lowBits false)]]
 theorem splitSource : splitFn.body=splitBody.value := splitBody.sound _ (by native_decide)
@@ -31,7 +38,7 @@ theorem castSmall {c r e x} (E : Inv40.Reads c r (e : Pattern Source.Expr).value
     Inv40.Reads c r (cast120 e).value x := by
   have fit : x<R := lt_trans X (by decide)
   have op : uintCast? 120 (.word x)=.ok (.word x) := by
-    simp [uintCast?,Value.forceAbiLazy,Value.asStorageWord?,Shared.norm,show Shared.wordModulus=R from rfl,Nat.mod_eq_of_lt fit,Nat.mod_eq_of_lt X,Bind.bind,Except.bind]
+    simp [uintCast?,Value.forceAbiLazy,Value.asStorageWord?,Shared.norm,show Shared.wordModulus=R from rfl,Nat.mod_eq_of_lt fit,Bind.bind,Except.bind]
     exact X
   intro fuel enough
   change e.value.orderFuel+1≤fuel at enough
@@ -92,6 +99,7 @@ theorem assignBinary (fuel : Nat) (t : FunctionTable) (c : Context) (r next : Ru
     | .error err => pure (Result.reverted r err)) = _
   rw [stored]
 
+/-- Callee frame of `splitUint256IntoTwoWithInvalid` with input `a`, `invalid` zero and parts `f` and `s`. -/
 def splitEntry (r : Runtime) (a f s : Nat) := r.withFrame [("value",.word a),("invalid",.word 0),("firstPart",.word f),("secondPart",.word s)]
 theorem splitExecution (fuel : Nat) (c : Context) (r : Runtime) (n k : Nat) (N : n<Answer.radix) (valid : k≤n) :
     Stmt.eval (fuel+4) model.core.table c (splitEntry r (Answer.encode n k) 0 0) splitFn.body=
@@ -112,11 +120,11 @@ theorem splitExecution (fuel : Nat) (c : Context) (r : Runtime) (n k : Nat) (N :
   have sf : Stmt.eval (fuel+2) t c a.pushScope.pushScope (Inv03.Bodies.assign "firstPart" (lowBits true)).value=pure (.normal b.pushScope.pushScope) :=
     Inv32Assign.scalarCast _ _ _ _ _ "firstPart" 0 (n-k) .uintCast 120 _ rfl (partsRead c a.pushScope.pushScope n k N valid rfl true _ (Nat.le_succ _))
       (by simp [a,b,splitEntry,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
-        LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,Nat.mod_eq_of_lt firstFit])
+        LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])
   have ss : Stmt.eval (fuel+2) t c b.pushScope.pushScope (Inv03.Bodies.assign "secondPart" (lowBits false)).value=pure (.normal z.pushScope.pushScope) :=
     Inv32Assign.scalarCast _ _ _ _ _ "secondPart" 0 k .uintCast 120 _ rfl (partsRead c b.pushScope.pushScope n k N valid rfl false _ (Nat.le_succ _))
       (by simp [b,z,splitEntry,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
-        LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,Nat.mod_eq_of_lt fit])
+        LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])
   have inner : Stmt.eval (fuel+3) t c a.pushScope (block [Inv03.Bodies.assign "invalid" flag,
       Inv03.Bodies.assign "firstPart" (lowBits true),Inv03.Bodies.assign "secondPart" (lowBits false)]).value=pure (.normal z.pushScope) := by
     change Stmt.eval _ _ _ _ (.block [_,_,_])=_

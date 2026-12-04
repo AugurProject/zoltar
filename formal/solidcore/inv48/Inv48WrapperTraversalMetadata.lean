@@ -5,10 +5,12 @@ namespace Inv48.WrapperTraversal
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- Whether a return type list is exactly one `uint256`. -/
 def uintReturn : List Ty → Bool
   | [.uint256] => true
   | _ => false
 
+/-- Both public request wrappers exist, are payable and return one `uint256`. -/
 def metadata := wrappers.all fun name =>
   (Inv48.Source.model.core.findFunctionByName? name).any fun fn =>
     fn.payable && uintReturn (fn.returns.map BindingDecl.ty)

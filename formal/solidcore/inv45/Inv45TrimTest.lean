@@ -2,13 +2,21 @@ import Inv45PadCall
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Trim
 open Bytes
+/-- Pattern for `trimIndex - 1`. -/
 def prior := MulDiv.sub (wvar "trimIndex") (num 1)
+/-- Pattern for `fractionalBytes[trimIndex - 1]`. -/
 def endByte := index (varP "fractionalBytes") prior
+/-- Pattern for `trimIndex > 0`. -/
 def positive := Expr_binary BinaryOp_gt (wvar "trimIndex") (num 0)
+/-- Pattern for the test that `endByte` is ASCII `0`. -/
 def zeroByte := Expr_binary BinaryOp_eq endByte (num 48)
+/-- Pattern for the trimming loop condition. -/
 def test := Inv08.Authority.both positive zeroByte
+/-- Pattern for the trimming loop body `trimIndex--`. -/
 def work := block [Decimal.adjust false "trimIndex"]
+/-- Pattern for the loop removing trailing ASCII zeros from `fractionalBytes`. -/
 def loop := Stmt_whileLoop test work
+/-- Pattern for the loop copying the first `trimIndex` bytes of `fractionalBytes` into `trimmed`. -/
 def prefixCopy := Bytes.loop (wvar "trimIndex") (store "trimmed" (varP "index") (index (varP "fractionalBytes") (varP "index")))
 theorem positiveRead {c r count} (ptr : r.lookupLocal? "trimIndex"=some (.word count)) (word : count<R) :
     Inv40.Reads c r positive.value (if 0<count then 1 else 0) :=

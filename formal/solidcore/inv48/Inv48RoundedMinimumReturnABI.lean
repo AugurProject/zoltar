@@ -3,7 +3,6 @@ open SolidCore.Solidity SolidCore.Solidity.Source EvmCompiler.Simulation
 namespace Inv48.RoundedMinimumReturn
 set_option maxRecDepth 65536
 set_option maxHeartbeats 400000
-set_option linter.unusedSimpArgs false
 
 theorem abi (contract : Contract) (fn : FunctionDef)
     (returns : fn.returns = [⟨"_ret0",.uint256,false⟩]) (state : State) (final : Runtime) (v : Nat) (_fit : v < Inv32Division.R)

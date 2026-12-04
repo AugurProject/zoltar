@@ -1,8 +1,11 @@
 import Inv45DivideTwos
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.MulDiv
+/-- Pattern for `prod0 |= prod1 * twos`. -/
 abbrev merge := compound "prod0" BinaryOp_bitOr (mul (v "prod1") (v "twos"))
+/-- Pattern for `result = prod0 * inverse`. -/
 abbrev finish := assign "result" (mul (v "prod0") (v "inverse"))
+/-- Statements of `mulDiv` from merging the product words through the final multiplication. -/
 def tail := merge.value :: (decl "inverse" (Option_some seed)).value :: (List.replicate 6 step.value ++ [finish.value])
 theorem newtonRun (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (x y rem : Nat)
     (d hi lo tw : W) (un : c.checked=false) :

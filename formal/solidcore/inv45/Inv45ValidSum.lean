@@ -3,7 +3,9 @@ import Inv45PublicShape
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv45.Public
 
+/-- Expression for `uint256(name)`. -/
 def cleanedPart (name : String) : Expr := .castOp .uintCleanup 256 (.castOp .uintCast 256 (.var name))
+/-- Expression for `firstPart + secondPart` in 256 bits. -/
 def tickSum : Expr := .castOp .uintCleanup 256 (.castOp .uintCleanup 256 (.binary .add (cleanedPart "firstPart") (cleanedPart "secondPart")))
 
 theorem sumDeclaration (fuel : Nat) (c : Context) (r : Runtime) (n k : Nat)

@@ -5,8 +5,10 @@ namespace LiquidationLibrary
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- `uncertainty < 10^7`. -/
 def uncertaintyCondition : Expr := .binary .lt (.castOp .uintCleanup 256 (.var "uncertainty"))
   (.ternary (.word 1) (.word 10000000) (.word 10000000))
+/-- `require(uncertainty < 10^7, "Invalid oracle uncertainty")`. -/
 def uncertaintyRequire : Stmt := .requireStmt uncertaintyCondition (some "Invalid oracle uncertainty")
 
 theorem ltValue (checked : Bool) (a b : Nat) (ha : a<R) (hb : b<R) :

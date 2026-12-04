@@ -1,12 +1,24 @@
 import Inv05Assign
 open SolidCore.Solidity.Source Inv32Division Inv32FloorHoist Inv32FloorStart Inv32FloorFastPath Inv32QuoteExpr Inv32Actions
 namespace Inv05
+
+/-- Frame of `mintUnits` after `added` has been assigned. -/
 def frame (cash units net added : Nat) : Frame :=
   [("cash",.word cash),("units",.word units),("net",.word net),("added",.word added)]
+
+/-- Runtime inside the two body scopes of `mintUnits` after `added` has been assigned. -/
 def work (r : Runtime) (cash units net added : Nat) := (r.withFrame (frame cash units net added)).pushScope.pushScope
+
+/-- Runtime that also holds the issued amount `added` in the shared temporary. -/
 def minted (r : Runtime) (cash units net added : Nat) := Inv32OneArg.store (work r cash units net added) Inv03.Bodies.tmp added
+
+/-- Compiler local that holds the precision flag. -/
 def flag := "_sol_hoist_2"
+
+/-- Compiler local that holds the scaled cash threshold. -/
 def threshold := "_sol_hoist_1"
+
+/-- Runtime after the precision flag has been declared with the word `v`. -/
 def marked (r : Runtime) (cash units net added v : Nat) := (minted r cash units net added).declareLocal flag (.word v)
 theorem precision (f : Nat) (c : Context) (r : Runtime) (cash units net a : Nat)
     (hc : cash<R) (hu : units<R) (hn : net<R) (ha : a<R) (pos : 0<cash) (up : 0<units)

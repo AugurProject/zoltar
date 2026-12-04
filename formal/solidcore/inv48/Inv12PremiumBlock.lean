@@ -4,10 +4,14 @@ import Inv12TwoResponses
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv12
 
+/-- Name of the local holding the security-pool service address. -/
 def viewName := "#view55792"
+/-- Locals after the root getter stores `addr` and the service-address local is bound to it. -/
 def callbackTemps (r : Runtime) (addr : Nat) := (getterStart r addr).declareLocal viewName (.word addr)
+/-- Callback block of `choose`: fetch the service address from the security pool and send it the premium call. -/
 def callbackCode : List Source.Stmt := [.varDecl .address Inv03.Bodies.tmp none,rootGetter,
   .varDecl .address viewName (some (.var Inv03.Bodies.tmp)),premiumCall serviceAddress premiumData]
+/-- Recorded low-level premium call to `addr` for branch `b` of fork `f`. -/
 def interaction (r : Runtime) (f b : Ref) (src child addr : Nat) (out : EvmCompiler.Simulation.CallResponse) :=
   ExternalInteraction.lowLevelCall (decodeCallResponse out .call addr (premiumBytes r f b src child) 0 none)
 

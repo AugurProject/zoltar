@@ -3,13 +3,21 @@ import Inv08Expired
 import Inv32Midpoint
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Scalar Inv32Division Inv32Actions
 namespace Inv08.Expiry
+/-- Formula under a 48-bit cleanup cast. -/
 def narrowed (e : Formula) := cast .cleanup 48 e
+/-- Formula under two 48-bit cleanup casts. -/
 def doubled (e : Formula) := narrowed (narrowed e)
+/-- Local `name` read as a `uint48`. -/
 def namedWord (name : String) := narrowed (localWord name)
+/-- Literal `v` cast to `uint48`. -/
 def constant (v : Nat) := cast .uint 48 (literal v)
+/-- Checked `uint48` subtraction with the generated cleanups. -/
 def minus (x y : Formula) := doubled (Inv32Product.subF x y)
+/-- Checked `uint48` addition with the generated cleanups. -/
 def plus (x y : Formula) := doubled (Inv32WideWords.addF x y)
+/-- Checked `uint48` halving with the generated cleanups. -/
 def half (x : Formula) := doubled (Inv32FloorNarrow.divF x (constant 2))
+/-- Formula of the search midpoint `low + (high - low + 1) / 2`. -/
 def formula := plus (namedWord "low") (half (plus (minus (namedWord "high") (namedWord "low")) (constant 1)))
 theorem shape : midpoint.value = formula.core := rfl
 theorem narrow {term : Formula} {checked : Bool} {env : Env} {v : Nat} (fit : v<2^48)

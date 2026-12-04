@@ -16,6 +16,8 @@ private theorem ceil_le (x d k : Nat) (hd : 0 < d) :
   rw [Nat.div_le_iff_le_mul_add_pred hd, Nat.mul_comm d k]
   omega
 
+/-- Cash required for `units` at price `numerator / denominator` plus the carried
+`remainder`, each division rounded up. -/
 def minimumCash (units numerator denominator remainder : Nat) : Nat :=
   ceilQuot (ceilQuot (units * numerator) denominator + remainder) scale
 

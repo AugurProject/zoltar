@@ -7,9 +7,12 @@ private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k =
 
 private theorem liftOk {α : Type} (a : α) : (liftM (Except.ok a : Except RevertData α) : SolI α) = pure a := rfl
 
+/-- Entry frame of `minimumToken1ReportAttoEthForPrice` with a zero price and zeroed `_ret0`. -/
 def zeroFrame : Frame := [("proposedRepPerEthPrice", .word 0), ("_ret0", .word 0)]
+/-- Runtime `r` with `zeroFrame` pushed. -/
 def zeroStart (r : Runtime) := r.withFrame zeroFrame
 
+/-- Condition that the cleaned proposed price is nonzero. -/
 def condition : Expr := .binary .ne (.castOp .uintCleanup 256 (.var "proposedRepPerEthPrice")) (.word 0)
 
 theorem zeroCondition (c : Context) (r : Runtime) :
@@ -37,6 +40,7 @@ theorem zeroCondition (c : Context) (r : Runtime) :
   rfl
 
 
+/-- Getter body prefix: clean the price, then `require` it nonzero before `rest`. -/
 def zeroCode (rest : List Stmt) : Stmt :=
   .block [cleanParam "proposedRepPerEthPrice", .skip,
     .block (.requireStmt condition (some "Initial oracle price zero") :: rest)]

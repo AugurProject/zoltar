@@ -40,9 +40,7 @@ theorem boundSite (fn : FunctionDef) (found : Inv48.OperationsWrapperArgs.wrappe
         have tail := Inv48.PostLoopJoin.sourceSuffix fn found
         simp only [Inv48.OperationsWrapperArgs.mainStatements,body,middle] at tail
         have suffixShape : inner.drop 5 = Inv48.PostLoopJoin.suffix ++ inner.drop 13 := by
-          have h := List.take_append_drop 8 (inner.drop 5)
-          rw [tail,List.drop_drop] at h
-          exact h.symm
+          simpa only [tail, List.drop_drop] using (List.take_append_drop 8 (inner.drop 5)).symm
         have shape : fn.body = .block (outer.take 5 ++ .block (inner.take 4 ++
             Inv48.OperationsWrapperArgs.loopP.value :: (Inv48.PostLoopJoin.suffix ++ inner.drop 13)) :: outer.drop 6) := by
           rw [body,← suffixShape,← innerShape,← outerShape]
@@ -59,8 +57,7 @@ theorem boundSite (fn : FunctionDef) (found : Inv48.OperationsWrapperArgs.wrappe
           (by
             intro mid ready tr inputs exec
             rw [init] at exec
-            have eq := initialRuntime n c mid.pushScope ready tr exec
-            rw [eq]
+            rw [initialRuntime n c mid.pushScope ready tr exec]
             exact readyInputs mid.pushScope p a b batch (pushInputs mid p a b batch inputs))
           trace out ordinary shaped
         rw [← shape,body] at recovered

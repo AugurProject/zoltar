@@ -2,7 +2,9 @@ import Inv39AuthResolve
 import Inv39SigDomain
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39.Auth
+/-- Resolved storage path of `authorizationStates[o][nonce]` in the authorization storage struct. -/
 abbrev flagL (o nonce : Nat) := ResolvedLValue.storageSlotPath position layout [.word 1,.word o,.fixedBytes 32 nonce]
+/-- Resolved storage path of `nonces[o]` in the authorization storage struct. -/
 abbrev nonceL (o : Nat) := ResolvedLValue.storageSlotPath position layout [.word 0,.word o]
 theorem flagStore (c : Context) (r : Runtime) (o nonce : Nat) :
     (flagL o nonce).write c r (.word 1)=.ok {r with state:=r.state.storeSlot (flagSlot o nonce) 1} := by

@@ -6,18 +6,24 @@ open SolidCore.Solidity.Source Inv32Division
 namespace Inv48.FundingMathTail
 set_option maxRecDepth 65536
 set_option maxHeartbeats 5000000
+/-- The function table of the compiled INV-48 source model. -/
 abbrev table := Inv48.Source.model.core.table
 
-def ceilLink : Inv32Library.LinkAt table Inv04.Shapes.ceilKey
+/-- Certified link of the table's `ceilDiv` helper to its checked shape. -/
+theorem ceilLink : Inv32Library.LinkAt table Inv04.Shapes.ceilKey
     [.word "a",.word "b"] [.word "_ret0"] Inv04.Shapes.ceilShape.value :=
   Inv48.Minima.TableCheck.checkedLink _ _ _ _ _
     (by have h := Inv48.Minima.TableCheck.certified
         simp only [Inv48.Minima.TableCheck.checks,Bool.and_eq_true] at h
         exact h.1.2)
 
-def uintLink := Inv48.FeedBinding.generatedLinks.2.2.2.2
-abbrev productLink := Inv48.FeedBinding.generatedLinks.1
-abbrev floorLink := Inv48.FeedBinding.generatedLinks.2.1
+/-- Generated link of the table's `uint256` cleanup helper. -/
+theorem uintLink : Inv32Library.LinkAt table Inv32Bodies.ToUint.key
+    [.flag "b"] [.word "u"] Inv32Bodies.ToUint.body := Inv48.FeedBinding.generatedLinks.2.2.2.2
+/-- Generated link of the table's checked product helper. -/
+theorem productLink : Inv32Internal.ProductLinked table := Inv48.FeedBinding.generatedLinks.1
+/-- Generated link of the table's floor-division helper. -/
+theorem floorLink : Inv32FloorCall.FloorLinked table := Inv48.FeedBinding.generatedLinks.2.1
 
 /-- Exact caller result of the checked ceilDiv body; no caller frame premise. -/
 theorem ceilCaller (n : Nat) (c : Context) (r : Runtime) (src : String) (x : Nat)
@@ -43,5 +49,6 @@ theorem ceilOldCell (n : Nat) (c : Context) (r final : Runtime) (src : String) (
   subst final
   rfl
 
-abbrev floorCaller := @Inv32FloorHoist.successAt
+/-- Caller result of the hoisted floor-division call, reused from INV-32. -/
+alias floorCaller := Inv32FloorHoist.successAt
 end Inv48.FundingMathTail

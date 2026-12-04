@@ -1,17 +1,27 @@
 import Inv45DecimalCall
 open Inv45.Decimal
 namespace Inv45.Text
+/-- Fixed-point scale `10^18` of displayed scalar values. -/
 abbrev base : Nat := 10^18
+/-- ASCII digits `xs` left-padded with `0` to 18 characters. -/
 def pad (xs : List Nat) := List.replicate (18-xs.length) 48 ++ xs
+/-- ASCII digits `xs` without trailing `0` characters. -/
 def strip (xs : List Nat) := (xs.reverse.dropWhile (·==48)).reverse
+/-- Decimal text of `n / 10^18`, with the nonzero fractional part trimmed of trailing zeros. -/
 def numeric (n : Nat) := decimal (n/base) ++ if n%base=0 then [] else 46::strip (pad (decimal (n%base)))
+/-- Decimal text of `v / 10^18`, prefixed with `-` when negative. -/
 def signed (v : Int) := if v<0 then 45::numeric v.natAbs else numeric v.natAbs
+/-- The ` (tick k of n)` suffix for tag `some k`, empty for `none`. -/
 def suffix (n : Nat) : Option Nat→List Nat
   | none=>[]
   | some k=>[32,40,116,105,99,107,32]++decimal k++[32,111,102,32]++decimal n++[41]
+/-- The unit preceded by a space, or empty when the unit is empty. -/
 def unitBytes (xs : List Nat) := if xs=[] then [] else 32::xs
+/-- Scalar outcome label for value `v`, unit `unit`, tick count `n` and tag `tick`. -/
 def label (v : Int) (unit : List Nat) (n : Nat) (tick : Option Nat) := signed v++(unitBytes unit++suffix n tick)
+/-- Value of ASCII digits listed most significant first. -/
 def read (xs : List Nat) := unroll xs.reverse
+/-- `ch` is an ASCII decimal digit. -/
 def isDigit (ch : Nat) := decide (48≤ch ∧ ch<58)
 theorem allDigits (n : Nat) : ∀ch∈decimal n,isDigit ch=true := by
   intro ch inside;exact decide_eq_true (decimalDigits inside)
@@ -49,6 +59,7 @@ theorem readFraction (n : Nat) (less : n<base) :
     simp only [pad,List.length_append,List.length_replicate];have := decimalLength _ less;omega
   have eq := restore (pad (decimal n));rw [length] at eq
   dsimp only;rw [eq,pad,readZeroPrefix,readDigits]
+/-- Value scaled by `10^18` of the fixed-point decimal text `xs`. -/
 def readFixed (xs : List Nat) := let whole := xs.takeWhile isDigit
   let part := (xs.dropWhile isDigit).drop 1
   read whole*base + read (part++List.replicate (18-part.length) 48)

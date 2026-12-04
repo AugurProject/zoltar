@@ -59,6 +59,7 @@ theorem cleanWidth (checked : Bool) (bits value : Nat)
   simp [uintCleanup?,uintCast?,Value.forceAbiLazy,Value.asStorageWord?,norm,
     positive,width,fits,Nat.mod_eq_of_lt fits,Bind.bind,Except.bind]
 
+/-- Resolve the escrow entry arguments in the newly opened runtime scope. -/
 macro "entry_locals" : tactic => `(tactic|
   simp [entry,frame,Runtime.pushScope,Runtime.lookupLocal?,Runtime.assignLocal?,
     LocalEnv.lookup?,LocalEnv.assign?,Frame.lookup?,Frame.assign?,Value.coerceLike?])

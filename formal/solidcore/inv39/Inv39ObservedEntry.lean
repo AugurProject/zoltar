@@ -2,6 +2,7 @@ import Inv39AuthSeq
 import Inv39EntryWrites
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv39.Auth
+/-- A returned call's final storage satisfies `P`; a reverted call imposes no condition. -/
 def returnedWith (P : StorageMap→Prop) : CallResult→Prop | .returned s _=>P s.storage | .reverted _ _=>True
 theorem collectNormal (P : StorageMap→Prop) (s : State) (f : FunctionDef) (res : Result) (h : normal (fun q=>P q.state.storage) res) :
     returnedWith P (f.callBodyResult s res) := by

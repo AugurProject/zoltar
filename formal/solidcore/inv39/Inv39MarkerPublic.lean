@@ -13,6 +13,7 @@ To close the unconditional public theorem one must extract these witnesses from
 requires and the universe store, and prove the actual decimal result has ≤78
 bytes so that the two metadata writes inhabit Suffix. -/
 structure Reachability (c : Context) (rep : Nat) (post : State) : Prop where
+  /-- Runs of the REP-number guard and store with the normalized `rep` local, whose store output reaches `post` through a `Suffix`. -/
   reached : ∃ (guardRuntime guardNext storeRuntime markerRuntime : Runtime) (guardFuel storeFuel : Nat),
     guardRuntime.lookupLocal? "repNumber_"=some (.word (Shared.norm rep)) ∧
     SolI.runWith [] (Stmt.eval (guardFuel+1) model.core.table c guardRuntime repGuard)=.ok (.normal guardNext) ∧

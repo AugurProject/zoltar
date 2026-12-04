@@ -5,8 +5,11 @@ namespace Inv32Bodies.Ratio
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
 
+/-- Function-table key of the internal function `TwoWayConstantProductMath._ratioOfSum`. -/
 def key := "__internal___library_TwoWayConstantProductMath__ratioOfSum(uint256,uint256,uint256)#[SolidCore.Solidity.Ty.uint 256, SolidCore.Solidity.Ty.uint 256, SolidCore.Solidity.Ty.uint 256]"
 
+/-- Pattern for the lowered body of `TwoWayConstantProductMath._ratioOfSum`, checked against the
+    function table. -/
 def shape : Pattern Stmt :=
 
   Stmt_block
@@ -301,6 +304,7 @@ def shape : Pattern Stmt :=
              (lit 256)
              (Expr_var (lit "low"))])])])
 
+/-- Lowered body of `TwoWayConstantProductMath._ratioOfSum`. -/
 def body := shape.value
 
 theorem checkedBody :

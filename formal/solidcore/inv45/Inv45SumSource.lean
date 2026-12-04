@@ -2,6 +2,7 @@ import Inv45ValidSum
 import Inv45GetterDispatch
 open SolidCore.Solidity.Source
 namespace Inv45.Public
+/-- Declaration of `sum` in the taken branch of the first conditional in `body`. -/
 def selectSum (body : Stmt) : Option Stmt := do
   let (_,yes,_) ← firstDecision body
   let .block xs := yes | none

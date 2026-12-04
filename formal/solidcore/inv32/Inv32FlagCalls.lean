@@ -31,7 +31,13 @@ theorem toUintAt (t : FunctionTable)
     Runtime.withFrame,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,Runtime.derefMemoryValueDeep,
     Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
 
-abbrev toUint := toUintAt Inv32Dispatch.model.core.table linkToUint
+/-- `toUintAt` for the deployed function table. -/
+theorem toUint (n : Nat) (c : Context) (r : Runtime) (name : String) (targets : List String) (b : Bool)
+    (read : r.lookupLocal? name = some (.word (boolWord b))) :
+    Stmt.eval (n+7) Inv32Dispatch.model.core.table c r
+      (.internalCall targets Inv32Bodies.ToUint.key [.var name]) =
+    internalCallAssign r targets [.word (boolWord b)] :=
+  toUintAt Inv32Dispatch.model.core.table linkToUint n c r name targets b read
 
 theorem roundsUpAt (t : FunctionTable)
     (linked : LinkAt t Inv32Bodies.RoundsUp.key [.word "rounding"] [.flag "_ret0"] Inv32Bodies.RoundsUp.body)
@@ -54,6 +60,12 @@ theorem roundsUpAt (t : FunctionTable)
     exact v i
   simp [internalCallFinish,rs,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,decl,src,
     Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,valid,Bind.bind,Except.bind]
-abbrev roundsUp := roundsUpAt Inv32Dispatch.model.core.table linkRoundsUp
+/-- `roundsUpAt` for the deployed function table. -/
+theorem roundsUp (n : Nat) (c : Context) (r : Runtime) (name : String) (targets : List String) (i : Fin 4)
+    (read : r.lookupLocal? name = some (.word i.val)) :
+    Stmt.eval (n+4) Inv32Dispatch.model.core.table c r
+      (.internalCall targets Inv32Bodies.RoundsUp.key [.var name]) =
+    internalCallAssign r targets [.word (i.val%2)] :=
+  roundsUpAt Inv32Dispatch.model.core.table linkRoundsUp n c r name targets i read
 
 end Inv32FlagCalls

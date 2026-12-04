@@ -22,12 +22,20 @@ PINS = {
     'EvmYul/UInt256.olean': 'b54d36b5924bf525b7e2967f8f87d98f9ef354c315c545d0c1c18297f06e83e6',
     'EvmYul/SpongeHash/Keccak256.olean': '76d83a66c066b99246afb586e59ab4f9a48263be0fd44e27bfe241a6bd09eeb2',
 }
+# Exact old and new digests of the documentation-only INV-51 source revision.
+REVIEWED = 'formal/solidcore/inv51/reviewed_sources.py'
+REVIEWED_SHA256 = 'b9a0606f2de3b3ea9c06b0f8f8206930f60c272d00c733170013a82ed892a168'
 
 
 def main(repo, search_path):
+    reviewed = (Path(repo) / REVIEWED).read_bytes()
+    if sha256(reviewed).hexdigest() != REVIEWED_SHA256:
+        raise SystemExit(f'{REVIEWED} differs from its pinned digest')
+    audited = {}
+    exec(compile(reviewed, REVIEWED, 'exec'), audited)
     for source in SOURCES:
         published = subprocess.check_output(['git', 'show', f'{BASELINE}:{source}'], cwd=repo)
-        if (Path(repo) / source).read_bytes() != published:
+        if not audited['matches'](repo, source, published, (Path(repo) / source).read_bytes()):
             raise SystemExit(f'Imported proof source differs from baseline: {source}')
 
     roots = [Path(root) for root in search_path.split(os.pathsep)]

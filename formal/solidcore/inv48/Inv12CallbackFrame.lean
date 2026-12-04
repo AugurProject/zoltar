@@ -3,6 +3,7 @@ import SolidCore.Solidity.AdoptionLaws
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv12
 
+/-- Storage of the executing contract (`c.self`) in world `w`, or the default account's storage when it is absent. -/
 def selfStore (c : Context) (w : Shared.OpenWorld) :=
   ((w.accounts.find? (wordToAddress c.self)).getD default).storage
 

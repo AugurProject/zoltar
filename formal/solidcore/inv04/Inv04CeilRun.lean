@@ -4,7 +4,10 @@ import Inv32CompareValues
 open SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32Scalar Inv32QuoteExpr Inv32FloorStart Inv32FloorFastPath
 namespace Inv04.Ceil
 
+/-- Entry frame of `Math.ceilDiv` for numerator `x`, denominator 10^9 and the return slot. -/
 def frame (x : Nat) : Frame := [("a",.word x),("b",.word (10^9)),("_ret0",.word 0)]
+
+/-- Lowered product of the converted `a > 0` flag and `(a - 1) / b + 1` in `Math.ceilDiv`. -/
 def mul := Inv32NewtonBody.twice (Inv32Product.mulF (castCopy "_sol_hoist_0") (w "_sol_hoist_1"))
 
 theorem productValue (x : Nat) (small : x<R) (env : Env)

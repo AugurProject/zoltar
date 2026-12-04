@@ -1,6 +1,7 @@
 import Inv45AddBranches
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Add
+/-- Callee frame entering `addInt256Uint256` with `value`, `addend` and a zero return slot. -/
 def arguments (r : Runtime) (v : Int) (a : Nat) :=
   r.withFrame [("value",.int (Signed.word v)),("addend",.word a),("_ret0",.int 0)]
 theorem execution (n : Nat) (c : Context) (r : Runtime) (v : Int) (a : Nat) (V : Signed.inRange v) (A : a<R)

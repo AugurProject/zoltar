@@ -3,8 +3,9 @@ open SolidCore.Solidity.Source
 namespace Inv48.SymbolicClone
 set_option maxRecDepth 65536
 set_option maxHeartbeats 40000000
-set_option linter.unusedSimpArgs false
 
+/-- Runtime inside the clone-code read loop: the code copied to fresh memory, with the
+loop cursor, accumulated word, memory reference and offset locals pushed over `base`. -/
 def refState (base : Runtime) (code : List Nat) (i acc : Nat) : Runtime :=
   { (base.allocMemory (.bytes code)).1 with
     locals := [("#extword", .word acc), ("#extindex", .word i),
@@ -29,26 +30,22 @@ theorem ref_store_word (base : Runtime) (code : List Nat) (i acc v : Nat) :
     (refState base code i acc).assignLocal? "#extword" (.word v) =
       some (refState base code i v) := by
   simp [Runtime.assignLocal?, refState, Runtime.lookupLocal?, LocalEnv.lookup?, Frame.lookup?,
-    Value.coerceLike?, LocalEnv.assign?, Frame.assign?, normWord,
-    SolidCore.Solidity.Shared.norm, show SolidCore.Solidity.Shared.wordModulus = R from rfl, Bind.bind, Option.bind]
+    Value.coerceLike?, LocalEnv.assign?, Frame.assign?]
 
 theorem ref_store_index (base : Runtime) (code : List Nat) (i acc v : Nat) :
     (refState base code i acc).assignLocal? "#extindex" (.word v) =
       some (refState base code v acc) := by
   simp [Runtime.assignLocal?, refState, Runtime.lookupLocal?, LocalEnv.lookup?, Frame.lookup?,
-    Value.coerceLike?, LocalEnv.assign?, Frame.assign?, normWord,
-    SolidCore.Solidity.Shared.norm, show SolidCore.Solidity.Shared.wordModulus = R from rfl, Bind.bind, Option.bind]
+    Value.coerceLike?, LocalEnv.assign?, Frame.assign?]
 theorem ref_store_word_scoped (base : Runtime) (code : List Nat) (i acc v : Nat) :
     (refState base code i acc).pushScope.assignLocal? "#extword" (.word v) =
       some (refState base code i v).pushScope := by
   simp [Runtime.pushScope, Runtime.assignLocal?, refState, Runtime.lookupLocal?, LocalEnv.lookup?, Frame.lookup?,
-    Value.coerceLike?, LocalEnv.assign?, Frame.assign?, normWord,
-    SolidCore.Solidity.Shared.norm, show SolidCore.Solidity.Shared.wordModulus = R from rfl, Bind.bind, Option.bind]
+    Value.coerceLike?, LocalEnv.assign?, Frame.assign?]
 
 theorem ref_store_index_scoped (base : Runtime) (code : List Nat) (i acc v : Nat) :
     (refState base code i acc).pushScope.assignLocal? "#extindex" (.word v) =
       some (refState base code v acc).pushScope := by
   simp [Runtime.pushScope, Runtime.assignLocal?, refState, Runtime.lookupLocal?, LocalEnv.lookup?, Frame.lookup?,
-    Value.coerceLike?, LocalEnv.assign?, Frame.assign?, normWord,
-    SolidCore.Solidity.Shared.norm, show SolidCore.Solidity.Shared.wordModulus = R from rfl, Bind.bind, Option.bind]
+    Value.coerceLike?, LocalEnv.assign?, Frame.assign?]
 end Inv48.SymbolicClone

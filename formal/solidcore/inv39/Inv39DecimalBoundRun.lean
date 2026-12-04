@@ -6,15 +6,20 @@ import Inv39DecimalBoundAlloc
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv39.DecimalBound
 open Inv45 Inv45.Decimal
+/-- Runtime `r` with a fresh frame binding the input to `v` and the return to empty bytes. -/
 def entry (r : Runtime) (v : Nat) := r.withFrame [(number,.word v),("_ret0",.bytes [])]
+/-- Runtime after allocating the return buffer: the input is `v` and the return refers to the new empty memory cell. -/
 def prepared (r : Runtime) (v : Nat) := (Bytes.allocate r []).withFrame [(number,.word v),("_ret0",.memoryRef r.nextMemory)]
 theorem localize (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (v : Nat) :
     Stmt.eval (n+1) t c (entry r v).pushScope initRet.value=pure (.normal (prepared r v).pushScope) := by
   have ok : (entry r v).pushScope.localizeMemoryLocal .bytesCalldata "_ret0"=some (prepared r v).pushScope := by rfl
   change Stmt.eval _ _ _ _ (.memoryLocalize .bytesCalldata "_ret0")=_
   rw [Stmt.eval];dsimp only;rw [ok]
+/-- `Holds r bs v`: value `v` denotes the bytes `bs` in runtime `r`. -/
 inductive Holds (r : Runtime) (bs : List Nat) : Value→Prop
+  /-- The value is the bytes themselves. -/
   | direct : Holds r bs (.bytes bs)
+  /-- The value refers to an allocated memory cell holding the bytes. -/
   | ref {id} (bound : id<r.nextMemory) (cell : r.loadMemory? id=some (.bytes bs)) : Holds r bs (.memoryRef id)
 theorem positiveData (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (v : Nat) (V : v<R) (nonzero : 0<v) (cap : c.checkMemoryAllocation (reversed v).length=.ok (reversed v).length) :
     ∃ m : MemoryMap, let a := Bytes.allocate r []

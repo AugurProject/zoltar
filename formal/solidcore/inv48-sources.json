@@ -4356,7 +4356,7 @@
 		"Inv03Budget": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv03/Inv03Budget.lean",
-			"sha256": "50ce6ef5c6935e514e121a85d38b819a5ba0180722b19a96ff6692321c6d1a5a",
+			"sha256": "71fa717ccf1ce98353491e6f400c2708905f7df7dacab91ef3ad9483d10f4441",
 			"imports": ["Lean"]
 		},
 		"Inv03Expressions": {
@@ -4368,7 +4368,7 @@
 		"Inv04Shapes": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv04/Inv04Shapes.lean",
-			"sha256": "af042ff2a597cbb4543d8003a4bb5001ac2ee0ebdb944ab75c833bec8b48832f",
+			"sha256": "423f646ac0c7c64fb0cefde04673f86b41c0b227e6686a4fe47635bfc56ad1d9",
 			"imports": ["Inv03Bodies"]
 		},
 		"Inv08AddStreamExpiry": {
@@ -4380,25 +4380,25 @@
 		"Inv08AddStreamGuards": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08AddStreamGuards.lean",
-			"sha256": "2a624e6b4c70e04b0160718b1910c5868462b9d7a6b7d0d59bca1d1823f18858",
+			"sha256": "d14512065accbcf6637538d854bf230227284c88962bbbbbd3f51d3bc9637efc",
 			"imports": ["Inv08AddStreamShapes"]
 		},
 		"Inv08AddStreamRecord": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08AddStreamRecord.lean",
-			"sha256": "1bcd80134d720c5a1881e4fc8155b18bbeaa3c0a4cd3d8469690522e9b96deb2",
+			"sha256": "053b8680cc439b62e5fdf6be8032cc09e077ad6c9882139f83265df0f1ce569c",
 			"imports": ["Inv08AddStreamShapes", "Inv08SearchLower"]
 		},
 		"Inv08AddStreamShapes": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08AddStreamShapes.lean",
-			"sha256": "f690a54e5d9e35317c7f285cb82e5f9f1521201bcc88a2fc1aadceae639709c1",
+			"sha256": "5c02bd4c83fae4f26c9600c52dc682e72711baaef85abfa8bafb3c8f269c358c",
 			"imports": ["Inv08AddStreamState", "Inv08FundingRecord"]
 		},
 		"Inv08AddStreamState": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08AddStreamState.lean",
-			"sha256": "7da7767886ba8dc45856cb75459e714f72a3dbcb7cf2e10453d00dc323428534",
+			"sha256": "a68cca4905b75da8abee26c6984515fc013d7d461e391fb0cca6987dbfb40f65",
 			"imports": ["Inv08FundingTransition", "Inv08Authority"]
 		},
 		"Inv08AddStreamWrites": {
@@ -4419,7 +4419,7 @@
 		"Inv08AuthorityCall": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08AuthorityCall.lean",
-			"sha256": "8cba90ba529f92638a6c62b811f26bf5ebba91bcff8e674d027fb77b1e18f29f",
+			"sha256": "fddaacf635b55d76ecc55e94f39cc6a59e14ea3ad9570dd0494b5beb89634f6d",
 			"imports": ["Inv08AuthorityDecode"]
 		},
 		"Inv08AuthorityDecode": {
@@ -4434,19 +4434,19 @@
 		"Inv08AuthorityInitialized": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08AuthorityInitialized.lean",
-			"sha256": "9f9dbe613356c429d915a53d91a9ce4594a287b721c183fba76b53dd5c746d85",
+			"sha256": "9ba3cc26640e42d1b4639ae642c5416c5912afe464905ddf352fa0e1d8a46ef4",
 			"imports": ["Inv08AuthorityExpressions"]
 		},
 		"Inv08AuthorityLedger": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08AuthorityLedger.lean",
-			"sha256": "da2b99581c5919a1f6ec0f58553af40c3eba3a3fca23e30df673ed16cafdc056",
+			"sha256": "70dd1c7e33049130d911a459e475b2cbed4b320550032748a6b6373c6baee53b",
 			"imports": ["Inv08AuthorityCall"]
 		},
 		"Inv08AuthorityLoop": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08AuthorityLoop.lean",
-			"sha256": "0603439fe34eb65fa861679d967b0d7a5f1fe59316a784ee07f556eb28aff48d",
+			"sha256": "abad63ee077d5dce5e06b42d685649963fd1ad2d2efe444f1308093449794a47",
 			"imports": ["Inv08AuthorityExpressions"]
 		},
 		"Inv08AuthorityMemory": {
@@ -4470,19 +4470,19 @@
 		"Inv08FundingHistory": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08FundingHistory.lean",
-			"sha256": "59a3ac5a05b827b2383ef851cb152c4e3285cdf7cc998bf5dd2fa558b0300e1b",
+			"sha256": "df7d1645b911cc27ffda5eeed66ddf2457b6cc2262039d1723f9576355a34a01",
 			"imports": ["Inv08MappedRecord", "Inv08Prefix"]
 		},
 		"Inv08FundingRecord": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08FundingRecord.lean",
-			"sha256": "de98918094e8cf933d74ff66b1d389be9a8dc23cf7436b1b78974f93fd920d3a",
+			"sha256": "4a8c0d89d1ed18a37dfa759f0e36001b87e8dcf00bbb1b56d1336d877782265c",
 			"imports": ["Inv08IntegralState", "Inv08SearchBinding", "Inv08MemoryMember"]
 		},
 		"Inv08FundingTransition": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08FundingTransition.lean",
-			"sha256": "5e32c12ad6e452abab92186bcc521c9013d26e5e3cba74a8f301acbc8434760e",
+			"sha256": "5ebbf65eda64c9517c6ff54ce2dc3855c49297a834d5c59bcc070745db06af15",
 			"imports": ["Inv08FundingHistory", "Inv08FundingRecord"]
 		},
 		"Inv08Generated": {
@@ -4491,7 +4491,7 @@
 		"Inv08Install": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08Install.lean",
-			"sha256": "c1eaac244978516b18cd3fe5a99871d5ac0c1793903f14e010e7104d71e97b9d",
+			"sha256": "dcf50b4719ab85adef0c5ed1802d8bc297b4b607d1343d97596e82b48bebe058",
 			"imports": ["Inv08RecordReadback"]
 		},
 		"Inv08Integral": {
@@ -4500,7 +4500,7 @@
 		"Inv08IntegralState": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08IntegralState.lean",
-			"sha256": "6d35e86ac20a38ff527c33029b89c52bc6add1ccb961203a64b42f4e3470b9f8",
+			"sha256": "9a763fe7a9c8e46d8e2324e30d605c1b7335dd9f04198a6e8315c4bb35462552",
 			"imports": ["Inv08ExpiryStorage"]
 		},
 		"Inv08Loop": {
@@ -4521,7 +4521,7 @@
 		"Inv08MemoryMember": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08MemoryMember.lean",
-			"sha256": "29385b23df9d7694bed2d9d239521bf6bf9f05f6f8ca6c7dd5bd335e92468fc9",
+			"sha256": "06b3aa39de9782195ae74a856bf6d3a4fdc69da0c9b9f232084e1e71b9b150ba",
 			"imports": ["Inv08Integral"]
 		},
 		"Inv08Middle": {
@@ -4542,13 +4542,13 @@
 		"Inv08RecordTuple": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08RecordTuple.lean",
-			"sha256": "319bc4ab3fdb71d9eaa95ab0dac12f86a0afe5f18d5425c55cc1f09dec19845b",
+			"sha256": "ab1625bc3086a4ed2fa9939838dd8ccc8cd1dc7f1f329833da29df043909885d",
 			"imports": ["Inv08ExpiryStorage"]
 		},
 		"Inv08RecordWrite": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08RecordWrite.lean",
-			"sha256": "4ba502917668d04c75dc5046851fb8782e7d0fc0f0435e732379d7f5a988d392",
+			"sha256": "32fddb1e96fc9932f500afdff9f97301974efe74ecffe0c16109613f8eda6369",
 			"imports": ["Inv08RecordTuple", "Inv08StorageUpdate"]
 		},
 		"Inv08ReleaseQuote": {
@@ -4593,13 +4593,13 @@
 		"Inv12AfterCallback": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12AfterCallback.lean",
-			"sha256": "d2147459ec2f6ff06af102e2b5314ad231d849275377b2a1735df8f1805dba2f",
+			"sha256": "8bf1d4f032125b556b3195023e7e048c0a0aba14fe6c20feba659163abd91730",
 			"imports": ["Inv12CallbackFrame", "Inv12AssignedFrame", "Inv12LedgerStep"]
 		},
 		"Inv12Alias": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12Alias.lean",
-			"sha256": "79fcee70e01703d1f3224b2167e8e31b01ccafa40019feaf76bdcfd201de6c46",
+			"sha256": "dc077cc67d0696cc74e1dd4e8e1a627e7e0b1d08b7ea9b750b7f7e4bc263cfa6",
 			"imports": ["Inv12Ref"]
 		},
 		"Inv12Allocation": {
@@ -4611,7 +4611,7 @@
 		"Inv12AllocationRun": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12AllocationRun.lean",
-			"sha256": "71396d74170f62a49eb2b0c1bd6223aa326376e3436d3763d92e665b7dcb7949",
+			"sha256": "75ba17f669f98431912003a5c15e4ab4ad9a865b698975c56b3dc271d0e3ca0a",
 			"imports": ["Inv12Inputs", "Inv12Allocation"]
 		},
 		"Inv12ArgumentList": {
@@ -4635,31 +4635,31 @@
 		"Inv12BranchCredit": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12BranchCredit.lean",
-			"sha256": "cc5a045cefc9d1cf3bb05e9176884641a73b37f4e8ecbb125de08c271fd880a0",
+			"sha256": "a4f5d9a4ee91c0164fcdb596420879e954819ce61efa276b591b3e2663726f6d",
 			"imports": ["Inv12LedgerFrame", "Inv12AssignedFrame"]
 		},
 		"Inv12CallRun": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12CallRun.lean",
-			"sha256": "e921a8ce727a35737ff24c311f8ba7c937603b131c296d2af55985e4c113ac07",
+			"sha256": "06debe599177b745a934e587afc46c17adc376fc4d08e11123304de1dfcb0e2d",
 			"imports": ["Inv12ResponseLedger"]
 		},
 		"Inv12CallbackFrame": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12CallbackFrame.lean",
-			"sha256": "0cd3bb13e442d621a8fc693802cf6e4cba205d7309ea73dcc86abf0702562c56",
+			"sha256": "270ecc9ba2a00eae4651711cb6ead03b369850a4f7c3c4b580eb08ac159e6df4",
 			"imports": ["Inv12ChoiceState", "SolidCore.Solidity.AdoptionLaws"]
 		},
 		"Inv12CallbackShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12CallbackShape.lean",
-			"sha256": "eefab6a8e2d8b02e43ac9546bd9e44d789a29715adca04a174fbceaeededdd75",
+			"sha256": "16659b85422d0ff29cd17b5237dc97f1865c2fbfaa571944f46c7e5586e288b8",
 			"imports": ["Inv12PremiumBlock"]
 		},
 		"Inv12Calldata": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12Calldata.lean",
-			"sha256": "33112f5a500d0a93d9af64c244a9c083c66a847775cc99e81cbf773e5afea7c4",
+			"sha256": "2a9517c11233748d7d89513493c0c6492e2e5d1ee037b3da8e4bad28862dc267",
 			"imports": ["Inv12ArgumentList"]
 		},
 		"Inv12CashDomain": {
@@ -4683,7 +4683,7 @@
 		"Inv12ChoiceCredit": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12ChoiceCredit.lean",
-			"sha256": "1b5763e53d478fb34622c939223e35ff346e4af12d6ed28f40eb24c094c44371",
+			"sha256": "498cf97880da1ba8d6bcd5d5a29f2f30e5e1d881b3839b27c45796a04f35f701",
 			"imports": ["Inv08AddStreamExpiry", "Inv12LedgerShape", "Inv12QuotaReadback"]
 		},
 		"Inv12ChoiceHistoryFrame": {
@@ -4701,37 +4701,37 @@
 		"Inv12ChoicePrefix": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12ChoicePrefix.lean",
-			"sha256": "65d219284a3d6d609385ff34c4ee1793f1256c09dd056a55568961b3f2757d3f",
+			"sha256": "4ceeeb43ca196815497f95e310d83e69e39bb9061289ce9b24c7beca3b35ce4b",
 			"imports": ["Inv12ChoiceState"]
 		},
 		"Inv12ChoiceShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12ChoiceShape.lean",
-			"sha256": "b17e9d2776196289fd45ea40630dfbb25913a61ca577c365bdff9c20bda30bb5",
+			"sha256": "fe1c4eb5059b0313c8ee51bc3aacc9c0868849844a7500e7e457a8c1d9c4d4ad",
 			"imports": ["Inv12Model", "Inv08Members"]
 		},
 		"Inv12ChoiceState": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12ChoiceState.lean",
-			"sha256": "32abb8bef19a02db3b1c17a9897ba10c3e0daed42ad04465eae42bc885baed3d",
+			"sha256": "67b6ddd74e71d30279a357fb9da406006be0dda1dbed5f9c835909c26331d83b",
 			"imports": ["Inv12Snapshot"]
 		},
 		"Inv12ChoiceTransition": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12ChoiceTransition.lean",
-			"sha256": "ccaa1a42dc2e6ea4ea9b906847c9575bca7ee9272a4e693f3bd390f8c5b1bb1b",
+			"sha256": "6b76dcae0aa92c3311440ae629332d0d355c51f6e9dbdb18661a3c0a6600f731",
 			"imports": ["Inv12Nonempty", "Inv12ChoiceCall"]
 		},
 		"Inv12ChooseBody": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12ChooseBody.lean",
-			"sha256": "d0a3f6ab08caf93d221bdcf06332b3842fbb7c43bb3cd06dc7afcec4574c2ba8",
+			"sha256": "234994bc925b7df400b870f311d6989cd4a3105a287fc5f34cb8517346a77a8d",
 			"imports": ["Inv12RunSplit", "Inv12ChoiceTransition", "Inv12Model"]
 		},
 		"Inv12ChosenQuota": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12ChosenQuota.lean",
-			"sha256": "1f99c9eab21c766be9804fe12228603bd8d312c257a0d22539b5a83f99121c32",
+			"sha256": "f7393acdc9724d676ede59e143c66df6e742b7fa74b8ef3634db9d0f6cbbe6c9",
 			"imports": ["Inv12ChoiceCredit"]
 		},
 		"Inv12CoordinatorMath": {
@@ -4743,13 +4743,13 @@
 		"Inv12CreditShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12CreditShape.lean",
-			"sha256": "abafa242477ac1abd357383bfac16560c2b2ca1818e596a932370503921c6c96",
+			"sha256": "a5acd56bc071037607b4bc2c0f1ff89a27d4336afd388fa96d42e5677b035b98",
 			"imports": ["Inv12ChosenQuota"]
 		},
 		"Inv12CutLookup": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12CutLookup.lean",
-			"sha256": "781ee95973544f9b25b6fe037c08d341962524c1b3932dc03708a7d4341ddc9b",
+			"sha256": "600d009d2db9d40917b794526ad18e6eb43665503f561d074df25addd050289d",
 			"imports": ["Inv12ChooseBody"]
 		},
 		"Inv12DeadlineFound": {
@@ -4761,7 +4761,7 @@
 		"Inv12DeadlineGetter": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12DeadlineGetter.lean",
-			"sha256": "ce9dcb3168d297a0de7c443ea2d10ca1640fe7888cb7b73ff83142ccd2684e8d",
+			"sha256": "616e031f6bff31a69dfcec8f84ae06546433fce51a8ad4b530fbaacf31e5ee8a",
 			"imports": ["Inv12PremiumArgs", "Inv12Fold"]
 		},
 		"Inv12DeadlineReads": {
@@ -4773,19 +4773,19 @@
 		"Inv12Delta": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12Delta.lean",
-			"sha256": "e268b15cc00738a60df9c278121485275619744fcfef6bbace0d3048967a33aa",
+			"sha256": "82ed9777185f4c0a51cf0e66054a56d1ef8f18eb80f03d5addbf5eea55e1f577",
 			"imports": ["Inv12Increment", "Inv12Inputs"]
 		},
 		"Inv12Distribution": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12Distribution.lean",
-			"sha256": "5c51b0d8c14302a925b4cf4793d857141004c7cd0255608d43dd6b66f27b72ce",
+			"sha256": "1ec4557eaad363faddfa6d663294c295fcbb1aac2544a1bb3423541ef8f5532b",
 			"imports": ["Inv12ChoiceHistoryFrame"]
 		},
 		"Inv12Fields": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12Fields.lean",
-			"sha256": "ca3eb16c97a26363489140905a96aa7ef047c849e6d2b65eaa1f7097f8146775",
+			"sha256": "f4e29f943d803c7c42007505e273ac4325778cd8cbf8a387ddbe6e5167a17bfe",
 			"imports": ["Inv12Ref", "Inv12Model"]
 		},
 		"Inv12Fold": {
@@ -4809,7 +4809,7 @@
 		"Inv12GetterFrame": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12GetterFrame.lean",
-			"sha256": "0fdf205d382d4a8357e22a4940d63c36cfde56575a57f1d016348b9cff1e9259",
+			"sha256": "7ccfeefbc587c7577739121e382b0d84ae9a550adb3b07ec5b6ed9ae73010a01",
 			"imports": ["Inv12ServiceLookup"]
 		},
 		"Inv12Increment": {
@@ -4833,7 +4833,7 @@
 		"Inv12LedgerShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12LedgerShape.lean",
-			"sha256": "04c2cc6b1d07edfbf9aafd797bfd30be29a3f36f47b4fa21552e2ce8de16fe6d",
+			"sha256": "819c0d41b728442a90639978127b6ebaf18ef18d2402bae7159e00d98c453409",
 			"imports": ["Inv12Delta"]
 		},
 		"Inv12LedgerStep": {
@@ -4845,31 +4845,31 @@
 		"Inv12LocalStatements": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12LocalStatements.lean",
-			"sha256": "244c6533da8330e05882f11cafa1f3d7c7ec6be3a6626f7bb8700fe46769c9bc",
+			"sha256": "fc4220d6af362a51d68670091242e3a9f80fbab7f526466a34cd44b1b8934ebf",
 			"imports": ["Inv12NoReturn"]
 		},
 		"Inv12MatchedReply": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12MatchedReply.lean",
-			"sha256": "09b8fc2dc6228a672e54aee2109333426ae01ab9a440d97d5d72e6b234ff1c46",
+			"sha256": "2d9dcd4f416f262f49529d6dede23dbc397de3aadbc5f470be21d95a29391ac2",
 			"imports": ["Inv12ResponderStorage"]
 		},
 		"Inv12Model": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12Model.lean",
-			"sha256": "1dbb437d24526160ddfef81e158db72ed644033b1646dd31e8415e9a540926ef",
+			"sha256": "a2dd8fa76c4a59ee6cbfa1c0f21216c863fabebb8a5ce1fe570297c06ef74eab",
 			"imports": ["Inv12Generated"]
 		},
 		"Inv12NoEarlyExit": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12NoEarlyExit.lean",
-			"sha256": "1ceb28eb5e087acde5bce5487e318454a155e07e3826e05cc6b70e3073e1847e",
+			"sha256": "98b31c65e6abf989a6ea1809a52460ad2bfdfbf70fe600f75a4eaf6a7b6cd3d9",
 			"imports": ["Inv12TryNoReturn"]
 		},
 		"Inv12NoReturn": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12NoReturn.lean",
-			"sha256": "dbed75cff4ff1d36280ae348daf833fde11b4694df356d7de2e0ee725ab563e4",
+			"sha256": "bc634a90934752f7a531f1d822373f4a5a3abc160616b988ca133e510246fe30",
 			"imports": ["Inv12PublicScopes"]
 		},
 		"Inv12NoReturnScopes": {
@@ -4881,7 +4881,7 @@
 		"Inv12Nonempty": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12Nonempty.lean",
-			"sha256": "68b0ecee27e33814f629d85c854955d366a12f359478a55b58bba82d53676a20",
+			"sha256": "11a5a1d3ba9b50809b566ae52785dafc4d5359a2346c32caceda207765583cf5",
 			"imports": ["Inv12RegisteredRefs", "Inv12Distribution", "Inv12RecoveryShape"]
 		},
 		"Inv12PremiumArgs": {
@@ -4893,19 +4893,19 @@
 		"Inv12PremiumBlock": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12PremiumBlock.lean",
-			"sha256": "a8f1df0295cfdd871d97ac2ce56feadd2e2c63da7b07bfc6ff083d7c995e7a31",
+			"sha256": "fd0897d0200c12e134943b180204e4b2b02425528c96301927c0bacdb2575727",
 			"imports": ["Inv12GetterFrame", "Inv12PremiumExecution", "Inv12TwoResponses"]
 		},
 		"Inv12PremiumExecution": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12PremiumExecution.lean",
-			"sha256": "5f0f22123f08eaca8f34bb8d5cb1a2e8665e5278ac9fb11087bb7a1de135ebb5",
+			"sha256": "bc6d4265deb37402a534571d50d133090255bdfb9427dc71f0deb8f94d94b9cf",
 			"imports": ["Inv12PremiumShape", "Inv12PremiumArgs"]
 		},
 		"Inv12PremiumShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12PremiumShape.lean",
-			"sha256": "db7a94af5e003dcd794e2f52c4c4c6f9dfea6c5da79ccf68376f779ed8651fe4",
+			"sha256": "50140c5f3768bb35cb756353c35064855c711dee5e904770eb03fd1d02af0ac6",
 			"imports": ["Inv12Calldata"]
 		},
 		"Inv12PublicFold": {
@@ -4929,13 +4929,13 @@
 		"Inv12RecordEval": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12RecordEval.lean",
-			"sha256": "e7982c220f9b41981e4a79607d4722ef2c71098561dd276026ff9228d76d267c",
+			"sha256": "693ea394d1f5d2c9b0e49ceb24e2ae43c4ad9b37e2c295a0493b53341b0fc547",
 			"imports": ["Inv12ChooseBody"]
 		},
 		"Inv12Recovery": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12Recovery.lean",
-			"sha256": "3e6bf036f8b3d29912e5ff3f8dd9cde17ea3b856903dd77826e8a9388df8a554",
+			"sha256": "f133a00d28c0323687d9d588eeb610eb4621638b1a257448146600938d7269b1",
 			"imports": ["Inv12QuotaReadback", "Inv12Rounding"]
 		},
 		"Inv12RecoveryShape": {
@@ -4947,7 +4947,7 @@
 		"Inv12Ref": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12Ref.lean",
-			"sha256": "740b90e4bb3d4d5ade75d58d74e8609f2c4d25a1b85afd0c867c6818c314a29b",
+			"sha256": "d5c9c07b130b1a49a7bad7eadc2e1d2232e64bb3e529b94fc0add8408043901a",
 			"imports": ["Inv12Assignment"]
 		},
 		"Inv12RegisteredExecution": {
@@ -4959,7 +4959,7 @@
 		"Inv12RegisteredRefs": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12RegisteredRefs.lean",
-			"sha256": "3775450318e5fe7fd17d6ccd48747be1fe4e5769a05dc408948ec8e0b9226a7b",
+			"sha256": "cf0d8f1817ac1007d8b338377a0dbf1b999e2937e6270eab41bba77c2d3543a1",
 			"imports": ["Inv12Fields", "Inv12Alias"]
 		},
 		"Inv12ResponderStorage": {
@@ -4977,7 +4977,7 @@
 		"Inv12Rounding": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12Rounding.lean",
-			"sha256": "8afa1bb4736f3a8664403f7f176028e6ea9bf4877ad231c4331e95451c55a5de",
+			"sha256": "cf32ee133151863f25640f2861c64536fe08b6fd3c621390336e847ac146fe06",
 			"imports": ["Inv32Division"]
 		},
 		"Inv12RunSplit": {
@@ -4989,19 +4989,19 @@
 		"Inv12ServiceLookup": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12ServiceLookup.lean",
-			"sha256": "3100846cab2130b2f976d4fee886d1bda3535e78d7b3abb0b1b65bf00b918c92",
+			"sha256": "bb547bd484bffc5de36ca7ad180855a7aff860e0a4b5a357032271700a9a760a",
 			"imports": ["Inv12PremiumArgs", "Inv12Fold"]
 		},
 		"Inv12Snapshot": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12Snapshot.lean",
-			"sha256": "7ae6e614b7f46da462fd033c78fa435a1e5ee7a0c4af474e3ca012de78ec5724",
+			"sha256": "40cb01c7ca9fb6d9328aaaab9240bd27237e417cea0235b244a59c3eb3a54a03",
 			"imports": ["Inv12ChosenQuota", "Mathlib.Data.Nat.ModEq"]
 		},
 		"Inv12Storage": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12Storage.lean",
-			"sha256": "e06e576261d4470ed5f0cfe9c4d7fd2d8491c417593652070628ed7648a1d5dc",
+			"sha256": "3a34d37c9c786ce3a58b0f7e04b926541d3611d2309981bf60aede292fd1eff9",
 			"imports": ["Inv08Members"]
 		},
 		"Inv12StorageWF": {
@@ -5025,7 +5025,7 @@
 		"Inv12Write": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12Write.lean",
-			"sha256": "3403bc244c188c00621b6212e8dc9ddb7a31373ff3394a2b7637a0be4db17704",
+			"sha256": "2c0d482a9675decd279690dc2cd7e6c54ef6d3e14096bbbc3e61d86ec54fc70e",
 			"imports": ["Inv12Storage", "Inv08RecordReadback"]
 		},
 		"Inv27Generated": {
@@ -5601,7 +5601,7 @@
 		"Inv48ActualSiteGuardJoinProof": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ActualSiteGuardJoinProof.lean",
-			"sha256": "336123895ca99859edfc4189ec03b63dc65e8110ecf78df832aca90cd1bde2ad",
+			"sha256": "7a84bfe6b6b6b4659b6bf2887557bc7e15fb57aedf9c4a8f315e4efd1ddc2712",
 			"imports": ["Inv48ActualSiteGuardJoinCore"]
 		},
 		"Inv48ActualSiteGuardJoinSafety": {
@@ -5613,7 +5613,7 @@
 		"Inv48ActualSiteGuardJoinShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ActualSiteGuardJoinShape.lean",
-			"sha256": "d850a8ce5a42f2edb57ebd31d1b97eb7119c6fa12fb2a7f439722e3220b01ad8",
+			"sha256": "d67b16eff9470613862d150d68f4a2c5234f9d59ee7866cbf6bb7befc2cc4172",
 			"imports": ["Inv48AllGuardsClosed", "Inv48WrapperTraversalPublic"]
 		},
 		"Inv48AllGuardsClosed": {
@@ -5625,13 +5625,13 @@
 		"Inv48BatchInputLoopAssignment": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48BatchInputLoopAssignment.lean",
-			"sha256": "88f2c2d65ea2bc89a467913d18aa1e7544ad5cc923d2a466bd67a7adef2e2814",
+			"sha256": "e07af479396182175b661bef11132e9de86ce890415139b221a2e1adabf3a981",
 			"imports": ["Inv48BatchInputLoopFuel"]
 		},
 		"Inv48BatchInputLoopCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48BatchInputLoopCore.lean",
-			"sha256": "b0e61016f66a92ec3656cb5289f1acc435a608c3eb53765ca2ec5149442b285f",
+			"sha256": "d72c366fb0228787e9996ab92505b5c24aace90dd3ac34e4c1f9a56148a2cf49",
 			"imports": ["Inv48OperationsWrapperArgsLoop", "Inv48ReportingGuardFrameFrozen"]
 		},
 		"Inv48BatchInputLoopFuel": {
@@ -5667,19 +5667,19 @@
 		"Inv48BatchLoopClosureEntry": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48BatchLoopClosureEntry.lean",
-			"sha256": "43e0daccccaf2411e68b29d30a830756c6647b149192f9523fd47e8e8facdd15",
+			"sha256": "9efb5e43193bf256cf9f90ebda1962a0675df3fae32c8c779d39d77ba0797477",
 			"imports": ["Inv48BatchLoopClosureLoop"]
 		},
 		"Inv48BatchLoopClosureLoop": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48BatchLoopClosureLoop.lean",
-			"sha256": "0daeb950b2e458ebe904cab0e59de56a6d7b0cda93770d9d94aeaca64e5fae90",
+			"sha256": "b671641aa3851528c74195d727e1e2bc989ec68938178621e40f85fd70026a45",
 			"imports": ["Inv48BatchLoopClosureWrites"]
 		},
 		"Inv48BatchLoopClosureMetadata": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48BatchLoopClosureMetadata.lean",
-			"sha256": "0ce3cd66f96d2da74c3a419491636470522af04555ecb98e8ae6cab56ee4be4e",
+			"sha256": "d39b43eb71f7de7368fb20d5e27f5556386ec0272b9502a8276f959c49dac743",
 			"imports": ["Inv48BatchLoopClosureEntry"]
 		},
 		"Inv48BatchLoopClosureWrites": {
@@ -5691,13 +5691,13 @@
 		"Inv48BatchReadFrameActual": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48BatchReadFrameActual.lean",
-			"sha256": "2bae4c265e662e08e1622bc2f260c98f60aa03152108658cdef4244051e36ea5",
+			"sha256": "470b5e662af3d03c7420c0b78048a5d8c2b47ed375502d8d398e8175aa75260e",
 			"imports": ["Inv48BatchReadFrameCore"]
 		},
 		"Inv48BatchReadFrameCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48BatchReadFrameCore.lean",
-			"sha256": "76e4121d53715d873d63c206e72719af2980d8f5752e34549b4c4ebc71a95c83",
+			"sha256": "5a59aa54984f7d75fa4497d644b5d0fbe0022d1f37644055e8a279a0bf82c79d",
 			"imports": ["Inv48BatchInputLoopScope", "Inv48GuardArgsFrameReadOnly"]
 		},
 		"Inv48BatchReadFrameIteration": {
@@ -5721,13 +5721,13 @@
 		"Inv48BountyGuardFrameCopy": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48BountyGuardFrameCopy.lean",
-			"sha256": "c4efbd9c5aeeecbf3a19b618dcdd475cfdc6ac15be80211731517b6291f2836a",
+			"sha256": "a5f80f950bb25b36694c02cbbbf75c38655e901d67c63814c9542264b5df867a",
 			"imports": ["Inv48BountyGuardFrameCall"]
 		},
 		"Inv48BountyGuardFrameCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48BountyGuardFrameCore.lean",
-			"sha256": "f2d77b7a539e39845f688309bd6d12526b1ddd1c54cd769d3d544e460b931cb0",
+			"sha256": "e805ef4bdee32f217686325e58752e1a40c69d324c9e0d091fc6aa97a657fe07",
 			"imports": ["Inv48GuardArgsFramePrefix"]
 		},
 		"Inv48BountyGuardFrameGuard": {
@@ -5745,13 +5745,13 @@
 		"Inv48BountyGuardFrameSource": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48BountyGuardFrameSource.lean",
-			"sha256": "9adc2e52843a1a1eeb38220578a77e7e91c9095fbe8fb3c80341763e969373b0",
+			"sha256": "0151e6fdd6f546600b7a311278b1b55479189abc4a1f0e7576a35bf07e411d6f",
 			"imports": ["Inv48BountyGuardFrameCopy"]
 		},
 		"Inv48CanonicalEscrowDispatchCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CanonicalEscrowDispatchCore.lean",
-			"sha256": "ad5d49272eb3003a122452106ffd1dbf5e76f1f934463c87eff8aa80bf8996f3",
+			"sha256": "7a2a7df20c138f1af489fa567dddf4d7536b45a03bf4ad03fba526085d3a2212",
 			"imports": ["Inv48PublicTokenDeltaPublic", "Inv48ObservedEscrowResponderCore", "Inv48PublicObservedQuoteActual"]
 		},
 		"Inv48CanonicalEscrowDispatchCut": {
@@ -5775,7 +5775,7 @@
 		"Inv48CapturedEscrowArgsCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CapturedEscrowArgsCore.lean",
-			"sha256": "9f78a9eb7b48bfa2416c7462be0c3d251bb7fa683422780bcc4a47b5c6db8fa8",
+			"sha256": "556a30300819d4f0092ba395b2c82371eb988c1b32cb395972b55a0cca0b0d06",
 			"imports": ["Inv48QuoteContinuationIdentityCapture", "Inv48CapturedEscrowArgsFrame"]
 		},
 		"Inv48CapturedEscrowArgsFrame": {
@@ -5787,7 +5787,7 @@
 		"Inv48ChildExtractionCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ChildExtractionCore.lean",
-			"sha256": "7d589db67aeaf27dcad0666598ca4943259917e1eda35bdbb82e1869e2080f00",
+			"sha256": "e573fe225537c8e04f92b020b3eb836e857556a170680847d4a1f45f3f449deb",
 			"imports": ["Inv48ChildExtractionSelection"]
 		},
 		"Inv48ChildExtractionInputs": {
@@ -5805,7 +5805,7 @@
 		"Inv48ChildExtractionSafety": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ChildExtractionSafety.lean",
-			"sha256": "011e39014df7b2e857646e9fc769fdb769bb80da6149bd6e4d77d72135ba2891",
+			"sha256": "48c7dfb0661a8bc6a8bb0bf43ae70e7da0e47db7cb4383a5832c0f1aed72a0e0",
 			"imports": ["Inv48ChildExtractionCore", "Inv12NoEarlyExit"]
 		},
 		"Inv48ChildExtractionSelection": {
@@ -5823,13 +5823,13 @@
 		"Inv48CloneGettersBody": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CloneGettersBody.lean",
-			"sha256": "d5af69ad4e44ded7a031526b202c86eea96afcc42911781f17a3f7d423b4d859",
+			"sha256": "7836b8a9b201cfb827348cac1cd7886f3a8588307119eef8911f2da8c91bca7e",
 			"imports": ["Inv48CloneGettersLoops"]
 		},
 		"Inv48CloneGettersCall": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CloneGettersCall.lean",
-			"sha256": "b22ba0a1cf55fdb7cdb69427f4834542b6955b08eaa2abeaa57cd74044e04912",
+			"sha256": "0d5c2502f3514693201f67d922ed81a16c97583cbf60c8e6505a9092d9177bf7",
 			"imports": ["Inv48CloneGettersLibrary"]
 		},
 		"Inv48CloneGettersCert": {
@@ -5841,49 +5841,49 @@
 		"Inv48CloneGettersLibrary": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CloneGettersLibrary.lean",
-			"sha256": "ee1dc22374ac5396c11614ae39eaa43faab5bb888be5941fa8a16f714eeb568b",
+			"sha256": "3826a3cc5102bae36f27a1073b033968d4016150b3072ca97d43d5f209101af7",
 			"imports": ["Inv48CloneGettersBody"]
 		},
 		"Inv48CloneGettersLink": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CloneGettersLink.lean",
-			"sha256": "cf25934f0a246715c2faeb127d01b42cef85fbad47649711f54404ae29ae9924",
+			"sha256": "900d11bb48fdb3772b77638c8cb2fe67c576a2883b2d7ef97d96b4449ed53d5b",
 			"imports": ["Inv48CloneGettersLibrary"]
 		},
 		"Inv48CloneGettersLoops": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CloneGettersLoops.lean",
-			"sha256": "7fa843df6a082ddf44bdfc0561fa6bff51dce733449658b0c2b76c72a58fabe9",
+			"sha256": "ce21549e0fbfe0c9ebd607d091c3c62ac224faf5b3017853b79a769ef6b1034c",
 			"imports": ["Inv48SymbolicCloneBoundary", "Inv48SymbolicCloneLink"]
 		},
 		"Inv48CloneGettersResults": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CloneGettersResults.lean",
-			"sha256": "4cec480bd404402b85aca3e487227f86e07ef980ab2ede0e9fcc5bbdc989b399",
+			"sha256": "5291762ca4f4a0dd4cd66e6c980bd0b969b340000d52d7e80ae5d097eb74e22c",
 			"imports": ["Inv48CloneGettersWrappers", "Inv48CloneGettersCert"]
 		},
 		"Inv48CloneGettersVisible": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CloneGettersVisible.lean",
-			"sha256": "d13124f1800f822eeeba2ca3c19df0e24c216e17ea7041c568e25722ecf93516",
+			"sha256": "477513882c346d63921ca91fe2abd1c7943dad45807b7b9efc09c48e47c71016",
 			"imports": ["Inv48CloneGettersResults"]
 		},
 		"Inv48CloneGettersWrappers": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CloneGettersWrappers.lean",
-			"sha256": "0d404ad088e8a977b729de4a512dc90c6a9445365ab06e3ae59f19af1900fbc2",
+			"sha256": "054ff42956d76aae8c3d4bd701c893665bf84592b4d578764633c3ecc7edd8a4",
 			"imports": ["Inv48CloneGettersCall", "Inv48CloneGettersLink"]
 		},
 		"Inv48CloneReadExec": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CloneReadExec.lean",
-			"sha256": "1ab42110e2a3070cc60ad7ef74b3a4e359d1dd0a73169c8f211be70cdb478a5b",
+			"sha256": "a1843fc36dc2eca9d976b8d1f314495dfb62203ce3fcde94d16bc4668dd602b2",
 			"imports": ["Inv48Model"]
 		},
 		"Inv48CloneReadMath": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CloneReadMath.lean",
-			"sha256": "026ad4de61235e64eef0fc9eafb6b3b1db5b41186f36b0d448169609c0506ee6",
+			"sha256": "98a14ba201f988e5e1580d262602f3f135dfacc7c0b1d04b04e1b944e16e760c",
 			"imports": ["Inv48MinimaOracle"]
 		},
 		"Inv48CollateralCloneFuelClose": {
@@ -5895,7 +5895,7 @@
 		"Inv48CollateralCloneFuelFacts": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralCloneFuelFacts.lean",
-			"sha256": "a69f1c8e8668ccb56985c7f2b2715928c3a74c69339a8c0b582b016db45a9ee9",
+			"sha256": "868958dab8c7a19b05145f9293a69f58747a09f781d6a66fa14c84666da37086",
 			"imports": ["Inv48CollateralCloneFuelInduction"]
 		},
 		"Inv48CollateralCloneFuelInduction": {
@@ -5919,31 +5919,31 @@
 		"Inv48CollateralCloneStageCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralCloneStageCore.lean",
-			"sha256": "d70901febb786ab45758e9524d360c4a3fe76a82fae247cf0df1d74368f3ba6c",
+			"sha256": "ad47be7462463c83a2ec210580df9d21f841921d378cecc4610d219916fc98f9",
 			"imports": ["Inv48CollateralReadDecodedTrace"]
 		},
 		"Inv48CollateralCloneStageDecoded": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralCloneStageDecoded.lean",
-			"sha256": "e952a042f2f5de9417e8fc75503548295de88a8d1865c7d6c91bbac3e6d989bf",
+			"sha256": "a699baa58b01db600141c51e97e3078806cfae17af783d0e8e451491e3ea3767",
 			"imports": ["Inv48CollateralCloneStageFacts"]
 		},
 		"Inv48CollateralCloneStageFacts": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralCloneStageFacts.lean",
-			"sha256": "c87b558f26ce936e58ef86f1a9b38e12fe77f5648f659101787252e5559bc745",
+			"sha256": "78d2b9d0059803b5f8ee0ec2be666a5fae7a2a37b9ff810d4a76b2b656326709",
 			"imports": ["Inv48CollateralCloneStageRecover"]
 		},
 		"Inv48CollateralCloneStagePrefix": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralCloneStagePrefix.lean",
-			"sha256": "714a34823751197143bfc7e9c719fe276b1f118f4262b6acb884636987551751",
+			"sha256": "968c6066c7f90d4a8da8c179d1a7aa93a5845ccfd382f64924270c6a47a1083e",
 			"imports": ["Inv48CollateralCloneStageCore"]
 		},
 		"Inv48CollateralCloneStageRecover": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralCloneStageRecover.lean",
-			"sha256": "418f503f450391c8ea9033fdd9de08d767ffef0e16ecae56bb137bbabf1afaf2",
+			"sha256": "992597e176f98b79abcb42d8e39c03f45b7a0004636f04e8cfd378a2066e498c",
 			"imports": ["Inv48CollateralCloneStageTrace", "Inv48CollateralCloneStagePrefix"]
 		},
 		"Inv48CollateralCloneStageTrace": {
@@ -5955,31 +5955,31 @@
 		"Inv48CollateralMinimumAggregate": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralMinimumAggregate.lean",
-			"sha256": "4bd059b39f3b73f70896ab6c55c69296c7f4706275cebb72d888578680cc5f13",
+			"sha256": "aaab89c401bf0e18360aa7e897880983a2b601140eef835f397626978c0404f0",
 			"imports": ["Inv48CollateralMinimumHoist"]
 		},
 		"Inv48CollateralMinimumCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralMinimumCore.lean",
-			"sha256": "5bc15b4fffa6d0562515dc5802350b66a1401eb3f94a4992a8f9cb5d42b5213b",
+			"sha256": "df298d9ae4a81951117adbb569a0b298990541e882fa9b0ea922ee2bb6c0e180",
 			"imports": ["Inv48CloneGettersVisible", "Inv48GeneratedGetterTails", "Inv48MinimaInternal", "Inv48PositiveSyntax"]
 		},
 		"Inv48CollateralMinimumExecution": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralMinimumExecution.lean",
-			"sha256": "5bc4dbfbd8c8526368b484bb3d0f3a3db4f6e38ecc0ecbe42d829ceb0bc0f2d6",
+			"sha256": "ab703b93b1b5e77ce51e0252b1dc4148a613e5e406ec3eaab1d16e940c367f57",
 			"imports": ["Inv48CollateralMinimumOracle"]
 		},
 		"Inv48CollateralMinimumHoist": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralMinimumHoist.lean",
-			"sha256": "ab789001f4624d1886ec5bc7070194b1025c267b5d6208f181b20ecff1d4211b",
+			"sha256": "f8653219f32593bee4ca43eb91a12eb8072549a8130b19433199190845777b38",
 			"imports": ["Inv48CollateralMinimumCore"]
 		},
 		"Inv48CollateralMinimumOracle": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralMinimumOracle.lean",
-			"sha256": "356752e1c603610643291d2eb75b95ae8a7e46bae95257e3ffbbc0b3ad4c9557",
+			"sha256": "59886e48f4f80df605b4c2c83c183dc53b8f2b0c60d555f8c7c6ba7afff12f34",
 			"imports": ["Inv48CollateralMinimumWrap"]
 		},
 		"Inv48CollateralMinimumWrap": {
@@ -5991,25 +5991,25 @@
 		"Inv48CollateralReadDecodedCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralReadDecodedCore.lean",
-			"sha256": "7ea36023e63767523eeb04db9998de87607ed80d5b12c046f79faf9df9962468",
+			"sha256": "c65db44a3f2404f56073fc95d9d4a157ea0f45af4956708b5236a856a0448e63",
 			"imports": ["Inv48MinimumCollateralTraceCompose", "Inv48ExposureHeapCore", "Inv48MinimumSuccessWordsOracle"]
 		},
 		"Inv48CollateralReadDecodedTrace": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralReadDecodedTrace.lean",
-			"sha256": "0d1751c1b0a040e876a78dadc683deb29ccd0a444ab8fdc71caf817b2c81172a",
+			"sha256": "bec3ef777463156f0404cdbafdc170de770b0fdf505584858cd62b974934f34d",
 			"imports": ["Inv48CollateralReadDecodedCore"]
 		},
 		"Inv48CollateralReturnedMinimumCaller": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralReturnedMinimumCaller.lean",
-			"sha256": "9771be7195caf3413302413dd6d9f74fca8faa4452d47077945f1ddc4497a16a",
+			"sha256": "15274defd8338c923b332a801d50b5e60043ce5d257d17eb93a1b03e26e64410",
 			"imports": ["Inv48CollateralReturnedMinimumClose"]
 		},
 		"Inv48CollateralReturnedMinimumClose": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralReturnedMinimumClose.lean",
-			"sha256": "3ab11a9ff0dbae9be630bcd6e86fcef49cded49b355cfec075b89f8ea5ca1185",
+			"sha256": "f494e8d4b49e99d432424508d6fc5225a6f928c10e96f8060d96410f1212b2c1",
 			"imports": ["Inv48CollateralReturnedMinimumTransport"]
 		},
 		"Inv48CollateralReturnedMinimumPublic": {
@@ -6027,19 +6027,19 @@
 		"Inv48CollateralReturnedMinimumSlice": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralReturnedMinimumSlice.lean",
-			"sha256": "a455897610ce3f68508ffab36f74d2e22d9eba0f66313e334358799509c879c0",
+			"sha256": "520733c6aebb2e8f5a700fc580ea57ed413c021e09f61689c66633a954d9acef",
 			"imports": ["Inv48CollateralReturnedMinimumRecover", "Inv48CollateralCloneFuelClose", "Inv48MinimumSuccessWordsTails"]
 		},
 		"Inv48CollateralReturnedMinimumTransport": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralReturnedMinimumTransport.lean",
-			"sha256": "d22f3ed0fabc7f32a74616ca9620e2d2d738fd10866cb556bccedcd61c8fd443",
+			"sha256": "1bf8ee2780946baf570f218a8e206e93ea7aa03e5183856fa8edba621d82cf2b",
 			"imports": ["Inv48CollateralReturnedMinimumSlice"]
 		},
 		"Inv48Dataflow": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48Dataflow.lean",
-			"sha256": "745715b117355adc3aa22af1c0fd68f5adbda5610d06959757e60f12b78b1ba1",
+			"sha256": "030f7cdbbf9dc2151b3983a5953c0454f03e15bbc115814b94eb9043f68088d0",
 			"imports": ["Inv48SourceLinks"]
 		},
 		"Inv48EndToEndFundingBoundaryCore": {
@@ -6075,7 +6075,7 @@
 		"Inv48EscrowDecodeCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowDecodeCore.lean",
-			"sha256": "3dd5dad6517ddd3698a276394c790f7535d7cb827d93276092d9ece3d01f5bda",
+			"sha256": "0ee3d7c2d59686abfd5f8744944ad839e62c06bb3dc18b03c04ffca1a4e276cf",
 			"imports": ["Inv48ChildExtractionTransfer", "Inv48MinimaCanonical"]
 		},
 		"Inv48EscrowDecodeWords": {
@@ -6087,7 +6087,7 @@
 		"Inv48EscrowEntryCertificate": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowEntryCertificate.lean",
-			"sha256": "9e068f3d1fbcebddd5e5988b238e56cf01e3039f08cd82b0b29eca5d87cf228e",
+			"sha256": "9fa8fd1d03c4d65534cdf5cdfc1d39d6d05aad1b022eb80fceab41316cafdc4c",
 			"imports": ["Inv48EscrowEntryPrepare", "Inv32Shapes"]
 		},
 		"Inv48EscrowEntryCompose": {
@@ -6099,13 +6099,13 @@
 		"Inv48EscrowEntryCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowEntryCore.lean",
-			"sha256": "a7843ee59146f7afe985cc44582aab2cf7b0c76213b8cd30ebc4378b9f1e0bf3",
+			"sha256": "1845fd4ea845bfc540188309c1633847139d6f6bc83158d55cb528c30d578ebc",
 			"imports": ["Inv48EscrowEntryLookup", "Inv48PositivePublicCore"]
 		},
 		"Inv48EscrowEntryFinal": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowEntryFinal.lean",
-			"sha256": "df21862ae33441900f7a141732f4961685809307064d397498ba3c61277e83a4",
+			"sha256": "4168c1654dfd709c4054c9e7f608369da5636b87a62ac2f5da53e1ec989f3643",
 			"imports": ["Inv48EscrowEntryReach", "Inv48EscrowEntryRequest"]
 		},
 		"Inv48EscrowEntryGenerated": {
@@ -6123,7 +6123,7 @@
 		"Inv48EscrowEntryJoin": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowEntryJoin.lean",
-			"sha256": "060b299b76b90cdf494b16d73d026f168871dfbc8b2699864d52565defc14aa1",
+			"sha256": "f669b38e297f9e3cb814af1b43451efad597efaaa3b4012ff4cdfda0ce1e26a1",
 			"imports": ["Inv48EscrowEntryCompose"]
 		},
 		"Inv48EscrowEntryLookup": {
@@ -6135,7 +6135,7 @@
 		"Inv48EscrowEntryPrepare": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowEntryPrepare.lean",
-			"sha256": "a0aa57ba8f4e01c2bd5e527e5702813f38e5f5d1086fe7aeac51f044eea19ac7",
+			"sha256": "05d130200d71e4f77c217d5953440191a3443aeff0ea8b3e6ca5fdfddb7f5d97",
 			"imports": ["Inv48EscrowEntryCore", "Inv32WideGuards"]
 		},
 		"Inv48EscrowEntryPublic": {
@@ -6159,7 +6159,7 @@
 		"Inv48EscrowEntryShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowEntryShape.lean",
-			"sha256": "8619d7a994ed64e430fa8677b98dc95286cb6910547616a9f5c9f0e1778a24db",
+			"sha256": "b8508d8a7f7c60c1803d7ff71fea5898d6fc281740dce687568885f416b07d38",
 			"imports": ["Inv48EscrowEntryCertificate"]
 		},
 		"Inv48EscrowFailurePropagationTrace": {
@@ -6171,7 +6171,7 @@
 		"Inv48EscrowJoin": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowJoin.lean",
-			"sha256": "403da300f64c1d3e7260000cafd4f5e79202bebc2c78603e9d240dd332d414ac",
+			"sha256": "07a888d87340506c26dbeae6c8f43b9fdaa7067bc15884e8e8577995ba1269a6",
 			"imports": ["Inv48EscrowJoinAssign", "Inv48EscrowJoinPull", "Inv48EscrowJoinLocals", "Inv48EscrowJoinEncode"]
 		},
 		"Inv48EscrowJoinAssign": {
@@ -6195,7 +6195,7 @@
 		"Inv48EscrowJoinCreate": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowJoinCreate.lean",
-			"sha256": "04703cb9d22d1e81f65e39fbac7154d13de5b68ff2c1177addf4b08674c478f9",
+			"sha256": "521a21b652a87cc619f1dd07365b44b33a6043c3a4d8d0bc981ebdd743d929df",
 			"imports": ["Inv48EscrowJoinCore"]
 		},
 		"Inv48EscrowJoinEncode": {
@@ -6213,7 +6213,7 @@
 		"Inv48EscrowJoinLocal": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowJoinLocal.lean",
-			"sha256": "46d585840c48fa3c75393a380e432dcafb6bb738b0300fe83055d9fb2f9d3b81",
+			"sha256": "494a30f564b20a0c718eb1d97a07b4056bf06f5f154436ac85ee80acf1e633dc",
 			"imports": ["Inv48EscrowJoinCore"]
 		},
 		"Inv48EscrowJoinLocals": {
@@ -6225,13 +6225,13 @@
 		"Inv48EscrowJoinPull": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowJoinPull.lean",
-			"sha256": "3bc9df1008fb3cd51fe11d551a2bd759a02ddf21574cce24d80cad8bd1d2beee",
+			"sha256": "2fbc1db1cb47bc76031bfa4b9b5bee4cc81a3502788574af7d19c3bf62bd6298",
 			"imports": ["Inv48EscrowJoinLocal"]
 		},
 		"Inv48EscrowJoinShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowJoinShape.lean",
-			"sha256": "fad3da0beaaf1b71a8e29994e35b9a832da1aaf2d6d27b0b669da287d5aa03d4",
+			"sha256": "e6328ca52f6d88130a269ebaeaa8d3ffc3f0c63a83c894cdfaed59098b0de170",
 			"imports": ["Inv48EscrowJoinPull"]
 		},
 		"Inv48EscrowPrefix": {
@@ -6243,19 +6243,19 @@
 		"Inv48EscrowPrefixCreate": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowPrefixCreate.lean",
-			"sha256": "0ed0ed1521e6f57a055ded8a59d75e6bf2338a8c54643f43f19d9e0a692da7ff",
+			"sha256": "7c597d74ac6e895e065389a0f580e9650736b179d6cccd2b9f1665c8890bf233",
 			"imports": ["Inv48EscrowPrefixTree"]
 		},
 		"Inv48EscrowPrefixPull": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowPrefixPull.lean",
-			"sha256": "5c24d8ce670b4266def4c0c2c4562be649c59a3c24932b5a97888603e20a52d7",
+			"sha256": "300150c9b70460b1bd9fcfd54abc1d11807c7d3776960c292fbc4c1962e84bc2",
 			"imports": ["Inv48EscrowPrefixTree"]
 		},
 		"Inv48EscrowPrefixShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowPrefixShape.lean",
-			"sha256": "8aff5d6746ed7120b1e093b6e3447989f3ff99e4e4eeebf9c78083594292c933",
+			"sha256": "0b8fb7d6edda95e5c5decfebd6e6fcae77761d9b20b390cde69170fb32fedeea",
 			"imports": ["Inv48EscrowPrefixCreate", "Inv48EscrowTraceShape"]
 		},
 		"Inv48EscrowPrefixTree": {
@@ -6267,73 +6267,73 @@
 		"Inv48EscrowTrace": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowTrace.lean",
-			"sha256": "d4a466c9cbdcec2c587322993ad2bd3aa1dcb87f3139739bd3ac670e14669f88",
+			"sha256": "a481b1bd5cd86a56b3d07453507be15d33f699d7932b00af22894648d3c06cd9",
 			"imports": ["Inv48EscrowWire", "Inv32Guards"]
 		},
 		"Inv48EscrowTraceCall": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowTraceCall.lean",
-			"sha256": "f84f42257c9e4756481865ddce30345fd957b5977ff8fdf9bd219bd5a4f27add",
+			"sha256": "d9a8d2e748513f330c235e6e0866ec7f3d94ff9fcae05a5e2cf594028f998d6c",
 			"imports": ["Inv48EscrowTrace", "Inv32QuoteGuard", "Inv32Assign"]
 		},
 		"Inv48EscrowTraceShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowTraceShape.lean",
-			"sha256": "1a9701e2ec76f71bbef66ae1aca99ba4cfc6119b60b3453c0be2beacfb6982aa",
+			"sha256": "6c13ac6855ffbcf2d74755c3a24ba2dc13a64c1cc63fd245f9b52b5672fa939f",
 			"imports": ["Inv48EscrowTrace", "Inv32Shapes"]
 		},
 		"Inv48EscrowTraceTree": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowTraceTree.lean",
-			"sha256": "6983e0c63f78e6ea411ace2c816c05577fb7ddcef59615e848042a35e280b73f",
+			"sha256": "c54375f5e4cfe6d3edec04c19f6f8a6bffdecb017800a0d7ade46106413928c2",
 			"imports": ["Inv48EscrowTraceCall"]
 		},
 		"Inv48EscrowWire": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowWire.lean",
-			"sha256": "ce7ea6e4502ac590f65a2333969f07c9032e0403a6241f2cc0a861cda038e86c",
+			"sha256": "6e8274706489af6c48427c317b386a22804cb4d55b6fd4d15e71cdd1ca6bda66",
 			"imports": ["Inv48Model", "Inv48Minimum"]
 		},
 		"Inv48ExposureDecoded": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ExposureDecoded.lean",
-			"sha256": "a2614cd2e68f1c68f182046afaa226eaa2111d7706f08a82dcd8ccff8a3cc518",
+			"sha256": "9bb9c24caf4e98d5028819c27ee94c06e48e5e34dcd3630217c466d47ad60ee0",
 			"imports": ["Inv48MinimaCanonical"]
 		},
 		"Inv48ExposureHeapBytes": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ExposureHeapBytes.lean",
-			"sha256": "28ace8cb2c58bb0004e4cf161130e1bd36740a1c6782bb453b312b1ec7c0eaa3",
+			"sha256": "17b51d7e365a6ee1e67b8b099f41d809f88a7c004f8e340c2c5a80cf1d0ffda6",
 			"imports": ["Inv48ExposureHeapQuote"]
 		},
 		"Inv48ExposureHeapCall": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ExposureHeapCall.lean",
-			"sha256": "ba000920bcbf7a6ee816deb7c65058958e0460d2d21488c31ac72582adc129f7",
+			"sha256": "a4350bb91b52a243b572c5aa22ffc1055b06d517aa83f84dbce67557118fbd76",
 			"imports": ["Inv48ExposureHeapCore"]
 		},
 		"Inv48ExposureHeapCanonical": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ExposureHeapCanonical.lean",
-			"sha256": "b779674129ff01bdeb128df7b3e5a380df45bb148406b232207671418de0db61",
+			"sha256": "f56ab9dd27d3aa490314dbbbcb5651929d498fb5ab958a04e16794bf7f64bb3b",
 			"imports": ["Inv48ExposureHeapBytes", "Inv48MinimaCanonical"]
 		},
 		"Inv48ExposureHeapCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ExposureHeapCore.lean",
-			"sha256": "12ff0ea0d264d4f7cb74eb5274faf37f311e81de01d8f914b2bd20c3f5761305",
+			"sha256": "412696fc3c46534458c16faac69e121c4b8831f94e53820d6f161dd2a23dd921",
 			"imports": ["Inv48CollateralMinimumOracle", "Inv48QuoteTailPreserveCore"]
 		},
 		"Inv48ExposureHeapQuote": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ExposureHeapQuote.lean",
-			"sha256": "dcc2842d6b7ca9a89717832d3b5a28a5d79c1e1bd9aeb6c4cfee51d85285c78e",
+			"sha256": "c7d87fea158d4b885cd07c577d11c173836ff80bc1e40f9becbd9a68ce5c52ce",
 			"imports": ["Inv48ExposureHeapCall", "Inv48QuoteFundingFieldsSource"]
 		},
 		"Inv48FeedMathCall": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FeedMathCall.lean",
-			"sha256": "1881e9fcb5a9202ee1a19cb6d06b99b2b37f869852d3104f37c51de6514be3f7",
+			"sha256": "715eaf005283d2965de3916a7b372148d69a5ce3d64a41e8e6106a8c01be92e3",
 			"imports": ["Inv48FeedMathLinks", "Inv48QuoteExecMath"]
 		},
 		"Inv48FeedMathLinks": {
@@ -6351,19 +6351,19 @@
 		"Inv48FinalObservedTransferCut": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FinalObservedTransferCut.lean",
-			"sha256": "774a8c171220383f4b6f247dea48045bf9f6734584fbd290dc2f11bf9a0e0ef6",
+			"sha256": "8b6e750de6dc60bbf038175fea8946cbcf30bfbf9d288bc0a7b15805dc519f1a",
 			"imports": ["Inv48PublicObservedQuoteCapture", "Inv48FinalObservedTransferTail", "Inv48WrapperFundedReturnExport", "Inv48EscrowFailurePropagationTrace"]
 		},
 		"Inv48FinalObservedTransferExport": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FinalObservedTransferExport.lean",
-			"sha256": "6213bde77c0319cf865c7466ff04969b89fed133cddfe008c2c3386423b0f36a",
+			"sha256": "4eb817e7e342cdbd0d94628fa96eda763f541401e88a794f25032ecc20c20a03",
 			"imports": ["Inv48FinalObservedTransferOperations", "Inv48FinalObservedTransferSimple"]
 		},
 		"Inv48FinalObservedTransferFunding": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FinalObservedTransferFunding.lean",
-			"sha256": "15038e96b4dae0d8b690e4a09d62b6822ed210939803c2bf75a3726b33db9d93",
+			"sha256": "cb70946bccbd18d6f1b8746013eba768f97c6cd79fd138149551fd63dddbd94b",
 			"imports": ["Inv48FinalObservedTransferTrace", "Inv48RawEscrowScheduleInvocation", "Inv48CanonicalEscrowDispatchFold"]
 		},
 		"Inv48FinalObservedTransferOperations": {
@@ -6387,7 +6387,7 @@
 		"Inv48FinalObservedTransferTrace": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FinalObservedTransferTrace.lean",
-			"sha256": "26f871ba6da74a6638b1cb1f71fb2019243808578ffec23e825d5388a7952879",
+			"sha256": "af2b8e779a5199bbc665c341881213b12285f5e37afd190abfae6c2e167ae176",
 			"imports": ["Inv48FinalObservedTransferCut", "Inv48CanonicalEscrowDispatchWire"]
 		},
 		"Inv48FundingContinuationCapture": {
@@ -6405,49 +6405,49 @@
 		"Inv48FundingContinuationSite": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FundingContinuationSite.lean",
-			"sha256": "718a4238808e2577a929508c2f4ad0079ad8145af7059b821d6c69564e010b55",
+			"sha256": "82d3a0e584fe68f2cce5996122ca0b7cfc741eb9b5ef918de7414647b2c76d78",
 			"imports": ["Inv48FundingContinuationCapture"]
 		},
 		"Inv48FundingFallthroughCertificate": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FundingFallthroughCertificate.lean",
-			"sha256": "2f3499d7c6c25348a996084492286910a5a41e296b74da84b762a244c46f8443",
+			"sha256": "a6021a73e2e59d75e470af368795b95f6c66b7915259682c8d2b5b6f29723af0",
 			"imports": ["Inv48FundingFallthroughTraversal", "Inv48FundingFallthroughSource"]
 		},
 		"Inv48FundingFallthroughCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FundingFallthroughCore.lean",
-			"sha256": "cd3b87eae8a34be7b122de18e248e3ba5fe0679c27c98d93f3938ca60349c6c0",
+			"sha256": "cc68f7ef8f1a7fab28bfb33614e6c1a25f4327ecf093c6ffbdcc5b16212a1bc0",
 			"imports": ["Inv48RequestClassifyPublic", "Inv12NoEarlyExit"]
 		},
 		"Inv48FundingFallthroughNoReturn": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FundingFallthroughNoReturn.lean",
-			"sha256": "52408ca2603f3ea84adb0336aefa189b07405b45084253d33a36971db17cacbe",
+			"sha256": "8e3c079fa6d00c6b9e8444733a3d8474a3b78891bf0f123b5614d7d03146b076",
 			"imports": ["Inv48FundingFallthroughCore"]
 		},
 		"Inv48FundingFallthroughPublic": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FundingFallthroughPublic.lean",
-			"sha256": "c8c538fe692a444225d7b6f7e81597c92ee860c2f05f3b143063092920e800de",
+			"sha256": "e85193722623e4c51817a0ccdcbdbb35cd2005e2c829b4f8d6ef09a219d9abdb",
 			"imports": ["Inv48FundingFallthroughCertificate"]
 		},
 		"Inv48FundingFallthroughSource": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FundingFallthroughSource.lean",
-			"sha256": "c8cc0bdaf4e58bd0cf28bba6209fa242291197e055c04ec3756a5f4fa2136808",
+			"sha256": "541795dffcd85b1a0f69d63ce56e6e8cbc00751c6d31f5d3db698fe75973ea18",
 			"imports": ["Inv48FundingFallthroughNoReturn"]
 		},
 		"Inv48FundingFallthroughTraversal": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FundingFallthroughTraversal.lean",
-			"sha256": "d8c9cd09ae4555b8933dec39aefef1e0ecbbb31542a5053082c476b5f31d4157",
+			"sha256": "25f63ed93ac7f2477581392b92478c165de571de680646af919dd9e12e29af86",
 			"imports": ["Inv48FundingFallthroughNoReturn"]
 		},
 		"Inv48FundingMathTailFinish": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FundingMathTailFinish.lean",
-			"sha256": "fe78cade299ce556b14b2ada1e614b9db32d6cdf5c0bade50b97690d8c79410c",
+			"sha256": "734553a1081e886e7d2e962ace0431341b4136028827d647c92e476029156619",
 			"imports": ["Inv48FundingMathTailOracle"]
 		},
 		"Inv48FundingMathTailFrames": {
@@ -6459,13 +6459,13 @@
 		"Inv48FundingMathTailMath": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FundingMathTailMath.lean",
-			"sha256": "58f66b9db3c05a17ecd72e8186955df5feb0e289d59a5f954f366d9500d2ea29",
+			"sha256": "189de48c669d3ab6cdcead87e30b15f2a8d2b967bc284ee0816416f8c35e2dec",
 			"imports": ["Inv48ExposureHeapCanonical", "Inv48MinimaCeilHoist", "Inv48RoundedTableCheck", "Inv48WholeQuoteTail"]
 		},
 		"Inv48FundingMathTailOracle": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FundingMathTailOracle.lean",
-			"sha256": "c06cb4859e729385175670738e293406cdc29ab512891a54aab3bd4c83674002",
+			"sha256": "1b9ba3e63a462188564940768580ce949568554c9767bf289ce9c23bc4d773f1",
 			"imports": ["Inv48FundingMathTailMath", "Inv48PositiveRuns"]
 		},
 		"Inv48FundingMathTailReturn": {
@@ -6477,19 +6477,19 @@
 		"Inv48FundingMathTailScopes": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FundingMathTailScopes.lean",
-			"sha256": "f16b217b3d34427c19eadfca95e4f0f8a9884d63ffc122bc0a97f90f13873998",
+			"sha256": "f7f21f833d94c607812f277514220f63601d5a372ffef59edc75cdfe57f64ff9",
 			"imports": ["Inv48FundingMathTailReturn"]
 		},
 		"Inv48FundingMathTailSuffix": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FundingMathTailSuffix.lean",
-			"sha256": "c01d19fbc956dcfd358990c3cf4abfc674494bb5216caf52e927f1906ccba531",
+			"sha256": "be99176ec20f6a2956b77200ce15ee257d7427fa54e2cefed32633b47d869d77",
 			"imports": ["Inv48FundingMathTailFinish", "Inv48QuoteTailPreserveSource"]
 		},
 		"Inv48FundingMinimumObservedBody": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FundingMinimumObservedBody.lean",
-			"sha256": "410d6582fb9ac5d05529ee138f7655ed7915e1aa8634291f1a4b2b7fd1d94efe",
+			"sha256": "2acc6f93b9f6b34177a2b16bc888b1b5b517855bce7e5592694b7c680c094810",
 			"imports": ["Inv48MinimumFullTraceQuote", "Inv48RawPriceMonotoneCore"]
 		},
 		"Inv48FundingMinimumObservedFunding": {
@@ -6501,7 +6501,7 @@
 		"Inv48FundingMinimumObservedSource": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48FundingMinimumObservedSource.lean",
-			"sha256": "6afbc0f6cc3a0b0e3a51ac7adb02a43dba4db4951c57ea5580996ada9d95c7f7",
+			"sha256": "0dbf35f24190cec8b2d673c4395e955994d33ae638372761fde389a6e526bb1e",
 			"imports": ["Inv48FundingMinimumObservedBody"]
 		},
 		"Inv48Generated": {
@@ -6513,25 +6513,25 @@
 		"Inv48GeneratedGetterTails": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48GeneratedGetterTails.lean",
-			"sha256": "18fe99ce0d3150bb77ceea8726b61c35953dc644cfac349d804cf3397bc5c73f",
+			"sha256": "1380ece05ee931b85b872a4bb85ddb45d190d308c2c444efb4c87771c3eca911",
 			"imports": ["Inv48MinimaTableBindings", "Inv48MinimaTail"]
 		},
 		"Inv48GuardArgsFrameCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48GuardArgsFrameCore.lean",
-			"sha256": "370061f9ef3a0d45d0906381ff400166d47e2c4ac851e343fb33ee4cddf84f41",
+			"sha256": "1cd66254f988f008dc9301c8f25278c5068a91d32d36cfa35b09fc38d691a055",
 			"imports": ["Inv48SiteEntryBridgePrefix", "Inv48EscrowEntryCore", "Inv48EscrowJoinLocal"]
 		},
 		"Inv48GuardArgsFramePrefix": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48GuardArgsFramePrefix.lean",
-			"sha256": "b0680a19a82d4784b24b141da0add2b3ff8a7fccedf0beb2fa07d1a976e506ce",
+			"sha256": "8c734576847bf0db44d8029e50fb04079d923218248affb18b582c33c03f7172",
 			"imports": ["Inv48GuardArgsFrameReadOnly"]
 		},
 		"Inv48GuardArgsFrameReadOnly": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48GuardArgsFrameReadOnly.lean",
-			"sha256": "132c8655e8198e256e60bb99e8a68f8d167eca1e9a1b364f9766865bd5b7b10c",
+			"sha256": "f0cfd3d76277331d255be0a9ea082069d82a58c7e02b56338f2c85cc83b71167",
 			"imports": ["Inv48GuardArgsFrameCore"]
 		},
 		"Inv48InitialTransferCore": {
@@ -6549,13 +6549,13 @@
 		"Inv48InitialTransferSite": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48InitialTransferSite.lean",
-			"sha256": "08e25bc60a4c23bbb9f9e14ade3cbd0ebe911b7b826849adb8d079ff9f307dae",
+			"sha256": "570fa7ab6345e2835cc678e1fa3c64c9fc63e028f6fbbce6fcc403f586b9f3da",
 			"imports": ["Inv48InitialTransferPublic", "Inv48EndToEndFundingRounded"]
 		},
 		"Inv48LiquidationActualFundingBodies": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48LiquidationActualFundingBodies.lean",
-			"sha256": "73de573ab8cab21359cd487863f1c088e709b8bca97f70c2046932163868522c",
+			"sha256": "9a616e8dcfa1d9f93347ef9539215f5bbc327ef4ba17c4f66c1c0b438abe3724",
 			"imports": ["Inv48Model"]
 		},
 		"Inv48LiquidationFinish": {
@@ -6567,7 +6567,7 @@
 		"Inv48LiquidationGetterSuccess": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48LiquidationGetterSuccess.lean",
-			"sha256": "a1ac3a7ed9064f02704899e12d6bb8f69191ece43cf9d7e6f813f19fabf049e4",
+			"sha256": "c0f6f2fae475f2b8c6a83c3d5615c410666e92a5b02a7f106366528323929d50",
 			"imports": ["Inv48LiquidationGuardRecovery"]
 		},
 		"Inv48LiquidationGuardArguments": {
@@ -6585,13 +6585,13 @@
 		"Inv48LiquidationGuardLibraryCall": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48LiquidationGuardLibraryCall.lean",
-			"sha256": "3c401c97b592448c096a0c9344c41efb8dbbed5ed9cf11dc47766c61547434cc",
+			"sha256": "a24978bcee0a3826b378d048403aa1a976d4937adc8f0a22b31249718ec93806",
 			"imports": ["Inv48LiquidationGuardPassage"]
 		},
 		"Inv48LiquidationGuardLibraryShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48LiquidationGuardLibraryShape.lean",
-			"sha256": "3401adc8fab261fc7260cbef53262b1c426687c2a01c5221684fb58854171b74",
+			"sha256": "d74fe9b6d59523d26c7dcd50ebd8700e4d6ce1a7cb921f7a18d4e476970eab68",
 			"imports": ["Inv48PublicShape", "Inv48LiquidationActualFundingBodies"]
 		},
 		"Inv48LiquidationGuardObserved": {
@@ -6603,25 +6603,25 @@
 		"Inv48LiquidationGuardPassage": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48LiquidationGuardPassage.lean",
-			"sha256": "ab2db485eb7b9989e100c27a89cf378e6bc411bc106eeae0f4a1805d20889521",
+			"sha256": "89e9f9ca845e3ed025110f2e01a1edd8f35ddd2250c72c9e20e5d407ec749e43",
 			"imports": ["Inv48LiquidationGetterSuccess", "Inv48LiquidationGuardReadOnly"]
 		},
 		"Inv48LiquidationGuardRead": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48LiquidationGuardRead.lean",
-			"sha256": "6723f069c3e1f7fab9468bbf4ea606f985f2c7d3688dea540d6b08473159d664",
+			"sha256": "a3115a4b35194944f9b08c832753121464a89c58efd0384d087a2a14fe9e567f",
 			"imports": ["Inv48LiquidationGuardArguments", "Inv48LiquidationGuardReadOnly"]
 		},
 		"Inv48LiquidationGuardReadOnly": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48LiquidationGuardReadOnly.lean",
-			"sha256": "000a3046d9ad37e727612c5f6e956fd3f58d94a6a77170a2d66ac100709f1d70",
+			"sha256": "c73ab530eafa1b2a4975563e49bb3a98198fa0bf5f1eff6af2832489922bd7fb",
 			"imports": ["Inv48LiquidationGuardRecovery"]
 		},
 		"Inv48LiquidationGuardRecovery": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48LiquidationGuardRecovery.lean",
-			"sha256": "2756314c682a2c1cc2edb84c77873df24a1654d8e7d5710e3f5900c4fe1cdc3a",
+			"sha256": "192a6fa18c64849b10789ae4c83b6f2bef756fab28ce206bf26e32e0e0bfb0c4",
 			"imports": ["Inv48LiquidationActualFundingBodies"]
 		},
 		"Inv48LiquidationRawSuccess": {
@@ -6651,13 +6651,13 @@
 		"Inv48LiquidationVerifiedArguments": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48LiquidationVerifiedArguments.lean",
-			"sha256": "12f6c1d8a4ee5eee72e06e3db71f3f05b1150cefb570b4afd33b34e3e0c22303",
+			"sha256": "3ae7ca5f7612d9e63dd3f2370b42ee46491fb9c1111c7607c839fed510413cc4",
 			"imports": ["Inv48LiquidationVerifiedUncertainty"]
 		},
 		"Inv48LiquidationVerifiedBodyShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48LiquidationVerifiedBodyShape.lean",
-			"sha256": "5bd8e85af2b621bf373fc3e25ccf872145c6c3c864b5f1fc460c2bbd7b59a6f3",
+			"sha256": "a46763d991be2cff8a6bd3b31d0b97270c6af9b8f18f5691f56ef1331c5c31ee",
 			"imports": ["Inv48LiquidationVerifiedReplay"]
 		},
 		"Inv48LiquidationVerifiedEntered": {
@@ -6669,7 +6669,7 @@
 		"Inv48LiquidationVerifiedLibrarySignature": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48LiquidationVerifiedLibrarySignature.lean",
-			"sha256": "d31ef9501832ebcbeb59ad3d19b57afb41b19640f69c11165de315fe21a54f63",
+			"sha256": "9cb582b7ad7410639953e876a6713210f6d00a405d8511e7bc0a8bbf8fe6b30d",
 			"imports": ["Inv48LiquidationVerifiedObserved"]
 		},
 		"Inv48LiquidationVerifiedMathLinks": {
@@ -6681,7 +6681,7 @@
 		"Inv48LiquidationVerifiedNestedFloor": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48LiquidationVerifiedNestedFloor.lean",
-			"sha256": "276e96d716ec324e4b8029ce6ef91e3d541808961539976fdbbe4bdac6053e43",
+			"sha256": "100151e8a8f9f75860986cdac1a158b6e9fbabf03c84db3925c0074067b54d8f",
 			"imports": ["Inv48LiquidationVerifiedMathLinks", "Inv48LiquidationFinish", "Inv48LiquidationGuardArithmetic"]
 		},
 		"Inv48LiquidationVerifiedNestedSlice": {
@@ -6699,7 +6699,7 @@
 		"Inv48LiquidationVerifiedOperands": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48LiquidationVerifiedOperands.lean",
-			"sha256": "65ffeac04d3d12d79d58473c81e0efe492eb4db9cf8cd31b8f115358b6c0fc38",
+			"sha256": "4422014b2ce1ff1bfc5bb6ed5f888db1cdd0ad1bdcd496b188033d6ea7ca5d59",
 			"imports": ["Inv48LiquidationVerifiedPrologue"]
 		},
 		"Inv48LiquidationVerifiedPrologue": {
@@ -6723,7 +6723,7 @@
 		"Inv48LiquidationVerifiedUncertainty": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48LiquidationVerifiedUncertainty.lean",
-			"sha256": "c054a98e6a03926a4c773714497334cbaaec71b8b2f56420af3e3aea3b6cdc31",
+			"sha256": "1723a52db78268d3274e4ae4c27df81b93289a6f5c70fb742923e29effc6137c",
 			"imports": ["Inv48LiquidationVerifiedNestedFloor", "Inv48LiquidationGuardLibraryShape"]
 		},
 		"Inv48LiquidationVerifiedWholeEval": {
@@ -6735,7 +6735,7 @@
 		"Inv48MinimaAdd": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimaAdd.lean",
-			"sha256": "a75852bc44e0d790be39fc755be3d4d6e23722691a3baddc7fe6b8138d5940c4",
+			"sha256": "77890824f0d8115a55d6540b815c3b5b2312662e61e6b791306d6f1512e7834b",
 			"imports": ["Inv32FloorHoist"]
 		},
 		"Inv48MinimaBindings": {
@@ -6747,7 +6747,7 @@
 		"Inv48MinimaCanonical": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimaCanonical.lean",
-			"sha256": "e8230c0e83c128908bb0351827a3f6ad73ae4ba666f66e8065529c3b7f24ee08",
+			"sha256": "94dbebddccbd992af4364668da506f8a63d385ac5d36e00c69e8889190821be5",
 			"imports": ["Inv48MinimaOracle"]
 		},
 		"Inv48MinimaCeilCall": {
@@ -6759,7 +6759,7 @@
 		"Inv48MinimaCeilEval": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimaCeilEval.lean",
-			"sha256": "8c692537e2a2e147198b6ceb865b8c7d5164e821e2dbe74e879b7af6a980564c",
+			"sha256": "37be34d241644b3a26eb120c6d7e68788f7f44e2a045d202f3d0d8484978feaf",
 			"imports": ["Inv48MinimaCeilFormula", "Inv03Expressions", "Inv32Midpoint"]
 		},
 		"Inv48MinimaCeilFormula": {
@@ -6771,19 +6771,19 @@
 		"Inv48MinimaCeilHoist": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimaCeilHoist.lean",
-			"sha256": "e4fab23a0fcfd91ef7e52e4b4e63fbe3de03b173ef8e8082b62ba5ecf68c1a81",
+			"sha256": "bcd634af0a1e8955754abed933b43730c331a57d880da818650c41f02ca30c2e",
 			"imports": ["Inv48MinimaCeilCall"]
 		},
 		"Inv48MinimaCeilRun": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimaCeilRun.lean",
-			"sha256": "bc5c45422ebc9815320fae358fbf9d771c233016d7b413633921b6970eb54d4f",
+			"sha256": "7b8653b4d0c151e55beb71a79f50c8c895951c0e9fc2759bfa8a48e20230a647",
 			"imports": ["Inv48MinimaCeilEval", "Inv04Shapes", "Inv32FlagCalls", "Inv32CompareValues"]
 		},
 		"Inv48MinimaExternal": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimaExternal.lean",
-			"sha256": "c8fbb68697d06a60e2da12c9b658d0af906d05a955729f480dcd96cb2161c3f0",
+			"sha256": "eeb593c5ebb7bbd5163153978f2aaea5fcf6caeedf441027becbf835681d9e20",
 			"imports": ["Inv12PremiumArgs", "Inv12Fold"]
 		},
 		"Inv48MinimaInternal": {
@@ -6801,37 +6801,37 @@
 		"Inv48MinimaOracle": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimaOracle.lean",
-			"sha256": "0c2b8c363c1539053f7e19fd05dcca52f588a57e657cfbdb11cdf6f68b5d49fd",
+			"sha256": "c7967dc079712653ae820be3b72b276e381728295f8baa5d5e20ebd3e19dd958",
 			"imports": ["Inv48MinimaBindings", "Inv48MinimaExternal", "Inv12DeadlineReads"]
 		},
 		"Inv48MinimaSyntax": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimaSyntax.lean",
-			"sha256": "3355298b8c7a1985d01444dcf79528ca36f12bdc0a943f1cd1846fa57fcd0bed",
+			"sha256": "e344dc2a3a2e13b5556acd8a0012df3a7ed1a5000855f5eb4f5c8d1b05fbac68",
 			"imports": ["Inv32Library", "Inv48MinimaOracle"]
 		},
 		"Inv48MinimaTableBindings": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimaTableBindings.lean",
-			"sha256": "a3c0269c26ad039dd571319a2d52d5ad07fe3fca2c7d120d8179039b57aa8287",
+			"sha256": "393243af07d45ee4afaef2cd0b1704fdf2646b3d674baefa4734469c35af4334",
 			"imports": ["Inv48MinimaTableCheck"]
 		},
 		"Inv48MinimaTableCheck": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimaTableCheck.lean",
-			"sha256": "18a288c7985d7450a3428c92f853befb3eb949c50d65e3daf6a28f53f518d505",
+			"sha256": "061d8b3a69577e91297c2208b77240c1436b6a28217e0ad94035406b0b28c5af",
 			"imports": ["Inv48Model", "Inv48MinimaSyntax", "Inv04Shapes", "Inv32FlagCalls"]
 		},
 		"Inv48MinimaTail": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimaTail.lean",
-			"sha256": "d4d09e4bebb420764634340b24d480193174ac6d80de5dd5f420e9c23d7cab9f",
+			"sha256": "530f4faece40241980fede0cde2294ec1226408145eeb87b59480b97171cebeb",
 			"imports": ["Inv48MinimaCeilHoist", "Inv48MinimaAdd", "Inv48MinimaLocals", "Inv48Model", "Inv48MinimaSyntax"]
 		},
 		"Inv48Minimum": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48Minimum.lean",
-			"sha256": "3fd863b65f1002385c75bf67f6e8f85716c53871eaf6d2b911c7b16e341bf73c",
+			"sha256": "64320ecb904012c3c5d145317d3cb25f6bc6fb0fcf49f9183ba9d28119d6fe49",
 			"imports": ["Inv03Budget"]
 		},
 		"Inv48MinimumCollateralTraceAggregate": {
@@ -6861,7 +6861,7 @@
 		"Inv48MinimumCollateralTraceEntry": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumCollateralTraceEntry.lean",
-			"sha256": "20d77f40fbac4c742e107eb66ec061292c89fb8c96afa884f425c19a6e1a8faa",
+			"sha256": "0aa06dd8db21092f14e87808b198f1650873dac78c18ff218f9693507a591d6f",
 			"imports": ["Inv48MinimumCollateralTraceBody"]
 		},
 		"Inv48MinimumCollateralTraceHoist": {
@@ -6879,37 +6879,37 @@
 		"Inv48MinimumFullTraceBody": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumFullTraceBody.lean",
-			"sha256": "5dc5dc7147bc661205d43d91e818ff1373f393d1feed00c7cdd41e71bf8b8f42",
+			"sha256": "edb422aff81957b6ba7d8d8e5eb9a9d43e0728dbfb515843c66c78dd09b45684",
 			"imports": ["Inv48MinimumFullTracePieces", "Inv48MinimumFullTraceCollateral"]
 		},
 		"Inv48MinimumFullTraceCollateral": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumFullTraceCollateral.lean",
-			"sha256": "65e79bfa40d39cc7196cdd5b47e38d95de8d5051f0c97193818beafb3cc5195c",
+			"sha256": "43148aad2860386c2e8ddd4f94328f4329593c08a3c339108009e9c75d16a148",
 			"imports": ["Inv48MinimumFullTraceRep"]
 		},
 		"Inv48MinimumFullTraceCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumFullTraceCore.lean",
-			"sha256": "e87662a2147aea2c47c0af9f97571a09d2fce14b87285dbbbe50bf2c134c45e0",
+			"sha256": "efc995bdecde7d8db53daa4235a961f4a2126e25927d559f7a9a501c0feafa91",
 			"imports": ["Inv48QuoteMinimumEventsRestricted", "Inv48MinimumSuffixPathRounded"]
 		},
 		"Inv48MinimumFullTraceEntry": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumFullTraceEntry.lean",
-			"sha256": "e092073b4b9e8d3203b3bb48396f6d90e736548d6c481216d7559db9fbb84527",
+			"sha256": "39c8a0b0c57fe69b33f002f7ec38b85b200c58de48ca34c8e5558d790f43ba2b",
 			"imports": ["Inv48MinimumFullTraceEvents"]
 		},
 		"Inv48MinimumFullTraceEvents": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumFullTraceEvents.lean",
-			"sha256": "494fc5af877860fd5a28ecd39e048f995d6fb789e2a23838aac442d65274ee38",
+			"sha256": "57895ee7346afa0345374dd6534c684aa3ea689e9d7044c456b8aa59dbcf52d6",
 			"imports": ["Inv48MinimumFullTraceBody"]
 		},
 		"Inv48MinimumFullTraceExpressions": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumFullTraceExpressions.lean",
-			"sha256": "5ae0c38c155368af4b9c410e51c2b8ef91b83992a8c05d413795259a76c80f44",
+			"sha256": "98060d5dbb23b0cc1f17e5c82ef9aff568e9e158d4a68fb32830493d6368272a",
 			"imports": ["Inv48MinimumFullTraceCore"]
 		},
 		"Inv48MinimumFullTraceHoist": {
@@ -6933,19 +6933,19 @@
 		"Inv48MinimumFullTraceRep": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumFullTraceRep.lean",
-			"sha256": "f0c3e4fe9f50c2907257d5542313d0de565cfa06ce76d075f15987c1939ddd18",
+			"sha256": "0cf8391eab688e4a836a38ebafe3703adb6c7b8cb8817566ec08a046502a89bd",
 			"imports": ["Inv48MinimumFullTraceCore"]
 		},
 		"Inv48MinimumFullTraceSafe": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumFullTraceSafe.lean",
-			"sha256": "8e8a8ae3dbbeff3c4e3e8fa1f0254a0df6f67150b6b7fe80fa14457b4bce89cf",
+			"sha256": "e35d52e313e905421e2e3922802b35c18e1ceffee81945bfced58c286b830118",
 			"imports": ["Inv48MinimumFullTraceStatements"]
 		},
 		"Inv48MinimumFullTraceStatements": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumFullTraceStatements.lean",
-			"sha256": "ebc9918cc8bbe4e6a80f49ed6bf1daf8cb7a322caed13e1e34940897c6651884",
+			"sha256": "0017ef3b59d267fc0e401e460a6ea652f78d311a5b6dd06aa349d02fd98a673d",
 			"imports": ["Inv48MinimumFullTraceExpressions"]
 		},
 		"Inv48MinimumGuardRuntime": {
@@ -6957,19 +6957,19 @@
 		"Inv48MinimumGuardSiteJoinFunding": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumGuardSiteJoinFunding.lean",
-			"sha256": "0ddea0b1408cad8570999d33899bba5ccea488eb5d027dd512e36f0cdfe2d995",
+			"sha256": "396bb08bdc4255590d3b9a78d54a2c2484becf9819599727dee0674e7f8377ea",
 			"imports": ["Inv48MinimumGuardSiteJoinRecovery"]
 		},
 		"Inv48MinimumGuardSiteJoinRecovery": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumGuardSiteJoinRecovery.lean",
-			"sha256": "a1062fa30166202d5f5c4f72d5a77a10496a1ea31251256be33609c14134ad56",
+			"sha256": "2be55e89eb585a21c2e2193e7c97221962d1708816d3af0b9d037b28b31c8781",
 			"imports": ["Inv48MinimumGuardSiteJoinSource", "Inv48ObservedMinimumGuardInterface", "Inv48FundingMinimumObservedFunding"]
 		},
 		"Inv48MinimumGuardSiteJoinSource": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumGuardSiteJoinSource.lean",
-			"sha256": "2bfc476f41673c1b368ce8dc0eedefad485746c40b986840725d6c4c52fe0a2e",
+			"sha256": "f92183f77fb4b2ec727a4e0b9250327d72942263b36e57fdd52e0c8311f64770",
 			"imports": ["Inv48FundingMinimumObservedBody"]
 		},
 		"Inv48MinimumGuardSiteJoinStage": {
@@ -6981,19 +6981,19 @@
 		"Inv48MinimumOperandTransportCollateral": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumOperandTransportCollateral.lean",
-			"sha256": "b10c25c0966ecdfa09695e0f42a11a7a03213d4655bfbd9fd2570af3ac6bc314",
+			"sha256": "23fde51bf4d88bf4f7719d093867f24c97f4b319ae23c4148af16b73b09cdd30",
 			"imports": ["Inv48MinimumOperandTransportCuts"]
 		},
 		"Inv48MinimumOperandTransportCuts": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumOperandTransportCuts.lean",
-			"sha256": "aae2f4bd491ecb1591036920351bb1e4b3eae7814bb92e3f559d096d3dc90c78",
+			"sha256": "b426281c59265292ce3f1b794df6129955d525be2aa577be3911175aa4d3ae21",
 			"imports": ["Inv48MinimumSuffixPathObservation"]
 		},
 		"Inv48MinimumOperandTransportFinish": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumOperandTransportFinish.lean",
-			"sha256": "ffc975420af9f172763690277c54202dfbf0337fe181c00e0a4028363499ea91",
+			"sha256": "351ac08110971a8f754f122d1814aefb03e2c2adc739e61f57f6d7a129bfa00a",
 			"imports": ["Inv48MinimumOperandTransportState"]
 		},
 		"Inv48MinimumOperandTransportJoined": {
@@ -7005,49 +7005,49 @@
 		"Inv48MinimumOperandTransportPrice": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumOperandTransportPrice.lean",
-			"sha256": "e0132fe68cd108fba48b39ff8c113aca808dec878929c14547a01bc1681376a3",
+			"sha256": "bc80114f38fd6806d6ef32103d6e384b8ed8a3ce180b87711928810fbc500ef1",
 			"imports": ["Inv48MinimumOperandTransportFinish", "Inv48SimpleWrapperArgsDecode"]
 		},
 		"Inv48MinimumOperandTransportPublic": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumOperandTransportPublic.lean",
-			"sha256": "de4be766836d815f80f69f16e64850c29da9c4b17ef729e931d811229f3d8c1a",
+			"sha256": "ec8b77fe5c1c06f16288caf7f947bc45850553fa14c5fdc8036b48210d415ae8",
 			"imports": ["Inv48MinimumOperandTransportPrice"]
 		},
 		"Inv48MinimumOperandTransportState": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumOperandTransportState.lean",
-			"sha256": "acae685ce4679bd0ab041290fc6081d66e558233d2286d9a46d059d96f8b430e",
+			"sha256": "71e83e61760088d28e118d705831085631e2b10e230ba83c68842fbee180a7af",
 			"imports": ["Inv48MinimumOperandTransportJoined", "Inv48PositiveRunCore", "Inv48MinimumGuardRuntime"]
 		},
 		"Inv48MinimumRepOperandCuts": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumRepOperandCuts.lean",
-			"sha256": "50a66087fc5fefd1e197d135c9c0076cdba8edf7e75c94574afec9786ddfd261",
+			"sha256": "89d8063ac4a5302a2c4084565534168cfe5d962b191515c5bf2b3685d399993f",
 			"imports": ["Inv48MinimumOperandTransportPublic", "Inv48EscrowEntryCompose"]
 		},
 		"Inv48MinimumRepOperandFinish": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumRepOperandFinish.lean",
-			"sha256": "aa9b4f1f437891f1b331f7111b55c17edb8af5eedfe24eacab9968e1608ee15e",
+			"sha256": "28a45496ce204f8c4ee111881155761e475aca9f83c0ffbee69135103ba1570f",
 			"imports": ["Inv48MinimumRepOperandJoined"]
 		},
 		"Inv48MinimumRepOperandJoined": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumRepOperandJoined.lean",
-			"sha256": "d99488b1a7c48e8cb74408ad2b1deca10e44ef898c414b649eb961dbe062b430",
+			"sha256": "e046059e5617cdc50f319680ec52de51851d2dab1dc957a9b2cec9becbc9e70d",
 			"imports": ["Inv48MinimumRepOperandCuts"]
 		},
 		"Inv48MinimumRepOperandPublic": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumRepOperandPublic.lean",
-			"sha256": "43a1e4460e21112e4da86b2b238b87b62cd0b507405fb03ccdfbbf3563bc9808",
+			"sha256": "3ea1fa3504eb5a1403866852af9832fe6f595fb9a58b36b1dc3394808ac73fb8",
 			"imports": ["Inv48MinimumRepOperandRounded"]
 		},
 		"Inv48MinimumRepOperandRounded": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumRepOperandRounded.lean",
-			"sha256": "0b8c5e5b7632ab935bc92e0497a526ab092ef317662338bdd45077b8f2e57174",
+			"sha256": "b63e785a570a24d2f6375041b35b3da7810392ca05fbcd29fa61dcac1bebea82",
 			"imports": ["Inv48MinimumRepOperandFinish"]
 		},
 		"Inv48MinimumSuccessInvertCalls": {
@@ -7071,13 +7071,13 @@
 		"Inv48MinimumSuccessInvertPublic": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumSuccessInvertPublic.lean",
-			"sha256": "9868ace9ee15acbfdea103b2efb600a939d88a45332e3b7923c716285efe22a0",
+			"sha256": "aa5a470f1fd3db4863bd022acae429dd442e758a3ac2e9cfb403ccc6b20b22b3",
 			"imports": ["Inv48MinimumSuccessInvertCalls", "Inv48MinimumSuccessInvertGuard"]
 		},
 		"Inv48MinimumSuccessInvertSites": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumSuccessInvertSites.lean",
-			"sha256": "be531a70579031644f2b238bc801d3dd19e380276dfcef2d7b8a85919dcaf0c4",
+			"sha256": "4fae6f3dec89cac2a7fa7ee355d7396b604d0dd3aa9342d7524270300b6be07d",
 			"imports": ["Inv48MinimumSuccessInvertCore"]
 		},
 		"Inv48MinimumSuccessWordsArithmetic": {
@@ -7089,7 +7089,7 @@
 		"Inv48MinimumSuccessWordsCollateral": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumSuccessWordsCollateral.lean",
-			"sha256": "2364837c25ad40354d1e44b4119b9ba89777006d5cd107f88b4e69b71e01b3ef",
+			"sha256": "69e12e4281e17542bfc7c95cb1f97f78c9568560116c0885d1453abd93b1fbea",
 			"imports": ["Inv48MinimumSuccessWordsArithmetic", "Inv48MinimaTail"]
 		},
 		"Inv48MinimumSuccessWordsCore": {
@@ -7101,7 +7101,7 @@
 		"Inv48MinimumSuccessWordsOracle": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumSuccessWordsOracle.lean",
-			"sha256": "a7e9a829967933270bb23aa812fe245dca159b90c7d8c4e25af7842806c2acd8",
+			"sha256": "b9ccf77bcbd560bfc3ed1748523666833c2e468ebefa5dfcedead42da688a610",
 			"imports": ["Inv48MinimumSuccessWordsCore"]
 		},
 		"Inv48MinimumSuccessWordsPublic": {
@@ -7113,37 +7113,37 @@
 		"Inv48MinimumSuccessWordsTails": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumSuccessWordsTails.lean",
-			"sha256": "86368117fd3b68b711abfc3653847333a2032caa10903004ddaa91cc8cdcc883",
+			"sha256": "b14ddce0fdec09dcfb174dfd5479d93120ad1791bca94b2fdd57e90cefd0d00f",
 			"imports": ["Inv48MinimumSuccessWordsCollateral", "Inv48GeneratedGetterTails"]
 		},
 		"Inv48MinimumSuffixPathCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumSuffixPathCore.lean",
-			"sha256": "6ce1ad9a9d7574b0f7ad65cb8137bd46037471bde90c8335407ef6cca9d95684",
+			"sha256": "de93c58fa691bf23050f14034b6adbe36029d9032c44d2dbf6532e10829b5176",
 			"imports": ["Inv48RawMinimumResultHelpers", "Inv48QuoteContinuationIdentityExecution"]
 		},
 		"Inv48MinimumSuffixPathObservation": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumSuffixPathObservation.lean",
-			"sha256": "313d843ab33e3d99a1f5d8be51cf2882a918bbda7f52f1817cbaa81ef54ad497",
+			"sha256": "48691722554d5f7c1f0dae00f7af3e5f7bfd7456cfb084dd9060c6f85bc98975",
 			"imports": ["Inv48MinimumSuffixPathRounded"]
 		},
 		"Inv48MinimumSuffixPathRounded": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumSuffixPathRounded.lean",
-			"sha256": "b0ddc19fb2cb504998039da869ff68075efd386e9185726475d102da2b5b4ca7",
+			"sha256": "52b03b80bedc08f5f2a14d0e70816bdc8e09f7346c087da23038352b5d004d85",
 			"imports": ["Inv48MinimumSuffixPathCore"]
 		},
 		"Inv48Model": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48Model.lean",
-			"sha256": "cfbfab7fa6a7eff47da0c9af0aceb303a4468a457bb5b237b29e974aaea87a18",
+			"sha256": "6b49a34ea2ea82446bf14d468229acb805cb2ce42d86393a823d10f4d6758a8c",
 			"imports": ["Inv48Generated", "Inv32Library"]
 		},
 		"Inv48NestedResponderCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48NestedResponderCore.lean",
-			"sha256": "7abc791b880a0a615cf7b060054308444f8bd0a2295a38b9461071a08c35e9ee",
+			"sha256": "907d2554a2619b5ce93e6319edde0599edd54e183125322b430092594c63172e",
 			"imports": ["Inv48EscrowEntryRequest"]
 		},
 		"Inv48NestedResponderGenerated": {
@@ -7155,7 +7155,7 @@
 		"Inv48ObservedEscrowJoinCapture": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ObservedEscrowJoinCapture.lean",
-			"sha256": "9a349dbb5a5a6fd0c264a194382cbe2458b54f3d9c9230c2c75e459b8308f495",
+			"sha256": "c63e0b5ea8b62800e7930e54607260fd9a7180d8d9dd521d6b7e608fc3bb6a9f",
 			"imports": ["Inv48ObservedEscrowJoinCore"]
 		},
 		"Inv48ObservedEscrowJoinCore": {
@@ -7167,13 +7167,13 @@
 		"Inv48ObservedEscrowResponderCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ObservedEscrowResponderCore.lean",
-			"sha256": "bd1d3dd7fc2f6e711c7c5e9060d6085904e37b71563fa4d5668a4617e8ebe5c9",
+			"sha256": "c7cdd4a74b9f102899f71399da34c8b9e080c406ae8002306080805a49018c4c",
 			"imports": ["Inv48NestedResponderCore", "Inv48RequestQuoteEval", "Inv48ChildExtractionTransfer", "Inv48EscrowDecodeCanonical"]
 		},
 		"Inv48ObservedFundedCellCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ObservedFundedCellCore.lean",
-			"sha256": "bbf8e729fc62194cb2d95ba9e3ba4a6ff20c1ca02e619acaecca5e52c1497a1c",
+			"sha256": "d9e82e1ca8036f3de4477b7cdbf742ca20affd1f2412e097df70b33be385b221",
 			"imports": ["Inv48ObservedMinimumHeapCut", "Inv48ObservedSuffixBoundsCut"]
 		},
 		"Inv48ObservedFundingSuffixCalldata": {
@@ -7203,7 +7203,7 @@
 		"Inv48ObservedMinimumGuardCall": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ObservedMinimumGuardCall.lean",
-			"sha256": "3064961de83f29b502fa3df263c669348dc86bd2e077f23a6f3ddcd456fb0cc2",
+			"sha256": "5c1731011297131546c27b8303dd321be5b48f4832c6e6afc05f504640bc3207",
 			"imports": ["Inv48FundingMinimumObservedFunding", "Inv48QuoteMinimumObservedSyntax"]
 		},
 		"Inv48ObservedMinimumGuardInterface": {
@@ -7215,13 +7215,13 @@
 		"Inv48ObservedMinimumGuardPrefix": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ObservedMinimumGuardPrefix.lean",
-			"sha256": "194f26cd4966d7bad52dad0601f6581f17454f619736d9289d66e7df7c7cea4c",
+			"sha256": "068cc6cac71dc3b3861c28ad7ac80e2ff2677729d1c703989ffe3c094b2f21d2",
 			"imports": ["Inv48ObservedMinimumGuardCall"]
 		},
 		"Inv48ObservedMinimumGuardQuote": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ObservedMinimumGuardQuote.lean",
-			"sha256": "90bee5106e4fae3dc08652ae87bb7073f54d04395f980024cc9bcd26d7330e70",
+			"sha256": "688bb4655f81afcf757cbfb9a4752bf198ef4037b0dea40f8b657ca9a1dfd407",
 			"imports": ["Inv48ObservedMinimumGuardPrefix", "Inv48QuoteMinimumObservedGuard"]
 		},
 		"Inv48ObservedMinimumGuardStage": {
@@ -7239,13 +7239,13 @@
 		"Inv48ObservedMinimumHeapBody": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ObservedMinimumHeapBody.lean",
-			"sha256": "ff0b52e962ec5f240e5a6d2ff1db4d98f90833adc4a41ebb71822e48aff3c51a",
+			"sha256": "1204c30302923913f2985897eebe3db9bad96c4ae7e651d45fc5a3e3dff2104c",
 			"imports": ["Inv48ObservedMinimumHeapTail"]
 		},
 		"Inv48ObservedMinimumHeapClones": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ObservedMinimumHeapClones.lean",
-			"sha256": "5ac9a41c3d8ada049ec2d85b0128cb448f0622482ff1d8ae7b28f7b9a767b1d4",
+			"sha256": "9f1f412363754aa1724bac0dbd3c54ba012b11f65cf860706d6b7123e7a1d30c",
 			"imports": ["Inv48ObservedMinimumHeapBody"]
 		},
 		"Inv48ObservedMinimumHeapCut": {
@@ -7257,7 +7257,7 @@
 		"Inv48ObservedMinimumHeapFrame": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ObservedMinimumHeapFrame.lean",
-			"sha256": "fd5da00252f83f35cc11844bd42338d05d4b9b5dadfa6eac76d12fe2c690ebec",
+			"sha256": "e0e68afc70c50c80ff676be1a1af787587d0af8c5cda9db3de43ec8bfbaaa4bb",
 			"imports": ["Inv48ObservedMinimumHeapRound"]
 		},
 		"Inv48ObservedMinimumHeapFunding": {
@@ -7275,25 +7275,25 @@
 		"Inv48ObservedMinimumHeapRead": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ObservedMinimumHeapRead.lean",
-			"sha256": "6952781da04c1d327dade5acc01a81566a64a85129496d091dae1e590115ee1a",
+			"sha256": "55106ac24ca995a0165f3565cdfec0fc8f8e47992d20fb9def2c948d7e31e4a0",
 			"imports": ["Inv48ObservedFundingSuffixWrites", "Inv48QuoteEntryTailCore"]
 		},
 		"Inv48ObservedMinimumHeapRecovery": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ObservedMinimumHeapRecovery.lean",
-			"sha256": "ac13b280d60aa6876b5f08a3fa6db66da81cd003046c1126cecdfe9a32e0ce0a",
+			"sha256": "f7796b50c9c0da48f7d45f35695ff133c4af5fba1d0bbc9061bec8e22c9a93f2",
 			"imports": ["Inv48ObservedMinimumHeapRead", "Inv48MinimumOperandTransportCollateral"]
 		},
 		"Inv48ObservedMinimumHeapRound": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ObservedMinimumHeapRound.lean",
-			"sha256": "5188bdabd6139e601017d44b655a43109e92aa9ecc66ae46a5d2a6863c460c40",
+			"sha256": "6a11bc118e86931a25bfd6471a6c39b7eac12771338277e2f8fbf1be2598041b",
 			"imports": ["Inv48ObservedMinimumHeapClones"]
 		},
 		"Inv48ObservedMinimumHeapTail": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ObservedMinimumHeapTail.lean",
-			"sha256": "c875b221ae47a9fb45855b144f83ef3a290a91cef0999109437771ce3586559a",
+			"sha256": "b6901bd77ff407763350a6532510453cbcd33b6d7ae4f4793074158011e6f76a",
 			"imports": ["Inv48ObservedMinimumHeapRecovery"]
 		},
 		"Inv48ObservedMinimumHeapWrites": {
@@ -7311,7 +7311,7 @@
 		"Inv48ObservedQuoteJoinCapture": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ObservedQuoteJoinCapture.lean",
-			"sha256": "afae9527acab5647e653367abe3c120326886aa4469a36f19e268daf5d080214",
+			"sha256": "311f4e6975246572b9c8c12af057e479703c4fb814206cf4c028a41d7b21a9df",
 			"imports": ["Inv48ObservedQuoteJoinSite", "Inv48QuoteTailPreserveSource"]
 		},
 		"Inv48ObservedQuoteJoinCore": {
@@ -7323,7 +7323,7 @@
 		"Inv48ObservedQuoteJoinSite": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ObservedQuoteJoinSite.lean",
-			"sha256": "412c0ecbf2e22b2f2cffc3adcc46d3969562f85ebf4b3ed938800da377421e60",
+			"sha256": "65d05918393770469c3bbe496e437189ca973c1b9fbe8da6f4993396cb5a391c",
 			"imports": ["Inv48ObservedQuoteJoinCore"]
 		},
 		"Inv48ObservedSuffixBoundsCore": {
@@ -7389,13 +7389,13 @@
 		"Inv48OperationsPublicEntryGas": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48OperationsPublicEntryGas.lean",
-			"sha256": "b7c147071334cf6ac4629eafe683845419c7b80fc5f8ff4866380374046bb5f2",
+			"sha256": "63db7a092d1a3879b56ed123ee4241db694d11b84050509672ab62f12ab74cf8",
 			"imports": ["Inv48OperationsPublicEntryGasSource"]
 		},
 		"Inv48OperationsPublicEntryGasSource": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48OperationsPublicEntryGasSource.lean",
-			"sha256": "fde2d99d8d3cf9e93febc6ad7f0003238d6e20be3e26fed58efd0b35acfac8cd",
+			"sha256": "09df44e87b495a4a9cb217454b1f5aa616260b90bb0c6e93054844a5c9e280eb",
 			"imports": ["Inv48BatchLoopClosureDecode"]
 		},
 		"Inv48OperationsPublicEntryLimit": {
@@ -7407,7 +7407,7 @@
 		"Inv48OperationsPublicEntryPlan": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48OperationsPublicEntryPlan.lean",
-			"sha256": "035e336d4aef325379aca4e0d2b38de699fc81ba43bbc708e65589eb8abf8737",
+			"sha256": "0dd0259d3716377c9bb774fb57f97010f82fb1bdb0471b326f88ce754c4f1ded",
 			"imports": ["Inv48OperationsPublicEntrySource", "Inv48BatchLoopClosureDecode", "Inv48WrapperTraversalRaw"]
 		},
 		"Inv48OperationsPublicEntryRaw": {
@@ -7425,19 +7425,19 @@
 		"Inv48OperationsPublicEntrySearch": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48OperationsPublicEntrySearch.lean",
-			"sha256": "c7b97dc1f21e4a1458fcc6553fda981427142bab712de8a27e69c3f3c1c54b50",
+			"sha256": "138cf0915f3b903f0792a8a8f7e8c231f4a612c6a8f871f2ff35c8ca0551f851",
 			"imports": ["Inv48WrapperTraversalSource"]
 		},
 		"Inv48OperationsPublicEntrySource": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48OperationsPublicEntrySource.lean",
-			"sha256": "d7335f2f39fe7dd49a097aba36b090ba238b557a7642d45ee594f1a97a69a37c",
+			"sha256": "a89775970476a190744c326a3abbb0a5f70c7736c5178f6d052d1342e489e6f8",
 			"imports": ["Inv48OperationsPublicEntrySearch", "Inv48BatchLoopClosureDecode", "Inv48WrapperTraversalRaw"]
 		},
 		"Inv48OperationsRawJoinBound": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48OperationsRawJoinBound.lean",
-			"sha256": "e38fa4da20edbe740c4d1b7bae60efe2f2fc99e226ee6aa2513dfd3695c14cbd",
+			"sha256": "f6393a6515fe7d37afc3b4f790b033e6d28b1681f42516f317a6481cbcdd9d3b",
 			"imports": ["Inv48OperationsRawJoinSite"]
 		},
 		"Inv48OperationsRawJoinRaw": {
@@ -7455,31 +7455,31 @@
 		"Inv48OperationsWrapperArgsGas": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48OperationsWrapperArgsGas.lean",
-			"sha256": "ff928463fbbce37d59adeec5f6681224f5ed96dad5a98e89a7ee4c2d1d03d471",
+			"sha256": "b74a640242ab763f5fc14d12914e956abfc8687361cb578be86c7e4b55de64bc",
 			"imports": ["Inv48OperationsWrapperArgsSource", "Inv48MinimaAdd"]
 		},
 		"Inv48OperationsWrapperArgsLoop": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48OperationsWrapperArgsLoop.lean",
-			"sha256": "f46b1687e2bce9fd54c71359cb7e1bab439f868a47c005495a7449573078db44",
+			"sha256": "b782324b3e20bd625eb2a14f729d490533dd3a1f071e8034b257054a61358129",
 			"imports": ["Inv48OperationsWrapperArgsSource"]
 		},
 		"Inv48OperationsWrapperArgsSource": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48OperationsWrapperArgsSource.lean",
-			"sha256": "78e1ae03caa2f13eb9c790566e0c19f6f937ba02fe4c2ac33e3a1dea879fc996",
+			"sha256": "c65e80f14bee684716e615067285bb04b36d4e1d89cbd2cba4c85db88d0bfdb0",
 			"imports": ["Inv48SimpleWrapperArgsPublic"]
 		},
 		"Inv48OperationsWrapperArgsTail": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48OperationsWrapperArgsTail.lean",
-			"sha256": "a8c32ad4eb8180f566b459b338fb7940758e4a138c0d2a8845675ca617fa9d99",
+			"sha256": "4cca977846dd934bb2bbcd2913730370856dc57a5d7be466200c621af4fe8859",
 			"imports": ["Inv48OperationsWrapperArgsGas"]
 		},
 		"Inv48PositiveABI": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PositiveABI.lean",
-			"sha256": "f814f62b5a0d5cf032366b7806108d0633915877c101d0f4828a6ca50cc62d6e",
+			"sha256": "c2d541673a5542ed2481e5e816bd359f4eb1778cbac24579ddac1b1ee2a329dd",
 			"imports": ["Inv48PublicShape"]
 		},
 		"Inv48PositiveABIConstants": {
@@ -7491,7 +7491,7 @@
 		"Inv48PositiveArithmetic": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PositiveArithmetic.lean",
-			"sha256": "acdc1a1e9a31df89d983aed8fd7accee3173343d33918bb3d15135132104e964",
+			"sha256": "3f301f822d19a7d9bd3946f2643e2806e7750dde76ca194f1b75615c8432f5e7",
 			"imports": ["Inv48Minimum", "Inv32Division"]
 		},
 		"Inv48PositiveHoist": {
@@ -7503,19 +7503,19 @@
 		"Inv48PositiveMax": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PositiveMax.lean",
-			"sha256": "95ee2cec8f741b1cd0ee0d420f4af38f6ae99b82e7a0e24f8bc6c89780c2842e",
+			"sha256": "e88a33a2a1501a488162a7aba4e6269560e05c0e3451160e5cfbb22f98fe13cc",
 			"imports": ["Inv48PositiveMaxCore", "Inv48PositiveMaxShape", "Inv48PositiveTernary"]
 		},
 		"Inv48PositiveMaxCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PositiveMaxCore.lean",
-			"sha256": "22b3205258ee783b1646f6b122d38a24c887243049674710ae9923a73aadfa82",
+			"sha256": "44e288d276f7e01e754a8f563b2f12c2b29c7bf27edd18a083bca56d53fa0e2a",
 			"imports": ["Inv48PositiveTernaryCore", "Inv48PositiveOuter", "Inv32QuoteExpr"]
 		},
 		"Inv48PositiveMaxShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PositiveMaxShape.lean",
-			"sha256": "f61c9c2e2f9650ca086c32b8bcad669be7e13f8c127baf9803c458fd1b33841e",
+			"sha256": "9caba162d48d8d77278874c5fb30946c7a72225c0655e9e456d4ca4a69d4720c",
 			"imports": ["Inv48Model", "Inv32Shapes", "Inv32ExactTernary"]
 		},
 		"Inv48PositiveOneArg": {
@@ -7527,13 +7527,13 @@
 		"Inv48PositiveOuter": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PositiveOuter.lean",
-			"sha256": "ea7b2ae25deb770e732b740cfe51c0253189189d8b41160d5c3ad5b469a84d64",
+			"sha256": "9ff879c2c890919a2919db91dcd2cd68392631a4495cdae26e0110eed2b7ee33",
 			"imports": ["Inv48PositiveSteps", "Inv48PositiveArithmetic", "Inv48PublicShape"]
 		},
 		"Inv48PositivePublicCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PositivePublicCore.lean",
-			"sha256": "4618f4cd37e44b189c4bcf06b7582275bc318c0529c07d7aa57d6bc2a68422e3",
+			"sha256": "1d47ceab2bbf48b42dc41a06054c38528c0fd4a18aa8c0e3895e165e31bdae28",
 			"imports": ["Inv48PositiveSyntax"]
 		},
 		"Inv48PositiveRoundCore": {
@@ -7557,25 +7557,25 @@
 		"Inv48PositiveSelector": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PositiveSelector.lean",
-			"sha256": "1193e933b0122939731ed9cd3d1808bd6e41ef4a7838004c1ad8cdb58e2d0329",
+			"sha256": "20e1ab2aaeacfaa4624445b2b27c63d2ff0786a18ae50e44816938e304da5b80",
 			"imports": ["Inv48PositiveABI"]
 		},
 		"Inv48PositiveSteps": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PositiveSteps.lean",
-			"sha256": "f9c1dd11955eba4c0f880ffed99bb4ef3a1b690134ac00562dcdeaafe91ca92a",
+			"sha256": "f383d816ee9e60a8dc278bbeabbf6666388aaaf87135fd911e30acb836b0fe26",
 			"imports": ["Inv32TernaryCall", "Inv48PositiveHoist"]
 		},
 		"Inv48PositiveSyntax": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PositiveSyntax.lean",
-			"sha256": "f55922495970c664ec1399492613cd2ad26abb1fc8fc709d4112cf6004d8cf4a",
+			"sha256": "5556021a7428f5302411a6f861d910d0a882a102dd06e2b29c6e2cf358e8fc85",
 			"imports": ["Inv48LiquidationGetterSuccess", "Inv48PositiveOuter"]
 		},
 		"Inv48PositiveTernary": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PositiveTernary.lean",
-			"sha256": "bf4b62a7732dde89409c495df7077b11bcc37945e29cf05ea8d237230c700e15",
+			"sha256": "e1e0cfa497d23392edceb5e5a1a0dce8697d5ec4f9a79478e82104e8d2ec7dea",
 			"imports": ["Inv48PositiveTernaryCore", "Inv48PositiveTernaryLink", "Inv48FeedMathLinks"]
 		},
 		"Inv48PositiveTernaryCore": {
@@ -7587,7 +7587,7 @@
 		"Inv48PositiveTernaryFormula": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PositiveTernaryFormula.lean",
-			"sha256": "5f39193bd333f88b91ac4f1f445a82e0a05124350faa372fd0b90e5c4d25ca8e",
+			"sha256": "8fcb422982d18900b58f3ae3a813c1ac5d2be997e30d03976c99bff97a58d15d",
 			"imports": ["Inv32TernaryCall"]
 		},
 		"Inv48PositiveTernaryLink": {
@@ -7611,13 +7611,13 @@
 		"Inv48PostLoopJoinCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PostLoopJoinCore.lean",
-			"sha256": "cc38dc224a1539d8154429486a3dd1307b9b640ce63ab58a7f2991cb5b9457ed",
+			"sha256": "333596025664fc271bbcb0c701af881265231319f77893bca4c1968517a8c30b",
 			"imports": ["Inv48PostLoopJoinSource"]
 		},
 		"Inv48PostLoopJoinEntry": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PostLoopJoinEntry.lean",
-			"sha256": "13a53f2afa65fce48b29c87e973d7d4225fe811b5f39f8f7dc97b592816de9c4",
+			"sha256": "2dffb190624d1cdeb0a5ed6966c043c68ddf1fbf674cea5fe2873f96cc28d0b1",
 			"imports": ["Inv48PostLoopJoinCore"]
 		},
 		"Inv48PostLoopJoinProof": {
@@ -7629,7 +7629,7 @@
 		"Inv48PostLoopJoinRecovery": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PostLoopJoinRecovery.lean",
-			"sha256": "26215c6f7dd2af3792969a66d2558a30a4ff8ff1ded060c8b23089309cf3c7d9",
+			"sha256": "5be566f130120a1f3b60c8054401cb0392152b3444f2e5e8fb662eae70df03ad",
 			"imports": ["Inv48PostLoopJoinContinuation"]
 		},
 		"Inv48PostLoopJoinShape": {
@@ -7641,13 +7641,13 @@
 		"Inv48PostLoopJoinSite": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PostLoopJoinSite.lean",
-			"sha256": "717c377d5b3ef6596499db9f7a3b270d934f27826acfd19932d6859f488e556c",
+			"sha256": "f707cb1c8d40dd4bb20af01473f9239f75f50cedec45de921e22971e172ab9de",
 			"imports": ["Inv48PostLoopJoinShape"]
 		},
 		"Inv48PostLoopJoinSource": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PostLoopJoinSource.lean",
-			"sha256": "dda7aefa61cb3258872a5c04dcb6a90718e6a87999b7c338907a32d243abf480",
+			"sha256": "cc4a96ab26a49efe538814cf22d733e70b768e94a70cd1e7ce953cf07875eb63",
 			"imports": ["Inv48OperationsPublicEntryBudget", "Inv48OperationsPublicEntryRaw", "Inv48OperationsWrapperArgsTail"]
 		},
 		"Inv48PostLoopJoinTransport": {
@@ -7659,13 +7659,13 @@
 		"Inv48PreLoopJoinCertificate": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PreLoopJoinCertificate.lean",
-			"sha256": "840a22a846e2b2bf8a4b5ebaf534a3157b3060f9159bedf65ca5abd4ea7d536d",
+			"sha256": "6c7bd232ca85f048750dd38225a1d122c6661ceef1d07932b17009f5a705753f",
 			"imports": ["Inv48OperationsPublicEntryRaw"]
 		},
 		"Inv48PreLoopJoinDecode": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PreLoopJoinDecode.lean",
-			"sha256": "bdd2cc60265eb050a689ff296bc4bbd96c59628e5ce8bdae88b3a82d84a8864f",
+			"sha256": "325bbd38d4ffe4cf1b7cf86b41989b4ba4be2691e629b0621f443936e60817bf",
 			"imports": ["Inv48PreLoopJoinCertificate"]
 		},
 		"Inv48PreLoopJoinPrefix": {
@@ -7683,7 +7683,7 @@
 		"Inv48PreLoopJoinRead": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PreLoopJoinRead.lean",
-			"sha256": "8e21dad3e1270a25a8f8151235771106ffcaa259941e9a0deb8db4cec9f0c234",
+			"sha256": "c9568b6944d18d9e3538531438ef78e0e12c3cff5d19bbf4251a206bf68d90e4",
 			"imports": ["Inv48PreLoopJoinDecode", "Inv48BatchInputLoopScope", "Inv48GuardArgsFrameReadOnly"]
 		},
 		"Inv48PreLoopJoinSource": {
@@ -7701,7 +7701,7 @@
 		"Inv48PreLoopJoinTrack": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PreLoopJoinTrack.lean",
-			"sha256": "19fda33db56819bf656fa46be3bc3b3b7d4f73ef3d9fbfa0a6c3e2dd59112711",
+			"sha256": "c2ecbfcf7d7e905b934096b869f2e7e5b83709e7fea038477f0dcea637617691",
 			"imports": ["Inv48PreLoopJoinPrefix"]
 		},
 		"Inv48PublicInvariantBoundaryCore": {
@@ -7737,7 +7737,7 @@
 		"Inv48PublicShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PublicShape.lean",
-			"sha256": "b4270f2132731144bb05381b31243d856c41693f6c56c93c46d3a5888e37f181",
+			"sha256": "0aa327a15a243baccaa948159db1ff61557fc0474dc581224f22bd819a3b35b4",
 			"imports": ["Inv48Model", "Inv32Shapes"]
 		},
 		"Inv48PublicTokenBoundaryCore": {
@@ -7749,13 +7749,13 @@
 		"Inv48PublicTokenDeltaPublic": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PublicTokenDeltaPublic.lean",
-			"sha256": "07002365f5fbd059e8c84cc4e6fa02cb204a0b1eb10b114371c5853bcdb9d4b1",
+			"sha256": "ff4d58b07446b45dd0d281d52787df766c4c03ae9e6f53a30a3d98084ab87a88",
 			"imports": ["Inv48PublicTokenBoundaryCore", "Inv48SingleTransferClosedCore"]
 		},
 		"Inv48QuoteBound": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteBound.lean",
-			"sha256": "9817f28b52d603cb5e91385588cee5819759a1244490b0e822abd26034828625",
+			"sha256": "9af7b8aacad5e50125b532f97952640e73887b1dc0a2ea8b37fdaa74b1afd783",
 			"imports": ["Inv48RoundedTableCheck", "Inv48QuoteExecCore"]
 		},
 		"Inv48QuoteContinuationIdentityBlock": {
@@ -7797,25 +7797,25 @@
 		"Inv48QuoteContinuationIdentityShared": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteContinuationIdentityShared.lean",
-			"sha256": "029e72c0f676680f242bffdb2450a568f3afe74b3c06393f1c491c74302b3000",
+			"sha256": "68a1275d272bfdaff2ae3be483cd86d4c9553d51c9dbc91000822c3e36f63d6a",
 			"imports": ["Inv48QuoteContinuationIdentityBlock"]
 		},
 		"Inv48QuoteEntryTailCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteEntryTailCore.lean",
-			"sha256": "74758f37f78cda7186328c79e42897c9c04d57adb7dc7d3a97e2e109d6fe7d9c",
+			"sha256": "98d28008a623fc94152495a7f5c729c6832aaded9060111dc85ac40dbf26a013",
 			"imports": ["Inv48QuoteFundingFieldsFunding", "Inv48WholeQuoteFundingStage", "Inv48FundingMathTailScopes", "Inv48CloneGettersWrappers"]
 		},
 		"Inv48QuoteExecCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteExecCore.lean",
-			"sha256": "59250a5bd587e5c61b0828387c6c47418eeac104b2d63c66beac9c7eeff946b1",
+			"sha256": "a847feef3a4477cf968ac36aaf441735fabc6ad649758481c280fe392fa6f123",
 			"imports": ["Inv48QuoteExecMath", "Inv32Hoist", "Inv48Dataflow"]
 		},
 		"Inv48QuoteExecMath": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteExecMath.lean",
-			"sha256": "600fd571ae73870fe1e88d3baae342826e8bcee4ee79a1d5f6f36885c5a09729",
+			"sha256": "9bf6a20c3753370655c87cfc5261192bb66cedb7edac9edb37b1e0a1f9e09e47",
 			"imports": ["Inv48Model", "RoundedMulDiv"]
 		},
 		"Inv48QuoteFeeBoundsArithmetic": {
@@ -7839,7 +7839,7 @@
 		"Inv48QuoteFieldsBound": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteFieldsBound.lean",
-			"sha256": "0763a547513b29c74381ffba36d293c94d1ad183bb86517ae54c396e45a37573",
+			"sha256": "c069948111a409415118536170ad5ff23ce63c63af2a0e8b24df86e53af6db90",
 			"imports": ["Inv48QuoteBound", "Inv48QuoteMemoryFunding"]
 		},
 		"Inv48QuoteFundingFieldsCapture": {
@@ -7863,7 +7863,7 @@
 		"Inv48QuoteFundingFieldsNormal": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteFundingFieldsNormal.lean",
-			"sha256": "8efad36d5c8329f14fc23b6ef25679e7b4cacee0b66569ddc0e150c288cdbfcc",
+			"sha256": "e047f081e753220191a7e63c53a5ca22735cbc54e809faa789b63dcf2a7aa80d",
 			"imports": ["Inv48FundingContinuationCapture", "Inv48FundingFallthroughTraversal", "Inv48WholeQuoteShape"]
 		},
 		"Inv48QuoteFundingFieldsReturn": {
@@ -7881,7 +7881,7 @@
 		"Inv48QuoteMemoryArgs": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteMemoryArgs.lean",
-			"sha256": "5b15dded84e82e7a53fb68e426aec81e4625dfd2cc1613489ba7a49fdf841566",
+			"sha256": "889a7013a21216a87a3873c133119bf3c1b055ebaa8569389ccf9f52b916f593",
 			"imports": ["Inv48QuoteMemoryCeil"]
 		},
 		"Inv48QuoteMemoryCeil": {
@@ -7893,13 +7893,13 @@
 		"Inv48QuoteMemoryCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteMemoryCore.lean",
-			"sha256": "344a866dbc1221cdae022fb0b95dfcabd471ee494da1eb04832a7c079e459916",
+			"sha256": "3a51fc26a49fa1ac7bbc7c2018148ae92ab883139902ae72378a2db5fb0cecfb",
 			"imports": ["Inv48QuoteExecCore", "Inv08MemoryMember"]
 		},
 		"Inv48QuoteMemoryExposure": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteMemoryExposure.lean",
-			"sha256": "92e028ea23216b34360457f8202cb3f25a39591319f288ae6450afe572eb162e",
+			"sha256": "a75588c78b1fcace7b7916616b335ecdcf05553ae177441a2362e69889a3e744",
 			"imports": ["Inv48QuoteMemoryGuards"]
 		},
 		"Inv48QuoteMemoryFloor": {
@@ -7911,19 +7911,19 @@
 		"Inv48QuoteMemoryFunding": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteMemoryFunding.lean",
-			"sha256": "93176f8ec2a9d9b6accb6feb22d15cd7d2597a5eeb539517ca79fbb926d17fce",
+			"sha256": "f7dd64e998216d989a5c79a075262098cefc99a1eaa00ec2bbf850e59a696144",
 			"imports": ["Inv48QuoteMemoryArgs"]
 		},
 		"Inv48QuoteMemoryGuards": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteMemoryGuards.lean",
-			"sha256": "23fc38e8b2500314e91299f6ccc7f6956c69225dfc11c5211337929ff7c65900",
+			"sha256": "aa13c17cea6fe1d8fddd2f3f7c1f0e5e46e295e03ad536040a5232b8d06b976d",
 			"imports": ["Inv48QuoteMemoryOps"]
 		},
 		"Inv48QuoteMemoryHalt": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteMemoryHalt.lean",
-			"sha256": "aedeb3ee740ea36b690436882438599ab6bb6da4164b2db3269a288c1da5be90",
+			"sha256": "40a5a0a5ced20ba7e1d0623bc24a0cf8203a6af926ff8189f4400fd537aecc12",
 			"imports": ["Inv48QuoteMemoryGuards"]
 		},
 		"Inv48QuoteMemoryOps": {
@@ -7935,7 +7935,7 @@
 		"Inv48QuoteMemoryShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteMemoryShape.lean",
-			"sha256": "9c0ac6a989072ade0523d9f6517a293ffd0f500486d63e7a04b81b659a844bdd",
+			"sha256": "a34c862ddbf28d941adfc6c98a65496f553f6c0545b912f1a449d9ff2edf6f56",
 			"imports": ["Inv48QuoteMemoryFunding", "Inv32Shapes"]
 		},
 		"Inv48QuoteMinimumEventsCollateral": {
@@ -7947,43 +7947,43 @@
 		"Inv48QuoteMinimumEventsCollateralPure": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteMinimumEventsCollateralPure.lean",
-			"sha256": "fffcf313a73c711bee9b4e785aaa02d8c771bf268b580427beba191e9aa10791",
+			"sha256": "180de8631486fcfa923aaf90bf413fa6b145cbc1df1c08a1bd3508aa2ac0dbf3",
 			"imports": ["Inv48QuoteMinimumEventsCollateralRead"]
 		},
 		"Inv48QuoteMinimumEventsCollateralRead": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteMinimumEventsCollateralRead.lean",
-			"sha256": "fa091a8cf3bf5b1a1b4c2dbdb75632c02b9d1360bcd493fcf5d7c373f3d1f748",
+			"sha256": "d034ae1254f31c62ee58c46daf697771361261c1e3158f3ccfcfc7b2868513d0",
 			"imports": ["Inv48QuoteMinimumEventsRep"]
 		},
 		"Inv48QuoteMinimumEventsEntry": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteMinimumEventsEntry.lean",
-			"sha256": "3ad64496275974f1901e2d4799ddea465ce6642dc458ecf2ace027eeea3da731",
+			"sha256": "1de3994276263600bde2ac56de299fd931873b93079b9a98fda3cd2cd8d1b09d",
 			"imports": ["Inv48QuoteMinimumObservedSyntax", "Inv48QuoteMinimumEventsCollateral"]
 		},
 		"Inv48QuoteMinimumEventsQuote": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteMinimumEventsQuote.lean",
-			"sha256": "1fe4de8738e82b3868cbd6a9d9c8e665f0adaba6a36c5da30991fb5af0e01642",
+			"sha256": "542a8924ab90c9cb2502b93183e02421c7d0b166a46398afa3581615ebc17779",
 			"imports": ["Inv48QuoteMinimumEventsRetained"]
 		},
 		"Inv48QuoteMinimumEventsRep": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteMinimumEventsRep.lean",
-			"sha256": "bcd852720262aa43cfc3b974c49784744c9d940140fae88c43236d09a3e04d5d",
+			"sha256": "c2f5912284a089994a84931511ca57c71448cd93eb9b7ff681c8f7c13c773077",
 			"imports": ["Inv48QuoteMinimumEventsRepRead"]
 		},
 		"Inv48QuoteMinimumEventsRepRead": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteMinimumEventsRepRead.lean",
-			"sha256": "9ce6e500b239aa215906753edd3481844561e6b19b13863c79d147036af2c759",
+			"sha256": "b92153da2fd8633feeb20a920bc6e9e5fc8ab9cc133c3505b09eac4ece102d90",
 			"imports": ["Inv48RepReturnedMinimumPublic", "Inv48QuoteSegmentEventsMinimum"]
 		},
 		"Inv48QuoteMinimumEventsRestricted": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteMinimumEventsRestricted.lean",
-			"sha256": "2a3bae8f0c02c4eb45c2455bc51464c296cfe56962470af6351ee28943f5c2a6",
+			"sha256": "1465e374062998a6b234a868ff41c071731100ee8b6385b7c31f989660320543",
 			"imports": ["Inv48QuoteMinimumEventsQuote"]
 		},
 		"Inv48QuoteMinimumEventsRetained": {
@@ -8007,13 +8007,13 @@
 		"Inv48QuoteMinimumObservedSyntax": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteMinimumObservedSyntax.lean",
-			"sha256": "599880691e23dd5dc0b20bd994c5df69d3ed3bc6f1b6aa3f6fea8965973f80b1",
+			"sha256": "aada40c8023dad47b49e9a0d9c150aac25451ece9facec827a9a5e406d6432ff",
 			"imports": ["Inv48PositiveSyntax", "Inv48MinimaTableCheck", "Inv48QuoteMinimumJoinDataflow"]
 		},
 		"Inv48QuoteOperandReadsCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteOperandReadsCore.lean",
-			"sha256": "99b57cb1791acb4a9369cce612e3254c077fbc43c2c796df522eafe00c56503b",
+			"sha256": "2ab76a22e13488228a07c26963c9e0af738bb5cf73a1c650edeb8341b90a4d7d",
 			"imports": ["Inv48FundingMathTailScopes", "Inv48QuoteEntryTailCore"]
 		},
 		"Inv48QuoteOperandReadsFee": {
@@ -8031,7 +8031,7 @@
 		"Inv48QuoteQueryClassCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteQueryClassCore.lean",
-			"sha256": "d90b75fabf3ac368a30cf843e382049f17c802c171404fbe2be4c1cf1b7b6140",
+			"sha256": "4f9c479c7c4e57c3cc299d97ff2c69ed7522cd6e99bebf1b77acac3851083d03",
 			"imports": ["Inv48QuotePrefixPolicyCore"]
 		},
 		"Inv48QuoteRangeFromSuccessFailure": {
@@ -8067,7 +8067,7 @@
 		"Inv48QuoteSegmentEventsAggregatePrefix": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteSegmentEventsAggregatePrefix.lean",
-			"sha256": "1afdd401014e4f211664cc5d4dda4dc456ce841dae1caa3971e208b3298ae0b4",
+			"sha256": "e2e9ec5dffb90c631d34c793f8c24b99688e2101aede8652c0c69c3e677d2048",
 			"imports": ["Inv48QuoteSegmentEventsPrefix"]
 		},
 		"Inv48QuoteSegmentEventsMinimum": {
@@ -8085,61 +8085,61 @@
 		"Inv48QuoteSegmentEventsOracle": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteSegmentEventsOracle.lean",
-			"sha256": "45c624d543300b6ca3ea68319a346ac6b610776a5073136c9d8b37b52e4ce42f",
+			"sha256": "6244030631cca5372f1ebcfa59c3cd4d5a8710b0c6aae3816b2c4236759e4a3b",
 			"imports": ["Inv48QuoteSegmentEventsAggregatePrefix"]
 		},
 		"Inv48QuoteSegmentEventsPrefix": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteSegmentEventsPrefix.lean",
-			"sha256": "4d58ccbbd1a85008411838737116e65c9db1ea82eb89b5e0218082a65e83d6b8",
+			"sha256": "82e3b8a43fdfd2cfe053bd4fb3ba699d0c7e64995473a6eee7e982fb1d4914d8",
 			"imports": ["Inv48CollateralMinimumAggregate", "Inv48CollateralReadDecodedCore", "Inv48QuoteQueryClassCore"]
 		},
 		"Inv48QuoteSegmentEventsRestrictions": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteSegmentEventsRestrictions.lean",
-			"sha256": "30f75594e112f229f50c941ef9cef9ba45ba79a3de35dfcf655170f882b60f73",
+			"sha256": "ddcd1c371c1ea3e25753ef97c01ce8425a4524a8182de55dc6c8339d3785115f",
 			"imports": ["Inv48QuoteSegmentEventsAggregate"]
 		},
 		"Inv48QuoteTailPreserveCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteTailPreserveCore.lean",
-			"sha256": "52edd6f8a26b92deeff5e5458276699a62d9632fc38f7e267e83495ed083337e",
+			"sha256": "a3639a6f9aa5e5f416c933374b3af9e5c634f127ba3255846fd06d3a9e81b8d5",
 			"imports": ["Inv48QuoteFundingFieldsFunding", "Inv48QuoteFundingFieldsCapture", "Inv48QuoteFundingFieldsReturn"]
 		},
 		"Inv48QuoteTailPreserveSource": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteTailPreserveSource.lean",
-			"sha256": "3d9907b03ee59d44d87d43ec984d0e92dac100846dc5a589dfd5f9f0ae8bfd6b",
+			"sha256": "1d3ae775ac88159f524232cb1cdc42edcca5df5b44cc64f0ff1231ef1b489fba",
 			"imports": ["Inv48QuoteTailPreserveCore", "Inv48WholeQuoteJoin"]
 		},
 		"Inv48QuoteTransportCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteTransportCore.lean",
-			"sha256": "a2e81f693f9b89c72e4c627382d9f68393e6000adda05c11491599998a776fda",
+			"sha256": "6ca2d64d09b0054a14a375f89c945e0dce276dbd32b513f17f5414855e0bba3a",
 			"imports": ["Inv48RequestQuoteReturn", "Inv48WholeQuoteGenerated"]
 		},
 		"Inv48QuoteTransportGenerated": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteTransportGenerated.lean",
-			"sha256": "3472f9c943326d486e1c7361122815fc26e9520fe1f5122273b5520d0724728f",
+			"sha256": "21e549e56398070de2affffbfa12d8d2a49a30cf93816343d6c77be6835ad00a",
 			"imports": ["Inv48QuoteTransportSite"]
 		},
 		"Inv48QuoteTransportPending": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteTransportPending.lean",
-			"sha256": "c3abccd5bcdb9f13f38c96837efdd62bd0aa59096fe88a34e240852b381e9e07",
+			"sha256": "fc962d21d2448f4fb3cb938bd78f03b5ddad6b08489db45a8bcc6bb61b0e7a12",
 			"imports": ["Inv48QuoteTransportCore"]
 		},
 		"Inv48QuoteTransportShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteTransportShape.lean",
-			"sha256": "b142ea22ac8244c13c616c706441773a2d6c5833b85c7c60855f499f697ce2cc",
+			"sha256": "ef53fc9d9272563c580bd9fcb20976e430f04ba05ee01b3512e3f4d46f5999ac",
 			"imports": ["Inv48QuoteTransportCore", "Inv48RequestQuoteShape"]
 		},
 		"Inv48QuoteTransportSite": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteTransportSite.lean",
-			"sha256": "458814a73065bd7ce7784afa6a3965bce7d41944cea55454d647c662f2458820",
+			"sha256": "272db4f15cabe7494df9d48e5867cba1453528357dc1bc9e4297c3c728c59c56",
 			"imports": ["Inv48QuoteTransportPending", "Inv48QuoteTransportShape"]
 		},
 		"Inv48QuoteWideBoundsFloor": {
@@ -8157,7 +8157,7 @@
 		"Inv48QuoteWideBoundsLinks": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteWideBoundsLinks.lean",
-			"sha256": "4811d11d784c1ccb04c1b3ba457ad2e774f4dc29ca49677bad7d499ecdfea3a5",
+			"sha256": "af01cef17fd024071bdb28b279dc17de2ffcfe679d34784acdc40cf9fe73acea",
 			"imports": ["Inv48FeedMathCall", "Inv32FloorOverflow"]
 		},
 		"Inv48QuoteWideBoundsRounded": {
@@ -8199,7 +8199,7 @@
 		"Inv48RawMinimumResultObservation": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RawMinimumResultObservation.lean",
-			"sha256": "3773e6f683022084dfb635a2e54f0101ad52dcd54351a9311c0845acdf882384",
+			"sha256": "d94d057a9e4e0387d9ec1415e473a2cbcba2b4ada498a9f1cc064a7ee3b1e8a9",
 			"imports": ["Inv48RepReturnedMinimumPublic", "Inv48PositiveArithmetic"]
 		},
 		"Inv48RawPriceMonotoneAudit": {
@@ -8211,7 +8211,7 @@
 		"Inv48RawPriceMonotoneCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RawPriceMonotoneCore.lean",
-			"sha256": "d2adc31ccf546f2ff367a106d8c9a8597ecfa1a1e8c63583fd6bf92e06d195ff",
+			"sha256": "b78af8676473dc4d442e3acf51e78c79926cdec3e1642ded40ae8d152aca2d06",
 			"imports": ["Inv48RoundedMinimumReturnPublic"]
 		},
 		"Inv48RawPriceMonotonePublic": {
@@ -8223,37 +8223,37 @@
 		"Inv48RepMinimumCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RepMinimumCore.lean",
-			"sha256": "bbb3f8ecd17881b9a6ef2957a7107347de134ec412338aeb0d8d9b1efbf7726b",
+			"sha256": "e90f7810b7703ce69d7529ef3c2fc86675fc447332dbbc433163de39d3146245",
 			"imports": ["Inv48CloneGettersVisible", "Inv48GeneratedGetterTails", "Inv48MinimaCanonical", "Inv48MinimaInternal", "Inv48PositiveSyntax"]
 		},
 		"Inv48RepReturnedMinimumClose": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RepReturnedMinimumClose.lean",
-			"sha256": "b0af6b84bde5f8b7cdd7e80d74dc9b3aba822b2be83d9dab88e265cdb917c734",
+			"sha256": "eac8bdf9e0ac5b5886b5262e59798e309108c0f741eee0b60598734c040178da",
 			"imports": ["Inv48RepReturnedMinimumRecover"]
 		},
 		"Inv48RepReturnedMinimumCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RepReturnedMinimumCore.lean",
-			"sha256": "99046b6655b5b8306e8cb876faf29883dc6ebb1b83d66389d92217550bb14321",
+			"sha256": "d6b4a4d2b7ddb20892812aba636a0b9f3d0980c5a1a6b327cf315f481ffa97e2",
 			"imports": ["Inv48CollateralReturnedMinimumPublic", "Inv48RepMinimumCore"]
 		},
 		"Inv48RepReturnedMinimumDecoded": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RepReturnedMinimumDecoded.lean",
-			"sha256": "b72c9de862b2f99eb2d7be3651264dd1fc4df5dace3a65681a8eeb3c6f1735e9",
+			"sha256": "ea11d6e3d12d5dfcc0fcc4aee7c0a4c79b9bcddaefa4c28d5e11d52026a8cf33",
 			"imports": ["Inv48RepReturnedMinimumCore"]
 		},
 		"Inv48RepReturnedMinimumPublic": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RepReturnedMinimumPublic.lean",
-			"sha256": "6073449b96447e3457832e8c5ab1d370e287b6e842a58d6177f672d281c87648",
+			"sha256": "5efb172c3f51aba65eb49710f1090cb57f1c91d0c92e446365edab572664c3e7",
 			"imports": ["Inv48RepReturnedMinimumClose"]
 		},
 		"Inv48RepReturnedMinimumRecover": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RepReturnedMinimumRecover.lean",
-			"sha256": "ba6ab5e5c7720760871dbc593be0bf2ff576dd152b30020453151d0913b8b958",
+			"sha256": "674e6937994e9eba5bd68e0fbea0b3c85497b56750cc0e8c35043bb3bc49d424",
 			"imports": ["Inv48RepReturnedMinimumDecoded"]
 		},
 		"Inv48ReportingGuardFrameAssign": {
@@ -8265,7 +8265,7 @@
 		"Inv48ReportingGuardFrameCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ReportingGuardFrameCore.lean",
-			"sha256": "3fe4f04df067d1ba0ee01e3ceed028dd0de945e1cd2b2c5d47ea1fcdeaccb0b7",
+			"sha256": "06212d2bf92cb3b43da9724cd042782908e6f16fd3b430aca82c60ebda6cdb55",
 			"imports": ["Inv48GuardArgsFramePrefix"]
 		},
 		"Inv48ReportingGuardFrameExternal": {
@@ -8295,7 +8295,7 @@
 		"Inv48ReportingGuardFrameSource": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ReportingGuardFrameSource.lean",
-			"sha256": "eea69662dfd2525f8febceb14c094189d9c08c3ac4fbbe83f762a1b579aa78dd",
+			"sha256": "6279a679519cb8e11d0d7c0c7c7d24fab8d6cbfc0f19af8c8c317f7fc1542434",
 			"imports": ["Inv48ReportingGuardFrameAssign", "Inv48EscrowTraceShape"]
 		},
 		"Inv48ReportingGuardFrameUniverse": {
@@ -8307,7 +8307,7 @@
 		"Inv48RequestClassifyCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestClassifyCore.lean",
-			"sha256": "7f2c2b5c204fc903c1489955dfaafde0945f75347c49cf0743e3352dc15d0d9f",
+			"sha256": "44ee62dbe0c93ca5173101cc336a52f115e9ed70ebbc130a51a8d1fe8da7b4ad",
 			"imports": ["Inv48RequestDispatchPrologue"]
 		},
 		"Inv48RequestClassifyDecision": {
@@ -8319,7 +8319,7 @@
 		"Inv48RequestClassifyPublic": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestClassifyPublic.lean",
-			"sha256": "4e3fcf71f96f6a05f685e4ff166632f79032fd9d0228762edcb23559f07ba370",
+			"sha256": "6de80ac091532710f9009aa44f72e21f9c977a6eb7137bf75e9c4cbdf37f7fde",
 			"imports": ["Inv48RequestClassifySource", "Inv48RequestClassifySelected"]
 		},
 		"Inv48RequestClassifySelected": {
@@ -8331,13 +8331,13 @@
 		"Inv48RequestClassifySource": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestClassifySource.lean",
-			"sha256": "9a5ca01b3c23bcac791beac49136f6878b37313dc38f4cd9690771715b1f819e",
+			"sha256": "5778d63fa44a54e9eeaa919e5cb75bb574f524d125ac16ec2e882da64d8e4adc",
 			"imports": ["Inv48RequestClassifyCore"]
 		},
 		"Inv48RequestClassifyTraversal": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestClassifyTraversal.lean",
-			"sha256": "485c1f091c757ead79f414a34b33d0ac169a8282ff1d7adde4e01fa81215b737",
+			"sha256": "fd47d9478a82846fe0820e61d967cb5d74e18c7bd4e517711dec34e323ab251f",
 			"imports": ["Inv48RequestClassifyCore"]
 		},
 		"Inv48RequestClassifyUnique": {
@@ -8367,55 +8367,55 @@
 		"Inv48RequestDispatchPublic": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestDispatchPublic.lean",
-			"sha256": "357edbee9636fb0a7c18ed42f393ad8f3aa4e20a98b92b610e17efaa457f2c15",
+			"sha256": "03d56e3cf896f59c469d3c16159358c26d42dd2252b9e292e6e4ffc8a609af6f",
 			"imports": ["Inv48RequestDispatchCore"]
 		},
 		"Inv48RequestGuardsComputed": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestGuardsComputed.lean",
-			"sha256": "7fac70e155744f5ebf851f2a76e55303b6e16a6e054f536241d3bb7890fb5aab",
+			"sha256": "dc091e19a8e8eda58deda27a8f3b2c9282d7646258e914484e6c487c7251f6f9",
 			"imports": ["Inv48RequestGuardsPublic"]
 		},
 		"Inv48RequestGuardsConcrete": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestGuardsConcrete.lean",
-			"sha256": "fdd40ac41638797e6e81faa91b07a5d584c5d29acd1718a972bd9c45e2fc4820",
+			"sha256": "dc6e2e3615eb1cc650c82ef53381fea6537472d97ecb0d57d2e89e43250b4165",
 			"imports": ["Inv48RequestGuardsComputed", "Inv48CloneReadMath"]
 		},
 		"Inv48RequestGuardsCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestGuardsCore.lean",
-			"sha256": "b07ce4548ec69c78998ff15200534b78eac0248a695f12de7992f61105abb9d4",
+			"sha256": "195a284db3d99c6331e46adc49691e7249a7ac1cd1b5c568b83ca1dc22d668a4",
 			"imports": ["Inv48RequestProloguePublic", "Inv48RequestPrologueReached", "Inv48NestedResponderCore"]
 		},
 		"Inv48RequestGuardsPublic": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestGuardsPublic.lean",
-			"sha256": "af3a1276d173c6a7531407e7432b1c098fb76ed677710ae7f23ab4941eb520ec",
+			"sha256": "0fa3bdb0ab53635fabcb20707f943e7492a1b404de5bbfb676f1cba519a26dd6",
 			"imports": ["Inv48RequestGuardsSeek"]
 		},
 		"Inv48RequestGuardsRegistered": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestGuardsRegistered.lean",
-			"sha256": "41a40ca12c2f41d381c5cc2f50a2992694b1ed8f00c1f24d7a8627306a37d815",
+			"sha256": "4900778327a6601c4739779fc68793c0c03e620dbe0f69c7574c5b2781dfcf06",
 			"imports": ["Inv48RequestGuardsComputed", "Inv48RequestGuardsConcrete"]
 		},
 		"Inv48RequestGuardsSeek": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestGuardsSeek.lean",
-			"sha256": "39fcf7c2eb40dfa33d1dbb5b35c2fcd7f27a0bd043ad87a2c875e042bda659a1",
+			"sha256": "8d636c620852999125a8fa775744b792921536e9c9f1d4920a30d26453a2a1f2",
 			"imports": ["Inv48RequestGuardsCore"]
 		},
 		"Inv48RequestPrologueCertificate": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestPrologueCertificate.lean",
-			"sha256": "545d6bce9287918683812c83d9a881e94069d9af5ee31ea0cd46fe2a6641f9ca",
+			"sha256": "ac6670a669da5e876b9b06800783aed732680da3aa860f5b2540b15f0d0f4f2d",
 			"imports": ["Inv48RequestPrologueShape", "Inv48RequestProloguePrefix"]
 		},
 		"Inv48RequestPrologueCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestPrologueCore.lean",
-			"sha256": "b0bbb84d9a00fedd033ed42fa632a27747f53be72067d005e9cbec362b26123d",
+			"sha256": "bcc294fa6161e0f6c724802dd4f8911f56e465904cd98dca0434c7eb1159e080",
 			"imports": ["Inv48QuoteTransportGenerated"]
 		},
 		"Inv48RequestPrologueLinked": {
@@ -8427,13 +8427,13 @@
 		"Inv48RequestProloguePrefix": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestProloguePrefix.lean",
-			"sha256": "5b734743c7b50bcc463e7e0305a04837428e310e303e96262657953c1ad9933a",
+			"sha256": "8528821b73b866f7b05eefdf6903b4fa1c4637586a974e0fc3cd00d73740f4d4",
 			"imports": ["Inv48RequestPrologueCore"]
 		},
 		"Inv48RequestProloguePublic": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestProloguePublic.lean",
-			"sha256": "db8d70636ad14c987cc2b27c5b723f2328ee6702f2f7780fde33dda13dd9ba56",
+			"sha256": "8679c9d847d1265c4705aef30b7e68278850b923124587445ffb8722e3a8b986",
 			"imports": ["Inv48RequestPrologueSource"]
 		},
 		"Inv48RequestPrologueReached": {
@@ -8445,7 +8445,7 @@
 		"Inv48RequestPrologueShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestPrologueShape.lean",
-			"sha256": "26f786a10a6e1b82cf9fcaf314738663a17880c7ba3eb07775ea4a5759395143",
+			"sha256": "da319e598a8108ad9bbe4f6f55e1d8023460f06af890f2db56203d7bc3303c57",
 			"imports": ["Inv48RequestPrologueCore"]
 		},
 		"Inv48RequestPrologueSource": {
@@ -8469,7 +8469,7 @@
 		"Inv48RequestQuoteEval": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestQuoteEval.lean",
-			"sha256": "013595d31cd609f19b554a48565d01a05d316bea8e26790af3f35284d671572d",
+			"sha256": "58b244e5e86ea5df0ed5c69e21264e55a5cbf1896e80f2df8800b1624c3cd1b7",
 			"imports": ["Inv48RequestQuoteWire"]
 		},
 		"Inv48RequestQuoteReturn": {
@@ -8481,67 +8481,67 @@
 		"Inv48RequestQuoteShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestQuoteShape.lean",
-			"sha256": "b65ee1f8864795a09eeeafa55226eb5cc98590b108eacf39ed85d637ef38e96a",
+			"sha256": "48b0a6893e6e6465fb158f3b1cac3f0bfd698c9257bd62df1c2deda918895e23",
 			"imports": ["Inv48RequestQuoteTrace", "Inv48EscrowTraceShape"]
 		},
 		"Inv48RequestQuoteTrace": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestQuoteTrace.lean",
-			"sha256": "ad3b84e580bd43ae5f109359f35b9db848fb78ab00e1729ec5fe5df856b6261d",
+			"sha256": "4046da38e062652d70f7755fbee70de5d46284e44994aa7250829f27b19362fa",
 			"imports": ["Inv48RequestQuoteEval"]
 		},
 		"Inv48RequestQuoteWire": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestQuoteWire.lean",
-			"sha256": "6a4e85b5b4521f8f6cbf2e489640fcb6f84bfe821baa498c724c55e63a06cb6d",
+			"sha256": "5f3d1363c6aaa07ff9281c4226a4c74b848328646b23ec4680c20172767901aa",
 			"imports": ["Inv48QuoteMemoryCore", "Inv48EscrowTraceCall"]
 		},
 		"Inv48RoundedMinimumReturnABI": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RoundedMinimumReturnABI.lean",
-			"sha256": "d0a984d523c420ba1d1ce5ae28c5eee6c9f02e2f05d8eda991b1a7dae768debb",
+			"sha256": "a18c81faf597aa9be2510bdfcdbb5119eb0d6e98c077b74ac6cb2d27b28c40c0",
 			"imports": ["Inv48RoundedMinimumReturnFinish"]
 		},
 		"Inv48RoundedMinimumReturnCall": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RoundedMinimumReturnCall.lean",
-			"sha256": "233a77a36460815fa0c082283e0808f8a4845ba1b0f2197d525d20603b5b4bfc",
+			"sha256": "d19e9ed5a73542ee56522a41178849e7ef7f3ae31557f22c090a4f0bfa8cbe01",
 			"imports": ["Inv48MinimumRepOperandPublic", "Inv48QuoteWideBoundsRounded"]
 		},
 		"Inv48RoundedMinimumReturnFinish": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RoundedMinimumReturnFinish.lean",
-			"sha256": "af0aa8b379739c795f4e29fc8a14ca0434d9d7084c22fb110e2a70e6fc99f1ee",
+			"sha256": "658b0100d0fb0d25d98b014077bbb0ba7ce067b6543fd4cb4b7d4eb5339464ce",
 			"imports": ["Inv48RoundedMinimumReturnCall", "Inv48PositiveRunCore", "Inv48PositiveMax"]
 		},
 		"Inv48RoundedMinimumReturnPublic": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RoundedMinimumReturnPublic.lean",
-			"sha256": "204a72d9258a61faac62505acf26e883cd5be5c70cdfbd84ae48c5bb9aca5b9c",
+			"sha256": "cb11d1670fb7b53e138c218f1bdbb7351ee112a4bd40e9180623af9e52154ba4",
 			"imports": ["Inv48RoundedMinimumReturnABI"]
 		},
 		"Inv48RoundedTableCheck": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RoundedTableCheck.lean",
-			"sha256": "01c8d36b42b480791be9764db5bf53c5735d5407a015ae2c49c73f1dcd04a7d8",
+			"sha256": "3ef754ad35b213f9214d9bb48e5d39402d53a917f368e926ca15bc6efc6acab3",
 			"imports": ["Inv48MinimaTableCheck"]
 		},
 		"Inv48SimpleWrapperArgsCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48SimpleWrapperArgsCore.lean",
-			"sha256": "02514126308b3c0b4d87ef95a9b6c9670cc4601fc0b918bca741f71201f8edfe",
+			"sha256": "66730389525998a5cec3186cb57d501e22f729ab5a558bfcbe00b82eb51166af",
 			"imports": ["Inv48RequestGuardsRegistered", "Inv48WrapperArgsPublic"]
 		},
 		"Inv48SimpleWrapperArgsDecode": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48SimpleWrapperArgsDecode.lean",
-			"sha256": "08f5246335ca0160704a21869141c1c191de644eb963ea9bff6d3c44f12409d1",
+			"sha256": "664a2f429bf3573f21d540d39e659a23882a052093a8375c163948cc02d678c6",
 			"imports": ["Inv48SimpleWrapperArgsSource"]
 		},
 		"Inv48SimpleWrapperArgsExecution": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48SimpleWrapperArgsExecution.lean",
-			"sha256": "4dac54c3267c5535cb41f6cd2e9ae45c958ac28f25b400b153ac40a68a6c3f74",
+			"sha256": "df6621fadf200bf6aa8920c82b5e847aa2fb5fd8085e4a28579d2f0dee0351dd",
 			"imports": ["Inv48SimpleWrapperArgsCore", "Inv48CloneGettersWrappers"]
 		},
 		"Inv48SimpleWrapperArgsPublic": {
@@ -8553,25 +8553,25 @@
 		"Inv48SimpleWrapperArgsReach": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48SimpleWrapperArgsReach.lean",
-			"sha256": "060f0dde824010f4b955b34e67d11edfed902b196374d0082d996000a4d11ae5",
+			"sha256": "1856a043c156206e38e086d65ccc35f2c804c19a58db3e104b59fadf100b15a7",
 			"imports": ["Inv48SimpleWrapperArgsSource", "Inv48SimpleWrapperArgsTemps"]
 		},
 		"Inv48SimpleWrapperArgsSource": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48SimpleWrapperArgsSource.lean",
-			"sha256": "43abbdc062ce7f9fbdc8711b4a1fc7ef88152d80a527db74e1369b6e2d50723e",
+			"sha256": "429546c8e727d32e7ec023074ddced739f3f097d93ed601de9ce14425c11c546",
 			"imports": ["Inv48SimpleWrapperArgsCore"]
 		},
 		"Inv48SimpleWrapperArgsTemps": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48SimpleWrapperArgsTemps.lean",
-			"sha256": "0eebafe1ef524fa2cca53d1c85d4089bfd67b36b34dc95e488c086b17483992d",
+			"sha256": "c9c5c13cce9477c332d039ff417cfb5d5bff523de7cd6dc8f29669c428d9ea85",
 			"imports": ["Inv48SimpleWrapperArgsExecution", "Inv48MinimaLocals"]
 		},
 		"Inv48SingleTransferClosedCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48SingleTransferClosedCore.lean",
-			"sha256": "b5b660a8c4ce97255492bb7b4d2b2b29592567338633c42126fff4ed95130a4a",
+			"sha256": "d3c9a1c75d671a08b4bed32c3558d885a7ecff23f2dcaea64964fd10aa2abe3a",
 			"imports": ["Inv48InitialTransferPublic", "Inv48ChildExtractionNormal", "Inv48EscrowDecodeCanonical"]
 		},
 		"Inv48SiteEntryBridgeCore": {
@@ -8583,19 +8583,19 @@
 		"Inv48SiteEntryBridgePrefix": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48SiteEntryBridgePrefix.lean",
-			"sha256": "310e7abf08c623378866a705e0b0399d2ac420b65e71164025e38c381a60912a",
+			"sha256": "8df616aef3ddad2093534f1a8e98a6195c44e7441d5ce1e59852a869e56b9e0f",
 			"imports": ["Inv48SiteEntryBridgeCore", "Inv48RequestProloguePrefix"]
 		},
 		"Inv48SourceLinks": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48SourceLinks.lean",
-			"sha256": "37268dd8896496211c9202d4d9209e72c8da4e8c667f7d63ac22b1afee0504ba",
+			"sha256": "fce45597c4dd1e87b12f56dfce7f71153bd16ab3c5e8b9cee2e2931d89d4e5c9",
 			"imports": ["Inv48Generated"]
 		},
 		"Inv48SymbolicCloneBoundary": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48SymbolicCloneBoundary.lean",
-			"sha256": "f0af692fce805aca9249b0a350354417617b44825c31b0fb5ebb7568a3a8308f",
+			"sha256": "9a40545927f42e389df8ecf9da66169bca844998d6525734b34a6f8c72107f0d",
 			"imports": ["Inv48SymbolicCloneRefCanonical"]
 		},
 		"Inv48SymbolicCloneCanonical": {
@@ -8637,13 +8637,13 @@
 		"Inv48SymbolicCloneRefState": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48SymbolicCloneRefState.lean",
-			"sha256": "3ec492c5208a327aad4372941355b0dc753ddbfe906871368078b85b71363e49",
+			"sha256": "86340852f7f2c60516e1651977921e999a85c06a6210d0f046617c23005ff0ae",
 			"imports": ["Inv48SymbolicCloneStore"]
 		},
 		"Inv48SymbolicCloneRefStep": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48SymbolicCloneRefStep.lean",
-			"sha256": "26f00a18fcc1e2439560a312b8a042bf8a79e29511b5f8c7cab2c7c7aae9d557",
+			"sha256": "f509d349b918da7f73ff97483d352a4faef9598734ef050f8cc69967478af1f1",
 			"imports": ["Inv48SymbolicCloneStep", "Inv48SymbolicCloneRefState"]
 		},
 		"Inv48SymbolicCloneRun": {
@@ -8655,13 +8655,13 @@
 		"Inv48SymbolicCloneStep": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48SymbolicCloneStep.lean",
-			"sha256": "8cd37dd24c150ffe931e7082e33a4605b1885cbe06384b8b34462b5bd47a2882",
+			"sha256": "27b41fa9df8fae38e79d9cd39823d319923d94838962fb68e85624e674fbce56",
 			"imports": ["Inv48SymbolicCloneSyntax", "Inv48SymbolicCloneEval", "Inv48SymbolicCloneWords"]
 		},
 		"Inv48SymbolicCloneStore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48SymbolicCloneStore.lean",
-			"sha256": "e9059a438a7297b3705c17540aedc62df46c007ebf52a29b1ce34c73eb03a227",
+			"sha256": "693e3a75927e364260a0d198bce3ae1be5a7803850bcc2b9d33c1423538df561",
 			"imports": ["Inv48SymbolicCloneEval", "Inv48SymbolicCloneWords"]
 		},
 		"Inv48SymbolicCloneSyntax": {
@@ -8679,7 +8679,7 @@
 		"Inv48TokenFundingActualCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48TokenFundingActualCore.lean",
-			"sha256": "5b9758b6cbbe6dfaafd3f61a2569997a7b34bf54c9e2bf6fdda2692bfb49bf81",
+			"sha256": "cd59507517f4027961d34760f74892707f48e2e353dc948d4509c9affe0af7cf",
 			"imports": ["Inv48NestedResponderCore", "Inv48EscrowTrace", "Inv39DelegateSuccess"]
 		},
 		"Inv48TokenFundingActualLink": {
@@ -8697,43 +8697,43 @@
 		"Inv48WholeQuoteComposition": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteComposition.lean",
-			"sha256": "a4e097a1ae056484378a174b3d7d3d53e7e011413f52e5ecc81ae9c86afa129a",
+			"sha256": "91012af4cf38b78216403e7c9e8005ed004c739d2449674c9ace6f047f7cce71",
 			"imports": ["Inv48WholeQuoteSyntax", "Inv48WholeQuoteReachedTail", "Inv48WholeQuoteReachedMinimum", "Inv48WholeQuoteReturn"]
 		},
 		"Inv48WholeQuoteCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteCore.lean",
-			"sha256": "4e638e609450202641941583619773b057f285bbb6923bef2c7e8a645c2751ae",
+			"sha256": "87f4891a22391304959d65d7f31dd97a934ae6595dbc9ce7c4cc332916072843",
 			"imports": ["Inv48QuoteFieldsBound", "Inv48QuoteMemoryShape", "Inv48QuoteMemoryExposure", "Inv48QuoteMemoryFloor", "Inv48QuoteMemoryHalt"]
 		},
 		"Inv48WholeQuoteEntry": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteEntry.lean",
-			"sha256": "22fa2446e67b572054d1725f6fba2b0bfaebf4a083d38f9588eab085d9ae78c0",
+			"sha256": "5689eda340693dafe4350c169a2bdc0401b68727388f9a4c6dd48c97462ce3da",
 			"imports": ["Inv48WholeQuoteCore"]
 		},
 		"Inv48WholeQuoteEventsCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteEventsCore.lean",
-			"sha256": "08095a27a9be8fce959cfa65589842b08303c9c05dafd9f295646168da29e69d",
+			"sha256": "023c36296ddf61788faf20d28c34d4f7b3bdafdad7cd283752f4b9c0cef4c76a",
 			"imports": ["Inv48MinimumFullTraceExpressions", "Inv48QuoteMinimumEventsRestricted", "Inv48MinimumSuffixPathRounded"]
 		},
 		"Inv48WholeQuoteEventsCuts": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteEventsCuts.lean",
-			"sha256": "f0197a1aa8c00ccdf2a6ebecc1c52c72cdd128f2b351f5ce43d1a69c5b6df6b5",
+			"sha256": "60e8c4c88001025d8baf08248785f052b629d798772757533af771c0ca867ffc",
 			"imports": ["Inv48WholeQuoteEventsSafe", "Inv48MinimumFullTraceQuote", "Inv48QuoteSegmentEventsMinimum"]
 		},
 		"Inv48WholeQuoteEventsExpressions": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteEventsExpressions.lean",
-			"sha256": "a1a5fdc33c9591775da6a11b1158ff256cf550913d5263bed9b5b72f85b08c79",
+			"sha256": "8b37331c59fb7f17df28556b1fcc5c563da2ea9537c2ca03498e4ef20fdbed33",
 			"imports": ["Inv48WholeQuoteEventsCore"]
 		},
 		"Inv48WholeQuoteEventsMinimum": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteEventsMinimum.lean",
-			"sha256": "45dee82547dc133c2564b8a09c18f311fc95fb17cac45322e5f0ba6c98f024cf",
+			"sha256": "7cd4e0d04f203e69983879e3886b9e3627ecf6eca954cc7fc642e181a494783a",
 			"imports": ["Inv48WholeQuoteEventsRecovery"]
 		},
 		"Inv48WholeQuoteEventsObserved": {
@@ -8745,25 +8745,25 @@
 		"Inv48WholeQuoteEventsRecovery": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteEventsRecovery.lean",
-			"sha256": "50bdf3aad410057335dcfc8de2ae4fb86fd4c2fa7e602ec7611dc883d0b6e287",
+			"sha256": "93ce79e85746265233db723519f0c2f0f6abb74f2019c1166c7c7c4dcbd56e43",
 			"imports": ["Inv48WholeQuoteEventsCuts"]
 		},
 		"Inv48WholeQuoteEventsSafe": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteEventsSafe.lean",
-			"sha256": "92da69adbabb414c138651c68dafef223f683c7c28f0cca67923c31b468add98",
+			"sha256": "be16c40330e408cb32548801da63c06f56b3e836086fadfcfcc5b42abe089b3d",
 			"imports": ["Inv48WholeQuoteEventsStatements"]
 		},
 		"Inv48WholeQuoteEventsStatements": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteEventsStatements.lean",
-			"sha256": "f8b57e52bfccf5af1936465238cf3e76b0924825296269ac44bbcf5e01144770",
+			"sha256": "3b64318569a0c9e2e7d1ef74d8d42c2c7b8b6775201f4965a44dcda0187701f4",
 			"imports": ["Inv48WholeQuoteEventsExpressions"]
 		},
 		"Inv48WholeQuoteEventsWhole": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteEventsWhole.lean",
-			"sha256": "0478f535e295cb5bcbfb3b5a381d88e223da9cca32bb078d12eabbcfa073ff49",
+			"sha256": "d80474cc870e2c21b4003f383c6a05b282411ecbecc1b710652e2c23f09918ae",
 			"imports": ["Inv48WholeQuoteEventsMinimum"]
 		},
 		"Inv48WholeQuoteFundingStage": {
@@ -8775,13 +8775,13 @@
 		"Inv48WholeQuoteGenerated": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteGenerated.lean",
-			"sha256": "89d214817ebe376f8fa4dea62a9a05be586583e31d99a9269314bf7f1251bf7c",
+			"sha256": "68612b00f244f5ff82356f10baf1fbebf0287dd8074e813f3a9b96663bbc5245",
 			"imports": ["Inv48WholeQuoteShape", "Inv48WholeQuoteRefine"]
 		},
 		"Inv48WholeQuoteJoin": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteJoin.lean",
-			"sha256": "8c998135b0d4533d9ecb0b38aad6913da409690b8ac9bbd5f1a08953a69580c5",
+			"sha256": "e84ee09c4afdb881bd5f85b4ca44e1aaf1b8ddc0a99890ca124f66c1de917afd",
 			"imports": ["Inv48WholeQuoteCore"]
 		},
 		"Inv48WholeQuoteMinShape": {
@@ -8793,7 +8793,7 @@
 		"Inv48WholeQuoteMinimum": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteMinimum.lean",
-			"sha256": "b3bcee861affb65b410154a8e4477743cd0198641b6e00aa306b91e56a78b0f7",
+			"sha256": "02be2412a6000f6b2823cb379fb1207683dd6d8bdb93e01f79b87f8cd96495c7",
 			"imports": ["Inv48WholeQuoteJoin"]
 		},
 		"Inv48WholeQuoteMinimumStage": {
@@ -8805,7 +8805,7 @@
 		"Inv48WholeQuoteReached": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteReached.lean",
-			"sha256": "6b7193fdf7388bc3c90b9e6967a2917a76dc568b093ce5a1dfe5e452157285ff",
+			"sha256": "b124228bee3a758d2cab81a3820ff72758781f3561a6138cefa0c0137e97974c",
 			"imports": ["Inv48WholeQuoteJoin"]
 		},
 		"Inv48WholeQuoteReachedMinimum": {
@@ -8841,25 +8841,25 @@
 		"Inv48WholeQuoteRuntime": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteRuntime.lean",
-			"sha256": "8992c1e58cc77d16e65f50fba44364e64b33cc132fb613297d4d40ef504e5ac6",
+			"sha256": "5552deb132247a4f235e9119a9a4bdf0ea045fdbc18cfd753153d2204a9154f1",
 			"imports": ["Inv48WholeQuoteRefProbe"]
 		},
 		"Inv48WholeQuoteShape": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteShape.lean",
-			"sha256": "ee2c74f68ee1ee015ce538f72d6618f4113d84b48e54cad983ec710728ac20e3",
+			"sha256": "605b27fa89aea6ddfaff251a6a52b15d1efdbc3030cba72acd2fb3b3a360bd31",
 			"imports": ["Inv48WholeQuoteSyntax"]
 		},
 		"Inv48WholeQuoteSyntax": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteSyntax.lean",
-			"sha256": "5f00c11063d982eeca0bb9702f6944c556fddb9b23020f5d4eb6139eb56d4dcc",
+			"sha256": "b7baa03b63892be5402cb42db92142ba6eaa28a3339b007570caacaea1ba1563",
 			"imports": ["Inv48WholeQuoteEntry", "Inv48QuoteMemoryShape"]
 		},
 		"Inv48WholeQuoteTail": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WholeQuoteTail.lean",
-			"sha256": "9aaf72a5fcab5d6a720ff212ed9a4d4990f87577fbae65e47a132aa5cc85310d",
+			"sha256": "27e4a22af3c1ebcf754b16aebe7280cf876087b51d98f4a42226041e76c84b2c",
 			"imports": ["Inv48WholeQuoteJoin"]
 		},
 		"Inv48WrapperArgsBindings": {
@@ -8871,13 +8871,13 @@
 		"Inv48WrapperArgsCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WrapperArgsCore.lean",
-			"sha256": "79663cf61f879fda2dc4ff7db871b7b8f51bdfaba7d3b54c1261982056109549",
+			"sha256": "c4962ca619fed3f34d8be95728f815009c444c24a51642a4c13e51a22f49eb4c",
 			"imports": ["Inv48WrapperTraversalPublic", "Inv48GuardArgsFrameCore"]
 		},
 		"Inv48WrapperArgsDecode": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WrapperArgsDecode.lean",
-			"sha256": "cc50864aae7fac121fe2e1fc4ba8ec381f149da15a357a2b105ff5a40e1c32d1",
+			"sha256": "2602b7e4bb4b19090d2bda6d216d9e400736049fd41ca434a2027fdb1aab7cbd",
 			"imports": ["Inv48WrapperArgsSource"]
 		},
 		"Inv48WrapperArgsEntry": {
@@ -8907,7 +8907,7 @@
 		"Inv48WrapperFundedReturnCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WrapperFundedReturnCore.lean",
-			"sha256": "cf0fb3fd6dde8eee6835d9320390b94f48dfa517e5aef36739ecdb5228c1e817",
+			"sha256": "97627abb7f9d3aa02f6f773ae511fcef7ffb3470f1075418dea251e76b04e9f2",
 			"imports": ["Inv48ObservedFundedCellCore", "Inv48ObservedTailBoundsCapture"]
 		},
 		"Inv48WrapperFundedReturnExport": {
@@ -8925,7 +8925,7 @@
 		"Inv48WrapperTraversalCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WrapperTraversalCore.lean",
-			"sha256": "ea8e12fc2d6cf56bd510063e46af7f935481639d64e5c06b109f0b954182aa2b",
+			"sha256": "2aeddfd48249a5f9eadab15eef6a4f79c66d765e6de0ffc0ab92f3666639a265",
 			"imports": ["Inv48WrapperTraversalStructural"]
 		},
 		"Inv48WrapperTraversalExecution": {
@@ -8937,13 +8937,13 @@
 		"Inv48WrapperTraversalMetadata": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WrapperTraversalMetadata.lean",
-			"sha256": "1313d7b0996f2750f606db12cd8c3e69ea804fea0fd002dab232be53b8ec8292",
+			"sha256": "a33e1884e858f3868eb066b6bb5b4d7921eedd7cbaf3d90b80cfd4e0e0b8a83d",
 			"imports": ["Inv48WrapperTraversalSource"]
 		},
 		"Inv48WrapperTraversalNoReturn": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WrapperTraversalNoReturn.lean",
-			"sha256": "4a0f60aa2d0db4d7113bf3bf4a9f322c6cb2d46332a20e45c45dbc9471881122",
+			"sha256": "b12c1bf2b7f536d22392a7601198edec52bf4605d825ed463553c481bffe4910",
 			"imports": ["Inv48FundingFallthroughPublic"]
 		},
 		"Inv48WrapperTraversalPublic": {
@@ -8961,19 +8961,19 @@
 		"Inv48WrapperTraversalSource": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WrapperTraversalSource.lean",
-			"sha256": "9833d2c5c530b5fa5b95604cafd24f7a526773083b41b048f64e81e4ccbfe935",
+			"sha256": "aba17b976b2bfcb3ea3e503a2d04ad856a46f53e7601d04e7c6c4884ac8f6fe4",
 			"imports": ["Inv48WrapperTraversalCore"]
 		},
 		"Inv48WrapperTraversalStructural": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48WrapperTraversalStructural.lean",
-			"sha256": "b6c89a96b60870e5864197e6f83cbf2f6d07ed91307a084b0a68317d3dc2be5f",
+			"sha256": "c7c31418b3b3da7dda7e91f4682908a15061a75ac02c308d7232cc68fc823222",
 			"imports": ["Inv48WrapperTraversalNoReturn"]
 		},
 		"Inv48ZeroCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48ZeroCore.lean",
-			"sha256": "b9c3f9a98a56018fd22f510cc76b70475b43cf36a35dbc769004a4ba93cfe77b",
+			"sha256": "b651147e0d38f371d372bb781cf1519378fa8a9d2f674a12bd799c25fbbd3884",
 			"imports": ["Inv48Model", "Inv32QuoteGuard", "Inv32Revert"]
 		},
 		"Lean": {
@@ -17789,7 +17789,7 @@
 		"RoundedMulDiv": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv03/RoundedMulDiv.lean",
-			"sha256": "6bcbcd0490946f931035e48e3da63cdf1f9f953f48df33754e15fe5b9efe47f5",
+			"sha256": "c6316de9c57efea83d0ffe8808c0c7ef48bff930d52799a2e361665562ca4ef8",
 			"imports": ["Inv32FlagCalls", "Inv03Budget", "Inv32CeilCall"]
 		},
 		"SolidCore.Solidity.ABI": {
@@ -23810,9 +23810,9 @@
 		"Inv48RawPriceMonotonePublic",
 		"Inv48RawPriceMonotoneAudit"
 	],
-	"inv39_registry_sha256": "6b5086c2b09033ae79ed683ae40e00826c74b3ed4b301171220c7cf0cf9b15ca",
+	"inv39_registry_sha256": "93c1483f8932ec50b63fd175c008e9505629c8715a83b176cf0091e9a5bffe27",
 	"solidcore_revision": "9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12",
 	"lean_version": "4.28.0",
-	"closure_sha256": "d64c0b775d08e847a65d47886609340f37adb55e82ac0a28a4e511f37ba228f1",
+	"closure_sha256": "17297a05c11d27bf86c2167e0f9f9bc7738ed99569d287bd763e5d5a33fa943c",
 	"lean_binary_sha256": "3e0d0d3d801675359f2d4cf9815bfdb417b20b92fdd9d48b3b14c95bbae28bbf"
 }

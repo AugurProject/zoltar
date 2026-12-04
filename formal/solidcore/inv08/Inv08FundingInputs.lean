@@ -3,7 +3,9 @@ namespace Inv08.FundingHistory
 
 /-- Relates the actual deposits, including duplicates, to Solidity's cumulative expiry buckets. -/
 inductive Groups (d : Nat) : List Funding → List Funding → Prop
+  /-- No deposits give no entries. -/
   | nil : Groups d [] []
+  /-- Each further deposit applies one funding step to the entries. -/
   | fund : Groups d raw xs → Step d f xs ys → Groups d (raw++[f]) ys
 
 theorem integralStep (h : Step d f xs ys) (tm : Nat) (eth : Bool) :

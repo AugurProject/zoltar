@@ -25,6 +25,7 @@ theorem stop (n : Nat) (t : FunctionTable) (c : Context) (r next : Runtime) (s :
     Stmt.evalList n t c r (s::ss) = pure (.returned next vs) := by rw [Stmt.evalList,h]; rfl
 
 set_option maxRecDepth 12000
+/-- Simplify writes to the multiplication and division arguments in the fast-path scope. -/
 macro "write_param" : tactic => `(tactic|
  simp [scope,Runtime.withFrame,Runtime.pushScope,Runtime.assignLocal?,Runtime.lookupLocal?,LocalEnv.lookup?,
   LocalEnv.assign?,Frame.lookup?,Frame.assign?,Value.coerceLike?])

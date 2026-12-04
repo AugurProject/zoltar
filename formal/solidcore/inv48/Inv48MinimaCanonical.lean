@@ -29,6 +29,7 @@ theorem canonicalDecode (v : Nat) (fit : v<Inv32Division.R) :
     Inv12.bytesClean,canonicalWord v fit,Pure.pure,Except.pure,
     List.take_of_length_le (Nat.le_of_eq (wordLength 32 v))]
 
+/-- Successful call response in `world` returning `v` as one big-endian 32-byte word, with no gas returned. -/
 def wordResponse (world : EvmCompiler.Simulation.OpenWorld) (v : Nat) : EvmCompiler.Simulation.CallResponse :=
   ⟨true,bytesToByteArray (wordToBytesBE 32 v),world,EvmYul.UInt256.ofNat 0⟩
 end Inv48.Minima

@@ -44,5 +44,15 @@ theorem capturedAt (table : FunctionTable) (linked : Inv32Internal.ProductLinked
   apply Inv32Internal.capture
   rw [Inv32ProductCall.evaluatesAt table linked _ _ _ _ _ _ _ _ ha hb ax by' enough]
   simp [internalCallAssign,store]
-abbrev captured := capturedAt Inv32Dispatch.model.core.table Inv32Internal.signature
+/-- `capturedAt` for the deployed function table. -/
+theorem captured (n : Nat) (c : Context) (r next : Runtime) (x y hi lo : String)
+    (a b : Nat) (ha : a < R) (hb : b < R) (ax : r.lookupLocal? x = some (.word a))
+    (by' : r.lookupLocal? y = some (.word b))
+    (store : r.assignNamedValuesRef? [hi,lo] [.word (a*b/R),.word (a*b%R)] = some next)
+    (enough : 6 ≤ n) :
+    Stmt.eval (n+2) Inv32Dispatch.model.core.table c r
+      (.captureReturn [hi,lo] (.internalCall [hi,lo] Inv32Bodies.Mul512.key [.var x,.var y])) =
+      pure (.normal next) :=
+  capturedAt Inv32Dispatch.model.core.table Inv32Internal.signature n c r next x y hi lo a b ha hb ax by' store
+    enough
 end Inv32Temps

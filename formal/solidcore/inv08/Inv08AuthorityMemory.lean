@@ -26,7 +26,9 @@ theorem sizeRead (c : Context) (r : Runtime) :
   rw [selfRead]; rfl
   all_goals simp [selfCode]
 
+/-- The local `#extcode` refers to a memory copy of `code`. -/
 structure MemoryCode (r : Runtime) (code : List Nat) : Prop where
+  /-- Memory reference held by `#extcode` and the bytes stored there. -/
   pointer : ∃ id, r.lookupLocal? "#extcode" = some (.memoryRef id) ∧ r.loadMemory? id=some (.bytes code)
 
 theorem localBytes (n : Nat) (c : Context) (r : Runtime) (code : List Nat) (m : MemoryCode r code) :

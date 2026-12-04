@@ -6,9 +6,11 @@ open Inv48.WrapperTraversal Inv48.RequestDispatch Inv48.RequestGuards Inv48.Requ
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- Internal call to the minimum-collateral getter on its prepared argument. -/
 def minimumCall : Source.Stmt := .internalCall [Inv48.QuoteMinimumJoin.ret] Inv48.QuoteMinimumJoin.key
   [.var Inv32OneArg.argName]
 
+/-- Path through the minimum-collateral stage to its getter call. -/
 def minimumRoute (n : Nat) : Blocks Inv48.Source.model.core.table minimumCall (n+3)
     Inv48.WholeQuote.minP.value :=
   .block (n+2) [Inv48.WholeQuote.zeroP.value]

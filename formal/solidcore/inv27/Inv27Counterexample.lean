@@ -32,7 +32,9 @@ report, bound the raw price. Even the largest allowed uncertainty leaves a
 denominator of at least one, so the scaled numerator alone fits a word. -/
 theorem fundedNumeratorFits (rep collateral : Nat) (hr : rep < 2^128) (_hc : 0 < collateral) :
     (rep * 10^18 / collateral) * 10^7 < 2^256 := by
-  have bound := Nat.mul_le_mul_right (10^7) (Nat.div_le_self (rep * 10^18) collateral)
+  have rawPrice : rep * 10^18 / collateral ≤ rep * 10^18 := by
+    simpa using Nat.div_le_div_left (a := rep * 10^18) _hc Nat.zero_lt_one
+  have bound := Nat.mul_le_mul_right (10^7) rawPrice
   have cap := Nat.mul_lt_mul_of_pos_right hr (by decide : 0 < 10^18 * 10^7)
   rw [Nat.mul_assoc] at bound
   exact lt_of_le_of_lt bound (lt_trans cap (by decide))

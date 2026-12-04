@@ -14,6 +14,8 @@ variable (roundedLinked : Inv32Library.LinkAt table Inv32Bodies.Ceil.key
   [.word "x",.word "y",.word "denominator",.word "rounding"] [.word "_ret0"] Inv32Bodies.Ceil.body)
 include productLinked floorLinked roundsLinked uintLinked roundedLinked
 
+/-- Generated REP funding statements: declare the hoist temporary, run the
+rounded-up `mulDiv` hoist and store its result in `quote[1]`. -/
 def fundingCode : List Stmt := [
   .varDecl .uint256 h0 none,
   Inv32CeilHoist.code collateralArg priceArg precisionArg,

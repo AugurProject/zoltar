@@ -4,7 +4,10 @@ namespace Inv48.WholeQuote
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 open QuoteMemory
+/-- Opaque copy of `r` with its equality, keeping large runtimes folded until rewritten. -/
 opaque sealedRuntime (r : Runtime) : {s : Runtime // s=r} := ⟨r,rfl⟩
+/-- Sealed runtime after funding: the quote holds the initial WETH and the REP amount, also kept in
+the hoisted local. -/
 def fundingState (base : Runtime) (p a bounty : Nat) :=
   (sealedRuntime (funded (prepared base p a bounty) base.nextMemory a p)).val
 theorem fundingState_eq (base : Runtime) (p a bounty : Nat) :

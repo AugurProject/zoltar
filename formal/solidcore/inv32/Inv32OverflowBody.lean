@@ -35,6 +35,7 @@ theorem declareLiteral (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
   unfold declareCode; rw [Stmt.eval]; dsimp only
   change Expr.eval c r (.ternary (.word 1) (.word v) (.word v)) = _ at read
   rw [read]; rfl
+/-- Resolve assignments to the saved overflow result and its failure code. -/
 macro "store_code" : tactic => `(tactic|
   simp [saved,a,b,c',result,reason,Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,
     Runtime.pushScope,Runtime.declareLocal,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,

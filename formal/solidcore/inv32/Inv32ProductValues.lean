@@ -10,8 +10,8 @@ private theorem prim (op : Source.BinaryOp) (a b w : Nat)
     (neq : op ≠ .eq) (nne : op ≠ .ne)
     (h : op.applyWord false a b = .ok w) :
     op.apply false (.word a) (.word b) = .ok (.word w) := by
-  cases op <;> simp_all [Source.BinaryOp.apply, Value.forceAbiLazy, Source.BinaryOp.preservesFixedBytesWidth,
-      Bind.bind, Except.bind]
+  unfold Source.BinaryOp.apply
+  cases op <;> simp_all [Value.forceAbiLazy, Source.BinaryOp.preservesFixedBytesWidth, Bind.bind, Except.bind]
 
 theorem lowResult (a b : Nat) (ha : a < R) (hb : b < R) (env : Env)
     (xa : env "a" = some a) (yb : env "b" = some b) :

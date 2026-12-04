@@ -2,20 +2,29 @@ import Inv08CheckpointClock
 import Inv08CheckpointDeferred
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.Checkpoint
+/-- Runtime after declaring the `uint48` copy of the current time. -/
 def atView (r : Runtime) (now : Nat) := (hoist r now).declareLocal "#view540" (.word now)
+/-- Runtime after declaring `staleEth`. -/
 def staleE (r : Runtime) (now e : Nat) := (atView r now).declareLocal "staleEth" (.word e)
+/-- Runtime after declaring `staleEth` and `staleRep`. -/
 def staleP (r : Runtime) (now e p : Nat) := (staleE r now e).declareLocal "staleRep" (.word p)
+/-- Runtime after staging the internal `release` argument. -/
 def staleArg (r : Runtime) (now e p : Nat) := (staleP r now e p).declareLocal a0 (.word now)
+/-- Runtime after declaring the first `release` return variable. -/
 def staleRE (r : Runtime) (now e p a : Nat) := (staleArg r now e p).declareLocal er (.word a)
+/-- Runtime after declaring both `release` return variables. -/
 def staleRP (r : Runtime) (now e p a b : Nat) := (staleRE r now e p a).declareLocal pr (.word b)
+/-- Reduce the call-frame writes for amounts deferred by the stale checkpoint branch. -/
 macro "stale_write" : tactic => `(tactic|
   simp [staleRP,staleRE,staleArg,staleP,staleE,atView,hoist,er,pr,a0,internalCallAssign,
     Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,Runtime.lookupLocal?,Runtime.assignLocal?,
     Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,LocalEnv.lookup?,LocalEnv.assign?,
     Frame.lookup?,Frame.assign?,Value.coerceLike?])
+/-- Runtime after the stale phase: `release(now)`, with both payouts added to the deferred balances. -/
 def afterStale (c : Context) (r : Runtime) (now : Nat) :=
   let post := Release.afterCall c r now
   {post with state:=deferred post.state (Preview.payout r.state now true) (Preview.payout r.state now false)}
+/-- Each deferred balance after `release(now)` plus the stale payout fits in a word. -/
 def BucketsFit (s : State) (now : Nat) := ∀ eth, stored (Release.post s now) (deferredField eth)+Preview.payout s now eth<R
 set_option maxHeartbeats 1100000 in
 theorem payStale (n : Nat) (c : Context) (r : Runtime) (now : Nat) (clockTime : EnvWord.blockTimestamp.eval c=now)

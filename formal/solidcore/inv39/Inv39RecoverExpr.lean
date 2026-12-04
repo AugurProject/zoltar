@@ -2,6 +2,7 @@ import Inv39AuthReads
 import Inv39Fold
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv39.Auth
+/-- Expression `ecrecover(a, b, r, s)` over locals. -/
 def digest (a b r s : String) : Source.Expr := .ecrecover (.var a) (.var b) (.var r) (.var s)
 theorem lifted (e : Except RevertData α) (k : α → SolI β) (P : β → Prop) (h : ∀ x,Fold.Ensures (k x) P) :
     Fold.Ensures ((liftM e : SolI α) >>= k) P := by cases e with | error err=>exact Fold.reject _ _ | ok x=>exact h x

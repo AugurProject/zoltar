@@ -1,10 +1,14 @@
 import Inv45AddCross
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Add
+/-- Runtime `r` with the hoisted temporary set to the word `w`. -/
 def temporary (r : Runtime) (w : Nat) := r.withFrame [(temp,.word w)]
+/-- State after binding `absoluteValue` to `mag` on top of `temporary`. -/
 def magState (r : Runtime) (mag : Nat) := (temporary r mag).declareLocal "absoluteValue" (.word mag)
+/-- Runtime `r` with the absolute-value return slot and the hoisted call argument `v` in its frame. -/
 def tempArgs (r : Runtime) (v : Int) (result : Nat) :=
   r.withFrame [(magSlot,.word result),("_ic_arg_0",.int (Signed.word v))]
+/-- Simplify writes to the temporary magnitude and arguments used by addition. -/
 macro "store_add" : tactic => `(tactic|
   simp [temporary,tempArgs,magState,temp,magSlot,Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,
     Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.declareLocal,

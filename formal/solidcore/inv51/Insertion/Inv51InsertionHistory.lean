@@ -3,6 +3,8 @@ import Inv51InsertionSubmit
 namespace Inv51.Insertion
 open Storage
 
+/-- Logical cells of packed memory: tree fields through the packed reads, and other indices as
+    raw words. -/
 def logical (base : MappingBase) (m : Memory) : Frame.Storage
   | .tree field index =>
     let i := BitVec.ofNat 96 index
@@ -71,6 +73,7 @@ theorem neutral_refines {base m n s body} (rep : AuctionRep base m s) (neutral :
     AuctionRep base n s :=
   rep.projected (trace.trans (Frame.committed_frame neutral _))
 
+/-- All-zero storage of a newly deployed engine. -/
 def zeroMemory : Memory := fun _ => 0
 
 theorem zero_rep (base : MappingBase) : AuctionRep base zeroMemory ⟨0, .empty⟩ := by
@@ -93,13 +96,16 @@ theorem zero_rep (base : MappingBase) : AuctionRep base zeroMemory ⟨0, .empty�
 
 /-- Engine-local committed history under the documented source correspondence. -/
 inductive History (base : MappingBase) : Memory → Prop where
+  /-- Any memory with the projection of zero storage. -/
   | genesis {m} (initial : Frame.project (logical base m) =
       Frame.project (logical base zeroMemory)) : History base m
+  /-- A submission whose start and end states match the previous and next states in projection. -/
   | submit {m n beforeWrite published bidder price lots} (prev : History base m)
       (beforeIncrement : Frame.project (logical base beforeWrite) = Frame.project (logical base m))
       (run : Submit base beforeWrite bidder price lots published)
       (afterPublish : Frame.project (logical base n) = Frame.project (logical base published)) :
       History base n
+  /-- A neutral effect applied to a historical state. -/
   | frame {m n body} (prev : History base m) (neutral : Frame.Neutral body)
       (trace : Frame.project (logical base n) =
         Frame.project (Frame.execute body (logical base m))) : History base n

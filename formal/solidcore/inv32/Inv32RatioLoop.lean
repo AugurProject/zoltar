@@ -1,6 +1,8 @@
 import Inv32RatioStep
 open SolidCore.Solidity.Source Inv32Division Inv32RatioTest Inv32RatioStep Inv32QuoteExpr Inv32Actions
 namespace Inv32RatioLoop
+/-- Expected result of `_ratioOfSum`: `scale * numeratorPart / (otherPart + numeratorPart)` rounded
+    down. -/
 def answer (s p o : Nat) := s*p/(o+p)
 theorem bound (s p o : Nat) (pos : 0<o+p) : answer s p o ≤ s := by
   have h := Nat.mul_le_mul_left s (Nat.le_add_left p o)

@@ -4,6 +4,7 @@ namespace Inv48.PositiveABI
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- Public function the model dispatches for the selector of `minimumToken1ReportAttoEthForPrice(uint256)`. -/
 def selected := Inv48.Source.model.core.findFunctionBySelector? (ABI.selectorFromSignature signature)
 
 theorem selectorChecked :

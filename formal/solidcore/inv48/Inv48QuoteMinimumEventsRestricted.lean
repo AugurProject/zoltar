@@ -3,12 +3,15 @@ open SolidCore.Solidity SolidCore.Solidity.Source EvmCompiler.Simulation
 namespace Inv48.QuoteMinimumEvents
 open Inv48.QuoteSegmentEvents
 
+/-- All transcript segments of the recovered collateral minimum helper. -/
 def collateralTrace (s : Inv48.CollateralReturnedMinimum.Joined trace out) :=
   s.baseTrace ++ (s.prefixTrace ++ (s.during ++ (s.oracleTail ++ (s.aggregateFinish ++
     (s.copyTail ++ (s.sourceTail ++ s.collateralFinish))))))
+/-- All transcript segments of the recovered REP minimum helper. -/
 def repTrace (s : Inv48.RepReturnedMinimum.Joined trace out) :=
   s.prefixTrace ++ (s.during ++ (s.tail ++ s.finishTrace))
 
+/-- Every query in the transcript is a resource query or a static call. -/
 def Restricted (tr : Interaction.Transcript) : Prop := ∀ event ∈ tr, ResourceOrStatic event.query
 
 theorem singletonRestricted (c : Context) (r : Runtime) (root : Nat) (data : List Source.Byte)

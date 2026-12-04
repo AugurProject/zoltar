@@ -9,8 +9,11 @@ set_option maxHeartbeats 20000000
 witness is constructed at the dependent collateral cut of its recovered path. -/
 structure Observation (n : Nat) (c : Context) (state : State) (p : Nat)
     (trace : Interaction.Transcript) (out : ABI.AbiCallResult) where
+  /-- Original observation extended with its body path and rounded cut. -/
   suffix : Inv48.MinimumSuffixPath.Observation n c state p trace out
+  /-- Collateral helper cut of that path. -/
   collateral : Collateral suffix.path
+  /-- The price fits in a word. -/
   priceFit : p < Inv32Division.R
 
 theorem extend (s : Inv48.RawMinimumResult.Observation (n+5) c state p trace out)

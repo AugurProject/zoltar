@@ -9,10 +9,15 @@ set_option maxHeartbeats 20000000
 /-- A single internal getter body, not a second successful public getter. -/
 structure Body (n : Nat) (c : Context) (base : Runtime) (p : Nat)
     (trace : Interaction.Transcript) (out : Result) where
+  /-- Successive cuts of the getter's generated statement list, starting from proposed price `p`. -/
   path : Path n c (start base p) trace out
+  /-- The collateral-minimum operand read recovered along `path`. -/
   collateral : Inv48.MinimumOperandTransport.Collateral path
+  /-- The REP-minimum operand read recovered along `path`. -/
   rep : Inv48.MinimumRepOperand.Rep path
+  /-- The rounded invocation recovered along `path`. -/
   rounded : Rounded path
+  /-- The proposed price is positive. -/
   positive : 0 < p
 
 theorem recoverBody (n : Nat) (c : Context) (base : Runtime) (p : Nat)

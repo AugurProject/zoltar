@@ -7,6 +7,8 @@ open Inv48.OperationsPublicEntry
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- Continuation after the suffix: run `ys` and pop a scope, then run `zs` and pop again, stopping
+at abrupt results. -/
 def afterSuffix (n : Nat) (c : Context) (ys zs : List Stmt) : Result → SolI Result := fun v =>
   ((listNext n Inv48.Source.model.core.table c ys v >>= pop) >>=
     listNext (n+1) Inv48.Source.model.core.table c zs) >>= pop

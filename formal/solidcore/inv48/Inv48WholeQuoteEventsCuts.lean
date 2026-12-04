@@ -39,9 +39,12 @@ theorem blockCut (n : Nat) (c : Context) (r final : Runtime)
 
 open Inv48.QuoteMemory Inv48.WholeQuote
 
+/-- Quote statements between the minimum stage and the aggregate-exposure call. -/
 def preAggregate := (actualStatements.drop 1).take 8
+/-- Hoisted aggregate-exposure call in the quote helper. -/
 def aggregateHoist := (hoistP "_ret_aggregateExposureAttoEth_0"
   "__internal_aggregateExposureAttoEth()#[]" []).value
+/-- Quote statements after the aggregate-exposure call. -/
 def postAggregate := actualStatements.drop 10
 
 theorem interiorSegments : actualStatements =
@@ -50,6 +53,7 @@ theorem interiorSegments : actualStatements =
   rw [Inv48.QuoteFundingFields.actualInterior]
   rfl
 
+/-- Executable check that every statement around the aggregate hoist is `stmtSafe`. -/
 def silenceCertificate : Bool :=
   preAggregate.all (stmtSafe 100 Inv48.Source.model.core.table) &&
   postAggregate.all (stmtSafe 100 Inv48.Source.model.core.table)

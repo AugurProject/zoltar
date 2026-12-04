@@ -4,8 +4,11 @@ open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39.Allowance
 /-- Only the allowance actually addressed by the call needs to be separated from accounting words. -/
 structure Separate (A : Nat → Prop) (o sp : Nat) : Prop where
+  /-- The allowance slot differs from every tracked balance slot. -/
   balances : ∀ a, A a → Shared.norm (slot o sp)≠Shared.norm (balanceSlot a)
+  /-- The allowance slot differs from the circulating supply slot. -/
   issued : Shared.norm (slot o sp)≠Shared.norm circulating.slot
+  /-- The allowance slot differs from the theoretical supply slot. -/
   ceiling : Shared.norm (slot o sp)≠Shared.norm theoretical.slot
 theorem framed (s : State) (A : Nat → Prop) (b : Balances) (o sp old v : Nat) (original : Books A s b)
     (separate : old<R-1 → Separate A o sp) :

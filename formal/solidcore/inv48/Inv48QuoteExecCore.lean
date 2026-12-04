@@ -3,6 +3,26 @@ import Inv32Hoist
 import Inv48Dataflow
 open SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Product Inv32Actions Inv32FloorFastPath
 namespace Inv48.QuoteExec
+set_option maxRecDepth 65536
+set_option maxHeartbeats 20000000
+
+/-- Name of the first rounded-call argument temporary. -/
+abbrev a0 := "_ic_arg_0"
+/-- Name of the second rounded-call argument temporary. -/
+abbrev a1 := "_ic_arg_1"
+/-- Name of the third rounded-call argument temporary. -/
+abbrev a2 := "_ic_arg_2"
+/-- Name of the rounding-mode argument temporary. -/
+abbrev a3 := "_ic_arg_3"
+/-- Return temporary the compiler assigns for the `mulDiv` overload. -/
+abbrev tmp := "_ret___library_Math_mulDiv_overload_1_0"
+/-- REP funded for a quote: `collateral * price / 1e18`, rounded up. -/
+def repAmount (collateral price : Nat) := Inv03.ceilQuot (collateral*price) (10^18)
+/-- Generated internal call to the rounded `mulDiv` helper on the four temporaries. -/
+def call : Stmt := .internalCall [tmp] Inv32Bodies.Ceil.key
+  [.var a0,.var a1,.var a2,.var a3]
+
+section
 variable {table : FunctionTable}
 variable (productLinked : Inv32Internal.ProductLinked table)
 variable (floorLinked : Inv32FloorCall.FloorLinked table)
@@ -13,17 +33,6 @@ variable (uintLinked : Inv32Library.LinkAt table Inv32Bodies.ToUint.key
 variable (roundedLinked : Inv32Library.LinkAt table Inv32Bodies.Ceil.key
   [.word "x",.word "y",.word "denominator",.word "rounding"] [.word "_ret0"] Inv32Bodies.Ceil.body)
 include productLinked floorLinked roundsLinked uintLinked roundedLinked
-set_option maxRecDepth 65536
-set_option maxHeartbeats 20000000
-
-abbrev a0 := "_ic_arg_0"
-abbrev a1 := "_ic_arg_1"
-abbrev a2 := "_ic_arg_2"
-abbrev a3 := "_ic_arg_3"
-abbrev tmp := "_ret___library_Math_mulDiv_overload_1_0"
-def repAmount (collateral price : Nat) := Inv03.ceilQuot (collateral*price) (10^18)
-def call : Stmt := .internalCall [tmp] Inv32Bodies.Ceil.key
-  [.var a0,.var a1,.var a2,.var a3]
 
 /-- Execution of the generated quote's arithmetic call, with no arithmetic-output premise. -/
 theorem arithmetic (n : Nat) (c : Context) (r : Runtime) (collateral price : Nat)
@@ -54,7 +63,8 @@ theorem capture (n : Nat) (c : Context) (r next : Runtime) (collateral price : N
     [.var a0,.var a1,.var a2,.var a3] (repAmount collateral price)
     (arithmetic productLinked floorLinked roundsLinked uintLinked roundedLinked n c r collateral price hc hp fits A B D U) write
 
-omit productLinked floorLinked roundsLinked uintLinked roundedLinked in
+end
+
 /-- Both the zero and nonzero price cases are covered: the divisor is fixed, positive precision. -/
 theorem zeroPrice (collateral : Nat) : repAmount collateral 0 = 0 := by
   simp [repAmount,Inv03.ceilQuot]

@@ -5,10 +5,12 @@ namespace Inv48.EscrowTrace
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
+/-- `transferFrom(payer, escrow, repAmount)` calldata expression (selector 599290589). -/
 def calldataExpr : Expr := .encode .withSelector (some (.word 599290589)) []
   [.address,.address,.uint256]
   [.var "payer",.var "escrow",.castOp .uintCast 256 (.var "repAmount")]
 
+/-- `transferFrom(payer, escrow, amount)` calldata bytes. -/
 def calldata (payer escrow amount : Nat) :=
   wordToBytesBE selectorBytes 599290589 ++ Inv48.Escrow.payload payer escrow amount
 
@@ -61,13 +63,16 @@ private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k =
   rw [enc]
   rfl
 
+/-- The REP `transferFrom` call, storing its returned `bool` in `_sol_hoist_0`. -/
 def transferStmt : Stmt := .tryExternalCall .call (.var "rep") calldataExpr (.word 0)
   none false false [⟨"__ext0",.bool,false⟩] [.none]
   (.assign (.var "_sol_hoist_0") (.var "__ext0")) []
 
+/-- `require(_sol_hoist_0, "REP transfer for initial report failed")`. -/
 def guardStmt : Stmt := .requireStmt (.var "_sol_hoist_0")
   (some "REP transfer for initial report failed")
 
+/-- Statements of the block at index 9 of the `createReportEscrow` body. -/
 def actualStatements : List Stmt :=
   match Inv48.Source.model.core.findFunctionByName? "createReportEscrow" with
   | some fn => match fn.body with

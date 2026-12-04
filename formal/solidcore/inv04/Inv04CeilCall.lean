@@ -23,9 +23,13 @@ theorem call (n : Nat) (c : Context) (r : Runtime) (x : Nat) (small : x<R) (s1 s
   dsimp only [src] at out
   simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,if_false,out]
   rfl
+
+/-- Compiler local that receives the return value of a hoisted `Math.ceilDiv` call. -/
 abbrev slot := "_ret___library_Math_ceilDiv_0"
 private def temps (r : Runtime) (dst : String) (v x y result : Nat) :=
   (st2 r dst v x y).declareLocal slot (.word result)
+
+/-- Pattern for the hoisted `Math.ceilDiv(sum, scale)` call in `requiredCash`. -/
 def code := Inv03.Bodies.hoist Shapes.ceilKey slot
   [(a0,Inv03.Bodies.wvar Shapes.sum),(a1,Inv03.Bodies.wvar Shapes.scale)]
 theorem hoist (n : Nat) (c : Context) (r : Runtime) (x : Nat) (small : x<R)

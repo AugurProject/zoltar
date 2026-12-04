@@ -5,7 +5,6 @@ namespace Inv48.WrapperFundedReturn
 
 open Inv48.WholeQuote Inv48.QuoteMemory Inv48.ObservedMinimumHeap
 open Inv48.FundingMathTail Inv48.QuoteOperandReads
-set_option linter.unnecessarySimpa false
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 20000000
 
@@ -69,10 +68,12 @@ theorem atQuoteReturn {root : SolI Result} {trace : Interaction.Transcript} {out
     rw [next0]
     omega
   have bountyRead : (oracleOut oracle).lookupLocal? "bountyAttoEth" = some (.word b) := by
-    cases H : s.recovery.cut.minimumFinal.locals <;>
+    cases H : s.recovery.cut.minimumFinal.locals with
+    | nil => simp [Runtime.lookupLocal?,LocalEnv.lookup?,H] at bounty0
+    | cons =>
       simpa [oracleOut,aggregateOut,Inv48.ExposureHeap.continued,Inv48.FundingMathTail.halted,Inv48.ObservedFundedCell.funded,
-        Inv48.QuoteMemory.put,Inv32OneArg.store,Runtime.lookupLocal?,Runtime.declareLocal,
-        LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,Inv03.Bodies.tmp,Inv32CeilFlags.h0,H] using bounty0
+          Inv48.QuoteMemory.put,Inv32OneArg.store,Runtime.lookupLocal?,Runtime.declareLocal,
+          LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,Inv03.Bodies.tmp,Inv32CeilFlags.h0,H] using bounty0
   obtain ⟨C,R,getter,words,last,mt,st,ca,ra,fit,value,state,ref,mem,next,split,tail,pop⟩ :=
     Inv48.ObservedFundedCell.atFundingCut q (n+12) p a b fn rows s h hp ha hb dC base envC dR envR run
   have aligned : Inv48.ChildExtraction.Matches rows st := by

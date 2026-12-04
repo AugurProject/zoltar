@@ -1,6 +1,7 @@
 import Inv08Members
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv12
+/-- Full-word amount stored at `offset` words past `slot` in state `s`. -/
 def amountAt (s : State) (slot offset : Nat) := wordBitRange 0 256 (s.loadSlot (normWord (Shared.norm slot+offset)))
 
 theorem amountField (c : Context) (r : Runtime) (slot index offset : Nat) (layout : List StorageLayout)

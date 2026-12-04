@@ -27,7 +27,6 @@ cd "$work"
 # execution models that the arithmetic and text lemmas do not use.
 {
   printf '%s\n' 'import Mathlib.Tactic.Ring' 'import Mathlib.Data.Int.Basic'
-  printf '%s\n' 'set_option linter.unusedSimpArgs false'
   for math in Arithmetic Decimal Text Labels; do
     sed '1{/^import /d;}' "$here/../Inv45$math.lean"
   done

@@ -2,8 +2,10 @@ import Inv08CheckpointPublic
 import Inv08Separation
 open SolidCore.Solidity.Source
 namespace Inv08.Checkpoint
+/-- State after the stale phase at time `now`: release through `now` with both payouts deferred, when `releasedThrough < now`. -/
 def staleState (s : State) (now : Nat) :=
   if stored s .through<now then deferred (Release.post s now) (Preview.payout s now true) (Preview.payout s now false) else s
+/-- State after both checkpoint phases with eligibility `tm` at time `now`. -/
 def finalState (s : State) (tm now : Nat) := staleState (eligibleState s tm) now
 theorem finishedState (c : Context) (r : Runtime) (now : Nat) : (finish c r now).state=staleState r.state now := by
   unfold finish staleState

@@ -12,6 +12,7 @@ private theorem typesExact {ts n} (h : types ts n) : ts=List.replicate n .bytesC
     cases ts with
     | nil => contradiction
     | cons t tail => cases t <;> simp_all [types,List.replicate_succ];exact ih h
+/-- Pattern for `abi.encodePacked` of the byte-string expressions `xs`. -/
 def pack (xs : List (Pattern Source.Expr)) : Pattern Source.Expr where
   value:=.encode .packed none (List.replicate xs.length 0) (List.replicate xs.length .bytesCalldata) (seq xs).value
   test
@@ -22,8 +23,11 @@ def pack (xs : List (Pattern Source.Expr)) : Pattern Source.Expr where
     split at h
     next widths tys args => simp only [Bool.and_eq_true,beq_iff_eq] at h;rw [h.1.1,typesExact h.1.2,(seq xs).sound _ h.2]
     next => contradiction
+/-- Each pattern reads its byte string without changing the runtime, and every entry is below 256. -/
 inductive ByteParts (c : Context) (r : Runtime) : List (Pattern Source.Expr)→List (List Nat)→Prop where
+  /-- The empty pattern list reads no byte strings. -/
   | nil : ByteParts c r [] []
+  /-- Extend the list with an expression reading the byte string `bs`. -/
   | cons {e xs bs rest} (read : Inv45.Reads c r e.value (.bytes bs)) (sane : ∀x∈bs,x<256)
       (tail : ByteParts c r xs rest) : ByteParts c r (e::xs) (bs::rest)
 theorem ByteParts.count {c r xs bs} (h : ByteParts c r xs bs) : xs.length=bs.length := by induction h <;> simp_all

@@ -3,12 +3,22 @@ import CheckedWordCall
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes
 open Inv32FloorHoist Inv32FloorStart Inv32FloorFastPath Inv32Actions Inv32QuoteExpr Inv03
 namespace Inv04.Harness
+
+/-- Parameter names of the external `requiredCash` harness function. -/
 def names := ["units","numerator","denominator","remainder"]
+
+/-- Compiler local that receives the return value of the library `requiredCash` call. -/
 def dest := "_ret___library_SecurityPoolSettlementMath_requiredCash_0"
+
+/-- Pattern for the harness call that hoists the library `requiredCash` call. -/
 def setup := Bodies.hoist Shapes.requiredKey dest
   [(a0,Bodies.wvar "units"),(a1,Bodies.wvar "numerator"),(a2,Bodies.wvar "denominator"),(Inv32CeilHoist.a3,Bodies.wvar "remainder")]
+
+/-- Lowered body pattern of the external `requiredCash` harness function. -/
 def shape := Bodies.block (names.map Bodies.param ++ [Stmt_skip,Bodies.block
   [Bodies.decl Bodies.tmp Option_none,setup,Bodies.ret Bodies.copied]])
+
+/-- External argument words of the `requiredCash` harness call. -/
 def args (u n d rem : Nat) : List Source.Value := [.word u,.word n,.word d,.word rem]
 theorem execute (f : Nat) (c : Context) (r : Runtime) (u n d rem : Nat)
     (hu : u<R) (hn : n<R) (hd : d<R) (hr : rem<R) (hp : 0<d) (fits : ceilQuot (u*n) d+rem<R) :

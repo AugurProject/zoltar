@@ -3,6 +3,7 @@ import Inv08ReleasePublic
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv08.TakeDeferred
 open FundingHistory
+/-- State committed by a successful public `takeDeferred` call. -/
 def output (c : Context) (s : State) := {post (Release.entryState c s) with constructorOutput? := none}
 
 /-- Execute the source-generated withdrawal, returning each original bucket before clearing both. -/

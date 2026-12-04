@@ -4,7 +4,6 @@ open SolidCore.Solidity.Source EvmCompiler.Simulation
 namespace Inv48.SimpleWrapperArgs
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
-set_option linter.unusedSimpArgs false
 private theorem caughtPure {α : Type} (v : α) : (pure v : SolI α).caught = pure (.ok v) := rfl
 private theorem pb {α β : Type} (v : α) (k : α → SolI β) : pure v >>= k = k v := rfl
 
@@ -19,7 +18,7 @@ theorem getterBody (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) :
     [.castOp .uintCast 32 (.ternary (.word 1) (.word 4000000) (.word 4000000))]]]) = _
   simp only [Stmt.eval,Stmt.evalList,pb]
   simp [Expr.evalReturnList,Expr.listEvalFuel,Expr.evalReturnListFuel,Expr.evalReturnValue,
-    getterExpression,caughtPure,pb,Result.mapRuntime,Runtime.pushScope,Runtime.popScope]
+    getterExpression,pb,Result.mapRuntime,Runtime.pushScope,Runtime.popScope]
 
 theorem getterCallExecution (n : Nat) (c : Context) (r : Runtime) :
     Stmt.eval (n+4) Inv48.Source.model.core.table c r
@@ -42,8 +41,7 @@ theorem getterCallExecution (n : Nat) (c : Context) (r : Runtime) :
   dsimp only
   rw [body,getterBody]
   simp only [pb]
-  simp [internalCallFinish,returns,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,
-    BindingDecl.bindArgRef?,BindingDecl.bindArg?,Ty.coerceValue?]
+  simp [internalCallFinish,returns,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel]
   rfl
 
 theorem getterBlockExecution (n : Nat) (c : Context) (base : Runtime) :

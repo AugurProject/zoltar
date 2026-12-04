@@ -4,11 +4,11 @@ namespace Inv48.MinimumRepOperand
 open Inv48.Positive Inv48.MinimumSuffixPath Inv32Actions Inv32Scalar Inv32Product
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 
 private theorem pb {α β : Type} (x : α) (k : α → SolI β) :
     (pure x >>= k : SolI β) = k x := rfl
 
+/-- Callee poststate `post` with the caller locals of the rounding stage before the call. -/
 def roundCaller (post base : Runtime) (p C R : Nat) : Runtime :=
   { post with locals := (roundStage base p C R 0 0).locals }
 
@@ -19,7 +19,7 @@ theorem roundedCaller (path : Path n c r trace out) (s : Rounded path)
   have declaredEq : s.declared = saved (repPost post base p C R) h2 0 := by
     have run := s.declareRun
     simp only [repEq,Stmt.evalList,Inv48.CloneGetters.decl_none] at run
-    simp only [Ty.defaultValue,pure_bind,Stmt.evalList] at run
+    simp only [Ty.defaultValue] at run
     exact Result.normal.inj (Inv48.CollateralReturnedMinimum.pureResult run).2
   have pre : runList c.checked (saved (repPost post base p C R) h2 0).pushScope roundArgs =
       some (roundCaller post base p C R) := by

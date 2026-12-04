@@ -4,7 +4,6 @@ namespace Inv48.QuoteMinimumEvents
 open Inv48.CollateralMinimum Inv48.CloneRead
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 theorem collateralReadSingleton (n : Nat) (c : Context) (r final : Runtime)
     (tr : Interaction.Transcript) (u root : Nat)
     (sourceLocal : r.lookupLocal? universeView = some (.word u))
@@ -30,8 +29,8 @@ theorem collateralReadSingleton (n : Nat) (c : Context) (r final : Runtime)
   unfold Inv48.Minima.readWord at run
   rw [Stmt.eval] at run
   simp only [read,Z,E,Value.expectWord,Value.asBytes?,show Shared.norm root=root from Nat.mod_eq_of_lt rootFit,
-    clean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,away,Bool.true_and,Bool.false_and,
-    Bool.not_false,Bool.not_true,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false] at run
+    clean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,away,Bool.false_and,
+    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false] at run
   unfold selfDispatchCall at run
   simp only [selfDispatchKindOk,away,Bool.and_false,Bool.false_eq_true,if_false] at run
   unfold emitLowLevelCall at run

@@ -3,6 +3,7 @@ import Inv39DeniedPrep
 import Inv39PublicTransfer
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32FloorFastPath
 namespace Inv39.Allowance
+/-- Runtime `r` with a fresh frame binding `spender` and `value` and a zero return word. -/
 def directStart (r : Runtime) (sp v : Nat) := r.withFrame [("spender",.word sp),("value",.word v),("_ret0",.word 0)]
 theorem directBody (n : Nat) (c : Context) (r : Runtime) (sp v : Nat) (ow : c.sender<2^160) (sw : sp<2^160) (fit : v<R)
     (fields : c.storageFields=model.core.context.storageFields) (events : c.eventDecls=model.core.context.eventDecls) :

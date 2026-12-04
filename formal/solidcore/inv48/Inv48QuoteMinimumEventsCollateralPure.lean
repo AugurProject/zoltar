@@ -4,7 +4,6 @@ namespace Inv48.QuoteMinimumEvents
 open Inv48.CollateralReturnedMinimum Inv48.CollateralCloneStage Inv48.CollateralMinimum Inv48.Minima
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 theorem collateralBaseEvents (s : Joined trace out) (d : BaseDeployment s) :
     s.baseTrace = [] ∧ s.mid = baseState s.baseStart d.base := by
   have first := baseDeclaration s.sourceN s.sourceContext s.baseStart d.field d.base
@@ -14,7 +13,7 @@ theorem collateralBaseEvents (s : Joined trace out) (d : BaseDeployment s) :
   change Interaction.Executes (Stmt.evalList (s.sourceN+1) table s.sourceContext
     (s.baseStart.declareLocal operand (.word d.base)) [.varDecl .uint256 Inv03.Bodies.tmp none]) _ _ at run
   rw [Stmt.evalList,Inv48.CloneGetters.decl_none] at run
-  simp only [Ty.defaultValue, pure_bind, Stmt.evalList] at run
+  simp only [Ty.defaultValue, Stmt.evalList] at run
   obtain ⟨empty,eq⟩ := pureResult run
   exact ⟨empty,Result.normal.inj eq⟩
 
@@ -33,8 +32,8 @@ theorem collateralFinishEvents (s : Joined trace out) (d : BaseDeployment s) (x 
       simp [internalCallFinish,aggregateFn,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,
         Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,
         internalCallAssign,Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,
-        Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,LocalEnv.assign?,Frame.assign?,Value.coerceLike?,
-        assigned,Inv32OneArg.store,restored,s.callerEq,baseRecovered s d,baseState,
+        Runtime.assignLocal?,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,LocalEnv.assign?,Frame.assign?,Value.coerceLike?,
+        assigned,restored,s.callerEq,baseRecovered s d,baseState,
         Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,Result.mapRuntime,h,
         Bind.bind,Except.bind]
   rw [canonical] at run
@@ -61,6 +60,6 @@ theorem collateralCopyEvents (s : Joined trace out) (d : BaseDeployment s) (x : 
     (Inv32Guards.readWord _ _ _ _ _ target) put
   have run := Inv48.CollateralCloneFuel.replayList (Nat.le_add_right (s.sourceN-1) 1) _ _ _ _ _ _ s.copyRun
   rw [Stmt.evalList,copy] at run
-  simp only [pure_bind,Stmt.evalList] at run
+  simp only [Stmt.evalList] at run
   exact (pureResult run).1
 end Inv48.QuoteMinimumEvents

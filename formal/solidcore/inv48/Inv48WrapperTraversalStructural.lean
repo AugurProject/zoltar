@@ -4,9 +4,11 @@ open Inv48.RequestGuards Inv48.RequestDispatch Inv48.FundingFallthrough
 namespace Inv48.WrapperTraversal
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
+/-- The result is normal or a revert. -/
 def Falls : Result → Prop
   | .normal _ | .reverted .. => True
   | _ => False
+/-- Every completed run of `tree` ends normally or reverts. -/
 def Falling (tree : SolI Result) := ∀ trace out,
   Interaction.Executes tree trace (.ok out) → Falls out
 
@@ -85,6 +87,7 @@ theorem forFalls (t : FunctionTable) (c : Context) (cond : Expr) (post body : St
         · exact pureFalls _ trivial
       · exact pureFalls _ trivial
 
+/-- Syntactic fall-through check within depth `k`: blocks and `for` loops recursively, other statements by the checked and simple fall-through checks. -/
 def safe : Nat → FunctionTable → Stmt → Bool
   | 0,_,_ => false
   | k+1,t,.block ss => ss.all (safe k t)

@@ -5,7 +5,6 @@ open Inv48.CollateralReturnedMinimum Inv48.CollateralCloneStage Inv48.MinimumCol
 open Inv48.RequestDispatch Inv48.WrapperTraversal Inv48.MinimumSuccessWords
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 
 theorem recoverCollateral (fuel : Nat) (c : Context) (r final : Runtime) (tr : Interaction.Transcript)
     (run : Interaction.Executes (Stmt.eval fuel Inv48.Source.model.core.table c r

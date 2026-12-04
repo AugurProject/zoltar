@@ -1,7 +1,9 @@
 import Inv39Slots
 open SolidCore.Solidity.Source EvmCompiler.Simulation
 namespace Inv39.Frame
+/-- Postcondition lifted to an interpreter outcome: successes satisfy `P` and failures are unconstrained. -/
 def onSuccess {α : Type} (P : α → Prop) : Except SolidityFailure α → Prop | .ok x => P x | .error _ => True
+/-- Every terminal outcome of interaction tree `tree` satisfies `P` on success. -/
 abbrev Ensures {α : Type} (tree : SolI α) (P : α → Prop) := Interaction.AllDone (onSuccess P) tree
 theorem pureValue {P : α → Prop} (v : α) (h : P v) : Ensures (pure v) P := .done h
 theorem failure {P : α → Prop} (e : SolidityFailure) : Ensures (throw e : SolI α) P := .done trivial
@@ -37,6 +39,7 @@ theorem selected {t : SolI α} {P : α → Prop} (holds : Ensures t P) (responde
       | create req =>
         rw [SolI.runWith] at actual
         split at actual <;> first | exact ih _ actual | contradiction
+/-- Statement `s` preserves runtime predicate `P` at every fuel. -/
 def StmtPreserves (P : Runtime → Prop) (t : FunctionTable) (c : Context) (s : Stmt) :=
   ∀ n r, P r → Ensures (Stmt.eval n t c r s) (fun out => P out.runtime)
 theorem sequence {P : Runtime → Prop} {ss : List Stmt} {t : FunctionTable} {c : Context}

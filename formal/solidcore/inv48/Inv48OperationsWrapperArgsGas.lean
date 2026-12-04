@@ -5,6 +5,7 @@ namespace Inv48.OperationsWrapperArgs
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
 
+/-- Formula for `callbackGas`: the cleaned sum of `_sol_hoist_0` and `_sol_hoist_1`. -/
 def callbackFormula : Formula := cast .cleanup 256 (cast .cleanup 256
   (binary .add (by intro h; cases h) (by intro h; cases h)
     (cast .cleanup 256 (cast .uint 256 (localWord "_sol_hoist_0")))

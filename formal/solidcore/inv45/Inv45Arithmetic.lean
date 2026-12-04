@@ -3,7 +3,9 @@ namespace Inv45
 namespace Scale
 /-- Fixed-point integer before decimal rendering. -/
 def quotient (d n k : Nat) := k*d/n
+/-- Displayed fixed-point value of tick `k` on a range of width `d` with `n` ticks starting at `lo`. -/
 def display (lo : Int) (d n k : Nat) := lo+Int.ofNat (quotient d n k)
+/-- Tick index appended to the label when tick `k` is not exactly representable, or `none`. -/
 def tag (d n k : Nat) : Option Nat := if d<n ∧ k*d%n≠0 then some k else none
 
 theorem monotone (lo : Int) (d n : Nat) : Monotone (display lo d n) := by

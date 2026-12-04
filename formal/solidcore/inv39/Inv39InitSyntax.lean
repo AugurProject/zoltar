@@ -1,6 +1,7 @@
 import Inv39InitHoist
 open SolidCore.Solidity.Source
 namespace Inv39.Init
+/-- Whether an expression belongs to the initializer's read-only grammar. -/
 def readSyntax : Expr → Bool
   | .var _ | .word _ | .byteArray _ | .caller | .immutable _ | .storageRead _ _ [] => true
   | .castOp _ _ value => readSyntax value
@@ -23,11 +24,13 @@ theorem reads (e : Expr) (ok : readSyntax e) : Frame.ReadOnly e := by
   | case9 cond x y C L R =>
     simp only [Bool.and_eq_true] at ok; exact Frame.ternary _ _ _ (C ok.1.1) (L ok.1.2) (R ok.2)
   | case10 => contradiction
+/-- Initializer field named by a storage variable, if any. -/
 def getKey : String → Option Key
   | "universeId" => some .universe | "repNumber" => some .number | "_name" => some .name | "_symbol" => some .symbol
   | "totalTheoreticalSupplyAttoRep" => some .cap | _ => none
 theorem namedKey (original : String) (k : Key) (eq : getKey original=some k) : original=name k := by
   unfold getKey at eq; split at eq <;> first | cases eq; rfl | contradiction
+/-- The argument expression of a block matching the hoisted `DecimalStrings.toString` call. -/
 def extracts : Stmt → Option Expr
   | .block [
       .varDecl .uint256 "_ic_arg_0" (some e),
@@ -38,9 +41,11 @@ def extracts : Stmt → Option Expr
   | _ => none
 theorem extractEq (s : Stmt) (e : Expr) (eq : extracts s=some e) : s=fetch e := by
   unfold extracts at eq; split at eq <;> first | cases eq; rfl | contradiction
+/-- Whether an expression is a cleaned read-only expression. -/
 def wordSyntax : Expr → Bool | .castOp .uintCleanup _ e => readSyntax e | _ => false
 theorem wordReads (e : Expr) (h : wordSyntax e) : Frame.TypedRead e Frame.isWord := by
   unfold wordSyntax at h; split at h <;> first | exact Frame.cleaned (reads _ h) _ | contradiction
+/-- Leaf statements accepted in the initializer: read-only requirements, events, local assignments and writes to initializer fields. -/
 def basic : Stmt → Bool
   | .requireStmt e _ => readSyntax e
   | .emitEvent _ es => es.all readSyntax
@@ -68,10 +73,12 @@ theorem basicSound (b : State) (c : Context) (fields : c.storageFields=model.cor
   · apply memVar
   · contradiction
 mutual
+/-- Whether a statement is accepted in the initializer, recursing through blocks and captured returns. -/
 def accepts : Stmt → Bool
   | s@(.block ss) => match extracts s with | some e => wordSyntax e | none => acceptsAll ss
   | .captureReturn _ inner => accepts inner
   | stmt => basic stmt
+/-- Whether every statement in a list is accepted. -/
 def acceptsAll : List Stmt → Bool | [] => true | s::ss => accepts s && acceptsAll ss
 end
 mutual

@@ -29,6 +29,7 @@ theorem whileNever (t : FunctionTable) (c : Context) (cond : Expr) (body : Stmt)
         · apply pureNever; intros; simp
       · apply pureNever; intros; simp
 
+/-- Syntactic check, within depth `k`, that a statement is built from blocks, `while` loops, checked or unchecked blocks, conditionals, catch-free external calls and simple non-returning statements; `loopNeverSound` shows such statements never return. -/
 def loopFalls : Nat → Stmt → Bool
   | 0,_ => false
   | k+1,.block ss => ss.all (loopFalls k)

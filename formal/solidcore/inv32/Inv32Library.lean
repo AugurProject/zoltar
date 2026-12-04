@@ -10,10 +10,18 @@ import Inv32RoundingHelper
 import Inv32BoolHelper
 open SolidCore.Solidity.Source
 namespace Inv32Library
-inductive Scalar | word (name : String) | flag (name : String) deriving DecidableEq
+/-- A scalar parameter or return binding of an internal library function. -/
+inductive Scalar
+  /-- A `uint256` binding with the given name. -/
+  | word (name : String)
+  /-- A `bool` binding with the given name. -/
+  | flag (name : String)
+  deriving DecidableEq
+/-- The binding declaration of a scalar. -/
 def decl : Scalar → BindingDecl
   | .word s => ⟨s,.uint256,false⟩
   | .flag s => ⟨s,.bool,false⟩
+/-- Decode scalar bindings, or `none` when a binding is neither a word nor a flag value. -/
 def decode : List BindingDecl → Option (List Scalar)
   | [] => some []
   | ⟨s,.uint256,false⟩ :: ds => (decode ds).map (.word s :: ·)
@@ -29,10 +37,13 @@ theorem sound (ds : List BindingDecl) (xs : List Scalar) (h : decode ds = some x
       all_goals
         cases rest : decode ds <;> simp [rest] at h
         subst xs; rw [ih _ rest]; rfl
+/-- Decoded parameters and returns of the function stored under a key. -/
 def metadataAt (t : FunctionTable) (key : String) := (t.lookup? key).bind fun f => do
   let ps ← decode f.params
   let rs ← decode f.returns
   pure (ps,rs)
+/-- The function table holds a function under the key with the given scalar parameters, returns and
+    body. -/
 def LinkAt (t : FunctionTable) (key : String) (ps rs : List Scalar) (body : Stmt) :=
   ∃ f, t.lookup? key = some f ∧ f.params = ps.map decl ∧
     f.returns = rs.map decl ∧ f.body = body
@@ -50,8 +61,14 @@ theorem linkAt (t : FunctionTable) (key : String) (ps rs : List Scalar) (body : 
     obtain ⟨rfl,rfl⟩ := sig
     exact ⟨f,h,sound _ _ hp,sound _ _ hr,by simpa [h] using b⟩
 
+/-- `LinkAt` for the deployed function table. -/
 abbrev Link := LinkAt Inv32Dispatch.model.core.table
-abbrev link := linkAt Inv32Dispatch.model.core.table
+/-- `linkAt` for the deployed function table. -/
+theorem link (key : String) (ps rs : List Scalar) (body : Stmt)
+    (sig : metadataAt Inv32Dispatch.model.core.table key = some (ps,rs))
+    (b : ((Inv32Dispatch.model.core.table.lookup? key).map InternalFunction.body) = some body) :
+    LinkAt Inv32Dispatch.model.core.table key ps rs body :=
+  linkAt Inv32Dispatch.model.core.table key ps rs body sig b
 open Inv32Bodies.ToUint in
 theorem linkToUint : Link key [.flag "b"] [.word "u"] body :=
   link _ _ _ _ (by native_decide) checkedBody

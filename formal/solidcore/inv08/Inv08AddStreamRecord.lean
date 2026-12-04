@@ -3,7 +3,9 @@ import Inv08SearchLower
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv08.AddStream
 open ExpiryStorage
+/-- Runtime after allocating the record `e` in memory. -/
 def allocated (r : Runtime) (e : Record) := (r.allocMemory (.tuple e.words)).1
+/-- Runtime after allocating `e` and binding `previous` to it. -/
 def snapshot (r : Runtime) (e : Record) := (allocated r e).declareLocal "previous" (.memoryRef r.nextMemory)
 theorem previousSetup (n : Nat) (c : Context) (r : Runtime) (id : Nat) (e : Record)
     (fields : c.storageFields=model.core.context.storageFields) (last : stored r.state .latest=id)
@@ -40,7 +42,9 @@ theorem previousSetup (n : Nat) (c : Context) (r : Runtime) (id : Nat) (e : Reco
     rfl
   rw [assign]
 
+/-- The local `previous` refers to a memory copy of record `e`. -/
 structure Snapshot (r : Runtime) (e : Record) : Prop where
+  /-- Memory reference held by `previous` and the tuple stored there. -/
   pointer : ∃ id, r.lookupLocal? "previous"=some (.memoryRef id) ∧ r.loadMemory? id=some (.tuple e.words)
 
 theorem snapRead (r : Runtime) (e : Record) : Snapshot (snapshot r e) e := by

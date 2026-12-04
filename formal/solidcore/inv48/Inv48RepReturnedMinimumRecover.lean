@@ -5,36 +5,60 @@ open Inv48.MinimumCollateralTrace Inv48.RequestDispatch Inv48.WrapperTraversal I
 open Inv48.CollateralMinimum Inv48.CloneRead Inv48.CloneGetters
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 
+/-- A completed REP helper call recovered from the public body: its site context, the
+body prefix, oracle read, tail and finish runs, and the caller continuation. -/
 structure Joined (trace : Interaction.Transcript) (out : Result) where
+  /-- Fuel available to the body list. -/
   n : Nat
+  /-- Callee execution context. -/
   context : Context
+  /-- Caller runtime at the call site. -/
   caller : Runtime
+  /-- Runtime before the oracle read. -/
   start : Runtime
+  /-- Runtime after the oracle read. -/
   final : Runtime
+  /-- Result of the tail. -/
   value : Result
+  /-- Table entry of the REP helper. -/
   fn : InternalFunction
+  /-- The helper returns a single word. -/
   returns : fn.returns = [⟨"_ret0",.uint256,false⟩]
+  /-- Caller locals saved on entry. -/
   saved : LocalEnv
+  /-- Caller runtime after the finish. -/
   publicFinal : Runtime
+  /-- Interactions emitted before the oracle read, including the body prefix. -/
   before : Interaction.Transcript
+  /-- Interactions emitted by the oracle read. -/
   during : Interaction.Transcript
+  /-- Interactions emitted by the tail. -/
   tail : Interaction.Transcript
+  /-- Interactions emitted by the finish. -/
   finishTrace : Interaction.Transcript
+  /-- Interactions emitted by the continuation. -/
   rest : Interaction.Transcript
+  /-- The trace is the ordered concatenation of the segments. -/
   split : trace = before ++ (during ++ (tail ++ (finishTrace ++ rest)))
+  /-- Interactions emitted by the body prefix. -/
   prefixTrace : Interaction.Transcript
+  /-- Execution of the first four body statements. -/
   prefixRun : Interaction.Executes (Stmt.evalList n table context
     (Inv48.RepMinimum.callee caller).pushScope.pushScope.pushScope (sourceList.take 4))
     prefixTrace (.ok (.normal start))
+  /-- Execution of the oracle read. -/
   read : Interaction.Executes (Stmt.eval n table context start
     (Inv48.Minima.readWord (Inv48.Minima.oracleData 2328446634 view))) during (.ok (.normal final))
+  /-- Execution of the tail. -/
   tailRun : Interaction.Executes (Stmt.evalList n table context final Inv48.Minima.repTail) tail (.ok value)
+  /-- Execution of the finish that assigns the return value in the caller. -/
   finishRun : Interaction.Executes (internalCallFinish fn [Inv48.Positive.ret2] saved
     (((value.mapRuntime Runtime.popScope).mapRuntime Runtime.popScope).mapRuntime Runtime.popScope))
     finishTrace (.ok (.normal publicFinal))
+  /-- Continuation of the call site. -/
   continuation : Result → SolI Result
+  /-- Execution of the continuation from the caller runtime. -/
   publicRun : Interaction.Executes (continuation (.normal publicFinal)) rest (.ok out)
 
 theorem recover (h : CompletedBody fuel c r trace out [Inv48.Positive.ret2] Inv48.Positive.key2) :

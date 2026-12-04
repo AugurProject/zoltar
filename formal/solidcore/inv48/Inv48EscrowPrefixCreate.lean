@@ -6,14 +6,19 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k = k a := rfl
 
+/-- ABI encoding of the escrow constructor arguments: sponsor, `openOracle`, `collateralToken`,
+`rep` and `callbackGasLimit`. -/
 def constructorArgs : Expr := .encode .plain none []
   [.address,.address,.address,.address,.uint256]
   [.var "sponsor",.immutable "openOracle",.immutable "collateralToken",
     .var "rep",.var "callbackGasLimit"]
 
+/-- `new SharedPoolReportEscrow(...)` with zero value. -/
 def creationExpr : Expr :=
   .contractCreate "SharedPoolReportEscrow" constructorArgs (.word 0) none true
 
+/-- Continuation for a creation reply: the new address with the interaction recorded on success,
+otherwise a revert with its output. -/
 def creationReply (r : Runtime) (response : ContractCreationResult × State) :
     SolI (Value × Runtime) :=
   if response.1.success then
@@ -21,6 +26,8 @@ def creationReply (r : Runtime) (response : ContractCreationResult × State) :
       ({r with state := response.2}).recordExternalInteraction (.contractCreation response.1))
   else throw (SolidityFailure.revert (.fromRawBytes response.1.output))
 
+/-- Continuation after constructor-argument encoding: request the escrow creation, then apply
+`creationReply`. -/
 def creationAfterArgs (c : Context) (pair : Value × Runtime) : SolI (Value × Runtime) :=
   match pair.1.asBytes? with
   | none => throw (SolidityFailure.revert RevertData.typeMismatch)

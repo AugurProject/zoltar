@@ -2,6 +2,7 @@ import Inv36Bindings
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32QuoteExpr Inv32Actions Inv32Scalar Inv32FloorStart
 open Inv32Normal Inv32Dispatch
 namespace Inv36Source
+/-- Specified initial amounts, or `none` when the helper reverts. -/
 def quote (c p : Nat) : Option (Nat × Nat) :=
   if 0<p ∧ p<10000 ∧ 0<(amounts c p).1 ∧ 0<(amounts c p).2 then some (amounts c p) else none
 

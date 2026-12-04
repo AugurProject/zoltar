@@ -2,7 +2,11 @@ import Inv06NetCall
 import Inv03FeeSteps
 open SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32FloorFastPath Inv32QuoteExpr Inv32Actions Inv03
 namespace Inv06.Cash
+
+/-- Entry frame of `cashForUnits` with its four parameters and the initial return slot. -/
 def frame (cash units rem b : Nat) : Frame := [("cash",.word cash),("units",.word units),("remainder",.word rem),("burned",.word b),("_ret0",.word 0)]
+
+/-- Pattern for the hoisted rounded-down `rawValue(burned, net, units)` call. -/
 def raw := Inv03.Bodies.call4 Bodies.rawKey Bodies.rawRet (Bodies.wvar "burned") (Bodies.wvar Shapes.viewName) (Bodies.wvar "units") (Bodies.enumWord 0)
 theorem withinCash (cash units rem b : Nat) (balance : b≤units) :
     rawValue b (cash*10^9-rem) units ≤ cash := by

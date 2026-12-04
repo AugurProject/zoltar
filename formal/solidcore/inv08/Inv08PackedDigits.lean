@@ -1,19 +1,28 @@
 import Inv08RecordReadback
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv08.Packed
+/-- Base of one packed `uint48` field. -/
 abbrev B : Nat := 2^48
+/-- A storage word split into the four packed `uint48` fields of slot 0 and the remaining high bits. -/
 structure Digits where
+  /-- Bits 0–47. -/
   a : Fin B
+  /-- Bits 48–95. -/
   b : Fin B
+  /-- Bits 96–143. -/
   c : Fin B
+  /-- Bits 144–191. -/
   d : Fin B
+  /-- Bits 192–255. -/
   high : Fin (2^64)
+/-- Word with the given packed fields. -/
 def Digits.pack (x : Digits) := x.a.val + B*(x.b.val+B*(x.c.val+B*(x.d.val+B*x.high.val)))
 theorem fits (x : Digits) : x.pack < R := by
   obtain ⟨⟨a,ha⟩,⟨b,hb⟩,⟨c,hc⟩,⟨d,hd⟩,⟨h,hh⟩⟩ := x
   change a+B*(b+B*(c+B*(d+B*h)))<R
   norm_num [B,R] at *
   omega
+/-- Low `uint48` field of `n` and the remaining higher bits. -/
 def splitWord (n : Nat) : Nat × Nat := (n%B,n/B)
 private theorem decomp (n : Nat) : n = (splitWord n).1 + B*(splitWord n).2 := (Nat.mod_add_div _ _).symm
 

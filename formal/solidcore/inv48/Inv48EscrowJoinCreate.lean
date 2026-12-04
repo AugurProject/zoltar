@@ -6,6 +6,8 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k = k a := rfl
 
+/-- `SharedPoolReportEscrow` constructor arguments: sponsor, oracle, collateral token, REP token and
+callback gas. -/
 def constructorValues (sponsor oracle collateral rep gas : Nat) : List Value :=
   [.word sponsor,.word oracle,.word collateral,.word rep,.word gas]
 

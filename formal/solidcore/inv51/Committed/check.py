@@ -1,5 +1,6 @@
 """Replay the committed INV-51 proof and its source correspondence."""
 
+from hashlib import sha256
 import importlib.util
 import os
 from pathlib import Path
@@ -11,6 +12,9 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 PARENT = HERE.parent
 BASELINE = 'b8b97173aabe5a6192a67d8cc8a50ea9bbad5c56'
+# Exact old and new digests of the documentation-only INV-51 source revision.
+REVIEWED = PARENT / 'reviewed_sources.py'
+REVIEWED_SHA256 = 'b9a0606f2de3b3ea9c06b0f8f8206930f60c272d00c733170013a82ed892a168'
 THEOREMS = (
     'Inv51.Refresh.refreshWrites_eq',
     'Inv51.Refresh.rotateWrites_eq',
@@ -52,6 +56,10 @@ def main():
     files += [PARENT / 'Insertion' / f'Inv51Insertion{name}.lean' for name in insertion.MODULES]
     files += [PARENT / 'Refresh' / 'Inv51RefreshTrace.lean']
     files += [HERE / name for name in ('Inv51Preimages.lean', 'Inv51Committed.lean')]
+    reviewed = REVIEWED.read_bytes()
+    base.require(sha256(reviewed).hexdigest() == REVIEWED_SHA256, f'{REVIEWED.name} differs from its pinned digest')
+    audited = {}
+    exec(compile(reviewed, str(REVIEWED), 'exec'), audited)
     with tempfile.TemporaryDirectory(prefix='inv51-committed-') as directory:
         work = Path(directory)
         env = dict(os.environ, LEAN_PATH=str(work))
@@ -60,10 +68,10 @@ def main():
             base.require(not re.search(r'\b(sorry|admit|axiom)\b', source),
                          f'Proof hole in {file.name}')
             if file.parent != HERE:
-                pinned = subprocess.check_output(
-                    ['git', 'show', f'{BASELINE}:{file.relative_to(base.REPO).as_posix()}'],
-                    cwd=base.REPO)
-                base.require(file.read_bytes() == pinned, f'Dependency differs from baseline: {file}')
+                relative = file.relative_to(base.REPO).as_posix()
+                pinned = subprocess.check_output(['git', 'show', f'{BASELINE}:{relative}'], cwd=base.REPO)
+                base.require(audited['matches'](base.REPO, relative, pinned, file.read_bytes()),
+                             f'Dependency differs from baseline and its audited documentation revision: {file}')
             (work / file.name).write_text(source)
             subprocess.run([lean, '-o', file.with_suffix('.olean').name, file.name],
                            cwd=work, env=env, check=True)

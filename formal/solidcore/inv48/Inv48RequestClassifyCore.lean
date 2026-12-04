@@ -8,13 +8,17 @@ set_option maxHeartbeats 8000000
 /-- A source-only route. It contains no runtime, responder, trace or execution
 premise. Internal calls name the actual registered function. -/
 inductive Route (table : FunctionTable) (target : Stmt) : Nat → Stmt → Type where
+  /-- The target statement itself. -/
   | here (fuel) : Route table target fuel target
+  /-- Enter a block after the statements `xs` and continue in `child`. -/
   | block (n) (xs : List Stmt) (child : Stmt) (ys : List Stmt)
       (inside : Route table target n child) :
       Route table target (n+1) (.block (xs++child::ys))
+  /-- Enter the body of a return capture. -/
   | capture (n) (names : List String) (child : Stmt)
       (inside : Route table target n child) :
       Route table target (n+1) (.captureReturn names child)
+  /-- Enter the registered body of the internal function called with `key`. -/
   | call (n) (targets : List String) (key : String) (args : List Expr)
       (fn : InternalFunction) (found : table.lookup? key = some fn)
       (inside : Route table target n fn.body) :
@@ -24,26 +28,43 @@ inductive Route (table : FunctionTable) (target : Stmt) : Nat → Stmt → Type 
 continuation. Both pieces of the original completed transcript are retained. -/
 structure Site (root : SolI Result) (table : FunctionTable) (target : Stmt)
     (trace : Interaction.Transcript) (out : Result) where
+  /-- Fuel at which the target statement is evaluated. -/
   fuel : Nat
+  /-- Context at the target statement. -/
   context : Context
+  /-- Runtime at the target statement. -/
   runtime : Runtime
+  /-- Enclosing continuation after the target statement, including the caller's. -/
   continuation : Result → SolI Result
+  /-- Transcript before the target statement. -/
   before : Interaction.Transcript
+  /-- Transcript from the target statement to the end. -/
   after : Interaction.Transcript
+  /-- The full transcript is `before` followed by `after`. -/
   split : trace = before++after
+  /-- The root computation reaches the target statement after `before`. -/
   reached : Prefix root before (Stmt.eval fuel table context runtime target >>= continuation)
+  /-- From the target statement, the run completes with `out` after `after`. -/
   suffix : Interaction.Executes (Stmt.eval fuel table context runtime target >>= continuation) after (.ok out)
 
 /-- An actual non-normal exit encountered before the selected site. This says
 non-normal, not Solidity `return`: reverts and other control results are distinct. -/
 structure Exit (root : SolI Result) (trace : Interaction.Transcript) (out : Result) where
+  /-- The non-normal result. -/
   result : Result
+  /-- The result is not normal completion. -/
   nonnormal : ∀ r, result ≠ .normal r
+  /-- Enclosing continuation applied to the result. -/
   continuation : Result → SolI Result
+  /-- Transcript before the exit. -/
   before : Interaction.Transcript
+  /-- Transcript from the exit to the end. -/
   after : Interaction.Transcript
+  /-- The full transcript is `before` followed by `after`. -/
   split : trace = before++after
+  /-- The root computation reaches the continued exit after `before`. -/
   reached : Prefix root before (continuation result)
+  /-- The continued exit completes with `out` after `after`. -/
   suffix : Interaction.Executes (continuation result) after (.ok out)
 
 theorem classify (route : Route table target fuel stmt) (c : Context) (r : Runtime)

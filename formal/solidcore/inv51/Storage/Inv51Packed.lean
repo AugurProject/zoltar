@@ -2,36 +2,48 @@ import Inv51Layout
 
 namespace Inv51.Storage
 set_option maxRecDepth 4096
+/-- A 256-bit EVM storage word. -/
 abbrev Word := BitVec 256
+/-- A uint96 bid and node ID. -/
 abbrev Id := BitVec 96
+/-- Contract storage as a map from slot address to word. -/
 abbrev Memory := Word → Word
 
 /-- Supply the Solidity mapping base hash of the padded key and mapping slot. -/
 abbrev MappingBase := Word → Word → Word
 
+/-- Address of word `slot` of the `nodes` entry for `id`. -/
 def nodeCell (base : MappingBase) (id : Id) (slot : Nat) : Word :=
   base (id.zeroExtend 256) (BitVec.ofNat 256 nodesSlot) + BitVec.ofNat 256 slot
 
+/-- Address of word `slot` of the `bids` entry for `id`. -/
 def bidCell (base : MappingBase) (id : Id) (slot : Nat) : Word :=
   base (id.zeroExtend 256) (BitVec.ofNat 256 bidsSlot) + BitVec.ofNat 256 slot
 
 /-- Separation is required on the resulting word addresses, including slot
     addition modulo 2^256. Distinct Solidity keys alone do not prove this. -/
 structure Separated (base : MappingBase) : Prop where
+  /-- Distinct node words have distinct addresses. -/
   nodes : ∀ (i j : Id) (s t : Nat), s < 3 → t < 3 →
     (i ≠ j ∨ s ≠ t) → nodeCell base i s ≠ nodeCell base j t
+  /-- No node word aliases a bid word. -/
   nodeBid : ∀ (i j : Id) (s t : Nat), s < 3 → t < 3 →
     nodeCell base i s ≠ bidCell base j t
 
+/-- Extracts a packed member from a word. -/
 def readField (field : Field) (word : Word) : BitVec field.width :=
   word.extractLsb' field.offset field.width
 
+/-- Mask of the bits a member occupies within its word. -/
 def fieldMask (field : Field) : Word :=
   ((~~~(0 : BitVec field.width)).zeroExtend 256) <<< field.offset
 
+/-- Overwrites the bits of a member and keeps the rest of the word, as a packed Solidity store
+    does. -/
 def replaceField (field : Field) (word : Word) (value : BitVec field.width) : Word :=
   (word &&& ~~~fieldMask field) ||| (value.zeroExtend 256 <<< field.offset)
 
+/-- Packed store of a member into `cell`. Every other cell is unchanged. -/
 def writeField (memory : Memory) (cell : Word) (field : Field)
     (value : BitVec field.width) : Memory :=
   fun address => if address = cell then replaceField field (memory cell) value else memory address
@@ -46,18 +58,27 @@ theorem writeField_elsewhere (memory : Memory) (cell address : Word) (field : Fi
     writeField memory cell field value address = memory address := by
   simp [writeField, apart]
 
+/-- Decoded tree members of the first node word. -/
 structure Links where
+  /-- Left child ID. -/
   left : Id
+  /-- Right child ID. -/
   right : Id
+  /-- Cached height. -/
   height : BitVec 8
 
+/-- Decodes the links and height of the first node word. -/
 def decodeLinks (word : Word) : Links :=
   ⟨readField nodeLeft word, readField nodeRight word, readField nodeHeight word⟩
 
+/-- Decoded members of the second node word. -/
 structure Lots where
+  /-- Cached subtree lots. -/
   subtreeLots : BitVec 128
+  /-- Removed-lot counter, outside the tree projection. -/
   removedLots : BitVec 128
 
+/-- Decodes the second node word. -/
 def decodeLots (word : Word) : Lots :=
   ⟨readField nodeSubtreeLots word, readField nodeRemovedLots word⟩
 
@@ -82,6 +103,8 @@ theorem replace_bit (field : Field) (word : Word) (value : BitVec field.width)
       simp [shifted, inside, stop, bound, subBound, zero]
 
 open Lean.Parser.Tactic in
+/-- Proves that decoding a member after a packed store reads either the stored value or the
+    unchanged member, by comparing the two words bit by bit. -/
 macro "packed_bits" : tactic =>
   `(tactic| (
     apply BitVec.eq_of_getLsbD_eq

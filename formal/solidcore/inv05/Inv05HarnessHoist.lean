@@ -1,12 +1,26 @@
 import Inv05Call
 open SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32FloorHoist Inv32QuoteExpr Inv32Actions Inv32Normal Inv03.Bodies
 namespace Inv05.Harness
+
+/-- Compiler local that receives the return value of the library `mintUnits` call. -/
 def dest := "_ret___library_SecurityPoolSettlementMath_mintUnits_0"
+
+/-- Pattern for the harness call that hoists the library `mintUnits` call. -/
 def setup := hoist key dest [(a0,wvar "deposit"),(a1,wvar "units"),(a2,wvar "netCash")]
+
+/-- Parameter names of the external `mintUnits` harness function. -/
 def names := ["deposit","units","netCash"]
+
+/-- Lowered body pattern of the external `mintUnits` harness function. -/
 def shape := Inv03.Bodies.block (names.map param ++ [Inv32Shapes.Stmt_skip,Inv03.Bodies.block [decl tmp Inv32Shapes.Option_none,setup,Inv03.Bodies.ret copied]])
+
+/-- Entry frame of the `mintUnits` harness with three parameters and the initial return slot. -/
 def frame (cash units net : Nat) : Frame := [("deposit",.word cash),("units",.word units),("netCash",.word net),("_ret0",.word 0)]
+
+/-- External argument words of the `mintUnits` harness call. -/
 def args (cash units net : Nat) : List Value := [.word cash,.word units,.word net]
+
+/-- Runtime inside the two body scopes of the `mintUnits` harness. -/
 def inner (r : Runtime) (cash units net : Nat) := (r.withFrame (frame cash units net)).pushScope.pushScope
 theorem hoisted (f : Nat) (c : Context) (r : Runtime) (cash units net : Nat)
     (hc : cash<R) (hu : units<R) (hn : net<R) (funded : units=0 ∨ 0<net) (fits : cash*10^9<R) :

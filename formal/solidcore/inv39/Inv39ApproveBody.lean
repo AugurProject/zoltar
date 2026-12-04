@@ -3,7 +3,9 @@ import Inv39AllowanceRead
 import Inv39ZeroGuard
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32FloorFastPath
 namespace Inv39.Allowance
+/-- Call frame binding `_approve`'s parameters, with `emitEvent` as its boolean word. -/
 def args4 (o s v : Nat) (flag : Bool) : Source.Frame := [("owner",.word o),("spender",.word s),("value",.word v),("emitEvent",.word (boolWord flag))]
+/-- The final statement of `_approve`: emit `Approval` when `emitEvent` is set. -/
 def notifyStmt := Source.Stmt.ifElse (.var "emitEvent") (.block [approvalLog.value]) .skip
 theorem notification (n : Nat) (c : Context) (r : Runtime) (o s v : Nat) (flag : Bool) (O : r.lookupLocal? "owner"=some (.word o))
     (S : r.lookupLocal? "spender"=some (.word s)) (V : r.lookupLocal? "value"=some (.word v)) (F : r.lookupLocal? "emitEvent"=some (.word (boolWord flag)))

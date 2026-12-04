@@ -5,6 +5,7 @@ namespace Inv39.Allowance
 def hoist (r : Runtime) (v : Nat) := r.pushScope.declareLocal tmp (.word v)
 def staged (r : Runtime) (o s prior val : Nat) :=
   (((hoist r prior).pushScope.declareLocal "_ic_arg_0" (.word o)).declareLocal "_ic_arg_1" (.word s)).declareLocal retGet (.word val)
+/-- Simplify the owner and spender frame after the allowance getter returns. -/
 macro "write_get" : tactic => `(tactic| simp [staged,hoist,tmp,retGet,Runtime.lookupLocal?,Runtime.assignLocal?,Runtime.pushScope,
     Runtime.declareLocal,LocalEnv.declare,LocalEnv.lookup?,LocalEnv.assign?,Frame.lookup?,Frame.assign?,Value.coerceLike?, *])
 theorem getRun (n : Nat) (c : Context) (r : Runtime) (o s v : Nat) (O : r.lookupLocal? "owner"=some (.word o))

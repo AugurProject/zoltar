@@ -4,6 +4,7 @@ namespace Inv08.Checkpoint
 private theorem pb {α β : Type} (v : α) (f : α → SolI β) : (pure v >>= f) = f v := rfl
 theorem castLink : Inv32Library.LinkAt model.core.table castKey [.word "value"] [.word "_ret0"] castBody.value :=
   Inv32Library.linkAt _ _ _ _ _ (by native_decide) ((Inv32Shapes.Option_some castBody).sound _ (by native_decide))
+/-- Runtime in the `toUint48` frame with `value = tm` and a zero return variable. -/
 def castFrame (r : Runtime) (tm : Nat) := r.withFrame [("value",.word tm),("_ret0",.word 0)]
 private theorem compareLE (checked : Bool) (a b : Nat) (af : a<R) (bf : b<R) (order : a≤b) :
     BinaryOp.apply checked .le (.word a) (.word b)=.ok (.word 1) := by

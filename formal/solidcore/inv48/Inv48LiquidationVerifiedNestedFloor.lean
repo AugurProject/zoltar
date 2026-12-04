@@ -5,7 +5,9 @@ open SolidCore.Solidity.Source EvmCompiler.Simulation Inv32Division
 namespace LiquidationLibrary
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
+/-- The model's function table. -/
 abbrev table := Inv48.Source.model.core.table
+/-- Liquidation price before cleanup: `p * 10^7 / (10^7 + u)`, floored. -/
 abbrev quotient (p u : Nat) := p * 10000000 / (10000000 + u)
 
 theorem quotientFits (p u : Nat) (hp : p<R) : quotient p u < R := by

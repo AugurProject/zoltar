@@ -6,6 +6,8 @@ open Inv48.Positive Inv48.WrapperTraversal
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- A call statement `target` located in the public body execution, completing normally,
+with the transcript after the site split into its run and the continuation. -/
 def Completed (fuel : Nat) (c : Context) (r : Runtime) (trace : Interaction.Transcript)
     (out : Result) (target : Stmt) : Prop :=
   ∃ s : Inv48.RequestClassify.Site (Stmt.eval fuel Inv48.Source.model.core.table c r Inv48.Public.body)

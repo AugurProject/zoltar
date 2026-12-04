@@ -2,16 +2,23 @@ import Inv39MarkerExecution
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv39.Init.Marker
 namespace ActualSuffix
+/-- Hoisted temporary receiving the decimal REP number. -/
 def hoist := "_sol_hoist_0"
+/-- Local capturing the return of `DecimalStrings.toString`. -/
 def ret := "_ret___library_DecimalStrings_toString_0"
+/-- Local holding the argument of `DecimalStrings.toString`. -/
 def arg := "_ic_arg_0"
+/-- UTF-8 bytes of the token name prefix `"Augur Reputation "`. -/
 def namePrefix : List Nat := [65,117,103,117,114,32,82,101,112,117,116,97,116,105,111,110,32]
+/-- Expression `abi.encodePacked(bs, number)`. -/
 def packed (bs : List Nat) : Source.Expr := .encode .packed none [0,0] [.bytesCalldata,.bytesCalldata] [.byteArray bs,.var "number"]
+/-- Hoisted conversion of the cleaned REP number to its decimal string. -/
 def conversion : Source.Stmt := .block [
   .varDecl .uint256 arg (some repValue),
   .memoryVarDecl .bytesCalldata ret none,
   .captureReturn [ret] (.internalCall [ret] Decimal.key [.var arg]),
   .assign (.var hoist) (.var ret)]
+/-- Initializer statements after the conversion: store the name, symbol and theoretical supply, then emit `TheoreticalSupplySet` and `ReputationTokenInitialized`. -/
 def tail : List Source.Stmt := [
   .memoryVarDecl .bytesCalldata "number" (some (.var hoist)),
   .assign (.storage "_name") (packed namePrefix),
@@ -19,7 +26,9 @@ def tail : List Source.Stmt := [
   .assign (.storage "totalTheoreticalSupplyAttoRep") (.castOp .uintCleanup 256 (.var "totalTheoreticalSupplyAttoRep_")),
   .emitEvent "TheoreticalSupplySet" [.storageRead .load "totalTheoreticalSupplyAttoRep" []],
   .emitEvent "ReputationTokenInitialized" [.var "universeId_",.var "repNumber_",.storageRead .load "_name" [],.storageRead .load "_symbol" [],.var "totalTheoreticalSupplyAttoRep_"]]
+/-- Expected initializer suffix after the REP-number store. -/
 def value : List Source.Stmt := .memoryVarDecl .bytesCalldata hoist none :: conversion :: tail
+/-- Whether a statement list is syntactically the expected suffix. -/
 def syntaxTest : List Source.Stmt → Bool
   | [.memoryVarDecl .bytesCalldata "_sol_hoist_0" none,
       .block [.varDecl .uint256 "_ic_arg_0" (some (.castOp .uintCleanup 256 (.var "repNumber_"))),

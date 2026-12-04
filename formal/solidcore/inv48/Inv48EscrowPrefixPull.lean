@@ -32,6 +32,7 @@ theorem fourScalarArgs (c : Context) (r : Runtime) (a b d e : Nat)
   rw [Expr.evalRefArgListFuel]
   rfl
 
+/-- Continuation of a call captured with no targets: a `return` becomes a normal result and other results pass through. -/
 def captureEmpty (out : Result) : SolI Result :=
   match out with
   | .returned r _ => pure (.normal r)

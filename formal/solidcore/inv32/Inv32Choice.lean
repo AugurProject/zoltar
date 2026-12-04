@@ -1,6 +1,7 @@
 import Inv32Writes
 open SolidCore.Solidity.Source
 namespace Inv32Scalar
+/-- The conditional expression `cond ? left : right`, which evaluates only the selected branch. -/
 def choice (cond left right : Formula) : Formula where
   core := .ternary cond.core left.core right.core
   depth := max cond.depth (max left.depth right.depth) + 1

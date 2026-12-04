@@ -5,29 +5,43 @@ namespace GuardRecovery
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- First two statements of the guard block. -/
 def guardPrefix : List Stmt := match guardCode with
   | .block ss => ss.take 2
   | _ => []
+/-- Third statement of the guard block: the declaration of `#view47500`. -/
 def viewDecl : Stmt := match guardCode with
   | .block [_,_,d,_] => d
   | _ => .skip
+/-- `#view47500 != 0`. -/
 def guardCondition : Expr := .binary .ne (.castOp .uintCleanup 256 (.var "#view47500")) (.word 0)
+/-- `require(#view47500 != 0, "Oracle liquidation price is zero")`. -/
 def guardRequire : Stmt := .requireStmt guardCondition (some "Oracle liquidation price is zero")
 theorem guardForm : guardCode = .block (guardPrefix ++ [viewDecl,guardRequire]) := by rfl
 
+/-- Successful run of the guard block to `final`, split at the `#view47500` declaration. -/
 structure GuardPassage (n : Nat) (c : Context) (r final : Runtime)
     (tr : Interaction.Transcript) where
+  /-- Runtime after the first two statements. -/
   computed : Runtime
+  /-- Runtime after declaring `#view47500`. -/
   declared : Runtime
+  /-- Transcript of the first two statements. -/
   prefixTrace : Interaction.Transcript
+  /-- Transcript of the declaration. -/
   declarationTrace : Interaction.Transcript
+  /-- The full transcript is the two segments in order. -/
   split : tr = prefixTrace ++ declarationTrace
+  /-- The first two statements complete normally in a pushed scope. -/
   prefixRun : Interaction.Executes (Stmt.evalList (n+2) Inv48.Source.model.core.table c r.pushScope guardPrefix)
     prefixTrace (.ok (.normal computed))
+  /-- The declaration completes normally. -/
   declarationRun : Interaction.Executes (Stmt.eval (n+2) Inv48.Source.model.core.table c computed viewDecl)
     declarationTrace (.ok (.normal declared))
+  /-- The guard condition reads a truthy word without changing the runtime. -/
   accepted : ∃ v w, Expr.eval c declared guardCondition = pure (v,declared) ∧
     v.expectWord = .ok w ∧ wordTruthy w = true
+  /-- The final runtime pops the guard block's scope. -/
   frame : final = declared.popScope
 
 theorem guardPassage (n : Nat) (c : Context) (r final : Runtime)

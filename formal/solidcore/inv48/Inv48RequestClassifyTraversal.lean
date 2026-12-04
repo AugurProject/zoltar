@@ -11,36 +11,43 @@ continuation, every frame and continuation is fixed by its source constructor. -
 inductive Traversal (table : FunctionTable) (target : Stmt) :
     {fuel : Nat} → {stmt : Stmt} → Route table target fuel stmt → Context → Runtime →
     (Result → SolI Result) → Interaction.Transcript → Result → Bool → Prop where
+  /-- The run reaches the target statement. -/
   | here (fuel) (c) (r) (k) (trace) (out)
       (run : Interaction.Executes (Stmt.eval fuel table c r target >>= k) trace (.ok out)) :
       Traversal table target (.here fuel) c r k trace out true
+  /-- The statements before the child end abruptly, so the route exits. -/
   | blockExit (n) (xs) (child) (ys) (inside : Route table target n child)
       (c) (r) (k) (before after) (out) (early)
       (nonnormal : ∀ mid, early ≠ .normal mid)
       (first : Interaction.Executes (Stmt.evalList n table c r.pushScope xs) before (.ok early))
       (last : Interaction.Executes (pop early >>= k) after (.ok out)) :
       Traversal table target (.block n xs child ys inside) c r k (before++after) out false
+  /-- The statements before the child complete normally and traversal continues in the child. -/
   | blockNext (n) (xs) (child) (ys) (inside : Route table target n child)
       (c) (r mid) (k) (before after) (out) (branch)
       (first : Interaction.Executes (Stmt.evalList n table c r.pushScope xs) before (.ok (.normal mid)))
       (next : Traversal table target inside c mid
         (fun v => (listNext n table c ys v >>= pop) >>= k) after out branch) :
       Traversal table target (.block n xs child ys inside) c r k (before++after) out branch
+  /-- Traversal continues inside a return capture. -/
   | capture (n) (names) (child) (inside : Route table target n child)
       (c) (r) (k) (trace) (out) (branch)
       (next : Traversal table target inside c r (fun v => captureNext names v >>= k) trace out branch) :
       Traversal table target (.capture n names child inside) c r k trace out branch
+  /-- Argument evaluation for the internal call fails, so the route exits. -/
   | callError (n) (targets) (key) (args) (fn) (found : table.lookup? key = some fn)
       (inside : Route table target n fn.body) (c) (r) (k) (before after) (out) (err)
       (first : Interaction.Executes (Expr.evalRefArgList c r args).caught before (.ok (.error err)))
       (last : Interaction.Executes (k (.reverted r err)) after (.ok out)) :
       Traversal table target (.call n targets key args fn found inside) c r k (before++after) out false
+  /-- Entering the internal call is rejected with a type mismatch, so the route exits. -/
   | callRejected (n) (targets) (key) (args) (fn) (found : table.lookup? key = some fn)
       (inside : Route table target n fn.body) (c) (r mid) (k) (before after) (out) (values)
       (first : Interaction.Executes (Expr.evalRefArgList c r args).caught before (.ok (.ok (values,mid))))
       (entered : internalCallEnter? fn values mid = none)
       (last : Interaction.Executes (k (.reverted mid .typeMismatch)) after (.ok out)) :
       Traversal table target (.call n targets key args fn found inside) c r k (before++after) out false
+  /-- The internal call is entered and traversal continues in its body with checked arithmetic. -/
   | callEntered (n) (targets) (key) (args) (fn) (found : table.lookup? key = some fn)
       (inside : Route table target n fn.body) (c) (r mid inner) (saved) (k) (before after) (out) (values) (branch)
       (first : Interaction.Executes (Expr.evalRefArgList c r args).caught before (.ok (.ok (values,mid))))

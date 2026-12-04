@@ -5,6 +5,8 @@ open Inv48.EscrowPrefix Inv48.EscrowJoin
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
+/-- `createReportEscrow` runtime after `reputationToken()` returns `rep` in `response`, with locals
+from public arguments. -/
 def publicPrepared (c : Context) (state : State) (response : Runtime)
     (payer sponsor weth amount halt bounty gas rep : Nat) : Runtime :=
   prepared (entry c state payer sponsor weth amount halt bounty gas).pushScope response rep

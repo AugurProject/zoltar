@@ -3,8 +3,12 @@ import CheckedWordCall
 
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv03.Harness
+
+/-- Lookup of the `feeBudget` harness function in the checked model. -/
 def selected := model.core.findFunctionByName? "feeBudget"
 private theorem present : selected.isSome := by native_decide
+
+/-- The `feeBudget` harness function found in the checked model. -/
 def fn := selected.get present
 theorem checkedBody : fn.body = shape.value := shape.sound _ (by native_decide)
 theorem params : fn.params = Inv32Internal.wordBindings names := Inv32Internal.wordBindingsOf _ _ (by native_decide)

@@ -13,6 +13,7 @@ def postWorld (world : Shared.OpenWorld) (caller token : Nat) (post : State) :=
   snapshotWorld (Child.callContext caller token)
     { post with envWorld? := some world, worldMutatedSinceAdoption := true }
 
+/-- Successful token reply encoding `values` as one `bool`, with `postWorld` as its world. -/
 def tokenReply (world : Shared.OpenWorld) (caller token : Nat) (post : State)
     (values : List Value) : Option CallResponse := do
   let bytes ← ABI.encodeValues? [.bool] values

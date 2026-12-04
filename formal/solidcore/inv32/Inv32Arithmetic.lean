@@ -3,6 +3,7 @@ open SolidCore.Solidity.Source
 namespace Inv32Scalar
 private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k = k a := rfl
 
+/-- Apply a unary operator to the word computed by a formula. -/
 def unary (op : UnaryOp) (x : Formula) : Formula where
   core := .unary op x.core
   depth := x.depth+1
@@ -20,6 +21,7 @@ def unary (op : UnaryOp) (x : Formula) : Formula where
         | ok value => cases value <;> simp_all [projectWord]
       rw [Expr.evalFuel,core]; simp only [pb]; rw [result]; rfl
 
+/-- The `mulmod` of three formulas; the model fails when the modulus is zero. -/
 def modularProduct (x y z : Formula) : Formula where
   core := .mulMod x.core y.core z.core
   depth := max x.depth (max y.depth z.depth)+1

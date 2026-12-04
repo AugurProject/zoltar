@@ -1,5 +1,6 @@
 import Inv48Model
 open SolidCore.Solidity.Source
+/-- Lowered body of `minimumToken1ReportAttoEthForPrice`, as checked against the model. -/
 def actualMinimumBody : Stmt :=
   SolidCore.Solidity.Source.Stmt.block
     [SolidCore.Solidity.Source.Stmt.assign
@@ -184,6 +185,8 @@ def actualMinimumBody : Stmt :=
                256
                (SolidCore.Solidity.Source.Expr.var "_sol_hoist_3"))]]]
 
+/-- Lowered body of the `OraclePriceMath.liquidationPrice` library function, as checked against the
+model. -/
 def actualLiquidationLibraryBody : Stmt :=
   SolidCore.Solidity.Source.Stmt.block
     [SolidCore.Solidity.Source.Stmt.assign

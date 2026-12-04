@@ -48,6 +48,8 @@ theorem addition (q flag : Nat) (hq : q < R) (hf : flag < R) :
   · rw [if_neg small, if_pos (by simp; exact Nat.le_of_not_gt small)]
     rfl
 
+/-- Word arithmetic of `mulDiv` rounding up: the floor quotient plus one when the product leaves a
+    remainder, checked for overflow. -/
 def rounded (a b d : Nat) : Option Nat := do
   let q ← divideLimbs (a*b) d
   let remn ← (Source.checkedMulMod a b d).toOption

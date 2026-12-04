@@ -5,7 +5,6 @@ namespace Inv48.ExposureHeap
 open Inv48.CloneRead Inv48.CloneGetters Inv48.CollateralMinimum
 set_option maxRecDepth 65536
 set_option maxHeartbeats 5000000
-set_option linter.unusedSimpArgs false
 
 theorem canonical_decoded (world : EvmCompiler.Simulation.OpenWorld) (v : Nat)
     (fit : v < Inv32Division.R) :

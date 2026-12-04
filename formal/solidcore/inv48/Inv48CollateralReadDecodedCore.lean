@@ -6,33 +6,54 @@ namespace Inv48.CollateralReadDecoded
 open Inv48.CloneRead Inv48.CollateralMinimum Inv48.ExposureHeap
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 
 /-- Deployment binding at the recovered suspension, not a successful helper run.
 `stage` explicitly assumes the live sourceLocal/memory frame is the generated clone
 stage. This theorem does not derive that binding from earlier prefix execution.
 Immutable metadata is arbitrary, subject to its actual coercion preserving root. -/
 structure Deployment (c : Context) (r : Runtime) where
+  /-- Helper-caller runtime from which the oracle stage is built. -/
   base : Runtime
+  /-- The 20 implementation-address bytes embedded in the EIP-1167 forwarder. -/
   implementation : List Nat
+  /-- The 31 big-endian universe-id bytes appended as the first immutable argument. -/
   universeBytes : List Nat
+  /-- The 20 reputation-token address bytes appended after the universe bytes. -/
   token : List Nat
+  /-- The implementation address occupies exactly 20 bytes. -/
   hi : implementation.length = 20
+  /-- The universe argument occupies exactly 31 bytes, so it decodes below `2^248`. -/
   hu : universeBytes.length = 31
+  /-- The token argument occupies exactly 20 bytes. -/
   ht : token.length = 20
+  /-- Every universe-argument entry is a byte. -/
   cu : ∀ b ∈ universeBytes, b < 256
+  /-- Every token-argument entry is a byte. -/
   ct : ∀ b ∈ token, b < 256
+  /-- The executing account address fits in one 256-bit word. -/
   selfFit : c.self < Inv32Division.R
+  /-- At the suspension, the executing account's code is the canonical clone runtime code. -/
   code : r.state.envAccountCode c c.self = runtimeCode implementation universeBytes token
+  /-- Assumed binding: the suspended runtime is the generated oracle stage over `base`, with the
+  clone code allocated and the decoded universe id hoisted. -/
   stage : r = oracleStage (oracleEntry base) (runtimeCode implementation universeBytes token) (decode universeBytes)
+  /-- Address word stored in the `securityPool` immutable, the `oracleExposure` call target. -/
   root : Nat
+  /-- Compiler metadata for the `securityPool` immutable. -/
   field : ImmutableField
+  /-- The source context resolves `securityPool` to `field`. -/
   found : c.immutableField? "securityPool" = some field
+  /-- The suspended runtime's immutable storage holds `root` under `securityPool`. -/
   stored : r.state.immutable? "securityPool" = some (.word root)
+  /-- Coercing `root` to the immutable's declared type returns it unchanged. -/
   coercion : field.ty.coerceValue? (.word root) = some (.word root)
+  /-- The `securityPool` address word is below `2^256`. -/
   rootFit : root < Inv32Division.R
+  /-- `securityPool` is not the executing account, so the staticcall leaves this contract. -/
   away : wordEq root c.self = false
 
+/-- Calldata for `oracleExposure(uint248)`: selector `0x9b2a60db` followed by the decoded
+universe id as one ABI word. -/
 def bytes (d : Deployment c r) := Inv12.wireBytes 2603245787 [decode d.universeBytes]
 
 theorem bindings (c : Context) (r : Runtime) (d : Deployment c r) :
@@ -73,8 +94,8 @@ theorem decodedRead (n : Nat) (c : Context) (r final : Runtime)
   unfold Inv48.Minima.readWord at run
   rw [Stmt.eval] at run
   simp only [read,Z,E,Value.expectWord,Value.asBytes?,show Shared.norm d.root=d.root from Nat.mod_eq_of_lt d.rootFit,
-    clean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,d.away,Bool.true_and,Bool.false_and,
-    Bool.not_false,Bool.not_true,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false] at run
+    clean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,d.away,Bool.false_and,
+    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false] at run
   unfold selfDispatchCall at run
   simp only [selfDispatchKindOk,d.away,Bool.and_false,Bool.false_eq_true,if_false] at run
   unfold emitLowLevelCall at run

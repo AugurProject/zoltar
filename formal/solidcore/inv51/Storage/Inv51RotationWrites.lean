@@ -2,23 +2,30 @@ import Inv51Refresh
 
 namespace Inv51.Storage
 
+/-- Side of a child link. -/
 inductive Side where
+  /-- The left link. -/
   | left
+  /-- The right link. -/
   | right
 
+/-- The other side. -/
 def Side.opposite : Side → Side
   | .left => .right
   | .right => .left
 
+/-- Reads the link on this side. -/
 def Side.get : Side → Links → Id
   | .left => Links.left
   | .right => Links.right
 
+/-- Replaces the link on this side. -/
 def Side.set (side : Side) (links : Links) (id : Id) : Links :=
   match side with
   | .left => { links with left := id }
   | .right => { links with right := id }
 
+/-- Stores the link on `side` of node `id`. -/
 def writeLink (side : Side) (base : MappingBase) (memory : Memory) (id value : Id) : Memory :=
   match side with
   | .left => writeNode base memory id nodeLeft value
@@ -46,9 +53,12 @@ theorem writeLink_bid (side : Side) (base : MappingBase) (apart : Separated base
   · exact writeNode_bid base apart _ _ _ _ _ _ (by decide) valid
   · exact writeNode_bid base apart _ _ _ _ _ _ (by decide) valid
 
+/-- Child of `id` on `side`, which the rotation lifts to the root. -/
 def rotationPivot (side : Side) (base : MappingBase) (memory : Memory) (id : Id) : Id :=
   side.get (decodeNode base memory id).links
 
+/-- Link writes of a rotation: the inner child of the pivot moves under `id`, then `id` moves
+    under the pivot. -/
 def rewire (side : Side) (base : MappingBase) (memory : Memory) (id : Id) : Memory :=
   let pivot := rotationPivot side base memory id
   let middle := side.opposite.get (decodeNode base memory pivot).links
@@ -63,7 +73,9 @@ def rotate (side : Side) (base : MappingBase) (memory : Memory) (id : Id) :
   let afterPivot ← refresh base afterRoot pivot
   pure (pivot, afterPivot)
 
+/-- `_rotateLeft`, whose pivot is the right child. -/
 def rotateLeft := rotate .right
+/-- `_rotateRight`, whose pivot is the left child. -/
 def rotateRight := rotate .left
 
 theorem rewire_decoded (side : Side) (base : MappingBase) (apart : Separated base)

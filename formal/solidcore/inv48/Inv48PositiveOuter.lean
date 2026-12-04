@@ -33,6 +33,7 @@ def helperSuccess (baseFuel : Nat) (c : Context) (state : State) (key : String) 
     Stmt.eval (n+baseFuel) Inv48.Source.model.core.table c r (.internalCall targets key []) =
       internalCallAssign r targets [.word v]
 
+/-- Simplify assignments to saved results in the positive-price minimum calculation. -/
 macro "positive_store" : tactic => `(tactic|
   simp [saved,Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,Runtime.assignLocal?,
     Runtime.lookupLocal?,Runtime.withFrame,Runtime.declareLocal,Runtime.pushScope,Runtime.popScope,

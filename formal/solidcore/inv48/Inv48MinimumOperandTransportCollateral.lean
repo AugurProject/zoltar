@@ -6,6 +6,8 @@ open Inv48.MinimumCollateralTrace Inv48.MinimumSuccessWords Inv48.MinimumSuffixP
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- Cut of the public body at the collateral helper call: prologue, guard prefix, then
+the call inside the collateral simple block. -/
 def collateralCut (path : Path n c r trace out)
     (s : Simple n c path.guarded path.collateral h0 ret1 key1 path.collateralTrace) :
     Cut (n+5) Inv48.Source.model.core.table c r Inv48.Public.body :=

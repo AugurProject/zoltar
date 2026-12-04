@@ -1,18 +1,28 @@
 import Inv36Arithmetic
 open SolidCore.Solidity.Source Inv32Division Inv32QuoteExpr Inv32Actions Inv32Scalar Inv32FloorStart
 namespace Inv36Source
+/-- Parameter holding the number of complete sets. -/
 abbrev cn := "completeSets"
+/-- Parameter holding the initial YES price in basis points. -/
 abbrev pn := "conditionalYesBpsValue"
+/-- Return variable holding the YES amount. -/
 abbrev yn := "yesAmount"
+/-- Return variable holding the NO amount. -/
 abbrev nn := "noAmount"
+/-- Hoisted temporary that holds the rounded amount. -/
 abbrev flag := "_sol_hoist_0"
+/-- Helper frame binding complete sets, price and both amounts. -/
 def frm (c p y n : Nat) : Frame := [(cn,.word c),(pn,.word p),(yn,.word y),(nn,.word n)]
+/-- Runtime inside the helper body with frame `frm c p y n`. -/
 def base (r : Runtime) (c p y n : Nat) := (r.withFrame (frm c p y n)).pushScope.pushScope
+/-- Basis-point complement of the initial YES price. -/
 def diff := nonnegativeSub bps (w pn)
+/-- Lowered branch that fixes the larger reserve and rounds the other, for prices at least 5000 when `high`. -/
 def branch (high : Bool) : Stmt := .block [
   .assign (.var (if high then nn else yn)) (w cn).core,.varDecl .uint256 flag none,
   Inv32FloorHoist.code flag (w cn).core (if high then diff else w pn).core (if high then w pn else diff).core,
   .assign (.var (if high then yn else nn)) (castCopy flag).core]
+/-- Resolve the initial YES and NO amount assignments from the complete-set frame. -/
 macro "write_initial" : tactic => `(tactic|
   simp [base,frm,cn,pn,yn,nn,flag,Inv32OneArg.store,Runtime.declareLocal,Runtime.withFrame,
     Runtime.pushScope,Runtime.assignLocal?,Runtime.lookupLocal?,LocalEnv.lookup?,LocalEnv.declare,

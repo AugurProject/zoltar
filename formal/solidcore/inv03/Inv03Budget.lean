@@ -1,5 +1,7 @@
 import Lean
 namespace Inv03
+
+/-- Quotient of `amount` by `denominator`, rounded up. -/
 def ceilQuot (amount denominator : Nat) := (amount + (denominator - 1)) / denominator
 
 theorem ceil_le (a d k : Nat) (hd : 0<d) : ceilQuot a d ≤ k ↔ a ≤ k*d := by
@@ -9,6 +11,8 @@ theorem ceil_le (a d k : Nat) (hd : 0<d) : ceilQuot a d ≤ k ↔ a ≤ k*d := b
 
 /-- The raw-value conversion in SettlementMath rounds down at a fixed book price. -/
 def rawValue (weight net total : Nat) := weight*net/(total*10^9)
+
+/-- Smallest unit count whose raw value covers `cash` at net cash `net` and book total `total`. -/
 def reserve (cash total net : Nat) := ceilQuot (cash*(total*10^9)) net
 
 theorem funded_iff (q cash net total : Nat) (hn : 0<net) (ht : 0<total) :

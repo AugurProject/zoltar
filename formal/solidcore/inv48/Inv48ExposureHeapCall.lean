@@ -4,8 +4,10 @@ namespace Inv48.ExposureHeap
 open Inv48.CloneRead Inv48.CloneGetters Inv48.CollateralMinimum
 set_option maxRecDepth 65536
 set_option maxHeartbeats 5000000
-set_option linter.unusedSimpArgs false
 
+/-- Caller runtime once the aggregate internal call has returned: `aggregateFinal` of
+`oracleNext`, with its locals replaced by those of `r` extended by the return slot
+`aggregateRet` holding `exposure`. -/
 def caller (c : Context) (r : Runtime) (code : List Nat) (u root exposure : Nat)
     (out : EvmCompiler.Simulation.CallResponse) : Runtime :=
   {aggregateFinal (oracleNext c r code u root exposure out) with
@@ -36,7 +38,7 @@ theorem aggregate_call (n : Nat) (c : Context) (r : Runtime) (rows : ScriptedRes
     simp [caller,aggregateFinal,oracleNext,oracleEntry,scalarFrame,oracleStage,universeStage,
       Inv48.Minima.wordReply,Inv12.replied,Runtime.recordExternalInteraction,
       Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,Runtime.assignLocal?,
-      Runtime.lookupLocal?,Runtime.lookupMemoryRef?,LocalEnv.lookup?,Frame.lookup?,
+      Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,
       LocalEnv.assign?,Frame.assign?,Value.coerceLike?,Runtime.declareLocal,
       Runtime.pushScope,Runtime.popScope,Runtime.withFrame,LocalEnv.declare,H,
       aggregateRet,tmp,Inv03.Bodies.tmp,Inv32CeilFlags.h0,universeView,post,Runtime.allocMemory,

@@ -3,17 +3,31 @@ import Inv03Bodies
 import CheckedWordCall
 open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies
 namespace Inv39.Getter
-inductive Kind | actual | ceiling deriving DecidableEq
+/-- Supply getter: `totalSupply` or `getTotalTheoreticalSupply`. -/
+inductive Kind
+  /-- The circulating supply getter `totalSupply`. -/
+  | actual
+  /-- The theoretical supply getter `getTotalTheoreticalSupply`. -/
+  | ceiling
+  deriving DecidableEq
+/-- Storage word read by each supply getter. -/
 def field : Kind → WordField.Field | .actual => circulating | .ceiling => theoretical
+/-- Public function name of each supply getter. -/
 def name : Kind → String | .actual => "totalSupply" | .ceiling => "getTotalTheoreticalSupply"
+/-- Pattern for a read of scalar storage variable `field`. -/
 def ref (field : String) : Pattern Expr := ⟨.storageIdent field, fun | .storageRead .ref n [] => n==field | _ => false,
   by intro e h; dsimp only at h; split at h <;> simp_all [Expr.storageIdent]⟩
+/-- Pattern for the cleaned read of the getter's storage word. -/
 def retExpr (k : Kind) := clean (ref (field k).name)
+/-- Expected lowered body of a supply getter: return its cleaned storage read. -/
 def shape (k : Kind) := block [Stmt_skip,block [ret (retExpr k)]]
+/-- Whether a function takes no parameters and returns one `uint256`. -/
 def matchesMeta (f : FunctionDef) := match f.params,f.returns with
   | [],[⟨"_ret0",.uint256,false⟩] => true
   | _,_ => false
+/-- The model's public function for the getter. -/
 def observed (k : Kind) := model.core.findFunctionByName? (name k)
+/-- Whether the getter exists with the expected signature and body. -/
 def flag (k : Kind) := ((observed k).map fun f => matchesMeta f && (shape k).test f.body) == some true
 private theorem both : flag .actual && flag .ceiling := by native_decide
 private theorem readMetadata (f : FunctionDef) (h : matchesMeta f) :

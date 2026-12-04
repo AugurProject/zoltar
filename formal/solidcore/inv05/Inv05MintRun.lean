@@ -1,11 +1,19 @@
 import Inv05MintTail
 open SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32FloorFastPath Inv32FloorHoist Inv32QuoteExpr Inv32Actions Inv32Normal
 namespace Inv05
+
+/-- Lowered early return of `ret` when local `name` is zero. -/
 def zeroCheck (name : String) (ret : Expr) := Stmt.ifElse (Inv32WideGuards.zeroTest name).core (.returnValues [ret]) .skip
+
+/-- Units issued for `cash` at the book price, rounded down. -/
 def amount (cash units net : Nat) := cash*10^9*units/net
+
+/-- Issued units when they fit in a word and pass the precision checks, otherwise `none`. -/
 def quote (cash units net : Nat) : Option Nat :=
   let a := amount cash units net
   if a<R ∧ permitted cash units net a then some a else none
+
+/-- Statements of the inner `mintUnits` block after the parameter cleanups. -/
 def purchase : List Stmt := [
   zeroCheck "cash" (.word 0),zeroCheck "units" (scale (Inv03.Bodies.wvar "cash")).value,
   .requireStmt (nz "net").value (some "Settlement backing exhausted"),

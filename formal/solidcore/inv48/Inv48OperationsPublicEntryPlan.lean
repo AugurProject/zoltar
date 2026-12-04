@@ -6,6 +6,7 @@ open Inv48.WrapperTraversal
 namespace Inv48.OperationsPublicEntry
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
+/-- Checked route to the batch loop of `requestSecurityPoolPriceWithOperations`. -/
 abbrev ValidationPlan := TargetPlan Inv48.Source.model.core.table Inv48.OperationsWrapperArgs.loopP.value
 
 theorem splitAt {α : Type} (xs : List α) (k : Nat) (x : α) (get : xs[k]? = some x) :

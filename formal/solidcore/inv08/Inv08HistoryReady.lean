@@ -3,17 +3,29 @@ import Inv08ReleaseState
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.FundingHistory
 
+/-- Accounting invariant linking state `s` to the funding history `fs` under duration `d`, where `paid` gives the whole units already released for each asset. -/
 structure Accounts (s : State) (d : Nat) (fs : List Funding) (paid : Bool → Nat) : Prop where
+  /-- The stored expiry records are the cumulative prefixes of `fs`. -/
   records : Records s d fs
+  /-- `rewardDuration` equals `d`. -/
   duration : stored s .duration = d
+  /-- The duration is positive. -/
   positive : 0 < d
+  /-- Every funding occurred no later than `releasedThrough`. -/
   through : ∀ f∈fs, f.time ≤ stored s .through
+  /-- Each funded amount is below `2^128`. -/
   groupedCap : ∀ eth f, f∈fs → (stream eth f).budget < 2^128
+  /-- The settled expiry ID does not exceed `lastExpiryId`. -/
   settledRange : stored s .settled ≤ stored s .latest
+  /-- The settled record is the zero sentinel or ended by `releasedThrough`. -/
   settledPast : stored s .settled=0 ∨ Expiry.endsAt s (stored s .settled)≤stored s .through
+  /-- Record ends are nondecreasing over IDs `1..lastExpiryId`. -/
   sorted : ∀ i j, 0<i → i≤j → j≤stored s .latest → Expiry.endsAt s i≤Expiry.endsAt s j
+  /-- Each cursor equals its asset's funding baseline plus the released units times `d`. -/
   cursor : ∀ eth, stored s (cursorField eth) = baseline (streams eth fs) + paid eth*d
+  /-- Outstanding plus released units equals the total funded amount of each asset. -/
   accounted : ∀ eth, stored s (outstandingField eth) + paid eth = totalRate (streams eth fs)
+  /-- The cursor does not exceed the integral numerator at `releasedThrough`. -/
   earned : ∀ eth, baseline (streams eth fs) + paid eth*d ≤ integral d (stored s .through) (streams eth fs)
 
 theorem valueEq (H : Accounts s d fs paid) (tm : Nat) (forward : stored s .through ≤ tm) (eth : Bool) :

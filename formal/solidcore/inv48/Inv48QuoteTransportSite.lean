@@ -24,6 +24,7 @@ theorem normalAppend (fuel : Nat) (table : FunctionTable) (c : Context) (r next 
     · rw [Stmt.evalList]
       exact Interaction.Executes.bind_ok head body
 
+/-- Runtime after declaring both zeroed result locals in a new scope. -/
 def callPrep (r : Runtime) :=
   ((r.pushScope.declareLocal "#result0" (.word 0)).declareLocal "#result1" (.word 0))
 

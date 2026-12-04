@@ -8,10 +8,15 @@ open Inv48.MinimumCollateralTrace Inv48.MinimumSuccessWords Inv48.MinimumSuffixP
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- Collateral helper call of a body path, linked to its joined helper execution. -/
 structure Collateral (path : Path n c r trace out) where
+  /-- Execution of the collateral simple block. -/
   cut : Simple n c path.guarded path.collateral h0 ret1 key1 path.collateralTrace
+  /-- Joined collateral helper execution over the whole trace. -/
   joined : Inv48.CollateralReturnedMinimum.Joined trace out
+  /-- The helper's public final runtime is the call result of the cut. -/
   finalEq : joined.publicFinal = cut.callFinal
+  /-- The helper saved the caller locals of the cut. -/
   savedEq : joined.collateralSaved = cut.caller.locals
 
 theorem collateral (path : Path n c r trace out)

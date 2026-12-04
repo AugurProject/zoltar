@@ -7,13 +7,19 @@ are obligations about the actual decimal-call output, not a post-marker assumpti
 `same` covers memory declarations, decimal conversion, local assignment, scope
 restoration, and call-result packaging; event has its own checked rule. -/
 inductive Suffix (base : State) : State → Prop where
+  /-- No effects yet. -/
   | initial : Suffix base base
+  /-- A state with the same storage. -/
   | same {s next} : Suffix base s → next.storage=s.storage → Suffix base next
+  /-- A `_name` string write of at most 95 bytes. -/
   | name {s} (bs : List Source.Byte) : Suffix base s → bs.length≤95 →
       Suffix base (s.storeStorageBytesAt 3 bs)
+  /-- A `_symbol` string write of at most 81 bytes. -/
   | symbol {s} (bs : List Source.Byte) : Suffix base s → bs.length≤81 →
       Suffix base (s.storeStorageBytesAt 4 bs)
+  /-- A `totalTheoreticalSupplyAttoRep` word write. -/
   | cap {s} (word : Nat) : Suffix base s → Suffix base (s.storeSlot 5 word)
+  /-- A successful event emission. -/
   | event {r next : Runtime} (c : Context) (label : String) (vs : List Source.Value) :
       Suffix base r.state → r.emitEvent c label vs=.ok next → Suffix base next.state
 /-- Concrete hashes protect slot 7 through all permitted suffix effects,

@@ -2,10 +2,15 @@ import Inv08ExpiryStorage
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.Integral
 
+/-- Rate member of the asset as an index into the five `Expiry` members. -/
 def rateMember (eth : Bool) : Fin 5 := ⟨rateIndex eth, by cases eth <;> decide⟩
+/-- Integral member of the asset as an index into the five `Expiry` members. -/
 def endMember (eth : Bool) : Fin 5 := ⟨endIndex eth, by cases eth <;> decide⟩
+/-- Stored rate numerator of the asset in the `Expiry` at `slot`. -/
 def rate (s : State) (slot : Nat) (eth : Bool) := ExpiryStorage.memberWord s slot (rateMember eth)
+/-- Stored integral numerator of the asset in the `Expiry` at `slot`. -/
 def weight (s : State) (slot : Nat) (eth : Bool) := ExpiryStorage.memberWord s slot (endMember eth)
+/-- Integral numerator `_integral` computes from the records at slots `latest` and `expired` at time `t`. -/
 def total (s : State) (latest expired t : Nat) (eth : Bool) :=
   (rate s latest eth - rate s expired eth)*t + weight s expired eth
 

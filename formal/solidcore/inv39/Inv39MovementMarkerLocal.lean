@@ -1,35 +1,43 @@
 import Inv39MovementMarkerChecked
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32FloorFastPath
 namespace Inv39
+/-- A completed state-changing call whose auxiliary write slots are apart from the REP-number slot. -/
 inductive MarkerCompleted (A : Nat → Prop) (s : State) (b : Balances) : Change → State → Balances → Prop where
+  /-- A successful Zoltar-authorized `mint` to a tracked address. -/
   | mint (caller self addr v : Nat) (post : State) (out : List Source.Value) (callerFit : caller<R) (owner : Nat) (ownerFit : owner<R) (stored : s.immutable? "zoltar"=some (.word owner))
       (valid : addr<2^160) (seen : A addr) (valueFit : v<R)
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "mint") (Child.callContext caller self) s [.word addr,.word v]=some (.returned post out)) :
       MarkerCompleted A s b (.mint v) post (setBalance addr (balance addr b+v) b)
+  /-- A successful Zoltar-authorized `burn` from a tracked address. -/
   | burn (caller self addr v : Nat) (post : State) (out : List Source.Value) (callerFit : caller<R) (owner : Nat) (ownerFit : owner<R) (stored : s.immutable? "zoltar"=some (.word owner))
       (valid : addr<2^160) (seen : A addr) (valueFit : v<R)
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "burn") (Child.callContext caller self) s [.word addr,.word v]=some (.returned post out)) :
       MarkerCompleted A s b (.burn v) post (setBalance addr (balance addr b-v) b)
+  /-- A successful `transfer` between tracked addresses. -/
   | transfer (src dst v self : Nat) (post : State) (out : List Source.Value) (srcFit : src<2^160) (dstFit : dst<2^160)
       (S : A src) (D : A dst) (valueFit : v<R)
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "transfer") (Child.callContext src self) s [.word dst,.word v]=some (.returned post out)) :
       MarkerCompleted A s b .unchanged post (move src dst v b)
+  /-- A successful `transferFrom` between tracked addresses with an apart allowance slot. -/
   | transferFrom (src dst caller self v : Nat) (post : State) (out : List Source.Value) (sx : src<2^160) (dy : dst<2^160) (cv : caller<2^160)
       (valueFit : v<R) (X : A src) (Y : A dst) (typed : s.loadSlot (Allowance.slot src caller)<R)
       (disjoint : s.loadSlot (Allowance.slot src caller)<R-1 → Allowance.Separate A src caller)
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "transferFrom") (Child.callContext caller self) s [.word src,.word dst,.word v]=some (.returned post out))
       (key : s.loadSlot (Allowance.slot src caller)<R-1 → Init.MarkerHistory.Apart (Allowance.slot src caller)) :
       MarkerCompleted A s b .unchanged post (move src dst v b)
+  /-- A successful `approve` with an apart allowance slot. -/
   | approve (caller self spender v : Nat) (post : State) (out : List Source.Value) (cw : caller<2^160) (sw : spender<2^160)
       (vf : v<R) (separate : Allowance.Separate A caller spender)
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "approve") (Child.callContext caller self) s [.word spender,.word v]=some (.returned post out))
       (key : Init.MarkerHistory.Apart (Allowance.slot caller spender)) :
       MarkerCompleted A s b .unchanged post b
+  /-- A successful `cancelAuthorization` with an apart flag slot. -/
   | cancelAuthorization (c : Context) (o nonce v rr ss : Nat) (post : State) (out : List Source.Value)
       (wf : StorageMap.WF s.storage) (tf : StorageMap.WF s.transient) (noValue : c.value=0) (disjoint : Auth.Separate A (Auth.flagSlot o nonce))
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "cancelAuthorization") c s (Auth.cancelArgs o nonce v rr ss)=some (.returned post out))
       (key : Init.MarkerHistory.Apart (Auth.flagSlot o nonce)) :
       MarkerCompleted A s b .unchanged post b
+  /-- A successful `permit` with apart nonce and allowance slots. -/
   | permit (c : Context) (o sp v deadline vv rr ss : Nat) (post : State) (out : List Source.Value) (ow : o<2^160) (sw : sp<2^160)
       (vf : v<R) (df : deadline<R) (byte : vv<256) (wf : StorageMap.WF s.storage) (tf : StorageMap.WF s.transient) (noValue : c.value=0)
       (fields : c.storageFields=model.core.context.storageFields) (events : c.eventDecls=model.core.context.eventDecls)
@@ -37,6 +45,7 @@ inductive MarkerCompleted (A : Nat → Prop) (s : State) (b : Balances) : Change
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "permit") c s (Auth.permitArgs o sp v deadline vv rr ss)=some (.returned post out))
       (nonceKey : Init.MarkerHistory.Apart (Auth.nonceSlot o)) (allowanceKey : Init.MarkerHistory.Apart (Allowance.slot o sp)) :
       MarkerCompleted A s b .unchanged post b
+  /-- A successful signed transfer between tracked addresses with an apart flag slot. -/
   | signedTransfer (receive_ : Bool) (c : Context) (p : Auth.Payment) (post : State) (out : List Source.Value)
       (widths : Auth.Widths p) (wf : StorageMap.WF s.storage) (tf : StorageMap.WF s.transient) (noValue : c.value=0)
       (S : A p.from_) (D : A p.to_) (flag : Auth.Separate A (Auth.flagSlot p.from_ p.nonce))

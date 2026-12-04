@@ -49,7 +49,9 @@ theorem stepLoop (n : Nat) (t : FunctionTable) (c : Context) (r next : Runtime) 
     | .broke r => pure (.normal r)
     | result => pure result)=_
   rw [B];rfl
+/-- Runtime `r` with `digits` set to `d` and `tempValue` set to `v` during the counting loop. -/
 def countState (r : Runtime) (d v : Nat) := r.withFrame [("digits",.word d),("tempValue",.word v)]
+/-- Simplify local assignments to the decimal digit count. -/
 macro "store_digits" : tactic => `(tactic|
   simp [countState,Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
     LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])

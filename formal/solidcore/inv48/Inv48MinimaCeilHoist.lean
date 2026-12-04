@@ -1,9 +1,11 @@
 import Inv48MinimaCeilCall
 open SolidCore.Solidity.Source Inv32Division Inv32FloorHoist Inv32FloorStart Inv32Hoist
 namespace Inv48.MinimaCeil
+/-- Return slot for the hoisted `Math.ceilDiv` call. -/
 abbrev slot := "_ret___library_Math_ceilDiv_0"
 private def temps (r : Runtime) (v x result : Nat) :=
   (st2 r Inv03.Bodies.tmp v x 100).declareLocal slot (.word result)
+/-- Pattern for the hoisted `Math.ceilDiv(src, 100)` call. -/
 def code (src : String) := Inv03.Bodies.hoist Inv04.Shapes.ceilKey slot
   [(a0,Inv03.Bodies.wvar src),(a1,Inv32Shapes.Expr_ternary (Inv03.Bodies.num 1) (Inv03.Bodies.num 100) (Inv03.Bodies.num 100))]
 theorem hoist (table : FunctionTable) (ceilLinked : Inv32Library.LinkAt table Inv04.Shapes.ceilKey [.word "a",.word "b"] [.word "_ret0"] Inv04.Shapes.ceilShape.value) (uintLinked : Inv32Library.LinkAt table Inv32Bodies.ToUint.key [.flag "b"] [.word "u"] Inv32Bodies.ToUint.body) (n : Nat) (c : Context) (r : Runtime) (src : String) (x : Nat) (small : x<R)

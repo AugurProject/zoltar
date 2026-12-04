@@ -19,8 +19,10 @@ theorem sourceCastRead (c : Context) (r : Runtime) (source : Nat) (name : String
   rw [cast];rfl
 
 
+/-- Selector-prefixed calldata for `selector` with local `name` cast to `uint248` as its single `uint256` argument. -/
 def oracleData (selector : Nat) (name : String) : Source.Expr :=
   .encode .withSelector (some (.word selector)) [] [.uint256] [.castOp .uintCast 248 (.var name)]
+/-- Selector of the security-pool view read by the REP minimum getter. -/
 def repSelector : Nat := 2328446634
 
 theorem oracleCalldata (c : Context) (r : Runtime) (selector source : Nat) (name : String)

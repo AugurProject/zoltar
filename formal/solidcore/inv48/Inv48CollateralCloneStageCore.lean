@@ -4,7 +4,6 @@ namespace Inv48.CollateralCloneStage
 open Inv48.CollateralMinimum Inv48.CloneRead Inv48.CloneGetters
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k = k a := rfl
 
 theorem seqPure (n : Nat) (c : Context) (r s : Runtime)
@@ -60,9 +59,9 @@ theorem universePure (n : Nat) (c : Context) (r : Runtime)
   have call := universe_visible n c r0.pushScope universeRet implementation universeBytes token hi hu ht cu ct selfWord boundary
   have run := hoistPure (n+43) c r0 s next universeRet universeKey (decode universeBytes)
     call
-    (by cases h : r.locals <;> simp [s,r0,visible,post,Runtime.allocMemory,Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,tmp,universeRet,h,tmp,Inv32CeilFlags.h0,Inv03.Bodies.tmp,universeView,universeRet,universeStage,post,Runtime.allocMemory])
+    (by cases h : r.locals <;> simp [s,r0,visible,post,Runtime.allocMemory,Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,tmp,universeRet,h,tmp,Inv32CeilFlags.h0,Inv03.Bodies.tmp,universeRet,post,Runtime.allocMemory])
     (visible_lookup _ _ _ _)
-    (by cases h : r.locals <;> simp [s,r0,next,visible,universeStage,post,Runtime.allocMemory,Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,Runtime.assignLocal?,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,LocalEnv.assign?,Frame.assign?,Value.coerceLike?,tmp,universeRet,h,tmp,Inv32CeilFlags.h0,Inv03.Bodies.tmp,universeView,universeRet,universeStage,post,Runtime.allocMemory])
+    (by cases h : r.locals <;> simp [s,r0,next,visible,universeStage,post,Runtime.allocMemory,Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,Runtime.assignLocal?,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,LocalEnv.assign?,Frame.assign?,Value.coerceLike?,tmp,universeRet,h,tmp,Inv32CeilFlags.h0,Inv03.Bodies.tmp,universeRet,universeStage,post,Runtime.allocMemory])
   exact run
 
 

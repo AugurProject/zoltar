@@ -1,5 +1,6 @@
 """Rebuild and audit the focused INV-54 committed-history proof from published sources."""
 
+from hashlib import sha256
 import json
 import os
 import re
@@ -15,6 +16,9 @@ CORE = INV54.parent
 INV18 = CORE / 'inv18'
 BASELINE = 'df6eec285c595010382aa7bed1ec0fae2342bc06'
 REPO = CORE.parents[1]
+# Exact old and new digests of the documentation-only INV-51 source revision.
+REVIEWED = 'formal/solidcore/inv51/reviewed_sources.py'
+REVIEWED_SHA256 = 'b9a0606f2de3b3ea9c06b0f8f8206930f60c272d00c733170013a82ed892a168'
 PROOF_ROOTS = {
     'Inv18CommittedClose': {
         'Inv18.CommittedClose.invocation_operands',
@@ -43,6 +47,18 @@ def pinned(path):
     if path.read_bytes() != expected:
         raise SystemExit(f'{relative} differs from {BASELINE}')
     return expected.decode()
+
+
+def pinned_lean(path):
+    relative = path.relative_to(REPO).as_posix()
+    expected = subprocess.check_output(['git', 'show', f'{BASELINE}:{relative}'], cwd=REPO)
+    reviewed = (REPO / REVIEWED).read_bytes()
+    if sha256(reviewed).hexdigest() != REVIEWED_SHA256:
+        raise SystemExit(f'{REVIEWED} differs from its pinned digest')
+    audited = {}
+    exec(compile(reviewed, REVIEWED, 'exec'), audited)
+    if not audited['matches'](REPO, relative, expected, path.read_bytes()):
+        raise SystemExit(f'{relative} differs from {BASELINE} and its audited documentation revision')
 
 
 def bind_catalogue_and_engine(inv54, require):
@@ -164,7 +180,7 @@ def main():
                 source = root / f'{module}.lean'
                 staged = build / source.name
                 if root not in (HERE, CORE / 'shared/fixtures'):
-                    pinned(source)
+                    pinned_lean(source)
                 shutil.copyfile(source, staged)
                 count += compile_module(staged)
         print(f'PASS: exact INV-54 catalogue, source bindings, focused replay and {count} axiom audits', flush=True)

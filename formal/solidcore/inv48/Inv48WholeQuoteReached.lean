@@ -3,6 +3,7 @@ open SolidCore.Solidity.Source EvmCompiler.Simulation
 namespace Inv48.WholeQuote
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
+/-- `program` completes with transcript `trace` and a normal result at runtime `r`. -/
 abbrev Reached (program : SolI Result) (trace : Interaction.Transcript) (r : Runtime) :=
   Interaction.Executes program trace (.ok (.normal r))
 
@@ -36,10 +37,14 @@ theorem reachedBlock (fuel : Nat) (t : FunctionTable) (c : Context) (r out : Run
     (show Reached (pure (.normal out.popScope)) [] out.popScope from reachedPure _)
   simpa only [List.append_nil] using result
 
+/-- Transcript-indexed `OracleObservation`: `code` completes along `trace` without changing memory or the `quote` local. -/
 structure ReachedOracleObservation (fuel : Nat) (t : FunctionTable) (c : Context)
     (before after : Runtime) (code : List Stmt) (trace : Interaction.Transcript) where
+  /-- The oracle stage runs `code` from `before` to `after` along `trace`. -/
   execution : Reached (Stmt.evalList fuel t c before code) trace after
+  /-- The stage leaves memory unchanged. -/
   memory : after.memory = before.memory
+  /-- The stage leaves the `quote` local unchanged. -/
   quote : after.lookupLocal? "quote" = before.lookupLocal? "quote"
 
 theorem reachedOracleMemory {id : Nat} {v : Value}

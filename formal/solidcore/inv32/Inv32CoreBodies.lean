@@ -4,6 +4,7 @@ namespace Inv32CoreBodies
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
 
+/-- Expected lowered body of `quoteExactInput`, compared with the generated contract. -/
 def inputBody : Stmt :=
   Stmt.block
     [Stmt.assign
@@ -176,6 +177,7 @@ private theorem recognizeinput (s : Stmt) (h : matchesinput s = true) : s = inpu
 theorem generatedinput : (Inv32Dispatch.selected .forward).body = inputBody :=
   recognizeinput _ (by native_decide)
 
+/-- Expected lowered body of `quoteExactOutput`, compared with the generated contract. -/
 def outputBody : Stmt :=
   Stmt.block
     [Stmt.assign

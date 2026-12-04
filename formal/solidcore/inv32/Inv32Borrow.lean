@@ -1,11 +1,18 @@
 import Inv32WideGuards
 open SolidCore.Solidity.Source Inv32Scalar Inv32Product Inv32NewtonBody Inv32Division Inv32Actions Inv32WideGuards
 namespace Inv32Borrow
+/-- The cleaned `remainder` local. -/
 def m := clean (localWord "remainder")
+/-- The cleaned `high` limb of the 512-bit product. -/
 def h := clean (localWord "high")
+/-- The cleaned `low` limb of the 512-bit product. -/
 def l := clean (localWord "low")
+/-- The remainder `mulmod(x, y, denominator)`. -/
 def productMod := modularProduct (localWord "x") (localWord "y") (localWord "denominator")
+/-- One when subtracting the remainder from the low limb borrows from the high limb. -/
 def borrow := choice (gtF m l) (literal 1) (literal 0)
+/-- Compute the remainder and subtract it from the 512-bit product, making the product divisible by
+    the denominator. -/
 def update := block [
   conditional (zeroTest "denominator") (by decide) (writeLiteral "remainder" 0)
     (writeCast "remainder" .cleanup 256 productMod (by decide)),

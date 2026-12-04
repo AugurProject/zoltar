@@ -1,5 +1,6 @@
 import Inv51Rotations
 namespace Inv51
+/-- Bid order used by `_before`: lower price first, and equal prices by lower bid ID. -/
 def before (ap ai bp bi : Nat) : Prop := ap<bp ∨ (ap=bp ∧ ai<bi)
 theorem before_irrefl (p i : Nat) : ¬ before p i p i := by unfold before;omega
 theorem before_trans (ap ai bp bi cp ci : Nat)

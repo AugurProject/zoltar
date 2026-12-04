@@ -1,6 +1,7 @@
 import Inv39ApproveCall
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32FloorFastPath
 namespace Inv39.Allowance
+/-- Revert reason of `_approve`: the owner message when `o = 0`, otherwise the spender message. -/
 def zeroApproval (o : Nat) := RevertData.error (if o=0 then "ERC20 approval owner must not be the zero address" else "ERC20 approval spender must not be the zero address")
 theorem deniedBody (n : Nat) (c : Context) (r : Runtime) (o s v : Nat) (flag : Bool) (ow : o<R) (invalid : o=0 ∨ s=0) (fit : v<R) :
     let start := r.withFrame (args4 o s v flag)

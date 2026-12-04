@@ -1,6 +1,8 @@
 import Inv12ChooseBody
 namespace Inv12
 open SolidCore.Solidity.Source
+/-- Nine statements of the `choose` body, starting three statements before the missing-commitment
+guard. -/
 def directSlice : Option (List Stmt) := do
   let fn ← model.core.findFunctionByName? "choose"
   let .block [_,_,.block [.block [_,_,.captureReturn [] (.block body),_]]] := fn.body | none

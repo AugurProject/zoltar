@@ -4,8 +4,10 @@ namespace Inv08
 open ExpiryStorage
 /-- Per-history non-overlap of the concrete Solidity mapping locations used by the funding history. -/
 structure Separated (last : Nat) : Prop where
+  /-- No member slot of a record up to `last` aliases a scalar slot 0–6. -/
   scalar : ∀ id, id≤last → ∀ i : Fin 5, ∀ k : Nat, k≤6 →
     Shared.norm (memberSlot (mappingStorageSlot 7 id) i) ≠ Shared.norm k
+  /-- Member slots of distinct records up to `last` do not alias. -/
   different : ∀ i j, i≤last → j≤last → i≠j → ∀ a b : Fin 5,
     Shared.norm (memberSlot (mappingStorageSlot 7 i) a) ≠ Shared.norm (memberSlot (mappingStorageSlot 7 j) b)
 

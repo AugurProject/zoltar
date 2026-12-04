@@ -3,7 +3,9 @@ import Inv39PermitLink
 import Inv39ObservedEntry
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39.Auth
+/-- Calldata words of `permit`. -/
 def permitArgs (o sp value deadline vv rr ss : Nat) : List Source.Value := [.word o,.word sp,.word value,.word deadline,.word vv,.word rr,.word ss]
+/-- Callee frame of `permit` with typed parameters. -/
 def permitFrame (o sp value deadline vv rr ss : Nat) : Frame := [("owner",.word o),("spender",.word sp),("value",.word value),("deadline",.word deadline),("v",.word vv),("r",.fixedBytes 32 rr),("s",.fixedBytes 32 ss)]
 theorem actualPermit (c : Context) (s after : State) (o sp v deadline vv rr ss : Nat) (out : List Source.Value)
     (ow : o<2^160) (sw : sp<2^160) (vf : v<R) (df : deadline<R) (byte : vv<256)

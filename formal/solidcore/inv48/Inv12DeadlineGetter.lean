@@ -27,10 +27,12 @@ theorem copyClean (n : Nat) (t : FunctionTable) (c : Context) (r next : Runtime)
     | .error err => pure (Result.reverted r err)) = _
   rw [written]
 
+/-- `staticcall` to the `zoltar` immutable with payload `data`, decoding one `uint256` into the shared temporary. -/
 def readWord (data : Source.Expr) : Source.Stmt := .tryExternalCall .staticcall (.immutable "zoltar") data
   (.word 0) none false false [⟨"__ext0",.uint256,false⟩] [.uint 256]
   (.assign (.var Inv03.Bodies.tmp) (.castOp .uintCleanup 256 (.var "__ext0"))) []
 
+/-- Runtime after adopting the world and recording the decoded `staticcall` response `out` to `root`. -/
 def wordReply (c : Context) (r : Runtime) (root : Nat) (bytes : List Source.Byte) (out : EvmCompiler.Simulation.CallResponse) :=
   replied c r out.postWorld (.lowLevelCall (decodeCallResponse out .staticcall root bytes 0 none))
 

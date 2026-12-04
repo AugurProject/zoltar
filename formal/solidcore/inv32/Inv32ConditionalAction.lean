@@ -3,6 +3,7 @@ import Inv32Blocks
 open SolidCore.Solidity.Source Inv32Scalar
 namespace Inv32Actions
 
+/-- Assign a literal word to an existing local. -/
 def writeLiteral (name : String) (v : Nat) : Action where
   core := .assign (.var name) (.word v)
   depth := 1
@@ -21,6 +22,7 @@ def writeLiteral (name : String) (v : Nat) : Action where
         | some v => cases v <;> simp_all [locals]
       exact Inv32Writes.constant n t c r next name old v bound hit
 
+/-- An `if`/`else` statement on a formula's truth value. -/
 def conditional (e : Formula) (size : e.depth ≤ e.core.orderFuel + 1) (yes no : Action) : Action where
   core := .ifElse e.core yes.core no.core
   depth := max yes.depth no.depth + 1

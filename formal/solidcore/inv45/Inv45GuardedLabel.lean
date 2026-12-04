@@ -3,8 +3,10 @@ import Inv45PeelGuard
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv45.Public
 
+/-- Block reading `numTicks`, checking that the payout numerators sum to it and returning the label when they do. -/
 def guardedLabel := Source.Stmt.block [readTicksInto "#read1637",positiveDecl,checkEquality,
   .ifElse (.var "#cond1646") joinBlock .skip]
+/-- Last two statements of the taken branch of the first conditional in `body`. -/
 def lastPair (body : Source.Stmt) : Option (List Source.Stmt) := do
   let (_,yes,_) ← firstDecision body
   let .block xs := yes | none

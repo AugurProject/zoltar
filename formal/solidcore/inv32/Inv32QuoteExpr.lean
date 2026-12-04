@@ -1,12 +1,19 @@
 import Inv32CeilCall
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Product
 namespace Inv32QuoteExpr
+/-- A cleaned local word. -/
 def w (s : String) := clean (localWord s)
+/-- `BPS_DENOMINATOR`, lowered as a conditional whose two arms are both 10000. -/
 def bps := choice (literal 1) (literal 10000) (literal 10000)
+/-- Whether a cleaned local is positive. -/
 def positive (s : String) := Inv32WideGuards.gtF (w s) (literal 0)
+/-- Strict less-than between two cleaned locals. -/
 def smaller (a b : String) := ltF (w a) (w b)
+/-- Whether `feeBps < BPS_DENOMINATOR`. -/
 def validFee := ltF (w "feeBps") bps
+/-- Checked subtraction of two formulas after both compiler cleanup casts. -/
 def nonnegativeSub (a b : Formula) := Inv32NewtonBody.twice (subF a b)
+/-- A local copied through a `uint256` conversion and cleanup. -/
 def castCopy (n : String) := clean (cast .uint 256 (localWord n))
 theorem bpsValue (c : Bool) (env : Env) : bps.run c env = some 10000 := rfl
 theorem gt (c : Bool) (a b : Nat) (ha : a<R) (hb : b<R) :

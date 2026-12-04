@@ -6,7 +6,6 @@ open Inv48.QuoteMinimumJoin Inv48.Positive
 open Inv48.WholeQuote Inv48.QuoteMemory
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
-set_option linter.unnecessarySimpa false
 
 theorem prefixMinimum (r final : Runtime) (m : Nat) :
     (prefixOut r final m).lookupLocal? "#view48027" = some (.word m) := by
@@ -16,8 +15,9 @@ theorem prefixMinimum (r final : Runtime) (m : Nat) :
 theorem prefixAmount (r final : Runtime) (m a : Nat)
     (A : r.lookupLocal? "requestedInitialAttoWeth" = some (.word a)) :
     (prefixOut r final m).lookupLocal? "requestedInitialAttoWeth" = some (.word a) := by
-  cases eq : r.locals <;> simpa [prefixOut,afterBase,Inv32OneArg.store,dst,
-    Runtime.lookupLocal?,Runtime.declareLocal,LocalEnv.lookup?,LocalEnv.declare,Frame.lookup?,eq] using A
+  cases eq : r.locals <;> simp [prefixOut,afterBase,Inv32OneArg.store,dst,
+    Runtime.lookupLocal?,Runtime.declareLocal,LocalEnv.lookup?,LocalEnv.declare,Frame.lookup?,eq] at A ⊢
+  exact A
 
 theorem quoteFailure (fuel : Nat) (c : Context) (baseRuntime : Runtime)
     (rows : ScriptedResponder) (p a bounty m : Nat) (final : Runtime)

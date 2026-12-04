@@ -10,19 +10,29 @@ set_option maxHeartbeats 20000000
 /-- The retained quote supplies both the concrete body index and its execution. -/
 structure Recovery (n : Nat) (c : Context) (physical : Runtime) (p a b : Nat)
     (trace : Interaction.Transcript) where
+  /-- Runtime after the quote body completes normally. -/
   post : Runtime
+  /-- Quote-to-getter recovery for the quote trace. -/
   cut : Inv48.MinimumFullTrace.QuoteRecovery (n+10) c physical p a b trace (.normal post)
+  /-- Interactions emitted by the minimum body. -/
   during : Interaction.Transcript
+  /-- Result of the minimum body. -/
   value : Result
+  /-- Interactions emitted before the minimum body. -/
   before : Interaction.Transcript
+  /-- Interactions emitted after the minimum body. -/
   after : Interaction.Transcript
+  /-- The quote trace is the prefix, the minimum body and the remainder. -/
   split : trace = before ++ during ++ after
+  /-- The minimum body result is a normal completion or a return. -/
   ordinary : ¬ Escapes value
+  /-- Execution of the minimum body at the getter call site. -/
   bodyRun : Interaction.Executes (Stmt.eval (n+9) Inv48.Source.model.core.table
     {c with checked := true}
     (Inv48.Positive.start {Inv48.QuoteMinimumJoin.callSite
       (Inv48.WholeQuote.prepared physical p a b).pushScope p with locals := []} p)
     Inv48.Public.body) during (.ok value)
+  /-- Observed funding structure of the same minimum body execution. -/
   body : Inv48.FundingMinimumObserved.Body (n+4) {c with checked := true}
     {Inv48.QuoteMinimumJoin.callSite (Inv48.WholeQuote.prepared physical p a b).pushScope p
       with locals := []} p during value

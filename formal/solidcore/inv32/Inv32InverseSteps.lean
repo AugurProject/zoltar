@@ -37,6 +37,7 @@ theorem secondInputs (c : Context) (r : Runtime) (x y a f net : Nat) (hn : net<R
     evalFormula bps _ _ _ (by decide) (bpsValue _ _),?_⟩
   exact evalFormula secondD _ _ _ (by decide) (subValue _ _ _ _ _ _ (by decide : 10000<R) hf le (bpsValue _ _) (capRead c _ "feeBps" _ hf rfl))
 set_option maxRecDepth 10000
+/-- Reduce the assignments that carry the net amount into the inverse result. -/
 macro "assign_result" : tactic => `(tactic|
   simp [finalState,withNet,Inv32OneArg.store,base,frm,h0,Runtime.declareLocal,Runtime.withFrame,Runtime.pushScope,
     Runtime.assignLocal?,Runtime.lookupLocal?,LocalEnv.lookup?,LocalEnv.declare,LocalEnv.assign?,Frame.lookup?,Frame.assign?,

@@ -2,10 +2,13 @@ import Inv45BranchAssembly
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv45.Public
 
+/-- Callee frame entering `getAnswerOptionName` with `questionId` `q`, `answer` `a` and an empty return slot. -/
 def entry (r : Runtime) (q a : Nat) :=
   r.withFrame [("questionId",.word q),("answer",.word a),("_ret0",.bytes [])]
+/-- State after localizing the getter return slot to a newly allocated empty byte string. -/
 def readyEntry (r : Runtime) (q a : Nat) :=
   (Bytes.allocate r []).withFrame [("questionId",.word q),("answer",.word a),("_ret0",.memoryRef r.nextMemory)]
+/-- Statements of the getter body block after its first conditional. -/
 def restOfGetter := match getterShape.value with
   | .block [_,_,_,.block (_::tail)] => tail
   | _ => []

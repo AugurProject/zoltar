@@ -5,7 +5,9 @@ def reversed (n : Nat) : List Nat :=
   if h : n=0 then [] else (48+n%10)::reversed (n/10)
 termination_by n
 decreasing_by exact Nat.div_lt_self (Nat.pos_of_ne_zero h) (by decide)
+/-- ASCII decimal digits of `n`, most significant first, as returned by `DecimalStrings.toString`. -/
 def decimal (n : Nat) : List Nat := if n=0 then [48] else (reversed n).reverse
+/-- Value of ASCII digits listed least significant first. -/
 def unroll : List Nat → Nat | []=>0 | d::rest=> d-48+10*unroll rest
 theorem reconstruct (n : Nat) : unroll (reversed n)=n := by
   induction n using Nat.strong_induction_on with

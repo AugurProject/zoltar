@@ -3,8 +3,11 @@ import Inv39CleanParameters
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 set_option maxHeartbeats 4000000
 namespace Inv39.Init.Marker
+/-- Expression `uint256(repNumber_)`. -/
 def repValue : Source.Expr := .castOp .uintCleanup 256 (.var "repNumber_")
+/-- Requirement `repNumber_ != 0`. -/
 def repGuard : Source.Stmt := .requireStmt (.binary .ne repValue (.word 0)) (some "REP number must be non-zero")
+/-- Statement `repNumber = repNumber_`. -/
 def repStore : Source.Stmt := .assign (.storage "repNumber") repValue
 /-- uint256 generated cleanup normalizes arbitrary natural-number calldata. -/
 theorem cleanupWord (checked : Bool) (rep : Nat) :

@@ -1,5 +1,6 @@
 """Bind the 6cbd126b8c source projection and replay only Eligibility's proof imports."""
 
+from hashlib import sha256
 import os
 from pathlib import Path
 import re
@@ -13,6 +14,9 @@ PIN = '6cbd126b8ccd468735593434ee3197c4737656c9'
 CORE = HERE.parents[1]
 INV54 = HERE.parent
 INV18 = CORE / 'inv18'
+# Exact old and new digests of the documentation-only INV-51 source revision.
+REVIEWED = 'formal/solidcore/inv51/reviewed_sources.py'
+REVIEWED_SHA256 = 'b9a0606f2de3b3ea9c06b0f8f8206930f60c272d00c733170013a82ed892a168'
 
 
 def require(condition, message):
@@ -25,6 +29,19 @@ def pinned(path):
     expected = subprocess.check_output(['git', 'show', f'{PIN}:{relative}'], cwd=ROOT)
     require(path.read_bytes() == expected, f'{relative} differs from {PIN}')
     return expected.decode()
+
+
+def pinned_lean(path):
+    relative = path.relative_to(ROOT).as_posix()
+    expected = subprocess.check_output(['git', 'show', f'{PIN}:{relative}'], cwd=ROOT)
+    actual = path.read_bytes()
+    reviewed = (ROOT / REVIEWED).read_bytes()
+    require(sha256(reviewed).hexdigest() == REVIEWED_SHA256, f'{REVIEWED} differs from its pinned digest')
+    audited = {}
+    exec(compile(reviewed, REVIEWED, 'exec'), audited)
+    require(audited['matches'](ROOT, relative, expected, actual),
+            f'{relative} differs from {PIN} and its audited documentation revision')
+    return actual.decode()
 
 
 def bind_source():
@@ -180,7 +197,7 @@ def replay(build):
         elif sources[name].parent == HERE:
             code = sources[name].read_text()
         else:
-            code = pinned(sources[name])
+            code = pinned_lean(sources[name])
         for dep in re.findall(r'^import (\S+)', code, re.M):
             if dep in sources or dep in generated:
                 compile_module(dep)

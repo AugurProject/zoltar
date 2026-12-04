@@ -6,6 +6,7 @@ open Inv48.CloneRead
 set_option maxRecDepth 65536
 set_option maxHeartbeats 40000000
 
+/-- Source expression for the runtime bytecode of the executing account. -/
 def selfCode : Expr := .envBytesLookup .accountCode .self
 
 /-- The external boundary is the interpreter's authoritative code read, not merely
@@ -22,10 +23,10 @@ theorem self_code_read (n : Nat) (c : Context) (base : Runtime) (code : List Nat
   change (do
     let key ← liftM (Value.word c.self).expectWord
     pure (Value.bytes (base.state.envAccountCode c key),base) : SolI (Value × Runtime)) = _
-  have key : (Value.word c.self).expectWord = .ok c.self := by
-    change Except.ok (c.self % R) = _
-    rw [Nat.mod_eq_of_lt selfWord]
-  rw [key]
+  change (do
+    let key ← liftM (Except.ok (c.self % R) : Except _ Nat)
+    pure (Value.bytes (base.state.envAccountCode c key),base) : SolI (Value × Runtime)) = _
+  rw [Nat.mod_eq_of_lt selfWord]
   change (pure (Value.bytes (base.state.envAccountCode c c.self),base) : SolI (Value × Runtime)) = _
   rw [boundary]
 
@@ -68,8 +69,7 @@ theorem self_first_loop (n : Nat) (c : Context) (base : Runtime)
       (refState base (runtimeCode implementation universeBytes token) 0 0) firstLoop =
       pure (.normal (refState base (runtimeCode implementation universeBytes token) 31
         (decode universeBytes))) := by
-  constructor
-  · exact self_code_read 1 c base _ selfWord boundary
-  · exact first_loop_ref n _ c base implementation universeBytes token hi hu ht cu
+  exact ⟨self_code_read 1 c base _ selfWord boundary,
+    first_loop_ref n _ c base implementation universeBytes token hi hu ht cu⟩
 
 end Inv48.SymbolicClone

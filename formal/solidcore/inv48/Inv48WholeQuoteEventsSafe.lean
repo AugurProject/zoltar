@@ -2,9 +2,11 @@ import Inv48WholeQuoteEventsStatements
 open SolidCore.Solidity SolidCore.Solidity.Source EvmCompiler.Simulation
 namespace Inv48.WholeQuoteEvents
 set_option maxRecDepth 65536
-set_option linter.unnecessarySeqFocus false
 set_option maxHeartbeats 20000000
 
+/-- Statements that emit no query within `k` nesting levels: blocks, conditionals,
+declarations, assignments, requires, returns and reverts over `exprSafe`
+expressions, and internal calls whose table bodies are safe. -/
 def stmtSafe : Nat → FunctionTable → Source.Stmt → Bool
   | 0,_,_ => false
   | k+1,t,.block ss => ss.all (stmtSafe k t)
@@ -47,7 +49,7 @@ theorem stmtQuiet (depth : Nat) (t : FunctionTable) (s : Source.Stmt)
         case var name => exact assignQuiet _ _ _ _ _ _ safe
         case index base idx =>
           cases base <;> try simp only [stmtSafe] at safe <;> try contradiction
-          cases idx <;> try simp only [stmtSafe] at safe <;> try contradiction
+          cases idx <;> try (simp only [stmtSafe] at safe; try contradiction)
           exact assignIndexQuiet _ _ _ _ _ _ _ safe
       case block ss =>
         rw [Stmt.eval]

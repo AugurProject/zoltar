@@ -5,7 +5,9 @@ open Inv48.CollateralMinimum
 
 /-- Only the two allowed semantic query constructors; worlds are unrestricted. -/
 inductive ResourceOrStatic : Query → Prop where
+  /-- A resource query. -/
   | resource (q) : ResourceOrStatic (.resource q)
+  /-- An external call whose request kind is `staticcall`. -/
   | staticcall (world request) (kind : request.kind = .staticcall) :
       ResourceOrStatic (.external world (.call request))
 

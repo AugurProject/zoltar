@@ -5,7 +5,6 @@ namespace Inv48.CloneGetters
 open Inv48.SymbolicClone Inv48.CloneRead
 set_option maxRecDepth 65536
 set_option maxHeartbeats 3000000
-set_option linter.unusedSimpArgs false
 private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k = k a := rfl
 
 theorem call_body (fuel : Nat) (table : FunctionTable) (c : Context) (base inner : Runtime)
@@ -26,7 +25,7 @@ theorem call_body (fuel : Nat) (table : FunctionTable) (c : Context) (base inner
 theorem universe_finish (base : Runtime) (code : List Nat) (u : Nat) (targets : List String) :
     internalCallFinish universeFn targets base.locals (.normal (uStart (post base code) u)) =
       internalCallAssign (post base code) targets [.word u] := by
-  simp [internalCallFinish,universeFn,universeFnPattern,fnPattern,Inv32Shapes.seq,Inv32Shapes.List_cons,Inv32Shapes.List_nil,binding,addrPattern,Inv32Shapes.Ty_uint256,collectReturnBindingsRef,
+  simp [internalCallFinish,universeFn,universeFnPattern,fnPattern,Inv32Shapes.seq,Inv32Shapes.List_cons,Inv32Shapes.List_nil,binding,Inv32Shapes.Ty_uint256,collectReturnBindingsRef,
     collectReturnBindingsRef.collect,uStart,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,
     Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,
     Bind.bind,Except.bind,post,Runtime.allocMemory]
@@ -34,7 +33,7 @@ theorem universe_finish (base : Runtime) (code : List Nat) (u : Nat) (targets : 
 theorem reputation_finish (base : Runtime) (code : List Nat) (t : Nat) (targets : List String) :
     internalCallFinish reputationFn targets base.locals (.returned (tStart (post base code)) [.word t]) =
       internalCallAssign (post base code) targets [.word t] := by
-  simp [internalCallFinish,reputationFn,reputationFnPattern,fnPattern,Inv32Shapes.seq,Inv32Shapes.List_cons,Inv32Shapes.List_nil,binding,addrPattern,Inv32Shapes.Ty_uint256,coerceReturnBindingsRef,
+  simp [internalCallFinish,reputationFn,reputationFnPattern,fnPattern,Inv32Shapes.seq,Inv32Shapes.List_cons,Inv32Shapes.List_nil,binding,addrPattern,coerceReturnBindingsRef,
     coerceReturnBindingsRef.coerce,tStart,Runtime.derefMemoryValueDeep,
     Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind,post,Runtime.allocMemory]
 
@@ -47,7 +46,7 @@ theorem universe_call (n : Nat) (c : Context) (base : Runtime) (targets : List S
     Stmt.eval (n+44) Inv48.Source.model.core.table c base (.internalCall targets universeKey []) =
       internalCallAssign (post base (runtimeCode implementation universeBytes token)) targets [.word (decode universeBytes)] := by
   rw [call_body (n+43) _ c base (uStart base 0) universeKey targets universeFn _ universe_lookup
-    (by simp [internalCallEnter?,InternalFunction.initialFrame?,universeFn,universeFnPattern,fnPattern,Inv32Shapes.seq,Inv32Shapes.List_cons,Inv32Shapes.List_nil,binding,addrPattern,Inv32Shapes.Ty_uint256,
+    (by simp [internalCallEnter?,InternalFunction.initialFrame?,universeFn,universeFnPattern,fnPattern,Inv32Shapes.seq,Inv32Shapes.List_cons,Inv32Shapes.List_nil,binding,Inv32Shapes.Ty_uint256,
       InternalFunction.returnDefaultBindings,BindingDecl.bindArgsRef?,BindingDecl.defaultBinding,Ty.defaultValue,uStart])
     (universe_body n _ {c with checked := true} base library_lookup implementation universeBytes token hi hu ht cu ct selfWord boundary)]
   exact universe_finish base _ _ targets
@@ -61,7 +60,7 @@ theorem reputation_call (n : Nat) (c : Context) (base : Runtime) (targets : List
     Stmt.eval (n+43) Inv48.Source.model.core.table c base (.internalCall targets reputationKey []) =
       internalCallAssign (post base (runtimeCode implementation universeBytes token)) targets [.word (decode token)] := by
   rw [call_body (n+42) _ c base (tStart base) reputationKey targets reputationFn _ reputation_lookup
-    (by simp [internalCallEnter?,InternalFunction.initialFrame?,reputationFn,reputationFnPattern,fnPattern,Inv32Shapes.seq,Inv32Shapes.List_cons,Inv32Shapes.List_nil,binding,addrPattern,Inv32Shapes.Ty_uint256,
+    (by simp [internalCallEnter?,InternalFunction.initialFrame?,reputationFn,reputationFnPattern,fnPattern,Inv32Shapes.seq,Inv32Shapes.List_cons,Inv32Shapes.List_nil,binding,addrPattern,
       InternalFunction.returnDefaultBindings,BindingDecl.bindArgsRef?,BindingDecl.defaultBinding,Ty.defaultValue,tStart])
     (reputation_body n _ {c with checked := true} base library_lookup implementation universeBytes token hi hu ht cu ct selfWord boundary)]
   exact reputation_finish base _ _ targets

@@ -3,6 +3,7 @@ import Inv08RecordReadback
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv12
 
+/-- State with the word at `slot + offset` replaced by `v` reduced modulo 2^256. -/
 def putAmount (s : State) (slot offset v : Nat) : State :=
   let dest := normWord (Shared.norm slot+offset)
   s.storeSlot dest (wordReplaceBitRange 0 256 (s.loadSlot dest) (Shared.norm v))

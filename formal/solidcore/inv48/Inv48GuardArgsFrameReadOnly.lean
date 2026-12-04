@@ -7,10 +7,15 @@ set_option maxHeartbeats 12000000
 
 /-- Only the expression constructors occurring in the three plain guards. -/
 inductive ReadOnly : Expr → Prop
+  /-- A word literal. -/
   | word (v) : ReadOnly (.word v)
+  /-- A variable read. -/
   | var (name) : ReadOnly (.var name)
+  /-- `msg.value`. -/
   | value : ReadOnly .callValue
+  /-- A cleanup of a read-only expression. -/
   | cleanup {e} (bits) : ReadOnly e → ReadOnly (.castOp .uintCleanup bits e)
+  /-- A non-short-circuit binary operation on read-only operands. -/
   | binary {a b} (op) (nonAnd : op ≠ .boolAnd) (nonOr : op ≠ .boolOr) :
       ReadOnly a → ReadOnly b → ReadOnly (.binary op a b)
 

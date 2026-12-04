@@ -4,8 +4,12 @@ import CheckedWordCall
 open SolidCore.Solidity SolidCore.Solidity.Source
 open Inv03
 namespace Inv06.Harness
+
+/-- Lookup of the `cashForUnits` harness function in the checked model. -/
 def selected := model.core.findFunctionByName? "cashForUnits"
 private theorem present : selected.isSome := by native_decide
+
+/-- The `cashForUnits` harness function found in the checked model. -/
 def fn := selected.get present
 theorem checkedBody : fn.body = shape.value := shape.sound _ (by native_decide)
 theorem params : fn.params = Inv32Internal.wordBindings names := Inv32Internal.wordBindingsOf _ _ (by native_decide)

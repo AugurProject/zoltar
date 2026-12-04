@@ -5,8 +5,8 @@ namespace Inv48.RoundedMinimumReturn
 open Inv48.Positive Inv48.MinimumSuffixPath Inv48.MinimumRepOperand
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 
+/-- Resolve the successive argument and result frames for the rounded minimum. -/
 macro "round_locals" : tactic => `(tactic|
   simp [roundCaller,roundStage,phase2,phase1,root,start,saved,h0,h1,h2,a0,a1,a2,a3,roundRet,
     Runtime.lookupLocal?,Runtime.declareLocal,Runtime.pushScope,Runtime.withFrame,

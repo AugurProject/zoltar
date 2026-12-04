@@ -16,6 +16,7 @@ variable (roundedLinked : Inv32Library.LinkAt table Inv32Bodies.Ceil.key
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- Mathematical result of `mulDiv` with the selected rounding direction. -/
 abbrev rounded := RoundedMulDiv.rounded
 
 theorem roundedCeil (x y d : Nat) (hp : 0<d) :

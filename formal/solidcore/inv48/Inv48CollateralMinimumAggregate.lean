@@ -4,10 +4,13 @@ namespace Inv48.CollateralMinimum
 open Inv48.SymbolicClone Inv48.CloneRead Inv48.CloneGetters
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 
+/-- `aggregateExposureAttoEth()` state after the `universeId()` hoist: the getter's memory
+effect `post r code` with the returned universe id `u` declared as `tmp`. -/
 def universeStage (r : Runtime) (code : List Nat) (u : Nat) :=
   (post r code).declareLocal tmp (.word u)
+/-- State at the `oracleExposure` staticcall: `universeStage` extended with the `universeView`
+argument copy of `u` and a fresh zero `tmp` for the call result. -/
 def oracleStage (r : Runtime) (code : List Nat) (u : Nat) :=
   ((universeStage r code u).declareLocal universeView (.word u)).declareLocal tmp (.word 0)
 
@@ -27,9 +30,9 @@ theorem universeHoist (n : Nat) (c : Context) (r : Runtime) (rows : ScriptedResp
   have call := universe_visible n c r0.pushScope universeRet implementation universeBytes token hi hu ht cu ct selfWord boundary
   have run := hoistRun (n+43) c r0 s next rows universeRet universeKey (decode universeBytes)
     (congrArg (SolI.runWith rows) call)
-    (by cases h : r.locals <;> simp [s,r0,visible,post,Runtime.allocMemory,Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,tmp,universeRet,h,tmp,Inv32CeilFlags.h0,Inv03.Bodies.tmp,universeView,universeRet,universeStage,post,Runtime.allocMemory])
+    (by cases h : r.locals <;> simp [s,r0,visible,post,Runtime.allocMemory,Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,tmp,universeRet,h,tmp,Inv32CeilFlags.h0,Inv03.Bodies.tmp,universeRet,post,Runtime.allocMemory])
     (visible_lookup _ _ _ _)
-    (by cases h : r.locals <;> simp [s,r0,next,visible,universeStage,post,Runtime.allocMemory,Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,Runtime.assignLocal?,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,LocalEnv.assign?,Frame.assign?,Value.coerceLike?,tmp,universeRet,h,tmp,Inv32CeilFlags.h0,Inv03.Bodies.tmp,universeView,universeRet,universeStage,post,Runtime.allocMemory])
+    (by cases h : r.locals <;> simp [s,r0,next,visible,universeStage,post,Runtime.allocMemory,Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,Runtime.assignLocal?,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,LocalEnv.assign?,Frame.assign?,Value.coerceLike?,tmp,universeRet,h,tmp,Inv32CeilFlags.h0,Inv03.Bodies.tmp,universeRet,universeStage,post,Runtime.allocMemory])
   exact run
 
 theorem aggregateListRun (n : Nat) (c : Context) (r next : Runtime) (rows : ScriptedResponder)
@@ -64,7 +67,7 @@ theorem aggregateListRun (n : Nat) (c : Context) (r next : Runtime) (rows : Scri
       have smallNum := small
       norm_num at smallNum
       simp [uintCleanup?,uintCast?,Value.forceAbiLazy,Value.asStorageWord?,SolidCore.Solidity.Shared.norm,
-        Nat.mod_eq_of_lt (show u<SolidCore.Solidity.Shared.wordModulus from fit),Nat.mod_eq_of_lt small,small,smallNum,Nat.mod_eq_of_lt smallNum,Bind.bind,Except.bind]
+        Nat.mod_eq_of_lt (show u<SolidCore.Solidity.Shared.wordModulus from fit),smallNum,Nat.mod_eq_of_lt smallNum,Bind.bind,Except.bind]
     unfold Expr.eval
     rw [Expr.evalFuel]
     change (do let p ← Expr.evalFuel (0+1) c a (.var tmp); let v ← liftM (uintCleanup? c.checked 248 p.1); pure (v,p.2) : SolI (Value × Runtime)) = _
@@ -73,9 +76,9 @@ theorem aggregateListRun (n : Nat) (c : Context) (r next : Runtime) (rows : Scri
     rw [cast]; rfl
   have decl := Inv32Hoist.declEval (n+45) table c a universeView .uint256 _ u clean (by rw [Ty.coerceValue?])
   have oracle := Inv48.Minima.oracleReadRun (n+44) c d next rows 2603245787 u root exposure universeView out (by decide) small
-    (by cases h : r.locals <;> simp [d,oracleStage,universeStage,Runtime.declareLocal,LocalEnv.declare,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,post,Runtime.allocMemory,h,tmp,Inv32CeilFlags.h0,Inv03.Bodies.tmp,universeView,universeRet,universeStage,post,Runtime.allocMemory])
+    (by cases h : r.locals <;> simp [d,oracleStage,universeStage,Runtime.declareLocal,LocalEnv.declare,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,post,Runtime.allocMemory,h,tmp,Inv32CeilFlags.h0,Inv03.Bodies.tmp,universeView,universeStage,post,Runtime.allocMemory])
     rootValue exposureFits rootFits away success answer decoded
-    (by cases h : r.locals <;> simp [d,oracleStage,Runtime.declareLocal,LocalEnv.declare,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,h,tmp,Inv32CeilFlags.h0,Inv03.Bodies.tmp,universeView,universeRet,universeStage,post,Runtime.allocMemory]) written
+    (by cases h : r.locals <;> simp [d,oracleStage,Runtime.declareLocal,LocalEnv.declare,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,h,tmp,Inv32CeilFlags.h0,Inv03.Bodies.tmp,universeView,universeStage,post,Runtime.allocMemory]) written
   have ret := Inv32CompareValues.retOne (n+45) table c next.popScope (.castOp .uintCleanup 256 (.var tmp)) exposure
     (Inv32Guards.clean _ c next.popScope (.var tmp) exposure exposureFits (Inv32Guards.readWord _ _ _ _ _ captured))
   unfold aggregateList

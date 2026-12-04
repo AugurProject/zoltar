@@ -2,10 +2,12 @@ import Inv44ConstructorShape
 import Inv08StorageUpdate
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv44.Constructor
+/-- State after writing the words `xs` to consecutive array slots from index `start`. -/
 def cells (s : State) (start : Nat) : List Nat → State
   | [] => s
   | x::xs => cells (s.storeSlot (slot start) (Shared.norm x)) (start+1) xs
 
+/-- State after storing the array elements and its length. -/
 def install (xs : List Nat) (s : State) := (cells s 0 xs).storeSlot 0 xs.length
 
 private def writeCell (s : State) (p : Nat × Value) : Except RevertData State := do

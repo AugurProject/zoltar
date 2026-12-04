@@ -4,6 +4,7 @@ namespace Inv48.WholeQuote
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 open QuoteMemory
+/-- The registered `quoteReportFunding` body matches `bodyP`. -/
 def checkedBody := (Option_some bodyP).test
   ((Source.model.core.table.lookup? quoteKey).map InternalFunction.body)
 theorem bodyCertified : checkedBody = true := by native_decide

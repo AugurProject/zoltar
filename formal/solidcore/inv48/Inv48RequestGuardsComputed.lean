@@ -8,9 +8,12 @@ set_option maxHeartbeats 4000000
 against these exact responder rows and bounds, not an arbitrary reached cut. -/
 structure ComputedPublicQuote (fuel budget : Nat) (rows : ScriptedResponder)
     (c : Context) (state : State) (p a bounty : Nat) where
+  /-- Quote certificate produced by `publicQuote`. -/
   quote : PublicQuote fuel c state p a bounty
+  /-- `publicQuote` computes exactly `quote` for these rows and bounds. -/
   computed : publicQuote fuel budget rows c state p a bounty = some quote
 
+/-- Computed quote certificate for the given inputs, packaged with its computation equation, if `publicQuote` produces one. -/
 def computePublicQuote (fuel budget : Nat) (rows : ScriptedResponder)
     (c : Context) (state : State) (p a bounty : Nat) :
     Option (ComputedPublicQuote fuel budget rows c state p a bounty) :=

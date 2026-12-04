@@ -8,6 +8,7 @@ def prologue : List Stmt := [cleanParam "proposedRepPerEthPrice",
   cleanParam "requestedInitialAttoWeth",cleanParam "bountyAttoEth",
   .memoryLocalize quoteTy "quote"]
 
+/-- Reduce writes and lookups of quote arguments in the cleaned entry frame. -/
 macro "entry_cleanup" : tactic => `(tactic|
   simp [entry,Runtime.withFrame,Runtime.pushScope,Runtime.lookupLocal?,Runtime.assignLocal?,
     LocalEnv.lookup?,LocalEnv.assign?,Frame.lookup?,Frame.assign?,Value.coerceLike?])

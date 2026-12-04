@@ -4,9 +4,9 @@ import Inv48MinimumSuffixPathRounded
 open SolidCore.Solidity SolidCore.Solidity.Source EvmCompiler.Simulation
 namespace Inv48.WholeQuoteEvents
 set_option maxRecDepth 65536
-set_option linter.unnecessarySeqFocus false
 set_option maxHeartbeats 20000000
 
+/-- The interaction tree finishes without emitting any query. -/
 def Quiet (tree : SolI α) : Prop := ∃ result, tree = .done result
 
 theorem quietPure (x : α) : Quiet (pure x) := ⟨.ok x,rfl⟩
@@ -32,6 +32,7 @@ theorem quietEvents (a : SolI α) (h : Quiet a)
 
 theorem pureBind (x : α) (k : α → SolI β) : (pure x >>= k) = k x := rfl
 
+/-- Discharge leaf goals whose interpreter computation finishes without emitting an interaction. -/
 macro "quiet_leaf" : tactic => `(tactic|
   repeat' first
     | contradiction
@@ -49,6 +50,9 @@ macro "quiet_leaf" : tactic => `(tactic|
     | (intro x; try dsimp only)
     | (split <;> try dsimp only))
 
+/-- Expressions whose evaluation emits no query: words, locals, immutables, the base
+fee, constant indexes of locals, and operators, casts, conditionals and local
+assignments over such expressions. -/
 def exprSafe : Source.Expr → Bool
   | .word _ | .var _ | .immutable _ | .env .blockBasefee => true
   | .index (.var _) (.word _) => true
@@ -96,7 +100,7 @@ theorem exprQuiet (fuel : Nat) (c : Context) (r : Runtime) (e : Source.Expr)
       quiet_leaf
     case index base idx =>
       cases base <;> try simp only [exprSafe] at safe <;> try contradiction
-      cases idx <;> try simp only [exprSafe] at safe <;> try contradiction
+      cases idx <;> try (simp only [exprSafe] at safe; try contradiction)
       rw [Expr.evalFuel]
       simp only [Expr.hasStorageRoot,Expr.hasStorageRefRoot]
       repeat' first

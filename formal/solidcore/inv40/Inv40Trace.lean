@@ -3,7 +3,9 @@ import Inv32OneArg
 open SolidCore.Solidity.Source EvmCompiler.Simulation
 namespace Inv40
 
+/-- Interaction transcript of an interpreter run. -/
 abbrev Trace := Interaction.Transcript
+/-- The interpreter tree completes with `value` after the interactions `events`. -/
 abbrev Yields (tree : SolI α) (events : Trace) (value : α) :=
   Interaction.Executes tree events (.ok value)
 

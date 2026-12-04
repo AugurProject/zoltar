@@ -1,11 +1,17 @@
 import Inv08CheckpointShape
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.Checkpoint
+/-- Runtime in the `checkpoint` frame inside the three scopes entered before the body. -/
 def guarded (r : Runtime) (tm a b : Nat) := (r.withFrame (frame tm a b)).pushScope.pushScope.pushScope
+/-- Runtime after entering the `checkpoint` body scope. -/
 def root (r : Runtime) (tm a b : Nat) := (guarded r tm a b).pushScope
+/-- Runtime after staging the internal `release` argument in a new scope. -/
 def arg (r : Runtime) (tm a b : Nat) := (root r tm a b).pushScope.declareLocal a0 (.word tm)
+/-- Runtime after declaring the first `release` return variable. -/
 def withEth (r : Runtime) (tm a b e : Nat) := (arg r tm a b).declareLocal er (.word e)
+/-- Runtime after declaring both `release` return variables. -/
 def withBoth (r : Runtime) (tm a b e p : Nat) := (withEth r tm a b e).declareLocal pr (.word p)
+/-- Simplify local reads, writes and returned values in the eligible checkpoint branch. -/
 macro "checkpoint_write" : tactic => `(tactic|
   simp [withBoth,withEth,arg,root,guarded,frame,a0,er,pr,internalCallAssign,Runtime.assignNamedValuesRef?,
     Runtime.assignLocalRefAware?,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.declareLocal,Runtime.withFrame,
@@ -54,8 +60,10 @@ theorem payEligible (n : Nat) (c : Context) (r : Runtime) (tm : Nat)
   have restore (rt : Runtime) (x y : Nat) : (withBoth rt tm x y x y).popScope=root rt tm x y := rfl
   rw [restore] at B
   exact B
+/-- Runtime after the eligible phase, which calls `release(tm)` only when `releasedThrough < tm`. -/
 def afterEligible (c : Context) (r : Runtime) (tm : Nat) :=
   if stored r.state .through<tm then Release.afterCall c r tm else r
+/-- Amount of the asset the eligible phase returns: the `release(tm)` payout when `releasedThrough < tm`, otherwise zero. -/
 def earned (s : State) (tm : Nat) (eth : Bool) := if stored s .through<tm then Preview.payout s tm eth else 0
 theorem earnedPhase (n : Nat) (c : Context) (r : Runtime) (tm : Nat)
     (fields : c.storageFields=model.core.context.storageFields) (clone : Authority.Clone c r) (tf : tm<2^48)

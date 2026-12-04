@@ -1,6 +1,7 @@
 import Inv39InitSyntax
 open SolidCore.Solidity.Source
 namespace Inv39.Init
+/-- Parameters of `initialize`: `universeId_`, `totalTheoreticalSupplyAttoRep_` and `repNumber_`. -/
 def params : List BindingDecl := [⟨"universeId_",.uint256,false⟩,⟨"totalTheoreticalSupplyAttoRep_",.uint256,false⟩,⟨"repNumber_",.uint256,false⟩]
 private def functionMeta (f : FunctionDef) := match f.params,f.returns with
   | [⟨"universeId_",.uint256,false⟩,⟨"totalTheoreticalSupplyAttoRep_",.uint256,false⟩,⟨"repNumber_",.uint256,false⟩],[] => true | _,_ => false

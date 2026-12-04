@@ -15,11 +15,17 @@ theorem otherMember (s : State) (slot i j v : Nat) (hi : i<5) (hj : j<5) (ne : i
   unfold memberWord
   rw [unaffected _ _ _ _ _ (neighbour _ _ _ hi hj ne)]
 
+/-- Bounds under which every member of `e` is stored and read back unchanged. -/
 structure Fits (e : Record) : Prop where
+  /-- The end fits in `uint48`. -/
   endBound : e.endAt < 2^48
+  /-- The collateral rate numerator fits in a word. -/
   ethBound : e.ethRate < R
+  /-- The REP rate numerator fits in a word. -/
   repBound : e.repRate < R
+  /-- The collateral integral numerator fits in a word. -/
   ethWeightBound : e.ethWeighted < R
+  /-- The REP integral numerator fits in a word. -/
   repWeightBound : e.repWeighted < R
 
 theorem installReads (s : State) (slot : Nat) (e : Record) (h : Fits e) :

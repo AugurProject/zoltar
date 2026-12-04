@@ -2,6 +2,7 @@ import Inv39MovementMarkerSignedBody
 import Inv39SignedCall
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32FloorFastPath
 namespace Inv39.Auth
+/-- After the signed payment `p` from `s`, the books, theoretical supply and REP number satisfy `MovedMarker`. -/
 def paidMarker (A : Nat→Prop) (b : Balances) (p : Payment) (s : State) (q : Runtime) := MovedMarker A b p.from_ p.to_ p.value (s.loadSlot theoretical.slot) (s.loadSlot 7) q.state
 theorem signedHelperMarker (n : Nat) (c : Context) (r : Runtime) (bs : List Source.Byte) (p : Payment) (A : Nat→Prop) (b : Balances)
     (widths : Widths p) (ledger : ChildAccounts A p b r.state)

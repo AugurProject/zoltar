@@ -6,11 +6,17 @@ open Inv48.QuoteMemory Inv48.FundingMathTail Inv48.QuoteEntryTail
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
 
+/-- An immutable `uint256` field whose stored word is `v` in the physical runtime. -/
 structure PhysicalWord (c : Context) (physical : Runtime) (name : String) (v : Nat) where
+  /-- Registered immutable field metadata. -/
   field : ImmutableField
+  /-- The context resolves `name` to `field`. -/
   found : c.immutableField? name = some field
+  /-- The field is declared as `uint256`. -/
   type : field.ty = .uint256
+  /-- The physical runtime stores word `v` for the field. -/
   stored : physical.state.immutable? name = some (.word v)
+  /-- The stored word is in range. -/
   fits : v<R
 
 theorem physicalRead {c : Context} {physical r : Runtime} {name : String} {v : Nat} (h : PhysicalWord c physical name v)

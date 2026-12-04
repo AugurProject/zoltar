@@ -4,7 +4,6 @@ namespace Inv48.FundingMinimumObserved
 open Inv48.Positive Inv48.WrapperTraversal Inv48.MinimumCollateralTrace Inv48.RequestDispatch
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 
 /-- Invert the real minimum stage through its silent declarations, preserving
 its actual internal body trace. Price transport is proved, not supplied. -/

@@ -2,10 +2,13 @@ import Inv32WideFinish
 open SolidCore.Solidity.Source Inv32Scalar Inv32Product Inv32Division Inv32Actions
 open Inv32WideGuards Inv32FloorNarrow Inv32FloorStart
 namespace Inv32WideEntry
+/-- The statements run when the quotient does not fit in a word. -/
 def failureBranch := match instructions[10]? with
   | some (.ifElse _ yes _) => yes
   | _ => .skip
+/-- Whether `denominator ≤ high`, so the quotient does not fit in a word. -/
 def overflowTest := leF (clean (localWord "denominator")) (clean (localWord "high"))
+/-- Revert through the failure branch when the quotient does not fit in a word. -/
 def overflow : Stmt := .ifElse overflowTest.core failureBranch .skip
 theorem atGuard : instructions[10]? = some overflow := by rfl
 private theorem bypass (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (yes : Stmt)

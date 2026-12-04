@@ -2,6 +2,7 @@ import Inv45SignedHoist
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Scalar
 open Bytes
+/-- Callee frame entering `getScalarOutcomeName` with payout cell `pid`, unit cell `uid`, `n` ticks, range `[lo, hi]` and return slot `ret`. -/
 def entry (r : Runtime) (pid uid n : Nat) (lo hi : Int) (ret : Value) := r.withFrame [
   ("payoutNumerators",.memoryRef pid),("unit",.memoryRef uid),("numTicks",.word n),("minValue",.int (Signed.word lo)),
   ("maxValue",.int (Signed.word hi)),("_ret0",ret)]

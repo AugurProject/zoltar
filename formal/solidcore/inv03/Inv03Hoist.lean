@@ -3,12 +3,17 @@ import Inv32CeilHoist
 open SolidCore.Solidity.Source Inv32FloorHoist Inv32Hoist Inv32FloorStart Inv32CeilFlags Inv32CeilHoist
 namespace Inv03.Hoist
 
+/-- Declarations of the four call-argument locals and the empty return slot `dest`. -/
 def arguments (ex ey ed em : Expr) (dest : String) : List Stmt := [
   .varDecl .uint256 a0 (some ex),.varDecl .uint256 a1 (some ey),
   .varDecl .uint256 a2 (some ed),.varDecl .uint256 a3 (some em),.varDecl .uint256 dest none]
+
+/-- Hoisted four-argument internal call to `key`, copying its result into the shared temporary. -/
 def code (key dest : String) (ex ey ed em : Expr) := Stmt.block (arguments ex ey ed em dest ++ [
   .captureReturn [dest] (.internalCall [dest] key [.var a0,.var a1,.var a2,.var a3]),
   .assign (.var h0) (.var dest)])
+
+/-- Runtime holding the four argument locals and the return slot `dest` of a hoisted call. -/
 def frame (r : Runtime) (dest : String) (out x y d m v : Nat) :=
   ((st3 r h0 out x y d).declareLocal a3 (.word m)).declareLocal dest (.word v)
 theorem run (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (key dest : String)

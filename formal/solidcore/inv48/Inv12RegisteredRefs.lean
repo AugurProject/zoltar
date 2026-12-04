@@ -3,7 +3,9 @@ import Inv12Alias
 open SolidCore.Solidity.Source
 namespace Inv12
 
+/-- Fork struct members 1, 2, 5 and 6 are full-word amounts at slot offsets 1, 2, 5 and 6. -/
 def ForkLayout (f : Ref) := f.hasField 1 1 ∧ f.hasField 2 2 ∧ f.hasField 5 5 ∧ f.hasField 6 6
+/-- Branch struct members 4, 5 and 6 are full-word amounts at slot offsets 3, 4 and 5. -/
 def BranchLayout (b : Ref) := b.hasField 4 3 ∧ b.hasField 5 4 ∧ b.hasField 6 5
 
 private theorem mapCons {a : Type} {b : Type} (f : a → Option b) (i : a) (is : List a) (j : b) (js : List b)

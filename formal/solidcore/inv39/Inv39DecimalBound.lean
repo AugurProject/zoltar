@@ -51,7 +51,8 @@ theorem successful (n : Nat) (t : FunctionTable) (c : Context) (r after : Runtim
   by_cases zero : v=0
   · apply run
     subst v
-    simp [reversed,Context.checkMemoryAllocation,Shared.norm]
+    rw [show reversed 0 = [] by rw [reversed]; rfl]
+    simp [Context.checkMemoryAllocation,Shared.norm]
     split <;> simp_all
   · cases cap : c.checkMemoryAllocation (reversed v).length with
     | ok size =>

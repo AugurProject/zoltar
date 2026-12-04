@@ -4,6 +4,8 @@ namespace Inv48.EscrowTrace
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
+/-- Continuation after the REP transfer reply: decode the `bool` into `_sol_hoist_0`, or revert on
+failure or bad data. -/
 def transferReply (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
     (response : LowLevelCallResult × State) : SolI Result :=
   let rr := ({r with state := response.2}).recordExternalInteraction (.lowLevelCall response.1)

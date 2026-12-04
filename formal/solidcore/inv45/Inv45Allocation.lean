@@ -1,15 +1,21 @@
 import Inv45ByteStore
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Bytes
+/-- Runtime `r` after allocating a memory cell holding `bs` at the next memory index. -/
 def allocate (r : Runtime) (bs : List Nat) : Runtime :=
   {r with
     memory:=r.memory.insertLoop r.nextMemory (.bytes bs)
     nextMemory:=r.nextMemory+1
     nextMemoryByte:=r.nextMemoryByte+(Value.bytes bs).memoryAllocationBytes}
+/-- The memory value `v` dereferences in `r` to the byte string `bs`. -/
 def ReadsBytes (r : Runtime) (v : Value) (bs : List Nat) := r.derefMemoryValue v=.ok (.bytes bs)
+/-- Runtime `s` keeps the persistent state of `r` and every memory cell `r` had allocated. -/
 structure Retains (r s : Runtime) : Prop where
+  /-- The persistent state is unchanged. -/
   state : s.state=r.state
+  /-- The memory allocation counter does not decrease. -/
   next : r.nextMemory≤s.nextMemory
+  /-- Every cell allocated in `r` has the same contents in `s`. -/
   memory : ∀id, id<r.nextMemory → s.loadMemory? id=r.loadMemory? id
 theorem unchanged (r : Runtime) : Retains r r := ⟨rfl,le_rfl,fun _ _=>rfl⟩
 theorem trans {r s t : Runtime} (X : Retains r s) (Y : Retains s t) : Retains r t :=

@@ -5,7 +5,6 @@ namespace Inv48.MinimumSuccessWords
 open Inv32Division Inv48.RequestDispatch
 set_option maxHeartbeats 20000000
 set_option maxRecDepth 65536
-set_option linter.unusedSimpArgs false
 private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k = k a := rfl
 
 /-- Checked evaluation of the collateral source expression rejects an

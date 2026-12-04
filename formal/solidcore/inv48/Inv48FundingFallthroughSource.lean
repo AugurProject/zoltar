@@ -5,8 +5,10 @@ namespace Inv48.FundingFallthrough
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- The registered internal `requestPrice` function. -/
 def request := Inv48.Source.model.core.table.lookup? Inv48.RequestQuote.requestKey
 
+/-- Path to the quote capture: statement 6, then 6, then 4 of the nested blocks. -/
 def sharedPath : Path := .block 6 (.block 6 (.block 4 .here))
 
 /-- Each preceding sibling has both a no-return certificate and a check that

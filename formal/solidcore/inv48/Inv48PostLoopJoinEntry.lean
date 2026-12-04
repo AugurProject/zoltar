@@ -6,6 +6,7 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 open Inv48.OperationsWrapperArgs
 
+/-- Continuation after the `_requestPrice` call in the wrapper: capture its result, copy it into `_sol_hoist_0` and pop the request block scope. -/
 def requestContinuation (n : Nat) (c : Context) : Result → SolI Result := fun v =>
   (captureNext ["_ret__requestPrice_0"] v >>= listNext (n+2) Inv48.Source.model.core.table c
     [.assign (.var "_sol_hoist_0") (.var "_ret__requestPrice_0")]) >>= pop

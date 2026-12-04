@@ -7,26 +7,37 @@ open PositionStorage ReadyRead Service
 /-- Position-local projection at completed index calls. Historical dead positions
 may still have a raw batch, so the strict bound applies to live queued accounts. -/
 structure Slot where
+  /-- Retirement batch recorded in the position word; zero means not queued. -/
   batch : Nat
+  /-- Live commitment of the bound leaf. -/
   commitment : Nat
+  /-- Retained commitment target of the bound leaf. -/
   target : Nat
+  /-- Reservation recorded for the position. -/
   reserved : Nat
+  /-- Whether the bound leaf is marked retired. -/
   retired : Bool
 
+/-- An unretired slot with positive commitment waiting in a retirement batch. -/
 def Slot.LiveQueued (s : Slot) : Prop :=
   s.retired = false ∧ 0 < s.commitment ∧ s.batch ≠ 0
 
+/-- A live queued slot keeps a target below its commitment and reserves exactly the difference. -/
 def Slot.Accounted (s : Slot) : Prop :=
   s.LiveQueued → s.target < s.commitment ∧ s.reserved = s.commitment - s.target
 
+/-- The slot read for a position with no bound leaf. -/
 def vacant : Slot := ⟨0, 0, 0, 0, false⟩
 
+/-- Reservation synced by the index: zero when unqueued or empty, else commitment minus target. -/
 def reservedFor (batch commitment target : Nat) : Nat :=
   if batch = 0 ∨ commitment = 0 then 0 else commitment - target
 
+/-- Slot with the given batch, commitment and target and its synced reservation. -/
 def createSlot (batch commitment target : Nat) : Slot :=
   ⟨batch, commitment, target, reservedFor batch commitment target, false⟩
 
+/-- Slot after `_reinsert`: a saturated nonzero target clears the target and batch. -/
 def reinsertSlot (batch commitment target : Nat) : Slot :=
   if target ≠ 0 ∧ commitment ≤ target then createSlot 0 commitment 0
   else createSlot batch commitment target
@@ -75,15 +86,20 @@ theorem split_target_lt {s : Slot} {moved minimum : Nat}
   dsimp only [splitTarget]
   split <;> omega
 
+/-- Slot projection of every position ID. -/
 abbrev Book := Nat → Slot
 
+/-- Replace the slot of one position. -/
 def put (book : Book) (id : Nat) (slot : Slot) : Book :=
   fun observed => if observed = id then slot else book observed
 
+/-- Source slot after `moved` commitment leaves it, with the target capped by the remainder. -/
 def splitResidual (source : Slot) (moved : Nat) : Slot :=
   let remaining := source.commitment - moved
   reinsertSlot source.batch remaining (min source.target remaining)
 
+/-- Receiver slot after a transfer. A queued receiver gains the source's excess target when the
+increased target reaches the minimum commitment. -/
 def transferReceiver (source receiver : Slot) (moved minimum : Nat) : Slot :=
   let increased := receiver.target + (source.target - (source.commitment - moved))
   let target := if receiver.batch ≠ 0 ∧ minimum ≤ increased then increased else receiver.target
@@ -93,39 +109,50 @@ def transferReceiver (source receiver : Slot) (moved minimum : Nat) : Slot :=
 share their pre-state and operands. Creation and reinsertion are reflected
 at the end of their containing calls, after reservation sync. -/
 inductive IndexCall : Book → Book → Prop where
+  /-- A call that leaves every slot unchanged. -/
   | frame (book : Book) : IndexCall book book
+  /-- Create an active unqueued position. -/
   | create {book id k} : 0 < k → IndexCall book (put book id (allocateSlot (book id) 0 k 0))
+  /-- Import a position with its batch and retained target. -/
   | importPosition {book id batch k target} : target < k →
       IndexCall book (put book id (allocateSlot (book id) batch k target))
+  /-- Queue an active position with a retained target below its commitment. -/
   | requestRetirement {book id next target} : (book id).batch = 0 →
       target < (book id).commitment →
       IndexCall book (put book id (createSlot next (book id).commitment target))
+  /-- Set a position's commitment and reinsert it. -/
   | replace (book : Book) (id commitment : Nat) :
       IndexCall book (put book id (reinsertSlot (book id).batch commitment (book id).target))
+  /-- Move part of a commitment into a fresh receiver in the source batch. -/
   | split {book source receiver moved minimum} :
       source ≠ receiver → (book source).retired = false →
       0 < moved → moved ≤ (book source).commitment →
       IndexCall book (put (put book source (splitResidual (book source) moved))
         receiver (allocateSlot (book receiver) (book source).batch moved
           (splitTarget (book source) moved minimum)))
+  /-- Move part of a commitment into an existing receiver. -/
   | transferTo {book source receiver moved minimum} :
       source ≠ receiver → moved ≤ (book source).commitment →
       IndexCall book (put (put book source (splitResidual (book source) moved))
         receiver (transferReceiver (book source) (book receiver) moved minimum))
+  /-- Move part of an active commitment into a fresh active receiver. -/
   | moveNew {book source receiver moved} :
       source ≠ receiver → (book source).batch = 0 →
       0 < moved → moved ≤ (book source).commitment →
       IndexCall book (put (put book source
         (reinsertSlot 0 ((book source).commitment - moved) (book source).target))
         receiver (allocateSlot (book receiver) 0 moved 0))
+  /-- Move part of an active commitment into an existing receiver. -/
   | moveExisting {book source receiver moved} :
       source ≠ receiver → (book source).batch = 0 → moved ≤ (book source).commitment →
       IndexCall book (put (put book source
         (reinsertSlot 0 ((book source).commitment - moved) (book source).target))
         receiver (reinsertSlot (book receiver).batch ((book receiver).commitment + moved)
           (if (book receiver).batch = 0 then (book receiver).target else (book receiver).target + moved)))
+  /-- Retire the requested reduction and keep the retained target as the commitment. -/
   | retireResidual (book : Book) (id : Nat) :
       IndexCall book (put book id (reinsertSlot (book id).batch (book id).target (book id).target))
+  /-- Retire the whole position and clear its reservation. -/
   | retireFull (book : Book) (id : Nat) :
       IndexCall book (put book id { book id with retired := true, reserved := 0 })
 
@@ -168,13 +195,20 @@ theorem IndexCall.accounted {before after} (call : IndexCall before after)
     intro ⟨dead, _, _⟩
     cases dead
 
+/-- A finite sequence of completed index calls. -/
 inductive Completed : Book → Book → Prop where
+  /-- No calls. -/
   | empty (book : Book) : Completed book book
+  /-- Extend a sequence with one more completed call. -/
   | next {a b c} : Completed a b → IndexCall b c → Completed a c
 
+/-- Books reachable from the empty book by committed call sequences and reverted transactions. -/
 inductive Committed : Book → Prop where
+  /-- Every position starts vacant. -/
   | initial : Committed (fun _ => vacant)
+  /-- A transaction commits a sequence of completed calls. -/
   | success {before after} : Committed before → Completed before after → Committed after
+  /-- A reverted transaction leaves the book unchanged. -/
   | rollback {book} : Committed book → Committed book
 
 theorem Completed.accounted {a b} (calls : Completed a b)
@@ -190,6 +224,7 @@ theorem Committed.accounted {book} (history : Committed book) : ∀ id,
   | success _ calls ih => exact calls.accounted ih
   | rollback _ ih => exact ih
 
+/-- Read a bound position's slot from storage with the given retired flag. -/
 def readSlot (s : Store) (id : Nat) (retired : Bool) : Slot :=
   ⟨batchOf s id, (liveAccount s id).2, targetOf s (nodeOf s id), reservation s id, retired⟩
 
@@ -204,13 +239,16 @@ def decodedSlot (s : Store) (id : Nat) : Slot :=
 word, independently of position identity, height and health epoch. -/
 def retiredByte (word : Nat) : Nat := word / 2^112 % 256
 
+/-- Storage words read for a slot other than the packed node word. -/
 def slotDataWords (id node : Nat) : List Address :=
   [.position id Layout.binding, .position id Layout.ownerBatch,
     .node node Layout.commitment, .node node Layout.retained, reservedSlot id]
 
+/-- Every storage word read for a slot. -/
 def slotWords (id node : Nat) : List Address :=
   .node node Layout.packed :: slotDataWords id node
 
+/-- No write targets any of the given words. -/
 def Avoids (writes : List Write) (words : List Address) : Prop :=
   ∀ w ∈ writes, w.1 ∉ words
 
@@ -260,6 +298,7 @@ metadata writes are scoped to addresses outside the accounting read footprint.
 The selected writes may touch only the chosen position's footprint among
 observed positions. This permits inactive or retired leaves in the frame. -/
 inductive StorageStep (before after : Store) (id : Nat) (writes : List Write) : Prop where
+  /-- Apply the selected writes, then side writes that keep every observed slot. -/
   | run (sideWrites : List Write) :
       after = applyWrites (applyWrites before writes) sideWrites →
       KeepsSlot (applyWrites before writes) id sideWrites →
@@ -288,11 +327,12 @@ private theorem StorageStep.book {before after id writes} (h : StorageStep befor
     simpa [put] using h.selected.trans selected
   · simpa [put, same] using h.frame same
 
--- A batch write preserves the owner’s low 160 bits.
+/-- A batch write preserves the owner’s low 160 bits. -/
 def batchWrite (s : Store) (id batch : Nat) : Write :=
   let a := Address.position id Layout.ownerBatch
   (a, s a % 2^160 + batch * 2^160)
 
+/-- Writes that bind a fresh leaf and position, then record a queued reservation. -/
 def allocateWrites (id node owner batch commitment target : Nat) : List Write :=
   [(.node node Layout.commitment, commitment), (.node node Layout.retained, target),
     (.node node Layout.packed, id),
@@ -300,6 +340,7 @@ def allocateWrites (id node owner batch commitment target : Nat) : List Write :=
     (.position id Layout.binding, node)] ++
     (if batch = 0 then [] else [(reservedSlot id, commitment - target)])
 
+/-- Writes of `requestRetirement`: batch, retained target and reservation. -/
 def requestWrites (s : Store) (id batch target : Nat) : List Write :=
   [batchWrite s id batch, (.node (nodeOf s id) Layout.retained, target),
     (reservedSlot id, commitmentOf s (nodeOf s id) - target)]
@@ -316,6 +357,7 @@ def reinsertWrites (s : Store) (id commitment target : Nat) : List Write :=
   [(.node node Layout.commitment, commitment), (.node node Layout.retained, target)] ++
     reinsertTail s id commitment target
 
+/-- Clear a position's reservation. -/
 def residualClear (id : Nat) : Write := (reservedSlot id, 0)
 
 /-- The nonzero retained target becomes the commitment. Reinsertion then
@@ -331,6 +373,7 @@ theorem residual_clear_readbacks (s : Store) (id : Nat) :
     liveAccount cleared id = liveAccount s id := by
   simp [residualClear, reservation, liveAccount, nodeOf, commitmentOf, repOf, reservedSlot, write]
 
+/-- Set byte 14 of a packed node word to one and keep the other bytes. -/
 def setRetiredByte (word : Nat) : Nat :=
   word % 2^112 + 2^112 + word / 2^120 * 2^120
 
@@ -338,19 +381,29 @@ theorem retired_byte_set (word : Nat) : retiredByte (setRetiredByte word) = 1 :=
   unfold retiredByte setRetiredByte
   omega
 
+/-- Writes of full retirement: clear the reservation and set the retired byte. -/
 def fullWrites (s : Store) (id : Nat) : List Write :=
   let a := Address.node (nodeOf s id) Layout.packed
   [(reservedSlot id, 0), (a, setRetiredByte (s a))]
 
+/-- An unbound position ID and nonzero node that fit their packed fields. -/
 structure FreshPosition (s : Store) (id node owner : Nat) : Prop where
+  /-- The position has no bound node. -/
   unbound : nodeOf s id = 0
+  /-- The position has no reservation. -/
   blank : reservation s id = 0
+  /-- The new node is nonzero. -/
   boundNode : node ≠ 0
+  /-- The ID fits the packed node word below the retired byte. -/
   idFits : id < 2^96
+  /-- The owner fits the low 160 bits of its word. -/
   ownerFits : owner < 2^160
 
+/-- A position bound to an unretired leaf. -/
 structure LiveLeaf (s : Store) (id : Nat) : Prop where
+  /-- The position has a bound node. -/
   bound : nodeOf s id ≠ 0
+  /-- The node's retired byte is zero. -/
   flag : s (.node (nodeOf s id) Layout.packed) / 2^112 % 256 = 0
 
 private theorem FreshPosition.allocate {s id node owner batch k target}
@@ -418,16 +471,21 @@ private theorem retire_words {s id} (bound : nodeOf s id ≠ 0) :
     Layout.ownerBatch, Layout.packed, Layout.commitment, Layout.retained, bound]
   omega
 
+/-- Source commitment left after moving `moved`. -/
 def remainingAfter (s : Store) (id moved : Nat) : Nat := commitmentOf s (nodeOf s id) - moved
+/-- Source target in excess of the remaining commitment. -/
 def excessAfter (s : Store) (id moved : Nat) : Nat := targetOf s (nodeOf s id) - remainingAfter s id moved
 
+/-- Source reinsertion after a split debit, with the target capped by the remainder. -/
 def debitWrites (s : Store) (id moved : Nat) : List Write :=
   reinsertWrites s id (remainingAfter s id moved) (min (targetOf s (nodeOf s id)) (remainingAfter s id moved))
 
+/-- Receiver allocation of a split; an excess below the minimum becomes zero. -/
 def splitAllocation (s : Store) (source receiver node owner moved minimum : Nat) : List Write :=
   let excess := excessAfter s source moved
   allocateWrites receiver node owner (batchOf s source) moved (if excess < minimum then 0 else excess)
 
+/-- Receiver target after a transfer, computed from storage. -/
 def transferTarget (s : Store) (source receiver moved minimum : Nat) : Nat :=
   let old := targetOf s (nodeOf s receiver)
   let increased := old + excessAfter s source moved
@@ -445,6 +503,7 @@ private def transferTrim (s : Store) (source receiver moved minimum : Nat) : Lis
   (if batchOf s receiver ≠ 0 ∧ minimum ≤ targetOf s (nodeOf s receiver) + excessAfter s source moved then
     [(.node (nodeOf s receiver) Layout.retained, transferTarget s source receiver moved minimum)] else [])
 
+/-- Ordered accounting writes of `transferTo`. -/
 def transferWrites (s : Store) (source receiver moved minimum orderKey : Nat) : List Write :=
   transferPrefix s source receiver moved orderKey ++ transferTrim s source receiver moved minimum ++
     reinsertTail s source (remainingAfter s source moved)
@@ -456,25 +515,32 @@ def transferWrites (s : Store) (source receiver moved minimum orderKey : Nat) : 
 For paired calls, the second block runs on the intermediate store. Split
 captures the original source batch and excess before source reinsertion. -/
 inductive DecodedCall (before after : Store) : Prop where
+  /-- Writes that keep every observed slot. -/
   | frame {writes} : after = applyWrites before writes →
       (∀ id, KeepsSlot before id writes) → DecodedCall before after
+  /-- Allocate a fresh active position. -/
   | create {id node owner k} : 0 < k → FreshPosition before id node owner →
       StorageStep before after id (allocateWrites id node owner 0 k 0) → DecodedCall before after
+  /-- Allocate an imported position with its batch and target. -/
   | importPosition {id node owner batch k target} : target < k →
       FreshPosition before id node owner →
       StorageStep before after id (allocateWrites id node owner batch k target) → DecodedCall before after
+  /-- Queue a live active position. -/
   | requestRetirement {id batch target} : (decodedSlot before id).batch = 0 →
       target < (decodedSlot before id).commitment → batch ≠ 0 → LiveLeaf before id →
       StorageStep before after id (requestWrites before id batch target) → DecodedCall before after
+  /-- Rewrite a live position's commitment and reinsert it. -/
   | replace {id k} : LiveLeaf before id →
       StorageStep before after id (reinsertWrites before id k (targetOf before (nodeOf before id))) →
       DecodedCall before after
+  /-- Debit the source, then allocate the fresh receiver. -/
   | split {mid source receiver node owner moved minimum} :
       source ≠ receiver → LiveLeaf before source → FreshPosition mid receiver node owner →
       0 < moved → moved ≤ (decodedSlot before source).commitment →
       StorageStep before mid source (debitWrites before source moved) →
       StorageStep mid after receiver (splitAllocation before source receiver node owner moved minimum) →
       DecodedCall before after
+  /-- Transfer between two live positions on distinct nodes. -/
   | transferTo {source receiver moved minimum orderKey sideWrites} :
       source ≠ receiver → nodeOf before source ≠ nodeOf before receiver →
       LiveLeaf before source → LiveLeaf before receiver →
@@ -484,6 +550,7 @@ inductive DecodedCall (before after : Store) : Prop where
       (∀ id, id ≠ source → id ≠ receiver →
         Avoids (transferWrites before source receiver moved minimum orderKey) (slotWords id (nodeOf before id))) →
       DecodedCall before after
+  /-- Debit an active source, then allocate a fresh active receiver. -/
   | moveNew {mid source receiver node owner moved} :
       source ≠ receiver → LiveLeaf before source → FreshPosition mid receiver node owner →
       (decodedSlot before source).batch = 0 → 0 < moved → moved ≤ (decodedSlot before source).commitment →
@@ -491,6 +558,7 @@ inductive DecodedCall (before after : Store) : Prop where
         (reinsertWrites before source (remainingAfter before source moved) (targetOf before (nodeOf before source))) →
       StorageStep mid after receiver (allocateWrites receiver node owner 0 moved 0) →
       DecodedCall before after
+  /-- Debit an active source, then reinsert the existing receiver. -/
   | moveExisting {mid source receiver moved} :
       source ≠ receiver → LiveLeaf before source → LiveLeaf before receiver → LiveLeaf mid receiver →
       (decodedSlot before source).batch = 0 → moved ≤ (decodedSlot before source).commitment →
@@ -501,9 +569,11 @@ inductive DecodedCall (before after : Store) : Prop where
         (if batchOf before receiver = 0 then targetOf before (nodeOf before receiver)
           else targetOf before (nodeOf before receiver) + moved)) →
       DecodedCall before after
+  /-- Retire a live position with a nonzero retained target. -/
   | retireResidual {id} : LiveLeaf before id →
       targetOf before (nodeOf before id) ≠ 0 →
       StorageStep before after id (residualWrites before id) → DecodedCall before after
+  /-- Retire a bound position with no retained target. -/
   | retireFull {id} : nodeOf before id ≠ 0 → targetOf before (nodeOf before id) = 0 →
       StorageStep before after id (fullWrites before id) → DecodedCall before after
 
@@ -511,7 +581,6 @@ private theorem LiveLeaf.decoded {s id} (h : LiveLeaf s id) :
     decodedSlot s id = readSlot s id false := by simp [decodedSlot, h.bound, h.flag]
 
 set_option maxHeartbeats 2000000 in
-set_option linter.unusedSimpArgs false in
 private theorem transfer_reads {s source receiver moved minimum orderKey}
     (apart : source ≠ receiver) (nodes : nodeOf s source ≠ nodeOf s receiver)
     (live : LiveLeaf s source) (receiverLive : LiveLeaf s receiver) :
@@ -523,8 +592,6 @@ private theorem transfer_reads {s source receiver moved minimum orderKey}
   have srcFlag := live.flag
   have dstFlag := receiverLive.flag
   have sourceReserved : 3 * source ≠ 3 * receiver := by omega
-  have sourceOrder : 3 * source ≠ 3 * receiver + 1 := by omega
-  have receiverOrder : 3 * receiver ≠ 3 * receiver + 1 := by omega
   have ownerLow (id : Nat) : s (.position id 0) % 2^160 / 2^160 = 0 :=
     Nat.div_eq_of_lt (Nat.mod_lt _ (by decide))
   have least : min (targetOf s (nodeOf s source)) (remainingAfter s source moved) =
@@ -553,7 +620,7 @@ private theorem transfer_reads {s source receiver moved minimum orderKey}
   all_goals
     simp only [least, transferTarget, queued, trim, carry, ne_eq, not_true_eq_false, not_false_eq_true,
       true_and, false_and, if_true, if_false, List.nil_append, List.cons_append, createSlot, reservedFor,
-      true_or, Nat.zero_sub]
+      true_or]
     simp only [nodeOf, Layout.binding] at nodes srcBound dstBound
     simp only [nodeOf, Layout.binding, Layout.packed] at srcFlag dstFlag
     simp only [batchOf, Layout.ownerBatch] at queued
@@ -561,7 +628,7 @@ private theorem transfer_reads {s source receiver moved minimum orderKey}
       nodeOf, reservation, reservedSlot, orderSlot, Layout.binding, Layout.ownerBatch,
       Layout.commitment, Layout.retained, Layout.packed, applyWrites, write, remainingAfter,
       excessAfter, apart, Ne.symm apart, nodes, Ne.symm nodes, srcBound, dstBound, srcFlag,
-      dstFlag, queued, sourceReserved, Ne.symm sourceReserved, sourceOrder, receiverOrder, ownerLow]
+      dstFlag, queued, sourceReserved, ownerLow]
 
 theorem DecodedCall.projects {before after} (call : DecodedCall before after) :
     IndexCall (decodedSlot before) (decodedSlot after) := by
@@ -631,9 +698,13 @@ theorem DecodedCall.projects {before after} (call : DecodedCall before after) :
     rw [h.book (retire_words bound)]
     exact .retireFull _ _
 
+/-- Stores reachable from an empty store by committed decoded calls and reverted transactions. -/
 inductive CommittedStore : Store → Prop where
+  /-- No position is bound. -/
   | initial {s} : (∀ id, nodeOf s id = 0) → CommittedStore s
+  /-- A decoded call commits. -/
   | success {before after} : CommittedStore before → DecodedCall before after → CommittedStore after
+  /-- A reverted transaction leaves the store unchanged. -/
   | rollback {before after} : CommittedStore before →
       after = before → CommittedStore after
 

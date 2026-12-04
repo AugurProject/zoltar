@@ -12,11 +12,13 @@ private theorem ipb {α β : Type} (a : α) (k : α → SolI β) :
 private theorem liftOk {α : Type} (a : α) :
     (liftM (Except.ok a : Except RevertData α) : SolI α) = pure a := rfl
 
+/-- Right-hand side of the compound assignment to `requiredGas` in the batch loop iteration, or `0` if the iteration has another shape. -/
 def bodyRhs : Expr :=
   match Inv48.OperationsWrapperArgs.loopIteration with
   | .block [_,_,.exprStmt (.assignment _ _ _ rhs)] => rhs
   | _ => .word 0
 
+/-- Checked `requiredGas += rhs`: read, add, clean to `uint256` and write back, returning the stored value and runtime. -/
 def gasUpdate (c : Context) (r : Runtime) (rhs : Value) : Except RevertData (Value × Runtime) := do
   let old ← ResolvedLValue.read c r (.local "requiredGas")
   let next ← BinaryOp.apply c.checked .add old rhs

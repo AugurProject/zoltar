@@ -1,14 +1,22 @@
 import Inv32Exit
 open SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32CeilFlags Inv32Exit
 namespace Inv32CeilBody
+/-- The second rounding flag cast to `uint256`. -/
 def flagExpr := Inv32Product.clean (Inv32Scalar.cast .uint 256 (Inv32Scalar.localWord h1))
+/-- Runtime after both rounding flags have been stored: the first is set and the second records
+    whether the product leaves a remainder. -/
 def flagsDone (r : Runtime) (x y d : Nat) := Inv32OneArg.store (Inv32OneArg.store (base r x y d) h0 1)
   h1 (boolWord (hasRemainder x y d))
+/-- Runtime after the rounding increment is declared as a word. -/
 def afterCast (r : Runtime) (x y d : Nat) := (flagsDone r x y d).declareLocal h3 (.word (boolWord (hasRemainder x y d)))
+/-- A cleaned local word read, as lowered. -/
 def w (s : String) := (Inv32Product.clean (Inv32Scalar.localWord s)).core
+/-- Call to the floor `mulDiv` helper with the cleaned arguments, as hoisted by the compiler. -/
 def floor := Inv32FloorHoist.code h2 (w "x") (w "y") (w "denominator")
 theorem shape : ss = [.varDecl .bool h0 none,first,.varDecl .uint256 h1 none,second,
     .varDecl .uint256 h3 (some flagExpr.core),.varDecl .uint256 h2 none,floor,Inv32CeilAdd.ret] := by rfl
+/-- Expected result of `mulDiv` with ceiling rounding: the rounded-up quotient when it fits in a
+    word. -/
 def ceilResult (x y d : Nat) : Option Nat := let k := (x*y+d-1)/d; if k<R then some k else none
 theorem amount (x y d : Nat) (hp : 0<d) : (x*y+d-1)/d = x*y/d + boolWord (hasRemainder x y d) := by
   rw [←Inv32Rounding.ceil_identity _ _ hp]; simp [boolWord,hasRemainder]

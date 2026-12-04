@@ -4,8 +4,8 @@ namespace Inv48.ObservedMinimumHeap
 open Inv48.RoundedMinimumReturn Inv48.Positive Inv48.MinimumSuffixPath Inv48.MinimumRepOperand Inv32Actions Inv32FloorFastPath
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 
+/-- Post-call runtime with the base runtime's local frames restored. -/
 def seed (post base : Runtime) : Runtime := { post with locals := base.locals }
 
 theorem roundFinish (path : Path n c r trace out) (s : Rounded path)
@@ -26,7 +26,7 @@ theorem roundFinish (path : Path n c r trace out) (s : Rounded path)
       pure (.normal (roundStage (seed post base) p C R 0 (roundedRep R p))) := by
     rw [callerEq]
     simp [internalCallAssign,roundStage,phase2,phase1,root,start,h0,h1,h2,a0,a1,a2,a3,roundRet,
-      saved,Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,Runtime.assignLocal?,Runtime.assignLocalRaw?,
+      saved,Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,Runtime.assignLocal?,
       Runtime.lookupLocal?,Runtime.withFrame,Runtime.declareLocal,Runtime.pushScope,
       LocalEnv.declare,Frame.lookup?,Frame.assign?,LocalEnv.lookup?,LocalEnv.assign?,Value.coerceLike?]
   have run := Inv48.CollateralCloneFuel.replay (show n+1 ≤ n+33 by omega) _ _ _ _ _ _ s.callRun
@@ -39,7 +39,7 @@ theorem roundFinish (path : Path n c r trace out) (s : Rounded path)
     (roundStage (seed post base) p C R (roundedRep R p) (roundedRep R p)) h2 roundRet 0 (roundedRep R p)
     (by round_locals) (by round_locals)
     (by simp [roundStage,phase2,phase1,root,start,h0,h1,h2,a0,a1,a2,a3,roundRet,saved,
-      Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.lookupLocal?,Runtime.withFrame,
+      Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,
       Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,Frame.lookup?,Frame.assign?,
       LocalEnv.lookup?,LocalEnv.assign?,Value.coerceLike?])
   have run := s.copyRun

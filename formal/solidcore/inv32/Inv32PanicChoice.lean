@@ -43,6 +43,7 @@ theorem declareFlag (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (d
 def saved (r : Runtime) (v : Nat) := r.declareLocal outName (.word v)
 def bodyFrame (r : Runtime) (b : Bool) := (r.withFrame (frame b)).pushScope.pushScope.pushScope
 set_option maxRecDepth 15000
+/-- Resolve the panic flag and return temporaries in the checked arithmetic frame. -/
 macro "store_flag" : tactic => `(tactic|
   simp [saved,bodyFrame,frame,target,temp,outName,Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,
     Runtime.pushScope,Runtime.declareLocal,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,

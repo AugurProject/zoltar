@@ -4,8 +4,11 @@ import Inv32FlagCalls
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Library
 namespace Inv03
 
+/-- Type-checking result for the `InvariantMathHarness` contract in the generated source unit. -/
 def checked := TypeCheck.CheckedInput.contract Inv27Generated.importedSourceUnit "InvariantMathHarness"
 private theorem present : checked.toOption.isSome := by native_decide
+
+/-- The type-checked `InvariantMathHarness` contract model. -/
 def model := checked.toOption.get present
 
 open Inv32Bodies.Mul512 in

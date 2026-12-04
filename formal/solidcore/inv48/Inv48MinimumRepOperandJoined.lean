@@ -5,7 +5,6 @@ open Inv48.MinimumCollateralTrace Inv48.RequestDispatch Inv48.WrapperTraversal I
 open Inv48.CollateralMinimum Inv48.CloneRead Inv48.CloneGetters Inv48.RepReturnedMinimum
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 
 theorem joinedAt
     (s : Inv48.RequestClassify.Site (Stmt.eval fuel Inv48.Source.model.core.table c r Inv48.Public.body)

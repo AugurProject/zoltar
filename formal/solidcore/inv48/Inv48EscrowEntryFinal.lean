@@ -26,6 +26,8 @@ def TransferWitness (n : Nat) (c : Context) (lookupState : State)
         (EscrowTrace.calldata payer (u256ToWord created.address) amount) 0 none >>=
         EscrowTrace.transferReply (n+2) Inv48.Source.model.core.table c ready)
 
+/-- `TransferWitness` with the REP transfer exposed as an open external call request and its reply
+continuation. -/
 def OpenTransferWitness (n : Nat) (c : Context) (lookupState : State)
     (payer amount rep : Nat) (suffixTrace : Interaction.Transcript) : Prop :=
   ∃ (segmentTrace tailTrace : Interaction.Transcript) (ready : Runtime)

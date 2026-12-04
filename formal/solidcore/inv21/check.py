@@ -1,5 +1,6 @@
 """Check the pinned Solidity inputs and kernel-check the INV-21 cursor proof."""
 
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -24,6 +25,9 @@ AUDIT = ('search_correct', 'locate_correct', 'next_suffix', 'initial_exact',
          'removal_path_nodup', 'path_writes', 'updates_preserve', 'history_consistent', 'frozen_cutoff',
          'public_iteration', 'public_history', 'catalogue_updates', 'interleaved_public_fixture', 'interleaved_cache_fixture')
 AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
+# Exact old and new digests of the documentation-only INV-51 source revision.
+REVIEWED = 'formal/solidcore/inv51/reviewed_sources.py'
+REVIEWED_SHA256 = 'b9a0606f2de3b3ea9c06b0f8f8206930f60c272d00c733170013a82ed892a168'
 
 
 def require(condition, message):
@@ -35,6 +39,18 @@ def pinned(path):
     expected = subprocess.check_output(['git', 'show', f'{REVISION}:{path}'], cwd=REPO)
     actual = (REPO / path).read_bytes()
     require(actual == expected, f'{path} differs from {REVISION}')
+    return actual
+
+
+def pinned_lean(path):
+    expected = subprocess.check_output(['git', 'show', f'{REVISION}:{path}'], cwd=REPO)
+    actual = (REPO / path).read_bytes()
+    reviewed = (REPO / REVIEWED).read_bytes()
+    require(sha256(reviewed).hexdigest() == REVIEWED_SHA256, f'{REVIEWED} differs from its pinned digest')
+    audited = {}
+    exec(compile(reviewed, REVIEWED, 'exec'), audited)
+    require(audited['matches'](REPO, path, expected, actual),
+            f'{path} differs from {REVISION} and its audited documentation revision')
     return actual
 
 
@@ -85,7 +101,7 @@ def check_proofs(lean):
     with tempfile.TemporaryDirectory(prefix='inv21-') as build:
         work = Path(build)
         environment = dict(os.environ, LEAN_PATH=build)
-        tree_sources = [(f'Inv51{name}', pinned(f'formal/solidcore/inv51/Inv51{name}.lean')) for name in TREE]
+        tree_sources = [(f'Inv51{name}', pinned_lean(f'formal/solidcore/inv51/Inv51{name}.lean')) for name in TREE]
         proof_sources = [(f'Inv21{name}', (PACKAGE / f'Inv21{name}.lean').read_bytes()) for name in PROOFS]
         for module, source in tree_sources + proof_sources:
             require(not re.search(rb'\b(sorry|admit|axiom)\b', source), f'Proof hole in {module}')

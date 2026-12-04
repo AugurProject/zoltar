@@ -2,8 +2,11 @@ import Inv45Arithmetic
 import Inv08AuthorityExpressions
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv45.Signed
+/-- Magnitude of the `int256` minimum, `2^255`. -/
 abbrev H : Nat := 2^255
+/-- `v` is representable as an `int256`. -/
 def inRange (v : Int) : Prop := -(H:Int)≤v ∧ v<(H:Int)
+/-- Two's-complement 256-bit word of `v`. -/
 def word (v : Int) : Nat := if v<0 then (v+(R:Int)).toNat else v.toNat
 theorem wordFit (v : Int) (bounds : inRange v) : word v<R := by
   obtain ⟨lo,hi⟩ := bounds

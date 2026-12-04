@@ -1,9 +1,13 @@
 import Inv32FloorStart
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Product Inv32Actions
 namespace Inv32FloorNarrow
+/-- Word division, which the model rejects when the divisor is zero. -/
 def divF := binary .div (by intro h; cases h) (by intro h; cases h)
+/-- Low limb divided by the denominator, with the compiler's cleanup casts. -/
 def quotient := clean (clean (divF (clean (localWord "low")) (clean (localWord "denominator"))))
+/-- Whether the high limb of the product is zero. -/
 def testZero := eqF (clean (localWord "high")) (literal 0)
+/-- Return `low / denominator` when the product fits in one word. -/
 def firstBranch : Source.Stmt := .ifElse testZero.core (.block [.returnValues [quotient.core]]) .skip
 theorem atBranch : Inv32FloorStart.instructions[9]? = some firstBranch := by rfl
 

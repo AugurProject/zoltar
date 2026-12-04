@@ -8,10 +8,15 @@ set_option maxHeartbeats 20000000
 
 /-- A checked source route with fallthrough prefixes. -/
 structure TargetPlan (t : FunctionTable) (target stmt : Stmt) where
+  /-- Number of blocks entered before the target. -/
   depth : Nat
+  /-- The route at every fuel of at least `depth`. -/
   build : ∀ n, Inv48.WrapperTraversal.Blocks t target (n+depth) stmt
+  /-- Every built route leaves exactly the extra fuel `n` at the target. -/
   leaf : ∀ n, (build n).leafFuel = n
 
+/-- Search, to depth `k`, for the first statement matching `pattern` through blocks with
+fall-through prefixes. -/
 def findTargetPlan (t : FunctionTable) (pattern : Pattern Stmt) : Nat → (stmt : Stmt) → Option (TargetPlan t pattern.value stmt)
   | 0,_ => none
   | k+1,stmt =>

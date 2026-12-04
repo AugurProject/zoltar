@@ -1,10 +1,15 @@
 import Inv32CompareCall
 open SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Product Inv32Actions Inv32QuoteExpr
 namespace Inv32Midpoint
+/-- Wrapping sum of two formulas, after both compiler cleanup casts. -/
 def plus (a b : Formula) := Inv32NewtonBody.twice (Inv32WideWords.addF a b)
+/-- Quotient of two formulas, after both compiler cleanup casts. -/
 def quotient (a b : Formula) := Inv32NewtonBody.twice (Inv32FloorNarrow.divF a b)
+/-- `high - low`, checked for underflow. -/
 def delta := nonnegativeSub (w "high") (w "low")
+/-- The binary-search midpoint `low + (high - low) / 2 + 1`, as lowered. -/
 def expr := plus (plus (w "low") (quotient delta (literal 2))) (literal 1)
+/-- The upper binary-search midpoint `l + (h - l) / 2 + 1`. -/
 def mid (l h : Nat) := l+(h-l)/2+1
 theorem plusValue (env : Env) (x y : Formula) (a b : Nat) (ha : a<R) (hb : b<R) (sum : a+b<R)
     (X : x.run true env = some a) (Y : y.run true env = some b) :

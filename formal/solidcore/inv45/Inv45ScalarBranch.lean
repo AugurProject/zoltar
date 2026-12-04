@@ -2,6 +2,7 @@ import Inv45LabelsLength
 open SolidCore.Solidity.Source
 namespace Inv45.Public
 
+/-- Getter test `outcomeLabels[questionId].length == 0` selecting the scalar branch. -/
 def scalarCheck := Expr.binary .eq (.castOp .uintCleanup 256 lengthExpr) (.word 0)
 
 theorem scalarCheckReads (c : Context) (r : Runtime) (question : Nat)

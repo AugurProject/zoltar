@@ -4,6 +4,7 @@ import RoundedMulDiv
 open SolidCore.Solidity.Source Inv32Division Inv32Actions
 namespace Inv03
 
+/-- Value returned by the checked `Math.mulDiv`, rounded up when `up` holds. -/
 abbrev rounded := RoundedMulDiv.rounded
 theorem roundedCeil (x y d : Nat) (hp : 0<d) :
     rounded x y d true = ceilQuot (x*y) d :=

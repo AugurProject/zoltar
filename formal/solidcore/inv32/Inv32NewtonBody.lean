@@ -1,11 +1,17 @@
 import Inv32Compound
 open SolidCore.Solidity.Source Inv32Scalar Inv32Product Inv32Division Inv32Actions
 namespace Inv32NewtonBody
+/-- 256-bit words. -/
 abbrev W := BitVec 256
+/-- The cleaned `denominator` local. -/
 def den := clean (localWord "denominator")
+/-- The cleaned `inverse` local. -/
 def inv := clean (localWord "inverse")
+/-- A formula after two cleanup casts, as the compiler emits for checked word results. -/
 def twice (e : Formula) := clean (clean e)
+/-- `2 - denominator * inverse` with wrapping arithmetic. -/
 def operand := twice (subF (literal 2) (twice (mulF den inv)))
+/-- The Newton update `inverse *= 2 - denominator * inverse`. -/
 def step : Stmt := .exprStmt (.assignment (some .mul) (some (.uint 256)) (.var "inverse") operand.core)
 theorem stepsInBody : (Inv32FloorStart.instructions.drop 17).take 6 = List.replicate 6 step := by rfl
 
@@ -31,6 +37,7 @@ theorem operandValue (env : Env) (d i : W)
   change projectWord (BinaryOp.apply false .sub (.word (2 : W).toNat) (.word (d*i).toNat)) = _
   rw [subWord (2 : W) (d*i)]; rfl
 
+/-- Runtime with `inverse` declared to the given word. -/
 def put (r : Runtime) (i : W) := r.declareLocal "inverse" (.word i.toNat)
 private theorem atInv (r : Runtime) (i : W) : (put r i).lookupLocal? "inverse" = some (.word i.toNat) := by
   cases h : r.locals <;> simp [put,Runtime.declareLocal,LocalEnv.declare,h,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?]

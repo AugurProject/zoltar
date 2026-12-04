@@ -2,6 +2,9 @@ import Inv06Partial
 import Inv05MintRun
 open SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32FloorFastPath Inv32QuoteExpr Inv32Actions Inv03
 namespace Inv06.Cash
+
+/-- Cash paid for `b` burned units: nothing for zero, all cash for the whole book, otherwise
+the raw value of the burned units against net cash. -/
 def payment (cash units rem b : Nat) := if b=0 then 0 else if b=units then cash else rawValue b (cash*10^9-rem) units
 theorem paymentBound (cash units rem b : Nat) (balance : b≤units) : payment cash units rem b ≤ cash := by
   unfold payment

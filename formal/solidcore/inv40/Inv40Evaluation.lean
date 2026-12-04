@@ -117,11 +117,13 @@ private theorem roundRead (h : Reads c r m v) (hv : v<R) :
     · simp only [if_neg z]
       exact lit 1 (by decide) n (show 1 ≤ n by omega)
 
+/-- Source expression for the theoretical supply divided by the divisor, rounded up. -/
 def forkExpr :=
   let x := clean (.var "theoreticalSupplyAttoRep")
   let d := clean (.immutable "forkThresholdDivisor")
   add (quotient x d) (roundUp (remainder x d))
 
+/-- Source expression for the fork threshold halved, rounded up. -/
 def halfExpr :=
   let x := clean (.var "forkThresholdAttoRep")
   add (quotient x (.word 2)) (remainder x (.word 2))

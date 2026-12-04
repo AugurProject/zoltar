@@ -3,8 +3,11 @@ import Inv08ReachableAccounting
 open SolidCore.Solidity.Source
 namespace Inv08.Checkpoint
 open FundingHistory
+/-- Block timestamp of context `c`. -/
 def nowAt (c : Context) := EnvWord.blockTimestamp.eval c
+/-- Eligibility time of a call: the block timestamp capped at `cutoff`. -/
 def cutoffAt (c : Context) (cutoff : Nat) := min (nowAt c) cutoff
+/-- State after `checkpoint` called in context `c` with eligibility capped at `cutoff`. -/
 def checkpointOutput (c : Context) (s : State) (cutoff : Nat) := output c s (cutoffAt c cutoff) (nowAt c)
 
 /-- A history observes the state and both actual return words of every public dispatch. -/
@@ -16,8 +19,11 @@ def run (fuel cutoff : Nat) (s : State) : List Context → Option (State × Nat 
     let (last,restE,restP) ← run fuel cutoff next cs
     return (last,e+restE,p+restP)
 
+/-- Valid sequence of authorized `checkpoint` calls from state `s` at clock `start`, ending at clock `stop`. -/
 inductive Schedule (cutoff : Nat) : State → Nat → List Context → Nat → Prop
+  /-- The empty sequence leaves the clock unchanged. -/
   | nil (s : State) (t : Nat) : Schedule cutoff s t [] t
+  /-- A call at a nondecreasing `uint48` time with the generated layout, no value and the bound authority, followed by a valid sequence from its output. -/
   | cons (c : Context) (forward : start≤nowAt c) (time : nowAt c<2^48)
       (fields : c.storageFields=model.core.context.storageFields) (free : c.value=0)
       (clone : Authority.Clone c (Release.baseRuntime c s))
@@ -34,8 +40,11 @@ theorem fundedCheckpoint (c : Context) (s : State) (tm now : Nat)
   refine ⟨⟨?_,F.count⟩,bound,th⟩
   rw [th]; exact acc
 
+/-- Return and deferred-balance totals of a checkpoint sequence from `s` to `last` against the vested amounts of `fs`. -/
 structure Totals (s last : State) (d : Nat) (fs : List Funding) (start stop cutoff : Nat) (returns : Bool → Nat) : Prop where
+  /-- The returned amounts equal the units vesting between the capped start and end times. -/
   eligible : ∀ eth, vested d (min start cutoff) fs eth + returns eth = vested d (min stop cutoff) fs eth
+  /-- Returned units plus deferred growth equal the units vesting between `start` and `stop`. -/
   combined : ∀ eth, bucket last eth + returns eth + vested d start fs eth = bucket s eth + vested d stop fs eth
 
 private theorem combine {before earned stale after b0 b1 bf rest final : Nat}

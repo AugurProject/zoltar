@@ -2,10 +2,15 @@ import Inv39InitMemory
 import Inv39RawAuth
 open SolidCore.Solidity.Source
 namespace Inv39.Auth
+/-- Predicate selecting the local names whose values a proof tracks. -/
 abbrev Watch := String → Bool
+/-- The locals restricted, frame by frame, to names selected by `w`. -/
 def visible (w : Watch) (ls : LocalEnv) := ls.map fun f => f.filter fun p=>w p.1
+/-- Whether a local name is one of the authorization storage aliases. -/
 def aliases (name : String) := name=target ∨ name=result
+/-- Whether a local binding is an authorization storage alias or holds a safe value. -/
 def permitted (p : String × Value) := aliases p.1 ∨ Init.safeTemplate p.2
+/-- Whether every binding in every frame of a local environment is permitted. -/
 def safeEnv (ls : LocalEnv) := ∀ f∈ls, ∀ p∈f, permitted p
 theorem safeLookup {ls : LocalEnv} {name : String} {v : Value} (safe : safeEnv ls) (h : ls.lookup? name=some v) : permitted (name,v) := by
   have row {f : Frame} (h : f.lookup? name=some v) : (name,v)∈f := by

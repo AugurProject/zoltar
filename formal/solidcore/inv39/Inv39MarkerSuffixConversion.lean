@@ -3,17 +3,18 @@ open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39.Init.Marker.ActualSuffix
 open Inv45
 set_option maxHeartbeats 4000000
-set_option linter.unusedVariables false
-set_option linter.unusedSimpArgs false
 theorem pureCaught {α : Type} (x : α) : (pure x : SolI α).caught=pure (.ok x) := rfl
+/-- Runtime after allocating an empty bytes cell and binding local `name` to it. -/
 def empty (r : Runtime) (name : String) := (Bytes.allocate r []).declareLocal name (.memoryRef r.nextMemory)
+/-- Runtime `r` with no locals, as seen on entry to an internal call. -/
 def callee (r : Runtime) := {r with locals:=[]}
+/-- Runtime before the decimal conversion call: empty hoist, argument `v` and empty return buffer. -/
 def start (r : Runtime) (v : Nat) := empty ((empty r hoist).pushScope.declareLocal arg (.word v)) ret
 
 theorem emptyRun (n : Nat) (c : Context) (r : Runtime) (name : String) :
     Stmt.eval (n+1) model.core.table c r (.memoryVarDecl .bytesCalldata name none)=pure (.normal (empty r name)) := by
   rw [Stmt.eval]
-  simp [Runtime.declareMemoryLocal,Ty.defaultValue,Ty.coerceValue?,Runtime.memoryStoredValue,Runtime.allocMemory,empty,Bytes.allocate,Value.forceAbiLazy]
+  simp [Runtime.declareMemoryLocal,Ty.defaultValue,Ty.coerceValue?,Runtime.memoryStoredValue,Runtime.allocMemory,empty,Bytes.allocate]
 
 theorem capOkay (c : Context) (v : Nat) (V : v<R) (cap : c.memoryAllocationLimit?=none) :
     c.checkMemoryAllocation (Inv45.Decimal.reversed v).length=.ok (Inv45.Decimal.reversed v).length := by
@@ -44,9 +45,8 @@ end Inv39.Init.Marker.ActualSuffix
 namespace Inv39.Init.Marker.ActualSuffix
 open Inv45
 set_option maxHeartbeats 4000000
-set_option linter.unusedVariables false
-set_option linter.unusedSimpArgs false
 
+/-- Runtime after the conversion block closes: the hoist refers to cell `id` above `frames`. -/
 def closed (r : Runtime) (frames : LocalEnv) (id : Nat) :=
   {r with locals := [(hoist,.memoryRef id)] :: frames}
 
@@ -73,7 +73,7 @@ theorem finishRef (after : Runtime) (frames : LocalEnv) (a h id : Nat) :
   simp [internalCallFinish,rs,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,internalCallAssign,
     Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,Runtime.assignLocal?,Runtime.lookupLocal?,
     Runtime.assignLocalRaw?,LocalEnv.lookup?,LocalEnv.assign?,Frame.lookup?,Frame.assign?,ret,arg,hoist,
-    Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Value.forceAbiLazy,
+    Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,
     Runtime.memoryStoredValue,Runtime.allocMemory,Bytes.allocate,Value.isMemoryObject,Bind.bind,Except.bind]
 theorem copyRun (n : Nat) (c : Context) (r : Runtime) (frames : LocalEnv) (a h id : Nat) :
     Stmt.eval (n+1) model.core.table c
@@ -82,7 +82,7 @@ theorem copyRun (n : Nat) (c : Context) (r : Runtime) (frames : LocalEnv) (a h i
     pure (.normal {r with locals := [(ret,.memoryRef id),(arg,.word h)] :: [(hoist,.memoryRef id)] :: frames}) := by
   rw [Stmt.eval]
   simp [Runtime.lookupMemoryRef?,Runtime.lookupLocal?,Runtime.assignLocalRaw?,
-    LocalEnv.lookup?,Frame.lookup?,LocalEnv.assign?,Frame.assign?,ret,arg,hoist,Bind.bind,Except.bind]
+    LocalEnv.lookup?,Frame.lookup?,LocalEnv.assign?,Frame.assign?,ret,arg,hoist]
 
 theorem conversionRun (n : Nat) (c : Context) (r : Runtime) (frames : LocalEnv) (rep : Nat)
     (shape : r.locals=[]::frames)
@@ -106,8 +106,8 @@ theorem conversionRun (n : Nat) (c : Context) (r : Runtime) (frames : LocalEnv) 
       LocalEnv.lookup?,Frame.lookup?,hoist,Bytes.allocate,shape] using read
   have decl : Stmt.eval (n+86) model.core.table c h.pushScope
       (.varDecl .uint256 arg (some repValue))=pure (.normal a) := by
-    rw [Stmt.eval];simp only [pureCaught,Inv08.Authority.bindPure];rw [show Expr.eval c h.pushScope repValue=pure (.word v,h.pushScope) from cleanupRead c h.pushScope rep 1 repRead]
-    simp [pureCaught,Inv08.Authority.bindPure,Ty.coerceValue?,Value.forceAbiLazy,Shared.norm,Nat.mod_mod,a,v]
+    rw [Stmt.eval];simp only [];rw [show Expr.eval c h.pushScope repValue=pure (.word v,h.pushScope) from cleanupRead c h.pushScope rep 1 repRead]
+    simp [pureCaught,Inv08.Authority.bindPure,Ty.coerceValue?,Shared.norm,a,v]
   have argRead : pre.lookupLocal? arg=some (.word v) := by
     simp [pre,a,h,empty,Runtime.lookupLocal?,Runtime.declareLocal,LocalEnv.declare,
       LocalEnv.lookup?,Frame.lookup?,ret,arg,Bytes.allocate,Runtime.pushScope]
@@ -135,8 +135,8 @@ theorem conversionRun (n : Nat) (c : Context) (r : Runtime) (frames : LocalEnv) 
       simp [v]
     · rw [conversion,Stmt.eval]
       change (Stmt.evalList (n+86) model.core.table c h.pushScope _ >>= _) = _
-      rw [Stmt.evalList,decl];simp only [pureCaught,Inv08.Authority.bindPure]
-      rw [Stmt.evalList,emptyRun];simp only [pureCaught,Inv08.Authority.bindPure]
+      rw [Stmt.evalList,decl];simp only [Inv08.Authority.bindPure]
+      rw [Stmt.evalList,emptyRun];simp only [Inv08.Authority.bindPure]
       have fin := finishBytes after frames (r.nextMemory+1) v (Inv45.Decimal.decimal v)
       simp only [Nat.add_sub_cancel] at fin
       have cr : Stmt.eval (n+86) model.core.table c pre (.captureReturn [ret] (.internalCall [ret] Decimal.key [.var arg]))=
@@ -145,7 +145,7 @@ theorem conversionRun (n : Nat) (c : Context) (r : Runtime) (frames : LocalEnv) 
         rw [call,locals,fin]
         simp only [Inv08.Authority.bindPure]
         rfl
-      rw [Stmt.evalList,cr];simp only [pureCaught,Inv08.Authority.bindPure]
+      rw [Stmt.evalList,cr];simp only [Inv08.Authority.bindPure]
       rw [Stmt.evalList,copyRun]
       simp only [Inv08.Authority.bindPure,Stmt.evalList]
       rfl
@@ -155,8 +155,8 @@ theorem conversionRun (n : Nat) (c : Context) (r : Runtime) (frames : LocalEnv) 
     refine ⟨after,.memoryRef id,done,id,body,decode,same.trans preState,rfl,rfl,cell,?_⟩
     rw [conversion,Stmt.eval]
     change (Stmt.evalList (n+86) model.core.table c h.pushScope _ >>= _) = _
-    rw [Stmt.evalList,decl];simp only [pureCaught,Inv08.Authority.bindPure]
-    rw [Stmt.evalList,emptyRun];simp only [pureCaught,Inv08.Authority.bindPure]
+    rw [Stmt.evalList,decl];simp only [Inv08.Authority.bindPure]
+    rw [Stmt.evalList,emptyRun];simp only [Inv08.Authority.bindPure]
     have fin := finishRef after frames (r.nextMemory+1) v id
     simp only [Nat.add_sub_cancel] at fin
     have cr : Stmt.eval (n+86) model.core.table c pre (.captureReturn [ret] (.internalCall [ret] Decimal.key [.var arg]))=
@@ -164,7 +164,7 @@ theorem conversionRun (n : Nat) (c : Context) (r : Runtime) (frames : LocalEnv) 
       rw [Stmt.eval];dsimp only
       rw [call,locals,fin]
       simp only [Inv08.Authority.bindPure]
-    rw [Stmt.evalList,cr];simp only [pureCaught,Inv08.Authority.bindPure]
+    rw [Stmt.evalList,cr];simp only [Inv08.Authority.bindPure]
     rw [Stmt.evalList,copyRun]
     simp only [Inv08.Authority.bindPure,Stmt.evalList]
     rfl

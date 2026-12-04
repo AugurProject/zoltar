@@ -1,7 +1,9 @@
 import Inv08AddStreamGuards
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32FloorStart
 namespace Inv08.AddStream
+/-- Storage slot of the asset's deferred balance. -/
 def deferredSlot (eth : Bool) := if eth then 3 else 4
+/-- Storage descriptor of the asset's deferred balance. -/
 def deferredField (eth : Bool) : StorageField :=
   {name:=deferredName eth,slot:=deferredSlot eth,ty? := some .uint256,layout? := some (.scalar .uint256)}
 private def matched (eth : Bool) : Option StorageField → Bool

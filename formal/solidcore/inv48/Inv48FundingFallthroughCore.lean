@@ -26,6 +26,7 @@ theorem bindOrdinary {α : Type} (tree : SolI α) (next : α → SolI Result)
   obtain ⟨x,_,_,_,_,last⟩ := bindSuccess _ _ _ _ run
   exact h x _ _ last
 
+/-- Reduce a funding statement to its possible ordinary execution outcomes. -/
 macro "ordinary_leaf" : tactic => `(tactic|
   (rw [Stmt.eval]; dsimp only
    repeat' first | apply pureOrdinary; trivial |

@@ -5,6 +5,9 @@ open Inv48.MinimumSuccessWords
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- Everything a completed REP helper call establishes: one canonical oracle event with
+a successful word reply `x`, the returned value `ceilQuot x 100`, its assignment to the
+public return slot, and empty tail and finish traces. -/
 def Certificate (s : Joined trace out) (d : Deployment s.context s.caller) : Prop :=
   ∃ response x,
     OracleEvent s.context s.start d.root (bytes d) s.during response ∧

@@ -2,7 +2,6 @@ import Inv39MarkerSuffixSyntax
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39.Init.Marker.ActualSuffix
 set_option maxHeartbeats 4000000
-set_option linter.unusedSimpArgs false
 theorem caughtValue {α : Type} (x : α) : (pure x : SolI α).caught=pure (.ok x) := rfl
  theorem packedRead (c : Context) (r : Runtime) (bs digits : List Nat) (id : Nat)
     (read : r.lookupLocal? "number"=some (.memoryRef id))

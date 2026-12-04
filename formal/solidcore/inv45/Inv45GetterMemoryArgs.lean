@@ -4,9 +4,11 @@ namespace Inv45.Public
 set_option maxHeartbeats 4000000
 set_option maxRecDepth 4096
 
+/-- Runtime `r` after allocating the payout array `[n - k, k]`. -/
 def payoutAllocated (r : Runtime) (n k : Nat) : Runtime :=
   (r.allocMemory (.fixedArray [.word (n-k),.word k])).1
 
+/-- State after also allocating the unit bytes. -/
 def argumentsAllocated (r : Runtime) (n k : Nat) (unit : List Nat) : Runtime :=
   ((payoutAllocated r n k).allocMemory (.bytes unit)).1
 
@@ -26,6 +28,7 @@ theorem argumentMemory (r : Runtime) (n k : Nat) (unit : List Nat) :
   · change r.nextMemory<r.nextMemory+1+1 ∧ r.nextMemory+1<r.nextMemory+1+1
     omega
 
+/-- Callee frame of `getScalarOutcomeName` over the allocated payout and unit arguments. -/
 def argumentFrame (r : Runtime) (n k : Nat) (lo hi : Int) (unit : List Nat) :=
   (argumentsAllocated r n k unit).withFrame
     [("_ic_arg_0",.memoryRef r.nextMemory),("_ic_arg_1",.memoryRef (r.nextMemory+1)),

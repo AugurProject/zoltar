@@ -4,8 +4,10 @@ namespace Inv48.CollateralMinimum
 open Inv48.SymbolicClone Inv48.CloneRead
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 
+/-- Statements of `minimumToken1ReportAttoEth()`: hoist the `minimumReportCollateral` immutable
+into `operand`, declare `tmp`, hoist `aggregateExposureAttoEth()`, then run the shared tail that adds
+the exposure divided by 100, rounded up. -/
 def minimumList : List Stmt := [
   .varDecl .uint256 Inv48.Minima.operand (some (.castOp .uintCleanup 256 (.immutable "minimumReportCollateral"))),
   .varDecl .uint256 tmp none,
@@ -13,9 +15,14 @@ def minimumList : List Stmt := [
 
 theorem minimumBodyShape : Inv48.Minima.collateralBody = .block [.skip,.block [.block minimumList]] := rfl
 
+/-- State after hoisting the `minimumReportCollateral` value `base` (attoETH) into `operand`. -/
 def baseStage (r : Runtime) (base : Nat) := r.declareLocal Inv48.Minima.operand (.word base)
+/-- Caller state just before the `aggregateExposureAttoEth()` call: `baseStage` with a zero `tmp`,
+then a hoist scope declaring the zeroed return target `aggregateRet`. -/
 def minimumAggregateEntry (r : Runtime) (base : Nat) :=
   hoistInside ((baseStage r base).declareLocal tmp (.word 0)) aggregateRet 0
+/-- State after the aggregate hoist completes: the callee's final runtime with the caller's
+locals `r.locals` restored, `operand := base`, and the returned `exposure` (attoETH) in `tmp`. -/
 def minimumCaptured (r next : Runtime) (base exposure : Nat) :=
   (({aggregateFinal next with locals := r.locals} : Runtime).declareLocal Inv48.Minima.operand (.word base)).declareLocal tmp (.word exposure)
 
@@ -40,7 +47,7 @@ theorem minimumListRun (n : Nat) (c : Context) (r next : Runtime) (rows : Script
   have call := aggregateCallRun n c (minimumAggregateEntry r base) next s rows aggregateRet
     implementation universeBytes token root exposure out h
     (by cases H : r.locals <;> simp [s,d,a,baseStage,minimumAggregateEntry,hoistInside,
-      Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.lookupMemoryRef?,LocalEnv.lookup?,Frame.lookup?,LocalEnv.assign?,Frame.assign?,Value.coerceLike?,Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,H])
+      Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,Runtime.assignLocal?,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,LocalEnv.assign?,Frame.assign?,Value.coerceLike?,Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,H])
   have saved := hoistRun (n+49) c d s written rows aggregateRet aggregateKey exposure call
     (by cases H : r.locals <;> simp [s,d,a,baseStage,Runtime.pushScope,Runtime.declareLocal,LocalEnv.declare,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,H,tmp,Inv03.Bodies.tmp,Inv32CeilFlags.h0,aggregateRet,Inv48.Minima.operand])
     (by simp [s,Runtime.pushScope,Runtime.declareLocal,LocalEnv.declare,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?])

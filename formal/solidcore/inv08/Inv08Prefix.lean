@@ -1,7 +1,9 @@
 import Inv08Schedule
 namespace Inv08
 
+/-- Sum of the stream budgets, the rate numerator over the shared duration. -/
 def totalRate (streams : List Stream) := (streams.map Stream.budget).sum
+/-- Sum of each budget times its end `fundedAt + d`, the integral numerator after every stream has expired. -/
 def weightedEnds (d : Nat) (streams : List Stream) :=
   (streams.map fun s => s.budget*(s.fundedAt+d)).sum
 

@@ -61,7 +61,9 @@ theorem successBody (n : Nat) (c : Context) (r : Runtime) (xs : List Nat)
   apply Eq.trans (Inv32FloorStart.seqStep _ _ _ _ _ _ _ L)
   exact (Inv32FloorStart.seqStep _ _ _ _ _ _ [] inner).trans (by rw [Stmt.evalList])
 
+/-- External construction context for `sender` without call value. -/
 def context (n : Nat) (c : Context) (sender : Nat) := {c with sender:=sender,value:=0,construction:=true,selfDispatch?:=some (ABI.selfDispatchHook (n+3) model.core 0)}
+/-- State after constructing the oracle with the addresses `xs`. -/
 def deployed (n : Nat) (c : Context) (s : State) (sender : Nat) (xs : List Nat) :=
   {logged (install xs (entry (context n c sender) s)) xs with constructorOutput?:=none}
 

@@ -5,10 +5,15 @@ import Inv48Model
 import Inv48MinimaSyntax
 open SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32Scalar Inv32Product Inv32FloorStart Inv32Hoist
 namespace Inv48.Minima
+/-- Generated local holding the base operand of the collateral minimum. -/
 abbrev operand := "#operand47452"
+/-- Generated local holding the exposure read by the collateral minimum. -/
 abbrev exposureLocal := "#view47456"
+/-- Generated local holding `ceilDiv(exposure, 100)`. -/
 abbrev ceilLocal := "#view47458"
+/-- Generated local holding the collateral minimum sum. -/
 abbrev sumLocal := "#operand47459"
+/-- Tail of `minimumToken1ReportAttoEth()` after the exposure read: return the base operand plus `ceilDiv(exposure, 100)`. -/
 def collateralTail : List Stmt :=
   [.varDecl .uint256 exposureLocal (some (.castOp .uintCleanup 256 (.var Inv03.Bodies.tmp))),
    .varDecl .uint256 Inv03.Bodies.tmp none,
@@ -20,6 +25,7 @@ def collateralTail : List Stmt :=
 theorem collateralTail_source :
     (match collateralBody with | .block [_,.block [.block xs]] => xs.drop 3 | _ => []) = collateralTail := by rfl
 
+/-- Runtime after `collateralTail` binds the exposure `x`, its ceiling quotient by 100 and the sum with `base`. -/
 def tailState (r : Runtime) (x base : Nat) :=
   let rounded := Inv03.ceilQuot x 100
   let a := r.declareLocal exposureLocal (.word x)
@@ -63,6 +69,7 @@ theorem collateralTailRun (table : FunctionTable) (ceilLinked : Inv32Library.Lin
     ((seqStep _ _ _ _ _ _ _ sumStep).trans (Inv32FloorFastPath.stop _ _ _ _ _ _ [] _ result)))))
 
 
+/-- Tail of `minimumToken2ReportAttoRep()` after the oracle read: return `ceilDiv(value, 100)`. -/
 def repTail : List Stmt :=
   [.varDecl .uint256 "#view47476" (some (.castOp .uintCleanup 256 (.var Inv03.Bodies.tmp))),
    .varDecl .uint256 Inv03.Bodies.tmp none,

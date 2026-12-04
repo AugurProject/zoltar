@@ -3,18 +3,31 @@ open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes
 set_option maxHeartbeats 3000000
 namespace Inv08.AddStream
 open FundingHistory ExpiryStorage
+/-- Conditions under which `_addStream` funds `f` from state `s` with `previous` as the latest record. -/
 structure Domain (s : State) (f : Funding) (previous : Record) : Prop where
+  /-- `releasedThrough` equals the funding time. -/
   nowEq : stored s .through = f.time
+  /-- `rewardDuration` is positive. -/
   positive : 0 < stored s .duration
+  /-- The stream end fits in `uint48`. -/
   endFits : f.time + stored s .duration < 2^48
+  /-- At least one amount is nonzero. -/
   funded : f.eth≠0 ∨ f.rep≠0
+  /-- The collateral outstanding sum fits in a word. -/
   ethSum : stored s .ethOut+f.eth<R
+  /-- The REP outstanding sum fits in a word. -/
   repSum : stored s .repOut+f.rep<R
+  /-- The updated collateral outstanding plus deferred balance is below `2^128`. -/
   ethBudget : stored (withOutstanding s f) .ethOut + (withOutstanding s f).loadSlot 3 < 2^128
+  /-- The updated REP outstanding plus deferred balance is below `2^128`. -/
   repBudget : stored (withOutstanding s f) .repOut + (withOutstanding s f).loadSlot 4 < 2^128
+  /-- The written expiry ID fits in `uint48`. -/
   idFit : nextId s f previous < 2^48
+  /-- Every member of the updated record fits its storage width. -/
   recordFit : Fits (add (stored s .duration) previous f)
+  /-- The updated collateral cursor fits in a word. -/
   ethCursor : stored s .ethCursor+f.eth*f.time<R
+  /-- The updated REP cursor fits in a word. -/
   repCursor : stored s .repCursor+f.rep*f.time<R
 
 theorem maxReads (c : Context) (r : Runtime) (bits : Nat) (h : bits≤256) :

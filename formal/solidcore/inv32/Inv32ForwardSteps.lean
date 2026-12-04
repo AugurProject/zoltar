@@ -1,24 +1,42 @@
 import Inv32RatioCall
 open Inv32FloorHoist SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32Scalar Inv32QuoteExpr
 namespace Inv32ForwardSteps
+/-- The hoisted temporary reused for the net input and then for the output amount. -/
 abbrev flag := "_sol_hoist_0"
+/-- Return local of the inlined `_ratioOfSum` call. -/
 abbrev ratioRet := "_ret___library_TwoWayConstantProductMath__ratioOfSum_0"
+/-- Frame of `quoteExactInput`: reserves, gross input, fee, and the two return slots. -/
 def frm (x y g f out paid : Nat) : Frame := [("reserveIn",.word x),("reserveOut",.word y),("amountIn",.word g),
   ("feeBps",.word f),("amountOut",.word out),("feeAmount",.word paid)]
+/-- Runtime at the start of the `quoteExactInput` statements, inside the two enclosing scopes. -/
 def base (r : Runtime) (x y g f out paid : Nat) := (r.withFrame (frm x y g f out paid)).pushScope.pushScope
+/-- Runtime after the net input is stored in the temporary and copied to `netInput`. -/
 def withNet (root : Runtime) (net : Nat) := (Inv32OneArg.store root flag net).declareLocal "netInput" (.word net)
+/-- Runtime after the quoted output is stored in the temporary. -/
 def after (r : Runtime) (x y g f net q out paid : Nat) := Inv32OneArg.store (withNet (base r x y g f out paid) net) flag q
+/-- `BPS_DENOMINATOR - feeBps`, checked for underflow. -/
 def feeRhs := nonnegativeSub bps (w "feeBps")
+/-- Compute the net input `mulDiv(amountIn, BPS_DENOMINATOR - feeBps, BPS_DENOMINATOR)` into the
+    temporary. -/
 def floor := Inv32FloorHoist.code flag (w "amountIn").core feeRhs.core bps.core
+/-- Declare `netInput` from the temporary. -/
 def declareNet := Stmt.varDecl .uint256 "netInput" (some (castCopy flag).core)
+/-- Require a local to be positive, reverting with the given message. -/
 def requirePositive (s msg : String) := Stmt.requireStmt (positive s).core (some msg)
+/-- Call `_ratioOfSum(reserveOut, netInput, reserveIn)` and capture its result. -/
 def ratioCap := Stmt.captureReturn [ratioRet] (.internalCall [ratioRet] Inv32Bodies.Ratio.key Inv32FloorHoist.argv)
+/-- Compute the output amount with `_ratioOfSum` and store it in the temporary. -/
 def ratio := Stmt.block [Inv32FloorStart.temp Inv32FloorHoist.a0 "reserveOut",Inv32FloorStart.temp Inv32FloorHoist.a1 "netInput",
   Inv32FloorStart.temp Inv32FloorHoist.a2 "reserveIn",.varDecl .uint256 ratioRet none,ratioCap,.assign (.var flag) (.var ratioRet)]
+/-- Assign the quoted output to `amountOut`. -/
 def recordOut := Stmt.assign (.var "amountOut") (w flag).core
+/-- Require the output to be positive and smaller than the output reserve. -/
 def guardOut := Stmt.requireStmt (.binary .boolAnd (positive "amountOut").core (smaller "amountOut" "reserveOut").core) (some "Insufficient output")
+/-- Assign `amountIn - netInput` to `feeAmount`. -/
 def recordFee := Stmt.assign (.var "feeAmount") (nonnegativeSub (w "amountIn") (w "netInput")).core
+/-- Declare the temporary with its zero default. -/
 def zero := Stmt.varDecl .uint256 flag none
+/-- Statements of the innermost block of `quoteExactInput`. -/
 def ss := match Inv32Bodies.Forward.body with | .block [_,_,_,_,_,_,.block xs] => xs | _ => []
 theorem shape : ss = [Inv32Guards.reservesGuard,requirePositive "amountIn" "Input is zero",Inv32QuoteGuard.fee,
     zero,floor,declareNet,requirePositive "netInput" "Net input is zero",zero,ratio,recordOut,guardOut,recordFee] := by rfl

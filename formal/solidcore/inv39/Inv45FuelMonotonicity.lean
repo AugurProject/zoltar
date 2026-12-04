@@ -69,10 +69,6 @@ arm adds one `case` to `eval_mono_step` and nothing else.
 -/
 import SolidCore.Solidity.Checked
 
--- The step lemmas share one ite/match-reducing `simp only` vocabulary across
--- many arms; at some arms a given lemma is a no-op, which is intentional.
-set_option linter.unusedSimpArgs false
-
 namespace SolidCore
 namespace Solidity
 namespace Source
@@ -239,12 +235,12 @@ private theorem evalDoWhile_mono_step (n m : Nat)
     | error err => rfl
     | ok p =>
       obtain ⟨value, runtime''⟩ := p
-      try simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+      try simp only [] at hw ⊢
       cases hword : value.expectWord with
       | error e => rfl
       | ok word =>
         rw [hword] at hw
-        try simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+        try simp only [] at hw ⊢
         cases ht : wordTruthy word with
         | false => rfl
         | true =>
@@ -258,12 +254,12 @@ private theorem evalDoWhile_mono_step (n m : Nat)
     | error err => rfl
     | ok p =>
       obtain ⟨value, runtime''⟩ := p
-      try simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+      try simp only [] at hw ⊢
       cases hword : value.expectWord with
       | error e => rfl
       | ok word =>
         rw [hword] at hw
-        try simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+        try simp only [] at hw ⊢
         cases ht : wordTruthy word with
         | false => rfl
         | true =>
@@ -418,18 +414,18 @@ private theorem eval_mono_step (n m : Nat)
         | error err => rfl
         | ok q =>
           obtain ⟨argValues, runtime'⟩ := q
-          try simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+          try simp only [] at hw ⊢
           cases hlk : table.lookupById? id with
           | none => rfl
           | some fn =>
             rw [hlk] at hw
-            try simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+            try simp only [] at hw ⊢
             cases hen : internalCallEnter? fn argValues runtime' with
             | none => rfl
             | some pr =>
               obtain ⟨calleeRuntime, savedLocals⟩ := pr
               rw [hen] at hw
-              try simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+              try simp only [] at hw ⊢
               rw [hEval _ _ _ _ hw.of_bind]
   case ifElse cond thenBranch elseBranch =>
     refine SolI.bind_fuel_congr hnf ?_
@@ -536,22 +532,22 @@ private theorem eval_mono_step (n m : Nat)
               refine SolI.bind_fuel_congr hnf ?_
               intro w hw
               obtain ⟨callResult, adoptedState⟩ := w
-              try simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+              try simp only [] at hw ⊢
               cases hs : callResult.success with
               | false =>
                 rw [hs] at hw
-                try simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+                try simp only [Bool.false_eq_true, if_false] at hw ⊢
                 cases hcm : TryCatchClause.findMatch?
                     (callResult.output.map normByte) catchClauses with
                 | none => rfl
                 | some fb =>
                   obtain ⟨frame, body⟩ := fb
                   rw [hcm] at hw
-                  try simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+                  try simp only [] at hw ⊢
                   rw [hEval _ _ _ _ hw.of_bind]
               | true =>
                 rw [hs] at hw
-                try simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+                try simp only [if_true] at hw ⊢
                 -- TC-OOM1: the success-return decode now uses the Except view so
                 -- an oversized dynamic length propagates Panic(0x41) uncaught.
                 -- `Except.error` (empty OR 0x41) is a fuel-free `Result.reverted`;
@@ -561,18 +557,18 @@ private theorem eval_mono_step (n m : Nat)
                 | error revertData => rfl
                 | ok decoded =>
                   rw [habi] at hw
-                  try simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+                  try simp only [] at hw ⊢
                   cases hacc : AbiCleanups.acceptOrUnspecified
                       retCleanups decoded with
                   | false => rfl
                   | true =>
                     rw [hacc] at hw
-                    try simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+                    try simp only [if_true] at hw ⊢
                     cases hbind : BindingDecl.bindArgs? rets decoded with
                     | none => rfl
                     | some frame =>
                       rw [hbind] at hw
-                      try simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+                      try simp only [] at hw ⊢
                       rw [hEval _ _ _ _ hw.of_bind]
         next runtimeFailed err heq => rfl
   case tryContractCreate contractName ctorArgsExpr valueExpr saltExprOpt
@@ -599,22 +595,22 @@ private theorem eval_mono_step (n m : Nat)
           refine SolI.bind_fuel_congr hnf ?_
           intro w hw
           obtain ⟨createResult, adoptedState⟩ := w
-          try simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+          try simp only [] at hw ⊢
           cases hs : createResult.success with
           | false =>
             rw [hs] at hw
-            try simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+            try simp only [Bool.false_eq_true, if_false] at hw ⊢
             cases hcm : TryCatchClause.findMatch?
                 (createResult.output.map normByte) catchClauses with
             | none => rfl
             | some fb =>
               obtain ⟨frame, body⟩ := fb
               rw [hcm] at hw
-              try simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+              try simp only [] at hw ⊢
               rw [hEval _ _ _ _ hw.of_bind]
           | true =>
             rw [hs] at hw
-            simp only [Bool.false_eq_true, if_true, if_false] at hw ⊢
+            simp only [if_true] at hw ⊢
             cases hB : BindingDecl.bindArgs? rets
                 (if rets.isEmpty then [] else [Value.word createResult.address]) with
             | none => rfl

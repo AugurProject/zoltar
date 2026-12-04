@@ -1,5 +1,6 @@
 """Rebuild and audit the focused INV-54 quote-cut proof from published sources."""
 
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,14 @@ CORE = INV54.parent
 INV18 = CORE / 'inv18'
 BASELINE = 'f667349ae68c2b343c21f945979c6a265c50a6d6'
 REPO = CORE.parents[1]
+# Exact old and new digests of the documentation-only INV-51 source revision.
+REVIEWED = 'formal/solidcore/inv51/reviewed_sources.py'
+REVIEWED_SHA256 = 'b9a0606f2de3b3ea9c06b0f8f8206930f60c272d00c733170013a82ed892a168'
+# Exact old and new digests of a checker that now authenticates that revision.
+REVIEWED_CHECKERS = {
+    'inv54/check.py': ('f97ca8f3b22f8db79d42936181b0a8a393423dc8e098c5406fbdc98d69f5a528',
+                       '84db0fdca36fcd55669bc57b0bcc0de71bb33e42bbf79cbd61117f573eb6a50e'),
+}
 PROOF_ROOTS = {
     'Inv18CommittedClose': {
         'Inv18.CommittedClose.invocation_operands',
@@ -44,9 +53,26 @@ def pinned(path):
     return expected.decode()
 
 
+def pinned_lean(path):
+    relative = path.relative_to(REPO).as_posix()
+    expected = subprocess.check_output(['git', 'show', f'{BASELINE}:{relative}'], cwd=REPO)
+    reviewed = (REPO / REVIEWED).read_bytes()
+    if sha256(reviewed).hexdigest() != REVIEWED_SHA256:
+        raise SystemExit(f'{REVIEWED} differs from its pinned digest')
+    audited = {}
+    exec(compile(reviewed, REVIEWED, 'exec'), audited)
+    if not audited['matches'](REPO, relative, expected, path.read_bytes()):
+        raise SystemExit(f'{relative} differs from {BASELINE} and its audited documentation revision')
+
+
 def bind_quote_cut(inv54, require):
+    # Run the inherited binding from its Git object at BASELINE. Later revisions of
+    # that driver change only its own replay closure, not this binding.
     inherited_path = INV54 / 'CommittedHistory/replay.py'
-    inherited = runpy.run_path(str(inherited_path))
+    archived = subprocess.check_output(
+        ['git', 'show', f'{BASELINE}:{inherited_path.relative_to(REPO).as_posix()}'], cwd=REPO)
+    inherited = {'__file__': str(inherited_path), '__name__': 'inv54_committed_history'}
+    exec(compile(archived, str(inherited_path), 'exec'), inherited)
     inherited['bind_catalogue_and_engine'](inv54, require)
     pinned(REPO / inv54['CATALOGUE'])
     directory = REPO / inv54['CONTRACTS']
@@ -85,10 +111,18 @@ def main():
     # PublicHistory loads INV-18 and INV-51 at module import time.
     for dependency in (
         'inv18/PublicHistory/check.py', 'inv18/check.py', 'inv18/sources.sha256',
-        'inv51/Storage/check.py', 'inv54/check.py', 'inv54/CommittedHistory/replay.py',
+        'inv51/Storage/check.py', 'inv54/check.py',
         'inv20/ClosingRead/replay.py', 'inv20/ClosingRead/inputs.sha256', 'inv20/bind_source.py',
     ):
-        pinned(CORE / dependency)
+        if dependency in REVIEWED_CHECKERS:
+            path = CORE / dependency
+            expected = subprocess.check_output(
+                ['git', 'show', f'{BASELINE}:{path.relative_to(REPO).as_posix()}'], cwd=REPO)
+            if (sha256(expected).hexdigest(), sha256(path.read_bytes()).hexdigest()) not in (
+                    (REVIEWED_CHECKERS[dependency][0],) * 2, REVIEWED_CHECKERS[dependency]):
+                raise SystemExit(f'{dependency} differs from {BASELINE} and its audited revision')
+        else:
+            pinned(CORE / dependency)
     public = runpy.run_path(str(INV18 / 'PublicHistory/check.py'))
     inv18 = public['BASE']
     inv54 = runpy.run_path(str(CORE / 'inv54/check.py'))
@@ -159,7 +193,7 @@ def main():
                 source = root / f'{module}.lean'
                 staged = build / source.name
                 if root != HERE:
-                    pinned(source)
+                    pinned_lean(source)
                 shutil.copyfile(source, staged)
                 count += compile_module(staged)
         print(f'PASS: exact INV-54 catalogue, source bindings, focused replay and {count} axiom audits', flush=True)

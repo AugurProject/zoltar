@@ -1,9 +1,13 @@
 import Inv39BalanceExecution
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39
+/-- Expression `e` cleaned to 256 bits. -/
 def clean (e : Source.Expr) := Source.Expr.castOp .uintCleanup 256 e
+/-- Local `name` cleaned to 256 bits. -/
 def wordVar (name : String) := clean (.var name)
+/-- Expression `fromBalance - value`, cleaned to 256 bits. -/
 def difference := clean (clean (.binary .sub (wordVar "fromBalance") (wordVar "value")))
+/-- Expression `fromBalance < value`. -/
 def shortage := Source.Expr.binary .lt (wordVar "fromBalance") (wordVar "value")
 private theorem localReads (h : r.lookupLocal? n=some (.word v)) : Inv40.Reads c r (.var n) v := by
   intro fuel enough

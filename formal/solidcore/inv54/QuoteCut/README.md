@@ -76,7 +76,9 @@ git fetch --depth=1 origin f667349ae68c2b343c21f945979c6a265c50a6d6 df6eec285c59
 ```
 
 Before loading any repository checker or generator, the driver verifies its
-source and input manifests against that revision. It binds the literal catalogue, canonical controller and engine,
+source and input manifests against that revision. It runs the inherited
+CommittedHistory binding from that revision's Git object, because later
+revisions of that driver change only its own replay closure. It binds the literal catalogue, canonical controller and engine,
 start guards, full-width key and packed source layout. It rebuilds the pinned
 Lean dependency closure and the quote-cut module with warnings as errors,
 then checks the reported axioms against the inherited allowlist.

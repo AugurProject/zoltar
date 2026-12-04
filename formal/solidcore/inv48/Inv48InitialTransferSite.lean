@@ -31,16 +31,16 @@ theorem quotedAtRequestSite (k : Nat) (parent c : Context) (state : State)
     c.sender = c.self ∧ Contains c parent.sender
       (Inv03.ceilQuot (a*p) (10^18)) (Inv48.CloneRead.decode token) trace := by
   obtain ⟨ref,h,e,s,mem⟩ := funding
-  constructor
-  · exact ⟨h,e,s,ref,mem⟩
-  · exact canonicalTranscript k c state final parent.sender sponsor a
+  exact ⟨⟨h,e,s,ref,mem⟩,
+    canonicalTranscript k c state final parent.sender sponsor a
       (Inv48.QuoteExec.repAmount a p) halt bounty gas oracle collateral
       hw ha hh hb hg hp senderBound selfBound zeroValue notConstruction
-      implementation universeBytes token hi hu ht cu ct code O C openWorld tree trace binding run
+      implementation universeBytes token hi hu ht cu ct code O C openWorld tree trace binding run⟩
 
 /-- Existing generated transport and public request boundary remain the owners
 of quote computation and exact request calldata respectively. -/
 def registeredQuoteTransport := Inv48.QuoteTransport.generatedTransport
+/-- Identify the rounded quote operands in the public request calldata. -/
 def publicRequestBoundary := Inv48.EndToEndFunding.roundedRequestBoundary
 
 end Inv48.InitialTransfer

@@ -1,11 +1,13 @@
 import Inv39AuthLocals
 open SolidCore.Solidity.Source
 namespace Inv39.Auth
+/-- Admissible results of a guard run from `base`: normal results are `Relative`, returns are `Relative` when allowed, and reverts are unconstrained. -/
 def post (allowReturn : Bool) (w : Watch) (c : Context) (base : Runtime) : Result → Prop
   | .normal q => Relative w c base q
   | .returned q _ => allowReturn=true ∧ Relative w c base q
   | .reverted _ _ => True
   | _ => False
+/-- Statement `s` runs from any safe, nonempty local environment to an admissible result under `post`. -/
 def guards (allowReturn : Bool) (w : Watch) (t : FunctionTable) (c : Context) (s : Stmt) :=
   ∀ n r, safeEnv r.locals → r.locals≠[] → Fold.Ensures (Stmt.eval n t c r s) (post allowReturn w c r)
 theorem retag {allow w c base mid res} (before : Relative w c base mid) (afterStep : post allow w c mid res) : post allow w c base res := by

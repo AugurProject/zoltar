@@ -5,17 +5,24 @@ namespace Inv48.FundingMathTail
 open Inv48.QuoteMemory Inv48.WholeQuote
 set_option maxRecDepth 65536
 set_option maxHeartbeats 7000000
-set_option linter.unusedSimpArgs false
 
+/-- First floor-division argument of the halt computation: the cleaned `quote[0]`. -/
 def haltX := (cleanP (fieldP 0)).value
+/-- Second floor-division argument of the halt computation: `escalationHaltMultiplierBps`. -/
 def haltY := (cleanP (immutableP "escalationHaltMultiplierBps")).value
+/-- Basis-point denominator `10000` shared by both floor divisions. -/
 def denom := bpsP.value
+/-- First settlement-fee argument: block base fee plus `initialReportPriorityFeeAttoEthPerGas`. -/
 def feeX := (feeArgsP[0]).value
+/-- Second settlement-fee argument: `maxSettlementBaseFeeMultiplierBps`. -/
 def feeY := (cleanP (immutableP "maxSettlementBaseFeeMultiplierBps")).value
 
+/-- Runtime after the halt floor division: `quote[2]` and the hoisted temporary hold
+`a * multiplier / 10000`. -/
 def halted (r : Runtime) (id a b multiplier e s : Nat) :=
   put (Inv32OneArg.store r h0 (a*multiplier/10000)) id a b (a*multiplier/10000) e s
 
+/-- Generated post-funding suffix: halt floor division, oracle segment and funding tail. -/
 def suffixCode : List Stmt := floorCode 2 haltX haltY denom ++
   oracleP.map (·.value) ++ finishCode feeX feeY denom
 

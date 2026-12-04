@@ -32,6 +32,7 @@ theorem cleanupBound (checked : Bool) (bits : Nat) (v out : Value)
             simp [storage2,positive,width] at h
             exact ⟨_,h.symm,Nat.mod_lt _ (by positivity)⟩
 
+/-- Cleaned read of the immutable `targetPriceErrorForDispute`. -/
 def uncertaintyRead : Expr := .castOp .uintCleanup 256 (.immutable "targetPriceErrorForDispute")
 
 /-- Success recovers the actual immutable load and cleanup, even for arbitrary

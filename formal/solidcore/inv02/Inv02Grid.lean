@@ -1,5 +1,8 @@
 import Lean
 namespace Inv02
+
+/-- Maximum healthy price on the positive-commitment branch. The REP-to-base conversion rounds
+down before the price division. -/
 def price (r k m : Nat) := (r*10000/m)*10^18/k
 
 /-- Grid alignment eliminates rounding at the REP-to-base conversion. -/

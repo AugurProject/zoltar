@@ -7,6 +7,7 @@ open Inv48.EscrowPrefix Inv48.EscrowJoin Inv48.EscrowEntry
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
+/-- For the served `createReportEscrow` child with enough fuel, under the clone-code and immutable assumptions, the child is a self-call whose observed trace contains the initial REP transfer from the parent sender. -/
 def Transfer {fuel budget : Nat} {rows : ScriptedResponder} {parent : Context} {state : State}
     {sponsor a p halt bounty gas : Nat}
     (served : Inv48.NestedResponder.Served parent state

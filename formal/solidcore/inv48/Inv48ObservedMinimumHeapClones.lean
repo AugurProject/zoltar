@@ -4,7 +4,6 @@ namespace Inv48.ObservedMinimumHeap
 open Inv48.CollateralCloneStage Inv48.CollateralMinimum Inv48.CloneRead
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 theorem collateralRead (s : Slice trace out) (d : Deployment s.context s.caller)
     (env : Inv48.MinimumSuccessWords.CanonicalOracle s.context s.start d.root (bytes d) s.during) :
     ∃ response x rest,

@@ -55,6 +55,7 @@ theorem envAssign (l next : LocalEnv) (name : String) (v : Value) (good : safeEn
         · subst g; exact good _ List.mem_cons_self
         · exact ih _ (fun y h => good y (List.mem_cons_of_mem _ h)) eq g mem
       · contradiction
+/-- Runtime `r` has `base`'s storage and only safe locals. -/
 def region (base : State) (r : Runtime) := r.state.storage=base.storage ∧ safeEnv r.locals
 theorem entered (b : State) (r : Runtime) (h : region b r) : region b r.pushScope := by
   refine ⟨h.1,?_⟩; intro f mem; rcases List.mem_cons.mp mem with eq|mem

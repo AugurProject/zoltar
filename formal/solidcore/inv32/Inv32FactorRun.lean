@@ -6,6 +6,7 @@ def base (r : Runtime) (x y d : Nat) := (Inv32FloorFastPath.scope r x y d).pushS
 def stateT (r : Runtime) (x y d h l hi lo rem t : Nat) :=
   (atRemainder (base r x y d) x y h l hi lo rem).declareLocal "twos" (.word t)
 set_option maxRecDepth 16000
+/-- Reduce local writes for the factor and remainder in the full-width division path. -/
 macro "scalar_write" : tactic => `(tactic|
   simp [stateT,base,Inv32FloorFastPath.scope,atRemainder,state,Inv32FloorStart.hi,Inv32FloorStart.lo,av,bv',
     Runtime.pushScope,Runtime.declareLocal,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,

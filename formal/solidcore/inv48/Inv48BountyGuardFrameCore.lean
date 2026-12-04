@@ -5,7 +5,9 @@ open Inv48.EscrowJoin Inv48.EscrowPrefix Inv48.RequestGuards
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
 
+/-- Return variable of the internal `minimumSettlementBounty` function. -/
 def ret := "_ret__minimumSettlementBounty_0"
+/-- Function-table key of the internal `minimumSettlementBounty(uint256)`. -/
 def key := "__internal__minimumSettlementBounty(uint256)#[SolidCore.Solidity.Ty.uint 256]"
 
 theorem assignHead (r final : Runtime) (name : String) (f : Frame) (tail : LocalEnv)

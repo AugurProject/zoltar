@@ -56,7 +56,9 @@ theorem adapter (contract : Contract) (fn : FunctionDef) (state : State) (tree :
 /-- Exact ABI decode is an explicit canonical-input requirement, not an
 assumption that encoding arbitrary Nats preserves their values. -/
 structure Canonical (data : List Byte) (args : List Value) : Prop where
+  /-- The calldata starts with the escrow-entry selector 2391489481. -/
   selector : ABI.readSelector? data = some 2391489481
+  /-- The bytes after the selector decode exactly to `args` under the escrow-entry signature. -/
   decoded : ABI.decodeFunctionArgs? Inv48.EscrowEntry.fn
     (data.drop ABI.selectorBytes) = .ok args
 

@@ -1,7 +1,9 @@
 import Inv39AuthSeq
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39.Auth
+/-- Expression `authorizationStorage.nonces[owner]++`, which returns the previous nonce. -/
 def bump := Source.Expr.incDec .add true (some (.uint 256)) (mapExpr 0 "owner")
+/-- Declaration `uint256 nonce = authorizationStorage.nonces[owner]++`. -/
 def bumpStmt := Stmt.varDecl .uint256 "nonce" (some bump)
 theorem nonceWrite (c : Context) (r : Runtime) (o v : Nat) :
     (nonceL o).write c r (.word v)=.ok {r with state:=r.state.storeSlot (nonceSlot o) (Shared.norm v)} := by

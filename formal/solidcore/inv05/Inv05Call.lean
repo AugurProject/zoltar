@@ -1,8 +1,15 @@
 import Inv05MintBody
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv05
+
+/-- Expected `mintUnits` result on a nonempty book: zero for zero cash, otherwise the quote. -/
 def result (cash units net : Nat) := if cash=0 then some 0 else quote cash units net
+
+/-- Expected `mintUnits` result: `cash * 10^9` on an empty book, otherwise `result`;
+`none` means the call reverts. -/
 def allUnits (cash units net : Nat) := if units=0 then some (cash*10^9) else result cash units net
+
+/-- An evaluation assigns word `a` to `targets` when `o = some a`, and reverts when `o = none`. -/
 def Binds (r : Runtime) (targets : List String) (o : Option Nat) (p : SolI Result) : Prop :=
   match o with
   | some a => p = internalCallAssign r targets [.word a]

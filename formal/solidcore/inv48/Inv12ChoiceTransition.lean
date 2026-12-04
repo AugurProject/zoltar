@@ -3,16 +3,28 @@ import Inv12ChoiceCall
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv12
 
+/-- The `choose` statements that credit the branch, run the premium callback, then add the cash
+delta to the fork ledger. -/
 def cashCode := creditPrefix.value++[.block callbackCode,.exprStmt (addMember "fork" 5 deltaExpr)]
 
+/-- Hypotheses under which one `choose` run of `cashCode` preserves the cash distribution. -/
 structure ChoiceContext (n : Nat) (c : Context) (r : Runtime) (f b : Ref) (rep extra : Nat) (rows : ScriptedResponder) : Prop where
+  /-- The local `fork` storage reference resolves to `f`. -/
   fork : f.bound r "fork"
+  /-- The local `branch` storage reference resolves to `b`. -/
   branch : b.bound r "branch"
+  /-- Fork members 1, 2, 5 and 6 are full words at offsets 1, 2, 5 and 6. -/
   forkLayout : ForkLayout f
+  /-- Branch members 4, 5 and 6 are full words at offsets 3, 4 and 5. -/
   branchLayout : BranchLayout b
+  /-- The local `rep` holds `rep`. -/
   repRead : r.lookupLocal? "rep"=some (.word rep)
+  /-- The local `commitment` holds `extra`. -/
   commitmentRead : r.lookupLocal? "commitment"=some (.word extra)
+  /-- Adding `rep` to the branch backing (offset 3) stays below 2^256. -/
   backingFits : b.get r.state 3+rep<R
+  /-- Under responder `rows`, the callback block completes normally without changing locals or any
+  `Ref` word. -/
   callback : let a := afterCredits r f b rep extra
     ∃ next, (Stmt.eval (n+15) model.core.table c a (.block callbackCode)).runWith rows=.ok (.normal next) ∧
       next.locals=a.locals ∧ ∀ g off, Ref.get g next.state off=g.get a.state off

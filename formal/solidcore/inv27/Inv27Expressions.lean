@@ -2,6 +2,7 @@ import Inv27Shapes
 import Inv32Midpoint
 open SolidCore.Solidity.Source Inv32Scalar Inv32Actions Inv32QuoteExpr Inv32Division
 namespace Inv27
+/-- Value pattern for the precision constant expression. -/
 def prec := choice (literal 1) (literal D) (literal D)
 theorem precisionValue (c : Context) (r : Runtime) :
     Expr.eval c r precision.value = pure (.word D,r) :=

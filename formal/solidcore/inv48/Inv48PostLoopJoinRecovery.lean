@@ -10,6 +10,7 @@ private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k =
 
 private theorem bp {α : Type} (tree : SolI α) : tree >>= pure = tree := Interaction.bind_pure tree
 
+/-- Continuation of the post-loop suffix followed by `ys` and `zs` in two enclosing blocks, popping each block scope. -/
 def enclosing (n : Nat) (c : Context) (ys zs : List Stmt) (v : Result) : SolI Result :=
   ((listNext n Inv48.Source.model.core.table c (suffix++ys) v >>= pop) >>=
     listNext (n+1) Inv48.Source.model.core.table c zs) >>= pop

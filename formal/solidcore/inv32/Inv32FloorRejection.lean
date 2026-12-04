@@ -32,7 +32,18 @@ theorem overflowTakenAt (table : FunctionTable) (links : Inv32Rejection.Links ta
   rw [Inv32Blocks.branch _ _ _ _ _ _ _ true val,if_pos (by decide)]
   exact overflowBodyAt table links _ _ _ _ hd D
 
-abbrev raiseExec := raiseExecAt Inv32Dispatch.model.core.table Inv32Rejection.trading
-abbrev overflowBody := overflowBodyAt Inv32Dispatch.model.core.table Inv32Rejection.trading
-abbrev overflowTaken := overflowTakenAt Inv32Dispatch.model.core.table Inv32Rejection.trading
+/-- `raiseExecAt` for the deployed function table. -/
+theorem raiseExec (n : Nat) (c : Context) (r : Runtime) (v : Nat) (hv : v<R) :
+    ∃ next err, Stmt.eval (n+6) Inv32Dispatch.model.core.table c (saved r v) raise = pure (.reverted next err) :=
+  raiseExecAt Inv32Dispatch.model.core.table Inv32Rejection.trading n c r v hv
+/-- `overflowBodyAt` for the deployed function table. -/
+theorem overflowBody (n : Nat) (c : Context) (r : Runtime) (d : Nat) (hd : d<R)
+    (D : locals r "denominator" = some d) :
+    ∃ next err, Stmt.eval (n+17) Inv32Dispatch.model.core.table c r failureBranch = pure (.reverted next err) :=
+  overflowBodyAt Inv32Dispatch.model.core.table Inv32Rejection.trading n c r d hd D
+/-- `overflowTakenAt` for the deployed function table. -/
+theorem overflowTaken (n : Nat) (c : Context) (r : Runtime) (d h : Nat) (hd : d<R) (hh : h<R)
+    (le : d≤h) (u : c.checked=false) (D : locals r "denominator" = some d) (H : locals r "high" = some h) :
+    ∃ next err, Stmt.eval (n+18) Inv32Dispatch.model.core.table c r overflow = pure (.reverted next err) :=
+  overflowTakenAt Inv32Dispatch.model.core.table Inv32Rejection.trading n c r d h hd hh le u D H
 end Inv32FloorRejection

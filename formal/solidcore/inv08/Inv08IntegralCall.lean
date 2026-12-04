@@ -1,20 +1,28 @@
 import Inv08IntegralBindings
 open SolidCore.Solidity.Source Inv32Division Inv03.Bodies
 namespace Inv08.Integral
+/-- Arguments and ETH and REP output words in the integral calculation’s local frame. -/
 def frame (tm id e p : Nat) : Frame := [("timestamp",.word tm),("expiredId",.word id),
   ("ethIntegralNumerator",.word e),("repIntegralNumerator",.word p)]
+/-- Open the two lexical scopes in which the Solidity body binds the expiry records. -/
 def slots (r : Runtime) (tm id e p : Nat) := (r.withFrame (frame tm id e p)).pushScope.pushScope
+/-- Bind the latest expiry record to its storage reference in the scoped frame. -/
 def atLatest (r : Runtime) (tm id e p : Nat) := (slots r tm id e p).declareLocal "latest"
   (.storageSlotRef (mappingStorageSlot 7 (stored r.state .latest)) ExpiryStorage.layout)
+/-- Bind the expired record alongside the latest one so the body can read both rates. -/
 def atBoth (r : Runtime) (tm id e p : Nat) := (atLatest r tm id e p).declareLocal "expired"
   (.storageSlotRef (mappingStorageSlot 7 id) ExpiryStorage.layout)
+/-- Integral numerator through the given timestamp for the selected ETH or REP stream. -/
 def numerator (s : State) (tm id : Nat) (eth : Bool) :=
   total s (mappingStorageSlot 7 (stored s .latest)) (mappingStorageSlot 7 id) tm eth
+/-- For each asset, the rate at the expired record is at most the rate at the latest record. -/
 def RateOrder (s : State) (id : Nat) :=
   ∀ eth, rate s (mappingStorageSlot 7 id) eth ≤ rate s (mappingStorageSlot 7 (stored s .latest)) eth
+/-- Resolve rate and time locals for the two integral evaluations in the same frame. -/
 macro "integral_write" : tactic => `(tactic|
   simp [atBoth,atLatest,slots,frame,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.declareLocal,
     Runtime.withFrame,Runtime.pushScope,LocalEnv.declare,LocalEnv.lookup?,LocalEnv.assign?,Frame.lookup?,Frame.assign?,Value.coerceLike?])
+
 set_option maxHeartbeats 800000 in
 theorem execute (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (tm id : Nat) (tf : tm<2^48) (idf : id<2^48)
     (fields : c.storageFields=model.core.context.storageFields) (ordered : RateOrder r.state id)

@@ -1,10 +1,12 @@
 import Inv08Scenario
 open SolidCore.Solidity.Source
 namespace Inv08
+/-- Releases at each of `times` in order from `st`, returning the final state and the summed amounts. -/
 def checkpointAmounts (st : State) (times : List Nat) : Option (State × Nat × Nat) :=
   times.foldlM (fun (s,e,r) t => do
     let .returned next [.word a,.word b] ← action s t "release" [t] | none
     return (next,e+a,r+b)) (st,0,0)
+/-- Total amounts of a scenario with three fundings at two times, released at time 2 and then at `times`. -/
 def staggered (times : List Nat) : Option (Nat × Nat) := do
   let .returned first _ ← action (← initial) 0 "addStream" [11,17] | none
   let (middle,eth,rep) ← checkpointAmounts first [2]

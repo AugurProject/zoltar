@@ -3,6 +3,7 @@ import Inv08FundingRecord
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.FundingHistory
 
+/-- The `expiries` entry at `id` reads as the cumulative record of `fs`. -/
 def get (c : Context) (r : Runtime) (id : Nat) (fs : List Funding) (d : Nat) :=
   r.loadStorageIndex c "expiries" (.word id) = .ok (.tuple (record d fs).words)
 

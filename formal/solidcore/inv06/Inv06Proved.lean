@@ -3,6 +3,8 @@ import Inv06Redemption
 import Inv05Proved
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv06
+
+/-- Result of the external `cashForUnits` harness call from `s`. -/
 def redeem (s : State) (cash units rem b : Nat) :=
   CheckedWordCall.read Inv03.model s "cashForUnits" (Harness.args cash units rem b)
 theorem publicRedeem (s : State) (cash units rem b : Nat) (cap : cash<2^128) (book : units<2^128)

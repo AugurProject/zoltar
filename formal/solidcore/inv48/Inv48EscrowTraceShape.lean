@@ -5,6 +5,7 @@ namespace Inv48.EscrowTrace
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- Pattern for an `Expr.encode` whose five components match `p0` through `p4`. -/
 def encPattern (p0 : Pattern (EncodeKind)) (p1 : Pattern (Option Expr)) (p2 : Pattern (List Nat)) (p3 : Pattern (List Ty)) (p4 : Pattern (List Expr)) : Pattern (Expr) where
   value := Expr.encode p0.value p1.value p2.value p3.value p4.value
   test
@@ -22,6 +23,7 @@ def encPattern (p0 : Pattern (EncodeKind)) (p1 : Pattern (Option Expr)) (p2 : Pa
       simp only [e0, e1, e2, e3, e4]
     · contradiction
 
+/-- Pattern for a `tryExternalCall` whose eleven components match `p0` through `p10`. -/
 def callPattern (p0 : Pattern (LowLevelCallKind)) (p1 : Pattern (Expr)) (p2 : Pattern (Expr)) (p3 : Pattern (Expr)) (p4 : Pattern (Option Expr)) (p5 : Pattern (Bool)) (p6 : Pattern (Bool)) (p7 : Pattern (List BindingDecl)) (p8 : Pattern (List AbiCleanup)) (p9 : Pattern (Stmt)) (p10 : Pattern (List TryCatchClause)) : Pattern (Stmt) where
   value := Stmt.tryExternalCall p0.value p1.value p2.value p3.value p4.value p5.value p6.value p7.value p8.value p9.value p10.value
   test
@@ -45,6 +47,7 @@ def callPattern (p0 : Pattern (LowLevelCallKind)) (p1 : Pattern (Expr)) (p2 : Pa
       simp only [e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10]
     · contradiction
 
+/-- Pattern for a binding whose name, type and storage-reference flag match the given patterns. -/
 def bindingPattern (pn : Pattern String) (pt : Pattern Ty) (pr : Pattern Bool) : Pattern BindingDecl where
   value := ⟨pn.value,pt.value,pr.value⟩
   test v := pn.test v.name && pt.test v.ty && pr.test v.isStorageRef
@@ -56,6 +59,7 @@ def bindingPattern (pn : Pattern String) (pt : Pattern Ty) (pr : Pattern Bool) :
     have c := pr.sound r h.2
     simp_all
 
+/-- Pattern matching selector-prefixed ABI encoding. -/
 def plainSelector  : Pattern (EncodeKind) where
   value := EncodeKind.withSelector
   test
@@ -66,6 +70,7 @@ def plainSelector  : Pattern (EncodeKind) where
     · rfl
     · contradiction
 
+/-- Pattern matching exactly the `address` type. -/
 def addressPattern  : Pattern (Ty) where
   value := Ty.address
   test
@@ -76,6 +81,7 @@ def addressPattern  : Pattern (Ty) where
     · rfl
     · contradiction
 
+/-- Pattern matching the `none` ABI cleanup. -/
 def noneCleanup  : Pattern (AbiCleanup) where
   value := AbiCleanup.none
   test
@@ -86,12 +92,14 @@ def noneCleanup  : Pattern (AbiCleanup) where
     · rfl
     · contradiction
 
+/-- Pattern for the `transferFrom(payer, escrow, repAmount)` calldata, selector `599290589`. -/
 def calldataPattern : Pattern Expr := encPattern plainSelector
   (Option_some (Expr_word (lit 599290589))) (seq [])
   (seq [addressPattern,addressPattern,Ty_uint256])
   (seq [Expr_var (lit "payer"),Expr_var (lit "escrow"),
     Expr_castOp CastKind_uintCast (lit 256) (Expr_var (lit "repAmount"))])
 
+/-- Pattern for the REP `transferFrom` call whose boolean result is stored in `_sol_hoist_0`. -/
 def transferPattern : Pattern Stmt := callPattern (lit .call) (Expr_var (lit "rep"))
   calldataPattern (Expr_word (lit 0)) Option_none (lit false) (lit false)
   (seq [bindingPattern (lit "__ext0") Ty_bool (lit false)]) (seq [noneCleanup])
@@ -100,6 +108,7 @@ def transferPattern : Pattern Stmt := callPattern (lit .call) (Expr_var (lit "re
 theorem actualTransfer : actualStatements[7]? = some transferStmt :=
   (Option_some transferPattern).sound _ (by native_decide)
 
+/-- Pattern for the `require` on the REP transfer result. -/
 def guardPattern : Pattern Stmt := Stmt_requireStmt (Expr_var (lit "_sol_hoist_0"))
   (Option_some (lit "REP transfer for initial report failed"))
 

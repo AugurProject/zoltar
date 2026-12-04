@@ -5,16 +5,23 @@ namespace Inv48.SimpleWrapperArgs
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
 
+/-- Copy of the `_requestPrice` result into `hoist`. -/
 def requestTail : List Stmt := [.assign (.var hoist) (.var "_ret__requestPrice_0")]
+/-- Request block: argument temporaries, the captured request call and `requestTail`. -/
 def requestBlock : Stmt := .block (requestPrefix ++ .captureReturn ["_ret__requestPrice_0"] call :: requestTail)
+/-- Assignment of the cleaned `hoist` value to `reportId`. -/
 def mainTail : List Stmt := [.assign (.var "reportId") (.castOp .uintCleanup 256 (.var hoist))]
+/-- Main wrapper block: the getter hoist, the request block and the `reportId` assignment. -/
 def mainBlock : Stmt := .block (beforeRequest ++ requestBlock :: mainTail)
+/-- Block that refunds the excess bounty through `_refundExcessBounty`. -/
 def refund : Stmt := .block [temp .uint256 "_ic_arg_0" (.castOp .uintCleanup 256 (.var "bountyAttoEth")),
   .captureReturn [] (.internalCall [] refundKey [.var "_ic_arg_0"])]
+/-- Wrapper body after its parameter-cleanup prologue: the main block, then the refund. -/
 def middle : Stmt := .block [mainBlock,refund]
 
 theorem bodyShape : bodyP.value = .block (Inv48.RequestPrologue.publicPrologueP.value ++ [middle]) := by rfl
 
+/-- Cut from the public wrapper body to the `_requestPrice` call inside its capture. -/
 def wrapperCut (n : Nat) (c : Context) (state : State) (p a b : Nat)
     (hp : p < 2^256) (ha : a < 2^256) (hb : b < 2^256) :
     Cut (n+9) Inv48.Source.model.core.table c

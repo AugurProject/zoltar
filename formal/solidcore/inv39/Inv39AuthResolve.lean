@@ -3,9 +3,13 @@ import Inv39AllowanceRead
 import Inv39RawAuth
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39.Auth
+/-- Expression for member `i` of the struct referenced by `authorizationStorage`. -/
 def fieldExpr (i : Nat) := (Source.Expr.var target).index (.word i)
+/-- Expression for entry `owner` of mapping member `i` of the authorization storage struct. -/
 def mapExpr (i : Nat) (owner : String) := (fieldExpr i).index (.var owner)
+/-- Expression `authorizationStorage.authorizationStates[owner][nonce]`. -/
 def flagExpr (owner : String) := (mapExpr 1 owner).index (.var "nonce")
+/-- Assignment target `authorizationStorage.authorizationStates[owner][nonce]`. -/
 def flagPlace (owner : String) := ((Source.LValue.var target).index (.word 1)).index (.var owner) |>.index (.var "nonce")
 private theorem okBind {α β : Type} (v : α) (f : α → SolI β) : (pure v >>= f)=f v := rfl
 theorem ptrBase (r : Runtime) (pointer : r.lookupLocal? target=some ptr) : r.lookupStorageBase? target=some root := by

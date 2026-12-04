@@ -4,7 +4,6 @@ namespace Inv48.FundingMathTail
 open Inv48.QuoteMemory Inv48.CloneGetters Inv48.WholeQuote
 set_option maxRecDepth 65536
 set_option maxHeartbeats 7000000
-set_option linter.unusedSimpArgs false
 
 /-- The two enclosing quote scopes are discharged structurally. The pointer
 must belong to the surviving funding-entry frame, as it does after localization. -/

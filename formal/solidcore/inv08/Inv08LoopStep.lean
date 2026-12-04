@@ -3,12 +3,19 @@ import Inv32RatioStep
 
 open SolidCore.Solidity.Source Inv32Actions Inv32Division
 namespace Inv08.Expiry
+/-- Runtime in the `_expired` frame binding `timestamp` and the return variable. -/
 def entry (r : Runtime) (time : Nat) := r.withFrame [("timestamp",.word time),("_ret0",.word 0)]
+/-- Runtime after entering the two `_expired` body scopes. -/
 def start (r : Runtime) (time : Nat) := (entry r time).pushScope.pushScope
+/-- Runtime after declaring `high`. -/
 def withHigh (r : Runtime) (time high : Nat) := (start r time).declareLocal "high" (.word high)
+/-- Runtime holding the search interval `[lo, hi]`. -/
 def range (r : Runtime) (time lo hi : Nat) := (withHigh r time hi).declareLocal "low" (.word lo)
+/-- Runtime after declaring the midpoint in the loop-body scope. -/
 def withMid (r : Runtime) (time lo hi mid : Nat) := (range r time lo hi).pushScope.declareLocal "middle" (.word mid)
+/-- Runtime after reading the midpoint's end into a new scope. -/
 def withEnd (r : Runtime) (time lo hi mid expiry : Nat) := (withMid r time lo hi mid).pushScope.declareLocal "#read774" (.word expiry)
+/-- Resolve the current search interval, midpoint and expiry read in one binary-search step. -/
 macro "write_expiry" : tactic => `(tactic|
   simp [withEnd,withMid,range,withHigh,start,entry,Runtime.assignLocal?,Runtime.lookupLocal?,
     Runtime.declareLocal,Runtime.pushScope,Runtime.withFrame,LocalEnv.declare,LocalEnv.assign?,LocalEnv.lookup?,

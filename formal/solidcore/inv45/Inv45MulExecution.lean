@@ -28,6 +28,7 @@ theorem narrowPath (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (x 
     refine (Inv32FloorStart.seqStep _ _ _ _ _ _ _ product).trans ?_
     exact Inv32FloorFastPath.stop _ _ _ _ _ _ _ _ done
   exact Inv32FloorFastPath.blockReturned _ _ _ _ _ _ _ steps
+/-- Result of the `mulDiv` body prefix: return `x * y / d` when the product fits one word, otherwise continue with the odd part of `d` and `result` set to `x * y / d`. -/
 def bodyResult (r : Runtime) (x y d : Nat) : Result :=
   if x*y/R=0 then .returned (arguments r x y d 0) [.word (x*y/d)]
   else .normal (arguments r x y (reducedDen d) (x*y/d))

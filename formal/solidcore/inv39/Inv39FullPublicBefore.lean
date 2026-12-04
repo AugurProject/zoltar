@@ -5,18 +5,24 @@ namespace Inv39.FullPublic
 /-- Calls before the first successful initialization. Failed initialization is a
 reverted call; successful initialization is the separately recorded boundary. -/
 inductive BeforeStep (A : Nat → Prop) (s : State) (b : Balances) : Change → State → Balances → Prop where
+  /-- A returned state-changing call with its accounting certificate. -/
   | mutation {ch post fin} : MarkerCompleted A s b ch post fin → BeforeStep A s b ch post fin
+  /-- A returned call to a public view function. -/
   | view (name : String) (viewName : name ∈ Coverage.views) (c : Context)
       (args : List Source.Value) (post : State) (out : List Source.Value)
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name name) c s args=some (.returned post out)) :
       BeforeStep A s b .unchanged post b
+  /-- A reverted call to any public function. -/
   | reverted (name : String) (public_ : name ∈ Coverage.publicNames) (c : Context)
       (args : List Source.Value) (post : State) (err : RevertData)
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name name) c s args=some (.reverted post err)) :
       BeforeStep A s b .unchanged post b
 
+/-- A sequence of calls before the first successful initialization. -/
 inductive BeforeHistory (A : Nat → Prop) : State → Balances → State → Balances → Prop where
+  /-- The empty sequence. -/
   | nil (s b) : BeforeHistory A s b s b
+  /-- A call followed by a sequence from its resulting state. -/
   | cons {s t post b mid fin ch} : BeforeStep A s b ch t mid →
       BeforeHistory A t mid post fin → BeforeHistory A s b post fin
 

@@ -4,23 +4,33 @@ import Inv48GuardArgsFrameReadOnly
 open SolidCore.Solidity.Source EvmCompiler.Simulation
 namespace Inv48.PreLoopJoin
 open Inv48.EscrowJoin Inv48.ReportingGuardFrame
-set_option linter.unusedTactic false
-set_option linter.unreachableTactic false
-set_option linter.unnecessarySeqFocus false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
+/-- Expressions whose evaluation only reads state: evaluating one never changes the runtime. -/
 inductive Read : Expr → Prop
+  /-- The block timestamp. -/
   | timestamp : Read (.env .blockTimestamp)
+  /-- An immutable read. -/
   | immutable (name) : Read (.immutable name)
+  /-- Boolean conjunction of two reads. -/
   | and {a b} : Read a → Read b → Read (.binary .boolAnd a b)
+  /-- A word literal. -/
   | word (v) : Read (.word v)
+  /-- A variable read. -/
   | var (name) : Read (.var name)
+  /-- A cast of a read. -/
   | cast {e} (kind bits) : Read e → Read (.castOp kind bits e)
+  /-- A binary operation other than the short-circuiting `&&` and `||`. -/
   | binary {a b} (op) (na : op ≠ .boolAnd) (no : op ≠ .boolOr) : Read a → Read b → Read (.binary op a b)
+  /-- An index into a variable by a read. -/
   | indexVar {b} (name) : Read b → Read (.index (.var name) b)
+  /-- A nested index into an indexed read. -/
   | indexIndex {a b d} : Read (.index a b) → Read d → Read (.index (.index a b) d)
+  /-- The length of a variable. -/
   | lengthVar (name) : Read (.length (.var name))
+  /-- The length of an indexed read. -/
   | lengthIndex {a b} : Read (.index a b) → Read (.length (.index a b))
+  /-- A conditional whose condition and branches are reads. -/
   | ternary {a b d} : Read a → Read b → Read d → Read (.ternary a b d)
 
 private theorem pureFrozen (r : Runtime) (v : α) : Frozen r (pure (v,r)) := ⟨.ok v,rfl⟩
@@ -50,13 +60,12 @@ theorem readFuel (n : Nat) (c : Context) :
           | exact pureFrozen r _
           | exact throwFrozen r _
           | assumption
-          | exact ev _ (by first | assumption | constructor <;> assumption) r
-          | apply frozenBind r _ _ (ev _ (by first | assumption | constructor <;> assumption) r); intro v; dsimp only
+          | exact ev _ (by first | assumption | constructor) r
+          | apply frozenBind r _ _ (ev _ (by first | assumption | constructor) r); intro v; dsimp only
           | apply frozenBind r _ _ (res _ (by first | assumption | constructor <;> assumption) r); intro v; dsimp only
-          | apply frozenBind r _ _ (res _ (by constructor <;> assumption) r); intro v; dsimp only
           | apply frozenBind r _ _ (ls _ (by repeat' first | assumption | constructor) r); intro v; dsimp only
           | apply frozenLift r _ _; intro v; dsimp only
-          | split <;> try subst_vars <;> try dsimp only
+          | split <;> try dsimp only
     · constructor
       · intro e h r
         cases h <;> rw [Expr.resolveLValueFuel]
@@ -65,11 +74,11 @@ theorem readFuel (n : Nat) (c : Context) :
             | solve | simp
             | exact pureFrozen r _
             | exact throwFrozen r _
-            | exact res _ (by first | assumption | constructor <;> assumption) r
-            | apply frozenBind r _ _ (ev _ (by first | assumption | constructor <;> assumption) r); intro v; dsimp only
-            | apply frozenBind r _ _ (res _ (by first | assumption | constructor <;> assumption) r); intro v; dsimp only
+            | exact res _ (by first | assumption | constructor) r
+            | apply frozenBind r _ _ (ev _ (by assumption) r); intro v; dsimp only
+            | apply frozenBind r _ _ (res _ (by first | assumption | constructor) r); intro v; dsimp only
             | apply frozenLift r _ _; intro v; dsimp only
-            | split <;> try subst_vars <;> try dsimp only
+            | split <;> try dsimp only
       · intro es h r
         cases es with
         | nil => exact pureFrozen r _

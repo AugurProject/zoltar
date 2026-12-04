@@ -6,16 +6,19 @@ namespace Inv08.ReleaseQuote
 private def storageP (field : String) : Pattern Source.Expr :=
   ⟨.storageRead .ref field [], fun | .storageRead .ref name [] => name==field | _ => false,
    by intro e h; dsimp only at h; split at h <;> simp_all⟩
+/-- Pattern of `(localName - cursor) / rewardDuration` with the generated cleanups. -/
 def pending (localName cursor : String) :=
   clean (clean (Expr_binary BinaryOp_div
     (clean (clean (Expr_binary BinaryOp_sub (wvar localName) (clean (storageP cursor)))))
     (clean (storageP "rewardDuration"))))
+/-- Expressions of the generated `_preview` return statement, when the body has that shape. -/
 def values : Option (List Source.Expr) := do
   let f ← model.core.table.lookup? "__internal__preview(uint48)#[SolidCore.Solidity.Ty.uint 48]"
   let .block steps := f.body | none
   let some (.block body) := steps.getLast? | none
   let some (.returnValues vs) := body.getLast? | none
   return vs
+/-- Expected `_preview` return patterns: the two payouts and `expiredId`. -/
 def expected := seq [pending "ethIntegralNumerator" "lastEthIntegralNumerator",
   pending "repIntegralNumerator" "lastRepIntegralNumerator",Expr_castOp CastKind_uintCleanup (lit 48) (varP "expiredId")]
 theorem checkedReturn : values = some expected.value := (Option_some expected).sound _ (by native_decide)

@@ -3,7 +3,6 @@ open SolidCore.Solidity.Source EvmCompiler.Simulation
 namespace Inv48.PreLoopJoin
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 
 theorem decodeFour (ty : Ty) (data : List Byte) (values : List Value)
     (decoded : ABI.decodeArgsWith? [(true,.uint256),(true,.uint256),(true,.uint256),(true,ty)] data = .ok values) :
@@ -23,20 +22,20 @@ theorem decodeFour (ty : Ty) (data : List Byte) (values : List Value)
       | ok v1 =>
         obtain ⟨p,rfl,hp⟩ := Inv48.SimpleWrapperArgs.decodeUint true data 0 v1 one
         cases two : ABI.decodeValueAt? true data 1 .uint256 with
-        | error err => simp only [ABI.decodeArgsAux?,one,uintHead,ABI.abiArgOpt,Bind.bind,Except.bind,Pure.pure,Except.pure,Nat.reduceAdd,Nat.zero_add,two] at decoded; contradiction
+        | error err => simp only [ABI.decodeArgsAux?,one,uintHead,ABI.abiArgOpt,Bind.bind,Except.bind,Nat.zero_add,two] at decoded; contradiction
         | ok v2 =>
           obtain ⟨a,rfl,ha⟩ := Inv48.SimpleWrapperArgs.decodeUint true data 1 v2 two
           cases three : ABI.decodeValueAt? true data 2 .uint256 with
-          | error err => simp only [ABI.decodeArgsAux?,one,uintHead,ABI.abiArgOpt,Bind.bind,Except.bind,Pure.pure,Except.pure,Nat.reduceAdd,Nat.zero_add,two,three] at decoded; contradiction
+          | error err => simp only [ABI.decodeArgsAux?,one,uintHead,ABI.abiArgOpt,Bind.bind,Except.bind,Nat.reduceAdd,Nat.zero_add,two,three] at decoded; contradiction
           | ok v3 =>
             obtain ⟨b,rfl,hb⟩ := Inv48.SimpleWrapperArgs.decodeUint true data 2 v3 three
             cases four : ABI.decodeValueAt? true data 3 ty with
-            | error err => simp only [ABI.decodeArgsAux?,one,uintHead,ABI.abiArgOpt,Bind.bind,Except.bind,Pure.pure,Except.pure,Nat.reduceAdd,Nat.zero_add,two,three,four] at decoded; contradiction
+            | error err => simp only [ABI.decodeArgsAux?,one,uintHead,ABI.abiArgOpt,Bind.bind,Except.bind,Nat.reduceAdd,Nat.zero_add,two,three,four] at decoded; contradiction
             | ok rawBatch =>
               cases head : ABI.Ty.abiHeadWords? ty with
-              | none => simp only [ABI.decodeArgsAux?,one,uintHead,head,ABI.abiArgOpt,Bind.bind,Except.bind,Pure.pure,Except.pure,Nat.reduceAdd,Nat.zero_add,two,three,four] at decoded; contradiction
+              | none => simp only [ABI.decodeArgsAux?,one,uintHead,head,ABI.abiArgOpt,Bind.bind,Except.bind,Nat.reduceAdd,Nat.zero_add,two,three,four] at decoded; contradiction
               | some size =>
-                simp only [ABI.decodeArgsAux?,one,uintHead,head,ABI.abiArgOpt,Bind.bind,Except.bind,Pure.pure,Except.pure,Nat.reduceAdd,Nat.zero_add,two,three,four,Except.ok.injEq] at decoded
+                simp only [ABI.decodeArgsAux?,one,uintHead,head,ABI.abiArgOpt,Bind.bind,Except.bind,Nat.reduceAdd,Nat.zero_add,two,three,four,Except.ok.injEq] at decoded
                 exact ⟨p,a,b,rawBatch,decoded.symm,hp,ha,hb⟩
 
 /-- Decode only the scalar prefix. The fourth decoder is lazy; its result is
@@ -88,7 +87,7 @@ theorem decodedWords (fn : FunctionDef)
     have pp : (AbiCleanup.uint 256).lazyParamValue (.word p) = some (.word p) := by simp [AbiCleanup.lazyParamValue,cp]
     have aa : (AbiCleanup.uint 256).lazyParamValue (.word a) = some (.word a) := by simp [AbiCleanup.lazyParamValue,ca]
     have bb : (AbiCleanup.uint 256).lazyParamValue (.word b) = some (.word b) := by simp [AbiCleanup.lazyParamValue,cb]
-    simp only [AbiCleanups.lazyParamValues,pp,aa,bb,Option.bind_some] at decoded
+    simp only [AbiCleanups.lazyParamValues,pp,aa,bb] at decoded
     cases clean : (batchCleanup fn).lazyParamValue raw with
     | none => simp [clean,ABI.abiArgOpt,Option.bind] at decoded
     | some rawBatch =>

@@ -22,8 +22,11 @@ theorem decode_append (a b : List Nat) :
   | nil => simp [decode]
   | cons x xs ih => simp [decode, ih, pow_add]; ring
 
+/-- Forwarder bytes before the implementation address, ending in `PUSH20`. -/
 def forwarderPrefix : List Nat := [0x36,0x3d,0x3d,0x37,0x3d,0x3d,0x3d,0x36,0x3d,0x73]
+/-- Forwarder bytes from `GAS DELEGATECALL` through the final `RETURN`. -/
 def suffix : List Nat := [0x5a,0xf4,0x3d,0x82,0x80,0x3e,0x90,0x3d,0x91,0x60,0x2b,0x57,0xfd,0x5b,0xf3]
+/-- Clone runtime code: forwarder with `implementation`, then the appended universe and token bytes. -/
 def runtimeCode (implementation universeBytes token : List Nat) :=
   forwarderPrefix ++ implementation ++ suffix ++ universeBytes ++ token
 

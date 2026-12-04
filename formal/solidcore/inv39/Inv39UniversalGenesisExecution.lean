@@ -4,7 +4,6 @@ open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39.UniversalGenesis
 set_option maxRecDepth 20000
 set_option maxHeartbeats 0
-set_option linter.unusedSimpArgs false
 /-- The entry balance is the interpreter's context rebasing at zero call value. -/
 def balance (c : Context) := Shared.addWord (Shared.Account.balanceAt c.accountBalances c.self) 0
 def deployed (c : Context) (owner : Nat) : State :=

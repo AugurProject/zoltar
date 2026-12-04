@@ -7,7 +7,6 @@ namespace Inv48.FinalObservedTransfer
 open Inv48.WrapperFundedReturn
 open Inv48.WholeQuote Inv48.QuoteMemory Inv48.ObservedMinimumHeap
 open Inv48.FundingMathTail Inv48.QuoteOperandReads
-set_option linter.unnecessarySimpa false
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 20000000
 
@@ -98,9 +97,10 @@ theorem atSharedInvocation {root : SolI Result} {trace : Interaction.Transcript}
     rw [← same0]; rfl
   have bountyRead : (oracleOut oracle).lookupLocal? "bountyAttoEth" = some (.word b) := by
     cases H : s.recovery.cut.minimumFinal.locals <;>
-      simpa [oracleOut,aggregateOut,Inv48.ExposureHeap.continued,Inv48.FundingMathTail.halted,Inv48.ObservedFundedCell.funded,
+      simp [oracleOut,aggregateOut,Inv48.ExposureHeap.continued,Inv48.FundingMathTail.halted,Inv48.ObservedFundedCell.funded,
         Inv48.QuoteMemory.put,Inv32OneArg.store,Runtime.lookupLocal?,Runtime.declareLocal,
-        LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,Inv03.Bodies.tmp,Inv32CeilFlags.h0,H] using bounty0
+        LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,Inv03.Bodies.tmp,Inv32CeilFlags.h0,H] at bounty0 ⊢
+    exact bounty0
   have tail' : Interaction.Executes (Stmt.evalList ((n+helperFuel)+65) Inv48.Source.model.core.table
       {q.context with checked := true} (Inv48.ObservedFundedCell.funded s.recovery.cut.minimumFinal (Inv48.RequestPrologue.base q.runtime).nextMemory a p) (actualStatements.drop 5)) st (.ok (.normal last)) := by
     simpa only [Nat.add_assoc,code] using tail

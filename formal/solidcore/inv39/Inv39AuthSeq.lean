@@ -1,6 +1,7 @@
 import Inv39AuthBind
 open SolidCore.Solidity.Source
 namespace Inv39.Auth
+/-- Postcondition on a statement result: normal results satisfy `P`, reverts are allowed and other outcomes are excluded. -/
 def normal (P : Runtime→Prop) : Result→Prop | .normal r=>P r | .reverted _ _=>True | _=>False
 theorem pass {P Q : Runtime→Prop} {k : Stmt} {ks : List Stmt} {n t c r}
     (h : Fold.Ensures (Stmt.eval n t c r k) (normal P)) (next : ∀ mid,P mid→Fold.Ensures (Stmt.evalList n t c mid ks) (normal Q)) :

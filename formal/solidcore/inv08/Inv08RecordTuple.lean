@@ -2,6 +2,7 @@ import Inv08ExpiryStorage
 open SolidCore.Solidity.Source
 namespace Inv08.ExpiryStorage
 
+/-- Value of the `Expiry` at `slot` as a five-member tuple. -/
 def tuple (s : State) (slot : Nat) := Value.tuple [
   .word (memberWord s slot 0),.word (memberWord s slot 1),.word (memberWord s slot 2),
   .word (memberWord s slot 3),.word (memberWord s slot 4)]

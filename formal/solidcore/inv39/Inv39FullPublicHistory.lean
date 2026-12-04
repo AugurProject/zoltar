@@ -6,22 +6,29 @@ namespace Inv39.FullPublic
 carry the actual interpreter result, including attempted repeat initialization.
 A returned repeat initializer is admitted syntactically and eliminated by proof. -/
 inductive Step (A : Nat → Prop) (s : State) (b : Balances) : Change → State → Balances → Prop where
+  /-- A returned state-changing call with its accounting certificate. -/
   | mutation {ch post fin} : MarkerCompleted A s b ch post fin → Step A s b ch post fin
+  /-- A returned call to a public view function. -/
   | view (name : String) (viewName : name ∈ Coverage.views) (c : Context)
       (args : List Source.Value) (post : State) (out : List Source.Value)
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name name) c s args=some (.returned post out)) :
       Step A s b .unchanged post b
+  /-- A reverted call to any public function. -/
   | reverted (name : String) (public_ : name ∈ Coverage.publicNames) (c : Context)
       (args : List Source.Value) (post : State) (err : RevertData)
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name name) c s args=some (.reverted post err)) :
       Step A s b .unchanged post b
+  /-- A returned call to `initialize` after initialization. -/
   | repeatInitialization (caller self uid cap rep : Nat) (post : State) (out : List Source.Value)
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "initialize")
         (Child.callContext caller self) s [.word uid,.word cap,.word rep]=some (.returned post out)) :
       Step A s b .unchanged post b
 
+/-- A sequence of public calls after initialization with its abstract supply changes. -/
 inductive History (A : Nat → Prop) : State → Balances → List Change → State → Balances → Prop where
+  /-- The empty history. -/
   | nil (s b) : History A s b [] s b
+  /-- A step followed by a history from its resulting state. -/
   | cons {s t post b mid fin ch tail} : Step A s b ch t mid →
       History A t mid tail post fin → History A s b (ch::tail) post fin
 

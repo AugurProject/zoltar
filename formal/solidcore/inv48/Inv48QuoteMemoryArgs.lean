@@ -4,8 +4,11 @@ namespace Inv48.QuoteMemory
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
+/-- First rounded-call argument: the cleaned collateral word `quote[0]`. -/
 def collateralArg : Expr := .castOp .uintCleanup 256 (.index (.var "quote") (.word 0))
+/-- Second rounded-call argument: the cleaned `proposedRepPerEthPrice` local. -/
 def priceArg : Expr := .castOp .uintCleanup 256 (.var "proposedRepPerEthPrice")
+/-- Third rounded-call argument: the compiler's constant ternary for the `1e18` price precision. -/
 def precisionArg : Expr := .ternary (.word 1) (.word (10^18)) (.word (10^18))
 
 /-- Argument preparation for the actual rounded call, derived from the current

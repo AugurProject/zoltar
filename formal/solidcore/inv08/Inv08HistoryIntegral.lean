@@ -5,7 +5,9 @@ namespace Inv08.FundingHistory
 
 /-- The zero sentinel and each funded prefix are stored at the corresponding Solidity mapping key. -/
 structure Records (s : State) (d : Nat) (fs : List Funding) : Prop where
+  /-- `lastExpiryId` equals the number of entries. -/
   count : stored s .latest = fs.length
+  /-- Each key `i` up to the count holds the cumulative record of the first `i` entries. -/
   entries : ∀ i, i≤fs.length → ExpiryStorage.tuple s (mappingStorageSlot 7 i) = .tuple (record d (fs.take i)).words
 
 theorem recordFields (H : Records s d fs) (i : Nat) (le : i≤fs.length) (eth : Bool) :

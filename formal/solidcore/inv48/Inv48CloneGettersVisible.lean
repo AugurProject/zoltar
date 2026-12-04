@@ -4,8 +4,9 @@ namespace Inv48.CloneGetters
 open Inv48.SymbolicClone Inv48.CloneRead
 set_option maxRecDepth 65536
 set_option maxHeartbeats 3000000
-set_option linter.unusedSimpArgs false
 
+/-- Caller state after a getter result is written: the memory effect `post base code` with the
+word `v` declared as local `target` in the innermost scope. -/
 def visible (base : Runtime) (code : List Nat) (target : String) (v : Nat) :=
   (post base code).declareLocal target (.word v)
 
@@ -14,7 +15,7 @@ theorem assign_declared (base : Runtime) (code : List Nat) (target : String) (v 
       pure (.normal (visible base code target v)) := by
   cases h : base.locals <;>
     simp [internalCallAssign,Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,
-      Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.lookupMemoryRef?,LocalEnv.lookup?,Frame.lookup?,
+      Runtime.assignLocal?,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,
       LocalEnv.assign?,Frame.assign?,Value.coerceLike?,visible,Runtime.declareLocal,LocalEnv.declare,
       post,Runtime.allocMemory,h]
 
@@ -81,9 +82,9 @@ theorem reputation_frame (n : Nat) (c : Context) (base : Runtime)
       (tStart (post base (runtimeCode implementation universeBytes token))) [.word (decode token)] =
       .ok [.word (decode token)] := by
   refine ⟨?_,reputation_body n _ {c with checked := true} base library_lookup implementation universeBytes token hi hu ht cu ct selfWord boundary,?_⟩
-  · simp [internalCallEnter?,InternalFunction.initialFrame?,reputationFn,reputationFnPattern,fnPattern,Inv32Shapes.seq,Inv32Shapes.List_cons,Inv32Shapes.List_nil,binding,addrPattern,Inv32Shapes.Ty_uint256,
+  · simp [internalCallEnter?,InternalFunction.initialFrame?,reputationFn,reputationFnPattern,fnPattern,Inv32Shapes.seq,Inv32Shapes.List_cons,Inv32Shapes.List_nil,binding,addrPattern,
       InternalFunction.returnDefaultBindings,BindingDecl.bindArgsRef?,BindingDecl.defaultBinding,Ty.defaultValue,tStart]
-  · simp [reputationFn,reputationFnPattern,fnPattern,Inv32Shapes.seq,Inv32Shapes.List_cons,Inv32Shapes.List_nil,binding,addrPattern,Inv32Shapes.Ty_uint256,coerceReturnBindingsRef,
+  · simp [reputationFn,reputationFnPattern,fnPattern,Inv32Shapes.seq,Inv32Shapes.List_cons,Inv32Shapes.List_nil,binding,addrPattern,coerceReturnBindingsRef,
       coerceReturnBindingsRef.coerce,Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,
       tStart,post,Runtime.allocMemory,Ty.coerceValue?,Bind.bind,Except.bind]
 

@@ -2,6 +2,7 @@ import Inv27Prices
 open SolidCore.Solidity.Source Inv32Division Inv32FloorHoist Inv03.Bodies
 namespace Inv27
 
+/-- Specified result of `conservativePrice` (`cons`) or `liquidationPrice`, including its revert reasons. -/
 def quote (cons : Bool) (p e : Nat) : Answer :=
   if D≤e then .error "Invalid oracle uncertainty"
   else if cons then
@@ -34,9 +35,13 @@ theorem outputFits (cons : Bool) (p e v : Nat) (hp : p<R) (h : quote cons p e = 
     exact lt_of_le_of_lt ((fits_iff p e (by omega)).mpr (by omega)) (by decide)
   · cases h; exact lt_of_le_of_lt (lowerLe _ _) hp
 
+/-- Public harness function name for the selected oracle price helper. -/
 def apiName (cons : Bool) := if cons then "conservativePrice" else "liquidationPrice"
+/-- Local variable that receives the library helper return value in the harness. -/
 def slot (cons : Bool) := "_ret___library_OraclePriceMath_" ++ apiName cons ++ "_0"
+/-- Callee runtime for the library helper: the caller runtime with a fresh parameter frame. -/
 def cs (r : Runtime) (p e : Nat) := ({r with locals:=[]}).withFrame (frame p e)
+/-- Result of the harness internal call, assigning the quote on success or reverting with its reason. -/
 def called (r : Runtime) (cons : Bool) (p e : Nat) : SolI Result :=
   match quote cons p e with
   | .value v => internalCallAssign r [slot cons] [.word v]

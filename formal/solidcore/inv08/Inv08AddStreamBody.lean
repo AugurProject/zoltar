@@ -3,9 +3,12 @@ import Inv08AddStreamExpiry
 open SolidCore.Solidity.Source Inv32Division Inv03.Bodies
 namespace Inv08.AddStream
 open ExpiryStorage FundingHistory
+/-- Call frame of `_addStream` with the funded amounts. -/
 def frame (f : Funding) : Frame := [("ethAmount",.word f.eth),("repAmount",.word f.rep)]
+/-- Runtime after the `_addStream` body: the `_addStream` frame with the `previous` record allocated and the post-funding state. -/
 def finalRuntime (r : Runtime) (f : Funding) (p : Record) : Runtime :=
   {allocated (r.withFrame (frame f)) p with state:=post r.state f p}
+/-- Simplify assignments to the funding arguments in the new fee stream's call frame. -/
 macro "funding_assign" : tactic => `(tactic|
   simp [Runtime.assignLocal?,Runtime.withFrame,Runtime.pushScope,LocalEnv.assign?,Frame.assign?,frame,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,Value.coerceLike?])
 theorem paramEval (n : Nat) (c : Context) (r : Runtime) (name : String) (v : Nat)

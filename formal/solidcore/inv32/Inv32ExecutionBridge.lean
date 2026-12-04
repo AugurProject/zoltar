@@ -7,8 +7,12 @@ import Std.Tactic.BVDecide
 
 namespace Inv32Newton
 set_option maxRecDepth 32768
+/-- 256-bit words, on which `mulDiv` computes its modular inverse. -/
 abbrev W := BitVec 256
+/-- Initial approximation `(3 * d) ^^^ 2` of the inverse of an odd `d`, correct to four bits. -/
 def seed (d : W) : W := (3 * d) ^^^ 2
+/-- Newton–Raphson iterates `i * (2 - d * i)` for the inverse of `d`, each doubling the correct low
+    bits. -/
 def iterate (d : W) : Nat → W
   | 0 => seed d
   | n+1 => let i := iterate d n; i * (2 - d*i)
@@ -59,6 +63,8 @@ private def fromSeed : List Stmt → Option Nat
     | _ => none
   | _ :: rest => fromSeed rest
 
+/-- Number of Newton updates in the source of the three-argument `mulDiv`, recognized syntactically.
+    -/
 def importedUpdates : Option Nat := do
   let [f] := Inv32Generated.importedContractDecl2.items.filterMap (fun
     | .function f => if f.name == some "mulDiv" && f.params.length == 3 then some f else none
@@ -141,6 +147,7 @@ end Inv32Newton
 namespace Inv32Execution
 
 open SolidCore.Solidity
+/-- 256-bit words, used to relate the source operations to bit-vector arithmetic. -/
 abbrev W := BitVec 256
 private theorem toEvm (a : W) : Shared.toEvmWord a.toNat = ⟨a.toFin⟩ := by
   apply congrArg EvmYul.UInt256.mk
@@ -171,6 +178,7 @@ theorem xorWord (a b : W) : Source.BinaryOp.applyWord false .bitXor a.toNat b.to
   change Except.ok ((a.toNat ^^^ b.toNat) % 2^256) = _
   rw [Nat.mod_eq_of_lt (Nat.xor_lt_two_pow a.isLt b.isLt)]
   simp
+/-- One Newton update `i * (2 - d * i)` evaluated with wrapping source word operations. -/
 def newtonStep (d i : Nat) : Except Source.RevertData Nat := do
   let prod ← Source.BinaryOp.applyWord false .mul d i
   let diff ← Source.BinaryOp.applyWord false .sub 2 prod
@@ -186,6 +194,7 @@ theorem newtonStep_correct (d i : W) :
   rw [sub]
   exact mul _ _
 
+/-- The seed followed by `n` Newton updates, evaluated with wrapping source word operations. -/
 def inverseOps (d : Nat) : Nat → Except Source.RevertData Nat
   | 0 => do
     let triple ← Source.BinaryOp.applyWord false .mul 3 d

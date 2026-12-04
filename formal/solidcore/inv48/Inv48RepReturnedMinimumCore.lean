@@ -6,11 +6,13 @@ open Inv48.MinimumCollateralTrace Inv48.RequestDispatch Inv48.WrapperTraversal I
 open Inv48.CollateralMinimum Inv48.CloneRead Inv48.CloneGetters
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
+/-- Local holding the universe view for the oracle read. -/
 abbrev view := "#view47475"
+/-- Statements of the innermost block of the REP helper body. -/
 def sourceList : List Source.Stmt := match Inv48.Minima.repBody with
   | .block [_,.block [.block xs]] => xs
   | _ => []
+/-- Runtime before the oracle read, with the view and a fresh temporary declared. -/
 def oracleStage (r : Runtime) (code : List Nat) (u : Nat) :=
   ((Inv48.CollateralMinimum.universeStage r code u).declareLocal view (.word u)).declareLocal tmp (.word 0)
 theorem bodyList (fuel : Nat) (c : Context) (r : Runtime)
@@ -57,7 +59,7 @@ theorem prefixPure (n : Nat) (c : Context) (r : Runtime)
       have smallNum := small
       norm_num at smallNum
       simp [uintCleanup?,uintCast?,Value.forceAbiLazy,Value.asStorageWord?,SolidCore.Solidity.Shared.norm,
-        Nat.mod_eq_of_lt (show u<SolidCore.Solidity.Shared.wordModulus from fit),Nat.mod_eq_of_lt small,small,smallNum,Nat.mod_eq_of_lt smallNum,Bind.bind,Except.bind]
+        Nat.mod_eq_of_lt (show u<SolidCore.Solidity.Shared.wordModulus from fit),smallNum,Nat.mod_eq_of_lt smallNum,Bind.bind,Except.bind]
     unfold Expr.eval
     rw [Expr.evalFuel]
     change (do let p ← Expr.evalFuel (0+1) c a (.var tmp); let v ← liftM (uintCleanup? c.checked 248 p.1); pure (v,p.2) : SolI (Value × Runtime)) = _

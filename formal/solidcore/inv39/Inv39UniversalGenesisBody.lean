@@ -3,7 +3,7 @@ open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39.UniversalGenesis.Symbolic
 set_option maxRecDepth 20000
 set_option maxHeartbeats 0
-set_option linter.unusedSimpArgs false
+/-- The REP constructor body, including the inherited ERC20 metadata assignments. -/
 def body : Source.Stmt := (Stmt.block
   [Stmt.skip,
    Stmt.skip,
@@ -66,12 +66,14 @@ def body : Source.Stmt := (Stmt.block
       Stmt.assign
         (LValue.immutable "zoltar")
         (Expr.var "_zoltar")]])
+/-- Field layout and execution flags used while the REP constructor is running. -/
 def context (c : Context) := { c with
   storageFields := [Init.field .name,Init.field .symbol]
   immutableFields := [⟨"zoltar",.address⟩]
   checked := true
   construction := true
   memoryAllocationLimit? := none }
+/-- Fresh storage with the supplied native balance and ERC20 name and symbol installed. -/
 def freshMetadata (balance : Nat) : State :=
   ({State.empty with selfBalance:=balance}.storeStorageBytesAt 3
     [82,101,112,117,116,97,116,105,111,110]).storeStorageBytesAt 4 [82,69,80]
@@ -89,18 +91,26 @@ theorem run (t : FunctionTable) (c : Context) (owner balance : Nat) (nonzero : S
   have normZero : Shared.norm 0=0 := rfl
   have normOne : Shared.norm 1=1 := rfl
   have wordZero : normWord 0=0 := rfl
-  simp [body,Stmt.eval,Stmt.evalList,Expr.eval,Expr.evalFuel,
+  -- Unfold only the statement constructors used in this body.
+  have evalStmt := fun r n => congrFun (Stmt.eval.eq_2 t c r n)
+  simp [body, (fun r n => evalStmt r n .skip),
+    (fun r n ss => evalStmt r n (.block ss)),
+    (fun r n ty k init => evalStmt r n (.memoryVarDecl ty k init)),
+    (fun r n lhs rhs => evalStmt r n (.assign lhs rhs)),
+    (fun r n test reason => evalStmt r n (.requireStmt test reason)),
+    Stmt.evalList,Expr.eval,Expr.evalFuel,
     Inv08.Authority.bindPure,Inv08.Authority.liftPure,caughtPure,Result.mapRuntime,
     Runtime.declareMemoryLocal,Ty.coerceValue?,Ty.defaultValue,Runtime.memoryStoredValue,
     Runtime.allocMemory,Runtime.declareLocal,Runtime.pushScope,Runtime.popScope,
     LocalEnv.declare,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,
     Runtime.loadMemory?,MemoryMap.lookup?,MemoryMap.insertLoop,
     Runtime.derefMemoryValue,Value.memoryAllocationBytes,
-    LValue.wantsMemoryRefRhs,Runtime.lookupMemoryRef?,Expr.evalMemoryRefPreserving,
+    LValue.wantsMemoryRefRhs,Runtime.lookupMemoryRef?,
+    (fun rt bs => Expr.evalMemoryRefPreserving.eq_1 c rt (.byteArray bs)),
     Expr.memoryRefOrValue,LValue.resolveWithRuntime,LValue.toExpr,Expr.resolveLValue,
     Expr.resolveLValueFuel,Runtime.lookupStorageBase?,ResolvedLValue.write,
     Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.storeMemory?,
-    Frame.assign?,LocalEnv.assign?,Runtime.assignStorageRefValue?,Value.coerceLike?,
+    Frame.assign?,LocalEnv.assign?,
     Expr.memoryRefOrValueFuel,Expr.orderFuel,normByte,Value.isMemoryObject,
     Runtime.storeStorageFieldWithDeepClear,Runtime.storeStorageField,
     Runtime.storageMaterializedValue,Runtime.derefMemoryValueDeep,
@@ -108,7 +118,7 @@ theorem run (t : FunctionTable) (c : Context) (owner balance : Nat) (nonzero : S
     nameField,symbolField,immutableField,construction,Init.field,Init.name,Init.slot,
     Init.kind,Init.scalar,Inv08.Authority.liftPure,
     Std.HashMap.getElem_insert,Std.HashMap.getElem?_insert,
-    Std.HashMap.getElem?_empty,exceptPure,exceptMap,
+    exceptPure,
     BinaryOp.apply,Value.forceAbiLazy,BinaryOp.preservesFixedBytesWidth,
     Value.expectWord,wordTruthy,boolWord,wordEq,nonzero,normZero,normOne,wordZero,Shared.Account.byte]
   exact ⟨_,rfl,rfl⟩

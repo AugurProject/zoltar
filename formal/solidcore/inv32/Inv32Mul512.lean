@@ -19,6 +19,7 @@ private theorem impossibleBranch (env : Env) :
   exact closed
 
 set_option maxRecDepth 10000
+/-- Evaluate word reads and writes in the argument frame of the 512-bit multiplication. -/
 macro "write_frame" : tactic => `(tactic|
   simp [Runtime.assignLocal?, Runtime.lookupLocal?, Runtime.withFrame, Runtime.pushScope,
     Frame.lookup?, Frame.assign?, LocalEnv.lookup?, LocalEnv.assign?, frame, Value.coerceLike?])

@@ -5,8 +5,11 @@ namespace Inv32Bodies.Ceil
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
 
+/-- Function-table key of the internal function `Math.mulDiv` with a rounding mode. -/
 def key := "__internal___library_Math_mulDiv_overload_1(uint256,uint256,uint256,uint8)#[SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.enum { segments := [\"Math\", \"Rounding\"] } 3]"
 
+/-- Pattern for the lowered body of `Math.mulDiv` with a rounding mode, checked against the function
+    table. -/
 def shape : Pattern Stmt :=
 
   Stmt_block
@@ -147,6 +150,7 @@ def shape : Pattern Stmt :=
                    (lit 256)
                    (Expr_var (lit "_sol_hoist_3")))))])])])
 
+/-- Lowered body of `Math.mulDiv` with a rounding mode. -/
 def body := shape.value
 
 theorem checkedBody :

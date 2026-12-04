@@ -6,6 +6,7 @@ namespace Inv48.SiteEntryBridge
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
 
+/-- Runtime after the quote prefix opens a scope, hoists the three arguments, reserves a zeroed quote tuple at the next free memory cell and binds the `_quoteReportFunding` result local to it. -/
 def prepared (r : Runtime) (p a bounty : Nat) : Runtime :=
   (Inv48.RequestPrologue.reserve (Inv48.RequestPrologue.temps r p a bounty)).declareLocal
     Inv48.QuoteTransport.ret (.memoryRef r.nextMemory)

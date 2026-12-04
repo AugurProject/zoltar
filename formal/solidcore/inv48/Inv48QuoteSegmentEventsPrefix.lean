@@ -33,8 +33,10 @@ theorem captureTree (n : Nat) (c : Context) (r s : Runtime)
   rw [call]
   rfl
 
+/-- Runtime inside a hoist block after declaring its call target. -/
 def hoistInside (r : Runtime) (target : String) (v : Nat) :=
   r.pushScope.declareLocal target (.word v)
+/-- Runtime after a hoist copies `v` into the shared temporary. -/
 def hoistAfter (r : Runtime) (v : Nat) := Inv32OneArg.store r tmp v
 
 theorem hoistRun (n : Nat) (c : Context) (r s next : Runtime)

@@ -39,6 +39,14 @@ theorem evaluatesAt (table : FunctionTable) (linked : Inv32Internal.ProductLinke
     Runtime.withFrame,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,Runtime.derefMemoryValueDeep,
     Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
 
-abbrev evaluates := evaluatesAt Inv32Dispatch.model.core.table Inv32Internal.signature
+/-- `evaluatesAt` for the deployed function table. -/
+theorem evaluates (fuel : Nat) (c : Context) (r : Runtime) (x y : String)
+    (targets : List String) (a b : Nat) (ha : a < R) (hb : b < R)
+    (ax : r.lookupLocal? x = some (.word a)) (by' : r.lookupLocal? y = some (.word b))
+    (enough : 6 ≤ fuel) :
+    Stmt.eval (fuel+1) Inv32Dispatch.model.core.table c r
+      (.internalCall targets Inv32Bodies.Mul512.key [.var x,.var y]) =
+      internalCallAssign r targets [.word (a*b/R),.word (a*b%R)] :=
+  evaluatesAt Inv32Dispatch.model.core.table Inv32Internal.signature fuel c r x y targets a b ha hb ax by' enough
 
 end Inv32ProductCall

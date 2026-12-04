@@ -4,7 +4,6 @@ namespace Inv48.QuoteMinimumEvents
 open Inv48.MinimumSuccessWords Inv48.CollateralMinimum Inv48.CloneRead Inv48.CloneGetters Inv48.RepReturnedMinimum
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 theorem repReadEvents (s : Joined trace out) (d : Deployment s.context s.caller)
     (env : CanonicalOracle s.context s.start d.root (bytes d) s.during) :
     ∃ response x, s.during = [{query := (.external (snapshotWorld s.context s.start.state)

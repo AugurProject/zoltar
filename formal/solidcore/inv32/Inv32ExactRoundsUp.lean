@@ -5,8 +5,10 @@ namespace Inv32Bodies.RoundsUp
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
 
+/-- Function-table key of the internal function `Math.unsignedRoundsUp`. -/
 def key := "__internal___library_Math_unsignedRoundsUp(uint8)#[SolidCore.Solidity.Ty.enum { segments := [\"Math\", \"Rounding\"] } 3]"
 
+/-- Pattern for the lowered body of `Math.unsignedRoundsUp`, checked against the function table. -/
 def shape : Pattern Stmt :=
 
   Stmt_block
@@ -37,6 +39,7 @@ def shape : Pattern Stmt :=
                (lit 8)
                (Expr_word (lit 1)))])])])
 
+/-- Lowered body of `Math.unsignedRoundsUp`. -/
 def body := shape.value
 
 theorem checkedBody :

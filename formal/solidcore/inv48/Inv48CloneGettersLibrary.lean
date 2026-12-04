@@ -4,9 +4,10 @@ namespace Inv48.CloneGetters
 open Inv48.SymbolicClone Inv48.CloneRead
 set_option maxRecDepth 65536
 set_option maxHeartbeats 3000000
-set_option linter.unusedSimpArgs false
 private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k = k a := rfl
 
+/-- Caller-visible effect of the library body: `base` after allocating the copied clone code
+as one memory `bytes` value; locals, storage and the rest of the runtime are unchanged. -/
 def post (base : Runtime) (code : List Nat) : Runtime := (base.allocMemory (.bytes code)).1
 
 theorem library_body (n : Nat) (table : FunctionTable) (c : Context) (base : Runtime)

@@ -3,8 +3,11 @@ import Inv03Expressions
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv08.ReleaseWrites
 namespace Inv08
 
+/-- Local holding the asset's amount: `ethAmount` or `repAmount`. -/
 def amountLocal (eth : Bool) := if eth then "ethAmount" else "repAmount"
+/-- Storage field of the asset's integral cursor. -/
 def cursorField (eth : Bool) : Field := if eth then .ethCursor else .repCursor
+/-- Storage field of the asset's outstanding balance. -/
 def outstandingField (eth : Bool) : Field := if eth then .ethOut else .repOut
 
 theorem localReads (c : Context) (r : Runtime) (name : String) (a : Nat)

@@ -1,6 +1,8 @@
 import Inv32PanicChoice
 open SolidCore.Solidity.Source Inv32Division Inv32PanicChoice Inv32FloorFastPath Inv32FloorStart
 namespace Inv32TernaryCall
+/-- Lowered body of `Math.ternary`: clean the two word parameters, then compute and return the
+    selected value in an `unchecked` block. -/
 def body : Stmt := .block [.skip,cleanParam "a",cleanParam "b",.skip,
   .block [.unchecked (.block [.varDecl .uint256 outName none,stage,.returnValues [answer.core]])]]
 theorem atBody : Inv32Bodies.Ternary.body = body := by rfl
@@ -54,6 +56,18 @@ theorem callAt (table : FunctionTable) (links : Inv32Rejection.Links table) (n :
   simp [internalCallFinish,rs,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Inv32Library.decl,empty,
     Runtime.withFrame,Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
 
-abbrev execute := executeAt Inv32Dispatch.model.core.table Inv32Rejection.trading
-abbrev call := callAt Inv32Dispatch.model.core.table Inv32Rejection.trading
+/-- `executeAt` for the deployed function table. -/
+theorem execute (n : Nat) (c : Context) (r : Runtime) (b : Bool) :
+    let src := r.withFrame (frame b)
+    Stmt.eval (n+13) Inv32Dispatch.model.core.table c src Inv32Bodies.Ternary.body =
+      pure (.returned src [.word (value b)]) :=
+  executeAt Inv32Dispatch.model.core.table Inv32Rejection.trading n c r b
+/-- `callAt` for the deployed function table. -/
+theorem call (n : Nat) (c : Context) (r : Runtime) (x y z : String) (targets : List String) (b : Bool)
+    (X : r.lookupLocal? x = some (.word (boolWord b))) (Y : r.lookupLocal? y = some (.word 18))
+    (Z : r.lookupLocal? z = some (.word 17)) :
+    Stmt.eval (n+14) Inv32Dispatch.model.core.table c r
+      (.internalCall targets Inv32Bodies.Ternary.key [.var x,.var y,.var z]) =
+    internalCallAssign r targets [.word (value b)] :=
+  callAt Inv32Dispatch.model.core.table Inv32Rejection.trading n c r x y z targets b X Y Z
 end Inv32TernaryCall

@@ -2,6 +2,7 @@ import Inv08Integral
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.MemoryMember
 
+/-- Expression `e` evaluates to word `v` without changing the runtime, given enough fuel. -/
 def Reads (c : Context) (r : Runtime) (e : Expr) (v : Nat) :=
   ∀ fuel, e.orderFuel+1 ≤ fuel → Expr.evalFuel fuel c r e = pure (.word v,r)
 private theorem bindOk {α β : Type} (v : α) (f : α → SolI β) : (pure v >>= f) = f v := rfl

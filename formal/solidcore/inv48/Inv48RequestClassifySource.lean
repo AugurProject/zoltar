@@ -4,10 +4,14 @@ namespace Inv48.RequestClassify
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- A route to a chosen statement, parameterized by the execution fuel available at that statement. -/
 structure Plan (table : FunctionTable) (target stmt : Stmt) where
+  /-- Additional fuel needed to reach the statement from the root. -/
   depth : Nat
+  /-- Construct the route for any amount of fuel left at the target. -/
   build : ∀ n, Route table target (n+depth) stmt
 
+/-- Follow the supplied block, capture and call steps to find the quote capture in the source. -/
 def plan (path : Path) (table : FunctionTable) (stmt : Stmt) :
     Option (Plan table Inv48.RequestQuote.quoteCaptureP.value stmt) :=
   match path with
@@ -47,6 +51,7 @@ def plan (path : Path) (table : FunctionTable) (stmt : Stmt) :
         return ⟨p.depth+1,fun n => .call (n+p.depth) targets key args fn found (p.build n)⟩
     | _ => none
 
+/-- Depth of the quote capture reached by the request path in the registered public entry. -/
 def publicPlanDepth : Option Nat := do
   let fn ← Inv48.RequestPrologue.publicRequest
   let p ← plan requestPath Inv48.Source.model.core.table fn.body

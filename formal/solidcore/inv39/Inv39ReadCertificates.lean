@@ -2,8 +2,10 @@ import Inv39ReadDomainCalls
 import Inv39Coverage
 open SolidCore.Solidity.Source
 namespace Inv39.ReadDomainEvidence
+/-- Function-table keys of the internal functions that public views may call. -/
 def leafNames : List String := ["__internal_name()#[]",
 "__internal___library_AuthorizationSignatures_domainSeparator(bytes32,bytes32,address)#[SolidCore.Solidity.Ty.bytesN 32, SolidCore.Solidity.Ty.bytesN 32, SolidCore.Solidity.Ty.address false]"]
+/-- Whether internal function `key` has scalar parameters, accepted returns and a read-only body without calls. -/
 def leafCheck (key : String) := ((model.core.table.lookup? key).map fun f => signature f && accepted (fun _ => false) f.body)==some true
 private theorem leafChecked : leafNames.all leafCheck := by native_decide
  theorem leafSafe (key : String) (mem : key∈leafNames) :
@@ -15,6 +17,7 @@ private theorem leafChecked : leafNames.all leafCheck := by native_decide
   | some f =>
     simp only [found,Option.map_some,Option.some.injEq,Bool.and_eq_true] at h
     exact ⟨f,rfl,h.1,fun b c => sound _ b _ c (by simp) _ h.2⟩
+/-- Accepts internal calls to `leafNames` whose arguments are ordinary locals. -/
 def extra : Stmt → Bool
   | .internalCall _ key args => leafNames.contains key && args.all Auth.ordinaryVar
   | _ => false
@@ -32,6 +35,7 @@ def certificate (f : FunctionDef) :=
   f.params.all (fun d => Auth.scalar d.ty) && f.returns.all Auth.returnOk &&
   (if f.name=="DOMAIN_SEPARATOR" then ReadDomainEvidence.accepted ReadDomainEvidence.extra f.body
    else statements helperCall f.body)
+/-- Whether every public view has a read-only certificate. -/
 def classified : Bool := model.core.functions.all fun f =>
   if Coverage.views.contains f.name then certificate f else true
  theorem checkedClassification : classified=true := by native_decide

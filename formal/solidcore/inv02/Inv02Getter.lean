@@ -6,20 +6,40 @@ open SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32QuoteExpr Inv32Act
 open Inv32FloorStart Inv32FloorFastPath
 namespace Inv02.Getter
 
+/-- Compiler local that receives each call to the floor-division helper. -/
 abbrev tmp := "_sol_hoist_0"
+
+/-- Compiler local that keeps the first quotient while the second call reuses the temporary. -/
 abbrev baseName := "#view7395"
+
+/-- The lowered multiplier argument: both arms of the compiler-emitted conditional contain the
+same literal. -/
 def constantArg (v : Nat) := choice (literal 1) (literal v) (literal v)
+
+/-- Call the checked floor helper with numerator `x * factor` and denominator stored in `d`. -/
 def floorCall (x : String) (factor : Nat) (d : String) :=
   Inv32FloorHoist.code tmp (w x).core (constantArg factor).core (w d).core
+
+/-- The nonzero-commitment branch first converts REP to base units, then scales those units to a
+price. -/
 def compute : Stmt := .block [
   .varDecl .uint256 tmp none, floorCall "rep" 10000 "multiplier",
   .varDecl .uint256 baseName (some (castCopy tmp).core),
   .varDecl .uint256 tmp none, floorCall baseName (10^18) "commitment",
   .returnValues [(castCopy tmp).core]]
+
+/-- Test the cleaned commitment word before dividing by it. -/
 def zeroCondition := Inv32WideGuards.zeroTest "commitment"
+
+/-- Return the maximum uint256 price when commitment is zero. -/
 def zeroReturn := Stmt.returnValues [(Inv32Product.clean (literal (R-1))).core]
+
+/-- Lowered body of `maximumHealthyPrice`, including parameter cleanup and the zero-commitment
+branch. -/
 def body : Stmt := .block [cleanParam "rep",cleanParam "commitment",cleanParam "multiplier",.skip,
   .block [.ifElse zeroCondition.core zeroReturn .skip,compute]]
+
+/-- Getter entry frame containing the three input words and the initialized return slot. -/
 def frame (r : Runtime) (rep k m : Nat) :=
   r.withFrame [("rep",.word rep),("commitment",.word k),("multiplier",.word m),("_ret0",.word 0)]
 

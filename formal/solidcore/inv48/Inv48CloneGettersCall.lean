@@ -4,7 +4,6 @@ namespace Inv48.CloneGetters
 open Inv48.SymbolicClone Inv48.CloneRead
 set_option maxRecDepth 65536
 set_option maxHeartbeats 3000000
-set_option linter.unusedSimpArgs false
 private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k = k a := rfl
 
 theorem library_finish (fn : InternalFunction) (base : Runtime) (code : List Nat)
@@ -14,7 +13,7 @@ theorem library_finish (fn : InternalFunction) (base : Runtime) (code : List Nat
       internalCallAssign (post base code) targets [.word u,.word t] := by
   simp [internalCallFinish,returns,collectReturnBindingsRef,collectReturnBindingsRef.collect,
     callee,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,Runtime.derefMemoryValueDeep,
-    Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Runtime.derefMemoryValue,
+    Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,
     Bind.bind,Except.bind,post,Runtime.allocMemory]
 
 theorem library_call (n : Nat) (table : FunctionTable) (c : Context) (base : Runtime)

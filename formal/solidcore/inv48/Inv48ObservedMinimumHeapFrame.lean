@@ -5,9 +5,10 @@ open Inv48.Positive Inv48.MinimumOperandTransport Inv48.MinimumRepOperand
 open Inv48.MinimumSuccessWords Inv48.CollateralReturnedMinimum
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 
+/-- The heap of a runtime: its memory together with the next free memory pointer. -/
 def heap (r : Runtime) := (r.memory,r.nextMemory)
+/-- Runtime after allocating the clone runtime code bytes in memory. -/
 def cache (r : Runtime) (code : List Nat) := (r.allocMemory (.bytes code)).1
 
 theorem cacheHeap (r t : Runtime) (code : List Nat) (h : heap r = heap t) :
@@ -37,7 +38,7 @@ theorem collateralCaller (s : Inv48.MinimumOperandTransport.Collateral path)
     heap s.cut.caller = heap base := by
   have run := s.cut.declareRun
   simp only [shape,Stmt.evalList,Inv48.CloneGetters.decl_none] at run
-  simp only [Ty.defaultValue,pure_bind,Stmt.evalList] at run
+  simp only [Ty.defaultValue] at run
   have eq := Result.normal.inj (pureResult run).2
   rw [eq]
   rfl
@@ -47,11 +48,11 @@ theorem repCaller (s : Inv48.MinimumRepOperand.Rep path)
     heap s.stage.cut.caller = heap post := by
   have run := s.stage.declareRun
   simp only [shape,Stmt.evalList,Inv48.CloneGetters.decl_none] at run
-  simp only [Ty.defaultValue,pure_bind,Stmt.evalList] at run
+  simp only [Ty.defaultValue] at run
   have declared := Result.normal.inj (pureResult run).2
   have run := s.stage.cut.declareRun
   simp only [declared,Stmt.evalList,Inv48.CloneGetters.decl_none] at run
-  simp only [Ty.defaultValue,pure_bind,Stmt.evalList] at run
+  simp only [Ty.defaultValue] at run
   have eq := Result.normal.inj (pureResult run).2
   rw [eq]
   rfl

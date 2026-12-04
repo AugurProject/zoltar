@@ -2,10 +2,15 @@ import Inv39RawAuthShape
 import Inv39AllowanceSlots
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39.Auth
+/-- Layout of the `nonces` member: address to `uint256`. -/
 abbrev nonceMap : StorageLayout := .mapping .address (.scalar .uint256)
+/-- Layout of the `authorizationStates` member: address to `bytes32` to `bool`. -/
 abbrev flagMap : StorageLayout := .mapping .address (.mapping (.fixedBytes 32) (.scalar .bool))
+/-- Storage base of the authorization struct at its fixed slot `position`. -/
 abbrev root : StorageBase := .slot position layout
+/-- Storage slot of `nonces[owner]`. -/
 def nonceSlot (owner : Nat) := mappingStorageSlot position (Shared.norm owner)
+/-- Storage slot of `authorizationStates[owner][nonce]`. -/
 def flagSlot (owner nonce : Nat) := mappingStorageSlot (mappingStorageSlot (position+1) (Shared.norm owner)) (Shared.norm nonce)
 private def nonceMember : Option (Nat × StorageLayout) → Bool
   | some (n,.mapping .address (.scalar .uint256))=>n==position | _=>false

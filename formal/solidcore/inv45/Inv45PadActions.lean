@@ -29,6 +29,7 @@ theorem enoughRead (c : Context) (r : Runtime) (src : Nat) (xs : List Nat) (smal
   exact Inv08.ReleaseQuote.binary (Inv08.ReleaseQuote.readClean (Bytes.length c r _ _ _ ref) (by omega))
     (MulDiv.wordVar c r _ _ bound len) .ge (by intro h;cases h) (by intro h;cases h)
     (Add.geWord _ _ _ (by omega) bound)
+/-- Callee frame of `zeroPadLeft` with input cell `src`, width 18 and return cell `retId`. -/
 def frame (r : Runtime) (src retId : Nat) := r.withFrame [("value",.memoryRef src),("totalLength",.word 18),("_ret0",.memoryRef retId)]
 theorem runData (fuel : Nat) (c : Context) (r : Runtime) (src retId : Nat) (xs : List Nat)
     (small : xs.length≤18) (sane : ∀v∈xs,v<256) (bound : src<r.nextMemory)

@@ -1,6 +1,7 @@
 import Inv45ByteRead
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Bytes
+/-- Runtime `r` with memory cell `id` replaced by the bytes `s`. -/
 def overwrite (r : Runtime) (id : Nat) (s : List Nat) := {r with memory:=r.memory.insertLoop id (.bytes s)}
 theorem load (r : Runtime) (id : Nat) (s : List Nat) : (overwrite r id s).loadMemory? id=some (.bytes s) := by
   change (r.memory.insert id (.bytes s))[id]?=_;simp
@@ -19,6 +20,7 @@ theorem normBytes (xs : List Nat) (B : ∀ ch∈xs,ch<256) : xs.map normByte=xs 
   | cons a rest ih =>
     have A : normByte a=a := Nat.mod_eq_of_lt (B _ (by simp))
     simp [A,ih (fun x h => B x (by simp [h]))]
+/-- The value written for byte `b`: a `bytes1` when `fixed`, otherwise a word. -/
 def encodedByte (fixed : Bool) (b : Nat) : Value := if fixed then .fixedBytes 1 b else .word b
 theorem updated (fixed : Bool) (c : Context) (r : Runtime) (id i byte : Nat) (bs next : List Nat)
     (M : r.loadMemory? id=some (.bytes bs)) (I : i<R) (B : byte<256) (sane : ∀ch∈bs,ch<256)
@@ -55,5 +57,11 @@ theorem assignValue (fixed : Bool) (n : Nat) (t : FunctionTable) (c : Context) (
   have caught {α : Type} (x : α) : (pure x : SolI α).caught=pure (.ok x) := rfl
   simp only [caught,Inv08.Authority.bindPure,resolved]
   simp [ResolvedLValue.asStoragePath?,write]
-abbrev assign := assignValue true
+/-- `assignValue` specialized to `bytes1` right-hand sides. -/
+theorem assign (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (name : String) (index rhs : Source.Expr) (id i byte : Nat) (bs next : List Nat)
+    (loc : r.lookupLocal? name=some (.memoryRef id)) (I : i<R) (idx : Inv40.Reads c r index i)
+    (Rhs : Expr.evalMemoryRefPreserving c r rhs=pure (encodedByte true byte,r))
+    (M : r.loadMemory? id=some (.bytes bs)) (B : byte<256) (sane : ∀ch∈bs,ch<256) (written : listUpdateAt? bs i byte=some next) :
+    Stmt.eval (n+1) t c r (.assign (.index (.var name) index) rhs)=pure (.normal (overwrite r id next)) :=
+  assignValue true n t c r name index rhs id i byte bs next loc I idx Rhs M B sane written
 end Inv45.Bytes

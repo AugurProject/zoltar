@@ -6,6 +6,7 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 open Inv48.QuoteFundingFields
 
+/-- Quote-helper statements after the collateral write and REP funding slice. -/
 def suffix : List Stmt := Inv48.QuoteMemory.actualStatements.drop 5
 
 theorem suffixSource : suffix = Inv48.WholeQuote.interiorP.value.drop 5 := by
@@ -18,7 +19,7 @@ theorem suffixDirectWrites : directQuoteWrites 100 (.block suffix) = [2,2,3,4] :
 /-- Funding's checked successful-run theorem is re-exported without expanding
 its proof term against the generated table. It establishes fields, not a
 standalone pointer-preservation result. -/
-abbrev fundingFields := @Inv48.QuoteFundingFields.fundingSlice
+alias fundingFields := Inv48.QuoteFundingFields.fundingSlice
 
 /-- Conditional suffix composition: its remaining premise is structural
 adequacy, not a collection of assumed per-call heap equalities. -/

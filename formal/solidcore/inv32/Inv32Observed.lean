@@ -1,7 +1,11 @@
 import Inv32WrapperExec
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Dispatch Inv32Wrapper
 namespace Inv32Observed
+/-- Call context of the harness, with self-dispatch routed back into the same contract at a fixed
+    fuel of 50000. -/
 def ctx := {model.core.context with selfDispatch? := some (Source.ABI.selfDispatchHook 50000 model.core 0)}
+/-- Runtime at function entry: credits the call value to the contract balance, marks the world as
+    mutated, and starts with no locals. -/
 def initial : Runtime :=
   let st := { State.empty with
     selfBalance := Shared.addWord (Shared.Account.balanceAt ctx.accountBalances ctx.self) ctx.value
@@ -25,6 +29,8 @@ theorem bodyResult (d : Direction) (r : Runtime) (q f : Nat) :
     coerceReturnBindings,coerceReturnBindings.coerce,Ty.coerceValue?,Runtime.derefMemoryValueDeep,
     Runtime.derefMemoryValueWithFuel,Bind.bind,Except.bind,Value.untagFixedBytes]
 
+/-- The public outcome of a quote: absence reverts, and a present pair returns the quote and the
+    fee. -/
 def observation : Option (Nat × Nat) → Inv32Source.Outcome
   | none => .reverted
   | some (q,f) => .returned q f

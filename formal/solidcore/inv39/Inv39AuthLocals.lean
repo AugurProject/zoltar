@@ -15,9 +15,13 @@ theorem memoryStates (r : Runtime) (vs : List Value) : (r.memoryStoredValues vs)
     · exact memoryStates _ vs
 termination_by sizeOf vs
 end
+/-- Execution from `r` to `q` preserves the world up to `Fold.echo`, the locals selected by `w`, and the safety of all locals. -/
 structure Relative (w : Watch) (c : Context) (r q : Runtime) : Prop where
+  /-- The state changes at most by an echoed external world snapshot. -/
   world : Fold.echo c r.state q.state
+  /-- Locals selected by the watch are unchanged. -/
   scope : visible w q.locals=visible w r.locals
+  /-- Every local in the final runtime is permitted. -/
   safe : safeEnv q.locals
 theorem Relative.refl (w : Watch) (c : Context) (r : Runtime) (good : safeEnv r.locals) : Relative w c r r := ⟨.inl rfl,rfl,good⟩
 theorem Relative.trans {w c r x q} (first : Relative w c r x) (next : Relative w c x q) : Relative w c r q :=

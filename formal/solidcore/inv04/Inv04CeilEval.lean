@@ -4,9 +4,16 @@ import Inv32Midpoint
 open SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32Scalar Inv32QuoteExpr
 namespace Inv04.Ceil
 
+/-- Unchecked uint256 predecessor of `x`, wrapping zero to the maximum word. -/
 def predWord (x : Nat) := if x=0 then R-1 else x-1
+
+/-- Lowered unchecked expression `a - 1` in `Math.ceilDiv`. -/
 def sub := nonnegativeSub (w "a") (literal 1)
+
+/-- Lowered expression `(a - 1) / b` in `Math.ceilDiv`. -/
 def div := Inv32Midpoint.quotient sub (w "b")
+
+/-- Lowered expression `(a - 1) / b + 1` in `Math.ceilDiv`. -/
 def add := Inv32Midpoint.plus div (literal 1)
 
 theorem predFits (x : Nat) (h : x<R) : predWord x<R := by

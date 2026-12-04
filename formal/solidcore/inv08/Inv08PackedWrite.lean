@@ -2,6 +2,7 @@ import Inv08PackedDigits
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv08.Packed
 
+/-- Word `raw` with the 48-bit field at bit offset `o` replaced by `v`. -/
 def replace (raw o v : Nat) := Shared.norm (wordReplaceBitRange o 48 raw v)
 
 private theorem rawDigit (w o : Nat) :

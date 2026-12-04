@@ -4,21 +4,27 @@ import Inv51StoredBridge
 namespace Inv51.Insertion
 open Storage
 
+/-- Minimum price of bid `id`, read from the third bid word. -/
 def price (base : MappingBase) (m : Memory) (id : Id) : Nat :=
   (m (bidCell base id 2)).toNat
 
+/-- Payload of bid `id` read from storage. -/
 def entry (base : MappingBase) (m : Memory) (id : Id) : Entry :=
   (id.toNat, price base m id, bidWeight base m id)
 
+/-- Cached height of node `id`. -/
 def height (base : MappingBase) (m : Memory) (id : Id) : Nat :=
   (decodeNode base m id).links.height.toNat
 
+/-- Cached subtree lots of node `id`. -/
 def weight (base : MappingBase) (m : Memory) (id : Id) : Nat :=
   (decodeNode base m id).lots.subtreeLots.toNat
 
+/-- Child link of node `id` on `side`. -/
 def child (side : Side) (base : MappingBase) (m : Memory) (id : Id) : Id :=
   side.get (decodeNode base m id).links
 
+/-- Node `id` and bid `id` decode identically in both memories. -/
 def Same (base : MappingBase) (m n : Memory) (id : Id) : Prop :=
   decodeNode base n id = decodeNode base m id ∧
   ∀ slot, slot < 3 → n (bidCell base id slot) = m (bidCell base id slot)
@@ -34,6 +40,7 @@ theorem Same.entry {base m n id} (h : Same base m n id) :
     entry base n id = entry base m id := by
   simp only [Inv51.Insertion.entry, price, bidWeight, h.2 2 (by decide), h.2 1 (by decide), bidLots]
 
+/-- Node `id` holds entry `a`, height `h`, subtree lots `w` and children `l` and `r`. -/
 def Head (base : MappingBase) (m : Memory) (id : Id) (a : Entry) (h w : Nat)
     (l r : Id) : Prop :=
   entry base m id = a ∧ height base m id = h ∧ weight base m id = w ∧
@@ -43,12 +50,17 @@ theorem Head.transport {base m n id a h w l r} (old : Head base m id a h w l r)
     (same : Same base m n id) : Head base n id a h w l r := by
   simpa only [Head, same.entry, height, weight, child, same.1] using old
 
+/-- `id` is the ID of an entry of the stored tree. -/
 def Owns : Stored → Id → Prop
   | .empty, _ => False
   | .node a _ _ l r, id => id.toNat = a.1 ∨ Owns l id ∨ Owns r id
 
+/-- The links from an ID in `m` represent the stored tree, with disjoint subtree IDs. -/
 inductive Rep (base : MappingBase) (m : Memory) : Id → Stored → Prop where
+  /-- The zero ID represents the empty tree when its height and lots read as zero. -/
   | empty (h : height base m 0 = 0) (w : weight base m 0 = 0) : Rep base m 0 .empty
+  /-- A nonzero ID whose head matches the root and whose children represent the subtrees, which
+      share no ID with each other or the root. -/
   | node {id a h w li ri l r} (nz : id ≠ 0) (head : Head base m id a h w li ri)
       (left : Rep base m li l) (right : Rep base m ri r)
       (offLeft : ¬ Owns l id) (offRight : ¬ Owns r id)
@@ -81,9 +93,11 @@ theorem link_frame (side : Side) {base m id value} (sep : Separated base) {i}
     (hne : i ≠ id) : Same base m (writeLink side base m id value) i :=
   ⟨writeLink_other side base sep _ _ _ _ hne, writeLink_bid side base sep _ _ _ _⟩
 
+/-- Left link after writing `value` on `side`. -/
 def updateLeft (side : Side) (old value : Id) : Id :=
   match side with | .left => value | .right => old
 
+/-- Right link after writing `value` on `side`. -/
 def updateRight (side : Side) (old value : Id) : Id :=
   match side with | .left => old | .right => value
 
@@ -129,6 +143,7 @@ theorem Rep.zero_not_owned {base m id t} (rep : Rep base m id t) : ¬ Owns t 0 :
     simp only [Owns, head.id_eq, not_or]
     exact ⟨Ne.symm nz, il, ir⟩
 
+/-- Only nodes and bids whose IDs belong to `t` may differ between the memories. -/
 def Change (base : MappingBase) (m n : Memory) (t : Stored) : Prop :=
   ∀ i, ¬ Owns t i → Same base m n i
 

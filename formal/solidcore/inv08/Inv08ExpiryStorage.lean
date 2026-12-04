@@ -1,8 +1,11 @@
 import Inv08Members
 open SolidCore.Solidity.Source
 namespace Inv08.ExpiryStorage
+/-- Packed scalar layout at offset 0 with the given byte width. -/
 def field (bytes : Nat) := StorageLayout.packedScalar 0 bytes false .uint256
+/-- Storage layout of the `Expiry` struct: the 6-byte `end` followed by four 32-byte numerators. -/
 def layout := StorageLayout.struct [field 6,field 32,field 32,field 32,field 32]
+/-- Storage descriptor of the `expiries` mapping at slot 7 with `Expiry` values. -/
 def mappingField : StorageField := {name := "expiries",slot := 7,layout? := some (.mapping .uint256 layout)}
 private def same : Option StorageField → Bool
   | some ⟨"expiries",7,none,some (.mapping .uint256 (.struct [
@@ -15,9 +18,12 @@ private theorem sameSound (f : Option StorageField) (h : same f) : f = some mapp
 theorem fromGenerated : model.core.context.storageField? "expiries" = some mappingField :=
   sameSound _ (by native_decide)
 
+/-- Storage slot of member `i` of the struct whose base slot is `slot`. -/
 def memberSlot (slot i : Nat) := normWord (SolidCore.Solidity.Shared.norm slot + i)
+/-- Value of member `i` of the `Expiry` at `slot`: the low 48 bits for `end`, the full word for the numerators. -/
 def memberWord (s : State) (slot i : Nat) := wordBitRange 0 (if i=0 then 48 else 256) (s.loadSlot (memberSlot slot i))
 
+/-- Byte width of `Expiry` member `i`: 6 for `end`, 32 for the numerators. -/
 def memberBytes (i : Nat) := if i=0 then 6 else 32
 private def offsetMatches (i : Nat) : Option (Nat × StorageLayout) → Bool
   | some (n,.packedScalar 0 w false .uint256) => n == i && w == memberBytes i

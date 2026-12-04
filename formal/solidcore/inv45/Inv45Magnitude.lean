@@ -1,9 +1,13 @@
 import Inv45AddPositive
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Add
+/-- Operand local holding `negativeValue` in the minimum check when `isMin`, otherwise in the overflow check. -/
 def bucket (isMin : Bool) := if isMin then "#operand354" else "#operand339"
+/-- Operand local holding the `int256` maximum in the selected check. -/
 def limit (isMin : Bool) := if isMin then "#operand362" else "#operand347"
+/-- Operand local holding the `int256` maximum plus one in the selected check. -/
 def filled (isMin : Bool) := if isMin then "#operand364" else "#operand349"
+/-- Runtime `r` with the three operands of the selected check declared, `mag` being `negativeValue`. -/
 def comparisonScope (r : Runtime) (isMin : Bool) (mag : Nat) :=
   r.withFrame [(filled isMin,.word Signed.H),(limit isMin,.word (Signed.H-1)),(bucket isMin,.word mag)]
 theorem boundPrefix (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (isMin : Bool) (mag : Nat)
@@ -38,6 +42,7 @@ theorem belowCap (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (mag 
   change Stmt.eval (n+2) t c r (.block _)=_
   rw [Stmt.eval];dsimp only
   exact congrArg (fun p => do let res ← p;pure (Result.mapRuntime Runtime.popScope res)) whole
+/-- Outcome of the minimum check: return `type(int256).min` when `mag` is `2^255`, otherwise continue. -/
 def boundaryResult (r : Runtime) (mag : Nat) : Result :=
   if mag=Signed.H then .returned r [.int Signed.H] else .normal r
 theorem boundary (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (mag : Nat)

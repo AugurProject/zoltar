@@ -6,11 +6,14 @@ set_option maxHeartbeats 4000000
 open QuoteMemory
 
 
+/-- Runtime after raising the quote's halt amount from `h` to the exposure halt `v` when `h < v`. -/
 def maximumState (r : Runtime) (id a p h v : Nat) :=
   if h<v then put r id a (QuoteExec.repAmount a p) v 0 0 else r
+/-- Runtime after the halt update and writing the exposure limit `(a - minimum) * 100`. -/
 def exposed (r : Runtime) (id a p h v minimum : Nat) :=
   put (maximumState r id a p h v) id a (QuoteExec.repAmount a p)
     (max h v) ((a-minimum)*100) 0
+/-- Runtime after `exposed`, hoisting the settlement fee and writing it as the last quote field. -/
 def finalState (r : Runtime) (id a p h v minimum fee : Nat) :=
   put (Inv32OneArg.store (exposed r id a p h v minimum) h0 fee)
     id a (QuoteExec.repAmount a p) (max h v) ((a-minimum)*100) fee

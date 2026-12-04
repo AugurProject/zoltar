@@ -7,6 +7,8 @@ namespace Inv48.QuoteFundingFields
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
+/-- Fuel-bounded syntactic check that a statement contains no `return`, only
+blocks, branches, memory localization and simple fall-through statements. -/
 def noReturnShape : Nat → Stmt → Bool
   | 0,_ => false
   | k+1,.block ss => ss.all (noReturnShape k)
@@ -51,6 +53,7 @@ theorem noReturnSound (k : Nat) (s : Stmt) (safe : noReturnShape k s = true)
               · exact ih no safe.2 n rt
             · apply pureNever; intros; simp
 
+/-- Body of the registered quote helper. -/
 def registeredBody := Inv48.WholeQuote.bodyP.value
 
 theorem registeredNoReturn : noReturnShape 100 registeredBody = true := by native_decide

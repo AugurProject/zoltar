@@ -5,8 +5,10 @@ namespace Inv32Bodies.Mul512
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
 
+/-- Function-table key of the internal function `Math.mul512`. -/
 def key := "__internal___library_Math_mul512(uint256,uint256)#[SolidCore.Solidity.Ty.uint 256, SolidCore.Solidity.Ty.uint 256]"
 
+/-- Pattern for the lowered body of `Math.mul512`, checked against the function table. -/
 def shape : Pattern Stmt :=
 
   Stmt_block
@@ -125,6 +127,7 @@ def shape : Pattern Stmt :=
                        (Expr_word (lit 1))
                        (Expr_word (lit 0))))))]))])])
 
+/-- Lowered body of `Math.mul512`. -/
 def body := shape.value
 
 theorem checkedBody :

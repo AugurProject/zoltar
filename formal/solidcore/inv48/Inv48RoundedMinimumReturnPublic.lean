@@ -4,7 +4,6 @@ namespace Inv48.RoundedMinimumReturn
 open Inv48.Positive Inv48.MinimumSuccessWords Inv48.MinimumRepOperand
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-set_option linter.unusedSimpArgs false
 
 theorem transport (s : Observation n c state p trace out)
     (d : Inv48.CollateralCloneStage.Deployment s.source.collateral.joined.context s.source.collateral.joined.caller)

@@ -57,10 +57,11 @@ private theorem reserve_payment (s : State) (l r : List Question) (q : Question)
   let z := Reservation.applyCheckpoint s l r q (Maturity.reserve (Maturity.advance view t))
   let v := scaledValue q.units b.net b.weight
   have cap : q.units ≤ b.weight := by
-    have h := wf.1.2.2.1
-    simp [sel,units,List.sum_append_nat] at h
-    change q.units ≤ s.active.weight
-    omega
+    suffices h : units s.active.questions ≤ s.active.weight by
+      simp [sel, units, List.sum_append_nat] at h
+      change q.units ≤ s.active.weight
+      omega
+    exact wf.1.2.2.1
   by_cases full : q.units = b.weight
   · have hw : 0 < b.weight := by omega
     have value : v = b.net := by simp [v,scaled_eq,full,Nat.mul_comm b.weight,Nat.mul_div_cancel _ hw]
@@ -298,8 +299,7 @@ theorem realized_bound (h : History o d p r z releases dust paidCarry)
   have split : passiveNet z.active+z.active.value = z.active.net := Nat.sub_add_cancel (value_fits _ last.1)
   have scaled := congrArg (· * scale) raw
   simp only [Nat.add_mul] at scaled
-  have qa := quote_active z last
-  rw [qa]
+  rw [quote_active z last]
   apply Nat.le_of_lt_succ
   apply Nat.lt_of_mul_lt_mul_right
   change (p+z.active.aggregateQuote)*scale < (d+1)*scale

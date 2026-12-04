@@ -4,8 +4,10 @@ import Inv08CheckpointDeferred
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.TakeDeferred
 open FundingHistory
+/-- State after writing `eth` and `rep` to the deferred balances. -/
 def replaceBuckets (s : State) (eth rep : Nat) :=
   (s.storeFieldWord Field.ethDeferred.field eth).storeFieldWord Field.repDeferred.field rep
+/-- State after `takeDeferred` clears both deferred balances. -/
 def post (s : State) := replaceBuckets s 0 0
 
 theorem unchanged (s : State) (eth rep : Nat) (k : Field) (three : 3≠k.slot) (four : 4≠k.slot) :

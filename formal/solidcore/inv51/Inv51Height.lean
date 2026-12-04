@@ -4,18 +4,24 @@ set_option maxHeartbeats 4000000
 namespace Inv51
 /-- Empty height zero; a singleton bid has height one. -/
 inductive Tree where
+ /-- The empty subtree, modeling the zero sentinel ID. -/
  | empty
+ /-- A bid with its ID, minimum price and lot count, above its left and right subtrees. -/
  | node (id price lots : Nat) (left right : Tree)
 deriving Repr, DecidableEq
+/-- Height with the sentinel at zero: one more than the taller child. -/
 def Tree.height : Tree → Nat
  | .empty => 0
  | .node _ _ _ l r => max l.height r.height + 1
+/-- Number of bids in the tree. -/
 def Tree.size : Tree → Nat
  | .empty => 0
  | .node _ _ _ l r => l.size + r.size + 1
+/-- Total lots over all bids in the tree, the value cached as `subtreeLots`. -/
 def Tree.weight : Tree → Nat
  | .empty => 0
  | .node _ _ n l r => l.weight + n + r.weight
+/-- AVL balance: at every node the child heights differ by at most one. -/
 def Tree.balanced : Tree → Prop
  | .empty => True
  | .node _ _ _ l r => l.balanced ∧ r.balanced ∧ l.height ≤ r.height + 1 ∧ r.height ≤ l.height + 1

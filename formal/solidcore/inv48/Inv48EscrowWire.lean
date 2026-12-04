@@ -3,6 +3,7 @@ import Inv48Minimum
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv48.Escrow
 
+/-- ABI-encoded `transferFrom` arguments: payer, escrow and REP amount as 32-byte words. -/
 def payload (payer escrow repAmount : Nat) :=
   [payer,escrow,repAmount].flatMap (wordToBytesBE wordBytes)
 

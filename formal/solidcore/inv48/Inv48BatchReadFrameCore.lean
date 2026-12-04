@@ -5,15 +5,25 @@ namespace Inv48.BatchReadFrame
 open Inv48.EscrowJoin Inv48.ReportingGuardFrame
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
+/-- Syntactic read-only expressions; `readFuel` shows their evaluation and lvalue resolution finish without interaction and leave the runtime unchanged. -/
 inductive Read : Expr → Prop
+  /-- A word literal. -/
   | word (v) : Read (.word v)
+  /-- A variable read. -/
   | var (name) : Read (.var name)
+  /-- A cast of a read-only expression. -/
   | cast {e} (kind bits) : Read e → Read (.castOp kind bits e)
+  /-- A non-short-circuit binary operation on read-only operands. -/
   | binary {a b} (op) (na : op ≠ .boolAnd) (no : op ≠ .boolOr) : Read a → Read b → Read (.binary op a b)
+  /-- An index into a variable by a read-only key. -/
   | indexVar {b} (name) : Read b → Read (.index (.var name) b)
+  /-- An index into a read-only index expression by a read-only key. -/
   | indexIndex {a b d} : Read (.index a b) → Read d → Read (.index (.index a b) d)
+  /-- The length of a variable. -/
   | lengthVar (name) : Read (.length (.var name))
+  /-- The length of a read-only index expression. -/
   | lengthIndex {a b} : Read (.index a b) → Read (.length (.index a b))
+  /-- A conditional with read-only condition and branches. -/
   | ternary {a b d} : Read a → Read b → Read d → Read (.ternary a b d)
 
 private theorem pureFrozen (r : Runtime) (v : α) : Frozen r (pure (v,r)) := ⟨.ok v,rfl⟩

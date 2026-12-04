@@ -2,14 +2,23 @@ import Inv03FeeSteps
 
 open SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32QuoteExpr Inv32FloorStart Inv32FloorFastPath
 namespace Inv03.Fee
+
+/-- Entry frame of `feeBudget` with its five cleaned parameters and the initial return slot. -/
 def frame (q s rate net total : Nat) : Frame :=
   [("questionUnits",.word q),("supply",.word s),("minimumRate",.word rate),
    ("net",.word net),("totalUnits",.word total),("_ret0",.word 0)]
+
+/-- Runtime inside the two body scopes of `feeBudget`. -/
 def root (r : Runtime) (q s rate net total : Nat) :=
   (r.withFrame (frame q s rate net total)).pushScope.pushScope
+
+/-- Runtime after `feeBudget` has stored the reserved cash `cash` in `reservedCash`. -/
 def cashState (r : Runtime) (q s rate net total cash : Nat) :=
   (Inv32OneArg.store (root r q s rate net total) Bodies.tmp cash).declareLocal "reservedCash" (.word cash)
-def rawGuard (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (cash raw : Nat)
+
+/-- Evaluating the raw-value guard returns zero exactly when the raw value is below the
+reserved cash, and otherwise continues normally. -/
+theorem rawGuard (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (cash raw : Nat)
     (hc : cash<R) (hv : raw<R) (C : locals r "reservedCash" = some cash)
     (V : locals r Bodies.viewName = some raw) :
     Stmt.eval (n+2) t c r (.ifElse (greater "reservedCash" Bodies.viewName).core
@@ -84,8 +93,11 @@ theorem checkCash (n : Nat) (c : Context) (r : Runtime) (q s rate net total cash
   apply checkCashAt model.core.table n c r q s rate net total cash (rawValue q net total) hq hn ht hc hv
   exact rawCall n c _ _ _ _ _ _ q net total hq hn ht pos scaledFits hv rfl rfl rfl rfl
 
+/-- Final `feeBudget` branch returning the units above the reserve, or zero. -/
 def finalReturn := Stmt.ifElse (greater "questionUnits" "reservedUnits").core
   (.returnValues [Bodies.difference.value]) (.returnValues [.word 0])
+
+/-- Statements of `feeBudget` that compute the reserved units and return the budget. -/
 def tail : List Stmt := [
   .varDecl .uint256 Bodies.tmp none,
   Hoist.code Inv32Bodies.Ceil.key Inv32CeilHoist.dest (w "reservedCash").core

@@ -3,15 +3,21 @@ open SolidCore.Solidity.Source EvmCompiler.Simulation
 namespace GuardRecovery
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
+/-- The computation finishes without interaction, and any success leaves runtime `r` unchanged. -/
 def Frozen {α : Type} (r : Runtime) (tree : SolI (α × Runtime)) : Prop :=
   ∃ result : Except SolidityFailure α,
     tree = .done (result.map (fun value => (value,r)))
 /-- Only the expression constructors occurring in the three plain guards. -/
 inductive ReadOnly : Expr → Prop
+  /-- A word literal. -/
   | word (v) : ReadOnly (.word v)
+  /-- A variable read. -/
   | var (name) : ReadOnly (.var name)
+  /-- `msg.value`. -/
   | value : ReadOnly .callValue
+  /-- An unsigned cleanup of a read-only expression. -/
   | cleanup {e} (bits) : ReadOnly e → ReadOnly (.castOp .uintCleanup bits e)
+  /-- A binary operation other than short-circuit `&&` or `||` on read-only operands. -/
   | binary {a b} (op) (nonAnd : op ≠ .boolAnd) (nonOr : op ≠ .boolOr) :
       ReadOnly a → ReadOnly b → ReadOnly (.binary op a b)
 

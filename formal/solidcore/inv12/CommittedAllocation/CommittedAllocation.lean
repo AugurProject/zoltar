@@ -222,8 +222,7 @@ private theorem slotEvents (c : Cut) (prior : List Occurrence) (entries : List E
   | nil => rfl
   | cons entry rest ih =>
     simp only [List.filterMap_cons, Function.comp_apply, List.map_cons]
-    have tail := List.append_cancel_left ih
-    rw [tail]
+    rw [List.append_cancel_left ih]
 
 private theorem noChoiceAssigned (seals : Nat → GrossShare.Seal) (source : Nat)
     (rows : List ChildSlots.Event) (empty : rows.filterMap (ChildSlots.project source) = []) :
@@ -425,25 +424,24 @@ theorem firstRecovery {scope : PendingHistory.Scope} {c : Cut}
       (localState.children.map (fun child => c.reads.coordinatorCash * localState.chosen child /
         c.reads.coordinatorK)).sum := by
     rw [readAssigned, localAssigned]
-    have h : localState.assigned = Inv12.assignedTotal
-        (RecoveryBoundary.cash (trace.sourceView nativeKey)) (RecoveryBoundary.frozen (trace.sourceView nativeKey))
-        (localState.children.map localState.chosen) := fold.assignedTotal
-    simpa [Inv12.assignedTotal, Inv12.grossCash, cashEq, kEq, List.map_map, Function.comp_def] using h
+    simpa [Inv12.assignedTotal, Inv12.grossCash, cashEq, kEq, List.map_map, Function.comp_def] using
+      (show localState.assigned = Inv12.assignedTotal (RecoveryBoundary.cash (trace.sourceView nativeKey))
+        (RecoveryBoundary.frozen (trace.sourceView nativeKey)) (localState.children.map localState.chosen)
+        from fold.assignedTotal)
   have allocated : RecoveryBoundary.exported (Journal.records entries) ≤
       RecoveryBoundary.frozen (trace.sourceView nativeKey) := by omega
   have bound : last.coordinator.assignedCash c.source ≤ c.reads.coordinatorCash := by
     by_cases positive : 0 < c.reads.coordinatorK
-    · have h := (RecoveryBoundary.decomposition boundary (kEq ▸ positive) allocated).1
-      simpa only [← readAssigned, cashEq] using h
-    · have noRecords : Journal.records entries = [] := by
-        by_contra nonempty
-        have h := boundary.positiveFrozen nonempty
-        omega
-      rw [readAssigned, localAssigned]
-      change (GrossShare.state (trace.sourceView nativeKey) (Journal.records entries)).assigned ≤ _
-      rw [noRecords]
-      change 0 ≤ _
-      exact Nat.zero_le _
+    · simpa only [← readAssigned, cashEq] using
+        (RecoveryBoundary.decomposition boundary (kEq ▸ positive) allocated).1
+    · suffices noRecords : Journal.records entries = [] by
+        rw [readAssigned, localAssigned]
+        change (GrossShare.state (trace.sourceView nativeKey) (Journal.records entries)).assigned ≤ _
+        rw [noRecords]
+        exact Nat.zero_le _
+      by_contra nonempty
+      suffices h : 0 < RecoveryBoundary.frozen (trace.sourceView nativeKey) by omega
+      exact boundary.positiveFrozen nonempty
   have cold : history.before.funded = false :=
     (FirstFunding.firstness trace nativeKey FirstFunding.constructed history.calls).mpr ⟨rfl, history.noEarlier⟩
   have write := FirstFunding.first_write trace nativeKey history.before r ok cold

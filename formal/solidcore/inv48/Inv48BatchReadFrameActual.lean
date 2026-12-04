@@ -5,11 +5,13 @@ open Inv48.EscrowJoin Inv48.EscrowPrefix Inv48.BatchInputLoop
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
 
+/-- Condition of the first loop-body `require` ("Operation gas zero"). -/
 def firstCondition : Expr :=
   match Inv48.OperationsWrapperArgs.loopIteration with
   | .block [.requireStmt e _,_,_] => e
   | _ => .word 0
 
+/-- Condition of the second loop-body `require` ("Operation data too large"). -/
 def secondCondition : Expr :=
   match Inv48.OperationsWrapperArgs.loopIteration with
   | .block [_,.requireStmt e _,_] => e

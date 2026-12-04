@@ -65,6 +65,7 @@ theorem trackedSite (b : Blocks t target fuel stmt) (P Q : Runtime → Prop)
         exact (Prefix.ofExecution first _).trans (by simpa only [assoc] using s.reached)
     · exact False.elim (reject (.reverted mid.popScope err) trivial after last)
 
+/-- The wrapper inputs survive validation with the required-gas accumulator initialized to zero. -/
 abbrev Ready (p a b : Nat) (batch : Value) (r : Runtime) :=
   Inv48.BatchInputLoop.Inputs r p a b batch ∧ r.lookupLocal? "requiredGas" = some (.word 0)
 
@@ -105,8 +106,7 @@ theorem boundSite (fn : FunctionDef) (found : Inv48.OperationsWrapperArgs.wrappe
           refine ⟨Ready p a b batch,?_,fun _ h => h⟩
           intro c r mid tr inputs exec
           rw [init] at exec
-          have eq := initialRuntime n c r.pushScope mid tr exec
-          rw [eq]
+          rw [initialRuntime n c r.pushScope mid tr exec]
           exact readyInputs r.pushScope p a b batch (pushInputs r p a b batch inputs)
         let innerB : Blocks Inv48.Source.model.core.table Inv48.OperationsWrapperArgs.loopP.value (n+1) (.block inner) :=
           (congrArg Stmt.block innerShape).symm ▸ inside
@@ -125,12 +125,10 @@ theorem boundSite (fn : FunctionDef) (found : Inv48.OperationsWrapperArgs.wrappe
           exact ordinary bad
         have shapedRun : Interaction.Executes (Stmt.eval (n+2) Inv48.Source.model.core.table c r
             (.block (outer.take 5 ++ .block inner :: outer.drop 6)) >>= pure) trace (.ok out) := by
-          have unit : (Stmt.eval (n+2) Inv48.Source.model.core.table c r
-              (.block (outer.take 5 ++ .block inner :: outer.drop 6)) >>= pure) =
-              Stmt.eval (n+2) Inv48.Source.model.core.table c r
-              (.block (outer.take 5 ++ .block inner :: outer.drop 6)) := Interaction.bind_pure _
-          rw [unit]
-          simpa only [body,← outerShape] using run
+          let blockRun := Stmt.eval (n+2) Inv48.Source.model.core.table c r
+            (.block (outer.take 5 ++ .block inner :: outer.drop 6))
+          rw [show (blockRun >>= pure) = blockRun from Interaction.bind_pure _]
+          simpa only [blockRun, body, ← outerShape] using run
         have recovered := trackedSite whole _ _ wholeTrack c r initial pure trace out reject shapedRun
         have eqRoot : (Stmt.eval (n+2) Inv48.Source.model.core.table c r
             (.block (outer.take 5 ++ .block inner :: outer.drop 6)) >>= pure) =

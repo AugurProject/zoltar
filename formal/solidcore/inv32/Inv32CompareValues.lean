@@ -1,11 +1,17 @@
 import Inv32CompareProducts
 open SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32Scalar Inv32Product Inv32QuoteExpr
 namespace Inv32CompareValues
+/-- Wrapping sum of two cleaned locals, after both compiler cleanup casts. -/
 def add (x y : String) := Inv32NewtonBody.twice (Inv32WideWords.addF (w x) (w y))
+/-- `x ≤ y` on two cleaned locals. -/
 def leF (x y : String) := Inv32WideGuards.leF (w x) (w y)
+/-- `x == y` on two cleaned locals. -/
 def eqF' (x y : String) := eqF (w x) (w y)
+/-- Final comparison of the high and low limbs of the summed product with those of the right
+    product. -/
 def last : Expr := .binary .boolOr (smaller "highSum" "rightHigh").core (.binary .boolAnd
   (eqF' "highSum" "rightHigh").core (leF "lowSum" "rightLow").core)
+/-- Lexicographic `≤` on (high, low) limb pairs. -/
 def test (h l rh rl : Nat) : Bool := h<rh || (h == rh && l≤rl)
 private theorem pb {α β : Type} (v : α) (k : α → SolI β) : pure v >>= k = k v := rfl
 theorem addWord (a b : Nat) (ha : a<R) (hb : b<R) :

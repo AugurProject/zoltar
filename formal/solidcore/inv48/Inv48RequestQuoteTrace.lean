@@ -4,6 +4,7 @@ namespace Inv48.RequestQuote
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
+/-- Continuation of a `tryExternalCall` after the low-level response: on success decode and bind the returns and run `body` in a new scope, otherwise revert with the response data. -/
 def reply (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
     (returns : List BindingDecl) (cleanups : List AbiCleanup) (body : Stmt)
     (response : LowLevelCallResult × State) : SolI Result :=

@@ -3,6 +3,7 @@ import Inv08FundingDomain
 import Inv08Genesis
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv08.FundingHistory
+/-- Each asset's outstanding plus deferred balance is below `2^128`, as `_requireBudget` requires. -/
 def Budgeted (s : State) : Prop := ∀ eth,stored s (outstandingField eth) + stored s (Checkpoint.deferredField eth)<2^128
 
 theorem genesisBudget (s : State) (tm d : Nat) (zero : ∀ i,s.loadSlot i=0) : Budgeted (initializeStorage s tm d) := by

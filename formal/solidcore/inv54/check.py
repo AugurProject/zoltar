@@ -1,5 +1,6 @@
 """Bind INV-54 to current sources and check its Lean proofs from source."""
 
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -31,6 +32,9 @@ SHARED_SOURCES = (
     *(INV51 / 'Storage' / f'Inv51{name}.lean' for name in STORAGE_MODULES),
 )
 STORAGE_CHECKER = INV51 / 'Storage/check.py'
+# Exact old and new digests of the documentation-only INV-51 source revision.
+REVIEWED = 'formal/solidcore/inv51/reviewed_sources.py'
+REVIEWED_SHA256 = 'b9a0606f2de3b3ea9c06b0f8f8206930f60c272d00c733170013a82ed892a168'
 STANDARD_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 AUDIT_ROOTS = {
     'Inv54BidPrefix': (
@@ -46,6 +50,19 @@ def pinned(path):
     actual = (REPO / path).read_bytes()
     if actual != expected:
         raise SystemExit(f'{path} differs from {REVISION}')
+    return actual.decode()
+
+
+def pinned_lean(path):
+    expected = subprocess.check_output(['git', 'show', f'{REVISION}:{path}'], cwd=REPO)
+    actual = (REPO / path).read_bytes()
+    reviewed = (REPO / REVIEWED).read_bytes()
+    if sha256(reviewed).hexdigest() != REVIEWED_SHA256:
+        raise SystemExit(f'{REVIEWED} differs from its pinned digest')
+    audited = {}
+    exec(compile(reviewed, REVIEWED, 'exec'), audited)
+    if not audited['matches'](REPO, path, expected, actual):
+        raise SystemExit(f'{path} differs from {REVISION} and its audited documentation revision')
     return actual.decode()
 
 
@@ -68,8 +85,9 @@ def check_sources():
                               entry[1], re.DOTALL) if entry else None
     if property_text is None or ' '.join(property_text[1].split()) != CLAIM:
         raise SystemExit('Current INV-54 required property differs from the checked claim')
-    for source in (*SHARED_SOURCES, STORAGE_CHECKER):
-        pinned(source.relative_to(REPO).as_posix())
+    for source in SHARED_SOURCES:
+        pinned_lean(source.relative_to(REPO).as_posix())
+    pinned(STORAGE_CHECKER.relative_to(REPO).as_posix())
     print(f'Current INV-54 wording and {len(sources)} transitive Solidity sources match {REVISION}',
           flush=True)
     return sources
