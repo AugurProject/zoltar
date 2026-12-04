@@ -135,7 +135,7 @@ function isFixedRole(expression: SolcNode, variables: ReadonlyMap<number, SolcNo
 }
 
 /** Selectors live Solidity code refers to: through a function declaration it names, or a canonical signature string it hashes. */
-function referencedSelectors({ declarations, live, isDeployable }: CallerContext): Set<string> {
+export function referencedSelectors({ declarations, live, isDeployable }: CallerContext): Set<string> {
 	const selectors = new Set<string>()
 	for (const declaration of declarations.values()) {
 		if (!live.has(declaration.id) || declaration.kind === 'contract' || !isDeployable(declaration.file)) continue

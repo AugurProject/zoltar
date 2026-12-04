@@ -5,15 +5,19 @@ import { getChangedFiles } from '../repo/changed-files.mts'
 import { generatedArtifacts } from '../repo/generated-artifacts.ts'
 import { repositoryRoot as projectRoot } from '../repo/root.mts'
 import { type AnalyzedSource, analyzeSolidity, child, childList, createLocator, createSourceText, type Report, type SolcNode, text, type UnreachableFinding, walk } from './unreachable-ast.mts'
-import { reportIgnoredReturnValues, reportUncalledRestrictedFunctions } from './unreachable-callers.mts'
-import { type ArgumentRanges, reportIdenticalBranches, reportRedundantConditions, reportTautologicalComparison } from './unreachable-conditions.mts'
+import { referencedSelectors, reportIgnoredReturnValues, reportUncalledRestrictedFunctions } from './unreachable-callers.mts'
+import { type ArgumentRanges, type CallFacts, reportCallerEstablishedChecks, reportIdenticalBranches, reportRedundantConditions, reportTautologicalComparison } from './unreachable-conditions.mts'
 import { type Analyzer, type Completion, type Completions, type IntegerRange, NORMAL, reportAssemblyDeadCode, reportConstantOperands, sameCompletions, statementCompletions } from './unreachable-control-flow.mts'
 import { directCallSites, findConstantParameters, findParameterRanges, reportDataflow } from './unreachable-dataflow.mts'
 import { type BranchCoverage, branchCoverageFromLcov, createNameSearch, createReadSearch, type LineCoverage, lineCoverageFromLcov, type OffChainEvidence, reportConstantTestReads, reportNeverExecuted, reportOffChainEvidence, reportOneWayBranches } from './unreachable-evidence.mts'
 import { collectDeclarations, collectImplementations, type Declaration, describeUnused, findLiveDeclarations, isNamedDelegate } from './unreachable-liveness.mts'
 import { applyBaseline, type Baseline, githubAnnotations, readBaseline, sarifReport, writeBaseline } from './unreachable-output.mts'
 import { analyzeState, reportConstantState, reportStateValueConditions, type StateAnalysis } from './unreachable-state.mts'
+import { reportUncalledEntryPoints } from './unreachable-entrypoints.mts'
+import { reportFixedLoops } from './unreachable-loops.mts'
+import { reportMutability } from './unreachable-mutability.mts'
 import { reportOverwrittenStorage } from './unreachable-storage.mts'
+import { findReachableStates } from './unreachable-transitions.mts'
 import { dispatchTargets, findConstantReturns, reportConstantReturns } from './unreachable-summaries.mts'
 import { collectOpaqueTypes, reportUnusedValues } from './unreachable-usage.mts'
 
@@ -86,17 +90,30 @@ export type ScanOptions = {
 	 * implementations they hold. Defaults to none, so interface calls are never folded.
 	 */
 	isOwnedProduction?: (file: string) => boolean
+	/** Test harnesses and mocks, held to looser entry-point and mutability checks; defaults to none. */
+	isTestFile?: (file: string) => boolean
 }
 
 /**
  * Runs the condition analysis over every function and modifier to learn the ranges callers keep parameters within,
  * repeating while a newly found range narrows another call's arguments.
  */
-function findCallerRanges(sources: readonly AnalyzedSource[], declarations: ReadonlyMap<number, Declaration>, sites: ReadonlyMap<number, readonly SolcNode[]>, context: { analyzer: Analyzer; variables: ReadonlyMap<number, SolcNode>; modifierDefinition: (id: number) => SolcNode | undefined }): Map<number, IntegerRange> {
+function findCallerRanges(
+	sources: readonly AnalyzedSource[],
+	declarations: ReadonlyMap<number, Declaration>,
+	sites: ReadonlyMap<number, readonly SolcNode[]>,
+	context: { analyzer: Analyzer; variables: ReadonlyMap<number, SolcNode>; modifierDefinition: (id: number) => SolcNode | undefined },
+): { parameterRanges: Map<number, IntegerRange>; callFacts: Map<SolcNode, CallFacts> } {
 	let parameterRanges = new Map<number, IntegerRange>()
+	const callFacts = new Map<SolcNode, CallFacts>()
 	for (let round = 0; round < 4; round += 1) {
 		const recorded = new Map<SolcNode, ArgumentRanges>()
-		const conditionContext = { ...context, report: () => undefined, parameterRanges, recordCall: (call: SolcNode, ranges: ArgumentRanges) => recorded.set(call, ranges) }
+		callFacts.clear()
+		const recordCall = (call: SolcNode, ranges: ArgumentRanges, facts: CallFacts) => {
+			recorded.set(call, ranges)
+			callFacts.set(call, facts)
+		}
+		const conditionContext = { ...context, report: () => undefined, parameterRanges, recordCall }
 		for (const { ast } of sources) {
 			walk(ast, node => {
 				if (node.nodeType === 'FunctionDefinition' || node.nodeType === 'ModifierDefinition') reportRedundantConditions(node, conditionContext)
@@ -108,7 +125,7 @@ function findCallerRanges(sources: readonly AnalyzedSource[], declarations: Read
 		parameterRanges = next
 		if (same) break
 	}
-	return parameterRanges
+	return { parameterRanges, callFacts }
 }
 
 /** Runs the state analysis twice, so writes of state found constant in the first round fold in the second. */
@@ -136,7 +153,14 @@ export function findUnreachableCode(sources: readonly AnalyzedSource[], options:
 	const findings: UnreachableFinding[] = []
 	const locate = createLocator(sources)
 	const lineOf = (node: SolcNode) => locate(node).line
-	const report: Report = (node, kind, message) => findings.push({ ...locate(node), kind, message })
+	// Two checks can reach the same conclusion about one node, such as a condition every caller decides.
+	const reported = new Set<string>()
+	const report: Report = (node, kind, message) => {
+		const key = `${node.src}\u0000${kind}`
+		if (reported.has(key)) return
+		reported.add(key)
+		findings.push({ ...locate(node), kind, message })
+	}
 	const declarations = collectDeclarations(sources)
 	const live = findLiveDeclarations(declarations, { isDeployable, isDelegate })
 	const implementations = collectImplementations(declarations)
@@ -163,7 +187,7 @@ export function findUnreachableCode(sources: readonly AnalyzedSource[], options:
 		const declaration = declarations.get(id)
 		return declaration?.kind === 'modifier' ? declaration.node : undefined
 	}
-	const parameterRanges = findCallerRanges(sources, declarations, sites, { analyzer: silent, variables, modifierDefinition })
+	const { parameterRanges, callFacts } = findCallerRanges(sources, declarations, sites, { analyzer: silent, variables, modifierDefinition })
 	const conditionContext = { analyzer: silent, report, variables, parameterRanges, modifierDefinition }
 
 	for (const { file, ast } of sources) {
@@ -176,6 +200,7 @@ export function findUnreachableCode(sources: readonly AnalyzedSource[], options:
 			}
 			if (node.nodeType === 'InlineAssembly') reportAssemblyDeadCode(node, report)
 			reportIdenticalBranches(node, report)
+			reportFixedLoops(node, report, silent)
 			reportConstantOperands(node, analyzer)
 			reportTautologicalComparison(node, report, constantValue)
 			return true
@@ -193,12 +218,22 @@ export function findUnreachableCode(sources: readonly AnalyzedSource[], options:
 	reportUnusedValues({ sources, declarations, live, variables, shouldReport, report })
 	reportDataflow({ declarations, live, shouldReport, report, analyzer: silent, lineOf })
 	reportConstantState({ declarations, live, shouldReport, report }, state)
-	reportStateValueConditions({ sources, variables, shouldReport, report, constantValue }, state)
+	const reachable = findReachableStates({ sources, variables, shouldReport, report, constantValue, analyzer: silent }, state)
+	reportStateValueConditions({ sources, variables, shouldReport, report, constantValue }, state, reachable)
+	reportCallerEstablishedChecks(declarations, sites, callFacts, (node, kind, message) => {
+		if (shouldReport(locate(node).file)) report(node, kind, message)
+	})
+	const isTestFile = options.isTestFile ?? (() => false)
+	reportMutability({ declarations, live, shouldReport, report, isDelegate, isTestFile }, state)
 	reportOverwrittenStorage({ declarations, live, variables, shouldReport, report, lineOf })
 	reportConstantReturns({ declarations, live, shouldReport, report }, returns)
 	const callerContext = { sources, declarations, live, variables, isDeployable, shouldReport, report, analyzer: silent, sourceText: createSourceText(sources) }
 	reportUncalledRestrictedFunctions(callerContext)
 	reportIgnoredReturnValues(callerContext)
+	if (options.offChain !== undefined) {
+		const { isConsumedByName, isDeployedByName } = options.offChain
+		reportUncalledEntryPoints({ declarations, live, shouldReport, report, isDelegate, selectors: referencedSelectors(callerContext), isCalledByName: isConsumedByName, isNamedAnywhere: isDeployedByName, isTestFile })
+	}
 	const evidenceContext = { sources, declarations, live, shouldReport, report, lineOf }
 	if (options.offChain !== undefined) {
 		reportOffChainEvidence(evidenceContext, options.offChain)
@@ -234,10 +269,14 @@ const usage = [
 	'  unused-contract     interfaces, libraries, and abstract contracts no live code uses',
 	'  unused-variable     non-public state variables and file-level constants no live code uses',
 	'  tautological-comparison  comparisons the operand type decides, such as unsigned >= 0',
-	'  redundant-condition       conditions an earlier check on the same path (including a modifier and checked',
-	'                            subtraction or division), or every caller, already decides',
+	'  redundant-condition       conditions an earlier check on the same path (including a modifier, checked',
+	'                            subtraction or division, and earlier operands of && and ||), or every caller,',
+	'                            already decides, and leading checks every caller already made before the call',
 	'  state-value-condition     comparisons of state with a constant that every value the state is ever assigned decides',
 	'  constant-return           internal functions that always return the same constant',
+	'  unreachable-state         writes to state whose guards need a value the state never reaches from its start',
+	'  fixed-loop                for loops whose constant bounds run the body never or at most once',
+	'  could-be-immutable        state only assigned during construction (or only by a constant initializer)',
 	'  identical-branches        if/else branches or conditional operands that are the same',
 	'  write-only-variable       non-public state variables that are assigned but never read',
 	'  never-assigned-variable   state variables only ever set to their default, so every read returns it',
@@ -254,6 +293,8 @@ const usage = [
 	'  modifier-skips-body       modifiers that never reach `_`, naming the functions they disable',
 	'  uncalled-restricted-function  functions only a fixed contract may call (msg.sender checks), which no Solidity calls',
 	'  undeployed-contract       concrete contracts no Solidity creates and no TypeScript names',
+	'  uncalled-entry-point      external functions no Solidity calls and no production TypeScript names (in test',
+	'                            harnesses: no TypeScript at all)',
 	'  unconsumed-event          emitted events no production TypeScript reads',
 	'  constant-test-read        never-assigned public state that TypeScript tests still read and assert on',
 	'  never-executed            (with --coverage) live code the test suite never runs',
@@ -353,6 +394,7 @@ async function main(): Promise<void> {
 	if (lineCoverage !== undefined && !analyzed.some(source => lineCoverage.has(source.file))) throw new Error(`${options.coverage ?? ''} covers none of the scanned Solidity files; regenerate it with bun run coverage:contracts:bytecode`)
 	const findings = findUnreachableCode(analyzed, {
 		shouldReport: file => isOwnedRequest(file) && isReported(file),
+		isTestFile: isTestSource,
 		isOwnedProduction: file => file.startsWith('solidity/contracts/') && isReported(file) && !isTestSource(file),
 		isDeployable: file => !(options.production && isTestSource(file)),
 		offChain: {

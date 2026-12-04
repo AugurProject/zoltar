@@ -445,7 +445,9 @@ test('conditions decided by an earlier check on the same path are reported', () 
 		['redundant-condition', 5],
 		['redundant-condition', 7],
 		['redundant-condition', 12],
+		['unreachable-state', 12],
 		['redundant-condition', 13],
+		['unreachable-state', 13],
 	])
 })
 
@@ -674,6 +676,7 @@ test('unused parameters, unassigned named returns, and modifier arguments', () =
 			'}',
 		),
 	).toEqual([
+		['could-be-immutable', 1],
 		['unused-parameter', 6],
 		['unassigned-return', 7],
 	])
@@ -691,6 +694,7 @@ test('never-deployed contracts and unconsumed events need off-chain evidence', (
 	const files = { 'Example.sol': ['contract Created {}', 'contract Factory { event Made(address made); event Read(address made); function make() external { emit Made(address(new Created())); emit Read(address(this)); } }', 'contract Orphan {}'].join('\n') }
 	expect(scan(files, undefined, { offChain: { isDeployedByName: name => name === 'Factory', isConsumedByName: name => name === 'Read', testReadsOf: () => [] } })).toEqual([
 		['unconsumed-event', 2],
+		['uncalled-entry-point', 2],
 		['undeployed-contract', 3],
 	])
 	expect(scan(files)).toEqual([])
@@ -802,6 +806,7 @@ test('functions only a fixed contract may call are reported when no Solidity cal
 		'}',
 	].join('\n')
 	expect(scan({ 'Example.sol': source })).toEqual([
+		['could-be-immutable', 3],
 		['uncalled-restricted-function', 7],
 		['uncalled-restricted-function', 8],
 		['uncalled-restricted-function', 9],
@@ -899,6 +904,7 @@ test('comparisons every value assigned to a state variable or field decides are 
 			'}',
 		),
 	).toEqual([
+		['could-be-immutable', 3],
 		['state-value-condition', 7],
 		['state-value-condition', 8],
 		['state-value-condition', 10],
@@ -920,11 +926,13 @@ test('calls to functions that always return one constant fold, through interface
 		].join('\n'),
 	}
 	expect(scan(files)).toEqual([
+		['could-be-immutable', 4],
 		['constant-return', 5],
 		['constant-return', 6],
 		['constant-condition', 7],
 	])
 	expect(scan(files, undefined, { isOwnedProduction: () => true })).toEqual([
+		['could-be-immutable', 4],
 		['constant-return', 5],
 		['constant-return', 6],
 		['constant-condition', 7],
@@ -933,9 +941,11 @@ test('calls to functions that always return one constant fold, through interface
 	// A public state variable is an implementation too, and it can hold anything.
 	const getter = 'contract Flag is IGate { bool public override open = true; }'
 	expect(scan({ 'Example.sol': `${files['Example.sol']}\n${getter}` }, undefined, { isOwnedProduction: () => true })).toEqual([
+		['could-be-immutable', 4],
 		['constant-return', 5],
 		['constant-return', 6],
 		['constant-condition', 7],
+		['could-be-immutable', 10],
 	])
 })
 
@@ -1013,4 +1023,131 @@ test('a function whose every line the coverage report missed is reported as neve
 		],
 	])
 	expect(scan({ 'Example.sol': source }, undefined, { coverage })).toEqual([['never-executed', 3]])
+})
+
+test('operands of && and || are checked against the operands before them', () => {
+	expect(
+		single(
+			'contract Example {',
+			'uint256 public stored;',
+			'function a(uint256 x, bool flag) external {',
+			'if (x > 5 && x < 3) stored = 1;',
+			'if (x < 3 || x < 2) stored = 2;',
+			'if (flag && !flag) stored = 3;',
+			'if (x > 5 && x > 7) stored = 4;',
+			'}',
+			'function bump() internal returns (bool) { stored = 0; return stored > 1; }',
+			'function b() external { require(stored > 0, "s"); if (bump() || stored > 0) stored = 5; }',
+			'}',
+		),
+	).toEqual([
+		['redundant-condition', 4],
+		['redundant-condition', 5],
+		['redundant-condition', 6],
+	])
+})
+
+test('loops whose constant bounds let the body run never or at most once are reported', () => {
+	expect(
+		single(
+			'contract Example {',
+			'uint256 public stored;',
+			'function a() external { for (uint256 i = 5; i < 5; i++) { stored += i; } }',
+			'function b() external { for (uint256 i = 3; i < 4; i++) { stored += i; } }',
+			'function c() external { for (uint256 i = 0; i < 2; i++) { stored += i; } }',
+			'function d() external { for (uint256 i = 0; i < 1; i++) { i = 5; } }',
+			'}',
+		),
+	).toEqual([
+		['fixed-loop', 3],
+		['fixed-loop', 4],
+	])
+})
+
+test('external functions no Solidity and no production TypeScript calls are reported', () => {
+	const files = {
+		'Example.sol': [
+			'contract Example {',
+			'uint256 public stored;',
+			'function used() external { stored = 1; }',
+			'function viaSolidity() external { stored = 2; }',
+			'function caller() external { this.viaSolidity(); }',
+			'function orphan() external { stored = 3; }',
+			'function testOnly() external { stored = 4; }',
+			'}',
+		].join('\n'),
+	}
+	const production = new Set(['used', 'caller', 'Example'])
+	const offChain = { isDeployedByName: (name: string) => production.has(name) || name === 'testOnly', isConsumedByName: (name: string) => production.has(name), testReadsOf: () => [] }
+	expect(scan(files, undefined, { offChain })).toEqual([
+		['uncalled-entry-point', 6],
+		['uncalled-entry-point', 7],
+	])
+	// Harnesses exist for tests to call, so only functions nothing at all names are reported there.
+	expect(scan(files, undefined, { offChain, isTestFile: () => true })).toEqual([['uncalled-entry-point', 6]])
+})
+
+test('state only assigned during construction could be immutable, or constant when only its initializer sets it', () => {
+	expect(
+		single(
+			'contract Example {',
+			'address public owner; uint256 public rate = 5; uint256 public changing;',
+			'address public later;',
+			'constructor() { owner = msg.sender; later = msg.sender; }',
+			'function set() external { changing = 1; later = address(0); }',
+			'}',
+			'contract Store { address public admin; constructor() { admin = msg.sender; } }',
+			'contract StoreDelegate is Store {}',
+		),
+	).toEqual([
+		['could-be-immutable', 2],
+		['could-be-immutable', 2],
+	])
+})
+
+test('writes guarded by a state the variable never reaches never run', () => {
+	expect(
+		single(
+			'contract Example {',
+			'enum Phase { Setup, Open, Closed, Settled, Disputed }',
+			'Phase public phase;',
+			'function open() external { require(phase == Phase.Setup, "setup"); phase = Phase.Open; }',
+			'function close() external { if (phase != Phase.Open) revert("open"); phase = Phase.Closed; }',
+			'function dispute() external { require(phase == Phase.Settled, "settled"); phase = Phase.Disputed; }',
+			'function settle() external { require(phase == Phase.Disputed, "disputed"); phase = Phase.Settled; }',
+			'function check() external view returns (bool) { return phase == Phase.Closed; }',
+			'}',
+		),
+	).toEqual([
+		['state-value-condition', 6],
+		['unreachable-state', 6],
+		['state-value-condition', 7],
+		['unreachable-state', 7],
+	])
+	// The body behind a modifier's `_`, and the external call of a `try`, may move the state between a check and a write.
+	expect(
+		single(
+			'contract Example {',
+			'enum S { A, B, C }',
+			'S public s;',
+			'modifier m() { require(s == S.A, "a"); _; if (s == S.B) s = S.C; }',
+			'function go() external m { s = S.B; }',
+			'function adv() external { s = S.B; }',
+			'function viaTry() external { require(s == S.A, "a"); try this.adv() { if (s == S.B) s = S.C; } catch {} }',
+			'}',
+		),
+	).toEqual([])
+})
+
+test('checks at the start of a function that every caller already made are reported', () => {
+	const lines = [
+		'contract Example {',
+		'uint256 public stored; address public owner;',
+		'function setOwner(address o) external { owner = o; }',
+		'function _pay(address to, uint256 amount) internal { require(to != address(0), "zero"); require(amount <= stored, "big"); stored -= amount; }',
+		'function pay(address to, uint256 amount) external { require(to != address(0), "zero"); _pay(to, amount); }',
+		'function payOwner(uint256 amount) external { require(owner != address(0), "owner"); _pay(owner, amount); }',
+	]
+	expect(single(...lines, '}')).toEqual([['redundant-condition', 4]])
+	expect(single(...lines, 'function payAny(address to) external { _pay(to, 1); }', '}')).toEqual([])
 })

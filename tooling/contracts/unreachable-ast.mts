@@ -33,6 +33,10 @@ export type UnreachableKind =
 	| 'constant-test-read'
 	| 'state-value-condition'
 	| 'constant-return'
+	| 'unreachable-state'
+	| 'fixed-loop'
+	| 'could-be-immutable'
+	| 'uncalled-entry-point'
 
 export type UnreachableFinding = {
 	file: string
