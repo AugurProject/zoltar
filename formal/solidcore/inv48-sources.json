@@ -7497,8 +7497,8 @@
 		"Inv48PositiveHoist": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PositiveHoist.lean",
-			"sha256": "cfb8bff7a23d072c804440bd3b185ca9b11ed950f1cd82a42c7fe192a1158fd6",
-			"imports": ["Inv32FloorOverflow"]
+			"sha256": "5491c410d3c1041bd7cc6a21b6da999d4655ac02f4aa14aa56599b2edda4dca3",
+			"imports": ["Inv32Hoist"]
 		},
 		"Inv48PositiveMax": {
 			"root": "repo",
@@ -23806,6 +23806,6 @@
 	"inv39_registry_sha256": "e6d412485e3a9ce40da2102640aff984e66711c30ca6019ff877288116e36764",
 	"solidcore_revision": "9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12",
 	"lean_version": "4.28.0",
-	"closure_sha256": "77a78537a57db25680c5037c5f743a3b7c639fc55943c40b26186623caac3eba",
+	"closure_sha256": "1e3414d7f00de81b6da84bf0035a5ada23b98f1057e0ecfb6e7651ca84045d45",
 	"lean_binary_sha256": "3e0d0d3d801675359f2d4cf9815bfdb417b20b92fdd9d48b3b14c95bbae28bbf"
 }
