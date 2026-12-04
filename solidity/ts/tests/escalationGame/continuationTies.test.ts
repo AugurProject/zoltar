@@ -191,6 +191,8 @@ describe('Escalation Game: fork continuation funding and inherited ties', () => 
 			functionName: 'getEscalationGameEndDate',
 			args: [],
 		})
+		await mockWindow.setTime(continuationEndDate)
+		assert.strictEqual(await getQuestionResolution(client, child.escalationGameAddress), QuestionOutcome.None, 'the provisional tie persists at the deadline')
 		await mockWindow.setTime(continuationEndDate + 1n)
 		assert.strictEqual(await getQuestionResolution(client, child.escalationGameAddress), QuestionOutcome.Yes, 'the fixed branch should resolve normally after its continuation deadline')
 	})
