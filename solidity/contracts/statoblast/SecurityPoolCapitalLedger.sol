@@ -389,10 +389,6 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		uint96 id = _materializeRepairAuctionBid(bidId);
 		return _takeOver(id, commitment, minimumTakeoverReward, maximumOwnRep, bounds, ENFORCE_TAKEOVER_BOUNDS);
 	}
-	/// @notice Reports with queued operations must wait until the current capital call returns.
-	function isCapitalOperationActive() external view returns (bool) {
-		return entered || reportOwner != address(0);
-	}
 	/// @notice Execute one existing owner operation as its funding sponsor.
 	/// The canonical feed filters selectors and isolates calls. The selected
 	/// public entrypoint retains its validation and reentrancy guard.

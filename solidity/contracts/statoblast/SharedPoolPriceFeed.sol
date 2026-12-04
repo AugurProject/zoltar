@@ -411,9 +411,6 @@ contract SharedPoolPriceFeed {
 		// only that operation. Later operations are still attempted in order.
 		require(gasleft() > uint256(batch.gasLimit) + REPORT_OPERATION_GAS_OVERHEAD, 'Report operations gas too low');
 		address ledger = address(ISharedPoolSecurityPoolPriceCheckpoint(securityPool).capitalLedger(universeId()));
-		// Revert the whole completion, including price acceptance, rather than consuming
-		// sponsor operations from a collateral callback while the ledger is locked.
-		require(!SecurityPoolCapitalLedger(ledger).isCapitalOperationActive(), 'Capital operation active');
 		for (uint256 index = 0; index < batch.operations.length; index++) {
 			IReportOperations.Operation storage operation = batch.operations[index];
 			bool success;
@@ -443,9 +440,9 @@ contract SharedPoolPriceFeed {
 	/// Expired observations retire normally; fresh canonical prices may still serve
 	/// superseded candidates’ bounded operations. Fresh candidates retain
 	/// their original sponsor operations and cannot be killed by callback starvation
-	/// or by a third party settling them in a high-base-fee block. This relies on a collateral
-	/// token with usable transfers. Completion with queued operations reverts while a
-	/// capital operation is active, leaving the report pending for a later retry.
+	/// or by a third party settling them in a high-base-fee block. These guarantees assume
+	/// well-behaved collateral: transfers must not invoke external callbacks or recipient
+	/// hooks. Hook-invoking collateral is unsupported (security model A21).
 	function recoverReport(uint256 reportId) public {
 		ReportCandidate memory candidate = reports[reportId];
 		require(address(candidate.escrow) != address(0) && candidate.outcome == REPORT_PENDING, 'No report to recover');

@@ -7,9 +7,6 @@ import {
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
 	test_statoblast_OpenOracleAdversarialHarnesses_OpenOracleRejectingETHReceiver as receiverArtifact,
-	test_statoblast_CollateralSettlementHook_CollateralSettlementHook as hookArtifact,
-	test_statoblast_CollateralSettlementHook_CollateralTransferHook as hookTokenArtifact,
-	statoblast_WETH9_WETH9 as wethArtifact,
 } from '../../types/contractArtifact'
 import { deployContract } from '../../testSupport/deployContract'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
@@ -118,52 +115,6 @@ describe('Statoblast: gas-bounded sponsor operation batches', () => {
 		expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [report] })).toBe(1n)
 		return attempts
 	}
-
-	test.each(['settle', 'recover'] as const)('#1877 %s during a collateral transfer preserves queued operations for retry', async mode => {
-		const { sponsor, feed } = await prepare()
-		const owner = fixture.owner()
-		await fixture.base.mockWindow.advanceTime(86_401n)
-		await fixture.refreshPrice()
-		const hook = await deployContract(owner, encodeDeployData({ abi: hookArtifact.abi, bytecode: `0x${hookArtifact.evm.bytecode.object}` }))
-		const implementation = await deployContract(owner, encodeDeployData({ abi: wethArtifact.abi, bytecode: `0x${wethArtifact.evm.bytecode.object}` }))
-		const adapter = await deployContract(owner, encodeDeployData({ abi: hookTokenArtifact.abi, bytecode: `0x${hookTokenArtifact.evm.bytecode.object}`, args: [implementation, hook] }))
-		const weth = await owner.readContract({ ...feed, functionName: 'weth' })
-		const code = await owner.getCode({ address: adapter })
-		if (code === undefined) throw new Error('Hook token runtime missing')
-		const timestamp = (await sponsor.getBlock()).timestamp
-		const bounty = 3n * (await sponsor.readContract({ ...feed, functionName: 'getRequestPriceCostAttoEth' }))
-		const batch = { gasLimit: 600_000n, minimumPrice: unit, maximumPrice: unit, deadline: timestamp + 1000n, operations: [withdraw(unit, sponsor.account.address)] }
-		await writeContractAndWait(sponsor, () => sponsor.writeContract({ abi: batchAbi, address: feed.address, functionName: 'requestSecurityPoolPriceWithOperations', args: [unit, 10n * unit, bounty, batch], value: bounty }))
-		const report = await sponsor.readContract({ ...feed, functionName: 'pendingReportId' })
-		await fixture.base.mockWindow.advanceTime(481n)
-		const state = (await loadOpenOracleEventState(owner, report)).latest
-		const oracle = getInfraContractAddresses().openOracle
-		const settlement = encodeFunctionData({ abi: oracleArtifact.abi, functionName: 'settle', args: [report, getOpenOracleGameTuple(state.game), getOpenOracleHelperTuple(state.helper)] })
-		if (mode === 'recover') {
-			// Model a previously failed callback while preserving real oracle and escrow state.
-			const feedCode = await owner.getCode({ address: feed.address })
-			if (feedCode === undefined) throw new Error('Shared feed runtime missing')
-			await fixture.base.mockWindow.addStateOverrides({ [feed.address]: { code: hexToBytes('0x5f5ffd') } })
-			try {
-				await writeContractAndWait(owner, () => owner.sendTransaction({ to: oracle, data: settlement, gas: 8_000_000n }))
-			} finally {
-				await fixture.base.mockWindow.addStateOverrides({ [feed.address]: { code: hexToBytes(feedCode) } })
-			}
-		}
-		const epochBefore = await sponsor.readContract({ ...feed, functionName: 'acceptedEpoch' })
-		const target = mode === 'settle' ? oracle : feed.address
-		const data = mode === 'settle' ? settlement : encodeFunctionData({ ...feed, functionName: 'recoverReport', args: [report] })
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: hookArtifact.abi, address: hook, functionName: 'arm', args: [target, data] }))
-		await fixture.base.mockWindow.addStateOverrides({ [weth]: { code: hexToBytes(code) } })
-		await writeContractAndWait(owner, () => owner.writeContract({ ...capital(), functionName: 'claimEarnings', args: [owner.account.address], gas: 10_000_000n }))
-		expect(await owner.readContract({ abi: hookArtifact.abi, address: hook, functionName: 'attempted' })).toBe(true)
-		expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [report] })).toBe(0n)
-		expect(await sponsor.readContract({ ...feed, functionName: 'acceptedEpoch' })).toBe(epochBefore)
-		expect((await sponsor.readContract({ ...capital(), functionName: 'ownerAccount', args: [sponsor.account.address] })).freeAttoRep).toBe(3000n * unit)
-		await writeContractAndWait(sponsor, () => sponsor.writeContract({ ...feed, functionName: 'recoverReport', args: [report], gas: 8_000_000n }))
-		expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [report] })).toBe(1n)
-		expect((await sponsor.readContract({ ...capital(), functionName: 'ownerAccount', args: [sponsor.account.address] })).freeAttoRep).toBe(2999n * unit)
-	})
 
 	test('#1466 retirements queued while the price is stale do not starve a sponsor operation funded at 1.25x its estimate', async () => {
 		// A bystander, the sponsor's 100 ETH position on 400 REP, and two 3 ETH positions that queue retirements.
