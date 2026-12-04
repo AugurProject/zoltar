@@ -60,7 +60,9 @@ def main():
               (INV18, ('PublicHistory/PublicHistory',)),
               (CORE / 'inv54', ('ClosingRead/Inv54ClosingRead', 'Finalization/Inv54Finalization')),
               (CORE, ('inv20/Inv20', 'inv28/Inv28', 'inv20/ClosingRead/Proof')),
-              (HERE, ('Inv18CommittedClose', 'Inv18CommittedCloseExamples')))
+              (HERE, ('Inv18CommittedClose',)),
+              (CORE / 'shared/fixtures', ('TwoBidAuction',)),
+              (HERE, ('Inv18CommittedCloseExamples',)))
     with tempfile.TemporaryDirectory(prefix='inv18-committed-close-') as tmp:
         build = Path(tmp)
         env = dict(os.environ, LEAN_PATH=str(build))

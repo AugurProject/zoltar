@@ -128,6 +128,7 @@ def main():
               (CORE / 'inv54', ('ClosingRead/Inv54ClosingRead', 'Finalization/Inv54Finalization')),
               (CORE, ('inv20/Inv20', 'inv28/Inv28', 'inv20/ClosingRead/Proof')),
               (INV18 / 'CommittedClose', ('Inv18CommittedClose',)),
+              (CORE / 'shared/fixtures', ('TwoBidAuction',)),
               (HERE, ('Inv54CommittedHistory', 'CommittedHistoryExamples')))
     with tempfile.TemporaryDirectory(prefix='inv54-committed-history-') as tmp:
         build = Path(tmp)
@@ -162,7 +163,7 @@ def main():
             for module in modules:
                 source = root / f'{module}.lean'
                 staged = build / source.name
-                if root != HERE:
+                if root not in (HERE, CORE / 'shared/fixtures'):
                     pinned(source)
                 shutil.copyfile(source, staged)
                 count += compile_module(staged)

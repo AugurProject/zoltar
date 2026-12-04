@@ -70,7 +70,8 @@ Replay compares the exact catalogue wording and inherited Lean sources with
 the baseline, checks the Solidity source and storage bindings, and rebuilds
 the import closure in temporary storage. Warnings fail the build, and the
 named proof and example roots must report only Lean's standard allowlisted
-axioms. [Examples](CommittedHistoryExamples.lean) use a single-lot bid that
+axioms. The [examples](CommittedHistoryExamples.lean) use the
+[shared two-bid fixture](../../shared/fixtures/TwoBidAuction.lean). Its first bid requests one lot,
 initially receives one lot and has a zero quote. A cheaper admission displaces
 it, producing a full quote of 100. Its refund commits after the deadline and
 the later close at cap 1 and floor 63 still reads the original owner with zero

@@ -84,8 +84,8 @@ import closure in temporary storage and checks every printed axiom report
 against Lean's standard allowlist. It uses the published INV-20
 `ClosingRead/Proof.lean` pinned by digest. The positive example initializes
 the engine with inventory 100 and grid 21, giving a rounded maximum bid of 84. A funded
-opening report gives an admission floor of 42. Two public submissions
-deposit 100 each. The later, cheaper bid displaces ID 1, whose refund
+opening report gives an admission floor of 42. In the [shared two-bid fixture](../../shared/fixtures/TwoBidAuction.lean),
+two public submissions deposit 100 each. The later, cheaper bid displaces ID 1, whose refund
 commits at deadline + 1. The close occurs one second after the modeled
 native fork, uses operands `(1, 63)`, and stores `(63, 1, 100, 63, true)`.
 The example applies `accounting` to the trace and checks that filtering
