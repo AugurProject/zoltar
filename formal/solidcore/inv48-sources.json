@@ -7521,8 +7521,8 @@
 		"Inv48PositiveOneArg": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PositiveOneArg.lean",
-			"sha256": "fbc17975ff4f30c6bea4157a607f6ea5ee1b1877bc96176ddcbe84cd08308cf5",
-			"imports": ["Inv48PositiveHoist"]
+			"sha256": "513f67382a7b4f22478a72182a40e509da97db03242668eb87809bcaa57c5c37",
+			"imports": ["Inv32OneArg", "Inv48PositiveHoist"]
 		},
 		"Inv48PositiveOuter": {
 			"root": "repo",
@@ -23806,6 +23806,6 @@
 	"inv39_registry_sha256": "e6d412485e3a9ce40da2102640aff984e66711c30ca6019ff877288116e36764",
 	"solidcore_revision": "9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12",
 	"lean_version": "4.28.0",
-	"closure_sha256": "1e3414d7f00de81b6da84bf0035a5ada23b98f1057e0ecfb6e7651ca84045d45",
+	"closure_sha256": "48d878c51ccb0f32c90429eca823f57b9913e2717b160f060a1d0840cfc4096f",
 	"lean_binary_sha256": "3e0d0d3d801675359f2d4cf9815bfdb417b20b92fdd9d48b3b14c95bbae28bbf"
 }
