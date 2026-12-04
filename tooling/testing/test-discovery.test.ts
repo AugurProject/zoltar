@@ -168,6 +168,13 @@ describe('canonical test discovery', () => {
 			const hits = summary.files[join(process.cwd(), source)]?.lineHits[String(line)]
 			expect(hits).toBeGreaterThan(0)
 			expect(await readFile(join(directory, 'lcov.info'), 'utf8')).toMatch(new RegExp(`^SF:${source.replaceAll('.', '\\.')}\\n(?:(?!end_of_record).+\\n)*DA:${line},${hits}$`, 'm'))
+			// Conditional jumps are recorded by direction, and each record's branch totals match its BRDA entries.
+			expect(Object.values(summary.files).some(file => Object.values(file.branchHits).some(branch => branch.jumped + branch.fell > 0))).toBe(true)
+			for (const record of (await readFile(join(directory, 'lcov.info'), 'utf8')).split('end_of_record').filter(text => text.includes('BRDA:'))) {
+				const taken = [...record.matchAll(/^BRDA:\d+,\d+,\d+,(\d+)$/gm)].map(match => Number(match[1]))
+				expect(record).toContain(`BRF:${taken.length}`)
+				expect(record).toContain(`BRH:${taken.filter(count => count > 0).length}`)
+			}
 			await rm(join(directory, 'complete'))
 			await expect(readCompletedSolidityCoverage(directory)).rejects.toThrow()
 		} finally {

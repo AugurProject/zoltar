@@ -4,7 +4,8 @@ import { promises as fs } from 'node:fs'
 import { findDeadCallFallthroughPcs } from './deadCallFallthrough'
 import { buildPcToSourceMap, normalizeBytecode, type ParsedSourceMapSegment } from './sourceMapParser'
 import { getSolidityBytecodeCoverageConfig, isSolidityBytecodeCoverageEnabled } from './coverageConfig'
-import { writeCoverageArtifacts } from './reporter'
+import { type BranchCoverage, writeCoverageArtifacts } from './reporter'
+import { jumpFellThrough, type JumpTally, parseOpValue, parseTraceNumber, recordJumpTally, tallyJump } from './jumpOutcomes'
 import { provenUnreachableImportedLines, type KnownSourceMapCoverageGapLineRule } from './sourceMapCoverageGaps'
 import { isObjectRecord } from '@zoltar/core-shared/validation/guards'
 import { alignCreationInputs, creationFrameKey, isCreationFrameKey, isCreationOp, parseCallTracerCreationInputs, rootCreationFrameKey, type CreationFrame } from './creationFrames'
@@ -226,22 +227,6 @@ const getAddressProfileCacheKey = (options: { readonly address: string; readonly
 	return `${normalizeAddress(options.address)}|${blockSelectorKey}|${overrideKey}`
 }
 
-const parsePcValue = (value: unknown): number | undefined => {
-	if (typeof value === 'number') return value
-	if (typeof value !== 'string') return undefined
-	const parsedPc = value.startsWith('0x') ? Number.parseInt(value, 16) : Number.parseInt(value, 10)
-	return Number.isNaN(parsedPc) ? undefined : parsedPc
-}
-
-const parseDepthValue = (value: unknown): number | undefined => {
-	if (typeof value === 'number') return value
-	if (typeof value !== 'string') return undefined
-	const parsedDepth = value.startsWith('0x') ? Number.parseInt(value, 16) : Number.parseInt(value, 10)
-	return Number.isNaN(parsedDepth) ? undefined : parsedDepth
-}
-
-const parseOpValue = (value: unknown): string | undefined => (typeof value === 'string' ? value.toUpperCase() : undefined)
-
 const toAddressList = (value: unknown): readonly string[] => {
 	if (typeof value !== 'string') return []
 	const normalized = normalizeAddress(value)
@@ -454,7 +439,7 @@ const resolveTraceSteps = (rawSteps: readonly unknown[], rootCodeAddress?: strin
 	for (const rawStep of rawSteps) {
 		if (!isObjectRecord(rawStep)) continue
 
-		const depth = parseDepthValue(rawStep['depth']) ?? 0
+		const depth = parseTraceNumber(rawStep['depth']) ?? 0
 		if (rootDepth === undefined) {
 			rootDepth = depth
 			if (rootCodeAddress !== undefined) codeAddressByDepth.set(depth, isCreationFrameKey(rootCodeAddress) ? rootCodeAddress : normalizeAddress(rootCodeAddress))
@@ -652,6 +637,7 @@ const initializeCoverageLines = async (profileMaps: CoverageProfileMaps, rootPat
 
 let profileMapsPromise: Promise<CoverageProfileMaps> | undefined
 const lineCoverage: Map<string, Map<number, number>> = new Map()
+const branchCoverage: BranchCoverage = new Map()
 const profileSegmentHitsForTest = new Map<CoverageProfile, Map<string, { segment: ParsedSourceMapSegment; hitCount: number }>>()
 const addressProfileCache: Map<string, CachedAddressProfiles> = new Map()
 let coverageLinesInitialized = false
@@ -667,7 +653,7 @@ const writeCoverage = async (): Promise<void> => {
 	activeCoverageWritePromise = (async () => {
 		try {
 			const config = getSolidityBytecodeCoverageConfig()
-			await writeCoverageArtifacts(lineCoverage, config)
+			await writeCoverageArtifacts(lineCoverage, config, branchCoverage)
 			writtenCoverageRevision = Math.max(writtenCoverageRevision, revisionToWrite)
 		} finally {
 			activeCoverageWritePromise = undefined
@@ -782,10 +768,12 @@ const collectBytecodeCoverageForTrace = async (options: {
 		if (creationProfiles !== undefined && creationProfiles.length > 0) profilesByAddress.set(key, creationProfiles)
 	}
 	const segmentHitCountsByProfile = new Map<CoverageProfile, Map<string, { segment: ParsedSourceMapSegment; hitCount: number }>>()
+	const jumps: JumpTally = new Map()
 
-	for (const { rawStep, stepAddress, codeAddress } of resolvedSteps) {
-		const pc = parsePcValue(rawStep['pc'])
+	for (const [stepIndex, { rawStep, stepAddress, codeAddress }] of resolvedSteps.entries()) {
+		const pc = parseTraceNumber(rawStep['pc'])
 		if (pc === undefined) continue
+		const fellThrough = jumpFellThrough(rawStep, resolvedSteps[stepIndex + 1]?.rawStep)
 
 		const codeAddressProfileSet = codeAddress === undefined ? undefined : profilesByAddress.get(codeAddress)
 		const stepAddressProfileSet = stepAddress === undefined ? undefined : profilesByAddress.get(stepAddress)
@@ -799,8 +787,14 @@ const collectBytecodeCoverageForTrace = async (options: {
 			const existing = segmentHits.get(key)
 			segmentHits.set(key, { segment, hitCount: (existing?.hitCount ?? 0) + 1 })
 			if (existing === undefined) segmentHitCountsByProfile.set(profile, segmentHits)
+			if (fellThrough !== undefined) tallyJump(jumps, profile, key, segment, fellThrough)
 		}
 	}
+	await recordJumpTally(jumps, branchCoverage, async (profile, segment) => {
+		const sourcePath = profile.sourceFileNames[segment.sourceIndex]
+		const sourceFile = sourcePath === undefined ? undefined : await readSourceFileBySourcePath(config.rootPath, sourcePath)
+		return sourceFile === undefined ? undefined : { file: sourceFile.absoluteSourcePath, line: lineForOffset(sourceFile.sourceBytes.length, sourceFile.lineStartOffsets, segment.sourceOffset) }
+	})
 	for (const [profile, segmentHitCounts] of segmentHitCountsByProfile) {
 		const accumulatedHits = profileSegmentHitsForTest.get(profile) ?? new Map<string, { segment: ParsedSourceMapSegment; hitCount: number }>()
 		for (const [key, { segment, hitCount }] of segmentHitCounts) {

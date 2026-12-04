@@ -1,0 +1,27 @@
+[
+	{
+		"file": "solidity/contracts/test/statoblast/ERC1155ReceiverMock.sol",
+		"kind": "never-assigned-variable",
+		"message": "state variable questionForker is never assigned a value, so every read returns its default"
+	},
+	{
+		"file": "solidity/contracts/test/statoblast/OpenOracleAdversarialHarnesses.sol",
+		"kind": "uncalled-entry-point",
+		"message": "external function setRejectETH is never called: no Solidity refers to it and no production TypeScript names it"
+	},
+	{
+		"file": "solidity/contracts/test/statoblast/OpenOracleAdversarialHarnesses.sol",
+		"kind": "uncalled-entry-point",
+		"message": "external function setConsumeAllGas is never called: no Solidity refers to it and no production TypeScript names it"
+	},
+	{
+		"file": "solidity/contracts/test/statoblast/SecurityPoolForkHarness.sol",
+		"kind": "uncalled-entry-point",
+		"message": "external function creditForkFees is never called: no Solidity refers to it and no production TypeScript names it"
+	},
+	{
+		"file": "solidity/contracts/trading/TwoWayConstantProductFactory.sol",
+		"kind": "uncalled-entry-point",
+		"message": "external function predictPair is never called: no Solidity refers to it and no production TypeScript names it (only tests call it)"
+	}
+]
