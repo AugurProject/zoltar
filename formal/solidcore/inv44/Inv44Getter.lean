@@ -45,9 +45,7 @@ theorem execute (fuel : Nat) (c : Context) (r : Runtime) (fields : c.storageFiel
   apply Eq.trans (Inv32FloorStart.seqStep _ _ _ _ _ _ _ skip)
   exact (Inv32FloorStart.seqStep _ _ _ _ _ _ [] middle).trans (by rw [Stmt.evalList])
 
-/-- State on external entry to the getter. -/
 def entry := Inv08.Release.entryState
-/-- State returned by the getter: the entry state without constructor output. -/
 def output (c : Context) (s : State) := {entry c s with constructorOutput? := none}
 
 /-- The public generated view scans the on-chain dynamic array against runtime code in this call's world. -/

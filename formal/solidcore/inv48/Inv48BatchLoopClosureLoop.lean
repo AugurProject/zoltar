@@ -27,7 +27,6 @@ theorem envDropLookup (f g : LocalEnv) (name other : String) (v : Value)
           cases h
           exact ih updated b k
 
-/-- The wrapper inputs remain readable after dropping up to two innermost scopes. -/
 def DeepInputs (r : Runtime) (p a b : Nat) (batch : Value) : Prop :=
   ∀ k, k ≤ 2 → Inputs {r with locals := r.locals.drop k} p a b batch
 
@@ -55,7 +54,6 @@ theorem writeDeep (r final : Runtime) (p a b old : Nat) (batch value : Value)
           keep "requestedInitialAttoWeth" (by decide),keep "bountyAttoEth" (by decide),
           keep "batch" (by decide)] using start
 
-/-- Batch-loop invariant: deep wrapper inputs, and bound `index` and `requiredGas` words. -/
 def Invariant (r : Runtime) (p a b : Nat) (batch : Value) : Prop :=
   DeepInputs r p a b batch ∧
   (∃ i, r.lookupLocal? "index" = some (.word i)) ∧

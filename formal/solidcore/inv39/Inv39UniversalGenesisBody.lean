@@ -3,7 +3,6 @@ open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39.UniversalGenesis.Symbolic
 set_option maxRecDepth 20000
 set_option maxHeartbeats 0
-/-- The REP constructor body, including the inherited ERC20 metadata assignments. -/
 def body : Source.Stmt := (Stmt.block
   [Stmt.skip,
    Stmt.skip,
@@ -66,14 +65,12 @@ def body : Source.Stmt := (Stmt.block
       Stmt.assign
         (LValue.immutable "zoltar")
         (Expr.var "_zoltar")]])
-/-- Field layout and execution flags used while the REP constructor is running. -/
 def context (c : Context) := { c with
   storageFields := [Init.field .name,Init.field .symbol]
   immutableFields := [⟨"zoltar",.address⟩]
   checked := true
   construction := true
   memoryAllocationLimit? := none }
-/-- Fresh storage with the supplied native balance and ERC20 name and symbol installed. -/
 def freshMetadata (balance : Nat) : State :=
   ({State.empty with selfBalance:=balance}.storeStorageBytesAt 3
     [82,101,112,117,116,97,116,105,111,110]).storeStorageBytesAt 4 [82,69,80]

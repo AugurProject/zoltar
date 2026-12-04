@@ -17,11 +17,9 @@ private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k =
   rw [encodeExecution c r payer escrow amount P E A hp he ha]
   rfl
 
-/-- Successful REP `transferFrom` call result with the given output bytes. -/
 def transferResult (rep payer escrow amount : Nat) (output : List Byte) : LowLevelCallResult :=
   {kind := .call, target := rep, calldata := calldata payer escrow amount, value := 0, gas? := none, success := true, output := output}
 
-/-- Runtime with state `s` that records the successful REP `transferFrom` call. -/
 def recorded (r : Runtime) (s : State) (rep payer escrow amount : Nat) (output : List Byte) :=
   ({r with state := s}).recordExternalInteraction
     (.lowLevelCall (transferResult rep payer escrow amount output))

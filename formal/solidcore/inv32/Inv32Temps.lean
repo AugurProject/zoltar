@@ -44,7 +44,6 @@ theorem capturedAt (table : FunctionTable) (linked : Inv32Internal.ProductLinked
   apply Inv32Internal.capture
   rw [Inv32ProductCall.evaluatesAt table linked _ _ _ _ _ _ _ _ ha hb ax by' enough]
   simp [internalCallAssign,store]
-/-- `capturedAt` for the deployed function table. -/
 theorem captured (n : Nat) (c : Context) (r next : Runtime) (x y hi lo : String)
     (a b : Nat) (ha : a < R) (hb : b < R) (ax : r.lookupLocal? x = some (.word a))
     (by' : r.lookupLocal? y = some (.word b))

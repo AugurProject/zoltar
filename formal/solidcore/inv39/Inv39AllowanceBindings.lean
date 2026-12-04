@@ -9,9 +9,7 @@ theorem lookupCertified (key : String) (p : Pattern Stmt) (matchesFn : InternalF
   | some f =>
     simp only [link,Option.map_some,beq_iff_eq,Option.some.injEq,Bool.and_eq_true] at yes
     exact ⟨f,rfl,yes.1,p.sound _ yes.2⟩
-/-- Parameters `owner` and `spender` of the internal allowance getter. -/
 def params2 : List BindingDecl := [⟨"owner",.address,false⟩,⟨"spender",.address,false⟩]
-/-- Parameters of internal `_approve`: `owner`, `spender`, `value` and `emitEvent`. -/
 def params4 : List BindingDecl := params2++[⟨"value",.uint256,false⟩,⟨"emitEvent",.bool,false⟩]
 theorem getLink : ∃ f, model.core.table.lookup? getKey=some f ∧ f.params=params2 ∧ f.returns=[⟨"_ret0",.uint256,false⟩] ∧ f.body=getShape.value := by
   have h := checked

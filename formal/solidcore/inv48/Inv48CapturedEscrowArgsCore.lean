@@ -6,7 +6,6 @@ open Inv48.RequestGuards Inv48.QuoteTransport Inv48.EscrowPrefix Inv48.RequestDi
 set_option maxRecDepth 65536
 set_option maxHeartbeats 16000000
 
-/-- Scope stack of an empty scope over the `requestPrice` frame, whose `reportId` is still zero. -/
 def rest (s p a b g : Nat) : LocalEnv := [] :: Inv48.RequestPrologue.requestFrame s p a b g :: []
 
 theorem aliasPop (n : Nat) (c : Context) (post origin : Runtime)

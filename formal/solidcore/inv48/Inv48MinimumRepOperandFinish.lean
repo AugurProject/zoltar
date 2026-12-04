@@ -7,15 +7,10 @@ open Inv48.MinimumOperandTransport
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- REP helper call of a body path, linked to its joined helper execution. -/
 structure Rep (path : Path n c r trace out) where
-  /-- REP segment cut of the path. -/
   stage : RepCut path
-  /-- Joined REP helper execution over the whole trace. -/
   joined : Inv48.RepReturnedMinimum.Joined trace out
-  /-- The helper's public final runtime is the call result of the cut. -/
   finalEq : joined.publicFinal = stage.cut.callFinal
-  /-- The helper saved the caller locals of the cut. -/
   savedEq : joined.saved = stage.cut.caller.locals
 
 theorem rep (path : Path n c r trace out)
@@ -26,13 +21,10 @@ theorem rep (path : Path n c r trace out)
   obtain ⟨joined,finalEq,savedEq⟩ := joinedAt site stage.cut.callFinal stage.cut.callTrace _ split entered last
   exact ⟨⟨stage,joined,finalEq,by rwa [eq] at savedEq⟩⟩
 
-/-- Callee poststate `post` with the caller locals right after the REP call returns `R`. -/
 def repCalled (post base : Runtime) (p C R : Nat) : Runtime :=
   { post with locals := ((saved (phase1 base p C) h1 0).pushScope.declareLocal ret2 (.word R)).locals }
-/-- Callee poststate `post` with the caller locals after `R` is copied to `h1`. -/
 def repCopied (post base : Runtime) (p C R : Nat) : Runtime :=
   { post with locals := ((saved (phase1 base p C) h1 R).pushScope.declareLocal ret2 (.word R)).locals }
-/-- Callee poststate `post` with the caller locals of `phase2` after the REP step. -/
 def repPost (post base : Runtime) (p C R : Nat) : Runtime :=
   { post with locals := (phase2 base p C R).locals }
 

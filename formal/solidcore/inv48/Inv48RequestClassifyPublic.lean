@@ -11,15 +11,12 @@ branch its exact quote capture, prefix, suffix and context origin are extracted
 from that run. This does not identify the exit branch with report noncreation. -/
 structure PublicEvidence (fn : FunctionDef) (n : Nat) (c : Context) (state : State)
     (p a bounty : Nat) (trace : Interaction.Transcript) (out : Result) where
-  /-- The source route from the public body to the quote capture. -/
   route : Route Inv48.Source.model.core.table Inv48.RequestQuote.quoteCaptureP.value (n+9) fn.body
-  /-- Exactly one traversal branch holds: an exit before the quote site or the quote site. -/
   partition :
     (Follows route c (Inv48.RequestPrologue.publicBase c state p a bounty) pure trace out false ∧
       ¬ Follows route c (Inv48.RequestPrologue.publicBase c state p a bounty) pure trace out true) ∨
     (Follows route c (Inv48.RequestPrologue.publicBase c state p a bounty) pure trace out true ∧
       ¬ Follows route c (Inv48.RequestPrologue.publicBase c state p a bounty) pure trace out false)
-  /-- In the reached branch, the run splits at a cut whose statement is the quote capture. -/
   capture : Follows route c (Inv48.RequestPrologue.publicBase c state p a bounty) pure trace out true →
     ∃ cut : Cut (n+9) Inv48.Source.model.core.table c
         (Inv48.RequestPrologue.publicBase c state p a bounty) fn.body,

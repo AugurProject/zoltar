@@ -9,13 +9,10 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 open QuoteMemory
 
-/-- Five-word `ReportFundingQuote` tuple type. -/
 def quoteTy : Ty := .tuple [.uint256,.uint256,.uint256,.uint256,.uint256]
-/-- Runtime entering `_quoteReportFunding` with its three arguments and a zero quote tuple. -/
 def entry (r : Runtime) (price collateral bounty : Nat) := r.withFrame
   [("proposedRepPerEthPrice",.word price),("requestedInitialAttoWeth",.word collateral),
    ("bountyAttoEth",.word bounty),("quote",tuple 0 0 0 0 0)]
-/-- Runtime after the `quote` result is allocated as a zero tuple at the next free memory cell. -/
 def allocated (r : Runtime) (price collateral bounty : Nat) : Runtime :=
   {entry r price collateral bounty with
     locals := [[("proposedRepPerEthPrice",.word price),

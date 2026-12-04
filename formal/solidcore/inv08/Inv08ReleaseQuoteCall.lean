@@ -3,21 +3,13 @@ import Inv08ReleaseBody
 open SolidCore.Solidity.Source Inv03.Bodies
 namespace Inv08.Release
 
-/-- Runtime in the `release` frame inside the three scopes entered before the body. -/
 def guarded (r : Runtime) (tm a b : Nat) := (r.withFrame (frame tm a b)).pushScope.pushScope.pushScope
-/-- Runtime after entering the `release` body scope. -/
 def root (r : Runtime) (tm a b : Nat) := (guarded r tm a b).pushScope
-/-- Runtime after declaring `expiredId`. -/
 def withId (r : Runtime) (tm a b id : Nat) := (root r tm a b).declareLocal "expiredId" (.word id)
-/-- Runtime after staging `until` as the `_preview` argument in a new scope. -/
 def withArg (r : Runtime) (tm a b id : Nat) := (withId r tm a b id).pushScope.declareLocal a0 (.word tm)
-/-- Runtime after declaring the first `_preview` return variable. -/
 def withE (r : Runtime) (tm a b id e : Nat) := (withArg r tm a b id).declareLocal re (.word e)
-/-- Runtime after declaring the second `_preview` return variable. -/
 def withP (r : Runtime) (tm a b id e p : Nat) := (withE r tm a b id e).declareLocal rp (.word p)
-/-- Runtime after declaring all three `_preview` return variables. -/
 def marked (r : Runtime) (tm a b id e p i : Nat) := (withP r tm a b id e p).declareLocal ri (.word i)
-/-- Simplify the local assignments that collect the quoted ETH, REP and stream ID. -/
 macro "release_write" : tactic => `(tactic|
   simp [marked,withP,withE,withArg,withId,root,guarded,frame,a0,re,rp,ri,internalCallAssign,
     Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,Runtime.assignLocal?,Runtime.lookupLocal?,

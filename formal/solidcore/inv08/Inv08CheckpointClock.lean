@@ -1,18 +1,14 @@
 import Inv08CheckpointCast
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.Checkpoint
-/-- Runtime after declaring the hoisted current-time temporary in a new scope. -/
 def hoist (r : Runtime) (v : Nat) := r.pushScope.declareLocal "_sol_hoist_0" (.word v)
-/-- Runtime after staging the `toUint48` argument in a new scope. -/
 def clockArg (r : Runtime) (v now : Nat) := (hoist r v).pushScope.declareLocal a0 (.word now)
-/-- Runtime after declaring the `toUint48` return variable. -/
 def clockTemps (r : Runtime) (v now copy : Nat) := (clockArg r v now).declareLocal tr (.word copy)
 theorem clockReads (c : Context) (r : Runtime) : Inv40.Reads c r (.env .blockTimestamp) (EnvWord.blockTimestamp.eval c) := by
   intro fuel enough
   cases fuel with
   | zero => change 1≤0 at enough; omega
   | succ n => simp [Expr.evalFuel]
-/-- Reduce assignments to the checkpoint clock and its checked timestamp temporary. -/
 macro "clock_write" : tactic => `(tactic|
   simp [clockTemps,clockArg,hoist,tr,a0,internalCallAssign,Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,
     Runtime.lookupLocal?,Runtime.assignLocal?,Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,LocalEnv.lookup?,

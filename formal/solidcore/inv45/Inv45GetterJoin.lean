@@ -15,19 +15,14 @@ private theorem decl (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime
   rw [co]
 
 -- This is the actual generated frame, including the return-buffer binding.
-/-- State after declaring `_ic_arg_0` as the allocated payout array `[n - k, k]`. -/
 def joinPayout (r : Runtime) (n k : Nat) :=
   (payoutAllocated r n k).declareLocal "_ic_arg_0" (.memoryRef r.nextMemory)
-/-- State after allocating the unit bytes and declaring them as `_ic_arg_1`. -/
 def joinUnit (r : Runtime) (n k : Nat) (unit : List Nat) :=
   ((joinPayout r n k).allocMemory (.bytes unit)).1.declareLocal "_ic_arg_1" (.memoryRef (r.nextMemory+1))
-/-- State after declaring the tick count `n` as `_ic_arg_2`. -/
 def joinTicks (r : Runtime) (n k : Nat) (unit : List Nat) :=
   (joinUnit r n k unit).declareLocal "_ic_arg_2" (.word n)
-/-- State after declaring the range minimum `lo` as `_ic_arg_3`. -/
 def joinLow (r : Runtime) (n k : Nat) (lo : Int) (unit : List Nat) :=
   (joinTicks r n k unit).declareLocal "_ic_arg_3" (.int (Signed.word lo))
-/-- State after declaring the range maximum `hi` as `_ic_arg_4`. -/
 def joinArgs (r : Runtime) (n k : Nat) (lo hi : Int) (unit : List Nat) :=
   (joinLow r n k lo unit).declareLocal "_ic_arg_4" (.int (Signed.word hi))
 

@@ -7,8 +7,6 @@ set_option maxHeartbeats 3000000
 private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k = k a := rfl
 private theorem liftOk {α : Type} (a : α) : (liftM (.ok a : Except RevertData α) : SolI α) = pure a := rfl
 
-/-- Library entry frame: a single scope holding only the named return slots `universe := u`
-and `token := t` (zero at entry), with every non-local field taken from `base`. -/
 def callee (base : Runtime) (u t : Nat) : Runtime :=
   { base with locals := [[("universe",.word u),("token",.word t)]] }
 /-- `callee` frame after the prologue opens a scope and sets `offset` to 45, the byte length of
@@ -20,14 +18,10 @@ def lengthCheck : Stmt := .requireStmt
   (.binary .eq (clean (.length selfCode))
     (clean (clean (.binary .add (clean (.var "offset")) (.word 51)))))
   (some "Universe module requires a clone")
-/-- Library prologue: declare `offset`, set it to 45 on both branches of the constant
-conditional, then run `lengthCheck`. -/
 def prologue : List Stmt := [
   .varDecl .uint256 "offset" none,
   .ifElse (.word 1) (.assign (.var "offset") (.word 45)) (.assign (.var "offset") (.word 45)),
   lengthCheck]
-/-- Decoder setup: copy the executing account's code into a memory `bytes` value bound to
-`#extcode`, and zero the byte cursor `#extindex` and accumulator `#extword`. -/
 def decoderPrefix : List Stmt := [
   .memoryVarDecl .bytesCalldata "#extcode" (some selfCode),
   .varDecl .uint256 "#extindex" (some (.word 0)),
@@ -36,11 +30,7 @@ def decoderPrefix : List Stmt := [
 /-- Stores the 31-byte big-endian accumulator, cast to `uint248`, into the `universe` return
 slot after `firstLoop`. -/
 def saveUniverse : Stmt := .assign (.var "universe") (cast 248 (clean (.var "#extword")))
-/-- Clears the accumulator `#extword` between the two reads; `#extindex` keeps its value 31,
-so `secondLoop` continues at the first token byte. -/
 def reset : Stmt := .assign (.var "#extword") (.word 0)
-/-- Stores the 20-byte accumulator, cast to a 160-bit address word, into the `token` return
-slot after `secondLoop`. -/
 def saveToken : Stmt := .assign (.var "token") (cast 160 (.var "#extword"))
 theorem body_shape : libraryBody = .block [.skip,.skip,
     .block (prologue ++ [.block (decoderPrefix ++ [firstLoop,saveUniverse,reset,secondLoop,saveToken])])] := rfl

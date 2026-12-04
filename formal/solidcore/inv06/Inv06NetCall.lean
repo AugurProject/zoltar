@@ -23,13 +23,9 @@ theorem call (n : Nat) (c : Context) (r : Runtime) (x rem : Nat) (cap : x<2^128)
   dsimp only [src] at out
   simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,if_false,out]
   rfl
-
-/-- Compiler local that receives the return value of a hoisted `netCash` call. -/
 abbrev slot := Shapes.netRet
 private def temps (r : Runtime) (dst : String) (v x y result : Nat) :=
   (st2 r dst v x y).declareLocal slot (.word result)
-
-/-- Pattern for the hoisted `netCash(cash, remainder)` call in `cashForUnits`. -/
 def code := Inv03.Bodies.hoist Shapes.netKey slot
   [(a0,Inv03.Bodies.wvar "cash"),(a1,Inv03.Bodies.wvar "remainder")]
 theorem hoist (n : Nat) (c : Context) (r : Runtime) (x rem : Nat) (cap : x<2^128) (le : rem≤x*10^9)

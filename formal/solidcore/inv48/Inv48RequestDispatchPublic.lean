@@ -15,7 +15,6 @@ private theorem findAgreement {α : Type} (fs : List α) (p q : α → Bool)
     · exact ih agree.2
 
 
-/-- Selector of `requestSecurityPoolPrice(uint256,uint256,uint256)`. -/
 def requestSelector : Nat := 4245215698
 
 theorem selectorSignature : ABI.selectorFromSignature
@@ -32,9 +31,7 @@ theorem selectorIdentity : Inv48.Source.model.core.findFunctionBySelector? reque
 /-- Canonical raw ABI assumptions contain only selector and argument decoding,
 not a successful execution or a successful prefix search. -/
 structure Canonical (fn : FunctionDef) (data : List Byte) (p a bounty : Nat) : Prop where
-  /-- The calldata carries the `requestSecurityPoolPrice` selector. -/
   read : ABI.readSelector? data = some requestSelector
-  /-- The arguments after the selector decode to `p`, `a` and `bounty`. -/
   decoded : ABI.decodeFunctionArgs? fn (data.drop ABI.selectorBytes) =
     .ok [.word p,.word a,.word bounty]
 

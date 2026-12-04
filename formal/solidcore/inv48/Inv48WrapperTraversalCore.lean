@@ -5,23 +5,17 @@ namespace Inv48.WrapperTraversal
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Every statement in `ss` passes the syntactic fall-through check, so its completed runs end normally or revert. -/
 def prefixes (t : FunctionTable) (ss : List Stmt) :=
   ss.all (safe 100 t)
 
-/-- Source route to `target` through captured returns and blocks whose preceding statements pass `prefixes`. -/
 inductive Blocks (t : FunctionTable) (target : Stmt) : Nat → Stmt → Type where
-  /-- The target itself. -/
   | here (n) : Blocks t target n target
-  /-- A route into the body of a captured return. -/
   | capture (n) (names : List String) (body : Stmt) (next : Blocks t target n body) :
       Blocks t target (n+1) (.captureReturn names body)
-  /-- A route into a block member whose preceding statements fall through. -/
   | block (n) (xs : List Stmt) (child : Stmt) (ys : List Stmt)
       (safe : prefixes t xs = true) (next : Blocks t target n child) :
       Blocks t target (n+1) (.block (xs++child::ys))
 
-/-- Forget the fall-through evidence, keeping the underlying route. -/
 def Blocks.route : Blocks t target fuel stmt → Route t target fuel stmt
   | .here n => .here n
   | .capture n names body next => .capture n names body next.route
@@ -69,17 +63,14 @@ theorem follows (b : Blocks t target fuel stmt) (c : Context) (r : Runtime)
 
 
 
-/-- Fuel remaining at the target after descending the route. -/
 def Blocks.leafFuel : Blocks t target fuel stmt → Nat
   | .here n => n
   | .block _ _ _ _ _ next | .capture _ _ _ next => next.leafFuel
 
-/-- The result is neither normal nor a `return`. -/
 def Escapes : Result → Prop
   | .normal _ | .returned .. => False
   | _ => True
 
-/-- Continuation `k` cannot reach `out` from any escaping result. -/
 def Rejects (k : Result → SolI Result) (out : Result) :=
   ∀ v, Escapes v → ∀ trace, ¬ Interaction.Executes (k v) trace (.ok out)
 

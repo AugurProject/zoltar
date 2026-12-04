@@ -2,9 +2,7 @@ import Inv44Constructor
 import Inv44ConstructorStorage
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv44.Constructor
-/-- The constructor parameter points to a memory copy of the address array `xs`. -/
 structure InputRef (r : Runtime) (xs : List Nat) : Prop where
-  /-- Memory reference that holds the address array. -/
   pointer : ∃ id, r.lookupLocal? name=some (.memoryRef id) ∧ r.loadMemory? id=some (array xs)
 
 theorem inputPointer (r : Runtime) (xs : List Nat) : InputRef (localized r xs).pushScope xs := by

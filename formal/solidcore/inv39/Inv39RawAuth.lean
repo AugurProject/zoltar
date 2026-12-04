@@ -2,11 +2,8 @@ import Inv39RawAuthShape
 import Inv39Public
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32FloorStart
 namespace Inv39.Auth
-/-- Storage reference to the authorization struct at slot `position`. -/
 def ptr : Source.Value := .storageSlotRef position layout
-/-- Uninitialized storage reference that the helper's return variable holds before assignment. -/
 def empty : Source.Value := .storageRef emptyRef
-/-- Runtime `r` with a fresh frame binding `authorizationStorage` to `v`. -/
 def parms (r : Runtime) (v : Source.Value) := r.withFrame [(target,v)]
 theorem run (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) :
     Stmt.eval (n+3) t c (parms r empty) shape=pure (.normal (parms r ptr)) := by

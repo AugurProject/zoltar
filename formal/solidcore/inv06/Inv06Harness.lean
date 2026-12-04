@@ -3,22 +3,12 @@ import CheckedWordCall
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes
 open Inv32FloorHoist Inv32FloorStart Inv32FloorFastPath Inv32Actions Inv32QuoteExpr Inv03
 namespace Inv06.Harness
-
-/-- Parameter names of the external `cashForUnits` harness function. -/
 def names := ["cash","units","remainder","burned"]
-
-/-- Compiler local that receives the return value of the library `cashForUnits` call. -/
 def dest := "_ret___library_SecurityPoolSettlementMath_cashForUnits_0"
-
-/-- Pattern for the harness call that hoists the library `cashForUnits` call. -/
 def setup := Bodies.hoist Shapes.cashKey dest
   [(a0,Bodies.wvar "cash"),(a1,Bodies.wvar "units"),(a2,Bodies.wvar "remainder"),(Inv32CeilHoist.a3,Bodies.wvar "burned")]
-
-/-- Lowered body pattern of the external `cashForUnits` harness function. -/
 def shape := Bodies.block (names.map Bodies.param ++ [Stmt_skip,Bodies.block
   [Bodies.decl Bodies.tmp Option_none,setup,Bodies.ret Bodies.copied]])
-
-/-- External argument words of the `cashForUnits` harness call. -/
 def args (cash units carry burned : Nat) : List Source.Value := [.word cash,.word units,.word carry,.word burned]
 theorem execute (f : Nat) (c : Context) (r : Runtime) (cash units carry burned : Nat)
     (cap : cash<2^128) (book : units<2^128) (balance : burned≤units) (le : carry≤cash*10^9) :

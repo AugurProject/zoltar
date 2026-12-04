@@ -14,7 +14,7 @@ python3 -B "$q/lake_tools.py" try "$proof" --tactic omega
 python3 -B "$q/profile.py" "$proof" --threshold-ms 5
 ```
 
-The first command scans all tracked Lean sources for trailing whitespace and missing final newlines. The semantic lint command compiles a scratch copy with Lean's built-in linters and warnings as errors, then runs the Batteries environment linters. CI runs the corpus scan, builds the quality package, lints the issuance proof, checks its imports and runs the cleanup guard regressions. CI writes build products to Lake's ignored cache.
+The first command scans all tracked Lean sources for trailing whitespace and missing final newlines. The semantic lint command compiles a scratch copy with Lean's built-in linters and warnings as errors, then runs the Batteries environment linters. Both lint entry points omit blanket documentation checks. Add a comment when it explains an assumption, a non-obvious proof step, or a detail such as storage layout that the declaration does not convey. Self-explanatory declarations need no comment. CI runs the corpus scan, builds the quality package, lints the issuance proof, checks its imports and runs the cleanup guard regressions. CI writes build products to Lake's ignored cache.
 
 For an invariant with generated or local imports, use the compiled dependencies and `LEAN_PATH` from its own replay. Supply `--module Foo.Bar` to the linter or edit guard when the replay stages the file as `Foo.Bar`. Independent packages can use the same local names, such as `Examples`. Combining their directories into one search path can select the wrong proof.
 

@@ -2,8 +2,6 @@ import Inv06Shapes
 import Inv05MintTail
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32FloorFastPath Inv32Actions Inv32Scalar Inv32QuoteExpr
 namespace Inv06.Net
-
-/-- Entry frame of `netCash` with its two parameters and the initial return slot. -/
 def frame (cash rem : Nat) : Frame := [("cash",.word cash),("remainder",.word rem),("_ret0",.word 0)]
 theorem run (f : Nat) (c : Context) (r : Runtime) (cash rem : Nat) (cap : cash<2^128) (le : rem≤cash*10^9) :
     let src := r.withFrame (frame cash rem)

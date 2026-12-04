@@ -35,11 +35,8 @@ theorem addWord (x y : W) : Source.BinaryOp.apply false .add (.word x.toNat) (.w
   simp [Source.BinaryOp.apply,Source.BinaryOp.preservesFixedBytesWidth,Value.forceAbiLazy,Source.BinaryOp.applyWord,
     checkedAdd,eqn,Bind.bind,Except.bind]
 
-/-- Bitwise and of two formulas. -/
 def andF := binary .bitAnd (by intro h; cases h) (by intro h; cases h)
-/-- Word addition, which the checked model rejects on overflow. -/
 def addF := binary .add (by intro h; cases h) (by intro h; cases h)
-/-- `denominator & -denominator`, the largest power of two dividing the denominator. -/
 def lowBit := clean (andF den (twice (subF (literal 0) den)))
 theorem lowBitValue (env : Env) (d : W) (hd : env "denominator" = some d.toNat) :
     lowBit.run false env = some (d &&& -d).toNat := by

@@ -2,11 +2,8 @@ import Inv45SumSource
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv45.Public
 
-/-- Expression reading `questions[questionId].numTicks` as a `uint120`. -/
 def readTickExpr := Source.Expr.castOp .uintCleanup 120 (getterMember 4)
-/-- Expression for the test that the tick count read into `#read1637` is nonzero. -/
 def positiveExpr := Source.Expr.binary .ne (.castOp .uintCleanup 120 (.var "#read1637")) (.castOp .uintCast 120 (.word 0))
-/-- Expression comparing `sum` with the tick count read into `#read1644`. -/
 def sumMatches := Source.Expr.binary .eq (.castOp .uintCleanup 256 (.var "sum")) (.castOp .uintCleanup 256 (.var "#read1644"))
 
 theorem readTick (c : Context) (r : Runtime) (q n : Nat) (N : n<Answer.radix)

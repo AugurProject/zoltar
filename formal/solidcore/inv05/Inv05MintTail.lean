@@ -2,15 +2,8 @@ import Inv05Precision
 import Inv32Normal
 open SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32QuoteExpr Inv32Actions Inv32Normal
 namespace Inv05
-
-/-- Precision condition of `mintUnits`: the issue is nonzero and worth at least
-`(cash - 1) * 10^9` at the book price. -/
 def permitted (cash units net a : Nat) : Bool := a≠0 && (cash-1)*10^9≤a*net/units
-
-/-- Revert reason when a purchase issues fewer units than its precision allows. -/
 def reason := "Settlement purchase below unit precision"
-
-/-- Final `mintUnits` statements that check the issue against unit precision. -/
 def tailCode : List Stmt := [
   .varDecl .bool flag (some (nz "added").value),
   .ifElse (.var flag) precisionCheck.value .skip,

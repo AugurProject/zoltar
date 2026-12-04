@@ -55,9 +55,7 @@ theorem eqZero (c : Context) (r : Runtime) (hi : Nat) (fit : hi<2^48)
   simpa [boolWord] using ReleaseQuote.binary (local48 _ _ _ _ fit H) zero .eq (by intro h; cases h) (by intro h; cases h)
     (Inv32WideGuards.eqWord _ _ _ (lt_trans fit (by decide)) (by decide)) _ (Nat.le_succ _)
 
-/-- Runtime after declaring the early-exit flag `#cond736` in a new scope. -/
 def flagged (r : Runtime) (tm hi : Nat) (b : Bool) := (withHigh r tm hi).pushScope.declareLocal "#cond736" (.word (boolWord b))
-/-- Runtime after reading `expiries[high].end` into `#read733` in a new scope. -/
 def flaggedEnd (r : Runtime) (tm hi : Nat) (b : Bool) (d : Nat) := (flagged r tm hi b).pushScope.declareLocal "#read733" (.word d)
 
 theorem upper (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (tm hi : Nat)

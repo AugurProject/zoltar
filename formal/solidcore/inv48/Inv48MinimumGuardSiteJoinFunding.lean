@@ -4,30 +4,20 @@ namespace Inv48.MinimumGuardSiteJoin
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- The funding quote call at site `q`, split into the quote body segment with its
-recovered minimum, the responder alignment, the scripted body run and the continuation. -/
 structure FundingTrace {root : SolI Result} {trace : Interaction.Transcript} {out : Result}
     (q : Inv48.RequestClassify.Site root Inv48.Source.model.core.table
       Inv48.RequestQuote.quoteCaptureP.value trace out)
     (n p a b : Nat) (fn : InternalFunction) (rows : ScriptedResponder) where
-  /-- Callee runtime after the quote body completes normally. -/
   post : Runtime
-  /-- Interactions emitted by the quote body. -/
   quoteTrace : Interaction.Transcript
-  /-- Interactions emitted after the quote body. -/
   tail : Interaction.Transcript
-  /-- The site transcript is the prefix, the quote body and the tail. -/
   split : trace = q.before ++ quoteTrace ++ tail
-  /-- Minimum recovery inside the quote body. -/
   recovery : Recovery (n+40) {q.context with checked := true}
     (Inv48.RequestPrologue.base q.runtime) p a b quoteTrace
-  /-- The scripted rows answer every request of the quote body. -/
   aligned : Inv48.ChildExtraction.Matches rows quoteTrace
-  /-- The quote body run against the scripted rows ends normally in `post`. -/
   quoteRun : (Stmt.eval (n+55) Inv48.Source.model.core.table {q.context with checked := true}
     (Inv48.WholeQuote.entry (Inv48.RequestPrologue.base q.runtime) p a b)
     Inv48.WholeQuote.bodyP.value).runWith rows = .ok (.normal post)
-  /-- Execution of the call finish, the return capture and the site continuation. -/
   continuation : Interaction.Executes
     ((internalCallFinish fn [Inv48.QuoteTransport.ret] q.runtime.locals (.normal post) >>=
       Inv48.RequestGuards.captureNext [Inv48.QuoteTransport.ret]) >>= q.continuation) tail (.ok out)

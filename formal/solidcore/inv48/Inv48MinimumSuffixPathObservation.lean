@@ -10,11 +10,8 @@ indices, price, context, transcript, result, or ABI finish. The dependent path
 and rounded cut are both derived from that observation's body execution. -/
 structure Observation (n : Nat) (c : Context) (state : State) (p : Nat)
     (trace : Interaction.Transcript) (out : ABI.AbiCallResult) where
-  /-- The original two-helper observation. -/
   original : Inv48.RawMinimumResult.Observation (n+5) c state p trace out
-  /-- Body path recovered from that observation. -/
   path : Path n c (Inv48.Positive.start (Inv48.Positive.entryBase c state) p) trace original.result
-  /-- Rounded invocation cut of that path. -/
   rounded : Rounded path
 
 theorem extend (s : Inv48.RawMinimumResult.Observation (n+5) c state p trace out)

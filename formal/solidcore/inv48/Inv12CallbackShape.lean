@@ -8,7 +8,6 @@ private def rootPat : Pattern Stmt :=
       (.word 0) none false false [⟨"__ext0",.address,false⟩] [.none] (.assign (.var "_sol_hoist_0") (.var "__ext0")) [] => true
    | _ => false,by intro s h;dsimp only at h;split at h <;> simp_all; rfl⟩
 
-/-- Statement four positions after the first missing-guard statement in the captured body of the model's `choose` function. -/
 def serviceBlock : Option Stmt := do
   let fn ← model.core.findFunctionByName? "choose"
   let .block [_,_,.block [.block [_,_,.captureReturn [] (.block body),_]]] := fn.body | none
@@ -21,7 +20,6 @@ private def dispatch : Pattern Stmt :=
        (.word 0) none false true [] [] .skip [] => true
    | _ => false, by intro stmt h; dsimp only at h; split at h <;> simp_all; rfl⟩
 
-/-- Pattern for the service callback block: declare the root temporary, fetch the root through the getter, bind the view address and dispatch the premium call. -/
 def callbackPattern := Stmt_block (seq [Inv08.Authority.addressDecl Inv03.Bodies.tmp Option_none,rootPat,
   Inv08.Authority.addressDecl viewName (Option_some (Inv03.Bodies.varP Inv03.Bodies.tmp)),dispatch])
 

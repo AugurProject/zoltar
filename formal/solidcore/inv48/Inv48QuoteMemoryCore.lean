@@ -5,10 +5,7 @@ namespace Inv48.QuoteMemory
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
-/-- The five-word memory tuple behind the `quote` local: collateral, REP, halt,
-exposure limit and settlement base fee, in field order. -/
 def tuple (a b h e s : Nat) : Value := .tuple [.word a,.word b,.word h,.word e,.word s]
-/-- Replaces the quote tuple stored at memory cell `id`; locals and state are unchanged. -/
 def put (r : Runtime) (id a b h e s : Nat) : Runtime :=
   {r with memory := MemoryMap.insertLoop r.memory id (tuple a b h e s)}
 

@@ -1,7 +1,6 @@
 import Inv39Grant
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32FloorStart
 namespace Inv39.Auth
-/-- `after` agrees with `base` after some nonce write for `owner` and the allowance write of `value`. -/
 def permittedSlots (base : State) (owner spender value : Nat) (after : State) :=
   ∃ n,∀ k, after.loadSlot k=((base.storeSlot (nonceSlot owner) n).storeSlot (Allowance.slot owner spender) value).loadSlot k
 theorem permitExecution (n o sp v deadline vv : Nat) (c : Context) (r : Runtime) (cond : Source.Expr) (hash sig : Source.Stmt)

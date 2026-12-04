@@ -4,7 +4,6 @@ import Inv04Shapes
 import Inv32FlagCalls
 open SolidCore.Solidity.Source Inv32Shapes Inv32Library
 namespace Inv48.Minima.TableCheck
-/-- Table `t` registers `k` with scalar parameters `ps` and returns `rs`, and its body matches `pat`. -/
 def check (t : FunctionTable) (k : String) (ps rs : List Scalar) (pat : Pattern Stmt) : Bool :=
   decide (metadataAt t k = some (ps,rs)) && (Option_some pat).test ((t.lookup? k).map InternalFunction.body)
 theorem checkedLink (t : FunctionTable) (k : String) (ps rs : List Scalar) (pat : Pattern Stmt)
@@ -12,7 +11,6 @@ theorem checkedLink (t : FunctionTable) (k : String) (ps rs : List Scalar) (pat 
   simp only [check,Bool.and_eq_true] at h
   obtain ⟨sig,body⟩ := h
   exact linkAt t k ps rs pat.value (of_decide_eq_true sig) ((Option_some pat).sound _ body)
-/-- Table `t` registers both minimum-report getters, `Math.ceilDiv` and `SafeCast.toUint` with their expected shapes. -/
 def checks (t : FunctionTable) :=
   check t "__internal_minimumToken1ReportAttoEth()#[]" [] [.word "_ret0"] collateralPattern &&
   check t "__internal_minimumToken2ReportAttoRep()#[]" [] [.word "_ret0"] repPattern &&

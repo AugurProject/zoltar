@@ -2,7 +2,6 @@ import Inv39EventEffect
 import Inv39EventLayout
 open SolidCore.Solidity.Source
 namespace Inv39
-/-- Result of emitting event `label` with words `src`, `dst` and `val`, reverting with the emission error. -/
 def event3Result (label : String) (c : Context) (r : Runtime) (src dst val : Nat) : Result :=
   match r.emitEvent c label [.word src,.word dst,.word val] with
   | .ok post => .normal post
@@ -40,7 +39,6 @@ theorem emitThree (label fromName toName valueName : String) (topic : Nat) (c : 
   unfold event3Result
   dsimp only
   cases r.emitEvent c label [.word src,.word dst,.word val] <;> rfl
-/-- Result of emitting `Transfer(src, dst, val)`, reverting with the emission error. -/
 def eventResult (c : Context) (r : Runtime) (src dst val : Nat) : Result :=
   match r.emitEvent c "Transfer" [.word src,.word dst,.word val] with
   | .ok post => .normal post

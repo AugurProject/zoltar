@@ -6,7 +6,6 @@ set_option autoImplicit false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 16000000
 
-/-- Statements of the block at position 6 of `RequestQuote.actual`, the inner statements of `_requestPrice`. -/
 def quoteBlock := getBlock (Inv48.RequestQuote.actual[6]?)
 
 theorem quoteBlockShape : Inv48.RequestQuote.actual[6]? = some (.block quoteBlock) := by

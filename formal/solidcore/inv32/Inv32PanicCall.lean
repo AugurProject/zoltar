@@ -17,7 +17,6 @@ theorem callAt (table : FunctionTable) (links : Inv32Rejection.Links table) (n :
   rw [← bd] at ev
   exact ⟨start,err,Inv32Internal.call _ _ _ _ _ _ _ _ _ _ _ _ _ (Inv32FlagCalls.arg _ _ _ _ bound) found enter ev⟩
 
-/-- `callAt` for the deployed function table. -/
 theorem call (n : Nat) (c : Context) (r : Runtime) (src : String) (targets : List String)
     (v : Nat) (hv : v<R) (bound : r.lookupLocal? src = some (.word v)) :
     ∃ next e, Stmt.eval (n+4) Inv32Dispatch.model.core.table c r

@@ -2,19 +2,12 @@ import Inv08PreviewFind
 open SolidCore.Solidity.Source Inv32Division Inv03.Bodies
 namespace Inv08.Preview
 
-/-- Runtime after declaring `ethIntegralNumerator`. -/
 def withEth (r : Runtime) (tm id e : Nat) := (temp r tm id id).declareLocal "ethIntegralNumerator" (.word e)
-/-- Runtime after declaring both integral numerator locals. -/
 def withBoth (r : Runtime) (tm id e p : Nat) := (withEth r tm id e).declareLocal "repIntegralNumerator" (.word p)
-/-- Runtime after staging `until` as the first `_integral` argument. -/
 def firstArg (r : Runtime) (tm id e p : Nat) := (withBoth r tm id e p).declareLocal a0 (.word tm)
-/-- Runtime after staging both `_integral` arguments. -/
 def bothArgs (r : Runtime) (tm id e p : Nat) := (firstArg r tm id e p).declareLocal a1 (.word id)
-/-- Runtime after declaring the first `_integral` return variable. -/
 def resultEth (r : Runtime) (tm id e p x : Nat) := (bothArgs r tm id e p).declareLocal ie (.word x)
-/-- Runtime after declaring both `_integral` return variables. -/
 def results (r : Runtime) (tm id e p x y : Nat) := (resultEth r tm id e p x).declareLocal ir (.word y)
-/-- Reduce assignments to the ETH and REP preview amounts using the preview call frame. -/
 macro "amount_write" : tactic => `(tactic| (dsimp only [results,resultEth,bothArgs,firstArg,withBoth,withEth]; preview_write))
 
 theorem returnQuote (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (tm : Nat)

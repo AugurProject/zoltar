@@ -3,8 +3,6 @@ import Inv12PremiumArgs
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv12
 
-/-- Calldata for the premium query: `source`, `child`, branch commitment and fork total commitment
-behind selector 2234981752. -/
 def premiumBytes (r : Runtime) (f b : Ref) (source child : Nat) :=
   wireBytes 2234981752 [source,child,b.get r.state 4,f.get r.state 1]
 

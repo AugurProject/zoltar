@@ -1,7 +1,6 @@
 import Inv45DivisionState
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.MulDiv
-/-- 256-bit words as bit vectors. -/
 abbrev W := BitVec 256
 theorem notRaw (w : W) : Shared.notWord w.toNat=(~~~w).toNat := by
   have H : w.toNat<R := w.isLt

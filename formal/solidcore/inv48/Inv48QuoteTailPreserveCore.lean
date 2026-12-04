@@ -15,20 +15,15 @@ def Keeps (r : Runtime) (id a b : Nat) : Prop :=
 /-- Structural heap updates, rather than an assumed memory equality for a call.
 Local restoration is restricted to environments with the same named pointer. -/
 inductive Frame (c : Context) (id : Nat) : Runtime → Runtime → Prop
-  /-- No change. -/
   | refl (r) : Frame c id r r
-  /-- Restoring a local environment that resolves `quote` to the same value. -/
   | locals (r : Runtime) (saved : LocalEnv)
       (ref : ({r with locals := saved} : Runtime).lookupLocal? "quote" =
         r.lookupLocal? "quote") : Frame c id r {r with locals := saved}
-  /-- Replacing the state, which leaves locals and memory unchanged. -/
   | state (r : Runtime) (s : State) : Frame c id r {r with state := s}
-  /-- Writing word field 2, 3 or 4 of the quote record `id`. -/
   | upper (r next : Runtime) (i v : Nat)
       (hi : i = 2 ∨ i = 3 ∨ i = 4)
       (write : (ResolvedLValue.valueIndex (.memoryCell id) i).write c r (.word v) = .ok next) :
       Frame c id r next
-  /-- Composition of two frame steps. -/
   | trans {r s t} : Frame c id r s → Frame c id s t → Frame c id r t
 
 /-- Soundness of the structural update calculus. This is not an adequacy theorem

@@ -4,21 +4,13 @@ open Inv48.RequestGuards Inv48.RequestDispatch Inv48.RequestClassify Inv48.Fundi
 namespace Inv48.WrapperTraversal
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-/-- A fuel-independent route to an internal `requestPrice` call, with its targets and arguments. -/
 structure Plan (t : FunctionTable) (stmt : Stmt) where
-  /-- Return targets of the `requestPrice` call. -/
   targets : List String
-  /-- Arguments of the `requestPrice` call. -/
   args : List Expr
-  /-- Number of blocks and captures entered before the call. -/
   depth : Nat
-  /-- The route at every fuel of at least `depth`. -/
   build : ∀ n, Blocks t (.internalCall targets Inv48.RequestQuote.requestKey args) (n+depth) stmt
-  /-- Every built route leaves exactly the extra fuel `n` at the call. -/
   leaf : ∀ n, (build n).leafFuel = n
 
-/-- Search, to depth `k`, for an internal `requestPrice` call through captures and blocks with
-fall-through prefixes. -/
 def plan : Nat → (t : FunctionTable) → (stmt : Stmt) → Option (Plan t stmt)
   | 0,_,_ => none
   | k+1,t,.internalCall targets key args =>
@@ -43,7 +35,6 @@ def plan : Nat → (t : FunctionTable) → (stmt : Stmt) → Option (Plan t stmt
     seek [] ss
   | _,_,_ => none
 
-/-- Both public wrappers exist and have a `requestPrice` plan. -/
 def available := wrappers.all fun name =>
   (Inv48.Source.model.core.findFunctionByName? name).any fun fn =>
     (plan 100 Inv48.Source.model.core.table fn.body).isSome

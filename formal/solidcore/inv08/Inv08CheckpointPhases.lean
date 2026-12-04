@@ -2,29 +2,19 @@ import Inv08CheckpointEligible
 import Inv08CheckpointStale
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.Checkpoint
-/-- Runtime after the stale phase, which runs only when `releasedThrough < now`. -/
 def finish (c : Context) (r : Runtime) (now : Nat) :=
   if stored r.state .through<now then afterStale c r now else r
-/-- Runtime after both checkpoint phases with eligibility `tm` at time `now`. -/
 def result (c : Context) (r : Runtime) (tm now : Nat) := finish c (afterEligible c r tm) now
-/-- State after the eligible phase, which releases through `tm` only when `releasedThrough < tm`. -/
 def eligibleState (s : State) (tm : Nat) := if stored s .through<tm then Release.post s tm else s
 theorem eligibleStateEq (c : Context) (r : Runtime) (tm : Nat) : (afterEligible c r tm).state=eligibleState r.state tm := by
   unfold afterEligible eligibleState
   split <;> rfl
-/-- Conditions under which `checkpoint(tm)` at time `now` succeeds in state `s`. -/
 structure Ready (s : State) (tm now : Nat) : Prop where
-  /-- The eligibility time fits in `uint48`. -/
   time : tm<2^48
-  /-- The eligibility time is not in the future. -/
   current : tm≤now
-  /-- `rewardDuration` is positive. -/
   initialized : 0<stored s .duration
-  /-- The eligible release succeeds when it runs. -/
   eligible : stored s .through<tm → Release.Ready s tm
-  /-- The stale release succeeds when it runs. -/
   stale : stored (eligibleState s tm) .through<now → Release.Ready (eligibleState s tm) now
-  /-- The deferred balances can absorb the stale release when it runs. -/
   room : stored (eligibleState s tm) .through<now → BucketsFit (eligibleState s tm) now
 private theorem envField (s : State) (k : Field) (v : Nat) : (s.storeFieldWord k.field v).envWorld?=s.envWorld? := by
   cases k <;> rfl

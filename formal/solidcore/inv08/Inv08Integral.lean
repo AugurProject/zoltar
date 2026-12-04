@@ -2,23 +2,17 @@ import Inv08CursorExecution
 import Inv08Prefix
 open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies Inv32Division
 namespace Inv08.Integral
-/-- Pattern of the index expression `base[index]` for a memory struct member. -/
 def member (base : String) (index : Nat) : Pattern Expr :=
   ⟨.index (.var base) (.word index),
     fun | .index (.var n) (.word i) => n == base && i == index | _ => false,
     by intro e h; dsimp only at h; split at h <;> simp_all⟩
-/-- `Expiry` member index of the asset's rate numerator. -/
 def rateIndex (eth : Bool) := if eth then 1 else 2
-/-- `Expiry` member index of the asset's integral numerator. -/
 def endIndex (eth : Bool) := if eth then 3 else 4
-/-- Expression pattern under two 256-bit cleanup casts. -/
 def twice (e : Pattern Expr) := clean (clean e)
-/-- Pattern of the `_integral` result for one asset: `(latest rate - expired rate) * timestamp + expired integral`, with the generated cleanups. -/
 def value (eth : Bool) := twice (Expr_binary BinaryOp_add
   (twice (Expr_binary BinaryOp_mul
     (twice (Expr_binary BinaryOp_sub (clean (member "latest" (rateIndex eth))) (clean (member "expired" (rateIndex eth)))))
     (wvar "timestamp"))) (clean (member "expired" (endIndex eth))))
-/-- The two integral expressions assigned by the generated `_integral` body, when the body has that shape. -/
 def amounts : Option (List Expr) := do
   let f ← model.core.table.lookup? "__internal__integral(uint48,uint48)#[SolidCore.Solidity.Ty.uint 48, SolidCore.Solidity.Ty.uint 48]"
   let .block [_,_,_,_,.block [

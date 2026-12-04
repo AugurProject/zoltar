@@ -3,7 +3,6 @@ import Inv45FormatterMath
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Format
 open Bytes
-/-- Callee frame entering `intToDecimalString` with `value`, 18 decimals and return slot `out`. -/
 def entry (r : Runtime) (v : Int) (out : Value) :=
   r.withFrame [("value",.int (Signed.word v)),("decimals",.word 18),("_ret0",out)]
 theorem runData (fuel : Nat) (c : Context) (r : Runtime) (v : Int) (outId : Nat)

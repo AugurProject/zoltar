@@ -2,7 +2,6 @@ import Inv32Arithmetic
 import Inv32Assign
 open SolidCore.Solidity.Source Inv32Scalar
 namespace Inv32Actions
-/-- The word stored in a local variable, or `none` when the local is missing or not a word. -/
 def locals (r : Runtime) (name : String) : Option Nat := do
   let .word v ← r.lookupLocal? name | none
   return v
@@ -13,18 +12,10 @@ private theorem lookup (r : Runtime) (name : String) (v : Nat) (h : locals r nam
   | none => simp [locals,k] at h
   | some val => cases val <;> simp_all [locals]
 
-/-- A lowered statement paired with an executable model of its effect on the runtime and a proof
-    that the model is sound. -/
 structure Action where
-  /-- The lowered statement. -/
   core : Stmt
-  /-- Fuel required by the soundness proof. -/
   depth : Nat
-  /-- Executable effect on the runtime, given whether arithmetic is checked; `none` when the model
-      does not apply. -/
   run : Bool → Runtime → Option Runtime
-  /-- Whenever the model succeeds, evaluating the statement with enough fuel ends normally in the
-      runtime that the model produced. -/
   sound : ∀ n t c r next, depth ≤ n → run c.checked r = some next →
     Stmt.eval n t c r core = pure (.normal next)
 
@@ -34,7 +25,6 @@ theorem evalFormula (e : Formula) (c : Context) (r : Runtime) (v : Nat)
     Expr.eval c r e.core = pure (.word v,r) :=
   e.sound _ _ _ _ _ size (lookup r) h
 
-/-- Assign a cast of a formula to an existing local. -/
 def writeCast (name : String) (kind : Cast) (width : Nat) (e : Formula)
     (size : (cast kind width e).depth ≤ (cast kind width e).core.orderFuel + 1) : Action where
   core := .assign (.var name) (cast kind width e).core
@@ -54,21 +44,18 @@ def writeCast (name : String) (kind : Cast) (width : Nat) (e : Formula)
       exact Inv32Assign.scalarCast _ _ _ _ _ _ _ _ _ _ _ (lookup _ _ _ b)
         (evalFormula _ c r _ size a) hit
 
-/-- The empty statement, which leaves the runtime unchanged. -/
 def noop : Action where
   core := .skip
   depth := 1
   run _ r := some r
   sound n t c r next enough h := by cases n <;> cases h <;> first | contradiction | rw [Stmt.eval]
 
-/-- Declare a `uint256` local initialized to its zero default. -/
 def declareZero (name : String) : Action where
   core := .varDecl .uint256 name none
   depth := 1
   run _ r := some (r.declareLocal name Ty.uint256.defaultValue)
   sound n t c r next enough h := by cases n <;> cases h <;> first | contradiction | rw [Stmt.eval]
 
-/-- Run an action inside an `unchecked` block, so its arithmetic wraps. -/
 def unchecked (a : Action) : Action where
   core := .unchecked a.core
   depth := a.depth+1
@@ -80,12 +67,10 @@ def unchecked (a : Action) : Action where
 
 private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k = k a := rfl
 
-/-- Run actions in order, stopping with `none` at the first one whose model fails. -/
 def runList (checked : Bool) (r : Runtime) : List Action → Option Runtime
   | [] => some r
   | a :: rest => (a.run checked r).bind (fun next => runList checked next rest)
 
-/-- Fuel that suffices for every action in a list. -/
 def listDepth : List Action → Nat
   | [] => 0
   | a :: rest => max a.depth (listDepth rest)
@@ -102,7 +87,6 @@ theorem runList_sound (as : List Action) (n : Nat) (t : FunctionTable) (c : Cont
     simp only [pb]
     exact ih _ enough.2 done
 
-/-- Run actions in a fresh scope, which is discarded afterwards. -/
 def block (as : List Action) : Action where
   core := .block (as.map Action.core)
   depth := listDepth as + 1

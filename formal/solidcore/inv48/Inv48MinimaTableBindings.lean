@@ -11,7 +11,6 @@ theorem links (t : FunctionTable) (h : checks t = true) :
   exact ⟨checkedLink _ _ _ _ _ h.1.1.1,checkedLink _ _ _ _ _ h.1.1.2,
     checkedLink _ _ _ _ _ h.1.2,checkedLink _ _ _ _ _ h.2⟩
 
-/-- The four minimum-getter and helper links, instantiated for the model's certified function table. -/
 theorem generatedLinks : type_of% (links Inv48.Source.model.core.table certified) :=
   links Inv48.Source.model.core.table certified
 #print axioms generatedLinks

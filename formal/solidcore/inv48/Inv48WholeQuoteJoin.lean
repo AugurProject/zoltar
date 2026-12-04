@@ -31,19 +31,16 @@ theorem appendNormal (fuel : Nat) (t : FunctionTable) (c : Context) (r mid : Run
     Stmt.evalList fuel t c r (xs++ys) = Stmt.evalList fuel t c mid ys := by
   rw [listAppend,step]; rfl
 
-/-- Hoisted `Math.mulDiv(x, y, d)` whose result is written to word `i` of `quote`. -/
 def floorCode (i : Nat) (x y d : Expr) : List Stmt := [
   .varDecl .uint256 Inv32CeilFlags.h0 none,
   Inv32FloorHoist.code Inv32CeilFlags.h0 x y d,
   .assign (.index (.var "quote") (.word i))
     (.castOp .uintCleanup 256 (.castOp .uintCast 256 (.var Inv32CeilFlags.h0)))]
 
-/-- Runtime after `quote` record `id` gets collateral `a` and its REP amount at price `p`. -/
 def funded (r : Runtime) (id a p : Nat) :=
   put (Inv32OneArg.store (put r id a 0 0 0 0) Inv32CeilFlags.h0
     (QuoteExec.repAmount a p)) id a (QuoteExec.repAmount a p) 0 0 0
 
-/-- Runtime after `funded` and writing halt amount `h` to the `quote` record. -/
 def halted (r : Runtime) (id a p h : Nat) :=
   put (Inv32OneArg.store (funded r id a p) Inv32CeilFlags.h0 h)
     id a (QuoteExec.repAmount a p) h 0 0
@@ -59,11 +56,8 @@ theorem store_other (r : Runtime) (v : Nat) (name : String)
 frame, not an assumption about any funding field or the enclosing quote output. -/
 structure OracleObservation (fuel : Nat) (t : FunctionTable) (c : Context)
     (before after : Runtime) (code : List Stmt) where
-  /-- The oracle stage runs `code` from `before` to `after`. -/
   execution : Stmt.evalList fuel t c before code = pure (.normal after)
-  /-- The stage leaves memory unchanged. -/
   memory : after.memory = before.memory
-  /-- The stage leaves the `quote` local unchanged. -/
   quote : after.lookupLocal? "quote" = before.lookupLocal? "quote"
 
 /-- Frames alone recover the tuple after the oracle/exposure helper stage. -/

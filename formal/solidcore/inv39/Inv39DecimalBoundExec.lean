@@ -3,7 +3,6 @@ import Inv39DecimalFrame
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv39.DecimalBound
 open Inv45 Inv45.Decimal
-/-- Lookup of internal `DecimalStrings.toString(uint256)` in the model's function table. -/
 def fn? := Inv39.model.core.table.lookup? key
 theorem present : fn?.isSome := by
   obtain ⟨f,found,_,_,_⟩ := Inv39.Decimal.linked
@@ -11,7 +10,6 @@ theorem present : fn?.isSome := by
   rw [found]
   rfl
 #check present
-/-- The model's internal `DecimalStrings.toString(uint256)` function. -/
 def fn := fn?.get present
 private theorem tested : body.test fn.body=true := by native_decide
 theorem source : fn.body=body.value := body.sound fn.body tested

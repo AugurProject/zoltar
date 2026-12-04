@@ -4,15 +4,10 @@ namespace Inv48.RequestGuards
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
-/-- Syntactic path from a statement to a target nested statement. -/
 inductive Path where
-  /-- The current statement. -/
   | here
-  /-- Continue in block statement `index`. -/
   | block (index : Nat) (next : Path)
-  /-- Continue in the body of a return capture. -/
   | capture (next : Path)
-  /-- Continue in the body of an internal call. -/
   | call (next : Path)
   deriving Repr
 

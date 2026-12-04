@@ -2,15 +2,10 @@ import Inv44Storage
 import Inv44Update
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv44
-/-- Getter runtime with mask `m` after declaring `count` as `n`. -/
 def counted (r : Runtime) (n m : Nat) := ((r.withFrame (frame m)).pushScope.pushScope).declareLocal "count" (.word n)
-/-- Loop runtime after declaring `index` as `i`. -/
 def indexed (r : Runtime) (n i m : Nat) := (counted r n m).pushScope.declareLocal "index" (.word i)
-/-- Runtime inside the loop body. -/
 def working (r : Runtime) (n i m : Nat) := (indexed r n i m).pushScope
-/-- The code of every configured address is shorter than 2^256 bytes. -/
 def wordLengths (c : Context) (s : State) := ∀ i, i<count s → (s.envAccountCode c (address s i)).length<R
-/-- Reduce the indexed oracle lookup's local counter and scratch-word assignments. -/
 macro "write_oracle" : tactic => `(tactic|
   simp [working,indexed,counted,frame,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.declareLocal,
     Runtime.pushScope,Runtime.withFrame,LocalEnv.declare,LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,

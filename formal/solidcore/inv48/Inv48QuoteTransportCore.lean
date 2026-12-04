@@ -5,24 +5,17 @@ namespace Inv48.QuoteTransport
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
-/-- Return temporary for the quote helper's memory result. -/
 def ret := "_ret__quoteReportFunding_0"
-/-- Hoist temporary that receives the quote reference. -/
 def hoist := "_sol_hoist_0"
-/-- Argument frame of the quote helper call. -/
 def argsFrame (p a bounty : Nat) : Frame :=
   [("_ic_arg_2",.word bounty),("_ic_arg_1",.word a),("_ic_arg_0",.word p)]
-/-- Caller locals while the quote helper call is pending. -/
 def saved (frame : Frame) (rest : LocalEnv) (p a bounty old hoisted : Nat) : LocalEnv :=
   ((ret,.memoryRef old) :: argsFrame p a bounty) :: ((hoist,.memoryRef hoisted)::frame) :: rest
 
-/-- Caller runtime after the call epilogue assigns the returned quote reference. -/
 def captured (out : Runtime) (frame : Frame) (rest : LocalEnv) (p a bounty id hoisted : Nat) :=
   {out with locals := saved frame rest p a bounty id hoisted}
-/-- Caller runtime after the hoist temporary aliases the quote reference. -/
 def aliased (out : Runtime) (frame : Frame) (rest : LocalEnv) (id : Nat) :=
   {out with locals := ((hoist,.memoryRef id)::frame)::rest}
-/-- Caller runtime after declaring the `quote` local. -/
 def declared (out : Runtime) (frame : Frame) (rest : LocalEnv) (id : Nat) :=
   (aliased out frame rest id).declareLocal "quote" (.memoryRef id)
 

@@ -1,15 +1,10 @@
 import Inv32FloorHoist
 open SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Product Inv32Actions Inv32CeilFlags
 namespace Inv32CeilAdd
-/-- The cleaned floor quotient held in the third hoisted temporary. -/
 def q := clean (localWord h2)
-/-- The cleaned rounding increment held in the fourth hoisted temporary. -/
 def flag := clean (localWord h3)
-/-- Floor quotient plus the rounding increment. -/
 def sum := Inv32WideWords.addF q flag
-/-- The quotient sum after both cleanup casts emitted by the compiler. -/
 def checkedSum := Inv32NewtonBody.twice sum
-/-- Return statement of `mulDiv` with ceiling rounding. -/
 def ret : Stmt := .returnValues [checkedSum.core]
 theorem location : ss[7]? = some ret := by rfl
 private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k = k a := rfl

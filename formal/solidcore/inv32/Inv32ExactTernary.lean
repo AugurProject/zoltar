@@ -5,10 +5,8 @@ namespace Inv32Bodies.Ternary
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
 
-/-- Function-table key of the internal function `Math.ternary`. -/
 def key := "__internal___library_Math_ternary(bool,uint256,uint256)#[SolidCore.Solidity.Ty.bool, SolidCore.Solidity.Ty.uint 256, SolidCore.Solidity.Ty.uint 256]"
 
-/-- Pattern for the lowered body of `Math.ternary`, checked against the function table. -/
 def shape : Pattern Stmt :=
 
   Stmt_block
@@ -87,7 +85,6 @@ def shape : Pattern Stmt :=
                               (lit 256)
                               (Expr_var (lit "_sol_hoist_0"))))))))])]))])])
 
-/-- Lowered body of `Math.ternary`. -/
 def body := shape.value
 
 theorem checkedBody :

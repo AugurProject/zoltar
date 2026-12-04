@@ -65,7 +65,6 @@ theorem trackedSite (b : Blocks t target fuel stmt) (P Q : Runtime → Prop)
         exact (Prefix.ofExecution first _).trans (by simpa only [assoc] using s.reached)
     · exact False.elim (reject (.reverted mid.popScope err) trivial after last)
 
-/-- The wrapper inputs survive validation with the required-gas accumulator initialized to zero. -/
 abbrev Ready (p a b : Nat) (batch : Value) (r : Runtime) :=
   Inv48.BatchInputLoop.Inputs r p a b batch ∧ r.lookupLocal? "requiredGas" = some (.word 0)
 

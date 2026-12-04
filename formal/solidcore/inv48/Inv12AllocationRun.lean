@@ -3,8 +3,6 @@ import Inv12Allocation
 open SolidCore.Solidity.Source Inv32Division Inv03.Bodies Inv32OneArg
 namespace Inv12
 
-/-- The branch's cash share: fork cash (offset 2) times branch commitment (offset 4), floor-divided
-by the fork's total commitment (offset 1). -/
 def quota (r : Runtime) (fork branch : Ref) :=
   fork.get r.state 2 * branch.get r.state 4 / fork.get r.state 1
 

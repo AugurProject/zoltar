@@ -2,17 +2,12 @@ import Inv32Generated
 
 open SolidCore.Solidity
 namespace Inv32Source
-/-- Observable result of calling a harness quote. -/
 inductive Outcome where
-  /-- The call returned the quoted amount and the fee. -/
   | returned (amount fee : Nat)
-  /-- The call reverted. -/
   | reverted
-  /-- The contract failed to type-check, or the call returned another shape or failed to finish. -/
   | failed
   deriving DecidableEq
 
-/-- Call a harness quote by name with reserves, amount and fee on an empty state. -/
 def quote (name : String) (x y amount fee : Nat) : Outcome := Id.run do
   let .ok c := TypeCheck.CheckedInput.contract Inv32Generated.importedSourceUnit "TwoWayConstantProductMathHarness" | return .failed
   match TypeCheck.CheckedContract.call 50000 c (.name name) Source.State.empty
@@ -21,8 +16,6 @@ def quote (name : String) (x y amount fee : Nat) : Outcome := Id.run do
   | .ok (.reverted _ _) => return .reverted
   | _ => return .failed
 
-/-- `gross` is the least input buying at least `target`: the inverse quote returns it, the forward
-    quote of `gross` buys at least `target`, and every smaller input reverts or buys less. -/
 def leastSufficient (x y target fee gross : Nat) : Prop :=
   (∃ f, quote "quoteExactOutput" x y target fee = .returned gross f) ∧
   (∃ out f, quote "quoteExactInput" x y gross fee = .returned out f ∧ target ≤ out) ∧
@@ -61,14 +54,11 @@ end Inv32Source
    products; the quote wrappers below enforce the successful uint256 domain. -/
 namespace Inv32
 
-/-- Size of the `uint256` word space, `2^256`. -/
 abbrev word : Nat := 2^256
 
 -- Give the linear arithmetic solver a numeral for the limb radix.
 private theorem word_value : word = 115792089237316195423570985008687907853269984665640564039457584007913129639936 := by decide
-/-- `BPS_DENOMINATOR`, the basis-point scale of fees. -/
 abbrev bps : Nat := 10000
-/-- Division rounding up. -/
 def ceilDiv (n d : Nat) := (n + d - 1) / d
 
 theorem ceil_le {n d k : Nat} (hd : 0 < d) : ceilDiv n d ≤ k ↔ n ≤ k*d := by
@@ -76,8 +66,6 @@ theorem ceil_le {n d k : Nat} (hd : 0 < d) : ceilDiv n d ≤ k ↔ n ≤ k*d := 
   rw [Nat.div_le_iff_le_mul hd]
   omega
 
-/-- Wrapping limb arithmetic of `_productOfSumAtMost`, deciding `a + b ≤ r`. The arguments are the
-    three products returned as (high, low) by `Math.mul512`. -/
 def limbCompare (a b r : Nat) : Bool :=
   let lo := (a % word + b % word) % word
   let carry := if lo < a % word then 1 else 0
@@ -116,8 +104,6 @@ theorem limbCompare_correct (a b r : Nat) (ha : a < word*word)
     simp only [Bool.false_eq_true, false_iff, Bool.or_eq_true, Bool.and_eq_true,
       beq_iff_eq, decide_eq_true_eq, word_value] at * <;> omega
 
-/-- Binary search for the largest value in `[lo, hi]` passing a monotone test, using the upper
-    midpoint. -/
 def search (test : Nat → Bool) (lo hi : Nat) : Nat :=
   if h : lo < hi then
     let mid := lo + (hi-lo)/2 + 1
@@ -169,24 +155,17 @@ theorem ratio_correct (scale part other : Nat)
       omega
     · exact Nat.le_refl _
 
-/-- Input left after the fee, rounded down. -/
 def netInput (gross fee : Nat) := gross*(bps-fee)/bps
 
-/-- Least net input buying `target` from reserves `x` and `y`. -/
 def requiredNet (x y target : Nat) := ceilDiv (x*target) (y-target)
 
-/-- Least gross input whose net input after the fee is at least the required net input. -/
 def cost (x y target fee : Nat) := ceilDiv (requiredNet x y target*bps) (bps-fee)
 
-/-- Specification of `quoteExactOutput`. Successful exact-output calls require both rounded `mulDiv`
-    results to fit. -/
 def quoteExactOutput (x y target fee : Nat) : Option Nat :=
   if 0 < x ∧ 0 < target ∧ target < y ∧ fee < bps ∧
       requiredNet x y target < word ∧ cost x y target fee < word
     then some (cost x y target fee) else none
 
-/-- Specification of `quoteExactInput`: the output bought by the net input, when the inputs are valid
-    and the output is positive and below the output reserve. -/
 def quoteExactInput (x y gross fee : Nat) : Option Nat :=
   let n := netInput gross fee
   let out := ratio y n x
@@ -274,14 +253,10 @@ namespace Inv32Source
 def returnsAmount (method : String) (x y a fee amount : Nat) : Prop :=
   ∃ paid, quote method x y a fee = .returned amount paid
 
-/-- Forward source refinement discharged by Inv32Proved: on word inputs, `quoteExactInput` succeeds
-    exactly as its specification quotes. -/
 def ForwardRefines : Prop := ∀ x y g fee out,
   x < Inv32.word → y < Inv32.word → g < Inv32.word → fee < Inv32.word →
   (returnsAmount "quoteExactInput" x y g fee out ↔ Inv32.quoteExactInput x y g fee = some out)
 
-/-- Inverse source soundness discharged by Inv32Proved: on word inputs, every successful
-    `quoteExactOutput` call returns its specification quote. -/
 def InverseSound : Prop := ∀ x y t fee q,
   x < Inv32.word → y < Inv32.word → t < Inv32.word → fee < Inv32.word →
   returnsAmount "quoteExactOutput" x y t fee q → Inv32.quoteExactOutput x y t fee = some q

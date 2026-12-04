@@ -1,7 +1,6 @@
 import Inv39AllowanceLayout
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39.Allowance
-/-- Storage slot of `_allowances[owner][spender]`: base slot 1 hashed with each normalized address key. -/
 def slot (owner spender : Nat) := mappingStorageSlot (mappingStorageSlot 1 (Shared.norm owner)) (Shared.norm spender)
 theorem key (base a : Nat) : mappingStorageSlotForKey base .address (.word a) = .ok (mappingStorageSlot base (Shared.norm a)) := by
   simp [mappingStorageSlotForKey,coerceMappingKeyWordAs,Value.forceAbiLazy,Ty.coerceValue?,Value.asStorageWord?,Bind.bind,Except.bind]

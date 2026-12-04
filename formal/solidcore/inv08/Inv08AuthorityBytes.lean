@@ -3,15 +3,12 @@ open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv08.Authority
 /-- The runtime may take account code from an adopted world or from the external call context. -/
 def bytes (c : Context) (r : Runtime) := r.state.envAccountCode c (normWord c.self)
-/-- Byte `i` of the bound address, read at code offset `45 + i`, or zero beyond the code. -/
 def byteAt (code : List Nat) (i : Nat) := normByte (code[45+i]?.getD 0)
 /-- Big-endian decoding of the first i address bytes after the 45-byte clone runtime. -/
 def prefixWord (code : List Nat) : Nat → Nat
   | 0 => 0
   | i+1 => prefixWord code i * 256 + byteAt code i
-/-- The contract code has the 65-byte bound-clone length and binds the caller as its authority. -/
 def Clone (c : Context) (r : Runtime) := (bytes c r).length=65 ∧ c.sender=prefixWord (bytes c r) 20
-/-- Runtime after copying the contract code into memory. -/
 def post (c : Context) (r : Runtime) := (r.allocMemory (.bytes (bytes c r))).1
 
 theorem byteBound (code : List Nat) (i : Nat) : byteAt code i < 256 := Nat.mod_lt _ (by decide)

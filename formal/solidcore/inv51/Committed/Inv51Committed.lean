@@ -31,9 +31,7 @@ theorem balanceWrites_eq (sep : Separated base) (m : Memory) (id added : Id) :
 /-- Successful recursion threads a single memory, including the returned
     child snapshot used for the parent link update and refresh. -/
 inductive InsertWrites (base : MappingBase) : Memory → Id → Id → Id → Memory → Prop where
-  /-- Reaching the sentinel returns the new bid ID. -/
   | leaf (m added) : InsertWrites base m 0 added added m
-  /-- Descend, store the returned link, apply the field-level refresh, then rebalance. -/
   | step {m id added next childMem cached out final} (nz : id ≠ 0)
       (descend : InsertWrites base m
         (child (if beforeBid base m added id then .left else .right) base m id)
@@ -62,11 +60,8 @@ theorem insertWrites_iff {id : Id} (sep : Separated base) :
       rw [← balanceWrites_eq sep] at balanced
       exact .step nz ih refreshed balanced
 
-/-- Successful `submitBid` with field-level writes, under the guards of `Insertion.Submit`. -/
 inductive Admission (base : MappingBase) (m : Memory) (bidder : BitVec 160)
     (price lots : Word) : Memory → Prop where
-  /-- Within the ID cap and with positive lots below 2^128, the field-level insertion succeeds
-      and its root is published. -/
   | success {out result} (cap : counter m < bidLimit)
       (positive : 0 < lots.toNat) (fit : lots.toNat < 2^128)
       (run : InsertWrites base (start base m (newId m) bidder price lots)
@@ -79,22 +74,18 @@ theorem Admission.toSubmit (sep : Separated base) (run : Admission base m bidder
   | success cap positive fit inserted =>
     exact .success cap positive fit ((insertWrites_iff sep).mp inserted)
 
-/-- Both memories have the same tree projection. -/
 def ProjectionEq (base : MappingBase) (m n : Memory) : Prop :=
   Frame.project (logical base m) = Frame.project (logical base n)
 
 /-- Snapshots are for one fixed auction. Admission boundaries retain the
     projection across collateral accounting and bidder indexing. -/
 inductive CommittedHistory (base : MappingBase) : Memory → Prop where
-  /-- Any memory with the projection of zero storage. -/
   | genesis {m} (initial : ProjectionEq base m zeroMemory) : CommittedHistory base m
-  /-- An admission whose start and end states match the previous and next states in projection. -/
   | admitted {m n beforeWrite published bidder price lots}
       (previous : CommittedHistory base m)
       (beforeIncrement : ProjectionEq base beforeWrite m)
       (run : Admission base beforeWrite bidder price lots published)
       (suffix : ProjectionEq base n published) : CommittedHistory base n
-  /-- A neutral effect applied to a historical state. -/
   | frame {m n body} (previous : CommittedHistory base m) (neutral : Frame.Neutral body)
       (trace : Frame.project (logical base n) =
         Frame.project (Frame.execute body (logical base m))) : CommittedHistory base n
@@ -108,9 +99,7 @@ theorem CommittedHistory.toHistory (sep : Separated base) (history : CommittedHi
 
 /-- Cache equations stated in terms of actual packed reads at each reachable ID. -/
 inductive PackedCaches (base : MappingBase) (m : Memory) : Id → Prop where
-  /-- The sentinel reads zero height and lots. -/
   | empty (h : height base m 0 = 0) (w : weight base m 0 = 0) : PackedCaches base m 0
-  /-- Exact height and lot caches and AVL balance at `id`, recursively for both children. -/
   | node {id} (nz : id ≠ 0)
       (exactHeight : height base m id =
         1 + max (height base m (child .left base m id)) (height base m (child .right base m id)))
@@ -154,9 +143,7 @@ theorem packed_leaf_height {id : Id} (cache : PackedCaches base m id) (nz : id �
 
 /-- Follow the links in the same snapshot used for the cache reads. -/
 inductive PackedInorder (base : MappingBase) (m : Memory) : Id → List Entry → Prop where
-  /-- The sentinel lists no entries. -/
   | empty : PackedInorder base m 0 []
-  /-- The left entries, the entry of `id`, then the right entries. -/
   | node {id left right} (nz : id ≠ 0)
       (l : PackedInorder base m (child .left base m id) left)
       (r : PackedInorder base m (child .right base m id) right) :

@@ -4,10 +4,8 @@ namespace Inv48.QuoteMemory
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
-/-- Branch condition `exposureEscalationHaltAttoEth > quote[2]` of the halt update. -/
 def haltCondition : Expr := .binary .gt
   (clean (.var "exposureEscalationHaltAttoEth")) (clean (field 2))
-/-- Generated statement raising `quote[2]` to `exposureEscalationHaltAttoEth` when larger. -/
 def haltUpdateStmt : Stmt := .ifElse haltCondition
   (.assign (.index (.var "quote") (.word 2))
     (clean (.var "exposureEscalationHaltAttoEth"))) .skip

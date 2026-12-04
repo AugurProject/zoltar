@@ -11,8 +11,6 @@ theorem args (c : Context) (r : Runtime) (x y d : String) (a b den : Nat)
     Inv32ProductCall.wordArg _ _ _ _ X, Inv32ProductCall.wordArg _ _ _ _ Y,
     Inv32ProductCall.wordArg _ _ _ _ D,pb]
 open Inv32Bodies.Floor in
-/-- The function table holds the floor `mulDiv` with three word parameters, one word return and the
-    expected body. -/
 def FloorLinked (table : FunctionTable) : Prop :=
   ∃ fn, table.lookup? key = some fn ∧
     fn.params = wordBindings ["x","y","denominator"] ∧ fn.returns = wordBindings ["result"] ∧ fn.body = body
@@ -45,7 +43,6 @@ theorem successAt (table : FunctionTable) (linked : Inv32Internal.ProductLinked 
       Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
   simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,if_false,ret,restore]
 
-/-- `successAt` for the deployed function table. -/
 theorem success (fuel : Nat) (c : Context) (r : Runtime) (x y d : String) (targets : List String)
     (a b den : Nat) (ha : a<R) (hb : b<R) (hd : den<R) (pos : 0<den) (fits : a*b/den<R)
     (X : r.lookupLocal? x = some (.word a)) (Y : r.lookupLocal? y = some (.word b))

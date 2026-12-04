@@ -19,7 +19,6 @@ theorem bindRun {α β : Type} (rows : ScriptedResponder) (step : SolI α) (k : 
       | create req =>
         simp only [Bind.bind,Interaction.bind,SolI.runWith]
         cases hit:rows.answerCreate? w req <;> first | exact ih _ | rfl
-/-- Every successful run of `step` with no scripted external responses satisfies `P`. -/
 def Ensures (step : SolI α) (P : α → Prop) := ∀ x, step.runWith []=.ok x → P x
 theorem weaken {step : SolI α} {P Q : α → Prop} (h : Ensures step P) (m : ∀ x,P x → Q x) : Ensures step Q := fun _ hx=>m _ (h _ hx)
 theorem pureValue (v : α) (P : α → Prop) (h : P v) : Ensures (pure v) P := by intro x hx; cases hx; exact h
@@ -64,7 +63,6 @@ theorem caught {step : SolI α} {P : α → Prop} (h : Ensures step P) :
           cases hit:ScriptedResponder.answerCreate? [] w req with
           | none => rw [hit] at run; contradiction
           | some a => rw [hit] at run; exact ih _ run
-/-- State `t` is `s` or `s` after adopting its own snapshotted external world. -/
 def echo (c : Context) (s t : State) := t=s ∨ t=adoptWorld (snapshotWorld c s) c s
 theorem trans {c : Context} {s t u : State} (a : echo c s t) (b : echo c t u) : echo c s u := by
   rcases a with rfl|rfl

@@ -1,8 +1,6 @@
 import Inv45Arithmetic
 namespace Inv45.Answer
-/-- Base separating the two 120-bit payout numerators of a scalar answer. -/
 abbrev radix : Nat := 2^120
-/-- Scalar answer word with the non-invalid bit set and payout numerators `n - k` and `k`. -/
 def encode (n k : Nat) := 2^255 + (n-k)*radix + k
 theorem lowBound (n k : Nat) (fits : n<radix) (valid : k≤n) : (n-k)*radix+k < 2^240 := by
   have left := Nat.mul_le_mul_right radix (show n-k≤radix-1 by omega)

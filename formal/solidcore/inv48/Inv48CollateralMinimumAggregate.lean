@@ -5,12 +5,8 @@ open Inv48.SymbolicClone Inv48.CloneRead Inv48.CloneGetters
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- `aggregateExposureAttoEth()` state after the `universeId()` hoist: the getter's memory
-effect `post r code` with the returned universe id `u` declared as `tmp`. -/
 def universeStage (r : Runtime) (code : List Nat) (u : Nat) :=
   (post r code).declareLocal tmp (.word u)
-/-- State at the `oracleExposure` staticcall: `universeStage` extended with the `universeView`
-argument copy of `u` and a fresh zero `tmp` for the call result. -/
 def oracleStage (r : Runtime) (code : List Nat) (u : Nat) :=
   ((universeStage r code u).declareLocal universeView (.word u)).declareLocal tmp (.word 0)
 

@@ -1,7 +1,6 @@
 import Inv39MappingLayout
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39
-/-- Storage slot of `_balances[a]`. -/
 def balanceSlot (a : Nat) := mappingStorageSlot 0 (Shared.norm a)
 private theorem key (a : Nat) : mappingStorageSlotForKey 0 .address (.word a) = .ok (balanceSlot a) := by
   simp [balanceSlot,mappingStorageSlotForKey,coerceMappingKeyWordAs,Value.forceAbiLazy,Ty.coerceValue?,Value.asStorageWord?,Bind.bind,Except.bind]

@@ -1,9 +1,7 @@
 import Inv39FrameStatements
 open SolidCore.Solidity.Source
 namespace Inv39.Frame
-/-- Whether a binary operator evaluates both operands, excluding short-circuit boolean operators. -/
 def strictOp : BinaryOp → Bool | .boolAnd | .boolOr => false | _ => true
-/-- Whether an expression belongs to the read-only grammar over locals and literals. -/
 def readSyntax : Expr → Bool
   | .var _ | .word _ | .byteArray _ => true
   | .castOp _ _ e | .newBytes e => readSyntax e
@@ -21,7 +19,6 @@ theorem readSound (e : Expr) (valid : readSyntax e) : ReadOnly e := by
     apply numeric _ _ _ _ _ (left valid.1.2) (right valid.2)
     all_goals intro eq; subst op; simp [strictOp] at valid
   | case7 => contradiction
-/-- Whether a statement is a simple declaration, assignment or other leaf in the frame-preserving grammar. -/
 def simpleStatements : Stmt → Bool
   | .skip => true
   | .varDecl .uint256 _ none => true
@@ -53,13 +50,11 @@ theorem simpleSound (b : State) (t : FunctionTable) (c : Context) (s : Stmt) (h 
   · apply returned; intro r; exact bytes _ _ c r
   · contradiction
 mutual
-/-- Whether a statement and all nested statements belong to the frame-preserving grammar. -/
 def stmts : Stmt → Bool
   | .block children => allStmts children
   | .whileLoop cond body => readSyntax cond && stmts body
   | .ifElse cond yes no => readSyntax cond && stmts yes && stmts no
   | other => simpleStatements other
-/-- Whether every statement in a list satisfies `stmts`. -/
 def allStmts : List Stmt → Bool
   | [] => true
   | hd::rest => stmts hd && allStmts rest

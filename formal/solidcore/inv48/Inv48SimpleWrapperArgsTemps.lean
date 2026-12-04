@@ -18,7 +18,6 @@ theorem cleanRead (c : Context) (r : Runtime) (bits v : Nat) (source : String)
   rw [Inv48.EscrowEntry.cleanWidth c.checked bits v positive width word fits]
   rfl
 
-/-- Runtime after `beforeRequest`: two `hoist` declarations around the narrowed getter value. -/
 def stage (r : Runtime) : Runtime :=
   ((r.declareLocal hoist (.word 4000000)).declareLocal viewName (.word 4000000)).declareLocal hoist (.word 0)
 
@@ -41,7 +40,6 @@ theorem beforeRequestExecution (n : Nat) (c : Context) (r : Runtime) :
     Inv48.WholeQuote.singleList,last]
   rfl
 
-/-- Runtime after `requestPrefix` declares the five arguments and the zeroed return temporary. -/
 def temps (c : Context) (r : Runtime) (p a b : Nat) : Runtime :=
   ((((((r.declareLocal "_ic_arg_0" (.word c.sender)).declareLocal
     "_ic_arg_1" (.word p)).declareLocal "_ic_arg_2" (.word a)).declareLocal

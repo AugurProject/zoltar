@@ -6,12 +6,9 @@ namespace Inv48.FundingFallthrough
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Nesting depth of the certified plan along `sharedPath` in the `requestPrice` body, if one
-exists. -/
 def sharedPlanDepth := request.bind fun fn =>
   (certifiedPlan sharedPath Inv48.Source.model.core.table fn.body).map CertifiedPlan.depth
 
-/-- Whether a statement, searched to depth `k`, calls the internal `requestPrice`. -/
 def callsRequest : Nat → Stmt → Bool
   | 0,_ => false
   | k+1,.block ss => ss.any (callsRequest k)
@@ -22,10 +19,8 @@ def callsRequest : Nat → Stmt → Bool
 
 /-- The public wrappers that must reach the internal `requestPrice`. -/
 def wrappers := ["requestSecurityPoolPrice", "requestSecurityPoolPriceWithOperations"]
-/-- Every listed public wrapper exists and calls the internal `requestPrice`. -/
 def wrapperCheck := wrappers.all (fun name =>
     (Inv48.Source.model.core.findFunctionByName? name).any (fun fn => callsRequest 100 fn.body))
-/-- Number of `require` statements reachable through blocks and captures, to depth `k`. -/
 def requireCount : Nat → Stmt → Nat
   | 0,_ => 0
   | k+1,.block ss => (ss.map (requireCount k)).sum
@@ -33,8 +28,6 @@ def requireCount : Nat → Stmt → Nat
   | _+1,.requireStmt .. => 1
   | _,_ => 0
 
-/-- Decidable source certificate: plan depth 3, both wrappers call `requestPrice`, and its first
-five inner statements are `require`s. -/
 def certificate := (sharedPlanDepth == some 3) && wrapperCheck &&
   (requireCount 100 (.block (Inv48.RequestQuote.actual.take 5)) == 5)
 

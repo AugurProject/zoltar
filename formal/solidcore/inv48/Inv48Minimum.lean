@@ -1,8 +1,6 @@
 import Inv03Budget
 namespace Inv48
 
-/-- Minimum acceptable amount: the larger of the collateral requirement and the REP
-requirement `rep * 10^18` converted at `price`, rounded up. -/
 def minimum (collateral rep price : Nat) :=
   max collateral (Inv03.ceilQuot (rep * 10^18) price)
 

@@ -1,11 +1,8 @@
 import Inv45MulExpressions
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies Inv08.Authority
 namespace Inv45.MulDiv
-/-- Runtime `r` with `prod1` set to `hi` and `prod0` set to `lo`. -/
 def registers (r : Runtime) (hi lo : Nat) := r.withFrame [("prod1",.word hi),("prod0",.word lo)]
-/-- Product registers with the scratch word `mm`. -/
 def scratch (r : Runtime) (hi lo mm : Nat) := (registers r hi lo).withFrame [("mm",.word mm)]
-/-- Resolve the multiplication registers and scratch locals in the product proof. -/
 macro "store_mul" : tactic => `(tactic|
   simp [scratch,registers, Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame, Runtime.assignLocalRaw?,
     LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])

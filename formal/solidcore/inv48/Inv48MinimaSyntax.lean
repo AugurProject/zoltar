@@ -11,8 +11,6 @@ def Expr_immutable (p : Pattern String) : Pattern Expr where
   test | .immutable n => p.test n | _ => false
   sound v h := by split at h <;> first | (simp only [p.sound _ h]) | contradiction
 
-/-- Pattern for the static oracle REP read with selector 2328446634, keyed by the `uint248` universe
-in `#view47475`. -/
 def oracleRepPattern : Pattern Stmt :=
   ⟨readWord (oracleData repSelector "#view47475"), fun
    | .tryExternalCall .staticcall (.immutable "securityPool")
@@ -21,8 +19,6 @@ def oracleRepPattern : Pattern Stmt :=
       (.assign (.var "_sol_hoist_0") (.castOp .uintCleanup 256 (.var "__ext0"))) [] => true
    | _ => false, by intro s h; dsimp only at h; split at h <;> first | rfl | contradiction⟩
 
-/-- Pattern for the lowered body adding `minimumReportCollateral` to
-`ceilDiv(aggregateExposureAttoEth(), 100)`. -/
 def collateralPattern : Pattern Stmt :=
 (Stmt_block (seq [(Stmt_skip),
 (Stmt_block (seq [(Stmt_block (seq [(Stmt_varDecl Ty_uint256 (lit "#operand47452") (Option_some (Expr_castOp CastKind_uintCleanup (lit 256) (Expr_immutable (lit "minimumReportCollateral"))))),
@@ -41,11 +37,8 @@ def collateralPattern : Pattern Stmt :=
 (Stmt_varDecl Ty_uint256 (lit "#view47458") (Option_some (Expr_castOp CastKind_uintCleanup (lit 256) (Expr_castOp CastKind_uintCast (lit 256) (Expr_var (lit "_sol_hoist_0")))))),
 (Stmt_varDecl Ty_uint256 (lit "#operand47459") (Option_some (Expr_castOp CastKind_uintCleanup (lit 256) (Expr_castOp CastKind_uintCleanup (lit 256) (Expr_binary BinaryOp_add (Expr_castOp CastKind_uintCleanup (lit 256) (Expr_var (lit "#operand47452"))) (Expr_castOp CastKind_uintCleanup (lit 256) (Expr_var (lit "#view47458")))))))),
 (Stmt_returnValues (seq [(Expr_castOp CastKind_uintCleanup (lit 256) (Expr_var (lit "#operand47459")))]))]))]))]))
-/-- The lowered collateral minimum body. -/
 def collateralBody : Stmt := collateralPattern.value
 
-/-- Pattern for the lowered body that reads the universe's REP value from the security pool and
-returns its `ceilDiv` by 100. -/
 def repPattern : Pattern Stmt :=
 (Stmt_block (seq [(Stmt_skip),
 (Stmt_block (seq [(Stmt_block (seq [(Stmt_varDecl Ty_uint256 (lit "_sol_hoist_0") Option_none),
@@ -64,7 +57,6 @@ oracleRepPattern,
 (Expr_var (lit "_ic_arg_1"))]))),
 (Stmt_assign (LValue_var (lit "_sol_hoist_0")) (Expr_var (lit "_ret___library_Math_ceilDiv_0")))])),
 (Stmt_returnValues (seq [(Expr_castOp CastKind_uintCleanup (lit 256) (Expr_castOp CastKind_uintCast (lit 256) (Expr_var (lit "_sol_hoist_0"))))]))]))]))]))
-/-- The lowered REP minimum body. -/
 def repBody : Stmt := repPattern.value
 
 end Inv48.Minima

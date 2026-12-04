@@ -20,9 +20,7 @@ theorem requireEval (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (c
     (b : Bool) (msg : String) (read : Expr.eval c r cond = pure (.word (boolWord b),r)) :
     Stmt.eval (n+1) t c r (.requireStmt cond (some msg)) = pure (if b then .normal r else .reverted r (.error msg)) := by
   rw [Stmt.eval]; dsimp only; rw [read]; cases b <;> rfl
-/-- Require `0 < amountOut < reserveOut`, reverting with `Invalid output`. -/
 def output : Stmt := .requireStmt (.binary .boolAnd (positive "amountOut").core (smaller "amountOut" "reserveOut").core) (some "Invalid output")
-/-- Require `feeBps < BPS_DENOMINATOR`, reverting with `Invalid fee`. -/
 def fee : Stmt := .requireStmt validFee.core (some "Invalid fee")
 theorem outputExec (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (y a : Nat)
     (hy : y<R) (ha : a<R) (Y : locals r "reserveOut" = some y) (A : locals r "amountOut" = some a) :

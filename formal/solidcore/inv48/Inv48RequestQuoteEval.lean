@@ -5,14 +5,10 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k = k a := rfl
 
-/-- Read of word `i` of the `quote` memory tuple. -/
 def field (i : Nat) : Expr := .index (.var "quote") (.word i)
-/-- Arguments of the `createReportEscrow` self-call: caller, sponsor, the first three quote words, bounty and callback gas limit. -/
 def args : List Expr := [.caller,.var "sponsor",field 0,field 1,field 2,
   .var "bountyAttoEth",.var "callbackGasLimit"]
-/-- Selector-prefixed ABI encoding of `args` for `selector`. -/
 def calldataExpr (selector : Nat) : Expr := .encode .withSelector (some (.word selector)) [] types args
-/-- Calldata bytes: the selector followed by the seven argument words. -/
 def calldata (selector payer sponsor a b h bounty gas : Nat) :=
   wordToBytesBE selectorBytes selector ++ payload payer sponsor a b h bounty gas
 

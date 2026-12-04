@@ -5,7 +5,6 @@ private theorem okBind {α β : Type} (v : α) (f : α → SolI β) : (pure v >>
 /-- Argument expressions of the internal motion call: three for transfers, account and amount otherwise. -/
 def exprs (k : Kind) (x y z : String) : List Source.Expr :=
   if k=.transfer then [.var x,.var y,.var z] else [.var x,.var z]
-/-- Argument values of the internal motion call, matching `exprs`. -/
 def values (k : Kind) (a b v : Nat) : List Source.Value :=
   if k=.transfer then [.word a,.word b,.word v] else [.word a,.word v]
 theorem call (n : Nat) (c : Context) (r : Runtime) (k : Kind) (a b val : Nat) (x y z : String)

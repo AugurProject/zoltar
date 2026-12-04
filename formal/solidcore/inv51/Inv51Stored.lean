@@ -5,32 +5,24 @@ namespace Inv51
 /-- Logical storage after decoding links and packed fields. Each nonempty
     constructor carries the values read from the node and bid mappings. -/
 inductive Stored where
-  /-- The zero sentinel, whose decoded height and lots are zero. -/
   | empty
-  /-- A node with its bid entry, cached height, cached subtree lots and decoded children. -/
   | node (entry : Entry) (height lots : Nat) (left right : Stored)
 
-/-- Cached height, zero at the sentinel. -/
 def Stored.height : Stored → Nat
   | .empty => 0
   | .node _ h _ _ _ => h
 
-/-- Cached subtree lots, zero at the sentinel. -/
 def Stored.lots : Stored → Nat
   | .empty => 0
   | .node _ _ w _ _ => w
 
-/-- Drops the caches, leaving the logical tree. -/
 def Stored.erase : Stored → Tree
   | .empty => .empty
   | .node a _ _ l r => branch a l.erase r.erase
 
-/-- Mirrors `_refresh`: recomputes the height and subtree lots of `a` from the child caches and
-    its own lots. -/
 def Stored.refresh (a : Entry) (l r : Stored) : Stored :=
   .node a (max l.height r.height + 1) (l.lots + a.2.2 + r.lots) l r
 
-/-- Storage for a logical tree with every cache refreshed bottom-up. -/
 def encode : Tree → Stored
   | .empty => .empty
   | .node i p n l r => Stored.refresh (i,p,n) (encode l) (encode r)
@@ -46,14 +38,10 @@ theorem encoded_metadata (t : Tree) :
     rw [IL.1, IR.1, IL.2.1, IR.2.1, IL.2.2, IR.2.2]
     exact ⟨rfl,rfl,rfl⟩
 
-/-- Mirrors `_rotateLeft`: the right child becomes the root, and the old root is refreshed
-    before the pivot. -/
 def Stored.rotateLeft : Stored → Stored
   | .node a _ _ l (.node b _ _ m r) => refresh b (refresh a l m) r
   | t => t
 
-/-- Mirrors `_rotateRight`: the left child becomes the root, and the old root is refreshed
-    before the pivot. -/
 def Stored.rotateRight : Stored → Stored
   | .node b _ _ (.node a _ _ l m) r => refresh a l (refresh b m r)
   | t => t
@@ -70,7 +58,6 @@ theorem encoded_right (t : Tree) : (encode t).rotateRight = encode (rotateRight 
   | node i p n l r =>
     cases l <;> rfl
 
-/-- Entry at the root, or `(0, 0, 0)` at the sentinel. -/
 def Stored.rootEntry : Stored → Entry
   | .empty => (0,0,0)
   | .node a _ _ _ _ => a
@@ -78,13 +65,11 @@ def Stored.rootEntry : Stored → Entry
 theorem encoded_entry (t : Tree) : (encode t).rootEntry = rootEntry t := by
   cases t <;> rfl
 
-/-- Replaces the left link and keeps the node caches. The sentinel is unchanged. -/
 def Stored.setLeft (t left : Stored) : Stored :=
   match t with
   | .empty => .empty
   | .node a h w _ r => .node a h w left r
 
-/-- Replaces the right link and keeps the node caches. The sentinel is unchanged. -/
 def Stored.setRight (t right : Stored) : Stored :=
   match t with
   | .empty => .empty
@@ -130,8 +115,6 @@ theorem encoded_repair (x a : Entry) (l r : Tree) :
       · exact encoded_left (branch a l r)
     · rfl
 
-/-- Mirrors `_insert`: the sentinel becomes a leaf of height one carrying its own lots;
-    otherwise descend by `precedes` and repair the parent. -/
 def Stored.insert (x : Entry) : Stored → Stored
   | .empty => .node x 1 x.2.2 .empty .empty
   | .node a _ _ l r =>

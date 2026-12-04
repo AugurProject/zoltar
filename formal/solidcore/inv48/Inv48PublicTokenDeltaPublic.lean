@@ -6,7 +6,6 @@ open Inv39 Inv48.EscrowPrefix Inv48.EscrowJoin Inv48.EscrowEntry
 set_option maxRecDepth 65536
 set_option maxHeartbeats 16000000
 
-/-- `trace` records a successful escrow creation and, later, a successful `transferFrom(payer, escrow, amount)` call to `token` whose execution moves `amount` between the two balances (none if `payer` is the escrow) and creates no accounts. -/
 def Boundary (c : Context) (payer amount token : Nat) (trace : Interaction.Transcript) : Prop :=
     ∃ (lookupState : State) (ready : Runtime) (bytes : List Source.Byte)
       (created : CreateResponse) (reply : CallResponse) (pullTrace rest : Interaction.Transcript),

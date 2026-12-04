@@ -2,10 +2,7 @@ import Inv32ForwardBody
 import Inv32Observed
 open SolidCore.Solidity.Source Inv32Division Inv32Normal Inv32ForwardSteps Inv32ForwardBody Inv32FloorFastPath
 namespace Inv32ForwardCall
-/-- Fee charged by `quoteExactInput`: the gross input minus the net input after the fee. -/
 def netFee (a f : Nat) := a-Inv32.netInput a f
-/-- Final runtime of a successful `quoteExactInput` body, holding the quote and the fee in its
-    return slots. -/
 def endState (r : Runtime) (x y a f : Nat) := (Inv32.quoteExactInput x y a f).map fun q =>
   r.withFrame (frm x y a f q (netFee a f))
 theorem execute (n : Nat) (c : Context) (r : Runtime) (x y a f : Nat) (hx : x<R) (hy : y<R) (ha : a<R) (hf : f<R) :

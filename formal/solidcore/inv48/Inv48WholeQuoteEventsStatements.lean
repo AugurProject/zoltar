@@ -7,7 +7,6 @@ set_option maxHeartbeats 200000
 theorem resolveQuiet (c : Context) (r : Runtime) (name : String) :
     Quiet (LValue.resolveWithRuntime (.var name) c r) := resolveVarQuiet _ _ _ _
 
-/-- Reduce statement execution to event-free expressions and local runtime operations. -/
 macro "quiet_stmt" : tactic => `(tactic|
   repeat' first
     | contradiction

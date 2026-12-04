@@ -4,32 +4,22 @@ import Inv08MemoryMember
 open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies Inv32Division
 namespace Inv08.FundingRecord
 
-/-- Local holding the funded rate numerator: `ethRateNumerator` or `repRateNumerator`. -/
 def amountName (eth : Bool) := if eth then "ethRateNumerator" else "repRateNumerator"
-/-- Expression pattern wrapped in `n` nested 256-bit cleanup casts, as in the generated code. -/
 def cleanN : Nat → Pattern Expr → Pattern Expr
   | 0,e => e
   | n+1,e => clean (cleanN n e)
-/-- Pattern of the cleaned read of member `i` of the memory record `previous`. -/
 def old (i : Nat) := clean (Integral.member "previous" i)
-/-- Pattern of a new rate member: the `previous` rate plus the funded rate numerator, under six cleanups. -/
 def rate (eth : Bool) := cleanN 6 (Expr_binary BinaryOp_add (old (Integral.rateIndex eth)) (wvar (amountName eth)))
-/-- Pattern of the funded rate numerator times `end`. -/
 def multiplication (eth : Bool) := Expr_binary BinaryOp_mul (wvar (amountName eth)) (wvar "end")
-/-- The product pattern under two cleanups. -/
 def scale (eth : Bool) := cleanN 2 (multiplication eth)
-/-- Pattern of a new integral member: the `previous` integral numerator plus rate numerator × `end`, under six cleanups. -/
 def weight (eth : Bool) := cleanN 6 (Expr_binary BinaryOp_add (old (Integral.endIndex eth)) (scale eth))
-/-- Pattern of the `end` member: the local `end` under two `uint48` casts. -/
 def endTime := Expiry.uint48 (Expiry.uint48 (Expiry.w48 "end"))
-/-- Member expressions of the tuple that the generated `_addStream` body assigns to `expiries[lastExpiryId]`, when the body has that shape. -/
 def values : Option (List Expr) := do
   let f ← model.core.table.lookup? "__internal__addStream(uint256,uint256)#[SolidCore.Solidity.Ty.uint 256, SolidCore.Solidity.Ty.uint 256]"
   let .block [_,_,.block body] := f.body | none
   let some (.assign (.storageIndex "expiries" (.castOp .uintCleanup 48 (.storageRead .ref "lastExpiryId" [])))
       (.tuple members)) := body[body.length-3]? | none
   return members
-/-- Expected member patterns of that tuple: `end`, the two rates and the two integral numerators. -/
 def expected := seq [endTime,rate true,rate false,weight true,weight false]
 theorem fromGenerated : values = some expected.value := (Option_some expected).sound _ (by native_decide)
 

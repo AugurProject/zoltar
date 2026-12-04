@@ -2,7 +2,6 @@ import Inv08HistoryReady
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.FundingHistory
 
-/-- Whole units of the ETH (`eth = true`) or REP streams `fs` vested by time `tm` under duration `d`: the integral numerator above its funding baseline, divided by `d`. -/
 def vested (d tm : Nat) (fs : List Funding) (eth : Bool) :=
   (integral d tm (streams eth fs)-baseline (streams eth fs))/d
 

@@ -5,9 +5,6 @@ open Inv48.CloneRead Inv48.CloneGetters Inv48.CollateralMinimum
 set_option maxRecDepth 65536
 set_option maxHeartbeats 5000000
 
-/-- Caller runtime once the aggregate internal call has returned: `aggregateFinal` of
-`oracleNext`, with its locals replaced by those of `r` extended by the return slot
-`aggregateRet` holding `exposure`. -/
 def caller (c : Context) (r : Runtime) (code : List Nat) (u root exposure : Nat)
     (out : EvmCompiler.Simulation.CallResponse) : Runtime :=
   {aggregateFinal (oracleNext c r code u root exposure out) with

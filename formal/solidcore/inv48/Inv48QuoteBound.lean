@@ -3,7 +3,6 @@ import Inv48QuoteExecCore
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv48.QuoteExec
 private abbrev bindings := FeedBinding.generatedLinks
-/-- `arithmetic` instantiated with the function-table links checked for the generated model. -/
 theorem generatedArithmetic (n : Nat) (c : Context) (r : Runtime) (collateral price : Nat)
     (hc : collateral<R) (hp : price<R) (fits : repAmount collateral price<R)
     (A : r.lookupLocal? a0 = some (.word collateral))
@@ -14,7 +13,6 @@ theorem generatedArithmetic (n : Nat) (c : Context) (r : Runtime) (collateral pr
       internalCallAssign r [tmp] [.word (repAmount collateral price)] :=
   arithmetic bindings.1 bindings.2.1 bindings.2.2.2.1 bindings.2.2.2.2 bindings.2.2.1
     n c r collateral price hc hp fits A B D U
-/-- `capture` instantiated with the function-table links checked for the generated model. -/
 theorem generatedCapture (n : Nat) (c : Context) (r next : Runtime) (collateral price : Nat)
     (hc : collateral<R) (hp : price<R) (fits : repAmount collateral price<R)
     (A : r.lookupLocal? a0 = some (.word collateral))

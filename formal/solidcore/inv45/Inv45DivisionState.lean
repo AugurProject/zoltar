@@ -1,24 +1,16 @@
 import Inv45Product
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.MulDiv
-/-- Callee frame of the full-precision `mulDiv` with its arguments and `result`. -/
 def arguments (r : Runtime) (x y d result : Nat) :=
   r.withFrame [("x",.word x),("y",.word y),("denominator",.word d),("result",.word result)]
-/-- The `mulDiv` arguments under its two nested block scopes. -/
 def outer (r : Runtime) (x y d result : Nat) := (arguments r x y d result).pushScope.pushScope
-/-- Frame holding the high and low words of the 512-bit product. -/
 def fields (hi lo : Nat) : Frame := [("prod1",.word hi),("prod0",.word lo)]
-/-- Product frame extended with `remainder`. -/
 def remFields (hi lo rem : Nat) : Frame := ("remainder",.word rem)::fields hi lo
-/-- Remainder frame extended with the power-of-two factor `twos`. -/
 def factorFields (hi lo rem tw : Nat) := ("twos",Value.word tw)::remFields hi lo rem
-/-- `mulDiv` state after computing the remainder. -/
 def withRem (r : Runtime) (x y d result hi lo rem : Nat) :=
   (outer r x y d result).withFrame (remFields hi lo rem)
-/-- `mulDiv` state after computing the power-of-two factor of the denominator. -/
 def withFactor (r : Runtime) (x y d result hi lo rem tw : Nat) :=
   (outer r x y d result).withFrame (factorFields hi lo rem tw)
-/-- Reduce the assignment and retrieval of the division factor and remainder. -/
 macro "store_div" : tactic => `(tactic|
   simp [withFactor,withRem,factorFields,remFields,fields,outer,arguments,
     Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.lookupLocal?,Runtime.pushScope,Runtime.withFrame,

@@ -1,14 +1,9 @@
 import Inv39History
 namespace Inv39
-/-- Abstract token balances as a list of address and amount pairs; repeated addresses add up. -/
 abbrev Balances := List (Nat × Nat)
-/-- Abstract balance of `addr`: the sum of all amounts recorded for it. -/
 def balance (addr : Nat) (balances : Balances) := ((balances.filter fun p => p.1 == addr).map Prod.snd).sum
-/-- Sum of all recorded amounts. -/
 def total (balances : Balances) := (balances.map Prod.snd).sum
-/-- The entries not recorded for `addr`. -/
 def other (addr : Nat) (balances : Balances) := balances.filter fun p => p.1 != addr
-/-- Balances with `addr`'s entries replaced by the single amount `value`. -/
 def setBalance (addr value : Nat) (balances : Balances) := (addr,value) :: other addr balances
 theorem splitTotal (addr : Nat) (balances : Balances) :
     total balances = balance addr balances + total (other addr balances) := by
@@ -40,7 +35,6 @@ theorem burn (addr a : Nat) (b : Balances) (enough : a≤balance addr b) :
     total (setBalance addr (balance addr b-a) b) = total b - a := by
   have h := totalSet addr (balance addr b-a) b
   omega
-/-- Balances after moving `a` from `src` to `dst`. -/
 def move (src dst a : Nat) (b : Balances) : Balances :=
   let debited := setBalance src (balance src b-a) b
   setBalance dst (balance dst debited+a) debited

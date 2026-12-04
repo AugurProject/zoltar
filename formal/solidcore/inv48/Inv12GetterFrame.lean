@@ -2,7 +2,6 @@ import Inv12ServiceLookup
 open SolidCore.Solidity.Source
 namespace Inv12
 
-/-- Runtime with a fresh scope whose temporary local holds `v`. -/
 def getterStart (r : Runtime) (v : Nat) := r.pushScope.declareLocal Inv03.Bodies.tmp (.word v)
 
 theorem immutableRoot (c : Context) (r : Runtime) (root : Nat)

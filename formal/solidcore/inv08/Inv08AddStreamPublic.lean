@@ -4,10 +4,8 @@ import Inv08ReleasePublic
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv03.Bodies
 namespace Inv08.AddStream
 open ExpiryStorage FundingHistory
-/-- State committed by a successful public `addStream` call. -/
 def outputState (c : Context) (s : State) (f : Funding) (p : Record) :=
   {post (Release.entryState c s) f p with constructorOutput? := none}
-/-- Pattern of the `onlyCapitalLedger` guards followed by the forwarded `_addStream` call. -/
 def modBody := Inv03.Bodies.block [Authority.callerGuard,Authority.initializedGuard,
   Inv32Shapes.Stmt_captureReturn (Inv32Shapes.seq []) (Inv03.Bodies.block [forwardCall])]
 

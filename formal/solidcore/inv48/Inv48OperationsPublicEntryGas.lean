@@ -95,11 +95,9 @@ theorem gasHoistExecution (n : Nat) (c : Context) (r final : Runtime)
       have done := pureResult _ _ _ run
       exact ⟨g,hg,eq,Result.normal.inj done.2⟩
 
-/-- Runtime after the settlement callback gas limit `4000000` is hoisted and `callbackGas` is bound to `4000000 + g`. -/
 def callbackStage (r : Runtime) (g : Nat) : Runtime :=
   (r.declareLocal "_sol_hoist_0" (.word 4000000)).declareLocal "callbackGas" (.word (4000000+g))
 
-/-- Wrapper statements that hoist `getSettlementCallbackGasLimit()` and declare `callbackGas` from it and the batch gas hoist. -/
 def callbackPrefix : List Stmt := [
   .varDecl .uint256 "_sol_hoist_0" none,
   Inv48.OperationsWrapperArgs.getterP.value,

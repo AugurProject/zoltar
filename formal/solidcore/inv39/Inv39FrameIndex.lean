@@ -1,9 +1,7 @@
 import Inv39FrameNumeric
 open SolidCore.Solidity.Source
 namespace Inv39.Frame
-/-- Whether a value is a word or a byte array stored directly in a local. -/
 def bareContainer : Value → Prop | .word _ | .bytes _ => True | _ => False
-/-- Whether an indexed place is a memory cell element or an element of a directly stored local `name`. -/
 def indexTarget (r : Runtime) (name : String) (place : ResolvedLValue) : Prop :=
   (∃ id i, place=.valueIndex (.memoryCell id) i) ∨
   (∃ v i, r.lookupLocal? name=some v ∧ bareContainer v ∧ place=.valueIndex (.local name) i)

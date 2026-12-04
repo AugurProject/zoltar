@@ -1,21 +1,13 @@
 import Lean
 namespace Inv39
-/-- Supply observation: theoretical and circulating supply. -/
 structure Supply where
-  /-- Maximum supply still permitted by the theoretical ceiling. -/
   theoretical : Nat
-  /-- Supply currently issued to accounts. -/
   circulating : Nat
 deriving DecidableEq
-/-- Effect of a completed call on the supply. -/
 inductive Change where
-  /-- Mint `amount` within the theoretical ceiling. -/
   | mint (amount : Nat)
-  /-- Burn `amount`, also lowering the theoretical ceiling. -/
   | burn (amount : Nat)
-  /-- Leave both supplies unchanged. -/
   | unchanged
-/-- Amount minted by a change, or zero. -/
 def Change.minted : Change → Nat
   | .mint amount => amount
   | _ => 0

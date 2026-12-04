@@ -2,7 +2,6 @@ import Inv48MinimaCanonical
 namespace Inv48.ExposureComparison
 open SolidCore.Solidity SolidCore.Solidity.Source
 
-/-- The call's return data decodes as the single `uint256` `x`. -/
 def decoded (out : EvmCompiler.Simulation.CallResponse) (x : Nat) : Prop :=
   abiDecodeValuesExcept? [.uint256] ((byteArrayToBytes out.returnData).map normByte) = .ok [.word x]
 

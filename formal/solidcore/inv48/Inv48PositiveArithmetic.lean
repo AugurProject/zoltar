@@ -3,7 +3,6 @@ import Inv32Division
 namespace Inv48.Positive
 open Inv32Division
 
-/-- `rep * 10^18 / price`, rounded up. -/
 def roundedRep (rep price : Nat) := Inv03.ceilQuot (rep * 10^18) price
 
 /-- The actual rounded multiplication fits iff its cross-multiplied budget does.

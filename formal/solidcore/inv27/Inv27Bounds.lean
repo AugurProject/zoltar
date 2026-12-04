@@ -1,15 +1,10 @@
 import Inv03Budget
 import Inv32Division
 namespace Inv27
-/-- Fixed-point precision of the oracle uncertainty, ten million. -/
 abbrev D : Nat := 10000000
-/-- Largest uint256 value. -/
 abbrev M : Nat := Inv32Division.R-1
-/-- Liquidation price: `p` scaled down by the uncertainty and rounded down. -/
 def lower (p e : Nat) := p*D/(D+e)
-/-- Conservative price: `p` scaled up by the uncertainty and rounded up. -/
 def upper (p e : Nat) := Inv03.ceilQuot (p*D) (D-e)
-/-- Largest price whose conservative scaling still fits in uint256, for uncertainty `e`. -/
 def maximum (e : Nat) := M*(D-e)/D
 theorem fits_iff (p e : Nat) (he : e<D) : upper p e ≤ M ↔ p ≤ maximum e := by
   unfold upper maximum

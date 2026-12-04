@@ -3,7 +3,6 @@ import Inv08AddStreamGuards
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.FundingHistory
 
-/-- Storage field of the asset's deferred balance. -/
 def deferredField (eth : Bool) : Field := if eth then .ethDeferred else .repDeferred
 
 theorem fundingDomain (H : Accounts s d xs paid) (h : Step d f xs ys) (bound : CountBound xs)

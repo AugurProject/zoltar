@@ -1,10 +1,8 @@
 import Inv32Source
 open SolidCore.Solidity
 namespace Inv32Dispatch
-/-- Type-check result for the generated `TwoWayConstantProductMathHarness` contract. -/
 def checked := TypeCheck.CheckedInput.contract Inv32Generated.importedSourceUnit "TwoWayConstantProductMathHarness"
 theorem present : checked.toOption.isSome = true := by native_decide
-/-- The checked harness contract, which type-checks successfully. -/
 def model := checked.toOption.get present
 theorem checked_ok : checked = .ok model := by
   have lemma' (c : Except TypeCheck.TypeError TypeCheck.CheckedContract) (h : c.toOption.isSome) :
@@ -13,16 +11,12 @@ theorem checked_ok : checked = .ok model := by
     | error _ => contradiction
   exact lemma' checked present
 
-/-- ABI arguments of a quote: reserves, the amount and the fee in basis points. -/
 def args (x y a f : Nat) : List Source.Value := [.word x,.word y,.word a,.word f]
-/-- Classify a call result as a quote with its two returned words, a revert, or any other failure.
-    -/
 def observe : Option Source.CallResult → Inv32Source.Outcome
   | some (.returned _ [.word a,.word f]) => .returned a f
   | some (.reverted _ _) => .reverted
   | _ => .failed
 
-/-- Call a harness function by name on an empty state, with self-dispatch enabled. -/
 def bodyCall (name : String) (vs : List Source.Value) : Option Source.CallResult := do
   let fn ← model.core.resolveCallFunction? (.name name) vs
   fn.call? 50000 model.core.table
@@ -54,28 +48,18 @@ theorem execution (name : String) (x y a f : Nat) :
         | nil => rfl
         | cons w ws => cases ws <;> cases w <;> rfl
 
-/-- Which quote the harness computes. -/
-inductive Direction
-  /-- `quoteExactInput`: the output bought by a given input. -/
-  | forward
-  /-- `quoteExactOutput`: the input needed for a given output. -/
-  | inverse
-  deriving DecidableEq
-/-- Harness function name of each quote direction. -/
+inductive Direction | forward | inverse deriving DecidableEq
 def method : Direction → String
   | .forward => "quoteExactInput"
   | .inverse => "quoteExactOutput"
 
-/-- Whether a parameter is declared as `uint256`. -/
 def isWordParam (p : Source.BindingDecl) : Bool :=
   match p.ty with | .uint256 => true | _ => false
 
-/-- Harness function implementing a quote direction, if present. -/
 def selected? (d : Direction) := model.core.findFunctionByName? (method d)
 theorem existsEntry (d : Direction) : (selected? d).isSome := by
   cases d <;> native_decide
 
-/-- Harness function implementing a quote direction, which is present. -/
 def selected (d : Direction) := (selected? d).get (existsEntry d)
 
 theorem fourWordParams (d : Direction) :

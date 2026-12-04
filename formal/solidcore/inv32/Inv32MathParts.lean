@@ -1,9 +1,6 @@
 import Inv32WideEntry
 open Inv32Division
 namespace Inv32WideMath
-/-- Word arithmetic of the full-width `mulDiv` path: subtract the remainder from the 512-bit
-    product, remove common factors of two, and multiply by the modular inverse of the odd
-    denominator. -/
 def productQuotient (x y d : Nat) :=
   let p := x*y
   let h := p/R

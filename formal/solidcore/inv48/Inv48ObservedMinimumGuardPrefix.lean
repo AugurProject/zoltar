@@ -5,14 +5,10 @@ open Inv48.WholeQuote Inv48.QuoteMemory Inv48.QuoteMinimumJoin Inv48.Positive
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
 
-/-- Final getter runtime with the caller's local frames restored. -/
 def afterBase (r final : Runtime) : Runtime := {final with locals := r.locals}
-/-- Caller runtime after the minimum prefix: the getter result `m` is stored in the
-destination and declared as the `#view48027` local. -/
 def prefixOut (r final : Runtime) (m : Nat) :=
   (Inv32OneArg.store (afterBase r final) dst m).declareLocal "#view48027" (.word m)
 
-/-- Resolve argument and return temporaries at the observed minimum guard call site. -/
 macro "prefix_simp" : tactic => `(tactic|
   simp [callSite,Inv32OneArg.temps,Inv32OneArg.store,dst,ret,afterBase,
     Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,Runtime.assignLocal?,

@@ -4,7 +4,6 @@ namespace Inv48.EscrowJoin
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
-/-- The computation finishes without interaction, and any success leaves runtime `r` unchanged. -/
 def Frozen {α : Type} (r : Runtime) (tree : SolI (α × Runtime)) : Prop :=
   ∃ result : Except SolidityFailure α,
     tree = .done (result.map (fun value => (value,r)))

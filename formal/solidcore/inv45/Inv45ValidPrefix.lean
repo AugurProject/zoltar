@@ -5,13 +5,11 @@ namespace Inv45.Public
 set_option maxHeartbeats 400000
 set_option maxRecDepth 8192
 
-/-- First 13 statements of the getter's scalar branch. -/
 def validPrefix : List Source.Stmt :=
   match firstDecision getterShape.value with
   | some (_, .block xs, _) => xs.take 13
   | _ => []
 
-/-- Statements of the getter's scalar branch after `validPrefix`. -/
 def validPrefixTail : List Source.Stmt :=
   match firstDecision getterShape.value with
   | some (_, .block xs, _) => xs.drop 13
@@ -23,16 +21,13 @@ theorem generatedValidPrefixShape :
   rw [getterSource]
   exact ⟨_, rfl, rfl⟩
 
-/-- Scalar-branch state after splitting answer `Answer.encode n k` into parts `f` and `s`, with returned parts `rf` and `rs`. -/
 def validPrefixState (r : Runtime) (n k f s rf rs : Nat) : Runtime :=
   (((((((r.pushScope.declareLocal "invalid" (.word 0)).declareLocal "firstPart" (.word f)).declareLocal "secondPart" (.word s)).declareLocal "_ic_arg_0" (.word (Answer.encode n k))).declareLocal "_ret_splitUint256IntoTwoWithInvalid_0" (.word 0)).declareLocal "_ret_splitUint256IntoTwoWithInvalid_1" (.word rf)).declareLocal "_ret_splitUint256IntoTwoWithInvalid_2" (.word rs))
 
 -- The branch block has already pushed its scope when this sequence starts.
-/-- `validPrefixState` with the parts and returned parts of `Answer.encode n k`. -/
 def validPrefixRuntime (r : Runtime) (n k : Nat) : Runtime :=
   validPrefixState r n k (n-k) k (n-k) k
 
-/-- Statement returning `Malformed` when the answer has reserved bits set. -/
 def prefixReserved : Source.Stmt := .block [
   .varDecl .bool "_sol_hoist_0" none,
   .block [.varDecl .uint256 "_ic_arg_0" (some (.castOp .uintCleanup 256 (.var "answer"))),
@@ -42,7 +37,6 @@ def prefixReserved : Source.Stmt := .block [
   .varDecl .bool "#view1593" (some (.var "_sol_hoist_0")),
   .ifElse (.var "#view1593") (.returnValues [.byteArray [77,97,108,102,111,114,109,101,100]]) .skip]
 
-/-- Taken branch of the invalid-answer conditional in `validPrefix`. -/
 def prefixInvalidBody : Source.Stmt :=
   match (validPrefix[12]? : Option Source.Stmt) with
   | some (.ifElse _ yes _) => yes

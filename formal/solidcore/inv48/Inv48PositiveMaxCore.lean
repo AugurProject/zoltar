@@ -6,23 +6,14 @@ open Inv32NewtonBody
 namespace Inv48.PositiveMaxCore
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-/-- Function-table key of the `Math.max(uint256,uint256)` library function. -/
 abbrev key := "__internal___library_Math_max(uint256,uint256)#[SolidCore.Solidity.Ty.uint 256, SolidCore.Solidity.Ty.uint 256]"
-/-- Pattern for a cleaned `uint256` read of local `s`. -/
 def w (s : String) := Expr_castOp CastKind_uintCleanup (lit 256) (Expr_var (lit s))
-/-- Pattern for the parameter cleanup `s = uint256(s)`. -/
 def cleanParam (s : String) := Stmt_assign (LValue_var (lit s)) (w s)
-/-- Hoisted local that receives the ternary result. -/
 abbrev out := "_sol_hoist_0"
-/-- Return slot of the internal `Math.ternary` call. -/
 abbrev ret := "_ret___library_Math_ternary_0"
-/-- First `Math.ternary` argument: the condition `a > b`. -/
 abbrev a0 := "_ic_arg_0"
-/-- Second `Math.ternary` argument: `a`. -/
 abbrev a1 := "_ic_arg_1"
-/-- Third `Math.ternary` argument: `b`. -/
 abbrev a2 := "_ic_arg_2"
-/-- Pattern for the block that evaluates `Math.ternary(a > b, a, b)` into `_sol_hoist_0`. -/
 def stageShape : Pattern Stmt := Stmt_block (seq [
   Stmt_varDecl Ty_bool (lit a0) (Option_some (Expr_binary BinaryOp_gt (w "a") (w "b"))),
   Stmt_varDecl Ty_uint256 (lit a1) (Option_some (w "a")),
@@ -31,24 +22,17 @@ def stageShape : Pattern Stmt := Stmt_block (seq [
   Stmt_captureReturn (seq [lit ret]) (Stmt_internalCall (seq [lit ret]) (lit Inv32Bodies.Ternary.key)
     (seq [Expr_var (lit a0),Expr_var (lit a1),Expr_var (lit a2)])),
   Stmt_assign (LValue_var (lit out)) (Expr_var (lit ret))])
-/-- Pattern for the lowered `Math.max` body: parameter cleanup, the ternary stage, then return. -/
 def shape : Pattern Stmt := Stmt_block (seq [cleanParam "a",cleanParam "b",Stmt_skip,
   Stmt_block (seq [Stmt_varDecl Ty_uint256 (lit out) Option_none,stageShape,
     Stmt_returnValues (seq [w out])])])
-/-- The lowered `Math.max` body. -/
 def body := shape.value
 
-/-- `Math.max` entry frame: parameters `a`, `b` and a zero return slot. -/
 def frame (a b : Nat) : Frame := [("a",.word a),("b",.word b),("_ret0",.word 0)]
-/-- The entry frame with two scopes pushed for the body's nested blocks. -/
 def root (r : Runtime) (a b : Nat) := (r.withFrame (frame a b)).pushScope.pushScope
-/-- Actions declaring the three ternary arguments and the zeroed return slot. -/
 def stageArgs : List Action := [
   Inv48.Positive.declare .bool a0 (Inv32WideGuards.gtF (Inv48.Positive.cleanWord "a") (Inv48.Positive.cleanWord "b")) (by decide),
   Inv48.Positive.declare .uint256 a1 (Inv48.Positive.cleanWord "a") (by decide),
   Inv48.Positive.declare .uint256 a2 (Inv48.Positive.cleanWord "b") (by decide),declareZero ret]
-/-- Runtime after the ternary stage's declarations: `_sol_hoist_0` holds `v`, the arguments hold `b
-< a`, `a` and `b`, and the return slot `tmp`. -/
 def staged (r : Runtime) (a b v tmp : Nat) :=
   ((((Inv48.Positive.saved (root r a b) out v).pushScope.declareLocal a0 (.word (boolWord (decide (b<a))))).declareLocal a1 (.word a)).declareLocal a2 (.word b)).declareLocal ret (.word tmp)
 

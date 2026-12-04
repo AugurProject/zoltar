@@ -2,21 +2,13 @@ import Inv51Stored
 
 namespace Inv51
 
-/-- Largest uint96 value, the cap on `bidCount` and therefore on bid IDs. -/
 def bidLimit : Nat := 2^96 - 1
-/-- Largest uint128 value, the bound on total subtree lots. -/
 def lotLimit : Nat := 2^128 - 1
 
-/-- Projection of the auction state onto the bid counter and the decoded tree. -/
 structure Auction where
-  /-- Number of submitted bids, which is also the latest bid ID. -/
   bidCount : Nat
-  /-- Decoded tree reached from the stored root ID. -/
   root : Stored
 
-/-- Successful `submitBid` on the projection: the new bid takes ID `bidCount + 1` and is
-    inserted. Fails at the uint96 ID cap, for zero lots, or when total lots would exceed
-    uint128. -/
 def Auction.submit (s : Auction) (price lots : Nat) : Option Auction :=
   let added := (s.bidCount + 1, price, lots)
   let root := s.root.insert added
@@ -27,21 +19,13 @@ def Auction.submit (s : Auction) (price lots : Nat) : Option Auction :=
 /-- The tree projection of successful submissions, tree-neutral operations,
     and reverted transactions. -/
 inductive Reachable : Auction → Prop
-  /-- The deployed state: no bids and the empty tree. -/
   | genesis : Reachable ⟨0, .empty⟩
-  /-- A successful submission from a reachable state. -/
   | submit {s next : Auction} {price lots : Nat}
       (previous : Reachable s) (success : s.submit price lots = some next) : Reachable next
-  /-- A reverted or tree-neutral operation. -/
   | unchanged {s : Auction} (previous : Reachable s) : Reachable s
 
-/-- INV-51: storage encodes a balanced, strictly ordered tree with exact caches, one node per
-    bid, distinct positive IDs up to the counter, and total lots within uint128. -/
 structure Invariant (s : Auction) : Prop where
-  /-- The counter stays within the uint96 ID cap. -/
   countBound : s.bidCount ≤ bidLimit
-  /-- A logical tree, encoded exactly by the stored root, that satisfies the shape, order, ID
-      and weight conditions. -/
   witness : ∃ t : Tree, s.root = encode t ∧ t.balanced ∧ t.ordered ∧
     t.size = s.bidCount ∧ (t.entries.map Prod.fst).Nodup ∧
     (∀ e ∈ t.entries, 0 < e.1 ∧ e.1 ≤ s.bidCount) ∧ t.weight ≤ lotLimit

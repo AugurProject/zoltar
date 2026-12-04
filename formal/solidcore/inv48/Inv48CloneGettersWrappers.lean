@@ -7,24 +7,12 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 3000000
 private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k = k a := rfl
 
-/-- Entry frame of the `universeId()` wrapper: a single scope holding its `universe` return slot
-with value `v`. -/
 def uStart (base : Runtime) (v : Nat) : Runtime := {base with locals := [[("universe",.word v)]]}
-/-- Entry frame of the `reputationToken()` wrapper: a single scope holding its zeroed unnamed
-return slot `_ret0`. -/
 def tStart (base : Runtime) : Runtime := {base with locals := [[("_ret0",.word 0)]]}
-/-- `universeId()` frame at the library call: innermost scope holds the tuple temporaries
-`retT := t` and `retU := u`, two empty block scopes follow, and the outermost scope holds the
-wrapper's `universe := v` return slot. -/
 def uFrame (base : Runtime) (u t v : Nat) : Runtime :=
   {base with locals := [[(retT,.word t),(retU,.word u)],[],[],[("universe",.word v)]]}
-/-- `reputationToken()` frame at the library call: innermost scope holds `retT := t`,
-`retU := u` and the local `token := v`, one empty block scope follows, and the outermost scope
-holds the zeroed `_ret0` return slot. -/
 def tFrame (base : Runtime) (u t v : Nat) : Runtime :=
   {base with locals := [[(retT,.word t),(retU,.word u),("token",.word v)],[],[("_ret0",.word 0)]]}
-/-- Shared wrapper statement: call the clone-argument library with no arguments and capture
-its two results (universe, token) into the `retU` and `retT` temporaries. -/
 def capture : Stmt := .captureReturn [retU,retT] (.internalCall [retU,retT] cloneKey [])
 
 theorem decl_none (n : Nat) (table : FunctionTable) (c : Context) (r : Runtime) (ty : Ty) (name : String) :

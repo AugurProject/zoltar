@@ -1,15 +1,9 @@
 import Inv32CompareValues
 open SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Actions Inv32QuoteExpr Inv32CompareValues
 namespace Inv32CompareBody
-/-- Declare `dst` as the wrapping sum of two locals. -/
 def declareAdd (dst x y : String) := Stmt.varDecl .uint256 dst (some (add x y).core)
-/-- Set `carry` to one exactly when adding the low limbs wrapped. -/
 def setCarry := Stmt.ifElse (smaller "lowSum" "firstLow").core (.assign (.var "carry") (.word 1)) (.assign (.var "carry") (.word 0))
-/-- Return false when the first local is smaller than the second, which detects a wrapped high-limb
-    addition. -/
 def check (x y : String) := Stmt.ifElse (smaller x y).core (.returnValues [.word 0]) .skip
-/-- The `unchecked` tail of `_productOfSumAtMost`: add both 512-bit products, reject an overflowing
-    sum, and compare it with the right product. -/
 def statements : List Stmt := [declareAdd "lowSum" "firstLow" "secondLow",.varDecl .uint256 "carry" none,setCarry,
   declareAdd "highWithoutCarry" "firstHigh" "secondHigh",check "highWithoutCarry" "firstHigh",
   declareAdd "highSum" "highWithoutCarry" "carry",check "highSum" "highWithoutCarry",.returnValues [last]]

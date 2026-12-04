@@ -1,13 +1,10 @@
 import Inv32CompareBody
 open SolidCore.Solidity.Source Inv32Division Inv32CompareProducts Inv32FloorFastPath
 namespace Inv32CompareCall
-/-- Entry frame of `_productOfSumAtMost` with its five word arguments and the return slot. -/
 def frame (k a b s v : Nat) : Frame := [("multiplier",.word k),("first",.word a),("second",.word b),
   ("rightMultiplier",.word s),("rightValue",.word v),("_ret0",.word 0)]
 theorem bounded {x y : Nat} (hx : x<R) (hy : y<R) : x*y<R*R := lt_of_le_of_lt
   (Nat.mul_le_mul_right _ (Nat.le_of_lt hx)) (Nat.mul_lt_mul_of_pos_left hy (Nat.two_pow_pos 256))
-/-- Expected result of `_productOfSumAtMost`: whether `multiplier * (first + second) ≤
-    rightMultiplier * rightValue`. -/
 def answer (k a b s v : Nat) := decide (k*(a+b)≤s*v)
 theorem correct (k a b s v : Nat) (hk : k<R) (ha : a<R) (hb : b<R) (hs : s<R) (hv : v<R) :
     Inv32.limbCompare (k*a) (k*b) (s*v) = answer k a b s v := by

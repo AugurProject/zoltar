@@ -4,7 +4,6 @@ import Inv12QuotaReadback
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv12
 
-/-- Runtime after adding `delta` to the amount stored at offset `off` of the struct referenced by `a`. -/
 def credit (r : Runtime) (a : Ref) (off delta : Nat) : Runtime :=
   {r with state:=putAmount r.state a.slot off (a.get r.state off+delta)}
 
@@ -18,7 +17,6 @@ theorem creditLocal (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
   have E : (addMember "branch" i (.var localName)).eval c r=pure (.word (branch.get r.state off+v),credit r branch off v) := ev
   rw [Stmt.eval]; dsimp only; rw [E]; rfl
 
-/-- `require` that member 1 of `fork` is nonzero, reverting with "Fork commitment missing". -/
 def totalGuard := Stmt.requireStmt (.binary .ne (member "fork" 1).value (.word 0)) (some "Fork commitment missing")
 
 theorem funded (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (f : Ref)

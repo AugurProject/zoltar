@@ -12,7 +12,6 @@ private theorem sameBytes (s t : State) (eqn : s.storage=t.storage) (slot : Nat)
     | succ n ih => simp only [State.loadStorageBytesLongSlots,slots,ih]
   simp only [State.loadStorageBytesAt,slots,long]
 
-/-- Expected label of tick `k` for a question with range `[lo, hi]`, `n` ticks and unit bytes `unit`. -/
 def labelFor (lo hi : Int) (unit : List Nat) (n k : Nat) :=
   Text.label (Scale.display lo (hi-lo).toNat n k) unit n (Scale.tag (hi-lo).toNat n k)
 

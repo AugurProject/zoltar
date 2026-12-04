@@ -1,11 +1,8 @@
 import Inv39FrameIndex
 open SolidCore.Solidity.Source
 namespace Inv39.Frame
-/-- Expression `e` leaves the runtime unchanged and returns a value satisfying `ty` on success. -/
 def TypedRead (e : Expr) (ty : Value → Prop) := ∀ n c r, Ensures (e.evalFuel n c r) (fun q => q.2=r ∧ ty q.1)
-/-- Whether a value is a word. -/
 def isWord (v : Value) := ∃ n, v=.word n
-/-- Whether a value is a `bytes s` fixed-width value. -/
 def fixed (s : Nat) (v : Value) := ∃ n, v=.fixedBytes s n
 theorem cleaned {e : Expr} (read : ReadOnly e) (bits : Nat) : TypedRead (.castOp .uintCleanup bits e) isWord := by
   intro n c r; cases n with

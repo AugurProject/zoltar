@@ -5,7 +5,6 @@ namespace Inv48.MinimumFullTrace
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- An interpreter computation that finishes immediately, without any external request. -/
 def Quiet (tree : SolI α) : Prop := ∃ result, tree = .done result
 
 theorem quietPure (x : α) : Quiet (pure x) := ⟨.ok x,rfl⟩
@@ -31,7 +30,6 @@ theorem quietEvents (a : SolI α) (h : Quiet a)
 
 theorem pureBind (x : α) (k : α → SolI β) : (pure x >>= k) = k x := rfl
 
-/-- Discharge leaf goals whose interpreter computation finishes without emitting an interaction. -/
 macro "quiet_leaf" : tactic => `(tactic|
   repeat' first
     | contradiction
@@ -49,9 +47,6 @@ macro "quiet_leaf" : tactic => `(tactic|
     | (intro x; try dsimp only)
     | (split <;> try dsimp only))
 
-/-- Syntactic check that an expression only uses constructors whose evaluation is `Quiet`:
-literals, variables, immutables, and unary, binary, cast, enum, variable-assignment,
-ternary and modular forms over safe operands. -/
 def exprSafe : Source.Expr → Bool
   | .word _ | .var _ | .immutable _ => true
   | .binary _ a b => exprSafe a && exprSafe b

@@ -1,30 +1,19 @@
 import Inv08PreviewCall
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.Release
-/-- Asset cursor after `release(tm)`: the cursor plus the payout times `rewardDuration`. -/
 def cursor (s : State) (tm : Nat) (eth : Bool) :=
   stored s (cursorField eth) + Preview.payout s tm eth * stored s .duration
-/-- Asset outstanding balance after `release(tm)` subtracts the payout. -/
 def leftover (s : State) (tm : Nat) (eth : Bool) := stored s (outstandingField eth) - Preview.payout s tm eth
 
-/-- State after the collateral cursor write. -/
 def ethCredited (s : State) (tm : Nat) := s.storeFieldWord Field.ethCursor.field (cursor s tm true)
-/-- State after both cursor writes. -/
 def repCredited (s : State) (tm : Nat) := (ethCredited s tm).storeFieldWord Field.repCursor.field (cursor s tm false)
-/-- State after the cursor writes and the collateral outstanding write. -/
 def ethDebited (s : State) (tm : Nat) := (repCredited s tm).storeFieldWord Field.ethOut.field (leftover s tm true)
-/-- State after both cursor and both outstanding writes. -/
 def repDebited (s : State) (tm : Nat) := (ethDebited s tm).storeFieldWord Field.repOut.field (leftover s tm false)
-/-- State after the writes above and `releasedThrough = tm`. -/
 def timestamped (s : State) (tm : Nat) := (repDebited s tm).storeFieldWord Field.through.field tm
-/-- Final `release(tm)` state, with `releasedExpiryId` set to the selected expiry ID. -/
 def post (s : State) (tm : Nat) := (timestamped s tm).storeFieldWord Field.settled.field (Preview.q s tm)
 
-/-- Conditions under which `release(tm)` succeeds in state `s`. -/
 structure Ready (s : State) (tm : Nat) : Prop extends Preview.Ready s tm where
-  /-- Each payout does not exceed its outstanding balance. -/
   funded : ∀ eth, Preview.payout s tm eth ≤ stored s (outstandingField eth)
-  /-- Each outstanding balance fits in a word. -/
   word : ∀ eth, stored s (outstandingField eth) < R
 
 theorem cursorFit (h : Ready s tm) (eth : Bool) : cursor s tm eth<R := by

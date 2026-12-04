@@ -18,67 +18,36 @@ The suffix is the precise tail of the identified initializer body, and executes
 from the real REP-store output. No suffix footprint or desired postcondition is
 assumed. The normalized marker conclusion concerns that store output. -/
 structure Execution (c : Context) (rep : Nat) (post : State) where
-  /-- The model's `initialize` function. -/
   fn : FunctionDef
-  /-- The universe-ID requirement after the marker guard. -/
   a : Source.Stmt
-  /-- The theoretical-supply requirement after the REP-number guard. -/
   b : Source.Stmt
-  /-- The nonzero theoretical-supply requirement. -/
   d : Source.Stmt
-  /-- The `universeId` store. -/
   e : Source.Stmt
-  /-- The statements after the REP-number store. -/
   suffix : List Source.Stmt
-  /-- Runtime after the parameter cleanups. -/
   cleaned : Runtime
-  /-- Runtime inside the modifier and initializer blocks, where the guards run. -/
   start : Runtime
-  /-- Runtime after the `universeId` store. -/
   store : Runtime
-  /-- Runtime after the `repNumber` store. -/
   marked : Runtime
-  /-- Result of running the suffix. -/
   result : Result
-  /-- `fn` is the model's `initialize`. -/
   found : model.core.findFunctionByName? "initialize"=some fn
-  /-- `fn`'s body is the repeat-guarded initializer with this prefix and suffix. -/
   bodyIdentity : fn.body=Repeat.body (a::repGuard::b::d::e::repStore::suffix)
-  /-- The cleaned `repNumber_` local is the normalized `rep`. -/
   cleanedLocal : cleaned.lookupLocal? "repNumber_"=some (.word (Shared.norm rep))
-  /-- `start` is `cleaned` inside three nested scopes. -/
   startIdentity : start=cleaned.pushScope.pushScope.pushScope
-  /-- The Zoltar authority check passes without changing the runtime. -/
   modifierRun : (Source.Stmt.eval 49997 model.core.table c cleaned.pushScope.pushScope authorityGuard).runWith []=.ok (.normal cleaned.pushScope.pushScope)
-  /-- The already-initialized check passes without changing the runtime. -/
   markerGuardRun : (Source.Stmt.eval 49995 model.core.table c start Repeat.markerGuard).runWith []=.ok (.normal start)
-  /-- The universe-ID requirement passes without changing the runtime. -/
   universeGuardRun : (Source.Stmt.eval 49995 model.core.table c start a).runWith []=.ok (.normal start)
-  /-- `repNumber_` is still the normalized `rep` at `start`. -/
   guardLocal : start.lookupLocal? "repNumber_"=some (.word (Shared.norm rep))
-  /-- The nonzero REP-number requirement passes without changing the runtime. -/
   repGuardRun : (Source.Stmt.eval 49995 model.core.table c start repGuard).runWith []=.ok (.normal start)
-  /-- The theoretical-supply requirement passes without changing the runtime. -/
   capGuardRun : (Source.Stmt.eval 49995 model.core.table c start b).runWith []=.ok (.normal start)
-  /-- The nonzero theoretical-supply requirement passes without changing the runtime. -/
   capNonzeroRun : (Source.Stmt.eval 49995 model.core.table c start d).runWith []=.ok (.normal start)
-  /-- `e` is the `universeId` store. -/
   universeIdentity : e=universeStore
-  /-- The `universeId` store runs from `start` to `store`. -/
   universeRun : (Source.Stmt.eval 49995 model.core.table c start e).runWith []=.ok (.normal store)
-  /-- `repNumber_` is still the normalized `rep` at `store`. -/
   storeLocal : store.lookupLocal? "repNumber_"=some (.word (Shared.norm rep))
-  /-- The `repNumber` store runs from `store` to `marked`. -/
   repStoreRun : (Source.Stmt.eval 49995 model.core.table c store repStore).runWith []=.ok (.normal marked)
-  /-- The suffix runs from `marked` to `result`. -/
   suffixRun : (Source.Stmt.evalList 49995 model.core.table c marked suffix).runWith []=.ok result
-  /-- The call's final storage is the suffix result's storage. -/
   postStorage : post.storage=result.runtime.state.storage
-  /-- The suffix does not revert. -/
   nonreverting : ∀ q err, result≠.reverted q err
-  /-- Slot 7 (`repNumber`) of `marked` holds the normalized `rep`. -/
   storedMarker : Shared.norm (marked.state.loadSlot 7)=Shared.norm rep
-  /-- Slot 7 (`repNumber`) of `marked` is nonzero. -/
   storedNonzero : Shared.norm (marked.state.loadSlot 7)≠0
 
 theorem initializerPrefix (s post : State) (sender self uid cap rep : Nat) (out : List Source.Value)

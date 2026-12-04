@@ -2,7 +2,6 @@ import Inv12ChoiceCredit
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv12
 
-/-- Storage word address of offset `off` within the struct referenced by `a`. -/
 def Ref.addressOf (a : Ref) (off : Nat) := Shared.norm (normWord (Shared.norm a.slot+off))
 
 theorem creditThenAllocate (n : Nat) (c : Context) (r : Runtime) (f b : Ref) (extra : Nat)

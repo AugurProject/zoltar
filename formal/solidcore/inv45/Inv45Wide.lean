@@ -1,9 +1,7 @@
 import Inv45Newton
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.MulDiv
-/-- Statements of the unchecked `mulDiv` block. -/
 def stageList := allSteps.map Pattern.value
-/-- `d` divided by its largest power-of-two factor. -/
 def reducedDen (d : Nat) := d/(bv d &&& -(bv d)).toNat
 theorem stagesForm : stageList = [(.varDecl .uint256 "prod0" none),(.varDecl .uint256 "prod1" none),
     productBlock.value,narrow.value,wideOK.value,(.varDecl .uint256 "remainder" none),remainderBlock.value,

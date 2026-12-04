@@ -4,10 +4,8 @@ namespace Inv48.RequestPrologue
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
-/-- Runtime `r` with locals replaced by the saved quote-call frames over `frame` and `rest`. -/
 def caller (r : Runtime) (frame : Frame) (rest : LocalEnv) (p a bounty old hoisted : Nat) :=
   {r with locals := Inv48.QuoteTransport.saved frame rest p a bounty old hoisted}
-/-- Runtime `r` with no locals. -/
 def base (r : Runtime) : Runtime := {r with locals := []}
 
 theorem arguments (c : Context) (r : Runtime) (frame : Frame) (rest : LocalEnv)

@@ -6,7 +6,6 @@ open Inv48.ActualSiteGuardJoin
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- `ActualSiteGuardJoin.Joined` at a quote-capture site whose runtime is the prepared request runtime for arguments `p`, `a` and `b`. -/
 def Joined {root : SolI Result} {trace : Interaction.Transcript} {out : Result}
     (q : Site root Inv48.Source.model.core.table Inv48.RequestQuote.quoteCaptureP.value trace out)
     (n p a b : Nat) (quoteFn : InternalFunction) : Prop :=

@@ -5,11 +5,8 @@ set_option maxRecDepth 65536
 
 /-- A computed observation, including failed Solidity outcomes. -/
 structure Observation {α : Type} (tree : SolI α) where
-  /-- Interactions performed by the computation. -/
   trace : Interaction.Transcript
-  /-- Final outcome, success or Solidity failure. -/
   outcome : Except SolidityFailure α
-  /-- The computation produces `outcome` with `trace`. -/
   execution : Interaction.Executes tree trace outcome
 
 /-- Exact same row matching and resource defaults as runWith. No row consumption. -/
@@ -64,26 +61,18 @@ theorem bodyRollback (f : FunctionDef) (state : State) (r : Runtime) (e : Revert
 child rows. Its child is the computed observation of this very calldata. -/
 structure Nested (c : Context) (state : State) (data : List Byte)
     (fuel budget : Nat) (rows : ScriptedResponder) where
-  /-- Child call computation for `data`. -/
   tree : SolI ABI.AbiCallResult
-  /-- `tree` is the child computation selected for `data`. -/
   selected : childTree fuel c state data = some tree
-  /-- Observed run of the child computation. -/
   observed : Observation tree
-  /-- `observe` computes `observed` within the budget. -/
   computed : observe budget rows tree = some observed
 
 /-- The concrete responder result packages only values obtained by evaluation. -/
 structure Served (c : Context) (state : State) (data : List Byte)
     (fuel budget : Nat) (rows : ScriptedResponder) where
-  /-- The nested child evidence. -/
   nested : Nested c state data fuel budget rows
-  /-- ABI result of the child call. -/
   result : ABI.AbiCallResult
-  /-- The child completed with `result`. -/
   completed : nested.observed.outcome = .ok result
 
-/-- Select and observe the child computation for `data`, returning it only when it completes. -/
 def serve (fuel budget : Nat) (rows : ScriptedResponder)
     (c : Context) (state : State) (data : List Byte) :
     Option (Served c state data fuel budget rows) := do
@@ -100,14 +89,10 @@ def serve (fuel budget : Nat) (rows : ScriptedResponder)
 /-- The nested transcript has an explicit call boundary, ordered child events,
 then the parent continuation. It never flattens the child into Executes. -/
 structure NestedTrace where
-  /-- The parent's call event with its served response. -/
   call : Interaction.Transcript
-  /-- The child's own events. -/
   child : Interaction.Transcript
-  /-- Parent events after the call. -/
   continuation : Interaction.Transcript
 
-/-- The nested trace of a served self-call followed by the parent events `rest`. -/
 def servedTrace {c state data fuel budget rows}
     (s : Served c state data fuel budget rows) (rest : Interaction.Transcript) : NestedTrace :=
   { call := [⟨.external (snapshotWorld c state)

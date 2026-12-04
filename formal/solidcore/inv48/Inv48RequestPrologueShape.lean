@@ -4,21 +4,17 @@ namespace Inv48.RequestPrologue
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Parameters of the internal quote helper: price, initial WETH and bounty. -/
 def quoteParams : List BindingDecl :=
   [⟨"proposedRepPerEthPrice",.uint256,false⟩,
    ⟨"requestedInitialAttoWeth",.uint256,false⟩,⟨"bountyAttoEth",.uint256,false⟩]
-/-- Pattern for the quote helper's three `uint256` parameters. -/
 def quoteParamP := seq [
   Inv48.EscrowTrace.bindingPattern (lit "proposedRepPerEthPrice") Ty_uint256 (lit false),
   Inv48.EscrowTrace.bindingPattern (lit "requestedInitialAttoWeth") Ty_uint256 (lit false),
   Inv48.EscrowTrace.bindingPattern (lit "bountyAttoEth") Ty_uint256 (lit false)]
-/-- Pattern for the quote tuple type of five `uint256` words. -/
 def quoteTypeP : Pattern Ty where
   value := Inv48.WholeQuote.quoteTy
   test | .tuple [.uint256,.uint256,.uint256,.uint256,.uint256] => true | _ => false
   sound v h := by split at h <;> simp_all [Inv48.WholeQuote.quoteTy]
-/-- The registered internal quote helper. -/
 def registeredQuote := Inv48.Source.model.core.table.lookup? Inv48.QuoteMemory.quoteKey
 
 theorem quoteMetadata : ∀ fn ∈ registeredQuote,

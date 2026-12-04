@@ -31,9 +31,7 @@ theorem paidAtStage (H : Accounts s d fs paid) (tm : Nat) (eth : Bool)
   by_cases a : stored s .through<tm
   · simpa only [nextPaid,earned,if_pos a,max_eq_right a.le] using lifetimeAfter H tm a.le eth
   · simpa only [nextPaid,earned,if_neg a,max_eq_left (Nat.le_of_not_gt a),Nat.add_zero] using atStart
-/-- Amount of the asset the stale phase defers after the eligible phase through `tm`. -/
 def staleCredit (s : State) (tm now : Nat) (eth : Bool) := earned (eligibleState s tm) now eth
-/-- Released units of each asset after both checkpoint phases, starting from `paid`. -/
 def totalPaid (s : State) (paid : Bool → Nat) (tm now : Nat) := nextPaid (eligibleState s tm) (nextPaid s paid tm) now
 theorem finalAccounts (H : Accounts s d fs paid) (sep : Separated fs.length) (b : Budgeted s)
     (tm now : Nat) (nf : now<2^48) (permitted : tm≤now) :

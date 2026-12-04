@@ -10,8 +10,6 @@ theorem pureResult {α : Type} {a b : α} {tr : Interaction.Transcript}
   cases h
   exact ⟨rfl,rfl⟩
 
-/-- State after the first two `minimumToken1ReportAttoEth()` declarations: `operand` holds the
-`minimumReportCollateral` value `base` and `tmp` is zero. -/
 def baseState (r : Runtime) (base : Nat) :=
   (r.declareLocal operand (.word base)).declareLocal Inv03.Bodies.tmp (.word 0)
 
@@ -23,7 +21,6 @@ structure BaseDeployment (s : Joined trace out) where
   fit : base < Inv32Division.R
   /-- Compiler metadata for the `minimumReportCollateral` immutable. -/
   field : ImmutableField
-  /-- The source context resolves `minimumReportCollateral` to `field`. -/
   found : s.sourceContext.immutableField? "minimumReportCollateral" = some field
   /-- Immutable storage at the pre-declaration snapshot holds `base`. -/
   stored : s.baseStart.state.immutable? "minimumReportCollateral" = some (.word base)
@@ -57,13 +54,8 @@ end Inv48.CollateralReturnedMinimum
 namespace Inv48.CollateralReturnedMinimum
 open Inv48.CollateralCloneStage Inv48.CollateralMinimum Inv48.Minima
 
-/-- Caller state after `aggregateExposureAttoEth()` returns: the callee's final runtime with its
-three body scopes popped and the caller's locals restored. The value `x` is ignored; it only
-aligns the signature with `assigned`. -/
 def restored (s : Joined trace out) (x : Nat) :=
   Function.const Nat { s.final.popScope.popScope.popScope with locals := s.caller.locals } x
-/-- `restored` with the returned exposure `x` written to the hoist target `aggregateRet` in a new
-scope above the locals of `s.mid`, the `baseState` snapshot. -/
 def assigned (s : Joined trace out) (x : Nat) :=
   { restored s x with locals := [(aggregateRet,.word x)] :: s.mid.locals }
 
@@ -92,8 +84,6 @@ end Inv48.CollateralReturnedMinimum
 namespace Inv48.CollateralReturnedMinimum
 open Inv48.CollateralCloneStage Inv48.CollateralMinimum Inv48.Minima
 
-/-- `restored` after the hoist copies `x` into `tmp`: the `aggregateRet := x` scope above
-`operand := base` and `tmp := x`. -/
 def copiedState (s : Joined trace out) (base x : Nat) :=
   { restored s x with locals := [(aggregateRet,.word x)] ::
     ((s.baseStart.declareLocal operand (.word base)).declareLocal Inv03.Bodies.tmp (.word x)).locals }

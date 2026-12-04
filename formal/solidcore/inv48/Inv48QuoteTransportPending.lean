@@ -4,7 +4,6 @@ namespace Inv48.QuoteTransport
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
-/-- Whether an expression reads storage directly or through a storage-backed local. -/
 def storageSource (r : Runtime) : Expr → Bool
   | .storageRead _ _ _ => true
   | .var name => (r.lookupStorageBase? name).isSome
@@ -80,7 +79,6 @@ theorem normalCons (fuel : Nat) (table : FunctionTable) (c : Context) (r next : 
     | broke _ => cases rest
     | continued _ => cases rest
 
-/-- Generated stores of the pending exposure limit, settlement fee and sponsor. -/
 def pendingStatements : List Stmt := [
   .assign (.storage "pendingExposureLimitAttoEth") (.castOp .uintCleanup 256 (.index (.var "quote") (.word 3))),
   .assign (.storage "pendingReportMaxSettlementBaseFeeAttoEthPerGas") (.castOp .uintCleanup 256 (.index (.var "quote") (.word 4))),

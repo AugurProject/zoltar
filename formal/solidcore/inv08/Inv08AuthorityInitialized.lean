@@ -21,15 +21,12 @@ theorem initialized (n : Nat) (c : Context) (r : Runtime)
   have val := ReleaseQuote.binary left right .ne (by intro h; cases h) (by intro h; cases h) op
   exact Inv32QuoteGuard.requireEval (n+39) model.core.table c r _ true "Fee streams not initialized" (val _ (Nat.le_succ _))
 
-/-- The two modifier guards at the start of the generated function `name`, when its body has the modifier shape. -/
 def modifierPrefix (name : String) : Option (List Source.Stmt) := do
   let fn ← model.core.table.lookup? name
   let .block parts := fn.body | none
   let some (.block [.block [caller,initialized,.captureReturn _ _]]) := parts.getLast? | none
   return [caller,initialized]
-/-- Function-table key of the internal `release(uint48)` entry. -/
 def releaseKey := "__internal_release(uint48)#[SolidCore.Solidity.Ty.uint 48]"
-/-- Function-table key of the internal `addStream(uint256,uint256)` entry. -/
 def addStreamKey := "__internal_addStream(uint256,uint256)#[SolidCore.Solidity.Ty.uint 256, SolidCore.Solidity.Ty.uint 256]"
 theorem releaseGuards : modifierPrefix releaseKey = some [callerGuard.value,initializedGuard.value] :=
   (Inv32Shapes.Option_some (Inv32Shapes.seq [callerGuard,initializedGuard])).sound _ (by native_decide)

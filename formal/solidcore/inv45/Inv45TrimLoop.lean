@@ -6,7 +6,6 @@ theorem lastNotZero (xs : List Nat) {b : Nat} (h : (Text.strip xs).getLast?=some
   have z := List.head?_dropWhile_not (·==(48:Nat)) xs.reverse
   simp only [Text.strip,List.getLast?_reverse] at h
   simpa [h] using z
-/-- Runtime `r` with `trimIndex` declared as `i`. -/
 def atCount (r : Runtime) (i : Nat) := r.declareLocal "trimIndex" (.word i)
 private theorem named (r : Runtime) (i : Nat) :
     (atCount r i).lookupLocal? "trimIndex"=some (.word i) := by

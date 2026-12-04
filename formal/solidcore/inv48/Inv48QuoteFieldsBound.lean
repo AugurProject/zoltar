@@ -3,7 +3,6 @@ import Inv48QuoteMemoryFunding
 open SolidCore.Solidity.Source Inv32Division Inv32CeilFlags
 namespace Inv48.QuoteMemory
 private abbrev links := FeedBinding.generatedLinks
-/-- `fundedQuote` instantiated with the function-table links checked for the generated model. -/
 theorem generatedFundedQuote (n : Nat) (c : Context) (r : Runtime)
     (id oldA oldB h e s collateral price : Nat)
     (ref : r.lookupLocal? "quote" = some (.memoryRef id))

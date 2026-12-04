@@ -4,7 +4,6 @@ namespace Inv08.Initialize
 
 /-- Fresh clone state whose immutable `initializer` is `sender`, with zero storage. -/
 def fresh (sender : Nat) := State.empty.storeImmutable "initializer" (.word sender)
-/-- State committed by a successful public `initialize(tm, d)` call. -/
 def output (c : Context) (s : State) (tm d : Nat) :=
   {FundingHistory.initializeStorage (Release.entryState c s) tm d with constructorOutput? := none}
 

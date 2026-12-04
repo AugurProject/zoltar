@@ -25,14 +25,11 @@ theorem linked : Inv32Library.Link key [.word "yesReserve",.word "noReserve"] [.
   apply Inv32Library.link _ _ _ _ (by native_decide)
   exact (Option_some bodyShape).sound _ (by native_decide)
 
-/-- Local variable that receives the library spot price in the public wrapper. -/
 abbrev spotRet := "_ret___library_TwoWayConstantProductMath_conditionalYesBps_0"
-/-- Source pattern of the public `conditionalYesBps` wrapper body. -/
 def wrapperShape := entry [declare flag Option_none,blockP [
   declare a0 (Option_some (cleanVar "yesReserve")),declare a1 (Option_some (cleanVar "noReserve")),
   declare spotRet Option_none,captured spotRet key [a0,a1],assignP flag (varP spotRet)],
   Stmt_returnValues (seq [cleanP (Expr_castOp CastKind_uintCast (lit 256) (varP flag))])]
-/-- The public `conditionalYesBps` function in the checked model. -/
 def fn := (model.core.findFunctionByName? "conditionalYesBps").get (by native_decide)
 theorem wrapperBody : fn.body = wrapperShape.value := wrapperShape.sound _ (by native_decide)
 end Inv35Source

@@ -4,9 +4,6 @@ namespace Inv48.WholeQuoteEvents
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Statements that emit no query within `k` nesting levels: blocks, conditionals,
-declarations, assignments, requires, returns and reverts over `exprSafe`
-expressions, and internal calls whose table bodies are safe. -/
 def stmtSafe : Nat → FunctionTable → Source.Stmt → Bool
   | 0,_,_ => false
   | k+1,t,.block ss => ss.all (stmtSafe k t)

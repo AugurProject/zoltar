@@ -5,7 +5,6 @@ open Inv48.EscrowJoin Inv48.EscrowPrefix
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
 
-/-- Name of the hoisted local that receives the minimum settlement bounty. -/
 def hoist := "_sol_hoist_0"
 
 theorem copyOuter (n : Nat) (t : FunctionTable) (c : Context) (r final : Runtime)

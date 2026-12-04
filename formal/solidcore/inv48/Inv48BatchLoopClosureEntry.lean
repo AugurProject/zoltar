@@ -6,7 +6,6 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
 private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k = k a := rfl
 
-/-- Runtime entering the batch loop scope with `index` initialized to zero. -/
 def initialized (r : Runtime) : Runtime :=
   r.pushScope.declareLocal "index" (.word 0)
 

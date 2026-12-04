@@ -1,7 +1,6 @@
 import Inv45AbsExpressions
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv08.Authority
 namespace Inv45.Shapes
-/-- Callee frame entering `absoluteInt256` with `value` set to `v` and the return slot zeroed. -/
 def absoluteFrame (v : Int) : Frame := [("value",.int (Signed.word v)),("_ret0",.word 0)]
 theorem assignInput (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
     (v : Int) (valid : Signed.inRange v) (localV : r.lookupLocal? "value"=some (.int (Signed.word v)))

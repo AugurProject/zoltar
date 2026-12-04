@@ -37,8 +37,6 @@ def refreshWrites (base : MappingBase) (m : Memory) (id : Id) : Option Memory :=
   let total ← checkedLots leftLots ownLots rightLots
   pure (writeNode base step id nodeSubtreeLots (BitVec.ofNat 128 total))
 
-/-- Field-level `_rotateLeft` or `_rotateRight`: relink the inner child and the old root, then
-    refresh the old root before the pivot. -/
 def rotateWrites (side : Side) (base : MappingBase) (m : Memory) (id : Id) :
     Option (Id × Memory) := do
   let pivot := readLink side base m id

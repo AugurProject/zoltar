@@ -2,10 +2,7 @@ import Inv03FeeExecution
 open SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32QuoteExpr Inv32FloorStart Inv32FloorFastPath
 namespace Inv03.Fee
 
-/-- Lowered guard of `feeBudget` that returns zero when net cash or total units is zero. -/
 def guardStmt : Stmt := .ifElse (Bodies.zeros "net" "totalUnits").value (.returnValues [.word 0]) .skip
-
-/-- Statements of the inner `feeBudget` block after the parameter cleanups. -/
 def instructions : List Stmt := guardStmt :: .varDecl .uint256 Bodies.tmp none ::
   Hoist.code Inv32Bodies.Ceil.key Inv32CeilHoist.dest (w "supply").core (w "minimumRate").core (.word (10^18)) (Bodies.enumWord 1).value ::
   .varDecl .uint256 "reservedCash" (some (castCopy Bodies.tmp).core) :: Bodies.rawCheck.value :: tail

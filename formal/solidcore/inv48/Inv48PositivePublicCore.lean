@@ -4,13 +4,11 @@ namespace Inv48.Positive
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- State on public entry: the call value is credited to the contract balance and the world is marked mutated since adoption. -/
 def entryState (ctx : Context) (state : State) : State :=
   { state with
     selfBalance := Shared.addWord (Shared.Account.balanceAt ctx.accountBalances ctx.self) ctx.value
     worldMutatedSinceAdoption := true }
 
-/-- Runtime on public entry with `entryState` and no locals. -/
 def entryBase (ctx : Context) (state : State) : Runtime :=
   { state := entryState ctx state, locals := [] }
 

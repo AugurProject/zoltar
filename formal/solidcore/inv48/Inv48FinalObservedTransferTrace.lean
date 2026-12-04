@@ -5,8 +5,6 @@ namespace Inv48.FinalObservedTransfer
 open Inv48.EscrowPrefix Inv48.EscrowJoin Inv48.EscrowEntry
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-/-- For the served escrow-entry child with clone-code premises, the trace contains the rounded
-initial token transfer from the payer. -/
 def ActualTransfer (fuel : Nat) (parent : Context) (state : State)
     (sponsor a p halt bounty gas : Nat) (trace : Interaction.Transcript) : Prop :=
   ∀ (k : Nat), fuel = k+47 →
@@ -28,7 +26,6 @@ def ActualTransfer (fuel : Nat) (parent : Context) (state : State)
     ,
     c.sender = c.self ∧ Inv48.InitialTransfer.Contains c parent.sender
       (Inv03.ceilQuot (a*p) (10^18)) (Inv48.CloneRead.decode token) trace
-/-- Same premises as `ActualTransfer`; a canonical token trace satisfies the token-delta boundary. -/
 def ActualTokenBoundary (fuel : Nat) (parent : Context) (state : State)
     (sponsor a p halt bounty gas : Nat) (trace : Interaction.Transcript) : Prop :=
   ∀ (k : Nat), fuel = k+47 →

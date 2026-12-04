@@ -6,7 +6,6 @@ open Inv48.RequestGuards
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
 
-/-- Runtime `post` with the caller locals of `origin` under a frame holding the `_quoteReportFunding` result reference `id` and the three hoisted quote arguments. -/
 def captured (post origin : Runtime) (p a b id : Nat) : Runtime :=
   {post with locals := ((Inv48.QuoteTransport.ret,.memoryRef id) ::
     Inv48.QuoteTransport.argsFrame p a b) :: origin.locals}

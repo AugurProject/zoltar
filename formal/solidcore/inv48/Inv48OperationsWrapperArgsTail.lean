@@ -5,10 +5,8 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
 private theorem pb {α β : Type} (v : α) (k : α → SolI β) : pure v >>= k = k v := rfl
 
-/-- `callbackGas` cleaned and narrowed to `uint32` for `requestPrice`. -/
 def gasArg : Expr := .castOp .uintCast 32
   (.castOp .uintCleanup 256 (.castOp .uintCast 256 (.var "callbackGas")))
-/-- Argument declarations for the internal `requestPrice` call and its return slot. -/
 def requestPrefix : List Stmt := [
   .varDecl .address "_ic_arg_0" (some .caller),
   .varDecl .uint256 "_ic_arg_1" (some (.castOp .uintCleanup 256 (.var "proposedRepPerEthPrice"))),
@@ -44,8 +42,6 @@ theorem gasArgRead (c : Context) (r : Runtime) (g : Nat)
   · simp [f,Inv32Scalar.cast,Inv32Scalar.localWord,Inv32Actions.locals,look,
       cast256,cast32,clean,Inv32Scalar.projectWord]
 
-/-- Runtime after the `requestPrice` argument declarations: caller, price, initial WETH, bounty, gas
-and a zero return slot. -/
 def temps (c : Context) (r : Runtime) (p a b g : Nat) : Runtime :=
   ((((((r.declareLocal "_ic_arg_0" (.word c.sender)).declareLocal
     "_ic_arg_1" (.word p)).declareLocal "_ic_arg_2" (.word a)).declareLocal

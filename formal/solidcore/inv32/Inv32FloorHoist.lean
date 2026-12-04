@@ -28,7 +28,6 @@ theorem bindArgs (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (dst 
     ((seqStep _ _ _ _ _ _ _ (declEval n t c _ _ _ _ _ args.2.1 (by rw [Ty.coerceValue?]))).trans
     ((seqStep _ _ _ _ _ _ _ (declEval n t c _ _ _ _ _ args.2.2 (by rw [Ty.coerceValue?]))).trans
     (seqStep _ _ _ _ _ _ _ (zero n t c _ _))))
-/-- Resolve the argument and result temporaries introduced by the lowered floor calculation. -/
 macro "write_temps" : tactic => `(tactic|
   simp [state,st3,st2,st1,start,store,ret,a0,a1,a2,Runtime.assignLocal?,Runtime.lookupLocal?,
     Runtime.pushScope,Runtime.declareLocal,LocalEnv.declare,LocalEnv.lookup?,LocalEnv.assign?,

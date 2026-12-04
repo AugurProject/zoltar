@@ -1,9 +1,7 @@
 import Inv39Model
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv39.Coverage
-/-- Public functions of `ReputationToken` that may change state. -/
 def mutations : List String := ["initialize","mint","burn","permit","transferWithAuthorization","receiveWithAuthorization","cancelAuthorization","transfer","approve","transferFrom"]
-/-- Public view functions of `ReputationToken`. -/
 def views : List String := ["zoltar","universeId","repNumber","getTotalTheoreticalSupply","nonces","DOMAIN_SEPARATOR","authorizationState","name","symbol","decimals","totalSupply","balanceOf","allowance"]
 /-- Excludes interpreter-internal aliases, which are not Solidity public entry points. -/
 def publicNames := (model.core.functions.filter (fun f => !f.name.startsWith "__internal_")).map FunctionDef.name

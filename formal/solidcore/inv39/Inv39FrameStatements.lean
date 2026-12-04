@@ -36,7 +36,6 @@ theorem localize (b : State) (t : FunctionTable) (c : Context) (ty : Ty) (name :
     cases ok:r.localizeMemoryLocal ty name with
     | none => exact pureValue (P:=fun out : Result => region b out.runtime) (.reverted r _) hr
     | some next => exact pureValue (P:=fun out : Result => region b out.runtime) (.normal next) (memoryLocalize _ _ _ name ty hr ok)
-/-- A memory-or-value evaluation that returns a value without a memory reference and leaves the runtime `r` unchanged. -/
 def memoryResult (r : Runtime) : Option Nat × Option Value × Runtime → Prop | (none,some _,s) => s=r | _ => False
 theorem buffer (b : State) (t : FunctionTable) (c : Context) (ty : Ty) (name : String) (e : Expr) (size : ReadOnly e) :
     StmtPreserves (region b) t c (.memoryVarDecl ty name (some (.newBytes e))) := by

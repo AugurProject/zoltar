@@ -11,7 +11,6 @@ theorem write (r next : Runtime) (k : String) (e : Formula) (sz) (old v : Nat)
   simp [writeCast,bound,rhs,updated]
 
 set_option maxRecDepth 12000
-/-- Simplify assignments to the high and low words after subtracting the remainder. -/
 macro "store_limb" : tactic => `(tactic|
   simp [atRemainder,state,Inv32FloorStart.hi,Inv32FloorStart.lo,av,bv',Runtime.pushScope,
     Runtime.declareLocal,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,

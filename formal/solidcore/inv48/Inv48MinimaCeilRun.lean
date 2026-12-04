@@ -5,9 +5,7 @@ import Inv32CompareValues
 open SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32Scalar Inv32QuoteExpr Inv32FloorStart Inv32FloorFastPath
 namespace Inv48.MinimaCeil
 
-/-- Entry frame of `Math.ceilDiv` with dividend `x`, divisor `100` and zeroed `_ret0`. -/
 def frame (x : Nat) : Frame := [("a",.word x),("b",.word 100),("_ret0",.word 0)]
-/-- Formula multiplying the hoisted `a > 0` flag word by the hoisted `(a - 1) / b + 1`, giving the ceiling quotient. -/
 def mul := Inv32NewtonBody.twice (Inv32Product.mulF (castCopy "_sol_hoist_0") (w "_sol_hoist_1"))
 
 theorem productValue (x : Nat) (small : x<R) (env : Env)

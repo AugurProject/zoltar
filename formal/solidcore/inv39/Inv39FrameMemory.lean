@@ -47,7 +47,6 @@ theorem memoryLocalize (base : State) (r next : Runtime) (name : String) (ty : T
       · trivial
       · exact storeValue base r value prior
   · contradiction
-/-- Values that may be stored in a local without changing the protected state region. -/
 def incoming : Value → Prop | .word _ | .fixedBytes _ _ | .bytes _ | .memoryRef _ => True | _ => False
 theorem localAssigned (base : State) (r next : Runtime) (name : String) (v : Value) (safe : incoming v)
     (before : region base r) (ok : r.assignLocal? name v=some next) : region base next := by

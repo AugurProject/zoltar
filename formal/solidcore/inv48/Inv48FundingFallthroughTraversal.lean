@@ -5,34 +5,23 @@ namespace Inv48.FundingFallthrough
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Every statement passes the checked, simple fall-through and `Inv12.fallsThrough` tests at depth
-100. -/
 def prefixes (t : FunctionTable) (ss : List Stmt) :=
   ss.all (fun s => checked 100 t s && simpleFalls 100 s && Inv12.fallsThrough 100 s)
 
-/-- Route through nested blocks to `target` in which every statement before the child falls through. -/
 inductive Blocks (t : FunctionTable) (target : Stmt) : Nat → Stmt → Type where
-  /-- The target statement itself. -/
   | here (n) : Blocks t target n target
-  /-- Enter a block after a fall-through prefix `xs` and continue in `child`. -/
   | block (n) (xs : List Stmt) (child : Stmt) (ys : List Stmt)
       (safe : prefixes t xs = true) (next : Blocks t target n child) :
       Blocks t target (n+1) (.block (xs++child::ys))
 
-/-- Forget the prefix certificates, keeping the route. -/
 def Blocks.route : Blocks t target fuel stmt → Route t target fuel stmt
   | .here n => .here n
   | .block n xs child ys _ next => .block n xs child ys next.route
 
-/-- A fuel-independent `Blocks` route, needing `depth` extra fuel. -/
 structure CertifiedPlan (t : FunctionTable) (target stmt : Stmt) where
-  /-- Number of blocks entered before the target. -/
   depth : Nat
-  /-- The route at every fuel of at least `depth`. -/
   build : ∀ n, Blocks t target (n+depth) stmt
 
-/-- Follow `path` through nested blocks to the quote capture, checking each prefix; `none` if a step
-fails. -/
 def certifiedPlan (path : Path) (t : FunctionTable) (stmt : Stmt) :
     Option (CertifiedPlan t Inv48.RequestQuote.quoteCaptureP.value stmt) :=
   match path with

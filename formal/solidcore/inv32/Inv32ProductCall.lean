@@ -39,7 +39,6 @@ theorem evaluatesAt (table : FunctionTable) (linked : Inv32Internal.ProductLinke
     Runtime.withFrame,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,Runtime.derefMemoryValueDeep,
     Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
 
-/-- `evaluatesAt` for the deployed function table. -/
 theorem evaluates (fuel : Nat) (c : Context) (r : Runtime) (x y : String)
     (targets : List String) (a b : Nat) (ha : a < R) (hb : b < R)
     (ax : r.lookupLocal? x = some (.word a)) (by' : r.lookupLocal? y = some (.word b))

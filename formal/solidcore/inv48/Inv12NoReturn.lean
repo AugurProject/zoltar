@@ -2,7 +2,6 @@ import Inv12PublicScopes
 open SolidCore.Solidity.Source
 namespace Inv12
 
-/-- Running `tree` against `rows` never ends in a `return` result. -/
 def NoReturn (rows : ScriptedResponder) (tree : SolI Result) :=
   ∀ r vs, tree.runWith rows≠.ok (.returned r vs)
 

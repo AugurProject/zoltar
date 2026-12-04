@@ -7,7 +7,6 @@ open Inv48.Positive Inv48.MinimumSuffixPath Inv48.MinimumRepOperand Inv32Actions
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Callee poststate `post` with the locals of `base`. -/
 def seed (post base : Runtime) : Runtime := { post with locals := base.locals }
 
 theorem finish (path : Path n c r trace out) (s : Rounded path)

@@ -4,11 +4,8 @@ namespace Inv48.QuoteMemory
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
-/-- The compiler's `uint256` cleanup cast around an expression. -/
 def clean (e : Expr) := Expr.castOp .uintCleanup 256 e
-/-- Indexed read `quote[i]` of the memory quote tuple. -/
 def field (i : Nat) := Expr.index (.var "quote") (.word i)
-/-- Generated `require(quote[i] <= bound, message)` check. -/
 def upperGuard (i bound : Nat) (message : String) : Stmt :=
   .requireStmt (.binary .le (clean (field i)) (clean (.word bound))) (some message)
 
@@ -48,7 +45,6 @@ theorem upperPreserves (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
     · exact leSuccess c.checked value bound hv hb le
   exact requirePreserves n t c r _ message expr
 
-/-- Generated check that the settler bounty fits in `uint96`. -/
 def bountyGuard : Stmt := .requireStmt
   (.binary .le (clean (.var "bountyAttoEth")) (clean (.word (2^96-1))))
   (some "Oracle settler reward exceeds uint96 maximum")
@@ -68,7 +64,6 @@ theorem bountyPreserves (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime
     · exact leSuccess c.checked v (2^96-1) hv (by decide) le
   exact requirePreserves n t c r _ _ expr
 
-/-- The four consecutive upper-bound checks on WETH, REP, halt amount and bounty. -/
 def upperGuards : List Stmt := [
   upperGuard 0 (2^128-1) "WETH report exceeds uint128",
   upperGuard 1 (2^128-1) "REP report exceeds uint128",

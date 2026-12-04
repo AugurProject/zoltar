@@ -4,14 +4,10 @@ open SolidCore.Solidity.Source
 namespace Inv48.RequestQuote
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
-/-- Word modulus `2^256`. -/
 abbrev R := 2^256
-/-- Five-word quote memory tuple. -/
 abbrev quoteTuple := Inv48.QuoteMemory.tuple
 
-/-- ABI parameter types of `createReportEscrow`. -/
 def types : List Ty := [.address,.address,.uint256,.uint256,.uint256,.uint256,.uint256]
-/-- `createReportEscrow` argument values as words. -/
 def values (payer sponsor a b h bounty gas : Nat) : List Value :=
   [.word payer,.word sponsor,.word a,.word b,.word h,.word bounty,.word gas]
 /-- ABI payload of the seven `createReportEscrow` argument words, each 32 bytes big-endian. -/

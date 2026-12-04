@@ -24,17 +24,11 @@ theorem cancelLeft {α β : Type} {tree : SolI α} {next : α → SolI β}
 remainder of precisely that original quote trace. -/
 structure Recovery (n : Nat) (c : Context) (physical : Runtime) (p a bounty : Nat)
     (trace : Interaction.Transcript) (final : Runtime) where
-  /-- Retained recovery of the quote entry. -/
   quote : QuoteRecovery (n+50) c physical p a bounty trace (.normal final)
-  /-- Caller runtime at the aggregate-exposure call. -/
   aggregateCaller : Runtime
-  /-- Runtime after the aggregate-exposure call. -/
   aggregateFinal : Runtime
-  /-- Transcript of the aggregate-exposure call. -/
   aggregateTrace : Interaction.Transcript
-  /-- The quote trace is the minimum stage followed by the aggregate call. -/
   split : trace = quote.minimumTrace ++ aggregateTrace
-  /-- Execution of the aggregate-exposure call. -/
   aggregateRun : Interaction.Executes (Stmt.eval (n+51) Inv48.Source.model.core.table c
     aggregateCaller (.internalCall ["_ret_aggregateExposureAttoEth_0"]
       "__internal_aggregateExposureAttoEth()#[]" [])) aggregateTrace (.ok (.normal aggregateFinal))

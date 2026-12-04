@@ -5,9 +5,6 @@ open Inv48.RequestDispatch Inv48.WrapperTraversal Inv48.MinimumSuccessWords
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- The collateral helper call of the public body, recovered from an actual execution:
-its classified site, table entry, scope entry, body list run, finish and continuation,
-with the transcript split into the body, finish and remaining segments. -/
 def Recovered (fuel : Nat) (c : Context) (r : Runtime)
     (tr : Interaction.Transcript) (out : Result) : Prop :=
   ∃ s : Inv48.RequestClassify.Site

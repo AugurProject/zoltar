@@ -7,31 +7,26 @@ open Inv48.RequestPrologue Inv48.EscrowJoin Inv48.EscrowPrefix
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
 
-/-- Parameters of the internal `_requestPrice` function, in order. -/
 def params : List BindingDecl := [⟨"sponsor",.address,false⟩,
   ⟨"proposedRepPerEthPrice",.uint256,false⟩,⟨"requestedInitialAttoWeth",.uint256,false⟩,
   ⟨"bountyAttoEth",.uint256,false⟩,⟨"callbackGasLimit",.uint256,false⟩]
-/-- First six statements of `_requestPrice`, which clean its numeric parameters. -/
 def cleanup : List Stmt := [.skip,
   Inv48.EscrowEntry.cleanup 256 "proposedRepPerEthPrice",
   Inv48.EscrowEntry.cleanup 256 "requestedInitialAttoWeth",
   Inv48.EscrowEntry.cleanup 256 "bountyAttoEth",
   Inv48.EscrowEntry.cleanup 32 "callbackGasLimit",.skip]
 
-/-- Pattern for `params`. -/
 def paramsP := seq [
   Inv48.EscrowTrace.bindingPattern (lit "sponsor") Inv48.EscrowTrace.addressPattern (lit false),
   Inv48.EscrowTrace.bindingPattern (lit "proposedRepPerEthPrice") Ty_uint256 (lit false),
   Inv48.EscrowTrace.bindingPattern (lit "requestedInitialAttoWeth") Ty_uint256 (lit false),
   Inv48.EscrowTrace.bindingPattern (lit "bountyAttoEth") Ty_uint256 (lit false),
   Inv48.EscrowTrace.bindingPattern (lit "callbackGasLimit") Ty_uint256 (lit false)]
-/-- Pattern for `cleanup`. -/
 def cleanupP := seq [Stmt_skip,
   Inv48.RequestPrologue.cleanupP 256 "proposedRepPerEthPrice",
   Inv48.RequestPrologue.cleanupP 256 "requestedInitialAttoWeth",
   Inv48.RequestPrologue.cleanupP 256 "bountyAttoEth",
   Inv48.RequestPrologue.cleanupP 32 "callbackGasLimit",Stmt_skip]
-/-- The model's `_requestPrice` function has the expected parameters, single `reportId` return and cleanup prologue. -/
 def sourceCheck : Bool :=
   (Inv48.Source.model.core.table.lookup? Inv48.RequestQuote.requestKey).any fun fn =>
     paramsP.test fn.params && publicReturnP.test fn.returns &&
@@ -47,9 +42,7 @@ theorem metadata (fn : InternalFunction)
   simp only [sourceCheck,registered,Option.any_some,Bool.and_eq_true] at h
   exact ⟨paramsP.sound _ h.1.1,publicReturnP.sound _ h.1.2,cleanupP.sound _ h.2⟩
 
-/-- Argument values for `_requestPrice`: sponsor, proposed price, requested initial WETH, bounty and callback gas limit. -/
 def args (s p a b g : Nat) : List Value := [.word s,.word p,.word a,.word b,.word g]
-/-- Runtime entering `_requestPrice` with a single frame binding its parameters and zeroed `reportId`. -/
 def entry (r : Runtime) (s p a b g : Nat) : Runtime :=
   {r with locals := [requestFrame s p a b g]}
 
@@ -68,7 +61,6 @@ theorem entered (fn : InternalFunction)
     internalCallEnter? fn (args s p a b g) r = some (entry r s p a b g,r.locals) := by
   simp [internalCallEnter?,initial fn registered,entry]
 
-/-- The runtime binds the proposed price, requested initial WETH and bounty locals to `p`, `a` and `b`. -/
 def Lookups (r : Runtime) (p a b : Nat) : Prop :=
   r.lookupLocal? "proposedRepPerEthPrice" = some (.word p) ∧
   r.lookupLocal? "requestedInitialAttoWeth" = some (.word a) ∧

@@ -4,7 +4,6 @@ open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.Expiry
 private theorem bindOk {α β : Type} (v : α) (f : α → SolI β) : (pure v >>= f) = f v := rfl
 private theorem liftOk {α : Type} (v : α) : (liftM (Except.ok v : Except RevertData α) : SolI α) = pure v := rfl
-/-- In state `state`, reading `expiries[id].end` yields `endAt id` for every ID up to `last`. -/
 def EndTable (c : Context) (state : State) (endAt : Nat → Nat) (last : Nat) :=
   ∀ (r : Runtime) (id : Nat), r.state=state → id≤last →
     r.loadStorageBasePath c (.field "expiries") [.word id,.word 0] = .ok (.word (endAt id))

@@ -2,10 +2,8 @@ import Inv12Ref
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv12
 
-/-- Storage reference for the struct stored at key `key` of the `uint256`-keyed mapping rooted at `slot`. -/
 def mappedRef (slot key : Nat) (members : List StorageLayout) : Ref :=
   ⟨mappingStorageSlot slot key,members⟩
-/-- Storage-reference value that a local alias bound to `a` holds. -/
 def Ref.value (a : Ref) := Value.storageSlotRef a.slot (.struct a.members)
 
 theorem mappedBinding (c : Context) (r : Runtime) (fieldName : String) (field : StorageField)

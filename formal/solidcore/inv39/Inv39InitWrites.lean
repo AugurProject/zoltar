@@ -2,32 +2,23 @@ import Inv39StringFrame
 import Inv39Ledger
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39.Init
-/-- A single storage write performed by `initialize`. -/
 inductive Edit where
-  /-- A word write to a scalar field at slot 5, 6 or 7. -/
   | scalar (slot : Nat) (allowed : slot=5 ∨ slot=6 ∨ slot=7) (word : Nat)
-  /-- A string write to `_name` or `_symbol` at slot 3 or 4. -/
   | metadata (slot : Nat) (allowed : slot=3 ∨ slot=4) (bytes : List Source.Byte)
-/-- State after one initializer write. -/
 def applyEdit (s : State) : Edit → State
   | .scalar slot _ word => s.storeSlot slot word
   | .metadata slot _ bytes => s.storeStorageBytesAt slot bytes
 /-- A witness records the initializer's individual, finite storage writes. State fields unrelated to storage
 can evolve independently (memory, logs, immutables, and accounting for message value). -/
 inductive Writes (base : State) : List Edit → State → Type where
-  /-- No writes yet. -/
   | initial : Writes base [] base
-  /-- A state with the same storage satisfies the same edits. -/
   | same {s s' edits} : Writes base edits s → s'.storage=s.storage → Writes base edits s'
-  /-- One further write. -/
   | step {s edits} (e : Edit) : Writes base edits s → Writes base (e::edits) (applyEdit s e)
-/-- State `s` arises from `base` by some sequence of initializer writes. -/
 def Records (base s : State) := Nonempty (Σ edits, Writes base edits s)
 theorem unchanged {base s post : State} (h : Records base s) (eq : post.storage=s.storage) : Records base post := by
   obtain ⟨⟨es,h⟩⟩ := h; exact ⟨⟨es,.same h eq⟩⟩
 theorem added {base s : State} (h : Records base s) (e : Edit) : Records base (applyEdit s e) := by
   obtain ⟨⟨es,h⟩⟩ := h; exact ⟨⟨_,.step e h⟩⟩
-/-- Write `e` leaves storage slot `query` untouched, including a string's long-data slots. -/
 def avoids (s : State) (query : Nat) : Edit → Prop
   | .scalar slot _ _ => Shared.norm slot≠Shared.norm query
   | .metadata slot _ bs => Shared.norm slot≠Shared.norm query ∧

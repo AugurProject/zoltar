@@ -8,17 +8,12 @@ set_option maxHeartbeats 8000000
 Address comparisons use the actual encoded code address, not unbounded words.
 Selector comparisons use the actual request bytes. -/
 inductive Class (escrow : CallRequest) : Query → Prop where
-  /-- Any resource query. -/
   | resource (q) : Class escrow (.resource q)
-  /-- Any contract-creation request. -/
   | create (w q) : Class escrow (.external w (.create q))
-  /-- A call whose kind differs from the escrow call's. -/
   | kind (w request) (different : request.kind ≠ escrow.kind) :
       Class escrow (.external w (.call request))
-  /-- A call whose code address differs from the escrow call's. -/
   | address (w request) (different : request.codeAddress ≠ escrow.codeAddress) :
       Class escrow (.external w (.call request))
-  /-- A call whose calldata selector differs from the escrow call's. -/
   | selector (w request)
       (different : ABI.readSelector? (byteArrayToBytes request.calldata) ≠
         ABI.readSelector? (byteArrayToBytes escrow.calldata)) :

@@ -5,8 +5,6 @@ open Inv48.SymbolicClone Inv48.CloneRead
 set_option maxRecDepth 65536
 set_option maxHeartbeats 3000000
 
-/-- Caller state after a getter result is written: the memory effect `post base code` with the
-word `v` declared as local `target` in the innermost scope. -/
 def visible (base : Runtime) (code : List Nat) (target : String) (v : Nat) :=
   (post base code).declareLocal target (.word v)
 

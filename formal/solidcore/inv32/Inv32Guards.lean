@@ -39,7 +39,6 @@ private theorem gtValue (checked : Bool) (a b : Nat) (ha : a < R) (hb : b < R) :
   split <;> rename_i cmp
   · simp_all; rfl
   · simp_all [show ¬ b < a by omega]; rfl
-/-- Whether a cleaned local is positive. -/
 def positiveLocal (name : String) : Expr := .binary .gt (.castOp .uintCleanup 256 (.var name)) (.word 0)
 
 theorem positiveRead (n : Nat) (c : Context) (r : Runtime) (name : String) (v : Nat)
@@ -50,7 +49,6 @@ theorem positiveRead (n : Nat) (c : Context) (r : Runtime) (name : String) (v : 
   · rw [Expr.evalFuel]; rfl
   · exact gtValue _ _ _ hv (by decide)
 
-/-- Require both reserves to be positive, reverting with `Empty reserves`. -/
 def reservesGuard : Stmt :=
   .requireStmt (.binary .boolAnd (positiveLocal "reserveIn") (positiveLocal "reserveOut")) (some "Empty reserves")
 
@@ -83,12 +81,10 @@ theorem guardResult (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (x
   dsimp only
   rw [eval]
   split <;> rfl
-/-- Function-table key of the library function implementing each quote direction. -/
 def quoteLibraryKey : Inv32Dispatch.Direction → String
   | .forward => "__internal___library_TwoWayConstantProductMath_quoteExactInput(uint256,uint256,uint256,uint256)#[SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256]"
   | .inverse => "__internal___library_TwoWayConstantProductMath_quoteExactOutput(uint256,uint256,uint256,uint256)#[SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256]"
 
-/-- The first statement of the innermost block of a quote's library function. -/
 def firstGuard? (dir : Inv32Dispatch.Direction) : Option Stmt := do
   let fn ← Inv32Dispatch.model.core.table.lookup? (quoteLibraryKey dir)
   let .block top := fn.body | none

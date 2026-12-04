@@ -3,11 +3,9 @@ import Inv39RecoverExpr
 open SolidCore.Solidity.Source
 namespace Inv39.Auth
 
-/-- An evaluated right-hand side leaves the locals unchanged and the state equal up to `Fold.echo`. -/
 def rhsPost (c : Context) (r : Runtime) (q : Value × Runtime) :=
   q.2.locals=r.locals ∧ Fold.echo c r.state q.2.state
 
-/-- Result of writing `v` to a resolved place, reverting from `base` when resolution or writing fails. -/
 def assignResult (c : Context) (base : Runtime) (v : Value) (p : Except RevertData (ResolvedLValue × Runtime)) : SolI Result :=
   match p with
   | .ok (loc,rt) =>
@@ -31,7 +29,6 @@ theorem assignResolved {allow w c r mid} (dst : String) (v : Value) (hidden : w 
       · contradiction
     · exact Fold.pureValue (Result.reverted r _) _ trivial
 
-/-- Evaluation of an assignment's right-hand side to local `dst`, preserving memory references when the target expects them. -/
 def evaluated (c : Context) (r : Runtime) (dst : String) (e : Expr) : SolI (Value × Runtime) :=
   if (LValue.var dst).wantsMemoryRefRhs r then e.evalMemoryRefPreserving c r else e.eval c r
 

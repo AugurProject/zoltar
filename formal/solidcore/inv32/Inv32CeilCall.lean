@@ -1,7 +1,6 @@
 import Inv32CeilBody
 open SolidCore.Solidity.Source Inv32Division Inv32FloorFastPath Inv32Exit Inv32CeilBody
 namespace Inv32CeilCall
-/-- Entry frame of the rounding `mulDiv` overload with ceiling rounding selected. -/
 def frame (x y d : Nat) : Frame := [("x",.word x),("y",.word y),("denominator",.word d),("rounding",.word 1),("_ret0",.word 0)]
 theorem exec (n : Nat) (c : Context) (r : Runtime) (x y d : Nat) (hx : x<R) (hy : y<R) (hd : d<R) (hp : 0<d)
     (ch : c.checked=true) :
@@ -18,8 +17,6 @@ theorem exec (n : Nat) (c : Context) (r : Runtime) (x y d : Nat) (hx : x<R) (hy 
   exact pass _ _ _ _ _ _ _ _ _ A (pass _ _ _ _ _ _ _ _ _ B (pass _ _ _ _ _ _ _ _ _ D
     (pass _ _ _ _ _ _ _ _ _ S (pass _ _ _ _ _ _ _ _ _ S (stop _ _ _ _ _ _ [] _ body)))))
 
-/-- An internal call binds the expected outcome: a successful result assigns the word to the targets
-    and an absent result reverts. -/
 def Binds (r : Runtime) (targets : List String) (v : Option Nat) (program : SolI Result) : Prop :=
   match v with
   | some a => program = internalCallAssign r targets [.word a]

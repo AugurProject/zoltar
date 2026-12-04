@@ -4,20 +4,16 @@ namespace Inv48.RequestGuards
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
-/-- Pattern for a local binding of `name` to the word `n`. -/
 def wordBindingP (name : String) (n : Nat) : Pattern (String × Value) where
   value := (name,.word n)
   test | (s,.word v) => s == name && v == n | _ => false
   sound v h := by split at h <;> simp_all
 
-/-- Pattern for a local binding of `name` to memory reference `n`. -/
 def memoryBindingP (name : String) (n : Nat) : Pattern (String × Value) where
   value := (name,.memoryRef n)
   test | (s,.memoryRef v) => s == name && v == n | _ => false
   sound v h := by split at h <;> simp_all
 
-/-- Pattern for the locals at the quote site: quote-helper frame, hoist scope, empty scope and
-`requestPrice` frame. -/
 def savedP (sponsor p a bounty gas old hoisted : Nat) : Pattern LocalEnv :=
   seq [seq [memoryBindingP Inv48.QuoteTransport.ret old,
     wordBindingP "_ic_arg_2" bounty,wordBindingP "_ic_arg_1" a,wordBindingP "_ic_arg_0" p],
@@ -43,37 +39,22 @@ theorem publicEntryFor (fuel : Nat) (c : Context) (state : State) (p a bounty : 
 /-- Every value here is recovered from actual public execution. The saved-frame
 check is reflected equality, not a supplied local-read or reached-prefix premise. -/
 structure PublicQuote (fuel : Nat) (c : Context) (state : State) (p a bounty : Nat) where
-  /-- The public request wrapper. -/
   fn : FunctionDef
-  /-- `fn` is the registered public request wrapper. -/
   linked : Inv48.RequestPrologue.publicRequest = some fn
-  /-- Cut of the public body's run at the quote site. -/
   cut : Cut fuel Inv48.Source.model.core.table c
     (Inv48.RequestPrologue.publicBase c state p a bounty) fn.body
-  /-- Callback gas limit recovered from the saved `requestPrice` frame. -/
   gas : Nat
-  /-- Memory reference in the quote helper's return slot. -/
   old : Nat
-  /-- Memory reference in the hoisted quote local. -/
   hoisted : Nat
-  /-- The site's locals are the saved quote-call frames over the `requestPrice` frame. -/
   frame : cut.runtime.locals = Inv48.QuoteTransport.saved []
     ([]::Inv48.RequestPrologue.requestFrame c.sender p a bounty gas::[]) p a bounty old hoisted
-  /-- The cut statement is the quote capture. -/
   site : cut.statement = Inv48.RequestQuote.quoteCaptureP.value
-  /-- The site runs with checked arithmetic. -/
   checked : cut.context.checked = true
-  /-- At least 24 fuel remains at the site. -/
   siteFuelBound : 24 ≤ cut.siteFuel
-  /-- The gas limit fits in `uint32`. -/
   gasBound : gas < 2^32
-  /-- The sender fits in an address. -/
   sponsorBound : c.sender < 2^160
-  /-- The price fits in a word. -/
   priceBound : p < 2^256
-  /-- The initial WETH amount fits in a word. -/
   collateralBound : a < 2^256
-  /-- The bounty fits in a word. -/
   bountyBound : bounty < 2^256
 
 /-- Canonical oracle answers are looked up at their actual snapshots by observe.
@@ -111,11 +92,9 @@ def publicQuote (fuel budget : Nat) (rows : ScriptedResponder) (c : Context)
       else none
     else none
 
-/-- The site runtime with its locals cleared. -/
 def PublicQuote.raw (q : PublicQuote fuel c state p a bounty) : Runtime :=
   Inv48.RequestPrologue.base q.cut.runtime
 
-/-- Fuel left for the quote transport after the 24 consumed at the site. -/
 def PublicQuote.transportFuel (q : PublicQuote fuel c state p a bounty) : Nat :=
   q.cut.siteFuel-24
 

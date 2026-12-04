@@ -2,13 +2,9 @@ import Inv12ChooseBody
 open SolidCore.Solidity.Source Inv32Shapes
 namespace Inv12.Owner
 
-/-- The uint248 source-universe key used to index the choice record. -/
 def recordKey : Expr := .castOp .uintCleanup 248 (.var "source")
-/-- Storage location of the caller’s choice within that source universe. -/
 def recordTarget : LValue := .index (.storageIndex "choices" recordKey) .caller
-/-- The public outcome argument converted to its stored uint256 word. -/
 def recordOutcome : Expr := .castOp .uintCleanup 256 (.castOp .uintCast 256 (.var "outcome"))
-/-- The tuple recording the outcome and the flag that the caller has chosen. -/
 def recordValue : Expr := .tuple [recordOutcome,.word 1]
 
 theorem keyRead (c : Context) (r : Runtime) (source : Nat) (hi : source<2^248)

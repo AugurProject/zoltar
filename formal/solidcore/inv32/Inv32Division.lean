@@ -2,9 +2,7 @@ import Inv32ExecutionBridge
 open Inv32Newton
 
 namespace Inv32Division
-/-- Size of the `uint256` word space, `2^256`. -/
 abbrev R : Nat := 2^256
-/-- A natural number reduced to a 256-bit vector. -/
 abbrev bv (n : Nat) := BitVec.ofNat 256 n
 
 private theorem splitOdd (d : Nat) (pos : 0 < d) :

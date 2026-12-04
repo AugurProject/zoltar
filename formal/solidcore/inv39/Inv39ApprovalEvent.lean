@@ -2,7 +2,6 @@ import Inv39EmitSuccess
 import Inv39AllowanceTerms
 open SolidCore.Solidity.Source
 namespace Inv39.Allowance
-/-- Declaration of the `Approval` event with two indexed address topics and an unindexed value, under event topic `topic`. -/
 def approvalDecl (topic : Nat) : EventDecl := ⟨"Approval",2,some topic,transferFields⟩
 private def test : Option EventDecl → Bool
   | some ⟨"Approval",2,some _,[⟨.address,true⟩,⟨.address,true⟩,⟨.uint256,false⟩]⟩=>true | _=>false

@@ -5,7 +5,6 @@ open Inv48.EscrowPrefix
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Pattern for the collateral pull block. -/
 def pullBlockPattern : Pattern Stmt := Stmt_block (seq [
   Stmt_varDecl EscrowTrace.addressPattern (lit "_ic_arg_0")
     (Option_some (immutablePattern "collateralToken")),
@@ -17,7 +16,6 @@ def pullBlockPattern : Pattern Stmt := Stmt_block (seq [
     (Option_some (Expr_castOp CastKind_uintCleanup (lit 256) (Expr_var (lit "wethAmount")))),
   pullPattern])
 
-/-- Pattern for the pull block followed by the hoisted `bool` declaration. -/
 def consecutivePattern : Pattern (List Stmt) := seq [pullBlockPattern,
   Stmt_varDecl Ty_bool (lit "_sol_hoist_0") Option_none]
 

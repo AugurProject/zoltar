@@ -1,7 +1,6 @@
 import Inv39ChildBody
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32FloorStart
 namespace Inv39.Child
-/-- State after the motion's ERC-20 debit and credit of `val` for `addr`, before any theoretical-supply update. -/
 def beforeCharge (k : Kind) (s : State) (addr val : Nat) :=
   ERC20.afterTo (ERC20.afterFrom s (Motion.fromAddress (motion k) addr) val) (Motion.toAddress (motion k) addr 0) val
 theorem goRun (k : Kind) (n : Nat) (c : Context) (r : Runtime) (addr val : Nat)

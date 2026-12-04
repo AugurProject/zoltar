@@ -10,11 +10,8 @@ set_option maxHeartbeats 20000000
 caller locals. No storage, memory or interaction effects are discarded. -/
 def called (post base : Runtime) (p C : Nat) : Runtime :=
   { post with locals := ((saved (root base p) h0 0).pushScope.declareLocal ret1 (.word C)).locals }
-/-- Callee poststate `post` with the caller locals after the collateral result `C` is
-copied to `h0`, inside the simple block scope. -/
 def copied (post base : Runtime) (p C : Nat) : Runtime :=
   { post with locals := ((saved (root base p) h0 C).pushScope.declareLocal ret1 (.word C)).locals }
-/-- Callee poststate `post` with the caller locals of `phase1` after the collateral step. -/
 def collateralPost (post base : Runtime) (p C : Nat) : Runtime :=
   { post with locals := (phase1 base p C).locals }
 

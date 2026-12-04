@@ -1,31 +1,19 @@
 import Inv32RatioLoop
 open SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Actions Inv32QuoteExpr Inv32RatioTest Inv32FloorStart
 namespace Inv32RatioNarrow
-/-- Compiler temporary holding `otherPart`. -/
 abbrev operand0 := "#operand3764"
-/-- Compiler temporary holding the largest word. -/
 abbrev operand1 := "#operand3769"
-/-- Compiler temporary holding `numeratorPart`. -/
 abbrev operand2 := "#operand3770"
-/-- Compiler temporary holding `type(uint256).max - numeratorPart`. -/
 abbrev operand3 := "#operand3771"
-/-- The cleaned largest word. -/
 def maxWord := Inv32Product.clean (literal (R-1))
-/-- The largest word minus `numeratorPart`, checked for underflow. -/
 def diff := nonnegativeSub (w operand1) (w operand2)
-/-- `otherPart + numeratorPart` after both compiler cleanup casts. -/
 def add := Inv32Midpoint.plus (w "otherPart") (w "numeratorPart")
-/-- Whether `otherPart ≤ type(uint256).max - numeratorPart`, so the sum fits in a word. -/
 def le := Inv32WideGuards.leF (w operand0) (w operand3)
-/-- Compute `mulDiv(scale, numeratorPart, otherPart + numeratorPart)` into the temporary. -/
 def floor := Inv32FloorHoist.code flag (w "scale").core (w "numeratorPart").core add.core
-/-- Return the floor `mulDiv` quotient when the denominator fits in a word. -/
 def early := Stmt.block [.varDecl .uint256 flag none,floor,.returnValues [(castCopy flag).core]]
-/-- The early-return branch of `_ratioOfSum`, together with its comparison temporaries. -/
 def test := Stmt.block [temp operand0 "otherPart",.varDecl .uint256 operand1 (some maxWord.core),temp operand2 "numeratorPart",
   .varDecl .uint256 operand3 (some diff.core),.ifElse le.core early .skip]
 theorem location : Inv32RatioStep.ss[0]? = some test := by rfl
-/-- Runtime after the four comparison temporaries are declared in a new scope. -/
 def withOps (r : Runtime) (p o : Nat) :=
   let x := r.pushScope.declareLocal operand0 (.word o)
   let y := x.declareLocal operand1 (.word (R-1))

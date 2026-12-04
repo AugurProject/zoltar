@@ -4,11 +4,8 @@ namespace Inv39.Init.Marker.ActualSuffix
 open Inv45
 set_option maxHeartbeats 4000000
 theorem pureCaught {α : Type} (x : α) : (pure x : SolI α).caught=pure (.ok x) := rfl
-/-- Runtime after allocating an empty bytes cell and binding local `name` to it. -/
 def empty (r : Runtime) (name : String) := (Bytes.allocate r []).declareLocal name (.memoryRef r.nextMemory)
-/-- Runtime `r` with no locals, as seen on entry to an internal call. -/
 def callee (r : Runtime) := {r with locals:=[]}
-/-- Runtime before the decimal conversion call: empty hoist, argument `v` and empty return buffer. -/
 def start (r : Runtime) (v : Nat) := empty ((empty r hoist).pushScope.declareLocal arg (.word v)) ret
 
 theorem emptyRun (n : Nat) (c : Context) (r : Runtime) (name : String) :
@@ -46,7 +43,6 @@ namespace Inv39.Init.Marker.ActualSuffix
 open Inv45
 set_option maxHeartbeats 4000000
 
-/-- Runtime after the conversion block closes: the hoist refers to cell `id` above `frames`. -/
 def closed (r : Runtime) (frames : LocalEnv) (id : Nat) :=
   {r with locals := [(hoist,.memoryRef id)] :: frames}
 

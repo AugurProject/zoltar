@@ -8,7 +8,6 @@ private def checks (t : FunctionTable) :=
   Inv48.Minima.TableCheck.check t Ternary.key [.flag "condition",.word "a",.word "b"] [.word "_ret0"] Ternary.shape &&
   Inv48.Minima.TableCheck.check t Panic.key [.word "code"] [] Panic.shape
 private theorem certified : checks Inv48.Source.model.core.table = true := by native_decide
-/-- Library links needed by the overflow-rejection proofs, checked against the generated table. -/
 theorem rejectionLinks : Inv32Rejection.Links Inv48.Source.model.core.table := by
   have h := certified
   simp only [checks,Bool.and_eq_true] at h

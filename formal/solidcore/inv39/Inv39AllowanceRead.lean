@@ -3,9 +3,7 @@ import Inv39GuardNumbers
 import Inv39BalanceExecution
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39.Allowance
-/-- Expression `_allowances[owner][spender]` read by the allowance getter. -/
 def readTerm : Source.Expr := .index (.storageIndex "_allowances" (.var "owner")) (.var "spender")
-/-- Assignment target `_allowances[owner][spender]` written by `_approve`. -/
 def place : Source.LValue := .index (.storageIndex "_allowances" (.var "owner")) (.var "spender")
 private theorem okBind {α β : Type} (v : α) (f : α → SolI β) : (pure v >>= f)=f v := rfl
 private theorem liftOk {α : Type} (v : α) : (liftM (Except.ok v : Except RevertData α) : SolI α) = pure v := rfl

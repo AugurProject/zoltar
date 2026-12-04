@@ -2,7 +2,6 @@ import Inv12NoReturn
 open SolidCore.Solidity.Source
 namespace Inv12
 
-/-- Unfold a local statement and discharge branches that cannot return early. -/
 macro "no_return" : tactic => `(tactic|
   (rw [Stmt.eval];dsimp only
    repeat' first | apply normalNoReturn | apply revertNoReturn | apply internalFinishNoReturn |

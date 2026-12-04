@@ -17,7 +17,6 @@ theorem outputGuard (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (q
   have L := left.sound fuel c r (locals r) _ (by decide) (Inv32QuoteGuard.modeled _) (positiveValue _ _ _ _ hq Q)
   have R' := right.sound fuel c r (locals r) _ (by decide) (Inv32QuoteGuard.modeled _) (less _ _ _ _ q y hq hy Q Y)
   simpa [guardOut,left,right] using Inv32QuoteGuard.requireEval n t c r _ _ "Insufficient output" (Inv32QuoteGuard.both _ _ _ _ _ _ _ L R')
-/-- Resolve the saved result and net amount in the forward calculation's call frame. -/
 macro "write_forward" : tactic => `(tactic|
   simp [after,withNet,Inv32OneArg.store,base,frm,flag,Runtime.declareLocal,Runtime.withFrame,Runtime.pushScope,
     Runtime.assignLocal?,Runtime.lookupLocal?,LocalEnv.lookup?,LocalEnv.declare,LocalEnv.assign?,Frame.lookup?,Frame.assign?,

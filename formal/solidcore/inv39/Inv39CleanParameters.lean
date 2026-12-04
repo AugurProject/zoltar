@@ -30,9 +30,7 @@ theorem envSelf (ls : LocalEnv) (k : String) (v : Source.Value) (ref : ls.lookup
 theorem sameParam (r : Runtime) (k : String) (v : Nat) (ref : r.lookupLocal? k=some (.word v)) : r.assignLocal? k (.word v)=some r := by
   have self := envSelf r.locals k (.word v) ref
   simp [Runtime.assignLocal?,ref,Value.coerceLike?,self]
-/-- Statement cleaning local `k` to its low `bits` bits in place. -/
 def clean (bits : Nat) (k : String) := Stmt.assign (.var k) (.castOp .uintCleanup bits (.var k))
-/-- Parameter widths whose cleanup is handled: 8 and 256 bits. -/
 def narrowOK (bits : Nat) := bits=8 ∨ bits=256
 theorem cleanAt (n bits v : Nat) (c : Context) (r : Runtime) (t : FunctionTable) (k : String)
     (supported : narrowOK bits) (valid : v<2^bits) (look : r.lookupLocal? k=some (.word v)) :

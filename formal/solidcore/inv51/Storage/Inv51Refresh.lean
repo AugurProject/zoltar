@@ -2,7 +2,6 @@ import Inv51Packed
 
 namespace Inv51.Storage
 
-/-- Packed store of a member of node `id`. -/
 def writeNode (base : MappingBase) (memory : Memory) (id : Id) (field : Field)
     (value : BitVec field.width) : Memory :=
   writeField memory (nodeCell base id field.slot) field value
@@ -26,22 +25,16 @@ theorem writeNode_bid (base : MappingBase) (apart : Separated base) (memory : Me
       memory (bidCell base other slot) :=
   writeField_elsewhere _ _ _ _ _ (apart.nodeBid id other field.slot slot source target).symm
 
-/-- The three decoded words of a node. -/
 structure Node where
-  /-- First word: child links and cached height. -/
   links : Links
-  /-- Second word: subtree and removed lots. -/
   lots : Lots
-  /-- Third word with the fee amounts, left undecoded. -/
   fees : Word
 
-/-- Replaces the cached height and subtree lots and keeps every other member. -/
 def Node.cache (node : Node) (height lots : Nat) : Node :=
   { node with
     links := { node.links with height := BitVec.ofNat 8 height }
     lots := { node.lots with subtreeLots := BitVec.ofNat 128 lots } }
 
-/-- Decodes the three words of node `id`. -/
 def decodeNode (base : MappingBase) (memory : Memory) (id : Id) : Node :=
   ⟨decodeLinks (memory (nodeCell base id 0)),
    decodeLots (memory (nodeCell base id 1)), memory (nodeCell base id 2)⟩
@@ -91,18 +84,14 @@ theorem decodeNode_other (base : MappingBase) (apart : Separated base) (memory :
       writeNode_other base apart _ _ _ _ _ 0 (by decide) (by decide) (.inr (by decide)),
       writeNode_other base apart _ _ _ _ _ 2 (by decide) (by decide) (.inr (by decide))]
 
-/-- Lots of bid `id` read from storage. -/
 def bidWeight (base : MappingBase) (memory : Memory) (id : Id) : Nat :=
   (readField bidLots (memory (bidCell base id bidLots.slot))).toNat
 
-/-- Height that `_refresh` stores for `id`: one more than the taller cached child height. -/
 def refreshHeight (base : MappingBase) (memory : Memory) (id : Id) : Nat :=
   let links := (decodeNode base memory id).links
   max (decodeNode base memory links.left).links.height.toNat
     (decodeNode base memory links.right).links.height.toNat + 1
 
-/-- Subtree lots that `_refresh` stores for `id`: both child caches plus the lots of the bid
-    itself. -/
 def refreshLots (base : MappingBase) (memory : Memory) (id : Id) : Nat :=
   let links := (decodeNode base memory id).links
   (decodeNode base memory links.left).lots.subtreeLots.toNat + bidWeight base memory id +

@@ -3,7 +3,6 @@ import Inv36Public
 /-! INV-36 for the public initializer and spot-price entry points on the generated Solidity model. -/
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Dispatch Inv32Observed
 namespace Inv36Source
-/-- Amounts returned by the public initializer from the empty state, if it returns two words. -/
 def initializerQuote (a p : Nat) : Option (Nat × Nat) := do
   let res ← TypeCheck.CheckedContract.call? 50000 model (.name "initialLiquidityAmounts") State.empty [.word a,.word p]
   let .returned _ [.word y,.word n] := res | none

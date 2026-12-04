@@ -2,7 +2,6 @@ import Inv39InitSyntax
 import Inv39Public
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv39.Init
-/-- A returned call records its writes from `s`; a reverted call imposes no condition. -/
 def returnedRecords (s : State) : CallResult → Prop | .returned post _ => Records s post | .reverted _ _ => True
 theorem collected (s : State) (f : FunctionDef) (res : Result) (h : Records s res.runtime.state) : returnedRecords s (f.callBodyResult s res) := by
   cases res <;> simp only [FunctionDef.callBodyResult]

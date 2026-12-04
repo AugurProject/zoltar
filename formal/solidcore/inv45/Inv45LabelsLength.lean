@@ -2,9 +2,7 @@ import Inv45Storage
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv45.Public
 
-/-- Storage slot of `outcomeLabels[question]`. -/
 def labelsSlot (question : Nat) := mappingStorageSlot 1 (Shared.norm question)
-/-- Expression for `outcomeLabels[questionId].length`. -/
 def lengthExpr : Source.Expr := .length (.storageRead .element "outcomeLabels" [.var "questionId"])
 
 theorem lengthStorage (c : Context) (r : Runtime) (question : Nat)

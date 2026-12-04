@@ -1,9 +1,7 @@
 import Inv39AuthWorld
 open SolidCore.Solidity.Source Inv32FloorStart
 namespace Inv39.Auth
-/-- Statements binding the authorization storage pointer: capture the helper's return and alias it as `authorizationStorage`. -/
 def binds : List Stmt := [.storageAlias result emptyRef,.captureReturn [result] (.internalCall [result] helper []),.storageAliasFrom target result]
-/-- Runtime after `binds`: both the helper result and `authorizationStorage` refer to the authorization storage root. -/
 def boundRoot (r : Runtime) := (r.declareLocal result ptr).declareLocal target ptr
 private theorem returnsCaptured (r : Runtime) : internalCallAssign (r.declareLocal result empty) [result] [ptr] =
     pure (Result.normal (r.declareLocal result ptr)) := by

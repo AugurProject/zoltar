@@ -27,7 +27,6 @@ theorem bodyShape : actualLiquidationLibraryBody =
 def entry (r : Runtime) (p u : Nat) (tail : Frame) : Runtime :=
   r.withFrame ([("price",.word p),("uncertainty",.word u)] ++ tail)
 
-/-- Simplify local reads and assignments when entering and leaving the liquidation check. -/
 macro "locals_simp" : tactic => `(tactic|
   simp [entry,Runtime.withFrame,Runtime.pushScope,Runtime.popScope,Runtime.declareLocal,
     Runtime.lookupLocal?,Runtime.assignLocal?,LocalEnv.lookup?,LocalEnv.assign?,

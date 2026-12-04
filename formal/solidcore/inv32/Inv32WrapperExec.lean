@@ -1,7 +1,6 @@
 import Inv32Wrapper
 open SolidCore.Solidity.Source Inv32Dispatch Inv32Division Inv32Wrapper Inv32Exit Inv32FloorStart Inv32FloorFastPath
 namespace Inv32WrapperExec
-/-- Reduce argument cleanup and return assignments in the generated wrapper frame. -/
 macro "write_entry" : tactic => `(tactic|
   simp [top,frame,input,output,work,result,method,targets,Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,
     Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.pushScope,Runtime.withFrame,LocalEnv.assign?,LocalEnv.lookup?,

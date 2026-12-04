@@ -1,17 +1,11 @@
 import Inv32Hoist
 open SolidCore.Solidity.Source Inv32Hoist Inv32FloorStart
 namespace Inv32OneArg
-/-- Compiler temporary holding the argument of an inlined one-argument call. -/
 abbrev argName := "_ic_arg_0"
-/-- Lowered call of a one-argument internal function whose result is copied to a destination local.
-    -/
 def code (dst ret key : String) (inputTy outputTy : Ty) (rhs : Expr) : Stmt :=
   .block [.varDecl inputTy argName (some rhs),.varDecl outputTy ret none,
     .captureReturn [ret] (.internalCall [ret] key [.var argName]),.assign (.var dst) (.var ret)]
-/-- Declare a local holding a word. -/
 def store (r : Runtime) (dst : String) (v : Nat) := r.declareLocal dst (.word v)
-/-- Runtime inside the lowered call block once the destination, argument and return temporaries are
-    declared. -/
 def temps (r : Runtime) (dst ret : String) (out i tmp : Nat) :=
   (((store r dst out).pushScope.declareLocal argName (.word i)).declareLocal ret (.word tmp))
 set_option maxRecDepth 10000

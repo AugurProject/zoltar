@@ -1,7 +1,6 @@
 import Inv32WideExecution
 open SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32FactorRun
 namespace Inv32WidePath
-/-- Two runtimes agree on everything except their locals. -/
 abbrev sameEffects := Inv32WideExecution.sameEffects
 theorem tailAt (table : FunctionTable) (linked : Inv32Internal.ProductLinked table) (n : Nat) (c : Context) (r : Runtime) (x y d : Nat)
     (hx : x<R) (hy : y<R) (hd : d<R) (wide : 0<x*y/R) (fits : x*y/R<d) :

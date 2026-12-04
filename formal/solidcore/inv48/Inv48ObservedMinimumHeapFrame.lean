@@ -6,9 +6,7 @@ open Inv48.MinimumSuccessWords Inv48.CollateralReturnedMinimum
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- The heap of a runtime: its memory together with the next free memory pointer. -/
 def heap (r : Runtime) := (r.memory,r.nextMemory)
-/-- Runtime after allocating the clone runtime code bytes in memory. -/
 def cache (r : Runtime) (code : List Nat) := (r.allocMemory (.bytes code)).1
 
 theorem cacheHeap (r t : Runtime) (code : List Nat) (h : heap r = heap t) :

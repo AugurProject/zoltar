@@ -10,13 +10,9 @@ is an output of source decomposition, never a caller-supplied premise. -/
 structure Cut {root : SolI Result} {trace : Interaction.Transcript} {out : Result}
     (q : Site root Inv48.Source.model.core.table Inv48.RequestQuote.quoteCaptureP.value trace out)
     (n p a b : Nat) where
-  /-- Runtime entering the quote block, before its prefix runs. -/
   start : Runtime
-  /-- Continuation after the remaining request statements. -/
   next : Result → SolI Result
-  /-- Transcript before the quote capture site. -/
   before : Interaction.Transcript
-  /-- Transcript from the quote capture site to the end of execution. -/
   after : Interaction.Transcript
   fuel : q.fuel = n+2
   runtime : q.runtime = prepared start p a b

@@ -35,7 +35,6 @@ def preparation : List Stmt := [.requireStmt (.binary .eq .caller .self) (some "
   .varDecl .address "_sol_hoist_0" none,.block lookupBlock,
   .varDecl .address "rep" (some (.var "_sol_hoist_0"))]
 
-/-- Resolve local reads and writes across escrow preparation and its caller lookup. -/
 macro "prepare_locals" : tactic => `(tactic|
   simp [lookupCaller,lookupAssigned,lookupHoisted,prepared,Runtime.pushScope,
     Runtime.popScope,Runtime.declareLocal,Runtime.lookupLocal?,Runtime.assignLocal?,

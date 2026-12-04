@@ -28,7 +28,6 @@ theorem zero (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (name : S
     Stmt.eval (n+1) t c r (.varDecl .uint256 name none) = pure (.normal (r.declareLocal name (.word 0))) := by
   rw [Stmt.eval]; dsimp only; rw [Ty.defaultValue]
 set_option maxRecDepth 12000
-/-- Simplify assignment of the high and low product words to the initial division frame. -/
 macro "store_temps" : tactic => `(tactic|
   simp [state,hi,lo,av,bv',Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,Runtime.assignLocal?, Runtime.lookupLocal?,
     Runtime.withFrame,Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,

@@ -1,10 +1,7 @@
 import Inv32InverseBody
 open SolidCore.Solidity.Source Inv32Division Inv32Normal Inv32InverseSteps Inv32InverseBody Inv32FloorFastPath
 namespace Inv32InverseCall
-/-- Fee charged by `quoteExactOutput`: the gross input minus the net input it requires. -/
 def netFee (x y a q : Nat) := q-Inv32.requiredNet x y a
-/-- Final runtime of a successful `quoteExactOutput` body, holding the quote and the fee in its
-    return slots. -/
 def endState (r : Runtime) (x y a f : Nat) := (Inv32.quoteExactOutput x y a f).map fun q =>
   r.withFrame (frm x y a f q (netFee x y a q))
 theorem single (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (s : Stmt) (out : Option Runtime)

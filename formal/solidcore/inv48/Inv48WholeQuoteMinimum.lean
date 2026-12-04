@@ -5,10 +5,8 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 open QuoteMemory
 
-/-- Condition that `requestedInitialAttoWeth` is at least the local `name`. -/
 def minimumCondition (name : String) : Expr := .binary .ge
   (clean (.var "requestedInitialAttoWeth")) (clean (.var name))
-/-- `require` that the requested collateral meets the minimum in `name`, reverting with "Report funding below minimum". -/
 def minimumGuard (name : String) : Stmt := .requireStmt (minimumCondition name)
   (some "Report funding below minimum")
 

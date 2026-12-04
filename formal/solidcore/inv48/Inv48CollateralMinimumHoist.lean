@@ -4,10 +4,8 @@ namespace Inv48.CollateralMinimum
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Runtime inside a hoist block after `target` is bound to `v` in a new scope. -/
 def hoistInside (r : Runtime) (target : String) (v : Nat) :=
   r.pushScope.declareLocal target (.word v)
-/-- Runtime after a hoist block binds `tmp` to `v`. -/
 def hoistAfter (r : Runtime) (v : Nat) := Inv32OneArg.store r tmp v
 
 theorem hoistRun (n : Nat) (c : Context) (r s next : Runtime) (rows : ScriptedResponder)

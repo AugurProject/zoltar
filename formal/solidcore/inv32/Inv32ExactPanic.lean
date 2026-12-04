@@ -5,10 +5,8 @@ namespace Inv32Bodies.Panic
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
 
-/-- Function-table key of the internal function `Panic.panic`. -/
 def key := "__internal___library_Panic_panic(uint256)#[SolidCore.Solidity.Ty.uint 256]"
 
-/-- Pattern for the lowered body of `Panic.panic`, checked against the function table. -/
 def shape : Pattern Stmt :=
 
   Stmt_block
@@ -21,7 +19,6 @@ def shape : Pattern Stmt :=
      Stmt_block
        (seq [Stmt_revert (lit "#yul.panic") (seq [Expr_var (lit "code")])])])
 
-/-- Lowered body of `Panic.panic`. -/
 def body := shape.value
 
 theorem checkedBody :

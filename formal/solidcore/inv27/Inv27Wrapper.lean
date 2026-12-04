@@ -45,7 +45,6 @@ theorem hoistExec (n : Nat) (c : Context) (r : Runtime) (cons : Bool) (p e : Nat
 end Inv27.Harness
 
 namespace Inv27.Harness
-/-- An execution returns the expected value from `start` or reverts with the expected reason. -/
 def Satisfies (execution : SolI Result) (start : Runtime) : Answer → Prop
   | .value v => execution = pure (.returned start [.word v])
   | .error msg => ∃ next, execution = pure (.reverted next (.error msg))

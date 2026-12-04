@@ -3,7 +3,6 @@ open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv12
 /-- Concatenated 32-byte big-endian ABI encodings of the words `xs`. -/
 def abiWords (xs : List Nat) := xs.flatMap (wordToBytesBE wordBytes)
-/-- One `uint256` ABI type per word in `xs`. -/
 def wordTypes (xs : List Nat) := xs.map (fun _ => Ty.uint256)
 
 theorem encodeWords (xs : List Nat) : abiEncodeValues? (wordTypes xs) (xs.map Value.word)=some (abiWords xs) := by
@@ -22,7 +21,6 @@ theorem encodeWords (xs : List Nat) : abiEncodeValues? (wordTypes xs) (xs.map Va
       simp [abiEncodeValuesAux?,Ty.isDynamicAbi,abiEncodeStaticValue?,abiStaticBytes?,ih,abiWords]
   simp [abiEncodeValues?,heads,payload,Bind.bind,Option.bind]
 
-/-- Calldata bytes: the 4-byte `selector` followed by the ABI-encoded words `xs`. -/
 def wireBytes (selector : Nat) (xs : List Nat) := wordToBytesBE selectorBytes selector++abiWords xs
 
 theorem wireClean (s : Nat) (xs : List Nat) : (wireBytes s xs).map normByte=wireBytes s xs := by
@@ -34,7 +32,6 @@ theorem wireClean (s : Nat) (xs : List Nat) : (wireBytes s xs).map normByte=wire
     change (_++abiWords xs).map normByte=_
     rw [List.map_append,bytesClean,ih];rfl
 
-/-- Source expression that ABI-encodes `exprs` as `uint256` arguments behind `selector`. -/
 def encodeWordsExpr (selector : Nat) (exprs : List Source.Expr) :=
   Source.Expr.encode .withSelector (some (.word selector)) [] (exprs.map (fun _ => .uint256)) exprs
 

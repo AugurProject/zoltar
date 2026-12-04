@@ -44,7 +44,6 @@ theorem booleans (op : BinaryOp) (x y : Expr) (left : Frame.ReadOnly x) (right :
       · apply Frame.bind (right n c r); rintro ⟨v,post⟩ eq; apply Frame.liftExcept; intro _; exact Frame.pureValue _ eq
   exact Frame.numeric _ _ _ andOp orOp left right
 mutual
-/-- Whether an expression is built only from reads, constants and side-effect-free operators. -/
 def pureExpr : Expr → Bool
   | .var _ | .word _ | .byteArray _ | .self | .caller | .env _ | .immutable _ | .storageRead _ _ []=>true
   | .unary _ e | .castOp _ _ e | .keccak256 e=>pureExpr e
@@ -52,7 +51,6 @@ def pureExpr : Expr → Bool
   | .ternary t x y=>pureExpr t && pureExpr x && pureExpr y
   | .encode _ none _ _ es=>pureList es
   | _=>false
-/-- Whether every expression in a list satisfies `pureExpr`. -/
 def pureList : List Expr → Bool | []=>true | e::es=>pureExpr e && pureList es
 end
 mutual

@@ -5,7 +5,6 @@ import Inv39ReturnStorage
 open SolidCore.Solidity.Source
 namespace Inv39.ReadEvidence
 open Frame
-/-- Resolving `e` as a place leaves the runtime unchanged on success. -/
 abbrev Resolves (e : Expr) := ∀ n c r, Ensures (Expr.resolveLValueFuel n c r e) (fun q => q.2=r)
 theorem resolveVar (k : String) : Resolves (.var k) := by
   intro n c r; cases n with

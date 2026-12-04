@@ -25,10 +25,7 @@ theorem zeros (c : Context) (r : Runtime) (a b : String) (x y : Nat) (hx : x<R) 
     rw [rhs]
     by_cases j : y=0 <;> simp [h,j] <;> rfl
 
-/-- Lowered 10^9 unit-scale literal, which the compiler emits as a constant conditional. -/
 def scale := choice (literal 1) (literal (1000000000)) (literal (1000000000))
-
-/-- Cleaned product of local `name` and the 10^9 unit scale. -/
 def product (name : String) := Inv32NewtonBody.twice (Inv32Product.mulF (w name) scale)
 
 theorem mulWord (ch : Bool) (x y : Nat) (hx : x<R) (hy : y<R) (fits : x*y<R) :

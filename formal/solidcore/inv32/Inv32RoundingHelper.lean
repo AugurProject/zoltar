@@ -4,13 +4,11 @@ open SolidCore.Solidity.Source Inv32Scalar
 namespace Inv32RoundingHelper
 private def eqF := binary .eq (by intro h; cases h) (by intro h; cases h)
 private def modF := binary .mod (by intro h; cases h) (by intro h; cases h)
-/-- The lowered `unsignedRoundsUp` result: whether the rounding mode, as a `uint8`, is odd. -/
 def calculation : Formula :=
   eqF (cast .cleanup 8 (cast .cleanup 8
     (modF (cast .uint 8 (localWord "rounding")) (cast .uint 8 (literal 2)))))
     (cast .uint 8 (literal 1))
 
-/-- Local environment in which only `rounding` is bound, to one of the four rounding modes. -/
 def env (i : Fin 4) (name : String) : Option Nat := if name = "rounding" then some i.val else none
 
 private theorem operation : ∀ (b : Bool) (i : Fin 4),

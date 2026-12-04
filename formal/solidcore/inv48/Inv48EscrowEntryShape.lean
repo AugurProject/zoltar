@@ -9,12 +9,9 @@ private theorem chooseChecked {α : Type} (o : Option α) (test : α → Bool)
   cases o with
   | none => contradiction
   | some x => exact ⟨x,rfl,h⟩
-/-- The checked `createReportEscrow` definition and internal `reputationToken()` function. -/
 noncomputable def pair : FunctionDef × InternalFunction :=
   Classical.choose (chooseChecked selections testPair checkedPair)
-/-- The checked `createReportEscrow` definition. -/
 noncomputable def fn : FunctionDef := pair.1
-/-- The checked internal `reputationToken()` function. -/
 noncomputable def lookupFn : InternalFunction := pair.2
 theorem pairFound : selections = some pair :=
   (Classical.choose_spec (chooseChecked selections testPair checkedPair)).1
@@ -55,7 +52,6 @@ theorem allFacts : fn.params = params ∧ fn.returns = returns ∧ fn.payable = 
     h.2.2.2.2.2.2.2.1,lookupReturnsPattern.sound _ h.2.2.2.2.2.2.2.2⟩
 theorem metadata : fn.params = params ∧ fn.returns = returns ∧ fn.payable = false :=
   ⟨allFacts.1,allFacts.2.1,allFacts.2.2.1⟩
-/-- Top-level statements of the `createReportEscrow` body. -/
 noncomputable def outer : List Stmt := outerOf fn
 
 theorem actualPrologue : outer.take 9 = prologue := allFacts.2.2.2.1

@@ -4,11 +4,8 @@ namespace LiquidationLibrary
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Runtime after binding the first `liquidationPrice` argument local to price `p`. -/
 def arg0 (r : Runtime) (p : Nat) := r.declareLocal "_ic_arg_0" (.word p)
-/-- Runtime after also binding the second argument local to uncertainty `u`. -/
 def arg1 (r : Runtime) (p u : Nat) := (arg0 r p).declareLocal "_ic_arg_1" (.word u)
-/-- Runtime with both argument locals bound and the `liquidationPrice` result local zeroed, ready for the call. -/
 def argsReady (r : Runtime) (p u : Nat) :=
   (arg1 r p u).declareLocal GuardRecovery.libraryRet (.word 0)
 

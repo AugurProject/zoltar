@@ -1,7 +1,6 @@
 import Inv39Terms
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39
-/-- Expression `msg.sender == zoltar`. -/
 def authorityCheck : Source.Expr := .binary .eq .caller (.immutable "zoltar")
 /-- Statement requiring the caller to be the immutable Zoltar address. -/
 def authorityGuard : Source.Stmt := .requireStmt authorityCheck (some "ReputationToken caller must be the Zoltar contract")

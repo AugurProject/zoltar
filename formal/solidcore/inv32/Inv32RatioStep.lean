@@ -2,26 +2,17 @@ import Inv32RatioTest
 import Inv32Loop
 open SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32Scalar Inv32Product Inv32QuoteExpr Inv32RatioTest
 namespace Inv32RatioStep
-/-- Compiler temporary holding the comparison result read by the branch. -/
 abbrev view := "#view3812"
-/-- `midpoint - 1`, checked for underflow. -/
 def minusOne := nonnegativeSub (w "midpoint") (literal 1)
-/-- Raise the lower bound to the midpoint. -/
 def lowSet := Stmt.assign (.var "low") (w "midpoint").core
-/-- Lower the upper bound below the midpoint. -/
 def highSet := Stmt.assign (.var "high") minusOne.core
 /-- Move the lower bound up when the midpoint is feasible, and the upper bound down otherwise. -/
 def update := Stmt.ifElse (.var view) lowSet highSet
-/-- Evaluate the feasibility of the midpoint and update the bounds. -/
 def block' := Stmt.block [.varDecl .bool flag none,code,.varDecl .bool view (some (.var flag)),update]
-/-- One binary-search iteration: declare the midpoint, then update a bound. -/
 def iteration := Stmt.block [.varDecl .uint256 "midpoint" (some Inv32Midpoint.expr.core),block']
-/-- Loop condition `low < high`. -/
 def cond := smaller "low" "high"
-/-- Statements of the innermost block of `_ratioOfSum`. -/
 def ss := match Inv32Bodies.Ratio.body with | .block [_,_,_,_,.block xs] => xs | _ => []
 theorem loopLocation : ss[3]? = some (.whileLoop cond.core iteration) := by rfl
-/-- Runtime after the comparison result is stored and copied to its branch temporary. -/
 def withView (r : Runtime) (s p o l h m : Nat) (ok : Bool) := (withFlag r s p o l h m (boolWord ok)).declareLocal view (.word (boolWord ok))
 theorem updateExec (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (s p o l h m : Nat)
     (ok : Bool) (hm : m<R) (pos : 0<m) :

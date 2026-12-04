@@ -7,7 +7,6 @@ set_option maxHeartbeats 20000000
 theorem evalQuiet (c : Context) (r : Runtime) (e : Source.Expr) (h : exprSafe e = true) :
     Quiet (Expr.eval c r e) := exprQuiet _ _ _ _ h
 
-/-- Compose event-free expression evaluations through binds and the expression safety check. -/
 macro "quiet_expr" : tactic => `(tactic|
   repeat' first
     | (apply quietBind; · exact exprQuiet _ _ _ _ (by first | assumption | (simp only [exprSafe,Bool.and_eq_true] <;> tauto) | tauto))

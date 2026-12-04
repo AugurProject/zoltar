@@ -4,8 +4,6 @@ namespace Inv48.SymbolicClone
 set_option maxRecDepth 65536
 set_option maxHeartbeats 40000000
 
-/-- Runtime inside the clone-code read loop: the code copied to fresh memory, with the
-loop cursor, accumulated word, memory reference and offset locals pushed over `base`. -/
 def refState (base : Runtime) (code : List Nat) (i acc : Nat) : Runtime :=
   { (base.allocMemory (.bytes code)).1 with
     locals := [("#extword", .word acc), ("#extindex", .word i),

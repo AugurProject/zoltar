@@ -8,20 +8,13 @@ open Inv48.MinimumOperandTransport
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- REP segment of a body path: declaration of `h1`, then the REP simple block. -/
 structure RepCut (path : Path n c r trace out) where
-  /-- Runtime after `h1` is declared. -/
   declared : Runtime
-  /-- Interactions emitted by the declaration. -/
   declareTrace : Interaction.Transcript
-  /-- Interactions emitted by the REP simple block. -/
   simpleTrace : Interaction.Transcript
-  /-- The REP segment is declaration then simple block. -/
   split : path.repTrace = declareTrace ++ simpleTrace
-  /-- Execution of the declaration of `h1`. -/
   declareRun : Interaction.Executes (Stmt.evalList (n+3) Inv48.Source.model.core.table c path.collateral
     [.varDecl .uint256 h1 none]) declareTrace (.ok (.normal declared))
-  /-- Execution of the REP simple block. -/
   cut : Simple n c declared path.rep h1 ret2 key2 simpleTrace
 
 theorem repCut (path : Path n c r trace out) : Nonempty (RepCut path) := by
@@ -30,8 +23,6 @@ theorem repCut (path : Path n c r trace out) : Nonempty (RepCut path) := by
   obtain ⟨cut⟩ := simple (singleton _ _ _ _ _ _ _ run)
   exact ⟨⟨declared,dt,st,sp,decl,cut⟩⟩
 
-/-- Cut of the public body at the REP helper call: prologue, guard and collateral prefix,
-the `h1` declaration, then the call inside the REP simple block. -/
 def publicCut (path : Path n c r trace out) (s : RepCut path) :
     Cut (n+5) Inv48.Source.model.core.table c r Inv48.Public.body :=
   blockCut (n+4) _ c r path.outside prologue (.block inner) [] path.prologueTrace path.prologueRun

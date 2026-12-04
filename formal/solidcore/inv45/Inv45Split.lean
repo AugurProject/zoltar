@@ -2,23 +2,16 @@ import Inv45ShiftValue
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Public
 set_option maxHeartbeats 4000000
-/-- Function-table key of the lowered `splitUint256IntoTwoWithInvalid`. -/
 abbrev splitKey := "__internal_splitUint256IntoTwoWithInvalid(uint256)#[SolidCore.Solidity.Ty.uint 256]"
-/-- Lookup of `splitUint256IntoTwoWithInvalid` in the checked model's function table. -/
 def splitFn? := model.core.table.lookup? splitKey
 theorem splitPresent : splitFn?.isSome := by native_decide
-/-- The lowered `splitUint256IntoTwoWithInvalid` function, present by `splitPresent`. -/
 def splitFn := splitFn?.get splitPresent
-/-- Pattern for right shift. -/
 def shr := Expr_binary (⟨.shr,(fun | .shr=>true | _=>false),by intro v h;cases v <;> simp_all⟩)
-/-- Pattern for the `uint120` conversion of `e`. -/
 def cast120 (e : Pattern Source.Expr) := Expr_castOp CastKind_uintCast (lit 120) e
-/-- Pattern for the invalid-answer test `value >> 255 == 0`. -/
 def flag := Expr_binary BinaryOp_eq (clean (shr (varP "value") (num 255))) (num 0)
 /-- Pattern for the low 120 bits of `value >> 120` when `shift`, otherwise of `value`, as a `uint120`. -/
 def lowBits (shift : Bool) := cast120 (clean (twice (band
   (clean (if shift then shr (varP "value") (num 120) else varP "value")) (twice (num (2^120-1))))))
-/-- Pattern for the lowered body of `splitUint256IntoTwoWithInvalid`. -/
 def splitBody := block [param "value",Stmt_skip,Stmt_skip,Stmt_skip,block [
   Inv03.Bodies.assign "invalid" flag,Inv03.Bodies.assign "firstPart" (lowBits true),Inv03.Bodies.assign "secondPart" (lowBits false)]]
 theorem splitSource : splitFn.body=splitBody.value := splitBody.sound _ (by native_decide)
@@ -99,7 +92,6 @@ theorem assignBinary (fuel : Nat) (t : FunctionTable) (c : Context) (r next : Ru
     | .error err => pure (Result.reverted r err)) = _
   rw [stored]
 
-/-- Callee frame of `splitUint256IntoTwoWithInvalid` with input `a`, `invalid` zero and parts `f` and `s`. -/
 def splitEntry (r : Runtime) (a f s : Nat) := r.withFrame [("value",.word a),("invalid",.word 0),("firstPart",.word f),("secondPart",.word s)]
 theorem splitExecution (fuel : Nat) (c : Context) (r : Runtime) (n k : Nat) (N : n<Answer.radix) (valid : k≤n) :
     Stmt.eval (fuel+4) model.core.table c (splitEntry r (Answer.encode n k) 0 0) splitFn.body=

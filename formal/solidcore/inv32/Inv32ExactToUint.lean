@@ -5,10 +5,8 @@ namespace Inv32Bodies.ToUint
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
 
-/-- Function-table key of the internal function `SafeCast.toUint`. -/
 def key := "__internal___library_SafeCast_toUint(bool)#[SolidCore.Solidity.Ty.bool]"
 
-/-- Pattern for the lowered body of `SafeCast.toUint`, checked against the function table. -/
 def shape : Pattern Stmt :=
 
   Stmt_block
@@ -38,7 +36,6 @@ def shape : Pattern Stmt :=
                  (LValue_var (lit "u"))
                  (Expr_word (lit 0)))]))])])
 
-/-- Lowered body of `SafeCast.toUint`. -/
 def body := shape.value
 
 theorem checkedBody :

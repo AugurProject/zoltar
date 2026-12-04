@@ -1,7 +1,6 @@
 import Inv45ByteRead
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Bytes
-/-- Runtime `r` with memory cell `id` replaced by the bytes `s`. -/
 def overwrite (r : Runtime) (id : Nat) (s : List Nat) := {r with memory:=r.memory.insertLoop id (.bytes s)}
 theorem load (r : Runtime) (id : Nat) (s : List Nat) : (overwrite r id s).loadMemory? id=some (.bytes s) := by
   change (r.memory.insert id (.bytes s))[id]?=_;simp
@@ -57,7 +56,6 @@ theorem assignValue (fixed : Bool) (n : Nat) (t : FunctionTable) (c : Context) (
   have caught {α : Type} (x : α) : (pure x : SolI α).caught=pure (.ok x) := rfl
   simp only [caught,Inv08.Authority.bindPure,resolved]
   simp [ResolvedLValue.asStoragePath?,write]
-/-- `assignValue` specialized to `bytes1` right-hand sides. -/
 theorem assign (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (name : String) (index rhs : Source.Expr) (id i byte : Nat) (bs next : List Nat)
     (loc : r.lookupLocal? name=some (.memoryRef id)) (I : i<R) (idx : Inv40.Reads c r index i)
     (Rhs : Expr.evalMemoryRefPreserving c r rhs=pure (encodedByte true byte,r))

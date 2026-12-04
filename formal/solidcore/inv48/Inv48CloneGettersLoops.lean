@@ -6,9 +6,6 @@ open Inv48.SymbolicClone
 set_option maxRecDepth 65536
 set_option maxHeartbeats 40000000
 
-/-- Decoder state inside the library body: `base` with the clone code allocated as memory
-`bytes` at `base.nextMemory`, an inner scope binding `#extword := acc`, `#extindex := i` and
-`#extcode` to that allocation, and a middle scope binding `offset := 45`. -/
 def refState (base : Runtime) (code : List Nat) (i acc : Nat) : Runtime :=
   { (base.allocMemory (.bytes code)).1 with
     locals := [("#extword", .word acc), ("#extindex", .word i),

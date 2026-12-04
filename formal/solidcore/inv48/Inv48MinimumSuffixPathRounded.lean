@@ -5,9 +5,7 @@ open Inv48.Positive Inv48.RequestDispatch Inv48.WrapperTraversal
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Internal call of the ceiling division helper on the four rounding arguments. -/
 def roundCall : Stmt := .internalCall [roundRet] Inv32Bodies.Ceil.key [.var a0,.var a1,.var a2,.var a3]
-/-- Statements after rounding: the `h3` declaration, maximum and return. -/
 def afterRound : List Stmt := [.varDecl .uint256 h3 none,maxCode,.returnValues [(castWord h3).core]]
 
 private theorem captureCall (n : Nat) (c : Context) (r final : Runtime)
@@ -32,45 +30,27 @@ private theorem captureCall (n : Nat) (c : Context) (r final : Runtime)
 /-- The actual rounded invocation, cut from Path.suffixRun, with its original
 caller scope, argument-evaluation tree and the remaining generated statements. -/
 structure Rounded (path : Path n c r trace out) where
-  /-- Runtime after `h2` is declared. -/
   declared : Runtime
-  /-- Runtime after the rounding arguments are evaluated. -/
   caller : Runtime
-  /-- Runtime after the rounding call returns. -/
   callFinal : Runtime
-  /-- Runtime after the rounded value is copied to `h2`. -/
   copied : Runtime
-  /-- Runtime after the argument scope is popped. -/
   final : Runtime
-  /-- Result of the suffix. -/
   value : Result
-  /-- Interactions emitted by the `h2` declaration. -/
   declareTrace : Interaction.Transcript
-  /-- Interactions emitted by the argument statements. -/
   argsTrace : Interaction.Transcript
-  /-- Interactions emitted by the rounding call. -/
   callTrace : Interaction.Transcript
-  /-- Interactions emitted by the copy. -/
   copyTrace : Interaction.Transcript
-  /-- Interactions emitted after rounding. -/
   remainingTrace : Interaction.Transcript
-  /-- The suffix trace is the ordered concatenation of the segments. -/
   split : path.suffixTrace = declareTrace ++ ((argsTrace ++ (callTrace ++ copyTrace)) ++ remainingTrace)
-  /-- Execution of the `h2` declaration. -/
   declareRun : Interaction.Executes (Stmt.evalList (n+3) Inv48.Source.model.core.table c path.rep
     [.varDecl .uint256 h2 none]) declareTrace (.ok (.normal declared))
-  /-- Execution of the argument statements. -/
   argsRun : Interaction.Executes (Stmt.evalList (n+2) Inv48.Source.model.core.table c declared.pushScope
     (roundArgs.map Inv32Actions.Action.core)) argsTrace (.ok (.normal caller))
-  /-- Execution of the rounding call. -/
   callRun : Interaction.Executes (Stmt.eval (n+1) Inv48.Source.model.core.table c caller roundCall)
     callTrace (.ok (.normal callFinal))
-  /-- Execution of the copy to `h2`. -/
   copyRun : Interaction.Executes (Stmt.evalList (n+2) Inv48.Source.model.core.table c callFinal
     [.assign (.var h2) (.var roundRet)]) copyTrace (.ok (.normal copied))
-  /-- The argument scope is popped after the copy. -/
   scope : final = copied.popScope
-  /-- Execution of the statements after rounding. -/
   remainingRun : Interaction.Executes (Stmt.evalList (n+3) Inv48.Source.model.core.table c final afterRound)
     remainingTrace (.ok path.value)
 

@@ -25,10 +25,8 @@ theorem capture (n : Nat) (t : FunctionTable) (c : Context) (r next : Runtime) (
 
 open Inv32Bodies.Mul512
 
-/-- `uint256` value bindings with the given names. -/
 def wordBindings (names : List String) : List BindingDecl :=
   names.map (fun n => ⟨n,.uint256,false⟩)
-/-- The names of a list of `uint256` value bindings, or `none` when another binding occurs. -/
 def decode : List BindingDecl → Option (List String)
   | [] => some []
   | ⟨n,.uint256,false⟩ :: rest => (decode rest).map (n :: ·)
@@ -45,8 +43,6 @@ theorem wordBindingsOf (ds : List BindingDecl) (ns : List String)
       subst ns
       rw [ih _ rest]; rfl
 
-/-- The function table holds `mul512` with parameters `a` and `b`, returns `high` and `low`, and the
-    expected body. -/
 def ProductLinked (table : FunctionTable) : Prop :=
   ∃ fn, table.lookup? key = some fn ∧
     fn.params = wordBindings ["a","b"] ∧ fn.returns = wordBindings ["high","low"] ∧ fn.body = body

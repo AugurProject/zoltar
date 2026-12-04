@@ -17,7 +17,6 @@ def root (r : Runtime) (s p o : Nat) := (r.withFrame (frame s p o)).pushScope.pu
 def range (r : Runtime) (s p o l h : Nat) := ((root r s p o).declareLocal "low" (.word l)).declareLocal "high" (.word h)
 def withMid (r : Runtime) (s p o l h m : Nat) := (range r s p o l h).pushScope.declareLocal "midpoint" (.word m)
 def withFlag (r : Runtime) (s p o l h m b : Nat) := (withMid r s p o l h m).pushScope.declareLocal flag (.word b)
-/-- Simplify writes of the midpoint and the product-comparison result for the ratio search. -/
 macro "write_comparison" : tactic => `(tactic|
   simp [withFlag,withMid,range,root,frame,flag,ret,a0,a1,a2,a3,a4,
     Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.declareLocal,Runtime.pushScope,Runtime.withFrame,LocalEnv.declare,

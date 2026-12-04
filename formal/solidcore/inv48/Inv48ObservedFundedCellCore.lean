@@ -6,7 +6,6 @@ open Inv48.WholeQuote Inv48.QuoteMemory Inv48.ObservedMinimumHeap
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Runtime after quote record `id` is written as `(a, 0, 0, 0, 0)`, `h0` is bound to the REP amount for collateral `a` at price `p`, and the record is rewritten with that REP amount. -/
 def funded (actual : Runtime) (id a p : Nat) : Runtime :=
   put (Inv32OneArg.store (put actual id a 0 0 0 0)
     Inv32CeilFlags.h0 (Inv48.QuoteExec.repAmount a p))

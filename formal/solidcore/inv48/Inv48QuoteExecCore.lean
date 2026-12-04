@@ -6,19 +6,12 @@ namespace Inv48.QuoteExec
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Name of the first rounded-call argument temporary. -/
 abbrev a0 := "_ic_arg_0"
-/-- Name of the second rounded-call argument temporary. -/
 abbrev a1 := "_ic_arg_1"
-/-- Name of the third rounded-call argument temporary. -/
 abbrev a2 := "_ic_arg_2"
-/-- Name of the rounding-mode argument temporary. -/
 abbrev a3 := "_ic_arg_3"
-/-- Return temporary the compiler assigns for the `mulDiv` overload. -/
 abbrev tmp := "_ret___library_Math_mulDiv_overload_1_0"
-/-- REP funded for a quote: `collateral * price / 1e18`, rounded up. -/
 def repAmount (collateral price : Nat) := Inv03.ceilQuot (collateral*price) (10^18)
-/-- Generated internal call to the rounded `mulDiv` helper on the four temporaries. -/
 def call : Stmt := .internalCall [tmp] Inv32Bodies.Ceil.key
   [.var a0,.var a1,.var a2,.var a3]
 

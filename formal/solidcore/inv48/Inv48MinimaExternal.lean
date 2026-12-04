@@ -31,7 +31,6 @@ def readWord (data : Source.Expr) : Source.Stmt := .tryExternalCall .staticcall 
   (.word 0) none false false [⟨"__ext0",.uint256,false⟩] [.uint 256]
   (.assign (.var Inv03.Bodies.tmp) (.castOp .uintCleanup 256 (.var "__ext0"))) []
 
-/-- Runtime after a static-call reply: adopt the reply's post-world and record the decoded call. -/
 def wordReply (c : Context) (r : Runtime) (root : Nat) (bytes : List Source.Byte) (out : EvmCompiler.Simulation.CallResponse) :=
   Inv12.replied c r out.postWorld (.lowLevelCall (decodeCallResponse out .staticcall root bytes 0 none))
 

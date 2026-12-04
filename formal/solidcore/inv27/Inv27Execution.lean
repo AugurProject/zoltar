@@ -1,37 +1,22 @@
 import Inv27Expressions
 open SolidCore.Solidity.Source Inv32Division Inv32FloorFastPath Inv32FloorStart Inv32Actions Inv32QuoteExpr Inv03.Bodies
 namespace Inv27
-/-- Initial helper frame binding price, uncertainty and the zero return slot. -/
 def frame (p e : Nat) : Frame := [("price",.word p),("uncertainty",.word e),("_ret0",.word 0)]
-/-- Function table of the checked oracle math harness model. -/
 abbrev table := Inv03.model.core.table
-/-- Lowered floor division computing the liquidation price. -/
 def lowerCall := Inv32FloorHoist.code tmp (w "price").core prec.core (Inv32Midpoint.plus prec (w "uncertainty")).core
-/-- Lowered floor division computing the largest admissible price. -/
 def maximumCall := Inv32FloorHoist.code tmp (Inv32Product.clean (Inv32Scalar.literal M)).core
   (nonnegativeSub prec (w "uncertainty")).core prec.core
-/-- Lowered rounded-up multiply-divide computing the conservative price. -/
 def upperCall := Inv03.Hoist.code Inv32Bodies.Ceil.key Inv32CeilHoist.dest
   (w "price").core prec.core (nonnegativeSub prec (w "uncertainty")).core (enumWord 1).value
-/-- Statement returning the hoisted result word. -/
 def output := Stmt.returnValues [(castCopy tmp).core]
-/-- Declaration of the uninitialized hoisted result word. -/
 def init := Stmt.varDecl .uint256 tmp none
-/-- Declaration of `maximumPrice` from the hoisted result word. -/
 def setMax := Stmt.varDecl .uint256 "maximumPrice" (some (castCopy tmp).core)
-/-- Lowered statements of the selected helper after its parameters are cleaned. -/
 def code (cons : Bool) := [guard.value,init] ++ (if cons then [maximumCall,setMax,priceGuard.value,init,upperCall]
   else [lowerCall]) ++ [output]
 theorem shape (cons : Bool) : (body cons).value = .block [cleanParam "price",cleanParam "uncertainty",.skip,.block (code cons)] := by
   cases cons <;> rfl
 
-/-- Observable outcome of an oracle price helper. -/
-inductive Answer
-  /-- Returned price. -/
-  | value (amount : Nat)
-  /-- Revert with the given reason. -/
-  | error (reason : String)
-/-- Interpreter result for an answer observed at runtime `r`. -/
+inductive Answer | value (amount : Nat) | error (reason : String)
 def Answer.atState (answer : Answer) (r : Runtime) : Result := match answer with
   | .value amount => .returned r [.word amount]
   | .error reason => .reverted r (.error reason)

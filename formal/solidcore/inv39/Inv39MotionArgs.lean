@@ -4,11 +4,8 @@ namespace Inv39.Motion
 private abbrev arg0 := "_ic_arg_0"
 private abbrev arg1 := "_ic_arg_1"
 private abbrev arg2 := "_ic_arg_2"
-/-- Runtime after declaring the first call argument `a` in a new scope. -/
 def stageA (r : Runtime) (a : Nat) := r.pushScope.declareLocal arg0 (.word a)
-/-- Runtime after also declaring the second call argument `b`. -/
 def stageB (r : Runtime) (a b : Nat) := (stageA r a).declareLocal arg1 (.word b)
-/-- Runtime after also declaring the third call argument `v`. -/
 def stageC (r : Runtime) (a b v : Nat) := (stageB r a b).declareLocal arg2 (.word v)
 theorem invokeUpdate (n : Nat) (c : Context) (r : Runtime) (k : Kind) (src dst val : Nat)
     (x : (sender k).value.eval c r.pushScope = pure (.word src,r.pushScope))

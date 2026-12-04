@@ -4,13 +4,9 @@ import Inv32Midpoint
 open SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32Scalar Inv32QuoteExpr
 namespace Inv48.MinimaCeil
 
-/-- Word predecessor of `x`, wrapping `0` to `R - 1`. -/
 def predWord (x : Nat) := if x=0 then R-1 else x-1
-/-- Formula `a - 1` from the `Math.ceilDiv` body, cleaned to a word. -/
 def sub := nonnegativeSub (w "a") (literal 1)
-/-- Formula `(a - 1) / b` from the `Math.ceilDiv` body. -/
 def div := Inv32Midpoint.quotient sub (w "b")
-/-- Formula `(a - 1) / b + 1` from the `Math.ceilDiv` body. -/
 def add := Inv32Midpoint.plus div (literal 1)
 
 theorem predFits (x : Nat) (h : x<R) : predWord x<R := by

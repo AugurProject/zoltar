@@ -8,9 +8,7 @@ open Inv48.QuoteMemory Inv48.WholeQuote
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
 
-/-- Runtime at the start of the quote helper interior. -/
 def start (physical : Runtime) (p a bounty : Nat) := prepared physical p a bounty
-/-- Runtime after the collateral write and REP funding slice. -/
 def funded (physical : Runtime) (p a bounty : Nat) :=
   Inv48.WholeQuote.funded (start physical p a bounty) physical.nextMemory a p
 
@@ -40,15 +38,12 @@ theorem sourceSegments : actualStatements =
     [minP.value] ++ ((actualStatements.drop 1).take 4) ++ actualStatements.drop 5 := by
   rw [Inv48.QuoteFundingFields.actualInterior]
   rfl
-/-- Pattern for the five-word `uint256` quote tuple type. -/
 def quoteTypeP : Inv32Shapes.Pattern Ty where
   value := quoteTy
   test | .tuple [.uint256,.uint256,.uint256,.uint256,.uint256] => true | _ => false
   sound v h := by split at h <;> first | rfl | contradiction
 
-/-- Pattern for the helper's single named `quote` return. -/
 def returnP := Inv32Shapes.seq [Inv48.CloneGetters.binding "quote" quoteTypeP]
-/-- Executable check of the registered helper's return list. -/
 def returnCheck := (Inv32Shapes.Option_some returnP).test
   ((Inv48.Source.model.core.table.lookup? quoteKey).map InternalFunction.returns)
 theorem returnCertified : returnCheck = true := by native_decide

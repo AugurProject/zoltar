@@ -24,7 +24,6 @@ theorem decodeUint (lazy : Bool) (data : List Byte) (index : Nat) (v : Value)
     simp [read,ABI.abiArgOpt,Bind.bind,Except.bind] at decoded
     exact ⟨p,decoded.symm,readWordBound data _ p read⟩
 
-/-- ABI decoding types of the wrapper's three cleaned `uint256` parameters. -/
 def threeTypes : List (Bool × Ty) := [(true,.uint256),(true,.uint256),(true,.uint256)]
 theorem decodeThree (data : List Byte) (values : List Value)
     (decoded : ABI.decodeArgsWith? threeTypes data = .ok values) :

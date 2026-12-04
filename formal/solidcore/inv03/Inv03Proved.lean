@@ -3,7 +3,6 @@ import Inv03HarnessBindings
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv03
 
-/-- Result of the external `feeBudget` harness call from `state`. -/
 def feeBudget (state : State) (q s rate net total : Nat) :=
   CheckedWordCall.read model state "feeBudget" (Harness.args q s rate net total)
 

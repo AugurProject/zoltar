@@ -5,47 +5,37 @@ open Inv48.RequestPrologue Inv48.EscrowJoin Inv48.EscrowPrefix
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Pattern matching the `!=` operator. -/
 def neP : Pattern BinaryOp where
   value := .ne
   test | .ne => true | _ => false
   sound v h := by cases v <;> simp_all
 
-/-- Pattern matching the `>=` operator. -/
 def geP : Pattern BinaryOp where
   value := .ge
   test | .ge => true | _ => false
   sound v h := by cases v <;> simp_all
 
-/-- Pattern for `require(sponsor != 0, "Report sponsor zero")`. -/
 def sponsorP := Stmt_requireStmt
   (Expr_binary neP (Expr_var (lit "sponsor")) (Expr_word (lit 0)))
   (Option_some (lit "Report sponsor zero"))
-/-- Pattern for `require(proposedRepPerEthPrice > 0, "Initial oracle price zero")`. -/
 def priceP := Stmt_requireStmt
   (Expr_binary BinaryOp_gt
     (Expr_castOp CastKind_uintCleanup (lit 256) (Expr_var (lit "proposedRepPerEthPrice")))
     (Expr_word (lit 0))) (Option_some (lit "Initial oracle price zero"))
-/-- Pattern matching `msg.value`. -/
 def callValueP : Pattern Expr where
   value := .callValue
   test | .callValue => true | _ => false
   sound v h := by cases v <;> simp_all
 
-/-- Pattern for `require(msg.value >= bountyAttoEth, "Not enough ETH for oracle bounty")`. -/
 def valueP := Stmt_requireStmt
   (Expr_binary geP
     (Expr_castOp CastKind_uintCleanup (lit 256) callValueP)
     (Expr_castOp CastKind_uintCleanup (lit 256) (Expr_var (lit "bountyAttoEth"))))
   (Option_some (lit "Not enough ETH for oracle bounty"))
 
-/-- Statement `i` of the `requestPrice` inner block, or `skip` when absent. -/
 def guard (i : Nat) := Inv48.RequestQuote.actual[i]?.getD .skip
-/-- The first five statements of the `requestPrice` inner block. -/
 def guards : List Stmt := [guard 0,guard 1,guard 2,guard 3,guard 4]
 
-/-- Statements 1, 2 and 4 match the sponsor, price and value guards, and at least five statements
-exist. -/
 def guardsCheck :=
   (Inv48.RequestQuote.actual[1]?).map sponsorP.test == some true &&
   (Inv48.RequestQuote.actual[2]?).map priceP.test == some true &&

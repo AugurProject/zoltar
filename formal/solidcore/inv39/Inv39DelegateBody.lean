@@ -3,7 +3,6 @@ import Inv39DelegatedBooks
 import Inv39PublicTransfer
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32FloorFastPath
 namespace Inv39.Allowance
-/-- Runtime `r` with a fresh frame binding `from`, `to` and `value` and a zero return word. -/
 def delegateStart (r : Runtime) (x y v : Nat) := r.withFrame [("from",.word x),("to",.word y),("value",.word v),("_ret0",.word 0)]
 theorem delegateBody (n : Nat) (c : Context) (r : Runtime) (A : Nat → Prop) (b : Balances) (x y v old : Nat)
     (X : A x) (Y : A y) (xw : x<2^160) (yw : y<2^160) (sw : c.sender<2^160) (xn : x≠0) (yn : y≠0) (sn : old<R-1 → c.sender≠0)

@@ -6,7 +6,6 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 open Inv48.QuoteFundingFields
 
-/-- Quote-helper statements after the collateral write and REP funding slice. -/
 def suffix : List Stmt := Inv48.QuoteMemory.actualStatements.drop 5
 
 theorem suffixSource : suffix = Inv48.WholeQuote.interiorP.value.drop 5 := by

@@ -16,17 +16,11 @@ private theorem dispatch (model : TypeCheck.CheckedContract) (fn : FunctionDef)
     have absent := skip fn mem
     simp_all
 
-/-- Call context for the checked harness, with self-dispatch routed back into the same contract at a
-    fixed fuel of 50000. -/
 def ctx (model : TypeCheck.CheckedContract) : Source.Context := {model.core.context with selfDispatch? := some (Source.ABI.selfDispatchHook 50000 model.core 0)}
-/-- Runtime at function entry: credits the call value to the contract balance, marks the world as
-    mutated, and starts with no locals. -/
 def initial (ctx : Source.Context) (s : State) : Runtime :=
   {state := {s with selfBalance := Shared.addWord (Shared.Account.balanceAt ctx.accountBalances ctx.self) ctx.value,
                     worldMutatedSinceAdoption := true}, locals := []}
 
-/-- The single word returned by calling the named harness function, or `none` when the call does not
-    return exactly one word. -/
 def read (model : TypeCheck.CheckedContract) (s : State) (name : String) (args : List Source.Value) : Option Nat := do
   let .returned _ [.word v] ← TypeCheck.CheckedContract.call? 50000 model
     (.name name) s args | none

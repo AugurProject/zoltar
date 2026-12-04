@@ -36,7 +36,6 @@ theorem senderCall (n : Nat) (c : Context) (r : Runtime) (targets : List String)
   simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,if_false,ret]
   rfl
 def stateRet (r : Runtime) (v w : Nat) := (Child.stateTmp r v).pushScope.declareLocal result (.word w)
-/-- Resolve the sender and result temporaries in the child token's frame. -/
 macro "write_sender" : tactic => `(tactic| simp [stateRet,Child.stateTmp,Child.tmp,tmp,result,Runtime.lookupLocal?,Runtime.assignLocal?,Runtime.pushScope,
     Runtime.declareLocal,LocalEnv.declare,LocalEnv.lookup?,LocalEnv.assign?,Frame.lookup?,Frame.assign?,Value.coerceLike?, *])
 theorem zeroAddress (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (name : String) :

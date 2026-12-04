@@ -1,8 +1,6 @@
 import Inv32InverseSteps
 open SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32Normal Inv32InverseSteps
 namespace Inv32InverseBody
-/-- Final runtime of a successful `quoteExactOutput` body, or `none` when the specification rejects
-    the quote. -/
 def expected (r : Runtime) (x y a f : Nat) := (Inv32.quoteExactOutput x y a f).map fun q =>
   finalState r x y a f (Inv32.requiredNet x y a) q (q-Inv32.requiredNet x y a)
 theorem valid (n : Nat) (c : Context) (r : Runtime) (x y a f : Nat)

@@ -3,7 +3,6 @@ import Inv45PublicShape
 open SolidCore.Solidity.Source
 namespace Inv45.Public
 
-/-- Guard and branches of the first conditional in the body block of `s`, when it has that shape. -/
 def firstDecision (s : Stmt) : Option (Expr × Stmt × Stmt) :=
   match s with
   | .block [_,_,_,.block (.ifElse guard yes no :: _)] => some (guard,yes,no)

@@ -18,11 +18,8 @@ theorem getterCall (n : Nat) (c : Context) (r : Runtime) (targets : List String)
       Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
   simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,if_false,ret]
   rfl
-/-- Runtime after declaring the hoisted supply temporary as `v` in a new scope. -/
 def stateTmp (r : Runtime) (v : Nat) := r.pushScope.declareLocal tmp (.word v)
-/-- Runtime after also declaring the `totalSupply()` return local as `w` in a further scope. -/
 def stateRet (r : Runtime) (v w : Nat) := (stateTmp r v).pushScope.declareLocal supplyRet (.word w)
-/-- Simplify local reads and assignments that capture the fetched supply. -/
 macro "write_fetch" : tactic => `(tactic| simp [stateRet,stateTmp,tmp,supplyRet,Runtime.lookupLocal?,Runtime.assignLocal?,Runtime.pushScope,
     Runtime.declareLocal,LocalEnv.declare,LocalEnv.lookup?,LocalEnv.assign?,Frame.lookup?,Frame.assign?,Value.coerceLike?, *])
 theorem fetchRun (n : Nat) (c : Context) (r : Runtime) (v : Nat)

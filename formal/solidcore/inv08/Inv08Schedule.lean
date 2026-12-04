@@ -1,17 +1,12 @@
 import Mathlib.Tactic.Ring
 namespace Inv08
-/-- One funding of one asset, vested linearly over the shared duration. -/
 structure Stream where
-  /-- Timestamp at which the stream was funded. -/
   fundedAt : Nat
-  /-- Amount funded, which is also the rate numerator over the shared duration. -/
   budget : Nat
 
-/-- Sum of budget × funding time: the integral numerator at funding. -/
 def baseline (streams : List Stream) : Nat :=
   (streams.map fun s => s.budget*s.fundedAt).sum
 
-/-- Integral numerator at time `t`: each budget times `t`, capped at its stream end `fundedAt + duration`. -/
 def integral (duration t : Nat) (streams : List Stream) :=
   (streams.map fun s => s.budget * min t (s.fundedAt+duration)).sum
 
@@ -47,7 +42,6 @@ theorem next (d base cumulative observed : Nat) (dp : 0<d) (ordered : base+cumul
   have eq : (observed-(base+cumulative*d))+cumulative*d=observed-base := by omega
   rw [←eq,Nat.add_mul_div_right _ _ dp,Nat.add_comm]
 
-/-- Releases at increasing sample values from `cursor`: each step pays `(value - cursor) / d` whole units and advances the cursor by the payment times `d`. Returns the final cursor and the total paid. -/
 def checkpoints (d : Nat) (cursor : Nat) : List Nat → Nat × Nat
   | [] => (cursor,0)
   | value::tail =>

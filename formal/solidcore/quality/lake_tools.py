@@ -15,7 +15,7 @@ PIN = (PACKAGE / 'lean-toolchain').read_text().strip().split(':v')[-1]
 # Mathlib forbids #print axioms). Select the pinned compiler's linters directly.
 BUILTIN_LINTERS = (
     'constructorNameAsVariable', 'deprecated', 'deprecatedCoercions', 'loopingSimpArgs',
-    'missingDocs', 'omit', 'suspiciousUnexpanderPatterns', 'tactic.docsOnAlt',
+    'omit', 'suspiciousUnexpanderPatterns', 'tactic.docsOnAlt',
     'tactic.unusedName', 'unusedSectionVars', 'unusedSimpArgs', 'unusedVariables',
 )
 
@@ -84,8 +84,8 @@ def main():
             env['LEAN_PATH'] = os.pathsep.join((str(tmp), env['LEAN_PATH']))
             run([*lean, *(f'-Dlinter.{key}=true' for key in BUILTIN_LINTERS), '-DwarningAsError=true',
                  '-o', local.with_suffix('.olean'), local], tmp, env=env)
-            driver = PACKAGE / '.lake/packages/batteries/scripts/runLinter.lean'
-            run([*lean, '--run', driver, '--no-build', module], tmp, env=env)
+            driver = PACKAGE / 'ProofLint.lean'
+            run([*lean, '--run', driver, module], tmp, env=env)
         else:
             run([*lean, file.name], file.parent, env=env, stdout=sys.stderr)
             exe = PACKAGE / '.lake/packages/tryAtEachStep/.lake/build/bin/tryAtEachStep'

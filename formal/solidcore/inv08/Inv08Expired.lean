@@ -1,8 +1,6 @@
 import Inv08Schedule
 namespace Inv08
-/-- Upper midpoint `lo + (hi - lo + 1) / 2` used by the expiry binary search. -/
 def middle (lo hi : Nat) := lo+(hi-lo+1)/2
-/-- Binary search with `fuel` probes for the last index in `[lo, hi]` whose end is at most `time`, given `endAt lo ≤ time`. It mirrors the loop in `_expired`. -/
 def search (endAt : Nat → Nat) (time : Nat) : Nat → Nat → Nat → Nat
   | 0, lo, _ => lo
   | fuel+1, lo, hi =>

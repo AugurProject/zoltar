@@ -1,13 +1,9 @@
 import Inv08CheckpointShape
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.Checkpoint
-/-- Storage field of the asset's deferred balance. -/
 def deferredField (eth : Bool) : Field := if eth then .ethDeferred else .repDeferred
-/-- Local holding the asset's stale release. -/
 def staleAmount (eth : Bool) := if eth then "staleEth" else "staleRep"
-/-- Pattern of the asset's `deferred += stale` update. -/
 def deferStmt (eth : Bool) := ReleaseWrites.update Inv32Shapes.BinaryOp_add (deferredField eth).name (Inv03.Bodies.varP (staleAmount eth))
-/-- State after adding `a` to the asset's deferred balance. -/
 def deferAsset (s : State) (eth : Bool) (a : Nat) :=
   let k := deferredField eth
   s.storeFieldWord k.field (stored s k+a)
@@ -22,7 +18,6 @@ theorem deferRuns (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (eth
       Stmt.eval (n+1) t c r (.exprStmt expr)=pure (.normal next) := by
     rw [Stmt.eval]; dsimp only; rw [read]; rfl
   exact expr _ _ _ E
-/-- State after adding `e` and `p` to the collateral and REP deferred balances. -/
 def deferred (s : State) (e p : Nat) := deferAsset (deferAsset s true e) false p
 theorem secondUnaffected (s : State) (e : Nat) : stored (deferAsset s true e) .repDeferred=stored s .repDeferred := by
   change (s.storeSlot 3 _).loadSlot 4=_

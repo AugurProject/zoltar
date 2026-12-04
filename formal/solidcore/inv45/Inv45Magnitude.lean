@@ -3,11 +3,8 @@ open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv0
 namespace Inv45.Add
 /-- Operand local holding `negativeValue` in the minimum check when `isMin`, otherwise in the overflow check. -/
 def bucket (isMin : Bool) := if isMin then "#operand354" else "#operand339"
-/-- Operand local holding the `int256` maximum in the selected check. -/
 def limit (isMin : Bool) := if isMin then "#operand362" else "#operand347"
-/-- Operand local holding the `int256` maximum plus one in the selected check. -/
 def filled (isMin : Bool) := if isMin then "#operand364" else "#operand349"
-/-- Runtime `r` with the three operands of the selected check declared, `mag` being `negativeValue`. -/
 def comparisonScope (r : Runtime) (isMin : Bool) (mag : Nat) :=
   r.withFrame [(filled isMin,.word Signed.H),(limit isMin,.word (Signed.H-1)),(bucket isMin,.word mag)]
 theorem boundPrefix (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (isMin : Bool) (mag : Nat)

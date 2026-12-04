@@ -16,7 +16,6 @@ private theorem outer (n : Nat) (t : FunctionTable) (c : Context) (param nested 
     ((Inv32FloorStart.seqStep _ _ _ _ _ _ _ S).trans ((Inv32FloorStart.seqStep _ _ _ _ _ _ _ S).trans
     ((Inv32FloorStart.seqStep _ _ _ _ _ _ [] N).trans (by rw [Stmt.evalList])))))
 
-/-- State committed by a successful public `checkpoint(tm)` call at time `now`. -/
 def output (c : Context) (s : State) (tm now : Nat) :=
   let r := Release.baseRuntime c s
   {(result c (Authority.post c r) tm now).state with constructorOutput? := none}

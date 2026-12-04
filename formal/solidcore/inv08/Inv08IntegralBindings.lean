@@ -2,20 +2,15 @@ import Inv08SearchCall
 import Inv08IntegralState
 open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies Inv32Division
 namespace Inv08.Integral
-/-- Function-table key of the generated `_integral(uint48,uint48)`. -/
 def key := "__internal__integral(uint48,uint48)#[SolidCore.Solidity.Ty.uint 48, SolidCore.Solidity.Ty.uint 48]"
-/-- Pattern of the storage load of `lastExpiryId`. -/
 def loadLast : Pattern Expr :=
   ⟨.storageRead .load "lastExpiryId" [], fun | .storageRead .load "lastExpiryId" [] => true | _ => false,
     by intro x h; dsimp only at h; split at h <;> simp_all⟩
-/-- Pattern binding storage alias `name` to the `expiries` entry at key `p`. -/
 def aliasPath (name : String) (p : Pattern Expr) : Pattern Stmt :=
   ⟨.storageAliasPath name "expiries" [p.value], fun | .storageAliasPath n "expiries" [e] => n==name && p.test e | _ => false,
     by intro x h; dsimp only at h; split at h <;> simp_all; exact p.sound _ h.2⟩
-/-- Pattern of the inner `_integral` block: the `latest` and `expired` aliases and the two integral assignments. -/
 def setup := [aliasPath "latest" loadLast, aliasPath "expired" (varP "expiredId"),
   assign "ethIntegralNumerator" (value true),assign "repIntegralNumerator" (value false)]
-/-- Pattern of the generated `_integral` body, including the parameter cleanups. -/
 def body := block [assign "timestamp" (Expiry.w48 "timestamp"),assign "expiredId" (Expiry.w48 "expiredId"),
   Stmt_skip,Stmt_skip,block setup]
 theorem link : Inv32Library.LinkAt model.core.table key [.word "timestamp",.word "expiredId"]

@@ -6,36 +6,22 @@ namespace Inv48.CollateralReturnedMinimum
 open Inv48.CollateralCloneStage Inv48.MinimumCollateralTrace
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-/-- A recovered aggregate-read slice joined to the collateral-minimum source statements that surround the aggregate call. -/
 structure Joined (trace : Interaction.Transcript) (out : Result) extends Slice trace out where
-  /-- The collateral-minimum function returns one `uint256` named `_ret0`. -/
   fnReturns : fn.returns = [⟨"_ret0",.uint256,false⟩]
-  /-- Runtime before the source declares the minimum operand and the shared temporary. -/
   baseStart : Runtime
-  /-- Runtime after those two declarations. -/
   mid : Runtime
-  /-- Runtime after the aggregate result is copied into the shared temporary. -/
   copied : Runtime
-  /-- The source statements run in checked arithmetic. -/
   sourceChecked : sourceContext.checked = true
-  /-- The aggregate call runs in the source context. -/
   contextEq : context = sourceContext
-  /-- The aggregate call saves the caller's locals. -/
   savedEq : saved = caller.locals
-  /-- The aggregate call starts from `mid` with a new scope declaring the aggregate return local as zero. -/
   callerEq : caller = mid.pushScope.declareLocal Inv48.CollateralMinimum.aggregateRet (.word 0)
-  /-- Transcript of the two source declarations. -/
   baseTrace : Interaction.Transcript
-  /-- The source declares the minimum operand from `minimumReportCollateral` and the shared temporary, reaching `mid`. -/
   baseRun : Interaction.Executes (Stmt.evalList sourceN Inv48.CollateralMinimum.table sourceContext baseStart
     [.varDecl .uint256 Inv48.Minima.operand (some (.castOp .uintCleanup 256 (.immutable "minimumReportCollateral"))),
      .varDecl .uint256 Inv03.Bodies.tmp none]) baseTrace (.ok (.normal mid))
-  /-- The source run has enough fuel for the copy statement. -/
   copyFuel : 2 ≤ sourceN
-  /-- After the aggregate call, the source copies its return local into the shared temporary, reaching `copied`. -/
   copyRun : Interaction.Executes (Stmt.evalList (sourceN-1) Inv48.CollateralMinimum.table sourceContext callFinal
     [.assign (.var Inv03.Bodies.tmp) (.var Inv48.CollateralMinimum.aggregateRet)]) copyTail (.ok (.normal copied))
-  /-- The collateral tail starts after the copy's scope pops. -/
   popEq : tailStart = copied.popScope
 /-- Same descent as recoveredRead, retaining its actual return and tail runs. -/
 theorem recover (fuel : Nat) (c : Context) (r : Runtime)

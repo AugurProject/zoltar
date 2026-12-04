@@ -1,7 +1,6 @@
 import Inv32CeilHoist
 open SolidCore.Solidity.Source
 namespace Inv32Normal
-/-- A program ends normally in the expected runtime when present, and reverts when it is absent. -/
 def Ends (next : Option Runtime) (prog : SolI Result) : Prop :=
   match next with
   | some r => prog = pure (.normal r)

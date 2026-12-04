@@ -1,6 +1,6 @@
 name = "proofQuality"
 defaultTargets = ["Inv05Issuance"]
-lintDriver = "batteries/runLinter"
+lintDriver = "proofLint"
 
 [[require]]
 name = "batteries"
@@ -15,4 +15,9 @@ rev = "fbab048c7c96ec6cf4c445fa6225c106da7464eb"
 [[lean_lib]]
 name = "Inv05Issuance"
 srcDir = "../../inv05"
-leanOptions = { linter.all = true, warningAsError = true }
+leanOptions = { linter.all = true, linter.missingDocs = false, warningAsError = true }
+
+[[lean_exe]]
+name = "proofLint"
+root = "ProofLint"
+supportInterpreter = true

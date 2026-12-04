@@ -2,7 +2,6 @@ import Inv08AddStreamShapes
 open SolidCore.Solidity.Source
 namespace Inv08.AddStream
 theorem present : (model.core.findFunctionByName? "addStream").isSome := by native_decide
-/-- Generated public `addStream` function. -/
 def fn := (model.core.findFunctionByName? "addStream").get present
 theorem generatedBody : fn.body=publicBody.value := publicBody.sound _ (by native_decide)
 theorem params : fn.params=[Inv32Library.decl (.word "ethAmount"),Inv32Library.decl (.word "repAmount")] :=

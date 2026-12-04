@@ -2,7 +2,6 @@ import Inv12ChoiceState
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv12
 
-/-- Runtime after snapshotting `previousCash`, crediting `rep` and `extra` to branch offsets 3 and 4, and writing the chosen quota. -/
 def afterCredits (r : Runtime) (f b : Ref) (rep extra : Nat) :=
   quotaState (credit (credit (saveCash r b) b 3 rep) b 4 extra) f b
 

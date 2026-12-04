@@ -6,7 +6,6 @@ open Inv48.QuoteMemory Inv48.WholeQuote Inv48.QuoteMinimumEvents
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Hoisted minimum-collateral call inside the minimum stage. -/
 def minHoist := (hoistP Inv48.QuoteMinimumJoin.ret Inv48.QuoteMinimumJoin.key
   [cleanP (varP "proposedRepPerEthPrice")]).value
 
@@ -40,13 +39,9 @@ theorem minimumCut (n : Nat) (c : Context) (r final : Runtime)
 The declaration, guard, capture and call finish have no events. -/
 structure MinimumRecovery (fuel : Nat) (c : Context) (r final : Runtime)
     (tr : Interaction.Transcript) where
-  /-- Fuel for the minimum helper body. -/
   bodyFuel : Nat
-  /-- Runtime entering the minimum helper body. -/
   inner : Runtime
-  /-- Result of the minimum helper body. -/
   value : Result
-  /-- Trace recovery of the minimum helper body. -/
   body : Inv48.MinimumFullTrace.BodyRecovery bodyFuel {c with checked := true} inner tr value
 
 theorem recoverMinimum (n : Nat) (c : Context) (r final : Runtime)

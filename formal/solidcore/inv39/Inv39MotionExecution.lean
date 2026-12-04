@@ -1,9 +1,7 @@
 import Inv39MotionArgs
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32FloorFastPath
 namespace Inv39.Motion
-/-- Debited address of a motion: zero for mints. -/
 def fromAddress (k : Kind) (a : Nat) := if k = .mint then 0 else a
-/-- Credited address of a motion: `b` for transfers, `a` for mints and zero for burns. -/
 def toAddress (k : Kind) (a b : Nat) := match k with | .transfer => b | .mint => a | .burn => 0
 /-- Callee frame of the internal motion: `from`, `to` and `value` for transfers, `account` and `value` otherwise. -/
 def frame (k : Kind) (a b val : Nat) : Frame := match k with

@@ -7,9 +7,7 @@ def entryState (c : Context) (s : State) : State :=
   { s with
     selfBalance := Shared.addWord (Shared.Account.balanceAt c.accountBalances c.self) c.value
     worldMutatedSinceAdoption := true }
-/-- Runtime at public entry: the entry state and no locals. -/
 def baseRuntime (c : Context) (s : State) : Runtime := {state:=entryState c s,locals:=[]}
-/-- State committed by a successful public `release(tm)` call. -/
 def outputState (c : Context) (s : State) (tm : Nat) :=
   {post (entryState c s) tm with constructorOutput? := none}
 

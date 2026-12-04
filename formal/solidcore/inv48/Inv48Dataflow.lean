@@ -2,14 +2,10 @@ import Inv48SourceLinks
 open SolidCore.Solidity
 namespace Inv48.Imported
 
-/-- Imported-source expression `SecurityPoolUtils.PRICE_PRECISION`. -/
 def precision : Expr := .member (.typeName (.user ⟨["SecurityPoolUtils"]⟩)) "PRICE_PRECISION"
-/-- Imported-source expression `Math.Rounding.Ceil`. -/
 def ceiling : Expr := .member (.typeName (.user ⟨["Math", "Rounding"]⟩)) "Ceil"
-/-- Imported-source call `Math.<name>(args)` with positional arguments. -/
 def mathCall (name : String) (args : List Expr) : Expr :=
   .call (.member (.typeName (.user ⟨["Math"]⟩)) name) (args.map Arg.positional)
-/-- Imported-source member access `quote.<name>`. -/
 def quoteField (name : String) : Expr := .member (.ident "quote") name
 
 theorem quote_collateral_source :
@@ -62,7 +58,6 @@ theorem public_minimum_formula_source :
           mathCall "mulDiv" [.call (.ident "minimumToken2ReportAttoRep") [], precision,
             .ident "proposedRepPerEthPrice", ceiling]]))]) := by rfl
 
-/-- Value of the state variable `name` in `contract` when it is initialised with a numeric literal. -/
 def constantValue (contract : ContractDecl) (name : String) : Option Nat :=
   contract.items.findSome? fun item =>
     match item with

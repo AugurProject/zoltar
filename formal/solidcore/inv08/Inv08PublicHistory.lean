@@ -3,11 +3,8 @@ import Inv08Release
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv08.FundingHistory
 
-/-- One public `release` call. -/
 structure Call where
-  /-- Call context. -/
   context : Source.Context
-  /-- Release time passed as `until`. -/
   timestamp : Nat
 
 /-- Every invocation is dispatched through the generated public contract. -/
@@ -19,11 +16,8 @@ def run (fuel : Nat) (s : State) : List Call → Option (State × Nat × Nat)
     let (last,restEth,restRep) ← run fuel next xs
     return (last,eth+restEth,rep+restRep)
 
-/-- Valid sequence of authorized `release` calls from state `s` at clock `start`, ending at clock `stop`. -/
 inductive Legal : State → Nat → List Call → Nat → Prop
-  /-- The empty sequence leaves the clock unchanged. -/
   | nil (s : State) (t : Nat) : Legal s t [] t
-  /-- A call at a nondecreasing, current `uint48` time with the generated layout, no value and the bound authority, followed by a valid sequence from its output. -/
   | cons (x : Call) (forward : start≤x.timestamp) (time : x.timestamp<Packed.B)
       (current : x.timestamp≤EnvWord.blockTimestamp.eval x.context)
       (fields : x.context.storageFields=model.core.context.storageFields) (free : x.context.value=0)

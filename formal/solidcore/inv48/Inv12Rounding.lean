@@ -1,9 +1,7 @@
 import Inv32Division
 namespace Inv12
 
-/-- Sum of the floor shares `cash * k / total` over the branch weights `choices`. -/
 def assigned (cash total : Nat) (choices : List Nat) := (choices.map (fun k => cash*k/total)).sum
-/-- Sum of the remainders `cash * k % total` lost by the floor shares. -/
 def remainders (cash total : Nat) (choices : List Nat) := (choices.map (fun k => cash*k%total)).sum
 
 theorem divisionLedger (cash total : Nat) (choices : List Nat) :

@@ -2,27 +2,17 @@ import Inv45Invariant
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Public
 set_option maxHeartbeats 4000000
-/-- Function-table key of the lowered `hasNonZeroScalarReservedBits`. -/
 abbrev reservedKey := "__internal_hasNonZeroScalarReservedBits(uint256)#[SolidCore.Solidity.Ty.uint 256]"
-/-- Lookup of `hasNonZeroScalarReservedBits` in the checked model's function table. -/
 def reservedFn? := model.core.table.lookup? reservedKey
 theorem reservedPresent : reservedFn?.isSome := by native_decide
-/-- The lowered `hasNonZeroScalarReservedBits` function, present by `reservedPresent`. -/
 def reservedFn := reservedFn?.get reservedPresent
-/-- Pattern for bitwise and. -/
 def band := Expr_binary BinaryOp_bitAnd
-/-- Pattern for subtraction. -/
 def sub := Expr_binary BinaryOp_sub
-/-- Pattern for left shift. -/
 def shl := Expr_binary (⟨.shl,(fun | .shl=>true | _=>false),by intro v h;cases v <;> simp_all⟩)
-/-- Pattern for two nested cleanups. -/
 def twice := MulDiv.twice
-/-- Pattern for the reserved-bit mask `((1 << 15) - 1) << 240`. -/
 def mask := twice (Add.uintConvert (shl (twice (sub (num 32768) (num 1))) (num 240)))
-/-- Pattern for the test `answer & mask != 0`. -/
 def reservedExpr := Expr_binary (⟨.ne,(fun | .ne=>true | _=>false),by intro v h;cases v <;> simp_all⟩)
   (clean (band (wvar "answer") (Expr_ternary (num 1) mask mask))) (num 0)
-/-- Pattern for the lowered body of `hasNonZeroScalarReservedBits`. -/
 def reservedBody := block [param "answer",Stmt_skip,block [ret reservedExpr]]
 theorem reservedSource : reservedFn.body=reservedBody.value := reservedBody.sound _ (by native_decide)
 theorem andValue (check : Bool) (x y : Nat) (X : x<R) (Y : y<R) :
@@ -55,7 +45,6 @@ theorem reservedRead (c : Context) (r : Runtime) (n k : Nat) (N : n<Answer.radix
   have cleanBits := Inv08.ReleaseQuote.readClean bits (by decide : 0<R)
   exact Inv08.ReleaseQuote.binary cleanBits (Inv08.Authority.literal c r 0 (by decide)) .ne
     (by intro h;cases h) (by intro h;cases h) rfl
-/-- Callee frame entering `hasNonZeroScalarReservedBits` with `answer` `a` and a zero return slot. -/
 def reservedEntry (r : Runtime) (a : Nat) := r.withFrame [("answer",.word a),("_ret0",.word 0)]
 theorem reservedExecution (fuel : Nat) (c : Context) (r : Runtime) (n k : Nat) (N : n<Answer.radix) (valid : k≤n) :
     Stmt.eval (fuel+4) model.core.table c (reservedEntry r (Answer.encode n k)) reservedFn.body=

@@ -6,10 +6,8 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
 
-/-- Entry frame of `Math.ternary` with condition `flag`, operands `a` and `b` and zeroed `_ret0`. -/
 def frame (flag : Bool) (a b : Nat) : Frame :=
   [("condition",.word (boolWord flag)),("a",.word a),("b",.word b),("_ret0",.word 0)]
-/-- Formula environment of the `Math.ternary` body after hoisting the condition word. -/
 def env (flag : Bool) (a b : Nat) : Env
   | "a" => some a
   | "b" => some b

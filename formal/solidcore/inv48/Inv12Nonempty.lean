@@ -4,7 +4,6 @@ import Inv12RecoveryShape
 open SolidCore.Solidity.Source
 namespace Inv12
 
-/-- The nonzero entries of `ks`. -/
 def nonempty (ks : List Nat) := ks.filter (fun k => k != 0)
 
 theorem contributing (cash total : Nat) (ks : List Nat) :

@@ -4,28 +4,18 @@ import Inv40Trace
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv40
 
-/-- Public threshold getter of the Zoltar contract. -/
-inductive Getter
-  /-- `getForkThresholdAttoRep`. -/
-  | forkThreshold
-  /-- `getNonDecisionThresholdAttoRep`. -/
-  | nonDecisionThreshold
+inductive Getter | forkThreshold | nonDecisionThreshold
 
-/-- Internal function that supplies the getter input value. -/
 def Getter.provider : Getter → String
   | .forkThreshold => "getUniverseTheoreticalSupplyAttoRep"
   | .nonDecisionThreshold => "getForkThresholdAttoRep"
 
-/-- Local variable that holds the supplied value. -/
 def Getter.slot : Getter → String
   | .forkThreshold => "theoreticalSupplyAttoRep"
   | .nonDecisionThreshold => "forkThresholdAttoRep"
 
-/-- Internal function key of the provider. -/
 def Getter.key (g : Getter) := "__internal_" ++ g.provider ++ "(uint248)#[SolidCore.Solidity.Ty.uint 248]"
-/-- Local variable that receives the provider return value. -/
 def Getter.target (g : Getter) := "_ret_" ++ g.provider ++ "_0"
-/-- Expression returned by the getter. -/
 def Getter.answer : Getter → Source.Expr
   | .forkThreshold => forkExpr
   | .nonDecisionThreshold => halfExpr
@@ -36,14 +26,11 @@ private def arg := Source.Expr.castOp .uintCleanup 248 (.var uid)
 private def copyValue (g : Getter) := Inv32FloorStart.temp g.slot tmp
 private def fetch (g : Getter) := Inv32OneArg.code tmp g.target g.key .uint256 .uint256 arg
 
-/-- Lowered public getter body. -/
 def Getter.body (g : Getter) : Source.Stmt :=
   .block [.assign (.var uid) arg,.skip,.block [.varDecl .uint256 tmp none,fetch g,
     copyValue g,.returnValues [g.answer]]]
 
-/-- Getter entry runtime for universe `i`. -/
 def entry (r : Runtime) (i : Nat) := r.withFrame [(uid,.word i),("_ret0",.word 0)]
-/-- Runtime inside the getter body before the provider call. -/
 def providerInner (r : Runtime) (i : Nat) := (entry r i).pushScope.pushScope
 
 /-- Supply and fork threshold are obtained from an internal call with the same
@@ -51,7 +38,6 @@ universe ID. This is the call instruction, before its result is copied into the
 getter's local variable. -/
 def providerFrame (g : Getter) (r : Runtime) (i : Nat) := Inv32OneArg.temps (providerInner r i) tmp g.target 0 i 0
 
-/-- The provider call returns `v` with trace `events`, and assigning it yields the result. -/
 def providerReturns (g : Getter) (n : Nat) (t : FunctionTable) (c : Context)
     (r after : Runtime) (i v : Nat) (events : Trace) :=
   let pre := providerFrame g r i

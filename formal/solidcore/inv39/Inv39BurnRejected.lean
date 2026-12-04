@@ -3,11 +3,8 @@ import Inv39ZeroCall
 import Inv39CapNecessity
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32FloorStart
 namespace Inv39.Child
-/-- Rejection reasons of the child `mint` or `burn` body for account `addr` and amount `val` in state `s`. -/
 inductive Rejection (s : State) (addr val : Nat) : Kind → RevertData → Prop where
-  /-- A burn from a nonzero account whose stored balance is below `val`. -/
   | low (nonzero : addr≠0) (insufficient : s.loadSlot (balanceSlot addr)<val) : Rejection s addr val .burn ERC20.lowFunds
-  /-- A mint or burn naming the zero address. -/
   | zero (k : Kind) (bad : addr=0) : Rejection s addr val k (Motion.zeroError (motion k) addr)
 theorem goRejected (k : Kind) (n : Nat) (c : Context) (r : Runtime) (addr val : Nat)
     (A : r.lookupLocal? "account"=some (.word addr)) (V : r.lookupLocal? "valueAttoRep"=some (.word val))

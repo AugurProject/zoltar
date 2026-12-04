@@ -4,17 +4,12 @@ namespace Inv48.OperationsWrapperArgs
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
 
-/-- Condition, post statement and body of the batch `for` loop, or defaults if the loop shape
-differs. -/
 def loopParts : Expr × Stmt × Stmt :=
   match loopP.value with
   | .block [_,.forLoop _ cond post body] => (cond,post,body)
   | _ => (.word 0,.skip,.skip)
-/-- Condition of the batch loop. -/
 def loopCondition := loopParts.1
-/-- Post statement of the batch loop. -/
 def loopPost := loopParts.2.1
-/-- Body of one batch-loop iteration. -/
 def loopIteration := loopParts.2.2
 
 theorem actualLoopShape : loopP.value = .block [

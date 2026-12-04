@@ -1,11 +1,8 @@
 import Inv32NewtonBody
 open SolidCore.Solidity.Source Inv32Scalar Inv32Product Inv32Actions Inv32NewtonBody
 namespace Inv32NewtonSeed
-/-- Bitwise exclusive or of two formulas. -/
 def xorF := binary .bitXor (by intro h; cases h) (by intro h; cases h)
-/-- The inverse seed `(3 * denominator) xor 2` with wrapping multiplication. -/
 def formula := clean (xorF (twice (mulF (literal 3) den)) (literal 2))
-/-- Declare `inverse` from its seed. -/
 def declaration : Stmt := .varDecl .uint256 "inverse" (some formula.core)
 theorem atSeed : Inv32FloorStart.instructions[16]? = some declaration := by rfl
 

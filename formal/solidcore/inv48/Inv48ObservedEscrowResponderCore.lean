@@ -8,10 +8,8 @@ set_option autoImplicit false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 16000000
 
-/-- Responder policy that may answer any interaction query. -/
 abbrev Policy := (q : Query) → Option (Answer q)
 
-/-- Query for a zero-value self `CALL` with calldata `data` issued from `state`. -/
 def query (c : Context) (state : State) (data : List Byte) : Query :=
   .external (snapshotWorld c state) (.call (buildCallRequest c .call c.self data 0 none))
 
@@ -37,7 +35,6 @@ def observe {α : Type} : Nat → Policy → (tree : SolI α) →
       let tail ← observe n answers (next a)
       pure ⟨⟨q,a⟩ :: tail.trace,tail.outcome,.request a tail.execution⟩
 
-/-- Every event in `trace` carries the answer that `answers` gives to its query. -/
 def Matches (answers : Policy) (trace : Interaction.Transcript) : Prop :=
   ∀ event ∈ trace, answers event.query = some event.answer
 

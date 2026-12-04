@@ -1,19 +1,15 @@
 import Inv45ByteStore
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Decimal
-/-- Runtime `r` with its memory replaced by `m`. -/
 def withMemory (r : Runtime) (m : MemoryMap) := {r with memory:=m}
-/-- Locals of `toString` in the digit loop: output `outId`, buffer `id`, remaining value `n` and digit count `d`. -/
 def slots (r : Runtime) (outId id n d : Nat) :=
   ((r.withFrame [(number,.word n),("_ret0",.memoryRef outId)]).pushScope).withFrame
     [("buffer",.memoryRef id),("digits",.word d),("tempValue",.word 0)]
-/-- Buffer of `d` unwritten zero bytes followed by the written `suffix`. -/
 def fill (d : Nat) (suffix : List Nat) := List.replicate d 0 ++ suffix
 theorem fillValid (d : Nat) (suffix : List Nat) (S : ∀ch∈suffix,ch<256) : ∀ch∈fill d suffix,ch<256 := by
   intro ch member;rcases List.mem_append.mp member with m|s
   · have := List.eq_of_mem_replicate m;omega
   · exact S _ s
-/-- Resolve updates to the local number and slots used while scanning decimal digits. -/
 macro "digit_store" : tactic => `(tactic|
   simp [slots,number,Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
     LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])

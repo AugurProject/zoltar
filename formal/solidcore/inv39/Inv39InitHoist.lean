@@ -1,13 +1,9 @@
 import Inv39InitDecimal
 open SolidCore.Solidity.Source
 namespace Inv39.Init
-/-- Local holding the argument of the hoisted `DecimalStrings.toString` call. -/
 abbrev arg := "_ic_arg_0"
-/-- Local capturing the return of `DecimalStrings.toString`. -/
 abbrev ret := "_ret___library_DecimalStrings_toString_0"
-/-- Hoisted temporary receiving the decimal string. -/
 abbrev temp := "_sol_hoist_0"
-/-- Hoisted statement block computing `DecimalStrings.toString(e)` into `_sol_hoist_0`. -/
 def fetch (e : Expr) := Stmt.block [
   .varDecl .uint256 arg (some e),
   .memoryVarDecl .bytesCalldata ret none,

@@ -2,20 +2,15 @@ import Inv45DigitScan
 import Inv45Allocation
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Decimal
-/-- Callee frame entering `DecimalStrings.toString` with input `v` and an empty return slot. -/
 def entry (r : Runtime) (v : Nat) := r.withFrame [(number,.word v),("_ret0",.bytes [])]
-/-- State after localizing the return slot to a newly allocated empty byte string. -/
 def prepared (r : Runtime) (v : Nat) := (Bytes.allocate r []).withFrame [(number,.word v),("_ret0",.memoryRef r.nextMemory)]
 theorem localize (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (v : Nat) :
     Stmt.eval (n+1) t c (entry r v).pushScope initRet.value=pure (.normal (prepared r v).pushScope) := by
   have ok : (entry r v).pushScope.localizeMemoryLocal .bytesCalldata "_ret0"=some (prepared r v).pushScope := by rfl
   change Stmt.eval _ _ _ _ (.memoryLocalize .bytesCalldata "_ret0")=_
   rw [Stmt.eval];dsimp only;rw [ok]
-/-- The value is the bytes `bs` directly or refers to an allocated memory cell holding them. -/
 inductive Holds (r : Runtime) (bs : List Nat) : Value→Prop
-  /-- The value is the byte string itself. -/
   | direct : Holds r bs (.bytes bs)
-  /-- The value refers to allocated cell `id`, which holds the bytes. -/
   | ref {id} (bound : id<r.nextMemory) (cell : r.loadMemory? id=some (.bytes bs)) : Holds r bs (.memoryRef id)
 theorem positiveData (fuel : Nat) (c : Context) (r : Runtime) (v : Nat) (V : v<R) (nonzero : 0<v) (cap : c.memoryAllocationLimit?=none) :
     ∃ m : MemoryMap, let a := Bytes.allocate r []

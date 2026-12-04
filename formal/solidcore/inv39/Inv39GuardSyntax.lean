@@ -1,15 +1,12 @@
 import Inv39GuardLocalize
 open SolidCore.Solidity.Source
 namespace Inv39.Auth
-/-- Whether a local name is neither authorization storage alias. -/
 def ordinary (k : String) := !(k==target || k==result)
 theorem ordinarySafe {k} (h : ordinary k) : ¬aliases k := by simpa [ordinary,aliases] using h
-/-- Whether a guard may write local `k`: it is unwatched and not an alias. -/
 def writable (w : Watch) (k : String) := !w k && ordinary k
 theorem mayWrite {w k} (h : writable w k) : w k=false ∧ ¬aliases k := by
   simp only [writable,Bool.and_eq_true,Bool.not_eq_true'] at h
   exact ⟨h.1,ordinarySafe h.2⟩
-/-- Leaf statements accepted as guards: pure requirements, declarations and writes to writable locals, and returns when `allow` holds. -/
 def simple (allow : Bool) (w : Watch) : Stmt → Bool
   | .skip => true
   | .requireStmt e _ => pureExpr e
@@ -38,14 +35,11 @@ theorem simpleSound (allow : Bool) (w : Watch) (t : FunctionTable) (c : Context)
   · exact memDecl _ _ _ _ _ _ (by simpa using h)
   · exact memLocal _ _ _ _ _ _ (by simpa using h)
   · contradiction
-/-- Additional statement check supplied by a particular guard proof. -/
 abbrev Extra := Stmt → Bool
 mutual
-/-- Whether a statement is accepted as a guard, recursing through blocks. -/
 def accepted (extra : Extra) (allow : Bool) (w : Watch) : Stmt → Bool
   | .block ss=>acceptedAll extra allow w ss
   | s=>simple allow w s || extra s
-/-- Whether every statement in a list is accepted. -/
 def acceptedAll (extra : Extra) (allow : Bool) (w : Watch) : List Stmt → Bool
   | []=>true | s::ss=>accepted extra allow w s && acceptedAll extra allow w ss
 end

@@ -8,7 +8,6 @@ set_option maxHeartbeats 20000000
 private theorem pb {α β : Type} (x : α) (k : α → SolI β) :
     (pure x >>= k : SolI β) = k x := rfl
 
-/-- Callee poststate `post` with the caller locals of the rounding stage before the call. -/
 def roundCaller (post base : Runtime) (p C R : Nat) : Runtime :=
   { post with locals := (roundStage base p C R 0 0).locals }
 

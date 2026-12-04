@@ -9,11 +9,8 @@ namespace Inv39
 This is stronger than the per-call conditions in MarkerHistory.Calls and makes
 no claim that keccak is injective. Only separation from normalized slot 7 is used. -/
 structure AuxiliaryApart : Prop where
-  /-- Every allowance slot is apart from the REP-number slot. -/
   allowance : ∀ owner spender, Init.MarkerHistory.Apart (Allowance.slot owner spender)
-  /-- Every authorization flag slot is apart from the REP-number slot. -/
   flag : ∀ owner nonce, Init.MarkerHistory.Apart (Auth.flagSlot owner nonce)
-  /-- Every authorization nonce slot is apart from the REP-number slot. -/
   nonce : ∀ owner, Init.MarkerHistory.Apart (Auth.nonceSlot owner)
 theorem completedAccountsMarker {A : Nat → Prop} {s post : State} {b b' : Balances} {ch : Change}
     (step : Completed A s b ch post b') (sep : SlotSeparation A) (book : Books A s b)

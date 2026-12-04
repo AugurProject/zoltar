@@ -4,9 +4,7 @@ namespace Inv45.Public
 set_option maxRecDepth 4096
 set_option maxHeartbeats 4000000
 
-/-- Storage slot of `questions[q]`. -/
 def questionSlot (q : Nat) := mappingStorageSlot 2 (Shared.norm q)
-/-- Storage slot of the `QuestionData` member at `offset` in `questions[q]`. -/
 def questionMemberSlot (q offset : Nat) := normWord (Shared.norm (questionSlot q) + offset)
 
 theorem memberResolution (c : Context) (r : Runtime) (q : Nat)
@@ -43,7 +41,6 @@ theorem storageArguments (c : Context) (r : Runtime) (q : Nat)
   obtain ⟨a,b,d,e⟩ := memberResolution c r q fields
   simp only [Runtime.loadStorageBasePath,a,b,d,e,Bind.bind,Except.bind]
   simp [State.loadStorageLayoutAt,State.loadStorageLayoutAtFuel,StorageLayout.depth,Bind.bind,Except.bind,Pure.pure,Except.pure]
-/-- Expression reading member `i` of `questions[questionId]`. -/
 def getterMember (i : Nat) : Source.Expr := .index (.storageRead .element "questions" [.var "questionId"]) (.word i)
 
 theorem memberEval (c : Context) (r : Runtime) (q i : Nat) (v : Value) (I : i<Inv32Division.R)
@@ -76,7 +73,6 @@ theorem memberEval (c : Context) (r : Runtime) (q i : Nat) (v : Value) (I : i<In
   rw [a,b,d,e]
   simp [State.loadStorageLayoutAt,State.loadStorageLayoutAtFuel,StorageLayout.depth,
     packedStorageValueFromWord?,Ty.storageValueFromWord?,wordBytes,ticks,low,high,bytes,Bind.bind,Except.bind,Pure.pure,Except.pure]
-/-- Expression loading `questions[questionId].answerUnit`. -/
 def unitArgument : Source.Expr := .storageRead .load "questions" [.var "questionId",.word 7]
 
 theorem unitEval (c : Context) (r : Runtime) (q : Nat) (unit : List Nat)

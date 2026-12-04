@@ -24,7 +24,6 @@ theorem bindNever {α : Type} (tree : SolI α) (next : α → SolI Result)
   intro trace r vs run
   obtain ⟨x,_,_,_,_,last⟩ := bindSuccess _ _ _ _ run
   exact h x _ _ _ last
-/-- Discharge leaf cases in which evaluating a statement cannot produce a function return. -/
 macro "never_leaf" : tactic => `(tactic|
   (rw [Stmt.eval]; dsimp only
    repeat' first | (apply pureNever; intros; simp) |

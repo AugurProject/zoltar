@@ -4,8 +4,6 @@ import Inv12LedgerStep
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv12
 
-/-- Runtime after the premium callback returns: adopt the coordinator's storage from world `w`, then
-record the external interaction. -/
 def replied (c : Context) (r : Runtime) (w : Shared.OpenWorld) (interaction : ExternalInteraction) :=
   ({r with state:=adoptWorld w c r.state} : Runtime).recordExternalInteraction interaction
 

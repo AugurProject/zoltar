@@ -27,9 +27,7 @@ theorem MarkerCompleted.checked {A s b ch post fin}
 auxiliary write keys separated from slot 7. No intermediate marker, trace or
 step postcondition is a constructor premise. -/
 inductive MarkerCheckedHistory (A : Nat → Prop) : State → Balances → List Change → State → Balances → Prop where
-  /-- The empty history. -/
   | nil (s b) : MarkerCheckedHistory A s b [] s b
-  /-- A completed call followed by a history from its resulting state. -/
   | cons {s t post b mid fin ch tail} : MarkerCompleted A s b ch t mid →
       MarkerCheckedHistory A t mid tail post fin → MarkerCheckedHistory A s b (ch::tail) post fin
 

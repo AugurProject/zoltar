@@ -2,7 +2,6 @@ import Inv12TryNoReturn
 open SolidCore.Solidity.Source
 namespace Inv12
 
-/-- Syntactic check, to depth `k`, that a statement contains only kinds that cannot return early. -/
 def fallsThrough : Nat → Stmt → Bool
   | 0,_ => false
   | k+1,.block stmts => stmts.all (fallsThrough k)

@@ -2,17 +2,11 @@ import Inv32FactorRun
 open SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Product Inv32Actions Inv32NewtonBody
 open Inv32FactorRun Inv32NewtonSeed
 namespace Inv32WideFinish
-/-- `high * twos` with wrapping arithmetic. -/
 def scaled := twice (mulF (clean (localWord "high")) (clean (localWord "twos")))
-/-- Merge the shifted high limb into the low limb with `low |= high * twos`. -/
 def merge : Stmt := .exprStmt (.assignment (some .bitOr) (some (.uint 256)) (.var "low") scaled.core)
-/-- `low * inverse` with wrapping arithmetic. -/
 def resultExpr := twice (mulF (clean (localWord "low")) (clean (localWord "inverse")))
-/-- Assign `low * inverse` to `result`. -/
 def resultAssign : Stmt := .assign (.var "result") resultExpr.core
-/-- The cleaned `result` local. -/
 def retExpr := clean (localWord "result")
-/-- Return `result`. -/
 def ret : Stmt := .returnValues [retExpr.core]
 theorem tailShape : Inv32FloorStart.instructions.drop 15 =
     [merge,declaration] ++ List.replicate 6 step ++ [resultAssign,ret] := by rfl
@@ -33,7 +27,6 @@ theorem mergeExec (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (x y
   · exact (l ||| h*tw).isLt
   · scalar_write
 
-/-- Runtime after the floor `mulDiv` has computed its result on the full-width path. -/
 def finished (r : Runtime) (x y d h l hi lo rem tw result : Nat) (i : W) :=
   let frame := r.withFrame [("x",Value.word x),("y",.word y),("denominator",.word d),("result",.word result)]
   let m := Inv32BorrowRun.atRemainder frame.pushScope.pushScope x y h l hi lo rem

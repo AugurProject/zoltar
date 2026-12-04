@@ -4,16 +4,12 @@ import Inv12Model
 open SolidCore.Solidity.Source
 namespace Inv12
 
-/-- Captured-return body statements of a function shaped like the compiled `choose` function. -/
 def chooseInner (fn : FunctionDef) : Option (List Stmt) := do
   let .block [_,_,.block [.block [_,_,.captureReturn [] (.block body),_]]] := fn.body | none
   pure body
 
-/-- Captured-return body of the model's `choose` function. -/
 def chooseBody := (model.core.findFunctionByName? "choose").bind chooseInner
-/-- Number of statements of `body` before the credit sequence, three statements before the "Fork commitment missing" guard. -/
 def beforeCredit (body : List Stmt) := (body.takeWhile (fun s => !missingGuard s)).length-3
-/-- Nine-statement window of `body` starting at the credit sequence. -/
 def cutPath (body : List Stmt) := (body.drop (beforeCredit body)).take 9
 
 theorem decomposition (body : List Stmt) :

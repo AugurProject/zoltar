@@ -4,13 +4,10 @@ open SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32FloorStart Inv32F
 open Inv32FactorRun Inv32WideFinish Inv32WideEntry Inv32NewtonBody
 namespace Inv32WideExecution
 set_option maxRecDepth 65536
-/-- The final statements of the floor `mulDiv`: seed the inverse, apply six Newton updates, then
-    compute and return the result. -/
 def suffix := [Inv32NewtonSeed.declaration] ++ List.replicate 6 step ++ [resultAssign,ret]
 theorem statements : instructions = start ++ (firstBranch :: overflow ::
     .varDecl .uint256 "remainder" none :: Inv32Borrow.update.core ::
     .varDecl .uint256 "twos" (some Inv32WideWords.lowBit.core) :: Inv32Factor.update.core :: merge :: suffix) := by rfl
-/-- Two runtimes agree on everything except their locals. -/
 def sameEffects (a b : Runtime) := ∀ locals : LocalEnv, {a with locals} = {b with locals}
 theorem steps (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (x y d : Nat)
     (hx : x<R) (hy : y<R) (hd : d<R) (wide : 0<x*y/R) (fits : x*y/R<d) :

@@ -3,14 +3,10 @@ open SolidCore.Solidity.Source Inv03.Bodies
 namespace Inv08.Authority
 /-- Function-table key of `boundAddress()` when `bound` is true, otherwise of `capitalLedger()`. -/
 def boundFnKey (bound : Bool) := if bound then boundKey else ledgerKey
-/-- Return variable of the selected function. -/
 def retName (bound : Bool) := if bound then "binding" else "_ret0"
-/-- Function-table entry of the selected function. -/
 def selected (bound : Bool) := model.core.table.lookup? (boundFnKey bound)
 private theorem present (bound : Bool) : (selected bound).isSome := by cases bound <;> native_decide
-/-- The selected generated function. -/
 def fn (bound : Bool) := (selected bound).get (present bound)
-/-- Address return declaration of the selected function. -/
 def retDecl (bound : Bool) : BindingDecl := ⟨retName bound,.address,false⟩
 private def isAddressReturn (name : String) : List BindingDecl → Bool
   | [⟨n,.address,false⟩] => n==name
@@ -37,7 +33,6 @@ theorem fnBody (bound : Bool) : (fn bound).body = (if bound then boundBody else 
     have eq := boundCode
     rw [h] at eq; exact Option.some.inj eq
 
-/-- Runtime entering the selected function with its return variable zeroed and no caller locals. -/
 def fresh (r : Runtime) (bound : Bool) := ({r with locals:=[]}).withFrame [(retName bound,.word 0)]
 
 theorem enters (r : Runtime) (bound : Bool) : internalCallEnter? (fn bound) [] r = some (fresh r bound,r.locals) := by

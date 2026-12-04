@@ -4,12 +4,8 @@ import CheckedWordCall
 open SolidCore.Solidity SolidCore.Solidity.Source
 open Inv03
 namespace Inv05.Harness
-
-/-- Lookup of the `mintUnits` harness function in the checked model. -/
 def selected := model.core.findFunctionByName? "mintUnits"
 private theorem present : selected.isSome := by native_decide
-
-/-- The `mintUnits` harness function found in the checked model. -/
 def fn := selected.get present
 theorem checkedBody : fn.body = shape.value := shape.sound _ (by native_decide)
 theorem params : fn.params = Inv32Internal.wordBindings names := Inv32Internal.wordBindingsOf _ _ (by native_decide)

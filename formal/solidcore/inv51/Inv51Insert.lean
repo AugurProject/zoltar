@@ -2,37 +2,28 @@ import Inv51Order
 
 namespace Inv51
 
-/-- A bid payload `(id, price, lots)` held at a tree node. -/
 abbrev Entry := Nat × Nat × Nat
 
-/-- Entry `a` sorts before `b` in the `(price, id)` order of `before`. -/
 def precedes (a b : Entry) : Prop := before a.2.1 a.1 b.2.1 b.1
 
 instance (a b : Entry) : Decidable (precedes a b) := by
   unfold precedes before
   infer_instance
 
-/-- A node holding entry `a`, applied to its left and right subtrees. -/
 abbrev branch (a : Entry) := Tree.node a.1 a.2.1 a.2.2
 
-/-- Left rotation at the root. A tree without a right child is unchanged. -/
 def rotateLeft : Tree → Tree
   | .node i p n l (.node j q v m r) => leftAfter i p n j q v l m r
   | t => t
 
-/-- Right rotation at the root. A tree without a left child is unchanged. -/
 def rotateRight : Tree → Tree
   | .node j q v (.node i p n l m) r => leftBefore i p n j q v l m r
   | t => t
 
-/-- Payload at the root, or `(0, 0, 0)` for the empty tree. -/
 def rootEntry : Tree → Entry
   | .empty => (0,0,0)
   | .node i p n _ _ => (i,p,n)
 
-/-- Rebuilds node `a` over children updated by inserting `x`. When one side is more than one
-    level taller, rotate towards the other side, first rotating the heavy child when `x` went
-    into its inner subtree. -/
 def repair (x a : Entry) (l r : Tree) : Tree :=
   if l.height > r.height + 1 then
     rotateRight (branch a (if precedes x (rootEntry l) then l else rotateLeft l) r)
@@ -40,7 +31,6 @@ def repair (x a : Entry) (l r : Tree) : Tree :=
     rotateLeft (branch a l (if precedes x (rootEntry r) then rotateRight r else r))
   else branch a l r
 
-/-- AVL insertion of `x`: descend by `precedes`, then repair each node on the way back up. -/
 def insert (x : Entry) : Tree → Tree
   | .empty => branch x .empty .empty
   | .node i p n l r =>
@@ -82,9 +72,8 @@ theorem repair_content (x a : Entry) (l r : Tree) :
       · exact ⟨rfl,rfl⟩
     · exact ⟨rfl,rfl⟩
 
-/-- A nonempty tree that is a leaf, or whose child on the side of `x` is one level taller than
-    the other. A child that grew and causes an imbalance therefore has unequal grandchild
-    heights, and the comparator identifies the taller grandchild. -/
+-- A child which grew and causes an imbalance has unequal grandchild heights.
+-- The comparator identifies the taller grandchild.
 def direction (x : Entry) (t : Tree) : Prop :=
   match t with
   | .empty => False
@@ -92,8 +81,6 @@ def direction (x : Entry) (t : Tree) : Prop :=
     t.height = 1 ∨
       (if precedes x (i,p,n) then l.height = r.height + 1 else r.height = l.height + 1)
 
-/-- Insertion contract: the new tree is balanced, at most one level taller, and satisfies
-    `direction x` whenever it grew. -/
 def Growth (x : Entry) (old new : Tree) : Prop :=
   new.balanced ∧ old.height ≤ new.height ∧ new.height ≤ old.height + 1 ∧
     (old.height < new.height → direction x new)

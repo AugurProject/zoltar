@@ -1,18 +1,12 @@
 import Inv08AuthorityExpressions
 open SolidCore.Solidity.Source Inv32Division Inv03.Bodies
 namespace Inv08.Authority
-/-- Runtime in the `boundAddress()` frame with return variable `binding = v`. -/
 def boundEntry (r : Runtime) (v : Nat) := r.withFrame [("binding",.word v)]
-/-- Runtime after declaring `offset` in the two body scopes. -/
 def withOffset (r : Runtime) (v off : Nat) := ((boundEntry r v).pushScope.pushScope).declareLocal "offset" (.word off)
-/-- Runtime after binding `#extcode` to a memory copy of the contract code, with `offset = 45`. -/
 def withCode (c : Context) (r : Runtime) (v : Nat) :=
   ((withOffset (post c r) v 45).pushScope).declareLocal "#extcode" (.memoryRef r.nextMemory)
-/-- Runtime after declaring the loop index. -/
 def counted (c : Context) (r : Runtime) (v i : Nat) := (withCode c r v).declareLocal "#extindex" (.word i)
-/-- Runtime after declaring the accumulated address word. -/
 def working (c : Context) (r : Runtime) (v i w : Nat) := (counted c r v i).declareLocal "#extword" (.word w)
-/-- Evaluate reads and assignments of the code offset, loop index and code word in the clone frame. -/
 macro "write_clone" : tactic => `(tactic|
   simp [working,counted,withCode,withOffset,boundEntry,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.declareLocal,
     Runtime.pushScope,Runtime.withFrame,LocalEnv.declare,LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,

@@ -16,7 +16,6 @@ theorem resultSmall (cash units net a : Nat) (got : result cash units net = some
       exact ⟨rfl,cond.1⟩
     · contradiction
 
-/-- An evaluation returns the word `a` when `o = some a`, and reverts when `o = none`. -/
 def Outcome (r : Runtime) (o : Option Nat) (p : SolI Result) : Prop :=
   match o with
   | some a => p = pure (.returned r [.word a])

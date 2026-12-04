@@ -27,7 +27,6 @@ theorem headReached (n : Nat) (c : Context) (r mid : Runtime)
   rw [Stmt.evalList]
   exact Prefix.ofExecution run _
 
-/-- Runtime after the batch gas hoist binds `_sol_hoist_1` to `g` and the callback gas prefix runs. -/
 def staged (r : Runtime) (g : Nat) : Runtime :=
   callbackStage (r.declareLocal "_sol_hoist_1" (.word g)) g
 

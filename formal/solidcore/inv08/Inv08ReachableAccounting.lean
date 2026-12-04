@@ -6,9 +6,7 @@ namespace Inv08.FundingHistory
 
 /-- Accounting at the last processed time, with exactly one record per distinct funding second. -/
 structure Funded (s : State) (d : Nat) (fs : List Funding) : Prop where
-  /-- The state accounts for `fs` with the units vested by `releasedThrough` paid. -/
   accounts : Accounts s d fs (vested d (stored s .through) fs)
-  /-- The entry count is at most the last funding time plus one. -/
   count : CountBound fs
 
 theorem emptyFunded (s : State) (d : Nat) (A : Accounts s d [] (fun _ => 0)) : Funded s d [] := by

@@ -4,7 +4,6 @@ namespace Inv48.QuoteMemory
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
-/-- Fuel-monotone expression evaluation to a fixed word, shared with the INV-08 memory readers. -/
 abbrev Reads := Inv08.MemoryMember.Reads
 
 theorem binaryRead (left : Reads c r x a) (right : Reads c r y b) (op : BinaryOp)
@@ -32,8 +31,6 @@ theorem mulSuccess (checked : Bool) (a b : Nat) (ha : a<R) (hb : b<R) (fit : a*b
   simp [BinaryOp.apply,BinaryOp.applyWord,BinaryOp.preservesFixedBytesWidth,
     Value.forceAbiLazy,Bind.bind,Except.bind,same,word]
 
-/-- Generated right-hand side of `quote[3]`: `(quote[0] - minimumReportCollateral) * 100`
-with the compiler's cleanup casts. -/
 def exposureExpr : Expr := clean (clean (.binary .mul
   (clean (clean (.binary .sub (clean (field 0)) (clean (.immutable "minimumReportCollateral")))))
   (.ternary (.word 1) (.word 100) (.word 100))))

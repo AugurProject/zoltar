@@ -1,9 +1,7 @@
 import Inv45AddHoist
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Add
-/-- Statements of `addInt256Uint256` through the binding of `absoluteValue`. -/
 def afterSign := [first,decl temp Option_none,hoist,fromVar "absoluteValue" (wvar temp)]
-/-- Statements of `addInt256Uint256` after the crossing test, covering the negative result. -/
 def whenNeg := [fromVar "negativeValue" (MulDiv.sub (wvar "absoluteValue") (wvar "addend")),negCheck,minCheck,ret negRet]
 theorem layout : actions.map Pattern.value=afterSign.map Pattern.value ++ cross.value::whenNeg.map Pattern.value := rfl
 theorem skipPositive (n : Nat) (c : Context) (r : Runtime) (v : Int) (V : Signed.inRange v) (neg : v<0)

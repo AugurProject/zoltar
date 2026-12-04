@@ -9,18 +9,12 @@ set_option maxHeartbeats 20000000
 /-- Scheduled environment and independent child limits. No suspension state or
 calldata is selected by this schedule. -/
 structure Schedule where
-  /-- Execution context of the contract that serves recognized self-calls. -/
   environment : Context
-  /-- Evaluation fuel for each served child call. -/
   fuel : Nat
-  /-- Observation budget for each served child call. -/
   childBudget : Nat
-  /-- Scripted responses used inside served child calls. -/
   childRows : ScriptedResponder
-  /-- Scripted responses for parent queries that are not recognized self-calls. -/
   parentRows : ScriptedResponder
 
-/-- `r` is a zero-value self `CALL` from the scheduled contract carrying the `createReportEscrow` selector `2391489481`. -/
 def recognizes (s : Schedule) (r : CallRequest) : Prop :=
   r.kind = .call ∧ r.caller = wordToAddress s.environment.self ∧
   r.recipient = wordToAddress s.environment.self ∧
@@ -28,16 +22,13 @@ def recognizes (s : Schedule) (r : CallRequest) : Prop :=
   ABI.readSelector? (byteArrayToBytes r.calldata) = some 2391489481 ∧
   r.transferValue = wordToU256 0
 
-/-- Scheduled contract state obtained by adopting world `w` into an empty state. -/
 def inputState (s : Schedule) (w : SolidCore.Solidity.Shared.OpenWorld) : State :=
   adoptWorld w s.environment State.empty
 
-/-- Computed child execution of request `r` in world `w`, if it completes within the schedule's limits. -/
 def serve (s : Schedule) (w : SolidCore.Solidity.Shared.OpenWorld) (r : CallRequest) :=
   Inv48.NestedResponder.serve s.fuel s.childBudget s.childRows
     s.environment (inputState s w) (byteArrayToBytes r.calldata)
 
-/-- Responder that answers recognized self-calls with their computed child execution and every other query from the parent rows. -/
 noncomputable def policy (s : Schedule) : Inv48.ObservedEscrowResponder.Policy := by
   classical
   exact fun q => match q with

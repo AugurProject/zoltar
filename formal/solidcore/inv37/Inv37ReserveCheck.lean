@@ -27,7 +27,6 @@ private theorem compareBalances (c : Context) (r : Runtime) (b m : String) (actu
   change (w m).run _ _ = _ at l
   simp [atLeast, binary, a, l, ge, projectWord, boolWord]
 
-/-- Requirement that both pair balances reach their expected minimums. -/
 def reserveCheck := Stmt.requireStmt (.binary .boolAnd
   (atLeast "yesBalance" "minimumYes").core (atLeast "noBalance" "minimumNo").core)
   (some "Balance below expected")

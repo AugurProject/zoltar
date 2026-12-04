@@ -3,15 +3,12 @@ import Inv51InsertionTree
 namespace Inv51.Insertion
 open Storage
 
-/-- Bid `a` precedes bid `b` in the stored `(price, id)` order. -/
 def beforeBid (base : MappingBase) (m : Memory) (a b : Id) : Prop :=
   precedes (entry base m a) (entry base m b)
 
 instance (base : MappingBase) (m : Memory) (a b : Id) : Decidable (beforeBid base m a b) :=
   inferInstanceAs (Decidable (precedes (entry base m a) (entry base m b)))
 
-/-- Rebalancing at `id` after inserting `added`, returning the subtree root and memory. Fails
-    when a rotation refresh fails. -/
 def balance (base : MappingBase) (m : Memory) (id added : Id) : Option (Id × Memory) := do
   let l := child .left base m id
   let r := child .right base m id
@@ -31,9 +28,7 @@ def balance (base : MappingBase) (m : Memory) (id added : Id) : Option (Id × Me
 /-- The successful recursive trace. Each descent captures the child before the
     recursive call and writes the returned id on the resulting memory. -/
 inductive Insert (base : MappingBase) : Memory → Id → Id → Id → Memory → Prop where
-  /-- Reaching the sentinel returns the new bid ID as the subtree root. -/
   | leaf (m added) : Insert base m 0 added added m
-  /-- Descend on the side given by the order, store the returned link, refresh, then rebalance. -/
   | step {m id added next childMem cached out final} (nz : id ≠ 0)
       (descend : Insert base m
         (child (if beforeBid base m added id then .left else .right) base m id)
@@ -44,7 +39,6 @@ inductive Insert (base : MappingBase) : Memory → Id → Id → Id → Memory �
       (balanced : balance base cached id added = some (out, final)) :
       Insert base m id added out final
 
-/-- The stored node has a child on `side` to rotate about. -/
 def HasPivot (side : Side) : Stored → Prop
   | .empty => False
   | .node _ _ _ l r => (match side with | .left => l | .right => r) ≠ .empty
@@ -179,7 +173,6 @@ theorem balance_rep {base m id added out final a l r x}
     exact ⟨by simpa only [Stored.repair, if_neg hl, if_neg hr] using Rep.node nz head lp rp offL offR apart, fun i _ => Same.refl _ _ i⟩
 
 
-/-- Every bid word is equal in both memories. -/
 def BidsSame (base : MappingBase) (m n : Memory) : Prop :=
   ∀ i s, s < 3 → n (bidCell base i s) = m (bidCell base i s)
 
@@ -190,11 +183,9 @@ theorem BidsSame.entry {base m n} (same : BidsSame base m n) (i : Id) :
     entry base n i = entry base m i := by
   simp only [Inv51.Insertion.entry, price, bidWeight, bidLots, same i 1 (by decide), same i 2 (by decide)]
 
-/-- `cell` is not a word of any node. -/
 def OutsideNodes (base : MappingBase) (cell : Word) : Prop :=
   ∀ id slot, slot < 3 → cell ≠ nodeCell base id slot
 
-/-- The memories agree outside node words. -/
 def NodeOnly (base : MappingBase) (m n : Memory) : Prop :=
   ∀ cell, OutsideNodes base cell → n cell = m cell
 

@@ -49,23 +49,19 @@ theorem permit (c : Context) (s post : State) (owner spender value deadline v rr
 /-- A history of checked calls whose exact write effects have been joined here.
 This is deliberately narrower than Completed: movement cases are not certified. -/
 inductive Calls : State → State → Prop where
-  /-- The empty history. -/
   | nil (s) : Calls s s
-  /-- A returned `approve` whose allowance slot is apart, followed by a history. -/
   | approval {s mid post caller self spender value out}
       (cw : caller < 2^160) (sw : spender < 2^160) (vw : value < R)
       (apart : Apart (Allowance.slot caller spender))
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "approve")
         (Child.callContext caller self) s [.word spender, .word value] = some (.returned mid out))
       (tail : Calls mid post) : Calls s post
-  /-- A returned `cancelAuthorization` whose flag slot is apart, followed by a history. -/
   | cancellation {s mid post c owner nonce v rr ss out}
       (wf : StorageMap.WF s.storage) (tf : StorageMap.WF s.transient) (noValue : c.value = 0)
       (apart : Apart (Auth.flagSlot owner nonce))
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "cancelAuthorization")
         c s (Auth.cancelArgs owner nonce v rr ss) = some (.returned mid out))
       (tail : Calls mid post) : Calls s post
-  /-- A returned `permit` whose nonce and allowance slots are apart, followed by a history. -/
   | permit {s mid post c owner spender value deadline v rr ss out}
       (ow : owner < 2^160) (sw : spender < 2^160) (vw : value < R) (dw : deadline < R) (byte : v < 256)
       (wf : StorageMap.WF s.storage) (tf : StorageMap.WF s.transient) (noValue : c.value = 0)

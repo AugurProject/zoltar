@@ -3,7 +3,6 @@ open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 set_option maxHeartbeats 4000000
 namespace Inv39.Init.Marker.Prefix
 
-/-- Watch selecting only the `repNumber_` local. -/
 def watch : Auth.Watch := fun k => k == "repNumber_"
 
 theorem filteredLookup (f : Source.Frame) :

@@ -1,32 +1,21 @@
 import Inv32OneArg
 open SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Product Inv32Actions
 namespace Inv32CeilFlags
-/-- Return local of the inlined `Math.unsignedRoundsUp` call. -/
 abbrev rUp := "_ret___library_Math_unsignedRoundsUp_0"
-/-- Return local of the inlined `SafeCast.toUint` call. -/
 abbrev toU := "_ret___library_SafeCast_toUint_0"
 /-- First hoisted temporary: whether the rounding mode rounds up. -/
 abbrev h0 := "_sol_hoist_0"
-/-- Second hoisted temporary: whether to add one to the floor quotient. -/
 abbrev h1 := "_sol_hoist_1"
-/-- Third hoisted temporary: the floor quotient. -/
 abbrev h2 := "_sol_hoist_2"
-/-- Fourth hoisted temporary: the rounding increment as a word. -/
 abbrev h3 := "_sol_hoist_3"
-/-- Runtime at the start of the rounding `mulDiv` body, inside its two enclosing scopes. -/
 def base (r : Runtime) (x y d : Nat) (up : Bool := true) :=
   (r.withFrame [("x",.word x),("y",.word y),("denominator",.word d),("rounding",.word (boolWord up)),("_ret0",.word 0)]).pushScope.pushScope
-/-- Store `unsignedRoundsUp(rounding)` in the first temporary. -/
 def first := Inv32OneArg.code h0 rUp Inv32Bodies.RoundsUp.key .uint256 .bool (.var "rounding")
-/-- Whether `mulmod(x, y, denominator)` is positive. -/
 def condR := Inv32WideGuards.gtF (clean Inv32Borrow.productMod) (literal 0)
 /-- Rounds up and the product leaves a remainder. -/
 def test : Expr := .binary .boolAnd (.var h0) condR.core
-/-- Store `toUint` of the rounding test in the second temporary. -/
 def second := Inv32OneArg.code h1 toU Inv32Bodies.ToUint.key .bool .uint256 test
-/-- Whether the denominator does not divide the product. -/
 def hasRemainder (x y d : Nat) := decide (0 < x*y%d)
-/-- Statements of the innermost block of the ceiling `mulDiv` body. -/
 def ss := match Inv32Bodies.Ceil.body with | .block [_,_,_,_,_,.block stmts] => stmts | _ => []
 theorem begins : ss.take 4 = [.varDecl .bool h0 none,first,.varDecl .uint256 h1 none,second] := by rfl
 
@@ -46,7 +35,6 @@ theorem firstStepAt (t : FunctionTable) (linked : Inv32Library.LinkAt t Inv32Bod
     · exact Inv32FlagCalls.roundsUpAt t linked n c _ _ _ (0 : Fin 4) rfl
     · exact Inv32FlagCalls.roundsUpAt t linked n c _ _ _ (1 : Fin 4) rfl
 
-/-- `firstStepAt` for the deployed function table when rounding up. -/
 theorem firstStep (n : Nat) (c : Context) (r : Runtime) (x y d : Nat) :
     let root := base r x y d true
     Stmt.eval (n+6) Inv32Dispatch.model.core.table c (Inv32OneArg.store root h0 0) first =
@@ -103,7 +91,6 @@ theorem secondStepAt (t : FunctionTable) (linked : Inv32Library.LinkAt t Inv32Bo
       rfl
   · exact Inv32FlagCalls.toUintAt t linked n c _ _ _ bit rfl
 
-/-- `secondStepAt` for the deployed function table when rounding up. -/
 theorem secondStep (n : Nat) (c : Context) (r : Runtime) (x y d : Nat)
     (hx : x<R) (hy : y<R) (hd : d<R) (hp : 0<d) :
     let root := Inv32OneArg.store (base r x y d true) h0 (boolWord true)

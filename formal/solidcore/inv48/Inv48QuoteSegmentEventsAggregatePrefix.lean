@@ -6,10 +6,8 @@ open Inv48.SymbolicClone Inv48.CloneRead Inv48.CloneGetters
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Runtime after the universe getter hoist stores `u` in the temporary. -/
 def universeStage (r : Runtime) (code : List Nat) (u : Nat) :=
   (post r code).declareLocal tmp (.word u)
-/-- Runtime after the universe view is declared and the temporary is reset for the oracle hoist. -/
 def oracleStage (r : Runtime) (code : List Nat) (u : Nat) :=
   ((universeStage r code u).declareLocal universeView (.word u)).declareLocal tmp (.word 0)
 

@@ -4,7 +4,6 @@ namespace MaturityMismatch
 
 open MaturityLeaf MaturityPrefix SolidCore.Solidity
 
-/-- Recognize the branch prefix and the terminal guard that accumulates a matching node and stops. -/
 def hasMismatchArm (body : Stmt) : Bool :=
   hasBranchPrefix body && hasTerminalPrefix body
 
@@ -64,19 +63,14 @@ theorem inherits_high (key representative : Key) (childLevel parentLevel : Nat)
   rw [show key.toNat >>> (2 * childLevel) = representative.toNat >>> (2 * childLevel)
     from shared]
 
-/-- One scheduled contribution represented by a maturity-map subtree. -/
 structure Entry where
-  /-- The 48-bit timestamp compared with the inclusive prefix cutoff. -/
   deadline : Key
-  /-- Units and correction contributed at this deadline. -/
   amounts : Amounts
 
-/-- Add units and correction independently modulo 2²⁵⁶ across the entries. -/
 def sum : List Entry → Amounts
   | [] => zero
   | e :: tail => e.amounts.plus (sum tail)
 
-/-- Select all contributions at or before the cutoff, retaining repeated deadlines. -/
 def through (entries : List Entry) (cutoff : Key) : List Entry :=
   entries.filter (fun entry => decide (entry.deadline ≤ cutoff))
 
@@ -84,20 +78,14 @@ def through (entries : List Entry) (cutoff : Key) : List Entry :=
 level the entry list comprises the child lists, and the proof uses their
 common high prefix and the exact modular aggregate. -/
 structure Represents (s : Store) (root : Id) (entries : List Entry) : Prop where
-  /-- The null root represents an empty subtree. -/
   sentinel : root = 0 → entries = []
-  /-- A live level-zero node contains just its own deadline and amounts. -/
   leaf : root ≠ 0 → (s.nodes root).level.toNat = 0 →
     entries = [⟨(s.nodes root).key, (s.nodes root).amounts⟩]
-  /-- A 48-bit deadline has at most 24 two-bit radix digits. -/
   branchBound : root ≠ 0 → (s.nodes root).level.toNat ≤ 24
-  /-- Every deadline below a branch shares the high digits of its representative key. -/
   inBranch : root ≠ 0 → 0 < (s.nodes root).level.toNat →
     ∀ e ∈ entries, high e.deadline (s.nodes root).level.toNat =
       high (s.nodes root).key (s.nodes root).level.toNat
-  /-- Zero is reserved for unscheduled updates and never appears as a deadline in the tree. -/
   scheduled : ∀ e ∈ entries, e.deadline ≠ 0
-  /-- The live root caches the componentwise modular sum of its subtree. -/
   cached : root ≠ 0 → (s.nodes root).amounts = sum entries
 
 theorem sum_append (left right : List Entry) :

@@ -17,7 +17,6 @@ def products (p : Part) (x y : Nat) := slots p x y (x*y/R) (x*y%R) (x*y/R) (x*y%
 def ss := match Inv32Bodies.Comparison.body with | .block [_,_,_,_,_,_,.block s] => s | _ => []
 theorem location : ss.take 27 = steps .first ++ steps .second ++ steps .right := by rfl
 set_option maxRecDepth 12000
-/-- Resolve both pairs of high and low product words in the comparison frame. -/
 macro "store_product" : tactic => `(tactic|
   simp [slots,high,low,xName,yName,hi,lo,av,bv',Runtime.withFrame,Runtime.pushScope,Runtime.assignNamedValuesRef?,
     Runtime.assignLocalRefAware?,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.declareLocal,LocalEnv.declare,

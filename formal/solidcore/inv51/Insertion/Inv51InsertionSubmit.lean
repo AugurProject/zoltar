@@ -4,50 +4,33 @@ import Inv51Frame
 namespace Inv51.Insertion
 open Storage
 
-/-- Storage slot of `bidCount`. -/
 def countCell : Word := 8
-/-- Storage slot of the root ID. -/
 def rootCell : Word := 18
-/-- The root ID member of its slot. -/
 def rootField : Field := ⟨0, 0, 96⟩
-/-- The bidder, `settled` and `feesRemoved` members of the first bid word. -/
 def bidHeader : Field := ⟨0, 0, 176⟩
 
-/-- Address separation used by the submission proof, extending `Separated`. -/
 structure Separation (base : MappingBase)  : Prop extends Separated base where
-  /-- Distinct bid words have distinct addresses. -/
   bids : ∀ (i j : Id) (s t : Nat), s < 3 → t < 3 →
     (i ≠ j ∨ s ≠ t) → bidCell base i s ≠ bidCell base j t
-  /-- The counter slot is not a node word. -/
   countNodes : OutsideNodes base countCell
-  /-- The root slot is not a node word. -/
   rootNodes : OutsideNodes base rootCell
-  /-- The counter slot is not a bid word. -/
   countBids : ∀ i s, s < 3 → countCell ≠ bidCell base i s
-  /-- The root slot is not a bid word. -/
   rootBids : ∀ i s, s < 3 → rootCell ≠ bidCell base i s
 
-/-- Stores a full word at `cell`. -/
 def writeWord (m : Memory) (cell value : Word) : Memory :=
   fun i => if i = cell then value else m i
 
-/-- `bidCount` read from storage. -/
 def counter (m : Memory) : Nat := (m countCell).toNat
-/-- Root ID read from storage. -/
 def rootId (m : Memory) : Id := readField rootField (m rootCell)
 
-/-- ID of the next bid. -/
 def newId (m : Memory) : Id := BitVec.ofNat 96 (counter m + 1)
 
-/-- Stores the bidder with cleared flags, then the lots and price words of the new bid. -/
 def writeBid (base : MappingBase) (m : Memory) (id : Id)
     (bidder : BitVec 160) (price lots : Word) : Memory :=
   let header := writeField m (bidCell base id 0) bidHeader (bidder.zeroExtend 176)
   let weighted := writeWord header (bidCell base id 1) lots
   writeWord weighted (bidCell base id 2) price
 
-/-- Writes before the recursive insertion: the counter, the bid, and the new node height one and
-    lots. -/
 def start (base : MappingBase) (m : Memory) (id : Id)
     (bidder : BitVec 160) (price lots : Word) : Memory :=
   let counted := writeWord m countCell (id.zeroExtend 256)
@@ -55,28 +38,20 @@ def start (base : MappingBase) (m : Memory) (id : Id)
   let raised := writeNode base bid id nodeHeight 1
   writeNode base raised id nodeSubtreeLots (lots.truncate 128)
 
-/-- Stores the returned root ID. -/
 def publish (m : Memory) (id : Id) : Memory := writeField m rootCell rootField id
 
-/-- Nodes above the counter have no children. -/
 def Unused (base : MappingBase) (m : Memory) (count : Nat) : Prop :=
   ∀ i, count < i.toNat → child .left base m i = 0 ∧ child .right base m i = 0
 
-/-- Memory represents the projected auction. -/
 structure AuctionRep (base : MappingBase) (m : Memory) (s : Auction) : Prop where
-  /-- The stored counter equals `bidCount`. -/
   count : counter m = s.bidCount
-  /-- The stored root represents the decoded tree. -/
   tree : Rep base m (rootId m) s.root
-  /-- Unassigned IDs have no children. -/
   unused : Unused base m s.bidCount
 
 /-- Prefix guards unrelated to this projection are handled by the source
     correspondence. The projected trace starts at the counter increment. -/
 inductive Submit (base : MappingBase) (m : Memory) (bidder : BitVec 160)
     (price lots : Word) : Memory → Prop where
-  /-- Within the ID cap and with positive lots below 2^128, the insertion succeeds and its root
-      is published. -/
   | success {out result} (cap : counter m < bidLimit)
       (positive : 0 < lots.toNat) (fit : lots.toNat < 2^128)
       (run : Insert base (start base m (newId m) bidder price lots)

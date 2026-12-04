@@ -53,13 +53,11 @@ theorem callAt (table : FunctionTable) (links : Inv32Rejection.Links table) (n :
   rw [← bd] at ev
   exact ⟨next,err,Inv32Internal.call _ _ _ _ _ _ _ _ _ _ _ _ _ (Inv32FloorCall.args _ _ _ _ _ _ _ _ X Y D) found enter ev⟩
 
-/-- `bodyAt` for the deployed function table. -/
 theorem body (n : Nat) (c : Context) (r : Runtime) (x y d : Nat)
     (hx : x<R) (hy : y<R) (hd : d<R) (pos : 0<d) (over : R≤x*y/d) :
     ∃ next err, Stmt.eval (n+22) Inv32Dispatch.model.core.table c (scope r x y d) Inv32Bodies.Floor.body =
       pure (.reverted next err) :=
   bodyAt Inv32Dispatch.model.core.table Inv32Rejection.trading n c r x y d hx hy hd pos over
-/-- `callAt` for the deployed function table. -/
 theorem call (n : Nat) (c : Context) (r : Runtime) (x y d : String) (targets : List String)
     (a b den : Nat) (ha : a<R) (hb : b<R) (hd : den<R) (pos : 0<den) (over : R≤a*b/den)
     (X : r.lookupLocal? x = some (.word a)) (Y : r.lookupLocal? y = some (.word b))

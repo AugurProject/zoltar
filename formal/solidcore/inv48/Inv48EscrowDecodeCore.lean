@@ -5,11 +5,9 @@ namespace Inv48.EscrowDecode
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
 
-/-- Solidity signature of the escrow creation entry point, whose selector is `2391489481`. -/
 def signature := "createReportEscrow(address,address,uint256,uint256,uint256,uint256,uint32)"
 theorem selectorSignature : ABI.selectorFromSignature signature = 2391489481 := by native_decide
 
-/-- The ABI cleanups match `createReportEscrow`'s parameter types in order. -/
 def cleanupTest : List AbiCleanup → Bool
   | [.none, .none, .uint 256, .uint 256, .uint 256, .uint 256, .uint 32] => true
   | _ => false

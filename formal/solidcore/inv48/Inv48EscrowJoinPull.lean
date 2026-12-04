@@ -5,15 +5,12 @@ open Inv48.EscrowPrefix
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
-/-- Argument declarations for `Collateral.pull(collateralToken, payer, escrow, wethAmount)`, then
-the call. -/
 def pullStatements : List Stmt :=
   [.varDecl .address "_ic_arg_0" (some (.immutable "collateralToken")),
    .varDecl .address "_ic_arg_1" (some (.var "payer")),
    .varDecl .address "_ic_arg_2" (some (.var "escrow")),
    .varDecl .uint256 "_ic_arg_3" (some (.castOp .uintCleanup 256 (.var "wethAmount"))),
    pullCall]
-/-- The collateral pull block. -/
 def pullBlock : Stmt := .block pullStatements
 
 /-- Complete argument preparation, arbitrary captured callee, and scope exit

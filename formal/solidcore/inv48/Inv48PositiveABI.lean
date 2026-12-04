@@ -4,9 +4,7 @@ namespace Inv48.PositiveABI
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Name of the public `minimumToken1ReportAttoEthForPrice` function. -/
 def name := "minimumToken1ReportAttoEthForPrice"
-/-- ABI signature of `minimumToken1ReportAttoEthForPrice`. -/
 def signature := "minimumToken1ReportAttoEthForPrice(uint256)"
 theorem present : (Inv48.Source.model.core.findFunctionByName? name).isSome := by
   have H := Inv48.Public.checked_body
@@ -15,7 +13,6 @@ theorem present : (Inv48.Source.model.core.findFunctionByName? name).isSome := b
   | none => rw [found] at H; contradiction
   | some fn => rfl
 
-/-- The model's `minimumToken1ReportAttoEthForPrice` definition. -/
 def entry := (Inv48.Source.model.core.findFunctionByName? name).get present
 
 theorem found : Inv48.Source.model.core.findFunctionByName? name = some entry :=

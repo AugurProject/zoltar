@@ -5,16 +5,12 @@ open Inv48.RequestDispatch Inv48.WrapperTraversal Inv48.Positive
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- The collateral helper call of the public body. -/
 def firstCall : Stmt := .internalCall [ret1] key1 []
-/-- The REP helper call of the public body. -/
 def secondCall : Stmt := .internalCall [ret2] key2 []
 
-/-- Statements after the two helper calls: rounding, maximum and return. -/
 def innerTail : List Stmt := [.varDecl .uint256 h2 none,roundCode,
   .varDecl .uint256 h3 none,maxCode,.returnValues [(castWord h3).core]]
 
-/-- Block route from the public body to the collateral helper call. -/
 def firstRoute (n : Nat) : Blocks Inv48.Source.model.core.table firstCall (n+4) Inv48.Public.body :=
   .block (n+3) [Inv32FloorFastPath.cleanParam "proposedRepPerEthPrice",.skip]
     (.block ([.requireStmt condition (some "Initial oracle price zero"),liquidationGuard,.varDecl .uint256 h0 none,
@@ -27,7 +23,6 @@ def firstRoute (n : Nat) : Blocks Inv48.Source.model.core.table firstCall (n+4) 
         [.assign (.var h0) (.var ret1)] (by decide)
         (.capture n [ret1] firstCall (.here n))))
 
-/-- Block route from the public body to the REP helper call. -/
 def secondRoute (n : Nat) : Blocks Inv48.Source.model.core.table secondCall (n+4) Inv48.Public.body :=
   .block (n+3) [Inv32FloorFastPath.cleanParam "proposedRepPerEthPrice",.skip]
     (.block ([.requireStmt condition (some "Initial oracle price zero"),liquidationGuard,.varDecl .uint256 h0 none,

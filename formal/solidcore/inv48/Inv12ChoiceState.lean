@@ -1,7 +1,6 @@
 import Inv12Snapshot
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv12
-/-- Runtime after the allocation writes `quota r f b` to the temporary local and to branch offset 5. -/
 def quotaState (r : Runtime) (f b : Ref) : Runtime :=
   {(Inv32OneArg.store r Inv03.Bodies.tmp (quota r f b)) with state:=putAmount r.state b.slot 5 (quota r f b)}
 

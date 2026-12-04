@@ -9,56 +9,38 @@ set_option maxHeartbeats 6000000
 /-- External boundary only: bytecode, immutable root and canonical responder.
 No heap frame or suffix result is assumed. -/
 structure OracleInputs (c : Context) (r : Runtime) (rows : ScriptedResponder) where
-  /-- Implementation address bytes embedded in the clone runtime code. -/
   implementation : List Nat
-  /-- Universe identifier bytes embedded in the clone runtime code. -/
   universeBytes : List Nat
-  /-- Token address bytes embedded in the clone runtime code. -/
   token : List Nat
   /-- Address of the `securityPool` immutable called for the exposure. -/
   root : Nat
-  /-- Exposure word returned by the oracle call. -/
   exposure : Nat
-  /-- Responder world that produces the oracle reply. -/
   world : OpenWorld
-  /-- The implementation address has 20 bytes. -/
   hi : implementation.length=20
   /-- The universe identifier has 31 bytes. -/
   hu : universeBytes.length=31
-  /-- The token address has 20 bytes. -/
   ht : token.length=20
-  /-- Every universe identifier entry is a byte. -/
   cu : ∀ x ∈ universeBytes, x<256
-  /-- Every token address entry is a byte. -/
   ct : ∀ x ∈ token, x<256
-  /-- The executing contract address fits in a word. -/
   selfWord : c.self<Inv48.SymbolicClone.R
-  /-- The executing contract's code is the clone runtime built from these bytes. -/
   boundary : r.state.envAccountCode {c with checked := true} c.self=runtimeCode implementation universeBytes token
   /-- The `securityPool` immutable reads as `root` at the oracle call stage. -/
   rootValue : (Expr.immutable "securityPool").evalWithRuntimeByContext {c with checked := true}
     (oracleStage (oracleEntry r) (runtimeCode implementation universeBytes token) (decode universeBytes)) =
     .ok (.word root,oracleStage (oracleEntry r) (runtimeCode implementation universeBytes token) (decode universeBytes))
-  /-- The returned exposure fits in a word. -/
   exposureFits : exposure<R
-  /-- The pool address fits in a word. -/
   rootFits : root<R
-  /-- The pool is not the executing contract, so the call is external. -/
   away : wordEq root c.self=false
-  /-- The responder answers the static exposure call with `exposure`. -/
   answer : rows.answerCall? (snapshotWorld {c with checked := true}
     (oracleStage (oracleEntry r) (runtimeCode implementation universeBytes token) (decode universeBytes)).state)
     (buildCallRequest {c with checked := true} .staticcall root
       (Inv12.wireBytes 2603245787 [decode universeBytes]) 0 none)=
         some (Inv48.Minima.wordResponse world exposure)
 
-/-- Runtime after the aggregate exposure call returns, with the result in the hoisted temporary. -/
 def aggregateOut {c r rows} (h : OracleInputs c r rows) :=
   continued {c with checked := true} r (runtimeCode h.implementation h.universeBytes h.token)
     (decode h.universeBytes) h.root h.exposure (Inv48.Minima.wordResponse h.world h.exposure)
 
-/-- Runtime after the oracle segment: the exposure view, its ceiling quotient by 100 and the
-`exposureEscalationHaltAttoEth` local are declared. -/
 def oracleOut {c r rows} (h : OracleInputs c r rows) :=
   Inv32OneArg.store ((aggregateOut h).declareLocal "#view48072" (.word h.exposure))
     Inv03.Bodies.tmp (Inv03.ceilQuot h.exposure 100) |>.declareLocal

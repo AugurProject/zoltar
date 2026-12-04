@@ -2,7 +2,6 @@ import Inv12ResponseLedger
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv12
 
-/-- Low-level `call` to `callee` with payload `data`, zero value and no decoded return values. -/
 def premiumCall (callee data : Source.Expr) : Source.Stmt :=
   .tryExternalCall .call callee data (.word 0) none false true [] [] .skip []
 

@@ -2,7 +2,6 @@ import Inv45PadActions
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Pad
 open Bytes
-/-- Callee frame entering `zeroPadLeft` with input `v`, width 18 and an empty return slot. -/
 def entry (r : Runtime) (v : Value) := r.withFrame [("value",v),("totalLength",.word 18),("_ret0",.bytes [])]
 private def sig : List BindingDecl→List BindingDecl→Bool
   | [⟨"value",.bytesCalldata,false⟩,⟨"totalLength",.uint256,false⟩],[⟨"_ret0",.bytesCalldata,false⟩]=>true

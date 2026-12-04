@@ -1,17 +1,11 @@
 import Inv08PreviewShape
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv03.Bodies
 namespace Inv08.Preview
-/-- Call frame of `_preview(tm)` with `expiredId = id` and zero amounts. -/
 def frame (tm id : Nat) : Frame := [("until",.word tm),("ethAmount",.word 0),("repAmount",.word 0),("expiredId",.word id)]
-/-- Runtime after entering the two `_preview` body scopes. -/
 def root (r : Runtime) (tm id : Nat) := (r.withFrame (frame tm id)).pushScope.pushScope
-/-- Runtime after declaring the hoisted temporary. -/
 def temp (r : Runtime) (tm id v : Nat) := (root r tm id).declareLocal tmp (.word v)
-/-- Runtime after staging `until` as the `_expired` argument in a new scope. -/
 def entered (r : Runtime) (tm id v : Nat) := (temp r tm id v).pushScope.declareLocal a0 (.word tm)
-/-- Runtime after declaring the `_expired` return variable. -/
 def marked (r : Runtime) (tm id v ans : Nat) := (entered r tm id v).declareLocal er (.word ans)
-/-- Resolve the locals introduced while looking up the fee stream for a preview. -/
 macro "preview_write" : tactic => `(tactic|
   simp [marked,entered,temp,root,frame,tmp,a0,a1,er,ie,ir,
     internalCallAssign,Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,

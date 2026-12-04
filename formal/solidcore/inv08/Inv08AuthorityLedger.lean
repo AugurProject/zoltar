@@ -1,9 +1,7 @@
 import Inv08AuthorityCall
 open SolidCore.Solidity.Source Inv03.Bodies Inv32FloorStart
 namespace Inv08.Authority
-/-- Return variable staged by the `boundAddress()` or `capitalLedger()` call. -/
 def whichRet (bound : Bool) := if bound then bindingRet else ledgerRet
-/-- Runtime after declaring the temporary with `v` and, in a new scope, the staged return variable with `out`. -/
 def localsAt (r : Runtime) (slot : String) (v out : Nat) :=
   ((r.declareLocal tmp (.word v)).pushScope).declareLocal slot (.word out)
 theorem zeroAdr (n : Nat) (c : Context) (r : Runtime) (name : String) :

@@ -7,49 +7,40 @@ import Inv39BurnRejected
 import Inv39Denial
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39
-/-- The supply observed in storage: theoretical supply and circulating supply. -/
 def observed (s : State) : Supply := ⟨s.loadSlot theoretical.slot,s.loadSlot circulating.slot⟩
 /-- Each recorded operation contains its actual interpreter entry and result. Its preconditions only describe inputs. -/
 inductive Completed (A : Nat → Prop) (s : State) (b : Balances) : Change → State → Balances → Prop where
-  /-- A successful Zoltar-authorized `mint` to a tracked address, crediting its abstract balance. -/
   | mint (caller self addr v : Nat) (post : State) (out : List Source.Value) (callerFit : caller<R) (owner : Nat) (ownerFit : owner<R) (stored : s.immutable? "zoltar"=some (.word owner))
       (valid : addr<2^160) (seen : A addr) (valueFit : v<R)
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "mint") (Child.callContext caller self) s [.word addr,.word v]=some (.returned post out)) :
       Completed A s b (.mint v) post (setBalance addr (balance addr b+v) b)
-  /-- A successful Zoltar-authorized `burn` from a tracked address, debiting its abstract balance. -/
   | burn (caller self addr v : Nat) (post : State) (out : List Source.Value) (callerFit : caller<R) (owner : Nat) (ownerFit : owner<R) (stored : s.immutable? "zoltar"=some (.word owner))
       (valid : addr<2^160) (seen : A addr) (valueFit : v<R)
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "burn") (Child.callContext caller self) s [.word addr,.word v]=some (.returned post out)) :
       Completed A s b (.burn v) post (setBalance addr (balance addr b-v) b)
-  /-- A successful `transfer` between tracked addresses, moving the abstract balance. -/
   | transfer (src dst v self : Nat) (post : State) (out : List Source.Value) (srcFit : src<2^160) (dstFit : dst<2^160)
       (S : A src) (D : A dst) (valueFit : v<R)
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "transfer") (Child.callContext src self) s [.word dst,.word v]=some (.returned post out)) :
       Completed A s b .unchanged post (move src dst v b)
-  /-- A successful `transferFrom` between tracked addresses whose allowance slot is separate from the books. -/
   | transferFrom (src dst caller self v : Nat) (post : State) (out : List Source.Value) (sx : src<2^160) (dy : dst<2^160) (cv : caller<2^160)
       (valueFit : v<R) (X : A src) (Y : A dst) (typed : s.loadSlot (Allowance.slot src caller)<R)
       (disjoint : s.loadSlot (Allowance.slot src caller)<R-1 → Allowance.Separate A src caller)
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "transferFrom") (Child.callContext caller self) s [.word src,.word dst,.word v]=some (.returned post out)) :
       Completed A s b .unchanged post (move src dst v b)
-  /-- A successful `approve` whose allowance slot is separate from the books. -/
   | approve (caller self spender v : Nat) (post : State) (out : List Source.Value) (cw : caller<2^160) (sw : spender<2^160)
       (vf : v<R) (separate : Allowance.Separate A caller spender)
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "approve") (Child.callContext caller self) s [.word spender,.word v]=some (.returned post out)) :
       Completed A s b .unchanged post b
-  /-- A successful `cancelAuthorization` whose flag slot is separate from the books. -/
   | cancelAuthorization (c : Context) (o nonce v rr ss : Nat) (post : State) (out : List Source.Value)
       (wf : StorageMap.WF s.storage) (tf : StorageMap.WF s.transient) (noValue : c.value=0) (disjoint : Auth.Separate A (Auth.flagSlot o nonce))
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "cancelAuthorization") c s (Auth.cancelArgs o nonce v rr ss)=some (.returned post out)) :
       Completed A s b .unchanged post b
-  /-- A successful `permit` whose nonce and allowance slots are separate from the books. -/
   | permit (c : Context) (o sp v deadline vv rr ss : Nat) (post : State) (out : List Source.Value) (ow : o<2^160) (sw : sp<2^160)
       (vf : v<R) (df : deadline<R) (byte : vv<256) (wf : StorageMap.WF s.storage) (tf : StorageMap.WF s.transient) (noValue : c.value=0)
       (fields : c.storageFields=model.core.context.storageFields) (events : c.eventDecls=model.core.context.eventDecls)
       (nonce : Auth.Separate A (Auth.nonceSlot o)) (allowance : Allowance.Separate A o sp)
       (actual : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "permit") c s (Auth.permitArgs o sp v deadline vv rr ss)=some (.returned post out)) :
       Completed A s b .unchanged post b
-  /-- A successful signed transfer between tracked addresses whose authorization flag is separate from the books. -/
   | signedTransfer (receive_ : Bool) (c : Context) (p : Auth.Payment) (post : State) (out : List Source.Value)
       (widths : Auth.Widths p) (wf : StorageMap.WF s.storage) (tf : StorageMap.WF s.transient) (noValue : c.value=0)
       (S : A p.from_) (D : A p.to_) (flag : Auth.Separate A (Auth.flagSlot p.from_ p.nonce))
@@ -148,9 +139,7 @@ theorem completedAccounts {A : Nat → Prop} {s post : State} {b b' : Balances} 
     simp only [Change.apply,observed,cap,book.issued,books.issued,movePreserves _ _ _ _ enough]
 /-- A list of actual, completed checked-model calls, with the preceding call's storage threaded through it. -/
 inductive History (A : Nat → Prop) : State → Balances → List Change → State → Balances → Prop where
-  /-- The empty history. -/
   | nil (s b) : History A s b [] s b
-  /-- A completed call followed by a history from its resulting state. -/
   | cons {s t post b mid fin ch tail} : Completed A s b ch t mid → History A t mid tail post fin → History A s b (ch::tail) post fin
 theorem traceModel {A : Nat → Prop} {s post : State} {b fin : Balances} {changes : List Change} (history : History A s b changes post fin)
     (sep : SlotSeparation A) (book : Books A s b) (solvent : total b≤s.loadSlot theoretical.slot) (fit : s.loadSlot theoretical.slot<R) :

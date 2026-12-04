@@ -3,23 +3,13 @@ import Inv03FeeCall
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes
 open Inv32FloorHoist Inv32FloorStart Inv32FloorFastPath Inv32Actions Inv32QuoteExpr
 namespace Inv03.Harness
-
-/-- Parameter names of the external `feeBudget` harness function. -/
 def names := ["questionUnits","supply","minimumRate","netCash","units"]
-
-/-- Pattern for the harness call that hoists the library `feeBudget` call. -/
 def setup := Bodies.hoist Bodies.feeKey Bodies.feeRet
   [(a0,Bodies.wvar "questionUnits"),(a1,Bodies.wvar "supply"),(a2,Bodies.wvar "minimumRate"),
    (Fee.a3,Bodies.wvar "netCash"),(Fee.a4,Bodies.wvar "units")]
-
-/-- Lowered body pattern of the external `feeBudget` harness function. -/
 def shape := Bodies.block (names.map Bodies.param ++ [Stmt_skip,Bodies.block
   [Bodies.decl Bodies.tmp Option_none,setup,Bodies.ret Bodies.copied]])
-
-/-- External argument words of the `feeBudget` harness call. -/
 def args (q s rate net total : Nat) : List Source.Value := [.word q,.word s,.word rate,.word net,.word total]
-
-/-- Entry frame of the `feeBudget` harness with its five parameters and the initial return slot. -/
 def frame (q s rate net total : Nat) : Frame :=
   [("questionUnits",.word q),("supply",.word s),("minimumRate",.word rate),
    ("netCash",.word net),("units",.word total),("_ret0",.word 0)]

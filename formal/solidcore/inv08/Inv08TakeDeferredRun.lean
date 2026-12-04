@@ -3,9 +3,7 @@ import Inv08TakeDeferredState
 import Inv08AddStreamGuards
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.TakeDeferred
-/-- Runtime in the `takeDeferred` frame inside its four body scopes. -/
 def root (r : Runtime) (a b : Nat) := (r.withFrame (frame a b)).pushScope.pushScope.pushScope.pushScope
-/-- Runtime in the `takeDeferred` frame inside the three scopes entered before the body. -/
 def guarded (r : Runtime) (a b : Nat) := (r.withFrame (frame a b)).pushScope.pushScope.pushScope
 private theorem clearOne (n : Nat) (c : Context) (r : Runtime) (eth : Bool) (fields : c.storageFields=model.core.context.storageFields) :
     let k := Checkpoint.deferredField eth
@@ -31,7 +29,6 @@ private theorem clearOne (n : Nat) (c : Context) (r : Runtime) (eth : Bool) (fie
     | .error err => pure (.reverted r err)) = _
   rw [resolvedWrite _ _ _ _ (by decide) lookup fields]
 
-/-- Resolve local assignments while copying the deferred balances for withdrawal. -/
 macro "withdraw_assign" : tactic => `(tactic|
   simp [root,guarded,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
     LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,frame,Value.coerceLike?])

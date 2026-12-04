@@ -1,7 +1,6 @@
 import Inv45FormatterShape
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Bytes
-/-- Runtime `r` with the local environment of `src`. -/
 def localsOf (r src : Runtime) := {r with locals:=src.locals}
 theorem blank (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (name : String) :
     Stmt.eval (fuel+1) t c r (Format.blank name).value=

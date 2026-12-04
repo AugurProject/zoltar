@@ -6,7 +6,6 @@ open Inv48.CloneRead
 set_option maxRecDepth 65536
 set_option maxHeartbeats 40000000
 
-/-- Source expression for the runtime bytecode of the executing account. -/
 def selfCode : Expr := .envBytesLookup .accountCode .self
 
 /-- The external boundary is the interpreter's authoritative code read, not merely

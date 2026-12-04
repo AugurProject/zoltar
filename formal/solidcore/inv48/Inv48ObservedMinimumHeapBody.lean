@@ -5,16 +5,11 @@ open Inv48.Positive Inv48.MinimumOperandTransport Inv48.MinimumSuffixPath
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Observed funding-minimum body extended with the callee-entry heap provenance. -/
 structure Body (n : Nat) (c : Context) (base : Runtime) (p : Nat)
     (trace : Interaction.Transcript) (out : Result) where
-  /-- The underlying observed funding-minimum body. -/
   observed : Inv48.FundingMinimumObserved.Body n c base p trace out
-  /-- The joined collateral base start has the collateral cut caller's memory. -/
   memory : observed.collateral.joined.baseStart.memory = observed.collateral.cut.caller.memory
-  /-- The joined REP call and the REP stage cut share their caller runtime. -/
   repCaller : observed.rep.joined.caller = observed.rep.stage.cut.caller
-  /-- The joined collateral base start has the collateral cut caller's next free memory pointer. -/
   nextMemory : observed.collateral.joined.baseStart.nextMemory = observed.collateral.cut.caller.nextMemory
 
 /-- Recover the omitted callee-entry heap provenance from the reached call.

@@ -3,14 +3,12 @@ import Inv12Fold
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv12
 
-/-- Selector of the security-pool getter that returns the premium service address. -/
 def serviceSelector := 2066428131
 /-- `staticcall` of the service getter on the `securityPool` immutable, storing the returned address in the shared temporary. -/
 def rootGetter : Source.Stmt := .tryExternalCall .staticcall (.immutable "securityPool") (encodeWordsExpr serviceSelector [])
   (.word 0) none false false [⟨"__ext0",.address,false⟩] [.none]
   (.assign (.var Inv03.Bodies.tmp) (.var "__ext0")) []
 
-/-- Runtime after adopting the world and recording the service-getter response `out` from `root`. -/
 def rootReply (c : Context) (r : Runtime) (root : Nat) (out : EvmCompiler.Simulation.CallResponse) :=
   replied c r out.postWorld (.lowLevelCall (decodeCallResponse out .staticcall root (wireBytes serviceSelector []) 0 none))
 

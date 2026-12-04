@@ -3,9 +3,7 @@ import Inv39CancelShape
 import Inv39ObservedEntry
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv39.Auth
-/-- Calldata words of `cancelAuthorization`. -/
 def cancelArgs (o nonce v rr ss : Nat) : List Source.Value := [.word o,.word nonce,.word v,.word rr,.word ss]
-/-- Callee frame of `cancelAuthorization` with typed parameters. -/
 def cancelFrame (o nonce v rr ss : Nat) : Frame := [("authorizer",.word o),("nonce",.fixedBytes 32 nonce),("v",.word v),("r",.fixedBytes 32 rr),("s",.fixedBytes 32 ss)]
 theorem actualCancellation (c : Context) (s after : State) (o nonce v rr ss : Nat) (out : List Source.Value)
     (wf : StorageMap.WF s.storage) (tf : StorageMap.WF s.transient) (noValue : c.value=0)

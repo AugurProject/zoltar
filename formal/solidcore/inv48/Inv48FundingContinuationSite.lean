@@ -6,7 +6,6 @@ set_option autoImplicit false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 16000000
 
-/-- Statements after the first two of the block at position 12 of `RequestQuote.actual`, the inner statements of `_requestPrice`. -/
 def requestTail : List Stmt :=
   match Inv48.RequestQuote.actual[12]? with
   | some (Stmt.block ss) => ss.drop 2
@@ -18,10 +17,8 @@ def getBlock (entry : Option Stmt) : List Stmt :=
   | some (Stmt.block ss) => ss
   | _ => []
 
-/-- Statements of the block at position 12 of `RequestQuote.actual`, the inner statements of `_requestPrice`. -/
 def blockBody := getBlock (Inv48.RequestQuote.actual[12]?)
 
-/-- Third statement of `entry` when it is a block. -/
 def entryCall (entry : Option Stmt) : Option Stmt := do
   let Stmt.block ss ← entry | none
   ss[2]?

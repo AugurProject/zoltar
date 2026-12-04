@@ -2,14 +2,11 @@ import Inv39ChildBody
 import Inv40Evaluation
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39.Child
-/-- Local `x` read and cleaned to 256 bits. -/
 def cv (x : String) := (Inv03.Bodies.wvar x).value
 theorem readClean (n : Nat) (c : Context) (r : Runtime) (x : String) (v : Nat) (fit : v<R) (look : r.lookupLocal? x=some (.word v)) :
     (cv x).evalFuel (n+2) c r = pure (.word v,r) :=
   Inv32Guards.clean _ _ _ _ _ fit (Inv32Guards.readWord _ _ _ _ _ look)
-/-- Mint guard sum `totalSupply() + valueAttoRep`, cleaned to 256 bits. -/
 def sumExpr := Source.Expr.castOp .uintCleanup 256 (.castOp .uintCleanup 256 (.binary .add (cv "#view1586") (cv "#operand1587")))
-/-- Mint guard comparison `sum <= totalTheoreticalSupplyAttoRep`. -/
 def capExpr := Source.Expr.binary .le (cv "#operand1588") (cv "#operand1589")
 theorem sumRead (n : Nat) (c : Context) (r : Runtime) (x y : Nat)
     (fit : x+y<R) (X : r.lookupLocal? "#view1586"=some (.word x)) (Y : r.lookupLocal? "#operand1587"=some (.word y)) :

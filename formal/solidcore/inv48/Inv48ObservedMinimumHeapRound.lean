@@ -5,7 +5,6 @@ open Inv48.RoundedMinimumReturn Inv48.Positive Inv48.MinimumSuffixPath Inv48.Min
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Post-call runtime with the base runtime's local frames restored. -/
 def seed (post base : Runtime) : Runtime := { post with locals := base.locals }
 
 theorem roundFinish (path : Path n c r trace out) (s : Rounded path)

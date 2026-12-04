@@ -17,8 +17,6 @@ variable (roundedLinked : Inv32Library.LinkAt table Inv32Bodies.Ceil.key
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Value of `Math.mulDiv(x, y, d, rounding)`: the floor quotient plus one when `up` holds
-and the product leaves a remainder. -/
 def rounded (x y d : Nat) (up : Bool) :=
   x*y/d + boolWord (up && hasRemainder x y d)
 

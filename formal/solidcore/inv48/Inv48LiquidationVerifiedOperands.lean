@@ -5,15 +5,10 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 private theorem pb {α β : Type} (v : α) (k : α → SolI β) : pure v >>= k = k v := rfl
 
-/-- Runtime after declaring `_sol_hoist_0` as zero and entering the hoist scope. -/
 def start (r : Runtime) := (r.declareLocal "_sol_hoist_0" (.word 0)).pushScope
-/-- Runtime after binding the first floor-division argument to price `p`. -/
 def a0 (r : Runtime) (p : Nat) := r.declareLocal "_ic_arg_0" (.word p)
-/-- Runtime after binding the second floor-division argument to `10000000`. -/
 def a1 (r : Runtime) (p : Nat) := (a0 r p).declareLocal "_ic_arg_1" (.word 10000000)
-/-- Runtime after binding the third floor-division argument to `10000000 + u`. -/
 def a2 (r : Runtime) (p u : Nat) := (a1 r p).declareLocal "_ic_arg_2" (.word (10000000+u))
-/-- Runtime with the three floor-division arguments bound and its result local zeroed. -/
 def ready (r : Runtime) (p u : Nat) := (a2 r p u).declareLocal Inv32FloorHoist.ret (.word 0)
 
 theorem denominatorFits (u : Nat) (hu : u<10000000) : 10000000+u<R := by

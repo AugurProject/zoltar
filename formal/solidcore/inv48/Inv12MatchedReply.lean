@@ -2,7 +2,6 @@ import Inv12ResponderStorage
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv12
 
-/-- No scripted call reply writes to the coordinator's own storage. -/
 def NoCoordinatorWrites (r : ScriptedResponder) := ∀ row ∈ r.callRows, ∀ p, row.2=some p → p.selfStorageWrites=[]
 
 theorem matchedReply (c : Context) (r : ScriptedResponder) (w : Shared.OpenWorld)

@@ -10,13 +10,9 @@ set_option maxHeartbeats 12000000
 structure PhysicalWord (c : Context) (physical : Runtime) (name : String) (v : Nat) where
   /-- Registered immutable field metadata. -/
   field : ImmutableField
-  /-- The context resolves `name` to `field`. -/
   found : c.immutableField? name = some field
-  /-- The field is declared as `uint256`. -/
   type : field.ty = .uint256
-  /-- The physical runtime stores word `v` for the field. -/
   stored : physical.state.immutable? name = some (.word v)
-  /-- The stored word is in range. -/
   fits : v<R
 
 theorem physicalRead {c : Context} {physical r : Runtime} {name : String} {v : Nat} (h : PhysicalWord c physical name v)

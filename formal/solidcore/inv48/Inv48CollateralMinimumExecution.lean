@@ -17,8 +17,6 @@ theorem minimumBodyShape : Inv48.Minima.collateralBody = .block [.skip,.block [.
 
 /-- State after hoisting the `minimumReportCollateral` value `base` (attoETH) into `operand`. -/
 def baseStage (r : Runtime) (base : Nat) := r.declareLocal Inv48.Minima.operand (.word base)
-/-- Caller state just before the `aggregateExposureAttoEth()` call: `baseStage` with a zero `tmp`,
-then a hoist scope declaring the zeroed return target `aggregateRet`. -/
 def minimumAggregateEntry (r : Runtime) (base : Nat) :=
   hoistInside ((baseStage r base).declareLocal tmp (.word 0)) aggregateRet 0
 /-- State after the aggregate hoist completes: the callee's final runtime with the caller's

@@ -6,13 +6,10 @@ open Inv48.MinimumCollateralTrace Inv48.RequestDispatch Inv48.WrapperTraversal I
 open Inv48.CollateralMinimum Inv48.CloneRead Inv48.CloneGetters
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-/-- Local holding the universe view for the oracle read. -/
 abbrev view := "#view47475"
-/-- Statements of the innermost block of the REP helper body. -/
 def sourceList : List Source.Stmt := match Inv48.Minima.repBody with
   | .block [_,.block [.block xs]] => xs
   | _ => []
-/-- Runtime before the oracle read, with the view and a fresh temporary declared. -/
 def oracleStage (r : Runtime) (code : List Nat) (u : Nat) :=
   ((Inv48.CollateralMinimum.universeStage r code u).declareLocal view (.word u)).declareLocal tmp (.word 0)
 theorem bodyList (fuel : Nat) (c : Context) (r : Runtime)

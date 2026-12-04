@@ -2,7 +2,6 @@ import Inv39ChildGo
 import Inv39Authority
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32FloorFastPath
 namespace Inv39.Child
-/-- Runtime `r` with a fresh frame binding `account` to `a` and `valueAttoRep` to `v`. -/
 def enter (r : Runtime) (a v : Nat) := r.withFrame [("account",.word a),("valueAttoRep",.word v)]
 /-- Both public methods run their accounting body inside the same Zoltar-only modifier. -/
 theorem wrapAuthorized (k : Kind) (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (a v : Nat)

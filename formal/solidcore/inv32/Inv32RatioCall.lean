@@ -1,10 +1,7 @@
 import Inv32RatioNarrow
 open Inv32FloorFastPath SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Actions Inv32RatioTest Inv32RatioStep Inv32RatioLoop
 namespace Inv32RatioCall
-/-- Return the cleaned `low` local. -/
 def returned := Stmt.returnValues [(Inv32QuoteExpr.w "low").core]
-/-- Statements of `_ratioOfSum`: the narrow early return, then the binary search over `[0, scale]`.
-    -/
 def seqs := [Inv32RatioNarrow.test,.varDecl .uint256 "low" none,Inv32FloorStart.temp "high" "scale",
   .whileLoop cond.core iteration,returned]
 theorem shape : ss = seqs := by rfl

@@ -1,7 +1,6 @@
 import Inv36Execution
 open SolidCore.Solidity.Source Inv32Dispatch Inv32Division
 namespace Inv36Source
-/-- Return words for a YES and NO amount pair. -/
 def returns (z : Nat × Nat) := [Value.word z.1,.word z.2]
 theorem call (n : Nat) (ctx : Context) (r : Runtime) (a p : Nat) (ha : a<R) (hp : p<R)
     (A : r.lookupLocal? a0 = some (.word a)) (P : r.lookupLocal? a1 = some (.word p)) :

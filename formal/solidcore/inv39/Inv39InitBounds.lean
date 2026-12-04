@@ -1,7 +1,6 @@
 import Inv39InitWrites
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39.Init
-/-- Every storage word in `s` is below the word modulus. -/
 def canonical (s : State) := ∀ q, s.loadSlot q<R
 theorem slotCanonical (s : State) (i word : Nat) (h : canonical s) : canonical (s.storeSlot i word) := by
   intro q; rw [loadAfterWrite]

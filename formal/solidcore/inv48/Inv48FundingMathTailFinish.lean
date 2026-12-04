@@ -5,23 +5,16 @@ open Inv48.QuoteMemory Inv48.WholeQuote
 set_option maxRecDepth 65536
 set_option maxHeartbeats 5000000
 
-/-- Runtime after the halt update: `quote[2]` is raised to `v` when `h < v`. -/
 def maximum (r : Runtime) (id a b h e s v : Nat) :=
   if h<v then put r id a b v e s else r
 
-/-- Runtime after the halt update and the `quote[3]` exposure-limit assignment
-`(a - minimum) * 100`. -/
 def exposed (r : Runtime) (id a b h e s v minimum : Nat) :=
   put (maximum r id a b h e s v) id a b (max h v) ((a-minimum)*100) s
 
-/-- Runtime after the funding tail: the settlement fee is stored in the hoisted temporary
-and written to `quote[4]`. -/
 def finalState (r : Runtime) (id a b h e s v minimum fee : Nat) :=
   put (Inv32OneArg.store (exposed r id a b h e s v minimum) h0 fee)
     id a b (max h v) ((a-minimum)*100) fee
 
-/-- Generated funding tail: halt update, upper-bound guards, the exposure-limit assignment
-and the floor division that computes the settlement fee. -/
 def finishCode (fx fy fd : Expr) : List Stmt :=
   [haltUpdateStmt] ++ upperGuards ++
     [.assign (.index (.var "quote") (.word 3)) exposureExpr] ++ floorCode 4 fx fy fd

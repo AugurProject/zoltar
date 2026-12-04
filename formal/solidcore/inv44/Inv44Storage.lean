@@ -2,7 +2,6 @@ import Inv44Shape
 import Inv08AuthorityExpressions
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv44
-/-- Storage field for the deploymentAddresses array, whose length occupies slot zero. -/
 def field : StorageField := {name:=addresses,slot:=0,layout? := some (.dynamicArray (.scalar .address))}
 private def layout : Option StorageField → Bool
   | some ⟨"deploymentAddresses",0,none,some (.dynamicArray (.scalar .address)),false,0,32,false⟩=>true
@@ -18,13 +17,10 @@ theorem fieldLookup (c : Context) (fields : c.storageFields=model.core.context.s
   · rfl
   · contradiction
 
-/-- Number of configured addresses recorded in the array header. -/
 def count (s : State) := s.loadSlot 0
 /-- Address[] uses one word per element starting at keccak256(abi.encode(uint256(0))). -/
 def slot (i : Nat) := normWord (Shared.norm (dynamicArrayDataSlot 0) + i)
-/-- The 160-bit address decoded from the array word at index i. -/
 def address (s : State) (i : Nat) := Shared.Account.addressWord (s.loadSlot (slot i))
-/-- Whether the configured address at index i has nonempty code in the read context. -/
 def hasCode (c : Context) (s : State) (i : Nat) := !(s.envAccountCode c (address s i)).isEmpty
 
 theorem countRead (c : Context) (r : Runtime) (fields : c.storageFields=model.core.context.storageFields)

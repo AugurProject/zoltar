@@ -4,9 +4,7 @@ namespace Inv48.RepReturnedMinimum
 open Inv48.MinimumSuccessWords Inv48.CollateralMinimum Inv48.CloneRead Inv48.CloneGetters
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
-/-- Clone deployment shared with the collateral helper. -/
 abbrev Deployment := Inv48.CollateralCloneStage.Deployment
-/-- Calldata of the oracle read for the deployment's universe. -/
 def bytes (d : Deployment c r) := Inv12.wireBytes 2328446634 [decode d.universeBytes]
 
 theorem startRecovered (s : Joined trace out) (d : Deployment s.context s.caller) :
@@ -39,8 +37,6 @@ theorem closeRead (s : Joined trace out) (d : Deployment s.context s.caller)
     locals root d.rootFit d.away env run
   exact ⟨response,x,⟨rest,event⟩,success,fit,decoded,X⟩
 
-/-- Runtime after the tail declares `#view47476` as `x` and stores `ceilQuot x 100` in the
-temporary. -/
 def tailState (r : Runtime) (x : Nat) :=
   Inv32OneArg.store (r.declareLocal "#view47476" (.word x)) Inv03.Bodies.tmp (Inv03.ceilQuot x 100)
 

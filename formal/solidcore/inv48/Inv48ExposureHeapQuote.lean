@@ -6,8 +6,6 @@ open Inv48.CloneRead Inv48.CloneGetters Inv48.CollateralMinimum
 set_option maxRecDepth 65536
 set_option maxHeartbeats 5000000
 
-/-- Quote caller runtime after the aggregate result is hoisted: the `caller` state with its
-locals replaced by those of `r` extended by the temporary `tmp` holding `exposure`. -/
 def continued (c : Context) (r : Runtime) (code : List Nat) (u root exposure : Nat)
     (out : EvmCompiler.Simulation.CallResponse) : Runtime :=
   {caller c r code u root exposure out with locals := (r.declareLocal tmp (.word exposure)).locals}

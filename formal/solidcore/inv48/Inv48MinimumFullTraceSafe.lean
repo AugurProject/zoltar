@@ -4,8 +4,6 @@ namespace Inv48.MinimumFullTrace
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Fuel-bounded syntactic check that a statement, and every internal function it calls,
-only evaluates `exprSafe` expressions and so finishes without an external request. -/
 def stmtSafe : Nat → FunctionTable → Source.Stmt → Bool
   | 0,_,_ => false
   | k+1,t,.block ss => ss.all (stmtSafe k t)

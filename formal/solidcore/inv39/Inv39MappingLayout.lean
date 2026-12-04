@@ -2,7 +2,6 @@ import Inv39SupplyFields
 import Inv39BalanceSlots
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39
-/-- Storage field descriptor of `_balances`: an address to `uint256` mapping at slot 0. -/
 def balanceField : StorageField :=
   {name:="_balances",slot:=0,layout? := some (.mapping .address (.scalar .uint256))}
 private def matchesBalances : Option StorageField → Bool

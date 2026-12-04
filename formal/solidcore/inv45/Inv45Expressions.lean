@@ -2,7 +2,6 @@ import Inv45WordOps
 import Inv45AbsoluteShape
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv08.Authority
 namespace Inv45
-/-- Expression `e` evaluates to `v` without changing `r` at every sufficient fuel. -/
 def Reads (c : Context) (r : Runtime) (e : Source.Expr) (v : Value) :=
   ∀ fuel, e.orderFuel ≤ fuel → e.evalFuel fuel c r = pure (v,r)
 theorem readSignedLocal (c : Context) (r : Runtime) (nm : String) (v : Nat)

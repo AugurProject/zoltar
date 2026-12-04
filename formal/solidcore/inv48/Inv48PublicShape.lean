@@ -5,7 +5,6 @@ namespace Inv48.Public
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Pattern matching the `!=` operator. -/
 def BinaryOp_ne : Pattern BinaryOp where
   value := .ne
   test | .ne => true | _ => false
@@ -19,7 +18,6 @@ def Expr_immutable (p : Pattern String) : Pattern Expr where
     cases v <;> try contradiction
     next name => exact congrArg Expr.immutable (p.sound name h)
 
-/-- Pattern for the lowered `minimumToken1ReportAttoEthForPrice` body. -/
 def shape : Pattern Stmt :=
 (Stmt_block (seq [(Stmt_assign (LValue_var (lit "proposedRepPerEthPrice")) (Expr_castOp CastKind_uintCleanup (lit 256) (Expr_var (lit "proposedRepPerEthPrice")))),
 (Stmt_skip),
@@ -62,7 +60,6 @@ def shape : Pattern Stmt :=
 (Stmt_assign (LValue_var (lit "_sol_hoist_3")) (Expr_var (lit "_ret___library_Math_max_0")))])),
 (Stmt_returnValues (seq [(Expr_castOp CastKind_uintCleanup (lit 256) (Expr_castOp CastKind_uintCast (lit 256) (Expr_var (lit "_sol_hoist_3"))))]))]))]))
 
-/-- The lowered `minimumToken1ReportAttoEthForPrice` body. -/
 def body := shape.value
 
 theorem checked_body :

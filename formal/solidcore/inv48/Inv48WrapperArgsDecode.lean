@@ -4,15 +4,12 @@ namespace Inv48.WrapperArgs
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
 
-/-- Leading parameters shared by both public request wrappers. -/
 def params : List BindingDecl := [⟨"proposedRepPerEthPrice",.uint256,false⟩,
   ⟨"requestedInitialAttoWeth",.uint256,false⟩,⟨"bountyAttoEth",.uint256,false⟩]
-/-- Pattern for `params`. -/
 def paramsP := seq [
   Inv48.EscrowTrace.bindingPattern (lit "proposedRepPerEthPrice") Ty_uint256 (lit false),
   Inv48.EscrowTrace.bindingPattern (lit "requestedInitialAttoWeth") Ty_uint256 (lit false),
   Inv48.EscrowTrace.bindingPattern (lit "bountyAttoEth") Ty_uint256 (lit false)]
-/-- Both public request wrappers exist and begin with `params`. -/
 def metadataCheck := Inv48.FundingFallthrough.wrappers.all fun name =>
   (Inv48.Source.model.core.findFunctionByName? name).any fun fn =>
     paramsP.test (fn.params.take 3)

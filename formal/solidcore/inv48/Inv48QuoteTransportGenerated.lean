@@ -5,12 +5,10 @@ namespace Inv48.QuoteTransport
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
 
-/-- Runtime after the generated quote helper returns, with both helper scopes popped. -/
 def quoteOut (base oracle : Runtime) (p a multiplier v minimum basePriority feeMultiplier : Nat) :=
   (finalState oracle base.nextMemory a p (a*multiplier/10000) v minimum
     (basePriority*feeMultiplier/10000)).popScope.popScope
 
-/-- The capture statement followed by the hoist alias. -/
 def bridgeCode : List Stmt := [Inv48.RequestQuote.quoteCaptureP.value,aliasP.value]
 
 /-- Step 2 only: use generatedWholeQuote's NORMAL execution and epilogue,

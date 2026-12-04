@@ -3,32 +3,20 @@ import Inv32RatioCall
 open SolidCore.Solidity.Source Inv32Dispatch Inv32Division Inv32FloorFastPath Inv32FloorStart
 open Inv32RatioLoop (answer)
 namespace Inv35Source
-/-- Hoisted temporary that holds the computed price. -/
 abbrev flag := "_sol_hoist_0"
-/-- Local variable that receives the `_ratioOfSum` return value. -/
 abbrev ret := "_ret___library_TwoWayConstantProductMath__ratioOfSum_0"
-/-- First internal call argument temporary. -/
 abbrev a0 := "_ic_arg_0"
-/-- Second internal call argument temporary. -/
 abbrev a1 := "_ic_arg_1"
-/-- Third internal call argument temporary. -/
 abbrev a2 := "_ic_arg_2"
-/-- Internal function key of the library `conditionalYesBps` helper. -/
 def key := "__internal___library_TwoWayConstantProductMath_conditionalYesBps(uint256,uint256)#[SolidCore.Solidity.Ty.uint 256, SolidCore.Solidity.Ty.uint 256]"
-/-- Condition that at least one reserve is positive. -/
 def guardExpr := Expr.binary .boolOr (Inv32Guards.positiveLocal "yesReserve") (Inv32Guards.positiveLocal "noReserve")
-/-- Requirement that rejects two empty reserves. -/
 def guardStmt := Stmt.requireStmt guardExpr (some "Empty reserves")
-/-- Lowered basis-point constant expression. -/
 def constantBps := Expr.ternary (.word 1) (.word 10000) (.word 10000)
-/-- Block computing the spot price through the `_ratioOfSum` call. -/
 def pricing := Stmt.block [.varDecl .uint256 a0 (some constantBps),temp a1 "noReserve",temp a2 "yesReserve",
   .varDecl .uint256 ret none,.captureReturn [ret] (.internalCall [ret] Inv32Bodies.Ratio.key [.var a0,.var a1,.var a2]),
   .assign (.var flag) (.var ret)]
-/-- Lowered body of the library `conditionalYesBps` helper. -/
 def code := Stmt.block [cleanParam "yesReserve",cleanParam "noReserve",.skip,
   .block [guardStmt,.varDecl .uint256 flag none,pricing,.returnValues [.castOp .uintCleanup 256 (.var flag)]]]
-/-- Initial helper frame binding both reserves and the zero return slot. -/
 def frame (x y : Nat) : Frame := [("yesReserve",.word x),("noReserve",.word y),("_ret0",.word 0)]
 
 private theorem guardPass (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (x y : Nat)
@@ -53,7 +41,6 @@ private theorem guardPass (n : Nat) (t : FunctionTable) (c : Context) (r : Runti
   change Stmt.eval (n+1) t c r (.requireStmt guardExpr _) = _
   rw [Stmt.eval]; dsimp only; rw [ev]; rfl
 
-/-- Simplify local word reads and assignments for the spot-price calculation. -/
 macro "write_spot_local" : tactic => `(tactic|
   simp [Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.pushScope,Runtime.withFrame,Runtime.declareLocal,
     LocalEnv.declare,LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,

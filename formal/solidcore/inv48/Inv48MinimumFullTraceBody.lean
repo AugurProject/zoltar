@@ -10,27 +10,16 @@ set_option maxHeartbeats 20000000
 path. The enclosing transcript is their ordered concatenation. -/
 structure BodyRecovery (fuel : Nat) (c : Context) (r : Runtime)
     (tr : Interaction.Transcript) (out : Result) where
-  /-- Ordered cut of the public body execution into its statement segments. -/
   path : Path fuel c r tr out
-  /-- Caller runtime after the collateral helper call returns. -/
   collateralFinal : Runtime
-  /-- Caller runtime after the REP helper call returns. -/
   repFinal : Runtime
-  /-- Joined collateral helper execution over the collateral segment of `path`. -/
   collateral : Inv48.CollateralReturnedMinimum.Joined path.collateralTrace (.normal collateralFinal)
-  /-- Joined REP helper execution over the REP segment of `path`. -/
   rep : Inv48.RepReturnedMinimum.Joined path.repTrace (.normal repFinal)
-  /-- The collateral segment is exactly the collateral helper's event trace. -/
   collateralEq : path.collateralTrace = Inv48.QuoteMinimumEvents.collateralTrace collateral
-  /-- The REP segment is exactly the REP helper's event trace. -/
   repEq : path.repTrace = Inv48.QuoteMinimumEvents.repTrace rep
-  /-- The parameter-cleaning prologue emits no interaction. -/
   purePrologue : path.prologueTrace = []
-  /-- The price and liquidation guards emit no interaction. -/
   pureGuard : path.guardTrace = []
-  /-- The rounding, maximum and return suffix emits no interaction. -/
   pureSuffix : path.suffixTrace = []
-  /-- The whole body transcript is the collateral trace followed by the REP trace. -/
   split : tr = Inv48.QuoteMinimumEvents.collateralTrace collateral ++ Inv48.QuoteMinimumEvents.repTrace rep
 
 theorem bodyRecovery (fuel : Nat) (c : Context) (r : Runtime) (tr : Interaction.Transcript)

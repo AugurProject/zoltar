@@ -2,7 +2,6 @@ import Inv39ChildWrapper
 import Inv39BurnEffect
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv39.Child
-/-- The model's call context with the given sender and contract address. -/
 def callContext (sender self : Nat) := {model.core.context with sender,self}
 theorem resolve (m : TypeCheck.CheckedContract) (f : FunctionDef) (name : String)
     (args : List Source.Value) (frame : Frame) (found : m.core.findFunctionByName? name=some f)

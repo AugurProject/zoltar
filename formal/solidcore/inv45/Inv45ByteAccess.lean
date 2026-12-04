@@ -1,11 +1,8 @@
 import Inv45ByteShapes
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Bytes
-/-- Local `name` points to memory cell `id`, which holds the bytes `bs`. -/
 structure Ref (r : Runtime) (name : String) (id : Nat) (bs : List Nat) : Prop where
-  /-- The local holds a reference to cell `id`. -/
   pointer : r.lookupLocal? name=some (.memoryRef id)
-  /-- Cell `id` holds the bytes `bs`. -/
   cell : r.loadMemory? id=some (.bytes bs)
 theorem val (c : Context) (r : Runtime) (name : String) (id : Nat) (bs : List Nat) (ref : Ref r name id bs) :
     Inv45.Reads c r (.var name) (.bytes bs) := by

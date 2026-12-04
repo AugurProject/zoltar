@@ -1,7 +1,6 @@
 import Inv39WrapperTerms
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32FloorStart
 namespace Inv39.Auth
-/-- Whether a local name differs from every signed-transfer parameter name. -/
 def ordinaryTemp (k : String) := ["from","to","value","validAfter","validBefore","nonce","v","r","s"].all (fun name=>!(k==name))
 theorem tempSeen (p : Payment) (r : Runtime) (x : Source.Value) (k : String) (ok : ordinaryTemp k) (prior : Seen p r) : Seen p (r.declareLocal k x) := by
   simp [ordinaryTemp] at ok

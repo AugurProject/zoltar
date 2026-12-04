@@ -4,7 +4,6 @@ open SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Product Inv32Actio
 namespace Inv48.Positive
 set_option maxRecDepth 65536
 
-/-- Action declaring local `name` of type `ty` with the value of formula `e`. -/
 def declare (ty : Ty) (name : String) (e : Formula)
     (size : e.depth ≤ e.core.orderFuel+1) : Action where
   core := .varDecl ty name (some e.core)

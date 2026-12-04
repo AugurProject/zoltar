@@ -3,11 +3,8 @@ import Inv39DelegateBody
 import Inv39TransferRejected
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32FloorFastPath
 namespace Inv39.Allowance
-/-- Reasons `transferFrom` reverts with `err` for owner `x`, recipient `y`, spender `sp`, allowance `old` and amount `v`. -/
 inductive Failure (s : State) (x y sp old v : Nat) : RevertData → Prop where
-  /-- The finite allowance cannot be charged. -/
   | charge (bounded : old<R-1) {err} (bad : ChargeDenied x sp old v err) : Failure s x y sp old v err
-  /-- The allowance charge succeeds or is skipped, and the transfer then rejects. -/
   | move (allow : old<R-1 → v≤old) (owner : old<R-1 → x≠0) (spender : old<R-1 → sp≠0)
       {err} (bad : Transfer.Rejection (afterSpend s x sp old v) x y v err) : Failure s x y sp old v err
 theorem denyInner (n : Nat) (c : Context) (r : Runtime) (x y v old : Nat) (O : r.lookupLocal? "from"=some (.word x)) (D : r.lookupLocal? "to"=some (.word y))

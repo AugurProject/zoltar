@@ -6,9 +6,7 @@ namespace Inv48.ActualSiteGuardJoin
 set_option maxRecDepth 65536
 set_option maxHeartbeats 400000
 
-/-- Statements of the `requestPrice` inner block after its first seven. -/
 def innerTail := Inv48.RequestQuote.actual.drop 7
-/-- Top-level statements of `fn`'s body after its first seven. -/
 def outerTail (fn : InternalFunction) := (outer fn.body).drop 7
 
 theorem dropAt {α : Type} (xs : List α) (i : Nat) (x : α) (h : xs[i]? = some x) :

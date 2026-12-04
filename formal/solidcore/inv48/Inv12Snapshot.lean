@@ -11,9 +11,7 @@ theorem Ref.distinctOffsets (a : Ref) (i j : Nat) (fi : i<R) (fj : j<R) (ne : iâ
   have diff := Nat.ModEq.add_left_cancel' (a.slot%R) (show a.slot%R+i â‰¡ a.slot%R+j [MOD R] from same)
   exact ne (by simpa only [Nat.ModEq,Nat.mod_eq_of_lt fi,Nat.mod_eq_of_lt fj] using diff)
 
-/-- Runtime after declaring `previousCash` with the branch cash (offset 5). -/
 def saveCash (r : Runtime) (b : Ref) := r.declareLocal "previousCash" (.word (b.get r.state 5))
-/-- Source declaration `uint256 previousCash = branch[6]`. -/
 def snapshotStmt := Stmt.varDecl .uint256 "previousCash" (some (member "branch" 6).value)
 
 theorem saveCashRun (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (b : Ref)

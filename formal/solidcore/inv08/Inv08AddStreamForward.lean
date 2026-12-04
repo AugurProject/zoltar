@@ -2,7 +2,6 @@ import Inv08AddStreamBody
 open SolidCore.Solidity.Source Inv32Division Inv03.Bodies
 namespace Inv08.AddStream
 open ExpiryStorage FundingHistory
-/-- Runtime after the internal `_addStream` call: the `previous` record allocated and the post-funding state. -/
 def afterFunding (r : Runtime) (f : Funding) (p : Record) : Runtime :=
   {allocated r p with state:=post r.state f p}
 

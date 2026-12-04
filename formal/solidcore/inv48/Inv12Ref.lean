@@ -1,19 +1,13 @@
 import Inv12Assignment
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv12
-/-- A storage struct reference: its base slot and member layout. -/
 structure Ref where
-  /-- Base storage slot of the struct. -/
   slot : Nat
-  /-- Layouts of the struct members. -/
   members : List StorageLayout
-/-- The runtime's storage name `name` points at this struct. -/
 def Ref.bound (a : Ref) (r : Runtime) (name : String) :=
   r.lookupStorageBase? name=some (.slot a.slot (.struct a.members))
-/-- Member `idx` is a full-word `uint256` at storage offset `off`. -/
 def Ref.hasField (a : Ref) (idx off : Nat) :=
   StorageLayouts.fieldOffsetAndLayout? (Shared.norm (Shared.norm idx)) 0 a.members=some (off,.packedScalar 0 32 false .uint256)
-/-- The word stored at offset `off` from the struct's base slot. -/
 def Ref.get (a : Ref) (s : State) (off : Nat) := amountAt s a.slot off
 theorem Ref.fits (a : Ref) (s : State) (off : Nat) : a.get s off<R := Nat.mod_lt _ (by decide)
 theorem Ref.cleanRead (a : Ref) (c : Context) (r : Runtime) (name : String) (i off : Nat)

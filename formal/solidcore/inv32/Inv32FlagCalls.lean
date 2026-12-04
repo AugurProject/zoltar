@@ -31,7 +31,6 @@ theorem toUintAt (t : FunctionTable)
     Runtime.withFrame,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,Runtime.derefMemoryValueDeep,
     Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
 
-/-- `toUintAt` for the deployed function table. -/
 theorem toUint (n : Nat) (c : Context) (r : Runtime) (name : String) (targets : List String) (b : Bool)
     (read : r.lookupLocal? name = some (.word (boolWord b))) :
     Stmt.eval (n+7) Inv32Dispatch.model.core.table c r
@@ -60,7 +59,6 @@ theorem roundsUpAt (t : FunctionTable)
     exact v i
   simp [internalCallFinish,rs,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,decl,src,
     Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,valid,Bind.bind,Except.bind]
-/-- `roundsUpAt` for the deployed function table. -/
 theorem roundsUp (n : Nat) (c : Context) (r : Runtime) (name : String) (targets : List String) (i : Fin 4)
     (read : r.lookupLocal? name = some (.word i.val)) :
     Stmt.eval (n+4) Inv32Dispatch.model.core.table c r

@@ -3,11 +3,8 @@ import Inv08HistoryIntegral
 open SolidCore.Solidity.Source
 namespace Inv08.FundingHistory
 
-/-- Effect of funding `f` on the funding list with same-second deposits merged, one entry per expiry record. -/
 inductive Step (d : Nat) (f : Funding) : List Funding → List Funding → Prop
-  /-- A funding whose end differs from the last record's appends a new entry. -/
   | append (xs : List Funding) (fresh : (record d xs).endAt ≠ f.time+d) : Step d f xs (xs++[f])
-  /-- A funding in the same second as the last entry merges into it. -/
   | combine (xs : List Funding) (a : Funding) (same : a.time=f.time) : Step d f (xs++[a]) (xs++[merge a f])
 
 theorem nextStep (d : Nat) (f : Funding) (xs : List Funding) (pos : 0<d) : ∃ ys,Step d f xs ys := by

@@ -4,7 +4,6 @@ namespace Inv45.Public
 set_option maxHeartbeats 4000000
 set_option maxRecDepth 4096
 
-/-- Expression building the two-element payout array from `firstPart` and `secondPart`. -/
 def payoutArgument : Source.Expr := .fixedArray
   [.castOp .uintCleanup 120 (.var "firstPart"),.castOp .uintCleanup 120 (.var "secondPart")]
 

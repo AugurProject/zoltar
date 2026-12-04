@@ -3,14 +3,9 @@ import Inv03FeeSteps
 open SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32QuoteExpr Inv32FloorFastPath Inv32FloorStart
 namespace Inv04.Cash
 
-/-- Entry frame of `requiredCash` with its four parameters and the initial return slot. -/
 def frame (u n d rem : Nat) : Frame :=
   [("units",.word u),("numerator",.word n),("denominator",.word d),("remainder",.word rem),("_ret0",.word 0)]
-
-/-- Lowered assignment of the 10^9 unit scale to its operand local. -/
 def assignScale := Stmt.assign (.var Shapes.scale) (.word (10^9))
-
-/-- Statements of the inner `requiredCash` block after the parameter cleanups. -/
 def code : List Stmt := [
   .varDecl .uint256 Inv03.Bodies.tmp none,
   Inv03.Hoist.code Inv32Bodies.Ceil.key Inv32CeilHoist.dest (w "units").core (w "numerator").core

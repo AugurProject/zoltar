@@ -11,9 +11,7 @@ theorem declLookup (r : Runtime) (name k : String) (v : Value) :
 theorem allocLookup (r : Runtime) (bs : List Nat) (k : String) : (allocate r bs).lookupLocal? k=r.lookupLocal? k := rfl
 theorem localsLookup (r s : Runtime) (k : String) : (localsOf r s).lookupLocal? k=s.lookupLocal? k := rfl
 theorem pushLookup (r : Runtime) (k : String) : r.pushScope.lookupLocal? k=r.lookupLocal? k := rfl
-/-- ASCII bytes of ` (tick `. -/
 def pref := [32,40,116,105,99,107,32]
-/-- ASCII bytes of ` of `. -/
 def separator := [32,111,102,32]
 theorem suffixRun (fuel : Nat) (c : Context) (r : Runtime) (id k n : Nat) (bs : List Nat)
     (idBound : id<r.nextMemory) (label : r.loadMemory? id=some (.bytes bs)) (sane : ∀v∈bs,v<256)

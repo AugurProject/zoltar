@@ -3,7 +3,6 @@ import Inv08StorageTransport
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.Checkpoint
 open FundingHistory
-/-- Deferred balance of the asset. -/
 def bucket (s : State) (eth : Bool) := stored s (deferredField eth)
 
 theorem outsideBuckets (s : State) (e p : Nat) (k : Field) (three : 3≠k.slot) (four : 4≠k.slot) :
@@ -45,7 +44,6 @@ theorem bucketRoom (b : Budgeted s) (now : Nat) (rdy : Release.Ready s now) : Bu
   have safe := b eth
   have avail := rdy.funded eth
   exact lt_of_le_of_lt ((Nat.add_le_add_left avail _).trans_eq (Nat.add_comm ..)) (lt_trans safe (by decide))
-/-- Released units of each asset after the eligible phase through `tm`, starting from `paid`. -/
 def nextPaid (s : State) (paid : Bool → Nat) (tm : Nat) := fun eth => paid eth+earned s tm eth
 theorem activePaid (s : State) (paid : Bool → Nat) (tm : Nat) (a : stored s .through<tm) :
     nextPaid s paid tm=fun eth => paid eth+Preview.payout s tm eth := by

@@ -25,7 +25,6 @@ theorem ceilHoist (n : Nat) (c : Context) (r : Runtime) (ex ey ed : Expr) (x y d
   rw [roundedCeil _ _ _ hp] at ev
   exact Hoist.run (n+17) _ c r _ _ _ _ _ _ x y d 1 _ args (enumArg c _ true) (by decide) ev
 
-/-- Cleaned uint256 comparison `a > b` of two locals. -/
 def greater (a b : String) := Inv32WideGuards.gtF (w a) (w b)
 theorem greaterRead (c : Context) (r : Runtime) (a b : String) (x y : Nat) (hx : x<R) (hy : y<R)
     (X : locals r a = some x) (Y : locals r b = some y) :

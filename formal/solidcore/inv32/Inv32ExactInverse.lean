@@ -5,11 +5,8 @@ namespace Inv32Bodies.Inverse
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
 
-/-- Function-table key of the internal function `TwoWayConstantProductMath.quoteExactOutput`. -/
 def key := "__internal___library_TwoWayConstantProductMath_quoteExactOutput(uint256,uint256,uint256,uint256)#[SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256]"
 
-/-- Pattern for the lowered body of `TwoWayConstantProductMath.quoteExactOutput`, checked against
-    the function table. -/
 def shape : Pattern Stmt :=
 
   Stmt_block
@@ -249,7 +246,6 @@ def shape : Pattern Stmt :=
                   (lit 256)
                   (Expr_var (lit "netInput"))))))])])
 
-/-- Lowered body of `TwoWayConstantProductMath.quoteExactOutput`. -/
 def body := shape.value
 
 theorem checkedBody :

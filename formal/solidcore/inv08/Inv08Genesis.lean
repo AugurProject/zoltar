@@ -2,7 +2,6 @@ import Inv08FundingCount
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv08.FundingHistory
 
-/-- State after `initialize(tm, d)` writes `rewardDuration` and `releasedThrough`. -/
 def initializeStorage (s : State) (tm d : Nat) :=
   (s.storeFieldWord Field.duration.field d).storeFieldWord Field.through.field tm
 

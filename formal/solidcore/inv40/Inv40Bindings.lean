@@ -51,10 +51,8 @@ private theorem bodyValue (g : Getter) : (bodyPattern g).value = g.body := by ca
 
 private def checked := TypeCheck.CheckedInput.contract Inv40Generated.importedSourceUnit "Zoltar"
 private theorem present : checked.toOption.isSome = true := by native_decide
-/-- The checked Zoltar contract. -/
 def model := checked.toOption.get present
 
-/-- Public threshold getter for `g` in the checked model. -/
 def lookup (g : Getter) :=
   model.core.findFunctionByName? (match g with
     | .forkThreshold => "getForkThresholdAttoRep" | .nonDecisionThreshold => "getNonDecisionThresholdAttoRep")
@@ -71,7 +69,6 @@ theorem publicBody (g : Getter) :
     (lookup g).map FunctionDef.body = some g.body :=
   bodySound _ _ (by cases g <;> native_decide)
 
-/-- Whether an internal function has the threshold getter parameters, return and body. -/
 def signatureOK (f : InternalFunction) :=
   decide (Inv32Internal.decode f.params = some ["universeId"]) &&
   decide (Inv32Internal.decode f.returns = some ["_ret0"]) &&

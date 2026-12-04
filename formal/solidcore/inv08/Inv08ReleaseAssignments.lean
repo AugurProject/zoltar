@@ -1,9 +1,7 @@
 import Inv08ReleaseState
 open SolidCore.Solidity.Source Inv32Shapes Inv32Division
 namespace Inv08.Release
-/-- Pattern of the asset's cursor update `+= amount * rewardDuration`. -/
 def credit (eth : Bool) := ReleaseWrites.update BinaryOp_add (cursorField eth).name (ReleaseWrites.increment (amountLocal eth))
-/-- Pattern of the asset's outstanding update `-= amount`. -/
 def subtract (eth : Bool) := ReleaseWrites.update BinaryOp_sub (outstandingField eth).name (Inv03.Bodies.varP (amountLocal eth))
 
 private theorem exprStmt (n : Nat) (t : FunctionTable) (c : Context) (r post : Runtime) (e : Expr) (v : Nat)

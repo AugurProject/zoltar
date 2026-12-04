@@ -5,12 +5,9 @@ open Inv48.Positive Inv48.MinimumSuccessWords
 set_option maxRecDepth 65536
 set_option maxHeartbeats 20000000
 
-/-- Operand observation extended with the REP helper call of its body path. -/
 structure Observation (n : Nat) (c : Context) (state : State) (p : Nat)
     (trace : Interaction.Transcript) (out : ABI.AbiCallResult) where
-  /-- Observation carrying the collateral operand. -/
   source : Inv48.MinimumOperandTransport.Observation n c state p trace out
-  /-- REP helper call of the same body path. -/
   rep : Rep source.suffix.path
 
  theorem extend (s : Inv48.MinimumOperandTransport.Observation n c state p trace out) :
