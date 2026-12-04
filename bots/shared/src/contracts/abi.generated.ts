@@ -4418,7 +4418,6 @@ export const twoWayConstantProductFactoryAbi = [
 	{ type: 'function', name: 'getPair', stateMutability: 'view', inputs: [{ name: '', type: 'address', internalType: 'contract IQuestionLedger' }], outputs: [{ name: '', type: 'address', internalType: 'contract ITwoWayConstantProductPair' }] },
 	{ type: 'function', name: 'isPair', stateMutability: 'view', inputs: [{ name: '', type: 'address', internalType: 'address' }], outputs: [{ name: '', type: 'bool', internalType: 'bool' }] },
 	{ type: 'function', name: 'predeploymentShareSink', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'address', internalType: 'address' }] },
-	{ type: 'function', name: 'predictPair', stateMutability: 'view', inputs: [{ name: 'pool', type: 'address', internalType: 'contract IQuestionLedger' }], outputs: [{ name: 'predicted', type: 'address', internalType: 'address' }] },
 	{ type: 'function', name: 'securityPoolFactory', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'address', internalType: 'contract ISecurityPoolFactory' }] },
 ] as const
 
