@@ -33,7 +33,6 @@ const erc20Abi = [
 ] as const satisfies Abi
 
 const zoltarForkAbi = [
-	{ type: 'function', name: 'getForkRecapitalizationDeadline', stateMutability: 'view', inputs: [{ name: 'universeId', type: 'uint248' }], outputs: [{ type: 'uint256' }] },
 	{
 		type: 'function',
 		name: 'getChildUniverseId',
@@ -144,11 +143,12 @@ describe('audit4: LP claims survive a universe fork', () => {
 		expect(await balance(pair, yesId)).toBe(pairYesBefore - withdrawnYes)
 		expect(await balance(pair, yesId)).toBeLessThanOrEqual(1_000n)
 
-		const activationDeadline = await client.readContract({ abi: zoltarForkAbi, address: getZoltarAddress(), functionName: 'getForkRecapitalizationDeadline', args: [universeId] })
+		const forks = await client.readContract({ abi: securityPoolArtifact.abi, address: securityPool.securityPool, functionName: 'forkController' })
+		const activationDeadline = await client.readContract({ abi: forkArtifact.abi, address: forks, functionName: 'getForkRecapitalizationDeadline', args: [universeId] })
+		expect(activationDeadline).toBeGreaterThan(0n)
 		await fixture.mockWindow.setTime(activationDeadline + 1n)
 		// Prepare, start and activate the branch separately, as the production fork workflow does;
 		// share migration only materializes the question in an active branch.
-		const forks = await client.readContract({ abi: securityPoolArtifact.abi, address: securityPool.securityPool, functionName: 'forkController' })
 		const childUniverse = await client.readContract({ abi: zoltarForkAbi, address: getZoltarAddress(), functionName: 'getChildUniverseId', args: [universeId, 1n] })
 		await writeContractAndWait(client, () => client.writeContract({ abi: forkArtifact.abi, address: forks, functionName: 'prepareBranch', args: [universeId, 1n] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: forkArtifact.abi, address: forks, functionName: 'startBranch', args: [universeId, 1n] }))

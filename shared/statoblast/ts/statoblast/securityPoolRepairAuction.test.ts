@@ -180,11 +180,20 @@ describe('security pool collateral repair auction SDK', () => {
 		await expect(load(fixture({ previewBid: [securityPool, 1n, unit, 6n * unit, unit] }, { finalized: true }))).rejects.toThrow('fill identity')
 		await expect(load(fixture({ repairAuctionPosition: [securityPool, 6n * unit, unit, 30n, false, 7n] }, { finalized: true }))).rejects.toThrow('capital position identity')
 	})
+	test('a native fork of the auction universe neither blocks opening nor bidding', async () => {
+		// The child's own fork phases start at its branch activation, so the sale runs to its fixed close.
+		const unopened = await load(fixture({ getForkTime: 1n }, { opened: false }))
+		expect(securityPoolAuctionOpeningReason(unopened)).toBeUndefined()
+		expect(decodeFunctionData({ abi, data: buildSecurityPoolAuctionOpenRequest(unopened).data })).toEqual({ functionName: 'open', args: [] })
+		const open = await load(fixture({ getForkTime: 1n }))
+		const quote = quoteSecurityPoolAuctionBid(open, { ...bidTerms, minimumAttoRepPerLot: 5n * unit })
+		expect(buildSecurityPoolAuctionBidRequest(open, quote).value).toBe(0n)
+	})
 	test('opening needs both funded exposure budgets, a fresh observation and the immutable deadline', async () => {
 		const snapshot = await load(fixture({}, { opened: false }))
 		expect(securityPoolAuctionOpeningReason(snapshot)).toBeUndefined()
 		expect(decodeFunctionData({ abi, data: buildSecurityPoolAuctionOpenRequest(snapshot).data })).toEqual({ functionName: 'open', args: [] })
-		for (const patch of [{ lastSettlementTimestamp: 0n }, { priceValidUntil: 100n }, { acceptedExposureLimitAttoEth: unit }, { acceptedRepExposureLimitAttoRep: unit }, { getForkTime: 1n }]) {
+		for (const patch of [{ lastSettlementTimestamp: 0n }, { priceValidUntil: 100n }, { acceptedExposureLimitAttoEth: unit }, { acceptedRepExposureLimitAttoRep: unit }]) {
 			const blocked = await load(fixture(patch, { opened: false }))
 			expect(securityPoolAuctionOpeningReason(blocked)).toBeDefined()
 			expect(() => buildSecurityPoolAuctionOpenRequest(blocked)).toThrow()

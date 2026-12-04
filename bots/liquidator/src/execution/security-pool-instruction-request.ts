@@ -120,7 +120,7 @@ async function auctionInstructionRequest(context: Context, instruction: AuctionI
 	let auctionSnapshot = await loadSecurityPoolAuctionSnapshot({ client: pinnedClient, securityPool: instruction.securityPool, universeId: instruction.universeId, bidder: snapshot.owner, bidCount: 64 })
 	if (instruction.action === 'auction-bid') {
 		const auction = auctionSnapshot.auction
-		if (auctionSnapshot.forkTime !== 0n || (auction !== undefined && (auction.finalized || auctionSnapshot.timestamp >= auction.closesAt))) return { disposition: 'skip', reason: 'The auction can no longer accept bids' }
+		if (auction !== undefined && (auction.finalized || auctionSnapshot.timestamp >= auction.closesAt)) return { disposition: 'skip', reason: 'The auction can no longer accept bids' }
 		if (auction === undefined || !auction.opened) return { disposition: 'retry', reason: 'The auction is not open yet' }
 		if (auction.maximumAdmissibleBidAttoRepPerLot < auction.minimumCollateralAttoRepPerLot || instruction.minimumAttoRepPerLot > auction.maximumAdmissibleBidAttoRepPerLot) return { disposition: 'retry', reason: 'Better funded bids currently exclude these terms' }
 		const quote = quoteSecurityPoolAuctionBid(auctionSnapshot, instruction)

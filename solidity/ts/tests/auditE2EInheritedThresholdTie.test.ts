@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import { statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_QuestionForker_QuestionForker as forkerArtifact } from '../types/contractArtifact'
 import { writeContractAndWait } from '../testSupport/simulator/utils/clients'
-import { DAY } from '../testSupport/simulator/utils/constants'
 import { getChildUniverseId } from '../testSupport/simulator/utils/utilities'
 import { BRANCH_GAS, createE2E, INVALID, median, NO, NONE, OUTCOMES, WEEK, YES } from './auditE2EHarness'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
@@ -14,7 +13,7 @@ describe('auditE2E: an inherited threshold tie resolves through a second-generat
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n })
 	const e2e = createE2E(fixture)
 
-	test('tie children cannot report or settle, fork only after week ten, and grandchildren conserve REP and cash', async () => {
+	test('tie children cannot report or settle, can fork right away, and grandchildren conserve REP and cash', async () => {
 		const { base } = fixture
 		const owner = fixture.owner()
 		const trader = fixture.other()
@@ -79,14 +78,11 @@ describe('auditE2E: an inherited threshold tie resolves through a second-generat
 			}
 			await expect(owner.simulateContract({ ...g, functionName: 'sweepResidualRepToQuestionLedger' })).rejects.toThrow('Question not final')
 		}
-		// The child universe may fork only after the parent's choice, recapitalization and response periods.
-		const earliest = await owner.readContract({ ...e2e.zoltar(), functionName: 'getEarliestForkTime', args: [A] })
-		expect(earliest).toBe(fork0 + 10n * WEEK)
+		// Zoltar imposes no parent cooldown: the tie child can trigger its own fork as soon as it is active.
 		const ownFork = { abi: forkerArtifact.abi, address: e2e.forker().address, functionName: 'forkZoltarWithOwnEscalationGame' } as const
-		if ((await base.mockWindow.getTime()) < earliest - 2n) await base.mockWindow.setTime(earliest - 2n)
-		await expect(thirdParty.simulateContract({ ...ownFork, args: [childA.pool] })).rejects.toThrow('Parent fork response period is still active')
+		await thirdParty.simulateContract({ ...ownFork, args: [childA.pool] })
 		// Still unresolved long after every inherited deadline: only the own fork can end the tie.
-		await base.mockWindow.setTime(earliest + 8n * WEEK)
+		await base.mockWindow.setTime(fork0 + 18n * WEEK)
 		expect(await owner.readContract({ ...e2e.game(childA.game), functionName: 'getFinalQuestionResolution' })).toBe(NONE)
 		expect(await owner.readContract({ ...e2e.forker(), functionName: 'getQuestionOutcome', args: [childA.pool] })).toBe(NONE)
 
@@ -121,17 +117,14 @@ describe('auditE2E: an inherited threshold tie resolves through a second-generat
 		const table: Record<string, unknown>[] = []
 		const received = new Map<Address, bigint>()
 		for (const { outcome, universe, pool, game } of grandchildren) {
-			const resumedAt = await e2e.activationTime(universe)
+			// Activation counts as the branch's first second of security pool time, so the game resumes one second before it.
+			const resumedAt = (await e2e.activationTime(universe)) - 1n
 			const g = e2e.game(game)
 			expect(await owner.readContract({ ...g, functionName: 'fixedQuestionOutcome' })).toBe(BigInt(outcome))
 			expect(await owner.readContract({ ...g, functionName: 'winnerHaircutPaidByFork' })).toBe(true)
 			expect(await owner.readContract({ ...g, functionName: 'forkResumedAt' })).toBe(resumedAt)
-			expect(await owner.readContract({ ...g, functionName: 'getEscalationGameEndDate' })).toBe(resumedAt + 3n * DAY)
-			if ((await base.mockWindow.getTime()) < resumedAt + 3n * DAY + 1n) {
-				await base.mockWindow.setTime(resumedAt + 3n * DAY)
-				expect(await owner.readContract({ ...g, functionName: 'getFinalQuestionResolution' })).toBe(NONE)
-				await base.mockWindow.setTime(resumedAt + 3n * DAY + 1n)
-			}
+			// The fork decided this question in the grandchild, so it is final from the branch's activation.
+			expect(await owner.readContract({ ...g, functionName: 'getEscalationGameEndDate' })).toBe(resumedAt)
 			expect(await owner.readContract({ ...g, functionName: 'getFinalQuestionResolution' })).toBe(BigInt(outcome))
 			for (const losing of OUTCOMES) {
 				const loser = leaves[losing]?.[0]

@@ -107,6 +107,7 @@ export const fork = {
 	chooseOutcome: 'Choose a fork outcome.',
 	choiceRecorded: 'Your branch choice is already recorded.',
 	choiceWindowClosed: 'The fork choice window has closed.',
+	waitForBranchActivation: 'The fork choice window opens after this universe’s own branch activates.',
 	noPledgedRep: 'No pledged REP to move.',
 	capitalPrepared: 'Capital is already prepared for this branch.',
 	waitForChoiceDeadline: 'Wait until the choice deadline.',

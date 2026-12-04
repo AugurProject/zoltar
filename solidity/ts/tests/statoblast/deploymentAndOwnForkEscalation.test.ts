@@ -242,8 +242,10 @@ describe('Statoblast: security pool namespaces and own-fork claims', () => {
 		const reporters = await owner.readContract({ ...securityPool(), functionName: 'reporterLedger', args: [child] })
 		const escrow = () => owner.readContract({ abi: reporterArtifact.abi, address: reporters, functionName: 'balanceOfGame', args: [childGame] })
 		const originalEscrow = await escrow()
-		const end = await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'getEscalationGameEndDate' })
-		await fixture.base.mockWindow.setTime(end + 1n)
+		// The fork fixed this question in the child, so its game ends when the branch activates and reporters are paid at once.
+		const [, activatedAt] = await owner.readContract({ ...securityPool(), functionName: 'clocks', args: [child] })
+		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'getEscalationGameEndDate' })).toBe(BigInt(activatedAt) - 1n)
+		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'getFinalQuestionResolution' })).toBe(1n)
 		const capital = await owner.readContract({ ...securityPool(), functionName: 'capitalLedger', args: [child] })
 		const balances = new Map<Address, bigint>()
 		for (const sender of [owner, other]) balances.set(sender.account.address, await getERC20Balance(owner, getRepTokenAddress(child), sender.account.address))

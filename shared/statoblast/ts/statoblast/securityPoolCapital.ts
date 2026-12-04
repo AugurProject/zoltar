@@ -15,8 +15,10 @@ const abi = parseAbi([
 	'function capitalLedger(uint248 universeId) view returns (address)',
 	'function availableMintCapacity(uint248 universeId) view returns (uint256)',
 	'function zoltar() view returns (address)',
+	'function forkController() view returns (address)',
 	'function getForkTime(uint248 universeId) view returns (uint256)',
 	'function getForkChoiceDeadline(uint248 universeId) view returns (uint256)',
+	'function getForkRecapitalizationDeadline(uint248 universeId) view returns (uint256)',
 	'function annualFeeBps() view returns (uint256)',
 	'function minimumPurchaseFeeAttoEth() view returns (uint256)',
 	'function minimumCommitmentAttoEth() view returns (uint256)',
@@ -137,7 +139,9 @@ export type SecurityPoolCapitalSnapshot = {
 	currentBatch: bigint
 	nextBatch: bigint
 	forkTime: bigint
+	/** The fork coordinator reports both deadlines as zero until this universe has forked and the pool's own branch is ready. */
 	forkChoiceDeadline: bigint
+	forkRecapitalizationDeadline: bigint
 	frozen: boolean
 	importing: boolean
 	exported: boolean
@@ -307,9 +311,10 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 	const blockNumber = block.number
 	const read = (target: Address, functionName: string, args: readonly AbiValue[] = []) => client.readContract({ address: target, abi, functionName, args, blockNumber })
 	const universeId = decodeUint(parameters.universeId ?? (await read(securityPool, 'originUniverseId')), 'Universe ID', 248)
-	const [ledgerValue, zoltarValue, settlementValue, annualFeeBps, minimumFee, minimumCommitment, purchaseFeePeriod, resolutionFeePeriod, feedValue] = await Promise.all([
+	const [ledgerValue, zoltarValue, forkControllerValue, settlementValue, annualFeeBps, minimumFee, minimumCommitment, purchaseFeePeriod, resolutionFeePeriod, feedValue] = await Promise.all([
 		read(securityPool, 'capitalLedger', [universeId]),
 		read(securityPool, 'zoltar'),
+		read(securityPool, 'forkController'),
 		read(securityPool, 'settlement'),
 		read(securityPool, 'annualFeeBps'),
 		read(securityPool, 'minimumPurchaseFeeAttoEth'),
@@ -320,7 +325,33 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 	])
 	const capitalLedger = decodeAddress(ledgerValue, 'Capital contract')
 	const zoltar = decodeAddress(zoltarValue, 'universe contract for the security pool')
-	const [indexValue, tokenValue, bookValue, price, multiplier, validUntil, valid, demand, free, frozen, importing, exported, ownerValue, collateralValue, totalsValue, forkTimeValue, choiceDeadlineValue, conservative, liquidation, exposureLimit, ownerPrice, availableCapacity, unclaimedBids] = await Promise.all([
+	const forkController = decodeAddress(forkControllerValue, 'fork contract for the security pool')
+	const [
+		indexValue,
+		tokenValue,
+		bookValue,
+		price,
+		multiplier,
+		validUntil,
+		valid,
+		demand,
+		free,
+		frozen,
+		importing,
+		exported,
+		ownerValue,
+		collateralValue,
+		totalsValue,
+		forkTimeValue,
+		choiceDeadlineValue,
+		recapitalizationDeadlineValue,
+		conservative,
+		liquidation,
+		exposureLimit,
+		ownerPrice,
+		availableCapacity,
+		unclaimedBids,
+	] = await Promise.all([
 		read(capitalLedger, 'commitmentIndex'),
 		read(capitalLedger, 'repToken'),
 		read(decodeAddress(settlementValue, 'Payout contract'), 'ledger'),
@@ -337,7 +368,8 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 		owner === undefined ? [0n, 0n, 0n] : read(capitalLedger, 'ownerCollateral', [owner]),
 		read(capitalLedger, 'totals'),
 		read(zoltar, 'getForkTime', [universeId]),
-		read(zoltar, 'getForkChoiceDeadline', [universeId]),
+		read(forkController, 'getForkChoiceDeadline', [universeId]),
+		read(forkController, 'getForkRecapitalizationDeadline', [universeId]),
 		read(capitalLedger, 'conservativePrice'),
 		read(capitalLedger, 'liquidationPrice'),
 		feedValue === zeroAddress ? 0n : read(decodeAddress(feedValue, 'Shared price feed'), 'acceptedExposureLimitAttoEth'),
@@ -380,6 +412,7 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 	)
 	const forkTime = decodeUint(forkTimeValue, 'Fork time')
 	const forkChoiceDeadline = decodeUint(choiceDeadlineValue, 'Fork choice deadline')
+	const forkRecapitalizationDeadline = decodeUint(recapitalizationDeadlineValue, 'Fork recapitalization deadline')
 	const isExported = decodeBool(exported, 'Invalid position migration status.')
 	const isImporting = decodeBool(importing, 'Invalid incoming migration status.')
 	const [finalChain, finalBlock] = await Promise.all([client.getChainId(), client.getBlock({ blockNumber })])
@@ -415,6 +448,7 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 		nextBatch: decodeUint(next, 'Next reduction batch ID', 96),
 		forkTime,
 		forkChoiceDeadline,
+		forkRecapitalizationDeadline,
 		frozen: decodeBool(frozen, 'Invalid capital freeze status.'),
 		importing: isImporting,
 		exported: isExported,

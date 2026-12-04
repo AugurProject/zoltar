@@ -35,7 +35,8 @@ describe('escalation game: REP burns never change winning payouts', () => {
 	const finalize = async (game: Address, outcome: number) => {
 		const g = e2e.game(game)
 		const end = await fixture.owner().readContract({ ...g, functionName: 'getEscalationGameEndDate' })
-		await fixture.base.mockWindow.setTime(end + 1n)
+		// A fork outcome is final from its branch activation, so its deadline may already have passed.
+		if ((await fixture.base.mockWindow.getTime()) <= end) await fixture.base.mockWindow.setTime(end + 1n)
 		expect(await fixture.owner().readContract({ ...g, functionName: 'getFinalQuestionResolution' })).toBe(BigInt(outcome))
 	}
 

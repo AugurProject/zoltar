@@ -43,10 +43,8 @@ describe('security pool settlement finalizer', () => {
 			for await (const candidate of scanSettlementFinalizations(limitedFinalizer, fixture.securityPool, minimum)) matches.push(candidate)
 			return matches.filter(candidate => candidate.universeId === child)
 		}
-		expect(await scan(1n)).toEqual([])
-		await fixture.base.mockWindow.setTime(activatedAt + 3n * DAY)
-		expect(await scan(1n)).toEqual([])
-		await fixture.base.mockWindow.setTime(activatedAt + 3n * DAY + 1n)
+		// The fork question is final in its child from activation, so its claim is mature straight away.
+		expect((await owner.getBlock()).timestamp).toBe(BigInt(activatedAt))
 		await expect(owner.readContract({ address: fixture.securityPool, abi: securityPoolAbi, functionName: 'getQuestionLedger', args: [fixture.base.questionId, child] })).rejects.toThrow('Question pool unavailable')
 		const candidates = await scan(1n)
 		expect(candidates).toHaveLength(1)

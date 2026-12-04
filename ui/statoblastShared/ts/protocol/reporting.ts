@@ -185,7 +185,7 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 			])
 		: undefined
 	const walletReportingStatePromise = loadViewerReportingWalletState(client, questionLedgerAddress, accountAddress)
-	const [startBondAttoRep, nonDecisionThresholdAttoRep, activationTime, totalCostAttoRep, bindingCapital, invalidOutcomeState, yesOutcomeState, noOutcomeState, escalationEndTime, universeForkTime, earliestForkTime, hasReachedNonDecision, walletReportingState] = await Promise.all([
+	const [startBondAttoRep, nonDecisionThresholdAttoRep, activationTime, totalCostAttoRep, bindingCapital, invalidOutcomeState, yesOutcomeState, noOutcomeState, escalationEndTime, universeForkTime, hasReachedNonDecision, walletReportingState] = await Promise.all([
 		client.readContract({
 			abi: statoblast_EscalationGame_EscalationGame.abi,
 			functionName: 'startBondAttoRep',
@@ -228,12 +228,6 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 		client.readContract({
 			abi: Zoltar_Zoltar.abi,
 			functionName: 'getForkTime',
-			address: getInfraContractAddresses().zoltar,
-			args: [universeId],
-		}),
-		client.readContract({
-			abi: Zoltar_Zoltar.abi,
-			functionName: 'getEarliestForkTime',
 			address: getInfraContractAddresses().zoltar,
 			args: [universeId],
 		}),
@@ -298,7 +292,6 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 		settlementCollateralAttoEth,
 		currentRequiredBond: totalCostAttoRep === 0n ? startBondAttoRep : totalCostAttoRep,
 		currentTime: block.timestamp,
-		earliestForkTime,
 		escalationEndTime,
 		latestEscalationEndTime,
 		escalationGameAddress,

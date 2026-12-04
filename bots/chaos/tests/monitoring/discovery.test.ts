@@ -49,10 +49,10 @@ test('discovers a fully prepared security pool with no admitted questions', asyn
 	expect(capital.map(item => item.securityPool)).toEqual([address(90)])
 })
 
-test('discovers the fork schedule without reading unused universe supply', async () => {
-	const fake = fakeClient(10n, hash(99), { earliestForkTime: 123n, tokenTheoreticalSupplyAttoRep: 30_000_000n * 10n ** 18n, universeTheoreticalSupplyAttoRep: 20_000_000n * 10n ** 18n })
+test('discovers universes without reading unused universe supply', async () => {
+	const fake = fakeClient(10n, hash(99), { tokenTheoreticalSupplyAttoRep: 30_000_000n * 10n ** 18n, universeTheoreticalSupplyAttoRep: 20_000_000n * 10n ** 18n })
 	const snapshot = await discoverEcosystemSnapshot({ anchorBlockNumber: 10n, client: fake.client, deployments: snapshotFixture().deployments, wallet: undefined })
-	expect(snapshot.universes[0]?.earliestForkTime).toBe('123')
+	expect(snapshot.universes[0]?.forkTime).toBe('0')
 	expect(fake.contractReads.some(read => read.functionName === 'getUniverseTheoreticalSupplyAttoRep')).toBe(false)
 })
 
@@ -290,7 +290,6 @@ interface GraphOverrides {
 	uniswapRouterWeth?: Address
 	uniswapPositionLiquidity?: bigint
 	uniswapFactory?: Address
-	earliestForkTime?: bigint
 	universeTheoreticalSupplyAttoRep?: bigint
 	uniswapPoolsByRep?: Readonly<Record<string, { initialized: boolean; liquidity: bigint; pool: Address }>>
 }
@@ -380,8 +379,6 @@ function fakeClient(anchorBlockNumber: bigint, blockHash = hash(99), graph: Grap
 					return 200n
 				case 'getTotalTheoreticalSupply':
 					return graph.tokenTheoreticalSupplyAttoRep ?? 1_000_000n
-				case 'getEarliestForkTime':
-					return graph.earliestForkTime ?? 0n
 				case 'getUniverseTheoreticalSupplyAttoRep':
 					return graph.universeTheoreticalSupplyAttoRep ?? 1_000_000n
 				case 'forkBurnDivisor':
@@ -609,6 +606,7 @@ function refundBackfillClient(_walletVaultRegistered = false, overrides: RefundB
 				case 'demandAttoEth':
 				case 'totalFreeAttoRep':
 				case 'getForkChoiceDeadline':
+				case 'getForkRecapitalizationDeadline':
 				case 'currentBatch':
 				case 'nextBatch':
 				case 'minimumOutcomeExchangeRate':
@@ -1555,7 +1553,7 @@ test('rejects a deployed trading router without its factory', async () => {
 	await expect(discoverEcosystemSnapshot({ anchorBlockNumber: 10n, client: fake.client, deployments: topologyIdentity(), wallet: address(1) })).rejects.toThrow('Configured trading router exists without its factory')
 })
 
-test.each(['universe forked', 'no saleable lots', 'quote is not funded and fresh'])('auction discovery rejects an anchored opening revert: %s', async reason => {
+test.each(['requires one day of bidding', 'no saleable lots', 'quote is not funded and fresh'])('auction discovery rejects an anchored opening revert: %s', async reason => {
 	const fake = refundBackfillClient(false, { auctionOpened: false, auctionOpeningError: new Error(`execution reverted: ${reason}`) })
 	const snapshot = await discoverEcosystemSnapshot({ anchorBlockNumber: 10n, client: fake.client, deployments: snapshotFixture().deployments, wallet: undefined })
 	expect(snapshot.auctions[0]?.openingExpectedSuccess).toBe(false)

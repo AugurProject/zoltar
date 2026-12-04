@@ -18,6 +18,8 @@ contract EscalationGameProofTestQuestionLedger {
 	EscalationGame public escalationGame;
 	// Reporter custody for the one bound game; REP is held by this contract.
 	uint256 private reporterBalanceAttoRep;
+	// The identity clock's branch anchor: a fixed-outcome continuation is final once time passes it.
+	uint48 private resumedAt;
 
 	constructor(Zoltar zoltarAddress, uint248 configuredUniverseId) {
 		zoltar = zoltarAddress;
@@ -48,6 +50,7 @@ contract EscalationGameProofTestQuestionLedger {
 
 	function resumeEscalationGameFromFork() external {
 		this.registerReporterGame(address(escalationGame));
+		resumedAt = uint48(block.timestamp);
 		escalationGame.resumeFromFork();
 	}
 
@@ -76,8 +79,15 @@ contract EscalationGameProofTestQuestionLedger {
 		return address(0);
 	}
 
+	/// @dev The identity clock stops at the universe's native fork.
+	function securityPoolTime(uint248) external view virtual returns (uint48) {
+		uint256 forkTime = zoltar.getForkTime(universeId);
+		return uint48(forkTime == 0 || forkTime > block.timestamp ? block.timestamp : forkTime);
+	}
+
 	function securityPoolTimeForNative(uint248, uint48 timestamp) public view virtual returns (uint48) {
-		return timestamp == 0 ? uint48(block.timestamp) : timestamp;
+		if (timestamp != 0) return timestamp;
+		return resumedAt == 0 ? uint48(block.timestamp) : resumedAt;
 	}
 
 	function nativeTimeForSecurityPoolTime(uint248, uint48 timestamp) external view virtual returns (uint48) {

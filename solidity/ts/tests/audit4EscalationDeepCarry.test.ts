@@ -41,11 +41,9 @@ describe('audit4: carry proofs three generations deep with multi-peak mountain r
 		}
 		const final = (game: Address) => owner.readContract({ ...e2e.game(game), functionName: 'getFinalQuestionResolution' })
 		const endOf = (game: Address) => owner.readContract({ ...e2e.game(game), functionName: 'getEscalationGameEndDate' })
-		/** Fork `universe` on an unrelated question at its earliest fork time, while `game` is still undecided. */
+		/** Fork `universe` on an unrelated question right away, while `game` is still undecided. */
 		const forkEarly = async (sender: WriteClient, universe: bigint, game: Address, title: string) => {
-			const earliest = await owner.readContract({ ...e2e.zoltar(), functionName: 'getEarliestForkTime', args: [universe] })
-			expect(earliest).toBeLessThan(await endOf(game))
-			if ((await base.mockWindow.getTime()) < earliest) await base.mockWindow.setTime(earliest)
+			expect(await base.mockWindow.getTime()).toBeLessThan(await endOf(game))
 			await e2e.forkOn(sender, universe, await e2e.unrelatedQuestion(title))
 			expect(await final(game)).toBe(NONE)
 		}

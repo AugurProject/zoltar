@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import {
-	Zoltar_Zoltar as zoltarArtifact,
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as coordinatorArtifact,
 	statoblast_QuestionForker_QuestionForker as forkerArtifact,
@@ -68,8 +67,6 @@ describe('Statoblast: reject materializing a question that finalized before an u
 		const unrelated = { ...base.questionData, title: `Unrelated fork after finality ${disputed}` }
 		await createQuestion(owner, unrelated, base.outcomes)
 		await approveToken(owner, getRepTokenAddress(base.genesisUniverse), getZoltarAddress())
-		const earliest = await owner.readContract({ abi: zoltarArtifact.abi, address: getZoltarAddress(), functionName: 'getEarliestForkTime', args: [base.genesisUniverse] })
-		if ((await base.mockWindow.getTime()) < earliest) await base.mockWindow.setTime(earliest)
 		await forkUniverse(owner, base.genesisUniverse, getQuestionId(unrelated, base.outcomes))
 		await addRepToMigrationBalance(owner, base.genesisUniverse, 1_000_000n * unit)
 		await splitMigrationRep(owner, base.genesisUniverse, 1_000_000n * unit, [1n])

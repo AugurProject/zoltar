@@ -44,7 +44,6 @@ export function SecurityPoolsSection({
 	forkQuestion,
 	forkQuestionRead,
 	forkChildren,
-	forkRecapitalizationDeadline,
 	onBranchCommitted,
 	openOracleHref,
 	registerPageRefresh,
@@ -58,7 +57,6 @@ export function SecurityPoolsSection({
 	forkQuestion?: MarketDetails | undefined
 	forkQuestionRead?: ForkQuestionRead | undefined
 	forkChildren?: readonly ZoltarChildUniverseSummary[] | undefined
-	forkRecapitalizationDeadline?: bigint | undefined
 	onBranchCommitted?: ((committed: boolean) => void) | undefined
 	openOracleHref?: string | undefined
 	page?: StatoblastPoolPage | undefined
@@ -206,7 +204,6 @@ export function SecurityPoolsSection({
 							forkQuestion={forkQuestion}
 							forkQuestionRead={forkQuestionRead}
 							childUniverses={forkChildren}
-							forkRecapitalizationDeadline={forkRecapitalizationDeadline}
 							autoRefresh={autoRefresh}
 							registerPageRefresh={registerPageRefresh}
 							onBranchCommitted={onBranchCommitted}

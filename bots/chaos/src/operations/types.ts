@@ -58,7 +58,6 @@ interface WalletInventory {
 }
 
 export interface UniverseSnapshot {
-	earliestForkTime: string
 	id: string
 	repToken: Address
 	forkTime: string

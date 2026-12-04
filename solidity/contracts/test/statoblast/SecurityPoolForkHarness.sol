@@ -5,6 +5,7 @@ interface ITestForkInitializer {
 	function activateOrigin() external;
 	function securityPoolTime(uint248 universeId) external view returns (uint48);
 	function forkSecurityPoolTime(uint248 universeId) external view returns (uint48);
+	function getForkRecapitalizationDeadline(uint248 universeId) external view returns (uint256);
 }
 
 import { WETH9 } from '../../statoblast/WETH9.sol';
@@ -48,12 +49,6 @@ contract SecurityPoolForkZoltarMock {
 	}
 	function getForkTime(uint248 u) external view returns (uint256) {
 		return universes[u].forkTime;
-	}
-	function getForkChoiceDeadline(uint248 u) public view returns (uint256) {
-		return universes[u].forkTime + 8 weeks;
-	}
-	function getForkRecapitalizationDeadline(uint248 u) external view returns (uint256) {
-		return getForkChoiceDeadline(u) + 1 weeks;
 	}
 	function getChildUniverseId(uint248 u, uint256 outcome) public pure returns (uint248) {
 		return uint248(uint256(keccak256(abi.encode(u, outcome))));
@@ -197,7 +192,7 @@ contract SecurityPoolForkHarness {
 		uint248 child = zoltar.getChildUniverseId(source, outcome);
 		if (address(zoltar.getRepToken(child)) == address(0)) zoltar.deployChild(source, outcome);
 		require(!clocks[child].registered, 'Child exists');
-		clocks[child] = Clock(securityPoolTime(source), uint48(zoltar.getForkRecapitalizationDeadline(source)), true, false);
+		clocks[child] = Clock(securityPoolTime(source), uint48(ITestForkInitializer(forkController).getForkRecapitalizationDeadline(source)), true, false);
 		_createCapital(child).beginForkImport();
 	}
 	function activateForkChild(uint248 u) external {

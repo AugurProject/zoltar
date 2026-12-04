@@ -13,7 +13,6 @@ import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { ESCALATION_TIME_LENGTH } from './EscalationGameTypes.sol';
 import { SecurityPoolSettlement } from './SecurityPoolSettlement.sol';
 import { SecurityPoolSettlementBook } from './SecurityPoolSettlementBook.sol';
-import { Constants } from '../Constants.sol';
 
 /// @notice Materialize one question directly from its last live source game.
 /// @dev Security pool assets already migrated at branch level. No per-question collateral
@@ -215,8 +214,7 @@ contract QuestionForker {
 		(bool isFixed, BinaryOutcomes.BinaryOutcome fixedOutcome) = _inheritedFixedOutcome(securityPool, pool);
 		if (!isFixed) return BinaryOutcomes.BinaryOutcome.None;
 		uint48 finalAfter = EscalationGameRepCustody.fixedQuestionFinalAfter(address(securityPool), pool.universeId(), pool.questionId());
-		if (finalAfter == 0)
-			finalAfter = securityPool.securityPoolTimeForNative(pool.universeId(), 0) + Constants.FORK_RESPONSE_DELAY;
+		if (finalAfter == 0) finalAfter = securityPool.securityPoolTimeForNative(pool.universeId(), 0);
 		return
 			securityPool.securityPoolTime(pool.universeId()) > finalAfter
 				? fixedOutcome

@@ -134,7 +134,6 @@ function snapshot(): EcosystemSnapshot {
 		schemaVersion: 1,
 		universes: [
 			{
-				earliestForkTime: '0',
 				forkQuestionId: '0',
 				forkThresholdAttoRep: 1n.toString(),
 				forkTime: '0',

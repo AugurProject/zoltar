@@ -25,7 +25,6 @@ function details(overrides: Partial<ActiveReportingDetails> = {}): ActiveReporti
 		bindingCapital: 0n,
 		currentRequiredBond: rep(1n),
 		currentTime: 150n,
-		earliestForkTime: 0n,
 		escalationEndTime: 300n,
 		escalationGameAddress: zeroAddress,
 		forkThresholdAttoRep: rep(200n),

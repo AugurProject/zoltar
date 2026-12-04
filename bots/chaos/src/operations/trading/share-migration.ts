@@ -2,7 +2,7 @@ import { shareTokenAbi } from '@zoltar/bot-shared/contracts/abi'
 import { zeroAddress } from '@zoltar/bot-shared/ethereum'
 import { validForkOutcomeRoutes } from '../fork-outcomes.ts'
 import { amount, choose, eligible, encodeStep, erc1155WalletDebit, eventEvidence, mixSeed, planBase } from '../planning.ts'
-import { shareTokenId, walletShares } from '../statoblast/planning.ts'
+import { BINARY_OUTCOME_NONE, shareTokenId, walletShares } from '../statoblast/planning.ts'
 import type { EcosystemSnapshot, OperationDefinition, PoolSnapshot, ShareInventory } from '../types.ts'
 
 type ShareMigrationRoute = {
@@ -13,10 +13,10 @@ type ShareMigrationRoute = {
 	targetOutcome: string
 }
 
-function shareMigrationPoolReady(pool: PoolSnapshot, forkTime: string) {
+/** An operational source question migrates only while the chain reports it unresolved; its finality follows the security pool clock, not native timestamps. */
+function shareMigrationPoolReady(pool: PoolSnapshot) {
 	if (pool.systemState === 1) return true
-	if (pool.systemState !== 0) return false
-	return pool.escalationGame === zeroAddress || pool.questionOutcome === 3 || amount(pool.escalationGameEndTime) >= amount(forkTime)
+	return pool.systemState === 0 && pool.questionOutcome === BINARY_OUTCOME_NONE
 }
 
 function shareMigrationRouteAvailability(pool: PoolSnapshot, targetOutcome: string): { deadline?: bigint } | undefined {
@@ -30,7 +30,7 @@ function shareMigrationRoutes(snapshot: EcosystemSnapshot): ShareMigrationRoute[
 		const forkQuestion = universe === undefined ? undefined : snapshot.questions.find(question => question.id === universe.forkQuestionId)
 		const shares = walletShares(snapshot, pool)
 		const targetOutcomes = validForkOutcomeRoutes(forkQuestion, universe?.knownChildOutcomes)
-		if (universe === undefined || universe.forkTime === '0' || !shareMigrationPoolReady(pool, universe.forkTime) || targetOutcomes.length === 0 || shares === undefined) return []
+		if (universe === undefined || universe.forkTime === '0' || !shareMigrationPoolReady(pool) || targetOutcomes.length === 0 || shares === undefined) return []
 		return [shares.invalid, shares.yes, shares.no].flatMap((balance, sourceOutcome) => {
 			const sourceBalance = amount(balance)
 			if (sourceBalance === 0n) return []

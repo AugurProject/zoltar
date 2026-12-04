@@ -113,6 +113,7 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 		totals: [snapshot.totalPledgedAttoRep, snapshot.totalCommitmentAttoEth, 0n],
 		getForkTime: 0n,
 		getForkChoiceDeadline: 0n,
+		getForkRecapitalizationDeadline: 0n,
 		currentBatch: 0n,
 		nextBatch: 1n,
 		securityPool: snapshot.securityPool,

@@ -40,10 +40,10 @@ describe('Statoblast: shared fork deadlines and fixed outcomes', () => {
 			await approveToken(owner, getRepTokenAddress(fixture.base.genesisUniverse), getZoltarAddress())
 			await forkUniverse(owner, fixture.base.genesisUniverse, getQuestionId(question, fixture.base.outcomes))
 		}
-		const protocol = { abi: zoltarArtifact.abi, address: getZoltarAddress() }
-		const choice = await owner.readContract({ ...protocol, functionName: 'getForkChoiceDeadline', args: [fixture.base.genesisUniverse] })
-		const recap = await owner.readContract({ ...protocol, functionName: 'getForkRecapitalizationDeadline', args: [fixture.base.genesisUniverse] })
-		return { choice, recap, branch: await controller() }
+		const branch = await controller()
+		const choice = await owner.readContract({ ...branch, functionName: 'getForkChoiceDeadline', args: [fixture.base.genesisUniverse] })
+		const recap = await owner.readContract({ ...branch, functionName: 'getForkRecapitalizationDeadline', args: [fixture.base.genesisUniverse] })
+		return { choice, recap, branch }
 	}
 
 	test.each([false, true])('owner choices close exactly at the native cutoff (own: %s)', async own => {

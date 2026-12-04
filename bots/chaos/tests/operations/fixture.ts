@@ -115,7 +115,6 @@ export function snapshotFixture(): EcosystemSnapshot {
 		universes: [
 			{
 				forkQuestionId: '0',
-				earliestForkTime: '0',
 				forkThresholdAttoRep: (10n ** 18n).toString(),
 				forkTime: '0',
 				id: '0',

@@ -56,7 +56,8 @@ describe('Statoblast: fixed security pool reporter clock', () => {
 		await ethereum.setTime(wallAnchor + 5n * 86_400n)
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'resumeEscalationGameFromFork' }))
 		expect(await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'forkResumedAt' })).toBe(wallAnchor)
-		expect(await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getEscalationGameEndDate' })).toBe(wallAnchor + 3n * 86_400n)
+		// The fork question is final from the branch anchor: a resume five days later cannot move its cutoff.
+		expect(await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getEscalationGameEndDate' })).toBe(wallAnchor)
 		expect(Number(await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getFinalQuestionResolution' }))).toBe(1)
 	})
 

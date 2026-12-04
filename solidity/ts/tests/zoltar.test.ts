@@ -5,7 +5,7 @@ import { useIsolatedAnvilNode } from '../testSupport/simulator/useIsolatedAnvilN
 import { REPUTATION_TOKEN_THEORETICAL_SUPPLY_SLOT } from '@zoltar/zoltar-shared/constants'
 import { DEFAULT_PROTOCOL_CONFIG } from '@zoltar/core-shared/deployment/protocolConfig'
 import { createWriteClient, type WriteClient, writeContractAndWait } from '../testSupport/simulator/utils/clients'
-import { GENESIS_REPUTATION_TOKEN, TEST_ADDRESSES, GENESIS_UNIVERSE, MAX_UINT256 } from '../testSupport/simulator/utils/constants'
+import { DAY, GENESIS_REPUTATION_TOKEN, TEST_ADDRESSES, GENESIS_UNIVERSE, MAX_UINT256 } from '../testSupport/simulator/utils/constants'
 import { approveToken, setupTestAccounts, overrideGenesisTheoreticalSupply, getERC20Balance, getChildUniverseId, contractExists, sortStringArrayByKeccak } from '../testSupport/simulator/utils/utilities'
 import assert from '../testSupport/simulator/utils/assert'
 import { addressString } from '../testSupport/simulator/utils/bigint'
@@ -63,20 +63,20 @@ describe('Contract Test Suite', () => {
 		await ensureZoltarDeployed(client)
 	})
 
-	test('#1395 unknown universes have no fork schedule before or after genesis forks', async () => {
-		const read = (universeId: bigint) => client.readContract({ abi: Zoltar_Zoltar.abi, address: getZoltarAddress(), functionName: 'getEarliestForkTime', args: [universeId] })
+	test('#1395 forkUniverse rejects an unknown universe before and after genesis forks', async () => {
 		const unknown = 123456n
 		assert.strictEqual(BigInt((await getUniverseData(client, unknown)).reputationToken), 0n)
-		await assert.rejects(read(unknown), /Unknown universe/)
-		assert.strictEqual(await read(0n), 0n)
 		await approveToken(client, addressString(GENESIS_REPUTATION_TOKEN), getZoltarAddress())
-		const question = makeQuestion('Unknown universe schedule')
+		const question = makeQuestion('Unknown universe fork')
 		await createQuestion(client, question, ['Yes', 'No'])
-		await forkUniverse(client, 0n, getQuestionId(question, ['Yes', 'No']))
-		await assert.rejects(read(unknown), /Unknown universe/)
+		const questionId = getQuestionId(question, ['Yes', 'No'])
+		await assert.rejects(forkUniverse(client, unknown, questionId), /Unknown universe/)
+		await forkUniverse(client, 0n, questionId)
+		await assert.rejects(forkUniverse(client, unknown, questionId), /Unknown universe/)
 		await deployChild(client, 0n, 1n)
-		const deadline = await client.readContract({ abi: Zoltar_Zoltar.abi, address: getZoltarAddress(), functionName: 'getForkRecapitalizationDeadline', args: [0n] })
-		assert.strictEqual(await read(getChildUniverseId(0n, 1n)), deadline + 604800n)
+		await assert.rejects(forkUniverse(client, unknown, questionId), /Unknown universe/)
+		assert.strictEqual(BigInt((await getUniverseData(client, unknown)).reputationToken), 0n, 'a rejected fork must not create the universe')
+		assert.strictEqual((await getUniverseData(client, unknown)).forkTime, 0n, 'a rejected fork must not record a fork time')
 	})
 
 	test('canDeployContract', async () => {
@@ -486,9 +486,8 @@ describe('Contract Test Suite', () => {
 			assert.strictEqual(ourBalance, await getMigrationRepBalanceAttoRep(client, GENESIS_UNIVERSE, client.account.address))
 		}
 
-		// Native migration is still available after the security pool recapitalization deadline (#1377).
-		const recapitalizationDeadline = await client.readContract({ abi: Zoltar_Zoltar.abi, address: zoltar, functionName: 'getForkRecapitalizationDeadline', args: [GENESIS_UNIVERSE] })
-		await mockWindow.setTime(recapitalizationDeadline + 1n)
+		// Native migration has no deadline: it still works after a security pool's nine-week fork schedule (#1377).
+		await mockWindow.setTime(universeData.forkTime + 63n * DAY + 1n)
 		const splitOutcomeIndexes = [0, 1, 2]
 		const priorBalances = await Promise.all(
 			splitOutcomeIndexes.map(async index => {
@@ -691,29 +690,6 @@ describe('Contract Test Suite', () => {
 		assert.strictEqual(childUniverseData.parentUniverseId, GENESIS_UNIVERSE, 'child universe should point back to the parent')
 	})
 
-	test('getEarliestForkTime rejects an unknown universe before and after genesis forks (#1395)', async () => {
-		const readEarliest = (universeId: bigint) => client.readContract({ abi: Zoltar_Zoltar.abi, address: getZoltarAddress(), functionName: 'getEarliestForkTime', args: [universeId] })
-		const unknownUniverseId = 999_999n
-		const unknownUniverse = await client.readContract({ abi: Zoltar_Zoltar.abi, address: getZoltarAddress(), functionName: 'getRepToken', args: [unknownUniverseId] })
-		assert.strictEqual(unknownUniverse, addressString(0n), 'the fixture universe must not exist')
-		assert.strictEqual(await readEarliest(GENESIS_UNIVERSE), 0n, 'genesis may fork at any time')
-		await assert.rejects(readEarliest(unknownUniverseId), /Unknown universe/)
-
-		await approveToken(client, addressString(GENESIS_REPUTATION_TOKEN), getZoltarAddress())
-		const questionData = makeQuestion('earliest fork time of unknown universe')
-		const outcomes = sortStringArrayByKeccak(['Yes', 'No'])
-		await createQuestion(client, questionData, outcomes)
-		await forkUniverse(client, GENESIS_UNIVERSE, getQuestionId(questionData, outcomes))
-		await assert.rejects(readEarliest(unknownUniverseId), /Unknown universe/)
-
-		await deployChild(client, GENESIS_UNIVERSE, 1n)
-		const childUniverseId = getChildUniverseId(GENESIS_UNIVERSE, 1n)
-		const recapitalizationDeadline = await client.readContract({ abi: Zoltar_Zoltar.abi, address: getZoltarAddress(), functionName: 'getForkRecapitalizationDeadline', args: [GENESIS_UNIVERSE] })
-		assert.ok(recapitalizationDeadline > 0n)
-		assert.strictEqual(await readEarliest(childUniverseId), recapitalizationDeadline + 604_800n, 'a deployed child keeps its parent-derived schedule')
-		assert.strictEqual(await readEarliest(GENESIS_UNIVERSE), 0n)
-	})
-
 	test('child REP names follow successful global deployment order without affecting predicted addresses', async () => {
 		const zoltar = getZoltarAddress()
 		await approveToken(client, addressString(GENESIS_REPUTATION_TOKEN), zoltar)
@@ -816,13 +792,13 @@ describe('Contract Test Suite', () => {
 		await splitMigrationRep(client, GENESIS_UNIVERSE, childRepRequired, [1n])
 		const childForkQuestionId = await createEndedBinaryQuestion('nested fork for global REP numbering')
 		assert.strictEqual(await client.readContract({ abi: ReputationToken_ReputationToken.abi, address: childRep, functionName: 'allowance', args: [client.account.address, zoltar] }), 0n)
-		await assert.rejects(forkUniverse(client, childUniverseId, childForkQuestionId), /Parent fork response period is still active/)
+		// A deployed child can fork as soon as its parent has forked; Zoltar imposes no parent cooldown.
 		const parentFork = await getUniverseData(client, GENESIS_UNIVERSE)
-		const childForkEarliest = parentFork.forkTime + 70n * 24n * 60n * 60n
-		await mockWindow.setTime(childForkEarliest - 2n)
-		await assert.rejects(forkUniverse(client, childUniverseId, childForkQuestionId), /Parent fork response period is still active/)
-		await mockWindow.setTime(childForkEarliest - 1n)
 		await forkUniverse(client, childUniverseId, childForkQuestionId)
+		const childFork = await getUniverseData(client, childUniverseId)
+		assert.ok(childFork.forkTime > 0n, 'the child should fork immediately')
+		assert.ok(childFork.forkTime < parentFork.forkTime + DAY, 'the child fork should not wait for any parent response period')
+		await assert.rejects(forkUniverse(client, childUniverseId, childForkQuestionId), /Universe already forked/)
 		assert.strictEqual(await client.readContract({ abi: ReputationToken_ReputationToken.abi, address: childRep, functionName: 'allowance', args: [client.account.address, zoltar] }), 0n, 'all rejected child permit calls must preserve zero allowance')
 		await addRepToMigrationBalance(client, childUniverseId, 1n)
 		const nestedUniverseId = getChildUniverseId(childUniverseId, 2n)

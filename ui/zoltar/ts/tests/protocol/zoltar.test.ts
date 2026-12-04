@@ -53,12 +53,11 @@ describe('zoltar contract helpers', () => {
 		const reads: string[] = []
 		const client = createReadClient({
 			multicallResponses: [
-				[REP_TOKEN, [1n, 42n, 2n, REP_TOKEN, 123n], 1n, 100n, 10n, 3_000n],
+				[REP_TOKEN, [1n, 42n, 2n, REP_TOKEN, 123n], 1n, 100n, 10n],
 				['REP', 'REP', 8n],
 				[[1n, 41n, 0n, REP_TOKEN, 77n], REP_TOKEN],
 			],
 			readContractHandlers: {
-				getEarliestForkTime: async () => 0n,
 				getOutcomeLabels: async request => {
 					reads.push('bounded outcome probe')
 					expect(request.args).toEqual([41n, 0n, 3n])
@@ -172,7 +171,7 @@ describe('zoltar contract helpers', () => {
 
 	test('loadZoltarUniverseSummary returns undefined for an unknown universe after its first batch', async () => {
 		const client = createReadClient({
-			multicallResponses: [[zeroAddress, [0n, 0n, 0n, zeroAddress, 0n], 0n, 1n, 5n, 0n]],
+			multicallResponses: [[zeroAddress, [0n, 0n, 0n, zeroAddress, 0n], 0n, 1n, 5n]],
 			readContractHandlers: {},
 		})
 		expect(await loadZoltarUniverseSummary(client, 999n)).toBeUndefined()
@@ -181,12 +180,11 @@ describe('zoltar contract helpers', () => {
 	test('loadZoltarUniverseSummary returns a non-forked universe summary for an active universe', async () => {
 		const client = createReadClient({
 			multicallResponses: [
-				[REP_TOKEN, [0n, 9n, 0n, getAddress('0x00000000000000000000000000000000000000ff'), 123n], 0n, 999n, 5n, 0n],
+				[REP_TOKEN, [0n, 9n, 0n, getAddress('0x00000000000000000000000000000000000000ff'), 123n], 0n, 999n, 5n],
 				['Augur Reputation 5', 'REP5', 5n],
 				[QUESTION_TUPLE_BINARY, 0n],
 			],
 			readContractHandlers: {
-				getEarliestForkTime: async () => 4321n,
 				getUniverseTheoreticalSupplyAttoRep: async () => 111n,
 				getOutcomeLabels: async () => ['Yes', 'No'],
 				...lineageHandlers,
@@ -197,12 +195,10 @@ describe('zoltar contract helpers', () => {
 
 		expect(summary).toBeDefined()
 		expect(summary?.hasForked).toBe(false)
-		expect(summary?.forkRecapitalizationDeadline).toBeUndefined()
 		expect(summary?.forkQuestionDetails).toBeUndefined()
 		expect(summary?.childUniverses).toEqual([])
 		expect(summary?.totalTheoreticalSupplyAttoRep).toBe(111n)
 		expect(summary?.forkBurnDivisor).toBe(5n)
-		expect(summary?.earliestForkTime).toBe(4321n)
 		expect(summary?.zoltarAddress).toBeDefined()
 		// Each generation is named by its outcome of the parent's fork question: 123 is outcome 2 of genesis question 41, 5 is outcome 0 of question 42.
 		expect(summary?.lineage).toEqual([
@@ -215,12 +211,11 @@ describe('zoltar contract helpers', () => {
 	test('loadZoltarUniverseSummary loads scalar fork metadata without enumerating deployed children', async () => {
 		const client = createReadClient({
 			multicallResponses: [
-				[REP_TOKEN, [0n, 55n, 2n, getAddress('0x0000000000000000000000000000000000000000'), 77n], 15n, 5n, 5n, 3_000n],
+				[REP_TOKEN, [0n, 55n, 2n, getAddress('0x0000000000000000000000000000000000000000'), 77n], 15n, 5n, 5n],
 				['Augur Reputation 8', 'REP8', 8n],
 				[QUESTION_TUPLE_SCALAR, 1n],
 			],
 			readContractHandlers: {
-				getEarliestForkTime: async () => 0n,
 				getUniverseTheoreticalSupplyAttoRep: async () => 222n,
 				getOutcomeLabels: async () => [],
 				getDeployedChildUniverses: async () => {
@@ -235,7 +230,6 @@ describe('zoltar contract helpers', () => {
 		expect(summary).toBeDefined()
 		expect(summary?.forkQuestionDetails?.marketType).toBe('scalar')
 		expect(summary?.hasForked).toBe(true)
-		expect(summary?.forkRecapitalizationDeadline).toBe(3_000n)
 		expect(summary?.childUniverses).toEqual([])
 		expect(summary?.lineage).toEqual([
 			{ outcomeLabel: undefined, universeId: 0n },
@@ -249,7 +243,7 @@ describe('zoltar contract helpers', () => {
 		const lastIndex = getScalarOutcomeIndex({ numTicks, answerUnit: '', displayValueMin: 0n, displayValueMax: numTicks }, numTicks)
 		const client = createReadClient({
 			multicallResponses: [
-				[REP_TOKEN, [0n, 55n, 2n, REP_TOKEN, 77n], 15n, 5n, 5n, 3_000n],
+				[REP_TOKEN, [0n, 55n, 2n, REP_TOKEN, 77n], 15n, 5n, 5n],
 				['Augur Reputation 8', 'REP8', 8n],
 				[['Scalar question', '', 0n, 1n, numTicks, 0n, 100n, 'units'], 1n],
 				[99n, 100n],
@@ -259,7 +253,6 @@ describe('zoltar contract helpers', () => {
 				],
 			],
 			readContractHandlers: {
-				getEarliestForkTime: async () => 0n,
 				getUniverseTheoreticalSupplyAttoRep: async () => 222n,
 				getOutcomeLabels: async () => [],
 				getDeployedChildUniverses: async () => {
@@ -281,7 +274,7 @@ describe('zoltar contract helpers', () => {
 		const childUniverseIds = [10n, 20n, 30n]
 		const client = createReadClient({
 			multicallResponses: [
-				[REP_TOKEN, [0n, 44n, 1n, getAddress('0x0000000000000000000000000000000000000000'), 123n], 12n, 9n, 5n, 3_000n],
+				[REP_TOKEN, [0n, 44n, 1n, getAddress('0x0000000000000000000000000000000000000000'), 123n], 12n, 9n, 5n],
 				['Augur Reputation 8', 'REP8', 8n],
 				[QUESTION_TUPLE_BINARY, 1n],
 				childUniverseIds,
@@ -291,7 +284,6 @@ describe('zoltar contract helpers', () => {
 				['Augur Reputation 3', 'REP3', 3n],
 			],
 			readContractHandlers: {
-				getEarliestForkTime: async () => 0n,
 				getUniverseTheoreticalSupplyAttoRep: async () => 999n,
 				getOutcomeLabels: async () => ['Yes', 'No'],
 				getChildUniverseId: async () => {
@@ -319,7 +311,6 @@ test('depth-65 ancestry does not prevent loading migration data (#1750)', async 
 			['REP', 'REP', 18n],
 		],
 		readContractHandlers: {
-			getEarliestForkTime: async () => 0n,
 			getUniverseTheoreticalSupplyAttoRep: async () => 1000n,
 			universes: async request => {
 				const id = request.args?.[0]

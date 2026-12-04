@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import {
-	Zoltar_Zoltar as zoltarArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
@@ -61,9 +60,12 @@ describe('Shared security pool child fee clock', () => {
 		const clock = await owner.readContract({ ...fork, functionName: 'clocks', args: [child] })
 		expect(clock[0]).toBe(forkTime)
 		expect(clock[1]).toBe(activatedAt)
-		expect(await owner.readContract({ ...fork, functionName: 'securityPoolTime', args: [child] })).toBe(forkTime)
+		// Activation counts as the child's first second of security pool time, so the clock maps
+		// the inherited security pool time to one second before activation.
+		expect(await owner.readContract({ ...fork, functionName: 'securityPoolTime', args: [child] })).toBe(forkTime + 1n)
 		const engine = await owner.readContract({ ...securityPool, functionName: 'settlement' })
-		expect(await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'feeTimestamp', args: [child] })).toBe(activatedAt)
+		const feeTimestamp = () => owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'feeTimestamp', args: [child] })
+		expect(await feeTimestamp()).toBe(activatedAt - 1n)
 		const book = await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'ledger' })
 		const bookId = await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'bookIds', args: [child] })
 		const feeRate = async () => (await owner.readContract({ abi: bookArtifact.abi, address: book, functionName: 'question', args: [bookId, base.questionId] }))[0].feeRateAttoEthPerSecond
@@ -73,6 +75,8 @@ describe('Shared security pool child fee clock', () => {
 		const refresh = () => writeContractAndWait(owner, () => owner.writeContract({ ...pool, functionName: 'refreshSecurityPoolFees' }))
 		const cash = () => owner.readContract({ ...securityPool, functionName: 'quoteQuestionSettlement', args: [poolAddress, 10n * unit] })
 		await refresh()
+		// Once the book catches up, its fee clock equals native time.
+		expect(await feeTimestamp()).toBe((await owner.getBlock()).timestamp)
 		expect(await cash()).toBe(frozenCash)
 		await base.mockWindow.advanceTime(DAY)
 		await refresh()
@@ -113,8 +117,6 @@ describe('Shared security pool child fee clock', () => {
 			expect(await feeRate()).toBe(0n)
 			const nextQuestion = { ...forkQuestion, title: 'Later fork must preserve finalized child cash', endTime: end }
 			await createQuestion(owner, nextQuestion, base.outcomes)
-			const earliest = await owner.readContract({ abi: zoltarArtifact.abi, address: getZoltarAddress(), functionName: 'getEarliestForkTime', args: [child] })
-			if (earliest > (await base.mockWindow.getTime())) await base.mockWindow.setTime(earliest)
 			await forkUniverse(owner, child, getQuestionId(nextQuestion, base.outcomes))
 			await refresh()
 			expect(await cash()).toBe(reportedCash)

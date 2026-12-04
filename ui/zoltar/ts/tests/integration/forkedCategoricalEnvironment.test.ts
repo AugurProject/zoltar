@@ -36,8 +36,7 @@ void describe('forked categorical simulation backend', () => {
 		expect(overview?.relatedUniversesLoaded).toBe(false)
 		expect(overview?.childUniverses).toEqual([])
 		expect(overview?.forkQuestionDetails).toBeUndefined()
-		// The fork schedule is read only once the universe is known to exist, in parallel with its supply.
-		expect(calls).toEqual(['getUniverseTheoreticalSupplyAttoRep', 'getEarliestForkTime'])
+		expect(calls).toEqual(['getUniverseTheoreticalSupplyAttoRep'])
 	})
 
 	void test('bootstraps a forked five-way categorical universe with two deployed child universes', async () => {

@@ -1199,7 +1199,7 @@
 						<summary><code>FORKS</code><span class="invariant-title">Shared fork choices and lazy questions</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Each owner records one branch choice before the fixed cutoff. Shared books snapshot the branch once; question ledgers and reporter snapshots are materialized on demand. Materialization cannot extend the native choice, auction or activation deadlines.</div>
+							<div class="invariant-property">Each owner records one branch choice before the fixed cutoff. Shared books snapshot the branch once; question ledgers and reporter snapshots are materialized on demand. Materialization cannot extend the fixed choice, auction or activation deadlines.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -2021,7 +2021,7 @@
 						<summary><code>INV-20</code><span class="invariant-title">Closing observation</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Closing eligibility uses the close instant. The native cooldown places a reachable child fork after that instant. Such a fork cannot cancel an eligible auction if nobody has finalized it yet. A final-day observation can qualify even if its short ordinary price window has expired by the time finalization runs.</div>
+							<div class="invariant-property">Closing eligibility uses the close instant. A native fork of the child, before or after that instant, does not cancel the sale: bidding and preparation price reports continue to the fixed close, and winning lots join the child's own fork, whose choice window starts at branch activation. A final-day observation can qualify even if its short ordinary price window has expired by the time finalization runs.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -2845,7 +2845,7 @@
 				<dl>
 					<dt>Choice and clocks</dt>
 					<dd>
-						Each owner chooses one branch before the shared cutoff. Delayed materialization cannot extend native choice, auction or activation deadlines. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a
+						Each owner chooses one branch before the shared cutoff. Delayed materialization cannot extend fixed choice, auction or activation deadlines. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a
 						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/delayedForkCarry.test.ts"><code>delayedForkCarry.test.ts</code></a
 						>.
 					</dd>
