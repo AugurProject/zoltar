@@ -57,6 +57,6 @@ theorem call (n : Nat) (c : Context) (r : Runtime) (a b d : String) (targets : L
   change Stmt.eval _ _ _ src _ = _ at ev
   rw [← bd] at ev
   rw [Inv32Internal.call _ _ _ _ _ _ _ _ _ _ _ _ _ (Inv32FloorCall.args _ _ _ _ _ _ _ _ S P O) linked enter ev]
-  simp [internalCallFinish,rs,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Inv32Library.decl,src,empty,Runtime.withFrame,
+  simp [internalCallFinish,rs,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Inv32Library.decl,empty,Runtime.withFrame,
     Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
 end Inv32RatioCall

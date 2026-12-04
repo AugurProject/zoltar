@@ -13,7 +13,7 @@ theorem readTick (c : Context) (r : Runtime) (q n : Nat) (N : n<Answer.radix)
   have slot := (storageArguments c r q fields).1
   have load : r.loadStorageBasePath c (.field "questions") [.word q,.word 4]=.ok (.word n) := by
     rw [slot]
-    simpa [State.loadStorageLayoutAt,State.loadStorageLayoutAtFuel,StorageLayout.depth,packedStorageValueFromWord?,
+    simp [State.loadStorageLayoutAt,State.loadStorageLayoutAtFuel,StorageLayout.depth,packedStorageValueFromWord?,
       Ty.storageValueFromWord?,stored]
   exact uintMemberEval c r q 4 _ _ 120 (by decide) look load (clean120 c n N)
 

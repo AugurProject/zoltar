@@ -51,7 +51,7 @@ theorem callAt (table : FunctionTable) (links : Inv32Rejection.Links table) (n :
   change Stmt.eval _ _ _ source _ = _ at ev
   rw [←bd] at ev
   rw [Inv32Internal.call _ _ _ _ _ _ _ _ _ _ _ _ _ (Inv32FloorCall.args _ _ _ _ _ _ _ _ X Y Z) found enter ev]
-  simp [internalCallFinish,rs,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Inv32Library.decl,source,empty,
+  simp [internalCallFinish,rs,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Inv32Library.decl,empty,
     Runtime.withFrame,Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
 
 abbrev execute := executeAt Inv32Dispatch.model.core.table Inv32Rejection.trading

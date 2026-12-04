@@ -9,12 +9,11 @@ theorem execution (n : Nat) (c : Context) (r : Runtime) (v : Int) (a : Nat) (V :
       pure (.returned (arguments r v a) [.int (Signed.word (v+↑a))]) := by
   let t := model.core.table
   let src := arguments r v a
-  have norm : Shared.norm (Signed.word v)=Signed.word v := Nat.mod_eq_of_lt (Signed.wordFit _ V)
   have asg := Shapes.assignInput (n+9) t c src.pushScope v V rfl
-    (by simp [src,arguments,Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
-      LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,norm])
+    (by simp [src,arguments,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
+      LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])
   have ac := Inv32FloorFastPath.cleanParamExec (n+9) t c src.pushScope "addend" a A rfl
-    (by simp [src,arguments,Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
+    (by simp [src,arguments,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
       LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])
   have sk : Stmt.eval (n+10) t c src.pushScope .skip=pure (.normal src.pushScope) := by rw [Stmt.eval]
   have bodyRun := inner n c src.pushScope v a V A out rfl rfl

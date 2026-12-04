@@ -14,7 +14,7 @@ theorem prefixRun (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (v :
     Stmt.eval (n+3) t c (entry r v) body.value=pure (.returned after.popScope.popScope [value]) := by
   let s := entry r v
   have set := Inv32FloorFastPath.cleanParamExec (n+1) t c s.pushScope number v V rfl
-    (by simp [s,entry,number,Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
+    (by simp [s,entry,number,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
       LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])
   have loc := localize (n+1) t c r v
   have inner := Inv32FloorFastPath.blockReturned (n+1) t c (prepared r v).pushScope after (data.map Pattern.value) [value] next

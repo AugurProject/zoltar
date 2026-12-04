@@ -36,7 +36,7 @@ theorem returned (b : State) (t : FunctionTable) (c : Context) (e : Expr) (h : F
         cases co:ty.coerceValue? v with
         | none => simp [co] at eq
         | some value =>
-          simp only [co,Option.bind_some] at eq
+          simp only [co] at eq
           exact Frame.pureValue (P:=fun res : Result => region b res.runtime) (.normal q)
             (rawAssigned b ((r.memoryStoredValue value).1.allocMemory (r.memoryStoredValue value).2).1 q k _ (by trivial) (memoryValue b r value hr) eq)
       · contradiction
@@ -105,6 +105,7 @@ theorem listSound (extra : Stmt → Bool) (b : State) (t : FunctionTable) (c : C
     · exact sound _ _ _ _ more _ h.1
     · exact listSound _ _ _ _ more _ h.2 _ mem
 termination_by sizeOf ss
-decreasing_by all_goals subst_vars <;> simp_wf <;> omega
+decreasing_by
+  all_goals (subst_vars; simp_wf <;> omega)
 end
 end Inv39.ReadDomainEvidence

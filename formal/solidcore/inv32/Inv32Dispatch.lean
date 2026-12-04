@@ -79,7 +79,7 @@ private theorem bindWords (ps : List Source.BindingDecl) (ns : List Nat)
       have t : p.ty = .uint256 := by
         have h := shape.1
         unfold isWordParam at h
-        cases eq : p.ty <;> simp_all [eq]
+        cases eq : p.ty <;> simp_all
       have tail := ih ns shape.2
       cases h : Source.BindingDecl.bindArgs? ps (List.map Source.Value.word ns) with
       | none => rw [h] at tail; contradiction

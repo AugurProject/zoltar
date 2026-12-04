@@ -24,7 +24,7 @@ theorem authorized (n : Nat) (c : Context) (r : Runtime) (clone : Clone c r) :
     | succ f => rw [Expr.evalFuel]; rw [clone.2]
   have cond := ReleaseQuote.binary callerRead (localReads c finish "#view274" v rfl) .eq
     (by intro h; cases h) (by intro h; cases h) (Inv32WideGuards.eqWord c.checked v v fit fit)
-  simp only [if_pos rfl] at cond
+  simp only at cond
   have good := Inv32QuoteGuard.requireEval (n+38) model.core.table c finish _ true "Only capital ledger" (cond _ (Nat.le_succ _))
   have nilStep : Stmt.evalList (n+39) model.core.table c finish []=pure (.normal finish) := by rw [Stmt.evalList]
   exact Inv32Hoist.block (n+39) model.core.table c r finish _ ((seqStep _ _ _ _ _ _ _ z).trans

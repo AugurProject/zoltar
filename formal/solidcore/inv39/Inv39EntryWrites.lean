@@ -28,6 +28,6 @@ theorem entry (s post : State) (c : Context) (f : FunctionDef) (name : String) (
   unfold FunctionDef.call? FunctionDef.call at run
   rw [start] at run
   cases ev:SolI.runWith [] (Functor.map (f.callBodyResult s) (Stmt.eval n model.core.table c r f.body)) with
-  | error err => simp [ev,Option.map,Bind.bind,Option.bind] at run
-  | ok result => simp [ev,Option.map,Bind.bind,Option.bind] at run; subst result; exact Frame.selected tagged [] _ ev
+  | error err => simp [ev,Option.map,Option.bind] at run
+  | ok result => simp [ev,Option.map,Option.bind] at run; subst result; exact Frame.selected tagged [] _ ev
 end Inv39.Init

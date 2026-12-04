@@ -52,7 +52,7 @@ theorem exec (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
   simp only [update,block,runList,conditional]
   rw [no]
   simp only [bind,Option.bind,show wordTruthy (normWord 0) = false by decide,Bool.false_eq_true,if_false]
-  rw [A]; simp only [Option.bind]
-  rw [B]; simp only [Option.bind]
-  rw [C]; rfl
+  rw [A]
+  simp only [B, C]
+  rfl
 end Inv32BorrowRun

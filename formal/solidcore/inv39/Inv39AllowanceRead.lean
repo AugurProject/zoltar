@@ -9,7 +9,8 @@ private theorem okBind {α β : Type} (v : α) (f : α → SolI β) : (pure v >>
 private theorem liftOk {α : Type} (v : α) : (liftM (Except.ok v : Except RevertData α) : SolI α) = pure v := rfl
 theorem base (c : Context) (r : Runtime) (o n : Nat) (owner : r.lookupLocal? "owner"=some (.word o)) :
     Expr.resolveLValueFuel (n+2) c r (.storageIndex "_allowances" (.var "owner"))=pure (.storageIndex "_allowances" (.word o),r) := by
-  simp only [Expr.storageIndex,Expr.resolveLValueFuel,Inv32Guards.readWord _ _ _ _ _ owner,okBind]
+  rw [Expr.storageIndex]
+  simp only [Expr.resolveLValueFuel,Inv32Guards.readWord _ _ _ _ _ owner,okBind]
 theorem value (c : Context) (r : Runtime) (o s n : Nat) (owner : r.lookupLocal? "owner"=some (.word o))
     (spender : r.lookupLocal? "spender"=some (.word s)) (fields : c.storageFields=model.core.context.storageFields) :
     readTerm.evalFuel (n+3) c r=pure (.word (r.state.loadSlot (slot o s)),r) := by

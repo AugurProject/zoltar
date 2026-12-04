@@ -32,9 +32,9 @@ theorem put (b : State) (c : Context) (r next : Runtime) (k : Key) (v : Value) (
     | true =>
       simp only [use,if_true] at write
       cases val:coerceStorageWordAs .uint256 value with
-      | error err => simp [val,Bind.bind,Except.bind] at write
+      | error err => simp [val] at write
       | ok word =>
-        simp only [val,Bind.bind,Except.bind] at write
+        simp only [val] at write
         obtain ⟨edit,eq⟩ := scalarStore r.state k word use
         cases write
         refine ⟨?_,h.2⟩

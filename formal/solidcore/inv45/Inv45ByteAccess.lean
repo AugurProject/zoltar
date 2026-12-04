@@ -18,7 +18,7 @@ theorem length (c : Context) (r : Runtime) (name : String) (id : Nat) (bs : List
   obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le enough;rw [Nat.add_comm]
   have ns : r.lookupStorageBase? name=none := by simp [Runtime.lookupStorageBase?,ref.pointer]
   change Expr.evalFuel (n+2) c r (.length (.var name))=_
-  rw [Expr.evalFuel];simp only [Expr.hasStorageRoot,Expr.hasStorageRefRoot,ns,Option.isSome_none,Bool.false_eq_true,if_false]
+  rw [Expr.evalFuel];simp only [ns]
   rw [val c r name id bs ref (n+1) (by change 1≤n+1;omega)];rfl
 theorem indexed {xs : List Nat} {i byte : Nat} (sane : ∀ v∈xs, v<256) (word : i<R)
     (atIndex : xs[i]?=some byte) : (Value.bytes xs).index? i=.ok (.word byte) := by
@@ -43,7 +43,7 @@ theorem indexPreserved {c r name id bs i byte idx} (ref : Ref r name id bs) (wor
   rw [Expr.memoryRefOrValueFuel]
   simp only [Expr.hasStorageRoot,Expr.hasStorageRefRoot,ns,Option.isSome_none,Bool.or_false, Bool.false_eq_true,if_false]
   rw [val c r name id bs ref _ (by change 1≤1+idx.value.orderFuel+1+1;omega)]
-  simp only [Inv08.Authority.bindPure,I (1+idx.value.orderFuel+2) (by omega),W,Inv08.Authority.liftPure,byteAt]
+  simp only [Inv08.Authority.bindPure,I (1+idx.value.orderFuel+2) (by omega),W]
   simp [Runtime.derefMemoryValue,Bind.bind,Except.bind,byteAt];rfl
 theorem indexedEval {c r name id bs i byte idx} (n : Nat) (ref : Ref r name id bs) (word : i<R)
     (I : Inv40.Reads c r (idx : Pattern Source.Expr).value i) (sane : ∀ v∈bs,v<256) (here : bs[i]?=some byte) :

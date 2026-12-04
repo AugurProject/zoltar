@@ -48,16 +48,10 @@ theorem evaluates (checked : Bool) (r : Runtime) (a b : Nat) (ha : a < R) (hb : 
     rw [Ty.defaultValue]
   simp only [program, block, runList, noop, unchecked, conditional, impossibleBranch]
   rw [A]
-  simp only [Option.bind_some, Option.bind]
-  rw [B]
-  simp only [Option.bind_some, Option.bind]
-  rw [D]
+  simp only [Option.bind]
+  simp only [B, D]
   simp only [bind, Option.bind, show wordTruthy (normWord 0) = false by decide, Bool.false_eq_true, if_false]
-  rw [M]
-  simp only [Option.bind]
-  rw [L]
-  simp only [Option.bind]
-  rw [H]
+  simp only [M, L, H]
   rfl
 
 theorem generatedExecution (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime)

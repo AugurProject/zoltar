@@ -57,7 +57,7 @@ theorem permitExecution (n o sp v deadline vv : Nat) (c : Context) (r : Runtime)
         rw [a,loadAfterWrite,loadAfterWrite]; split
         · rfl
         · exact echoSlots rel.world (.inr rfl) (wfStore r.state _ _ wf) tf k
-      | _=>first | exact done | contradiction
+      | _=>exact done
     · exact fun _ h=>h
   · exact fun _ h=>h
 end Inv39.Auth

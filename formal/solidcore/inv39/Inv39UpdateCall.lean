@@ -40,5 +40,5 @@ theorem updateCall (n : Nat) (c : Context) (r : Runtime) (src dst val : Nat) (x 
   let post := {logged.popScope.popScope with locals:=r.locals}
   refine ⟨post,?_,rfl,eq.1⟩
   rw [Inv32Internal.call _ _ _ _ _ _ _ _ _ _ _ _ _ args found enter ev]
-  simp [internalCallFinish,rs,collectReturnBindingsRef,collectReturnBindingsRef.collect,internalCallAssign,Runtime.assignNamedValuesRef?,post]
+  simp [internalCallFinish,rs,collectReturnBindingsRef,collectReturnBindingsRef.collect,internalCallAssign,post]
 end Inv39.ERC20

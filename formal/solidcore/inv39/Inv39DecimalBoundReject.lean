@@ -63,7 +63,7 @@ theorem executionRejected (fuel : Nat) (t : FunctionTable) (c : Context) (r : Ru
   obtain ⟨dst,run⟩ := positiveRejected fuel t c r v V nonzero err cap
   let s := entry r v
   have set := Inv32FloorFastPath.cleanParamExec (fuel+82) t c s.pushScope number v V rfl
-    (by simp [s,entry,number,Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
+    (by simp [s,entry,number,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
       LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])
   have loc := localize (fuel+82) t c r v
   have inner : Stmt.eval (fuel+83) t c (prepared r v).pushScope (block data).value=

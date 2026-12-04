@@ -11,7 +11,7 @@ theorem throughStep (h : Step d f xs ys) (past : ∀ x∈xs,x.time≤f.time) : �
     intro x m
     rcases List.mem_append.mp m with earlier | current
     · exact past x earlier
-    · simpa [List.mem_singleton.mp current]
+    · simp [List.mem_singleton.mp current]
   | combine xs a same =>
     intro x m
     rcases List.mem_append.mp m with earlier | current

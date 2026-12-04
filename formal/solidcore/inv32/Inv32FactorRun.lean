@@ -36,6 +36,6 @@ theorem execute (n : Nat) (table : FunctionTable) (c : Context) (r : Runtime)
   rw [u]
   simp only [update,block,runList]
   rw [D]; simp only [Option.bind]
-  rw [L]; simp only [Option.bind]
-  rw [F]; rfl
+  simp only [L, F]
+  rfl
 end Inv32FactorRun

@@ -20,16 +20,15 @@ theorem addHoist (fuel : Nat) (c : Context) (r : Runtime) (lo : Int) (q : Nat) (
   have init : Stmt.eval (fuel+14) t c b (sint addSlot Option_none).value=pure (.normal (mid s 0)) := by
     change Stmt.eval _ _ _ _ (.varDecl .int256 addSlot none)=_;rw [Stmt.eval];simp [Ty.defaultValue];rfl
   have res := Add.call (fuel+1) c (mid s 0) lo q "_ic_arg_0" "_ic_arg_1" [addSlot] L Q out rfl rfl
-  have norm : Shared.norm value=value := Nat.mod_eq_of_lt (Signed.wordFit _ out)
   have assigned : internalCallAssign (mid s 0) [addSlot] [.int value]=pure (.normal (mid s value)) := by
     dsimp [internalCallAssign,mid];simp [Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,Runtime.assignLocal?,
-      Runtime.lookupLocal?,Runtime.withFrame,LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,norm]
+      Runtime.lookupLocal?,Runtime.withFrame,LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?]
   have read := Inv32Internal.capture (fuel+13) t c (mid s 0) (mid s value) [addSlot] _ (res.trans assigned)
   have temp : (mid s value).lookupLocal? Format.temp0=some (.int 0) := by
     cases H : r.locals <;> simp [mid,s,Runtime.lookupLocal?,Runtime.withFrame,Runtime.declareLocal,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,Format.temp0,addSlot,H]
   have write : (mid s value).assignLocal? Format.temp0 (.int value)=some (mid dst value) := by
     cases H : r.locals <;> simp [mid,s,dst,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.declareLocal,
-      LocalEnv.declare,LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,Format.temp0,addSlot,H,norm]
+      LocalEnv.declare,LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,Format.temp0,addSlot,H]
   have copy := copySigned (fuel+13) t c _ _ Format.temp0 addSlot 0 value temp rfl write
   apply Inv32Hoist.block (fuel+14) t c s (mid dst value) _
   apply (Inv32FloorStart.seqStep _ _ _ _ _ _ _ arg0).trans

@@ -55,12 +55,12 @@ theorem execution (fuel : Nat) (c : Context) (r : Runtime) (pid uid n k : Nat) (
     (by simp [s,entry,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
       LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])
   have cl := cleanSigned (fuel+101) t c s.pushScope "minValue" lo L rfl
-    (by simp [s,entry,Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
-      LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,Nat.mod_eq_of_lt (Signed.wordFit lo L)])
+    (by simp [s,entry,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
+      LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])
   have ch : Stmt.eval (fuel+102) t c s.pushScope (Inv03.Bodies.assign "maxValue" (sVar "maxValue")).value=pure (.normal s.pushScope) := by
     exact cleanSigned (fuel+101) t c s.pushScope "maxValue" hi H rfl
-      (by simp [s,entry,Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
-        LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,Nat.mod_eq_of_lt (Signed.wordFit hi H)])
+      (by simp [s,entry,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
+        LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])
   have loc : Stmt.eval (fuel+102) t c s.pushScope Decimal.initRet.value=pure (.normal prepared.pushScope) := by
     change Stmt.eval _ _ _ _ (.memoryLocalize .bytesCalldata "_ret0")=_;rw [Stmt.eval];rfl
   obtain ⟨after,id,keep,ib,cell,run⟩ := runData (fuel+1) c a pid uid r.nextMemory n k lo hi unit L H rise N pos valid

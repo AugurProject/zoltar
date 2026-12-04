@@ -56,7 +56,7 @@ theorem signedExecution (n : Nat) (c : Context) (r : Runtime) (A : Nat→Prop) (
           w.from_ w.to_ w.value S D sep before fit fields events)
       intro res h; cases res with
       | normal fin=>exact ⟨h.funded,h.books,h.cap.trans cq⟩
-      | _=>first | exact h | contradiction
+      | _=>exact h
     · exact fun _ h=>h
   · exact fun _ h=>h
 end Inv39.Auth

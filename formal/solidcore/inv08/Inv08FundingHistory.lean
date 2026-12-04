@@ -43,6 +43,6 @@ theorem addBaseline (fs : List Funding) (eth : Bool) (f : Funding) :
 theorem mergeBaseline (fs : List Funding) (eth : Bool) (a b : Funding) (same : a.time=b.time) :
     baseline (streams eth (fs++[merge a b])) =
       baseline (streams eth (fs++[a,b])) := by
-  cases eth <;> simp [baseline,streams,stream,merge,same,List.sum_append,Nat.add_mul,Nat.add_assoc]
+  cases eth <;> simp [baseline,streams,stream,merge,same,List.sum_append,Nat.add_mul]
 
 end Inv08.FundingHistory

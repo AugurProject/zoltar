@@ -46,7 +46,7 @@ theorem signedExecutionMarker (n : Nat) (c : Context) (r : Runtime) (A : Nat→P
           w.from_ w.to_ w.value S D sep before fit marker fields events)
       intro res h; cases res with
       | normal fin=>exact ⟨h.funded,h.books,h.cap.trans cq,h.marker.trans ((flag.word 7).trans (Init.MarkerHistory.store _ _ _ flagMarker))⟩
-      | _=>first | exact h | contradiction
+      | _=>exact h
     · exact fun _ h=>h
   · exact fun _ h=>h
 end Inv39.Auth

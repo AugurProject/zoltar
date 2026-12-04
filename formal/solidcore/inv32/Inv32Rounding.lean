@@ -78,7 +78,8 @@ theorem rounded_correct (a b d : Nat) (ha : a < R) (hb : b < R) (hd : d < R) :
       Except.toOption, Option.bind_eq_bind]
     change (Source.BinaryOp.applyWord true .add (a*b/d) (if 0 < a*b%d then 1 else 0)).toOption = _
     rw [addition _ (if 0 < a*b%d then 1 else 0) fits (by split <;> decide), ceiling]
-    split <;> split <;> simp_all <;> omega
+    split <;> split <;> simp_all
+    omega
   · have over : R ≤ (a*b+d-1)/d := by omega
     simp [zero, Nat.le_of_not_gt fits, over]
 

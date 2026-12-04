@@ -58,10 +58,9 @@ theorem absoluteExecution (fuel : Nat) (t : FunctionTable) (c : Context) (r : Ru
     Stmt.eval (fuel+6) t c (r.withFrame (absoluteFrame v)) absoluteFn.body =
       pure (.returned (r.withFrame (absoluteFrame v)) [.word v.natAbs]) := by
   let s := r.withFrame (absoluteFrame v)
-  have norm : Shared.norm (Signed.word v)=Signed.word v := Nat.mod_eq_of_lt (Signed.wordFit _ valid)
   have st : s.pushScope.assignLocal? "value" (.int (Signed.word v))=some s.pushScope := by
     simp [s,absoluteFrame,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.pushScope,Runtime.withFrame,
-      LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Runtime.assignLocalRaw?,Value.coerceLike?,norm]
+      LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?]
   have set := assignInput (fuel+4) t c s.pushScope v valid rfl st
   have skip : Stmt.eval (fuel+5) t c s.pushScope .skip = pure (.normal s.pushScope) := by rw [Stmt.eval]
   have tail := inner fuel t c s.pushScope.pushScope v valid rfl

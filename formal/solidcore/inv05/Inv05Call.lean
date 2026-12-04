@@ -30,7 +30,7 @@ theorem call (f : Nat) (c : Context) (r : Runtime) (x y z : String) (targets : L
     change Stmt.eval _ _ _ _ _ = _
     rw [Inv32Internal.call _ _ _ _ _ _ _ _ _ _ _ _ _ args found enter ev]
     cases targets <;> simp [internalCallFinish,rs,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,
-      Inv32Library.decl,frame,src,empty,Runtime.withFrame,Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,
+      Inv32Library.decl,frame,empty,Runtime.withFrame,Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,
       Ty.coerceValue?,Bind.bind,Except.bind]
   · by_cases emptyUnits : units=0
     · subst units

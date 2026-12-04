@@ -17,7 +17,7 @@ theorem highResult (env : Env) (m l : Nat) (hm : m < R) (hl : l < R)
   have cmp : (ltF mm low).run false env = some (if m<l then 1 else 0) := by
     simp [ltF,binary,em,el,ltWord _ _ hm hl,projectWord,mm,low] at *
   have carry : (choice (ltF mm low) (literal 1) (literal 0)).run false env = some (if m<l then 1 else 0) := by
-    simp only [choice,cmp,Option.bind_some]
+    simp only [choice,cmp]
     split <;> rfl
   apply cleanup _ _ _ _ (Nat.mod_lt _ (Nat.two_pow_pos 256))
   apply subResult _ _ _ _ _ (Nat.mod_lt _ (Nat.two_pow_pos 256)) _ ddd carry

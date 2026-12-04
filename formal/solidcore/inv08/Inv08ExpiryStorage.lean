@@ -43,7 +43,7 @@ theorem load (c : Context) (r : Runtime) (slot : Nat) (i : Fin 5) :
   have atSlot := offset i
   simp [Runtime.loadStorageBasePath,Runtime.resolveStorageBasePath,Runtime.storageBaseAnchor,
     State.resolveStoragePathSlot,layout,Value.expectWord,structFieldStorageSlot?,Bind.bind,Except.bind,
-    Pure.pure,Except.pure,atSlot,field,Option.bind,State.loadStorageLayoutAt,State.loadStorageLayoutAtFuel,
+    atSlot,field,Option.bind,State.loadStorageLayoutAt,State.loadStorageLayoutAtFuel,
     packedStorageValueFromWord?,Ty.storageValueFromWord?,memberWord,memberSlot] at *
   all_goals split <;> simp_all [memberBytes]
 

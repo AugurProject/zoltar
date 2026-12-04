@@ -35,10 +35,10 @@ private theorem gtValue (checked : Bool) (a b : Nat) (ha : a < R) (hb : b < R) :
     rw [val a ha,val b hb]
   simp [BinaryOp.apply, BinaryOp.applyWord, Value.forceAbiLazy, BinaryOp.preservesFixedBytesWidth,
     SolidCore.Solidity.Shared.gtWord, SolidCore.Solidity.Shared.liftEvmBinary,
-    EvmYul.UInt256.gt, truth, Bind.bind, Except.bind]
+    EvmYul.UInt256.gt, Bool.toUInt256, truth, Bind.bind, Except.bind]
   split <;> rename_i cmp
-  · simp_all [Bool.toUInt256]; rfl
-  · simp_all [Bool.toUInt256, show ¬ b < a by omega]; rfl
+  · simp_all; rfl
+  · simp_all [show ¬ b < a by omega]; rfl
 def positiveLocal (name : String) : Expr := .binary .gt (.castOp .uintCleanup 256 (.var name)) (.word 0)
 
 theorem positiveRead (n : Nat) (c : Context) (r : Runtime) (name : String) (v : Nat)

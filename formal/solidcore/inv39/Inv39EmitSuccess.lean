@@ -8,7 +8,7 @@ theorem encoded3 (name : String) (topic src dst val : Nat) (S : abiAddressFits s
   obtain ⟨a,A⟩ := addr src S
   obtain ⟨b,B⟩ := addr dst D
   obtain ⟨bs,H⟩ := data
-  simp [EventDecl.encodeFields?,EventDecl.encodeFields?.encode,transferDecl,transferFields,A,B,H,Bind.bind,Option.bind]
+  simp [EventDecl.encodeFields?,EventDecl.encodeFields?.encode,transferFields,A,B,H,Bind.bind,Option.bind]
 theorem emitSuccess (c : Context) (r : Runtime) (src dst val : Nat) (S : abiAddressFits src) (D : abiAddressFits dst) (decls : c.eventDecls=model.core.context.eventDecls) :
     ∃ post, r.emitEvent c "Transfer" [.word src,.word dst,.word val] = .ok post := by
   obtain ⟨topic,lookup⟩ := transferEventDecl

@@ -21,6 +21,8 @@ theorem guardOverflow (n : Nat) (c : Context) (r : Runtime) (issued val cap : Na
     (atCap : r.state.loadSlot theoretical.slot=cap) (issuedFit : issued<R) (valFit : val<R) (large : R≤issued+val) (checked : c.checked=true)
     (fields : c.storageFields=model.core.context.storageFields) :
     Stmt.eval (n+7) model.core.table c r mintGuard.value = pure (.reverted r .overflow) := by
+  -- Overflow is detected before the cap is compared.
+  cases atCap
   let t := model.core.table
   let one := stateTmp r issued
   let two := one.declareLocal "#view1586" (.word issued)

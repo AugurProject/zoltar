@@ -37,9 +37,9 @@ def writeCast (name : String) (kind : Cast) (width : Nat) (e : Formula)
     cases n with
     | zero => contradiction
     | succ n =>
-      cases b : locals r name <;> simp only [b, Option.bind_none, Option.bind_some] at hit
+      cases b : locals r name <;> simp only [b] at hit
       case none => contradiction
-      cases a : (cast kind width e).run c.checked (locals r) <;> simp only [a,Option.bind_none,Option.bind_some] at hit
+      cases a : (cast kind width e).run c.checked (locals r) <;> simp only [a] at hit
       case none => contradiction
       exact Inv32Assign.scalarCast _ _ _ _ _ _ _ _ _ _ _ (lookup _ _ _ b)
         (evalFormula _ c r _ size a) hit

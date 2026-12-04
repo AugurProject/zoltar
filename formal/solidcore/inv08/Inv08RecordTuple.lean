@@ -10,7 +10,7 @@ theorem whole (s : State) (slot : Nat) : s.loadStorageLayoutAt slot layout = .ok
   have depth : layout.depth = 2 := by native_decide
   rw [State.loadStorageLayoutAt,depth]
   simp [layout,field,State.loadStorageLayoutAtFuel,
-    State.loadStructSlotsFuel,StorageLayout.cursorStep,StorageLayoutCursor.align,wordBytes,
+    State.loadStructSlotsFuel,StorageLayout.cursorStep,wordBytes,
     packedStorageValueFromWord?,Ty.storageValueFromWord?, Bind.bind,Except.bind,memberSlot,
     tuple,memberWord]
 

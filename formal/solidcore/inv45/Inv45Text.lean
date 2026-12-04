@@ -28,8 +28,8 @@ theorem dropRebuild (xs : List Nat) : ∃ k, xs=List.replicate k 48++xs.dropWhil
   | cons x xs ih =>
     by_cases z : x=48
     · subst x; obtain ⟨k,h⟩ := ih
-      exact ⟨k+1,by simp only [List.replicate_succ,List.cons_append,List.dropWhile_cons_of_pos (by decide : (48:Nat)==48)];exact congrArg (48::·) h⟩
-    · exact ⟨0,by simp [List.dropWhile_cons,z]⟩
+      exact ⟨k+1,by simp only [List.replicate_succ,List.cons_append];exact congrArg (48::·) h⟩
+    · exact ⟨0,by simp [z]⟩
 theorem restore (xs : List Nat) : strip xs ++ List.replicate (xs.length-(strip xs).length) 48=xs := by
   obtain ⟨k,h⟩ := dropRebuild xs.reverse
   have rep := congrArg List.reverse h

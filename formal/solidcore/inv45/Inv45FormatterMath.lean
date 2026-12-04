@@ -17,7 +17,7 @@ theorem fetchMagnitudeLocal (n : Nat) (c : Context) (r : Runtime) (v : Int) (V :
   have assigned : internalCallAssign args [magSlot] [.word v.natAbs]=pure (.normal fetched) := by
     dsimp [internalCallAssign,args,fetched,src];store_add
   have cap := Inv32Internal.capture (n+7) t c args fetched [magSlot] _ (call.trans assigned)
-  have copy := Inv32Temps.copy (n+7) t c fetched copied temp magSlot 0 v.natAbs (by cases H : r.locals <;> simp [fetched,src,tempArgs,Runtime.lookupLocal?,Runtime.withFrame,Runtime.declareLocal,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,H,temp,magSlot]) rfl (by cases H : r.locals <;> simp [fetched,copied,src,tempArgs,Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.declareLocal,LocalEnv.declare,LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,H,temp,magSlot])
+  have copy := Inv32Temps.copy (n+7) t c fetched copied temp magSlot 0 v.natAbs (by cases H : r.locals <;> simp [fetched,src,tempArgs,Runtime.lookupLocal?,Runtime.withFrame,Runtime.declareLocal,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,H,temp,magSlot]) rfl (by cases H : r.locals <;> simp [fetched,copied,src,tempArgs,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.declareLocal,LocalEnv.declare,LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,H,temp,magSlot])
   let body := [Stmt_varDecl intTy (lit "_ic_arg_0") (Option_some (Shapes.signedCast (varP "value"))),
     decl magSlot Option_none, Stmt_captureReturn (seq [lit magSlot]) (Stmt_internalCall (seq [lit magSlot]) (lit Shapes.absoluteKey)
       (seq [varP "_ic_arg_0"])), assign temp (varP magSlot)]

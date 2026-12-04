@@ -46,6 +46,6 @@ theorem actualPayment (receive_ : Bool) (c : Context) (s post : State) (p : Paym
     rw [body]; apply Fold.weaken (publicPayment 49978 receive_ c rt bs p A b widths seen ledger fields events)
     intro res paidOk; cases res with
     | normal q=>exact ⟨paidOk.funded,Books.ofStorageEq (s:=q.state) rfl paidOk.books,paidOk.cap⟩
-    | _=>first | exact paidOk | contradiction
+    | _=>exact paidOk
   exact ⟨obs.funded,Books.ofStorageEq (s:={s with storage:=post.storage}) rfl obs.books,obs.cap⟩
 end Inv39.Auth

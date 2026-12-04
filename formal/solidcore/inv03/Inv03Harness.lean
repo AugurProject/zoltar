@@ -42,7 +42,7 @@ theorem execute (n : Nat) (c : Context) (r : Runtime) (q s rate net total : Nat)
   have cp : Stmt.evalList (n+32) t c (st 0 v) [.assign (.var Bodies.tmp) (.var Bodies.feeRet)] =
       pure (.normal (st v v)) := by
     apply Inv32Hoist.lastCopy _ _ _ _ _ _ _ 0 v
-    all_goals dsimp [st,temps,Bodies.tmp,Inv32CeilFlags.h0,Bodies.feeRet,inner,outer,src,frame,Fee.a3,Inv32CeilHoist.a3,Fee.a4] <;> write_temps
+    all_goals dsimp [st,temps,Bodies.tmp,Inv32CeilFlags.h0,Bodies.feeRet,inner,outer,src,frame,Fee.a3,Inv32CeilHoist.a3,Fee.a4]; write_temps
   have step : Stmt.eval (n+33) t c (Inv32OneArg.store inner Bodies.tmp 0) setup.value =
       pure (.normal (Inv32OneArg.store inner Bodies.tmp v)) := by
     apply Inv32Hoist.block _ _ _ _ (st v v)

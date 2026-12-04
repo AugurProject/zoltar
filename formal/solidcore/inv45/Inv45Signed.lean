@@ -21,7 +21,8 @@ theorem decode (w : Nat) (fit : w<R) : Shared.signedValue w = if w<H then (w:Int
   rw [evm w fit]
   change (if w<H then (w:Int) else -((R-1 ^^^ w):Nat) - 1)=_
   rw [complement w fit]
-  split <;> norm_num [H,R] at * <;> omega
+  split <;> norm_num [H,R] at *
+  omega
 
 theorem decodeWord (v : Int) (bounds : inRange v) : Shared.signedValue (word v)=v := by
   rw [decode _ (wordFit _ bounds)]
@@ -39,7 +40,8 @@ theorem encode (v : Int) (bounds : inRange v) : Shared.signedToWord v=word v := 
     have fit : R-1-k<R := by norm_num [R];omega
     change ((R-1-k)%R)%R=_
     simp only [Nat.mod_eq_of_lt fit]
-    unfold word;split <;> norm_num [H,R] at * <;> omega
+    unfold word;split <;> norm_num [H,R] at *
+    omega
 
 theorem clean (check : Bool) (v : Int) (bound : inRange v) :
     intCleanup? check 256 (.int (word v))=.ok (.int (word v)) := by
@@ -50,6 +52,6 @@ theorem clean (check : Bool) (v : Int) (bound : inRange v) :
   have hi : ¬ (H-1:Nat) < v := by have := bound.2;norm_num [H] at *;omega
   simp [intCleanup?,intCast?,Value.forceAbiLazy,Value.asStorageWord?,Bind.bind,Except.bind,S,N]
   change (if check = true ∧ (v < -(H:Int) ∨ ((H-1:Nat):Int) < v) then _ else Except.ok (Value.int (if H ≤ word v % R then Shared.norm (wordModulus-R+word v % R) else Shared.norm (word v % R)))) = _
-  simp [lo,hi,Nat.mod_eq_of_lt W,show wordModulus-R=0 from rfl,N]
+  simp [Nat.mod_eq_of_lt W,show wordModulus-R=0 from rfl,N]
   intro _;norm_num [H] at lo hi;omega
 end Inv45.Signed

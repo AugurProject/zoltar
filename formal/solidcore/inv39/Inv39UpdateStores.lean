@@ -30,7 +30,7 @@ theorem toRun (t : FunctionTable) (c : Context) (r : Runtime) (fuel dst val : Na
   rw [Inv32Blocks.branch (fuel+4) t c r _ _ _ (decide (dst=0)) (zeroResult _ _ _ _ dstWord toVal)]
   by_cases z : dst=0
   · subst dst
-    simp only [afterTo,toBounds,if_pos rfl,decide_true,if_true] at *
+    simp only [afterTo,toBounds,decide_true,if_true] at *
     exact burnRun _ _ _ _ _ qty enough.1 enough.2 fields
   · simp only [z,decide_false,if_false,afterTo,toBounds] at *
     exact creditRun _ _ _ _ _ _ toVal qty enough fields

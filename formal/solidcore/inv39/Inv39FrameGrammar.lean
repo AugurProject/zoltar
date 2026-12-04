@@ -15,7 +15,7 @@ theorem readSound (e : Expr) (valid : readSyntax e) : ReadOnly e := by
   | case4 k bits e ih => exact cast _ _ _ (ih valid)
   | case5 e ih => exact newBytes _ (ih valid)
   | case6 op x y left right =>
-    simp only [readSyntax,Bool.and_eq_true] at valid
+    simp only [Bool.and_eq_true] at valid
     apply numeric _ _ _ _ _ (left valid.1.2) (right valid.2)
     all_goals intro eq; subst op; simp [strictOp] at valid
   | case7 => contradiction
@@ -24,7 +24,7 @@ def simpleStatements : Stmt → Bool
   | .varDecl .uint256 _ none => true
   | .varDecl .uint256 _ (some (.castOp .uintCleanup _ e)) => readSyntax e
   | .memoryLocalize _ _ => true
-  | .memoryVarDecl ty _ (some (.newBytes size)) => readSyntax size
+  | .memoryVarDecl _ _ (some (.newBytes size)) => readSyntax size
   | .exprStmt (.incDec _ true (some (.uint 256)) (.var _)) => true
   | .exprStmt (.assignment (some _) (some (.uint 256)) (.var _) rhs) => readSyntax rhs
   | .assign (.var _) (.castOp .uintCleanup _ e) => readSyntax e
@@ -81,6 +81,7 @@ theorem allSound (b : State) (t : FunctionTable) (c : Context) (ss : List Stmt) 
     · subst q; exact stmtsSound _ _ _ _ h.1
     · exact allSound _ _ _ _ h.2 q tail
 termination_by sizeOf ss
-decreasing_by all_goals subst_vars <;> simp_wf <;> omega
+decreasing_by
+  all_goals (subst_vars; simp_wf <;> omega)
 end
 end Inv39.Frame

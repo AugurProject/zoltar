@@ -44,8 +44,6 @@ theorem fromRaw (n : Nat) (base : Context) (state : State)
     (linked : ABI.Contract.callCalldataAtFromWithContext (n+5) Inv48.Source.model.core
       base state self sender 0 data = some raw)
     (run : Interaction.Executes raw trace (.ok out)) (success : out.success = true) :
-    let c := ABI.Contract.callContextAtWithBase Inv48.Source.model.core base self sender 0 data
-    let r := Inv48.Positive.start (Inv48.Positive.entryBase c state) p
     0 < p ∧ ∃ result, Inv48.RequestDispatch.finish Inv48.Source.model.core Inv48.PositiveABI.entry state result = .ok out ∧
       ∃ s : Joined trace result,
         ∀ (d : Deployment s.context s.caller) (b : BaseDeployment s),

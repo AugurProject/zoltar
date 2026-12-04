@@ -11,7 +11,7 @@ theorem outside (s : State) (A : Nat→Prop) (b : Balances) (i val : Nat) (sep :
     Books A (s.storeSlot i val) b ∧ (s.storeSlot i val).loadSlot theoretical.slot=s.loadSlot theoretical.slot :=
   ⟨⟨writeOutsideBalances _ _ _ _ _ _ book.balances sep.balances,(loadUnchanged _ _ _ _ sep.issued).trans book.issued⟩,loadUnchanged _ _ _ _ sep.ceiling⟩
 theorem booksEqual {s q : State} {A : Nat→Prop} {b : Balances} (same : ∀k,q.loadSlot k=s.loadSlot k) (book : Books A s b) : Books A q b :=
-  ⟨fun a ha=>(same _).trans (book.balances _ ha),(same _).trans book.issued⟩
+  ⟨fun _ ha=>(same _).trans (book.balances _ ha),(same _).trans book.issued⟩
 theorem cancelledBooks (c : Context) (s q : State) (A : Nat→Prop) (b : Balances) (o nonce v rr ss : Nat) (out : List Source.Value)
     (book : Books A s b) (sep : Separate A (flagSlot o nonce)) (wf : StorageMap.WF s.storage) (tf : StorageMap.WF s.transient) (fee : c.value=0)
     (run : TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "cancelAuthorization") c s (cancelArgs o nonce v rr ss)=some (.returned q out)) :

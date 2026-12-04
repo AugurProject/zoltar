@@ -31,7 +31,6 @@ theorem castSet (P : Runtime → Prop) (table : FunctionTable) (ctx : Context) (
         cases write:loc.write ctx final v with
         | error err => exact pureValue (P:=fun out : Result => P out.runtime) _ ready
         | ok out => exact pureValue (P:=fun out : Result => P out.runtime) _ (store _ _ _ _ ready vok place write)
-    all_goals simp
 theorem cleanSet (b : State) (t : FunctionTable) (c : Context) (name : String) (v : Expr) (bits : Nat) (h : ReadOnly v) :
     StmtPreserves (region b) t c (.assign (.var name) (.castOp .uintCleanup bits v)) := by
   apply castSet _ _ _ _ _ _ _ isWord (fun _ loc => loc=.local name) (cleaned h bits)

@@ -4410,7 +4410,7 @@
 		"Inv08Authority": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08Authority.lean",
-			"sha256": "30e41945e0e5193ddd5f14d55a49c71a517bc5ac3e68a52bfcf0e62f0f8f3921",
+			"sha256": "661af0c9fa61a7cd06589552a31d377adce36f876cffc18fb78e5a3dfe48b02b",
 			"imports": ["Inv08AuthorityLedger", "Inv08AuthorityInitialized"]
 		},
 		"Inv08AuthorityBytes": {
@@ -4470,7 +4470,7 @@
 		"Inv08FundingHistory": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08FundingHistory.lean",
-			"sha256": "d7b4aeb6030a3366062fe7c0878a0e9f63dee419bd84c36212b61a29193f9a9e",
+			"sha256": "59a3ac5a05b827b2383ef851cb152c4e3285cdf7cc998bf5dd2fa558b0300e1b",
 			"imports": ["Inv08MappedRecord", "Inv08Prefix"]
 		},
 		"Inv08FundingRecord": {
@@ -4482,7 +4482,7 @@
 		"Inv08FundingTransition": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08FundingTransition.lean",
-			"sha256": "794c4445872adb656bbeac60d53582f7280daf6f7f5bfddac9a90c4dc6942270",
+			"sha256": "5e32c12ad6e452abab92186bcc521c9013d26e5e3cba74a8f301acbc8434760e",
 			"imports": ["Inv08FundingHistory", "Inv08FundingRecord"]
 		},
 		"Inv08Generated": {
@@ -4542,7 +4542,7 @@
 		"Inv08RecordTuple": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv08/Inv08RecordTuple.lean",
-			"sha256": "f71214077dec6e4d6502d89cc3df3c57cf59729aac137be56d67e335a6925b8b",
+			"sha256": "319bc4ab3fdb71d9eaa95ab0dac12f86a0afe5f18d5425c55cc1f09dec19845b",
 			"imports": ["Inv08ExpiryStorage"]
 		},
 		"Inv08RecordWrite": {
@@ -6015,7 +6015,7 @@
 		"Inv48CollateralReturnedMinimumPublic": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralReturnedMinimumPublic.lean",
-			"sha256": "8a3e7f94df94e7c2944d77051a2cded4c5f9d53c972122d8982920f69f6c8cdf",
+			"sha256": "a2dcf4bb91c81dfee77d978bd5f78bba97593c8501852551b6c80b862007a0c1",
 			"imports": ["Inv48CollateralReturnedMinimumCaller"]
 		},
 		"Inv48CollateralReturnedMinimumRecover": {
@@ -6033,7 +6033,7 @@
 		"Inv48CollateralReturnedMinimumTransport": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralReturnedMinimumTransport.lean",
-			"sha256": "c929e30f26dd0f2e9211bc827ac8cd4b02a7da41a376e4c77af1b43fe09706fc",
+			"sha256": "d22f3ed0fabc7f32a74616ca9620e2d2d738fd10866cb556bccedcd61c8fd443",
 			"imports": ["Inv48CollateralReturnedMinimumSlice"]
 		},
 		"Inv48Dataflow": {
@@ -23810,9 +23810,9 @@
 		"Inv48RawPriceMonotonePublic",
 		"Inv48RawPriceMonotoneAudit"
 	],
-	"inv39_registry_sha256": "c557dc140893951f5933761aa054ac64f24dd3921567fa0c47b0243e391eae99",
+	"inv39_registry_sha256": "6b5086c2b09033ae79ed683ae40e00826c74b3ed4b301171220c7cf0cf9b15ca",
 	"solidcore_revision": "9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12",
 	"lean_version": "4.28.0",
-	"closure_sha256": "3ccf45e4775d95ec08155cd7a9c137f544db5713659a6e4d373d810c9fe7bec2",
+	"closure_sha256": "919a4bc4e4cba1b814c35ca502af8bcf6a78556021ce09f59a78e28ac2c66c03",
 	"lean_binary_sha256": "3e0d0d3d801675359f2d4cf9815bfdb417b20b92fdd9d48b3b14c95bbae28bbf"
 }

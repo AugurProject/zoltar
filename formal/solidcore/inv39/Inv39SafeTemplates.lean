@@ -22,7 +22,8 @@ theorem coerceTemplate (old v output : Value) (valid : safeTemplate old) (ok : o
       | simp only [Value.coerceLike?] at ok; cases ok; trivial
       | simp only [Value.coerceLike?] at ok; split at ok <;> first | cases ok; trivial | contradiction
 termination_by sizeOf old+sizeOf v
-decreasing_by all_goals subst_vars <;> simp_wf <;> omega
+decreasing_by
+  all_goals (subst_vars; simp_wf)
 def safeFrame (f : Frame) := ∀ p∈f, safeTemplate p.2
 def safeEnv (l : LocalEnv) := ∀ f∈l, safeFrame f
 end Inv39.Init

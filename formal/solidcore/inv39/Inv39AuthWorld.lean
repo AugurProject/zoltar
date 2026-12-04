@@ -11,8 +11,8 @@ theorem readVisible (w : Watch) (ls : LocalEnv) (k : String) (wk : w k=true) : L
       by_cases eq:x=k
       · subst x; simp [wk,Frame.lookup?]
       · cases tagged:w x with
-        | true=>simp [tagged,Frame.lookup?,eq,ih,Ne.symm eq]
-        | false=>simp [tagged,Frame.lookup?,eq,ih,Ne.symm eq]
+        | true=>simp [tagged,Frame.lookup?,eq,ih]
+        | false=>simp [tagged,Frame.lookup?,eq,ih]
   induction ls with
   | nil=>rfl
   | cons f ls ih=>

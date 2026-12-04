@@ -17,7 +17,7 @@ theorem deployerOK (n : Nat) (c : Context) (r : Runtime) (fit : c.sender<R)
     | succ n => rw [Expr.evalFuel,imm]; rfl
   have eq := ReleaseQuote.binary lhs rhs .eq (by intro h; cases h) (by intro h; cases h)
     (Inv32WideGuards.eqWord c.checked _ _ fit fit)
-  simp only [if_pos rfl] at eq
+  simp only at eq
   exact AddStream.requireHolds _ _ _ _ _ eq
 
 theorem emptyOK (n : Nat) (c : Context) (r : Runtime)

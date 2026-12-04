@@ -36,5 +36,5 @@ theorem reserved (n k : Nat) (fits : n<radix) (valid : k≤n) :
     dsimp only at eq
     rw [Nat.testBit_shiftRight, show 240+(j-240)=j by omega] at eq
     rw [eq]
-    rw [Nat.testBit_two_pow]; by_cases y : 15=j-240 <;> simp [y] <;> omega
+    rw [Nat.testBit_two_pow]; by_cases y : 15=j-240 <;> simp [y]
 end Inv45.Answer

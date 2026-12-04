@@ -30,7 +30,7 @@ theorem localAssigned (base : State) (r next : Runtime) (name : String) (v : Val
   unfold Runtime.assignLocal? at ok
   split at ok
   · split at ok
-    · apply rawAssigned _ _ _ _ _ _ _ ok <;> first | trivial | exact before
+    · apply rawAssigned _ _ _ _ _ _ _ ok <;> trivial
     · split at ok
       · apply rawAssigned _ _ _ _ _ _ _ ok
         · trivial

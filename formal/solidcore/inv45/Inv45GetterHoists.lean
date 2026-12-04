@@ -11,7 +11,7 @@ theorem clean120 (c : Context) (x : Nat) (X : x<2^120) :
     uintCleanup? c.checked 120 (.word x)=.ok (.word x) := by
   have W : x<R := lt_trans X (by decide)
   simp [uintCleanup?,uintCast?,Value.forceAbiLazy,Value.asStorageWord?,Shared.norm,show Shared.wordModulus=R from rfl,Nat.mod_eq_of_lt W,
-    Nat.mod_eq_of_lt X,Bind.bind,Except.bind]
+    Bind.bind,Except.bind]
   all_goals norm_num at X; simp [Nat.not_le_of_lt X,Nat.mod_eq_of_lt X]
 
 theorem payoutEval (c : Context) (r : Runtime) (n k : Nat) (N : n<2^120) (valid : k≤n)
@@ -25,7 +25,6 @@ theorem payoutEval (c : Context) (r : Runtime) (n k : Nat) (N : n<2^120) (valid 
       Expr.evalFuel (fuel+3) c r (.castOp .uintCleanup 120 (.var name))=pure (.word x,r) := by
     rw [Expr.evalFuel,Inv32Guards.readWord _ _ _ _ _ localV]
     simp only [Inv08.Authority.bindPure,Inv08.Authority.liftPure,clean]
-    all_goals intros;rename_i impossible;cases impossible
   change Expr.evalFuel 9 c r (.fixedArray _)=_
   rw [Expr.evalFuel,Expr.evalListFuel,part _ _ _ first F]
   simp only [Inv08.Authority.bindPure]

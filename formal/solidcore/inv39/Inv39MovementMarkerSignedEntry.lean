@@ -47,6 +47,6 @@ theorem actualPaymentMarker (receive_ : Bool) (c : Context) (s post : State) (p 
     rw [body]; apply Fold.weaken (publicPaymentMarker 49978 receive_ c rt bs p A b widths seen ledger marker flagMarker fields events)
     intro res paidOk; cases res with
     | normal q=>exact ⟨paidOk.funded,Books.ofStorageEq (s:=q.state) rfl paidOk.books,paidOk.cap,paidOk.marker⟩
-    | _=>first | exact paidOk | contradiction
+    | _=>exact paidOk
   exact ⟨obs.funded,Books.ofStorageEq (s:={s with storage:=post.storage}) rfl obs.books,obs.cap,obs.marker⟩
 end Inv39.Auth

@@ -48,8 +48,10 @@ theorem run (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (p s z : N
     unfold setCarry; rw [Inv32Blocks.branch _ _ _ _ _ _ _ _ guard]
     by_cases h : l<p%R <;> simp only [h,decide_true,decide_false,Bool.false_eq_true,if_true,if_false]
     all_goals apply Inv32Writes.constant _ _ _ _ _ _ 0 _ rfl
-    all_goals simp [ca,lowState,carry,h,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.declareLocal,
-      Runtime.pushScope,LocalEnv.declare,LocalEnv.lookup?,LocalEnv.assign?,Frame.lookup?,Frame.assign?,Value.coerceLike?] <;> rfl
+    all_goals
+      simp [ca,lowState,carry,h,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.declareLocal,
+        Runtime.pushScope,LocalEnv.declare,LocalEnv.lookup?,LocalEnv.assign?,Frame.lookup?,Frame.assign?,Value.coerceLike?]
+      rfl
   have H := declAdd (n+1) t ctx (ca carry) "highWithoutCarry" "firstHigh" "secondHigh" _ _ (upper _ hp) (upper _ hs) rfl A C
   have B1 := branch n t ctx mid "highWithoutCarry" "firstHigh" h _ (small _) (upper _ hp) rfl A
   have T := declAdd (n+1) t ctx mid "highSum" "highWithoutCarry" "carry" h carry (small _) cr rfl rfl rfl

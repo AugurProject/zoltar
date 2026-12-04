@@ -47,7 +47,7 @@ theorem run (f : Nat) (c : Context) (r : Runtime) (cash units rem b : Nat)
       by_cases full : b=units
       · have up : 0<units := by omega
         simp only [full,decide_true,if_true]
-        rw [show v=cash by simp [v,payment,z,full, Nat.ne_of_gt up]]
+        rw [show v=cash by simp [v,payment,full, Nat.ne_of_gt up]]
         exact Inv32CompareValues.retOne _ _ _ _ _ _ (Inv32Guards.clean _ _ _ _ _ hc (Inv32Guards.readWord _ _ _ _ _ rfl))
       · simp only [full,decide_false,Bool.false_eq_true,if_false]
         rw [show v=rawValue b (cash*10^9-rem) units by simp [v,payment,z,full]]

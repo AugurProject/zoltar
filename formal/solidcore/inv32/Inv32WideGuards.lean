@@ -19,7 +19,7 @@ theorem gtWord (a b : Nat) (ha : a < R) (hb : b < R) :
     rw [ev _ ha,ev _ hb]
   simp [Source.BinaryOp.apply, Value.forceAbiLazy,Source.BinaryOp.preservesFixedBytesWidth,Source.BinaryOp.applyWord,
     Shared.gtWord,Shared.liftEvmBinary,EvmYul.UInt256.gt,h,Bind.bind,Except.bind]
-  by_cases lt : b < a <;> simp [lt,Bool.toUInt256] <;> rfl
+  by_cases lt : b < a <;> simp [lt] <;> rfl
 
 theorem leWord (a b : Nat) (ha : a < R) (hb : b < R) :
     Source.BinaryOp.apply false .le (.word a) (.word b) = .ok (.word (if a≤b then 1 else 0)) := by
@@ -29,8 +29,8 @@ theorem leWord (a b : Nat) (ha : a < R) (hb : b < R) :
   simp [Source.BinaryOp.apply,Value.forceAbiLazy,Source.BinaryOp.preservesFixedBytesWidth,Source.BinaryOp.applyWord,
     Shared.gtWord,Shared.liftEvmBinary,EvmYul.UInt256.gt,h,Bind.bind,Except.bind]
   by_cases lt : b<a
-  · simp [lt,Bool.toUInt256,boolWord,wordTruthy,show ¬ a ≤ b by omega]; decide
-  · simp [lt,Bool.toUInt256,boolWord,wordTruthy,show a ≤ b by omega]; rfl
+  · simp [lt,boolWord,wordTruthy,show ¬ a ≤ b by omega]; decide
+  · simp [lt,boolWord,wordTruthy,show a ≤ b by omega]; rfl
 
 def zeroTest (name : String) := eqF (clean (localWord name)) (literal 0)
 theorem zeroValue (c : Bool) (env : Env) (name : String) (v : Nat) (hv : v < R)

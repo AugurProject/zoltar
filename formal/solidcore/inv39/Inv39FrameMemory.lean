@@ -31,7 +31,7 @@ theorem memoryDecl (base : State) (r next : Runtime) (name : String) (v : Value)
   cases got : ty.coerceValue? v with
   | none => simp [got] at ok
   | some value =>
-    simp only [got,Option.bind_some] at ok; cases ok
+    simp only [got] at ok; cases ok
     exact declared base _ _ _ (by trivial) (storeValue base _ _ prior)
 theorem memoryLocalize (base : State) (r next : Runtime) (name : String) (ty : Ty) (prior : region base r)
     (ok : r.localizeMemoryLocal ty name=some next) : region base next := by
@@ -42,7 +42,7 @@ theorem memoryLocalize (base : State) (r next : Runtime) (name : String) (ty : T
     cases got : ty.coerceValue? v with
     | none => simp [got] at ok
     | some value =>
-      simp only [got,Option.bind_some] at ok
+      simp only [got] at ok
       apply rawAssigned _ _ _ _ _ _ _ ok
       · trivial
       · exact storeValue base r value prior
@@ -59,10 +59,10 @@ theorem localAssigned (base : State) (r next : Runtime) (name : String) (v : Val
     cases old <;> first | contradiction | skip
     case memoryRef id =>
       cases v <;> first | contradiction | skip
-      all_goals simp only [Value.isMemoryObject,Bool.false_eq_true,if_false,if_true,Runtime.memoryStoredValue] at ok
+      all_goals simp only [Value.isMemoryObject,if_true,Runtime.memoryStoredValue] at ok
       all_goals first
         | contradiction
-        | apply rawAssigned _ _ _ _ _ _ _ ok <;> first | trivial | exact before
+        | apply rawAssigned _ _ _ _ _ _ _ ok <;> trivial
     all_goals
       cases v <;> first | contradiction | skip
       all_goals simp only [Value.coerceLike?] at ok

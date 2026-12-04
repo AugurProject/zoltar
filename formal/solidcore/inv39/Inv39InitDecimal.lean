@@ -4,7 +4,7 @@ open SolidCore.Solidity.Source
 namespace Inv39.Init
 theorem safePlain (l : LocalEnv) (h : Frame.plainEnv l) : safeEnv l := by
   intro f hf p hp; have ok := h f hf p hp
-  cases eq:p.2 <;> simp only [eq] at ok <;> first | trivial | contradiction
+  cases eq:p.2 <;> simp only [eq] at ok <;> trivial
 theorem targetsRegion (b : State) (r : Runtime) (names : List String) (vs : List Value) (h : region b r) :
     Frame.Ensures (internalCallAssign r names vs) (fun res=>region b res.runtime) := by
   unfold internalCallAssign; split <;> first | exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ h | skip

@@ -84,7 +84,6 @@ theorem unitEval (c : Context) (r : Runtime) (q : Nat) (unit : List Nat)
   simp only [Inv08.Authority.bindPure,Expr.evalListFuel,Expr.evalFuel]
   change (do let value ← liftM (r.loadStorageBasePath c (.field "questions") [.word q,.word 7]);pure (value,r) : SolI (Value × Runtime))=_
   rw [load];rfl
-  all_goals intros;rename_i impossible;cases impossible
 
 theorem uintMemberEval (c : Context) (r : Runtime) (q i : Nat) (v out : Value)
     (bits : Nat) (I : i<Inv32Division.R)

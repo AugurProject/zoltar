@@ -9,10 +9,9 @@ theorem execution (fuel : Nat) (c : Context) (r : Runtime) (v : Int) (V : Signed
   let s := entry r v (.bytes [])
   let a := allocate r []
   let prepared := entry a v (.memoryRef r.nextMemory)
-  have norm : Shared.norm (Signed.word v)=Signed.word v := Nat.mod_eq_of_lt (Signed.wordFit _ V)
   have cleanV := Shapes.assignInput (fuel+92) t c s.pushScope v V rfl
-    (by simp [s,entry,Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
-      LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,norm])
+    (by simp [s,entry,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
+      LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])
   have cleanD := Inv32FloorFastPath.cleanParamExec (fuel+92) t c s.pushScope "decimals" 18 (by decide) rfl
     (by simp [s,entry,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
       LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])

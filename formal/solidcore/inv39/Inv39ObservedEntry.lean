@@ -25,6 +25,6 @@ theorem entryStorage (P : StorageMap→Prop) (s after : State) (c : Context) (f 
   unfold FunctionDef.call? FunctionDef.call at run
   rw [start] at run
   cases ev:SolI.runWith [] (Functor.map (f.callBodyResult s) (Stmt.eval n model.core.table c rt f.body)) with
-  | error err=>simp [ev,Option.map,Bind.bind,Option.bind] at run
-  | ok result=>simp [ev,Option.map,Bind.bind,Option.bind] at run; subst result; unfold Fold.Ensures at tag; exact tag _ ev
+  | error err=>simp [ev,Option.map,Option.bind] at run
+  | ok result=>simp [ev,Option.map,Option.bind] at run; subst result; unfold Fold.Ensures at tag; exact tag _ ev
 end Inv39.Auth

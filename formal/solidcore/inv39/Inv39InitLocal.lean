@@ -37,7 +37,7 @@ theorem copy (b : State) (t : FunctionTable) (c : Context) (dst src : String) :
           (Expr.var src).eval c r) (fun q => q.2=r) := by split <;> first | exact valueRef _ _ _ | exact Frame.localRead _ _ _ _
     split
     · split
-      · rename_i mid wrote; apply Frame.pureValue (P:=fun res : Result => region b res.runtime) (.normal mid); apply rawAssigned _ _ _ _ _ _ _ wrote <;> first | trivial | exact hr
+      · rename_i mid wrote; apply Frame.pureValue (P:=fun res : Result => region b res.runtime) (.normal mid); apply rawAssigned _ _ _ _ _ _ _ wrote <;> trivial
       · exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ hr
     · apply Frame.bind (Frame.caught reads)
       rintro (err|⟨v,mid⟩) eq

@@ -25,7 +25,7 @@ theorem payoutDecl (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime) 
     rw [Expr.evalFuel];simp only [Expr.hasStorageRoot,Expr.hasStorageRefRoot,ns,Option.isSome_none,Bool.false_eq_true,if_false,args,Inv08.Authority.bindPure]
     rfl
   have cast : uintCast? 256 (.word k)=.ok (.word k) := by
-    simp [uintCast?,Value.forceAbiLazy,Value.asStorageWord?,show Shared.norm k=k from Nat.mod_eq_of_lt K,Nat.mod_eq_of_lt K,Bind.bind,Except.bind];exact K
+    simp [uintCast?,Value.forceAbiLazy,Value.asStorageWord?,show Shared.norm k=k from Nat.mod_eq_of_lt K,Bind.bind,Except.bind];exact K
   have clean := Inv32Guards.cleanupWord c.checked k K
   have E : Expr.eval c r payout.value=pure (.word k,r) := by
     change Expr.evalFuel 6 c r (.castOp .uintCleanup 256 (.castOp .uintCast 256 (.index (.var "payoutNumerators") (.word 1))))=_

@@ -20,7 +20,7 @@ theorem bindRun {α β : Type} (rows : ScriptedResponder) (step : SolI α) (k : 
         simp only [Bind.bind,Interaction.bind,SolI.runWith]
         cases hit:rows.answerCreate? w req <;> first | exact ih _ | rfl
 def Ensures (step : SolI α) (P : α → Prop) := ∀ x, step.runWith []=.ok x → P x
-theorem weaken {step : SolI α} {P Q : α → Prop} (h : Ensures step P) (m : ∀ x,P x → Q x) : Ensures step Q := fun x hx=>m _ (h _ hx)
+theorem weaken {step : SolI α} {P Q : α → Prop} (h : Ensures step P) (m : ∀ x,P x → Q x) : Ensures step Q := fun _ hx=>m _ (h _ hx)
 theorem pureValue (v : α) (P : α → Prop) (h : P v) : Ensures (pure v) P := by intro x hx; cases hx; exact h
 theorem reject (e : SolidityFailure) (P : α → Prop) : Ensures (throw e) P := by intro x hx; cases e <;> contradiction
 theorem bind {step : SolI α} {k : α → SolI β} {P : α → Prop} {Q : β → Prop} (pre : Ensures step P)
@@ -29,7 +29,7 @@ theorem bind {step : SolI α} {k : α → SolI β} {P : α → Prop} {Q : β →
   cases e: step.runWith [] with
   | error err => rw [e] at hy; contradiction
   | ok x => rw [e] at hy; exact next x (pre x e) y hy
-theorem fromFrame {step : SolI α} {P : α → Prop} (holds : Frame.Ensures step P) : Ensures step P := fun x hx=>Frame.selected holds [] _ hx
+theorem fromFrame {step : SolI α} {P : α → Prop} (holds : Frame.Ensures step P) : Ensures step P := fun _ hx=>Frame.selected holds [] _ hx
 theorem caught {step : SolI α} {P : α → Prop} (h : Ensures step P) :
     Ensures step.caught (fun | .ok v=>P v | .error _=>True) := by
   intro res; cases res with

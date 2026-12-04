@@ -86,7 +86,7 @@ abbrev Storage (s : State) (r : Runtime) := r.state.storage=s.storage
         cases co:ty.coerceValue? v with
         | none => simp [co] at eq
         | some value =>
-          simp only [co,Option.bind_some] at eq
+          simp only [co] at eq
           exact pureValue (P:=fun res : Result => Storage b res.runtime) (.normal q)
             (((rawStorage _ _ _ _ eq).trans (memoryStorage r value)).trans hr)
       · contradiction
@@ -94,7 +94,7 @@ abbrev Storage (s : State) (r : Runtime) := r.state.storage=s.storage
     q.state.storage=r.state.storage := by
   unfold Runtime.assignStorageRefValue? at h
   repeat' first | (split at h <;> try contradiction)
-  all_goals cases h <;> rfl
+  all_goals (cases h; rfl)
 def basic : Stmt → Bool
   | .skip | .storageAlias _ _ | .storageAliasFrom _ _ => true
   | .memoryLocalize _ _ => true
@@ -162,7 +162,8 @@ theorem statementListSound (extra : Stmt → Bool) (b : State) (t : FunctionTabl
     · exact statementsSound _ _ _ _ more _ h.1
     · exact statementListSound _ _ _ _ more _ h.2 _ mem
 termination_by sizeOf ss
-decreasing_by all_goals subst_vars <;> simp_wf <;> omega
+decreasing_by
+  all_goals (subst_vars; simp_wf <;> omega)
 end
  theorem helperStorage (b : State) (c : Context) (ns : List String) :
     StmtPreserves (Storage b) model.core.table c (.internalCall ns Auth.helper []) := by

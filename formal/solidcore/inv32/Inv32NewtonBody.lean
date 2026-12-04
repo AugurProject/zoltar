@@ -27,7 +27,7 @@ theorem operandValue (env : Env) (d i : W)
     apply double; simp [mulF,den,inv,binary,D,I,mulWord,projectWord]
   apply double
   have two : (literal 2).run false env = some (2 : W).toNat := rfl
-  simp only [subF,binary,two,P,Option.bind_some,Option.bind]
+  simp only [subF,binary,two,P]
   change projectWord (BinaryOp.apply false .sub (.word (2 : W).toNat) (.word (d*i).toNat)) = _
   rw [subWord (2 : W) (d*i)]; rfl
 
@@ -36,8 +36,8 @@ private theorem atInv (r : Runtime) (i : W) : (put r i).lookupLocal? "inverse" =
   cases h : r.locals <;> simp [put,Runtime.declareLocal,LocalEnv.declare,h,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?]
 private theorem atDen (r : Runtime) (d i : W) (h : locals r "denominator" = some d.toNat) :
     locals (put r i) "denominator" = some d.toNat := by
-  cases eqn : r.locals <;> simpa [locals,put,Runtime.declareLocal,LocalEnv.declare,Runtime.lookupLocal?,
-    LocalEnv.lookup?,Frame.lookup?,eqn] using h
+  cases eqn : r.locals <;> simp_all [locals,put,Runtime.declareLocal,LocalEnv.declare,Runtime.lookupLocal?,
+    LocalEnv.lookup?,Frame.lookup?]
 private theorem write (r : Runtime) (i j : W) : (put r i).assignLocal? "inverse" (.word j.toNat) = some (put r j) := by
   cases eqn : r.locals <;> simp [put,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.declareLocal,LocalEnv.declare,
     LocalEnv.lookup?,LocalEnv.assign?,Frame.lookup?,Frame.assign?,Value.coerceLike?,eqn]

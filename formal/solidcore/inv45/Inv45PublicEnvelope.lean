@@ -30,10 +30,10 @@ theorem runEnvelope (fuel : Nat) (c : Context) (r : Runtime) (q a : Nat)
   let s := (entry r q a).pushScope
   have cleanQ := Inv32FloorFastPath.cleanParamExec fuel t c s "questionId" q Q rfl
     (by simp [s,entry,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
-      LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,Shared.norm,Nat.mod_eq_of_lt Q])
+      LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])
   have cleanA := Inv32FloorFastPath.cleanParamExec fuel t c s "answer" a A rfl
     (by simp [s,entry,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
-      LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,Shared.norm,Nat.mod_eq_of_lt A])
+      LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])
   have loc : Source.Stmt.eval (fuel+1) t c s (.memoryLocalize .bytesCalldata "_ret0")=pure (.normal (readyEntry r q a).pushScope) := by
     rw [Source.Stmt.eval];rfl
   have inner := Inv32FloorFastPath.blockReturned fuel t c (readyEntry r q a).pushScope after _ [out]

@@ -14,7 +14,8 @@ private theorem inputRef {r src xs} (input : Ref r "fractionalBytes" src xs) (i 
     Ref (atCount r i) "fractionalBytes" src xs := by
   refine ⟨?_,input.cell⟩
   have h := input.pointer
-  cases H : r.locals <;> simpa [atCount,Runtime.declareLocal,Runtime.lookupLocal?,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,H] using h
+  cases H : r.locals <;> simp [atCount,Runtime.declareLocal,Runtime.lookupLocal?,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,H] at h ⊢
+  exact h
 theorem loopRun (fuel : Nat) (c : Context) (r : Runtime) (src : Nat) (xs : List Nat)
     (len : xs.length≤18) (input : Ref r "fractionalBytes" src xs) (sane : ∀v∈xs,v<256) :
     Stmt.eval (fuel+23) model.core.table c (atCount r xs.length) loop.value=
@@ -49,7 +50,7 @@ theorem loopRun (fuel : Nat) (c : Context) (r : Runtime) (src : Nat) (xs : List 
       have here : xs[i]?=some 48 := by
         rw [←form,List.getElem?_append_right (by dsimp [i];omega),List.getElem?_replicate_of_lt (by dsimp [i];omega)]
       have cond := testAt (c:=c) (named r (i+1)) (by omega) (inputRef input _) sane here
-      simp only [if_pos rfl] at cond
+      simp only at cond
       let a := atCount r (i+1)
       let b := atCount r i
       have put : a.pushScope.assignLocal? "trimIndex" (.word i)=some b.pushScope := by

@@ -15,5 +15,5 @@ theorem coerced (ty : Ty) (v out : Value) (supported : scalar ty) (ok : ty.coerc
     all_goals first | contradiction | cases ok; trivial | split at ok <;> first | contradiction | cases ok; trivial
 termination_by sizeOf v
 theorem defaultSafe (ty : Ty) (supported : scalar ty) : Init.safeTemplate ty.defaultValue := by
-  cases ty <;> first | simp [Ty.defaultValue,Init.safeTemplate] | contradiction
+  cases ty <;> simp [Ty.defaultValue,Init.safeTemplate]
 end Inv39.Auth

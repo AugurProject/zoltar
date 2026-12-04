@@ -15,7 +15,7 @@ theorem readNextRecord (c : Context) (r : Runtime) (id d : Nat) (earlier : List 
     get c updated id (earlier++[f]) d := by
   dsimp only [get]
   rw [show record d (earlier++[f]) = add d (record d earlier) f from append d earlier f]
-    <;> exact ExpiryStorage.readInstalled c r id idFits _ fits fields
+  exact ExpiryStorage.readInstalled c r id idFits _ fits fields
 
 /-- Only the five slots belonging to the newly written expiry record change. -/
 theorem frameSlot (s : State) (slot key : Nat) (e : ExpiryStorage.Record)

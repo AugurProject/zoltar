@@ -69,11 +69,7 @@ theorem indexedNonvar (base idx : Expr) (B : ReadOnly base) (R : Resolves base) 
       · apply Frame.bind (resolveIndex base idx R I n c r); rintro ⟨loc,q⟩ same
         apply Frame.liftExcept; intro _; exact pureValue _ same
       · cases base <;> dsimp only
-        all_goals first
-          | exact listIndex _ idx B I n c r
-          | (split
-             · apply Frame.bind (I n c r); rintro ⟨v,q⟩ same; apply Frame.liftExcept; intro _; exact pureValue _ same
-             · exact listIndex _ idx B I n c r)
+        all_goals exact listIndex _ idx B I n c r
     · exact fun k eq => notVar k eq
  theorem indexedVar (k : String) (idx : Expr) (I : ReadOnly idx) : ReadOnly (.index (.var k) idx) := by
   intro n c r; cases n with

@@ -17,7 +17,7 @@ private theorem accessible (r : Runtime) (n : Nat) (name : String)
     (readyForLabel (r.declareLocal "sum" (.word n)) n).lookupLocal? name =
       (r.declareLocal "sum" (.word n)).lookupLocal? name := by
   simp [readyForLabel,Runtime.pushScope,Runtime.declareLocal,LocalEnv.declare,Runtime.lookupLocal?,
-    LocalEnv.lookup?,Frame.lookup?,a,b,Ne.symm a,Ne.symm b]
+    LocalEnv.lookup?,Frame.lookup?,Ne.symm a,Ne.symm b]
 
 theorem sumThroughReturn (fuel : Nat) (c : Context) (r : Runtime) (q n k : Nat) (lo hi : Int) (unit : List Nat)
     (fields : c.storageFields=model.core.storageFields)
@@ -35,7 +35,7 @@ theorem sumThroughReturn (fuel : Nat) (c : Context) (r : Runtime) (q n k : Nat) 
   let init := r.declareLocal "sum" (.word n)
   let ready := readyForLabel init n
   have prev (name : String) (h : name≠"sum") : init.lookupLocal? name=r.lookupLocal? name := by
-    cases E:r.locals <;> simp [init,Runtime.declareLocal,LocalEnv.declare,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,E,h,Ne.symm h]
+    cases E:r.locals <;> simp [init,Runtime.declareLocal,LocalEnv.declare,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,E,Ne.symm h]
   have tag (name : String) (a : name≠"#read1637") (b : name≠"#cond1646") (d : name≠"sum") :
       ready.lookupLocal? name=r.lookupLocal? name := (accessible _ _ _ a b).trans (prev _ d)
   obtain ⟨_,after,out,holds,run⟩ := validSumJoin fuel c ready q n k lo hi unit fields

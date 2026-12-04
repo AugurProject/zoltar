@@ -100,7 +100,7 @@ theorem limbCompare_correct (a b r : Nat) (ha : a < word*word)
   unfold limbCompare
   by_cases low : (a%word+b%word)%word < a%word <;>
     by_cases high : (a/word+b/word)%word < a/word <;>
-    simp only [low, high, if_true, if_false, ↓reduceIte] at * <;>
+    simp only [low, high, ↓reduceIte] at * <;>
     (repeat' split at *) <;>
     simp only [Bool.false_eq_true, false_iff, Bool.or_eq_true, Bool.and_eq_true,
       beq_iff_eq, decide_eq_true_eq, word_value] at * <;> omega

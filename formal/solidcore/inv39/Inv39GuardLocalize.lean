@@ -17,7 +17,7 @@ theorem memLocal (allow : Bool) (w : Watch) (t : FunctionTable) (c : Context) (t
         cases eq:ty.coerceValue? val with
         | none => simp [eq] at written
         | some v =>
-          simp only [eq,Option.bind_some,bind,pure,Pure.pure] at written
+          simp only [eq,Option.bind_some,bind] at written
           let temp := (r.memoryStoredValue v).1
           let ready := (temp.allocMemory (r.memoryStoredValue v).2).1
           have before : Relative w c r ready := sameLocals (.inl (memoryState _ _)) (Init.memoryEnv _ _) safe

@@ -8,20 +8,20 @@ def code (dst ret key : String) (inputTy outputTy : Ty) (rhs : Expr) : Stmt :=
 def store (r : Runtime) (dst : String) (v : Nat) := r.declareLocal dst (.word v)
 def temps (r : Runtime) (dst ret : String) (out i tmp : Nat) :=
   (((store r dst out).pushScope.declareLocal argName (.word i)).declareLocal ret (.word tmp))
-private theorem same (r : Runtime) (a b : String) (v w : Nat) :
-    (r.declareLocal a (.word v)).lookupLocal? a = some (.word v) := by
-  cases eqn : r.locals <;> simp [Runtime.declareLocal,LocalEnv.declare,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,eqn]
 set_option maxRecDepth 10000
 theorem execute (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (dst ret key : String)
-    (inputTy outputTy : Ty) (rhs : Expr) (i out : Nat)
-    (argNeRet : argName ≠ ret) (dstNeArg : dst ≠ argName) (dstNeRet : dst ≠ ret)
-    (valid : inputTy.coerceValue? (.word i) = some (.word i))
-    (zero : outputTy.defaultValue = .word 0)
-    (read : Expr.eval c (store r dst 0).pushScope rhs = pure (.word i,(store r dst 0).pushScope))
+    (inputTy outputTy : Ty) (rhs : Expr) (i out : Nat) :
+    (argNeRet : argName ≠ ret) →
+    (dstNeArg : dst ≠ argName) → (dstNeRet : dst ≠ ret) →
+    (valid : inputTy.coerceValue? (.word i) = some (.word i)) →
+    (zero : outputTy.defaultValue = .word 0) →
+    (read : Expr.eval c (store r dst 0).pushScope rhs = pure (.word i,(store r dst 0).pushScope)) →
     (call : Stmt.eval (n+1) t c (temps r dst ret 0 i 0) (.internalCall [ret] key [.var argName]) =
-      internalCallAssign (temps r dst ret 0 i 0) [ret] [.word out]) :
+      internalCallAssign (temps r dst ret 0 i 0) [ret] [.word out]) →
     Stmt.eval (n+3) t c (store r dst 0) (code dst ret key inputTy outputTy rhs) =
       pure (.normal (store r dst out)) := by
+  -- The call already describes a successful return. Only the destination needs separation for the copy.
+  intro _ dstNeArg dstNeRet valid zero read call
   let withArg := (store r dst 0).pushScope.declareLocal argName (.word i)
   have D := declEval (n+1) t c _ argName inputTy rhs _ read valid
   have Z : Stmt.eval (n+2) t c withArg (.varDecl outputTy ret none) =

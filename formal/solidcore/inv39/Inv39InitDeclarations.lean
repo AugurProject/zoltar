@@ -50,7 +50,7 @@ theorem scalarAssign (b : State) (t : FunctionTable) (c : Context) (k : Key) (bi
   apply Frame.castSet _ _ _ _ _ _ _ Frame.isWord (fun _ loc=>loc=.storageField (name k)) (Frame.cleaned valid bits)
   · intro r hr
     change Frame.Ensures (Expr.resolveLValueFuel ((Expr.storage (name k)).orderFuel+1) c r (.storage (name k))) _
-    simp only [Expr.storage,Expr.resolveLValueFuel]
+    simp only [Expr.resolveLValueFuel]
     exact Frame.pureValue (P:=fun q : ResolvedLValue × Runtime => q.2=r ∧ q.1=.storageField (name k)) _ ⟨rfl,rfl⟩
   · rintro r loc v next hr hv rfl ok; exact deepPut _ _ _ _ _ _ hr lookup ok
 theorem packedAssign (b : State) (t : FunctionTable) (c : Context) (k : Key) (widths : List Nat) (tys : List Ty) (es : List Expr) (reads : ∀ e∈es,Frame.ReadOnly e)
@@ -65,7 +65,7 @@ theorem packedAssign (b : State) (t : FunctionTable) (c : Context) (k : Key) (wi
     · change post=r at eq; subst post
       have target : (LValue.storage (name k)).resolveWithRuntime c r=pure (.storageField (name k),r) := by
         change Expr.resolveLValueFuel ((Expr.storage (name k)).orderFuel+1) c r (.storage (name k))=_
-        simp only [Expr.storage,Expr.resolveLValueFuel]
+        simp only [Expr.resolveLValueFuel]
       simp only [target]
       change Frame.Ensures (match (ResolvedLValue.storageField (name k)).write c r v with
         | .ok next => pure (Result.normal next) | .error err => pure (Result.reverted r err)) _

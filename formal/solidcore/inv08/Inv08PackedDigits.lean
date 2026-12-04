@@ -46,6 +46,6 @@ theorem readDigits (x : Digits) :
   have three : 2^144 = B*B*B := by decide
   simp only [wordBitRange,show (48==0)=false by decide,if_false,Bool.false_eq_true,Nat.pow_zero,Nat.div_one,normal]
   simp only [two,three,←Nat.div_div_eq_div_mul,Digits.pack,step,Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt x.a.isLt,
-    Nat.mod_eq_of_lt x.b.isLt,Nat.mod_eq_of_lt x.c.isLt,Nat.mod_eq_of_lt x.d.isLt,small,true_and,and_self]
+    Nat.mod_eq_of_lt x.b.isLt,Nat.mod_eq_of_lt x.c.isLt,Nat.mod_eq_of_lt x.d.isLt,small,and_self]
 
 end Inv08.Packed

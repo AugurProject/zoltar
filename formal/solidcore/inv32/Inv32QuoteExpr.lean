@@ -48,7 +48,7 @@ theorem castValue (c : Bool) (env : Env) (s : String) (v : Nat) (hv : v<R) (look
     (castCopy s).run c env = some v := by
   have castOk : uintCast? 256 (.word v) = .ok (.word v) := by
     simp [uintCast?,Value.forceAbiLazy,Value.asStorageWord?,show Shared.norm v=v from Nat.mod_eq_of_lt hv,
-      Nat.mod_eq_of_lt hv, Bind.bind,Except.bind]; exact hv
+      Bind.bind,Except.bind]; exact hv
   apply Inv32ProductValues.cleanup _ _ _ _ hv
   simp [Inv32Scalar.cast,localWord,look,castOk,projectWord]
 end Inv32QuoteExpr

@@ -20,7 +20,7 @@ theorem approveCall (n : Nat) (c : Context) (r : Runtime) (o s v : Nat) (flag : 
   have enter : internalCallEnter? fn values r=some (entry,r.locals) := by
     unfold internalCallEnter? InternalFunction.initialFrame? InternalFunction.returnDefaultBindings
     rw [ps,rs]; cases flag <;> simp [params4,params2,values,BindingDecl.bindArgsRef?,BindingDecl.bindArgRef?,BindingDecl.bindArg?,Ty.coerceValue?,
-      args4,Runtime.withFrame,entry,bare,boolWord,wordTruthy,wordEq]
+      args4,Runtime.withFrame,entry,bare,boolWord,wordEq]
   obtain ⟨q,exec,_,stored⟩ := approveBody n {c with checked:=true} bare o s v flag ow sw on sn fit fields events
   rw [←bd] at exec
   let returned := {q with locals:=r.locals}

@@ -45,7 +45,7 @@ theorem deniedCall (n : Nat) (c : Context) (r : Runtime) (o s v : Nat) (flag : B
   have enter : internalCallEnter? fn values r=some (entry,r.locals) := by
     unfold internalCallEnter? InternalFunction.initialFrame? InternalFunction.returnDefaultBindings
     rw [ps,rs]; cases flag <;> simp [params4,params2,values,BindingDecl.bindArgsRef?,BindingDecl.bindArgRef?,BindingDecl.bindArg?,Ty.coerceValue?,
-      args4,Runtime.withFrame,entry,bare,boolWord,wordTruthy,wordEq]
+      args4,Runtime.withFrame,entry,bare,boolWord,wordEq]
   have exec := deniedBody n {c with checked:=true} bare o s v flag ow invalid fit
   rw [←bd] at exec
   refine ⟨entry,?_⟩

@@ -51,7 +51,7 @@ namespace Inv48.CollateralReturnedMinimum
 open Inv48.CollateralCloneStage Inv48.CollateralMinimum Inv48.Minima
 
 def restored (s : Joined trace out) (x : Nat) :=
-  { s.final.popScope.popScope.popScope with locals := s.caller.locals }
+  Function.const Nat { s.final.popScope.popScope.popScope with locals := s.caller.locals } x
 def assigned (s : Joined trace out) (x : Nat) :=
   { restored s x with locals := [(aggregateRet,.word x)] :: s.mid.locals }
 
@@ -70,8 +70,8 @@ theorem finishRecovered (s : Joined trace out) (d : BaseDeployment s) (x : Nat)
       simp [internalCallFinish,aggregateFn,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,
         Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,
         internalCallAssign,Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,
-        Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,LocalEnv.assign?,Frame.assign?,Value.coerceLike?,
-        assigned,Inv32OneArg.store,restored,s.callerEq,baseRecovered s d,baseState,
+        Runtime.assignLocal?,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,LocalEnv.assign?,Frame.assign?,Value.coerceLike?,
+        assigned,restored,s.callerEq,baseRecovered s d,baseState,
         Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,Result.mapRuntime,h,
         Bind.bind,Except.bind]
   rw [canonical] at run

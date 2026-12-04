@@ -50,7 +50,8 @@ theorem signedNeg (c : Context) (x : Nat) (pos : 0<x) (range : x<Signed.H) :
     ring
   have valid : signedInt256InRange (-(x:Int)) = true := by
     simp only [signedInt256InRange,Bool.and_eq_true,decide_eq_true_eq]
-    constructor <;> norm_num [signedIntMin,signedIntMax,Signed.H,Shared.halfWordModulus] at * <;> omega
+    constructor <;> norm_num [signedIntMin,signedIntMax,Signed.H,Shared.halfWordModulus] at *
+    omega
   have ok : checkedSignedNeg c.checked x=.ok (Signed.word (-(x:Int))) := by
     unfold checkedSignedNeg checkedSignedWord
     rw [D,valid]

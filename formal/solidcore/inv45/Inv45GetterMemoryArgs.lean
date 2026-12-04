@@ -18,7 +18,7 @@ theorem argumentMemory (r : Runtime) (n k : Nat) (unit : List Nat) :
   constructor
   · change ((r.memory.insert r.nextMemory (.fixedArray [.word (n-k),.word k])).insert (r.nextMemory+1) (.bytes unit))[r.nextMemory]?=_
     rw [Std.HashMap.getElem?_insert]
-    simp only [show (r.nextMemory+1 == r.nextMemory)=false by simp,if_false]
+    simp only [show (r.nextMemory+1 == r.nextMemory)=false by simp]
     simp
   constructor
   · change ((r.memory.insert r.nextMemory (.fixedArray [.word (n-k),.word k])).insert (r.nextMemory+1) (.bytes unit))[r.nextMemory+1]?=_
