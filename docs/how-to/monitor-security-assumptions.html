@@ -126,7 +126,7 @@
 										<li>Reorg history: augurScan <code>/operations/integrity</code></li>
 										<li>Escalation deadline: <code>getEscalationGameEndDate()</code></li>
 										<li>Collateral Repair Auction close: auction <code>closesAt()</code></li>
-										<li><a href="../reference/glossary.html#branch-choice-cutoff">Branch-choice cutoff</a>: Zoltar <code>getForkChoiceDeadline(universeId)</code>, eight weeks after the fork</li>
+										<li><a href="../reference/glossary.html#branch-choice-cutoff">Branch-choice cutoff</a>: <code>SecurityPoolForkCoordinator.getForkChoiceDeadline(universeId)</code>, eight weeks after the later of the fork and, for a child universe, its own branch activation; zero until the universe has forked and, for a child universe, its branch has activated</li>
 										<li>For a shared-feed report at time <var>t</var>, disputes open at <var>t</var> + <code>disputeDelay</code> and close strictly before <var>t</var> + <code>settlementTime</code>. Use the deployed values.</li>
 										<li>Take the last eligible second (the scheduled deadline for escalation) and subtract expected inclusion delay to estimate the latest submission time. Subtract the current time for remaining slack. Fee history alone cannot establish inclusion.</li>
 									</ul>

@@ -164,6 +164,30 @@ describe('explicit security pool instruction lifecycle', () => {
 			await stop()
 		}
 	}, 300_000)
+	test('a native fork of the auction universe does not stop the keeper bidding before the fixed close', async () => {
+		const context = await prepareKeeperCollateralRepairAuction(fixture)
+		await context.report()
+		await context.open()
+		const { account, reader: client, scope, settings, wallet } = repairAuctionKeeper(fixture, context)
+		await context.mock.setBalance(account.address, 100n * unit)
+		settings.securityPoolPolicy.maximumPrincipalAttoRep = 1_000_000n * unit
+		settings.securityPoolPolicy.maximumTotalPrincipalAttoRep = 1_000_000n * unit
+		settings.securityPoolPolicy.maximumCommitmentAttoEth = 1000n * unit
+		const terms = await repairAuctionTerms(context)
+		await wallet.sendTransaction({ to: settings.deployment.weth, value: 10n * unit })
+		await wallet.writeContract({ address: settings.deployment.weth, abi: erc20Abi, functionName: 'approve', args: [context.auction, terms.collateralPerLot] })
+		// The child's own fork phases start at its branch activation, so its sale runs to the fixed close.
+		const threshold = await getZoltarForkThreshold(context.owner, context.child)
+		await addRepToMigrationBalance(context.owner, context.source, threshold)
+		await splitMigrationRep(context.owner, context.source, threshold, [1])
+		await forkUniverse(context.owner, context.child, fixture.base.questionId)
+		const blockNumber = await client.getBlockNumber()
+		const observation = await loadSecurityPoolObservation(client, settings, account.address, scope, blockNumber)
+		const bid = { securityPool: fixture.securityPool, universeId: context.child, id: 'forked-universe-bid', action: 'auction-bid' as const, lots: 1n, minimumAttoRepPerLot: terms.minimumRepPerLot, maximumValueAttoEth: terms.collateralPerLot }
+		const prepared = await buildSecurityPoolInstructionRequest({ client, settings, observation, totalPrincipal: observation.snapshot.ownerPrincipalAttoRep, blockNumber }, bid)
+		if (!('request' in prepared)) throw new Error(`The keeper did not bid: ${prepared.reason}`)
+		expect(decodeFunctionData({ abi: auctionAbi, data: prepared.request.data }).functionName).toBe('submitBid')
+	}, 300_000)
 	test('claims more bids than one block-sized batch over several runs and completes only with the last batch', async () => {
 		const context = await prepareKeeperCollateralRepairAuction(fixture)
 		await context.report()

@@ -54,9 +54,8 @@ describe('Statoblast: native fork claim basket recovery', () => {
 		for (const holder of [engine, coordinator]) expect(await repOf(holder)).toBe(0n)
 		const repBefore = await repOf(other().account.address)
 		const cashBefore = await collateralBalance(owner(), fixture.securityPool, engine)
-		await base.mockWindow.setTime(activatedAt + 3n * DAY)
-		await expect(other().simulateContract({ abi: poolArtifact.abi, address: childPool, functionName: 'redeemShares', args: [] })).rejects.toThrow('Question not final')
-		await base.mockWindow.setTime(activatedAt + 3n * DAY + 1n)
+		// The fork fixed this question in the child, so its claims redeem from the branch's activation.
+		expect((await owner().getBlock()).timestamp).toBeLessThan(activatedAt + DAY)
 		await writeContractAndWait(other(), () => other().writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'redeemShares', args: [] }))
 		expect(await owner().readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [other().account.address] })).toBe(repBefore)
 		expect(await collateralBalance(owner(), fixture.securityPool, engine)).toBe(cashBefore - expectedCash)

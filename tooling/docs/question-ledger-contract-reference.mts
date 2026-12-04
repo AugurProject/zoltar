@@ -241,7 +241,7 @@ export const questionLedgerContractReference: ContractReference = {
 				},
 			],
 			effect: 'Freezes shared security pool accounting and marks the question forked.',
-			preconditions: 'The central fork checks apply; its `QuestionForker` callers require that the question was not final before the fork, and an inherited fixed outcome still inside its response delay is not final.',
+			preconditions: 'The central fork checks apply; its `QuestionForker` callers require that the question was not final before the fork; an inherited fixed outcome is final from its branch activation, so it does not enter fork mode.',
 			signals: '`SystemStateSet` on the transition to forked, and none for a repeated call; relevant share, reporting or central accounting events; no standalone vault accounting.',
 		},
 		{

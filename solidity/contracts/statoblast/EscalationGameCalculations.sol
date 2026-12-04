@@ -44,15 +44,22 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 		return activationTime + cachedFinalityElapsed;
 	}
 
-	/// @dev A late-activated fixed outcome can be interrupted by another native fork.
-	/// Custody preserves its remaining deadline; materialization must never restart it.
+	/// @dev Custody keeps the fork question's deadline; materialization must never restart it.
 	function _fixedQuestionEndDate() private view returns (uint256) {
-		address authority = EscalationGameRepCustody.securityPool(address(questionLedger));
-		ISecurityPoolReporterHost securityPool = ISecurityPoolReporterHost(authority);
-		uint248 universe = questionLedger.universeId();
-		uint48 finalAfter = EscalationGameRepCustody.fixedQuestionFinalAfter(authority, universe, questionLedger.questionId());
-		if (finalAfter == 0) return forkResumedAt + ACTIVATION_DELAY;
+		(ISecurityPoolReporterHost securityPool, uint248 universe, uint48 finalAfter) = _fixedQuestionDeadline();
 		return securityPool.nativeTimeForSecurityPoolTime(universe, finalAfter);
+	}
+	/// @dev Without a reporter or settlement deadline, the fork question is final after the branch anchor.
+	function _fixedQuestionDeadline()
+		private
+		view
+		returns (ISecurityPoolReporterHost securityPool, uint248 universe, uint48 finalAfter)
+	{
+		address authority = EscalationGameRepCustody.securityPool(address(questionLedger));
+		securityPool = ISecurityPoolReporterHost(authority);
+		universe = questionLedger.universeId();
+		finalAfter = EscalationGameRepCustody.fixedQuestionFinalAfter(authority, universe, questionLedger.questionId());
+		if (finalAfter == 0) finalAfter = securityPool.securityPoolTimeForNative(universe, 0);
 	}
 
 	/// @notice Exact last-open curve second for the current balances, independent of cached state.
@@ -76,9 +83,15 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 	}
 
 	function totalCostAttoRep() public view returns (uint256) {
-		// Freeze the forward curve at the actual fork, including before continuation resume.
-		uint256 timestamp = _getUniverseForkTime();
-		if (timestamp == 0) timestamp = block.timestamp;
+		// Freeze the forward curve at the fork, read on the security pool clock that carries elapsed
+		// time to child games, including before continuation resume. That clock counts a branch's
+		// activation as its first second even when the universe forked before activating.
+		uint256 timestamp = block.timestamp;
+		if (_getUniverseForkTime() != 0) {
+			ISecurityPoolReporterHost securityPool = ISecurityPoolReporterHost(EscalationGameRepCustody.securityPool(address(questionLedger)));
+			uint248 universe = questionLedger.universeId();
+			timestamp = securityPool.nativeTimeForSecurityPoolTime(universe, securityPool.securityPoolTime(universe));
+		}
 		int256 elapsed;
 		if (forkContinuation) {
 			elapsed = forkElapsedAtStart;
@@ -101,11 +114,20 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 		uint256 endDate = getEscalationGameEndDate();
 		if (block.timestamp <= endDate) return BinaryOutcomes.BinaryOutcome.None;
 		// A fork at the deadline interrupts finality, even when migration is initialized later.
-		uint256 forkTime = _getUniverseForkTime();
-		if (forkTime != 0 && forkTime <= endDate) return BinaryOutcomes.BinaryOutcome.None;
-		// An inherited branch outcome is already fixed, but still observes the fresh response period.
+		if (_getUniverseForkTime() != 0 && !_isFinalOnSecurityPoolClock(endDate))
+			return BinaryOutcomes.BinaryOutcome.None;
 		if (fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None) return fixedQuestionOutcome;
 		return getQuestionResolution();
+	}
+
+	/// @dev Forked universes decide finality on the security pool clock the reporter and settlement
+	/// ledgers seal with, so all three agree. A branch's activation is its first second of that clock,
+	/// so a fork before activation still lets a deadline at the branch anchor (a fork question) finalize.
+	function _isFinalOnSecurityPoolClock(uint256 endDate) private view returns (bool) {
+		ISecurityPoolReporterHost securityPool = ISecurityPoolReporterHost(EscalationGameRepCustody.securityPool(address(questionLedger)));
+		uint248 universe = questionLedger.universeId();
+		return
+			securityPool.securityPoolTime(universe) > securityPool.securityPoolTimeForNative(universe, uint48(endDate));
 	}
 
 	function _getUniverseForkTime() internal view returns (uint256) {

@@ -48,12 +48,14 @@ describe('fixed fork outcome leaf encoding (#1538)', () => {
 				abi: forkArtifact.abi,
 				address: await owner.readContract({ abi: poolArtifact.abi, address: fixture.securityPool, functionName: 'forkController' }),
 			}
-			for (const offset of [1, 0, -1, 75, 40 * 86400]) {
+			// Activation counts as one second of security pool time: the child's map starts one second before its activation.
+			for (const offset of [1, 0, -1, -2, 75, 40 * 86400]) {
 				const t = Number(wall) + offset
+				const elapsed = BigInt(Math.max(0, offset + 1))
 				const translated = await owner.readContract({ ...target, functionName: 'securityPoolTimeForNative', args: [child, t] })
-				expect(BigInt(translated)).toBe(BigInt(logic) + BigInt(Math.max(0, offset)))
+				expect(BigInt(translated)).toBe(BigInt(logic) + elapsed)
 				const native = await owner.readContract({ ...target, functionName: 'nativeTimeForSecurityPoolTime', args: [child, translated] })
-				expect(BigInt(native)).toBe(BigInt(wall) + BigInt(Math.max(0, offset)))
+				expect(BigInt(native)).toBe(BigInt(wall) - 1n + elapsed)
 			}
 			await e2e.migrateWalletRep(reporter, source, 700_000n * unit, [first])
 			await base.mockWindow.setTime((await e2e.activationTime(child)) + 86400n)

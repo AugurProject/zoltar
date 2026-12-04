@@ -187,7 +187,10 @@ contract SecurityPoolSettlement {
 		Collateral.pull(collateralToken, msg.sender, address(this), repairAuctionCash);
 		bookId = ledger.createChildBook(_bookId(sourceUniverseId), parentContributionAttoEth + repairAuctionCash);
 		universes[childUniverseId].bookId = bookId;
-		ledger.setFeeClock(bookId, nativeTimestamp);
+		// A source forked at or before its own activation seals one second after its native fork,
+		// so a child forked in that same second must not move the inherited fee clock backwards.
+		uint48 inheritedFeeTimestamp = ledger.feeTimestamp(bookId);
+		ledger.setFeeClock(bookId, nativeTimestamp > inheritedFeeTimestamp ? nativeTimestamp : inheritedFeeTimestamp);
 		if (finalAfter != 0) {
 			(, uint64 frozenBookId) = ledger.scaledQuestion(bookId, fixedQuestionId);
 			if (frozenBookId == 0) {

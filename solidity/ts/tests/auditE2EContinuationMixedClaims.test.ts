@@ -47,7 +47,8 @@ describe('auditE2E: continuation games mix inherited and local claims across gen
 		const A = await e2e.activateBranch(U0, YES)
 		const childA = await e2e.materialize(source, A)
 		const gA = e2e.game(childA.game)
-		const resumedAt = await e2e.activationTime(A)
+		// Activation counts as the branch's first second of security pool time, so the game resumes one second before it.
+		const resumedAt = (await e2e.activationTime(A)) - 1n
 		expect(await owner.readContract({ ...gA, functionName: 'forkResumedAt' })).toBe(resumedAt)
 		expect(await owner.readContract({ ...gA, functionName: 'nonDecisionState' })).toBe(0n)
 		expect(await owner.readContract({ ...gA, functionName: 'winnerHaircutPaidByFork' })).toBe(false)
@@ -172,9 +173,6 @@ describe('auditE2E: continuation games mix inherited and local claims across gen
 		const balancesA = await e2e.balances(childA.game)
 		expect(balancesA).toEqual([5n * K, 130n * K, 80n * K])
 		const endA = await owner.readContract({ ...gA, functionName: 'getEscalationGameEndDate' })
-		const earliest = await owner.readContract({ ...e2e.zoltar(), functionName: 'getEarliestForkTime', args: [A] })
-		expect(earliest).toBeLessThan(endA)
-		await base.mockWindow.setTime(earliest)
 		const forkA = await e2e.forkOn(r6, A, await e2e.unrelatedQuestion('auditE2E continuation: second unrelated fork'))
 		expect(forkA).toBeLessThan(endA)
 		// The interrupted child never becomes final: no claim of either kind, no sweep, no report.

@@ -64,8 +64,8 @@ describe('Statoblast: lazily reached fork branch paths', () => {
 		expect((await owner.readContract({ ...coordinator, functionName: 'branches', args: [no] })).slice(5, 8)).toEqual([true, true, true])
 		const child = await e2e.poolOf(base.questionId, no)
 		expect(await owner.readContract({ abi: poolArtifact.abi, address: child, functionName: 'systemState' })).toBe(OPERATIONAL)
-		expect(await owner.readContract({ ...e2e.forker(), functionName: 'getQuestionOutcome', args: [child] })).toBe(3n)
-		// The inherited No outcome becomes final once the child's response window passes.
+		// The fork fixed No in this branch, so the outcome is final from activation and stays final.
+		expect(await owner.readContract({ ...e2e.forker(), functionName: 'getQuestionOutcome', args: [child] })).toBe(BigInt(NO))
 		await base.mockWindow.setTime((await base.mockWindow.getTime()) + 4n * DAY)
 		expect(await owner.readContract({ ...e2e.forker(), functionName: 'getQuestionOutcome', args: [child] })).toBe(BigInt(NO))
 	})
@@ -160,8 +160,8 @@ describe('Statoblast: lazily reached fork branch paths', () => {
 			['function questionId()', uintWord(q)],
 		])
 		await base.mockWindow.request({ method: 'anvil_setCode', params: [spoof, code] })
-		// Without either inherited deadline the cutoff is the branch anchor plus the fork response delay,
-		// and an unready branch clock stays at its anchor, so the fixed outcome is not yet final.
+		// Without either inherited deadline the cutoff is the branch anchor, and an unready branch
+		// clock stays at its anchor, so the fixed outcome is not yet final.
 		const anchor = await owner.readContract({ ...e2e.securityPool(), functionName: 'securityPoolTimeForNative', args: [yes, 0] })
 		expect(await owner.readContract({ ...e2e.securityPool(), functionName: 'securityPoolTime', args: [yes] })).toBe(anchor)
 		expect(await owner.readContract({ ...e2e.forker(), functionName: 'getQuestionOutcome', args: [spoof] })).toBe(NONE)

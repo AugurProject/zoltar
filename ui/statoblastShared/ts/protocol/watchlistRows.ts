@@ -169,7 +169,6 @@ function watchlistForkReads(read: ReadWatchlistBatch, profile: NetworkProfile, u
 	const { zoltarQuestionData } = getZoltarContractAddresses(profile)
 	const universeContract = { abi: Zoltar_Zoltar.abi, address: zoltar } as const
 	let universe: Promise<{ forkedAt: bigint; forkQuestionId: bigint } | undefined> | undefined
-	let deadline: Promise<bigint | undefined> | undefined
 	return {
 		universe: () =>
 			(universe ??= read([{ ...universeContract, functionName: 'universes', args: [universeId] }]).then(([value]) => {
@@ -177,7 +176,6 @@ function watchlistForkReads(read: ReadWatchlistBatch, profile: NetworkProfile, u
 				const [forkedAt, forkQuestionId] = value.result
 				return { forkedAt, forkQuestionId }
 			})),
-		deadline: () => (deadline ??= read([{ ...universeContract, functionName: 'getForkChoiceDeadline', args: [universeId] }]).then(([value]) => (value.status === 'success' ? value.result : undefined))),
 		universeContract,
 		zoltarQuestionData,
 	}
@@ -187,12 +185,16 @@ async function readPoolFork(read: ReadWatchlistBatch, fork: ReturnType<typeof wa
 	const universe = await fork.universe()
 	if (universe === undefined || universe.forkedAt === 0n) return universe
 	if (owner === undefined || owner === zeroAddress) return universe
-	const [deadline, [controller]] = await Promise.all([fork.deadline(), read([{ abi: poolAbi, address: pool, functionName: 'forkController' }])])
+	const [controller] = await read([{ abi: poolAbi, address: pool, functionName: 'forkController' }])
 	const fields: Partial<WatchlistRow> = { ...universe }
-	if (deadline !== undefined && deadline > 0n) fields.forkChoiceDeadline = deadline
 	if (controller.status !== 'success' || controller.result === zeroAddress) return fields
 	const coordinator = { abi: forkAbi, address: controller.result } as const
-	const [choice] = await read([{ ...coordinator, functionName: 'choices', args: [universeId, owner] }])
+	// Each pool's coordinator owns its choice window; it stays zero until this pool's own branch is ready.
+	const [deadline, choice] = await read([
+		{ ...coordinator, functionName: 'getForkChoiceDeadline', args: [universeId] },
+		{ ...coordinator, functionName: 'choices', args: [universeId, owner] },
+	])
+	if (deadline.status === 'success' && deadline.result > 0n) fields.forkChoiceDeadline = deadline.result
 	if (choice.status !== 'success') return fields
 	const [outcome, recorded] = choice.result
 	fields.forkChoiceRecorded = recorded

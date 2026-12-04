@@ -19,6 +19,7 @@ const securityPool: Address = '0x0000000000000000000000000000000000000002'
 const capitalLedger: Address = '0x0000000000000000000000000000000000000003'
 const index: Address = '0x0000000000000000000000000000000000000004'
 const repToken: Address = '0x0000000000000000000000000000000000000005'
+const forkController: Address = '0x0000000000000000000000000000000000000006'
 const hash: Hex = `0x${'11'.repeat(32)}`
 const base = { owner, capitalLedger }
 const abi = parseAbi([
@@ -40,6 +41,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
 		commitmentIndex: index,
 		repToken,
 		zoltar: securityPool,
+		forkController,
 		settlement: securityPool,
 		ledger: securityPool,
 		minimumOutcomeExchangeRate: 1_000n,
@@ -68,6 +70,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
 		nextBatch: 10n,
 		getForkTime: 0n,
 		getForkChoiceDeadline: 0n,
+		getForkRecapitalizationDeadline: 0n,
 		ownerAccount: { freeAttoRep: 0n, feesAttoEth: 3n, targetHealthFactorBps: 12_000n, positionId: 1n },
 		ownerCollateral: [260n, 20n, 17n],
 		accountOf: { owner, batch: 0n, rep: 200n, commitment: 20n, maxHealthyPrice: 20n, releasedRep: 60n, ethFees: 11n, remainingCommitment: 0n },
@@ -162,6 +165,7 @@ describe('personal security pool capital SDK', () => {
 		expect(snapshot.positions[0]).toMatchObject({ releasedRep: 60n, commitment: 20n })
 		expect(new Set(calls.map(call => call.blockNumber))).toEqual(new Set([42n]))
 		expect(calls.filter(call => call.functionName === 'accountOf')).toHaveLength(1)
+		expect(calls.filter(call => call.functionName === 'getForkChoiceDeadline' || call.functionName === 'getForkRecapitalizationDeadline').map(call => call.address)).toEqual([forkController, forkController])
 		expect(calls.length).toBeLessThan(50)
 	})
 

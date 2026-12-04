@@ -34,6 +34,10 @@ export const modules = {
 	resolutionFees: getAddress('0x0000000000000000000000000000000000000070'),
 	repairAuctionDelegate: getAddress('0x0000000000000000000000000000000000000071'),
 }
+/** Fork windows belong to the pool's fork coordinator, not to Zoltar. */
+export function expectForkCoordinatorDeadlineRead(request: { address: Address; functionName: string }) {
+	if ((request.functionName === 'getForkChoiceDeadline' || request.functionName === 'getForkRecapitalizationDeadline') && getAddress(request.address) !== modules.fork) throw new Error(`Expected ${request.functionName} from the fork coordinator, got ${request.address}`)
+}
 export function capitalClient(initial = capitalSnapshot()) {
 	let snapshot = initial
 	let setupStage = 4n
@@ -78,6 +82,7 @@ export function capitalClient(initial = capitalSnapshot()) {
 		getBlock: async () => ({ ...createBlockWithTimestamp(snapshot.timestamp), number: snapshot.blockNumber, hash: snapshot.blockHash }),
 		...createMockReadClient(async request => {
 			reads.push({ address: request.address, name: request.functionName, args: request.args, blockNumber: request.blockNumber })
+			expectForkCoordinatorDeadlineRead(request)
 			const scopedKey = `${request.address}:${request.functionName}`
 			if (scopedOverrides.has(scopedKey)) return scopedOverrides.get(scopedKey)
 			// Deriving deployment addresses hashes large init codes; unrelated reads need no derivation.
@@ -128,6 +133,7 @@ export function capitalClient(initial = capitalSnapshot()) {
 				nextBatch: snapshot.nextBatch,
 				getForkTime: snapshot.forkTime,
 				getForkChoiceDeadline: snapshot.forkChoiceDeadline,
+				getForkRecapitalizationDeadline: snapshot.forkRecapitalizationDeadline,
 				questionAdmissionPolicy: token,
 				reporters: modules.reporters,
 				quoteHelper: modules.purchase,

@@ -283,23 +283,22 @@ describe('chaos operation catalog', () => {
 		expect(rebuilt.plan).toEqual(plan)
 	})
 
-	test('fork selection respects the earliest child fork time and skips child REP approvals', () => {
+	test('an unforked child universe is fork-eligible immediately and skips child REP approvals', () => {
 		const snapshot = snapshotFixture()
 		const universe = snapshot.universes[0]
 		if (universe === undefined) throw new Error('Missing universe fixture')
 		universe.id = '7'
+		universe.parentUniverseId = '0'
+		universe.forkingOutcomeIndex = '1'
 		universe.forkThresholdAttoRep = '1000'
-		universe.earliestForkTime = (BigInt(snapshot.anchor.timestamp) + 1n).toString()
 		const fork = CHAOS_OPERATION_CATALOG.find(operation => operation.id === 'zoltar.universe.fork')
 		if (fork === undefined) throw new Error('Missing fork operation')
-		expect(fork.buildPlan(snapshot, permissiveOptions)).toBeUndefined()
-		universe.earliestForkTime = snapshot.anchor.timestamp
 		const plan = fork.buildPlan(snapshot, permissiveOptions)
 		expect(plan?.steps.map(step => step.id)).toEqual(['fork-universe'])
 		if (plan === undefined) throw new Error('Missing child fork plan')
 		const continuation = fork.buildContinuationPlan?.(snapshot, permissiveOptions, { previousPlan: { ...plan, planningSeed: permissiveOptions.seed }, confirmedStepIds: [] })
 		expect(continuation?.steps.map(step => step.id)).toEqual(['fork-universe'])
-		universe.earliestForkTime = (BigInt(snapshot.anchor.timestamp) + 1n).toString()
+		universe.forkTime = snapshot.anchor.timestamp
 		expect(fork.buildContinuationPlan?.(snapshot, permissiveOptions, { previousPlan: { ...plan, planningSeed: permissiveOptions.seed }, confirmedStepIds: [] })).toBeUndefined()
 	})
 
@@ -807,6 +806,26 @@ describe('chaos operation catalog', () => {
 		expect(find()?.deadlineTimestamp).toBeUndefined()
 		pool.childPoolPreparations['0'].historyReady = false
 		expect(find()).toBeUndefined()
+	})
+
+	test('share migration follows the chain finality of an operational source question, not native timestamps', () => {
+		const snapshot = snapshotFixture()
+		const pool = snapshot.pools[0]
+		const universe = snapshot.universes[0]
+		const shares = snapshot.wallet.shares[0]
+		if (pool === undefined || universe === undefined || shares === undefined) throw new Error('Missing fork')
+		universe.forkTime = '1000'
+		universe.forkQuestionId = '77'
+		pool.systemState = 0
+		// The game ends natively after the fork, yet the chain can report it final on the security pool clock (a child forked before its branch activated).
+		pool.escalationGameEndTime = '2000'
+		pool.questionOutcome = 1
+		shares.migrationProgressByRoute['0:0'] = '0'
+		pool.childPoolPreparations['0'] = readyChildFixture(pool.address, pool.securityPool)
+		const find = () => eligibleOperationPlans(snapshot, permissiveOptions).find(plan => plan.definitionId === 'trading.shares.migrate')
+		expect(find()).toBeUndefined()
+		pool.questionOutcome = 3
+		expect(find()).toBeDefined()
 	})
 
 	test('selects REP add and burn plans only from funded universes', () => {

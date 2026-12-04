@@ -94,7 +94,7 @@ test('Capital keeps the connected wallet position readable with a switch-network
 
 test('walletless fork page shows public context and keeps personal reads and transactions locked', async () => {
 	installStatoblastRouting()
-	const source = capitalClient(capitalSnapshot({ forkTime: 900n, forkChoiceDeadline: 2_000n }))
+	const source = capitalClient(capitalSnapshot({ forkTime: 900n, forkChoiceDeadline: 2_000n, forkRecapitalizationDeadline: 3_000n }))
 	installActiveEnvironmentForTesting(source.backend)
 	window.history.replaceState({}, '', `#/pool/${securityPool}/fork`)
 	const view = lifecycle.trackRendered(
@@ -106,7 +106,6 @@ test('walletless fork page shows public context and keeps personal reads and tra
 				enabled
 				environmentKey={0}
 				activeUniverseId={0n}
-				forkRecapitalizationDeadline={3_000n}
 				forkQuestion={{ answerUnit: '', createdAt: 1n, description: '', displayValueMax: 100n, displayValueMin: 0n, endTime: 800n, exists: true, marketType: 'binary', numTicks: 2n, outcomeLabels: ['Yes', 'No'], questionId: '0x07', startTime: 1n, title: 'Will this resolve?' }}
 			/>,
 		),

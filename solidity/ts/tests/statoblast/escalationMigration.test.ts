@@ -9,13 +9,12 @@ import {
 	statoblast_EscalationGame_EscalationGame as gameArtifact,
 	statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
-	Zoltar_Zoltar as zoltarArtifact,
 } from '../../types/contractArtifact'
 import { writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { DAY } from '../../testSupport/simulator/utils/constants'
 import { approveToken, getChildUniverseId, getERC20Balance } from '../../testSupport/simulator/utils/utilities'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
-import { addRepToMigrationBalance, splitMigrationRep, forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
+import { addRepToMigrationBalance, splitMigrationRep, forkUniverse, getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { computeForkContinuationParentDepositIndex, createCarryProof, hashParent, readCarryLeafHash } from '../carryProofHelpers'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
@@ -39,8 +38,6 @@ describe('Statoblast: security pool reporting carry and atomic claims', () => {
 	}
 	const activate = async (source: Address, universe = fixture.base.genesisUniverse, outcome = 1, fundWallet = false) => {
 		const owner = fixture.owner()
-		const earliest = await owner.readContract({ abi: zoltarArtifact.abi, address: getZoltarAddress(), functionName: 'getEarliestForkTime', args: [universe] })
-		if ((await fixture.base.mockWindow.getTime()) < earliest) await fixture.base.mockWindow.setTime(earliest)
 		const question = { ...fixture.base.questionData, title: `Reporting carry external fork ${universe}`, endTime: (await fixture.base.mockWindow.getTime()) - 1n }
 		await createQuestion(owner, question, fixture.base.outcomes)
 		await approveToken(owner, getRepTokenAddress(universe), getZoltarAddress())
@@ -52,7 +49,7 @@ describe('Statoblast: security pool reporting carry and atomic claims', () => {
 		const controller = await owner.readContract({ ...securityPool(), functionName: 'forkController' })
 		const branch = { abi: forkArtifact.abi, address: controller }
 		const child = getChildUniverseId(universe, outcome)
-		await fixture.base.mockWindow.setTime((await getUniverseData(owner, universe)).forkTime + 63n * DAY)
+		await fixture.base.mockWindow.setTime(await owner.readContract({ ...branch, functionName: 'getForkRecapitalizationDeadline', args: [universe] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...branch, functionName: 'startBranch', args: [universe, BigInt(outcome)] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...branch, functionName: 'finalizeBranch', args: [child] }))
 		for (let step = 0; step < 3; step++) await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materializeSecurityPoolQuestion', args: [source, child] }))

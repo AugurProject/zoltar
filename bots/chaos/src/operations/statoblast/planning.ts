@@ -93,8 +93,8 @@ export function escalationWithdrawalSafe(snapshot: EcosystemSnapshot, pool: Pool
 	if (pool.escalationNonDecisionState !== 0) return false
 	const universe = snapshot.universes.find(candidate => candidate.id === pool.universeId)
 	if (universe === undefined) return false
-	const forkTime = amount(universe.forkTime)
-	return forkTime === 0n || forkTime > amount(pool.escalationGameEndTime) || pool.escalationHasReachedNonDecision
+	// The chain decides finality on the security pool clock, so a fork before the native deadline can still leave the question final.
+	return amount(universe.forkTime) === 0n || pool.questionOutcome !== BINARY_OUTCOME_NONE || pool.escalationHasReachedNonDecision
 }
 
 export function approvePool(snapshot: EcosystemSnapshot, pool: PoolSnapshot, required: bigint) {

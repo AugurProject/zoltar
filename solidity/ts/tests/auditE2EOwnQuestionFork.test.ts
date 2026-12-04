@@ -3,7 +3,7 @@ import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import { statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_QuestionForker_QuestionForker as forkerArtifact } from '../types/contractArtifact'
 import { writeContractAndWait } from '../testSupport/simulator/utils/clients'
 import { DAY } from '../testSupport/simulator/utils/constants'
-import { BRANCH_GAS, createE2E, INVALID, median, NO, NONE, OUTCOMES, YES } from './auditE2EHarness'
+import { BRANCH_GAS, createE2E, INVALID, median, NO, OUTCOMES, YES } from './auditE2EHarness'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 
 type Variant = 'own-fork' | 'third-party-fork-in-non-decision' | 'third-party-fork-while-contested'
@@ -136,25 +136,19 @@ describe('auditE2E: fork on the escalated question conserves reporter REP and se
 		let claimedTotal = 0n
 		const table: Record<string, unknown>[] = []
 		for (const { outcome, child, pool, game } of children) {
-			const resumedAt = await e2e.activationTime(child)
+			// Activation counts as the branch's first second of security pool time, so the game resumes one second before it.
+			const resumedAt = (await e2e.activationTime(child)) - 1n
 			const g = e2e.game(game)
 			expect(await owner.readContract({ ...g, functionName: 'fixedQuestionOutcome' })).toBe(BigInt(outcome))
 			expect(await owner.readContract({ ...g, functionName: 'winnerHaircutPaidByFork' })).toBe(variant === 'own-fork')
 			expect(await owner.readContract({ ...g, functionName: 'forkResumedAt' })).toBe(resumedAt)
-			expect(await owner.readContract({ ...g, functionName: 'getEscalationGameEndDate' })).toBe(resumedAt + 3n * DAY)
+			// The fork decided this question in the child, so it has no response period: it is final from activation.
+			expect(await owner.readContract({ ...g, functionName: 'getEscalationGameEndDate' })).toBe(resumedAt)
 			expect(await owner.readContract({ ...g, functionName: 'getOutcomeBalancesAttoRep' })).toEqual(balances)
 			expect(await e2e.gameBalance(game)).toBe(liveBefore - haircut)
 			// New reports are impossible in a child whose outcome the fork fixed.
 			await expect(r2.simulateContract({ abi: poolArtifact.abi, address: pool, functionName: 'depositWalletRepToEscalationGame', args: [outcome, N / 10n] })).rejects.toThrow()
 			const leaves = parentLeaves[outcome] ?? []
-			const firstLeaf = leaves[0]
-			// The response period runs for three days from the fixed anchor: nothing is claimable at its last second.
-			if ((await base.mockWindow.getTime()) < resumedAt + 3n * DAY) {
-				await base.mockWindow.setTime(resumedAt + 3n * DAY)
-				expect(await owner.readContract({ ...g, functionName: 'getFinalQuestionResolution' })).toBe(NONE)
-				if (firstLeaf !== undefined) await expect(e2e.simulateInheritedClaim(owner, pool, outcome, leaves, firstLeaf)).rejects.toThrow('Question not final')
-				await base.mockWindow.setTime(resumedAt + 3n * DAY + 1n)
-			}
 			expect(await owner.readContract({ ...g, functionName: 'getFinalQuestionResolution' })).toBe(BigInt(outcome))
 			// Losers cannot claim in this child.
 			for (const losing of OUTCOMES) {
