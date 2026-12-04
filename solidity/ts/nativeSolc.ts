@@ -28,7 +28,7 @@ const runCommand: RunCommand = (binaryPath, args, input) => {
 	return { error: result.error, status: result.status, stderr: result.stderr, stdout: result.stdout }
 }
 
-/** `0.8.35+commit.47b9dedd.Emscripten.clang` and `0.8.35+commit.47b9dedd.Linux.g++` share `0.8.35+commit.47b9dedd`. */
+/** `0.8.39+commit.ce47f2c8.Emscripten.clang` and `0.8.39+commit.ce47f2c8.Linux.g++` share `0.8.39+commit.ce47f2c8`. */
 function solcRelease(version: string) {
 	const match = /^(\d+\.\d+\.\d+\+commit\.[0-9a-f]+)/.exec(version)
 	if (match?.[1] === undefined) throw new Error(`Unrecognized solc version ${version}`)

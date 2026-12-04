@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 library CheckedCast {
 	function toUint48(uint256 value) internal pure returns (uint48) {

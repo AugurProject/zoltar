@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 import { ZoltarQuestionData } from '../../ZoltarQuestionData.sol';
 import { ISecurityPoolNative } from '../interfaces/ISecurityPoolNative.sol';
 import { IQuestionLedger, ISecurityPoolFactory, SystemState } from '../interfaces/IQuestionLedger.sol';

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { ERC20 } from '../ERC20.sol';
 import { AuthorizationSignatures } from '../vendor/authorization/AuthorizationSignatures.sol';

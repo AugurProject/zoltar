@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 /// @notice Native question callbacks into the canonical security pool's central settlement custody.
 /// @dev Every mutating callback authenticates msg.sender as a registered native question pool.
