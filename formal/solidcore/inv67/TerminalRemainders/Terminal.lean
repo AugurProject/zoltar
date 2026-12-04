@@ -12,22 +12,6 @@ def outsideUnits (b : Book) := b.weight - claims b.questions
 
 private theorem scale_pos : 0 < scale := by decide
 
-private theorem bounded_claims (b : Book) (wf : b.WellFormed) : claims b.questions ≤ b.weight := by
-  apply Nat.le_trans _ wf.2.2.1
-  suffices h : ∀ qs : List Question, (∀ q ∈ qs, q.WellFormed) → claims qs ≤ units qs from h _ wf.2.1
-  intro qs
-  induction qs with
-  | nil => simp [claims,units]
-  | cons q qs ih =>
-    intro h
-    exact Nat.add_le_add (floor_le _ _ _ (h q (by simp)).1) (ih (fun x hx => h _ (by simp [hx])))
-
-private theorem ordinary_quote (s : State) (wf : s.WellFormed) : s.quote = s.active.aggregateQuote := by
-  have zero := List.map_congr_left (l := s.frozen) (g := fun _ => 0)
-    (f := fun entry => Maturity.frozenQuote entry.2 entry.1.units entry.1.claim)
-    (fun entry he => by simp [Question.claim,wf.2.1 entry he,Maturity.frozenQuote])
-  simp [State.quote,zero,List.map_const']
-
 private theorem sum_floors (b : Book) (qs : List Question)
     (part : ∀ q ∈ qs, q.claim < b.weight) :
     (qs.map fun q => (b.account q).quote).sum*(scale*b.weight) + residues b qs =
@@ -63,7 +47,7 @@ theorem book_unquoted_cash (b : Book) (wf : b.WellFormed)
     (b.cash - b.aggregateQuote)*(scale*b.weight) =
       b.carry*b.weight + outsideUnits b*b.net + residues b b.questions := by
   have net : b.net+b.carry = b.cash*scale := Nat.sub_add_cancel wf.2.2.2.2.1
-  have weight := Nat.sub_add_cancel (bounded_claims b wf)
+  have weight := Nat.sub_add_cancel (b.claims_le_weight wf)
   have joined := congrArg (· * b.net) weight
   change (outsideUnits b + claims b.questions)*b.net = b.weight*b.net at joined
   rw [Nat.add_mul,Nat.mul_comm b.weight b.net] at joined
@@ -79,7 +63,7 @@ theorem unquoted_cash (s : State) (wf : s.WellFormed)
     (part : ∀ q ∈ s.active.questions, q.claim < s.active.weight) :
     (s.active.cash - s.quote)*(scale*s.active.weight) =
       s.active.carry*s.active.weight + outsideUnits s.active*s.active.net + residues s.active s.active.questions := by
-  rw [ordinary_quote _ wf]
+  rw [State.quote_eq_active _ wf]
   exact book_unquoted_cash _ wf.1 part
 
 private theorem combine (C E carryO netO c e carry gap spent deposited R D L W S outside residue : Nat)
@@ -116,7 +100,7 @@ theorem actual_book_balance (h : History o d p r z releases dust paidCarry) (b :
   let view : State := ⟨b,[]⟩
   have valid : view.WellFormed := by
     simpa [view,Reservation.State.WellFormed] using And.intro wf wf.1
-  have aligned := ordinary_quote view valid
+  have aligned := State.quote_eq_active view valid
   have cap := raw_backing view valid
   rw [aligned] at cap
   exact combine _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ raw' backed flow (book_unquoted_cash b wf part)
@@ -143,7 +127,7 @@ theorem terminal_balance (h : History o d p r z releases dust paidCarry)
       outsideUnits z.active*z.active.net + residues z.active z.active.questions) =
     d*(scale*z.active.weight) + (o.active.net+paidCarry)*z.active.weight := by
   have wf := h.accounting.2.1
-  rw [ordinary_quote _ wf]
+  rw [State.quote_eq_active _ wf]
   exact actual_book_balance h _ wf.1 rfl rfl part
 
 theorem partial_iff (h : History o d p r z releases dust paidCarry) (positive : 0 < z.active.weight)
@@ -152,7 +136,7 @@ theorem partial_iff (h : History o d p r z releases dust paidCarry) (positive : 
       (o.active.net+paidCarry)*z.active.weight ≤ (releases+dust)*z.active.weight +
         outsideUnits z.active*z.active.net + residues z.active z.active.questions := by
   have wf := h.accounting.2.1
-  rw [ordinary_quote _ wf]
+  rw [State.quote_eq_active _ wf]
   exact actual_book_iff h _ wf.1 rfl rfl positive part
 
 theorem run_partial_iff (run : Reservation.Run o d p r z) (positive : 0 < z.active.weight)

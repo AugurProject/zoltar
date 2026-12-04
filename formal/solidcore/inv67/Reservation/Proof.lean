@@ -94,14 +94,6 @@ private theorem surviving_value_bound (x n w v m r : Nat)
   exact Nat.le_trans (Nat.div_le_div_right numerator)
     (by rw [Nat.add_mul_div_right _ _ hv]; omega)
 
-private theorem claims_le_units (qs : List Question)
-    (valid : ∀ q ∈ qs, q.WellFormed) : claims qs ≤ units qs := by
-  induction qs with
-  | nil => decide
-  | cons q qs ih =>
-    exact Nat.add_le_add (floor_le _ _ _ (valid q (by simp)).1)
-      (ih (fun x hx => valid x (by simp [hx])))
-
 theorem reserve_bound (s : State) (left right : List Question) (q : Question)
     (view : Maturity.State) (t : Maturity.Clock)
     (selected : s.active.questions = left ++ q :: right)
@@ -234,6 +226,9 @@ private theorem frozen_quote_zero (entries : List (Question × Nat))
     simp only [List.map_cons, List.sum_cons, tail, Nat.add_zero]
     simp [Question.claim, Maturity.frozenQuote, head]
 
+theorem State.quote_eq_active (s : State) (valid : s.WellFormed) : s.quote = s.active.aggregateQuote := by
+  simp only [State.quote, frozen_quote_zero _ valid.2.1, Nat.add_zero]
+
 theorem finite_redemption_bound {a z : State} {d p r : Nat} (run : Run a d p r z) :
     p + z.quote ≤ d + (a.active.potential + r) / scale := by
   obtain ⟨valid, total⟩ := run.finite_potential
@@ -241,7 +236,7 @@ theorem finite_redemption_bound {a z : State} {d p r : Nat} (run : Run a d p r z
   have hs : 0 < scale := by decide
   have paid : p + z.quote ≤ (a.active.potential + r + d * scale) / scale := by
     apply (Nat.le_div_iff_mul_le hs).2
-    simp only [State.quote, frozen_quote_zero _ valid.2.1, Nat.add_zero, Nat.add_mul]
+    simp only [z.quote_eq_active valid, Nat.add_mul]
     omega
   rw [Nat.add_mul_div_right _ _ hs, Nat.add_comm _ d] at paid
   exact paid

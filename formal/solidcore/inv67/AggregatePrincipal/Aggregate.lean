@@ -9,16 +9,6 @@ def outside (b : Book) := b.weight - claims b.questions
 def excluded (s : State) := s.active.escrow + Deposits.frozenCash s
 private theorem scale_pos : 0 < scale := by decide
 
-private theorem fits (b : Book) (wf : b.WellFormed) : claims b.questions ≤ b.weight := by
-  apply Nat.le_trans _ wf.2.2.1
-  suffices h : ∀ qs : List Question, (∀ q ∈ qs, q.WellFormed) → claims qs ≤ units qs from h _ wf.2.1
-  intro qs
-  induction qs with
-  | nil => simp [claims,units]
-  | cons q qs ih =>
-    intro h
-    exact Nat.add_le_add (floor_le _ _ _ (h q (by simp)).1) (ih (fun x hx => h _ (by simp [hx])))
-
 private theorem ordinary_stock (step : Portfolio.Step b d p z) : outside b ≤ outside z := by
   have formula (b : Book) (l r : List Question) (q : Question) (a : Account)
       (sel : b.questions = l ++ q :: r) (wf : b.WellFormed)
@@ -453,7 +443,7 @@ private theorem final_live (o z : State) (cuts : List Nat) (live : Live o z cuts
   have book : b.net+b.carry = b.cash*scale := Nat.sub_add_cancel last.1.2.2.2.2.1
   have opening : o.active.cash*scale = o.active.net+o.active.carry :=
     (Nat.sub_add_cancel first.1.2.2.2.2.1).symm
-  have cap := fits b last.1
+  have cap := b.claims_le_weight last.1
   intro criterion
   have numeric : o.active.cash + excluded o ≤ (b.cash-Q) + excluded z := by
     rcases criterion with small | ⟨shared,small⟩

@@ -142,7 +142,8 @@ def afterBurn (a : Account) (shares : Nat) : Nat × Account :=
 private theorem claim_le_question (a : Account) (h : a.WellFormed) :
     a.claim ≤ a.question := floor_le _ _ _ h.1
 
-private theorem mint_claim (a : Account) (deposit : Nat) (h : a.WellFormed) :
+theorem mint_claim (a : Account) (deposit : Nat) (heldCap : a.held ≤ a.supply)
+    (empty : a.supply = 0 → a.question = 0) :
     (afterMint a deposit).claim ≤
       a.claim + (mintQuote deposit a.weight a.net a.question a.supply).2 := by
   let s := (mintQuote deposit a.weight a.net a.question a.supply).1
@@ -152,35 +153,34 @@ private theorem mint_claim (a : Account) (deposit : Nat) (h : a.WellFormed) :
   · obtain ⟨_, price, _, _⟩ :=
       existing_mint deposit a.weight a.net a.question a.supply ht
     change a.question * (a.supply + s) ≤ (a.question + c) * a.supply at price
-    have hh := h.1
     have r := residual a.question a.supply a.held (a.question + c) (a.supply + s)
-      (a.held + s) hh (by omega) ht (by omega) (by omega) price
+      (a.held + s) heldCap (by omega) ht (by omega) (by omega) price
     unfold Account.claim
     omega
-  · exact Nat.le_trans (floor_le _ _ _ (by have := h.1; omega)) (by
-      have hq := h.2.2.1 (show a.supply = 0 by omega)
+  · exact Nat.le_trans (floor_le _ _ _ (by omega)) (by
+      have hq := empty (show a.supply = 0 by omega)
       omega)
 
-private theorem burn_claim (a : Account) (shares : Nat) (h : a.WellFormed)
-    (hs : shares ≤ a.held) :
-    (afterBurn a shares).2.claim + redeemed a.question a.supply shares ≤ a.claim := by
-  let b := redeemed a.question a.supply shares
-  change (a.held - shares) * (a.question - b) / (a.supply - shares) + b ≤ a.claim
-  by_cases ht : shares < a.supply
-  · obtain ⟨cap, price, _, _, _⟩ := partial_redemption a.question a.supply shares ht
-    change b ≤ a.question at cap
-    have r := residual a.question a.supply a.held (a.question - b) (a.supply - shares)
-      (a.held - shares) h.1 (by have := h.1; omega) (by omega) (by omega)
-      (by have := h.1; omega) price
-    unfold Account.claim
+theorem remaining_units (q t h b : Nat) (held : h ≤ t)
+    (empty : t = 0 → q = 0) (burn : b ≤ h) :
+    let u := redeemed q t b
+    u ≤ q ∧ (h - b) * (q - u) / (t - b) + u ≤ h * q / t := by
+  rw [redeemed_eq _ _ _ empty]
+  have cap := floor_le q t b (by omega)
+  refine ⟨cap, ?_⟩
+  by_cases strict : b < t
+  · have price := (partial_redemption q t b strict).2.1
+    rw [redeemed_eq _ _ _ empty] at price
+    have bound := residual q t h (q - b * q / t) (t - b) (h - b)
+      held (by omega) (by omega) (by omega) (by omega) price
     omega
-  · have eq : shares = a.supply := by have := h.1; omega
-    have held : a.held = a.supply := by have := h.1; omega
-    have hb : b = a.question := by simp [b, eq, last_question_burn]
-    rw [eq, Nat.sub_self, Nat.div_zero, Nat.zero_add, hb, Account.claim, held]
-    by_cases zero : a.supply = 0
-    · simp [zero, h.2.2.1 zero]
-    · simp [Nat.mul_comm a.supply, Nat.mul_div_cancel _ (Nat.pos_of_ne_zero zero)]
+  · have eq : h = t ∧ b = t := by omega
+    simp [eq.1, eq.2]
+
+theorem burn_claim (a : Account) (shares : Nat) (heldCap : a.held ≤ a.supply)
+    (hs : shares ≤ a.held) (empty : a.supply = 0 → a.question = 0) :
+    (afterBurn a shares).2.claim + redeemed a.question a.supply shares ≤ a.claim :=
+  (remaining_units _ _ _ _ heldCap empty hs).2
 
 private theorem book_mint_price (n w c : Nat) (hw : 0 < w) :
     n * (w + c) ≤ (n + ceilDiv (c * n) w) * w := by
@@ -208,7 +208,7 @@ private theorem mint_preserves (count : Bool) (a : Account) (deposit : Nat)
   let c := (mintQuote deposit a.weight a.net a.question a.supply).2
   let d := mintDust deposit a.weight a.net c
   let m := afterMint a deposit
-  have ca := mint_claim a deposit h
+  have ca := mint_claim a deposit h.1 h.2.2.1
   change m.claim ≤ a.claim + c at ca
   have xa : a.claim ≤ a.weight := Nat.le_trans (claim_le_question a h) h.2.1
   have xm : m.claim ≤ m.weight := by
@@ -258,7 +258,7 @@ private theorem burn_preserves (count : Bool) (a : Account) (shares : Nat)
   let b := redeemed a.question a.supply shares
   let v := scaledValue b a.net a.weight
   let f := afterBurn a shares
-  have cb := burn_claim a shares h hs
+  have cb := burn_claim a shares h.1 hs h.2.2.1
   change f.2.claim + b ≤ a.claim at cb
   have xa : a.claim ≤ a.weight := Nat.le_trans (claim_le_question a h) h.2.1
   by_cases last : b = a.weight
@@ -387,7 +387,7 @@ private theorem Step.bound {a z : Account} {d p : Nat} (step : Step a d p z)
     · right
       by_cases hw : 0 < a.weight
       · have lt := shared_claim a valid (shared rfl) hw
-        have hb := burn_claim a shares valid owned
+        have hb := burn_claim a shares valid.1 owned valid.2.2.1
         omega
       · have cash := valid.2.2.2.2.2 (by omega)
         have carry := valid.2.2.2.2.1
@@ -499,7 +499,7 @@ theorem Step.keeps_funded {a z : Account} {d p num den : Nat}
   | redeem shares _ owned valid =>
     let b := redeemed a.question a.supply shares
     let f := (afterBurn a shares).2
-    have bc := burn_claim a shares valid owned
+    have bc := burn_claim a shares valid.1 owned valid.2.2.1
     have cap := Nat.le_trans (claim_le_question a valid) valid.2.1
     by_cases last : b = a.weight
     · change (a.weight - b) * num ≤ f.net * den

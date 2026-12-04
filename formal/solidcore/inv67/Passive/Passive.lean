@@ -3,19 +3,6 @@ import PooledQuote.Correspondence
 namespace Inv67.Passive
 open Inv66 Inv07.Current Portfolio
 
-private theorem claims_le (qs : List Question) (wf : ∀ q ∈ qs, q.WellFormed) : claims qs ≤ units qs := by
-  induction qs with
-  | nil => exact Nat.le_refl _
-  | cons q qs ih =>
-    exact Nat.add_le_add (floor_le _ _ _ (wf q (by simp)).1) (ih (fun r hr => wf _ (by simp [hr])))
-
-private theorem claims_zero (qs : List Question) (empty : ∀ q ∈ qs, q.held = 0) : claims qs = 0 := by
-  induction qs with
-  | nil => rfl
-  | cons q qs ih =>
-    change q.held * q.units / q.supply + claims qs = 0
-    simp [empty q (by simp), ih (fun r hr => empty _ (by simp [hr]))]
-
 private theorem scale_pos : 0 < scale := by decide
 
 /-- The pro-rata floor using gross cash is covered by the actor's scaled
@@ -23,7 +10,7 @@ private theorem scale_pos : 0 < scale := by decide
 theorem gross_claim (b : Book) (valid : b.WellFormed) :
     claims b.questions * b.cash / b.weight ≤ b.openingAllowance := by
   let c := claims b.questions
-  have fit : c ≤ b.weight := Nat.le_trans (claims_le _ valid.2.1) valid.2.2.1
+  have fit : c ≤ b.weight := b.claims_le_weight valid
   by_cases zero : b.weight = 0
   · simp [zero]
   have hw := Nat.pos_of_ne_zero zero
@@ -246,7 +233,7 @@ theorem full_moves {b : Book} {c : PooledRun.Checkpoint} {rs qs : List Question}
     simpa [units, List.sum_append_nat] using (sel.partition.map Question.units).sum_nat
   have cap := valid.2.2.1
   have u := sel.weight
-  have actor := claims_le qs (fun q hq => valid.2.1 q
+  have actor := claims_le_units qs (fun q hq => valid.2.1 q
     (sel.partition.mem_iff.mpr (List.mem_append_right _ hq)))
   omega
 
@@ -326,12 +313,12 @@ theorem deposits_only (h : History opening d p z)
     p + PooledQuote.observedSum z cash ≤ d := by
   have initial := h.initial
   have active : opening.active.openingAllowance = 0 := by
-    simp only [Book.openingAllowance, Book.potential, Book.value, claims_zero _ empty, Nat.zero_mul,
+    simp only [Book.openingAllowance, Book.potential, Book.value, claims_eq_zero _ empty, Nat.zero_mul,
       Nat.zero_div, Nat.zero_add, Nat.div_eq_of_lt initial.1.2.2.2.1]
   have pools : (opening.tranches.map fun t => t.pool.budget) = opening.tranches.map (fun _ => 0) := by
     apply List.map_congr_left
     intro t ht
-    rw [(PooledFrozen.budget_source _ (initial.2 t ht)).1, claims_zero _ (frozen t ht), Nat.zero_mul, Nat.zero_div]
+    rw [(PooledFrozen.budget_source _ (initial.2 t ht)).1, claims_eq_zero _ (frozen t ht), Nat.zero_mul, Nat.zero_div]
   obtain ⟨run, bound⟩ := h.accounted
   have zero : budget opening = 0 := by simp [budget, active, pools, List.map_const']
   have endpoint := observed_budget e run.accounting.1 reads

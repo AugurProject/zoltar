@@ -9,7 +9,7 @@ open Inv07.Current
 
 private theorem scale_pos : 0 < scale := by decide
 
-private theorem frozen_floor (cash units burned : Nat) (fits : burned ≤ units) :
+theorem frozen_floor (cash units burned : Nat) (fits : burned ≤ units) :
     frozenQuote cash units burned = burned * cash / units := by
   by_cases zero : burned = 0
   · simp [frozenQuote, zero]
@@ -19,6 +19,11 @@ private theorem frozen_floor (cash units burned : Nat) (fits : burned ≤ units)
       Nat.mul_div_cancel _ positive]
   · rw [frozenQuote, if_neg zero, if_neg full, scaled_eq, Nat.div_div_eq_div_mul,
       ← Nat.mul_assoc, Nat.mul_div_mul_right _ _ scale_pos]
+
+theorem frozen_quote_le (cash units claim : Nat) (fits : claim ≤ units) :
+    frozenQuote cash units claim ≤ cash := by
+  rw [frozen_floor _ _ _ fits]
+  exact floor_le _ _ _ fits
 
 theorem withdraw_source (cash units burned : Nat) (fits : burned ≤ units) :
     withdraw ⟨cash, units⟩ burned =
@@ -37,22 +42,6 @@ theorem quote_source (s : State) (cash : Nat) (frozen : s.frozenCash = some cash
   rw [redeemed_eq _ _ _ wf.2.1, withdraw_source _ _ _ (floor_le _ _ _ wf.1)]
   simp [State.quote, checkpoint, advance, frozen, Account.claim]
 
-private theorem remaining_units (q t h b : Nat) (held : h ≤ t)
-    (empty : t = 0 → q = 0) (burn : b ≤ h) :
-    let u := redeemed q t b
-    u ≤ q ∧ (h - b) * (q - u) / (t - b) + u ≤ h * q / t := by
-  rw [redeemed_eq _ _ _ empty]
-  have cap := floor_le q t b (by omega)
-  refine ⟨cap, ?_⟩
-  by_cases strict : b < t
-  · have price := (partial_redemption q t b strict).2.1
-    rw [redeemed_eq _ _ _ empty] at price
-    have bound := residual q t h (q - b * q / t) (t - b) (h - b)
-      held (by omega) (by omega) (by omega) (by omega) price
-    omega
-  · have eq : h = t ∧ b = t := by omega
-    simp [eq.1, eq.2]
-
 theorem burn_source (s : State) (cash shares : Nat) (frozen : s.frozenCash = some cash)
     (wf : s.WellFormed) (available : shares ≤ s.account.held) :
     let a := s.account
@@ -65,7 +54,7 @@ theorem burn_source (s : State) (cash shares : Nat) (frozen : s.frozenCash = som
   have cap := (remaining_units _ _ _ _ wf.1 wf.2.1 available).1
   simp [withdraw_source _ _ _ cap, burn, frozen]
 
-private theorem cash_bound (c q x u y : Nat) (claim : x ≤ q) (units : y + u ≤ x) :
+theorem cash_bound (c q x u y : Nat) (claim : x ≤ q) (units : y + u ≤ x) :
     frozenQuote c q u + frozenQuote (c - frozenQuote c q u) (q - u) y ≤
       frozenQuote c q x := by
   have fits : u ≤ q := by omega

@@ -113,12 +113,6 @@ private theorem reserve_fields (b : Book) (u : Nat) (qs rs : List Question)
   · rw [← scaled_eq]; rfl
   · rw [← scaled_eq]; rfl
 
-private theorem claims_fit (qs : List Question) (wf : ∀ q ∈ qs, q.WellFormed) : claims qs ≤ units qs := by
-  induction qs with
-  | nil => exact Nat.le_refl _
-  | cons q qs ih =>
-    exact Nat.add_le_add (floor_le _ _ _ (wf q (by simp)).1) (ih (fun r hr => wf _ (by simp [hr])))
-
 /-- Exact scaled balance on every funded proper prefix, including positive
     surviving holdings, nonzero opening cash, and arbitrary other holders. -/
 theorem partial_reserve (b : Book) (c : PooledRun.Checkpoint) (qs rs : List Question)
@@ -132,7 +126,7 @@ theorem partial_reserve (b : Book) (c : PooledRun.Checkpoint) (qs rs : List Ques
     simpa [claims, List.sum_append_nat] using (sel.partition.map Question.claim).sum_nat
   have unitsSum : units b.questions = units rs + units qs := by
     simpa [units, List.sum_append_nat] using (sel.partition.map Question.units).sum_nat
-  have cap := claims_fit qs (fun q h => wf.2.1 q (sel.partition.mem_iff.mpr (List.mem_append_right _ h)))
+  have cap := claims_le_units qs (fun q h => wf.2.1 q (sel.partition.mem_iff.mpr (List.mem_append_right _ h)))
   have cap' : claims qs ≤ b.weight - c.reservedUnits := by
     have := wf.2.2.1
     rw [sel.weight]
@@ -314,13 +308,6 @@ theorem observed_upper (h : History o d p z up down) (e : PooledQuote.Endpoint z
   rw [Nat.add_mul]
   omega
 
-private theorem empty_claims (qs : List Question) (empty : ∀ q ∈ qs, q.held = 0) : claims qs = 0 := by
-  induction qs with
-  | nil => rfl
-  | cons q qs ih =>
-    change q.held*q.units/q.supply + claims qs = 0
-    simp [empty q (by simp), ih (fun r hr => empty r (by simp [hr]))]
-
 theorem opening_scaled (o : PooledRun.State) (wf : o.Valid)
     (active : ∀ q ∈ o.active.questions, q.held = 0)
     (frozen : ∀ t ∈ o.tranches, ∀ q ∈ t.pool.questions, q.held = 0) :
@@ -328,8 +315,8 @@ theorem opening_scaled (o : PooledRun.State) (wf : o.Valid)
   have pools : o.tranches.map (fun t => t.pool.budget) = o.tranches.map (fun _ => 0) := by
     apply List.map_congr_left
     intro t ht
-    rw [(PooledFrozen.budget_source _ (wf.2 t ht)).1, empty_claims _ (frozen t ht), Nat.zero_mul, Nat.zero_div]
-  simp [scaled, Book.potential, Book.value, empty_claims _ active, pools, List.map_const']
+    rw [(PooledFrozen.budget_source _ (wf.2 t ht)).1, claims_eq_zero _ (frozen t ht), Nat.zero_mul, Nat.zero_div]
+  simp [scaled, Book.potential, Book.value, claims_eq_zero _ active, pools, List.map_const']
 
 /-- Each new tranche costs at most one raw unit of cumulative rounding.
     A frozen burn replaces its tranche in place. -/

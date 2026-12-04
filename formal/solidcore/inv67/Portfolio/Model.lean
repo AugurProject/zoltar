@@ -37,6 +37,24 @@ def Book.WellFormed (b : Book) : Prop :=
   (b.weight = 0 → b.cash = 0) ∧
   0 < b.targetDen ∧ b.weight * b.targetNum ≤ b.net * b.targetDen
 
+theorem claims_le_units (qs : List Question) (valid : ∀ q ∈ qs, q.WellFormed) :
+    claims qs ≤ units qs := by
+  induction qs with
+  | nil => decide
+  | cons q qs ih =>
+    exact Nat.add_le_add (floor_le _ _ _ (valid q (by simp)).1)
+      (ih (fun r hr => valid r (by simp [hr])))
+
+theorem Book.claims_le_weight (b : Book) (valid : b.WellFormed) : claims b.questions ≤ b.weight :=
+  Nat.le_trans (claims_le_units _ valid.2.1) valid.2.2.1
+
+theorem claims_eq_zero (qs : List Question) (empty : ∀ q ∈ qs, q.held = 0) : claims qs = 0 := by
+  induction qs with
+  | nil => rfl
+  | cons q qs ih =>
+    change q.held * q.units / q.supply + claims qs = 0
+    simp [empty q (by simp), ih (fun r hr => empty r (by simp [hr]))]
+
 -- List position selects one distinct question ID. Unlisted units have no
 -- actor holdings and are untouched by every step.
 def Book.account (b : Book) (q : Question) : Account :=

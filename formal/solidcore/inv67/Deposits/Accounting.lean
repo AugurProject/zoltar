@@ -111,39 +111,14 @@ theorem run_cash (run : Reservation.Run a d p r z) :
     obtain ⟨cash, excluded⟩ := step_cash step
     exact ⟨by omega, Nat.le_trans ih.2 excluded⟩
 
-private theorem quote_eq_active (valid : State.WellFormed s) :
-    s.quote = s.active.aggregateQuote := by
-  have zero : ∀ entries : List (Question × Nat),
-      (∀ entry ∈ entries, entry.1.held = 0) →
-      (entries.map fun (q, cash) => Maturity.frozenQuote cash q.units q.claim).sum = 0 := by
-    intro entries
-    induction entries with
-    | nil => simp
-    | cons entry rest ih =>
-      intro empty
-      obtain ⟨q, cash⟩ := entry
-      have head := empty (q, cash) (by simp)
-      simp only [List.map_cons, List.sum_cons, ih (fun x hx => empty x (by simp [hx])), Nat.add_zero]
-      simp [Question.claim, Maturity.frozenQuote, show q.held = 0 from head]
-  simp only [State.quote, zero _ valid.2.1, Nat.add_zero]
-
 private theorem quote_le_cash (valid : State.WellFormed s) : s.quote ≤ s.active.cash := by
-  have claimCap : claims s.active.questions ≤ s.active.weight := by
-    have listCap : ∀ qs : List Question, (∀ q ∈ qs, q.WellFormed) → claims qs ≤ units qs := by
-      intro qs
-      induction qs with
-      | nil => simp [claims, units]
-      | cons q qs ih =>
-        intro h
-        exact Nat.add_le_add (floor_le _ _ _ (h q (by simp)).1)
-          (ih (fun x hx => h x (by simp [hx])))
-    exact Nat.le_trans (listCap _ valid.1.2.1) valid.1.2.2.1
+  have claimCap := s.active.claims_le_weight valid.1
   have valueCap : s.active.value ≤ s.active.net := floor_le _ _ _ claimCap
   have backed := valid.1.2.2.2.2.1
   have quoteBound := aggregate_quote_bound s.active valid.1
   simp only [Book.net, netCash] at valueCap
   simp only [Book.potential] at quoteBound
-  rw [quote_eq_active valid]
+  rw [State.quote_eq_active _ valid]
   exact Nat.le_of_mul_le_mul_right (by omega) (show 0 < scale by decide)
 
 -- Escrow and frozen cash are counted on both sides of the balance.
@@ -256,7 +231,7 @@ theorem Ledger.deposits_of_rounding_budget (ledger : Ledger a d p r saved spent 
     p + z.quote ≤ d := by
   have valid := ledger.accounting.1
   have active := aggregate_quote_bound z.active valid.1
-  rw [← quote_eq_active valid] at active
+  rw [← State.quote_eq_active _ valid] at active
   have quote := (Nat.le_div_iff_mul_le (show 0 < scale by decide)).2 active
   have total := (ledger.potential_budget_iff empty).2 budget
   omega

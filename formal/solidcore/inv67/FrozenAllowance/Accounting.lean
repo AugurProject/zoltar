@@ -23,16 +23,7 @@ theorem Tranche.quote_add_unquoted (t : Combined.Tranche) (valid : t.Valid) :
     t.snapshot.account.held wf.1
   rw [Frozen.quote_source _ _ valid.1 valid.2,
     redeemed_eq _ _ _ wf.2.1, Frozen.withdraw_source _ _ _ cap]
-  let claim := t.snapshot.account.claim
-  change Maturity.frozenQuote t.cash t.snapshot.account.question claim ≤ t.cash
-  by_cases zero : claim = 0
-  · simp [Maturity.frozenQuote, zero]
-  by_cases full : claim = t.snapshot.account.question
-  · simp only [Maturity.frozenQuote, if_neg zero, if_pos full, Nat.le_refl]
-  have scaled := floor_le (t.cash * scale) t.snapshot.account.question claim cap
-  simpa [Maturity.frozenQuote, zero, full, scaled_eq,
-    Nat.mul_div_cancel _ (show 0 < scale by decide)] using
-      (Nat.div_le_div_right (c := scale) scaled)
+  exact Frozen.frozen_quote_le _ _ _ cap
 
 theorem Tranche.unquoted_le_after_burn (t : Combined.Tranche) (valid : t.Valid)
     (shares : Nat) (owned : shares ≤ t.snapshot.account.held) :

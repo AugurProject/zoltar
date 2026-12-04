@@ -11,43 +11,6 @@ def Allocated (k : Nat → Nat) (b : Book) : Prop :=
   ∀ q ∈ b.questions, k q.id = 0 ∨
     0 < b.weight ∧ k q.id * scale * b.weight ≤ passive q * b.net
 
-private theorem mint_claim (a : Account) (deposit : Nat)
-    (h : a.held ≤ a.supply) (empty : a.supply = 0 → a.question = 0) :
-    (afterMint a deposit).claim ≤
-      a.claim + (mintQuote deposit a.weight a.net a.question a.supply).2 := by
-  let s := (mintQuote deposit a.weight a.net a.question a.supply).1
-  let c := (mintQuote deposit a.weight a.net a.question a.supply).2
-  change (a.held + s) * (a.question + c) / (a.supply + s) ≤ a.claim + c
-  by_cases ht : 0 < a.supply
-  · have price := (existing_mint deposit a.weight a.net a.question a.supply ht).2.1
-    change a.question * (a.supply + s) ≤ (a.question + c) * a.supply at price
-    have bound := residual a.question a.supply a.held (a.question + c) (a.supply + s)
-      (a.held + s) h (by omega) ht (by omega) (by omega) price
-    unfold Account.claim
-    omega
-  · have zero := empty (by omega)
-    rw [zero, Nat.zero_add]
-    exact Nat.le_trans (floor_le _ _ _ (by omega)) (Nat.le_add_left _ _)
-
-private theorem burn_claim (a : Account) (shares : Nat)
-    (h : a.held ≤ a.supply) (owned : shares ≤ a.held) (positive : 0 < shares) :
-    (afterBurn a shares).2.claim + redeemed a.question a.supply shares ≤ a.claim := by
-  let burned := redeemed a.question a.supply shares
-  change (a.held - shares) * (a.question - burned) / (a.supply - shares) + burned ≤ a.claim
-  by_cases isPartial : shares < a.supply
-  · obtain ⟨cap, price, _⟩ := partial_redemption a.question a.supply shares isPartial
-    change burned ≤ a.question at cap
-    have bound := residual a.question a.supply a.held (a.question - burned) (a.supply - shares)
-      (a.held - shares) h (by omega) (by omega) (by omega) (by omega) price
-    unfold Account.claim
-    omega
-  · have eq : shares = a.supply := by omega
-    have held : a.held = a.supply := by omega
-    by_cases zero : a.supply = 0
-    · omega
-    · simp [eq, held, burned, Account.claim, last_question_burn,
-        Nat.mul_comm a.supply, Nat.mul_div_cancel _ (Nat.pos_of_ne_zero zero)]
-
 theorem mint_passive (a : Account) (d : Nat) (wf : a.held ≤ a.supply)
     (empty : a.supply = 0 → a.question = 0) :
     a.question - a.claim ≤ (afterMint a d).question - (afterMint a d).claim := by
@@ -57,7 +20,7 @@ theorem mint_passive (a : Account) (d : Nat) (wf : a.held ≤ a.supply)
 
 theorem burn_passive (a : Account) (s : Nat) (wf : a.held ≤ a.supply) (owned : s ≤ a.held)
     (pos : 0 < s) : a.question - a.claim ≤ (afterBurn a s).2.question - (afterBurn a s).2.claim := by
-  have bound := burn_claim a s wf owned pos
+  have bound := burn_claim a s wf owned (by omega)
   change _ ≤ (a.question - redeemed a.question a.supply s) - _
   omega
 

@@ -49,25 +49,7 @@ theorem burn_source (p : Pool) (left : List Question) (q : Question) (right : Li
 
 private theorem raw_floor (f : FrozenBook) (x : Nat) (fits : x ≤ f.units) :
     (withdraw f x).1 = x * f.cash / f.units := by
-  by_cases zero : x = 0
-  · simp [zero, withdraw]
-  have hu : 0 < f.units := by omega
-  by_cases full : x = f.units
-  · rw [full, frozen_last f hu, Nat.mul_comm, Nat.mul_div_cancel _ hu]
-  · have hs : 0 < scale := by decide
-    have payout := (frozen_partial f x (by omega)).1
-    change (withdraw f x).1 = _ at payout
-    rw [payout]
-    simp only [FrozenBook.net, netCash, Nat.sub_zero]
-    rw [← Nat.mul_assoc, Nat.mul_div_mul_right _ _ hs]
-
-private theorem claims_le_units (qs : List Question) (valid : ∀ q ∈ qs, q.WellFormed) :
-    claims qs ≤ units qs := by
-  induction qs with
-  | nil => decide
-  | cons q qs ih =>
-    exact Nat.add_le_add (floor_le _ _ _ (valid q (by simp)).1)
-      (ih (fun r hr => valid r (by simp [hr])))
+  rw [Frozen.withdraw_source _ _ _ fits, Frozen.frozen_floor _ _ _ fits]
 
 theorem budget_source (p : Pool) (valid : p.WellFormed) :
     p.budget = claims p.questions * p.tranche.cash / p.tranche.units ∧
@@ -103,67 +85,29 @@ private theorem question_burn (q : Question) (shares : Nat) (valid : q.WellForme
     u ≤ q.units ∧ next.WellFormed ∧ next.claim + u ≤ q.claim := by
   obtain ⟨held, empty⟩ := valid
   let u := redeemed q.units q.supply shares
-  let next := afterShares q shares
-  have cap : u ≤ q.units := by
-    rw [show u = _ from redeemed_eq _ _ _ empty]
-    exact floor_le _ _ _ (by omega)
-  refine ⟨cap, ⟨by change q.held - shares ≤ q.supply - shares; omega, ?_⟩, ?_⟩
-  · change q.supply - shares = 0 → q.units - u = 0
-    intro exhausted
-    have full : shares = q.supply := by omega
-    simp [u, full, last_question_burn]
-  · change next.claim + u ≤ q.claim
-    by_cases partialBurn : shares < q.supply
-    · have price := (partial_redemption q.units q.supply shares partialBurn).2.1
-      have bound := residual q.units q.supply q.held next.units next.supply next.held
-        held (by change q.held - shares ≤ q.supply - shares; omega)
-        (by omega) (by change 0 < q.supply - shares; omega)
-        (by change q.supply - q.held ≤ q.supply - shares - (q.held - shares); omega) price
-      change next.claim + q.units ≤ q.claim + (q.units - u) at bound
-      omega
-    · have full : shares = q.supply := by omega
-      have owns : q.held = q.supply := by omega
-      have claim : q.claim = q.units := by
-        rw [Question.claim, ← redeemed_eq _ _ _ empty, owns, last_question_burn]
-      rw [claim]
-      simp [next, afterShares, full, u, last_question_burn, Question.claim, owns]
+  obtain ⟨cap, bound⟩ := remaining_units q.units q.supply q.held shares held empty owned
+  refine ⟨cap, ⟨by change q.held - shares ≤ q.supply - shares; omega, ?_⟩, bound⟩
+  change q.supply - shares = 0 → q.units - u = 0
+  intro exhausted
+  have full : shares = q.supply := by omega
+  simp [u, full, last_question_burn]
 
 private theorem tranche_burn (f : FrozenBook) (u x y : Nat)
     (cap : x ≤ f.units) (actor : y + u ≤ x) (empty : f.units = 0 → f.cash = 0) :
     let (paid, next) := withdraw f u
     (next.units = 0 → next.cash = 0) ∧
       paid + (withdraw next y).1 ≤ (withdraw f x).1 := by
-  by_cases zero : u = 0
-  · rw [zero, frozen_zero]
-    refine ⟨empty, ?_⟩
-    rw [Nat.zero_add, raw_floor _ _ (by omega), raw_floor _ _ cap]
-    exact Nat.div_le_div_right (Nat.mul_le_mul_right _ (by omega))
-  by_cases full : u = f.units
-  · have positive : 0 < f.units := by omega
-    have owns : x = f.units := by omega
-    have exhausted : y = 0 := by omega
-    simp [full, owns, exhausted, frozen_last f positive, frozen_zero]
-  · have strict : u < f.units := by omega
-    obtain ⟨_, cash, remaining, backing, _⟩ := frozen_partial f u strict
-    let r := withdraw f u
-    change r.2.cash = f.cash - r.1 at cash
-    change r.2.units = f.units - u at remaining
-    change f.net * (f.units - u) ≤ r.2.net * f.units at backing
-    have hs : 0 < scale := by decide
-    have price : f.cash * r.2.units ≤ r.2.cash * f.units := by
-      apply Nat.le_of_mul_le_mul_right (c := scale) _ hs
-      simpa only [remaining, FrozenBook.net, netCash, Nat.sub_zero, mulRotate _ scale _]
-        using backing
-    have localCap : y ≤ r.2.units := by omega
-    have bound := residual f.cash f.units x r.2.cash r.2.units y cap localCap
-      (by omega) (by omega) (by omega) price
-    have paid : r.1 ≤ f.cash := by
-      change (withdraw f u).1 ≤ _
-      rw [raw_floor _ _ (by omega)]
-      exact floor_le _ _ _ (by omega)
-    change (r.2.units = 0 → r.2.cash = 0) ∧ r.1 + (withdraw r.2 y).1 ≤ _
-    rw [raw_floor _ _ localCap, raw_floor _ _ cap]
-    omega
+  have fits : u ≤ f.units := by omega
+  have left : y ≤ f.units - u := by omega
+  rw [Frozen.withdraw_source _ _ _ fits]
+  refine ⟨?_, ?_⟩
+  · intro exhausted
+    have full : u = f.units := by change f.units - u = 0 at exhausted; omega
+    by_cases zero : f.units = 0
+    · simp [full, zero, empty zero]
+    · simp [full, Maturity.frozenQuote, zero]
+  · rw [Frozen.withdraw_source _ _ _ left, Frozen.withdraw_source _ _ _ cap]
+    exact Frozen.cash_bound _ _ _ _ _ cap actor
 
 inductive Step : Pool → Nat → Pool → Prop where
   | burn (p : Pool) (left right : List Question) (q : Question) (shares : Nat)

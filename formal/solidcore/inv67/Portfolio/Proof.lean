@@ -4,58 +4,11 @@ namespace Inv67.Portfolio
 
 open Inv66
 
-private theorem sum_claims_le (qs : List Question)
-    (valid : ∀ q ∈ qs, q.WellFormed) : claims qs ≤ units qs := by
-  induction qs with
-  | nil => decide
-  | cons q qs ih =>
-    have head := floor_le q.units q.supply q.held (valid q (by simp)).1
-    have tail := ih (fun x hx => valid x (by simp [hx]))
-    change q.claim + claims qs ≤ q.units + units qs
-    exact Nat.add_le_add head tail
-
 private theorem claims_replace (b : Book) (left right : List Question) (q : Question)
     (a : Account) (selected : b.questions = left ++ q :: right) :
     claims (replace b left q right a).questions = claims left + a.claim + claims right ∧
     claims b.questions = claims left + q.claim + claims right := by
   simp [replace, selected, claims, List.sum_append_nat, Question.claim, Account.claim, Nat.add_assoc]
-
-private theorem mint_claim (a : Account) (deposit : Nat)
-    (h : a.held ≤ a.supply) (empty : a.supply = 0 → a.question = 0) :
-    (afterMint a deposit).claim ≤
-      a.claim + (mintQuote deposit a.weight a.net a.question a.supply).2 := by
-  let s := (mintQuote deposit a.weight a.net a.question a.supply).1
-  let c := (mintQuote deposit a.weight a.net a.question a.supply).2
-  change (a.held + s) * (a.question + c) / (a.supply + s) ≤ a.claim + c
-  by_cases ht : 0 < a.supply
-  · have price := (existing_mint deposit a.weight a.net a.question a.supply ht).2.1
-    change a.question * (a.supply + s) ≤ (a.question + c) * a.supply at price
-    have bound := residual a.question a.supply a.held (a.question + c) (a.supply + s)
-      (a.held + s) h (by omega) ht (by omega) (by omega) price
-    unfold Account.claim
-    omega
-  · have zero := empty (by omega)
-    rw [zero, Nat.zero_add]
-    exact Nat.le_trans (floor_le _ _ _ (by omega)) (Nat.le_add_left _ _)
-
-private theorem burn_claim (a : Account) (shares : Nat)
-    (h : a.held ≤ a.supply) (owned : shares ≤ a.held) (positive : 0 < shares) :
-    (afterBurn a shares).2.claim + redeemed a.question a.supply shares ≤ a.claim := by
-  let burned := redeemed a.question a.supply shares
-  change (a.held - shares) * (a.question - burned) / (a.supply - shares) + burned ≤ a.claim
-  by_cases isPartial : shares < a.supply
-  · obtain ⟨cap, price, _⟩ := partial_redemption a.question a.supply shares isPartial
-    change burned ≤ a.question at cap
-    have bound := residual a.question a.supply a.held (a.question - burned) (a.supply - shares)
-      (a.held - shares) h (by omega) (by omega) (by omega) (by omega) price
-    unfold Account.claim
-    omega
-  · have eq : shares = a.supply := by omega
-    have held : a.held = a.supply := by omega
-    by_cases zero : a.supply = 0
-    · omega
-    · simp [eq, held, burned, Account.claim, last_question_burn,
-        Nat.mul_comm a.supply, Nat.mul_div_cancel _ (Nat.pos_of_ne_zero zero)]
 
 -- The actor's accounting covers the listed questions. A question outside
 -- that set can contribute to book weight, and its weight is never spent.
@@ -123,7 +76,7 @@ theorem Step.potential_bound {b z : Book} {d p : Nat} (step : Step b d p z) :
     let credit := (mintQuote d a.weight a.net a.question a.supply).2
     let dust := mintDust d a.weight a.net credit
     have qvalid := valid.2.1 q (by simp [selected])
-    have oldCap := Nat.le_trans (sum_claims_le b.questions valid.2.1) valid.2.2.1
+    have oldCap := b.claims_le_weight valid
     obtain ⟨newClaims, oldClaims⟩ := claims_replace b left right q m selected
     have localCap := mint_claim a d qvalid.1 qvalid.2
     change m.claim ≤ q.claim + credit at localCap
@@ -174,9 +127,9 @@ theorem Step.potential_bound {b z : Book} {d p : Nat} (step : Step b d p z) :
     let burned := redeemed q.units q.supply shares
     let released := scaledValue burned b.net b.weight
     have qvalid := valid.2.1 q (by simp [selected])
-    have oldCap := Nat.le_trans (sum_claims_le b.questions valid.2.1) valid.2.2.1
+    have oldCap := b.claims_le_weight valid
     obtain ⟨newClaims, oldClaims⟩ := claims_replace b left right q result.2 selected
-    have localCap := burn_claim a shares qvalid.1 owned positive
+    have localCap := burn_claim a shares qvalid.1 owned qvalid.2
     change result.2.claim + burned ≤ q.claim at localCap
     have newBound : claims z.questions + burned ≤ claims b.questions := by
       change claims z.questions = _ at newClaims
@@ -269,7 +222,7 @@ private theorem scaled_quotes (b : Book) (qs : List Question)
 
 theorem aggregate_quote_bound (b : Book) (valid : b.WellFormed) :
     b.aggregateQuote * scale ≤ b.potential := by
-  have cap := Nat.le_trans (sum_claims_le b.questions valid.2.1) valid.2.2.1
+  have cap := b.claims_le_weight valid
   have bound := scaled_quotes b b.questions cap valid.2.2.2.2.1
   unfold Book.aggregateQuote Book.potential Book.value
   split at bound <;> omega
@@ -299,16 +252,6 @@ theorem finite_redemption_bound {a z : Book} {d p : Nat}
   rw [Nat.add_mul_div_right _ _ hs] at paid
   simpa [Book.openingAllowance, Nat.add_comm] using paid
 
-private theorem zero_claims (qs : List Question) (empty : ∀ q ∈ qs, q.held = 0) :
-    claims qs = 0 := by
-  induction qs with
-  | nil => rfl
-  | cons q qs ih =>
-    have head := empty q (by simp)
-    have tail := ih (fun x hx => empty x (by simp [hx]))
-    change q.claim + claims qs = 0
-    simp [Question.claim, head, tail]
-
 theorem no_profit_zero_holdings {a z : Book} {d p : Nat} (run : Run a d p z)
     (empty : ∀ q ∈ a.questions, q.held = 0) : p + z.aggregateQuote ≤ d := by
   have valid : a.WellFormed := by
@@ -317,7 +260,7 @@ theorem no_profit_zero_holdings {a z : Book} {d p : Nat} (run : Run a d p z)
     | snoc _ _ _ ih => exact ih
   have carryLt := valid.2.2.2.1
   have allowance : a.openingAllowance = 0 := by
-    simp [Book.openingAllowance, Book.potential, Book.value, zero_claims _ empty,
+    simp [Book.openingAllowance, Book.potential, Book.value, claims_eq_zero _ empty,
       Nat.div_eq_of_lt carryLt]
   simpa [allowance] using finite_redemption_bound run
 

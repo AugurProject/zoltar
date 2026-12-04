@@ -141,17 +141,6 @@ private theorem reserve_accounting (s : State) (left right : List Question) (q :
         Maturity.advance, account, Book.account, last, if_true, if_false, List.map_cons,
         List.sum_cons] <;> omega
 
-private theorem frozen_quote_le (cash units claim : Nat) (fits : claim ≤ units) :
-    Maturity.frozenQuote cash units claim ≤ cash := by
-  by_cases zero : claim = 0
-  · simp [Maturity.frozenQuote, zero]
-  by_cases full : claim = units
-  · simp [Maturity.frozenQuote, if_neg zero, if_pos full]
-  have scaled := floor_le (cash * scale) units claim fits
-  have raw := Nat.div_le_div_right (c := scale) scaled
-  simpa [Maturity.frozenQuote, zero, full, scaled_eq,
-    Nat.mul_div_cancel _ (show 0 < scale by decide)] using raw
-
 private theorem tranche_quote (t : Tranche) (valid : t.Valid) :
     t.snapshot.quote + t.idleCash ≤ t.cash := by
   have wf := valid.2
@@ -161,7 +150,7 @@ private theorem tranche_quote (t : Tranche) (valid : t.Valid) :
       Account.claim, Maturity.frozenQuote, Tranche.idleCash, empty]
   · simpa [Maturity.State.quote, Maturity.checkpoint, Maturity.advance, valid.1,
       Tranche.idleCash, empty] using
-        frozen_quote_le t.cash t.snapshot.account.question t.snapshot.account.claim
+        Frozen.frozen_quote_le t.cash t.snapshot.account.question t.snapshot.account.claim
           (floor_le _ _ _ wf.1)
 
 private theorem burn_accounting (t : Tranche) (valid : t.Valid) (shares : Nat)
@@ -177,7 +166,7 @@ private theorem burn_accounting (t : Tranche) (valid : t.Valid) (shares : Nat)
       t.snapshot.account.question := by
     rw [redeemed_eq _ _ _ inputs.2.1]
     exact floor_le _ _ _ (by have := inputs.1; omega)
-  have cap := frozen_quote_le t.cash _ _ fits
+  have cap := Frozen.frozen_quote_le t.cash _ _ fits
   refine ⟨⟨by simp [Tranche.cash, frozen], wf⟩, ?_, ?_⟩
   · have nextCash : (Maturity.burn t.snapshot shares).2.frozenCash =
         some (t.cash - (Maturity.burn t.snapshot shares).1) := by

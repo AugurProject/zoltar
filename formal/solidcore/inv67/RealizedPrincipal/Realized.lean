@@ -251,16 +251,8 @@ private theorem quote_active (z : State) (wf : z.WellFormed) : z.quote = z.activ
 /-- Effective scaled passive backing, including gains at the actual current index. -/
 def passiveNet (b : Book) := b.net - b.value
 
-private theorem value_fits (b : Book) (wf : b.WellFormed) : b.value ≤ b.net := by
-  apply floor_le
-  apply Nat.le_trans _ wf.2.2.1
-  suffices h : ∀ qs : List Question, (∀ q ∈ qs, q.WellFormed) → claims qs ≤ units qs from h _ wf.2.1
-  intro qs
-  induction qs with
-  | nil => simp [claims,units]
-  | cons q qs ih =>
-    intro h
-    exact Nat.add_le_add (floor_le _ _ _ (h q (by simp)).1) (ih (fun x hx => h _ (by simp [hx])))
+private theorem value_fits (b : Book) (wf : b.WellFormed) : b.value ≤ b.net :=
+  floor_le _ _ _ (b.claims_le_weight wf)
 
 private theorem partial_quote (b : Book) (noneLast : ∀ q ∈ b.questions, q.claim ≠ b.weight) :
     b.aggregateQuote*scale ≤ b.value := by
