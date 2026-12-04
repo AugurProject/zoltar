@@ -115,8 +115,8 @@ export function useSecurityPoolFixture(economicsOverrides: Partial<SecurityPoolE
 		const fee = options.budget ?? (quote * 10_100n + 9_999n) / 10_000n
 		return writeContractAndWait(sender, () => sender.writeContract({ abi: securityPoolArtifact.abi, address: namespace, functionName: 'createCompleteSet', args: [base.genesisUniverse, question, amount, options.recipient ?? sender.account.address, options.minimumShares ?? 0n, amount + fee - amount], value: 0n }))
 	}
-	/** Forks the genesis universe on the base question, has the owner choose Yes, and starts that branch 56 days after the fork. */
-	const forkAndStartYesBranch = async () => {
+	/** Forks the genesis universe on the base question, has the owner choose Yes, and starts that branch 56 days after the fork. `beforeStart` runs between the choice and the start. */
+	const forkAndStartYesBranch = async (beforeStart?: (child: bigint) => Promise<void>) => {
 		const source = base.genesisUniverse
 		const forks = await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'forkController' })
 		await base.mockWindow.setTime(base.questionData.endTime + 1n)
@@ -125,6 +125,7 @@ export function useSecurityPoolFixture(economicsOverrides: Partial<SecurityPoolE
 		const forkTime = (await getUniverseData(owner(), source)).forkTime
 		await writeContractAndWait(owner(), () => owner().writeContract({ abi: forkArtifact.abi, address: forks, functionName: 'choose', args: [source, 1n] }))
 		const child = getChildUniverseId(source, 1)
+		if (beforeStart !== undefined) await beforeStart(child)
 		await base.mockWindow.setTime(forkTime + 56n * DAY)
 		await writeContractAndWait(owner(), () => owner().writeContract({ abi: forkArtifact.abi, address: forks, functionName: 'startBranch', args: [source, 1n] }))
 		return { forks, forkTime, child }
