@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { SecurityPoolSettlementPricing } from './SecurityPoolSettlementPricing.sol';
 import { SecurityPoolSettlementMath as SettlementMath } from './SecurityPoolSettlementMath.sol';
@@ -348,7 +348,9 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	}
 
 	function quoteRedemption(uint64 bookId, uint256 questionId, uint256 outcomeShares) public view returns (uint256 cashAttoEth, uint256 unitsBurned) {
-		return _quoteRedemption(bookId, questionId, outcomeShares, _book(bookId).securityPoolTimestamp);
+		Book storage book = _book(bookId);
+		(Question memory state, uint64 frozenBookId) = scaledQuestion(bookId, questionId);
+		return _quoteRedemption(bookId, book, state, frozenBookId, outcomeShares, book.securityPoolTimestamp);
 	}
 
 	/// @notice Executable collateral proceeds after fees through the supplied redemption clock.
@@ -360,7 +362,8 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		Book storage book = _book(bookId);
 		(Question memory state, uint64 frozenBookId) = scaledQuestion(bookId, questionId);
 		if (book.isSealed && frozenBookId == 0) return (0, 0);
-		if (frozenBookId != 0) return _quoteRedemption(bookId, questionId, outcomeShares, securityPoolTimestamp);
+		if (frozenBookId != 0)
+			return _quoteRedemption(bookId, book, state, frozenBookId, outcomeShares, securityPoolTimestamp);
 		require(securityPoolTimestamp >= book.securityPoolTimestamp && securityPoolTimestamp <= block.timestamp, 'Invalid settlement clock');
 		uint256 cash = book.cashAttoEth;
 		uint256 units = book.units;
@@ -387,9 +390,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		);
 	}
 
-	function _quoteRedemption(uint64 bookId, uint256 questionId, uint256 outcomeShares, uint48 securityPoolTimestamp) private view returns (uint256 cashAttoEth, uint256 unitsBurned) {
-		Book storage book = _book(bookId);
-		(Question memory state, uint64 frozenBookId) = scaledQuestion(bookId, questionId);
+	function _quoteRedemption(uint64 bookId, Book storage book, Question memory state, uint64 frozenBookId, uint256 outcomeShares, uint48 securityPoolTimestamp) private view returns (uint256 cashAttoEth, uint256 unitsBurned) {
 		// Losing outcome tokens may remain after every payable claim is burned.
 		if (state.outcomeSupplyAttoShares == 0) return (0, 0);
 		require(outcomeShares <= state.outcomeSupplyAttoShares, 'Invalid outcome burn');

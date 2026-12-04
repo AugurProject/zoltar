@@ -209,7 +209,7 @@ const testJob: VerificationJob = {
 }
 
 const testInputs: StandardJsonInputs = {
-	main: { compilerVersion: 'v0.8.35+commit.47b9dedd', inputJson: '{"language":"Solidity"}' },
+	main: { compilerVersion: 'v0.8.39+commit.ce47f2c8', inputJson: '{"language":"Solidity"}' },
 	openOracle: { compilerVersion: 'v0.8.28+commit.7893614a', inputJson: '{"language":"Solidity"}' },
 }
 
@@ -372,7 +372,7 @@ test('verification submits standard JSON and polls until the explorer reports a 
 	expect(submission?.parameters.get('codeformat')).toBe('solidity-standard-json-input')
 	expect(submission?.parameters.get('contractaddress')).toBe(testJob.address)
 	expect(submission?.parameters.get('contractname')).toBe('contracts/Zoltar.sol:Zoltar')
-	expect(submission?.parameters.get('compilerversion')).toBe('v0.8.35+commit.47b9dedd')
+	expect(submission?.parameters.get('compilerversion')).toBe('v0.8.39+commit.ce47f2c8')
 	expect(submission?.parameters.get('constructorArguements')).toBe('abcd')
 	expect(submission?.parameters.get('sourceCode')).toBe(testInputs.main.inputJson)
 	const statusPoll = calls.find(call => call.parameters.get('action') === 'checkverifystatus')
@@ -662,7 +662,7 @@ test('sourcify verification submits the standard JSON object and polls the job u
 	expect(outcomes).toEqual([{ detail: 'exact_match', id: 'zoltar', status: 'verified' }])
 	const submission = calls.find(call => call.body !== undefined)
 	expect(submission?.url).toBe(`https://sourcify.example.invalid/server/v2/verify/11155111/${testJob.address}`)
-	expect(JSON.parse(submission?.body ?? '{}')).toEqual({ compilerVersion: '0.8.35+commit.47b9dedd', contractIdentifier: 'contracts/Zoltar.sol:Zoltar', stdJsonInput: { language: 'Solidity' } })
+	expect(JSON.parse(submission?.body ?? '{}')).toEqual({ compilerVersion: '0.8.39+commit.ce47f2c8', contractIdentifier: 'contracts/Zoltar.sol:Zoltar', stdJsonInput: { language: 'Solidity' } })
 })
 
 test('sourcify verification skips contracts it already lists as matched', async () => {

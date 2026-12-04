@@ -11,7 +11,7 @@ ECDSA recovery logic in OpenZeppelin Contracts v5.2.0 at commit
 
 Local modifications keep only the domain separator, typed-data hash, and strict
 EOA recovery operations needed here; recompute the domain separator for the
-current chain and token on every call; pin Solidity to `0.8.35`; use repository
+current chain and token on every call; pin Solidity to `0.8.39`; use repository
 formatting; and replace custom errors with descriptive revert strings.
 
 `ERC20Authorization.sol` ports the audited EIP-2612 and EIP-3009 implementation
@@ -24,7 +24,7 @@ from Circle's `stablecoin-evm` v2.2.0 tag, peeled commit
   `contracts/util/ECRecover.sol`
 
 Local modifications combine the two mixins into one module; update Solidity from
-`0.6.12` to `0.8.35`; expose the standard public entry points directly; use the
+`0.6.12` to `0.8.39`; expose the standard public entry points directly; use the
 repository's OpenZeppelin v5.2.0-derived ERC-20 transfer and approval hooks;
 support the EOA `v`, `r`, `s` signatures required by the protocol while omitting
 Circle's bytes-signature/ERC-1271 overloads; compute the dynamic EIP-712 domain

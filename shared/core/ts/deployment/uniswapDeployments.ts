@@ -55,11 +55,11 @@ const DETERMINISTIC_UNISWAP_DEPLOYMENT: UniswapNetworkDeployment = {
 	kind: 'deterministic',
 	uniswapV2RouterAddress: undefined,
 	uniswapV3FactoryAddress: getAddress('0xEf09Be426F8d6D2786cADEA7D3A8b0D09cEB79B4'),
-	uniswapV3QuoterAddress: getAddress('0x6Aa53e5023fFDa81f7EEE31bdA5D35437A5DD841'),
-	uniswapV3SwapRouterAddress: getAddress('0xC0a0e58Ae39603398D474BFd49d2904dE1464C99'),
+	uniswapV3QuoterAddress: getAddress('0x62D0E2E1F312420928aD6976f721b49753C788dD'),
+	uniswapV3SwapRouterAddress: getAddress('0xfb28EA7Fa09cc056f7D724160DDf238fc205a3A8'),
 	uniswapV4PoolManagerAddress: getAddress('0x9C27Fce9ad85dE98C7e95031Bf3F0B3D2CD677ad'),
 	uniswapV4QuoterAddress: getAddress('0x29322b72F451C5f4eba5b3C862C76896470c059A'),
-	wethAddress: getAddress('0x65156FD21726b8efcB627fa38c506E3f3542F601'),
+	wethAddress: getAddress('0xcb6DB337Ac3614D10f3c61e66A47447811a4eaF6'),
 }
 
 const PUBLISHED_UNISWAP_DEPLOYMENTS: ReadonlyMap<number, UniswapNetworkDeployment> = new Map([

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 import { ShareToken } from '../tokens/ShareToken.sol';
 import { Zoltar } from '../../Zoltar.sol';
 

@@ -25,7 +25,7 @@ const OPEN_ORACLE_IMPORT_PREFIX = '@openzeppelin/contracts/'
 const MAIN_COMPILER_PROFILE_PREFIX = 'compiler-profiles/main/'
 const OPEN_ORACLE_COMPILER_PROFILE_PREFIX = 'compiler-profiles/open-oracle/'
 const OPEN_ORACLE_EXACT_PRAGMA = 'pragma solidity 0.8.28;'
-const OPEN_ORACLE_MAIN_PASS_PRAGMA = 'pragma solidity 0.8.35;'
+const MAIN_COMPILER_PRAGMA = 'pragma solidity 0.8.39;'
 const allowedImmutableContractWarnings = [
 	{
 		sourcePath: 'contracts/statoblast/Multicall3.sol',
@@ -231,7 +231,7 @@ async function computeContractHash(sourceFiles: Map<string, string>, openOracleC
 			openOracleUpstreamPath: OPEN_ORACLE_UPSTREAM_PATH,
 			openOracleUpstreamPrefix: OPEN_ORACLE_UPSTREAM_PREFIX,
 			openOracleImportPrefix: OPEN_ORACLE_IMPORT_PREFIX,
-			openOracleMainPassPragma: OPEN_ORACLE_MAIN_PASS_PRAGMA,
+			openOracleMainPassPragma: MAIN_COMPILER_PRAGMA,
 		}),
 	)
 	hasher.update('\n')
@@ -351,12 +351,18 @@ function addOpenOracleImportAliases(targetSources: Map<string, string>, sourceFi
 
 export function createMainCompilerSources(sourceFiles: Map<string, string>) {
 	const mainSources = new Map(sourceFiles)
+	// Keep imported compatibility contracts unchanged on disk. They participate in
+	// the main build with its pinned compiler, just like OpenOracle's main-pass copy.
+	for (const sourcePath of ['contracts/statoblast/WETH9.sol', 'contracts/statoblast/Multicall3.sol']) {
+		const content = sourceFiles.get(sourcePath)
+		if (content !== undefined) mainSources.set(sourcePath, content.replace('pragma solidity 0.8.35;', MAIN_COMPILER_PRAGMA))
+	}
 	const openOracleSource = sourceFiles.get(OPEN_ORACLE_LOCAL_PATH)
 	if (openOracleSource === undefined) return mainSources
 	if (!openOracleSource.includes(OPEN_ORACLE_EXACT_PRAGMA)) throw new Error(`Expected ${OPEN_ORACLE_LOCAL_PATH} to include ${OPEN_ORACLE_EXACT_PRAGMA}`)
 	for (const [sourcePath, content] of sourceFiles) {
 		if (!sourcePath.startsWith(OPEN_ORACLE_LOCAL_PREFIX) || !content.includes(OPEN_ORACLE_EXACT_PRAGMA)) continue
-		mainSources.set(sourcePath, content.replace(OPEN_ORACLE_EXACT_PRAGMA, OPEN_ORACLE_MAIN_PASS_PRAGMA))
+		mainSources.set(sourcePath, content.replace(OPEN_ORACLE_EXACT_PRAGMA, MAIN_COMPILER_PRAGMA))
 	}
 	addOpenOracleImportAliases(mainSources, sourceFiles)
 	return mainSources

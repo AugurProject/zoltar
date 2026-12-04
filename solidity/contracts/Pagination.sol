@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 library Pagination {
 	function sliceEnd(uint256 startIndex, uint256 count, uint256 total) internal pure returns (uint256) {

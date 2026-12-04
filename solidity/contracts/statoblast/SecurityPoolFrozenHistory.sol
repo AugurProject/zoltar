@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 /// @notice Persistent, ordered checkpoints with constant-work append and root copies.
 /// @dev A skew-binary forest stores timestamps in newest-first preorder. Appending
