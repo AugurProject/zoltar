@@ -31,6 +31,8 @@ export type UnreachableKind =
 	| 'identical-branches'
 	| 'one-way-branch'
 	| 'constant-test-read'
+	| 'state-value-condition'
+	| 'constant-return'
 
 export type UnreachableFinding = {
 	file: string

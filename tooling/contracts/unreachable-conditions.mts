@@ -62,7 +62,20 @@ export function reportTautologicalComparison(node: SolcNode, report: Report, con
  * A condition known to hold or fail at a point: `holds` is the truth of the expression with leading `!` removed. A range
  * fact also bounds one integer local, as `x < 10` does.
  */
-type Fact = { key: string; holds: boolean; line: number; variables: ReadonlySet<number>; range?: { variable: number; name: string; bounds: IntegerRange }; fromCallers?: true }
+type Fact = {
+	key: string
+	holds: boolean
+	line: number
+	variables: ReadonlySet<number>
+	range?: { variable: number; name: string; bounds: IntegerRange }
+	fromCallers?: true
+	/** The condition reads state, so any write to state or call that may make one ends it. */
+	state?: true
+	/** Where the fact comes from, when not a condition on its line, such as a modifier or a checked subtraction. */
+	via?: string
+}
+
+const origin = (fact: Fact) => fact.via ?? `line ${fact.line}`
 
 /** The values each argument of a call can hold where it is made, or nothing when unknown or not an integer. */
 export type ArgumentRanges = readonly (IntegerRange | undefined)[]
@@ -76,6 +89,10 @@ export type ConditionContext = {
 	parameterRanges?: ReadonlyMap<number, IntegerRange>
 	/** Receives each call with the ranges its arguments hold at the call. */
 	recordCall?: (call: SolcNode, ranges: ArgumentRanges) => void
+	/** Modifier definitions by id, so checks a modifier makes before `_` hold in the bodies it wraps. */
+	modifierDefinition?: (id: number) => SolcNode | undefined
+	/** Inside an `unchecked` block, where arithmetic wraps instead of reverting. */
+	unchecked?: true
 }
 
 /** Strips parentheses and `!`, returning the remaining expression's key and whether the original asserts it true. */
@@ -129,16 +146,37 @@ function factVariables(expression: SolcNode, variables: ReadonlyMap<number, Solc
 	return factual ? read : undefined
 }
 
-/** Reads storage or calls nothing that could change between two consecutive conditions of an else-if chain. */
+/** A call that cannot change state: to a `pure` or `view` function, or a builtin such as `keccak256` or `require`. */
+function isReadOnlyCall(call: SolcNode): boolean {
+	if (text(call, 'kind') !== 'functionCall') return true
+	const callee = child(call, 'expression')
+	return callee !== undefined && /_(?:pure|view)\$/.test(typeDescription(callee, 'typeIdentifier') ?? '')
+}
+
+/**
+ * Changes nothing a later condition could read, and reads nothing that changes on its own: no assignment, creation, or
+ * call that may write state, and no `gasleft()`.
+ */
 function isSideEffectFree(expression: SolcNode): boolean {
 	let free = true
 	walk(expression, node => {
-		if (node.nodeType === 'Assignment' || node.nodeType === 'NewExpression' || node.nodeType === 'FunctionCallOptions') free = false
+		if (node.nodeType === 'Assignment' || node.nodeType === 'NewExpression' || node.nodeType === 'FunctionCallOptions' || node.nodeType === 'InlineAssembly') free = false
 		if (node.nodeType === 'UnaryOperation' && ['++', '--', 'delete'].includes(text(node, 'operator') ?? '')) free = false
-		if (node.nodeType === 'FunctionCall' && text(node, 'kind') === 'functionCall') free = false
+		if (node.nodeType === 'FunctionCall' && (!isReadOnlyCall(node) || builtinName(child(node, 'expression')) === 'gasleft')) free = false
 		return free
 	})
 	return free
+}
+
+/** Every declaration an expression refers to. */
+function referencedIn(expression: SolcNode): Set<number> {
+	const referenced = new Set<number>()
+	walk(expression, node => {
+		const id = node.nodeType === 'Identifier' || node.nodeType === 'MemberAccess' ? integer(node, 'referencedDeclaration') : undefined
+		if (id !== undefined) referenced.add(id)
+		return true
+	})
+	return referenced
 }
 
 function lvalueRoots(node: SolcNode | undefined, roots: Set<number>): void {
@@ -169,10 +207,42 @@ function writtenVariables(node: SolcNode): Set<number> {
 	return written
 }
 
-function invalidate(facts: readonly Fact[], node: SolcNode | undefined): Fact[] {
+/**
+ * Whether a statement or expression may change state: a call that is not `pure` or `view`, a creation, assembly, or a
+ * write whose target is a state variable or a storage reference.
+ */
+function touchesState(node: SolcNode, variables: ReadonlyMap<number, SolcNode>): boolean {
+	let touches = false
+	walk(node, inner => {
+		if (inner.nodeType === 'NewExpression' || inner.nodeType === 'FunctionCallOptions' || inner.nodeType === 'InlineAssembly' || (inner.nodeType === 'FunctionCall' && !isReadOnlyCall(inner))) touches = true
+		const roots = new Set<number>()
+		if (inner.nodeType === 'Assignment') lvalueRoots(child(inner, 'leftHandSide'), roots)
+		if (inner.nodeType === 'UnaryOperation' && ['++', '--', 'delete'].includes(text(inner, 'operator') ?? '')) lvalueRoots(child(inner, 'subExpression'), roots)
+		for (const root of roots) {
+			const declaration = variables.get(root)
+			if (declaration === undefined || declaration['stateVariable'] === true || text(declaration, 'storageLocation') === 'storage') touches = true
+		}
+		return !touches
+	})
+	return touches
+}
+
+/**
+ * Whether an expression reads through a memory reference. Memory changes through aliases and through `pure` calls
+ * given the reference, which state facts do not track.
+ */
+function readsMemory(expression: SolcNode, variables: ReadonlyMap<number, SolcNode>): boolean {
+	return [...referencedIn(expression)].some(id => {
+		const declaration = variables.get(id)
+		return declaration !== undefined && text(declaration, 'storageLocation') === 'memory'
+	})
+}
+
+function invalidate(facts: readonly Fact[], node: SolcNode | undefined, context: ConditionContext): Fact[] {
 	if (node === undefined) return [...facts]
 	const written = writtenVariables(node)
-	return facts.filter(fact => ![...fact.variables].some(variable => written.has(variable)))
+	const stateChanges = facts.some(fact => fact.state) && touchesState(node, context.variables)
+	return facts.filter(fact => !(fact.state && stateChanges) && ![...fact.variables].some(variable => written.has(variable)))
 }
 
 function intersect(left: readonly Fact[], right: readonly Fact[]): Fact[] {
@@ -182,9 +252,10 @@ function intersect(left: readonly Fact[], right: readonly Fact[]): Fact[] {
 function factFor(condition: SolcNode | undefined, holds: boolean, context: ConditionContext, allowState: boolean): Fact | undefined {
 	if (condition === undefined) return undefined
 	const variables = factVariables(condition, context.variables)
-	if (variables === undefined && !(allowState && isSideEffectFree(condition))) return undefined
+	if (variables === undefined && !(allowState && isSideEffectFree(condition) && !readsMemory(condition, context.variables))) return undefined
 	const { key, positive } = polarity(condition)
-	return { key, holds: holds === positive, line: context.analyzer.lineOf(condition), variables: variables ?? new Set() }
+	const fact: Fact = { key, holds: holds === positive, line: context.analyzer.lineOf(condition), variables: variables ?? referencedIn(condition) }
+	return variables === undefined ? { ...fact, state: true } : fact
 }
 
 const negatedOperators = new Map([
@@ -268,8 +339,9 @@ function checkRange(condition: SolcNode, known: readonly Fact[], context: Condit
 	}
 	const outcome = comparisonOutcome(bounds, comparison.operator, comparison.constant)
 	if (outcome === undefined) return
-	const lines = [...new Set(limits.filter(fact => fact.fromCallers === undefined).map(fact => fact.line))]
-	const origins = [...(lines.length === 0 ? [] : [`line ${lines.join(', ')}`]), ...(limits.some(fact => fact.fromCallers) ? ['every caller'] : [])]
+	const lines = [...new Set(limits.filter(fact => fact.fromCallers === undefined && fact.via === undefined).map(fact => fact.line))]
+	const vias = [...new Set(limits.flatMap(fact => (fact.via === undefined ? [] : [fact.via])))]
+	const origins = [...(lines.length === 0 ? [] : [`line ${lines.join(', ')}`]), ...vias, ...(limits.some(fact => fact.fromCallers) ? ['every caller'] : [])]
 	context.report(condition, 'redundant-condition', `condition is always ${outcome} here: ${origins.join(' and ')} limit${origins.length === 1 ? 's' : ''} ${comparison.name} to [${bounds.minimum}, ${bounds.maximum}]`)
 }
 
@@ -281,13 +353,106 @@ function checkCondition(condition: SolcNode | undefined, known: readonly Fact[],
 		checkRange(condition, known, context)
 		return
 	}
-	const message = fact.holds === positive ? `condition is always true here: line ${fact.line} already established it` : `condition is always false here: it contradicts line ${fact.line}`
+	const message = fact.holds === positive ? `condition is always true here: ${origin(fact)} already established it` : `condition is always false here: it contradicts ${origin(fact)}`
 	context.report(condition, 'redundant-condition', message)
 }
 
-/** The facts a condition establishes when it holds (or fails): itself, and the range it implies for an integer local. */
+/**
+ * The facts a condition establishes when it holds (or fails): itself, and the range it implies for an integer local.
+ * A condition that reads state holds until state may change.
+ */
 function factsFor(condition: SolcNode | undefined, holds: boolean, context: ConditionContext): Fact[] {
-	return [...present(factFor(condition, holds, context, false)), ...present(rangeFactFor(condition, holds, context))]
+	return [...present(factFor(condition, holds, context, true)), ...present(rangeFactFor(condition, holds, context))]
+}
+
+function comparisonNode(left: SolcNode, operator: string, right: SolcNode, at: SolcNode): SolcNode {
+	return { nodeType: 'BinaryOperation', src: at.src, operator, leftExpression: left, rightExpression: right, typeDescriptions: { typeString: 'bool', typeIdentifier: 't_bool' } }
+}
+
+const zeroLiteral: SolcNode = { nodeType: 'Literal', src: '0:0:-1', kind: 'number', value: '0', typeDescriptions: { typeString: 'int_const 0', typeIdentifier: 't_rational_0_by_1' } }
+
+/**
+ * What evaluating an expression proves when it does not revert: checked unsigned `a - b` that `a >= b`, and `a / b` or
+ * `a % b` that `b > 0`. Operands of `?:` and the right side of `&&` and `||` may not run, so they prove nothing.
+ */
+function arithmeticFacts(node: SolcNode | undefined, context: ConditionContext): Fact[] {
+	if (node === undefined || context.unchecked) return []
+	const facts: Fact[] = []
+	const tag = (found: Fact[], what: string) => found.map(fact => ({ ...fact, via: `the checked ${what} on line ${fact.line}` }))
+	const visit = (inner: SolcNode): boolean => {
+		if (inner.nodeType === 'Block' || inner.nodeType === 'UncheckedBlock') return false
+		if (inner.nodeType === 'Conditional') {
+			const condition = child(inner, 'condition')
+			if (condition !== undefined) walk(condition, visit)
+			return false
+		}
+		const operator = inner.nodeType === 'BinaryOperation' ? text(inner, 'operator') : undefined
+		if (operator === '&&' || operator === '||') {
+			const left = child(inner, 'leftExpression')
+			if (left !== undefined) walk(left, visit)
+			return false
+		}
+		const left = inner.nodeType === 'BinaryOperation' ? child(inner, 'leftExpression') : undefined
+		const right = inner.nodeType === 'BinaryOperation' ? child(inner, 'rightExpression') : undefined
+		if (left === undefined || right === undefined || !/^uint\d*$/.test(typeDescription(inner, 'typeString') ?? '')) return true
+		if (operator === '-') {
+			const proven = [comparisonNode(left, '>=', right, inner), comparisonNode(right, '<=', left, inner)].flatMap(comparison => factsFor(comparison, true, context))
+			const refuted = [comparisonNode(left, '<', right, inner), comparisonNode(right, '>', left, inner)].flatMap(comparison => factsFor(comparison, false, context))
+			facts.push(...tag([...proven, ...refuted], 'subtraction'))
+		}
+		if ((operator === '/' || operator === '%') && constantInteger(right, context.analyzer.constantValue) === undefined) {
+			const proven = [comparisonNode(right, '>', zeroLiteral, inner), comparisonNode(right, '!=', zeroLiteral, inner)].flatMap(comparison => factsFor(comparison, true, context))
+			const refuted = [comparisonNode(right, '==', zeroLiteral, inner)].flatMap(comparison => factsFor(comparison, false, context))
+			facts.push(...tag([...proven, ...refuted], operator === '/' ? 'division' : 'modulo'))
+		}
+		return true
+	}
+	walk(node, visit)
+	// A statement that assigns an operand, or changes state a fact reads, leaves the fact about the old value.
+	return invalidate(facts, node, context)
+}
+
+/**
+ * Checks a function's modifiers make before reaching `_`, which hold when its body starts: conditions over state and
+ * constants, not the modifier's own parameters or locals. A modifier statement that may change state ends earlier ones.
+ */
+function modifierFacts(definition: SolcNode, context: ConditionContext): Fact[] {
+	let facts: Fact[] = []
+	const dropState = () => {
+		facts = facts.filter(fact => !fact.state)
+	}
+	for (const invocation of childList(definition, 'modifiers')) {
+		const name = child(invocation, 'modifierName')
+		const id = name === undefined ? undefined : integer(name, 'referencedDeclaration')
+		const modifier = id === undefined ? undefined : context.modifierDefinition?.(id)
+		const body = modifier === undefined ? undefined : child(modifier, 'body')
+		if (modifier === undefined || body === undefined || modifier['virtual'] === true) {
+			dropState()
+			continue
+		}
+		const own = new Set<number>()
+		walk(modifier, node => {
+			const declared = node.nodeType === 'VariableDeclaration' ? integer(node, 'id') : undefined
+			if (declared !== undefined) own.add(declared)
+			return true
+		})
+		// Only checks before a top-level `_` run before the body; with `_` nested, any check may run after it instead.
+		const statements = childList(body, 'statements')
+		const placeholder = statements.findIndex(statement => statement.nodeType === 'PlaceholderStatement')
+		if (placeholder < 0) {
+			dropState()
+			continue
+		}
+		for (const statement of statements.slice(0, placeholder)) {
+			const expression = statement.nodeType === 'ExpressionStatement' ? child(statement, 'expression') : undefined
+			const builtin = expression?.nodeType === 'FunctionCall' ? builtinName(child(expression, 'expression')) : undefined
+			const condition = builtin === 'require' || builtin === 'assert' ? childList(expression ?? statement, 'arguments')[0] : undefined
+			facts = invalidate(facts, statement, context)
+			if (condition === undefined || [...referencedIn(condition)].some(variable => own.has(variable))) continue
+			facts.push(...factsFor(condition, true, context).map(fact => ({ ...fact, via: `modifier ${text(modifier, 'name') ?? ''}` })))
+		}
+	}
+	return facts
 }
 
 function completesNormally(statement: SolcNode | undefined, context: ConditionContext): boolean {
@@ -333,13 +498,13 @@ function processIf(statement: SolcNode, facts: readonly Fact[], chain: readonly 
 	const trueBody = child(statement, 'trueBody')
 	const falseBody = child(statement, 'falseBody')
 	checkCondition(condition, [...facts, ...chain], context)
-	const base = invalidate(facts, condition)
+	const base = [...invalidate(facts, condition, context), ...arithmeticFacts(condition, context)]
 	const trueOut = trueBody === undefined ? base : processStatement(trueBody, [...base, ...factsFor(condition, true, context)], [], context)
 	const falseFacts = [...base, ...factsFor(condition, false, context)]
 	// Only conditions run between the links of an else-if chain, so a repeated condition there is redundant even if it reads
 	// storage, unless a condition in between has side effects that may change what the earlier ones read.
 	const chainSurvives = falseBody?.nodeType === 'IfStatement' && condition !== undefined && isSideEffectFree(condition)
-	const elseChain = chainSurvives ? [...invalidate(chain, condition), ...present(factFor(condition, false, context, true))] : []
+	const elseChain = chainSurvives ? [...invalidate(chain, condition, context), ...present(factFor(condition, false, context, true))] : []
 	const falseOut = falseBody === undefined ? falseFacts : processStatement(falseBody, falseFacts, elseChain, context)
 	const trueContinues = completesNormally(trueBody, context)
 	const falseContinues = completesNormally(falseBody, context)
@@ -350,12 +515,12 @@ function processIf(statement: SolcNode, facts: readonly Fact[], chain: readonly 
 function processLoop(statement: SolcNode, facts: readonly Fact[], context: ConditionContext): Fact[] {
 	// Facts about variables the loop assigns do not survive from one iteration to the next.
 	recordCalls(child(statement, 'initializationExpression'), facts, context)
-	const stable = invalidate(facts, statement)
+	const stable = invalidate(facts, statement, context)
 	const condition = child(statement, 'condition')
 	recordCalls(condition, stable, context)
 	recordCalls(child(statement, 'loopExpression'), stable, context)
 	if (statement.nodeType !== 'DoWhileStatement') checkCondition(condition, stable, context)
-	const entry = statement.nodeType === 'DoWhileStatement' ? stable : [...stable, ...factsFor(condition, true, context)]
+	const entry = statement.nodeType === 'DoWhileStatement' ? stable : [...stable, ...arithmeticFacts(condition, context), ...factsFor(condition, true, context)]
 	const body = child(statement, 'body')
 	if (body !== undefined) processStatement(body, entry, [], context)
 	return stable
@@ -364,8 +529,10 @@ function processLoop(statement: SolcNode, facts: readonly Fact[], context: Condi
 function processStatement(statement: SolcNode, facts: readonly Fact[], chain: readonly Fact[], context: ConditionContext): Fact[] {
 	switch (statement.nodeType) {
 		case 'Block':
-		case 'UncheckedBlock':
-			return childList(statement, 'statements').reduce<Fact[]>((current, inner) => processStatement(inner, current, [], context), [...facts])
+		case 'UncheckedBlock': {
+			const inner: ConditionContext = statement.nodeType === 'UncheckedBlock' ? { ...context, unchecked: true } : context
+			return childList(statement, 'statements').reduce<Fact[]>((current, nested) => processStatement(nested, current, [], inner), [...facts])
+		}
 		case 'IfStatement':
 			return processIf(statement, facts, chain, context)
 		case 'WhileStatement':
@@ -374,12 +541,12 @@ function processStatement(statement: SolcNode, facts: readonly Fact[], chain: re
 			return processLoop(statement, facts, context)
 		case 'TryStatement': {
 			recordCalls(child(statement, 'externalCall'), facts, context)
-			const afterCall = invalidate(facts, child(statement, 'externalCall'))
+			const afterCall = invalidate(facts, child(statement, 'externalCall'), context)
 			for (const clause of childList(statement, 'clauses')) {
 				const block = child(clause, 'block')
 				if (block !== undefined) processStatement(block, afterCall, [], context)
 			}
-			return invalidate(facts, statement)
+			return invalidate(facts, statement, context)
 		}
 		case 'ExpressionStatement': {
 			const expression = child(statement, 'expression')
@@ -387,11 +554,11 @@ function processStatement(statement: SolcNode, facts: readonly Fact[], chain: re
 			const condition = builtin === 'require' || builtin === 'assert' ? childList(expression ?? statement, 'arguments')[0] : undefined
 			recordCalls(statement, facts, context)
 			checkCondition(condition, facts, context)
-			return [...invalidate(facts, statement), ...factsFor(condition, true, context)]
+			return [...invalidate(facts, statement, context), ...arithmeticFacts(statement, context), ...factsFor(condition, true, context)]
 		}
 		default:
 			recordCalls(statement, facts, context)
-			return invalidate(facts, statement)
+			return [...invalidate(facts, statement, context), ...arithmeticFacts(statement, context)]
 	}
 }
 
@@ -410,7 +577,7 @@ export function reportRedundantConditions(definition: SolcNode, context: Conditi
 		const bounds = id === undefined ? undefined : context.parameterRanges?.get(id)
 		if (id !== undefined && bounds !== undefined) seeded.push({ key: `callers:${id}`, holds: true, line: 0, variables: new Set([id]), range: { variable: id, name: text(parameter, 'name') ?? '', bounds }, fromCallers: true })
 	}
-	processStatement(body, seeded, [], context)
+	processStatement(body, [...seeded, ...modifierFacts(definition, context)], [], context)
 }
 
 /** Reports `if`/`else` branches and conditional-expression operands that do the same thing, so the condition decides nothing. */

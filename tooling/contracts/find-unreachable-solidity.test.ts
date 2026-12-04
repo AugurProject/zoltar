@@ -120,6 +120,7 @@ test('calls resolve to the exact overload and override', () => {
 			'}',
 		),
 	).toEqual([
+		['constant-return', 6],
 		['ignored-return-value', 6],
 		['after-terminator', 10],
 	])
@@ -444,6 +445,7 @@ test('conditions decided by an earlier check on the same path are reported', () 
 		['redundant-condition', 5],
 		['redundant-condition', 7],
 		['redundant-condition', 12],
+		['redundant-condition', 13],
 	])
 })
 
@@ -538,7 +540,7 @@ test('else-if chain facts do not survive a condition with side effects', () => {
 		single(
 			'contract Example {',
 			'uint256 public s;',
-			'function bump() internal returns (bool) { s = 1; return false; }',
+			'function bump() internal returns (bool) { s = 1; return s > 1; }',
 			'function a() external { if (s == 1) { s = 2; } else if (bump()) { s = 3; } else if (s == 1) { s = 4; } }',
 			'function b(uint256 x) external { if (x == 1) { s = 2; } else if ((x = 1) == 0) { s = 3; } else if (x == 1) { s = 4; } }',
 			'}',
@@ -878,4 +880,137 @@ test('TypeScript tests that read never-assigned public state are reported', () =
 		['never-assigned-variable', 2],
 		['constant-test-read', 2],
 	])
+})
+
+test('comparisons every value assigned to a state variable or field decides are reported', () => {
+	expect(
+		single(
+			'contract Example {',
+			'enum Status { None, Open, Closed, Settled }',
+			'Status public status; mapping(uint256 => uint8) internal levels; uint256 public counter = 5; mapping(uint256 => uint256) internal amounts;',
+			'function open(uint256 k, uint256 v) external { status = Status.Open; levels[1] = 2; amounts[k] = v; }',
+			'function close() external { status = Status.Closed; }',
+			'function check(uint256 k) external view returns (bool) {',
+			'if (status == Status.Settled) return true;',
+			'if (levels[k] > 2) return true;',
+			'if (status != Status.None || amounts[k] == 7) return false;',
+			'return counter == 5;',
+			'}',
+			'}',
+		),
+	).toEqual([
+		['state-value-condition', 7],
+		['state-value-condition', 8],
+		['state-value-condition', 10],
+	])
+})
+
+test('calls to functions that always return one constant fold, through interfaces only when the repository closes them', () => {
+	const files = {
+		'Example.sol': [
+			'interface IGate { function open() external view returns (bool); }',
+			'contract Gate is IGate { function open() external pure returns (bool) { return false; } }',
+			'contract Example {',
+			'IGate public gate; uint256 public x; constructor(IGate g) { gate = g; }',
+			'function enabled() internal pure returns (bool) { return true; }',
+			'function limit(bool big) internal pure returns (uint256) { if (big) return 10; return 10; }',
+			'function run() external { if (!enabled()) { x = 1; } x = limit(x > 1); }',
+			'function gated() external { if (gate.open()) x = 2; }',
+			'}',
+		].join('\n'),
+	}
+	expect(scan(files)).toEqual([
+		['constant-return', 5],
+		['constant-return', 6],
+		['constant-condition', 7],
+	])
+	expect(scan(files, undefined, { isOwnedProduction: () => true })).toEqual([
+		['constant-return', 5],
+		['constant-return', 6],
+		['constant-condition', 7],
+		['constant-condition', 8],
+	])
+	// A public state variable is an implementation too, and it can hold anything.
+	const getter = 'contract Flag is IGate { bool public override open = true; }'
+	expect(scan({ 'Example.sol': `${files['Example.sol']}\n${getter}` }, undefined, { isOwnedProduction: () => true })).toEqual([
+		['constant-return', 5],
+		['constant-return', 6],
+		['constant-condition', 7],
+	])
+})
+
+test('checks a modifier or an earlier statement already made on unchanged state are reported', () => {
+	expect(
+		single(
+			'contract Example {',
+			'address public owner; uint256 public total; mapping(address => uint256) public balance;',
+			'modifier onlyOwner() { require(msg.sender == owner, "owner"); _; }',
+			'function a() external onlyOwner { require(msg.sender == owner, "again"); total = 1; }',
+			'function b(address who) external view { require(balance[who] > 0, "empty"); require(balance[who] > 0, "still"); }',
+			'function c(address who) external { require(balance[who] > 0, "empty"); balance[who] = 0; require(balance[who] > 0, "x"); }',
+			'function d(address payable who) external { require(total > 0, "t"); who.transfer(1); require(total > 0, "t"); }',
+			'function deposit() external payable { balance[msg.sender] += msg.value; owner = msg.sender; }',
+			'struct F { uint256 x; }',
+			'function clear(F memory f) internal pure { f.x = 0; }',
+			'function e(F memory f, uint256[] memory list) external { require(f.x > 0, "f"); clear(f); if (f.x > 0) total = 2; uint256[] memory copy = list; require(list[0] > 0, "l"); copy[0] = 0; if (list[0] > 0) total = 3; }',
+			'modifier trailing() { if (total > 0) { _; } require(total == 1, "one"); }',
+			'function g() external trailing { if (total == 1) owner = address(0); }',
+			'}',
+		),
+	).toEqual([
+		['redundant-condition', 4],
+		['redundant-condition', 5],
+	])
+})
+
+test('checked subtraction and division bound their operands for later conditions', () => {
+	expect(
+		single(
+			'contract Example {',
+			'uint256 public stored;',
+			'function a(uint256 x, uint256 y) external { uint256 d = x - y; if (x < y) stored = d; }',
+			'function b(uint256 x) external { stored = 100 / x; if (x == 0) stored = 1; }',
+			'function c(uint256 x, uint256 y) external { unchecked { stored = x - y; } if (x < y) stored = 2; }',
+			'function d(uint256 x, uint256 y, bool f) external { stored = f ? x - y : 0; if (x < y) stored = 3; }',
+			'function e(uint256 x) external { stored = x - 5; if (x >= 5) stored = 4; }',
+			'function f(uint256 x, uint256 y) external { x = x - y; if (x < y) stored = 5; }',
+			'}',
+		),
+	).toEqual([
+		['redundant-condition', 3],
+		['redundant-condition', 4],
+		['redundant-condition', 7],
+	])
+})
+
+test('state writes the next statements overwrite before anything reads them are dead stores', () => {
+	expect(
+		single(
+			'contract Example {',
+			'uint256 public a; uint256 public b;',
+			'function f(uint256 x) external { a = 1; b = 2; a = x; }',
+			'function g(uint256 x) external { a = 1; b = a; a = x; }',
+			'function h(uint256 x) external { a = 1; check(); a = x; }',
+			'function check() internal view { require(a != 7, "seven"); }',
+			'function i(uint256 x) external { a = 1; if (x > 1) return; a = x; }',
+			'struct Foo { uint256 x; } Foo internal s; uint256 public out;',
+			'function j(uint256 v) external { Foo storage p = s; s = Foo(1); out = p.x; s = Foo(v); }',
+			'}',
+		),
+	).toEqual([['dead-store', 3]])
+})
+
+test('a function whose every line the coverage report missed is reported as never called', () => {
+	const source = ['contract Example {', 'uint256 public stored;', 'function a(uint256 v) external {', 'stored = v;', 'stored += 1;', '}', '}'].join('\n')
+	const line = (relative: number) => relative + headerLines
+	const coverage = new Map([
+		[
+			'Example.sol',
+			new Map([
+				[line(4), 0],
+				[line(5), 0],
+			]),
+		],
+	])
+	expect(scan({ 'Example.sol': source }, undefined, { coverage })).toEqual([['never-executed', 3]])
 })

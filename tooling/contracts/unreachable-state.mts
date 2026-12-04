@@ -3,15 +3,32 @@ import { type AnalyzedSource, child, childList, integer, type Report, type SolcN
 import { type ConstantLookup, constantBoolean, constantInteger, defaultValueNode } from './unreachable-control-flow.mts'
 import type { Declaration } from './unreachable-liveness.mts'
 
-/** How code writes a value: the zero default, or something else. */
-type Written = { kind: 'default' } | { kind: 'varies' }
+/** How code writes a value: the zero default, another integer or enum constant, or something else. */
+type Written = { kind: 'default' } | { kind: 'constant'; value: bigint } | { kind: 'varies' }
 
 const DEFAULT: Written = { kind: 'default' }
 const VARIES: Written = { kind: 'varies' }
 
-function writtenValue(expression: SolcNode | undefined, constantValue: ConstantLookup): Written {
+/** Enum values by declaration id, as the integer each one is stored as. */
+type EnumValues = ReadonlyMap<number, bigint>
+
+/** An integer constant, or an enum value named directly or converted from a constant. */
+function integerOrEnum(expression: SolcNode | undefined, constantValue: ConstantLookup, enumValues: EnumValues): bigint | undefined {
+	if (expression === undefined) return undefined
+	const referenced = expression.nodeType === 'MemberAccess' || expression.nodeType === 'Identifier' ? integer(expression, 'referencedDeclaration') : undefined
+	const enumValue = referenced === undefined ? undefined : enumValues.get(referenced)
+	if (enumValue !== undefined) return enumValue
+	if (expression.nodeType === 'TupleExpression' && expression['isInlineArray'] !== true && childList(expression, 'components').length === 1) return integerOrEnum(childList(expression, 'components')[0], constantValue, enumValues)
+	if (expression.nodeType === 'FunctionCall' && text(expression, 'kind') === 'typeConversion' && (typeDescription(expression, 'typeString') ?? '').startsWith('enum ')) return integerOrEnum(childList(expression, 'arguments')[0], constantValue, enumValues)
+	return constantInteger(expression, constantValue)
+}
+
+function writtenValue(expression: SolcNode | undefined, constantValue: ConstantLookup, enumValues: EnumValues = new Map()): Written {
 	if (expression === undefined) return VARIES
-	return constantBoolean(expression, constantValue) === false || constantInteger(expression, constantValue) === 0n ? DEFAULT : VARIES
+	if (constantBoolean(expression, constantValue) === false) return DEFAULT
+	const value = integerOrEnum(expression, constantValue, enumValues)
+	if (value === undefined) return VARIES
+	return value === 0n ? DEFAULT : { kind: 'constant', value }
 }
 
 function assemblyReferences(node: SolcNode): number[] {
@@ -33,7 +50,7 @@ function isAssignmentTarget(node: SolcNode, parents: ReadonlyMap<SolcNode, SolcN
  * increment, compound assignment, tuple assignment, `push`, or a storage reference that escapes (bound to a local,
  * passed, or returned) may write anything, and anything else only reads.
  */
-function accessOf(reference: SolcNode, parents: ReadonlyMap<SolcNode, SolcNode>, constantValue: ConstantLookup): Written | 'read' {
+function accessOf(reference: SolcNode, parents: ReadonlyMap<SolcNode, SolcNode>, constantValue: ConstantLookup, enumValues: EnumValues): Written | 'read' {
 	let top = reference
 	for (let parent = parents.get(top); parent !== undefined; parent = parents.get(top)) {
 		const climbs = (parent.nodeType === 'IndexAccess' && child(parent, 'baseExpression') === top) || (parent.nodeType === 'MemberAccess' && !(typeDescription(parent, 'typeIdentifier') ?? '').startsWith('t_function'))
@@ -44,7 +61,7 @@ function accessOf(reference: SolcNode, parents: ReadonlyMap<SolcNode, SolcNode>,
 	const assignment = isAssignmentTarget(top, parents)
 	if (assignment !== undefined) {
 		const target = child(assignment, 'leftHandSide')
-		return text(assignment, 'operator') === '=' && target === top ? writtenValue(child(assignment, 'rightHandSide'), constantValue) : VARIES
+		return text(assignment, 'operator') === '=' && target === top ? writtenValue(child(assignment, 'rightHandSide'), constantValue, enumValues) : VARIES
 	}
 	if (parent?.nodeType === 'UnaryOperation') {
 		const operator = text(parent, 'operator')
@@ -65,6 +82,13 @@ export type StateAnalysis = {
 	/** Per state variable and struct field: whether each write stores the default, and whether anything reads it. */
 	writes: Map<number, Written[]>
 	reads: Set<number>
+	/** State variables and value-typed struct fields whose writes are recorded. */
+	tracked: Set<number>
+	/** Plain state variables with an initializer, which never hold the default once construction starts. */
+	initialized: Set<number>
+	enumValues: Map<number, bigint>
+	/** Each enum's value names by enum id, in order. */
+	enumNames: Map<number, string[]>
 }
 
 function isValueType(declaration: SolcNode): boolean {
@@ -92,13 +116,30 @@ export function analyzeState(sources: readonly AnalyzedSource[], declarations: R
 	}
 	const membersOf = new Map<number, number[]>()
 	for (const [field, struct] of fieldStruct) membersOf.set(struct, [...(membersOf.get(struct) ?? []), field])
+	const enumValues = new Map<number, bigint>()
+	const enumNames = new Map<number, string[]>()
+	for (const declaration of declarations.values()) {
+		if (declaration.kind !== 'enum') continue
+		const members = childList(declaration.node, 'members')
+		enumNames.set(
+			declaration.id,
+			members.map(member => `${declaration.name}.${text(member, 'name') ?? ''}`),
+		)
+		for (const [index, member] of members.entries()) {
+			const id = integer(member, 'id')
+			if (id !== undefined) enumValues.set(id, BigInt(index))
+		}
+	}
 	const writes = new Map<number, Written[]>()
 	const reads = new Set<number>()
+	const initialized = new Set<number>()
 	const record = (id: number, written: Written) => writes.set(id, [...(writes.get(id) ?? []), written])
 	for (const id of tracked) {
 		const node = variables.get(id)
 		const value = node === undefined ? undefined : child(node, 'value')
-		if (value !== undefined) record(id, writtenValue(value, constantValue))
+		if (value === undefined || node === undefined) continue
+		record(id, writtenValue(value, constantValue, enumValues))
+		if (isValueType(node)) initialized.add(id)
 	}
 	const localWrites = new Set<number>()
 	for (const { ast } of sources) {
@@ -114,7 +155,7 @@ export function analyzeState(sources: readonly AnalyzedSource[], declarations: R
 			}
 			const referenced = node.nodeType === 'Identifier' || node.nodeType === 'MemberAccess' ? integer(node, 'referencedDeclaration') : undefined
 			if (referenced !== undefined) {
-				const access = accessOf(node, parents, constantValue)
+				const access = accessOf(node, parents, constantValue, enumValues)
 				if (access !== 'read') localWrites.add(referenced)
 				if (tracked.has(referenced)) {
 					if (access === 'read') reads.add(referenced)
@@ -135,7 +176,7 @@ export function analyzeState(sources: readonly AnalyzedSource[], declarations: R
 					const name = names[index]
 					const member = typeof name === 'string' ? members.find(candidate => text(candidate, 'name') === name) : members[index]
 					const field = member === undefined ? undefined : integer(member, 'id')
-					if (field !== undefined && fieldStruct.has(field)) record(field, writtenValue(argument, constantValue))
+					if (field !== undefined && fieldStruct.has(field)) record(field, writtenValue(argument, constantValue, enumValues))
 				}
 			}
 			return true
@@ -158,7 +199,7 @@ export function analyzeState(sources: readonly AnalyzedSource[], declarations: R
 			return true
 		})
 	}
-	return { defaults, locals, writes, reads }
+	return { defaults, locals, writes, reads, tracked, initialized, enumValues, enumNames }
 }
 
 export type StateContext = {
@@ -187,5 +228,91 @@ export function reportConstantState({ declarations, live, shouldReport, report }
 			// A field set to one nonzero constant still holds two values, its default and that constant, like a one-way flag.
 			if (analysis.defaults.has(id)) report(member, 'constant-struct-field', `field ${declaration.name}.${text(member, 'name') ?? ''} is never assigned anything but its default, so every read returns the default`)
 		}
+	}
+}
+
+const comparisonOperators = new Set(['<', '<=', '>', '>=', '==', '!='])
+
+function compare(operator: string, left: bigint, right: bigint): boolean {
+	switch (operator) {
+		case '<':
+			return left < right
+		case '<=':
+			return left <= right
+		case '>':
+			return left > right
+		case '>=':
+			return left >= right
+		case '==':
+			return left === right
+		default:
+			return left !== right
+	}
+}
+
+/**
+ * The tracked state variable or struct field a comparison operand reads as a whole integer or enum: the variable, a
+ * mapping or array element of it (`m[k]`), or a field (`s.f`, `m[k].f`). Anything else, such as `a.length`, is not one.
+ */
+function stateOperand(operand: SolcNode, analysis: StateAnalysis): number | undefined {
+	const type = typeDescription(operand, 'typeString') ?? ''
+	if (!/^u?int\d*$/.test(type) && !type.startsWith('enum ')) return undefined
+	let current = operand
+	while (current.nodeType === 'IndexAccess') {
+		const base = child(current, 'baseExpression')
+		if (base === undefined) return undefined
+		current = base
+	}
+	const id = current.nodeType === 'Identifier' || current.nodeType === 'MemberAccess' ? integer(current, 'referencedDeclaration') : undefined
+	return id !== undefined && analysis.tracked.has(id) ? id : undefined
+}
+
+/** Every value a tracked variable or field can hold, when each write stores a constant; the default unless initialized. */
+function possibleValues(id: number, analysis: StateAnalysis): bigint[] | undefined {
+	const values = new Set<bigint>(analysis.initialized.has(id) ? [] : [0n])
+	for (const written of analysis.writes.get(id) ?? []) {
+		if (written.kind === 'varies') return undefined
+		values.add(written.kind === 'constant' ? written.value : 0n)
+	}
+	return [...values].sort((left, right) => (left < right ? -1 : 1))
+}
+
+function renderValues(values: readonly bigint[], operand: SolcNode, analysis: StateAnalysis): string {
+	const enumId = /^t_enum\$_.*?_\$(\d+)/.exec(typeDescription(operand, 'typeIdentifier') ?? '')?.[1]
+	const names = enumId === undefined ? undefined : analysis.enumNames.get(Number(enumId))
+	return values.map(value => names?.[Number(value)] ?? value.toString()).join(', ')
+}
+
+export type StateValueContext = { sources: readonly AnalyzedSource[]; variables: ReadonlyMap<number, SolcNode>; shouldReport: (file: string) => boolean; report: Report; constantValue: ConstantLookup }
+
+/**
+ * Reports comparisons of state with a constant that every value the state can hold decides: a variable or field only
+ * ever assigned constants holds only those and its default, so `status == Status.Closed` is always false when nothing
+ * assigns `Status.Closed`. Variables only ever holding their default are left to the never-assigned check.
+ */
+export function reportStateValueConditions({ sources, variables, shouldReport, report, constantValue }: StateValueContext, analysis: StateAnalysis): void {
+	for (const { file, ast } of sources) {
+		if (!shouldReport(file)) continue
+		walk(ast, node => {
+			const operator = node.nodeType === 'BinaryOperation' ? text(node, 'operator') : undefined
+			const left = child(node, 'leftExpression')
+			const right = child(node, 'rightExpression')
+			if (operator === undefined || !comparisonOperators.has(operator) || left === undefined || right === undefined) return true
+			const sides: { operand: SolcNode; other: SolcNode; flipped: boolean }[] = [
+				{ operand: left, other: right, flipped: false },
+				{ operand: right, other: left, flipped: true },
+			]
+			for (const { operand, other, flipped } of sides) {
+				const id = stateOperand(operand, analysis)
+				const constant = id === undefined ? undefined : integerOrEnum(other, constantValue, analysis.enumValues)
+				const values = id === undefined ? undefined : possibleValues(id, analysis)
+				if (id === undefined || constant === undefined || values === undefined || values.every(value => value === 0n)) continue
+				const outcomes = new Set(values.map(value => (flipped ? compare(operator, constant, value) : compare(operator, value, constant))))
+				const [outcome] = outcomes
+				const name = text(variables.get(id) ?? operand, 'name') ?? ''
+				if (outcomes.size === 1) report(node, 'state-value-condition', `comparison is always ${String(outcome)}: ${name} only ever holds ${renderValues(values, operand, analysis)}`)
+			}
+			return true
+		})
 	}
 }

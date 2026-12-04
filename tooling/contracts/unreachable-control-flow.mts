@@ -28,6 +28,28 @@ export function defaultValueNode(typeString: string | undefined): SolcNode {
 	return { nodeType: 'Literal', src: '0:0:-1', kind: 'number', value: '0', defaultValue: true, typeDescriptions: { typeString: 'int_const 0', typeIdentifier: 't_rational_0_by_1' } }
 }
 
+/** A synthetic literal for a value a constant lookup knows, such as what a function always returns. */
+export function literalNode(value: boolean | bigint): SolcNode {
+	if (typeof value === 'boolean') return { nodeType: 'Literal', src: '0:0:-1', kind: 'bool', value: String(value), typeDescriptions: { typeString: 'bool', typeIdentifier: 't_bool' } }
+	return { nodeType: 'Literal', src: '0:0:-1', kind: 'number', value: String(value), typeDescriptions: { typeString: `int_const ${value}`, typeIdentifier: 't_rational' } }
+}
+
+/**
+ * The declaration a value expression reads through the lookup: a variable an identifier or member names, or the function
+ * a call invokes, whose constant is what it always returns. Function references that are not called are not values, and
+ * `super` calls dispatch past the declaration solc resolved.
+ */
+function lookedUp(expression: SolcNode): number | undefined {
+	if (expression.nodeType === 'Identifier' || expression.nodeType === 'MemberAccess') {
+		return (typeDescription(expression, 'typeIdentifier') ?? '').startsWith('t_function') ? undefined : integer(expression, 'referencedDeclaration')
+	}
+	if (expression.nodeType !== 'FunctionCall' || text(expression, 'kind') !== 'functionCall') return undefined
+	const callee = child(expression, 'expression')
+	const receiver = callee?.nodeType === 'MemberAccess' ? child(callee, 'expression') : undefined
+	if (callee === undefined || (receiver?.nodeType === 'Identifier' && text(receiver, 'name') === 'super')) return undefined
+	return callee.nodeType === 'Identifier' || callee.nodeType === 'MemberAccess' ? integer(callee, 'referencedDeclaration') : undefined
+}
+
 /**
  * Whether an index, struct-field, or array-length read starts from a variable whose value is its default, so the read
  * returns the default as well. Other members, such as an address's `balance`, do not derive from the variable's value.
@@ -98,8 +120,8 @@ export function constantInteger(expression: SolcNode | undefined, constantValue:
 		const range = integerRange(typeName === undefined ? undefined : text(typeName, 'name'))
 		if (range !== undefined) return text(expression, 'memberName') === 'min' ? range.minimum : range.maximum
 	}
-	if (expression.nodeType === 'Identifier' || expression.nodeType === 'MemberAccess') {
-		const declaration = integer(expression, 'referencedDeclaration')
+	if (expression.nodeType === 'Identifier' || expression.nodeType === 'MemberAccess' || (expression.nodeType === 'FunctionCall' && text(expression, 'kind') === 'functionCall')) {
+		const declaration = lookedUp(expression)
 		value = declaration === undefined ? undefined : constantInteger(constantValue(declaration), constantValue)
 	} else if (expression.nodeType === 'TupleExpression' && expression['isInlineArray'] !== true && childList(expression, 'components').length === 1) {
 		value = constantInteger(childList(expression, 'components')[0], constantValue)
@@ -158,8 +180,8 @@ export function constantBoolean(expression: SolcNode | undefined, constantValue:
 		const value = constantBoolean(child(expression, 'subExpression'), constantValue)
 		return value === undefined ? undefined : !value
 	}
-	if (expression.nodeType === 'Identifier' || expression.nodeType === 'MemberAccess') {
-		const declaration = integer(expression, 'referencedDeclaration')
+	if (expression.nodeType === 'Identifier' || expression.nodeType === 'MemberAccess' || expression.nodeType === 'FunctionCall') {
+		const declaration = lookedUp(expression)
 		const value = declaration === undefined ? undefined : constantBoolean(constantValue(declaration), constantValue)
 		if (value !== undefined) return value
 	}

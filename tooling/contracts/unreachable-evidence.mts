@@ -145,6 +145,15 @@ export function reportOffChainEvidence({ sources, declarations, live, shouldRepo
 
 const statementTypes = new Set(['ExpressionStatement', 'VariableDeclarationStatement', 'Return', 'RevertStatement', 'EmitStatement', 'IfStatement', 'WhileStatement', 'ForStatement', 'DoWhileStatement', 'TryStatement', 'InlineAssembly', 'Break', 'Continue', 'PlaceholderStatement'])
 
+function statementLines(body: SolcNode, lineOf: (node: SolcNode) => number): Set<number> {
+	const lines = new Set<number>()
+	walk(body, node => {
+		if (statementTypes.has(node.nodeType)) lines.add(lineOf(node))
+		return node.nodeType !== 'InlineAssembly'
+	})
+	return lines
+}
+
 /**
  * Reports, per live function or modifier, the statements an LCOV report records as never executed: code that can run
  * but that no test runs. Files the report does not cover are skipped.
@@ -162,6 +171,12 @@ export function reportNeverExecuted({ declarations, live, shouldReport, report, 
 			return node.nodeType !== 'InlineAssembly'
 		})
 		if (missed.size === 0) continue
+		// Every statement missed, entry included: no test calls it at all.
+		const first = childList(body, 'statements')[0]
+		if (first !== undefined && lines.get(lineOf(first)) === 0 && [...statementLines(body, lineOf)].every(line => missed.has(line) || lines.get(line) === undefined)) {
+			report(declaration.node, 'never-executed', `${declaration.name} is never called under the test suite (${missed.size} line${missed.size === 1 ? '' : 's'})`)
+			continue
+		}
 		const sorted = [...missed].sort((left, right) => left - right)
 		report(declaration.node, 'never-executed', `${sorted.length} line${sorted.length === 1 ? '' : 's'} in ${declaration.name} never run under the test suite (line ${sorted.join(', ')})`)
 	}
