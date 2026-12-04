@@ -350,17 +350,42 @@ describe('Statoblast: central capital shared price feed', () => {
 	})
 
 	test('one accepted report sets the same price and expiry for capital and every question', async () => {
-		await fixture.refreshPrice(fixture.secondQuestionId, 2n * unit)
-		const shared = await feed()
-		expect(await fixture.owner().readContract({ abi: feedArtifact.abi, address: shared, functionName: 'lastPrice' })).toBe(2n * unit)
-		expect(await fixture.owner().readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'acceptedPrice' })).toBe(2n * unit)
-		const settled = await fixture.owner().readContract({ abi: feedArtifact.abi, address: shared, functionName: 'lastSettlementTimestamp' })
+		const owner = fixture.owner()
+		const shared = { abi: feedArtifact.abi, address: await feed() }
+		const capital = { abi: capitalArtifact.abi, address: fixture.capitalLedger }
+		expect(await owner.readContract({ ...shared, functionName: 'lastPrice' })).toBe(0n)
+		expect(await owner.readContract({ ...capital, functionName: 'acceptedPrice' })).toBe(0n)
+		for (const functionName of ['conservativePrice', 'liquidationPrice'] as const) {
+			expect(await owner.readContract({ ...shared, functionName })).toBe(0n)
+			expect(await owner.readContract({ ...capital, functionName })).toBe(0n)
+		}
+
+		const price = 2n * unit
+		await fixture.refreshPrice(fixture.secondQuestionId, price)
+		expect(await owner.readContract({ ...shared, functionName: 'lastPrice' })).toBe(price)
+		expect(await owner.readContract({ ...capital, functionName: 'acceptedPrice' })).toBe(price)
+		const precision = 10_000_000n
+		const uncertainty = await owner.readContract({ ...shared, functionName: 'targetPriceErrorForDispute' })
+		const scaled = price * precision
+		const conservativeDenominator = precision - uncertainty
+		const liquidationDenominator = precision + uncertainty
+		expect(scaled % conservativeDenominator).toBeGreaterThan(0n)
+		expect(scaled % liquidationDenominator).toBeGreaterThan(0n)
+		const conservativePrice = scaled / conservativeDenominator + 1n
+		const liquidationPrice = scaled / liquidationDenominator
+		expect(liquidationPrice).toBeLessThan(price)
+		expect(conservativePrice).toBeGreaterThan(price)
+		expect(await owner.readContract({ ...shared, functionName: 'conservativePrice' })).toBe(conservativePrice)
+		expect(await owner.readContract({ ...capital, functionName: 'conservativePrice' })).toBe(conservativePrice)
+		expect(await owner.readContract({ ...shared, functionName: 'liquidationPrice' })).toBe(liquidationPrice)
+		expect(await owner.readContract({ ...capital, functionName: 'liquidationPrice' })).toBe(liquidationPrice)
+		const settled = await owner.readContract({ ...shared, functionName: 'lastSettlementTimestamp' })
 		for (const question of [fixture.base.questionId, fixture.secondQuestionId]) {
 			const target = { abi: coordinatorArtifact.abi, address: fixture.poolFor(question).priceFeed }
 			expect(await fixture.owner().readContract({ ...target, functionName: 'isPriceValid' })).toBe(true)
 			expect(await fixture.owner().readContract({ ...target, functionName: 'lastSettlementTimestamp' })).toBe(settled)
 		}
-		expect(await fixture.owner().readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'priceValidUntil' })).toBe(settled + 780n)
+		expect(await owner.readContract({ ...capital, functionName: 'priceValidUntil' })).toBe(settled + 780n)
 	})
 
 	test('production challenge periods permit successive renewals without a stale capital interval', async () => {
