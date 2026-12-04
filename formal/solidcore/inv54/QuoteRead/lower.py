@@ -22,7 +22,7 @@ def run(args, **kwargs):
 def generate(solidcore, solc, forge, output, pinned_core):
     if '0.8.35+commit.47b9dedd' not in run([solc, '--version']):
         raise SystemExit('Expected pinned solc 0.8.35')
-    sys.path[:0] = [str(pinned_core), str(solidcore / 'prototypes/source'), str(solidcore / 'scripts')]
+    sys.path[:0] = [str(solidcore / 'prototypes/source'), str(solidcore / 'scripts'), str(pinned_core)]
     from check_contracts import order_bases, read_ast
     from call_types import preserve_numeric_call_types
     from project import project

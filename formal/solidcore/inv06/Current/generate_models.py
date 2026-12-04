@@ -78,7 +78,7 @@ def executable(name):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('repository', type=Path, help='clean Zoltar checkout at the pinned model revision')
-    parser.add_argument('solidcore', type=Path, help='patched SolidCore checkout')
+    parser.add_argument('solidcore', type=Path, help='pinned SolidCore checkout')
     parser.add_argument('output', type=Path, help='new directory for both generated sources')
     parser.add_argument('--forge', default='forge')
     parser.add_argument('--solc', default='solc-0.8.35')

@@ -93,7 +93,7 @@ belong to the finalized lifecycle.
 
 ## Focused replay
 
-Use the [QuoteRead-patched core](../QuoteRead/README.md#focused-replay) and
+Use the [QuoteRead compiler revision](../QuoteRead/README.md#focused-replay) and
 the Git objects required by the inherited replays. The driver exports the
 committed dependencies into scratch, so unrelated worktree changes are
 excluded. It verifies source identity and compiler layout, the public

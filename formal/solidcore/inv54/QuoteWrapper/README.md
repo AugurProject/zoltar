@@ -55,11 +55,11 @@ execution are outside this statement.
 
 ## Scoped replay
 
-Prepare the patched SolidCore checkout with the pinned revision and patch
+Prepare the SolidCore checkout with the pinned revision
 commands in [QuoteRead's README](../QuoteRead/README.md). Run from the Zoltar
 checkout with Lean and Lake 4.28.0, native solc 0.8.35, and Forge. QuoteRead's
 recipe specifies Forge 1.5.1. Forge 1.9.0 also reproduces the pinned digests.
-Set `SOLIDCORE` to the patched checkout and use `LEAN`, `SOLC`, and `FORGE`
+Set `SOLIDCORE` to the pinned checkout and use `LEAN`, `SOLC`, and `FORGE`
 for tool paths outside PATH.
 
 ```sh
@@ -69,7 +69,7 @@ python3 -IB formal/solidcore/inv54/QuoteWrapper/replay.py
 Replay reads QuoteRead and PrefixExecution from Zoltar commit
 `d95e6068358499b10bf2710a4b89149ac7678b1f`, and takes QuoteCut and
 the historical import closure from QuoteRead's pinned source revision.
-It verifies the patched SolidCore inputs, regenerates the quote slice,
+It verifies the pinned SolidCore inputs, regenerates the quote slice,
 checks both published digests, and compiles the necessary modules in scratch.
 The symbolic execution roots use Lean's `propext`, `Quot.sound`, and
 `Classical.choice`. The closed structural binding checks additionally use

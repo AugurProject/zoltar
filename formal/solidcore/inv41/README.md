@@ -22,10 +22,11 @@ The current invariant catalogue marks INV-41 as a tested property. The published
 
 ## Check
 
-Use Bash, Python 3, GNU coreutils, Lean 4.28.0 and Lake. Start from the repository root with `SC` set to the absolute path of a built, patched SolidCore checkout. The required base is `6f899b80263ba63aa69b46aed4907c9e37e0b06e` with [solidcore.patch](../solidcore.patch) applied. To prepare that build in a fresh checkout of SolidCore at the base, run:
+Use Bash, Python 3, GNU coreutils, Lean 4.28.0 and Lake. Start from the repository root with `SC` set to the absolute path for a fresh compiler checkout. Clone the compiler and build its checked module:
 
 ```bash
-git -C "$SC" apply "$PWD/formal/solidcore/solidcore.patch"
+git clone --no-checkout https://github.com/DarkFlorist/solidity-lean.git "$SC"
+git -C "$SC" checkout --detach c7ac0c7737204e2705d979466b49d6fb3c5f4f4e
 (cd "$SC" && lake build +SolidCore.Solidity.Checked:olean)
 ```
 

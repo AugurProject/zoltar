@@ -66,18 +66,15 @@ the dependencies pinned in its Lake manifest.
 ```sh
 work=$(mktemp -d)
 export SOLIDCORE="$work/solidity-lean"
-git clone --no-checkout https://github.com/paradigmxyz/solidity-lean.git "$SOLIDCORE"
-git -C "$SOLIDCORE" checkout --detach 6f899b80263ba63aa69b46aed4907c9e37e0b06e
-git show 934cff67b40c78613064bad8a9ec503fdf62c6b0:formal/solidcore/solidcore.patch > "$work/solidcore.patch"
-git -C "$SOLIDCORE" apply "$work/solidcore.patch"
+git clone --no-checkout https://github.com/DarkFlorist/solidity-lean.git "$SOLIDCORE"
+git -C "$SOLIDCORE" checkout --detach 9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12
 python3 -IB formal/solidcore/inv54/QuoteRead/replay.py
 ```
 
 Set `LEAN`, `SOLC`, and `FORGE` to executable paths when using tools
 outside PATH. Lake must be installed alongside the selected Lean executable.
 
-The driver applies the pinned patch to a temporary export of the upstream
-revision and compares the resulting files and executable bits with the
+The driver exports the pinned compiler revision and compares its files and executable bits with the
 selected SolidCore checkout before building its Lake dependencies. The Python lowerer and its imports run from the
 temporary export. The driver rebuilds the pinned QuoteCut import closure in a
 temporary directory, checks the lowered entry and the packed fixtures,

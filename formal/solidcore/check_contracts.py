@@ -1,7 +1,7 @@
-"""Compile Zoltar declarations with the patched SolidCore source interpreter.
+"""Compile Zoltar declarations with the pinned SolidCore source interpreter.
 
 Requires Python 3.10+, Bun with repository dependencies, Forge 1.5.1, both native
-solc versions and the patched SolidCore checkout. Run with --help for options.
+solc versions and the pinned SolidCore checkout. Run with --help for options.
 Only the checked source lowering can report success. Exit 1 means some targets
 remain unsupported. The TSV identifies each target and its first diagnostic.
 """
@@ -18,8 +18,6 @@ import sys
 import shutil
 from tempfile import TemporaryDirectory
 from threading import Lock
-
-from call_types import preserve_numeric_call_types
 
 ROOT = Path(__file__).resolve().parents[2]
 ORACLE = 'contracts/statoblast/openOracle/'
@@ -103,6 +101,7 @@ def check(args, work):
         str(args.solidcore / 'scripts'),
     ]
     from assembly import Unsupported, lower_assembly
+    from call_types import preserve_numeric_call_types
     from project import project
     import solc_ast_to_lean_source as importer
 

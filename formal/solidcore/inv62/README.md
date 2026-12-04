@@ -20,13 +20,13 @@ The frame is a source audit over the pinned production bodies, with the AVL leaf
 
 ## Replay
 
-From the repository root, with native solc 0.8.35, Lean 4.28.0, and a previously built patched SolidCore checkout at `6f899b80263ba63aa69b46aed4907c9e37e0b06e`:
+From the repository root, with native solc 0.8.35, Lean 4.28.0, and a previously built DarkFlorist/solidity-lean checkout at `9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12`:
 
 ```sh
 python3 -IB formal/solidcore/inv62/replay.py \
   --solc /path/to/solc-0.8.35 \
   --toolchain /path/to/lean-4.28.0 \
-  --solidcore /path/to/patched-solidcore
+  --solidcore /path/to/solidity-lean
 ```
 
 Replay imports the existing SolidCore cache and compiles only the INV-62 modules. It checks theorem axioms and leaves generated files outside the repository.

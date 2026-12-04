@@ -237,7 +237,7 @@ def main():
         raise SystemExit('Expected solc 0.8.35')
     if b'Lean (version 4.28.0,' not in run(lean, '--version'):
         raise SystemExit('Expected Lean 4.28.0')
-    if run('git', 'rev-parse', 'HEAD', cwd=engine).decode().strip() != '6f899b80263ba63aa69b46aed4907c9e37e0b06e':
+    if run('git', 'rev-parse', 'HEAD', cwd=engine).decode().strip() != '9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12':
         raise SystemExit('Expected the pinned SolidCore cache')
     env = {**os.environ, 'PATH': str(bin_dir) + os.pathsep + os.environ['PATH']}
     env.pop('LEAN_PATH', None)

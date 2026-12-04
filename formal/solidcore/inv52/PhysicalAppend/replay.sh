@@ -3,7 +3,7 @@ set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
-sc=$(realpath "${SC:?Set SC to a built patched SolidCore checkout}")
+sc=$(realpath "${SC:?Set SC to a built DarkFlorist/solidity-lean checkout}")
 lean=$(realpath "$(command -v "${LEAN:-lean}")")
 solc=$(realpath "$(command -v "${SOLC_035:-solc-0.8.35}")")
 

@@ -170,21 +170,7 @@ def environment(solidcore, toolchain, manifest):
         raise ValueError('Pinned Lean binary hash mismatch')
     if command(['git', 'rev-parse', 'HEAD'], solidcore, env) != manifest['solidcore_revision']:
         raise ValueError('SolidCore revision mismatch')
-    patch = HERE / 'solidcore.patch'
-    if digest(patch.read_bytes()) != manifest['solidcore_patch_sha256']:
-        raise ValueError('SolidCore patch hash mismatch')
-    # Compare the entire tracked patch, including unexpected extra edits.
-    with TemporaryDirectory(prefix='inv48-index-') as directory:
-        index_env = {**env, 'GIT_INDEX_FILE': str(Path(directory) / 'index')}
-        command(['git', 'read-tree', 'HEAD'], solidcore, index_env)
-        command(['git', 'apply', '--cached', str(patch)], solidcore, index_env)
-        names = command(['git', 'diff', '--cached', '--name-only', 'HEAD'], solidcore, index_env).splitlines()
-        for name in names:
-            expected = subprocess.check_output(['git', 'show', ':' + name], cwd=solidcore, env=index_env)
-            if (solidcore / name).read_bytes() != expected:
-                raise ValueError('SolidCore patched file mismatch: ' + name)
-    changed = command(['git', 'diff', '--name-only', 'HEAD'], solidcore, env).splitlines()
-    if not set(changed) <= set(names):
+    if command(['git', 'status', '--porcelain', '--untracked-files=no'], solidcore, env):
         raise ValueError('Unexpected SolidCore tracked edits')
     if command(['lake', 'env', 'which', 'lean'], solidcore, env) != str(lean):
         raise ValueError('Lake selected a different Lean compiler')
@@ -242,7 +228,7 @@ def replay(models, solidcore, toolchain, work, dry_run, smoke_only=False):
     env, hashes, version = environment(solidcore, toolchain, manifest)
     (work / 'dependencies.json').write_text(json.dumps(dict(
         version=version, hashes=hashes, lean_path=env['LEAN_PATH'],
-        trust='Prebuilt pinned complete Lake packages, patched SolidCore and installed toolchain; '
+        trust='Prebuilt pinned complete Lake packages, SolidCore and installed toolchain; '
               'snapshot identity is not historical build provenance.'), indent=2) + '\n')
     objects = work / 'objects'
     objects.mkdir()

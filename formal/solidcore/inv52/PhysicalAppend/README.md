@@ -71,7 +71,7 @@ INV-52 inputs and its own modules, recompiles the two layout outputs,
 runs the checked probe and audits the new proof axioms.
 
 ```sh
-SC=/path/to/built/patched/solidity-lean \
+SC=/path/to/built/solidity-lean \
 LEAN=/path/to/lean \
 SOLC_035=/path/to/solc-0.8.35 \
 bash formal/solidcore/inv52/PhysicalAppend/replay.sh

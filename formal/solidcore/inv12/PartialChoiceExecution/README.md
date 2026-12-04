@@ -45,7 +45,7 @@ The concrete proof uses observed public projections and the witnessed transactio
 
 ## Focused replay
 
-Use Bun and the pinned dependencies for the repository. Prepare Lean 4.28.0, native solc `0.8.35+commit.47b9dedd`, and the patched SolidCore build described in [CommittedAllocation](../CommittedAllocation/README.md#focused-replay). From the repository root:
+Use Bun and the pinned dependencies for the repository. Prepare Lean 4.28.0, native solc `0.8.35+commit.47b9dedd`, and the pinned SolidCore build described in [CommittedAllocation](../CommittedAllocation/README.md#focused-replay). From the repository root:
 
 ```sh
 test -d node_modules || bun install --frozen-lockfile

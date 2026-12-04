@@ -72,7 +72,7 @@ capital ledger, and fork import call boundaries.
 
 ## Focused replay
 
-Follow the [pinned SolidCore checkout, patch and Lake build instructions](../../inv11/GrossExecution/README.md#replay) through the Lake build. The inherited INV-11 catalogue check also requires Chromium. Put `chromium` on `PATH` or set `CHROMIUM` to its executable path. From the Zoltar checkout, use the resulting `core` directory and the same pinned tools. The native-key checker verifies six prebuilt module hashes. The runner rebuilds the Zoltar proof dependencies in scratch.
+Follow the [pinned SolidCore checkout and Lake build instructions](../../inv11/GrossExecution/README.md#replay) through the Lake build. The inherited INV-11 catalogue check also requires Chromium. Put `chromium` on `PATH` or set `CHROMIUM` to its executable path. From the Zoltar checkout, use the resulting `core` directory and the same pinned tools. The native-key checker verifies six prebuilt module hashes. The runner rebuilds the Zoltar proof dependencies in scratch.
 
 ```sh
 python3 formal/solidcore/inv16/NativePrepare/replay.py \

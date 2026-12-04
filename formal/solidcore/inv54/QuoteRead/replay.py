@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 LOWER = runpy.run_path(str(HERE / 'lower.py'))
 REV, ROOT = LOWER['REV'], LOWER['ROOT']
 
-SOLIDCORE_REV = '6f899b80263ba63aa69b46aed4907c9e37e0b06e'
+SOLIDCORE_REV = '9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12'
 LOWERED = '51d7a27e11f5671cb239971301749245f2b8ab76d1f896ea8a09ac7b646c47ce'
 CHECKED = 'a6910fb0a779ff31bda94db55c164613a4149935cfa42a67a673692f4daa7406'
 WORD_AXIOMS = {'propext', 'Quot.sound'}
@@ -50,15 +50,12 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def verify_patched_sources(solidcore, expected):
-    patch = subprocess.check_output(
-        ['git', 'show', f'{REV}:formal/solidcore/solidcore.patch'], cwd=ROOT)
+def verify_sources(solidcore, expected):
     expected.mkdir()
     with tempfile.TemporaryFile() as archive:
         subprocess.run(['git', 'archive', SOLIDCORE_REV], cwd=solidcore, stdout=archive, check=True)
         archive.seek(0)
         subprocess.run(['tar', '-xf', '-'], cwd=expected, stdin=archive, check=True)
-    subprocess.run(['git', 'apply', '--no-index', '-'], input=patch, cwd=expected, check=True)
     for source in expected.rglob('*'):
         if source.is_file():
             relative = source.relative_to(expected)
@@ -66,7 +63,7 @@ def verify_patched_sources(solidcore, expected):
             require(actual.is_file() and not actual.is_symlink()
                     and (source.stat().st_mode & 0o100) == (actual.stat().st_mode & 0o100)
                     and filecmp.cmp(source, actual, shallow=False),
-                    f'Patched SolidCore source drift: {relative}')
+                    f'SolidCore source drift: {relative}')
     tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=solidcore)
     for name in os.fsdecode(tracked).split('\0'):
         if name:
@@ -76,7 +73,7 @@ def verify_patched_sources(solidcore, expected):
 def main():
     lean, solc = tool('LEAN', 'lean'), tool('SOLC', 'solc')
     forge = tool('FORGE', 'forge')
-    require(os.environ.get('SOLIDCORE'), 'Set SOLIDCORE to the patched checkout prepared in README.md')
+    require(os.environ.get('SOLIDCORE'), 'Set SOLIDCORE to the pinned checkout prepared in README.md')
     solidcore = Path(os.environ['SOLIDCORE']).resolve()
     require(subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.28.0,'),
             'Expected Lean 4.28.0')
@@ -84,11 +81,11 @@ def main():
             == SOLIDCORE_REV, 'SolidCore revision drift')
     with tempfile.TemporaryDirectory(prefix='inv54-quote-read-') as tmp:
         work = Path(tmp)
-        patched = work / 'solidcore'
-        verify_patched_sources(solidcore, patched)
+        snapshot = work / 'solidcore'
+        verify_sources(solidcore, snapshot)
         for line in (HERE / 'lowering-inputs.sha256').read_text().splitlines():
             digest, path = line.split()
-            require(sha((patched / path).read_bytes()) == digest, f'SolidCore lowering input drift: {path}')
+            require(sha((snapshot / path).read_bytes()) == digest, f'SolidCore lowering input drift: {path}')
         env = dict(os.environ, PATH=f'{lean.parent}{os.pathsep}{os.environ["PATH"]}')
         lake = lean.with_name('lake')
         subprocess.run([lake, 'build', 'SolidCore.Solidity.Checked'], cwd=solidcore, env=env, check=True)
@@ -157,7 +154,7 @@ def main():
                 check(path.stem, path.read_text())
 
         generated = work / 'QuoteReadGenerated.lean'
-        LOWER['generate'](patched, solc, forge, generated, core)
+        LOWER['generate'](snapshot, solc, forge, generated, core)
         require(sha(generated.read_bytes()) == LOWERED, 'Generated quote slice drift')
         check(generated.stem, generated.read_text())
         check('QuoteReadModel', (HERE / 'QuoteReadModel.lean').read_text())

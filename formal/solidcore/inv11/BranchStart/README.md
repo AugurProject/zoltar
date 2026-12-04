@@ -64,7 +64,7 @@ and commitment 16. Both include a packed started-bit write, a migration flag
 write and a framed branch auction write. They are alternative histories of
 the branch's first start. A third start prepares the untouched child after freeze and reads zero with positive frozen commitment.
 
-Use Lean 4.28.0, native solc `0.8.35+commit.47b9dedd` and the patched,
+Use Lean 4.28.0, native solc `0.8.35+commit.47b9dedd` and the pinned,
 built Solidity Lean checkout described in
 [CommittedAllocation](../../inv12/CommittedAllocation/README.md).
 

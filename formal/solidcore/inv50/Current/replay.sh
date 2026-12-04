@@ -9,7 +9,7 @@ lean="$lean_prefix/bin/lean"
 solc=$(realpath "$(command -v "${SOLC_035:-solc-0.8.35}")")
 sc=$(realpath "${SOLIDCORE:?Set SOLIDCORE to the checkout with built Mathlib dependencies}")
 [[ $("$lean" --version) == 'Lean (version 4.28.0,'* ]]
-[[ $(git -C "$sc" rev-parse HEAD) == 6f899b80263ba63aa69b46aed4907c9e37e0b06e ]]
+[[ $(git -C "$sc" rev-parse HEAD) == 9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12 ]]
 
 scratch=$(realpath "${TMPDIR:-/tmp}")
 case "$scratch/" in

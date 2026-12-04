@@ -98,7 +98,7 @@ SolidCore checkout with its Lake dependencies. The driver accepts tool and
 checkout paths from any working directory. It verifies the baseline inputs,
 runs focused Solidity source binders, builds proof imports and examples in
 scratch storage, and audits theorem axioms. The key modules use the verified
-ChildSlots build of SolidCore commit 6f899b80263ba63aa69b46aed4907c9e37e0b06e
+ChildSlots build of SolidCore commit c7ac0c7737204e2705d979466b49d6fb3c5f4f4e
 and its pinned EVMYul dependency.
 
 ```sh

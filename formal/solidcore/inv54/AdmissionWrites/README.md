@@ -66,14 +66,14 @@ The general fixture uses explicit separation premises. A separate computation ap
 
 ## Focused replay
 
-Use the published [QuoteRead SolidCore revision and patch](../QuoteRead/README.md#focused-replay)
+Use the published [QuoteRead SolidCore revision](../QuoteRead/README.md#focused-replay)
 with Lean and Lake 4.28.0, native solc 0.8.35 and Forge 1.5.1.
 
 ```sh
 LEAN=/path/to/lean-4.28.0-linux/bin/lean \
 SOLC=/path/to/solc-0.8.35 \
 FORGE=/path/to/forge \
-SOLIDCORE=/path/to/patched-solidcore \
+SOLIDCORE=/path/to/solidity-lean \
 python3 -IB formal/solidcore/inv54/AdmissionWrites/replay.py
 ```
 

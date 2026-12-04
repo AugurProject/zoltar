@@ -83,7 +83,7 @@ The transfer's balance guard then bounds the credit at this same call.
 ## Replay
 
 Run with Lean 4.28.0, native solc 0.8.35, and `LEAN_PATH` pointing to the
-built Lean dependencies of the published patched SolidCore. Supply the checked
+built Lean dependencies of the pinned DarkFlorist/solidity-lean checkout. Supply the checked
 `TwoWayConstantProductMathHarness.lean` model used as `Inv32Generated`
 by the published INV-32 replay. The model digest is checked and the package
 builds its project-source closure in a temporary directory, including the

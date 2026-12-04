@@ -52,10 +52,10 @@ From the Zoltar repository root, with the same toolchain on PATH, point
 `SOLIDCORE` directly to that checkout and run:
 
 ```sh
-export SOLIDCORE=/path/to/patched/solidity-lean
+export SOLIDCORE=/path/to/solidity-lean
 python3 formal/solidcore/inv54/PrefixExecution/replay.py
 ```
 
-The driver reuses the QuoteRead driver at `31caa6c545`, verifies the generated
+The driver reuses the QuoteRead driver, verifies the generated
 lowering and checked-output digests, rebuilds the focused proof closure, and
 audits the 20 PrefixExecution and 12 QuoteRead roots.

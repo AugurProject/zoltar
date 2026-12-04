@@ -36,14 +36,11 @@ reachability, and gas bounds are outside this theorem.
 ## Focused replay
 
 Use Bash, Python 3, GNU coreutils, Lean and Lake 4.28.0 on PATH, and native
-solc 0.8.35. Set `SC` to a built SolidCore checkout at
-`6f899b80263ba63aa69b46aed4907c9e37e0b06e` with the published
-[patch](../../solidcore.patch) applied. To prepare that shared build, run
-the following from the repository root with `SC` set to the absolute path
-of a fresh SolidCore checkout at that revision.
+solc 0.8.35. Set `SC` to the absolute path for a fresh compiler checkout and build both shared modules.
 
 ```bash
-git -C "$SC" apply "$PWD/formal/solidcore/solidcore.patch"
+git clone --no-checkout https://github.com/DarkFlorist/solidity-lean.git "$SC"
+git -C "$SC" checkout --detach c7ac0c7737204e2705d979466b49d6fb3c5f4f4e
 (cd "$SC" && lake build +SolidCore.Solidity.Checked:olean +SolidCore.Solidity.Keccak:olean)
 ```
 

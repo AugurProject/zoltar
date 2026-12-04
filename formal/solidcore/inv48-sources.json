@@ -23804,9 +23804,8 @@
 		"Inv48RawPriceMonotoneAudit"
 	],
 	"inv39_registry_sha256": "e6d412485e3a9ce40da2102640aff984e66711c30ca6019ff877288116e36764",
-	"solidcore_revision": "6f899b80263ba63aa69b46aed4907c9e37e0b06e",
+	"solidcore_revision": "9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12",
 	"lean_version": "4.28.0",
 	"closure_sha256": "77a78537a57db25680c5037c5f743a3b7c639fc55943c40b26186623caac3eba",
-	"lean_binary_sha256": "3e0d0d3d801675359f2d4cf9815bfdb417b20b92fdd9d48b3b14c95bbae28bbf",
-	"solidcore_patch_sha256": "f7fd4564e2e8cd97f750bb8619409e327c47f99b48ccefe71b7e04cfe8a23df3"
+	"lean_binary_sha256": "3e0d0d3d801675359f2d4cf9815bfdb417b20b92fdd9d48b3b14c95bbae28bbf"
 }

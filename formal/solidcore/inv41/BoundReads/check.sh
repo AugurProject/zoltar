@@ -3,13 +3,13 @@ set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(cd "$here/../../../.." && pwd)
-: "${SC:?Set SC to the built patched SolidCore checkout}"
+: "${SC:?Set SC to the built pinned SolidCore checkout}"
 sc=$(cd "$SC" && pwd)
 lean=${LEAN:-lean}
 solc=${SOLC_035:-solc-0.8.35}
 [[ $("$lean" --version) == 'Lean (version 4.28.0,'* ]]
 [[ $("$solc" --version) == *'Version: 0.8.35+commit.47b9dedd.'* ]]
-test "$(git -C "$sc" rev-parse HEAD)" = 6f899b80263ba63aa69b46aed4907c9e37e0b06e
+test "$(git -C "$sc" rev-parse HEAD)" = c7ac0c7737204e2705d979466b49d6fb3c5f4f4e
 solidcore_digest=$(
   cd "$sc"
   find SolidCore -type f -name '*.lean' -print0 |

@@ -30,6 +30,12 @@ def main():
                 raise SystemExit('Unable to export committed dependency closure')
         shutil.copytree(HERE, stage / HISTORY, ignore=shutil.ignore_patterns('__pycache__'))
         driver = stage / ADMISSION
+        # The proof and binders come from the historical archive. The replay
+        # drivers select the matching compiler commit in the current checkout.
+        for name in ('QuoteRead/replay.py', 'QuoteRead/lower.py', 'QuoteRead/lowering-inputs.sha256',
+                     'QuoteWrapper/replay.py', 'AdmissionWrites/replay.py'):
+            path = Path('formal/solidcore/inv54') / name
+            shutil.copyfile(ROOT / path, stage / path)
         source = driver.read_text()
         anchor = '        bind_admission(opening)'
         source = extend(source, anchor, anchor + f"""

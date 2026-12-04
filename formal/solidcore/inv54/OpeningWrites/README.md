@@ -62,7 +62,7 @@ correspondence premises. The example uses model receipts.
 ## Replay
 
 From the repository root, use a checkout prepared with the exact
-[QuoteRead SolidCore revision and patch](../QuoteRead/README.md#focused-replay).
+[QuoteRead SolidCore revision](../QuoteRead/README.md#focused-replay).
 Set `SOLIDCORE` to that checkout and run with Lean and Lake 4.28.0, native solc
 0.8.35 and Forge 1.5.1.
 

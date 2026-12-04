@@ -65,12 +65,10 @@ bash formal/solidcore/inv43/RoundTrip/replay.sh
 ```
 
 The runner extracts the parent INV-43 proof from Git at
-`521ff4b25d7ba119e2ae18e10ac50df3a1358db7`. It extracts the SolidCore
-source pin from the supplied dependency's Git objects and applies the
-repository patch from that same Zoltar commit in scratch space. Set `SC_BUILD` to the built
-`.lake` directory if it is separate from the SolidCore Git checkout. The runner
-runs the committed parent replay, which verifies the Solidity, patched
-Lean tree, importer inputs and regenerated proof inputs, then checks
-the new theorem and its axiom allowlist. It trusts the cached dependency
+`521ff4b25d7ba119e2ae18e10ac50df3a1358db7`. It checks out the pinned DarkFlorist/solidity-lean revision
+from the supplied dependency's Git objects in scratch space. Set `SC_BUILD` to the built
+`.lake` directory if it is separate from the SolidCore Git checkout. The current parent replay driver verifies
+the Solidity, Lean tree, importer inputs and regenerated proof inputs from
+the archive. The runner then checks the new theorem and its axiom allowlist. It trusts the cached dependency
 oleans and Lean's compiler for the inherited closed native checks.
 See [replay evidence](EVIDENCE.md) for the recorded invocation.

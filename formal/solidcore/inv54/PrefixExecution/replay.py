@@ -1,12 +1,9 @@
 """Run the pinned QuoteRead replay and extend its staged Lean closure."""
 
 from pathlib import Path
-import subprocess
 
 HERE = Path(__file__).resolve().parent
-BASELINE = '31caa6c5459d0ed8c17f929a7eb5b8c473200fca'
 DRIVER = HERE.parent / 'QuoteRead' / 'replay.py'
-ROOT = HERE.parents[3]
 MODULES = (
     'PrefixLoop', 'PrefixOperands', 'PrefixStorage', 'PrefixCode',
     'PrefixReturn', 'PrefixBefore', 'PrefixBridge', 'PrefixIteration', 'PrefixShapes', 'PrefixBinding',
@@ -44,9 +41,7 @@ def audit_prefix(reports):
 
 # Reuse the lowering, source verification, isolated build and axiom parser
 # from the fixed driver. Extend its build before the temporary stage closes.
-source = subprocess.check_output(
-    ['git', 'show', f'{BASELINE}:{DRIVER.relative_to(ROOT)}'],
-    cwd=ROOT, text=True)
+source = DRIVER.read_text()
 point = "        print(f'PASS: pinned lowering"
 if source.count(point) != 1:
     raise SystemExit('Pinned QuoteRead replay extension point drifted')

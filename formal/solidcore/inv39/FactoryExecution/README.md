@@ -56,8 +56,7 @@ already in the row without running the constructor or initializer.
 
 ## Focused replay
 
-Run `bash replay.sh` with `SOLIDCORE` set to the trusted patched SolidCore
-build and `INV39_CACHE` set to the staged baseline helper source and olean
+Run `bash replay.sh` with `SOLIDCORE` set to the [CommittedWrites compiler build](../CommittedWrites/README.md) and `INV39_CACHE` set to the staged baseline helper source and olean
 directory. Set `LEAN`, `SOLC` and `FORGE` as needed for Lean 4.28.0, native
 solc 0.8.35 and Foundry. `INV39_CURRENT_CACHE` may point to trusted helper
 oleans for the exact freshly lowered REP input.

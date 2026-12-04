@@ -8,7 +8,7 @@ parent=formal/solidcore/inv43
 lean_bin=$(realpath -s "$(command -v "${LEAN:-lean}")")
 sc_source=$(realpath "${SC:?Set SC to the SolidCore Git checkout}")
 sc_build=$(realpath "${SC_BUILD:-$sc_source/.lake}")
-sc_pin=6f899b80263ba63aa69b46aed4907c9e37e0b06e
+sc_pin=9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12
 export LEAN="$lean_bin"
 export LEAN_NUM_THREADS=1
 unset LEAN_PATH LEAN_SRC_PATH
@@ -24,14 +24,13 @@ scratch=$(mktemp -d "$tmp/inv43-round-trip.XXXXXXXX")
 printf 'RoundTrip output %s\n' "$scratch"
 printf 'Pinned Zoltar inputs %s\n' "$pin"
 git -C "$repo" archive "$pin" "$parent" | tar -xf - -C "$scratch"
-# Use only the committed SolidCore sources and the pinned repository patch.
-# Reuse external build artifacts without importing its worktree sources.
+# Run the current compiler verification against the archived proof and generators.
+cp "$here/../replay.sh" "$scratch/$parent/replay.sh"
 export SC="$scratch/solidcore"
-git init -q "$SC"
-git -C "$sc_source" archive "$sc_pin" | tar -xf - -C "$SC"
-git -C "$repo" show "$pin:formal/solidcore/solidcore.patch" | git -C "$SC" apply
+git clone --quiet --local --no-checkout "$sc_source" "$SC"
+git -C "$SC" checkout --quiet --detach "$sc_pin"
 ln -s "$sc_build" "$SC/.lake"
-printf 'Pinned SolidCore inputs %s plus repository patch\n' "$sc_pin"
+printf 'Pinned SolidCore inputs %s\n' "$sc_pin"
 export REPO="$repo" TMPDIR="$scratch"
 bash "$scratch/$parent/replay.sh"
 

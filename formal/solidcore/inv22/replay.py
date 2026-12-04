@@ -144,11 +144,11 @@ def main():
         raise SystemExit('Expected Lean 4.28.0')
     solidcore = args.solidcore.resolve()
     commit = run('git', 'rev-parse', 'HEAD', cwd=solidcore, text=True).strip()
-    if commit != '6f899b80263ba63aa69b46aed4907c9e37e0b06e':
-        raise SystemExit('Unexpected SolidCore base commit')
+    if commit != '9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12':
+        raise SystemExit('Unexpected SolidCore commit')
     cache = solidcore / '.lake'
     if not (cache / 'build/lib/lean/SolidCore/Solidity/Interpreter.olean').is_file():
-        raise SystemExit('Expected a previously built patched SolidCore cache')
+        raise SystemExit('Expected a previously built pinned SolidCore cache')
     with TemporaryDirectory(prefix='inv22-') as tmp:
         work = Path(tmp)
         bind(work, solc)

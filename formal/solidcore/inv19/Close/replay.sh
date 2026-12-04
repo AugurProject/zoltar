@@ -3,13 +3,13 @@ set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
-sc=$(realpath "${SC:?Set SC to the built patched SolidCore checkout}")
+sc=$(realpath "${SC:?Set SC to the built pinned SolidCore checkout}")
 lean=$(command -v "${LEAN:-lean}")
 lean=$("$lean" --print-prefix)/bin/lean
 solc=$(command -v "${SOLC_035:-solc-0.8.35}" || command -v "${SOLC_035:-solc}")
 solc=$(realpath "$solc")
 [[ $("$lean" --version) == 'Lean (version 4.28.0,'* ]]
-[[ $(git -C "$sc" rev-parse HEAD) == 6f899b80263ba63aa69b46aed4907c9e37e0b06e ]]
+[[ $(git -C "$sc" rev-parse HEAD) == 9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12 ]]
 
 work=$(mktemp -d /tmp/inv19-close.XXXXXXXX)
 trap 'rm -rf -- "$work"' EXIT

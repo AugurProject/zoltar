@@ -6,7 +6,7 @@ scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 lean=$(realpath "$(command -v "${LEAN:-lean}")")
 solc=$(realpath "$(command -v "${SOLC:-solc}")")
-solidcore=$(realpath "${SOLIDCORE:?Set SOLIDCORE to the patched SolidCore checkout}")
+solidcore=$(realpath "${SOLIDCORE:?Set SOLIDCORE to the pinned SolidCore checkout}")
 cache=$(realpath "${INV39_CACHE:?Set INV39_CACHE to a trusted staged helper source/olean directory}")
 if [[ -n ${INV39_CURRENT_CACHE:-} ]]; then
     export INV39_CURRENT_CACHE="$(realpath "$INV39_CURRENT_CACHE")"
@@ -17,7 +17,6 @@ export PYTHONDONTWRITEBYTECODE=1 LEAN_NUM_THREADS=1
 rg -q 'version 4\.28\.0,' "$scratch/version"
 
 cd -- "$package"
-git -C "$solidcore" apply --reverse --check --include="*.lean" "$package/../../solidcore.patch"
 python3 ../FactoryHistory/check_catalogue.py "$solc" "$scratch/Inv39CurrentSource.lean" "$scratch/FactoryCatalogue.lean"
 python3 ../FactoryHistory/check_alias_writer.py "$solc"
 python3 check_catalogue.py "$solc" "$solidcore" "$scratch"

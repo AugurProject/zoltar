@@ -11,6 +11,8 @@
 | Lean | `4.28.0`, commit `7e01a1bf5c70fc6167d49c345d3bf80596e9a79b` |
 | solc | `0.8.35+commit.47b9dedd.Linux.g++` |
 
+The table records the original replay environment. The current [replay instructions](README.md#replay) use a fork commit with the same SolidCore Lean tree digest.
+
 The parent replay rebuilds the INV-43 Lean modules from the committed
 proof sources and hash-checked source extraction. The dependency
 oleans come from the supplied cache. The exact catalogue title and

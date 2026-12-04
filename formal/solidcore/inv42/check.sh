@@ -18,8 +18,8 @@ lake="$prefix/bin/lake"
 export PATH="$prefix/bin:$PATH"
 [[ $("$lean" --githash) == 7e01a1bf5c70fc6167d49c345d3bf80596e9a79b ]] ||
   { echo 'Expected Lean 4.28.0 at the pinned revision' >&2; exit 1; }
-[[ $(git -C "$sc" rev-parse HEAD) == 6f899b80263ba63aa69b46aed4907c9e37e0b06e ]] ||
-  { echo 'Unexpected SolidCore base revision' >&2; exit 1; }
+[[ $(git -C "$sc" rev-parse HEAD) == 9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12 ]] ||
+  { echo 'Unexpected SolidCore revision' >&2; exit 1; }
 [[ -f "$sc/.lake/build/lib/lean/SolidCore/Solidity/Checked.olean" ]] ||
   { echo 'Build +SolidCore.Solidity.Checked:olean in SC first' >&2; exit 1; }
 

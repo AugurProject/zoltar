@@ -79,7 +79,8 @@ requires no global Keccak or CREATE2 injectivity assumption.
 
 ## Focused replay
 
-Run `replay.sh` with `SOLIDCORE` set to the patched SolidCore checkout and
+Run `replay.sh` with `SOLIDCORE` set to a build of [DarkFlorist/solidity-lean](https://github.com/DarkFlorist/solidity-lean)
+at `9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12` and
 `INV39_CACHE` set to the trusted baseline helper directory containing its
 staged Lean sources and corresponding oleans. Set `LEAN`, `SOLC`, and
 `FORGE` if Lean 4.28.0, native solc 0.8.35, and Foundry are outside PATH.

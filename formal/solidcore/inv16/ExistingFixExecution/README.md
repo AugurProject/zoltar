@@ -46,7 +46,7 @@ for the reviewed cuts.
 
 ## Focused replay
 
-Follow the [NativePrepare setup](../NativePrepare/README.md#focused-replay) for the patched SolidCore build and Chromium executable used by the inherited checks.
+Follow the [NativePrepare setup](../NativePrepare/README.md#focused-replay) for the pinned SolidCore build and Chromium executable used by the inherited checks.
 
 ```sh
 python3 formal/solidcore/inv16/ExistingFixExecution/replay.py \

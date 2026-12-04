@@ -108,18 +108,15 @@ python3 -B formal/solidcore/inv06/Current/check.py --solc solc-0.8.35 --anvil an
 
 ### Prepare the Lean environment
 
-Use Python 3.10+ and a shared, patched SolidCore checkout with Lean 4.28.0.
-The published SolidCore base is `6f899b80263ba63aa69b46aed4907c9e37e0b06e`.
+Use Python 3.10+ and a shared, pinned SolidCore checkout with Lean 4.28.0.
+The compiler revision is `c7ac0c7737204e2705d979466b49d6fb3c5f4f4e`.
 Reuse a build exposing `SolidCore.Solidity.Checked`, `Mathlib.Data.BitVec`
-and `Mathlib.Tactic.Ring`. For initial setup only, check out that base in an
-external directory and apply the patch from the model revision.
+and `Mathlib.Tactic.Ring`. To prepare those modules, build the compiler in an external directory.
 
 ```sh
-model_rev=38f48af05b523d5a243ad3d989e5c9ea49d6df85
 sc=/absolute/path/to/solidity-lean
-git clone https://github.com/paradigmxyz/solidity-lean.git "$sc"
-git -C "$sc" checkout --detach 6f899b80263ba63aa69b46aed4907c9e37e0b06e
-git show "$model_rev:formal/solidcore/solidcore.patch" | git -C "$sc" apply -
+git clone https://github.com/DarkFlorist/solidity-lean.git "$sc"
+git -C "$sc" checkout --detach c7ac0c7737204e2705d979466b49d6fb3c5f4f4e
 (cd "$sc" && lake build +SolidCore.Solidity.Checked:olean +Mathlib.Data.BitVec:olean +Mathlib.Tactic.Ring:olean)
 ```
 

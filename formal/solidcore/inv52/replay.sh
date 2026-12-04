@@ -3,7 +3,7 @@ set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
-sc=$(realpath "${SC:?Set SC to a built patched SolidCore checkout}")
+sc=$(realpath "${SC:?Set SC to a built DarkFlorist/solidity-lean checkout}")
 lean=$(realpath "$(command -v "${LEAN:-lean}")")
 solc=$(realpath "$(command -v "${SOLC_035:-solc-0.8.35}")")
 baseline=348eed4c77022d0a0bc7350e4575b24e36e26830
@@ -20,7 +20,7 @@ lean_version=$("$lean" --version)
 solc_version=$("$solc" --version)
 [[ $lean_version == 'Lean (version 4.28.0,'* ]]
 [[ $solc_version == *'Version: 0.8.35+commit.47b9dedd.'* ]]
-test "$(git -C "$sc" rev-parse HEAD)" = 6f899b80263ba63aa69b46aed4907c9e37e0b06e
+test "$(git -C "$sc" rev-parse HEAD)" = c7ac0c7737204e2705d979466b49d6fb3c5f4f4e
 (
   cd "$sc"
   sha256sum --check "$here/solidcore.sha256"

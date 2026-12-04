@@ -3,7 +3,7 @@ set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(git -C "${REPO:?Set REPO to the Zoltar checkout}" rev-parse --show-toplevel)
-SC=$(realpath "${SC:?Set SC to the patched SolidCore dependency checkout}")
+SC=$(realpath "${SC:?Set SC to the pinned SolidCore dependency checkout}")
 SOLC_035=$(realpath "$(command -v "${SOLC_035:-solc-0.8.35}")")
 lean_bin=$(realpath -s "$(command -v "${LEAN:-lean}")")
 export SC SOLC_035
@@ -35,8 +35,8 @@ verify_source() {
 }
 verify_source solidity/contracts/statoblast/CreationCodeStorage.sol generated/CreationCodeStorage.sol \
   2a1995db9d97e0cc58dbc8dd78e738ff5768845266c0c506f77e89fcdbc64b81
-verify_source formal/solidcore/solidcore.patch solidcore.patch \
-  f7fd4564e2e8cd97f750bb8619409e327c47f99b48ccefe71b7e04cfe8a23df3
+test "$(git -C "$SC" rev-parse HEAD)" = 9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12
+git -C "$SC" diff --quiet HEAD --
 (
   cd "$SC"
   sha256sum --check "$here/solidcore-inputs.sha256"
@@ -44,10 +44,9 @@ verify_source formal/solidcore/solidcore.patch solidcore.patch \
     LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1
 ) > solidcore-identity.log
 if [[ $(tail -n1 solidcore-identity.log) != "$(cat "$here/solidcore-tree.sha256")" ]]; then
-  echo 'Patched SolidCore Lean source tree differs from the replay pin' >&2
+  echo 'SolidCore Lean source tree differs from the replay pin' >&2
   exit 1
 fi
-git -C "$SC" apply --reverse --check "$work/solidcore.patch"
 
 # Read Lake's pinned package names and revisions without invoking a build.
 python3 -I -B - "$SC/lake-manifest.json" > packages.tsv <<'PY'

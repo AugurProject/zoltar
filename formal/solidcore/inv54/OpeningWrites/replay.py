@@ -211,7 +211,7 @@ def main():
         for name in ('OpeningWrites', 'OpeningExample'):
             (wrapper / f'{name}.lean').write_bytes((HERE / f'{name}.lean').read_bytes())
         driver = wrapper / 'replay.py'
-        script = driver.read_text()
+        script = (ROOT / CORE / 'inv54/QuoteWrapper/replay.py').read_text()
         anchor = "'QuoteWrapperReached', 'QuoteWrapperPublic', 'QuoteWrapperCut'):"
         require(script.count(anchor) == 1, 'Published replay module list drift')
         script = script.replace(anchor, anchor[:-2] + ", 'OpeningLayout', 'OpeningWrites', 'OpeningExample'):")

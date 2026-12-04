@@ -81,7 +81,7 @@ Run `bash formal/solidcore/inv39/TokenLifetime/replay.sh` with Lean 4.28.0 and
 native solc 0.8.35 on PATH, or set `LEAN` and `SOLC`. Point
 `INV39_FACTORY_CACHE` at the trusted output directory of the published
 `FactoryExecution/replay.sh` compilation before its temporary directory is
-removed. Set `LEAN_PATH` to that replay's trusted helper and patched
+removed. Set `LEAN_PATH` to that replay's trusted helper and pinned
 SolidCore library paths. The script rechecks the Solidity closure, freshly
 lowers the ABI and factory fragment, compares the upstream generated
 inputs, and compiles the lifetime package and the relevant public proof

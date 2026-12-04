@@ -11,7 +11,6 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / 'Current'), str(HERE.parent.parent)]
 from bind import ERC20, ROOT, TOKEN, ZOLTAR, named, require, walk
 from check_contracts import order_bases, read_ast
-from call_types import preserve_numeric_call_types
 
 def compile_layout(solc, sources):
     result = json.loads(subprocess.check_output([solc, '--standard-json'], input=json.dumps({
@@ -65,8 +64,13 @@ def census(result):
 
 def lowered_rep(solc, solidcore, scratch, sources):
     """Use the same flatten/project/render pipeline as check_contracts."""
+    revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=solidcore, text=True).strip()
+    require(revision == '9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12', 'Unexpected SolidCore revision')
+    subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', 'SolidCore', 'prototypes', 'scripts'],
+                   cwd=solidcore, check=True)
     sys.path[:0] = [str(solidcore / 'prototypes/source'), str(solidcore / 'scripts')]
     from assembly import lower_assembly
+    from call_types import preserve_numeric_call_types
     from project import project
     import solc_ast_to_lean_source as importer
 

@@ -16,26 +16,22 @@ Run from any directory:
 
 ```bash
 REPO=/path/to/zoltar \
-SC=/path/to/patched/solidity-lean \
+SC=/path/to/solidity-lean \
 SOLC_035=/path/to/solc-0.8.35 \
 LEAN=/path/to/lean-4.28.0/bin/lean \
 bash /path/to/inv43/replay.sh
 ```
 
 - `REPO` is a Git checkout. The runner copies the current worktree's
-  `solidity/contracts/statoblast/CreationCodeStorage.sol` and
-  `formal/solidcore/solidcore.patch`, verifies their pinned SHA-256 digests,
-  and checks that the current HEAD blobs match. The source pins come from
+  `solidity/contracts/statoblast/CreationCodeStorage.sol`, verifies its pinned
+  SHA-256 digest, and checks that the current HEAD blob matches. The source pin comes from
   `8614a4459107197f0edd1dc0685dcc98f3266cd3`. A shallow checkout works with
   the same input bytes. Every generator reads the same verified source copy.
-- `SC` is SolidCore at the repository pin
-  `6f899b80263ba63aa69b46aed4907c9e37e0b06e` with that patch applied. Use the
-  pin and patch recipe in [the common replay](../replay.sh) and prepare the
+- `SC` is a clean tracked checkout of DarkFlorist/solidity-lean at
+  `9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12`. Prepare the
   dependency artifacts with `lake build +SolidCore.Solidity.Checked:olean +EvmYul.SharedStateOps:olean`.
-  The load proof uses the pinned EvmYul EXTCODECOPY implementation directly. The runner verifies the patched Lean tree, importer inputs and
-  Lake manifest by digest, checks that the patch can be reversed, and checks
-  each Lake package's HEAD against the manifest. The SolidCore source snapshot
-  can omit its own Git metadata.
+  The load proof uses the pinned EvmYul EXTCODECOPY implementation directly. The runner verifies the Lean tree, importer inputs and
+  Lake manifest by digest and checks each Lake package's HEAD against the manifest.
 - Use Lean 4.28.0, native solc `0.8.35+commit.47b9dedd`, Python 3.10+,
   Bash, Git, and GNU coreutils and findutils. `LEAN` defaults to `lean` and
   `SOLC_035` to `solc-0.8.35`. For elan, you can obtain the actual binary
@@ -57,7 +53,7 @@ theorem's axiom dependencies.
 
 ## Model and trust boundary
 
-The theorem uses the patched SolidCore checked interpreter for the store and
+The theorem uses the pinned SolidCore checked interpreter for the store and
 constructor and uses the pinned EvmYul code-size and copy definitions for the
 source-extracted load. It trusts
 solc's AST, the checked importer and assembly lowering, and the Lean compiler

@@ -5,7 +5,7 @@ usage() {
   cat <<'HELP'
 Usage: bash formal/solidcore/replay.sh WORKDIR
 
-In a fresh directory, fetch the pinned SolidCore source, apply the bundled diff,
+In a fresh directory, fetch the pinned DarkFlorist/solidity-lean source,
 build its checked interpreter, replay the arithmetic probes, and lower every
 Zoltar contract from Solidity source. Safe to rerun in the same directory.
 Requires Git, Python 3.10+, Bun with the repository dependencies installed,
@@ -27,7 +27,7 @@ HELP
 if [[ ${1:-} == --help ]]; then usage; exit 0; fi
 if [[ $# != 1 ]]; then usage >&2; exit 2; fi
 
-base=6f899b80263ba63aa69b46aed4907c9e37e0b06e
+base=9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 mkdir -p "$1"
@@ -43,18 +43,15 @@ solc28=$(resolve_tool "${SOLC_028:-solc-0.8.28}")
 forge=$(resolve_tool "${FORGE:-forge}")
 anvil=$(resolve_tool "${ANVIL:-anvil}")
 if [[ ! -d "$sc/.git" ]]; then
-  git clone --no-checkout https://github.com/paradigmxyz/solidity-lean.git "$sc"
+  git clone --no-checkout https://github.com/DarkFlorist/solidity-lean.git "$sc"
+  git -C "$sc" fetch origin "$base"
   git -C "$sc" checkout --detach "$base"
 fi
 if [[ $(git -C "$sc" rev-parse HEAD) != "$base" ]]; then
   echo "Expected SolidCore $base in $sc. Use a fresh work directory." >&2
   exit 1
 fi
-if git -C "$sc" apply --check "$here/solidcore.patch" 2>/dev/null; then
-  git -C "$sc" apply "$here/solidcore.patch"
-else
-  git -C "$sc" apply --reverse --check "$here/solidcore.patch"
-fi
+git -C "$sc" diff --exit-code HEAD --
 (
   cd "$sc"
   lake build +SolidCore.Solidity.Checked:olean
@@ -64,18 +61,23 @@ fi
     REPO="$repo" SC="$sc" SOLC_035="$solc35" LEAN="$toolchain/bin/lean" bash "$here/inv43/replay.sh"
   fi
   lake build +SolidCore.Witness.ConstScopeShadow:olean
-  SOLC="$solc35" SOLIDCORE_ROOT="$sc" python3 "$here/test_call_types.py"
-  python3 prototypes/mul512/replay.py "$repo" --solc "$solc35" --anvil "$anvil"
+  SOLC="$solc35" SOLIDCORE_ROOT="$sc" python3 "$sc/prototypes/source/test_call_types.py"
+  # These compiler regressions exercise the Zoltar APIs used to author the probes.
+  # The production declaration check below reads the working checkout separately.
+  fixture=$(mktemp -d "$work/compiler-fixtures-XXXXXXXX")
+  trap 'rm -rf -- "$fixture"' EXIT
+  git -C "$repo" archive 47488c3d44c909fd0265f40b468d4117f5c19abd -- solidity/contracts | tar -x -C "$fixture"
+  python3 prototypes/mul512/replay.py "$fixture" --solc "$solc35" --anvil "$anvil"
   python3 prototypes/source/test_assembly.py "$solc35"
-  python3 prototypes/source/muldiv.py "$repo" --solc "$solc35" --anvil "$anvil"
+  python3 prototypes/source/muldiv.py "$fixture" --solc "$solc35" --anvil "$anvil"
   for probe in clone_bindings compaction creation storage_slots code_chunk byte_split code_load modexp_bytes invalid_halt calldata_word multicall scratch_call log4 guarded_delegate; do
-    python3 "prototypes/source/$probe.py" "$repo" --solc "$solc35" --anvil "$anvil"
+    python3 "prototypes/source/$probe.py" "$fixture" --solc "$solc35" --anvil "$anvil"
   done
   for probe in oracle_words oracle_buffer oracle_packing mapping_scratch modexp_word; do
-    python3 "prototypes/source/$probe.py" "$repo" --solc "$solc35" --oracle-solc "$solc28" --anvil "$anvil"
+    python3 "prototypes/source/$probe.py" "$fixture" --solc "$solc35" --oracle-solc "$solc28" --anvil "$anvil"
   done
   python3 prototypes/source/discarded_bool.py --solc "$solc35" --anvil "$anvil"
-  python3 prototypes/source/maturity_map.py "$repo" --solc "$solc35" --anvil "$anvil" --forge "$forge"
+  python3 prototypes/source/maturity_map.py "$fixture" --solc "$solc35" --anvil "$anvil" --forge "$forge"
   models=$(mktemp -d "$work/models-XXXXXX")
   echo "Writing checked Lean source modules to $models/contracts"
   python3 "$here/check_contracts.py" --models "$models/contracts" --solidcore "$sc" --solc "$solc35" --oracle-solc "$solc28" --forge "$forge" --jobs "${SOLIDCORE_JOBS:-3}" --report "$work/contracts.tsv"

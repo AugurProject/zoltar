@@ -179,7 +179,7 @@ def main():
         for name in ('AdmissionWrites', 'AdmissionExample'):
             (stage / f'{name}.lean').write_bytes((HERE / f'{name}.lean').read_bytes())
         driver = stage / 'replay.py'
-        script = driver.read_text()
+        script = (ROOT / WRAPPER / 'replay.py').read_text()
         anchor = "'QuoteWrapperReached', 'QuoteWrapperPublic', 'QuoteWrapperCut'):"
         require(script.count(anchor) == 1, 'Published replay module list drift')
         extra = ('OpeningLayout', 'OpeningWrites',

@@ -43,25 +43,23 @@ def main():
         quote_read = Path('formal/solidcore/inv54/QuoteRead')
         prefix = quote_read.with_name('PrefixExecution')
         archive(BASELINE, published, quote_read, prefix)
-        # The published driver derives the Git working directory from its file
-        # location. Point its helpers at the real repository for Git objects.
-        driver = runpy.run_path(str(published / quote_read / 'replay.py'))
+        # The verifier and adapter import paths follow the compiler pin. Lean
+        # proof inputs and their expected outputs come from the published sources.
+        driver = runpy.run_path(str(ROOT / quote_read / 'replay.py'))
         lower = driver['LOWER']
-        lower['run'].__globals__['ROOT'] = ROOT
-        driver['verify_patched_sources'].__globals__['ROOT'] = ROOT
         require = driver['require']
         lean, solc, forge = (driver['tool'](name, name.lower()) for name in ('LEAN', 'SOLC', 'FORGE'))
-        require('SOLIDCORE' in os.environ, 'Set SOLIDCORE to the patched checkout prepared in README.md')
+        require('SOLIDCORE' in os.environ, 'Set SOLIDCORE to the pinned checkout prepared in README.md')
         solidcore = Path(os.environ['SOLIDCORE']).resolve()
         require(subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.28.0,'),
                 'Expected Lean 4.28.0')
         require(subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=solidcore, text=True).strip()
                 == driver['SOLIDCORE_REV'], 'SolidCore revision drift')
-        patched = work / 'solidcore'
-        driver['verify_patched_sources'](solidcore, patched)
-        for line in (published / quote_read / 'lowering-inputs.sha256').read_text().splitlines():
+        snapshot = work / 'solidcore'
+        driver['verify_sources'](solidcore, snapshot)
+        for line in (ROOT / quote_read / 'lowering-inputs.sha256').read_text().splitlines():
             digest, path = line.split()
-            require(driver['sha']((patched / path).read_bytes()) == digest, f'SolidCore input drift: {path}')
+            require(driver['sha']((snapshot / path).read_bytes()) == digest, f'SolidCore input drift: {path}')
         env = dict(os.environ, PATH=f'{lean.parent}{os.pathsep}{os.environ["PATH"]}')
         lake = lean.with_name('lake')
         subprocess.run([lake, 'build', 'SolidCore.Solidity.Checked'], cwd=solidcore, env=env, check=True)
@@ -122,7 +120,7 @@ def main():
                 check(path.stem, path.read_text())
 
         generated = work / 'QuoteReadGenerated.lean'
-        lower['generate'](patched, solc, forge, generated, core)
+        lower['generate'](snapshot, solc, forge, generated, core)
         require(driver['sha'](generated.read_bytes()) == driver['LOWERED'], 'Generated quote slice drift')
         check(generated.stem, generated.read_text())
         for name in ('QuoteReadModel', 'QuoteReadBinding', 'QuoteRead'):
