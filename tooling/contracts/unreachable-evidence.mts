@@ -277,3 +277,28 @@ export function reportConstantTestReads({ declarations, live, shouldReport, repo
 		report(declaration.node, 'constant-test-read', `tests read ${declaration.name} (${shown}${reads.length > 3 ? `, and ${reads.length - 3} more` : ''}), but nothing assigns it, so assertions on it cannot fail`)
 	}
 }
+
+/** The revert message a `require(condition, 'message')` or `revert('message')` call carries, if it is a literal. */
+function revertMessage(node: SolcNode): SolcNode | undefined {
+	const builtin = node.nodeType === 'FunctionCall' ? builtinName(child(node, 'expression')) : undefined
+	let message: SolcNode | undefined
+	if (builtin === 'require') message = childList(node, 'arguments')[1]
+	if (builtin === 'revert') message = childList(node, 'arguments')[0]
+	return message?.nodeType === 'Literal' && text(message, 'kind') === 'string' ? message : undefined
+}
+
+/**
+ * Reports revert messages in live code outside test harnesses that no TypeScript test mentions, so no test shows the
+ * check can fail: a test is missing, or the check never fails. Like coverage, this is evidence rather than proof.
+ */
+export function reportUntestedReverts({ declarations, live, shouldReport, report }: EvidenceContext, isMentionedInTests: (message: string) => boolean, isTestFile: (file: string) => boolean): void {
+	for (const declaration of declarations.values()) {
+		if ((declaration.kind !== 'function' && declaration.kind !== 'modifier') || !live.has(declaration.id) || !shouldReport(declaration.file) || isTestFile(declaration.file)) continue
+		walk(declaration.node, node => {
+			const message = revertMessage(node)
+			const value = message === undefined ? undefined : text(message, 'value')
+			if (message !== undefined && value !== undefined && value !== '' && !isMentionedInTests(value)) report(message, 'untested-revert', `no TypeScript test mentions the revert message '${value}', so no test shows this check can fail`)
+			return true
+		})
+	}
+}

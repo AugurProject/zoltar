@@ -258,7 +258,7 @@ export function reportDataflow({ declarations, live, shouldReport, report, analy
 }
 
 /** A comparable rendering of a compile-time value, or nothing when the expression is not constant. */
-function constantRendering(expression: SolcNode, constantValue: ConstantLookup): string | undefined {
+export function constantRendering(expression: SolcNode, constantValue: ConstantLookup): string | undefined {
 	const booleanValue = constantBoolean(expression, constantValue)
 	if (booleanValue !== undefined) return `bool:${booleanValue}`
 	const integerValue = constantInteger(expression, constantValue)
@@ -301,8 +301,8 @@ export function directCallSites(sources: readonly AnalyzedSource[], declarations
 }
 
 /** Parameters of directly called functions that the function never assigns, with their positions. */
-function unassignedParameters(declarations: ReadonlyMap<number, Declaration>, sites: ReadonlyMap<number, readonly SolcNode[]>): { id: number; parameter: SolcNode; index: number; sites: readonly SolcNode[] }[] {
-	const found: { id: number; parameter: SolcNode; index: number; sites: readonly SolcNode[] }[] = []
+function unassignedParameters(declarations: ReadonlyMap<number, Declaration>, sites: ReadonlyMap<number, readonly SolcNode[]>): { id: number; owner: number; parameter: SolcNode; index: number; sites: readonly SolcNode[] }[] {
+	const found: { id: number; owner: number; parameter: SolcNode; index: number; sites: readonly SolcNode[] }[] = []
 	for (const [functionId, calls] of sites) {
 		const node = declarations.get(functionId)?.node
 		const body = node === undefined ? undefined : child(node, 'body')
@@ -310,7 +310,7 @@ function unassignedParameters(declarations: ReadonlyMap<number, Declaration>, si
 		const assigned = writesIn(body)
 		for (const [index, parameter] of childList(child(node, 'parameters') ?? node, 'parameters').entries()) {
 			const id = integer(parameter, 'id')
-			if (id !== undefined && !assigned.has(id)) found.push({ id, parameter, index, sites: calls })
+			if (id !== undefined && !assigned.has(id)) found.push({ id, owner: functionId, parameter, index, sites: calls })
 		}
 	}
 	return found
@@ -360,4 +360,18 @@ export function findParameterRanges(declarations: ReadonlyMap<number, Declaratio
 		if (hull !== undefined && (hull.minimum > type.minimum || hull.maximum < type.maximum)) ranges.set(id, hull)
 	}
 	return ranges
+}
+
+/**
+ * Reports parameters of internal functions that every one of at least two callers passes the same constant for, so the
+ * parameter could be a constant instead. With a single caller, inlining is a matter of taste, so it is not reported.
+ */
+export function reportConstantParameters({ declarations, live, shouldReport, report }: Omit<DataflowContext, 'analyzer' | 'lineOf'>, sites: ReadonlyMap<number, readonly SolcNode[]>, parameterConstants: ReadonlyMap<number, SolcNode>, constantValue: ConstantLookup): void {
+	for (const { id, owner, parameter, sites: calls } of unassignedParameters(declarations, sites)) {
+		const declaration = declarations.get(owner)
+		const value = parameterConstants.get(id)
+		const shown = value === undefined ? undefined : constantRendering(value, constantValue)?.replace(/^(?:bool|int):/, '')
+		if (declaration === undefined || shown === undefined || calls.length < 2 || !live.has(owner) || !shouldReport(declaration.file)) continue
+		report(parameter, 'constant-parameter', `every caller of ${declaration.name} passes ${shown} for ${text(parameter, 'name') ?? ''} (${calls.length} calls), so the parameter could be a constant`)
+	}
 }

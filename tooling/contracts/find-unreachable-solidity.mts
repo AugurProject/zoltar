@@ -8,18 +8,22 @@ import { type AnalyzedSource, analyzeSolidity, child, childList, createLocator, 
 import { referencedSelectors, reportIgnoredReturnValues, reportUncalledRestrictedFunctions } from './unreachable-callers.mts'
 import { type ArgumentRanges, type CallFacts, reportCallerEstablishedChecks, reportIdenticalBranches, reportRedundantConditions, reportTautologicalComparison } from './unreachable-conditions.mts'
 import { type Analyzer, type Completion, type Completions, type IntegerRange, NORMAL, reportAssemblyDeadCode, reportConstantOperands, sameCompletions, statementCompletions } from './unreachable-control-flow.mts'
-import { directCallSites, findConstantParameters, findParameterRanges, reportDataflow } from './unreachable-dataflow.mts'
-import { type BranchCoverage, branchCoverageFromLcov, createNameSearch, createReadSearch, type LineCoverage, lineCoverageFromLcov, type OffChainEvidence, reportConstantTestReads, reportNeverExecuted, reportOffChainEvidence, reportOneWayBranches } from './unreachable-evidence.mts'
+import { directCallSites, findConstantParameters, findParameterRanges, reportConstantParameters, reportDataflow } from './unreachable-dataflow.mts'
+import { type Deployments, findConstructorConstants, findImmutableConstants } from './unreachable-deployments.mts'
+import { reportExhaustedEnumChains } from './unreachable-enums.mts'
+import { type BranchCoverage, branchCoverageFromLcov, createNameSearch, createReadSearch, type LineCoverage, lineCoverageFromLcov, type OffChainEvidence, reportConstantTestReads, reportNeverExecuted, reportOffChainEvidence, reportOneWayBranches, reportUntestedReverts } from './unreachable-evidence.mts'
 import { collectDeclarations, collectImplementations, type Declaration, describeUnused, findLiveDeclarations, isNamedDelegate } from './unreachable-liveness.mts'
 import { applyBaseline, type Baseline, githubAnnotations, readBaseline, sarifReport, writeBaseline } from './unreachable-output.mts'
 import { analyzeState, reportConstantState, reportStateValueConditions, type StateAnalysis } from './unreachable-state.mts'
 import { reportUncalledEntryPoints } from './unreachable-entrypoints.mts'
 import { reportFixedLoops } from './unreachable-loops.mts'
 import { reportMutability } from './unreachable-mutability.mts'
+import { reportCheckedArithmeticGuards } from './unreachable-overflow.mts'
 import { reportOverwrittenStorage } from './unreachable-storage.mts'
 import { findReachableStates } from './unreachable-transitions.mts'
 import { dispatchTargets, findConstantReturns, reportConstantReturns } from './unreachable-summaries.mts'
 import { collectOpaqueTypes, reportUnusedValues } from './unreachable-usage.mts'
+import { findValueFreeCode, reportValueFreeReads } from './unreachable-value.mts'
 
 const contractsRoot = path.join(projectRoot, 'solidity', 'contracts')
 // Imported compatibility contracts are not owned here. They still count as users of owned code.
@@ -92,6 +96,13 @@ export type ScanOptions = {
 	isOwnedProduction?: (file: string) => boolean
 	/** Test harnesses and mocks, held to looser entry-point and mutability checks; defaults to none. */
 	isTestFile?: (file: string) => boolean
+	/**
+	 * Deployments outside Solidity, with their constructor arguments, taken as the only ones of the contracts they deploy,
+	 * so values all of them and every Solidity creation pass fold.
+	 */
+	deployments?: Deployments
+	/** Whether any TypeScript test mentions a revert message, for the untested-revert check, which is skipped without it. */
+	isMentionedInTests?: (message: string) => boolean
 }
 
 /**
@@ -176,7 +187,11 @@ export function findUnreachableCode(sources: readonly AnalyzedSource[], options:
 	const { state, lookup: declaredConstant } = analyzeStateConstants(sources, declarations, variables)
 	const sites = directCallSites(sources, declarations, implementations)
 	const parameterConstants = findConstantParameters(declarations, sites, declaredConstant)
-	const baseConstant = (id: number) => parameterConstants.get(id) ?? declaredConstant(id)
+	const callerConstant = (id: number) => parameterConstants.get(id) ?? declaredConstant(id)
+	const constructorConstants = findConstructorConstants(sources, declarations, options.deployments ?? new Map(), callerConstant, options.offChain?.isConsumedByName)
+	const createdConstant = (id: number) => constructorConstants.get(id) ?? callerConstant(id)
+	const immutableConstants = findImmutableConstants(sources, declarations, variables, createdConstant)
+	const baseConstant = (id: number) => immutableConstants.get(id) ?? createdConstant(id)
 	const targets = dispatchTargets(declarations, implementations, options.isOwnedProduction ?? (() => false))
 	const preliminary = findNeverReturning(declarations, targets, { constantValue: baseConstant, report: undefined, lineOf })
 	const returns = findConstantReturns(declarations, targets, baseConstant, lookup => ({ ...preliminary, constantValue: lookup }))
@@ -217,9 +232,13 @@ export function findUnreachableCode(sources: readonly AnalyzedSource[], options:
 	}
 	reportUnusedValues({ sources, declarations, live, variables, shouldReport, report })
 	reportDataflow({ declarations, live, shouldReport, report, analyzer: silent, lineOf })
+	reportConstantParameters({ declarations, live, shouldReport, report }, sites, parameterConstants, constantValue)
+	reportValueFreeReads({ declarations, live, shouldReport, report }, findValueFreeCode(sources, declarations))
+	reportCheckedArithmeticGuards({ sources, variables, locals: state.locals, shouldReport, report })
 	reportConstantState({ declarations, live, shouldReport, report }, state)
 	const reachable = findReachableStates({ sources, variables, shouldReport, report, constantValue, analyzer: silent }, state)
 	reportStateValueConditions({ sources, variables, shouldReport, report, constantValue }, state, reachable)
+	reportExhaustedEnumChains({ sources, shouldReport, report, constantValue }, state, reachable)
 	reportCallerEstablishedChecks(declarations, sites, callFacts, (node, kind, message) => {
 		if (shouldReport(locate(node).file)) report(node, kind, message)
 	})
@@ -229,7 +248,7 @@ export function findUnreachableCode(sources: readonly AnalyzedSource[], options:
 	reportConstantReturns({ declarations, live, shouldReport, report }, returns)
 	const callerContext = { sources, declarations, live, variables, isDeployable, shouldReport, report, analyzer: silent, sourceText: createSourceText(sources) }
 	reportUncalledRestrictedFunctions(callerContext)
-	reportIgnoredReturnValues(callerContext)
+	reportIgnoredReturnValues(callerContext, options.offChain?.isDeployedByName)
 	if (options.offChain !== undefined) {
 		const { isConsumedByName, isDeployedByName } = options.offChain
 		reportUncalledEntryPoints({ declarations, live, shouldReport, report, isDelegate, selectors: referencedSelectors(callerContext), isCalledByName: isConsumedByName, isNamedAnywhere: isDeployedByName, isTestFile })
@@ -239,6 +258,7 @@ export function findUnreachableCode(sources: readonly AnalyzedSource[], options:
 		reportOffChainEvidence(evidenceContext, options.offChain)
 		reportConstantTestReads(evidenceContext, new Set([...state.defaults.keys()].filter(id => declarations.get(id)?.kind === 'variable')), options.offChain)
 	}
+	if (options.isMentionedInTests !== undefined) reportUntestedReverts(evidenceContext, options.isMentionedInTests, isTestFile)
 	if (options.coverage !== undefined) reportNeverExecuted(evidenceContext, options.coverage)
 	if (options.coverage !== undefined && options.branches !== undefined) reportOneWayBranches(evidenceContext, options.branches, options.coverage, silent)
 
@@ -250,7 +270,7 @@ function isTestSource(projectPath: string): boolean {
 	return projectPath.split('/').includes('test')
 }
 
-type Arguments = { roots: string[]; json: boolean; production: boolean; coverage: string | undefined; baseline: string | undefined; writeBaseline: string | undefined; changed: boolean; sarif: string | undefined }
+type Arguments = { roots: string[]; json: boolean; production: boolean; coverage: string | undefined; baseline: string | undefined; writeBaseline: string | undefined; changed: boolean; sarif: string | undefined; revertEvidence: boolean; deploymentPlans: boolean }
 
 const defaultCoverageReport = path.join(projectRoot, 'solidity', 'coverage', 'lcov.info')
 
@@ -268,7 +288,8 @@ const usage = [
 	'  unused-type         structs, enums, and user-defined value types no live code uses',
 	'  unused-contract     interfaces, libraries, and abstract contracts no live code uses',
 	'  unused-variable     non-public state variables and file-level constants no live code uses',
-	'  tautological-comparison  comparisons the operand type decides, such as unsigned >= 0',
+	'  tautological-comparison  comparisons the operand type decides, such as unsigned >= 0, and overflow guards',
+	'                            checked arithmetic decides, such as a + b >= a',
 	'  redundant-condition       conditions an earlier check on the same path (including a modifier, checked',
 	'                            subtraction or division, and earlier operands of && and ||), or every caller,',
 	'                            already decides, and leading checks every caller already made before the call',
@@ -289,7 +310,12 @@ const usage = [
 	'                            state variable writes the next statements overwrite before anything reads them',
 	'  unused-parameter          named parameters a body (or its base constructor or modifier arguments) never uses',
 	'  unassigned-return         named returns never assigned, so callers always get the default',
-	'  ignored-return-value      return values of internal functions that every caller discards',
+	'  ignored-return-value      return values every caller discards: of internal functions, and of external or',
+	'                            public ones only Solidity calls and no TypeScript names',
+	'  constant-parameter        internal function parameters every one of several callers passes the same constant for',
+	'  non-payable-value         msg.value read in internal functions only non-payable code reaches, so always 0',
+	'  exhausted-enum            else-if links always true, and else branches never run, once earlier links handle',
+	'                            every value the tested enum or state can hold',
 	'  modifier-skips-body       modifiers that never reach `_`, naming the functions they disable',
 	'  uncalled-restricted-function  functions only a fixed contract may call (msg.sender checks), which no Solidity calls',
 	'  undeployed-contract       concrete contracts no Solidity creates and no TypeScript names',
@@ -299,13 +325,18 @@ const usage = [
 	'  constant-test-read        never-assigned public state that TypeScript tests still read and assert on',
 	'  never-executed            (with --coverage) live code the test suite never runs',
 	'  one-way-branch            (with --coverage) if conditions always true and checks that never fail under tests',
+	'  untested-revert           (with --revert-evidence) revert messages no TypeScript test mentions',
 	'',
 	'Delegatecall targets (contracts named ...Delegate) have no entry points of their own: their external',
 	'functions are live only when a caller references them, so unrouted delegate functions are reported.',
 	'Conditions fold named and numeric constants, state nothing assigns, locals that keep their initializer, the',
 	'ranges earlier checks impose on integer locals, the constants and ranges every caller passes, and calls to',
 	'functions that always return one constant. Calls through an interface fold only when every implementation',
-	'is production code in this repository.',
+	'is production code in this repository. Constructor parameters fold when every creation passes the same',
+	'integer or boolean through Solidity `new` and base constructor arguments; contracts production TypeScript names',
+	'may be deployed with anything. With --deployment-plans, the Zoltar and Statoblast deployment plans count as the',
+	'only deployments outside Solidity of the contracts they deploy. Immutables fold when every construction gives',
+	'them one value and no code running during construction reads them.',
 	'',
 	'Concrete contracts and their external entry points are live. Anything else is live only when live',
 	'code refers to it through the declaration solc resolved, so code used only by dead code is dead.',
@@ -322,17 +353,22 @@ const usage = [
 	'                         occur are listed so the file can be refreshed',
 	'  --write-baseline=file  write the current findings to file as a baseline and exit 0',
 	'  --sarif=file           also write the findings as SARIF 2.1.0',
+	'  --revert-evidence      also report revert messages no TypeScript test mentions',
+	'  --deployment-plans     also fold the constructor arguments the Sepolia and mainnet Zoltar and Statoblast',
+	'                         deployment plans pass, assuming nothing else deploys those contracts',
 	'Under GitHub Actions, failing findings are also printed as annotations on their lines.',
 	'Set ZOLTAR_SOLC_NATIVE_PATH to a matching native solc binary for faster analysis.',
 ].join('\n')
 
 function parseArguments(argv: readonly string[]): Arguments {
-	const parsed: Arguments = { roots: [], json: false, production: false, coverage: undefined, baseline: undefined, writeBaseline: undefined, changed: false, sarif: undefined }
+	const parsed: Arguments = { roots: [], json: false, production: false, coverage: undefined, baseline: undefined, writeBaseline: undefined, changed: false, sarif: undefined, revertEvidence: false, deploymentPlans: false }
 	const value = (argument: string, option: string) => (argument.startsWith(`${option}=`) ? path.resolve(argument.slice(option.length + 1)) : undefined)
 	for (const argument of argv) {
 		if (argument === '--json') parsed.json = true
 		else if (argument === '--production') parsed.production = true
 		else if (argument === '--changed') parsed.changed = true
+		else if (argument === '--revert-evidence') parsed.revertEvidence = true
+		else if (argument === '--deployment-plans') parsed.deploymentPlans = true
 		else if (argument === '--coverage') parsed.coverage = defaultCoverageReport
 		else if (argument.startsWith('--coverage=')) parsed.coverage = value(argument, '--coverage')
 		else if (argument.startsWith('--baseline=')) parsed.baseline = value(argument, '--baseline')
@@ -379,7 +415,8 @@ async function main(): Promise<void> {
 		await fs.stat(root)
 	}
 	// A baseline written from a filtered run would silently drop the accepted findings of every file it skipped.
-	if (options.writeBaseline !== undefined && (options.roots.length > 0 || options.changed || options.production)) throw new Error('--write-baseline needs a full scan: drop paths, --changed, and --production')
+	if (options.writeBaseline !== undefined && (options.roots.length > 0 || options.changed || options.production || options.revertEvidence || options.deploymentPlans))
+		throw new Error('--write-baseline needs a full scan without evidence options: drop paths, --changed, --production, --revert-evidence, and --deployment-plans')
 	const requested = options.roots.map(toProjectPath)
 	const changed = options.changed ? changedSolidityFiles() : undefined
 	const isRequested = (file: string) => (requested.length === 0 || requested.some(root => file === root || file.startsWith(`${root}/`))) && (changed === undefined || changed.has(file))
@@ -389,6 +426,11 @@ async function main(): Promise<void> {
 	const analyzed = analyzeSolidity(loadMainCompiler(), createMainCompilerSources(await loadContractSources())).map(source => ({ ...source, file: `solidity/${source.file}` }))
 	const isOwnedRequest = (file: string) => file.startsWith('solidity/contracts/') && isRequested(file) && !(options.production && isTestSource(file))
 	const typeScript = await loadTypeScript()
+	const contracts: { file: string; name: string }[] = []
+	for (const { file, ast } of analyzed) for (const node of childList(ast, 'nodes')) if (node.nodeType === 'ContractDefinition') contracts.push({ file, name: text(node, 'name') ?? '' })
+	const { captureDeployments } = await import('./unreachable-deployment-plan.mts')
+	const deployments = options.deploymentPlans ? await captureDeployments(contracts) : undefined
+	const testSources = typeScript.tests.map(entry => entry.source)
 	const report = options.coverage === undefined ? undefined : await fs.readFile(options.coverage, 'utf8')
 	const lineCoverage = report === undefined ? undefined : lineCoverageFromLcov(report, projectRoot)
 	if (lineCoverage !== undefined && !analyzed.some(source => lineCoverage.has(source.file))) throw new Error(`${options.coverage ?? ''} covers none of the scanned Solidity files; regenerate it with bun run coverage:contracts:bytecode`)
@@ -396,6 +438,8 @@ async function main(): Promise<void> {
 		shouldReport: file => isOwnedRequest(file) && isReported(file),
 		isTestFile: isTestSource,
 		isOwnedProduction: file => file.startsWith('solidity/contracts/') && isReported(file) && !isTestSource(file),
+		...(deployments === undefined ? {} : { deployments }),
+		...(options.revertEvidence ? { isMentionedInTests: (message: string) => testSources.some(source => source.includes(message)) } : {}),
 		isDeployable: file => !(options.production && isTestSource(file)),
 		offChain: {
 			isDeployedByName: createNameSearch(typeScript.all.map(entry => entry.source)),

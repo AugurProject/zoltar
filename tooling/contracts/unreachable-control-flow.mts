@@ -35,6 +35,24 @@ export function literalNode(value: boolean | bigint): SolcNode {
 }
 
 /**
+ * Where the outside values a folded expression reads come from, such as the constructor argument every deployment passes:
+ * the `origin` notes of the constants it reads, directly or through other constants.
+ */
+function constantOrigins(expression: SolcNode | undefined, constantValue: ConstantLookup, depth = 0): string[] {
+	const notes = new Set<string>()
+	if (expression === undefined || depth > 4) return []
+	walk(expression, node => {
+		const id = lookedUp(node)
+		const value = id === undefined ? undefined : constantValue(id)
+		const origin = value === undefined ? undefined : text(value, 'origin')
+		if (origin !== undefined) notes.add(origin)
+		else if (value !== undefined) for (const note of constantOrigins(value, constantValue, depth + 1)) notes.add(note)
+		return true
+	})
+	return [...notes]
+}
+
+/**
  * The declaration a value expression reads through the lookup: a variable an identifier or member names, or the function
  * a call invokes, whose constant is what it always returns. Function references that are not called are not values, and
  * `super` calls dispatch past the declaration solc resolved.
@@ -309,8 +327,10 @@ export function reportAssemblyDeadCode(assembly: SolcNode, report: Report): void
 	}
 }
 
-function reportUnreachableBranch(analyzer: Analyzer, node: SolcNode | undefined, what: string): void {
-	if (node !== undefined) analyzer.report?.(node, 'constant-condition', `${what} can never execute because its condition is a constant`)
+function reportUnreachableBranch(analyzer: Analyzer, node: SolcNode | undefined, what: string, condition: SolcNode | undefined): void {
+	if (node === undefined || analyzer.report === undefined) return
+	const origins = constantOrigins(condition, analyzer.constantValue)
+	analyzer.report(node, 'constant-condition', `${what} can never execute because its condition is a constant${origins.length === 0 ? '' : `: ${origins.join('; ')}`}`)
 }
 
 function loopCompletions(body: Completions, runsForever: boolean): Set<Completion> {
@@ -362,11 +382,11 @@ export function statementCompletions(statement: SolcNode, analyzer: Analyzer): C
 			const trueBody = child(statement, 'trueBody')
 			const falseBody = child(statement, 'falseBody')
 			if (condition === true) {
-				reportUnreachableBranch(analyzer, falseBody, 'else branch')
+				reportUnreachableBranch(analyzer, falseBody, 'else branch', child(statement, 'condition'))
 				return optionalCompletions(trueBody, analyzer)
 			}
 			if (condition === false) {
-				reportUnreachableBranch(analyzer, trueBody, 'if branch')
+				reportUnreachableBranch(analyzer, trueBody, 'if branch', child(statement, 'condition'))
 				return optionalCompletions(falseBody, analyzer)
 			}
 			return union(optionalCompletions(trueBody, analyzer), optionalCompletions(falseBody, analyzer))
@@ -377,7 +397,7 @@ export function statementCompletions(statement: SolcNode, analyzer: Analyzer): C
 			// A `for` loop without a condition runs until something leaves it.
 			const condition = statement.nodeType === 'ForStatement' && conditionNode === undefined ? true : constantBoolean(conditionNode, analyzer.constantValue)
 			if (condition === false) {
-				reportUnreachableBranch(analyzer, child(statement, 'body'), 'loop body')
+				reportUnreachableBranch(analyzer, child(statement, 'body'), 'loop body', conditionNode)
 				return NORMAL
 			}
 			return loopCompletions(optionalCompletions(child(statement, 'body'), analyzer), condition === true)
@@ -398,10 +418,10 @@ export function statementCompletions(statement: SolcNode, analyzer: Analyzer): C
 export function reportConstantOperands(node: SolcNode, analyzer: Analyzer): void {
 	if (node.nodeType === 'Conditional') {
 		const condition = constantBoolean(child(node, 'condition'), analyzer.constantValue)
-		if (condition !== undefined) reportUnreachableBranch(analyzer, child(node, condition ? 'falseExpression' : 'trueExpression'), 'conditional branch')
+		if (condition !== undefined) reportUnreachableBranch(analyzer, child(node, condition ? 'falseExpression' : 'trueExpression'), 'conditional branch', child(node, 'condition'))
 	} else if (node.nodeType === 'BinaryOperation') {
 		const operator = text(node, 'operator')
 		const left = constantBoolean(child(node, 'leftExpression'), analyzer.constantValue)
-		if ((operator === '&&' && left === false) || (operator === '||' && left === true)) reportUnreachableBranch(analyzer, child(node, 'rightExpression'), `right operand of ${operator}`)
+		if ((operator === '&&' && left === false) || (operator === '||' && left === true)) reportUnreachableBranch(analyzer, child(node, 'rightExpression'), `right operand of ${operator}`, child(node, 'leftExpression'))
 	}
 }

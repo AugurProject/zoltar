@@ -272,7 +272,7 @@ function compare(operator: string, left: bigint, right: bigint): boolean {
  * The tracked state variable or struct field a comparison operand reads as a whole integer or enum: the variable, a
  * mapping or array element of it (`m[k]`), or a field (`s.f`, `m[k].f`). Anything else, such as `a.length`, is not one.
  */
-function stateOperand(operand: SolcNode, analysis: StateAnalysis): number | undefined {
+export function stateOperand(operand: SolcNode, analysis: StateAnalysis): number | undefined {
 	const type = typeDescription(operand, 'typeString') ?? ''
 	if (!/^u?int\d*$/.test(type) && !type.startsWith('enum ')) return undefined
 	let current = operand

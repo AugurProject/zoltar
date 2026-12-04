@@ -192,11 +192,26 @@ function usedReturns(call: SolcNode, parent: SolcNode | undefined, count: number
 	return all
 }
 
+/** Selectors of canonical signature strings Solidity hashes, as low-level calls by signature do. */
+function signatureSelectors(sources: readonly AnalyzedSource[]): Set<string> {
+	const selectors = new Set<string>()
+	for (const { ast } of sources) {
+		walk(ast, node => {
+			const signature = node.nodeType === 'Literal' && text(node, 'kind') === 'string' ? signatureSelector(text(node, 'value') ?? '') : undefined
+			if (signature !== undefined) selectors.add(signature.slice(0, 8))
+			return true
+		})
+	}
+	return selectors
+}
+
 /**
- * Reports internal functions whose callers all ignore a return value. Only functions that are called directly and
- * never passed as values, overridden, or virtual are checked, so every caller is known.
+ * Reports functions whose callers all ignore a return value. Internal functions are checked when they are called
+ * directly and never passed as values, overridden, or virtual, so every caller is known. With `isNamedAnywhere`, external
+ * and public functions are checked too when no TypeScript names them and Solidity only ever calls them, through any
+ * declaration with the same selector, never taking a selector or hashing their signature, so every caller is again known.
  */
-export function reportIgnoredReturnValues({ sources, declarations, live, shouldReport, report }: CallerContext): void {
+export function reportIgnoredReturnValues({ sources, declarations, live, shouldReport, report }: CallerContext, isNamedAnywhere?: (name: string) => boolean): void {
 	const references = new Map<number, number>()
 	const used = new Map<number, Set<number>>()
 	const calls = new Map<number, number>()
@@ -215,22 +230,35 @@ export function reportIgnoredReturnValues({ sources, declarations, live, shouldR
 			calls.set(target, (calls.get(target) ?? 0) + 1)
 		})
 	}
+	const hashed = isNamedAnywhere === undefined ? new Set<string>() : signatureSelectors(sources)
+	// A call through any interface declaring the same signature reaches an external function, inherited or not.
+	const bySelector = new Map<string, number[]>()
+	for (const candidate of declarations.values()) {
+		const candidateSelector = candidate.kind === 'function' ? text(candidate.node, 'functionSelector') : undefined
+		if (candidateSelector !== undefined) bySelector.set(candidateSelector, [...(bySelector.get(candidateSelector) ?? []), candidate.id])
+	}
+	const sum = (family: readonly number[], counts: ReadonlyMap<number, number>) => family.reduce((total, member) => total + (counts.get(member) ?? 0), 0)
 	for (const declaration of declarations.values()) {
 		const { node, id, name } = declaration
 		const visibility = text(node, 'visibility')
 		const returns = childList(child(node, 'returnParameters') ?? node, 'parameters')
-		const callCount = calls.get(id) ?? 0
-		if (declaration.kind !== 'function' || !live.has(id) || !shouldReport(declaration.file) || returns.length === 0 || child(node, 'body') === undefined) continue
-		if ((visibility !== 'internal' && visibility !== 'private') || node['virtual'] === true || integerCount(node, 'baseFunctions') > 0 || callCount === 0 || references.get(id) !== callCount) continue
-		const slots = used.get(id) ?? new Set<number>()
+		if (declaration.kind !== 'function' || !live.has(id) || !shouldReport(declaration.file) || returns.length === 0 || child(node, 'body') === undefined || text(node, 'kind') !== 'function') continue
+		const internal = visibility === 'internal' || visibility === 'private'
+		const selector = text(node, 'functionSelector')
+		if (internal ? node['virtual'] === true || integerCount(node, 'baseFunctions') > 0 : isNamedAnywhere === undefined || isNamedAnywhere(name) || (selector !== undefined && hashed.has(selector))) continue
+		const family = internal || selector === undefined ? [id] : (bySelector.get(selector) ?? [id])
+		const callCount = sum(family, calls)
+		if (callCount === 0 || sum(family, references) !== callCount) continue
+		const slots = new Set(family.flatMap(member => [...(used.get(member) ?? [])]))
+		const offChain = internal ? '' : ', and no TypeScript names it'
 		if (slots.size === 0) {
-			report(node, 'ignored-return-value', `every caller of ${name} ignores its return value${returns.length === 1 ? '' : 's'} (${callCount} call${callCount === 1 ? '' : 's'})`)
+			report(node, 'ignored-return-value', `every caller of ${name} ignores its return value${returns.length === 1 ? '' : 's'} (${callCount} call${callCount === 1 ? '' : 's'})${offChain}`)
 			continue
 		}
 		for (const [index, parameter] of returns.entries()) {
 			if (slots.has(index)) continue
 			const label = text(parameter, 'name') ?? ''
-			report(parameter, 'ignored-return-value', `no caller of ${name} uses return value ${index + 1}${label === '' ? '' : ` (${label})`}`)
+			report(parameter, 'ignored-return-value', `no caller of ${name} uses return value ${index + 1}${label === '' ? '' : ` (${label})`}${offChain}`)
 		}
 	}
 }

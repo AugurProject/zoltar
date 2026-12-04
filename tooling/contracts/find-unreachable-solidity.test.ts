@@ -619,7 +619,10 @@ test('parameters every caller passes the same constant for decide branches insid
 			'function b() external { helper(false, 2); }',
 			'}',
 		),
-	).toEqual([['constant-condition', 4]])
+	).toEqual([
+		['constant-parameter', 3],
+		['constant-condition', 4],
+	])
 })
 
 test('an override is not folded from its direct callers, since calls to its virtual base also reach it', () => {
@@ -1150,4 +1153,193 @@ test('checks at the start of a function that every caller already made are repor
 	]
 	expect(single(...lines, '}')).toEqual([['redundant-condition', 4]])
 	expect(single(...lines, 'function payAny(address to) external { _pay(to, 1); }', '}')).toEqual([])
+})
+
+test('internal function parameters every one of several callers passes the same constant for are reported', () => {
+	const callee = 'function _scale(uint256 value, uint256 factor) internal pure returns (uint256) { return value * factor; }'
+	expect(single('contract Example {', callee, 'function a(uint256 x) external pure returns (uint256) { return _scale(x, 10); }', 'function b(uint256 x) external pure returns (uint256) { return _scale(x + 1, 10); }', '}')).toEqual([['constant-parameter', 2]])
+	expect(single('contract Example {', callee, 'function a(uint256 x) external pure returns (uint256) { return _scale(x, 10); }', 'function b(uint256 x) external pure returns (uint256) { return _scale(x, 20); }', '}')).toEqual([])
+	// One caller passing a constant is a matter of taste, not a finding.
+	expect(single('contract Example {', callee, 'function a(uint256 x) external pure returns (uint256) { return _scale(x, 10); }', '}')).toEqual([])
+})
+
+test('constructor arguments every creation passes fold, and conditions they decide name where the value comes from', () => {
+	const pool = ['contract Pool {', 'uint256 public immutable fee;', 'constructor(uint256 _fee) { fee = _fee; }', 'function charge(uint256 amount) external view returns (uint256) { if (fee == 0) return amount; return amount - amount / fee; }', '}']
+	const deployments = new Map([
+		[
+			'Example.sol:Pool',
+			[
+				{ label: 'sepolia yes', values: [30n] },
+				{ label: 'mainnet yes', values: [30n] },
+			],
+		],
+	])
+	const findings = findUnreachableCode(analyzeSolidity(compiler, new Map([['Example.sol', `${header}${pool.join('\n')}`]])), { deployments })
+	expect(findings.map(finding => [finding.kind, finding.line - headerLines, finding.message])).toEqual([['constant-condition', 4, 'if branch can never execute because its condition is a constant: _fee is 30 in every deployment plan step (sepolia yes, mainnet yes)']])
+	// Deployments that disagree fold nothing.
+	expect(
+		scan({ 'Example.sol': pool.join('\n') }, undefined, {
+			deployments: new Map([
+				[
+					'Example.sol:Pool',
+					[
+						{ label: 'a', values: [30n] },
+						{ label: 'b', values: [0n] },
+					],
+				],
+			]),
+		}),
+	).toEqual([])
+	// Solidity creations count, through `new` and base constructor arguments; reading the creation code hides creations.
+	const factory = 'contract Factory { function make() external returns (Pool) { return new Pool(30); } }'
+	expect(scan({ 'Example.sol': [...pool, factory].join('\n') })).toEqual([['constant-condition', 4]])
+	expect(scan({ 'Example.sol': [...pool, factory, 'contract Child is Pool(30) {}'].join('\n') })).toEqual([['constant-condition', 4]])
+	expect(scan({ 'Example.sol': [...pool, factory, 'contract Child is Pool(5) {}'].join('\n') })).toEqual([])
+	expect(scan({ 'Example.sol': [...pool, factory, 'contract Code { function code() external pure returns (bytes memory) { return type(Pool).creationCode; } }'].join('\n') })).toEqual([])
+})
+
+test('msg.value reads in code that only runs without value are reported', () => {
+	expect(
+		single(
+			'contract Example {',
+			'uint256 public total;',
+			'function _record() internal { total += msg.value; }',
+			'function deposit() external payable { _record(); }',
+			'function poke() external { _record(); }',
+			'function _onlyPlain() internal view returns (uint256) { return msg.value; }',
+			'function read() public view returns (uint256) { return _onlyPlain(); }',
+			'}',
+		),
+	).toEqual([['non-payable-value', 6]])
+	// solc rejects msg.value in non-payable entry points and their modifiers, but not in what a base constructor calls,
+	// which runs with the value a payable derived constructor accepts.
+	const base = 'abstract contract Base { uint256 public immutable seed; constructor() { seed = _value(); } function _value() internal view returns (uint256) { return msg.value; } }'
+	expect(single(base, 'contract Example is Base { constructor() payable {} }')).toEqual([])
+	expect(single(base, 'contract Example is Base { constructor() {} }')).toEqual([['non-payable-value', 1]])
+	// Value reaches code through a virtual base (here through `super` in a diamond), a function pointer, a modifier on a
+	// payable function, and a state initializer run by a payable constructor.
+	const valueReads = 'abstract contract V { function _value() internal view returns (uint256) { return msg.value; } }'
+	expect(
+		single(
+			valueReads,
+			'abstract contract A is V { function g() internal view virtual returns (uint256) { return 0; } }',
+			'abstract contract B is A { function g() internal view virtual override returns (uint256) { return _value() + super.g(); } }',
+			'abstract contract C is A { function g() internal view virtual override returns (uint256) { return super.g(); } }',
+			'contract D is B, C { uint256 public last; function g() internal view override(B, C) returns (uint256) { return super.g(); } function p() external payable { last = g(); } }',
+		),
+	).toEqual([])
+	expect(single(valueReads, 'contract P is V { uint256 public last; function p() external payable { function() internal view returns (uint256) f = _value; last = f(); } }')).toEqual([])
+	expect(single(valueReads, 'contract P is V { uint256 public last; modifier m() { last = _value(); _; } function p() external payable m {} }')).toEqual([])
+	expect(single(valueReads, 'contract P is V { uint256 public immutable t = _value(); constructor() payable {} }')).toEqual([])
+})
+
+test('overflow guards checked arithmetic already enforces are reported', () => {
+	expect(
+		single(
+			'contract Example {',
+			'function add(uint256 a, uint256 b) external pure returns (uint256) { require(a + b >= a, "overflow"); return a + b; }',
+			'function viaLocal(uint256 a, uint256 b) external pure returns (uint256) { uint256 c = a + b; require(c >= b, "overflow"); return c; }',
+			'function sub(uint256 a, uint256 b) external pure returns (uint256) { if (a - b > a) revert("underflow"); return a - b; }',
+			'function mul(uint256 a, uint256 b) external pure returns (uint256) { require(a == 0 || (a * b) / a == b, "overflow"); return a * b; }',
+			'function wraps(uint256 a, uint256 b) external pure returns (uint256) { unchecked { require(a + b >= a, "overflow"); return a + b; } }',
+			'function signed(int256 a, int256 b) external pure returns (int256) { require(a + b >= a, "negative"); return a + b; }',
+			'function changed(uint256 a, uint256 b) external pure returns (uint256) { uint256 c = a + b; a = 0; require(c >= a, "reset"); return c; }',
+			'}',
+		),
+	).toEqual([
+		['tautological-comparison', 2],
+		['tautological-comparison', 3],
+		['tautological-comparison', 4],
+		['tautological-comparison', 5],
+	])
+})
+
+test('else-if chains that have handled every value an enum or state can hold are reported', () => {
+	expect(
+		single(
+			'contract Example {',
+			'enum Side { Yes, No, Invalid }',
+			'enum Phase { Open, Closed, Settled }',
+			'Phase public phase;',
+			'function close() external { phase = Phase.Closed; }',
+			'function name(Side side) external pure returns (string memory) {',
+			'if (side == Side.Yes) return "yes";',
+			'else if (side == Side.No || side == Side.Invalid) return "other";',
+			'else revert("unknown"); }',
+			'function label() external view returns (uint256) {',
+			'if (phase == Phase.Open) return 1;',
+			'else if (phase == Phase.Closed) return 2;',
+			'else return 3; }',
+			'function some(Side side) external pure returns (uint256) { if (side == Side.Yes) return 1; else if (side == Side.No) return 2; else return 3; }',
+			'}',
+		),
+	).toEqual([
+		['exhausted-enum', 8],
+		['exhausted-enum', 9],
+		['exhausted-enum', 12],
+		['exhausted-enum', 13],
+	])
+})
+
+test('return values of external functions only Solidity calls, and every call ignores, are reported', () => {
+	const files = {
+		'Example.sol': ['contract Store { uint256 public total; function add(uint256 amount) external returns (uint256) { total += amount; return total; } }', 'contract User { Store public immutable store; constructor(Store s) { store = s; } function use() external { store.add(1); } }'].join('\n'),
+	}
+	const offChain = (named: string) => ({ isDeployedByName: (name: string) => name === named || ['Store', 'User', 'Raw'].includes(name), isConsumedByName: () => true, testReadsOf: () => [] })
+	expect(scan(files, undefined, { offChain: offChain('') })).toEqual([['ignored-return-value', 1]])
+	expect(scan(files, undefined, { offChain: offChain('add') })).toEqual([])
+	// A call through an unrelated interface with the same signature, or by its selector, may use the result.
+	const viaInterface = `${files['Example.sol']}\ninterface IAdder { function add(uint256 amount) external returns (uint256); }\ncontract Other { function use(IAdder a) external returns (uint256) { return a.add(1); } }`
+	expect(scan({ 'Example.sol': viaInterface }, undefined, { offChain: offChain('Other') })).toEqual([])
+	const viaSelector = `${files['Example.sol']}\ninterface IAdder { function add(uint256 amount) external returns (uint256); }\ncontract Other { function use(address a) external returns (bytes memory r) { (, r) = a.call(abi.encodeWithSelector(IAdder.add.selector, 1)); } }`
+	expect(scan({ 'Example.sol': viaSelector }, undefined, { offChain: offChain('Other') })).toEqual([])
+	// A call by signature string may use the result, and the scanner cannot see it.
+	const bySignature = { 'Example.sol': `${files['Example.sol']}\ncontract Raw { function call(address s) external returns (bytes memory r) { (, r) = s.call(abi.encodeWithSignature("add(uint256)", 1)); } }` }
+	expect(scan(bySignature, undefined, { offChain: offChain('') })).toEqual([])
+})
+
+test('revert messages no TypeScript test mentions are reported when test evidence is given', () => {
+	const files = { 'Example.sol': 'contract Example { function a(uint256 x) external pure returns (uint256) { require(x > 1, "too small"); if (x > 9) revert("too big"); return x; } }' }
+	expect(scan(files, undefined, { isMentionedInTests: message => message === 'too big' })).toEqual([['untested-revert', 1]])
+	expect(scan(files)).toEqual([])
+})
+
+test('immutables fold only when every construction sets them before any construction code can read them', () => {
+	const reader = 'function g() external view returns (uint256) { if (x == 5) return 1; return 2; }'
+	expect(single('contract A {', 'uint256 public immutable x;', 'constructor() { x = 5; }', reader, '}')).toEqual([['after-terminator', 4]])
+	expect(single('contract A {', 'uint256 public immutable x = 5;', reader, '}')).toEqual([
+		['state-value-condition', 3],
+		['after-terminator', 3],
+	])
+	// A branch, an early return, or a modifier can leave the immutable zero.
+	expect(single('contract A {', 'uint256 public immutable x;', 'constructor(bool f) { if (f) x = 5; }', reader, '}')).toEqual([])
+	expect(single('contract A {', 'uint256 public immutable x;', 'constructor(bool f) { if (f) return; x = 5; }', reader, '}')).toEqual([])
+	expect(single('contract A {', 'uint256 public immutable x;', 'modifier when(bool f) { if (f) _; }', 'constructor(bool f) when(f) { x = 5; }', reader, '}')).toEqual([])
+	// Construction code that reads it first, directly, through a call, or through an override a base constructor calls, sees zero.
+	expect(single('contract A {', 'uint256 public immutable x; uint256 public immutable y;', 'constructor() { y = x == 5 ? 1 : 2; x = 5; }', reader, '}')).toEqual([])
+	expect(single('contract A {', 'uint256 public immutable x; uint256 public immutable y;', 'constructor() { y = g(); x = 5; }', 'function g() public view returns (uint256) { if (x == 5) return 1; return 2; }', '}')).toEqual([])
+	expect(
+		single(
+			'abstract contract B { uint256 public immutable y; constructor() { y = f(); } function f() internal view virtual returns (uint256); }',
+			'contract A is B {',
+			'uint256 public immutable x;',
+			'constructor() { x = 5; }',
+			'function f() internal view override returns (uint256) { if (x == 5) return 1; return 2; }',
+			'}',
+		),
+	).toEqual([])
+})
+
+test('constructor arguments do not fold for contracts TypeScript may deploy outside the given deployments', () => {
+	const files = {
+		'Example.sol': [
+			'contract Pool { uint256 public immutable fee; constructor(uint256 _fee) { fee = _fee; } function charge(uint256 amount) external view returns (uint256) { if (fee == 0) return amount; return amount - amount / fee; } }',
+			'contract Factory { function make() external returns (Pool) { return new Pool(30); } }',
+		].join('\n'),
+	}
+	const offChain = (deployedNames: readonly string[]) => ({ isDeployedByName: () => true, isConsumedByName: (name: string) => ['charge', 'make', ...deployedNames].includes(name), testReadsOf: () => [] })
+	expect(scan(files, undefined, { offChain: offChain(['Factory']) })).toEqual([['constant-condition', 1]])
+	expect(scan(files, undefined, { offChain: offChain(['Factory', 'Pool']) })).toEqual([])
+	// A contract the given deployments include is assumed to be deployed outside Solidity only as they record.
+	expect(scan(files, undefined, { offChain: offChain(['Factory', 'Pool']), deployments: new Map([['Example.sol:Pool', [{ label: 'sepolia yes', values: [30n] }]]]) })).toEqual([['constant-condition', 1]])
 })

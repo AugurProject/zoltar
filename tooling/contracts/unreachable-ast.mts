@@ -37,6 +37,10 @@ export type UnreachableKind =
 	| 'fixed-loop'
 	| 'could-be-immutable'
 	| 'uncalled-entry-point'
+	| 'constant-parameter'
+	| 'non-payable-value'
+	| 'exhausted-enum'
+	| 'untested-revert'
 
 export type UnreachableFinding = {
 	file: string
