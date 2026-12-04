@@ -14,19 +14,7 @@ def fn := fn?.get present
 private theorem tested : body.test fn.body=true := by native_decide
 theorem source : fn.body=body.value := body.sound fn.body tested
 #check source
-theorem prefixRun (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (v : Nat) (V : v<R)
-    (after : Runtime) (value : Value)
-    (next : Stmt.evalList (n+1) t c (prepared r v).pushScope.pushScope (data.map Pattern.value)=pure (.returned after [value])) :
-    Stmt.eval (n+3) t c (entry r v) body.value=pure (.returned after.popScope.popScope [value]) := by
-  let s := entry r v
-  have set := Inv32FloorFastPath.cleanParamExec (n+1) t c s.pushScope number v V rfl
-    (by simp [s,entry,number,Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.pushScope,
-      LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])
-  have loc := localize (n+1) t c r v
-  have inner := Inv32FloorFastPath.blockReturned (n+1) t c (prepared r v).pushScope after (data.map Pattern.value) [value] next
-  apply Inv32FloorFastPath.blockReturned (n+2) t c s after.popScope _
-  refine (Inv32FloorStart.seqStep _ _ _ _ _ _ _ set).trans ?_;refine (Inv32FloorStart.seqStep _ _ _ _ _ _ _ loc).trans ?_
-  exact Inv32FloorFastPath.stop _ _ _ _ _ _ [] _ inner
+alias prefixRun := Inv45.Decimal.prefixRun
 theorem execution (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (v : Nat) (V : v<R) (cap : c.checkMemoryAllocation (reversed v).length=.ok (reversed v).length) :
     ∃ after out, Bytes.Retains r after ∧ Holds after (decimal v) out ∧
       Stmt.eval (fuel+84) t c (entry r v) fn.body=pure (.returned after [out]) := by
