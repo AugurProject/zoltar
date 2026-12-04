@@ -7875,7 +7875,7 @@
 		"Inv48QuoteFundingFieldsSource": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48QuoteFundingFieldsSource.lean",
-			"sha256": "7065e25aa8512737b1d344511e28b6a44bf529067a844b93d7cacf5bcd50e75e",
+			"sha256": "19cb554b3f28bbc1487ca1ba56bc0c88fcf28a2f3909a88d565fe8aae4e929ee",
 			"imports": ["Inv48WholeQuoteShape"]
 		},
 		"Inv48QuoteMemoryArgs": {
@@ -23813,6 +23813,6 @@
 	"inv39_registry_sha256": "c557dc140893951f5933761aa054ac64f24dd3921567fa0c47b0243e391eae99",
 	"solidcore_revision": "9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12",
 	"lean_version": "4.28.0",
-	"closure_sha256": "91a362527768bf98817e82de5f8016d8d30f5b8110b24df519d5afb1dfb1b8b5",
+	"closure_sha256": "3ccf45e4775d95ec08155cd7a9c137f544db5713659a6e4d373d810c9fe7bec2",
 	"lean_binary_sha256": "3e0d0d3d801675359f2d4cf9815bfdb417b20b92fdd9d48b3b14c95bbae28bbf"
 }

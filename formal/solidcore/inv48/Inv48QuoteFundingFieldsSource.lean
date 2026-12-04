@@ -27,8 +27,7 @@ theorem registeredDirectWrites (fn : InternalFunction)
   have shape := Inv48.WholeQuote.actualBody
   change Inv48.Source.model.core.table.lookup? Inv48.QuoteMemory.quoteKey = some fn at linked
   rw [linked] at shape
-  have eq := Option.some.inj shape
-  rw [eq]
+  rw [Option.some.inj shape]
   exact generatedDirectWrites
 
 /-- Recover the interior from the registered source certificate. -/
@@ -39,9 +38,8 @@ theorem actualInterior : Inv48.QuoteMemory.actualStatements = Inv48.WholeQuote.i
   | none => rw [found] at shape; cases shape
   | some fn =>
     rw [found] at shape
-    have body := Option.some.inj shape
     dsimp only
-    rw [body]
+    rw [Option.some.inj shape]
     rfl
 
 theorem actualFundingSlice :

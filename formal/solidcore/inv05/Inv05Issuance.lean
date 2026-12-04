@@ -1,4 +1,7 @@
-import Lean
+module
+
+public section
+
 namespace Inv05
 theorem issuance (cash units net : Nat) (funded : 0<net) :
     let deposit := cash*10^9
@@ -12,6 +15,5 @@ theorem issuance (cash units net : Nat) (funded : 0<net) :
   rw [Nat.mul_comm net (p/net)] at conserved
   change p/net*net ≤ p ∧ p-p/net*net < net ∧ net*(units+p/net) ≤ (net+cash*10^9)*units
   rw [Nat.mul_add,Nat.add_mul,Nat.mul_comm net (p/net)]
-  change p/net*net ≤ p ∧ p-p/net*net < net ∧ net*units+p/net*net ≤ net*units+p
   omega
 end Inv05

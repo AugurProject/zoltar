@@ -1,0 +1,32 @@
+{
+	"version": "1.1.0",
+	"packagesDir": ".lake/packages",
+	"packages": [
+		{
+			"url": "https://github.com/dwrensha/tryAtEachStep.git",
+			"type": "git",
+			"subDir": null,
+			"scope": "",
+			"rev": "fbab048c7c96ec6cf4c445fa6225c106da7464eb",
+			"name": "tryAtEachStep",
+			"manifestFile": "lake-manifest.json",
+			"inputRev": "fbab048c7c96ec6cf4c445fa6225c106da7464eb",
+			"inherited": false,
+			"configFile": "lakefile.toml"
+		},
+		{
+			"url": "https://github.com/leanprover-community/batteries.git",
+			"type": "git",
+			"subDir": null,
+			"scope": "",
+			"rev": "495c008c3e3f4fb4256ff5582ddb3abf3198026f",
+			"name": "batteries",
+			"manifestFile": "lake-manifest.json",
+			"inputRev": "495c008c3e3f4fb4256ff5582ddb3abf3198026f",
+			"inherited": false,
+			"configFile": "lakefile.toml"
+		}
+	],
+	"name": "proofQuality",
+	"lakeDir": ".lake"
+}

@@ -300,7 +300,6 @@ theorem export_read (s : Capital) (owner : Owner) (h : Owned s) :
   · intro live
     exact ⟨(owned owner live).2, by simp [choose, live], by simp [choose, live]⟩
 
-
 theorem settle_account (s : Capital) (owner : Owner)
     (live : (s.accounts owner).positionId ≠ 0) :
     let a := s.accounts owner
