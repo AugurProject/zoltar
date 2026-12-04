@@ -8,8 +8,7 @@ theorem amountField (c : Context) (r : Runtime) (slot index offset : Nat) (layou
       some (offset,.packedScalar 0 32 false .uint256)) :
     r.loadStorageBasePath c (.slot slot (.struct layout)) [.word index]=.ok (.word (amountAt r.state slot offset)) := by
   simp [Runtime.loadStorageBasePath,Runtime.resolveStorageBasePath,Runtime.storageBaseAnchor,
-    State.resolveStoragePathSlot,Value.expectWord,structFieldStorageSlot?,Bind.bind,Except.bind,Pure.pure,Except.pure,
-    field,Option.bind,State.loadStorageLayoutAt,State.loadStorageLayoutAtFuel,packedStorageValueFromWord?,
+    State.resolveStoragePathSlot,Value.expectWord,structFieldStorageSlot?,Bind.bind,Except.bind,    field,Option.bind,State.loadStorageLayoutAt,State.loadStorageLayoutAtFuel,packedStorageValueFromWord?,
     Ty.storageValueFromWord?,amountAt]
 
 theorem readAmount (c : Context) (r : Runtime) (name : String) (slot index offset : Nat) (layout : List StorageLayout)

@@ -21,7 +21,7 @@ theorem encode (payer sponsor a b h bounty gas : Nat)
     decide_eq_true (lt_of_le_of_lt (Nat.mod_le _ _) bound)
   simp [types,values,payload,abiEncodeValues?,abiEncodeValuesAux?,Ty.listAbiHeadWords?,
     Ty.abiHeadWords?,Ty.isDynamicAbi,Ty.staticAbiHeadWords?,abiEncodeStaticValue?,
-    abiStaticBytes?,addr payer hp,addr sponsor hs,Bind.bind,Option.bind,List.append_assoc]
+    abiStaticBytes?,addr payer hp,addr sponsor hs,Bind.bind,Option.bind]
 
 /-- The actual internal return epilogue preserves the quote reference and shared
 memory, restoring the saved caller frame before reference-aware assignment. -/

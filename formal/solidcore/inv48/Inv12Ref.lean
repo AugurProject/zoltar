@@ -18,7 +18,7 @@ theorem Ref.cleanRead (a : Ref) (c : Context) (r : Runtime) (name : String) (i o
 theorem lookupOther (r : Runtime) (name other : String) (v : Value) (different : other≠name) :
     (r.declareLocal other v).lookupLocal? name=r.lookupLocal? name := by
   cases h : r.locals <;>
-    simp [Runtime.lookupLocal?,Runtime.declareLocal,h,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,different,Ne.symm different]
+    simp [Runtime.lookupLocal?,Runtime.declareLocal,h,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,different]
 theorem Ref.afterDecl (a : Ref) (bound : a.bound r name) (other : String) (v : Value) (different : other≠name) :
     a.bound (r.declareLocal other v) name := by
   unfold Ref.bound Runtime.lookupStorageBase? at *

@@ -4947,7 +4947,7 @@
 		"Inv12Ref": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12Ref.lean",
-			"sha256": "8f69ee3a181980bae9ac3e3587502fbaff8d2d8c381ebd6ac2f4b33d21ffaf36",
+			"sha256": "740b90e4bb3d4d5ade75d58d74e8609f2c4d25a1b85afd0c867c6818c314a29b",
 			"imports": ["Inv12Assignment"]
 		},
 		"Inv12RegisteredExecution": {
@@ -5001,7 +5001,7 @@
 		"Inv12Storage": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv12Storage.lean",
-			"sha256": "54539c676d975cbfbb92d435eb3a8d55fbc151faa705f8265521d54089d65ce7",
+			"sha256": "e06e576261d4470ed5f0cfe9c4d7fd2d8491c417593652070628ed7648a1d5dc",
 			"imports": ["Inv08Members"]
 		},
 		"Inv12StorageWF": {
@@ -7545,7 +7545,7 @@
 		"Inv48PositiveRunCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PositiveRunCore.lean",
-			"sha256": "8fd03a7dcd00c59d94f2ce689d38cff55b5a73c55e8fb53c756605497af7931c",
+			"sha256": "ed665b25d3bbd83d035e4668a054c312b0ab9d9fa58ee737513c90b7bfda6bee",
 			"imports": ["Inv48PositiveSyntax", "Inv48PositiveRoundCore", "Inv32QuoteGuard", "Inv32QuoteExpr"]
 		},
 		"Inv48PositiveRuns": {
@@ -8493,7 +8493,7 @@
 		"Inv48RequestQuoteWire": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestQuoteWire.lean",
-			"sha256": "3cefe506885e32f273fc307ff46d08f3dcb1a31182c911a495ae729b4c18436f",
+			"sha256": "6a4e85b5b4521f8f6cbf2e489640fcb6f84bfe821baa498c724c55e63a06cb6d",
 			"imports": ["Inv48QuoteMemoryCore", "Inv48EscrowTraceCall"]
 		},
 		"Inv48RoundedMinimumReturnABI": {
@@ -23813,6 +23813,6 @@
 	"inv39_registry_sha256": "6b5086c2b09033ae79ed683ae40e00826c74b3ed4b301171220c7cf0cf9b15ca",
 	"solidcore_revision": "9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12",
 	"lean_version": "4.28.0",
-	"closure_sha256": "ce8e6b533457111946cafc41975ca9b6519979542fff3d41ac35e23a80c4ff74",
+	"closure_sha256": "d64c0b775d08e847a65d47886609340f37adb55e82ac0a28a4e511f37ba228f1",
 	"lean_binary_sha256": "3e0d0d3d801675359f2d4cf9815bfdb417b20b92fdd9d48b3b14c95bbae28bbf"
 }

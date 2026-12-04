@@ -18,7 +18,7 @@ theorem maxStep (n : Nat) (ctx : Context) (r : Runtime) (p c rep : Nat)
   have fq : roundedRep rep p<R := (rounded_fits_iff rep p positive).mpr budget
   have castOk : uintCast? 256 (.word (roundedRep rep p)) = .ok (.word (roundedRep rep p)) := by
     simp [uintCast?,Value.forceAbiLazy,Value.asStorageWord?,show SolidCore.Solidity.Shared.norm (roundedRep rep p) = roundedRep rep p from Nat.mod_eq_of_lt fq,
-      Nat.mod_eq_of_lt fq,Bind.bind,Except.bind]; exact fq
+      Bind.bind,Except.bind]; exact fq
   have pre : runList ctx.checked (saved (phase3 r p c rep) h3 0).pushScope maxArgs =
       some (maxStage r p c rep 0 0) := by
     simp [maxArgs,runList,declare,declareZero,cleanWord,castWord,clean,Inv32Scalar.cast,localWord,
@@ -62,8 +62,6 @@ theorem positiveCondition (ctx : Context) (r : Runtime) (p : Nat) (hp : p<R) (po
   have bin : BinaryOp.apply ctx.checked .ne (.word p) (.word 0) = .ok (.word 1) := by
     simp [BinaryOp.apply,Value.forceAbiLazy,BinaryOp.preservesFixedBytesWidth,
       Bind.bind,Except.bind,
-      show SolidCore.Solidity.Shared.norm p = p from Nat.mod_eq_of_lt hp,
-      show SolidCore.Solidity.Shared.norm 0 = 0 by decide,
       eq0,boolWord]
   simp only [pb]
   change (do
