@@ -115,13 +115,18 @@ export function walkWithParents(node: SolcNode, visit: (node: SolcNode, parent: 
 	forEachChild(node, inner => walkWithParents(inner, visit, node))
 }
 
-/** solc numbers built-ins such as `revert` and `require` downward from 2^32 - 1, far above any source declaration. */
-const firstBuiltinId = 2 ** 31
+/**
+ * Whether a declaration id names a built-in such as `revert` or `require`. solc before 0.8.36 numbers them downward from
+ * 2^32 - 1, far above any source declaration; later versions give them negative ids.
+ */
+function isBuiltinId(id: number): boolean {
+	return id < 0 || id >= 2 ** 31
+}
 
 export function builtinName(callee: SolcNode | undefined): string | undefined {
 	if (callee?.nodeType !== 'Identifier') return undefined
 	const declaration = integer(callee, 'referencedDeclaration')
-	return declaration !== undefined && declaration >= firstBuiltinId ? text(callee, 'name') : undefined
+	return declaration !== undefined && isBuiltinId(declaration) ? text(callee, 'name') : undefined
 }
 
 /** External calls and delegatecalls (public library functions) run in their own frame. */
