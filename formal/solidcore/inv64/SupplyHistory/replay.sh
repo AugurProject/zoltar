@@ -43,6 +43,7 @@ compile Inv58 "$source/inv58/Inv58.lean"
 compile Accounting "$source/inv58/Withdrawal/Accounting.lean"
 compile Canonical "$source/inv58/CanonicalWithdrawal/Canonical.lean"
 compile SupplyHistory "$here/SupplyHistory.lean"
+compile ChildRepHistoryExample "$here/../../shared/fixtures/ChildRepHistoryExample.lean"
 compile Examples "$here/Examples.lean"
 cp -- "$here/Audit.lean" Audit.lean
 "$lean" -j1 -DwarningAsError=true Audit.lean

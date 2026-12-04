@@ -165,6 +165,9 @@ def check_lean(work, lean, burn):
             content = re.sub(r'^import (Model|Source)$', r'import Base\1', content, flags=re.MULTILINE)
         (work / f'{name}.lean').write_text(content)
         compile(name)
+    fixture = 'ChildRepHistoryExample'
+    (work / f'{fixture}.lean').write_bytes((SOLIDCORE / 'shared/fixtures' / f'{fixture}.lean').read_bytes())
+    compile(fixture)
     roots = []
     for name in ('OpeningReads', 'Examples'):
         content = (HERE / f'{name}.lean').read_text()
