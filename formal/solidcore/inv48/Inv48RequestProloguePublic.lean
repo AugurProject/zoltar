@@ -42,15 +42,15 @@ theorem publicPrologueExecution (n : Nat) (c : Context) (state : State) (p a bou
   let r := (publicBase c state p a bounty).pushScope
   have one := Inv32FloorFastPath.cleanParamExec n Inv48.Source.model.core.table c r
     "proposedRepPerEthPrice" p hp (by rfl) (by simp [r,publicBase,publicFrame,Runtime.pushScope,Runtime.assignLocal?,
-      Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,Runtime.assignLocalRaw?,
+      Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,
       LocalEnv.assign?,Frame.assign?,Value.coerceLike?])
   have two := Inv32FloorFastPath.cleanParamExec n Inv48.Source.model.core.table c r
     "requestedInitialAttoWeth" a ha (by rfl) (by simp [r,publicBase,publicFrame,Runtime.pushScope,Runtime.assignLocal?,
-      Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,Runtime.assignLocalRaw?,
+      Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,
       LocalEnv.assign?,Frame.assign?,Value.coerceLike?])
   have three := Inv32FloorFastPath.cleanParamExec n Inv48.Source.model.core.table c r
     "bountyAttoEth" bounty hb (by rfl) (by simp [r,publicBase,publicFrame,Runtime.pushScope,Runtime.assignLocal?,
-      Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,Runtime.assignLocalRaw?,
+      Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,
       LocalEnv.assign?,Frame.assign?,Value.coerceLike?])
   change Stmt.evalList (n+1) _ c r [Inv32FloorFastPath.cleanParam "proposedRepPerEthPrice",
     Inv32FloorFastPath.cleanParam "requestedInitialAttoWeth",

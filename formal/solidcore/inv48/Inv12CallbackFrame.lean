@@ -21,7 +21,7 @@ theorem afterResponse (c : Context) (r : Runtime) (w : Shared.OpenWorld)
     rw [storage,lookup?_roundtrip _ wf]
     cases StorageMap.lookup? r.state.storage k <;> rfl
   unfold Ref.get amountAt; rw [load]
-  simp [wordBitRange,Shared.norm,Nat.mod_mod]
+  simp [wordBitRange,Shared.norm]
 
 theorem recordPreservesValue (r : Runtime) (call : ExternalInteraction) (f : Ref) (off : Nat) :
     f.get (r.recordExternalInteraction call).state off=f.get r.state off := rfl

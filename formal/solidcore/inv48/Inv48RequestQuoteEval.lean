@@ -18,9 +18,10 @@ theorem arguments (c : Context) (r : Runtime) (id a b h e s sponsor bounty gas :
     (S : r.lookupLocal? "sponsor" = some (.word sponsor))
     (B : r.lookupLocal? "bountyAttoEth" = some (.word bounty))
     (G : r.lookupLocal? "callbackGasLimit" = some (.word gas))
-    (ha : a<R) (hb : b<R) (hh : h<R) (hB : bounty<R) (hG : gas<R) :
+    (ha : a<R) (hb : b<R) (hh : h<R) : (hB : bounty<R) → (hG : gas<R) →
     ∀ n, Expr.evalListFuel (n+12) c r args =
       pure (values c.sender sponsor a b h bounty gas,r) := by
+  intro _ _
   have read (i v : Nat) (hi : i<R) (hv : v<R)
       (item : listGet? [Value.word a,.word b,.word h,.word e,.word s] i = some (.word v)) :
       Inv08.MemoryMember.Reads c r (field i) v := by

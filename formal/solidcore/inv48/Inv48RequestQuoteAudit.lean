@@ -57,7 +57,7 @@ theorem replyNormalSuccess (n : Nat) (t : FunctionTable) (c : Context) (r final 
       trace (.normal final)) : response.1.success = true := by
   by_cases success : response.1.success = true
   · exact success
-  · simp only [reply,success,if_false] at run
+  · simp only [reply,success] at run
     have impossible := Inv48.EscrowPrefix.pureResult _ _ _ run
     cases impossible.2
 

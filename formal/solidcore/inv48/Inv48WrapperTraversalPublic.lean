@@ -38,16 +38,17 @@ theorem bothRawQuote (name : String) (wrapper : FunctionDef) (member : name ∈ 
  :
     ∃ p : Plan Inv48.Source.model.core.table wrapper.body,
       plan 100 Inv48.Source.model.core.table wrapper.body = some p ∧
-    ∀ (fn : InternalFunction) (registered : request = some fn) (n : Nat)
+    ∀ (fn : InternalFunction), (registered : request = some fn) →
+    ∀ (n : Nat)
     (base : Context) (state : State) (self sender value : Nat) (data : List Byte)
-    (selector : Nat) (args : List Value)
-    (read : ABI.readSelector? data = some selector)
-    (selected : Inv48.Source.model.core.findFunctionBySelector? selector = some wrapper)
-    (decoded : ABI.decodeFunctionArgs? wrapper (data.drop ABI.selectorBytes) = .ok args)
-    (raw : SolI ABI.AbiCallResult) (trace : Interaction.Transcript) (out : ABI.AbiCallResult)
+    (selector : Nat) (args : List Value),
+    (read : ABI.readSelector? data = some selector) →
+    (selected : Inv48.Source.model.core.findFunctionBySelector? selector = some wrapper) →
+    (decoded : ABI.decodeFunctionArgs? wrapper (data.drop ABI.selectorBytes) = .ok args) →
+    ∀ (raw : SolI ABI.AbiCallResult) (trace : Interaction.Transcript) (out : ABI.AbiCallResult),
     (linked : ABI.Contract.callCalldataAtFromWithContext (n+4+p.depth) Inv48.Source.model.core
-      base state self sender value data = some raw)
-    (run : Interaction.Executes raw trace (.ok out)) (success : out.success = true),
+      base state self sender value data = some raw) →
+    (run : Interaction.Executes raw trace (.ok out)) → (success : out.success = true) →
     ∃ entryRuntime result,
       finish Inv48.Source.model.core wrapper state result = .ok out ∧
       Interaction.Executes (Stmt.eval (n+4+p.depth) Inv48.Source.model.core.table

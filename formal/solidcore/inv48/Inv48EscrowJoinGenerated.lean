@@ -13,7 +13,7 @@ theorem generatedConsecutivePrefix : (EscrowTrace.actualStatements.drop 4).take 
   | 0 => simpa [prefixStatements] using actualCreation
   | 1 => simpa [prefixStatements] using actualPullBlock
   | 2 => simpa [prefixStatements] using actualBooleanDeclaration
-  | i+3 => simp [List.getElem?_take,show ¬ i+3 < 3 by omega,prefixStatements]
+  | i+3 => simp [show ¬ i+3 < 3 by omega,prefixStatements]
 
 theorem generatedConsecutiveTransfer : (EscrowTrace.actualStatements.drop 4).take 4 =
     prefixStatements ++ [EscrowTrace.transferStmt] := by
@@ -24,7 +24,7 @@ theorem generatedConsecutiveTransfer : (EscrowTrace.actualStatements.drop 4).tak
   | 1 => simpa [prefixStatements] using actualPullBlock
   | 2 => simpa [prefixStatements] using actualBooleanDeclaration
   | 3 => simpa [prefixStatements] using EscrowTrace.actualTransfer
-  | i+4 => simp [List.getElem?_take,show ¬ i+4 < 4 by omega,prefixStatements]
+  | i+4 => simp [show ¬ i+4 < 4 by omega,prefixStatements]
 
 /-- The composed proof applies to consecutive indexed statements of the fresh
     public executable model, with its actual function table. -/

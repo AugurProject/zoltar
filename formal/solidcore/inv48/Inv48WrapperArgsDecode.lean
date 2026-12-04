@@ -19,8 +19,10 @@ theorem parameterPrefix (name : String) (fn : FunctionDef)
     (member : name ∈ Inv48.FundingFallthrough.wrappers)
     (registered : Inv48.Source.model.core.findFunctionByName? name = some fn) :
     fn.params = params ++ fn.params.drop 3 := by
-  have h := List.all_eq_true.mp checkedMetadata name member
-  simp only [metadataCheck,registered,Option.any_some] at h
+  have allChecked := checkedMetadata
+  rw [metadataCheck] at allChecked
+  have h := List.all_eq_true.mp allChecked name member
+  simp only [registered,Option.any_some] at h
   have eq : fn.params.take 3 = params := paramsP.sound _ h
   rw [← eq]
   exact (List.take_append_drop 3 fn.params).symm

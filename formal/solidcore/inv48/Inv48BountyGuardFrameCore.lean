@@ -31,7 +31,7 @@ theorem assignHead (r final : Runtime) (name : String) (f : Frame) (tail : Local
         split at assigned
         · rename_i mid localAssigned
           split at localAssigned
-          · simp only [shape,LocalEnv.assign?,Frame.assign?,↓reduceIte] at localAssigned
+          · simp only [LocalEnv.assign?,Frame.assign?,↓reduceIte] at localAssigned
             cases localAssigned
             cases vs <;> simp only [Runtime.assignNamedValuesRef?] at assigned
             all_goals cases assigned

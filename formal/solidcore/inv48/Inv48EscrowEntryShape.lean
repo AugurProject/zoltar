@@ -63,8 +63,8 @@ theorem statementsLink : EscrowTrace.actualStatements = innerOf fn := by
   cases body : fn.body <;> simp [innerOf,outerOf,body]
   case block ss =>
     cases idx : ss[9]? with
-    | none => simp [idx]
-    | some st => cases st <;> simp [idx]
+    | none => simp
+    | some st => cases st <;> simp
 theorem actualPreparation : EscrowTrace.actualStatements.take 4 = preparation := by
   rw [statementsLink]
   exact allFacts.2.2.2.2.2.1

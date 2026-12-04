@@ -21,8 +21,8 @@ theorem ltValue (checked : Bool) (a b : Nat) (ha : a<R) (hb : b<R) :
     SolidCore.Solidity.Shared.ltWord,SolidCore.Solidity.Shared.liftEvmBinary,
     EvmYul.UInt256.lt,truth,Bind.bind,Except.bind]
   split <;> rename_i cmp
-  · simp_all [Bool.toUInt256]; rfl
-  · simp_all [Bool.toUInt256,show ¬ a<b by omega]; rfl
+  · simp_all []; rfl
+  · simp_all [show ¬ a<b by omega]; rfl
 
 theorem uncertaintyEval (c : Context) (r : Runtime) (u : Nat) (hu : u<R)
     (read : r.lookupLocal? "uncertainty" = some (.word u)) :

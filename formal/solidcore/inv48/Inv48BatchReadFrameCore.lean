@@ -43,13 +43,12 @@ theorem readFuel (n : Nat) (c : Context) :
           | exact pureFrozen r _
           | exact throwFrozen r _
           | assumption
-          | exact ev _ (by first | assumption | constructor <;> assumption) r
-          | apply frozenBind r _ _ (ev _ (by first | assumption | constructor <;> assumption) r); intro v; dsimp only
+          | exact ev _ (by first | assumption | (constructor; assumption)) r
+          | apply frozenBind r _ _ (ev _ (by first | assumption | constructor) r); intro v; dsimp only
           | apply frozenBind r _ _ (res _ (by first | assumption | constructor <;> assumption) r); intro v; dsimp only
-          | apply frozenBind r _ _ (res _ (by constructor <;> assumption) r); intro v; dsimp only
           | apply frozenBind r _ _ (ls _ (by repeat' first | assumption | constructor) r); intro v; dsimp only
           | apply frozenLift r _ _; intro v; dsimp only
-          | split <;> try subst_vars <;> try dsimp only
+          | split <;> try dsimp only
     · constructor
       · intro e h r
         cases h <;> rw [Expr.resolveLValueFuel]
@@ -59,10 +58,10 @@ theorem readFuel (n : Nat) (c : Context) :
             | exact pureFrozen r _
             | exact throwFrozen r _
             | exact res _ (by first | assumption | constructor <;> assumption) r
-            | apply frozenBind r _ _ (ev _ (by first | assumption | constructor <;> assumption) r); intro v; dsimp only
-            | apply frozenBind r _ _ (res _ (by first | assumption | constructor <;> assumption) r); intro v; dsimp only
+            | apply frozenBind r _ _ (ev _ (by assumption) r); intro v; dsimp only
+            | apply frozenBind r _ _ (res _ (by first | assumption | constructor) r); intro v; dsimp only
             | apply frozenLift r _ _; intro v; dsimp only
-            | split <;> try subst_vars <;> try dsimp only
+            | split <;> try dsimp only
       · intro es h r
         cases es with
         | nil => exact pureFrozen r _

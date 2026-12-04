@@ -39,13 +39,15 @@ open SolidCore.Solidity.Source
 
 theorem registeredInitial (fn : InternalFunction)
     (linked : Inv48.Source.model.core.table.lookup? Inv48.QuoteMemory.quoteKey = some fn)
-    (p a bounty : Nat) (hp : p<2^256) (ha : a<2^256) (hb : bounty<2^256) :
+    (p a bounty : Nat) :
+    (hp : p<2^256) → (ha : a<2^256) → (hb : bounty<2^256) →
     fn.initialFrame? [.word p,.word a,.word bounty] = some
       [("proposedRepPerEthPrice",.word p),("requestedInitialAttoWeth",.word a),
        ("bountyAttoEth",.word bounty),("quote",Inv48.QuoteMemory.tuple 0 0 0 0 0)] := by
+  intro _ _ _
   have metadata := quoteMetadata fn linked
   simp [InternalFunction.initialFrame?,InternalFunction.returnDefaultBindings,metadata.1,metadata.2,
     quoteParams,BindingDecl.bindArgsRef?,BindingDecl.bindArgRef?,BindingDecl.bindArg?,
     BindingDecl.defaultBinding,Ty.coerceValue?,Ty.defaultValue,Inv48.WholeQuote.quoteTy,
-    Inv48.QuoteMemory.tuple,Nat.mod_eq_of_lt hp,Nat.mod_eq_of_lt ha,Nat.mod_eq_of_lt hb]
+    Inv48.QuoteMemory.tuple]
 end Inv48.RequestPrologue

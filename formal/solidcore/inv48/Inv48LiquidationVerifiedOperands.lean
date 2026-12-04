@@ -49,7 +49,7 @@ theorem setupEval (n : Nat) (c : Context) (r : Runtime) (p u : Nat)
     (.ternary (.word 1) (.word 10000000) (.word 10000000)) 10000000 (by rfl) (by rfl)
   have U' : (a1 r p).lookupLocal? "uncertainty" = some (.word u) := by
     cases h : r.locals <;> simp [a1,a0,Runtime.declareLocal,LocalEnv.declare,
-      Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,h] at U ⊢ <;> exact U
+      Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,h] at U ⊢; exact U
   have d2 := Inv32Hoist.declEval n t c (a1 r p) "_ic_arg_2" .uint256 _ (10000000+u)
     (denominatorEval c _ u hu U' checked) (by rfl)
   have d3 := Inv32FloorStart.zero n t c (a2 r p u) Inv32FloorHoist.ret

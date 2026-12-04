@@ -3,13 +3,14 @@ open SolidCore.Solidity.Source EvmCompiler.Simulation Inv32Division
 namespace LiquidationLibrary
 private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k = k a := rfl
 theorem normalizedArgumentEvaluation (n : Nat) (c : Context) (r : Runtime) (p u : Nat)
-    (hp : p<R) (hu : u<R)
-    (P : r.lookupLocal? "proposedRepPerEthPrice" = some (.word p))
-    (value : Value)
-    (U : r.loadImmutableField c "targetPriceErrorForDispute" = .ok value)
-    (clean : uintCleanup? c.checked 256 value = .ok (.word u)) :
+    (hp : p<R) : (hu : u<R) →
+    (P : r.lookupLocal? "proposedRepPerEthPrice" = some (.word p)) →
+    (value : Value) →
+    (U : r.loadImmutableField c "targetPriceErrorForDispute" = .ok value) →
+    (clean : uintCleanup? c.checked 256 value = .ok (.word u)) →
     Stmt.evalList (n+1) table c r GuardRecovery.hoistArgs =
       pure (.normal (argsReady r p u)) := by
+  intro _ P value U clean
   have price : Expr.eval c r (.castOp .uintCleanup 256 (.var "proposedRepPerEthPrice")) =
       pure (.word p,r) :=
     Inv32Guards.clean _ _ _ _ _ hp (Inv32Guards.readWord _ _ _ _ _ P)
@@ -18,7 +19,6 @@ theorem normalizedArgumentEvaluation (n : Nat) (c : Context) (r : Runtime) (p u 
       pure (.word u,arg0 r p) := by
     change Expr.evalFuel 3 c (arg0 r p) _ = _
     rw [Expr.evalFuel]
-    change (Expr.evalFuel 2 c (arg0 r p) (.immutable "targetPriceErrorForDispute") >>= _) = _
     rw [Expr.evalFuel,loaded]
     change (pure (value,arg0 r p) >>= _) = _
     rw [show ∀ {α β : Type} (a : α) (k : α → SolI β), pure a >>= k = k a from fun _ _ => rfl]

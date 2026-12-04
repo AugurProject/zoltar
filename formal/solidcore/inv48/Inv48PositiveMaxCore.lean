@@ -111,7 +111,7 @@ theorem call (table : FunctionTable) (linked : Inv32Library.LinkAt table key [.w
   rw [←bd] at ev
   have args := Inv32ProductCall.args c r x y a.toNat b.toNat X Y
   rw [Inv32Internal.call _ _ _ _ _ _ _ _ _ _ _ _ _ args found enter ev]
-  simp [internalCallFinish,rs,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Inv32Library.decl,source,empty,
+  simp [internalCallFinish,rs,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Inv32Library.decl,empty,
     Runtime.withFrame,Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
 
 #print axioms stageExec

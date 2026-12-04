@@ -14,16 +14,16 @@ theorem varFrozen (c : Context) (r : Runtime) (name : String) :
   rw [Expr.evalFuel]
   cases storage : r.lookupStorageBase? name with
   | some base =>
-    simp only [storage]
+    simp only
     cases loaded : r.loadStorageBasePath c base [] with
     | ok value => exact ⟨.ok value,rfl⟩
     | error err => exact ⟨.error (.revert err),rfl⟩
   | none =>
-    simp only [storage]
+    simp only
     cases binding : r.lookupLocal? name with
     | none => exact ⟨.error (.revert .typeMismatch),rfl⟩
     | some value =>
-      simp only [binding]
+      simp only
       cases loaded : r.derefMemoryValue value with
       | ok value => exact ⟨.ok value,rfl⟩
       | error err => exact ⟨.error (.revert err),rfl⟩
@@ -32,11 +32,11 @@ theorem refVarFrozen (c : Context) (r : Runtime) (name : String) :
     Frozen r (Expr.evalRefArg c r (.var name)) := by
   simp only [Expr.evalRefArg]
   cases storage : r.lookupStorageBase? name with
-  | some base => simp only [storage]; exact ⟨.ok base.toRefValue,rfl⟩
+  | some base => simp only; exact ⟨.ok base.toRefValue,rfl⟩
   | none =>
-    simp only [storage]
+    simp only
     cases memory : r.lookupMemoryRef? name with
-    | some id => simp only [memory]; exact ⟨.ok (.memoryRef id),rfl⟩
+    | some id => simp only; exact ⟨.ok (.memoryRef id),rfl⟩
     | none => simpa only [memory] using varFrozen c r name
 
 theorem refVarsFrozen (fuel : Nat) (c : Context) (r : Runtime) (names : List String) :

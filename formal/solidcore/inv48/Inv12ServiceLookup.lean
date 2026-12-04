@@ -28,8 +28,8 @@ theorem rootGetterRun (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) 
   unfold rootGetter
   rw [Stmt.eval]
   simp only [read,Z,E,Value.expectWord,Value.asBytes?,show Shared.norm root=root from Nat.mod_eq_of_lt size,
-    wireClean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,away,Bool.true_and,Bool.false_and,
-    Bool.not_false,Bool.not_true,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false]
+    wireClean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,away,Bool.false_and,
+    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false]
   unfold selfDispatchCall
   simp only [selfDispatchKindOk,away,Bool.and_false,Bool.false_eq_true,if_false]
   unfold emitLowLevelCall

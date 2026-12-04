@@ -36,13 +36,14 @@ theorem capturedHead (fuel : Nat) (t : FunctionTable) (c : Context)
     ∃ v, final.locals = ((ret,v)::f)::tail := by
   rw [Stmt.eval] at run
   dsimp only at run
-  simp only [List.isEmpty_cons,Bool.false_eq_true,Bool.or_false,if_false] at run
+  simp only [List.isEmpty_cons,Bool.or_false] at run
   have run : ExecutesOK (Stmt.eval (fuel+1) t c r (.internalCall [ret] key args) >>=
     captureNext [ret]) trace (.normal final) := by
     convert run using 1
     congr 1
     funext out
-    cases out <;> simp [captureNext] <;> rfl
+    cases out <;> simp [captureNext]
+    all_goals rfl
   cases found : t.lookup? key with
   | none =>
     have bad : Stmt.eval (fuel+1) t c r (.internalCall [ret] key args) =

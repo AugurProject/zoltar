@@ -28,7 +28,7 @@ theorem frameAssigned (frame next : Frame) (dst query : String) (value : Value)
         simp only [Frame.lookup?]
         by_cases nq : name = query
         · subst query
-          simp only [if_pos rfl]
+          simp only []
           simp only [if_neg (Ne.symm different),if_true]
         · simp only [nq,if_false,h]
 
@@ -69,7 +69,7 @@ theorem localsAssigned (locals next : LocalEnv) (dst query : String) (value : Va
               next equal => contradiction
               next different =>
                 cases a : Frame.assign? rest dst value <;> simp_all [Frame.lookup?]
-          simp only [absent,if_pos rfl]
+          simp only [absent]
         · simp only [dq,if_false]
 
 theorem runtimeAssignedWord (r next : Runtime) (dst query : String) (old value : Nat)

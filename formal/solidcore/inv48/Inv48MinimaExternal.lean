@@ -13,7 +13,7 @@ theorem copyClean (n : Nat) (t : FunctionTable) (c : Context) (r next : Runtime)
   have resolved := Inv32Writes.resolve c r dst old d
   have written : (ResolvedLValue.local dst).write c r (.word v) = .ok next := by simp [ResolvedLValue.write,u]
   rw [Stmt.eval]; dsimp only
-  simp only [ds,LValue.wantsMemoryRefRhs,Option.isSome_none,if_false,Bool.false_eq_true,read,ss]
+  simp only [ds,LValue.wantsMemoryRefRhs,Option.isSome_none,if_false,Bool.false_eq_true,read]
   change (do match ← ((LValue.var dst).resolveWithRuntime c r).caught with
     | .ok (target,r') => match target.write c r' (.word v) with
       | .ok updated => pure (Result.normal updated)
@@ -50,8 +50,8 @@ theorem readWordRun (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (r
   unfold readWord
   rw [Stmt.eval]
   simp only [read,Z,E,Value.expectWord,Value.asBytes?,show Shared.norm root=root from Nat.mod_eq_of_lt size,
-    clean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,away,Bool.true_and,Bool.false_and,
-    Bool.not_false,Bool.not_true,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false]
+    clean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,away,Bool.false_and,
+    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false]
   unfold selfDispatchCall
   simp only [selfDispatchKindOk,away,Bool.and_false,Bool.false_eq_true,if_false]
   unfold emitLowLevelCall

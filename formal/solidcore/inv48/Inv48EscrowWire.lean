@@ -13,7 +13,7 @@ theorem transferArguments (payer escrow repAmount : Nat) (p : payer<2^160) (e : 
     exact decide_eq_true (lt_of_le_of_lt (Nat.mod_le _ _) bound)
   simp [abiEncodeValues?,abiEncodeValuesAux?,Ty.listAbiHeadWords?,Ty.abiHeadWords?,Ty.isDynamicAbi,
     Ty.staticAbiHeadWords?,abiEncodeStaticValue?,abiStaticBytes?,addressOk payer p,addressOk escrow e,
-    payload,Bind.bind,Option.bind,List.append_assoc]
+    payload,Bind.bind,Option.bind]
 
 theorem fundedTransferArguments (payer escrow amount price : Nat) (p : payer<2^160) (e : escrow<2^160) :
     let rep := Inv03.ceilQuot (amount*price) (10^18)

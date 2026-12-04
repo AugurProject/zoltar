@@ -72,9 +72,10 @@ theorem transferEncodingSuccessful (c : Context) (r : Runtime) (payer escrow amo
     (E : r.lookupLocal? "escrow" = some (.word escrow))
     (A : r.lookupLocal? "repAmount" = some (.word amount))
     (ha : amount < 2^256) (canonical : SolidCore.Solidity.Shared.norm escrow = escrow)
-    (hp : payer < 2^160) (value : Value) (final : Runtime) (trace : Interaction.Transcript)
-    (run : ExecutesOK (Expr.eval c r calldataExpr) trace (value,final)) :
+    : (hp : payer < 2^160) → (value : Value) → (final : Runtime) → (trace : Interaction.Transcript) →
+    (run : ExecutesOK (Expr.eval c r calldataExpr) trace (value,final)) →
     escrow < 2^160 := by
+  intro _ value final trace run
   rw [transferEncodingTree c r payer escrow amount P E A ha] at run
   split at run
   next bytes encoded =>

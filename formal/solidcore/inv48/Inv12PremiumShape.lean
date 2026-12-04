@@ -11,7 +11,7 @@ private def dispatch : Pattern Stmt :=
    | .tryExternalCall .call (.var "#view55792") (.encode .withSelector (some (.word 2234981752)) []
        [.uint256,.uint256,.uint256,.uint256] [.var "source",.var "child",.index (.var "branch") (.word 5),.index (.var "fork") (.word 1)])
        (.word 0) none false true [] [] .skip [] => true
-   | _ => false, by intro stmt h; dsimp only at h; split at h <;> simp_all <;> rfl⟩
+   | _ => false, by intro stmt h; dsimp only at h; split at h <;> simp_all; rfl⟩
 
 def callbackStmt : Option Stmt := do
   let fn ← model.core.findFunctionByName? "choose"

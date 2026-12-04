@@ -20,7 +20,7 @@ theorem copyOuter (n : Nat) (t : FunctionTable) (c : Context) (r final : Runtime
     change (match r.lookupLocal? hoist with | some (.memoryRef id) => some id | _ => none) = none
     rw [lookup]
   have wants : (LValue.var hoist).wantsMemoryRefRhs r = false := by
-    simp [LValue.wantsMemoryRefRhs,LValue.toExpr,Expr.hasStorageRoot,Expr.hasStorageRefRoot,base,Runtime.lookupLocal?,lookup,mem]
+    simp [LValue.wantsMemoryRefRhs,mem]
   obtain ⟨result,tree⟩ := varFrozen c r ret
   rw [Stmt.eval] at run
   dsimp only at run
@@ -46,7 +46,7 @@ theorem copyOuter (n : Nat) (t : FunctionTable) (c : Context) (r final : Runtime
       simp only [coerce] at run
       have h := pureResult _ _ _ run; cases h.2
     | some w =>
-      simp only [coerce,shape,LocalEnv.assign?,Frame.assign?,ret,hoist,↓reduceIte] at run
+      simp only [coerce,shape,ret,hoist] at run
       have h := pureResult _ _ _ run
       cases h.2
       exact ⟨w,rfl⟩

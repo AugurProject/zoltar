@@ -16,11 +16,11 @@ def declare (ty : Ty) (name : String) (e : Formula)
     cases n with
     | zero => omega
     | succ n =>
-      cases h : e.run c.checked (locals r) <;> simp only [h,Option.bind_none,Option.bind_some] at hit
+      cases h : e.run c.checked (locals r) <;> simp only [h] at hit
       case none => contradiction
       rename_i v
       have read := evalFormula e c r v size h
-      cases co : ty.coerceValue? (.word v) <;> simp [h,co] at hit
+      cases co : ty.coerceValue? (.word v) <;> simp [co] at hit
       cases hit
       rw [Stmt.eval]; dsimp only; rw [read]; change (match ty.coerceValue? (.word v) with
         | some value => (pure (.normal (r.declareLocal name value)) : SolI Result)

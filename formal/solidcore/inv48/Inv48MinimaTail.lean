@@ -44,19 +44,19 @@ theorem collateralTailRun (table : FunctionTable) (ceilLinked : Inv32Library.Lin
   have read : Expr.eval c r (.castOp .uintCleanup 256 (.var Inv03.Bodies.tmp)) = pure (.word x,r) :=
     Inv32Guards.clean _ c r (.var Inv03.Bodies.tmp) x small (Inv32Guards.readWord _ c r _ _ X)
   have first := declEval (n+15) t c r exposureLocal .uint256 _ x read (by rw [Ty.coerceValue?])
-  have rounded := Inv48.MinimaCeil.hoist table ceilLinked uintLinked n c a exposureLocal x small (by simp [Inv32CeilFlags.h0,localWord,Inv32FloorHoist.start,Inv32OneArg.store,a,exposureLocal,Inv03.Bodies.tmp])
+  have rounded := Inv48.MinimaCeil.hoist table ceilLinked uintLinked n c a exposureLocal x small (by simp [Inv32CeilFlags.h0,Inv32FloorHoist.start,Inv32OneArg.store,a,exposureLocal,Inv03.Bodies.tmp])
   have copied : Expr.eval c b (.castOp .uintCleanup 256 (.castOp .uintCast 256 (.var Inv03.Bodies.tmp))) =
       pure (.word q,b) := by
     exact evalFormula (Inv32QuoteExpr.castCopy Inv03.Bodies.tmp) c b q (by decide)
-      (Inv32QuoteExpr.castValue _ _ _ _ qfit (by simp [Inv32CeilFlags.h0,localWord,locals,b,Inv32OneArg.store]))
+      (Inv32QuoteExpr.castValue _ _ _ _ qfit (by simp [locals,b,Inv32OneArg.store]))
   have copy := declEval (n+15) t c b ceilLocal .uint256 _ q copied (by rw [Ty.coerceValue?])
   have baseread : locals d operand=some base := by
-    simp [Inv32CeilFlags.h0,localWord,locals,d,b,a,Inv32OneArg.store,operand,exposureLocal,ceilLocal,Inv03.Bodies.tmp,B]
-  have sumRead := Inv48.MinimaAdd.value (n+15) t c d operand ceilLocal base q bsmall qfit fits checked baseread (by simp [Inv32CeilFlags.h0,localWord,locals,d])
+    simp [Inv32CeilFlags.h0,locals,d,b,a,Inv32OneArg.store,operand,exposureLocal,ceilLocal,Inv03.Bodies.tmp,B]
+  have sumRead := Inv48.MinimaAdd.value (n+15) t c d operand ceilLocal base q bsmall qfit fits checked baseread (by simp [locals,d])
   have sumStep := declEval (n+15) t c d sumLocal .uint256 _ (base+q) sumRead (by rw [Ty.coerceValue?])
   have result := Inv32CompareValues.retOne (n+15) t c final (clean (localWord sumLocal)).core (base+q)
     (evalFormula (clean (localWord sumLocal)) c final (base+q) (by decide)
-      (Inv32ProductValues.cleanup _ _ _ _ fits (by simp [Inv32CeilFlags.h0,localWord,locals,final])))
+      (Inv32ProductValues.cleanup _ _ _ _ fits (by simp [localWord,locals,final])))
   unfold collateralTail
   exact (seqStep _ _ _ _ _ _ _ first).trans ((seqStep _ _ _ _ _ _ _ (zero (n+15) t c a _)).trans
     ((seqStep _ _ _ _ _ _ _ rounded).trans ((seqStep _ _ _ _ _ _ _ copy).trans
@@ -88,10 +88,10 @@ theorem repTailRun (table : FunctionTable)
   have read : Expr.eval c r (.castOp .uintCleanup 256 (.var Inv03.Bodies.tmp)) = pure (.word x,r) :=
     Inv32Guards.clean _ c r (.var Inv03.Bodies.tmp) x small (Inv32Guards.readWord _ c r _ _ X)
   have first := declEval (n+15) table c r "#view47476" .uint256 _ x read (by rw [Ty.coerceValue?])
-  have round := Inv48.MinimaCeil.hoist table ceilLinked uintLinked n c a "#view47476" x small (by simp [Inv32CeilFlags.h0,localWord,Inv32FloorHoist.start,Inv32OneArg.store,a,Inv03.Bodies.tmp])
+  have round := Inv48.MinimaCeil.hoist table ceilLinked uintLinked n c a "#view47476" x small (by simp [Inv32CeilFlags.h0,Inv32FloorHoist.start,Inv32OneArg.store,a,Inv03.Bodies.tmp])
   have ret := Inv32CompareValues.retOne (n+15) table c b (Inv32QuoteExpr.castCopy Inv03.Bodies.tmp).core q
     (evalFormula (Inv32QuoteExpr.castCopy Inv03.Bodies.tmp) c b q (by decide)
-      (Inv32QuoteExpr.castValue _ _ _ _ qfit (by simp [Inv32CeilFlags.h0,localWord,locals,b,Inv32OneArg.store])))
+      (Inv32QuoteExpr.castValue _ _ _ _ qfit (by simp [locals,b,Inv32OneArg.store])))
   exact (seqStep _ _ _ _ _ _ _ first).trans ((seqStep _ _ _ _ _ _ _ (zero (n+15) table c a Inv03.Bodies.tmp)).trans
     ((seqStep _ _ _ _ _ _ _ round).trans (Inv32FloorFastPath.stop _ _ _ _ _ _ [] _ ret)))
 end Inv48.Minima

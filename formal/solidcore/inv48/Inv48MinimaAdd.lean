@@ -21,15 +21,17 @@ theorem good (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (left rig
   have run : (checkedSum left right).run c.checked (locals r) = some (a+b) := by
     rw [ch]; apply Inv32ProductValues.cleanup _ _ _ _ small; apply Inv32ProductValues.cleanup _ _ _ _ small
     simp [sum,Inv32WideWords.addF,binary,q,flag,T,F,add,projectWord]
-  have leaf := evalFormula (checkedSum left right) c r (a+b) (by simp [checkedSum,sum,q,flag,Inv32NewtonBody.twice,Inv32WideWords.addF,Inv32Product.clean,Inv32Scalar.localWord,Inv32Scalar.binary,Inv32Scalar.literal,Expr.orderFuel,Inv32Scalar.cast]) run
+  have leaf := evalFormula (checkedSum left right) c r (a+b) (by simp [checkedSum,sum,q,flag,Inv32NewtonBody.twice,Inv32WideWords.addF,Inv32Product.clean,Inv32Scalar.localWord,Inv32Scalar.binary,Expr.orderFuel,Inv32Scalar.cast]) run
   have e : Expr.evalReturnValue c r (checkedSum left right).core = pure (.word (a+b),r) := leaf
   have vs : Expr.evalReturnList c r [(checkedSum left right).core] = pure ([.word (a+b)],r) := by
     change Expr.evalReturnListFuel (_+1+1) c r [(checkedSum left right).core] = _
     simp only [Expr.evalReturnListFuel,e,pb]
   unfold ret; rw [Stmt.eval]; dsimp only; rw [vs]; rfl
-theorem value (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (left right : String) (a b : Nat) (ha : a<R) (hb : b<R)
-    (small : a+b<R) (ch : c.checked=true) (A : locals r left = some a) (B : locals r right = some b) :
+theorem value : (n : Nat) → (t : FunctionTable) → (c : Context) → (r : Runtime) →
+    (left right : String) → (a b : Nat) → (ha : a<R) → (hb : b<R) → (small : a+b<R) →
+    (ch : c.checked=true) → (A : locals r left = some a) → (B : locals r right = some b) →
     Expr.eval c r (checkedSum left right).core = pure (.word (a+b),r) := by
+  intro _ _ c r left right a b ha hb small ch A B
   have V : BinaryOp.applyWord true .add a b = .ok (a+b) := by
     have h := Inv32Rounding.addition a b ha hb
     rw [if_pos small] at h
@@ -41,6 +43,6 @@ theorem value (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (left ri
   have run : (checkedSum left right).run c.checked (locals r) = some (a+b) := by
     rw [ch]; apply Inv32ProductValues.cleanup _ _ _ _ small; apply Inv32ProductValues.cleanup _ _ _ _ small
     simp [sum,Inv32WideWords.addF,binary,q,flag,T,F,add,projectWord]
-  have leaf := evalFormula (checkedSum left right) c r (a+b) (by simp [checkedSum,sum,q,flag,Inv32NewtonBody.twice,Inv32WideWords.addF,Inv32Product.clean,Inv32Scalar.localWord,Inv32Scalar.binary,Inv32Scalar.literal,Expr.orderFuel,Inv32Scalar.cast]) run
+  have leaf := evalFormula (checkedSum left right) c r (a+b) (by simp [checkedSum,sum,q,flag,Inv32NewtonBody.twice,Inv32WideWords.addF,Inv32Product.clean,Inv32Scalar.localWord,Inv32Scalar.binary,Expr.orderFuel,Inv32Scalar.cast]) run
   exact leaf
 end Inv48.MinimaAdd

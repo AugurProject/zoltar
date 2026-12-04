@@ -90,7 +90,7 @@ theorem localPrefix (n : Nat) (c : Context) (raw initialRuntime savedRuntime fin
   have plain := plainFrames n Inv48.Source.model.core.table c
   have frames : ∀ st ∈ guards, StatementFrame (n+1) Inv48.Source.model.core.table c st := by
     intro st mem
-    simp only [guards,List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at mem
+    simp only [guards,List.mem_cons,List.not_mem_nil,or_false] at mem
     rcases mem with eq | eq | eq | eq | eq <;> subst st
     · exact oracleFrame
     · exact plain.1
@@ -99,7 +99,7 @@ theorem localPrefix (n : Nat) (c : Context) (raw initialRuntime savedRuntime fin
     · exact plain.2.2
   have eq := sequenceFrame (n+1) _ c guards frames _ final guardTrace guardRun
   refine ⟨rfl,eq,?_⟩
-  simpa [Lookups,Runtime.lookupLocal?,eq,Runtime.pushScope,entry,requestFrame,
+  simp [Lookups,Runtime.lookupLocal?,eq,Runtime.pushScope,entry,requestFrame,
     LocalEnv.lookup?,Frame.lookup?]
 
 end Inv48.GuardArgsFrame

@@ -111,7 +111,7 @@ theorem storeFrame (c : Context) (r next : Runtime) (name : String) (value : Val
       | some layout =>
         cases layout <;> simp only [hl] at success
         all_goals repeat' (split at success <;> simp_all)
-        all_goals try simp_all [Bind.bind,Except.bind]
+        all_goals try simp_all
         all_goals exact ⟨_,success.symm⟩
 
 end Inv48.QuoteTransport

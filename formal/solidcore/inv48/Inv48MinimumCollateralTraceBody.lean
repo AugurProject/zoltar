@@ -15,10 +15,11 @@ theorem singleton (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
     simp only [List.append_nil] at split <;> subst tr <;> exact first
 
 theorem skipCons (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
-    (ss : List Stmt) (tr : Interaction.Transcript) (out : Result)
-    (ordinary : ¬ Escapes out)
-    (run : Interaction.Executes (Stmt.evalList n t c r (.skip::ss)) tr (.ok out)) :
+    (ss : List Stmt) (tr : Interaction.Transcript) (out : Result) :
+    (ordinary : ¬ Escapes out) →
+    (run : Interaction.Executes (Stmt.evalList n t c r (.skip::ss)) tr (.ok out)) →
     Interaction.Executes (Stmt.evalList n t c r ss) tr (.ok out) := by
+  intro _ run
   cases n with
   | zero => rw [Stmt.evalList,Stmt.eval] at run; cases run
   | succ n => simpa only [Stmt.evalList,Stmt.eval] using run

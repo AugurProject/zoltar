@@ -28,7 +28,7 @@ theorem quoteAlias (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (id
       pure (.normal (r.declareLocal "quote" (.memoryRef id))) := by
   have memory : r.lookupMemoryRef? "_sol_hoist_0" = some id := by
     simp [Runtime.lookupMemoryRef?,ref]
-  simp [Stmt.eval,Expr.memoryRefOrValue,Expr.memoryRefOrValueFuel,Expr.orderFuel,memory,
+  simp [Stmt.eval,Expr.memoryRefOrValue,Expr.memoryRefOrValueFuel,memory,
     SolI.caught]
   rfl
 

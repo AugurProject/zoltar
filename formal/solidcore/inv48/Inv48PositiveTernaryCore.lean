@@ -76,7 +76,7 @@ theorem call (table : FunctionTable) (linked : Inv32Library.LinkAt table Inv32Bo
   rw [←bd] at ev
   rw [Inv32Internal.call _ _ _ _ _ _ _ _ _ _ _ _ _
     (Inv32FloorCall.args _ _ _ _ _ _ _ _ X Y Z) found enter ev]
-  simp [internalCallFinish,rs,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Inv32Library.decl,source,empty,
+  simp [internalCallFinish,rs,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Inv32Library.decl,empty,
     Runtime.withFrame,Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
 
 #print axioms Inv48.PositiveTernary.computes

@@ -29,7 +29,7 @@ theorem ownerLocate (c : Context) (r : Runtime) (source : Nat) (hi : source<2^24
   have inside (k : Nat) : Expr.resolveLValueFuel (k+3) c r (.storageIndex "choices" recordKey)=
       pure (.storageIndex "choices" (.word source),r) := by
     simp [Expr.resolveLValueFuel,keyRead c r source hi lookup (k+2) (by change 2≤k+2;omega),Inv08.Authority.bindPure]
-  simp only [Expr.resolveLValueFuel.eq_def, Nat.reduceAdd, keyRead c r source hi lookup 6 (by decide),Inv08.Authority.bindPure]
+  simp only [Expr.resolveLValueFuel.eq_def,  keyRead c r source hi lookup 6 (by decide),Inv08.Authority.bindPure]
   rfl
 
 theorem outcomeRead (c : Context) (r : Runtime) (o : Nat) (fit : o<Inv32Division.R)
@@ -44,6 +44,6 @@ theorem tupleRead (c : Context) (r : Runtime) (o : Nat) (fit : o<Inv32Division.R
     change (do let (v,next) ← Expr.evalFuel 6 c r recordOutcome;pure (none,some v,next))=_
     rw [outcomeRead c r o fit look 6 (by decide)];rfl
   change (do let (vs,next) ← Expr.evalTupleListFuel 8 c r [recordOutcome,.word 1]; pure (Value.tuple vs,next))=_
-  simp only [Expr.evalTupleListFuel.eq_def,head,Nat.reduceAdd,Inv08.Authority.bindPure]
+  simp only [Expr.evalTupleListFuel.eq_def,head,Inv08.Authority.bindPure]
   rfl
 end Inv12.Owner

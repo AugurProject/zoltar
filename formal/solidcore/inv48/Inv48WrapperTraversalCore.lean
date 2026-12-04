@@ -88,7 +88,7 @@ theorem site (b : Blocks t target fuel stmt) (c : Context) (r : Runtime)
     have rej : Rejects (fun v => captureNext names v >>= k) out := by
       intro v bad tr exec
       cases v <;> try contradiction
-      all_goals apply reject _ ?_ tr exec <;> trivial
+      all_goals exact reject _ (by trivial) tr exec
     obtain ⟨s,eq,rej⟩ := ih c r (fun v => captureNext names v >>= k) trace out rej (by simpa only [assoc] using run)
     exact ⟨{s with reached := by simpa only [Stmt.eval,assoc] using s.reached},eq,rej⟩
   | block n xs child ys safe next ih =>
@@ -98,7 +98,7 @@ theorem site (b : Blocks t target fuel stmt) (c : Context) (r : Runtime)
     · have rej : Rejects (fun v => (listNext n t c ys v >>= pop) >>= k) out := by
         intro v bad tr exec
         cases v <;> try contradiction
-        all_goals apply reject _ ?_ tr exec <;> trivial
+        all_goals exact reject _ (by trivial) tr exec
       obtain ⟨s,eq,rej⟩ := ih c mid (fun v => (listNext n t c ys v >>= pop) >>= k) after out rej
         (by simpa only [assoc] using last)
       refine ⟨⟨s.fuel,s.context,s.runtime,s.continuation,before++s.before,s.after,?_,?_,s.suffix⟩,eq,rej⟩

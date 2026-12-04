@@ -62,13 +62,13 @@ theorem observed (g : GuardPassage n c r final tr)
   have ret : h.callFinal.lookupLocal? libraryRet = some (.word q) := by
     rw [assignedExact]
     simp [LiquidationLibrary.argsReady,LiquidationLibrary.arg1,LiquidationLibrary.arg0,
-      libraryRet,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.assignLocalRaw?,
+      libraryRet,Runtime.assignLocal?,Runtime.lookupLocal?,
       LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,
       Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare]
   have old : h.callFinal.lookupLocal? "_sol_hoist_0" = some (.word 0) := by
     rw [assignedExact,de]
     simp [LiquidationLibrary.argsReady,LiquidationLibrary.arg1,LiquidationLibrary.arg0,
-      libraryRet,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.assignLocalRaw?,
+      libraryRet,Runtime.assignLocal?,Runtime.lookupLocal?,
       LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,
       Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare]
   let copied := (r.pushScope.declareLocal "_sol_hoist_0" (.word q)).pushScope
@@ -76,7 +76,7 @@ theorem observed (g : GuardPassage n c r final tr)
       some (LiquidationLibrary.argsReady copied p u |>.assignLocal? libraryRet (.word q) |>.getD h.caller) := by
     rw [assignedExact,de]
     simp [copied,LiquidationLibrary.argsReady,LiquidationLibrary.arg1,LiquidationLibrary.arg0,
-      libraryRet,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.assignLocalRaw?,
+      libraryRet,Runtime.assignLocal?,Runtime.lookupLocal?,
       LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,
       Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare]
   have copy : Stmt.evalList (n+1) LiquidationLibrary.table c h.callFinal hoistCopy =
@@ -90,7 +90,7 @@ theorem observed (g : GuardPassage n c r final tr)
   have computed : g.computed = r.pushScope.declareLocal "_sol_hoist_0" (.word q) := by
     rw [h.frame,ce]
     simp [copied,LiquidationLibrary.argsReady,LiquidationLibrary.arg1,LiquidationLibrary.arg0,
-      libraryRet,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.assignLocalRaw?,
+      libraryRet,Runtime.assignLocal?,Runtime.lookupLocal?,
       LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,
       Runtime.declareLocal,Runtime.pushScope,Runtime.popScope,LocalEnv.declare]
   have read : g.computed.lookupLocal? "_sol_hoist_0" = some (.word q) := by
@@ -101,7 +101,7 @@ theorem observed (g : GuardPassage n c r final tr)
   have cast : Expr.eval c g.computed (.castOp .uintCleanup 256 (.castOp .uintCast 256 (.var "_sol_hoist_0"))) = pure (.word q,g.computed) := by
     have value : uintCast? 256 (.word q) = .ok (.word q) := by
       simp [uintCast?,Value.forceAbiLazy,Value.asStorageWord?,SolidCore.Solidity.Shared.norm,
-        Nat.mod_eq_of_lt qfit,Bind.bind,Except.bind,Inv32Division.R]
+        Bind.bind,Except.bind]
       change q % R % R = q
       simp [Nat.mod_eq_of_lt qfit]
     change Expr.evalFuel 4 c g.computed _ = _
@@ -126,7 +126,7 @@ theorem observed (g : GuardPassage n c r final tr)
   have ve := Result.normal.inj ve
   have vread : g.declared.lookupLocal? "#view47500" = some (.word q) := by
     rw [ve]
-    cases H : g.computed.locals <;> simp [H,Runtime.lookupLocal?,Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?]
+    cases H : g.computed.locals <;> simp [H,Runtime.lookupLocal?,Runtime.declareLocal,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?]
   have cond : Expr.eval c g.declared guardCondition =
       pure (.word (if q=0 then 0 else 1),g.declared) := by
     have read : Expr.eval c g.declared (.castOp .uintCleanup 256 (.var "#view47500")) = pure (.word q,g.declared) :=
@@ -140,7 +140,7 @@ theorem observed (g : GuardPassage n c r final tr)
     dsimp only
     simp [BinaryOp.apply,Value.forceAbiLazy,BinaryOp.preservesFixedBytesWidth,
       Bind.bind,Except.bind,wordEq,boolWord,SolidCore.Solidity.Shared.norm,
-      Nat.mod_eq_of_lt qfit,Inv32Division.R]
+      ]
     have norm : q % SolidCore.Solidity.Shared.wordModulus = q := Nat.mod_eq_of_lt qfit
     rw [norm]
     rfl

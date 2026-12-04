@@ -33,16 +33,16 @@ theorem readOnlyFuel (e : Expr) (safe : ReadOnly e) (fuel : Nat)
       rw [Expr.evalFuel]
       cases storage : r.lookupStorageBase? name with
       | some base =>
-        simp only [storage]
+        simp only []
         cases loaded : r.loadStorageBasePath c base [] with
         | ok v => exact ⟨.ok v,rfl⟩
         | error e => exact ⟨.error (.revert e),rfl⟩
       | none =>
-        simp only [storage]
+        simp only []
         cases binding : r.lookupLocal? name with
         | none => exact ⟨.error (.revert .typeMismatch),rfl⟩
         | some v =>
-          simp only [binding]
+          simp only []
           cases loaded : r.derefMemoryValue v with
           | ok v => exact ⟨.ok v,rfl⟩
           | error e => exact ⟨.error (.revert e),rfl⟩

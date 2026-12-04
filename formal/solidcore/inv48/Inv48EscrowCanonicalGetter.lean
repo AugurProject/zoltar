@@ -16,7 +16,7 @@ theorem canonicalLookup (n : Nat) (c : Context) (caller : Runtime)
   rw [eq]
   refine ⟨tStart caller,?_,?_⟩
   · simp [internalCallEnter?,InternalFunction.initialFrame?,reputationFn,reputationFnPattern,fnPattern,
-      Inv32Shapes.seq,Inv32Shapes.List_cons,Inv32Shapes.List_nil,CloneGetters.binding,CloneGetters.addrPattern,Inv32Shapes.Ty_uint256,
+      Inv32Shapes.seq,Inv32Shapes.List_cons,Inv32Shapes.List_nil,CloneGetters.binding,CloneGetters.addrPattern,
       InternalFunction.returnDefaultBindings,BindingDecl.bindArgsRef?,BindingDecl.defaultBinding,Ty.defaultValue,tStart]
   · rw [reputation_body n _ {c with checked:=true} caller library_lookup implementation universeBytes token hi hu ht cu ct selfWord code]
     exact .done _
