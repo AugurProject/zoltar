@@ -60,6 +60,12 @@ structure Cut (fuel : Nat) (table : FunctionTable) (c : Context) (r : Runtime) (
   reached : Prefix (Stmt.eval fuel table c r stmt) trace
     (Stmt.eval siteFuel table context runtime statement >>= continuation)
 
+-- `simpNF` adds the hypotheses of `Cut.mk.injEq` as rewrite rules. `contextOrigin` then rewrites
+-- `context` to `{c with checked := context.checked}`, which contains `context` again, so the
+-- linter's simp call recurses until it reaches the depth limit. Plain `simp` normalizes the
+-- left-hand side with `Cut.mk.injEq` alone.
+attribute [nolint simpNF] Cut.mk.injEq
+
 def here (fuel : Nat) (table : FunctionTable) (c : Context) (r : Runtime) (stmt : Stmt) :
     Cut fuel table c r stmt where
   siteFuel := fuel

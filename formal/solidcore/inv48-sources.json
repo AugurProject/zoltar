@@ -8385,7 +8385,7 @@
 		"Inv48RequestGuardsCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RequestGuardsCore.lean",
-			"sha256": "b07ce4548ec69c78998ff15200534b78eac0248a695f12de7992f61105abb9d4",
+			"sha256": "3852ae07a75e03d3d16c226beb291504cbf5fcc7195a630f4ac7fa0cd5ac0d50",
 			"imports": ["Inv48RequestProloguePublic", "Inv48RequestPrologueReached", "Inv48NestedResponderCore"]
 		},
 		"Inv48RequestGuardsPublic": {
@@ -23813,6 +23813,6 @@
 	"inv39_registry_sha256": "cd2e1c84f9105803c0b7203a1f65a65051a3a73d725d621df99c09076887ed2b",
 	"solidcore_revision": "9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12",
 	"lean_version": "4.28.0",
-	"closure_sha256": "6ab4698f5f7e703d9cc0a7c5c7952abaef08e9d53ee90c0d34f0eb5a8e204620",
+	"closure_sha256": "46571c5a69ad337b5657387cc01a013b3c38872af0eb83b6c0d2052adfe1646d",
 	"lean_binary_sha256": "3e0d0d3d801675359f2d4cf9815bfdb417b20b92fdd9d48b3b14c95bbae28bbf"
 }
