@@ -1,0 +1,85 @@
+# INV-45 at be7b56b45c
+
+[Model.lean](Model.lean) proves INV-45 for the scalar branches of
+`isMalformedAnswerOption` and `getAnswerOptionName` in a source projection.
+For every valid tick of a fixed scalar question, `publicLabels` gives the
+returned byte list, injectivity, monotonicity of the underlying fixed-point
+integer, and exact numeric and byte labels at both endpoints. Neither
+endpoint has a tick suffix.
+
+## Source correspondence
+
+[check.py](check.py) pins all four Solidity source files in the import
+closure and compiles those exact bytes with solc 0.8.35. It checks both
+public selector signatures and the scalar storage layout. The table maps the
+relevant source computations to the Lean definitions and proofs.
+
+| Solidity | Lean |
+| --- | --- |
+| `ZoltarQuestionData._classifyScalarAnswer` | `classify` uses the actual reserved mask and right shifts, and projects uint120 casts as reduction modulo 2^120. `reservedSlice` proves the mask/slice identity. `decoderSumFits` bounds the widened addition. `decoder` identifies Invalid with the zero word and accepted ticks with the unique canonical split. `malformedExactly` characterizes all remaining uint256 words, including when stored ticks are zero. |
+| Public scalar branches | `malformedStatus` and `nameFor` project the two public return paths, including Malformed taking precedence over Invalid when both classifier flags are set. `answerName` passes the decoded second numerator, stored unit, ticks and signed bounds to `scalarLabel`. |
+| `ScalarOutcomes.getScalarOutcomeName` | `scalarArithmetic` proves wrapped subtraction yields the full unsigned distance, the split products and sum fit, and wrapped signed addition gives the in-range interpolated integer. The remainder test equals the mathematical remainder test used to append the tick suffix. |
+| `ScalarOutcomes.absoluteInt256` | `absoluteExact` covers both sign branches, including the minimum signed word. The magnitude fits in a uint256. |
+| `DecimalStrings.toString` | `countDigits` and `writeDigits` project the count and backward-fill loops, tracking the initialized suffix during filling. `decimalLoops` identifies that suffix with the reversed remainder digits and `decimalCounterFits` bounds the count by 78. `unsignedDecimalMatches` covers the separate zero return and relates the result to the reused decimal math. |
+| `intToDecimalString`, `zeroPadLeft` and suffix concatenation | `trimMatches` proves division before padding produces the same bytes as padding to 18 digits and stripping trailing zeroes. Its induction proves nonzero fractions and widths throughout the trim. `padded` projects the zero-fill and copy loops as list replication and append, with truncated width subtraction covering the early return. `renderer`, `tickSuffixMatches` and `labelMatches` compose the sign, decimal point, optional opaque unit bytes and optional ASCII tick suffix. |
+
+## Assumptions and remaining obligations
+
+- Public scalar entry assumes an ABI-decoded uint256 answer and a question
+  whose outcome-label array has length zero. The decoder takes its stored
+  uint120 tick count, including zero for an unregistered question.
+- Valid-tick labels assume the same question and unit for all comparisons,
+  positive uint120 ticks, strictly increasing int256 bounds, and a valid
+  decoded numerator. The renderer models the unit as a finite byte list.
+  Units may be empty or contain arbitrary byte values, spaces and text
+  resembling a tick suffix. There is no UTF-8 or unit-length restriction
+  in the list theorem.
+- The projection takes logical storage reads and standard Solidity casts,
+  checked arithmetic, byte indexing, array allocation and concatenation
+  semantics as its source correspondence. It assumes well-formed storage
+  and sufficient resources for memory, return data and gas. It proves
+  the concrete arithmetic bounds separately.
+- Source hashes, compiler selector and layout checks, and executable
+  fixtures bind this result to a reviewable source revision. A machine-checked
+  correspondence between Solidity execution and the handwritten projection
+  remains open. This includes ABI dispatch and return encoding, storage
+  decoding and the memory effects of the string loops. The proof does not
+  establish question creation or registry reachability, gas bounds, or
+  compiler/EVM correctness. Categorical branches are outside INV-45.
+- Replay uses the pure bodies of `Inv45Arithmetic`, `Inv45Decimal`,
+  `Inv45Text` and `Inv45Labels`. Lean's reported dependencies for the
+  exported public-label theorem are `propext`, `Classical.choice`,
+  `Quot.sound`, `Lean.ofReduceBool` and `Lean.trustCompiler`. The latter
+  two come from the reused native decimal-length base case. The checker
+  rejects extra axioms, including `sorryAx`.
+
+## Replay
+
+Use Python 3, Lean 4.28.0, a Mathlib checkout with built Lean 4.28.0 modules
+and dependencies, and native solc 0.8.35. The optional executable fixtures
+also need Anvil on PATH or the absolute binary path in `ANVIL`.
+
+```bash
+MATHLIB=/path/to/built/mathlib \
+  bash formal/solidcore/inv45/Current/replay.sh --evm
+```
+
+The checker writes only to a temporary directory outside the repository.
+The optional fixtures deploy freshly compiled `ZoltarQuestionData` to a
+loopback Anvil instance and call both selectors. They cover adjacent
+colliding values, suffix-like long unit bytes, both int256 endpoints,
+positive trim and leading-zero padding, the maximum uint120 tick count,
+both reserved-mask boundaries, malformed payloads and an unregistered
+question.
+
+## Validation results
+
+- Focused replay with Lean 4.28.0 and solc 0.8.35 passed with Lean warnings
+  treated as errors. It verified four source hashes, two selector signatures
+  and the scalar storage layout. The axiom allowlist passed. The Anvil 1.5.1
+  fixtures passed all 20 cases and 40 public calls.
+- `bun run ensure-contract-artifacts` passed. The repository test runner
+  with `--preload ./bun-test-setup.ts solidity/ts/tests/questionData.test.ts`
+  reported 59 passed, 0 failed and 11 expect calls.
+- The same runner with `--test-name-pattern 'scalar slider values match the contract' solidity/ts/tests/zoltar.test.ts`
+  reported 1 passed, 0 failed and 40 filtered out.

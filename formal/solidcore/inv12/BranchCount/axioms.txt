@@ -1,0 +1,8 @@
+'Inv12.BranchCount.key_witness' depends on axioms: [propext, Quot.sound]
+'Inv12.BranchCount.computed_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv12.BranchCount.assigned_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv12.BranchCount.recovery_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv12.BranchCount.single_source' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv12.BranchCount.example_recovery' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv12.BranchCount.assigned_after_last_choice' depends on axioms: [propext]
+'Inv12.BranchCount.funding_after_last_choice' depends on axioms: [propext, Classical.choice, Quot.sound]

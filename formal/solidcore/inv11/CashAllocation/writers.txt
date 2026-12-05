@@ -1,0 +1,65 @@
+repairAuctions
+constructor
+activateOrigin
+isReady
+isPriceReportingOpen
+repairAuctionExposure
+securityPoolTime
+  call _securityPoolTimeAt
+_securityPoolTimeAt
+forkSecurityPoolTime
+  call _securityPoolTimeAt
+securityPoolTimeForNative
+  call _securityPoolTimeAt
+nativeTimeForSecurityPoolTime
+inheritedFixedOutcome
+freeze
+  call _freeze
+_freeze
+  write (fork.cash, fork.units) = securityPool.settlement().sealUniverse(universeId, _securityPoolTimeAt(universeId, forkTime))
+  write fork.commitment = capital.frozenCommitmentAttoEth()
+  write fork.frozen = true
+  call _securityPoolTimeAt
+choose
+  write branch.chosenCommitment += commitment
+  write branch.parentCash = Math.mulDiv(fork.cash, branch.chosenCommitment, fork.commitment)
+  write choices[source][msg.sender] = Choice(outcome, true)
+  call _freeze
+  call _prepare
+_prepare
+  call _securityPoolTimeAt
+prepareBranch
+  call _freeze
+  call _prepare
+prepareSourceMigration
+  call _freeze
+  call _prepareSourceMigration
+startBranch
+  call _freeze
+  call _prepare
+  call _start
+_start
+  call _prepareSourceMigration
+  call _createBranchRepairAuctionIfNeeded
+_prepareSourceMigration
+_createBranchRepairAuctionIfNeeded
+finalizeBranch
+  call _finalize
+_finalize
+  call _start
+  call _settleBranchRepairAuction
+  call _initializeChildSettlement
+_settleBranchRepairAuction
+_initializeChildSettlement
+ensureReady
+  call _freeze
+  call _prepare
+  call _finalize
+recoverUnchosenCash
+  call _freeze
+  call _recoveryQuestion
+  call _recordRecovery
+_recoveryQuestion
+_recordRecovery
+SecurityPoolCapitalLedger.freeze write (frozenBackingAttoRep, frozenCommitmentAttoEth) = commitmentIndex.totals()
+SecurityPoolCapitalLedger.freeze write frozen = true

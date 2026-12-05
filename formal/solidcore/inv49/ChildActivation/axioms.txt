@@ -1,0 +1,3 @@
+'Inv49.CanonicalFunding.successful' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv49.ChildActivation.successfulWrapper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv49.ChildActivation.Examples.positivePublicReturn' depends on axioms: [propext, Classical.choice, Quot.sound]

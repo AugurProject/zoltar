@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+scope=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+parent=$(dirname "$scope")
+formal=$(dirname "$parent")
+repo=$(cd "$formal/../.." && pwd -P)
+cd "$repo"
+sha256sum --strict -c "$parent/solidity-inputs.sha256"
+sed -n '/id="inv-42"/,/<\/details>/p' docs/reference/invariants.html |
+  sha256sum --strict -c <(printf '%s  -\n' f8942748372868f3683f796a369cfbf6d14e6cd02445126a4cafc7610a147955)
+
+sc=$(cd "${SC:?Set SC to the built SolidCore checkout}" && pwd -P)
+prefix=$("${LEAN:-lean}" --print-prefix)
+lean="$prefix/bin/lean"
+export PATH="$prefix/bin:$PATH"
+[[ $("$lean" --githash) == 7e01a1bf5c70fc6167d49c345d3bf80596e9a79b ]]
+[[ $(git -C "$sc" rev-parse HEAD) == 9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12 ]]
+unset LEAN_PATH LEAN_SRC_PATH
+core_path=$(cd "$sc" && "$prefix/bin/lake" env printenv LEAN_PATH)
+build=$(mktemp -d)
+trap 'rm -rf "$build"' EXIT
+python3 -B "$scope/layout.py" "${SOLC:-solc}" "$build/Inv42PhysicalLayout.lean"
+python3 -B "$formal/inv16/Getter/bind.py" "${SOLC:-solc}" "$build/Inv16GetterLayout.lean"
+cd "$build"
+export LEAN_PATH="$build:$core_path"
+python3 -I -B "$scope/authenticate.py" "$repo" "$LEAN_PATH"
+lean_check=("$lean" -j1 -D Elab.async=false -DwarningAsError=true)
+compile() {
+  local file=$1
+  "${lean_check[@]}" --root="$(dirname "$file")" -o "$(basename "$file" .lean).olean" "$file"
+}
+for module in PinnedMaturityBodies PinnedBranchBodies MaturityLeaf MaturityPrefix \
+  MaturityMismatch MaturityCollapse MaturityPath MaturitySplit MaturityPersistence \
+  MaturityCombined MaturityRetained MaturityReplacement MaturityParentReturn \
+  MaturityParentPlacement RetainedRebuild MaturityInitial SplitModel SameModel; do
+  compile "$parent/deps/$module.lean"
+done
+compile "$parent/Inv42.lean"
+for module in Inv16AncestorModel Inv16Ancestor Inv16AncestorSplit Inv16PathComposition Inv16ValidPops; do
+  compile "$formal/inv16/Tree/$module.lean"
+done
+compile "$formal/inv16/Catalogue/Support/Inv16QuestionMapNonzero.lean"
+compile "$build/Inv16GetterLayout.lean"
+compile "$formal/inv16/Getter/Inv16Getter.lean"
+compile "$formal/inv51/Storage/Inv51Layout.lean"
+compile "$formal/inv51/Storage/Inv51Packed.lean"
+compile "$build/Inv42PhysicalLayout.lean"
+compile "$scope/Inv42Physical.lean" | tee axioms.log
+python3 -I -B - <<'PYTHON'
+import re
+from pathlib import Path
+
+standard = {'propext', 'Classical.choice', 'Quot.sound'}
+native = standard | {'Lean.ofReduceBool', 'Lean.trustCompiler'}
+expected = dict.fromkeys((
+    'public_appends', 'runs_appends', 'Appends.replay', 'Writes.noAllocation',
+    'Writes.readback', 'Writes.oldCells', 'Writes.outside', 'Writes.counterPadding',
+    'public_replay', 'word_runs', 'zero_sentinel', 'readback_queries', 'different_root_ids',
+), standard)
+expected.update(dict.fromkeys((
+    'positive_update', 'positive_residues', 'retained', 'permutation', 'inverse', 'physical_example',
+), native))
+for report in re.split(r"\n(?=')", Path('axioms.log').read_text(encoding='utf-8').strip()):
+    match = re.fullmatch(
+        r"'Inv42\.Physical\.([^']+)' (?:depends on axioms: \[(.*)\]|does not depend on any axioms)",
+        report, re.S,
+    )
+    if not match:
+        raise SystemExit(f'Unexpected Lean output: {report}')
+    theorem, axioms = match.groups()
+    actual = set(re.split(r',\s*', axioms)) if axioms else set()
+    if theorem not in expected or actual - expected.pop(theorem):
+        raise SystemExit(f'Unexpected axiom report: {report}')
+if expected:
+    raise SystemExit(f'Missing axiom reports: {sorted(expected)}')
+PYTHON
+cat > EmitFixtures.lean <<'LEAN'
+import Inv42Physical
+def main : IO Unit := Inv42.Physical.emitFixtures
+LEAN
+"${lean_check[@]}" --run EmitFixtures.lean > fixtures.jsonl
+cd "$repo"
+python3 -B "$scope/execute.py" "${SOLC:-solc}" "${ANVIL:-$repo/node_modules/.bin/anvil}" \
+  "$parent/solidity-inputs.sha256" "$build/fixtures.jsonl"

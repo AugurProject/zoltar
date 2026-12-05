@@ -1,0 +1,23 @@
+name = "proofQuality"
+defaultTargets = ["Inv05Issuance"]
+lintDriver = "proofLint"
+
+[[require]]
+name = "batteries"
+git = "https://github.com/leanprover-community/batteries.git"
+rev = "495c008c3e3f4fb4256ff5582ddb3abf3198026f"
+
+[[require]]
+name = "tryAtEachStep"
+git = "https://github.com/dwrensha/tryAtEachStep.git"
+rev = "fbab048c7c96ec6cf4c445fa6225c106da7464eb"
+
+[[lean_lib]]
+name = "Inv05Issuance"
+srcDir = "../../inv05"
+leanOptions = { linter.all = true, linter.missingDocs = false, warningAsError = true }
+
+[[lean_exe]]
+name = "proofLint"
+root = "ProofLint"
+supportInterpreter = true

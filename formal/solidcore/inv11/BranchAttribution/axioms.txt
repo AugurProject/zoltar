@@ -1,0 +1,8 @@
+'CashAllocation.BranchAttribution.lastChoice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CashAllocation.BranchAttribution.getterAtCut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CashAllocation.BranchAttribution.grossStart' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CashAllocation.BranchAttribution.groupedCut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CashAllocation.BranchAttribution.reorderedCuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CashAllocation.BranchAttribution.chosenIdentifies' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CashAllocation.BranchAttribution.grossFromChosen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CashAllocation.BranchAttribution.exactOutcomeIff' depends on axioms: [propext, Classical.choice, Quot.sound]

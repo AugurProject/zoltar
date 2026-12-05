@@ -1,0 +1,3 @@
+'UniverseIdentity.allocation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniverseIdentity.reordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UniverseIdentity.firstRecovery' depends on axioms: [propext, Classical.choice, Quot.sound]

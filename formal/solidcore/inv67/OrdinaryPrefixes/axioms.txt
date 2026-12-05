@@ -1,0 +1,5 @@
+'Inv67.OrdinaryPrefixes.batch_actor' depends on axioms: [propext]
+'Inv67.OrdinaryPrefixes.recipient_balances' depends on axioms: [propext, Quot.sound]
+'Inv67.OrdinaryPrefixes.project' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.OrdinaryPrefixes.quote_route' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.OrdinaryPrefixes.prefix_no_profit' depends on axioms: [propext, Classical.choice, Quot.sound]

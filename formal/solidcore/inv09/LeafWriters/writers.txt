@@ -1,0 +1,83 @@
+_attach writes Node.left via nodes[parent].left = newChild
+_attach writes Node.parent via nodes[newChild].parent = parent
+_attach writes Node.right via nodes[parent].right = newChild
+_balance calls _rotateLeft(id)
+_balance calls _rotateLeft(left)
+_balance calls _rotateRight(id)
+_balance calls _rotateRight(right)
+_balance writes Node.left via node.left = _rotateLeft(left)
+_balance writes Node.right via node.right = _rotateRight(right)
+_branch calls _refresh(id)
+_branch writes Node.left via node.left = left
+_branch writes Node.parent via nodes[left].parent = id
+_branch writes Node.parent via nodes[right].parent = id
+_branch writes Node.right via node.right = right
+_create calls _insert(batch, node)
+_create writes lastNode via ++lastNode
+_create writes lastPositionId via ++lastPositionId
+_create writes nodes via nodes[node] = Node({parent: 0, left: 0, right: 0, rep: rep, commitment: commitment, ethFees: 0, price: price, maximumPrice: price, positionId: id, height: 0, retired: false, healthEpoch: 0, retainedCommitment: remainingCommitment})
+_create writes positions via positions[id] = Position({owner: owner, batch: batch, node: node, retiredRepClaimed: false, healthyMutationEpoch: healthObservationEpoch})
+_detach calls _attach(batch, grandparent, parent, sibling)
+_detach calls _repair(batch, grandparent)
+_detach writes Node.parent via nodes[leafId].parent = 0
+_insert calls _attach(batch, parent, cursor, branch)
+_insert calls _branch(branch, cursor, leafId)
+_insert calls _branch(branch, leafId, cursor)
+_insert calls _repair(batch, parent)
+_insert writes Node.parent via leaf.parent = 0
+_insert writes lastNode via ++lastNode
+_refresh writes Node.commitment via node.commitment = left.commitment + right.commitment
+_refresh writes Node.height via node.height = uint16(Math.max(left.height, right.height) + 1)
+_refresh writes Node.price via node.price = left.price
+_refresh writes Node.rep via node.rep = left.rep + right.rep
+_refresh writes Node.retainedCommitment via node.retainedCommitment = left.retainedCommitment + right.retainedCommitment
+_reinsert calls _insert(position.batch, position.node)
+_reinsert writes Node.retainedCommitment via leaf.retainedCommitment = 0
+_repair calls _attach(batch, parent, cursor, replacement)
+_repair calls _balance(cursor)
+_repair calls _refresh(cursor)
+_rotateLeft calls _refresh(id)
+_rotateLeft calls _refresh(replacement)
+_rotateLeft writes Node.left via nodes[replacement].left = id
+_rotateLeft writes Node.parent via nodes[id].parent = replacement
+_rotateLeft writes Node.parent via nodes[middle].parent = id
+_rotateLeft writes Node.parent via nodes[replacement].parent = nodes[id].parent
+_rotateLeft writes Node.right via nodes[id].right = middle
+_rotateRight calls _refresh(id)
+_rotateRight calls _refresh(replacement)
+_rotateRight writes Node.left via nodes[id].left = middle
+_rotateRight writes Node.parent via nodes[id].parent = replacement
+_rotateRight writes Node.parent via nodes[middle].parent = id
+_rotateRight writes Node.parent via nodes[replacement].parent = nodes[id].parent
+_rotateRight writes Node.right via nodes[replacement].right = id
+_transferRemaining writes Node.retainedCommitment via source.retainedCommitment = commitment
+moveRepairAuctionShare calls _detach(0, source.node)
+moveRepairAuctionShare calls _detach(receiver.batch, receiver.node)
+moveRepairAuctionShare writes Node.commitment via from.commitment -= commitment
+moveRepairAuctionShare writes Node.commitment via to.commitment += commitment
+moveRepairAuctionShare writes Node.price via to.price = receiverMaxPrice
+moveRepairAuctionShare writes Node.rep via from.rep -= rep
+moveRepairAuctionShare writes Node.rep via to.rep += rep
+moveRepairAuctionShare writes Node.retainedCommitment via to.retainedCommitment += commitment
+replace calls _detach(position.batch, position.node)
+replace writes Node.commitment via leaf.commitment = commitment
+replace writes Node.price via leaf.price = maxHealthyPrice
+replace writes Node.rep via leaf.rep = rep
+requestRetirement calls _detach(0, position.node)
+requestRetirement calls _insert(nextBatch, position.node)
+requestRetirement writes Node.retainedCommitment via leaf.retainedCommitment = remainingCommitment
+retire calls _detach(position.batch, position.node)
+retire writes Node.commitment via leaf.commitment = leaf.retainedCommitment
+split calls _detach(source.batch, source.node)
+split writes Node.commitment via leaf.commitment -= commitment
+split writes Node.price via leaf.price = remainingMaxPrice
+split writes Node.rep via leaf.rep -= rep
+transferTo calls _detach(receiver.batch, receiver.node)
+transferTo calls _detach(source.batch, source.node)
+transferTo writes Node.commitment via from.commitment -= commitment
+transferTo writes Node.commitment via to.commitment += commitment
+transferTo writes Node.price via from.price = sourceMaxPrice
+transferTo writes Node.price via to.price = receiverMaxPrice
+transferTo writes Node.rep via from.rep -= rep
+transferTo writes Node.rep via to.rep += rep
+transferTo writes Node.retainedCommitment via to.retainedCommitment += transferredRemaining

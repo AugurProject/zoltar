@@ -1,0 +1,15 @@
+rollback none
+History.append prop
+History.facts standard
+History.extension prop
+returned_key prop
+identity standard
+equal_price_priority standard
+allocation_threshold standard
+catalogue standard
+quote_readback standard
+controller_count standard
+fill_readback standard
+committed_position standard
+public_catalogue standard
+public_committed_exclusion standard

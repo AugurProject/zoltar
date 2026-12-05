@@ -1,0 +1,4 @@
+'Inv49.Admission.genesis' depends on axioms: [propext, Quot.sound]
+'Inv49.Admission.configuredRep' depends on axioms: [propext, Quot.sound]
+'Inv49.Admission.child' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv49.GenesisFunding.Examples.configuredWrapperShortfall' depends on axioms: [propext, Quot.sound]

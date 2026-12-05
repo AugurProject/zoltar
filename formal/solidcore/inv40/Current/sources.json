@@ -1,0 +1,17 @@
+{
+	"contracts/Constants.sol": "206a2cc4aa73cf1ed0c2d5c310eab5f49533c1eee87d4adfa6c352742bca4c01",
+	"contracts/DecimalStrings.sol": "05e57f1148df815f46b0ca70e7b046704555c7b0acbd9c1af13d6163444fb88b",
+	"contracts/ERC20.sol": "b81a98f3d0301302e30680e0e738a04c5fec1eea4397b0420d5589c56f4291e1",
+	"contracts/IERC20.sol": "23d76705e20e82e499cdde40abb45ca580344f315bf1c02e7db161316af8e3df",
+	"contracts/IExternalGenesisReputationToken.sol": "5170da5d3321874b3e30c41b805b428590cb9f54a914a8f10ace2bf0d8779762",
+	"contracts/Pagination.sol": "63efba64a1dfc083aa03836651d6508ec7c438c6ddb37047fa98ee78c3a3be14",
+	"contracts/ReputationToken.sol": "8ffda5b238a5575014939d3e27f66c29c07568b9ad0cb6a3759644fb7270be20",
+	"contracts/SafeERC20Ops.sol": "a9b1272ac45066602635ff4a76fa6ae2d509da9a46547c21a9d5a89b8b057db9",
+	"contracts/ScalarOutcomes.sol": "76084d4c090e43c576240776d491f7e48e48d16590ea308a872f7224992db22c",
+	"contracts/UniverseIds.sol": "78e1d3a8f46be49a6d8ae1e336e43555f09dc56a62e2d400facceb317d83097c",
+	"contracts/Zoltar.sol": "0e711d8ded834c39c19867cf2b0d40ede14453e76c935dad832ad61159d9c8ee",
+	"contracts/ZoltarQuestionData.sol": "c2f5c536838ddd8a72e4137f060c4ac8b58c269b2db34ff0ca9770da158d12dc",
+	"contracts/vendor/authorization/AuthorizationSignatures.sol": "b3984f84fac33444707815031276a6c9ed5d52875aee9dfa134cc0f634ba9615",
+	"contracts/vendor/authorization/ERC20Authorization.sol": "a963dc6c9ce11749e9ee0dfe809a2eb4ffc34fa396b29f3b46e7d544545fc768",
+	"contracts/vendor/authorization/IERC20Authorization.sol": "bbcf9849601278c7ee40e76a88fd2ebb25f5ab3f9d07ecf3c6d85ed9c537c23d"
+}

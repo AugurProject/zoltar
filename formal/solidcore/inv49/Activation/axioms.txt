@@ -1,0 +1,7 @@
+'Inv49.Activation.calls_read' depends on axioms: [propext]
+'Inv49.Activation.activationFrame' depends on axioms: [propext]
+'Inv49.Activation.linkedReads' depends on axioms: [propext, Quot.sound]
+'Inv49.Activation.successfulWrapper' depends on axioms: [propext, Quot.sound]
+'Inv49.Activation.Examples.positiveFirstSealZeroReseal' depends on axioms: [propext, Quot.sound]
+'Inv49.Activation.Examples.sameQuestionAndClock' depends on axioms: [propext, Quot.sound]
+'Inv49.Activation.Examples.rejectsClockChange' depends on axioms: [propext, Quot.sound]

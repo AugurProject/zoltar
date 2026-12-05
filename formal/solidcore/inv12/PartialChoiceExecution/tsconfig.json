@@ -1,0 +1,4 @@
+{
+	"extends": "../../../../solidity/tsconfig.typecheck.json",
+	"include": ["execution.test.ts", "../../../../solidity/ts/types/index.d.ts"]
+}

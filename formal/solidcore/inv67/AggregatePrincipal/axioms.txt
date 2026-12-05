@@ -1,0 +1,6 @@
+'Inv67.AggregatePrincipal.deposits_of_remainder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.AggregatePrincipal.single_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.AggregatePrincipal.surviving_opening_units' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.AggregatePrincipal.exact_releases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.AggregatePrincipal.integral_opening' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.AggregatePrincipal.origin_opening' depends on axioms: [propext, Classical.choice, Quot.sound]

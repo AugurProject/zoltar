@@ -1,0 +1,15 @@
+firstFreeze: propext
+fromDeployment: Classical.choice, Quot.sound, propext
+frozenPersists: propext
+getterAllocation: Classical.choice, Quot.sound, propext
+groupedStart: Classical.choice, Quot.sound, propext
+grouping: Classical.choice, Quot.sound, propext
+noChoiceFrame: propext
+outcomeGetter: Classical.choice, Quot.sound, propext
+outcomeGrouping: Classical.choice, Quot.sound, propext
+outcomeReordering: Classical.choice, Quot.sound, propext
+outcomeStart: Classical.choice, Quot.sound, propext
+reorderedStart: Classical.choice, Quot.sound, propext
+reordering: Classical.choice, Quot.sound, propext
+requestReordering: Classical.choice, Quot.sound, propext
+startAllocation: Classical.choice, Quot.sound, propext

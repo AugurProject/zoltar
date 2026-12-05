@@ -1,0 +1,9 @@
+'Inv67.RealizedPrincipal.Entries.actual_price' depends on axioms: [propext]
+'Inv67.RealizedPrincipal.annotate' does not depend on any axioms
+'Inv67.RealizedPrincipal.History.accounting' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.RealizedPrincipal.whole_cash_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.RealizedPrincipal.realized_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.RealizedPrincipal.receipts_cover_opening' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.RealizedPrincipal.surviving_near_integer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.RealizedPrincipal.integral_target_repair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.RealizedPrincipal.funded_origin_child' depends on axioms: [propext, Classical.choice, Quot.sound]

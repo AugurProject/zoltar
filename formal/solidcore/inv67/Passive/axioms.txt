@@ -1,0 +1,10 @@
+'Inv67.Passive.gross_claim' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.Passive.active_quotes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.Passive.observed_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.Passive.move_claims' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.Passive.exact_reservation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.Passive.full_moves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.Passive.Step.source' does not depend on any axioms
+'Inv67.Passive.Step.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.Passive.History.accounted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.Passive.deposits_only' depends on axioms: [propext, Classical.choice, Quot.sound]
