@@ -41,7 +41,7 @@ theorem prefixIntoTransferOnEncoding (n m : Nat) (t : FunctionTable) (c : Contex
   have canonical := norm_u256ToWord response.address
   have addressBound := transferEncodingSuccessful c ready payer
     (u256ToWord response.address) amount payerLocal escrowLocal amountLocal
-    ha canonical hp encodedValue encodedRuntime encodingTrace encoding
+    ha canonical encodedValue encodedRuntime encodingTrace encoding
   exact ⟨bytes,response,pullTrace,joined,success,payerLocal,amountLocal,escrowLocal,addressBound,
     EscrowTrace.transferTree m t c ready rep payer (u256ToWord response.address) amount
       payerLocal escrowLocal amountLocal repLocal hp addressBound ha hr notConstruction⟩

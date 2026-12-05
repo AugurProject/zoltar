@@ -34,7 +34,7 @@ theorem observed (g : GuardPassage n c r final tr)
   have uncertainty : h.declared.pushScope.loadImmutableField c "targetPriceErrorForDispute" = .ok value := by
     rw [de]
     exact U
-  have args := LiquidationLibrary.normalizedArgumentEvaluation n c h.declared.pushScope p u hp hu price value uncertainty cleanup
+  have args := LiquidationLibrary.normalizedArgumentEvaluation n c h.declared.pushScope p u hp price value uncertainty cleanup
   have ar := h.argsRun
   rw [args] at ar
   obtain ⟨at_,caller⟩ := pureResult _ _ _ ar

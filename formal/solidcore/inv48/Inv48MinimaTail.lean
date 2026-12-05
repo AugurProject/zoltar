@@ -52,7 +52,7 @@ theorem collateralTailRun (table : FunctionTable) (ceilLinked : Inv32Library.Lin
   have copy := declEval (n+15) t c b ceilLocal .uint256 _ q copied (by rw [Ty.coerceValue?])
   have baseread : locals d operand=some base := by
     simp [Inv32CeilFlags.h0,locals,d,b,a,Inv32OneArg.store,operand,exposureLocal,ceilLocal,Inv03.Bodies.tmp,B]
-  have sumRead := Inv48.MinimaAdd.value (n+15) t c d operand ceilLocal base q bsmall qfit fits checked baseread (by simp [locals,d])
+  have sumRead := Inv48.MinimaAdd.value c d operand ceilLocal base q bsmall qfit fits checked baseread (by simp [locals,d])
   have sumStep := declEval (n+15) t c d sumLocal .uint256 _ (base+q) sumRead (by rw [Ty.coerceValue?])
   have result := Inv32CompareValues.retOne (n+15) t c final (clean (localWord sumLocal)).core (base+q)
     (evalFormula (clean (localWord sumLocal)) c final (base+q) (by decide)

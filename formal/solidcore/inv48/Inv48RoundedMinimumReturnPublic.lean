@@ -38,11 +38,10 @@ theorem transport (s : Observation n c state p trace out)
       .returned final.popScope.popScope [.word (max C (Inv03.ceilQuot (R*10^18) p))] := by
     rw [s.source.suffix.path.originalResult,valueEq]
     rfl
-  have fv : max C (Inv03.ceilQuot (R*10^18) p) < Inv32Division.R := max_lt fitC fitQ
   have finished := s.source.suffix.original.finish
   rw [resultEq] at finished
   have encoded := abi Inv48.Source.model.core Inv48.PositiveABI.entry
-    Inv48.PositiveABI.metadata.2.2.2.2 state final.popScope.popScope _ fv out finished
+    Inv48.PositiveABI.metadata.2.2.2.2 state final.popScope.popScope _ out finished
   exact ⟨response,x,C,repResponse,y,R,event,success,fitX,decoded,formula,fitC,
     repEvent,repSuccess,fitY,repDecoded,repFormula,fitR,fitQ,encoded,
     fun amount => Inv48.sufficient C R p amount s.source.suffix.original.positive⟩

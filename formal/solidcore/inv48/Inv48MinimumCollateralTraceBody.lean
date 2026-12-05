@@ -16,10 +16,9 @@ theorem singleton (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
 
 theorem skipCons (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
     (ss : List Stmt) (tr : Interaction.Transcript) (out : Result) :
-    (ordinary : ¬ Escapes out) →
     (run : Interaction.Executes (Stmt.evalList n t c r (.skip::ss)) tr (.ok out)) →
     Interaction.Executes (Stmt.evalList n t c r ss) tr (.ok out) := by
-  intro _ run
+  intro run
   cases n with
   | zero => rw [Stmt.evalList,Stmt.eval] at run; cases run
   | succ n => simpa only [Stmt.evalList,Stmt.eval] using run
@@ -38,7 +37,7 @@ theorem bodyList (fuel : Nat) (c : Context) (r : Runtime)
   rw [Inv48.CollateralMinimum.minimumBodyShape] at run
   obtain ⟨n,a,eq,oa,first⟩ := block _ _ _ _ _ _ _ run
   have ordinaryA : ¬ Escapes a := popOrdinary a (by rwa [oa] at ordinary)
-  have second := singleton _ _ _ _ _ _ _ (skipCons _ _ _ _ _ _ _ ordinaryA first)
+  have second := singleton _ _ _ _ _ _ _ (skipCons _ _ _ _ _ _ _ first)
   obtain ⟨m,b,eq2,ab,second⟩ := block _ _ _ _ _ _ _ second
   have ordinaryB : ¬ Escapes b := popOrdinary b (by rwa [ab] at ordinaryA)
   have third := singleton _ _ _ _ _ _ _ second

@@ -3,14 +3,14 @@ open SolidCore.Solidity.Source EvmCompiler.Simulation Inv32Division
 namespace LiquidationLibrary
 private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k = k a := rfl
 theorem normalizedArgumentEvaluation (n : Nat) (c : Context) (r : Runtime) (p u : Nat)
-    (hp : p<R) : (hu : u<R) →
+    (hp : p<R) :
     (P : r.lookupLocal? "proposedRepPerEthPrice" = some (.word p)) →
     (value : Value) →
     (U : r.loadImmutableField c "targetPriceErrorForDispute" = .ok value) →
     (clean : uintCleanup? c.checked 256 value = .ok (.word u)) →
     Stmt.evalList (n+1) table c r GuardRecovery.hoistArgs =
       pure (.normal (argsReady r p u)) := by
-  intro _ P value U clean
+  intro P value U clean
   have price : Expr.eval c r (.castOp .uintCleanup 256 (.var "proposedRepPerEthPrice")) =
       pure (.word p,r) :=
     Inv32Guards.clean _ _ _ _ _ hp (Inv32Guards.readWord _ _ _ _ _ P)

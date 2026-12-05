@@ -26,7 +26,7 @@ theorem denyInner (n : Nat) (c : Context) (r : Runtime) (x y v old : Nat) (O : r
     let ready := three charged x y v
     have call : ∃ q, Stmt.eval (n+15) model.core.table c ready (.internalCall [] (Motion.key .transfer) (Motion.exprs .transfer "_ic_arg_0" "_ic_arg_1" "_ic_arg_2"))=pure (.reverted q err) := by
       cases bad with
-      | zero z => exact Motion.zeroCall (n+2) c ready .transfer x y v _ _ _ rfl (by intro; rfl) rfl xw yw vf z
+      | zero z => exact Motion.zeroCall (n+2) c ready .transfer x y v _ _ _ rfl (by intro; rfl) rfl xw vf z
       | low xn yn low =>
         have lacks : ready.state.loadSlot (balanceSlot x)<v := by
           change charged.state.loadSlot _<v

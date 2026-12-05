@@ -27,11 +27,11 @@ theorem good (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (left rig
     change Expr.evalReturnListFuel (_+1+1) c r [(checkedSum left right).core] = _
     simp only [Expr.evalReturnListFuel,e,pb]
   unfold ret; rw [Stmt.eval]; dsimp only; rw [vs]; rfl
-theorem value : (n : Nat) → (t : FunctionTable) → (c : Context) → (r : Runtime) →
+theorem value : (c : Context) → (r : Runtime) →
     (left right : String) → (a b : Nat) → (ha : a<R) → (hb : b<R) → (small : a+b<R) →
     (ch : c.checked=true) → (A : locals r left = some a) → (B : locals r right = some b) →
     Expr.eval c r (checkedSum left right).core = pure (.word (a+b),r) := by
-  intro _ _ c r left right a b ha hb small ch A B
+  intro c r left right a b ha hb small ch A B
   have V : BinaryOp.applyWord true .add a b = .ok (a+b) := by
     have h := Inv32Rounding.addition a b ha hb
     rw [if_pos small] at h

@@ -21,7 +21,7 @@ theorem execute (table : FunctionTable) (uintLinked : Inv32Library.LinkAt table 
   have S : Stmt.eval (n+9) t ctx (Inv48.PositiveOneArg.store root Inv32PanicChoice.outName 0)
       Inv32PanicChoice.stage = pure (.normal after) := by
     apply Inv48.PositiveOneArg.execute (n+6) t ctx root _ _ _ .bool .uint256 (.var "condition")
-      (boolWord flag) (boolWord flag) (by decide) (by decide) (by decide)
+      (boolWord flag) (boolWord flag) (by decide) (by decide)
     · exact Inv48.PositiveHoist.boolCoerce _
     · rw [Ty.defaultValue]
     · exact Inv32Guards.readWord _ _ _ _ _ rfl

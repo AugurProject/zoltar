@@ -11,7 +11,6 @@ def temps (r : Runtime) (dst ret : String) (out i tmp : Nat) :=
 set_option maxRecDepth 10000
 theorem execute (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (dst ret key : String)
     (inputTy outputTy : Ty) (rhs : Expr) (i out : Nat) :
-    (argNeRet : argName ≠ ret) →
     (dstNeArg : dst ≠ argName) → (dstNeRet : dst ≠ ret) →
     (valid : inputTy.coerceValue? (.word i) = some (.word i)) →
     (zero : outputTy.defaultValue = .word 0) →
@@ -21,7 +20,7 @@ theorem execute (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (dst r
     Stmt.eval (n+3) t c (store r dst 0) (code dst ret key inputTy outputTy rhs) =
       pure (.normal (store r dst out)) := by
   -- The call already describes a successful return. Only the destination needs separation for the copy.
-  intro _ dstNeArg dstNeRet valid zero read call
+  intro dstNeArg dstNeRet valid zero read call
   let withArg := (store r dst 0).pushScope.declareLocal argName (.word i)
   have D := declEval (n+1) t c _ argName inputTy rhs _ read valid
   have Z : Stmt.eval (n+2) t c withArg (.varDecl outputTy ret none) =

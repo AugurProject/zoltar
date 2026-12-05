@@ -5,7 +5,7 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 400000
 
 theorem abi (contract : Contract) (fn : FunctionDef)
-    (returns : fn.returns = [⟨"_ret0",.uint256,false⟩]) (state : State) (final : Runtime) (v : Nat) (_fit : v < Inv32Division.R)
+    (returns : fn.returns = [⟨"_ret0",.uint256,false⟩]) (state : State) (final : Runtime) (v : Nat)
     (out : ABI.AbiCallResult)
     (finished : Inv48.RequestDispatch.finish contract fn state
       (.returned final [.word v]) = .ok out) :

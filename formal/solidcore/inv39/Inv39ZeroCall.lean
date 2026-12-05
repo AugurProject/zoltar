@@ -5,9 +5,9 @@ namespace Inv39.Motion
 private theorem okBind {α β : Type} (v : α) (f : α → SolI β) : (pure v >>= f) = f v := rfl
 theorem zeroCall (n : Nat) (c : Context) (r : Runtime) (k : Kind) (a b val : Nat) (x y z : String)
     (X : r.lookupLocal? x=some (.word a)) (Y : k=.transfer → r.lookupLocal? y=some (.word b)) (Z : r.lookupLocal? z=some (.word val))
-    (av : a<2^160) : (bv : b<2^160) → (V : val<R) → (invalid : invalidEndpoint k a b) →
+    (av : a<2^160) : (V : val<R) → (invalid : invalidEndpoint k a b) →
     ∃ next, Stmt.eval (n+13) model.core.table c r (.internalCall [] (key k) (exprs k x y z)) = pure (.reverted next (zeroError k a)) := by
-  intro _ V invalid
+  intro V invalid
   obtain ⟨fn,found,ps,rs,bd⟩ := linked k
   let base := {r with locals:=[]}
   let inner := base.withFrame (frame k a b val)

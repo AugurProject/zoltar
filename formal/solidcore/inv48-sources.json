@@ -5949,7 +5949,7 @@
 		"Inv48CollateralCloneStageTrace": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48CollateralCloneStageTrace.lean",
-			"sha256": "5a8bc1c730441cd31841320e9bbfe3d371d8168931b308a7407cc34fbf22069a",
+			"sha256": "8c0349d6d1d307e281ab6b6addb1086593217de0552327b71f3880134768eccc",
 			"imports": ["Inv48MinimumCollateralTraceAggregate"]
 		},
 		"Inv48CollateralMinimumAggregate": {
@@ -6183,7 +6183,7 @@
 		"Inv48EscrowJoinBoundary": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowJoinBoundary.lean",
-			"sha256": "8eb8264a78b89335e35fadc3c72bb82a5e2cba5d22e572076afd3f7ca094c58a",
+			"sha256": "4f99da7e2b28de1eabcb7848166a6eecee21c09f79187c9834aaa274657bda79",
 			"imports": ["Inv48EscrowJoin"]
 		},
 		"Inv48EscrowJoinCore": {
@@ -6201,7 +6201,7 @@
 		"Inv48EscrowJoinEncode": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48EscrowJoinEncode.lean",
-			"sha256": "9ea1ad065bedffbae763f6d0790d9d51c57f9ebf615752fe5378cfc95a3c827a",
+			"sha256": "d30a7bbfa2186e760f861dcf77e62adb6fda5cb56334a38417bbaecd3073c33a",
 			"imports": ["Inv48EscrowJoinCore", "SolidCore.Solidity.AdoptionLaws"]
 		},
 		"Inv48EscrowJoinGenerated": {
@@ -6573,7 +6573,7 @@
 		"Inv48LiquidationGuardArguments": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48LiquidationGuardArguments.lean",
-			"sha256": "b7cf006502bc1c67ffa2d8008d36955abaebf27dfaf3c07b32a9df79c55f1b7e",
+			"sha256": "fef17b20a3a8d1d2672c773d56f3e4de4df97697835bb986413d433cd897688b",
 			"imports": ["Inv48LiquidationVerifiedArguments"]
 		},
 		"Inv48LiquidationGuardArithmetic": {
@@ -6597,7 +6597,7 @@
 		"Inv48LiquidationGuardObserved": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48LiquidationGuardObserved.lean",
-			"sha256": "16059c2efd3b4a18f10c06ddf6e46a677b4cb8eac985138f8ace37c11d8f13de",
+			"sha256": "092b860af7bc132a2e9e703697298740de321914da1492a55496e241af50a2d8",
 			"imports": ["Inv48LiquidationVerifiedAdapterBody", "Inv48LiquidationSourceLinkedGetter", "Inv48LiquidationGuardRead"]
 		},
 		"Inv48LiquidationGuardPassage": {
@@ -6735,7 +6735,7 @@
 		"Inv48MinimaAdd": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimaAdd.lean",
-			"sha256": "a75852bc44e0d790be39fc755be3d4d6e23722691a3baddc7fe6b8138d5940c4",
+			"sha256": "b593f9b56e8c37eb1e7b716cd41f582aef0471c283e316185aa92ed3b3fd5b2f",
 			"imports": ["Inv32FloorHoist"]
 		},
 		"Inv48MinimaBindings": {
@@ -6777,7 +6777,7 @@
 		"Inv48MinimaCeilRun": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimaCeilRun.lean",
-			"sha256": "bc5c45422ebc9815320fae358fbf9d771c233016d7b413633921b6970eb54d4f",
+			"sha256": "7edf041f15a479b839f2042a9493a45a2aa2ea9087dca4d3e4440582238ebf67",
 			"imports": ["Inv48MinimaCeilEval", "Inv04Shapes", "Inv32FlagCalls", "Inv32CompareValues"]
 		},
 		"Inv48MinimaExternal": {
@@ -6825,7 +6825,7 @@
 		"Inv48MinimaTail": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimaTail.lean",
-			"sha256": "d4d09e4bebb420764634340b24d480193174ac6d80de5dd5f420e9c23d7cab9f",
+			"sha256": "ebc68acf9b1e5b833499de7a9b112bfecaa114f694cfec761e40ad3414a631c7",
 			"imports": ["Inv48MinimaCeilHoist", "Inv48MinimaAdd", "Inv48MinimaLocals", "Inv48Model", "Inv48MinimaSyntax"]
 		},
 		"Inv48Minimum": {
@@ -6843,7 +6843,7 @@
 		"Inv48MinimumCollateralTraceBody": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumCollateralTraceBody.lean",
-			"sha256": "0f212538123123882905a2f6bf713e8d022aa34e9c4bf5c1fc086c3311d0d83f",
+			"sha256": "d8c9bed6863eccbead45e691ad42d4d44886811ff2bf6338e3b96b6d0f8ae99d",
 			"imports": ["Inv48MinimumCollateralTraceCore"]
 		},
 		"Inv48MinimumCollateralTraceCompose": {
@@ -6873,7 +6873,7 @@
 		"Inv48MinimumCollateralTraceOracle": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumCollateralTraceOracle.lean",
-			"sha256": "aeeb8ade5e7a1eea0aae9134db4c464c632c0964b40dac9d57912037db3cc5a0",
+			"sha256": "d8e776322d07fd29cf28d28c197cfbb7bfa9494f39e7caafc255a1598360e8e5",
 			"imports": ["Inv48MinimumCollateralTraceAggregate"]
 		},
 		"Inv48MinimumFullTraceBody": {
@@ -7089,7 +7089,7 @@
 		"Inv48MinimumSuccessWordsCollateral": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48MinimumSuccessWordsCollateral.lean",
-			"sha256": "69e12e4281e17542bfc7c95cb1f97f78c9568560116c0885d1453abd93b1fbea",
+			"sha256": "574bfa53711355dc5390c2a5722fc83d611d464f3e4062d0aecdf334ebdbe79d",
 			"imports": ["Inv48MinimumSuccessWordsArithmetic", "Inv48MinimaTail"]
 		},
 		"Inv48MinimumSuccessWordsCore": {
@@ -7581,7 +7581,7 @@
 		"Inv48PositiveTernaryCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48PositiveTernaryCore.lean",
-			"sha256": "84cb67c05316752b31db30ca1007bd643ec2f91a3233adbc49bd772870a0adf5",
+			"sha256": "6047f1c196f2088a8e619180b9dff5f7440ae5b5ad690431db6c808b7ba91449",
 			"imports": ["Inv48PositiveTernaryFormula", "Inv48PositiveOneArg"]
 		},
 		"Inv48PositiveTernaryFormula": {
@@ -8235,7 +8235,7 @@
 		"Inv48RepReturnedMinimumCore": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RepReturnedMinimumCore.lean",
-			"sha256": "7ac43091d43a75f6252fe38ccdad5efc17726ef9200448bd37630a7731938bf6",
+			"sha256": "88fa858e0d515f8ca1080b44d4439844bf59b1e2cdc33ccfc7a2eb39151d6514",
 			"imports": ["Inv48CollateralReturnedMinimumPublic", "Inv48RepMinimumCore"]
 		},
 		"Inv48RepReturnedMinimumDecoded": {
@@ -8499,7 +8499,7 @@
 		"Inv48RoundedMinimumReturnABI": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RoundedMinimumReturnABI.lean",
-			"sha256": "a18c81faf597aa9be2510bdfcdbb5119eb0d6e98c077b74ac6cb2d27b28c40c0",
+			"sha256": "cc7b4b1b6857d63ae55a49014507c4d1ef85fb300eb06701884f1dbef1b76852",
 			"imports": ["Inv48RoundedMinimumReturnFinish"]
 		},
 		"Inv48RoundedMinimumReturnCall": {
@@ -8517,7 +8517,7 @@
 		"Inv48RoundedMinimumReturnPublic": {
 			"root": "repo",
 			"relative_path": "formal/solidcore/inv48/Inv48RoundedMinimumReturnPublic.lean",
-			"sha256": "cb11d1670fb7b53e138c218f1bdbb7351ee112a4bd40e9180623af9e52154ba4",
+			"sha256": "5abd55f30e5324987d6fdce89371f73c7cd40bf0ef0ff1821d0d3311880fa00d",
 			"imports": ["Inv48RoundedMinimumReturnABI"]
 		},
 		"Inv48RoundedTableCheck": {
@@ -23810,9 +23810,9 @@
 		"Inv48RawPriceMonotonePublic",
 		"Inv48RawPriceMonotoneAudit"
 	],
-	"inv39_registry_sha256": "9d6dc22c932a0d45dfafbb4ace4582df73ab420331aa8a465a8db55ea4671227",
+	"inv39_registry_sha256": "cd2e1c84f9105803c0b7203a1f65a65051a3a73d725d621df99c09076887ed2b",
 	"solidcore_revision": "9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12",
 	"lean_version": "4.28.0",
-	"closure_sha256": "a834be603583cac4f4399eec13e6f7a472ee20ab25d91d05a47156b1c8e9c762",
+	"closure_sha256": "6ab4698f5f7e703d9cc0a7c5c7952abaef08e9d53ee90c0d34f0eb5a8e204620",
 	"lean_binary_sha256": "3e0d0d3d801675359f2d4cf9815bfdb417b20b92fdd9d48b3b14c95bbae28bbf"
 }

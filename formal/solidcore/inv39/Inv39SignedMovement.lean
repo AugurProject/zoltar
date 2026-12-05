@@ -23,7 +23,7 @@ theorem moved (n : Nat) (c : Context) (r : Runtime) (A : Nat→Prop) (b : Balanc
     change Fold.Ensures (Stmt.eval _ _ _ _ (Allowance.prep "from" "to" key).value) _
     rw [Allowance.prepDenied (n+13) c r _ _ _ x y v X yTemp V vf next e no]; exact Fold.pureValue (Result.reverted _ _) _ trivial
   by_cases bad : Motion.invalidEndpoint .transfer x y
-  · obtain ⟨q,err⟩ := Motion.zeroCall n c ready .transfer x y v "_ic_arg_0" "_ic_arg_1" "_ic_arg_2" rfl (fun _=>rfl) rfl xw yw vf bad
+  · obtain ⟨q,err⟩ := Motion.zeroCall n c ready .transfer x y v "_ic_arg_0" "_ic_arg_1" "_ic_arg_2" rfl (fun _=>rfl) rfl xw vf bad
     exact failed q _ err
   · have xn : x≠0 := fun zx=>bad (.inl zx)
     have yn : y≠0 := fun zy=>bad (.inr ⟨rfl,zy⟩)

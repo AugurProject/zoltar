@@ -24,7 +24,7 @@ theorem goRejected (k : Kind) (n : Nat) (c : Context) (r : Runtime) (addr val : 
     | low nz low =>
       exact Motion.rejectedCall n c two .burn addr 0 val _ _ _ rfl (by intro h; cases h) rfl valid (by decide) fit nz (by intro h; cases h) (by decide) low fields
     | zero k bad =>
-      exact Motion.zeroCall n c two (motion k) addr 0 val _ _ _ rfl (by intro h; contradiction) rfl valid (by decide) fit (.inl bad)
+      exact Motion.zeroCall n c two (motion k) addr 0 val _ _ _ rfl (by intro h; contradiction) rfl valid fit (.inl bad)
   obtain ⟨done,called⟩ := call
   simp only [Motion.exprs,if_neg nt] at called
   have cap := Inv32Revert.capture _ t c two done _ [] _ called

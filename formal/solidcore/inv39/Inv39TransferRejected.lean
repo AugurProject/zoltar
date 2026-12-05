@@ -24,7 +24,7 @@ theorem goRejected (n : Nat) (c : Context) (r : Runtime) (dst val : Nat)
     | low sn dn low =>
       exact Motion.rejectedCall n c three .transfer c.sender dst val _ _ _ rfl (by intro; rfl) rfl sv dv vw sn (fun _ => dn) (by decide) low fields
     | zero bad =>
-      exact Motion.zeroCall n c three .transfer c.sender dst val _ _ _ rfl (by intro; rfl) rfl sv dv vw bad
+      exact Motion.zeroCall n c three .transfer c.sender dst val _ _ _ rfl (by intro; rfl) rfl sv vw bad
   obtain ⟨done,ev⟩ := call
   have cap := Inv32Revert.capture _ t c three done _ [] _ ev
   exact ⟨done.popScope,Inv32Revert.blockRevert _ t c r done _ _ ((seqStep _ _ _ _ _ _ _ a).trans

@@ -18,7 +18,7 @@ theorem aggregateBodyList (fuel : Nat) (c : Context) (r : Runtime)
     (.block [.skip,.block [.block Inv48.CollateralMinimum.aggregateList]])) tr (.ok out) at run
   obtain ⟨n,a,eq,oa,first⟩ := block _ _ _ _ _ _ _ run
   have ordinaryA : ¬ Escapes a := popOrdinary a (by rwa [oa] at ordinary)
-  have second := singleton _ _ _ _ _ _ _ (skipCons _ _ _ _ _ _ _ ordinaryA first)
+  have second := singleton _ _ _ _ _ _ _ (skipCons _ _ _ _ _ _ _ first)
   obtain ⟨m,b,eq2,ab,second⟩ := block _ _ _ _ _ _ _ second
   have ordinaryB : ¬ Escapes b := popOrdinary b (by rwa [ab] at ordinaryA)
   have third := singleton _ _ _ _ _ _ _ second

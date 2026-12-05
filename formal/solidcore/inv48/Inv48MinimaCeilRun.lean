@@ -48,7 +48,7 @@ theorem run (table : FunctionTable) (uintLinked : Inv32Library.LinkAt table Inv3
   have conv : Stmt.eval (n+9) t ctx (Inv32OneArg.store first "_sol_hoist_0" 0) Inv04.Shapes.convert.value =
       pure (.normal last) := by
     apply Inv32OneArg.execute (n+6) t ctx first "_sol_hoist_0" Inv32CeilFlags.toU Inv32Bodies.ToUint.key
-      .bool .uint256 (positive "a").core (boolWord bit) (boolWord bit) (by decide) (by decide) (by decide)
+      .bool .uint256 (positive "a").core (boolWord bit) (boolWord bit) (by decide) (by decide)
     · exact Inv32Hoist.boolCoerce _
     · rw [Ty.defaultValue]
     · exact evalFormula (positive "a") _ _ _ (by decide) (positiveValue _ _ _ _ small rfl)

@@ -27,7 +27,7 @@ theorem firstStepAt (t : FunctionTable) (linked : Inv32Library.LinkAt t Inv32Bod
       pure (.normal (Inv32OneArg.store root h0 (boolWord up))) := by
   let rt := base r x y d up
   apply Inv32OneArg.execute (n+3) _ _ rt _ _ _ _ _ _ (boolWord up) (boolWord up)
-    (by decide) (by decide) (by decide)
+    (by decide) (by decide)
   · rw [Ty.coerceValue?]
   · rw [Ty.defaultValue]
   · exact Inv32Guards.readWord _ _ _ _ _ rfl
@@ -76,7 +76,7 @@ theorem secondStepAt (t : FunctionTable) (linked : Inv32Library.LinkAt t Inv32Bo
   let rt := Inv32OneArg.store (base r x y d up) h0 (boolWord up)
   let bit := up && hasRemainder x y d
   apply Inv32OneArg.execute (n+6) _ _ rt _ _ _ _ _ _ (boolWord bit) (boolWord bit)
-    (by decide) (by decide) (by decide)
+    (by decide) (by decide)
   · exact Inv32Hoist.boolCoerce _
   · rw [Ty.defaultValue]
   · cases up with

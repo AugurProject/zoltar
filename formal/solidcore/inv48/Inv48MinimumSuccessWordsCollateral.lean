@@ -56,7 +56,7 @@ theorem collateralDeclarationRecovered (n : Nat) (t : FunctionTable) (c : Contex
     dsimp only at run
     rw [bad] at run
     cases run
-  have value := Inv48.MinimaAdd.value n t c r Inv48.Minima.operand Inv48.Minima.ceilLocal
+  have value := Inv48.MinimaAdd.value c r Inv48.Minima.operand Inv48.Minima.ceilLocal
     base (Inv03.ceilQuot exposure 100) baseFits ceilFits fit checked
     (by simp [Inv32Actions.locals,A]) (by simp [Inv32Actions.locals,B])
   have good := Inv32Hoist.declEval n t c r Inv48.Minima.sumLocal .uint256 _
