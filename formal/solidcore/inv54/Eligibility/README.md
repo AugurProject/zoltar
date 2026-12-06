@@ -103,7 +103,7 @@ requires the owner, recipient and transfer checks.
 
 ## Focused replay
 
-Use Python 3, Lean 4.28.0 and native solc 0.8.35+commit.47b9dedd.
+Use Python 3, Lean 4.36.0 and native solc 0.8.35+commit.47b9dedd.
 
 ```sh
 LEAN=/path/to/lean SOLC=/path/to/solc python3 -IB formal/solidcore/inv54/Eligibility/replay.py

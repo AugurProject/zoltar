@@ -78,6 +78,9 @@ theorem classify (route : Route table target fuel stmt) (c : Context) (r : Runti
     | constructorReturned mid code =>
       exact .inl ⟨⟨.constructorReturned mid code,by intros; simp,fun v => pop v >>= k,before,after,split,
         by rw [blockSplit,assoc]; exact Prefix.ofExecution first _,last⟩⟩
+    | rawReturned mid code =>
+      exact .inl ⟨⟨.rawReturned mid code,by intros; simp,fun v => pop v >>= k,before,after,split,
+        by rw [blockSplit,assoc]; exact Prefix.ofExecution first _,last⟩⟩
     | selfdestructed mid =>
       exact .inl ⟨⟨.selfdestructed mid,by intros; simp,fun v => pop v >>= k,before,after,split,
         by rw [blockSplit,assoc]; exact Prefix.ofExecution first _,last⟩⟩
@@ -97,10 +100,10 @@ theorem classify (route : Route table target fuel stmt) (c : Context) (r : Runti
     rcases ih c r (fun v => captureNext names v >>= k) trace out run with early | reached
     · obtain ⟨e⟩ := early
       exact .inl ⟨⟨e.result,e.nonnormal,e.continuation,e.before,e.after,e.split,
-        by simpa only [Stmt.eval,assoc] using e.reached,e.suffix⟩⟩
+        by simpa only [Stmt.eval,assoc] using! e.reached,e.suffix⟩⟩
     · obtain ⟨s⟩ := reached
       exact .inr ⟨⟨s.fuel,s.context,s.runtime,s.continuation,s.before,s.after,s.split,
-        by simpa only [Stmt.eval,assoc] using s.reached,s.suffix⟩⟩
+        by simpa only [Stmt.eval,assoc] using! s.reached,s.suffix⟩⟩
   | call n targets key args fn found inside ih =>
     rw [Stmt.eval] at run
     change Interaction.Executes (((Expr.evalRefArgList c r args).caught >>=
@@ -124,8 +127,8 @@ theorem classify (route : Route table target fuel stmt) (c : Context) (r : Runti
           change Prefix (((Expr.evalRefArgList c r args).caught >>= callNext n table c r targets key) >>= k) _ _
           rw [assoc]
           have h := Prefix.ofExecution first (fun v => callNext n table c r targets key v >>= k)
-          simpa only [callNext,found,entered] using h
-        · simpa only [callNext,found,entered] using last
+          simpa only [callNext,found,entered] using! h
+        · simpa only [callNext,found,entered] using! last
       | some pair =>
         obtain ⟨inner,saved⟩ := pair
         have innerRun : Interaction.Executes

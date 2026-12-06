@@ -89,7 +89,7 @@ theorem shared (n : Nat) (c : Context) (raw initialRuntime : Runtime)
         rw [Inv48.WholeQuote.listAppend,assoc]
         have hr : Interaction.Executes (Stmt.evalList (n+3) Inv48.Source.model.core.table c guarded [guard 5]) ht (.ok (.normal hoisted)) := by rwa [Inv48.WholeQuote.singleList]
         apply (Prefix.ofExecution hr _).trans
-        simpa only [Stmt.evalList,assoc] using localSite.reached }
+        simpa only [Stmt.evalList,assoc] using! localSite.reached }
   refine ⟨q, ⟨fuel,P,A,B,?_⟩, hoisted, ?_⟩
   · exact Inv48.SiteEntryBridge.concreteEntry q n p a b quoteFn linked hp ha hb fuel P A B
   · exact runtime

@@ -7,7 +7,7 @@ inductive Kind | actual | ceiling deriving DecidableEq
 def field : Kind → WordField.Field | .actual => circulating | .ceiling => theoretical
 def name : Kind → String | .actual => "totalSupply" | .ceiling => "getTotalTheoreticalSupply"
 def ref (field : String) : Pattern Expr := ⟨.storageIdent field, fun | .storageRead .ref n [] => n==field | _ => false,
-  by intro e h; dsimp only at h; split at h <;> simp_all [Expr.storageIdent]⟩
+  by intro e h; split at h <;> simp_all [Expr.storageIdent]⟩
 def retExpr (k : Kind) := clean (ref (field k).name)
 def shape (k : Kind) := block [Stmt_skip,block [ret (retExpr k)]]
 def matchesMeta (f : FunctionDef) := match f.params,f.returns with

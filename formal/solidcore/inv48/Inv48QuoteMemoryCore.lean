@@ -6,8 +6,10 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 2000000
 
 def tuple (a b h e s : Nat) : Value := .tuple [.word a,.word b,.word h,.word e,.word s]
+-- A tuple write also drops any native-Yul byte tail recorded for the cell.
 def put (r : Runtime) (id a b h e s : Nat) : Runtime :=
-  {r with memory := MemoryMap.insertLoop r.memory id (tuple a b h e s)}
+  {r with memory := MemoryMap.insertLoop r.memory id (tuple a b h e s)
+          yulBytesTails := r.yulBytesTails.filter (·.1 != id)}
 
 private theorem bindOk {α β : Type} (v : α) (f : α → SolI β) : (pure v >>= f) = f v := rfl
 private theorem liftOk {α : Type} (v : α) : (liftM (Except.ok v : Except RevertData α) : SolI α) = pure v := rfl
@@ -105,7 +107,7 @@ theorem assign (n : Nat) (t : FunctionTable) (c : Context) (r next : Runtime)
   rw [Stmt.eval]
   dsimp only
   rw [wants]
-  simp only [if_true,castRhs c r k w e v rhs]
+  simp only [ite_true,castRhs c r k w e v rhs]
   change (do
     match ← ((LValue.index (.var "quote") (.word i)).resolveWithRuntime c r).caught with
     | .ok (target,rt) => match target.write c rt (.word v) with

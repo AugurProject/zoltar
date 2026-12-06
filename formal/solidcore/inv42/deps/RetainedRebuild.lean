@@ -64,7 +64,7 @@ theorem query_join {s : Store} {id : Id} {lists : Fin 4 → List Entry}
     have cache1 : cacheAt s id 1 = sum (lists 1) := cache 1
     have cache2 : cacheAt s id 2 = sum (lists 2) := cache 2
     have step := b.view query s id (s.nodes id).key rfl cutoff
-    rw [parentPrefix, if_pos matched] at step
+    rw [parentPrefix, ite_eq_left matched] at step
     change query s id cutoff =
       (earlier (cacheAt s id) zero digit).plus (query s (child (s.nodes id) digit) cutoff) at step
     rw [step, through_join]
@@ -287,11 +287,11 @@ theorem allocated_from_return {s mid next : Store} {root updated out : Id}
     rw [slots i.val i.isLt,
       MaturityReplacement.packed_slots _ _ _ _ digitValid i.isLt]
     by_cases same : i.val = digit
-    · rw [if_pos same]
+    · rw [ite_eq_left same]
       have eq : i = ⟨digit, digitValid⟩ := Fin.ext same
       rw [eq, selectedEntries]
       exact selected.preserve midRows
-    · rw [if_neg same, slotAt_node]
+    · rw [ite_eq_right same, slotAt_node]
       exact (siblings i same).preserve (oldRows.trans midRows)
   have multipleStored : 2 ≤ (liveSlots (child (next.nodes out))).length := by
     simpa only [liveSlots, List.map_cons, List.map_nil, slots 0 (by decide), slots 1 (by decide),

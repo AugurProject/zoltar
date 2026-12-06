@@ -45,7 +45,7 @@ theorem load (c : Context) (r : Runtime) (slot : Nat) (i : Fin 5) :
     State.resolveStoragePathSlot,layout,Value.expectWord,structFieldStorageSlot?,Bind.bind,Except.bind,
     atSlot,field,Option.bind,State.loadStorageLayoutAt,State.loadStorageLayoutAtFuel,
     packedStorageValueFromWord?,Ty.storageValueFromWord?,memberWord,memberSlot] at *
-  all_goals split <;> simp_all [memberBytes]
+  split <;> simp_all [memberBytes]
 
 theorem bindRecord (c : Context) (r : Runtime) (id : Nat) (fit : id < Inv32Division.R)
     (fields : c.storageFields = model.core.context.storageFields) :

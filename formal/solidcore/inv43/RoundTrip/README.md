@@ -54,13 +54,13 @@ and deployed-bytecode refinement are outside its scope.
 
 ## Replay
 
-Run from the checkout with Lean 4.28.0, solc 0.8.35 and the built
+Run from the checkout with Lean 4.36.0, solc 0.8.35 and the built
 SolidCore dependency described in the [parent replay](../README.md):
 
 ```bash
 SC=/path/to/built/solidity-lean \
 SOLC_035=/path/to/solc-0.8.35 \
-LEAN=/path/to/lean-4.28.0/bin/lean \
+LEAN=/path/to/lean-4.36.0/bin/lean \
 bash formal/solidcore/inv43/RoundTrip/replay.sh
 ```
 

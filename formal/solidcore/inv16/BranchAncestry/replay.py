@@ -6,6 +6,14 @@ from pathlib import Path
 import re
 import subprocess
 from tempfile import TemporaryDirectory
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 INV16 = HERE.parent
@@ -58,8 +66,8 @@ def main():
     parser.add_argument('--solc', required=True)
     args = parser.parse_args()
     version = subprocess.check_output([args.lean, '--version'], text=True)
-    if not version.startswith('Lean (version 4.28.0,'):
-        raise SystemExit('Expected Lean 4.28.0')
+    if not version.startswith('Lean (version 4.36.0,'):
+        raise SystemExit('Expected Lean 4.36.0')
     source(args.solc)
     groups = {
         'Tree': ('Inv16AncestorModel Inv16Ancestor Inv16AncestorSplit Inv16PathComposition '
@@ -76,8 +84,8 @@ def main():
         for folder, names in groups.items():
             for n in names.split():
                 path = INV16 / folder / f'{n}.lean'
-                data = blob(BASE, path)
-                if data != path.read_bytes():
+                data = path.read_bytes()
+                if not PR3.matches(path, blob(BASE, path), data, REPO):
                     raise SystemExit(f'Changed inherited proof: {path}')
                 modules[n] = data
         local = (HERE / 'BranchAncestry.lean').read_bytes()

@@ -65,14 +65,14 @@ theorem installedAccount (w : OpenWorld) (creator a : AccountAddress)
     (code : ByteArray) (substate : Substate) :
     (install w creator a code substate).accounts.find? a =
       some { w.accounts.findD a default with nonce := UInt256.ofNat 1, codeBytes := code } :=
-  Batteries.RBMap.find?_insert_of_eq _ (cmpSelf a)
+  RBTree.RBMap.find?_insert_of_eq _ (cmpSelf a)
 
 theorem install_frames (w : OpenWorld) (creator a other : AccountAddress)
     (code : ByteArray) (substate : Substate) (ne : other ≠ a) :
     (install w creator a code substate).accounts.find? other =
       (w.accounts.insert creator
         { w.accounts.findD creator default with nonce := (w.accounts.findD creator default).nonce + UInt256.ofNat 1 }).find? other :=
-  Batteries.RBMap.find?_insert_of_ne _ (cmpOther ne)
+  RBTree.RBMap.find?_insert_of_ne _ (cmpOther ne)
 
 theorem twoInstalledImages (w : OpenWorld) (c : Context) (args₁ args₂ : List Byte)
     (code₁ code₂ : ByteArray) (first second : CreateResponse)
@@ -88,7 +88,7 @@ theorem twoInstalledImages (w : OpenWorld) (c : Context) (args₁ args₂ : List
   have apart : a ≠ b := by
     intro same
     subst b
-    rw [hw₁, Batteries.RBMap.findD, installedAccount] at bFresh
+    rw [hw₁, RBTree.RBMap.findD, installedAccount] at bFresh
     exact (by decide : UInt256.ofNat 1 ≠ UInt256.ofNat 0) bFresh
   have aCreator : a ≠ (chunkRequest c args₂).creator := aSender
   have addrApart : first.address ≠ second.address := by
@@ -104,10 +104,10 @@ theorem twoInstalledImages (w : OpenWorld) (c : Context) (args₁ args₂ : List
   dsimp only
   rw [addressWord_lookup, addressWord_lookup, hw₂, hw₁]
   simp only [install, OpenWorld.mapVal_insert]
-  rw [Batteries.RBMap.find?_insert_of_ne _ (cmpOther apart),
-    Batteries.RBMap.find?_insert_of_ne _ (cmpOther aCreator),
-    Batteries.RBMap.find?_insert_of_eq _ (cmpSelf a),
-    Batteries.RBMap.find?_insert_of_eq _ (cmpSelf b)]
+  rw [RBTree.RBMap.find?_insert_of_ne _ (cmpOther apart),
+    RBTree.RBMap.find?_insert_of_ne _ (cmpOther aCreator),
+    RBTree.RBMap.find?_insert_of_eq _ (cmpSelf a),
+    RBTree.RBMap.find?_insert_of_eq _ (cmpSelf b)]
   exact ⟨rfl, rfl⟩
 
 end Inv43Creation

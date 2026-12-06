@@ -71,7 +71,7 @@ theorem tailFailure (n helperFuel : Nat) (c : Context) (r : Runtime) (rows : Scr
     by_cases z : oracle.exposure=0
     · simp [z,Inv03.ceilQuot,R]
     · have f := Inv48.MinimaCeil.scaledFactor oracle.exposure oracle.exposureFits
-      simp only [if_neg z,Nat.one_mul] at f
+      simp only [ite_eq_right z,Nat.one_mul] at f
       exact f.2 ▸ f.1
   have maximumRun := haltMaximum (n+helperFuel+63) table c o id a rep (a*multiplier/10000) 0 0 v
     orun.2.2.1 omem haltFits vfits exposureRead

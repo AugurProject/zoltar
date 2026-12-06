@@ -1,5 +1,14 @@
 import Inv08AuthorityBytes
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
+-- Unfold the private index helpers that PR3 inserted around SolidCore indexing.
+open Lean Elab Tactic Meta in
+elab "unfold_authority_index_private" : tactic => do
+  let scope := Name.mkNum `_private.SolidCore.Solidity.Interpreter 0
+  for helper in [`SolidCore.Solidity.Source.Runtime.derefIndexContainer,
+      `SolidCore.Solidity.Source.Runtime.derefIndexResult,
+      `SolidCore.Solidity.Source.Value.isCalldataAggregatePointer] do
+    try liftMetaTactic1 fun goal => return some (← unfoldTarget goal (scope ++ helper)) catch _ => pure ()
+
 namespace Inv08.Authority
 theorem bindPure {α β : Type} (v : α) (f : α → SolI β) : (pure v >>= f)=f v := rfl
 theorem liftPure {α : Type} (v : α) : (liftM (Except.ok v : Except RevertData α) : SolI α)=pure v := rfl
@@ -71,13 +80,10 @@ theorem readByte (c : Context) (r : Runtime) (code : List Nat) (i : Nat)
     simp only [bindPure,Expr.evalListFuel]
   change Expr.evalFuel (n+5) c r (.index (.var "#extcode") idx.value) = _
   rw [Expr.evalFuel]
-  simp only [Expr.hasStorageRoot,Expr.hasStorageRefRoot,none,Option.isSome_none,Bool.false_eq_true,if_false,pair,bindPure]
-  change (do let a ← liftM (Value.word (45+i)).expectWord
-             let v ← liftM ((Value.bytes code).index? a)
-             let w ← liftM (r.derefMemoryValue v)
-             pure (w,r)) = _
+  simp only [Expr.hasStorageRoot,Expr.hasStorageRefRoot,none,Option.isSome_none,Bool.false_eq_true,ite_false,pair,bindPure]
+  unfold_authority_index_private
   have castWord : (Value.word (45+i)).expectWord=.ok (45+i) := congrArg (Except.ok (ε:=RevertData)) (Nat.mod_eq_of_lt bound)
-  rw [castWord]
-  simp only [liftPure,bindPure,reading]
+  have base : r.derefMemoryValue (.bytes code) = .ok (.bytes code) := by simp [Runtime.derefMemoryValue]
+  simp only [castWord,base,liftPure,bindPure,reading]
   rfl
 end Inv08.Authority

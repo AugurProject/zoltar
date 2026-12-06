@@ -8,6 +8,14 @@ import re
 import runpy
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 FORMAL = HERE.parents[1]
@@ -225,13 +233,13 @@ def main():
         parser.add_argument(f'--{name}', type=Path, required=True)
     args = parser.parse_args()
     lean, solc, solidcore = args.lean.resolve(), args.solc.resolve(), args.solidcore.resolve()
-    require('version 4.28.0,' in tool([lean, '--version']), 'Expected Lean 4.28.0')
+    require('version 4.36.0,' in tool([lean, '--version']), 'Expected Lean 4.36.0')
     require('Version: 0.8.35+commit.47b9dedd.' in tool([solc, '--version']), 'Expected solc 0.8.35')
     roots = tuple(f'formal/solidcore/{name}' for name in (
         'inv09', 'inv11/Inv11.lean', 'inv11/replay.py', 'inv11/GrossShare', 'inv11/ChildSlots',
         'inv11/JournalKeys', 'inv12', 'inv22', 'inv61', 'inv62',
     ))
-    require(not git('diff', '--name-only', BASE, '--', *roots), 'Replay dependency drift')
+    require(not PR3.drift(FREEZE['REPO'], BASE, roots), 'Replay dependency drift')
     require(not git('ls-files', '--others', '--exclude-standard', '--', *roots),
             'Unexpected untracked replay dependency')
     with TemporaryDirectory(prefix='inv11-choice-writes-') as tmp:

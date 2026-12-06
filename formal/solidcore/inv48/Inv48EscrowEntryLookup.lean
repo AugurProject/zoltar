@@ -49,7 +49,7 @@ theorem lookupResponseCall (fuel : Nat) (t : FunctionTable) (c : Context)
       (.returned response [.word rep])) [] (.normal final) := by
     rw [finish]
     exact .done _
-  simpa only [List.append_nil] using Interaction.Executes.bind_ok body cont
+  simpa only [List.append_nil] using! Interaction.Executes.bind_ok body cont
 
 #print axioms lookupResponseCall
 end Inv48.EscrowEntry

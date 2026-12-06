@@ -10,7 +10,7 @@ theorem insert_entries (x : Entry) (t : Tree) :
     simp only [insert]
     split
     · rw [(repair_content ..).1]
-      simpa only [Tree.entries, List.append_assoc] using IL.append_right ([(i,p,n)] ++ r.entries)
+      simpa only [Tree.entries, List.append_assoc] using! IL.append_right ([(i,p,n)] ++ r.entries)
     · rw [(repair_content ..).1]
       change (l.entries ++ [(i,p,n)] ++ (insert x r).entries).Perm
         (x :: (l.entries ++ [(i,p,n)] ++ r.entries))
@@ -71,7 +71,7 @@ theorem insert_ordered (x : Entry) (t : Tree) (sorted : t.ordered)
     have distinct : a.1 ≠ x.1 := fresh a (by simp [Tree.entries, a])
     change (if precedes x a then repair x a (insert x l) r else repair x a l (insert x r)).ordered
     by_cases h : precedes x a
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       unfold Tree.ordered
       rw [(repair_content ..).1]
       apply (sorted_node a _ _).mpr
@@ -80,7 +80,7 @@ theorem insert_ordered (x : Entry) (t : Tree) (sorted : t.ordered)
       rcases List.mem_cons.mp ((insert_entries x l).mem_iff.mp hb) with hb | hb
       · exact hb ▸ h
       · exact left b hb
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       unfold Tree.ordered
       rw [(repair_content ..).1]
       apply (sorted_node a _ _).mpr

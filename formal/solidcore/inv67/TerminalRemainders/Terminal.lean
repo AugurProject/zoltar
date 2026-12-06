@@ -23,10 +23,10 @@ private theorem sum_floors (b : Book) (qs : List Question)
     have h : (b.account q).quote = q.claim*b.net/(scale*b.weight) := by
       change (if q.claim = 0 then 0 else if q.claim = b.weight then b.cash else
         q.claim*b.net/b.weight/scale) = _
-      rw [if_neg (Nat.ne_of_lt below)]
+      rw [ite_eq_right (Nat.ne_of_lt below)]
       by_cases zero : q.claim = 0
       · simp [zero]
-      rw [if_neg zero,Nat.div_div_eq_div_mul,Nat.mul_comm b.weight]
+      rw [ite_eq_right zero,Nat.div_div_eq_div_mul,Nat.mul_comm b.weight]
     have div := Nat.div_add_mod (q.claim*b.net) (scale*b.weight)
     rw [Nat.mul_comm (scale*b.weight),← h] at div
     have tail := ih (fun x hx => part _ (by simp [hx]))

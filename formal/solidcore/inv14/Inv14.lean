@@ -262,7 +262,7 @@ theorem forwarding_spec {sender middle destination sender' middle' middle'' dest
     middle''.spent = middle.spent + (forwarded - (middle.credits + received)) ∧
     middle''.balance = middle.balance ∧
     middle''.locked = (middle.locked || decide (middle.credits + received < forwarded)) := by
-  simp only [transferOutcome, Nat.ne_of_gt receipt, Nat.ne_of_gt forward, if_false] at first second
+  simp only [transferOutcome, Nat.ne_of_gt receipt, Nat.ne_of_gt forward, ite_false] at first second
   split at first
   · split at second
     · cases hs : spend sender received with

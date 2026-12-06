@@ -29,8 +29,8 @@ theorem grid_price (r k m n : Nat) (kp : 0 < k) (mp : 0 < m) (np : 0 < n)
       (fits : price x y m < wordLimit) : maximumPrice x y m = some (price x y m) := by
     have step {a b d : Nat} (hd : 0 < d) (hf : a * b / d < wordLimit) :
         mulDiv a b d = some (a * b / d) :=
-      if_neg (not_or_intro (Nat.ne_of_gt hd) (Nat.not_le_of_lt hf))
-    simp only [maximumPrice, if_neg (Nat.ne_of_gt yp), step mp base, Bind.bind, Option.bind]
+      ite_eq_right (not_or_intro (Nat.ne_of_gt hd) (Nat.not_le_of_lt hf))
+    simp only [maximumPrice, ite_eq_right (Nat.ne_of_gt yp), step mp base, Bind.bind, Option.bind]
     exact step yp fits
   exact ⟨success r k kp baseOne priceFits,
     (success (n*r) (n*k) positive baseFits (by rw [scaledPrice]; exact priceFits)).trans (congrArg some scaledPrice)⟩

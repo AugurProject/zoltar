@@ -72,7 +72,7 @@ theorem reservedExecution (fuel : Nat) (c : Context) (r : Runtime) (n k : Nat) (
     apply (Inv32FloorStart.seqStep _ _ _ _ _ _ _ cleanup).trans
     apply (Inv32FloorStart.seqStep _ _ _ _ _ _ _ skip).trans
     exact Inv32FloorFastPath.stop _ _ _ _ _ _ [] _ block)
-  simpa [s,reservedEntry,Runtime.withFrame,Runtime.pushScope,Runtime.popScope] using h
+  simpa [s,reservedEntry,Runtime.withFrame,Runtime.pushScope,Runtime.popScope] using! h
 private def reservedSig : List BindingDecl→List BindingDecl→Bool
   | [⟨"answer",.uint256,false⟩],[⟨"_ret0",.bool,false⟩]=>true
   | _,_=>false
@@ -98,6 +98,6 @@ theorem reservedCall (fuel : Nat) (c : Context) (r : Runtime) (n k : Nat) (name 
   rw [Inv32Internal.call _ _ _ _ _ _ _ _ _ _ _ _ _ args found enter ev]
   simp [internalCallFinish,rs,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Runtime.derefMemoryValueDeep,
     Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind,reservedEntry,empty,Runtime.withFrame]
-  all_goals rfl
+  rfl
 #print axioms reservedCall
 end Inv45.Public

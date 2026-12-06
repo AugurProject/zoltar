@@ -131,14 +131,14 @@ theorem split_prefix (s : Store) (root leaf : Id) (entries : List Entry)
     split_geometry rep key (s.nodes root).level.toNat mismatch
   have pos : 0 < level := by omega
   have keepValid := radixDigit_lt rep level
-  have oldKeep : old keep = root := if_pos rfl
-  have oldAdded : old added = 0 := if_neg distinct.symm
+  have oldKeep : old keep = root := ite_eq_left rfl
+  have oldAdded : old added = 0 := ite_eq_right distinct.symm
   have addedSlot : slots added = leaf := by
     change (if added = keep then root else if added = added then leaf else 0) = leaf
-    rw [if_neg distinct.symm, if_pos rfl]
+    rw [ite_eq_right distinct.symm, ite_eq_left rfl]
   have frame (i : Nat) (ne : i ≠ added) : slots i = old i := by
     change (if i = keep then root else if i = added then leaf else 0) = _
-    rw [if_neg ne]
+    rw [ite_eq_right ne]
   have placement (e : Entry) (member : e ∈ entries) :
       high e.deadline level = high rep level ∧ radixDigit e.deadline level = keep :=
     child_entry_slot s root entries repr rep level keep keepValid oldLive lower
@@ -153,7 +153,7 @@ theorem split_prefix (s : Store) (root leaf : Id) (entries : List Entry)
       rw [oldPrefix, repr.cached oldLive, inclusive_all]
       exact fun e mem => above e.deadline (placement e mem).1 (placement e mem).2
   have singleton := singleton_prefix s old rep cutoff level keep acc continuation
-    pos keepValid (fun i _ ne => if_neg ne) empty emptyPrefix bounds
+    pos keepValid (fun i _ ne => ite_eq_right ne) empty emptyPrefix bounds
   have lifted := parent_prefix_delta s s old slots rep key cutoff level acc delta continuation
     pos common.symm (fun i _ ne => by rw [frame i ne])
     (fun i _ ne => by rw [frame i ne])

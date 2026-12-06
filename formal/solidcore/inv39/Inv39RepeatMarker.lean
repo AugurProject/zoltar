@@ -27,7 +27,7 @@ theorem markerReject (n : Nat) (c : Context) (r : Runtime)
     Source.Stmt.eval (n+1) model.core.table c r markerGuard = pure (.reverted r (.error "Reputation token already initialized")) := by
   have fit : Shared.norm (r.state.loadSlot 7)<R := Nat.mod_lt _ (by decide)
   have applied := Inv32WideGuards.eqWord c.checked (Shared.norm (r.state.loadSlot 7)) 0 fit (by decide)
-  simp only [if_neg nonzero] at applied
+  simp only [ite_eq_right nonzero] at applied
   have cond : markerExpr.eval c r=pure (.word (boolWord false),r) := by
     unfold markerExpr
     apply Inv32Eval.binary 5 c r .eq (by intro h; cases h) (by intro h; cases h) _ _ _ _ _ (markerRead c r 3 fields) _ applied

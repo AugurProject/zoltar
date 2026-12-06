@@ -186,7 +186,7 @@ theorem materialization_frame (win : Win) (pieces : List Liability) (delivered :
         live pieces delivered win.piece.owner) :
     (Delivery.winBacking win.reads win.receipt win.backing win.position).ownerCommitment =
       live pieces (win.bid :: delivered) win.piece.owner := by
-  rw [live_move ids inCohort rfl fresh, if_pos rfl, ← settled]
+  rw [live_move ids inCohort rfl fresh, ite_eq_left rfl, ← settled]
   exact (delivery_moves_piece win).2.2
 
 structure ExportRead where

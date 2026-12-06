@@ -155,7 +155,7 @@ private theorem assemble {q : Query} {s mid next : Store} {root updated out : Id
     rw [packedSlot i valid] at live ⊢
     by_cases selected : i = digit
     · subst i
-      rw [if_pos rfl] at live ⊢
+      rw [ite_eq_left rfl] at live ⊢
       refine ⟨slot_of_deadlines newChild live parent.positive ?_, updatedBound⟩
       intro e member
       by_cases atKey : e.deadline = key
@@ -171,7 +171,7 @@ private theorem assemble {q : Query} {s mid next : Store} {root updated out : Id
         have place := child_entry_slot s id oldEntries oldSelected rep level digit digitValid
           oldLive fit.lower fit.placement old oldMem
         rw [← same, parent_slot old.deadline level parent.positive, place.1, place.2]
-    · rw [if_neg selected] at live ⊢
+    · rw [ite_eq_right selected] at live ⊢
       have bounded := siblingBound i valid selected
       have oldFit := oldFits i valid live
       refine ⟨⟨?_, ?_⟩, BitVec.le_trans bounded oldRows.frontier⟩
@@ -199,7 +199,7 @@ private theorem assemble {q : Query} {s mid next : Store} {root updated out : Id
         simp [runCollapse, importedCollapseArm, Nat.not_lt.mpr multiple] at run
       | allocate =>
         change Node.amounts (if mid.lastId + 1#48 = mid.lastId + 1#48 then _ else _) = _
-        rw [if_pos rfl]
+        rw [ite_eq_left rfl]
     have same := same_total mid next (slotAt packed) (child (next.nodes out)) (by
       intro j valid
       rw [slots j valid]
@@ -222,12 +222,12 @@ private theorem assemble {q : Query} {s mid next : Store} {root updated out : Id
       apply single_replacement_nonempty (child (s.nodes root))
         (fun j => if j = digit then 0 else slotAt packed j) digit parent.multiple
       · intro j valid other
-        rw [if_neg other, packedSlot j valid, if_neg other]
+        rw [ite_eq_right other, packedSlot j valid, ite_eq_right other]
       · intro j valid
         by_cases selectedDigit : j = digit
-        · simp only [if_pos selectedDigit]
+        · simp only [ite_eq_left selectedDigit]
           rfl
-        · rw [if_neg selectedDigit]
+        · rw [ite_eq_right selectedDigit]
           exact others j valid (fun eq => selectedDigit (eq.trans selected))
     have scan := singleton_scan valid live slot others empty
     have cache : (next.nodes out).amounts = total next (slotAt packed) := by

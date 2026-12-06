@@ -157,8 +157,8 @@ private theorem selects (n : Nat) (c : Context) (r : Runtime) (f : Funding) (p :
   have I : appendId.value.eval (n+6) t c k=pure (.normal l) := by
     have inc := chooseId (n+4) c k p id (f.time+d) K rfl pf dom.endFits fields stages.latest dom.idFit
     by_cases equal : p.endAt=f.time+stored r.state .duration
-    · simpa only [d,l,selectId,withId,equal,if_true] using inc
-    · simpa only [d,l,selectId,withId,nextId,equal,if_false] using inc
+    · simpa only [d,l,selectId,withId,equal,ite_true] using! inc
+    · simpa only [d,l,selectId,withId,nextId,equal,ite_false] using! inc
   exact I
 private theorem stores (n : Nat) (c : Context) (r : Runtime) (f : Funding) (p : Record)
     (fields : c.storageFields=model.core.context.storageFields)
@@ -196,6 +196,7 @@ private theorem finishScopes (r : Runtime) (f : Funding) (p : Record) :
   simp only [done,cursorEth,mapped,selectId,withSnapshot,snapshot,allocated,withEnd,rateBoth,rateEth,
     paidBoth,start,finalRuntime,Runtime.popScope,Runtime.allocMemory,Runtime.declareLocal,Runtime.pushScope,
     Runtime.withFrame,LocalEnv.declare,List.drop]
+  rfl
 
 
 set_option maxHeartbeats 1400000 in

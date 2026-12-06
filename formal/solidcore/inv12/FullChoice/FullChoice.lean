@@ -72,13 +72,13 @@ private theorem updateTotal {keys : List Child} (distinct : keys.Nodup)
     · have unchanged : tail.map (CashAllocation.set read key value) = tail.map read := by
         apply List.map_congr_left
         intro k hk
-        exact if_neg (fun eq : k = key => absent (eq ▸ hk))
+        exact ite_eq_right (fun eq : k = key => absent (eq ▸ hk))
       simp only [total, List.map_cons, List.sum_cons, unchanged]
-      rw [CashAllocation.set, if_pos rfl]
+      rw [CashAllocation.set, ite_eq_left rfl]
       omega
     · have different : head ≠ key := fun eq => absent (eq ▸ inTail)
       have rest := ih distinctTail inTail
-      simp only [total, List.map_cons, List.sum_cons, CashAllocation.set, if_neg different]
+      simp only [total, List.map_cons, List.sum_cons, CashAllocation.set, ite_eq_right different]
       unfold total at rest
       omega
 
@@ -138,7 +138,7 @@ theorem groupedDeltas {route s t es source keys} (run : Frames route s t es)
           simp [assignChoice, writeChoice, CashAllocation.set, key]
         have exportSum : weight (sourceExports e.source (prior ++ [e])) =
             weight (sourceExports e.source prior) + e.commitment := by
-          simp [sourceExports, weight, List.sum_append_nat]
+          simp [sourceExports, weight]
         unfold Sums
         rw [assignedWrite, exportSum, rows Branch.cash, rows Branch.chosen]
         dsimp only [key] at cashSum chosenSum fits ⊢

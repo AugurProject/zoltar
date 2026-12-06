@@ -5,6 +5,13 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 
 BASELINE = '0074213168624d703af58bceadf2f2a096f6149b'
@@ -16,11 +23,11 @@ SOURCES = (
     'formal/solidcore/inv51/Storage/Inv51Packed.lean',
 )
 PINS = {
-    'SolidCore/Solidity/Keccak.olean': '103deb5c2716ba532590098f81acef1217e5ae3994455c52f5add62997e6fb14',
-    'SolidCore/Solidity/Shared/Account.olean': '038a07f16713d4c54257f3f7c28afa5e02d1fa23e557c3762db185a682f1389b',
-    'SolidCore/Solidity/Shared/Word.olean': 'b8362b426c5d20d4e7ae59023f548942b87692e5eace1310044991675ee6c6a0',
-    'EvmYul/UInt256.olean': 'b54d36b5924bf525b7e2967f8f87d98f9ef354c315c545d0c1c18297f06e83e6',
-    'EvmYul/SpongeHash/Keccak256.olean': '76d83a66c066b99246afb586e59ab4f9a48263be0fd44e27bfe241a6bd09eeb2',
+    'SolidCore/Solidity/Keccak.olean': 'e8830a7d66557b580efcbd7406cbcdb58d340ff76df94d226320d2ae9487eb21',
+    'SolidCore/Solidity/Shared/Account.olean': '8539323bd66287eaee1a183d850c7d6ac1bbf45134a9c7fc0e83983163991eba',
+    'SolidCore/Solidity/Shared/Word.olean': '275b55b7740bb96244c8dab3abe1cc12f35c607839ae574b619a2df7a6c6f8d3',
+    'EvmYul/UInt256.olean': '4b0bc0cf52ce29e0193912b695ecfe97505533d0e9dfbb9d9800f0a99edaa038',
+    'EvmYul/SpongeHash/Keccak256.olean': '87aec3336fd668bfc8e4195b10f5a5eb5b03004caa6a04a36b45c5c772bfbc5c',
 }
 # Exact old and new digests of the documentation-only INV-51 source revision.
 REVIEWED = 'formal/solidcore/inv51/reviewed_sources.py'
@@ -35,7 +42,8 @@ def main(repo, search_path):
     exec(compile(reviewed, REVIEWED, 'exec'), audited)
     for source in SOURCES:
         published = subprocess.check_output(['git', 'show', f'{BASELINE}:{source}'], cwd=repo)
-        if not audited['matches'](repo, source, published, (Path(repo) / source).read_bytes()):
+        if not PR3.matches(source, published, (Path(repo) / source).read_bytes(), repo,
+                           inner=lambda old, new: audited['matches'](repo, source, old, new)):
             raise SystemExit(f'Imported proof source differs from baseline: {source}')
 
     roots = [Path(root) for root in search_path.split(os.pathsep)]

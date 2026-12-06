@@ -102,7 +102,7 @@ private theorem reserve_fields (b : Book) (u : Nat) (qs rs : List Question)
     z.2.questions = rs ∧ z.2.tranche.units = u ∧ z.2.tranche.cash = v/scale ∧
     z.1.carry = (carry b.carry (v%scale)).2 := by
   have bal := (funded_release b.cash b.escrow b.carry u b.weight wf.2.2.2.2.1 cut).2.2.2.2
-  simp only [reserveAt, reservation, release, if_neg (Nat.ne_of_lt cut), Bool.and_self, if_true]
+  simp only [reserveAt, reservation, release, ite_eq_right (Nat.ne_of_lt cut), Bool.and_self, ite_true]
   refine ⟨?_, trivial, trivial, trivial, trivial, ?_, ?_⟩
   · change netCash _ _ = _
     rw [← scaled_eq]

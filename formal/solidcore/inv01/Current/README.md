@@ -6,7 +6,7 @@ Replay from the repository root with:
 bash formal/solidcore/inv01/Current/replay.sh
 ```
 
-The runner uses Lean 4.28.0 and native solc 0.8.35 from PATH. Set
+The runner uses Lean 4.36.0 and native solc 0.8.35 from PATH. Set
 `LEAN`, `SOLC`, or `ANVIL` to override their paths. It uses Python 3's standard
 library, Git with the pinned commit available, and an Osaka-capable Anvil
 executable. The runner finds Anvil on PATH or in the existing root dependency
@@ -74,6 +74,10 @@ Compiled fixtures independently check selected runtime behavior including
 the precise overflow panic payload.
 
 ## Verified replay
+
+These results were recorded on Lean 4.28.0, before the move to Lean 4.36.0
+and SolidCore `64889b3f72f0a773f92d17fcc5f7409c12549626`. They have not been
+re-recorded.
 
 - Lean 4.28.0, commit `7e01a1bf5c70fc6167d49c345d3bf80596e9a79b`. All 13
   printed theorem audits passed. The axiom union is `propext`,

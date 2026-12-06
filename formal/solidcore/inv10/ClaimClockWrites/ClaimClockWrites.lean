@@ -27,7 +27,7 @@ theorem unused_position {s : Book} (w : Writes s) :
   | allocate node prev ih =>
     intro i hi
     dsimp at hi ⊢
-    rw [writeKey, if_neg (by omega)]
+    rw [writeKey, ite_eq_right (by omega)]
     exact ih i (by omega)
   | takeover id start prior reward prev live ih =>
     intro i hi
@@ -147,7 +147,7 @@ theorem matched_after_accept {s : State} {bid caller last : Nat} {birth t : Curs
     (by rw [ClaimComparison.claimOne_now]; exact after)
   have actual := ClaimComparison.readAt_elapsed (claimOne s bid caller).2
     ((context s).auction.bids bid).bidder now (by rw [ClaimComparison.claimOne_now]; exact after)
-  rw [observed, opened, if_neg epoch] at actual
+  rw [observed, opened, ite_eq_right epoch] at actual
   refine ⟨actual, ?_⟩
   rw [actual, ← compared.1]
   exact Nat.le_trans compared.2 (Nat.le_of_eq (congrArg (vested principal 0) solo.symm))

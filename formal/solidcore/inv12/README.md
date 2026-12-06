@@ -26,7 +26,7 @@ With partial allocation, the first term on the right can be positive. The Lean c
 
 ## Verification
 
-Run from the repository root with Python 3 and Lean 4.28.0. Pass the toolchain binary directly with `--lean`, or omit the option to select the repository’s Elan toolchain on PATH.
+Run from the repository root with Python 3 and Lean 4.36.0. Pass the toolchain binary directly with `--lean`, or omit the option to select the repository’s Elan toolchain on PATH.
 
 ```sh
 python3 formal/solidcore/inv12/check.py --lean /path/to/lean

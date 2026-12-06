@@ -4,10 +4,10 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 lean=${LEAN:-lean}
-[[ $("$lean" --githash) == 7e01a1bf5c70fc6167d49c345d3bf80596e9a79b ]]
+[[ $("$lean" --githash) == 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9 ]]
 cd "$repo"
 for input in solidity/contracts/statoblast/SecurityPoolSettlementState.sol solidity/contracts/statoblast/SecurityPoolMaturityMap.sol solidity/contracts/statoblast/SecurityPoolSettlementBook.sol formal/solidcore/inv03/OperandCaps/Caps.lean; do
-    git show "ab2fa088bf:$input" | cmp - "$input"
+    python3 -IB "$repo/formal/solidcore/inv-pr3/pr3_reviewed.py" check ab2fa088bf "$input"
 done
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT

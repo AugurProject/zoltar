@@ -14,7 +14,7 @@ theorem genesis (s : State) (tm d : Nat) (zero : ∀ i,s.loadSlot i=0) (sep : Se
   let out := initializeStorage s tm d
   have first : mid.loadSlot 0=x.pack := by
     change (s.storeSlot 0 _).loadSlot 0=_
-    rw [slotAfter,if_pos rfl]
+    rw [slotAfter,ite_eq_left rfl]
     change Shared.norm (wordReplaceBitRange 144 48 (s.loadSlot 0) d)=x.pack
     rw [zero]
     have small : Shared.norm d=d := Nat.mod_eq_of_lt (lt_trans durationFit (by decide))
@@ -22,19 +22,19 @@ theorem genesis (s : State) (tm d : Nat) (zero : ∀ i,s.loadSlot i=0) (sep : Se
     change x.pack % R=x.pack at fit
     have digit : d % 2^48=d := Nat.mod_eq_of_lt durationFit
     have packed : d*2^144=x.pack := by simp [x,Packed.Digits.pack,Packed.B]; omega
-    simp only [wordReplaceBitRange,show (48==0)=false by decide,Bool.false_eq_true,if_false,small,digit]
+    simp only [wordReplaceBitRange,show (48==0)=false by decide,Bool.false_eq_true,ite_false,small,digit]
     simp only [show Shared.norm 0=0 from rfl,Nat.zero_div,Nat.zero_mod,Nat.zero_mul,Nat.sub_zero,Nat.zero_add,packed]
     change (x.pack % R) % R=x.pack
     rw [fit,fit]
   have top : out.loadSlot 0=y.pack := by
     change (mid.storeSlot 0 _).loadSlot 0=_
-    rw [slotAfter,if_pos rfl]
+    rw [slotAfter,ite_eq_left rfl]
     change Packed.replace (mid.loadSlot 0) 0 tm=y.pack
     rw [first]
     exact Packed.setThrough _ x (Nat.mod_eq_of_lt (Packed.fits x)) ⟨tm,timeFit⟩
   have other (i : Nat) (diff : Shared.norm i ≠ 0) : out.loadSlot i=0 := by
     change ((s.storeSlot 0 _).storeSlot 0 _).loadSlot i=_
-    simp only [slotAfter,show Shared.norm 0=0 from rfl,if_neg diff.symm,zero]
+    simp only [slotAfter,show Shared.norm 0=0 from rfl,ite_eq_right diff.symm,zero]
   obtain ⟨clock,count,settled,duration⟩ := Packed.readDigits y
   rw [←top] at clock count settled duration
   change stored out .through=tm at clock

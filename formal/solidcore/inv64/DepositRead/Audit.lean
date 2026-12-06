@@ -31,8 +31,9 @@ run_cmd do
   for root in roots do
     unless env.contains root do
       throwError "Missing audit root: {root}"
-    let (_, collected) := ((CollectAxioms.collect root).run env).run {}
+    -- Lean 4.36 exports only `collectAxioms`.
+    let collectedAxioms ← collectAxioms root
     let expected := [`propext, `Classical.choice, `Quot.sound]
-    unless collected.axioms.all expected.contains do
-      throwError "Unexpected axioms for {root}: {collected.axioms}"
-    logInfo m!"{root}: {collected.axioms}"
+    unless collectedAxioms.all expected.contains do
+      throwError "Unexpected axioms for {root}: {collectedAxioms}"
+    logInfo m!"{root}: {collectedAxioms}"

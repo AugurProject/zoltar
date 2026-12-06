@@ -1,5 +1,14 @@
 import Inv45ByteShapes
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
+-- Unfold the private index helpers that PR3 inserted around SolidCore indexing.
+open Lean Elab Tactic Meta in
+elab "unfold_bytes_index_private" : tactic => do
+  let scope := Name.mkNum `_private.SolidCore.Solidity.Interpreter 0
+  for helper in [`SolidCore.Solidity.Source.Runtime.derefIndexContainer,
+      `SolidCore.Solidity.Source.Runtime.derefIndexResult,
+      `SolidCore.Solidity.Source.Value.isCalldataAggregatePointer] do
+    try liftMetaTactic1 fun goal => return some (← unfoldTarget goal (scope ++ helper)) catch _ => pure ()
+
 namespace Inv45.Bytes
 structure Ref (r : Runtime) (name : String) (id : Nat) (bs : List Nat) : Prop where
   pointer : r.lookupLocal? name=some (.memoryRef id)
@@ -41,7 +50,7 @@ theorem indexPreserved {c r name id bs i byte idx} (ref : Ref r name id bs) (wor
              | none,some v=>pure (v,z)
              | none,none=>Expr.eval c z e)=_
   rw [Expr.memoryRefOrValueFuel]
-  simp only [Expr.hasStorageRoot,Expr.hasStorageRefRoot,ns,Option.isSome_none,Bool.or_false, Bool.false_eq_true,if_false]
+  simp only [Expr.hasStorageRoot,Expr.hasStorageRefRoot,ns,Option.isSome_none,Bool.or_false, Bool.false_eq_true,ite_false]
   rw [val c r name id bs ref _ (by change 1≤1+idx.value.orderFuel+1+1;omega)]
   simp only [Inv08.Authority.bindPure,I (1+idx.value.orderFuel+2) (by omega),W]
   simp [Runtime.derefMemoryValue,Bind.bind,Except.bind,byteAt];rfl
@@ -58,10 +67,9 @@ theorem indexedEval {c r name id bs i byte idx} (n : Nat) (ref : Ref r name id b
     rw [Expr.evalListFuel,I _ (by dsimp [f];omega)]
     simp only [Inv08.Authority.bindPure,Expr.evalListFuel]
   change Expr.evalFuel (f+4) c r (.index (.var name) idx.value)=_
-  rw [Expr.evalFuel];simp only [Expr.hasStorageRoot,Expr.hasStorageRefRoot,ns,Option.isSome_none,Bool.false_eq_true,if_false,pair,Inv08.Authority.bindPure]
-  change (do let key ← liftM (Value.word i).expectWord
-             let value ← liftM ((Value.bytes bs).index? key)
-             let result ← liftM (r.derefMemoryValue value)
-             pure (result,r))=_
-  rw [W];simp only [Inv08.Authority.liftPure,Inv08.Authority.bindPure,V];rfl
+  rw [Expr.evalFuel];simp only [Expr.hasStorageRoot,Expr.hasStorageRefRoot,ns,Option.isSome_none,Bool.false_eq_true,ite_false,pair,Inv08.Authority.bindPure]
+  unfold_bytes_index_private
+  have base : r.derefMemoryValue (.bytes bs) = .ok (.bytes bs) := by simp [Runtime.derefMemoryValue]
+  simp only [W,base,Inv08.Authority.liftPure,Inv08.Authority.bindPure,V]
+  rfl
 end Inv45.Bytes

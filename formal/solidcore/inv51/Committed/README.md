@@ -70,7 +70,7 @@ links and is preserved for the next admission.
 
 ## Focused replay
 
-Use Python 3.10+, Lean 4.28.0, native solc 0.8.35+commit.47b9dedd, and the
+Use Python 3.10+, Lean 4.36.0, native solc 0.8.35+commit.47b9dedd, and the
 baseline Git object.
 
 ```sh

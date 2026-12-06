@@ -6,6 +6,13 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 BASELINE = 'e4a4e0456d247684235033bc3349586c90c2c6dd'
 HERE = Path(__file__).resolve().parent
@@ -23,9 +30,15 @@ def compile_sources(compiler):
     paths = sorted((ROOT / 'contracts').rglob('*.sol'))
     paths += [HERE.parent / name for name in ('Inv64.lean', 'bind-source.py')]
     for path in paths:
-        raw = path.read_bytes()
+        raw = pinned = path.read_bytes()
+        if not path.is_relative_to(ROOT):
+            # The pinned digest covers these proof inputs at BASELINE. Authenticate the
+            # current bytes against them, including a reviewed PR3 migration.
+            relative = path.relative_to(REPO).as_posix()
+            pinned = subprocess.check_output(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}'], cwd=REPO)
+            require(PR3.matches(relative, pinned, raw), f'INV64 proof input differs from {BASELINE}: {relative}')
         digest.update(path.relative_to(REPO).as_posix().encode() + b'\0')
-        digest.update(hashlib.sha256(raw).digest())
+        digest.update(hashlib.sha256(pinned).digest())
         if path.is_relative_to(ROOT):
             key = path.relative_to(ROOT).as_posix()
             content = raw.decode().replace('\r\n', '\n')

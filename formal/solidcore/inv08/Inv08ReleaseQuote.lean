@@ -5,7 +5,7 @@ open SolidCore.Solidity SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies Inv32
 namespace Inv08.ReleaseQuote
 private def storageP (field : String) : Pattern Source.Expr :=
   ⟨.storageRead .ref field [], fun | .storageRead .ref name [] => name==field | _ => false,
-   by intro e h; dsimp only at h; split at h <;> simp_all⟩
+   by intro e h; split at h <;> simp_all⟩
 def pending (localName cursor : String) :=
   clean (clean (Expr_binary BinaryOp_div
     (clean (clean (Expr_binary BinaryOp_sub (wvar localName) (clean (storageP cursor)))))

@@ -6,6 +6,14 @@ from pathlib import Path
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 here = Path(__file__).resolve().parent
 repo = here.parents[3]
@@ -40,7 +48,7 @@ def body(contract, name):
 
 def pinned(path):
     data = (repo / path).read_bytes()
-    if data != subprocess.check_output(['git', 'show', base + ':' + path], cwd=repo):
+    if not PR3.matches(path, subprocess.check_output(['git', 'show', base + ':' + path], cwd=repo), data):
         raise SystemExit(f'{path} differs from {base}')
     return data.decode()
 
@@ -87,8 +95,8 @@ ordered(body('SecurityPoolCommitmentIndex', 'creditProportionalFees'),
         '_creditFees(acceptedPrice, eligible, assignedEth);')
 ordered(body('SecurityPoolCommitmentIndex', '_creditFees'), 'uint256 ethPart = Math.mulDiv(ethAmount, eligible, total);',
         '_credit(root, acceptedPrice, eligible, ethPart);')
-if 'version 4.28.0,' not in subprocess.check_output([args.lean, '--version'], text=True):
-    raise SystemExit('Expected Lean 4.28.0')
+if 'version 4.36.0,' not in subprocess.check_output([args.lean, '--version'], text=True):
+    raise SystemExit('Expected Lean 4.36.0')
 with TemporaryDirectory() as tmp:
     work = Path(tmp)
     (work / 'PeriodFee.lean').write_text(pinned('formal/solidcore/inv50/Current/PeriodFee.lean'))

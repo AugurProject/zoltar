@@ -73,7 +73,7 @@ completion of the enclosing finalization remain outside this projection.
 
 ## Focused replay
 
-Run from the checkout with Python 3.9+, Lean 4.28.0 and native solc 0.8.35.
+Run from the checkout with Python 3.9+, Lean 4.36.0 and native solc 0.8.35.
 
 ```sh
 python3 -IB formal/solidcore/inv20/ChildHistory/replay.py \

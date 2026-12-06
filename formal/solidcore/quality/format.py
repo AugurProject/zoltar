@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from guard import checked_change
+from guard import checked_change, require_lean
 
 REVISION = '4bbe793f7bcf69f6c74717b7a6290243de44cca4'
 
@@ -28,8 +28,10 @@ def main():
         parser.error(f'expected leaner revision {REVISION}')
     subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--'], cwd=tool, check=True)
     lean = os.environ.get('LEAN', 'lean')
-    if not subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.28.0,'):
-        parser.error('expected Lean 4.28.0')
+    try:
+        require_lean(lean)
+    except ValueError as error:
+        parser.error(str(error))
     prefix = subprocess.check_output([lean, '--print-prefix'], text=True).strip()
     env = dict(os.environ, PATH=str(Path(prefix) / 'bin') + os.pathsep + os.environ['PATH'])
     subprocess.run([Path(prefix) / 'bin/lake', 'build', 'leaner'], cwd=tool, env=env, check=True)

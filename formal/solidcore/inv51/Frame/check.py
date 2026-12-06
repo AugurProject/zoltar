@@ -390,8 +390,8 @@ def source_check(solc):
 
 
 def proof_check(lean):
-    base.require('version 4.28.0,' in subprocess.check_output([lean, '--version'], text=True),
-                 'Expected Lean 4.28.0')
+    base.require('version 4.36.0,' in subprocess.check_output([lean, '--version'], text=True),
+                 'Expected Lean 4.36.0')
     source = (FRAME / 'Inv51Frame.lean').read_text()
     with tempfile.TemporaryDirectory(prefix='inv51-frame-') as directory:
         work = Path(directory)

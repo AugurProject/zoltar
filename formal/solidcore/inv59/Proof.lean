@@ -87,7 +87,7 @@ theorem local_burn_success (s : Queues) (services ledger : Nat) (fund assign sen
   by_cases zero : s.localService ledger = 0
   · simp [flushLocalBurn, sendCollateral, record, positive, delivered, zero]
   · unfold flushLocalBurn
-    simp only [sendCollateral, positive, if_false, zero]
+    simp only [sendCollateral, positive, ite_false, zero]
     rw [withdrawal_success {s with
         localBurn := put s.localBurn ledger 0
         localService := put s.localService ledger 0} _ _ _ _ (assigned zero).1 (funded zero) (assigned zero).2]
@@ -114,7 +114,7 @@ theorem payout_abort (s : Queues) (services ledger recipient amount : Nat) (fund
     (positive : amount ≠ 0) :
     sendCollateral fund assign deny services ledger recipient amount s = none := by
   unfold sendCollateral
-  simp only [positive, if_false]
+  simp only [positive, ite_false]
   split
   · simp [record, positive, deny]
   · cases withdrawCapitalCash fund assign services ledger
@@ -164,7 +164,7 @@ theorem local_burn_credit_owned (s t : Queues) (ledger earnings unassigned : Nat
     (positive : earnings ≠ 0) (ok : creditLocalBurn s ledger earnings unassigned = some t) :
     t.localBurn ledger = s.localBurn ledger + unassigned ∧
     ∀ neighbor, neighbor ≠ ledger → t.localBurn neighbor = s.localBurn neighbor := by
-  simp only [creditLocalBurn, positive, if_false, checkedAdd] at ok
+  simp only [creditLocalBurn, positive, ite_false, checkedAdd] at ok
   split at ok
   · have h : {s with localBurn := put s.localBurn ledger (s.localBurn ledger + unassigned)} = t := by
       simpa using ok
@@ -210,7 +210,7 @@ theorem retry_local_burn (s : Queues) (services ledger : Nat) (fund assign : Del
       after.localBurn ledger = 0 ∧ receipts.getLast? = some ⟨burnAddress, s.localBurn ledger⟩ := by
   have failure : flushLocalBurn fund assign (tokenDelivery blocked) services ledger s = none := by
     unfold flushLocalBurn sendCollateral
-    simp only [positive, if_false]
+    simp only [positive, ite_false]
     by_cases zero : s.localService ledger = 0
     · simp [zero, record, tokenDelivery, positive, refused]
     · cases withdrawCapitalCash fund assign services ledger

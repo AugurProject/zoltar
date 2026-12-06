@@ -43,7 +43,7 @@ theorem capturedHead (fuel : Nat) (t : FunctionTable) (c : Context)
     congr 1
     funext out
     cases out <;> simp [captureNext]
-    all_goals rfl
+    rfl
   cases found : t.lookup? key with
   | none =>
     have bad : Stmt.eval (fuel+1) t c r (.internalCall [ret] key args) =

@@ -52,9 +52,9 @@ theorem ready_preserves_demand {healthy demand ahead price accepted reduction : 
   unfold Source.reductionBlocked at ready
   by_cases eligible : accepted ≤ price
   · have spare : reduction ≤ healthy - demand - ahead := by omega
-    simp only [if_pos eligible]
+    simp only [ite_eq_left eligible]
     omega
-  · simp only [if_neg eligible, Nat.sub_zero]
+  · simp only [ite_eq_right eligible, Nat.sub_zero]
     omega
 
 /-- Full exit removes the leaf; partial service leaves exactly the target
@@ -77,14 +77,14 @@ theorem completion_preserves_demand
   have old := eligibleSum_perm listed price false
   have new := eligibleSum_perm served price false
   by_cases healthy : price ≤ leaf.price
-  · rw [if_pos healthy] at safety
+  · rw [ite_eq_left healthy] at safety
     by_cases full : remaining = 0
     · simp [eligibleSum, Leaf.eligible, Leaf.weight, healthy, full] at old new safety ⊢
       omega
     · simp [eligibleSum, Leaf.eligible, Leaf.weight, healthy, full, reprice healthy full] at old new ⊢
       simp only [eligibleSum] at safety
       omega
-  · rw [if_neg healthy, Nat.sub_zero] at safety
+  · rw [ite_eq_right healthy, Nat.sub_zero] at safety
     by_cases full : remaining = 0
     · simp [eligibleSum, Leaf.eligible, healthy, full] at old new
       simpa only [eligibleSum, new, ← old] using safety

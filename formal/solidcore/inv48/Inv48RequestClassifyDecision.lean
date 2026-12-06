@@ -69,6 +69,7 @@ theorem branchUnique (route : Route table target fuel stmt)
     | normal mid => exact ih last last'
     | returned mid values => exact last.1.trans last'.1.symm
     | constructorReturned mid code => exact last.1.trans last'.1.symm
+    | rawReturned mid code => exact last.1.trans last'.1.symm
     | selfdestructed mid => exact last.1.trans last'.1.symm
     | reverted mid err => exact last.1.trans last'.1.symm
     | broke mid => exact last.1.trans last'.1.symm

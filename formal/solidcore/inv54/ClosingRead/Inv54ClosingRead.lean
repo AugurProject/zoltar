@@ -183,13 +183,13 @@ theorem quote_refund_then_position (target : Target)
     have fundedRead (nonzero : closeCap terms eligible ≠ 0) :
         result.filledLots = funded (closeCap terms eligible) terms.inventory
           (closeFloor eligible quoteFloor.toNat) later.root 0 := by
-      simp only [if_neg nonzero, funded_read laterHistory closingRep] at search
+      simp only [ite_eq_right nonzero, funded_read laterHistory closingRep] at search
       exact (Option.some.inj search).symm
     have records : closed.recordedLots = result.filledLots := by
       rw [guard.2]
       split
       · rename_i zero
-        simpa only [if_pos zero, Option.some.injEq] using search
+        simpa only [ite_eq_left zero, Option.some.injEq] using search
       · rfl
     exact ⟨result, rfl, records, lifecycle paid closed bidder recipient amount closer now eligible
       quoteFloor.toNat result.filledLots fundedRead refundOk closeOk⟩

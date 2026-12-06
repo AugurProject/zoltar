@@ -12,7 +12,7 @@ theorem copyUpdate (before data after : List Nat) (i : Nat) (inside : i<data.len
   have h := setIndex front (List.replicate (data.length-(i+1)) 0++after) 0 data[i]
   rw [len] at h
   simpa only [copyBuffer,List.take_succ_eq_append_getElem inside,count,List.replicate_succ,
-    List.cons_append,List.append_assoc,List.singleton_append,front] using h
+    List.cons_append,List.append_assoc,List.singleton_append,front] using! h
 theorem copySane (a b c : List Nat) (i : Nat) (A : ∀v∈a,v<256) (B : ∀v∈b,v<256) (C : ∀v∈c,v<256) :
     ∀v∈copyBuffer a b c i,v<256 := by
   intro v here;unfold copyBuffer at here;simp only [List.mem_append] at here
@@ -53,7 +53,7 @@ theorem copyLoop (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (i
       have ix := MulDiv.wordVar c (active r mem data.length) "index" data.length (by omega) rfl
       have tf : Inv40.Reads c (active r mem data.length) test.value 0 := by
         apply Inv08.ReleaseQuote.binary ix (reads.limitRead mem _ same) .lt (by intro h;cases h) (by intro h;cases h)
-        rw [Inv32QuoteExpr.lt _ _ _ (by omega) (by omega),if_neg (by omega)]
+        rw [Inv32QuoteExpr.lt _ _ _ (by omega) (by omega),ite_eq_right (by omega)]
       have cond : Expr.eval c (active r mem data.length) test.value=pure (.word 0,active r mem data.length) := tf _ (by omega)
       rw [Stmt.evalFor,cond];rfl
     | succ k ih =>
@@ -74,7 +74,7 @@ theorem copyLoop (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (i
       have ix := MulDiv.wordVar c src "index" i (by omega) rfl
       have tf : Inv40.Reads c src test.value 1 := by
         apply Inv08.ReleaseQuote.binary ix (reads.limitRead mem i same) .lt (by intro h;cases h) (by intro h;cases h)
-        rw [Inv32QuoteExpr.lt _ _ _ (by omega) (by omega),if_pos inside]
+        rw [Inv32QuoteExpr.lt _ _ _ (by omega) (by omega),ite_eq_left inside]
       have cond : Expr.eval c src test.value=pure (.word 1,src) := tf _ (by omega)
       have same' : SameElsewhere r mem' id := by
         intro j ne;exact (elsewhere (Decimal.withMemory r mem) id j newBs ne).trans (same _ ne)

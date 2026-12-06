@@ -71,7 +71,7 @@ def main():
     recovery = runpy.run_path(str(CORE / 'inv29/RecoveryTrace/replay.py'))
     obs = recovery['dependencies']()
     require = obs.require
-    require('version 4.28.0,' in obs.run([lean, '--version']), 'Expected Lean 4.28.0')
+    require('version 4.36.0,' in obs.run([lean, '--version']), 'Expected Lean 4.36.0')
     require('Version: 0.8.35+commit.47b9dedd.' in obs.run([solc, '--version']), 'Expected solc 0.8.35')
     ast, sources = obs.compile_sources(solc, obs.pinned_sources())
     bound = obs.generate(ast, sources)

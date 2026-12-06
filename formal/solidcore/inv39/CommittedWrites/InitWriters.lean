@@ -18,7 +18,7 @@ private theorem initializerEntry (s post : State) (c : Context) (f : FunctionDef
     (run : TypeCheck.CheckedContract.callTargetWithContext? n model (.name name) c s args=some (.returned post out)) : Records s post := by
   let r := (CheckedWordCall.initial c s).withFrame frame
   have start : f.evalBodyEntry n model.core.table c s args=some (Stmt.eval n model.core.table c r f.body) := by
-    unfold FunctionDef.evalBodyEntry; rw [if_pos ok,ps]; rfl
+    unfold FunctionDef.evalBodyEntry; rw [ite_eq_left ok,ps]; rfl
   have initial : region s r := by
     refine ⟨unchanged (s:=s) ⟨⟨[],.initial⟩⟩ rfl,?_⟩
     intro l mem; change l∈[frame] at mem; simp only [List.mem_singleton] at mem; subst l; exact good

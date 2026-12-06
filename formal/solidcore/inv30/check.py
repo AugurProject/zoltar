@@ -153,8 +153,8 @@ def main():
         verify_sources(REPO)
         verify_claim((REPO / CATALOGUE).read_text(encoding='utf-8'))
         version = subprocess.check_output([args.lean, '--version'], text=True)
-        if not version.startswith('Lean (version 4.28.0,'):
-            raise ValueError('Expected Lean 4.28.0.')
+        if not version.startswith('Lean (version 4.36.0,'):
+            raise ValueError('Expected Lean 4.36.0.')
         result = subprocess.run(
             [args.lean, '-DwarningAsError=true', str(HERE / 'Inv30.lean')],
             text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

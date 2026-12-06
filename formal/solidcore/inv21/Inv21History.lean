@@ -91,7 +91,7 @@ theorem path_writes {t : Tree} {start : Nat} {s : Slot} {amount : Nat}
       disjoint id left id (List.mem_cons_of_mem _ right) rfl
     have rootWrite : updated i = cache i + (if s ∈ slots (.node i p n l r) start then amount else 0) := by
       rw [effect i (by simp)]
-      simp only [target, if_true, removalPath]
+      simp only [target, ite_true, removalPath]
       split
       · simp
       · split <;> simp
@@ -320,7 +320,7 @@ theorem public_history {auction : Auction} {t : Tree} {cap : Nat}
     have run := sweep_observed ordered unique positive suffix calls
     obtain ⟨sub, cover, _⟩ := sweep_complete run suffix positive ordered unique
     obtain ⟨order, nodup⟩ := sweep_priority ordered unique (List.Sublist.refl _) sub
-    exact ⟨order, nodup, sub, by simpa using cover, Nat.add_le_add_right sub.length_le 1⟩
+    exact ⟨order, nodup, sub, by simpa using! cover, Nat.add_le_add_right sub.length_le 1⟩
 
 /-- After a first winning fee detachment, even later cursor calls with a
     different cutoff exclude that bid. Settlement alone preserves every read. -/

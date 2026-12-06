@@ -113,7 +113,7 @@ theorem finishBounds (n : Nat) (c : Context) (physical r last : Runtime)
         (floorCode 4 Inv48.FundingMathTail.feeX Inv48.FundingMathTail.feeY Inv48.FundingMathTail.denom) = pure (.reverted mid err) := by
       unfold floorCode
       exact (Inv32FloorStart.seqStep _ _ _ _ _ _ _ (Inv32FloorStart.zero (n+51) table c feeRuntime h0)).trans
-        (Inv32Revert.stop _ _ _ _ _ _ _ _ (by simpa only [Nat.add_assoc] using ev))
+        (Inv32Revert.stop _ _ _ _ _ _ _ _ (by simpa only [Nat.add_assoc] using! ev))
     exact rejectFee mid err failure
   exact ⟨minle,base,addSuccess,rfl,addFit,fit,(Inv48.QuoteFeeBounds.quotientBudget _ _).mp fit⟩
 #print axioms finishBounds

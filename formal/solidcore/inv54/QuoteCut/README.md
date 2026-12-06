@@ -62,7 +62,7 @@ withdrawal and transfer.
 ## Focused replay
 
 ```sh
-LEAN=/tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+LEAN=/tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
 SOLC=/tmp/zoltar-solc-0.8.35 \
 python3 -IB formal/solidcore/inv54/QuoteCut/replay.py
 ```

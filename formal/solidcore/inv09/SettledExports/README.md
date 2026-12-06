@@ -74,11 +74,11 @@ watermark, given the checked key space and total-bucket word bound.
 
 ## Replay
 
-From the repository root, using native solc 0.8.35, Lean 4.28.0 and the
+From the repository root, using native solc 0.8.35, Lean 4.36.0 and the
 pinned SolidCore dependency build used by INV-12:
 
     python3 -IB formal/solidcore/inv09/SettledExports/replay.py \
-      --lean /tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+      --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
       --solc /tmp/zoltar-solc-0.8.35 \
       --solidcore /tmp/i50-final-apply
 

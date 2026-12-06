@@ -12,7 +12,6 @@ def P_Stmt_block (p0 : Pattern (List Stmt)) : Pattern Stmt where
   sound v h := by
     split at h
     next x0 =>
-      try simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h
       simp only [e0]
     · contradiction
@@ -25,7 +24,7 @@ def P_Stmt_varDecl (p0 : Pattern (Ty)) (p1 : Pattern (String)) (p2 : Pattern (Op
   sound v h := by
     split at h
     next x0 x1 x2 =>
-      try simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h.1.1
       have e1 := p1.sound x1 h.1.2
       have e2 := p2.sound x2 h.2
@@ -40,7 +39,6 @@ def P_Expr_word (p0 : Pattern (Nat)) : Pattern Expr where
   sound v h := by
     split at h
     next x0 =>
-      try simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h
       simp only [e0]
     · contradiction
@@ -53,7 +51,7 @@ def P_Stmt_forLoop (p0 : Pattern (Stmt)) (p1 : Pattern (Expr)) (p2 : Pattern (St
   sound v h := by
     split at h
     next x0 x1 x2 x3 =>
-      try simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h.1.1.1
       have e1 := p1.sound x1 h.1.1.2
       have e2 := p2.sound x2 h.1.2
@@ -79,7 +77,7 @@ def P_Expr_binary (p0 : Pattern (BinaryOp)) (p1 : Pattern (Expr)) (p2 : Pattern 
   sound v h := by
     split at h
     next x0 x1 x2 =>
-      try simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h.1.1
       have e1 := p1.sound x1 h.1.2
       have e2 := p2.sound x2 h.2
@@ -104,7 +102,7 @@ def P_Expr_castOp (p0 : Pattern (CastKind)) (p1 : Pattern (Nat)) (p2 : Pattern (
   sound v h := by
     split at h
     next x0 x1 x2 =>
-      try simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h.1.1
       have e1 := p1.sound x1 h.1.2
       have e2 := p2.sound x2 h.2
@@ -129,7 +127,6 @@ def P_Expr_var (p0 : Pattern (String)) : Pattern Expr where
   sound v h := by
     split at h
     next x0 =>
-      try simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h
       simp only [e0]
     · contradiction
@@ -142,7 +139,6 @@ def P_Expr_length (p0 : Pattern (Expr)) : Pattern Expr where
   sound v h := by
     split at h
     next x0 =>
-      try simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h
       simp only [e0]
     · contradiction
@@ -155,7 +151,7 @@ def P_Expr_index (p0 : Pattern (Expr)) (p1 : Pattern (Expr)) : Pattern Expr wher
   sound v h := by
     split at h
     next x0 x1 =>
-      try simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h.1
       have e1 := p1.sound x1 h.2
       simp only [e0, e1]
@@ -169,7 +165,6 @@ def P_Stmt_exprStmt (p0 : Pattern (Expr)) : Pattern Stmt where
   sound v h := by
     split at h
     next x0 =>
-      try simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h
       simp only [e0]
     · contradiction
@@ -182,7 +177,7 @@ def P_Expr_incDec (p0 : Pattern (BinaryOp)) (p1 : Pattern (Bool)) (p2 : Pattern 
   sound v h := by
     split at h
     next x0 x1 x2 x3 =>
-      try simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h.1.1.1
       have e1 := p1.sound x1 h.1.1.2
       have e2 := p2.sound x2 h.1.2
@@ -208,7 +203,6 @@ def P_ValueCleanup_uint (p0 : Pattern (Nat)) : Pattern ValueCleanup where
   sound v h := by
     split at h
     next x0 =>
-      try simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h
       simp only [e0]
     · contradiction
@@ -221,7 +215,7 @@ def P_Stmt_requireStmt (p0 : Pattern (Expr)) (p1 : Pattern (Option String)) : Pa
   sound v h := by
     split at h
     next x0 x1 =>
-      try simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h.1
       have e1 := p1.sound x1 h.2
       simp only [e0, e1]
@@ -265,7 +259,7 @@ def P_Expr_ternary (p0 : Pattern (Expr)) (p1 : Pattern (Expr)) (p2 : Pattern (Ex
   sound v h := by
     split at h
     next x0 x1 x2 =>
-      try simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h.1.1
       have e1 := p1.sound x1 h.1.2
       have e2 := p2.sound x2 h.2
@@ -280,7 +274,7 @@ def P_Expr_assignment (p0 : Pattern (Option BinaryOp)) (p1 : Pattern (Option Val
   sound v h := by
     split at h
     next x0 x1 x2 x3 =>
-      try simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h.1.1.1
       have e1 := p1.sound x1 h.1.1.2
       have e2 := p2.sound x2 h.1.2
@@ -296,7 +290,7 @@ def P_Stmt_captureReturn (p0 : Pattern (List String)) (p1 : Pattern (Stmt)) : Pa
   sound v h := by
     split at h
     next x0 x1 =>
-      try simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h.1
       have e1 := p1.sound x1 h.2
       simp only [e0, e1]
@@ -310,7 +304,7 @@ def P_Stmt_internalCall (p0 : Pattern (List String)) (p1 : Pattern (String)) (p2
   sound v h := by
     split at h
     next x0 x1 x2 =>
-      try simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h.1.1
       have e1 := p1.sound x1 h.1.2
       have e2 := p2.sound x2 h.2
@@ -325,7 +319,7 @@ def P_Stmt_assign (p0 : Pattern (LValue)) (p1 : Pattern (Expr)) : Pattern Stmt w
   sound v h := by
     split at h
     next x0 x1 =>
-      try simp only [Bool.and_eq_true] at h
+      simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h.1
       have e1 := p1.sound x1 h.2
       simp only [e0, e1]
@@ -339,7 +333,6 @@ def P_LValue_var (p0 : Pattern (String)) : Pattern LValue where
   sound v h := by
     split at h
     next x0 =>
-      try simp only [Bool.and_eq_true] at h
       have e0 := p0.sound x0 h
       simp only [e0]
     · contradiction

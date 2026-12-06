@@ -35,7 +35,7 @@ verify_source() {
 }
 verify_source solidity/contracts/statoblast/CreationCodeStorage.sol generated/CreationCodeStorage.sol \
   2a1995db9d97e0cc58dbc8dd78e738ff5768845266c0c506f77e89fcdbc64b81
-test "$(git -C "$SC" rev-parse HEAD)" = 9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12
+test "$(git -C "$SC" rev-parse HEAD)" = 64889b3f72f0a773f92d17fcc5f7409c12549626
 git -C "$SC" diff --quiet HEAD --
 (
   cd "$SC"
@@ -69,7 +69,7 @@ done < packages.tsv
 
 lean_version=$(timeout -k 2s 10s "$lean_bin" --version)
 printf '%s\n' "$lean_version"
-[[ $lean_version == 'Lean (version 4.28.0,'* ]]
+[[ $lean_version == 'Lean (version 4.36.0,'* ]]
 (
   cd generated
   for generator in generate_split.py extract.py generate_store.py; do

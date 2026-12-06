@@ -138,7 +138,7 @@ theorem healthy_iff {r k p m h last : Nat} (hr : r ≤ wordMax) (hk : 0 < k)
         (ceil_le bps_pos).2 ((Nat.le_div_iff_mul_le hm).1 base)
       have total := (rounded_iff hk hm (Nat.lt_of_lt_of_le bps_pos hh)).2 price
       refine ⟨forward k p m h, ?_, total⟩
-      rw [forward_execution hp hh, if_pos
+      rw [forward_execution hp hh, ite_eq_left
         ⟨Nat.le_trans base fits.1, Nat.le_trans security (adjustment_fits hr hh), Nat.le_trans total hr⟩]
     next => contradiction
 

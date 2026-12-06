@@ -100,8 +100,8 @@ theorem fundedRun_eq {base : MappingBase} {memory : Memory} {id : Id} {t : Tree}
       simp only [Tree.weight] at fits
       have leftFits : lots + l.weight < 2^256 := by omega
       have throughFits : lots + l.weight + n < 2^256 := by omega
-      simp only [fundedRun, if_neg live, cached_weight left, minimum, divisor, if_false,
-        add256, leftFits, throughFits, if_true, Option.bind_some, amount,
+      simp only [fundedRun, ite_eq_right live, cached_weight left, minimum, divisor, ite_false,
+        add256, leftFits, throughFits, ite_true, Option.bind_some, amount,
         encode, Stored.refresh, Inv54.funded, Inv54.capacity, (encoded_metadata l).2.2]
       split
       · exact hl left positiveLeft fuel lots (by omega) leftFits

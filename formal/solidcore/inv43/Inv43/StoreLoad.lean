@@ -94,7 +94,7 @@ private theorem bodySplice (f : Nat) (t : FunctionTable) (c : Context)
 private theorem callReturns (state : SolidCore.Solidity.Source.State)
     (r : Runtime) (half a b : Word) :
     store.callBodyResult state (.normal (withOutputs r 0 1 2 half a b).popScope.popScope) =
-      .returned {r.state with constructorOutput? := none} [.word a, .word b] := by
+      .returned {r.state with constructorOutput? := none, rawReturnData? := none} [.word a, .word b] := by
   have named := returnsAfterScopes r 0 1 2 half a b
   change collectReturnBindings outputs (withOutputs r 0 1 2 half a b).popScope.popScope =
     .ok [.word a, .word b] at named
@@ -112,7 +112,7 @@ def mergedConstructorRuns (base : Context) (sender : Word)
     contract.constructWithContextTree 3 base state sender 0 [bytesValue payload]) =
       some (pure (CallResult.returned
         { (entryRuntime base sender state payload).state with
-          constructorOutput? := some (0 :: payload.map UInt8.toNat) } []))
+          constructorOutput? := some (0 :: payload.map UInt8.toNat), rawReturnData? := none } []))
 
 private theorem runMergedConstructor (base : Context) (sender : Word)
     (state : SolidCore.Solidity.Source.State) (payload : List UInt8) :
@@ -204,7 +204,7 @@ theorem checkedStoreToLoad (f : Nat) (c carrierContext : Context)
         simp [store, FunctionDef.initialFrame?, FunctionDef.returnDefaultBindings,
           BindingDecl.bindArgs?, BindingDecl.bindArg?, BindingDecl.defaultBinding,
           outputs, Ty.coerceValue?, Ty.defaultValue, frame, bytesValue]
-      simp only [accepts, if_true, binds]
+      simp only [accepts, ite_true, binds]
       change some (store.callBodyResult state <$> Stmt.eval (f+3) t c (storeEntry c state payload) body) = _
       rw [bodySplice f t c state payload cut run]
     · intro first second firstReply secondReply
@@ -228,7 +228,7 @@ theorem checkedStoreToLoad (f : Nat) (c carrierContext : Context)
       have suffixRun := suffixExecutes f t c cut 0 1 2 (payload.length / 2) 0 0 left right
         first second exactFrame leftReached rightReached nonzero₁ nonzero₂
       let post := afterBoth c cut left right first second
-      let final := {post.state with constructorOutput? := none}
+      let final := {post.state with constructorOutput? := none, rawReturnData? := none}
       have world : snapshotWorld c final = second.postWorld := rfl
       refine ⟨final, ?_, world, distinct, ?_⟩
       · have scopes := mapExecutes suffixRun (fun res => res.mapRuntime (fun q => q.popScope.popScope))

@@ -73,7 +73,7 @@ claim.
 
 ## Validation
 
-From the repository root, with Lean 4.28.0 and native solc
+From the repository root, with Lean 4.36.0 and native solc
 0.8.35+commit.47b9dedd:
 
 ```sh

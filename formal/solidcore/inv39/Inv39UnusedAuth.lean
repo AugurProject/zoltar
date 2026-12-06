@@ -15,6 +15,6 @@ theorem unused (n o nonce : Nat) (c : Context) (t : FunctionTable) (r : Runtime)
   rintro (err|⟨v,mid⟩) eq
   · exact Fold.pureValue (Result.reverted r _) _ trivial
   · change mid=r at eq; subst mid; dsimp only
-    split <;> first | exact Fold.pureValue (Result.reverted r _) _ trivial | skip
+    split <;> try exact Fold.pureValue (Result.reverted r _) _ trivial
     split <;> first | exact Fold.pureValue (Result.normal r) _ rfl | exact Fold.pureValue (Result.reverted r _) _ trivial
 end Inv39.Auth

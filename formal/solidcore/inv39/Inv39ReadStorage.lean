@@ -56,8 +56,8 @@ abbrev Storage (s : State) (r : Runtime) := r.state.storage=s.storage
   | zero => rw [Stmt.eval]; dsimp only; exact failure _
   | succ n =>
     rw [Stmt.eval]; dsimp only; apply Frame.bind (safe n r hr)
-    intro res good; cases res <;> first | exact pureValue (P:=fun res : Result => Storage b res.runtime) _ good | skip
-    dsimp only; split_ifs <;> first | exact pureValue (P:=fun res : Result => Storage b res.runtime) _ good | skip
+    intro res good; cases res <;> try exact pureValue (P:=fun res : Result => Storage b res.runtime) _ good
+    dsimp only; split_ifs <;> try exact pureValue (P:=fun res : Result => Storage b res.runtime) _ good
     split
     · rename_i mid vals update wrote
       exact pureValue (P:=fun res : Result => Storage b res.runtime) _ ((named _ _ _ _ wrote).trans good)
@@ -163,7 +163,9 @@ theorem statementListSound (extra : Stmt → Bool) (b : State) (t : FunctionTabl
     · exact statementListSound _ _ _ _ more _ h.2 _ mem
 termination_by sizeOf ss
 decreasing_by
-  all_goals (subst_vars; simp_wf <;> omega)
+  all_goals subst_vars
+  all_goals simp_wf
+  omega
 end
  theorem helperStorage (b : State) (c : Context) (ns : List String) :
     StmtPreserves (Storage b) model.core.table c (.internalCall ns Auth.helper []) := by

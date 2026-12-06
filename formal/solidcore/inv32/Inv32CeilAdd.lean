@@ -13,7 +13,7 @@ theorem good (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (a b : Na
     Stmt.eval (n+1) t c r ret = pure (.returned r [.word (a+b)]) := by
   have V : BinaryOp.applyWord true .add a b = .ok (a+b) := by
     have h := Inv32Rounding.addition a b ha hb
-    rw [if_pos small] at h
+    rw [ite_eq_left small] at h
     cases z : BinaryOp.applyWord true .add a b <;> simp_all [Except.toOption]
   have add : BinaryOp.apply true .add (.word a) (.word b) = .ok (.word (a+b)) := by
     simp [BinaryOp.apply,Value.forceAbiLazy,BinaryOp.preservesFixedBytesWidth,V,Bind.bind,Except.bind]
@@ -34,7 +34,7 @@ theorem bad (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (a b : Nat
   have raw : checkedAdd true a b = .error .overflow := by
     simp only [checkedAdd,show SolidCore.Solidity.Shared.norm a = a from Nat.mod_eq_of_lt ha,
       show SolidCore.Solidity.Shared.norm b = b from Nat.mod_eq_of_lt hb]
-    rw [if_pos (by simpa using large)]
+    rw [ite_eq_left (by simpa using! large)]
   have h : BinaryOp.apply c.checked .add (.word a) (.word b) = .error .overflow := by
     simp [ch,BinaryOp.apply,Value.forceAbiLazy,BinaryOp.preservesFixedBytesWidth,BinaryOp.applyWord,raw,Bind.bind,Except.bind]
   have sumThrows (k : Nat) : Expr.evalFuel (k+3) c r sum.core = throw (SolidityFailure.revert .overflow) := by

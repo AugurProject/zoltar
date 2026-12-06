@@ -214,7 +214,6 @@ theorem branch_prefix_point (s next : Store) (root out : Id)
     (by
       intro ne
       have valid := radixDigit_lt cutoff level
-      dsimp only
       rw [frame.sameSlot digit valid ne, frame.sameContinuation digit valid ne])
     selectedCache
     (by intro equal; simpa only [equal] using selectedPrefix equal)

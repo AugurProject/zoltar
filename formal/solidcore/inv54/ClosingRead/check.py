@@ -25,13 +25,13 @@ def main():
     inv18 = runpy.run_path(str(INV18 / 'check.py'))
     lean = shutil.which(os.environ.get('LEAN', 'lean'))
     solc = shutil.which(os.environ.get('SOLC', 'solc'))
-    inv18['require'](lean, 'Set LEAN to Lean 4.28.0 or put it on PATH')
+    inv18['require'](lean, 'Set LEAN to Lean 4.36.0 or put it on PATH')
     inv18['require'](solc, 'Set SOLC to native solc 0.8.35+commit.47b9dedd or put it on PATH')
     prefix = subprocess.check_output([lean, '--print-prefix'], text=True).strip()
     lean = Path(prefix) / 'bin' / 'lean'
     solc = Path(solc).absolute()
     version = subprocess.check_output([lean, '--version'], text=True).strip()
-    inv18['require'](version.startswith('Lean (version 4.28.0,'), f'Unexpected Lean version: {version}')
+    inv18['require'](version.startswith('Lean (version 4.36.0,'), f'Unexpected Lean version: {version}')
     inv54['check_compiler'](solc, inv54['check_sources']())
     inv18['check_source'](solc)
 

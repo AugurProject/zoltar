@@ -279,11 +279,11 @@ theorem resolve {world call request poolWrites} (trace : Trace world call reques
     have splitMem : r ∈ receipts trace.prior ∨ r ∈ receipts trace.pool := by
       simpa [receipts] using mem
     by_cases zero : trace.read.beforeToken = 0
-    · have eq := (if_pos zero ▸ branch).1
+    · have eq := (ite_eq_left zero ▸ branch).1
       exact .inl ⟨zero, splitMem.resolve_left fun h => by
         have lt := trace.priorOrder r h
         omega, eq⟩
-    · have h := if_neg zero ▸ branch
+    · have h := ite_eq_right zero ▸ branch
       exact .inr ⟨zero, splitMem.resolve_right fun m =>
         (Nat.not_lt_of_ge (trace.poolOrder r m)) h.1, h.1, h.2.1⟩
   obtain ⟨step, stepMem, decoded⟩ := List.mem_filterMap.mp mem

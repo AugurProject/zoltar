@@ -40,7 +40,7 @@ theorem noShortage (c : Context) (r : Runtime) (old a : Nat)
     (funded : a≤old) (fits : old<R) : shortage.eval c r = pure (.word 0,r) := by
   have small := lt_of_le_of_lt funded fits
   have op := Inv32ProductValues.ltWord old a fits small
-  rw [if_neg (Nat.not_lt_of_ge funded)] at op
+  rw [ite_eq_right (Nat.not_lt_of_ge funded)] at op
   have checked : Source.BinaryOp.apply c.checked .lt (.word old) (.word a) =
       Source.BinaryOp.apply false .lt (.word old) (.word a) := by rfl
   exact binary (cleaned (localReads balance) fits) (cleaned (localReads amount) small)

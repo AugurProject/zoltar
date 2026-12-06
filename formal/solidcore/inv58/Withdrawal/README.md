@@ -7,7 +7,7 @@ This slice strengthens the [published INV-58 proof](../README.md) at baseline
 
 ```sh
 python3 formal/solidcore/inv58/Withdrawal/replay.py \
-  --lean /tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+  --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
   --solc /tmp/zoltar-solc-0.8.35
 ```
 
@@ -117,3 +117,14 @@ writes in `runLeg` and `move`. Pool admission alone leaves these conditions
 open. The same implementation check applies to
 an externally supplied genesis REP address.
 [Collateral admission](../../../../solidity/contracts/statoblast/SecurityPool.sol#L165)
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 one report gains `Quot.sound`; `replay.py` pins exactly this delta for that theorem.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv58.Withdrawal.rejected_residual` | `propext` | `propext, Quot.sound` |
+
+The axiom enters through Lean core: `rejected_residual` → `Lean.Grind.instIsPreorderNat`
+(`Init.GrindInstances.Ring.Nat`) → its auxiliary proof → `Lean.Omega.combo_sat'` (`Init.Omega.Constraint`). The migration's tactic edits are axiom-free (`if_pos`/`if_neg`/`if_true`/`if_false` and their `ite_*` replacements depend on no axioms); definitions and statements are unchanged. The chain was reproduced by compiling a provenance probe that walks the constants used by each declaration's type and value to the axiom.

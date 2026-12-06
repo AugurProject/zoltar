@@ -11,7 +11,7 @@ def decimal (n : Nat) : List Nat := if n=0 then [48] else (reversed n).reverse
 def unroll : List Nat → Nat | []=>0 | d::rest=> d-48+10*unroll rest
 theorem reconstruct (n : Nat) : unroll (reversed n)=n := by
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     rw [reversed];split
     · subst n;rfl
     · rename_i nz
@@ -21,13 +21,13 @@ theorem reconstruct (n : Nat) : unroll (reversed n)=n := by
 theorem readDecimal (n : Nat) : unroll (decimal n).reverse=n := by
   by_cases zero : n=0
   · subst n;rfl
-  · simp only [decimal,if_neg zero,List.reverse_reverse,reconstruct]
+  · simp only [decimal,ite_eq_right zero,List.reverse_reverse,reconstruct]
 theorem injective : Function.Injective decimal := by
   intro a b h;have eq := congrArg (fun xs : List Nat => unroll xs.reverse) h
   simpa only [readDecimal] using eq
 theorem digitBounds {n ch : Nat} (m : ch∈reversed n) : 48≤ch ∧ ch<58 := by
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     rw [reversed] at m;split at m
     · contradiction
     · rename_i nz;rcases List.mem_cons.mp m with val|tail

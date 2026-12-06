@@ -3,7 +3,7 @@ import Inv08AuthorityShapes
 open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies
 namespace Inv08.Release
 def blockTime : Pattern Expr :=
-  ⟨.env .blockTimestamp,fun | .env .blockTimestamp => true | _ => false,by intro x h; dsimp only at h; split at h <;> simp_all⟩
+  ⟨.env .blockTimestamp,fun | .env .blockTimestamp => true | _ => false,by intro x h; split at h <;> simp_all⟩
 def validTime := Stmt_requireStmt (Expr_binary BinaryOp_le (wvar "until") (clean blockTime))
   (Option_some (lit "Future fee checkpoint"))
 abbrev a0 := "_ic_arg_0"

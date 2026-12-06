@@ -11,7 +11,7 @@ theorem plusValue (env : Env) (x y : Formula) (a b : Nat) (ha : a<R) (hb : b<R) 
     (plus x y).run true env = some (a+b) := by
   have V : BinaryOp.applyWord true .add a b = .ok (a+b) := by
     have h := Inv32Rounding.addition a b ha hb
-    rw [if_pos sum] at h; cases z : BinaryOp.applyWord true .add a b <;> simp_all [Except.toOption]
+    rw [ite_eq_left sum] at h; cases z : BinaryOp.applyWord true .add a b <;> simp_all [Except.toOption]
   have calc' : BinaryOp.apply true .add (.word a) (.word b) = .ok (.word (a+b)) := by
     simp [BinaryOp.apply,Value.forceAbiLazy,BinaryOp.preservesFixedBytesWidth,V,Bind.bind,Except.bind]
   apply Inv32ProductValues.cleanup _ _ _ _ sum; apply Inv32ProductValues.cleanup _ _ _ _ sum

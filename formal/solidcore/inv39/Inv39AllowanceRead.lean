@@ -16,7 +16,7 @@ theorem value (c : Context) (r : Runtime) (o s n : Nat) (owner : r.lookupLocal? 
     readTerm.evalFuel (n+3) c r=pure (.word (r.state.loadSlot (slot o s)),r) := by
   unfold readTerm; rw [Expr.evalFuel]
   · have storageRoot : (Expr.storageIndex "_allowances" (.var "owner")).hasStorageRoot=true := rfl
-    rw [if_pos storageRoot,base c r o n owner]
+    rw [ite_eq_left storageRoot,base c r o n owner]
     simp only [okBind,ResolvedLValue.asStoragePath?,Inv32Guards.readWord _ _ _ _ _ spender,List.cons_append,List.nil_append,
       read _ _ _ _ fields,liftOk]
   · intro name h; cases h
@@ -38,6 +38,6 @@ theorem assign (c : Context) (r : Runtime) (t : FunctionTable) (o s v n : Nat)
   rw [Stmt.eval]; dsimp only
   have caught {α : Type} (v : α) : (pure v : SolI α).caught = pure (.ok v) := rfl
   have noMem : place.wantsMemoryRefRhs r=false := rfl
-  simp only [noMem,Bool.false_eq_true,if_false,rhs,caught,okBind,l,w]
+  simp only [noMem,Bool.false_eq_true,ite_false,rhs,caught,okBind,l,w]
   rfl
 end Inv39.Allowance

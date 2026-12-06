@@ -17,7 +17,7 @@ theorem choice_preserves_assigned (cash commitment prior exported : Nat)
       grossCash cash (addChoice prior exported) commitment := by
     unfold grossCash addChoice
     exact Nat.div_le_div_right (Nat.mul_le_mul_left _ (Nat.le_add_right _ _))
-  simp [assignedTotal, assignDelta, List.sum_append_nat]
+  simp [assignedTotal, assignDelta]
   omega
 
 /-- Successful choices for a fixed source, tracking one slot per selected child. -/

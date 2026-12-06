@@ -37,5 +37,5 @@ def classified : Bool := model.core.functions.all fun f =>
  theorem checkedClassification : classified=true := by native_decide
  theorem functionCertificate (f : FunctionDef) (mem : f∈model.core.functions) (view : f.name∈Coverage.views) : certificate f := by
   have h := List.all_eq_true.mp checkedClassification f mem
-  simpa only [List.contains_iff_mem.mpr view,if_true] using h
+  simpa only [List.contains_iff_mem.mpr view,ite_true] using h
 end Inv39.ReadEvidence

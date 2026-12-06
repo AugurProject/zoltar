@@ -47,11 +47,20 @@ theorem equalityExample :
 
 end Inv34Source
 
+/-- Lean 4.36 records each `native_decide` or `bv_decide` evaluation as its own axiom asserting `e = true`. -/
+private def nativeDecideAxiom (env : Lean.Environment) (name : Lean.Name) : Bool :=
+  name.components.contains `_native &&
+    (name.components.contains `native_decide || name.components.contains `bv_decide) &&
+    match env.find? name with
+    | some (.axiomInfo info) => info.type.isAppOfArity ``Eq 3 &&
+        info.type.getArg! 0 == .const ``Bool [] && info.type.getArg! 2 == .const ``Bool.true []
+    | _ => false
+
 open Lean in
 run_cmd
-  let allowed := #[``propext, ``Classical.choice, ``Lean.ofReduceBool, ``Lean.trustCompiler, ``Quot.sound]
+  let allowed := #[``propext, ``Classical.choice, ``Quot.sound]
   for thm in #[``Inv34Source.roundTripExactInput, ``Inv34Source.equalityExample] do
     for dep in ← collectAxioms thm do
-      unless allowed.contains dep do throwError "Unexpected axiom {dep} in {thm}"
+      unless allowed.contains dep || nativeDecideAxiom (← getEnv) dep do throwError "Unexpected axiom {dep} in {thm}"
 
 #print axioms Inv34Source.roundTripExactInput

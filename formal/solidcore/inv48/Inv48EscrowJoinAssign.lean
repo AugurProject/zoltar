@@ -29,7 +29,7 @@ theorem creationAssignment (n : Nat) (t : FunctionTable) (c : Context) (r final 
   rw [Stmt.eval] at run
   dsimp only at run
   rw [notMem] at run
-  simp only [Bool.false_eq_true,if_false] at run
+  simp only [Bool.false_eq_true,ite_false] at run
   obtain ⟨out,before,after,joined,expr,rest⟩ := bindSuccessful _ _ _ _ run
   cases out with
   | error err => have h := pureResult _ _ _ rest; cases h.2

@@ -37,7 +37,7 @@ theorem formula (a p : Nat) (ha : a<R) (hp : p<R) : initializerQuote a p = quote
   have entry : fn.evalBodyEntry 50000 model.core.table ctx State.empty [.word a,.word p] =
       some (Stmt.eval 50000 model.core.table ctx src fn.body) := by
     unfold FunctionDef.evalBodyEntry
-    rw [if_pos accepts,initialFrame]; rfl
+    rw [ite_eq_left accepts,initialFrame]; rfl
   unfold initializerQuote TypeCheck.CheckedContract.call? Source.ABI.Contract.callSelfDispatch? Source.ABI.Contract.callWithSelfDispatch
   rw [dispatchInit]
   change (do let res ← fn.call? 50000 model.core.table ctx State.empty [.word a,.word p]
@@ -57,7 +57,7 @@ theorem formula (a p : Nat) (ha : a<R) (hp : p<R) : initializerQuote a p = quote
     change Stmt.eval 50000 _ _ src _ = pure (.returned s (returns z)) at h
     rw [h]
     have obs : fn.callBodyResult State.empty (.returned s (returns z)) =
-        .returned {s.state with constructorOutput? := none} (returns z) := by
+        .returned {s.state with constructorOutput? := none, rawReturnData? := none} (returns z) := by
       simp [FunctionDef.callBodyResult,FunctionDef.coerceReturnValues,outputs,Inv32Internal.wordBindings,
         coerceReturnBindings,coerceReturnBindings.coerce,Ty.coerceValue?,Runtime.derefMemoryValueDeep,
         Runtime.derefMemoryValueWithFuel,Bind.bind,Except.bind,Value.untagFixedBytes,returns]
@@ -84,13 +84,22 @@ theorem initializationSymmetry (a p y n : Nat) (ha : a<R) (hp : p<R)
     rw [formula _ _ ha (lt_of_le_of_lt (Nat.sub_le _ _) (by decide : 10000<R))]
     unfold quote
     rw [reflected a p lt,reserves]
-    exact if_pos ⟨by omega,by omega,np,yp⟩
+    exact ite_eq_left ⟨by omega,by omega,np,yp⟩
   next => contradiction
 end Inv36Source
 
+/-- Lean 4.36 records each `native_decide` or `bv_decide` evaluation as its own axiom asserting `e = true`. -/
+private def nativeDecideAxiom (env : Lean.Environment) (name : Lean.Name) : Bool :=
+  name.components.contains `_native &&
+    (name.components.contains `native_decide || name.components.contains `bv_decide) &&
+    match env.find? name with
+    | some (.axiomInfo info) => info.type.isAppOfArity ``Eq 3 &&
+        info.type.getArg! 0 == .const ``Bool [] && info.type.getArg! 2 == .const ``Bool.true []
+    | _ => false
+
 open Lean in
 run_cmd
-  let allowed := #[``propext, ``Classical.choice, ``Quot.sound, ``Lean.ofReduceBool, ``Lean.trustCompiler]
+  let allowed := #[``propext, ``Classical.choice, ``Quot.sound]
   for dep in ← collectAxioms ``Inv36Source.initializationSymmetry do
-    unless allowed.contains dep do throwError "Unexpected INV-36 axiom {dep}"
+    unless allowed.contains dep || nativeDecideAxiom (← getEnv) dep do throwError "Unexpected INV-36 axiom {dep}"
 #print axioms Inv36Source.initializationSymmetry

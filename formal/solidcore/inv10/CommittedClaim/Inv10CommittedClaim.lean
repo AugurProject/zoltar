@@ -183,7 +183,7 @@ theorem shared_push_preserves_normalized (index : Nat → Leaf) (left right id :
       by_cases same : epoch = siblingEpoch
       · subst siblingEpoch
         by_cases commonPath : leftPath = rightPath
-        · simp only [pushShared, leftTag, rightTag, commonPath, true_and, if_true, writeKey]
+        · simp only [pushShared, leftTag, rightTag, commonPath, true_and, ite_true, writeKey]
           split
           · subst id
             exact push_preserves_normalized _ _ _ rightTag
@@ -282,10 +282,10 @@ theorem committed_position (ctx : Context) (index : Nat → Leaf) (bidId claiman
     (∀ id, id ≠ moved.id → id ≠ ctx.cohortId → touch (storage.index id) = touch (index id)) := by
   have bidderEq : (runClaim ctx bidId claimant).bidder = (ctx.auction.bids bidId).bidder := rfl
   have cohortEq : (runClaim ctx bidId claimant).cohortId = ctx.cohortId := rfl
-  simp only [commitClaim, readPosition, writeKey, bidderEq, cohortEq, eq_self, if_true,
-    if_neg thirdParty, true_and]
-  exact ⟨fun distinct => if_neg (Ne.symm distinct), fun id other source => by
-    rw [if_neg other, if_neg source]
+  simp only [commitClaim, readPosition, writeKey, bidderEq, cohortEq, eq_self, ite_true,
+    ite_eq_right thirdParty, true_and]
+  exact ⟨fun distinct => ite_eq_right (Ne.symm distinct), fun id other source => by
+    rw [ite_eq_right other, ite_eq_right source]
     exact pushes_preserve_normalized index pushes id⟩
 
 theorem committed_fresh (ctx : Context) (index : Nat → Leaf) (bidId claimant : Nat)
@@ -324,6 +324,7 @@ theorem merge_ignores_cohort_history (ctx : Context) (bidId caller : Nat) (other
     let changed := { ctx with cohort := { ctx.cohort with clock := other, ancestors := ancestors } }
     (runClaim changed bidId caller).receiver = (runClaim ctx bidId caller).receiver := by
   simp [runClaim, live, touch, move, sourceMergeClock]
+  rfl
 
 theorem settled_live {slot : Slot} {receiver : Leaf} (live : settle slot = some receiver) :
     0 < receiver.capital.commitment := by
@@ -357,7 +358,7 @@ theorem inherits {ctx bidId} (winner : Winning ctx bidId) (caller : Nat)
     exact (aligned_lot_price _ _ _ winner.positive winner.aligned).symm
   obtain ⟨observation, start, age⟩ := split_inherits ctx.report (touch ctx.cohort).clock
     ctx.cohort.threshold ctx.now (history_bounds history).2.1
-  exact ⟨observation, start, age, by simp [paid, splitClock]⟩
+  exact ⟨observation, start, age, by simp [paid, splitClock]; exact ite_self 0⟩
 
 theorem open_liquidation (ctx : Context) (bidId caller : Nat) {receiver : Leaf}
     (prices : OperatingPrices ctx)
@@ -478,7 +479,7 @@ theorem latest_healthy_receiver {ctx bidId receiver}
   · rw [← Option.some.inj live, report]
     have observed := Nat.le_trans (Nat.le_max_left _ _) bounded
     have mutation := Nat.le_trans (Nat.le_max_right _ _) bounded
-    simp only [effective, touch, tagReceiver, record, if_pos healthy] at observed mutation ⊢
+    simp only [effective, touch, tagReceiver, record, healthy, ↓reduceIte] at observed mutation ⊢
     rw [List.foldl_append]
     simp only [List.foldl_cons, List.foldl_nil]
     rw [Nat.max_eq_right (Nat.le_succ_of_le observed),

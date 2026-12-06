@@ -117,7 +117,7 @@ private theorem namedBoundary (c : Context) (payload : List UInt8) :
   have decodedName : String.fromUTF8? "CreationCodeChunk".toUTF8 = some "CreationCodeChunk" := by
     unfold String.fromUTF8?
     have valid : "CreationCodeChunk".toUTF8.IsValidUTF8 := "CreationCodeChunk".isValidUTF8
-    rw [dif_pos valid]
+    rw [dite_eq_left valid]
     rfl
   simp only [nameRoundTrip, decodedName]
   have suffix : (wordToBytesBE 32 17 ++ (nameBytes ++ encodedPayload payload)).drop (32 + 17) =
@@ -157,8 +157,8 @@ private theorem decodePayload (payload : List UInt8)
     have length64 : payload.length ≤ 0xffffffffffffffff := by omega
     rw [abiCheckAllocationAt?, norm, show SolidCore.Solidity.Shared.wordModulus = 256 ^ 32 by rfl,
       Nat.mod_eq_of_lt lengthFits]
-    simp only [wordBytes, if_true, Nat.not_lt_of_ge length64, Nat.not_lt_of_ge allocationFits,
-      if_false]
+    simp only [wordBytes, ite_true, Nat.not_lt_of_ge length64, Nat.not_lt_of_ge allocationFits,
+      ite_false]
   simp [abiDecodeValuesWithCleanupsExcept?, abiDecodeValuesWithCleanupsAtExcept?,
     Ty.listAbiHeadWords?, Ty.abiHeadWords?, Ty.isDynamicAbi, abiDecodeOpt,
     abiDecodeValuesWithCleanupsAux?, abiCheckTopLevelAllocationAt?,

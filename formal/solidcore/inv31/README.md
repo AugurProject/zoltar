@@ -21,7 +21,7 @@ The gas inputs are observations at the entry and per-operation guards. The persi
 
 ## Reproduce
 
-From the repository root with headless Chromium (`chromium` on PATH or set `CHROMIUM`), Python 3 with html5lib 1.1, native solc 0.8.35 and Lean 4.28.0:
+From the repository root with headless Chromium (`chromium` on PATH or set `CHROMIUM`), Python 3 with html5lib 1.1, native solc 0.8.35 and Lean 4.36.0:
 
 ```sh
 python3 -m venv /tmp/inv31-env

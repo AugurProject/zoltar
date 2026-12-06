@@ -1,7 +1,7 @@
 # INV-15 at source baseline `86a319552b`
 
 Run `./replay.sh` from this directory. The default executable paths are the
-pinned Lean 4.28.0 and native solc 0.8.35 binaries supplied for this task.
+pinned Lean 4.36.0 and native solc 0.8.35 binaries supplied for this task.
 Override them with `LEAN` and `SOLC` on another machine. The replay needs
 Python 3, Bash, and the local Git objects for the named baseline. It builds in
 a temporary directory and imports only Lean's standard library and this

@@ -44,7 +44,7 @@ theorem packed_slots (path : MaturityLeaf.Word) (updated : Id) (digit i : Nat)
   intro bit bitValid
   by_cases same : i = digit
   · subst i
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
     have inWord : 48 * digit + bit < 256 := by omega
     have ge : ¬ 48 * digit + bit < 48 * digit := by omega
     have offset : 48 * digit + bit - 48 * digit = bit := by omega
@@ -53,7 +53,7 @@ theorem packed_slots (path : MaturityLeaf.Word) (updated : Id) (digit i : Nat)
       BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not, BitVec.getLsbD_shiftLeft,
       BitVec.getLsbD_ofNat, Nat.testBit_two_pow_sub_one, offset]
     simp [inWord, ge, bitValid, bitWord]
-  · rw [if_neg same]
+  · rw [ite_eq_right same]
     have low : 48 * i + bit < 192 := by omega
     have inWord : 48 * i + bit < 256 := by omega
     simp only [slotAt, replaceSlot, BitVec.getLsbD_setWidth, BitVec.getLsbD_ushiftRight,
@@ -149,7 +149,7 @@ def parentFrame {q : Query} {key : Key} {s mid next : Store}
     simpa using packed_slots (s.nodes root).path newChild _ _ valid valid
   sameSlot := by
     intro i valid other
-    rw [packed_slots _ _ _ _ (radixDigit_lt ..) valid, if_neg other, slotAt_node]
+    rw [packed_slots _ _ _ _ (radixDigit_lt ..) valid, ite_eq_right other, slotAt_node]
   sibling := sibling
   selected := selected
   emptyCache := emptyCache

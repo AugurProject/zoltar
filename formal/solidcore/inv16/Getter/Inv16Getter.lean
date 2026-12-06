@@ -163,8 +163,8 @@ theorem treeAgreement {storage : Storage} {base key : Word} {tree : DecodedStore
       obtain ⟨bit, k, v⟩ := leafRead (readAllocated decoded read)
       refine ⟨if (readRow storage base root).key = key then
         (readRow storage base root).value else 0, ?_, ?_⟩
-      · simp only [runTree, if_neg nz, if_pos bit]
-      · simp only [lookup, if_neg live, read, ← k, ← v, BitVec.toNat_eq]
+      · simp only [runTree, ite_eq_right nz, ite_eq_left bit]
+      · simp only [lookup, ite_eq_right live, read, ← k, ← v, BitVec.toNat_eq]
         split <;> rfl
     | @branch id firstKey bit leftId rightId l r live _ read leftRep rightRep =>
       subst id
@@ -181,8 +181,8 @@ theorem treeAgreement {storage : Storage} {base key : Word} {tree : DecodedStore
         · exact ⟨l, leftRep, Nat.le_trans (Nat.le_max_left ..) enough⟩
       obtain ⟨t, rep, bound⟩ := child
       obtain ⟨word, execution, result⟩ := ih rep bound
-      exact ⟨word, by simpa only [runTree, if_neg nz, if_neg branch] using execution,
-        by simpa only [lookup, if_neg live, read, ← direction] using result⟩
+      exact ⟨word, by simpa only [runTree, ite_eq_right nz, ite_eq_right branch] using execution,
+        by simpa only [lookup, ite_eq_right live, read, ← direction] using result⟩
 
 theorem questionUnassigned {storage : Storage} {base question : Word}
     (missing : readIndex storage base question = 0) (fuel : Nat) (root : Root) :
@@ -214,7 +214,7 @@ theorem questionAgreement {storage : Storage} {base question : Word}
     have widened : ((readIndex storage base question).zeroExtend 256).toNat =
         (readIndex storage base question).toNat := by
       simp [Nat.mod_eq_of_lt (show (readIndex storage base question).toNat < 2 ^ 256 by omega)]
-    exact ⟨word, by simpa only [runQuestion, if_neg missing] using run,
+    exact ⟨word, by simpa only [runQuestion, ite_eq_right missing] using run,
       by simpa [QuestionMap.questionValue, index, assigned, widened] using result⟩
 
 #print axioms maskZero_iff

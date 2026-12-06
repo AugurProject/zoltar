@@ -1,7 +1,7 @@
 import Inv39AllowanceTerms
 open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies
 namespace Inv39.Allowance
-def boolTy : Pattern Ty := ⟨.bool,fun | .bool => true | _ => false,by intro x h; dsimp only at h; split at h <;> first | rfl | contradiction⟩
+def boolTy : Pattern Ty := ⟨.bool,fun | .bool => true | _ => false,by intro x h; split at h <;> first | rfl | contradiction⟩
 abbrev tmp := "_sol_hoist_0"
 abbrev retGet := "_ret_allowance_0"
 def getCall := block [Transfer.address "_ic_arg_0" (Option_some (varP "owner")),Transfer.address "_ic_arg_1" (Option_some (varP "spender")),
@@ -13,7 +13,7 @@ def approvedCall (value flag : Pattern Expr) := block [
   Stmt_captureReturn List_nil (Stmt_internalCall List_nil (lit approveKey) (seq [varP "_ic_arg_0",varP "_ic_arg_1",varP "_ic_arg_2",varP "_ic_arg_3"]))]
 def failLow : Pattern Stmt := ⟨.revertError (some "ERC20 transfer amount exceeds spender allowance"),
   fun | .revertError (some "ERC20 transfer amount exceeds spender allowance")=>true | _=>false,
-  by intro x h; dsimp only at h; split at h <;> first | rfl | contradiction⟩
+  by intro x h; split at h <;> first | rfl | contradiction⟩
 def low := Expr_binary BinaryOp_lt (wvar "currentAllowance") (wvar "value")
 def reduced := Inv03.Bodies.clean (Inv03.Bodies.clean (Expr_binary BinaryOp_sub (wvar "currentAllowance") (wvar "value")))
 def finite := Expr_binary BinaryOp_lt (wvar "currentAllowance") (Inv03.Bodies.clean (num (2^256-1)))

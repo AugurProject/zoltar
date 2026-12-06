@@ -97,7 +97,7 @@ def main():
     args = parser.parse_args()
     binder = load('withdrawal', inv58 / 'Withdrawal/replay.py')
     binder.BASELINE = baseline
-    binder.require('Lean (version 4.28.0,' in subprocess.check_output([args.lean, '--version'], text=True), 'Lean version')
+    binder.require('Lean (version 4.36.0,' in subprocess.check_output([args.lean, '--version'], text=True), 'Lean version')
     binder.require('0.8.35+commit.47b9dedd' in subprocess.check_output([args.solc, '--version'], text=True), 'solc version')
     binder.check_catalogue()
     model = binder.pinned('docs/reference/security-model.html').decode()

@@ -6,8 +6,8 @@ repo=$(git -C "$here" rev-parse --show-toplevel)
 lean_prefix=$("${LEAN:-lean}" --print-prefix)
 lean=$(realpath "$lean_prefix/bin/lean")
 solc=$(realpath "$(command -v "${SOLC_035:-solc}")")
-[[ $("$lean" --version) == 'Lean (version 4.28.0,'* ]] || {
-  echo 'Expected Lean 4.28.0' >&2
+[[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]] || {
+  echo 'Expected Lean 4.36.0' >&2
   exit 1
 }
 scratch=$(realpath "${TMPDIR:-/tmp}")

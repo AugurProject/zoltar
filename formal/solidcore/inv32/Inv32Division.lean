@@ -8,7 +8,7 @@ abbrev bv (n : Nat) := BitVec.ofNat 256 n
 private theorem splitOdd (d : Nat) (pos : 0 < d) :
     ∃ k o, d = o * 2^k ∧ o % 2 = 1 := by
   induction d using Nat.strong_induction_on with
-  | h d ih =>
+  | ind d ih =>
     by_cases odd : d%2 = 1
     · exact ⟨0,d,by simp,odd⟩
     · obtain ⟨k,o,eqn,odd'⟩ := ih (d/2) (Nat.div_lt_self pos (by decide)) (by omega)
@@ -32,7 +32,7 @@ private theorem lowbit (d o k : Nat) (h : d = o * 2^k) (odd : bv o &&& 1 = 1)
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_twoPow, BitVec.toNat_ofNat]
   rw [cast, lowbitOfShift _ odd, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
-  simpa using small
+  simpa [R] using small
 
 /-- Source word arithmetic after the mul512 call, including the borrow and the
     wrapped high-limb multiplier for an odd denominator. -/
@@ -91,7 +91,7 @@ theorem divideLimbs_correct (p d : Nat) (small : d < R) :
   rw [Nat.mul_comm R h, sub] at join
   have quotient := recoverQuotient p (2^k) o tp bit (decmp ▸ fits)
   rw [←decmp] at quotient
-  simp only [z,hi,large,over,if_false,false_or,low,den,flip]
+  simp only [z,hi,large,over,ite_false,false_or,low,den,flip]
   change some ((bv (l / 2^k ||| h*(2^(256-k)%R)%R) * iterate (bv o) 6).toNat) = _
   rw [Nat.mul_mod_mod, Nat.mul_comm h, Nat.or_comm, join]
   simpa [bv, remn] using congrArg some quotient

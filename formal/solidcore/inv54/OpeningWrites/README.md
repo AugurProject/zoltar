@@ -63,11 +63,11 @@ correspondence premises. The example uses model receipts.
 
 From the repository root, use a checkout prepared with the exact
 [QuoteRead SolidCore revision](../QuoteRead/README.md#focused-replay).
-Set `SOLIDCORE` to that checkout and run with Lean and Lake 4.28.0, native solc
+Set `SOLIDCORE` to that checkout and run with Lean and Lake 4.36.0, native solc
 0.8.35 and Forge 1.5.1.
 
 ```sh
-LEAN=/tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+LEAN=/tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
 SOLC=/tmp/zoltar-solc-0.8.35 \
 FORGE=/tmp/zoltar-flatten/bin/forge \
 SOLIDCORE=/tmp/quote-read-clean.oTGoHUTe/core \

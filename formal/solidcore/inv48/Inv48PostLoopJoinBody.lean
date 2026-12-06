@@ -69,5 +69,5 @@ theorem publicBodyEntry (wrapper : FunctionDef)
   have ctx : {c with checked := true} = c := by rfl
   obtain ⟨needed,g,le,hg,limit,call,cf,cc,temps,result,bt,ft,rest,mid,sp,body,finish,last⟩ := result
   refine ⟨needed,g,le,hg,limit,call,cf,temps,result,bt,ft,rest,mid,sp,?_,finish,last⟩
-  simpa only [ctx] using body
+  simpa only [ctx] using! body
 end Inv48.PostLoopJoin

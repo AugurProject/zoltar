@@ -5,7 +5,7 @@ namespace Inv08.AddStream
 def rawKey := "__internal__addStream(uint256,uint256)#[SolidCore.Solidity.Ty.uint 256, SolidCore.Solidity.Ty.uint 256]"
 def budgetKey := "__internal__requireBudget()#[]"
 def timeExpr : Pattern Expr := ⟨.env .blockTimestamp,fun | .env .blockTimestamp=>true | _=>false,
-  by intro x h; dsimp only at h; split at h <;> simp_all⟩
+  by intro x h; split at h <;> simp_all⟩
 def fieldWord (k : Field) := clean (Expiry.refField k.name)
 def field48 (k : Field) := Expiry.clean48 (Expiry.refField k.name)
 def constant (k : Nat) := clean (Authority.convert 256 (num k))

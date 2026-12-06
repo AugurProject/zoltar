@@ -89,7 +89,7 @@ theorem accepted_gate (a : ReportCall child) (s : Storage)
     · exact before
   · simpa [attempt, Attempt.event, Inv20.Completion.accepted, Inv20.Completion.quote,
       Inv20.observationTime, Inv29.observation, projectState, config, Inv29.window, frame,
-      ClosingRead.window, Child.config, slack] using freshNat
+      ClosingRead.window, Child.config, slack] using! freshNat
 
 theorem committed_clock (a : ReportCall child) (s : Storage) (events)
     (success : execute (frame s a) (reads a) a.entry a.kept = .committed events) :
@@ -128,20 +128,20 @@ theorem report_step (a : ReportCall child) (s : Storage) :
       have gate : Inv20.reportingOpen child.close (attempt a).now (attempt a).nativeFork true false ∧
           ((attempt a).event child.config).2.2.accepted (attempt a).now := accepted_gate a s accept
       refine ⟨?_, ?_⟩
-      · simp only [reportStep, run, accept, if_pos, eq, terminal_writes, ClosingRead.canonical,
+      · simp only [reportStep, run, accept, ite_eq_left, eq, terminal_writes, ClosingRead.canonical,
           List.foldl_cons, List.foldl_nil, ClosingRead.canonicalStep]
-        rw [if_pos gate]
+        rw [ite_eq_left gate]
         rw [window] at canonical
         exact canonical
       · have before : a.now < child.close := by
           rcases gate.1.2 with impossible | ⟨_, before⟩
           · contradiction
           · exact before
-        simp only [reportStep, run, accept, if_pos, List.mem_singleton]
+        simp only [reportStep, run, accept, ite_eq_left, List.mem_singleton]
         rintro x rfl
         exact ⟨rfl, committed_clock a s events run, before⟩
     · have unchanged : replayWrites s (events.filterMap consumer) = s := by
-        simp only [execute, if_neg accept] at run
+        simp only [execute, ite_eq_right accept] at run
         split at run
         · contradiction
         split at run

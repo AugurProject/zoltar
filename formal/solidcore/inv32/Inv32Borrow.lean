@@ -27,7 +27,7 @@ theorem borrowValue (env : Env) (rem low : Nat) (mr : rem < R) (lr : low < R)
   have g : (gtF m l).run false env = some (if low<rem then 1 else 0) := by
     simp [gtF,m,l,binary,a,b,gtWord _ _ mr lr,projectWord]
   unfold borrow choice; dsimp only; rw [g]
-  by_cases yes : low<rem <;> simp only [yes,if_true,if_false] <;> rfl
+  by_cases yes : low<rem <;> simp only [yes,ite_true,ite_false] <;> rfl
 theorem subValue (env : Env) (a b : Formula) (x y : Nat) (hx : x < R) (hy : y < R)
     (A : a.run false env = some x) (B : b.run false env = some y) :
     (twice (subF a b)).run false env = some ((x+R-y)%R) := by

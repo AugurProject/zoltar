@@ -32,7 +32,7 @@ private theorem cursor_executes {read cursor tree} (rep : Represents read cursor
            else do
              let sum ← Word.add acc (right.weight mode)
              cursorQuery read price mode fuel li sum) := by
-      simp only [cursorQuery, nz, if_false, weights, prune, low, high, rk, rrep.min_read,
+      simp only [cursorQuery, nz, ite_false, weights, prune, low, high, rk, rrep.min_read,
         lk, rrep.weight_read, t]
     simp only [t, Tree.eligibleAmount, Tree.minPrice, Tree.maxPrice] at fits ⊢
     by_cases zero : (mode && t.weight mode == 0) = true
@@ -57,7 +57,7 @@ private theorem root_executes {words cursor root} (rep : RepresentsRoot words cu
     ∃ fuel, cursorQuery words price mode fuel cursor 0 = some (rootEligible price mode root) := by
   cases root with
   | none => exact ⟨1, by simp [cursorQuery, (show cursor = 0 from rep), rootEligible]⟩
-  | some tree => simpa [rootEligible] using cursor_executes rep price mode 0 (by simpa using fits)
+  | some tree => simpa [rootEligible] using cursor_executes rep price mode 0 (by simpa using! fits)
 
 def eligibility (s : Catalogue.Snapshot) (price : Nat) (mixed : Bool) : Nat :=
   rootEligible price false s.roots.active + rootEligible price mixed s.roots.current +
@@ -76,6 +76,6 @@ theorem eligibility_read (s : Catalogue.Snapshot) (price : Nat) (mixed : Bool)
   obtain ⟨cf, cr⟩ := root_executes s.current price mixed (by change c < Word.limit; omega)
   obtain ⟨nf, nr⟩ := root_executes s.next price mixed (by change n < Word.limit; omega)
   exact ⟨⟨a, c, n, a + c, af, cf, nf, ar, cr, nr,
-    by simp [Word.add, show a + c < Word.limit by omega], by exact if_pos fits⟩⟩
+    by simp [Word.add, show a + c < Word.limit by omega], by exact ite_eq_left fits⟩⟩
 
 end Inv09.ReadyExecution

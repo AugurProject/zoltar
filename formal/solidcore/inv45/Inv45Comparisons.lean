@@ -22,14 +22,14 @@ theorem ltWord (a b : Int) (A : inRange a) (B : inRange b) :
   unfold Shared.sltWord Shared.liftEvmBinary EvmYul.UInt256.slt
   rw [order _ _ A B]
   by_cases h : a<b
-  · rw [if_pos h,decide_eq_true h];rfl
-  · rw [if_neg h,decide_eq_false h];rfl
+  · rw [ite_eq_left h,decide_eq_true h];rfl
+  · rw [ite_eq_right h,decide_eq_false h];rfl
 
 theorem geWord (check : Bool) (a b : Int) (A : inRange a) (B : inRange b) :
     BinaryOp.apply check .ge (.int (word a)) (.int (word b)) = .ok (.word (if b≤a then 1 else 0)) := by
   change Except.ok (Value.word (boolWord (!(wordTruthy (Shared.sltWord _ _))))) = _
   rw [ltWord _ _ A B]
   by_cases h : a<b
-  · rw [if_pos h,if_neg (by omega : ¬ b≤a)]; rfl
-  · rw [if_neg h,if_pos (by omega : b≤a)]; rfl
+  · rw [ite_eq_left h,ite_eq_right (by omega : ¬ b≤a)]; rfl
+  · rw [ite_eq_right h,ite_eq_left (by omega : b≤a)]; rfl
 end Inv45.Signed

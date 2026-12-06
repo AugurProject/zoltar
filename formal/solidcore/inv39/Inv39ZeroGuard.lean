@@ -34,10 +34,10 @@ theorem zeroMotion (n : Nat) (c : Context) (r : Runtime) (k : Kind) (a b val : N
       exact Inv32Revert.stop _ _ _ _ _ _ _ _ (g _ _ (show inner.lookupLocal? "account"=some (.word 0) by rw [←az]; rfl))
     | transfer =>
       by_cases az : a=0
-      · simp only [zeroError,if_pos az]
+      · simp only [zeroError,ite_eq_left az]
         exact Inv32Revert.stop _ _ _ _ _ _ _ _ (g _ _ (show inner.lookupLocal? "from"=some (.word 0) by rw [←az]; rfl))
       · have bz : b=0 := invalid.elim (fun h => False.elim (az h)) And.right
-        simp only [zeroError,if_neg az]
+        simp only [zeroError,ite_eq_right az]
         exact (seqStep _ _ _ _ _ _ _ (guardRun (n+8) t c inner "from" _ a rfl av az)).trans
           (Inv32Revert.stop _ _ _ _ _ _ _ _ (g _ _ (show inner.lookupLocal? "to"=some (.word 0) by rw [←bz]; rfl)))
   have grp := Inv32Revert.blockRevert _ t c outer inner _ _ seq

@@ -10,6 +10,13 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 sys.dont_write_bytecode = True
 from lower import generate
@@ -17,7 +24,7 @@ from lower import generate
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 REV = '9b1cb1725a7c53c85b4e02e3065b2d246efb02d1'
-CORE_REV = 'c7ac0c7737204e2705d979466b49d6fb3c5f4f4e'
+CORE_REV = '64889b3f72f0a773f92d17fcc5f7409c12549626'
 REPORT = re.compile(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)")
 
 
@@ -71,6 +78,7 @@ def replay(lean, solc, solidcore, work):
         subprocess.run(['git', 'archive', REV, 'formal/solidcore', 'solidity/contracts',
                         'docs/reference/invariants.html'], cwd=REPO, stdout=archive, check=True)
     subprocess.run(['tar', '-xf', work / 'source.tar', '-C', stage], check=True)
+    PR3.overlay(stage, REPO)
 
     generate(stage, build, solidcore, solc)
     core = stage / 'formal/solidcore'
@@ -118,7 +126,7 @@ def main():
         parser.add_argument(f'--{name}', type=Path, required=True)
     args = parser.parse_args()
     lean, solc, solidcore = args.lean.resolve(), args.solc.resolve(), args.solidcore.resolve()
-    require('version 4.28.0,' in run([lean, '--version']), 'Expected Lean 4.28.0')
+    require('version 4.36.0,' in run([lean, '--version']), 'Expected Lean 4.36.0')
     require('Version: 0.8.35+commit.47b9dedd.' in run([solc, '--version']), 'Expected solc 0.8.35')
     verify_core(solidcore)
     with TemporaryDirectory(prefix='inv11-gross-execution-') as tmp:

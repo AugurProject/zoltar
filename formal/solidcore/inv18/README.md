@@ -40,7 +40,7 @@ the five lots ahead of the second submission exceed its three-lot capacity.
 ## Replay
 
 From the checkout root, use Python 3 (verified with 3.11.2),
-Lean **4.28.0** (`7e01a1bf5c70fc6167d49c345d3bf80596e9a79b`), and
+Lean **4.36.0** (`611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`), and
 native **solc 0.8.35+commit.47b9dedd**. Set `LEAN` and `SOLC` if they
 are outside PATH.
 

@@ -168,7 +168,7 @@ theorem upstream_pending (f : Frame) (now : Nat)
   have positive : now ≠ 0 := by unfold original at eligible; omega
   have allowed : (projectState f).settledAt = 0 ∧ (projectState f).reportedAt ≠ 0 ∧
       observation (config f) (projectState f) ≤ now := ⟨unsettled, reported, eligible⟩
-  exact ⟨by rw [step, if_pos allowed]; rfl, positive, pending⟩
+  exact ⟨by rw [step, ite_eq_left allowed]; rfl, positive, pending⟩
 
 theorem stored_operands (f : Frame) (r : Reads) (e : Entry)
     (auth : authenticated f.candidate f.game e = true) :
@@ -215,7 +215,7 @@ theorem at_or_after_expiry (f : Frame) (r : Reads) (e : Entry) (kept : Bool)
     have fresh := (of_decide_eq_true (accepted_validation_is_fresh accepted)).2
     exact (Nat.not_lt_of_ge expired) fresh
   intro tail
-  simp only [execute, if_neg invalid]
+  simp only [execute, ite_eq_right invalid]
   split
   · simp
   split
@@ -282,25 +282,25 @@ theorem committed_projection (f : Frame) (r : Reads) (e : Entry) (kept : Bool)
     split at run
     · rename_i tail success
       refine ⟨.accepted, tail, by decide, (LocalResult.committed.inj run).symm, ?_⟩
-      simp only [complete, if_neg guard, ← reasonEq, ← authorityEq, if_neg noDefer]
+      simp only [complete, ite_eq_right guard, ← reasonEq, ← authorityEq, ite_eq_right noDefer]
       have valid : (input f r e).validated = some (original f, r.price) := rfl
       rcases Nat.lt_trichotomy (f.storage slots.timestamp) (original f) with newer | equal | older
       · obtain ⟨_, trace⟩ := newer_write_trace _ _ _ _ valid newer tail success
         have order : (projectState f).canonicalAt < observation (config f) (projectState f) := newer
-        simp only [accepted, true_and, order, if_true]
+        simp only [accepted, true_and, order, ite_true]
         simp [allowed, trace, committedFrame, projectState,
           replayWrites, applyEvent, slots, operationsOf, context, original, observation, config]
       · obtain ⟨trace, _, _⟩ := equal_time_frame _ _ _ _ valid equal tail success
         have order : ¬ (projectState f).canonicalAt < observation (config f) (projectState f) :=
           Nat.not_lt_of_ge (Nat.le_of_eq equal.symm)
-        simp only [accepted, true_and, order, if_true, if_false]
+        simp only [accepted, true_and, order, ite_true, ite_false]
         simp [allowed, committedFrame, projectState, trace, replayWrites,
           applyEvent, operationsOf, context]
       · simp [runAccepted, valid, older] at success
     · contradiction
   · rename_i rejected
     refine ⟨.rejected, _, by decide, (LocalResult.committed.inj run).symm, ?_⟩
-    simp only [complete, if_neg guard, ← reasonEq, ← authorityEq, if_neg noDefer]
+    simp only [complete, ite_eq_right guard, ← reasonEq, ← authorityEq, ite_eq_right noDefer]
     cases allowed : authority f r <;>
       simp [rejected, committedFrame, projectState, replayWrites, applyEvent,
         operationsOf, context]
@@ -345,7 +345,7 @@ theorem kept_settlement_clocks (f : Frame) (r : Reads) (innerKept : Bool)
     (eligible : settlementEligible f r.now) :
     (settlementTransition f r true innerKept).1.reportedAt = f.game.reportedAt ∧
     (settlementTransition f r true innerKept).1.settledAt = r.now := by
-  simp only [settlementTransition, true_and, if_pos eligible, completionTransition]
+  simp only [settlementTransition, true_and, ite_eq_left eligible, completionTransition]
   split
   · rename_i events success
     obtain ⟨_, _, _, _, projection⟩ := committed_projection _ _ _ _ events success
@@ -360,7 +360,7 @@ theorem settlement_callback_at_expiry (f : Frame) (r : Reads) (innerKept : Bool)
       .committed (terminalTrace (savedSettlement f r.now) .accepted tail) := by
   intro tail
   by_cases eligible : settlementEligible f r.now
-  · simp only [settlementTransition, true_and, if_pos eligible]
+  · simp only [settlementTransition, true_and, ite_eq_left eligible]
     have expired : original (savedSettlement f r.now) + window (config (savedSettlement f r.now)) ≤ r.now :=
       Nat.le_of_eq deadline.symm
     let saved := savedSettlement f r.now
@@ -404,7 +404,7 @@ theorem accepted_tail (f : Frame) (r : Reads) (e : Entry) (kept : Bool)
     (success : execute f r e kept = .committed events) :
     ∃ tail, runAccepted f.storage (input f r e) = some tail ∧
       events = terminalTrace f .accepted tail := by
-  simp only [execute, if_pos accepted] at success
+  simp only [execute, ite_eq_left accepted] at success
   split at success
   · contradiction
   split at success
@@ -505,7 +505,7 @@ theorem rejected_expiry (f : Frame) (r : Reads) (e : Entry) (kept : Bool)
     ∃ tail, events = terminalTrace f .rejected tail ∧
       replayWrites f.storage tail = f.storage ∧
       expiry (replayWrites f.storage tail) (input f r e) = expiry f.storage (input f r e) := by
-  simp only [execute, if_neg rejected] at success
+  simp only [execute, ite_eq_right rejected] at success
   split at success
   · contradiction
   split at success

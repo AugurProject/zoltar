@@ -7,7 +7,7 @@ lean=$(command -v "${LEAN:-lean}")
 solc=$(command -v "${SOLC_035:-solc-0.8.35}")
 lean=$("$lean" --print-prefix)/bin/lean
 solc=$(cd "$(dirname "$solc")" && printf '%s/%s\n' "$PWD" "$(basename "$solc")")
-[[ $("$lean" --version) == 'Lean (version 4.28.0,'* ]]
+[[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]]
 scratch=$(cd "${TMPDIR:-/tmp}" && pwd -P)
 case "$scratch/" in
   "$repo/"*) echo 'TMPDIR must be outside the repository' >&2; exit 1 ;;

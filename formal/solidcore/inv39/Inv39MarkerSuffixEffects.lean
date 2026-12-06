@@ -68,10 +68,10 @@ theorem metadataRun (n : Nat) (c : Context) (r : Runtime) (bs digits : List Nat)
     Stmt.eval (n+1) model.core.table c r (.assign (.storage (name k)) (packed bs))=
       pure (.normal {r with state:=r.state.storeStorageBytesAt (slot k) (bs++digits)}) := by
   rw [Stmt.eval];dsimp only
-  try simp only [LValue.wantsMemoryRefRhs]
+  simp only [LValue.wantsMemoryRefRhs]
   rw [packedRead c r bs digits id read mem]
   have resolve : (LValue.storage (name k)).resolveWithRuntime c r=pure (.storageField (name k),r) := rfl
-  simp only [Bool.false_eq_true,if_false,caughtValue,Inv08.Authority.bindPure]
+  simp only [Bool.false_eq_true,ite_false,caughtValue,Inv08.Authority.bindPure]
   rw [resolve]
   simp only [caughtValue,Inv08.Authority.bindPure]
   change (match (ResolvedLValue.storageField (name k)).write c r (.bytes ((bs.map normByte++digits).map normByte)) with
@@ -117,7 +117,7 @@ theorem event (base : State) (t : FunctionTable) (c : Context) (name : String) (
     rintro (err|⟨vs,mid⟩) eq
     · exact Frame.pureValue (P:=fun res : Result => Suffix base res.runtime.state) _ hr
     · change mid=r at eq; subst mid; dsimp only
-      split <;> first | exact Frame.pureValue (P:=fun res : Result => Suffix base res.runtime.state) _ hr | skip
+      split <;> try exact Frame.pureValue (P:=fun res : Result => Suffix base res.runtime.state) _ hr
       split
       · rename_i out ok
         exact Frame.pureValue (P:=fun res : Result => Suffix base res.runtime.state) (.normal out) (Suffix.event c name _ hr ok)

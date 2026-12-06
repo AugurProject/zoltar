@@ -161,8 +161,8 @@ theorem live_read {s : Storage} {owner : Nat} {out : Settlement}
     · contradiction
     next node =>
       cases retired : (s.leaves (s.owners owner).id).retired <;>
-        simp only [retired, Bool.false_eq_true, Bool.true_and, Bool.false_and, if_false,
-          if_true, Option.bind_some] at settled
+        simp only [retired, Bool.false_eq_true, Bool.true_and, Bool.false_and, ite_false,
+          ite_true, Option.bind_some] at settled
       · split at settled
         next =>
           simp only [Option.some.injEq] at settled

@@ -38,21 +38,24 @@ theorem element (k : String) (e : Expr) (read : ReadOnly e) : ReadOnly (.storage
   | succ n =>
     rw [Expr.evalFuel]; apply Frame.bind (read n c r)
     rintro ⟨v,q⟩ same; apply Frame.liftExcept; intro _; exact pureValue _ same
-theorem listIndex (base idx : Expr) (B : ReadOnly base) (I : ReadOnly idx) (n : Nat) (c : Context) (r : Runtime) :
+/-- Indexing reads both operands and then only dereferences; `load` and `result` stand for
+SolidCore's (private) container and result dereferences. -/
+theorem listIndex (base idx : Expr) (B : ReadOnly base) (I : ReadOnly idx) (n : Nat) (c : Context) (r : Runtime)
+    (load result : Runtime → Value → Except RevertData Value) :
     Ensures (do
-      let (vs,q) ← Expr.evalListFuel n c r [base,idx]
-      match vs with
+      let d ← Expr.evalListFuel n c r [base,idx]
+      match d.1 with
       | [b,i] => do
         let w ← i.expectWord
-        let b ← q.derefMemoryValue b
+        let b ← load d.2 b
         let v ← b.index? w
-        let v ← q.derefMemoryValue v
-        pure (v,q)
+        let v ← result d.2 v
+        pure (v,d.2)
       | _ => throw (SolidityFailure.revert RevertData.typeMismatch)) (fun q => q.2=r) := by
   apply Frame.bind (inputs [base,idx] (by intro e h; simp only [List.mem_cons,List.not_mem_nil,or_false] at h; rcases h with rfl|rfl <;> assumption) n c r)
   rintro ⟨vs,q⟩ same
   dsimp only
-  split <;> first | exact failure _ | skip
+  split <;> try exact failure _
   apply Frame.liftExcept; intro _; apply Frame.liftExcept; intro _; apply Frame.liftExcept; intro _; apply Frame.liftExcept; intro _; exact pureValue _ same
 theorem indexedNonvar (base idx : Expr) (B : ReadOnly base) (R : Resolves base) (I : ReadOnly idx) (notVar : ∀ k,base≠.var k) : ReadOnly (.index base idx) := by
   intro n c r; cases n with
@@ -69,20 +72,20 @@ theorem indexedNonvar (base idx : Expr) (B : ReadOnly base) (R : Resolves base) 
       · apply Frame.bind (resolveIndex base idx R I n c r); rintro ⟨loc,q⟩ same
         apply Frame.liftExcept; intro _; exact pureValue _ same
       · cases base <;> dsimp only
-        all_goals exact listIndex _ idx B I n c r
+        all_goals exact listIndex _ idx B I n c r _ _
     · exact fun k eq => notVar k eq
  theorem indexedVar (k : String) (idx : Expr) (I : ReadOnly idx) : ReadOnly (.index (.var k) idx) := by
   intro n c r; cases n with
   | zero => rw [Expr.evalFuel]; exact failure _
   | succ n =>
     rw [Expr.evalFuel]
-    simp only [Expr.hasStorageRoot,Bool.false_eq_true,if_false]
+    simp only [Expr.hasStorageRoot,Bool.false_eq_true,ite_false]
     split
     · apply Frame.bind (resolveIndex (.var k) idx (resolveVar k) I n c r)
       rintro ⟨loc,q⟩ same; apply Frame.liftExcept; intro _; exact pureValue _ same
     · split
       · apply Frame.bind (I n c r); rintro ⟨v,q⟩ same; apply Frame.liftExcept; intro _; exact pureValue _ same
-      · exact listIndex _ idx (localRead k) I n c r
+      · exact listIndex _ idx (localRead k) I n c r _ _
  theorem indexed (base idx : Expr) (B : ReadOnly base) (R : Resolves base) (I : ReadOnly idx) : ReadOnly (.index base idx) := by
   by_cases h : ∃ k,base=.var k
   · obtain ⟨k,rfl⟩ := h; exact indexedVar k idx I

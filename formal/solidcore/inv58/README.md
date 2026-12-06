@@ -5,7 +5,7 @@ The [catalogue entry](../../../docs/reference/invariants.html#inv-58) states:
 
 > Anyone may deliver a released report token to its sponsor. Only the sponsor may redirect the delivery. When one report token cannot be delivered, independently withdrawing the other preserves both its recipient restriction and the unwithdrawn claim.
 
-Run the new proof with Python 3 and Lean 4.28.0.
+Run the new proof with Python 3 and Lean 4.36.0.
 
 ```sh
 python3 formal/solidcore/inv58/replay.py --lean /path/to/lean

@@ -69,5 +69,5 @@ theorem call (n : Nat) (c : Context) (r : Runtime) (p0 p1 p2 p3 p4 : String) (ta
   have ret : coerceReturnBindingsRef fn.returns next [.word (boolWord (answer k a b s v))] = .ok [.word (boolWord (answer k a b s v))] := by
     rw [rs]; simp [coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Inv32Library.decl,Runtime.derefMemoryValueDeep,
       Runtime.derefMemoryValueWithFuel,Inv32Hoist.boolCoerce,Bind.bind,Except.bind]
-  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,if_false,ret,restore]
+  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,ite_false,ret,restore]
 end Inv32CompareCall

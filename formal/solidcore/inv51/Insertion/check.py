@@ -79,8 +79,8 @@ def main():
     storage.check_bodies(source, ast)
     storage.check_layout(layout)
     check_layout(layout, base.require)
-    base.require('version 4.28.0,' in subprocess.check_output([lean, '--version'], text=True),
-                 'Expected Lean 4.28.0')
+    base.require('version 4.36.0,' in subprocess.check_output([lean, '--version'], text=True),
+                 'Expected Lean 4.36.0')
     files = [PARENT / f'Inv51{name}.lean' for name in base.MODULES]
     files += [PARENT / 'Storage' / f'{name}.lean' for name in storage.MODULES]
     files += [PARENT / 'Frame' / 'Inv51Frame.lean']

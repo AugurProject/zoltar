@@ -66,7 +66,7 @@ root. It uses no cryptographic assumption.
 
 The payout change in #1882 preserves the peak search, proof traversal and append height guard. The updated source pins, catalogue entry and Lean proof were replayed on the merged sources.
 
-From the repository root with cached Lean 4.28.0 and the repository's Bun
+From the repository root with cached Lean 4.36.0 and the repository's Bun
 and Anvil dependencies:
 
 ```sh

@@ -15,13 +15,13 @@ private theorem allocate_nonzero {s t : DecodedStore} {id : Nat} {row : StorageN
     (width : row.key < 2^256)
     (alloc : allocate s row = some (id, t)) : PatriciaStoreValid t := by
   by_cases room : s.lastId + 1 < 2 ^ 64
-  · simp only [allocate, checkedIncrement, if_pos room] at alloc
+  · simp only [allocate, checkedIncrement, ite_eq_left room] at alloc
     obtain ⟨rfl, rfl⟩ := alloc
     constructor
     · intro i
       by_cases same : i = s.lastId + 1
-      · simpa only [if_pos same] using width
-      · simpa only [if_neg same] using prior.keyWidth i
+      · simpa only [ite_eq_left same] using width
+      · simpa only [ite_eq_right same] using prior.keyWidth i
     intro i k v hd
     by_cases same : i = s.lastId + 1
     · subst i
@@ -32,7 +32,7 @@ private theorem allocate_nonzero {s t : DecodedStore} {id : Nat} {row : StorageN
           simpa [allocatedPrefix, live, next, same] using hd)
       · have dead : ¬ (0 < i ∧ i ≤ s.lastId + 1) := by omega
         simp [allocatedPrefix, dead] at hd
-  · simp only [allocate, checkedIncrement, if_neg room] at alloc
+  · simp only [allocate, checkedIncrement, ite_eq_right room] at alloc
     contradiction
 
 private theorem join_nonzero {s t : DecodedStore} {l r id : Nat}
@@ -44,7 +44,7 @@ private theorem join_nonzero {s t : DecodedStore} {l r id : Nat}
   by_cases rz : r = 0
   · simp [joinUpdate, lz, rz] at join
     exact join.2 ▸ prior
-  simp only [joinUpdate, lz, rz, if_false] at join
+  simp only [joinUpdate, lz, rz, ite_false] at join
   refine allocate_nonzero prior ?_ (by exact prior.keyWidth l) join
   intro k v h
   simp only [StorageNode.decode] at h

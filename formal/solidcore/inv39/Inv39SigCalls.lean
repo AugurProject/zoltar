@@ -5,7 +5,7 @@ namespace Inv39.Auth
 def Certified (name : String) := ∃ f,model.core.table.lookup? name=some f ∧ signatureOk f ∧ ∀ c,guards true noWatch model.core.table c f.body
 theorem returnsAllowed (d : BindingDecl) (ok : returnOk d) : permitted d.defaultBinding := by
   simp only [returnOk,Bool.and_eq_true,Bool.not_eq_true',Bool.or_eq_true] at ok
-  simp only [BindingDecl.defaultBinding,ok.1,Bool.false_eq_true,if_false]
+  simp only [BindingDecl.defaultBinding,ok.1,Bool.false_eq_true,ite_false]
   apply Or.inr
   rcases ok.2 with scal|bytes
   · exact defaultSafe _ scal

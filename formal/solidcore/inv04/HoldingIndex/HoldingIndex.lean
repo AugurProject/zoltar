@@ -81,7 +81,7 @@ theorem Edit.point {key delta r next} (h : Edit key delta r next) :
     · exact (MaturityLeaf.plus_zero _).symm
     · intro cutoff
       by_cases le : key ≤ cutoff <;>
-        simpa only [effect, le, if_true, if_false] using (MaturityLeaf.plus_zero _).symm
+        simpa only [effect, le, ite_true, ite_false] using (MaturityLeaf.plus_zero _).symm
   | write next depth nonzero reached =>
     exact (MaturityCombined.inclusive_update _ _ _ _ depth _ _ _ nonzero reached).1
 
@@ -99,7 +99,7 @@ private theorem Matches.edit {g r next left right} {old new : FeeSlice}
     change next.readPrefix cutoff = (r.readPrefix cutoff).plus _ at read
     rw [read, h.readPrefix, fold_context, fold_context, fold_single, fold_single, same]
     by_cases included : bucket g new ≤ cutoff
-    · simpa only [effect, if_pos included] using
+    · simpa only [effect, ite_eq_left included] using
         replace_amount (foldAmounts (fun q => effect (bucket g q) cutoff (amount q))
           (left ++ right)) (amount old) (amount new)
     · simp [effect, included, Amounts.plus, zero]
@@ -224,13 +224,13 @@ private theorem integral_parts (t : Nat) (qs : List FeeSlice)
         q.rate * min t q.deadline + holdingIntegral qs t
     rw [Nat.add_mul]
     by_cases h : q.deadline ≤ t
-    · simp only [if_pos h, Nat.min_eq_right h]
+    · simp only [ite_eq_left h, Nat.min_eq_right h]
       rw [show q.rate + totalRate qs - (q.rate + endedRate t qs) =
           totalRate qs - endedRate t qs by omega]
       rw [Nat.min_eq_right h] at headBound
       omega
     · have h' : t ≤ q.deadline := by omega
-      simp only [if_neg h, Nat.zero_add, Nat.min_eq_left h']
+      simp only [ite_eq_right h, Nat.zero_add, Nat.min_eq_left h']
       rw [show q.rate + totalRate qs - endedRate t qs =
           q.rate + (totalRate qs - endedRate t qs) by omega, Nat.add_mul]
       rw [Nat.min_eq_left h'] at headBound
@@ -297,7 +297,7 @@ theorem indexed_debit {g s after funded} (h : Invariant g s) (positive : 0 < g)
     · simp [indexedDebit, holdingDebit, FeeSlice.debit]
     · have old := (indexed_integral h.index positive h.clock h.grid h.rateCap).1
       have new := (indexed_integral h.index positive width h.grid h.rateCap).1
-      simpa only [indexedDebit, time, decide_true, Bool.and_true, if_true, old, new] using
+      simpa only [indexedDebit, time, decide_true, Bool.and_true, ite_true, old, new] using
         holding_integral_delta s.slices s.clock after forward
   · have eq : after = s.clock := by omega
     subst after
@@ -503,18 +503,18 @@ theorem stored_debit_delta (q : FeeSlice) (seconds : Nat → Nat) (start before 
       rw [old, within]
       by_cases was : start < before
       · have now : start < min after q.deadline := by omega
-        simp only [if_pos was, if_pos now]
+        simp only [ite_eq_left was, ite_eq_left now]
         cases funded
         · simp
-        · simp only [if_true]
+        · simp only [ite_true]
           rw [← Nat.mul_add]
           congr 1
           omega
       · have eq : start = before := by omega
         subst start
-        simp only [Nat.lt_irrefl, if_false, Nat.zero_add]
+        simp only [Nat.lt_irrefl, ite_false, Nat.zero_add]
         by_cases now : before < min after q.deadline
-        · simp only [if_pos now, Nat.add_sub_cancel_left]
+        · simp only [ite_eq_left now, Nat.add_sub_cancel_left]
           cases funded <;> simp
         · have eq : min after q.deadline = before := by omega
           simp [eq]
@@ -566,15 +566,24 @@ theorem required_cash_queries {g s} (trace : Reachable g s) (positive : 0 < g) :
   exact ⟨ordinary, carry, fork, required_cap _ safe, required_cap _ (fork_input_safe _ safe),
     historical_fit _ ordinary, hf⟩
 
+/-- Lean 4.36 records each `native_decide` or `bv_decide` evaluation as its own axiom asserting `e = true`. -/
+private def nativeDecideAxiom (env : Lean.Environment) (name : Lean.Name) : Bool :=
+  name.components.contains `_native &&
+    (name.components.contains `native_decide || name.components.contains `bv_decide) &&
+    match env.find? name with
+    | some (.axiomInfo info) => info.type.isAppOfArity ``Eq 3 &&
+        info.type.getArg! 0 == .const ``Bool [] && info.type.getArg! 2 == .const ``Bool.true []
+    | _ => false
+
 open Lean in
 run_cmd
   -- INV-42's split geometry includes a native compiler check.
-  let allowed := #[``propext, ``Classical.choice, ``Quot.sound, ``Lean.ofReduceBool, ``Lean.trustCompiler]
+  let allowed := #[``propext, ``Classical.choice, ``Quot.sound]
   for name in #[``Inv04HoldingIndex.reachable_debit, ``Inv04HoldingIndex.indexed_debit_from_stored,
       ``Inv04HoldingIndex.required_cash_queries, ``Inv04HoldingIndex.checkpoint_queries_agree,
       ``Inv04HoldingIndex.replace_schedule] do
     for dependency in ← collectAxioms name do
-      unless allowed.contains dependency do
+      unless allowed.contains dependency || nativeDecideAxiom (← getEnv) dependency do
         throwError "Unexpected axiom {dependency} in {name}"
 
 end Inv04HoldingIndex

@@ -8,6 +8,14 @@ import runpy
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
@@ -22,7 +30,7 @@ THEOREMS = {
 def verify_published():
     for path in (HERE / 'published-inputs.txt').read_text(encoding='utf-8').splitlines():
         content = subprocess.check_output(['git', 'show', f'{BASELINE}:{path}'], cwd=REPO)
-        if (REPO / path).read_bytes() != content:
+        if not PR3.matches(path, content, (REPO / path).read_bytes()):
             raise SystemExit(f'Source or proof dependency differs from {BASELINE}: {path}')
 
 

@@ -210,8 +210,8 @@ def main():
     solc, lean = (str(Path(shutil.which(binary) or binary).resolve()) for binary in (args.solc, args.lean))
     require('Version: 0.8.35+commit.47b9dedd.' in subprocess.check_output([solc, '--version'], text=True),
             'Expected native solc 0.8.35')
-    require(subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.28.0,'),
-            'Expected Lean 4.28.0')
+    require(subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
+            'Expected Lean 4.36.0')
     bind_claim((REPO / CATALOGUE).read_text(encoding='utf-8'))
     with TemporaryDirectory(prefix='inv11-', dir='/tmp') as tmp:
         work = Path(tmp)

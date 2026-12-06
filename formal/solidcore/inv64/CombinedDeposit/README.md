@@ -62,7 +62,7 @@ committed child-token history using SupplyHistory.
 ## Scoped replay
 
 ```sh
-LEAN=/tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+LEAN=/tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
 SOLC=/tmp/zoltar-solc-0.8.35 \
 bash formal/solidcore/inv64/CombinedDeposit/replay.sh
 ```

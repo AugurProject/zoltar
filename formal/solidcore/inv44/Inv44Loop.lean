@@ -48,14 +48,14 @@ theorem iteration (fuel : Nat) (c : Context) (r : Runtime) (i : Nat) (fields : c
     let out := working r n i (old ||| 2^i)
     have w := includeBit fuel c src.pushScope.pushScope out.pushScope.pushScope i old rfl rfl H bound (by dsimp [src,out];write_oracle)
     have leaf := Inv32Blocks.one (fuel+1) model.core.table c src.pushScope out.pushScope.pushScope setBit.value w
-    rw [if_pos active] at branch
+    rw [ite_eq_left active] at branch
     have cond : (Stmt.ifElse condition.value (Inv03.Bodies.block [setBit]).value .skip).eval (fuel+3) model.core.table c src.pushScope=pure (.normal out.pushScope) :=
       branch.trans leaf
     have run := Inv32Blocks.one (fuel+3) model.core.table c src out.pushScope _ cond
-    simpa only [mask,active,if_true] using run
-  · rw [if_neg active] at branch
+    simpa only [mask,active,ite_true] using! run
+  · rw [ite_eq_right active] at branch
     have run := Inv32Blocks.one (fuel+3) model.core.table c src src.pushScope _ (branch.trans (by rw [Stmt.eval]))
-    simpa only [mask,active,if_false] using run
+    simpa only [mask,active,ite_false] using! run
 
 theorem scan (fuel remaining i : Nat) (c : Context) (r : Runtime) (fields : c.storageFields=model.core.context.storageFields)
     (cap : count r.state≤256) (left : i+remaining=count r.state) (size : wordLengths c r.state) :
@@ -70,7 +70,7 @@ theorem scan (fuel remaining i : Nat) (c : Context) (r : Runtime) (fields : c.st
     dsimp only
     simp only [Nat.add_zero]
     have f : count r.state<R := lt_of_le_of_lt cap (by decide)
-    rw [Stmt.evalFor,more c _ (count r.state) (count r.state) rfl rfl f f,if_neg (Nat.lt_irrefl _)]
+    rw [Stmt.evalFor,more c _ (count r.state) (count r.state) rfl rfl f f,ite_eq_right (Nat.lt_irrefl _)]
     rfl
   | succ k ih =>
     let n := count r.state
@@ -81,7 +81,7 @@ theorem scan (fuel remaining i : Nat) (c : Context) (r : Runtime) (fields : c.st
     have inside : i<n := by dsimp [n];omega
     have nf : n<R := lt_of_le_of_lt cap (by decide)
     have test := more c src i n rfl rfl (inside.trans nf) nf
-    rw [if_pos inside] at test
+    rw [ite_eq_left inside] at test
     change Stmt.evalFor (fuel+5+(k+1)) model.core.table c src loopTest.value step.value work.value=_
     rw [show fuel+5+(k+1)=(fuel+5+k)+1 by omega, Stmt.evalFor,test]
     change (do match ← work.value.eval (fuel+5+k) model.core.table c src with

@@ -6,6 +6,13 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 INV31 = HERE.parent
@@ -112,8 +119,9 @@ def main():
     for dependency in ('ProductionWindow/Window.lean', 'ProductionWindow/replay.py', 'BatchWindow/Batch.lean',
                        'BatchWindow/replay.py'):
         path = INV31 / dependency
-        assert path.read_bytes() == subprocess.check_output(['git', 'show', f'{BASE}:{path.relative_to(ROOT)}'],
-                                                           cwd=ROOT)
+        if not PR3.matches(path, subprocess.check_output(['git', 'show', f'{BASE}:{path.relative_to(ROOT)}'],
+                                                         cwd=ROOT), path.read_bytes(), ROOT):
+            raise SystemExit(f'Proof dependency differs from {BASE}: {dependency}')
     inspect(*binder.compile_sources(ROOT, args.solc))
     with tempfile.TemporaryDirectory() as name:
         env = dict(os.environ, LEAN_PATH=name)

@@ -228,7 +228,7 @@ theorem request_execution {s : Store} (before : Cut s) {ledger : Ledger} {id tar
   have assigned := history.assign (next_assignment watermark room unreserved)
   have installed := request_history pre middle insert (assigned.frame entryFrame) checked
   have keyPositive : 0 < order entry id := by
-    rw [entryFrame.orders, assign_order, if_pos rfl]
+    rw [entryFrame.orders, assign_order, ite_eq_left rfl]
     exact Nat.succ_pos _
   have finalKey : 0 < order final id := by
     simp only [final, post, requestSync, request, side_append]
@@ -328,7 +328,7 @@ private theorem writer_key {s f : Store} {before : Cut s} {after : Cut f}
   | none => simp [h] at live
   | some entry =>
     let indexed := {leaf with id := before.snapshot.positionId leaf.id}
-    exact writers.history.incomingKey (leaf := indexed) h (by simpa [h] using live)
+    exact writers.history.incomingKey (leaf := indexed) h (by simpa [h] using! live)
 
 /-- Partial Ready keeps REP on the served ID, installs the target as
 active commitment and rekeys it before the backing getter is evaluated. -/

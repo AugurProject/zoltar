@@ -24,7 +24,7 @@ theorem resolveIndex (n : Nat) (c : Context) (r : Runtime) (k : String) (idx : E
     | some w =>
       simp [known] at seen; subst raw
       have safe := envLookup _ _ _ good known
-      cases w <;> first | contradiction | skip
+      cases w <;> try contradiction
       all_goals apply pureValue (P:=fun q : ResolvedLValue × Runtime => q.2=r ∧ indexTarget r k q.1)
       all_goals exact ⟨rfl,by first | left; exact ⟨_,_,rfl⟩ | right; exact ⟨_,_,known,trivial,rfl⟩⟩
 theorem bytesResult (bs : List Byte) (i : Nat) (v w : Value) (ok : (Value.bytes bs).setIndex? i v=.ok w) : ∃ bs', w=.bytes bs' := by
@@ -48,7 +48,7 @@ theorem indexFixedWrite (b : State) (r next : Runtime) (name : String) (target :
     · contradiction
   · have simple : r.lookupMemoryRef? name=none := by
       cases v <;> first | contradiction | simp [Runtime.lookupMemoryRef?,lookup]
-    cases v <;> first | contradiction | skip
+    cases v <;> try contradiction
     all_goals
       simp [ResolvedLValue.write,ResolvedLValue.read,ResolvedLValue.readRaw,lookup,Runtime.derefMemoryValue,
         Runtime.memoryStoreValue,Value.isMemoryObject,Bind.bind,Except.bind] at write

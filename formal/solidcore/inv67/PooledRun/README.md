@@ -82,4 +82,4 @@ LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 bash formal/solidcore/inv67/Poo
 ```
 
 The checker rebuilds the source-bound dependencies in scratch space and
-audits the exported theorems with Lean 4.28.0.
+audits the exported theorems with Lean 4.36.0.

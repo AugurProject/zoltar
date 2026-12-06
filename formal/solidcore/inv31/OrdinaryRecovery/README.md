@@ -34,10 +34,10 @@ Across other reachable report and accounting states, a successful recovery's pre
 
 ## Replay
 
-From the repository root with its locked dependencies installed, native solc 0.8.35, and Lean 4.28.0:
+From the repository root with its locked dependencies installed, native solc 0.8.35, and Lean 4.36.0:
 
 ```sh
-python3 -IB formal/solidcore/inv31/OrdinaryRecovery/replay.py --solc /path/to/solc-0.8.35 --lean /path/to/lean-4.28.0
+python3 -IB formal/solidcore/inv31/OrdinaryRecovery/replay.py --solc /path/to/solc-0.8.35 --lean /path/to/lean-4.36.0
 python3 -IB formal/solidcore/inv31/OrdinaryRecovery/witness.py --solc /path/to/solc-0.8.35
 ```
 

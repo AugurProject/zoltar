@@ -35,6 +35,6 @@ theorem getterCall (n : Nat) (c : Context) (r : Runtime) (targets : List String)
   rw [Inv32Internal.call _ _ _ _ _ _ _ _ _ _ _ _ _ args found enter body]
   have ret : coerceReturnBindingsRef f.returns inner [.word v]=.ok [.word v] := by
     rw [rs]; simp [coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
-  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,if_false,ret]
+  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,ite_false,ret]
   rfl
 end Inv39.Allowance

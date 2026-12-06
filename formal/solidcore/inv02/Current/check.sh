@@ -7,7 +7,7 @@ lean=$(command -v "${LEAN:-lean}")
 lean=$("$lean" --print-prefix)/bin/lean
 solc=$(realpath "$(command -v "${SOLC_035:-solc}")")
 anvil=$(command -v "${ANVIL:-anvil}" || realpath "$repo/node_modules/.bin/anvil")
-[[ $("$lean" --version) == 'Lean (version 4.28.0,'* ]]
+[[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]]
 
 scratch=$(realpath "${TMPDIR:-/tmp}")
 case "$scratch/" in

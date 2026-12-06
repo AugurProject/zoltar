@@ -46,7 +46,7 @@ theorem copy (b : State) (t : FunctionTable) (c : Context) (dst src : String) :
         apply Frame.bind (Frame.caught (resolve c r dst hr.2)); rintro (err|⟨loc,post⟩) pred
         · exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ hr
         · change post=r ∧ loc=.local dst at pred; obtain ⟨rfl,rfl⟩ := pred
-          simp only [noAlias post src hr.2,Option.isSome_none,Bool.false_eq_true,if_false,ResolvedLValue.write]
+          simp only [noAlias post src hr.2,Option.isSome_none,Bool.false_eq_true,ite_false,ResolvedLValue.write]
           split
           · rename_i mid wrote; split at wrote
             · rename_i out changeLoc; cases wrote; exact Frame.pureValue (P:=fun res : Result => region b res.runtime) (.normal _) (localAssigned _ _ _ _ _ hr changeLoc)

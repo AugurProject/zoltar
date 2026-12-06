@@ -120,7 +120,7 @@ theorem poolFrame {world : World} {writes : List AccountWrite} {account : Nat}
     rw [List.foldl_cons]
     change poolEffects _ rest account = _
     rw [ih (fun a ha => separate a (List.mem_cons_of_mem _ ha))]
-    exact if_neg (separate w (by simp))
+    exact ite_eq_right (separate w (by simp))
 
 def writeClock (s : Storage) (child : Universe) (time wall : BitVec 48) : Storage :=
   writeWord s (clockSlot child, clockWord (s (clockSlot child)) time wall)
@@ -172,11 +172,11 @@ theorem setupRoot {s : Storage} {request : Invocation} {time wall : BitVec 48} {
   simp [overwrites] at away
   simp only [CoordinatorStorage.packedExtraction, setup, metadata, writePrepared, writeWord]
   by_cases same : rootSlot u = rootSlot request.childReply
-  · rw [if_pos same, (preparedFields _).2.2, ← same]
+  · rw [ite_eq_left same, (preparedFields _).2.2, ← same]
     simp only [writeOutcome, writeParent, writeClock, writeWord,
-      if_neg away.1, if_neg away.2.1, if_neg away.2.2]
-  · simp only [if_neg same, writeOutcome, writeParent, writeClock, writeWord,
-      if_neg away.1, if_neg away.2.1, if_neg away.2.2]
+      ite_eq_right away.1, ite_eq_right away.2.1, ite_eq_right away.2.2]
+  · simp only [ite_eq_right same, writeOutcome, writeParent, writeClock, writeWord,
+      ite_eq_right away.1, ite_eq_right away.2.1, ite_eq_right away.2.2]
 
 /-- The prepared byte is the only change to the entry child root word
 when the three other setup stores are at distinct addresses from it. -/
@@ -316,7 +316,7 @@ theorem foldFrame {writes : List (Word × Word)} {storage : Storage} {slot : Wor
   | nil => rfl
   | cons w rest ih =>
     rw [List.foldl_cons, ih (fun a ha => away a (List.mem_cons_of_mem _ ha))]
-    exact if_neg (away w (by simp))
+    exact ite_eq_right (away w (by simp))
 
 /-- The selected publication only changes the root slice. The other three
 setup words are separate from that assignment and the setter footprint. -/

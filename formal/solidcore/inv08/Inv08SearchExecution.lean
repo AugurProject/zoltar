@@ -29,12 +29,12 @@ theorem execute (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (tm se
   let inside := block [typed "high" (clean48 (refField "lastExpiryId")),upperTest,lowerInit,lowerTest,whileLoop,ret (w48 "low")]
   have main : inside.value.eval (n+56) t c s.pushScope = pure (.returned s.pushScope [.word q]) := by
     by_cases top : last=0 ∨ ends last≤tm
-    · rw [if_pos top] at U
-      have eq : q=last := if_pos top
+    · rw [ite_eq_left top] at U
+      have eq : q=last := ite_eq_left top
       rw [eq]
       exact Inv32FloorFastPath.blockReturned _ _ _ _ _ _ _ ((Inv32FloorStart.seqStep _ _ _ _ _ _ _ H).trans
         (Inv32FloorFastPath.stop _ _ _ _ _ _ _ _ U))
-    · rw [if_neg top] at U
+    · rw [ite_eq_right top] at U
       have before : settled<last := by
         by_contra h
         have eq : settled=last := by omega
@@ -43,13 +43,13 @@ theorem execute (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (tm se
       have L := lower (n+51) t c r tm settled last ends fields old before hf tf (endFits _ _) map
       dsimp only at L
       by_cases noMore : tm<ends (settled+1)
-      · rw [if_pos noMore] at L
+      · rw [ite_eq_left noMore] at L
         have eq : q=settled := by simp [q,selected,top,noMore]
         rw [eq]
         exact Inv32FloorFastPath.blockReturned _ _ _ _ _ _ _ ((Inv32FloorStart.seqStep _ _ _ _ _ _ _ H).trans
           ((Inv32FloorStart.seqStep _ _ _ _ _ _ _ U).trans ((Inv32FloorStart.seqStep _ _ _ _ _ _ _ I).trans
           (Inv32FloorFastPath.stop _ _ _ _ _ _ _ _ L))))
-      · rw [if_neg noMore] at L
+      · rw [ite_eq_right noMore] at L
         have eq : q=search ends tm 48 (settled+1) last := by simp [q,selected,top,noMore]
         have run := loop n 48 t c r tm (settled+1) last last ends ch tf (by omega) before hf (by omega) (by omega)
           (fun i _ => endFits _ _) map

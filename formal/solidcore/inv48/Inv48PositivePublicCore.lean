@@ -20,7 +20,7 @@ theorem functionCall (fuel : Nat) (table : FunctionTable) (ctx : Context) (fn : 
     (ev : Stmt.eval fuel table ctx (start (entryBase ctx state) p) Inv48.Public.body =
       pure (.returned (start (entryBase ctx state) p) [.word v])) :
     fn.call fuel table ctx state [.word p] = some (pure (.returned
-      {entryState ctx state with constructorOutput? := none} [.word v])) := by
+      {entryState ctx state with constructorOutput? := none, rawReturnData? := none} [.word v])) := by
   have initial : fn.initialFrame? [.word p] = some [("proposedRepPerEthPrice",.word p),("_ret0",.word 0)] := by
     simp [FunctionDef.initialFrame?,FunctionDef.returnDefaultBindings,params,returns,
       BindingDecl.bindArgs?,BindingDecl.bindArg?,BindingDecl.defaultBinding,Ty.coerceValue?,Ty.defaultValue]

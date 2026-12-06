@@ -9,7 +9,7 @@ The [catalogue](../../../../docs/reference/invariants.html) refers readers to th
 
 Collision resistance is a computational security assumption. It gives no mathematical guarantee that the truncated route is injective on arbitrary inputs. These are deterministic theorems conditional on distinct identities in the specified finite observations. No probability estimate or cryptographic proof is supplied. The inherited source correspondence and committed execution premises are documented in [BranchCount](../BranchCount/README.md).
 
-Run from the repository root with native Lean 4.28.0 and solc 0.8.35:
+Run from the repository root with native Lean 4.36.0 and solc 0.8.35:
 
 ```sh
 python3 -IB formal/solidcore/inv12/UniverseIdentity/replay.py --lean "$lean" --solc "$solc"

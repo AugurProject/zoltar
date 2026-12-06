@@ -47,7 +47,7 @@ theorem fullyDeferred (fuel : Nat) (F : Funded s d fs) (sep : Separated fs.lengt
   have zero (eth : Bool) := T.eligible eth
   have E := zero true
   have P := zero false
-  simp only [min_eq_right expired,min_eq_right (expired.trans (endpoints a)),Bool.false_eq_true,if_false,if_true] at E P
+  simp only [min_eq_right expired,min_eq_right (expired.trans (endpoints a)),Bool.false_eq_true,ite_false,ite_true] at E P
   have e0 : e=0 := by omega
   have p0 : p=0 := by omega
   subst e; subst p

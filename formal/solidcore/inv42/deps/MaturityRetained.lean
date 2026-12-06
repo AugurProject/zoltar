@@ -27,13 +27,13 @@ private theorem eval_extend (s : Store) (cutoff : Key) (extra : Amounts)
       by_cases stop : (s.nodes id).level.toNat = 0 ∨
           high cutoff (s.nodes id).level.toNat ≠ high (s.nodes id).key (s.nodes id).level.toNat
       · by_cases included : (s.nodes id).key ≤ cutoff
-        · simp only [evalPrefix, if_neg endId, if_pos stop, if_pos included,
+        · simp only [evalPrefix, ite_eq_right endId, ite_eq_left stop, ite_eq_left included,
             Option.some.injEq] at ok ⊢
           rw [plus_assoc, ok]
-        · simp only [evalPrefix, if_neg endId, if_pos stop, if_neg included,
+        · simp only [evalPrefix, ite_eq_right endId, ite_eq_left stop, ite_eq_right included,
             Option.some.injEq] at ok ⊢
           rw [ok]
-      · simp only [evalPrefix, if_neg endId, if_neg stop] at ok ⊢
+      · simp only [evalPrefix, ite_eq_right endId, ite_eq_right stop] at ok ⊢
         rw [earlier_add]
         exact ih (by omega) ok
 
@@ -66,13 +66,13 @@ theorem pinned_eq_query {s : Store} {depth : Nat} {id : Id}
   obtain ⟨y, hy, _⟩ :=
     ((Frame.refl s).prefix_preserved (Classical.choose_spec hasDepth)).2 cutoff zero
   have eq := eval_agrees hx hy
-  simp [query, dif_pos hasDepth, pinnedPrefix, importedMismatchArm, hx, hy, eq]
+  simp [query, dite_eq_left hasDepth, pinnedPrefix, importedMismatchArm, hx, hy, eq]
 
 private theorem eval_eq_query {s : Store} {depth : Nat} {id : Id}
     (finite : FiniteRoot s depth id) (cutoff : Key) (acc : Amounts) :
     evalPrefix s cutoff depth id acc = some (acc.plus (query s id cutoff)) := by
   have atZero : evalPrefix s cutoff depth id zero = some (query s id cutoff) := by
-    simpa only [pinnedPrefix, importedMismatchArm, if_true] using pinned_eq_query finite cutoff
+    simpa only [pinnedPrefix, importedMismatchArm, ite_true] using pinned_eq_query finite cutoff
   simpa only [plus_zero] using eval_extend s cutoff acc (Nat.le_refl depth) atZero
 
 /-- The pinned one-step arms agree with the same evaluator used for
@@ -86,15 +86,15 @@ theorem reads {s : Store} {depth : Nat} {id : Id} (finite : FiniteRoot s depth i
     | succ depth =>
       have q := eval_eq_query finite cutoff zero
       rw [plus_comm zero, plus_zero] at q
-      simp only [runTerminal, importedMismatchArm, if_true] at terminal
+      simp only [runTerminal, importedMismatchArm, ite_true] at terminal
       by_cases absent : id = 0
-      · rw [if_pos absent] at terminal
-        rw [evalPrefix, if_pos absent] at q
+      · rw [ite_eq_left absent] at terminal
+        rw [evalPrefix, ite_eq_left absent] at q
         exact Option.some.inj (q.symm.trans terminal)
-      · rw [if_neg absent] at terminal
-        rw [evalPrefix, if_neg absent] at q
+      · rw [ite_eq_right absent] at terminal
+        rw [evalPrefix, ite_eq_right absent] at q
         split at terminal
-        · rw [if_pos ‹_›] at q
+        · rw [ite_eq_left ‹_›] at q
           exact Option.some.inj (q.symm.trans terminal)
         · simp at terminal
   · intro cutoff value branchRead
@@ -110,8 +110,8 @@ theorem reads {s : Store} {depth : Nat} {id : Id} (finite : FiniteRoot s depth i
         have sub := eval_eq_query (children digit (radixDigit_lt _ _)) cutoff
           (earlier (cacheAt s id) zero digit)
         have q := eval_eq_query (.branch oldLive bounded nonterminal children) cutoff zero
-        simp only [plus_comm zero, plus_zero, evalPrefix, if_neg oldLive,
-          if_neg (not_or.mpr ⟨positive, not_not_intro block⟩)] at q
+        simp only [plus_comm zero, plus_zero, evalPrefix, ite_eq_right oldLive,
+          ite_eq_right (not_or.mpr ⟨positive, not_not_intro block⟩)] at q
         rw [sub] at q
         exact Option.some.inj (q.symm.trans branchRead)
     next => simp at branchRead

@@ -41,7 +41,7 @@ theorem textRun (fuel : Nat) (c : Context) (r : Runtime) (v : Int) (k d n unitId
     · exact bsSane _ first
     · by_cases empty : unit=[]
       · simp [Text.unitBytes,empty] at second
-      · simp only [Text.unitBytes,if_neg empty,List.mem_cons] at second
+      · simp only [Text.unitBytes,ite_eq_right empty,List.mem_cons] at second
         rcases second with space|inUnit
         · omega
         · exact sane _ inUnit
@@ -50,17 +50,17 @@ theorem textRun (fuel : Nat) (c : Context) (r : Runtime) (v : Int) (k d n unitId
       Stmt.eval (fuel+100) t c s (Stmt_ifElse tagCond (block tagSteps) Stmt_skip).value=pure (.normal endR) ∧
       endR.lookupLocal? "label"=some (.memoryRef out) := by
     by_cases tag : d<n ∧ k*d%n≠0
-    · rw [if_pos tag] at cond
+    · rw [ite_eq_left tag] at cond
       obtain ⟨w,out,keep,bound,stored,run⟩ := suffixRun (fuel+5) c core labId k n afterUnit zBound zCell labelSane
         ((outer _ (by decide)).trans pay) ((outer _ (by decide)).trans ticks) K N cap
       let dst := (localsOf w core).declareLocal "label" (.memoryRef out)
       have br := Inv32Blocks.branch (fuel+99) t c s _ (block tagSteps).value .skip true (cond _ (by decide))
       refine ⟨dst,out,Bytes.trans stable ⟨keep.state,keep.next,keep.memory⟩,bound,?_,br.trans run,declarePtr _ _ _⟩
-      simpa [Text.label,Scale.tag,tag,afterUnit,List.append_assoc] using stored
-    · rw [if_neg tag] at cond
+      simpa [Text.label,Scale.tag,tag,afterUnit,List.append_assoc] using! stored
+    · rw [ite_eq_right tag] at cond
       have skip := MulDiv.branchFalse (fuel+99) t c s (block tagSteps) Stmt_skip _ cond
       refine ⟨s,labId,⟨stable.state,stable.next,stable.memory⟩,zBound,?_,skip.trans ?_,declarePtr _ _ _⟩
-      · simpa [Text.label,Scale.tag,tag,Text.suffix] using zCell
+      · simpa [Text.label,Scale.tag,tag,Text.suffix] using! zCell
       · rw [show Stmt_skip.value=Stmt.skip from rfl,Stmt.eval]
   obtain ⟨after,out,keep,bound,stored,tagged,localOut⟩ := tagged
   refine ⟨after,out,keep,bound,stored,?_⟩

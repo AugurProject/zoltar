@@ -27,7 +27,7 @@ theorem assignObserved (r final : Runtime) (name : String) (v : Nat)
     (tr : Interaction.Transcript)
     (run : Interaction.Executes (internalCallAssign r [name] [.word v]) tr (.ok (.normal final))) :
     tr=[] ∧ r.assignLocal? name (.word v) = some final := by
-  simp only [internalCallAssign,List.isEmpty_cons,Bool.false_eq_true,if_false,
+  simp only [internalCallAssign,List.isEmpty_cons,Bool.false_eq_true,ite_false,
     Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?] at run
   cases assigned : r.assignLocal? name (.word v) with
   | none => rw [assigned] at run; cases run
@@ -66,7 +66,7 @@ theorem enteredObserved (s : GuardRecovery.LibraryEntered fuel c r final tr)
   have argsEmpty : s.argsTrace=[] := (pureObserved _ _ _ args).1
   have finish := s.finishRun
   rw [result] at finish
-  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,if_false,rs,
+  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,ite_false,rs,
     scalarCoercion] at finish
   rw [se] at finish
   change Interaction.Executes (internalCallAssign r [GuardRecovery.libraryRet] [.word (q p u)])

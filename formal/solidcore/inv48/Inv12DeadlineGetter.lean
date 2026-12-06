@@ -15,7 +15,7 @@ theorem copyClean (n : Nat) (t : FunctionTable) (c : Context) (r next : Runtime)
   have resolved := Inv32Writes.resolve c r dst old d
   have written : (ResolvedLValue.local dst).write c r (.word v) = .ok next := by simp [ResolvedLValue.write,u]
   rw [Stmt.eval]; dsimp only
-  simp only [ds,LValue.wantsMemoryRefRhs,Option.isSome_none,if_false,Bool.false_eq_true,read]
+  simp only [ds,LValue.wantsMemoryRefRhs,Option.isSome_none,ite_false,Bool.false_eq_true,read]
   change (do match ← ((LValue.var dst).resolveWithRuntime c r).caught with
     | .ok (target,r') => match target.write c r' (.word v) with
       | .ok updated => pure (Result.normal updated)
@@ -54,19 +54,19 @@ theorem readWordRun (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (r
   rw [Stmt.eval]
   simp only [read,Z,E,Value.expectWord,Value.asBytes?,show Shared.norm root=root from Nat.mod_eq_of_lt size,
     clean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,away,Bool.false_and,
-    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false]
+    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,ite_false]
   unfold selfDispatchCall
-  simp only [selfDispatchKindOk,away,Bool.and_false,Bool.false_eq_true,if_false]
+  simp only [selfDispatchKindOk,away,Bool.and_false,Bool.false_eq_true,ite_false]
   unfold emitLowLevelCall
   simp only [Bind.bind,EvmCompiler.Simulation.Interaction.bind,SolI.runWith,ans]
   have success : (decodeCallResponse out .staticcall root bytes 0 none).success=true := ok
   have ret : abiDecodeValuesExcept? [.uint256] ((decodeCallResponse out .staticcall root bytes 0 none).output.map normByte)=.ok [.word addr] := decoded
-  simp only [success,if_true,List.map_cons,List.map_nil,ret]
+  simp only [success,ite_true,List.map_cons,List.map_nil,ret]
   have accept : AbiCleanups.acceptOrUnspecified [.uint 256] [.word addr]=true := by
     simp [AbiCleanups.acceptOrUnspecified,AbiCleanups.accept,AbiCleanup.accepts,Shared.norm]
-    exact Nat.mod_lt _ (by decide)
+    exact decide_eq_true (Nat.mod_lt addr (by decide : 0 < Shared.wordModulus))
   have frame : BindingDecl.bindArgs? [⟨"__ext0",.uint256,false⟩] [.word addr]=some [("__ext0",.word addr)] := rfl
-  simp only [accept,if_true,frame]
+  simp only [accept,ite_true,frame]
   change SolI.runWith rows (Stmt.eval (n+1) t c inner (.assign (.var Inv03.Bodies.tmp) (.castOp .uintCleanup 256 (.var "__ext0"))) >>= fun result =>
     pure (result.mapRuntime Runtime.popScope))=_
   rw [copy];rfl

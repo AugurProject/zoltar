@@ -200,5 +200,5 @@ python3 -B formal/solidcore/inv59/Current/replay.py \
 ```
 
 The catalogue check uses Chromium on PATH or the executable selected by `CHROMIUM`.
-The runner uses Lean 4.28.0 and the pinned Linux x86-64 native solc 0.8.35.
+The runner uses Lean 4.36.0 and the pinned Linux x86-64 native solc 0.8.35.
 It checks exact axiom reports across the focused Lean closure.

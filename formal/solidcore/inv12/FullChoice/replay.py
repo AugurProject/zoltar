@@ -9,6 +9,14 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
@@ -58,7 +66,7 @@ def verify_observation_inputs():
     evidence = HERE.parent / 'PartialChoiceExecution'
     for name in ['README.md', 'execution.test.ts', 'PartialChoiceExecution.lean', 'replay.py']:
         path = evidence / name
-        require(path.read_bytes() == pinned(path), f'Published observation input drift: {path}')
+        require(PR3.matches(path, pinned(path), path.read_bytes(), REPO), f'Published observation input drift: {path}')
     print('Published partial-choice evidence and deployment inputs pinned')
 
 
@@ -140,7 +148,7 @@ def main():
                   for binary in (args.lean, args.solc))
     for name in ['replay.py', 'CashAllocation.lean', 'writers.txt', 'theorems.axioms']:
         path = PUBLISHED / name
-        require(path.read_bytes() == pinned(path), f'Published input drift: {path}')
+        require(PR3.matches(path, pinned(path), path.read_bytes(), REPO), f'Published input drift: {path}')
     verify_catalogue()
     verify_observation_inputs()
     subprocess.run(['python3', '-IB', str(PUBLISHED / 'replay.py'), '--lean', lean, '--solc', solc],
@@ -159,7 +167,8 @@ def main():
         work = Path(tmp)
         env = dict(os.environ, LEAN_PATH=str(work))
         env.pop('LEAN_SRC_PATH', None)
-        (work / 'CashAllocation.lean').write_bytes(pinned(PUBLISHED / 'CashAllocation.lean'))
+        (work / 'CashAllocation.lean').write_bytes(
+            PR3.build_bytes(PUBLISHED / 'CashAllocation.lean', pinned(PUBLISHED / 'CashAllocation.lean'), REPO))
         shutil.copyfile(HERE / 'FullChoice.lean', work / 'FullChoice.lean')
         cmd = [lean, '-DwarningAsError=true']
         subprocess.run(cmd + ['-o', 'CashAllocation.olean', 'CashAllocation.lean'],

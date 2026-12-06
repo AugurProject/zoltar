@@ -58,7 +58,7 @@ theorem actualDownstream : Inv48.RequestQuote.actual.drop 7 =
 theorem actualRequestHead : requestTail = Inv48.RequestQuote.callStmt :: requestTail.drop 1 := by
   have call : blockBody[2]? = some Inv48.RequestQuote.callStmt := by
     have checked := Inv48.RequestQuote.checkedCall
-    simpa only [Inv48.RequestQuote.actualCall,blockShape] using checked
+    simpa only [Inv48.RequestQuote.actualCall,blockShape,Option.bind_eq_bind,Option.bind_some] using checked
   have head := dropHead blockBody 2 Inv48.RequestQuote.callStmt call
   simp only [requestTail,blockShape]
   change blockBody.drop 2 = Inv48.RequestQuote.callStmt :: (blockBody.drop 2).drop 1

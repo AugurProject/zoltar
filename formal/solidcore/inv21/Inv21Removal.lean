@@ -39,7 +39,7 @@ theorem removed_delta (cap : Nat) (old : Nat → Bool) (s : Slot) (xs : List Slo
       simp [detach, fresh, Nat.add_comm]
     · have ne : s ≠ a := fun eq => id (congrArg (fun x : Slot => x.entry.1) eq).symm
       simp only [removed, List.map_cons, List.sum_cons, List.mem_cons, ne, false_or] at ⊢
-      rw [show detach old s.entry.1 a.entry.1 = old a.entry.1 from if_neg id]
+      rw [show detach old s.entry.1 a.entry.1 = old a.entry.1 from ite_eq_right id]
       change _ + removed cap (detach old s.entry.1) xs = _ + removed cap old xs + _
       rw [tail, Nat.add_assoc]
 

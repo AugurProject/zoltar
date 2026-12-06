@@ -43,20 +43,20 @@ theorem lower (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (tm sett
   have E := readEnd c src.pushScope "low" (settled+1) d rfl (table _ _ rfl before)
   have D := Inv32Hoist.declEval (n+2) t c src.pushScope "#read749" .uint256 _ _ (cleaned E ef _ (Nat.le_succ _)) (by rfl)
   have T : test.value.eval c rt = pure (.word (boolWord (decide (tm<d))),rt) := by
-    simpa [boolWord] using ReleaseQuote.binary (local48 c rt "#read749" d ef rfl)
+    simpa [boolWord] using! ReleaseQuote.binary (local48 c rt "#read749" d ef rfl)
       (local48 c rt "timestamp" tm tf rfl) .gt (by intro h; cases h) (by intro h; cases h)
       (Inv32QuoteExpr.gt _ _ _ (lt_trans ef (by decide)) (lt_trans tf (by decide))) _ (Nat.le_succ _)
   have B := Inv32Blocks.branch (n+2) t c rt test.value retOld.value .skip _ T
   have V := scalarField c rt .settled settled fields old (lt_trans before hf)
   dsimp only
   by_cases early : tm<d
-  · rw [if_pos early]
-    simp only [decide_eq_true early,if_true] at B
+  · rw [ite_eq_left early]
+    simp only [decide_eq_true early,ite_true] at B
     have L := B.trans (Inv32CompareValues.retOne _ _ _ _ _ settled (V _ (Nat.le_succ _)))
     exact Inv32FloorFastPath.blockReturned _ _ _ _ _ _ _ ((Inv32FloorStart.seqStep _ _ _ _ _ _ _ D).trans
       (Inv32FloorFastPath.stop _ _ _ _ _ _ [] _ L))
-  · rw [if_neg early]
-    simp only [decide_eq_false early,Bool.false_eq_true,if_false] at B
+  · rw [ite_eq_right early]
+    simp only [decide_eq_false early,Bool.false_eq_true,ite_false] at B
     have S : Stmt.eval (n+2) t c rt .skip = pure (.normal rt) := by rw [Stmt.eval]
     exact Inv32Hoist.block _ _ _ _ _ _ ((Inv32FloorStart.seqStep _ _ _ _ _ _ _ D).trans
       ((Inv32FloorStart.seqStep _ _ _ _ _ _ [] (B.trans S)).trans (by rw [Stmt.evalList])))

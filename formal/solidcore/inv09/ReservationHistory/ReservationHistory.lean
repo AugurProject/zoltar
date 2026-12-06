@@ -27,7 +27,7 @@ theorem complement_source {cursor : Nat} (positive : 0 < cursor) :
   have fits : Word.limit - 1 - cursor + 1 < Word.limit := by
     simp only [Word.limit]
     omega
-  simp only [Word.add, if_pos fits]
+  simp only [Word.add, ite_eq_left fits]
 
 theorem cursor_source {cursor : Nat} (positive : 0 < cursor) (bound : cursor ≤ capacity) :
     Word.add cursor (cursor &&& ((Word.limit - 1 - cursor) + 1)) = some (up cursor) := by
@@ -159,7 +159,7 @@ theorem sync_bucket {s id amount updates} (ok : Sync s id amount updates)
         simp only [bucketSlot, reservedSlot, ne_eq, Address.auxiliary.injEq]
         omega
       simp [bucket, write, diff]
-    simp only [sync, syncWrites, if_neg ne]
+    simp only [sync, syncWrites, ite_eq_right ne]
     change (bucket (applyWrites (write s (reservedSlot id, amount)) _) k : Int) = _
     rw [bucketWrites, frame, loop.reverse_lookup]
     cases found : updates.lookup k with
@@ -172,7 +172,7 @@ theorem sync_bucket {s id amount updates} (ok : Sync s id amount updates)
       simp [missing]
     | some v =>
       obtain ⟨covers, changed⟩ := (loop.lookup bound).mp found
-      rw [if_pos covers]
+      rw [ite_eq_left covers]
       simp only [Option.getD_some]
       unfold changeBucket at changed
       split at changed
@@ -199,10 +199,10 @@ theorem prefix_set (points : Points) (key value n : Nat) (positive : 0 < key) :
     simp only [pointPrefix, ih, setPoint]
     by_cases earlier : key ≤ n
     · have diff : n + 1 ≠ key := by omega
-      simp only [if_pos earlier, if_pos (show key ≤ n + 1 by omega), if_neg diff]
+      simp only [ite_eq_left earlier, ite_eq_left (show key ≤ n + 1 by omega), ite_eq_right diff]
       omega
     · by_cases eq : n + 1 = key
-      · simp only [if_neg earlier, if_pos eq, if_pos (show key ≤ n + 1 by omega)]
+      · simp only [ite_eq_right earlier, ite_eq_left eq, ite_eq_left (show key ≤ n + 1 by omega)]
         rw [eq]
         omega
       · simp [earlier, eq, show ¬ key ≤ n + 1 by omega]
@@ -277,20 +277,20 @@ theorem Represents.afterAssign {s points id key} (h : Represents s points)
     by_cases same : x = id
     · subst x
       simp [a.cleared, Nat.ne_of_gt a.positive, h.unowned key (fun other => .inl (a.unused other))]
-    · simpa only [if_neg same] using h.point x
+    · simpa only [ite_eq_right same] using h.point x
   · intro k absent
     by_cases old : order s id = k
     · by_cases zero : k = 0
       · exact h.unowned k (fun _ => .inr zero)
       · have val := h.point id
-        rw [old, if_neg zero, a.cleared] at val
+        rw [old, ite_eq_right zero, a.cleared] at val
         exact val.symm
     · apply h.unowned
       intro other
       by_cases same : other = id
       · subst other
         exact .inl old
-      · simpa only [assign_order, if_neg same] using absent other
+      · simpa only [assign_order, ite_eq_right same] using absent other
   · intro k bound
     have diff : bucketSlot k ≠ orderSlot id := by
       simp only [bucketSlot, orderSlot, ne_eq, Address.auxiliary.injEq]
@@ -351,7 +351,7 @@ theorem Represents.afterSync {s points id amount updates} (h : Represents s poin
   | unchanged eq => simpa [updated, sync, syncWrites, eq, applyWrites] using h
   | changed diff positive fits loop =>
     have old : reservation s id = points (order s id) := by
-      simpa only [if_neg (Nat.ne_of_gt positive)] using h.point id
+      simpa only [ite_eq_right (Nat.ne_of_gt positive)] using h.point id
     constructor
     · simpa only [sync_order] using h.range
     · simpa only [sync_order] using h.unique
@@ -374,10 +374,13 @@ theorem Represents.afterSync {s points id amount updates} (h : Represents s poin
       simp [updated, diff, setPoint, distinct, h.unowned key absent]
     · intro k bound
       rw [sync_bucket (.changed diff positive fits loop) bound, h.sums k bound, old]
-      simp only [updated, if_neg diff, prefix_set _ _ _ _ positive]
+      simp only [updated, ite_eq_right diff, prefix_set _ _ _ _ positive]
       have smaller : down k ≤ k := Nat.and_le_left
       unfold Covers
-      split <;> split <;> split <;> omega
+      -- Lean 4.36's `split` rejects these conditionals; case on the three comparisons instead.
+      by_cases a : order s id ≤ k <;> by_cases b : order s id ≤ down k <;>
+        by_cases c : down k < order s id <;>
+        simp only [a, b, c, and_true, and_false, ↓reduceIte] <;> omega
 
 /-- Chronological committed cuts for one index, beginning with fresh mappings. -/
 inductive History : Store → Points → Prop where

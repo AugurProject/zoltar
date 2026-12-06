@@ -29,7 +29,7 @@ theorem overflowTakenAt (table : FunctionTable) (links : Inv32Rejection.Links ta
     rw [u]; simp [overflowTest,Inv32WideGuards.leF,Inv32Scalar.binary,dd,hi,Inv32WideGuards.leWord _ _ hd hh,le,Inv32Scalar.projectWord]
   have val := evalFormula _ c r _ (by decide : overflowTest.depth ≤ overflowTest.core.orderFuel+1) cond
   unfold overflow
-  rw [Inv32Blocks.branch _ _ _ _ _ _ _ true val,if_pos (by decide)]
+  rw [Inv32Blocks.branch _ _ _ _ _ _ _ true val,ite_eq_left (by decide)]
   exact overflowBodyAt table links _ _ _ _ hd D
 
 theorem raiseExec (n : Nat) (c : Context) (r : Runtime) (v : Nat) (hv : v<R) :

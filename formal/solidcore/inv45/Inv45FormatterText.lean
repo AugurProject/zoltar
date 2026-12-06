@@ -37,6 +37,7 @@ theorem preparePacked {c r xs bs} (n : Nat) (t : FunctionTable) (name : String) 
     rw [packedRead parts _ (by omega)];rfl
   have decl : r.declareMemoryLocal .bytesCalldata name (.bytes bs.flatten)=some ((allocate r bs.flatten).declareLocal name (.memoryRef r.nextMemory)) := by
     simp [Runtime.declareMemoryLocal,Ty.coerceValue?,Runtime.allocMemory,Runtime.memoryStoredValue,allocate]
+    rfl
   change Stmt.eval _ _ _ _ (.memoryVarDecl .bytesCalldata name (some (pack xs).value))=_
   rw [Stmt.eval];dsimp only;rw [ref]
   change (match r.declareMemoryLocal .bytesCalldata name (.bytes bs.flatten) with

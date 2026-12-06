@@ -6,7 +6,7 @@ theorem denied (s : State) (c : Context) (f : FunctionDef) (name : String) (args
     (next : Runtime) (err : RevertData) (body : Stmt.eval n model.core.table c ((CheckedWordCall.initial c s).withFrame frame) f.body=pure (.reverted next err)) :
     TypeCheck.CheckedContract.callTargetWithContext? n model (.name name) c s args=some (.reverted s err.untagFixedBytes) := by
   have start : f.evalBodyEntry n model.core.table c s args=some (Stmt.eval n model.core.table c ((CheckedWordCall.initial c s).withFrame frame) f.body) := by
-    unfold FunctionDef.evalBodyEntry; rw [if_pos ok,ps]; rfl
+    unfold FunctionDef.evalBodyEntry; rw [ite_eq_left ok,ps]; rfl
   unfold TypeCheck.CheckedContract.callTargetWithContext?
   rw [resolve _ _ _ _ _ found ps]
   change f.call? n model.core.table c s args=_

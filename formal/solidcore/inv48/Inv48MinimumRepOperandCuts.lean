@@ -34,7 +34,7 @@ def publicCut (path : Path n c r trace out) (s : RepCut path) :
         have one : Interaction.Executes (Stmt.evalList (n+3) Inv48.Source.model.core.table c
             path.guarded [simpleCode h0 ret1 key1]) path.collateralTrace (.ok (.normal path.collateral)) := by
           rw [Stmt.evalList]
-          simpa only [List.append_nil] using Interaction.Executes.bind_ok
+          simpa only [List.append_nil] using! Interaction.Executes.bind_ok
             (next := fun v : Result => match v with
               | .normal rr => Stmt.evalList (n+3) Inv48.Source.model.core.table c rr []
               | v => pure v) path.collateralRun

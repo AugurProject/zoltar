@@ -28,7 +28,7 @@ The replay checks byte identity against slices from `7e1892163edba5fa7f1a6f5e47c
 
 ## Replay
 
-From any working directory, invoke this directory's `replay.sh` with Python 3, Lean 4.28.0 and native solc 0.8.35 and 0.8.28 installed. Set `LEAN`, `SOLC_035` and `SOLC_028` to override the executable defaults `lean`, `solc` and `solc-0.8.28`. Replay uses the checked-in manifest, so it needs no historical Git objects, generated Lean input, network access or installs.
+From any working directory, invoke this directory's `replay.sh` with Python 3, Lean 4.36.0 and native solc 0.8.35 and 0.8.28 installed. Set `LEAN`, `SOLC_035` and `SOLC_028` to override the executable defaults `lean`, `solc` and `solc-0.8.28`. Replay uses the checked-in manifest, so it needs no historical Git objects, generated Lean input, network access or installs.
 
 The shared-feed acceptance regression checks zero feed and ledger bounds before the first report, then checks the exact ceiling and floor on both contracts after acceptance using a price with nonzero remainders for both divisions. It also checks the common price and expiry path for both questions and capital. The focused compiled-contract regressions for the covered boundaries can be selected from the repository root with the usual Bun, Anvil and contract artifacts available.
 

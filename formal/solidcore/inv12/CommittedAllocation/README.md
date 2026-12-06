@@ -173,14 +173,14 @@ key, exports 16, assigns 4 and funds 1. Its rounding dust meets the bound.
 
 ## Focused replay
 
-Use Linux Lean and Lake 4.28.0 and native solc 0.8.35
+Use Linux Lean and Lake 4.36.0 and native solc 0.8.35
 (`0.8.35+commit.47b9dedd`). Run from the Zoltar checkout with the proof baseline Git object available. Lake resolves dependencies from the pinned manifest.
 
 ```sh
 work=$(mktemp -d)
 core="$work/core"
 git clone --no-checkout https://github.com/DarkFlorist/solidity-lean.git "$core"
-git -C "$core" checkout --detach c7ac0c7737204e2705d979466b49d6fb3c5f4f4e
+git -C "$core" checkout --detach 64889b3f72f0a773f92d17fcc5f7409c12549626
 (cd "$core" && lake build SolidCore.Solidity.Checked SolidCore.Solidity.Interpreter)
 python3 -IB formal/solidcore/inv12/CommittedAllocation/replay.py \
   --lean "$(command -v lean)" --solc "$(command -v solc)" --solidcore "$core"

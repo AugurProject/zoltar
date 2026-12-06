@@ -14,7 +14,7 @@ def supplySites : Option (List Expr) := do
   return [mint,burn,cost]
 def header (name : String) : Pattern Expr :=
   ⟨.storage name,fun | .storageRead .header n [] => n == name | _ => false,
-    by intro x h; dsimp only at h; split at h <;> simp_all [Expr.storage]⟩
+    by intro x h; split at h <;> simp_all [Expr.storage]⟩
 def supplyOp (op : Pattern BinaryOp) (field varName : String) := Expr_assignment (Option_some op)
   (Option_some (ValueCleanup_uint (lit 256))) (header field) (Expr_var (lit varName))
 def expected := seq [supplyOp BinaryOp_add circulating.name "value",supplyOp BinaryOp_sub circulating.name "value",

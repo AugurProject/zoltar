@@ -76,7 +76,7 @@ theorem scalar_count {base m id} (sep : Separation base) (bidder : BitVec 160) (
   unfold counter start writeBid
   rw [node_at (by decide : nodeSubtreeLots.slot < 3) _ sep.countNodes,
     node_at (by decide : nodeHeight.slot < 3) _ sep.countNodes]
-  simp only [writeWord, if_neg (sep.countBids id 1 (by decide)), if_neg (sep.countBids id 2 (by decide))]
+  simp only [writeWord, ite_eq_right (sep.countBids id 1 (by decide)), ite_eq_right (sep.countBids id 2 (by decide))]
   rw [writeField_elsewhere _ _ _ _ _ (sep.countBids id 0 (by decide))]
   have bound := id.isLt
   simp [writeWord]
@@ -86,8 +86,8 @@ theorem writeBid_node {base m id b p l} (sep : Separation base) (i : Id) :
     decodeNode base (writeBid base m id b p l) i = decodeNode base m i := by
   have keep (s : Nat) (hs : s < 3) :
       writeBid base m id b p l (nodeCell base i s) = m (nodeCell base i s) := by
-    simp only [writeBid, writeWord, if_neg (sep.nodeBid i id s 2 hs (by decide)),
-      if_neg (sep.nodeBid i id s 1 hs (by decide))]
+    simp only [writeBid, writeWord, ite_eq_right (sep.nodeBid i id s 2 hs (by decide)),
+      ite_eq_right (sep.nodeBid i id s 1 hs (by decide))]
     exact writeField_elsewhere _ _ _ _ _ (sep.nodeBid i id s 0 hs (by decide))
   simp only [decodeNode, keep 0 (by decide), keep 1 (by decide), keep 2 (by decide)]
 
@@ -95,8 +95,8 @@ theorem writeBid_other {base m id b p l} (sep : Separation base) {i : Id} (ne : 
     Same base m (writeBid base m id b p l) i := by
   refine ⟨writeBid_node sep i, ?_⟩
   intro s hs
-  simp only [writeBid, writeWord, if_neg (sep.bids i id s 2 hs (by decide) (.inl ne)),
-    if_neg (sep.bids i id s 1 hs (by decide) (.inl ne))]
+  simp only [writeBid, writeWord, ite_eq_right (sep.bids i id s 2 hs (by decide) (.inl ne)),
+    ite_eq_right (sep.bids i id s 1 hs (by decide) (.inl ne))]
   exact writeField_elsewhere _ _ _ _ _ (sep.bids i id s 0 hs (by decide) (.inl ne))
 
 theorem start_other {base m id b p l} (sep : Separation base) {i : Id} (ne : i ≠ id) :
@@ -105,7 +105,7 @@ theorem start_other {base m id b p l} (sep : Separation base) {i : Id} (ne : i �
   let bid := writeBid base counted id b p l
   let raised := writeNode base bid id nodeHeight 1
   have countFrame : Same base m counted i :=
-    scalar_same sep.countNodes sep.countBids (fun _ hj => if_neg hj) i
+    scalar_same sep.countNodes sep.countBids (fun _ hj => ite_eq_right hj) i
   have bidFrame : Same base counted bid i := writeBid_other sep ne
   have heightFrame : NodeOnly base bid raised := node_at (by decide)
   have lotFrame : NodeOnly base raised (start base m id b p l) := node_at (by decide)
@@ -134,7 +134,7 @@ theorem start_leaf {base m id b p l} (sep : Separation base)
     · exact Ne.symm nz
     · exact h.elim))
   have countFrame : Same base m (writeWord m countCell (id.zeroExtend 256)) id :=
-    scalar_same sep.countNodes sep.countBids (fun _ hj => if_neg hj) id
+    scalar_same sep.countNodes sep.countBids (fun _ hj => ite_eq_right hj) id
   have links : decodeNode base (writeBid base (writeWord m countCell (id.zeroExtend 256)) id b p l) id =
     decodeNode base m id :=
     (writeBid_node sep id).trans countFrame.1
@@ -164,7 +164,7 @@ theorem root_start {base m id b p l} (sep : Separation base) :
   unfold rootId start writeBid
   rw [node_at (by decide : nodeSubtreeLots.slot < 3) _ sep.rootNodes,
     node_at (by decide : nodeHeight.slot < 3) _ sep.rootNodes]
-  simp only [writeWord, if_neg (sep.rootBids id 1 (by decide)), if_neg (sep.rootBids id 2 (by decide))]
+  simp only [writeWord, ite_eq_right (sep.rootBids id 1 (by decide)), ite_eq_right (sep.rootBids id 2 (by decide))]
   rw [writeField_elsewhere _ _ _ _ _ (sep.rootBids id 0 (by decide))]
   rfl
 
@@ -247,7 +247,7 @@ theorem submit_refines {base m final bidder p l s} (sep : Separation base)
       rw [shape]
       dsimp only
       rw [encoded_insert]
-      exact if_pos ⟨count ▸ cap, positive, bound⟩
+      exact ite_eq_left ⟨count ▸ cap, positive, bound⟩
     · unfold counter
       rw [show (publish result out) countCell = result countCell from
         writeField_elsewhere _ _ _ _ _ (by decide), inserted.outside _ sep.countNodes]

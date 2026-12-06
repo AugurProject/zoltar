@@ -96,7 +96,7 @@ theorem claim_after_materialization (fund assign send : Deliver) (c : Custody)
       simpa [materializedAmount, noPosition] using materializes
     simp [claimEarnings, settleOwner, eligible, noPosition, clearedEntitlement, clearOwner, stored]
   · have added := materializes
-    simp only [materializedAmount, noPosition, if_false] at added
+    simp only [materializedAmount, noPosition, ite_false] at added
     simp [claimEarnings, settleOwner, eligible, noPosition, added, claimPositionFees, clearOwner,
       clearedEntitlement]
 
@@ -141,7 +141,7 @@ theorem claim_failure_then_retry (c : Custody) (s : State) (ledger owner recipie
   · simp [failed, committed]
   · simp only [failed, committed, Option.getD]
     rw [claim_after_materialization _ _ _ _ _ _ _ _ _ eligible materializes]
-    simp only [sendCollateral, nonempty, if_false, laterFunding]
+    simp only [sendCollateral, nonempty, ite_false, laterFunding]
     simp [record, nonempty, delivered]
     rfl
   · by_cases localZero : s.localService ledger = 0 <;>

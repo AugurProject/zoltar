@@ -17,7 +17,7 @@ theorem frozen_floor (cash units burned : Nat) (fits : burned ≤ units) :
   by_cases full : burned = units
   · simp [frozenQuote, full, Nat.ne_of_gt positive, Nat.mul_comm units cash,
       Nat.mul_div_cancel _ positive]
-  · rw [frozenQuote, if_neg zero, if_neg full, scaled_eq, Nat.div_div_eq_div_mul,
+  · rw [frozenQuote, ite_eq_right zero, ite_eq_right full, scaled_eq, Nat.div_div_eq_div_mul,
       ← Nat.mul_assoc, Nat.mul_div_mul_right _ _ scale_pos]
 
 theorem frozen_quote_le (cash units claim : Nat) (fits : claim ≤ units) :

@@ -80,10 +80,10 @@ requires no global Keccak or CREATE2 injectivity assumption.
 ## Focused replay
 
 Run `replay.sh` with `SOLIDCORE` set to a build of [DarkFlorist/solidity-lean](https://github.com/DarkFlorist/solidity-lean)
-at `9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12` and
+at `64889b3f72f0a773f92d17fcc5f7409c12549626` and
 `INV39_CACHE` set to the trusted baseline helper directory containing its
 staged Lean sources and corresponding oleans. Set `LEAN`, `SOLC`, and
-`FORGE` if Lean 4.28.0, native solc 0.8.35, and Foundry are outside PATH.
+`FORGE` if Lean 4.36.0, native solc 0.8.35, and Foundry are outside PATH.
 The script checks the pinned Solidity closure, exact factory call and
 write counts, storage layout, the exact 23 REP selectors, and both balance
 writes. It also runs the existing refreshed-pin negative tests for factory

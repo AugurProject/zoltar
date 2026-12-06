@@ -24,10 +24,10 @@ theorem flipValue (env : Env) (t : Nat) (ht : t<R) (pos : 0<t) (T : env "twos" =
     (clean flip).run false env = some (((R-t)/t+1)%R) := by
   have tw := Inv32ProductValues.cleanup (localWord "twos") false env t ht T
   have z := Inv32WideGuards.zeroValue false env "twos" t ht T
-  rw [if_neg (Nat.ne_of_gt pos)] at z
+  rw [ite_eq_right (Nat.ne_of_gt pos)] at z
   have neg : negTwos.run false env = some (R-t) := by
     have h := Inv32Borrow.subValue env (literal 0) (read "twos") 0 t (by decide) ht rfl tw
-    simpa only [Nat.zero_add,Nat.mod_eq_of_lt (by omega : R-t<R)] using h
+    simpa only [Nat.zero_add,Nat.mod_eq_of_lt (by omega : R-t<R)] using! h
   have dv := divValue _ _ _ _ _ (by omega : R-t<R) ht pos neg tw
   have term : (choice (zeroTest "twos") (literal 0) flipDiv).run false env = some ((R-t)/t) := by
     simp only [choice,z]; exact dv

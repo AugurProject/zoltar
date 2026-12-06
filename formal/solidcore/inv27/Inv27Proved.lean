@@ -30,7 +30,7 @@ theorem publicQuote (s : State) (cons : Bool) (p e : Nat) (hp : p<R) (he : e<R) 
   let fn := Harness.fn cons
   have entry : fn.evalBodyEntry 50000 table c s (Harness.args p e) = some (Source.Stmt.eval 50000 table c start fn.body) := by
     unfold FunctionDef.evalBodyEntry
-    rw [if_pos (Harness.accepts cons),Harness.frameOk]; rfl
+    rw [ite_eq_left (Harness.accepts cons),Harness.frameOk]; rfl
   have ev : Harness.Satisfies (Source.Stmt.eval 50000 table c start fn.body) start (quote cons p e) :=
     Harness.execute 49973 c r p e hp he cons
   unfold observe TypeCheck.CheckedContract.call? Source.ABI.Contract.callSelfDispatch? Source.ABI.Contract.callWithSelfDispatch
@@ -48,7 +48,7 @@ theorem publicQuote (s : State) (cons : Bool) (p e : Nat) (hp : p<R) (he : e<R) 
     change Source.Stmt.eval 50000 table c start fn.body = pure (.returned start [.word v]) at ev
     rw [ev]
     have result : fn.callBodyResult s (.returned start [.word v]) =
-        .returned {start.state with constructorOutput? := none} [.word v] := by
+        .returned {start.state with constructorOutput? := none, rawReturnData? := none} [.word v] := by
       simp [fn,FunctionDef.callBodyResult,FunctionDef.coerceReturnValues,Harness.returns,Inv32Internal.wordBindings,
         coerceReturnBindings,coerceReturnBindings.coerce,Ty.coerceValue?,Runtime.derefMemoryValueDeep,
         Runtime.derefMemoryValueWithFuel,Bind.bind,Except.bind,Value.untagFixedBytes]
@@ -99,9 +99,18 @@ theorem funded (s : State) (rep collateral e : Nat) (cap : rep<2^128) (positive 
   exact ⟨rfl,rfl⟩
 end Inv27
 
+/-- Lean 4.36 records each `native_decide` or `bv_decide` evaluation as its own axiom asserting `e = true`. -/
+private def nativeDecideAxiom (env : Lean.Environment) (name : Lean.Name) : Bool :=
+  name.components.contains `_native &&
+    (name.components.contains `native_decide || name.components.contains `bv_decide) &&
+    match env.find? name with
+    | some (.axiomInfo info) => info.type.isAppOfArity ``Eq 3 &&
+        info.type.getArg! 0 == .const ``Bool [] && info.type.getArg! 2 == .const ``Bool.true []
+    | _ => false
+
 open Lean in
 run_cmd
-  let allowed := #[``propext,``Classical.choice,``Quot.sound,``Lean.ofReduceBool,``Lean.trustCompiler]
+  let allowed := #[``propext,``Classical.choice,``Quot.sound]
   for name in #[``Inv27.publicQuote,``Inv27.fits_iff,``Inv27.outward,``Inv27.noUncertainty,``Inv27.fundedPriceBound,``Inv27.funded] do
     for dep in ← collectAxioms name do
-      unless allowed.contains dep do throwError "Unexpected INV-27 axiom {dep}"
+      unless allowed.contains dep || nativeDecideAxiom (← getEnv) dep do throwError "Unexpected INV-27 axiom {dep}"

@@ -74,8 +74,8 @@ for target, wanted in expected.items():
     if actual != wanted:
         raise SystemExit(f'{target} callers: observed {sorted(actual)}, expected {sorted(wanted)}')
 lean = os.environ.get('LEAN', 'lean')
-if 'version 4.28.0,' not in subprocess.check_output([lean, '--version'], text=True):
-    raise SystemExit('Expected Lean 4.28.0')
+if 'version 4.36.0,' not in subprocess.check_output([lean, '--version'], text=True):
+    raise SystemExit('Expected Lean 4.36.0')
 reports = subprocess.check_output([lean, '-DwarningAsError=true', str(here / 'Selection.lean')], text=True)
 if reports != (here / 'axioms.txt').read_text():
     raise SystemExit(f'Unexpected theorem axiom reports:\n{reports}')

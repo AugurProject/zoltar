@@ -35,14 +35,16 @@ selected token's calls to succeed.
 
 ## Replay
 
-Run the following command using Lean 4.28.0 and native solc 0.8.35.
+Run the following command using Lean 4.36.0 and native solc 0.8.35.
 For offline replay, supply the two token and two universe Blockscout
 smart-contract JSON records as `ADDRESS.source` using the checksummed
 addresses in [the identity checker](../../inv64/check-genesis-rep.py).
 Save the record for its `AUGUR` address as `augur.source`. Each record
 is available at `https://eth.blockscout.com/api/v2/smart-contracts/ADDRESS`.
-The [manifest checker](../../inv49/GenesisFunding/check-external.py)
-verifies both configured constructor words, source hashes and runtime hashes.
+The replay runs the [manifest checker](../../inv49/GenesisFunding/check-external.py)
+exactly as published at `7f150772e8`, against the deployment manifests of that
+revision. It verifies both configured constructor words, source hashes and
+runtime hashes.
 The replay also checks the inherited Solidity bindings and the exact axiom
 sets for all five new theorems.
 

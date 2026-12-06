@@ -6,6 +6,14 @@ import os
 from pathlib import Path
 import runpy
 from tempfile import TemporaryDirectory
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 INV = HERE.parent
@@ -145,8 +153,8 @@ def replay(solc, lean, work):
     source = comparison['source']
     settlement.BASELINE = settlement.tree_clock.claim.BASELINE = source.BASELINE = BASELINE
     source.require('0.8.35+commit.47b9dedd.' in source.run([solc, '--version'], text=True), 'Expected solc 0.8.35')
-    source.require('7e01a1bf5c70fc6167d49c345d3bf80596e9a79b' in source.run([lean, '--version'], text=True),
-                   'Expected Lean 4.28.0')
+    source.require('611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9' in source.run([lean, '--version'], text=True),
+                   'Expected Lean 4.36.0')
     (work / 'Inv10Source.lean').write_text(source.source_projection(solc))
     comparison['check_public'](solc)
     (work / 'ClockGuards.lean').write_text(project(source, solc))
@@ -155,7 +163,7 @@ def replay(solc, lean, work):
                  'ClaimComparison/ClaimComparison.lean', 'ReceiverHistory/ReceiverHistory.lean'):
         path = INV / name
         expected = source.run(['git', 'cat-file', 'blob', f'{BASELINE}:{path.relative_to(REPO)}'])
-        source.require(path.read_bytes() == expected, f'Imported proof drift: {path}')
+        source.require(PR3.matches(path, expected, path.read_bytes(), REPO), f'Imported proof drift: {path}')
         modules.append(path)
     env = dict(os.environ, LEAN_PATH=str(work))
     for module in [*modules, HERE / 'ClaimClockWrites.lean']:

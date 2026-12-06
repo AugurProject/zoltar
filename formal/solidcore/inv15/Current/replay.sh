@@ -2,9 +2,9 @@
 set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
-lean=${LEAN:-/tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean}
+lean=${LEAN:-/tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean}
 solc=${SOLC:-/tmp/zoltar-solc-0.8.35}
-[[ $("$lean" --version) == "Lean (version 4.28.0,"* ]]
+[[ $("$lean" --version) == "Lean (version 4.36.0,"* ]]
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 export LEAN_PATH="$work"

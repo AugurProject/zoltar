@@ -186,7 +186,7 @@ private theorem rhsByte (s : Side) (c : Context) (r : Runtime) (src i half byte 
     rw [Source.Expr.memoryRefOrValueFuel]
     simp only [Source.Expr.hasStorageRoot, Source.Expr.hasStorageRefRoot,
       storageNone r _ _ hs (Or.inl ⟨src,rfl⟩), Option.isSome_none, Bool.or_self,
-      Bool.false_eq_true, if_false, evalBytesVar k c r _ src bs hs loaded, idx,
+      Bool.false_eq_true, ite_false, evalBytesVar k c r _ src bs hs loaded, idx,
       bindOk, hw, Runtime.derefMemoryValue]
     simp only [Bind.bind, Except.bind, read]
     rfl
@@ -236,7 +236,7 @@ private theorem storeByte (s : Side) (fuel : Nat) (t : FunctionTable) (c : Conte
     simp [LValue.wantsMemoryRefRhs, LValue.toExpr, Source.Expr.hasStorageRoot,
       Source.Expr.hasStorageRefRoot, storageNone r _ _ hd (Or.inl ⟨dst,rfl⟩)]
   rw [store, Source.Stmt.eval]
-  simp only [preserve, if_true, Bool.false_eq_true, if_false, rhsByte s c r src i half byte bs fits hs hi hh source read,
+  simp only [preserve, ite_true, Bool.false_eq_true, ite_false, rhsByte s c r src i half byte bs fits hs hi hh source read,
     destinationIndex s c r dst i ifits hd hi, caughtOk, bindOk,
     Inv43Copy.resolvedWrite c r dst i byte before after target write]
 
@@ -274,7 +274,7 @@ private theorem advanceCounter (fuel : Nat) (t : FunctionTable) (c : Context)
     · exact addValue c.checked i 1 fits
   change advance.eval (fuel+1) t c rt = _
   rw [advance, Source.Stmt.eval]
-  simp only [LValue.wantsMemoryRefRhs, noMem, Option.isSome_none, Bool.false_eq_true, if_false,
+  simp only [LValue.wantsMemoryRefRhs, noMem, Option.isSome_none, Bool.false_eq_true, ite_false,
     value, resolve, caughtOk, bindOk, write]
 
 private theorem ambientLookup (r : Runtime) (i : Nat) (name : String) (different : counter ≠ name) :
@@ -416,7 +416,7 @@ theorem positiveIteration (s : Side) (fuel : Nat) (t : FunctionTable) (c : Conte
     change Source.Stmt.evalWhile (fuel+3) t c (atCounter r i) (guard s) (body s) = _
     conv_lhs => rw [Source.Stmt.evalWhile.eq_def]
     simp only [test, caughtOk, bindOk, show (Value.word 1).expectWord = .ok 1 from rfl,
-      show wordTruthy 1 = true from rfl, if_true, step]
+      show wordTruthy 1 = true from rfl, ite_true, step]
     rfl
 
 end Inv43Iteration

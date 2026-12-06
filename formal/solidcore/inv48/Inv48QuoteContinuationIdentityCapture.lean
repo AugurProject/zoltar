@@ -49,6 +49,6 @@ theorem observedCapture {root : SolI Result} {trace : Interaction.Transcript} {o
   refine ⟨origin,captured post origin p a b id,bt,aft,originEq,rfl,split,bodyAligned,afterAligned,
     body,finish,cap.2.1,cap.2.2,after,?_⟩
   rw [cut.continuation] at after
-  simpa only [listNext,Inv48.WholeQuote.singleList,assoc] using after
+  simpa only [listNext,Inv48.WholeQuote.singleList,assoc] using! after
 
 end Inv48.QuoteContinuationIdentity

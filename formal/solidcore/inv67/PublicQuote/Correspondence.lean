@@ -69,6 +69,7 @@ theorem active_source (b : Book) (q : Question) (valid : q.WellFormed) :
     activeCash b q false = (b.account q).quote := by
   simp [activeCash, redeemed_eq _ _ _ valid.2, cashForUnits, Account.quote,
     Account.value, Account.claim, Account.net, Book.account, scaled_eq]
+  rfl
 
 theorem read_active (b : Book) (q : Question) (through : Bool)
     (valid : q.WellFormed) :
@@ -93,7 +94,7 @@ theorem mature_source (b : Book) (q : Question) (view : Maturity.State)
       some (cashForUnits b.cash b.weight b.carry q.units) := by
     simp [Maturity.reserve, input, Book.account, Account.net, cashForUnits, positive]
   refine ⟨cash, ?_⟩
-  simp only [activeCash, if_true, cashForUnits_frozen]
+  simp only [activeCash, ite_true, cashForUnits_frozen]
   simp [Maturity.State.quote, Maturity.checkpoint, Maturity.advance,
     Maturity.reserve, account, Book.account, Account.claim, Account.net, cashForUnits,
     positive, redeemed_eq _ _ _ valid.2]
@@ -124,7 +125,7 @@ private theorem raw_cap (cash weight carry x : Nat) :
   · have hw : 0 < weight := by omega
     simp [cashForUnits, full, Nat.ne_of_gt hw, Nat.mul_comm weight cash,
       Nat.mul_div_cancel _ hw]
-  simp only [cashForUnits, if_neg zero, if_neg full, scaled_eq, Nat.div_div_eq_div_mul]
+  simp only [cashForUnits, ite_eq_right zero, ite_eq_right full, scaled_eq, Nat.div_div_eq_div_mul]
   have hs : 0 < scale := by decide
   calc
     _ ≤ x * (cash * scale) / (weight * scale) :=

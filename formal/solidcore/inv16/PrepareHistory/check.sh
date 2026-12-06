@@ -13,7 +13,7 @@ trap 'rm -rf -- "$build"' 0
 trap 'exit 1' HUP INT TERM
 export PYTHONDONTWRITEBYTECODE=1
 
-sha256sum -c "$package/sources.sha256"
+python3 -IB formal/solidcore/inv-pr3/pr3_reviewed.py pins "$package/sources.sha256"
 catalogue="$build/catalogue"
 INV16_CATALOGUE_OUTPUT="$catalogue" sh "$inv16/Catalogue/check.sh"
 python3 "$package/bind_cut.py" "$solc" "$catalogue/profile.json"

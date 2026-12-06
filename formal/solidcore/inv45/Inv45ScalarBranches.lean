@@ -30,15 +30,15 @@ theorem tagRead (c : Context) (r : Runtime) (k d n : Nat) (K : k<R) (D : d<R) (N
     change Expr.evalFuel (f+1) c r (.binary .boolAnd a.value b.value)=_
     rw [Expr.evalFuel,lhs f (by omega)]
     by_cases small : d<n
-    · rw [if_pos small]
+    · rw [ite_eq_left small]
       change (do let (v,z) ← Expr.evalFuel f c r b.value
                  let w ← liftM v.expectWord
                  pure (Value.word (boolWord (wordTruthy w)),z))=_
       rw [rhs f (by omega)]
       by_cases eq : k*d%n=0
-      · rw [if_pos eq,if_neg (by simp [eq])];rfl
-      · rw [if_neg eq,if_pos ⟨small,eq⟩];rfl
-    · rw [if_neg small,if_neg (by simp [small])]
+      · rw [ite_eq_left eq,ite_eq_right (by simp [eq])];rfl
+      · rw [ite_eq_right eq,ite_eq_left ⟨small,eq⟩];rfl
+    · rw [ite_eq_right small,ite_eq_right (by simp [small])]
       rfl
 theorem appendUnit (fuel : Nat) (c : Context) (r : Runtime) (labId uniId : Nat) (lab unit : List Nat)
     (label : r.loadMemory? labId=some (.bytes lab)) (lBound : labId<r.nextMemory)
@@ -52,11 +52,11 @@ theorem appendUnit (fuel : Nat) (c : Context) (r : Runtime) (labId uniId : Nat) 
   have labelR : Ref s "label" labId lab := ⟨declarePtr _ _ _,label⟩
   have condition := nonzero (e:=size "unit") (Inv08.ReleaseQuote.readClean (Bytes.length c s _ _ _ u) len) len
   by_cases zero : unit=[]
-  · rw [show unit.length=0 by simp [zero],if_pos rfl] at condition
+  · rw [show unit.length=0 by simp [zero],ite_eq_left rfl] at condition
     have sk := MulDiv.branchFalse (fuel+1) model.core.table c s addUnit Stmt_skip _ condition
     refine ⟨r,labId,unchanged _,lBound,by simpa [zero,Text.unitBytes] using label,sk.trans ?_⟩
     rw [show Stmt_skip.value=Stmt.skip from rfl,Stmt.eval];rfl
-  · rw [if_neg (by simpa using zero)] at condition
+  · rw [ite_eq_right (by simpa using zero)] at condition
     let bs := lab++32::unit
     let a := allocate s bs
     let done := (localsOf a r).declareLocal "label" (.memoryRef s.nextMemory)
@@ -68,5 +68,5 @@ theorem appendUnit (fuel : Nat) (c : Context) (r : Runtime) (labId uniId : Nat) 
     have exec := assignPack fuel model.core.table "label" labId done parts labelR.pointer raw
     have br := Inv32Blocks.branch (fuel+1) model.core.table c s _ addUnit.value .skip true (condition _ (by decide))
     refine ⟨a,s.nextMemory,⟨rfl,Nat.le_succ _,(allocated s _).memory⟩,Nat.lt_succ_self _,?_,br.trans exec⟩
-    simpa [Text.unitBytes,zero,bs] using load s s.nextMemory bs
+    simpa [Text.unitBytes,zero,bs] using! load s s.nextMemory bs
 end Inv45.Scalar

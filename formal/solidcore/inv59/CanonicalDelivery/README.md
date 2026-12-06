@@ -74,7 +74,7 @@ Endpoint delta checks alone leave that frame open.
 
 ## Focused replay
 
-Run with installed checkout dependencies, Python 3.10+, Lean 4.28.0 and
+Run with installed checkout dependencies, Python 3.10+, Lean 4.36.0 and
 solc 0.8.35. Tool locations can be supplied explicitly.
 
 ```sh

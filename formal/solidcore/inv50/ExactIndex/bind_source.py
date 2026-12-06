@@ -2,6 +2,14 @@
 
 from pathlib import Path
 import runpy
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 checkpoint = runpy.run_path(
     str(Path(__file__).resolve().parent.parent / 'Checkpoints/bind_source.py')
@@ -10,7 +18,7 @@ baseline = '953db8a03f'
 for path in checkpoint['result']['sources']:
     working = (Path(checkpoint['repo']) / path).read_bytes()
     expected = checkpoint['run']('git', 'show', f'{baseline}:{path}')
-    checkpoint['require'](working == expected, f'Source drift at {baseline}: {path}')
+    checkpoint['require'](PR3.matches(path, expected, working), f'Source drift at {baseline}: {path}')
 
 book = checkpoint['book']
 pricing = checkpoint['pricing']

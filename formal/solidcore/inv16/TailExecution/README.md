@@ -59,7 +59,7 @@ authentication of this projection remain trusted.
 
 ## Focused replay
 
-Use the pinned SolidCore build, native Lean 4.28.0, native solc 0.8.35 and
+Use the pinned SolidCore build, native Lean 4.36.0, native solc 0.8.35 and
 Chromium described in the [NativePrepare replay](../NativePrepare/README.md#focused-replay).
 
 ```sh

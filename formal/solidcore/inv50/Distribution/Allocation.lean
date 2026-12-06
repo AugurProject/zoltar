@@ -132,9 +132,12 @@ theorem Growth.creditTree (h : Growth a b) (healthy : Nat → Bool) (order : x �
     have full := (Growth.branch l r tags).whole_eq healthy
     simp only [whole] at full
     simp only [Inv50.Distribution.creditTree, whole, ← full, ← l.eligible_eq healthy, ← r.eligible_eq healthy]
-    split
-    · exact .branch l r (Nat.add_le_add tags order)
-    · have ⟨floorOrder, restOrder⟩ := split_growth x y (eligible healthy r₁)
+    by_cases hw : (whole healthy l₁ && whole healthy r₁) = true
+    · simp only [hw, ↓reduceIte]
+      exact .branch l r (Nat.add_le_add tags order)
+    · simp only [Bool.not_eq_true] at hw
+      simp only [hw, Bool.false_eq_true, ↓reduceIte]
+      have ⟨floorOrder, restOrder⟩ := split_growth x y (eligible healthy r₁)
         (eligible healthy l₁ + eligible healthy r₁) order (by omega)
       exact .branch (left restOrder) (right floorOrder) tags
 

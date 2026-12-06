@@ -45,7 +45,7 @@ reverts and rollback, and zero-value writes remain outside this join.
 
 ## Check the join
 
-Use Lean 4.28.0 and set `INV16_CACHED_IMPORTS` to the colon-separated
+Use Lean 4.36.0 and set `INV16_CACHED_IMPORTS` to the colon-separated
 absolute directories containing checked objects for `Inv16Coordinator`,
 `Inv16Lineage`, and their transitive imports. From this directory:
 

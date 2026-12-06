@@ -19,8 +19,8 @@ theorem branch (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (x y : 
   have guard := evalFormula (smaller x y) c r _ (by change 3≤6; decide) (less _ _ _ _ _ _ ha hb X Y)
   unfold check; rw [Inv32Blocks.branch _ _ _ _ _ _ _ _ guard]
   by_cases h : a<b
-  · simp only [h,decide_true,if_true]; exact retOne n t c r (.word 0) 0 (by change Expr.evalFuel 2 c r (.word 0) = _; rw [Expr.evalFuel]; rfl)
-  · simp only [h,decide_false,if_false,Bool.false_eq_true]; rw [Stmt.eval]
+  · simp only [h,decide_true,ite_true]; exact retOne n t c r (.word 0) 0 (by change Expr.evalFuel 2 c r (.word 0) = _; rw [Expr.evalFuel]; rfl)
+  · simp only [h,decide_false,ite_false,Bool.false_eq_true]; rw [Stmt.eval]
 
 theorem run (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (p s z : Nat)
     (hp : p<R*R) (hs : s<R*R) (hz : z<R*R)
@@ -46,7 +46,7 @@ theorem run (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (p s z : N
   have guard := evalFormula (smaller "lowSum" "firstLow") ctx (ca 0) _ (by decide) (less _ _ _ _ l _ (small _) (small _) rfl B)
   have K : Stmt.eval (n+2) t ctx (ca 0) setCarry = pure (.normal (ca carry)) := by
     unfold setCarry; rw [Inv32Blocks.branch _ _ _ _ _ _ _ _ guard]
-    by_cases h : l<p%R <;> simp only [h,decide_true,decide_false,Bool.false_eq_true,if_true,if_false]
+    by_cases h : l<p%R <;> simp only [h,decide_true,decide_false,Bool.false_eq_true,ite_true,ite_false]
     all_goals apply Inv32Writes.constant _ _ _ _ _ _ 0 _ rfl
     all_goals
       simp [ca,lowState,carry,h,Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.declareLocal,
@@ -71,21 +71,21 @@ theorem run (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (p s z : N
     rw [Stmt.eval,val]
     exact Inv32FloorFastPath.blockReturned _ _ _ _ _ _ _ (prefix'.trans ev)
   by_cases one : h<p/R
-  · rw [if_pos one] at B1
-    exact finish mid (fun _ => rfl) 0 (by unfold Inv32.limbCompare; change boolWord (if h<p/R then false else _) = 0; rw [if_pos one]; rfl)
+  · rw [ite_eq_left one] at B1
+    exact finish mid (fun _ => rfl) 0 (by unfold Inv32.limbCompare; change boolWord (if h<p/R then false else _) = 0; rw [ite_eq_left one]; rfl)
       (Inv32FloorFastPath.stop _ _ _ _ _ _ _ _ B1)
-  · rw [if_neg one] at B1
+  · rw [ite_eq_right one] at B1
     by_cases two : allH<h
-    · rw [if_pos two] at B2
+    · rw [ite_eq_left two] at B2
       apply finish end' (fun _ => rfl) 0
       · change boolWord (if h<p/R then false else if allH<h then false else _) = 0
-        rw [if_neg one,if_pos two]; rfl
+        rw [ite_eq_right one,ite_eq_left two]; rfl
       · exact (Inv32FloorStart.seqStep _ _ _ _ _ _ _ B1).trans ((Inv32FloorStart.seqStep _ _ _ _ _ _ _ T).trans
           (Inv32FloorFastPath.stop _ _ _ _ _ _ _ _ B2))
-    · rw [if_neg two] at B2
+    · rw [ite_eq_right two] at B2
       apply finish end' (fun _ => rfl) (boolWord (test allH l (z/R) (z%R)))
       · change boolWord (if h<p/R then false else if allH<h then false else _) = _
-        rw [if_neg one,if_neg two]; rfl
+        rw [ite_eq_right one,ite_eq_right two]; rfl
       · exact (Inv32FloorStart.seqStep _ _ _ _ _ _ _ B1).trans ((Inv32FloorStart.seqStep _ _ _ _ _ _ _ T).trans
           ((Inv32FloorStart.seqStep _ _ _ _ _ _ _ B2).trans (Inv32FloorFastPath.stop _ _ _ _ _ _ [] _ R')))
 end Inv32CompareBody

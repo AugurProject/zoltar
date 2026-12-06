@@ -27,7 +27,7 @@ theorem export_order_readback {index : Index} {s : Physical}
     intro zero
     exact call.coordinatorRep (by simp [call.payloadRead, idLive, Storage.accountOf, zero])
   have read := call.payloadRead
-  simp only [if_neg idLive, Storage.accountOf, if_neg nodeLive] at read
+  simp only [ite_eq_right idLive, Storage.accountOf, ite_eq_right nodeLive] at read
   have batch : index.batch call.settledSlot ≠ 0 := by
     intro zero
     simp [read, reads.batches, zero] at queued
@@ -53,7 +53,7 @@ theorem child_copies_order {index : Index} {s : Physical}
       call.returned.order := by
   have batch : call.returned.batch ≠ 0 := by rcases queued with h | h <;> simp [h]
   exact ((create_readback child _ _).2.2 batch).trans
-    (if_neg (Nat.ne_of_gt (export_order_positive origin reads call queued)))
+    (ite_eq_right (Nat.ne_of_gt (export_order_positive origin reads call queued)))
 
 /-- Join the origin proof with the published common-cut freshness and
 write readback, for a committed positive queued import. -/

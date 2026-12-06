@@ -65,11 +65,11 @@ burn cases cannot deliver the spent amount again without a new credit.
 ## Focused replay
 
 Run from the checkout with installed Bun dependencies, Solidity 0.8.35, and
-Lean 4.28.0.
+Lean 4.36.0.
 
 ```sh
 python3 formal/solidcore/inv59/ServiceWrites/replay.py \
-  --lean /tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+  --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
   --solc /tmp/zoltar-solc-0.8.35
 ```
 

@@ -29,5 +29,5 @@ Registration bounds stored data and the sum of operation allowances plus their f
 From the repository root with its locked dependencies installed, run:
 
 ```sh
-python3 formal/solidcore/inv31/ProductionWindow/replay.py --solc /path/to/solc-0.8.35 --lean /path/to/lean-4.28.0
+python3 formal/solidcore/inv31/ProductionWindow/replay.py --solc /path/to/solc-0.8.35 --lean /path/to/lean-4.36.0
 ```

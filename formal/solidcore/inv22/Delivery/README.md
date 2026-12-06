@@ -10,7 +10,7 @@ The public batch checkpoints once before iterating. Each committed slot uses the
 
 ## Replay
 
-From the repository root, with the baseline commit and Git, Python 3.10+, native Lean 4.28.0 and native solc 0.8.35 available:
+From the repository root, with the baseline commit and Git, Python 3.10+, native Lean 4.36.0 and native solc 0.8.35 available:
 
 ```sh
 python3 -IB formal/solidcore/inv22/Delivery/replay.py \

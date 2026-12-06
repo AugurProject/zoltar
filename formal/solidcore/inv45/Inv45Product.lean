@@ -32,7 +32,7 @@ theorem evalProductBlock (n : Nat) (t : FunctionTable) (c : Context) (r : Runtim
   have xR (hi lo mm : Nat) := wordVar c (scratch r hi lo mm) "x" x A (by exact X)
   have yR (hi lo mm : Nat) := wordVar c (scratch r hi lo mm) "y" y B (by exact Y)
   have e := eqZero (readAll c (scratch r 0 0 0)) (by decide)
-  rw [if_neg (by decide : R-1 ≠ 0)] at e
+  rw [ite_eq_right (by decide : R-1 ≠ 0)] at e
   let modExpr := clean (Expr_mulMod (v "x") (v "y") (twice (negBits zero)))
   have M := remainderRead (xR 0 0 0) (yR 0 0 0) (readAll c _) A B (by decide) (by decide)
   have mset := Inv32Assign.scalarCast n t c (scratch r 0 0 0) (scratch r 0 0 m) "mm" 0 m .uintCleanup 256 _ rfl

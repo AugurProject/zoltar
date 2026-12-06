@@ -39,7 +39,7 @@ theorem feeFits (n : Nat) (c : Context) (r : Runtime) (rows : ScriptedResponder)
       (floorCode 4 Inv48.FundingMathTail.feeX Inv48.FundingMathTail.feeY Inv48.FundingMathTail.denom) = pure (.reverted mid err) := by
     unfold floorCode
     exact (Inv32FloorStart.seqStep _ _ _ _ _ _ _ (Inv32FloorStart.zero (n+51) table c feeRuntime h0)).trans
-      (Inv32Revert.stop _ _ _ _ _ _ _ _ (by simpa only [Nat.add_assoc] using ev))
+      (Inv32Revert.stop _ _ _ _ _ _ _ _ (by simpa only [Nat.add_assoc] using! ev))
   have failed := Inv48.QuoteFeeBounds.suffixFailure n c r rows id a b h e s multiplier minimum bounty
     before mem ha hmul haltFits hc hr hb hmin minle exposureFits haltArgs oracle earlier hh bountyRead minimumRead mid err failure
   have folded := Inv48.ChildExtraction.foldTrace rows _ _ _ aligned run

@@ -80,8 +80,8 @@ def main():
     solc, lean = (str(Path(shutil.which(binary) or binary).resolve()) for binary in (args.solc, args.lean))
     SOURCE.require('Version: 0.8.35+commit.47b9dedd.' in SOURCE.run([solc, '--version'], text=True),
                    'Expected solc 0.8.35')
-    SOURCE.require(SOURCE.run([lean, '--version'], text=True).startswith('Lean (version 4.28.0,'),
-                   'Expected Lean 4.28.0')
+    SOURCE.require(SOURCE.run([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
+                   'Expected Lean 4.36.0')
 
     constants = SOURCE.source_projection(solc)
     check_activation(solc)

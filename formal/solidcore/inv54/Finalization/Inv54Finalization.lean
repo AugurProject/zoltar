@@ -80,7 +80,7 @@ private theorem preview_fits {base : MappingBase} {memory : Memory} {eligible : 
     (fresh : (readScalars memory).finalized = false)
     (success : preview base memory eligible quoteFloor = some result) : Fits result := by
   unfold preview previewFinalization Inv18.PublicView.run at success
-  rw [if_neg (by simp [fresh])] at success
+  rw [ite_eq_right (by simp [fresh])] at success
   simp only [Option.pure_def] at success
   split at success
   · cases success
@@ -136,7 +136,7 @@ private theorem preview_aligned {base : MappingBase} {memory : Memory} {eligible
     (success : preview base memory eligible quoteFloor = some result) :
     (floorWord eligible quoteFloor).toNat % (readScalars memory).repGrid.toNat = 0 := by
   unfold preview previewFinalization Inv18.PublicView.run at success
-  rw [if_neg (by simp [fresh])] at success
+  rw [ite_eq_right (by simp [fresh])] at success
   simp only [Option.pure_def] at success
   split at success
   · cases success

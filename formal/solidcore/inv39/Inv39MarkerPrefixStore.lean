@@ -15,13 +15,13 @@ theorem universeWriteLocals (c : Context) (r next : Runtime) (v : Source.Value)
   cases materialized : r.storageMaterializedValue v with
   | error err => simp [materialized,Bind.bind,Except.bind] at write
   | ok value =>
-    simp only [materialized,Bind.bind,Except.bind,field,kind,scalar,if_true] at write
+    simp only [materialized,Bind.bind,Except.bind,field,kind,scalar,ite_true] at write
     unfold Runtime.storeStorageField at write
     rw [lookup] at write
     cases mat : r.storageMaterializedValue value with
     | error err => simp [mat,Bind.bind,Except.bind] at write
     | ok val =>
-      simp only [mat,Bind.bind,Except.bind,field,kind,scalar,if_true] at write
+      simp only [mat,Bind.bind,Except.bind,field,kind,scalar,ite_true] at write
       cases conv : coerceStorageWordAs .uint256 val with
       | error err => simp [conv] at write
       | ok word => simp only [conv] at write; cases write; rfl

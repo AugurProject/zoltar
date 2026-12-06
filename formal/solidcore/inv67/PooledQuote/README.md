@@ -79,4 +79,4 @@ LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 bash formal/solidcore/inv67/Poo
 The check reuses the Reservation, PooledFrozen (including Frozen), and
 PublicQuote source binders and compiles the existing Lean dependencies and
 the new correspondence in a temporary directory. It audits the new public
-theorems' axiom reports with Lean 4.28.0.
+theorems' axiom reports with Lean 4.36.0.

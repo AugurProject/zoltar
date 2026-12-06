@@ -57,7 +57,7 @@ Storage slot additions wrap as uint256 words.
 ## Check
 
 Run `sh formal/solidcore/inv16/Getter/check.sh` with `LEAN` and `SOLC` pointing
-to Lean 4.28.0 and solc 0.8.35. Set `INV16_GETTER_IMPORTS` to the
+to Lean 4.36.0 and solc 0.8.35. Set `INV16_GETTER_IMPORTS` to the
 colon-separated directories of already checked `Inv16QuestionMapNonzero`,
 `SolidCore.Solidity.Keccak`, and their transitive imports. The checker uses
 a temporary directory for the new layout module and proof. It reports the

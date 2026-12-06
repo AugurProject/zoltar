@@ -14,7 +14,7 @@ fi
 export PATH="$(dirname "$lean"):$PATH"
 export PYTHONDONTWRITEBYTECODE=1 LEAN_NUM_THREADS=1
 "$lean" --version | tee "$scratch/version"
-rg -q 'version 4\.28\.0,' "$scratch/version"
+rg -q 'version 4\.36\.0,' "$scratch/version"
 
 cd -- "$package"
 python3 ../FactoryHistory/check_catalogue.py "$solc" "$scratch/Inv39CurrentSource.lean" "$scratch/FactoryCatalogue.lean"

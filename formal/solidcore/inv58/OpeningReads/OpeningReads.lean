@@ -201,7 +201,7 @@ theorem authorized_from_reads (s : Reads boundary) (receiver caller token recipi
 theorem rejected_single (s : Reads boundary) {receiver caller token recipient : Address}
     (denied : ¬ authorized (s.escrowAt receiver) caller token recipient) :
     s.single receiver caller token recipient = .error (s.accounts receiver) := by
-  simp only [Reads.single, runSingle, if_neg denied]
+  simp only [Reads.single, runSingle, ite_eq_right denied]
 
 theorem single_from_reads (p : InstalledAt s receiver factory images) (caller recipient : Address)
     (t : Token) :

@@ -15,7 +15,7 @@ theorem divStore (r next : Runtime) (s : String) (a t : Nat) (ha : a<R) (ht : t<
     (write : r.assignLocal? s (.word (a/t)) = some next) :
     (divTo s).run false r = some next := by
   have z := Inv32WideGuards.zeroValue false (locals r) _ t ht T
-  rw [if_neg (Nat.ne_of_gt pos)] at z
+  rw [ite_eq_right (Nat.ne_of_gt pos)] at z
   have divEq := divValue (locals r) (read s) (read "twos") _ _ ha ht pos
     (Inv32ProductValues.cleanup (localWord s) false (locals r) _ ha X)
     (Inv32ProductValues.cleanup (localWord "twos") false (locals r) _ ht T)

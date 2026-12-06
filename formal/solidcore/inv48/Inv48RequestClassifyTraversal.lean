@@ -68,6 +68,7 @@ theorem traversal (route : Route table target fuel stmt) (c : Context) (r : Runt
       exact ⟨branch,.blockNext n xs child ys inside c r mid k before after out branch first next⟩
     | returned mid values => exact ⟨false,.blockExit n xs child ys inside c r k before after out _ (by intros; simp) first last⟩
     | constructorReturned mid code => exact ⟨false,.blockExit n xs child ys inside c r k before after out _ (by intros; simp) first last⟩
+    | rawReturned mid code => exact ⟨false,.blockExit n xs child ys inside c r k before after out _ (by intros; simp) first last⟩
     | selfdestructed mid => exact ⟨false,.blockExit n xs child ys inside c r k before after out _ (by intros; simp) first last⟩
     | reverted mid err => exact ⟨false,.blockExit n xs child ys inside c r k before after out _ (by intros; simp) first last⟩
     | broke mid => exact ⟨false,.blockExit n xs child ys inside c r k before after out _ (by intros; simp) first last⟩
@@ -89,7 +90,7 @@ theorem traversal (route : Route table target fuel stmt) (c : Context) (r : Runt
       obtain ⟨values,mid⟩ := pair
       cases entered : internalCallEnter? fn values mid with
       | none => exact ⟨false,.callRejected n targets key args fn found inside c r mid k before after out values first entered
-          (by simpa only [callNext,found,entered] using last)⟩
+          (by simpa only [callNext,found,entered] using! last)⟩
       | some pair =>
         obtain ⟨inner,saved⟩ := pair
         obtain ⟨branch,next⟩ := ih {c with checked := true} inner

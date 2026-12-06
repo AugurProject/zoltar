@@ -98,8 +98,8 @@ theorem Freeze.unchanged {mode : Bool} {b c : Book} {xs : Log} {reserved : Nat}
   | run accrue =>
     have zero := (fixed _ (List.mem_append_right _ (List.mem_cons_self ..))).1
     dsimp only at zero
-    rw [if_pos zero] at same
-    exact ⟨zero, by rw [if_pos zero]; exact accrue.unchanged same normalized⟩
+    rw [ite_eq_left zero] at same
+    exact ⟨zero, by rw [ite_eq_left zero]; exact accrue.unchanged same normalized⟩
 
 -- Finality scheduling can charge only the clamped resolution weight. Its
 -- _liveQuestion accrual precedes this operation, even when resolution is skipped.
@@ -121,9 +121,9 @@ theorem resolution_path (b : Book) (offered budget : Nat) (alreadyCharged : Bool
   dsimp only
   unfold resolutionWeight at *
   by_cases guard : offered ≠ 0 ∧ alreadyCharged = false ∧ b.requiredCash ≤ b.cash
-  · simp only [if_pos guard] at unitsFit cashFits ⊢
+  · simp only [ite_eq_left guard] at unitsFit cashFits ⊢
     exact .next (.fee _ _ unitsFit netFits cashFits) (.stop _)
-  · simp only [if_neg guard]
+  · simp only [ite_eq_right guard]
     exact .next (.frame _) (.stop _)
 
 theorem finality_path (b : Book) (now minimum deadline questionUnits : Nat)

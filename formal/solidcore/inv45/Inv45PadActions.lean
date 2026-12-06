@@ -48,13 +48,13 @@ theorem runData (fuel : Nat) (c : Context) (r : Runtime) (src retId : Nat) (xs :
   have ref : Ref b "valueBytes" src xs := ⟨rfl,cell⟩
   have cond := enoughRead c b src xs small ref rfl
   by_cases full : 18≤xs.length
-  · rw [if_pos full] at cond
+  · rw [ite_eq_left full] at cond
     have h := Inv32Blocks.branch (fuel+24) t c b _ (ret (varP "value")).value .skip true (cond _ (by decide))
     have stop := h.trans (Bytes.retRef (fuel+23) t c b "value" src rfl)
-    refine ⟨b,src,⟨rfl,le_rfl,fun _ _=>rfl⟩,bound,by simpa [Text.pad,Nat.sub_eq_zero_of_le full] using cell,?_⟩
+    refine ⟨b,src,⟨rfl,le_rfl,fun _ _=>rfl⟩,bound,by simpa [Text.pad,Nat.sub_eq_zero_of_le full] using! cell,?_⟩
     apply (Inv32FloorStart.seqStep _ _ _ _ _ _ _ aliasExec).trans
     exact Inv32FloorFastPath.stop _ _ _ _ _ _ ((actions.map Pattern.value).drop 2) _ stop
-  · rw [if_neg full] at cond
+  · rw [ite_eq_right full] at cond
     have word : 18<R := by decide
     have sk : Stmt.eval (fuel+25) t c b enough.value=pure (.normal b) :=
       (MulDiv.branchFalse (fuel+24) t c b _ _ _ cond).trans (by rw [show Stmt_skip.value=Stmt.skip from rfl,Stmt.eval])

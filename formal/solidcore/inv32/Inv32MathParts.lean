@@ -29,12 +29,12 @@ theorem fromDivide (p d : Nat) (hp : 0<d) (hd : d<R) (wide : 0<p/R) (fits : p/R<
   have quotBound : p/d<R := (Nat.div_lt_iff_lt_mul hp).mpr (by
     rw [Nat.mul_comm]; exact (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos 256)).mp fits)
   have cert : divideLimbs p d = _ := divideLimbs_correct p d hd
-  simp only [if_neg (not_or_intro (Nat.ne_of_gt hp) (Nat.not_le_of_gt quotBound))] at cert
+  simp only [ite_eq_right (not_or_intro (Nat.ne_of_gt hp) (Nat.not_le_of_gt quotBound))] at cert
   have highPos : p/R ≠ 0 := Nat.ne_of_gt wide
   have fitsHigh : ¬ d ≤ p/R := Nat.not_le_of_gt fits
   unfold divideLimbs at cert
   dsimp only at cert
-  simp only [Nat.ne_of_gt hp,highPos,fitsHigh,if_false] at cert
+  simp only [Nat.ne_of_gt hp,highPos,fitsHigh,ite_false] at cert
   exact Option.some.inj cert
 
 theorem mergedWord (l h f : Nat) (hl : l<R) (hh : h<R) (hf : f<R) :

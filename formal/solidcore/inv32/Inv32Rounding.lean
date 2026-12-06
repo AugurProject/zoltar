@@ -16,7 +16,7 @@ theorem remainder (a b d : Nat) (ha : a < R) (hb : b < R)
   have nz : Source.wordEq d 0 = false := by
     unfold Source.wordEq
     rw [normId hd]; change (d == 0) = false; simp [Nat.ne_of_gt pos]
-  simp only [Source.checkedMulMod,nz,Bool.false_eq_true,if_false]
+  simp only [Source.checkedMulMod,nz,Bool.false_eq_true,ite_false]
   unfold Shared.mulmodWord Shared.liftEvmTernary EvmYul.UInt256.mulMod
   have evmNZ : EvmYul.UInt256.eq0 (Shared.toEvmWord d) = false := by
     have v := wordVal d hd
@@ -41,11 +41,11 @@ theorem addition (q flag : Nat) (hq : q < R) (hf : flag < R) :
   unfold Source.BinaryOp.applyWord Source.checkedAdd
   rw [normId hq, normId hf]
   by_cases small : q+flag < R
-  · simp only [if_pos small]
-    rw [if_neg (by simp; exact small)]
+  · simp only [ite_eq_left small]
+    rw [ite_eq_right (by simp; exact small)]
     change some ((((Shared.toEvmWord q).val.val + (Shared.toEvmWord flag).val.val) % R) % R) = _
     rw [wordVal q hq,wordVal flag hf]; simp [Nat.mod_eq_of_lt small]
-  · rw [if_neg small, if_pos (by simp; exact Nat.le_of_not_gt small)]
+  · rw [ite_eq_right small, ite_eq_left (by simp; exact Nat.le_of_not_gt small)]
     rfl
 
 def rounded (a b d : Nat) : Option Nat := do
@@ -61,8 +61,8 @@ theorem ceil_identity (p d : Nat) (pos : 0 < d) :
   rw [split, Nat.add_mul_div_left _ _ pos, Nat.add_comm]
   by_cases r : 0 < p%d
   · have aux : p%d+d-1 = (p%d-1)+d := by omega
-    rw [if_pos r, aux, Nat.add_div_right _ pos, Nat.div_eq_of_lt (show p%d-1 < d by omega)]
-  · rw [if_neg r, Nat.div_eq_of_lt (show p%d+d-1 < d by omega)]
+    rw [ite_eq_left r, aux, Nat.add_div_right _ pos, Nat.div_eq_of_lt (show p%d-1 < d by omega)]
+  · rw [ite_eq_right r, Nat.div_eq_of_lt (show p%d+d-1 < d by omega)]
 
 theorem rounded_correct (a b d : Nat) (ha : a < R) (hb : b < R) (hd : d < R) :
     rounded a b d = if d=0 ∨ R ≤ (a*b+d-1)/d then none else some ((a*b+d-1)/d) := by
@@ -74,7 +74,7 @@ theorem rounded_correct (a b d : Nat) (ha : a < R) (hb : b < R) (hd : d < R) :
   have ceiling := ceil_identity (a*b) d pos
   rw [remainder _ _ _ ha hb hd pos]
   by_cases fits : a*b/d < R
-  · simp only [zero, false_or, if_neg (Nat.not_le.mpr fits), Option.bind_some,
+  · simp only [zero, false_or, ite_eq_right (Nat.not_le.mpr fits), Option.bind_some,
       Except.toOption, Option.bind_eq_bind]
     change (Source.BinaryOp.applyWord true .add (a*b/d) (if 0 < a*b%d then 1 else 0)).toOption = _
     rw [addition _ (if 0 < a*b%d then 1 else 0) fits (by split <;> decide), ceiling]

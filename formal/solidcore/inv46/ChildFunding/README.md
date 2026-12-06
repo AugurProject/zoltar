@@ -18,7 +18,7 @@ The replay checks and lowers selected solc AST bodies and pins the recursive imp
 
 ## Replay
 
-From the repository root with Python 3.10+, Lean 4.28.0 and native solc 0.8.35:
+From the repository root with Python 3.10+, Lean 4.36.0 and native solc 0.8.35:
 
 ```sh
 python3 formal/solidcore/inv46/ChildFunding/replay.py

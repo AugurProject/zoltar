@@ -53,7 +53,7 @@ the preview's uint256 cash-product bound.
 
 ## Reproduce from source
 
-From the repository root, use Python 3, Lean 4.28.0 and native
+From the repository root, use Python 3, Lean 4.36.0 and native
 solc 0.8.35+commit.47b9dedd. Use a Git checkout containing this extension.
 The INV-54 source comparison reads commit `86a319552b5cb8ad5c6d961e69246ee8a75ea9da`
 from the local Git object database. In a shallow checkout, fetch that commit

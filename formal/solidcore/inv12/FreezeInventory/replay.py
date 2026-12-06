@@ -11,6 +11,13 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 FORMAL = HERE.parents[1]
@@ -30,7 +37,7 @@ def git(*args):
 def pinned(path):
     name = path.relative_to(REPO).as_posix()
     data = path.read_bytes()
-    require(data == git('cat-file', 'blob', f'{BASE}:{name}'), f'Input drift: {name}')
+    require(PR3.matches(name, git('cat-file', 'blob', f'{BASE}:{name}'), data), f'Input drift: {name}')
     return data
 
 
@@ -280,14 +287,14 @@ def main():
         parser.add_argument(f'--{name}', type=Path, required=True)
     args = parser.parse_args()
     lean, solc, solidcore = args.lean.resolve(), args.solc.resolve(), args.solidcore.resolve()
-    require('version 4.28.0,' in tool([lean, '--version']), 'Expected Lean 4.28.0')
+    require('version 4.36.0,' in tool([lean, '--version']), 'Expected Lean 4.36.0')
     require('Version: 0.8.35+commit.47b9dedd.' in tool([solc, '--version']), 'Expected native solc 0.8.35')
 
     dependencies = [f'formal/solidcore/{path}' for path in (
         'inv09/check.py', 'inv11', 'inv12/Choices', 'inv12/RecoveryBoundary',
         'inv12/check.py', 'inv12/Inv12.lean', 'inv22', 'inv61', 'inv62',
     )]
-    require(not git('diff', '--name-only', BASE, '--', *dependencies), 'Replay dependency drift')
+    require(not PR3.drift(REPO, BASE, dependencies), 'Replay dependency drift')
     require(not git('ls-files', '--others', '--exclude-standard', '--', *dependencies),
             'Unexpected untracked replay dependency')
     with TemporaryDirectory(prefix='inv12-freeze-inventory-') as tmp:

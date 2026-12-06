@@ -52,10 +52,10 @@ theorem step (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (time lo 
     change Stmt.eval (n+3) t c tested (.ifElse past.value (Inv03.Bodies.assign "low" (w48 "middle")).value (Inv03.Bodies.assign "high" decrement).value) = _
     refine (Inv32Blocks.branch (n+2) t c tested past.value _ _ (decide (d≤time)) T).trans ?_
     by_cases ok : d≤time
-    · simp only [decide_eq_true ok,if_true,if_pos ok,final]
+    · simp only [decide_eq_true ok,ite_true,ite_eq_left ok,final]
       exact Inv32Assign.scalarCast _ _ _ tested _ "low" lo m _ _ _ rfl
         (local48 _ _ _ _ mf (by rfl) _ (Nat.le_succ _)) (by dsimp [tested]; write_expiry)
-    · simp only [decide_eq_false ok,Bool.false_eq_true,if_false,if_neg ok,final]
+    · simp only [decide_eq_false ok,Bool.false_eq_true,ite_false,ite_eq_right ok,final]
       exact Inv32Assign.scalarCast _ _ _ tested _ "high" hi (m-1) _ _ _ rfl
         (decrementEval c tested m (by omega) mf rfl) (by dsimp [tested]; write_expiry)
   have nested := Inv32Hoist.block _ _ _ inner _ _ ((Inv32FloorStart.seqStep _ _ _ _ _ _ _ E).trans

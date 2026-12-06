@@ -30,17 +30,17 @@ theorem arguments (c : Context) (r : Runtime) (id a b h e s sponsor bounty gas :
   intro n
   unfold args
   rw [Expr.evalListFuel,Expr.evalFuel]
-  simp only [pb]; try dsimp only
+  simp only [pb]
   rw [Expr.evalListFuel,Inv32Guards.readWord _ _ _ _ _ S]
-  simp only [pb]; try dsimp only
+  simp only [pb]
   rw [Expr.evalListFuel,read 0 a (by decide) ha rfl _ (by simp [field,Expr.orderFuel])]
-  simp only [pb]; try dsimp only
+  simp only [pb]
   rw [Expr.evalListFuel,read 1 b (by decide) hb rfl _ (by simp [field,Expr.orderFuel])]
-  simp only [pb]; try dsimp only
+  simp only [pb]
   rw [Expr.evalListFuel,read 2 h (by decide) hh rfl _ (by simp [field,Expr.orderFuel])]
-  simp only [pb]; try dsimp only
+  simp only [pb]
   rw [Expr.evalListFuel,Inv32Guards.readWord _ _ _ _ _ B]
-  simp only [pb]; try dsimp only
+  simp only [pb]
   rw [Expr.evalListFuel,Inv32Guards.readWord _ _ _ _ _ G]
   rfl
 

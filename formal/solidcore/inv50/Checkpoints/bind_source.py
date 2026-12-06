@@ -5,6 +5,13 @@ from decimal import Decimal
 from pathlib import Path
 import subprocess
 import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 BASELINE = '4874d5987c'
 ROOT = 'solidity/contracts/statoblast/'
@@ -22,7 +29,7 @@ def require(ok, message):
 
 def pinned(path):
     source = (Path(repo) / path).read_bytes()
-    require(source == run('git', 'show', f'{BASELINE}:{path}'), f'Source drift: {path}')
+    require(PR3.matches(path, run('git', 'show', f'{BASELINE}:{path}'), source), f'Source drift: {path}')
     return source
 
 

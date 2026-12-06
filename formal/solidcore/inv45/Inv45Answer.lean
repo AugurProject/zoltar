@@ -33,7 +33,6 @@ theorem reserved (n k : Nat) (fits : n<radix) (valid : k≤n) :
   · simp [show ¬j≥240 by omega]
   · have bound : 240 ≤ j := by omega
     have eq := congrArg (fun x : Nat => x.testBit (j-240)) quotient
-    dsimp only at eq
     rw [Nat.testBit_shiftRight, show 240+(j-240)=j by omega] at eq
     rw [eq]
     rw [Nat.testBit_two_pow]; by_cases y : 15=j-240 <;> simp [y]

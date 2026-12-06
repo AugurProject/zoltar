@@ -30,17 +30,17 @@ theorem rootGetterRun (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) 
   rw [Stmt.eval]
   simp only [read,Z,E,Value.expectWord,Value.asBytes?,show Shared.norm root=root from Nat.mod_eq_of_lt size,
     wireClean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,away,Bool.false_and,
-    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false]
+    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,ite_false]
   unfold selfDispatchCall
-  simp only [selfDispatchKindOk,away,Bool.and_false,Bool.false_eq_true,if_false]
+  simp only [selfDispatchKindOk,away,Bool.and_false,Bool.false_eq_true,ite_false]
   unfold emitLowLevelCall
   simp only [Bind.bind,EvmCompiler.Simulation.Interaction.bind,SolI.runWith,ans]
   have success : (decodeCallResponse out .staticcall root (wireBytes serviceSelector []) 0 none).success=true := ok
   have ret : abiDecodeValuesExcept? [.address] ((decodeCallResponse out .staticcall root (wireBytes serviceSelector []) 0 none).output.map normByte)=.ok [.word addr] := decoded
-  simp only [success,if_true,List.map_cons,List.map_nil,ret]
+  simp only [success,ite_true,List.map_cons,List.map_nil,ret]
   have accept : AbiCleanups.acceptOrUnspecified [.none] [.word addr]=true := by simp [AbiCleanups.acceptOrUnspecified,AbiCleanups.accept,AbiCleanup.accepts]
   have frame : BindingDecl.bindArgs? [⟨"__ext0",.address,false⟩] [.word addr]=some [("__ext0",.word addr)] := rfl
-  simp only [accept,if_true,frame]
+  simp only [accept,ite_true,frame]
   change SolI.runWith rows (Stmt.eval (n+1) t c inner (.assign (.var Inv03.Bodies.tmp) (.var "__ext0")) >>= fun result =>
     pure (result.mapRuntime Runtime.popScope))=_
   rw [copy];rfl

@@ -40,7 +40,7 @@ theorem boundAll (ds : List BindingDecl) (vs : List Value) (f : Frame) (tys : ds
 def signature (f : InternalFunction) := f.params.all (fun d => Auth.scalar d.ty) && f.returns.all Auth.returnOk
  theorem defaultSafe (d : BindingDecl) (h : Auth.returnOk d) : Init.safeTemplate d.defaultBinding.2 := by
   simp only [Auth.returnOk,Bool.and_eq_true,Bool.not_eq_true',Bool.or_eq_true] at h
-  simp only [BindingDecl.defaultBinding,h.1,Bool.false_eq_true,if_false]
+  simp only [BindingDecl.defaultBinding,h.1,Bool.false_eq_true,ite_false]
   rcases h.2 with scalar|bytes
   · exact Auth.defaultSafe _ scalar
   · split at bytes
@@ -72,7 +72,7 @@ def signature (f : InternalFunction) := f.params.all (fun d => Auth.scalar d.ty)
     (caller : Init.safeEnv r.locals) (hr : region b res.runtime) :
     Ensures (internalCallFinish f ks r.locals res) (fun out => region b out.runtime) := by
   cases res <;> simp only [internalCallFinish]
-  all_goals first | exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ hr | skip
+  all_goals try exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ hr
   all_goals split <;> first
     | exact targetsRegion _ _ _ _ ⟨hr.1,caller⟩
     | exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ hr

@@ -5,8 +5,8 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 lean=$(realpath "$(command -v "${LEAN:?Set LEAN to the cached Lean executable}")")
 solc=$(realpath "$(command -v "${SOLC:?Set SOLC to the cached solc executable}")")
-[[ $("$lean" --githash) == 7e01a1bf5c70fc6167d49c345d3bf80596e9a79b ]] ||
-  { echo 'Expected Lean 4.28.0 at the pinned revision' >&2; exit 1; }
+[[ $("$lean" --githash) == 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9 ]] ||
+  { echo 'Expected Lean 4.36.0 at the pinned revision' >&2; exit 1; }
 
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT

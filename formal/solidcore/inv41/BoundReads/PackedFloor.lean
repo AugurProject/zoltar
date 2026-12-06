@@ -119,9 +119,9 @@ private theorem traversals {tree : DecodedStore} {storage : Storage} {base key :
         simp only [Patricia.floor]
         split
         · rename_i eligible
-          exact ⟨root, by simp only [floorLeaf, if_neg rootNZ, if_pos bit, BitVec.le_def, if_pos eligible], bit, rfl⟩
+          exact ⟨root, by simp only [floorLeaf, ite_eq_right rootNZ, ite_eq_left bit, BitVec.le_def, ite_eq_left eligible], bit, rfl⟩
         · rename_i ineligible
-          simp only [PackedFloorSelection, floorLeaf, if_neg rootNZ, if_pos bit, BitVec.le_def, if_neg ineligible]
+          simp only [PackedFloorSelection, floorLeaf, ite_eq_right rootNZ, ite_eq_left bit, BitVec.le_def, ite_eq_right ineligible]
     · contradiction
   | @branch id rep branchBit l r left right nz read _ _ il ir =>
     have rootNZ : root ≠ 0 := fun h => nz (by simpa [h] using rootId.symm)
@@ -151,7 +151,7 @@ private theorem traversals {tree : DecodedStore} {storage : Storage} {base key :
         obtain ⟨⟨lastR, readR, bitR, entryR⟩, floorR⟩ :=
           ir validR rightNZ row.right rightId fuel (Nat.le_trans (Nat.le_max_right ..) sizes)
         have lastHere : lastLeaf storage base (fuel + 1) root = some lastR := by
-          simpa only [lastLeaf, ← show row = readRow storage base root from rfl, if_neg live] using readR
+          simpa only [lastLeaf, ← show row = readRow storage base root from rfl, ite_eq_right live] using readR
         refine ⟨⟨lastR, lastHere, bitR, entryR⟩, ?_⟩
         have outside :
             (row.key ^^^ key ≠ 0 ∧ row.bit.toNat ≤ FloorRead.sourceLog2 (row.key ^^^ key).toNat) ↔
@@ -170,14 +170,14 @@ private theorem traversals {tree : DecodedStore} {storage : Storage} {base key :
               if (found.map (fun id => (readRow storage base id).value)).getD 0 = 0 then
                 some (some lastL)
               else some found) := by
-          simp only [floorLeaf, ← show row = readRow storage base root from rfl, if_neg rootNZ,
-            if_neg live, outside, greater, maskZero, lastHere, readL, Option.map_some, bind]
+          simp only [floorLeaf, ← show row = readRow storage base root from rfl, ite_eq_right rootNZ,
+            ite_eq_right live, outside, greater, maskZero, lastHere, readL, Option.map_some, bind]
         simp only [Patricia.floor]
         split
         · rename_i out
           by_cases below : key.toNat < rep
           · simp [below, PackedFloorSelection, step, out]
-          · rw [if_neg below]
+          · rw [ite_eq_right below]
             exact ⟨lastR, by simp [step, out, below], bitR, entryR⟩
         · rename_i inside
           cases side : key.toNat.testBit branchBit
@@ -199,11 +199,11 @@ private theorem traversals {tree : DecodedStore} {storage : Storage} {base key :
               have nonzeroWord : (readRow storage base found).value ≠ 0 := by
                 intro zero
                 exact rightNZ e best.1 (by rw [← entryFound]; simp [leafEntry, zero])
-              simpa only [side, if_true, Option.or] using
+              simpa only [side, ite_true, Option.or] using
                 (show PackedFloorSelection storage base key (fuel + 1) root (some e) from
                   ⟨found, by
-                    simp only [step, if_neg inside, side, Bool.true_eq_false, if_false, readFound,
-                      Option.bind_some, Option.map_some, Option.getD_some, if_neg nonzeroWord],
+                    simp only [step, ite_eq_right inside, side, Bool.true_eq_false, ite_false, readFound,
+                      Option.bind_some, Option.map_some, Option.getD_some, ite_eq_right nonzeroWord],
                     bitFound, entryFound⟩)
 
 theorem packed_floor_selection {tree : DecodedStore} {storage : Storage} {base key : Word}

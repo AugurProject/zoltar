@@ -109,20 +109,20 @@ theorem run_matches {base : MappingBase} {memory : Memory} {target : Id}
       simp only [encode, Stored.refresh, bidPrefix, (encoded_metadata l).2.2] at found
       simp only [run, BitVec.toNat_eq, hid, key, limit, hp, leftCache, hn]
       by_cases same : i = bid.1
-      · simp only [if_pos same, Option.some.injEq] at found
-        rw [if_pos same, ← found, add256, if_pos (by omega)]
-      · rw [if_neg same] at found ⊢
+      · simp only [ite_eq_left same, Option.some.injEq] at found
+        rw [ite_eq_left same, ← found, add256, ite_eq_left (by omega)]
+      · rw [ite_eq_right same] at found ⊢
         change (if precedes bid (i,p,n) then _ else _) = _
         by_cases earlier : precedes bid (i,p,n)
-        · rw [if_pos earlier] at found ⊢
+        · rw [ite_eq_left earlier] at found ⊢
           exact hl _ _ _ _ left leftFuel (by omega) found
-        · rw [if_neg earlier] at found ⊢
+        · rw [ite_eq_right earlier] at found ⊢
           cases result : bidPrefix bid (encode r) with
           | none => simp [result] at found
           | some count =>
             simp only [result, Option.map_some, Option.some.injEq] at found
-            simp only [add256, if_pos (show l.weight + n < 2^256 by omega),
-              if_pos (show lots + (l.weight + n) < 2^256 by omega), Option.bind_some]
+            simp only [add256, ite_eq_left (show l.weight + n < 2^256 by omega),
+              ite_eq_left (show lots + (l.weight + n) < 2^256 by omega), Option.bind_some]
             rw [hr _ _ _ _ right rightFuel (by omega) result]
             simp [← found, Nat.add_assoc]
 
@@ -152,7 +152,7 @@ theorem empty_zero {base : MappingBase} {memory : Memory} (fuel : Nat)
     run base memory 0 (fuel + 1) (rootId memory) 0 = some 0 := by
   obtain ⟨root, cache⟩ := represented
   rw [root] at cache ⊢
-  rw [run, if_pos rfl, sentinelLeft, cache]
+  rw [run, ite_eq_left rfl, sentinelLeft, cache]
   rfl
 
 end Inv54.BidPrefix

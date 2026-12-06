@@ -9,6 +9,14 @@ import re
 import runpy
 import subprocess
 import tempfile
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 REVISION = '86a319552b5cb8ad5c6d961e69246ee8a75ea9da'
 PACKAGE = Path(__file__).resolve().parent
@@ -48,7 +56,7 @@ AUDIT_ROOTS = {
 def pinned(path):
     expected = subprocess.check_output(['git', 'show', f'{REVISION}:{path}'], cwd=REPO)
     actual = (REPO / path).read_bytes()
-    if actual != expected:
+    if not PR3.matches(path, expected, actual):
         raise SystemExit(f'{path} differs from {REVISION}')
     return actual.decode()
 
@@ -61,7 +69,8 @@ def pinned_lean(path):
         raise SystemExit(f'{REVIEWED} differs from its pinned digest')
     audited = {}
     exec(compile(reviewed, REVIEWED, 'exec'), audited)
-    if not audited['matches'](REPO, path, expected, actual):
+    if not PR3.matches(path, expected, actual, REPO,
+                       inner=lambda old, new: audited['matches'](REPO, path, old, new)):
         raise SystemExit(f'{path} differs from {REVISION} and its audited documentation revision')
     return actual.decode()
 
@@ -152,8 +161,8 @@ def check_lean(lean):
     prefix = subprocess.check_output([lean, '--print-prefix'], text=True).strip()
     lean = str(Path(prefix) / 'bin' / 'lean')
     version = subprocess.check_output([lean, '--version'], text=True)
-    if not version.startswith('Lean (version 4.28.0,'):
-        raise SystemExit(f'Expected Lean 4.28.0, got {version.strip()}')
+    if not version.startswith('Lean (version 4.36.0,'):
+        raise SystemExit(f'Expected Lean 4.36.0, got {version.strip()}')
     proofs = (
         'Inv54Book.lean', 'Inv54Catalogue.lean', 'Inv54Check.lean',
         'BidPrefix/Inv54BidPrefix.lean', 'Lifecycle/Inv54Lifecycle.lean',

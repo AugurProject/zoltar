@@ -16,7 +16,7 @@ and position read. The Solidity correspondence premises are below.
 ## Check from source
 
 In a checkout of `86a319552b` with this directory added, run with Python 3,
-Lean 4.28.0 and native solc 0.8.35+commit.47b9dedd on PATH, or supply their
+Lean 4.36.0 and native solc 0.8.35+commit.47b9dedd on PATH, or supply their
 paths as shown.
 
 ```sh

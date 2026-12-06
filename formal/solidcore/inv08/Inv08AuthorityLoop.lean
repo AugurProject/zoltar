@@ -64,7 +64,7 @@ theorem loop (n k i : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (rema
     let src := working c r 0 i (prefixWord (bytes c r) i)
     let next := working c r 0 (i+1) (prefixWord (bytes c r) (i+1))
     have test := loopTest c src i (lt_trans hi (by decide)) rfl
-    rw [if_pos hi] at test
+    rw [ite_eq_left hi] at test
     dsimp only
     rw [show n+3+(k+1)=(n+3+k)+1 by omega,Stmt.evalWhile,test]
     change (do match ← Stmt.eval (n+3+k) t c src iteration.value with

@@ -91,9 +91,9 @@ theorem lookupRebuiltAncestor {before after : Store}
     intro query
     rw [lookupAncestorBranch oldNonzero oldRead]
     by_cases sameSide : query.testBit (bit - 1) = changedKey.testBit (bit - 1)
-    · rw [if_pos sameSide]
+    · rw [ite_eq_left sameSide]
       rcases rebuilt with ⟨nonzero, read⟩ | ⟨childZero, parentSibling⟩
-      · rw [lookupAncestorBranch nonzero read, if_pos sameSide]
+      · rw [lookupAncestorBranch nonzero read, ite_eq_left sameSide]
         exact childUpdate query
       · rw [← childUpdate query, childZero, parentSibling]
         have oldMiss := (lookupFrameWithExtraFuel frame siblingRep query fuel 1 siblingEnough).2
@@ -101,9 +101,9 @@ theorem lookupRebuiltAncestor {before after : Store}
         rw [(lookupFrameWithExtraFuel frame siblingRep query fuel 1 siblingEnough).1, oldMiss]
         cases fuel <;> rfl
     · have unchanged : query ≠ changedKey := fun equal => sameSide (equal ▸ rfl)
-      rw [if_neg sameSide, if_neg unchanged]
+      rw [ite_eq_right sameSide, ite_eq_right unchanged]
       rcases rebuilt with ⟨nonzero, read⟩ | ⟨_, parentSibling⟩
-      · rw [lookupAncestorBranch nonzero read, if_neg sameSide]
+      · rw [lookupAncestorBranch nonzero read, ite_eq_right sameSide]
         exact lookupFrameWithExtraFuel frame siblingRep query fuel 0 siblingEnough |>.1
       · rw [parentSibling]
         exact lookupFrameWithExtraFuel frame siblingRep query fuel 1 siblingEnough |>.1
@@ -111,7 +111,7 @@ theorem lookupRebuiltAncestor {before after : Store}
   intro query reachable
   have otherSide := siblingRoute query reachable
   have unchanged : query ≠ changedKey := fun equal => otherSide (equal ▸ rfl)
-  rw [update, if_neg unchanged, lookupAncestorBranch oldNonzero oldRead, if_neg otherSide]
+  rw [update, ite_eq_right unchanged, lookupAncestorBranch oldNonzero oldRead, ite_eq_right otherSide]
 
 def rebuildAncestor (state : DecodedStore) (bit changedKey child sibling : Nat) :
     Option (Nat × DecodedStore) :=
@@ -153,7 +153,7 @@ private theorem joinBranchAtBit {middle after : DecodedStore} {left right root b
     FreshExtension (allocatedPrefix middle) (allocatedPrefix after) ∧
       root ≠ 0 ∧
       allocatedPrefix after root = some (.branch (middle.nodes left).key bit left right) := by
-  simp only [joinUpdate, if_neg leftNonzero, if_neg rightNonzero, split,
+  simp only [joinUpdate, ite_eq_right leftNonzero, ite_eq_right rightNonzero, split,
     Nat.mod_eq_of_lt encodable] at success
   by_cases inRange : middle.lastId + 1 < 2 ^ 64
   · simp [allocate, checkedIncrement, inRange] at success

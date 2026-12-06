@@ -25,17 +25,17 @@ def pinned(name):
 # The line ranges are 1-based, inclusive, against the checked manifest hash.
 projections = {
     "Inv39Public": (["Inv39InitBinding"], [(3, 11)], "end Inv39.Child"),
-    "Inv39Authority": (["Inv39InitBinding"], [(2, 5)], "end Inv39"),
+    "Inv39Authority": (["Inv39InitBinding"], [(2, 6)], "end Inv39"),  # +1: docstring added by 39eaa45433
     "Inv39RepeatBinding": (["Inv39InitBinding"], [(3, 6)], "end Inv39.Init.Repeat"),
     "Inv39MarkerSteps": (["Inv39RepeatBinding", "Inv32Assign", "Inv32QuoteGuard", "Inv39Fold"], [(3, None)], ""),
     "Inv39MarkerExecution": (["Inv39InitBinding", "Inv39Fold"], [(3, 48), (67, 83), (163, 188)], "end Inv39.Init.Marker"),
     "Inv39AuthSeq": (["Inv39InitBinding"], [(2, 4)], "end Inv39.Auth"),
     "Inv39MarkerPrefixTools": (["Inv39MarkerExecution", "Inv39AuthSeq"], [(2, None)], ""),
     "Inv39DecimalBoundReject": (["Inv39DecimalBoundExec", "Inv45FuelMonotonicity"], [(4, None)], ""),
-    "Inv39DecimalBound": (["Inv39DecimalBoundReject", "Inv39InitDecimal"], [(3, 103)], "end Inv39.DecimalBound"),
+    "Inv39DecimalBound": (["Inv39DecimalBoundReject", "Inv39InitDecimal"], [(3, 104)], "end Inv39.DecimalBound"),  # +1: PR3 migration proof edit
     "Inv39MarkerSuffixCertificate": (["Inv39MarkerSteps"], [(2, 22)], "end ActualSuffix\nend Inv39.Init.Marker"),
     "Inv39MarkerSuffixConversion": (["Inv39MarkerSuffixCertificate", "Inv39DecimalBound"], [(2, None)], ""),
-    "Inv39MarkerSuffixEffects": (["Inv39MarkerSuffixCertificate", "Inv08AuthorityMemory"], [(2, 92)], "end Inv39.Init.Marker.ActualSuffix"),
+    "Inv39MarkerSuffixEffects": (["Inv39MarkerSuffixCertificate", "Inv08AuthorityMemory"], [(2, 91)], "end Inv39.Init.Marker.ActualSuffix"),  # -1: PR3 migration lint edit
     "Inv39MarkerSuffix": (["Inv39MarkerSuffixConversion", "Inv39MarkerSuffixEffects"], [(3, 13)], "end Inv39.Init.Marker.ActualSuffix"),
 }
 built = set()

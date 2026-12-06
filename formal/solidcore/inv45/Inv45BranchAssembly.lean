@@ -21,7 +21,7 @@ theorem finishScalarBranch (fuel : Nat) (c : Context) (r : Runtime) (q n k : Nat
       Source.Stmt.eval (fuel+114) model.core.table c r (.ifElse guard yes no)=pure (.returned after [out]) := by
   obtain ⟨no,src,_⟩ := generatedValidPrefixShape
   have id : (validPrefixRuntime r n k).lookupLocal? "questionId"=some (.word q) := by
-    simpa [validPrefixRuntime,Runtime.lookupLocal?,Runtime.pushScope,Runtime.declareLocal,
+    simpa [validPrefixRuntime,validPrefixState,Runtime.lookupLocal?,Runtime.pushScope,Runtime.declareLocal,
       LocalEnv.lookup?,LocalEnv.declare,Frame.lookup?] using look
   obtain ⟨after,out,holds,run⟩ := sumThroughReturn fuel c (validPrefixRuntime r n k) q n k lo hi unit fields id rfl rfl
     ticks low high bytes N L H rise pos valid len sane cap

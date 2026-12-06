@@ -5,7 +5,7 @@ namespace Inv39.Auth
 def returnedWith (P : StorageMap→Prop) : CallResult→Prop | .returned s _=>P s.storage | .reverted _ _=>True
 theorem collectNormal (P : StorageMap→Prop) (s : State) (f : FunctionDef) (res : Result) (h : normal (fun q=>P q.state.storage) res) :
     returnedWith P (f.callBodyResult s res) := by
-  cases res <;> first | contradiction | skip
+  cases res <;> try contradiction
   all_goals simp only [FunctionDef.callBodyResult]
   all_goals repeat' split
   all_goals first | exact h | trivial
@@ -15,7 +15,7 @@ theorem entryStorage (P : StorageMap→Prop) (s after : State) (c : Context) (f 
     (run : TypeCheck.CheckedContract.callTargetWithContext? n model (.name name) c s args=some (.returned after out)) : P after.storage := by
   let rt := (CheckedWordCall.initial c s).withFrame frame
   have start : f.evalBodyEntry n model.core.table c s args=some (Stmt.eval n model.core.table c rt f.body) := by
-    unfold FunctionDef.evalBodyEntry; rw [if_pos ok,ps]; rfl
+    unfold FunctionDef.evalBodyEntry; rw [ite_eq_left ok,ps]; rfl
   have tag : Fold.Ensures ((f.callBodyResult s) <$> Stmt.eval n model.core.table c rt f.body) (returnedWith P) := by
     apply Fold.bind (Q:=returnedWith P) evalBody
     intro res h; exact Fold.pureValue _ _ (collectNormal P s f res h)

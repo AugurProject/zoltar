@@ -12,7 +12,7 @@ theorem clean120 (c : Context) (x : Nat) (X : x<2^120) :
   have W : x<R := lt_trans X (by decide)
   simp [uintCleanup?,uintCast?,Value.forceAbiLazy,Value.asStorageWord?,Shared.norm,show Shared.wordModulus=R from rfl,Nat.mod_eq_of_lt W,
     Bind.bind,Except.bind]
-  all_goals norm_num at X; simp [Nat.not_le_of_lt X,Nat.mod_eq_of_lt X]
+  norm_num at X; simp [Nat.not_le_of_lt X,Nat.mod_eq_of_lt X]
 
 theorem payoutEval (c : Context) (r : Runtime) (n k : Nat) (N : n<2^120) (valid : k≤n)
     (first : r.lookupLocal? "firstPart"=some (.word (n-k)))

@@ -19,6 +19,18 @@ theorem normBytes (xs : List Nat) (B : ∀ ch∈xs,ch<256) : xs.map normByte=xs 
   | cons a rest ih =>
     have A : normByte a=a := Nat.mod_eq_of_lt (B _ (by simp))
     simp [A,ih (fun x h => B x (by simp [h]))]
+/-- An in-place byte update keeps the length, so PR3 keeps the cell's native-Yul byte tail. -/
+theorem updateLength {xs ys : List Nat} {i v : Nat} (h : listUpdateAt? xs i v=some ys) : ys.length=xs.length := by
+  induction xs generalizing i ys with
+  | nil => cases h
+  | cons a rest ih =>
+    cases i with
+    | zero => cases h; rfl
+    | succ k =>
+      simp only [listUpdateAt?] at h
+      split at h
+      · cases h; simp [ih (by assumption)]
+      · cases h
 /-- The value written for byte `b`: a `bytes1` when `fixed`, otherwise a word. -/
 def encodedByte (fixed : Bool) (b : Nat) : Value := if fixed then .fixedBytes 1 b else .word b
 theorem updated (fixed : Bool) (c : Context) (r : Runtime) (id i byte : Nat) (bs next : List Nat)
@@ -29,9 +41,10 @@ theorem updated (fixed : Bool) (c : Context) (r : Runtime) (id i byte : Nat) (bs
   have byten : normByte byte=byte := Nat.mod_eq_of_lt B
   have nb : Shared.norm byte=byte := Nat.mod_eq_of_lt (lt_trans B (by decide : 256<R))
   have set : (Value.bytes bs).setIndex? i (encodedByte fixed byte)=.ok (.bytes next) := by
-    cases fixed <;> simp only [encodedByte,Bool.false_eq_true,if_false,if_true,Value.setIndex?,Value.asWord?,nb,byten,normBytes bs sane,show Shared.norm i=i from Nat.mod_eq_of_lt I,written]
-  cases fixed <;> simp only [encodedByte,Bool.false_eq_true,if_false,if_true] at set ⊢ <;> simp [ResolvedLValue.write,read,Runtime.derefMemoryValue,Runtime.memoryStoreValue,Value.isMemoryObject,
-    set,ResolvedLValue.writeContainer,Runtime.storeMemory?,M,Runtime.memoryStoredValue,overwrite,Bind.bind,Except.bind]
+    cases fixed <;> simp only [encodedByte,Bool.false_eq_true,ite_false,ite_true,Value.setIndex?,Value.asWord?,nb,byten,normBytes bs sane,show Shared.norm i=i from Nat.mod_eq_of_lt I,written]
+  cases fixed <;> simp only [encodedByte,Bool.false_eq_true,ite_false,ite_true] at set ⊢ <;> simp [ResolvedLValue.write,read,Runtime.derefMemoryValue,Runtime.memoryStoreValue,Value.isMemoryObject,
+    set,ResolvedLValue.writeContainer,Runtime.storeMemory?,M,Runtime.memoryStoredValue,overwrite,Bind.bind,Except.bind,
+    updateLength written]
 theorem resolve {c r name id i index} (loc : r.lookupLocal? name=some (.memoryRef id)) (I : i<R)
     (idx : Inv40.Reads c r index i) :
     (LValue.index (.var name) index).resolveWithRuntime c r=pure (.valueIndex (.memoryCell id) i,r) := by
@@ -52,7 +65,7 @@ theorem assignValue (fixed : Bool) (n : Nat) (t : FunctionTable) (c : Context) (
   have resolved := resolve loc I idx
   have write := updated fixed c r id i byte bs next M I B sane written
   rw [Stmt.eval];dsimp only;rw [ref]
-  simp only [if_true,Rhs]
+  simp only [ite_true,Rhs]
   have caught {α : Type} (x : α) : (pure x : SolI α).caught=pure (.ok x) := rfl
   simp only [caught,Inv08.Authority.bindPure,resolved]
   simp [ResolvedLValue.asStoragePath?,write]

@@ -86,11 +86,11 @@ private theorem traversals {tree : DecodedStore} {storage : Storage} {base key :
     | zero => simp [depth] at enough
     | succ fuel =>
       constructor
-      · simp only [runLast, if_pos bit, Option.map_some, Patricia.last, value]
-      · simp only [runFloor, if_neg rootNZ, if_pos bit, BitVec.le_def, stamp, Patricia.floorWord]
+      · simp only [runLast, ite_eq_left bit, Option.map_some, Patricia.last, value]
+      · simp only [runFloor, ite_eq_right rootNZ, ite_eq_left bit, BitVec.le_def, stamp, Patricia.floorWord]
         by_cases eligible : k ≤ key.toNat
-        · simp only [if_pos eligible, Option.map_some, value]
-        · simp only [if_neg eligible, Option.map_some]
+        · simp only [ite_eq_left eligible, Option.map_some, value]
+        · simp only [ite_eq_right eligible, Option.map_some]
           rfl
   | @branch id rep split l r left right nz read _ _ il ir =>
     have rootNZ : root ≠ 0 := fun h => nz (by simpa [h] using rootId.symm)
@@ -106,7 +106,7 @@ private theorem traversals {tree : DecodedStore} {storage : Storage} {base key :
       obtain ⟨lastR, floorR⟩ := ir row.right rightId fuel (Nat.le_trans (Nat.le_max_right ..) sizes)
       have lastHere : (runLast storage base (fuel + 1) root).map BitVec.toNat =
           some right.last.value := by
-        simpa only [runLast, ← show row = readRow storage base root from rfl, if_neg bitNZ]
+        simpa only [runLast, ← show row = readRow storage base root from rfl, ite_eq_right bitNZ]
           using lastR
       refine ⟨lastHere, ?_⟩
       have outside :
@@ -116,8 +116,8 @@ private theorem traversals {tree : DecodedStore} {storage : Storage} {base key :
       have maskZero : key &&& mask row.bit = 0 ↔ key.toNat.testBit split = false := by
         rw [maskZero_iff key bitNZ, bit, Nat.add_sub_cancel]
       have greater : row.key > key ↔ key.toNat < rep := by rw [GT.gt, BitVec.lt_def, stamp]
-      simp only [runFloor, ← show row = readRow storage base root from rfl, if_neg rootNZ,
-        if_neg bitNZ, outside, greater, maskZero, Patricia.floorWord]
+      simp only [runFloor, ← show row = readRow storage base root from rfl, ite_eq_right rootNZ,
+        ite_eq_right bitNZ, outside, greater, maskZero, Patricia.floorWord]
       split
       · split
         · rfl
@@ -129,15 +129,15 @@ private theorem traversals {tree : DecodedStore} {storage : Storage} {base key :
           | some value =>
             have word := Option.some.inj (show some value.toNat =
                 some (right.floorWord key.toNat) from by simpa [result] using floorR)
-            simp only [Bool.true_eq_false, if_false, if_true, bind, Option.bind]
+            simp only [Bool.true_eq_false, ite_false, ite_true, bind, Option.bind]
             by_cases zero : value = 0
             · have modelZero : right.floorWord key.toNat = 0 :=
                 word.symm.trans ((wordZero value).mp zero)
-              rw [if_pos zero, if_pos modelZero]
+              rw [ite_eq_left zero, ite_eq_left modelZero]
               exact lastL
             · have modelNZ : right.floorWord key.toNat ≠ 0 :=
                 fun h => zero ((wordZero value).mpr (word.trans h))
-              rw [if_neg zero, if_neg modelNZ]
+              rw [ite_eq_right zero, ite_eq_right modelNZ]
               exact congrArg some word
 
 /-- The allocated packed read agrees with the unfolded floor word for every

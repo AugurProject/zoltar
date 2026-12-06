@@ -9,7 +9,7 @@ private theorem evmVal (n : Nat) (hn : n < R) : (Shared.toEvmWord n).val.val = n
 
 theorem halfWord (checked : Bool) (n : Nat) (hn : n < R) :
     BinaryOp.applyWord checked .div n 2 = .ok (n / 2) := by
-  rw [BinaryOp.applyWord, checkedDiv, if_neg (by decide : Shared.norm 2 ≠ 0)]
+  rw [BinaryOp.applyWord, checkedDiv, ite_eq_right (by decide : Shared.norm 2 ≠ 0)]
   change Except.ok (((Shared.toEvmWord n).val.val / (Shared.toEvmWord 2).val.val) % R) = _
   rw [evmVal n hn, evmVal 2 (by decide), Nat.mod_eq_of_lt (by omega : n / 2 < R)]
 
@@ -19,7 +19,7 @@ theorem remainderWord (checked : Bool) (n : Nat) (hn : n < R) :
   rw [BinaryOp.applyWord, checkedSub]
   simp only [show Shared.norm n = n from Nat.mod_eq_of_lt hn,
     show Shared.norm (n / 2) = n / 2 from Nat.mod_eq_of_lt hh,
-    show ¬ n < n / 2 by omega, decide_false, Bool.and_false, Bool.false_eq_true, if_false]
+    show ¬ n < n / 2 by omega, decide_false, Bool.and_false, Bool.false_eq_true, ite_false]
   change Except.ok ((((R - (Shared.toEvmWord (n / 2)).val.val) +
     (Shared.toEvmWord n).val.val) % R) % R) = _
   rw [evmVal n hn, evmVal _ hh, show (R - n / 2) + n = (n - n / 2) + R by omega,

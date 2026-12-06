@@ -249,8 +249,8 @@ def main():
     solc, lean, anvil = (getattr(args, name).resolve() for name in ('solc', 'lean', 'anvil'))
     if b'Version: 0.8.35+' not in inv.run(solc, '--version'):
         raise SystemExit('Expected native solc 0.8.35')
-    if b'version 4.28.0,' not in inv.run(lean, '--version'):
-        raise SystemExit('Expected Lean 4.28.0')
+    if b'version 4.36.0,' not in inv.run(lean, '--version'):
+        raise SystemExit('Expected Lean 4.36.0')
     with TemporaryDirectory(prefix='inv09-ready-execution-') as scratch:
         try:
             prove(solc, lean, Path(scratch))

@@ -21,7 +21,7 @@ theorem goRun (k : Kind) (n : Nat) (c : Context) (r : Runtime) (addr val : Nat)
   have exclude : motion k ≠ .transfer := by cases k <;> decide
   obtain ⟨done,called,frame,storage⟩ := Motion.call n c two (motion k) addr 0 val "_ic_arg_0" "" "_ic_arg_1" rfl
     (fun h => False.elim (exclude h)) rfl valid (by decide) fit nonzero (fun h => False.elim (exclude h)) debit credit fields events
-  simp only [Motion.exprs,if_neg exclude] at called
+  simp only [Motion.exprs,ite_eq_right exclude] at called
   have cap := Inv32Internal.capture _ t c two done [] _ called
   refine ⟨done.popScope,?_,?_,storage⟩
   · apply Inv32Hoist.block

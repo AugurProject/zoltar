@@ -13,8 +13,8 @@ theorem noReturnTry (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (r
     NoReturn rows (Stmt.eval (n+1) t c r (.tryExternalCall kind target data value gas first check returns cleanups body [])) := by
   rw [Stmt.eval];dsimp only [noCatch]
   repeat' first | apply revertNoReturn | exact scopedNoReturn _ _ _ (safe _) |
-    (simp only [noCatch] at *;done) | (split <;> try dsimp only) |
-    (apply bindNoReturn;intro x;try dsimp only)
+    (simp only [noCatch] at *;done) | split |
+    (apply bindNoReturn;intro x)
   rename_i impossible
   rw [noCatch] at impossible
   contradiction

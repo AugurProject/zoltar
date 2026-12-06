@@ -24,11 +24,11 @@ theorem updateExec (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (s 
   dsimp only; unfold update; rw [Inv32Blocks.branch _ _ _ _ _ _ _ ok read]
   cases ok with
   | true =>
-    simp only [if_true]
+    simp only [ite_true]
     exact Inv32Assign.scalarCast _ _ _ pre _ "low" l m _ _ _ rfl (evalFormula (w "midpoint") c pre _ (by decide) M)
       (by dsimp [pre,withView,view]; write_comparison)
   | false =>
-    simp only [Bool.false_eq_true,if_false]
+    simp only [Bool.false_eq_true,ite_false]
     have rhs := subValue c.checked (locals pre) (w "midpoint") (literal 1) m 1 hm (by decide) pos M rfl
     exact Inv32Assign.scalarCast _ _ _ pre _ "high" h (m-1) _ _ _ rfl (evalFormula minusOne c pre _ (by decide) rhs)
       (by dsimp [pre,withView,view]; write_comparison)

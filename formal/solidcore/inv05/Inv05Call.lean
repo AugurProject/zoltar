@@ -42,7 +42,7 @@ theorem call (f : Nat) (c : Context) (r : Runtime) (x y z : String) (targets : L
     · subst units
       have ev := initialBody f {c with checked:=true} empty cash net hc (Nat.pos_of_ne_zero zero) hn fits
       rw [←bd] at ev
-      unfold allUnits; rw [if_pos rfl]
+      unfold allUnits; rw [ite_eq_left rfl]
       change Stmt.eval _ _ _ _ _ = _
       rw [Inv32Internal.call _ _ _ _ _ _ _ _ _ _ _ _ _ args found enter ev]
       cases targets <;> simp [internalCallFinish,rs,coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,
@@ -52,7 +52,7 @@ theorem call (f : Nat) (c : Context) (r : Runtime) (x y z : String) (targets : L
       have np := funded.resolve_left emptyUnits
       have ev := positiveBody f {c with checked:=true} empty cash units net hc hu hn (Nat.pos_of_ne_zero zero) up np fits
       rw [←bd] at ev
-      unfold allUnits; rw [if_neg emptyUnits]; unfold result; rw [if_neg zero]
+      unfold allUnits; rw [ite_eq_right emptyUnits]; unfold result; rw [ite_eq_right zero]
       cases Q : quote cash units net with
       | none =>
         rw [Q] at ev

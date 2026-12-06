@@ -31,12 +31,12 @@ private theorem guardPass (n : Nat) (t : FunctionTable) (c : Context) (r : Runti
     change Expr.evalFuel (m+3+1) c r (.binary .boolOr _ _) = _
     rw [Expr.evalFuel,Inv32Guards.positiveRead _ _ _ _ _ hx X]
     by_cases h : 0<x
-    · rw [if_pos h]; rfl
-    · rw [if_neg h]
+    · rw [ite_eq_left h]; rfl
+    · rw [ite_eq_right h]
       change (do let (v,r') ← Expr.evalFuel (m+3) c r (Inv32Guards.positiveLocal "noReserve")
                  let w ← liftM v.expectWord
                  pure (Value.word (boolWord (wordTruthy w)),r')) = _
-      rw [Inv32Guards.positiveRead _ _ _ _ _ hy Y, if_pos (by omega)]
+      rw [Inv32Guards.positiveRead _ _ _ _ _ hy Y, ite_eq_left (by omega)]
       rfl
   change Stmt.eval (n+1) t c r (.requireStmt guardExpr _) = _
   rw [Stmt.eval]; dsimp only; rw [ev]; rfl

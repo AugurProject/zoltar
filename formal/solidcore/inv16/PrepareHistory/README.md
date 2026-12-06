@@ -89,7 +89,7 @@ two siblings in the same store.
 
 ## Focused replay
 
-Use Lean 4.28.0 and native solc 0.8.35 with the existing checked SolidCore
+Use Lean 4.36.0 and native solc 0.8.35 with the existing checked SolidCore
 and EvmYul import directories.
 
 ```sh

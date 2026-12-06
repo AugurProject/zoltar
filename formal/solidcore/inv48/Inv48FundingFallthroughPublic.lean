@@ -161,8 +161,8 @@ theorem callExists (k : Nat) (stmt : Stmt) (hit : callsRequest k stmt = true) :
   induction k generalizing stmt with
   | zero => cases hit
   | succ k ih =>
-    cases stmt <;> simp only [callsRequest] at hit
-    all_goals first | contradiction | skip
+    cases stmt <;> unfold callsRequest at hit
+    all_goals try contradiction
     case block ss =>
       obtain ⟨child,mem,found⟩ := List.any_eq_true.mp hit
       obtain ⟨targets,args,inside⟩ := ih child found

@@ -53,6 +53,7 @@ theorem readFuel (n : Nat) (c : Context) :
           | apply frozenBind r _ _ (res _ (by first | assumption | constructor <;> assumption) r); intro v; dsimp only
           | apply frozenBind r _ _ (ls _ (by repeat' first | assumption | constructor) r); intro v; dsimp only
           | apply frozenLift r _ _; intro v; dsimp only
+          | apply frozenLift r _ _; intro v
           | split <;> try dsimp only
     · constructor
       · intro e h r
@@ -65,8 +66,8 @@ theorem readFuel (n : Nat) (c : Context) :
             | exact res _ (by first | assumption | constructor) r
             | apply frozenBind r _ _ (ev _ (by assumption) r); intro v; dsimp only
             | apply frozenBind r _ _ (res _ (by first | assumption | constructor) r); intro v; dsimp only
-            | apply frozenLift r _ _; intro v; dsimp only
-            | split <;> try dsimp only
+            | apply frozenLift r _ _; intro v
+            | split
       · intro es h r
         cases es with
         | nil => exact pureFrozen r _

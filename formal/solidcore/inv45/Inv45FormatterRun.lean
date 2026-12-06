@@ -48,12 +48,12 @@ theorem runData (fuel : Nat) (c : Context) (r : Runtime) (v : Int) (outId : Nat)
   have rest : ∃after out,Retains r after ∧ Decimal.Holds after (Text.signed v) out ∧
       Stmt.evalList (fuel+92) t c stage ((integerExit::fraction).map Pattern.value)=pure (.returned after [out]) := by
     by_cases Q : q=0
-    · rw [if_pos Q] at cond
+    · rw [ite_eq_left Q] at cond
       obtain ⟨out,hold,sg⟩ := signReturn (fuel+89) t c stage "integerString" neg _ id Whole idB sane signBit
       have br := Inv32Blocks.branch (fuel+91) t c stage _ (sign "integerString").value .skip true (cond _ (by decide))
       refine ⟨stage,out,stable,?_,Inv32FloorFastPath.stop _ _ _ _ _ _ (fraction.map Pattern.value) _ (br.trans sg)⟩
       simpa [Text.signed,Text.numeric,neg,k,q,n,show v.natAbs%Text.base=0 from Q] using hold
-    · rw [if_neg Q] at cond
+    · rw [ite_eq_right Q] at cond
       have sk : Stmt.eval (fuel+92) t c stage integerExit.value=pure (.normal stage) :=
         (MulDiv.branchFalse (fuel+91) t c stage _ _ _ cond).trans (by rw [show Stmt_skip.value=Stmt.skip from rfl,Stmt.eval])
       obtain ⟨after,out,carry,hold,run⟩ := fractionRun (fuel+2) c stage q _ id neg qBound rfl rfl Whole idB sane signBit cap

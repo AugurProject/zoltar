@@ -7,7 +7,7 @@ theorem lacking (c : Context) (r : Runtime) (bal val : Nat) (look : r.lookupLoca
     (qty : r.lookupLocal? "value"=some (.word val)) (low : bal<val) (fit : val<R) : shortage.eval c r=pure (.word 1,r) := by
   have old := lt_trans low fit
   have prim := Inv32ProductValues.ltWord bal val old fit
-  rw [if_pos low] at prim
+  rw [ite_eq_left low] at prim
   exact Inv32Eval.binary _ c r .lt (by intro h; cases h) (by intro h; cases h) _ _ _ _ _
     (Child.readClean _ c r _ _ old look) (Child.readClean _ c r _ _ fit qty) prim
 theorem insufficientFunds (t : FunctionTable) (c : Context) (r : Runtime) (n src v : Nat)

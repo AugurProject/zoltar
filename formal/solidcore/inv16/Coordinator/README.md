@@ -37,7 +37,7 @@ proof that Solidity execution supplies the map premises remain external.
 For the current audit at `c11e5e56f5`, run the [Catalogue checker](../Catalogue/check.sh) using its [replay instructions](../Catalogue/README.md#replay).
 
 For the historical replay, run `sh formal/solidcore/inv16/Coordinator/check.sh` in a checkout containing this package and the Solidity inputs from `348eed4c77`. The compiler input and the selected files in the worktree must both match that revision. Set
-`SOLC` and `LEAN` to the Solidity 0.8.35 and Lean 4.28.0 executables as needed.
+`SOLC` and `LEAN` to the Solidity 0.8.35 and Lean 4.36.0 executables as needed.
 The checker reads the cached Lean objects under
 `/tmp/fixed-invalid-decode.dglDp74L` and `/tmp/zoltar-no-set.vcOmT9YX` by default.
 Override those directories with `INV16_DECODE_CACHE` and `INV16_WRITE_CACHE`.

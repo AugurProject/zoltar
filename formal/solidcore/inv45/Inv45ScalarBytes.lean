@@ -21,13 +21,13 @@ theorem assignPack {c r xs bs} (fuel : Nat) (t : FunctionTable) (name : String) 
   have place : (LValue.var name).resolveWithRuntime c r=pure (.local name,r) := by
     change Expr.resolveLValueFuel 2 c r (.var name)=_;rw [Expr.resolveLValueFuel,ns,target]
   have write : (ResolvedLValue.local name).write c r (.bytes bs.flatten)=.ok next := by
-    simp only [ResolvedLValue.write,Runtime.assignLocal?,target,Value.isMemoryObject,if_true,Runtime.memoryStoredValue,Runtime.allocMemory]
+    simp only [ResolvedLValue.write,Runtime.assignLocal?,target,Value.isMemoryObject,ite_true,Runtime.memoryStoredValue,Runtime.allocMemory]
     change (match (allocate r bs.flatten).assignLocalRaw? name (.memoryRef r.nextMemory) with
       | some s=>Except.ok s|none=>.error RevertData.typeMismatch)=_
     rw [raw]
   change Stmt.eval _ _ _ _ (.assign (.var name) (.encode .packed none _ _ (seq xs).value))=_
   rw [Stmt.eval];dsimp only
-  simp only [LValue.wantsMemoryRefRhs,ref,Option.isSome_some,if_true]
+  simp only [LValue.wantsMemoryRefRhs,ref,Option.isSome_some,ite_true]
   change (do match ← (Expr.evalMemoryRefPreserving c r (pack xs).value).caught with
     | .ok (v,s)=>do match ← ((LValue.var name).resolveWithRuntime c s).caught with
                           | .ok (dst,u)=>match dst.write c u v with | .ok z=>pure (Result.normal z) | .error e=>pure (Result.reverted r e)
@@ -53,6 +53,7 @@ theorem textInit (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (n
     rw [E];rfl
   have decl : r.declareMemoryLocal .bytesCalldata name (.bytes bs)=some ((allocate r bs).declareLocal name (.memoryRef r.nextMemory)) := by
     simp [Runtime.declareMemoryLocal,Ty.coerceValue?,Runtime.allocMemory,Runtime.memoryStoredValue,allocate]
+    rfl
   change Stmt.eval _ _ _ _ (.memoryVarDecl .bytesCalldata name (some (Decimal.bytesLiteral bs).value))=_
   rw [Stmt.eval];dsimp only;rw [ref]
   change (match r.declareMemoryLocal .bytesCalldata name (.bytes bs) with

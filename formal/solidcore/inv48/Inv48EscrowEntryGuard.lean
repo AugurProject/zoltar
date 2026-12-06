@@ -33,10 +33,10 @@ theorem selfGuardSuccessful (n : Nat) (t : FunctionTable) (c : Context) (r final
     c.sender = c.self ∧ trace = [] ∧ final = r := by
   rw [selfGuardResult n t c r senderBound selfBound] at run
   by_cases h : c.sender = c.self
-  · rw [if_pos h] at run
+  · rw [ite_eq_left h] at run
     have out := pureResult _ _ _ run
     exact ⟨h,out.1,Result.normal.inj out.2⟩
-  · rw [if_neg h] at run
+  · rw [ite_eq_right h] at run
     have out := pureResult _ _ _ run
     cases out.2
 

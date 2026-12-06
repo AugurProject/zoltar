@@ -46,7 +46,7 @@ theorem existing_mint (deposit weight net question supply : Nat)
     credit ≤ purchased deposit weight net ∧
     old ≤ new ∧ new < old + supply ∧
     (new = old ↔ (shares * question) % supply = 0) := by
-  simp only [mintQuote, if_neg (Nat.ne_of_gt ht)]
+  simp only [mintQuote, ite_eq_right (Nat.ne_of_gt ht)]
   let shares := purchased deposit weight net * supply / question
   have cap := ceilLe (shares * question) supply (purchased deposit weight net) ht
     (Nat.div_mul_le_self _ _)
@@ -81,7 +81,7 @@ theorem partial_redemption (question supply shares : Nat) (hb : shares < supply)
   have cap : question * shares / supply ≤ question := by
     have := Nat.le_trans (Nat.div_mul_le_self (question * shares) supply) le
     exact Nat.le_of_mul_le_mul_right this ht
-  simp only [redeemed, if_neg (Nat.ne_of_lt hb), Nat.mul_sub, Nat.sub_mul]
+  simp only [redeemed, ite_eq_right (Nat.ne_of_lt hb), Nat.mul_sub, Nat.sub_mul]
   exact ⟨cap, by omega, by omega, by omega, by omega⟩
 
 theorem last_question_burn (question supply : Nat) :
@@ -96,7 +96,7 @@ def mintDust (deposit weight net credit : Nat) : Nat :=
 theorem mint_dust (deposit weight net credit : Nat) (hw : 0 < weight)
     (hc : credit ≤ purchased deposit weight net) :
     ceilDiv (credit * net) weight + mintDust deposit weight net credit = deposit * scale := by
-  simp only [mintDust, purchased, if_neg (Nat.ne_of_gt hw)] at *
+  simp only [mintDust, purchased, ite_eq_right (Nat.ne_of_gt hw)] at *
   have mul := Nat.mul_le_mul_right net hc
   have bound := Nat.div_mul_le_self (deposit * scale * weight) net
   have priced := ceilLe (credit * net) weight (deposit * scale) hw (Nat.le_trans mul bound)
@@ -161,7 +161,7 @@ private theorem scaledValue_le_net (weight net total : Nat) (hw : weight < total
 theorem partial_release_is_nonlast (question supply shares total : Nat)
     (hb : shares < supply) (hq : question ≤ total) (ht : 0 < total) :
     redeemed question supply shares < total := by
-  simp only [redeemed, if_neg (Nat.ne_of_lt hb)]
+  simp only [redeemed, ite_eq_right (Nat.ne_of_lt hb)]
   by_cases zero : question = 0
   · simp [zero, ht]
   · have hs : 0 < supply := by omega

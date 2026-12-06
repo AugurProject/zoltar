@@ -9,7 +9,7 @@ private theorem compareLE (checked : Bool) (a b : Nat) (af : a<R) (bf : b<R) (or
     BinaryOp.apply checked .le (.word a) (.word b)=.ok (.word 1) := by
   have cmp : BinaryOp.apply checked .le (.word a) (.word b)=.ok (.word (if a≤b then 1 else 0)) :=
     Inv32WideGuards.leWord a b af bf
-  rwa [if_pos order] at cmp
+  rwa [ite_eq_left order] at cmp
 set_option maxHeartbeats 500000 in
 theorem castExec (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (tm : Nat) (fit : tm<2^48) :
     castBody.value.eval (n+3) t c (castFrame r tm)=pure (.returned (castFrame r tm) [.word tm]) := by

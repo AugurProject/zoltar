@@ -6,13 +6,22 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 INV64 = HERE.parent
 REPO = INV64.parents[2]
+FORMAL_PR3 = REPO / 'formal/solidcore/inv-pr3'
 BASE = '007d38df2d340043442fd757e9dc2a3a08d80bff'
 FUNDING_BASE = '792b1ad096488db56925320e150e054d7571751e'
 
@@ -74,8 +83,8 @@ def main():
     parser.add_argument('--records', type=Path, help='directory of cached Blockscout verification records')
     args = parser.parse_args()
     version = subprocess.check_output([args.lean, '--version'], text=True)
-    if not version.startswith('Lean (version 4.28.0,'):
-        raise SystemExit('Expected Lean 4.28.0')
+    if not version.startswith('Lean (version 4.36.0,'):
+        raise SystemExit('Expected Lean 4.36.0')
     source = load('source', INV64 / 'bind-source.py')
     dispatch = load('dispatch', INV64 / 'CanonicalRescue/bind.py')
     price = load('price', INV64 / 'ObservedPrice/replay.py')
@@ -104,6 +113,11 @@ def main():
                  'formal/solidcore/inv39', 'formal/solidcore/inv49', 'formal/solidcore/inv64')
         archive = subprocess.check_output(['git', 'archive', FUNDING_BASE, '--', *paths], cwd=REPO)
         subprocess.run(['tar', '-x', '-C', str(old)], input=archive, check=True)
+        # Archived proofs compile with their reviewed PR3 migration where the archived bytes
+        # are the registered pre-migration snapshot; other archived bytes stay historical.
+        shutil.copytree(FORMAL_PR3, old / 'formal/solidcore/inv-pr3',
+                        ignore=shutil.ignore_patterns('__pycache__', 'test_*', 'register.py', 'README.md'))
+        PR3.overlay(old, REPO)
         gitdir = subprocess.check_output(['git', 'rev-parse', '--absolute-git-dir'], cwd=REPO, text=True).strip()
         env = dict(os.environ, GIT_DIR=gitdir, GIT_WORK_TREE=str(old), LEAN=args.lean, SOLC_035=args.solc)
         genesis = old / 'formal/solidcore/inv49/GenesisFunding'

@@ -7,14 +7,14 @@ theorem collected (s : State) (f : FunctionDef) (res : Result) (h : Records s re
   cases res <;> simp only [FunctionDef.callBodyResult]
   all_goals repeat' split
   all_goals simp only [returnedRecords]
-  all_goals first | trivial | exact unchanged (s:=_) h rfl
+  all_goals first | exact unchanged (s:=_) h rfl
 theorem entry (s post : State) (c : Context) (f : FunctionDef) (name : String) (args out : List Source.Value) (frame : Frame) (n : Nat)
     (found : model.core.findFunctionByName? name=some f) (body : accepts f.body) (ps : f.initialFrame? args=some frame)
     (ok : f.acceptsValue c.value) (good : safeFrame frame) (fields : c.storageFields=model.core.context.storageFields)
     (run : TypeCheck.CheckedContract.callTargetWithContext? n model (.name name) c s args=some (.returned post out)) : Records s post := by
   let r := (CheckedWordCall.initial c s).withFrame frame
   have start : f.evalBodyEntry n model.core.table c s args=some (Stmt.eval n model.core.table c r f.body) := by
-    unfold FunctionDef.evalBodyEntry; rw [if_pos ok,ps]; rfl
+    unfold FunctionDef.evalBodyEntry; rw [ite_eq_left ok,ps]; rfl
   have initial : region s r := by
     refine ⟨unchanged (s:=s) ⟨⟨[],.initial⟩⟩ rfl,?_⟩
     intro l mem; change l∈[frame] at mem; simp only [List.mem_singleton] at mem; subst l; exact good

@@ -6,16 +6,16 @@ theorem signedInjective : Function.Injective signed := by
   have noDash (n : Nat) : 45∉numeric n := by
     intro mem;have := allowed n 45 mem;omega
   by_cases un : u<0 <;> by_cases vn : v<0
-  · simp only [signed,if_pos un,if_pos vn,List.cons.injEq,true_and] at eq
+  · simp only [signed,ite_eq_left un,ite_eq_left vn,List.cons.injEq,true_and] at eq
     have e := numericInjective eq
     have a := Int.eq_neg_natAbs_of_nonpos un.le
     have b := Int.eq_neg_natAbs_of_nonpos vn.le
     exact a.trans ((congrArg (fun n : Nat => -(n:Int)) e).trans b.symm)
-  · simp only [signed,if_pos un,if_neg vn] at eq
+  · simp only [signed,ite_eq_left un,ite_eq_right vn] at eq
     exact False.elim (noDash _ (eq ▸ List.mem_cons_self))
-  · simp only [signed,if_neg un,if_pos vn] at eq
+  · simp only [signed,ite_eq_right un,ite_eq_left vn] at eq
     exact False.elim (noDash _ (eq.symm ▸ List.mem_cons_self))
-  · simp only [signed,if_neg un,if_neg vn] at eq
+  · simp only [signed,ite_eq_right un,ite_eq_right vn] at eq
     have e := numericInjective eq
     have a := Int.natAbs_of_nonneg (show 0≤u by omega)
     have b := Int.natAbs_of_nonneg (show 0≤v by omega)

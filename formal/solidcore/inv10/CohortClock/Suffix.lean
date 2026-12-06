@@ -102,11 +102,11 @@ theorem suffix_row {tree : Tree} {carry price epoch : Nat} {row : Row}
   rw [suffix.eq_def]
   split
   · rename_i h
-    rw [if_pos (Nat.le_trans h lower)]
+    rw [ite_eq_left (Nat.le_trans h lower)]
     exact overwrite_row mem bound
   split
   · rename_i h
-    simpa [if_neg (by omega : ¬ price ≤ row.1.price)] using mem
+    simpa [ite_eq_right (by omega : ¬ price ≤ row.1.price)] using mem
   next low high =>
     cases tree with
     | leaf key stamp =>
@@ -118,18 +118,18 @@ theorem suffix_row {tree : Tree} {carry price epoch : Nat} {row : Row}
         Tree.branch stamp left (suffix price epoch right)
         else Tree.branch stamp (suffix price epoch left) (overwrite right epoch))
       by_cases rightBad : (firstKey right).price < price
-      · rw [if_pos rightBad]
+      · rw [ite_eq_left rightBad]
         simp only [rows, List.mem_append]
         rcases mem with ml | mr
         · have upperLeft := (row_between ol ml).2
-          exact Or.inl (by simpa [if_neg (by omega : ¬ price ≤ row.1.price)] using ml)
+          exact Or.inl (by simpa [ite_eq_right (by omega : ¬ price ≤ row.1.price)] using ml)
         · exact Or.inr (suffix_row or mr bound)
-      · rw [if_neg rightBad]
+      · rw [ite_eq_right rightBad]
         simp only [rows, List.mem_append]
         rcases mem with ml | mr
         · exact Or.inl (suffix_row ol ml bound)
         · have lowerRight := (row_between or mr).1
-          rw [if_pos (Nat.le_trans (Nat.le_of_not_gt rightBad) lowerRight)]
+          rw [ite_eq_left (Nat.le_trans (Nat.le_of_not_gt rightBad) lowerRight)]
           exact Or.inr (overwrite_row mr bound)
 termination_by tree
 

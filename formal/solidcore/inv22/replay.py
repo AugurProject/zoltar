@@ -140,11 +140,11 @@ def main():
     lean = args.toolchain.resolve() / 'bin/lean'
     if 'Version: 0.8.35+' not in run(solc, '--version', text=True):
         raise SystemExit('Expected solc 0.8.35')
-    if 'version 4.28.0,' not in run(lean, '--version', text=True):
-        raise SystemExit('Expected Lean 4.28.0')
+    if 'version 4.36.0,' not in run(lean, '--version', text=True):
+        raise SystemExit('Expected Lean 4.36.0')
     solidcore = args.solidcore.resolve()
     commit = run('git', 'rev-parse', 'HEAD', cwd=solidcore, text=True).strip()
-    if commit != '9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12':
+    if commit != '64889b3f72f0a773f92d17fcc5f7409c12549626':
         raise SystemExit('Unexpected SolidCore commit')
     cache = solidcore / '.lake'
     if not (cache / 'build/lib/lean/SolidCore/Solidity/Interpreter.olean').is_file():

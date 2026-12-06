@@ -216,7 +216,7 @@ theorem nonempty_mint_atIndex (r : SettlementQuoteReads) (index cash credited : 
     omega
   have normalized := carry_after_mint _ _ _ carryFits
   unfold net at backing
-  simp only [AtIndex, net, mintBalances, if_neg (Nat.ne_of_gt hu), backing]
+  simp only [AtIndex, net, mintBalances, ite_eq_right (Nat.ne_of_gt hu), backing]
   refine ⟨normalized.1, ?_⟩
   rw [normalized.2, Nat.add_mul, Nat.mul_add, Nat.mul_comm index credited]
   change r.bookCash * scale - r.feeRemainder = _ at exactNet

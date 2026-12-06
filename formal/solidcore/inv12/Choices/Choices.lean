@@ -133,20 +133,20 @@ private theorem totals_step {cash frozen : Nat} {choices : List Choice} {state :
   · intro key
     by_cases same : key = choice.child
     · subst key
-      simp [step, write, prior.chosenAt, addChoice, List.sum_append_nat]
+      simp [step, write, prior.chosenAt, addChoice]
     · simp [step, write, same, Ne.symm same, prior.chosenAt]
   · intro key
     by_cases same : key = choice.child
     · subst key
-      simp [step, write, prior.backingAt, List.sum_append_nat]
+      simp [step, write, prior.backingAt]
     · simp [step, write, same, Ne.symm same, prior.backingAt]
   · simp only [step, addChoice] at chosenSum ⊢
     rw [prior.chosenTotal] at chosenSum
-    simp [List.sum_append_nat]
+    simp
     omega
   · simp only [step] at backingSum ⊢
     rw [prior.backingTotal] at backingSum
-    simp [List.sum_append_nat]
+    simp
     omega
   · have sumGross (s : State)
         (atKey : ∀ key, s.gross key = grossCash cash (s.chosen key) frozen) :

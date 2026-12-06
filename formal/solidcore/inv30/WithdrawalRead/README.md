@@ -26,7 +26,7 @@ For the batch report, `DispatchedGrowth.batchCandidate` equates both settled amo
 
 ## Replay
 
-Run with Python 3.9 or later, native solc 0.8.35 and Lean 4.28.0. The command enables Python UTF-8 mode for the replay and its imported readers, including under the C locale.
+Run with Python 3.9 or later, native solc 0.8.35 and Lean 4.36.0. The command enables Python UTF-8 mode for the replay and its imported readers, including under the C locale.
 
 ```sh
 python3 -X utf8 -IB formal/solidcore/inv30/WithdrawalRead/replay.py \

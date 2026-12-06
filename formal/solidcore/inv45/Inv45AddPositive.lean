@@ -11,7 +11,7 @@ theorem positiveExec (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (
   have P : Signed.inRange (↑(u+addend):Int) := by constructor <;> omega
   have localV : r.lookupLocal? "value"=some (.int (Signed.word (u:Int))) := by simpa [wordNonneg] using U
   have cond := Shapes.conditionReads c r (u:Int) V localV
-  rw [if_pos (Int.natCast_nonneg _)] at cond
+  rw [ite_eq_left (Int.natCast_nonneg _)] at cond
   let s0 := r.pushScope
   let s1 := s0.declareLocal "valueU" (.word u)
   have input := Shapes.positiveReads c s0 (u:Int) V (Int.natCast_nonneg _) localV

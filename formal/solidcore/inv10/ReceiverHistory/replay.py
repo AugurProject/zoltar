@@ -10,6 +10,13 @@ import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
@@ -20,7 +27,7 @@ BASELINE = '6bfeb5523c27a6834274111d0ce1239052b445a6'
 def pin(path):
     relative = path.relative_to(REPO).as_posix()
     expected = subprocess.check_output(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}'], cwd=REPO)
-    if path.read_bytes() != expected:
+    if not PR3.matches(relative, expected, path.read_bytes()):
         raise SystemExit(f'Baseline drift: {relative}')
 
 
@@ -197,8 +204,8 @@ def main():
 
     source.require('Version: 0.8.35+commit.47b9dedd.' in source.run([solc, '--version'], text=True),
                    'Expected native solc 0.8.35')
-    source.require('commit 7e01a1bf5c70fc6167d49c345d3bf80596e9a79b' in source.run([lean, '--version'], text=True),
-                   'Expected Lean 4.28.0')
+    source.require('commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9' in source.run([lean, '--version'], text=True),
+                   'Expected Lean 4.36.0')
     dependencies = (*settlement.DEPENDENCIES, 'FirstObservation/First.lean', 'BirthWrites/BirthWrites.lean',
                     'ClaimComparison/ClaimComparison.lean')
     proofs = [HERE.parent / name for name in dependencies]

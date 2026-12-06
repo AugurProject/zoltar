@@ -6,6 +6,14 @@ import runpy
 import subprocess
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 FORMAL = HERE.parents[1]
@@ -20,13 +28,13 @@ def main():
     parser.add_argument('--lean', required=True)
     parser.add_argument('--solc', required=True)
     args = parser.parse_args()
-    if not subprocess.check_output([args.lean, '--version'], text=True).startswith('Lean (version 4.28.0,'):
-        raise SystemExit('Expected Lean 4.28.0')
+    if not subprocess.check_output([args.lean, '--version'], text=True).startswith('Lean (version 4.36.0,'):
+        raise SystemExit('Expected Lean 4.36.0')
     if '0.8.35+commit.47b9dedd' not in subprocess.check_output([args.solc, '--version'], text=True):
         raise SystemExit('Expected solc 0.8.35')
     dependencies = [CASH / 'replay.py', CASH / 'CashAllocation.lean', CASH / 'writers.txt',
                     FULL / 'replay.py', FULL / 'FullChoice.lean']
-    subprocess.run(['git', 'diff', '--exit-code', BASE, '--', *dependencies], cwd=ROOT, check=True)
+    PR3.require_clean(ROOT, BASE, dependencies)
     cash = runpy.run_path(str(CASH / 'replay.py'))
     full = runpy.run_path(str(FULL / 'replay.py'))
     with patch.dict(cash['compile_sources'].__globals__, REVISION=BASE):

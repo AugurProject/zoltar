@@ -9,6 +9,7 @@ theorem blank (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (name
   rw [Stmt.eval];dsimp only [Ty.defaultValue]
   have h : r.declareMemoryLocal .bytesCalldata name (.bytes [])=some ((allocate r []).declareLocal name (.memoryRef r.nextMemory)) := by
     simp [Runtime.declareMemoryLocal,Ty.coerceValue?,Runtime.memoryStoredValue,Runtime.allocMemory,allocate]
+    rfl
   have empty : Source.Ty.bytesCalldata.defaultValue=Value.bytes [] := by simp [Source.Ty.defaultValue]
   rw [empty,h]
 theorem copyRef (fuel : Nat) (t : FunctionTable) (c : Context) (r next : Runtime) (dst src : String) (old id : Nat)
@@ -43,7 +44,7 @@ theorem captureTop (outer base : Runtime) (name : String) (old : Nat) (bs : List
   | direct =>
     let a := allocate outer bs
     have atop : a=(localsOf a base).declareLocal name (.memoryRef old) := by
-      cases outer;cases base;simp_all [a,allocate,localsOf,Runtime.declareLocal]
+      cases outer;cases base;simp_all [a,allocate,localsOf,Runtime.declareLocal,Runtime.allocMemory]
     have assign : a.assignLocalRaw? name (.memoryRef outer.nextMemory)=some ((localsOf a base).declareLocal name (.memoryRef outer.nextMemory)) := by
       conv => lhs;rw [atop]
       exact reassignTop _ _ _ _
@@ -53,7 +54,7 @@ theorem captureTop (outer base : Runtime) (name : String) (old : Nat) (bs : List
       | none=>pure (.reverted outer RevertData.typeMismatch))=_
     simp only [Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,Runtime.assignLocal?,ptr,Value.isMemoryObject,
       Runtime.memoryStoredValue,Runtime.allocMemory]
-    simp only [if_true]
+    simp only [ite_true]
     change (match (match a.assignLocalRaw? name (.memoryRef outer.nextMemory) with | some s=>some s | none=>none) with
       | some s=>(pure (.normal s) : SolI Result) | none=>pure (.reverted outer RevertData.typeMismatch))=_
     rw [assign]

@@ -15,7 +15,7 @@ theorem coerceTemplate (old v output : Value) (valid : safeTemplate old) (ok : o
       simp [co] at ok; subst output
       exact coerceTemplate old value q valid co
   | _ =>
-    all_goals cases old <;> first | contradiction | skip
+    cases old <;> try contradiction
     all_goals try case abiLazy a inner => exact coerceTemplate inner _ _ valid (by simpa only [Value.coerceLike?] using ok)
     all_goals first
       | simp only [Value.coerceLike?] at ok; contradiction

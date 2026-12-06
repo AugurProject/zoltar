@@ -57,7 +57,7 @@ execution are outside this statement.
 
 Prepare the SolidCore checkout with the pinned revision
 commands in [QuoteRead's README](../QuoteRead/README.md). Run from the Zoltar
-checkout with Lean and Lake 4.28.0, native solc 0.8.35, and Forge. QuoteRead's
+checkout with Lean and Lake 4.36.0, native solc 0.8.35, and Forge. QuoteRead's
 recipe specifies Forge 1.5.1. Forge 1.9.0 also reproduces the pinned digests.
 Set `SOLIDCORE` to the pinned checkout and use `LEAN`, `SOLC`, and `FORGE`
 for tool paths outside PATH.

@@ -28,7 +28,7 @@ This is a numerical certificate about normal source computations under an admitt
 
 ## Replay
 
-From the repository root with native Lean 4.28.0 and solc 0.8.35, run
+From the repository root with native Lean 4.36.0 and solc 0.8.35, run
 
 ```sh
 python3 -IB formal/solidcore/inv50/ElapsedRate/replay.py \

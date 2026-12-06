@@ -84,7 +84,7 @@ private theorem create_sound {s} (ok : Sound s) (p : Payload) : Sound (create s 
   · intro k
     by_cases same : k = s.last+1
     · simpa [create, set, same] using preserve z
-    · simpa only [create, set, if_neg same] using preserve (ok.parents k)
+    · simpa only [create, set, ite_eq_right same] using preserve (ok.parents k)
   · intro k hi
     by_cases same : k = s.last+1
     · simp [create, set, same] at hi
@@ -120,8 +120,8 @@ private theorem parent_sound {s k value} (ok : Sound s) (valid : Internal s valu
   refine ⟨ok.zero, ok.allocated, ?_, ok.positive, ok.binding, ok.correct⟩
   intro i
   by_cases same : i = k
-  · simpa [parentWrite, set, same] using valid
-  · simpa [parentWrite, set, same] using ok.parents i
+  · simpa [parentWrite, set, same] using! valid
+  · simpa [parentWrite, set, same] using! ok.parents i
 
 private theorem refresh_sound {s k l r} (ok : Sound s) (valid : Internal s k) :
     Sound (refresh s k l r) := by

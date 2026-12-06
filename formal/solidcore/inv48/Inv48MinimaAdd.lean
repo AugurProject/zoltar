@@ -12,7 +12,7 @@ theorem good (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (left rig
     Stmt.eval (n+1) t c r (ret left right) = pure (.returned r [.word (a+b)]) := by
   have V : BinaryOp.applyWord true .add a b = .ok (a+b) := by
     have h := Inv32Rounding.addition a b ha hb
-    rw [if_pos small] at h
+    rw [ite_eq_left small] at h
     cases z : BinaryOp.applyWord true .add a b <;> simp_all [Except.toOption]
   have add : BinaryOp.apply true .add (.word a) (.word b) = .ok (.word (a+b)) := by
     simp [BinaryOp.apply,Value.forceAbiLazy,BinaryOp.preservesFixedBytesWidth,V,Bind.bind,Except.bind]
@@ -34,7 +34,7 @@ theorem value : (c : Context) → (r : Runtime) →
   intro c r left right a b ha hb small ch A B
   have V : BinaryOp.applyWord true .add a b = .ok (a+b) := by
     have h := Inv32Rounding.addition a b ha hb
-    rw [if_pos small] at h
+    rw [ite_eq_left small] at h
     cases z : BinaryOp.applyWord true .add a b <;> simp_all [Except.toOption]
   have add : BinaryOp.apply true .add (.word a) (.word b) = .ok (.word (a+b)) := by
     simp [BinaryOp.apply,Value.forceAbiLazy,BinaryOp.preservesFixedBytesWidth,V,Bind.bind,Except.bind]

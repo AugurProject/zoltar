@@ -229,7 +229,7 @@ times to satisfy the comparison.
 
 ## Replay
 
-Use Lean 4.28.0, solc 0.8.35, Python 3 and the repository-pinned SolidCore
+Use Lean 4.36.0, solc 0.8.35, Python 3 and the repository-pinned SolidCore
 checkout with built Mathlib dependencies.
 
 ```bash

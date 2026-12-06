@@ -31,15 +31,15 @@ theorem run (n : Nat) (c : Context) (r : Runtime) (s p o : Nat)
     dsimp only at ef ⊢
     by_cases meet : m≤q
     · have yes : Inv32CompareCall.answer m o p s p = true := decide_eq_true (iff'.mp meet)
-      rw [if_pos yes] at ef
+      rw [ite_eq_left yes] at ef
       exact ⟨_,ef,Or.inl ⟨meet,rfl,le_trans meet upper,sh⟩⟩
     · have no : Inv32CompareCall.answer m o p s p = false := decide_eq_false (fun h => meet (iff'.mpr h))
-      rw [if_neg (by rw [no]; decide)] at ef
+      rw [ite_eq_right (by rw [no]; decide)] at ef
       have mUpper : m≤h := by dsimp [m,Inv32Midpoint.mid]; omega
       exact ⟨_,ef,Or.inr ⟨Nat.lt_of_not_ge meet,rfl,by change l≤m-1; omega,by change m-1≤s; omega⟩⟩
   have first : frame (range r s p o 0 s) 0 s := ⟨rfl,Nat.zero_le _,le_refl _⟩
   obtain ⟨next,ev,h⟩ := Inv32Loop.binarySearch t c cond.core iteration frame q (n+15) guard advance 256 (range r s p o 0 s) 0 s first
-    (Nat.zero_le _) (bound _ _ _ pos) (by simpa using hs)
+    (Nat.zero_le _) (bound _ _ _ pos) (by simpa using! hs)
   rw [Stmt.eval]
   have eqn : next = range r s p o q q := h.1
   rw [eqn] at ev

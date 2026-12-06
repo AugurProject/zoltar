@@ -29,7 +29,7 @@ theorem negativeReads (c : Context) (r : Runtime) (v : Int) (V : Signed.inRange 
   have U := Inv08.ReleaseQuote.readClean (uintFromInt T W true) W
   have magWord : Signed.word (-(v+1))+1=v.natAbs := by
     have P : 0 ≤ -(v+1) := by omega
-    simp only [Signed.word,if_neg (Int.not_lt.mpr P)]
+    simp only [Signed.word,ite_eq_right (Int.not_lt.mpr P)]
     cases v with
     | ofNat j => omega
     | negSucc j => simp

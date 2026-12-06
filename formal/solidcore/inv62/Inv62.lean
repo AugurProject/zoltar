@@ -60,7 +60,7 @@ theorem nonwinning_claim (p : Position) (claimed : Prop) (lots perLot sourceId s
     (skip : claimed ∨ lots = 0) :
     claim p claimed lots perLot sourceId sourceK freshId = some p := by
   have branch : alreadyClaimed claimed ∨ noFill lots := skip
-  exact if_pos branch
+  exact ite_eq_left branch
 
 /-- Once a pending receiver reaches a positive fill, the full projected path
     succeeds when its checked source subtraction and receiver total fit.
@@ -79,7 +79,7 @@ theorem checked_pending_path (p : Position) (lots perLot sourceId sourceK freshI
   let added := lots * perLot
   have commitment : p.commitment ≠ 0 := by omega
   have productFits : added < limit := by omega
-  have lotValue : lotCommitment lots perLot = some added := if_pos productFits
+  have lotValue : lotCommitment lots perLot = some added := ite_eq_left productFits
   have addedNonzero : added ≠ 0 := Nat.ne_of_gt positive
   have sourceFits : added ≤ sourceK := available
   have totalFits : p.commitment + added < limit := fits
@@ -120,7 +120,7 @@ theorem claim_preserves_request (p after : Position) (lots perLot sourceId sourc
   have gates : 0 < lots * perLot ∧ sourceId ≠ p.id ∧ lots * perLot ≤ sourceK ∧
       p.commitment + lots * perLot < limit := by
     by_contra failure
-    push_neg at failure
+    push Not at failure
     by_cases prod : lots * perLot < limit
     · by_cases distinct : sourceId = p.id
       · simp [claim, alreadyClaimed, noFill, filled, settleId, newPosition, id, clearSlot,

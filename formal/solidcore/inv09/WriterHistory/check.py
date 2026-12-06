@@ -106,8 +106,8 @@ def main():
     inv09 = service.inv09
     if b'Version: 0.8.35+' not in inv09.run(solc, '--version'):
         raise SystemExit('Expected native solc 0.8.35')
-    if b'version 4.28.0,' not in inv09.run(lean, '--version'):
-        raise SystemExit('Expected Lean 4.28.0')
+    if b'version 4.36.0,' not in inv09.run(lean, '--version'):
+        raise SystemExit('Expected Lean 4.36.0')
     projection = inv09.Projection(*inv09.production(solc))
     deployment = [inv09.BASE + name + '.sol' for name in ('SecurityPool', 'SecurityPoolModuleDeployers')]
     for name in [*projection.sources, *deployment]:

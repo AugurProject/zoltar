@@ -169,7 +169,7 @@ package proves the conditional provider refinement and cash bounds.
 
 ## Replay
 
-From the repository root, with Lean 4.28.0, solc 0.8.35, Python 3 and the
+From the repository root, with Lean 4.36.0, solc 0.8.35, Python 3 and the
 repository-pinned SolidCore checkout with built Mathlib dependencies:
 
 ```sh

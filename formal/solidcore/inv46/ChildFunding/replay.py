@@ -185,7 +185,7 @@ end ChildFunding
 def main():
     constants, projection = project()
     lean = os.environ.get('LEAN', 'lean')
-    require('version 4.28.0,' in capture([lean, '--version'], text=True), 'Expected Lean 4.28.0')
+    require('version 4.36.0,' in capture([lean, '--version'], text=True), 'Expected Lean 4.36.0')
     with tempfile.TemporaryDirectory(prefix='inv46-child-') as scratch:
         directory = Path(scratch)
         (directory / 'Inv46Source.lean').write_text(constants)

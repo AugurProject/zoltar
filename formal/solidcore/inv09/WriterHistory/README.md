@@ -65,7 +65,7 @@ branch refresh and live leaf mutation.
 ```sh
 python3 -IB formal/solidcore/inv09/WriterHistory/check.py \
   --solc /tmp/zoltar-solc-0.8.35 \
-  --lean /tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+  --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
   --imports /tmp/inv09-service-checked.hYwKb0
 ```
 

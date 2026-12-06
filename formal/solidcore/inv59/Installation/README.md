@@ -105,7 +105,7 @@ python3 formal/solidcore/inv59/Installation/replay.py \
   --lean /path/to/lean --solc /path/to/solc-0.8.35
 ```
 
-The runner uses native solc 0.8.35 and Lean 4.28.0. It reuses the EntryReads,
+The runner uses native solc 0.8.35 and Lean 4.36.0. It reuses the EntryReads,
 CanonicalDelivery and WETH source checks, builds the imported proof closure
 in a temporary directory, and audits each local theorem plus the imported
 axiom reports.

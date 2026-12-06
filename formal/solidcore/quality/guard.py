@@ -8,6 +8,16 @@ import subprocess
 import tempfile
 
 HERE = Path(__file__).resolve().parent
+# The quality package and every wrapper use the Lean release pinned for the Lake tools.
+LEAN_VERSION = (HERE / 'lake_tools/lean-toolchain').read_text().strip().split(':v')[-1]
+
+
+def require_lean(lean):
+    """Return the version banner of `lean`, or raise unless it is the pinned release."""
+    version = subprocess.check_output([lean, '--version'], text=True)
+    if not version.startswith(f'Lean (version {LEAN_VERSION},'):
+        raise ValueError(f'Expected Lean {LEAN_VERSION}, found {version.strip()}')
+    return version
 
 
 def checked_change(source, candidate_text, apply=False, module=None, expected=None):
@@ -26,8 +36,7 @@ def checked_change(source, candidate_text, apply=False, module=None, expected=No
     if re.findall(limits, original) != re.findall(limits, candidate):
         raise ValueError('Heartbeat settings changed')
     lean = os.environ.get('LEAN', 'lean')
-    if not subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.28.0,'):
-        raise ValueError('Expected Lean 4.28.0')
+    require_lean(lean)
     search = [str(Path(p).resolve()) for p in os.environ.get('LEAN_PATH', '').split(os.pathsep) if p]
     with tempfile.TemporaryDirectory(prefix='lean-cleanup-') as tmp:
         work = Path(tmp)

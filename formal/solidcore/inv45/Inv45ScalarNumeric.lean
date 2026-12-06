@@ -23,7 +23,7 @@ theorem setDiff (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (lo
       LocalEnv.declare,LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?,F]
   have body : Stmt.eval (fuel+1) t ctx s.pushScope (Inv03.Bodies.assign "diffU" rawDiff).value=pure (.normal dst.pushScope) := by
     change Stmt.eval _ _ _ _ (.assign (.var "diffU") (.castOp .uintCleanup 256 _))=_
-    rw [Stmt.eval];dsimp only;rw [notMem];simp only [Bool.false_eq_true,if_false]
+    rw [Stmt.eval];dsimp only;rw [notMem];simp only [Bool.false_eq_true,ite_false]
     change (do match ← (Expr.eval ctx s.pushScope rawDiff.value).caught with
       | .ok (v,s')=>do match ← ((LValue.var "diffU").resolveWithRuntime ctx s').caught with
                         | .ok (dst,u)=>match dst.write ctx u v with | .ok z=>pure (Result.normal z) | .error e=>pure (Result.reverted s.pushScope e)

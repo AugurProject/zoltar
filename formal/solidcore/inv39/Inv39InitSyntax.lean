@@ -95,6 +95,8 @@ theorem allSound (b : State) (c : Context) (fields : c.storageFields=model.core.
     · exact allSound _ _ fields _ h.2 q tail
 termination_by sizeOf ss
 decreasing_by
-  all_goals (subst_vars; simp_wf <;> omega)
+  all_goals subst_vars
+  all_goals simp_wf
+  omega
 end
 end Inv39.Init

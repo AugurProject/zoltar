@@ -37,7 +37,7 @@ theorem constructorOutput {payload : List UInt8} (entry : ConstructorInput paylo
       (.returnPrefixedCode (.var "data")) =
       pure (Result.constructorReturned entry.next (0 :: payload.map UInt8.toNat)) ∧
     fn.callBodyResult initial (.constructorReturned entry.next (0 :: payload.map UInt8.toNat)) =
-      .returned { entry.next.state with constructorOutput? := some (0 :: payload.map UInt8.toNat) } [] :=
+      .returned { entry.next.state with constructorOutput? := some (0 :: payload.map UInt8.toNat), rawReturnData? := none } [] :=
   ⟨CarrierEdge.output _ _ _ _ _ _ _ _ entry.constructing entry.read entry.resolved,
    CarrierEdge.collected fn initial entry.next (payload.map UInt8.toNat)⟩
 

@@ -144,11 +144,11 @@ theorem sweep_complete {t : Tree} {cap : Nat} {after : Option Entry} {xs out : L
         (fun a ha => live_before step (List.mem_filter.mp ha).2)).symm⟩
     refine ⟨?_, ?_, mono⟩
     · rw [split, List.filter_append, oldPrefix, List.nil_append, List.filter_cons_of_pos active]
-      exact (sub.trans postSub).cons₂ _
+      exact (sub.trans postSub).cons_cons _
     · rw [split, List.filter_append, finalPrefix, List.nil_append]
       cases h : live cap (schedule.detached (i + 1 + rest.length)) s
       · simpa [List.filter_cons, h] using cover.cons s
-      · simpa [List.filter_cons, h] using cover.cons₂ s
+      · simpa [List.filter_cons, h] using cover.cons_cons s
 
 theorem sweep_priority {t : Tree} {xs out : List Slot} {detached : Nat → Bool}
     (ordered : t.ordered) (unique : (t.entries.map Prod.fst).Nodup)

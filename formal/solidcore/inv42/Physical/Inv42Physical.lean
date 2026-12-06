@@ -83,7 +83,7 @@ theorem decoded_appends {key : Key} {delta : Amounts} {s next : Store} {root out
   | empty returned => exact leaf_appends returned
   | sameKey returned =>
     simp only [update, runReached, importedSameKeyArm, importedLeafBody, Bool.and_self,
-      if_true] at returned
+      ite_true] at returned
     split at returned
     · exact leaf_appends returned
     · contradiction
@@ -136,7 +136,7 @@ private theorem writeRow_here {base storage id row} {lane : Fin 3}
   by_cases path : lane = Layout.path
   · simp [writeRow, rowWord, path]
   · by_cases units : lane = Layout.units
-    · rw [writeRow, rowWord, if_neg (apart _ path), if_neg path, units]
+    · rw [writeRow, rowWord, ite_eq_right (apart _ path), ite_eq_right path, units]
       simp
     · have corr : lane = Layout.correction := by
         apply Fin.ext
@@ -145,8 +145,8 @@ private theorem writeRow_here {base storage id row} {lane : Fin 3}
         have bound := lane.isLt
         change lane.val = 2
         omega
-      rw [writeRow, rowWord, if_neg (apart _ path), if_neg path,
-        if_neg (apart _ units), if_neg units, corr]
+      rw [writeRow, rowWord, ite_eq_right (apart _ path), ite_eq_right path,
+        ite_eq_right (apart _ units), ite_eq_right units, corr]
       simp
 
 private theorem read_replaced_counter (word : Word) (id : Id) :
@@ -188,7 +188,7 @@ private theorem append_rep {base storage s row old limit}
           (storage := Inv51.Storage.writeField storage (counter base) counterField (append s row).lastId)
           (lane := lane) (fun other different =>
             sep.freshApart _ fresh bound _ (BitVec.le_refl _) lane other (.inr different))
-      rw [show (append s row).nodes (append s row).lastId = row from if_pos rfl]
+      rw [show (append s row).nodes (append s row).lastId = row from ite_eq_left rfl]
       have unitsPath : Layout.units ≠ Layout.path := by decide
       have correctionPath : Layout.correction ≠ Layout.path := by decide
       have correctionUnits : Layout.correction ≠ Layout.units := by decide
@@ -201,7 +201,7 @@ private theorem append_rep {base storage s row old limit}
       simp only [readRow, writeAppend_oldRow sep fresh bound earlier]
       change readRow base storage id = if id = s.lastId + 1 then row else s.nodes id
       have distinct : id ≠ s.lastId + 1 := same
-      rw [if_neg distinct]
+      rw [ite_eq_right distinct]
       exact rep.rows id oldBound
 
 /-- Chronological word replay for the append trace. Each allocation writes
@@ -363,7 +363,7 @@ theorem positive_update {base before after s next root out key delta entries}
   rw [readback_queries rep finalModel nextEmpty]
   refine ⟨rep, fun query => point_update (query := query) returned positive empty model, ?_⟩
   intro cutoff
-  simpa only [queries, contribution, if_neg positive] using
+  simpa only [queries, contribution, ite_eq_right positive] using
     prefix_update (cutoff := cutoff) returned empty model
 
 theorem positive_residues {base before after s next root out key delta entries}
@@ -382,7 +382,7 @@ theorem positive_residues {base before after s next root out key delta entries}
     rw [readback_queries beforeRep model empty]
     exact get_sound model empty key
   obtain ⟨_, point, _⟩ := positive_update positive model empty returned beforeRep writes sep
-  exact ⟨prior, prior.plus delta, oldPoint, by simpa only [if_pos rfl] using point key,
+  exact ⟨prior, prior.plus delta, oldPoint, by simpa only [ite_eq_left rfl] using point key,
     independent_residues prior delta⟩
 
 theorem runs_readback {base before after s next root out updates entries}
@@ -441,7 +441,7 @@ theorem public_replay {base before s next root out key delta}
     ∃ after, Writes base s next before after ∧
       PublicReturn base key delta before (root.setWidth 64) after (out.setWidth 64) := by
   by_cases guard : key = 0 ∨ delta = zero
-  · simp only [runPublic, if_pos guard] at returned
+  · simp only [runPublic, ite_eq_left guard] at returned
     obtain ⟨rfl, rfl⟩ := Outcome.returned.inj returned
     exact ⟨before, .same _ _, .guarded guard⟩
   · obtain ⟨after, writes⟩ := (public_appends returned).replay base before

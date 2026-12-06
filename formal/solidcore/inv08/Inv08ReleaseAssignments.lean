@@ -40,7 +40,7 @@ theorem recordRuns (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (k 
   change Expr.eval c r (.castOp .uintCleanup 48 (.var name)) = pure (.word v,r) at V
   change Stmt.eval _ _ _ _ (.assign (.storage k.name) (.castOp .uintCleanup 48 (.var name))) = _
   rw [Stmt.eval]; dsimp only
-  simp only [LValue.wantsMemoryRefRhs,Bool.false_eq_true,if_false,V]
+  simp only [LValue.wantsMemoryRefRhs,Bool.false_eq_true,ite_false,V]
   change (do match ← ((LValue.storage k.name).resolveWithRuntime c r).caught with
              | .ok (target,r') => match target.write c r' (.word v) with
                | .ok updated => pure (Result.normal updated)

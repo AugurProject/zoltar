@@ -55,7 +55,7 @@ For a nonempty book at a unit index, `mint_covers_basis` derives the principal p
 
 ## Replay
 
-Run from the repository root with native Lean 4.28.0 and solc 0.8.35.
+Run from the repository root with native Lean 4.36.0 and solc 0.8.35.
 
 ```sh
 python3 -IB formal/solidcore/inv50/HoldingRate/replay.py \

@@ -74,7 +74,7 @@ used throughout the proof.
 
 ## Focused validation
 
-The checker uses Python 3, Lean 4.28.0 and native Solidity
+The checker uses Python 3, Lean 4.36.0 and native Solidity
 0.8.35+commit.47b9dedd. It checks current source correspondence, rebuilds
 Lean dependencies from source in scratch space and audits the exported
 theorem axioms.

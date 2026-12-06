@@ -31,14 +31,14 @@ theorem lower (n : Nat) (c : Context) (r : Runtime) (x y d : Nat) (hx : x<R) (hy
     let next := Inv32OneArg.store root h2 q
     refine pass _ _ _ _ _ _ _ _ _ Q ?_
     by_cases fit : q+b<R
-    · rw [if_pos fit]
+    · rw [ite_eq_left fit]
       exact stop _ _ _ _ _ _ [] _ (show Terminates r (some [.word (q+b)]) _ from
         ⟨next,fun _ => rfl,Inv32CeilAdd.good (n+24) t c next q b qr br fit ch rfl rfl⟩)
-    · rw [if_neg fit]
+    · rw [ite_eq_right fit]
       exact stop _ _ _ _ _ _ [] _ (show Terminates r none _ from
         ⟨next,.overflow,Inv32CeilAdd.bad (n+24) t c next q b qr br (Nat.le_of_not_gt fit) ch rfl rfl⟩)
   · have big : ¬q+b<R := by omega
-    rw [if_neg big]
+    rw [ite_eq_right big]
     exact stop _ _ _ _ _ _ _ _ (show Terminates r none _ from Inv32FloorHoist.overflow n c root h2 _ _ _ x y d hx hy hd hp (Nat.le_of_not_gt qr) inputs)
 
 theorem runFlags (n : Nat) (c : Context) (r : Runtime) (x y d : Nat) (hx : x<R) (hy : y<R) (hd : d<R) (hp : 0<d)

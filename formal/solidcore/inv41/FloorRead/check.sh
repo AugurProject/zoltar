@@ -7,15 +7,15 @@ repo=$(cd "$here/../../../.." && pwd)
 sc=$(cd "$SC" && pwd)
 lean=${LEAN:-lean}
 solc=${SOLC_035:-solc-0.8.35}
-[[ $("$lean" --version) == 'Lean (version 4.28.0,'* ]]
+[[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]]
 [[ $("$solc" --version) == *'Version: 0.8.35+commit.47b9dedd.'* ]]
-test "$(git -C "$sc" rev-parse HEAD)" = c7ac0c7737204e2705d979466b49d6fb3c5f4f4e
+test "$(git -C "$sc" rev-parse HEAD)" = 64889b3f72f0a773f92d17fcc5f7409c12549626
 solidcore_digest=$(
   cd "$sc"
   find SolidCore -type f -name '*.lean' -print0 |
     LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1
 )
-test "$solidcore_digest" = 4208210695826da3aff3fee94d85e16c1dc8a8c00bc1b4ffd89b75acca533f7d
+test "$solidcore_digest" = 516636124c30ae69cc7bb5c2d34f2c5b630497b337322b54c78644cac7030210
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/inv41-floor.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT

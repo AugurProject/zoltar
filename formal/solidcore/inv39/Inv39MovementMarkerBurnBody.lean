@@ -21,10 +21,10 @@ theorem burnEffectsMarker (n : Nat) (c : Context) (r : Runtime) (A : Nat → Pro
   have debBook := bs.2.2.1.ofStorageEq storage
   have debMarker : deb.state.loadSlot 7=r.state.loadSlot 7 := by
     have same := movementFrame r.state addr 0 val (Or.inr (marker addr seen)) (Or.inl rfl)
-    simpa only [State.loadSlot,storage,Motion.fromAddress,Motion.toAddress,motion] using same
+    simpa only [State.loadSlot,storage,Motion.fromAddress,Motion.toAddress,motion] using! same
 
   have sameTh : deb.state.loadSlot theoretical.slot = r.state.loadSlot theoretical.slot := by
-    simpa only [State.loadSlot,storage] using bs.2.2.2
+    simpa only [State.loadSlot,storage] using! bs.2.2.2
   have debLook (s : String) : deb.lookupLocal? s = inside.lookupLocal? s := by simp [Runtime.lookupLocal?,locals]
   let th := r.state.loadSlot theoretical.slot-val
   let charged := {deb with state:=deb.state.storeSlot theoretical.slot th}
@@ -32,7 +32,7 @@ theorem burnEffectsMarker (n : Nat) (c : Context) (r : Runtime) (A : Nat → Pro
     have h := decrementStatement c deb theoretical t (n+14) val "valueAttoRep" Inv39.layout.2 ((debLook _).trans qty)
       (show val≤WordField.stored deb.state theoretical by simpa only [WordField.stored,sameTh] using le_trans bound solvent)
       (show WordField.stored deb.state theoretical<R by simpa only [WordField.stored,sameTh] using fit) fields
-    simpa only [WordField.stored,sameTh] using h
+    simpa only [WordField.stored,sameTh] using! h
   have ready : Books A charged.state remaining := by
     refine ⟨writeOutsideBalances _ _ _ _ _ _ debBook.balances (fun a ha => (sep.theoretical a ha).symm),?_⟩
     exact (loadUnchanged _ _ _ _ (by decide : Shared.norm theoretical.slot ≠ Shared.norm circulating.slot)).trans debBook.issued

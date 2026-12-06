@@ -63,7 +63,7 @@ representation and the modeled lineage witnesses.
 ## Focused check
 
 Run `sh formal/solidcore/inv16/Readback/check.sh` with `LEAN` and `SOLC`
-pointing to Lean 4.28.0 and solc 0.8.35. Set:
+pointing to Lean 4.36.0 and solc 0.8.35. Set:
 
 - `INV16_READBACK_IMPORTS` to colon-separated absolute directories for the
   checked `Inv16Composition`, `SolidCore.Solidity.Keccak`, and their

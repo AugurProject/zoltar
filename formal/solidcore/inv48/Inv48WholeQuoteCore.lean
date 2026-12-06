@@ -19,8 +19,11 @@ def allocated (r : Runtime) (price collateral bounty : Nat) : Runtime :=
       ("requestedInitialAttoWeth",.word collateral),("bountyAttoEth",.word bounty),
       ("quote",.memoryRef r.nextMemory)]] ++ r.locals
     memory := MemoryMap.insertLoop r.memory r.nextMemory (tuple 0 0 0 0 0)
+    memoryAddresses := (r.nextMemory,r.nextMemoryByte)::r.memoryAddresses
     nextMemory := r.nextMemory+1
-    nextMemoryByte := r.nextMemoryByte+(tuple 0 0 0 0 0).memoryAllocationBytes}
+    nextMemoryByte := r.nextMemoryByte+(tuple 0 0 0 0 0).memoryAllocationBytes
+    yulTemporaryMemory := r.yulTemporaryMemory.filter fun (address, _) =>
+      address < r.nextMemoryByte || r.nextMemoryByte+(tuple 0 0 0 0 0).memoryAllocationBytes ≤ address}
 
 theorem localization (r : Runtime) (p a b : Nat) :
     (entry r p a b).pushScope.localizeMemoryLocal quoteTy "quote" =
@@ -30,6 +33,7 @@ theorem localization (r : Runtime) (p a b : Nat) :
     Ty.coerceTupleValues?,Runtime.memoryStoredValue,Runtime.memoryStoredValues,
     Value.isMemoryObject,Runtime.allocMemory,Runtime.assignLocalRaw?,
     LocalEnv.assign?,Frame.assign?,tuple]
+  rfl
 
 theorem allocated_ref (r : Runtime) (p a b : Nat) :
     (allocated r p a b).pushScope.pushScope.lookupLocal? "quote" =

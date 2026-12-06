@@ -30,7 +30,7 @@ private theorem opening_report :
   change Inv20.update deadline openingDay 0 true false (quote config blank)
     (openingReport.event config).2.2 = _
   unfold Inv20.update
-  rw [if_pos (by unfold Inv20.reportingOpen Inv20.Completion.accepted; decide)]
+  rw [ite_eq_left (by unfold Inv20.reportingOpen Inv20.Completion.accepted; decide)]
 
 private theorem selected_report : selected = (report.event config).2.2.quote := by
   change quote config (ClosingRead.canonicalStep deadline config
@@ -41,7 +41,7 @@ private theorem selected_report : selected = (report.event config).2.2.quote := 
     (report.event config).2.2 = _
   rw [opening_report]
   unfold Inv20.update
-  rw [if_pos (by unfold Inv20.reportingOpen Inv20.Completion.accepted; decide)]
+  rw [ite_eq_left (by unfold Inv20.reportingOpen Inv20.Completion.accepted; decide)]
 
 open Inv51 Inv54 Inv54.Lifecycle Inv18.PublicHistory
 

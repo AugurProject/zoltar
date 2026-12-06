@@ -37,7 +37,7 @@ theorem readWords (xs : List Nat) (i v : Nat) (item : xs[i]? = some v)
     simp only [ABI.wordBytes]
     rw [dropWords, eq]
     simp only [List.flatMap_cons]
-    rw [if_pos (by simp [Inv48.Minima.wordLength])]
+    rw [ite_eq_left (by simp [Inv48.Minima.wordLength])]
     rw [List.take_append_of_le_length (by rw [Inv48.Minima.wordLength]),
       List.take_of_length_le (by rw [Inv48.Minima.wordLength])]
     have norm (bs : List Byte) : ABI.normalizeBytes bs = bs.map normByte := rfl

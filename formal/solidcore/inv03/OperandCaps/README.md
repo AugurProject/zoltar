@@ -138,7 +138,7 @@ conclusion is at the fixed quoted price and includes a zero backing floor.
 ## Replay
 
 Use the published [INV-03 setup](../Current/README.md#reproduce) for
-Lean 4.28.0, the shared pinned SolidCore and Mathlib build on
+Lean 4.36.0, the shared pinned SolidCore and Mathlib build on
 `LEAN_PATH`, and the two generated model inputs. Run from the repository root.
 
 ```sh

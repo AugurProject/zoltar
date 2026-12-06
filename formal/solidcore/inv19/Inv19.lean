@@ -52,7 +52,7 @@ theorem exact_deltas {m : Movement} {amount : Nat} (fits : m.fits)
     obtain ⟨sender, recipient⟩ := accepted
     simpa using And.intro recipient sender.symm
   · have observed := accepted
-    simp only [Movement.accepted, exactTransfer, if_neg zero] at observed
+    simp only [Movement.accepted, exactTransfer, ite_eq_right zero] at observed
     obtain ⟨credit, debit⟩ := observed
     rw [Inv62.add_checked _ _ recipientFits amountFits] at credit
     rw [Inv62.add_checked _ _ senderFits amountFits] at debit

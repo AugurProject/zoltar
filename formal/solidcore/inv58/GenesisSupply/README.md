@@ -36,7 +36,7 @@ python3 -B formal/solidcore/inv58/GenesisSupply/replay.py \
   --lean /path/to/lean --solc /path/to/solc
 ```
 
-Replay requires native Lean 4.28.0, native solc 0.8.35, and the repository's
+Replay requires native Lean 4.36.0, native solc 0.8.35, and the repository's
 locked Bun dependencies. It pins the source inputs and imported models,
 checks the declaration-resolved inherited call and writer census and complete
 public ABI, and audits each public theorem for axioms. The Anvil fixture

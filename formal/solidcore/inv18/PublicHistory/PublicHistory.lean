@@ -276,7 +276,7 @@ theorem Submission.admitted {terms : Terms} {base : MappingBase} {before after :
   simp only [BidRow.target, key] at inserted
   have bound := step.cacheFits
   rw [inserted] at bound
-  simp only [Auction.submit, if_pos (And.intro oldFits (And.intro rowLots bound)), Option.some.injEq]
+  simp only [Auction.submit, ite_eq_left (And.intro oldFits (And.intro rowLots bound)), Option.some.injEq]
   cases next
   congr
   · exact (nextCount.trans key).symm

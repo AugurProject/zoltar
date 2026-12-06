@@ -78,7 +78,7 @@ theorem generatedTransport
   have ctx : {c with checked := true} = c := by cases c; simp_all
   have bodyRun : ExecutesOK (Stmt.eval (n+22) Inv48.Source.model.core.table {c with checked := true}
       (entry base p a bounty) fn.body) (minimumTrace++oracleTrace) (.normal out) := by
-    simpa only [ctx] using whole.1
+    simpa only [ctx] using! whole.1
   have capture := normalCapture (n+22) Inv48.Source.model.core.table c caller (entry base p a bounty)
     out fn frame rest p a bounty old hoisted base.nextMemory (minimumTrace++oracleTrace)
     arguments linked enter bodyRun whole.2.2
@@ -102,7 +102,7 @@ theorem generatedTransport
       (.normal (aliased out frame rest base.nextMemory)) := by
     have pop : ExecutesOK (pure ((Result.normal {out with locals := saved frame rest p a bounty base.nextMemory base.nextMemory}).mapRuntime Runtime.popScope) : SolI Result)
         [] (.normal (aliased out frame rest base.nextMemory)) := .done _
-    simpa only [List.append_nil] using Interaction.Executes.bind_ok (next := fun result : Result => pure (result.mapRuntime Runtime.popScope)) both pop
+    simpa only [List.append_nil] using! Interaction.Executes.bind_ok (next := fun result : Result => pure (result.mapRuntime Runtime.popScope)) both pop
   have memory : out.loadMemory? base.nextMemory = some (Inv48.QuoteMemory.tuple a (Inv48.QuoteExec.repAmount a p)
       (max (a*multiplier/10000) v) ((a-minimum)*100) (basePriority*feeMultiplier/10000)) :=
     returnMemory oracle base.nextMemory a p (a*multiplier/10000) v minimum _

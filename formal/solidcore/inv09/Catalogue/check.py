@@ -77,8 +77,8 @@ def main():
     inv09 = frame.inv09
     if b'Version: 0.8.35+' not in inv09.run(solc, '--version'):
         raise SystemExit('Expected native solc 0.8.35')
-    if b'version 4.28.0,' not in inv09.run(lean, '--version'):
-        raise SystemExit('Expected Lean 4.28.0')
+    if b'version 4.36.0,' not in inv09.run(lean, '--version'):
+        raise SystemExit('Expected Lean 4.36.0')
 
     inv09.BASELINE = frame.BASELINE
     base_source, service_source = frame.bind(solc)

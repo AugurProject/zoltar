@@ -52,7 +52,7 @@ theorem observedMinima (y n my mn : Nat) (hy : y < R) (hn : n < R)
   cases hg
   rw [reserveCheckResult _ _ _ _ _ _ _ _ hy hn hmy hmn Y N MY MN] at ran
   by_contra bad
-  rw [if_neg bad] at ran
+  rw [ite_eq_right bad] at ran
   cases ran
 
 /-- A passing pair check at the expected swap minima discharges both reserve
@@ -96,9 +96,18 @@ theorem removalAtCheck (y n s burned afterY afterN : Nat) (hs : 0 < s) (hb : bur
 
 end Inv37Source
 
+/-- Lean 4.36 records each `native_decide` or `bv_decide` evaluation as its own axiom asserting `e = true`. -/
+private def nativeDecideAxiom (env : Lean.Environment) (name : Lean.Name) : Bool :=
+  name.components.contains `_native &&
+    (name.components.contains `native_decide || name.components.contains `bv_decide) &&
+    match env.find? name with
+    | some (.axiomInfo info) => info.type.isAppOfArity ``Eq 3 &&
+        info.type.getArg! 0 == .const ``Bool [] && info.type.getArg! 2 == .const ``Bool.true []
+    | _ => false
+
 open Lean in
 run_cmd
-  let allowed := #[``propext, ``Classical.choice, ``Quot.sound, ``Lean.ofReduceBool, ``Lean.trustCompiler]
+  let allowed := #[``propext, ``Classical.choice, ``Quot.sound]
   for name in #[``Inv37Source.swapBackingAtCheck, ``Inv37Source.additionAtCheck, ``Inv37Source.removalAtCheck] do
     for dep in ← collectAxioms name do
-      unless allowed.contains dep do throwError "Unexpected INV-37 pair axiom {dep}"
+      unless allowed.contains dep || nativeDecideAxiom (← getEnv) dep do throwError "Unexpected INV-37 pair axiom {dep}"

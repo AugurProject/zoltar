@@ -126,14 +126,14 @@ private theorem Unfolds.read_key {s id tree} (reads : Unfolds s id tree)
         have hr := rread fuel (by omega)
         cases side : key.testBit split with
         | false =>
-          simp only [lookup, nz, if_false, read, Nat.add_sub_cancel, side, Bool.false_eq_true]
+          simp only [lookup, nz, ite_false, read, Nat.add_sub_cancel, side, Bool.false_eq_true]
           exact ⟨fun e mem eq => (List.mem_append.mp mem).elim
             (fun h => by have bad := rightSide e h; rw [eq, side] at bad; contradiction)
             (fun h => hl.1 e h eq),
             hl.2.imp_right fun ⟨e, mem, eq, found⟩ =>
               ⟨e, List.mem_append_right _ mem, eq, found⟩⟩
         | true =>
-          simp only [lookup, nz, if_false, read, Nat.add_sub_cancel, side, if_true]
+          simp only [lookup, nz, ite_false, read, Nat.add_sub_cancel, side, ite_true]
           exact ⟨fun e mem eq => (List.mem_append.mp mem).elim (fun h => hr.1 e h eq)
             (fun h => by have bad := leftSide e h; rw [eq, side] at bad; contradiction),
             hr.2.imp_right fun ⟨e, mem, eq, found⟩ =>

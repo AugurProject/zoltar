@@ -16,7 +16,7 @@ theorem getterCall (n : Nat) (c : Context) (r : Runtime) (targets : List String)
   have ret : coerceReturnBindingsRef f.returns inner [.word v]=.ok [.word v] := by
     rw [rs]; simp [coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Inv32Internal.wordBindings,
       Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
-  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,if_false,ret]
+  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,ite_false,ret]
   rfl
 def stateTmp (r : Runtime) (v : Nat) := r.pushScope.declareLocal tmp (.word v)
 def stateRet (r : Runtime) (v w : Nat) := (stateTmp r v).pushScope.declareLocal supplyRet (.word w)

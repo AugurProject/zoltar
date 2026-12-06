@@ -6,7 +6,7 @@ repo=$(git -C "$here" rev-parse --show-toplevel)
 lean_prefix=$("${LEAN:-lean}" --print-prefix)
 lean="$lean_prefix/bin/lean"
 solc=$(realpath "$(command -v "${SOLC:-solc}")")
-[[ $("$lean" --version) == 'Lean (version 4.28.0,'* ]]
+[[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]]
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 cd "$work"

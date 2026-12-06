@@ -21,7 +21,7 @@ theorem repeated_payload_leaves (storage : Storage)
     selectionAt storage 4 1 ⟨4, 9⟩ ∧ selectionAt storage 7 2 ⟨7, 9⟩ ∧
     selectionAt storage 6 1 ⟨4, 9⟩ ∧ publicFloor storage 0 4 2 = some 9 ∧
     publicFloor storage 0 7 2 = some 9 ∧ publicFloor storage 0 6 2 = some 9 := by
-  simp only [selectionAt, leafEntry, publicFloor, if_pos inBounds, root]
+  simp only [selectionAt, leafEntry, publicFloor, ite_eq_left inBounds, root]
   simp [floorLeaf, lastLeaf, FloorRead.runFloor, FloorRead.runLast, branch, left, right, mask,
     FloorRead.sourceLog2]
   decide

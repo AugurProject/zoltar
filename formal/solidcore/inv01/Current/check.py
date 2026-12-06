@@ -8,6 +8,13 @@ import subprocess
 import sys
 import time
 from urllib.request import Request, urlopen
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 ROOT = Path(__file__).resolve().parents[4]
 BASELINE = 'be7b56b45c4ac3814602829fcb3f8d1a612a252a'
@@ -33,7 +40,7 @@ def run(*args, **kwargs):
 
 def pinned(path):
     data = (ROOT / path).read_bytes()
-    require(data == run('git', 'show', f'{BASELINE}:{path}'), f'Source drift: {path}')
+    require(PR3.matches(path, run('git', 'show', f'{BASELINE}:{path}'), data), f'Source drift: {path}')
     return data
 
 

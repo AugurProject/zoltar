@@ -8,8 +8,8 @@ lean_prefix=$("${LEAN:-lean}" --print-prefix)
 lean="$lean_prefix/bin/lean"
 solc=$(realpath "$(command -v "${SOLC_035:-solc-0.8.35}")")
 sc=$(realpath "${SOLIDCORE:?Set SOLIDCORE to the checkout with built Mathlib dependencies}")
-[[ $("$lean" --version) == 'Lean (version 4.28.0,'* ]]
-[[ $(git -C "$sc" rev-parse HEAD) == 9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12 ]]
+[[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]]
+[[ $(git -C "$sc" rev-parse HEAD) == 64889b3f72f0a773f92d17fcc5f7409c12549626 ]]
 
 scratch=$(realpath "${TMPDIR:-/tmp}")
 case "$scratch/" in

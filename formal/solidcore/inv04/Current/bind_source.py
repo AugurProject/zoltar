@@ -5,6 +5,13 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 CURRENT = '83bf7101a4479120ce5633ae719af813a819d345'
 HISTORICAL = 'aa0441aea18c3d02c25c65d16b16a205c7fe89a6'
@@ -92,7 +99,7 @@ def main(repo, solc, work):
 
     def pin(path, revision=CURRENT):
         content = (repo / path).read_bytes()
-        verify(content == at(revision, path), f'{path} differs from {revision}')
+        verify(PR3.matches(path, at(revision, path), content), f'{path} differs from {revision}')
         return content.decode()
 
     pin('docs/reference/invariants.html')

@@ -37,7 +37,7 @@ their own premises.
 
 ## Replay
 
-From the repository root with Python 3, Lean 4.28.0 and native solc 0.8.35:
+From the repository root with Python 3, Lean 4.36.0 and native solc 0.8.35:
 
 ```sh
 python3 -IB formal/solidcore/inv64/ObservedPrice/replay.py \

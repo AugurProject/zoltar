@@ -32,7 +32,7 @@ theorem blockExecution (fuel : Nat) (t : FunctionTable) (c : Context)
     (run : ExecutesOK (Stmt.evalList fuel t c r.pushScope ss) trace (.normal final)) :
     ExecutesOK (Stmt.eval (fuel+1) t c r (.block ss)) trace (.normal final.popScope) := by
   rw [Stmt.eval]
-  simpa only [List.append_nil] using Interaction.Executes.bind_ok
+  simpa only [List.append_nil] using! Interaction.Executes.bind_ok
     (next := fun out => pure (out.mapRuntime Runtime.popScope)) run
     (show ExecutesOK (pure (Result.normal final.popScope)) [] (.normal final.popScope) from .done _)
 

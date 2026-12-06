@@ -43,7 +43,7 @@ theorem successBody (n : Nat) (c : Context) (r : Runtime) (xs : List Nat)
   let store := {rt with state:=install xs r.state}
   let dst := {rt with state:=logged (install xs r.state) xs}
   have G := guardEvaluates n c r xs (lt_of_le_of_lt cap (by decide))
-  dsimp only at G;rw [if_pos cap] at G
+  dsimp only at G;rw [ite_eq_left cap] at G
   have input := inputPointer r xs
   have W := assignArray n c rt xs fields empty cap input
   have E := emit n c store xs decls addressesValid (inputWithState rt (install xs r.state) xs input)
@@ -63,7 +63,7 @@ theorem successBody (n : Nat) (c : Context) (r : Runtime) (xs : List Nat)
 
 def context (n : Nat) (c : Context) (sender : Nat) := {c with sender:=sender,value:=0,construction:=true,selfDispatch?:=some (ABI.selfDispatchHook (n+3) model.core 0)}
 def deployed (n : Nat) (c : Context) (s : State) (sender : Nat) (xs : List Nat) :=
-  {logged (install xs (entry (context n c sender) s)) xs with constructorOutput?:=none}
+  {logged (install xs (entry (context n c sender) s)) xs with constructorOutput?:=none, rawReturnData?:=none}
 
 /-- Successful external construction persists the configured addresses in order and emits their exact ABI log. -/
 theorem construct (n : Nat) (c : Context) (s : State) (sender : Nat) (xs : List Nat)

@@ -13,9 +13,9 @@ theorem reflected (c p : Nat) (hp : p < 10000) :
   unfold amounts
   rw [Nat.sub_sub_self (by omega)]
   by_cases low : p < 5000
-  · rw [if_pos (by omega),if_neg (by omega)]; rfl
+  · rw [ite_eq_left (by omega),ite_eq_right (by omega)]; rfl
   by_cases high : 5000 < p
-  · rw [if_neg (by omega),if_pos (by omega)]; rfl
+  · rw [ite_eq_right (by omega),ite_eq_left (by omega)]; rfl
   have eq : p=5000 := by omega
   subst p
   simp
@@ -27,7 +27,7 @@ theorem displayed (c p : Nat) (hp : 0<p ∧ p<10000)
       (p ≤ 5000 → b ≤ p) ∧ (5000 ≤ p → p ≤ b) := by
   refine ⟨_,priceFormula _ _ hx hy (by omega),?_⟩
   by_cases high : 5000 ≤ p
-  · simp only [amounts, high, if_true, Inv32RatioLoop.answer] at positive ⊢
+  · simp only [amounts, high, ite_true, Inv32RatioLoop.answer] at positive ⊢
     let x := c*(10000-p)/p
     have floor : x*p ≤ c*(10000-p) := Nat.div_mul_le_self _ _
     have lower : p ≤ 10000*c/(x+c) := by
@@ -43,7 +43,7 @@ theorem displayed (c p : Nat) (hp : 0<p ∧ p<10000)
     simp only [Nat.reduceSub,Nat.mul_div_cancel _ (by decide : 0<5000)]
     apply (Nat.div_le_iff_le_mul (by omega)).mpr
     omega
-  · simp only [amounts, high, if_false, Inv32RatioLoop.answer] at positive ⊢
+  · simp only [amounts, high, ite_false, Inv32RatioLoop.answer] at positive ⊢
     let y := c*p/(10000-p)
     have floor : y*(10000-p) ≤ c*p := Nat.div_mul_le_self _ _
     rw [Nat.mul_sub] at floor

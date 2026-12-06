@@ -70,6 +70,6 @@ obligations for the catalogue entry.
 bash formal/solidcore/inv67/Reservation/check.sh
 ```
 
-Use Lean 4.28.0 and native Solidity 0.8.35+commit.47b9dedd, with optional
+Use Lean 4.36.0 and native Solidity 0.8.35+commit.47b9dedd, with optional
 `LEAN` and `SOLC_035` executable overrides. The check compiles the current
 dependencies in scratch space, verifies source bindings and the six theorem axiom reports.

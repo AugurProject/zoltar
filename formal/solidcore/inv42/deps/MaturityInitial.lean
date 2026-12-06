@@ -32,7 +32,7 @@ theorem terminal_reads (s : Store) (root : Id)
   rcases terminal with rfl | level
   · constructor
     · intro cutoff value read
-      simpa [query, sentinel_prefix, runTerminal, importedMismatchArm] using read
+      simpa [query, sentinel_prefix, runTerminal, importedMismatchArm] using! read
     · intro cutoff value read
       simp [runBranch] at read
   · have levelNat : (s.nodes root).level.toNat = 0 := by rw [level]; rfl
@@ -62,7 +62,7 @@ theorem initial_facts :
 theorem initial_leaf_return (key : Key) (delta : Amounts) (nonzero : delta ≠ zero) :
     leaf initialStore key delta = .returned (allocate initialStore key delta) 1 := by
   have room : initialStore.lastId ≠ 281474976710655#48 := by decide
-  simp only [leaf, if_neg nonzero, if_neg room]
+  simp only [leaf, ite_eq_right nonzero, ite_eq_right room]
   rfl
 
 structure FirstInsertion (key : Key) (delta : Amounts) (next : Store) (out : Id) : Prop where
@@ -128,8 +128,8 @@ theorem first_insertion {key : Key} {delta : Amounts} {next : Store} {out : Id}
       rw [row, packLeaf_amounts]
       simp [sum]
   · intro cutoff fuel
-    simp only [pinnedPrefix, importedMismatchArm, if_true, evalPrefix,
-      if_neg (show (1 : Id) ≠ 0 from live), row, packLeaf_level, packLeaf_key,
+    simp only [pinnedPrefix, importedMismatchArm, ite_true, evalPrefix,
+      ite_eq_right (show (1 : Id) ≠ 0 from live), row, packLeaf_level, packLeaf_key,
       packLeaf_amounts, BitVec.toNat_zero, true_or, zero_left]
     by_cases included : key ≤ cutoff <;> simp [inclusive, through, sum, included]
   · exact .empty _ _ returned rfl rfl (terminal_reads _ _ (.inl rfl)) read

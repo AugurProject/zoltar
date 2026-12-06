@@ -22,7 +22,7 @@ theorem subtraction (x : Nat) (h : x<R) :
     unfold predWord
     by_cases zero : x=0
     · subst x; decide
-    · rw [if_neg zero,show x+R-1=x-1+R by omega,Nat.add_mod_right,Nat.mod_eq_of_lt (by omega)]
+    · rw [ite_eq_right zero,show x+R-1=x-1+R by omega,Nat.add_mod_right,Nat.mod_eq_of_lt (by omega)]
   exact op.trans (congrArg (fun n => Except.ok (Value.word n)) eq)
 
 theorem addValue (x : Nat) (small : x<R) (env : Env) (X : env "a" = some x) (B : env "b" = some 100) :

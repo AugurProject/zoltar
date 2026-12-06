@@ -71,7 +71,7 @@ checker builds the Catalogue dependencies in scratch. To reuse an existing
 checked build, set `INV16_CATALOGUE_CACHE` to its absolute directory.
 The command reruns source and layout binding with native
 solc 0.8.35, builds SetterStorage and SetterTrace in a temporary directory
-with Lean 4.28.0, and checks their printed axiom reports.
+with Lean 4.36.0, and checks their printed axiom reports.
 
 ```sh
 LEAN=/path/to/lean SOLC=/path/to/solc \

@@ -20,10 +20,22 @@ For positive-only calls this reduction removes maturity transitions and selects 
 
 ## Replay
 
-From the repository root with Lean 4.28.0 and native solc 0.8.35, run
+From the repository root with Lean 4.36.0 and native solc 0.8.35, run
 
 ```sh
 python3 -IB formal/solidcore/inv67/ScheduledClaims/check.py
 ```
 
 Set `LEAN` and `SOLC_035` to select the binaries. The replay compares twelve accounting, token and dispatch sources to revision `4eb5a58f4fc01b77427e8dfacea8edbc3fd38f3c`, type-checks their import graph and enumerates nine direct compiler-resolved maturity caller sets within those source files. Three imported OpenOracle compilation pragmas are normalized in memory for type checking. It checks all five Lean axiom reports. ABI-interface and delegate dispatch are identified by their source implementations as described above. The proof is a per-question projection and does not execute EVM bytecode.
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 two reports gain `Classical.choice`; the pin in `axioms.txt` records exactly this delta.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv67.ScheduledClaims.selected_zero_burn` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+| `Inv67.ScheduledClaims.held_route` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+
+The axiom enters through Lean core: each theorem → `Nat.instLawfulEqOrd` → `Nat.instTransOrd` →
+`Std.TransOrd.compareOfLessAndEq_of_antisymm_of_trans_of_total_of_not_le` (`Init.Data.Order.Ord`). The migration's tactic edits are axiom-free (`if_pos`/`if_neg`/`if_true`/`if_false` and their `ite_*` replacements depend on no axioms); definitions and statements are unchanged. The chain was reproduced by compiling a provenance probe that walks the constants used by each declaration's type and value to the axiom.

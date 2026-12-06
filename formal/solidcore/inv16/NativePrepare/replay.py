@@ -9,6 +9,13 @@ import runpy
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 INV16 = HERE.parent
@@ -34,7 +41,7 @@ def capture(args, **kwargs):
 def pin(paths):
     for path in paths:
         relative = path.relative_to(ROOT).as_posix()
-        if path.read_bytes() != capture(['git', 'show', f'{BASELINE}:{relative}']):
+        if not PR3.matches(relative, capture(['git', 'show', f'{BASELINE}:{relative}']), path.read_bytes()):
             raise SystemExit(f'Source differs from {BASELINE}: {relative}')
 
 
@@ -152,8 +159,8 @@ def main():
     parser.add_argument('--solidcore', required=True, type=Path)
     args = parser.parse_args()
     lean, solc, solidcore = args.lean.resolve(), args.solc.resolve(), args.solidcore.resolve()
-    if 'version 4.28.0,' not in capture([lean, '--version'], text=True):
-        raise SystemExit('Expected Lean 4.28.0')
+    if 'version 4.36.0,' not in capture([lean, '--version'], text=True):
+        raise SystemExit('Expected Lean 4.36.0')
     if 'Version: 0.8.35+' not in capture([solc, '--version'], text=True):
         raise SystemExit('Expected native solc 0.8.35')
     os.environ['PYTHONDONTWRITEBYTECODE'] = '1'

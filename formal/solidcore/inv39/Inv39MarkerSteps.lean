@@ -34,6 +34,7 @@ theorem guardExec (c : Context) (r : Runtime) (rep n : Nat)
       .ok (.word (boolWord (Shared.norm rep≠0))) := by
     change (Except.ok (.word (boolWord (!(wordEq (Shared.norm rep) 0)))) : Except RevertData Source.Value)=_
     simp [wordEq,Shared.norm,boolWord]
+    by_cases zero : rep % Shared.wordModulus = 0 <;> simp [zero]
   have cond : (Source.Expr.binary .ne repValue (.word 0)).eval c r=
       pure (.word (boolWord (Shared.norm rep≠0)),r) := by
     apply Inv32Eval.binary 4 c r .ne (by intro h; cases h) (by intro h; cases h) _ _ _ _ _
@@ -48,7 +49,7 @@ theorem guardNonzero (c : Context) (r next : Runtime) (rep n : Nat)
     Shared.norm rep≠0 := by
   rw [guardExec c r rep n read] at run
   by_contra zero
-  rw [if_pos zero] at run
+  rw [ite_eq_left zero] at run
   have impossible : Fold.Ensures (pure (Result.reverted r (.error "REP number must be non-zero")))
       (fun res => match res with | .reverted _ _ => True | _ => False) := Fold.pureValue _ _ trivial
   unfold Fold.Ensures at impossible

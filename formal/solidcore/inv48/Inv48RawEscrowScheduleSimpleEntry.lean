@@ -68,13 +68,15 @@ theorem rawEntry (wrapper : FunctionDef)
   subst actual
   have accepts : wrapper.acceptsValue value = true := by simp [FunctionDef.acceptsValue,payable]
   obtain ⟨tree,result,entry,exec,done⟩ := body (n+9) Inv48.Source.model.core base state self sender value data
-    selector wrapper args read selected decoded accepts raw trace out linked run
+    selector wrapper args read selected decoded
+    (by rw [params]; decide) accepts raw trace out linked run
+  have notRaw := Inv48.ModelNoRaw.entry _ _ _ _ _ _ _ _ (Inv48.ModelNoRaw.selectedMem selected) entry exec
   have publicEntry := publicEntryFor (n+9) c state p a b wrapper found
   rw [argsEq,publicEntry] at entry
   have treeEq := Option.some.inj entry
   rw [← treeEq] at exec
   have ordinary : ¬ Escapes result := successfulBodyOrdinary wrapper state result out
-    (by simp [returns]) done success
+    (by simp [returns]) done success notRaw
   let cut := wrapperCut n c state p a b hp ha hb
   obtain ⟨empty,fuel,context,statement,values⟩ := cutValues n c state p a b hp ha hb
   have reached := cut.reached
@@ -99,12 +101,12 @@ theorem rawEntry (wrapper : FunctionDef)
       (Inv48.RequestPrologue.publicBase c state p a b) wrapper.body)
       Inv48.Source.model.core.table call trace result :=
     ⟨cut.siteFuel,cut.context,cut.runtime,cut.continuation,[],trace,rfl,
-      by simpa only [shape,statement,empty] using cut.reached,
+      by simpa only [shape,statement,empty] using! cut.reached,
       by simpa only [statement] using exec⟩
   have tempValues : Inv48.WrapperArgs.TempValues site.runtime
       (SolidCore.Solidity.Shared.norm sender) p a b 4000000 := values
   have callRun : Interaction.Executes (Stmt.eval (n+4) Inv48.Source.model.core.table site.context
-      site.runtime call) during (.ok (.normal final)) := by simpa only [fuel] using first
+      site.runtime call) during (.ok (.normal final)) := by simpa only [fuel] using! first
   obtain ⟨bodyResult,bt,ft,callSplit,bodyRun,finishRun,lookups⟩ :=
     Inv48.WrapperArgs.actualEntry (n+3) site.context site.runtime final ["_ret__requestPrice_0"] fn
       registered (SolidCore.Solidity.Shared.norm sender) p a b 4000000 tempValues during callRun

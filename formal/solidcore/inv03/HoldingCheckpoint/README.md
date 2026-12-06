@@ -37,7 +37,7 @@ and successful evaluation of the public fee getter remain separate steps
 in a universal INV-03 proof.
 
 Run `bash formal/solidcore/inv03/HoldingCheckpoint/replay.sh` with Lean
-4.28.0 and the `INV04_ARITHMETIC_CACHE` and `MATURITY_LEAN_PATH` build
+4.36.0 and the `INV04_ARITHMETIC_CACHE` and `MATURITY_LEAN_PATH` build
 inputs described in the linked holding-index package. The runner verifies
 the source pins, rebuilds the three direct proof dependencies, and compares
 the seven recursive axiom reports with the recorded output.

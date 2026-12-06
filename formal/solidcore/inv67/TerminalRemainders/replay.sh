@@ -7,8 +7,8 @@ lean=$(realpath "$(command -v "${LEAN:-lean}")")
 solc=$(realpath "$(command -v "${SOLC_035:-solc-0.8.35}")")
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-git -C "$repo" diff --exit-code a533afbe2ca55d4e83e86bbcfde5d0673ed718b9 -- solidity/contracts \
-  formal/solidcore/inv66/bind-source.py formal/solidcore/inv67/{Passive/bind,PublicQuote/bind-source}.py
+(cd "$repo" && python3 -IB formal/solidcore/inv-pr3/pr3_reviewed.py clean a533afbe2ca55d4e83e86bbcfde5d0673ed718b9 solidity/contracts \
+  formal/solidcore/inv66/bind-source.py formal/solidcore/inv67/{Passive/bind,PublicQuote/bind-source}.py)
 LEAN="$lean" SOLC_035="$solc" bash "$here/../PublicReservations/replay.sh" "$work"
 cd "$work"
 unset LEAN_SRC_PATH

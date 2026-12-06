@@ -59,10 +59,10 @@ theorem refund_position (terms : Terms) (target : Target)
   refine ⟨ahead, after, beforeRead, afterRead, ?_⟩
   intro paid closed bidder recipient amount closer now eligible quoteFloor cap floor refundOk closedOk
   by_cases zero : cap = 0
-  · simp only [if_pos zero] at closedOk
+  · simp only [ite_eq_left zero] at closedOk
     exact (lifecycle paid closed bidder recipient amount closer now eligible quoteFloor 0
       (fun nonzero => False.elim (nonzero zero)) refundOk closedOk).2.2.2.2
-  simp only [if_neg zero, computed_funding (fullHistory history extension) closingRep] at closedOk
+  simp only [ite_eq_right zero, computed_funding (fullHistory history extension) closingRep] at closedOk
   exact (lifecycle paid closed bidder recipient amount closer now eligible quoteFloor _
     (fun _ => rfl) refundOk closedOk).2.2.2.2
 

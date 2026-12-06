@@ -23,7 +23,7 @@ This package identifies the exact condition at every partial-quote prefix. Wheth
 
 ## Replay
 
-From the repository root with Lean 4.28.0 and native solc 0.8.35, run
+From the repository root with Lean 4.36.0 and native solc 0.8.35, run
 
 ```sh
 bash formal/solidcore/inv67/TerminalRemainders/replay.sh

@@ -9,7 +9,7 @@ theorem resultSmall (cash units net a : Nat) (got : result cash units net = some
     change some 0 = some a at got
     cases got
     simp [amount,R]
-  · simp only [result,if_neg h,quote] at got
+  · simp only [result,ite_eq_right h,quote] at got
     split at got
     · rename_i cond
       cases got

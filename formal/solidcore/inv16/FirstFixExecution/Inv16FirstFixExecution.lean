@@ -117,7 +117,7 @@ private theorem join_refines {before base c left right out}
   · simpa [join, SetterTrace.join, l] using h
   by_cases r : right = 0
   · simpa [join, SetterTrace.join, l, r] using h
-  simp only [join, SetterTrace.join, if_neg l, if_neg r] at h ⊢
+  simp only [join, SetterTrace.join, ite_eq_right l, ite_eq_right r] at h ⊢
   split at h
   · exact alloc_refines h
   · contradiction
@@ -144,11 +144,11 @@ private theorem seed_refines {before base c stop key value out}
     simp [SetterTrace.seed, alloc_refines leaf]
     split at h
     · rename_i condition
-      simpa only [condition, if_true] using h.2
+      simpa only [condition, ite_true] using h.2
     · rename_i condition
-      simp only [condition, if_false]
+      simp only [condition, ite_false]
       have ordered := h.2
-      split at ordered <;> rename_i order <;> simpa only [order, if_true, if_false] using join_refines ordered
+      split at ordered <;> rename_i order <;> simpa only [order, ite_true, ite_false] using join_refines ordered
 
 def pop (before : Storage) (base : Word) (key parent : Nat) (c : Cursor) : Option Cursor :=
   if branchAgrees (replay before base c.writes) base c.tree parent then
@@ -163,7 +163,7 @@ private theorem pop_refines {before base key parent c out}
   simp only [pop] at h
   split at h
   · simp only [SetterTrace.pop]
-    split at h <;> rename_i side <;> simpa only [side, if_true, if_false] using join_refines h
+    split at h <;> rename_i side <;> simpa only [side, ite_true, ite_false] using! join_refines h
   · contradiction
 
 def pops (before : Storage) (base : Word) (key : Nat) : List Nat → Cursor → Option Cursor
@@ -207,7 +207,7 @@ theorem run_refines {before base q value s root out}
   split at h
   · contradiction
   · rename_i nz
-    simp only [SetterTrace.run, if_neg nz]
+    simp only [SetterTrace.run, ite_eq_right nz]
     split at h
     · contradiction
     split at h

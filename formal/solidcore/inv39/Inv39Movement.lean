@@ -3,12 +3,12 @@ import Inv39Ledger
 open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies
 namespace Inv39.Motion
 inductive Kind | mint | burn | transfer deriving DecidableEq
-def addressTy : Pattern Ty := ⟨.address,(fun | .address => true | _ => false), by intro x h; dsimp only at h; split at h <;> simp_all⟩
+def addressTy : Pattern Ty := ⟨.address,(fun | .address => true | _ => false), by intro x h; split at h <;> simp_all⟩
 def receiver (k : Kind) : Pattern Expr := match k with | .mint => varP "account" | .burn => num 0 | .transfer => varP "to"
 def sender (k : Kind) : Pattern Expr := match k with | .mint => num 0 | .burn => varP "account" | .transfer => varP "from"
 def forbid (n msg : String) : Pattern Stmt :=
   let bad : Pattern Stmt := ⟨.revertError (some msg), fun | .revertError (some s) => s==msg | _ => false,
-    by intro x h; dsimp only at h; split at h <;> simp_all⟩
+    by intro x h; split at h <;> simp_all⟩
   Stmt_ifElse (ERC20.cond n) (block [bad]) Stmt_skip
 def checks : Kind → List (Pattern Stmt)
   | .mint => [forbid "account" "ERC20 mint receiver must not be the zero address"]

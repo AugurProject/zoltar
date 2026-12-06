@@ -69,14 +69,14 @@ theorem count (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (v d 
     Stmt.evalWhile (fuel+3+(reversed v).length) t c (countState r d v) (notZero "tempValue").value countBody.value=
       pure (.normal (countState r (d+(reversed v).length) 0)) := by
   induction v using Nat.strong_induction_on generalizing d with
-  | h v ih =>
+  | ind v ih =>
     have test := testNonzero c (countState r d v) "tempValue" v V rfl
     by_cases z : v=0
-    · subst v;rw [if_pos rfl] at test
+    · subst v;rw [ite_eq_left rfl] at test
       have len : (reversed 0).length=0 := by rw [reversed];rfl
       rw [len,Nat.add_zero,Nat.add_zero];exact stopLoop _ _ _ _ _ _ test
-    · rw [if_neg z] at test
-      have stepDigits : reversed v=(48+v%10)::reversed (v/10) := by rw [reversed,dif_neg z]
+    · rw [ite_eq_right z] at test
+      have stepDigits : reversed v=(48+v%10)::reversed (v/10) := by rw [reversed,dite_eq_right z]
       rw [stepDigits,List.length_cons] at D ⊢
       let k := (reversed (v/10)).length
       have V' := lt_of_le_of_lt (Nat.div_le_self v 10) V

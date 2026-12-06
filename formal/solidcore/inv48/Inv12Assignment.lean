@@ -26,7 +26,7 @@ theorem assignField (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (n
     simp [target,LValue.wantsMemoryRefRhs,LValue.toExpr,Expr.hasStorageRoot,Expr.hasStorageRefRoot,aliasSlot]
   change Stmt.eval _ _ _ _ (.assign target (.castOp .uintCleanup 256 e))=_
   rw [Stmt.eval]; dsimp only
-  simp only [storage,Bool.false_eq_true,if_false,rhs]
+  simp only [storage,Bool.false_eq_true,ite_false,rhs]
   change (do match ← (target.resolveWithRuntime c r).caught with
              | .ok (dest,r') => match dest.write c r' (.word v) with
                | .ok updated => pure (Result.normal updated)

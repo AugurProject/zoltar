@@ -9,7 +9,7 @@ python3 formal/solidcore/inv58/CanonicalWithdrawal/replay.py \
   --lean /path/to/lean --solc /path/to/solc
 ```
 
-Replay uses Lean 4.28.0 and solc 0.8.35. It pins the reviewed inputs to
+Replay uses Lean 4.36.0 and solc 0.8.35. It pins the reviewed inputs to
 `d34bf4232f0e9e89f292bf1be529fa4435046077`, reuses the published Withdrawal
 catalogue and compiler checks, checks WETH9's public mapping and both transfer
 bodies in the compiler output, and checks the installation source edges against

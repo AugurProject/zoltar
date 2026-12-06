@@ -44,7 +44,7 @@ theorem timeOK (n : Nat) (c : Context) (r : Runtime) (tm : Nat) (atTime : EnvWor
     cases fuel with
     | zero => change 1≤0 at enough; omega
     | succ n => change Expr.evalFuel _ c r (.env .blockTimestamp) = _; rw [Expr.evalFuel]; exact congrArg (fun x => pure (Value.word x,r)) atTime
-                all_goals intro h; cases h
+                intro h; cases h
   exact requireHolds _ _ _ _ _ (ReleaseQuote.binary l (ReleaseQuote.readClean clock fit) .eq
     (by intro h; cases h) (by intro h; cases h) (by simpa using Inv32WideGuards.eqWord c.checked tm tm fit fit))
 theorem endOK (n : Nat) (c : Context) (r : Runtime) (fields : c.storageFields=model.core.context.storageFields)
@@ -61,7 +61,7 @@ theorem endOK (n : Nat) (c : Context) (r : Runtime) (fields : c.storageFields=mo
   have h : t+d ≤ 2^48-1 := Nat.le_pred_of_lt fit
   have cmp : Source.BinaryOp.apply c.checked .le (.word (t+d)) (.word (2^48-1)) = .ok (.word 1) := by
     change Source.BinaryOp.apply false .le _ _ = _
-    rw [Inv32WideGuards.leWord (t+d) (2^48-1) whole (by decide), if_pos h]
+    rw [Inv32WideGuards.leWord (t+d) (2^48-1) whole (by decide), ite_eq_left h]
   exact requireHolds _ _ _ _ _ (ReleaseQuote.binary total (maxReads _ _ 48 (by decide)) .le
     (by intro h; cases h) (by intro h; cases h) cmp)
 theorem amountOK (n : Nat) (c : Context) (r : Runtime) (a b : Nat) (af : a<R) (bf : b<R) (nonempty : a≠0 ∨ b≠0)
@@ -87,6 +87,6 @@ theorem amountOK (n : Nat) (c : Context) (r : Runtime) (a b : Nat) (af : a<R) (b
       change (do let (v,s) ← Expr.evalFuel k c r (nonzero "repAmount").value
                  let w ← liftM v.expectWord
                  pure (Value.word (boolWord (wordTruthy w)),s)) = _
-      rw [right _ (by change 4≤k; omega),if_neg hb]; rfl
-    · rw [if_neg h]; rfl
+      rw [right _ (by change 4≤k; omega),ite_eq_right hb]; rfl
+    · rw [ite_eq_right h]; rfl
 end Inv08.AddStream

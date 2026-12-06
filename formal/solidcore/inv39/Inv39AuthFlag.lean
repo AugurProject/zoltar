@@ -19,7 +19,7 @@ theorem flagSet (n o nonce : Nat) (c : Context) (t : FunctionTable) (r : Runtime
   have okBind {α β : Type} (v : α) (f : α → SolI β) : (pure v >>= f)=f v := rfl
   have caught {α : Type} (v : α) : (pure v : SolI α).caught=pure (.ok v) := rfl
   rw [Stmt.eval]; dsimp only
-  simp only [noMemory,Bool.false_eq_true,if_false,word,caught,okBind,resolved,flagStore]; rfl
+  simp only [noMemory,Bool.false_eq_true,ite_false,word,caught,okBind,resolved,flagStore]; rfl
 
 theorem checkFlagRead (n o nonce : Nat) (c : Context) (r : Runtime) (owner : String)
     (pointer : r.lookupLocal? target=some ptr) (O : r.lookupLocal? owner=some (.word o)) (N : r.lookupLocal? "nonce"=some (.fixedBytes 32 nonce)) :
@@ -28,7 +28,7 @@ theorem checkFlagRead (n o nonce : Nat) (c : Context) (r : Runtime) (owner : Str
   · have staticRoot : (mapExpr 1 owner).hasStorageRoot=false := rfl
     have known : (mapExpr 1 owner).hasStorageRefRoot r=true := by
       simp [mapExpr,fieldExpr,Expr.hasStorageRefRoot,ptrBase r pointer]
-    simp only [staticRoot,Bool.false_eq_true,if_false,known,if_true]
+    simp only [staticRoot,Bool.false_eq_true,ite_false,known,ite_true]
     change Frame.Ensures (do let (loc,mid) ← Expr.resolveLValueFuel (n+4) c r (flagExpr owner); let v ← loc.read c mid; pure (v,mid)) _
     rw [flagPlaceResolved n o nonce c r owner pointer O N]
     change Frame.Ensures ((liftM ((flagL o nonce).read c r) : SolI Source.Value) >>= fun v=>pure (v,r)) _

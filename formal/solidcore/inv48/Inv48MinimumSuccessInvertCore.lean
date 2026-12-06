@@ -35,11 +35,13 @@ theorem rawBody (fuel : Nat) (base : Context) (state : State)
   have accepts : Inv48.PositiveABI.entry.acceptsValue 0 = true := by
     simp [FunctionDef.acceptsValue,wordEq]
   obtain ⟨tree,result,entry,exec,done⟩ := Inv48.RequestDispatch.body fuel _ base state self sender 0 data
-    4197127132 Inv48.PositiveABI.entry args read selected decoded accepts raw trace out linked run
+    4197127132 Inv48.PositiveABI.entry args read selected decoded
+    (by rw [Inv48.PositiveABI.metadata.2.2.2.1]; decide) accepts raw trace out linked run
   have ordinary := successfulBodyOrdinary Inv48.PositiveABI.entry state result out
     (by rw [Inv48.PositiveABI.metadata.2.2.2.2]; rfl) done success
+    (Inv48.ModelNoRaw.entry _ _ _ _ _ _ _ _ (Inv48.ModelNoRaw.selectedMem selected) entry exec)
   unfold FunctionDef.evalBodyEntry at entry
-  simp only [FunctionDef.acceptsValue, ABI.Contract.callContextAtWithBase, wordEq, SolidCore.Solidity.Shared.norm, Nat.zero_mod, beq_self_eq_true, Bool.or_true, if_true] at entry
+  simp only [FunctionDef.acceptsValue, ABI.Contract.callContextAtWithBase, wordEq, SolidCore.Solidity.Shared.norm, Nat.zero_mod, beq_self_eq_true, Bool.or_true, ite_true] at entry
   cases framed : Inv48.PositiveABI.entry.initialFrame? args with
   | none => simp [framed] at entry
   | some frame =>

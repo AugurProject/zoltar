@@ -21,9 +21,9 @@ theorem execute (n : Nat) (c : Context) (r : Runtime) (s p o : Nat) (hs : s<R) (
   have mid : Stmt.eval (n+274) t c outside (.block ss) = pure (.returned outside [.word q]) := by
     rw [shape]
     by_cases small : o+p<R
-    · rw [if_pos small] at branch
+    · rw [ite_eq_left small] at branch
       exact Inv32FloorFastPath.blockReturned _ _ _ outside inside _ _ (Inv32FloorFastPath.stop _ _ _ _ _ _ _ _ branch)
-    · rw [if_neg small] at branch
+    · rw [ite_eq_right small] at branch
       let low := inside.declareLocal "low" (.word 0)
       let end' := range r s p o q q
       have Z := Inv32FloorStart.zero (n+272) t c inside "low"

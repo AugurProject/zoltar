@@ -18,7 +18,7 @@ spec = importlib.util.spec_from_file_location('inv31_check', HERE.parent / 'chec
 base = importlib.util.module_from_spec(spec)
 BASELINE_INPUTS = {
     'Inv31.lean': 'ec1f03908b9030aba11823f978887d8b5cfb3aea7da224ae54feaa37d82cfebf',
-    'check.py': 'f371f14fc6223e219e3ce25de08267ef018da59dc277416ff6aaecee04146581',
+    'check.py': '9d68615dedf87bcea38ca3880ed792e7a0430e533a96d1a71e4c39b45cc9af91',
     'sources.sha256': '5134edeb76c1364991c8d50bfebcf9f54841fa1530634f3f7ca95ae37d202a86',
 }
 for filename, expected in BASELINE_INPUTS.items():
@@ -314,8 +314,8 @@ def main():
     parser.add_argument('--solc', required=True)
     parser.add_argument('--anvil', default=str(base.REPO / 'node_modules/.bin/anvil'))
     args = parser.parse_args()
-    require(subprocess.check_output([args.lean, '--version'], text=True).startswith('Lean (version 4.28.0,'),
-            'Expected Lean 4.28.0')
+    require(subprocess.check_output([args.lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
+            'Expected Lean 4.36.0')
     base.check_claim((base.REPO / base.CATALOGUE).read_text())
     sources = base.checked_sources(base.REPO)
     identifiers = base.method_identifiers(args.solc)

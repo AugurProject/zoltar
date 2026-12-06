@@ -180,7 +180,7 @@ theorem leg_eq {r : Registry} (i : Installation r) (t : Token)
     i.oracleNonzero dest (words i.oracle) (by
       intro rep alias funded
       have bound := budget rep
-      simp only [if_neg alias] at bound
+      simp only [ite_eq_right alias] at bound
       change amount ≤ s.balances token i.oracle at funded
       change s.balances token recipient + amount ≤ maxWord
       change s.balances token i.oracle + s.balances token e.account +
@@ -188,7 +188,7 @@ theorem leg_eq {r : Registry} (i : Installation r) (t : Token)
       omega)
   change canonicalLeg e i.oracle t token recipient s = runLeg e i.oracle s token recipient ready
   unfold canonicalLeg runLeg
-  simp only [if_neg dest, ready, if_true]
+  simp only [ite_eq_right dest, ready, ite_true]
   change (do
     let middle ← dispatch t (debit e s token) token i.oracle recipient amount
     dispatch t middle token e.account recipient (middle.balances token e.account)) = _
@@ -263,7 +263,7 @@ theorem single_success {r : Registry} {i : Installation r} {p : Checkpoint i}
   rw [single_eq] at h
   obtain ⟨auth, redirect, accounting⟩ := single_accounting h (separate i) (p.holderWord _)
   have leg := h
-  simp only [runSingle, if_pos auth] at leg
+  simp only [runSingle, ite_eq_left auth] at leg
   obtain ⟨_, middle, first, second⟩ := leg_success leg
   have funded : released i.escrow (view i.escrow p.accounts) (t.address i) ≤
       p.balances (t.address i) i.oracle := send_funded first
@@ -282,7 +282,7 @@ theorem single_rollback {r : Registry} {i : Installation r} {p : Checkpoint i}
     atomic p.accounts (single p caller t recipient) = p.accounts := by
   by_cases auth : authorized i.escrow caller (t.address i) recipient
   · rw [single_eq]
-    simp only [single, if_pos auth, opening_leg_eq p t recipient auth.2.1] at h
+    simp only [single, ite_eq_left auth, opening_leg_eq p t recipient auth.2.1] at h
     exact Withdrawal.single_rollback h
   · simp [single, auth, atomic]
 
@@ -353,7 +353,7 @@ theorem independent_after_rollback {r : Registry} {i : Installation r} {p : Chec
   have account := single_success deliverable
   refine ⟨batch_rollback failed, ?_, account.2.2.2.2⟩
   intro caller
-  simpa only [single, if_pos (auth caller), if_pos (auth i.escrow.sponsor)] using deliverable
+  simpa only [single, ite_eq_left (auth caller), ite_eq_left (auth i.escrow.sponsor)] using deliverable
 
 private def registry : Registry where
   code address := match address with

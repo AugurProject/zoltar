@@ -124,7 +124,7 @@ theorem evalEntry (base : Context) (sender : Word) (table : FunctionTable)
       pure x >>= f = f x := rfl
   simp only [pureBind]
   have constructing : (!(context base sender).construction) = false := rfl
-  simp only [constructing, Bool.false_eq_true, if_false]
+  simp only [constructing, Bool.false_eq_true, ite_false]
   rw [show (localizedRuntime base sender state payload).pushScope =
     readRuntime base sender state payload from rfl]
   simp only [readsPayload, pureBind, resolvesPayload]
@@ -137,7 +137,7 @@ theorem checkedCallOf (contract : CheckedContract)
     contract.constructWithContextTree 3 base state sender 0 [bytesValue payload] =
     some (pure (CallResult.returned
       { (entryRuntime base sender state payload).state with
-          constructorOutput? := some (0 :: payload.map UInt8.toNat) } [])) := by
+          constructorOutput? := some (0 :: payload.map UInt8.toNat), rawReturnData? := none } [])) := by
   simp only [CheckedContract.constructWithContextTree, selected]
   unfold FunctionDef.call
   change (constructor.evalBodyEntry 3 contract.core.table (context base sender) state

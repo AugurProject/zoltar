@@ -109,7 +109,7 @@ theorem validPrefixContinue (fuel : Nat) (tail : List Source.Stmt) (c : Context)
   have F : n-k<Inv32Division.R := lt_trans (lt_of_le_of_lt (Nat.sub_le _ _) N) (by decide)
   have K : k<Inv32Division.R := lt_trans (lt_of_le_of_lt valid N) (by decide)
   refine prefixSeq (next := r.pushScope) (prefixReservedExecution fuel c r.pushScope n k N valid ?_) ?_
-  · simpa [Runtime.lookupLocal?,Runtime.pushScope,LocalEnv.lookup?] using input
+  · simpa [Runtime.lookupLocal?,Runtime.pushScope,LocalEnv.lookup?] using! input
   · let a0 := r.pushScope.declareLocal "invalid" (.word 0)
     let a1 := a0.declareLocal "firstPart" (.word 0)
     let a2 := a1.declareLocal "secondPart" (.word 0)

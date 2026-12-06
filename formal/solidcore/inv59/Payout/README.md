@@ -1,7 +1,7 @@
 # INV-59 payout replay
 
 Run the payout projection with Python 3.10+, the checkout's Bun dependencies,
-Solidity 0.8.35, and Lean 4.28.0.
+Solidity 0.8.35, and Lean 4.36.0.
 
 ```sh
 python3 formal/solidcore/inv59/Payout/replay.py --solc /path/to/solc --lean /path/to/lean

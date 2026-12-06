@@ -94,7 +94,7 @@ python3 formal/solidcore/inv59/EntryReads/replay.py \
 
 Native solc 0.8.35 checks the typed source boundary, entry ABI, storage field
 types, owner and position reads, installation edges, queue writer census
-and WETH semantics used by the pinned interpreter. Lean 4.28.0 evaluates
+and WETH semantics used by the pinned interpreter. Lean 4.36.0 evaluates
 concrete decoded queue, owner, leaf and WETH words through the entry and
 token models. The examples assert both funding legs where applicable,
 nominal outputs, keyed frames, the empty burn paths, and conditional

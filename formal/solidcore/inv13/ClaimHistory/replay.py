@@ -165,7 +165,7 @@ def check_source(solc):
 def check_lean(lean):
     options = dict(text=True, timeout=90)
     version = subprocess.check_output([lean, '--version'], **options)
-    require(version.startswith('Lean (version 4.28.0,'), f'Expected Lean 4.28.0: {version}')
+    require(version.startswith('Lean (version 4.36.0,'), f'Expected Lean 4.36.0: {version}')
     print(version, end='', flush=True)
     with TemporaryDirectory(prefix='inv13-claim-history-') as build:
         env = dict(os.environ, LEAN_PATH=build)

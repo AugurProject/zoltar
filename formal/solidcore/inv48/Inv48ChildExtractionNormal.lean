@@ -1,22 +1,42 @@
 import Inv48ChildExtractionSafety
+import Inv48NoRawReturn
 open SolidCore.Solidity.Source EvmCompiler.Simulation Inv48.EscrowPrefix
 namespace Inv48.ChildExtraction
 set_option maxRecDepth 65536
 set_option maxHeartbeats 4000000
 
+/-- The authenticated historical model contains no native inline Yul, so no
+evaluation in its function table can end in a raw-byte return. -/
+theorem modelTableFree : Inv48.NoRawReturn.TableFree Inv48.Source.model.core.table :=
+  Inv48.NoRawReturn.tableFreeOf (by native_decide)
+
+theorem escrowBodyFree : Inv48.NoRawReturn.yulFree Inv48.EscrowEntry.fn.body = true := by
+  have all : Inv48.Source.model.core.functions.all
+      (fun f => Inv48.NoRawReturn.yulFree f.body) = true := by native_decide
+  exact List.all_eq_true.mp all _ (List.mem_of_find?_eq_some Inv48.EscrowEntry.found)
+
+/-- Only a raw-byte body result attaches raw return data to the returned state. -/
+theorem noRawData (fn : FunctionDef) (state : State) (r : Result) (out : State) (values : List Value)
+    (notRaw : Inv48.NoRawReturn.raw r = false) (cr : fn.callBodyResult state r = .returned out values) :
+    out.rawReturnData? = none := by
+  cases r <;> simp [Inv48.NoRawReturn.raw] at notRaw <;>
+    simp only [FunctionDef.callBodyResult] at cr <;> (repeat' split at cr) <;> cases cr <;> rfl
+
 theorem finishReturned (contract : Contract) (fn : FunctionDef) (state : State)
     (r : Result) (result : ABI.AbiCallResult)
-    (finished : finish contract fn state r = .ok result) (success : result.success = true) :
+    (finished : finish contract fn state r = .ok result) (success : result.success = true)
+    (notRaw : Inv48.NoRawReturn.raw r = false) :
     ∃ out values, fn.callBodyResult state r = .returned out values ∧
       ABI.encodeValues? (fn.returns.map BindingDecl.ty) values = some result.output := by
   unfold finish at finished
   cases cr : fn.callBodyResult state r with
   | returned out values =>
-    simp only [cr,ABI.Contract.encodeCalldataResult?] at finished
+    have none := noRawData fn state r out values notRaw cr
+    simp only [cr,ABI.Contract.encodeCalldataResult?,none] at finished
     cases enc : ABI.encodeValues? (fn.returns.map BindingDecl.ty) values with
     | none => simp [enc] at finished
     | some output =>
-      simp only [enc] at finished
+      simp [enc] at finished
       cases finished
       exact ⟨out,values,rfl,enc⟩
   | reverted out err =>
@@ -37,7 +57,7 @@ theorem normalCollection (contract : Contract) (fn : FunctionDef) (state : State
     ∃ values, fn.collectReturns final = .ok values ∧
       ABI.encodeValues? (fn.returns.map BindingDecl.ty)
         (values.map Value.untagFixedBytes) = some result.output := by
-  obtain ⟨out,values,returned,encoded⟩ := finishReturned _ _ _ _ _ finished success
+  obtain ⟨out,values,returned,encoded⟩ := finishReturned _ _ _ _ _ finished success rfl
   cases collected : fn.collectReturns final with
   | error err => simp only [FunctionDef.callBodyResult,collected] at returned; cases returned
   | ok vals =>
@@ -90,7 +110,10 @@ theorem normalWithEncoding (fuel budget : Nat) (rows : ScriptedResponder) (c : C
       (Inv48.PublicInvariant.childContext c (Inv48.RequestQuote.calldata 2391489481 payer sponsor a
         (Inv48.QuoteExec.repAmount a p) halt bounty gas)) state payer sponsor a
       (Inv48.QuoteExec.repAmount a p) halt bounty gas) rows
-  obtain ⟨out,values,returned,encoded⟩ := finishReturned _ _ _ _ _ finished success
+  have notRaw : Inv48.NoRawReturn.raw r = false := by
+    rw [← treeEq] at exec
+    exact Inv48.NoRawReturn.eval _ modelTableFree fuel _ _ _ escrowBodyFree _ _ exec
+  obtain ⟨out,values,returned,encoded⟩ := finishReturned _ _ _ _ _ finished success notRaw
   cases r with
   | normal final => exact ⟨tree,final, by rw [Inv48.EscrowEntry.publicEntryTree fuel _ state payer sponsor a
       (Inv48.QuoteExec.repAmount a p) halt bounty gas zero]; exact entry,exec,finished⟩
@@ -100,6 +123,7 @@ theorem normalWithEncoding (fuel budget : Nat) (rows : ScriptedResponder) (c : C
     obtain ⟨rfl,rfl⟩ := returned
     rw [noEmptyOutput] at encoded
     contradiction
+  | rawReturned rr code => simp [Inv48.NoRawReturn.raw] at notRaw
   | selfdestructed rr =>
     simp only [FunctionDef.callBodyResult,CallResult.returned.injEq] at returned
     obtain ⟨rfl,rfl⟩ := returned

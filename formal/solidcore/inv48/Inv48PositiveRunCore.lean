@@ -33,7 +33,7 @@ theorem maxStep (n : Nat) (ctx : Context) (r : Runtime) (p c rep : Nat)
     (by dsimp [maxStage,phase3,phase2,phase1,root,start,h0,h1,h2,h3,a0,a1,maxRet]; positive_store)
     (by rfl) (by rfl)
     (by dsimp [maxStage,phase3,phase2,phase1,root,start,h0,h1,h2,h3,a0,a1,maxRet]; positive_store)
-  simpa [maxCode,maxStage,phase4,saved,Runtime.popScope,Runtime.pushScope] using H
+  simpa [maxCode,maxStage,phase4,saved,Runtime.popScope,Runtime.pushScope] using! H
 
 private theorem pb {α β : Type} (a : α) (k : α → SolI β) : pure a >>= k = k a := rfl
 

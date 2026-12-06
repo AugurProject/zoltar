@@ -32,7 +32,7 @@ theorem quoteReturn (fn : InternalFunction) (saved : LocalEnv) (r next : Runtime
       else coerceReturnBindingsRef fn.returns r returned) = .ok [.memoryRef id])
     (write : ({r with locals := saved}).assignNamedValuesRef? [target] [.memoryRef id] = some next) :
     internalCallFinish fn [target] saved (.returned r returned) = pure (.normal next) := by
-  simp only [internalCallFinish,coerce,internalCallAssign,List.isEmpty_cons,Bool.false_eq_true,if_false,write]
+  simp only [internalCallFinish,coerce,internalCallAssign,List.isEmpty_cons,Bool.false_eq_true,ite_false,write]
 
 #print axioms encode
 #print axioms quoteReturn

@@ -9,12 +9,20 @@ import runpy
 import shutil
 import subprocess
 import tempfile
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 LOWER = runpy.run_path(str(HERE / 'lower.py'))
 REV, ROOT = LOWER['REV'], LOWER['ROOT']
 
-SOLIDCORE_REV = '9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12'
+SOLIDCORE_REV = '64889b3f72f0a773f92d17fcc5f7409c12549626'
 LOWERED = '51d7a27e11f5671cb239971301749245f2b8ab76d1f896ea8a09ac7b646c47ce'
 CHECKED = 'a6910fb0a779ff31bda94db55c164613a4149935cfa42a67a673692f4daa7406'
 WORD_AXIOMS = {'propext', 'Quot.sound'}
@@ -75,8 +83,8 @@ def main():
     forge = tool('FORGE', 'forge')
     require(os.environ.get('SOLIDCORE'), 'Set SOLIDCORE to the pinned checkout prepared in README.md')
     solidcore = Path(os.environ['SOLIDCORE']).resolve()
-    require(subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.28.0,'),
-            'Expected Lean 4.28.0')
+    require(subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
+            'Expected Lean 4.36.0')
     require(subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=solidcore, text=True).strip()
             == SOLIDCORE_REV, 'SolidCore revision drift')
     with tempfile.TemporaryDirectory(prefix='inv54-quote-read-') as tmp:
@@ -98,6 +106,7 @@ def main():
             subprocess.run(['git', 'archive', REV, 'formal/solidcore', 'solidity/contracts',
                             'docs/reference/invariants.html'], cwd=ROOT, stdout=archive, check=True)
         subprocess.run(['tar', '-xf', work / 'pinned.tar', '-C', stage], check=True)
+        PR3.overlay(stage, ROOT)
         core = stage / 'formal/solidcore'
         previous = runpy.run_path(str(core / 'inv18/check.py'))
         close = runpy.run_path(str(core / 'inv20/ClosingRead/replay.py'))

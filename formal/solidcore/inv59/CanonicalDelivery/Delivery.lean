@@ -47,10 +47,10 @@ theorem transfer_eq :
         updateSlot (fun _ => before) 0 p.sender (before p.sender - p.amount) 0 p.recipient + p.amount =
           credit := by simp [updateSlot, put, credit]
     simp only [transfer, Inv58.CanonicalWithdrawal.transfer, accounts, reduceCtorEq, false_and,
-      false_or, Nat.not_lt.mpr funded, if_false, if_pos funded, readAfterDebit]
+      false_or, Nat.not_lt.mpr funded, ite_false, ite_eq_left funded, readAfterDebit]
     change _ = if credit ≤ maxWord then _ else none
     by_cases fits : credit ≤ maxWord
-    · simp only [Nat.not_lt.mpr fits, true_and, if_false, if_pos fits]
+    · simp only [Nat.not_lt.mpr fits, true_and, ite_false, ite_eq_left fits]
       congr 1
       funext account
       simp [updateSlot, put, credit]
@@ -74,7 +74,7 @@ theorem send_eq_write (positive : p.amount ≠ 0) : send before p = write observ
   · by_cases alias : p.sender = p.recipient
     · have unchanged : before p.recipient - p.amount + p.amount = before p.recipient :=
         Nat.sub_add_cancel (alias ▸ funded)
-      rw [send, if_neg positive, write, observe, transfer_eq, if_pos funded]
+      rw [send, ite_eq_right positive, write, observe, transfer_eq, ite_eq_left funded]
       have credited : put before p.sender (before p.sender - p.amount) p.recipient + p.amount =
           before p.recipient := by simpa only [alias, put_same] using unchanged
       dsimp only
@@ -83,11 +83,11 @@ theorem send_eq_write (positive : p.amount ≠ 0) : send before p = write observ
       · simp [fits, balanceOf, alias, positive]
       · simp [fits]
     · by_cases fits : before p.recipient + p.amount ≤ maxWord
-      · rw [send, if_neg positive, write, observe, transfer_eq, if_pos funded]
+      · rw [send, ite_eq_right positive, write, observe, transfer_eq, ite_eq_left funded]
         simp [put, alias, Ne.symm alias, fits, balanceOf, Nat.sub_add_cancel funded]
-      · rw [send, if_neg positive, write, observe, transfer_eq, if_pos funded]
+      · rw [send, ite_eq_right positive, write, observe, transfer_eq, ite_eq_left funded]
         simp [put, Ne.symm alias, fits]
-  · rw [send, if_neg positive, write, observe, transfer_eq, if_neg funded]
+  · rw [send, ite_eq_right positive, write, observe, transfer_eq, ite_eq_right funded]
     rfl
 
 theorem accepted_reads (positive : p.amount ≠ 0)

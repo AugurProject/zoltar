@@ -12,7 +12,7 @@ theorem simpleDeref (r : Runtime) (v q : Value) (safe : Init.safeTemplate v)
   cases v with
   | memoryRef id => exact False.elim (nonMem id rfl)
   | abiLazy tag inner => exact forcedSafe tag inner q safe read
-  | _ => all_goals cases read; exact safe
+  | _ => cases read; exact safe
 theorem derefRead (r : Runtime) (v : Value) (safe : Init.safeTemplate v) (nonMem : ∀ id,v≠.memoryRef id) :
     Frame.Ensures (do let q ← (liftM (r.derefMemoryValue v) : SolI Value); pure (q,r))
       (fun q : Value × Runtime=>q.2=r ∧ Init.safeTemplate q.1) := by

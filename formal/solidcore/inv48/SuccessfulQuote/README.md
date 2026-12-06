@@ -82,7 +82,7 @@ The transfer's balance guard then bounds the credit at this same call.
 
 ## Replay
 
-Run with Lean 4.28.0, native solc 0.8.35, and `LEAN_PATH` pointing to the
+Run with Lean 4.36.0, native solc 0.8.35, and `LEAN_PATH` pointing to the
 built Lean dependencies of the pinned DarkFlorist/solidity-lean checkout. Supply the checked
 `TwoWayConstantProductMathHarness.lean` model used as `Inv32Generated`
 by the published INV-32 replay. The model digest is checked and the package
@@ -95,6 +95,20 @@ python3 formal/solidcore/inv48/SuccessfulQuote/replay.py \
   --inv32-model /path/to/TwoWayConstantProductMathHarness.lean
 ```
 
-Set `LEAN` and `SOLC_035` to override the executables. The replay compares
-each audited theorem's exact axiom set with `axioms.json`. The two compiler
-trust axioms are inherited from the published INV-32 bit-vector proofs.
+Set `LEAN` and `SOLC_035` to override the executables. `axioms.json` is the
+reviewed Lean 4.28 report. There, the inherited INV-32 bit-vector proofs
+appear as the two compiler trust axioms. Lean 4.36 instead records each
+`bv_decide` or `native_decide` use as its own generated axiom. The replay
+audits every such certificate individually; it does not allowlist name
+patterns. Each certificate must:
+
+- be a closed `e = true` axiom generated for its owner declaration;
+- be used by that owner;
+- have its owner in the rebuilt pinned `Inv32ExecutionBridge` module.
+
+Each theorem's standard axioms must equal its 4.28 set without the two trust
+axioms. A theorem has certificates exactly when its 4.28 report used native
+evaluation. `sorryAx` and any other axiom fail the replay. The full report,
+including each certificate's goal hash, must equal the reviewed
+`axioms-4.36.json`. Use `--record-axioms PATH` to write an observed report for
+review. That mode always exits with failure.

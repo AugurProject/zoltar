@@ -6,8 +6,8 @@ repo=$(cd "$here/../../../.." && pwd)
 lean=$(command -v "${LEAN:-lean}")
 solc=$(realpath "$(command -v "${SOLC_035:-solc}")")
 solc_oracle=$(realpath "$(command -v "${SOLC_028:-solc-0.8.28}")")
-[[ $("$lean" --version) == 'Lean (version 4.28.0,'* ]] || {
-  echo 'INV-27 replay requires Lean 4.28.0' >&2
+[[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]] || {
+  echo 'INV-27 replay requires Lean 4.36.0' >&2
   exit 1
 }
 

@@ -50,7 +50,7 @@ theorem returnedMinimum (s : Joined trace out) (x : Nat) (fit : x < Inv32Divisio
   have result := Inv48.CollateralReturnedMinimum.pureResult run
   have recovered := repTailRecovered s.n s.context s.final (tailState s.final x) x
     [.word (Inv03.ceilQuot x 100)] s.tail fit X
-    (by simpa only [result.2] using
+    (by simpa only [result.2] using!
       (Inv48.CollateralCloneFuel.replayList (Nat.le_add_right s.n 16) _ _ _ _ _ _ s.tailRun))
   exact ⟨result.2,result.1,recovered.1⟩
 
@@ -69,7 +69,7 @@ theorem callerAssignment (s : Joined trace out) (x : Nat) (fit : x < Inv32Divisi
       coerceReturnBindingsRef.coerce,Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,
       Ty.coerceValue?,Bind.bind,Except.bind]
   rw [finish,internalCallAssign] at run
-  simp only [List.isEmpty,Bool.false_eq_true,if_false] at run
+  simp only [List.isEmpty,Bool.false_eq_true,ite_false] at run
   split at run
   · rename_i updated eq
     have pure := Inv48.CollateralReturnedMinimum.pureResult run

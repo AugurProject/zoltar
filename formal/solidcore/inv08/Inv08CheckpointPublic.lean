@@ -18,7 +18,7 @@ private theorem outer (n : Nat) (t : FunctionTable) (c : Context) (param nested 
 
 def output (c : Context) (s : State) (tm now : Nat) :=
   let r := Release.baseRuntime c s
-  {(result c (Authority.post c r) tm now).state with constructorOutput? := none}
+  {(result c (Authority.post c r) tm now).state with constructorOutput? := none, rawReturnData? := none}
 private theorem postGuard (c : Context) (r : Runtime) (tm a b : Nat) :
     Authority.post c (guarded r tm a b)=guarded (Authority.post c r) tm a b := rfl
 private theorem modEq : modifiers.value =

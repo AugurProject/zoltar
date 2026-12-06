@@ -86,7 +86,7 @@ theorem create_fallback_readback (s : Index) (batch : Nat) (queued : batch ≠ 0
     (create s batch 0).key (s.lastId + 1) = s.watermark + 1 ∧
       0 < (create s batch 0).key (s.lastId + 1) ∧
       (create s batch 0).key (s.lastId + 1) < 2 ^ 64 := by
-  rw [(create_readback s batch 0).2.2 queued, if_pos rfl]
+  rw [(create_readback s batch 0).2.2 queued, ite_eq_left rfl]
   exact ⟨rfl, Nat.succ_pos _, room.2.2 queued rfl⟩
 
 theorem Ordered.afterOrder {s : Index} (h : Ordered s) (id key watermark : Nat)
@@ -100,12 +100,12 @@ theorem Ordered.afterReinsert {s : Index} (h : Ordered s) (id commitment retaine
     Ordered (reinsert s id commitment retained) := by
   intro other queued
   by_cases clear : retained ≠ 0 ∧ commitment ≤ retained
-  · simp only [reinsert, if_pos clear] at queued ⊢
+  · simp only [reinsert, ite_eq_left clear] at queued ⊢
     by_cases same : other = id
     · simp [setBatch, setWord, same] at queued
     · exact h other (by simpa [setBatch, setWord, same] using queued)
-  · simpa only [reinsert, if_neg clear] using
-      h other (by simpa only [reinsert, if_neg clear] using queued)
+  · simpa only [reinsert, ite_eq_right clear] using
+      h other (by simpa only [reinsert, ite_eq_right clear] using queued)
 
 theorem Ordered.afterCreate {s : Index} (h : Ordered s) (batch supplied : Nat)
     (room : CreateRoom s batch supplied) :
@@ -118,7 +118,7 @@ theorem Ordered.afterCreate {s : Index} (h : Ordered s) (batch supplied : Nat)
     by_cases zero : supplied = 0
     · subst supplied
       exact (create_fallback_readback s batch queued room).2.1
-    · rw [read.2.2 queued, if_neg zero]
+    · rw [read.2.2 queued, ite_eq_right zero]
       exact Nat.pos_of_ne_zero zero
   · have oldBatch : (create s batch supplied).batch other = s.batch other := by
       by_cases active : batch = 0 <;> by_cases fallback : supplied = 0 <;>
@@ -150,7 +150,7 @@ theorem IndexCall.ordered {s t} (step : IndexCall s t) (h : Ordered s) : Ordered
     · exact h
     · rename_i queued
       apply h.afterOrder
-      simpa only [assignNext, writeOrder, setWord, if_pos rfl] using (assignNext_readback s receiver (room queued)).2.1
+      simpa only [assignNext, writeOrder, setWord, ite_eq_left rfl] using! (assignNext_readback s receiver (room queued)).2.1
   | replace | retireResidual => exact h.afterReinsert _ _ _
   | moveExisting => exact (h.afterReinsert _ _ _).afterReinsert _ _ _
   | frame batches keys _ _ => intro id; rw [batches, keys]; exact h id

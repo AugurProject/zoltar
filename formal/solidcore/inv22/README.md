@@ -45,13 +45,13 @@ preview is a quote at that earlier budget.
 
 ## Replay
 
-From the repository root, use native solc 0.8.35, Lean 4.28.0 and the pinned
+From the repository root, use native solc 0.8.35, Lean 4.36.0 and the pinned
 SolidCore cache required by INV-62.
 
 ```sh
 python3 -IB formal/solidcore/inv22/replay.py \
   --solc /path/to/solc-0.8.35 \
-  --toolchain /path/to/lean-4.28.0 \
+  --toolchain /path/to/lean-4.36.0 \
   --solidcore /path/to/solidity-lean
 ```
 

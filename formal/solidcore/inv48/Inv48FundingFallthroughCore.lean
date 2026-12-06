@@ -27,6 +27,8 @@ theorem bindOrdinary {α : Type} (tree : SolI α) (next : α → SolI Result)
   exact h x _ _ last
 
 macro "ordinary_leaf" : tactic => `(tactic|
+  -- Alternatives are tried on every goal shape; the linter judges a single expansion.
+  set_option linter.unusedTactic false in
   (rw [Stmt.eval]; dsimp only
    repeat' first | apply pureOrdinary; trivial |
      (apply bindOrdinary; intro x; try dsimp only) | (split <;> try dsimp only)))
@@ -84,6 +86,9 @@ theorem scopeOrdinary (tree : SolI Result) (h : Ensures tree) :
   have good := h _ _ first
   cases v <;> cases last <;> exact good
 
+-- Inside `repeat'`, `dsimp only` beta-reduces the continuation on some iterations and is a
+-- no-op on others; the unused-tactic linter reports the latter.
+set_option linter.unusedTactic false in
 theorem tryOrdinary (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
     (kind : LowLevelCallKind) (target data value : Expr) (gas : Option Expr) (first check : Bool)
     (returns : List BindingDecl) (cleanups : List AbiCleanup) (body : Stmt)
@@ -130,9 +135,9 @@ theorem sound (k : Nat) (stmt : Stmt) (t : FunctionTable) (safe : checked k t st
     | zero => intro trace out run; rw [Stmt.eval] at run; cases run
     | succ n =>
       cases stmt <;> try simp only [checked] at safe
-      all_goals first | contradiction | apply assignOrdinary | apply varOrdinary |
+      all_goals try (first | contradiction | apply assignOrdinary | apply varOrdinary |
         apply memoryOrdinary | apply requireOrdinary | apply exprOrdinary |
-        apply returnOrdinary | apply localizeOrdinary | skip
+        apply returnOrdinary | apply localizeOrdinary)
       case revert name args => ordinary_leaf
       case whileLoop cond body =>
         rw [Stmt.eval]

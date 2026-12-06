@@ -235,9 +235,9 @@ def main():
     lean = bin_dir / 'lean'
     if b'Version: 0.8.35+commit.47b9dedd.' not in run(solc, '--version'):
         raise SystemExit('Expected solc 0.8.35')
-    if b'Lean (version 4.28.0,' not in run(lean, '--version'):
-        raise SystemExit('Expected Lean 4.28.0')
-    if run('git', 'rev-parse', 'HEAD', cwd=engine).decode().strip() != '9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12':
+    if b'Lean (version 4.36.0,' not in run(lean, '--version'):
+        raise SystemExit('Expected Lean 4.36.0')
+    if run('git', 'rev-parse', 'HEAD', cwd=engine).decode().strip() != '64889b3f72f0a773f92d17fcc5f7409c12549626':
         raise SystemExit('Expected the pinned SolidCore cache')
     env = {**os.environ, 'PATH': str(bin_dir) + os.pathsep + os.environ['PATH']}
     env.pop('LEAN_PATH', None)
@@ -252,7 +252,7 @@ def main():
             file = work / (module + '.lean')
             if module != 'Inv62Source':
                 file.write_bytes((HERE / file.name).read_bytes())
-            output = run(lean, '-j1', '-DwarningAsError=true', '-o', module + '.olean', file.name,
+            output = run(lean, '-j1', '-DwarningAsError=true', '-Dpp.fullNames=true', '-o', module + '.olean', file.name,
                          cwd=work, env=env, stderr=subprocess.STDOUT).decode()
             print(output, end='')
             if module in AUDITS:

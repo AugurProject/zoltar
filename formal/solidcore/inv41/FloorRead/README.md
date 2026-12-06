@@ -35,12 +35,12 @@ reachability, and gas bounds are outside this theorem.
 
 ## Focused replay
 
-Use Bash, Python 3, GNU coreutils, Lean and Lake 4.28.0 on PATH, and native
+Use Bash, Python 3, GNU coreutils, Lean and Lake 4.36.0 on PATH, and native
 solc 0.8.35. Set `SC` to the absolute path for a fresh compiler checkout and build both shared modules.
 
 ```bash
 git clone --no-checkout https://github.com/DarkFlorist/solidity-lean.git "$SC"
-git -C "$SC" checkout --detach c7ac0c7737204e2705d979466b49d6fb3c5f4f4e
+git -C "$SC" checkout --detach 64889b3f72f0a773f92d17fcc5f7409c12549626
 (cd "$SC" && lake build +SolidCore.Solidity.Checked:olean +SolidCore.Solidity.Keccak:olean)
 ```
 

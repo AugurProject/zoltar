@@ -219,7 +219,7 @@ theorem sameDeadlineUpdate (s : Store) (root : Id) (key : Key) (delta : Amounts)
     let id := s.lastId + 1
     have nonzeroId : id ≠ 0#48 := nextId_nonzero _ spare
     have readback : next.nodes id = packLeaf key amount := by simp [next, allocate, id]
-    refine ⟨next, id, by rw [reached, leaf, if_neg vanish, if_neg spare]; rfl, ?_⟩
+    refine ⟨next, id, by rw [reached, leaf, ite_eq_right vanish, ite_eq_right spare]; rfl, ?_⟩
     refine ⟨?_, fun empty => (nonzeroId empty).elim, ?_, ?_, ?_, ?_⟩
     · rw [← zero_iff]
       exact ⟨fun empty => (nonzeroId empty).elim, fun empty => (vanish empty).elim⟩
@@ -236,7 +236,7 @@ theorem sameDeadlineUpdate (s : Store) (root : Id) (key : Key) (delta : Amounts)
         subst i
         exact (BitVec.not_le.mpr (nextId_gt _ spare)) old
       change (if i = id then packLeaf key amount else s.nodes i) = s.nodes i
-      exact if_neg distinct
+      exact ite_eq_right distinct
     · intro cutoff acc below
       have excluded : ¬ key ≤ cutoff := by exact BitVec.not_le.mpr below
       simp [terminalPrefix, importedTerminalPrefix, nonzero, level, same, nonzeroId, readback, excluded]

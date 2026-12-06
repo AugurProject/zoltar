@@ -13,7 +13,7 @@ def credit (added q supply : Nat) : Nat :=
 theorem credit_le_added (added q supply : Nat) : credit added q supply ≤ added := by
   by_cases zero : supply = 0
   · simp [credit, zero]
-  simp only [credit, if_neg zero]
+  simp only [credit, ite_eq_right zero]
   let n := (added * supply / q) * q
   change n / supply + (if n % supply = 0 then 0 else 1) ≤ added
   have fit : n ≤ added * supply := Nat.div_mul_le_self _ _

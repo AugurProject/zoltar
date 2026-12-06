@@ -57,7 +57,7 @@ positive unit count and a book clock strictly past both finality thresholds.
 
 ## Focused check
 
-From the repository root, use Bash, Python 3, Lean 4.28.0 and native Solidity
+From the repository root, use Bash, Python 3, Lean 4.36.0 and native Solidity
 0.8.35+commit.47b9dedd. The checker verifies source pins, rebuilds the proof
 dependencies in scratch space and audits the exported theorem axioms.
 

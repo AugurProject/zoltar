@@ -128,11 +128,11 @@ theorem Step.accounting {p z : Pool} {paid : Nat} (step : Step p paid z)
       question_burn q shares (valid.2.1 q (by simp [selected])) owned
     have oldUnits := valid.2.2.1
     have oldClaims := Nat.le_trans (claims_le_units _ valid.2.1) oldUnits
-    simp [selected, units, List.sum_append_nat] at oldUnits
+    simp [selected, units] at oldUnits
     have postUnits : r.2.units = p.tranche.units - u := rfl
     have nextUnits : next.units = q.units - u := rfl
     have actor' : claims (left ++ next :: right) + u ≤ claims p.questions := by
-      simp [selected, claims, List.sum_append_nat]
+      simp [selected, claims]
       change next.claim + u ≤ q.claim at actor
       omega
     obtain ⟨empty, bound⟩ := tranche_burn p.tranche u (claims p.questions)
@@ -147,11 +147,11 @@ theorem Step.accounting {p z : Pool} {paid : Nat} (step : Step p paid z)
       · exact nextValid
       · exact valid.2.1 a (by simp [selected, hr])
     · change units (left ++ next :: right) ≤ r.2.units
-      simp [units, List.sum_append_nat, postUnits, nextUnits]
+      simp [units, postUnits, nextUnits]
       change u ≤ q.units at localCap
       omega
     · change r.2.units - units (left ++ next :: right) = p.tranche.units - units p.questions
-      simp [selected, units, List.sum_append_nat, postUnits, nextUnits]
+      simp [selected, units, postUnits, nextUnits]
       change u ≤ q.units at localCap
       omega
 

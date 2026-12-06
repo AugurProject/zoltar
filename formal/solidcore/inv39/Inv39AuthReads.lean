@@ -82,6 +82,8 @@ theorem listSound (es : List Expr) (h : pureList es) : ∀ e∈es,Frame.ReadOnly
     · exact listSound _ h.2 _ more
 termination_by sizeOf es
 decreasing_by
-  all_goals (subst_vars; simp_wf <;> omega)
+  all_goals subst_vars
+  all_goals simp_wf
+  omega
 end
 end Inv39.Auth

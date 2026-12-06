@@ -82,7 +82,7 @@ private theorem fresh_preview_guards {base : MappingBase} {before : Memory}
     (readScalars before).repGrid.toNat ≠ 0 ∧
     floor.toNat % (readScalars before).repGrid.toNat = 0 := by
   unfold previewFinalization Inv18.PublicView.run at success
-  rw [if_neg (by simp [fresh])] at success
+  rw [ite_eq_right (by simp [fresh])] at success
   split at success
   · cases success
   · rename_i guard
@@ -154,7 +154,7 @@ theorem accounting {terms : Terms} {auction : AuctionBinding} {base : MappingBas
     cases flag <;> rfl
   change runObserved base before auction.controller.toNat terms.authority flag call =
     some (result, after) at success
-  rw [runObserved, if_pos ⟨capRead, floorNormalized⟩] at success
+  rw [runObserved, ite_eq_left ⟨capRead, floorNormalized⟩] at success
   obtain ⟨preview, finalized, clearing, readback, _, _⟩ :=
     Inv54.Finalization.successful_readback apart success
   change previewFinalization base before (capWord before flag) (floorWord flag call.floor) 138 =

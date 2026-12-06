@@ -35,7 +35,7 @@ private theorem leaf_install (q : Query) (s next : Store) (key : Key) (delta : A
       ∀ cutoff, q next out cutoff = effect key cutoff delta := by
   by_cases full : s.lastId = 281474976710655#48
   · simp [leaf, nonzero, full] at returned
-  · simp only [leaf, if_neg nonzero, if_neg full, Outcome.returned.injEq] at returned
+  · simp only [leaf, ite_eq_right nonzero, ite_eq_right full, Outcome.returned.injEq] at returned
     obtain ⟨rfl, rfl⟩ := returned
     have live : s.lastId + 1#48 ≠ 0#48 := by
       have spare := full
@@ -124,24 +124,24 @@ private theorem split_point (q : Query) (s leafStore next : Store) (root fresh o
     exact packed_split_slots root fresh rep key _ i mismatch valid
   have oldFold : earlier oldCache zero 4 = (next.nodes root).amounts := by
     have fold := earlier_replace (fun _ => zero) oldCache zero (next.nodes root).amounts keep 4
-      (fun i _ ne => if_neg ne) (by simp [oldCache, zero_left])
+      (fun i _ ne => ite_eq_right ne) (by simp [oldCache, zero_left])
     have valid : keep < 4 := radixDigit_lt rep level
     simpa [valid, earlier, zero_left] using fold
   have changes := earlier_replace oldCache newCache zero delta added 4
     (fun i valid ne => by
       dsimp only [newCache, oldCache]
-      rw [slot i valid, if_neg ne]
+      rw [slot i valid, ite_eq_right ne]
       split
       · rfl
       · exact split.emptyCache)
     (by
       dsimp only [newCache, oldCache]
-      rw [slot added (radixDigit_lt key level), if_neg different.symm, if_pos rfl,
-        cacheNew, if_neg different.symm, zero_left])
+      rw [slot added (radixDigit_lt key level), ite_eq_right different.symm, ite_eq_left rfl,
+        cacheNew, ite_eq_right different.symm, zero_left])
   refine ⟨?_, ?_⟩
   · rw [split.cache, total]
     change earlier newCache zero 4 = _
-    rw [changes, oldFold, if_pos (radixDigit_lt key level), split.oldNode]
+    rw [changes, oldFold, ite_eq_left (radixDigit_lt key level), split.oldNode]
   · intro cutoff
     have read := built_split_prefix next root fresh out entries key cutoff zero delta q
       split.oldLive split.outLive split.represents mismatch split.emptyCache

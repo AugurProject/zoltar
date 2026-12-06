@@ -42,7 +42,7 @@ zero-value map writes are outside the modeled executions.
 
 ## Check with cached inputs
 
-Use Lean 4.28.0 and set `INV16_CACHED_IMPORTS` to a colon-separated list of
+Use Lean 4.36.0 and set `INV16_CACHED_IMPORTS` to a colon-separated list of
 absolute directories containing checked artifacts for
 `Inv16QuestionMapNonzero` from the question-map input, `Inv16Tree` from the
 repository Tree package, and their transitive imports. From this directory:

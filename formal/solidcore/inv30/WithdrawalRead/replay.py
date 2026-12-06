@@ -209,7 +209,7 @@ def main():
             sources[path] = contents.decode()
     upstream = observation_replay()
     require, run = upstream.require, upstream.run
-    require('version 4.28.0,' in run([args.lean, '--version']), 'Expected Lean 4.28.0')
+    require('version 4.36.0,' in run([args.lean, '--version']), 'Expected Lean 4.36.0')
     require(re.search(r'^Version: 0\.8\.35\+', run([args.solc, '--version']), re.M), 'Expected solc 0.8.35')
     catalogue = (ROOT / 'docs/reference/invariants.html').read_text()
     claims = re.findall(r'<details\b[^>]*\bid="inv-30"[^>]*>(.*?)</details>', catalogue, re.S)

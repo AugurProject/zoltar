@@ -22,10 +22,10 @@ The sequence theorems compare query results. Positive updates can allocate diffe
 
 ## Replay
 
-Use Bash, Git, GNU sha256sum and Lean 4.28.0. Set `SC` to a checkout of [DarkFlorist/solidity-lean](https://github.com/DarkFlorist/solidity-lean) at revision `9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12`. Build the required module by running `lake build +SolidCore.Solidity.Checked:olean` in the SolidCore checkout with the same toolchain.
+Use Bash, Git, GNU sha256sum and Lean 4.36.0. Set `SC` to a checkout of [DarkFlorist/solidity-lean](https://github.com/DarkFlorist/solidity-lean) at revision `64889b3f72f0a773f92d17fcc5f7409c12549626`. Build the required module by running `lake build +SolidCore.Solidity.Checked:olean` in the SolidCore checkout with the same toolchain.
 
 ```sh
-SC=/path/to/solidcore LEAN=/path/to/lean-4.28.0/bin/lean bash formal/solidcore/inv42/check.sh
+SC=/path/to/solidcore LEAN=/path/to/lean-4.36.0/bin/lean bash formal/solidcore/inv42/check.sh
 ```
 
 `LEAN` defaults to `lean` on PATH. The checker takes the shared import path from the adjacent `lake` executable, then builds all 18 local prerequisites in import order and checks `Inv42.lean`. It discards the temporary objects on exit. The proof covers the maturity map library and its queries.

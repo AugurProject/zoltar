@@ -22,7 +22,7 @@ theorem mem_heights {count width h : Nat} :
   | succ k ih =>
     cases b : count.testBit k with
     | false =>
-      simp only [heights, b, Bool.false_eq_true, if_false, ih]
+      simp only [heights, b, Bool.false_eq_true, ite_false, ih]
       constructor
       · rintro ⟨hl, hb⟩; exact ⟨by omega, hb⟩
       · rintro ⟨hl, hb⟩
@@ -32,7 +32,7 @@ theorem mem_heights {count width h : Nat} :
           simp [b] at hb
         · omega
     | true =>
-      simp only [heights, b, if_true, List.mem_cons, ih]
+      simp only [heights, b, ite_true, List.mem_cons, ih]
       constructor
       · rintro (rfl | ⟨hl, hb⟩)
         · exact ⟨by omega, b⟩
@@ -94,7 +94,7 @@ theorem locate_iff {hs : List Nat} {start leaf : Nat} {p : Mountain}
   | nil => simp [locate, mountains]
   | cons h hs ih =>
     by_cases hr : leaf < start + 2^h
-    · simp only [locate, if_pos hr, mountains, Option.some.injEq, List.mem_cons]
+    · simp only [locate, ite_eq_left hr, mountains, Option.some.injEq, List.mem_cons]
       constructor
       · rintro rfl
         exact ⟨Or.inl rfl, hl, hr⟩
@@ -104,7 +104,7 @@ theorem locate_iff {hs : List Nat} {start leaf : Nat} {p : Mountain}
           have := hc.1
           omega
     · have hnext : start + 2^h ≤ leaf := by omega
-      rw [locate, if_neg hr, ih hnext]
+      rw [locate, ite_eq_right hr, ih hnext]
       simp only [mountains, List.mem_cons]
       constructor
       · rintro ⟨hp, hc⟩
@@ -121,7 +121,7 @@ theorem locate_exists {hs : List Nat} {start leaf : Nat}
   | cons h hs ih =>
     by_cases hit : leaf < start + 2^h
     · exact ⟨⟨h, start⟩, by simp [locate, hit]⟩
-    · rw [locate, if_neg hit]
+    · rw [locate, ite_eq_right hit]
       exact ih (by simp only [span] at hr; omega) (by omega)
 
 def carryMountains (count : Nat) : List Mountain := mountains (heights count width) 0
@@ -180,10 +180,10 @@ private theorem filter_length {count width h : Nat} (hm : h ∈ heights count wi
   | succ k ih =>
     cases b : count.testBit k with
     | false =>
-      simp only [heights, b, Bool.false_eq_true, if_false] at hm ⊢
+      simp only [heights, b, Bool.false_eq_true, ite_false] at hm ⊢
       exact ih hm
     | true =>
-      simp only [heights, b, if_true, List.mem_cons] at hm ⊢
+      simp only [heights, b, ite_true, List.mem_cons] at hm ⊢
       rcases hm with rfl | hm
       · have absent : h ∉ heights count h := by simp [mem_heights]
         have all : ∀ a ∈ heights count h, (a != h) = true := by
@@ -231,13 +231,13 @@ theorem verifier_geometry {count leaf h len : Nat} {p : Mountain}
       h = p.height ∧ len = p.height + peakCount count - 1 := by
   rw [← and_assoc, ← (partition count leaf hc).2 p, shape]
   by_cases hl : leaf < count
-  · rw [if_pos hl]
+  · rw [ite_eq_left hl]
     cases he : carryPeak count leaf with
     | none => simp
     | some q =>
       change (if h = q.height ∧ len = h + peakCount count - 1 then some q else none) = some p ↔ _
       by_cases guards : h = q.height ∧ len = h + peakCount count - 1
-      · rw [if_pos guards]
+      · rw [ite_eq_left guards]
         obtain ⟨hh, hn⟩ := guards
         subst h
         subst len
@@ -246,13 +246,13 @@ theorem verifier_geometry {count leaf h len : Nat} {p : Mountain}
           cases Option.some.inj heq
           exact ⟨rfl, rfl, rfl⟩
         · exact And.left
-      · rw [if_neg guards]
+      · rw [ite_eq_right guards]
         constructor
         · simp
         · rintro ⟨heq, hh, hn⟩
           cases Option.some.inj heq
           exact False.elim (guards ⟨hh, by simpa [hh] using hn⟩)
-  · rw [if_neg hl]
+  · rw [ite_eq_right hl]
     constructor
     · simp
     · rintro ⟨hp, -, -⟩

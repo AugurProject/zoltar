@@ -57,7 +57,7 @@ private theorem release_accounting (base : ActiveBook) (u : Nat) (fits : u ≤ b
   · simp [release, full, Nat.add_comm]
   · have cash := (funded_release base.cash base.fees base.remainder u base.units backed
       (Nat.lt_of_le_of_ne fits full)).2.2.2.1
-    simp only [release, if_neg full, Bool.and_self]
+    simp only [release, ite_eq_right full, Bool.and_self]
     exact ⟨Nat.sub_add_cancel fits, cash, Nat.le_add_right _ _⟩
 
 private theorem reserve_units_accounting (valid : b.WellFormed)
@@ -77,7 +77,7 @@ private theorem reserve_units_accounting (valid : b.WellFormed)
   -- Extract distinct IDs from the permuted active question list.
   have ids := (partition.map Question.id).nodup valid.1
   have poolValid : (reserveUnits b u remaining cohort).2.WellFormed := by
-    refine ⟨(List.nodup_append.mp (by simpa using ids)).1, ?_, ?_, ?_⟩
+    refine ⟨(List.nodup_append.mp (by simpa using! ids)).1, ?_, ?_, ?_⟩
     · intro q member
       exact valid.2.1 q (partition.mem_iff.mpr (List.mem_append_left _ member))
     · exact Nat.le_of_eq weight.symm
@@ -162,7 +162,7 @@ theorem Step.accounting (step : Step s d p z) (valid : s.Valid)
       · exact valid.2 entry (by simp [selected, inLeft])
       · exact pool
       · exact valid.2 entry (by simp [selected, inRight])
-    · simp [State.budget, selected, List.sum_append_nat]
+    · simp [State.budget, selected]
       omega
 
 theorem Run.accounting (run : Run a d p z) :

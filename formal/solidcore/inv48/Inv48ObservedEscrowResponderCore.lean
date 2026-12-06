@@ -72,6 +72,7 @@ theorem atQuery (c : Context) (state : State) (data : List Byte)
         (fun s => Inv48.NestedResponder.response c state s.result) := by
   classical
   simp [policy]
+  rfl
 
 /-- Extract the exact event at the open suspension recovered by
 CapturedEscrowArgs.observedConcrete. Alignment is with the actual parent
@@ -99,8 +100,8 @@ theorem suspension {α : Type} (c : Context) (state : State) (data : List Byte)
     cases served : Inv48.NestedResponder.serve fuel budget childRows c state data with
     | none => simp [served] at matched
     | some s =>
-      simp only [served,Option.map_some,Option.some.injEq] at matched
-      subst a
+      simp only [served,Option.map_some] at matched
+      obtain rfl := Option.some.inj matched
       exact ⟨s,rfl,_,rfl,tail⟩
 
 #print axioms policy

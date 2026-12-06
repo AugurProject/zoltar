@@ -48,7 +48,7 @@ theorem requires {allow w t c e reason} (pureCond : Frame.ReadOnly e) : guards a
     rw [Stmt.eval]; apply Fold.bind (Q:=post allow w c r) (Fold.fromFrame (Frame.caught (pureCond _ c r))); rintro (err|⟨v,mid⟩) eq
     · exact Fold.pureValue (Result.reverted r _) _ trivial
     · change mid=r at eq; subst mid; dsimp only
-      split <;> first | exact Fold.pureValue (Result.reverted r _) _ trivial | skip
-      split <;> first | exact Fold.pureValue (Result.normal r) _ (Relative.refl _ _ _ safe) | skip
+      split <;> try exact Fold.pureValue (Result.reverted r _) _ trivial
+      split <;> try exact Fold.pureValue (Result.normal r) _ (Relative.refl _ _ _ safe)
       cases reason <;> exact Fold.pureValue (Result.reverted r _) _ trivial
 end Inv39.Auth

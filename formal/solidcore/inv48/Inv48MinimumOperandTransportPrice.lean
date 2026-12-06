@@ -38,7 +38,7 @@ theorem priceBound (data : List SolidCore.Solidity.Byte) (p : Nat)
   | nil =>
     simp only [cleanups,List.length_nil,List.map_cons,List.map_nil,List.length_cons,
       Nat.zero_add,List.isEmpty_nil,
-      if_true] at decoded
+      ite_true] at decoded
     have raw : ABI.decodeArgsWith? [(true,.uint256)] data = .ok [.word p] := by
       cases h : ABI.decodeArgsWith? [(true,.uint256)] data <;> simp_all [Bind.bind,Except.bind]
     obtain ⟨q,values,fit⟩ := decodeOne true data [.word p] raw
@@ -48,7 +48,7 @@ theorem priceBound (data : List SolidCore.Solidity.Byte) (p : Nat)
     cases cs with
     | nil =>
       simp only [cleanups,List.length_cons,List.length_nil,Nat.zero_add,List.map_cons,List.map_nil,
-        beq_self_eq_true,if_true,List.zip_cons_cons,List.zip_nil_left,List.isEmpty_cons] at decoded
+        beq_self_eq_true,ite_true,List.zip_cons_cons,List.zip_nil_left,List.isEmpty_cons] at decoded
       cases args : ABI.decodeArgsWith? [(ABI.AbiCleanup.decodeLazy cleanup,.uint256)] data with
       | error e => simp [args,Bind.bind,Except.bind] at decoded
       | ok vs =>
@@ -63,7 +63,7 @@ theorem priceBound (data : List SolidCore.Solidity.Byte) (p : Nat)
       simp only [cleanups,List.length_cons,List.length_nil,Nat.zero_add,List.map_cons,List.map_nil,
         List.isEmpty_cons] at decoded
       have ne : (rest.length + 1 + 1 == 1) = false := by simp
-      simp only [ne,Bool.false_eq_true,if_false,List.zip_cons_cons,List.zip_nil_left] at decoded
+      simp only [ne,Bool.false_eq_true,ite_false,List.zip_cons_cons,List.zip_nil_left] at decoded
       cases args : ABI.decodeArgsWith? [(true,.uint256)] data with
       | error e => simp [args,Bind.bind,Except.bind] at decoded
       | ok vs =>

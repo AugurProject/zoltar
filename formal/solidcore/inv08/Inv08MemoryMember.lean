@@ -1,5 +1,14 @@
 import Inv08Integral
 open SolidCore.Solidity.Source Inv32Division
+-- Unfold the private index helpers that PR3 inserted around SolidCore indexing.
+open Lean Elab Tactic Meta in
+elab "unfold_member_index_private" : tactic => do
+  let scope := Name.mkNum `_private.SolidCore.Solidity.Interpreter 0
+  for helper in [`SolidCore.Solidity.Source.Runtime.derefIndexContainer,
+      `SolidCore.Solidity.Source.Runtime.derefIndexResult,
+      `SolidCore.Solidity.Source.Value.isCalldataAggregatePointer] do
+    try liftMetaTactic1 fun goal => return some (← unfoldTarget goal (scope ++ helper)) catch _ => pure ()
+
 namespace Inv08.MemoryMember
 
 def Reads (c : Context) (r : Runtime) (e : Expr) (v : Nat) :=
@@ -26,6 +35,7 @@ theorem fromMemory (c : Context) (r : Runtime) (name : String) (id index value :
   rw [Nat.add_comm]
   change Expr.evalFuel (n+4) c r (.index (.var name) (.word index)) = _
   rw [Expr.evalFuel]
+  unfold_member_index_private
   simp [Expr.hasStorageRoot,Expr.hasStorageRefRoot,noBase,args,bindOk,Value.expectWord,norm,
     Runtime.derefMemoryValue,Value.index?,item,liftOk]
 

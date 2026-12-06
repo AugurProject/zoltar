@@ -32,7 +32,7 @@ private theorem eventFrame (base : State) (c : Context) (label : String) (es : L
     · change mid = r at eq
       subst mid
       dsimp only
-      split <;> first | exact Frame.pureValue (P := fun res : Result => res.runtime.state.storage = base.storage) _ hr | skip
+      split <;> try exact Frame.pureValue (P := fun res : Result => res.runtime.state.storage = base.storage) _ hr
       split
       · rename_i next ok
         exact Frame.pureValue (P := fun res : Result => res.runtime.state.storage = base.storage)

@@ -137,7 +137,7 @@ theorem owner_plan (eligible : ¬ (recipient = 0 ∨ recipient = ledger))
     ⟨fun _ _ => rfl, fun pull => ⟨assigned pull, rfl⟩⟩
   simp only [plan]
   rw [claim_after_materialization _ _ _ _ _ _ _ _ _ eligible materializes]
-  simp only [sendCollateral, positive, if_false, funding_succeeds _ _ _ _ _ funded]
+  simp only [sendCollateral, positive, ite_false, funding_succeeds _ _ _ _ _ funded]
   simp [record, positive, accept]
   rfl
 

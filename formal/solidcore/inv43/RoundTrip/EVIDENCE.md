@@ -11,7 +11,7 @@
 | Lean | `4.28.0`, commit `7e01a1bf5c70fc6167d49c345d3bf80596e9a79b` |
 | solc | `0.8.35+commit.47b9dedd.Linux.g++` |
 
-The table records the original replay environment. The current [replay instructions](README.md#replay) use a fork commit with the same SolidCore Lean tree digest.
+The table records the original replay environment. A later replay on Lean 4.28.0 used SolidCore `9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12`, which had the same SolidCore Lean tree digest. The current [replay instructions](README.md#replay) use Lean 4.36.0 and SolidCore `64889b3f72f0a773f92d17fcc5f7409c12549626`, whose Lean tree digest differs. This evidence has not been re-recorded for that pin.
 
 The parent replay rebuilds the INV-43 Lean modules from the committed
 proof sources and hash-checked source extraction. The dependency
@@ -26,7 +26,7 @@ comment, the final theorem was rebuilt against those same parent objects.
 The final source digest and axiom report follow.
 
 ```text
-a9fa4c5250c3f8cf9a33d8675c734d10854d9381b70da176c043e644869e8d33  RoundTrip.lean
+af6ed744fabf99225cc1ce1ccfc1242c43ebece4f4f3169a937714397dc2283c  RoundTrip.lean
 'Inv43RoundTrip.checkedRoundTrip' depends on axioms: [propext,
  Classical.choice,
  Lean.ofReduceBool,

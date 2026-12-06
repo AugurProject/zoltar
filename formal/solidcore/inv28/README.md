@@ -13,7 +13,7 @@ The proof projects successful completions of one `SharedPoolPriceFeed` at revisi
 
 ## Replay
 
-Run from the repository root with Python 3 and Lean 4.28.0.
+Run from the repository root with Python 3 and Lean 4.36.0.
 
 ```sh
 python3 -IB formal/solidcore/inv28/check.py --lean /path/to/lean

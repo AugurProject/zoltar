@@ -28,7 +28,7 @@ private theorem getEncoded {s : State} {root : Root} {q : Word} {v : Option Outc
   classical
   have found : ∃ w, Reads s root.toNat q.toNat w ∧ w < 2 ^ 256 := ⟨_, read, wordFits v⟩
   unfold get
-  rw [dif_pos found, found.choose_spec.1.unique read]
+  rw [dite_eq_left found, found.choose_spec.1.unique read]
   rfl
 
 /-- Pin the setter to this modeled invocation and its successful result. -/
@@ -348,7 +348,7 @@ theorem sameStoreSiblings :
     (firstProposalPublic .refl rightPath).1, ?_⟩
   intro map roots parent left right observe parentRoot leftRoot rightRoot
   refine ⟨?_, ?_, ?_⟩
-  · exact publicRead map observe (v := none) (by simpa [parentRoot] using parentRead)
+  · exact publicRead map observe (v := none) (by simpa [parentRoot] using! parentRead)
   · have read := publicRead map observe (s := s) (roots := roots) (u := left) (q := 42) (v := some invalid)
         (by simpa [leftRoot, storedWord, invalid] using leftRead)
     have invalidCode : (raw invalid).toFin = FixedInvalid.invalid := by decide

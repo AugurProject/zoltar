@@ -18,7 +18,7 @@ theorem setThrough (w : Nat) (x : Digits) (seen : Shared.norm w=x.pack) (v : Fin
   have sub : x.pack - x.a = B*(x.b.val+B*(x.c.val+B*(x.d.val+B*x.high.val))) := Nat.add_sub_cancel_left _ _
   have updated : x.pack-x.a+v=({x with a:=v}).pack := by rw [sub]; exact Nat.add_comm _ _
   have normal : Shared.norm ({x with a:=v}).pack = ({x with a:=v}).pack := Nat.mod_eq_of_lt (fits _)
-  simp only [replace,wordReplaceBitRange,show (48==0)=false by decide,Bool.false_eq_true,if_false,seen,
+  simp only [replace,wordReplaceBitRange,show (48==0)=false by decide,Bool.false_eq_true,ite_false,seen,
     Nat.pow_zero,Nat.div_one,Nat.mul_one,small,Nat.mod_eq_of_lt v.isLt,previous,updated,normal]
 
 theorem setSettled (w : Nat) (x : Digits) (seen : Shared.norm w=x.pack) (v : Fin B) :
@@ -31,7 +31,7 @@ theorem setSettled (w : Nat) (x : Digits) (seen : Shared.norm w=x.pack) (v : Fin
     norm_num [B]
     omega
   have normal : Shared.norm ({x with c:=v}).pack = ({x with c:=v}).pack := Nat.mod_eq_of_lt (fits _)
-  simp only [replace,wordReplaceBitRange,show (48==0)=false by decide,Bool.false_eq_true,if_false,seen,
+  simp only [replace,wordReplaceBitRange,show (48==0)=false by decide,Bool.false_eq_true,ite_false,seen,
     small,Nat.mod_eq_of_lt v.isLt,previous,updated,normal]
 
 end Inv08.Packed

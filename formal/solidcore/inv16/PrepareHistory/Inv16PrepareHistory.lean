@@ -142,7 +142,7 @@ private theorem allocRows {before map c row next}
     subst next
     refine ⟨Nat.le_succ _, fun id outside => ?_⟩
     change (if id = c.tree.lastId + 1 then row else c.tree.nodes id) = c.tree.nodes id
-    apply if_neg
+    apply ite_eq_right
     intro same
     exact outside ⟨by omega, by simp [same]⟩
   · simp [SetterTrace.alloc, allocate, checkedIncrement, room] at h

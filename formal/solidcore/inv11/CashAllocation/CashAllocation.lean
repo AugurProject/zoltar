@@ -115,7 +115,7 @@ def Accounting (route : Route) (s : State) (es : List Export) : Prop :=
 
 private theorem weightAppend (xs ys : List Export) :
     weight (xs ++ ys) = weight xs + weight ys := by
-  simp [weight, List.sum_append_nat]
+  simp [weight]
 
 private theorem noHits {route key source es} {s : State}
     (sealed : ∀ e ∈ es, ∃ f, s.frozen (Export.source e) = some f)
@@ -149,7 +149,7 @@ private theorem accountingStep {route s t xs ys} (step : Step route s t ys)
           exact cash key source f same (eq ▸ pre)
         | none =>
           have empty := noHits sealed same pre
-          simpa [empty, weight, gross] using zero key empty
+          simpa [empty, weight, gross] using! zero key empty
       · exact cash key parent f same (by simpa [freeze, set, h] using post)
   | choose e f hf _ _ _ =>
     rename_i s

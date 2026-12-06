@@ -9,9 +9,9 @@ theorem capture (b : State) (t : FunctionTable) (c : Context) (names : List Stri
   | zero => rw [Stmt.eval]; exact Frame.failure _
   | succ n =>
     rw [Stmt.eval]; apply Frame.bind (body n r hr)
-    intro result good; cases result <;> first | exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ good | skip
+    intro result good; cases result <;> try exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ good
     dsimp only
-    split_ifs <;> first | exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ good | skip
+    split_ifs <;> try exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ good
     split
     · rename_i mid vals update wrote
       exact Frame.pureValue (P:=fun res : Result => region b res.runtime) (.normal _) (namedPlain _ _ _ _ _ good wrote)
@@ -24,8 +24,8 @@ theorem requireFrame (P : Runtime → Prop) (t : FunctionTable) (c : Context) (e
     rw [Stmt.eval]; apply Frame.bind (Frame.caught (valid _ c r)); rintro (err|⟨v,mid⟩) eq
     · exact Frame.pureValue (P:=fun res : Result => P res.runtime) _ hr
     · change mid=r at eq; subst mid; dsimp only
-      split <;> first | exact Frame.pureValue (P:=fun res : Result => P res.runtime) _ hr | skip
-      split <;> first | exact Frame.pureValue (P:=fun res : Result => P res.runtime) _ hr | skip
+      split <;> try exact Frame.pureValue (P:=fun res : Result => P res.runtime) _ hr
+      split <;> try exact Frame.pureValue (P:=fun res : Result => P res.runtime) _ hr
       cases reason <;> exact Frame.pureValue (P:=fun res : Result => P res.runtime) _ hr
 theorem emitFrame (b : State) (t : FunctionTable) (c : Context) (name : String) (es : List Expr) (valid : ∀ e∈es, Frame.ReadOnly e) :
     Frame.StmtPreserves (region b) t c (.emitEvent name es) := by
@@ -41,7 +41,7 @@ theorem emitFrame (b : State) (t : FunctionTable) (c : Context) (name : String) 
     rintro (err|⟨vs,mid⟩) eq
     · exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ hr
     · change mid=r at eq; subst mid; dsimp only
-      split <;> first | exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ hr | skip
+      split <;> try exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ hr
       split
       · rename_i out ok
         have same := logPreservesStorage _ _ _ _ _ ok

@@ -44,7 +44,7 @@ theorem flip (c : Context) (r : Runtime) (tw : Nat) (T : tw<R) (pos : 0<tw) (un 
     let rhs := twice (op BinaryOp_add (Expr_ternary (equalZero g) zero (div (sub zero g) g)) one)
     Inv40.Reads c r rhs.value (((R-tw)/tw+1)%R) := by
   have G := wordVar c r _ _ T toTwos
-  have Z : Inv40.Reads c r (equalZero (v "twos")).value 0 := by simpa only [if_neg (Nat.ne_of_gt pos)] using eqZero G T
+  have Z : Inv40.Reads c r (equalZero (v "twos")).value 0 := by simpa only [ite_eq_right (Nat.ne_of_gt pos)] using eqZero G T
   have S := diffRead (l:=zero) (Inv08.Authority.literal c r 0 (by decide)) G (by decide) T un
   have ne : R-tw<R := by omega
   rw [Nat.zero_add,Nat.mod_eq_of_lt ne] at S

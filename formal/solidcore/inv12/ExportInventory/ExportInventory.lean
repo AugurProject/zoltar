@@ -296,7 +296,7 @@ private theorem Execution.refine {s chosen pieces delivered entries remainder}
     · subst owner
       exact move.write.trans (Journal.materialization_frame win pieces delivered ids member fresh settled)
     · rw [move.frame owner same, related owner unchosen, Journal.live_move ids member rfl fresh owner,
-        if_neg (Ne.symm same), Nat.add_zero]
+        ite_eq_right (Ne.symm same), Nat.add_zero]
   | choose call pending fresh frame tail ih =>
     apply InventoryRun.choose call.read (valid_read call pending (related _ fresh))
     apply ih ((List.filter_sublist.filterMap Liability.bid).nodup ids)

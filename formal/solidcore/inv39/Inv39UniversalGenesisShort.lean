@@ -8,6 +8,6 @@ theorem shortWrite (s : State) (slot : Nat) (bs : List Source.Byte)
     s.storeStorageBytesAt slot bs=s.storeSlot slot (storageBytesShortWord (bs.map normByte)) := by
   unfold State.storeStorageBytesAt
   rw [zero]
-  simp only [List.length_map,if_pos small]
+  simp only [List.length_map,ite_eq_left small]
   simp [storageBytesHeader?,Shared.norm,State.clearStorageBytesLongSlots,State.clearStorageBytesLongSlotsFuel]
 end Inv39.UniversalGenesis

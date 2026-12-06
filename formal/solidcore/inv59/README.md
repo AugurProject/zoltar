@@ -20,7 +20,7 @@ Two additional replays check how cash reaches its destination. Run all three for
 - [Payout](Payout/README.md) follows the owner's stored and accrued fees through a failed delivery and an eligible retry at the same accounting snapshot. It also derives the sender, recipient and amount of every transfer in a successful nonempty burn flush.
 
 Requires Python 3.10+, Bun with the checkout's dependencies, solc
-`0.8.35+commit.47b9dedd` and Lean 4.28.0. The replay builds three new Lean
+`0.8.35+commit.47b9dedd` and Lean 4.36.0. The replay builds three new Lean
 modules in a temporary directory. It does not invoke the shared SolidCore
 replay or the existing collateral tests.
 

@@ -63,7 +63,7 @@ theorem ledger_pair_fits {state : Ledger} (history : Reachable state)
     balance sender state.rows + balance recipient state.rows < R := by
   obtain ⟨sum, word⟩ := ledger_conservation history
   have residual := balanceLE recipient (setBalance sender 0 state.rows)
-  rw [balanceSet, if_neg (Ne.symm distinct)] at residual
+  rw [balanceSet, ite_eq_right (Ne.symm distinct)] at residual
   have partition := totalSet sender 0 state.rows
   omega
 

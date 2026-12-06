@@ -244,8 +244,8 @@ def main():
     solc, lean = args.solc.resolve(), args.lean.resolve()
     if b'Version: 0.8.35+' not in inv.run(solc, '--version'):
         raise SystemExit('Expected native solc 0.8.35')
-    if b'version 4.28.0,' not in inv.run(lean, '--version'):
-        raise SystemExit('Expected Lean 4.28.0')
+    if b'version 4.36.0,' not in inv.run(lean, '--version'):
+        raise SystemExit('Expected Lean 4.36.0')
     projection = migration_projection(solc)
     audit_flow(projection)
     service_check = ready.load_checker('service_check', 'Service')

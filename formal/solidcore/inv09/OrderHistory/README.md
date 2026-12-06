@@ -60,7 +60,7 @@ Run from the checkout root.
 ```sh
 python3 -IB formal/solidcore/inv09/OrderHistory/check.py \
   --solc /tmp/zoltar-solc-0.8.35 \
-  --lean /tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean
+  --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean
 ```
 
 The checker pins the production compiler closure to `fd1498b84e`, audits

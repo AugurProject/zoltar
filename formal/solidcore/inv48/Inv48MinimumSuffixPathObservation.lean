@@ -18,6 +18,8 @@ theorem extend (s : Inv48.RawMinimumResult.Observation (n+5) c state p trace out
     (success : out.success = true) : Nonempty (Observation n c state p trace out) := by
   have ordinary := Inv48.WrapperTraversal.successfulBodyOrdinary Inv48.PositiveABI.entry
     state s.result out (by rw [Inv48.PositiveABI.metadata.2.2.2.2]; rfl) s.finish success
+    (Inv48.ModelNoRaw.body _ _ _ Inv48.PositiveABI.entry _ _ (Inv48.ModelNoRaw.namedMem Inv48.PositiveABI.found)
+      (by rw [Inv48.PositiveABI.body]; exact s.body))
   obtain ⟨path⟩ := recover n c _ trace s.result ordinary s.body
   obtain ⟨cut⟩ := rounded path ordinary
   exact ⟨⟨s,path,cut⟩⟩

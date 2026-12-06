@@ -14,7 +14,7 @@ theorem notAuthorized (c : Context) (t : FunctionTable) (r : Runtime) (n : Nat)
     simp [Runtime.loadImmutableField,fields,holds,Ty.coerceValue?]
     rfl
   have equal := Inv32WideGuards.eqWord c.checked c.sender owner word ownerFit
-  simp only [if_neg neq] at equal
+  simp only [ite_eq_right neq] at equal
   have cond : authorityCheck.eval c r = pure (.word (boolWord false),r) :=
     Inv32Eval.binary 3 c r .eq (by intro h; cases h) (by intro h; cases h) .caller (.immutable "zoltar") (.word c.sender) (.word owner) (.word (boolWord false))
       (by rw [Expr.evalFuel]) read equal

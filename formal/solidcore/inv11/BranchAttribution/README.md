@@ -51,11 +51,11 @@ the canonical coordinator and alignment of its getter and freeze reads
 with that history. The kernel proof uses the existing checked-source
 projection of the coordinator's allocation writes and floor division.
 
-From the repository root, using native solc 0.8.35 and Lean 4.28.0:
+From the repository root, using native solc 0.8.35 and Lean 4.36.0:
 
 ```sh
 python3 -IB formal/solidcore/inv11/BranchAttribution/replay.py \
-  --solc /path/to/solc-0.8.35 --lean /path/to/lean-4.28.0/bin/lean
+  --solc /path/to/solc-0.8.35 --lean /path/to/lean-4.36.0/bin/lean
 ```
 
 Replay compiles the Solidity sources at

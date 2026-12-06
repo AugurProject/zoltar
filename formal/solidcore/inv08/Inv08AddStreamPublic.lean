@@ -5,7 +5,7 @@ open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv03.Bodies
 namespace Inv08.AddStream
 open ExpiryStorage FundingHistory
 def outputState (c : Context) (s : State) (f : Funding) (p : Record) :=
-  {post (Release.entryState c s) f p with constructorOutput? := none}
+  {post (Release.entryState c s) f p with constructorOutput? := none, rawReturnData? := none}
 def modBody := Inv03.Bodies.block [Authority.callerGuard,Authority.initializedGuard,
   Inv32Shapes.Stmt_captureReturn (Inv32Shapes.seq []) (Inv03.Bodies.block [forwardCall])]
 
@@ -35,6 +35,7 @@ theorem publicBodyRuns (n : Nat) (c : Context) (r : Runtime) (f : Funding) (p : 
   have restore : dest.popScope.popScope.popScope=(afterFunding (Authority.post c r) f p).withFrame (frame f) := by
     simp only [dest,afterFunding,allocated,a,guard,root,base,Authority.post,Authority.bytes,
       Runtime.allocMemory,Runtime.popScope,Runtime.pushScope,Runtime.withFrame,List.drop]
+    rfl
   rw [←restore]
   apply Inv32Hoist.block (n+43) t c base dest.popScope.popScope _
   exact (Inv32FloorStart.seqStep _ _ _ _ _ _ _ U).trans ((Inv32FloorStart.seqStep _ _ _ _ _ _ _ V).trans
@@ -69,8 +70,17 @@ theorem generated (n : Nat) (c : Context) (s : State) (f : Funding) (p : Record)
   rfl
 end Inv08.AddStream
 
+/-- Lean 4.36 records each `native_decide` or `bv_decide` evaluation as its own axiom asserting `e = true`. -/
+private def nativeDecideAxiom (env : Lean.Environment) (name : Lean.Name) : Bool :=
+  name.components.contains `_native &&
+    (name.components.contains `native_decide || name.components.contains `bv_decide) &&
+    match env.find? name with
+    | some (.axiomInfo info) => info.type.isAppOfArity ``Eq 3 &&
+        info.type.getArg! 0 == .const ``Bool [] && info.type.getArg! 2 == .const ``Bool.true []
+    | _ => false
+
 open Lean in
 run_cmd
-  let allowed := #[``propext,``Classical.choice,``Quot.sound,``Lean.ofReduceBool,``Lean.trustCompiler]
+  let allowed := #[``propext,``Classical.choice,``Quot.sound]
   for dep in ← collectAxioms ``Inv08.AddStream.generated do
-    unless allowed.contains dep do throwError "Unexpected funding execution axiom {dep}"
+    unless allowed.contains dep || nativeDecideAxiom (← getEnv) dep do throwError "Unexpected funding execution axiom {dep}"

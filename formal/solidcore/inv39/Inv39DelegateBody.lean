@@ -25,7 +25,7 @@ theorem delegateBody (n : Nat) (c : Context) (r : Runtime) (A : Nat → Prop) (b
   have kept := framed named.state A b x c.sender old v prior separate
   have chargedBook := Books.ofStorageEq store kept.1
   have cap : charged.state.loadSlot theoretical.slot=r.state.loadSlot theoretical.slot := by
-    simpa only [State.loadSlot,store] using kept.2
+    simpa only [State.loadSlot,store] using! kept.2
   let ready := three charged x y v
   obtain ⟨done,call,_,finalBook,finalCap⟩ := Inv39.transferCall (n+2) c ready A b x y v "_ic_arg_0" "_ic_arg_1" "_ic_arg_2"
     rfl rfl rfl xw yw xn yn X Y sep chargedBook enough fit fields events

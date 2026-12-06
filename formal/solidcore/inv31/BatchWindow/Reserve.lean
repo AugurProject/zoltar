@@ -62,7 +62,7 @@ theorem reserveLoop (ops : List Slot) (gas reserve : Nat) (base : 85201 ≤ rese
       | cons second tail => exact gate
     obtain ⟨left, success, remains⟩ := ih (gas - op.before - op.attempt) (reserve + 15575 + spare op)
       (by omega) (fun a ha => source a (by simp [ha])) nextGate (by omega)
-    exact ⟨left, by rw [run, if_pos ⟨by omega, guard, by omega⟩]; exact success, by omega⟩
+    exact ⟨left, by rw [run, ite_eq_left ⟨by omega, guard, by omega⟩]; exact success, by omega⟩
 
 theorem registeredReserve (ops : List Slot) (registered gas prelude : Nat)
     (admitted : budget ops ≤ registered) (entry : gas > registered + 100000)
@@ -81,11 +81,18 @@ theorem prefixProgress (prior : List Slot) (last : Slot) (registered gas prelude
     (source : ∀ op ∈ prior, priced op) :
     ∃ left, run (gas - prelude) prior = some left ∧ left > last.allowance + 185201 := by
   have sum : budget (prior ++ [last]) = budget prior + (last.allowance + 100000) := by
-    simp [budget, List.sum_append_nat]
+    simp [budget]
   dsimp [entryGas, getterGas, ProductionWindow.memCost] at cost
   have reserve := longSchedule prior (last.allowance + 185201) source (by omega) (by omega)
   apply scheduledLoop _ _ _ source reserve
-  omega
+  -- Lean 4.36: omega exceeds the recursion limit on this goal; chain the linear bounds directly.
+  apply Nat.lt_sub_of_add_lt
+  have paid : budget prior + (last.allowance + 100000) ≤ registered := sum ▸ admitted
+  calc budget prior + (last.allowance + 185201) + prelude
+      ≤ budget prior + (last.allowance + 185201) + 14799 := Nat.add_le_add_left cost _
+    _ = budget prior + (last.allowance + 100000) + 100000 := by simp only [Nat.add_assoc, Nat.reduceAdd]
+    _ ≤ registered + 100000 := Nat.add_le_add_right paid _
+    _ < gas := entry
 
 /-- After at least one preceding attempt, 64,771 extra gas suffices even
     at the largest registered final allowance and maximum preparation cost. -/

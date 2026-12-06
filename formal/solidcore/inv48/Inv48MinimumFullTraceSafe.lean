@@ -40,7 +40,7 @@ theorem stmtQuiet (depth : Nat) (t : FunctionTable) (s : Source.Stmt)
     cases fuel with
     | zero => rw [Stmt.eval]; exact quietThrow _
     | succ n =>
-      cases s <;> try simp only [stmtSafe,Bool.and_eq_true] at safe <;> try contradiction
+      cases s <;> try (simp only [stmtSafe,Bool.and_eq_true] at safe; try contradiction)
       case assign target e =>
         cases target <;> simp only [stmtSafe] at safe <;> try contradiction
         exact assignQuiet _ _ _ _ _ _ safe

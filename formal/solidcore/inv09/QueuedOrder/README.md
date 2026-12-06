@@ -67,7 +67,7 @@ representation, including for a supplied order below the watermark.
 From the repository root:
 
     python3 -IB formal/solidcore/inv09/QueuedOrder/replay.py \
-      --lean /tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+      --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
       --solc /tmp/zoltar-solc-0.8.35 \
       --solidcore /tmp/inv11-replay-clean.DS6c5ojZ/core
 

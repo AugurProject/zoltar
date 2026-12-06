@@ -37,8 +37,7 @@ private theorem scalarVar (fuel : Nat) (t : FunctionTable) (c : Context) (r next
   rw [Stmt.eval]
   dsimp only
   have noStorage : r.lookupStorageBase? source = none := by simp [Runtime.lookupStorageBase?,read]
-  rw [noMem,notMem,noStorage]
-  simp only [Bool.false_eq_true,if_false,rhs]
+  simp only [noMem,notMem,noStorage,Option.isSome_none,Bool.false_eq_true,ite_false,rhs]
   change (do
     match ← ((LValue.var name).resolveWithRuntime c r).caught with
     | .ok (target,r') => match target.write c r' (.word v) with
@@ -78,7 +77,7 @@ private theorem scalarVar (fuel : Nat) (t : FunctionTable) (c : Context) (r next
   unfold transferStmt
   rw [Stmt.eval]
   simp only [read,Value.expectWord,zero,enc,Value.asBytes?,notConstruction,
-    Bool.and_false,Bool.false_and,Bool.or_false,Bool.false_eq_true,if_false]
+    Bool.and_false,Bool.false_and,Bool.or_false,Bool.false_eq_true,ite_false]
   have nr : SolidCore.Solidity.Shared.norm rep = rep := Nat.mod_eq_of_lt hr
   have nb (v : Nat) : normByte (normByte v) = normByte v := by
     simp [normByte,SolidCore.Solidity.Shared.Account.byte]
@@ -92,7 +91,7 @@ private theorem scalarVar (fuel : Nat) (t : FunctionTable) (c : Context) (r next
   change (do let result ← selfDispatchCall c r.state .call rep (calldata payer escrow amount) 0 none
              _) = _
   rw [call]
-  simp only [pb,transferResult,if_true,List.map_cons,List.map_nil]
+  simp only [pb,transferResult,ite_true,List.map_cons,List.map_nil]
   rw [decoded]
   dsimp only
   have clean : AbiCleanups.acceptOrUnspecified [.none] [.word (boolWord bit)] = true := by simp [AbiCleanups.acceptOrUnspecified,AbiCleanups.accept,AbiCleanup.accepts]
@@ -102,7 +101,7 @@ private theorem scalarVar (fuel : Nat) (t : FunctionTable) (c : Context) (r next
       Bind.bind,Option.bind,SolidCore.Solidity.Shared.norm,
       SolidCore.Solidity.Shared.wordModulus,EvmYul.UInt256.size,wordEq]
   rw [clean,binding]
-  simp only [if_true]
+  simp only [ite_true]
   let work := (recorded r s rep payer escrow amount output).withFrame [("__ext0",.word (boolWord bit))]
   have bound : work.lookupLocal? "_sol_hoist_0" = some (.word old) := by
     simpa [work,recorded,Runtime.withFrame,Runtime.recordExternalInteraction,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?] using B

@@ -170,7 +170,7 @@ to establish either the snapshot or the allocation induction.
 
 ## Scoped replay
 
-Use Lean 4.28.0 and native solc 0.8.35 from the repository root.
+Use Lean 4.36.0 and native solc 0.8.35 from the repository root.
 
 ```sh
 python3 -IB formal/solidcore/inv11/CashAllocation/replay.py \

@@ -15,4 +15,4 @@ The [book](../../../../solidity/contracts/statoblast/SecurityPoolSettlementBook.
 
 ## Replay
 
-From the repository root, run `bash formal/solidcore/inv67/OriginIndex/replay.sh` with Lean 4.28.0 and native solc 0.8.35 on PATH, or set `LEAN` and `SOLC_035` to their executables. The runner checks the source baseline, recompiles the arithmetic binding, verifies the induction, and compares both theorem axiom reports.
+From the repository root, run `bash formal/solidcore/inv67/OriginIndex/replay.sh` with Lean 4.36.0 and native solc 0.8.35 on PATH, or set `LEAN` and `SOLC_035` to their executables. The runner checks the source baseline, recompiles the arithmetic binding, verifies the induction, and compares both theorem axiom reports.

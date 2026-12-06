@@ -88,7 +88,7 @@ python3 formal/solidcore/inv59/InstalledPayments/replay.py \
 ```
 
 The runner uses the pinned Linux x86-64 ELF solc
-`0.8.35+commit.47b9dedd` and Lean 4.28.0. It checks the typed source,
+`0.8.35+commit.47b9dedd` and Lean 4.36.0. It checks the typed source,
 selector and writer bindings and compiles the exact WETH runtime with the
 repository compiler profile. It compiles the proof dependency closure in a
 temporary directory. The axiom audit checks local theorem coverage, the

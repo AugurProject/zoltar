@@ -6,12 +6,12 @@ The [catalogue proof and replay instructions](Catalogue/README.md) cover both fi
 
 ## Reproduce the base lemmas
 
-From the repository root, with native solc 0.8.35 and Lean 4.28.0:
+From the repository root, with native solc 0.8.35 and Lean 4.36.0:
 
 ```sh
 python3 -IB formal/solidcore/inv09/check.py \
   --solc /path/to/solc-0.8.35 \
-  --lean /path/to/lean-4.28.0/bin/lean
+  --lean /path/to/lean-4.36.0/bin/lean
 ```
 
 The check compares the catalogue, compiler input closure, and purchase adapter against Git blobs at the baseline. It checks selected typed AST bodies and lowers the selected sum, subtraction, query wiring and guard predicates to Lean. The cursor loop is a handwritten projection checked against the exact selected body. Solc supplies its node field offsets, with the index's inherited `nodes` at slot 1 and the retained word at offset 9. The storage model takes decoded mapping entries as input. The check builds in a temporary directory, runs the Lean examples and audits all package declarations for transitive axioms. The package uses Lean's standard modules and the supplied eligibility argument and path induction. It needs no scratch sources, historical replay, cached proof objects, or patched interpreter.

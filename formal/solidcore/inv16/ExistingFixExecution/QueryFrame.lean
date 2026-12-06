@@ -29,18 +29,18 @@ theorem runTree_frame {before after : Storage} {base key : Word} {fuel : Nat} {r
     by_cases empty : root = 0
     · simp [runTree, empty]
     · have row := rows root (by
-        rw [visited, if_neg empty]
+        rw [visited, ite_eq_right empty]
         exact List.mem_cons_self)
-      simp only [runTree, empty, if_false, row]
+      simp only [runTree, empty, ite_false, row]
       split
       · rfl
       · rename_i branch
         apply ih
         intro id mem
         apply rows id
-        rw [visited, if_neg empty]
+        rw [visited, ite_eq_right empty]
         dsimp only
-        rw [if_neg branch]
+        rw [ite_eq_right branch]
         exact List.mem_cons_of_mem _ mem
 
 /-- No counter agreement or unqueried index separation is needed for

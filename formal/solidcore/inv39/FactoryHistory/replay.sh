@@ -8,7 +8,7 @@ lean=$(realpath "$(command -v "${LEAN:-lean}")")
 solc=$(realpath "$(command -v "${SOLC:-solc}")")
 
 "$lean" --version | tee "$scratch/version"
-rg -q 'version 4\.28\.0,' "$scratch/version"
+rg -q 'version 4\.36\.0,' "$scratch/version"
 cd -- "$package"
 export PYTHONDONTWRITEBYTECODE=1
 python3 check_catalogue.py "$solc" "$scratch/Inv39CurrentSource.lean" "$scratch/FactoryCatalogue.lean"

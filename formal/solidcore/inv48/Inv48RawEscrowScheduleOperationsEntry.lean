@@ -23,7 +23,7 @@ theorem rawEntry (wrapper : FunctionDef)
       base state self sender value data = some raw)
     (run : Interaction.Executes raw trace (.ok out)) (success : out.success = true) :
     ∃ p a b rawBatch batch entryRuntime result,
-      args = [.word p,.word a,.word b,rawBatch] ∧
+      Inv48.BatchPointer.Entry data args p a b rawBatch ∧
       (Inv48.BatchLoopClosure.batchDecl wrapper).ty.coerceValue? rawBatch = some batch ∧
       finish Inv48.Source.model.core wrapper state result = .ok out ∧
       Interaction.Executes (Stmt.eval (n+9) Inv48.Source.model.core.table
@@ -62,6 +62,7 @@ theorem rawEntry (wrapper : FunctionDef)
       rw [show Inv48.Source.model.core.findFunctionByName? "requestSecurityPoolPriceWithOperations" = some wrapper from found,Option.any_some] at facts
       simp only [Bool.and_eq_true] at facts
       exact Inv48.WrapperTraversal.oneUint _ facts.2) done success
+    (Inv48.ModelNoRaw.body _ _ _ _ _ _ (Inv48.ModelNoRaw.selectedMem selected) exec)
   have cont : validation.continuation = enclosing (n+7) c ys zs := by
     simpa only [context] using continuation
   obtain ⟨needed,g,le,hg,limit,site,sfuel,scontext,temps,bodyResult,bt,ft,rest,final,split,body,finish,last⟩ :=
@@ -69,7 +70,7 @@ theorem rawEntry (wrapper : FunctionDef)
       p a b 0 batch hp ha hb ready.1 ready.2 fn registered
   refine ⟨p,a,b,rawBatch,batch,entryRuntime,result,argsEq,bound,done,exec,needed,g,le,hg,limit,
     site,scontext,sfuel,temps,bodyResult,bt,ft,rest,final,split,?_,finish,last,?_,?_,?_⟩
-  · simpa only [scontext] using body
+  · simpa only [scontext] using! body
   · rfl
   · rfl
   · exact ⟨by rfl,by rfl,by rfl⟩

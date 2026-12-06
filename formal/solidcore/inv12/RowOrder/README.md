@@ -36,7 +36,7 @@ It supplies no comparison with the source-only floor increment. The general
 result therefore retains a row-order or cash-dominance premise. The proof
 models committed source-field writes and the rollback of an enclosing frame.
 
-Run the Solidity writer census, operand checks, and Lean 4.28.0 proof from the
+Run the Solidity writer census, operand checks, and Lean 4.36.0 proof from the
 repository root with solc 0.8.35.
 
 ```sh

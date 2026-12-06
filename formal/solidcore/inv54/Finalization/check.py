@@ -20,7 +20,7 @@ def main():
     solc = shutil.which(os.environ.get('SOLC', 'solc'))
     require(lean and solc, 'Set LEAN and SOLC to the cached native toolchain paths')
     version = subprocess.check_output([lean, '--version'], text=True)
-    require(version.startswith('Lean (version 4.28.0,'), f'Unexpected Lean version: {version}')
+    require(version.startswith('Lean (version 4.36.0,'), f'Unexpected Lean version: {version}')
     prefix = subprocess.check_output([lean, '--print-prefix'], text=True).strip()
     lean = str(Path(prefix) / 'bin' / 'lean')
     solc = str(Path(solc).absolute())

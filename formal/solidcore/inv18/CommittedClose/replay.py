@@ -35,9 +35,9 @@ def main():
     solc = shutil.which(os.environ.get('SOLC', 'solc'))
     require(lean and solc, 'Set LEAN and SOLC or put them on PATH')
     lean, solc = Path(lean).absolute(), Path(solc).absolute()
-    require(close['run']([lean, '--version']).startswith('Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(close['run']([lean, '--version']).startswith('Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
     require(hashlib.sha256(close_path.read_bytes()).hexdigest() ==
-            'fb8970bed8c8ca2c76b811b97b5a3b1ad4a04bc5b911f25f33fd08f2eda85410', 'INV-20 ClosingRead proof differs from baseline 62fe9e7f1b')
+            '600245548f0c7bdc5a848aafc4550c4612c92c6bc2d2c54e543554dc3f5ff6a8', 'INV-20 ClosingRead proof differs from baseline 62fe9e7f1b')
 
     inv18['check_source'](solc)
     public['check_history_source'](solc)

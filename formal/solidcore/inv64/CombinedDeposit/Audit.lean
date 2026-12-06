@@ -16,7 +16,8 @@ run_cmd do
       `Inv64.CombinedDeposit.Examples.sponsored_raises_target] do
     unless env.contains root do
       throwError "Missing audit root: {root}"
-    let (_, collected) := ((CollectAxioms.collect root).run env).run {}
-    unless collected.axioms.all ([`propext, `Classical.choice, `Quot.sound].contains) do
-      throwError "Unexpected axioms for {root}: {collected.axioms}"
-    logInfo m!"{root}: {collected.axioms}"
+    -- Lean 4.36 exports only `collectAxioms`.
+    let collectedAxioms ← collectAxioms root
+    unless collectedAxioms.all ([`propext, `Classical.choice, `Quot.sound].contains) do
+      throwError "Unexpected axioms for {root}: {collectedAxioms}"
+    logInfo m!"{root}: {collectedAxioms}"

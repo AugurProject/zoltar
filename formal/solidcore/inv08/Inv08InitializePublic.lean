@@ -5,7 +5,7 @@ namespace Inv08.Initialize
 /-- Fresh clone state whose immutable `initializer` is `sender`, with zero storage. -/
 def fresh (sender : Nat) := State.empty.storeImmutable "initializer" (.word sender)
 def output (c : Context) (s : State) (tm d : Nat) :=
-  {FundingHistory.initializeStorage (Release.entryState c s) tm d with constructorOutput? := none}
+  {FundingHistory.initializeStorage (Release.entryState c s) tm d with constructorOutput? := none, rawReturnData? := none}
 
 theorem publishedInitializer : model.core.context.immutableField? "initializer" = some ⟨"initializer",.address⟩ := by
   let recognizes : Option ImmutableField → Bool := fun | some ⟨"initializer",.address⟩ => true | _ => false

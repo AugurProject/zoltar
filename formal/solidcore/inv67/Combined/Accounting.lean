@@ -69,7 +69,7 @@ inductive Run (opening : State) : Nat → Nat → State → Prop where
 private theorem selected_units {b : Book} (valid : b.WellFormed)
     (selected : b.questions = left ++ q :: right) : q.units ≤ b.weight := by
   have cap := valid.2.2.1
-  simp [selected, units, List.sum_append_nat] at cap
+  simp [selected, units] at cap
   omega
 
 private theorem active_cash_identity (step : Portfolio.Step b d p z) :
@@ -133,12 +133,12 @@ private theorem reserve_accounting (s : State) (left right : List Question) (q :
     · have cash := (funded_release s.active.cash s.active.escrow s.active.carry q.units
         s.active.weight valid.1.2.2.2.2.1 (by omega)).2.2.2.1
       simp only [State.cash, reserve, Reservation.applyCheckpoint, Tranche.cash,
-        Maturity.reserve, Maturity.advance, account, Book.account, Account.net, if_neg last,
+        Maturity.reserve, Maturity.advance, account, Book.account, Account.net, ite_eq_right last,
         Option.getD_some, List.map_cons, List.sum_cons, carry] at ⊢
       omega
   · by_cases last : q.units = s.active.weight <;>
       simp only [State.excluded, reserve, Reservation.applyCheckpoint, Maturity.reserve,
-        Maturity.advance, account, Book.account, last, if_true, if_false, List.map_cons,
+        Maturity.advance, account, Book.account, last, ite_true, ite_false, List.map_cons,
         List.sum_cons] <;> omega
 
 private theorem tranche_quote (t : Tranche) (valid : t.Valid) :
@@ -231,10 +231,10 @@ theorem Step.accounting (step : Step s d p z) (valid : s.Valid)
       · exact valid.2.2.2 entry (by simp [selected, inRight])
     · change {t with snapshot := (Maturity.burn t.snapshot shares).2}.cash +
         (Maturity.burn t.snapshot shares).1 = t.cash at cash
-      simp [State.cash, selected, List.sum_append_nat]
+      simp [State.cash, selected]
       omega
     · change t.idleCash ≤ {t with snapshot := (Maturity.burn t.snapshot shares).2}.idleCash at excluded
-      simp [State.excluded, selected, List.sum_append_nat]
+      simp [State.excluded, selected]
       omega
 
 theorem Run.accounting (run : Run a d p z) :

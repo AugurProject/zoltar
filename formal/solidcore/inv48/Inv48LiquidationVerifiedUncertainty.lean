@@ -44,10 +44,10 @@ theorem uncertaintyFromRun (n : Nat) (c : Context) (r final : Runtime) (u : Nat)
   dsimp only at run
   rw [uncertaintyEval c r u hu read] at run
   by_cases good : u<10000000
-  · rw [if_pos good] at run
+  · rw [ite_eq_left good] at run
     cases run
     exact ⟨good,rfl,rfl⟩
-  · rw [if_neg good] at run
+  · rw [ite_eq_right good] at run
     cases run
 
 /-- Exact syntactic location in the current generated liquidation library. -/

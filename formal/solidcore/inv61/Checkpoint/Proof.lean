@@ -71,7 +71,7 @@ theorem Allocation.pending_le (writes : Allocation before after) (id : Nat) :
     Delivery.pendingAt before id ≤ Delivery.pendingAt after id := by
   by_cases absent : id = 0
   · simp [Delivery.pendingAt, absent]
-  simp only [Delivery.pendingAt, if_neg absent]
+  simp only [Delivery.pendingAt, ite_eq_right absent]
   change balance id _ ≤ balance id _
   induction writes with
   | nil => exact Nat.le_refl _
@@ -201,7 +201,7 @@ theorem surviving_credit {before remaining : Delivery.Reads}
   obtain ⟨tree, clear, _⟩ := ClaimOrder.committed_winner_remaining first
   constructor
   · change Inv61.liveLots remaining.order.engine other = _
-    rw [tree, ClaimOrder.detach_eligibility, if_neg (Ne.symm different)]
+    rw [tree, ClaimOrder.detach_eligibility, ite_eq_right (Ne.symm different)]
     simp [ClaimOrder.effective, Delivery.Reads.order]
   · simp only [ClaimOrder.effective, clear, Inv61.credit_zero, tree]
     exact Inv61.detach_preserves_other _ _ _ (Ne.symm different)
@@ -234,7 +234,7 @@ theorem later_claim {before remaining current : Delivery.Reads}
   · change Inv61.liveLots remaining.order.engine removed.path = 0
     rw [engine]
     simp [Delivery.selected, ClaimOrder.remove_projection, ClaimOrder.detach_eligibility]
-  · exact if_pos (show (afterAccounting remaining forest).marked removed.path from marked)
+  · exact ite_eq_left (show (afterAccounting remaining forest).marked removed.path from marked)
   · rw [public_live (afterAccounting remaining forest) _ (fun h => fresh (old _ h))
       (initialLive ▸ live)]
     exact value

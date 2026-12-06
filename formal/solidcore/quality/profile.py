@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+from guard import require_lean
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -17,9 +19,10 @@ def main():
         parser.error('threshold must be nonnegative')
     source = args.source.resolve(strict=True)
     lean = os.environ.get('LEAN', 'lean')
-    version = subprocess.check_output([lean, '--version'], text=True)
-    if not version.startswith('Lean (version 4.28.0,'):
-        parser.error(f'expected Lean 4.28.0, found {version.strip()}')
+    try:
+        require_lean(lean)
+    except ValueError as error:
+        parser.error(str(error))
     return subprocess.run([lean, '--profile', f'-Dprofiler.threshold={args.threshold_ms}',
                            str(source)], check=False).returncode
 

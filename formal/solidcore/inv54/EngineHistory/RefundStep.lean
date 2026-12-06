@@ -72,7 +72,7 @@ theorem refund_model (m : Memory) (id : Id) (caller recipient : BitVec 160) :
         (readScalars m).finalized = true) :=
       not_or.mpr ⟨fun h => h owner, not_or.mpr ⟨by rw [unspent]; decide,
         not_or.mpr ⟨dest, by rw [fresh]; decide⟩⟩⟩
-    rw [if_neg guard]
+    rw [ite_eq_right guard]
     by_cases zero : (readBid mappingBase m id).owner = 0
     · simp [Inv54.CommittedHistory.quoteAt, zero, fresh]
     · have blocked : ((readScalars m).finalized || (readBid mappingBase m id).owner == 0 ||
@@ -80,11 +80,11 @@ theorem refund_model (m : Memory) (id : Id) (caller recipient : BitVec 160) :
         rw [fresh, unspent, beq_eq_false_iff_ne.mpr zero]
         rfl
       unfold Inv54.CommittedHistory.quoteAt
-      rw [if_neg (fun h => Bool.noConfusion (h.symm.trans blocked))]
+      rw [ite_eq_right (fun h => Bool.noConfusion (h.symm.trans blocked))]
       by_cases minZero : (readBid mappingBase m id).minimum = 0
       · simp [minZero]
       · have positive := Nat.pos_of_ne_zero minZero
-        rw [if_neg minZero, if_pos ⟨owner, unspent, dest, fresh, zero, positive⟩]
+        rw [ite_eq_right minZero, ite_eq_left ⟨owner, unspent, dest, fresh, zero, positive⟩]
         cases ahead : Inv54.BidPrefix.run mappingBase m id 137 (Inv54.BidPrefix.rootId m) 0 with
         | none => rfl
         | some n =>
@@ -97,16 +97,16 @@ theorem refund_model (m : Memory) (id : Id) (caller recipient : BitVec 160) :
               (add256 (scalar m withdrawnField) amount).map fun w => RefundWrites.mk amount w
             else none
           by_cases within : n < capacity
-          · rw [if_pos within, if_neg (fun h => (Nat.not_le_of_lt within) h.1)]
+          · rw [ite_eq_left within, ite_eq_right (fun h => (Nat.not_le_of_lt within) h.1)]
             rfl
-          · rw [if_neg within]
+          · rw [ite_eq_right within]
             by_cases fits : amount < 2^256
             · have bound := Nat.le_of_not_gt within
-              rw [show add256 0 amount = some amount by simp only [add256, Nat.zero_add, if_pos fits]]
+              rw [show add256 0 amount = some amount by simp only [add256, Nat.zero_add, ite_eq_left fits]]
               simp only [Option.bind_some, bound, fits, and_true, true_and, Nat.pos_iff_ne_zero]
               by_cases zeroAmount : amount = 0 <;> simp [zeroAmount]
-            · rw [show add256 0 amount = none by simp only [add256, Nat.zero_add, if_neg fits],
-                if_neg (fun h => fits h.2.2)]
+            · rw [show add256 0 amount = none by simp only [add256, Nat.zero_add, ite_eq_right fits],
+                ite_eq_right (fun h => fits h.2.2)]
               rfl
   · have stopped : (readBid mappingBase m id).owner ≠ caller ∨
         (readBid mappingBase m id).settled = true ∨ recipient = 0 ∨
@@ -114,7 +114,7 @@ theorem refund_model (m : Memory) (id : Id) (caller recipient : BitVec 160) :
       by_contra h
       push_neg at h
       exact guards ⟨h.1, by simpa using h.2.1, h.2.2.1, by simpa using h.2.2.2⟩
-    rw [if_pos stopped, if_neg (fun h => guards ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩)]
+    rw [ite_eq_left stopped, ite_eq_right (fun h => guards ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩)]
 
 private theorem owner_store (m : Word) :
     readField ownerField (replaceField settledField m 1) = readField ownerField m := by
@@ -138,7 +138,7 @@ theorem settle_frame (m : Memory) (key : Word) (withdrawn : Nat)
     (cell : Word) (header : cell ≠ ownerCell mappingBase key) (cash : cell ≠ 7) :
     settle m key withdrawn cell = m cell := by
   unfold settle writeWord
-  rw [if_neg cash]
+  rw [ite_eq_right cash]
   exact writeField_elsewhere _ _ _ _ _ header
 
 theorem settle_owner {m : Memory} {key other : Word} {withdrawn : Nat}
@@ -148,7 +148,7 @@ theorem settle_owner {m : Memory} {key other : Word} {withdrawn : Nat}
     readField ownerField (m (ownerCell mappingBase other))
   by_cases same : ownerCell mappingBase other = ownerCell mappingBase key
   · unfold settle writeWord
-    rw [if_neg apart, same, writeField_here, owner_store]
+    rw [ite_eq_right apart, same, writeField_here, owner_store]
   · rw [settle_frame _ _ _ _ same apart]
 
 theorem settle_header {m : Memory} {key : Word} {withdrawn : Nat}
@@ -156,7 +156,7 @@ theorem settle_header {m : Memory} {key : Word} {withdrawn : Nat}
     settle m key withdrawn (ownerCell mappingBase key) =
       replaceField settledField (m (ownerCell mappingBase key)) 1 := by
   unfold settle writeWord
-  rw [if_neg apart, writeField_here]
+  rw [ite_eq_right apart, writeField_here]
 
 theorem settle_selected {m : Memory} {key : Word} {withdrawn : Nat}
     (apart : ownerCell mappingBase key ≠ 7) :

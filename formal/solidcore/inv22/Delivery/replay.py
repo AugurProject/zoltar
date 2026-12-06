@@ -9,6 +9,14 @@ import re
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory, gettempdir
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 FORMAL = HERE.parents[1]
@@ -84,7 +92,7 @@ def git(*args):
 def pinned(path):
     relative = path.relative_to(REPO).as_posix()
     contents = path.read_bytes()
-    require(contents == git('cat-file', 'blob', f'{BASE}:{relative}'), f'Input drift: {relative}')
+    require(PR3.matches(relative, git('cat-file', 'blob', f'{BASE}:{relative}'), contents), f'Input drift: {relative}')
     return contents
 
 
@@ -144,7 +152,7 @@ def main():
     parser.add_argument('--solc', required=True)
     args = parser.parse_args()
     lean, solc = (Path(shutil.which(exe) or exe).resolve() for exe in (args.lean, args.solc))
-    require('version 4.28.0,' in subprocess.check_output([lean, '--version'], text=True), 'Expected Lean 4.28.0')
+    require('version 4.36.0,' in subprocess.check_output([lean, '--version'], text=True), 'Expected Lean 4.36.0')
     require('Version: 0.8.35+commit.47b9dedd.' in subprocess.check_output([solc, '--version'], text=True),
             'Expected native solc 0.8.35')
     scratch = Path(gettempdir()).resolve()
@@ -197,7 +205,8 @@ def main():
         for module in ('Inv61Source', 'Inv61', 'ClaimOrder', 'Inv62Words', 'Inv62Source', 'Inv62',
                        'Inv22Source', 'IndexFees', 'Inv22', 'DeliverySource', 'Proof'):
             source = f'{module}.lean'
-            result = subprocess.run([lean, '-DwarningAsError=true', '-o', f'{module}.olean', source],
+            # Print axiom names in full: Lean 4.36 shortens them under `open Classical`.
+            result = subprocess.run([lean, '-DwarningAsError=true', '-Dpp.fullNames=true', '-o', f'{module}.olean', source],
                                     cwd=work, env=env, text=True, stdout=subprocess.PIPE)
             if result.returncode:
                 raise SystemExit(result.stdout)

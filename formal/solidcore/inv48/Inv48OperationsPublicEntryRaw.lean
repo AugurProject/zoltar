@@ -15,7 +15,8 @@ theorem rawValidation (wrapper : FunctionDef)
     (selector : Nat) (args : List Value)
     (read : ABI.readSelector? data = some selector)
     (selected : Inv48.Source.model.core.findFunctionBySelector? selector = some wrapper)
-    (decoded : ABI.decodeFunctionArgs? wrapper (data.drop ABI.selectorBytes) = .ok args) :
+    -- PR3 binds the pointer-attached arguments; success alone determines them.
+    (_decoded : ABI.decodeFunctionArgs? wrapper (data.drop ABI.selectorBytes) = .ok args) :
     ∃ p : ValidationPlan wrapper.body,
       ∀ (raw : SolI ABI.AbiCallResult) (trace : Interaction.Transcript) (out : ABI.AbiCallResult),
       ABI.Contract.callCalldataAtFromWithContext (n+p.depth) Inv48.Source.model.core
@@ -47,12 +48,13 @@ theorem rawValidation (wrapper : FunctionDef)
     from found,Option.any_some] at facts
   simp only [Bool.and_eq_true] at facts
   have accepts : wrapper.acceptsValue value = true := by simp [FunctionDef.acceptsValue,facts.1]
-  obtain ⟨tree,result,entry,exec,done⟩ := body (n+p.depth) Inv48.Source.model.core base state
-    self sender value data selector wrapper args read selected decoded accepts raw trace out linked run
+  obtain ⟨bound,_,tree,result,entry,exec,done⟩ := bodyAttached (n+p.depth) Inv48.Source.model.core base state
+    self sender value data selector wrapper read selected accepts raw trace out linked run success
   have ordinary := successfulBodyOrdinary wrapper state result out (oneUint _ facts.2) done success
+    (Inv48.ModelNoRaw.entry _ _ _ _ _ _ _ _ (Inv48.ModelNoRaw.selectedMem selected) entry exec)
   unfold FunctionDef.evalBodyEntry at entry
-  simp only [FunctionDef.acceptsValue,facts.1,Bool.true_or,if_true] at entry
-  cases framed : wrapper.initialFrame? args with
+  simp only [FunctionDef.acceptsValue,facts.1,Bool.true_or,ite_true] at entry
+  cases framed : wrapper.initialFrame? bound with
   | none => simp [framed] at entry
   | some frame =>
     simp only [framed,Option.some.injEq] at entry

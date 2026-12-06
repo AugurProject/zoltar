@@ -44,7 +44,7 @@ source's two outcomes to share a key.
 
 ## Replay
 
-From the repository root, run with Lean 4.28.0 and native solc 0.8.35.
+From the repository root, run with Lean 4.36.0 and native solc 0.8.35.
 
 ```sh
 python3 -IB formal/solidcore/inv12/BranchCount/replay.py --lean "$lean" --solc "$solc"

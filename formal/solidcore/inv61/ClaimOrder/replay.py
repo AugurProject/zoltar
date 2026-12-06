@@ -7,6 +7,14 @@ import re
 import shutil
 import subprocess
 import tempfile
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 BASE = 'fcaeb34162055f7a2498f729b3b17b9f1480fb40'
@@ -109,7 +117,7 @@ def pinned(repo, path):
 
 def check_pinned(repo, path):
     data = (repo / path).read_bytes()
-    require(data == pinned(repo, path), f'{BASE} input drift: {path}')
+    require(PR3.matches(path, pinned(repo, path), data, repo), f'{BASE} input drift: {path}')
     return data
 
 
@@ -173,7 +181,7 @@ def main():
     lean = Path(shutil.which(args.lean) or args.lean).resolve()
     solc = Path(shutil.which(args.solc) or args.solc).resolve()
     repo = Path(run(['git', 'rev-parse', '--show-toplevel'], cwd=HERE, text=True).strip())
-    require(run([lean, '--version'], text=True).startswith('Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(run([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
     require('Version: 0.8.35+commit.47b9dedd.' in run([solc, '--version'], text=True), 'Expected native solc 0.8.35')
     scratch = Path(tempfile.gettempdir()).resolve()
     require(not scratch.is_relative_to(repo), 'Temporary directory must be outside the repository')

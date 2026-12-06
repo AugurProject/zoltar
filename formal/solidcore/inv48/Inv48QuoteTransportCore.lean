@@ -61,7 +61,7 @@ theorem normalCapture (n : Nat) (table : FunctionTable) (c : Context)
       (.normal (captured out frame rest p a bounty id hoisted)) := by
     rw [epilogue,assignCaptured]
     exact .done _
-  simpa only [List.append_nil] using Interaction.Executes.bind_ok run finish
+  simpa only [List.append_nil] using! Interaction.Executes.bind_ok run finish
 
 theorem aliasStep (n : Nat) (table : FunctionTable) (c : Context) (out : Runtime)
     (frame : Frame) (rest : LocalEnv) (p a bounty id hoisted : Nat) :

@@ -9,6 +9,14 @@ import re
 import shutil
 import subprocess
 import tempfile
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 PACKAGE = Path(__file__).resolve().parent
 REPO = PACKAGE.parents[2]
@@ -38,7 +46,7 @@ def require(condition, message):
 def pinned(path):
     expected = subprocess.check_output(['git', 'show', f'{REVISION}:{path}'], cwd=REPO)
     actual = (REPO / path).read_bytes()
-    require(actual == expected, f'{path} differs from {REVISION}')
+    require(PR3.matches(path, expected, actual), f'{path} differs from {REVISION}')
     return actual
 
 
@@ -49,7 +57,8 @@ def pinned_lean(path):
     require(sha256(reviewed).hexdigest() == REVIEWED_SHA256, f'{REVIEWED} differs from its pinned digest')
     audited = {}
     exec(compile(reviewed, REVIEWED, 'exec'), audited)
-    require(audited['matches'](REPO, path, expected, actual),
+    require(PR3.matches(path, expected, actual, REPO,
+                        inner=lambda old, new: audited['matches'](REPO, path, old, new)),
             f'{path} differs from {REVISION} and its audited documentation revision')
     return actual
 
@@ -96,8 +105,8 @@ def check_sources(solc):
 
 
 def check_proofs(lean):
-    require(subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.28.0,'),
-            'Expected Lean 4.28.0')
+    require(subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
+            'Expected Lean 4.36.0')
     with tempfile.TemporaryDirectory(prefix='inv21-') as build:
         work = Path(build)
         environment = dict(os.environ, LEAN_PATH=build)

@@ -48,7 +48,7 @@ theorem callTree (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
     rfl
   rw [Stmt.eval]
   simp only [target,Value.expectWord,zero,enc,Value.asBytes?,construction,
-    Bool.and_false,Bool.false_and,Bool.or_false,Bool.false_eq_true,if_false]
+    Bool.and_false,Bool.false_and,Bool.or_false,Bool.false_eq_true,ite_false]
   rw [show SolidCore.Solidity.Shared.norm c.self = c.self from Nat.mod_eq_of_lt self]
   have nb (v : Nat) : normByte (normByte v) = normByte v := by
     simp [normByte,SolidCore.Solidity.Shared.Account.byte]

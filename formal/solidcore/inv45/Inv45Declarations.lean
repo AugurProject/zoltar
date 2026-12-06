@@ -24,7 +24,7 @@ theorem limitedOK {c r l m a b} (n : Nat) (t : FunctionTable) (msg : String)
   apply MulDiv.guardYes n t
   apply Inv08.ReleaseQuote.binary L M .le (by intro h;cases h) (by intro h;cases h)
   change Source.BinaryOp.apply false .le (.word a) (.word b) = _
-  rw [Inv32WideGuards.leWord _ _ A B,if_pos safe]
+  rw [Inv32WideGuards.leWord _ _ A B,ite_eq_left safe]
 theorem posGuardExec (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (addend u : Nat)
     (U : r.lookupLocal? "valueU"=some (.word u)) (A : r.lookupLocal? "addend"=some (.word addend))
     (bound : u+addend<Signed.H) : Stmt.eval (n+2) t c r posGuard.value=pure (.normal r) := by

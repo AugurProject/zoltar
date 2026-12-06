@@ -97,7 +97,7 @@ theorem supplyFits (state : Snapshot) (id : UniverseId) (read : readSupply state
         exact Option.some.inj read ▸ (by decide : 0 < 2^256)
       | registered token =>
         by_cases response : token.responds = true
-        · simp only [h, ChildToken.getTotalTheoreticalSupply, response, if_true,
+        · simp only [h, ChildToken.getTotalTheoreticalSupply, response, ite_true,
             Option.map_some] at read
           exact Option.some.inj read ▸ token.totalTheoreticalSupplyAttoRep.isLt
         · simp [h, ChildToken.getTotalTheoreticalSupply, response] at read

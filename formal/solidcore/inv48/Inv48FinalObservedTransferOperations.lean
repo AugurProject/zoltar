@@ -25,7 +25,7 @@ theorem operationsRawFunding (wrapper : FunctionDef)
       base state self sender value data = some raw)
     (completed : observed.outcome = .ok out) (success : out.success = true) :
     ∃ p a b rawBatch batch entryRuntime result,
-      args = [.word p,.word a,.word b,rawBatch] ∧
+      Inv48.BatchPointer.Entry data args p a b rawBatch ∧
       (Inv48.BatchLoopClosure.batchDecl wrapper).ty.coerceValue? rawBatch = some batch ∧
       finish Inv48.Source.model.core wrapper state result = .ok out ∧
       Interaction.Executes (Stmt.eval ((n+helperFuel+68)+9) Inv48.Source.model.core.table

@@ -4,13 +4,13 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 lean=$("${LEAN:-lean}" --print-prefix)/bin/lean
-[[ $("$lean" --githash) == 7e01a1bf5c70fc6167d49c345d3bf80596e9a79b ]]
+[[ $("$lean" --githash) == 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9 ]]
 arithmetic=$(realpath "${INV04_ARITHMETIC_CACHE:?Use the INV-04 Current arithmetic modules}")
 maturity=${MATURITY_LEAN_PATH:?Use the INV-42 maturity and SolidCore module paths}
 cd "$repo"
 sha256sum --strict -c formal/solidcore/inv04/HoldingIndex/baseline.sha256
 for input in inv04/HoldingIndex/HoldingIndex.lean inv03/OperandCaps/Caps.lean; do
-    git show "7a874174db:formal/solidcore/$input" | cmp - "formal/solidcore/$input"
+    python3 -IB "$repo/formal/solidcore/inv-pr3/pr3_reviewed.py" check 7a874174db "formal/solidcore/$input"
 done
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT

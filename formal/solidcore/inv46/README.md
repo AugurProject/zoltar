@@ -14,7 +14,7 @@ independently, including INV-46's evidence and enforcement status.
 
 ## Reproduce
 
-Use Python 3.10+, Lean 4.28.0 and native solc
+Use Python 3.10+, Lean 4.36.0 and native solc
 0.8.35+commit.47b9dedd. The repository's generated artifacts must be available.
 The checker also needs the audited commit in the local Git object database.
 In a shallow checkout, fetch that commit if the preflight cannot find it.

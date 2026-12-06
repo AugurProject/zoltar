@@ -181,7 +181,7 @@ def main():
     args = parser.parse_args()
     solc, lean = (str(Path(shutil.which(binary) or binary).resolve()) for binary in (args.solc, args.lean))
     require('Version: 0.8.35+commit.47b9dedd.' in run([solc, '--version'], text=True), 'Expected solc 0.8.35')
-    require(run([lean, '--version'], text=True).startswith('Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(run([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
 
     with TemporaryDirectory(prefix='inv10-') as tmp:
         work = Path(tmp)

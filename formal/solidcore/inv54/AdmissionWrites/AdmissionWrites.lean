@@ -258,7 +258,7 @@ theorem Route.refines {auth : Observation → Prop} {ctx : Context} {key : Word}
   let base := ctx.base
   let id := newId obs.funded
   have fundedAt (cell : Word) (ne : cell ≠ depositCell) : obs.funded cell = obs.before cell :=
-    if_neg ne
+    ite_eq_right ne
   have fundedRows (i : Id) : Same base obs.before obs.funded i :=
     scalar_same (addresses.scalarNodes _ (by decide)) (fun i s hs => addresses.scalarBids _ i s (by decide) hs)
       fundedAt i
@@ -327,9 +327,9 @@ theorem Route.refines {auth : Observation → Prop} {ctx : Context} {key : Word}
     rw [node_at (by decide : nodeSubtreeLots.slot < 3) cell nodes,
       node_at (by decide : nodeHeight.slot < 3) cell nodes]
     unfold writeBid
-    simp only [writeWord, if_neg (bids 2 (by decide)), if_neg (bids 1 (by decide))]
+    simp only [writeWord, ite_eq_right (bids 2 (by decide)), ite_eq_right (bids 1 (by decide))]
     rw [writeField_elsewhere _ _ _ _ _ (bids 0 (by decide))]
-    exact if_neg cnt
+    exact ite_eq_right cnt
   have stable (cell : Word) (dep : cell ≠ depositCell) (cnt : cell ≠ countCell)
       (rt : cell ≠ rootCell) (nodes : OutsideNodes base cell)
       (bids : ∀ s, s < 3 → cell ≠ bidCell base id s)

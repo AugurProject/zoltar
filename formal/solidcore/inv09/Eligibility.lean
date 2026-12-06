@@ -100,7 +100,7 @@ private theorem Tree.allEligible {tree : Tree} (ordered : tree.Ordered)
   congr 1
   apply List.map_congr_left
   intro entry member
-  exact if_pos (Nat.le_trans accepted (priceBounds ordered member).1)
+  exact ite_eq_left (Nat.le_trans accepted (priceBounds ordered member).1)
 
 private theorem Tree.noneEligible {tree : Tree} (ordered : tree.Ordered)
     {price : Nat} (rejected : tree.maxPrice < price) (retained : Bool) :
@@ -108,7 +108,7 @@ private theorem Tree.noneEligible {tree : Tree} (ordered : tree.Ordered)
   have zero : tree.leaves.map (Leaf.eligible price retained) = tree.leaves.map (fun _ => 0) := by
     apply List.map_congr_left
     intro entry member
-    exact if_neg (Nat.not_le_of_lt (Nat.lt_of_le_of_lt (priceBounds ordered member).2 rejected))
+    exact ite_eq_right (Nat.not_le_of_lt (Nat.lt_of_le_of_lt (priceBounds ordered member).2 rejected))
   unfold eligibleSum
   rw [zero]
   induction tree.leaves <;> simp_all
@@ -131,7 +131,7 @@ theorem Tree.eligibleAmount_eq_sum {tree : Tree} (ordered : tree.Ordered)
     cases retained <;> by_cases accepted : price ≤ entry.price <;>
       simp [eligibleAmount, eligibleSum, leaves, minPrice, maxPrice, weight, Leaf.eligible,
         Leaf.weight, accepted]
-    simp_all
+    all_goals simp_all
   | branch left right leftIH rightIH =>
     obtain ⟨hl, hr, split⟩ := ordered
     unfold eligibleAmount
@@ -231,7 +231,7 @@ theorem eligibleActiveCommitment_request {leaf : Leaf} {r price : Nat}
     after + (leaf.commitment - r) = before ∧
       before - after = leaf.commitment - r ∧ after < before := by
   have delta := combinedEligible_request (price := price) trees (Nat.le_of_lt strict)
-  simp only [healthy, if_true, combinedEligible] at delta
+  simp only [healthy, ite_true, combinedEligible] at delta
   dsimp only
   omega
 
@@ -247,7 +247,7 @@ theorem combinedEligible_eq_refreshPathDelta {leaf : Leaf} {r price : Nat}
     combinedEligible price activeBefore nextBefore -
       combinedEligible price activeAfter nextAfter = root.oldWeight - root.newWeight := by
   have cohorts := (combinedEligible_request (price := price) trees (Nat.le_of_lt strict)).2
-  rw [if_pos healthy] at cohorts
+  rw [ite_eq_left healthy] at cohorts
   exact cohorts.trans (path.preserveDelta (Nat.le_of_lt strict)).2.symm
 
 end Inv09

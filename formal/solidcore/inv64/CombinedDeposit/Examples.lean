@@ -128,7 +128,7 @@ private theorem check (c : Context) (r : Route) (reportOwner : Nat)
     by omega, accounting.custody, ?_, accounting.supply, accounting.saved,
     accounting.otherTargets 9 (by decide), accounting.started, accounting.elapsed, report.trans slot⟩
   have allowance := accounting.allowance
-  rw [if_pos (by decide)] at allowance
+  rw [ite_eq_left (by decide)] at allowance
   exact allowance
 
 theorem direct_raises_target :

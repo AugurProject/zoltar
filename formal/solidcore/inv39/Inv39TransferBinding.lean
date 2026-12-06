@@ -6,7 +6,7 @@ abbrev result := "_ret__msgSender_0"
 abbrev senderKey := "__internal__msgSender()#[]"
 def address (s : String) := Stmt_varDecl Motion.addressTy (lit s)
 def senderShape := block [Stmt_skip,block [ret ⟨.caller,fun | .caller => true | _ => false,
-  by intro x h; dsimp only at h; split at h <;> simp_all⟩]]
+  by intro x h; split at h <;> simp_all⟩]]
 def fetch := block [address result Option_none,
   Stmt_captureReturn (seq [lit result]) (Stmt_internalCall (seq [lit result]) (lit senderKey) List_nil), assign tmp (varP result)]
 def go := block [address "_ic_arg_0" (Option_some (varP "owner")),address "_ic_arg_1" (Option_some (varP "to")),

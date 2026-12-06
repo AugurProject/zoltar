@@ -15,7 +15,7 @@ private theorem modWords (c : Bool) (a d : Nat) (ha : a < R) (hd : d < R) (pos :
       simp [Nat.mod_eq_of_lt hd] at hv
       omega
     simp only [Shared.modWord, Shared.liftEvmBinary, EvmYul.UInt256.mod,
-      beq_iff_eq, if_neg nonzero]
+      beq_iff_eq, ite_eq_right nonzero]
     change (((a%R)%R) % ((d%R)%R)) % R = _
     simp [Nat.mod_eq_of_lt ha,Nat.mod_eq_of_lt hd,Nat.mod_eq_of_lt (lt_trans (Nat.mod_lt a pos) hd)]
   simp [Source.BinaryOp.apply,Value.forceAbiLazy,Source.BinaryOp.preservesFixedBytesWidth,
@@ -112,9 +112,9 @@ private theorem roundRead (h : Reads c r m v) (hv : v<R) :
     unfold roundUp
     rw [Source.Expr.evalFuel,run]
     by_cases z : v=0
-    · simp only [if_pos z]
+    · simp only [ite_eq_left z]
       exact lit 0 (by decide) n (show 1 ≤ n by omega)
-    · simp only [if_neg z]
+    · simp only [ite_eq_right z]
       exact lit 1 (by decide) n (show 1 ≤ n by omega)
 
 def forkExpr :=

@@ -15,7 +15,7 @@ At `85cb643c6991d2bc6c78609464d4c0d0724868cf`, `committedFullChoice` bounds the 
 
 ## Replay
 
-Run from the root with Lean 4.28.0, native solc `0.8.35+commit.47b9dedd` and the pinned [SolidCore build](../CommittedAllocation/README.md#focused-replay).
+Run from the root with Lean 4.36.0, native solc `0.8.35+commit.47b9dedd` and the pinned [SolidCore build](../CommittedAllocation/README.md#focused-replay).
 
 ```sh
 python3 -B formal/solidcore/inv12/RecoveryExecution/replay.py \

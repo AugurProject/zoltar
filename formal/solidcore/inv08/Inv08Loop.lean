@@ -42,16 +42,16 @@ theorem loop (n k : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (time l
       have b : m-1-lo<2^k := by dsimp [m,middle]; omega
       dsimp only at S
       by_cases passed : ends m≤time
-      · rw [if_pos passed] at S
+      · rw [ite_eq_left passed] at S
         rw [advances _ _ _ _ _ (by simpa [run] using test) S]
         simpa [search,run,passed,m,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using
           ih m hi (by omega) M.2 hf bound a
-      · rw [if_neg passed] at S
+      · rw [ite_eq_right passed] at S
         rw [advances _ _ _ _ _ (by simpa [run] using test) S]
         simpa [search,run,passed,m,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using
           ih lo (m-1) pos (by omega) (by omega) (by omega) b
     · have e : lo=hi := by omega
       subst hi
-      simpa [search] using closed (range r time lo lo) t c (n+6+k)
+      simpa [search] using! closed (range r time lo lo) t c (n+6+k)
         (by simpa using test)
 end Inv08.Expiry

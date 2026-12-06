@@ -16,9 +16,9 @@ theorem unchanged (s : State) (eth rep : Nat) (k : Field) (three : 3≠k.slot) (
 theorem cleared (s : State) (eth : Bool) : stored (post s) (Checkpoint.deferredField eth)=0 := by
   cases eth
   · change ((s.storeSlot 3 0).storeSlot 4 0).loadSlot 4=0
-    rw [slotAfter,if_pos rfl]; rfl
+    rw [slotAfter,ite_eq_left rfl]; rfl
   · change ((s.storeSlot 3 0).storeSlot 4 0).loadSlot 3=0
-    rw [slotAfter,if_neg (by decide),slotAfter,if_pos rfl]; rfl
+    rw [slotAfter,ite_eq_right (by decide),slotAfter,ite_eq_left rfl]; rfl
 
 theorem outside (s : State) (eth : Bool) : stored (post s) (outstandingField eth)=stored s (outstandingField eth) :=
   unchanged _ _ _ _ (by cases eth <;> decide) (by cases eth <;> decide)

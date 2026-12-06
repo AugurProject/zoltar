@@ -15,8 +15,8 @@ theorem normalBlock (n : Nat) (t : FunctionTable) (c : Context) (r final : Runti
   | error e => rw [h] at ok;cases ok
   | ok status =>
     rw [h] at ok
-    cases status <;> try cases ok
-    all_goals exact ⟨_,rfl,rfl⟩
+    cases status <;> cases ok
+    exact ⟨_,rfl,rfl⟩
 
 theorem singleNormal (n : Nat) (t : FunctionTable) (c : Context) (r final : Runtime)
     (rows : ScriptedResponder) (stmt : Stmt)
@@ -28,7 +28,7 @@ theorem singleNormal (n : Nat) (t : FunctionTable) (c : Context) (r final : Runt
   | ok res =>
     rw [h] at ok
     cases res <;> try cases ok
-    all_goals simpa only [Bind.bind,Except.bind,Stmt.evalList] using ok
+    simpa only [Bind.bind,Except.bind,Stmt.evalList] using! ok
 
 theorem middleNormal (n : Nat) (t : FunctionTable) (c : Context) (r final : Runtime)
     (rows : ScriptedResponder) (pre post : List Stmt) (stmt : Stmt)

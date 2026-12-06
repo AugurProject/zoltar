@@ -59,7 +59,8 @@ theorem publicBody (fuel : Nat) (base : Context) (state : State)
   have accepts : fn.acceptsValue value = true := by simp [FunctionDef.acceptsValue,payable]
   obtain ⟨tree,r,entry,exec,done⟩ := body fuel Inv48.Source.model.core base state self sender value data
     requestSelector fn [.word p,.word a,.word bounty] canonical.read
-    (selectorIdentity.trans registered) canonical.decoded accepts raw trace out linked run
+    (selectorIdentity.trans registered) canonical.decoded
+    (by rw [params]; decide) accepts raw trace out linked run
   have known := Inv48.RequestGuards.publicEntryFor fuel
     (ABI.Contract.callContextAtWithBase Inv48.Source.model.core base self sender value data)
     state p a bounty fn registered

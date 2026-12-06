@@ -14,6 +14,9 @@ audit = (here.parent / 'Checkpoints/bind_source.py').read_text()
 pin = "BASELINE = '4874d5987c'"
 if audit.count(pin) != 1:
     raise SystemExit('Unexpected checkpoint audit revision pin')
+# The rebound copy runs from a temporary directory; make the reviewed PR3
+# authentication module importable for it.
+sys.path.insert(0, str(here.parents[1] / 'inv-pr3'))
 with tempfile.TemporaryDirectory() as tmp:
     rebound = Path(tmp) / 'checkpoint.py'
     rebound.write_text(audit.replace(pin, f"BASELINE = '{baseline}'"))

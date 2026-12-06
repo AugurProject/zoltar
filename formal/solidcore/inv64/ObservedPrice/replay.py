@@ -7,6 +7,14 @@ import subprocess
 import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
@@ -82,8 +90,7 @@ def main():
     parser.add_argument('--solc', required=True)
     args = parser.parse_args()
     binder = HERE.parent / 'bind-source.py'
-    subprocess.run(['git', 'diff', '--exit-code', BASE, '--', str(binder),
-                    str(HERE.parent / 'Inv64.lean')], cwd=REPO, check=True)
+    PR3.require_clean(REPO, BASE, [str(binder), str(HERE.parent / 'Inv64.lean')])
     spec = importlib.util.spec_from_file_location('rescue', binder)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

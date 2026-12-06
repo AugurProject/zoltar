@@ -106,14 +106,14 @@ rounded down. The pair agrees with the published INV-11 allocation.
 
 ## Focused replay
 
-Use Python 3.9+, Lean 4.28.0, native solc 0.8.35, Chromium and the built
+Use Python 3.9+, Lean 4.36.0, native solc 0.8.35, Chromium and the built
 SolidCore checkout with its Lake dependencies. The paths can point to
 any installation. Use SolidCore commit
-`c7ac0c7737204e2705d979466b49d6fb3c5f4f4e` with its pinned EVMYul dependency.
+`64889b3f72f0a773f92d17fcc5f7409c12549626` with its pinned EVMYul dependency.
 
 ```sh
 python3 -IB formal/solidcore/inv11/ChildSlots/replay.py \
-  --lean /tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+  --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
   --solc /tmp/zoltar-solc-0.8.35 --solidcore /tmp/i50-final-apply
 ```
 

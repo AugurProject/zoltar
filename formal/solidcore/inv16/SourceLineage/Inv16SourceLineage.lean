@@ -384,7 +384,6 @@ private theorem insertAtRetainedRoot {origin left q : Nat} {s : Ledger}
     exact .stop (Or.inr (Or.inl rfl))
   · rw [store]
     simp [insertAtStop, leafUpdate, joinUpdate, allocate, checkedIncrement, siblingStore, invalidStore, tree]
-    rfl
 
 /-- Clause 4 in one committed ledger. Location names here stand for two
     admitted distinct child keys of the same parent. -/
@@ -428,8 +427,8 @@ theorem siblings (origin left right q : Nat) (leftFresh : left ≠ origin)
   refine ⟨after, committed, ⟨l, leftSlot, rfl⟩, ⟨r, rightSlot, rfl⟩,
     unprepared_absent committed.sound.originBlank q, ?_, ?_,
     insertAtRetainedRoot committed rfl (by simp [Ledger.root, leftSlot, l])⟩
-  · simpa [l, firstProposal] using (first_ancestor committed leftPath q).1
-  · simpa [r, firstProposal] using (first_ancestor committed rightPath q).1
+  · simpa [l, firstProposal] using! (first_ancestor committed leftPath q).1
+  · simpa [r, firstProposal] using! (first_ancestor committed rightPath q).1
 
 #print axioms Get.read
 #print axioms Walk.total

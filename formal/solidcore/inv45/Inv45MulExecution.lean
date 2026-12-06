@@ -12,7 +12,7 @@ theorem narrowPath (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (x 
   have product := evalProductBlock n t c start x y rfl rfl X Y un
   rw [small,Nat.mod_eq_of_lt lf] at product
   have cond := eqZero (wordVar c p "prod1" 0 (by decide) rfl) (by decide)
-  rw [if_pos rfl] at cond
+  rw [ite_eq_left rfl] at cond
   let e := div (v "prod0") (v "denominator")
   have Rq := divRead (wordVar c p.pushScope "prod0" l lf rfl) (wordVar c p.pushScope "denominator" d D rfl) lf D positive
   have returned := Inv32CompareValues.retOne n t c p.pushScope e.value _ (Rq _ (by decide))
@@ -71,5 +71,5 @@ theorem bodyExecution (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtim
         (Inv32FloorStart.seqStep _ _ _ _ _ _ _ valid).trans ((Inv32FloorStart.seqStep _ _ _ _ _ _ _ u).trans (by rw [Stmt.evalList]))
       rw [Stmt.eval];dsimp only;rw [whole];rfl
     rw [Stmt.evalList,b];simp only [Inv08.Authority.bindPure,Stmt.evalList]
-    rw [bodyResult,if_neg small];rfl
+    rw [bodyResult,ite_eq_right small];rfl
 end Inv45.MulDiv

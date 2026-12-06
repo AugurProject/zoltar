@@ -35,7 +35,7 @@ theorem installWord (w : World) {keys key target} (post : State) (side : List Ed
     (keyOk : keys key) (targetFit : target < 2^160) (clear : RegistryFrame keys side) :
     registered (w.install target (registrySlot key, target) post side).factory key = target := by
   unfold registered World.install World.writeAccount World.editFactory
-  rw [loadApplyWrites _ _ _ (clear _ keyOk), loadAfterWrite, if_pos rfl,
+  rw [loadApplyWrites _ _ _ (clear _ keyOk), loadAfterWrite, ite_eq_left rfl,
     show Shared.norm target = target from Nat.mod_eq_of_lt (show target < R from lt_trans targetFit (by decide)), Nat.mod_eq_of_lt targetFit]
 
 theorem installOtherWord (w : World) {keys key target other} (post : State) (side : List Edit)

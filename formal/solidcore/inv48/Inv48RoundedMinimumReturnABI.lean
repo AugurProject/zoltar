@@ -15,9 +15,9 @@ theorem abi (contract : Contract) (fn : FunctionDef)
     simp [coerceReturnBindings,coerceReturnBindings.coerce,Runtime.derefMemoryValueDeep,
       Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
   have cr : fn.callBodyResult state (.returned final [.word v]) =
-      .returned {final.state with constructorOutput? := none} [.word v] := by
+      .returned {final.state with constructorOutput? := none, rawReturnData? := none} [.word v] := by
     change (match fn.coerceReturnValues final [.word v] with
-      | .ok values => CallResult.returned {final.state with constructorOutput? := none}
+      | .ok values => CallResult.returned {final.state with constructorOutput? := none, rawReturnData? := none}
           (values.map Value.untagFixedBytes)
       | .error err => .reverted state err.untagFixedBytes) = _
     rw [coerced]
@@ -26,7 +26,7 @@ theorem abi (contract : Contract) (fn : FunctionDef)
   rw [cr,ABI.Contract.encodeCalldataResult?,returns] at finished
   change (match (do
     let bytes ← ABI.encodeValues? [.uint256] [.word v]
-    some (ABI.AbiCallResult.mk true false bytes {final.state with constructorOutput? := none})) with
+    some (ABI.AbiCallResult.mk true false bytes {final.state with constructorOutput? := none, rawReturnData? := none})) with
     | some result => Except.ok result
     | none => Except.error SolidityFailure.outOfFuel) = .ok out at finished
   have encode : ABI.encodeValues? [.uint256] [.word v] = some (ABI.encodeWord v) := by

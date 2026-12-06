@@ -15,7 +15,7 @@ fi
 export PATH="$(dirname "$lean"):$PATH"
 export PYTHONDONTWRITEBYTECODE=1 LEAN_NUM_THREADS=1
 "$lean" --version | tee "$scratch/version"
-rg -q 'version 4\.28\.0,' "$scratch/version"
+rg -q 'version 4\.36\.0,' "$scratch/version"
 "$solc" --version | tee "$scratch/solc-version"
 rg -q '^Version: 0\.8\.35\+commit\.47b9dedd\.' "$scratch/solc-version"
 
@@ -52,3 +52,10 @@ for module in Execution Examples Audit; do
     compile "$module" "$package" "$package/$module.lean"
 done
 printf '%s\n' 'FactoryExecution focused replay passed'
+# Optionally keep the checked outputs for TokenLifetime (INV39_FACTORY_CACHE).
+if [[ -n ${INV39_FACTORY_OUTPUT:-} ]]; then
+    mkdir -- "$INV39_FACTORY_OUTPUT"
+    cp -p -- "$scratch"/*.lean "$scratch"/*.olean "$INV39_FACTORY_OUTPUT"/
+    (cd -- "$INV39_FACTORY_OUTPUT" && sha256sum -- *.lean *.olean > SHA256SUMS)
+    printf 'INV39_FACTORY_CACHE=%s\n' "$(cd -- "$INV39_FACTORY_OUTPUT" && pwd)"
+fi

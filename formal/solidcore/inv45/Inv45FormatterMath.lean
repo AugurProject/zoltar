@@ -39,7 +39,7 @@ theorem declareSign (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (v
     (by intro h;cases h) (by intro h;cases h) cmp
   have E : Expr.eval c r neg.value=pure (.word (if v<0 then 1 else 0),r) := rd _ (by decide)
   change Stmt.eval _ _ _ _ (.varDecl .bool "isNegative" (some neg.value))=_
-  rw [Stmt.eval];dsimp only;rw [E];by_cases h : v<0 <;> simp only [h,if_true,if_false] <;> rfl
+  rw [Stmt.eval];dsimp only;rw [E];by_cases h : v<0 <;> simp only [h,ite_true,ite_false] <;> rfl
 theorem readBase (c : Context) (r : Runtime) (width : r.lookupLocal? "decimals"=some (.word 18)) :
     Inv40.Reads c r makeBase.value Text.base := by
   apply MulDiv.twiceReads _ (by decide)

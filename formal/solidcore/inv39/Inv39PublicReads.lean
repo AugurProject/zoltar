@@ -55,19 +55,19 @@ theorem publicReadStorage (fuel : Nat) (s post : State) (c : Context) (name : St
     have safe : Frame.Ensures (Stmt.eval fuel model.core.table c rt f.body)
         (fun res => res.runtime.state.storage=s.storage) := by
       by_cases domain : f.name=="DOMAIN_SEPARATOR"
-      · rw [if_pos domain] at cert
+      · rw [ite_eq_left domain] at cert
         have initial : ReadDomainEvidence.region s rt := by
           refine ⟨rfl,?_⟩
           intro g hg; change g∈[fr] at hg
           exact List.mem_singleton.mp hg ▸ good
         exact Frame.weaken (ReadDomainEvidence.sound _ s _ c (ReadDomainEvidence.extraSafe s c) _ cert.2 fuel rt initial) (fun _ h => h.1)
-      · rw [if_neg domain] at cert
+      · rw [ite_eq_right domain] at cert
         exact statementsSound _ s _ c (helperSound s c) _ cert.2 fuel rt rfl
     change f.call? fuel model.core.table c s args=_ at run
     by_cases ok : f.acceptsValue c.value
     · have start : f.evalBodyEntry fuel model.core.table c s args=
           some (Stmt.eval fuel model.core.table c rt f.body) := by
-        unfold FunctionDef.evalBodyEntry; rw [if_pos ok,frame]; rfl
+        unfold FunctionDef.evalBodyEntry; rw [ite_eq_left ok,frame]; rfl
       unfold FunctionDef.call? FunctionDef.call at run
       rw [start] at run
       have liftBody : (Functor.map (f.callBodyResult s) (Stmt.eval fuel model.core.table c rt f.body)).runWith [] =
@@ -79,7 +79,7 @@ theorem publicReadStorage (fuel : Nat) (s post : State) (c : Context) (name : St
         have abi : f.callBodyResult s res=.returned post out := by
           simpa [liftBody,ev,Bind.bind,Except.bind,Option.bind] using run
         exact (Init.Marker.abiStorage _ _ _ _ _ abi).trans (Frame.selected safe [] res ev)
-    · simp only [FunctionDef.call?,FunctionDef.call,FunctionDef.evalBodyEntry,if_neg ok] at run
+    · simp only [FunctionDef.call?,FunctionDef.call,FunctionDef.evalBodyEntry,ite_eq_right ok] at run
       change some (CallResult.reverted s RevertData.empty)=some (.returned post out) at run
       cases run
 

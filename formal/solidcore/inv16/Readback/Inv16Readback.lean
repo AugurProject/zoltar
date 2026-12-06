@@ -40,7 +40,7 @@ private theorem runTree_more {storage : Getter.Storage} {base key word : Word}
     by_cases zero : root = 0
     · subst root
       cases extra <;> simpa [Getter.runTree] using run
-    · simp only [Getter.runTree, if_neg zero] at run
+    · simp only [Getter.runTree, ite_eq_right zero] at run
       contradiction
   | succ fuel ih =>
     rw [Nat.succ_add]
@@ -48,7 +48,7 @@ private theorem runTree_more {storage : Getter.Storage} {base key word : Word}
     · simpa [Getter.runTree, zero] using run
     · by_cases leaf : (Getter.readRow storage base root).bit = 0
       · simpa [Getter.runTree, zero, leaf] using run
-      · simp only [Getter.runTree, if_neg zero, if_neg leaf] at run ⊢
+      · simp only [Getter.runTree, ite_eq_right zero, ite_eq_right leaf] at run ⊢
         exact ih run
 
 private theorem runQuestion_more {storage : Getter.Storage} {base q word : Word}
@@ -56,8 +56,8 @@ private theorem runQuestion_more {storage : Getter.Storage} {base q word : Word}
     (run : Getter.runQuestion storage base q fuel root = some word) (extra : Nat) :
     Getter.runQuestion storage base q (fuel + extra) root = some word := by
   by_cases missing : Getter.readIndex storage base q = 0
-  · simpa only [Getter.runQuestion, if_pos missing] using run
-  · simp only [Getter.runQuestion, if_neg missing] at run ⊢
+  · simpa only [Getter.runQuestion, ite_eq_left missing] using run
+  · simp only [Getter.runQuestion, ite_eq_right missing] at run ⊢
     exact runTree_more run extra
 
 /-- The coordinator's physical getter uses the question-map storage reference.
@@ -97,7 +97,7 @@ private theorem modelRead {s : State} {root : Root} {q : Word} {value : Option O
     | some outcome => exact FirstWrite.encodedInRange outcome
   have found : ∃ w, Reads s root.toNat q.toNat w ∧ w < 2 ^ 256 := ⟨_, read, fits⟩
   unfold Composition.get
-  rw [dif_pos found, found.choose_spec.1.unique read]
+  rw [dite_eq_left found, found.choose_spec.1.unique read]
   rfl
 
 theorem firstProposalPublic {s t : State} {tip : Nat} {edges : List Edge}

@@ -20,13 +20,13 @@ theorem assignVar (n : Nat) (t : FunctionTable) (c : Context) (r final : Runtime
   rw [Stmt.eval] at run
   dsimp only at run
   rw [notMem] at run
-  simp only [Runtime.lookupMemoryRef?,bound,Bool.false_eq_true,if_false] at run
+  simp only [Runtime.lookupMemoryRef?,bound,Bool.false_eq_true,ite_false] at run
   cases value with
   | error err => rw [eq] at run; cases err <;> cases run
   | ok value =>
     change Expr.eval c r (.var source) = pure (value,r) at eq
     rw [eq] at run
-    try simp only [cp,pb] at run
+    simp only [cp,pb] at run
     rw [Inv32Writes.resolve c r name old bound] at run
     simp only [cp,pb,ResolvedLValue.write,ResolvedLValue.asStoragePath?,ite_self] at run
     split at run
@@ -49,7 +49,7 @@ theorem assignSecond (r final : Runtime) (name : String) (old : Nat)
     (value : Value) (write : r.assignLocal? name value = some final) :
     ∃ updated, final.locals = head::((name,updated)::tail)::rest := by
   simp only [Runtime.assignLocal?,Runtime.lookupLocal?,shape,LocalEnv.lookup?,miss,
-    Frame.lookup?,if_true] at write
+    Frame.lookup?,ite_true] at write
   split at write
   next coerced eq =>
     have absent : head.assign? name coerced = none := by
@@ -61,8 +61,8 @@ theorem assignSecond (r final : Runtime) (name : String) (old : Nat)
         simp only [Frame.lookup?] at miss
         split at miss
         · contradiction
-        next ne => simp only [Frame.assign?,ne,if_false,ih miss]
-    simp only [LocalEnv.assign?,absent,Frame.assign?,if_true] at write
+        next ne => simp only [Frame.assign?,ne,ite_false,ih miss]
+    simp only [LocalEnv.assign?,absent,Frame.assign?,ite_true] at write
     cases write
     exact ⟨_,rfl⟩
   next bad => contradiction

@@ -22,6 +22,7 @@ theorem viaExec (n : Nat) (c : Context) (r : Runtime) (bound : Bool) (v : Nat)
     cases bound <;> cases H : r.locals <;> simp [src,written,slot,whichRet,localsAt,post,bytes,Runtime.allocMemory,
       Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.declareLocal,Runtime.pushScope,LocalEnv.declare,LocalEnv.lookup?,
       LocalEnv.assign?,Frame.lookup?,Frame.assign?,Value.coerceLike?,H]
+    all_goals rfl
   have callee : Stmt.eval (n+1) model.core.table c src (.internalCall [slot] (boundFnKey bound) []) = pure (.normal written) := by
     rw [called]; change internalCallAssign (post c src) [slot] [.word v] = _
     simp [internalCallAssign,Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,put]
@@ -72,6 +73,6 @@ theorem ledgerCall (n : Nat) (c : Context) (r : Runtime) (targets : List String)
     rw [(signature false).2]
     simp [coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,retDecl,
       Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
-  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,if_false,values]
+  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,ite_false,values]
   rfl
 end Inv08.Authority

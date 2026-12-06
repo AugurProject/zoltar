@@ -73,7 +73,7 @@ private theorem pool_cash (b : Book) (u : Nat) :
   · simp [release, full, Nat.mul_comm]
   · have hn : b.net ≤ b.cash * scale := Nat.sub_le ..
     let amount := scaledValue u b.net b.weight
-    simp only [release, if_neg full, Bool.and_self]
+    simp only [release, ite_eq_right full, Bool.and_self]
     change amount / scale * b.weight ≤ u * b.cash
     apply Nat.le_of_mul_le_mul_right _ scale_pos
     calc
@@ -163,7 +163,7 @@ private theorem split_exact (b : Book) (u raw : Nat) (qs rs : List Question)
   rw [Nat.add_mul, ← exactCash] at price
   have outputs : (release ⟨b.cash, b.escrow, b.carry, b.weight⟩ u true true) =
       (raw, ⟨b.cash - 0 - raw, b.escrow + 0, b.carry, b.weight - u⟩) := by
-    simp only [release, if_neg (Nat.ne_of_lt partialWeight), Bool.and_self]
+    simp only [release, ite_eq_right (Nat.ne_of_lt partialWeight), Bool.and_self]
     change (scaledValue u b.net b.weight / scale, _) = _
     rw [value, Nat.mul_div_cancel _ scale_pos]
     unfold Book.net at rem value

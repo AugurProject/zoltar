@@ -16,7 +16,7 @@ private theorem prior (xs : List Nat) (s : State) (start j : Nat) (earlier : j<s
   | nil => rfl
   | cons x xs ih =>
     have bound : start+1+xs.length≤256 := by simp at cap; omega
-    rw [cells,ih _ _ (by omega) bound,Inv08.slotAfter,if_neg]
+    rw [cells,ih _ _ (by omega) bound,Inv08.slotAfter,ite_eq_right]
     intro h
     rw [raw _ (by omega),raw _ (by omega)] at h
     exact Nat.ne_of_gt earlier (Nat.add_left_cancel h)
@@ -30,7 +30,7 @@ private theorem cellValue (xs : List Nat) (s : State) (start i : Nat) (inside : 
     cases i with
     | zero =>
       simp only [Nat.add_zero,cells,List.getElem_cons_zero]
-      rw [prior _ _ _ _ (by omega) bound,Inv08.slotAfter,if_pos rfl]
+      rw [prior _ _ _ _ (by omega) bound,Inv08.slotAfter,ite_eq_left rfl]
       exact Nat.mod_mod _ _
     | succ i =>
       have same : start+(i+1)=start+1+i := by omega
@@ -39,7 +39,7 @@ private theorem cellValue (xs : List Nat) (s : State) (start i : Nat) (inside : 
 
 theorem installCount (xs : List Nat) (s : State) (cap : xs.length≤256) : count (install xs s)=xs.length := by
   unfold count install
-  rw [Inv08.slotAfter,if_pos rfl]
+  rw [Inv08.slotAfter,ite_eq_left rfl]
   exact Nat.mod_eq_of_lt (lt_of_le_of_lt cap (by decide : 256<R))
 
 theorem installAddress (xs : List Nat) (s : State) (i : Nat) (inside : i<xs.length) (cap : xs.length≤256) :
@@ -51,6 +51,6 @@ theorem installAddress (xs : List Nat) (s : State) (i : Nat) (inside : i<xs.leng
   have v := cellValue xs s 0 i inside (by simpa using cap)
   simp only [Nat.zero_add] at v
   unfold address install
-  rw [Inv08.slotAfter,if_neg nz,v]
+  rw [Inv08.slotAfter,ite_eq_right nz,v]
   simp [Shared.Account.addressWord,Shared.norm]
 end Inv44.Constructor

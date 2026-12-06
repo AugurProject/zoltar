@@ -8,7 +8,7 @@ set_option maxHeartbeats 0
 def balance (c : Context) := Shared.addWord (Shared.Account.balanceAt c.accountBalances c.self) 0
 def deployed (c : Context) (owner : Nat) : State :=
   { (Symbolic.freshMetadata (balance c)).storeImmutable "zoltar" (.word owner) with
-    constructorOutput? := none }
+    constructorOutput? := none, rawReturnData? := none }
 def entryContext (c : Context) (sender : Nat) :=
   { c with
     sender:=sender

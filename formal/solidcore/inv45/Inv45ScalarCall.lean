@@ -19,7 +19,7 @@ theorem cleanSigned (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
     change Expr.resolveLValueFuel ((Expr.var name).orderFuel+1) c r (.var name) = _
     rw [Expr.resolveLValueFuel,noRef,localV]
   rw [Stmt.eval];dsimp only;rw [notMem]
-  simp only [Bool.false_eq_true,if_false,ev]
+  simp only [Bool.false_eq_true,ite_false,ev]
   change (do
     match ← ((LValue.var name).resolveWithRuntime c r).caught with
     | .ok (target,r') => match target.write c r' (.int (Signed.word v)) with

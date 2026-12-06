@@ -31,6 +31,8 @@ theorem quietEvents (a : SolI α) (h : Quiet a)
 theorem pureBind (x : α) (k : α → SolI β) : (pure x >>= k) = k x := rfl
 
 macro "quiet_leaf" : tactic => `(tactic|
+  -- Alternatives are tried on every goal shape; the linter judges a single expansion.
+  set_option linter.unusedTactic false in
   repeat' first
     | contradiction
     | (apply_assumption; tauto)
@@ -65,7 +67,7 @@ theorem exprQuiet (fuel : Nat) (c : Context) (r : Runtime) (e : Source.Expr)
   induction fuel generalizing r e with
   | zero => exact quietThrow _
   | succ n ih =>
-    cases e <;> try simp only [exprSafe, Bool.and_eq_true] at safe <;> try contradiction
+    cases e <;> try (simp only [exprSafe, Bool.and_eq_true] at safe; try contradiction)
     case binary op a b => cases op <;> rw [Expr.evalFuel] <;> quiet_leaf
     case assignment op cleanup target rhs =>
       cases target <;> simp only [exprSafe] at safe <;> try contradiction
@@ -76,4 +78,4 @@ theorem exprQuiet (fuel : Nat) (c : Context) (r : Runtime) (e : Source.Expr)
       rintro ⟨resolved,r''⟩
       quiet_leaf
     all_goals rw [Expr.evalFuel]
-    all_goals try quiet_leaf
+    all_goals quiet_leaf

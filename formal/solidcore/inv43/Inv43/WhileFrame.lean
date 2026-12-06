@@ -76,7 +76,7 @@ private theorem evalWhileAtLength (s : Side) (fuel : Nat) (t : FunctionTable) (c
     Source.Stmt.evalWhile (fuel + 1) t c r (guard s) (body s) = pure (.normal r) := by
   rw [Source.Stmt.evalWhile.eq_def]
   simp only [h, caughtPure, bindPure, show (Value.word 0).expectWord = .ok 0 from rfl,
-    show wordTruthy 0 = false from rfl, Bool.false_eq_true, if_false]
+    show wordTruthy 0 = false from rfl, Bool.false_eq_true, ite_false]
 
 /-- Positive steps preserve this prefix invariant while reducing the remaining
     count and the interpreter's actual while fuel by one. -/
@@ -111,8 +111,8 @@ private theorem evalWhileCopy (s : Side) (remaining extra : Nat) (t : FunctionTa
       intro j
       rw [List.getElem?_take]
       by_cases inside : j < before.length
-      · rw [if_pos inside, List.getElem?_drop, prefixCopied j inside]
-      · rw [if_neg inside, List.getElem?_eq_none (by omega)]
+      · rw [ite_eq_left inside, List.getElem?_drop, prefixCopied j inside]
+      · rw [ite_eq_right inside, List.getElem?_eq_none (by omega)]
     have stop := guardAtLength s c (atCounter r before.length) dst before lengthFits
       (lookupCounter _ _) ((lookupDest _ _ _).trans hd) target
     refine ⟨r, ?_, rfl, ?_, ?_, stop⟩

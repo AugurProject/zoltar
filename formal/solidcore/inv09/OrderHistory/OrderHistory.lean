@@ -38,7 +38,7 @@ theorem QueuedExport.positive {source owner} (e : QueuedExport source owner) :
   have eq : order source.store (source.position owner) = 0 := by
     change source.key owner = 0
     omega
-  rw [eq, if_pos rfl, e.accounting] at point
+  rw [eq, ite_eq_left rfl, e.accounting] at point
   have := e.reduction
   omega
 
@@ -94,8 +94,8 @@ private theorem OpenHistory.origin {source owners s last points}
     intro other
     rw [sync_order, assign_order]
     by_cases same : other = id
-    · exact .inr ⟨owner, by simp, if_pos same⟩
-    · rw [if_neg same]
+    · exact .inr ⟨owner, by simp, ite_eq_left same⟩
+    · rw [ite_eq_right same]
       rcases ih other with zero | ⟨prior, member, eq⟩
       · exact .inl zero
       · exact .inr ⟨prior, List.mem_cons_of_mem _ member, eq⟩
@@ -119,7 +119,7 @@ theorem OpenHistory.committed {source owners s last points}
     exact ⟨ih.1.frame f, fun id => by rw [f.orders]; exact ih.2 id⟩
   | @queuedChoice owners s last points owner id updates h new exported blank synced ih =>
     have cleared : reservation s id = 0 := by
-      rw [ih.1.represented.point, blank, if_pos rfl]
+      rw [ih.1.represented.point, blank, ite_eq_left rfl]
     have assignment : Assignment _ _ _ :=
       ⟨exported.positive, source.represented.range _, cleared, h.unused new exported⟩
     exact ⟨(ih.1.assign assignment).sync synced,
@@ -130,7 +130,7 @@ theorem OpenHistory.import_assignment {source owners s last points owner id}
     (exported : QueuedExport source owner) (blank : order s id = 0) :
     Assignment s id (source.key owner) :=
   ⟨exported.positive, source.represented.range _, by
-    rw [h.committed.1.represented.point, blank, if_pos rfl], h.unused new exported⟩
+    rw [h.committed.1.represented.point, blank, ite_eq_left rfl], h.unused new exported⟩
 
 /-- A nonzero source order is copied even when below the child watermark. -/
 theorem imported_accounting {source s owner id updates} (exported : QueuedExport source owner)
@@ -140,7 +140,7 @@ theorem imported_accounting {source s owner id updates} (exported : QueuedExport
     reservation (sync (assign s id (source.key owner)) id
       (exported.commitment - exported.remaining) updates) id =
         exported.commitment - exported.remaining := by
-  exact ⟨by rw [sync_order, assign_order, if_pos rfl], sync_readback _ _ _ _⟩
+  exact ⟨by rw [sync_order, assign_order, ite_eq_left rfl], sync_readback _ _ _ _⟩
 
 /-- Sealing frames the accounting mappings and watermark. Thereafter the
 operational writers may sync and assign sequentially, including reassignment

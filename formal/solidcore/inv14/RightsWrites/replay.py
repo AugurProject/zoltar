@@ -132,7 +132,7 @@ def check_source(solc):
 def check_lean(lean):
     env = {k: v for k, v in os.environ.items() if k not in ('LEAN_PATH', 'LEAN_SRC_PATH')}
     version = subprocess.check_output([lean, '--version'], text=True, env=env)
-    require(version.startswith('Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(version.startswith('Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
     base = [lean, '-j1', '-DwarningAsError=true']
     with tempfile.TemporaryDirectory(prefix='inv14-rights-') as scratch:
         subprocess.run(

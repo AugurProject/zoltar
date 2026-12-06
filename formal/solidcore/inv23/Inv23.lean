@@ -37,10 +37,13 @@ theorem median_ordered (a b c : Nat) (hab : a ≤ b) (hbc : b ≤ c) :
   simp [median, hab, hbc, Nat.le_trans hab hbc]
 
 theorem median_matches (a b c : Nat) : solidityMedian a b c = median a b c := by
-  unfold solidityMedian between median
-  split
-  · omega
-  · split <;> omega
+  unfold solidityMedian median
+  -- Lean 4.36's `split` rejects the custom `between` instance once unfolded; case on it first.
+  by_cases h1 : between a b c
+  · simp only [h1, ↓reduceIte]; unfold between at h1; omega
+  · by_cases h2 : between b a c
+    · simp only [h1, h2, ↓reduceIte]; unfold between at h1 h2; omega
+    · simp only [h1, h2, ↓reduceIte]; unfold between at h1 h2; omega
 
 theorem median_permutations (a b c : Nat) :
     solidityMedian a b c = solidityMedian a c b ∧
@@ -56,7 +59,9 @@ theorem count_safe (a b c t : Nat) : count a b c t ≤ 3 := by
   split <;> split <;> split <;> omega
 
 theorem nondecision (a b c t : Nat) : reached a b c t = true ↔ t ≤ median a b c := by
-  simp only [reached, decide_eq_true_eq, count, hit, median]
+  unfold reached
+  rw [decide_eq_true_iff]
+  simp only [count, hit, median]
   split <;> split <;> split <;> omega
 
 -- The game wrapper returns false before start. In the default state the
@@ -89,7 +94,7 @@ theorem above (a b c cost : Nat) (h : median a b c < cost) :
     cases hr : reached a b c cost
     · rfl
     · exact False.elim (Nat.not_le_of_lt h ((nondecision a b c cost).1 hr))
-  simp only [resolve, guard, Bool.false_eq_true, if_false, leader, topTie]
+  simp only [resolve, guard, Bool.false_eq_true, ite_false, leader, topTie]
   by_cases empty : a = 0 ∧ b = 0 ∧ c = 0 <;>
     by_cases ia : b < a ∧ c < a <;>
     by_cases iy : a < b ∧ c < b <;>

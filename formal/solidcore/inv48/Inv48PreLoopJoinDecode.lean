@@ -59,7 +59,7 @@ theorem decodedWords (fn : FunctionDef)
       | cons d ds => simp [tail] at md
       | nil =>
         have full : fn.paramAbiCleanups = [.uint 256,.uint 256,.uint 256,c] := by
-          simpa [Inv48.SimpleWrapperArgs.abiCleanupsP,Inv48.SimpleWrapperArgs.uintCleanupP,tail] using split
+          simpa [Inv48.SimpleWrapperArgs.abiCleanupsP,Inv48.SimpleWrapperArgs.uintCleanupP,tail] using! split
         have eq : batchCleanup fn = c := by unfold batchCleanup; rw [full]; rfl
         simpa only [eq] using full
   obtain ⟨params,_⟩ := Inv48.BatchLoopClosure.actualParameters fn found

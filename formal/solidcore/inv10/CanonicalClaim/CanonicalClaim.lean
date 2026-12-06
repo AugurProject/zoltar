@@ -391,7 +391,7 @@ theorem fresh_start {s : State} {bid caller} {receiver : Leaf} (history : Operat
   change (readClock ctx.report ctx.now m (adverse ctx.report m.clock m.threshold)).observation = _ ∧ _
   unfold readClock
   rw [clock, obs]
-  simp only [Nat.ne_of_gt positive, if_false]
+  simp only [Nat.ne_of_gt positive, ite_false]
   change effective receiver.clock = ctx.report.epoch at latest
   change m.threshold < ctx.report.price at bad
   change ctx.report.time ctx.report.epoch ≤ ctx.now at seen
@@ -427,7 +427,7 @@ private theorem lostStamp (ctx : Context) (c : Clock) (threshold)
     effective new+1 = ctx.report.epoch ∧ new.floor = ctx.now ∧ new.paid = 0 := by
   by_cases cleared : ctx.cachedPrice ≤ threshold ∧ ctx.now < ctx.validUntil <;>
     by_cases bad : threshold < ctx.report.price <;>
-    simp only [sourceMergeClock, was, bad, cleared, and_self, true_and, if_true, if_false] at lost ⊢ <;>
+    simp only [sourceMergeClock, was, bad, cleared, and_self, true_and, ite_true, ite_false] at lost ⊢ <;>
     simp [effective] at lost ⊢ <;> omega
 
 /-- In a report epoch a healthy stamp can first fall below that epoch only

@@ -8,6 +8,13 @@ import re
 import subprocess
 import sys
 import tempfile
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 PARENT = HERE.parent
@@ -39,8 +46,8 @@ def main():
     storage = insertion.load('storage_check', PARENT / 'Storage' / 'check.py')
     lean = os.environ.get('LEAN', 'lean')
     solc = os.environ.get('SOLC_035', 'solc')
-    base.require('version 4.28.0,' in subprocess.check_output([lean, '--version'], text=True),
-                 'Expected Lean 4.28.0')
+    base.require('version 4.36.0,' in subprocess.check_output([lean, '--version'], text=True),
+                 'Expected Lean 4.36.0')
 
     base.REVISION = frame.base.REVISION = BASELINE
     base.source_check(solc)
@@ -70,7 +77,8 @@ def main():
             if file.parent != HERE:
                 relative = file.relative_to(base.REPO).as_posix()
                 pinned = subprocess.check_output(['git', 'show', f'{BASELINE}:{relative}'], cwd=base.REPO)
-                base.require(audited['matches'](base.REPO, relative, pinned, file.read_bytes()),
+                base.require(PR3.matches(relative, pinned, file.read_bytes(), base.REPO,
+                                         inner=lambda old, new: audited['matches'](base.REPO, relative, old, new)),
                              f'Dependency differs from baseline and its audited documentation revision: {file}')
             (work / file.name).write_text(source)
             subprocess.run([lean, '-o', file.with_suffix('.olean').name, file.name],

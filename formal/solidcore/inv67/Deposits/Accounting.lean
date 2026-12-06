@@ -50,7 +50,7 @@ private theorem portfolio_cash (step : Portfolio.Step b d p z) :
     have qvalid := valid.2.1 q (by simp [selected])
     have unitCap : q.units ≤ b.weight := by
       have total := valid.2.2.1
-      simp [selected, units, List.sum_append_nat] at total
+      simp [selected, units] at total
       omega
     let burned := redeemed q.units q.supply shares
     have cap : burned ≤ q.units := by
@@ -82,7 +82,7 @@ theorem step_cash (step : Reservation.Step s d p r z) :
     rw [Reservation.zeroBurn_reserves view t live mature unitsNe]
     have cap : q.units ≤ s.active.weight := by
       have total := valid.1.2.2.1
-      simp [selected, units, List.sum_append_nat] at total
+      simp [selected, units] at total
       omega
     by_cases last : q.units = s.active.weight
     · simp [bookCash, frozenCash, Reservation.applyCheckpoint, Maturity.reserve,

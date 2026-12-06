@@ -140,7 +140,7 @@ theorem live_weight {cap : Nat} {detached : Nat → Bool} {xs : List Slot} {s : 
     simp only [remaining, List.map_cons, List.sum_cons]
     rcases List.mem_cons.mp mem with rfl | mem
     · simp [live] at active
-      simp only [active.1, Bool.false_eq_true, if_false]
+      simp only [active.1, Bool.false_eq_true, ite_false]
       omega
     · have h := ih mem
       change 0 < (_ + remaining cap detached xs)
@@ -256,7 +256,7 @@ theorem filter_after (p : Slot → Bool) (pre suffix : List Slot) (s : Slot)
     have h := cross a ha s (by simp)
     simp [show ¬ s.stop < a.stop by omega]
   rw [List.filter_append, before, List.nil_append]
-  simp only [List.filter_cons, Nat.lt_irrefl, decide_false, Bool.false_and, Bool.false_eq_true, if_false]
+  simp only [List.filter_cons, Nat.lt_irrefl, decide_false, Bool.false_and, Bool.false_eq_true, ite_false]
   apply List.filter_congr
   intro a ha
   have h := (List.pairwise_cons.mp rest).1 a ha

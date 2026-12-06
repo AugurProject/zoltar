@@ -31,7 +31,7 @@ theorem liquidation_exec (p u : Word) (hu : u.val < percentagePrecision) :
   have safe : ¬ (percentagePrecision + u.val = 0 ∨
       R ≤ p.val * percentagePrecision / (percentagePrecision + u.val)) :=
     not_or.mpr ⟨dnz, Nat.not_le.mpr (liquidationFits p u)⟩
-  rw [divideLimbs_correct _ _ den, if_neg safe]
+  rw [divideLimbs_correct _ _ den, ite_eq_right safe]
   rfl
 
 -- The potentially failing mulDiv call is replaced here by its verified result

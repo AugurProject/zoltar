@@ -21,7 +21,7 @@ This refinement uses the literal INV-14 property in the catalogue and the publis
 
 ## Replay
 
-From the repository root, use Python 3.9+, Lean 4.28.0 and native solc 0.8.35 commit `47b9dedd`.
+From the repository root, use Python 3.9+, Lean 4.36.0 and native solc 0.8.35 commit `47b9dedd`.
 
 ```sh
 LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 \

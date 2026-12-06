@@ -105,6 +105,7 @@ theorem split_inherits (r : Report) (cohort : Clock) (threshold now : Nat)
     started r (splitClock cohort) obs = started r cohort obs ∧
     elapsed r (splitClock cohort) obs now = elapsed r cohort obs now := by
   simp [adverse, splitClock, effective, started, elapsed, auctionStart, noMergeFloor]
+  rfl
 
 theorem merge_independent (r : Report) (cohort another receiver : Clock)
     (threshold now validUntil : Nat) :
@@ -120,7 +121,7 @@ theorem still_distressed (r : Report) (receiver : Clock) (before after now valid
     started r next obs = started r receiver obs ∧
     elapsed r next obs now = elapsed r receiver obs now ∧
     paid r next obs = paid r receiver obs := by
-  simp only [mergeClock, openEpoch, false_and, if_false, Nat.not_le.mpr remains]
+  simp only [mergeClock, openEpoch, false_and, ite_false, Nat.not_le.mpr remains]
   simp [adverse, Nat.not_le.mpr previously, Nat.not_le.mpr remains, effective, started, elapsed, auctionStart, paid]
 
 theorem newly_distressed (r : Report) (receiver : Clock) (after now validUntil : Nat)
@@ -132,8 +133,8 @@ theorem newly_distressed (r : Report) (receiver : Clock) (after now validUntil :
     ∀ t, elapsed r next r.epoch t = t - now := by
   have pred : r.epoch - 1 ≠ r.epoch := by omega
   have succ : r.epoch - 1 + 1 = r.epoch := by omega
-  simp only [mergeClock, healthyEpoch, unhealthy, true_and, if_true,
-    Nat.not_le.mpr unhealthy, false_and, if_false]
+  simp only [mergeClock, healthyEpoch, unhealthy, true_and, ite_true,
+    Nat.not_le.mpr unhealthy, false_and, ite_false]
   simp [adverse, effective, Nat.not_le.mpr unhealthy, pred, succ, started, Nat.ne_of_gt nonzero,
     elapsed, auctionStart, Nat.max_eq_right seen, Nat.max_eq_left restart, paid]
 
@@ -161,7 +162,7 @@ theorem merge_no_faster_than_split (r : Report) (cohort : Clock)
     (distressed : observation ≠ 0) :
     vested principal 0 (now - mergeTime) ≤ vested principal 0 (elapsed r cohort observation now) := by
   have older : now - mergeTime ≤ elapsed r cohort observation now := by
-    simp only [elapsed, distressed, if_false, auctionStart]
+    simp only [elapsed, distressed, ite_false, auctionStart]
     exact Nat.sub_le_sub_left (Nat.max_le.mpr ⟨seen, floorBound⟩) now
   exact (fresh_vesting principal _ _ older).2.1
 
@@ -172,8 +173,8 @@ theorem healthy_merge_clears (r : Report) (receiver : Clock) (threshold now vali
     effective next = r.epoch ∧ adverse r next threshold = 0 ∧
     started r next (adverse r next threshold) = 0 ∧
     elapsed r next (adverse r next threshold) now = 0 := by
-  simp only [mergeClock, Nat.not_lt.mpr healthy, and_false, if_false, healthy, fresh,
-    and_self, if_true]
+  simp only [mergeClock, Nat.not_lt.mpr healthy, and_false, ite_false, healthy, fresh,
+    and_self, ite_true]
   simp [effective, adverse, healthy, started, elapsed]
   unfold effective at bounded
   omega

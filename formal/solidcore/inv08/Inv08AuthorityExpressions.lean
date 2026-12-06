@@ -59,7 +59,7 @@ theorem readIndexOK (c : Context) (r : Runtime) (code : List Nat) (i : Nat) (mem
     (Inv32QuoteExpr.subWord _ 65 45 (by decide) (by decide) (by decide))
   have B := ReleaseQuote.binary I (double diff (by decide)) .lt (by intro h; cases h) (by intro h; cases h)
     (Inv32QuoteExpr.lt _ i 20 iw (by decide))
-  rw [if_pos hi] at B
+  rw [ite_eq_left hi] at B
   exact andTrue A B
 theorem readNextWord (c : Context) (r : Runtime) (code : List Nat) (i : Nat) (mem : MemoryCode r code)
     (size : code.length=65) (hi : i<20) (off : r.lookupLocal? "offset"=some (.word 45))

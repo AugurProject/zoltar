@@ -64,8 +64,8 @@ liveness, and downstream capital state are outside the proved arithmetic.
 
 ## Replay
 
-Run from the root with native solc 0.8.35, Lean 4.28.0 and a build of [DarkFlorist/solidity-lean](https://github.com/DarkFlorist/solidity-lean)
-at `9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12`. The replay builds only this proof and the
+Run from the root with native solc 0.8.35, Lean 4.36.0 and a build of [DarkFlorist/solidity-lean](https://github.com/DarkFlorist/solidity-lean)
+at `64889b3f72f0a773f92d17fcc5f7409c12549626`. The replay builds only this proof and the
 shared checked arithmetic bridge in temporary storage and audits the
 exported theorems' axioms.
 

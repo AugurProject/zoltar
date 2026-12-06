@@ -32,7 +32,7 @@ theorem backing_iff {rep k price multiplier : Nat} (hk : 0 < k) (hm : 0 < multip
     price ≤ maxHealthy rep k multiplier ↔ requiredPrincipal k price multiplier ≤ rep := by
   have hp : 0 < precision := by decide
   have hb : 0 < bps := by decide
-  simp only [maxHealthy, Nat.ne_of_gt hk, if_false, requiredPrincipal]
+  simp only [maxHealthy, Nat.ne_of_gt hk, ite_false, requiredPrincipal]
   rw [Nat.le_div_iff_mul_le hk, Nat.mul_comm price k, ← ceilDiv_le_iff hp,
     Nat.le_div_iff_mul_le hm, ← ceilDiv_le_iff hb]
 
@@ -136,7 +136,7 @@ theorem rescue_success {m : Market} {s next : State} {caller : Caller} {amount :
   next guards =>
     obtain ⟨_, fresh, backing, _⟩ := guards
     have heal := Nat.le_trans (liquidation_le_repair (p := m.price) hu) backing
-    simp only [fresh, heal, and_self, if_true, Option.some.injEq] at h
+    simp only [fresh, heal, and_self, ite_true, Option.some.injEq] at h
     subst next
     simp (config := { contextual := true }) [fresh, backing, hOwner, liquidationStarted,
       liquidationElapsed, distressObservation, Nat.max_eq_right hEpoch, Nat.sub_add_cancel hWallet]

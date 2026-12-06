@@ -8,6 +8,14 @@ import runpy
 import shutil
 import subprocess
 import tempfile
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 INV54 = HERE.parent
@@ -21,7 +29,7 @@ REVIEWED_SHA256 = 'b9a0606f2de3b3ea9c06b0f8f8206930f60c272d00c733170013a82ed892a
 # Exact old and new digests of a checker that now authenticates that revision.
 REVIEWED_CHECKERS = {
     'inv54/check.py': ('f97ca8f3b22f8db79d42936181b0a8a393423dc8e098c5406fbdc98d69f5a528',
-                       '84db0fdca36fcd55669bc57b0bcc0de71bb33e42bbf79cbd61117f573eb6a50e'),
+                       '9addeb413424237e7f7ab76dbb033e7010fc656b84486a70965737a2e2d13ce2'),
 }
 PROOF_ROOTS = {
     'Inv18CommittedClose': {
@@ -48,9 +56,10 @@ PROOF_ROOTS = {
 def pinned(path):
     relative = path.relative_to(REPO).as_posix()
     expected = subprocess.check_output(['git', 'show', f'{BASELINE}:{relative}'], cwd=REPO)
-    if path.read_bytes() != expected:
+    actual = path.read_bytes()
+    if not PR3.matches(relative, expected, actual):
         raise SystemExit(f'{relative} differs from {BASELINE}')
-    return expected.decode()
+    return actual.decode()
 
 
 def pinned_lean(path):
@@ -61,7 +70,8 @@ def pinned_lean(path):
         raise SystemExit(f'{REVIEWED} differs from its pinned digest')
     audited = {}
     exec(compile(reviewed, REVIEWED, 'exec'), audited)
-    if not audited['matches'](REPO, relative, expected, path.read_bytes()):
+    if not PR3.matches(relative, expected, path.read_bytes(), REPO,
+                       inner=lambda old, new: audited['matches'](REPO, relative, old, new)):
         raise SystemExit(f'{relative} differs from {BASELINE} and its audited documentation revision')
 
 
@@ -72,6 +82,7 @@ def bind_quote_cut(inv54, require):
     archived = subprocess.check_output(
         ['git', 'show', f'{BASELINE}:{inherited_path.relative_to(REPO).as_posix()}'], cwd=REPO)
     inherited = {'__file__': str(inherited_path), '__name__': 'inv54_committed_history'}
+    archived = PR3.build_bytes(inherited_path, archived, REPO)
     exec(compile(archived, str(inherited_path), 'exec'), inherited)
     inherited['bind_catalogue_and_engine'](inv54, require)
     pinned(REPO / inv54['CATALOGUE'])
@@ -133,7 +144,7 @@ def main():
     solc = shutil.which(os.environ.get('SOLC', 'solc'))
     require(lean and solc, 'Set LEAN and SOLC or put them on PATH')
     lean, solc = Path(lean).absolute(), Path(solc).absolute()
-    require(close['run']([lean, '--version']).startswith('Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(close['run']([lean, '--version']).startswith('Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
     bind_quote_cut(inv54, require)
     inv18['check_source'](solc)
     public['check_history_source'](solc)

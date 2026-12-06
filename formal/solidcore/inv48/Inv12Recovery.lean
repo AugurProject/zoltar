@@ -5,7 +5,7 @@ namespace Inv12
 
 def neutralTarget : Pattern LValue :=
   ⟨.index (.var "fork") (.word 6), fun | .index (.var "fork") (.word 6) => true | _ => false,
-    by intro v h; dsimp only at h; split at h <;> simp_all⟩
+    by intro v h; split at h <;> simp_all⟩
 def neutralWrite := Stmt_assign neutralTarget
   (clean (clean (Expr_binary BinaryOp_sub (member "fork" 2) (member "fork" 5))))
 

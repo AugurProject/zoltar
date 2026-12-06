@@ -42,8 +42,8 @@ theorem quote_hoist (n : Nat) (c : Context) (r : Runtime) (rows : ScriptedRespon
       Inv48.Minima.wordReply,Inv12.replied,Runtime.recordExternalInteraction,
       Runtime.assignLocal?,Runtime.lookupLocal?,Runtime.declareLocal,Runtime.pushScope,Runtime.popScope,Runtime.withFrame,
       LocalEnv.assign?,Frame.assign?,Value.coerceLike?,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,
-      H,tmp,Inv03.Bodies.tmp,Inv32CeilFlags.h0,aggregateRet,post,Runtime.allocMemory])
-  simpa only [next,Runtime.popScope,Runtime.pushScope,Runtime.declareLocal,LocalEnv.declare] using run
+      H,tmp,Inv03.Bodies.tmp,Inv32CeilFlags.h0,aggregateRet,post,Runtime.allocMemory] <;> rfl)
+  simpa only [next,Runtime.popScope,Runtime.pushScope,Runtime.declareLocal,LocalEnv.declare] using! run
 
 theorem continued_memory (c : Context) (r : Runtime) (code : List Nat) (u root exposure id : Nat)
     (out : EvmCompiler.Simulation.CallResponse) (earlier : id < r.nextMemory) :

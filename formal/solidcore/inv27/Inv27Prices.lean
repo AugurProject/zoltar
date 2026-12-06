@@ -14,7 +14,7 @@ theorem liquidation (f : Nat) (c : Context) (r : Runtime) (p e : Nat) (hp : p<R)
   have ed : e<R := lt_trans good (by decide)
   have sum : D+e<R := lt_of_lt_of_le (Nat.add_lt_add_left good D) (by decide)
   have ok := guardExec (f+19) c inner e ed rfl
-  rw [if_pos good] at ok
+  rw [ite_eq_left good] at ok
   have args : Inv32FloorHoist.Inputs c inner tmp (w "price").core prec.core
       (Inv32Midpoint.plus prec (w "uncertainty")).core p D (D+e) :=
     ⟨checkedValue _ _ _ p hp rfl,precisionValue _ _,denomPlus _ _ _ good checked rfl⟩
@@ -39,7 +39,7 @@ private theorem capPrefix (f : Nat) (c : Context) (r : Runtime) (p e : Nat) (goo
   have ed : e<R := lt_trans good (by decide)
   have dd : D-e<R := lt_of_le_of_lt (Nat.sub_le _ _) (by decide)
   have ok := guardExec (f+19) c inner e ed rfl
-  rw [if_pos good] at ok
+  rw [ite_eq_left good] at ok
   have args : Inv32FloorHoist.Inputs c inner tmp (Inv32Product.clean (Inv32Scalar.literal M)).core
       (nonnegativeSub prec (w "uncertainty")).core prec.core M (D-e) D :=
     ⟨maximumLiteral _ _,denomMinus _ _ e good rfl,precisionValue _ _⟩
@@ -55,7 +55,7 @@ theorem tooLarge (f : Nat) (c : Context) (r : Runtime) (p e : Nat) (hp : p<R) (g
     Stmt.eval (f+22) table c src (body true).value = pure (.reverted src (.error "Conservative oracle price exceeds uint256")) := by
   let saved := capped r p e
   have ok := priceGuardExec (f+19) c saved p (maximum e) hp (lt_of_le_of_lt (maximumFits e) (by decide)) rfl rfl
-  rw [if_neg (Nat.not_le_of_gt bad)] at ok
+  rw [ite_eq_right (Nat.not_le_of_gt bad)] at ok
   apply runBody _ _ _ _ _ hp (lt_trans good (by decide)) true (.error _)
   exact ⟨saved,rfl,(capPrefix _ _ _ _ _ good _).trans (Inv32Revert.stop _ _ _ _ _ _ _ _ ok)⟩
 
@@ -67,7 +67,7 @@ theorem conservative (f : Nat) (c : Context) (r : Runtime) (p e : Nat) (hp : p<R
   have out := lt_of_le_of_lt ((fits_iff p e good).mpr bound) (by decide : M<R)
   have dd : D-e<R := lt_of_le_of_lt (Nat.sub_le _ _) (by decide)
   have ok := priceGuardExec (f+19) c saved p (maximum e) hp (lt_of_le_of_lt (maximumFits e) (by decide)) rfl rfl
-  rw [if_pos bound] at ok
+  rw [ite_eq_left bound] at ok
   have args : Inv32FloorHoist.Inputs c saved tmp (w "price").core prec.core
       (nonnegativeSub prec (w "uncertainty")).core p D (D-e) :=
     ⟨checkedValue _ _ _ p hp rfl,precisionValue _ _,denomMinus _ _ _ good rfl⟩

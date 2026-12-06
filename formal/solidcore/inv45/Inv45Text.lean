@@ -42,7 +42,7 @@ theorem restore (xs : List Nat) : strip xs ++ List.replicate (xs.length-(strip x
 theorem decimalLength (n : Nat) (less : n<base) : (decimal n).length≤18 := by
   by_cases z : n=0
   · subst n;decide
-  · simp only [decimal,if_neg z,List.length_reverse];exact lengthBound n less
+  · simp only [decimal,ite_eq_right z,List.length_reverse];exact lengthBound n less
 theorem readFraction (n : Nat) (less : n<base) :
     let out := strip (pad (decimal n))
     read (out ++ List.replicate (18-out.length) 48)=n := by
@@ -60,13 +60,13 @@ theorem readNumeric (n : Nat) : readFixed (numeric n)=n := by
   unfold numeric readFixed
   rw [List.takeWhile_append_of_pos digits,List.dropWhile_append_of_pos digits]
   by_cases whole : n%base=0
-  · simp only [if_pos whole,List.takeWhile_nil,List.dropWhile_nil,List.drop_nil,List.length_nil,
+  · simp only [ite_eq_left whole,List.takeWhile_nil,List.dropWhile_nil,List.drop_nil,List.length_nil,
       Nat.sub_zero,List.nil_append,List.append_nil,readDigits]
     have z : read (List.replicate 18 48)=0 := by decide
     rw [z,Nat.mul_comm (n/base) base];omega
   · let f := strip (pad (decimal (n%base)))
     have stop : ¬isDigit 46=true := by decide
-    simp only [if_neg whole,List.takeWhile_cons_of_neg stop,List.dropWhile_cons_of_neg stop,List.append_nil,
+    simp only [ite_eq_right whole,List.takeWhile_cons_of_neg stop,List.dropWhile_cons_of_neg stop,List.append_nil,
       List.drop_succ_cons,List.drop_zero,readDigits]
     rw [readFraction (n%base) (Nat.mod_lt n (by decide))];rw [Nat.mul_comm]
     exact eq

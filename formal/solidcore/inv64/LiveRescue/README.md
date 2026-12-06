@@ -62,7 +62,7 @@ refinement for arbitrary transactions is still open.
 
 ## Replay
 
-Run from the repository root with native Solidity 0.8.35, Lean 4.28.0 and Git
+Run from the repository root with native Solidity 0.8.35, Lean 4.36.0 and Git
 history containing the published proof baselines.
 
 ```sh

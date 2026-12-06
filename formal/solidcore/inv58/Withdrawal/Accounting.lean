@@ -183,7 +183,7 @@ theorem rejected_residual {e : Escrow} {oracle token recipient : Address} {s mid
     (read : r.balanceRead = true) (positive : middle.balances token e.account ≠ 0)
     (blocked : r.escrowSend = false) :
     runLeg e oracle s token recipient r = .error middle := by
-  simp only [runLeg, if_neg dest, first, read, if_true]
+  simp only [runLeg, ite_eq_right dest, first, read, ite_true]
   simp [send, positive, blocked]
 
 theorem single_rollback {e : Escrow} {oracle caller token recipient : Address} {s pending : Accounts}
@@ -222,7 +222,7 @@ theorem sponsor_delivery_after_failed_batch {e : Escrow} {oracle chosen other : 
   have account := leg_accounting ready separate outside word
   refine ⟨?_, account, account.2.2.2.1 _ _ (.inr different), ?_⟩
   · rw [batch_rollback failure]
-    simpa only [runSingle, if_pos auth] using ready
+    simpa only [runSingle, ite_eq_left auth] using ready
   · intro owner
     exact account.2.2.2.2 _ _ (.inl different)
 

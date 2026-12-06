@@ -43,6 +43,7 @@ theorem blockInversion (n : Nat) (table : FunctionTable) (c : Context) (r : Runt
     exact Prefix.ofExecution exec _
   | returned mid values => exact .inl ⟨.returned mid values,before,after,by intros; simp,split,exec,tail⟩
   | constructorReturned mid code => exact .inl ⟨.constructorReturned mid code,before,after,by intros; simp,split,exec,tail⟩
+  | rawReturned mid code => exact .inl ⟨.rawReturned mid code,before,after,by intros; simp,split,exec,tail⟩
   | selfdestructed mid => exact .inl ⟨.selfdestructed mid,before,after,by intros; simp,split,exec,tail⟩
   | reverted mid err => exact .inl ⟨.reverted mid err,before,after,by intros; simp,split,exec,tail⟩
   | broke mid => exact .inl ⟨.broke mid,before,after,by intros; simp,split,exec,tail⟩

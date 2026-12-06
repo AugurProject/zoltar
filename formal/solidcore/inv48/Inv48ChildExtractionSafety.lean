@@ -49,11 +49,11 @@ theorem foldStep {α : Type} (rows : ScriptedResponder) (q : Query)
     cases request with
     | call request =>
       cases row : rows.answerCall? world request with
-      | some response => simp [Inv48.NestedResponder.answer,row] at answered; subst a; simp [SolI.runWith,row]
+      | some response => simp [Inv48.NestedResponder.answer,row] at answered; cases answered; simp [SolI.runWith,row]
       | none =>
         cases pre : precompileAnswerCall? world request with
         | none => simp [Inv48.NestedResponder.answer,row,pre] at answered
-        | some response => simp [Inv48.NestedResponder.answer,row,pre] at answered; subst a; simp [SolI.runWith,row,pre]
+        | some response => simp [Inv48.NestedResponder.answer,row,pre] at answered; cases answered; simp [SolI.runWith,row,pre]
     | create request =>
       simp only [Inv48.NestedResponder.answer] at answered
       simp only [SolI.runWith,answered]

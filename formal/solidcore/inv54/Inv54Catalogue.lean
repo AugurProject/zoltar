@@ -91,7 +91,7 @@ private theorem closeFill_zero_iff (t : Tree) (bid : Entry) (cap inventory floor
   by_cases zero : cap = 0
   · simp [closeFill, closeCount, capacity, zero]
   · unfold closeFill closeCount
-    rw [if_neg zero]
+    rw [ite_eq_right zero]
     let count := funded cap inventory floor (encode t) 0
     let ahead := rank bid t.entries
     have zeroFill : min (ahead + bid.2.2) count - min ahead count = 0 ↔ count ≤ ahead := by

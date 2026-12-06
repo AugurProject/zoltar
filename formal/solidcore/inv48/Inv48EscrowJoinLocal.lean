@@ -124,7 +124,7 @@ theorem capturedVarsNormal (n : Nat) (t : FunctionTable) (c : Context)
   | error err =>
     rw [Stmt.eval] at run
     dsimp only at run
-    simp only [List.isEmpty_nil,Bool.or_true,if_true] at run
+    simp only [List.isEmpty_nil,Bool.or_true,ite_true] at run
     rw [Stmt.eval] at run
     dsimp only at run
     rw [arguments] at run

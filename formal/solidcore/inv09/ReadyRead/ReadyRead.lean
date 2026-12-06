@@ -204,7 +204,7 @@ theorem partial_reservation (s : Store) (id : Nat)
   simp only [partialRetire, retire, retireClear, side_append]
   rw [side_reservation _ _ _ postFrame]
   change reservation (write (write _ _) _) id = 0
-  simpa only [reservation, write, reservedSlot, reduceCtorEq, if_false] using
+  simpa only [reservation, write, reservedSlot, reduceCtorEq, ite_false] using!
     sync_readback (retireEntry s id pre detach) id 0 updates
 
 theorem replace_reservation (s : Store) (id price : Nat)
@@ -216,7 +216,7 @@ theorem replace_reservation (s : Store) (id price : Nat)
   simp only [replace, liveAccount]
   rw [side_reservation _ _ _ postFrame]
   change reservation (write (write (write _ _) _) _) id = _
-  simp only [reservation, write, reservedSlot, reduceCtorEq, if_false]
+  simp only [reservation, write, reservedSlot, reduceCtorEq, ite_false]
   exact (side_reservation _ _ _ middleFrame).trans
     (side_reservation _ _ _ preFrame)
 
@@ -457,7 +457,7 @@ theorem ready_partial_committed {s : Store} (before : Cut s)
   have suffix : ReadySuffix before.snapshot.positionId (nodeOf s id) leaf
       (repOf s leaf.id) multiplier rest after.roots (before.snapshot.positionId (nodeOf s id)) := by
     refine .retained nonzero reinsert detach repair current next ?_ reinsertPriced
-    simpa only [retainedAtLeaf] using storage.2
+    simpa only [retainedAtLeaf] using! storage.2
   have clear := (replace_reservation _ id newPrice replacePre replaceMiddle replacePost
     replacePreFrame replaceMiddleFrame replacePostFrame).trans
     (partial_reservation s id pre middle post updates postFrame)

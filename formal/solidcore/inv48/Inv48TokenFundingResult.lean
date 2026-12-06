@@ -43,7 +43,7 @@ theorem replyDeltas (world : Shared.OpenWorld) (caller token payer escrow amount
   rw [normP, normE, preservesCreated]
   by_cases same : payer=escrow
   · subst escrow
-    simp only [move, balanceSet, if_true]
+    simp only [move, balanceSet, ite_true]
     exact ⟨Nat.sub_add_cancel enough, Nat.sub_add_cancel enough, trivial⟩
   · simp [move, balanceSet, same, Ne.symm same]
 /-- General end-to-end conditional result for the token responder: acceptance

@@ -101,7 +101,7 @@ private theorem suffixRequests (f : Nat) (t : FunctionTable) (c : Context) (cut 
   unfold suffix
   rw [Stmt.evalList]
   have firstAssignment := assignBuffer f t c cut 0 1 2 k 0 0 left false locals leftReached
-  simp only [Bool.false_eq_true, if_false] at firstAssignment
+  simp only [Bool.false_eq_true, ite_false] at firstAssignment
   rw [firstAssignment, requestBind]
   refine ⟨_, rfl, ?_⟩
   intro first nonzero
@@ -113,7 +113,7 @@ private theorem suffixRequests (f : Nat) (t : FunctionTable) (c : Context) (cut 
   rw [Stmt.evalList]
   have secondAssignment := assignBuffer f t c mid 0 1 2 k (u256ToWord first.address) 0
     right true rfl rightReached
-  simp only [if_true] at secondAssignment
+  simp only [ite_true] at secondAssignment
   rw [secondAssignment, requestBind]
   exact ⟨_, rfl⟩
 
@@ -192,7 +192,7 @@ private theorem checkedEntrySplice (f : Nat) (contract : CheckedContract)
     simp [store, FunctionDef.initialFrame?, FunctionDef.returnDefaultBindings,
       BindingDecl.bindArgs?, BindingDecl.bindArg?, BindingDecl.defaultBinding,
       outputs, Ty.coerceValue?, Ty.defaultValue, frame, bytesValue]
-  simp only [accepts, if_true, binds]
+  simp only [accepts, ite_true, binds]
   change some (store.callBodyResult state <$>
     Stmt.eval (f+3) contract.core.table c (storeEntry c state payload) body) = _
   rw [bodySplice f contract.core.table c state payload cut run]

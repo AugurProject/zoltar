@@ -25,6 +25,8 @@ theorem bindNever {α : Type} (tree : SolI α) (next : α → SolI Result)
   obtain ⟨x,_,_,_,_,last⟩ := bindSuccess _ _ _ _ run
   exact h x _ _ _ last
 macro "never_leaf" : tactic => `(tactic|
+  -- Alternatives are tried on every goal shape; the linter judges a single expansion.
+  set_option linter.unusedTactic false in
   (rw [Stmt.eval]; dsimp only
    repeat' first | (apply pureNever; intros; simp) |
      (apply bindNever; intro x; try dsimp only) | (split <;> try dsimp only)))
@@ -56,7 +58,7 @@ theorem callNever (n t c r targets key args) :
     NeverReturns (Stmt.eval (n+1) t c r (.internalCall targets key args)) := by
   rw [Stmt.eval]
   repeat' first | apply finishNever | (apply pureNever; intros; simp) |
-    (apply bindNever; intro x; try dsimp only) | (split <;> try dsimp only)
+    (apply bindNever; intro x) | split
 
 theorem listNever (n t c) (ss : List Stmt)
     (h : ∀ s ∈ ss, ∀ r, NeverReturns (Stmt.eval n t c r s)) (r : Runtime) :
@@ -96,9 +98,9 @@ theorem neverSound (k : Nat) (stmt : Stmt) (safe : simpleFalls k stmt = true)
     cases fuel with
     | zero => intro trace rt vs run; rw [Stmt.eval] at run; cases run
     | succ n =>
-      cases stmt <;> try simp only [simpleFalls] at safe
-      all_goals first | contradiction | apply varNever | apply memoryNever | apply assignNever |
-        apply requireNever | apply exprNever | apply captureNever | apply callNever | skip
+      cases stmt <;> simp only [simpleFalls] at safe
+      all_goals try (first | contradiction | apply varNever | apply memoryNever | apply assignNever |
+        apply requireNever | apply exprNever | apply captureNever | apply callNever)
       case skip => rw [Stmt.eval]; apply pureNever; intros; simp
       case block ss =>
         rw [Stmt.eval]

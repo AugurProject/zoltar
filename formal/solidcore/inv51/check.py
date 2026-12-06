@@ -6,6 +6,14 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 REVISION = '7ad187b0c26c5ebc929765877f406ed6d741e488'
 CONTRACT = 'SecurityPoolUniformPriceRepairAuction'
@@ -31,7 +39,7 @@ def require(condition, message):
 def pinned(path):
     expected = subprocess.check_output(['git', 'show', f'{REVISION}:{path}'], cwd=REPO)
     actual = (REPO / path).read_bytes()
-    require(actual == expected, f'{path} differs from {REVISION}')
+    require(PR3.matches(path, expected, actual), f'{path} differs from {REVISION}')
     return actual.decode()
 
 
@@ -160,7 +168,7 @@ def source_check(solc):
 
 def proof_check(lean):
     version = subprocess.check_output([lean, '--version'], text=True)
-    require('version 4.28.0,' in version, 'Expected Lean 4.28.0')
+    require('version 4.36.0,' in version, 'Expected Lean 4.36.0')
     with tempfile.TemporaryDirectory(prefix='inv51-') as directory:
         work = Path(directory)
         env = dict(os.environ, LEAN_PATH=str(work))

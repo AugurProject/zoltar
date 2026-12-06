@@ -201,7 +201,7 @@ theorem copy (b : State) (t : FunctionTable) (c : Context) (dst src : String) :
         apply Frame.bind (Frame.caught (resolve c r dst hr.2)); rintro (err|⟨loc,post⟩) pred
         · exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ hr
         · change post=r ∧ loc=.local dst at pred; obtain ⟨rfl,rfl⟩ := pred
-          simp only [noAlias post src hr.2,Option.isSome_none,Bool.false_eq_true,if_false,ResolvedLValue.write]
+          simp only [noAlias post src hr.2,Option.isSome_none,Bool.false_eq_true,ite_false,ResolvedLValue.write]
           split
           · rename_i mid wrote; split at wrote
             · rename_i out changeLoc; cases wrote; exact Frame.pureValue (P:=fun res : Result => region b res.runtime) (.normal _) (localAssigned _ _ _ _ _ hr changeLoc)
@@ -213,9 +213,9 @@ theorem capture (b : State) (t : FunctionTable) (c : Context) (names : List Stri
   | zero => rw [Stmt.eval]; exact Frame.failure _
   | succ n =>
     rw [Stmt.eval]; apply Frame.bind (body n r hr)
-    intro result good; cases result <;> first | exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ good | skip
+    intro result good; cases result <;> try exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ good
     dsimp only
-    split_ifs <;> first | exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ good | skip
+    split_ifs <;> try exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ good
     split
     · rename_i mid vals update wrote
       exact Frame.pureValue (P:=fun res : Result => region b res.runtime) (.normal _) (namedPlain _ _ _ _ _ good wrote)

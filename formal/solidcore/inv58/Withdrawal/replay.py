@@ -8,6 +8,14 @@ import posixpath
 import re
 import subprocess
 import tempfile
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -30,7 +38,8 @@ AUDIT = {
     'single_accounting': {'propext', 'Quot.sound'},
     'both_accounting': {'propext', 'Quot.sound'},
     'rejected_oracle': {'propext'},
-    'rejected_residual': {'propext'},
+    # Lean 4.36 core: Lean.Grind.instIsPreorderNat (Init.GrindInstances.Ring.Nat) adds Quot.sound; see README.
+    'rejected_residual': {'propext', 'Quot.sound'},
     'single_rollback': set(),
     'batch_rollback': {'propext'},
     'sponsor_delivery_after_failed_batch': {'propext', 'Quot.sound'},
@@ -45,7 +54,7 @@ def require(condition, message):
 def pinned(path):
     expected = subprocess.check_output(['git', 'show', f'{BASELINE}:{path}'], cwd=ROOT)
     actual = (ROOT / path).read_bytes()
-    require(actual == expected, f'Baseline drift: {path}')
+    require(PR3.matches(path, expected, actual), f'Baseline drift: {path}')
     return actual
 
 
@@ -278,8 +287,8 @@ def main():
     parser.add_argument('--solc', default='solc')
     args = parser.parse_args()
     lean = str(Path(args.lean).resolve()) if '/' in args.lean else args.lean
-    require(subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.28.0,'),
-            'Expected Lean 4.28.0')
+    require(subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
+            'Expected Lean 4.36.0')
     require('Version: 0.8.35+commit.47b9dedd' in subprocess.check_output([args.solc, '--version'], text=True),
             'Expected solc 0.8.35')
     check_catalogue()

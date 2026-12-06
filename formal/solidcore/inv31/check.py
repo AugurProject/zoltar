@@ -197,11 +197,11 @@ def main():
     args = parser.parse_args()
     lean = shutil.which(args.lean)
     if lean is None:
-        parser.error('Lean 4.28.0 executable unavailable')
+        parser.error('Lean 4.36.0 executable unavailable')
     lean = str(Path(lean).absolute())
     version = subprocess.check_output([lean, '--version'], text=True)
-    if not version.startswith('Lean (version 4.28.0,'):
-        raise SystemExit('Expected Lean 4.28.0')
+    if not version.startswith('Lean (version 4.36.0,'):
+        raise SystemExit('Expected Lean 4.36.0')
     check_claim((REPO / CATALOGUE).read_text())
     source = generate_source(checked_sources(REPO), method_identifiers(args.solc))
     with TemporaryDirectory(prefix='inv31-') as name:

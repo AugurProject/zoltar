@@ -18,7 +18,7 @@ The two ceiling operations in `requiredCash` give zero, so the opening book pass
 
 ## Replay
 
-From the repository root with Bash, Python 3, Lean 4.28.0 and native solc 0.8.35 available, run:
+From the repository root with Bash, Python 3, Lean 4.36.0 and native solc 0.8.35 available, run:
 
 ```sh
 bash formal/solidcore/inv05/Current/check.sh

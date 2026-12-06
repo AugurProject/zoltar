@@ -51,7 +51,7 @@ theorem canonical_cohort_history (threshold cachedPrice sealedAt validUntil : Na
     CohortHistory threshold (eraseRestart r) c t := by
   apply cohort_reports_history _ quotes ordered
   by_cases valid : sealedAt < validUntil
-  · simpa [sealReport, valid] using
+  · simpa [sealReport, valid] using!
       CohortHistory.activateFresh (threshold := threshold) sealedAt cachedPrice validUntil valid
   · have expired := Nat.le_of_not_gt valid
     simpa [sealReport, valid, eraseRestart, emptyReport, observe, initialClock, recovered] using

@@ -33,7 +33,7 @@ denominator of at least one, so the scaled numerator alone fits a word. -/
 theorem fundedNumeratorFits (rep collateral : Nat) (hr : rep < 2^128) (_hc : 0 < collateral) :
     (rep * 10^18 / collateral) * 10^7 < 2^256 := by
   have rawPrice : rep * 10^18 / collateral ≤ rep * 10^18 := by
-    simpa using Nat.div_le_div_left (a := rep * 10^18) _hc Nat.zero_lt_one
+    simpa using! Nat.div_le_div_left (a := rep * 10^18) _hc Nat.zero_lt_one
   have bound := Nat.mul_le_mul_right (10^7) rawPrice
   have cap := Nat.mul_lt_mul_of_pos_right hr (by decide : 0 < 10^18 * 10^7)
   rw [Nat.mul_assoc] at bound
@@ -41,9 +41,18 @@ theorem fundedNumeratorFits (rep collateral : Nat) (hr : rep < 2^128) (_hc : 0 <
 
 end Inv27Source
 
+/-- Lean 4.36 records each `native_decide` or `bv_decide` evaluation as its own axiom asserting `e = true`. -/
+private def nativeDecideAxiom (env : Lean.Environment) (name : Lean.Name) : Bool :=
+  name.components.contains `_native &&
+    (name.components.contains `native_decide || name.components.contains `bv_decide) &&
+    match env.find? name with
+    | some (.axiomInfo info) => info.type.isAppOfArity ``Eq 3 &&
+        info.type.getArg! 0 == .const ``Bool [] && info.type.getArg! 2 == .const ``Bool.true []
+    | _ => false
+
 open Lean in
 run_cmd
-  let allowed := #[``propext, ``Classical.choice, ``Quot.sound, ``Lean.ofReduceBool, ``Lean.trustCompiler]
+  let allowed := #[``propext, ``Classical.choice, ``Quot.sound]
   for name in #[``Inv27Source.conservativeOverflowBoundary, ``Inv27Source.fundedNumeratorFits] do
     for dep in ← collectAxioms name do
-      unless allowed.contains dep do throwError "Unexpected INV-27 axiom {dep}"
+      unless allowed.contains dep || nativeDecideAxiom (← getEnv) dep do throwError "Unexpected INV-27 axiom {dep}"

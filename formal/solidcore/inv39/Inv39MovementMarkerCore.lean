@@ -35,7 +35,7 @@ theorem transferCallMarker (n : Nat) (c : Context) (r : Runtime) (A : Nat → Pr
   have valFit := lt_of_le_of_lt (le_trans enough (balanceLE src b)) fit
   obtain ⟨next,ev,locals,eqn⟩ := Motion.call n c r .transfer src dst val x y z X (fun _ => Y) Z srcFit dstFit valFit sn
     (fun _ => dn) bs.1 bs.2.1 fields events
-  refine ⟨next,ev,locals,bs.2.2.1.ofStorageEq eqn,by simpa only [State.loadSlot,eqn] using bs.2.2.2,?_⟩
-  simpa only [State.loadSlot,eqn,Motion.fromAddress,Motion.toAddress] using
+  refine ⟨next,ev,locals,bs.2.2.1.ofStorageEq eqn,by simpa only [State.loadSlot,eqn] using! bs.2.2.2,?_⟩
+  simpa only [State.loadSlot,eqn,Motion.fromAddress,Motion.toAddress] using!
     movementFrame r.state src dst val (Or.inr (marker src S)) (Or.inr (marker dst D))
 end Inv39

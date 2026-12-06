@@ -89,8 +89,9 @@ theorem release_bound {s : Store} (reachable : History s) (id basis bps period m
   let r := rate (s id) bps
   have gap : fee * 10^9 < r * period + 10^9 :=
     period_gap _ _ _ _ _ _ (by decide) (by decide) principal
+  -- Lean 4.36: omega exceeds the recursion limit here; the bound follows directly from `gap`.
   have cap := (coverage_with_carry fee period r (10^9) (carry + 10^9) duration (by decide)).mpr
-    (by omega)
+    (Nat.le_trans (Nat.le_of_lt gap) (Nat.add_le_add_left (Nat.le_add_left _ _) _))
   have bound (t : Nat) (within : t ≤ period) :
       fee * t / period ≤ (r * t + carry) / 10^9 + 1 := by
     simpa only [← Nat.add_assoc, Nat.add_div_right _ (by decide : 0 < 10^9)] using cap t within

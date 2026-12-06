@@ -243,12 +243,12 @@ theorem freshResult {w owner parent outcome malformed installed}
         post (sideWrites w.factory owner parent outcome) := by
   have allowed : denied w.factory parent outcome malformed ≠ true := by
     intro rejected
-    rw [freshRun, if_pos rejected] at run
+    rw [freshRun, ite_eq_left rejected] at run
     cases run
   have vacant : registered w.factory (key parent outcome) = 0 := by
     by_contra nonzero
     simp [denied, nonzero] at allowed
-  rw [freshRun, if_neg allowed] at run
+  rw [freshRun, ite_eq_right allowed] at run
   generalize call : initializeRun w.factory owner parent outcome = result at run
   refine ⟨vacant, ?_⟩
   cases result with
@@ -259,12 +259,12 @@ theorem freshResult {w owner parent outcome malformed installed}
     | returned post out =>
       have fits : ¬appendOverflow w.factory owner parent outcome := by
         intro overflow
-        rw [finish, if_pos overflow] at run
+        rw [finish, ite_eq_left overflow] at run
         cases run
       have world : w.install (target owner (key parent outcome)) (registryEdit owner parent outcome)
           post (sideWrites w.factory owner parent outcome) = installed :=
         Option.some.inj (show some _ = some installed from by
-          simpa only [finish, if_neg fits] using run)
+          simpa only [finish, ite_eq_right fits] using run)
       refine ⟨post, ⟨out, ?_⟩, world.symm⟩
       simpa only [initializeRun, initializerOperands] using call
 

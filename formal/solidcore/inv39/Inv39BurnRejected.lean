@@ -26,7 +26,7 @@ theorem goRejected (k : Kind) (n : Nat) (c : Context) (r : Runtime) (addr val : 
     | zero k bad =>
       exact Motion.zeroCall n c two (motion k) addr 0 val _ _ _ rfl (by intro h; contradiction) rfl valid fit (.inl bad)
   obtain ⟨done,called⟩ := call
-  simp only [Motion.exprs,if_neg nt] at called
+  simp only [Motion.exprs,ite_eq_right nt] at called
   have cap := Inv32Revert.capture _ t c two done _ [] _ called
   exact ⟨done.popScope,Inv32Revert.blockRevert _ t c r done _ _ ((seqStep _ _ _ _ _ _ _ a).trans
     ((seqStep _ _ _ _ _ _ _ v).trans (Inv32Revert.stop _ _ _ _ _ _ [] _ cap)))⟩

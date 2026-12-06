@@ -24,7 +24,7 @@ theorem bumpWrites (c : Context) (r : Runtime) (o : Nat) (output : Source.Value 
     | error err=>simp [clean] at ran
     | ok y=>
       obtain ⟨v,rfl⟩ := Frame.cleanupWord _ _ _ _ clean
-      simp only [clean,nonceWrite,if_true] at ran; cases ran; exact ⟨_,rfl⟩
+      simp only [clean,nonceWrite,ite_true] at ran; cases ran; exact ⟨_,rfl⟩
 
 theorem bumpDecl (n o : Nat) (c : Context) (r : Runtime) (t : FunctionTable)
     (ref : r.lookupLocal? target=some ptr) (O : r.lookupLocal? "owner"=some (.word o)) :

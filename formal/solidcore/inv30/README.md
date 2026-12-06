@@ -23,7 +23,7 @@ The projection assumes the canonical feed, ledger, delegate and oracle wiring fo
 
 ## Reproduce
 
-From the repository root, use Python 3 and Lean 4.28.0. Replace `/path/to/lean` with the Lean executable.
+From the repository root, use Python 3 and Lean 4.36.0. Replace `/path/to/lean` with the Lean executable.
 
 ```sh
 python3 -IB formal/solidcore/inv30/check.py --lean /path/to/lean

@@ -44,9 +44,9 @@ private theorem word_as_amount (r : Row) (cutoff : Cohort.Key) :
       r.explicitFrozen = false ∧ r.deadline ≠ 0 ∧ r.deadline ≤ cutoff := by
     simp [Row.through, Row.indexed, and_assoc]
   by_cases h : r.through cutoff = true
-  · rw [if_pos (included.mp h)]
+  · rw [ite_eq_left (included.mp h)]
     simp [Row.word, weight, Portfolio.units, Row.amount, h]
-  · rw [if_neg (fun present => h (included.mpr present))]
+  · rw [ite_eq_right (fun present => h (included.mpr present))]
     simp [Row.word, weight, Portfolio.units, h]
 
 private theorem contribution_units (key cutoff : Cohort.Key) (units : Cohort.Word) :
@@ -66,7 +66,7 @@ theorem Writer.readback (write : Writer old new s root t out) (live : old.explic
     obtain ⟨entries', next, empty', effect⟩ := update_read model empty returned
     refine ⟨entries', next, empty', fun cutoff => ?_⟩
     rw [effect, contribution_units, word_as_amount, word_as_amount]
-    simp only [live, marked, Bool.true_eq_false, false_and, if_false, true_and]
+    simp only [live, marked, Bool.true_eq_false, false_and, ite_false, true_and]
     split <;> simp [BitVec.sub_eq_add_neg]
   | same active sameKey returned =>
     obtain ⟨entries', next, empty', effect⟩ := update_read model empty returned

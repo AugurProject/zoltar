@@ -153,7 +153,7 @@ theorem refund_then_position (terms : Terms) (target : Target) (s paid : OpenSta
         · exact fundedRead (by assumption)
       refine ⟨full, rfl, rfl, count, ?_⟩
       unfold closeFill at zero
-      simp only [bidPosition, if_neg existsBid, count, zero, owner]
+      simp only [bidPosition, ite_eq_right existsBid, count, zero, owner]
     · cases closeSuccess
   · cases refundSuccess
 

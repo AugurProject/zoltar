@@ -7,7 +7,7 @@ the accepted liquidation price.
 
 ## Replay
 
-From the repository root, use Python 3.10+, Lean 4.28.0 and native Solidity
+From the repository root, use Python 3.10+, Lean 4.36.0 and native Solidity
 0.8.35+commit.47b9dedd. Set `LEAN` and `SOLC_035` to the binaries if they
 are absent from PATH under the default names.
 

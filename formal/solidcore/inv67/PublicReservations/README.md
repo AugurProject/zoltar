@@ -30,7 +30,7 @@ The public projection starts on an existing operational, unsealed, funded book w
 
 ## Replay
 
-From the repository root with native solc 0.8.35 and Lean 4.28.0, run
+From the repository root with native solc 0.8.35 and Lean 4.36.0, run
 
 ```sh
 bash formal/solidcore/inv67/PublicReservations/replay.sh

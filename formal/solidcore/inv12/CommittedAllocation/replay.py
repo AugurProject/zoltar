@@ -9,6 +9,14 @@ import runpy
 import subprocess
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
@@ -21,6 +29,7 @@ AUCTION = PREFIX + 'SecurityPoolRepairAuction.sol'
 def archive(repo):
     data = subprocess.check_output(['git', 'archive', BASE], cwd=REPO)
     subprocess.run(["tar", "-xf", "-", "-C", repo], input=data, check=True)
+    PR3.overlay(repo, REPO)
     objects = subprocess.check_output(
         ['git', 'rev-parse', '--path-format=absolute', '--git-path', 'objects'], cwd=REPO, text=True).strip()
     subprocess.run(['git', 'init', '-q', str(repo)], check=True)
@@ -351,7 +360,7 @@ def replay(repo, work, lean, solc, solidcore):
     pending = runpy.run_path(str(formal / 'inv12/PendingHistory/replay.py'))
     freeze, export = choice['FREEZE'], choice['EXPORT']
     tool, require = choice['tool'], choice['require']
-    require('version 4.28.0,' in tool([lean, '--version']), 'Expected Lean 4.28.0')
+    require('version 4.36.0,' in tool([lean, '--version']), 'Expected Lean 4.36.0')
     require('Version: 0.8.35+commit.47b9dedd.' in tool([solc, '--version']), 'Expected native solc 0.8.35')
     (work / 'ChoiceSource.lean').write_text(choice['lower'](solc))
     pending['bind'](solc)

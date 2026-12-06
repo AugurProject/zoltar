@@ -113,8 +113,8 @@ theorem refresh_head {base m n id a h w l r tl tr} (sep : Separated base)
     (by change weight base m (child .left base m id) = _; rw [ll, left.metadata.2])
     (by change weight base m (child .right base m id) = _; rw [rr, right.metadata.2])
     ownLots
-  exact ⟨⟨en', ch, cw, by simpa only [child, cache, Node.cache] using ll,
-    by simpa only [child, cache, Node.cache] using rr⟩, fun i hn => ⟨others i hn, bids i⟩⟩
+  exact ⟨⟨en', ch, cw, by simpa only [child, cache, Node.cache] using! ll,
+    by simpa only [child, cache, Node.cache] using! rr⟩, fun i hn => ⟨others i hn, bids i⟩⟩
 
 
 theorem Head.id_eq {base m id a h w l r i} (head : Head base m id a h w l r) :

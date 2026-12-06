@@ -42,7 +42,7 @@ private theorem example_loop (s : Store) (old amount : Nat) (fuel cursor : Nat)
   | zero => exact .stop finished
   | succ fuel ih =>
     by_cases past : capacity < cursor
-    · simpa only [observed, if_pos past] using
+    · simpa only [observed, ite_eq_left past] using
         (Loop.stop past : Loop s old amount cursor [])
     · have checkFirst := checked ⟨0, by omega⟩ (Nat.le_of_not_gt past)
       cases eq : changeBucket old amount (bucket s cursor) with
@@ -50,7 +50,7 @@ private theorem example_loop (s : Store) (old amount : Nat) (fuel cursor : Nat)
         change (changeBucket old amount (bucket s cursor)).isSome = true at checkFirst
         simp [eq] at checkFirst
       | some value =>
-        simp only [observed, if_neg past, eq, Option.getD_some]
+        simp only [observed, ite_eq_right past, eq, Option.getD_some]
         apply Loop.step positive (Nat.le_of_not_gt past) eq
         apply ih (up cursor) (Nat.lt_trans positive (up_gt positive))
         · simpa only [advance] using finished

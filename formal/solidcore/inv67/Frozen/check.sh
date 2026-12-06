@@ -6,7 +6,7 @@ repo=$(git -C "$here" rev-parse --show-toplevel)
 lean_prefix=$("${LEAN:-lean}" --print-prefix)
 lean="$lean_prefix/bin/lean"
 solc=$(realpath "$(command -v "${SOLC_035:-solc-0.8.35}")")
-[[ $("$lean" --version) == 'Lean (version 4.28.0,'* ]]
+[[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]]
 scratch=$(realpath "${TMPDIR:-/tmp}")
 case "$scratch/" in
   "$repo/"*) echo 'TMPDIR must be outside the repository' >&2; exit 1 ;;

@@ -29,8 +29,8 @@ theorem frameAssigned (frame next : Frame) (dst query : String) (value : Value)
         by_cases nq : name = query
         · subst query
           simp only []
-          simp only [if_neg (Ne.symm different),if_true]
-        · simp only [nq,if_false,h]
+          simp only [ite_eq_right (Ne.symm different),ite_true]
+        · simp only [nq,ite_false,h]
 
 theorem localsAssigned (locals next : LocalEnv) (dst query : String) (value : Value)
     (assigned : locals.assign? dst value = some next) :
@@ -45,8 +45,8 @@ theorem localsAssigned (locals next : LocalEnv) (dst query : String) (value : Va
       cases assigned
       rw [LocalEnv.lookup?,frameAssigned frame updated dst query value head]
       by_cases dq : dst = query
-      · simp only [dq,if_true]
-      · simp only [dq,if_false,LocalEnv.lookup?]
+      · simp only [dq,ite_true]
+      · simp only [dq,ite_false,LocalEnv.lookup?]
     | none =>
       simp only [head] at assigned
       cases tail : LocalEnv.assign? rest dst value with
@@ -70,7 +70,7 @@ theorem localsAssigned (locals next : LocalEnv) (dst query : String) (value : Va
               next different =>
                 cases a : Frame.assign? rest dst value <;> simp_all [Frame.lookup?]
           simp only [absent]
-        · simp only [dq,if_false]
+        · simp only [dq,ite_false]
 
 theorem runtimeAssignedWord (r next : Runtime) (dst query : String) (old value : Nat)
     (bound : r.lookupLocal? dst = some (.word old))

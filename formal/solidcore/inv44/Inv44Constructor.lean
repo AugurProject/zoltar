@@ -9,7 +9,7 @@ theorem copy (r : Runtime) (xs : List Nat) :
   have copyValues (vs : List Nat) : base.memoryStoredValues (vs.map Value.word)=(base,vs.map Value.word) := by
     induction vs with
     | nil => rw [List.map_nil,Runtime.memoryStoredValues]
-    | cons a l ih => simp only [List.map_cons,Runtime.memoryStoredValues,Value.isMemoryObject,Bool.false_eq_true,if_false,ih]
+    | cons a l ih => simp only [List.map_cons,Runtime.memoryStoredValues,Value.isMemoryObject,Bool.false_eq_true,ite_false,ih]
   have storage : base.memoryStoredValue (array xs)=(base,array xs) := by
     simp [array,Runtime.memoryStoredValue,copyValues]
   have ref : base.lookupLocal? name=some (array xs) := rfl
@@ -51,9 +51,9 @@ theorem guardEvaluates (n : Nat) (c : Context) (r : Runtime) (xs : List Nat) (fi
   have le : Source.BinaryOp.apply c.checked .le (.word xs.length) (.word 256)=.ok (.word (if xs.length≤256 then 1 else 0)) := Inv32WideGuards.leWord _ _ fit (by decide)
   have compare := Inv08.ReleaseQuote.binary (Inv08.ReleaseQuote.readClean lengthRead fit) maxRead .le (by intro h;cases h) (by intro h;cases h) le
   have testVal : test.value.eval c rt=pure (.word (boolWord (decide (xs.length≤256))),rt) := by
-    by_cases h : xs.length≤256 <;> simpa only [h,if_true,if_false,decide_true,decide_false,boolWord] using compare _ (Nat.le_succ _)
+    by_cases h : xs.length≤256 <;> simpa only [h,ite_true,ite_false,decide_true,decide_false,boolWord] using! compare _ (Nat.le_succ _)
   have run := Inv32QuoteGuard.requireEval n model.core.table c rt _ _ reason testVal
-  by_cases h : xs.length≤256 <;> simpa only [h,if_true,if_false,decide_true,decide_false] using run
+  by_cases h : xs.length≤256 <;> simpa only [h,ite_true,ite_false,decide_true,decide_false] using! run
 
 set_option maxHeartbeats 900000 in
 theorem rejectedBody (n : Nat) (c : Context) (r : Runtime) (xs : List Nat) (large : 256<xs.length) (fit : xs.length<R) :
@@ -65,7 +65,7 @@ theorem rejectedBody (n : Nat) (c : Context) (r : Runtime) (xs : List Nat) (larg
   let rt := loc.pushScope
   have G := guardEvaluates n c r xs fit
   dsimp only at G
-  rw [if_neg (Nat.not_le_of_gt large)] at G
+  rw [ite_eq_right (Nat.not_le_of_gt large)] at G
   change guard.value.eval (n+1) t c rt=pure (.reverted rt (.error reason)) at G
   have inner : Stmt.eval (n+2) t c loc (.block (guard.value::writes))=pure (.reverted loc (.error reason)) := by
     rw [Stmt.eval];dsimp only;rw [Stmt.evalList,G];rfl

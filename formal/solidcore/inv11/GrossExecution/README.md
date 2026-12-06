@@ -47,14 +47,14 @@ equality, both product widths at zero denominator, and checked aggregate overflo
 
 ## Replay
 
-Run from the Zoltar checkout with Python 3.11.2, native solc 0.8.35, Lean and Lake 4.28.0,
+Run from the Zoltar checkout with Python 3.11.2, native solc 0.8.35, Lean and Lake 4.36.0,
 and Forge 1.5.1 on PATH. The checkout needs the proof baseline Git object. Lake fetches the pinned dependencies.
 
 ```sh
 work=$(mktemp -d)
 core="$work/solidity-lean"
 git clone --no-checkout https://github.com/DarkFlorist/solidity-lean.git "$core"
-git -C "$core" checkout --detach c7ac0c7737204e2705d979466b49d6fb3c5f4f4e
+git -C "$core" checkout --detach 64889b3f72f0a773f92d17fcc5f7409c12549626
 (cd "$core" && lake build SolidCore.Solidity.Checked SolidCore.Solidity.Interpreter Mathlib.Data.BitVec Mathlib.Tactic.Ring)
 python3 -B formal/solidcore/inv11/GrossExecution/replay.py \
   --lean "$(command -v lean)" --solc "$(command -v solc)" --solidcore "$core"

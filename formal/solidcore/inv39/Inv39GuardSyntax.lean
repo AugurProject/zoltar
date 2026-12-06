@@ -64,6 +64,8 @@ theorem acceptedListSound (extra : Extra) (allow : Bool) (w : Watch) (t : Functi
     · exact acceptedListSound _ _ _ _ _ extras _ ok.2 _ h
 termination_by sizeOf ss
 decreasing_by
-  all_goals (subst_vars; simp_wf <;> omega)
+  all_goals subst_vars
+  all_goals simp_wf
+  omega
 end
 end Inv39.Auth

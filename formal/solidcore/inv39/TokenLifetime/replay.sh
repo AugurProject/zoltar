@@ -12,7 +12,7 @@ export LEAN_PATH="$scratch:$factory:$dependencies"
 export PYTHONDONTWRITEBYTECODE=1 LEAN_NUM_THREADS=1
 
 "$lean" --version | tee "$scratch/version"
-rg -q 'version 4\.28\.0,' "$scratch/version"
+rg -q 'version 4\.36\.0,' "$scratch/version"
 "$solc" --version | tee "$scratch/solc-version"
 rg -q '^Version: 0\.8\.35\+commit\.47b9dedd\.' "$scratch/solc-version"
 

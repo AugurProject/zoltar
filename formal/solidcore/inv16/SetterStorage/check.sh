@@ -11,8 +11,8 @@ solc=${SOLC:-solc}
 : "${INV16_SHARED_IMPORTS:?Set to the checked SolidCore Keccak and transitive import directories}"
 
 case "$("$lean" --version)" in
-  'Lean (version 4.28.0,'*) ;;
-  *) echo 'INV-16 SetterStorage requires Lean 4.28.0' >&2; exit 1 ;;
+  'Lean (version 4.36.0,'*) ;;
+  *) echo 'INV-16 SetterStorage requires Lean 4.36.0' >&2; exit 1 ;;
 esac
 test -f "$INV16_CATALOGUE_CACHE/Inv16Catalogue.olean"
 build=$(mktemp -d "${TMPDIR:-/tmp}/inv16-setter-check.XXXXXXXX")

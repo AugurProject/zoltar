@@ -43,9 +43,8 @@ theorem signedNeg (c : Context) (x : Nat) (pos : 0<x) (range : x<Signed.H) :
   have D := Signed.decodeWord (x:Int) P
   rw [wordNonneg] at D
   have val : Signed.word (-(x:Int))=R-x := by
-    unfold Signed.word; rw [if_pos (by omega)]
+    unfold Signed.word; rw [ite_eq_left (by omega)]
     apply Int.ofNat_inj.mp
-    change (↑((-(x:Int)+↑R).toNat):Int)=↑(R-x)
     rw [Int.toNat_of_nonneg (by omega),Int.natCast_sub (by omega : x ≤ R)]
     ring
   have valid : signedInt256InRange (-(x:Int)) = true := by

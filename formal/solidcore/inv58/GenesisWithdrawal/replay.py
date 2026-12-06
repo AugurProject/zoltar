@@ -122,7 +122,7 @@ def main():
     config['BASELINE'] = BASELINE
     pin, require, run = opening['pin'], opening['require'], opening['run']
     require((opening['REPO'] / 'node_modules').is_dir(), 'Run bun install --frozen-lockfile first')
-    require(run(lean, '--version').startswith(b'Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(run(lean, '--version').startswith(b'Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
     solc_version = run(solc, '--version')
     require(b'Version: 0.8.35+commit.47b9dedd' in solc_version and b'Emscripten' not in solc_version,
             'Expected native solc 0.8.35')

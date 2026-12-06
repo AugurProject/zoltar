@@ -7,7 +7,7 @@ open Inv45 Inv45.Decimal
 theorem decimalLength (v : Nat) (V : v<R) : (decimal v).length≤78 := by
   by_cases zero : v=0
   · subst v;decide
-  · simpa only [decimal,if_neg zero,List.length_reverse] using
+  · simpa only [decimal,ite_eq_right zero,List.length_reverse] using
       lengthBound v (lt_trans V (by decide : R<10^78))
 
 theorem linked : Inv39.model.core.table.lookup? key=some fn := (Option.some_get present).symm

@@ -26,13 +26,13 @@ theorem writeAmount (c : Context) (r : Runtime) (slot index offset v : Nat) (lay
 theorem amountAfter (s : State) (slot off v : Nat) (fit : v<Inv32Division.R) :
     amountAt (putAmount s slot off v) slot off=v := by
   unfold amountAt putAmount
-  rw [Inv08.slotAfter,if_pos rfl]
+  rw [Inv08.slotAfter,ite_eq_left rfl]
   exact Inv08.ExpiryStorage.bitReadback _ _ _ (by decide) fit (by decide)
 
 theorem otherAmount (s : State) (slot off v other j : Nat)
     (sep : Shared.norm (normWord (Shared.norm slot+off))≠Shared.norm (normWord (Shared.norm other+j))) :
     amountAt (putAmount s slot off v) other j=amountAt s other j := by
   unfold amountAt putAmount
-  rw [Inv08.slotAfter,if_neg sep]
+  rw [Inv08.slotAfter,ite_eq_right sep]
 
 end Inv12

@@ -120,7 +120,7 @@ theorem funded_partial (book : ActiveBook) (burned : Nat)
     funded_release book.cash book.fees book.remainder burned book.units hr hb
   have netPost := Nat.eq_sub_of_add_eq post
   obtain ⟨grows, residue⟩ := funded_backing book.net book.units burned hb
-  simp only [release, if_neg (Nat.ne_of_lt hb), Bool.and_self, if_true, carry]
+  simp only [release, ite_eq_right (Nat.ne_of_lt hb), Bool.and_self, ite_true, carry]
   refine ⟨payout_floor _ _ _ (by omega), True.intro, carryBound, conserved, post, ?_⟩
   simp only [ActiveBook.net] at netPost ⊢
   rw [netPost]
@@ -136,7 +136,7 @@ theorem uncarried_partial (book : ActiveBook) (burned : Nat) (carryDust funded :
     next.net = book.net - paid * scale ∧ remainingBacking book.net book.units burned next.net := by
   have floor := payout_floor burned book.net book.units (by omega)
   obtain ⟨_, netPost, grows⟩ := uncarried_backing book.cash book.remainder book.units burned hr hb
-  simp only [release, if_neg (Nat.ne_of_lt hb), uncarried, Bool.false_eq_true, if_false, floor]
+  simp only [release, ite_eq_right (Nat.ne_of_lt hb), uncarried, Bool.false_eq_true, ite_false, floor]
   exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro, netPost, grows⟩
 
 theorem active_partial (book : ActiveBook) (burned : Nat) (carryDust funded : Bool)
@@ -170,7 +170,7 @@ theorem frozen_partial (book : FrozenBook) (burned : Nat) (hb : burned < book.un
   have paid : (if burned = 0 then 0 else burned * book.net / (book.units * scale)) =
       burned * book.net / (book.units * scale) := by
     by_cases zero : burned = 0 <;> simp [zero]
-  simp only [withdraw, if_neg (Nat.ne_of_lt hb), paid]
+  simp only [withdraw, ite_eq_right (Nat.ne_of_lt hb), paid]
   exact ⟨True.intro, True.intro, True.intro,
     (uncarried_backing book.cash 0 book.units burned (Nat.zero_le _) hb).2.2⟩
 

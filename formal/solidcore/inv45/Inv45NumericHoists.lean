@@ -13,7 +13,7 @@ theorem copySigned (n : Nat) (t : FunctionTable) (c : Context) (r next : Runtime
     have ns : r.lookupStorageBase? dst=none := by simp [Runtime.lookupStorageBase?,D]
     change Expr.resolveLValueFuel 2 c r (.var dst)=_;rw [Expr.resolveLValueFuel,ns,D]
   rw [Stmt.eval];dsimp only
-  simp only [ds,LValue.wantsMemoryRefRhs,Option.isSome_none,if_false,Bool.false_eq_true,rd,ss]
+  simp only [ds,LValue.wantsMemoryRefRhs,Option.isSome_none,ite_false,Bool.false_eq_true,rd,ss]
   change (do match ← ((LValue.var dst).resolveWithRuntime c r).caught with
     | .ok (target,r')=>match target.write c r' (.int v) with | .ok updated=>pure (Result.normal updated) | .error err=>pure (Result.reverted r err)
     | .error err=>pure (Result.reverted r err))=_

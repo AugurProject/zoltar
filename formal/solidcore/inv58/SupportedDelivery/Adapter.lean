@@ -36,14 +36,14 @@ private theorem send_match (ordinary : Ordinary a token recipient)
   by_cases zero : n = 0
   · simpa [send, Adapter.send, zero] using run
   · have fit := ((IndependentRetry.payable_iff ..).mpr ⟨_, run⟩).resolve_left zero
-    rw [Adapter.send, if_neg zero, ordinary.exact s sender n (Nat.pos_of_ne_zero zero) fit.2.1 fit.2.2,
+    rw [Adapter.send, ite_eq_right zero, ordinary.exact s sender n (Nat.pos_of_ne_zero zero) fit.2.1 fit.2.2,
       send_success run]
 
 private theorem leg_match (ordinary : Ordinary a token recipient)
     (run : runLeg e oracle s token recipient CanonicalWithdrawal.ready = .ok out) :
     a.leg e oracle s token recipient = .ok out := by
   obtain ⟨nz, middle, first, last⟩ := leg_success run
-  simp only [Adapter.leg, if_neg nz, send_match ordinary first, Bind.bind, Except.bind,
+  simp only [Adapter.leg, ite_eq_right nz, send_match ordinary first, Bind.bind, Except.bind,
     ordinary.truthful, send_match ordinary last]
 
 /-- Every funded eligible call is realized by any ordinary asset adapter.
@@ -61,7 +61,7 @@ theorem ordinary_rights (ordinary : Ordinary a token recipient) (c : Closing e s
   have acc := leg_accounting candidate distinct outside word
   by_cases allowed : caller = e.sponsor ∨ recipient = e.sponsor
   · have auth : authorized e caller token recipient := ⟨allowed, outside, supported⟩
-    simp only [Adapter.single, if_pos auth, done, Except.ok.injEq]
+    simp only [Adapter.single, ite_eq_left auth, done, Except.ok.injEq]
     exact ⟨⟨fun _ => allowed, fun _ => ⟨out, rfl⟩⟩, fun _ eq => eq ▸ acc⟩
   · have rejected : ¬ authorized e caller token recipient := fun h => allowed h.1
     simp [Adapter.single, rejected, allowed]

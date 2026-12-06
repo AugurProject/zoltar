@@ -15,10 +15,23 @@ Histories here project stable book and question identity with holding debits bet
 
 ## Replay
 
-Run from the repository root with native Lean 4.28.0 and solc 0.8.35, selecting the executables via `LEAN` and `SOLC_035` if needed.
+Run from the repository root with native Lean 4.36.0 and solc 0.8.35, selecting the executables via `LEAN` and `SOLC_035` if needed.
 
 ```sh
 bash formal/solidcore/inv50/IdleCapacity/replay.sh
 ```
 
 The driver recompiles the merged Solidity source at `007d38df2d`, reruns the checkpoint binder, builds its Lean dependencies, and compares all five new kernel axiom reports. The proof uses the source projection of successful canonical calls, including faithful token transfers and settlement reads. It covers the no-discount subclause. The provider-rate comparison has separate assumptions and results. [Holding-rate proof](../HoldingRate/README.md)
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 two reports gain `Classical.choice`; the pin in `axioms.txt` records exactly this delta.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv50.IdleCapacity.equal_books` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+| `Inv50.IdleCapacity.equal_charges` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+
+The axiom enters through Lean core, not this proof: `equal_books` → private `normalize` (which orders `Nat` values) →
+`Nat.instLawfulEqOrd` → `Nat.instTransOrd` → `Std.TransOrd.compareOfLessAndEq_of_antisymm_of_trans_of_total_of_not_le`
+(`Init.Data.Order.Ord`). `equal_charges` reaches it through `equal_books`. The migration's tactic edits are axiom-free (`if_pos`/`if_neg`/`if_true`/`if_false` and their `ite_*` replacements depend on no axioms); definitions and statements are unchanged. The chain was reproduced by compiling a provenance probe that walks the constants used by each declaration's type and value to the axiom.

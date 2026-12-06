@@ -18,7 +18,7 @@ theorem additionExprOverflow (c : Context) (r : Runtime) (left right : String)
   have raw : checkedAdd true a b = .error .overflow := by
     simp only [checkedAdd,show SolidCore.Solidity.Shared.norm a = a from Nat.mod_eq_of_lt ha,
       show SolidCore.Solidity.Shared.norm b = b from Nat.mod_eq_of_lt hb]
-    rw [if_pos (by simpa using large)]
+    rw [ite_eq_left (by simpa using! large)]
   have h : BinaryOp.apply c.checked .add (.word a) (.word b) = .error .overflow := by
     simp [ch,BinaryOp.apply,Value.forceAbiLazy,BinaryOp.preservesFixedBytesWidth,BinaryOp.applyWord,raw,Bind.bind,Except.bind]
   have sumThrows (k : Nat) : Expr.evalFuel (k+3) c r (Inv48.MinimaAdd.sum left right).core = throw (SolidityFailure.revert .overflow) := by

@@ -56,17 +56,15 @@ theorem localAssigned (base : State) (r next : Runtime) (name : String) (v : Val
   | some old =>
     have good := envLookup _ _ _ before.2 h
     rw [h] at ok
-    cases old <;> first | contradiction | skip
+    cases old <;> try contradiction
     case memoryRef id =>
-      cases v <;> first | contradiction | skip
-      all_goals simp only [Value.isMemoryObject,if_true,Runtime.memoryStoredValue] at ok
-      all_goals first
-        | contradiction
-        | apply rawAssigned _ _ _ _ _ _ _ ok <;> trivial
+      cases v <;> try contradiction
+      all_goals simp only [Value.isMemoryObject,ite_true,Runtime.memoryStoredValue] at ok
+      all_goals apply rawAssigned _ _ _ _ _ _ _ ok <;> trivial
     all_goals
-      cases v <;> first | contradiction | skip
+      cases v <;> try contradiction
       all_goals simp only [Value.coerceLike?] at ok
-      all_goals first | contradiction | skip
+      all_goals try contradiction
       all_goals
         split at ok
         · rename_i l written; cases ok; exact ⟨before.1,envAssign _ _ _ _ before.2 (by trivial) written⟩

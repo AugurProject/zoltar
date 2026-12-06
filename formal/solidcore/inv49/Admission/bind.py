@@ -34,6 +34,10 @@ for name in ('Inv64.lean', 'bind-source.py', 'CanonicalRescue/bind.py'):
     (root / path).parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(repo / path, root / path)
 (root / formal / 'inv64/CanonicalRescue/baseline.sha256').write_text(digest)
+# CanonicalRescue authenticates its proof inputs through the reviewed PR3 registry.
+for name in ('pr3_reviewed.py', 'sources.json', 'lineage.json'):
+    (root / formal / 'inv-pr3').mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(repo / formal / 'inv-pr3' / name, root / formal / 'inv-pr3' / name)
 for name in ('solidity', 'docs'):
     (root / name).symlink_to(repo / name, target_is_directory=True)
 git_dir = subprocess.check_output(['git', 'rev-parse', '--absolute-git-dir'], cwd=repo, text=True).strip()

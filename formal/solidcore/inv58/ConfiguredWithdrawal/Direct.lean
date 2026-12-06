@@ -46,13 +46,13 @@ theorem leg_projection (e : Escrow) (oracle : Address) (s : Accounts)
   by_cases zero : recipient = 0
   · simp [leg, runLeg, zero]
   unfold leg runLeg
-  simp only [if_neg zero, dispatch_send (debit e s e.rep) e.rep oracle recipient _ _ sender zero oracleWord]
+  simp only [ite_eq_right zero, dispatch_send (debit e s e.rep) e.rep oracle recipient _ _ sender zero oracleWord]
   cases sent : send (debit e s e.rep) e.rep oracle recipient (released e (view e s) e.rep)
       r.oracleSend with
   | error => rfl
   | ok middle =>
     by_cases read : r.balanceRead = true
-    · simp only [read, if_true]
+    · simp only [read, ite_true]
       apply dispatch_send _ _ _ _ _ _ escrow zero
       rw [send_success sent]
       simpa [move, updateSlot, debit, Ne.symm outside, Ne.symm distinct] using escrowWord
@@ -120,7 +120,7 @@ theorem retry {e : Escrow} {oracle chosen : Address} {s out pending : Accounts}
   refine ⟨by rw [failed]; rfl, ?_, leg_accounting proceeds distinct outside slot⟩
   intro caller
   have auth : authorized e caller chosen e.sponsor := ⟨.inr rfl, outside, supported⟩
-  simpa only [failed, atomic, withdraw, if_pos auth] using ready
+  simpa only [failed, atomic, withdraw, ite_eq_left auth] using ready
 
 private def escrow : Escrow := ⟨1, 2, 3, 4⟩
 private def opening : Accounts :=

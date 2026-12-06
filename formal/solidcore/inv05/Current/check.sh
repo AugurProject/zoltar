@@ -5,7 +5,7 @@ here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 lean=$(command -v "${LEAN:-lean}")
 lean=$("$lean" --print-prefix)/bin/lean
-[[ $("$lean" --version) == 'Lean (version 4.28.0,'* ]]
+[[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]]
 solc=$(realpath "$(command -v "${SOLC:-solc}")")
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT

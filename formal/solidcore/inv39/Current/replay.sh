@@ -12,7 +12,7 @@ if [[ -n "${INV39_CACHE:-}" ]]; then
 fi
 
 "$lean" --version | tee "$scratch/version"
-rg -q 'version 4\.28\.0,' "$scratch/version"
+rg -q 'version 4\.36\.0,' "$scratch/version"
 cd -- "$package"
 python3 bind.py "$solc" "$scratch/Inv39CurrentSource.lean"
 

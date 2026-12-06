@@ -1,4 +1,5 @@
 import Inv48OperationsRawJoinBound
+import Inv48BatchPointer
 open SolidCore.Solidity.Source EvmCompiler.Simulation
 open Inv48.RequestGuards Inv48.RequestDispatch Inv48.RequestClassify Inv48.FundingFallthrough
 open Inv48.WrapperTraversal
@@ -24,7 +25,7 @@ theorem rawValidationInputs (wrapper : FunctionDef)
       base state self sender value data = some raw)
     (run : Interaction.Executes raw trace (.ok out)) (success : out.success = true) :
     ∃ p a b rawBatch batch entryRuntime result,
-      args = [.word p,.word a,.word b,rawBatch] ∧
+      Inv48.BatchPointer.Entry data args p a b rawBatch ∧
       p < 2^256 ∧ a < 2^256 ∧ b < 2^256 ∧
       (Inv48.BatchLoopClosure.batchDecl wrapper).ty.coerceValue? rawBatch = some batch ∧
       Inv48.BatchInputLoop.Inputs entryRuntime p a b batch ∧
@@ -44,24 +45,26 @@ theorem rawValidationInputs (wrapper : FunctionDef)
             Inv48.OperationsWrapperArgs.loopP.value) during (.ok (.normal final)) ∧
           Interaction.Executes (s.continuation (.normal final)) rest (.ok result) ∧
           Inv48.BatchInputLoop.Inputs final p a b batch := by
-  obtain ⟨p,a,b,rawBatch,argsEq,hp,ha,hb⟩ := decodedWords wrapper found _ args decoded
+  obtain ⟨p,a,b,plainBatch,argsEq,hp,ha,hb⟩ := decodedWords wrapper found _ args decoded
+  obtain ⟨off,head,attached⟩ := Inv48.BatchPointer.attached wrapper found _ p a b plainBatch (argsEq ▸ decoded)
+  generalize lazy : Value.abiLazy (.calldataPointer (ABI.selectorBytes + off)) plainBatch = rawBatch at attached
   have facts := List.all_eq_true.mp bothMetadata "requestSecurityPoolPriceWithOperations" (by decide)
   rw [show Inv48.Source.model.core.findFunctionByName? "requestSecurityPoolPriceWithOperations" = some wrapper
     from found,Option.any_some] at facts
   simp only [Bool.and_eq_true] at facts
   have accepts : wrapper.acceptsValue value = true := by simp [FunctionDef.acceptsValue,facts.1]
-  obtain ⟨tree,result,entry,exec,done⟩ := body (n+2) Inv48.Source.model.core base state
-    self sender value data selector wrapper args read selected decoded accepts raw trace out linked run
+  obtain ⟨tree,result,entry,exec,done⟩ := bodyWith (n+2) Inv48.Source.model.core base state
+    self sender value data selector wrapper _ read selected attached accepts raw trace out linked run
   have ordinary := successfulBodyOrdinary wrapper state result out (oneUint _ facts.2) done success
+    (Inv48.ModelNoRaw.entry _ _ _ _ _ _ _ _ (Inv48.ModelNoRaw.selectedMem selected) entry exec)
   unfold FunctionDef.evalBodyEntry at entry
-  simp only [FunctionDef.acceptsValue,facts.1,Bool.true_or,if_true] at entry
-  cases framed : wrapper.initialFrame? args with
+  simp only [FunctionDef.acceptsValue,facts.1,Bool.true_or,ite_true] at entry
+  cases framed : wrapper.initialFrame? [.word p,.word a,.word b,rawBatch] with
   | none => simp [framed] at entry
   | some frame =>
     simp only [framed,Option.some.injEq] at entry
     rw [← entry] at exec
-    have framedWords : wrapper.initialFrame? [.word p,.word a,.word b,rawBatch] = some frame := by
-      rwa [← argsEq]
+    have framedWords : wrapper.initialFrame? [.word p,.word a,.word b,rawBatch] = some frame := framed
     obtain ⟨batch,bound,inputs⟩ := Inv48.BatchLoopClosure.initialFrameInputs wrapper found p a b rawBatch frame framedWords
     let c := ABI.Contract.callContextAtWithBase Inv48.Source.model.core base self sender value data
     let entryRuntime : Runtime :=
@@ -88,7 +91,7 @@ theorem rawValidationInputs (wrapper : FunctionDef)
     have loopRun : Interaction.Executes (Stmt.eval n Inv48.Source.model.core.table s.context s.runtime
         Inv48.OperationsWrapperArgs.loopP.value) during (.ok (.normal final)) := by
       simpa only [fuel] using first
-    exact ⟨p,a,b,rawBatch,batch,_,result,argsEq,hp,ha,hb,bound,inputs entryRuntime,done,exec,
+    exact ⟨p,a,b,rawBatch,batch,_,result,⟨off,plainBatch,argsEq,head,lazy.symm⟩,hp,ha,hb,bound,inputs entryRuntime,done,exec,
       s,fuel,context,⟨ys,zs,by simpa only [context] using continuation⟩,ready,final,during,rest,split,loopRun,last,
       Inv48.BatchLoopClosure.validationInputs n s.context s.runtime final p a b 0 batch
         during ready.1 ready.2 loopRun⟩

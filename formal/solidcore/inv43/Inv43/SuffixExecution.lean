@@ -59,7 +59,7 @@ theorem createBuffer (fuel : Nat) (c : Context) (r : Runtime) (name : String) (i
     | nil => rfl
     | cons b rest ih => simp [normByte, SolidCore.Solidity.Shared.Account.byte, ih]
   simp only [word, literal, zero, pureBind, encodeBuffer fuel c r name id payload binding memory,
-    raw, Bool.false_eq_true, if_false, Value.asBytes?, normTwice]
+    raw, Bool.false_eq_true, ite_false, Value.asBytes?, normTwice]
 
 /-- At the cut immediately following the copy block, the two destination
     references are in the body frame and the named returns in the entry frame. -/
@@ -96,7 +96,7 @@ theorem assignBuffer (fuel : Nat) (table : FunctionTable) (c : Context) (r : Run
     rw [frame]
     cases second <;> rfl
   rw [put, Stmt.eval]
-  simp only [ref, Bool.false_eq_true, if_false]
+  simp only [ref, Bool.false_eq_true, ite_false]
   have exprEq : Expr.eval c r (createFrom (if second then "second" else "first")) =
       Expr.evalFuel (0+4) c r (creation (encodedPayload payload)) := by
     unfold Expr.eval
@@ -115,7 +115,7 @@ theorem assignBuffer (fuel : Nat) (table : FunctionTable) (c : Context) (r : Run
     simp only at frame
     subst_vars
     cases second <;>
-      simp only [Bool.false_eq_true, if_false, if_true, LValue.resolveWithRuntime, LValue.toExpr,
+      simp only [Bool.false_eq_true, ite_false, ite_true, LValue.resolveWithRuntime, LValue.toExpr,
         Expr.resolveLValue, Expr.resolveLValueFuel] <;>
       simp [Runtime.lookupStorageBase?, Runtime.lookupLocal?, resumed, Runtime.recordExternalInteraction,
         reachedLocals, LocalEnv.lookup?, Frame.lookup?, caughtPure, pureBind, ResolvedLValue.write,

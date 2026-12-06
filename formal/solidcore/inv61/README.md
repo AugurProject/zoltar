@@ -6,7 +6,7 @@ The comparison starts after the award is credited to the aggregate commitment po
 
 ## Replay
 
-From the checkout, with Git, Python 3 and Lean 4.28.0 available:
+From the checkout, with Git, Python 3 and Lean 4.36.0 available:
 
 ```sh
 LEAN=/path/to/lean bash formal/solidcore/inv61/replay.sh

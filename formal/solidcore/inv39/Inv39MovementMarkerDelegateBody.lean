@@ -24,14 +24,14 @@ theorem delegateBodyMarker (n : Nat) (c : Context) (r : Runtime) (A : Nat → Pr
   have kept := framed named.state A b x c.sender old v prior separate
   have chargedBook := Books.ofStorageEq store kept.1
   have cap : charged.state.loadSlot theoretical.slot=r.state.loadSlot theoretical.slot := by
-    simpa only [State.loadSlot,store] using kept.2
+    simpa only [State.loadSlot,store] using! kept.2
   have chargedMarker : charged.state.loadSlot 7=r.state.loadSlot 7 := by
     have same : (afterSpend named.state x c.sender old v).loadSlot 7=named.state.loadSlot 7 := by
       unfold afterSpend
       split
       · exact Init.MarkerHistory.store _ _ _ (allowMarker ‹old<R-1›)
       · rfl
-    simpa only [State.loadSlot,store] using same
+    simpa only [State.loadSlot,store] using! same
   let ready := three charged x y v
   obtain ⟨done,call,_,finalBook,finalCap,finalMark⟩ := Inv39.transferCallMarker (n+2) c ready A b x y v "_ic_arg_0" "_ic_arg_1" "_ic_arg_2"
     rfl rfl rfl xw yw xn yn X Y sep chargedBook enough fit marker fields events

@@ -30,7 +30,7 @@ theorem positiveData (fuel : Nat) (c : Context) (r : Runtime) (v : Nat) (V : v<R
   have length : d≤78 := lengthBound v (lt_trans V (by decide : R<10^78))
   have size : d<R := lt_of_le_of_lt length (by decide)
   have test := MulDiv.eqZero (MulDiv.wordVar c s number v V rfl) V
-  rw [if_neg (Nat.ne_of_gt nonzero)] at test
+  rw [ite_eq_right (Nat.ne_of_gt nonzero)] at test
   let initial := Stmt_ifElse (MulDiv.equalZero (wvar number)) (ret (bytesLiteral [48])) Stmt_skip
   have sk : Stmt.eval (fuel+82) t c s initial.value=pure (.normal s) := by
     have no := MulDiv.branchFalse (fuel+81) t c s (ret (bytesLiteral [48])) Stmt_skip _ test
@@ -55,7 +55,7 @@ theorem positiveData (fuel : Nat) (c : Context) (r : Runtime) (v : Nat) (V : v<R
     have early : id<a.nextMemory := Nat.lt_trans less (Nat.lt_succ_self _)
     exact (keep id (Nat.ne_of_lt early)).trans (((Bytes.allocated a _).memory id early).trans ((Bytes.allocated r []).memory id less))
   refine ⟨final,stable,?_,?_⟩
-  · simpa only [decimal,if_neg (Nat.ne_of_gt nonzero),List.append_nil] using cell
+  · simpa only [decimal,ite_eq_right (Nat.ne_of_gt nonzero),List.append_nil] using cell
   · have F : Stmt.eval (fuel+82) t c (slots buf r.nextMemory a.nextMemory v d) digitLoop.value=
         pure (.normal (slots dst r.nextMemory a.nextMemory 0 0)) := by
       change Stmt.eval _ _ _ _ (.whileLoop _ _)=_;rw [Stmt.eval]

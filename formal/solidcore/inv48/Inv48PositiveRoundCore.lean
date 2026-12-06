@@ -30,6 +30,6 @@ theorem step (n : Nat) (c : Context) (r : Runtime) (price collateral rep : Nat)
     [.var a0,.var a1,.var a2,.var a3] v (by simp [roundArgs,listDepth,declare,declareZero]) pre call
     (by dsimp [roundStage,phase2,phase1,root,start,h0,h1,h2,a0,a1,a2,a3,roundRet]; positive_store)
     (by rfl) (by rfl) (by dsimp [roundStage,phase2,phase1,root,start,h0,h1,h2,a0,a1,a2,a3,roundRet]; positive_store)
-  simpa [roundCode,roundStage,saved,Runtime.popScope,Runtime.pushScope] using H
+  simpa [roundCode,roundStage,saved,Runtime.popScope,Runtime.pushScope] using! H
 #print axioms step
 end Inv48.PositiveRoundCore

@@ -65,8 +65,17 @@ theorem decoder (n a : Nat) (fit : a < 2^256) (N : n < radix) :
       (eq : a = 2^255 + (n-k)*2^120 + k) :
       reserved = 0 ∧ high ≠ 0 ∧ first + second = n ∧ second = k := by
     have payload : first * 2^120 + second < 2^240 := by omega
-    have low : reserved * 2^240 + (first * 2^120 + second) < 2^255 := by omega
-    have enc : (n-k)*2^120 + k < 2^240 := by omega
+    -- Lean 4.36: omega overflows the stack on these 2^240-scale bounds in this context; prove them directly.
+    have low : reserved * 2^240 + (first * 2^120 + second) < 2^255 :=
+      calc reserved * 2^240 + (first * 2^120 + second) < reserved * 2^240 + 2^240 := Nat.add_lt_add_left payload _
+        _ = (reserved + 1) * 2^240 := (Nat.succ_mul _ _).symm
+        _ ≤ 2^15 * 2^240 := Nat.mul_le_mul_right _ resFit
+        _ = 2^255 := by rw [← Nat.pow_add]
+    have enc : (n-k)*2^120 + k < 2^240 :=
+      calc (n-k)*2^120 + k < (n-k)*2^120 + 2^120 := Nat.add_lt_add_left (Nat.lt_of_le_of_lt nk N) _
+        _ = (n - k + 1) * 2^120 := (Nat.succ_mul _ _).symm
+        _ ≤ 2^120 * 2^120 := Nat.mul_le_mul_right _ (Nat.lt_of_le_of_lt (Nat.sub_le n k) N)
+        _ = 2^240 := by rw [← Nat.pow_add]
     have head : high = 1 := by omega
     have res : reserved = 0 := by omega
     have parts : first * 2^120 + second = (n-k)*2^120 + k := by omega
@@ -76,16 +85,16 @@ theorem decoder (n a : Nat) (fit : a < 2^256) (N : n < radix) :
       Nat.mod_eq_of_lt secondFit, Nat.mod_eq_of_lt kfit] at sec
     omega
   by_cases res : reserved = 0
-  · simp only [res, Nat.zero_mul, bne_self_eq_false, Bool.false_eq_true, if_false]
+  · simp only [res, Nat.zero_mul, bne_self_eq_false, Bool.false_eq_true, ite_false]
     by_cases zero : high = 0
-    · simp only [zero, if_true, bne_iff_ne, Bool.or_eq_true]
+    · simp only [zero, ite_true, bne_iff_ne, Bool.or_eq_true]
       constructor
       · split <;> simp_all
         omega
       · intro k
         split <;> simp only [reduceCtorEq, false_iff] <;> intro ⟨_, nk, _, eq⟩ <;>
           exact (canonical k nk eq).2.1 zero
-    · simp only [if_neg zero, bne_iff_ne, Bool.or_eq_true, decide_eq_true_eq]
+    · simp only [ite_eq_right zero, bne_iff_ne, Bool.or_eq_true, decide_eq_true_eq]
       split
       · rename_i bad
         simp only [reduceCtorEq, false_iff]
@@ -96,7 +105,7 @@ theorem decoder (n a : Nat) (fit : a < 2^256) (N : n < radix) :
         exact ⟨by omega, fun k => ⟨fun e => by omega,
           fun ⟨_, nk, _, eq⟩ => (canonical k nk eq).2.2.2⟩⟩
   · simp only [bne_iff_ne, ne_eq, Nat.mul_eq_zero, res, false_or,
-      not_false_eq_true, if_true, reduceCtorEq, false_iff]
+      not_false_eq_true, ite_true, reduceCtorEq, false_iff]
     exact ⟨by omega, fun k ⟨_, nk, _, eq⟩ => res (canonical k nk eq).1⟩
 
 def remainderProduct (d n k : Nat) := (d % n) * k
@@ -123,10 +132,10 @@ theorem signedRoundTrip (x : Int) (h : signedRange x) : signedWord (wrap x) = x 
   · have eq : wrap x = x + word := by
       unfold wrap
       rw [← Int.add_emod_right x word, Int.emod_eq_of_lt] <;> simp only [word] <;> omega
-    rw [eq, signedWord, if_neg (by simp only [word, flag]; omega)]
+    rw [eq, signedWord, ite_eq_right (by simp only [word, flag]; omega)]
     simp [word]
   · unfold wrap signedWord
-    rw [Int.emod_eq_of_lt (by omega) (by simp only [word]; omega), if_pos hh]
+    rw [Int.emod_eq_of_lt (by omega) (by simp only [word]; omega), ite_eq_left hh]
 
 theorem scalarArithmetic (lo hi : Int) (n k : Nat)
     (L : signedRange lo) (H : signedRange hi) (rise : lo < hi)
@@ -194,12 +203,12 @@ theorem decimalLoops (n : Nat) (suffix : List Nat) :
     countDigits n = (Decimal.reversed n).length ∧
       writeDigits n suffix = (Decimal.reversed n).reverse ++ suffix := by
   induction n using Nat.strong_induction_on generalizing suffix with
-  | h n ih =>
+  | ind n ih =>
     by_cases zero : n = 0
     · rw [countDigits, writeDigits, Decimal.reversed]
       simp [zero]
     · rw [countDigits, writeDigits, Decimal.reversed]
-      simp only [dif_neg zero, List.length_cons, List.reverse_cons]
+      simp only [dite_eq_right zero, List.length_cons, List.reverse_cons]
       have smaller := Nat.div_lt_self (Nat.pos_of_ne_zero zero) (by decide : 1 < 10)
       rw [(ih _ smaller suffix).1, (ih _ smaller ((48 + n % 10) :: suffix)).2]
       simp
@@ -230,12 +239,12 @@ theorem trimMatches (width fraction : Nat) (nz : 0 < fraction) (fit : fraction <
     0 < w ∧ 0 < f ∧ f < 10^w ∧ f % 10 ≠ 0 ∧
       padded w f = Text.strip (padded width fraction) := by
   induction fraction using Nat.strong_induction_on generalizing width with
-  | h fraction ih =>
+  | ind fraction ih =>
     cases width with
     | zero => simp at fit; omega
     | succ w =>
       by_cases last : fraction % 10 = 0
-      · rw [trim, if_pos ⟨nz.ne', last⟩]
+      · rw [trim, ite_eq_left ⟨nz.ne', last⟩]
         simp only [Nat.add_sub_cancel]
 
         have positive : 0 < fraction / 10 := by omega
@@ -250,7 +259,7 @@ theorem trimMatches (width fraction : Nat) (nz : 0 < fraction) (fit : fraction <
           simp [Text.strip, padded, decimal, nz.ne', positive.ne', digits]
         rw [stripStep]
         exact tail
-      · rw [trim, if_neg (fun h => last h.2)]
+      · rw [trim, ite_eq_right (fun h => last h.2)]
         simp only
         have digits : reversed fraction = (48 + fraction % 10) :: reversed (fraction/10) := by
           rw [reversed]
@@ -272,7 +281,7 @@ theorem absoluteExact (v : Int) (V : signedRange v) :
     · simp [absolute, nonneg, Int.natAbs_of_nonneg]
     · have neg : v < 0 := by omega
       have value := Int.eq_neg_natAbs_of_nonpos neg.le
-      simp only [absolute, ge_iff_le, if_neg nonneg, Int.natCast_add, Int.cast_ofNat_Int]
+      simp only [absolute, ge_iff_le, ite_eq_right nonneg, Int.natCast_add, Int.cast_ofNat_Int]
       rw [Int.toNat_of_nonneg (by omega)]
       omega
   simp only [flag] at low high ⊢
@@ -431,15 +440,23 @@ theorem decoderSumFits (a : Nat) :
 
 end Inv45.Current
 
+/-- Lean 4.36 records each `native_decide` or `bv_decide` evaluation as its own axiom asserting `e = true`. -/
+private def nativeDecideAxiom (env : Lean.Environment) (name : Lean.Name) : Bool :=
+  name.components.contains `_native &&
+    (name.components.contains `native_decide || name.components.contains `bv_decide) &&
+    match env.find? name with
+    | some (.axiomInfo info) => info.type.isAppOfArity ``Eq 3 &&
+        info.type.getArg! 0 == .const ``Bool [] && info.type.getArg! 2 == .const ``Bool.true []
+    | _ => false
+
 open Lean in
 run_cmd
-  let allowed := #[``propext, ``Classical.choice, ``Quot.sound,
-    ``Lean.ofReduceBool, ``Lean.trustCompiler]
+  let allowed := #[``propext, ``Classical.choice, ``Quot.sound]
   for theoremName in #[``Inv45.Current.publicLabels, ``Inv45.Current.malformedExactly,
       ``Inv45.Current.decoderSumFits, ``Inv45.Current.scalarArithmetic, ``Inv45.Current.trimMatches,
       ``Inv45.Current.decimalCounterFits] do
     for dependency in ← collectAxioms theoremName do
-      unless allowed.contains dependency do
+      unless allowed.contains dependency || nativeDecideAxiom (← getEnv) dependency do
         throwError "Unexpected axiom {dependency} in {theoremName}"
 #print axioms Inv45.Current.publicLabels
 #print axioms Inv45.Current.malformedExactly

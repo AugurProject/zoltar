@@ -9,6 +9,13 @@ import re
 import shutil
 import sys
 from tempfile import TemporaryDirectory
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 BASELINE = '0074213168624d703af58bceadf2f2a096f6149b'
@@ -155,15 +162,16 @@ def main():
     solc, lean = (str(Path(shutil.which(binary) or binary).resolve()) for binary in (args.solc, args.lean))
     source.require('Version: 0.8.35+commit.47b9dedd.' in source.run([solc, '--version'], text=True),
                    'Expected solc 0.8.35')
-    source.require(source.run([lean, '--version'], text=True).startswith('Lean (version 4.28.0,'),
-                   'Expected Lean 4.28.0')
+    source.require(source.run([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
+                   'Expected Lean 4.36.0')
 
     source.BASELINE = BASELINE
     dependencies = [HERE.parent / 'Inv10.lean', HERE.parent / 'Comparison/Inv10Comparison.lean',
                     HERE.parent / 'replay.py', HERE.parent / 'Comparison/replay.py']
     for path in dependencies:
         relative = path.relative_to(source.REPO).as_posix()
-        source.require(path.read_bytes() == source.run(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}']),
+        source.require(PR3.matches(relative, source.run(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}']),
+                                   path.read_bytes()),
                        f'Proof dependency drift: {relative}')
     constants = source.source_projection(solc)
     comparison.check_activation(solc)

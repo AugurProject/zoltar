@@ -7,7 +7,7 @@ theorem declLookup (r : Runtime) (name k : String) (v : Value) :
     (r.declareLocal name v).lookupLocal? k=if k=name then some v else r.lookupLocal? k := by
   by_cases eq : k=name
   · subst k;simp [lookupHere]
-  · rw [if_neg eq,lookupDecl _ _ _ _ eq]
+  · rw [ite_eq_right eq,lookupDecl _ _ _ _ eq]
 theorem allocLookup (r : Runtime) (bs : List Nat) (k : String) : (allocate r bs).lookupLocal? k=r.lookupLocal? k := rfl
 theorem localsLookup (r s : Runtime) (k : String) : (localsOf r s).lookupLocal? k=s.lookupLocal? k := rfl
 theorem pushLookup (r : Runtime) (k : String) : r.pushScope.lookupLocal? k=r.lookupLocal? k := rfl
@@ -74,7 +74,7 @@ theorem suffixRun (fuel : Nat) (c : Context) (r : Runtime) (id k n : Nat) (bs : 
     simp [f,arg,e,d,buf,b,a,s,declLookup,allocLookup,localsLookup,pushLookup,Format.temp0,Format.temp1]
   have raw : z.assignLocalRaw? "label" (.memoryRef f.nextMemory)=some done := by
     cases H : r.locals <;> simp [z,f,arg,e,d,buf,b,a,s,done,dst,allocate,localsOf,Runtime.assignLocalRaw?,Runtime.pushScope,
-      Runtime.withFrame,Runtime.declareLocal,LocalEnv.declare,LocalEnv.assign?,Frame.assign?,H,Format.temp0,Format.temp1]
+      Runtime.withFrame,Runtime.declareLocal,LocalEnv.declare,LocalEnv.assign?,Frame.assign?,H,Format.temp0,Format.temp1,Runtime.allocMemory]
   have end' := assignPack (fuel+92) t "label" id done parts pLabel raw
   have list : Stmt.evalList (fuel+93) t c s.pushScope (tagSteps.map Pattern.value)=pure (.normal done) := by
     apply (Inv32FloorStart.seqStep _ _ _ _ _ _ _ init).trans

@@ -40,7 +40,7 @@ theorem divideWords (checked : Bool) (lo d : Nat) (hl : lo < R) (hd : d < R) (po
     change (n%R)%R = n
     simp [Nat.mod_eq_of_lt hn]
   have divOk : Source.checkedDiv checked lo d = .ok (lo/d) := by
-    rw [Source.checkedDiv,if_neg nz]
+    rw [Source.checkedDiv,ite_eq_right nz]
     change Except.ok (((Shared.toEvmWord lo).val.val / (Shared.toEvmWord d).val.val) % R) = _
     rw [v lo hl,v d hd,Nat.mod_eq_of_lt (lt_of_le_of_lt (Nat.div_le_self _ _) hl)]
   simp [Source.BinaryOp.apply, Value.forceAbiLazy, Source.BinaryOp.applyWord, divOk,

@@ -461,7 +461,7 @@ theorem claim_cohort_debit (s : Capital) (clearing : Clearing) (id : BidId) (own
   have debit := install_debit s owner s.cohort.positionId
       (Source.winningAmount (clearing.filledLots id) s.cohort.repPerLot)
       (Source.winningAmount (clearing.filledLots id) s.cohort.commitmentPerLot) fees allocated distinct
-  simpa only [claimCapital, Nat.ne_of_gt positive, if_false, true_and] using
+  simpa only [claimCapital, Nat.ne_of_gt positive, ite_false, true_and] using
     And.intro ((congrArg (· + _) debit.1).trans (Nat.sub_add_cancel repFits) : _)
       ((congrArg (· + _) debit.2).trans (Nat.sub_add_cancel commitmentFits) : _)
 
@@ -671,7 +671,7 @@ theorem history_sound {events : List Event} {w : World} (trace : History events 
     | mutate h => exact mutation_owned owned h
     | exportChoice => contradiction
   | choice _ step positive ih =>
-    simp only [finishChoice, if_neg positive, if_true]
+    simp only [finishChoice, ite_eq_right positive, ite_true]
     refine ⟨.next ih.1 (project step), ?_⟩
     cases step
     apply writeAccount_owned
@@ -735,7 +735,7 @@ theorem committed_export {events : List Event} {p : State} {s : Capital}
   have receipts := export_submitted_history (history_sound prior).1 (project ledger)
   have balances := committed_choice_balances ledger positive
   refine ⟨.choice prior ledger positive, ?_⟩
-  simp only [finishChoice, positive, if_false, if_true] at balances ⊢
+  simp only [finishChoice, positive, ite_false, ite_true] at balances ⊢
   generalize eq : Output.choice position target = out at ledger
   cases ledger with
   | exportChoice credit unexported guard =>
@@ -836,7 +836,7 @@ theorem positive_fill {events : List Event} {p : State} (s : Capital) (clearing 
   have credit := install_credit s owner s.cohort.positionId
     (Source.winningAmount (clearing.filledLots id) clearing.repPerLot)
     (Source.winningAmount (clearing.filledLots id) clearing.commitmentPerLot) fees distinct
-  simp only [claimCapital, Nat.ne_of_gt positive, if_false, repRate, commitmentRate]
+  simp only [claimCapital, Nat.ne_of_gt positive, ite_false, repRate, commitmentRate]
   exact ⟨installReceipt_matches _ _ _ _ (fun _ => Nat.pos_of_ne_zero credit.1), credit.2⟩
 
 theorem repeat_claim (p : State) (s : Capital) (id : BidId) (owner : Owner)

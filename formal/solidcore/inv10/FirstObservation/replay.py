@@ -9,6 +9,13 @@ import re
 import shutil
 import sys
 from tempfile import TemporaryDirectory
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 BASELINE = 'a0614805c393c3cedccde8d6ffb6ed222acf8eab'
@@ -183,14 +190,15 @@ def main():
     solc, lean = (str(Path(shutil.which(binary) or binary).resolve()) for binary in (args.solc, args.lean))
     source.require('Version: 0.8.35+commit.47b9dedd.' in source.run([solc, '--version'], text=True),
                    'Expected native solc 0.8.35')
-    source.require(source.run([lean, '--version'], text=True).startswith('Lean (version 4.28.0,'),
-                   'Expected Lean 4.28.0')
+    source.require(source.run([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
+                   'Expected Lean 4.36.0')
     source.BASELINE = cohort.tree_clock.claim.BASELINE = BASELINE
     dependencies = (*cohort.DEPENDENCIES, 'CohortClock/Suffix.lean', 'CohortClock/Trace.lean')
     for name in (*dependencies, *cohort.BINDINGS, 'CohortClock/replay.py'):
         path = HERE.parent / name
         relative = path.relative_to(source.REPO).as_posix()
-        source.require(path.read_bytes() == source.run(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}']),
+        source.require(PR3.matches(relative, source.run(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}']),
+                                   path.read_bytes()),
                        f'Proof dependency drift: {relative}')
     constants = source.source_projection(solc)
     cohort.tree_clock.check_tree(solc)

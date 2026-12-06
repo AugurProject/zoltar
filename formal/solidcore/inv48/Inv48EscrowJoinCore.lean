@@ -34,7 +34,7 @@ theorem sequenceNormal (fuel : Nat) (t : FunctionTable) (c : Context)
   obtain ⟨out,before,after,joined,first,last⟩ := bindSuccessful _ _ _ _ run
   cases out with
   | normal middle => exact ⟨middle,before,after,joined,first,last⟩
-  | returned r values | constructorReturned r bytes | selfdestructed r | reverted r err | broke r | continued r =>
+  | returned r values | constructorReturned r bytes | rawReturned r bytes | selfdestructed r | reverted r err | broke r | continued r =>
     have h := pureResult _ _ _ last
     cases h.2
 

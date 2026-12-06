@@ -41,7 +41,7 @@ theorem assignArray (n : Nat) (c : Context) (r : Runtime) (xs : List Nat) (field
   have noRef : r.lookupStorageBase? name=none := by obtain ⟨id,h,_⟩ := input.pointer;simp [Runtime.lookupStorageBase?,h]
   have read : Expr.eval c r (.var name)=pure (array xs,r) := value 1 _ _ _ input
   rw [Stmt.eval];dsimp only
-  simp only [LValue.wantsMemoryRefRhs,Bool.false_eq_true,if_false,read,noRef,Option.isSome_none]
+  simp only [LValue.wantsMemoryRefRhs,Bool.false_eq_true,ite_false,read,noRef,Option.isSome_none]
   change (do match ← ((LValue.storage addresses).resolveWithRuntime c r).caught with
              | .ok (target,rt) => match target.write c rt (array xs) with
                | .ok updated=>pure (Result.normal updated) | .error err=>pure (Result.reverted r err)

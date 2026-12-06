@@ -53,7 +53,7 @@ theorem Descent.descendingPath {s : DecodedStore} {key root stop ceiling : Nat}
       simp [StorageNode.decode, nonzero] at decoded
     | branch positive bounded read left right =>
       have decoded := descentRowDecode read
-      simp only [StorageNode.decode, if_neg nonzero, Node.branch.injEq] at decoded
+      simp only [StorageNode.decode, ite_eq_right nonzero, Node.branch.injEq] at decoded
       obtain ⟨_, rfl, rfl, rfl⟩ := decoded
       refine .push positive bounded ?_
       cases side : key.testBit ((s.nodes parent).bit - 1) with

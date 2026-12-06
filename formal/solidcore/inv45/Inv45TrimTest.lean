@@ -27,11 +27,11 @@ theorem testAt {c r src xs count byte} (ptr : r.lookupLocal? "trimIndex"=some (.
     (fit : count+1<R) (buf : Ref r "fractionalBytes" src xs) (sane : ∀v∈xs,v<256) (here : xs[count]?=some byte) :
     Inv40.Reads c r test.value (if byte=48 then 1 else 0) := by
   have left := positiveRead (c:=c) ptr fit
-  rw [if_pos (by omega)] at left
+  rw [ite_eq_left (by omega)] at left
   have prev : Inv40.Reads c r prior.value count := by
     have h := Add.subRead (l:=wvar "trimIndex") (m:=num 1) (MulDiv.wordVar c r _ _ fit ptr)
       (Inv08.Authority.literal c r 1 (by decide)) fit (by decide) (by omega)
-    simpa only [Nat.add_sub_cancel] using h
+    simpa only [Nat.add_sub_cancel] using! h
   have inside : byte∈xs := List.mem_of_getElem? here
   have byteWord : byte<R := lt_trans (sane byte inside) (by decide)
   intro fuel enough
@@ -52,5 +52,5 @@ theorem testAt {c r src xs count byte} (ptr : r.lookupLocal? "trimIndex"=some (.
   have eq := Inv32Eval.binary f c r .eq (by intro h;cases h) (by intro h;cases h) _ _ _ _ _
     ix (Inv08.Authority.literal c r 48 (by decide) f sz) (Inv32WideGuards.eqWord _ _ _ byteWord (by decide))
   change Expr.evalFuel (f+1) c r zeroByte.value=_ at eq
-  rw [eq];by_cases h : byte=48 <;> simp only [h,if_true,if_false] <;> rfl
+  rw [eq];by_cases h : byte=48 <;> simp only [h,ite_true,ite_false] <;> rfl
 end Inv45.Trim

@@ -5,6 +5,14 @@ from pathlib import Path
 import runpy
 import subprocess
 import tempfile
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -34,6 +42,7 @@ def archive(revision, stage, *paths):
         subprocess.run(['git', 'archive', revision, *paths], cwd=ROOT, stdout=tar, check=True)
         tar.seek(0)
         subprocess.run(['tar', '-xf', '-', '-C', stage], stdin=tar, check=True)
+    PR3.overlay(stage, ROOT)
 
 
 def main():
@@ -51,8 +60,8 @@ def main():
         lean, solc, forge = (driver['tool'](name, name.lower()) for name in ('LEAN', 'SOLC', 'FORGE'))
         require('SOLIDCORE' in os.environ, 'Set SOLIDCORE to the pinned checkout prepared in README.md')
         solidcore = Path(os.environ['SOLIDCORE']).resolve()
-        require(subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.28.0,'),
-                'Expected Lean 4.28.0')
+        require(subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
+                'Expected Lean 4.36.0')
         require(subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=solidcore, text=True).strip()
                 == driver['SOLIDCORE_REV'], 'SolidCore revision drift')
         snapshot = work / 'solidcore'

@@ -34,7 +34,7 @@ theorem creationTree (fuel : Nat) (c : Context) (r : Runtime) (args : List Byte)
   simp only [Expr.evalFuel]
   have raw : isRawCreateName "CreationCodeChunk" = false := by decide
   have zero : (liftM (Value.word (normWord 0)).expectWord : SolI Word) = pure 0 := rfl
-  simp only [raw, Bool.false_eq_true, if_false, pureBind, zero, Value.asBytes?]
+  simp only [raw, Bool.false_eq_true, ite_false, pureBind, zero, Value.asBytes?]
   have normalized : (args.map normByte).map normByte = args.map normByte := by
     induction args with
     | nil => rfl
@@ -59,7 +59,7 @@ theorem replySuccess (c : Context) (r : Runtime) (args : List Byte) (response : 
     reply c r args response = pure (.word (u256ToWord response.address), resumed c r args response) := by
   have success : (decodeCreateResponse response "CreationCodeChunk" args 0 none).success = true := by
     simpa [decodeCreateResponse, u256ToWord] using nonzero
-  simp only [reply, success, if_true]
+  simp only [reply, success, ite_true]
 
 def sequential (fuel : Nat) (c : Context) (r : Runtime) (left right : List Byte) :
     SolI (Value × Value × Runtime) := do

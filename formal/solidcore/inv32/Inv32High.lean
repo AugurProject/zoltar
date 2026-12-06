@@ -46,14 +46,14 @@ private theorem recover (w p : Nat) (positive : 1 < w) (bound : p ≤ (w-1)*(w-1
   by_cases small : q+l < w-1
   · rw [Nat.mod_eq_of_lt small] at modEq
     have ge : ¬mm < l := by rw [modEq]; exact Nat.not_lt.mpr (Nat.le_add_left l q)
-    rw [if_neg ge]
+    rw [ite_eq_right ge]
     have h : mm+w-l = q+w := by omega
     rw [h]
     simp [Nat.mod_eq_of_lt (by omega : q < w)]
   · have small' : q+l-(w-1) < w-1 := by omega
     rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt small'] at modEq
     have lt : mm < l := by omega
-    rw [if_pos lt]
+    rw [ite_eq_left lt]
     have h : mm+w-l = q+1 := by omega
     rw [h, Nat.mod_eq_of_lt (by omega : q+1 < w)]
     have h' : q+1+w-1 = q+w := by omega

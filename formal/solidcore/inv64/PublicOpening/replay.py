@@ -5,15 +5,24 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
 from importlib.util import module_from_spec, spec_from_file_location
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 INV64 = HERE.parent
 FORMAL = INV64.parent
 REPO = FORMAL.parents[1]
+FORMAL_PR3 = REPO / 'formal/solidcore/inv-pr3'
 BASE = 'a85ae3acd42f6a9ca40bd4bd1c3f5f0cee7e96ea'
 sys.dont_write_bytecode = True
 
@@ -128,6 +137,11 @@ def main():
             'docs/mainnet-no-deployment-addresses.json', 'formal/solidcore/inv39', 'formal/solidcore/inv49',
             'formal/solidcore/inv64'], cwd=REPO)
         subprocess.run(['tar', '-x', '-C', str(old)], input=archive, check=True)
+        # Archived proofs compile with their reviewed PR3 migration where the archived bytes
+        # are the registered pre-migration snapshot; other archived bytes stay historical.
+        shutil.copytree(FORMAL_PR3, old / 'formal/solidcore/inv-pr3',
+                        ignore=shutil.ignore_patterns('__pycache__', 'test_*', 'register.py', 'README.md'))
+        PR3.overlay(old, REPO)
         gitdir = subprocess.check_output(['git', 'rev-parse', '--absolute-git-dir'], cwd=REPO, text=True).strip()
         env = dict(os.environ, GIT_DIR=gitdir, GIT_WORK_TREE=str(old), LEAN=args.lean, SOLC_035=args.solc)
         genesis = old / 'formal/solidcore/inv49/GenesisFunding'

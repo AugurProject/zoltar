@@ -60,9 +60,9 @@ def joinArgs (r : Runtime) (n k : Nat) (lo hi : Int) (unit : List Nat) :=
     simpa [u,p,s,joinUnit,joinPayout,payoutAllocated,Runtime.allocMemory,Runtime.declareLocal,Runtime.pushScope,
       Runtime.lookupLocal?,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?] using look
   have qT : ts.lookupLocal? "questionId"=some (.word q) := by
-    simpa [ts,joinTicks,Runtime.declareLocal,Runtime.lookupLocal?,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?] using qU
+    simpa [ts,joinTicks,Runtime.declareLocal,Runtime.lookupLocal?,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?] using! qU
   have qL : ls.lookupLocal? "questionId"=some (.word q) := by
-    simpa [ls,joinLow,Runtime.declareLocal,Runtime.lookupLocal?,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?] using qT
+    simpa [ls,joinLow,Runtime.declareLocal,Runtime.lookupLocal?,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?] using! qT
   have pay := payoutHoist (fuel+106) t c s n k N valid first second
   have qP : p.lookupLocal? "questionId"=some (.word q) := by
     simpa [p,s,joinPayout,payoutAllocated,Runtime.allocMemory,Runtime.declareLocal,Runtime.pushScope,

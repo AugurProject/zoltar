@@ -65,7 +65,7 @@ Run from the checkout root.
 ```sh
 python3 -IB formal/solidcore/inv09/ReservationHistory/check.py \
   --solc /tmp/zoltar-solc-0.8.35 \
-  --lean /tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean
+  --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean
 ```
 
 The replay checks the Solidity input closure and published invariant at

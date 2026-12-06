@@ -27,7 +27,7 @@ Replay binds ordered operations in pinned Solidity AST bodies and checks the cor
 
 ## Focused replay
 
-Use Git with the baseline object present, Python 3, native solc 0.8.35 and Lean 4.28.0. From the repository root run
+Use Git with the baseline object present, Python 3, native solc 0.8.35 and Lean 4.36.0. From the repository root run
 
 ```sh
 python3 -IB formal/solidcore/inv10/CommittedClaim/replay.py \

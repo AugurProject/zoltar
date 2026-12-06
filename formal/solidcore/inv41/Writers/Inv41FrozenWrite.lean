@@ -75,7 +75,7 @@ theorem append_newer {s t : Store} {head history e}
     by_contra le
     have bad : e.value = 0 ∨ head ≠ 0 ∧ e.stamp ≤ (s.nodes head).timestamp :=
       Or.inr ⟨nz, Nat.le_of_not_gt le⟩
-    simp only [append, if_pos bad] at success
+    simp only [append, ite_eq_left bad] at success
     contradiction
   exact Nat.lt_of_le_of_lt (forest.head_latest old mem) strict
 

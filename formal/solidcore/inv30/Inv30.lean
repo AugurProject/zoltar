@@ -124,7 +124,7 @@ theorem growth_binds_report_and_epoch
   · simp at h
   · by_cases proofEligible : eligible feed (feed.candidates reportId)
         (postGrowthExposure demand total old commitment) now baseFee
-    · simp only [if_pos proofEligible] at h
+    · simp only [ite_eq_left proofEligible] at h
       split at h
       · exact ⟨proofEligible.2.1, ‹feed.epoch = ledger.epoch›, (Option.some.inj h).symm⟩
       · simp at h
@@ -208,7 +208,7 @@ theorem newer_acceptance_expires_overlay (feed : Feed) (ledger : Ledger) (owner 
     after.epoch = ledger.epoch + 1 ∧
     (after.funding owner).epoch = ledger.epoch ∧
     ownerPrice after owner = conservative price feed.uncertainty := by
-  simp only [complete, newer, and_self, if_true, sync]
+  simp only [complete, newer, and_self, ite_true, sync]
   refine ⟨trivial, ?_, ?_⟩
   · simp [install]
   · apply later_epoch_ignores_saved_floor

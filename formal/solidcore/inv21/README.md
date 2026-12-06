@@ -33,7 +33,7 @@ cutoff, including the unfilled lots of a partial winner.
 
 ## Replay
 
-Run with Python 3.10+, Lean 4.28.0 and native solc
+Run with Python 3.10+, Lean 4.36.0 and native solc
 0.8.35+commit.47b9dedd from a checkout containing baseline `ad13c00207`.
 
 ```sh

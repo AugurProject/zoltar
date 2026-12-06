@@ -123,19 +123,19 @@ theorem recovery_clock (pending : s.outcome = .pending)
           canonicalExpiry cfg (step cfg s (.recovery ctx)) =
             s.reportedAt + cfg.challenge + window cfg)) := by
   by_cases blocked : s.outcome ≠ .pending ∨ ctx.processing = true ∨ s.settledAt = 0
-  · rw [step, complete, if_pos blocked, pending] at accepted
+  · rw [step, complete, ite_eq_left blocked, pending] at accepted
     contradiction
   by_cases deferred : (batchAuthority cfg s ctx (validate cfg s ctx) && ctx.aboveFeeCeiling) = true
-  · rw [step, complete, if_neg blocked, if_pos deferred, pending] at accepted
+  · rw [step, complete, ite_eq_right blocked, ite_eq_left deferred, pending] at accepted
     contradiction
-  simp only [step, complete, if_neg blocked, if_neg deferred] at accepted ⊢
+  simp only [step, complete, ite_eq_right blocked, ite_eq_right deferred] at accepted ⊢
   split at accepted
   · rename_i valid
     have h := accepted_validation_is_fresh valid
     refine ⟨h, ?_⟩
     split
     · have nonzero : observation cfg s ≠ 0 := (of_decide_eq_true h).1
-      exact Or.inr ⟨rfl, if_neg nonzero⟩
+      exact Or.inr ⟨rfl, ite_eq_right nonzero⟩
     · exact Or.inl rfl
   · contradiction
 

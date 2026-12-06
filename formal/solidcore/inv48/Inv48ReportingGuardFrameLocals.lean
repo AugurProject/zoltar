@@ -11,7 +11,7 @@ theorem scalarAssign (r : Runtime) (name : String) (old : Nat) (tail : Frame) (r
     (run : ExecutesOK (internalCallAssign r [name] values) [] (.normal final)) :
     ∃ value, final.locals = ((name,value)::tail)::rest := by
   unfold internalCallAssign at run
-  simp only [List.isEmpty_cons,Bool.false_eq_true,if_false] at run
+  simp only [List.isEmpty_cons,Bool.false_eq_true,ite_false] at run
   split at run
   next updated assigned =>
     have h := pureResult _ _ _ run
@@ -22,7 +22,7 @@ theorem scalarAssign (r : Runtime) (name : String) (old : Nat) (tail : Frame) (r
       simp only [Runtime.assignNamedValuesRef?] at assigned
       cases v <;> simp only [Runtime.assignLocalRefAware?,Runtime.assignStorageRefValue?,
         Runtime.assignLocal?,Runtime.lookupLocal?,shape,LocalEnv.lookup?,Frame.lookup?,
-        if_true] at assigned
+        ite_true] at assigned
       all_goals try { contradiction }
       all_goals
         split at assigned
@@ -31,7 +31,7 @@ theorem scalarAssign (r : Runtime) (name : String) (old : Nat) (tail : Frame) (r
           all_goals cases assigned
           split at hlocal
           next coerced hcoerce =>
-            simp only [LocalEnv.assign?,Frame.assign?,if_true] at hlocal
+            simp only [LocalEnv.assign?,Frame.assign?,ite_true] at hlocal
             cases hlocal
             exact ⟨_,rfl⟩
           next bad => contradiction

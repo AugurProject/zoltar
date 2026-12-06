@@ -18,7 +18,7 @@ Run from any directory:
 REPO=/path/to/zoltar \
 SC=/path/to/solidity-lean \
 SOLC_035=/path/to/solc-0.8.35 \
-LEAN=/path/to/lean-4.28.0/bin/lean \
+LEAN=/path/to/lean-4.36.0/bin/lean \
 bash /path/to/inv43/replay.sh
 ```
 
@@ -28,14 +28,14 @@ bash /path/to/inv43/replay.sh
   `8614a4459107197f0edd1dc0685dcc98f3266cd3`. A shallow checkout works with
   the same input bytes. Every generator reads the same verified source copy.
 - `SC` is a clean tracked checkout of DarkFlorist/solidity-lean at
-  `9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12`. Prepare the
+  `64889b3f72f0a773f92d17fcc5f7409c12549626`. Prepare the
   dependency artifacts with `lake build +SolidCore.Solidity.Checked:olean +EvmYul.SharedStateOps:olean`.
   The load proof uses the pinned EvmYul EXTCODECOPY implementation directly. The runner verifies the Lean tree, importer inputs and
   Lake manifest by digest and checks each Lake package's HEAD against the manifest.
-- Use Lean 4.28.0, native solc `0.8.35+commit.47b9dedd`, Python 3.10+,
+- Use Lean 4.36.0, native solc `0.8.35+commit.47b9dedd`, Python 3.10+,
   Bash, Git, and GNU coreutils and findutils. `LEAN` defaults to `lean` and
   `SOLC_035` to `solc-0.8.35`. For elan, you can obtain the actual binary
-  with `ELAN_TOOLCHAIN=leanprover/lean4:v4.28.0 elan which lean`.
+  with `ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0 elan which lean`.
 - The runner creates a fresh output directory under `TMPDIR` (defaults to
   `/tmp`), outside the input trees. It prints the output path and leaves the
   generated inputs, Lean objects, and per-module logs there. It builds INV-43
@@ -61,7 +61,7 @@ for the closed `native_decide` checks of generated source shapes and selected
 functions. The audit allows
 `propext`, `Classical.choice`, `Quot.sound`, `Lean.ofReduceBool`, and
 `Lean.trustCompiler`. Cached dependency oleans are trusted to have been built
-from the declared sources and revisions with Lean 4.28.0. The source digests
+from the declared sources and revisions with Lean 4.36.0. The source digests
 and revision checks provide source identity only.
 
 The environment supplies fresh successful addresses, constructor states and

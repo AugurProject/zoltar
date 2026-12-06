@@ -62,7 +62,7 @@ theorem bodyEval (n : Nat) (c : Context) (r : Runtime) (p u : Nat) (tail : Frame
     change Stmt.eval (n+15) t c middle (.requireStmt LiquidationLibrary.uncertaintyCondition (some "Invalid oracle uncertainty")) = _
     rw [Stmt.eval]
     dsimp only
-    rw [LiquidationLibrary.uncertaintyEval c middle u ub (by dsimp [middle,outside]; locals_simp),if_pos hu]
+    rw [LiquidationLibrary.uncertaintyEval c middle u ub (by dsimp [middle,outside]; locals_simp),ite_eq_left hu]
     rfl
   have decl := Inv32FloorStart.zero (n+14) t c middle "_sol_hoist_0"
   have hoisted := hoistEval n c r p u tail hp hu checked

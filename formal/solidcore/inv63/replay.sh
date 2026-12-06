@@ -5,7 +5,7 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 lean=$(realpath "$(command -v "${LEAN:-lean}")")
 solc=$(realpath "$(command -v "${SOLC_035:-solc-0.8.35}")")
-[[ $("$lean" --version) == 'Lean (version 4.28.0,'* ]]
+[[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]]
 scratch=$(realpath "${TMPDIR:-/tmp}")
 case "$scratch/" in
   "$repo/"*) echo 'TMPDIR must be outside the repository' >&2; exit 1 ;;
@@ -34,7 +34,7 @@ for axioms, names in (
         'Inv63.export_all_claimed', 'Inv63.pending_blocks_export',
         'Inv63.Current.settle_account', 'Inv63.Current.transfer_balances',
         'Inv63.Current.committed_export', 'Inv63.Current.revised_export', 'Inv63.Current.pending_blocks_choice',
-        'Inv63.Current.depleted_leaf_blocks_claim', 'Inv63.Current.claim_cohort_debit', 'Inv63.Current.freeze_export_account',
+        'Inv63.Current.depleted_leaf_blocks_claim', 'Inv63.Current.claim_cohort_debit',
         'Inv63.Current.activation_to_export_trace', 'Inv63.Current.batch_repeat_trace',
         'Inv63.Current.retirement_to_export_trace', 'Inv63.Current.takeover_suffixes',
         'Inv63.Current.committed_choice_balances',
@@ -44,6 +44,8 @@ for axioms, names in (
         'Inv63.Current.export_step_balances', 'Inv63.Current.batch_repeat_claim',
         'Inv63.Current.batch_repeat_unchanged',
     )),
+    # Lean 4.36 core: Nat.instLawfulEqOrd/instTransOrd (Init.Data.Order.Ord) add Classical.choice; see README.
+    ({'propext', 'Classical.choice', 'Quot.sound'}, ('Inv63.Current.freeze_export_account',)),
     (set(), ('Inv63.Current.repeat_claim',)),
 ):
     expected.update((name, axioms) for name in names)

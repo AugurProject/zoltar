@@ -26,5 +26,5 @@ theorem memberReads (c : Context) (r : Runtime) (name : String) (index slot word
   change Expr.evalFuel (n+3) c r (.index (.var name) (.word index)) = _
   rw [Expr.evalFuel]
   simp only [Expr.hasStorageRoot,Expr.hasStorageRefRoot,aliasSlot,Option.isSome_some,Bool.false_eq_true,
-    if_false,if_true,indexed,bindOk,read,liftOk]
+    ite_false,ite_true,indexed,bindOk,read,liftOk]
 end Inv08.Integral

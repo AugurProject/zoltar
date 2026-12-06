@@ -8,8 +8,8 @@ theorem geWord (c : Bool) (a b : Nat) (A : a<R) (B : b<R) :
   injection L with L;injection L with L
   change Except.ok (Value.word (boolWord (!(wordTruthy (Shared.ltWord a b)))))=_
   rw [L];by_cases lt : a<b
-  · rw [if_pos lt,if_neg (by omega : ¬ b≤a)];rfl
-  · rw [if_neg lt,if_pos (by omega : b≤a)];rfl
+  · rw [ite_eq_left lt,ite_eq_right (by omega : ¬ b≤a)];rfl
+  · rw [ite_eq_right lt,ite_eq_left (by omega : b≤a)];rfl
 theorem crossExec (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (mag addend : Nat)
     (A : r.lookupLocal? "addend"=some (.word addend)) (M : r.lookupLocal? "absoluteValue"=some (.word mag))
     (Afit : addend<R) (Mfit : mag<R) (P : addend-mag<Signed.H) :
@@ -23,7 +23,7 @@ theorem crossExec (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (mag
     Inv08.ReleaseQuote.binary (MulDiv.wordVar c r "addend" _ Afit A) (MulDiv.wordVar c r "absoluteValue" _ Mfit M)
       .ge (by intro h;cases h) (by intro h;cases h) (geWord _ _ _ Afit Mfit)
   by_cases pos : mag≤addend
-  · rw [if_pos pos] at test ⊢
+  · rw [ite_eq_left pos] at test ⊢
     have branch := Inv32Blocks.branch (n+2) t c r cond.value yes.value .skip true (test _ (by omega))
     let k := addend-mag
     let st := r.pushScope.declareLocal "positiveValue" (.word k)
@@ -42,9 +42,9 @@ theorem crossExec (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (mag
     refine (Inv32FloorStart.seqStep _ _ _ _ _ _ _ declK).trans ?_
     refine (Inv32FloorStart.seqStep _ _ _ _ _ _ _ safe).trans ?_
     exact Inv32FloorFastPath.stop _ _ _ _ _ _ [] _ end'
-  · rw [if_neg pos] at test ⊢
+  · rw [ite_eq_right pos] at test ⊢
     have branch := Inv32Blocks.branch (n+2) t c r cond.value yes.value .skip false (test _ (by omega))
-    exact branch.trans (by rw [if_neg (by decide),Stmt.eval])
+    exact branch.trans (by rw [ite_eq_right (by decide),Stmt.eval])
 theorem negativeOut (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (mag : Nat)
     (M : r.lookupLocal? "negativeValue"=some (.word mag)) (positive : 0<mag) (bound : mag<Signed.H) :
     Stmt.eval (n+1) t c r (ret negRet).value=pure (.returned r [.int (Signed.word (-(mag:Int)))]) := by

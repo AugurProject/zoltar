@@ -61,7 +61,7 @@ theorem committed {origin w} (h : History origin w) :
     next equal =>
       subst id
       obtain rfl := Option.some.inj slot
-      exact ⟨_, installed, if_pos rfl⟩
+      exact ⟨_, installed, ite_eq_left rfl⟩
     next different =>
       obtain ⟨row, old, flag⟩ := ih.2 id b slot
       exact ⟨row, old, by simpa [different] using flag⟩

@@ -89,7 +89,7 @@ def main():
         env = dict(os.environ, LEAN_PATH=tmp)
         env.pop('LEAN_SRC_PATH', None)
         require(subprocess.check_output([lean, '--version'], cwd=work, env=env, text=True)
-                .startswith('Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+                .startswith('Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
         command = [lean, '-DwarningAsError=true']
         subprocess.run([*command, '-o', 'Inv12Source.olean', 'Inv12Source.lean'], cwd=work, env=env, check=True)
         proof = subprocess.run([*command, 'Inv12.lean'], cwd=work, env=env, text=True, stdout=subprocess.PIPE)

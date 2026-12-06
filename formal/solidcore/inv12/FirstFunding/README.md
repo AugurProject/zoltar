@@ -84,12 +84,12 @@ call boundaries.
 
 ## Focused replay
 
-Run from the repository root with Lean 4.28.0, solc 0.8.35, the pinned SolidCore
+Run from the repository root with Lean 4.36.0, solc 0.8.35, the pinned SolidCore
 build used by Journal, and Anvil.
 
 ```sh
 python3 -B formal/solidcore/inv12/FirstFunding/replay.py \
-  --lean /tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+  --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
   --solc /tmp/zoltar-solc-0.8.35 --solidcore /tmp/i50-final-apply \
   --anvil /path/to/anvil
 ```

@@ -25,7 +25,7 @@ theorem queued_payload_reduction {s : Physical} {store book}
     intro zero
     exact call.coordinatorRep (by simp [call.payloadRead, idLive, Storage.accountOf, zero])
   have payload := call.payloadRead
-  simp only [if_neg idLive, Storage.accountOf, if_neg nodeLive] at payload
+  simp only [ite_eq_right idLive, Storage.accountOf, ite_eq_right nodeLive] at payload
   have notRetired : (s.leaf (s.node call.settledSlot)).retired = false := by
     cases status : (s.leaf (s.node call.settledSlot)).retired
     · rfl
@@ -73,8 +73,8 @@ def settledCut {s : Physical} {store : Store} {points book}
       cases status : (s.leaf (s.node id)).retired
       · rfl
       · simp [observe, SettledExports.request, Storage.accountOf, id, nodeLive, status] at read
-    simp only [observe, SettledExports.request, Storage.accountOf, id, if_neg nodeLive,
-      notRetired, Bool.false_eq_true, if_false] at read
+    simp only [observe, SettledExports.request, Storage.accountOf, id, ite_eq_right nodeLive,
+      notRetired, Bool.false_eq_true, ite_false] at read
     split at read
     · simp at read
     · rename_i live
@@ -161,7 +161,7 @@ private theorem sync_position_words (s : Store) (id amount : Nat) (updates : Buc
     sync (assign s id key) id amount updates address = s address := by
   unfold sync
   rw [read_apply]
-  · exact if_neg (separate _)
+  · exact ite_eq_right (separate _)
   · intro w hw
     unfold syncWrites at hw
     split at hw

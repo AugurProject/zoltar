@@ -17,12 +17,12 @@ theorem deniedBody (n : Nat) (c : Context) (r : Runtime) (o s v : Nat) (flag : B
     by_cases oz : o=0
     · have bad := Motion.zeroGuard n t c inner "owner" "ERC20 approval owner must not be the zero address"
         (show inner.lookupLocal? "owner"=some (.word 0) by rw [←oz]; rfl)
-      simpa only [zeroApproval,if_pos oz] using Inv32Revert.stop _ t c inner inner first [second,store,notifyStmt] _ bad
+      simpa only [zeroApproval,ite_eq_left oz] using Inv32Revert.stop _ t c inner inner first [second,store,notifyStmt] _ bad
     · have sz := invalid.resolve_left oz
       have go := Motion.guardRun (n+1) t c inner "owner" "ERC20 approval owner must not be the zero address" o rfl ow oz
       have bad := Motion.zeroGuard n t c inner "spender" "ERC20 approval spender must not be the zero address"
         (show inner.lookupLocal? "spender"=some (.word 0) by rw [←sz]; rfl)
-      simpa only [zeroApproval,if_neg oz] using (seqStep _ t c inner inner first _ go).trans (Inv32Revert.stop _ t c inner inner second [store,notifyStmt] _ bad)
+      simpa only [zeroApproval,ite_eq_right oz] using (seqStep _ t c inner inner first _ go).trans (Inv32Revert.stop _ t c inner inner second [store,notifyStmt] _ bad)
   have block := Inv32Revert.blockRevert _ t c outer inner _ _ inside
   have sk : Stmt.eval (n+4) t c outer .skip=pure (.normal outer) := by rw [Stmt.eval]
   have prm := cleanParamExec (n+3) t c outer "value" v fit rfl (by dsimp [outer,start,args4]; write_param)

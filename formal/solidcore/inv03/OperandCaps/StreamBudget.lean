@@ -68,9 +68,9 @@ theorem Modes.interval {seconds : Nat → Nat} (modes : Modes seconds) (a b : Na
     · simpa [before, Nat.lt_of_le_of_lt ordered before] using ih a b ordered
     · by_cases crosses : a < t
       · have atSwitch := ih a t (Nat.le_of_lt crosses)
-        simp only [if_pos crosses, if_neg before]
+        simp only [ite_eq_left crosses, ite_eq_right before]
         split <;> omega
-      · simp only [if_neg crosses, if_neg before]
+      · simp only [ite_eq_right crosses, ite_eq_right before]
         split <;> omega
 
 theorem read_cover {q rate start finish now : Nat} {seconds : Nat → Nat}

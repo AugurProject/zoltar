@@ -20,7 +20,7 @@ theorem frameOk (d : Direction) (x y a f : Nat) : (selected d).initialFrame? (ar
     Ty.coerceValue?,Ty.defaultValue,frame]
 theorem bodyResult (d : Direction) (r : Runtime) (q f : Nat) :
     (selected d).callBodyResult State.empty (.returned r [.word q,.word f]) =
-      .returned {r.state with constructorOutput? := none} [.word q,.word f] := by
+      .returned {r.state with constructorOutput? := none, rawReturnData? := none} [.word q,.word f] := by
   simp [FunctionDef.callBodyResult,FunctionDef.coerceReturnValues,returns,Inv32Internal.wordBindings,
     coerceReturnBindings,coerceReturnBindings.coerce,Ty.coerceValue?,Runtime.derefMemoryValueDeep,
     Runtime.derefMemoryValueWithFuel,Bind.bind,Except.bind,Value.untagFixedBytes]
@@ -39,7 +39,7 @@ theorem publicQuote (d : Direction) (x y a f : Nat) (o : Option (Nat × Nat))
   have entry : (selected d).evalBodyEntry 50000 model.core.table ctx State.empty (args x y a f) =
       some (Source.Stmt.eval 50000 model.core.table ctx (top initial d x y a f) (selected d).body) := by
     unfold FunctionDef.evalBodyEntry
-    rw [if_pos (accepts d),frameOk]; rfl
+    rw [ite_eq_left (accepts d),frameOk]; rfl
   unfold FunctionDef.call? FunctionDef.call
   rw [entry]
   cases o with

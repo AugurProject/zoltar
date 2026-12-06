@@ -24,7 +24,7 @@ theorem execution (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (
     let a := Bytes.allocate r []
     let src := (prepared r 0).pushScope.pushScope
     have test := MulDiv.eqZero (MulDiv.wordVar c src number 0 (by decide) rfl) (by decide)
-    rw [if_pos rfl] at test
+    rw [ite_eq_left rfl] at test
     have act : Stmt.eval (fuel+81) t c src (ret (bytesLiteral [48])).value=pure (.returned src [.bytes [48]]) := by
       change Stmt.eval _ _ _ _ (.returnValues [.byteArray [48]])=_
       rw [Stmt.eval];rfl

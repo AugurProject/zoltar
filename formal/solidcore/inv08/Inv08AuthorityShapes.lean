@@ -6,10 +6,10 @@ def boundKey := "__internal___library_SecurityPoolBoundClones_boundAddress()#[]"
 def ledgerKey := "__internal_capitalLedger()#[]"
 abbrev bindingRet := "_ret___library_SecurityPoolBoundClones_boundAddress_0"
 abbrev ledgerRet := "_ret_capitalLedger_0"
-def addressTy : Pattern Ty := ⟨.address,fun | .address=>true | _=>false,by intro v h; dsimp only at h; split at h <;> simp_all⟩
+def addressTy : Pattern Ty := ⟨.address,fun | .address=>true | _=>false,by intro v h; split at h <;> simp_all⟩
 def selfCode : Pattern Expr := ⟨.envBytesLookup .accountCode .self,fun | .envBytesLookup .accountCode .self=>true | _=>false,
-  by intro v h; dsimp only at h; split at h <;> simp_all⟩
-def caller : Pattern Expr := ⟨.caller,fun | .caller=>true | _=>false,by intro v h; dsimp only at h; split at h <;> simp_all⟩
+  by intro v h; split at h <;> simp_all⟩
+def caller : Pattern Expr := ⟨.caller,fun | .caller=>true | _=>false,by intro v h; split at h <;> simp_all⟩
 def length (p : Pattern Expr) : Pattern Expr where
   value := .length p.value
   test | .length v => p.test v | _ => false
@@ -41,7 +41,7 @@ def codeByte : Pattern Expr where
     split at h
     next i => rw [idx.sound _ h]
     next => contradiction
-def shiftOp : Pattern BinaryOp := ⟨.shl,fun | .shl => true | _ => false,by intro v h; dsimp only at h; split at h <;> simp_all⟩
+def shiftOp : Pattern BinaryOp := ⟨.shl,fun | .shl => true | _ => false,by intro v h; split at h <;> simp_all⟩
 def convert (bits : Nat) := Expr_castOp CastKind_uintCast (lit bits)
 def shifted := convert 256 (bin shiftOp (varP "#extword") (num 8))
 def selectedByte := Expr_ternary indexOK (dclean (convert 8 codeByte)) (num 0)
@@ -61,8 +61,8 @@ def ledgerBody := block [Stmt_skip,block [addressDecl tmp Option_none,via bindin
 def callerGuard := block [addressDecl tmp Option_none,via ledgerRet ledgerKey,addressDecl "#view274" (Option_some (varP tmp)),
   guard (bin BinaryOp_eq caller (varP "#view274")) "Only capital ledger"]
 def duration : Pattern Expr := ⟨.storageRead .ref "rewardDuration" [],fun | .storageRead .ref "rewardDuration" []=>true | _=>false,
-  by intro v h; dsimp only at h; split at h <;> simp_all⟩
-def neOp : Pattern BinaryOp := ⟨.ne,fun | .ne => true | _ => false,by intro v h; dsimp only at h; split at h <;> simp_all⟩
+  by intro v h; split at h <;> simp_all⟩
+def neOp : Pattern BinaryOp := ⟨.ne,fun | .ne => true | _ => false,by intro v h; split at h <;> simp_all⟩
 def initializedGuard := guard (bin neOp (Expr_castOp CastKind_uintCleanup (lit 48) duration) (convert 48 (num 0))) "Fee streams not initialized"
 
 theorem boundCode : (model.core.table.lookup? boundKey).map InternalFunction.body = some boundBody.value :=

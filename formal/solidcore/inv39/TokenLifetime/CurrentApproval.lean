@@ -102,7 +102,7 @@ theorem actualApproval (s post : State) (sender self sp v : Nat) (out : List Sou
   · have denied := Child.denied s c f "approve" [.word sp,.word v] _ 50000 found frame ok q _ (bd ▸ bad)
     rw [run] at denied; cases denied
   · have start : f.evalBodyEntry 50000 model.core.table c s [.word sp,.word v]=some (Stmt.eval 50000 model.core.table c (directStart r sp v) f.body) := by
-      unfold FunctionDef.evalBodyEntry; rw [if_pos ok,frame]; rfl
+      unfold FunctionDef.evalBodyEntry; rw [ite_eq_left ok,frame]; rfl
     unfold TypeCheck.CheckedContract.callTargetWithContext? at run
     rw [Child.resolve _ _ _ _ _ found frame] at run
     change f.call? 50000 model.core.table c s [.word sp,.word v]=_ at run

@@ -120,8 +120,8 @@ def check_layout(layout):
 
 
 def check_proofs(lean):
-    require('version 4.28.0,' in subprocess.check_output([lean, '--version'], text=True),
-            'Expected Lean 4.28.0')
+    require('version 4.36.0,' in subprocess.check_output([lean, '--version'], text=True),
+            'Expected Lean 4.36.0')
     prior = os.environ.get('INV51_OLEANS', '')
     require(prior and (Path(prior) / 'Inv51Stored.olean').is_file(),
             'Set INV51_OLEANS to the existing build directory containing Inv51Stored.olean')

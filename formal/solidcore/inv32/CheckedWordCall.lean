@@ -40,9 +40,9 @@ theorem returnsWord (model : TypeCheck.CheckedContract) (fn : FunctionDef) (name
   have enter : fn.evalBodyEntry 50000 model.core.table c s args =
       some (Source.Stmt.eval 50000 model.core.table c start fn.body) := by
     unfold FunctionDef.evalBodyEntry
-    rw [if_pos accepts,frameOk]; rfl
+    rw [ite_eq_left accepts,frameOk]; rfl
   have result : fn.callBodyResult s (.returned start [.word v]) =
-      .returned {start.state with constructorOutput? := none} [.word v] := by
+      .returned {start.state with constructorOutput? := none, rawReturnData? := none} [.word v] := by
     simp [FunctionDef.callBodyResult,FunctionDef.coerceReturnValues,returns,Inv32Internal.wordBindings,
       coerceReturnBindings,coerceReturnBindings.coerce,Ty.coerceValue?,Runtime.derefMemoryValueDeep,
       Runtime.derefMemoryValueWithFuel,Bind.bind,Except.bind,Value.untagFixedBytes]
@@ -73,7 +73,7 @@ theorem reverts (model : TypeCheck.CheckedContract) (fn : FunctionDef) (name : S
   have enter : fn.evalBodyEntry 50000 model.core.table c s args =
       some (Source.Stmt.eval 50000 model.core.table c start fn.body) := by
     unfold FunctionDef.evalBodyEntry
-    rw [if_pos accepts,frameOk]; rfl
+    rw [ite_eq_left accepts,frameOk]; rfl
   unfold read TypeCheck.CheckedContract.call? Source.ABI.Contract.callSelfDispatch?
     Source.ABI.Contract.callWithSelfDispatch
   rw [dispatch model fn name args frame found frameOk]

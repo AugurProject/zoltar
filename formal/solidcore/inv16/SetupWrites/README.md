@@ -81,7 +81,7 @@ coordinator's metadata writes and before the map lookup.
 
 ## Focused replay
 
-Use Lean 4.28.0 and native solc 0.8.35. Set the import path to checked
+Use Lean 4.36.0 and native solc 0.8.35. Set the import path to checked
 SolidCore and EvmYul Lean build directories.
 
 ```sh

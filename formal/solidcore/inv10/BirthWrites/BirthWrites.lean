@@ -211,7 +211,7 @@ theorem ordinary_first (s : Storage) (caller : Caller)
       0 key capital s.report (install key (s.roots 0)) ∧
     Endpoint (s.lastId + 1) key s.report final (operating deadline arrivals) root := by
   dsimp only at steps ⊢
-  rw [if_pos empty]
+  rw [ite_eq_left empty]
   have birth := ordinary_birth
     { s with owners := write s.owners (capitalOwner caller) (settle (s.owners (capitalOwner caller)) returnedRep remaining) }
     (capitalOwner caller) commitment multiplier
@@ -342,11 +342,11 @@ theorem split_first (s : Storage) (x : Split) (target : Position) (leaf : Leaf)
   have observedId := congrArg Key.id result.1
   refine ⟨rest, detach, ?_, ?_, path, row, read, observedId, ?_⟩
   · dsimp only [Split.completed]
-    rw [if_pos empty]
+    rw [ite_eq_left empty]
     simpa [Split.allocated, allocateReceiver, replaceReceiver, linkOwner, allocate,
       Split.prepared, sourceWrites, Split.settled, write, distinct] using targetSlot
   · dsimp only [Split.completed]
-    rw [if_pos empty]
+    rw [ite_eq_left empty]
     have written := detached.2
     have counter := Nat.le_trans (insert_counter_ge (prepared.lastNode + 1) (prepared.roots x.batch))
       (insert_counter_ge _ (splitDestination prepared.roots rest x.current x.next x.place

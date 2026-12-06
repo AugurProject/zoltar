@@ -10,6 +10,13 @@ import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 PARENT = HERE.parent
@@ -61,13 +68,12 @@ def main():
     args = parser.parse_args()
     require((REPO / 'node_modules').is_dir(), 'Install repository dependencies from the lockfile')
     solc, lean = shutil.which(args.solc), shutil.which(args.lean)
-    require(solc and lean, 'Supply solc 0.8.35 and Lean 4.28.0')
-    require(b'version 4.28.0' in subprocess.check_output([lean, '--version']), 'Expected Lean 4.28.0')
+    require(solc and lean, 'Supply solc 0.8.35 and Lean 4.36.0')
+    require(b'version 4.36.0' in subprocess.check_output([lean, '--version']), 'Expected Lean 4.36.0')
 
     dependencies = [PARENT / name for name in ('Model.lean', 'Source.lean.in', 'Proof.lean', 'replay.py')]
     dependencies += [PARENT / 'Payout' / name for name in ('Model.lean', 'Source.lean.in', 'Proof.lean', 'replay.py')]
-    require(not run('git', 'diff', '--name-only', BASELINE, '--',
-                    *(str(path.relative_to(REPO)) for path in dependencies)),
+    require(not PR3.drift(REPO, BASELINE, [str(path.relative_to(REPO)) for path in dependencies]),
             f'Existing INV-59 dependencies differ from {BASELINE}')
     check_catalogue()
     source = Source(*compile_sources(solc))

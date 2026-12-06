@@ -50,7 +50,7 @@ committed-history simulation remain outside this bridge.
 
 ## Focused replay
 
-Use Lean 4.28.0 and native solc 0.8.35+commit.47b9dedd.
+Use Lean 4.36.0 and native solc 0.8.35+commit.47b9dedd.
 
 ```sh
 LEAN=/path/to/lean SOLC_035=/path/to/solc python3 -B formal/solidcore/inv51/Refresh/check.py

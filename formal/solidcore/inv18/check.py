@@ -160,7 +160,7 @@ def check_read_layout(layout):
 
 def check_proofs(lean):
     version = subprocess.check_output([lean, '--version'], text=True).strip()
-    require(version.startswith('Lean (version 4.28.0,'), f'Expected Lean 4.28.0, got {version}')
+    require(version.startswith('Lean (version 4.36.0,'), f'Expected Lean 4.36.0, got {version}')
     count = 0
     with tempfile.TemporaryDirectory(prefix='.replay-', dir=HERE) as directory:
         build = Path(directory)
@@ -191,7 +191,7 @@ def check_proofs(lean):
 if __name__ == '__main__':
     lean = shutil.which(os.environ.get('LEAN', 'lean'))
     solc = shutil.which(os.environ.get('SOLC', 'solc'))
-    require(lean, 'Set LEAN to Lean 4.28.0 or put it on PATH')
+    require(lean, 'Set LEAN to Lean 4.36.0 or put it on PATH')
     require(solc, 'Set SOLC to native solc 0.8.35+commit.47b9dedd or put it on PATH')
     check_source(Path(solc).absolute())
     check_proofs(Path(lean).absolute())

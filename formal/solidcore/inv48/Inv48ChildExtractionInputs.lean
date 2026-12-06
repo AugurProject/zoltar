@@ -17,7 +17,7 @@ theorem requestSelector (payer sponsor a amount halt bounty gas : Nat) :
       some (wordToBytesBE 4 2391489481) := by
     unfold ABI.readBytes? Inv48.RequestQuote.calldata
     simp only [List.drop_zero,List.length_append,wordLength,selectorBytes]
-    rw [if_pos (by omega)]
+    rw [ite_eq_left (by omega)]
     rw [List.take_append_of_le_length (by rw [wordLength])]
     rw [List.take_of_length_le (by rw [wordLength])]
     rfl

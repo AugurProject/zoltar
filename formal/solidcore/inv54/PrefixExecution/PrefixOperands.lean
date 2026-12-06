@@ -74,7 +74,7 @@ theorem add_checked {a b sum : Nat} (h : add256 a b = some sum) :
     rw [show Shared.norm a = a from Nat.mod_eq_of_lt aBound,
       show Shared.norm b = b from Nat.mod_eq_of_lt bBound]
     simp only [wordModulus, Shared.wordModulus, Bool.true_and, decide_eq_true_eq]
-    rw [if_neg (show ¬ EvmYul.UInt256.size ≤ a + b from Nat.not_le.mpr fits)]
+    rw [ite_eq_right (show ¬ EvmYul.UInt256.size ≤ a + b from Nat.not_le.mpr fits)]
     have val (x : Nat) (bound : x < 2^256) : (Shared.toEvmWord x).val.val = x := by
       change (x % 2^256) % 2^256 = x
       rw [Nat.mod_eq_of_lt bound, Nat.mod_eq_of_lt bound]

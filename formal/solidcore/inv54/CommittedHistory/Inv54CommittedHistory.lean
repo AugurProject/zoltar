@@ -146,9 +146,9 @@ private theorem close_read {terms : Terms} {base : MappingBase} {memory : Memory
     termsAt, snapshot.termsMatch.inventory] at count
   unfold closeCount
   by_cases zero : (capWord memory eligible).toNat = 0
-  · simp only [zero, if_true] at count ⊢
+  · simp only [zero, ite_true] at count ⊢
     exact (Option.some.inj count).symm
-  · simp only [if_neg zero] at count ⊢
+  · simp only [ite_eq_right zero] at count ⊢
     rw [Inv54.ClosingRead.funded_read history snapshot.tree] at count
     exact (Option.some.inj count).symm
 
@@ -157,7 +157,7 @@ private theorem preview_aligned {base : MappingBase} {memory : Memory} {eligible
     (read : Inv54.ClosingRead.preview base memory eligible floor = some result) :
     (floorWord eligible floor).toNat % (readScalars memory).repGrid.toNat = 0 := by
   unfold Inv54.ClosingRead.preview Inv18.PublicView.previewFinalization Inv18.PublicView.run at read
-  rw [if_neg (by simp [fresh])] at read
+  rw [ite_eq_right (by simp [fresh])] at read
   split at read
   · cases read
   · rename_i guard
@@ -322,7 +322,7 @@ theorem committed_position {terms : Terms} {auction : AuctionBinding} {base : Ma
     split at success
     · assumption
     · cases success
-  rw [if_pos operands] at success
+  rw [ite_eq_left operands] at success
   obtain ⟨read, finalized, clearing, _, words, prefixFrame⟩ :=
     Inv54.Finalization.successful_readback apart success
   have aligned := preview_aligned snapshot.fresh read

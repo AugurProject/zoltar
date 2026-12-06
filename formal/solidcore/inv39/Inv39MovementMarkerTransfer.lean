@@ -16,9 +16,9 @@ theorem publicTransferMarker (s : State) (A : Nat → Prop) (b : Balances) (src 
   have beginCall : f.evalBodyEntry 50000 model.core.table c s [.word dst,.word val] =
       some (Stmt.eval 50000 model.core.table c (start r dst val) f.body) := by
     unfold FunctionDef.evalBodyEntry
-    rw [if_pos ok,frame]; rfl
+    rw [ite_eq_left ok,frame]; rfl
   obtain ⟨out,ev,books,cap,mark⟩ := bodyMarker 49983 c r A b dst val sv dv sn dn S D sep (Books.ofStorageEq (s:=s) rfl book) enough fit marker rfl rfl
-  let post := {out.state with constructorOutput? := none}
+  let post := {out.state with constructorOutput? := none, rawReturnData? := none}
   refine ⟨post,?_,Books.ofStorageEq (s:=out.state) rfl books,cap,mark⟩
   unfold TypeCheck.CheckedContract.callTargetWithContext?
   rw [Child.resolve _ _ _ _ _ found frame]

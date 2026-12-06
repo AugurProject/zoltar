@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from guard import checked_change
+from guard import checked_change, require_lean
 
 REVISION = 'd1d57fbca40375c670790ff472ea34caad60586e'
 RULES = ('nestedHave', 'nestedLet', 'haveRw', 'simpRfl', 'sequentialIntros', 'constructorExact')
@@ -23,8 +23,7 @@ def build_plugin(checkout, lean):
         ['git', 'status', '--porcelain', '--untracked-files=all'], cwd=checkout
     ):
         raise ValueError(f'Expected a clean lint-llm-proofs checkout at {REVISION}')
-    if not subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.28.0,'):
-        raise ValueError('Expected Lean 4.28.0')
+    require_lean(lean)
     prefix = subprocess.check_output([lean, '--print-prefix'], text=True).strip()
     binaries = Path(prefix) / 'bin'
     env = dict(os.environ, PATH=str(binaries) + os.pathsep + os.environ['PATH'])

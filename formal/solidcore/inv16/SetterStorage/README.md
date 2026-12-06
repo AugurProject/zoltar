@@ -69,7 +69,7 @@ correspondence remain outside this source-level certificate.
 
 ## Focused check
 
-Use Lean 4.28.0 and native solc 0.8.35. Point `INV16_CATALOGUE_CACHE` at a
+Use Lean 4.36.0 and native solc 0.8.35. Point `INV16_CATALOGUE_CACHE` at a
 checked Catalogue build directory containing its Lean objects and the
 generated getter and coordinator layout sources. Point
 `INV16_SHARED_IMPORTS` at the colon-separated checked SolidCore and EvmYul

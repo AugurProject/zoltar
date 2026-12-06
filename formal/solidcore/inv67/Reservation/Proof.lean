@@ -112,7 +112,7 @@ theorem reserve_bound (s : State) (left right : List Question) (q : Question)
     simp [z, applyCheckpoint, Maturity.reserve, Maturity.advance]
   have sameClaims : claims z.questions = claims b.questions := by
     simp [questions, show b.questions = left ++ q :: right from selected, claims,
-      List.sum_append_nat, Question.claim, zeroHeld]
+      Question.claim, zeroHeld]
   have unitCap : units z.questions + q.units ≤ b.weight := by
     have cap := valid.2.2.1
     change units b.questions ≤ b.weight at cap
@@ -165,7 +165,7 @@ theorem reserve_bound (s : State) (left right : List Question) (q : Question)
       rw [sameClaims]
       rw [sameClaims] at value
       exact value
-    simp only [Book.potential, charge, if_neg last]
+    simp only [Book.potential, charge, ite_eq_right last]
     change z.value + z.carry ≤ b.value + b.carry + (dust + rounding)
     omega
 
@@ -245,7 +245,7 @@ private theorem same_raw_budget (n r k : Nat) (positive : 0 < k)
     (room : n % k + r < k) : (n + r) / k = n / k := by
   have small : r < k := by omega
   rw [Nat.add_div positive, Nat.div_eq_of_lt small, Nat.mod_eq_of_lt small,
-    if_neg (Nat.not_le_of_lt room), Nat.add_zero]
+    ite_eq_right (Nat.not_le_of_lt room), Nat.add_zero]
 
 -- The original whole-unit budget suffices when reservation charges fit
 -- in the unused fractional part of that budget.

@@ -98,7 +98,7 @@ checks field layout. The frame proof does not establish collision freedom,
 interpreter rollback, or the successful insertion refinement.
 
 Run only the frame checks from the repository root with Python 3.10+, native
-solc 0.8.35+commit.47b9dedd and Lean 4.28.0.
+solc 0.8.35+commit.47b9dedd and Lean 4.36.0.
 
 ```sh
 SOLC_035=/path/to/solc LEAN=/path/to/lean python3 -B formal/solidcore/inv51/Frame/check.py

@@ -193,7 +193,7 @@ def lean_check():
     prefix = run([lean, '--print-prefix']).decode().strip()
     lean = str(Path(prefix) / 'bin' / 'lean')
     version = run([lean, '--version']).decode().strip()
-    require(version.startswith('Lean (version 4.28.0,'), f'Expected Lean 4.28.0: {version}')
+    require(version.startswith('Lean (version 4.36.0,'), f'Expected Lean 4.36.0: {version}')
     print(version, flush=True)
     reports = {
         'FiniteClaims': set(),

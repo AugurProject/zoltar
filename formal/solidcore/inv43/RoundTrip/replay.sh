@@ -8,7 +8,7 @@ parent=formal/solidcore/inv43
 lean_bin=$(realpath -s "$(command -v "${LEAN:-lean}")")
 sc_source=$(realpath "${SC:?Set SC to the SolidCore Git checkout}")
 sc_build=$(realpath "${SC_BUILD:-$sc_source/.lake}")
-sc_pin=9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12
+sc_pin=64889b3f72f0a773f92d17fcc5f7409c12549626
 export LEAN="$lean_bin"
 export LEAN_NUM_THREADS=1
 unset LEAN_PATH LEAN_SRC_PATH
@@ -24,6 +24,7 @@ scratch=$(mktemp -d "$tmp/inv43-round-trip.XXXXXXXX")
 printf 'RoundTrip output %s\n' "$scratch"
 printf 'Pinned Zoltar inputs %s\n' "$pin"
 git -C "$repo" archive "$pin" "$parent" | tar -xf - -C "$scratch"
+(cd "$repo" && python3 -IB formal/solidcore/inv-pr3/pr3_reviewed.py overlay "$scratch")
 # Run the current compiler verification against the archived proof and generators.
 cp "$here/../replay.sh" "$scratch/$parent/replay.sh"
 export SC="$scratch/solidcore"

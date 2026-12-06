@@ -55,7 +55,7 @@ For the sibling existence clause at deployment level, take a ready supported ori
 
 ## Replay
 
-Run from the checkout with Lean 4.28.0 and Python 3.
+Run from the checkout with Lean 4.36.0 and Python 3.
 
 ```sh
 LEAN=/path/to/lean sh formal/solidcore/inv16/SourceLineage/check.sh

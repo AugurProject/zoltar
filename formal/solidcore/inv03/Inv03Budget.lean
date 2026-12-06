@@ -30,7 +30,7 @@ theorem maximal (q supply rate net total : Nat) (hn : 0<net) (ht : 0<total) :
   constructor
   · intro ok
     have r := (funded_iff q _ net total hn ht).mp ok
-    rw [budget,if_neg (Nat.not_lt.mpr ok)]
+    rw [budget,ite_eq_right (Nat.not_lt.mpr ok)]
     refine ⟨Nat.sub_le _ _,?_⟩
     intro removed fits
     rw [funded_iff _ _ _ _ hn ht]

@@ -60,23 +60,23 @@ private theorem filtered_order (keep : Entry → Bool) (entries : List Entry)
       subst a
       cases h : keep head with
       | false =>
-        simp only [List.filter_cons, h, Bool.false_eq_true, if_false] at filtered
+        simp only [List.filter_cons, h, Bool.false_eq_true, ite_false] at filtered
         exact headLe (List.mem_filter.mp
           ((select_iff _ (tailSorted.filter _) _ (by omega) b).mp filtered).1).1
       | true =>
-        simp only [List.filter_cons, h, if_true, select] at filtered
+        simp only [List.filter_cons, h, ite_true, select] at filtered
         split at filtered
         · cases filtered; exact Nat.le_refl _
         · exact headLe (List.mem_filter.mp
             ((select_iff _ (tailSorted.filter _) _ (by omega) b).mp filtered).1).1
-    · simp only [select, if_neg inHead] at raw
+    · simp only [select, ite_eq_right inHead] at raw
       cases h : keep head with
       | false =>
-        simp only [List.filter_cons, h, Bool.false_eq_true, if_false] at filtered
+        simp only [List.filter_cons, h, Bool.false_eq_true, ite_false] at filtered
         exact ih tailSorted (by omega) (by omega) raw filtered
       | true =>
         have later : ¬ j ≤ head.2.2 := by omega
-        simp only [List.filter_cons, h, if_true, select, if_neg later] at filtered
+        simp only [List.filter_cons, h, ite_true, select, ite_eq_right later] at filtered
         exact ih tailSorted (by omega) (by omega) raw filtered
 
 /-- At the same positive ordinal, deletion from a sorted book can only
@@ -218,11 +218,11 @@ private theorem raw_count_eq (book : Auction) (cap inventory floor : Nat) :
     closeCount book.root cap inventory floor = funded cap inventory floor book.root 0 := by
   by_cases zero : cap = 0
   · subst cap
-    simp only [closeCount, if_true]
+    simp only [closeCount, ite_true]
     induction book.root with
     | empty => rfl
     | node entry height lots left right ihLeft _ =>
-      simp only [funded, capacity, Nat.zero_min, Nat.zero_add, Nat.zero_le, if_true]
+      simp only [funded, capacity, Nat.zero_min, Nat.zero_add, Nat.zero_le, ite_true]
       split
       · exact ihLeft
       · rfl
@@ -356,8 +356,8 @@ theorem represented_final {base : MappingBase} {closing : Memory} {book : Auctio
   refine ⟨?_, greatest_filtered _ _ (Inv51.catalogue reachable).2.1 _ _ _ _ raw greatest ?_⟩
   · by_cases zero : cap = 0
     · have fillZero : funded cap terms.inventory floor book.root 0 = 0 := by have := raw.2.1; omega
-      rw [if_pos zero, fillZero]
-    · simp only [if_neg zero, Inv18.RefundRead.computed_funding history.admissions represented]
+      rw [ite_eq_left zero, fillZero]
+    · simp only [ite_eq_right zero, Inv18.RefundRead.computed_funding history.admissions represented]
   · intro bid member removed
     have refunded : bid.1 ∈ events.map Prod.fst := by simpa using removed
     exact recorded_rank history .refl represented lotValuePos cap floor capLe

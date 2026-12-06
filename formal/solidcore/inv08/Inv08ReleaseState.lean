@@ -27,14 +27,15 @@ theorem repUnaffected (s : State) (tm : Nat) :
     stored (ethCredited s tm) .repCursor = stored s .repCursor ∧
     stored (ethCredited s tm) .duration = stored s .duration := by
   change (s.storeSlot 5 _).loadSlot 6=s.loadSlot 6 ∧ wordBitRange 144 48 ((s.storeSlot 5 _).loadSlot 0)=_
-  rw [slotAfter,if_neg (by decide),slotAfter,if_neg (by decide)]
+  rw [slotAfter,ite_eq_right (by decide),slotAfter,ite_eq_right (by decide)]
   exact ⟨rfl,rfl⟩
 theorem ethAvailable (s : State) (tm : Nat) : stored (repCredited s tm) .ethOut = stored s .ethOut := by
   change ((s.storeSlot 5 _).storeSlot 6 _).loadSlot 1 = _
-  rw [slotAfter,if_neg (by decide),slotAfter,if_neg (by decide)]
+  rw [slotAfter,ite_eq_right (by decide),slotAfter,ite_eq_right (by decide)]
   rfl
 theorem repAvailable (s : State) (tm : Nat) : stored (ethDebited s tm) .repOut = stored s .repOut := by
+  dsimp only [stored,ethDebited,repCredited,ethCredited,State.storeFieldWord]
   change (((s.storeSlot 5 _).storeSlot 6 _).storeSlot 1 _).loadSlot 2 = _
-  rw [slotAfter,if_neg (by decide),slotAfter,if_neg (by decide),slotAfter,if_neg (by decide)]
+  rw [slotAfter,ite_eq_right (by decide),slotAfter,ite_eq_right (by decide),slotAfter,ite_eq_right (by decide)]
   rfl
 end Inv08.Release

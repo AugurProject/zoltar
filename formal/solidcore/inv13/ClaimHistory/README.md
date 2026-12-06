@@ -28,11 +28,11 @@ The proof derives the selected coordinate, share and aggregate-unit updates, tra
 
 ## Focused replay
 
-Run from the checkout with Python 3, Git, Lean 4.28.0 and native solc 0.8.35. Executable paths may also be supplied through `LEAN` and `SOLC`.
+Run from the checkout with Python 3, Git, Lean 4.36.0 and native solc 0.8.35. Executable paths may also be supplied through `LEAN` and `SOLC`.
 
 ```sh
 python3 -B formal/solidcore/inv13/ClaimHistory/replay.py \
-  --lean /tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+  --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
   --solc /tmp/zoltar-solc-0.8.35
 ```
 

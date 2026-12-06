@@ -24,11 +24,11 @@ For query application, the Solidity reads must follow the pinned `get`, `prefix`
 
 ## Focused replay
 
-Use Bash, Python 3, GNU sha256sum, native solc 0.8.35+commit.47b9dedd, Lean 4.28.0, and a local Anvil executable. The replay defaults to the repository’s pinned Anvil via `node_modules/.bin/anvil`. Set `ANVIL` to use an explicit executable. Prepare the shared SolidCore checkout as described by [INV-42](../README.md).
+Use Bash, Python 3, GNU sha256sum, native solc 0.8.35+commit.47b9dedd, Lean 4.36.0, and a local Anvil executable. The replay defaults to the repository’s pinned Anvil via `node_modules/.bin/anvil`. Set `ANVIL` to use an explicit executable. Prepare the shared SolidCore checkout as described by [INV-42](../README.md).
 
 ```sh
 SC=/path/to/built/solidcore \
-LEAN=/path/to/lean-4.28.0/bin/lean \
+LEAN=/path/to/lean-4.36.0/bin/lean \
 SOLC=/path/to/solc-0.8.35 \
   bash formal/solidcore/inv42/Physical/replay.sh
 ```

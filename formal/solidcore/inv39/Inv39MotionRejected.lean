@@ -27,7 +27,7 @@ theorem rejectedMovement (n : Nat) (c : Context) (r : Runtime) (k : Kind) (a b v
   have sb : src<2^160 := by dsimp [src,fromAddress]; cases k <;> simp_all
   have srcEq : src=a := by simp [src,fromAddress,spends]
   obtain ⟨done,call⟩ := invokeFailedUpdate n c inner k src dst val x y qty sb valWord (srcEq ▸ aNonzero)
-    (show inner.state.loadSlot (balanceSlot src)<val by simpa only [srcEq] using low) fields
+    (show inner.state.loadSlot (balanceSlot src)<val by simpa only [srcEq] using! low) fields
   have aw : a<R := lt_trans av (by decide)
   have bw : b<R := lt_trans bv (by decide)
   have doLast := Inv32Revert.stop _ t c inner done (argsBlock k).value [] ERC20.lowFunds call

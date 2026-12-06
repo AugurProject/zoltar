@@ -10,6 +10,14 @@ import subprocess
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
@@ -19,6 +27,7 @@ BASE = 'f1d6ec0a03ba8064eb0f97b163c0c4b08978e72e'
 def archive(repo):
     data = subprocess.check_output(['git', 'archive', BASE], cwd=REPO)
     subprocess.run(['tar', '-xf', '-', '-C', repo], input=data, check=True)
+    PR3.overlay(repo, REPO)
     objects = subprocess.check_output(
         ['git', 'rev-parse', '--path-format=absolute', '--git-path', 'objects'],
         cwd=REPO, text=True).strip()

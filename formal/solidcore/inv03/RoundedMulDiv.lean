@@ -114,6 +114,6 @@ theorem roundedCall (n : Nat) (c : Context) (r : Runtime) (a b den mode : String
     simp [coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Inv32Library.decl,
       Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
   dsimp only [src] at ret
-  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,if_false,ret]
+  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,ite_false,ret]
   rfl
 end RoundedMulDiv

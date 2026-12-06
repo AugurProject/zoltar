@@ -25,7 +25,7 @@ The aggregate model is a source-level projection. Applying it to a whole chain h
 
 ## Replay
 
-From the repository root with native Lean 4.28.0 and solc 0.8.35, run
+From the repository root with native Lean 4.36.0 and solc 0.8.35, run
 
 ```sh
 python3 -IB formal/solidcore/inv58/SupportedDelivery/replay.py \

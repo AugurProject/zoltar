@@ -35,7 +35,7 @@ theorem guardExec (n : Nat) (c : Context) (r : Runtime) (e : Nat) (fit : e<R)
   have read := evalFormula (Inv32Product.ltF (w "uncertainty") prec) c r _ (by decide)
     (comparison _ _ _ _ _ _ fit (by decide : D<R)
       (Inv32ProductValues.cleanup (localWord _) _ _ _ fit found) rfl)
-  simpa using Inv32QuoteGuard.requireEval n Inv03.model.core.table c r _ _ "Invalid oracle uncertainty" read
+  simpa using! Inv32QuoteGuard.requireEval n Inv03.model.core.table c r _ _ "Invalid oracle uncertainty" read
 theorem priceGuardExec (n : Nat) (c : Context) (r : Runtime) (p m : Nat) (hp : p<R) (hm : m<R)
     (P : locals r "price" = some p) (M' : locals r "maximumPrice" = some m) :
     Stmt.eval (n+1) Inv03.model.core.table c r priceGuard.value =
@@ -46,5 +46,5 @@ theorem priceGuardExec (n : Nat) (c : Context) (r : Runtime) (p m : Nat) (hp : p
   have b := Inv32ProductValues.cleanup (localWord "maximumPrice") c.checked (locals r) _ hm M'
   have read := evalFormula (Inv32WideGuards.leF (w "price") (w "maximumPrice")) c r (boolWord (decide (p≤m))) (by decide)
     (by simp [Inv32WideGuards.leF,binary,w,a,b,check,projectWord,boolWord])
-  simpa using Inv32QuoteGuard.requireEval n Inv03.model.core.table c r _ _ "Conservative oracle price exceeds uint256" read
+  simpa using! Inv32QuoteGuard.requireEval n Inv03.model.core.table c r _ _ "Conservative oracle price exceeds uint256" read
 end Inv27

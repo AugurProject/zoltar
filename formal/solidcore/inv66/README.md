@@ -69,7 +69,7 @@ profitability is made here.
 
 ## Checks
 
-The checker expects `lean` (4.28.0) and `solc-0.8.35` (native Solidity
+The checker expects `lean` (4.36.0) and `solc-0.8.35` (native Solidity
 0.8.35+commit.47b9dedd) on PATH. If your compiler is installed as
 `solc`, run this command from the repository root.
 

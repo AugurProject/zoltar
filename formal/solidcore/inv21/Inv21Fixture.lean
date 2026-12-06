@@ -54,7 +54,7 @@ private def interleaved : CallSchedule book 5 where
   cache i := if i = 0 then emptyCache else fun id => if id = 1 then 4 else betterCache id
   exactCache i := by
     by_cases first : i = 0
-    · simpa [first] using initial_exact 5 book 0
+    · simpa [first] using! initial_exact 5 book 0
     · simp [first, Exact, removed, detach, emptyFlags, betterCache, book, slots,
         Slot.stop, Slot.fill, fill, Tree.weight]
   monotone i := by

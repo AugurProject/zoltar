@@ -28,7 +28,7 @@ theorem add (env : Env) (x y : Formula) (a b : Nat) (fit : a+b<2^48)
   have big : a+b<R := lt_trans fit (by decide)
   have op : BinaryOp.applyWord true .add a b = .ok (a+b) := by
     have h := Inv32Rounding.addition a b (by omega) (by omega)
-    rw [if_pos big] at h
+    rw [ite_eq_left big] at h
     cases z : BinaryOp.applyWord true .add a b <;> simp_all [Except.toOption]
   have word : BinaryOp.apply true .add (.word a) (.word b) = .ok (.word (a+b)) := by
     simp [BinaryOp.apply,Value.forceAbiLazy,BinaryOp.preservesFixedBytesWidth,op,Bind.bind,Except.bind]

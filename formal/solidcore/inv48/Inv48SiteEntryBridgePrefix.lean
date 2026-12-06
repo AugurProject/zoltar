@@ -40,6 +40,7 @@ theorem prefixExecution (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime
     Runtime.allocMemory,Runtime.declareLocal,LocalEnv.declare,Value.isMemoryObject,
     prepared,Inv48.RequestPrologue.reserve,Inv48.RequestPrologue.temps,
     Inv48.QuoteMemory.tuple,Runtime.pushScope]
+  rfl
 
 theorem preparedLookups (r : Runtime) (p a bounty : Nat) :
     (prepared r p a bounty).lookupLocal? "_ic_arg_0" = some (.word p) ∧
@@ -47,7 +48,7 @@ theorem preparedLookups (r : Runtime) (p a bounty : Nat) :
     (prepared r p a bounty).lookupLocal? "_ic_arg_2" = some (.word bounty) := by
   simp [prepared,Inv48.RequestPrologue.reserve,Inv48.RequestPrologue.temps,
     Runtime.pushScope,Runtime.declareLocal,LocalEnv.declare,Runtime.lookupLocal?,
-    LocalEnv.lookup?,Frame.lookup?,Inv48.QuoteTransport.ret]
+    LocalEnv.lookup?,Frame.lookup?,Inv48.QuoteTransport.ret,Runtime.allocMemory]
 
 /-- Exact saved frames, including every irrelevant local, are recovered from
 prefix execution rather than constrained by the transport model. -/

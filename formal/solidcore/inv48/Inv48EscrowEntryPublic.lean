@@ -51,7 +51,7 @@ theorem publicBodyFromLookup (n : Nat) (c : Context) (state : State)
   have one : ExecutesOK (Stmt.evalList (n+4) t c base.pushScope
       [.block EscrowTrace.actualStatements]) (lookupTrace ++ suffixTrace) (.normal final.popScope) := by
     rw [Stmt.evalList]
-    simpa only [List.append_nil] using Interaction.Executes.bind_ok
+    simpa only [List.append_nil] using! Interaction.Executes.bind_ok
       (next := fun out => match out with
         | .normal rr => Stmt.evalList (n+4) t c rr []
         | out => pure out) body
@@ -92,7 +92,7 @@ theorem publicCallExecution (fuel : Nat) (c : Context) (state : State)
     (Stmt.eval fuel Inv48.Source.model.core.table c
       (entry c state payer sponsor weth amount halt bounty gas) fn.body)) trace _
   rw [Interaction.map]
-  simpa only [List.append_nil] using Interaction.Executes.bind_ok
+  simpa only [List.append_nil] using! Interaction.Executes.bind_ok
     (next := fun out => pure (fn.callBodyResult state out)) body
     (show ExecutesOK (pure (fn.callBodyResult state (.normal final))) []
       (fn.callBodyResult state (.normal final)) from .done _)

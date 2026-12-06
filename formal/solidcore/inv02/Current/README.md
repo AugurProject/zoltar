@@ -30,7 +30,7 @@ The proof models the pinned `Math.mulDiv` implementations by their quotient spec
 
 ## Run
 
-From the repository root, with Python 3, Lean 4.28.0, native solc 0.8.35 and Osaka-capable Anvil (checked with 1.5.1), run the checker below.
+From the repository root, with Python 3, Lean 4.36.0, native solc 0.8.35 and Osaka-capable Anvil (checked with 1.5.1), run the checker below.
 
 ```bash
 bash formal/solidcore/inv02/Current/check.sh

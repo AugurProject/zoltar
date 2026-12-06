@@ -43,7 +43,6 @@ theorem surviving_net (n u w : Nat) (hu : 0 < u) (hw : w ≤ u) :
   have hfit : (u - w) * n / u ≤ n := Nat.div_le_of_le_mul (Nat.mul_le_mul_right n (Nat.sub_le u w))
   have spent := Nat.sub_add_cancel hfit
   have balance := congrArg (· * u) spent
-  dsimp only at balance
   rw [Nat.add_mul] at balance
   apply Nat.le_antisymm
   · have upper := (rounding (n * w) u hu).2.1
@@ -199,7 +198,7 @@ theorem existing_increment_threshold (added q supply principal k : Nat)
     (hq : 0 < q) (hs : 0 < supply) (hp : 0 < principal) :
     k < increment added q supply principal ↔
       (k * supply / principal + 1) * q ≤ added * supply := by
-  simp only [increment, if_neg (Nat.ne_of_gt hs)]
+  simp only [increment, ite_eq_right (Nat.ne_of_gt hs)]
   rw [below_ceiling _ _ _ hs, Nat.mul_comm principal, ← Nat.div_lt_iff_lt_mul hp]
   exact Nat.le_div_iff_mul_le hq
 
@@ -224,10 +223,10 @@ theorem covers_from_added_units (r : SettlementQuoteReads)
   rw [coverage, ← Nat.div_lt_iff_lt_mul hn]
   by_cases noSupply : r.outcomeSupply = 0
   · simp [increment, noSupply]
-  · simp only [if_neg noSupply]
+  · simp only [ite_eq_right noSupply]
     by_cases noPrincipal : r.feePrincipalWeight = 0
     · simp [increment, noSupply, noPrincipal, rounded]
-    · rw [if_neg noPrincipal, existing_increment_threshold _ _ _ _
+    · rw [ite_eq_right noPrincipal, existing_increment_threshold _ _ _ _
         _ (hq noSupply) (Nat.pos_of_ne_zero noSupply) (Nat.pos_of_ne_zero noPrincipal)]
 
 /-- A successful first mint at a nonempty book quotes cash or cash minus one.
@@ -248,7 +247,7 @@ theorem first_mint_quote (r : SettlementQuoteReads) (cash : Nat)
   rw [assoc, Nat.le_div_iff_mul_le hu] at precision
   change (cash - 1) * scale * r.bookUnits ≤ _ at precision
   rw [Nat.mul_assoc, Nat.mul_comm scale] at precision
-  rw [quote_nonempty r cash (Nat.ne_of_gt hu), hs, increment, if_pos rfl, assoc]
+  rw [quote_nonempty r cash (Nat.ne_of_gt hu), hs, increment, ite_eq_left rfl, assoc]
   change cash - 1 ≤ rounded (buy / n * n) d ∧ rounded (buy / n * n) d ≤ cash ∧ _
   have bound := (rounded_le _ _ _ hd).mpr (Nat.div_mul_le_self buy n)
   refine ⟨?_, bound, ?_⟩
@@ -312,7 +311,7 @@ theorem covers_subdivision_stable_shares (direct split : SettlementQuoteReads)
       purchaseFee cash (split.rawPrincipal cash) bps period minimum := by
   apply covers_of_ordered_value direct split cash bps period minimum hu units
   rw [supply, principal] at *
-  simp only [increment, if_neg nonzeroSupply]
+  simp only [increment, ite_eq_right nonzeroSupply]
   have hs : 0 < split.outcomeSupply := Nat.pos_of_ne_zero nonzeroSupply
   have increments : rounded (split.feePrincipalWeight *
       (cash * scale * direct.bookUnits / net direct * split.outcomeSupply / direct.questionUnits))

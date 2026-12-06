@@ -79,7 +79,7 @@ theorem Step.excluded_monotone (step : Combined.Step s d p z) (valid : s.Valid) 
   | burn left right t shares selected positive owned =>
     have tranche := valid.2.2.2 t (by simp [selected])
     have complement := Tranche.unquoted_le_after_burn t tranche shares owned
-    simp [State.excluded, selected, List.sum_append_nat]
+    simp [State.excluded, selected]
     omega
 
 theorem Run.accounting (run : Combined.Run a d p z) :

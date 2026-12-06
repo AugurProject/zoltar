@@ -61,7 +61,7 @@ theorem scheduled_passive {deadline cutoff : Nat} {o r : Row}
     | burn clock shares burned paid owned skip =>
       have zero : shares = 0 := Nat.eq_zero_of_le_zero (ih.1 ▸ owned)
       obtain ⟨hu, hp⟩ := skip zero
-      simpa [Passive, zero, hu, hp] using ih
+      simpa [Passive, zero, hu, hp] using! ih
 
 theorem single_reservation {deadline cutoff : Nat} {o r : Row}
     (h : History deadline cutoff o r) :

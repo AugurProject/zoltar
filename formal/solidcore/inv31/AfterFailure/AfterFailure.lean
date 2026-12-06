@@ -107,7 +107,7 @@ private theorem reserveRun (ops : List Slot) (gas reserve tailBudget : Nat)
     obtain ⟨left, success, spare⟩ := ih (gas-op.before-op.attempt) (reserve+45000)
       (fun a mem => source a (by simp [mem])) (by omega) restGate (by omega)
     refine ⟨left, ?_, ?_⟩
-    · rw [run, if_pos ⟨by omega, check, by omega⟩]
+    · rw [run, ite_eq_left ⟨by omega, check, by omega⟩]
       exact success
     · simp [Nat.mul_add] at *
       omega
@@ -124,7 +124,7 @@ theorem suffix (prior : List Slot) (failed next : Slot) (rest : List Slot)
     ∃ atEvent left, run (entry - prelude) (prior ++ [failed]) = some atEvent ∧
       run atEvent (next :: rest) = some left ∧ left > finishGas + recoveryGas + 15800 := by
   have splitBudget : budget ((prior ++ [failed]) ++ next :: rest) =
-      budget (prior ++ [failed]) + budget (next :: rest) := by simp [budget, List.sum_append_nat, Nat.add_assoc]
+      budget (prior ++ [failed]) + budget (next :: rest) := by simp [budget, Nat.add_assoc]
   have laterBudget : budget (next :: rest) = next.allowance + 100000 + budget rest := by simp [budget]
   obtain ⟨atEvent, prefixRan, spare⟩ := reserveRun (prior ++ [failed]) (entry-prelude) 94701
     (budget (next :: rest)) (fun op mem => ordinary op (List.mem_append_left _ mem))
@@ -133,7 +133,9 @@ theorem suffix (prior : List Slot) (failed next : Slot) (rest : List Slot)
   obtain ⟨left, done_, remaining⟩ := reserveRun (next :: rest) atEvent 136651 0
     (fun op mem => ordinary op (List.mem_append_right _ mem)) (by decide)
     (Or.inr ⟨by decide, warmed⟩) (by omega)
-  exact ⟨atEvent, left, prefixRan, done_, finish left (by omega)⟩
+  -- Lean 4.36: omega overflows here; the reserve bound follows directly from `remaining`.
+  exact ⟨atEvent, left, prefixRan, done_,
+    finish left (Nat.lt_of_le_of_lt (Nat.le_trans (by decide) (Nat.le_add_right _ _)) remaining)⟩
 
 -- EIP-2929 keeps reads by the feed parent when a ledger child returns false.
 -- An eligible slot touched all three price/deadline keys before entering CALL.

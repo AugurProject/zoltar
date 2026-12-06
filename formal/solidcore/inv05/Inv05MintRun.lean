@@ -22,7 +22,7 @@ theorem skipZero (f : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (name
     (small : v<R) (positive : 0<v) (lookup : locals r name=some v) (ret : Expr) :
     Stmt.eval (f+2) t c r (zeroCheck name ret) = pure (.normal r) := by
   have val := Inv32WideGuards.zeroValue c.checked (locals r) name v small lookup
-  rw [if_neg (Nat.ne_of_gt positive)] at val
+  rw [ite_eq_right (Nat.ne_of_gt positive)] at val
   have read := evalFormula (Inv32WideGuards.zeroTest name) c r 0 (by exact of_decide_eq_true rfl) val
   rw [zeroCheck,Inv32Blocks.branch _ _ _ _ _ _ _ false read]
   change Stmt.eval (f+1) t c r .skip = _
@@ -64,6 +64,6 @@ theorem purchaseRun (f : Nat) (c : Context) (r : Runtime) (cash units net : Nat)
     cases gate : permitted cash units net a <;> simp [small,gate] at end' ⊢ <;> exact end'
   · have fail := floorOverflow f c src Inv03.Bodies.tmp _ _ _ x units net scaledFits hu hn np (Nat.le_of_not_gt small) args
     unfold quote
-    rw [if_neg (fun h => small h.1)]
+    rw [ite_eq_right (fun h => small h.1)]
     exact reject _ _ _ _ _ _ fail
 end Inv05

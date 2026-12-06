@@ -209,7 +209,7 @@ def replay(args, work):
 
     for name in ('solc', 'lean'):
         version = subprocess.check_output([getattr(args, name), '--version'], text=True)
-        expected = {'solc': '0.8.35+commit.47b9dedd.', 'lean': 'version 4.28.0,'}
+        expected = {'solc': '0.8.35+commit.47b9dedd.', 'lean': 'version 4.36.0,'}
         if expected[name] not in version:
             raise SystemExit(f'Unexpected {name} version: {version}')
     prove = ready['prove']

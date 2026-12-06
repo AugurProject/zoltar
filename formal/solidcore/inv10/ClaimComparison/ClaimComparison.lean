@@ -125,7 +125,7 @@ theorem merged_read {s : State} {bidId caller : Nat} {receiver : Leaf}
           if effective receiver.clock = (context s).report.epoch ∧
               (runClaim (context s) bidId caller).receiver.threshold < (context s).report.price
           then ⟨0, 0⟩ else s.penalties (runClaim (context s) bidId caller).id := by
-      simp only [claimOne, first, Bool.false_eq_true, if_false, Nat.ne_of_gt win.positive, live]
+      simp only [claimOne, first, Bool.false_eq_true, ite_false, Nat.ne_of_gt win.positive, live]
       split <;> simp [writeKey]
     rw [mapRead]
     simp only [sourceMergeClock]
@@ -213,7 +213,7 @@ theorem matched_claim_reads {s : State} {bidId caller last : Nat} {receiver : Le
             ((context (bidderAlone s bidId)).auction.bids bidId) := win.positive
         have noReceiver : settle ((context (bidderAlone s bidId)).owners
             ((context (bidderAlone s bidId)).auction.bids bidId).bidder) = none := empty
-        simp only [claimOne, unclaimed, Bool.false_eq_true, if_false, Nat.ne_of_gt positive, noReceiver]
+        simp only [claimOne, unclaimed, Bool.false_eq_true, ite_false, Nat.ne_of_gt positive, noReceiver]
         rfl
       rw [unchanged, soloId, soloFrame.2.2.2]
       exact defaultPenalty
@@ -263,7 +263,7 @@ theorem matched_claim_reads {s : State} {bidId caller last : Nat} {receiver : Le
     exact nonzero
   · change (readOwner _ (ctx.auction.bids bidId).bidder).auctionStart ≤ ctx.now
     rw [soloFull]
-    simpa only [readClock, if_neg nonzero, soloStart] using seen
+    simpa only [readClock, ite_eq_right nonzero, soloStart] using seen
   · change (readOwner _ (ctx.auction.bids bidId).bidder).observation = _
     rw [soloFull]
     change obs = effective (touch ctx.cohort).clock + 1
@@ -277,16 +277,16 @@ theorem matched_claim_reads {s : State} {bidId caller last : Nat} {receiver : Le
     unfold adverse at nonzero ⊢
     split
     · rename_i inactive
-      rw [if_pos inactive] at nonzero
+      rw [ite_eq_left inactive] at nonzero
       exact False.elim (nonzero rfl)
     · exact rfl
   intro now principal afterClaim
   have actualAge := readAt_elapsed (claimOne s bidId caller).2 (ctx.auction.bids bidId).bidder now (by rw [claimOne_now]; exact afterClaim)
   rw [actualEq] at actualAge
-  simp only [positiveEpoch, if_false] at actualAge
+  simp only [positiveEpoch, ite_false] at actualAge
   have aloneAge := readAt_elapsed (claimOne (bidderAlone s bidId) bidId caller).2 (ctx.auction.bids bidId).bidder now (by rw [claimOne_now]; exact afterClaim)
   rw [soloFull] at aloneAge
-  simp only [readClock, nonzero, if_false, soloStart] at aloneAge
+  simp only [readClock, nonzero, ite_false, soloStart] at aloneAge
   refine ⟨actualAge, ?_, ?_⟩
   · rw [actualAge, aloneAge]
     have ageOrder := Nat.sub_le_sub_left seen now
@@ -296,7 +296,7 @@ theorem matched_claim_reads {s : State} {bidId caller last : Nat} {receiver : Le
     have bound := result.2.1
     rw [result.1] at bound
     change vested principal 0 (now - ctx.now) ≤ vested principal 0 (elapsed ctx.report other.clock obs now) at bound
-    simpa only [elapsed, nonzero, if_false, soloStart] using bound
+    simpa only [elapsed, nonzero, ite_false, soloStart] using bound
 
 -- Takeover captures age and the paid record before cure, then uses the
 -- principal read after cure. The argument here is that later principal.
@@ -406,7 +406,7 @@ theorem same_price_relapse_read {s later : State} {bidId caller : Nat}
     by
       change (if adverse observed.1 observed.2 out.threshold = 0 then 0
         else auctionStart observed.1 observed.2 (adverse observed.1 observed.2 out.threshold)) = _
-      rw [if_neg nonzero]
+      rw [ite_eq_right nonzero]
       exact timing.2.2.1.trans written,
     startBound, by rw [← written]; exact timing.2.2.2 _⟩
 

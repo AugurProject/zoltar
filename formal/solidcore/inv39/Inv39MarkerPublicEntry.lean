@@ -17,7 +17,7 @@ theorem initializerEntry (s post : State) (sender self uid cap rep : Nat) (out :
     rw [ps,rs];simp [params,BindingDecl.bindArgs?,BindingDecl.bindArg?,Ty.coerceValue?]
   have accepts : f.acceptsValue c.value := by simp [c,Child.callContext,FunctionDef.acceptsValue,Contract.context,wordEq]
   have start : f.evalBodyEntry 50000 model.core.table c s [.word uid,.word cap,.word rep]=some (Source.Stmt.eval 50000 model.core.table c r f.body) := by
-    unfold FunctionDef.evalBodyEntry;rw [if_pos accepts,frame];rfl
+    unfold FunctionDef.evalBodyEntry;rw [ite_eq_left accepts,frame];rfl
   unfold TypeCheck.CheckedContract.callTargetWithContext? at run
   rw [Child.resolve _ _ _ _ _ found frame] at run
   change f.call? 50000 model.core.table c s [.word uid,.word cap,.word rep]=_ at run

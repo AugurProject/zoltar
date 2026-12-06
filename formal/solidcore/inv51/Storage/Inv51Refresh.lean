@@ -53,7 +53,7 @@ theorem decodeNode_other (base : MappingBase) (apart : Separated base) (memory :
     decodeNode base (writeNode base memory id nodeLeft value) id =
       { decodeNode base memory id with links := { (decodeNode base memory id).links with left := value } } := by
   unfold decodeNode
-  rw [show (0 : Nat) = nodeLeft.slot from rfl, writeNode_same, decode_replace_left,
+  erw [show (0 : Nat) = nodeLeft.slot from rfl, writeNode_same, decode_replace_left,
       writeNode_other base apart _ _ _ _ _ 1 (by decide) (by decide) (.inr (by decide)),
       writeNode_other base apart _ _ _ _ _ 2 (by decide) (by decide) (.inr (by decide))]
 
@@ -62,7 +62,7 @@ theorem decodeNode_other (base : MappingBase) (apart : Separated base) (memory :
     decodeNode base (writeNode base memory id nodeRight value) id =
       { decodeNode base memory id with links := { (decodeNode base memory id).links with right := value } } := by
   unfold decodeNode
-  rw [show (0 : Nat) = nodeRight.slot from rfl, writeNode_same, decode_replace_right,
+  erw [show (0 : Nat) = nodeRight.slot from rfl, writeNode_same, decode_replace_right,
       writeNode_other base apart _ _ _ _ _ 1 (by decide) (by decide) (.inr (by decide)),
       writeNode_other base apart _ _ _ _ _ 2 (by decide) (by decide) (.inr (by decide))]
 
@@ -71,7 +71,7 @@ theorem decodeNode_other (base : MappingBase) (apart : Separated base) (memory :
     decodeNode base (writeNode base memory id nodeHeight value) id =
       { decodeNode base memory id with links := { (decodeNode base memory id).links with height := value } } := by
   unfold decodeNode
-  rw [show (0 : Nat) = nodeHeight.slot from rfl, writeNode_same, decode_replace_height,
+  erw [show (0 : Nat) = nodeHeight.slot from rfl, writeNode_same, decode_replace_height,
       writeNode_other base apart _ _ _ _ _ 1 (by decide) (by decide) (.inr (by decide)),
       writeNode_other base apart _ _ _ _ _ 2 (by decide) (by decide) (.inr (by decide))]
 
@@ -80,7 +80,7 @@ theorem decodeNode_other (base : MappingBase) (apart : Separated base) (memory :
     decodeNode base (writeNode base memory id nodeSubtreeLots value) id =
       { decodeNode base memory id with lots := { (decodeNode base memory id).lots with subtreeLots := value } } := by
   unfold decodeNode
-  rw [show (1 : Nat) = nodeSubtreeLots.slot from rfl, writeNode_same, decode_replace_lots,
+  erw [show (1 : Nat) = nodeSubtreeLots.slot from rfl, writeNode_same, decode_replace_lots,
       writeNode_other base apart _ _ _ _ _ 0 (by decide) (by decide) (.inr (by decide)),
       writeNode_other base apart _ _ _ _ _ 2 (by decide) (by decide) (.inr (by decide))]
 
@@ -116,9 +116,9 @@ theorem refreshLots_after_height (base : MappingBase) (apart : Separated base)
     by_cases same : other = id
     · subst other
       rw [write_height_decoded base apart]
-    · rw [decodeNode_other base apart _ _ _ _ _ (by decide) same]
+    · erw [decodeNode_other base apart _ _ _ _ _ (by decide) same]
   unfold refreshLots bidWeight
-  rw [write_height_decoded base apart, writeNode_bid base apart _ _ _ _ _ _ (by decide) (by decide)]
+  erw [write_height_decoded base apart, writeNode_bid base apart _ _ _ _ _ _ (by decide) (by decide)]
   dsimp only
   rw [lots, lots]
 
@@ -149,10 +149,10 @@ theorem refresh_success (base : MappingBase) (apart : Separated base)
       · rw [write_lots_decoded base apart, write_height_decoded base apart]
         rfl
       · intro other distinct
-        rw [decodeNode_other base apart _ _ _ _ _ (by decide) distinct,
+        erw [decodeNode_other base apart _ _ _ _ _ (by decide) distinct,
             decodeNode_other base apart _ _ _ _ _ (by decide) distinct]
       · intro other slot valid
-        rw [writeNode_bid base apart _ _ _ _ _ _ (by decide) valid,
+        erw [writeNode_bid base apart _ _ _ _ _ _ (by decide) valid,
             writeNode_bid base apart _ _ _ _ _ _ (by decide) valid]
 
 end Inv51.Storage

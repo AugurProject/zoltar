@@ -35,7 +35,7 @@ It builds the storage proofs and their dependencies from source.
 LEAN=/path/to/lean SOLC_035=/path/to/solc python3 -B formal/solidcore/inv51/Insertion/check.py
 ```
 
-Run the scoped checks with Lean 4.28.0, native solc
+Run the scoped checks with Lean 4.36.0, native solc
 0.8.35+commit.47b9dedd, and the current inv51 dependency build containing
 `Inv51Stored.olean` and its imports. The checker compiles and audits only
 the new Storage modules.

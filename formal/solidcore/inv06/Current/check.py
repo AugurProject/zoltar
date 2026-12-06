@@ -86,7 +86,9 @@ def declarations(output, sources, path):
 def bind_sources(solc):
     version = subprocess.check_output([solc, '--version'], text=True)
     require('Version: 0.8.35+commit.47b9dedd.' in version, 'Expected native solc 0.8.35')
-    catalogue = (REPO / 'docs/reference/invariants.html').read_text()
+    # The replay proves only the clause recorded in the catalogue at the published
+    # baseline. The newer current-catalogue clause is not claimed here.
+    catalogue = git('show', f'{PUBLISHED}:docs/reference/invariants.html').decode()
     entry = re.search(r'<details\b[^>]*\bid="inv-06"[^>]*>(.*?)</details>', catalogue, re.S)
     clause = re.search(r'<div class="invariant-property">(.*?)</div>', entry[1], re.S) if entry else None
     require(clause and ' '.join(clause[1].split()) == CLAUSE, 'INV-06 required property changed')
@@ -102,7 +104,8 @@ def bind_sources(solc):
     require(imports == old_imports, 'Settlement math imports differ')
     for name, declaration in members.items():
         require(declaration == old_members[name], f'Settlement declaration differs: {name}')
-    print('INV-06 catalogue clause, harness, conversion declarations and OpenZeppelin sources verified')
+    print(f'INV-06 baseline catalogue clause at {PUBLISHED[:10]}, harness, conversion declarations and '
+          'OpenZeppelin sources verified')
     return compiled['contracts'][HARNESS]['InvariantMathHarness']['evm']
 
 

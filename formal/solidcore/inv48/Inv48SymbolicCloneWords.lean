@@ -11,7 +11,7 @@ private theorem toEvm (n : Nat) (h : n < R) : Shared.toEvmWord n = ⟨⟨n,h⟩�
   apply Fin.ext
   change (n%R)%R = n
   simp [Nat.mod_eq_of_lt h]
-private theorem fromEvm (a : Fin (2^256)) : Shared.ofEvmWord ⟨a⟩ = a.val := Nat.mod_eq_of_lt a.isLt
+private theorem fromEvm (a : Fin EvmYul.UInt256.size) : Shared.ofEvmWord ⟨a⟩ = a.val := Nat.mod_eq_of_lt a.isLt
 
 theorem or_value (checked : Bool) (a b : Nat) (ha : a < R) (hb : b < R) :
     BinaryOp.apply checked .bitOr (.word a) (.word b) = .ok (.word (a ||| b)) := by

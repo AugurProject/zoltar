@@ -299,8 +299,8 @@ def main():
     parser.add_argument('--lean', required=True)
     parser.add_argument('--solc', required=True)
     args = parser.parse_args()
-    require('version 4.28.0,' in subprocess.check_output([args.lean, '--version'], text=True),
-            'Expected Lean 4.28.0')
+    require('version 4.36.0,' in subprocess.check_output([args.lean, '--version'], text=True),
+            'Expected Lean 4.36.0')
     require('Version: 0.8.35+commit.47b9dedd.' in subprocess.check_output([args.solc, '--version'], text=True),
             'Expected solc 0.8.35')
     sources, ast = compile_sources(args.solc)

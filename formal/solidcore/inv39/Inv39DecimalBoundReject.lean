@@ -19,7 +19,7 @@ open Inv45 Inv45.Decimal
   have length : d≤78 := lengthBound v (lt_trans V (by decide : R<10^78))
   have size : d<R := lt_of_le_of_lt length (by decide)
   have test := MulDiv.eqZero (MulDiv.wordVar c s number v V rfl) V
-  rw [if_neg (Nat.ne_of_gt nonzero)] at test
+  rw [ite_eq_right (Nat.ne_of_gt nonzero)] at test
   let initial := Stmt_ifElse (MulDiv.equalZero (wvar number)) (ret (bytesLiteral [48])) Stmt_skip
   have sk : Stmt.eval (fuel+82) t c s initial.value=pure (.normal s) := by
     have no := MulDiv.branchFalse (fuel+81) t c s (ret (bytesLiteral [48])) Stmt_skip _ test

@@ -11,6 +11,13 @@ import runpy
 import shutil
 import sys
 from tempfile import TemporaryDirectory
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 INV59 = HERE.parent
@@ -25,7 +32,7 @@ from replay import REPO, Source, compile_sources, project, require, run
 
 def pin(path):
     relative = path.relative_to(REPO)
-    require(path.read_bytes() == run('git', 'show', f'{BASELINE}:{relative}'),
+    require(PR3.matches(relative, run('git', 'show', f'{BASELINE}:{relative}'), path.read_bytes(), REPO),
             f'Changed reviewed input: {relative}')
 
 
@@ -36,16 +43,16 @@ def main():
     args = parser.parse_args()
     require((REPO / 'node_modules').is_dir(), 'Install repository dependencies from the lockfile')
     solc, lean = (shutil.which(arg) for arg in (args.solc, args.lean))
-    require(solc and lean, 'Supply pinned ELF solc 0.8.35 and Lean 4.28.0')
+    require(solc and lean, 'Supply pinned ELF solc 0.8.35 and Lean 4.36.0')
     solc, lean = (str(Path(tool).resolve()) for tool in (solc, lean))
     compiler_bytes = Path(solc).read_bytes()
     require(compiler_bytes.startswith(b'\x7fELF') and hashlib.sha256(compiler_bytes).hexdigest() ==
             'fa8ac9a32d301ad023a36ee5a29f8e291fe3200c60244e43c142539e82a617f4',
             'Expected the pinned Linux x86-64 ELF solc 0.8.35')
-    require(run(lean, '--version').startswith(b'Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(run(lean, '--version').startswith(b'Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
     require(not run('git', 'diff', '--name-only', BASELINE, '--', 'solidity/contracts',
                     'solidity/ts/compile.ts', 'bun.lock'), 'Compiler inputs differ from baseline')
-    print('PASS: pinned ELF solc 0.8.35 and Lean 4.28.0')
+    print('PASS: pinned ELF solc 0.8.35 and Lean 4.36.0')
 
     service = INV59 / 'ServiceWrites'
     delivery = INV59 / 'CanonicalDelivery'

@@ -43,7 +43,7 @@ theorem creationTree (fuel : Nat) (c : Context) (r : Runtime) :
   have n1 : ("SharedPoolReportEscrow" == "#yul.create") = false := by decide
   have n2 : ("SharedPoolReportEscrow" == "#yul.createBubble") = false := by decide
   simp only [isRawCreateName,n1,n2,Bool.false_and,Bool.or_false,
-    Bool.false_eq_true,if_false]
+    Bool.false_eq_true,ite_false]
   simp only [pb]
   have nz : SolidCore.Solidity.Shared.norm (normWord 0) = 0 := by decide
   rw [nz]

@@ -37,7 +37,7 @@ theorem facts (s : Slice trace out) (d : Deployment s.context s.caller) : Facts 
   · rw [start]; rfl
   · rw [start]; rfl
   · rw [start]
-    simpa [oracleStage,universeStage,Runtime.declareLocal,Runtime.pushScope,scalarFrame] using
+    simpa [oracleStage,universeStage,Runtime.declareLocal,Runtime.pushScope,scalarFrame] using!
       canonical_memory_bytes s.caller d.implementation d.universeBytes d.token d.hi d.hu d.ht
   · rw [start]
     simp [oracleStage,universeStage,scalarFrame,post,Runtime.allocMemory,

@@ -31,7 +31,7 @@ theorem zeroLoop (fuel : Nat) (c : Context) (r : Runtime) (id len : Nat) (small 
   obtain ⟨m,same,stored,run⟩ := copyLoop fuel _ _ _ id "padded" [] data (List.replicate len 0) _ _ _ reads
     (by simp [size];omega) (by simp) (by intro x h;have := List.eq_of_mem_replicate h;omega)
     (by intro x h;have := List.eq_of_mem_replicate h;omega) initial
-  exact ⟨m,same,by simpa [data] using stored,by simpa only [size] using run⟩
+  exact ⟨m,same,by simpa [data] using stored,by simpa only [size] using! run⟩
 theorem appendLoop (fuel : Nat) (c : Context) (r : Runtime) (id src : Nat) (xs : List Nat)
     (small : xs.length≤18) (sane : ∀v∈xs,v<256) (distinct : src≠id)
     (ptr : r.lookupLocal? "padded"=some (.memoryRef id))

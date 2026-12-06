@@ -152,7 +152,7 @@ theorem checked_interval (p : Inputs) {x y : Nat} (hxy : x ≤ y)
   have start : PrefixFits p (y - (y - x)) := by
     rw [hs]
     exact prefix_fits_of_le p hxy finish
-  rw [dif_pos ⟨inputs, Nat.sub_le .., finish, start⟩]
+  rw [dite_eq_left ⟨inputs, Nat.sub_le .., finish, start⟩]
 
 theorem checked_partition (p : Inputs) {a b : Nat} {cuts : List Nat}
     (h : Partition a b cuts) (inputs : InputsFit p) (finish : PrefixFits p b) :
@@ -173,7 +173,7 @@ theorem successful_partition (p : Inputs) {a b : Nat} {cuts : List Nat}
   by_cases fit : InputsFit p ∧ b - a ≤ b ∧ PrefixFits p b ∧ PrefixFits p (b - (b - a))
   · have both := checked_partition p h fit.1 fit.2.2.1
     rw [both.1, ← both.2, success]
-  · simp only [checkedOrdinary, dif_neg fit, reduceCtorEq] at success
+  · simp only [checkedOrdinary, dite_eq_right fit, reduceCtorEq] at success
 
 theorem whole (p : Inputs) (x : Nat) :
     ordinary p x x = (p.payout x, p.burn x) := by

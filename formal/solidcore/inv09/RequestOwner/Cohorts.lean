@@ -80,7 +80,7 @@ private theorem history_bounded {s : Cohorts} (history : CohortHistory s) : Boun
     refine ⟨ih.positive, ih.current, ih.batch, fun k hk => ?_, ih.saved⟩
     have bound := operand_bound ih operand
     dsimp at hk ⊢
-    rw [if_neg (by omega)]
+    rw [ite_eq_right (by omega)]
     exact ih.futureEmpty k hk
   | promote old ih =>
     obtain ⟨positive, current, batches, roots, saved⟩ := ih

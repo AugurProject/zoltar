@@ -206,7 +206,7 @@ theorem observed_of_body (model : TypeCheck.CheckedContract) (binding : CheckedB
           .ok [.word ahead] := by
       simp only [prefixFunction, coerceReturnBindingsRef, coerceReturnBindingsRef.coerce,
         Runtime.derefMemoryValueDeep, Runtime.derefMemoryValueWithFuel, Bind.bind, Except.bind, Ty.coerceValue?]
-    simp only [coerce, List.isEmpty_cons, Bool.false_eq_true, if_false]
+    simp only [coerce, List.isEmpty_cons, Bool.false_eq_true, ite_false]
     simp [internalCallAssign, Runtime.assignNamedValuesRef?, Runtime.assignLocalRefAware?,
       Runtime.assignLocal?, Runtime.lookupLocal?, Runtime.withFrame, Runtime.popScope, cursorFrame,
       runtime, LocalEnv.lookup?, LocalEnv.assign?, Frame.lookup?, Frame.assign?, Value.coerceLike?]

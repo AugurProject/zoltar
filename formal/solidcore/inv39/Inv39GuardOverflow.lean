@@ -7,7 +7,7 @@ theorem sumOverflows (c : Context) (r : Runtime) (x y : Nat) (X : r.lookupLocal?
     sumExpr.eval c r=throw (SolidityFailure.revert .overflow) := by
   have raw : checkedAdd true x y=.error .overflow := by
     simp only [checkedAdd,show Shared.norm x=x from Nat.mod_eq_of_lt xFit,show Shared.norm y=y from Nat.mod_eq_of_lt yFit]
-    rw [if_pos (by simpa using large)]
+    rw [ite_eq_left (by simpa using! large)]
   have bad : Source.BinaryOp.apply c.checked .add (.word x) (.word y)=.error .overflow := by
     simp [checked,Source.BinaryOp.apply,Value.forceAbiLazy,Source.BinaryOp.preservesFixedBytesWidth,Source.BinaryOp.applyWord,raw,Bind.bind,Except.bind]
   have inner (n : Nat) : Expr.evalFuel (n+3) c r (.binary .add (cv "#view1586") (cv "#operand1587")) = throw (SolidityFailure.revert .overflow) := by

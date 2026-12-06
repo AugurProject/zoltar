@@ -104,7 +104,7 @@ From the checkout run:
 python3 formal/solidcore/inv13/check.py
 ```
 
-Use Lean 4.28.0 and native solc 0.8.35 on PATH, or set `LEAN` and `SOLC`
+Use Lean 4.36.0 and native solc 0.8.35 on PATH, or set `LEAN` and `SOLC`
 to their executable paths. Without native solc the checker uses Node and
 the checkout's pinned `solidity/node_modules/solc`. It compiles the typed
 AST directly from source and rebuilds all proof modules in a temporary

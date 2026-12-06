@@ -4,7 +4,7 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 lean=$(realpath "$(command -v "${LEAN:-lean}")")
-[[ $("$lean" --version) == 'Lean (version 4.28.0,'* ]]
+[[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]]
 scratch=$(realpath "${TMPDIR:-/tmp}")
 case "$scratch/" in
   "$repo/"*) echo 'TMPDIR must be outside the repository' >&2; exit 1 ;;

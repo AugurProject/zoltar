@@ -23,9 +23,9 @@ theorem rawGuard (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (cash
       pure (if raw<cash then .returned r [.word 0] else .normal r) := by
   rw [Inv32Blocks.branch _ _ _ _ _ _ _ _ (greaterRead c r _ _ _ _ hc hv C V)]
   by_cases h : raw<cash
-  · simp only [h,decide_true,if_true]
+  · simp only [h,decide_true,ite_true]
     exact Inv32CompareValues.retOne _ _ _ _ _ _ (by rfl)
-  · simp only [h,decide_false,Bool.false_eq_true,if_false]
+  · simp only [h,decide_false,Bool.false_eq_true,ite_false]
     rw [Stmt.eval]
 
 private def rawCode : List Stmt := [.varDecl .uint256 Bodies.tmp none,
@@ -40,10 +40,10 @@ private theorem guardedBlock (n : Nat) (t : FunctionTable) (c : Context) (r last
     (ev : Stmt.eval (n+1) t c last guard = pure (if low then .returned last [.word 0] else .normal last)) :
     Stmt.eval (n+2) t c r (.block body) = pure (if low then .returned r [.word 0] else .normal r) := by
   by_cases h : low
-  · rw [if_pos h] at ev ⊢
+  · rw [ite_eq_left h] at ev ⊢
     have done := blockReturned _ t c r last body _ (setup.trans (stop _ _ _ _ _ _ [] _ ev))
     rwa [restore] at done
-  · rw [if_neg h] at ev ⊢
+  · rw [ite_eq_right h] at ev ⊢
     have normal := Inv32Hoist.block _ t c r last body (setup.trans ((seqStep _ _ _ _ _ _ [] ev).trans (by rw [Stmt.evalList])))
     rwa [restore] at normal
 
@@ -126,13 +126,13 @@ theorem fundedTail (n : Nat) (c : Context) (r : Runtime) (q s rate net total cas
   have result : Stmt.eval (n+28) t c last finalReturn = pure (.returned last [.word (q-units)]) := by
     unfold finalReturn; rw [branch]
     by_cases le : units<q
-    · simp only [le,decide_true,if_true]
+    · simp only [le,decide_true,ite_true]
       have A := Inv32ProductValues.cleanup (Inv32Scalar.localWord "questionUnits") c.checked (locals last) q hq rfl
       have B := Inv32ProductValues.cleanup (Inv32Scalar.localWord "reservedUnits") c.checked (locals last) units hu rfl
       exact Inv32CompareValues.retOne _ _ _ _ _ _ (evalFormula
         (nonnegativeSub (w "questionUnits") (w "reservedUnits")) c last _ (by decide)
         (subValue _ _ _ _ _ _ hq hu funded A B))
-    · simp only [le,decide_false,Bool.false_eq_true,if_false]
+    · simp only [le,decide_false,Bool.false_eq_true,ite_false]
       rw [Nat.sub_eq_zero_of_le (Nat.le_of_not_gt le)]
       exact Inv32CompareValues.retOne _ _ _ _ _ _ (by rfl)
   exact (seqStep _ _ _ _ _ _ _ (zero (n+27) t c start Bodies.tmp)).trans

@@ -9,7 +9,7 @@ theorem assignMatch (fuel : Nat) (c : Context) (r : Runtime) (n : Nat) (N : n<In
   have E : Expr.eval c r sumMatches=pure (.word 1,r) := sumMatchRead _ _ _ N a b _ (Nat.le_succ _)
   unfold sumMatches at E ⊢
   rw [Stmt.eval];dsimp only;rw [M]
-  simp only [Bool.false_eq_true,if_false,E]
+  simp only [Bool.false_eq_true,ite_false,E]
   change (do match ← ((LValue.var "#cond1646").resolveWithRuntime c r).caught with
              | .ok (target,r') => match target.write c r' (.word 1) with
                | .ok updated => pure (Result.normal updated)

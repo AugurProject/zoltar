@@ -47,7 +47,7 @@ def OrdinalPrices (book : List Nat) (bidLots limit priceAt : Nat → Nat) : Prop
 
 private theorem lotSum_append (bidLots : Nat → Nat) (a b : List Nat) :
     lotSum bidLots (a ++ b) = lotSum bidLots a + lotSum bidLots b := by
-  simp [lotSum, List.sum_append_nat]
+  simp [lotSum]
 
 private theorem lotSum_cons (bidLots : Nat → Nat) (id : Nat) (tail : List Nat) :
     lotSum bidLots (id :: tail) = bidLots id + lotSum bidLots tail := by
@@ -130,7 +130,7 @@ private theorem funded_greatest_from
                else if capacity ≤ before + bidLots id then capacity
                else right.funded bidLots limit cachedLots cap inventory floor (before + bidLots id))
       by_cases prune : capacity < before
-      · simp only [if_pos prune]
+      · simp only [ite_eq_left prune]
         apply leftIH leftValid accepted (id :: later) lots
         · simpa [earlier, List.append_assoc] using bookAtNode
         · exact lotsExact
@@ -150,9 +150,9 @@ private theorem funded_greatest_from
           rw [firstPrice] at pruned
           exact pruned pricePositive prune n pastBefore
             (by simpa only [endEq] using feasible.1) feasible.2
-      · simp only [if_neg prune]
+      · simp only [ite_eq_right prune]
         by_cases middle : capacity ≤ before + bidLots id
-        · simp only [if_pos middle]
+        · simp only [ite_eq_left middle]
           apply middle_branch_greatest lots (cachedLots left.cursor) (bidLots id)
             (lotSum bidLots book) cap inventory (limit id) floor priceAt pricePositive
             nodeWithinDemand incoming
@@ -165,7 +165,7 @@ private theorem funded_greatest_from
             exact sorted (by omega) (by omega) inDemand
           · exact Nat.le_of_not_gt prune
           · exact middle
-        · simp only [if_neg middle]
+        · simp only [ite_eq_right middle]
           have ordered : ∀ bid ∈ earlier, limit bid ≤ limit id := by
             intro bid member
             obtain ⟨prior, rest, eq⟩ := List.append_of_mem member

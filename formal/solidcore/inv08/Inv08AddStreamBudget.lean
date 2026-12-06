@@ -45,7 +45,7 @@ theorem budgetValue (c : Context) (r : Runtime) (eth : Bool) (fields : c.storage
   have le : a+b≤2^128-1 := Nat.le_pred_of_lt cap
   have op : Source.BinaryOp.apply c.checked .le (.word (a+b)) (.word (2^128-1)) = .ok (.word 1) := by
     change Source.BinaryOp.apply false .le _ _ = _
-    rw [Inv32WideGuards.leWord (a+b) (2^128-1) total (by decide), if_pos le]
+    rw [Inv32WideGuards.leWord (a+b) (2^128-1) total (by decide), ite_eq_left le]
   exact ReleaseQuote.binary sum (maxReads c r 128 (by decide)) .le (by intro h; cases h) (by intro h; cases h) op
 
 theorem budgetCheck (n : Nat) (c : Context) (r : Runtime) (fields : c.storageFields=model.core.context.storageFields)

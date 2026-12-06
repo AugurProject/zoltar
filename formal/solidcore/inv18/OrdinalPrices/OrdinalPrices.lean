@@ -69,7 +69,7 @@ private theorem selected_order (entries : List Entry) (sorted : entries.Pairwise
     · have alsoHead := Nat.le_trans order inHead
       simp [select, inHead, alsoHead] at atI atJ
       simp [← atI, ← atJ]
-    · simp only [select, if_neg inHead] at atJ
+    · simp only [select, ite_eq_right inHead] at atJ
       by_cases firstHead : i ≤ head.2.2
       · simp [select, firstHead] at atI
         have member := ((select_iff tail sortedTail _ (by omega) b).mp atJ).1
@@ -77,7 +77,7 @@ private theorem selected_order (entries : List Entry) (sorted : entries.Pairwise
         rw [← atI]
         unfold precedes before at forward
         omega
-      · simp only [select, if_neg firstHead] at atI
+      · simp only [select, ite_eq_right firstHead] at atI
         exact ih sortedTail (by omega) (by omega) atI atJ
 
 /-- A canonical table and sorted entries supply both price hypotheses of

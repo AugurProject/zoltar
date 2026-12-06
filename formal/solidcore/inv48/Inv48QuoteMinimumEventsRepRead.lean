@@ -32,21 +32,21 @@ theorem repReadSingleton (n : Nat) (c : Context) (r final : Runtime)
   rw [Stmt.eval] at run
   simp only [read,Z,E,Value.expectWord,Value.asBytes?,show Shared.norm root=root from Nat.mod_eq_of_lt rootFit,
     clean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,away,Bool.false_and,
-    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false] at run
+    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,ite_false] at run
   unfold selfDispatchCall at run
-  simp only [selfDispatchKindOk,away,Bool.and_false,Bool.false_eq_true,if_false] at run
+  simp only [selfDispatchKindOk,away,Bool.and_false,Bool.false_eq_true,ite_false] at run
   unfold emitLowLevelCall at run
   rw [split] at run
   cases run with
   | request answer tail =>
     have accept : AbiCleanups.acceptOrUnspecified [.uint 256] [.word x]=true := by
       simp [AbiCleanups.acceptOrUnspecified,AbiCleanups.accept,AbiCleanup.accepts,Shared.norm]
-      exact Nat.mod_lt _ (by decide)
+      exact decide_eq_true (Nat.mod_lt _ (by decide))
     have frame : BindingDecl.bindArgs? [⟨"__ext0",.uint256,false⟩] [.word x]=some [("__ext0",.word x)] := rfl
     have ret : abiDecodeValuesExcept? [.uint256] ((decodeCallResponse out .staticcall root (Inv12.wireBytes 2328446634 [u]) 0 none).output.map normByte)=.ok [.word x] := decoded
     simp only [Interaction.bind] at tail
     simp only [show (decodeCallResponse out .staticcall root (Inv12.wireBytes 2328446634 [u]) 0 none).success=true from success,
-      if_true,List.map_cons,List.map_nil,ret,accept,frame] at tail
+      ite_true,List.map_cons,List.map_nil,ret,accept,frame] at tail
     let next : Runtime := {((Inv48.Minima.wordReply c r root (Inv12.wireBytes 2328446634 [u]) out).withFrame [("__ext0",.word x)]) with
       locals := [[("__ext0",.word x)],[(tmp,.word x),(view,.word u),(tmp,.word u)],[],[],[("_ret0",.word 0)]]}
     have written : ((Inv48.Minima.wordReply c r root (Inv12.wireBytes 2328446634 [u]) out).withFrame [("__ext0",.word x)]).assignLocal? Inv03.Bodies.tmp (.word x)=some next := by

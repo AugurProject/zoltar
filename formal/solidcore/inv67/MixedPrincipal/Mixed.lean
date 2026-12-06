@@ -223,7 +223,7 @@ private theorem reserve_fields (b : Book) (u : Nat) (qs rs : List Question)
       (by rw [weight]; exact Nat.sub_add_cancel fit) net hv
     refine ⟨by simpa [Nat.mul_comm b.weight] using price, ?_⟩
     have cash : z.2.tranche.cash = (u*b.net)/(scale*b.weight) := by
-      simp only [z,project,reservation,release,if_neg full,Bool.and_self,if_true]
+      simp only [z,project,reservation,release,ite_eq_right full,Bool.and_self,ite_true]
       change scaledValue u b.net b.weight / scale = _
       rw [scaled_eq,Nat.div_div_eq_div_mul,Nat.mul_comm b.weight scale]
     rw [cash]

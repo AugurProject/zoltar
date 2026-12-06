@@ -13,8 +13,8 @@ theorem captures (b : State) (t : FunctionTable) (c : Context) (r : Runtime) (na
     (n : Nat) (body : Frame.Ensures (Stmt.eval n t c r s) (fun out=>region b out.runtime)) :
     Frame.Ensures (Stmt.eval (n+1) t c r (.captureReturn names s)) (fun out=>region b out.runtime) := by
   rw [Stmt.eval]; apply Frame.bind body
-  intro result good; cases result <;> first | exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ good | skip
-  dsimp only; split_ifs <;> first | exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ good | skip
+  intro result good; cases result <;> try exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ good
+  dsimp only; split_ifs <;> try exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ good
   split
   · rename_i mid vals update wrote
     exact Frame.pureValue (P:=fun res : Result => region b res.runtime) (.normal _) (namedPlain _ _ _ _ _ good wrote)
@@ -56,12 +56,13 @@ theorem hoist (b : State) (c : Context) (e : Expr) (typed : Frame.TypedRead e Fr
             apply Frame.pureValue
             exact ⟨_,rfl⟩
         apply Frame.bind decl; intro out good
-        cases out <;> first | exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ good | skip
+        cases out <;> try exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ good
         obtain ⟨v,rfl⟩ := good
         let one := r.pushScope.declareLocal arg (.word v)
         let two := ((one.allocMemory (.bytes [])).1).declareLocal ret (.memoryRef one.nextMemory)
         have mem : Stmt.eval (n+1) t c one (.memoryVarDecl .bytesCalldata ret none)=pure (.normal two) := by
           rw [Stmt.eval]; simp [Runtime.declareMemoryLocal,Ty.defaultValue,Ty.coerceValue?,Runtime.memoryStoredValue,Runtime.allocMemory,Bind.bind,Option.bind,two]
+          rfl
         dsimp only
         rw [Stmt.evalList,mem]
         have ready1 := declared b r.pushScope arg (.word v) (by trivial) (entered _ _ hr)

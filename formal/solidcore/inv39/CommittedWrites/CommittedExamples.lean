@@ -271,7 +271,7 @@ private theorem second : WordStep keys accounts 8 creation one
     (.created 2 22 .standalone (one.factory.loadSlot (snapshotSlot 0))) two := by
   have fresh : one.accounts observedTwo.result = State.empty := by
     change (if (22 : Nat) = 21 then installOne.post else State.empty) = State.empty
-    rw [if_neg (by decide)]
+    rw [ite_eq_right (by decide)]
   have ctor : ConstructorExit accounts (one.accounts observedTwo.result) installTwo.exit 8
       observedTwo.result := by
     rw [fresh]
@@ -333,7 +333,7 @@ private theorem minted {s : State} {issued held amount : Nat}
   have debit : ERC20.fromBounds s 0 amount := by
     simpa [ERC20.fromBounds, supply] using lt_of_le_of_lt guard (by decide : 10 < R)
   have creditBound : ERC20.toBounds (ERC20.afterFrom s 0 amount) 7 amount := by
-    simp only [ERC20.toBounds, ERC20.afterFrom, if_true, show (7 : Nat) ≠ 0 by decide, if_false]
+    simp only [ERC20.toBounds, ERC20.afterFrom, ite_true, show (7 : Nat) ≠ 0 by decide, ite_false]
     rw [loadUnchanged _ _ _ _ (Ne.symm (separation.circulating 7 (Or.inl rfl))), balance]
     exact credit
   exact .mint 7 amount _ (by decide) (by decide) (Or.inl rfl)
@@ -464,14 +464,14 @@ private theorem burns {s : State} (read : reads s 10 4 4 = true) :
   simp only [reads, Bool.and_eq_true, beq_iff_eq] at read
   obtain ⟨cap, supply, balance⟩ := read
   have debit : ERC20.fromBounds s 7 1 := by
-    simp only [ERC20.fromBounds, show (7 : Nat) ≠ 0 by decide, if_false, balance]
+    simp only [ERC20.fromBounds, show (7 : Nat) ≠ 0 by decide, ite_false, balance]
     decide
   have creditBound : ERC20.toBounds (ERC20.afterFrom s 7 1) 0 1 := by
-    simp only [ERC20.toBounds, ERC20.afterFrom, show (7 : Nat) ≠ 0 by decide, if_false, if_true]
+    simp only [ERC20.toBounds, ERC20.afterFrom, show (7 : Nat) ≠ 0 by decide, ite_false, ite_true]
     rw [loadUnchanged _ _ _ _ (separation.circulating 7 (Or.inl rfl)), supply]
     decide
   have midCap : (update s 7 0 1).loadSlot theoretical.slot = 10 := by
-    simp only [update, ERC20.afterTo, ERC20.afterFrom, if_true, show (7 : Nat) ≠ 0 by decide, if_false]
+    simp only [update, ERC20.afterTo, ERC20.afterFrom, ite_true, show (7 : Nat) ≠ 0 by decide, ite_false]
     rw [loadUnchanged _ _ _ _ (by decide), loadUnchanged _ _ _ _ (separation.theoretical 7 (Or.inl rfl)), cap]
   exact .burn .burnRep 7 1 _ (by decide) (by decide) (Or.inl rfl)
     (by rw [balance]; decide) _ (updateExample (s := s) (src := 7) (dst := 0) (v := 1)

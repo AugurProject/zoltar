@@ -27,7 +27,7 @@ theorem permitExecution (n o sp v deadline vv : Nat) (c : Context) (r : Runtime)
     · apply pass (requireOnly (n+12) c t inner cond _ (readSound _ condOK))
       intro first eq; subst first
       rw [bindThen (n+8) c inner]
-      have owner : rootR.lookupLocal? "owner"=some (.word o) := by simpa only [rootR,boundRoot,otherDeclared _ _ _ _ (by decide : target≠"owner"),otherDeclared _ _ _ _ (by decide : result≠"owner")] using O
+      have owner : rootR.lookupLocal? "owner"=some (.word o) := by simpa only [rootR,boundRoot,otherDeclared _ _ _ _ (by decide : target≠"owner"),otherDeclared _ _ _ _ (by decide : result≠"owner")] using! O
       have startSafe := boundSafety inner (safeCons _ _ (safeCons _ _ safe (by simp)) (by simp)) (by simp [inner,out,Runtime.pushScope])
       apply pass (bumpDecl (n+12) o c rootR t (justDeclared _ _ _) owner)
       intro mid bumpOK; obtain ⟨nv,rfl⟩ := bumpOK

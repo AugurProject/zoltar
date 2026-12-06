@@ -17,12 +17,12 @@ theorem distance (lo hi : Int) (L : Signed.inRange lo) (H : Signed.inRange hi) (
     · rw [Int.toNat_of_nonneg (by omega)]
   have hrep := rep hi ⟨hl,hh⟩;have lrep := rep lo ⟨ll,lh⟩
   by_cases negL : lo<0 <;> by_cases negH : hi<0
-  · rw [if_pos negH] at hrep;rw [if_pos negL] at lrep
+  · rw [ite_eq_left negH] at hrep;rw [ite_eq_left negL] at lrep
     rw [show Signed.word hi+R-Signed.word lo=d+R by omega,Nat.add_mod_right,Nat.mod_eq_of_lt small]
-  · rw [if_neg negH] at hrep;rw [if_pos negL] at lrep
+  · rw [ite_eq_right negH] at hrep;rw [ite_eq_left negL] at lrep
     rw [show Signed.word hi+R-Signed.word lo=d by omega,Nat.mod_eq_of_lt small]
   · omega
-  · rw [if_neg negH] at hrep;rw [if_neg negL] at lrep
+  · rw [ite_eq_right negH] at hrep;rw [ite_eq_right negL] at lrep
     rw [show Signed.word hi+R-Signed.word lo=d+R by omega,Nat.add_mod_right,Nat.mod_eq_of_lt small]
 theorem bounds (lo hi : Int) (n k : Nat) (L : Signed.inRange lo) (H : Signed.inRange hi)
     (ordered : lo<hi) (positive : 0<n) (valid : k≤n) :
@@ -33,7 +33,7 @@ theorem bounds (lo hi : Int) (n k : Nat) (L : Signed.inRange lo) (H : Signed.inR
   have fit : d<R := (distance lo hi L H ordered).2.1
   have bounded : quotient d n k ≤ d := by
     have h := Nat.div_le_div_right (c:=n) (Nat.mul_le_mul_right d valid)
-    simpa only [Nat.mul_comm n d,Nat.mul_div_cancel _ positive] using h
+    simpa only [Nat.mul_comm n d,Nat.mul_div_cancel _ positive] using! h
   change quotient d n k<R ∧ Signed.inRange (lo+↑(quotient d n k))
   exact ⟨lt_of_le_of_lt bounded fit,⟨by have := L.1;omega,by have := H.2;omega⟩⟩
 end Inv45.Scale

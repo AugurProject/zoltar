@@ -31,7 +31,7 @@ def initRet : Pattern Source.Stmt where
   value:=.memoryLocalize .bytesCalldata "_ret0"
   test | .memoryLocalize .bytesCalldata "_ret0"=>true | _=>false
   sound v h:= by split at h <;> simp_all
-def digitCast := Expr_castOp (⟨.fixedBytes 1,(fun | .fixedBytes 1=>true | _=>false),by intro v h;dsimp only at h;split at h <;> simp_all⟩) (lit 1)
+def digitCast := Expr_castOp (⟨.fixedBytes 1,(fun | .fixedBytes 1=>true | _=>false),by intro v h;split at h <;> simp_all⟩) (lit 1)
 def u8 := Expr_castOp CastKind_uintCast (lit 8)
 def c8 := Expr_castOp CastKind_uintCleanup (lit 8)
 def encodedDigit :=

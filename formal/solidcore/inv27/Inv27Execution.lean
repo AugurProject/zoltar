@@ -59,6 +59,6 @@ theorem invalid (f : Nat) (c : Context) (r : Runtime) (p e : Nat) (hp : p<R) (he
   apply runBody _ _ _ _ _ hp he cons (.error _)
   let inner := (r.withFrame (frame p e)).pushScope.pushScope
   have rejected := guardExec (f+19) c inner e he rfl
-  rw [if_neg (Nat.not_lt.mpr bad)] at rejected
+  rw [ite_eq_right (Nat.not_lt.mpr bad)] at rejected
   exact ⟨inner,rfl,Inv32Revert.stop _ _ _ _ _ _ _ _ rejected⟩
 end Inv27

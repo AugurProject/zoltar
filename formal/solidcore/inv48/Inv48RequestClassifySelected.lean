@@ -27,6 +27,7 @@ theorem selected (route : Route table target fuel stmt)
         exact (Prefix.ofExecution first _).trans (by simpa only [assoc] using s.reached)
     | returned mid values => cases last.1
     | constructorReturned mid code => cases last.1
+    | rawReturned mid code => cases last.1
     | selfdestructed mid => cases last.1
     | reverted mid err => cases last.1
     | broke mid => cases last.1
@@ -34,7 +35,7 @@ theorem selected (route : Route table target fuel stmt)
   | capture n names child inside ih =>
     obtain ⟨s,origin⟩ := ih h
     refine ⟨⟨s.fuel,s.context,s.runtime,s.continuation,s.before,s.after,s.split,?_,s.suffix⟩,origin⟩
-    simpa only [Stmt.eval,assoc] using s.reached
+    simpa only [Stmt.eval,assoc] using! s.reached
   | call n targets key args fn found inside ih =>
     obtain ⟨v,before,after,split,first,last⟩ := h
     cases v with

@@ -155,14 +155,14 @@ period ceiling and configured minimum.
 ## Check and limits
 
 Run `bash formal/solidcore/inv50/Checkpoints/check.sh` from the checkout.
-Use Lean 4.28.0 and native solc 0.8.35 on PATH, or set `LEAN` and
+Use Lean 4.36.0 and native solc 0.8.35 on PATH, or set `LEAN` and
 `SOLC` to their executable paths. The source binder requires the baseline
 Git commit. If a shallow checkout lacks it, run
 `git fetch origin 4874d5987c912678318d0dc64bb522d931910752`. It checks baseline source bytes,
 compiles the production Statoblast AST with solc 0.8.35, checks resolved
 calls and the principal assignment inventory, and obtains the scale from
 the compiler AST. It widens legacy 0.8.28 pragmas in memory for AST
-resolution. In a temporary directory, Lean 4.28.0 compiles only the
+resolution. In a temporary directory, Lean 4.36.0 compiles only the
 relevant current INV-17 and INV-50 arithmetic declarations and
 [the checkpoint proof](Checkpoints.lean), with warnings treated as errors
 and a transitive axiom allowlist enforced for all eight theorem roots.

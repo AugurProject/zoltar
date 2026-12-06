@@ -148,6 +148,7 @@ private theorem evalList_mono_of (n m : Nat)
     cases v with
     | normal runtime' => exact ihRest runtime' hv
     | constructorReturned _ _ => rfl
+    | rawReturned _ _ => rfl
     | returned runtime' values => rfl
     | selfdestructed runtime' => rfl
     | reverted runtime' err => rfl
@@ -178,12 +179,12 @@ private theorem evalWhile_mono_step (n m : Nat)
   | error err => rfl
   | ok p =>
     obtain ⟨value, runtime'⟩ := p
-    try simp only [] at hv ⊢
+    simp only [] at hv ⊢
     cases hw : value.expectWord with
     | error err => rfl
     | ok word =>
       rw [hw] at hv
-      try simp only [] at hv ⊢
+      simp only [] at hv ⊢
       cases ht : wordTruthy word with
       | false => rfl
       | true =>
@@ -195,6 +196,7 @@ private theorem evalWhile_mono_step (n m : Nat)
         | normal r2 => exact hWhile _ _ _ _ _ hw2
         | continued r2 => exact hWhile _ _ _ _ _ hw2
         | constructorReturned _ _ => rfl
+        | rawReturned _ _ => rfl
         | returned r2 vs => rfl
         | selfdestructed r2 => rfl
         | reverted r2 e => rfl
@@ -223,43 +225,44 @@ private theorem evalDoWhile_mono_step (n m : Nat)
   intro v hv
   cases v with
   | constructorReturned _ _ => rfl
+  | rawReturned _ _ => rfl
   | returned r' vs => rfl
   | selfdestructed r' => rfl
   | reverted r' e => rfl
   | broke r' => rfl
   | normal runtime' =>
-    try simp only [] at hv ⊢
+    simp only [] at hv ⊢
     refine SolI.bind_fuel_congr hv ?_
     intro w hw
     cases w with
     | error err => rfl
     | ok p =>
       obtain ⟨value, runtime''⟩ := p
-      try simp only [] at hw ⊢
+      simp only [] at hw ⊢
       cases hword : value.expectWord with
       | error e => rfl
       | ok word =>
         rw [hword] at hw
-        try simp only [] at hw ⊢
+        simp only [] at hw ⊢
         cases ht : wordTruthy word with
         | false => rfl
         | true =>
           rw [ht] at hw
           exact hDoWhile _ _ _ _ _ hw
   | continued runtime' =>
-    try simp only [] at hv ⊢
+    simp only [] at hv ⊢
     refine SolI.bind_fuel_congr hv ?_
     intro w hw
     cases w with
     | error err => rfl
     | ok p =>
       obtain ⟨value, runtime''⟩ := p
-      try simp only [] at hw ⊢
+      simp only [] at hw ⊢
       cases hword : value.expectWord with
       | error e => rfl
       | ok word =>
         rw [hword] at hw
-        try simp only [] at hw ⊢
+        simp only [] at hw ⊢
         cases ht : wordTruthy word with
         | false => rfl
         | true =>
@@ -291,12 +294,12 @@ private theorem evalFor_mono_step (n m : Nat)
   | error err => rfl
   | ok p =>
     obtain ⟨value, runtime'⟩ := p
-    try simp only [] at hv ⊢
+    simp only [] at hv ⊢
     cases hw : value.expectWord with
     | error err => rfl
     | ok word =>
       rw [hw] at hv
-      try simp only [] at hv ⊢
+      simp only [] at hv ⊢
       cases ht : wordTruthy word with
       | false => rfl
       | true =>
@@ -306,31 +309,34 @@ private theorem evalFor_mono_step (n m : Nat)
         intro w hw2
         cases w with
         | constructorReturned _ _ => rfl
+        | rawReturned _ _ => rfl
         | returned r2 vs => rfl
         | selfdestructed r2 => rfl
         | reverted r2 e => rfl
         | broke r2 => rfl
         | normal r2 =>
-          try simp only [] at hw2 ⊢
+          simp only [] at hw2 ⊢
           rw [hEval _ _ _ _ hw2.of_bind]
           refine SolI.bind_fuel_congr hw2 ?_
           intro u hu
           cases u with
           | normal posted => exact hFor _ _ _ _ _ _ hu
           | constructorReturned _ _ => rfl
+          | rawReturned _ _ => rfl
           | returned r3 vs => rfl
           | selfdestructed r3 => rfl
           | reverted r3 e => rfl
           | broke r3 => rfl
           | continued r3 => rfl
         | continued r2 =>
-          try simp only [] at hw2 ⊢
+          simp only [] at hw2 ⊢
           rw [hEval _ _ _ _ hw2.of_bind]
           refine SolI.bind_fuel_congr hw2 ?_
           intro u hu
           cases u with
           | normal posted => exact hFor _ _ _ _ _ _ hu
           | constructorReturned _ _ => rfl
+          | rawReturned _ _ => rfl
           | returned r3 vs => rfl
           | selfdestructed r3 => rfl
           | reverted r3 e => rfl
@@ -385,18 +391,18 @@ private theorem eval_mono_step (n m : Nat)
     | error err => rfl
     | ok p =>
       obtain ⟨argValues, runtime'⟩ := p
-      try simp only [] at hv ⊢
+      simp only [] at hv ⊢
       cases hlk : table.lookup? callee with
       | none => rfl
       | some fn =>
         rw [hlk] at hv
-        try simp only [] at hv ⊢
+        simp only [] at hv ⊢
         cases hen : internalCallEnter? fn argValues runtime' with
         | none => rfl
         | some pr =>
           obtain ⟨calleeRuntime, savedLocals⟩ := pr
           rw [hen] at hv
-          try simp only [] at hv ⊢
+          simp only [] at hv ⊢
           rw [hEval _ _ _ _ hv.of_bind]
   case internalCallPtr targets fnExpr args =>
     refine SolI.bind_fuel_congr hnf ?_
@@ -407,25 +413,25 @@ private theorem eval_mono_step (n m : Nat)
       obtain ⟨value, runtimeFn⟩ := p
       cases value <;> try rfl
       case internalFunction id =>
-        try simp only [] at hv ⊢
+        simp only [] at hv ⊢
         refine SolI.bind_fuel_congr hv ?_
         intro w hw
         cases w with
         | error err => rfl
         | ok q =>
           obtain ⟨argValues, runtime'⟩ := q
-          try simp only [] at hw ⊢
+          simp only [] at hw ⊢
           cases hlk : table.lookupById? id with
           | none => rfl
           | some fn =>
             rw [hlk] at hw
-            try simp only [] at hw ⊢
+            simp only [] at hw ⊢
             cases hen : internalCallEnter? fn argValues runtime' with
             | none => rfl
             | some pr =>
               obtain ⟨calleeRuntime, savedLocals⟩ := pr
               rw [hen] at hw
-              try simp only [] at hw ⊢
+              simp only [] at hw ⊢
               rw [hEval _ _ _ _ hw.of_bind]
   case ifElse cond thenBranch elseBranch =>
     refine SolI.bind_fuel_congr hnf ?_
@@ -434,12 +440,12 @@ private theorem eval_mono_step (n m : Nat)
     | error err => rfl
     | ok p =>
       obtain ⟨value, runtime'⟩ := p
-      try simp only [] at hv ⊢
+      simp only [] at hv ⊢
       cases hw : value.expectWord with
       | error err => rfl
       | ok word =>
         rw [hw] at hv
-        try simp only [] at hv ⊢
+        simp only [] at hv ⊢
         cases ht : wordTruthy word with
         | false =>
             rw [ht] at hv
@@ -454,12 +460,12 @@ private theorem eval_mono_step (n m : Nat)
     | error err => rfl
     | ok p =>
       obtain ⟨value, runtime'⟩ := p
-      try simp only [] at hv ⊢
+      simp only [] at hv ⊢
       cases hw : value.expectWord with
       | error err => rfl
       | ok word =>
         rw [hw] at hv
-        try simp only [] at hv ⊢
+        simp only [] at hv ⊢
         cases hb : Stmt.findSwitchBranch? word cs with
         | some branch =>
             rw [hb] at hv
@@ -481,13 +487,14 @@ private theorem eval_mono_step (n m : Nat)
     intro v hv
     cases v with
     | constructorReturned _ _ => rfl
+    | rawReturned _ _ => rfl
     | returned r' vs => rfl
     | selfdestructed r' => rfl
     | reverted r' e => rfl
     | broke r' => rfl
     | continued r' => rfl
     | normal initialized =>
-      try simp only [] at hv ⊢
+      simp only [] at hv ⊢
       rw [hFor _ _ _ _ _ _ hv.of_bind]
   case tryExternalCall kind targetExpr calldataExpr valueExpr gasExprOpt
       gasFirst checkTargetCode rets retCleanups successBody catchClauses =>
@@ -496,12 +503,12 @@ private theorem eval_mono_step (n m : Nat)
     | ok p1 =>
       obtain ⟨targetValue, runtime'⟩ := p1
       rw [h1] at hnf
-      try simp only [] at hnf ⊢
+      simp only [] at hnf ⊢
       cases h2 : targetValue.expectWord with
       | error err => rfl
       | ok target =>
         rw [h2] at hnf
-        try simp only [] at hnf ⊢
+        simp only [] at hnf ⊢
         -- New eval order (gap EO1): the call options (value/gas ordered by
         -- `gasFirst`) are evaluated BEFORE the calldata argument. Split the
         -- options result FIRST, thread its runtime (`runtimeOpts`) into the
@@ -510,44 +517,44 @@ private theorem eval_mono_step (n m : Nat)
         split
         next value gasOpt runtimeOpts heq =>
           rw [heq] at hnf
-          try simp only [] at hnf ⊢
+          simp only [] at hnf ⊢
           cases h3 : calldataExpr.evalWithRuntimeByContext context runtimeOpts with
           | error err => rfl
           | ok p2 =>
             obtain ⟨calldataValue, runtime'''⟩ := p2
             rw [h3] at hnf
-            try simp only [] at hnf ⊢
+            simp only [] at hnf ⊢
             cases h4 : calldataValue.asBytes? with
             | none => rfl
             | some calldata =>
               rw [h4] at hnf
-              try simp only [] at hnf ⊢
+              simp only [] at hnf ⊢
               -- gap A1/A3: the `extcodesize` existence guard now reverts the
               -- caller UNCATCHABLY *before* the CALL.  Split it: the missing-code
               -- branch is a fuel-free `Result.reverted` (closed by `simp` as a
               -- reflexivity goal), so only the has-code branch — which performs
               -- the CALL — carries the fuel-dependent continuation.
               split <;> rename_i hmc <;>
-                simp only [hmc, Bool.false_eq_true, if_true, if_false] at hnf ⊢
+                simp only [hmc, Bool.false_eq_true, ite_true, ite_false] at hnf ⊢
               refine SolI.bind_fuel_congr hnf ?_
               intro w hw
               obtain ⟨callResult, adoptedState⟩ := w
-              try simp only [] at hw ⊢
+              simp only [] at hw ⊢
               cases hs : callResult.success with
               | false =>
                 rw [hs] at hw
-                try simp only [Bool.false_eq_true, if_false] at hw ⊢
+                simp only [Bool.false_eq_true, ite_false] at hw ⊢
                 cases hcm : TryCatchClause.findMatch?
                     (callResult.output.map normByte) catchClauses with
                 | none => rfl
                 | some fb =>
                   obtain ⟨frame, body⟩ := fb
                   rw [hcm] at hw
-                  try simp only [] at hw ⊢
+                  simp only [] at hw ⊢
                   rw [hEval _ _ _ _ hw.of_bind]
               | true =>
                 rw [hs] at hw
-                try simp only [if_true] at hw ⊢
+                simp only [ite_true] at hw ⊢
                 -- TC-OOM1: the success-return decode now uses the Except view so
                 -- an oversized dynamic length propagates Panic(0x41) uncaught.
                 -- `Except.error` (empty OR 0x41) is a fuel-free `Result.reverted`;
@@ -557,18 +564,18 @@ private theorem eval_mono_step (n m : Nat)
                 | error revertData => rfl
                 | ok decoded =>
                   rw [habi] at hw
-                  try simp only [] at hw ⊢
+                  simp only [] at hw ⊢
                   cases hacc : AbiCleanups.acceptOrUnspecified
                       retCleanups decoded with
                   | false => rfl
                   | true =>
                     rw [hacc] at hw
-                    try simp only [if_true] at hw ⊢
+                    simp only [ite_true] at hw ⊢
                     cases hbind : BindingDecl.bindArgs? rets decoded with
                     | none => rfl
                     | some frame =>
                       rw [hbind] at hw
-                      try simp only [] at hw ⊢
+                      simp only [] at hw ⊢
                       rw [hEval _ _ _ _ hw.of_bind]
         next runtimeFailed err heq => rfl
   case tryContractCreate contractName ctorArgsExpr valueExpr saltExprOpt
@@ -580,37 +587,37 @@ private theorem eval_mono_step (n m : Nat)
     split
     next value saltOpt runtimeOpts heq =>
       rw [heq] at hnf
-      try simp only [] at hnf ⊢
+      simp only [] at hnf ⊢
       cases h1 : ctorArgsExpr.evalWithRuntimeByContext context runtimeOpts with
       | error err => rfl
       | ok p1 =>
         obtain ⟨argsValue, runtime'''⟩ := p1
         rw [h1] at hnf
-        try simp only [] at hnf ⊢
+        simp only [] at hnf ⊢
         cases h2 : argsValue.asBytes? with
         | none => rfl
         | some constructorArgs =>
           rw [h2] at hnf
-          try simp only [] at hnf ⊢
+          simp only [] at hnf ⊢
           refine SolI.bind_fuel_congr hnf ?_
           intro w hw
           obtain ⟨createResult, adoptedState⟩ := w
-          try simp only [] at hw ⊢
+          simp only [] at hw ⊢
           cases hs : createResult.success with
           | false =>
             rw [hs] at hw
-            try simp only [Bool.false_eq_true, if_false] at hw ⊢
+            simp only [Bool.false_eq_true, ite_false] at hw ⊢
             cases hcm : TryCatchClause.findMatch?
                 (createResult.output.map normByte) catchClauses with
             | none => rfl
             | some fb =>
               obtain ⟨frame, body⟩ := fb
               rw [hcm] at hw
-              try simp only [] at hw ⊢
+              simp only [] at hw ⊢
               rw [hEval _ _ _ _ hw.of_bind]
           | true =>
             rw [hs] at hw
-            simp only [if_true] at hw ⊢
+            simp only [ite_true] at hw ⊢
             cases hB : BindingDecl.bindArgs? rets
                 (if rets.isEmpty then [] else [Value.word createResult.address]) with
             | none => rfl
@@ -796,7 +803,7 @@ theorem FunctionDef.evalBodyEntry_fuel_mono {n m : Nat} (hnm : n ≤ m)
       simp at h
     | some frame =>
       rw [hframe] at h
-      try simp only [] at h ⊢
+      simp only [] at h ⊢
       injection h with h
       subst h
       rw [Stmt.eval_fuel_mono hnm hnf]

@@ -142,7 +142,7 @@ def check_binding(solc):
 
 def check_proof(lean):
     version = subprocess.check_output([lean, '--version'], text=True)
-    require(version.startswith('Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(version.startswith('Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
     source = HERE / 'Inv23.lean'
     audits = re.findall(r'^#print axioms (\w+)$', source.read_text(), re.MULTILINE)
     output = subprocess.check_output([lean, '-DwarningAsError=true', str(source)], cwd=REPO, text=True)

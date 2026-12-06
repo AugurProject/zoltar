@@ -103,8 +103,8 @@ ordered(body(streams, 'addStream'), 'uint48 end = releasedThrough + rewardDurati
         'lastEthIntegralNumerator += ethAmount * releasedThrough;')
 ordered(body(streams, '_preview'), '(_integral(until, expiredId) - lastEthIntegralNumerator) / rewardDuration')
 ordered(body(streams, 'release'), '_preview(until)', 'lastEthIntegralNumerator += ethAmount * rewardDuration;')
-if 'version 4.28.0,' not in subprocess.check_output([args.lean, '--version'], text=True):
-    raise SystemExit('Expected Lean 4.28.0')
+if 'version 4.36.0,' not in subprocess.check_output([args.lean, '--version'], text=True):
+    raise SystemExit('Expected Lean 4.36.0')
 with TemporaryDirectory() as tmp:
     work = Path(tmp)
     shutil.copyfile(here.parent / 'Current/PeriodFee.lean', work / 'PeriodFee.lean')

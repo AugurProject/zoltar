@@ -15,7 +15,7 @@ theorem assignInput (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
     change Expr.resolveLValueFuel ((Expr.var "value").orderFuel+1) c r (.var "value") = _
     rw [Expr.resolveLValueFuel,noRef,localV]
   rw [Stmt.eval];dsimp only;rw [notMem]
-  simp only [Bool.false_eq_true,if_false,ev]
+  simp only [Bool.false_eq_true,ite_false,ev]
   change (do
     match ← ((LValue.var "value").resolveWithRuntime c r).caught with
     | .ok (target,r') => match target.write c r' (.int (Signed.word v)) with
@@ -35,11 +35,11 @@ private theorem inner (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtim
        .unchecked (.block [.returnValues [mag.value]])] = pure (.returned r [.word v.natAbs]) := by
   have cond := conditionReads c r v valid localV (nonnegative.value.orderFuel+1) (by omega)
   by_cases pos : 0≤v
-  · rw [if_pos pos] at cond
+  · rw [ite_eq_left pos] at cond
     have ret := Inv32CompareValues.retOne (fuel+2) t c r positive.value _ (positiveReads _ _ _ valid pos localV _ (by omega))
     have branch := Inv32Blocks.branch (fuel+3) t c r nonnegative.value (.returnValues [positive.value]) .skip true cond
     rw [Stmt.evalList,branch];simp only [ite_true,ret,bindPure]
-  · rw [if_neg pos] at cond
+  · rw [ite_eq_right pos] at cond
     have branch := Inv32Blocks.branch (fuel+3) t c r nonnegative.value (.returnValues [positive.value]) .skip false cond
     have sk : Stmt.eval (fuel+3) t c r .skip = pure (.normal r) := by rw [Stmt.eval]
     let ctx := {c with checked:=false}
@@ -50,7 +50,7 @@ private theorem inner (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtim
       rw [Stmt.eval];dsimp only;rw [Stmt.evalList,ret];rfl
     have uncheckedBlock : Stmt.eval (fuel+4) t c r (.unchecked (.block [.returnValues [mag.value]]))=pure (.returned r [.word v.natAbs]) := by
       rw [Stmt.eval];exact block
-    rw [Stmt.evalList,branch];simp only [Bool.false_eq_true,if_false,sk,bindPure]
+    rw [Stmt.evalList,branch];simp only [Bool.false_eq_true,ite_false,sk,bindPure]
     rw [Stmt.evalList,uncheckedBlock];rfl
 
 theorem absoluteExecution (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime)

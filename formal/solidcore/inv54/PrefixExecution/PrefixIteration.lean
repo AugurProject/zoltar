@@ -37,7 +37,7 @@ private theorem eval_assign (n : Nat) (table : FunctionTable) (context : Context
         | .error err => pure (Result.reverted rt err)
       | .error err => pure (Result.reverted rt err)
     | .error err => pure (Result.reverted rt err) : SolI Result) = _
-  simp only [plain, Bool.false_eq_true, if_false, read, caught_pure, pure_bind, resolve, write]
+  simp only [plain, Bool.false_eq_true, ite_false, read, caught_pure, pure_bind, resolve, write]
 
 private theorem eval_decl (n : Nat) (table : FunctionTable) (context : Context)
     (rt : Runtime) (ty : Ty) (name : String) (expr : Expr) (value bound : Value)
@@ -192,7 +192,7 @@ private theorem eval_beforeCall (n : Nat) (table : FunctionTable) (context : Con
         [.word (boolWord b)] = .ok [.word (boolWord b)] := by
       simp only [beforeFunction, coerceReturnBindingsRef, coerceReturnBindingsRef.coerce,
         Runtime.derefMemoryValueDeep, Runtime.derefMemoryValueWithFuel, Bind.bind, Except.bind, coerce_bool]
-    simp only [List.isEmpty_cons, Bool.false_eq_true, if_false, coerce]
+    simp only [List.isEmpty_cons, Bool.false_eq_true, ite_false, coerce]
     simp [internalCallAssign, Runtime.assignNamedValuesRef?, Runtime.assignLocalRefAware?,
       Runtime.assignLocal?, Runtime.lookupLocal?, rt, argFrame, hoistFrame, nodeFrame, beforeFrame,
       Runtime.pushScope, Runtime.withFrame, Runtime.declareLocal, cursorFrame, LocalEnv.declare,
@@ -294,7 +294,7 @@ private theorem eval_bound (n : Nat) (context : Context) (rt : Runtime) (cursor 
         let v ← path.read context after
         pure (v, after) : SolI (Value × Runtime))
     else _) = _
-  rw [if_pos ref, resolve]
+  rw [ite_eq_left ref, resolve]
   change (do
     let v ← (ResolvedLValue.storageSlotPath (nodeSlot cursor) nodeLayout
       [.word (Shared.norm index)]).read context rt
@@ -408,7 +408,7 @@ private theorem apply_add (context : Context) (checkedContext : context.checked 
     BinaryOp.apply context.checked .add (.word a) (.word b) = .ok (.word s) := by
   unfold BinaryOp.apply
   simp only [Value.forceAbiLazy, Bind.bind, Except.bind, BinaryOp.applyWord,
-    BinaryOp.preservesFixedBytesWidth, Bool.false_eq_true, if_false]
+    BinaryOp.preservesFixedBytesWidth, Bool.false_eq_true, ite_false]
   rw [checkedContext, add_checked h]
   rfl
 

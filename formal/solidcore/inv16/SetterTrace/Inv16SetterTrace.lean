@@ -140,8 +140,8 @@ private theorem joinResult {before base c left right out}
   · by_cases r : right = 0
     · obtain rfl := Option.some.inj (by simpa [join, l, r] using h)
       simp [joinUpdate, l, r, Cursor.result]
-    · simpa only [joinUpdate, if_neg l, if_neg r] using
-        allocResult (by simpa only [join, if_neg l, if_neg r] using h)
+    · simpa only [joinUpdate, ite_eq_right l, ite_eq_right r] using
+        allocResult (by simpa only [join, ite_eq_right l, ite_eq_right r] using h)
 
 private theorem seedResult {before base c stop key value out}
     (h : seed before base c stop key value = some out) :
@@ -157,18 +157,18 @@ private theorem seedResult {before base c stop key value out}
       simp [stopped]
     · by_cases smaller : key < (c.tree.nodes stop).key
       · simpa [stopped, smaller, Cursor.result] using
-          joinResult (by simpa only [if_neg stopped, if_pos smaller] using h)
+          joinResult (by simpa only [ite_eq_right stopped, ite_eq_left smaller] using! h)
       · simpa [stopped, smaller, Cursor.result] using
-          joinResult (by simpa only [if_neg stopped, if_neg smaller] using h)
+          joinResult (by simpa only [ite_eq_right stopped, ite_eq_right smaller] using! h)
 
 private theorem popResult {before base key parent c out}
     (h : pop before base key parent c = some out) :
     popParent key parent c.result = some out.result := by
   by_cases right : key.testBit ((c.tree.nodes parent).bit - 1) = true
-  · simpa only [popParent, Cursor.result, rebuildAncestor, siblingOf, if_pos right] using
-      joinResult (by simpa only [pop, if_pos right] using h)
-  · simpa only [popParent, Cursor.result, rebuildAncestor, siblingOf, if_neg right] using
-      joinResult (by simpa only [pop, if_neg right] using h)
+  · simpa only [popParent, Cursor.result, rebuildAncestor, siblingOf, right, ↓reduceIte] using!
+      joinResult (by simpa only [pop, right, ↓reduceIte] using! h)
+  · simpa only [popParent, Cursor.result, rebuildAncestor, siblingOf, right, ↓reduceIte] using!
+      joinResult (by simpa only [pop, right, ↓reduceIte] using! h)
 
 private theorem popsResult {before base key path c out}
     (h : pops before base key path c = some out) :
@@ -293,7 +293,7 @@ private theorem joinSummary {before base q s key c left right out}
     · have h := allocSummary pre
         (show RowFits ⟨_, 0, left, right, _⟩ from
           ⟨(pre.fits left).1, by change 0 < 2 ^ 256; decide, lFit, rFit, Nat.mod_lt _ (by decide)⟩)
-        (by simpa only [join, if_neg l, if_neg r] using success)
+        (by simpa only [join, ite_eq_right l, ite_eq_right r] using success)
       exact ⟨h.1, Nat.le_of_lt h.2⟩
 
 private theorem seedSummary {before base q s key c stop value out}
@@ -366,7 +366,7 @@ private theorem physicalLast {base slot} {writes : Writes}
     · subst slot
       simp only [List.map_cons, effectsOf, last, later]
     · have diff := separate (tag, word) (by simp) same
-      simp only [List.map_cons, effectsOf, last, later, if_neg same, if_neg diff]
+      simp only [List.map_cons, effectsOf, last, later, ite_eq_right same, ite_eq_right diff]
 
 set_option maxHeartbeats 600000 in
 private theorem summarize {before base q s key out}
@@ -389,7 +389,7 @@ private theorem summarize {before base q s key out}
     have live : 0 < id ∧ id ≤ out.cursor.tree.lastId := ⟨by omega, allocated⟩
     have write (field : RowField) : effectsOf (physicalWrites base out)
         (address base (.row id field)) = some (rowWord before base id (out.cursor.tree.nodes id) field) :=
-      (atRow id field live).trans ((summary.rows id field).trans (if_pos ⟨new, allocated⟩))
+      (atRow id field live).trans ((summary.rows id field).trans (ite_eq_left ⟨new, allocated⟩))
     exact ⟨summary.fits id, write .key, write .value, write .links⟩
   · intro id positive retained slot member
     have live : 0 < id ∧ id ≤ out.cursor.tree.lastId := ⟨positive, Nat.le_trans retained summary.grows⟩
@@ -407,7 +407,7 @@ private theorem summarize {before base q s key out}
       constructor
       · simpa [address, indexWrites, missing, last, fresh.1] using count
       · simpa [address, indexWrites, missing, last, fresh.1] using selected
-    · simp only [if_neg missing]
+    · simp only [ite_eq_right missing]
       intro slot member
       simp at member
       rcases member with rfl | rfl
@@ -441,7 +441,7 @@ theorem certificate {before base q value s root out}
       SetterEffects s out.state before (effectsOf (physicalWrites base out)) base q := by
   by_cases zero : value = 0
   · simp [run, zero] at success
-  · simp only [run, if_neg zero] at success
+  · simp only [run, ite_eq_right zero] at success
     cases a : assignIndex s.indices q.toNat with
     | none => simp [a] at success
     | some assigned =>

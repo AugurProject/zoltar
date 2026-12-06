@@ -47,7 +47,7 @@ def select (ordinal : Nat) : List Entry → Option Entry
 
 private theorem demand_append (a b : List Entry) :
     demand (a ++ b) = demand a + demand b := by
-  simp [demand, List.sum_append_nat]
+  simp [demand]
 
 theorem demand_entries (t : Tree) : demand t.entries = t.weight := by
   induction t with
@@ -67,7 +67,7 @@ private theorem select_append (a b : List Entry) (ordinal : Nat) (positive : 0 <
     simp only [List.cons_append, select, total]
     by_cases own : ordinal ≤ bid.2.2
     · simp [own, show ordinal ≤ bid.2.2 + demand tail by omega]
-    · rw [if_neg own, ih _ (by omega), if_neg own]
+    · rw [ite_eq_right own, ih _ (by omega), ite_eq_right own]
       by_cases inside : ordinal ≤ bid.2.2 + demand tail
       · simp [inside, show ordinal - bid.2.2 ≤ demand tail by omega]
       · simp [inside, show ¬ ordinal - bid.2.2 ≤ demand tail by omega, Nat.sub_sub]
@@ -101,7 +101,7 @@ theorem select_iff (entries : List Entry) (sorted : entries.Pairwise precedes)
       rw [select, rankZero]
       by_cases own : ordinal ≤ bid.2.2
       · simp [own, positive]
-      · rw [if_neg own, ih sortedTail _ (by omega)]
+      · rw [ite_eq_right own, ih sortedTail _ (by omega)]
         have absent : bid ∉ tail := fun h => self (earlier _ h)
         simp [absent, own]
     · by_cases member : bid ∈ tail
@@ -111,14 +111,14 @@ theorem select_iff (entries : List Entry) (sorted : entries.Pairwise precedes)
         rw [select, List.mem_cons, or_iff_right_of_imp (fun h => (same h).elim), rankCons]
         by_cases own : ordinal ≤ head.2.2
         · simp [own, Ne.symm same, show ¬ head.2.2 + rank bid tail < ordinal by omega]
-        · rw [if_neg own, ih sortedTail _ (by omega)]
+        · rw [ite_eq_right own, ih sortedTail _ (by omega)]
           simp only [member, true_and]
           omega
       · have noMember : bid ∉ head :: tail := by simp [same, member]
         rw [select]
         by_cases own : ordinal ≤ head.2.2
         · simp [own, Ne.symm same, noMember]
-        · rw [if_neg own, ih sortedTail _ (by omega)]
+        · rw [ite_eq_right own, ih sortedTail _ (by omega)]
           simp [member, noMember]
 
 private theorem cached {base : MappingBase} {memory : Memory} {id : Id} {t : Tree}
@@ -162,20 +162,20 @@ theorem run_select {base : MappingBase} {memory : Memory}
       have entries : (Tree.node i p n l r).entries = l.entries ++ (i,p,n) :: r.entries := by
         simp [Tree.entries, List.append_assoc]
       rw [entries, select_append _ _ _ positive, demand_entries]
-      simp only [run, if_neg nonzero, cached left, own]
+      simp only [run, ite_eq_right nonzero, cached left, own]
       by_cases inLeft : ordinal ≤ l.weight
-      · rw [if_pos inLeft, if_pos inLeft]
+      · rw [ite_eq_left inLeft, ite_eq_left inLeft]
         exact hl _ _ _ left (by omega) positive inLeft (by omega)
-      · rw [if_neg inLeft, if_neg inLeft]
-        simp only [add256, if_pos addFits, Option.bind_some, select]
+      · rw [ite_eq_right inLeft, ite_eq_right inLeft]
+        simp only [add256, ite_eq_left addFits, Option.bind_some, select]
         by_cases inOwn : ordinal ≤ l.weight + n
-        · rw [if_pos inOwn, if_pos (show ordinal - l.weight ≤ n by omega)]
+        · rw [ite_eq_left inOwn, ite_eq_left (show ordinal - l.weight ≤ n by omega)]
           refine ⟨(i,p,n), rfl, id.zeroExtend 256, rfl, ?_⟩
           exact (BitVec.toNat_setWidth_of_le (b := id) (by decide : 96 ≤ 256)).trans key
         · have beyond : l.weight + n < ordinal := by omega
           obtain ⟨pos, range, _⟩ := rightBounds beyond
-          rw [if_neg inOwn, if_neg (show ¬ ordinal - l.weight ≤ n by omega), Nat.sub_sub]
-          simp only [sub256, if_pos (show l.weight + n ≤ ordinal by omega), Option.bind_some]
+          rw [ite_eq_right inOwn, ite_eq_right (show ¬ ordinal - l.weight ≤ n by omega), Nat.sub_sub]
+          simp only [sub256, ite_eq_left (show l.weight + n ≤ ordinal by omega), Option.bind_some]
           exact hr _ _ _ right (by omega) pos range (by omega)
 
 /-- On a represented reachable INV-51 snapshot, the production lookup

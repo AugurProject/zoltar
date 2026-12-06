@@ -41,5 +41,5 @@ The finite path covering and memory extents are reviewed against the pinned comp
 From the repository root with its locked dependencies installed, run:
 
 ```sh
-python3 -B formal/solidcore/inv31/BatchWindow/replay.py --solc /path/to/solc-0.8.35 --lean /path/to/lean-4.28.0
+python3 -B formal/solidcore/inv31/BatchWindow/replay.py --solc /path/to/solc-0.8.35 --lean /path/to/lean-4.36.0
 ```

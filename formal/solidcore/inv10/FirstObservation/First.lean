@@ -144,10 +144,10 @@ theorem past_cutoff_adverse (threshold epoch stamp i : Nat) (qs : List Quote) (q
       subst q
       apply Nat.lt_of_not_ge
       intro healthy
-      simp only [cutoff, if_pos healthy] at after
+      simp only [cutoff, ite_eq_left healthy] at after
       have lower := (cutoff_bounds threshold (epoch + 1) (epoch + 1) qs (Nat.le_refl _)).1
       omega
-    · simp only [quoteAt, if_neg first] at atEpoch
+    · simp only [quoteAt, ite_eq_right first] at atEpoch
       simp only [cutoff] at after
       exact ih (epoch + 1) _ (by split <;> omega) after atEpoch
 
@@ -367,7 +367,7 @@ theorem first_observation {key : Key} {tree root : Tree} {prior final : Report}
     change (if final.price ≤ key.price ∨ cut = final.epoch then 0 else cut + 1) = 0 ↔
       final.price ≤ key.price ∨ cut = final.epoch
     by_cases h : final.price ≤ key.price ∨ cut = final.epoch
-    · simpa only [if_pos h] using (iff_true_intro h).symm
+    · simpa only [ite_eq_left h] using (iff_true_intro h).symm
     · simp [h]
   · let obs := adverse final { initialClock prior with observed := c.observed } key.price
     change obs ≠ 0 → obs = cut + 1 ∧ prior.epoch < obs ∧ _

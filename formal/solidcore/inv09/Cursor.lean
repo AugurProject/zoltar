@@ -88,15 +88,15 @@ theorem Represents.query_value {read cursor tree}
     | succ fuel =>
       have pruneEq : (retained && entry.weight true == 0) =
           (retained && entry.weight retained == 0) := by cases retained <;> rfl
-      simp only [cursorQuery, nonzero, if_false, weights, pruneEq, low, high] at ok
+      simp only [cursorQuery, nonzero, ite_false, weights, pruneEq, low, high] at ok
       by_cases zero : (retained && entry.weight retained == 0) = true
-      · simp only [zero, if_true, Option.some.injEq] at ok
+      · simp only [zero, ite_true, Option.some.injEq] at ok
         simpa [Tree.eligibleAmount, Tree.weight, zero] using ok.symm
       · by_cases accepts : price ≤ entry.price
-        · simp only [zero, accepts, if_true] at ok
+        · simp only [zero, accepts, ite_true] at ok
           simpa [Tree.eligibleAmount, Tree.weight, Tree.minPrice, zero, accepts] using Word.add_value ok
         · have rejected := Nat.lt_of_not_ge accepts
-          simp only [zero, Bool.false_eq_true, if_false, accepts, rejected, if_true, Option.some.injEq] at ok
+          simp only [zero, Bool.false_eq_true, ite_false, accepts, rejected, ite_true, Option.some.injEq] at ok
           simpa [Tree.eligibleAmount, Tree.weight, Tree.minPrice, Tree.maxPrice, zero, accepts,
             rejected] using ok.symm
   | @branch id leftId rightId left right nonzero leftKey rightKey low high weights leftRep rightRep leftIH rightIH =>
@@ -105,7 +105,7 @@ theorem Represents.query_value {read cursor tree}
     | succ fuel =>
       have pruneEq : (retained && (Tree.branch left right).weight true == 0) =
           (retained && (Tree.branch left right).weight retained == 0) := by cases retained <;> rfl
-      simp only [cursorQuery, nonzero, if_false, weights, pruneEq, low, high] at ok
+      simp only [cursorQuery, nonzero, ite_false, weights, pruneEq, low, high] at ok
       rw [Tree.eligibleAmount]
       change _ = _ + (if retained && (Tree.branch left right).weight retained == 0 then 0
         else if price ≤ left.minPrice then (Tree.branch left right).weight retained
@@ -115,20 +115,20 @@ theorem Represents.query_value {read cursor tree}
       by_cases zero : (retained && (Tree.branch left right).weight retained == 0) = true
       · simp [zero] at ok ⊢
         exact ok.symm
-      simp only [zero, Bool.false_eq_true, if_false] at ok ⊢
+      simp only [zero, Bool.false_eq_true, ite_false] at ok ⊢
       by_cases accepts : price ≤ left.minPrice
-      · simp only [accepts, if_true] at ok ⊢
+      · simp only [accepts, ite_true] at ok ⊢
         exact Word.add_value ok
-      simp only [accepts, if_false] at ok ⊢
+      simp only [accepts, ite_false] at ok ⊢
       by_cases rejects : right.maxPrice < price
       · simp [rejects] at ok ⊢
         exact ok.symm
-      simp only [rejects, if_false] at ok ⊢
+      simp only [rejects, ite_false] at ok ⊢
       rw [rightKey, rightRep.min_read] at ok
       by_cases goRight : right.minPrice < price
-      · simp only [goRight, if_true] at ok ⊢
+      · simp only [goRight, ite_true] at ok ⊢
         exact rightIH ok
-      · simp only [goRight, if_false] at ok ⊢
+      · simp only [goRight, ite_false] at ok ⊢
         rw [leftKey, rightRep.weight_read] at ok
         cases added : Word.add amount (right.weight retained) with
         | none => simp [added] at ok

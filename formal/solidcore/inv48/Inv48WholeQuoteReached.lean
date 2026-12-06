@@ -34,7 +34,7 @@ theorem reachedBlock (fuel : Nat) (t : FunctionTable) (c : Context) (r out : Run
   rw [Stmt.eval]
   have result := Interaction.Executes.bind_ok (next := fun result : Result => pure (result.mapRuntime Runtime.popScope)) run
     (show Reached (pure (.normal out.popScope)) [] out.popScope from reachedPure _)
-  simpa only [List.append_nil] using result
+  simpa only [List.append_nil] using! result
 
 structure ReachedOracleObservation (fuel : Nat) (t : FunctionTable) (c : Context)
     (before after : Runtime) (code : List Stmt) (trace : Interaction.Transcript) where
@@ -42,7 +42,8 @@ structure ReachedOracleObservation (fuel : Nat) (t : FunctionTable) (c : Context
   memory : after.memory = before.memory
   quote : after.lookupLocal? "quote" = before.lookupLocal? "quote"
 
-theorem reachedOracleMemory {id : Nat} {v : Value}
+theorem reachedOracleMemory {fuel : Nat} {t : FunctionTable} {c : Context} {before after : Runtime}
+    {code : List Stmt} {trace : Interaction.Transcript} {id : Nat} {v : Value}
     (obs : ReachedOracleObservation fuel t c before after code trace)
     (mem : before.loadMemory? id = some v) : after.loadMemory? id = some v := by
   simpa [Runtime.loadMemory?,obs.memory] using mem

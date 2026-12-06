@@ -5,7 +5,7 @@ LEAN=/path/to/lean SOLC_035=/path/to/solc \
   bash formal/solidcore/inv04/Current/replay.sh
 ```
 
-The checker needs Lean 4.28.0, native solc 0.8.35, Python 3 and the two
+The checker needs Lean 4.36.0, native solc 0.8.35, Python 3 and the two
 pinned Git revisions. It compiles the book, its settlement authority and the
 historical harness with the main compiler profile. It checks the complete
 import closure against Git, inventories writes to the projected fields using

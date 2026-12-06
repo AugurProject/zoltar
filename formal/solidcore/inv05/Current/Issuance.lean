@@ -32,7 +32,7 @@ theorem issuance (cash fees remainder deposit weight question supply : Nat)
   refine ⟨?_, ?_, ?_⟩
   · simpa [purchased, Nat.ne_of_gt positiveWeight] using Nat.div_mul_le_self (deposit * scale * weight) net
   · change deposit * scale * weight - purchased deposit weight net * net < net
-    simp only [purchased, if_neg (Nat.ne_of_gt positiveWeight)]
+    simp only [purchased, ite_eq_right (Nat.ne_of_gt positiveWeight)]
     rw [Nat.mul_comm (_ / _) net, ← Nat.mod_eq_sub_mul_div]
     exact Nat.mod_lt _ positiveNet
   · have scaled := Nat.mul_le_mul_right weight (Nat.le_of_eq backing.symm)
@@ -65,7 +65,7 @@ theorem catalogue (cash fees remainder deposit weight question supply : Nat) :
       omega
     obtain ⟨le, lt, backing⟩ := issuance cash fees remainder deposit weight question supply carryFits hw hn
     refine ⟨by simp [purchased, Nat.ne_of_gt hw], le, ?_, lt, backing⟩
-    simp only [purchased, if_neg (Nat.ne_of_gt hw)]
+    simp only [purchased, ite_eq_right (Nat.ne_of_gt hw)]
     rw [Nat.mul_comm (_ / _) _, Nat.mod_eq_sub_mul_div]
 
 end Inv05.Current

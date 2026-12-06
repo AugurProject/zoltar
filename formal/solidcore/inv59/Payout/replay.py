@@ -77,8 +77,8 @@ def main():
     args = parser.parse_args()
     require((REPO / 'node_modules').is_dir(), 'Install repository dependencies from the lockfile')
     solc, lean = shutil.which(args.solc), shutil.which(args.lean)
-    require(solc and lean, 'Supply solc 0.8.35 and Lean 4.28.0')
-    require(b'version 4.28.0' in subprocess.check_output([lean, '--version']), 'Expected Lean 4.28.0')
+    require(solc and lean, 'Supply solc 0.8.35 and Lean 4.36.0')
+    require(b'version 4.36.0' in subprocess.check_output([lean, '--version']), 'Expected Lean 4.36.0')
 
     source = Source(*compile_sources(solc))
     burn = project(source)

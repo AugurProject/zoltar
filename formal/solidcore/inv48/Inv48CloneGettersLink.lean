@@ -33,7 +33,6 @@ def fnPattern (name : String) (returns : List (Pattern BindingDecl)) (body : Pat
     have hb := body.sound b h.1.2
     have hi := Option_none.sound id h.2
     have hn := h.1.1.1.1
-    simp only at hn
     subst n; subst p; subst r; subst b; subst id
     rfl
 

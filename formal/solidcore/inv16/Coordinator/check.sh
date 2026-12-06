@@ -9,8 +9,8 @@ lean=${LEAN:-lean}
 decode=${INV16_DECODE_CACHE:-/tmp/fixed-invalid-decode.dglDp74L}
 write=${INV16_WRITE_CACHE:-/tmp/zoltar-no-set.vcOmT9YX}
 case "$("$lean" --version)" in
-  'Lean (version 4.28.0,'*) ;;
-  *) echo 'INV-16 Coordinator requires Lean 4.28.0' >&2; exit 1 ;;
+  'Lean (version 4.36.0,'*) ;;
+  *) echo 'INV-16 Coordinator requires Lean 4.36.0' >&2; exit 1 ;;
 esac
 test -r "$decode/FixedInvalid.olean"
 test -r "$decode/SourceSlice.olean"

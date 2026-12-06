@@ -45,7 +45,7 @@ theorem nestedObserved (fuel : Nat) (c : Context) (r final : Runtime) (p u : Nat
       tr (.ok (.normal final))) :
     tr = [] ∧ r.assignLocal? Inv32FloorHoist.ret (.word (quotient p u)) = some final := by
   rw [nestedCall fuel c r p u hp hu enough P Y D] at run
-  simp only [internalCallAssign,List.isEmpty_cons,Bool.false_eq_true,if_false,
+  simp only [internalCallAssign,List.isEmpty_cons,Bool.false_eq_true,ite_false,
     Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?] at run
   cases h : r.assignLocal? Inv32FloorHoist.ret (.word (quotient p u)) with
   | none => rw [h] at run; cases run
@@ -65,8 +65,9 @@ theorem scalarFrame (r final : Runtime) (name : String) (q : Nat)
     rw [old] at assigned
     cases v <;> simp only [Value.coerceLike?,Value.isMemoryObject] at assigned
     all_goals try contradiction
-    all_goals repeat first | split at assigned | contradiction
-    all_goals cases assigned <;> rfl
+    all_goals repeat first | split at assigned
+    all_goals cases assigned
+    all_goals rfl
 
 /-- Recover the returned quotient and entire non-local frame from the actual
  generated floor body run, rather than assuming a body result certificate. -/

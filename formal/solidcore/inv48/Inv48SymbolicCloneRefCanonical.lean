@@ -19,7 +19,7 @@ theorem first_loop_ref (n : Nat) (table : FunctionTable) (c : Context) (base : R
         (decode universeBytes))) := by
   have result := ref_loop_eval universeBytes n table c base (runtimeCode implementation universeBytes token)
     0 0 31 (canonical_length _ _ _ hi hu ht) (by decide) (by omega) cu
-    (by simpa [loop_invariant] using accumulator_fits universeBytes (by omega) cu)
+    (by simpa [loop_invariant] using! accumulator_fits universeBytes (by omega) cu)
     (first_reads implementation universeBytes token hi cu)
   rw [hu] at result
   simpa only [Stmt.eval, firstLoop, loop_invariant, Nat.zero_mul, Nat.zero_add] using result
@@ -34,7 +34,7 @@ theorem second_loop_ref (n : Nat) (table : FunctionTable) (c : Context) (base : 
         (decode token))) := by
   have result := ref_loop_eval token n table c base (runtimeCode implementation universeBytes token)
     31 0 51 (canonical_length _ _ _ hi hu ht) (by decide) (by omega) ct
-    (by simpa [loop_invariant] using accumulator_fits token (by omega) ct)
+    (by simpa [loop_invariant] using! accumulator_fits token (by omega) ct)
     (second_reads implementation universeBytes token hi hu ct)
   rw [ht] at result
   simpa only [Stmt.eval, secondLoop, loop_invariant, Nat.zero_mul, Nat.zero_add] using result

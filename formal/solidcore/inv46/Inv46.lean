@@ -78,7 +78,6 @@ theorem carry_decomposition (raw carry : Nat) (fits : carry ≤ raw * scale) :
   have split := Nat.div_add_mod carry scale
   rw [Nat.mul_comm scale] at split
   have cash := congrArg (· * scale) (Nat.sub_add_cancel quotient)
-  dsimp only at cash
   rw [Nat.add_mul] at cash
   omega
 
@@ -102,12 +101,12 @@ theorem snapshot_threshold {b : Book} (hu : 0 < b.units) (hf : b.funded) :
     b.requiredForkCash = b.cash := by
   have guard : b.units ≠ 0 ∧ b.requiredCash ≤ b.cash := ⟨Nat.ne_of_gt hu, hf⟩
   unfold Book.requiredForkCash Book.childTarget
-  rw [if_pos guard]
+  rw [ite_eq_left guard]
   simp only [required, Nat.add_zero]
   rw [Nat.mul_comm b.units _, ceilDiv_multiple _ hu, ceilDiv_multiple _ scale_pos]
 
 theorem inherit_target {b : Book} (hr : b.runoff) : b.childTarget = b.target := by
-  exact if_neg (fun h => Nat.not_le_of_lt hr h.2)
+  exact ite_eq_right (fun h => Nat.not_le_of_lt hr h.2)
 
 theorem runoff_carry_zero {b : Book} (hv : b.valid) (hr : b.runoff) :
     b.carry = 0 :=
@@ -190,7 +189,6 @@ theorem history_preserves_valid {b next : Book} (hv : b.valid)
     apply backing_of_index hu ((funded_iff hv.1).1 hf).2
     have left := congrArg (· * (b.cash * scale - b.carry)) units
     have right := congrArg (b.units * ·) net
-    dsimp only at left right
     rw [Nat.add_mul] at left
     rw [Nat.mul_add, Nat.mul_comm b.units amount] at right
     omega

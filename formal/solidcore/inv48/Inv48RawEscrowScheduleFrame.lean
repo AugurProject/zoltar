@@ -85,7 +85,7 @@ theorem recoveredFrame (n : Nat) (c : Context) (raw initialRuntime : Runtime)
         rw [Inv48.WholeQuote.listAppend,assoc]
         have hr : Interaction.Executes (Stmt.evalList (n+3) Inv48.Source.model.core.table c guarded [guard 5]) ht (.ok (.normal hoisted)) := by rwa [Inv48.WholeQuote.singleList]
         apply (Prefix.ofExecution hr _).trans
-        simpa only [Stmt.evalList,assoc] using localSite.reached }
+        simpa only [Stmt.evalList,assoc] using! localSite.reached }
   refine ⟨q, contextEq, ⟨⟨fuel,P,A,B,?_⟩, hoisted, ?_⟩, ?_⟩
   · exact Inv48.SiteEntryBridge.concreteEntry q n p a b quoteFn linked hp ha hb fuel P A B
   · exact runtime
@@ -115,7 +115,7 @@ theorem recoveredFrame (n : Nat) (c : Context) (raw initialRuntime : Runtime)
       have h := Prefix.ofExecution hr (fun v => listNext (n+3) Inv48.Source.model.core.table c (quoteBlockP.value :: innerTail) v >>= innerK)
       have drop : Inv48.RequestQuote.actual.drop 6 = quoteBlockP.value :: innerTail :=
         dropAt _ 6 _ actualQuoteBlock
-      simpa only [drop,Stmt.evalList,listNext,assoc] using h
+      simpa only [drop,Stmt.evalList,listNext,assoc] using! h
     · have drop : Inv48.RequestQuote.actual.drop 6 = quoteBlockP.value :: innerTail :=
         dropAt _ 6 _ actualQuoteBlock
       simpa only [q,contextEq,drop,Stmt.evalList,assoc] using quoteRest

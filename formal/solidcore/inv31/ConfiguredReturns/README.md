@@ -22,10 +22,10 @@ The conclusion applies to installations matching those manifests and canonical m
 
 ## Replay
 
-From the repository root with its locked dependencies installed, native solc 0.8.35 and Lean 4.28.0:
+From the repository root with its locked dependencies installed, native solc 0.8.35 and Lean 4.36.0:
 
 ```sh
-python3 -IB formal/solidcore/inv31/ConfiguredReturns/replay.py --solc /path/to/solc-0.8.35 --lean /path/to/lean-4.28.0
+python3 -IB formal/solidcore/inv31/ConfiguredReturns/replay.py --solc /path/to/solc-0.8.35 --lean /path/to/lean-4.36.0
 ```
 
 The replay fetches the pinned mainnet WETH verification record through the existing INV-64 reader. For an offline replay pass `--records DIRECTORY` containing the cached file `0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2.source`. Both modes check the source and runtime digests. The Sepolia WETH creation code and runtime hash come from the repository's deployment artifact.

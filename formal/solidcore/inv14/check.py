@@ -133,7 +133,7 @@ def audit_lean():
     lean = os.environ.get('LEAN', 'lean')
     env = {key: value for key, value in os.environ.items() if key not in ('LEAN_PATH', 'LEAN_SRC_PATH')}
     version = subprocess.check_output([lean, '--version'], text=True, env=env)
-    require(version.startswith('Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(version.startswith('Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
     result = subprocess.run(
         [lean, '-j1', '-DwarningAsError=true', 'Inv14.lean'], cwd=HERE, env=env,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,

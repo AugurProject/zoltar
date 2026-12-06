@@ -38,7 +38,7 @@ theorem dynamicEncoding (xs : List Nat) (valids : valid xs) : abiEncodeDynamicPa
       have a : abiEncodeStaticValue? .address (.word x)=some (wordToBytesBE wordBytes x) := by
         simp [abiEncodeStaticValue?,abiStaticBytes?,h]
       have rest := ih (fun z mem=>valids z (by simp [mem]))
-      rw [List.map_cons,abiEncodeDynamicPayload?.encodeValues];simp only [Ty.isDynamicAbi,Bool.false_eq_true,if_false,a,rest]
+      rw [List.map_cons,abiEncodeDynamicPayload?.encodeValues];simp only [Ty.isDynamicAbi,Bool.false_eq_true,ite_false,a,rest]
       rfl
   unfold array
   rw [abiEncodeDynamicPayload?]
@@ -64,6 +64,6 @@ theorem emitResult (c : Context) (r : Runtime) (xs : List Nat) (fields : c.event
   have shape : declaration.fields.isEmpty=false := rfl
   simp only [eventName,d,Bind.bind,Option.bind]
   simp only [show ("DeploymentAddressesSet" == "#yul.log4" || "DeploymentAddressesSet" == "#yul.log2")=false from rfl,
-    shape,Bool.false_and,Bool.false_eq_true,if_false,encode xs v]
+    shape,Bool.false_and,Bool.false_eq_true,ite_false,encode xs v]
   rfl
 end Inv44.Constructor

@@ -37,8 +37,8 @@ def read_native (native : NativeHistory child) (now : Nat) :
   | unforked => exact .unforked
   | forked time guard =>
     by_cases h : time ≤ now
-    · simpa only [forkAt, if_pos h] using NativeRead.forked time guard
-    · simpa only [forkAt, if_neg h] using (NativeRead.unforked (parent := child.parentFork))
+    · simpa only [forkAt, ite_eq_left h] using NativeRead.forked time guard
+    · simpa only [forkAt, ite_eq_right h] using (NativeRead.unforked (parent := child.parentFork))
 
 theorem close_native (native : NativeHistory child) : forkAt native child.close = 0 := by
   rcases ClosingRead.native_after_close _ _ (read_native native child.close) with zero | later

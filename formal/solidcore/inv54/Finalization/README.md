@@ -46,7 +46,7 @@ bidder with zero lots.
 
 ## Focused replay
 
-Use cached Lean 4.28.0 and native solc 0.8.35+commit.47b9dedd. The checker
+Use cached Lean 4.36.0 and native solc 0.8.35+commit.47b9dedd. The checker
 reuses the INV-18/54 source and layout bindings and checks the additional
 withdrawn collateral and bidder offsets. It rebuilds the proof import
 closure through ClosingRead and audits the two finalization theorem roots.

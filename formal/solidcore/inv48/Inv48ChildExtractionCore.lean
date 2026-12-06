@@ -1,4 +1,5 @@
 import Inv48ChildExtractionSelection
+import Inv48AbiPointers
 open SolidCore.Solidity.Source EvmCompiler.Simulation Inv48.EscrowPrefix
 namespace Inv48.ChildExtraction
 set_option maxRecDepth 65536
@@ -68,10 +69,13 @@ theorem dispatch (fuel : Nat) (c : Context) (state : State)
         (fun tree => tree >>= fun r => .done (finish Inv48.Source.model.core
           Inv48.EscrowEntry.fn state r)) := by
   unfold Inv48.NestedResponder.childTree ABI.Contract.callCalldataAtFromWithContext
-  simp only [canonical.selector, selected, canonical.decoded]
+  -- PR3 decodes calldata with pointer attachment; plain parameters decode unchanged.
+  have pointers := Inv48.AbiPointers.decode Inv48.EscrowEntry.fn _ args canonical.decoded
+    (by rw [Inv48.EscrowEntry.metadata.1]; decide)
+  simp only [canonical.selector, selected, pointers]
   have accepts : Inv48.EscrowEntry.fn.acceptsValue 0 = true := by
     simp [FunctionDef.acceptsValue, Inv48.EscrowEntry.metadata.2.2, wordEq]
-  simp only [accepts, if_true]
+  simp only [accepts, ite_true]
   unfold FunctionDef.call
   change Option.map _ (Option.map _
     (Inv48.EscrowEntry.fn.evalBodyEntry fuel Inv48.Source.model.core.table

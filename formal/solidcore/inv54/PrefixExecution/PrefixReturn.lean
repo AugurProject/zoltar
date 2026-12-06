@@ -95,7 +95,7 @@ theorem eval_prefixReturn (fuel : Nat) (table : FunctionTable) (context : Contex
         .ok (.word ahead) := by
       unfold BinaryOp.apply
       simp only [Value.forceAbiLazy, Bind.bind, Except.bind, BinaryOp.applyWord,
-        BinaryOp.preservesFixedBytesWidth, Bool.false_eq_true, if_false]
+        BinaryOp.preservesFixedBytesWidth, Bool.false_eq_true, ite_false]
       rw [checkedContext, hAdd]
       rfl
     change (do let result ← BinaryOp.apply context.checked .add (.word lots) (.word extra)

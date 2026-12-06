@@ -9,7 +9,7 @@ scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 
 version=$("$lean" --version)
-[[ $version == 'Lean (version 4.28.0,'* ]] || { printf '%s\n' "$version" >&2; exit 1; }
+[[ $version == 'Lean (version 4.36.0,'* ]] || { printf '%s\n' "$version" >&2; exit 1; }
 python3 "$here/bind_source.py" "$root/solidity" "$solc" "$scratch/SourceConstants.lean"
 
 cp "$here/Funding.lean" "$here/../Inv48Minimum.lean" "$here/../../inv03/Inv03Budget.lean" "$scratch/"

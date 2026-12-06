@@ -17,7 +17,7 @@ The Lean result is conditional on the storage-to-inventory and execution corresp
 
 ## Replay
 
-Run with Python 3.9+, native solc 0.8.35, Lean 4.28.0 and a Git checkout containing the baseline.
+Run with Python 3.9+, native solc 0.8.35, Lean 4.36.0 and a Git checkout containing the baseline.
 
 ```sh
 python3 -IB formal/solidcore/inv12/FullAllocation/replay.py \

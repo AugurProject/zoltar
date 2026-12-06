@@ -49,7 +49,7 @@ theorem initialFrame (question answer : Nat) : getter.initialFrame? [.word quest
 theorem publicReturn (before : State) (after : Runtime) (bs : List Nat) (out : Value)
     (holds : Decimal.Holds after bs out) :
     getter.callBodyResult before (.returned after [out]) =
-      .returned {after.state with constructorOutput? := none} [.bytes bs] := by
+      .returned {after.state with constructorOutput? := none, rawReturnData? := none} [.bytes bs] := by
   obtain ⟨_,_,_,_,rs⟩ := metadata
   cases holds with
   | direct => simp [FunctionDef.callBodyResult,FunctionDef.coerceReturnValues,rs,coerceReturnBindings,coerceReturnBindings.coerce,Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Value.untagFixedBytes,Bind.bind,Except.bind]
@@ -65,7 +65,7 @@ theorem successfulBody (fuel : Nat) (c : Context) (entry after : Runtime)
     (holds : Decimal.Holds after bs out) :
     (Functor.map (getter.callBodyResult before)
       (Stmt.eval fuel model.core.table c entry getter.body)) =
-      (pure (.returned {after.state with constructorOutput? := none} [.bytes bs]) : SolI CallResult) := by
+      (pure (.returned {after.state with constructorOutput? := none, rawReturnData? := none} [.bytes bs]) : SolI CallResult) := by
   rw [body]
   change (pure (getter.callBodyResult before (.returned after [out])) : SolI CallResult) = _
   rw [publicReturn before after bs out holds]

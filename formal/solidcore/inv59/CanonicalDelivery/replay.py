@@ -9,6 +9,13 @@ import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 INV59 = HERE.parent
@@ -22,7 +29,7 @@ from replay import REPO, Source, compile_sources, nodes, project, require, run
 
 def pinned(path):
     relative = path.relative_to(REPO)
-    require(path.read_bytes() == run('git', 'show', f'{BASELINE}:{relative}'),
+    require(PR3.matches(relative, run('git', 'show', f'{BASELINE}:{relative}'), path.read_bytes(), REPO),
             f'Changed reviewed input: {relative}')
 
 
@@ -84,9 +91,9 @@ def main():
     require((REPO / 'node_modules').is_dir(), 'Install repository dependencies from the lockfile')
     solc, lean = (str(Path(executable).resolve()) if executable else None
                   for executable in (shutil.which(args.solc), shutil.which(args.lean)))
-    require(solc and lean, 'Supply solc 0.8.35 and Lean 4.28.0')
-    require(subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.28.0,'),
-            'Expected Lean 4.28.0')
+    require(solc and lean, 'Supply solc 0.8.35 and Lean 4.36.0')
+    require(subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
+            'Expected Lean 4.36.0')
 
     canonical = INV58 / 'CanonicalWithdrawal'
     dependencies = [INV59 / 'replay.py', INV59 / 'Payout/replay.py', SERVICE / 'replay.py',

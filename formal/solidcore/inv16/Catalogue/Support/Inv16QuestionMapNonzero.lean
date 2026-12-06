@@ -118,7 +118,7 @@ private theorem joinKeepsBound {s t : DecodedStore} {l r root n : Nat}
   · simp [joinUpdate, left, right] at success
     obtain ⟨_, rfl⟩ := success
     exact old
-  simp only [joinUpdate, if_neg left, if_neg right] at success
+  simp only [joinUpdate, ite_eq_right left, ite_eq_right right] at success
   refine allocateKeepsBound old ?_ success
   exact old l
 

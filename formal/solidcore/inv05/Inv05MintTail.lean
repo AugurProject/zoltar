@@ -34,9 +34,9 @@ theorem finish (f : Nat) (c : Context) (r : Runtime) (cash units net a : Nat)
       pure (.normal (st (boolWord ok))) := by
     rw [branch]
     by_cases zero : a=0
-    · simp only [has,ok,permitted,zero,ne_eq,not_true_eq_false,decide_false,Bool.false_and,Bool.false_eq_true,if_false]
+    · simp only [has,ok,permitted,zero,ne_eq,not_true_eq_false,decide_false,Bool.false_and,Bool.false_eq_true,ite_false]
       rw [Stmt.eval]
-    · simp only [has,ok,permitted,show decide (a≠0)=true from decide_eq_true zero,Bool.true_and,if_true]
+    · simp only [has,ok,permitted,show decide (a≠0)=true from decide_eq_true zero,Bool.true_and,ite_true]
       exact precision f c r cash units net a hc hu hn ha pos up fits bound
   have last := guardResult (f+17) t c (st (boolWord ok)) (.var flag) reason ok
     (Inv32Guards.readWord _ _ _ _ _ rfl)

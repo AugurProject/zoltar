@@ -21,7 +21,7 @@ theorem call (n : Nat) (c : Context) (r : Runtime) (x : Nat) (small : x<R) (s1 s
     rw [rs]; simp [coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Inv32Library.decl,
       Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
   dsimp only [src] at out
-  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,if_false,out]
+  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,ite_false,out]
   rfl
 abbrev slot := "_ret___library_Math_ceilDiv_0"
 private def temps (r : Runtime) (dst : String) (v x y result : Nat) :=

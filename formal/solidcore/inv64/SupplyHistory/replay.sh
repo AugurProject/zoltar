@@ -6,7 +6,7 @@ repo=$(git -C "$here" rev-parse --show-toplevel)
 baseline=a0614805c393c3cedccde8d6ffb6ed222acf8eab
 lean=$(realpath "$(command -v "${LEAN:-lean}")")
 solc=$(realpath "$(command -v "${SOLC:-solc}")")
-[[ $("$lean" --version) == 'Lean (version 4.28.0,'* ]]
+[[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]]
 [[ $("$solc" --version) == *'Version: 0.8.35+commit.47b9dedd'* ]]
 work=$(mktemp -d /tmp/inv64-supply-history.XXXXXXXX)
 trap 'rm -rf -- "$work"' EXIT
@@ -15,6 +15,11 @@ mkdir "$base"
 git -C "$repo" archive "$baseline" -- solidity/contracts docs/reference/invariants.html \
     formal/solidcore/inv39/{Current,FactoryHistory,Inv39Balances.lean,Inv39History.lean} \
     formal/solidcore/inv58 formal/solidcore/inv64 | tar -x -C "$base"
+# Archived proofs compile with their reviewed PR3 migration where the archived bytes
+# are the registered pre-migration snapshot; other archived bytes stay historical.
+mkdir "$base/formal/solidcore/inv-pr3"
+cp "$repo/formal/solidcore/inv-pr3/"{pr3_reviewed.py,sources.json,lineage.json} "$base/formal/solidcore/inv-pr3/"
+(cd "$repo" && python3 -IB formal/solidcore/inv-pr3/pr3_reviewed.py overlay "$base")
 export GIT_DIR
 GIT_DIR=$(git -C "$repo" rev-parse --absolute-git-dir)
 source=$base/formal/solidcore

@@ -9,7 +9,7 @@ def entryState (c : Context) (s : State) : State :=
     worldMutatedSinceAdoption := true }
 def baseRuntime (c : Context) (s : State) : Runtime := {state:=entryState c s,locals:=[]}
 def outputState (c : Context) (s : State) (tm : Nat) :=
-  {post (entryState c s) tm with constructorOutput? := none}
+  {post (entryState c s) tm with constructorOutput? := none, rawReturnData? := none}
 
 theorem clockWord (c : Context) : EnvWord.blockTimestamp.eval c < R :=
   Nat.mod_lt _ (by decide)
@@ -21,7 +21,7 @@ theorem readyOnEntry (c : Context) (s : State) (tm : Nat) (h : Ready s tm) :
 private theorem putCongr (s t : State) (k : Field) (v : Nat) (same : s.storage=t.storage) :
     (s.storeFieldWord k.field v).storage = (t.storeFieldWord k.field v).storage := by
   unfold State.storeFieldWord State.storeFieldSlot State.loadFieldSlot
-  simp only [Field.field,Bool.false_eq_true,if_false,State.storeSlot,State.loadSlot,same]
+  simp only [Field.field,Bool.false_eq_true,ite_false,State.storeSlot,State.loadSlot,same]
   split <;> rfl
 
 theorem outputStorage (c : Context) (s : State) (tm : Nat) :

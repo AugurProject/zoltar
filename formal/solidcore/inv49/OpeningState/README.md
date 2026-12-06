@@ -83,7 +83,7 @@ and compiler-to-EVM refinement are outside this source projection.
 ## Focused replay
 
 ```sh
-LEAN=/tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+LEAN=/tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
 SOLC_035=/tmp/zoltar-solc-0.8.35 \
 bash formal/solidcore/inv49/OpeningState/replay.sh
 ```

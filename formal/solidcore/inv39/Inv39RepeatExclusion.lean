@@ -46,7 +46,7 @@ theorem successMarkerZero (before post : State) (sender self uid cap rep : Nat) 
   have ok : f.acceptsValue c.value := by simp [c,Child.callContext,FunctionDef.acceptsValue,Contract.context,wordEq]
   have start : f.evalBodyEntry 50000 model.core.table c before [.word uid,.word cap,.word rep]=
       some (Source.Stmt.eval 50000 model.core.table c r f.body) := by
-    unfold FunctionDef.evalBodyEntry; rw [if_pos ok,frame]; rfl
+    unfold FunctionDef.evalBodyEntry; rw [ite_eq_left ok,frame]; rfl
   have rejected := bodyDead 49994 c before tail rfl nonzero r ready
   rw [←bd] at rejected
   unfold TypeCheck.CheckedContract.callTargetWithContext? at run

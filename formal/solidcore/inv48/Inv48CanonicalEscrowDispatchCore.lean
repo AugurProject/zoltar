@@ -58,12 +58,12 @@ theorem atEvent (s : Schedule) (w : SolidCore.Solidity.Shared.OpenWorld)
     ∃ child, serve s w r = some child ∧
       a = Inv48.NestedResponder.response s.environment (inputState s w) child.result := by
   classical
-  simp only [policy,if_pos recognized] at matched
+  simp only [policy,ite_eq_left recognized] at matched
   cases h : serve s w r with
-  | none => simp [h] at matched
+  | none => simp only [h] at matched; cases matched
   | some child =>
-    simp only [h,Option.map_some,Option.some.injEq] at matched
-    exact ⟨child,rfl,matched.symm⟩
+    simp only [h] at matched
+    exact ⟨child,rfl,(Option.some.inj matched).symm⟩
 
 /-- Fold only the retained quote slice of the single original observation.
 The three static calls are separated structurally from escrow CALL dispatch. -/

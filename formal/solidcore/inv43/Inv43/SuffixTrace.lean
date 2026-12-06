@@ -38,7 +38,7 @@ theorem suffixExecutes (fuel : Nat) (table : FunctionTable) (c : Context) (r : R
   dsimp only [suffix, exchanges]
   rw [Stmt.evalList]
   have firstAssignment := assignBuffer fuel table c r src left right half a b leftPayload false frame leftReached
-  simp only [Bool.false_eq_true, if_false] at firstAssignment
+  simp only [Bool.false_eq_true, ite_false] at firstAssignment
   rw [firstAssignment, requestBind]
   refine Interaction.Executes.request ?_ ?_
   rw [replySuccess c r _ first h₁, caughtPure, pureBind, pureBind]
@@ -48,7 +48,7 @@ theorem suffixExecutes (fuel : Nat) (table : FunctionTable) (c : Context) (r : R
   rw [Stmt.evalList]
   have secondAssignment := assignBuffer fuel table c mid src left right half
     (u256ToWord first.address) b rightPayload true rfl rightReached
-  simp only [if_true] at secondAssignment
+  simp only [ite_true] at secondAssignment
   rw [secondAssignment, requestBind]
   refine Interaction.Executes.request ?_ ?_
   rw [replySuccess c mid _ second h₂, caughtPure, pureBind, pureBind]

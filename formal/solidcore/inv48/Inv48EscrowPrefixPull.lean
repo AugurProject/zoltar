@@ -46,7 +46,7 @@ theorem capturedFinishNormal (fn : InternalFunction) (saved : LocalEnv)
   all_goals try { have h := pureResult _ _ _ run; cases h.2 }
   case normal r =>
     split at run
-    · simp only [internalCallAssign,List.isEmpty_nil,if_true,pb,captureEmpty] at run
+    · simp only [internalCallAssign,List.isEmpty_nil,ite_true,pb,captureEmpty] at run
       have h := pureResult _ _ _ run
       cases h.2
       rfl
@@ -54,7 +54,7 @@ theorem capturedFinishNormal (fn : InternalFunction) (saved : LocalEnv)
       cases h.2
   case returned r values =>
     split at run
-    · simp only [internalCallAssign,List.isEmpty_nil,if_true,pb,captureEmpty] at run
+    · simp only [internalCallAssign,List.isEmpty_nil,ite_true,pb,captureEmpty] at run
       have h := pureResult _ _ _ run
       cases h.2
       rfl
@@ -70,7 +70,7 @@ theorem capturedInternalNormal (fuel : Nat) (t : FunctionTable) (c : Context)
     final.locals = r.locals := by
   rw [Stmt.eval] at run
   dsimp only at run
-  simp only [List.isEmpty_nil,Bool.or_true,if_true] at run
+  simp only [List.isEmpty_nil,Bool.or_true,ite_true] at run
   change ExecutesOK (Stmt.eval (fuel+1) t c r (.internalCall [] key args) >>=
     captureEmpty) trace (.normal final) at run
   cases found : t.lookup? key with

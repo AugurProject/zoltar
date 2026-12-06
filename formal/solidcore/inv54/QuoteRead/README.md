@@ -58,7 +58,7 @@ bits of the refunding bid, a settled bid and a finalized auction.
 
 ## Focused replay
 
-Run from the Zoltar checkout with Git, Python 3.10+, Lean and Lake 4.28.0,
+Run from the Zoltar checkout with Git, Python 3.10+, Lean and Lake 4.36.0,
 native solc 0.8.35, and Forge 1.5.1 on PATH. The checkout needs the Git
 object for the Zoltar baseline above. The first run downloads SolidCore and
 the dependencies pinned in its Lake manifest.
@@ -67,7 +67,7 @@ the dependencies pinned in its Lake manifest.
 work=$(mktemp -d)
 export SOLIDCORE="$work/solidity-lean"
 git clone --no-checkout https://github.com/DarkFlorist/solidity-lean.git "$SOLIDCORE"
-git -C "$SOLIDCORE" checkout --detach 9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12
+git -C "$SOLIDCORE" checkout --detach 64889b3f72f0a773f92d17fcc5f7409c12549626
 python3 -IB formal/solidcore/inv54/QuoteRead/replay.py
 ```
 

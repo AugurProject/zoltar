@@ -33,7 +33,7 @@ def funded (cap inventory floor : Nat) : Stored → Nat → Nat
 
 private theorem demand_append (a b : List Entry) :
     demand (a ++ b) = demand a + demand b := by
-  simp [demand, List.sum_append_nat]
+  simp [demand]
 
 private theorem demand_entries (t : Tree) : demand t.entries = t.weight := by
   induction t with
@@ -137,15 +137,15 @@ theorem model_rank (t : Tree) (bid : Entry) (member : bid ∈ t.entries)
     · have earlier := left bid inLeft
       have neq : a.1 ≠ bid.1 := fun eq =>
         disjoint _ (List.mem_map.mpr ⟨bid, inLeft, eq.symm⟩) _ List.mem_cons_self rfl
-      rw [if_neg neq, if_pos earlier, if_neg (asymm earlier), hl inLeft ls lu,
+      rw [ite_eq_right neq, ite_eq_left earlier, ite_eq_right (asymm earlier), hl inLeft ls lu,
         rank_none bid r (fun b hb => asymm (precedes_trans earlier (right b hb)))]
       simp
-    · rw [if_pos rfl, rank_all a l left, rank_none a r (fun b hb => asymm (right b hb))]
+    · rw [ite_eq_left rfl, rank_all a l left, rank_none a r (fun b hb => asymm (right b hb))]
       simp [precedes, before]
     · have later := right bid inRight
       have neq : a.1 ≠ bid.1 := fun eq =>
         noRootRight (List.mem_map.mpr ⟨bid, inRight, eq.symm⟩)
-      rw [if_neg neq, if_neg (asymm later), if_pos later, hr inRight rs ru,
+      rw [ite_eq_right neq, ite_eq_right (asymm later), ite_eq_left later, hr inRight rs ru,
         rank_all bid l (fun b hb => precedes_trans (left b hb) later)]
       simp [a, Nat.add_assoc]
 

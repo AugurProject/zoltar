@@ -37,7 +37,7 @@ theorem readStale (c : Context) (r : Runtime) (fields : c.storageFields=model.co
     staleCond.value.eval c r=pure (.word (boolWord (decide (stored r.state .through<EnvWord.blockTimestamp.eval c))),r) := by
   have cw := Release.clockWord c
   have sf : stored r.state .through<R := lt_trans (throughFit _) (by decide)
-  simpa [boolWord] using ReleaseQuote.binary (ReleaseQuote.readClean (clockReads c r) cw) (ReleaseQuote.readClean (reads c r .through fields) sf)
+  simpa [boolWord] using! ReleaseQuote.binary (ReleaseQuote.readClean (clockReads c r) cw) (ReleaseQuote.readClean (reads c r .through fields) sf)
     .gt (by intro h; cases h) (by intro h; cases h) (Inv32QuoteExpr.gt c.checked _ _ cw sf) _ (Nat.le_succ _)
 theorem stalePhase (n : Nat) (c : Context) (r : Runtime) (now : Nat) (time : EnvWord.blockTimestamp.eval c=now)
     (fields : c.storageFields=model.core.context.storageFields) (clone : Authority.Clone c r)
@@ -49,20 +49,20 @@ theorem stalePhase (n : Nat) (c : Context) (r : Runtime) (now : Nat) (time : Env
   have branch := Inv32Blocks.branch (n+73) model.core.table c r staleCond.value staleBody.value .skip yes test
   apply branch.trans
   by_cases ok : stored r.state .through<now
-  · rw [if_pos (show yes=true from decide_eq_true ok)]
-    simp only [finish,if_pos ok]
+  · rw [ite_eq_left (show yes=true from decide_eq_true ok)]
+    simp only [finish,ite_eq_left ok]
     exact payStale n c r now time fields clone (ready ok) (room ok)
-  · rw [if_neg (show ¬yes=true from by rw [show yes=false from decide_eq_false ok]; decide)]
-    simp only [finish,if_neg ok]
+  · rw [ite_eq_right (show ¬yes=true from by rw [show yes=false from decide_eq_false ok]; decide)]
+    simp only [finish,ite_eq_right ok]
     rw [Stmt.eval]
 private theorem rootFinish (c : Context) (r : Runtime) (tm now a b : Nat) :
     finish c (root r tm a b) now=root (finish c r now) tm a b := by
   unfold finish
   change (if stored r.state .through<now then _ else _)=_
   by_cases yes : stored r.state .through<now
-  · rw [if_pos yes,if_pos yes]
+  · rw [ite_eq_left yes,ite_eq_left yes]
     dsimp only [afterStale,Release.afterCall,root,guarded,Authority.post,Authority.bytes,Runtime.allocMemory,Runtime.withFrame,Runtime.pushScope]
-  · rw [if_neg yes,if_neg yes]
+  · rw [ite_eq_right yes,ite_eq_right yes]
 theorem phases (n : Nat) (c : Context) (r : Runtime) (tm now : Nat) (time : EnvWord.blockTimestamp.eval c=now)
     (fields : c.storageFields=model.core.context.storageFields) (clone : Authority.Clone c r) (ready : Ready r.state tm now) :
     captured.value.eval (n+76) model.core.table c (guarded r tm 0 0)=

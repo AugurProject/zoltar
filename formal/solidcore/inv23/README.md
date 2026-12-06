@@ -70,7 +70,7 @@ binding uses the following source-to-model correspondence.
 
 ## Validation
 
-From the repository root, use native solc 0.8.35 and Lean 4.28.0.
+From the repository root, use native solc 0.8.35 and Lean 4.36.0.
 
 ```sh
 python3 -IB formal/solidcore/inv23/check.py --solc /path/to/solc --lean /path/to/lean

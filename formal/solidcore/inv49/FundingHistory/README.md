@@ -18,9 +18,9 @@ The replay checks the catalogue wording and source correspondence at the revisio
 ## Focused replay
 
 ```sh
-LEAN=/tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+LEAN=/tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
 SOLC_035=/tmp/zoltar-solc-0.8.35 \
 bash formal/solidcore/inv49/FundingHistory/replay.sh
 ```
 
-The driver checks the literal clause in the pinned catalogue and working tree, and generates the threshold expression from the pinned Zoltar formula. It checks Solidity tree equality with the parent proof's pin, then reuses that proof's byte-checked import closure, native solc typed AST checks, and generated admission arithmetic. It compiles the new proof and examples with Lean 4.28.0 in a temporary directory outside the checkout. The examples exercise a positive shortfall, exact funding, overfunding, a same-universe neighbor, a foreign-finalized question, an unregistered ledger, and an inconsistent native supply observation. The axiom audit requires exactly the expected theorem reports and admits only `propext` and `Quot.sound`.
+The driver checks the literal clause in the pinned catalogue and working tree, and generates the threshold expression from the pinned Zoltar formula. It checks Solidity tree equality with the parent proof's pin, then reuses that proof's byte-checked import closure, native solc typed AST checks, and generated admission arithmetic. It compiles the new proof and examples with Lean 4.36.0 in a temporary directory outside the checkout. The examples exercise a positive shortfall, exact funding, overfunding, a same-universe neighbor, a foreign-finalized question, an unregistered ledger, and an inconsistent native supply observation. The axiom audit requires exactly the expected theorem reports and admits only `propext` and `Quot.sound`.

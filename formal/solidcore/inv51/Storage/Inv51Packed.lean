@@ -87,14 +87,15 @@ macro "packed_bits" : tactic =>
     apply BitVec.eq_of_getLsbD_eq
     intro bit inBounds
     simp only [readField, BitVec.getLsbD_extractLsb']
-    rw [replace_bit _ _ _ _ (by dsimp [nodeLeft, nodeRight, nodeHeight,
-      nodeSubtreeLots, nodeRemovedLots] at *; omega)]
+    -- Lean 4.36: unfold the field first so `value : BitVec field.width` is reducibly well-typed for `rw`.
+    dsimp [nodeLeft, nodeRight, nodeHeight, nodeSubtreeLots, nodeRemovedLots] at *
+    rw [replace_bit _ _ _ _ (by omega)]
     dsimp [nodeLeft, nodeRight, nodeHeight, nodeSubtreeLots, nodeRemovedLots] at *
     first
-    | rw [if_pos (by omega)]
+    | rw [ite_eq_left (by omega)]
       simp only [inBounds, decide_true, Bool.true_and]
       congr 1 <;> omega
-    | rw [if_neg (by omega)]
+    | rw [ite_eq_right (by omega)]
   ))
 
 @[simp] theorem decode_replace_left (word : Word) (value : Id) :

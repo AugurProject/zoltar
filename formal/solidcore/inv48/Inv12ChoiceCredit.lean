@@ -26,6 +26,6 @@ theorem funded (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (f : Re
   have right := Inv08.Authority.literal c r 0 (by decide)
   have value := Inv08.ReleaseQuote.binary left right .ne (by intro h;cases h) (by intro h;cases h)
     (Inv08.AddStream.neRead c _ 0 (f.fits _ _) (by decide))
-  simp only [if_neg (Nat.ne_of_gt positive)] at value
+  simp only [ite_eq_right (Nat.ne_of_gt positive)] at value
   exact Inv32QuoteGuard.requireEval n t c r _ true _ (value _ (Nat.le_succ _))
 end Inv12

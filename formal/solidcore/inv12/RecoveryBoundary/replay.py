@@ -9,6 +9,14 @@ import runpy
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
@@ -33,7 +41,7 @@ def require(condition, message):
 def verify_inputs():
     for line in (HERE / 'inputs.sha256').read_text(encoding='utf-8').splitlines():
         digest, relative = line.split('  ', 1)
-        require(sha256((REPO / relative).read_bytes()).hexdigest() == digest,
+        require(PR3.pin_matches(relative, digest, (REPO / relative).read_bytes()),
                 f'Source or proof dependency differs from {BASELINE}: {relative}')
 
 
@@ -121,7 +129,7 @@ def replay(solc, lean, work):
     env = dict(os.environ, LEAN_PATH=str(work))
     env.pop('LEAN_SRC_PATH', None)
     version = subprocess.check_output([lean, '--version'], cwd=work, env=env, text=True)
-    require(version.startswith('Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(version.startswith('Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
     command = [lean, '-DwarningAsError=true']
     for name in ('Inv11Source', 'Inv11', 'Inv12Source', 'Inv12', 'Choices', 'GrossShare', 'RecoverySource'):
         subprocess.run([*command, '-o', f'{name}.olean', f'{name}.lean'],

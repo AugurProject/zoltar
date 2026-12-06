@@ -13,8 +13,8 @@ theorem requireShape (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
   · change mid=r at eq
     subst mid
     dsimp only
-    split <;> first | exact Fold.pureValue (Result.reverted r _) _ trivial | skip
-    split <;> first | exact Fold.pureValue (Result.normal r) _ rfl | skip
+    split <;> try exact Fold.pureValue (Result.reverted r _) _ trivial
+    split <;> try exact Fold.pureValue (Result.normal r) _ rfl
     cases reason <;> exact Fold.pureValue (Result.reverted r _) _ trivial
 
 theorem requireHead (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)

@@ -14,8 +14,8 @@ source_root=${INV16_SOURCE_ROOT:-"$package/../../../.."}
 
 lean=${LEAN:-lean}
 case "$("$lean" --version)" in
-  'Lean (version 4.28.0,'*) ;;
-  *) echo 'INV-16 Tree requires Lean 4.28.0' >&2; exit 1 ;;
+  'Lean (version 4.36.0,'*) ;;
+  *) echo 'INV-16 Tree requires Lean 4.36.0' >&2; exit 1 ;;
 esac
 
 build=$(mktemp -d "${TMPDIR:-/tmp}/inv16-tree.XXXXXXXX")

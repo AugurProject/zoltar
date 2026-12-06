@@ -108,8 +108,8 @@ theorem marginal (prior add period : Nat) (hp : 0 < period) :
         apply (Nat.div_lt_iff_lt_mul hp).mpr
         omega
       · exact (Nat.le_div_iff_mul_le hp).mpr (by simpa using overflow)
-    rw [one, if_pos overflow, cancel]
-  · rw [Nat.div_eq_of_lt (by omega : prior%period+add%period < period), if_neg overflow, cancel]
+    rw [one, ite_eq_left overflow, cancel]
+  · rw [Nat.div_eq_of_lt (by omega : prior%period+add%period < period), ite_eq_right overflow, cancel]
 
 /-- The public purchase quote caps the basis at the smaller raw input and
     applies its minimum after taking the period ceiling. At every elapsed

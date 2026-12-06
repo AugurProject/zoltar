@@ -3,7 +3,7 @@ open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies
 namespace Inv08.Initialize
 /-- Pattern of the immutable `initializer`. -/
 def initializer : Pattern Expr :=
-  ⟨.immutable "initializer",fun | .immutable "initializer" => true | _ => false,by intro e h; dsimp only at h; split at h <;> simp_all⟩
+  ⟨.immutable "initializer",fun | .immutable "initializer" => true | _ => false,by intro e h; split at h <;> simp_all⟩
 def deployer := Authority.guard (Expr_binary BinaryOp_eq Authority.caller initializer) "Only fee streams deployer"
 def viewName := "#view228"
 def ledger := block [Authority.addressDecl tmp Option_none,Authority.via Authority.ledgerRet Authority.ledgerKey,

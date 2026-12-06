@@ -24,8 +24,8 @@ def check(models, lean):
         raise SystemExit(f'Lean executable not found: {lean}')
     lean = Path(executable).absolute()
     version = subprocess.check_output([lean, '--version'], text=True)
-    if not version.startswith('Lean (version 4.28.0,'):
-        raise SystemExit(f'Expected Lean 4.28.0, got {version.strip()}')
+    if not version.startswith('Lean (version 4.36.0,'):
+        raise SystemExit(f'Expected Lean 4.36.0, got {version.strip()}')
     roots = [HERE, HERE.parent, SOLIDCORE / 'inv32']
     sources = {path.stem: path.read_bytes() for root in roots for path in root.glob('*.lean')}
     for module, digest in MODEL_HASHES.items():

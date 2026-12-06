@@ -190,9 +190,9 @@ theorem Frame.prefix_preserved {s next : Store} (frame : Frame s next)
     intro cutoff acc
     refine ⟨if (s.nodes id).key ≤ cutoff then acc.plus (s.nodes id).amounts else acc,
       ?_, ?_⟩
-    · simp only [evalPrefix, if_neg live, terminal]
+    · simp only [evalPrefix, ite_eq_right live, terminal]
       rfl
-    · simp only [evalPrefix, if_neg live, same, terminal]
+    · simp only [evalPrefix, ite_eq_right live, same, terminal]
       rfl
   | @branch depth id live bounded nonterminal children ih =>
     have same := frame.rows id bounded
@@ -201,7 +201,7 @@ theorem Frame.prefix_preserved {s next : Store} (frame : Frame s next)
     intro cutoff acc
     let node := s.nodes id
     let level := node.level.toNat
-    simp only [evalPrefix, if_neg live, same]
+    simp only [evalPrefix, ite_eq_right live, same]
     change ∃ result, (if level = 0 ∨ high cutoff level ≠ high node.key level then _ else _) =
       some result ∧ (if level = 0 ∨ high cutoff level ≠ high node.key level then _ else _) =
       some result
@@ -229,7 +229,7 @@ theorem AllocationTrace.inclusive_prefix {s next : Store} (trace : AllocationTra
   intro depth id finite
   obtain ⟨represented, same⟩ := frame.prefix_preserved finite
   refine ⟨represented, fun cutoff => ?_⟩
-  simpa only [pinnedPrefix, MaturityMismatch.importedMismatchArm, if_true]
+  simpa only [pinnedPrefix, MaturityMismatch.importedMismatchArm, ite_true]
     using same cutoff zero
 
 theorem AllocationTrace.sentinel {s next : Store} (trace : AllocationTrace s next)

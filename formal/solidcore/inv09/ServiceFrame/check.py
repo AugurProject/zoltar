@@ -78,8 +78,8 @@ def main():
     solc, lean, imports = args.solc.resolve(), args.lean.resolve(), args.imports.resolve()
     if b'Version: 0.8.35+' not in inv09.run(solc, '--version'):
         raise SystemExit('Expected native solc 0.8.35')
-    if b'version 4.28.0,' not in inv09.run(lean, '--version'):
-        raise SystemExit('Expected Lean 4.28.0')
+    if b'version 4.36.0,' not in inv09.run(lean, '--version'):
+        raise SystemExit('Expected Lean 4.36.0')
     base_source, service_source = bind(solc)
     if not (imports / 'Completion.olean').is_file():
         raise SystemExit(f'Missing checked Completion.olean in {imports}')

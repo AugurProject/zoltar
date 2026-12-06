@@ -9,7 +9,7 @@ In a fresh directory, fetch the pinned DarkFlorist/solidity-lean source,
 build its checked interpreter, replay the arithmetic probes, and lower every
 Zoltar contract from Solidity source. Safe to rerun in the same directory.
 Requires Git, Python 3.10+, Bun with the repository dependencies installed,
-elan with Lean 4.28.0, Forge 1.5.1, Anvil 1.5.1 and native Solidity compilers.
+elan with Lean 4.36.0, Forge 1.5.1, Anvil 1.5.1 and native Solidity compilers.
 Set SOLC_035 and SOLC_028 to the native solc executable paths. FORGE and ANVIL
 override the respective binaries on PATH. Set SOLIDCORE_JOBS to limit parallel
 contract checks. Each run writes passing Lean modules under WORKDIR/models-*
@@ -22,12 +22,14 @@ proves INV-08 checkpoint frequency and full vesting against the capital fee stre
 proves the revised INV-27 oracle bounds for every uint256 input,
 and checks INV-01 and INV-04 at their numeric boundaries. Set SOLIDCORE_INV43_REPLAY=1
 to include the creation-code store/load proof. A failed proof, build, test or source declaration check exits nonzero.
+Building SolidCore.Solidity.Interface.Statements peaks at about 13 GB of memory;
+set LEAN_NUM_THREADS lower on smaller machines.
 HELP
 }
 if [[ ${1:-} == --help ]]; then usage; exit 0; fi
 if [[ $# != 1 ]]; then usage >&2; exit 2; fi
 
-base=9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12
+base=64889b3f72f0a773f92d17fcc5f7409c12549626
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 mkdir -p "$1"

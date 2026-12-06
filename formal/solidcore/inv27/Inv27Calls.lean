@@ -19,7 +19,7 @@ theorem evaluate (f : Nat) (c : Context) (r : Runtime) (p e : Nat) (hp : p<R) (h
     cases cons with
     | false => exact liquidation _ _ _ _ _ hp good' rfl
     | true =>
-      simp only [if_true]
+      simp only [ite_true]
       split
       · exact tooLarge _ _ _ _ _ hp good' (by assumption)
       · exact conservative _ _ _ _ _ hp good' (by omega)
@@ -64,6 +64,6 @@ theorem libraryCall (n : Nat) (c : Context) (r : Runtime) (p e : Nat) (hp : p<R)
       rw [rs]; simp [coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Inv32Library.decl,
         Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
     change coerceReturnBindingsRef fn.returns (empty.withFrame (frame p e)) [.word v] = .ok [.word v] at out
-    simp only [Answer.atState,internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,if_false,out]
+    simp only [Answer.atState,internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,ite_false,out]
     rfl
 end Inv27

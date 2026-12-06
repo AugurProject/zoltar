@@ -17,7 +17,7 @@ private theorem clearOne (n : Nat) (c : Context) (r : Runtime) (eth : Bool) (fie
   have V : Expr.eval c r (.word 0)=pure (.word 0,r) := by rfl
   change Stmt.eval _ _ _ _ (.assign (.storage k.name) (.word 0)) = _
   rw [Stmt.eval]; dsimp only
-  simp only [LValue.wantsMemoryRefRhs,Bool.false_eq_true,if_false,V]
+  simp only [LValue.wantsMemoryRefRhs,Bool.false_eq_true,ite_false,V]
   change (do match ← ((LValue.storage k.name).resolveWithRuntime c r).caught with
              | .ok (target,r') => match target.write c r' (.word 0) with
                | .ok updated => pure (Result.normal updated)

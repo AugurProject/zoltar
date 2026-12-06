@@ -41,9 +41,18 @@ theorem onlyCapitalLedger (n : Nat) (c : Context) (r : Runtime) (tail : List Stm
   (seqStep _ _ _ _ _ _ _ (authorized n c r clone)).trans (seqStep _ _ _ _ _ _ _ (initialized n c (post c r) fields positive))
 end Inv08.Authority
 
+/-- Lean 4.36 records each `native_decide` or `bv_decide` evaluation as its own axiom asserting `e = true`. -/
+private def nativeDecideAxiom (env : Lean.Environment) (name : Lean.Name) : Bool :=
+  name.components.contains `_native &&
+    (name.components.contains `native_decide || name.components.contains `bv_decide) &&
+    match env.find? name with
+    | some (.axiomInfo info) => info.type.isAppOfArity ``Eq 3 &&
+        info.type.getArg! 0 == .const ``Bool [] && info.type.getArg! 2 == .const ``Bool.true []
+    | _ => false
+
 open Lean in
 run_cmd
-  let allowed := #[``propext,``Classical.choice,``Quot.sound,``Lean.ofReduceBool,``Lean.trustCompiler]
+  let allowed := #[``propext,``Classical.choice,``Quot.sound]
   for name in #[``Inv08.Authority.onlyCapitalLedger,``Inv08.Authority.releaseGuards,``Inv08.Authority.fundingGuards] do
     for dep in ← collectAxioms name do
-      unless allowed.contains dep do throwError "Unexpected fee-stream authority axiom {dep}"
+      unless allowed.contains dep || nativeDecideAxiom (← getEnv) dep do throwError "Unexpected fee-stream authority axiom {dep}"

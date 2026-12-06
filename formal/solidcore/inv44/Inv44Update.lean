@@ -15,7 +15,7 @@ theorem oneShift (checked : Bool) (i : Nat) (hi : i<256) :
     unfold Shared.shlWord
     rw [evm 1 (by decide),evm i (lt_trans hi (by decide))]
     unfold EvmYul.UInt256.shiftLeft
-    rw [if_neg (by change ¬256≤i;omega)]
+    rw [ite_eq_right (by change ¬256≤i;omega)]
     change (((1 <<< i)%R)%R) = _
     simp [Nat.shiftLeft_eq,Nat.mod_eq_of_lt fit]
   simp [Source.BinaryOp.apply,Value.forceAbiLazy,Source.BinaryOp.preservesFixedBytesWidth,Source.BinaryOp.applyWord,shift,Bind.bind,Except.bind]

@@ -4,11 +4,11 @@ open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies
 namespace Inv08.Expiry
 def refField (name : String) : Pattern Expr :=
   ⟨.storageRead .ref name [], fun | .storageRead .ref n [] => n == name | _ => false,
-    by intro x h; dsimp only at h; split at h <;> simp_all⟩
+    by intro x h; split at h <;> simp_all⟩
 def endField (name : String) : Pattern Expr :=
   ⟨.index (.storageRead .element "expiries" [.var name]) (.word 0),
     fun | .index (.storageRead .element "expiries" [.var n]) (.word 0) => n == name | _ => false,
-    by intro x h; dsimp only at h; split at h <;> simp_all⟩
+    by intro x h; split at h <;> simp_all⟩
 def logicalNot : Pattern UnaryOp :=
   ⟨.logicalNot, fun | .logicalNot => true | _ => false, by intro x h; cases x <;> simp_all⟩
 def typed (name : String) (expr : Pattern Expr) := decl name (Option_some expr)

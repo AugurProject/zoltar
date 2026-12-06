@@ -29,7 +29,7 @@ From the repository root, run
 ```sh
 python3 -IB formal/solidcore/inv09/Mutation/check.py \
   --solc /tmp/zoltar-solc-0.8.35 \
-  --lean /tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean
+  --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean
 ```
 
 With `--imports /path/to/checked/imports`, the checker reuses the supplied INV-09 `.olean` objects. Use imports checked against this checkout and the same Lean version. The Solidity checks, mutation compilation and transitive axiom audit still run. Historical replay is deferred.

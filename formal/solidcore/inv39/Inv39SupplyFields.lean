@@ -10,7 +10,7 @@ def balances (s : State) : Supply := ⟨stored s theoretical,stored s circulatin
 def namedField (k : Field) : Inv32Shapes.Pattern (Option StorageField) :=
   ⟨some k.field,
     fun | some ⟨n,s,some .uint256,some (.scalar .uint256),false,0,32,false⟩ => n==k.name && s==k.slot | _ => false,
-    by intro f h; dsimp only at h; split at h
+    by intro f h; split at h
        · simp only [Bool.and_eq_true, beq_iff_eq] at h
          obtain ⟨rfl,rfl⟩ := h
          rfl

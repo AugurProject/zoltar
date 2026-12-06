@@ -79,9 +79,14 @@ theorem execute_model (memory : State) (base head timestamp value : Word) :
         let id := s.lastId + 1
         (id, writeRow (writeCount memory base id) base id (newNode s head timestamp value))) := by
   simp only [execute, append, newNode, joins]
-  split <;> try rfl
-  split <;> try rfl
-  split <;> split <;> rfl
+  -- Lean 4.36's `split` rejects these Bool/Prop conditionals; case on them explicitly.
+  by_cases h1 : value = 0 ∨ head ≠ 0 ∧ timestamp ≤ ((view memory base).nodes head).timestamp
+  · simp only [h1, ↓reduceIte, Option.map_none]
+  · simp only [h1, ↓reduceIte]
+    by_cases hj : (((view memory base).nodes head).next != 0 &&
+      ((view memory base).nodes head).size ==
+        ((view memory base).nodes ((view memory base).nodes head).next).size) = true <;>
+      simp [hj, apply_ite (Option.map _)]
 
 private theorem norm_norm (n : Nat) : norm (norm n) = norm n := Nat.mod_mod _ _
 
@@ -130,7 +135,6 @@ theorem view_eq {memory base s} (h : Represents memory base s) (hv : Valid s) :
   congr 1
   · exact h.1
   · funext i
-    change (if i < 2^64 then row memory base i else emptyNode) = nodes i
     split
     · exact h.2 i ‹_›
     · exact (hv.fresh i (by change lastId < i; omega)).symm

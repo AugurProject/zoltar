@@ -27,7 +27,7 @@ theorem callbackExpression (c : Context) (r : Runtime) (g : Nat)
   have add : BinaryOp.apply true .add (.word 4000000) (.word g) = .ok (.word (4000000+g)) := by
     have V : BinaryOp.applyWord true .add 4000000 g = .ok (4000000+g) := by
       have h := Inv32Rounding.addition 4000000 g (by decide) hw
-      rw [if_pos hs] at h
+      rw [ite_eq_left hs] at h
       cases z : BinaryOp.applyWord true .add 4000000 g <;> simp_all [Except.toOption]
     simp [BinaryOp.apply,Value.forceAbiLazy,BinaryOp.preservesFixedBytesWidth,V,Bind.bind,Except.bind]
   apply evalFormula callbackFormula c r (4000000+g)

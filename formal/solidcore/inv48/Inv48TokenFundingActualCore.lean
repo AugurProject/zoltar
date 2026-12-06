@@ -37,7 +37,7 @@ theorem deltas (A : Nat → Prop) (s post : State) (b : Balances) (payer escrow 
     before.balances payer P, before.balances escrow E]
   by_cases same : payer = escrow
   · subst escrow
-    simp only [move, balanceSet, if_true]
+    simp only [move, balanceSet, ite_true]
     exact ⟨Nat.sub_add_cancel enough, Nat.sub_add_cancel enough⟩
   · simp [move, balanceSet, same, Ne.symm same]
 

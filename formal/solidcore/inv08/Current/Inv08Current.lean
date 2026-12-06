@@ -18,13 +18,13 @@ private theorem searchAgrees (f g : Nat → Nat) (tm k lo hi : Nat)
   | succ k ih =>
     simp only [search]
     by_cases run : lo<hi
-    · rw [if_pos run,if_pos run]
+    · rw [ite_eq_left run,ite_eq_left run]
       have bounds : lo<middle lo hi ∧ middle lo hi≤hi := by unfold middle; omega
       rw [same _ (by omega) bounds.2]
       split
       · exact ih _ _ (fun i l h => same i (by omega) h)
       · exact ih _ _ (fun i l h => same i l (by omega))
-    · rw [if_neg run,if_neg run]
+    · rw [ite_eq_right run,ite_eq_right run]
 
 /-- Only funded record IDs 1 through last are ordered. The Solidity mapping
 beyond the last ID contains zeroes, so no monotonicity is required there. -/
@@ -35,11 +35,11 @@ theorem selectedBoundary (ends : Nat → Nat) (tm settled last : Nat)
     settled≤q ∧ q≤last ∧ ∀ i, 0<i → i≤last → (ends i≤tm ↔ i≤q) := by
   dsimp only [selected]
   by_cases top : last=0 ∨ ends last≤tm
-  · rw [if_pos top]
+  · rw [ite_eq_left top]
     refine ⟨ordered,le_rfl,?_⟩
     intro i pos hi
     exact iff_of_true (by rcases top with h|h; omega; exact le_trans (sorted i last pos hi le_rfl) h) hi
-  · rw [if_neg top]
+  · rw [ite_eq_right top]
     have lt : settled<last := by
       by_contra h
       have eq : settled=last := by omega
@@ -50,14 +50,14 @@ theorem selectedBoundary (ends : Nat → Nat) (tm settled last : Nat)
       · omega
       · exact le_trans (sorted i settled pos hi ordered) ok
     by_cases next : tm<ends (settled+1)
-    · rw [if_pos next]
+    · rw [ite_eq_left next]
       refine ⟨le_rfl,ordered,?_⟩
       intro i pos hi
       refine ⟨fun e => ?_,paidPrefix i pos⟩
       by_contra later
       have := sorted (settled+1) i (by omega) (by omega) hi
       omega
-    · rw [if_neg next]
+    · rw [ite_eq_right next]
       let low := settled+1
       let bounded := fun i => ends (max low (min i last))
       have monotone : Monotone bounded := by
@@ -100,23 +100,23 @@ theorem search_loop (endAt : Nat → Nat) (time fuel low high : Nat)
   | zero =>
     rw [search, expiryLoop]
     have stop : ¬ low < high := by simp at width; omega
-    rw [dif_neg stop]
+    rw [dite_eq_right stop]
   | succ fuel ih =>
     rw [search, expiryLoop]
     by_cases loop : low < high
-    · rw [if_pos loop, dif_pos loop]
+    · rw [ite_eq_left loop, dite_eq_left loop]
       rw [Nat.pow_succ] at width
       dsimp only
       by_cases branch : endAt (middle low high) ≤ time
-      · rw [if_pos branch, if_pos branch]
+      · rw [ite_eq_left branch, ite_eq_left branch]
         apply ih
         unfold middle
         omega
-      · rw [if_neg branch, if_neg branch]
+      · rw [ite_eq_right branch, ite_eq_right branch]
         apply ih
         unfold middle
         omega
-    · rw [if_neg loop, dif_neg loop]
+    · rw [ite_eq_right loop, dite_eq_right loop]
 
 def expirySearch (endAt : Nat → Nat) (time settled last : Nat) :=
   if last = 0 ∨ endAt last ≤ time then last
@@ -372,7 +372,7 @@ theorem funding_represents (h : Represents s history paid) (endFit : s.through +
           exact Nat.lt_of_lt_of_le h.positive (Nat.le_add_left _ _)
         · exact Nat.lt_of_le_of_ne (oldCap _ (by omega) le_rfl) same
       have index := h.indexBound s.last le_rfl
-      simp only [id, nextId, if_neg same]
+      simp only [id, nextId, ite_eq_right same]
       omega
   have fit : id < 2^48 := finalIndex.trans_lt endFit
   have prefixLast : fundedPrefix history id = streams history := by

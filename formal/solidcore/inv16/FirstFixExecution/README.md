@@ -53,7 +53,7 @@ bytecode refinement and zero-value deletion are outside this module.
 
 ## Focused replay
 
-Use Lean 4.28.0 and native solc 0.8.35. Point the shared import paths
+Use Lean 4.36.0 and native solc 0.8.35. Point the shared import paths
 at the checked SolidCore and EvmYul Lean build directories.
 
 ```sh

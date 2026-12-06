@@ -44,12 +44,12 @@ theorem mature_project (s : ReporterStorage) (u tick : Nat) (append : Bool) :
       (freeze s.project u tick append).checkpoint := by
     funext v d
     by_cases h : append = true ∧ v = u
-    · simp only [ReporterStorage.mature, ReporterStorage.project, freeze, h, if_true,
+    · simp only [ReporterStorage.mature, ReporterStorage.project, freeze, h, ite_true,
         ceiling_append, true_and]
       rcases h with ⟨_, rfl⟩
       cases ceiling (s.history v) d <;> rfl
     · have h' : ¬ (append = true ∧ v = u ∧ d < tick) := fun ⟨a,b,_⟩ => h ⟨a,b⟩
-      simp only [ReporterStorage.mature, ReporterStorage.project, freeze, h, h', if_false]
+      simp only [ReporterStorage.mature, ReporterStorage.project, freeze, h, h', ite_false]
       cases ceiling (s.history v) d <;> rfl
   change ReporterState.mk _ (s.mature u tick append).project.checkpoint _ =
     ReporterState.mk _ (freeze s.project u tick append).checkpoint _

@@ -13,7 +13,7 @@ theorem rejectedCall (n : Nat) (c : Context) (r : Runtime) (k : Kind) (a b val :
   let base := {r with locals:=[]}
   let inner := base.withFrame (frame k a b val)
   have args : Expr.evalRefArgList c r (exprs k x y z) = pure (values k a b val,r) := by
-    cases k <;> simp only [exprs,values,reduceCtorEq,if_false,if_true] <;>
+    cases k <;> simp only [exprs,values,reduceCtorEq,ite_false,ite_true] <;>
       simp only [Expr.evalRefArgList,Expr.orderFuel,Expr.listEvalFuel,Nat.reduceAdd,Expr.evalRefArgListFuel,
         Inv32ProductCall.wordArg _ _ _ _ X,Inv32ProductCall.wordArg _ _ _ _ Z,okBind]
     simp only [Inv32ProductCall.wordArg _ _ _ _ (Y rfl),Inv32ProductCall.wordArg _ _ _ _ Z,okBind]

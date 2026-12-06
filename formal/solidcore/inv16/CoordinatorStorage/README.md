@@ -60,7 +60,7 @@ identity and wrapper dispatch, and setter implementation remain external.
 ## Focused check
 
 Run `sh formal/solidcore/inv16/CoordinatorStorage/check.sh` from the
-checkout with `LEAN` pointing to Lean 4.28.0 and `SOLC` pointing to solc
+checkout with `LEAN` pointing to Lean 4.36.0 and `SOLC` pointing to solc
 0.8.35. Set `INV16_READBACK_IMPORTS` to the colon-separated import
 directories for the checked `Inv16Composition`,
 `SolidCore.Solidity.Keccak`, and their transitive imports. The checker

@@ -141,7 +141,7 @@ def ctor : FunctionDef := sourceFn.get existsFn
 theorem ctorFacts : metadata ctor ∧ bodyMatches ctor.body := by
   have h := certificate
   rw [← Option.some_get existsFn] at h
-  simpa only [Option.map_some,Option.some.injEq,Bool.and_eq_true] using h
+  simpa only [Option.map_some,Option.some.injEq,Bool.and_eq_true] using! h
 theorem bodyFromSource : ctor.body=body := by
   have h := ctorFacts.2
   unfold bodyMatches at h

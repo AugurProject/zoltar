@@ -29,7 +29,7 @@ theorem innerRun (n : Nat) (c : Context) (r : Runtime) (d : Direction) (x y a f 
     have assigned : internalCallAssign pre (targets d) [.word q,.word fee] = pure (.normal next) := by
       unfold internalCallAssign
       have nonempty : (targets d).isEmpty = false := rfl
-      simp only [nonempty,Bool.false_eq_true,if_false,write]
+      simp only [nonempty,Bool.false_eq_true,ite_false,write]
     have cap := Inv32Internal.capture _ _ _ _ _ (targets d) _ (called.trans assigned)
     apply pass _ _ _ _ _ _ _ _ _ cap
     exact Inv32Exit.stop _ _ _ _ _ _ [] _ (show Terminates r (some [.word q,.word fee]) _ from

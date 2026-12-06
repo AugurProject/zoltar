@@ -130,7 +130,7 @@ theorem first_question_cash (r : SettlementQuoteReads) (ws : List Nat) (cash : N
       Nat.lt_of_lt_of_le (Nat.mod_lt _ n) netCap
     have eq : cash * scale * final.bookUnits = amount := by
       simp only [amount, divisor, Nat.mul_assoc, Nat.mul_comm scale]
-    rw [quote_nonempty final cash empty, supply.trans fresh, increment, if_pos rfl, eq]
+    rw [quote_nonempty final cash empty, supply.trans fresh, increment, ite_eq_left rfl, eq]
     change rounded (amount / net final * net final) divisor = cash
     have hi := (rounded_le _ _ _ d).mpr (Nat.div_mul_le_self amount (net final))
     have pred : (cash - 1) * divisor + divisor = amount := by

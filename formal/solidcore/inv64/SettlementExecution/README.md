@@ -31,7 +31,7 @@ needs its target delegatecall to complete.
 
 ## Replay
 
-From the repository root, install the pinned Bun dependencies for Anvil and put Lean 4.28.0 and native solc 0.8.35 on `PATH`.
+From the repository root, install the pinned Bun dependencies for Anvil and put Lean 4.36.0 and native solc 0.8.35 on `PATH`.
 
 ```sh
 python3 -B formal/solidcore/inv64/SettlementExecution/replay.py \

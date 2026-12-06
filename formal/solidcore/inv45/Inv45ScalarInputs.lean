@@ -11,7 +11,7 @@ theorem greater (c : Context) (r : Runtime) (lo hi : Int) (L : Signed.inRange lo
   have reverse : Shared.sgtWord (Signed.word hi) (Signed.word lo)=Shared.sltWord (Signed.word lo) (Signed.word hi) := by
     unfold Shared.sgtWord Shared.sltWord Shared.liftEvmBinary EvmYul.UInt256.sgt EvmYul.UInt256.slt;rw [eq]
   change Except.ok (Value.word (Shared.sgtWord (Signed.word hi) (Signed.word lo)))=_
-  rw [reverse,Signed.ltWord lo hi L H,if_pos rise]
+  rw [reverse,Signed.ltWord lo hi L H,ite_eq_left rise]
 theorem payoutDecl (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (id other k : Nat)
     (pointer : r.lookupLocal? "payoutNumerators"=some (.memoryRef id))
     (cell : r.loadMemory? id=some (.fixedArray [.word other,.word k])) (K : k<R) :
@@ -22,7 +22,7 @@ theorem payoutDecl (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime) 
   have args : Expr.evalListFuel 3 c r [.var "payoutNumerators",.word 1]=pure ([.fixedArray [.word other,.word k],.word 1],r) := by
     rw [Expr.evalListFuel,arr];rfl
   have ix : Expr.evalFuel 4 c r (.index (.var "payoutNumerators") (.word 1))=pure (.word k,r) := by
-    rw [Expr.evalFuel];simp only [Expr.hasStorageRoot,Expr.hasStorageRefRoot,ns,Option.isSome_none,Bool.false_eq_true,if_false,args,Inv08.Authority.bindPure]
+    rw [Expr.evalFuel];simp only [Expr.hasStorageRoot,Expr.hasStorageRefRoot,ns,Option.isSome_none,Bool.false_eq_true,ite_false,args,Inv08.Authority.bindPure]
     rfl
   have cast : uintCast? 256 (.word k)=.ok (.word k) := by
     simp [uintCast?,Value.forceAbiLazy,Value.asStorageWord?,show Shared.norm k=k from Nat.mod_eq_of_lt K,Bind.bind,Except.bind];exact K

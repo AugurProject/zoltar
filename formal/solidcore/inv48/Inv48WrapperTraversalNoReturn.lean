@@ -49,8 +49,8 @@ theorem loopNeverSound (k : Nat) (stmt : Stmt) (safe : loopFalls k stmt = true)
     | zero => intro trace rt vs run; rw [Stmt.eval] at run; cases run
     | succ n =>
       cases stmt <;> try simp only [loopFalls] at safe
-      all_goals first | contradiction | apply varNever | apply memoryNever | apply assignNever |
-        apply requireNever | apply exprNever | apply captureNever | apply callNever | skip
+      all_goals try (first | contradiction | apply varNever | apply memoryNever | apply assignNever |
+        apply requireNever | apply exprNever | apply captureNever | apply callNever)
       case tryExternalCall kind target data value gas first check returns cleanups body catches =>
         cases catches with
         | nil =>

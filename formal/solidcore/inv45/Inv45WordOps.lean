@@ -20,7 +20,7 @@ theorem plusOne (v : Int) (A : inRange v) (neg : v<0) :
   by_cases e : v = -1
   · subst v;rfl
   have neg' : v+1<0 := by omega
-  unfold word;rw [if_pos neg,if_pos neg']
+  unfold word;rw [ite_eq_left neg,ite_eq_left neg']
   have r : (v+↑R).toNat+1<R := by norm_num [H,R] at *;omega
   rw [Nat.mod_eq_of_lt r]
   apply congrArg (fun x => Except.ok (Value.int x))
@@ -35,7 +35,7 @@ theorem negateNonpositive (v : Int) (A : inRange v) (low : -(H:Int)<v) (hi : v�
   by_cases e : v=0
   · subst v;rfl
   have neg : v<0 := by omega
-  unfold word;rw [if_pos neg,if_neg (by omega : ¬ -v<0)]
+  unfold word;rw [ite_eq_left neg,ite_eq_right (by omega : ¬ -v<0)]
   have r : R-(v+↑R).toNat<R := by norm_num [H,R] at *;omega
   rw [Nat.mod_eq_of_lt r]
   apply congrArg (fun x => Except.ok (Value.int x))

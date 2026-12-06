@@ -9,7 +9,7 @@ authorization window.
 
 ## Reproduce
 
-Run from the repository root with Python 3 and Lean 4.28.0.
+Run from the repository root with Python 3 and Lean 4.36.0.
 
 ```sh
 python3 formal/solidcore/inv57/replay.py --lean /path/to/lean

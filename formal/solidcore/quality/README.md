@@ -1,9 +1,9 @@
 # Maintaining Lean proofs
 
-Use Lean **4.28.0**, the version pinned by the Solidity interpreter. From the repository root, select that version for Lake and Lean. The first Lake command downloads the revisions in the checked-in manifest.
+Use Lean **4.36.0**, the version pinned by the Solidity interpreter. From the repository root, select that version for Lake and Lean. The first Lake command downloads the revisions in the checked-in manifest.
 
 ```bash
-export ELAN_TOOLCHAIN=leanprover/lean4:v4.28.0
+export ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0
 elan toolchain install "$ELAN_TOOLCHAIN"
 q=formal/solidcore/quality
 proof=formal/solidcore/inv05/Inv05Issuance.lean
@@ -14,7 +14,7 @@ python3 -B "$q/lake_tools.py" try "$proof" --tactic omega
 python3 -B "$q/profile.py" "$proof" --threshold-ms 5
 ```
 
-The first command scans all tracked Lean sources for trailing whitespace and missing final newlines. The semantic lint command compiles a scratch copy with Lean's built-in linters and warnings as errors, then runs the Batteries environment linters. Both lint entry points omit blanket documentation checks. Add a comment when it explains an assumption, a non-obvious proof step, or a detail such as storage layout that the declaration does not convey. Self-explanatory declarations need no comment. CI runs the corpus scan, builds the quality package, lints the issuance proof, checks its imports and runs the cleanup guard regressions. CI writes build products to Lake's ignored cache.
+The first command scans all tracked Lean sources for trailing whitespace and missing final newlines. The semantic lint command compiles a scratch copy with Lean's built-in linters and warnings as errors, then runs the Batteries environment linters. On Lean 4.36 the compiler's `checkUnivs`, `defProp` and `extra.dupNamespace` linters replace the Batteries linters of the same purpose. Both lint entry points omit blanket documentation checks. Add a comment when it explains an assumption, a non-obvious proof step, or a detail such as storage layout that the declaration does not convey. Self-explanatory declarations need no comment. CI runs the corpus scan, builds the quality package, lints the issuance proof, checks its imports and runs the cleanup guard regressions. CI writes build products to Lake's ignored cache.
 
 For an invariant with generated or local imports, use the compiled dependencies and `LEAN_PATH` from its own replay. Supply `--module Foo.Bar` to the linter or edit guard when the replay stages the file as `Foo.Bar`. Independent packages can use the same local names, such as `Examples`. Combining their directories into one search path can select the wrong proof.
 
@@ -45,12 +45,12 @@ python3 -B "$q/external.py" llm-fix --apply "$proof"
 
 Formatting and lint fixes preview a diff by default. The linter returns a failing status for findings. The fixer handles adjacent introductions and a simple temporary equality immediately consumed by a rewrite. Other findings are advisory. Before writing, both wrappers compile the original and the proposed module and compare every exported snapshot entry, including private helpers present in the compiled environment. The comparison covers declaration names, kinds, types, universe parameters, unsafe flags, definition bodies and recursive axiom dependencies. Changes to explicit heartbeat settings are rejected. An edit that changes a generated auxiliary declaration requires manual review. Run the invariant's own replay after applying edits, including its endpoint axiom checks and any source registry verification.
 
-| Tool | Lean 4.28 compatibility |
+| Tool | Lean 4.36 compatibility |
 | --- | --- |
-| [lean-fmt](https://github.com/jcreinhold/lean-fmt) | The published toolchains start after 4.28. The tested revision `8f37c1e4` uses `Lake.Module.irArts`, unavailable on 4.28. The formatting command uses leaner's compatible formatter. |
-| [Leankeel](https://github.com/conao3/rust-leankeel) | Revision `8f589536` targets 4.35. Its native module uses newer message and data APIs. The supported cleanup commands use lint-llm-proofs and tryAtEachStep. |
-| [lint-llm-proofs](https://github.com/jessealama/lint-llm-proofs) | The pinned plugin compiles on 4.28 and its six upstream diagnostic controls pass. |
-| [leaner](https://github.com/SrGaabriel/leaner) | The pinned revision builds on 4.28 and provides both formatting and an advisory declaration-usage report. |
+| [lean-fmt](https://github.com/jcreinhold/lean-fmt) | Revision `8f37c1e4` targets 4.36 but is not integrated. The formatting command uses leaner. |
+| [Leankeel](https://github.com/conao3/rust-leankeel) | Revision `8f589536` targets 4.35 and is not integrated. The supported cleanup commands use lint-llm-proofs and tryAtEachStep. |
+| [lint-llm-proofs](https://github.com/jessealama/lint-llm-proofs) | The pinned revision declares 4.26. It was verified on 4.28; verify its build and six upstream diagnostic controls on 4.36 before relying on it. |
+| [leaner](https://github.com/SrGaabriel/leaner) | The pinned revision declares 4.30.0-rc2. It was verified on 4.28; verify that it builds on 4.36 before relying on its formatting or advisory declaration-usage report. |
 
 To inspect dead-code candidates, build the owning Lake package and run `"$tools/leaner/.lake/build/bin/leaner" weed /absolute/path/to/package -j --entry-points Qualified.entry` in its replay environment. Check that the report scanned the expected modules. An incomplete search path can produce a zero-module report. In a control project the analyzer found an unused public declaration and missed a private helper. Check replay scripts, generated modules and external theorem entry points before deleting a candidate.
 

@@ -40,7 +40,7 @@ private theorem writeTail (runtime memory : ByteArray) (dst : Nat)
       simpa only [Array.length_toList, ByteArray.size_data] using one.le
     simp [ByteArray.write, zero, emptyTail, List.take_append_drop]
   have lt : 1 < runtime.size := by omega
-  rw [ByteArray.write, if_neg zero, if_neg (Nat.not_le.mpr lt), Nat.min_self,
+  rw [ByteArray.write, ite_eq_right zero, ite_eq_right (Nat.not_le.mpr lt), Nat.min_self,
     Nat.min_eq_right fits]
   dsimp only
   rw [Nat.sub_self, Nat.sub_eq_zero_of_le prefixFits]
@@ -116,7 +116,7 @@ theorem returnsPayload (s : SharedState .EVM) (first second base : UInt256)
   unfold load
   rw [codeSize, codeSize, firstSize, secondSize]
   dsimp only
-  rw [sizeA, sizeB, if_pos ⟨by omega, by omega, prefixSize, by rwa [total]⟩, total]
+  rw [sizeA, sizeB, ite_eq_left ⟨by omega, by omega, prefixSize, by rwa [total]⟩, total]
   unfold copyBody
   dsimp only
   rw [copyMemory, copyPreservesCode, copyMemory]

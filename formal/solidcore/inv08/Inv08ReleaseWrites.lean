@@ -3,13 +3,13 @@ open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies
 namespace Inv08.ReleaseWrites
 private def header (field : String) : Pattern Expr :=
   ⟨.storageRead .header field [], fun | .storageRead .header name [] => name==field | _ => false,
-    by intro e h; dsimp only at h; split at h <;> simp_all⟩
+    by intro e h; split at h <;> simp_all⟩
 private def duration : Pattern Expr :=
   ⟨.storageRead .ref "rewardDuration" [], fun | .storageRead .ref n [] => n=="rewardDuration" | _ => false,
-    by intro e h; dsimp only at h; split at h <;> simp_all⟩
+    by intro e h; split at h <;> simp_all⟩
 private def slot (field : String) : Pattern LValue :=
   ⟨.storage field, fun | .storage n => n==field | _ => false,
-    by intro e h; dsimp only at h; split at h <;> simp_all⟩
+    by intro e h; split at h <;> simp_all⟩
 def increment (name : String) := clean (clean (Expr_binary BinaryOp_mul (wvar name) (clean duration)))
 def update (op : Pattern BinaryOp) (field : String) (rhs : Pattern Expr) :=
   Stmt_exprStmt (Expr_assignment (Option_some op) (Option_some (ValueCleanup_uint (lit 256))) (header field) rhs)

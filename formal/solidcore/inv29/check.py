@@ -56,11 +56,11 @@ def main():
 
     lean = shutil.which(args.lean)
     if lean is None:
-        raise SystemExit('Lean is missing. Pass the Lean 4.28.0 executable with --lean.')
+        raise SystemExit('Lean is missing. Pass the Lean 4.36.0 executable with --lean.')
     lean = str(Path(lean).absolute())
     version = subprocess.check_output([lean, '--version'], text=True, cwd=HERE)
-    if not version.startswith('Lean (version 4.28.0,'):
-        raise SystemExit(f'Expected Lean 4.28.0, got {version.strip()}')
+    if not version.startswith('Lean (version 4.36.0,'):
+        raise SystemExit(f'Expected Lean 4.36.0, got {version.strip()}')
     proof = subprocess.run(
         [lean, '-DwarningAsError=true', 'Inv29.lean'],
         cwd=HERE, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

@@ -8,6 +8,14 @@ from pathlib import Path
 import re
 import subprocess
 from tempfile import TemporaryDirectory
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -22,7 +30,7 @@ def run(*args, **kwargs):
 
 def pinned(path):
     data = (REPO / path).read_bytes()
-    if data != run('git', 'cat-file', 'blob', f'{BASELINE}:{path}', cwd=REPO):
+    if not PR3.matches(path, run('git', 'cat-file', 'blob', f'{BASELINE}:{path}', cwd=REPO), data):
         raise SystemExit(f'Source drift: {path}')
     return data
 
@@ -240,8 +248,8 @@ def main():
     solc, lean = args.solc.resolve(), args.lean.resolve()
     if b'Version: 0.8.35+' not in run(solc, '--version'):
         raise SystemExit('Expected native solc 0.8.35')
-    if b'version 4.28.0,' not in run(lean, '--version'):
-        raise SystemExit('Expected Lean 4.28.0')
+    if b'version 4.36.0,' not in run(lean, '--version'):
+        raise SystemExit('Expected Lean 4.36.0')
     source = Projection(*production(solc)).generate()
     env = os.environ.copy()
     with TemporaryDirectory(prefix='inv09-current-') as build:

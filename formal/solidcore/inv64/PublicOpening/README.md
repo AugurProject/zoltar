@@ -17,7 +17,7 @@ The proof applies under ordinary source execution with the canonical initialized
 
 ## Replay
 
-From the repository root with native solc 0.8.35, Lean 4.28.0 and Git history containing the published proof baselines:
+From the repository root with native solc 0.8.35, Lean 4.36.0 and Git history containing the published proof baselines:
 
 ```sh
 python3 -IB formal/solidcore/inv64/PublicOpening/replay.py \

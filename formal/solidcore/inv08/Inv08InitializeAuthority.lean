@@ -17,7 +17,7 @@ theorem ledgerOK (n : Nat) (c : Context) (r : Runtime) (size : (bytes c r).lengt
     (Inv32Guards.readWord _ _ _ _ _ rfl) (by rw [Ty.coerceValue?])
   have cond := ReleaseQuote.binary (localReads c finish viewName v rfl) (literal c finish 0 (by decide)) .ne
     (by intro h; cases h) (by intro h; cases h) (AddStream.neRead c v 0 fit (by decide))
-  rw [if_neg (show v≠0 from nz)] at cond
+  rw [ite_eq_right (show v≠0 from nz)] at cond
   have good := AddStream.requireHolds (n+38) c finish _ "Invalid fee authority" cond
   have nilStep : Stmt.evalList (n+39) model.core.table c finish []=pure (.normal finish) := by rw [Stmt.evalList]
   exact Inv32Hoist.block (n+39) model.core.table c r finish _ ((seqStep _ _ _ _ _ _ _ z).trans

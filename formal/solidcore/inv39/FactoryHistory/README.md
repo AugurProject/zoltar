@@ -111,7 +111,7 @@ EVM executions into that projection is a source-level argument.
 
 ## Replay
 
-Run the package's `replay.sh` with Lean 4.28.0 and native solc 0.8.35 on
+Run the package's `replay.sh` with Lean 4.36.0 and native solc 0.8.35 on
 PATH, or supply `LEAN` and `SOLC`. It also uses Bash, Python 3 and ripgrep.
 It builds the small Current arithmetic closure and the factory proof and
 examples in a temporary directory. The audit checks all INV-39 declarations

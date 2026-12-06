@@ -7,8 +7,8 @@ repo=$(git -C "$here" rev-parse --show-toplevel)
 lean_prefix=$("${LEAN:-lean}" --print-prefix)
 lean="$lean_prefix/bin/lean"
 solc=$(realpath "$(command -v "${SOLC_035:-solc-0.8.35}")")
-if [[ $("$lean" --version) != 'Lean (version 4.28.0,'* ]]; then
-  echo 'Expected Lean 4.28.0' >&2
+if [[ $("$lean" --version) != 'Lean (version 4.36.0,'* ]]; then
+  echo 'Expected Lean 4.36.0' >&2
   exit 1
 fi
 

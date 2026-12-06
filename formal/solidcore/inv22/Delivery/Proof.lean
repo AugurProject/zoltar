@@ -62,7 +62,7 @@ theorem committed_operands
   · cases step
     rfl
   · have nonzero : Inv61.liveLots s.cohort.tree receipt.path ≠ 0 := Nat.ne_of_gt live
-    rw [preview, if_neg nonzero]
+    rw [preview, ite_eq_right nonzero]
     exact previewEq
   · simpa [selected, ClaimOrder.remove_projection] using engine
 
@@ -147,10 +147,10 @@ theorem committed_projection
   obtain ⟨owner, live, amount, _, engine, cleared, _⟩ := committed_operands step
   have fill := live_fill cut 0 book receipt.path (currentBook ▸ live)
   rw [← currentBook] at fill
-  simp only [claim, Reads.cohort, if_neg (Nat.ne_of_gt live)]
+  simp only [claim, Reads.cohort, ite_eq_right (Nat.ne_of_gt live)]
   refine ⟨?_, cleared.symm, congrArg (s.detachedLots + ·) fill, ?_⟩
   · simpa [selected, ClaimOrder.effective, Reads.order, ClaimOrder.remove_projection] using engine.symm
-  · rw [owner, if_pos rfl, amount]
+  · rw [owner, ite_eq_left rfl, amount]
     simp [selected, ClaimOrder.effective, Reads.order, ClaimOrder.remove_projection]
 
 structure Backing where

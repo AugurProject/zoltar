@@ -14,7 +14,7 @@ theorem setLatest (w : Nat) (x : Digits) (seen : Shared.norm w=x.pack) (v : Fin 
     norm_num [B]
     omega
   have normal : Shared.norm ({x with b:=v}).pack = ({x with b:=v}).pack := Nat.mod_eq_of_lt (fits _)
-  simp only [replace,wordReplaceBitRange,show (48==0)=false by decide,Bool.false_eq_true,if_false,seen,
+  simp only [replace,wordReplaceBitRange,show (48==0)=false by decide,Bool.false_eq_true,ite_false,seen,
     small,Nat.mod_eq_of_lt v.isLt,previous,updated,normal]
 
 theorem latestField (s : State) (id : Nat) (fit : id<B) :
@@ -26,7 +26,7 @@ theorem latestField (s : State) (id : Nat) (fit : id<B) :
   let y := {x with b:=v}
   have storedWord : (s.storeFieldWord Field.latest.field id).loadSlot 0 = y.pack := by
     change (s.storeSlot 0 _).loadSlot 0 = _
-    rw [slotAfter,if_pos rfl]
+    rw [slotAfter,ite_eq_left rfl]
     exact setLatest _ _ seen v
   have before (off : Nat) : wordBitRange off 48 (s.loadSlot 0) = wordBitRange off 48 x.pack := by
     simp [wordBitRange,seen,show Shared.norm x.pack=x.pack from Nat.mod_eq_of_lt (fits x)]

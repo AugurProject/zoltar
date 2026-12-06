@@ -63,7 +63,7 @@ theorem nestedSlice (n : Nat) (c : Context) (r : Runtime) (p u : Nat) (tail : Fr
     change Stmt.eval (n+15) t c middle (.requireStmt LiquidationLibrary.uncertaintyCondition (some "Invalid oracle uncertainty")) = _
     rw [Stmt.eval]
     dsimp only
-    rw [LiquidationLibrary.uncertaintyEval c middle u hu (by dsimp [middle]; locals_simp),if_pos good]
+    rw [LiquidationLibrary.uncertaintyEval c middle u hu (by dsimp [middle]; locals_simp),ite_eq_left good]
     rfl
   have decl := Inv32FloorStart.zero (n+14) t c middle "_sol_hoist_0"
   rw [Inv32FloorStart.seqStep _ _ _ _ _ _ _ guard,

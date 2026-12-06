@@ -80,7 +80,7 @@ theorem interiorJoin (fuel : Nat) (table : FunctionTable) (c : Context) (r mid o
   have restRun := reachedAppend fuel table c r mid out (collateralWrite :: fundingCode) tailCode [] rest fundRun tail
   have guardRun : Reached (Stmt.evalList fuel table c r [minP.value]) first r := by
     rw [singleList]; exact guard
-  simpa only [List.nil_append,List.singleton_append] using
+  simpa only [List.nil_append,List.singleton_append] using!
     reachedAppend fuel table c r r out [minP.value] ((collateralWrite :: fundingCode) ++ tailCode)
       first rest guardRun (by simpa only [List.nil_append] using restRun)
 

@@ -68,7 +68,7 @@ private theorem install_projects (state : State) (writes : List Store) :
       simp [applyStore, replaceField, fieldMask]
     · have diff : entry.1.toNat ≠ addr.toNat := fun eq => same (BitVec.toNat_inj.mp eq.symm)
       rw [applyStore, writeField_elsewhere _ _ _ _ _ same]
-      simp only [beq_eq_false_iff_ne.mpr diff, Bool.false_eq_true, if_false]
+      simp only [beq_eq_false_iff_ne.mpr diff, Bool.false_eq_true, ite_false]
       unfold stateMemory State.loadSlot SolidCore.Solidity.Source.StorageMap.lookup?
         SolidCore.Solidity.Shared.norm
       change _ = BitVec.ofNat 256 (match state.storage[addr.toNat % 2^256]? with

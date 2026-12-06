@@ -167,7 +167,7 @@ theorem xorWord (a b : W) : Source.BinaryOp.applyWord false .bitXor a.toNat b.to
     .ok (a ^^^ b).toNat := by
   change Except.ok (Shared.ofEvmWord (EvmYul.UInt256.xor (Shared.toEvmWord _) (Shared.toEvmWord _))) = _
   rw [toEvm, toEvm]
-  rw [fromEvm]
+  refine (congrArg Except.ok (fromEvm (a.toFin.xor b.toFin))).trans ?_
   change Except.ok ((a.toNat ^^^ b.toNat) % 2^256) = _
   rw [Nat.mod_eq_of_lt (Nat.xor_lt_two_pow a.isLt b.isLt)]
   simp

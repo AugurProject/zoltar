@@ -6,7 +6,7 @@ At revision `ab2fa088bf`, `SecurityPoolSettlementBook._freezeMatured` accrues fe
 
 Applying the result requires deriving both observations and the complete row census from the stored finality index and its writers, including authentication of individual reservations and rescheduling. The minimum-time early return uses unchanged book units and makes no prefix read. This package covers the unit accounting of the batch arm on successful execution. Fee materialization at its opening is addressed by the sibling HoldingCheckpoint package.
 
-Run `bash formal/solidcore/inv03/FinalityCheckpoint/replay.sh` with Lean 4.28.0 on PATH, or set `LEAN` to its executable. Replay checks the pinned settlement source and operand proof, then rebuilds and checks the six local axiom reports.
+Run `bash formal/solidcore/inv03/FinalityCheckpoint/replay.sh` with Lean 4.36.0 on PATH, or set `LEAN` to its executable. Replay checks the pinned settlement source and operand proof, then rebuilds and checks the six local axiom reports.
 
 ## Individual reservation and rescheduling
 

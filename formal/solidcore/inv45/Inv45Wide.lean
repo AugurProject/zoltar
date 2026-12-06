@@ -10,7 +10,7 @@ theorem gtRead {c r x y a b} (X : Inv40.Reads c r (x : Pattern Source.Expr).valu
     (Y : Inv40.Reads c r (y : Pattern Source.Expr).value b) (A : a<R) (B : b<R) (bigger : b<a) :
     Inv40.Reads c r (op BinaryOp_gt x y).value 1 := by
   apply Inv08.ReleaseQuote.binary X Y .gt (by intro h;cases h) (by intro h;cases h)
-  rw [Inv32QuoteExpr.gt _ _ _ A B,if_pos bigger]
+  rw [Inv32QuoteExpr.gt _ _ _ A B,ite_eq_left bigger]
 theorem guardYes {c r test msg} (n : Nat) (t : FunctionTable)
     (D : Inv40.Reads c r (test : Pattern Source.Expr).value 1) :
     Stmt.eval (n+1) t c r (guard test msg).value=pure (.normal r) :=
@@ -45,7 +45,7 @@ theorem widePath (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (x y 
   have fr : flip<R := Nat.mod_lt _ (by decide)
   have product := evalProductBlock n t c start x y rfl rfl X Y un
   have no := eqZero (wordVar c pr "prod1" h hr rfl) hr
-  rw [if_neg (Nat.ne_of_gt wide)] at no
+  rw [ite_eq_right (Nat.ne_of_gt wide)] at no
   let retLo := block [ret (div (v "prod0") (v "denominator"))]
   have dropN : Stmt.eval (n+3) t c pr narrow.value = pure (.normal pr) := by
     have b := branchFalse (n+2) t c pr retLo Stmt_skip _ no

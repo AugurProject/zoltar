@@ -73,7 +73,7 @@ theorem atQuoteReturn {root : SolI Result} {trace : Interaction.Transcript} {out
     | cons =>
       simpa [oracleOut,aggregateOut,Inv48.ExposureHeap.continued,Inv48.FundingMathTail.halted,Inv48.ObservedFundedCell.funded,
           Inv48.QuoteMemory.put,Inv32OneArg.store,Runtime.lookupLocal?,Runtime.declareLocal,
-          LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,Inv03.Bodies.tmp,Inv32CeilFlags.h0,H] using bounty0
+          LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,Inv48.CollateralMinimum.tmp,Inv03.Bodies.tmp,Inv32CeilFlags.h0,H] using! bounty0
   obtain ⟨C,R,getter,words,last,mt,st,ca,ra,fit,value,state,ref,mem,next,split,tail,pop⟩ :=
     Inv48.ObservedFundedCell.atFundingCut q (n+12) p a b fn rows s h hp ha hb dC base envC dR envR run
   have aligned : Inv48.ChildExtraction.Matches rows st := by

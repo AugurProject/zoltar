@@ -72,7 +72,7 @@ and the catalogue wording was revised in [#1880](https://github.com/AugurProject
 
 ## Replay
 
-Run from the repository with Python 3.10+, Lean 4.28.0 and native solc
+Run from the repository with Python 3.10+, Lean 4.36.0 and native solc
 0.8.35+commit.47b9dedd. The existing binaries can be reused by setting
 `LEAN` and `SOLC_035` to their paths.
 
@@ -144,3 +144,14 @@ unrelated custody totals. Pointer, ownership, balance and output selection
 are computed by the modeled writes. The binder checks source correspondence
 with pinned bytes and selected AST statements. It does not lower the full EVM
 or prove that every permitted projected mutation is reachable on-chain.
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 one report gains `Classical.choice`; `replay.sh` pins exactly this delta for that theorem.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv63.Current.freeze_export_account` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+
+The axiom enters through Lean core: `freeze_export_account` → `Nat.instLawfulEqOrd` → `Nat.instTransOrd` →
+`Std.TransOrd.compareOfLessAndEq_of_antisymm_of_trans_of_total_of_not_le` (`Init.Data.Order.Ord`). The migration's tactic edits are axiom-free (`if_pos`/`if_neg`/`if_true`/`if_false` and their `ite_*` replacements depend on no axioms); definitions and statements are unchanged. The chain was reproduced by compiling a provenance probe that walks the constants used by each declaration's type and value to the axiom.

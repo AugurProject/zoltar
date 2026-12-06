@@ -1,7 +1,7 @@
 # INV-59 fee collection
 
 From the repository root, with the existing Bun dependencies, native
-solc 0.8.35 and Lean 4.28.0:
+solc 0.8.35 and Lean 4.36.0:
 
 ```sh
 python3 formal/solidcore/inv59/Collection/replay.py --solc /path/to/solc --lean /path/to/lean

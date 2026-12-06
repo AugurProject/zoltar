@@ -58,18 +58,18 @@ theorem canonical_step (close : Nat) (cfg : FeedConfig) (s : Inv28.Canonical) (a
     (if gate then true else false) false).canonical =
       (if gate ∧ s.timestamp < r.quote.time then r.quote else quote cfg s)
   by_cases admitted : gate
-  · rw [if_pos admitted]
+  · rw [ite_eq_left admitted]
     rcases Nat.lt_trichotomy s.timestamp r.quote.time with newer | equal | older
     · have nonzero : r.quote.time ≠ 0 := admitted.2.2.1
-      rw [if_pos ⟨admitted, newer⟩, Inv28.newer_report _ _ _ _ _ false newer]
-      simp only [quote, report, Inv28.validUntil, if_neg nonzero]
+      rw [ite_eq_left ⟨admitted, newer⟩, Inv28.newer_report _ _ _ _ _ false newer]
+      simp only [quote, report, Inv28.validUntil, nonzero, ↓reduceIte]
       rfl
     · rw [(Inv28.equal_report _ _ _ _ _ false equal).1,
-        if_neg (fun h => (Nat.ne_of_lt h.2) equal)]
+        ite_eq_right (fun h => (Nat.ne_of_lt h.2) equal)]
     · have notNewer : ¬ s.timestamp < r.quote.time := by omega
       simp [Inv28.complete, report, notNewer]
-  · rw [if_neg admitted, (Inv28.rejected_report _ _ _ _ _ false).1,
-      if_neg (fun h => admitted h.1)]
+  · rw [ite_eq_right admitted, (Inv28.rejected_report _ _ _ _ _ false).1,
+      ite_eq_right (fun h => admitted h.1)]
 
 noncomputable def canonical (close : Nat) (cfg : FeedConfig) (attempts : List Attempt)
     (initial : Inv28.Canonical) : Inv28.Canonical :=
@@ -337,7 +337,7 @@ private theorem edge_quote :
       (quote exampleFeed blank).time < (edgeAttempt.event exampleFeed).2.2.quote.time := by
     unfold reportingOpen Completion.accepted
     decide
-  rw [if_pos accepts]
+  rw [ite_eq_left accepts]
 
 /-- The selected observation opens a fresh auction at the last permitted opening time.
     One lot skips the resizing loop, so the two funded checks use the same exposure. -/

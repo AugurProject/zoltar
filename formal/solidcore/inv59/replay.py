@@ -273,8 +273,8 @@ def main():
     require((REPO / 'node_modules').is_dir(), 'Install repository dependencies with bun install --frozen-lockfile')
     solc = shutil.which(args.solc)
     lean = shutil.which(args.lean)
-    require(solc and lean, 'Supply solc 0.8.35 and Lean 4.28.0 with --solc and --lean')
-    require(b'version 4.28.0' in run(lean, '--version'), 'Expected Lean 4.28.0')
+    require(solc and lean, 'Supply solc 0.8.35 and Lean 4.36.0 with --solc and --lean')
+    require(b'version 4.36.0' in run(lean, '--version'), 'Expected Lean 4.36.0')
     burn = project(Source(*compile_sources(solc)))
     with TemporaryDirectory(prefix='inv59-') as directory:
         work = Path(directory)

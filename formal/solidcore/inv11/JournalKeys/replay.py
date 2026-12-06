@@ -188,7 +188,7 @@ def main():
     lean, solc = (Path(shutil.which(exe) or exe).resolve() for exe in (args.lean, args.solc))
     authenticate_inputs()
     bind_installation_and_readback()
-    require('version 4.28.0,' in subprocess.check_output([lean, '--version'], text=True), 'Expected Lean 4.28.0')
+    require('version 4.36.0,' in subprocess.check_output([lean, '--version'], text=True), 'Expected Lean 4.36.0')
     with TemporaryDirectory(prefix='inv11-journal-keys-') as tmp:
         work = Path(tmp)
         env = build_imports(solc, lean, args.solidcore.resolve(), work)

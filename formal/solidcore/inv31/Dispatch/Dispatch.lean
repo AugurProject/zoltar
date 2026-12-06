@@ -108,7 +108,7 @@ theorem adjacent_after_failure (r : Registration) (s : Stored) (e : Environment)
   have nextGas : e.guardGas (before.length + 1) > gasThreshold next := by
     by_cases h : e.guardGas (before.length + 1) > gasThreshold next
     · exact h
-    · simp only [run, step, nextGate, if_true] at suffixRun
+    · simp only [run, step, nextGate, ite_true] at suffixRun
       simp [context, h] at suffixRun
   have remainingGas := remaining.balance
   refine ⟨by omega, ?_⟩
@@ -226,7 +226,7 @@ theorem funded_suffix (ctx : Context) (batch : Batch) (calls : Ledger World)
     simp only [withinAllowances, Bool.and_eq_true, decide_eq_true_eq] at spent
     have guard : ctx.callGas i > gasThreshold op := by unfold gasThreshold; omega
     obtain ⟨event, next, head⟩ : ∃ event next, step ctx batch calls i op world = some (event, next) := by
-      simp only [step, if_pos guard]
+      simp only [step, ite_eq_left guard]
       split <;> exact ⟨_, _, rfl⟩
     have remaining : requiredGas rest + margin < ctx.callGas (i + 1) := by
       have := spent.1

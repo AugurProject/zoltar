@@ -30,7 +30,7 @@ An arbitrary opening later in a child's history has a current net rate resulting
 
 ## Replay
 
-From the repository root with Lean 4.28.0 and native solc 0.8.35, run
+From the repository root with Lean 4.36.0 and native solc 0.8.35, run
 
 ```sh
 bash formal/solidcore/inv67/RealizedPrincipal/replay.sh

@@ -96,7 +96,7 @@ theorem successfulAdmission (state : ReporterState) (key : Key)
     let updated : Question := { (state.questions key) with
       balance := Source.funded (state.questions key).balance threshold - Source.haircut threshold divisor
       haircutPaid := true }
-    simp only [readBalance, writeTrigger, if_true]
+    simp only [readBalance, writeTrigger, ite_true]
     change visible updated key.1 ((freeze state key.1 tick append).checkpoint key.1 updated.deadline) = _
     rw [visibleLive updated rfl]
     simp [updated, funded, Source.haircut]

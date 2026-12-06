@@ -110,7 +110,7 @@ genesis REP and independently owned REP tokens.
 
 ## Replay
 
-From any directory, invoke this package's `replay.sh` with Lean 4.28.0 and native
+From any directory, invoke this package's `replay.sh` with Lean 4.36.0 and native
 solc 0.8.35 on PATH, or set `LEAN` and `SOLC`. It also uses Python 3, Bash, and
 ripgrep. Use `INV39_CACHE` to point to a trusted compatible directory containing
 `Inv39History.olean` and `Inv39Balances.olean`. Without that setting, replay builds

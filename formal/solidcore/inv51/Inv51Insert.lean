@@ -96,17 +96,17 @@ theorem heavyLeft (x a : Entry) (l r : Tree)
     simp only [Tree.balanced, Tree.height] at L heavy
     have test : (Tree.node i p n u v).height > r.height + 1 := by
       simp only [Tree.height]; omega
-    rw [repair, if_pos test, rootEntry]
+    rw [repair, ite_eq_left test, rootEntry]
     rcases L with ⟨U,V,uv,vu⟩
     by_cases h : precedes x (i,p,n)
-    · rw [if_pos h]
-      simp only [if_pos h, Tree.height] at dir
+    · rw [ite_eq_left h]
+      simp only [ite_eq_left h, Tree.height] at dir
       change (Tree.node i p n u (branch a v r)).balanced ∧
         (Tree.node i p n u (branch a v r)).height = _
       simp only [Tree.balanced, Tree.height]
       exact ⟨⟨U,⟨V,R,by omega,by omega⟩,by omega,by omega⟩,by omega⟩
-    · rw [if_neg h]
-      simp only [if_neg h, Tree.height] at dir
+    · rw [ite_eq_right h]
+      simp only [ite_eq_right h, Tree.height] at dir
       cases v with
       | empty => simp [Tree.height] at dir heavy uv vu; omega
       | node j q w v₁ v₂ =>
@@ -130,11 +130,11 @@ theorem heavyRight (x a : Entry) (l r : Tree)
       simp only [Tree.height]; omega
     have notLeft : ¬ l.height > (Tree.node i p n u v).height + 1 := by
       simp only [Tree.height]; omega
-    rw [repair, if_neg notLeft, if_pos test, rootEntry]
+    rw [repair, ite_eq_right notLeft, ite_eq_left test, rootEntry]
     rcases R with ⟨U,V,uv,vu⟩
     by_cases h : precedes x (i,p,n)
-    · rw [if_pos h]
-      simp only [if_pos h, Tree.height] at dir
+    · rw [ite_eq_left h]
+      simp only [ite_eq_left h, Tree.height] at dir
       cases u with
       | empty => simp [Tree.height] at dir heavy uv vu; omega
       | node j q w u₁ u₂ =>
@@ -144,8 +144,8 @@ theorem heavyRight (x a : Entry) (l r : Tree)
         simp only [Tree.height] at uv vu dir heavy
         rcases U with ⟨U₁,U₂,h₁,h₂⟩
         exact ⟨⟨⟨L,U₁,by omega,by omega⟩,⟨U₂,V,by omega,by omega⟩,by omega,by omega⟩,by omega⟩
-    · rw [if_neg h]
-      simp only [if_neg h, Tree.height] at dir
+    · rw [ite_eq_right h]
+      simp only [ite_eq_right h, Tree.height] at dir
       change (Tree.node i p n (branch a l u) v).balanced ∧
         (Tree.node i p n (branch a l u) v).height = _
       simp only [Tree.balanced, Tree.height]
@@ -159,30 +159,30 @@ theorem insert_growth (x : Entry) (t : Tree) (valid : t.balanced) :
     rcases valid with ⟨L,R,lr,rl⟩
     simp only [insert]
     by_cases h : precedes x (i,p,n)
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       rcases IL L with ⟨newL,lo,hi,dir⟩
       by_cases heavy : (insert x l).height > r.height + 1
       · have result := heavyLeft x (i,p,n) (insert x l) r newL R (by omega) (dir (by omega))
         refine ⟨result.1, ?_, ?_, ?_⟩ <;> simp only [Tree.height, result.2] <;> omega
       · have other : ¬ r.height > (insert x l).height + 1 := by omega
-        rw [repair, if_neg heavy, if_neg other]
+        rw [repair, ite_eq_right heavy, ite_eq_right other]
         refine ⟨⟨newL,R,by omega,by omega⟩, ?_, ?_, ?_⟩
         · simp only [Tree.height]; omega
         · simp only [Tree.height]; omega
-        · simp only [Tree.height, direction, if_pos h]
+        · simp only [Tree.height, direction, ite_eq_left h]
           intro grows
           exact Or.inr (by omega)
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       rcases IR R with ⟨newR,lo,hi,dir⟩
       by_cases heavy : (insert x r).height > l.height + 1
       · have result := heavyRight x (i,p,n) l (insert x r) L newR (by omega) (dir (by omega))
         refine ⟨result.1, ?_, ?_, ?_⟩ <;> simp only [Tree.height, result.2] <;> omega
       · have other : ¬ l.height > (insert x r).height + 1 := by omega
-        rw [repair, if_neg other, if_neg heavy]
+        rw [repair, ite_eq_right other, ite_eq_right heavy]
         refine ⟨⟨L,newR,by omega,by omega⟩, ?_, ?_, ?_⟩
         · simp only [Tree.height]; omega
         · simp only [Tree.height]; omega
-        · simp only [Tree.height, direction, if_neg h]
+        · simp only [Tree.height, direction, ite_eq_right h]
           intro grows
           exact Or.inr (by omega)
 

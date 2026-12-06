@@ -97,13 +97,13 @@ def runPublic (entry : Storage) (parent : Universe) (outcome : Word)
 theorem preparedReturn {entry : Storage} {s : State} {request : Invocation}
     (hit : prepared entry request.childReply = true) (fresh : Unit → Option (State × Storage)) :
     runPublic entry request.parent request.outcome fresh s = some (request.childReply, s, entry) := by
-  simp only [runPublic, ← request.canonical, hit, if_true]
+  simp only [runPublic, ← request.canonical, hit, ite_true]
 
 private theorem dispatchFresh {entry : Storage} {s t : State} {request : Invocation}
     {fresh : Unit → Option (State × Storage)} {tail : Storage}
     (unprepared : prepared entry request.childReply = false) (ran : fresh () = some (t, tail)) :
     runPublic entry request.parent request.outcome fresh s = some (request.childReply, t, tail) := by
-  simp only [runPublic, ← request.canonical, unprepared, Bool.false_eq_true, if_false, ran,
+  simp only [runPublic, ← request.canonical, unprepared, Bool.false_eq_true, ite_false, ran,
     Option.map_some]
 
 private theorem retainInstalled {branches : Branches} {child u : Universe} {edges old : List Edge}
@@ -113,7 +113,7 @@ private theorem retainInstalled {branches : Branches} {child u : Universe} {edge
     intro same
     have impossible := (congrArg branches same).trans absent
     exact Option.some_ne_none old (registered.symm.trans impossible)
-  exact (if_neg distinct).trans registered
+  exact (ite_eq_right distinct).trans registered
 
 def extend (branches : Branches) (request : Invocation) (edges : List Edge)
     (q : Word) (proposal : Outcome) : Branches :=
@@ -197,7 +197,7 @@ private theorem freshObserved {d s prior branches world call request t tail afte
       (fun out reached w mem => footprint w (writes out reached w mem)) continuation
   have execution := runFresh_of_cuts reads setup ran
   have dispatch := dispatchFresh (fresh := fun _ => runFresh reads s) (s := s) unprepared execution
-  exact ⟨⟨tail, dispatch, continuation⟩, nextHistory, if_pos rfl,
+  exact ⟨⟨tail, dispatch, continuation⟩, nextHistory, ite_eq_left rfl,
     fun _ _ registered => retainInstalled absent registered⟩
 
 private theorem observed {d s prior branches world call request fresh t after next edges}

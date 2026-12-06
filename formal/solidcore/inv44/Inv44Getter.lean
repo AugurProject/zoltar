@@ -46,7 +46,7 @@ theorem execute (fuel : Nat) (c : Context) (r : Runtime) (fields : c.storageFiel
   exact (Inv32FloorStart.seqStep _ _ _ _ _ _ [] middle).trans (by rw [Stmt.evalList])
 
 def entry := Inv08.Release.entryState
-def output (c : Context) (s : State) := {entry c s with constructorOutput? := none}
+def output (c : Context) (s : State) := {entry c s with constructorOutput? := none, rawReturnData? := none}
 
 /-- The public generated view scans the on-chain dynamic array against runtime code in this call's world. -/
 theorem getDeploymentMask (fuel : Nat) (c : Context) (s : State) (fields : c.storageFields=model.core.context.storageFields)

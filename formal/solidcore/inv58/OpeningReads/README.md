@@ -40,12 +40,12 @@ state.
 
 ## Replay
 
-Run from the checkout with native Lean 4.28.0 and native solc 0.8.35.
+Run from the checkout with native Lean 4.36.0 and native solc 0.8.35.
 The WETH9 runtime check uses the repository's Bun compiler setup.
 
 ```sh
 python3 -B formal/solidcore/inv58/OpeningReads/replay.py \
-  --lean /tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+  --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
   --solc /tmp/zoltar-solc-0.8.35
 ```
 

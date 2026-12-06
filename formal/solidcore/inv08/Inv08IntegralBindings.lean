@@ -5,10 +5,10 @@ namespace Inv08.Integral
 def key := "__internal__integral(uint48,uint48)#[SolidCore.Solidity.Ty.uint 48, SolidCore.Solidity.Ty.uint 48]"
 def loadLast : Pattern Expr :=
   ⟨.storageRead .load "lastExpiryId" [], fun | .storageRead .load "lastExpiryId" [] => true | _ => false,
-    by intro x h; dsimp only at h; split at h <;> simp_all⟩
+    by intro x h; split at h <;> simp_all⟩
 def aliasPath (name : String) (p : Pattern Expr) : Pattern Stmt :=
   ⟨.storageAliasPath name "expiries" [p.value], fun | .storageAliasPath n "expiries" [e] => n==name && p.test e | _ => false,
-    by intro x h; dsimp only at h; split at h <;> simp_all; exact p.sound _ h.2⟩
+    by intro x h; split at h <;> simp_all; exact p.sound _ h.2⟩
 def setup := [aliasPath "latest" loadLast, aliasPath "expired" (varP "expiredId"),
   assign "ethIntegralNumerator" (value true),assign "repIntegralNumerator" (value false)]
 def body := block [assign "timestamp" (Expiry.w48 "timestamp"),assign "expiredId" (Expiry.w48 "expiredId"),
@@ -31,7 +31,7 @@ theorem lastRead (c : Context) (r : Runtime) (fields : c.storageFields=model.cor
   rw [Nat.add_comm]
   change Expr.evalFuel (n+2) c r (.storageRead .load "lastExpiryId" []) = _
   rw [Expr.evalFuel]
-  simp only [Expr.evalListFuel,bindOk,lookup,List.isEmpty_nil,Bool.true_and,Field.field,if_true,read]
+  simp only [Expr.evalListFuel,bindOk,lookup,List.isEmpty_nil,Bool.true_and,Field.field,ite_true,read]
   rfl
 theorem bind (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (name : String) (id : Nat) (e : Expr)
     (fit : id<R) (fields : c.storageFields=model.core.context.storageFields) (value : Inv40.Reads c r e id) :

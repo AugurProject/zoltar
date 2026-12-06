@@ -83,7 +83,7 @@ checkout is the validation input.
 
 The payout change in #1882 preserves the forward cost, median search and cache refresh. The updated source pins and Lean proof were replayed on the merged sources.
 
-From the repository root with Lean 4.28.0 and the repository's Bun and Anvil
+From the repository root with Lean 4.36.0 and the repository's Bun and Anvil
 dependencies installed:
 
 ```sh

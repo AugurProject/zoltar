@@ -38,13 +38,13 @@ theorem fundedRedemption (s : State) (cash units rem deposit added : Nat)
     change some 0=some added at issued
     cases issued
     simp
-  · simp only [Inv05.result,if_neg zero,Inv05.quote] at issued
+  · simp only [Inv05.result,ite_eq_right zero,Inv05.quote] at issued
     split at issued
     · rename_i h
       cases issued
       have gate := h.2
       simp only [Inv05.permitted,Bool.and_eq_true,decide_eq_true_eq] at gate
-      rw [if_neg gate.1,if_neg (by omega),netAfter]
+      rw [ite_eq_right gate.1,ite_eq_right (by omega),netAfter]
       exact immediate deposit units net _ up gate.2 high
     · contradiction
 /-- The newly created settlement book is cash-funded at (0,0,0). On its first
@@ -75,8 +75,17 @@ theorem immediateRedemption (s : State) (cash units rem deposit added : Nat)
   · exact fundedRedemption s cash units rem deposit added cashCap unitCap up np mint
 end Inv06
 
+/-- Lean 4.36 records each `native_decide` or `bv_decide` evaluation as its own axiom asserting `e = true`. -/
+private def nativeDecideAxiom (env : Lean.Environment) (name : Lean.Name) : Bool :=
+  name.components.contains `_native &&
+    (name.components.contains `native_decide || name.components.contains `bv_decide) &&
+    match env.find? name with
+    | some (.axiomInfo info) => info.type.isAppOfArity ``Eq 3 &&
+        info.type.getArg! 0 == .const ``Bool [] && info.type.getArg! 2 == .const ``Bool.true []
+    | _ => false
+
 open Lean in
 run_cmd
-  let allowed := #[``propext,``Classical.choice,``Quot.sound,``Lean.ofReduceBool,``Lean.trustCompiler]
+  let allowed := #[``propext,``Classical.choice,``Quot.sound]
   for dep in ← collectAxioms ``Inv06.immediateRedemption do
-    unless allowed.contains dep do throwError "Unexpected INV-06 axiom {dep}"
+    unless allowed.contains dep || nativeDecideAxiom (← getEnv) dep do throwError "Unexpected INV-06 axiom {dep}"

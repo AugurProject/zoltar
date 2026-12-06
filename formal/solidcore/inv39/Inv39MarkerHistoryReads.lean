@@ -22,7 +22,7 @@ theorem supplyRead (k : Getter.Kind) (s post : State) (c : Context)
   have start : f.evalBodyEntry 50000 model.core.table c s [] =
       some (Stmt.eval 50000 model.core.table c rt f.body) := by
     unfold FunctionDef.evalBodyEntry
-    rw [if_pos accepts, frame]
+    rw [ite_eq_left accepts, frame]
     rfl
   have run := Getter.run k model.core.table c rt 49997 fields fit
   rw [← bd] at run

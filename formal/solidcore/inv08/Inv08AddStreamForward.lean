@@ -24,6 +24,7 @@ theorem internalFunding (n : Nat) (c : Context) (r : Runtime) (x y : String) (f 
   rw [Inv32Internal.call _ _ _ _ _ _ _ _ _ _ _ _ _ (Inv32ProductCall.args c r x y _ _ X Y) found enter ev,internalCallFinish,rs]
   change (pure (.normal {finalRuntime empty f p with locals:=r.locals}) : SolI Result)=_
   simp only [empty,finalRuntime,afterFunding,allocated,Runtime.withFrame,Runtime.allocMemory]
+  rfl
 
 theorem forward (n : Nat) (c : Context) (r : Runtime) (f : Funding) (p : Record)
     (eth : r.pushScope.lookupLocal? "ethAmount"=some (.word f.eth)) (rep : r.pushScope.lookupLocal? "repAmount"=some (.word f.rep))

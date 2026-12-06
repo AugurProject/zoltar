@@ -106,8 +106,8 @@ theorem observed_total (e : Endpoint s) (valid : s.Valid) (reads : Observations 
     induction ts with
     | nil => rfl
     | cons t ts ih =>
-      simp [List.sum_append_nat, List.map_map, Function.comp_def, ih]
-  simp [observedSum, questionIds, total, List.sum_append_nat, List.map_map,
+      simp [List.map_map, Function.comp_def, ih]
+  simp [observedSum, questionIds, total, List.map_map,
     Function.comp_def, active, flatten, pooled]
 
 theorem common_backing (s : PooledRun.State) (valid : s.Valid)

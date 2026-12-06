@@ -25,7 +25,7 @@ Baseline `fcaeb34162055f7a2498f729b3b17b9f1480fb40`. The amount compared is the 
 
 ## Focused replay
 
-Run with Git, Python 3.9 or newer, Lean 4.28.0 and native solc 0.8.35. The replay reads the ClaimOrder baseline and the older partition binder baseline. From the checkout, verify both commits are available:
+Run with Git, Python 3.9 or newer, Lean 4.36.0 and native solc 0.8.35. The replay reads the ClaimOrder baseline and the older partition binder baseline. From the checkout, verify both commits are available:
 
 ```sh
 git cat-file -e 'fcaeb34162055f7a2498f729b3b17b9f1480fb40^{commit}'

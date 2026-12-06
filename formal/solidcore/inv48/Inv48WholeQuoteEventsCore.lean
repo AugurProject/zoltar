@@ -32,6 +32,8 @@ theorem quietEvents (a : SolI α) (h : Quiet a)
 theorem pureBind (x : α) (k : α → SolI β) : (pure x >>= k) = k x := rfl
 
 macro "quiet_leaf" : tactic => `(tactic|
+  -- Alternatives are tried on every goal shape; the linter judges a single expansion.
+  set_option linter.unusedTactic false in
   repeat' first
     | contradiction
     | (apply_assumption; tauto)
@@ -78,6 +80,9 @@ theorem listIndexQuiet (fuel : Nat) (c : Context) (r : Runtime) (name : String) 
     Quiet (Expr.evalListFuel fuel c r [.var name,.word i]) :=
   (Inv48.MinimumFullTrace.listQuiet fuel c r [.var name,.word i] rfl).1
 
+-- Shared `first` alternative lists run on every expression case; each alternative
+-- succeeds on some cases and not others, which the unused-tactic linter reports.
+set_option linter.unusedTactic false in
 theorem exprQuiet (fuel : Nat) (c : Context) (r : Runtime) (e : Source.Expr)
     (safe : exprSafe e = true) : Quiet (Expr.evalFuel fuel c r e) := by
   induction fuel generalizing r e with
@@ -97,7 +102,14 @@ theorem exprQuiet (fuel : Nat) (c : Context) (r : Runtime) (e : Source.Expr)
       cases base <;> try simp only [exprSafe] at safe <;> try contradiction
       cases idx <;> try (simp only [exprSafe] at safe; try contradiction)
       rw [Expr.evalFuel]
-      simp only [Expr.hasStorageRoot,Expr.hasStorageRefRoot]
+      simp only [Expr.hasStorageRoot,Expr.hasStorageRefRoot,Bool.false_eq_true,ite_false]
+      -- PR3 reads an indexed storage root through its resolved location.
+      rename_i name _
+      by_cases root : (r.lookupStorageBase? name).isSome = true
+      on_goal 1 => simp only [root,↓reduceIte]
+      on_goal 2 =>
+        have absent : r.lookupStorageBase? name = none := by simpa using root
+        simp only [absent,Option.isSome_none,Bool.false_eq_true,↓reduceIte]
       repeat' first
         | exact quietPure _
         | exact quietThrow _
@@ -105,11 +117,11 @@ theorem exprQuiet (fuel : Nat) (c : Context) (r : Runtime) (e : Source.Expr)
         | (apply quietBind; · exact resolveVarQuiet _ _ _ _)
         | (apply quietBind; · exact resolveIndexQuiet _ _ _ _ _)
         | (apply quietBind; · exact listIndexQuiet _ _ _ _ _)
-        | (apply quietBind; · apply ih; rfl)
+        | (apply quietBind; · apply ih)
         | (apply quietBind; · exact quietExcept _)
         | (rintro ⟨x,y⟩; dsimp only)
-        | (intro x; try dsimp only)
-        | (split <;> try dsimp only)
+        | (intro x)
+        | split
     case env which =>
       cases which <;> simp only [exprSafe] at safe <;> try contradiction
       rw [Expr.evalFuel]

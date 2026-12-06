@@ -177,7 +177,7 @@ theorem readSteps_bound {n width : Nat} (bound : n < 2 ^ width) : readSteps n â‰
     Â· have half : n / 2 < 2 ^ width := by rw [Nat.pow_succ] at bound; omega
       have := ih half
       rw [readSteps.eq_def]
-      simp only [dif_neg zero]
+      simp only [dite_eq_right zero]
       omega
 
 end Inv09.ReservationHistory

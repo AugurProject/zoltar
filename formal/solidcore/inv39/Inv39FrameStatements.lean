@@ -51,7 +51,7 @@ theorem buffer (b : State) (t : FunctionTable) (c : Context) (ty : Ty) (name : S
     rw [Stmt.eval]; apply bind (caught w)
     rintro (err|⟨id,v,mid⟩) good
     · exact pureValue (P:=fun out : Result => region b out.runtime) _ hr
-    · cases id <;> cases v <;> first | contradiction | skip
+    · cases id <;> cases v <;> try contradiction
       rename_i val; change mid=r at good; subst mid
       dsimp only
       cases eq:r.declareMemoryLocal ty name val <;> first

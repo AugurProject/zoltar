@@ -204,8 +204,8 @@ theorem mismatch_cached_pair (s : Store) (root : Id) (entries : List Entry)
     (mismatch_side e.deadline (s.nodes root).key cutoff (s.nodes root).level.toNat
       (repr.inBranch live positive e mem) mismatch).2.2)
   refine ⟨selected, ?_⟩
-  rw [runTerminal, importedMismatchArm, if_pos rfl, if_neg live,
-    if_pos (Or.inr mismatch), selected, repr.cached live]
+  rw [runTerminal, importedMismatchArm, ite_eq_left rfl, ite_eq_right live,
+    ite_eq_left (Or.inr mismatch), selected, repr.cached live]
   by_cases h : (s.nodes root).key ≤ cutoff <;> simp [h, sum]
 
 theorem leaf_cached_pair (s : Store) (root : Id) (entries : List Entry)
@@ -213,8 +213,8 @@ theorem leaf_cached_pair (s : Store) (root : Id) (entries : List Entry)
     (live : root ≠ 0) (level : (s.nodes root).level.toNat = 0) :
     runTerminal Imported.prefixBody s root cutoff acc =
       some (acc.plus (sum (through entries cutoff))) := by
-  rw [runTerminal, importedMismatchArm, if_pos rfl, if_neg live,
-    if_pos (Or.inl level), repr.leaf live level]
+  rw [runTerminal, importedMismatchArm, ite_eq_left rfl, ite_eq_right live,
+    ite_eq_left (Or.inl level), repr.leaf live level]
   by_cases h : (s.nodes root).key ≤ cutoff <;> simp [h, through, sum]
 
 theorem sentinel_cached_pair (s : Store) (entries : List Entry)

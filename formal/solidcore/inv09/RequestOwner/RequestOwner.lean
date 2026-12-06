@@ -133,7 +133,7 @@ theorem healthy_partial_return {before final : Roots} {leaf : Leaf}
   have perm := removed.frame.2
   rw [promote_leaves] at perm
   exact successful_service_preserves_demand (read ready) perm (fun _ _ => key)
-    (if_pos (Nat.le_of_lt strict) : Word.sub leaf.commitment target = some (leaf.commitment - target))
+    (ite_eq_left (Nat.le_of_lt strict) : Word.sub leaf.commitment target = some (leaf.commitment - target))
     (dispatch_ready ready) suffix.finalTree.1
 
 end Inv09.RequestOwner

@@ -130,7 +130,7 @@ theorem ledgerSend_plan_from_read :
       sendCollateral accept accept accept c ledger recipient amount s := by
   by_cases zero : amount = 0
   · simp [ledgerSend, sendCollateral, zero, Readout.planned]
-  · simp only [ledgerSend, sendCollateral, zero, if_false, record, accept, funding_plan_from_read]
+  · simp only [ledgerSend, sendCollateral, zero, ite_false, record, accept, funding_plan_from_read]
     cases fundLedger accept accept c ledger s <;> rfl
 
 theorem plan_from_reads :
@@ -182,14 +182,14 @@ theorem owner_exact (eligible : ¬ (recipient = 0 ∨ recipient = ledger))
       else some ⟨amount, recipient, afterFunding ledger cleared,
         ledgerFundingTrace c ledger s ++ [⟨ledger, recipient, amount⟩]⟩ := by
   dsimp only
-  simp only [readEntry, eligible, if_false]
+  simp only [readEntry, eligible, ite_false]
   by_cases noPosition : s.positionOf (ledger, capitalOwner ledger caller reportOwner) = 0
   · have stored : s.owners (ledger, capitalOwner ledger caller reportOwner) = amount := by
       simpa [materializedAmount, noPosition] using nominal
     simpa [readOwner, noPosition, clearOwner, clearedEntitlement, stored] using
       (ledgerSend_exact (c := c) (ledger := ledger) (recipient := recipient) (amount := amount)
         (s := clearOwner ledger (capitalOwner ledger caller reportOwner) s) assignedCash)
-  · simp only [materializedAmount, noPosition, if_false, selectedLeaf] at nominal
+  · simp only [materializedAmount, noPosition, ite_false, selectedLeaf] at nominal
     simp [readOwner, noPosition, nominal]
     simpa [clearedEntitlement, clearOwner, noPosition, selectedLeaf] using
       (ledgerSend_exact (c := c) (ledger := ledger) (recipient := recipient) (amount := amount)

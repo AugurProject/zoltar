@@ -12,12 +12,12 @@ private theorem bypass (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
     (f : Formula) (sz : f.depth ≤ f.core.orderFuel+1) (h : f.run c.checked (locals r) = some 0) :
     Stmt.eval (n+2) t c r (.ifElse f.core yes .skip) = pure (.normal r) := by
   have v := evalFormula f c r 0 sz h
-  rw [Inv32Blocks.branch _ _ _ _ _ _ _ false v]; rw [if_neg (by decide),Stmt.eval]
+  rw [Inv32Blocks.branch _ _ _ _ _ _ _ false v]; rw [ite_eq_right (by decide),Stmt.eval]
 theorem narrowMiss (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (hi : Nat)
     (hr : hi<R) (hp : 0<hi) (H : locals r "high" = some hi) :
     Stmt.eval (n+2) t c r firstBranch = pure (.normal r) := by
   apply bypass _ _ _ _ _ testZero (by decide)
-  exact (if_neg (Nat.ne_of_gt hp) : (if hi=0 then 1 else 0) = 0) ▸ zeroValue c.checked (locals r) "high" hi hr H
+  exact (ite_eq_right (Nat.ne_of_gt hp) : (if hi=0 then 1 else 0) = 0) ▸ zeroValue c.checked (locals r) "high" hi hr H
 theorem overflowMiss (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (hi d : Nat)
     (hr : hi<R) (dr : d<R) (ok : hi<d) (u : c.checked = false)
     (H : locals r "high" = some hi) (D : locals r "denominator" = some d) :

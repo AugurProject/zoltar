@@ -11,11 +11,11 @@ private theorem beforeClock (s : State) (tm : Nat) : (repDebited s tm).loadSlot 
 private theorem storeThrough (s : State) (tm : Nat) :
     (s.storeFieldWord Field.through.field tm).loadSlot 0 = Packed.replace (s.loadSlot 0) 0 tm := by
   change (s.storeSlot 0 _).loadSlot 0 = _
-  rw [slotAfter,if_pos rfl]; rfl
+  rw [slotAfter,ite_eq_left rfl]; rfl
 private theorem storeSettled (s : State) (id : Nat) :
     (s.storeFieldWord Field.settled.field id).loadSlot 0 = Packed.replace (s.loadSlot 0) 96 id := by
   change (s.storeSlot 0 _).loadSlot 0 = _
-  rw [slotAfter,if_pos rfl]; rfl
+  rw [slotAfter,ite_eq_left rfl]; rfl
 
 theorem throughRead (s : State) : stored s .through = wordBitRange 0 48 (s.loadSlot 0) := rfl
 theorem latestRead (s : State) : stored s .latest = wordBitRange 48 48 (s.loadSlot 0) := rfl

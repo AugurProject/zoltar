@@ -15,7 +15,7 @@ theorem feeAdditionOverflow (c : Context) (r : Runtime) (priority : Nat)
   have raw : checkedAdd true (EnvWord.blockBasefee.eval c) priority = .error .overflow := by
     simp only [checkedAdd,show SolidCore.Solidity.Shared.norm (EnvWord.blockBasefee.eval c) = EnvWord.blockBasefee.eval c from Nat.mod_eq_of_lt he,
       show SolidCore.Solidity.Shared.norm priority = priority from Nat.mod_eq_of_lt hp]
-    rw [if_pos (by simpa using large)]
+    rw [ite_eq_left (by simp only [Bool.true_and, decide_eq_true_eq]; exact large)]
   have op : BinaryOp.apply c.checked .add (.word (EnvWord.blockBasefee.eval c)) (.word priority) = .error .overflow := by
     simp [checked,BinaryOp.apply,Value.forceAbiLazy,BinaryOp.preservesFixedBytesWidth,BinaryOp.applyWord,raw,Bind.bind,Except.bind]
   have envRead : Reads c r (.env .blockBasefee) (EnvWord.blockBasefee.eval c) := by
@@ -56,7 +56,7 @@ theorem floorAdditionOverflow (n : Nat) (c : Context) (r : Runtime) (priority : 
     rfl
   have block : Stmt.eval (n+3) table c (Inv32OneArg.store r h0 0)
       (code h0 Inv48.FundingMathTail.feeX Inv48.FundingMathTail.feeY Inv48.FundingMathTail.denom) = pure (.reverted st.popScope .overflow) := by
-    unfold code
+    unfold Inv32FloorHoist.code
     apply Inv32Revert.blockRevert
     exact Inv32Revert.stop _ _ _ _ _ _ _ _ decl
   refine ⟨st.popScope,.overflow,?_⟩

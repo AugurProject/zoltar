@@ -72,7 +72,7 @@ storage and calldata. The baseline pins cover the corresponding
 settlement and maturity-map sources, and the historical helper evidence
 remains in Current.
 
-Run from the repository root with the pinned Lean 4.28.0 executable and
+Run from the repository root with the pinned Lean 4.36.0 executable and
 the existing compiled dependencies.
 
 ```sh

@@ -38,7 +38,7 @@ THEOREMS = {
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--lean', default='lean', help='Lean 4.28.0 executable')
+    parser.add_argument('--lean', default='lean', help='Lean 4.36.0 executable')
     args = parser.parse_args()
 
     manifest = (HERE / 'sources.sha256').read_text().splitlines()
@@ -52,8 +52,8 @@ def main() -> None:
     print(f'INV-57 source and catalogue digests match {BASELINE}', flush=True)
 
     version = subprocess.check_output([args.lean, '--version'], text=True).strip()
-    if not version.startswith('Lean (version 4.28.0,'):
-        raise SystemExit(f'Expected Lean 4.28.0. Found {version}')
+    if not version.startswith('Lean (version 4.36.0,'):
+        raise SystemExit(f'Expected Lean 4.36.0. Found {version}')
 
     proof = subprocess.run(
         [args.lean, '-DwarningAsError=true', str(HERE / 'Inv57.lean')],

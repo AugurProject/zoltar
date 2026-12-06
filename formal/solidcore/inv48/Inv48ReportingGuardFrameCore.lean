@@ -31,10 +31,10 @@ theorem finishCapture (fn : InternalFunction) (names : List String) (saved : Loc
       unfold internalCallAssign at run ⊢
       split at run
       next empty =>
-        simp only [empty,if_true]
+        simp only [empty,ite_true]
         have h := pureResult _ _ _ run; cases h.2; exact .done _
       next nonempty =>
-        simp only [nonempty,Bool.false_eq_true,if_false]
+        simp only [nonempty,Bool.false_eq_true,ite_false]
         split at run
         next updated assigned =>
           have h := pureResult _ _ _ run; cases h.2; exact .done _
@@ -47,10 +47,10 @@ theorem finishCapture (fn : InternalFunction) (names : List String) (saved : Loc
       unfold internalCallAssign at run ⊢
       split at run
       next empty =>
-        simp only [empty,if_true]
+        simp only [empty,ite_true]
         have h := pureResult _ _ _ run; cases h.2; exact .done _
       next nonempty =>
-        simp only [nonempty,Bool.false_eq_true,if_false]
+        simp only [nonempty,Bool.false_eq_true,ite_false]
         split at run
         next updated assigned =>
           have h := pureResult _ _ _ run; cases h.2; exact .done _

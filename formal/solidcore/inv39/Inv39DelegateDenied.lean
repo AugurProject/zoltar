@@ -12,7 +12,7 @@ theorem failureCongr {s t : State} {x y sp old v err} (eq : t.storage=s.storage)
     | zero z => exact .zero z
     | low xn yn low =>
       apply Transfer.Rejection.low xn yn
-      by_cases finite : old<R-1 <;> simpa only [afterSpend,finite,if_true,if_false,State.loadSlot,State.storeSlot,eq] using low
+      by_cases finite : old<R-1 <;> simpa only [afterSpend,finite,ite_true,ite_false,State.loadSlot,State.storeSlot,eq] using low
 theorem publicDenied (s : State) (x y sp self old v : Nat) (xw : x<2^160) (yw : y<2^160) (sw : sp<2^160) (vf : v<R)
     (atSlot : s.loadSlot (slot x sp)=old) (oldFit : old<R) (err : RevertData) (bad : Failure s x y sp old v err) :
     TypeCheck.CheckedContract.callTargetWithContext? 50000 model (.name "transferFrom") (Child.callContext sp self) s [.word x,.word y,.word v]=

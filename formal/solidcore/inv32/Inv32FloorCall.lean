@@ -41,7 +41,7 @@ theorem successAt (table : FunctionTable) (linked : Inv32Internal.ProductLinked 
     rw [rs]
     simp [coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,wordBindings,Runtime.derefMemoryValueDeep,
       Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
-  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,if_false,ret,restore]
+  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,ite_false,ret,restore]
 
 theorem success (fuel : Nat) (c : Context) (r : Runtime) (x y d : String) (targets : List String)
     (a b den : Nat) (ha : a<R) (hb : b<R) (hd : den<R) (pos : 0<den) (fits : a*b/den<R)

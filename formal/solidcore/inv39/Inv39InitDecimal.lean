@@ -7,14 +7,14 @@ theorem safePlain (l : LocalEnv) (h : Frame.plainEnv l) : safeEnv l := by
   cases eq:p.2 <;> simp only [eq] at ok <;> trivial
 theorem targetsRegion (b : State) (r : Runtime) (names : List String) (vs : List Value) (h : region b r) :
     Frame.Ensures (internalCallAssign r names vs) (fun res=>region b res.runtime) := by
-  unfold internalCallAssign; split <;> first | exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ h | skip
+  unfold internalCallAssign; split <;> try exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ h
   split
   · rename_i mid ok; exact Frame.pureValue (P:=fun res : Result => region b res.runtime) (.normal mid) (namedRef _ _ _ _ _ h ok)
   · exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ h
 theorem finishRegion (b : State) (f : InternalFunction) (targets : List String) (caller : LocalEnv) (result : Result)
     (h : region b result.runtime) (saved : safeEnv caller) : Frame.Ensures (internalCallFinish f targets caller result) (fun res=>region b res.runtime) := by
   cases result <;> simp only [internalCallFinish]
-  all_goals first | exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ h | skip
+  all_goals try exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ h
   all_goals split <;> first
     | exact targetsRegion _ _ _ _ ⟨h.1,saved⟩
     | exact Frame.pureValue (P:=fun res : Result => region b res.runtime) _ h

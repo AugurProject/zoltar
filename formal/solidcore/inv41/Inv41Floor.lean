@@ -122,7 +122,7 @@ theorem floor_best (probe : Nat) {t : Patricia} (valid : Valid t) :
       · exact coarse (by decide : 0 < 2) (by simpa using leftSlots e h)
     simp only [floor, entries]
     by_cases out : outside rep probe split
-    · rw [if_pos out]
+    · rw [ite_eq_left out]
       have different := (outside_iff _ _ _).mp out
       split
       · rename_i below
@@ -140,17 +140,17 @@ theorem floor_best (probe : Nat) {t : Patricia} (valid : Valid t) :
         have mem := List.mem_append_left left.entries lastRight.1
         exact ⟨mem, ok _ mem, fun e he _ => (List.mem_append.mp he).elim
           (lastRight.2 e) (ordered _ lastRight.1 e)⟩
-    · rw [if_neg out]
+    · rw [ite_eq_right out]
       have route := probe_side out
       cases side : probe.testBit split with
       | false =>
-        simp only [side, Bool.false_eq_true, if_false] at route ⊢
+        simp only [side, Bool.false_eq_true, ite_false] at route ⊢
         have miss : Floor probe right.entries none := by
           intro e he
           exact Nat.not_le_of_gt (div_lt (by rw [route, rightSlots e he]; omega))
         simpa [Option.or] using best_append miss il ordered
       | true =>
-        simp only [side, if_true] at route ⊢
+        simp only [side, ite_true] at route ⊢
         have ok : left.last.stamp ≤ probe :=
           Nat.le_of_lt (div_lt (by rw [route, leftSlots _ lastLeft.1]; omega))
         have best : Floor probe left.entries (some left.last) :=

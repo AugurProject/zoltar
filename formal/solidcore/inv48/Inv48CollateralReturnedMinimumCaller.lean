@@ -25,7 +25,7 @@ theorem callerAssignment (s : Joined trace out) (d : BaseDeployment s) (x : Nat)
       coerceReturnBindingsRef.coerce,Runtime.derefMemoryValueDeep,
       Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
   rw [finish,internalCallAssign] at run
-  simp only [List.isEmpty,Bool.false_eq_true,if_false] at run
+  simp only [List.isEmpty,Bool.false_eq_true,ite_false] at run
   split at run
   · rename_i updated eq
     have pure := pureResult run

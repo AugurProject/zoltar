@@ -160,7 +160,7 @@ private theorem joinFits {s t : DecodedStore} {left right id : Nat}
   · by_cases r : right = 0
     · simp [joinUpdate, l, r] at success
       exact success.2 ▸ fits
-    · simp only [joinUpdate, if_neg l, if_neg r] at success
+    · simp only [joinUpdate, ite_eq_right l, ite_eq_right r] at success
       exact allocateFits success
 
 private theorem seedFits {s t : DecodedStore} {stop key value id : Nat}
@@ -219,7 +219,7 @@ theorem postRepresentation {s t : State} {before : Storage} {effects : Effects}
         have oldCount : (Getter.decodeTree before (treeBase base)).lastId = s.tree.lastId :=
           counters.1
         change allocatedPrefix s.tree id = allocatedPrefix (Getter.decodeTree before (treeBase base)) id at old
-        simp only [allocatedPrefix, oldCount, if_pos oldLive] at old
+        simp only [allocatedPrefix, oldCount, ite_eq_left oldLive] at old
         change some (t.tree.nodes id).decode =
           some (Getter.readRow (applyEffects before effects) (treeBase base)
             (BitVec.ofNat 64 id)).toModel.decode
@@ -247,23 +247,23 @@ theorem postRepresentation {s t : State} {before : Storage} {effects : Effects}
       by_cases same : other = q
       · subst other
         by_cases missing : s.indices.index q.toNat = 0
-        · have effect := (if_pos missing ▸ writes.indexWrites).2
+        · have effect := (ite_eq_left missing ▸ writes.indexWrites).2
           have counter := (fresh missing).2
           have width : s.indices.lastIndex + 1 < 2 ^ 64 := by
             rw [← (fresh missing).1, ← counter]
             exact indexValid.1
           simp [Getter.readIndex, ← indexSlot_eq, applyEffects, effect, readLow64,
             Nat.mod_eq_of_lt width, target, (fresh missing).1]
-        · have effect := (if_neg missing ▸ writes.indexWrites) (indexSlot base q) (by simp)
+        · have effect := (ite_eq_right missing ▸ writes.indexWrites) (indexSlot base q) (by simp)
           rw [(reused missing).2, pre.index q]
           simp [Getter.readIndex, ← indexSlot_eq, applyEffects, effect]
       · exact otherIndex other same
     · by_cases missing : s.indices.index q.toNat = 0
-      · have effect := (if_pos missing ▸ writes.indexWrites).1
+      · have effect := (ite_eq_left missing ▸ writes.indexWrites).1
         have counter := (fresh missing).2.trans (fresh missing).1
         have width : s.indices.lastIndex + 1 < 2 ^ 64 := counter ▸ indexValid.1
         simp [applyEffects, effect, readLow64, Nat.mod_eq_of_lt width, counter]
-      · have effect := (if_neg missing ▸ writes.indexWrites) (indexCounter base) (by simp)
+      · have effect := (ite_eq_right missing ▸ writes.indexWrites) (indexCounter base) (by simp)
         rw [(reused missing).2, ← counters.2]
         simp [applyEffects, effect]
 
@@ -296,7 +296,7 @@ theorem assignmentPreserves {state : State} {storage : Storage} {child : Univers
     by_cases atChild : slot = rootSlot child <;>
       simp [applyEffects, edits, assignRoot, atChild]
   have frame (slot : Word) (outside : slot ≠ rootSlot child) : edits slot = none :=
-    if_neg outside
+    ite_eq_right outside
   have countBefore : (Getter.decodeTree storage (treeBase fixedTree)).lastId = state.tree.lastId :=
     counters.1
   have afterCounters : CounterRep state (assignRoot storage child root) fixedTree :=
@@ -314,12 +314,12 @@ theorem assignmentPreserves {state : State} {storage : Storage} {child : Univers
     change allocatedPrefix state.tree id =
       allocatedPrefix (Getter.decodeTree (assignRoot storage child root) (treeBase fixedTree)) id
     by_cases live : 0 < id ∧ id ≤ state.tree.lastId
-    · simp only [allocatedPrefix, countAfter, countBefore, if_pos live] at old ⊢
+    · simp only [allocatedPrefix, countAfter, countBefore, ite_eq_left live] at old ⊢
       have keep := readRetainedRow (before := storage)
         (fun slot member => frame slot (separate.rows id live.1 live.2 slot member))
       rw [applied] at keep
       exact old.trans (congrArg (fun row : Getter.Row => some row.toModel.decode) keep).symm
-    · simp only [allocatedPrefix, countAfter, if_neg live]
+    · simp only [allocatedPrefix, countAfter, ite_eq_right live]
   · intro q
     rw [rep.index q]
     simp only [Getter.readIndex, ← indexSlot_eq, CoordinatorStorage.wordFrame (separate.indices q)]

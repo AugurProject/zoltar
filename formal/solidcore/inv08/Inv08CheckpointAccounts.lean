@@ -47,21 +47,21 @@ theorem bucketRoom (b : Budgeted s) (now : Nat) (rdy : Release.Ready s now) : Bu
 def nextPaid (s : State) (paid : Bool → Nat) (tm : Nat) := fun eth => paid eth+earned s tm eth
 theorem activePaid (s : State) (paid : Bool → Nat) (tm : Nat) (a : stored s .through<tm) :
     nextPaid s paid tm=fun eth => paid eth+Preview.payout s tm eth := by
-  funext eth; simp only [nextPaid,earned,if_pos a]
+  funext eth; simp only [nextPaid,earned,ite_eq_left a]
 theorem idlePaid (s : State) (paid : Bool → Nat) (tm : Nat) (a : ¬stored s .through<tm) :
     nextPaid s paid tm=paid := by
-  funext eth; simp only [nextPaid,earned,if_neg a,Nat.add_zero]
+  funext eth; simp only [nextPaid,earned,ite_eq_right a,Nat.add_zero]
 theorem stage (H : Accounts s d fs paid) (sep : Separated fs.length) (tm : Nat) (tf : tm<2^48) :
     Accounts (eligibleState s tm) d fs (nextPaid s paid tm) := by
   by_cases active : stored s .through<tm
-  · simpa only [eligibleState,activePaid s paid tm active,if_pos active] using afterRelease H tm tf (Nat.le_of_lt active) sep
-  · simpa only [eligibleState,idlePaid s paid tm active,if_neg active] using H
+  · simpa only [eligibleState,activePaid s paid tm active,ite_eq_left active] using afterRelease H tm tf (Nat.le_of_lt active) sep
+  · simpa only [eligibleState,idlePaid s paid tm active,ite_eq_right active] using H
 theorem stageClock (H : Accounts s d fs paid) (tm : Nat) (tf : tm<2^48) :
     stored (eligibleState s tm) .through=max (stored s .through) tm := by
   by_cases a : stored s .through<tm
-  · simp only [eligibleState,if_pos a,max_eq_right (Nat.le_of_lt a)]
+  · simp only [eligibleState,ite_eq_left a,max_eq_right (Nat.le_of_lt a)]
     exact (Release.clock s tm tf (ready H tm tf (Nat.le_of_lt a)).toReady.qFit).1
-  · simp only [eligibleState,if_neg a,max_eq_left (Nat.le_of_not_gt a)]
+  · simp only [eligibleState,ite_eq_right a,max_eq_left (Nat.le_of_not_gt a)]
 theorem stageBucket (s : State) (tm : Nat) (eth : Bool) :
     bucket (eligibleState s tm) eth=bucket s eth := by
   unfold eligibleState bucket
@@ -71,8 +71,8 @@ theorem stageBucket (s : State) (tm : Nat) (eth : Bool) :
 theorem stageBound (H : Accounts s d fs paid) (b : Budgeted s) (tm : Nat) (tf : tm<2^48) :
     Budgeted (eligibleState s tm) := by
   by_cases active : stored s .through<tm
-  · simpa only [eligibleState,if_pos active] using releaseBudget s tm (ready H tm tf active.le) b
-  · simpa only [eligibleState,if_neg active] using b
+  · simpa only [eligibleState,ite_eq_left active] using releaseBudget s tm (ready H tm tf active.le) b
+  · simpa only [eligibleState,ite_eq_right active] using b
 theorem fromAccounts (H : Accounts s d fs paid) (sep : Separated fs.length) (b : Budgeted s)
     (tm now : Nat) (nf : now<2^48) (allowed : tm≤now) : Ready s tm now := by
   have tf := lt_of_le_of_lt allowed nf

@@ -18,9 +18,9 @@ theorem fromRun (t : FunctionTable) (c : Context) (r : Runtime) (fuel src val : 
   change Stmt.eval (fuel+5) t c r (.ifElse (zeroTest "from") mint.value debit.value) = _
   rw [Inv32Blocks.branch (fuel+4) t c r _ _ _ (decide (src=0)) (zeroResult _ _ _ _ srcWord fromVal)]
   by_cases z : src=0
-  · simp only [z,decide_true,if_true,afterFrom] at *
+  · simp only [z,decide_true,ite_true,afterFrom] at *
     exact mintRun _ _ _ (fuel+2) _ qty enough fields
-  · simp only [z,decide_false,if_false,afterFrom,fromBounds] at *
+  · simp only [z,decide_false,ite_false,afterFrom,fromBounds] at *
     exact debitRun _ _ _ fuel _ _ fromVal qty enough.1 enough.2 fields
 theorem toRun (t : FunctionTable) (c : Context) (r : Runtime) (fuel dst val : Nat)
     (dstWord : dst<R) (toVal : r.lookupLocal? "to"=some (.word dst)) (qty : r.lookupLocal? "value"=some (.word val))
@@ -30,8 +30,8 @@ theorem toRun (t : FunctionTable) (c : Context) (r : Runtime) (fuel dst val : Na
   rw [Inv32Blocks.branch (fuel+4) t c r _ _ _ (decide (dst=0)) (zeroResult _ _ _ _ dstWord toVal)]
   by_cases z : dst=0
   · subst dst
-    simp only [afterTo,toBounds,decide_true,if_true] at *
+    simp only [afterTo,toBounds,decide_true,ite_true] at *
     exact burnRun _ _ _ _ _ qty enough.1 enough.2 fields
-  · simp only [z,decide_false,if_false,afterTo,toBounds] at *
+  · simp only [z,decide_false,ite_false,afterTo,toBounds] at *
     exact creditRun _ _ _ _ _ _ toVal qty enough fields
 end Inv39.ERC20

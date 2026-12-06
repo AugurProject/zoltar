@@ -21,7 +21,7 @@ theorem skipCons (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
   intro run
   cases n with
   | zero => rw [Stmt.evalList,Stmt.eval] at run; cases run
-  | succ n => simpa only [Stmt.evalList,Stmt.eval] using run
+  | succ n => simpa only [Stmt.evalList,Stmt.eval] using! run
 
 /-- Descend the actual three generated scopes to the source list. All runtime
 and transcript evidence comes from the supplied enclosing execution. -/

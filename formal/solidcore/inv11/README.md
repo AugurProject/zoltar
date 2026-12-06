@@ -83,7 +83,7 @@ repair funding are outside the model.
 ## Replay
 
 From a Git checkout containing the pinned baseline, use Python 3.9 or later, native solc
-0.8.35, Lean 4.28.0 and headless Chromium (`chromium` on PATH, or set
+0.8.35, Lean 4.36.0 and headless Chromium (`chromium` on PATH, or set
 `CHROMIUM` to its executable). All list and arithmetic lemmas come from
 the Lean distribution. Replay builds its generated source module in a
 fresh directory.

@@ -152,7 +152,7 @@ theorem ledger_burn_retry :
     ⟨origin_and_child, later_correspondence, Or.inr rfl⟩
   have read := ledger_burn_read bound rfl (fun _ _ => by decide)
   have nonzero : (opening history ledgerBurn).queues.localBurn ledgerBurn.call.receiver.val ≠ 0 := by decide
-  simp only [nonzero, if_false] at read
+  simp only [nonzero, ite_false] at read
   have aborted := installed_failure_after_funding
     (funding := [⟨3, 2, 12⟩, ⟨2, 6, 9⟩]) (payment := ⟨6, burnAddress, 10⟩)
     bound read rfl (by decide) (by decide) rfl rfl

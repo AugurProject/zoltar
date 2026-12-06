@@ -141,14 +141,14 @@ requires the following evidence.
 
 ## Scoped replay
 
-Use native solc 0.8.35, Lean 4.28.0 and the checked Lean dependency roots
+Use native solc 0.8.35, Lean 4.36.0 and the checked Lean dependency roots
 through INV-12 FreezeInventory, including Delivery and the pinned SolidCore
 libraries. List those roots in import order.
 
 ```sh
 python3 -IB formal/solidcore/inv09/RetirementAccounting/replay.py \
   --solc /path/to/solc-0.8.35 \
-  --lean /path/to/lean-4.28.0/bin/lean \
+  --lean /path/to/lean-4.36.0/bin/lean \
   --export-imports /path/to/freeze-build /path/to/delivery-build /path/to/solidcore-lean-libs
 ```
 

@@ -14,7 +14,7 @@ For external REPv2, application requires its installed token, universe and Augur
 
 ## Replay
 
-From the repository root with Lean 4.28.0 and native solc 0.8.35 available, run
+From the repository root with Lean 4.36.0 and native solc 0.8.35 available, run
 
 ```sh
 bash formal/solidcore/inv49/Admission/replay.sh

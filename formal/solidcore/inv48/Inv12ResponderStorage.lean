@@ -13,8 +13,8 @@ private theorem sameStore (accounts : EvmYul.AddrMap EvmCompiler.Simulation.Open
   by_cases eqn : compare addr target=Ordering.eq
   · have eq := Std.LawfulEqCmp.compare_eq_iff_eq.mp eqn
     subst target
-    rw [Batteries.RBMap.find?_insert_of_eq _ eqn]; exact same
-  · rw [Batteries.RBMap.find?_insert_of_ne _ eqn]
+    rw [RBTree.RBMap.find?_insert_of_eq _ eqn]; exact same
+  · rw [RBTree.RBMap.find?_insert_of_ne _ eqn]
 
 theorem debitStore (c : Context) (w : Shared.OpenWorld) (self amount : Nat) :
     selfStore c (debitWorldSelf w self amount)=selfStore c w := by

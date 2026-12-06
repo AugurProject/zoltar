@@ -29,11 +29,11 @@ private theorem rawExecution (n : Nat) (c : Context) (r : Runtime) (x net total 
       pure (.returned inner [.word q]) := by
     rw [choose]
     by_cases h : x=0
-    · simp only [h,true_or,decide_true,if_true]
+    · simp only [h,true_or,decide_true,ite_true]
       have zero : q=0 := by simp [q,rawValue,h]
       rw [zero]
       exact Inv32CompareValues.retOne _ _ _ _ _ _ (by rfl)
-    · simp only [h,Nat.ne_of_gt positive,false_or,decide_false,Bool.false_eq_true,if_false]
+    · simp only [h,Nat.ne_of_gt positive,false_or,decide_false,Bool.false_eq_true,ite_false]
       let st := Hoist.frame work Inv32CeilHoist.dest 0 x net (total*10^9) 0 0
       have inputs : Inv32FloorHoist.Inputs c work Bodies.tmp (w "weight").core (w "net").core expr x net (total*10^9) :=
         ⟨Inv32Guards.clean _ _ _ _ _ hx (Inv32Guards.readWord _ _ _ _ _ rfl),
@@ -85,7 +85,7 @@ theorem rawCall (n : Nat) (c : Context) (r : Runtime) (a b den mode : String)
     simp [coerceReturnBindingsRef,coerceReturnBindingsRef.coerce,Inv32Library.decl,
       Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind]
   dsimp only [src] at ret
-  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,if_false,ret]
+  simp only [internalCallFinish,List.isEmpty_cons,Bool.false_eq_true,ite_false,ret]
   rfl
 
 end Inv03

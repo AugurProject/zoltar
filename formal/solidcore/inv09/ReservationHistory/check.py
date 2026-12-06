@@ -34,8 +34,8 @@ def main():
     inv = ready.inv09
     if b'Version: 0.8.35+' not in inv.run(solc, '--version'):
         raise SystemExit('Expected native solc 0.8.35')
-    if b'version 4.28.0,' not in inv.run(lean, '--version'):
-        raise SystemExit('Expected Lean 4.28.0')
+    if b'version 4.36.0,' not in inv.run(lean, '--version'):
+        raise SystemExit('Expected Lean 4.36.0')
     ready.frame.BASELINE = BASELINE
     with patch.object(inv, 'pinned', pinned):
         current, service = ready.frame.bind(solc)

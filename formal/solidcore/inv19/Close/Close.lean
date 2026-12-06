@@ -18,7 +18,7 @@ private theorem previewAccounting {cap funded lot floor marginal : Nat}
     subst stored
     exact ⟨by decide, (Inv19.empty lot 0 lotFits (by decide)).1⟩
   · unfold preview at run
-    simp only [if_neg noCap, if_neg noFill] at run
+    simp only [ite_eq_right noCap, ite_eq_right noFill] at run
     change (engineGross funded lot >>= _) = some stored at run
     cases h : engineGross funded lot with
     | none => simp [h] at run
@@ -41,7 +41,7 @@ private theorem engineOperand {gross withdrawn after : Nat} {receipt : Option Na
   · simp [enginePayment, zero] at run
     simp [← run.2, tokenOperand, positiveOperand, zero]
   · unfold enginePayment at run
-    simp only [if_neg zero] at run
+    simp only [ite_eq_right zero] at run
     cases h : (SolidCore.Solidity.Source.checkedAdd true withdrawn gross).toOption with
     | none => simp [h] at run
     | some value =>
@@ -84,10 +84,10 @@ theorem operands {opened eligible : Bool} {target funded lot shortfall withdrawn
     simp [close] at success
     subst trace
     obtain ⟨gross, split⟩ := Inv19.empty lot shortfall lotFits shortfallFits
-    exact ⟨by change 0 < limit; decide, gross, by simpa using split, rfl,
+    exact ⟨by change 0 < limit; decide, gross, by simpa using! split, rfl,
       by simp [tokenOperand, positiveOperand], rfl⟩
   | true =>
-    simp only [close, if_true] at success
+    simp only [close, ite_true] at success
     cases hp : preview (if eligible then target else 0) funded lot (if eligible then floor else 0) marginal with
     | none => simp [hp] at success
     | some stored =>
@@ -137,10 +137,10 @@ private theorem accepted {amount : Nat} {observation : Option Observation} {m : 
     | none =>
       simp [Observed, positiveOperand, zero] at checked
     | some obs =>
-      simp only [Observed, positiveOperand, if_neg zero] at checked
+      simp only [Observed, positiveOperand, ite_eq_right zero] at checked
       obtain ⟨fits, _, _, _, _, deltas⟩ := checked
       refine ⟨fits, ?_⟩
-      simpa only [Movement.accepted, exactTransfer, if_neg zero, reportedDeltas] using deltas
+      simpa only [Movement.accepted, exactTransfer, ite_eq_right zero, reportedDeltas] using deltas
 
 private theorem reachedAccounting {opened : Bool} {quote : QuoteInputs}
     {target funded lot shortfall withdrawn floor marginal : Nat}

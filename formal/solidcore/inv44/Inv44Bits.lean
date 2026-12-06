@@ -21,7 +21,7 @@ theorem fits (present : Nat → Bool) (n : Nat) : mask present n<2^n := by
     have le : 2^n≤2^(n+1) := Nat.pow_le_pow_right (by decide) (Nat.le_succ _)
     cases h : present n
     · simp [mask,h]; exact ih.trans_le le
-    · rw [mask,if_pos h]
+    · rw [mask,ite_eq_left h]
       exact Nat.or_lt_two_pow (ih.trans_le le) (Nat.pow_lt_pow_right (by decide) (Nat.lt_succ_self _))
 
 theorem duplicate (present : Nat → Bool) (n i j : Nat) (a : i<n) (b : j<n) (same : present i=present j) :

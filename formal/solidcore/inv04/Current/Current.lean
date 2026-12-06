@@ -75,7 +75,6 @@ theorem scaled_le (b : Book) (k : Nat) (hd : 0 < b.den) :
   · intro h
     have r : b.rem ≤ k := Nat.le_of_mul_le_mul_right (by omega) hd
     have eq := congrArg (· * b.den) (Nat.sub_add_cancel r)
-    dsimp only at eq
     rw [Nat.add_mul] at eq
     have q := (ceil_le (b.units * b.num) b.den (k - b.rem) hd).mpr (by omega)
     omega
@@ -162,7 +161,6 @@ theorem funded_net (b : Book) (h : Safe b) (funded : Funded b) :
   have hc := (scaled_le b _ h.den).mp hs
   have hn := Nat.sub_add_cancel hr
   have eq := congrArg (· * b.den) hn
-  dsimp only at eq
   rw [Nat.add_mul] at eq
   exact ⟨by unfold net; omega, hn⟩
 
@@ -243,7 +241,7 @@ theorem mint_safe (b : Book) (deposit credit : Nat) (h : Safe b)
         simpa [Nat.mul_comm] using amount)
       apply (scaled_le (mint b deposit credit) cap h.den).mpr
       simp only [mint, hz, Inv66.mintDust, Inv66.carry, hr, Nat.zero_add,
-        if_true, Nat.zero_mod, Nat.zero_mul, Nat.add_zero]
+        ite_true, Nat.zero_mod, Nat.zero_mul, Nat.add_zero]
       rw [← Nat.mul_assoc] at mul
       exact Nat.le_trans mul capMul
     · have hu := Nat.pos_of_ne_zero hz
@@ -509,9 +507,9 @@ theorem FeeSlice.clock_budget (q : FeeSlice) (before after : Nat) (funded : Bool
       q.deadline - before := by omega
   unfold debit commitment
   cases funded
-  · simp only [Bool.false_eq_true, if_false, Nat.zero_add]
+  · simp only [Bool.false_eq_true, ite_false, Nat.zero_add]
     exact Nat.mul_le_mul_left _ (Nat.sub_le_sub_left forward _)
-  · simp only [if_true]
+  · simp only [ite_true]
     rw [← Nat.mul_add, split]
     exact Nat.le_refl _
 
@@ -633,7 +631,7 @@ theorem holding_integral_delta (qs : List FeeSlice) (before after : Nat)
         min after q.deadline := by omega
     have qDelta : q.debit before after true + q.rate * min before q.deadline =
         q.rate * min after q.deadline := by
-      simp only [FeeSlice.debit, if_true]
+      simp only [FeeSlice.debit, ite_true]
       rw [← Nat.mul_add, elapsed]
     change (q.debit before after true + holdingDebit qs before after true) +
       (q.rate * min before q.deadline + holdingIntegral qs before) =

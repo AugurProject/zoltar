@@ -21,7 +21,7 @@ The proof establishes the complete distinct-child trace premise at the source pr
 ## Focused check
 
 Run from a checkout or source export with Python 3.9+, native solc 0.8.35
-and Lean 4.28.0 on PATH. Use `--solc` or `--lean` for alternate executable
+and Lean 4.36.0 on PATH. Use `--solc` or `--lean` for alternate executable
 paths. An Elan override in the repository selects the compiler for all modules.
 
 ```sh

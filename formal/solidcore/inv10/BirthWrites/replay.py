@@ -10,6 +10,13 @@ import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 BASELINE = 'fb35e95b589a5243e052135d9f5f2b228556de3f'
@@ -19,7 +26,7 @@ sys.dont_write_bytecode = True
 def pinned(path):
     relative = path.relative_to(REPO).as_posix()
     expected = source.run(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}'], REPO)
-    source.require(path.read_bytes() == expected, f'Baseline drift: {relative}')
+    source.require(PR3.matches(relative, expected, path.read_bytes()), f'Baseline drift: {relative}')
 
 
 def check_birth_sources(solc):
@@ -154,9 +161,9 @@ def main():
     source.require('Version: 0.8.35+commit.47b9dedd.' in source.run([solc, '--version'], text=True),
                    'Expected native solc 0.8.35')
     lean_version = source.run([lean, '--version'], text=True)
-    source.require(lean_version.startswith('Lean (version 4.28.0,')
-                   and 'commit 7e01a1bf5c70fc6167d49c345d3bf80596e9a79b' in lean_version,
-                   'Expected Lean 4.28.0')
+    source.require(lean_version.startswith('Lean (version 4.36.0,')
+                   and 'commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9' in lean_version,
+                   'Expected Lean 4.36.0')
     source.BASELINE = first.cohort.tree_clock.claim.BASELINE = BASELINE
     dependencies = (*first.cohort.DEPENDENCIES, 'CohortClock/Suffix.lean', 'CohortClock/Trace.lean',
                     'FirstObservation/First.lean')
@@ -193,7 +200,7 @@ if __name__ == '__main__':
     binding = HERE.parent / 'FirstObservation/replay.py'
     relative = binding.relative_to(REPO).as_posix()
     expected = subprocess.check_output(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}'], cwd=REPO)
-    if binding.read_bytes() != expected:
+    if not PR3.matches(relative, expected, binding.read_bytes()):
         raise SystemExit(f'Baseline drift: {relative}')
     spec = importlib.util.spec_from_file_location('first_observation', binding)
     first = importlib.util.module_from_spec(spec)

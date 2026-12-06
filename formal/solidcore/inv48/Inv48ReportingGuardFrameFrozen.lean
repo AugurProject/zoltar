@@ -40,18 +40,16 @@ theorem calldataFrozen (c : Context) (r : Runtime) : Frozen r (Expr.eval c r cal
   unfold Expr.eval
   simp only [Expr.orderFuel]
   rw [Expr.evalFuel]
-  try simp only [Expr.listEvalFuel,Expr.orderFuel]
+  simp only [Expr.listEvalFuel,Expr.orderFuel]
   rw [Expr.evalListFuel,Expr.evalFuel]
   simp only [pb]
   rw [assoc]
-  try simp only [Expr.listEvalFuel,Expr.orderFuel]
   rw [Expr.evalListFuel]
   rw [assoc]
   change Frozen r (Expr.eval c r (.castOp .uintCast 248 (.var "#view47899")) >>= _)
   apply frozenBind r _ _ (castVarFrozen c r "#view47899")
   intro value
-  try simp only [pb]
-  try simp only [Expr.listEvalFuel,Expr.orderFuel]
+  simp only [pb]
   rw [Expr.evalListFuel]
   simp only [pb]
   change Frozen r (do

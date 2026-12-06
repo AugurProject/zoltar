@@ -89,7 +89,7 @@ theorem debit_effect {s : Storage} {k : Key} {x : Nat} {ws : List Write}
   · cases ok
     rename_i enough
     refine ⟨?_, ?_, rfl⟩
-    · simp only [spend, if_pos enough]
+    · simp only [spend, ite_eq_left enough]
       simp [commit, applyWrite, readAccount, replace]
     · intro j other
       simp [commit, applyWrite, readAccount, replace, other]
@@ -98,7 +98,7 @@ theorem debit_effect {s : Storage} {k : Key} {x : Nat} {ws : List Write}
     · cases ok
       rename_i bound
       refine ⟨?_, ?_, rfl⟩
-      · simp only [spend, if_neg short, if_pos bound]
+      · simp only [spend, ite_eq_right short, ite_eq_left bound]
         simp [commit, applyWrite, readAccount, replace]
       · intro j other
         simp [commit, applyWrite, readAccount, replace, other]
@@ -158,9 +158,11 @@ theorem consume_refines {live authority : Bool} {s : Storage} {u : Universe}
           rw [frame1 _ (distinct 2 1 (by decide)), frame0 _ (distinct 2 0 (by decide))] at step2
           have guard : (!live || !authority || x == 0 || !(decide (s.recovered (u, holder) + x < wordLimit))) = false := by
             simp [fits, Bool.eq_false_iff.mpr guards]
-          simp only [consume, project, guard, Bool.false_eq_true, if_false, step0, step1,
-            step2, Option.bind_some, bind, pure, Option.some.injEq]
-          simp only [commit, List.foldl_append]
+          simp only [consume, project, step0, step1, step2, Option.bind_some, bind, pure]
+          split
+          · rename_i blocked
+            exact absurd blocked (by rw [Bool.not_eq_true]; exact guard)
+          simp only [Option.some.injEq, commit, List.foldl_append]
           have frame := commit_frame s (invalid ++ yes ++ no)
           simp only [commit, List.foldl_append] at frame
           congr 1
@@ -171,9 +173,9 @@ theorem consume_refines {live authority : Bool} {s : Storage} {u : Universe}
               change i.val = 0 ∨ i.val = 1 ∨ i.val = 2
               omega
             rcases hi with rfl | rfl | rfl
-            · simpa [outcomes, applyWrite] using
+            · simpa [outcomes, applyWrite] using!
                 (frame2 _ (distinct 0 2 (by decide))).trans (frame1 _ (distinct 0 1 (by decide))) |>.symm
-            · simpa [outcomes, applyWrite] using (frame2 _ (distinct 1 2 (by decide))).symm
+            · simpa [outcomes, applyWrite] using! (frame2 _ (distinct 1 2 (by decide))).symm
             · rfl
           · simp [applyWrite, frame.1]
           · simp [applyWrite, frame.2]
@@ -206,7 +208,7 @@ theorem consumed_at_keys {s : Storage} {u : Universe} {holder : Address}
       migrationAmount t (key u i holder) child =
       migrationAmount s (key u i holder) child) ∧
     t.recovered (u, holder) = s.recovered (u, holder) + x := by
-  simp only [liveRightsView, if_neg nonzero]
+  simp only [liveRightsView, ite_eq_right nonzero]
   have refined := consume_refines ok
   have spec := consume_spec reachable refined
   obtain ⟨balances, migrated⟩ := commit_frame s ws
@@ -251,7 +253,7 @@ theorem transfer_refines {s : Storage} {u : Universe} {i : Outcome}
         simp only [pure, Option.some.injEq] at ok
         subst ws
         refine ⟨?_, ?_⟩
-        · simp only [transferOutcome, nonzero, if_false, fits, if_true, transfer, spent,
+        · simp only [transferOutcome, nonzero, ite_false, fits, ite_true, transfer, spent,
             Option.bind_some, bind, pure]
           simp only [commit, List.foldl_append, List.foldl_cons, List.foldl_nil, applyWrite]
           simp [readAccount, replace, separate]

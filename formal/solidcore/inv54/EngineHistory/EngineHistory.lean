@@ -25,7 +25,7 @@ private theorem submit_sentinel {auth : Observation → Prop} {key : Word} {obs 
     decodeNode mappingBase obs.after 0 = decodeNode mappingBase obs.before 0 := by
   let base := mappingBase
   let sep := addresses.narrow
-  have fundedAt (cell : Word) (ne : cell ≠ depositCell) : obs.funded cell = obs.before cell := if_neg ne
+  have fundedAt (cell : Word) (ne : cell ≠ depositCell) : obs.funded cell = obs.before cell := ite_eq_right ne
   have funded (i : Id) : Same base obs.before obs.funded i :=
     scalar_same (addresses.scalarNodes _ (by decide))
       (fun i s hs => addresses.scalarBids _ i s (by decide) hs) fundedAt i
@@ -325,7 +325,7 @@ theorem preview_guards {base : MappingBase} {m : Memory} {cap floor : Word} {fue
     (readScalars m).closesAt.toNat ≠ 0 ∧ cap.toNat ≤ (readScalars m).targetLots.toNat ∧
     (readScalars m).repGrid.toNat ≠ 0 ∧ floor.toNat % (readScalars m).repGrid.toNat = 0 := by
   unfold previewFinalization Inv18.PublicView.run at success
-  rw [if_neg (by simp [fresh])] at success
+  rw [ite_eq_right (by simp [fresh])] at success
   split at success
   · contradiction
   · rename_i h

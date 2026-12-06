@@ -297,7 +297,7 @@ def main():
     args = parser.parse_args()
     lean = Path(shutil.which(args.lean) or args.lean).resolve()
     solc = Path(shutil.which(args.solc) or args.solc).resolve()
-    require(run([lean, '--version']).startswith('Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(run([lean, '--version']).startswith('Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
     require('Version: 0.8.35+commit.47b9dedd.' in run([solc, '--version']), 'Expected native solc 0.8.35')
     sources = checked_inputs()
     published = runpy.run_path(str(HERE.parent / 'bind_source.py'))

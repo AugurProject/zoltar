@@ -8,6 +8,8 @@ theorem evalQuiet (c : Context) (r : Runtime) (e : Source.Expr) (h : exprSafe e 
     Quiet (Expr.eval c r e) := exprQuiet _ _ _ _ h
 
 macro "quiet_expr" : tactic => `(tactic|
+  -- Alternatives are tried on every goal shape; the linter judges a single expansion.
+  set_option linter.unusedTactic false in
   repeat' first
     | (apply quietBind; · exact exprQuiet _ _ _ _ (by first | assumption | (simp only [exprSafe,Bool.and_eq_true] <;> tauto) | tauto))
     | contradiction
@@ -30,7 +32,7 @@ theorem memoryQuiet (fuel : Nat) (c : Context) (r : Runtime) (e : Source.Expr)
   induction fuel generalizing r e with
   | zero => exact quietThrow _
   | succ n ih =>
-    cases e <;> try simp only [exprSafe,Bool.and_eq_true] at safe <;> try contradiction
+    cases e <;> try (simp only [exprSafe,Bool.and_eq_true] at safe; try contradiction)
     all_goals rw [Expr.memoryRefOrValueFuel]
     all_goals quiet_expr
 

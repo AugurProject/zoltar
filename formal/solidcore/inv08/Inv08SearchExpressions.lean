@@ -21,10 +21,10 @@ theorem readEnd (c : Context) (r : Runtime) (name : String) (id endTime : Nat)
     simp only [Expr.resolveLValueFuel,idRead,bindOk]
   change Expr.evalFuel (n+3) c r (.index (.storageIndex "expiries" (.var name)) (.word 0)) = _
   rw [Expr.evalFuel]
-  simp only [Expr.hasStorageRoot,if_true,element,bindOk,ResolvedLValue.asStoragePath?, Expr.evalFuel]
+  simp only [Expr.hasStorageRoot,ite_true,element,bindOk,ResolvedLValue.asStoragePath?, Expr.evalFuel]
   change (do let v ← liftM (r.loadStorageBasePath c (.field "expiries") [.word id,.word 0]); pure (v,r)) = _
   rw [storage]; rfl
-  all_goals simp [Expr.storageIndex]
+  simp [Expr.storageIndex]
 
 theorem cleanValue (checked : Bool) (v : Nat) (fit : v<2^48) :
     uintCleanup? checked 48 (.word v) = .ok (.word v) := by
@@ -61,6 +61,6 @@ theorem leEval (c : Context) (r : Runtime) (left right : String) (a b : Nat) (af
     (Expr.binary .le (w48 left).value (w48 right).value).eval c r = pure (.word (boolWord (decide (a≤b))),r) := by
   have op : BinaryOp.apply c.checked .le (.word a) (.word b) = .ok (.word (if a≤b then 1 else 0)) :=
     Inv32WideGuards.leWord _ _ (lt_trans af (by decide)) (lt_trans bf (by decide))
-  simpa [boolWord] using ReleaseQuote.binary (local48 _ _ _ _ af L) (local48 _ _ _ _ bf H) .le
+  simpa [boolWord] using! ReleaseQuote.binary (local48 _ _ _ _ af L) (local48 _ _ _ _ bf H) .le
     (by intro h; cases h) (by intro h; cases h) op _ (Nat.le_succ _)
 end Inv08.Expiry

@@ -154,7 +154,7 @@ theorem prepare_keeps_owner {key : Key} {domain : Request → Prop} {s : Storage
     {r : Request} (hr : domain r) :
     ∃ installed, (prepare key s r).preparedBy (key r) = some installed ∧
       installed.source = r.source := by
-  rw [prepare_at, if_pos rfl]
+  rw [prepare_at, ite_eq_left rfl]
   cases h : s.preparedBy (key r) with
   | none => exact ⟨r, rfl, rfl⟩
   | some installed => exact ⟨installed, rfl, prepared_owner separate p hr h⟩

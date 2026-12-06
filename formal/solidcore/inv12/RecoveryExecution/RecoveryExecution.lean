@@ -64,7 +64,7 @@ theorem skipFunded (s : Storage) (row source settlement : Word)
     (funded : flagByte (s (row + 7)) ≠ 0) :
     executeAt s row source settlement = .next s none := by
   simp only [flagByte] at funded
-  simp only [executeAt, if_neg funded, if_true, if_neg (by decide : (1 : Word) ≠ 0)]
+  simp only [executeAt, ite_eq_right funded, ite_true, ite_eq_right (by decide : (1 : Word) ≠ 0)]
 
 theorem checkedUnderflow (s : Storage) (row source settlement : Word)
     (cold : flagByte (s (row + 7)) = 0)
@@ -76,8 +76,8 @@ theorem checkedUnderflow (s : Storage) (row source settlement : Word)
     rw [BitVec.lt_def] at underflow
     omega
   unfold flagByte at cold
-  simp only [executeAt, cold, if_pos, if_neg (by decide : (1 : Word) ≠ 0),
-    BitVec.ushiftRight_zero, store, if_neg (slot27 row), if_neg (slot47 row), wraps]
+  simp only [executeAt, cold, ite_eq_left, ite_eq_right (by decide : (1 : Word) ≠ 0),
+    BitVec.ushiftRight_zero, store, ite_eq_right (slot27 row), ite_eq_right (slot47 row), wraps]
 
 theorem firstFunding (s : Storage) (row source settlement : Word)
     (cold : flagByte (s (row + 7)) = 0)
@@ -96,16 +96,16 @@ theorem firstFunding (s : Storage) (row source settlement : Word)
   unfold flagByte at guard
   dsimp only
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · simp only [executeAt, guard, if_pos, if_neg (by decide : (1 : Word) ≠ 0),
+  · simp only [executeAt, guard, ite_eq_left, ite_eq_right (by decide : (1 : Word) ≠ 0),
       BitVec.ushiftRight_zero, fullWrite, targetMask, sameSource]
-    simp only [store, if_neg (slot27 row), if_neg (slot47 row), noPanic, if_false, if_true]
+    simp only [store, ite_eq_right (slot27 row), ite_eq_right (slot47 row), noPanic, ite_false, ite_true]
     simp only [packedWrite, expectedWithdrawal]
     split <;> simp_all
-  · simpa only [store, if_neg (slot75 row), if_pos rfl] using (update_flag (s (row + 7))).1
-  · simpa only [store, if_neg (slot75 row), if_pos rfl] using (update_flag (s (row + 7))).2
-  · simpa only [store, if_pos rfl] using BitVec.toNat_sub_of_le bound
+  · simpa only [store, ite_eq_right (slot75 row), ite_eq_left rfl] using (update_flag (s (row + 7))).1
+  · simpa only [store, ite_eq_right (slot75 row), ite_eq_left rfl] using (update_flag (s (row + 7))).2
+  · simpa only [store, ite_eq_left rfl] using BitVec.toNat_sub_of_le bound
   · intro slot flags neutral
-    simp only [store, if_neg flags, if_neg neutral]
+    simp only [store, ite_eq_right flags, ite_eq_right neutral]
 
 
 open CommittedAllocation (Cut State CommittedRun RecoveryHistory sourceState)
@@ -209,7 +209,7 @@ theorem committedFullChoice {scope : PendingHistory.Scope} {c : Cut}
       rfl
     · have positive : amount.toNat ≠ 0 := fun h => zero (BitVec.eq_of_toNat_eq h)
       change (if amount.toNat = 0 then _ else _)
-      rw [if_neg positive, if_neg zero]
+      rw [ite_eq_right positive, ite_eq_right zero]
       exact ⟨_, rfl, rfl, rfl, rfl, decodedSource c.source call.sourceBound, rfl⟩
 
 #print axioms skipFunded

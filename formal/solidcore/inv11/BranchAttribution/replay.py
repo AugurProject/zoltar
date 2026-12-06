@@ -7,6 +7,14 @@ import runpy
 import subprocess
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 PARENT = HERE.parent / 'CashAllocation'
@@ -17,7 +25,7 @@ def replay(solc, lean):
     tools = runpy.run_path(str(PARENT / 'replay.py'))
     git, require = tools['git'], tools['require']
     require('0.8.35+commit.47b9dedd.' in subprocess.check_output([solc, '--version'], text=True), 'Expected solc 0.8.35')
-    require('version 4.28.0,' in subprocess.check_output([lean, '--version'], text=True), 'Expected Lean 4.28.0')
+    require('version 4.36.0,' in subprocess.check_output([lean, '--version'], text=True), 'Expected Lean 4.36.0')
     require(not git('diff', '--name-only', BASE, '--', 'solidity/contracts'),
             'Production sources differ from the branch-attribution baseline')
     compile_sources = tools['compile_sources']
@@ -40,7 +48,8 @@ def replay(solc, lean):
             [('choose', 'emit BranchChosen(source, msg.sender, outcome, rep, commitment)')],
             'Choice receipt must identify the committing source, outcome, owner and exported commitment')
     proof = PARENT / 'CashAllocation.lean'
-    require(proof.read_bytes() == git('show', f'{BASE}:{proof.relative_to(tools["REPO"])}'), 'Imported proof drift')
+    require(PR3.matches(proof, git('show', f'{BASE}:{proof.relative_to(tools["REPO"])}'), proof.read_bytes(),
+                        tools['REPO']), 'Imported proof drift')
     with TemporaryDirectory(prefix='inv11-attribution-') as tmp:
         work = Path(tmp)
         env = dict(os.environ, LEAN_PATH=str(work))

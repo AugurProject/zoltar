@@ -12,7 +12,7 @@ theorem assignComparison (fuel : Nat) (t : FunctionTable) (c : Context) (r next 
   rw [Stmt.eval]
   dsimp only
   rw [notMem]
-  simp only [Bool.false_eq_true, if_false, rhs]
+  simp only [Bool.false_eq_true, ite_false, rhs]
   change (do
     match ← ((LValue.var name).resolveWithRuntime c r).caught with
     | .ok (target,r') => match target.write c r' (.word v) with

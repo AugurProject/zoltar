@@ -38,8 +38,8 @@ theorem storeArray (s : State) (xs : List Nat) (empty : s.loadSlot 0=0) (cap : x
     s.storeStorageLayoutAtWithDeepClear 0 (.dynamicArray (.scalar .address)) (array xs) = .ok (install xs s) := by
   rw [State.storeStorageLayoutAtWithDeepClear]
   change State.storeStorageLayoutAtWithDeepClearFuelMode true 2 s 0 (.dynamicArray (.scalar .address)) (.dynamicArray (xs.map Value.word))=_
-  rw [State.storeStorageLayoutAtWithDeepClearFuelMode] <;> try simp
-  simp only [empty,show Shared.norm 0=0 from rfl,Nat.not_lt_zero,if_false]
+  rw [State.storeStorageLayoutAtWithDeepClearFuelMode] <;> simp
+  simp only [empty,show Shared.norm 0=0 from rfl,Nat.not_lt_zero,ite_false]
   change (do let t ← ((List.range xs.length).zip (xs.map Value.word)).foldlM writeCell s
              pure (t.storeSlot 0 xs.length)) = _
   rw [List.range_eq_range',writeCells xs s 0 (by simpa using cap)]

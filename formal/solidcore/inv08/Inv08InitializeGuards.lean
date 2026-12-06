@@ -37,7 +37,7 @@ theorem positiveOK (n : Nat) (c : Context) (r : Runtime) (d : Nat) (fit : d<2^48
   have rhs := Authority.castBits (Authority.literal c r 0 (by decide)) 48 (by decide) (by decide) (by decide)
   have ne := ReleaseQuote.binary (Expiry.local48 _ _ _ _ fit found) rhs .ne (by intro h; cases h) (by intro h; cases h)
     (AddStream.neRead c d 0 (lt_trans fit (by decide)) (by decide))
-  simp only [if_neg (Nat.ne_of_gt pos)] at ne
+  simp only [ite_eq_right (Nat.ne_of_gt pos)] at ne
   exact AddStream.requireHolds _ _ _ _ _ ne
 
 theorem timeOK (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (tm : Nat)
@@ -53,7 +53,7 @@ theorem timeOK (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (tm : N
     | succ n => simp [Expr.evalFuel]
   have rhs := ReleaseQuote.readClean env word
   have op : BinaryOp.apply c.checked .le (.word tm) (.word (EnvWord.blockTimestamp.eval c)) = .ok (.word 1) := by
-    simpa [current] using Inv32WideGuards.leWord _ _ timeWord word
+    simpa [current] using! Inv32WideGuards.leWord _ _ timeWord word
   exact Inv32QuoteGuard.requireEval _ _ _ _ _ true "Future fee checkpoint"
     (ReleaseQuote.binary lhs rhs .le (by intro h; cases h) (by intro h; cases h) op _ (Nat.le_succ _))
 

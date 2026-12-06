@@ -29,6 +29,7 @@ theorem child_writes (s : Storage) (id parent auction : Nat)
   have zero := fresh (s.lastId + 1) (by omega)
   simp [initializeChild, createChildBook, read, Book.child, Book.childTarget,
     childTarget, Book.requiredCash, requiredCash, put, zero]
+  rfl
 
 theorem child_leaves_old_book (s : Storage) (id parent auction old : Nat)
     (allocated : Allocated s old) :
@@ -64,7 +65,7 @@ theorem funded_child (s : Storage) (id parent auction : Nat)
     requiredCash child childId = s.cash id := by
   have writes := child_writes s id parent auction fresh
   have ratio : (read s id).childTarget = ⟨s.cash id * scale, scaledUnits s id⟩ :=
-    if_pos ⟨Nat.ne_of_gt live, funded⟩
+    ite_eq_left ⟨Nat.ne_of_gt live, funded⟩
   exact ⟨(congrArg Book.target writes).trans ratio, congrArg Book.units writes,
     (congrArg Book.requiredCash writes).trans (snapshot_threshold (b := read s id) live funded)⟩
 

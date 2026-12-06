@@ -9,6 +9,14 @@ import runpy
 import subprocess
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
@@ -58,7 +66,7 @@ def main():
     lean, solc, core = (args.lean.resolve(), args.solc.resolve(), args.solidcore.resolve())
     paths = ['solidity', 'shared', 'tooling', 'ui/coreShared', 'ui/zoltarShared', 'ui/statoblastShared', 'package.json', 'bun.lock', 'bunfig.toml',
              'tsconfig.json', 'bun-test-setup.ts', 'docs/reference/invariants.html', 'formal/solidcore/inv12/CommittedAllocation']
-    subprocess.run(['git', 'diff', '--exit-code', BASE, '--', *paths], cwd=REPO, check=True)
+    PR3.require_clean(REPO, BASE, paths)
     if not (REPO / 'node_modules').is_dir():
         raise SystemExit('Install the pinned dependencies with bun install --frozen-lockfile')
     subprocess.run(['bun', 'run', 'ensure-contract-artifacts'], cwd=REPO, check=True)

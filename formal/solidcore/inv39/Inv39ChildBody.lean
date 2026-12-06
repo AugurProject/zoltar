@@ -8,17 +8,17 @@ def entryName : Kind → String | .mint => "mint" | .burn => "burn"
 def motion : Kind → Motion.Kind | .mint => .mint | .burn => .burn
 def authority : Pattern Stmt := ⟨.requireStmt (.binary .eq .caller (.immutable "zoltar")) (some "ReputationToken caller must be the Zoltar contract"),
   fun | .requireStmt (.binary .eq .caller (.immutable "zoltar")) (some "ReputationToken caller must be the Zoltar contract") => true | _ => false,
-  by intro x h; dsimp only at h; split at h <;> simp_all⟩
+  by intro x h; split at h <;> simp_all⟩
 def go (k : Kind) := block [Stmt_varDecl Motion.addressTy (lit "_ic_arg_0") (Option_some (varP "account")),
   decl "_ic_arg_1" (Option_some (wvar "valueAttoRep")),
   Stmt_captureReturn List_nil (Stmt_internalCall List_nil (lit (Motion.key (motion k))) (seq [varP "_ic_arg_0",varP "_ic_arg_1"]))]
 def logged (k : Kind) : Pattern Stmt := match k with
   | .mint => ⟨.emitEvent "Mint" [.var "account",.var "valueAttoRep"],
       fun | .emitEvent "Mint" [.var "account",.var "valueAttoRep"] => true | _ => false,
-      by intro x h; dsimp only at h; split at h <;> simp_all⟩
+      by intro x h; split at h <;> simp_all⟩
   | .burn => ⟨.emitEvent "Burn" [.var "account",.var "valueAttoRep",.storageRead .load "totalTheoreticalSupplyAttoRep" []],
       fun | .emitEvent "Burn" [.var "account",.var "valueAttoRep",.storageRead .load "totalTheoreticalSupplyAttoRep" []] => true | _ => false,
-      by intro x h; dsimp only at h; split at h <;> simp_all⟩
+      by intro x h; split at h <;> simp_all⟩
 abbrev supplyRet := "_ret_totalSupply_0"
 abbrev tmp := "_sol_hoist_0"
 def fetch := block [decl supplyRet Option_none,
@@ -52,6 +52,8 @@ theorem linked (k : Kind) : ∃ f, func k=some f ∧ f.params=[⟨"account",.add
     f.returns=[] ∧ f.body=(shape k).value := by
   apply certify
   have found := all
-  simp only [test,Bool.and_eq_true,beq_iff_eq] at found
-  cases k <;> first | exact found.1 | exact found.2
+  rw [Bool.and_eq_true] at found
+  cases k
+  · exact beq_iff_eq.mp found.1
+  · exact beq_iff_eq.mp found.2
 end Inv39.Child

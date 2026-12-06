@@ -31,10 +31,10 @@ theorem localStorage (r q : Runtime) (name : String) (v : Value) (write : r.assi
   · contradiction
 theorem assignRef (r q : Runtime) (name : String) (v : Value) (write : r.assignLocalRefAware? name v=some q) : q.state.storage=r.state.storage := by
   unfold Runtime.assignLocalRefAware? at write
-  split at write <;> first | exact localStorage _ _ _ _ write | skip
+  split at write <;> try exact localStorage _ _ _ _ write
   all_goals
     unfold Runtime.assignStorageRefValue? at write
-    split at write <;> first | contradiction | skip
+    split at write <;> try contradiction
     all_goals split at write <;> first | cases write; rfl | contradiction
 theorem namedStorage (r q : Runtime) (targets : List String) (values : List Value) (write : r.assignNamedValuesRef? targets values=some q) : q.state.storage=r.state.storage := by
   induction targets generalizing values r with
@@ -50,14 +50,14 @@ theorem namedStorage (r q : Runtime) (targets : List String) (values : List Valu
 theorem targetsStorage (r : Runtime) (targets : List String) (values : List Value) :
     Ensures (internalCallAssign r targets values) (fun res => res.runtime.state.storage=r.state.storage) := by
   unfold internalCallAssign
-  split <;> first | exact pureValue (P:=fun res : Result => res.runtime.state.storage=r.state.storage) _ rfl | skip
+  split <;> try exact pureValue (P:=fun res : Result => res.runtime.state.storage=r.state.storage) _ rfl
   split
   · rename_i mid eq; exact pureValue (P:=fun res : Result => res.runtime.state.storage=r.state.storage) (.normal mid) (namedStorage _ _ _ _ eq)
   · exact pureValue (P:=fun res : Result => res.runtime.state.storage=r.state.storage) _ rfl
 theorem finishStorage (f : InternalFunction) (targets : List String) (saved : LocalEnv) (res : Result) :
     Ensures (internalCallFinish f targets saved res) (fun out => out.runtime.state.storage=res.runtime.state.storage) := by
   cases res <;> simp only [internalCallFinish]
-  all_goals first | exact pureValue (P:=fun res : Result => res.runtime.state.storage=_) _ rfl | skip
+  all_goals try exact pureValue (P:=fun res : Result => res.runtime.state.storage=_) _ rfl
   all_goals split <;> first
     | exact targetsStorage _ _ _
     | exact pureValue (P:=fun res : Result => res.runtime.state.storage=_) _ rfl

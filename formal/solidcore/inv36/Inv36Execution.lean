@@ -50,8 +50,8 @@ private theorem choose (n : Nat) (c : Context) (r : Runtime) (a p : Nat) (ha : a
   dsimp [root] at read
   rw [Stmt.eval]; dsimp only; rw [read]
   by_cases h : 5000≤p
-  · rw [if_pos h]; simpa [amounts,h] using upperBranch n c r a p ha valid h
-  · rw [if_neg h]; simpa [amounts,h] using lowerBranch n c r a p ha valid (by omega)
+  · rw [ite_eq_left h]; simpa [amounts,h] using! upperBranch n c r a p ha valid h
+  · rw [ite_eq_right h]; simpa [amounts,h] using! lowerBranch n c r a p ha valid (by omega)
 
 theorem bounded (a p : Nat) (ha : a<R) (valid : 0<p ∧ p<10000) :
     (amounts a p).1<R ∧ (amounts a p).2<R := by
@@ -70,21 +70,21 @@ private theorem guarded (n : Nat) (ctx : Context) (r : Runtime) (a p : Nat) (ha 
   have G := inputGuard (n+16) t ctx root p hp rfl
   by_cases valid : 0<p ∧ p<10000
   case neg =>
-    have bad : quote a p = none := if_neg (by aesop)
-    rw [bad]; rw [if_neg valid] at G
+    have bad : quote a p = none := ite_eq_right (by aesop)
+    rw [bad]; rw [ite_eq_right valid] at G
     exact reject _ _ _ _ _ _ ⟨_,_,G⟩
-  rw [if_pos valid] at G
+  rw [ite_eq_left valid] at G
   apply step _ _ _ _ _ _ _ _ G
   apply step _ _ _ _ _ _ _ _ (choose n ctx r a p ha valid)
   have b := bounded a p ha valid
   have last := outputGuard (n+16) t ctx (base r a p (amounts a p).1 (amounts a p).2)
     _ _ b.1 b.2 rfl rfl
   by_cases ok : 0<(amounts a p).1 ∧ 0<(amounts a p).2
-  · rw [if_pos ok] at last
-    rw [show quote a p = some (amounts a p) from if_pos ⟨valid.1,valid.2,ok⟩]
+  · rw [ite_eq_left ok] at last
+    rw [show quote a p = some (amounts a p) from ite_eq_left ⟨valid.1,valid.2,ok⟩]
     exact (seqStep _ _ _ _ _ _ [] last).trans (by rw [Stmt.evalList])
-  · rw [if_neg ok] at last
-    rw [show quote a p = none from if_neg (by aesop)]
+  · rw [ite_eq_right ok] at last
+    rw [show quote a p = none from ite_eq_right (by aesop)]
     exact reject _ _ _ _ _ [] ⟨_,_,last⟩
 
 theorem execute (n : Nat) (ctx : Context) (r : Runtime) (a p : Nat) (ha : a<R) (hp : p<R) :

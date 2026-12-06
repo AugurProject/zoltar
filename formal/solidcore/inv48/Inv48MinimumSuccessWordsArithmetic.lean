@@ -11,9 +11,9 @@ theorem checkedAddRecovered (a b v : Nat) (ha : a < Inv32Division.R) (hb : b < I
   change (checkedAdd true a b).toOption = _ at h
   rw [success] at h
   by_cases fit : a+b < Inv32Division.R
-  · rw [if_pos fit] at h
+  · rw [ite_eq_left fit] at h
     exact ⟨fit,Option.some.inj h⟩
-  · rw [if_neg fit] at h
+  · rw [ite_eq_right fit] at h
     cases h
 
 /-- Invert the Math helper's checked-addition return. The operand reads are

@@ -46,7 +46,7 @@ theorem trackedSite (b : Blocks t target fuel stmt) (P Q : Runtime → Prop)
       all_goals (apply reject _ ?_ tr exec; trivial)
     obtain ⟨s,eq,rej,ready⟩ := ih P transport c r initial
       (fun v => captureNext names v >>= k) trace out rej (by simpa only [assoc] using run)
-    exact ⟨{s with reached := by simpa only [Stmt.eval,assoc] using s.reached},eq,rej,ready⟩
+    exact ⟨{s with reached := by simpa only [Stmt.eval,assoc] using! s.reached},eq,rej,ready⟩
   | block n xs child ys safe next ih =>
     obtain ⟨M,step,transport⟩ := transport
     rw [blockSplit,assoc] at run

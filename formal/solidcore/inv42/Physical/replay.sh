@@ -14,8 +14,8 @@ sc=$(cd "${SC:?Set SC to the built SolidCore checkout}" && pwd -P)
 prefix=$("${LEAN:-lean}" --print-prefix)
 lean="$prefix/bin/lean"
 export PATH="$prefix/bin:$PATH"
-[[ $("$lean" --githash) == 7e01a1bf5c70fc6167d49c345d3bf80596e9a79b ]]
-[[ $(git -C "$sc" rev-parse HEAD) == 9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12 ]]
+[[ $("$lean" --githash) == 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9 ]]
+[[ $(git -C "$sc" rev-parse HEAD) == 64889b3f72f0a773f92d17fcc5f7409c12549626 ]]
 unset LEAN_PATH LEAN_SRC_PATH
 core_path=$(cd "$sc" && "$prefix/bin/lake" env printenv LEAN_PATH)
 build=$(mktemp -d)

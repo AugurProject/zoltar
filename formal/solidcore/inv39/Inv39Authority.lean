@@ -22,7 +22,7 @@ theorem authorized (c : Context) (t : FunctionTable) (r : Runtime) (n : Nat)
     simp [Runtime.loadImmutableField,fields,holds,Ty.coerceValue?]
     rfl
   have equal := Inv32WideGuards.eqWord c.checked c.sender c.sender word word
-  simp only [if_true] at equal
+  simp only [ite_true] at equal
   have cond : authorityCheck.eval c r = pure (.word (boolWord true),r) :=
     Inv32Eval.binary 3 c r .eq (by intro h; cases h) (by intro h; cases h) .caller (.immutable "zoltar") (.word c.sender) (.word c.sender) (.word (boolWord true))
       (by rw [Expr.evalFuel]) read equal

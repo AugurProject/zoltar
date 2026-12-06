@@ -99,7 +99,7 @@ theorem ShareMove.preserves {before after bidder cohort receiver rep commitment}
   by_cases same : owner = bidder
   · subst owner
     simpa [observe, h.slots, Inv12.PendingHistory.update] using move
-  · simp only [observe, h.slots, Inv12.PendingHistory.update, if_neg same]
+  · simp only [observe, h.slots, Inv12.PendingHistory.update, ite_eq_right same]
     by_cases atCohort : before.slot owner = cohort
     · simp [atCohort, request, h.cohortBefore, h.cohortAfter]
     by_cases atReceiver : before.slot owner = receiver
@@ -182,7 +182,7 @@ theorem observed_export {s : Physical} (call : ChoiceCall s)
       exact (slot (by simp [settled_key, Inv12.ExportInventory.Storage.key, dead])).elim
     · rfl
   have payload := call.payloadRead
-  rw [if_neg slot, raw] at payload
+  rw [ite_eq_right slot, raw] at payload
   have active : (s.accountOf (s.slot call.owner)).batch ≠ 0 := by
     intro zero
     simp [payload, zero] at queued
@@ -280,7 +280,7 @@ theorem sealed_prefix {source child last points id}
     simpa [assign, bucket, PositionStorage.write, separate] using bounded
   obtain ⟨value, read⟩ := ahead_executes (id := id) next.committed.1 word
   refine ⟨next_assignment history.committed.2 room clear, value, read, ?_⟩
-  simpa only [assign_order, if_pos rfl, Nat.add_sub_cancel] using next.ahead read
+  simpa only [assign_order, ite_eq_left rfl, Nat.add_sub_cancel] using next.ahead read
 
 #print axioms Settlement.preserves
 #print axioms request_addShare

@@ -39,13 +39,13 @@ For a ready, unforked universe with a valid price and cash-funded book, the purc
 
 ## Replay
 
-From the checkout root, with native solc 0.8.35, Lean 4.28.0 and the pinned
+From the checkout root, with native solc 0.8.35, Lean 4.36.0 and the pinned
 Anvil 1.5.1 binary:
 
 ```sh
 python3 -IB formal/solidcore/inv09/ReadyExecution/replay.py \
   --solc /path/to/solc-0.8.35 \
-  --lean /path/to/lean-4.28.0/bin/lean \
+  --lean /path/to/lean-4.36.0/bin/lean \
   --anvil /path/to/anvil
 ```
 

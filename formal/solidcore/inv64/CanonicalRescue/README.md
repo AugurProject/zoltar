@@ -87,7 +87,7 @@ are outside this supplement's direct rescue claim.
 
 ## Focused replay
 
-Use Bash, Python 3.10+, Lean 4.28.0 and native solc
+Use Bash, Python 3.10+, Lean 4.36.0 and native solc
 0.8.35+commit.47b9dedd. Run from a baseline source checkout containing
 this supplement, with the binaries on PATH or supplied explicitly.
 

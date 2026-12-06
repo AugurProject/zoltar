@@ -1,11 +1,8 @@
 import Inv45ByteStore
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Bytes
-def allocate (r : Runtime) (bs : List Nat) : Runtime :=
-  {r with
-    memory:=r.memory.insertLoop r.nextMemory (.bytes bs)
-    nextMemory:=r.nextMemory+1
-    nextMemoryByte:=r.nextMemoryByte+(Value.bytes bs).memoryAllocationBytes}
+-- The runtime after allocating a fresh bytes cell, exactly as `Runtime.allocMemory` builds it.
+def allocate (r : Runtime) (bs : List Nat) : Runtime := (r.allocMemory (.bytes bs)).1
 def ReadsBytes (r : Runtime) (v : Value) (bs : List Nat) := r.derefMemoryValue v=.ok (.bytes bs)
 structure Retains (r s : Runtime) : Prop where
   state : s.state=r.state

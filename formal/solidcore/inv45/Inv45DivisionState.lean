@@ -18,7 +18,7 @@ macro "store_div" : tactic => `(tactic|
 theorem denNonzero (c : Context) (r : Runtime) (d : Nat) (positive : 0<d) (D : d<R)
     (located : r.lookupLocal? "denominator"=some (.word d)) : Inv40.Reads c r (equalZero (v "denominator")).value 0 := by
   have z := eqZero (wordVar c r _ _ D located) D
-  simpa only [if_neg (Nat.ne_of_gt positive)] using z
+  simpa only [ite_eq_right (Nat.ne_of_gt positive)] using z
 theorem divRead {c r l m a b} (L : Inv40.Reads c r (l : Pattern Source.Expr).value a)
     (M : Inv40.Reads c r (m : Pattern Source.Expr).value b) (A : a<R) (B : b<R) (positive : 0<b) :
     Inv40.Reads c r (div l m).value (a/b) := by
@@ -59,9 +59,9 @@ theorem evalBorrow (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
   have bounded : (hi+R-boolWord (decide (lo<m)))%R=top := by
     dsimp [top,boolWord]
     by_cases b : lo<m
-    · simp only [b,decide_true,if_true]
+    · simp only [b,decide_true,ite_true]
       rw [show hi+R-1=(hi-1)+R by omega,Nat.add_mod_right,Nat.mod_eq_of_lt (by omega)]
-    · simp only [b,decide_false,Bool.false_eq_true,if_false,Nat.sub_zero,Nat.add_mod_right,Nat.mod_eq_of_lt H]
+    · simp only [b,decide_false,Bool.false_eq_true,ite_false,Nat.sub_zero,Nat.add_mod_right,Nat.mod_eq_of_lt H]
   rw [bounded] at B
   have T := Inv32Assign.scalarCast (n+1) t c rm.pushScope high.pushScope "prod1" hi top .uintCleanup 256 _ rfl
     (B _ (by decide)) (by dsimp [rm,high];store_div)

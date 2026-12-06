@@ -110,7 +110,7 @@ the clearing result, including a zero fill when no bid qualifies.
 
 ## Replay
 
-From the repository root, use Lean 4.28.0 and native solc 0.8.35.
+From the repository root, use Lean 4.36.0 and native solc 0.8.35.
 
 ```sh
 LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 bash formal/solidcore/inv20/replay.sh

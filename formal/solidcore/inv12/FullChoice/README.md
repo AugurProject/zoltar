@@ -131,7 +131,7 @@ compiler-artifact and decoding trust assumptions.
 
 ## Focused replay
 
-Use Lean 4.28.0 and native solc `0.8.35+commit.47b9dedd` from the
+Use Lean 4.36.0 and native solc `0.8.35+commit.47b9dedd` from the
 repository root.
 
 ```sh

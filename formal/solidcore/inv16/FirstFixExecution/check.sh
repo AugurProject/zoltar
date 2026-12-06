@@ -12,8 +12,8 @@ solc=${SOLC:-solc}
 : "${INV16_SHARED_IMPORTS:?Set to the checked SolidCore Keccak and transitive import directories}"
 
 case "$("$lean" --version)" in
-  'Lean (version 4.28.0,'*) ;;
-  *) echo 'INV-16 FirstFixExecution requires Lean 4.28.0' >&2; exit 1 ;;
+  'Lean (version 4.36.0,'*) ;;
+  *) echo 'INV-16 FirstFixExecution requires Lean 4.36.0' >&2; exit 1 ;;
 esac
 build=$(mktemp -d "${TMPDIR:-/tmp}/inv16-first-fix-execution.XXXXXXXX")
 trap 'rm -rf -- "$build"' 0

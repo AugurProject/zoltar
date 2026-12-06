@@ -66,7 +66,7 @@ theorem run (n : Nat) (t : FunctionTable) (prod : Inv32Internal.ProductLinked t)
       ((seqStep _ _ _ _ _ _ _ (zero (n+14) t c saved tmp)).trans
       ((seqStep _ _ _ _ _ _ _ b).trans (stop _ _ _ _ _ _ [] _ ret)))))
   have guard := Inv32WideGuards.zeroValue c.checked (locals inner) "commitment" k hk rfl
-  rw [if_neg (Nat.ne_of_gt kp)] at guard
+  rw [ite_eq_right (Nat.ne_of_gt kp)] at guard
   have choose := Inv32Blocks.branch (n+15) t c inner zeroCondition.core zeroReturn .skip false
     (evalFormula zeroCondition _ _ _ (by decide) guard)
   have sk : Stmt.eval (n+15) t c inner .skip = pure (.normal inner) := by rw [Stmt.eval]

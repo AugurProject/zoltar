@@ -143,8 +143,8 @@ private theorem leaf_model {s next : Store} {key : Key} {amount : Amounts} {out 
   by_cases zeroAmount : amount = zero
   · simp [leaf, zeroAmount] at returned
     obtain ⟨rfl, rfl⟩ := returned
-    simpa only [if_pos zeroAmount] using empty_model (s := s) depth
-  · rw [if_neg zeroAmount]
+    simpa only [ite_eq_left zeroAmount] using empty_model (s := s) depth
+  · rw [ite_eq_right zeroAmount]
     exact (SplitModel.allocated_leaf scheduled zeroAmount returned).2.2 depth
 
 private theorem update_decodes {s next : Store} {root out : Id}
@@ -152,7 +152,7 @@ private theorem update_decodes {s next : Store} {root out : Id}
     root ≠ 0 ∧ (s.nodes root).level.toNat = 0 ∧ (s.nodes root).key = key ∧
       leaf s key ((s.nodes root).amounts.plus delta) = .returned next out := by
   simp only [update, runReached, importedSameKeyArm, importedLeafBody, Bool.and_self,
-    if_true] at returned
+    ite_true] at returned
   split at returned
   · rename_i guard
     exact ⟨guard.1, congrArg BitVec.toNat guard.2.1, guard.2.2, returned⟩
@@ -215,7 +215,7 @@ private theorem join_delta {key : Key} {delta : Amounts} {old lists : Fin 4 → 
     rw [other _ (fun eq => ne ((atFin i valid).symm.trans (congrArg Fin.val eq)))]
   · have eq : Fin.ofNat 4 index.val = index := Fin.ext (atFin _ index.isLt)
     simpa only [eq] using selected cutoff
-  · rw [if_pos index.isLt]
+  · rw [ite_eq_left index.isLt]
 
 private theorem singleton_delta (key : Key) (old delta : Amounts) :
     EntryDelta key delta [⟨key, old⟩]
@@ -268,21 +268,21 @@ private theorem parent_model {s mid next : Store} {root updated out : Id}
     rw [MaturityReplacement.packed_slots _ _ _ _ index.isLt i.isLt]
     by_cases atIndex : i = index
     · have eq : i.val = digit := congrArg Fin.val atIndex
-      rw [if_pos eq]
-      simpa only [lists, if_pos atIndex] using selected.preserve midRows
+      rw [ite_eq_left eq]
+      simpa only [lists, ite_eq_left atIndex] using selected.preserve midRows
     · have ne : i.val ≠ digit := fun eq => atIndex (Fin.ext eq)
-      rw [if_neg ne, slotAt_node]
-      simpa only [lists, if_neg atIndex] using (children i).preserve (oldRows.trans midRows)
+      rw [ite_eq_right ne, slotAt_node]
+      simpa only [lists, ite_eq_right atIndex] using (children i).preserve (oldRows.trans midRows)
   have joined : DeadlinePoint key (join old) (join lists) := by
     apply joined_point
     intro i
     by_cases eq : i = index
     · subst i
-      simpa only [lists, if_pos rfl] using point
+      simpa only [lists, ite_eq_left rfl] using point
     · simp [lists, eq, DeadlinePoint]
   have changeJoined : EntryDelta key delta (join old) (join lists) := by
     apply join_delta index
-    · simpa only [lists, if_pos rfl] using changeAt
+    · simpa only [lists, ite_eq_left rfl] using changeAt
     · intro i ne
       simp [lists, ne]
   refine ⟨join lists, ?_, joined, changeJoined⟩

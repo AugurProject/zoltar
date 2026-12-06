@@ -89,7 +89,7 @@ theorem bodyDecomposition : fn.body = .block (prologue ++ [.block EscrowTrace.ac
     apply List.ext_getElem?
     intro i
     cases i with
-    | zero => simpa only [List.getElem?_drop,Nat.add_zero] using actualInner
+    | zero => simpa only [List.getElem?_drop,Nat.add_zero] using! actualInner
     | succ i =>
       have len : outer.length = 10 := allFacts.2.2.2.2.1
       rw [List.getElem?_drop]

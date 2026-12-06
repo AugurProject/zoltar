@@ -74,7 +74,7 @@ given opening states. Solidity reachability of opening states is separate.
 
 ## Focused check with cached inputs
 
-From the repository root, use Lean 4.28.0 and set `INV67_CACHE` to a
+From the repository root, use Lean 4.36.0 and set `INV67_CACHE` to a
 directory containing the checked `Inv66Source.olean` and `Inv66.olean`
 for the parent INV-67 source baseline. Compile into scratch space.
 

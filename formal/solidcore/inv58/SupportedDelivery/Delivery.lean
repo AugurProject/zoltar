@@ -65,14 +65,14 @@ theorem available (e : Escrow) (s : Accounts) (oracle token recipient : Address)
       omega
   · by_cases alias : recipient = oracle
     · subst recipient
-      simp only [move, debit, updateSlot, and_self, true_and, if_true,
-        Ne.symm distinct, if_false, Nat.sub_add_cancel funded]
+      simp only [move, debit, updateSlot, and_self, true_and, ite_true,
+        Ne.symm distinct, ite_false, Nat.sub_add_cancel funded]
       omega
     · have total : s.balances token recipient + s.balances token e.account + s.balances token oracle ≤ maxWord := by
         rw [supply.reads, supply.reads, supply.reads]
         exact Nat.le_trans (three _ _ _ _ outside alias (Ne.symm distinct)) supply.fits
-      simp only [move, debit, updateSlot, and_self, true_and, if_true,
-        alias, Ne.symm outside, Ne.symm distinct, if_false]
+      simp only [move, debit, updateSlot, and_self, true_and, ite_true,
+        alias, Ne.symm outside, Ne.symm distinct, ite_false]
       change s.balances token recipient + amount + s.balances token e.account ≤ maxWord
       omega
 

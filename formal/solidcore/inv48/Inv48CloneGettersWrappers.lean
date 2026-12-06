@@ -39,6 +39,7 @@ theorem call_uFrame (n : Nat) (table : FunctionTable) (c : Context) (base : Runt
     simp [internalCallAssign,Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,
       Runtime.assignLocal?,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,
       LocalEnv.assign?,Frame.assign?,Value.coerceLike?,uFrame,retU,retT,post,Runtime.allocMemory]
+    rfl
   unfold capture
   rw [Stmt.eval]
   dsimp only
@@ -64,6 +65,7 @@ theorem call_tFrame (n : Nat) (table : FunctionTable) (c : Context) (base : Runt
     simp [internalCallAssign,Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,
       Runtime.assignLocal?,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,
       LocalEnv.assign?,Frame.assign?,Value.coerceLike?,tFrame,retU,retT,post,Runtime.allocMemory]
+    rfl
   unfold capture
   rw [Stmt.eval]
   dsimp only

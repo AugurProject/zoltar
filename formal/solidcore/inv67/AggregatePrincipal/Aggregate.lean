@@ -86,7 +86,7 @@ private theorem ordinary_carry (step : Portfolio.Step b d p z) (positive : 0 < z
     change b.escrow*scale+b.carry ≤
       (b.escrow+(if burned = b.weight then (0,0) else carry b.carry _).1)*scale +
       (if burned = b.weight then (0,0) else carry b.carry _).2
-    rw [if_neg ne]
+    rw [ite_eq_right ne]
     exact split _ _ _
 
 /-- Cash outside all actor positions, in both escrow and the actual frozen
@@ -380,10 +380,10 @@ private theorem partial_quote (b : Book) (shared : 0 < outside b) :
     let x := q.claim*b.net/b.weight
     have head : (b.account q).quote*scale*b.weight ≤ q.claim*b.net := by
       change (if q.claim = 0 then 0 else if q.claim = b.weight then b.cash else x/scale)*scale*b.weight ≤ _
-      rw [if_neg ne]
+      rw [ite_eq_right ne]
       by_cases zero : q.claim = 0
       · simp [zero]
-      rw [if_neg zero]
+      rw [ite_eq_right zero]
       exact Nat.le_trans (Nat.mul_le_mul_right _ (Nat.div_mul_le_self ..)) (Nat.div_mul_le_self ..)
     have tail := ih (by omega)
     change ((b.account q).quote + _)*scale*b.weight ≤ (q.claim+claims qs)*b.net

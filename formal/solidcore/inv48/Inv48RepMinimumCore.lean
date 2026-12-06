@@ -46,7 +46,7 @@ theorem universeBlock (n : Nat) (c : Context) (r : Runtime)
     (by rfl)
     (Inv32Guards.readWord _ _ _ _ _ (visible_lookup _ _ _ _))
     (by simp [visible,initial,callee,post,Runtime.allocMemory,Runtime.declareLocal,LocalEnv.declare,
-      Runtime.assignLocal?,LocalEnv.assign?,Frame.assign?,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,Value.coerceLike?,Runtime.pushScope,Inv32CeilFlags.h0,Inv03.Bodies.tmp,ur])
+      Runtime.assignLocal?,LocalEnv.assign?,Frame.assign?,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,Value.coerceLike?,Runtime.pushScope,Inv32CeilFlags.h0,Inv03.Bodies.tmp,ur]; rfl)
   rw [Stmt.eval]
   dsimp only
   rw [Stmt.evalList,decl_none]

@@ -53,7 +53,7 @@ theorem retry (first later : Legs) (c : Custody) (ledger : Nat) (s : State)
     (paid c ledger s).1.localBurn ledger = 0 ∧
     ∀ neighbor ≠ ledger, (paid c ledger s).1.capital neighbor = s.capital neighbor := by
   simp only [classify first c ledger s history pending, failed, Bool.false_eq_true,
-    if_false, committed, Option.getD_none]
+    ite_false, committed, Option.getD_none]
   refine ⟨trivial, ?_, ?_, ?_⟩
   · simp [classify later c ledger s history pending, resumed]
   · by_cases zero : s.localService ledger = 0 <;> simp [paid, afterFunding, zero, put]

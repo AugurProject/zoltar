@@ -41,9 +41,18 @@ theorem constructedMask (deployFuel readFuel sender : Nat) (createCtx readCtx : 
     simpa only [A 255 hi] using bits 255 (N ▸ hi)
 end Inv44
 
+/-- Lean 4.36 records each `native_decide` or `bv_decide` evaluation as its own axiom asserting `e = true`. -/
+private def nativeDecideAxiom (env : Lean.Environment) (name : Lean.Name) : Bool :=
+  name.components.contains `_native &&
+    (name.components.contains `native_decide || name.components.contains `bv_decide) &&
+    match env.find? name with
+    | some (.axiomInfo info) => info.type.isAppOfArity ``Eq 3 &&
+        info.type.getArg! 0 == .const ``Bool [] && info.type.getArg! 2 == .const ``Bool.true []
+    | _ => false
+
 open Lean in
 run_cmd
-  let allowed := #[``propext,``Classical.choice,``Quot.sound,``Lean.ofReduceBool,``Lean.trustCompiler]
+  let allowed := #[``propext,``Classical.choice,``Quot.sound]
   for th in #[``Inv44.deploymentMask,``Inv44.constructedMask,``Inv44.Constructor.rejectsOversize] do
     for dep in ← collectAxioms th do
-      unless allowed.contains dep do throwError "Unexpected INV-44 axiom {dep}"
+      unless allowed.contains dep || nativeDecideAxiom (← getEnv) dep do throwError "Unexpected INV-44 axiom {dep}"

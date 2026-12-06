@@ -740,7 +740,7 @@ theorem same_price_exclusion {old later : State} {oldBid laterBid : Nat}
       (by omega) (by rw [latest]; omega)
     unfold obs adverse at zero ⊢
     split <;> rename_i condition
-    · exact (zero (if_pos condition)).elim
+    · exact (zero (ite_eq_left condition)).elim
     · omega
   have recent := Nat.lt_of_lt_of_le laterEpoch afterRecovery
   have bounded : obs ≤ t.report.epoch := adverse_at_or_before validLater
@@ -764,7 +764,7 @@ theorem same_price_exclusion {old later : State} {oldBid laterBid : Nat}
       timedLater.2.1, timedLater.2.2⟩) laterSelected.writeTime
   refine Or.inr ⟨recent, oldStart, observedAfter, ?_, ?_, ?_⟩
   · simp [readClock, zero, laterClock, auctionStart]
-  · simpa only [readClock, zero, if_false, laterClock, auctionStart] using startBound
+  · simpa only [readClock, zero, ite_false, laterClock, auctionStart] using startBound
   · simp [readClock, elapsed, zero]
 
 private def recoveryFixtureState (s : Cursor) (now : Nat) : State :=
@@ -1162,7 +1162,7 @@ theorem winning_fresh_timing {s : State} {bidId caller last : Nat} {birth t : Cu
     exact (compare now principal).2.2.2.2.2.2
   dsimp only
   rw [actual, outputEpoch]
-  simpa only [readClock, if_neg nonzeroEpoch, starts, outputPaid, (ages ctx.now 0).1,
+  simpa only [readClock, ite_eq_right nonzeroEpoch, starts, outputPaid, (ages ctx.now 0).1,
     Nat.sub_self, true_and, and_true, ctx] using
     (show (claimOne s bidId caller).1 = t.key.id ∧
         adverse ctx.report other.clock other.threshold ≠ 0 ∧ _ from

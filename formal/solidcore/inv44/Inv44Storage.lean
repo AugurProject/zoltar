@@ -51,7 +51,7 @@ theorem load (c : Context) (r : Runtime) (i : Nat) (fields : c.storageFields=mod
              if Shared.norm (r.state.loadSlot 0)≤Shared.norm k then Except.error RevertData.indexOutOfBounds
              else do let (s,l) ← (dynamicArrayLayoutStorageSlotAndLayout? 0 k (.scalar .address)).elim (Except.error RevertData.typeMismatch) Except.ok
                      r.state.loadStorageLayoutAt s l) = _
-  simp only [Value.expectWord,index,len,Nat.not_le_of_lt inside,if_false,atSlot,Option.elim_some,Bind.bind,Except.bind]
+  simp only [Value.expectWord,index,len,Nat.not_le_of_lt inside,ite_false,atSlot,Option.elim_some,Bind.bind,Except.bind]
   simp [State.loadStorageLayoutAt,StorageLayout.depth,State.loadStorageLayoutAtFuel,loadStorageWordAs,Ty.storageValueFromWord?,address]
 
 theorem byteLength (c : Context) (r : Runtime) (i : Nat) (fields : c.storageFields=model.core.context.storageFields)
@@ -74,7 +74,7 @@ theorem byteLength (c : Context) (r : Runtime) (i : Nat) (fields : c.storageFiel
   change Expr.evalFuel (k+6) c r (.length code.value)=_
   rw [Expr.evalFuel]
   have noRoot : (code.value.hasStorageRoot || code.value.hasStorageRefRoot r)=false := rfl
-  simp only [noRoot,Bool.false_eq_true,if_false,bytes (k+1),Inv08.Authority.bindPure]
+  simp only [noRoot,Bool.false_eq_true,ite_false,bytes (k+1),Inv08.Authority.bindPure]
   rfl
   all_goals simp [code]
 end Inv44

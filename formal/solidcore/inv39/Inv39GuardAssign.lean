@@ -13,7 +13,7 @@ theorem copyLocal (allow : Bool) (w : Watch) (t : FunctionTable) (c : Context) (
       · rename_i out ok
         exact Fold.pureValue (Result.normal out) _ (raw (v:=.memoryRef _) safe hidden (.inr trivial) ok)
       · exact Fold.pureValue (Result.reverted r _) _ trivial
-    · simp only [noAlias r src safe sn,Option.isSome_none,Bool.false_eq_true,if_false]
+    · simp only [noAlias r src safe sn,Option.isSome_none,Bool.false_eq_true,ite_false]
       apply rhsAssigned (allow:=allow) (c:=c) dst (.var src) hidden dn safe
       unfold evaluated; split
       · apply Fold.weaken (Fold.fromFrame (Init.valueRef _ _ _))

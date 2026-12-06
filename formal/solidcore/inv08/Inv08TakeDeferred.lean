@@ -3,7 +3,7 @@ import Inv08ReleasePublic
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv08.TakeDeferred
 open FundingHistory
-def output (c : Context) (s : State) := {post (Release.entryState c s) with constructorOutput? := none}
+def output (c : Context) (s : State) := {post (Release.entryState c s) with constructorOutput? := none, rawReturnData? := none}
 
 /-- Execute the source-generated withdrawal, returning each original bucket before clearing both. -/
 theorem generated (n : Nat) (c : Context) (s : State) (fields : c.storageFields=model.core.context.storageFields)
@@ -47,9 +47,18 @@ theorem fieldAfter (c : Context) (s : State) (k : Field) : stored (output c s) k
   apply scalarCongr; simp [State.loadSlot,outputStorage]
 end Inv08.TakeDeferred
 
+/-- Lean 4.36 records each `native_decide` or `bv_decide` evaluation as its own axiom asserting `e = true`. -/
+private def nativeDecideAxiom (env : Lean.Environment) (name : Lean.Name) : Bool :=
+  name.components.contains `_native &&
+    (name.components.contains `native_decide || name.components.contains `bv_decide) &&
+    match env.find? name with
+    | some (.axiomInfo info) => info.type.isAppOfArity ``Eq 3 &&
+        info.type.getArg! 0 == .const ``Bool [] && info.type.getArg! 2 == .const ``Bool.true []
+    | _ => false
+
 open Lean in
 run_cmd
-  let allowed := #[``propext,``Classical.choice,``Quot.sound,``Lean.ofReduceBool,``Lean.trustCompiler]
+  let allowed := #[``propext,``Classical.choice,``Quot.sound]
   for th in #[``Inv08.TakeDeferred.generated,``Inv08.TakeDeferred.accounts] do
     for dep in ← collectAxioms th do
-      unless allowed.contains dep do throwError "Unexpected deferred withdrawal axiom {dep}"
+      unless allowed.contains dep || nativeDecideAxiom (← getEnv) dep do throwError "Unexpected deferred withdrawal axiom {dep}"

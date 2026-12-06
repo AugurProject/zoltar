@@ -93,7 +93,7 @@ private theorem joinAt {s t : DecodedStore} {l r id bit : Nat}
     (success : joinUpdate s l r = some (id, t)) :
     RowsExtend s t ∧ id ≠ 0 ∧
       allocatedPrefix t id = some (.branch (s.nodes l).key bit l r) := by
-  simp only [joinUpdate, if_neg left, if_neg right, split, Nat.mod_eq_of_lt width] at success
+  simp only [joinUpdate, ite_eq_right left, ite_eq_right right, split, Nat.mod_eq_of_lt width] at success
   obtain ⟨frame, nz, _, read⟩ := allocation success
   exact ⟨frame, nz, by simpa [StorageNode.decode, Nat.ne_of_gt pos] using read⟩
 
@@ -199,7 +199,7 @@ private theorem lookupSplice {s t : DecodedStore} {old fresh root rep key value 
     cases h : key.testBit (bit - 1) <;>
       simpa [lookup, rootNZ, rootRead, ancestorNode, h, side] using leafLookup
   · have ne : q ≠ key := fun eq => side (eq ▸ rfl)
-    rw [if_neg ne]
+    rw [ite_eq_right ne]
     cases h : key.testBit (bit - 1) <;> cases j : q.testBit (bit - 1) <;>
       simp_all [lookup, ancestorNode]
 
@@ -264,7 +264,7 @@ theorem insertAtStopChange {s t : DecodedStore} {old new key value : Nat}
       have separated : rep.testBit i ≠ key.testBit i := (agreeAbove ne).1
       have prefixAt : SubtreePrefix (allocatedPrefix s) old ((i + 1) - 1) rep :=
         fun q present k hk => oldPrefix q present k (Nat.le_trans stopped hk)
-      simp only [insertAtStop, h, oldNZ, ne, or_self, if_false] at success
+      simp only [insertAtStop, h, oldNZ, ne, or_self, ite_false] at success
       have finish (joined : RowsExtend middle t) (nz : new ≠ 0)
           (read : allocatedPrefix t new = some
             (ancestorNode (if key.testBit i then rep else key) (i + 1) key fresh old))
@@ -284,7 +284,7 @@ theorem insertAtStopChange {s t : DecodedStore} {old new key value : Nat}
           simpa [i, Nat.xor_comm] using (orderAtSplit less).1
         obtain ⟨joined, nz, node⟩ := joinAt (s := middle) (l := fresh) (r := old) freshNZ oldNZ (Nat.succ_pos i) width
           (by rw [freshKey, oldKey, Nat.xor_comm])
-          (by simpa only [rep, if_pos less] using success)
+          (by simpa only [rep, ite_eq_left less] using! success)
         have branchRead : allocatedPrefix t new = some (.branch key (i + 1) fresh old) := by
           simpa only [freshKey] using node
         exact finish joined nz (by simpa [ancestorNode, side] using branchRead) _
@@ -293,7 +293,7 @@ theorem insertAtStopChange {s t : DecodedStore} {old new key value : Nat}
       · have side : key.testBit i = true := (orderAtSplit (by omega : rep < key)).2
         obtain ⟨joined, nz, node⟩ := joinAt (s := middle) (l := old) (r := fresh) oldNZ freshNZ (Nat.succ_pos i) width
           (by rw [oldKey, freshKey])
-          (by simpa only [rep, if_neg less] using success)
+          (by simpa only [rep, ite_eq_right less] using! success)
         have branchRead : allocatedPrefix t new = some (.branch rep (i + 1) old fresh) := by
           simpa only [oldKey] using node
         exact finish joined nz (by simpa [ancestorNode, side] using branchRead) _

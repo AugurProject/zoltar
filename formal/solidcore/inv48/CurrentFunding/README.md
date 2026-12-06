@@ -78,7 +78,7 @@ correctness or bytecode refinement claim.
 
 ## Replay
 
-From the repository root, use Python 3, Lean 4.28.0 and native solc 0.8.35.
+From the repository root, use Python 3, Lean 4.36.0 and native solc 0.8.35.
 The replay uses a temporary directory, builds the two arithmetic imports from
 source, and checks the exported theorem axiom dependencies.
 

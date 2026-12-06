@@ -61,7 +61,7 @@ theorem stageExec (table : FunctionTable) (ternaryLinked : Inv32Library.LinkAt t
     [.var a0,.var a1,.var a2] v (by simp [stageArgs,listDepth,Inv48.Positive.declare,declareZero]) pre call
     (by dsimp [staged,root,frame,out,ret,a0,a1,a2]; positive_store) (by rfl) (by rfl) (by dsimp [staged,root,frame,out,ret,a0,a1,a2]; positive_store)
   simpa [stageShape,stageArgs,Inv48.Positive.declare,Inv48.Positive.cleanWord,clean,Inv32Scalar.cast,localWord,
-    Inv32WideGuards.gtF,binary,declareZero,staged,Inv48.Positive.saved,Runtime.popScope,Runtime.pushScope] using H
+    Inv32WideGuards.gtF,binary,declareZero,staged,Inv48.Positive.saved,Runtime.popScope,Runtime.pushScope] using! H
 
 theorem execute (table : FunctionTable) (ternaryLinked : Inv32Library.LinkAt table Inv32Bodies.Ternary.key [.flag "condition",.word "a",.word "b"] [.word "_ret0"] Inv32Bodies.Ternary.body) (uintLinked : Inv32Library.LinkAt table Inv32Bodies.ToUint.key [.flag "b"] [.word "u"] Inv32Bodies.ToUint.body) (n : Nat) (c : Context) (r : Runtime) (a b : W) :
     let src := r.withFrame (frame a.toNat b.toNat)

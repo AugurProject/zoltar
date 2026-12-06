@@ -20,7 +20,7 @@ theorem readEligible (c : Context) (r : Runtime) (tm : Nat) (found : r.lookupLoc
     (tf : tm<2^48) (fields : c.storageFields=model.core.context.storageFields) :
     eligibleCond.value.eval c r = pure (.word (boolWord (decide (stored r.state .through<tm))),r) := by
   have sf := throughFit r.state
-  simpa [boolWord] using ReleaseQuote.binary (Expiry.local48 c r _ _ tf found) (Expiry.cleaned (reads c r .through fields) sf)
+  simpa [boolWord] using! ReleaseQuote.binary (Expiry.local48 c r _ _ tf found) (Expiry.cleaned (reads c r .through fields) sf)
     .gt (by intro h; cases h) (by intro h; cases h) (Inv32QuoteExpr.gt c.checked _ _ (lt_trans tf (by decide)) (lt_trans sf (by decide))) _ (Nat.le_succ _)
 set_option maxHeartbeats 1500000 in
 theorem payEligible (n : Nat) (c : Context) (r : Runtime) (tm : Nat)
@@ -70,10 +70,10 @@ theorem earnedPhase (n : Nat) (c : Context) (r : Runtime) (tm : Nat)
   have br := Inv32Blocks.branch (n+73) model.core.table c (root r tm 0 0) eligibleCond.value thenBody .skip yes test
   apply br.trans
   by_cases ok : stored r.state .through<tm
-  · rw [if_pos (show yes=true from decide_eq_true ok)]
-    simp only [afterEligible,earned,if_pos ok]
+  · rw [ite_eq_left (show yes=true from decide_eq_true ok)]
+    simp only [afterEligible,earned,ite_eq_left ok]
     exact payEligible n c r tm fields clone (h ok) current
-  · rw [if_neg (show ¬yes=true from by rw [show yes=false from decide_eq_false ok]; decide)]
-    simp only [afterEligible,earned,if_neg ok]
+  · rw [ite_eq_right (show ¬yes=true from by rw [show yes=false from decide_eq_false ok]; decide)]
+    simp only [afterEligible,earned,ite_eq_right ok]
     rw [Stmt.eval]
 end Inv08.Checkpoint

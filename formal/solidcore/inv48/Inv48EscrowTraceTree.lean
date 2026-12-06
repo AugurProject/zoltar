@@ -41,7 +41,7 @@ def transferReply (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
   unfold transferStmt
   rw [Stmt.eval]
   simp only [read,Value.expectWord,zero,enc,Value.asBytes?,notConstruction,
-    Bool.and_false,Bool.false_and,Bool.or_false,Bool.false_eq_true,if_false]
+    Bool.and_false,Bool.false_and,Bool.or_false,Bool.false_eq_true,ite_false]
   have nr : SolidCore.Solidity.Shared.norm rep = rep := Nat.mod_eq_of_lt hr
   have nb (v : Nat) : normByte (normByte v) = normByte v := by
     simp [normByte,SolidCore.Solidity.Shared.Account.byte]

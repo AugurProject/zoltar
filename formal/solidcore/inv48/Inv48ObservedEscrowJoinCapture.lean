@@ -70,6 +70,7 @@ theorem sameRun (n : Nat) (c : Context) (start final : Runtime)
       prefixRun,capture,aliasRun,pop,writes,call,tail,pop2,finish⟩
   | returned r vs => cases popped
   | constructorReturned r code => cases popped
+  | rawReturned r code => cases popped
   | selfdestructed r => cases popped
   | reverted r err => cases popped
   | broke r => cases popped

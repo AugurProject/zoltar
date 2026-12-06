@@ -37,7 +37,7 @@ theorem storageTree (n : Nat) (table : FunctionTable) (c : Context) (r : Runtime
   have resolve : (LValue.storage name).resolveWithRuntime c r = pure (.storageField name,r) := rfl
   rw [Stmt.eval]
   dsimp only
-  simp only [LValue.wantsMemoryRefRhs,Bool.false_eq_true,if_false,rhs]
+  simp only [LValue.wantsMemoryRefRhs,Bool.false_eq_true,ite_false,rhs]
   change (match (if storageSource r expr then
       r.storeStorageFieldWithDeepClear c name (.word v) false
     else r.storeStorageFieldWithDeepClear c name (.word v) true) with
@@ -74,6 +74,7 @@ theorem normalCons (fuel : Nat) (table : FunctionTable) (c : Context) (r next : 
     | normal mid => exact ⟨mid,first,tail,eq,head,rest⟩
     | returned _ _ => cases rest
     | constructorReturned _ _ => cases rest
+    | rawReturned _ _ => cases rest
     | reverted _ _ => cases rest
     | selfdestructed _ => cases rest
     | broke _ => cases rest

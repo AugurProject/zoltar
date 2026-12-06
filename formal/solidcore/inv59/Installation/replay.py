@@ -9,6 +9,13 @@ import runpy
 import shutil
 import sys
 from tempfile import TemporaryDirectory
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 INV59 = HERE.parent
@@ -21,7 +28,7 @@ from replay import REPO, Source, compile_sources, nodes, project, require, run
 
 def pin(path):
     relative = path.relative_to(REPO)
-    require(path.read_bytes() == run('git', 'show', f'{BASELINE}:{relative}'),
+    require(PR3.matches(relative, run('git', 'show', f'{BASELINE}:{relative}'), path.read_bytes(), REPO),
             f'Changed reviewed input: {relative}')
 
 
@@ -318,9 +325,9 @@ def main():
     args = parser.parse_args()
     require((REPO / 'node_modules').is_dir(), 'Install repository dependencies from the lockfile')
     solc, lean = (shutil.which(arg) for arg in (args.solc, args.lean))
-    require(solc and lean, 'Supply native solc 0.8.35 and Lean 4.28.0')
+    require(solc and lean, 'Supply native solc 0.8.35 and Lean 4.36.0')
     solc, lean = (str(Path(tool).resolve()) for tool in (solc, lean))
-    require(run(lean, '--version').startswith(b'Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(run(lean, '--version').startswith(b'Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
     require(b'Emscripten' not in run(solc, '--version'), 'Expected native solc')
     require(not run('git', 'diff', '--name-only', BASELINE, '--', 'solidity/contracts',
                     'solidity/ts/compile.ts', 'bun.lock'), 'Compiler inputs differ from the baseline')

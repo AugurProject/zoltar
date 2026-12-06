@@ -9,8 +9,12 @@ run_cmd do
     let s := name.toString
     s.startsWith "Inv09.Mutation." ||
       (s.startsWith "_private." && (s.splitOn ".Inv09.Mutation.").length > 1)
-  let (_, collected) := (((entries.map (·.1)).forM CollectAxioms.collect).run env).run {}
-  for ax in collected.axioms do
+  -- Lean 4.36 exports only `collectAxioms`; take the union over every audited declaration.
+  let mut found : NameSet := {}
+  for (name, _) in entries do
+    for ax in (← collectAxioms name) do
+      found := found.insert ax
+  for ax in found.toList do
     unless ax ∈ [`propext, `Classical.choice, `Quot.sound] do
       throwError "Unexpected axiom: {ax}"
-  logInfo m!"Audited {entries.length} mutation declarations. Axioms: {collected.axioms}"
+  logInfo m!"Audited {entries.length} mutation declarations. Axioms: {found.toList}"

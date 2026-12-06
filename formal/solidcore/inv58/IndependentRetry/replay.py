@@ -72,8 +72,8 @@ def main():
     binder = load('withdrawal', INV58 / 'Withdrawal/replay.py')
     canonical = load('canonical', INV58 / 'CanonicalWithdrawal/replay.py')
     binder.BASELINE = BASE
-    binder.require(subprocess.check_output([args.lean, '--version'], text=True).startswith('Lean (version 4.28.0,'),
-                   'Expected Lean 4.28.0')
+    binder.require(subprocess.check_output([args.lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
+                   'Expected Lean 4.36.0')
     solc = subprocess.check_output([args.solc, '--version'], text=True)
     binder.require('0.8.35+commit.47b9dedd' in solc and 'Emscripten' not in solc, 'Expected native solc 0.8.35')
     binder.check_catalogue()

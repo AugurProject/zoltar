@@ -16,7 +16,7 @@ theorem addIndex (checked : Bool) (a b : Nat) (fits : a + b < R) :
   rw [BinaryOp.applyWord, checkedAdd]
   simp only [show Shared.norm a = a from Nat.mod_eq_of_lt ha,
     show Shared.norm b = b from Nat.mod_eq_of_lt hb,
-    show ¬ wordModulus ≤ a + b from Nat.not_le.mpr fits, decide_false, Bool.and_false, Bool.false_eq_true, if_false]
+    show ¬ wordModulus ≤ a + b from Nat.not_le.mpr fits, decide_false, Bool.and_false, Bool.false_eq_true, ite_false]
   change Except.ok ((((Shared.toEvmWord a).val.val + (Shared.toEvmWord b).val.val) % R) % R) = _
   rw [evmVal a ha, evmVal b hb, Nat.mod_mod, Nat.mod_eq_of_lt fits]
 

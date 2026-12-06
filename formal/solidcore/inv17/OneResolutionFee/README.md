@@ -18,7 +18,7 @@ The deposit delegate changed commentary on continuation REP burns. Capital lifec
 
 ## Replay
 
-From the repository root, use Bash, Python 3, Git, cached Lean 4.28.0 and cached solc 0.8.35.
+From the repository root, use Bash, Python 3, Git, cached Lean 4.36.0 and cached solc 0.8.35.
 
 ```bash
 LEAN=/path/to/lean SOLC=/path/to/solc-0.8.35 \

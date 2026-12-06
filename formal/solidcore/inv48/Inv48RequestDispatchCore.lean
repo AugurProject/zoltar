@@ -1,4 +1,5 @@
 import Inv48RequestGuardsPublic
+import Inv48AbiPointers
 open SolidCore.Solidity.Source EvmCompiler.Simulation
 namespace Inv48.RequestDispatch
 set_option maxRecDepth 65536
@@ -53,34 +54,53 @@ theorem adapter (contract : Contract) (fn : FunctionDef) (state : State) (tree :
     funext a
     exact ih a
 
-/-- Static canonical dispatch, independent of whether the body succeeds. -/
-theorem dispatch (fuel : Nat) (contract : Contract) (base : Context) (state : State)
+/-- Static canonical dispatch over PR3's pointer-attaching external decoder,
+independent of whether the body succeeds. -/
+theorem dispatchWith (fuel : Nat) (contract : Contract) (base : Context) (state : State)
     (self sender value : Nat) (data : List Byte) (selector : Nat)
     (fn : FunctionDef) (args : List Value)
     (read : ABI.readSelector? data = some selector)
     (selected : contract.findFunctionBySelector? selector = some fn)
-    (decoded : ABI.decodeFunctionArgs? fn (data.drop ABI.selectorBytes) = .ok args)
+    (attached : abiDecodeWithPointers% fn (data.drop ABI.selectorBytes) = .ok args)
     (accepts : fn.acceptsValue value = true) :
     ABI.Contract.callCalldataAtFromWithContext fuel contract base state self sender value data =
       (fn.evalBodyEntry fuel contract.table
         (ABI.Contract.callContextAtWithBase contract base self sender value data) state args).map
         (fun tree => tree >>= fun r => .done (finish contract fn state r)) := by
   unfold ABI.Contract.callCalldataAtFromWithContext
-  simp only [read,selected,decoded,accepts,if_true]
+  simp only [read,selected,attached,accepts,ite_true]
   unfold FunctionDef.call
   cases entry : fn.evalBodyEntry fuel contract.table
     (ABI.Contract.callContextAtWithBase contract base self sender value data) state args with
   | none => rfl
   | some tree => exact congrArg some (adapter _ _ _ tree)
 
-/-- Invert any completed raw dispatch. No responder, budget, or successful
-search premise is used; the complete transcript is preserved. -/
-theorem body (fuel : Nat) (contract : Contract) (base : Context) (state : State)
+/-- Static canonical dispatch when every parameter is plain, so the decoded arguments are bound. -/
+theorem dispatch (fuel : Nat) (contract : Contract) (base : Context) (state : State)
     (self sender value : Nat) (data : List Byte) (selector : Nat)
     (fn : FunctionDef) (args : List Value)
     (read : ABI.readSelector? data = some selector)
     (selected : contract.findFunctionBySelector? selector = some fn)
     (decoded : ABI.decodeFunctionArgs? fn (data.drop ABI.selectorBytes) = .ok args)
+    -- PR3 attaches calldata pointers to aggregate parameters; plain ones decode unchanged.
+    (plain : ∀ p ∈ fn.params, Inv48.AbiPointers.plain p.ty = true ∧ p.ty.abiHeadWords?.isSome)
+    (accepts : fn.acceptsValue value = true) :
+    ABI.Contract.callCalldataAtFromWithContext fuel contract base state self sender value data =
+      (fn.evalBodyEntry fuel contract.table
+        (ABI.Contract.callContextAtWithBase contract base self sender value data) state args).map
+        (fun tree => tree >>= fun r => .done (finish contract fn state r)) :=
+  dispatchWith fuel contract base state self sender value data selector fn args read selected
+    (Inv48.AbiPointers.decode fn _ args decoded plain) accepts
+
+/-- Invert any completed raw dispatch over the bound (pointer-attached) arguments.
+No responder, budget, or successful search premise is used; the complete
+transcript is preserved. -/
+theorem bodyWith (fuel : Nat) (contract : Contract) (base : Context) (state : State)
+    (self sender value : Nat) (data : List Byte) (selector : Nat)
+    (fn : FunctionDef) (args : List Value)
+    (read : ABI.readSelector? data = some selector)
+    (selected : contract.findFunctionBySelector? selector = some fn)
+    (attached : abiDecodeWithPointers% fn (data.drop ABI.selectorBytes) = .ok args)
     (accepts : fn.acceptsValue value = true)
     (raw : SolI ABI.AbiCallResult) (trace : Interaction.Transcript) (out : ABI.AbiCallResult)
     (linked : ABI.Contract.callCalldataAtFromWithContext fuel contract base state self sender value data = some raw)
@@ -88,7 +108,7 @@ theorem body (fuel : Nat) (contract : Contract) (base : Context) (state : State)
     ∃ tree r, fn.evalBodyEntry fuel contract.table
         (ABI.Contract.callContextAtWithBase contract base self sender value data) state args = some tree ∧
       Interaction.Executes tree trace (.ok r) ∧ finish contract fn state r = .ok out := by
-  rw [dispatch fuel contract base state self sender value data selector fn args read selected decoded accepts] at linked
+  rw [dispatchWith fuel contract base state self sender value data selector fn args read selected attached accepts] at linked
   cases entry : fn.evalBodyEntry fuel contract.table
     (ABI.Contract.callContextAtWithBase contract base self sender value data) state args with
   | none => simp [entry] at linked
@@ -97,4 +117,55 @@ theorem body (fuel : Nat) (contract : Contract) (base : Context) (state : State)
     rw [← linked] at run
     obtain ⟨r,exec,done⟩ := terminal tree _ _ _ run
     exact ⟨tree,r,rfl,exec,done⟩
+
+/-- A successful outcome of a selected, value-accepting entry implies PR3's
+pointer-attaching decoder succeeded; the body runs on exactly those bound arguments. -/
+theorem bodyAttached (fuel : Nat) (contract : Contract) (base : Context) (state : State)
+    (self sender value : Nat) (data : List Byte) (selector : Nat) (fn : FunctionDef)
+    (read : ABI.readSelector? data = some selector)
+    (selected : contract.findFunctionBySelector? selector = some fn)
+    (accepts : fn.acceptsValue value = true)
+    (raw : SolI ABI.AbiCallResult) (trace : Interaction.Transcript) (out : ABI.AbiCallResult)
+    (linked : ABI.Contract.callCalldataAtFromWithContext fuel contract base state self sender value data = some raw)
+    (run : Interaction.Executes raw trace (.ok out)) (success : out.success = true) :
+    ∃ args, abiDecodeWithPointers% fn (data.drop ABI.selectorBytes) = .ok args ∧
+    ∃ tree r, fn.evalBodyEntry fuel contract.table
+        (ABI.Contract.callContextAtWithBase contract base self sender value data) state args = some tree ∧
+      Interaction.Executes tree trace (.ok r) ∧ finish contract fn state r = .ok out := by
+  cases attached : abiDecodeWithPointers% fn (data.drop ABI.selectorBytes) with
+  | ok args =>
+    exact ⟨args,rfl,bodyWith fuel contract base state self sender value data selector fn args
+      read selected attached accepts raw trace out linked run⟩
+  | error e =>
+    unfold ABI.Contract.callCalldataAtFromWithContext at linked
+    simp only [read,selected,attached] at linked
+    cases rv : ABI.Contract.revertedCall? contract state e with
+    | none => simp [rv] at linked
+    | some res =>
+      simp only [rv,Option.map_some,Option.some.injEq] at linked
+      subst linked
+      cases run
+      simp only [ABI.Contract.revertedCall?,Option.bind_eq_bind,Option.bind_eq_some_iff,
+        Option.some.injEq] at rv
+      obtain ⟨_,_,rfl⟩ := rv
+      cases success
+
+/-- Invert any completed raw dispatch whose parameters are all plain. -/
+theorem body (fuel : Nat) (contract : Contract) (base : Context) (state : State)
+    (self sender value : Nat) (data : List Byte) (selector : Nat)
+    (fn : FunctionDef) (args : List Value)
+    (read : ABI.readSelector? data = some selector)
+    (selected : contract.findFunctionBySelector? selector = some fn)
+    (decoded : ABI.decodeFunctionArgs? fn (data.drop ABI.selectorBytes) = .ok args)
+    -- PR3 attaches calldata pointers to aggregate parameters; plain ones decode unchanged.
+    (plain : ∀ p ∈ fn.params, Inv48.AbiPointers.plain p.ty = true ∧ p.ty.abiHeadWords?.isSome)
+    (accepts : fn.acceptsValue value = true)
+    (raw : SolI ABI.AbiCallResult) (trace : Interaction.Transcript) (out : ABI.AbiCallResult)
+    (linked : ABI.Contract.callCalldataAtFromWithContext fuel contract base state self sender value data = some raw)
+    (run : Interaction.Executes raw trace (.ok out)) :
+    ∃ tree r, fn.evalBodyEntry fuel contract.table
+        (ABI.Contract.callContextAtWithBase contract base self sender value data) state args = some tree ∧
+      Interaction.Executes tree trace (.ok r) ∧ finish contract fn state r = .ok out :=
+  bodyWith fuel contract base state self sender value data selector fn args read selected
+    (Inv48.AbiPointers.decode fn _ args decoded plain) accepts raw trace out linked run
 end Inv48.RequestDispatch

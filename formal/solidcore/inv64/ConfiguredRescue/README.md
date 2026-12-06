@@ -46,7 +46,7 @@ Other constructor-supplied tokens require their own movement semantics.
 
 ## Replay
 
-From the repository root with native Lean 4.28.0 and solc 0.8.35:
+From the repository root with native Lean 4.36.0 and solc 0.8.35:
 
 ```sh
 LEAN=/path/to/lean SOLC_035=/path/to/solc \

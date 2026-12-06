@@ -82,16 +82,25 @@ theorem splitExactInput (x y a b fee u v : Nat)
   unfold quoteExactInput
   change (if 0 < x ∧ 0 < y ∧ 0 < a+b ∧ fee < bps ∧ 0 < n ∧
     0 < ratio y n x ∧ ratio y n x < y then some (ratio y n x) else none) = some out
-  rw [ratio_correct _ _ _ hy (by omega) (by omega) (by omega), if_pos]
+  rw [ratio_correct _ _ _ hy (by omega) (by omega) (by omega), ite_eq_left]
   change _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ 0 < out ∧ out < y
   exact ⟨xp, by omega, by omega, fb, np, by omega, below⟩
 
 end Inv33Source
 
+/-- Lean 4.36 records each `native_decide` or `bv_decide` evaluation as its own axiom asserting `e = true`. -/
+private def nativeDecideAxiom (env : Lean.Environment) (name : Lean.Name) : Bool :=
+  name.components.contains `_native &&
+    (name.components.contains `native_decide || name.components.contains `bv_decide) &&
+    match env.find? name with
+    | some (.axiomInfo info) => info.type.isAppOfArity ``Eq 3 &&
+        info.type.getArg! 0 == .const ``Bool [] && info.type.getArg! 2 == .const ``Bool.true []
+    | _ => false
+
 open Lean in
 run_cmd
-  let allowed := #[``propext, ``Classical.choice, ``Lean.ofReduceBool, ``Lean.trustCompiler, ``Quot.sound]
+  let allowed := #[``propext, ``Classical.choice, ``Quot.sound]
   for dep in ← collectAxioms ``Inv33Source.splitExactInput do
-    unless allowed.contains dep do throwError "Unexpected axiom {dep} in INV-33"
+    unless allowed.contains dep || nativeDecideAxiom (← getEnv) dep do throwError "Unexpected axiom {dep} in INV-33"
 
 #print axioms Inv33Source.splitExactInput

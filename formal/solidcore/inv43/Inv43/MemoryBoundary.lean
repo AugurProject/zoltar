@@ -26,6 +26,19 @@ theorem resolvedRead (c : Context) (r : Runtime) (id index : Nat) (bs : List Sou
   unfold ResolvedLValue.read
   simp [ResolvedLValue.readRaw, base, read, Runtime.derefMemoryValue, Bind.bind, Except.bind]
 
+/-- An indexed update never changes a list's length. -/
+private theorem updateAtLength {α : Type} :
+    ∀ {xs ys : List α} {i : Nat} {v : α}, listUpdateAt? xs i v = some ys → ys.length = xs.length
+  | [], _, _, _, h => by simp [listUpdateAt?] at h
+  | _ :: _, _, 0, _, h => by simp only [listUpdateAt?, Option.some.injEq] at h; subst h; rfl
+  | _ :: _, _, _ + 1, _, h => by
+      simp only [listUpdateAt?] at h
+      split at h
+      · rename_i updated hu
+        cases h
+        simp [updateAtLength hu]
+      · cases h
+
 theorem resolvedWrite (c : Context) (r : Runtime) (id index byte : Nat)
     (bs next : List Source.Byte) (loaded : r.loadMemory? id = some (.bytes bs))
     (write : (Value.bytes bs).setIndex? index (.word byte) = .ok (.bytes next)) :
@@ -34,9 +47,17 @@ theorem resolvedWrite (c : Context) (r : Runtime) (id index byte : Nat)
   have base : (ResolvedLValue.memoryCell id).read c r = .ok (.bytes bs) := by
     simp [ResolvedLValue.read, ResolvedLValue.readRaw, loaded, Runtime.derefMemoryValue,
       Bind.bind, Except.bind]
+  -- PR3's storeMemory? drops yulBytesTails only when the byte length changes; a byte write keeps it.
+  have sameLength : bs.length = next.length := by
+    simp only [Value.setIndex?, Value.asWord?] at write
+    split at write
+    · rename_i updated hu
+      cases write
+      rw [updateAtLength hu, List.length_map]
+    · cases write
   simp [ResolvedLValue.write, base, Runtime.derefMemoryValue, Runtime.memoryStoreValue,
     Value.isMemoryObject, write, ResolvedLValue.writeContainer, Runtime.storeMemory?,
-    loaded, Runtime.memoryStoredValue, overwrite, Bind.bind, Except.bind]
+    loaded, Runtime.memoryStoredValue, overwrite, Bind.bind, Except.bind, sameLength]
 
 /-- Copy after resolving the source and destination memory cells. -/
 def copyMemory (c : Context) (source target offset : Nat) :

@@ -28,11 +28,11 @@ INV16_SHARED_IMPORTS=/absolute/path/to/solidcore/.lake/build/lib/lean:/absolute/
 sh formal/solidcore/inv16/Catalogue/check.sh
 ```
 
-Use Lean 4.28.0 and native solc 0.8.35 commit `47b9dedd`, plus Git,
+Use Lean 4.36.0 and native solc 0.8.35 commit `47b9dedd`, plus Git,
 Python 3.10+ and `sha256sum`. The shared Lean paths must provide
 `SolidCore.Solidity.Keccak` and its transitive imports. The verified build uses
 the Keccak module at SolidCore commit
-`c7ac0c7737204e2705d979466b49d6fb3c5f4f4e` and its pinned EvmYul dependency
+`64889b3f72f0a773f92d17fcc5f7409c12549626` and its pinned EvmYul dependency
 (`b08573c`). To prepare the shared dependency in that SolidCore checkout, build
 `lake build +SolidCore.Solidity.Keccak:olean`.
 

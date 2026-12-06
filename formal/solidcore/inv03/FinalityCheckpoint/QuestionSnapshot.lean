@@ -163,8 +163,8 @@ theorem scheduled_no_stream {r rows} (hist : SnapshotHistory r rows) :
     rw [row] at allowed
     intro id
     by_cases same : id = q
-    · simpa only [if_pos same] using published_rate (rows q) op clock units frozen (ih q) allowed
-    · simpa only [if_neg same] using ih id
+    · simpa only [ite_eq_left same] using published_rate (rows q) op clock units frozen (ih q) allowed
+    · simpa only [ite_eq_right same] using ih id
 
 theorem scheduled_read_units {r rows} (hist : SnapshotHistory r rows) (q clock : Nat)
     (seconds : Nat → Nat) (scheduled : (rows q).deadline ≠ 0) :

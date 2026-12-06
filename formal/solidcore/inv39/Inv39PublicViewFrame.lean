@@ -16,7 +16,7 @@ theorem publicViewFrame (fuel : Nat) (s post : State) (c : Context) (name : Stri
     change f∈[fr] at hf
     exact List.mem_singleton.mp hf ▸ plain
   have start : fn.evalBodyEntry fuel model.core.table c s args=some (Stmt.eval fuel model.core.table c rt fn.body) := by
-    unfold FunctionDef.evalBodyEntry;rw [if_pos ok,frame];rfl
+    unfold FunctionDef.evalBodyEntry;rw [ite_eq_left ok,frame];rfl
   unfold TypeCheck.CheckedContract.callTargetWithContext? at run
   rw [Child.resolve _ _ _ _ _ registered frame] at run
   change fn.call? fuel model.core.table c s args=_ at run

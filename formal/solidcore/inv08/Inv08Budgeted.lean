@@ -8,7 +8,7 @@ def Budgeted (s : State) : Prop := ∀ eth,stored s (outstandingField eth) + sto
 theorem genesisBudget (s : State) (tm d : Nat) (zero : ∀ i,s.loadSlot i=0) : Budgeted (initializeStorage s tm d) := by
   have other (i : Nat) (diff : Shared.norm i≠0) : (initializeStorage s tm d).loadSlot i=0 := by
     change ((s.storeSlot 0 _).storeSlot 0 _).loadSlot i=_
-    simp only [slotAfter,show Shared.norm 0=0 from rfl,if_neg diff.symm,zero]
+    simp only [slotAfter,show Shared.norm 0=0 from rfl,ite_eq_right diff.symm,zero]
   intro eth
   cases eth
   · change (initializeStorage s tm d).loadSlot 2+(initializeStorage s tm d).loadSlot 4 < _
@@ -25,7 +25,7 @@ theorem addDeferred (s : State) (f : Funding) (p : ExpiryStorage.Record) (eth : 
     (bound : AddStream.nextId s f p≤limit) :
     stored (AddStream.post s f p) (Checkpoint.deferredField eth)=stored s (Checkpoint.deferredField eth) := by
   unfold AddStream.post AddStream.withEthCursor AddStream.withRecord
-  cases eth <;> simp only [Checkpoint.deferredField,Bool.false_eq_true,if_false,if_true]
+  cases eth <;> simp only [Checkpoint.deferredField,Bool.false_eq_true,ite_false,ite_true]
   all_goals rw [AddStream.otherField _ .repCursor _ _ (by decide),AddStream.otherField _ .ethCursor _ _ (by decide),
     afterRecord _ _ _ bound sep,AddStream.afterId _ _ _ _ (by decide),AddStream.olderScalar _ _ _ (by decide) (by decide)]
 

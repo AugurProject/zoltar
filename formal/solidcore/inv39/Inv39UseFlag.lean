@@ -28,7 +28,7 @@ theorem usedFlag {P : Runtime→Prop} (n o nonce : Nat) (c : Context) (r : Runti
   intro q postLog
   apply next q
   refine ⟨?_,(congrArg (visible w) postLog.2).trans prefixOk.scope⟩
-  intro k; change q.state.loadSlot k=_
+  intro k
   have same : q.state.loadSlot k=loc.loadSlot k := by simp only [State.loadSlot,postLog.1,written]
   rw [same]; unfold loc; rw [loadAfterWrite,loadAfterWrite]
   split

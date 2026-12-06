@@ -111,7 +111,7 @@ theorem successful {s n c args post out A b} (entry : Entry s n c args)
     obtain ⟨s',ev,books,cap⟩ := Child.publicMint s A b caller self addr v callerFit auth valid nz tracked sep book allowed fit
     rw [actual] at ev; cases ev
     refine ⟨books,?_,cap ▸ fit⟩
-    simp only [change,Change.apply,observed,book.issued,allowed,if_true,cap,books.issued,mint]
+    simp only [change,Change.apply,observed,book.issued,allowed,ite_true,cap,books.issued,mint]
   | burn caller self addr v owner callerFit ownerFit stored valid valueFit =>
     have tracked := seen addr (by simp [endpoints])
     have same : caller=owner := by
@@ -134,7 +134,7 @@ theorem successful {s n c args post out A b} (entry : Entry s n c args)
     rw [actual] at ev; cases ev
     have cover := le_trans enough (balanceLE addr b)
     refine ⟨books,?_,cap ▸ lt_of_le_of_lt (Nat.sub_le _ _) fit⟩
-    simp only [change,Change.apply,observed,book.issued,cover,if_true,cap,books.issued,burn _ _ _ enough]
+    simp only [change,Change.apply,observed,book.issued,cover,ite_true,cap,books.issued,burn _ _ _ enough]
   | approve caller self spender v cw sw vf =>
     have changed := CurrentApproval.actualApproval s post caller self spender v out cw sw vf actual
     let afterWrite := s.storeSlot (Allowance.slot caller spender) v

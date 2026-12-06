@@ -115,8 +115,8 @@ def main():
     base = frame.inv09
     if b'Version: 0.8.35+' not in base.run(solc, '--version'):
         raise SystemExit('Expected native solc 0.8.35')
-    if b'version 4.28.0,' not in base.run(lean, '--version'):
-        raise SystemExit('Expected Lean 4.28.0')
+    if b'version 4.36.0,' not in base.run(lean, '--version'):
+        raise SystemExit('Expected Lean 4.36.0')
     base.BASELINE = BASELINE
     projection = base.Projection(*base.production(solc))
     base_source = projection.generate()

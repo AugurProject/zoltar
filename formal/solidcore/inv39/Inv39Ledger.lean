@@ -32,7 +32,7 @@ theorem mintedBooks (A : Nat → Prop) (s : State) (b : Balances) (addr qty : Na
     writeOutsideBalances _ _ _ _ _ _ start.balances (fun a ha => (sep.circulating a ha).symm)
   have fitsPay : pay<R := lt_of_le_of_lt (Nat.add_le_add_right (balanceLE addr b) qty) fits
   have distinct : Shared.norm circulating.slot ≠ Shared.norm theoretical.slot := by decide
-  simp only [ERC20.afterFrom,ERC20.afterTo,ERC20.fromBounds,ERC20.toBounds,addrNe,if_false,if_true,start.issued]
+  simp only [ERC20.afterFrom,ERC20.afterTo,ERC20.fromBounds,ERC20.toBounds,addrNe,ite_false,ite_true,start.issued]
   change total b+qty<R ∧ mid.loadSlot (balanceSlot addr)+qty<R ∧ _ ∧ _
   rw [atMid addr seen]
   refine ⟨fits,fitsPay,⟨setRepresents A balanceSlot mid b addr pay seen fitsPay sep.accounts atMid,?_⟩,?_⟩
@@ -57,7 +57,7 @@ theorem burnedBooks (A : Nat → Prop) (s : State) (b : Balances) (addr qty : Na
   have atMid : Represents A balanceSlot mid bal := setRepresents _ _ _ _ _ _ seen fitsLeft sep.accounts start.balances
   have circMid : mid.loadSlot circulating.slot = total b := (sameCounter _ _ _ (sep.circulating addr seen)).trans start.issued
   have distinct : Shared.norm circulating.slot ≠ Shared.norm theoretical.slot := by decide
-  simp only [ERC20.afterFrom,ERC20.afterTo,ERC20.fromBounds,ERC20.toBounds,addrNe,if_false,if_true,start.balances addr seen]
+  simp only [ERC20.afterFrom,ERC20.afterTo,ERC20.fromBounds,ERC20.toBounds,addrNe,ite_false,ite_true,start.balances addr seen]
   change (_ ∧ _) ∧ (_ ≤ mid.loadSlot circulating.slot ∧ _) ∧ _ ∧ _
   rw [circMid]
   refine ⟨⟨enough,fitsOld⟩,⟨le_trans enough (balanceLE addr b),fits⟩,⟨?_,?_⟩,?_⟩
@@ -83,7 +83,7 @@ theorem transferredBooks (A : Nat → Prop) (s : State) (b : Balances) (src dst 
   have balBound := balanceLE dst bal
   have qbound := le_trans enough (balanceLE src b)
   have fitsDst : balance dst bal+qty < R := by omega
-  simp only [ERC20.afterFrom,ERC20.afterTo,ERC20.fromBounds,ERC20.toBounds,sn,dn,if_false,start.balances src S]
+  simp only [ERC20.afterFrom,ERC20.afterTo,ERC20.fromBounds,ERC20.toBounds,sn,dn,ite_false,start.balances src S]
   change (_ ∧ _) ∧ mid.loadSlot (balanceSlot dst)+qty<R ∧ _ ∧ _
   rw [midRep dst D]
   refine ⟨⟨enough,old⟩,fitsDst,⟨setRepresents _ _ _ _ _ _ D fitsDst sep.accounts midRep,?_⟩,?_⟩

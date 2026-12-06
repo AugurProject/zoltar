@@ -10,6 +10,13 @@ import runpy
 import subprocess
 import sys
 import tempfile
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
@@ -61,7 +68,7 @@ def require(ok, message):
 def pin(path):
     relative = path.relative_to(REPO).as_posix()
     actual = path.read_bytes()
-    require(actual == run('git', 'show', f'{BASELINE}:{relative}'), f'Input drift: {relative}')
+    require(PR3.matches(relative, run('git', 'show', f'{BASELINE}:{relative}'), actual), f'Input drift: {relative}')
     return actual
 
 
@@ -192,7 +199,7 @@ def main():
     args = parser.parse_args()
     require((REPO / 'node_modules').is_dir(), 'Run bun install --frozen-lockfile first')
     lean, solc = (str(Path(tool).resolve()) if '/' in tool else tool for tool in (args.lean, args.solc))
-    require(run(lean, '--version').startswith(b'Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(run(lean, '--version').startswith(b'Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
     solc_version = run(solc, '--version')
     require(b'Version: 0.8.35+commit.47b9dedd' in solc_version and b'Emscripten' not in solc_version,
             'Expected native solc 0.8.35')

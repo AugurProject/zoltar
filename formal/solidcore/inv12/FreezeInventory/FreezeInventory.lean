@@ -213,7 +213,7 @@ def Roots.entries {s : Index} (roots : Roots s) : List Leaf :=
 theorem Roots.current_absent {s : Index} (roots : Roots s) (sentinel : s.currentBatch = 0) :
     roots.current = none := by
   have read := roots.currentRead
-  simp only [Index.currentRoot, sentinel, if_true] at read
+  simp only [Index.currentRoot, sentinel, ite_true] at read
   cases h : roots.current with
   | none => rfl
   | some t =>
@@ -343,7 +343,7 @@ theorem outstanding_bid_ids {s : Index} (roots : Roots s) {installed : Option In
     by_cases zero : i.remaining = 0
     · have exhausted := (CohortRead.installed id adapter rate owner batch node run).exhausted roots zero
       change (if i.id ∈ roots.entries.map s.id then wins.map Lot.bid else []) = _
-      rw [if_neg exhausted]
+      rw [ite_eq_right exhausted]
       cases wins with
       | nil => rfl
       | cons lot tail =>
@@ -353,7 +353,7 @@ theorem outstanding_bid_ids {s : Index} (roots : Roots s) {installed : Option In
         omega
     · have mem := ((CohortRead.installed id adapter rate owner batch node run).live_iff roots
         (coverage i rfl)).mpr (Nat.pos_of_ne_zero zero)
-      exact if_pos mem
+      exact ite_eq_left mem
 
 -- Checkpoint and the subsequent coordinator calls are outside the tree
 -- projection. These equalities identify their successful source readbacks.

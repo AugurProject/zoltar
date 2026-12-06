@@ -17,7 +17,7 @@ def oracleRepPattern : Pattern Stmt :=
       (.encode .withSelector (some (.word 2328446634)) [] [.uint256] [.castOp .uintCast 248 (.var "#view47475")])
       (.word 0) none false false [⟨"__ext0",.uint256,false⟩] [.uint 256]
       (.assign (.var "_sol_hoist_0") (.castOp .uintCleanup 256 (.var "__ext0"))) [] => true
-   | _ => false, by intro s h; dsimp only at h; split at h <;> first | rfl | contradiction⟩
+   | _ => false, by intro s h; split at h <;> first | rfl | contradiction⟩
 
 def collateralPattern : Pattern Stmt :=
 (Stmt_block (seq [(Stmt_skip),

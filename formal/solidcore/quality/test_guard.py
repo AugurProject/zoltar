@@ -1,4 +1,4 @@
-"""Regression cases for guarded automatic proof edits (requires Lean 4.28.0)."""
+"""Regression cases for guarded automatic proof edits (requires the Lean release in lake_tools/lean-toolchain)."""
 
 from pathlib import Path
 import tempfile

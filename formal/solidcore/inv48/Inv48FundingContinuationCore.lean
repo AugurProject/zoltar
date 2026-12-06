@@ -37,6 +37,7 @@ theorem downstream (n : Nat) (table : FunctionTable) (c : Context)
     exact ⟨pending,site,last,st,pt,rt,by simp [split,split2,List.append_assoc],suffix,prep,rest,eq⟩
   | returned r vs => cases popRun
   | constructorReturned r code => cases popRun
+  | rawReturned r code => cases popRun
   | selfdestructed r => cases popRun
   | reverted r err => cases popRun
   | broke r => cases popRun

@@ -43,9 +43,9 @@ theorem priceFormula (x y : Nat) (hx : x<R) (hy : y<R) (pos : 0<x+y) :
   have entry : fn.evalBodyEntry 50000 model.core.table ctx State.empty [.word x,.word y] =
       some (Stmt.eval 50000 model.core.table ctx src fn.body) := by
     unfold FunctionDef.evalBodyEntry
-    rw [if_pos accepts,initialFrame]; rfl
+    rw [ite_eq_left accepts,initialFrame]; rfl
   have obs : fn.callBodyResult State.empty (.returned src [.word q]) =
-      .returned {src.state with constructorOutput? := none} [.word q] := by
+      .returned {src.state with constructorOutput? := none, rawReturnData? := none} [.word q] := by
     simp [FunctionDef.callBodyResult,FunctionDef.coerceReturnValues,outputs,Inv32Internal.wordBindings,
       coerceReturnBindings,coerceReturnBindings.coerce,Ty.coerceValue?,Runtime.derefMemoryValueDeep,
       Runtime.derefMemoryValueWithFuel,Bind.bind,Except.bind,Value.untagFixedBytes]
@@ -79,11 +79,20 @@ theorem scaledPrices (x y k : Nat) (hk : 0<k) (hx : k*x<R) (hy : k*y<R) (pos : 0
   exact ⟨rfl,rfl⟩
 end Inv35Source
 
+/-- Lean 4.36 records each `native_decide` or `bv_decide` evaluation as its own axiom asserting `e = true`. -/
+private def nativeDecideAxiom (env : Lean.Environment) (name : Lean.Name) : Bool :=
+  name.components.contains `_native &&
+    (name.components.contains `native_decide || name.components.contains `bv_decide) &&
+    match env.find? name with
+    | some (.axiomInfo info) => info.type.isAppOfArity ``Eq 3 &&
+        info.type.getArg! 0 == .const ``Bool [] && info.type.getArg! 2 == .const ``Bool.true []
+    | _ => false
+
 open Lean in
 run_cmd
-  let allowed := #[``propext, ``Classical.choice, ``Quot.sound, ``Lean.ofReduceBool, ``Lean.trustCompiler]
+  let allowed := #[``propext, ``Classical.choice, ``Quot.sound]
   for thm in #[``Inv35Source.mirroredPrices, ``Inv35Source.scaledPrices] do
     for dep in ← collectAxioms thm do
-      unless allowed.contains dep do throwError "Unexpected axiom {dep} in {thm}"
+      unless allowed.contains dep || nativeDecideAxiom (← getEnv) dep do throwError "Unexpected axiom {dep} in {thm}"
 #print axioms Inv35Source.mirroredPrices
 #print axioms Inv35Source.scaledPrices

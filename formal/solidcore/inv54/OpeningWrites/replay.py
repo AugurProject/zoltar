@@ -9,6 +9,14 @@ import posixpath
 import re
 import subprocess
 import tempfile
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -33,7 +41,7 @@ def git(*args):
 
 
 def pinned(path):
-    return git('show', f'{BASELINE}:{path}').decode()
+    return PR3.build_bytes(path, git('show', f'{BASELINE}:{path}'), ROOT).decode()
 
 
 def source_closure():

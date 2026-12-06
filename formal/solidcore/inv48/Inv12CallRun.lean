@@ -22,12 +22,12 @@ theorem runPremiumCall (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
   unfold premiumCall
   rw [Stmt.eval]
   simp only [canonical,octets,show Shared.norm 0=0 by rfl,target,zero,encoded,Value.expectWord,Value.asBytes?,selfDispatchKindOk,away,existsCode,
-    Bool.true_and,Bool.false_and,Bool.not_false,Bool.not_true,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false]
+    Bool.true_and,Bool.false_and,Bool.not_false,Bool.not_true,Bool.and_false,Bool.false_or,Bool.false_eq_true,ite_false]
   unfold selfDispatchCall
-  simp only [selfDispatchKindOk,away,Bool.and_false,Bool.false_eq_true,if_false]
+  simp only [selfDispatchKindOk,away,Bool.and_false,Bool.false_eq_true,ite_false]
   unfold emitLowLevelCall
   simp only [Bind.bind,EvmCompiler.Simulation.Interaction.bind,SolI.runWith,answered]
-  simp only [decodeCallResponse,success,if_true,List.map_nil,noReturnDecode]
-  simp only [show AbiCleanups.acceptOrUnspecified [] []=true by rfl,if_true,BindingDecl.bindArgs?,Stmt.eval]
+  simp only [decodeCallResponse,success,ite_true,List.map_nil,noReturnDecode]
+  simp only [show AbiCleanups.acceptOrUnspecified [] []=true by rfl,ite_true,BindingDecl.bindArgs?,Stmt.eval]
   rfl
 end Inv12

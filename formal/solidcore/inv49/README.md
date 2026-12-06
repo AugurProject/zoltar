@@ -13,7 +13,7 @@ the threshold read by admission, and `d` Zoltar's immutable burn divisor.
 ## Reproduce
 
 Run from a checkout containing the pinned Git object and its Solidity sources.
-Use Python 3.10+, Lean 4.28.0 and native solc 0.8.35+commit.47b9dedd.
+Use Python 3.10+, Lean 4.36.0 and native solc 0.8.35+commit.47b9dedd.
 `LEAN` and `SOLC_035` can point to cached executables.
 
 ```sh

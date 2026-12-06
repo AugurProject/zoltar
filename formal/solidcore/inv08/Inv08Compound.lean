@@ -18,7 +18,7 @@ theorem resolvedWrite (c : Context) (r : Runtime) (k : Field) (v : Nat) (fit : v
   change r.storeStorageFieldWithDeepClear c k.name (.word v) = _
   unfold Runtime.storeStorageFieldWithDeepClear
   rw [lookup]
-  simpa only [Bind.bind,Except.bind,mat] using writeField c r k v fit fields
+  simpa only [Bind.bind,Except.bind,mat] using! writeField c r k v fit fields
 private theorem bindOk {α β : Type} (v : α) (f : α → SolI β) : (pure v >>= f) = f v := rfl
 private theorem liftOk {α : Type} (v : α) : (liftM (Except.ok v : Except RevertData α) : SolI α) = pure v := rfl
 theorem compound (c : Context) (r : Runtime) (k : Field) (fuel a v : Nat) (rhs : Source.Expr)

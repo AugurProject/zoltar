@@ -100,7 +100,7 @@ theorem burnLowersBoth {s t : Token} {v : Nat}
   | burn _ funded _ =>
     have enough : v ≤ s.circulating := valid.1 ▸ Nat.le_trans funded (balanceLE _ _)
     have eq := Option.some.inj (by
-      simpa only [change, motion, Option.map_some, Option.getD_some, Change.apply, Token.supply, if_pos enough] using step :
+      simpa only [change, motion, Option.map_some, Option.getD_some, Change.apply, Token.supply, ite_eq_left enough] using step :
       some (Supply.mk (s.theoretical - v) (s.circulating - v)) = some (Supply.mk _ _))
     have circ := congrArg Supply.circulating eq
     dsimp at circ ⊢

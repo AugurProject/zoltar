@@ -16,7 +16,7 @@ theorem debitAssignment (c : Context) (r : Runtime) (t : FunctionTable) (fuel ad
   have bound {α β : Type} (v : α) (f : α → SolI β) : (pure v >>= f) = f v := rfl
   rw [Stmt.eval]
   dsimp only
-  simp only [LValue.wantsMemoryRefRhs, Bool.false_eq_true, if_false,
+  simp only [LValue.wantsMemoryRefRhs, Bool.false_eq_true, ite_false,
     differenceValue _ _ _ _ bal qty enough fits, ok,bound,resolved]
   change (match (ResolvedLValue.storageIndex "_balances" (.word addr)).write c r (.word (old-a)) with
     | .ok updated => (pure (Result.normal updated) : SolI Result)

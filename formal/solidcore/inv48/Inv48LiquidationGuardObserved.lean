@@ -109,12 +109,12 @@ theorem observed (g : GuardPassage n c r final tr)
     have inner : Expr.evalFuel 3 c g.computed (.castOp .uintCast 256 (.var "_sol_hoist_0")) = pure (.word q,g.computed) := by
       rw [Expr.evalFuel,Inv32Guards.readWord _ _ _ _ _ read]
       rw [pb]
-      try dsimp only
+      dsimp only
       rw [value]
       rfl
     rw [inner]
     rw [pb]
-    try dsimp only
+    dsimp only
     rw [Inv32Guards.cleanupWord c.checked q qfit]
     rfl
   have vd := Inv32Hoist.declEval (n+1) LiquidationLibrary.table c g.computed "#view47500" .uint256 _ q cast rfl

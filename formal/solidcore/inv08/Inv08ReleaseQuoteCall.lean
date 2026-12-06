@@ -61,7 +61,7 @@ theorem currentTime (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (t
     | succ n => simp [Expr.evalFuel]
   have rhs := ReleaseQuote.readClean env word
   have op : BinaryOp.apply c.checked .le (.word tm) (.word (EnvWord.blockTimestamp.eval c)) = .ok (.word 1) := by
-    simpa [current] using Inv32WideGuards.leWord _ _ timeWord word
+    simpa [current] using! Inv32WideGuards.leWord _ _ timeWord word
   exact Inv32QuoteGuard.requireEval _ _ _ _ _ true "Future fee checkpoint"
     (ReleaseQuote.binary lhs rhs .le (by intro h; cases h) (by intro h; cases h) op _ (Nat.le_succ _))
 

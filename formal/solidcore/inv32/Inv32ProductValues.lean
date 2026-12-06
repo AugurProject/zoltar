@@ -59,6 +59,6 @@ theorem ltWord (a b : Nat) (ha : a < R) (hb : b < R) :
   by_cases h : a < b <;>
     simp_all [Source.BinaryOp.applyWord,Shared.ltWord,Shared.liftEvmBinary,
       EvmYul.UInt256.lt] <;> try rfl
-  rw [if_neg (by omega)]; rfl
+  rw [ite_eq_right (by omega)]; rfl
 
 end Inv32ProductValues

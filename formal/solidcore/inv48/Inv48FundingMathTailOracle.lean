@@ -79,7 +79,7 @@ theorem oracleStageRun (n c r rows id a b) (h : OracleInputs c r rows)
     · simp [z,Inv03.ceilQuot]
     · have f := Inv48.MinimaCeil.scaledFactor h.exposure h.exposureFits
       dsimp only at f
-      simp only [if_neg z,Nat.one_mul] at f
+      simp only [ite_eq_right z,Nat.one_mul] at f
       exact f.2 ▸ f.1
   have last := Inv32Hoist.declEval (n+51) table c
     (Inv32OneArg.store view tmp (Inv03.ceilQuot h.exposure 100))
@@ -108,6 +108,6 @@ theorem oracleStageRun (n c r rows id a b) (h : OracleInputs c r rows)
     rfl
   · cases H : (aggregateOut h).locals <;>
       simpa [oracleOut,Inv03.Bodies.tmp,Inv32OneArg.store,Runtime.declareLocal,LocalEnv.declare,
-        Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,H] using stage.2.2.1
+        Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,H,Inv32CeilFlags.h0] using stage.2.2.1
   · exact stage.2.2.2
 end Inv48.FundingMathTail

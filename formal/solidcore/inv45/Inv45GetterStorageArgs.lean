@@ -50,14 +50,14 @@ theorem memberEval (c : Context) (r : Runtime) (q i : Nat) (v : Value) (I : i<In
   unfold Expr.eval getterMember
   simp only [Expr.orderFuel,Expr.listEvalFuel,Nat.reduceAdd]
   rw [Expr.evalFuel]
-  simp only [Expr.hasStorageRoot,if_true]
+  simp only [Expr.hasStorageRoot,ite_true]
   rw [Expr.resolveLValueFuel,Inv32Guards.readWord _ _ _ _ _ look]
   simp only [Inv08.Authority.bindPure,ResolvedLValue.asStoragePath?,Expr.evalFuel]
   have norm : normWord i=i := Nat.mod_eq_of_lt I
   rw [norm]
   change (do let value ← liftM (r.loadStorageBasePath c (.field "questions") [.word q,.word i]);pure (value,r) : SolI (Value × Runtime))=_
   rw [load];rfl
-  all_goals intros;rename_i impossible;cases impossible
+  intros;rename_i impossible;cases impossible
 
  theorem readback (c : Context) (r : Runtime) (q n : Nat) (lo hi : Int) (unit : List Nat)
     (fields : c.storageFields=model.core.storageFields)

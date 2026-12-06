@@ -13,7 +13,8 @@ theorem andWord (x y : W) : Source.BinaryOp.apply false .bitAnd (.word x.toNat) 
     .ok (.word (x &&& y).toNat) := by
   have eqn : Shared.andWord x.toNat y.toNat = (x &&& y).toNat := by
     unfold Shared.andWord Shared.liftEvmBinary
-    rw [toEvm,toEvm, EvmYul.UInt256.land,fromEvm]
+    rw [toEvm,toEvm, EvmYul.UInt256.land]
+    refine (fromEvm _).trans ?_
     change ((x.toNat &&& y.toNat)%R) = _
     rw [Nat.mod_eq_of_lt (lt_of_le_of_lt Nat.and_le_left x.isLt)]; rfl
   simp [Source.BinaryOp.apply,Value.forceAbiLazy,Source.BinaryOp.applyWord,eqn,Bind.bind,Except.bind]
@@ -22,7 +23,8 @@ theorem orWord (x y : W) : Source.BinaryOp.apply false .bitOr (.word x.toNat) (.
     .ok (.word (x ||| y).toNat) := by
   have eqn : Shared.orWord x.toNat y.toNat = (x ||| y).toNat := by
     unfold Shared.orWord Shared.liftEvmBinary
-    rw [toEvm,toEvm, EvmYul.UInt256.lor,fromEvm]
+    rw [toEvm,toEvm, EvmYul.UInt256.lor]
+    refine (fromEvm _).trans ?_
     change ((x.toNat ||| y.toNat)%R) = _
     rw [Nat.mod_eq_of_lt (Nat.or_lt_two_pow x.isLt y.isLt)]; rfl
   simp [Source.BinaryOp.apply,Value.forceAbiLazy,Source.BinaryOp.applyWord,eqn,Bind.bind,Except.bind]
@@ -31,7 +33,8 @@ theorem addWord (x y : W) : Source.BinaryOp.apply false .add (.word x.toNat) (.w
     .ok (.word (x+y).toNat) := by
   have eqn : Shared.addWord x.toNat y.toNat = (x+y).toNat := by
     unfold Shared.addWord Shared.liftEvmBinary
-    rw [toEvm,toEvm,EvmYul.UInt256.add,fromEvm]; rfl
+    rw [toEvm,toEvm,EvmYul.UInt256.add]
+    exact (fromEvm _).trans rfl
   simp [Source.BinaryOp.apply,Source.BinaryOp.preservesFixedBytesWidth,Value.forceAbiLazy,Source.BinaryOp.applyWord,
     checkedAdd,eqn,Bind.bind,Except.bind]
 
@@ -44,7 +47,7 @@ theorem lowBitValue (env : Env) (d : W) (hd : env "denominator" = some d.toNat) 
   apply Inv32ProductValues.cleanup _ _ _ _ (d &&& -d).isLt
   apply binaryValue _ _ _ _ _ _ d (-d) _ D _ (andWord d (-d))
   apply double
-  simpa using binaryValue _ _ _ env (literal 0) den (0 : W) d _ rfl D (Inv32NewtonBody.subWord 0 d)
+  simpa using! binaryValue _ _ _ env (literal 0) den (0 : W) d _ rfl D (Inv32NewtonBody.subWord 0 d)
 theorem declarationMatches : Inv32FloorStart.instructions[13]? = some (.varDecl .uint256 "twos" (some lowBit.core)) := by rfl
 theorem declaration (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (d : W)
     (u : c.checked = false) (hd : Inv32Actions.locals r "denominator" = some d.toNat) :

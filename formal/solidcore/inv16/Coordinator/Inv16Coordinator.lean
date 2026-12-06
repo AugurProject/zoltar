@@ -43,9 +43,9 @@ theorem checkedWriteWord (outcome : Word) :
   unfold FixedInvalid.storedWord
   change (if h : outcome.toNat + 1 < 2 ^ 256 then some (⟨outcome.toNat + 1, h⟩ : FixedInvalid.Uint256) else none) = _
   by_cases maximum : outcome = BitVec.allOnes 256
-  · rw [dif_neg (fun h => (fits.mp h) maximum), if_pos maximum]
+  · rw [dite_eq_right (fun h => (fits.mp h) maximum), ite_eq_left maximum]
   · have fit := fits.mpr maximum
-    rw [dif_pos fit, if_neg maximum]
+    rw [dite_eq_left fit, ite_eq_right maximum]
     congr 1
     apply Fin.ext
     change outcome.toNat + 1 = (outcome + 1).toNat
@@ -100,7 +100,7 @@ theorem decodeEncoded (value : Option Outcome) :
     have fit := FirstWrite.encodedInRange value
     have h : (encode (some value)).toFin.val = value.val + 1 := Nat.mod_eq_of_lt fit
     have nonzero : (encode (some value)).toFin.val ≠ 0 := by rw [h]; omega
-    simp only [FixedInvalid.decode, FixedInvalid.SourceSlice.sentinel, nonzero, if_false,
+    simp only [FixedInvalid.decode, FixedInvalid.SourceSlice.sentinel, nonzero, ite_false,
       FixedInvalid.SourceSlice.fixedFlag, FixedInvalid.SourceSlice.decrement]
     congr 1
     apply Fin.ext
@@ -132,9 +132,9 @@ theorem firstFix (map : MapInterface Store) (store nextStore : Store)
     ?_, rfl, ?_, rfl, ?_⟩
   · have writeCall : map.set store (roots parent) (forkQuestion parent) (raw outcome + 1) =
         some (nextStore, nextRoot) := encoded.symm ▸ write
-    simp only [prepareTail, guard, if_neg fits, writeCall]
+    simp only [prepareTail, guard, ite_eq_right fits, writeCall]
     rw [encoded] <;> rfl
-  · exact if_pos rfl
+  · exact ite_eq_left rfl
   · simp [inheritedFixedOutcome, readback, decodeEncoded]
 
 /-- On a hit, the selected child root is the original parent root, and the

@@ -164,10 +164,10 @@ theorem payout_of_preview (fund assign send : Inv59.Payout.Deliver) (c : Inv59.P
   apply claim_after_materialization _ _ _ _ _ _ _ _ _ eligible
   by_cases zero : position = 0
   · have noFees : preview roots 0 = 0 := zero ▸ absent zero
-    simp only [materializedAmount, selected, zero, if_true, outstanding, noFees, Nat.add_zero]
+    simp only [materializedAmount, selected, zero, ite_true, outstanding, noFees, Nat.add_zero]
   · unfold outstanding at fits
-    simp only [materializedAmount, selected, zero, if_false, checkedAdd, touched zero,
-      outstanding, fits, if_true]
+    simp only [materializedAmount, selected, zero, ite_false, checkedAdd, touched zero,
+      outstanding, fits, ite_true]
 
 
 /-- Replace one credit at the same slot after a common prefix. This also applies

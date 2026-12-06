@@ -55,7 +55,7 @@ relevant source computations to the Lean definitions and proofs.
 
 ## Replay
 
-Use Python 3, Lean 4.28.0, a Mathlib checkout with built Lean 4.28.0 modules
+Use Python 3, Lean 4.36.0, a Mathlib checkout with built Lean 4.36.0 modules
 and dependencies, and native solc 0.8.35. The optional executable fixtures
 also need Anvil on PATH or the absolute binary path in `ANVIL`.
 
@@ -73,6 +73,9 @@ both reserved-mask boundaries, malformed payloads and an unregistered
 question.
 
 ## Validation results
+
+These results were recorded before the move to Lean 4.36.0 and SolidCore
+`64889b3f72f0a773f92d17fcc5f7409c12549626` and have not been re-recorded.
 
 - Focused replay with Lean 4.28.0 and solc 0.8.35 passed with Lean warnings
   treated as errors. It verified four source hashes, two selector signatures

@@ -15,7 +15,7 @@ theorem debitFields (s : State) (f : Funding) (p : Record) (limit : Nat) (sep : 
     (bound : nextId s f p≤limit) (eth : Bool) (fit : stored s (outstandingField eth)+(stream eth f).budget < R) :
     stored (post s f p) (outstandingField eth) = stored s (outstandingField eth)+(stream eth f).budget := by
   unfold post withEthCursor withRecord
-  cases eth <;> simp only [outstandingField,stream,Bool.false_eq_true,if_false,if_true]
+  cases eth <;> simp only [outstandingField,stream,Bool.false_eq_true,ite_false,ite_true]
   all_goals
     rw [otherField _ .repCursor _ _ (by decide),otherField _ .ethCursor _ _ (by decide),afterRecord _ _ _ bound sep,
       afterId _ _ _ _ (by decide)]

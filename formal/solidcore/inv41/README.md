@@ -22,11 +22,11 @@ The current invariant catalogue marks INV-41 as a tested property. The published
 
 ## Check
 
-Use Bash, Python 3, GNU coreutils, Lean 4.28.0 and Lake. Start from the repository root with `SC` set to the absolute path for a fresh compiler checkout. Clone the compiler and build its checked module:
+Use Bash, Python 3, GNU coreutils, Lean 4.36.0 and Lake. Start from the repository root with `SC` set to the absolute path for a fresh compiler checkout. Clone the compiler and build its checked module:
 
 ```bash
 git clone --no-checkout https://github.com/DarkFlorist/solidity-lean.git "$SC"
-git -C "$SC" checkout --detach c7ac0c7737204e2705d979466b49d6fb3c5f4f4e
+git -C "$SC" checkout --detach 64889b3f72f0a773f92d17fcc5f7409c12549626
 (cd "$SC" && lake build +SolidCore.Solidity.Checked:olean)
 ```
 

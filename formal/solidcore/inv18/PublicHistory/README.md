@@ -63,7 +63,7 @@ payout evidence with a mismatched occurrence or ID.
 
 ## Focused replay
 
-Use Lean 4.28.0 and native solc 0.8.35+commit.47b9dedd.
+Use Lean 4.36.0 and native solc 0.8.35+commit.47b9dedd.
 
 ```sh
 LEAN=/path/to/lean SOLC=/path/to/solc python3 -B formal/solidcore/inv18/PublicHistory/check.py

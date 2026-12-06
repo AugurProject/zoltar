@@ -31,6 +31,6 @@ theorem run (k : Kind) (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
   have same := logPreservesStorage _ _ _ _ _ ok
   refine ⟨post,?_,same.2,same.1⟩
   cases k with
-  | mint => have h := mintEmission n t c r addr val A V storage events; rw [show name .mint="Mint" from rfl] at ok; simpa [ok] using h
-  | burn => have h := burnEmission n t c r addr val A V storage events; rw [show name .burn="Burn" from rfl] at ok; simpa [ok] using h
+  | mint => have h := mintEmission n t c r addr val A V storage events; rw [show name .mint="Mint" from rfl] at ok; simpa [ok] using! h
+  | burn => have h := burnEmission n t c r addr val A V storage events; rw [show name .burn="Burn" from rfl] at ok; simpa [ok] using! h
 end Inv39.SupplyEvents

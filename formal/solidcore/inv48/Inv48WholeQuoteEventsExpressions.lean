@@ -8,6 +8,8 @@ theorem evalQuiet (c : Context) (r : Runtime) (e : Source.Expr) (h : exprSafe e 
     Quiet (Expr.eval c r e) := exprQuiet _ _ _ _ h
 
 macro "quiet_expr" : tactic => `(tactic|
+  -- Alternatives are tried on every goal shape; the linter judges a single expansion.
+  set_option linter.unusedTactic false in
   repeat' first
     | (apply quietBind; · exact exprQuiet _ _ _ _ (by first | assumption | (simp only [exprSafe,Bool.and_eq_true] <;> tauto) | tauto))
     | contradiction
@@ -25,6 +27,9 @@ macro "quiet_expr" : tactic => `(tactic|
     | (intro x; try dsimp only)
     | (split <;> try dsimp only))
 
+-- Shared case-split combinators run on every expression case; each step is needed
+-- on some cases and redundant on others, which the unused-tactic linter reports.
+set_option linter.unusedTactic false in
 theorem memoryQuiet (fuel : Nat) (c : Context) (r : Runtime) (e : Source.Expr)
     (safe : exprSafe e = true) : Quiet (Expr.memoryRefOrValueFuel fuel c r e) := by
   induction fuel generalizing r e with

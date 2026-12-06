@@ -5,7 +5,7 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 lean=$(realpath "$(command -v "${LEAN:-lean}")")
 solc=$(realpath "$(command -v "${SOLC_035:-solc-0.8.35}")")
-[[ $("$lean" --version) == 'Lean (version 4.28.0,'* ]]
+[[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]]
 work=$(realpath "$1")
 # Rebuild the inherited source projection against the revision for which its
 # binders were written, then compile this checkout's genesis proof against it.
@@ -20,6 +20,11 @@ mkdir "$pins"
 git -C "$repo" archive "$baseline" solidity/contracts docs/reference/invariants.html \
   formal/solidcore/inv{39,49,64} | tar -x -C "$pins"
 base="$pins/formal/solidcore"
+# Compile the archived proofs with their reviewed PR3 migration where the archived
+# bytes are the registered pre-migration snapshot; other archived bytes stay as is.
+mkdir "$base/inv-pr3"
+cp "$repo/formal/solidcore/inv-pr3/"{pr3_reviewed.py,sources.json,lineage.json} "$base/inv-pr3/"
+(cd "$repo" && python3 -IB formal/solidcore/inv-pr3/pr3_reviewed.py overlay "$pins")
 mkdir -p "$base/inv49/GenesisFunding"
 cp "$here/bind.py" "$base/inv49/GenesisFunding/bind.py"
 (

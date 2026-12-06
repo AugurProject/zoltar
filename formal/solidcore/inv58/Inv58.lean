@@ -135,10 +135,10 @@ theorem both_success {e : Escrow} {s out : State} {cr rr : Response} {trace : Li
       delivery e (post e s e.collateral) e.rep e.sponsor := by
   by_cases first : canDeliver e s e.collateral e.sponsor cr
   · by_cases second : canDeliver e (post e s e.collateral) e.rep e.sponsor rr
-    · simp only [both, leg, if_pos first, if_pos second, Option.some.injEq, Prod.mk.injEq] at h
+    · simp only [both, leg, ite_eq_left first, ite_eq_left second, Option.some.injEq, Prod.mk.injEq] at h
       exact ⟨h.1.symm, h.2.symm⟩
-    · simp only [both, leg, if_pos first, if_neg second, reduceCtorEq] at h
-  · simp only [both, leg, if_neg first, reduceCtorEq] at h
+    · simp only [both, leg, ite_eq_left first, ite_eq_right second, reduceCtorEq] at h
+  · simp only [both, leg, ite_eq_right first, reduceCtorEq] at h
 
 theorem both_transfer {e : Escrow} {s out : State} {cr rr : Response} {trace : List Transfer}
     {send : Transfer} (success : both e s cr rr = some (out, trace)) (sent : send ∈ trace) :

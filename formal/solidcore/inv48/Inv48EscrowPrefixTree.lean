@@ -36,7 +36,7 @@ theorem finishNormalLocals (fn : InternalFunction) (saved : LocalEnv)
   all_goals try { have h := pureResult _ _ _ run; cases h.2 }
   case normal r =>
     split at run
-    · simp only [internalCallAssign,List.isEmpty_nil,if_true] at run
+    · simp only [internalCallAssign,List.isEmpty_nil,ite_true] at run
       have h := pureResult _ _ _ run
       cases h.2
       rfl
@@ -44,7 +44,7 @@ theorem finishNormalLocals (fn : InternalFunction) (saved : LocalEnv)
       cases h.2
   case returned r values =>
     split at run
-    · simp only [internalCallAssign,List.isEmpty_nil,if_true] at run
+    · simp only [internalCallAssign,List.isEmpty_nil,ite_true] at run
       have h := pureResult _ _ _ run
       cases h.2
       rfl

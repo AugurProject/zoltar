@@ -72,7 +72,7 @@ From the repository root with Python 3 and `html5lib==1.1`, Chromium, and the re
 
 ```sh
 python3 -B formal/solidcore/inv31/Dispatch/replay.py \
-  --lean /tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+  --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
   --solc /tmp/zoltar-solc-0.8.35
 ```
 

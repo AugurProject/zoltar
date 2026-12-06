@@ -70,7 +70,7 @@ theorem wholeLoop (ops : List Slot) (gas : Nat)
       cases h : op.eligible <;> simp [h, slotGas, skipEvent] at cost ⊢ <;> omega
     obtain ⟨left, success, reserve⟩ := ih _ tail facts.2.2.2
     refine ⟨left, ?_, reserve⟩
-    rw [run, if_pos ⟨facts.1, facts.2.1, facts.2.2.1⟩]
+    rw [run, ite_eq_left ⟨facts.1, facts.2.1, facts.2.2.1⟩]
     exact success
 
 -- Unspent per-slot overhead increases the reserve by at least 15,575 at
@@ -98,7 +98,7 @@ theorem scheduledLoop (ops : List Slot) (gas reserve : Nat)
       cases h : op.eligible <;> simp [h, slotGas, skipEvent] at cost ⊢ <;> omega
     obtain ⟨left, success, spare⟩ := ih _ _ tail tailGate facts.2.2.2
     refine ⟨left, ?_, by omega⟩
-    rw [run, if_pos ⟨facts.1, facts.2.1, facts.2.2.1⟩]
+    rw [run, ite_eq_left ⟨facts.1, facts.2.1, facts.2.2.1⟩]
     exact success
 
 -- All nonfinal slots automatically satisfy schedule. For a final slot after

@@ -9,6 +9,14 @@ import runpy
 import shutil
 import subprocess
 import tempfile
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 INV54 = HERE.parent
@@ -44,9 +52,10 @@ PROOF_ROOTS = {
 def pinned(path):
     relative = path.relative_to(REPO).as_posix()
     expected = subprocess.check_output(['git', 'show', f'{BASELINE}:{relative}'], cwd=REPO)
-    if path.read_bytes() != expected:
+    actual = path.read_bytes()
+    if not PR3.matches(relative, expected, actual):
         raise SystemExit(f'{relative} differs from {BASELINE}')
-    return expected.decode()
+    return actual.decode()
 
 
 def pinned_lean(path):
@@ -57,7 +66,8 @@ def pinned_lean(path):
         raise SystemExit(f'{REVIEWED} differs from its pinned digest')
     audited = {}
     exec(compile(reviewed, REVIEWED, 'exec'), audited)
-    if not audited['matches'](REPO, relative, expected, path.read_bytes()):
+    if not PR3.matches(relative, expected, path.read_bytes(), REPO,
+                       inner=lambda old, new: audited['matches'](REPO, relative, old, new)):
         raise SystemExit(f'{relative} differs from {BASELINE} and its audited documentation revision')
 
 
@@ -120,7 +130,7 @@ def main():
     solc = shutil.which(os.environ.get('SOLC', 'solc'))
     require(lean and solc, 'Set LEAN and SOLC or put them on PATH')
     lean, solc = Path(lean).absolute(), Path(solc).absolute()
-    require(close['run']([lean, '--version']).startswith('Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(close['run']([lean, '--version']).startswith('Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
     bind_catalogue_and_engine(inv54, require)
     inv18['check_source'](solc)
     public['check_history_source'](solc)

@@ -170,7 +170,7 @@ private theorem Entries.balance (e : Entries s d p r z a) (post : z.WellFormed) 
       · simp [withCarry,cash,Deposits.frozenCash,burnReceipt,earned,replace,afterBurn,Book.account,
           show redeemed q.units q.supply shares = s.active.weight from last]
       · simp only [withCarry,cash,Deposits.frozenCash,burnReceipt,earned,replace,afterBurn,Book.account,
-          show redeemed q.units q.supply shares ≠ s.active.weight from last,if_false,Nat.zero_add,Nat.add_zero]
+          show redeemed q.units q.supply shares ≠ s.active.weight from last,ite_false,Nat.zero_add,Nat.add_zero]
         exact (combine _ _ _ _).symm
     · exact same_frozen _ _ _ _ cashPaid
   | cut l rr q view t sel wf empty acc clk free mature pos =>
@@ -261,7 +261,7 @@ private theorem partial_quote (b : Book) (noneLast : ∀ q ∈ b.questions, q.cl
   · have all0 := List.map_congr_left (l := b.questions) (g := fun _ => 0)
       (fun q hq => show (b.account q).quote = 0 by
         change (if q.claim = 0 then 0 else if q.claim = b.weight then b.cash else _ ) = _
-        rw [if_neg (noneLast q hq)]
+        rw [ite_eq_right (noneLast q hq)]
         simp [Account.value,Book.account,zero])
     simp [Book.aggregateQuote,all0,List.map_const']
   apply (Nat.le_div_iff_mul_le (Nat.pos_of_ne_zero zero)).mpr
@@ -275,10 +275,10 @@ private theorem partial_quote (b : Book) (noneLast : ∀ q ∈ b.questions, q.cl
     have head : (b.account q).quote*scale*b.weight ≤ q.claim*b.net := by
       change (if q.claim = 0 then 0 else if q.claim = b.weight then b.cash else
         q.claim*b.net/b.weight/scale)*scale*b.weight ≤ _
-      rw [if_neg (h q (by simp))]
+      rw [ite_eq_right (h q (by simp))]
       by_cases zero : q.claim = 0
       · simp [zero]
-      rw [if_neg zero]
+      rw [ite_eq_right zero]
       exact Nat.le_trans (Nat.mul_le_mul_right _ (Nat.div_mul_le_self ..)) (Nat.div_mul_le_self ..)
     have tail := ih (fun x hx => h _ (by simp [hx]))
     change ((b.account q).quote + _)*scale*b.weight ≤ (q.claim+claims qs)*b.net

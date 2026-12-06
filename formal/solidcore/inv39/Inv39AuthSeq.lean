@@ -47,7 +47,7 @@ theorem emitEffect (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (na
     rintro (err|⟨vs,mid⟩) eq
     · exact Fold.pureValue (Result.reverted r _) P trivial
     · change mid=r at eq; subst mid; dsimp only
-      split <;> first | exact Fold.pureValue (Result.reverted r _) P trivial | skip
+      split <;> try exact Fold.pureValue (Result.reverted r _) P trivial
       split
       · rename_i out written; exact Fold.pureValue (Result.normal out) P (logPreservesStorage _ _ _ _ _ written)
       · exact Fold.pureValue (Result.reverted r _) P trivial

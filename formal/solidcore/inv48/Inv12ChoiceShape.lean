@@ -7,7 +7,7 @@ def quotient := hoist Inv32Bodies.Floor.key Inv32FloorHoist.ret [(Inv32FloorHois
   (Inv32FloorHoist.a1,member "branch" 5),(Inv32FloorHoist.a2,member "fork" 1)]
 private def parentCash : Pattern LValue :=
   ⟨.index (.var "branch") (.word 6), fun | .index (.var "branch") (.word 6) => true | _ => false,
-    by intro v h; dsimp only at h; split at h <;> simp_all⟩
+    by intro v h; split at h <;> simp_all⟩
 def writeCash := Stmt_assign parentCash copied
 def missingGuard : Stmt → Bool
   | .requireStmt _ (some "Fork commitment missing") => true

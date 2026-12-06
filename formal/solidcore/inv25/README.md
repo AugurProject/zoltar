@@ -84,7 +84,7 @@ funding, and token effects lie outside the theorem.
 
 ## Validation
 
-From the repository root with Lean 4.28.0:
+From the repository root with Lean 4.36.0:
 
 ```sh
 python3 -B formal/solidcore/inv25/bind_source.py

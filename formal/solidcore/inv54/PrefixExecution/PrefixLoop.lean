@@ -87,7 +87,7 @@ theorem loop_of_run {code : LoopCode} {state : State} {overhead : Nat}
       by_cases same : cursor = target
       · subst cursor
         rw [show (target != target) = false by simp]
-        exact ⟨lots, rfl, by simpa only [run, if_pos rfl] using found⟩
+        exact ⟨lots, rfl, by simpa only [run, ite_eq_left rfl] using found⟩
       · have testTrue : (cursor != target) = true := by simpa using same
         rw [testTrue]
         change ∃ exitLots, (do
@@ -101,14 +101,14 @@ theorem loop_of_run {code : LoopCode} {state : State} {overhead : Nat}
         · rw [steps.left fuel target cursor lots (by omega) fits same earlier]
           have next : run mappingBase (stateMemory state) target depth
               (leftId mappingBase (stateMemory state) cursor) lots = some ahead := by
-            simpa only [run, if_neg same, if_pos (show Inv51.precedes _ _ from earlier)] using found
+            simpa only [run, ite_eq_right same, ite_eq_left (show Inv51.precedes _ _ from earlier)] using found
           exact ih fuel _ lots (by omega) fits next
         · have next : (rightLots state cursor lots).bind
               (run mappingBase (stateMemory state) target depth
                 (rightId mappingBase (stateMemory state) cursor)) = some ahead := by
-            rw [run, if_neg same] at found
+            rw [run, ite_eq_right same] at found
             unfold isEarlier at earlier
-            rw [if_neg earlier] at found
+            rw [ite_eq_right earlier] at found
             simpa only [rightLots, Option.bind_assoc] using found
           cases updated : rightLots state cursor lots with
           | none => simp [updated] at next

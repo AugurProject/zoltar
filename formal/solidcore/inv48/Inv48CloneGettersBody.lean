@@ -48,7 +48,7 @@ theorem assign (n : Nat) (table : FunctionTable) (c : Context) (r next : Runtime
   rw [Stmt.eval]
   dsimp only
   rw [notMem]
-  simp only [Bool.false_eq_true, if_false, rhs, caught_pure, pb]
+  simp only [Bool.false_eq_true, ite_false, rhs, caught_pure, pb]
   rw [Inv32Writes.resolve c r name old bound]
   simp only [caught_pure, pb, ResolvedLValue.write,store]
   cases e <;> simp [Runtime.lookupMemoryRef?,bound,ResolvedLValue.asStoragePath?]
@@ -179,6 +179,7 @@ theorem save_universe (n : Nat) (table : FunctionTable) (c : Context) (base : Ru
       cleanup_value _ u ur,cast_value 248 u (by decide) (by decide) fit,pb,liftOk]
   · simp [refState,callee,Runtime.pushScope,Runtime.allocMemory,Runtime.assignLocal?,Runtime.lookupLocal?,
       LocalEnv.lookup?,Frame.lookup?,LocalEnv.assign?,Frame.assign?,Value.coerceLike?]
+    rfl
 
 theorem reset_eval (n : Nat) (table : FunctionTable) (c : Context) (base : Runtime)
     (code : List Nat) (i acc : Nat) :
@@ -198,6 +199,7 @@ theorem save_token (n : Nat) (table : FunctionTable) (c : Context) (base : Runti
       cast_value 160 t (by decide) (by decide) fit,pb,liftOk]
   · simp [refState,callee,Runtime.pushScope,Runtime.allocMemory,Runtime.assignLocal?,Runtime.lookupLocal?,
       LocalEnv.lookup?,Frame.lookup?,LocalEnv.assign?,Frame.assign?,Value.coerceLike?]
+    rfl
 
 theorem decoder_eval (n : Nat) (table : FunctionTable) (c : Context) (base : Runtime)
     (implementation universeBytes token : List Nat)

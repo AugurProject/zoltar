@@ -65,7 +65,7 @@ theorem allocated_leaf {s next : Store} {key : Key} {delta : Amounts} {fresh : I
       ∀ depth, Model next (depth + 1) fresh [⟨key, delta⟩] := by
   by_cases full : s.lastId = 281474976710655#48
   · simp [leaf, nonzero, full] at returned
-  simp only [leaf, if_neg nonzero, if_neg full, Outcome.returned.injEq] at returned
+  simp only [leaf, ite_eq_right nonzero, ite_eq_right full, Outcome.returned.injEq] at returned
   obtain ⟨rfl, rfl⟩ := returned
   have live : s.lastId + 1#48 ≠ 0 := by
     intro eq
@@ -189,7 +189,7 @@ theorem from_returns {s mid next : Store} {root fresh out : Id}
   have nonempty : ¬ ∀ i, i < 4 → slotAt packed i = 0#48 := by
     intro absent
     apply live
-    simpa only [unpack keep (radixDigit_lt ..), if_pos rfl] using absent keep (radixDigit_lt ..)
+    simpa only [unpack keep (radixDigit_lt ..), ite_eq_left rfl] using absent keep (radixDigit_lt ..)
   let encoded := BitVec.ofNat 8 level
   have decoded : encoded.toNat = level := by
     rw [BitVec.toNat_ofNat]
@@ -210,9 +210,9 @@ theorem from_returns {s mid next : Store} {root fresh out : Id}
       · exact .inl (congrArg Node.key midOldRow)
       · exact .inr ((congrArg Node.key leafRow).trans (packLeaf_key ..))
     | surviving _ i valid nonzero exactSlot others =>
-      have atKeep : slotAt packed keep = root := by rw [unpack _ (radixDigit_lt ..), if_pos rfl]
+      have atKeep : slotAt packed keep = root := by rw [unpack _ (radixDigit_lt ..), ite_eq_left rfl]
       have atAdd : slotAt packed add = fresh := by
-        rw [unpack _ (radixDigit_lt ..), if_neg distinct.symm, if_pos rfl]
+        rw [unpack _ (radixDigit_lt ..), ite_eq_right distinct.symm, ite_eq_left rfl]
       by_cases eq : keep = i
       · exact (freshLive (atAdd.symm.trans (others add (radixDigit_lt ..) (fun addEq => distinct (eq.trans addEq.symm))))).elim
       · exact (live (atKeep.symm.trans (others keep (radixDigit_lt ..) eq))).elim
@@ -224,7 +224,7 @@ theorem from_returns {s mid next : Store} {root fresh out : Id}
   have outFacts : out = next.lastId ∧ out ≠ 0 ∧
       (next.nodes out).amounts = total mid (slotAt packed) := by
     have run := branchReturn
-    simp only [branch, if_neg (Nat.not_lt.mpr multiple), if_neg room,
+    simp only [branch, ite_eq_right (Nat.not_lt.mpr multiple), ite_eq_right room,
       Outcome.returned.injEq] at run
     obtain ⟨rfl, rfl⟩ := run
     refine ⟨rfl, ?_, ?_⟩
@@ -236,7 +236,7 @@ theorem from_returns {s mid next : Store} {root fresh out : Id}
       omega
     · change (if mid.lastId + 1#48 = mid.lastId + 1#48 then
           (⟨_, _⟩ : Node) else mid.nodes (mid.lastId + 1)).amounts = _
-      rw [if_pos rfl]
+      rw [ite_eq_left rfl]
       exact MaturityParentReturn.filtered_cache mid _ midEmpty
   have outCache : (next.nodes out).amounts = total next (child (next.nodes out)) := by
     rw [outFacts.2.2]
@@ -260,10 +260,10 @@ theorem from_returns {s mid next : Store} {root fresh out : Id}
     rw [outLevel, slots _ i.isLt, unpack _ i.isLt]
     rw [slots _ i.isLt, unpack _ i.isLt] at nonempty
     by_cases atKeep : i.val = keep
-    · rw [if_pos atKeep]
+    · rw [ite_eq_left atKeep]
       exact ⟨by rwa [oldRow], by rw [oldRow, outBlock, atKeep]; exact parent_slot _ _ positive⟩
     by_cases atAdd : i.val = add
-    · rw [if_neg atKeep, if_pos atAdd]
+    · rw [ite_eq_right atKeep, ite_eq_left atAdd]
       exact ⟨by simpa only [nextLeafRow, packLeaf_level, BitVec.toNat_zero] using positive,
         by rw [nextLeafRow, packLeaf_key, outBlock, common, atAdd]; exact parent_slot _ _ positive⟩
     · simp [atKeep, atAdd] at nonempty

@@ -6,8 +6,8 @@ inv16=$(dirname "$package")
 cd "$package/../../../.."
 lean=${LEAN:-lean}
 case "$("$lean" --version)" in
-  'Lean (version 4.28.0,'*) ;;
-  *) echo 'SourceLineage requires Lean 4.28.0' >&2; exit 1 ;;
+  'Lean (version 4.36.0,'*) ;;
+  *) echo 'SourceLineage requires Lean 4.36.0' >&2; exit 1 ;;
 esac
 
 baseline=7e62bf553e27b020692a3a5b51bce68d1aa755bd
@@ -17,8 +17,7 @@ trap 'exit 1' HUP INT TERM
 export LEAN_PATH="$build"
 
 check_source() {
-  git cat-file blob "$baseline:$1" > "$build/baseline-source"
-  cmp "$build/baseline-source" "$1" || {
+  python3 -IB formal/solidcore/inv-pr3/pr3_reviewed.py check "$baseline" "$1" || {
     echo "Source differs from $baseline: $1" >&2
     exit 1
   }

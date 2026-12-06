@@ -12,6 +12,7 @@ theorem emptyRun (n : Nat) (c : Context) (r : Runtime) (name : String) :
     Stmt.eval (n+1) model.core.table c r (.memoryVarDecl .bytesCalldata name none)=pure (.normal (empty r name)) := by
   rw [Stmt.eval]
   simp [Runtime.declareMemoryLocal,Ty.defaultValue,Ty.coerceValue?,Runtime.memoryStoredValue,Runtime.allocMemory,empty,Bytes.allocate]
+  rfl
 
 theorem capOkay (c : Context) (v : Nat) (V : v<R) (cap : c.memoryAllocationLimit?=none) :
     c.checkMemoryAllocation (Inv45.Decimal.reversed v).length=.ok (Inv45.Decimal.reversed v).length := by
@@ -71,6 +72,7 @@ theorem finishRef (after : Runtime) (frames : LocalEnv) (a h id : Nat) :
     Runtime.assignLocalRaw?,LocalEnv.lookup?,LocalEnv.assign?,Frame.lookup?,Frame.assign?,ret,arg,hoist,
     Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,
     Runtime.memoryStoredValue,Runtime.allocMemory,Bytes.allocate,Value.isMemoryObject,Bind.bind,Except.bind]
+  rfl
 theorem copyRun (n : Nat) (c : Context) (r : Runtime) (frames : LocalEnv) (a h id : Nat) :
     Stmt.eval (n+1) model.core.table c
       {r with locals := [(ret,.memoryRef id),(arg,.word h)] :: [(hoist,.memoryRef a)] :: frames}
@@ -99,24 +101,24 @@ theorem conversionRun (n : Nat) (c : Context) (r : Runtime) (frames : LocalEnv) 
   have V : v<R := Nat.mod_lt _ (by decide)
   have repRead : h.pushScope.lookupLocal? "repNumber_"=some (.word rep) := by
     simpa [h,empty,Runtime.lookupLocal?,Runtime.pushScope,Runtime.declareLocal,LocalEnv.declare,
-      LocalEnv.lookup?,Frame.lookup?,hoist,Bytes.allocate,shape] using read
+      LocalEnv.lookup?,Frame.lookup?,hoist,Bytes.allocate,Runtime.allocMemory,shape] using! read
   have decl : Stmt.eval (n+86) model.core.table c h.pushScope
       (.varDecl .uint256 arg (some repValue))=pure (.normal a) := by
     rw [Stmt.eval];simp only [];rw [show Expr.eval c h.pushScope repValue=pure (.word v,h.pushScope) from cleanupRead c h.pushScope rep 1 repRead]
     simp [pureCaught,Inv08.Authority.bindPure,Ty.coerceValue?,Shared.norm,a,v]
   have argRead : pre.lookupLocal? arg=some (.word v) := by
     simp [pre,a,h,empty,Runtime.lookupLocal?,Runtime.declareLocal,LocalEnv.declare,
-      LocalEnv.lookup?,Frame.lookup?,ret,arg,Bytes.allocate,Runtime.pushScope]
+      LocalEnv.lookup?,Frame.lookup?,ret,arg,Bytes.allocate,Runtime.allocMemory,Runtime.pushScope]
   obtain ⟨after,out,holds,same,call,body⟩ := callRun n c pre v argRead V cap
   have preState : pre.state=r.state := rfl
   have locals : pre.locals=[(ret,.memoryRef (r.nextMemory+1)),(arg,.word v)] :: [(hoist,.memoryRef r.nextMemory)] :: frames := by
-    simp [pre,a,h,empty,Runtime.declareLocal,LocalEnv.declare,Bytes.allocate,Runtime.pushScope,shape]
+    simp [pre,a,h,empty,Runtime.declareLocal,LocalEnv.declare,Bytes.allocate,Runtime.pushScope,Runtime.allocMemory,shape]
   have knownDecode : after.derefMemoryValue out=.ok (.bytes (Inv45.Decimal.decimal v)) := by
     cases holds with
     | direct => rfl
     | ref bound cell => simp [Runtime.derefMemoryValue,cell]
   obtain ⟨actual,bs,outputs,actualDecode,_,_⟩ := DecimalBound.successfulOutput (n+84) {c with checked:=true} (callee pre) after v V [out] body
-  have actualEq : actual=out := by simpa using outputs.symm
+  have actualEq : actual=out := by simpa using! outputs.symm
   subst actual
   have bsEq : bs=Inv45.Decimal.decimal v := by
     rw [knownDecode] at actualDecode

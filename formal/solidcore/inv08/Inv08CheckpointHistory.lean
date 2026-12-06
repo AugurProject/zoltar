@@ -80,7 +80,7 @@ theorem history (fuel : Nat) (F : Funded s d fs) (sep : Separated fs.length) (bu
         change vested d (min start cutoff) fs eth + earned s tm eth = vested d (min now cutoff) fs eth at first
         have next := T.eligible eth
         change vested d (min now cutoff) fs eth + (if eth then e else p)=_ at next
-        cases eth <;> simp only [Bool.false_eq_true,if_false,if_true] at * <;> omega
+        cases eth <;> simp only [Bool.false_eq_true,ite_false,ite_true] at * <;> omega
       · intro eth
         cases eth
         · exact combine (sumAt false) (delta false) (T.combined false)

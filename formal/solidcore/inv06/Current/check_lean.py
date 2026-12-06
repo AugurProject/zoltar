@@ -8,7 +8,15 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
-from check import HERE, PUBLISHED, git, require
+from check import HERE, PUBLISHED, REPO, git, require
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 MODELS = {
     'Inv27Generated': '32ea02e75462d9c70f384baf12963f3baa6730d83c5b8b0d42c739513ca7fbe7',
@@ -35,7 +43,7 @@ def proof_sources(models):
         else:
             require(module in published, f'Unresolved proof import: {module}')
             revision = CACHE_SUPPORT if module == 'Inv03Expressions' else PUBLISHED
-            data = git('show', f'{revision}:{published[module]}')
+            data = PR3.build_bytes(published[module], git('show', f'{revision}:{published[module]}'), REPO)
         for line in data.decode().splitlines():
             if line.startswith('import '):
                 for imported in line.split()[1:]:
@@ -84,7 +92,8 @@ def verify_proof_sources(cache, models):
     for module, expected in sources.items():
         data = (cache / f'{module}.lean').read_bytes()
         if module == 'Inv03Expressions' and data != expected:
-            expected = git('show', f'{PUBLISHED}:formal/solidcore/inv03/{module}.lean')
+            expected = PR3.build_bytes(f'formal/solidcore/inv03/{module}.lean',
+                                       git('show', f'{PUBLISHED}:formal/solidcore/inv03/{module}.lean'), REPO)
         require(data == expected, f'Proof source drift: {module}')
         if module != 'Inv06Proved':
             require((cache / f'{module}.olean').is_file(), f'Missing proof object: {module}')
@@ -96,7 +105,7 @@ def main(cache, lean, model_paths=None):
     require(executable, f'Lean executable not found: {lean}')
     lean = Path(executable).absolute()
     version = subprocess.check_output([lean, '--version'], text=True).strip()
-    require(version.startswith('Lean (version 4.28.0,'), f'Expected Lean 4.28.0, got {version}')
+    require(version.startswith('Lean (version 4.36.0,'), f'Expected Lean 4.36.0, got {version}')
     cache = cache.absolute()
     if model_paths is not None:
         prepare(cache, lean, model_paths)

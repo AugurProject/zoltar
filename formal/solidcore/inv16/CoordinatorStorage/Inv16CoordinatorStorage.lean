@@ -92,11 +92,11 @@ def assignRoot (storage : Storage) (child : Universe) (root : Root) : Storage :=
 theorem assignedRoot (storage : Storage) (child : Universe) (root : Root) :
     readRoot (assignRoot storage child root) child = root := by
   rw [packedExtraction]
-  simpa only [assignRoot, if_pos rfl] using replaceExtract (storage (rootSlot child)) root
+  simpa only [assignRoot, ite_eq_left rfl] using! replaceExtract (storage (rootSlot child)) root
 
 theorem wordFrame {storage : Storage} {child : Universe} {root : Root} {slot : Word}
     (distinct : slot ≠ rootSlot child) : assignRoot storage child root slot = storage slot :=
-  if_neg distinct
+  ite_eq_right distinct
 
 theorem branchFrame {storage : Storage} {child other : Universe} {root : Root}
     (distinct : rootSlot other ≠ rootSlot child) :
@@ -162,7 +162,7 @@ theorem inheritedPublic {state : State} {storage : Storage} {parent : Universe}
       storage (readRoot storage) forkQuestion parent (childKey parent proposal) proposal old
       (Readback.physicalRead pre valid hit)
   refine ⟨⟨result, tail, actions, sameStore, atChild.trans (assignedRoot _ _ _).symm⟩, ?_⟩
-  simpa only [Inv16Coordinator.decodeEncoded] using selectedReadback post valid hit
+  simpa only [Inv16Coordinator.decodeEncoded] using! selectedReadback post valid hit
 
 private theorem prepareMiss (map : AlreadyFixed.MapInterface Storage) (before after : Storage)
     (roots : Universe → Root) (questions : Universe → Word) (parent child : Universe)
@@ -179,8 +179,8 @@ private theorem prepareMiss (map : AlreadyFixed.MapInterface Storage) (before af
   have writeCall : map.set before (roots parent) (questions parent) (raw proposal + 1) =
       some (after, next) := encoded.symm ▸ success
   refine ⟨⟨after, fun branch => if branch = child then next else roots branch, _⟩,
-    ?_, rfl, if_pos rfl, rfl⟩
-  simp only [prepareTail, miss, if_neg fits, writeCall]
+    ?_, rfl, ite_eq_left rfl, rfl⟩
+  simp only [prepareTail, miss, ite_eq_right fits, writeCall]
   rw [encoded] <;> rfl
 
 /-- On a miss, the selected child is assigned the root from the supplied
@@ -217,7 +217,7 @@ theorem firstFix {s t : State} {before after : Storage} {parent : Universe}
   have read : Reads t next.toNat (forkQuestion parent).toNat (storedWord (some proposal)) :=
     ⟨bound, fun fuel enough => by
       simpa using update fuel enough (forkQuestion parent).toNat⟩
-  simpa only [Inv16Coordinator.decodeEncoded] using selectedReadback post facts.2.1 read
+  simpa only [Inv16Coordinator.decodeEncoded] using! selectedReadback post facts.2.1 read
 
 #print axioms currentEdges
 #print axioms packedExtraction

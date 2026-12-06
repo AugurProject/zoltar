@@ -5,7 +5,7 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 (cd "$repo" && sha256sum --strict -c "$here/baseline.sha256")
 lean=$("${LEAN:-lean}" --print-prefix)/bin/lean
-[[ $("$lean" --githash) == 7e01a1bf5c70fc6167d49c345d3bf80596e9a79b ]]
+[[ $("$lean" --githash) == 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9 ]]
 arithmetic=$(realpath "${INV04_ARITHMETIC_CACHE:?Set to the Current arithmetic cache}")
 maturity=${MATURITY_LEAN_PATH:?Set to the built INV-42 maturity and SolidCore module paths}
 scratch=$(realpath "${TMPDIR:-/tmp}")

@@ -8,7 +8,8 @@ theorem answered (w : Shared.OpenWorld) (q : EvmCompiler.Simulation.CallRequest)
   repeat
     first | (split at h <;> try contradiction)
   all_goals try split at h
-  all_goals cases h <;> rfl
+  all_goals cases h
+  all_goals rfl
 
 theorem resultState (c : Context) (s : State) (kind : Shared.Precompile.Kind) (input : List Source.Byte)
     (output : Option Source.Word) (after : State)

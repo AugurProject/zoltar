@@ -5,6 +5,13 @@ import runpy
 import subprocess
 import sys
 from pathlib import Path
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 
 BASELINE = '953db8a03f'
@@ -14,7 +21,7 @@ def main(repo, compiler):
     def source(path):
         actual = (repo / path).read_bytes()
         expected = subprocess.check_output(['git', 'show', f'{BASELINE}:{path}'], cwd=repo)
-        if actual != expected:
+        if not PR3.matches(path, expected, actual):
             raise SystemExit(f'{path} differs from {BASELINE}')
         return ' '.join(re.sub(r'/\*.*?\*/|//[^\n]*', '', actual.decode(), flags=re.S).split())
 

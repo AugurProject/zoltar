@@ -30,6 +30,9 @@ theorem listFromQuiet (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtim
     intro s mem rt
     exact h s (by simp [mem]) rt
 
+-- Shared case-split combinators run on every statement case; each step is needed
+-- on some cases and redundant on others, which the unused-tactic linter reports.
+set_option linter.unusedTactic false in
 theorem stmtQuiet (depth : Nat) (t : FunctionTable) (s : Source.Stmt)
     (safe : stmtSafe depth t s = true) :
     ∀ fuel c r, Quiet (Stmt.eval fuel t c r s) := by

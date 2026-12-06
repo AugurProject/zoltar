@@ -20,9 +20,9 @@ theorem public_rights (e : Escrow) (opening : Accounts) (token : Address)
   constructor
   · intro caller
     have auth : authorized e caller token e.sponsor := ⟨.inr rfl, outside, supported⟩
-    exact if_pos auth
+    exact ite_eq_left auth
   · intro caller recipient externalCall redirect
-    exact if_neg (fun auth => (auth.1.resolve_left externalCall |> redirect))
+    exact ite_eq_right (fun auth => (auth.1.resolve_left externalCall |> redirect))
 
 /-- Conditions for an individual ERC-20 call, including the zero-send shortcut. -/
 def Payable (s : Accounts) (token sender recipient amount : Address) (accepted : Bool) : Prop :=
@@ -72,8 +72,8 @@ theorem single_iff (e : Escrow) (oracle : Address) (s : Accounts)
     (∃ out, runSingle e oracle s caller token recipient r = .ok out) ↔
       authorized e caller token recipient ∧ Available e oracle s token recipient r := by
   by_cases auth : authorized e caller token recipient
-  · rw [runSingle, if_pos auth, and_iff_right auth, available_iff]
-  · rw [runSingle, if_neg auth]
+  · rw [runSingle, ite_eq_left auth, and_iff_right auth, available_iff]
+  · rw [runSingle, ite_eq_right auth]
     constructor
     · rintro ⟨_, impossible⟩
       contradiction
@@ -154,7 +154,7 @@ theorem weth_pays {s out : Accounts} {token sender recipient amount : Address}
   obtain ⟨_, funds, fits⟩ := payable.resolve_left zero
   rw [send_success ready]
   unfold mainnetWeth move
-  simp only [zero, if_false, Nat.not_lt_of_ge funds]
+  simp only [zero, ite_false, Nat.not_lt_of_ge funds]
   have credit : updateSlot s.balances token sender (s.balances token sender - amount)
         token recipient + amount < maxWord + 1 := by
     rcases fits with alias | bound
@@ -270,17 +270,17 @@ theorem profile_retry {e : Escrow} {oracle token recipient : Address} {s pending
     fun other => auth.1.resolve_right other
   by_cases rep : token = e.rep
   · subst token
-    rw [if_pos rfl] at available
+    rw [ite_eq_left rfl] at available
     obtain ⟨out, run⟩ := (available_iff ..).mp available
     have eq := ConfiguredWithdrawal.leg_projection e oracle s recipient next o escrow auth.2.1 separate
       (words _ _) (words _ _)
-    exact ⟨out, by simp only [profileSingle, if_pos auth, ↓reduceIte, eq, run],
+    exact ⟨out, by simp only [profileSingle, ite_eq_left auth, ↓reduceIte, eq, run],
       redirect, leg_accounting run separate auth.2.1 slot⟩
-  · rw [if_neg rep] at available
+  · rw [ite_eq_right rep] at available
     have col := auth.2.2.resolve_right rep
     subst token
     obtain ⟨out, run, pay⟩ := configured_weth_delivery auth.2.1 separate (words _) slot available
-    exact ⟨out, by simp only [profileSingle, if_pos auth, if_neg rep, run], redirect, pay⟩
+    exact ⟨out, by simp only [profileSingle, ite_eq_left auth, ite_eq_right rep, run], redirect, pay⟩
 
 #print axioms public_rights
 #print axioms profile_rights

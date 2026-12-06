@@ -68,9 +68,9 @@ compiler or bytecode refinement, and gas bounds are outside its scope.
 
 ## Focused replay
 
-Use Bash, Python 3, GNU coreutils, Lean and Lake 4.28.0 on PATH, and native
+Use Bash, Python 3, GNU coreutils, Lean and Lake 4.36.0 on PATH, and native
 solc 0.8.35. Set `SC` to an absolute path to the shared SolidCore checkout
-from [DarkFlorist/solidity-lean](https://github.com/DarkFlorist/solidity-lean) at `c7ac0c7737204e2705d979466b49d6fb3c5f4f4e`. Build the two shared imports from
+from [DarkFlorist/solidity-lean](https://github.com/DarkFlorist/solidity-lean) at `64889b3f72f0a773f92d17fcc5f7409c12549626`. Build the two shared imports from
 that checkout with:
 
 ```bash

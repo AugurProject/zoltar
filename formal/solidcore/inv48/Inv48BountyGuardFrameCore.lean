@@ -65,7 +65,7 @@ theorem finishHead (fn : InternalFunction) (out : Result) (saved : LocalEnv)
           unfold internalCallAssign at first
           simp only [List.isEmpty_cons, Bool.false_eq_true, ↓reduceIte] at first
           split at first <;> (have h := pureResult _ _ _ first; cases h.2)
-        | constructorReturned r' bytes | selfdestructed r' | reverted r' e | broke r' | continued r' =>
+        | constructorReturned r' bytes | rawReturned r' bytes | selfdestructed r' | reverted r' e | broke r' | continued r' =>
           change ExecutesOK (pure _) aft (Result.normal final) at last
           have h := pureResult _ _ _ last
           cases h.2

@@ -1,6 +1,11 @@
 # INV-06 immediate redemption
 
-The current catalogue compares two conversions. Given book cash `cash`, total
+This replay proves the INV-06 clause as recorded in the catalogue at the
+published baseline `df8c953f8482dd5759b9e74a014391c3b295c633`. The catalogue
+has since revised the clause. This replay does not establish the revised
+clause; that coverage is tracked separately.
+
+The baseline clause compares two conversions. Given book cash `cash`, total
 units `units`, fee remainder `carry`, and deposit `C`, call
 `mintUnits(C, units, cash × 10⁹ − carry)`. If it returns `added`, call
 `cashForUnits(cash + C, units + added, carry, added)`. The funded result is
@@ -53,7 +58,7 @@ trust remain assumptions.
 
 ## Source correspondence and execution
 
-The Solidity checker verifies the exact current catalogue clause and uses
+The Solidity checker verifies the exact baseline catalogue clause, read from Git at `df8c953`, and uses
 solc AST ranges to compare the matching historical and current settlement
 declarations in their respective library scopes. It checks `SCALE`, `LIMIT`,
 `mintUnits`, `cashForUnits`, `netCash`, `rawValue`, and the library's
@@ -108,15 +113,15 @@ python3 -B formal/solidcore/inv06/Current/check.py --solc solc-0.8.35 --anvil an
 
 ### Prepare the Lean environment
 
-Use Python 3.10+ and a shared, pinned SolidCore checkout with Lean 4.28.0.
-The compiler revision is `c7ac0c7737204e2705d979466b49d6fb3c5f4f4e`.
+Use Python 3.10+ and a shared, pinned SolidCore checkout with Lean 4.36.0.
+The compiler revision is `64889b3f72f0a773f92d17fcc5f7409c12549626`.
 Reuse a build exposing `SolidCore.Solidity.Checked`, `Mathlib.Data.BitVec`
 and `Mathlib.Tactic.Ring`. To prepare those modules, build the compiler in an external directory.
 
 ```sh
 sc=/absolute/path/to/solidity-lean
 git clone https://github.com/DarkFlorist/solidity-lean.git "$sc"
-git -C "$sc" checkout --detach c7ac0c7737204e2705d979466b49d6fb3c5f4f4e
+git -C "$sc" checkout --detach 64889b3f72f0a773f92d17fcc5f7409c12549626
 (cd "$sc" && lake build +SolidCore.Solidity.Checked:olean +Mathlib.Data.BitVec:olean +Mathlib.Tactic.Ring:olean)
 ```
 

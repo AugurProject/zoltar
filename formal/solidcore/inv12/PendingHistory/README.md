@@ -64,7 +64,7 @@ outstanding bid and retains commitment 9 in the inventory.
 
 ```sh
 python3 -IB formal/solidcore/inv12/PendingHistory/replay.py \
-  --lean /tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+  --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
   --solc /tmp/zoltar-solc-0.8.35 \
   --solidcore /tmp/i50-final-apply
 ```

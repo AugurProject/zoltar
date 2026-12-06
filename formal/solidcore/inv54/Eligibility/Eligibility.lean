@@ -100,7 +100,7 @@ private theorem Step.facts {terms : Terms} {s t : OpenBook} (step : Step terms s
     let key := s.book.bidCount + 1
     have success : s.book.submit bid.minimum bid.lots = some (s.admit bid).book := by
       unfold Auction.submit
-      exact if_pos ⟨countBound, lotsPos, rootBound⟩
+      exact ite_eq_left ⟨countBound, lotsPos, rootBound⟩
     obtain ⟨_, tree, root, _, _, _, _, ids, _⟩ := facts.tree
     have oldRows : s.entries = tree.entries := by
       simp only [OpenBook.entries, root, (encoded_metadata tree).1]
@@ -144,7 +144,7 @@ theorem History.extension {terms : Terms} {s t : OpenBook} (run : History terms 
     cases step with
     | unchanged => exact ih
     | refund => exact ih
-    | submit _ price lots _ count root => exact .submit ih price (if_pos ⟨count, lots, root⟩)
+    | submit _ price lots _ count root => exact .submit ih price (ite_eq_left ⟨count, lots, root⟩)
 
 theorem History.facts {terms : Terms} {s t : OpenBook} (run : History terms s t)
     (start : Facts terms s) :
@@ -238,7 +238,7 @@ theorem allocation_threshold {terms : Terms} {s : OpenBook} (facts : Facts terms
   · simp [allocation, root, OpenBook.entries, (encoded_metadata tree).1, closeFill,
       closeCount, capacity, zero]
   · simp only [allocation, root, OpenBook.entries, (encoded_metadata tree).1, closeFill,
-      closeCount, if_neg zero]
+      closeCount, ite_eq_right zero]
     change min (rank target tree.entries + target.2.2) (funded cap terms.inventory floor (encode tree) 0) -
       min (rank target tree.entries) (funded cap terms.inventory floor (encode tree) 0) = 0 ↔ _
     have positiveLots := (positive target member).2

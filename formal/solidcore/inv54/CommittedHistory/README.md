@@ -58,10 +58,10 @@ premises.
 
 ## Focused replay
 
-Use Python 3, Lean 4.28.0 and native solc 0.8.35+commit.47b9dedd.
+Use Python 3, Lean 4.36.0 and native solc 0.8.35+commit.47b9dedd.
 
 ```sh
-LEAN=/tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+LEAN=/tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
 SOLC=/tmp/zoltar-solc-0.8.35 \
 python3 -IB formal/solidcore/inv54/CommittedHistory/replay.py
 ```

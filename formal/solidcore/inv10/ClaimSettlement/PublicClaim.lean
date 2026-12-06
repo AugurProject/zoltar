@@ -106,7 +106,7 @@ theorem prestate_read {s : State} {bidder : Nat} {receiver : Leaf}
     have same := Option.some.inj live
     unfold readOwner
     dsimp only
-    rw [if_neg retained, same]
+    rw [ite_eq_right retained, same]
     rfl
 
 theorem first_claim_writes {s : State} {bidId caller : Nat}
@@ -160,7 +160,7 @@ theorem repeat_claim {s : State} {bidId caller : Nat}
   obtain ⟨_, owner, marked, _, _, _, _, _, _, _, auction⟩ := writes
   have again : claimOne post bidId caller = (id, post) := by
     rw [← auction] at owner
-    simp only [claimOne, marked, if_true]
+    simp only [claimOne, marked, ite_true]
     exact congrArg (fun position => (position, post)) owner
   rw [again]
 
@@ -245,7 +245,7 @@ theorem open_receiver {s : State} {bidId caller : Nat} {receiver : Leaf}
     rw [recordFrame, writes.1, keeper]
     change s.penalties slot.id = ⟨moved.receiver.clock.penaltyTime, moved.receiver.clock.paid⟩
     rw [frame.2.2.2]
-    simp only [sourceMergeClock, show ctx.report = s.context.report from rfl, openEpoch, false_and, if_false]
+    simp only [sourceMergeClock, show ctx.report = s.context.report from rfl, openEpoch, false_and, ite_false]
     split <;> simp only [fields]
   have cap : 0 < moved.receiver.capital.commitment := by
     have old := settled_live live
@@ -263,7 +263,7 @@ theorem open_receiver {s : State} {bidId caller : Nat} {receiver : Leaf}
   · rw [readPost, readPre, clock.2.1]
     have floor : moved.receiver.clock.floor = receiver.clock.floor := by
       rw [frame.2.2.2]
-      simp only [sourceMergeClock, show ctx.report = s.context.report from rfl, openEpoch, false_and, if_false]
+      simp only [sourceMergeClock, show ctx.report = s.context.report from rfl, openEpoch, false_and, ite_false]
       split <;> rfl
     simp only [readClock]
     rw [clock.2.2.1, clock.2.2.2.1, clock.2.2.2.2]

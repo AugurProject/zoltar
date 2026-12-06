@@ -7,6 +7,14 @@ import re
 import runpy
 import subprocess
 import tempfile
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -27,8 +35,9 @@ def require(condition, message):
 def pinned(path):
     relative = path.relative_to(ROOT).as_posix()
     expected = subprocess.check_output(['git', 'show', f'{PIN}:{relative}'], cwd=ROOT)
-    require(path.read_bytes() == expected, f'{relative} differs from {PIN}')
-    return expected.decode()
+    actual = path.read_bytes()
+    require(PR3.matches(relative, expected, actual), f'{relative} differs from {PIN}')
+    return actual.decode()
 
 
 def pinned_lean(path):
@@ -39,7 +48,8 @@ def pinned_lean(path):
     require(sha256(reviewed).hexdigest() == REVIEWED_SHA256, f'{REVIEWED} differs from its pinned digest')
     audited = {}
     exec(compile(reviewed, REVIEWED, 'exec'), audited)
-    require(audited['matches'](ROOT, relative, expected, actual),
+    require(PR3.matches(relative, expected, actual, ROOT,
+                        inner=lambda old, new: audited['matches'](ROOT, relative, old, new)),
             f'{relative} differs from {PIN} and its audited documentation revision')
     return actual.decode()
 
@@ -182,7 +192,7 @@ def proof_sources():
 def replay(build):
     lean = os.environ.get('LEAN', 'lean')
     version = subprocess.check_output([lean, '--version'], text=True)
-    require(version.startswith('Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(version.startswith('Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
     sources, generated = proof_sources()
     roots = ('Eligibility', 'PublicReads')
     sources.update({root: HERE / f'{root}.lean' for root in roots})

@@ -23,7 +23,7 @@ The journal and the checked arithmetic are a Solidity source projection. Applyin
 
 ## Focused replay
 
-Use Python 3.9+, native solc 0.8.35, Lean 4.28.0 and a Git checkout containing the baseline. The replay builds disposable Lean modules and works from any directory when given the script path.
+Use Python 3.9+, native solc 0.8.35, Lean 4.36.0 and a Git checkout containing the baseline. The replay builds disposable Lean modules and works from any directory when given the script path.
 
 ```sh
 python3 -IB formal/solidcore/inv12/RecoveryBoundary/replay.py \

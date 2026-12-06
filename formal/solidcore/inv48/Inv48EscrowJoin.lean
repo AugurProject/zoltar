@@ -62,14 +62,14 @@ theorem prefixOriginalLocals (n : Nat) (t : FunctionTable) (c : Context) (r fina
     change assigned.lookupLocal? _ = _
   · have original : created.lookupLocal? "payer" = some (.word payer) := by
       simpa only [Runtime.lookupLocal?,locals] using P
-    simpa only [if_neg (by decide : "escrow" ≠ "payer"),original] using facts "payer"
+    simpa only [ite_eq_right (by decide : "escrow" ≠ "payer"),original] using facts "payer"
   · have original : created.lookupLocal? "repAmount" = some (.word amount) := by
       simpa only [Runtime.lookupLocal?,locals] using A
-    simpa only [if_neg (by decide : "escrow" ≠ "repAmount"),original] using facts "repAmount"
-  · simpa only [if_pos rfl] using facts "escrow"
+    simpa only [ite_eq_right (by decide : "escrow" ≠ "repAmount"),original] using facts "repAmount"
+  · simpa only [ite_eq_left rfl] using! facts "escrow"
   · have original : created.lookupLocal? "rep" = some (.word rep) := by
       simpa only [Runtime.lookupLocal?,locals] using R
-    simpa only [if_neg (by decide : "escrow" ≠ "rep"),original] using facts "rep"
+    simpa only [ite_eq_right (by decide : "escrow" ≠ "rep"),original] using facts "rep"
 
 /-- The composed prelude feeds the original payer and amount, and the actual
     newly created escrow, into the real REP transfer interaction tree. A normal

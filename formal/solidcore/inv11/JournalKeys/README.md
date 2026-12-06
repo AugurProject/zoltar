@@ -85,7 +85,7 @@ published import baseline objects listed in the [INV-12 Journal replay](../../in
 
 ```sh
 python3 -IB formal/solidcore/inv11/JournalKeys/replay.py \
-  --lean /path/to/lean-4.28.0/bin/lean --solc /path/to/solc-0.8.35 \
+  --lean /path/to/lean-4.36.0/bin/lean --solc /path/to/solc-0.8.35 \
   --solidcore /path/to/built/SolidCore
 ```
 

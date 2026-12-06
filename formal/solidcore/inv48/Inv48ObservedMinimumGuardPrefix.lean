@@ -74,7 +74,7 @@ theorem prefixRun (fuel : Nat) (c : Context) (r : Runtime) (rows : ScriptedRespo
         Inv48.PositiveRuns.seq _ _ _ _ _ rows _ _ (by rw [copy]; rfl),Stmt.evalList]
       rfl
     simpa [Inv32OneArg.code,Inv32OneArg.temps,Inv32OneArg.store,Runtime.popScope,Runtime.pushScope]
-      using Inv48.PositiveRuns.blockResult (fuel+2) t c (Inv32OneArg.store r dst 0) rows _ _ seq
+      using! Inv48.PositiveRuns.blockResult (fuel+2) t c (Inv32OneArg.store r dst 0) rows _ _ seq
   have resultRead : Expr.eval c (Inv32OneArg.store next dst m) (clean (.var dst)) =
       pure (.word m,Inv32OneArg.store next dst m) := by
     change Expr.evalFuel 3 c _ _ = _

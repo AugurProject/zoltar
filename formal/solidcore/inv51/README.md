@@ -24,7 +24,7 @@ uses no floating point or logarithm.
 ## Run
 
 From a checkout containing the pinned Git object and matching Solidity
-sources and catalogue, use Python 3.10+, Lean 4.28.0 and native
+sources and catalogue, use Python 3.10+, Lean 4.36.0 and native
 solc 0.8.35+commit.47b9dedd.
 
 ```sh

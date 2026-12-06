@@ -160,7 +160,7 @@ def check_lean(lean, work):
     prefix = subprocess.check_output([lean, '--print-prefix'], cwd=REPO, env=env, text=True)
     lean = str(Path(prefix.strip()) / 'bin' / 'lean')
     version = subprocess.check_output([lean, '--version'], cwd=work, env=env, text=True)
-    require(version.startswith('Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(version.startswith('Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
     command = [lean, '-DwarningAsError=true']
     for module in ('Inv12Source', 'Inv12'):
         proof = subprocess.run([*command, '-o', f'{module}.olean', f'{module}.lean'],

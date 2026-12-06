@@ -220,7 +220,7 @@ theorem after_preserves_live (tree : Inv61.Tree) (earlier : List Path) (path : P
   | cons first tail ih =>
     have absent : path ≠ first ∧ path ∉ tail := by simpa using fresh
     change Inv61.liveLots (Inv61.after (Inv61.detach tree first).2 tail) path = _
-    rw [ih _ absent.2, detach_eligibility, if_neg (Ne.symm absent.1)]
+    rw [ih _ absent.2, detach_eligibility, ite_eq_right (Ne.symm absent.1)]
 
 theorem fresh_live (trace : Prefix book start current) (path : Path)
     (fresh : ¬ current.marked path) :

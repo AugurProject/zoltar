@@ -15,7 +15,7 @@ theorem output (fuel : Nat) (table : FunctionTable) (c : Context) (r : Runtime)
   rw [resolved]
 theorem collected (fn : FunctionDef) (initial : State) (r : Runtime) (bytes : List Byte) :
     fn.callBodyResult initial (.constructorReturned r (0 :: bytes)) =
-      .returned { r.state with constructorOutput? := some (0 :: bytes) } [] := rfl
+      .returned { r.state with constructorOutput? := some (0 :: bytes), rawReturnData? := none } [] := rfl
 #print axioms output
 #print axioms collected
 end CarrierEdge

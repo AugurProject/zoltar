@@ -83,7 +83,7 @@ existing records suffice to check that condition.
 
 ## Replay
 
-From the repository root, use Lean 4.28.0 and native solc 0.8.35.
+From the repository root, use Lean 4.36.0 and native solc 0.8.35.
 
 ```sh
 python3 -IB formal/solidcore/inv16/BranchAncestry/replay.py \

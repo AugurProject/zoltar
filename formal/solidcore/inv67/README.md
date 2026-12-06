@@ -174,7 +174,7 @@ zero. [Pooled public quote theorem and replay](PooledQuote/README.md)
 
 ## Focused check
 
-From the repository root, with Lean 4.28.0 and native Solidity
+From the repository root, with Lean 4.36.0 and native Solidity
 0.8.35+commit.47b9dedd on PATH:
 
 ```sh

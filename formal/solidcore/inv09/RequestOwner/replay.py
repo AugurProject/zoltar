@@ -90,7 +90,7 @@ def replay(solc, lean, work):
     ready = runpy.run_path(str(INV / 'ReadyExecution/replay.py'))
     inv = ready['inv']
     prove = ready['prove']
-    for tool, version in ((lean, 'version 4.28.0,'), (solc, '0.8.35+commit.47b9dedd.')):
+    for tool, version in ((lean, 'version 4.36.0,'), (solc, '0.8.35+commit.47b9dedd.')):
         if version not in subprocess.check_output([tool, '--version'], text=True):
             raise SystemExit(f'Expected {tool} version {version}')
 

@@ -74,7 +74,7 @@ theorem loop_eval (bs : List Nat) (n : Nat) (table : FunctionTable) (c : Context
       have h := guard_rhs ((guard stop).orderFuel-2) c (loopState base code i acc) i stop
         (lt_trans hi (by decide)) (lt_of_le_of_lt stopBound (by decide)) (by simp)
       have yes : i < stop := by simp only [List.length_cons] at endAt; omega
-      simpa [yes] using h
+      simpa [yes] using! h
     have step := iteration_eval (n+bs.length+1) table c base code i acc b len hi
       (cleanBytes b (by simp)) nextFit (by simpa using reads 0 b rfl)
     have recurse :=  ih (i+1) (acc*256+b) (by simp only [List.length_cons] at endAt; omega)

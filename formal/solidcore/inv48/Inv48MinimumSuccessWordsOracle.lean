@@ -33,9 +33,9 @@ theorem readEvent (n : Nat) (t : FunctionTable) (c : Context) (r final : Runtime
   rw [Stmt.eval] at run
   simp only [read,Z,E,Value.expectWord,Value.asBytes?,show Shared.norm root=root from Nat.mod_eq_of_lt size,
     clean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,away,Bool.false_and,
-    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false] at run
+    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,ite_false] at run
   unfold selfDispatchCall at run
-  simp only [selfDispatchKindOk,away,Bool.and_false,Bool.false_eq_true,if_false] at run
+  simp only [selfDispatchKindOk,away,Bool.and_false,Bool.false_eq_true,ite_false] at run
   unfold emitLowLevelCall at run
   cases run with
   | request out tail => exact ⟨out,_,rfl⟩
@@ -53,9 +53,9 @@ theorem readSuccessfulEvent (n : Nat) (t : FunctionTable) (c : Context) (r final
   rw [Stmt.eval] at run
   simp only [read,Z,E,Value.expectWord,Value.asBytes?,show Shared.norm root=root from Nat.mod_eq_of_lt size,
     clean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,away,Bool.false_and,
-    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false] at run
+    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,ite_false] at run
   unfold selfDispatchCall at run
-  simp only [selfDispatchKindOk,away,Bool.and_false,Bool.false_eq_true,if_false] at run
+  simp only [selfDispatchKindOk,away,Bool.and_false,Bool.false_eq_true,ite_false] at run
   unfold emitLowLevelCall at run
   cases run with
   | request out tail =>
@@ -64,7 +64,7 @@ theorem readSuccessfulEvent (n : Nat) (t : FunctionTable) (c : Context) (r final
     | true => rfl
     | false =>
       simp only [decodeCallResponse,ok] at tail
-      simp only [Interaction.bind, Bool.false_eq_true, if_false, TryCatchClause.findMatch?] at tail
+      simp only [Interaction.bind, Bool.false_eq_true, ite_false, TryCatchClause.findMatch?] at tail
       cases h : revertClassify ((byteArrayToBytes out.returnData).map normByte) <;>
         simp [h,TryCatchClause.errorClause?, TryCatchClause.panicClause?, TryCatchClause.catchAllClause?] at tail <;>
         cases tail

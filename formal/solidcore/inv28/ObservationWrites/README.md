@@ -20,7 +20,7 @@ The correspondence uses the actual candidate, amount pair, validation result and
 
 ## Focused replay
 
-Use Python 3.9 or later, Lean 4.28.0 and solc 0.8.35. Tool arguments can be absolute paths or commands on PATH.
+Use Python 3.9 or later, Lean 4.36.0 and solc 0.8.35. Tool arguments can be absolute paths or commands on PATH.
 
 ```sh
 python3 -IB formal/solidcore/inv28/ObservationWrites/replay.py \

@@ -9,6 +9,14 @@ import re
 from shutil import which
 import subprocess
 from tempfile import TemporaryDirectory
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
@@ -58,7 +66,7 @@ def sources(models):
             if sha256(data).hexdigest() != MODEL_HASHES[module]:
                 raise SystemExit(f'Published model digest mismatch: {path}')
             return data
-        return git('show', f'{BASELINE}:{modules[module]}')
+        return PR3.build_bytes(modules[module], git('show', f'{BASELINE}:{modules[module]}'), REPO)
 
     return read
 
@@ -87,8 +95,8 @@ def replay(models, lean):
         raise SystemExit(f'Lean executable not found: {lean}')
     lean = Path(executable).absolute()
     version = subprocess.check_output([lean, '--version'], text=True)
-    if not version.startswith('Lean (version 4.28.0,'):
-        raise SystemExit(f'Expected Lean 4.28.0, got {version.strip()}')
+    if not version.startswith('Lean (version 4.36.0,'):
+        raise SystemExit(f'Expected Lean 4.36.0, got {version.strip()}')
 
     read = sources(models)
     graph = TopologicalSorter()

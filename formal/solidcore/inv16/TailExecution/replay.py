@@ -7,6 +7,13 @@ import runpy
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 BASELINE = '7c7d5dd739'
@@ -82,11 +89,8 @@ def bind_tail(solc, sources, helpers):
 sys.dont_write_bytecode = True
 root = HERE.parents[3]
 package = HERE.relative_to(root).as_posix()
-subprocess.run(
-    ['git', 'diff', '--quiet', BASELINE, '--', 'formal/solidcore/inv11',
-     'formal/solidcore/inv16', 'solidity/contracts', f':(exclude){package}/**'],
-    cwd=root, check=True,
-)
+PR3.require_clean(root, BASELINE, ['formal/solidcore/inv11', 'formal/solidcore/inv16', 'solidity/contracts',
+                                   f':(exclude){package}/**'])
 
 native = runpy.run_path(str(HERE.parent / 'NativePrepare/replay.py'))
 runner = native['main'].__globals__

@@ -19,7 +19,7 @@ The result assumes a single unsealed book, no external interference or fee accru
 
 ## Replay
 
-Run from the repository root with native Lean 4.28.0 and solc 0.8.35. Set `LEAN` and `SOLC_035` to select the binaries.
+Run from the repository root with native Lean 4.36.0 and solc 0.8.35. Set `LEAN` and `SOLC_035` to select the binaries.
 
 ```sh
 bash formal/solidcore/inv67/Passive/replay.sh

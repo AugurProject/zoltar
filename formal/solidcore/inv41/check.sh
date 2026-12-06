@@ -9,8 +9,8 @@ sc=$(cd "$SC" && pwd)
 cache=$(cd "$INV52_CACHE" && pwd)
 lean=${LEAN:-lean}
 case "$("$lean" --version)" in
-  'Lean (version 4.28.0,'*) ;;
-  *) echo 'INV-41 requires Lean 4.28.0' >&2; exit 1 ;;
+  'Lean (version 4.36.0,'*) ;;
+  *) echo 'INV-41 requires Lean 4.36.0' >&2; exit 1 ;;
 esac
 work=$(mktemp -d "${TMPDIR:-/tmp}/inv41.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT

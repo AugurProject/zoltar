@@ -47,7 +47,7 @@ the earlier contract model.
 
 ## Replay
 
-Use Python 3, native solc 0.8.35, Lean 4.28.0 and the built Mathlib dependencies
+Use Python 3, native solc 0.8.35, Lean 4.36.0 and the built Mathlib dependencies
 in a checkout of the SolidCore revision pinned by the repository.
 
 ```bash

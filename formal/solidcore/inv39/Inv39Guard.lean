@@ -28,7 +28,7 @@ theorem guardRun (n : Nat) (c : Context) (r : Runtime) (issued val cap : Nat)
   have dc := Inv32Hoist.declEval (n+5) t c four "#operand1589" .uint256 (Getter.retExpr .ceiling).value cap
     cvCap rfl
   have cond : capExpr.eval c five = pure (.word (boolWord true),five) := by
-    simpa only [decide_eq_true allowed] using capRead _ c five (issued+val) cap fit capFit rfl rfl
+    simpa only [decide_eq_true allowed] using! capRead _ c five (issued+val) cap fit capFit rfl rfl
   have check := Inv32QuoteGuard.requireEval (n+5) t c five capExpr true "Mint exceeds theoretical supply" cond
   have endList : Stmt.evalList (n+6) t c five [] = pure (.normal five) := by rw [Stmt.evalList]
   exact Inv32Hoist.block _ _ _ _ _ _ ((seqStep _ _ _ _ _ _ _ zero).trans ((seqStep _ _ _ _ _ _ _ get).trans ((seqStep _ _ _ _ _ _ _ dv).trans

@@ -17,6 +17,9 @@ BUILTIN_LINTERS = (
     'constructorNameAsVariable', 'deprecated', 'deprecatedCoercions', 'loopingSimpArgs',
     'omit', 'suspiciousUnexpanderPatterns', 'tactic.docsOnAlt',
     'tactic.unusedName', 'unusedSectionVars', 'unusedSimpArgs', 'unusedVariables',
+    # Lean 4.36 replaced the Batteries defLemma, checkUnivs and dupNamespace
+    # environment linters with these compiler linters.
+    'checkUnivs', 'defProp', 'extra.dupNamespace',
 )
 
 

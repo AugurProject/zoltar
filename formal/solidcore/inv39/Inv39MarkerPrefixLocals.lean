@@ -19,7 +19,7 @@ theorem visibleLookup (ls : LocalEnv) :
     LocalEnv.lookup? (Auth.visible watch ls) "repNumber_"=ls.lookup? "repNumber_" := by
   induction ls with
   | nil => rfl
-  | cons f tail ih => simpa only [Auth.visible,List.map_cons,LocalEnv.lookup?,filteredLookup] using congrArg (fun x => match f.lookup? "repNumber_" with | some value => some value | none => x) ih
+  | cons f tail ih => simpa only [Auth.visible,List.map_cons,LocalEnv.lookup?,filteredLookup] using! congrArg (fun x => match f.lookup? "repNumber_" with | some value => some value | none => x) ih
 
 theorem relativeLookup {c : Context} {r q : Runtime} (rel : Auth.Relative watch c r q) :
     q.lookupLocal? "repNumber_"=r.lookupLocal? "repNumber_" := by

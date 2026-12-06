@@ -178,7 +178,7 @@ def main():
     parser.add_argument('--solc', default='solc')
     args = parser.parse_args()
     obs = dependencies()
-    require('version 4.28.0,' in obs.run([args.lean, '--version']), 'Expected Lean 4.28.0')
+    require('version 4.36.0,' in obs.run([args.lean, '--version']), 'Expected Lean 4.36.0')
     require(re.search(r'^Version: 0\.8\.35\+', obs.run([args.solc, '--version']), re.M),
             'Expected solc 0.8.35')
     # Resolve relative executable paths before invoking Lean in a temporary directory.

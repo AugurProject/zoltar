@@ -10,11 +10,15 @@ run_cmd do
     let s := name.toString
     s.startsWith "Inv09." ||
       (s.startsWith "_private." && (s.splitOn ".Inv09.").length > 1)
-  let (_, collected) := (((entries.map (·.1)).forM CollectAxioms.collect).run env).run {}
-  for ax in collected.axioms do
+  -- Lean 4.36 exports only `collectAxioms`; take the union over every INV-09 declaration.
+  let mut found : NameSet := {}
+  for (name, _) in entries do
+    for ax in (← collectAxioms name) do
+      found := found.insert ax
+  for ax in found.toList do
     unless allowed.contains ax do
       throwError "Unexpected axiom: {ax}"
-  logInfo m!"Audited {entries.length} INV-09 declarations. Axioms: {collected.axioms}"
+  logInfo m!"Audited {entries.length} INV-09 declarations. Axioms: {found.toList}"
 
 #print axioms Inv09.Tree.eligibleAmount_eq_sum
 #print axioms Inv09.stored_query_eq_sum

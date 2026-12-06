@@ -24,7 +24,7 @@ The configuration stays constant within a trace. The delay result compares nonde
 
 ## Validation
 
-From the repository root, use Python 3 and Lean 4.28.0. The checker compiles the source in place without generating Lean artifacts. Each audited theorem depends only on `propext`.
+From the repository root, use Python 3 and Lean 4.36.0. The checker compiles the source in place without generating Lean artifacts. Each audited theorem depends only on `propext`.
 
 ~~~sh
 python3 -IB formal/solidcore/inv29/check.py --lean /path/to/lean

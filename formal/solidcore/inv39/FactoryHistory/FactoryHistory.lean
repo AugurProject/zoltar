@@ -113,7 +113,7 @@ theorem installationFromVacant {f entries child} (h : History f none entries (so
   | cons step tail ih =>
     subst hs
     cases step with
-    | idle => simpa [Entry.initialization, mintAmounts, Entry.project, successfulMint] using ih rfl hf
+    | idle => simpa [Entry.initialization, mintAmounts, Entry.project, successfulMint] using! ih rfl hf
     | install site snapshot fit =>
       obtain ⟨post, finishEq, installationEq, noInit⟩ := installedSuffix tail
       have eq := Option.some.inj (hf.trans finishEq)
@@ -291,7 +291,7 @@ theorem RegistryStep.project {f creation start entry finish}
       have receipt : g.installation snapshot = f.installation snapshot := by
         simp [Factory.installation, owner, key, target]
       simpa [Registry.child, RegistryEntry.project, key, vacant, Registry.install, receipt]
-        using (Step.install (f := f) site snapshot fit)
+        using! (Step.install (f := f) site snapshot fit)
     · have frame := Registry.install_foreign (receipt := g.installation snapshot) key fresh
       simpa [RegistryEntry.project, key, frame]
         using (Step.idle (f := f) (start.child f.key))

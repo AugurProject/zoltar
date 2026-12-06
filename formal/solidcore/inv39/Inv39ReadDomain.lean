@@ -106,6 +106,8 @@ theorem listSound (extra : Stmt → Bool) (b : State) (t : FunctionTable) (c : C
     · exact listSound _ _ _ _ more _ h.2 _ mem
 termination_by sizeOf ss
 decreasing_by
-  all_goals (subst_vars; simp_wf <;> omega)
+  all_goals subst_vars
+  all_goals simp_wf
+  omega
 end
 end Inv39.ReadDomainEvidence

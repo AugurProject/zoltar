@@ -44,15 +44,15 @@ theorem execute (n : Nat) (c : Context) (r : Runtime) (q s rate net total : Nat)
   dsimp only at check
   have middle : Stmt.eval (n+29) t c outer (.block instructions) = pure (.returned outer [.word out]) := by
     by_cases low : rawValue q net total<cash
-    · rw [if_pos low] at check
-      have answer : out=0 := if_pos low
+    · rw [ite_eq_left low] at check
+      have answer : out=0 := ite_eq_left low
       rw [answer]
       exact blockReturned _ t c outer saved _ _ (prefixSteps.trans (stop _ _ _ _ _ _ _ _ check))
-    · rw [if_neg low] at check
+    · rw [ite_eq_right low] at check
       have funded := (funded_iff q cash net total np tp).mp (Nat.le_of_not_gt low)
       have done := fundedTail n c r q s rate net total cash hq hn ht np hc scaledFits funded
       dsimp only at done
-      have answer : out=q-reserve cash total net := if_neg low
+      have answer : out=q-reserve cash total net := ite_eq_right low
       rw [answer]
       exact blockReturned _ t c outer _ _ _ (prefixSteps.trans ((seqStep _ _ _ _ _ _ _ check).trans done))
   dsimp only

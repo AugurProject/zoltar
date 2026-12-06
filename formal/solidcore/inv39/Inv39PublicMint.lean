@@ -19,7 +19,7 @@ theorem mintEffects (n : Nat) (c : Context) (r : Runtime) (A : Nat → Prop) (b 
   obtain ⟨deb,run,locals,storage⟩ := goRun .mint n c inside addr val account qty valid nonzero valWord bs.1 bs.2.1 fields events
   have debBook := bs.2.2.1.ofStorageEq storage
   have sameTh : deb.state.loadSlot theoretical.slot = r.state.loadSlot theoretical.slot := by
-    simpa only [State.loadSlot,storage] using bs.2.2.2
+    simpa only [State.loadSlot,storage] using! bs.2.2.2
   have debLook (s : String) : deb.lookupLocal? s = inside.lookupLocal? s := by simp [Runtime.lookupLocal?,locals]
   have addrWord : addr<R := lt_trans valid (by decide)
   have abi : abiAddressFits addr := by simpa [abiAddressFits,show Shared.norm addr=addr from Nat.mod_eq_of_lt addrWord] using valid

@@ -17,7 +17,7 @@ Successful materialization uses Delivery's canonical installed cohort, valid ind
 
 ## Replay
 
-From the repository root, with native Lean 4.28.0 and solc 0.8.35:
+From the repository root, with native Lean 4.36.0 and solc 0.8.35:
 
 ```sh
 python3 -IB formal/solidcore/inv61/Checkpoint/replay.py \

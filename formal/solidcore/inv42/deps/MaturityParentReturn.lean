@@ -95,7 +95,7 @@ private theorem decoded_return {mid next : Store} {level : BitVec 8} {packed : W
       .returned next out) :
     BranchReturn mid level.toNat packed next out ∧ ParentGeometry mid next level packed out := by
   by_cases small : (liveSlots (slotAt packed)).length < 2
-  · simp only [MaturityPersistence.branch, if_pos small, Outcome.returned.injEq] at returned
+  · simp only [MaturityPersistence.branch, ite_eq_left small, Outcome.returned.injEq] at returned
     obtain ⟨rfl, rfl⟩ := returned
     have collapse : runCollapse MaturityBranch.Imported._branchBody mid (slotAt packed) =
         some (mid, (liveSlots (slotAt packed)).headD 0) := by
@@ -105,7 +105,7 @@ private theorem decoded_return {mid next : Store} {level : BitVec 8} {packed : W
   by_cases full : mid.lastId = 281474976710655#48
   · simp [MaturityPersistence.branch, small, full] at returned
   · have multiple : 2 ≤ (liveSlots (slotAt packed)).length := by omega
-    simp only [MaturityPersistence.branch, if_neg small, if_neg full, Outcome.returned.injEq,
+    simp only [MaturityPersistence.branch, ite_eq_right small, ite_eq_right full, Outcome.returned.injEq,
       filtered_cache mid (slotAt packed) empty] at returned
     obtain ⟨rfl, rfl⟩ := returned
     refine ⟨BranchReturn.allocate empty multiple full, ?_⟩
@@ -114,7 +114,7 @@ private theorem decoded_return {mid next : Store} {level : BitVec 8} {packed : W
       (rep.setWidth 256 <<< (200 : Nat)), total mid (slotAt packed)⟩
     let row := if mid.lastId + 1#48 = mid.lastId + 1#48 then node
       else mid.nodes (mid.lastId + 1)
-    have rowEq : row = node := if_pos rfl
+    have rowEq : row = node := ite_eq_left rfl
     have fields := read_packed packed level rep low
     refine .allocated rfl multiple ?_ ?_ ?_
     · change row.level = level
@@ -147,7 +147,7 @@ theorem parent_branch_return {q : Query} {s mid next : Store} {root updated out 
   refine single_replacement_nonempty _ _ (radixDigit key (s.nodes root).level.toNat)
     parent.multiple ?_ allZero
   intro i valid other
-  rw [MaturityReplacement.packed_slots _ _ _ _ digitValid valid, if_neg other, slotAt_node]
+  rw [MaturityReplacement.packed_slots _ _ _ _ digitValid valid, ite_eq_right other, slotAt_node]
 
 #print axioms parent_branch_return
 

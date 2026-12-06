@@ -64,8 +64,8 @@ theorem partsRead (c : Context) (r : Runtime) (n k : Nat) (N : n<Answer.radix) (
           change Inv40.Reads c r (band (clean (shr (varP "value") (num 120))) (twice (num (2^120-1)))).value ((Answer.encode n k >>> 120) &&& (2^120-1)) at rd
           rw [Answer.midpoint n k N valid] at rd
           exact rd
-      · cases shift <;> simp only [Bool.false_eq_true,if_false,if_true] <;> exact lt_trans (by assumption) (by decide)
-    · cases shift <;> simp only [Bool.false_eq_true,if_false,if_true] <;> exact lt_trans (by assumption) (by decide)
+      · cases shift <;> simp only [Bool.false_eq_true,ite_false,ite_true] <;> exact lt_trans (by assumption) (by decide)
+    · cases shift <;> simp only [Bool.false_eq_true,ite_false,ite_true] <;> exact lt_trans (by assumption) (by decide)
   · cases shift <;> assumption
 theorem assignBinary (fuel : Nat) (t : FunctionTable) (c : Context) (r next : Runtime)
     (name : String) (old v : Nat) (op : Source.BinaryOp) (lhs rhsExpr : Source.Expr)
@@ -78,7 +78,7 @@ theorem assignBinary (fuel : Nat) (t : FunctionTable) (c : Context) (r next : Ru
   rw [Stmt.eval]
   dsimp only
   rw [notMem]
-  simp only [Bool.false_eq_true, if_false, rhs]
+  simp only [Bool.false_eq_true, ite_false, rhs]
   change (do
     match ← ((LValue.var name).resolveWithRuntime c r).caught with
     | .ok (target,r') => match target.write c r' (.word v) with
@@ -161,6 +161,6 @@ theorem splitCall (fuel : Nat) (c : Context) (r : Runtime) (n k : Nat) (name : S
   simp [internalCallFinish,rs,collectReturnBindingsRef,collectReturnBindingsRef.collect,Runtime.derefMemoryValueDeep,
     Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind,splitEntry,empty,Runtime.withFrame,
     Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?]
-  all_goals rfl
+  rfl
 #print axioms splitCall
 end Inv45.Public

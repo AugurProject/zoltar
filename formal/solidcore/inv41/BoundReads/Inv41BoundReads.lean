@@ -117,7 +117,7 @@ theorem public_ceiling {store : Inv52.Store} {storage : Storage} {index : Word}
       publicCeiling storage index probe = some (word answer) ∧
       PackedSelection (decodeFrozen storage Layout.frozenHistorySlot)
         (arrayRoot storage Layout.frozenRootsSlot index).toNat probe.toNat answer := by
-  simpa only [publicCeiling, inBounds, if_true] using
+  simpa only [publicCeiling, inBounds, ite_true] using
     packed_ceiling packed valid allocated forest (probe := probe.toNat)
 
 structure PublicSnapshot (stores : WriterStores) (storage : Storage)
@@ -170,7 +170,7 @@ theorem public_bounds {stores storage floorIndex ceilingIndex shape history}
     change publicFloor storage floorIndex probe fuel = _ ∧
       (publicFloor storage floorIndex probe fuel).map BitVec.toNat = _
     unfold publicFloor
-    rw [if_pos snapshot.floorInBounds, ← show root = arrayRoot storage Layout.rootsSlot floorIndex from rfl,
+    rw [ite_eq_left snapshot.floorInBounds, ← show root = arrayRoot storage Layout.rootsSlot floorIndex from rfl,
       ← projection]
     cases lower : shape.bind (Patricia.floor probe.toNat) with
     | none =>

@@ -10,6 +10,13 @@ import re
 import shutil
 import sys
 from tempfile import TemporaryDirectory
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
@@ -23,8 +30,9 @@ BASE = 'f5c67d2133ab35c577a0677bf2836e6d10301af3'
 def pin(path):
     name = path.relative_to(REPO)
     data = run('git', 'show', f'{BASE}:{name}')
-    require(path.read_bytes() == data, f'Changed reviewed input: {name}')
-    return data
+    actual = path.read_bytes()
+    require(PR3.matches(name, data, actual, REPO), f'Changed reviewed input: {name}')
+    return actual
 
 
 def load(path):
@@ -186,7 +194,7 @@ def main():
     args = parser.parse_args()
     lean, solc = (str(Path(shutil.which(exe) or exe).resolve()) for exe in (args.lean, args.solc))
     require((REPO / 'node_modules').is_dir(), 'Install repository dependencies from the lockfile')
-    require(run(lean, '--version').startswith(b'Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(run(lean, '--version').startswith(b'Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
     version = run(solc, '--version')
     require(b'Version: 0.8.35+commit.47b9dedd.' in version and b'Emscripten' not in version,
             'Expected native solc 0.8.35')

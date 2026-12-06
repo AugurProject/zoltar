@@ -55,7 +55,7 @@ theorem boundary (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (mag 
       .eq (by intro h;cases h) (by intro h;cases h) (Inv32WideGuards.eqWord _ _ _ fit (by decide))
   have pfx := boundPrefix (n+1) t c r true mag fit localV [last.value]
   by_cases eq : mag=Signed.H
-  · rw [if_pos eq] at compare
+  · rw [ite_eq_left eq] at compare
     have V : Signed.inRange (-(Signed.H:Int)) := by constructor <;> decide
     have H : Signed.word (-(Signed.H:Int))=Signed.H := by decide
     have start : Reads c st (Shapes.signedLiteral Signed.H).value (.int (Signed.word (-(Signed.H:Int)))) := by
@@ -64,13 +64,13 @@ theorem boundary (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (mag 
     rw [H] at a
     have yes := Inv32Blocks.branch (n+1) t c st cond.value (ret val).value .skip true (compare _ (by omega))
     have end' : Stmt.eval (n+2) t c st last.value=pure (.returned st [.int Signed.H]) := yes.trans a
-    rw [boundaryResult,if_pos eq]
+    rw [boundaryResult,ite_eq_left eq]
     exact Inv32FloorFastPath.blockReturned (n+2) t c r st _ _ (pfx.trans (Inv32FloorFastPath.stop _ _ _ _ _ _ [] _ end'))
-  · rw [if_neg eq] at compare
+  · rw [ite_eq_right eq] at compare
     have no := Inv32Blocks.branch (n+1) t c st cond.value (ret val).value .skip false (compare _ (by omega))
-    have end' : Stmt.eval (n+2) t c st last.value=pure (.normal st) := no.trans (by rw [if_neg (by decide),Stmt.eval])
+    have end' : Stmt.eval (n+2) t c st last.value=pure (.normal st) := no.trans (by rw [ite_eq_right (by decide),Stmt.eval])
     have whole := pfx.trans ((Inv32FloorStart.seqStep _ _ _ _ _ _ [] end').trans (by rw [Stmt.evalList]))
-    rw [boundaryResult,if_neg eq]
+    rw [boundaryResult,ite_eq_right eq]
     change Stmt.eval (n+3) t c r (.block _)=_
     rw [Stmt.eval];dsimp only
     exact congrArg (fun p => do let res ← p;pure (Result.mapRuntime Runtime.popScope res)) whole

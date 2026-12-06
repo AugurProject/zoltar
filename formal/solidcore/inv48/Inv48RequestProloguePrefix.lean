@@ -38,11 +38,7 @@ theorem argumentPrefix (n : Nat) (table : FunctionTable) (c : Context)
     ((Inv32FloorStart.seqStep _ _ _ _ _ _ _ two).trans
       (Inv32FloorStart.seqStep _ _ _ _ _ _ _ three))
 
-def reserve (r : Runtime) : Runtime :=
-  {r with
-    memory := MemoryMap.insertLoop r.memory r.nextMemory (Inv48.QuoteMemory.tuple 0 0 0 0 0)
-    nextMemory := r.nextMemory+1
-    nextMemoryByte := r.nextMemoryByte+(Inv48.QuoteMemory.tuple 0 0 0 0 0).memoryAllocationBytes}
+def reserve (r : Runtime) : Runtime := (r.allocMemory (Inv48.QuoteMemory.tuple 0 0 0 0 0)).1
 
 theorem returnDefault (n : Nat) (table : FunctionTable) (c : Context)
     (r : Runtime) (rest : LocalEnv) (sponsor p a bounty gas hoisted : Nat) :
@@ -55,6 +51,7 @@ theorem returnDefault (n : Nat) (table : FunctionTable) (c : Context)
     Runtime.allocMemory,Runtime.declareLocal,LocalEnv.declare,Value.isMemoryObject,
     temps,source,caller,reserve,Inv48.QuoteTransport.saved,Inv48.QuoteTransport.argsFrame,
     Runtime.pushScope,Inv48.QuoteTransport.ret,Inv48.QuoteMemory.tuple]
+  rfl
 
 end Inv48.RequestPrologue
 namespace Inv48.RequestPrologue
@@ -80,4 +77,5 @@ theorem hoistDefault (n : Nat) (table : FunctionTable) (c : Context)
     Ty.coerceValue?,Ty.coerceTupleValues?,Runtime.memoryStoredValue,Runtime.memoryStoredValues,
     Runtime.allocMemory,Runtime.declareLocal,LocalEnv.declare,Value.isMemoryObject,
     source,reserve,Inv48.QuoteMemory.tuple]
+  rfl
 end Inv48.RequestPrologue

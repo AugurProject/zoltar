@@ -4,6 +4,13 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 CHILD = HERE.parent / 'ChildFunding'
@@ -17,7 +24,8 @@ def main():
     for path in (CHILD / 'replay.py', CHILD / 'Proof.lean',
                  HERE.parent / 'bind_source.py', HERE.parent / 'Inv46.lean'):
         relative = path.relative_to(child.REPO)
-        child.require(path.read_bytes() == child.capture(['git', 'show', f'{BASE}:{relative}']),
+        child.require(PR3.matches(relative, child.capture(['git', 'show', f'{BASE}:{relative}']),
+                                  path.read_bytes()),
                       f'Proof dependency drift: {relative}')
     catalogue = 'docs/reference/invariants.html'
     child.require((child.REPO / catalogue).read_bytes() ==
@@ -25,8 +33,8 @@ def main():
     child.BASE = BASE
     constants, projection = child.project()
     lean = os.environ.get('LEAN', 'lean')
-    child.require('version 4.28.0,' in child.capture([lean, '--version'], text=True),
-                  'Expected Lean 4.28.0')
+    child.require('version 4.36.0,' in child.capture([lean, '--version'], text=True),
+                  'Expected Lean 4.36.0')
     with tempfile.TemporaryDirectory(prefix='inv46-committed-') as scratch:
         directory = Path(scratch)
         modules = {

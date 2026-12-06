@@ -37,7 +37,7 @@ theorem dispatchRejected (k : Kind) (s : State) (sender self a v : Nat) (next : 
   have start : f.evalBodyEntry 50000 model.core.table c s [.word a,.word v] =
       some (Stmt.eval 50000 model.core.table c r f.body) := by
     unfold FunctionDef.evalBodyEntry
-    rw [if_pos ok,frame]; rfl
+    rw [ite_eq_left ok,frame]; rfl
   unfold TypeCheck.CheckedContract.callTargetWithContext?
   rw [resolve _ _ _ _ _ found frame]
   change f.call? 50000 model.core.table c s [.word a,.word v] = _

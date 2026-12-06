@@ -25,7 +25,7 @@ theorem repReadEvents (s : Joined trace out) (d : Deployment s.context s.caller)
   obtain ⟨response,x,rest,event,empty,success,fit,decoded,X⟩ := repReadSingleton s.n s.context s.start s.final
     s.during (decode d.universeBytes) d.root source (universe_bounds _ d.hu d.cu)
     locals root d.rootFit d.away env run
-  exact ⟨response,x,by simpa [empty] using event,success,fit,decoded,X⟩
+  exact ⟨response,x,by simpa [empty] using! event,success,fit,decoded,X⟩
 
 /-- Includes the entire clone getter, actual oracle ABI decode, arithmetic return,
 three scope pops, return coercion and assignment to the original caller. -/

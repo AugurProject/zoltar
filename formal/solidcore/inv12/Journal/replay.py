@@ -11,6 +11,13 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 FORMAL = HERE.parents[1]
@@ -32,7 +39,7 @@ REPORTS = {
 
 
 def pinned(*paths):
-    subprocess.run(['git', 'diff', '--exit-code', BASE, '--', *paths], cwd=REPO, check=True)
+    PR3.require_clean(REPO, BASE, paths)
     extra = subprocess.check_output(
         ['git', 'ls-files', '--others', '--exclude-standard', '--', *paths], cwd=REPO
     )

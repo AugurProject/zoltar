@@ -22,7 +22,7 @@ Assumptions are an ABI-valid uint248 universe ID, uint256 words for the selected
 
 ## Replay
 
-With Lean 4.28.0 and native solc 0.8.35 on PATH, run from the repository root:
+With Lean 4.36.0 and native solc 0.8.35 on PATH, run from the repository root:
 
 ```bash
 bash formal/solidcore/inv40/Current/replay.sh

@@ -277,7 +277,7 @@ private theorem allocCheck (c : Context) (n : Nat) (bounded : n ≤ 49150)
   have sizeFits : n ≤ 0xffffffffffffffff := Nat.le_trans bounded (by decide)
   unfold Context.checkMemoryAllocation
   rw [show Shared.norm n = n from Nat.mod_eq_of_lt fits]
-  simp only [Nat.not_lt.mpr sizeFits, if_false]
+  simp only [Nat.not_lt.mpr sizeFits, ite_false]
   split
   · rename_i limit h
     simp [allowed limit h]

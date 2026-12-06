@@ -90,11 +90,11 @@ theorem dispatch_projection (kind : TokenKind) (s : Accounts) (token sender reci
       s.balances token sender < amount
   · simp [dispatch, CanonicalWithdrawal.dispatch, transfer, CanonicalWithdrawal.transfer, zero, rejected]
   simp only [dispatch, CanonicalWithdrawal.dispatch, transfer, CanonicalWithdrawal.transfer,
-    if_neg zero, if_neg rejected, writes]
+    ite_eq_right zero, ite_eq_right rejected, writes]
   by_cases overflow : kind.canonical = .weth ∧
       maxWord < updateSlot s.balances token sender (s.balances token sender - amount) token recipient + amount
-  · simp only [if_pos overflow]
-  simp only [if_neg overflow]
+  · simp only [ite_eq_left overflow]
+  simp only [ite_eq_right overflow]
   congr 1
   cases s
   congr 1
@@ -140,7 +140,7 @@ theorem leg_eq (e : Escrow) (oracle token recipient : Address)
     oracleNonzero dest (words oracle) (by
       intro rep alias funded
       have bound := budget rep
-      simp only [if_neg alias] at bound
+      simp only [ite_eq_right alias] at bound
       change amount ≤ s.balances token oracle at funded
       change s.balances token recipient + amount ≤ maxWord
       change s.balances token oracle + s.balances token e.account +
@@ -149,7 +149,7 @@ theorem leg_eq (e : Escrow) (oracle token recipient : Address)
   change leg e oracle kind token recipient s = runLeg e oracle s token recipient CanonicalWithdrawal.ready
   unfold leg runLeg
   simp only [dispatch_projection]
-  simp only [if_neg dest, CanonicalWithdrawal.ready, if_true]
+  simp only [ite_eq_right dest, CanonicalWithdrawal.ready, ite_true]
   change (do
     let middle ← CanonicalWithdrawal.dispatch kind.canonical (debit e s token) token oracle recipient amount
     CanonicalWithdrawal.dispatch kind.canonical middle token e.account recipient (middle.balances token e.account)) = _
@@ -416,7 +416,7 @@ theorem single_delivery (p : InstalledAt s receiver factory)
   rw [single_projection] at h
   have account := single_accounting h p.separate (wordHolder s receiver token)
   have execution := h
-  simp only [Reads.single, runSingle, if_pos account.1] at execution
+  simp only [Reads.single, runSingle, ite_eq_left account.1] at execution
   exact ⟨account.1, account.2.1, account.2.2, by
     simpa only [(opening_inputs s receiver token).1] using leg_oracle_balance p.separate execution⟩
 
@@ -515,6 +515,6 @@ theorem retry_after_failure (p : InstalledAt s receiver factory) {token : Addres
     ⟨.inr rfl, p.freshForSponsor, account.1.2.2⟩
   refine ⟨?_, account.2.2.1⟩
   rw [batch_restored p failed]
-  simpa only [InstalledAt.single, if_pos auth, if_pos account.1] using deliverable
+  simpa only [InstalledAt.single, ite_eq_left auth, ite_eq_left account.1] using deliverable
 
 end Inv58.GenesisWithdrawal

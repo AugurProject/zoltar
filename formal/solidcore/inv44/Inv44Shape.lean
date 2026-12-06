@@ -4,9 +4,9 @@ open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies
 namespace Inv44
 abbrev addresses := "deploymentAddresses"
 def header : Pattern Expr := ⟨.storageRead .header addresses [],fun | .storageRead .header "deploymentAddresses" []=>true | _=>false,
-  by intro x h; dsimp only at h; split at h <;> simp_all⟩
+  by intro x h; split at h <;> simp_all⟩
 def element : Pattern Expr := ⟨.storageRead .element addresses [.var "index"],
-  fun | .storageRead .element "deploymentAddresses" [.var "index"]=>true | _=>false,by intro x h;dsimp only at h;split at h <;> simp_all⟩
+  fun | .storageRead .element "deploymentAddresses" [.var "index"]=>true | _=>false,by intro x h;split at h <;> simp_all⟩
 def code : Pattern Expr where
   value := .envBytesLookup .accountCode element.value
   test | .envBytesLookup .accountCode e => element.test e | _=>false
@@ -21,7 +21,7 @@ def setBit := Stmt_exprStmt (Expr_assignment (Option_some BinaryOp_bitOr) (Optio
 def work := block [Stmt_ifElse condition (block [setBit]) Stmt_skip]
 def step : Pattern Stmt := ⟨.exprStmt (.incDec .add false (some (.uint 256)) (.var "index")),
   fun | .exprStmt (.incDec .add false (some (.uint 256)) (.var "index"))=>true | _=>false,
-  by intro x h;dsimp only at h;split at h <;> simp_all⟩
+  by intro x h;split at h <;> simp_all⟩
 def loop : Pattern Stmt where
   value := .forLoop .skip loopTest.value step.value work.value
   test | .forLoop .skip t s b => loopTest.test t && step.test s && work.test b | _=>false

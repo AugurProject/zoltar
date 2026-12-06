@@ -9,6 +9,13 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
@@ -26,7 +33,7 @@ def check_pin(path, data, baseline):
     if path == inv09.CATALOGUE:
         data = data.replace(b'\r\n', b'\n')
         baseline = baseline.replace(b'\r\n', b'\n')
-    if data != baseline:
+    if not PR3.matches(path, baseline, data):
         raise SystemExit(f'Source drift: {path}')
     return data
 
@@ -70,8 +77,8 @@ def main():
     solc, lean = args.solc.resolve(), args.lean.resolve()
     if b'Version: 0.8.35+' not in inv09.run(solc, '--version'):
         raise SystemExit('Expected native solc 0.8.35')
-    if b'version 4.28.0,' not in inv09.run(lean, '--version'):
-        raise SystemExit('Expected Lean 4.28.0')
+    if b'version 4.36.0,' not in inv09.run(lean, '--version'):
+        raise SystemExit('Expected Lean 4.36.0')
     frame.BASELINE = BASELINE
     audit_pin_controls()
     with patch.object(inv09, 'pinned', pinned):

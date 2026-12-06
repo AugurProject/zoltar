@@ -74,7 +74,10 @@ theorem prefix_difference (rows : List IndexRow) (clock minimum : Nat) :
     cases row <;>
       simp [openingWord, closingWord, liveSlot, ih, BitVec.ofNat_add,
         BitVec.add_assoc]
-    rw [← BitVec.add_assoc, BitVec.add_comm (BitVec.ofNat 256 _) _, BitVec.add_assoc]
+    -- Lean 4.36's simp leaves the counted-row case too; it closes by definitional unfolding.
+    all_goals first
+      | rfl
+      | rw [← BitVec.add_assoc, BitVec.add_comm (BitVec.ofNat 256 _) _, BitVec.add_assoc]
 
 theorem indexed_history (rows : List IndexRow) (clock minimum total : Nat)
     (previous current : BitVec 256)

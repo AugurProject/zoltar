@@ -188,10 +188,10 @@ theorem insert_ordered (positionId : Nat → Nat) (x : Leaf) (t : Tree)
   | leaf y =>
     unfold insert
     by_cases h : beforeKey positionId x y
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       unfold beforeKey at h
       exact ⟨trivial, trivial, by change x.price ≤ y.price; omega⟩
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       unfold beforeKey at h
       exact ⟨trivial, trivial, by change y.price ≤ x.price; omega⟩
   | branch l r il ir =>
@@ -202,7 +202,7 @@ theorem insert_ordered (positionId : Nat → Nat) (x : Leaf) (t : Tree)
     rw [ordered_iff]
     unfold insert
     by_cases h : beforeKey positionId x (first r)
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       simp only [Tree.leaves, List.pairwise_append]
       refine ⟨(ordered_iff _).mp (il hl), (ordered_iff _).mp hr, ?_⟩
       intro a ha b hb
@@ -213,7 +213,7 @@ theorem insert_ordered (positionId : Nat → Nat) (x : Leaf) (t : Tree)
         unfold priceLE
         omega
       · exact old a ha b hb
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       simp only [Tree.leaves, List.pairwise_append]
       refine ⟨(ordered_iff _).mp hl, (ordered_iff _).mp (ir hr), ?_⟩
       intro a ha b hb
@@ -309,7 +309,7 @@ theorem request_transition_of_edits
       (if price ≤ x.price then x.commitment - remaining else 0) = query active current next := by
   have reserved : Source.requestReduction x.commitment remaining =
       some (x.commitment - remaining) := by
-    exact if_pos (Nat.le_of_lt reduction)
+    exact ite_eq_left (Nat.le_of_lt reduction)
   exact request_transition (requestTrees_of_edits positionId detach repairActive repairNext
     activeOrdered nextOrdered) reduction reserved current
 
@@ -352,7 +352,7 @@ theorem RequestTrees.weight_frame {x remaining active next active' next'}
   simp only [rootWeight_sum]
   have detach := eligibleSum_perm trees.detach 0 mode
   have insert := eligibleSum_perm trees.insert 0 mode
-  simpa [eligibleSum, Leaf.eligible] using And.intro detach insert
+  simpa [eligibleSum, Leaf.eligible] using! And.intro detach insert
 
 /-- Empty roots have no cached contribution, regardless of the words at key zero. -/
 def storedRootWeight (read : NodeWords) (mode : Bool) (cursor : Nat) : Nat :=

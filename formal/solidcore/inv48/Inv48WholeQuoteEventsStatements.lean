@@ -8,6 +8,8 @@ theorem resolveQuiet (c : Context) (r : Runtime) (name : String) :
     Quiet (LValue.resolveWithRuntime (.var name) c r) := resolveVarQuiet _ _ _ _
 
 macro "quiet_stmt" : tactic => `(tactic|
+  -- Alternatives are tried on every goal shape; the linter judges a single expansion.
+  set_option linter.unusedTactic false in
   repeat' first
     | contradiction
     | with_reducible exact quietPure _
@@ -32,7 +34,7 @@ theorem assignQuiet (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
   have resolve : ∀ rt, Quiet (LValue.resolveWithRuntime (.var name) c rt) := by
     intro rt
     exact resolveVarQuiet _ _ _ _
-  cases e <;> try simp only [exprSafe,Bool.and_eq_true] at safe <;> try contradiction
+  cases e <;> try (simp only [exprSafe,Bool.and_eq_true] at safe; try contradiction)
   all_goals rw [Stmt.eval]
   all_goals dsimp only
   all_goals quiet_stmt

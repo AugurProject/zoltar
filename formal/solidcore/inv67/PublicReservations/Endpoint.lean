@@ -22,12 +22,12 @@ private theorem cash_mono (cash w carry x y : Nat) (xy : x ≤ y) (yw : y ≤ w)
   · have eq : x = y := by omega
     exact eq ▸ Nat.le_refl _
   by_cases last : y = w
-  · simp only [PublicQuote.cashForUnits,if_neg x0,if_neg y0,if_neg full,if_pos last,scaled_eq]
+  · simp only [PublicQuote.cashForUnits,ite_eq_right x0,ite_eq_right y0,ite_eq_right full,ite_eq_left last,scaled_eq]
     have cap : x * netCash cash carry / w ≤ netCash cash carry :=
       floor_le (netCash cash carry) w x (by omega)
     apply Nat.div_le_of_le_mul
     exact Nat.le_trans cap (by simp [netCash,Nat.mul_comm])
-  · simp only [PublicQuote.cashForUnits,if_neg x0,if_neg y0,if_neg full,if_neg last,scaled_eq]
+  · simp only [PublicQuote.cashForUnits,ite_eq_right x0,ite_eq_right y0,ite_eq_right full,ite_eq_right last,scaled_eq]
     exact Nat.div_le_div_right (Nat.div_le_div_right (Nat.mul_le_mul_right _ xy))
 
 private theorem active_bound {m s q} (wf : s.project.WellFormed) (route : Routed m s)

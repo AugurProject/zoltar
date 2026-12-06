@@ -5,7 +5,7 @@ namespace Inv08.Integral
 def member (base : String) (index : Nat) : Pattern Expr :=
   ⟨.index (.var base) (.word index),
     fun | .index (.var n) (.word i) => n == base && i == index | _ => false,
-    by intro e h; dsimp only at h; split at h <;> simp_all⟩
+    by intro e h; split at h <;> simp_all⟩
 def rateIndex (eth : Bool) := if eth then 1 else 2
 def endIndex (eth : Bool) := if eth then 3 else 4
 def twice (e : Pattern Expr) := clean (clean e)

@@ -96,7 +96,7 @@ python3 -B formal/solidcore/inv59/ClaimSettlement/replay.py \
   --lean /path/to/lean --solc /path/to/solc-0.8.35
 ```
 
-The runner uses native solc 0.8.35 and Lean 4.28.0, pins imported proof
+The runner uses native solc 0.8.35 and Lean 4.36.0, pins imported proof
 sources, checks the exact WETH runtime and audits exact axiom sets for
 every local theorem. The first-retirement fixture pays a detached leaf's
 8 accrued fee units plus 2 owner fee units, with all 16 fresh checkpoint

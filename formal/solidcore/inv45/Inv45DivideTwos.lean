@@ -14,7 +14,7 @@ theorem reduceTwos (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
   let flipped := twice (op BinaryOp_add (Expr_ternary (equalZero g) zero (div (sub zero g) g)) one)
   have z (s : Runtime) (target : s.lookupLocal? "twos"=some (.word tw)) :
       Inv40.Reads c s (equalZero g).value 0 := by
-    simpa only [if_neg (Nat.ne_of_gt pos)] using eqZero (wordVar c s _ _ T target) T
+    simpa only [ite_eq_right (Nat.ne_of_gt pos)] using eqZero (wordVar c s _ _ T target) T
   have D' := divRead (wordVar c start.pushScope "denominator" d D rfl) (wordVar c start.pushScope "twos" tw T rfl) D T pos
   have derivD := Inv32Assign.scalarCast n t c start.pushScope den.pushScope "denominator" d (d/tw) .uintCleanup 256 _ rfl
     (D' _ (by decide)) (by dsimp [start,den];store_div)

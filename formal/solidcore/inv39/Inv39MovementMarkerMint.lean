@@ -24,10 +24,10 @@ theorem mintEffectsMarker (n : Nat) (c : Context) (r : Runtime) (A : Nat → Pro
       (Motion.toAddress (motion .mint) addr 0) val
     have same := frame (Or.inl rfl)
       (Or.inr (marker addr seen))
-    simpa only [State.loadSlot,storage] using same
+    simpa only [State.loadSlot,storage] using! same
 
   have sameTh : deb.state.loadSlot theoretical.slot = r.state.loadSlot theoretical.slot := by
-    simpa only [State.loadSlot,storage] using bs.2.2.2
+    simpa only [State.loadSlot,storage] using! bs.2.2.2
   have debLook (s : String) : deb.lookupLocal? s = inside.lookupLocal? s := by simp [Runtime.lookupLocal?,locals]
   have addrWord : addr<R := lt_trans valid (by decide)
   have abi : abiAddressFits addr := by simpa [abiAddressFits,show Shared.norm addr=addr from Nat.mod_eq_of_lt addrWord] using valid

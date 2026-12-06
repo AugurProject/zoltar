@@ -10,7 +10,7 @@ theorem scaledFactor (v : Nat) (small : v<R) :
   dsimp only
   by_cases zero : v=0
   · subst v; decide
-  · rw [if_neg zero,if_neg zero,Nat.one_mul]
+  · rw [ite_eq_right zero,ite_eq_right zero,Nat.one_mul]
     constructor
     · have h := Nat.div_le_self (v-1) (10^9)
       omega

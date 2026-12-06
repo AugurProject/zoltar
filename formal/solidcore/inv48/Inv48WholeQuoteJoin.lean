@@ -61,7 +61,8 @@ structure OracleObservation (fuel : Nat) (t : FunctionTable) (c : Context)
   quote : after.lookupLocal? "quote" = before.lookupLocal? "quote"
 
 /-- Frames alone recover the tuple after the oracle/exposure helper stage. -/
-theorem oracle_memory {id : Nat} {v : Value} (obs : OracleObservation fuel t c before after code)
+theorem oracle_memory {fuel : Nat} {t : FunctionTable} {c : Context} {before after : Runtime}
+    {code : List Stmt} {id : Nat} {v : Value} (obs : OracleObservation fuel t c before after code)
     (mem : before.loadMemory? id = some v) : after.loadMemory? id = some v := by
   simpa [Runtime.loadMemory?,obs.memory] using mem
 

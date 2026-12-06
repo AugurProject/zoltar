@@ -78,7 +78,7 @@ def replay(solc, lean, work):
     env = dict(os.environ, LEAN_PATH=str(work))
     env.pop('LEAN_SRC_PATH', None)
     version = subprocess.check_output([lean, '--version'], cwd=work, env=env, text=True)
-    require(version.startswith('Lean (version 4.28.0,'), 'Expected Lean 4.28.0')
+    require(version.startswith('Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
     command = [lean, '-DwarningAsError=true']
     for name in ('Inv11Source', 'Inv11', 'Inv12Source', 'Inv12', 'Choices'):
         subprocess.run([*command, '-o', f'{name}.olean', f'{name}.lean'],

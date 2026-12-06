@@ -68,7 +68,7 @@ other guards, or that moving the first freeze preserves its operands.
 ## Focused replay
 
 Use a Git checkout containing the baseline, Python 3.9+, native solc
-0.8.35, Lean 4.28.0 and headless Chromium (`chromium` on PATH or set
+0.8.35, Lean 4.36.0 and headless Chromium (`chromium` on PATH or set
 `CHROMIUM`). The script accepts absolute compiler paths and can run from
 any working directory.
 

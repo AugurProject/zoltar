@@ -28,7 +28,7 @@ theorem conditionRead (c : Context) (r : Runtime) (deadline : Nat)
       pure (.word (EnvWord.eval .blockTimestamp c),r) := by
     apply Inv32Guards.clean _ _ _ _ _ (show EnvWord.eval .blockTimestamp c<Inv32Division.R from Nat.mod_lt _ (by decide))
     rw [Expr.evalFuel]
-    first | rfl | (intro h;cases h)
+    first | (intro h;cases h)
   have rhs : Expr.evalFuel 5 c r (.castOp .uintCleanup 256 (.var "#view55674"))=
       pure (.word deadline,r) := Inv32Guards.clean _ _ _ _ _ fit (Inv32Guards.readWord _ _ _ _ _ look)
   unfold Expr.eval

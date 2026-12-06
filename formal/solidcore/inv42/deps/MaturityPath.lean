@@ -137,11 +137,11 @@ theorem Branch.view (q : Query) (s : Store) (root : Id) (b : Branch q s root)
   have live : root ≠ 0#48 := b.live
   unfold parentPrefix
   by_cases matched : high cutoff (s.nodes root).level.toNat = high rep (s.nodes root).level.toNat
-  · rw [if_pos matched]
+  · rw [ite_eq_left matched]
     apply b.reads.branch
     simp [runBranch, importedBranchPrefix, live, Nat.ne_of_gt b.positive, matched.trans same]
     rfl
-  · rw [if_neg matched, ← b.cache]
+  · rw [ite_eq_right matched, ← b.cache]
     have mismatch : high cutoff (s.nodes root).level.toNat ≠
         high (s.nodes root).key (s.nodes root).level.toNat := by rwa [same] at matched
     have order := (mismatch_side rep (s.nodes root).key cutoff _ same mismatch).2.2
@@ -204,9 +204,9 @@ private theorem collapse_cache (s : Store) (slots : Nat → Id) (out : Id)
     unfold total
     have lifted := earlier_replace (fun _ => zero) (fun i => (s.nodes (slots i)).amounts)
       zero (s.nodes (slots keep)).amounts keep 4
-      (fun i lt ne => by dsimp only; rw [others i lt ne]; exact empty)
-      (by dsimp only; rw [plus_comm, plus_zero])
-    rw [if_pos valid, zeroFold, plus_comm, plus_zero] at lifted
+      (fun i lt ne => by rw [others i lt ne]; exact empty)
+      (by rw [plus_comm, plus_zero])
+    rw [ite_eq_left valid, zeroFold, plus_comm, plus_zero] at lifted
     exact lifted.symm
 
 theorem Frame.lift (q : Query) (key : Key) (delta : Amounts)
@@ -241,7 +241,7 @@ theorem Frame.lift (q : Query) (key : Key) (delta : Amounts)
   have totalDelta : total next slots = (total s old).plus delta := by
     unfold total
     rw [earlier_replace _ _ zero delta changed 4 cacheFrame selectedCache,
-      if_pos (radixDigit_lt key level)]
+      ite_eq_left (radixDigit_lt key level)]
   have cacheOut : (next.nodes out).amounts = total next slots := by
     cases frame.rebuilt with
     | retained branch _ _ same =>

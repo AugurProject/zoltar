@@ -31,7 +31,7 @@ theorem exec (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
   have mr : rem < R := lt_trans (Nat.mod_lt _ hp) hd
   have cr : carry < R := by dsimp [carry]; split <;> decide
   have no : (Inv32WideGuards.zeroTest "denominator").run false (locals (st high low 0)) = some 0 := by
-    rw [Inv32WideGuards.zeroValue false (locals (st high low 0)) "denominator" d hd D,if_neg (Nat.ne_of_gt hp)]
+    rw [Inv32WideGuards.zeroValue false (locals (st high low 0)) "denominator" d hd D,ite_eq_right (Nat.ne_of_gt hp)]
   have A := write (st high low 0) (st high low rem) "remainder" productMod (by decide) 0 rem rfl
     (Inv32ProductValues.cleanup _ _ _ _ mr (modValue _ x y d hx hy hd hp X Y D))
     (by dsimp [st]; store_limb)
@@ -51,7 +51,7 @@ theorem exec (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
   rw [u]
   simp only [update,block,runList,conditional]
   rw [no]
-  simp only [bind,Option.bind,show wordTruthy (normWord 0) = false by decide,Bool.false_eq_true,if_false]
+  simp only [bind,Option.bind,show wordTruthy (normWord 0) = false by decide,Bool.false_eq_true,ite_false]
   rw [A]
   simp only [B, C]
   rfl

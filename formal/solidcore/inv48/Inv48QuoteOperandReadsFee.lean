@@ -19,7 +19,10 @@ theorem addBounds (x y z : Nat) (hx : x<R) (hy : y<R)
   split at success
   next bad => contradiction
   next good =>
-    have fit : x+y<R := by simpa [R,wordModulus] using Nat.lt_of_not_ge (by simpa using good)
+    have fit : x+y<R := by
+      have g := good
+      simp only [Bool.true_and, decide_eq_true_eq, Nat.not_le] at g
+      exact g
     have plain := Inv32CompareValues.addWord x y hx hy
     have add : SolidCore.Solidity.Shared.addWord x y=x+y := by
       simpa [BinaryOp.apply,BinaryOp.applyWord,BinaryOp.preservesFixedBytesWidth,

@@ -26,7 +26,6 @@ private theorem floorSum (p q d : Nat) (pos : 0 < d) (total : p+q = 10000*d) :
       by_contra! h
       have step : p/d+q/d+1 = 10000 := by omega
       have scaled := congrArg (d * ·) step
-      dsimp only at scaled
       rw [Nat.mul_add,Nat.mul_one] at scaled
       omega
 

@@ -19,7 +19,7 @@ theorem addChecked (a b : Nat) (ha : a<R) (hb : b<R) (hs : a+b<R) :
     BinaryOp.apply true .add (.word a) (.word b) = .ok (.word (a+b)) := by
   have V : BinaryOp.applyWord true .add a b = .ok (a+b) := by
     have h := Inv32Rounding.addition a b ha hb
-    rw [if_pos hs] at h
+    rw [ite_eq_left hs] at h
     cases z : BinaryOp.applyWord true .add a b <;> simp_all [Except.toOption]
   simp [BinaryOp.apply,Value.forceAbiLazy,BinaryOp.preservesFixedBytesWidth,V,Bind.bind,Except.bind]
 

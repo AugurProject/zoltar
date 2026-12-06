@@ -160,8 +160,8 @@ def main():
     args = parser.parse_args()
     lean = str(Path(args.lean).resolve()) if '/' in args.lean else args.lean
     dependency = withdrawal_dependency()
-    dependency.require(subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.28.0,'),
-                       'Expected Lean 4.28.0')
+    dependency.require(subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
+                       'Expected Lean 4.36.0')
     solc_version = subprocess.check_output([args.solc, '--version'], text=True)
     dependency.require('Version: 0.8.35+commit.47b9dedd' in solc_version, 'Expected solc 0.8.35')
     dependency.check_catalogue()

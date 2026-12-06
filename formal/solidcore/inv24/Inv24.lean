@@ -85,8 +85,8 @@ theorem cost_monotone (p : Curve) (hparams : p.bond ≤ p.threshold)
     by_cases bz : b = 0
     · simp [bz]
     by_cases bt : b = duration
-    · simpa [Curve.cost, bz, bt] using hparams
-    simp only [Curve.cost, bz, bt, if_false]
+    · simpa [Curve.cost, bz, bt] using! hparams
+    simp only [Curve.cost, bz, bt, ite_false]
     have hscale : scale ≤ expScaled (p.logRatio * b / duration) := by
       have := expScaled_mono (Nat.zero_le (p.logRatio * b / duration))
       exact Nat.le_trans (by decide : scale ≤ expScaled 0) this
@@ -100,7 +100,7 @@ theorem cost_monotone (p : Curve) (hparams : p.bond ≤ p.threshold)
       · simp [atEnd, bt]
       · simpa [Curve.cost, az, atEnd, bt, show duration ≠ 0 by decide] using Nat.min_le_right _ p.threshold
     have atEnd : a ≠ duration := by omega
-    simp only [Curve.cost, az, bz, atEnd, bt, if_false]
+    simp only [Curve.cost, az, bz, atEnd, bt, ite_false]
     apply Nat.le_min.mpr
     refine ⟨Nat.le_trans (Nat.min_le_left _ _) ?_, Nat.min_le_right _ _⟩
     exact Nat.div_le_div_right (Nat.mul_le_mul_left _ (
@@ -156,10 +156,10 @@ theorem crossing (p : Curve) (median : Nat)
   have ⟨hpos, hu, hprev, hnext⟩ :=
     firstSecond_brackets p (median + 1) 0 duration (by decide)
       (by simp [Curve.cost]; omega)
-      (by simpa [Curve.cost, show duration ≠ 0 by decide] using hh)
+      (by simpa [Curve.cost, show duration ≠ 0 by decide] using! hh)
   have heq : firstSecond p (median + 1) 0 duration - 1 + 1 =
       firstSecond p (median + 1) 0 duration := by omega
-  simp only [Curve.finalityElapsed, if_neg (Nat.not_lt.mpr hl), if_neg (Nat.not_le.mpr hh), heq]
+  simp only [Curve.finalityElapsed, ite_eq_right (Nat.not_lt.mpr hl), ite_eq_right (Nat.not_le.mpr hh), heq]
   exact ⟨by omega, by omega, by omega⟩
 
 theorem lastOpen (p : Curve) (median : Nat)

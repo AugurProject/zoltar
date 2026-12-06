@@ -23,8 +23,8 @@ theorem guardCall (allow : Bool) (w innerWatch : Watch) (t : FunctionTable) (c :
         apply Fold.bind (Q:=post allow w c mid) (callee n start innerSafe active)
         intro result rel; apply finish mid f targets hide safe result
         cases result with
-        | normal q => simpa only [←st] using rel.world
-        | returned q vals=>simpa only [←st] using rel.2.world
+        | normal q => simpa only [←st] using! rel.world
+        | returned q vals=>simpa only [←st] using! rel.2.world
         | reverted q e=>trivial
         | _ => contradiction
 

@@ -10,7 +10,7 @@ abbrev Yields (tree : SolI α) (events : Trace) (value : α) :=
 theorem finishTrace {tree : SolI α} {next : α → SolI β} (step : Yields tree events v)
     (finish : next v = pure w) : Yields (tree >>= next) events w := by
   have doneAt : Yields (next v) [] w := finish ▸ Interaction.Executes.done _
-  simpa only [List.append_nil] using Interaction.Executes.bind_ok step doneAt
+  simpa only [List.append_nil] using! Interaction.Executes.bind_ok step doneAt
 
 theorem blockTrace {t : FunctionTable} {c : Context} {r : Runtime} {s : List Stmt}
     (step : Yields (Stmt.evalList n t c r.pushScope s) events v) :

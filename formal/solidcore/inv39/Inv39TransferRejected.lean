@@ -61,7 +61,7 @@ theorem transferRejected (s : State) (src dst val self : Nat) (sv : src<2^160) (
   have beginCall : f.evalBodyEntry 50000 model.core.table c s [.word dst,.word val] =
       some (Stmt.eval 50000 model.core.table c (start r dst val) f.body) := by
     unfold FunctionDef.evalBodyEntry
-    rw [if_pos ok,frame]; rfl
+    rw [ite_eq_left ok,frame]; rfl
   obtain ⟨out,ev⟩ := bodyRejected 49983 c r dst val sv dv vw err (by cases bad with | low a b h => exact .low a b h | zero z => exact .zero z) rfl
   unfold TypeCheck.CheckedContract.callTargetWithContext?
   rw [Child.resolve _ _ _ _ _ found frame]

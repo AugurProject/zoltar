@@ -234,7 +234,7 @@ theorem returnedCall {A s owner caller sel v post b}
     have writes := updateStorage actual (by decide) dstFit amountFit result.1 result.2.1
     have books := result.2.2.1.ofStorageEq writes
     have cap : post.loadSlot theoretical.slot = s.loadSlot theoretical.slot := by
-      simpa only [State.loadSlot, writes] using result.2.2.2
+      simpa only [State.loadSlot, writes] using! result.2.2.2
     have credit := modWord (balance dst b + v)
       (lt_of_le_of_lt (Nat.le_trans (Nat.add_le_add_right (balanceLE dst b) v) checked) fit)
     exact ⟨_, by simpa [token, book.issued, books.issued, cap, mint, credit] using
@@ -246,7 +246,7 @@ theorem returnedCall {A s owner caller sel v post b}
     have amountFit := lt_of_le_of_lt (Nat.le_trans (Nat.le_trans enough (balanceLE src b)) solvent) fit
     have effect := updateStorage actual srcFit (by decide) amountFit result.1 result.2.1
     have middleCap : mid.loadSlot theoretical.slot = s.loadSlot theoretical.slot := by
-      simpa only [State.loadSlot, effect] using result.2.2.2
+      simpa only [State.loadSlot, effect] using! result.2.2.2
     rw [middleCap] at checked writes
     have sourceBooks := result.2.2.1.ofStorageEq effect
     let moved := mid
@@ -273,7 +273,7 @@ theorem returnedCall {A s owner caller sel v post b}
     have amountFit := lt_of_le_of_lt (Nat.le_trans (Nat.le_trans enough (balanceLE src b)) solvent) fit
     have writes := updateStorage actual srcFit dstFit amountFit result.1 result.2.1
     have cap : post.loadSlot theoretical.slot = s.loadSlot theoretical.slot := by
-      simpa only [State.loadSlot, writes] using result.2.2.2.trans same
+      simpa only [State.loadSlot, writes] using! result.2.2.2.trans same
     exact transferResult book (result.2.2.1.ofStorageEq writes) enough nz nd cap
       (lt_of_le_of_lt solvent fit) route.kind
   | frame _ _ post route aux clear writes =>

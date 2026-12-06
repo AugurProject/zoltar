@@ -14,7 +14,7 @@ The untouched position is the difference between total weight and the listed act
 
 ## Replay
 
-From the repository root with Lean 4.28.0 and solc 0.8.35 on PATH, run
+From the repository root with Lean 4.36.0 and solc 0.8.35 on PATH, run
 
 ```sh
 bash formal/solidcore/inv67/PassivePrincipal/replay.sh

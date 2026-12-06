@@ -80,21 +80,21 @@ theorem decodedRead (n : Nat) (c : Context) (r final : Runtime)
   rw [Stmt.eval] at run
   simp only [read,Z,E,Value.expectWord,Value.asBytes?,show Shared.norm d.root=d.root from Nat.mod_eq_of_lt d.rootFit,
     clean,show Shared.norm 0=0 by rfl,selfDispatchKindOk,d.away,Bool.false_and,
-    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,if_false] at run
+    Bool.not_false,Bool.and_false,Bool.false_or,Bool.false_eq_true,ite_false] at run
   unfold selfDispatchCall at run
-  simp only [selfDispatchKindOk,d.away,Bool.and_false,Bool.false_eq_true,if_false] at run
+  simp only [selfDispatchKindOk,d.away,Bool.and_false,Bool.false_eq_true,ite_false] at run
   unfold emitLowLevelCall at run
   rw [split] at run
   cases run with
   | request answer tail =>
     have accept : AbiCleanups.acceptOrUnspecified [.uint 256] [.word x]=true := by
       simp [AbiCleanups.acceptOrUnspecified,AbiCleanups.accept,AbiCleanup.accepts,Shared.norm]
-      exact Nat.mod_lt _ (by decide)
+      exact decide_eq_true (Nat.mod_lt _ (by decide))
     have frame : BindingDecl.bindArgs? [⟨"__ext0",.uint256,false⟩] [.word x]=some [("__ext0",.word x)] := rfl
     have ret : abiDecodeValuesExcept? [.uint256] ((decodeCallResponse out .staticcall d.root (bytes d) 0 none).output.map normByte)=.ok [.word x] := decoded
     simp only [Interaction.bind] at tail
     simp only [show (decodeCallResponse out .staticcall d.root (bytes d) 0 none).success=true from success,
-      if_true,List.map_cons,List.map_nil,ret,accept,frame] at tail
+      ite_true,List.map_cons,List.map_nil,ret,accept,frame] at tail
     let next := oracleNext c d.base (runtimeCode d.implementation d.universeBytes d.token)
       (decode d.universeBytes) d.root x out
     have written : ((Inv48.Minima.wordReply c r d.root (bytes d) out).withFrame [("__ext0",.word x)]).assignLocal? Inv03.Bodies.tmp (.word x)=some next := by

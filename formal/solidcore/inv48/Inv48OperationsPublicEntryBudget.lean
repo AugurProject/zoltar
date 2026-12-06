@@ -74,7 +74,7 @@ theorem budgetSatisfied (n : Nat) (c : Context) (r final : Runtime)
         rw [failed] at condition
         have veq : v = .word 0 := by cases condition; rfl
         subst v
-        have zero : w = 0 := by simpa [Value.expectWord,Value.expectWordRaw] using word.symm
+        have zero : w = 0 := by simpa [Value.expectWord,Value.expectWordRaw] using! word.symm
         exact nonzero zero
       exact ⟨needed,supplied,L,R,hn,hs,le,same⟩
 end Inv48.OperationsPublicEntry

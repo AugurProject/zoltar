@@ -8,6 +8,13 @@ import runpy
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 sys.dont_write_bytecode = True
 
@@ -47,11 +54,8 @@ def main():
     args, remaining = parser.parse_known_args()
     anvil = args.anvil.resolve()
     sys.argv[1:] = remaining
-    subprocess.run(
-        ['git', 'diff', '--quiet', BASELINE, '--', 'formal/solidcore/inv11',
-         'formal/solidcore/inv16', 'solidity/contracts', f':(exclude){HERE.relative_to(ROOT)}/**'],
-        cwd=ROOT, check=True,
-    )
+    PR3.require_clean(ROOT, BASELINE, ['formal/solidcore/inv11', 'formal/solidcore/inv16', 'solidity/contracts',
+                                       f':(exclude){HERE.relative_to(ROOT)}/**'])
 
     native = runpy.run_path(str(INV16 / 'NativePrepare/replay.py'))
     runner = native['main'].__globals__

@@ -77,10 +77,10 @@ theorem execute (n : Nat) (c : Context) (r : Runtime) (s p o : Nat) (hs : s<R) (
     (seqStep _ _ _ _ _ _ _ T0).trans ((seqStep _ _ _ _ _ _ _ T1).trans ((seqStep _ _ _ _ _ _ _ T2).trans (seqStep _ _ _ _ _ _ _ T3)))
   dsimp only
   by_cases bound : o+p<R
-  · rw [if_pos bound]; simp only [bound,decide_true,if_true] at branch
+  · rw [ite_eq_left bound]; simp only [bound,decide_true,ite_true] at branch
     exact Inv32FloorFastPath.blockReturned _ _ _ pre D _ _ (firstSteps.trans (Inv32FloorFastPath.stop _ _ _ _ _ _ [] _
       (branch.trans (earlyExec n c r s p o hs hp ho pos bound ch))))
-  · rw [if_neg bound]; simp only [bound,decide_false,Bool.false_eq_true,if_false] at branch
+  · rw [ite_eq_right bound]; simp only [bound,decide_false,Bool.false_eq_true,ite_false] at branch
     have skip : Stmt.eval (n+16) t c D .skip = pure (.normal D) := by rw [Stmt.eval]
     exact Inv32Hoist.block _ _ _ pre D _ (firstSteps.trans ((seqStep _ _ _ _ _ _ [] (branch.trans skip)).trans (by rw [Stmt.evalList])))
 end Inv32RatioNarrow

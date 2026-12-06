@@ -155,7 +155,7 @@ private theorem joinValid {s t l r id a b i lb rb}
   have lk := (rawValid left).2.1
   have rk := (rawValid right).2.1
   have fits : i + 1 < 2 ^ 16 := by omega
-  simp only [joinUpdate, if_neg (validView left).1, if_neg (validView right).1,
+  simp only [joinUpdate, ite_eq_right (validView left).1, ite_eq_right (validView right).1,
     lk, rk, split, Nat.mod_eq_of_lt fits] at h
   obtain ⟨ext, nz, rd⟩ := allocFacts h
   exact ⟨ext, .branch nz (by simpa [StorageNode.decode] using rd)
@@ -222,7 +222,7 @@ private theorem seedOccupied {s t old new rep bit key value}
       have stopFacts : StopConditions s key old :=
         .splice nz live.2 represented (by simpa [rk, rb] using pref)
           (by simpa [rk] using same) (by rw [rk]; change i + 1 < 2 ^ 16; omega)
-      simp only [insertAtStop, h, rk, nz, same, or_self, if_false] at success
+      simp only [insertAtStop, h, rk, nz, same, or_self, ite_false] at success
       by_cases less : key < rep
       · obtain ⟨ls, rs⟩ := numericSides less (fun j hj => (agree j hj).symm) (Ne.symm sep)
         obtain ⟨step, result⟩ := joinValid leaf oldAfter (Nat.zero_le i) bitLe ls rs

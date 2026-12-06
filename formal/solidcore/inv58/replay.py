@@ -22,13 +22,13 @@ def check_sources() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--lean', default='lean', help='Lean 4.28.0 executable')
+    parser.add_argument('--lean', default='lean', help='Lean 4.36.0 executable')
     args = parser.parse_args()
     check_sources()
 
     version = subprocess.check_output([args.lean, '--version'], text=True)
-    if not version.startswith('Lean (version 4.28.0,'):
-        raise SystemExit(f'Expected Lean 4.28.0. Found {version.strip()}')
+    if not version.startswith('Lean (version 4.36.0,'):
+        raise SystemExit(f'Expected Lean 4.36.0. Found {version.strip()}')
 
     output = subprocess.run(
         [args.lean, '-DwarningAsError=true', str(HERE / 'Inv58.lean')],

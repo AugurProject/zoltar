@@ -159,19 +159,19 @@ private theorem move_backed {state : TokenState} {supply sender recipient amount
   have sumMove := movePreserves sender recipient amount rows enough
   change total (setBalance recipient (balance recipient debited + amount) debited) = total rows at sumMove
   have limit := balanceLE recipient (setBalance recipient (balance recipient debited + amount) debited)
-  rw [balanceSet, if_pos rfl, sumMove, sum] at limit
+  rw [balanceSet, ite_eq_left rfl, sumMove, sum] at limit
   have fits : balance recipient debited + amount < Inv64.CanonicalRescue.maxWord + 1 := by omega
   refine ⟨supplyEq, word, _, sumMove.trans sum, fun a => ?_⟩
   dsimp only
   rw [balanceSet]
   by_cases same : a = recipient
   · subst a
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
     rw [show ∀ (f : Nat → Nat) (v : Nat), writeBalance f recipient v recipient = v by
       intro f v
       simp [writeBalance]]
     rw [debitEq, Nat.mod_eq_of_lt fits]
-  · rw [if_neg same]
+  · rw [ite_eq_right same]
     rw [show ∀ (f : Nat → Nat) (v : Nat), writeBalance f recipient v a = f a by
       intro f v
       simp [writeBalance, same]]

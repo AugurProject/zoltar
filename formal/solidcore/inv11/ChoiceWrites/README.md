@@ -66,7 +66,7 @@ A choice replaces its gross contribution of 1 with 3, giving assigned cash 4.
 
 ```sh
 python3 formal/solidcore/inv11/ChoiceWrites/replay.py \
-  --lean /tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+  --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
   --solc /tmp/zoltar-solc-0.8.35 \
   --solidcore /tmp/i50-final-apply
 ```

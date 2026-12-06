@@ -73,7 +73,7 @@ theorem completedAccounts {A : Nat → Prop} {s post : State} {b b' : Balances} 
     obtain ⟨s',ev,books,cap⟩ := Child.publicMint s A b caller self addr v callerFit auth valid nz seen sep book allowed fit
     rw [actual] at ev; cases ev
     refine ⟨books,?_,cap ▸ fit⟩
-    simp only [Change.apply,observed,book.issued,allowed,if_true,cap,books.issued,mint]
+    simp only [Change.apply,observed,book.issued,allowed,ite_true,cap,books.issued,mint]
   | burn caller self addr v post out callerFit owner ownerFit stored valid seen valueFit actual =>
     have same : caller=owner := by
       by_contra h
@@ -95,7 +95,7 @@ theorem completedAccounts {A : Nat → Prop} {s post : State} {b b' : Balances} 
     rw [actual] at ev; cases ev
     have cover := le_trans enough (balanceLE addr b)
     refine ⟨books,?_,cap ▸ lt_of_le_of_lt (Nat.sub_le _ _) fit⟩
-    simp only [Change.apply,observed,book.issued,cover,if_true,cap,books.issued,burn _ _ _ enough]
+    simp only [Change.apply,observed,book.issued,cover,ite_true,cap,books.issued,burn _ _ _ enough]
   | transfer src dst v self post out sv dv S D valueFit actual =>
     have good : ¬Motion.invalidEndpoint .transfer src dst := by
       intro invalid

@@ -61,17 +61,17 @@ theorem balance_left {base m id added out final a l r x}
         unfold beforeBid
         rw [key, left.root lne]
         rfl
-      simp only [balance, head.2.2.2.1, head.2.2.2.2, lh, rh, if_pos heavy] at run
-      simp only [Stored.repair, if_pos heavy, Stored.rootEntry]
+      simp only [balance, head.2.2.2.1, head.2.2.2.2, lh, rh, ite_eq_left heavy] at run
+      simp only [Stored.repair, ite_eq_left heavy, Stored.rootEntry]
       by_cases forward : precedes x b
-      · simp only [if_pos forward, if_pos (cmp.mpr forward), pure] at run ⊢
+      · simp only [ite_eq_left forward, ite_eq_left (cmp.mpr forward), pure] at run ⊢
         exact rotate_right_rep sep (.node nz head left right offL offR apart) run
       · have pivot := inner forward
         simp only [HasPivot] at pivot
         cases v with
         | empty => exact (pivot rfl).elim
         | node c j k s t =>
-          simp only [if_neg forward, if_neg (mt cmp.mp forward)] at run ⊢
+          simp only [ite_eq_right forward, ite_eq_right (mt cmp.mp forward)] at run ⊢
           cases rot : Storage.rotateLeft base m li with
           | none => simp [rot] at run
           | some result =>
@@ -118,15 +118,15 @@ theorem balance_right {base m id added out final a l r x}
         rw [key, right.root rne]
         rfl
       simp only [balance, head.2.2.2.1, head.2.2.2.2, lh, rh,
-        if_neg notLeft, if_pos heavy] at run
-      simp only [Stored.repair, if_neg notLeft, if_pos heavy, Stored.rootEntry]
+        ite_eq_right notLeft, ite_eq_left heavy] at run
+      simp only [Stored.repair, ite_eq_right notLeft, ite_eq_left heavy, Stored.rootEntry]
       by_cases forward : precedes x b
       · have pivot := inner forward
         simp only [HasPivot] at pivot
         cases u with
         | empty => exact (pivot rfl).elim
         | node c j k s t =>
-          simp only [if_pos forward, if_pos (cmp.mpr forward)] at run ⊢
+          simp only [ite_eq_left forward, ite_eq_left (cmp.mpr forward)] at run ⊢
           cases rot : Storage.rotateRight base m ri with
           | none => simp [rot] at run
           | some result =>
@@ -152,7 +152,7 @@ theorem balance_right {base m id added out final a l r x}
             change ¬ (i.toNat = a.1 ∨ Owns l i ∨ Owns (Stored.node b h w (.node c j k s t) v).rotateRight i)
             rw [owns_right, head.id_eq]
             simpa only [Owns] using hi
-      · simp only [if_neg forward, if_neg (mt cmp.mp forward), pure] at run ⊢
+      · simp only [ite_eq_right forward, ite_eq_right (mt cmp.mp forward), pure] at run ⊢
         exact rotate_left_rep sep (.node nz head left right offL offR apart) run
 
 theorem balance_rep {base m id added out final a l r x}
@@ -170,7 +170,7 @@ theorem balance_rep {base m id added out final a l r x}
   | node nz head lp rp offL offR apart =>
     simp [balance, head.2.2.2.1, head.2.2.2.2, lp.metadata.1, rp.metadata.1, hl, hr] at run
     obtain ⟨rfl, rfl⟩ := run
-    exact ⟨by simpa only [Stored.repair, if_neg hl, if_neg hr] using Rep.node nz head lp rp offL offR apart, fun i _ => Same.refl _ _ i⟩
+    exact ⟨by simpa only [Stored.repair, ite_eq_right hl, ite_eq_right hr] using Rep.node nz head lp rp offL offR apart, fun i _ => Same.refl _ _ i⟩
 
 
 def BidsSame (base : MappingBase) (m n : Memory) : Prop :=
@@ -276,7 +276,7 @@ theorem left_pivot (x : Entry) (l : Tree) (tall : l.height > 1)
   | node i p n u v =>
     rw [encoded_entry] at test
     simp only [rootEntry] at test
-    simp only [direction, if_neg test] at dir
+    simp only [direction, ite_eq_right test] at dir
     cases v with
     | empty => simp only [Tree.height] at dir tall; omega
     | node => simp [encode, Stored.refresh, HasPivot]
@@ -289,7 +289,7 @@ theorem right_pivot (x : Entry) (r : Tree) (tall : r.height > 1)
   | node i p n u v =>
     rw [encoded_entry] at test
     simp only [rootEntry] at test
-    simp only [direction, if_pos test] at dir
+    simp only [direction, ite_eq_left test] at dir
     cases u with
     | empty => simp only [Tree.height] at dir tall; omega
     | node => simp [encode, Stored.refresh, HasPivot]
@@ -350,7 +350,7 @@ theorem insert_refines {base : MappingBase} (sep : Separated base) (t : Tree)
         have cmpLinkR := head.2.2.2.2
         simp only [insert]
         by_cases test : precedes x (k, p, v)
-        · simp only [if_pos test, if_pos (compare.mpr test), cmpLinkL] at descent refreshed ⊢
+        · simp only [ite_eq_left test, ite_eq_left (compare.mpr test), cmpLinkL] at descent refreshed ⊢
           have ⟨newLeft, changes⟩ := il left bl leaf freshL descent
           have head' := head.transport (changes id notId offL)
           have right' := right.transport (fun i hi => changes i
@@ -374,7 +374,7 @@ theorem insert_refines {base : MappingBase} (sep : Separated base) (t : Tree)
           exact (changes i notAdded outside.2.1).trans
             ((link_frame .left sep outside.1).trans
               (frame i (by simp only [Owns, head.id_eq, owns, not_or]; grind)))
-        · simp only [if_neg test, if_neg (mt compare.mp test), cmpLinkR] at descent refreshed ⊢
+        · simp only [ite_eq_right test, ite_eq_right (mt compare.mp test), cmpLinkR] at descent refreshed ⊢
           have ⟨newRight, changes⟩ := ir right br leaf freshR descent
           have head' := head.transport (changes id notId offR)
           have left' := left.transport (fun i hi => changes i

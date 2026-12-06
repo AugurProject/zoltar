@@ -58,7 +58,7 @@ theorem stageExecAt (table : FunctionTable) (links : Inv32Rejection.Links table)
   have z := Inv32FloorStart.zero (n+7) t c (m.pushScope.declareLocal temp (.word (boolWord b))) target
   have call := Inv32FlagCalls.toUintAt table links.uint n c (st 0 0) temp [target] b rfl
   have ass : internalCallAssign (st 0 0) [target] [.word (boolWord b)] = pure (.normal (st 0 (boolWord b))) := by
-    unfold internalCallAssign; simp only [List.isEmpty_cons,Bool.false_eq_true,if_false]
+    unfold internalCallAssign; simp only [List.isEmpty_cons,Bool.false_eq_true,ite_false]
     have upd : (st 0 0).assignNamedValuesRef? [target] [.word (boolWord b)] = some (st 0 (boolWord b)) := by
       dsimp [st,root]; store_flag
     rw [upd]

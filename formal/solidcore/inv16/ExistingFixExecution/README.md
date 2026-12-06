@@ -54,7 +54,7 @@ python3 formal/solidcore/inv16/ExistingFixExecution/replay.py \
   --solidcore /path/to/built/solidcore --anvil /path/to/anvil
 ```
 
-Use Lean 4.28.0, native solc 0.8.35, and an Osaka-capable Anvil.
+Use Lean 4.36.0, native solc 0.8.35, and an Osaka-capable Anvil.
 The replay rebuilds the imported formal dependencies in scratch space,
 checks the exact theorem axiom sets, and compares the reviewed native IR
 bodies after dropping comments and normalizing whitespace. The bound

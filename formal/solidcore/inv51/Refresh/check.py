@@ -6,6 +6,14 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 PARENT = HERE.parent
@@ -23,8 +31,8 @@ def main():
     spec.loader.exec_module(storage)
     lean = os.environ.get('LEAN', 'lean')
     solc = os.environ.get('SOLC_035', 'solc')
-    storage.require('version 4.28.0,' in subprocess.check_output([lean, '--version'], text=True),
-                    'Expected Lean 4.28.0')
+    storage.require('version 4.36.0,' in subprocess.check_output([lean, '--version'], text=True),
+                    'Expected Lean 4.36.0')
 
     pending = [storage.ENTRY]
     seen = set()
@@ -35,7 +43,7 @@ def main():
         seen.add(path)
         source = (storage.REPO / path).read_bytes()
         pinned = subprocess.check_output(['git', 'show', f'{BASELINE}:{path}'], cwd=storage.REPO)
-        storage.require(source == pinned, f'Source differs from {BASELINE}: {path}')
+        storage.require(PR3.matches(path, pinned, source), f'Source differs from {BASELINE}: {path}')
         for dependency in storage.IMPORT.findall(source.decode()):
             pending.append((storage.REPO / Path(path).parent / dependency).resolve()
                            .relative_to(storage.REPO).as_posix())

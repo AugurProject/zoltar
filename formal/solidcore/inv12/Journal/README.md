@@ -93,12 +93,12 @@ above are the remaining storage-to-journal obligations for an EVM application.
 
 ## Focused replay
 
-Use Git, Python 3.10+, Lean 4.28.0, native solc 0.8.35, and a built
+Use Git, Python 3.10+, Lean 4.36.0, native solc 0.8.35, and a built
 SolidCore checkout with its Lake dependencies. The driver accepts tool and
 checkout paths from any working directory. It verifies the baseline inputs,
 runs focused Solidity source binders, builds proof imports and examples in
 scratch storage, and audits theorem axioms. The key modules use the verified
-ChildSlots build of SolidCore commit c7ac0c7737204e2705d979466b49d6fb3c5f4f4e
+ChildSlots build of SolidCore commit 64889b3f72f0a773f92d17fcc5f7409c12549626
 and its pinned EVMYul dependency.
 
 ```sh

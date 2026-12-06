@@ -57,16 +57,16 @@ theorem scan (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (outId
       Stmt.evalWhile (fuel+3+(reversed n).length) t c (slots r outId id n (reversed n).length)
         (notZero number).value digitBody.value=pure (.normal (slots dst outId id 0 0)) := by
   induction n using Nat.strong_induction_on generalizing r suffix with
-  | h n ih =>
+  | ind n ih =>
     have test := testNonzero c (slots r outId id n (reversed n).length) number n N rfl
     by_cases z : n=0
-    · subst n;rw [if_pos rfl] at test
+    · subst n;rw [ite_eq_left rfl] at test
       have empty : reversed 0=[] := by rw [reversed];rfl
       rw [empty] at M test ⊢
       refine ⟨r.memory,M,fun _ _=>rfl,?_⟩
       exact stopLoop _ _ _ _ _ _ test
-    · rw [if_neg z] at test
-      have digits : reversed n=(48+n%10)::reversed (n/10) := by rw [reversed,dif_neg z]
+    · rw [ite_eq_right z] at test
+      have digits : reversed n=(48+n%10)::reversed (n/10) := by rw [reversed,dite_eq_right z]
       rw [digits,List.length_cons] at M test ⊢
       let d := (reversed (n/10)).length
       let b := 48+n%10
@@ -81,7 +81,7 @@ theorem scan (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (outId
       obtain ⟨final,bytes,keep,finish⟩ := ih (n/10) (Nat.div_lt_self (Nat.pos_of_ne_zero z) (by decide)) mid (b::suffix)
         (lt_of_le_of_lt (Nat.div_le_self ..) N) nextBytes (Bytes.load _ _ _)
       refine ⟨final,?_,?_,?_⟩
-      · simpa only [List.reverse_cons,List.append_assoc,List.singleton_append] using bytes
+      · simpa only [List.reverse_cons,List.append_assoc,List.singleton_append] using! bytes
       · intro j diff;exact (keep j diff).trans (Bytes.elsewhere _ _ _ _ diff)
       · rw [show fuel+3+((reversed (n/10)).length+1)=(fuel+1+d+2)+1 by dsimp [d];omega,stepLoop _ _ _ _ _ _ _ test step]
         rw [show fuel+1+d+2=fuel+3+d by omega];exact finish

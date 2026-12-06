@@ -17,8 +17,8 @@ theorem zeros (c : Context) (r : Runtime) (a b : String) (x y : Nat) (hx : x<R) 
   unfold cond at lhs rhs
   rw [Expr.evalFuel,lhs]
   by_cases h : x=0
-  · simp only [h,if_true,true_or,decide_true]; rfl
-  · simp only [if_neg h]
+  · simp only [h,ite_true,true_or,decide_true]; rfl
+  · simp only [ite_eq_right h]
     change (do let (v,s) ← Expr.evalFuel _ c r (z b).core
                let w ← liftM v.expectWord
                pure (Value.word (boolWord (wordTruthy w)),s)) = _
@@ -37,7 +37,7 @@ theorem mulWord (ch : Bool) (x y : Nat) (hx : x<R) (hy : y<R) (fits : x*y<R) :
   have same : checkedMul ch x y = checkedMul false x y := by
     unfold checkedMul
     rw [show Shared.norm x = x from Nat.mod_eq_of_lt hx,show Shared.norm y = y from Nat.mod_eq_of_lt hy,
-      if_neg (by simp only [Bool.and_eq_true,decide_eq_true_eq]; exact fun h => Nat.not_le_of_gt fits h.2)]
+      ite_eq_right (by simp only [Bool.and_eq_true,decide_eq_true_eq]; exact fun h => Nat.not_le_of_gt fits h.2)]
     rfl
   simp [Source.BinaryOp.apply,Source.BinaryOp.applyWord,Source.BinaryOp.preservesFixedBytesWidth,
     Value.forceAbiLazy,Bind.bind,Except.bind,same,m]

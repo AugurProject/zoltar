@@ -67,14 +67,14 @@ theorem guardResult (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (x
     change Expr.evalFuel (m+3+1) c r (.binary .boolAnd _ _) = _
     rw [Expr.evalFuel, positiveRead _ _ _ _ _ hx rx]
     by_cases yes : 0<x
-    · rw [if_pos yes]
+    · rw [ite_eq_left yes]
       change (do let (v, r') ← Expr.evalFuel (m+3) c r (positiveLocal "reserveOut")
                  let w ← liftM v.expectWord
                  pure (Value.word (boolWord (wordTruthy w)), r')) = _
       rw [rhs]
-      by_cases good : 0<y <;> simp only [yes, good, true_and, if_true, if_false] <;> rfl
-    · rw [if_neg yes]
-      simp only [yes, false_and, if_false]
+      by_cases good : 0<y <;> simp only [yes, good, true_and, ite_true, ite_false] <;> rfl
+    · rw [ite_eq_right yes]
+      simp only [yes, false_and, ite_false]
       rfl
   change Stmt.eval (n+1) t c r (.requireStmt e (some "Empty reserves")) = _
   rw [Stmt.eval]

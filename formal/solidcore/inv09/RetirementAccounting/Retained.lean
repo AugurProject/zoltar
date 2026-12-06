@@ -34,7 +34,7 @@ def reinsertSlot (batch commitment target : Nat) : Slot :=
 theorem create_accounted {batch commitment target}
     (strict : target < commitment) : (createSlot batch commitment target).Accounted := by
   rintro ⟨_, live, queued⟩
-  exact ⟨strict, if_neg (by
+  exact ⟨strict, ite_eq_right (by
     rintro (zero | zero)
     · exact queued zero
     · exact (Nat.ne_of_gt live) zero)⟩
@@ -47,7 +47,7 @@ def allocateSlot (old : Slot) (batch commitment target : Nat) : Slot :=
 theorem allocate_accounted {old batch commitment target}
     (strict : target < commitment) : (allocateSlot old batch commitment target).Accounted := by
   intro ⟨_, _, queued⟩
-  exact ⟨strict, if_neg queued⟩
+  exact ⟨strict, ite_eq_right queued⟩
 
 theorem reinsert_accounted (batch commitment target : Nat) :
     (reinsertSlot batch commitment target).Accounted := by
@@ -527,8 +527,8 @@ private theorem transfer_reads {s source receiver moved minimum orderKey}
       if remainingAfter s source moved < targetOf s (nodeOf s source) then
         remainingAfter s source moved else targetOf s (nodeOf s source) := by
     by_cases lt : remainingAfter s source moved < targetOf s (nodeOf s source)
-    · rw [if_pos lt, Nat.min_eq_right (Nat.le_of_lt lt)]
-    · rw [if_neg lt, Nat.min_eq_left (Nat.le_of_not_gt lt)]
+    · rw [ite_eq_left lt, Nat.min_eq_right (Nat.le_of_lt lt)]
+    · rw [ite_eq_right lt, Nat.min_eq_left (Nat.le_of_not_gt lt)]
   rw [live.decoded, receiverLive.decoded]
   change decodedSlot (applyWrites s (transferWrites s source receiver moved minimum orderKey)) source =
       reinsertSlot (batchOf s source) (remainingAfter s source moved)
@@ -542,13 +542,13 @@ private theorem transfer_reads {s source receiver moved minimum orderKey}
     by_cases receiverClear : transferTarget s source receiver moved minimum ≠ 0 ∧
       commitmentOf s (nodeOf s receiver) + moved ≤ transferTarget s source receiver moved minimum
   all_goals
-    simp (disch := assumption) only [if_pos, if_neg]
+    simp (disch := assumption) only [ite_eq_left, ite_eq_right]
     by_cases queued : batchOf s receiver = 0 <;>
       by_cases trim : remainingAfter s source moved < targetOf s (nodeOf s source) <;>
       by_cases carry : minimum ≤ targetOf s (nodeOf s receiver) + excessAfter s source moved
   all_goals
     simp only [least, transferTarget, queued, trim, carry, ne_eq, not_true_eq_false, not_false_eq_true,
-      true_and, false_and, if_true, if_false, List.nil_append, List.cons_append, createSlot, reservedFor,
+      true_and, false_and, ite_true, ite_false, List.nil_append, List.cons_append, createSlot, reservedFor,
       true_or]
     simp only [nodeOf, Layout.binding] at nodes srcBound dstBound
     simp only [nodeOf, Layout.binding, Layout.packed] at srcFlag dstFlag

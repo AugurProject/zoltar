@@ -8,6 +8,14 @@ from pathlib import Path
 import runpy
 import subprocess
 from tempfile import TemporaryDirectory
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 FORMAL = HERE.parents[1]
@@ -15,9 +23,17 @@ ROOT = FORMAL.parents[1]
 BASE = '7f150772e8'
 
 
+# Run the manifest checker exactly as published at BASE, against the deployment
+# manifests it verified there. Later revisions retarget it to newer factories.
+ARCHIVED_CHECK = ('formal/solidcore/inv49/GenesisFunding/check-external.py', 'formal/solidcore/inv64/check-genesis-rep.py',
+                  'docs/mainnet-deployment-addresses.json', 'docs/mainnet-no-deployment-addresses.json')
+
+
 def verify_records(directory):
-    checker = FORMAL / 'inv49/GenesisFunding/check-external.py'
-    subprocess.run(['python3', '-IB', checker, '--records', directory], check=True)
+    with TemporaryDirectory(prefix='inv58-configured-check-') as tmp:
+        archive = subprocess.check_output(['git', 'archive', BASE, '--', *ARCHIVED_CHECK], cwd=ROOT)
+        subprocess.run(['tar', '-xf', '-', '-C', tmp], input=archive, check=True)
+        subprocess.run(['python3', '-IB', Path(tmp) / ARCHIVED_CHECK[0], '--records', directory], check=True)
     identity = runpy.run_path(str(FORMAL / 'inv64/check-genesis-rep.py'))
     for _, _, _, _, token, _ in identity['PROFILES']:
         source = json.loads((directory / (token + '.source')).read_bytes())['source_code']
@@ -42,12 +58,11 @@ def main():
     parser.add_argument('--solc', required=True)
     args = parser.parse_args()
     inputs = [FORMAL / 'inv58/Inv58.lean', HERE.parent / 'Withdrawal/Accounting.lean',
-              HERE.parent / 'Withdrawal/replay.py', FORMAL / 'inv49/GenesisFunding/check-external.py',
-              FORMAL / 'inv64/check-genesis-rep.py']
-    subprocess.run(['git', 'diff', '--exit-code', BASE, '--', *inputs], cwd=ROOT, check=True)
+              HERE.parent / 'Withdrawal/replay.py', FORMAL / 'inv64/check-genesis-rep.py']
+    PR3.require_clean(ROOT, BASE, inputs)
     verify_records(args.records.resolve())
-    if not subprocess.check_output([args.lean, '--version'], text=True).startswith('Lean (version 4.28.0,'):
-        raise SystemExit('Expected Lean 4.28.0')
+    if not subprocess.check_output([args.lean, '--version'], text=True).startswith('Lean (version 4.36.0,'):
+        raise SystemExit('Expected Lean 4.36.0')
     if '0.8.35+commit.47b9dedd' not in subprocess.check_output([args.solc, '--version'], text=True):
         raise SystemExit('Expected native solc 0.8.35')
     escrow = runpy.run_path(str(inputs[2]))

@@ -44,7 +44,7 @@ fee-mode metadata, and external collateral transfers are outside the projection.
 
 ## Run the focused checker
 
-Use Bash, Python 3, Git with the INV-66 pin available, Lean 4.28.0 and native
+Use Bash, Python 3, Git with the INV-66 pin available, Lean 4.36.0 and native
 Solidity 0.8.35+commit.47b9dedd. The checker uses temporary files outside the
 checkout. It needs no generated SolidCore modules or historical suite replay.
 

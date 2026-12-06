@@ -48,12 +48,12 @@ The executable checks bind the relevant typed bodies, call sites, layouts and wr
 
 ## Reproduce
 
-From the checkout root, with native solc 0.8.35 and Lean 4.28.0:
+From the checkout root, with native solc 0.8.35 and Lean 4.36.0:
 
 ```sh
 python3 -IB formal/solidcore/inv09/Catalogue/check.py \
   --solc /tmp/zoltar-solc-0.8.35 \
-  --lean /tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean
+  --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean
 ```
 
 This compiles the current Solidity input closure, binds the catalogue and its fixture files against the Git pin, runs the source audits, generates the current Lean source projections and checks the dependency modules plus both final theorems in scratch. The transitive axiom audit allows only Lean's standard `propext`, `Quot.sound` and `Classical.choice`. The command does not run historical proof replay. During development, append `--imports /tmp/inv09-service-checked.hYwKb0` or point to another checked base cache for this source and Lean version. The cache must include `CurrentSource.lean`, `Completion.olean` and its dependencies. The checker compares the generated source text and trusts the supplied base objects. The clean command avoids that trust.

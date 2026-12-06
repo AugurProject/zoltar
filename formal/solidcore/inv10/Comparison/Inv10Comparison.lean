@@ -75,7 +75,8 @@ theorem history_bounds {threshold r c last} (history : CohortHistory threshold r
       obtain ⟨stamp, floor, distressed⟩ :=
         recorded_bounds emptyReport (initialClock emptyReport) threshold price time (by decide) rfl
       exact ⟨stamp, floor, distressed, fun e _ => by
-        simp only [record, emptyReport]; split <;> omega⟩
+        simp only [record, emptyReport]
+        by_cases first : e = 0 + 1 <;> simp only [first, ↓reduceIte] <;> omega⟩
   | activateExpired => simp [emptyReport, initialClock, effective]
   | accept _ price time ordered previous =>
       obtain ⟨stamp, floor, distressed⟩ := recorded_bounds _ _ threshold price time previous.1 previous.2.1
@@ -143,7 +144,7 @@ theorem same_bid_no_faster {r cohort last} (receiver : Clock) (capital perLot : 
     (maxPrice (combined capital fill perLot) multiplier) mergeTime validUntil
     receiverStamp epochPositive freshBranch latestSeen (Nat.zero_le _)
   obtain ⟨mergedObservation, _, mergedPaid, mergedElapsed⟩ := fresh
-  refine ⟨observation.1, observation.2.1, seen, by simp [paid, splitClock],
+  refine ⟨observation.1, observation.2.1, seen, by simp [paid, splitClock]; exact ite_self 0,
     mergedObservation, mergedPaid, mergedElapsed now, ?_⟩
   rw [show elapsed r (mergeClock r receiver _ mergeTime validUntil) r.epoch now =
     now - mergeTime from mergedElapsed now]

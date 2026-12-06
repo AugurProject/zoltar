@@ -39,7 +39,7 @@ theorem differentTest (c : Context) (r : Runtime) (prev : Record) (endAt : Nat) 
   have test := Inv32Eval.binary 7 c r .ne (by intro h;cases h) (by intro h;cases h) _ _ _ _ _ L right
     (neRead c _ _ (lt_trans pf (by decide)) (lt_trans ef (by decide)))
   by_cases equal : prev.endAt=endAt <;> simpa only [equal,ne_eq,not_true_eq_false,
-    if_pos,if_neg,decide_true,decide_false,boolWord] using test
+    ite_eq_left,ite_eq_right,decide_true,decide_false,boolWord] using! test
 
 theorem chooseId (n : Nat) (c : Context) (r : Runtime) (prev : Record) (id endAt : Nat) (memory : Snapshot r prev)
     (found : r.lookupLocal? "end"=some (.word endAt)) (pf : prev.endAt<2^48) (ef : endAt<2^48)
@@ -51,9 +51,9 @@ theorem chooseId (n : Nat) (c : Context) (r : Runtime) (prev : Record) (id endAt
   change Stmt.eval _ _ _ _ (.ifElse different.value increment.value .skip) = _
   rw [b]
   by_cases eqn : prev.endAt=endAt
-  · simp only [eqn,ne_self_iff_false,decide_false,Bool.false_eq_true,if_false,if_true]
+  · simp only [eqn,ne_self_iff_false,decide_false,Bool.false_eq_true,ite_false,ite_true]
     rw [Stmt.eval]
-  · simp only [eqn,ne_eq,not_false_eq_true,decide_true,if_true,if_false] at fits ⊢
+  · simp only [eqn,ne_eq,not_false_eq_true,decide_true,ite_true,ite_false] at fits ⊢
     exact incrementId n c r fields id current fits
 
 theorem storeTuple (n : Nat) (c : Context) (r : Runtime) (id : Nat) (e : Record)
@@ -70,7 +70,7 @@ theorem storeTuple (n : Nat) (c : Context) (r : Runtime) (id : Nat) (e : Record)
     rw [key 5 (by decide)]; rfl
   change Stmt.eval _ _ _ _ (.assign (.storageIndex "expiries" idx) (.tuple FundingRecord.expected.value))=_
   rw [Stmt.eval]; dsimp only
-  simp only [LValue.wantsMemoryRefRhs,Bool.false_eq_true,if_false,rhs]
+  simp only [LValue.wantsMemoryRefRhs,Bool.false_eq_true,ite_false,rhs]
   change (do match ← ((LValue.storageIndex "expiries" idx).resolveWithRuntime c r).caught with
              | .ok (target,r') => match target.write c r' (.tuple e.words) with
                | .ok updated => pure (Result.normal updated)

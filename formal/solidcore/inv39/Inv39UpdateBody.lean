@@ -5,16 +5,16 @@ namespace Inv39.ERC20
 def balanceAt (arg : String) : Pattern Expr :=
   ⟨.storageRead .element "_balances" [.var arg],
     fun | .storageRead .element "_balances" [.var a] => a==arg | _ => false,
-    by intro x h; dsimp only at h; split at h <;> simp_all⟩
+    by intro x h; split at h <;> simp_all⟩
 def targetAt (arg : String) : Pattern LValue :=
   ⟨.storageIndex "_balances" (.var arg),fun | .storageIndex "_balances" (.var a) => a==arg | _ => false,
-    by intro x h; dsimp only at h; split at h <;> simp_all⟩
+    by intro x h; split at h <;> simp_all⟩
 def reject : Pattern Stmt := ⟨.revertError (some "ERC20 transfer amount exceeds sender balance"),
   fun | .revertError (some "ERC20 transfer amount exceeds sender balance") => true | _ => false,
-  by intro x h; dsimp only at h; split at h <;> simp_all⟩
+  by intro x h; split at h <;> simp_all⟩
 def transferEvent : Pattern Stmt := ⟨.emitEvent "Transfer" [.var "from",.var "to",.var "value"],
   fun | .emitEvent "Transfer" [.var "from",.var "to",.var "value"] => true | _ => false,
-  by intro x h; dsimp only at h; split at h <;> simp_all⟩
+  by intro x h; split at h <;> simp_all⟩
 def cond (arg : String) := Expr_binary BinaryOp_eq (varP arg) (num 0)
 def subBalance := clean (clean (Expr_binary BinaryOp_sub (wvar "fromBalance") (wvar "value")))
 def insufficient := Expr_binary BinaryOp_lt (wvar "fromBalance") (wvar "value")

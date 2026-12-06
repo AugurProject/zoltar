@@ -77,10 +77,10 @@ def limbCompare (a b r : Nat) : Bool :=
 private theorem addWord {a b : Nat} (ha : a < word) (hb : b < word) :
     (a+b)%word + word*(if (a+b)%word < a then 1 else 0) = a+b := by
   by_cases h : a+b < word
-  · rw [Nat.mod_eq_of_lt h, if_neg (by omega)]
+  · rw [Nat.mod_eq_of_lt h, ite_eq_right (by omega)]
     simp
   · have small : a+b-word < word := by omega
-    rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt small, if_pos (by omega)]
+    rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt small, ite_eq_left (by omega)]
     simp
     omega
 
@@ -117,16 +117,16 @@ theorem search_correct (test : Nat → Bool) (bound answer lo hi : Nat)
     search test lo hi = answer := by
   induction lo, hi using search.induct test with
   | case1 lo hi h mid yes ih =>
-    rw [search, dif_pos h, if_pos yes]
+    rw [search, dite_eq_left h, ite_eq_left yes]
     exact ih ((spec mid (by dsimp [mid]; omega)).mp yes) hh hb
   | case2 lo hi h mid no ih =>
     have above : answer < mid := by
       apply Nat.lt_of_not_ge
       intro le
       exact no ((spec mid (by dsimp [mid]; omega)).mpr le)
-    rw [search, dif_pos h, if_neg no]
+    rw [search, dite_eq_left h, ite_eq_right no]
     exact ih hl (by omega) (by dsimp [mid]; omega)
-  | case3 lo hi h => rw [search, dif_neg h]; omega
+  | case3 lo hi h => rw [search, dite_eq_right h]; omega
 
 /-- Source result of `_ratioOfSum`: `scale * part / (other + part)` by division when the sum fits in a
     word, and by binary search over exact product comparisons otherwise. -/
@@ -222,7 +222,7 @@ theorem minimumGrossInput (x y target fee quoted gross : Nat)
         intro zero
         simp [zero] at meets
         omega
-      rw [if_pos (by exact ⟨xPos, by omega, by omega, feeBound, np, by omega, below⟩)]
+      rw [ite_eq_left (by exact ⟨xPos, by omega, by omega, feeBound, np, by omega, below⟩)]
       exact ⟨_, rfl, meets⟩
     · rintro ⟨out,success,enough⟩
       split at success <;> simp_all

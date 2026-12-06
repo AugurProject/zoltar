@@ -8,10 +8,10 @@ theorem skipPositive (n : Nat) (c : Context) (r : Runtime) (v : Int) (V : Signed
     (localV : r.lookupLocal? "value"=some (.int (Signed.word v))) :
     Stmt.eval (n+2) model.core.table c r first.value=pure (.normal r) := by
   have cond := Shapes.conditionReads c r v V localV
-  rw [if_neg (by omega : ¬0≤v)] at cond
+  rw [ite_eq_right (by omega : ¬0≤v)] at cond
   let y := block [fromVar "valueU" Shapes.positive,posGuard,ret posSum]
   have branch := Inv32Blocks.branch (n+1) model.core.table c r Shapes.nonnegative.value y.value .skip false (cond _ (by omega))
-  exact branch.trans (by rw [if_neg (by decide),Stmt.eval])
+  exact branch.trans (by rw [ite_eq_right (by decide),Stmt.eval])
 theorem prepare (n : Nat) (c : Context) (r : Runtime) (v : Int) (V : Signed.inRange v) (neg : v<0)
     (localV : r.lookupLocal? "value"=some (.int (Signed.word v))) (remaining : List Source.Stmt) :
     Stmt.evalList (n+9) model.core.table c r.pushScope (afterSign.map Pattern.value ++ remaining)=
@@ -46,11 +46,11 @@ theorem negTail (n : Nat) (c : Context) (r : Runtime) (mag addend : Nat) (bound 
   refine (Inv32FloorStart.seqStep _ _ _ _ _ _ _ declG).trans ?_
   refine (Inv32FloorStart.seqStep _ _ _ _ _ _ _ guardG).trans ?_
   by_cases eq : g=Signed.H
-  · simp only [boundaryResult,if_pos eq] at boundaryG
+  · simp only [boundaryResult,ite_eq_left eq] at boundaryG
     have w : Signed.word (-(g:Int))=Signed.H := by rw [eq];decide
     rw [←w] at boundaryG
     exact Inv32FloorFastPath.stop _ _ _ _ _ _ _ _ boundaryG
-  · simp only [boundaryResult,if_neg eq] at boundaryG
+  · simp only [boundaryResult,ite_eq_right eq] at boundaryG
     refine (Inv32FloorStart.seqStep _ _ _ _ _ _ _ boundaryG).trans ?_
     exact Inv32FloorFastPath.stop _ _ _ _ _ _ [] _ (negativeOut (n+2) t c s g G (by dsimp [g];omega) (by omega))
 theorem inner (n : Nat) (c : Context) (r : Runtime) (v : Int) (a : Nat) (V : Signed.inRange v) (A : a<R)
@@ -77,7 +77,7 @@ theorem inner (n : Nat) (c : Context) (r : Runtime) (v : Int) (a : Nat) (V : Sig
     have hpos : a-mag<Signed.H := by have := enough.2; omega
     have choose := crossExec (n+6) t c s mag a add rfl A fit hpos
     by_cases yes : mag≤a
-    · rw [if_pos yes] at choose
+    · rw [ite_eq_left yes] at choose
       have w : Signed.word (v+↑a)=a-mag := by
         have e : v+↑a=((a-mag:Nat):Int) := by rw [Int.natCast_sub yes];omega
         rw [e,wordNonneg]
@@ -85,7 +85,7 @@ theorem inner (n : Nat) (c : Context) (r : Runtime) (v : Int) (a : Nat) (V : Sig
       apply Inv32FloorFastPath.blockReturned (n+9) t c r s _
       rw [show (Inv32Shapes.seq actions).value=actions.map Pattern.value from rfl,layout]
       exact p.trans (Inv32FloorFastPath.stop _ _ _ _ _ _ _ _ choose)
-    · rw [if_neg yes] at choose
+    · rw [ite_eq_right yes] at choose
       have lt : a<mag := by omega
       have vEq : v+↑a= -((mag-a:Nat):Int) := by rw [Int.natCast_sub lt.le];omega
       rw [vEq]

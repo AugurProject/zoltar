@@ -20,7 +20,7 @@ theorem successfulReturn (fn : InternalFunction) (saved : LocalEnv) (r next : Ru
   have done : ExecutesOK (internalCallFinish fn [target] saved (.returned r returned)) [] (.normal next) := by
     rw [finish]
     exact .done _
-  simpa only [List.append_nil] using Interaction.Executes.bind_ok run done
+  simpa only [List.append_nil] using! Interaction.Executes.bind_ok run done
 
 theorem quoteAlias (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (id : Nat)
     (ty : Ty) (ref : r.lookupLocal? "_sol_hoist_0" = some (.memoryRef id)) :

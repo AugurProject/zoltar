@@ -47,7 +47,7 @@ theorem inorderIds_eq {base : MappingBase} {memory : Memory} {id : Id} {t : Tree
     | succ fuel =>
       have leftFuel : l.height ≤ fuel := by omega
       have rightFuel : r.height ≤ fuel := by omega
-      simp only [inorderIds, if_neg live, key, Tree.entries, List.map_append, List.map_cons,
+      simp only [inorderIds, ite_eq_right live, key, Tree.entries, List.map_append, List.map_cons,
         List.map_nil, hl left leftFuel, hr right rightFuel]
 
 theorem inorderIds_fuel_independent {base : MappingBase} {memory : Memory} {id : Id} {t : Tree}

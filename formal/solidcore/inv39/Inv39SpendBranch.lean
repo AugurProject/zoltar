@@ -30,7 +30,7 @@ theorem spendIf (n : Nat) (c : Context) (r : Runtime) (o sp old v : Nat) (O : r.
     have unchecked := ERC20.uncheckedStmt t c body q.popScope (n+9) _ block
     have grp := Inv32Hoist.block (n+10) t c r q.popScope _ ((seqStep _ _ _ _ _ _ _ checked).trans
       ((seqStep _ _ _ _ _ _ [] unchecked).trans (show Stmt.evalList (n+10) t c q.popScope []=pure (.normal q.popScope) by rw [Stmt.evalList])))
-    refine ⟨q.popScope.popScope,grp,?_,by simpa only [afterSpend,if_pos bounded] using store⟩
+    refine ⟨q.popScope.popScope,grp,?_,by simpa only [afterSpend,ite_eq_left bounded] using! store⟩
     change (q.locals.drop 1).drop 1=_; rw [locals]; rfl
   · have no : finite.value.eval c r=pure (.word (boolWord false),r) := by simpa only [decide_eq_false bounded] using cond
     rw [Inv32Blocks.branch (n+11) t c r _ _ _ false no]

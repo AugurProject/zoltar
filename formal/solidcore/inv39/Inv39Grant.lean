@@ -8,8 +8,8 @@ theorem requireOnly (n : Nat) (c : Context) (t : FunctionTable) (r : Runtime) (c
   rintro (err|⟨v,mid⟩) eq
   · exact Fold.pureValue (Result.reverted r _) _ trivial
   · change mid=r at eq; subst mid; dsimp only
-    split <;> first | exact Fold.pureValue (Result.reverted r _) _ trivial | skip
-    split <;> first | exact Fold.pureValue (Result.normal r) _ rfl | skip
+    split <;> try exact Fold.pureValue (Result.reverted r _) _ trivial
+    split <;> try exact Fold.pureValue (Result.normal r) _ rfl
     cases reason <;> exact Fold.pureValue (Result.reverted r _) _ trivial
 theorem grants (n : Nat) (c : Context) (r : Runtime) (o sp v : Nat) (ow : o<2^160) (sw : sp<2^160) (fit : v<R)
     (O : r.lookupLocal? "owner"=some (.word o)) (S : r.lookupLocal? "spender"=some (.word sp)) (V : r.lookupLocal? "value"=some (.word v))

@@ -82,7 +82,7 @@ private theorem earlier_single (s : Store) (slot : Nat → Id) (acc : Amounts)
   simpa only [earlier_zero, zero_plus] using
     earlier_replace (fun _ => zero) (fun i => (s.nodes (slot i)).amounts) acc
       (s.nodes (slot keep)).amounts keep digit
-      (by intro i lt ne; dsimp only; rw [other i lt ne, empty]) (zero_plus _).symm
+      (by intro i lt ne; rw [other i lt ne, empty]) (zero_plus _).symm
 
 /-- All keys served by a slot share the parent's high block and the slot digit.
 The continuation supplies its empty and full amounts when all those keys lie
@@ -152,7 +152,7 @@ theorem singleton_prefix (s : Store) (slot : Nat → Id) (rep cutoff : Key)
         intro key hi _
         exact BitVec.le_of_lt (key_lt_of_high_lt key cutoff level
           (hi ▸ ordered.mp included)))
-      rw [if_pos included, bounded]
+      rw [ite_eq_left included, bounded]
       simp [total, earlier_single s slot zero keep 4 empty other, valid, zero_plus]
     · have beyond : high cutoff level < high rep level := by
         have := mt ordered.mpr included
@@ -203,7 +203,7 @@ theorem parent_prefix_delta (s next : Store) (old slots : Nat → Id)
   have digitValid : digit < 4 := radixDigit_lt cutoff level
   unfold parentPrefix
   by_cases matched : high cutoff level = high rep level
-  · rw [if_pos matched, if_pos matched]
+  · rw [ite_eq_left matched, ite_eq_left matched]
     have lifted := oneLevel_replace (fun i => (s.nodes (old i)).amounts)
       (fun i => (next.nodes (slots i)).amounts)
       (fun i => continuation s (old i) cutoff) (fun i => continuation next (slots i) cutoff)
@@ -220,14 +220,14 @@ theorem parent_prefix_delta (s next : Store) (old slots : Nat → Id)
     · have le := BitVec.le_of_lt
         (key_lt_of_digit_lt key cutoff level positive (keyBlock.trans matched.symm) after)
       simp [show ¬ digit < changed by omega, show digit ≠ changed by omega, le]
-  · rw [if_neg matched, if_neg matched]
+  · rw [ite_eq_right matched, ite_eq_right matched]
     have cutoffOrder : (key ≤ cutoff) ↔ (rep ≤ cutoff) := by
       rw [before_or_after_high key cutoff level (by simpa only [keyBlock] using matched),
         before_or_after_high rep cutoff level matched, keyBlock]
     by_cases included : rep ≤ cutoff
     · have sumDelta := earlier_replace (fun i => (s.nodes (old i)).amounts)
         (fun i => (next.nodes (slots i)).amounts) zero delta changed 4 cacheFrame selectedCache
-      rw [if_pos (show changed < 4 from radixDigit_lt key level)] at sumDelta
+      rw [ite_eq_left (show changed < 4 from radixDigit_lt key level)] at sumDelta
       simp [included, cutoffOrder, total, sumDelta, plus_assoc]
     · simp [included, cutoffOrder]
 

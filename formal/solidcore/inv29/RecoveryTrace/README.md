@@ -100,7 +100,7 @@ premises from a deployed instance.
 
 ## Focused replay
 
-Use Python 3.9 or later, Lean 4.28.0 and native solc 0.8.35. Run from the
+Use Python 3.9 or later, Lean 4.36.0 and native solc 0.8.35. Run from the
 repository root.
 
 ```sh

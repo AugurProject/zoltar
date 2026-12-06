@@ -9,6 +9,14 @@ import runpy
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
+import sys
+try:
+    import pr3_reviewed as PR3
+except ImportError:
+    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
+                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
+                            / 'inv-pr3'))
+    import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
@@ -31,12 +39,12 @@ def resolve(command):
 
 def verify_key_modules(search_paths):
     pins = {
-        'SolidCore/Solidity/Interpreter.olean': '3cd86dfccb32f3ecad566db722636bceeae66a0287476b6ec65655d35e689a95',
-        'SolidCore/Solidity/Keccak.olean': '103deb5c2716ba532590098f81acef1217e5ae3994455c52f5add62997e6fb14',
-        'SolidCore/Solidity/Shared/Account.olean': '038a07f16713d4c54257f3f7c28afa5e02d1fa23e557c3762db185a682f1389b',
-        'SolidCore/Solidity/Shared/Word.olean': 'b8362b426c5d20d4e7ae59023f548942b87692e5eace1310044991675ee6c6a0',
-        'EvmYul/UInt256.olean': 'b54d36b5924bf525b7e2967f8f87d98f9ef354c315c545d0c1c18297f06e83e6',
-        'EvmYul/SpongeHash/Keccak256.olean': '76d83a66c066b99246afb586e59ab4f9a48263be0fd44e27bfe241a6bd09eeb2',
+        'SolidCore/Solidity/Interpreter.olean': '29d8b888a1764fd2793da6a748d25111f5014a8c37fb5cbe0fdbad3c15b012d2',
+        'SolidCore/Solidity/Keccak.olean': 'e8830a7d66557b580efcbd7406cbcdb58d340ff76df94d226320d2ae9487eb21',
+        'SolidCore/Solidity/Shared/Account.olean': '8539323bd66287eaee1a183d850c7d6ac1bbf45134a9c7fc0e83983163991eba',
+        'SolidCore/Solidity/Shared/Word.olean': '275b55b7740bb96244c8dab3abe1cc12f35c607839ae574b619a2df7a6c6f8d3',
+        'EvmYul/UInt256.olean': '4b0bc0cf52ce29e0193912b695ecfe97505533d0e9dfbb9d9800f0a99edaa038',
+        'EvmYul/SpongeHash/Keccak256.olean': '87aec3336fd668bfc8e4195b10f5a5eb5b03004caa6a04a36b45c5c772bfbc5c',
     }
     for module, digest in pins.items():
         resolved = next((root / module for root in search_paths if (root / module).is_file()), None)
@@ -50,7 +58,8 @@ def replay(solc, lean, solidcore, work):
         path = published / name
         pinned = subprocess.check_output(
             ['git', 'show', f'{BASELINE}:{path.relative_to(REPO).as_posix()}'], cwd=REPO)
-        require(path.read_bytes() == pinned, f'Published GrossShare input differs from baseline: {name}')
+        require(PR3.matches(path, pinned, path.read_bytes(), REPO),
+                f'Published GrossShare input differs from baseline: {name}')
 
     gross = runpy.run_path(str(published / 'replay.py'))
     # The published replay checks the complete Solidity input set by Git blob

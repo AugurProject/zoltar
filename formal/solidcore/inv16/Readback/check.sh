@@ -9,8 +9,8 @@ solc=${SOLC:-solc}
 : "${INV16_CACHED_EDGES_SOURCE:?Set this to the edge definitions used by the cached Composition build}"
 
 case "$("$lean" --version)" in
-  'Lean (version 4.28.0,'*) ;;
-  *) echo 'INV-16 Readback requires Lean 4.28.0' >&2; exit 1 ;;
+  'Lean (version 4.36.0,'*) ;;
+  *) echo 'INV-16 Readback requires Lean 4.36.0' >&2; exit 1 ;;
 esac
 
 build=$(mktemp -d "${TMPDIR:-/tmp}/inv16-readback.XXXXXXXX")

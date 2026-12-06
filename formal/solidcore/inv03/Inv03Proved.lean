@@ -33,8 +33,17 @@ theorem maximumRemoval (state : State) (q s rate net total : Nat)
     maximal q s rate net total netPositive totalPositive⟩
 end Inv03
 
+/-- Lean 4.36 records each `native_decide` or `bv_decide` evaluation as its own axiom asserting `e = true`. -/
+private def nativeDecideAxiom (env : Lean.Environment) (name : Lean.Name) : Bool :=
+  name.components.contains `_native &&
+    (name.components.contains `native_decide || name.components.contains `bv_decide) &&
+    match env.find? name with
+    | some (.axiomInfo info) => info.type.isAppOfArity ``Eq 3 &&
+        info.type.getArg! 0 == .const ``Bool [] && info.type.getArg! 2 == .const ``Bool.true []
+    | _ => false
+
 open Lean in
 run_cmd
-  let allowed := #[``propext,``Classical.choice,``Quot.sound,``Lean.ofReduceBool,``Lean.trustCompiler]
+  let allowed := #[``propext,``Classical.choice,``Quot.sound]
   for dep in ← collectAxioms ``Inv03.maximumRemoval do
-    unless allowed.contains dep do throwError "Unexpected INV-03 axiom {dep}"
+    unless allowed.contains dep || nativeDecideAxiom (← getEnv) dep do throwError "Unexpected INV-03 axiom {dep}"

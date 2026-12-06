@@ -43,7 +43,7 @@ theorem successfulCut (s : Schedule) (c : Context) (site : Runtime) (data : List
           (inputState s (snapshotWorld c site.state)) child.result)
           .call c.self data 0 none).success = false := by
         simp [decodeCallResponse,Inv48.NestedResponder.response,success]
-      simp only [Inv48.RequestQuote.reply,decoded,Bool.false_eq_true,if_false] at tail
+      simp only [Inv48.RequestQuote.reply,decoded,Bool.false_eq_true,ite_false] at tail
       exact False.elim (reject _ _ _ tail)
 
 /-- Lift the bridge from a slice of the one original observation. No second

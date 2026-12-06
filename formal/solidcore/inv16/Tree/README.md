@@ -16,7 +16,7 @@ pop sequence, it proves that:
 
 ## Check
 
-Run `sh formal/solidcore/inv16/Tree/check.sh` with Lean 4.28.0 on PATH, or set
+Run `sh formal/solidcore/inv16/Tree/check.sh` with Lean 4.36.0 on PATH, or set
 `LEAN` to an absolute executable path. The checker verifies the Solidity
 SHA-256 digests before compiling in dependency order into temporary storage.
 `INV16_SOURCE_ROOT` can point to a checkout root when the proof package is

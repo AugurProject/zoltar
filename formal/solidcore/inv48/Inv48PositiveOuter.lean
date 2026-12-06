@@ -55,7 +55,7 @@ theorem simple (n baseFuel : Nat) (c : Context) (r : Runtime) (dst ret key : Str
     (by dsimp [called]; positive_store)
     (by dsimp [called,copied]; cases eqn : r.locals <;> simp [saved,Runtime.declareLocal,Runtime.pushScope,
       Runtime.assignLocal?,Runtime.lookupLocal?,LocalEnv.lookup?,Frame.lookup?,LocalEnv.declare,LocalEnv.assign?,Frame.assign?,Value.coerceLike?,eqn,Ne.symm different])
-  simpa [simpleCode,declareZero,Action.core,copied,saved,Runtime.popScope,Runtime.pushScope] using H
+  simpa [simpleCode,declareZero,Action.core,copied,saved,Runtime.popScope,Runtime.pushScope] using! H
 
 def cleanWord (name : String) := clean (localWord name)
 def castWord (name : String) := clean (cast .uint 256 (localWord name))

@@ -8,7 +8,7 @@ private theorem claims_replace (b : Book) (left right : List Question) (q : Ques
     (a : Account) (selected : b.questions = left ++ q :: right) :
     claims (replace b left q right a).questions = claims left + a.claim + claims right ∧
     claims b.questions = claims left + q.claim + claims right := by
-  simp [replace, selected, claims, List.sum_append_nat, Question.claim, Account.claim, Nat.add_assoc]
+  simp [replace, selected, claims, Question.claim, Account.claim, Nat.add_assoc]
 
 -- The actor's accounting covers the listed questions. A question outside
 -- that set can contribute to book weight, and its weight is never spent.
@@ -23,7 +23,7 @@ theorem Step.keeps_unlisted_weight {b z : Book} {d p : Nat} (step : Step b d p z
     have newUnits : units (replace b left q right m).questions =
         units left + (q.units + credit) + units right := by
       simp [units, replace, m, afterMint, a, Book.account, credit,
-        List.sum_append_nat, Nat.add_assoc]
+        Nat.add_assoc]
     rw [newUnits]
     simp only [selected, units, List.map_append, List.map_cons, List.sum_append_nat,
       List.sum_cons]
@@ -42,7 +42,7 @@ theorem Step.keeps_unlisted_weight {b z : Book} {d p : Nat} (step : Step b d p z
     have newUnits : units (replace b left q right result.2).questions =
         units left + (q.units - burned) + units right := by
       simp [units, replace, result, afterBurn, a, Book.account, burned,
-        List.sum_append_nat, Nat.add_assoc]
+        Nat.add_assoc]
     rw [newUnits]
     simp only [selected, units, List.map_append, List.map_cons, List.sum_append_nat,
       List.sum_cons] at bookCap ⊢
@@ -60,7 +60,7 @@ theorem question_quote_source (b : Book) (q : Question) (valid : b.WellFormed)
   have unitCap : q.units ≤ units b.questions := by
     obtain ⟨left, right, eq⟩ := List.append_of_mem member
     rw [eq]
-    simp [units, List.sum_append_nat]
+    simp [units]
     omega
   exact Inv67.quote_source (b.account q)
     ⟨qvalid.1, Nat.le_trans unitCap valid.2.2.1, qvalid.2,
@@ -165,7 +165,7 @@ theorem Step.potential_bound {b z : Book} {d p : Nat} (step : Step b d p z) :
       have netChange : z.net + released = b.net := by
         change netCash (b.cash - (if burned = b.weight then (0, 0)
           else carry b.carry (released % scale)).1 - result.1) z.carry + released = b.net
-        rw [if_neg last, payout, rem]
+        rw [ite_eq_right last, payout, rem]
         exact net
       change (carry b.carry (released % scale)).1 * scale +
         (carry b.carry (released % scale)).2 = b.carry + released % scale at carrySplit
@@ -207,16 +207,16 @@ private theorem scaled_quotes (b : Book) (qs : List Question)
     · by_cases last : x = b.weight
       · have tailZero : y = 0 := by omega
         have hw : 0 < b.weight := by omega
-        simp only [tailZero, Nat.zero_mul, Nat.zero_div, if_neg (Nat.ne_of_lt hw),
+        simp only [tailZero, Nat.zero_mul, Nat.zero_div, ite_eq_right (Nat.ne_of_lt hw),
           Nat.add_zero] at tail
-        rw [head, if_neg zero, if_pos last, tailZero, Nat.add_zero, last, if_pos rfl,
+        rw [head, ite_eq_right zero, ite_eq_left last, tailZero, Nat.add_zero, last, ite_eq_left rfl,
           Nat.add_mul, Nat.mul_comm b.weight b.net, Nat.mul_div_cancel _ hw]
         unfold Book.net netCash
         omega
       · have hw : 0 < b.weight := by omega
         have notFull : y ≠ b.weight := by omega
-        simp only [if_neg notFull, Nat.add_zero] at tail
-        rw [head, if_neg zero, if_neg last, Nat.add_mul, Nat.add_mul x y, Nat.add_div hw]
+        simp only [ite_eq_right notFull, Nat.add_zero] at tail
+        rw [head, ite_eq_right zero, ite_eq_right last, Nat.add_mul, Nat.add_mul x y, Nat.add_div hw]
         have headBound := Nat.div_mul_le_self (x * b.net / b.weight) scale
         omega
 

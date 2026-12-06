@@ -90,7 +90,10 @@ theorem site (b : Blocks t target fuel stmt) (c : Context) (r : Runtime)
       cases v <;> try contradiction
       all_goals exact reject _ (by trivial) tr exec
     obtain ⟨s,eq,rej⟩ := ih c r (fun v => captureNext names v >>= k) trace out rej (by simpa only [assoc] using run)
-    exact ⟨{s with reached := by simpa only [Stmt.eval,assoc] using s.reached},eq,rej⟩
+    have unfolded : Stmt.eval (n+1) t c r (.captureReturn names body) =
+        Stmt.eval n t c r body >>= captureNext names := by
+      rw [Stmt.eval]; rfl
+    exact ⟨{s with reached := by rw [unfolded,assoc]; exact s.reached},eq,rej⟩
   | block n xs child ys safe next ih =>
     rw [blockSplit,assoc] at run
     obtain ⟨v,before,after,split,first,last⟩ := bindSuccess _ _ _ _ run

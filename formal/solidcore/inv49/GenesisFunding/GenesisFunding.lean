@@ -291,11 +291,11 @@ theorem successful {b : TokenBehavior} {i : Invocation} {tr : Trace}
       tr.funded.totalSupply = tr.before.totalSupply ∧
       tr.funded.allowance i.call.caller i.route.reporter = remainingAllowance b.preserveMaximum (tr.before.allowance i.call.caller i.route.reporter) D := by
     by_cases h : D = 0
-    · have eq := if_pos h ▸ fund
+    · have eq := ite_eq_left h ▸ fund
       have read := c.fundedRead
       rw [eq] at read
       cases b.preserveMaximum <;> simp [eq, h, remainingAllowance, spent, b.readUnique c.reporterRead read]
-    · have moved := if_neg h ▸ fund
+    · have moved := ite_eq_right h ▸ fund
       have m := b.moveEffect c.distinct moved
       exact ⟨b.stableMove moved c.reporterRead c.fundedRead, m.debit, m.credit,
         m.balances Source.burnAddress (Ne.symm c.payerNotBurn) (Ne.symm c.reporterNotBurn), m.supply, m.allowance⟩
@@ -371,9 +371,9 @@ theorem successful {b : TokenBehavior} {i : Invocation} {tr : Trace}
       tr.final.allowance i.call.caller i.route.reporter = tr.admitted.allowance i.call.caller i.route.reporter ∧
       tr.sealApproved.allowance i.route.reporter i.zoltar = R ∧ tr.final.allowance i.route.reporter i.zoltar = 0 := by
     by_cases h : R = 0
-    · obtain ⟨sa, sf⟩ := if_pos h ▸ sealStep
+    · obtain ⟨sa, sf⟩ := ite_eq_left h ▸ sealStep
       simp [sa, sf, h, admittedAllowance]
-    · obtain ⟨sa, sf⟩ := if_neg h ▸ sealStep
+    · obtain ⟨sa, sf⟩ := ite_eq_right h ▸ sealStep
       have eq := b.approveEffect sa
       have m := b.moveEffect c.reporterNotBurn sf
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩

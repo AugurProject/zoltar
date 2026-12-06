@@ -288,7 +288,7 @@ def main():
     parser.add_argument('--lean', default='lean')
     parser.add_argument('--solc', default='solc')
     args = parser.parse_args()
-    require('version 4.28.0,' in run([args.lean, '--version']), 'Expected Lean 4.28.0')
+    require('version 4.36.0,' in run([args.lean, '--version']), 'Expected Lean 4.36.0')
     require(re.search(r'^Version: 0\.8\.35\+', run([args.solc, '--version']), re.M),
             'Expected solc 0.8.35')
     source = generate(*compile_sources(args.solc, pinned_sources()))

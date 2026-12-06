@@ -80,7 +80,7 @@ freeze inline in a later operation.
 
 ```sh
 python3 -IB formal/solidcore/inv12/FreezeInventory/replay.py \
-  --lean /tmp/zoltar-solidcore-run/lean-4.28.0-linux/bin/lean \
+  --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
   --solc /tmp/zoltar-solc-0.8.35 \
   --solidcore /tmp/i50-final-apply
 ```

@@ -390,7 +390,7 @@ theorem settlement_writes {s : Inv64.DepositRead.Storage} {owner : Nat}
     cases ret : (s.leaves (s.owners owner).id).retired <;>
       cases claimed : (s.leaves (s.owners owner).id).claimed <;>
       simp only [ret, claimed, Bool.not_false, Bool.not_true, Bool.true_and, Bool.false_and,
-        Bool.false_eq_true, if_true, if_false, Option.bind_some] at receipt <;>
+        Bool.false_eq_true, ite_true, ite_false, Option.bind_some] at receipt <;>
       split at receipt <;> try contradiction
     all_goals
       injection receipt with eq
@@ -455,9 +455,9 @@ theorem payout_frames (c : Custody) (p : Prefix) (s : State) :
     entitlement_slots (s := s) (ledger := ledger) (owner := owner)
   have funding := (funding_slots (s := cleared) (ledger := ledger)).2
   by_cases zero : p.settled.account.fees = 0
-  · simp only [payoutRead, zero, if_true]
+  · simp only [payoutRead, zero, ite_true]
     exact ⟨selected, leaf, others, otherLeaves, fun _ _ => ⟨rfl, rfl⟩, rfl, rfl⟩
-  · simp only [payoutRead, zero, if_false]
+  · simp only [payoutRead, zero, ite_false]
     refine ⟨?_, ?_, ?_, ?_, funding, ?_, ?_⟩
     all_goals
       unfold afterFunding
@@ -482,7 +482,7 @@ theorem read_after_checkpoint {o : Opening} {origin child : Endpoints}
   by_cases zero : p.settled.account.fees = 0
   · change materializedAmount ledger owner s = some p.settled.account.fees at amount
     rw [zero] at amount
-    simp only [claimFromStorage, readEntry, eligible, if_false]
+    simp only [claimFromStorage, readEntry, eligible, ite_false]
     change (do
       let settled ← readOwner ledger owner s
       ledgerSend child.custody ledger p.reads.recipient.val (settled.owners (ledger, owner))
@@ -493,7 +493,7 @@ theorem read_after_checkpoint {o : Opening} {origin child : Endpoints}
       simp [readOwner, pointer, ledgerSend, stored, payoutRead, clearedEntitlement, clearOwner, zero, ledger, owner]
     · have stored : checkedAdd (s.owners (ledger, owner))
           (s.leafFees (selectedLeaf ledger (s.positionOf (ledger, owner)) s)) = some 0 := by
-        simpa only [materializedAmount, pointer, if_false] using amount
+        simpa only [materializedAmount, pointer, ite_false] using amount
       simp [readOwner, pointer, selectedLeaf, stored, ledgerSend, payoutRead, zero,
         clearedEntitlement, clearOwner, ledger, owner] at *
   · have exactRead := owner_exact (c := child.custody) (caller := p.reads.caller.val)

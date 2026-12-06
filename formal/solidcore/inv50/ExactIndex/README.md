@@ -127,7 +127,7 @@ their own correspondence. The proof does not establish an integral index
 for every reachable book, an execution refinement for Solidity storage or
 the persistent trees, or equality at fractional scaled indices.
 
-Run `bash formal/solidcore/inv50/ExactIndex/replay.sh` with Lean 4.28.0 and
+Run `bash formal/solidcore/inv50/ExactIndex/replay.sh` with Lean 4.36.0 and
 native solc 0.8.35 on PATH, or set `LEAN` and `SOLC` to their executables.
 The replay reuses the Checkpoints AST binder (including its original Git
 pin) and verifies the compiler's input closure against `953db8a03f`.

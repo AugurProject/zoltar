@@ -24,7 +24,7 @@ scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 cd -- "$package"
 "$lean" --version | tee "$scratch/version"
-rg -q 'version 4\.28\.0,' "$scratch/version"
+rg -q 'version 4\.36\.0,' "$scratch/version"
 "$lean" -o "$scratch/Model.olean" Model.lean
 LEAN_PATH="$scratch" "$lean" -DwarningAsError=true Proof.lean | tee "$scratch/axioms"
 python3 -u check.py "$solc" "$anvil" "$scratch/Bindings.lean"

@@ -84,7 +84,7 @@ python3 -B formal/solidcore/inv03/Current/check_sources.py --solc solc-0.8.35
 ```
 
 Follow [INV-06's shared Lean setup](../../inv06/Current/README.md#prepare-the-lean-environment)
-for the pinned SolidCore build and Lean 4.28.0. With that setup and
+for the pinned SolidCore build and Lean 4.36.0. With that setup and
 Forge 1.5.1, generate the same two pinned models in fresh external paths.
 The focused generator uses the historical source tree and verifies both
 model digests.

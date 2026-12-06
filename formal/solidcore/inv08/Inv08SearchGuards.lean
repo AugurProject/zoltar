@@ -20,7 +20,7 @@ theorem assignLe (n : Nat) (t : FunctionTable) (c : Context) (r next : Runtime) 
   rw [Stmt.eval]
   dsimp only
   rw [noMem]
-  simp only [Bool.false_eq_true,if_false,leEval c r left right a b af bf L B]
+  simp only [Bool.false_eq_true,ite_false,leEval c r left right a b af bf L B]
   change (do match ← ((LValue.var dest).resolveWithRuntime c r).caught with
              | .ok (target,r') => match target.write c r' (.word (boolWord (decide (a≤b)))) with
                | .ok updated => pure (Result.normal updated)
@@ -52,7 +52,7 @@ theorem eqZero (c : Context) (r : Runtime) (hi : Nat) (fit : hi<2^48)
     change Expr.evalFuel (k+2) c r (.castOp .uintCast 48 (.word 0)) = _
     rw [Expr.evalFuel,Expr.evalFuel]
     cases c.checked <;> rfl
-  simpa [boolWord] using ReleaseQuote.binary (local48 _ _ _ _ fit H) zero .eq (by intro h; cases h) (by intro h; cases h)
+  simpa [boolWord] using! ReleaseQuote.binary (local48 _ _ _ _ fit H) zero .eq (by intro h; cases h) (by intro h; cases h)
     (Inv32WideGuards.eqWord _ _ _ (lt_trans fit (by decide)) (by decide)) _ (Nat.le_succ _)
 
 def flagged (r : Runtime) (tm hi : Nat) (b : Bool) := (withHigh r tm hi).pushScope.declareLocal "#cond736" (.word (boolWord b))
@@ -76,13 +76,13 @@ theorem upper (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (tm hi :
   have F : Stmt.eval (n+5) t c (flag init) first.value = pure (.normal (flag result)) := by
     refine (Inv32Blocks.branch (n+4) t c (flag init) test.value _ _ (!init) (notFlag _ _ _ rfl)).trans ?_
     by_cases z : hi=0
-    · simp only [init,result,z,true_or,decide_true,Bool.not_true,Bool.false_eq_true,if_false]
+    · simp only [init,result,z,true_or,decide_true,Bool.not_true,Bool.false_eq_true,ite_false]
       change Stmt.eval (n+4) t c (flag true) .skip = _
       rw [Stmt.eval]
     · have i : init=false := decide_eq_false z
       have out : result=decide (ends hi≤tm) := by simp [result,z]
       rw [i,out]
-      simp only [Bool.not_false,if_true]
+      simp only [Bool.not_false,ite_true]
       have read := readEnd c (flag false).pushScope "high" hi (ends hi) rfl (table _ _ rfl (by omega))
       have P := Inv32Hoist.declEval (n+2) t c (flag false).pushScope "#read733" .uint256 _ _ (cleaned read endF _ (Nat.le_succ _)) (by rfl)
       let rt := fun b => flaggedEnd r tm hi b (ends hi)
@@ -94,13 +94,13 @@ theorem upper (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (tm hi :
     (Inv32Guards.readWord _ _ _ _ _ rfl)
   by_cases h : hi=0 ∨ ends hi≤tm
   · have res : result=true := decide_eq_true h
-    rw [if_pos h]
+    rw [ite_eq_left h]
     rw [show (if result=true then (ret (w48 "high")).value else Stmt.skip)=(ret (w48 "high")).value by simp [res]] at L
     have R' := (L.trans (retLocal _ _ _ _ "high" hi hf rfl))
     exact Inv32FloorFastPath.blockReturned _ _ _ _ _ _ _ ((Inv32FloorStart.seqStep _ _ _ _ _ _ _ D).trans
       ((Inv32FloorStart.seqStep _ _ _ _ _ _ _ F).trans (Inv32FloorFastPath.stop _ _ _ _ _ _ [] _ R')))
   · have res : result=false := decide_eq_false h
-    rw [if_neg h]
+    rw [ite_eq_right h]
     rw [show (if result=true then (ret (w48 "high")).value else Stmt.skip)=Stmt.skip by simp [res]] at L
     have skipped : Stmt.eval (n+4) t c (flag result) .skip = pure (.normal (flag result)) := by rw [Stmt.eval]
     rw [skipped] at L

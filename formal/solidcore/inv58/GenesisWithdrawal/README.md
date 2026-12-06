@@ -37,7 +37,7 @@ The single-leg frame preserves the other claim.
 
 ## Replay
 
-Run from the checkout with native Lean 4.28.0, native solc 0.8.35, and the
+Run from the checkout with native Lean 4.36.0, native solc 0.8.35, and the
 repository's Bun dependencies.
 
 ```sh

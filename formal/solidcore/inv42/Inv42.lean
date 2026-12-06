@@ -55,11 +55,11 @@ theorem get_sound {s : Store} {depth : Nat} {root : Id} {entries : List Entry}
     have distributed : pointEntries (join lists) key = join (fun i => pointEntries (lists i) key) := by
       simp [pointEntries, join, List.filter_append]
     rw [distributed]
-    simp only [get, if_neg live, if_neg (Nat.ne_of_gt pos)]
+    simp only [get, ite_eq_right live, ite_eq_right (Nat.ne_of_gt pos)]
     change (if high (s.nodes root).key level ≠ high key level then some zero else
       get s key depth (child (s.nodes root) digit)) = _
     by_cases matched : high key level = high (s.nodes root).key level
-    · rw [if_neg (not_not_intro matched.symm)]
+    · rw [ite_eq_right (not_not_intro matched.symm)]
       have valid : digit < 4 := radixDigit_lt _ _
       rcases (show digit = 0 ∨ digit = 1 ∨ digit = 2 ∨ digit = 3 by omega) with h | h | h | h
       · rw [h]; erw [ih 0]
@@ -102,11 +102,11 @@ theorem add_refines_public {key : Key} {delta : Amounts} {s next : Store} {root 
   unfold add
   split
   · rename_i guard
-    rw [if_pos guard] at returned
+    rw [ite_eq_left guard] at returned
     obtain ⟨rfl, rfl⟩ := Outcome.returned.inj returned
     rfl
   · rename_i active
-    rw [if_neg active] at returned
+    rw [ite_eq_right active] at returned
     rw [narrow, returned]
 
 
@@ -130,7 +130,7 @@ theorem step {key : Key} {delta : Amounts} {s next : Store}
     have scheduled : key ≠ 0 := fun h => active (.inl h)
     obtain ⟨after, updated, _, frame, deltaAt, _⟩ :=
       runAdd_preserves returned scheduled (fun h => active (.inr h)) empty model
-    exact ⟨after, updated, frame, fun cutoff => by rw [contribution, if_neg scheduled]; exact deltaAt cutoff⟩
+    exact ⟨after, updated, frame, fun cutoff => by rw [contribution, ite_eq_right scheduled]; exact deltaAt cutoff⟩
 
 
 def deltaEntries (updates : List Entry) : List Entry :=
@@ -277,14 +277,14 @@ theorem point_update {key query : Key} {delta : Amounts} {s next : Store}
       · simp [pointEntries, List.filter_append, sum_append, same, sum, plus_zero]
       · simp [pointEntries, List.filter_append, same, Ne.symm same, plus_zero]
     · intro cutoff
-      rw [answers, prefix_append, contribution, if_neg positive]
+      rw [answers, prefix_append, contribution, ite_eq_right positive]
       by_cases included : key ≤ cutoff <;> simp [through, included, effect, sum, plus_zero]
   · have eq : query = 0 := Classical.byContradiction live
     rw [eq, get_zero updated nextEmpty]
     have noZero : pointEntries before 0 = [] :=
       List.filter_eq_nil_iff.mpr (fun e mem yes => (model.sound empty).2.1.scheduled e mem (of_decide_eq_true yes))
     have different : (0 : Key) ≠ key := Ne.symm positive
-    rw [noZero, sum, if_neg different, plus_zero]
+    rw [noZero, sum, ite_eq_right different, plus_zero]
 
 /-- Prefix equality at all cutoffs determines every point and the units total. -/
 theorem observations {s next : Store} {root out : Id} {left right : List Entry}

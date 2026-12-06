@@ -31,8 +31,8 @@ def main():
     if [' '.join(claim.split()) for claim in claims] != [CLAIM]:
         raise SystemExit('Expected the audited INV-28 property.')
     version = subprocess.check_output([args.lean, '--version'], text=True)
-    if not version.startswith('Lean (version 4.28.0,'):
-        raise SystemExit('Expected Lean 4.28.0')
+    if not version.startswith('Lean (version 4.36.0,'):
+        raise SystemExit('Expected Lean 4.36.0')
     log = subprocess.check_output([args.lean, '-DwarningAsError=true', 'Inv28.lean'], cwd=HERE, text=True)
     audited = re.findall(r"^'Inv28\.(\w+)' depends on axioms: \[propext\]$", log, re.M)
     if sorted(audited) != sorted(THEOREMS):
