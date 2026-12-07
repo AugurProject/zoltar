@@ -93,7 +93,12 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 		require(originGame != address(0), 'Not a carried game');
 		deposit = IEscalationGameCarrySource(originGame).getDeposit(BinaryOutcomes.BinaryOutcome(outcomeIndex), depositIndex);
 		depositId = depositIdOf(originGame, outcomeIndex, depositIndex);
-		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.consumeCarriedDeposit, (outcomeIndex, depositId, deposit.amountAttoRep)));
+		require(!consumedDeposits[depositId], 'Deposit settled');
+		consumedDeposits[depositId] = true;
+		// Callers consume only the final winning outcome, whose effective inherited total is the stored total.
+		OutcomeState storage state = outcomeState[outcomeIndex];
+		require(deposit.amountAttoRep <= state.inheritedUnresolvedTotalAttoRep, 'Carried source low');
+		state.inheritedUnresolvedTotalAttoRep -= deposit.amountAttoRep;
 	}
 
 	/// @dev Callers settle only after finality, so live fork exports never contain spent deposits.

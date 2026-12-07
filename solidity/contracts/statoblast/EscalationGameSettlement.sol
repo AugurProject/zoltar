@@ -5,6 +5,8 @@ import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { EscalationGameCarry } from './EscalationGameCarry.sol';
 import { Deposit, NonDecisionState } from './EscalationGameTypes.sol';
 import { EscalationGameDepositDelegate } from './EscalationGameDepositDelegate.sol';
+import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
+import { ISecurityPoolReporterLedger } from './interfaces/ISecurityPoolReporterLedger.sol';
 
 abstract contract EscalationGameSettlement is EscalationGameCarry {
 	function getLocalUnresolvedPrincipalByVaultAndOutcome(address vault, BinaryOutcomes.BinaryOutcome outcome) external view returns (uint256) {
@@ -28,7 +30,7 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 		originalDepositAmountAttoRep = deposit.amountAttoRep;
 		uint256 burnAmountAttoRep;
 		(amountToWithdrawAttoRep, burnAmountAttoRep) = _computeWinningWithdrawal(outcomeIndex, deposit.amountAttoRep, deposit.cumulativeAmountAttoRep);
-		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.creditExternalClaimOwners, (depositor, amountToWithdrawAttoRep, burnAmountAttoRep)));
+		_releaseCarriedBacking(depositor, amountToWithdrawAttoRep, burnAmountAttoRep);
 		if (winnerHaircutPaidByFork) emit WinningHaircutPrepaid(outcome, depositId, burnAmountAttoRep);
 		else _burnRep(burnAmountAttoRep);
 		emit ClaimDeposit(depositor, outcome, depositId, originalDepositAmountAttoRep, amountToWithdrawAttoRep, winnerHaircutPaidByFork ? 0 : burnAmountAttoRep, true);
@@ -54,7 +56,7 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 		if (outcome == questionResolution) return _claimDepositForWinning(depositIndex, outcome);
 		(Deposit memory deposit, uint256 depositId) = _consumeLocalDeposit(uint8(outcome), depositIndex);
 		emit LosingDepositSettled(depositId, deposit.depositor, outcome, deposit.amountAttoRep);
-		_consumeEscrowedRepForBundle(deposit.depositor, deposit.amountAttoRep);
+		_releaseLocalEscrow(deposit.depositor, deposit.amountAttoRep);
 		return (deposit.depositor, 0, deposit.amountAttoRep);
 	}
 
@@ -99,14 +101,23 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 		uint256 burnAmountAttoRep;
 		(amountToWithdrawAttoRep, burnAmountAttoRep) = _computeWinningWithdrawal(uint8(outcome), deposit.amountAttoRep, deposit.cumulativeAmountAttoRep);
 		if (ordinarySettlementInitialized) ordinaryWinningReserveAttoRep -= amountToWithdrawAttoRep + burnAmountAttoRep;
-		_consumeEscrowedRepForBundle(depositor, originalDepositAmountAttoRep);
+		_releaseLocalEscrow(depositor, originalDepositAmountAttoRep);
 		_burnRep(burnAmountAttoRep);
 		emit ClaimDeposit(depositor, outcome, depositId, originalDepositAmountAttoRep, amountToWithdrawAttoRep, burnAmountAttoRep, true);
-		_safeTransferRep(depositor, amountToWithdrawAttoRep);
+		_transferRep(depositor, amountToWithdrawAttoRep);
 	}
 
-	function _burnRep(uint256 amountAttoRep) private {
-		if (amountAttoRep == 0) return;
-		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.burnReporterRep, (amountAttoRep)));
+	/// @dev Pays a carried claim and retires the inherited backing it spends; a prepaid haircut spends none.
+	function _releaseCarriedBacking(address depositor, uint256 amountAttoRep, uint256 burnAmountAttoRep) private {
+		uint256 backingConsumed = amountAttoRep + (winnerHaircutPaidByFork ? 0 : burnAmountAttoRep);
+		// Losing local principal may already be settled while its tokens still fund
+		// this reward. Check actual expenditure against tokens, not logical escrow.
+		ISecurityPoolReporterLedger custody = EscalationGameRepCustody.ledger(address(questionLedger));
+		require(EscalationGameRepCustody.balance(custody) >= backingConsumed, 'Escrow low');
+		uint256 inheritedBackingConsumed =
+			backingConsumed < forkCarryDisputeStakedAttoRep ? backingConsumed : forkCarryDisputeStakedAttoRep;
+		forkCarryDisputeStakedAttoRep -= inheritedBackingConsumed;
+		totalDisputeStakedAttoRep -= inheritedBackingConsumed;
+		EscalationGameRepCustody.transfer(custody, depositor, amountAttoRep);
 	}
 }

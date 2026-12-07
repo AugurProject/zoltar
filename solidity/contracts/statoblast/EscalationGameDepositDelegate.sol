@@ -26,22 +26,6 @@ import {
 contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGameEvents, IEscalationGameAuthorization {
 	using SafeERC20Ops for IERC20;
 
-	/// @dev Reachable through the game's internal delegate dispatch, not its public fallback.
-	function transferReporterRep(address recipient, uint256 amountAttoRep) external {
-		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
-		EscalationGameRepCustody.transfer(game.questionLedger(), recipient, amountAttoRep);
-	}
-
-	/// @notice Game delegatecall target: moves `amountAttoRep` from reporter custody to the question ledger and burns it there.
-	function burnReporterRep(uint256 amountAttoRep) external {
-		_burnReporterRep(IEscalationGameDepositContext(address(this)).questionLedger(), amountAttoRep);
-	}
-
-	function _burnReporterRep(address poolAddress, uint256 amountAttoRep) private {
-		EscalationGameRepCustody.transfer(poolAddress, poolAddress, amountAttoRep);
-		IQuestionLedger(poolAddress).burnEscalationWinnerHaircut(amountAttoRep);
-	}
-
 	function settleOrdinaryGame(bool releaseSurplus) external returns (uint256) {
 		require(!forkContinuation && nonDecisionState == NonDecisionState.None, 'Not ordinary settlement');
 		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
@@ -251,31 +235,6 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 			EscalationGameRepCustody.scheduleFinality(poolAddress, _reporterFinalAfter());
 		IQuestionLedger(poolAddress).refreshSecurityPoolFees();
 		emit ForkContinuationResumed(forkResumedAt);
-	}
-
-	/// @notice Game delegatecall target: marks a carried deposit consumed in this game and releases its inherited principal.
-	/// @dev Callers consume only the final winning outcome, whose effective inherited total is the stored total.
-	function consumeCarriedDeposit(uint8 outcomeIndex, uint256 depositId, uint256 amountAttoRep) external {
-		OutcomeState storage state = outcomeState[outcomeIndex];
-		require(!consumedDeposits[depositId], 'Deposit settled');
-		consumedDeposits[depositId] = true;
-		require(amountAttoRep <= state.inheritedUnresolvedTotalAttoRep, 'Carried source low');
-		state.inheritedUnresolvedTotalAttoRep -= amountAttoRep;
-	}
-
-	/// @notice Game delegatecall target: pays a carried-deposit claim to `bundleId` and releases the consumed fork-carry dispute stake.
-	function creditExternalClaimOwners(address bundleId, uint256 amountAttoRep, uint256 burnAmountAttoRep) external {
-		uint256 backingConsumed = amountAttoRep + (winnerHaircutPaidByFork ? 0 : burnAmountAttoRep);
-		address poolAddress = IEscalationGameDepositContext(address(this)).questionLedger();
-		// Losing local principal may already be settled while its tokens still fund
-		// this reward. Check actual expenditure against tokens, not logical escrow.
-		ISecurityPoolReporterLedger custody = EscalationGameRepCustody.ledger(poolAddress);
-		require(EscalationGameRepCustody.balance(custody) >= backingConsumed, 'Escrow low');
-		uint256 inheritedBackingConsumed =
-			backingConsumed < forkCarryDisputeStakedAttoRep ? backingConsumed : forkCarryDisputeStakedAttoRep;
-		forkCarryDisputeStakedAttoRep -= inheritedBackingConsumed;
-		totalDisputeStakedAttoRep -= inheritedBackingConsumed;
-		EscalationGameRepCustody.transfer(custody, bundleId, amountAttoRep);
 	}
 
 	function _reporterFinalAfter() private view returns (uint48) {

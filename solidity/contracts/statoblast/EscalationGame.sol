@@ -11,11 +11,8 @@ import { ESCALATION_TIME_LENGTH, NonDecisionState } from './EscalationGameTypes.
 import { EscalationGameDepositDelegate } from './EscalationGameDepositDelegate.sol';
 
 contract EscalationGame is EscalationGameSettlement {
-	EscalationGameDepositDelegate private immutable depositDelegate;
-
-	constructor(IQuestionLedger _questionLedger, ReputationToken _repToken, EscalationGameDepositDelegate _depositDelegate) EscalationGameState(_questionLedger, _repToken) {
+	constructor(IQuestionLedger _questionLedger, ReputationToken _repToken, EscalationGameDepositDelegate _depositDelegate) EscalationGameState(_questionLedger, _repToken, address(_depositDelegate)) {
 		fixedQuestionOutcome = BinaryOutcomes.BinaryOutcome.None;
-		depositDelegate = _depositDelegate;
 	}
 
 	function start(uint256 _startBondAttoRep, uint256 _nonDecisionThresholdAttoRep) external {
@@ -70,14 +67,10 @@ contract EscalationGame is EscalationGameSettlement {
 		lnRatioScaled = EscalationGameMath.computeLnRatioScaled(_startBondAttoRep, _nonDecisionThresholdAttoRep);
 	}
 
-	function _getDepositDelegate() internal view override returns (address) {
-		return address(depositDelegate);
-	}
-
 	/// @notice Routes only the signed deposit entry points to the deposit delegate.
 	/// @dev Returns or reverts with the delegate's exact output.
 	fallback() external {
-		address depositDelegateAddress = address(depositDelegate);
+		address depositDelegateAddress = depositDelegate;
 		// Right-aligned selector words compare directly against `shr(224, calldataload(0))`.
 		uint256 depositWithPermitSelector = uint32(EscalationGameDepositDelegate.depositRepOnOutcomeWithPermit.selector);
 		uint256 depositWithAuthorizationSelector = uint32(EscalationGameDepositDelegate.depositRepOnOutcomeWithAuthorization.selector);

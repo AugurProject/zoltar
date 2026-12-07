@@ -35,6 +35,39 @@ const claimDelegateArtifact = {
 			],
 			outputs: [{ name: '', type: 'bool' }],
 		},
+		{
+			type: 'function',
+			name: 'transferReporterRep',
+			stateMutability: 'nonpayable',
+			inputs: [
+				{ name: 'recipient', type: 'address' },
+				{ name: 'amountAttoRep', type: 'uint256' },
+			],
+			outputs: [],
+		},
+		{ type: 'function', name: 'burnReporterRep', stateMutability: 'nonpayable', inputs: [{ name: 'amountAttoRep', type: 'uint256' }], outputs: [] },
+		{
+			type: 'function',
+			name: 'creditExternalClaimOwners',
+			stateMutability: 'nonpayable',
+			inputs: [
+				{ name: 'recipient', type: 'address' },
+				{ name: 'amountAttoRep', type: 'uint256' },
+				{ name: 'burnAmountAttoRep', type: 'uint256' },
+			],
+			outputs: [],
+		},
+		{
+			type: 'function',
+			name: 'consumeCarriedDeposit',
+			stateMutability: 'nonpayable',
+			inputs: [
+				{ name: 'outcomeIndex', type: 'uint8' },
+				{ name: 'depositId', type: 'uint256' },
+				{ name: 'amountAttoRep', type: 'uint256' },
+			],
+			outputs: [],
+		},
 	] as const,
 }
 
@@ -107,15 +140,15 @@ describe('audit4: privileged and claim-checkpoint entry points are inert', () =>
 					['withdrawCarriedDeposit', () => caller.simulateContract({ ...g, functionName: 'withdrawCarriedDeposit', args: [game0, YES, 0n] })],
 					['recordDepositFromQuestionLedger', () => caller.simulateContract({ ...g, functionName: 'recordDepositFromQuestionLedger', args: [caller.account.address, YES, K, 1_000n * K] })],
 					// Selectors that exist only on the deposit delegate never reach it through the game's fallback.
-					['fallback transferReporterRep', () => caller.simulateContract({ ...viaDeposit, functionName: 'transferReporterRep', args: [caller.account.address, K] })],
-					['fallback burnReporterRep', () => caller.simulateContract({ ...viaDeposit, functionName: 'burnReporterRep', args: [K] })],
-					['fallback creditExternalClaimOwners', () => caller.simulateContract({ ...viaDeposit, functionName: 'creditExternalClaimOwners', args: [caller.account.address, K, 0n] })],
-					['fallback consumeCarriedDeposit', () => caller.simulateContract({ ...viaDeposit, functionName: 'consumeCarriedDeposit', args: [YES, firstLeaf.depositId, firstLeaf.amount] })],
+					['removed transferReporterRep', () => caller.simulateContract({ ...viaClaim, functionName: 'transferReporterRep', args: [caller.account.address, K] })],
+					['removed burnReporterRep', () => caller.simulateContract({ ...viaClaim, functionName: 'burnReporterRep', args: [K] })],
+					['removed creditExternalClaimOwners', () => caller.simulateContract({ ...viaClaim, functionName: 'creditExternalClaimOwners', args: [caller.account.address, K, 0n] })],
+					['removed consumeCarriedDeposit', () => caller.simulateContract({ ...viaClaim, functionName: 'consumeCarriedDeposit', args: [YES, firstLeaf.depositId, firstLeaf.amount] })],
 					['fallback recordDeposit', () => caller.simulateContract({ ...viaDeposit, functionName: 'recordDeposit', args: [caller.account.address, YES, K, 1_000n * K] })],
 					['fallback settleOrdinaryGame', () => caller.simulateContract({ ...viaDeposit, functionName: 'settleOrdinaryGame', args: [true] })],
 					['fallback initializeForkClaimCheckpoint', () => caller.simulateContract({ ...viaClaim, functionName: 'initializeForkClaimCheckpoint', args: [game0] })],
 					// The shared delegates hold no game state of their own.
-					['delegate transferReporterRep', () => caller.simulateContract({ abi: depositDelegateArtifact.abi, address: infra.escalationGameDepositDelegate, functionName: 'transferReporterRep', args: [caller.account.address, K] })],
+					['delegate settleOrdinaryGame', () => caller.simulateContract({ abi: depositDelegateArtifact.abi, address: infra.escalationGameDepositDelegate, functionName: 'settleOrdinaryGame', args: [true] })],
 					['delegate recordDeposit', () => caller.simulateContract({ abi: depositDelegateArtifact.abi, address: infra.escalationGameDepositDelegate, functionName: 'recordDeposit', args: [caller.account.address, YES, K, K] })],
 					['delegate resumeFromFork', () => caller.simulateContract({ abi: depositDelegateArtifact.abi, address: infra.escalationGameDepositDelegate, functionName: 'resumeFromFork' })],
 				]
