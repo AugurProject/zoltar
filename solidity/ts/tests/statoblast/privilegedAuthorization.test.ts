@@ -217,7 +217,7 @@ describe('Statoblast: privileged authorization matrix', () => {
 						args: [attacker.account.address, QuestionOutcome.Yes, 1n, 1n],
 					}),
 				),
-			/Only pool/,
+			/Only question ledger/,
 		)
 		const internalDelegateCalls = [
 			{
@@ -242,11 +242,11 @@ describe('Statoblast: privileged authorization matrix', () => {
 					attacker.writeContract({
 						abi: statoblast_EscalationGame_EscalationGame.abi,
 						address: escalationGame,
-						functionName: 'withdrawDeposit',
+						functionName: 'claimLocalDeposit',
 						args: [0n, QuestionOutcome.Yes],
 					}),
 				),
-			/Only pool/,
+			/Only question ledger/,
 		)
 	})
 })

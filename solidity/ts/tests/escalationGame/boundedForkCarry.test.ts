@@ -16,7 +16,7 @@ describe('Escalation game: fork carry readiness', () => {
 		await fixture.startEscalationFromFork(child.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, 0n)
 		const zeros = [0n, 0n, 0n] as const
 		const read = <T extends 'forkCarryInitialized' | 'isForkCarryFundingComplete' | 'sourceGame'>(functionName: T) => client.readContract({ abi: gameArtifact.abi, address: child.escalationGameAddress, functionName })
-		await expect(client.simulateContract({ abi: gameArtifact.abi, address: child.escalationGameAddress, functionName: 'initializeForkCarry', args: [child.testQuestionLedgerAddress] })).rejects.toThrow('Only pool')
+		await expect(client.simulateContract({ abi: gameArtifact.abi, address: child.escalationGameAddress, functionName: 'initializeForkCarry', args: [child.testQuestionLedgerAddress] })).rejects.toThrow('Only question ledger')
 		expect(await read('forkCarryInitialized')).toBe(false)
 		expect(await read('isForkCarryFundingComplete')).toBe(false)
 		await expect(client.simulateContract({ abi: poolArtifact.abi, address: child.testQuestionLedgerAddress, functionName: 'resumeEscalationGameFromFork' })).rejects.toThrow('Fork carry underfunded')

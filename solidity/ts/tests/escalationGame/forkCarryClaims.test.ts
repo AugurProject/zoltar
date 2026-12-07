@@ -21,8 +21,8 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 		resumeEscalationFromFork,
 		depositOnOutcomeViaProofTestQuestionLedger,
 		assertEscrowAccounting,
-		withdrawCarriedDepositViaTestQuestionLedger,
-		withdrawLocalDepositViaTestQuestionLedger,
+		claimCarriedDepositViaTestQuestionLedger,
+		claimLocalDepositViaTestQuestionLedger,
 		assertOutcomeCarryTotalsMatchComponents,
 		initializeCarryViaTestQuestionLedger,
 		initializeCarryFromSourceViaTestQuestionLedger,
@@ -83,7 +83,7 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 
 		const activationTime = await getActivationTime(client, escalationGameAddress)
 		await mockWindow.setTime(activationTime + ESCALATION_TIME_LENGTH + 1n)
-		await withdrawLocalDepositViaTestQuestionLedger(testQuestionLedgerAddress, 1n, QuestionOutcome.Yes)
+		await claimLocalDepositViaTestQuestionLedger(testQuestionLedgerAddress, 1n, QuestionOutcome.Yes)
 		assert.strictEqual(await readIsDepositConsumed(client, escalationGameAddress, depositIdOf(escalationGameAddress, QuestionOutcome.Yes, 1n)), true)
 		assert.strictEqual(await readIsDepositConsumed(client, escalationGameAddress, depositIdOf(escalationGameAddress, QuestionOutcome.Yes, 0n)), false)
 		assert.strictEqual(await readIsDepositConsumed(client, escalationGameAddress, depositIdOf(escalationGameAddress, QuestionOutcome.No, 1n)), false)
@@ -110,7 +110,7 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 		for (const index of [0n, 1n]) {
 			const depositId = depositIdOf(parent.escalationGameAddress, QuestionOutcome.Yes, index)
 			assert.strictEqual(await readIsDepositConsumed(client, child.escalationGameAddress, depositId), false)
-			await withdrawCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress, QuestionOutcome.Yes, index)
+			await claimCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress, QuestionOutcome.Yes, index)
 			assert.strictEqual(await readIsDepositConsumed(client, child.escalationGameAddress, depositId), true, 'the child records the carried claim')
 			assert.strictEqual(await readIsDepositConsumed(client, parent.escalationGameAddress, depositId), false, 'the source game is never written')
 		}
@@ -133,9 +133,9 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 		await resumeEscalationFromFork(child.escalationGameAddress)
 		await depositOnOutcomeViaProofTestQuestionLedger(child.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, 2n * reportBond)
 		await advanceForkContinuationPastStart(child.escalationGameAddress, recursiveResolutionTargetCost)
-		await assert.rejects(withdrawCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, child.testQuestionLedgerAddress, QuestionOutcome.Yes, 0n), /Carried source low/)
+		await assert.rejects(claimCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, child.testQuestionLedgerAddress, QuestionOutcome.Yes, 0n), /Carried source low/)
 		assert.strictEqual(await readCarryTotal(client, child.escalationGameAddress, QuestionOutcome.Yes), 3n * reportBond, 'rejection must preserve both inherited and local unresolved principal')
-		await withdrawLocalDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, 0n, QuestionOutcome.Yes)
+		await claimLocalDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, 0n, QuestionOutcome.Yes)
 		assert.strictEqual(await readCarryTotal(client, child.escalationGameAddress, QuestionOutcome.Yes), reportBond, 'the independently funded local deposit must still settle')
 		await assertOutcomeCarryTotalsMatchComponents(child.escalationGameAddress)
 	})
@@ -149,11 +149,11 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 
 		const carried = await readCarryTotal(client, parent.escalationGameAddress, QuestionOutcome.Yes)
 		const child = await deployForkContinuationEscalationGame(0n, carried + (await readCarryTotal(client, parent.escalationGameAddress, QuestionOutcome.No)))
-		await assert.rejects(withdrawCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress, QuestionOutcome.Yes, 0n), /Question not final/)
+		await assert.rejects(claimCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress, QuestionOutcome.Yes, 0n), /Question not final/)
 		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress)
 		await advanceForkContinuationPastStart(child.escalationGameAddress, recursiveResolutionTargetCost)
 
-		const claim = (origin: Address, outcome: QuestionOutcome, index: bigint) => withdrawCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, origin, outcome, index)
+		const claim = (origin: Address, outcome: QuestionOutcome, index: bigint) => claimCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, origin, outcome, index)
 		await assert.rejects(claim(parent.escalationGameAddress, QuestionOutcome.No, 0n), /Not winning outcome/)
 		await assert.rejects(claim(parent.escalationGameAddress, QuestionOutcome.Yes, 1n), /Bad deposit index/)
 		await assert.rejects(claim(unrelated.escalationGameAddress, QuestionOutcome.Yes, 0n), /Not a carried game/)

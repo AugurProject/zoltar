@@ -29,7 +29,7 @@ abstract contract EscalationGameState is EscalationGameStorage, IEscalationGameE
 	event ForkContinuationResidualRepBurned(uint256 amountAttoRep);
 
 	modifier onlyQuestionLedger() {
-		require(msg.sender == address(questionLedger), 'Only pool');
+		require(msg.sender == address(questionLedger), 'Only question ledger');
 		_;
 	}
 
@@ -42,7 +42,7 @@ abstract contract EscalationGameState is EscalationGameStorage, IEscalationGameE
 	}
 
 	function disputeStakedRepByVaultAttoRep(address vault) public view returns (uint256 amountAttoRep) {
-		return _claimEscrowedRepByVault(vault);
+		return _escrowedRepOfDepositor(vault);
 	}
 
 	/// @dev Every deposit holds a positive amount, so `amountAttoRep` is never zero.

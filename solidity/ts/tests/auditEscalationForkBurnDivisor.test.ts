@@ -85,8 +85,7 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 	const installCarryFromSource = (questionLedger: Address, sourceGame: Address) => writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'initializeForkCarryFromSource', args: [sourceGame] }))
 	const installStubCarry = (questionLedger: Address, carryTotals: readonly [bigint, bigint, bigint], resolutionBalances: readonly [bigint, bigint, bigint]) =>
 		writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'initializeForkCarryWithResolutionBalances', args: [carryTotals, resolutionBalances] }))
-	const claimCarried = (questionLedger: Address, originGame: Address, outcome: QuestionOutcome, depositIndex: bigint) =>
-		writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'withdrawCarriedDeposit', args: [originGame, outcome, depositIndex] }))
+	const claimCarried = (questionLedger: Address, originGame: Address, outcome: QuestionOutcome, depositIndex: bigint) => writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'claimCarriedDeposit', args: [originGame, outcome, depositIndex] }))
 
 	// Reporter custody, not the game's own token balance, backs a security pool game.
 	const fundReporterBalance = async (questionLedger: Address, amountAttoRep: bigint) => await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'fundReporterBalance', args: [amountAttoRep] }))

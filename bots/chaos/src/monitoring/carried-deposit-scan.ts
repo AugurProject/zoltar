@@ -136,7 +136,7 @@ export async function scanCarriedDeposits(context: {
 		}
 		const [bindingCapital, gameWithdrawal, simulation] = await drainConcurrent([
 			gameBindingCapital,
-			client.simulateContract({ abi: escalationGameAbi, address: candidate.game, account: candidate.pool, args: [claim.originGame, candidate.outcome, claim.depositIndex], blockNumber, functionName: 'withdrawCarriedDeposit' }),
+			client.simulateContract({ abi: escalationGameAbi, address: candidate.game, account: candidate.pool, args: [claim.originGame, candidate.outcome, claim.depositIndex], blockNumber, functionName: 'claimCarriedDeposit' }),
 			client.simulateContract({ abi: questionLedgerAbi, address: candidate.pool, account: context.wallet, args: [candidate.outcome, [claim]], blockNumber, functionName: 'withdrawForkedEscalationDeposits' }),
 		])
 		const economics = computeWinningEconomics({

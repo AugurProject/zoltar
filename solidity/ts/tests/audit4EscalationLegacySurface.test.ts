@@ -137,7 +137,7 @@ describe('audit4: privileged and claim-checkpoint entry points are inert', () =>
 					['startFromFork', () => caller.simulateContract({ ...g, functionName: 'startFromFork', args: [1n, 2n, 0n, YES, false, 0n] })],
 					['resumeFromFork', () => caller.simulateContract({ ...g, functionName: 'resumeFromFork' })],
 					['initializeForkCarry', () => caller.simulateContract({ ...g, functionName: 'initializeForkCarry', args: [game0] })],
-					['withdrawCarriedDeposit', () => caller.simulateContract({ ...g, functionName: 'withdrawCarriedDeposit', args: [game0, YES, 0n] })],
+					['claimCarriedDeposit', () => caller.simulateContract({ ...g, functionName: 'claimCarriedDeposit', args: [game0, YES, 0n] })],
 					['recordDepositFromQuestionLedger', () => caller.simulateContract({ ...g, functionName: 'recordDepositFromQuestionLedger', args: [caller.account.address, YES, K, 1_000n * K] })],
 					// Selectors that exist only on the deposit delegate never reach it through the game's fallback.
 					['removed transferReporterRep', () => caller.simulateContract({ ...viaClaim, functionName: 'transferReporterRep', args: [caller.account.address, K] })],

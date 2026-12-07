@@ -1285,6 +1285,35 @@ export const escalationGameAbi = [
 	{ type: 'fallback', stateMutability: 'nonpayable' },
 	{ type: 'function', name: 'activationTime', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'uint256', internalType: 'uint256' }] },
 	{ type: 'function', name: 'canTriggerOwnFork', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'bool', internalType: 'bool' }] },
+	{
+		type: 'function',
+		name: 'claimCarriedDeposit',
+		stateMutability: 'nonpayable',
+		inputs: [
+			{ name: 'originGame', type: 'address', internalType: 'address' },
+			{ name: 'outcome', type: 'uint8', internalType: 'enum BinaryOutcomes.BinaryOutcome' },
+			{ name: 'depositIndex', type: 'uint256', internalType: 'uint256' },
+		],
+		outputs: [
+			{ name: 'depositor', type: 'address', internalType: 'address' },
+			{ name: 'amountToWithdrawAttoRep', type: 'uint256', internalType: 'uint256' },
+			{ name: 'originalDepositAmountAttoRep', type: 'uint256', internalType: 'uint256' },
+		],
+	},
+	{
+		type: 'function',
+		name: 'claimLocalDeposit',
+		stateMutability: 'nonpayable',
+		inputs: [
+			{ name: 'depositIndex', type: 'uint256', internalType: 'uint256' },
+			{ name: 'outcome', type: 'uint8', internalType: 'enum BinaryOutcomes.BinaryOutcome' },
+		],
+		outputs: [
+			{ name: 'depositor', type: 'address', internalType: 'address' },
+			{ name: 'amountToWithdrawAttoRep', type: 'uint256', internalType: 'uint256' },
+			{ name: 'originalDepositAmountAttoRep', type: 'uint256', internalType: 'uint256' },
+		],
+	},
 	{ type: 'function', name: 'computeCurveFinalityElapsed', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'uint256', internalType: 'uint256' }] },
 	{ type: 'function', name: 'computeIterativeAttritionCostAttoRep', stateMutability: 'view', inputs: [{ name: 'timeSinceStart', type: 'uint256', internalType: 'uint256' }], outputs: [{ name: '', type: 'uint256', internalType: 'uint256' }] },
 	{ type: 'function', name: 'computeTimeSinceStartFromAttritionCostAttoRep', stateMutability: 'view', inputs: [{ name: 'attritionCostAttoRep', type: 'uint256', internalType: 'uint256' }], outputs: [{ name: '', type: 'uint256', internalType: 'uint256' }] },
@@ -1452,35 +1481,6 @@ export const escalationGameAbi = [
 	{ type: 'function', name: 'totalCostAttoRep', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'uint256', internalType: 'uint256' }] },
 	{ type: 'function', name: 'totalDisputeStakedAttoRep', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'uint256', internalType: 'uint256' }] },
 	{ type: 'function', name: 'winnerHaircutPaidByFork', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'bool', internalType: 'bool' }] },
-	{
-		type: 'function',
-		name: 'withdrawCarriedDeposit',
-		stateMutability: 'nonpayable',
-		inputs: [
-			{ name: 'originGame', type: 'address', internalType: 'address' },
-			{ name: 'outcome', type: 'uint8', internalType: 'enum BinaryOutcomes.BinaryOutcome' },
-			{ name: 'depositIndex', type: 'uint256', internalType: 'uint256' },
-		],
-		outputs: [
-			{ name: 'depositor', type: 'address', internalType: 'address' },
-			{ name: 'amountToWithdrawAttoRep', type: 'uint256', internalType: 'uint256' },
-			{ name: 'originalDepositAmountAttoRep', type: 'uint256', internalType: 'uint256' },
-		],
-	},
-	{
-		type: 'function',
-		name: 'withdrawDeposit',
-		stateMutability: 'nonpayable',
-		inputs: [
-			{ name: 'depositIndex', type: 'uint256', internalType: 'uint256' },
-			{ name: 'outcome', type: 'uint8', internalType: 'enum BinaryOutcomes.BinaryOutcome' },
-		],
-		outputs: [
-			{ name: 'depositor', type: 'address', internalType: 'address' },
-			{ name: 'amountToWithdrawAttoRep', type: 'uint256', internalType: 'uint256' },
-			{ name: 'originalDepositAmountAttoRep', type: 'uint256', internalType: 'uint256' },
-		],
-	},
 ] as const
 
 export const multicall3Abi = [

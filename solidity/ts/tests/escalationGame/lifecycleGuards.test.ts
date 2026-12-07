@@ -24,7 +24,7 @@ describe('Escalation Game: lifecycle and guards', () => {
 		fundEscalationGame,
 		depositOnOutcomeViaProofTestQuestionLedger,
 		depositOnOutcomeViaTestQuestionLedger,
-		withdrawCarriedDepositViaTestQuestionLedger,
+		claimCarriedDepositViaTestQuestionLedger,
 		initializeCarryViaTestQuestionLedger,
 		initializeCarryFromSourceViaTestQuestionLedger,
 		deployForkContinuationEscalationGame,
@@ -128,7 +128,7 @@ describe('Escalation Game: lifecycle and guards', () => {
 				functionName: 'resumeFromFork',
 				args: [],
 			}),
-			/Only pool/,
+			/Only question ledger/,
 		)
 		await assert.rejects(resumeEscalationFromFork(fork.escalationGameAddress), /Fork carry underfunded/)
 		await initializeCarryViaTestQuestionLedger(fork.testQuestionLedgerAddress, [0n, 0n, 0n])
@@ -148,7 +148,7 @@ describe('Escalation Game: lifecycle and guards', () => {
 				functionName: 'initializeForkCarry',
 				args: [unauthorized.testQuestionLedgerAddress],
 			}),
-			/Only pool/,
+			/Only question ledger/,
 		)
 
 		const repeated = await deployForkContinuationEscalationGame()
@@ -294,7 +294,7 @@ describe('Escalation Game: lifecycle and guards', () => {
 		await mockWindow.advanceTime(FRESH_FORK_RESPONSE_PERIOD + 1n)
 		assert.strictEqual(await getQuestionResolution(client, child.escalationGameAddress), QuestionOutcome.Yes, 'the carried balances should resolve to the fixed child outcome')
 
-		const claim = (origin: Address, depositIndex: bigint) => withdrawCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, origin, QuestionOutcome.Yes, depositIndex)
+		const claim = (origin: Address, depositIndex: bigint) => claimCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, origin, QuestionOutcome.Yes, depositIndex)
 		await assert.rejects(claim(parent.escalationGameAddress, 1n), /Bad deposit index/)
 		await assert.rejects(claim(child.escalationGameAddress, 0n), /Not a carried game/)
 		assert.strictEqual(await readCarryTotal(client, child.escalationGameAddress, QuestionOutcome.Yes), parentCarryTotal, 'a rejected claim must preserve the inherited carry total')

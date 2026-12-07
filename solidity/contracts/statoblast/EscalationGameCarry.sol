@@ -110,7 +110,7 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 		require(!consumedDeposits[depositId], 'Deposit settled');
 		consumedDeposits[depositId] = true;
 		state.localUnresolvedTotalAttoRep -= deposit.amountAttoRep;
-		localUnresolvedPrincipalByVault[deposit.depositor][outcomeIndex] -= deposit.amountAttoRep;
+		localUnresolvedPrincipalByDepositor[deposit.depositor][outcomeIndex] -= deposit.amountAttoRep;
 	}
 
 	function _getEffectiveInheritedUnresolvedTotalAttoRep(uint8 outcomeIndex) internal view returns (uint256) {

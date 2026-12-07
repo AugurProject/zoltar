@@ -26,7 +26,7 @@ describe('Escalation Game: carried claim payouts', () => {
 		fundEscalationGame,
 		advanceForkContinuationPastStart,
 		depositOnOutcomeViaProofTestQuestionLedger,
-		withdrawCarriedDepositViaTestQuestionLedger,
+		claimCarriedDepositViaTestQuestionLedger,
 		initializeCarryFromSourceViaTestQuestionLedger,
 		deployForkContinuationEscalationGame,
 	} = fixture
@@ -42,7 +42,7 @@ describe('Escalation Game: carried claim payouts', () => {
 	const readBacking = async (escalationGameAddress: Address) => await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'getDisputeBackingAttoRep' })
 
 	const readDepositCount = async (game: Address, outcome: QuestionOutcome) => await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'getDepositCount', args: [outcome] })
-	const claimCarried = async (child: { testQuestionLedgerAddress: Address }, origin: Address, outcome: QuestionOutcome, index: bigint) => await withdrawCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, origin, outcome, index)
+	const claimCarried = async (child: { testQuestionLedgerAddress: Address }, origin: Address, outcome: QuestionOutcome, index: bigint) => await claimCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, origin, outcome, index)
 
 	// Test-only: empties the game's reporter custody by moving its REP out as the game itself.
 	const drainReporterCustody = async (testQuestionLedgerAddress: Address, escalationGameAddress: Address) => {

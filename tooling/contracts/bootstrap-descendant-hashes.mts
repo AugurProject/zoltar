@@ -12,15 +12,15 @@ export type BootstrapDescendantHashProfile = 'deterministic' | 'mainnet' | 'sepo
 const PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES: Readonly<Record<string, Hash>> = {
 	securityPoolCapitalRepairAuctionDelegate: '0x1355023429398087f90f7af3312e39b42f63161a0ae85729aa54e4007581a63d',
 	securityPoolCapitalLifecycleDelegate: '0xa368c3daef1c963a44c9e4f155394336d5081710e2f02ef55ca98376fc616652',
-	escalationGameCreationCodePartOne: '0x1375d1f5e783b173a40847f5c6b3709567b8f3c2c3fff6cc76338c27667e3d5c',
-	escalationGameCreationCodePartTwo: '0xb3b9c6f374d17c503bb7cec85f68f65e70938a881fe8e3afe850a72143a3e5a6',
+	escalationGameCreationCodePartOne: '0x00686238f9a4e9d0b1f82da8e85d64dab0e0cbf2c69c1d67e4e1f7eb2a764421',
+	escalationGameCreationCodePartTwo: '0x0f066b165f28f22a2af3faf2fc2cde5e1f295163b6916e683803e76dee1384e3',
 	securityPoolAuctionCreationCodeFirstChunk: '0xe93a509210ef4c34a4e49fd669d06e1d1cc5624d84cfd143641ae2da5d128d04',
 	securityPoolAuctionCreationCodeSecondChunk: '0xbb4fec419dad048a722cde8e0ae08350b2c98975a030d0570033b15226b8fca5',
 	securityPoolAuctionVaultImplementation: '0xb7544bdc5016ff8552e6568f409dbea33df44b46762b08e5ac15fd14043ae19d',
 	securityPoolCapitalCreationCodeFirstChunk: '0x019e4f902dce491bffcf1d08ab9011359c51077efdd55433f4565dad7cf33fe3',
 	securityPoolCapitalCreationCodeSecondChunk: '0x8c03e3cd850ef7f497b9c75f756c483580fc3485b1fc1edd8814d53e0f7a51eb',
 	questionLedgerCreationCodeFirstChunk: '0x6ddc1978abb2bb6ed57c9cf206059182a2f99e4148bbe347a51299913d8c54f8',
-	questionLedgerCreationCodeSecondChunk: '0xab76fab4b26b48c9ad9d9230a73e266a4cf5c1990b0810378e851ae6995f4bcf',
+	questionLedgerCreationCodeSecondChunk: '0x84500cb9be6e87729513181f4e66ee74a6189baefa43ae52c071e6f999c88cb8',
 	securityPoolForkCreationCodeFirstChunk: '0x189a7f8787afe4d22f9c7451f6589c6ad5f8455b8f8511dd00253bb27dd5da2b',
 	securityPoolForkCreationCodeSecondChunk: '0x7aff0e5ab79d010b6b6f853cdf66fc340451b19dee88908482b3210e67b1e4f4',
 	securityPoolServicesCreationCodeFirstChunk: '0xba09f762f6031c7e51f5d609320ef1e71a87dcf6ebf0351ae7310881f8c7ebbd',
@@ -36,27 +36,27 @@ const PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES: Readonly<Rec
 export const EXPECTED_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES: Readonly<Record<BootstrapDescendantHashProfile, Readonly<Record<string, Hash>>>> = {
 	sepolia: {
 		...PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES,
-		questionLedgerDeployer: '0xd81b68155f6c39229978b184060f77adb6339c1ae8a2bebec06b11aa0f4d7c59',
+		questionLedgerDeployer: '0x8085afb772c17cf903c8c64efd65ac362f7757e27c60274e07d1da822647e4d4',
 	},
 	deterministic: {
 		...PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES,
-		questionLedgerDeployer: '0x5c28f4d0a3cc5817f711d9f2afe99a9cd45488a07534756f1c9b580147cd1505',
+		questionLedgerDeployer: '0x4746974b0a53080dfd5bb407be3cf446ff6d490d495d9f05a7096feb1b10e229',
 	},
 	mainnet: {
 		...PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES,
-		questionLedgerDeployer: '0x66526f3d26f7c61be63d7dc254a2f37a4d9086ed07c1a9ffde49cbfe80960ea6',
+		questionLedgerDeployer: '0xc5ab54ccfd15ad4e5d783bdcf4c2b9e628328f2a15f433169e3248d7f442260e',
 	},
 }
 
 // Only descendants that embed a selected Zoltar address differ between the two genesis deployments.
 export const EXPECTED_NO_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES: Readonly<Record<BootstrapDescendantHashProfile, Readonly<Record<string, Hash>>>> = {
 	sepolia: {
-		questionLedgerDeployer: '0x94c9a395c5b234f02f4b9f4dc2cfcd6ea5da3acefa82c867e786862a41fbbd33',
+		questionLedgerDeployer: '0xc5c08f4daccb9e962063c6f895701eeae7f7ca4869f510dc30b4c5121c80887b',
 	},
 	deterministic: {
-		questionLedgerDeployer: '0x291e876ceb91732c9351f66e3c0c56bf875ea97ab8ac94e6ff6e597d8b8e55f9',
+		questionLedgerDeployer: '0xfd01af6ce1fa40b6d1e827d670ad6721da32450c2649c5558026fe408e7bae66',
 	},
 	mainnet: {
-		questionLedgerDeployer: '0x931191d4208c2dfb028253379c8400c00a9ab9e0586218f6fa3abcfa04a1b75a',
+		questionLedgerDeployer: '0x8cc5acf0e91f549698a0e79380fcf704b9b8016acb4cd127af0814cd282b23f9',
 	},
 }

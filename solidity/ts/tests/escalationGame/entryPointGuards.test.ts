@@ -21,7 +21,7 @@ describe('Escalation Game: deposits and entry-point guards', () => {
 		resumeEscalationFromFork,
 		initializeCarryViaTestQuestionLedger,
 		depositOnOutcomeViaProofTestQuestionLedger,
-		withdrawLocalDepositViaTestQuestionLedger,
+		claimLocalDepositViaTestQuestionLedger,
 		startEscalation,
 		depositOnOutcomeViaTestQuestionLedger,
 	} = fixture
@@ -186,23 +186,23 @@ describe('Escalation Game: deposits and entry-point guards', () => {
 	test.each([
 		{ name: 'None', outcome: QuestionOutcome.None, depositFirst: true },
 		{ name: 'out of enum range', outcome: 4, depositFirst: false },
-	])('local withdrawDeposit reverts when outcome is $name', async ({ outcome, depositFirst }) => {
+	])('local claimLocalDeposit reverts when outcome is $name', async ({ outcome, depositFirst }) => {
 		const { escalationGameAddress: escalationGame, testQuestionLedgerAddress } = await deployEscalationGameTestQuestionLedger()
 		if (depositFirst) await depositOnOutcomeViaTestQuestionLedger(testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, reportBond)
 		await mockWindow.setTime((await getActivationTime(client, escalationGame)) + ESCALATION_TIME_LENGTH + 1n)
-		await assert.rejects(withdrawLocalDepositViaTestQuestionLedger(testQuestionLedgerAddress, 0n, outcome))
+		await assert.rejects(claimLocalDepositViaTestQuestionLedger(testQuestionLedgerAddress, 0n, outcome))
 	})
 
 	test('both local and carried withdrawals accept only the question ledger', async () => {
 		const { escalationGameAddress: escalationGame, testQuestionLedgerAddress } = await deployEscalationGameTestQuestionLedger()
 		await depositOnOutcomeViaTestQuestionLedger(testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, reportBond)
 		await mockWindow.setTime((await getActivationTime(client, escalationGame)) + ESCALATION_TIME_LENGTH + 1n)
-		await assert.rejects(client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'withdrawDeposit', args: [0n, QuestionOutcome.Yes] }), /Only pool/)
-		await assert.rejects(client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'withdrawCarriedDeposit', args: [escalationGame, QuestionOutcome.Yes, 0n] }), /Only pool/)
+		await assert.rejects(client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'claimLocalDeposit', args: [0n, QuestionOutcome.Yes] }), /Only question ledger/)
+		await assert.rejects(client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'claimCarriedDeposit', args: [escalationGame, QuestionOutcome.Yes, 0n] }), /Only question ledger/)
 		// The question ledger rejects None first; reaching the game directly, None has no outcome slot.
-		await assert.rejects(withdrawLocalDepositViaTestQuestionLedger(testQuestionLedgerAddress, 0n, QuestionOutcome.None), /array out-of-bounds access/)
-		await withdrawLocalDepositViaTestQuestionLedger(testQuestionLedgerAddress, 0n, QuestionOutcome.Yes)
-		await assert.rejects(withdrawLocalDepositViaTestQuestionLedger(testQuestionLedgerAddress, 0n, QuestionOutcome.Yes), /Deposit settled/)
+		await assert.rejects(claimLocalDepositViaTestQuestionLedger(testQuestionLedgerAddress, 0n, QuestionOutcome.None), /array out-of-bounds access/)
+		await claimLocalDepositViaTestQuestionLedger(testQuestionLedgerAddress, 0n, QuestionOutcome.Yes)
+		await assert.rejects(claimLocalDepositViaTestQuestionLedger(testQuestionLedgerAddress, 0n, QuestionOutcome.Yes), /Deposit settled/)
 	})
 
 	test('reporter custody deposits reject false-returning REP transfers', async () => {

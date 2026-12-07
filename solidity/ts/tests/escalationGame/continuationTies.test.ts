@@ -26,7 +26,7 @@ describe('Escalation Game: fork continuation funding and inherited ties', () => 
 		fundEscalationGame,
 		advanceForkContinuationPastStart,
 		depositOnOutcomeViaProofTestQuestionLedger,
-		withdrawCarriedDepositViaTestQuestionLedger,
+		claimCarriedDepositViaTestQuestionLedger,
 		initializeCarryWithResolutionBalancesViaTestQuestionLedger,
 		initializeCarryFromSourceViaTestQuestionLedger,
 		deployEscalationGameTestQuestionLedger,
@@ -158,7 +158,7 @@ describe('Escalation Game: fork continuation funding and inherited ties', () => 
 		const walletBefore = await getERC20Balance(client, getRepTokenAddress(0n), client.account.address)
 		const burnedBefore = await getERC20Balance(client, getRepTokenAddress(0n), addressString(BURN_ADDRESS))
 		// The fixed grandchild finds the Yes deposit two games up its lineage.
-		const claimAncestorDeposit = async () => await withdrawCarriedDepositViaTestQuestionLedger(descendant.testQuestionLedgerAddress, parent.escalationGameAddress, QuestionOutcome.Yes, 0n)
+		const claimAncestorDeposit = async () => await claimCarriedDepositViaTestQuestionLedger(descendant.testQuestionLedgerAddress, parent.escalationGameAddress, QuestionOutcome.Yes, 0n)
 		await claimAncestorDeposit()
 		const paid = (await getERC20Balance(client, getRepTokenAddress(0n), client.account.address)) - walletBefore
 		const burned = (await getERC20Balance(client, getRepTokenAddress(0n), addressString(BURN_ADDRESS))) - burnedBefore

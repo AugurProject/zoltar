@@ -219,7 +219,7 @@ contract QuestionLedger is QuestionLedgerStorage {
 		BinaryOutcomes.BinaryOutcome withdrawalOutcome = BinaryOutcomes.BinaryOutcome(uint8(outcome));
 		address beneficiary;
 		for (uint256 index = 0; index < deposits.length; index++) {
-			(address depositor, , ) = escalationGame.withdrawCarriedDeposit(deposits[index].originGame, withdrawalOutcome, deposits[index].depositIndex);
+			(address depositor, , ) = escalationGame.claimCarriedDeposit(deposits[index].originGame, withdrawalOutcome, deposits[index].depositIndex);
 			beneficiary = _requireOneDepositor(beneficiary, depositor);
 		}
 	}
@@ -254,7 +254,7 @@ contract QuestionLedger is QuestionLedgerStorage {
 		require(questionOutcome != BinaryOutcomes.BinaryOutcome.None, 'Question not final');
 		address beneficiary;
 		for (uint256 index = 0; index < depositIndexes.length; index++) {
-			(address depositor, , ) = escalationGame.withdrawDeposit(depositIndexes[index], outcome);
+			(address depositor, , ) = escalationGame.claimLocalDeposit(depositIndexes[index], outcome);
 			beneficiary = _requireOneDepositor(beneficiary, depositor);
 		}
 	}

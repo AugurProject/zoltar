@@ -23,7 +23,7 @@ describe('Escalation math parity', () => {
 		deployForkContinuationEscalationGame,
 		depositOnOutcomeViaTestQuestionLedger,
 		initializeCarryFromSourceViaTestQuestionLedger,
-		withdrawCarriedDepositViaTestQuestionLedger,
+		claimCarriedDepositViaTestQuestionLedger,
 		advanceForkContinuationPastStart,
 	} = fixture
 	let mockWindow: AnvilWindowEthereum
@@ -190,7 +190,7 @@ describe('Escalation math parity', () => {
 		await assert.rejects(readPreviewDepositOnOutcome(escalationGame, QuestionOutcome.Invalid, 8n * reportBond), /Invalid deposit preview/)
 	})
 
-	test('shared winning-withdrawal math matches local withdrawDeposit', async () => {
+	test('shared winning-withdrawal math matches local claimLocalDeposit', async () => {
 		const { escalationGameAddress, testQuestionLedgerAddress } = await deployEscalationGameTestQuestionLedger()
 		await depositOnOutcomeViaTestQuestionLedger(testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, 5n * reportBond)
 		await depositOnOutcomeViaTestQuestionLedger(testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, 5n * reportBond)
@@ -214,7 +214,7 @@ describe('Escalation math parity', () => {
 		const preview = await client.simulateContract({
 			abi: escalationGameProofTestPoolArtifact.abi,
 			address: testQuestionLedgerAddress,
-			functionName: 'withdrawLocalDeposit',
+			functionName: 'claimLocalDeposit',
 			args: [0n, QuestionOutcome.Yes],
 		})
 		const [, claimedAmount, originalDepositAmountAttoRep] = preview.result
@@ -249,14 +249,14 @@ describe('Escalation math parity', () => {
 		const preview = await client.simulateContract({
 			abi: escalationGameProofTestPoolArtifact.abi,
 			address: child.testQuestionLedgerAddress,
-			functionName: 'withdrawCarriedDeposit',
+			functionName: 'claimCarriedDeposit',
 			args: [parent.escalationGameAddress, QuestionOutcome.Yes, 1n],
 		})
 		const [, claimedAmount, originalDepositAmountAttoRep] = preview.result
 		assert.strictEqual(originalDepositAmountAttoRep, secondDeposit.amountAttoRep, 'claim preview should preserve the original imported winning principal size')
 		assert.strictEqual(sharedWithdrawal, claimedAmount, 'shared imported model should match carried claim settlement')
 
-		await withdrawCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress, QuestionOutcome.Yes, 1n)
+		await claimCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress, QuestionOutcome.Yes, 1n)
 		assert.strictEqual(await readCarryTotal(client, child.escalationGameAddress, QuestionOutcome.Yes), firstWinningDepositAmount, 'withdrawing the later carried deposit should leave only the first winning imported principal unresolved')
 	})
 })

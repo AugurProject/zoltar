@@ -31,7 +31,7 @@ export async function assertEveryDepositPathRejects(depositor: WriteClient, ledg
 		await expect(depositor.writeContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'depositWalletRepToEscalationGame', args: [outcome, amount] })).rejects.toThrow(reasons.ledger)
 		await expect(depositor.writeContract({ abi: gameArtifact.abi, address: game, functionName: 'depositRepOnOutcome', args: [outcome, amount] })).rejects.toThrow(reasons.game)
 		// The pool-funded record path is the question ledger's alone; a direct caller is refused.
-		await expect(depositor.writeContract({ abi: gameArtifact.abi, address: game, functionName: 'recordDepositFromQuestionLedger', args: [depositor.account.address, outcome, amount, amount] })).rejects.toThrow('Only pool')
+		await expect(depositor.writeContract({ abi: gameArtifact.abi, address: game, functionName: 'recordDepositFromQuestionLedger', args: [depositor.account.address, outcome, amount, amount] })).rejects.toThrow('Only question ledger')
 		await expect(depositor.writeContract({ abi: signedDepositAbi, address: game, functionName: 'depositRepOnOutcomeWithPermit', args: [outcome, amount, 2n ** 64n, 27, zeroWord, zeroWord] })).rejects.toThrow(reasons.game)
 		await expect(depositor.writeContract({ abi: signedDepositAbi, address: game, functionName: 'depositRepOnOutcomeWithAuthorization', args: [depositor.account.address, outcome, amount, 0n, 2n ** 64n, zeroWord, 27, zeroWord, zeroWord] })).rejects.toThrow(reasons.game)
 	}

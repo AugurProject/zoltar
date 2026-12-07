@@ -211,27 +211,27 @@ export function useEscalationGameFixture() {
 	}
 
 	// Claims `originGame`'s deposit `depositIndex` on `outcome`, carried into the ledger's continuation game.
-	const withdrawCarriedDepositViaTestQuestionLedger = async (testQuestionLedgerAddress: Address, originGame: Address, outcome: QuestionOutcome, depositIndex: bigint) =>
+	const claimCarriedDepositViaTestQuestionLedger = async (testQuestionLedgerAddress: Address, originGame: Address, outcome: QuestionOutcome, depositIndex: bigint) =>
 		await writeContractAndWait(
 			client,
 			async () =>
 				await client.writeContract({
 					abi: escalationGameProofTestPoolArtifact.abi,
 					address: testQuestionLedgerAddress,
-					functionName: 'withdrawCarriedDeposit',
+					functionName: 'claimCarriedDeposit',
 					args: [originGame, outcome, depositIndex],
 				}),
 		)
 
-	// Settles one local deposit through the question ledger's `withdrawDeposit(depositIndex, outcome)` path.
-	const withdrawLocalDepositViaTestQuestionLedger = async (testQuestionLedgerAddress: Address, depositIndex: bigint, outcome: QuestionOutcome) =>
+	// Settles one local deposit through the question ledger's `claimLocalDeposit(depositIndex, outcome)` path.
+	const claimLocalDepositViaTestQuestionLedger = async (testQuestionLedgerAddress: Address, depositIndex: bigint, outcome: QuestionOutcome) =>
 		await writeContractAndWait(
 			client,
 			async () =>
 				await client.writeContract({
 					abi: escalationGameProofTestPoolArtifact.abi,
 					address: testQuestionLedgerAddress,
-					functionName: 'withdrawLocalDeposit',
+					functionName: 'claimLocalDeposit',
 					args: [depositIndex, outcome],
 				}),
 		)
@@ -255,7 +255,7 @@ export function useEscalationGameFixture() {
 				await client.writeContract({
 					abi: escalationGameProofTestPoolArtifact.abi,
 					address: testQuestionLedgerAddress,
-					functionName: 'withdrawLocalDeposit',
+					functionName: 'claimLocalDeposit',
 					args: [depositIndex, outcome],
 				}),
 		)
@@ -315,8 +315,8 @@ export function useEscalationGameFixture() {
 		depositOnOutcomeViaProofTestQuestionLedger,
 		assertEscrowAccounting,
 		assertLocalYesAccountingModel,
-		withdrawCarriedDepositViaTestQuestionLedger,
-		withdrawLocalDepositViaTestQuestionLedger,
+		claimCarriedDepositViaTestQuestionLedger,
+		claimLocalDepositViaTestQuestionLedger,
 		depositOnOutcomeViaTestQuestionLedger,
 		claimWinningDepositAndReadClaimLog,
 		...carryHelpers,

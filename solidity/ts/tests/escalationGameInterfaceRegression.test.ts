@@ -139,7 +139,7 @@ test('EscalationGame storage layout matches the shared delegate accounting', () 
 			{ label: 'sourceGame', slot: '8', offset: 0, type: 'address' },
 			{ label: 'outcomeState', slot: '9', offset: 0, type: 'struct OutcomeState[3]' },
 			{ label: 'consumedDeposits', slot: '21', offset: 0, type: 'mapping(uint256 => bool)' },
-			{ label: 'localUnresolvedPrincipalByVault', slot: '22', offset: 0, type: 'mapping(address => uint256[3])' },
+			{ label: 'localUnresolvedPrincipalByDepositor', slot: '22', offset: 0, type: 'mapping(address => uint256[3])' },
 			{ label: 'totalDisputeStakedAttoRep', slot: '23', offset: 0, type: 'uint256' },
 			{ label: 'forkCarryRequiresBacking', slot: '24', offset: 0, type: 'bool' },
 			{ label: 'winnerHaircutPaidByFork', slot: '24', offset: 1, type: 'bool' },

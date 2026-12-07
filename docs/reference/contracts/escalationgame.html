@@ -21,7 +21,7 @@
 				<h2 id="interactions">State-changing interactions</h2>
 				<p>The <a href="../contracts.html#table-columns">contract index</a> defines the columns. Rows marked &quot;through <code>fallback()</code>&quot; are not in the compiled ABI: the fallback forwards the signed deposit selectors to <code>EscalationGameDepositDelegate</code> by <code>delegatecall</code>, returning or reverting with the delegate output. Every other unknown selector reverts. A call restricted to the owning question ledger or its forker reverts without reason data for any other caller. See <a href="../../explanation/escalation-game.html">escalation deadlines and continuations</a>.</p>
 				<!-- Validated read ABI fingerprint: db4fda0ac6703402290129dd378e0da58da0829c95f005158f65409bfdace5df -->
-				<!-- Validated complete compiled ABI fingerprint: 43b139ed174efa95916ffc4116325ae53d60e6af2fb0295ad474cd97be33b21b -->
+				<!-- Validated complete compiled ABI fingerprint: f8a0d86d00a51faf0b1a17877070aa0448a2e6adf68173a53a9eba0e15a2bbc3 -->
 				<table>
 					<thead>
 						<tr>
@@ -49,7 +49,7 @@
 						</tr>
 						<tr>
 							<td><code>resumeFromFork()</code></td>
-							<td>Owning <code>QuestionLedger</code> only (<code>Only pool</code>)</td>
+							<td>Owning <code>QuestionLedger</code> only (<code>Only question ledger</code>)</td>
 							<td>Fork-continuation mode; not previously resumed; aggregate REP funding complete (<code>isForkCarryFundingComplete</code>). Funding stays incomplete until the inherited carry is initialized, even for empty history. When the canonical factory records nonzero initial backing, the live reporter balance must cover that actual escrow after source surplus and native fork burn. Without recorded initial backing, it must cover effective inherited unresolved principal plus local unresolved principal across all three outcomes.</td>
 							<td>Resumes once carry funding is complete, anchored at the child branch activation timestamp shared by every inherited game. Without a fixed outcome, the deadline adds only remaining curve time; a fixed outcome follows its inherited security pool deadline, which is the branch activation itself when the current fork fixes that question. Late question materialization never moves the anchor. If the game is final and its universe has already forked again, resuming records the non-decision threshold as its settlement threshold so later migration cannot reduce payouts. Final resolution also checks whether a native fork stopped the universe’s security pool clock at or before that deadline. That clock counts a branch’s activation as its first second, so a deadline at the branch anchor, such as a fixed outcome’s, still finalizes when the universe forked before its branch activated.</td>
 							<td><code>ForkContinuationResumed</code></td>
@@ -77,28 +77,28 @@
 						</tr>
 						<tr>
 							<td><code>recordDepositFromQuestionLedger(depositor, outcome, amountAttoRep, expectedCumulativeAttoRep)</code><wbr /></td>
-							<td>Owning <code>QuestionLedger</code> only (<code>Only pool</code>)</td>
+							<td>Owning <code>QuestionLedger</code> only (<code>Only question ledger</code>)</td>
 							<td>The <code>previewDepositOnOutcome</code> prerequisites: the question ledger previews the same deposit earlier in the call and records exactly the quoted amount and cumulative balance. The outcome is below the threshold (<code>Outcome full</code>).</td>
 							<td>Appends the nominal deposit and returns its deposit id. In ordinary games, it burns any increase in the minimum outcome balance the same way as <code>depositRepOnOutcome</code>; only the new report’s retained contribution receives collateral credit. Continuations burn no ordinary surplus.</td>
 							<td><code>DepositOnOutcome</code>, <code>EscalationSurplusBurned</code> when the ordinary minimum increases, and <code>NonDecisionReached</code> when the deposit reaches non-decision</td>
 						</tr>
 						<tr>
-							<td><code>withdrawDeposit(depositIndex, outcome)</code><wbr /></td>
-							<td>Owning <code>QuestionLedger</code> only (<code>Only pool</code>)</td>
+							<td><code>claimLocalDeposit(depositIndex, outcome)</code><wbr /></td>
+							<td>Owning <code>QuestionLedger</code> only (<code>Only question ledger</code>)</td>
 							<td>Explicit non-decision state is <code>None</code>; game final; valid local deposit index, unsettled unless it is a retired ordinary loser. The calling question ledger requires a non-<code>None</code> supplied outcome (<code>No outcome</code>), which selects the deposit’s side, and a final question outcome, which it reads from the game’s <code>getFinalQuestionResolution()</code>.</td>
 							<td>Settles one local deposit after resolution. An ordinary first claim freezes the winning liability but leaves terminal surplus for an explicit <code>settleOrdinaryGame()</code> or <code>sweepResidualRepToQuestionLedger()</code> call; ordinary losers retire together and a valid losing index returns zero repeatedly. A winner consumes its reserved payout and burn and pays the immutable depositor. Continuation losers still consume their individual escrow.</td>
 							<td><code>OrdinarySettlementInitialized</code> on first ordinary settlement. Winners and continuation losers emit <code>VaultEscrowUpdated</code>; continuation losers also emit <code>LosingDepositSettled</code>, and winners emit <code>ClaimDeposit</code>, whose burn amount records only REP burned by that claim, and positive payout or burn signals. Retired ordinary losers emit no per-deposit settlement event.</td>
 						</tr>
 						<tr>
 							<td><code>initializeForkCarry(sourceGame)</code></td>
-							<td>Owning <code>QuestionLedger</code> only (<code>Only pool</code>)</td>
+							<td>Owning <code>QuestionLedger</code> only (<code>Only question ledger</code>)</td>
 							<td>Fork-continuation mode (<code>No fork mode</code>); carry not yet initialized (<code>Carry initialized</code>); <code>sourceGame</code> is neither zero nor this game (<code>Bad source game</code>).</td>
 							<td>Records <code>sourceGame</code> and copies its per-outcome carried principal (<code>getCarryTotalsAttoRep()</code>) and resolution balances (<code>getOutcomeBalancesAttoRep()</code>) in one call. The inherited backing becomes the whole dispute escrow. Two or more threshold-full inherited balances set <code>nonDecisionState</code> to <code>InheritedThresholdTie</code> without creating a local timestamp. Deposits are not copied: claims read them from the games that accepted them.</td>
 							<td><code>InheritedThresholdTie</code> when the copied balances meet the non-decision threshold</td>
 						</tr>
 						<tr>
-							<td><code>withdrawCarriedDeposit(originGame, outcome, depositIndex)</code><wbr /></td>
-							<td>Owning <code>QuestionLedger</code> only (<code>Only pool</code>)</td>
+							<td><code>claimCarriedDeposit(originGame, outcome, depositIndex)</code><wbr /></td>
+							<td>Owning <code>QuestionLedger</code> only (<code>Only question ledger</code>)</td>
 							<td>Game final (<code>Question not final</code>); supplied outcome is the final outcome (<code>Not winning outcome</code>); <code>originGame</code> is <code>sourceGame</code> or a game reached by following <code>sourceGame</code> links, including the first game that was not carried (<code>Not a carried game</code>); the index exists there (<code>Bad deposit index</code>); the deposit is not yet consumed in this game (<code>Deposit settled</code>); its amount is within the outcome’s unclaimed inherited principal (<code>Carried source low</code>); custody holds the payout and any haircut it releases (<code>Escrow low</code>).</td>
 							<td>Walks from <code>sourceGame</code> through each game’s own <code>sourceGame</code> until it reaches <code>originGame</code>, reads that game’s deposit <code>depositIndex</code> on <code>outcome</code>, marks its deposit id consumed in this game, transfers any positive winning payout, and burns the positive escalation haircut unless the fork already paid it. Sibling continuations of one source keep separate consumption records.</td>
 							<td><code>ClaimDeposit</code> with <code>transferredRep = true</code> and the actual claim burn; <code>WinningHaircutPrepaid</code> records the assessed haircut when the fork already paid it. REP payout <code>Transfer</code> and escalation-haircut burn signals occur only when positive</td>

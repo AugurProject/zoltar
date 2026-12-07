@@ -202,12 +202,12 @@ contract EscalationGameProofTestQuestionLedger {
 		escalationGame.initializeForkCarry(address(source));
 	}
 
-	function withdrawCarriedDeposit(address originGame, BinaryOutcomes.BinaryOutcome outcome, uint256 depositIndex) external returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep) {
-		return escalationGame.withdrawCarriedDeposit(originGame, outcome, depositIndex);
+	function claimCarriedDeposit(address originGame, BinaryOutcomes.BinaryOutcome outcome, uint256 depositIndex) external returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep) {
+		return escalationGame.claimCarriedDeposit(originGame, outcome, depositIndex);
 	}
 
-	function withdrawLocalDeposit(uint256 depositIndex, BinaryOutcomes.BinaryOutcome outcome) external returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep) {
-		return escalationGame.withdrawDeposit(depositIndex, outcome);
+	function claimLocalDeposit(uint256 depositIndex, BinaryOutcomes.BinaryOutcome outcome) external returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep) {
+		return escalationGame.claimLocalDeposit(depositIndex, outcome);
 	}
 
 	function sweepResidualRepToQuestionLedger() external {

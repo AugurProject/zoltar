@@ -12,11 +12,11 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 	function getLocalUnresolvedPrincipalByVaultAndOutcome(address vault, BinaryOutcomes.BinaryOutcome outcome) external view returns (uint256) {
 		require(outcome != BinaryOutcomes.BinaryOutcome.None, 'No outcome');
 		if (_isRetiredOrdinaryOutcome(uint8(outcome))) return 0;
-		return localUnresolvedPrincipalByVault[vault][uint8(outcome)];
+		return localUnresolvedPrincipalByDepositor[vault][uint8(outcome)];
 	}
 
 	/// @notice Pays a winning claim of `originGame`'s deposit `depositIndex` on `outcome`, carried into this continuation.
-	function withdrawCarriedDeposit(address originGame, BinaryOutcomes.BinaryOutcome outcome, uint256 depositIndex)
+	function claimCarriedDeposit(address originGame, BinaryOutcomes.BinaryOutcome outcome, uint256 depositIndex)
 		external
 		onlyQuestionLedger
 		returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep)
@@ -36,7 +36,7 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 		emit ClaimDeposit(depositor, outcome, depositId, originalDepositAmountAttoRep, amountToWithdrawAttoRep, winnerHaircutPaidByFork ? 0 : burnAmountAttoRep, true);
 	}
 
-	function withdrawDeposit(uint256 depositIndex, BinaryOutcomes.BinaryOutcome outcome)
+	function claimLocalDeposit(uint256 depositIndex, BinaryOutcomes.BinaryOutcome outcome)
 		public
 		onlyQuestionLedger
 		returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep)

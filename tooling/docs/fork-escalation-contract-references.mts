@@ -1,7 +1,7 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const forkEscalationContractReferences: ContractReference[] = [
 	{
-		compiledAbiFingerprint: '43b139ed174efa95916ffc4116325ae53d60e6af2fb0295ad474cd97be33b21b',
+		compiledAbiFingerprint: 'f8a0d86d00a51faf0b1a17877070aa0448a2e6adf68173a53a9eba0e15a2bbc3',
 		name: 'EscalationGame',
 		purpose: 'Escrows outcome REP, raises the running resolution cost, detects [non-decision](./glossary.html#non-decision-threshold), and settles local or carried deposits.',
 		readAbiFingerprint: 'db4fda0ac6703402290129dd378e0da58da0829c95f005158f65409bfdace5df',
@@ -197,7 +197,7 @@ export const forkEscalationContractReferences: ContractReference[] = [
 			},
 			{
 				call: '`resumeFromFork()`',
-				caller: 'Owning `QuestionLedger` only (`Only pool`)',
+				caller: 'Owning `QuestionLedger` only (`Only question ledger`)',
 				effect:
 					'Resumes once carry funding is complete, anchored at the child branch activation timestamp shared by every inherited game. Without a fixed outcome, the deadline adds only remaining curve time; a fixed outcome follows its inherited security pool deadline, which is the branch activation itself when the current fork fixes that question. Late question materialization never moves the anchor. If the game is final and its universe has already forked again, resuming records the non-decision threshold as its settlement threshold so later migration cannot reduce payouts. Final resolution also checks whether a native fork stopped the universe’s security pool clock at or before that deadline. That clock counts a branch’s activation as its first second, so a deadline at the branch anchor, such as a fixed outcome’s, still finalizes when the universe forked before its branch activated.',
 				declarations: [
@@ -253,7 +253,7 @@ export const forkEscalationContractReferences: ContractReference[] = [
 			},
 			{
 				call: '`recordDepositFromQuestionLedger(depositor, outcome, amountAttoRep, expectedCumulativeAttoRep)`',
-				caller: 'Owning `QuestionLedger` only (`Only pool`)',
+				caller: 'Owning `QuestionLedger` only (`Only question ledger`)',
 				effect: 'Appends the nominal deposit and returns its deposit id. In ordinary games, it burns any increase in the minimum outcome balance the same way as `depositRepOnOutcome`; only the new report\u2019s retained contribution receives collateral credit. Continuations burn no ordinary surplus.',
 				declarations: [
 					{
@@ -264,11 +264,11 @@ export const forkEscalationContractReferences: ContractReference[] = [
 				signals: '`DepositOnOutcome`, `EscalationSurplusBurned` when the ordinary minimum increases, and `NonDecisionReached` when the deposit reaches non-decision',
 			},
 			{
-				call: '`withdrawDeposit(depositIndex, outcome)`',
-				caller: 'Owning `QuestionLedger` only (`Only pool`)',
+				call: '`claimLocalDeposit(depositIndex, outcome)`',
+				caller: 'Owning `QuestionLedger` only (`Only question ledger`)',
 				declarations: [
 					{
-						name: 'withdrawDeposit',
+						name: 'claimLocalDeposit',
 						sourcePath: 'solidity/contracts/statoblast/EscalationGameSettlement.sol',
 					},
 				],
@@ -281,7 +281,7 @@ export const forkEscalationContractReferences: ContractReference[] = [
 			},
 			{
 				call: '`initializeForkCarry(sourceGame)`',
-				caller: 'Owning `QuestionLedger` only (`Only pool`)',
+				caller: 'Owning `QuestionLedger` only (`Only question ledger`)',
 				declarations: [
 					{
 						name: 'initializeForkCarry',
@@ -294,11 +294,11 @@ export const forkEscalationContractReferences: ContractReference[] = [
 				signals: '`InheritedThresholdTie` when the copied balances meet the non-decision threshold',
 			},
 			{
-				call: '`withdrawCarriedDeposit(originGame, outcome, depositIndex)`',
-				caller: 'Owning `QuestionLedger` only (`Only pool`)',
+				call: '`claimCarriedDeposit(originGame, outcome, depositIndex)`',
+				caller: 'Owning `QuestionLedger` only (`Only question ledger`)',
 				declarations: [
 					{
-						name: 'withdrawCarriedDeposit',
+						name: 'claimCarriedDeposit',
 						sourcePath: 'solidity/contracts/statoblast/EscalationGameSettlement.sol',
 					},
 				],

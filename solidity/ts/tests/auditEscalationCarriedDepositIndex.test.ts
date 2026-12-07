@@ -71,7 +71,7 @@ describe('Audit regression: carried claims name a deposit by its own game and in
 		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'getFinalQuestionResolution' }), BigInt(QuestionOutcome.Yes))
 	}
 
-	const claim = (grandchild: Game, origin: Address, depositIndex: bigint) => client.writeContract({ abi: proofTestPoolArtifact.abi, address: grandchild.questionLedger, functionName: 'withdrawCarriedDeposit', args: [origin, QuestionOutcome.Yes, depositIndex] })
+	const claim = (grandchild: Game, origin: Address, depositIndex: bigint) => client.writeContract({ abi: proofTestPoolArtifact.abi, address: grandchild.questionLedger, functionName: 'claimCarriedDeposit', args: [origin, QuestionOutcome.Yes, depositIndex] })
 
 	test('a child-local deposit keeps its own interval in a grandchild claim and never aliases an ancestor index', async () => {
 		const childDepositorA = addressString(TEST_ADDRESSES[1])

@@ -27,8 +27,8 @@ abstract contract EscalationGameStorage {
 	// Deposit id -> consumed by a claim or settlement in this game. Holds this game's own deposits
 	// and, in a continuation, deposits carried from ancestor games.
 	mapping(uint256 => bool) internal consumedDeposits;
-	// Vault -> original unconsumed local principal indexed by BinaryOutcome (Invalid, Yes, No).
-	mapping(address => uint256[3]) internal localUnresolvedPrincipalByVault;
+	// Depositor -> original unconsumed local principal indexed by BinaryOutcome (Invalid, Yes, No).
+	mapping(address => uint256[3]) internal localUnresolvedPrincipalByDepositor;
 
 	// Logical escrow: unsettled local/bundle principal plus remaining inherited
 	// backing. This is not the token balance or a budget for winner rewards.
@@ -60,8 +60,8 @@ abstract contract EscalationGameStorage {
 		}
 	}
 
-	function _claimEscrowedRepByVault(address vault) internal view returns (uint256 amountAttoRep) {
-		uint256[3] storage principal = localUnresolvedPrincipalByVault[vault];
+	function _escrowedRepOfDepositor(address depositor) internal view returns (uint256 amountAttoRep) {
+		uint256[3] storage principal = localUnresolvedPrincipalByDepositor[depositor];
 		if (ordinarySettlementInitialized) return principal[uint8(ordinarySettlementOutcome)];
 		return principal[0] + principal[1] + principal[2];
 	}
