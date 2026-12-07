@@ -5,13 +5,12 @@ import { Zoltar } from '../../Zoltar.sol';
 import { ReputationToken } from '../../ReputationToken.sol';
 import { BinaryOutcomes } from '../../statoblast/BinaryOutcomes.sol';
 import { EscalationGame } from '../../statoblast/EscalationGame.sol';
-import { CarriedDepositProof } from '../../statoblast/EscalationGameTypes.sol';
-import { MerkleMountainRange } from '../../statoblast/MerkleMountainRange.sol';
+import { Deposit } from '../../statoblast/EscalationGameTypes.sol';
 import { SecurityPoolReporterLedger } from '../../statoblast/SecurityPoolReporterLedger.sol';
 
 /// @dev One test contract that is the game's question ledger, its bound security pool, and the
 /// pool's reporter custody. Escalation games always run under security pool custody; this keeps
-/// that custody path real while letting tests drive the ledger and carry snapshots directly.
+/// that custody path real while letting tests drive the ledger and the inherited carry directly.
 contract EscalationGameProofTestQuestionLedger {
 	Zoltar public immutable zoltar;
 	uint248 public immutable universeId;
@@ -143,60 +142,68 @@ contract EscalationGameProofTestQuestionLedger {
 	function depositOnOutcome(address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amount) external returns (uint256, uint256) {
 		(uint256 acceptedAmount, uint256 resultingCumulativeAmount) = escalationGame.previewDepositOnOutcome(outcome, amount);
 		require(repToken().transferFrom(msg.sender, address(escalationGame), acceptedAmount), 'Transfer failed');
-		uint256 parentDepositIndex = escalationGame.recordDepositFromQuestionLedger(depositor, outcome, acceptedAmount, resultingCumulativeAmount);
-		return (acceptedAmount, parentDepositIndex);
+		uint256 depositId = escalationGame.recordDepositFromQuestionLedger(depositor, outcome, acceptedAmount, resultingCumulativeAmount);
+		return (acceptedAmount, depositId);
 	}
 
-	function recordDeposit(address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amount, uint256 expectedCumulativeAmount) external returns (uint256 parentDepositIndex) {
+	function recordDeposit(address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amount, uint256 expectedCumulativeAmount) external returns (uint256 depositId) {
 		return escalationGame.recordDepositFromQuestionLedger(depositor, outcome, amount, expectedCumulativeAmount);
 	}
 
-	function initializeForkCarrySnapshot(bytes32[64][3] memory inheritedCarryPeaks, uint256[3] memory inheritedCarryLeafCounts, uint256[3] memory inheritedCarryTotals) external {
-		_fundOnce(inheritedCarryTotals[0] + inheritedCarryTotals[1] + inheritedCarryTotals[2]);
-		_initializeSnapshot(address(0x0), bytes32(0), inheritedCarryPeaks, inheritedCarryLeafCounts, inheritedCarryTotals, inheritedCarryTotals);
+	// Carry this ledger exports when it stands in for a source game, so tests can install arbitrary totals.
+	uint256[3] private stubCarryTotals;
+	uint256[3] private stubResolutionBalances;
+	// One deposit per outcome the stand-in reports at index 0, so tests can claim it from a continuation.
+	mapping(BinaryOutcomes.BinaryOutcome => Deposit) private stubDeposits;
+
+	/// @notice Stand-in source game: never a continuation, so a claim's lineage walk stops here.
+	function sourceGame() external pure returns (address) {
+		return address(0);
 	}
 
-	function initializeForkCarrySnapshotWithResolutionBalances(bytes32[64][3] memory inheritedCarryPeaks, uint256[3] memory inheritedCarryLeafCounts, uint256[3] memory inheritedCarryTotals, uint256[3] memory inheritedResolutionBalances) external {
-		_fundOnce(inheritedResolutionBalances[0] + inheritedResolutionBalances[1] + inheritedResolutionBalances[2]);
-		_initializeSnapshot(address(0x0), bytes32(0), inheritedCarryPeaks, inheritedCarryLeafCounts, inheritedCarryTotals, inheritedResolutionBalances);
+	function getCarryTotalsAttoRep() external view returns (uint256[3] memory) {
+		return stubCarryTotals;
 	}
 
-	function initializeForkCarrySnapshotFromSource(address sourceGame, bytes32 snapshotId, bytes32[64][3] memory inheritedCarryPeaks, uint256[3] memory inheritedCarryLeafCounts, uint256[3] memory inheritedCarryTotals) external {
-		_fundOnce(inheritedCarryTotals[0] + inheritedCarryTotals[1] + inheritedCarryTotals[2]);
-		_initializeSnapshot(sourceGame, snapshotId, inheritedCarryPeaks, inheritedCarryLeafCounts, inheritedCarryTotals, inheritedCarryTotals);
+	function getOutcomeBalancesAttoRep() external view returns (uint256[3] memory) {
+		return stubResolutionBalances;
 	}
 
-	function _fundOnce(uint256 amountAttoRep) private {
-		if (amountAttoRep > 0 && escalationGame.forkCarrySnapshotOutcomesInitialized() == 0)
-			fundReporterBalance(amountAttoRep);
+	function setStubDeposit(BinaryOutcomes.BinaryOutcome outcome, Deposit calldata deposit) external {
+		stubDeposits[outcome] = deposit;
 	}
 
-	function _initializeSnapshot(address sourceGame, bytes32 snapshotId, bytes32[64][3] memory peaks, uint256[3] memory leafCounts, uint256[3] memory totals, uint256[3] memory balances) private {
-		uint8 nextOutcome = escalationGame.forkCarrySnapshotOutcomesInitialized();
-		require(nextOutcome < 3, 'Snapshot initialized');
-		if (snapshotId == bytes32(0)) {
-			bytes32[3] memory roots;
-			for (uint8 outcome = 0; outcome < 3; outcome++) {
-				bytes32 root;
-				bool first = true;
-				for (uint256 height = 64; height > 0; ) {
-					unchecked {
-						--height;
-					}
-					if (((leafCounts[outcome] >> height) & 1) == 0) continue;
-					root =
-						first ? peaks[outcome][height] : MerkleMountainRange.hashParent(peaks[outcome][height], root);
-					first = false;
-				}
-				roots[outcome] = root;
-			}
-			snapshotId = keccak256(abi.encode(sourceGame, roots, leafCounts, totals, balances));
-		}
-		escalationGame.initializeForkCarryOutcome(sourceGame, snapshotId, peaks[nextOutcome], leafCounts[nextOutcome], totals[nextOutcome], balances[nextOutcome]);
+	function getDeposit(BinaryOutcomes.BinaryOutcome outcome, uint256 depositIndex) external view returns (Deposit memory) {
+		require(depositIndex == 0, 'Bad deposit index');
+		return stubDeposits[outcome];
 	}
 
-	function withdrawDeposit(BinaryOutcomes.BinaryOutcome outcome, CarriedDepositProof calldata proof) external returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep) {
-		return escalationGame.withdrawDeposit(proof, outcome);
+	/// @notice Installs carried totals with equal resolution balances from this stand-in source, funding them.
+	function initializeForkCarry(uint256[3] memory carryTotals) external {
+		_installStubCarry(carryTotals, carryTotals, carryTotals[0] + carryTotals[1] + carryTotals[2]);
+	}
+
+	/// @notice Installs carried totals and resolution balances from this stand-in source, funding the balances.
+	function initializeForkCarryWithResolutionBalances(uint256[3] memory carryTotals, uint256[3] memory resolutionBalances) external {
+		_installStubCarry(carryTotals, resolutionBalances, resolutionBalances[0] + resolutionBalances[1] + resolutionBalances[2]);
+	}
+
+	function _installStubCarry(uint256[3] memory carryTotals, uint256[3] memory resolutionBalances, uint256 funding) private {
+		stubCarryTotals = carryTotals;
+		stubResolutionBalances = resolutionBalances;
+		fundReporterBalance(funding);
+		escalationGame.initializeForkCarry(address(this));
+	}
+
+	/// @notice Installs exactly what `source` exports to a fork continuation, funding its carried principal.
+	function initializeForkCarryFromSource(EscalationGame source) external {
+		uint256[3] memory carryTotals = source.getCarryTotalsAttoRep();
+		fundReporterBalance(carryTotals[0] + carryTotals[1] + carryTotals[2]);
+		escalationGame.initializeForkCarry(address(source));
+	}
+
+	function withdrawCarriedDeposit(address originGame, BinaryOutcomes.BinaryOutcome outcome, uint256 depositIndex) external returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep) {
+		return escalationGame.withdrawCarriedDeposit(originGame, outcome, depositIndex);
 	}
 
 	function withdrawLocalDeposit(uint256 depositIndex, BinaryOutcomes.BinaryOutcome outcome) external returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep) {

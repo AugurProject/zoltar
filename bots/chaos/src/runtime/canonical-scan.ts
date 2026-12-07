@@ -3,8 +3,7 @@ import { requireCanonicalBlock } from '../monitoring/protocol-index-context.ts'
 import type { ImmutableTopologyIdentity } from '../monitoring/topology-identity.ts'
 import { canonicalPoolReportRoutes } from '../monitoring/discovery-price-feed.ts'
 import { discoveryCoverageIsComplete } from '../monitoring/discovery-coverage.ts'
-import { CARRY_STORAGE_MAXIMUM_WITHDRAWALS } from '../monitoring/carry-proof-storage.ts'
-import { scanCarryStorage } from '../monitoring/carry-storage-scan.ts'
+import { CARRIED_DEPOSIT_MAXIMUM_WITHDRAWALS, scanCarriedDeposits } from '../monitoring/carried-deposit-scan.ts'
 import { canonicalScanReadiness } from './scan-readiness.ts'
 import { snapshotWithProtocolIndex } from './protocol-index-snapshot.ts'
 import { createPublicClient, createRpcEndpointPool, defineChain, zeroAddress, type Address } from '@zoltar/bot-shared/ethereum'
@@ -50,7 +49,7 @@ export type CanonicalScanResult = {
 	historyComplete: boolean
 	index: ChaosProtocolIndex | undefined
 	indexComplete: boolean
-	carryProofsComplete: boolean
+	carriedDepositsComplete: boolean
 	inventory: WalletBalanceState
 	inventoryAddress?: Address | undefined
 	snapshot: EcosystemSnapshot
@@ -274,7 +273,7 @@ async function updateCarryWithQuorum(settings: OperatorSettings, pool: RpcPool, 
 		await Promise.allSettled(
 			chaosReadClients(settings, pool).map(async ({ client, endpoint }) => ({
 				endpoint,
-				update: await scanCarryStorage({
+				update: await scanCarriedDeposits({
 					client,
 					multicall3: settings.deployment.multicall3,
 					wallet,
@@ -287,14 +286,14 @@ async function updateCarryWithQuorum(settings: OperatorSettings, pool: RpcPool, 
 			})),
 		),
 	)
-	if (candidates.length < connectivity.rpcQuorum) throw new ConnectivityDegradedError('Carry storage scan does not have enough independent RPC results for the configured quorum')
+	if (candidates.length < connectivity.rpcQuorum) throw new ConnectivityDegradedError('Carried deposit scan does not have enough independent RPC results for the configured quorum')
 	const digest = await settledQuorumValue(
-		'carry proofs from anchored contract storage',
+		'carried deposits from anchored contract state',
 		candidates.map(({ endpoint, update }) => Promise.resolve({ endpoint, value: update.digest })),
 		connectivity.rpcQuorum,
 	)
 	const selected = candidates.find(candidate => candidate.update.digest === digest)
-	if (selected === undefined) throw new Error('Carry storage quorum result is missing')
+	if (selected === undefined) throw new Error('Carried deposit quorum result is missing')
 	return selected.update
 }
 
@@ -421,7 +420,7 @@ export async function performCanonicalScan(settings: OperatorSettings, pool: Rpc
 	const historyWarning =
 		partialIndex?.availableStartBlock === undefined
 			? undefined
-			: `Protocol log history is unavailable for blocks ${partialIndex.startBlock} through ${(BigInt(partialIndex.availableStartBlock) - 1n).toString()}; indexing available logs from block ${partialIndex.availableStartBlock} through ${partialIndex.cursor.blockNumber}. Known claims can be recovered, including carry claims verified from contract storage. Older claims may be undiscovered.`
+			: `Protocol log history is unavailable for blocks ${partialIndex.startBlock} through ${(BigInt(partialIndex.availableStartBlock) - 1n).toString()}; indexing available logs from block ${partialIndex.availableStartBlock} through ${partialIndex.cursor.blockNumber}. Known claims can be recovered, including carried deposit claims read from contract state. Older claims may be undiscovered.`
 	const carryUpdated = wallet !== undefined && discoveryComplete ? await updateCarryWithQuorum(settings, pool, wallet, anchor, topology) : undefined
 	const updated = updatedCandidate === undefined ? undefined : { ...updatedCandidate, index: snapshotProtocolIndex(updatedCandidate.index, settings.network.chainId) }
 	const indexedThroughBlock = updated?.toBlock ?? compatibleIndex?.cursor.blockNumber ?? 'not started'
@@ -435,18 +434,18 @@ export async function performCanonicalScan(settings: OperatorSettings, pool: Rpc
 	const snapshot: EcosystemSnapshot = {
 		...indexedSnapshot,
 		forkedCarryWithdrawalPresence: carryUpdated?.complete === true ? carryUpdated.withdrawalPresence.map(candidate => ({ ...candidate })) : [],
-		forkedCarryWithdrawals: carryUpdated?.complete === true ? carryUpdated.withdrawals.map(candidate => ({ ...candidate, proof: { ...candidate.proof, merkleMountainRangeSiblings: [...candidate.proof.merkleMountainRangeSiblings] } })) : [],
+		forkedCarryWithdrawals: carryUpdated?.complete === true ? carryUpdated.withdrawals.map(candidate => ({ ...candidate })) : [],
 		warnings: [
 			...indexedSnapshot.warnings,
 			...(historyWarning === undefined ? [] : [historyWarning]),
-			...(wallet === undefined || carryUpdated?.complete === true ? [] : ['Carry proof storage discovery is incomplete']),
-			...(carryUpdated?.complete === true && carryUpdated.withdrawalCandidateCount > CARRY_STORAGE_MAXIMUM_WITHDRAWALS
-				? [`Carry proof action verification is rotating up to ${CARRY_STORAGE_MAXIMUM_WITHDRAWALS.toString()} anchored proofs across ${carryUpdated.withdrawalCandidateCount.toString()} raw unconsumed wallet identities; lifecycle presence remains complete`]
+			...(wallet === undefined || carryUpdated?.complete === true ? [] : ['Carried deposit discovery is incomplete']),
+			...(carryUpdated?.complete === true && carryUpdated.withdrawalCandidateCount > CARRIED_DEPOSIT_MAXIMUM_WITHDRAWALS
+				? [`Carried deposit claim verification is rotating up to ${CARRIED_DEPOSIT_MAXIMUM_WITHDRAWALS.toString()} anchored claims across ${carryUpdated.withdrawalCandidateCount.toString()} raw unconsumed wallet identities; lifecycle presence remains complete`]
 				: []),
 		],
 	}
 	const allIndexesComplete = updated?.complete === true && carryUpdated?.complete === true
-	const { executionReady, historyComplete } = canonicalScanReadiness({ anchorBlockNumber: anchor.blockNumber, carryProofsComplete: carryUpdated?.complete === true, discoveryComplete, index: updated?.index, wallet })
+	const { executionReady, historyComplete } = canonicalScanReadiness({ anchorBlockNumber: anchor.blockNumber, carriedDepositsComplete: carryUpdated?.complete === true, discoveryComplete, index: updated?.index, wallet })
 	const evaluated = wallet === undefined ? unavailableOperationCatalog('No execution account configured') : completeOperationCoverage(evaluateOperationCatalog(snapshot, planningOptions(settings, seed)))
 	const lifecyclePresence = wallet === undefined ? [] : canonicalLifecyclePresence(snapshot, planningOptions(settings, seed))
 	const inventory = walletInventory(snapshot)
@@ -457,7 +456,7 @@ export async function performCanonicalScan(settings: OperatorSettings, pool: Rpc
 	}
 	return {
 		anchor,
-		carryProofsComplete: carryUpdated?.complete === true,
+		carriedDepositsComplete: carryUpdated?.complete === true,
 		canonicalLifecyclePresence: lifecyclePresence,
 		canonicalLifecyclePresenceComplete: discoveryComplete && allIndexesComplete,
 		evaluations,

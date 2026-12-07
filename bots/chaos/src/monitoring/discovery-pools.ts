@@ -202,7 +202,7 @@ export async function discoverPools({
 			escalationNonDecisionThresholdAttoRep,
 			escalationOutcomeBalancesAttoRep,
 			escalationResolved,
-			forkCarrySnapshotInitialized,
+			forkCarryInitialized,
 			escalationFinalQuestionResolution,
 		] =
 			escalationAddress === zeroAddress
@@ -219,7 +219,7 @@ export async function discoverPools({
 						client.readContract({ abi: abis.escalationGameAbi, address: escalationAddress, blockNumber, functionName: 'nonDecisionThresholdAttoRep' }),
 						client.readContract({ abi: abis.escalationGameAbi, address: escalationAddress, blockNumber, functionName: 'getOutcomeBalancesAttoRep' }),
 						client.readContract({ abi: abis.questionLedgerAbi, address, blockNumber, functionName: 'isEscalationResolved' }),
-						client.readContract({ abi: abis.escalationGameAbi, address: escalationAddress, blockNumber, functionName: 'forkCarrySnapshotInitialized' }),
+						client.readContract({ abi: abis.escalationGameAbi, address: escalationAddress, blockNumber, functionName: 'forkCarryInitialized' }),
 						client.readContract({ abi: abis.escalationGameAbi, address: escalationAddress, blockNumber, functionName: 'getFinalQuestionResolution' }),
 					])
 		const escalationRepBalanceAttoRep = escalationAddress === zeroAddress ? 0n : await client.readContract({ abi: abis.genesisReputationTokenAbi, address: getAddress(repToken), args: [escalationAddress], blockNumber, functionName: 'balanceOf' })
@@ -295,7 +295,7 @@ export async function discoverPools({
 			safeEscalationDepositMaximumsAttoRep,
 			escalationGame: escalationAddress,
 			escalationResolved,
-			forkCarrySnapshotInitialized,
+			forkCarryInitialized,
 			escalationFinalQuestionResolution: bigintToSafeNumber(escalationFinalQuestionResolution),
 			lastRepPerEthPrice: lastPrice.toString(),
 			lastSettlementSecurityPoolTime: lastSettlementSecurityPoolTime.toString(),

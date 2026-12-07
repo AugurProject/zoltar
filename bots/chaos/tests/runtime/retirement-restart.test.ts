@@ -62,7 +62,7 @@ async function cycle(path: string, state: RuntimeState, snapshot: EcosystemSnaps
 		},
 		persist: async () => await saveDurableState(path, state),
 		prepareExecution: async () => {},
-		scan: { anchor: { baseFeePerGas: 1n, blockHash: hash(Number(blockNumber)), blockNumber, timestamp: 1n }, executionReady: true, canonicalLifecyclePresenceComplete: true, carryProofsComplete: true, indexComplete: true, snapshot },
+		scan: { anchor: { baseFeePerGas: 1n, blockHash: hash(Number(blockNumber)), blockNumber, timestamp: 1n }, executionReady: true, canonicalLifecyclePresenceComplete: true, carriedDepositsComplete: true, indexComplete: true, snapshot },
 		settings: liveSettings(),
 		state,
 		v3: [],
@@ -131,7 +131,7 @@ describe('Drain & Retire persisted restart behavior', () => {
 			expect(await retirementCompletionEvidenceCanonical(settings, pool, state, anchor)).toBeFalse()
 			second.stop(true)
 			await expect(retirementCompletionEvidenceCanonical(settings, pool, state, anchor)).rejects.toBeInstanceOf(ConnectivityDegradedError)
-			const scan = { anchor: { ...anchor, baseFeePerGas: 1n, timestamp: 1n }, executionReady: true, canonicalLifecyclePresenceComplete: true, carryProofsComplete: true, indexComplete: true, snapshot }
+			const scan = { anchor: { ...anchor, baseFeePerGas: 1n, timestamp: 1n }, executionReady: true, canonicalLifecyclePresenceComplete: true, carriedDepositsComplete: true, indexComplete: true, snapshot }
 			updateRetirementAssessment(scan, settings, state, [], false)
 			expect(state.retirement.completionEvidence).toMatchObject({ blockHash: hash(101), blockNumber: '101' })
 		} finally {
@@ -226,7 +226,7 @@ describe('Drain & Retire persisted restart behavior', () => {
 		recordV3ScanSuccess(state, { liquidity: 0n, position: original, tokensOwed0: 0n, tokensOwed1: 0n }, 2n)
 		// An unresolved claim keeps the first retirement cancellable after the V3 drain.
 		snapshot.wallet.openOracleEthCredit = '9'
-		const scan = { anchor: { baseFeePerGas: 1n, blockHash: hash(2), blockNumber: 2n, timestamp: 2n }, executionReady: true, canonicalLifecyclePresenceComplete: true, carryProofsComplete: true, indexComplete: true, snapshot }
+		const scan = { anchor: { baseFeePerGas: 1n, blockHash: hash(2), blockNumber: 2n, timestamp: 2n }, executionReady: true, canonicalLifecyclePresenceComplete: true, carriedDepositsComplete: true, indexComplete: true, snapshot }
 		updateRetirementAssessment(scan, liveSettings(), state, [{ liquidity: 0n, position: original, tokensOwed0: 0n, tokensOwed1: 0n }])
 		expect(state.retirement.status).toBe('draining')
 		cancelRetirement(state.retirement, 'CANCEL DRAIN')
@@ -261,7 +261,7 @@ describe('Drain & Retire persisted restart behavior', () => {
 		state.retirement.policies.exitAfterCompletion = true
 		const settings = liveSettings()
 		settings.runtime.once = false
-		const scan = { anchor: { baseFeePerGas: 1n, blockHash: hash(1), blockNumber: 1n, timestamp: 1n }, executionReady: true, canonicalLifecyclePresenceComplete: false, carryProofsComplete: false, indexComplete: false, snapshot }
+		const scan = { anchor: { baseFeePerGas: 1n, blockHash: hash(1), blockNumber: 1n, timestamp: 1n }, executionReady: true, canonicalLifecyclePresenceComplete: false, carriedDepositsComplete: false, indexComplete: false, snapshot }
 		const result = await processRetirementCycle({
 			execute: async () => {
 				throw new Error('Nothing known remains to recover')

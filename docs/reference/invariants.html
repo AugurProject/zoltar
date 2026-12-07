@@ -120,9 +120,9 @@
 					<dt><strong>Child branch</strong></dt>
 					<dd>A well-formed answer encoding for the fork question, used to derive one <a href="./glossary.html#child-universe">child universe</a> from its parent. Question ledgers' binary question paths specifically use Invalid, Yes, and No.</dd>
 					<dt><strong>Continuation game</strong></dt>
-					<dd>A child Escalation Game initialized from an unresolved parent snapshot. See <a href="./glossary.html#fork-continuation">fork continuation</a>.</dd>
+					<dd>A child Escalation Game initialized from an unresolved parent game's per-outcome totals. See <a href="./glossary.html#fork-continuation">fork continuation</a>.</dd>
 					<dt><strong>Carry</strong></dt>
-					<dd>Unresolved deposits carried across a fork. See <a href="./merkle-mountain-range.html">Merkle Mountain Range carry proofs</a>.</dd>
+					<dd>Unresolved deposits carried across a fork. A continuation pays them by reading each deposit from the ancestor game that accepted it; see <a href="../explanation/escalation-game.html#carried-claims">carried claims</a>.</dd>
 					<dt><strong>Fixed payout outcome</strong></dt>
 					<dd>The ledger question's outcome a continuation game must use after its deadline, regardless of its copied balance leader.</dd>
 					<dt><strong>Direct fork</strong></dt>
@@ -273,7 +273,7 @@
 							<td>
 								<a href="#escalation"><code>ESCALATION</code></a>
 							</td>
-							<td>Reporter liabilities and historical proofs</td>
+							<td>Reporter liabilities and carried claims</td>
 							<td>Conservation</td>
 							<td>Reviewed preservation</td>
 						</tr>
@@ -619,14 +619,6 @@
 							</td>
 							<td>Partitioned ordinary payouts</td>
 							<td>Conservation</td>
-							<td>Tested property</td>
-						</tr>
-						<tr>
-							<td>
-								<a href="#inv-26"><code>INV-26</code></a>
-							</td>
-							<td>Carry proof geometry</td>
-							<td>Safety</td>
 							<td>Tested property</td>
 						</tr>
 						<tr>
@@ -1172,10 +1164,10 @@
 						</div>
 					</details>
 					<details class="invariant-entry" id="escalation">
-						<summary><code>ESCALATION</code><span class="invariant-title">Reporter liabilities and historical proofs</span></summary>
+						<summary><code>ESCALATION</code><span class="invariant-title">Reporter liabilities and carried claims</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Ordinary settlement fixes winning payout liabilities and required burns before paying individual claims. Inherited claims authenticate frozen Merkle-mountain-range membership and reject consumed deposit identities. See the <a href="./merkle-mountain-range.html#proofs">carry proof reference</a>. Replaying a consumed proof cannot pay again.</div>
+							<div class="invariant-property">Ordinary settlement fixes winning payout liabilities and required burns before paying individual claims. Inherited claims read the deposit from a game in the continuation's source chain, whose deposit list is complete once its universe forks, and reject deposit identities this game already consumed. Replaying a consumed claim cannot pay again.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1295,7 +1287,7 @@
 						<summary><code>LIFECYCLE</code><span class="invariant-title">Bounded work and explicit recovery</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Capital and settlement operations use fixed-width indexes and aggregate accounting rather than scanning every owner or question. User-supplied claim batches are divisible. Inherited claims preserve the authenticated leaf’s principal and reward coordinates at every fork depth; settlement requires membership proofs and consumed-identity checks.</div>
+							<div class="invariant-property">Capital and settlement operations use fixed-width indexes and aggregate accounting rather than scanning every owner or question. User-supplied claim batches are divisible. Inherited claims preserve the origin deposit’s principal and reward coordinates at every fork depth; settlement requires the origin game to be in the source chain and checks consumed identities.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -2230,29 +2222,6 @@
 							</dl>
 						</div>
 					</details>
-					<details class="invariant-entry" id="inv-26">
-						<summary><code>INV-26</code><span class="invariant-title">Carry proof geometry</span></summary>
-						<div class="invariant-details">
-							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">For every supported carry leaf count, the mountains partition the leaf interval without overlap or gaps. The containing peak fixes a leaf’s offset and branch orientation. Its proof contains exactly <code>peakHeight + popcount(leafCount) − 1</code> sibling hashes.</div>
-							<dl class="invariant-metadata">
-								<div>
-									<dt>Type</dt>
-									<dd>Safety</dd>
-								</div>
-								<div>
-									<dt>Enforcement status</dt>
-									<dd>Tested property</dd>
-								</div>
-								<div>
-									<dt>Primary evidence</dt>
-									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/escalationGame/reportingArithmetic.test.ts"><code>reportingArithmetic.test.ts</code></a>
-									</dd>
-								</div>
-							</dl>
-						</div>
-					</details>
 					<details class="invariant-entry" id="inv-27">
 						<summary><code>INV-27</code><span class="invariant-title">Outward price bounds</span></summary>
 						<div class="invariant-details">
@@ -2828,9 +2797,9 @@
 						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolContinuationFinality.test.ts"><code>securityPoolContinuationFinality.test.ts</code></a
 						>.
 					</dd>
-					<dt>Historical proofs</dt>
+					<dt>Carried claims</dt>
 					<dd>
-						Inherited claims authenticate membership in the frozen history and retain principal and reward coordinates through recursive forks. Consumed identities cannot be claimed again within the same branch. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/escalationGame/carriedProofPayouts.test.ts"><code>carriedProofPayouts.test.ts</code></a
+						Inherited claims read the deposit from an ancestor game in the continuation's source chain and retain principal and reward coordinates through recursive forks. Consumed identities cannot be claimed again within the same branch. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/escalationGame/carriedClaimPayouts.test.ts"><code>carriedClaimPayouts.test.ts</code></a
 						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/escalationGame/recursiveCarry.test.ts"><code>recursiveCarry.test.ts</code></a
 						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditE2EContinuationMixedClaims.test.ts"><code>auditE2EContinuationMixedClaims.test.ts</code></a
 						>.
@@ -2948,7 +2917,7 @@
 					</dd>
 					<dt>Bounded and conditional progress</dt>
 					<dd>
-						Capital, auction and lazy migration gas tests bound costs for the measured fixture sizes. Permissionless execution still depends on transaction inclusion, available proofs and any required external funding. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalLedgerGas.test.ts"><code>securityPoolCapitalLedgerGas.test.ts</code></a
+						Capital, auction and lazy migration gas tests bound costs for the measured fixture sizes. Permissionless execution still depends on transaction inclusion and any required external funding. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalLedgerGas.test.ts"><code>securityPoolCapitalLedgerGas.test.ts</code></a
 						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolAuctionGas.test.ts"><code>securityPoolAuctionGas.test.ts</code></a
 						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/lazyShareMigrationGasBound.test.ts"><code>lazyShareMigrationGasBound.test.ts</code></a
 						>.

@@ -1,44 +1,33 @@
-import type { Address, Hash, Hex } from '@zoltar/bot-shared/ethereum'
+import type { Address, Hex } from '@zoltar/bot-shared/ethereum'
 import type { CanonicalUintString } from '../core/units.ts'
 
-/** A serialization-safe carried-deposit proof verified against one canonical anchor. */
-interface ForkedCarryDepositProofSnapshot {
-	depositor: Address
-	amountAttoRep: CanonicalUintString
-	parentDepositIndex: string
-	cumulativeAmountAttoRep: CanonicalUintString
-	sourceNodeId: string
-	leafIndex: string
-	merkleMountainRangeSiblings: Hash[]
-	merkleMountainRangePeakIndex: string
-}
+/** One id for a deposit in every game that holds or carries it: game address | outcome | index in that game's list. */
+export const escalationDepositId = (game: Address, outcome: number, depositIndex: bigint) => (BigInt(game) << 96n) | (BigInt(outcome) << 88n) | depositIndex
 
-/** One independently executable inherited escalation withdrawal. */
+/** One independently executable winning claim of a deposit a fork continuation carries from an ancestor game. */
 export interface ForkedCarryWithdrawalSnapshot {
 	pool: Address
 	game: Address
-	sourcePool: Address
 	sourceGame: Address
-	claimSourceGame: Address
+	/** The ancestor game that accepted the deposit; the claim names it with `depositIndex`. */
+	originGame: Address
 	outcome: 0 | 1 | 2
 	depositor: Address
 	amountAttoRep: CanonicalUintString
-	parentDepositIndex: string
-	sourceNodeId: string
-	proof: ForkedCarryDepositProofSnapshot
-	resultingCarryRoot: Hash
+	depositIndex: string
+	depositId: string
 	amountToWithdrawAttoRep: CanonicalUintString
 	burnAmountAttoRep: CanonicalUintString
 	preflightExpectedResult: Hex
 }
 
-/** Lightweight canonical identity retained independently of bounded proof work. */
+/** Lightweight canonical identity retained independently of bounded verification work. */
 export interface ForkedCarryWithdrawalPresenceSnapshot {
 	pool: Address
 	game: Address
 	sourceGame: Address
-	claimSourceGame: Address
+	originGame: Address
 	outcome: 0 | 1 | 2
-	parentDepositIndex: string
-	sourceNodeId: string
+	depositIndex: string
+	depositId: string
 }

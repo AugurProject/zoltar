@@ -11,14 +11,12 @@ const initializationCandidates = (snapshot: EcosystemSnapshot, actionable = true
 			.map(([outcome, preparation]) => ({ pool, outcome, preparation })),
 	)
 
-const initializationMetadata = (candidate: ReturnType<typeof initializationCandidates>[number]) => ({ pool: candidate.pool.address, outcome: candidate.outcome, initialized: candidate.preparation.historyOutcomesInitialized })
+const initializationMetadata = (candidate: ReturnType<typeof initializationCandidates>[number]) => ({ pool: candidate.pool.address, outcome: candidate.outcome })
 
-function initializationEvidence(candidate: ReturnType<typeof initializationCandidates>[number]): OperationEvidence[] {
-	const { preparation } = candidate
-	if (preparation.securityPool !== zeroAddress && preparation.sourceGame === zeroAddress) return [{ kind: 'storage-postcondition', contract: preparation.childPool, abi: 'function systemState() view returns (uint8)', functionName: 'systemState', args: [], relation: 'equals', expected: '0' }]
-	if (preparation.securityPool !== zeroAddress && preparation.game === zeroAddress) return [{ kind: 'storage-postcondition', contract: preparation.childPool, abi: 'function escalationGame() view returns (address)', functionName: 'escalationGame', args: [], relation: 'greater-than', expected: '0' }]
-	return [{ kind: 'storage-postcondition', contract: preparation.game, abi: 'function forkCarrySnapshotOutcomesInitialized() view returns (uint8)', functionName: 'forkCarrySnapshotOutcomesInitialized', args: [], relation: 'greater-than', expected: preparation.historyOutcomesInitialized.toString() }]
-}
+// One materialization deploys any continuation game, installs its inherited carry and activates the child.
+const operationalEvidence = (childPool: ReturnType<typeof initializationCandidates>[number]['preparation']['childPool']): OperationEvidence[] => [
+	{ kind: 'storage-postcondition', contract: childPool, abi: 'function systemState() view returns (uint8)', functionName: 'systemState', args: [], relation: 'equals', expected: '0' },
+]
 
 function initializationPlan(snapshot: EcosystemSnapshot, candidate: ReturnType<typeof initializationCandidates>[number]) {
 	return planBase({
@@ -29,7 +27,7 @@ function initializationPlan(snapshot: EcosystemSnapshot, candidate: ReturnType<t
 		priority: 'urgent',
 		risk: 'low',
 		snapshot,
-		postconditions: ['The next bounded child-history outcome is initialized without extending any migration window'],
+		postconditions: ['The child question is operational with any inherited carry installed, without extending any migration window'],
 		steps: [
 			encodeStep({
 				abi: questionForkerAbi,
@@ -37,9 +35,9 @@ function initializationPlan(snapshot: EcosystemSnapshot, candidate: ReturnType<t
 				args: [candidate.preparation.sourcePool, BigInt(candidate.preparation.childUniverseId)],
 				to: snapshot.deployments.questionForker,
 				id: 'initialize-child-history',
-				label: 'Initialize one child history outcome',
+				label: 'Materialize the child question',
 				gasLimit: 16_777_216n,
-				evidence: initializationEvidence(candidate),
+				evidence: operationalEvidence(candidate.preparation.childPool),
 			}),
 		],
 	})
@@ -53,7 +51,7 @@ export const initializeChildHistory: OperationDefinition = {
 	contract: 'QuestionForker',
 	ecosystem: 'statoblast',
 	risk: 'low',
-	description: 'Permissionlessly initializes one inherited outcome for a registered child, including after the migration deadline.',
+	description: 'Permissionlessly materializes a registered child, installing any inherited carry in the same call, including after the migration deadline.',
 	discoveryInputs: ['canonical child registration', 'child history progress'],
 	buildPlan(snapshot, options) {
 		const candidate = choose(initializationCandidates(snapshot), mixSeed(options.seed, initializeChildHistory.id))

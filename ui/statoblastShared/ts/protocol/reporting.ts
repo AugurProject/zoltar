@@ -21,7 +21,7 @@ import { getEscalationSideLabel, hasTimestamp } from '@zoltar/ui-zoltar-shared/p
 import { readQuestionLedgerUniverseId } from './questionLedgerActions.js'
 import { QUESTION_LEDGER_QUESTION_OUTCOME_ABI } from './questionLedgerAbi.js'
 import { loadMarketDetails } from '@zoltar/ui-zoltar-shared/protocol/zoltar.js'
-import { readEscalationOutcomeState, readForkContinuation } from './reportingCarryState.js'
+import { readEscalationOutcomeState, readForkContinuation } from './reportingCarriedClaims.js'
 import { captureReportingDeposits, reportingDepositStore } from './reportingDeposits.js'
 import { readLocatedReportingDeposits } from './reportingDepositSearch.js'
 import { getRuntimeNetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'

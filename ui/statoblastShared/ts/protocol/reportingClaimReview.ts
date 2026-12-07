@@ -11,7 +11,7 @@ import * as copy from '../copy/reporting.js'
 import { withClaimReadContext } from './claimReadContext.js'
 import { getInfraContractAddresses } from './deploymentHelpers.js'
 import { QUESTION_LEDGER_QUESTION_OUTCOME_ABI } from './questionLedgerAbi.js'
-import { reportingDepositRead } from './reportingDepositSearch.js'
+import { reportingDepositConsumedRead, reportingDepositRead } from './reportingDepositSearch.js'
 
 export async function readWinningClaimReview(client: Pick<WriteClient, 'account' | 'getBlock' | 'getBlockNumber' | 'multicall' | 'readContract'>, question: Address, outcome: ReportingOutcomeKey, indexes: readonly bigint[]) {
 	const owner = client.account.address
@@ -46,10 +46,18 @@ export async function readWinningClaimReview(client: Pick<WriteClient, 'account'
 			],
 			blockNumber,
 		)
+		const consumed =
+			indexes.length === 0
+				? []
+				: await readRequiredMulticall(
+						client,
+						indexes.map(index => reportingDepositConsumedRead(gameAddress, outcome, index)),
+						blockNumber,
+					)
 		let payout = 0n
 		for (const [offset, index] of indexes.entries()) {
 			const deposit = entries[offset]?.[0]
-			if (deposit === undefined || deposit.amountAttoRep === 0n || !sameAddress(deposit.depositor, owner)) throw new Error(copy.claimDepositUnavailable(index, getEscalationSideLabel(outcome)))
+			if (deposit === undefined || consumed[offset] !== false || !sameAddress(deposit.depositor, owner)) throw new Error(copy.claimDepositUnavailable(index, getEscalationSideLabel(outcome)))
 			payout += getWinningEscalationDepositClaimAmount({
 				bindingCapitalAttoRep,
 				depositAmountAttoRep: deposit.amountAttoRep,

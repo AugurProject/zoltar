@@ -88,7 +88,7 @@ function protocolIndex(cursorBlockNumber = '50', cursorByte = '44'): ChaosProtoc
 				depositIndex: '3',
 				escalationGame: openOracle,
 				outcome: 1,
-				parentDepositIndex: '8',
+				depositId: '8',
 				pool: address(21),
 				vault: address(22),
 			},
@@ -152,7 +152,7 @@ function largeProtocolIndex(count: number) {
 		depositIndex: position.toString(),
 		escalationGame: index.openOracle,
 		outcome: 1,
-		parentDepositIndex: position.toString(),
+		depositId: position.toString(),
 		pool: address(21),
 		vault: address(22),
 	}))

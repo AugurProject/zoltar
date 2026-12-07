@@ -1,7 +1,7 @@
 import type { EcosystemSnapshot, OperationContinuationContext, OperationDefinition, OperationEvidence, PlanningOptions } from '../types.ts'
 import { ONE_TOKEN, allowance, amount, choose, eligible, encodePreflightCall, encodeStep, erc20AllowanceEvidence, erc20WalletDebit, eventTopic, mixSeed, optionAmount, planBase, tokenInventory } from '../planning.ts'
 import { erc20Abi, escalationGameAbi } from '@zoltar/bot-shared/contracts/abi'
-import { DEPOSIT_ON_OUTCOME_ABI, DEPOSIT_ON_OUTCOME_SIGNATURE, ERC20_TRANSFER_ABI, ERC20_TRANSFER_SIGNATURE, LOCAL_DEPOSIT_APPENDED_ABI, LOCAL_DEPOSIT_APPENDED_SIGNATURE, operationalPools, requiredVaultMetadataAmount, requiredVaultMetadataString } from './planning.ts'
+import { DEPOSIT_ON_OUTCOME_ABI, DEPOSIT_ON_OUTCOME_SIGNATURE, ERC20_TRANSFER_ABI, ERC20_TRANSFER_SIGNATURE, operationalPools, requiredVaultMetadataAmount, requiredVaultMetadataString } from './planning.ts'
 import { getAddress, zeroAddress } from '@zoltar/bot-shared/ethereum'
 
 function directEscalationApprovalStep(snapshot: EcosystemSnapshot, token: `0x${string}`, game: `0x${string}`, required: bigint, id = 'approve-direct-rep', label = 'Approve REP for direct escalation deposit') {
@@ -33,7 +33,6 @@ function directEscalationCleanupPlan(snapshot: EcosystemSnapshot, context: Opera
 
 function directEscalationDepositEvidence(snapshot: EcosystemSnapshot, token: `0x${string}`, game: `0x${string}`, outcome: number, acceptedAmountAttoRep: bigint, resultingCumulativeAmountAttoRep: bigint): OperationEvidence[] {
 	const depositIndexed = { depositor: snapshot.wallet.address, outcome: outcome.toString() }
-	const localIndexed = { depositor: snapshot.wallet.address, outcome: outcome.toString() }
 	const decoded = (abi: string, signature: string, indexed: Record<string, string>, field: string, equals: string): OperationEvidence => ({
 		abi,
 		emitter: game,
@@ -47,8 +46,6 @@ function directEscalationDepositEvidence(snapshot: EcosystemSnapshot, token: `0x
 	return [
 		decoded(DEPOSIT_ON_OUTCOME_ABI, DEPOSIT_ON_OUTCOME_SIGNATURE, depositIndexed, 'amountAttoRep', acceptedAmountAttoRep.toString()),
 		decoded(DEPOSIT_ON_OUTCOME_ABI, DEPOSIT_ON_OUTCOME_SIGNATURE, depositIndexed, 'cumulativeRepAmountAttoRep', resultingCumulativeAmountAttoRep.toString()),
-		decoded(LOCAL_DEPOSIT_APPENDED_ABI, LOCAL_DEPOSIT_APPENDED_SIGNATURE, localIndexed, 'amountAttoRep', acceptedAmountAttoRep.toString()),
-		decoded(LOCAL_DEPOSIT_APPENDED_ABI, LOCAL_DEPOSIT_APPENDED_SIGNATURE, localIndexed, 'cumulativeRepAmountAttoRep', resultingCumulativeAmountAttoRep.toString()),
 		{
 			abi: ERC20_TRANSFER_ABI,
 			emitter: token,

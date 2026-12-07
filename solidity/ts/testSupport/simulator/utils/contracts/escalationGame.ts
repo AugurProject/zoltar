@@ -92,7 +92,7 @@ export const getEscalationGameDeposits = async (client: ReadClient, escalationGa
 		const returnedDeposits = requireArray(
 			await client.readContract({
 				abi: statoblast_EscalationGame_EscalationGame.abi,
-				functionName: 'getDepositsByOutcome',
+				functionName: 'getDeposits',
 				address: escalationGame,
 				args: [outcome, currentIndex, CONTRACT_PAGE_SIZE],
 			}),
@@ -103,8 +103,7 @@ export const getEscalationGameDeposits = async (client: ReadClient, escalationGa
 			amountAttoRep: requireBigInt(getTupleField(deposit, 1, 'amountAttoRep', 'Escalation deposit'), 'Escalation deposit amount'),
 			cumulativeAmountAttoRep: requireBigInt(getTupleField(deposit, 2, 'cumulativeAmountAttoRep', 'Escalation deposit'), 'Escalation deposit cumulative amount'),
 		}))
-		const newDeposits = returnedDeposits.filter((deposit: EscalationDeposit) => BigInt(deposit.depositor) !== 0n || deposit.amountAttoRep !== 0n || deposit.cumulativeAmountAttoRep !== 0n)
-		pages.push(...newDeposits)
+		pages.push(...returnedDeposits)
 		if (BigInt(returnedDeposits.length) !== CONTRACT_PAGE_SIZE) break
 		currentIndex += CONTRACT_PAGE_SIZE
 	} while (true)
@@ -312,13 +311,18 @@ export const readNonDecisionTimestamp = async (client: ReadClient, escalationGam
 		'Non-decision timestamp',
 	)
 
-export const readCarryPeaks = async (client: ReadClient, escalationGame: AccountAddress, outcome: QuestionOutcome) => (await getEscalationGameOutcomeState(client, escalationGame, outcome)).currentPeaks
-
-export const readCarryRoot = async (client: ReadClient, escalationGame: AccountAddress, outcome: QuestionOutcome) => (await getEscalationGameOutcomeState(client, escalationGame, outcome)).currentCarryRoot
-
-export const readCarryLeafCount = async (client: ReadClient, escalationGame: AccountAddress, outcome: QuestionOutcome) => (await getEscalationGameOutcomeState(client, escalationGame, outcome)).currentLeafCount
-
-export const readCarryTotal = async (client: ReadClient, escalationGame: AccountAddress, outcome: QuestionOutcome) => (await getEscalationGameOutcomeState(client, escalationGame, outcome)).currentCarryTotalAttoRep
+/** Per-outcome principal a fork continuation of this game would inherit: carried plus local, unconsumed. */
+export const readCarryTotal = async (client: ReadClient, escalationGame: AccountAddress, outcome: QuestionOutcome) => {
+	const totals = await client.readContract({
+		abi: statoblast_EscalationGame_EscalationGame.abi,
+		functionName: 'getCarryTotalsAttoRep',
+		address: escalationGame,
+		args: [],
+	})
+	const total = totals[Number(outcome)]
+	if (total === undefined) throw new Error(`No carry total for outcome ${outcome.toString()}`)
+	return total
+}
 
 export const readIsForkCarryFundingComplete = async (client: ReadClient, escalationGame: AccountAddress) =>
 	await client.readContract({
@@ -328,10 +332,10 @@ export const readIsForkCarryFundingComplete = async (client: ReadClient, escalat
 		args: [],
 	})
 
-export const readForkCarrySnapshotInitialized = async (client: ReadClient, escalationGame: AccountAddress) =>
+export const readForkCarryInitialized = async (client: ReadClient, escalationGame: AccountAddress) =>
 	await client.readContract({
 		abi: statoblast_EscalationGame_EscalationGame.abi,
-		functionName: 'forkCarrySnapshotInitialized',
+		functionName: 'forkCarryInitialized',
 		address: escalationGame,
 		args: [],
 	})
@@ -347,37 +351,14 @@ export const drainEscalationGameRepForTest = async (ethereum: AnvilWindowEthereu
 	await writeContractAndWait(game, () => game.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'transferFromGame', args: [escalationGame, receiver, amountAttoRep] }))
 }
 
-type CarryLeaf = {
-	depositor: AccountAddress
-	amountAttoRep: bigint
-	parentDepositIndex: bigint
-	sourceNodeId: bigint
-}
-
-export const readCarryLeafPage = async (client: ReadClient, escalationGame: AccountAddress, outcome: QuestionOutcome, startNodeId: bigint, maxEntries: bigint): Promise<readonly [CarryLeaf[], bigint]> => {
-	const carryLeafPage = requireArray(
-		await client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
-			functionName: 'getCarryLeafPageByOutcome',
-			address: escalationGame,
-			args: [outcome, startNodeId, maxEntries],
-		}),
-		'Carry leaf page',
-	)
-	const leaves = requireArray(carryLeafPage[0], 'Carry leaf page leaves').map((leaf: unknown) => ({
-		depositor: requireAddress(getTupleField(leaf, 0, 'depositor', 'Carry leaf'), 'Carry leaf depositor'),
-		amountAttoRep: requireBigInt(getTupleField(leaf, 1, 'amountAttoRep', 'Carry leaf'), 'Carry leaf amount'),
-		parentDepositIndex: requireBigInt(getTupleField(leaf, 2, 'parentDepositIndex', 'Carry leaf'), 'Carry leaf parent deposit index'),
-		sourceNodeId: requireBigInt(getTupleField(leaf, 4, 'sourceNodeId', 'Carry leaf'), 'Carry leaf source node id'),
-	}))
-	const nextNodeId = requireBigInt(carryLeafPage[1], 'Carry leaf page next node id')
-	return [leaves, nextNodeId]
-}
-
-export const readProofConsumedCarriedDepositIndexes = async (client: ReadClient, escalationGame: AccountAddress, outcome: QuestionOutcome, startIndex: bigint, numberOfEntries: bigint) =>
+/** Whether `escalationGame` consumed `depositId`, one of its own deposits or one it carries. */
+export const readIsDepositConsumed = async (client: ReadClient, escalationGame: AccountAddress, depositId: bigint) =>
 	await client.readContract({
 		abi: statoblast_EscalationGame_EscalationGame.abi,
-		functionName: 'getProofConsumedCarriedDepositIndexesByOutcome',
+		functionName: 'isConsumed',
 		address: escalationGame,
-		args: [outcome, startIndex, numberOfEntries],
+		args: [depositId],
 	})
+
+/** One id for a deposit in every game that holds or carries it: game address | outcome | index there. */
+export const depositIdOf = (game: AccountAddress, outcome: QuestionOutcome | bigint | number, depositIndex: bigint) => (BigInt(game) << 96n) | (BigInt(outcome) << 88n) | depositIndex

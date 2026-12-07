@@ -161,7 +161,7 @@ async function canonicalPlans(context: ReturnType<typeof runtimeContext>) {
 async function canonicalRescan(context: ReturnType<typeof runtimeContext>, previous?: Awaited<ReturnType<typeof performCanonicalScan>>) {
 	const scan = await performCanonicalScan(context.environment.settings, context.pool, context.account.address, SCAN_SEED, previous?.index, previous?.topologyCache, { clock: ANVIL_CLOCK })
 	expect(scan.indexComplete).toBeTrue()
-	expect(scan.carryProofsComplete).toBeTrue()
+	expect(scan.carriedDepositsComplete).toBeTrue()
 	context.state.evaluations = scan.evaluations
 	context.state.inventory = scan.inventory
 	context.state.lastScannedBlock = scan.anchor.blockNumber
@@ -318,14 +318,14 @@ describe('real ecosystem workflows through the production chaos runtime', () => 
 			expect(scan.index?.availableStartBlock).toBe('1')
 			expect(scan.index?.cursor.blockNumber).toBe(scan.anchor.blockNumber.toString())
 			expect(scan.indexComplete).toBe(false)
-			expect(scan.carryProofsComplete).toBe(true)
+			expect(scan.carriedDepositsComplete).toBe(true)
 			expect(scan.canonicalLifecyclePresenceComplete).toBe(false)
 			expect(scan.snapshot.warnings.join(' ')).toContain('unavailable for blocks 0 through 0')
 			expect(scan.executionReady).toBe(true)
 			const resumed = await performCanonicalScan(context.environment.settings, context.pool, context.account.address, SCAN_SEED, scan.index, scan.topologyCache, { clock: ANVIL_CLOCK })
 			expect(resumed.index?.availableStartBlock).toBe('1')
 			expect(resumed.indexComplete).toBe(false)
-			expect(resumed.carryProofsComplete).toBe(true)
+			expect(resumed.carriedDepositsComplete).toBe(true)
 			expect(proxy.rawTransactions).toEqual([])
 		} finally {
 			proxy.dispose()

@@ -13,7 +13,21 @@ test('production games expose no ancestor checkpoint interface or linked librari
 	const output = getEscalationGameOutput()
 	const abi = getArray(output['abi'], 'Game ABI missing')
 	const names = abi.map(entry => getRecord(entry, 'Invalid ABI entry')['name'])
-	for (const removed of ['processClaimCheckpoint', 'getInheritedClaimAllocation', 'getClaimCheckpointProgress', 'rootClaimSourceGame', 'claimDepositForWinning', 'appendOnlyCarry']) assert.ok(!names.includes(removed))
+	for (const removed of [
+		'processClaimCheckpoint',
+		'getInheritedClaimAllocation',
+		'getClaimCheckpointProgress',
+		'rootClaimSourceGame',
+		'claimDepositForWinning',
+		'appendOnlyCarry',
+		'nodes',
+		'getCarryLeafPageByOutcome',
+		'getProofConsumedCarriedDepositIndexesByOutcome',
+		'getForkCarrySnapshot',
+		'initializeForkCarryOutcome',
+		'forkCarrySnapshotOutcomesInitialized',
+	])
+		assert.ok(!names.includes(removed))
 	const evm = getRecord(output['evm'], 'Game EVM missing')
 	assert.deepStrictEqual(getRecord(evm['bytecode'], 'Creation bytecode missing')['linkReferences'], {})
 })
@@ -122,49 +136,36 @@ test('EscalationGame storage layout matches the shared delegate accounting', () 
 			{ label: 'forkContinuation', slot: '5', offset: 0, type: 'bool' },
 			{ label: 'forkElapsedAtStart', slot: '6', offset: 0, type: 'int256' },
 			{ label: 'forkResumedAt', slot: '7', offset: 0, type: 'uint256' },
-			{ label: 'outcomeState', slot: '8', offset: 0, type: 'struct OutcomeState[3]' },
-			{ label: 'nextNodeId', slot: '230', offset: 0, type: 'uint256' },
-			{ label: 'nodes', slot: '231', offset: 0, type: 'mapping(uint256 => struct Node)' },
-			{ label: 'localUnresolvedPrincipalByVault', slot: '232', offset: 0, type: 'mapping(address => uint256[3])' },
-			{ label: 'totalDisputeStakedAttoRep', slot: '233', offset: 0, type: 'uint256' },
-			{ label: 'forkCarrySnapshotRequiresForkedEscrow', slot: '234', offset: 0, type: 'bool' },
-			{ label: 'winnerHaircutPaidByFork', slot: '234', offset: 1, type: 'bool' },
-			{ label: 'forkCarryInitialBackingAttoRep', slot: '235', offset: 0, type: 'uint256' },
-			{ label: 'forkCarryDisputeStakedAttoRep', slot: '236', offset: 0, type: 'uint256' },
-			{ label: 'fixedQuestionOutcome', slot: '237', offset: 0, type: 'enum BinaryOutcomes.BinaryOutcome' },
-			{ label: 'nonDecisionState', slot: '237', offset: 1, type: 'enum NonDecisionState' },
-			{ label: 'forkCarrySnapshotOutcomesInitialized', slot: '237', offset: 2, type: 'uint8' },
-			{ label: 'forkCarrySnapshotId', slot: '238', offset: 0, type: 'bytes32' },
-			{ label: 'ordinarySettlementInitialized', slot: '239', offset: 0, type: 'bool' },
-			{ label: 'ordinarySettlementOutcome', slot: '239', offset: 1, type: 'enum BinaryOutcomes.BinaryOutcome' },
-			{ label: 'ordinaryWinningReserveAttoRep', slot: '240', offset: 0, type: 'uint256' },
-			{ label: 'cachedBindingCapitalAttoRep', slot: '241', offset: 0, type: 'uint256' },
-			{ label: 'cachedFinalityElapsed', slot: '242', offset: 0, type: 'uint256' },
+			{ label: 'sourceGame', slot: '8', offset: 0, type: 'address' },
+			{ label: 'outcomeState', slot: '9', offset: 0, type: 'struct OutcomeState[3]' },
+			{ label: 'consumedDeposits', slot: '21', offset: 0, type: 'mapping(uint256 => bool)' },
+			{ label: 'localUnresolvedPrincipalByVault', slot: '22', offset: 0, type: 'mapping(address => uint256[3])' },
+			{ label: 'totalDisputeStakedAttoRep', slot: '23', offset: 0, type: 'uint256' },
+			{ label: 'forkCarryRequiresBacking', slot: '24', offset: 0, type: 'bool' },
+			{ label: 'winnerHaircutPaidByFork', slot: '24', offset: 1, type: 'bool' },
+			{ label: 'forkCarryInitialBackingAttoRep', slot: '25', offset: 0, type: 'uint256' },
+			{ label: 'forkCarryDisputeStakedAttoRep', slot: '26', offset: 0, type: 'uint256' },
+			{ label: 'fixedQuestionOutcome', slot: '27', offset: 0, type: 'enum BinaryOutcomes.BinaryOutcome' },
+			{ label: 'nonDecisionState', slot: '27', offset: 1, type: 'enum NonDecisionState' },
+			{ label: 'ordinarySettlementInitialized', slot: '27', offset: 2, type: 'bool' },
+			{ label: 'ordinarySettlementOutcome', slot: '27', offset: 3, type: 'enum BinaryOutcomes.BinaryOutcome' },
+			{ label: 'ordinaryWinningReserveAttoRep', slot: '28', offset: 0, type: 'uint256' },
+			{ label: 'cachedBindingCapitalAttoRep', slot: '29', offset: 0, type: 'uint256' },
+			{ label: 'cachedFinalityElapsed', slot: '30', offset: 0, type: 'uint256' },
 		],
 	)
 
 	const typeTable = getStorageTypes(escalationGameOutput)
 	assert.deepStrictEqual(storageMemberSummary(typeTable, 'struct OutcomeState'), [
 		{ label: 'balanceAttoRep', slot: '0', offset: 0, type: 'uint256' },
-		{ label: 'snapshotLeafCount', slot: '1', offset: 0, type: 'uint256' },
-		{ label: 'snapshotCarryRoot', slot: '2', offset: 0, type: 'bytes32' },
-		{ label: 'inheritedUnresolvedTotalAttoRep', slot: '3', offset: 0, type: 'uint256' },
-		{ label: 'currentLeafCount', slot: '4', offset: 0, type: 'uint256' },
-		{ label: 'currentPeaks', slot: '5', offset: 0, type: 'bytes32[64]' },
-		{ label: 'localHeadNodeId', slot: '69', offset: 0, type: 'uint256' },
-		{ label: 'localUnresolvedTotalAttoRep', slot: '70', offset: 0, type: 'uint256' },
-		{ label: 'localNodeIds', slot: '71', offset: 0, type: 'uint256[]' },
-		{ label: 'consumedParentDepositIndexes', slot: '72', offset: 0, type: 'mapping(uint256 => bool)' },
-		{ label: 'proofConsumedDepositIndexes', slot: '73', offset: 0, type: 'uint256[]' },
+		{ label: 'inheritedUnresolvedTotalAttoRep', slot: '1', offset: 0, type: 'uint256' },
+		{ label: 'localUnresolvedTotalAttoRep', slot: '2', offset: 0, type: 'uint256' },
+		{ label: 'deposits', slot: '3', offset: 0, type: 'struct Deposit[]' },
 	])
-	assert.deepStrictEqual(storageMemberSummary(typeTable, 'struct Node'), [
-		{ label: 'parentNodeId', slot: '0', offset: 0, type: 'uint256' },
-		{ label: 'depositor', slot: '1', offset: 0, type: 'address' },
-		{ label: 'outcome', slot: '1', offset: 20, type: 'enum BinaryOutcomes.BinaryOutcome' },
-		{ label: 'amountAttoRep', slot: '2', offset: 0, type: 'uint256' },
-		{ label: 'parentDepositIndex', slot: '3', offset: 0, type: 'uint256' },
-		{ label: 'cumulativeAmountAttoRep', slot: '4', offset: 0, type: 'uint256' },
-		{ label: 'carryLeafIndex', slot: '5', offset: 0, type: 'uint256' },
+	assert.deepStrictEqual(storageMemberSummary(typeTable, 'struct Deposit'), [
+		{ label: 'depositor', slot: '0', offset: 0, type: 'address' },
+		{ label: 'amountAttoRep', slot: '1', offset: 0, type: 'uint256' },
+		{ label: 'cumulativeAmountAttoRep', slot: '2', offset: 0, type: 'uint256' },
 	])
 })
 

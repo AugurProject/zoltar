@@ -192,35 +192,28 @@ export type EscalationDeposit = {
 	depositor: Address
 }
 
-export type AuthenticatedForkClaim = {
+/** A winning claim of a deposit an ancestor game accepted, carried into this fork continuation. */
+export type CarriedDepositClaim = {
+	/** The continuation game that pays the claim. */
 	escalationGame: Address
 	outcome: ReportingOutcomeKey
-	snapshotRoot: Hex
-	snapshotLeafCount: bigint
+	/** The ancestor game that accepted the deposit, and its index there on `outcome`. */
+	originGame: Address
+	depositIndex: bigint
+	depositId: bigint
 	amountAttoRep: bigint
 	cumulativeAmountAttoRep: bigint
 	depositor: Address
-	parentDepositIndex: bigint
-	leafIndex: bigint
 }
 
 export type ImportedEscalationDeposit = {
-	claimIdentity?: AuthenticatedForkClaim
+	claimIdentity?: CarriedDepositClaim
 	amountAttoRep: bigint
 	cumulativeAmountAttoRep: bigint
 	depositor: Address
-	parentDepositIndex: bigint
-}
-
-export type CarriedDepositProof = {
-	depositor: Address
-	amountAttoRep: bigint
-	parentDepositIndex: bigint
-	cumulativeAmountAttoRep: bigint
-	sourceNodeId: bigint
-	leafIndex: bigint
-	merkleMountainRangeSiblings: Hex[]
-	merkleMountainRangePeakIndex: bigint
+	originGame: Address
+	depositIndex: bigint
+	depositId: bigint
 }
 
 export type EscalationSide = {

@@ -39,7 +39,6 @@ import {
 } from '../types/contractArtifact'
 import { isObjectRecord } from '@zoltar/core-shared/validation/guards'
 
-const ZERO_BYTES32 = '0x0000000000000000000000000000000000000000000000000000000000000000'
 const SCALAR_DECIMALS = 18n
 const ATTO_REP = 10n ** 18n
 const DEFAULT_ANVIL_PRIVATE_KEY = '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
@@ -49,7 +48,6 @@ type CoverageFileSummary = {
 	readonly lineHits: Record<string, number>
 }
 
-const bytes32 = (value: bigint): Hex => `0x${value.toString(16).padStart(64, '0')}` as Hex
 const isCoverageEnabled = () => process.env['SOLIDITY_BYTECODE_COVERAGE'] === '1'
 const parseBytecodeRanges = (value: unknown): { readonly start: number; readonly length: number }[] => {
 	if (Array.isArray(value)) {
@@ -1172,70 +1170,6 @@ describe('Solidity bytecode coverage helpers', () => {
 		)
 		assert.strictEqual(await client.readContract({ abi: helperAbi, address: helperAddress, functionName: 'getTokenUniverseId', args: [(7n << 8n) | 1n] }), 7n, 'token ids should unpack their universe')
 		assert.strictEqual(await client.readContract({ abi: helperAbi, address: helperAddress, functionName: 'getChildTokenId', args: [(7n << 8n) | 2n, 9n] }), (9n << 8n) | 2n, 'child token ids should keep the outcome byte')
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'hashLeaf',
-				args: [client.account.address, 1, 11n, 22n, 33n, 44n],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'hashParent',
-				args: [bytes32(1n), bytes32(2n)],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'bagPeaks',
-				args: [[]],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'bagPeaks',
-				args: [[bytes32(1n), bytes32(2n), bytes32(3n)]],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'bagCarryPeakSamples',
-				args: [ZERO_BYTES32, bytes32(2n), 0n],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'bagCarryPeakSamples',
-				args: [bytes32(1n), bytes32(2n), 3n],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'computeMerkleMountainRangeRootFromProof',
-				args: [bytes32(10n), 3n, 0n, 1n, [bytes32(11n), bytes32(12n)]],
-			}),
-		)
-		await transact(
-			helperAddress,
-			encodeFunctionData({
-				abi: helperAbi,
-				functionName: 'computeMerkleMountainRangeRootFromProof',
-				args: [bytes32(10n), 3n, 1n, 1n, [bytes32(11n), bytes32(12n)]],
-			}),
-		)
 		await transact(
 			helperAddress,
 			encodeFunctionData({

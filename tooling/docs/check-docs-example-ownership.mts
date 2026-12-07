@@ -17,7 +17,6 @@ async function assertExplanationPagesDelegateToReference(): Promise<void> {
 	const feesHtml = await readFile('docs/explanation/fees.html', 'utf8')
 	const liquidationsHtml = await readFile('docs/explanation/liquidations.html', 'utf8')
 	const collateralRepairAuctionsHtml = await readFile('docs/explanation/collateral-repair-auctions.html', 'utf8')
-	assert.match(escalationGameHtml, /href="\.\.\/reference\/merkle-mountain-range\.html"/)
 	assert.match(escalationGameHtml, /href="\.\.\/reference\/contracts\/escalationgame\.html#winning-deposit-payout"/, 'escalation explanation must delegate the exact payout to the EscalationGame reference')
 	assert.match(escalationGameHtml, /href="\.\.\/reference\/contracts\/escalationgame\.html#required-support-threshold"/, 'escalation explanation must delegate the attrition curve to the EscalationGame reference')
 	assert.doesNotMatch(escalationGameHtml, /class="equation"/, 'escalation explanation must not repeat the attrition formula')

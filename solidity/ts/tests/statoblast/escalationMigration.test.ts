@@ -16,7 +16,6 @@ import { approveToken, getChildUniverseId, getERC20Balance } from '../../testSup
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { addRepToMigrationBalance, splitMigrationRep, forkUniverse, getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
-import { computeForkContinuationParentDepositIndex, createCarryProof, hashParent, readCarryLeafHash } from '../carryProofHelpers'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 
 describe('Statoblast: security pool reporting carry and atomic claims', () => {
@@ -52,7 +51,7 @@ describe('Statoblast: security pool reporting carry and atomic claims', () => {
 		await fixture.base.mockWindow.setTime(await owner.readContract({ ...branch, functionName: 'getForkRecapitalizationDeadline', args: [universe] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...branch, functionName: 'startBranch', args: [universe, BigInt(outcome)] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...branch, functionName: 'finalizeBranch', args: [child] }))
-		for (let step = 0; step < 3; step++) await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materializeSecurityPoolQuestion', args: [source, child] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materializeSecurityPoolQuestion', args: [source, child] }))
 		const pool = await owner.readContract({ ...securityPool(), functionName: 'getQuestionLedger', args: [fixture.base.questionId, child] })
 		return { pool, game: await gameFor(pool), universe: child }
 	}
@@ -65,16 +64,15 @@ describe('Statoblast: security pool reporting carry and atomic claims', () => {
 			wallets: await Promise.all([owner, fixture.other()].map(sender => getERC20Balance(owner, getRepTokenAddress(universe), sender.account.address))),
 			escrow: game === zeroAddress ? 0n : await owner.readContract({ abi: reporterArtifact.abi, address: ledger, functionName: 'balanceOfGame', args: [game] }),
 			custody: await getERC20Balance(owner, getRepTokenAddress(universe), ledger),
-			carry: game === zeroAddress ? undefined : await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getForkCarrySnapshot' }),
-			deposits: game === zeroAddress ? undefined : await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getDepositsByOutcome', args: [1, 0n, 10n] }),
+			carry: game === zeroAddress ? undefined : await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getCarryTotalsAttoRep' }),
+			deposits: game === zeroAddress ? undefined : await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getDeposits', args: [1, 0n, 10n] }),
 		}
 	}
 	const finalize = async (game: Address) => {
 		const deadline = await fixture.owner().readContract({ abi: gameArtifact.abi, address: game, functionName: 'getEscalationGameEndDate' })
 		await fixture.base.mockWindow.setTime(deadline + DAY)
 	}
-	const rootProof = async (source: Address, index: bigint) =>
-		createCarryProof(fixture.owner(), source, { expectedOutcome: 1, parentDepositIndex: index, leafIndex: index, sourceNodeId: index + 1n, merkleMountainRangePeakIndex: 1n, merkleMountainRangeSiblings: [await readCarryLeafHash(fixture.owner(), source, 2n - index)] })
+	const yesClaim = (originGame: Address, depositIndex: bigint) => ({ originGame, depositIndex })
 
 	test('parent preview closes when an unrelated question forks the universe (#1411)', async () => {
 		const owner = fixture.owner()
@@ -124,18 +122,19 @@ describe('Statoblast: security pool reporting carry and atomic claims', () => {
 		expect(after.escrow).toBe(0n)
 	})
 
-	test.each([false, true])('a failed inherited batch restores prior proofs, transfers, and custody (different owners: %s)', async differentOwners => {
+	test.each([false, true])('a failed inherited batch restores prior claims, transfers, and custody (different owners: %s)', async differentOwners => {
 		const owner = fixture.owner()
 		const source = await prepareReports(differentOwners)
 		const child = await activate(sourcePool())
 		await finalize(child.game)
 		const before = await state(child.pool, child.universe)
-		const first = await rootProof(source, 0n)
-		const second = await rootProof(source, 1n)
-		const bad = differentOwners ? second : { ...second, amountAttoRep: second.amountAttoRep + 1n }
-		await expect(owner.writeContract({ abi: poolArtifact.abi, address: child.pool, functionName: 'withdrawForkedEscalationDeposits', args: [1, [first, bad]] })).rejects.toThrow(differentOwners ? 'One depositor' : 'Bad carry proof')
+		const first = yesClaim(source, 0n)
+		const second = yesClaim(source, 1n)
+		// Source holds two Yes deposits, so index 2 names nothing.
+		const bad = differentOwners ? second : yesClaim(source, 2n)
+		await expect(owner.writeContract({ abi: poolArtifact.abi, address: child.pool, functionName: 'withdrawForkedEscalationDeposits', args: [1, [first, bad]] })).rejects.toThrow(differentOwners ? 'One depositor' : 'Bad deposit index')
 		expect(await state(child.pool, child.universe)).toEqual(before)
-		for (const proof of [first, second]) await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: child.pool, functionName: 'withdrawForkedEscalationDeposits', args: [1, [proof]] }))
+		for (const claim of [first, second]) await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: child.pool, functionName: 'withdrawForkedEscalationDeposits', args: [1, [claim]] }))
 		const after = await state(child.pool, child.universe)
 		expect(after.wallets[0]).toBe((before.wallets[0] ?? 0n) + (differentOwners ? 52n : 112n) * unit)
 		expect(after.wallets[1]).toBe((before.wallets[1] ?? 0n) + (differentOwners ? 60n : 0n) * unit)
@@ -154,32 +153,21 @@ describe('Statoblast: security pool reporting carry and atomic claims', () => {
 		expect(balances[2]).toBe(200n * unit)
 	})
 
-	test('root and child-local reporting leaves survive a second unrelated fork without replaying local IDs', async () => {
+	test('root and child-local reports survive a second unrelated fork and are read from the games that took them', async () => {
 		const owner = fixture.owner()
 		const source = await prepareReports()
 		const child = await activate(sourcePool(), fixture.base.genesisUniverse, 1, true)
 		await deposit(owner, child.pool, 1, 30n * unit, child.universe)
-		const childSnapshot = await owner.readContract({ abi: gameArtifact.abi, address: child.game, functionName: 'getForkCarrySnapshot' })
+		const childTotals = await owner.readContract({ abi: gameArtifact.abi, address: child.game, functionName: 'getCarryTotalsAttoRep' })
 		const grandchild = await activate(child.pool, child.universe)
-		const snapshot = await owner.readContract({ abi: gameArtifact.abi, address: grandchild.game, functionName: 'getForkCarrySnapshot' })
-		expect(snapshot).toEqual(childSnapshot)
-		expect(snapshot[1][1]).toBe(3n)
+		expect(await owner.readContract({ abi: gameArtifact.abi, address: grandchild.game, functionName: 'getCarryTotalsAttoRep' })).toEqual(childTotals)
+		// Two root reports and one child-local report on Yes, still held by the games that took them.
+		expect(childTotals[1]).toBe(130n * unit)
+		expect(await owner.readContract({ abi: gameArtifact.abi, address: child.game, functionName: 'getDepositCount', args: [1] })).toBe(1n)
 		await finalize(grandchild.game)
 		const before = await state(grandchild.pool, grandchild.universe)
-		for (const index of [0n, 1n]) {
-			const root = await rootProof(source, index)
-			const proof = { ...root, merkleMountainRangeSiblings: [...root.merkleMountainRangeSiblings, await readCarryLeafHash(owner, child.game, 1n)] }
-			await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: grandchild.pool, functionName: 'withdrawForkedEscalationDeposits', args: [1, [proof]] }))
-		}
-		const localId = computeForkContinuationParentDepositIndex(child.game, 1, 0n)
-		const local = await createCarryProof(owner, child.game, {
-			expectedOutcome: 1,
-			parentDepositIndex: localId,
-			sourceNodeId: 1n,
-			leafIndex: 2n,
-			merkleMountainRangePeakIndex: 0n,
-			merkleMountainRangeSiblings: [hashParent(await readCarryLeafHash(owner, source, 1n), await readCarryLeafHash(owner, source, 2n))],
-		})
+		for (const index of [0n, 1n]) await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: grandchild.pool, functionName: 'withdrawForkedEscalationDeposits', args: [1, [yesClaim(source, index)]] }))
+		const local = yesClaim(child.game, 0n)
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: grandchild.pool, functionName: 'withdrawForkedEscalationDeposits', args: [1, [local]] }))
 		const after = await state(grandchild.pool, grandchild.universe)
 		expect(after.wallets[0]).toBe((before.wallets[0] ?? 0n) + 142n * unit)

@@ -32,7 +32,7 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 		if (forkContinuation) {
 			if (forkResumedAt == 0) return type(uint256).max;
 			if (fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None) return _fixedQuestionEndDate();
-			// A resumed continuation sealed all three carry snapshots first, so its cache is current.
+			// A resumed continuation installed its inherited carry first, so its cache is current.
 			int256 requiredElapsed = int256(cachedFinalityElapsed);
 			uint256 curveEnd =
 				requiredElapsed <= forkElapsedAtStart
@@ -151,7 +151,7 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 	}
 
 	/// @dev Ordinary claims partition one cumulative payout curve. Continuation claims, local or
-	/// carried, pay the authenticated leaf's principal and reward coordinates directly.
+	/// carried, pay the recorded deposit's principal and reward coordinates directly.
 	function _computeWinningWithdrawal(uint8 outcomeIndex, uint256 depositAmountAttoRep, uint256 cumulativeAmountAttoRep) internal view returns (uint256 amountToWithdrawAttoRep, uint256 burnAmountAttoRep) {
 		uint256 bindingCapitalAttoRep = getBindingCapitalAttoRep();
 		uint256 winningOutcomeBalanceAttoRep = outcomeState[outcomeIndex].balanceAttoRep;

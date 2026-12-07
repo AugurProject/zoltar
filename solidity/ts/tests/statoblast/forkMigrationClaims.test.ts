@@ -12,7 +12,6 @@ import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { approveToken, getChildUniverseId, getERC20Balance } from '../../testSupport/simulator/utils/utilities'
 import { getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
-import { createCarryProof } from '../carryProofHelpers'
 import { useSecurityPoolFixture } from './securityPoolFixture'
 
 describe('Security pool own-fork reporter claims', () => {
@@ -27,7 +26,8 @@ describe('Security pool own-fork reporter claims', () => {
 		await fixture.base.mockWindow.setTime(fixture.base.questionData.endTime + 1n)
 		for (const side of [1, 2]) await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'depositWalletRepToEscalationGame', args: [side, threshold] }))
 		const sourceGame = await owner.readContract({ abi: poolArtifact.abi, address: pool, functionName: 'escalationGame' })
-		const proof = await createCarryProof(owner, sourceGame, { expectedOutcome: outcome, parentDepositIndex: 0n, sourceNodeId: BigInt(outcome), leafIndex: 0n, merkleMountainRangePeakIndex: 0n, merkleMountainRangeSiblings: [] })
+		// The source game's first deposit on the winning branch's outcome, read there by the child.
+		const claim = { originGame: sourceGame, depositIndex: 0n }
 		const forker = { abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker }
 		await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'forkZoltarWithOwnEscalationGame', args: [pool] }))
 		await expect(owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'withdrawFromEscalationGame', args: [outcome, [0n]] })).rejects.toThrow()
@@ -37,7 +37,7 @@ describe('Security pool own-fork reporter claims', () => {
 		await writeContractAndWait(relayer, () => relayer.writeContract({ abi: coordinatorArtifact.abi, address: controller, functionName: 'startBranch', args: [universe, BigInt(outcome)] }))
 		await writeContractAndWait(relayer, () => relayer.writeContract({ abi: coordinatorArtifact.abi, address: controller, functionName: 'finalizeBranch', args: [child] }))
 		await writeContractAndWait(relayer, () => relayer.writeContract({ ...forker, functionName: 'prepareSecurityPoolQuestion', args: [pool, child] }))
-		for (let side = 0; side < 3; side++) await writeContractAndWait(relayer, () => relayer.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [pool, child] }))
+		await writeContractAndWait(relayer, () => relayer.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [pool, child] }))
 		const childPool = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'getQuestionLedger', args: [fixture.base.questionId, child] })
 		const game = await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })
 		const reporters = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'reporterLedger', args: [child] })
@@ -48,12 +48,14 @@ describe('Security pool own-fork reporter claims', () => {
 		const childToken = getRepTokenAddress(child)
 		const before = await getERC20Balance(owner, childToken, owner.account.address)
 		const relayerBefore = await getERC20Balance(relayer, childToken, relayer.account.address)
-		await expect(relayer.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'withdrawForkedEscalationDeposits', args: [outcome, [{ ...proof, depositor: relayer.account.address }]] })).rejects.toThrow()
-		await writeContractAndWait(relayer, () => relayer.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'withdrawForkedEscalationDeposits', args: [outcome, [proof]] }))
+		// A claim cannot redirect a deposit: a missing index or a game outside the lineage pays nobody.
+		await expect(relayer.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'withdrawForkedEscalationDeposits', args: [outcome, [{ ...claim, depositIndex: 1n }]] })).rejects.toThrow('Bad deposit index')
+		await expect(relayer.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'withdrawForkedEscalationDeposits', args: [outcome, [{ ...claim, originGame: game }]] })).rejects.toThrow('Not a carried game')
+		await writeContractAndWait(relayer, () => relayer.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'withdrawForkedEscalationDeposits', args: [outcome, [claim]] }))
 		expect(await getERC20Balance(owner, childToken, owner.account.address)).toBe(before + backing)
 		expect(await getERC20Balance(relayer, childToken, relayer.account.address)).toBe(relayerBefore)
 		expect(await owner.readContract({ abi: reporterArtifact.abi, address: reporters, functionName: 'balanceOfGame', args: [game] })).toBe(0n)
 		expect(await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getFinalQuestionResolution' })).toBe(BigInt(outcome))
-		await expect(relayer.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'withdrawForkedEscalationDeposits', args: [outcome, [proof]] })).rejects.toThrow()
+		await expect(relayer.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'withdrawForkedEscalationDeposits', args: [outcome, [claim]] })).rejects.toThrow('Deposit settled')
 	})
 })

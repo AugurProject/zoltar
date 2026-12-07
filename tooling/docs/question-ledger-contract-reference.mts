@@ -1,6 +1,6 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const questionLedgerContractReference: ContractReference = {
-	compiledAbiFingerprint: '378264a85fddb0fcb1ade85a65a16db23cd3b95811916f672444362d2f075656',
+	compiledAbiFingerprint: 'be5015a98e71d9d5d2e348c379f06dc4c534ce6e7e0c98c247f6ac69a9c569c6',
 	name: 'QuestionLedger',
 	interactionNotes: 'See the [security pool module boundaries](./contract-inventory.html#security-pool-boundary) for capital, settlement, and reporter custody.',
 	purpose: 'Question ledger for one shared security pool, question and universe. Shares and reporting are question-specific; provider capital, settlement cash and fees are accounted centrally.',
@@ -197,15 +197,16 @@ export const questionLedgerContractReference: ContractReference = {
 			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
 		},
 		{
-			call: '`withdrawForkedEscalationDeposits(outcome, proofs)`',
+			call: '`withdrawForkedEscalationDeposits(outcome, deposits)`',
 			caller: 'Anyone, for one recorded depositor',
-			effect: 'Settles authenticated inherited leaves without migrating every reporter. Payouts go to the recorded owner.',
+			effect:
+				'Claims winning deposits the continuation carries from ancestor games without migrating every reporter. Each entry is a `CarriedDeposit { originGame, depositIndex }` naming the ancestor game that accepted the deposit and its index there on `outcome`; the game checks that `originGame` is in its `sourceGame` chain. Payouts go to the recorded owner.',
 			declarations: [
 				{
 					name: 'withdrawForkedEscalationDeposits',
 				},
 			],
-			preconditions: 'Operational finalized question, valid unconsumed proofs, one depositor per batch.',
+			preconditions: 'Operational finalized question; every entry names a carried, unconsumed deposit on the final outcome; one depositor per batch.',
 			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
 		},
 		{
@@ -257,16 +258,16 @@ export const questionLedgerContractReference: ContractReference = {
 			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
 		},
 		{
-			call: '`initializeForkCarryOutcome(sourceGame, snapshotId, peaks, leafCount, carryTotalAttoRep, resolutionBalanceAttoRep)`',
+			call: '`initializeForkCarry(sourceGame)`',
 			caller: '`QuestionForker` only',
 			declarations: [
 				{
-					name: 'initializeForkCarryOutcome',
+					name: 'initializeForkCarry',
 				},
 			],
-			effect: 'Installs the next outcome of the continuation game’s canonical snapshot. Three calls install immutable inherited roots and leaf counts, plus append-only current peaks, carry totals and resolution balances. Sources export only live carry, which never contains spent deposits.',
-			preconditions: 'A game is configured; it is a fork continuation with fewer than three initialized outcomes; leaf counts fit the MMR; every call supplies the same source and nonzero snapshot ID, with the next outcome’s data; the third call verifies the full commitment.',
-			signals: '`ForkCarryCheckpoint` on completion of the third outcome',
+			effect: 'Has the continuation game record `sourceGame` and copy its per-outcome carried totals and resolution balances in one call. Sources export only live carry, which never contains spent deposits.',
+			preconditions: 'A game is configured; it is a fork continuation whose carry is not yet initialized; `sourceGame` is neither zero nor the game itself.',
+			signals: '`InheritedThresholdTie` when the copied balances meet the non-decision threshold',
 		},
 		{
 			call: '`resumeForkedEscalationGame()`',
@@ -277,7 +278,7 @@ export const questionLedgerContractReference: ContractReference = {
 				},
 			],
 			effect: 'Resumes a prepared continuation from the shared child branch activation timestamp.',
-			preconditions: 'Complete authenticated carry snapshot and funded central reporter custody.',
+			preconditions: 'Fork carry initialized by `initializeForkCarry` and funded in central reporter custody (`isForkCarryFundingComplete`).',
 			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
 		},
 		{

@@ -38,7 +38,7 @@
 						</tr>
 						<tr>
 							<td>External dependencies</td>
-							<td><a href="./glossary.html#open-oracle">OpenOracle</a>, collateral/REP token behavior, Ethereum execution and finality, RPCs, wallets, and proof data.</td>
+							<td><a href="./glossary.html#open-oracle">OpenOracle</a>, collateral/REP token behavior, Ethereum execution and finality, RPCs, and wallets.</td>
 						</tr>
 						<tr>
 							<td>Untrusted actors</td>
@@ -46,7 +46,7 @@
 						</tr>
 						<tr>
 							<td>Failure outcomes</td>
-							<td>Reverted calls, delayed transitions, underfunded child repair, stale prices, incorrect external data, or unreconstructable history.</td>
+							<td>Reverted calls, delayed transitions, underfunded child repair, stale prices, or incorrect external data.</td>
 						</tr>
 					</tbody>
 				</table>
@@ -232,12 +232,6 @@
 						<p class="assumption-failure"><strong>Failure boundary:</strong> A harmful deviation below the profitable correction threshold, or a manipulated/illiquid reference market, can settle without an economically rational challenge.</p>
 						<p class="assumption-links"><a href="../how-to/monitor-security-assumptions.html#check-correction">Monitoring checks</a>. Mechanics: <a href="./open-oracle.html#security-guarantee">report sizing</a>, <a href="./open-oracle.html#intentional-economic-tradeoffs">external-payoff model</a>, and <a href="./open-oracle.html#settlement-validation-scope">settlement limits</a>.</p>
 					</li>
-					<li id="assumption-a20" value="20">
-						<h3><span class="assumption-id">A20</span> Canonical chain data and proof construction remain available</h3>
-						<p>Participants can obtain canonical history through the required snapshot and reconstruct the outcome root for an inherited claim. Each game rejects a deposit identity it has already consumed.</p>
-						<p class="assumption-failure"><strong>Failure boundary:</strong> A valid dispute, settlement, migration, or inherited claim can become practically unavailable even while its contract entrypoint remains live.</p>
-						<p class="assumption-links"><a href="../how-to/monitor-security-assumptions.html#check-deployment">Monitoring checks</a>. Mechanics: <a href="https://github.com/AugurProject/zoltar/blob/main/augurScan/STATE_MODEL.md">indexer replay and canonicality</a>, <a href="../reference/merkle-mountain-range.html#proofs">carry proofs</a>, and <a href="#security-review-orientation">operator orientation</a>.</p>
-					</li>
 				</ol>
 			</section>
 
@@ -292,8 +286,8 @@
 						<h3><span class="assumption-id">A27</span> Ethereum cryptographic primitives remain secure</h3>
 						<p>Keccak-256 remains collision- and preimage-resistant at the truncated widths used by the protocol, and CREATE2 identity remains sound. secp256k1 ECDSA signatures remain unforgeable with correct EOA signer recovery for Ethereum transactions and EIP-712 authorizations.</p>
 						<p>Accounts using <code>depositFromPermit2</code> or granting Permit2 allowances also rely on the fixed singleton, its signature checks, deadlines and nonce enforcement. Verify that implementation under <a href="#assumption-a23">A23</a>. The standard shared-feed escrow starts reports with direct token approvals.</p>
-						<p class="assumption-failure"><strong>Failure boundary:</strong> Forged identities, colliding questions or universes, false carry proofs, forged EOA transactions, incorrect EOA recovery or ERC-1271 acceptance, or broken domain and nonce enforcement can violate otherwise-correct guards or authorize an unintended token transfer.</p>
-						<p class="assumption-links"><a href="../how-to/monitor-security-assumptions.html#check-deployment">Monitoring checks</a>. Mechanics: <a href="../explanation/zoltar.html#accounting">universe identity</a>, <a href="../reference/merkle-mountain-range.html#leaf-shape">proof hashing</a>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/openOracle/OpenOracle.sol">Permit2 deposit authorization</a>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/openOracle/interfaces/ISignatureTransfer.sol">Permit2 signature interface</a>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/vendor/authorization/AuthorizationSignatures.sol">EIP-712 authorization signer recovery</a>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/openOracle/UPSTREAM.md#permit2-dependency">pinned Permit2 implementation provenance</a>, and <a href="./operator-guardrails.html#security-pool-guardrails">deterministic address guardrails</a>.</p>
+						<p class="assumption-failure"><strong>Failure boundary:</strong> Forged identities, colliding questions or universes, forged EOA transactions, incorrect EOA recovery or ERC-1271 acceptance, or broken domain and nonce enforcement can violate otherwise-correct guards or authorize an unintended token transfer.</p>
+						<p class="assumption-links"><a href="../how-to/monitor-security-assumptions.html#check-deployment">Monitoring checks</a>. Mechanics: <a href="../explanation/zoltar.html#accounting">universe identity</a>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/openOracle/OpenOracle.sol">Permit2 deposit authorization</a>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/openOracle/interfaces/ISignatureTransfer.sol">Permit2 signature interface</a>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/vendor/authorization/AuthorizationSignatures.sol">EIP-712 authorization signer recovery</a>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/openOracle/UPSTREAM.md#permit2-dependency">pinned Permit2 implementation provenance</a>, and <a href="./operator-guardrails.html#security-pool-guardrails">deterministic address guardrails</a>.</p>
 					</li>
 					<li id="assumption-a28" value="28">
 						<h3><span class="assumption-id">A28</span> Participants retain control of account authority</h3>

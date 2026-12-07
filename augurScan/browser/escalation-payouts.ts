@@ -11,11 +11,11 @@ export const escalationPayoutSummary = (position: Readonly<Record<string, unknow
 	return parts.join(' · ')
 }
 
-export const claimProofDisclosure = (position: Readonly<Record<string, unknown>>, block: unknown, blockHash: unknown): HTMLDetailsElement => {
+export const claimEvidenceDisclosure = (position: Readonly<Record<string, unknown>>, block: unknown, blockHash: unknown): HTMLDetailsElement => {
 	const details = document.createElement('details')
 	details.className = 'operations-raw-evidence'
 	const title = document.createElement('summary')
-	title.textContent = isPlainRecord(position['proof']) ? 'View membership and unspent proof' : 'View payout calculation evidence'
+	title.textContent = isPlainRecord(position['claim']) ? 'View carried claim and payout evidence' : 'View payout calculation evidence'
 	const evidence = document.createElement('pre')
 	evidence.textContent = JSON.stringify({ block, blockHash, ...position }, null, 2)
 	details.append(title, evidence)

@@ -17,7 +17,7 @@ import { liveInventoryReadinessBlockers } from './live-readiness.ts'
 import { workflowNeedsContinuation } from './workflows.ts'
 import { assertOperationPrincipalCaps } from '../execution/safety.ts'
 
-export type ManualScan = Pick<Awaited<ReturnType<typeof performCanonicalScan>>, 'snapshot' | 'executionReady' | 'anchor' | 'indexComplete' | 'carryProofsComplete' | 'canonicalLifecyclePresenceComplete' | 'inventory'>
+export type ManualScan = Pick<Awaited<ReturnType<typeof performCanonicalScan>>, 'snapshot' | 'executionReady' | 'anchor' | 'indexComplete' | 'carriedDepositsComplete' | 'canonicalLifecyclePresenceComplete' | 'inventory'>
 
 type Options = {
 	configuration: ConfigurationState

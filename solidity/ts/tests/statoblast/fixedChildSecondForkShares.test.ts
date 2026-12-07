@@ -26,11 +26,11 @@ describe('Statoblast: fork-question shares through a second fork of a fixed-outc
 		forkOffset?: bigint
 		/** Materialize Q in C and migrate into it before C forks (the normal path). */
 		migrateBeforeFork: boolean
-		/** Leave Q's continuation in C half installed when C forks. */
-		halfInstalled?: boolean
+		/** Leave Q's child ledger in C prepared but not materialized when C forks. */
+		unmaterialized?: boolean
 	}
 
-	const run = async ({ reports, activationDelay, forkOffset, migrateBeforeFork, halfInstalled = false }: Scenario) => {
+	const run = async ({ reports, activationDelay, forkOffset, migrateBeforeFork, unmaterialized = false }: Scenario) => {
 		const owner = fixture.owner()
 		const trader = fixture.other()
 		const reporter = e2e.account(6)
@@ -52,8 +52,8 @@ describe('Statoblast: fork-question shares through a second fork of a fixed-outc
 		const C = await e2e.finalizeBranch(U0, YES)
 		const activation = await e2e.activationTime(C)
 		await e2e.migrateWalletRep(reporter, U0, 700_000n * unit, [YES])
-		if (halfInstalled) {
-			for (let step = 0; step < 2; step++) await writeContractAndWait(owner, () => owner.writeContract({ ...e2e.forker(), functionName: 'materializeSecurityPoolQuestion', args: [source, C], gas: BRANCH_GAS }))
+		if (unmaterialized) {
+			await writeContractAndWait(owner, () => owner.writeContract({ ...e2e.forker(), functionName: 'prepareSecurityPoolQuestion', args: [source, C], gas: BRANCH_GAS }))
 			expect(await owner.readContract({ abi: poolArtifact.abi, address: await e2e.poolOf(base.questionId, C), functionName: 'systemState' })).toBe(FORK_MIGRATION)
 			await e2e.migrateShares(trader, U0, YES, [YES])
 		} else if (migrateBeforeFork) {
@@ -72,8 +72,8 @@ describe('Statoblast: fork-question shares through a second fork of a fixed-outc
 		expect(fork1).toBe(target)
 		await e2e.choose(owner, C, YES)
 		const G = await e2e.activateBranch(C, YES)
-		if (!migrateBeforeFork && !halfInstalled) await e2e.migrateShares(trader, U0, YES, [YES])
-		return { trader, C, G, reports, materialized: migrateBeforeFork && !halfInstalled }
+		if (!migrateBeforeFork && !unmaterialized) await e2e.migrateShares(trader, U0, YES, [YES])
+		return { trader, C, G, reports, materialized: migrateBeforeFork && !unmaterialized }
 	}
 
 	/** C pays the trader's 10 ETH long after every deadline and empties its Q liability; the grandchild owes nothing on Q. */
@@ -96,7 +96,7 @@ describe('Statoblast: fork-question shares through a second fork of a fixed-outc
 		const leaves = await e2e.lineageLeaves([await e2e.gameOf(source)], YES)
 		const owner = fixture.owner()
 		const mine = leaves.filter(leaf => leaf.depositor === owner.account.address)
-		expect(await e2e.claimInherited(owner, C_Q, YES, leaves, mine)).toBeGreaterThan(0n)
+		expect(await e2e.claimInherited(owner, C_Q, YES, mine)).toBeGreaterThan(0n)
 	}
 
 	test('#1809 reproduction: shares migrated into a late child pay there after its second fork', async () => {
@@ -156,7 +156,7 @@ describe('Statoblast: fork-question shares through a second fork of a fixed-outc
 		await expectFullPayout({ trader, C, G: getChildUniverseId(C, YES), reports, materialized: false })
 	})
 
-	test('a continuation left half installed when C forks still pays its shares in C', async () => {
-		await expectFullPayout(await run({ reports: true, activationDelay: 97n * HOUR, migrateBeforeFork: false, halfInstalled: true }))
+	test('a child left unmaterialized when C forks still pays its shares in C', async () => {
+		await expectFullPayout(await run({ reports: true, activationDelay: 97n * HOUR, migrateBeforeFork: false, unmaterialized: true }))
 	})
 })

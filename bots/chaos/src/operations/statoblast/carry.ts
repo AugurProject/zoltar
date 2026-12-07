@@ -4,7 +4,7 @@ import { amount, choose, eligible, encodePreflightCall, encodeStep, eventEvidenc
 
 import { escalationGameAbi, questionLedgerAbi } from '@zoltar/bot-shared/contracts/abi'
 
-import { CARRY_DEPOSIT_CONSUMED_ABI, CARRY_DEPOSIT_CONSUMED_SIGNATURE, CLAIM_DEPOSIT_ABI, CLAIM_DEPOSIT_SIGNATURE } from './planning.ts'
+import { CLAIM_DEPOSIT_ABI, CLAIM_DEPOSIT_SIGNATURE } from './planning.ts'
 
 function buildResidualSweepPlan(snapshot: EcosystemSnapshot, pool: PoolSnapshot) {
 	const signature = pool.escalationForkContinuation ? 'ForkContinuationResidualRepBurned(uint256)' : 'OrdinaryResidualRepBurned(uint256)'
@@ -41,40 +41,19 @@ export const sweepResidualEscalation: OperationDefinition = {
 	risk: 'low',
 }
 
-function carriedProofArgument(candidate: NonNullable<EcosystemSnapshot['forkedCarryWithdrawals']>[number]) {
-	return {
-		amountAttoRep: amount(candidate.proof.amountAttoRep),
-		cumulativeAmountAttoRep: amount(candidate.proof.cumulativeAmountAttoRep),
-		depositor: candidate.proof.depositor,
-		leafIndex: amount(candidate.proof.leafIndex),
-		merkleMountainRangePeakIndex: amount(candidate.proof.merkleMountainRangePeakIndex),
-		merkleMountainRangeSiblings: candidate.proof.merkleMountainRangeSiblings,
-		parentDepositIndex: amount(candidate.proof.parentDepositIndex),
-		sourceNodeId: amount(candidate.proof.sourceNodeId),
-	}
+type ForkedCarryCandidate = NonNullable<EcosystemSnapshot['forkedCarryWithdrawals']>[number]
+
+/** The question ledger claim entry: the ancestor game that accepted the deposit and its index there. */
+function carriedDepositArgument(candidate: ForkedCarryCandidate) {
+	return { originGame: candidate.originGame, depositIndex: amount(candidate.depositIndex) }
 }
 
-function carriedDepositEvidence(candidate: NonNullable<EcosystemSnapshot['forkedCarryWithdrawals']>[number]): OperationEvidence[] {
-	const carryIndexed = {
-		depositor: candidate.depositor,
-		parentDepositIndex: candidate.parentDepositIndex,
-		sourceNodeId: candidate.sourceNodeId,
-	}
+function carriedDepositEvidence(candidate: ForkedCarryCandidate): OperationEvidence[] {
 	const claimIndexed = {
 		depositor: candidate.depositor,
 		outcome: candidate.outcome.toString(),
-		parentDepositIndex: candidate.parentDepositIndex,
+		depositId: candidate.depositId,
 	}
-	const carryField = (field: string, equals: string | number | boolean): OperationEvidence => ({
-		abi: CARRY_DEPOSIT_CONSUMED_ABI,
-		emitter: candidate.game,
-		equals,
-		field,
-		indexed: carryIndexed,
-		kind: 'decoded-event-field',
-		signature: CARRY_DEPOSIT_CONSUMED_SIGNATURE,
-		topic0: eventTopic(CARRY_DEPOSIT_CONSUMED_SIGNATURE),
-	})
 	const claimField = (field: string, equals: string | number | boolean): OperationEvidence => ({
 		abi: CLAIM_DEPOSIT_ABI,
 		emitter: candidate.game,
@@ -85,58 +64,49 @@ function carriedDepositEvidence(candidate: NonNullable<EcosystemSnapshot['forked
 		signature: CLAIM_DEPOSIT_SIGNATURE,
 		topic0: eventTopic(CLAIM_DEPOSIT_SIGNATURE),
 	})
-	return [
-		carryField('reason', 0),
-		carryField('outcome', candidate.outcome),
-		carryField('amountAttoRep', candidate.amountAttoRep),
-		carryField('resultingCarryRoot', candidate.resultingCarryRoot),
-		claimField('transferredRep', true),
-		claimField('originalDepositAmountAttoRep', candidate.amountAttoRep),
-		claimField('amountToWithdrawAttoRep', candidate.amountToWithdrawAttoRep),
-		claimField('burnAmountAttoRep', candidate.burnAmountAttoRep),
-	]
+	return [claimField('transferredRep', true), claimField('originalDepositAmountAttoRep', candidate.amountAttoRep), claimField('amountToWithdrawAttoRep', candidate.amountToWithdrawAttoRep), claimField('burnAmountAttoRep', candidate.burnAmountAttoRep)]
 }
 
-function forkedCarryMetadata(candidate: Pick<NonNullable<EcosystemSnapshot['forkedCarryWithdrawals']>[number], 'claimSourceGame' | 'game' | 'outcome' | 'parentDepositIndex' | 'pool' | 'sourceGame' | 'sourceNodeId'>) {
+function forkedCarryMetadata(candidate: Pick<ForkedCarryCandidate, 'depositId' | 'depositIndex' | 'game' | 'originGame' | 'outcome' | 'pool' | 'sourceGame'>) {
 	return {
-		claimSourceGame: candidate.claimSourceGame,
+		depositId: candidate.depositId,
+		depositIndex: candidate.depositIndex,
 		game: candidate.game,
+		originGame: candidate.originGame,
 		outcome: candidate.outcome,
-		parentDepositIndex: candidate.parentDepositIndex,
 		pool: candidate.pool,
 		sourceGame: candidate.sourceGame,
-		sourceNodeId: candidate.sourceNodeId,
 	}
 }
 
-function buildForkedCarryWithdrawalPlan(snapshot: EcosystemSnapshot, candidate: NonNullable<EcosystemSnapshot['forkedCarryWithdrawals']>[number]) {
-	const proof = carriedProofArgument(candidate)
+function buildForkedCarryWithdrawalPlan(snapshot: EcosystemSnapshot, candidate: ForkedCarryCandidate) {
+	const claim = carriedDepositArgument(candidate)
 	return planBase({
 		definitionId: withdrawForkedCarry.id,
 		ecosystem: 'statoblast',
 		label: withdrawForkedCarry.label,
 		lastValidBlockNumber: (amount(snapshot.anchor.blockNumber) + 1n).toString(),
 		metadata: forkedCarryMetadata(candidate),
-		postconditions: ['The inherited deposit is nullified once and its retained winning REP is transferred to the committed depositor'],
+		postconditions: ['The carried deposit is consumed once in the claiming game and its winning REP is transferred to its depositor'],
 		priority: 'urgent',
 		risk: 'low',
 		snapshot,
 		steps: [
 			encodeStep({
 				abi: questionLedgerAbi,
-				args: [candidate.outcome, [proof]],
+				args: [candidate.outcome, [claim]],
 				evidence: carriedDepositEvidence(candidate),
 				functionName: 'withdrawForkedEscalationDeposits',
-				id: `withdraw-forked-${candidate.outcome.toString()}-${candidate.parentDepositIndex}-${candidate.sourceNodeId}`,
+				id: `withdraw-forked-${candidate.outcome.toString()}-${candidate.depositId}`,
 				label: 'Withdraw one inherited escalation deposit',
 				preflightCalls: [
 					encodePreflightCall({
 						abi: questionLedgerAbi,
-						args: [candidate.outcome, [proof]],
+						args: [candidate.outcome, [claim]],
 						caller: snapshot.wallet.address,
 						expectedResult: candidate.preflightExpectedResult,
 						functionName: 'withdrawForkedEscalationDeposits',
-						label: 'Revalidate inherited escalation proof',
+						label: 'Revalidate inherited escalation claim',
 						to: candidate.pool,
 					}),
 				],
@@ -169,7 +139,7 @@ export const withdrawForkedCarry: OperationDefinition = {
 		return snapshot.forkedCarryWithdrawalPresence
 			.filter(candidate => {
 				const pool = snapshot.pools.find(value => value.address.toLowerCase() === candidate.pool.toLowerCase())
-				return pool !== undefined && pool.escalationGame.toLowerCase() === candidate.game.toLowerCase() && pool.systemState === 0 && pool.escalationResolved && pool.forkCarrySnapshotInitialized && pool.escalationFinalQuestionResolution === candidate.outcome && pool.questionOutcome === candidate.outcome
+				return pool !== undefined && pool.escalationGame.toLowerCase() === candidate.game.toLowerCase() && pool.systemState === 0 && pool.escalationResolved && pool.forkCarryInitialized && pool.escalationFinalQuestionResolution === candidate.outcome && pool.questionOutcome === candidate.outcome
 			})
 			.map(forkedCarryMetadata)
 	},
@@ -178,8 +148,8 @@ export const withdrawForkedCarry: OperationDefinition = {
 	},
 	classification: 'lifecycle-obligation',
 	contract: 'QuestionLedger',
-	description: 'Withdraws one canonically replayed, anchor-verified inherited escalation deposit per private next-block transaction.',
-	discoveryInputs: ['anchored contract storage', 'snapshot MMR proof', 'consumed parent-deposit indexes', 'anchored source/child graph and direct-claim state'],
+	description: 'Withdraws one anchor-verified inherited escalation deposit, read from its ancestor game, per private next-block transaction.',
+	discoveryInputs: ['anchored source-game lineage', 'ancestor deposit lists', 'consumed deposit ids', 'anchored direct-claim state'],
 	ecosystem: 'statoblast',
 	evaluate(snapshot) {
 		const verified = snapshot.forkedCarryWithdrawals ?? []

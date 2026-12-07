@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { boundCloneRuntimeCode, universeCloneBindings } from '@zoltar/statoblast-shared/statoblast/securityPool'
-import { decodeEventLog, getAddress, keccak256, zeroAddress, type Address, type Hash } from '@zoltar/core-shared/evm/ethereum'
-import { formatStorageSlot } from '../../testSupport/storage'
+import { decodeEventLog, getAddress, zeroAddress, type Address, type Hash } from '@zoltar/core-shared/evm/ethereum'
 import { QuestionOutcome } from '../../testSupport/simulator/types/types'
 import { SystemState } from '../../testSupport/simulator/types/statoblastTypes'
 import { DAY } from '../../testSupport/simulator/utils/constants'
@@ -52,7 +51,7 @@ function findCallGas(frame: unknown, target: Address): bigint | undefined {
 describe('Statoblast: bounded fork initialization', () => {
 	const fixture = useSecurityPoolFixture()
 
-	test('one fresh branch preparation and subsequent question materialization fit tight gas caps with 192 nonzero carry peaks', async () => {
+	test('one fresh branch preparation and subsequent question materialization fit tight gas caps', async () => {
 		const { owner, other, base, poolFor, secondQuestionId } = fixture
 		const parent = poolFor(secondQuestionId).questionLedger
 		const forker = getInfraContractAddresses().questionForker
@@ -82,21 +81,9 @@ describe('Statoblast: bounded fork initialization', () => {
 			await writeContractAndWait(owner(), () => owner().writeContract({ abi: poolArtifact.abi, address: parent, functionName: 'depositWalletRepToEscalationGame', args: [outcome, 11n * 10n ** 17n * BigInt(outcome + 1)] }))
 		}
 		const parentGame = await getQuestionLedgersEscalationGame(owner(), parent)
-		const leafCount = (1n << 64n) - 1n
-		const stateDiff: Record<string, bigint> = {}
-		// Exercise the largest fixed-width carry representation, independent of the
-		// number of historical questions, deposits and prior native forks.
-		for (const outcome of outcomes) {
-			const outcomeSlot = 8n + 74n * BigInt(outcome)
-			stateDiff[formatStorageSlot(outcomeSlot + 4n)] = leafCount
-			for (let peak = 0; peak < 64; peak++) stateDiff[formatStorageSlot(outcomeSlot + 5n + BigInt(peak))] = BigInt(keccak256(formatStorageSlot(BigInt(1 + outcome * 64 + peak))))
-		}
-		await base.mockWindow.addStateOverrides({ [parentGame]: { stateDiff } })
+		// The installed carry is three totals and three balances whatever the parent's deposit history.
 		const parentStates = await Promise.all(outcomes.map(outcome => getEscalationGameOutcomeState(owner(), parentGame, outcome)))
-		for (const state of parentStates) {
-			expect(state.currentLeafCount).toBe(leafCount)
-			expect(state.currentPeaks.filter(peak => BigInt(peak) !== 0n)).toHaveLength(64)
-		}
+		const parentCarryTotals = await owner().readContract({ abi: gameArtifact.abi, address: parentGame, functionName: 'getCarryTotalsAttoRep' })
 		await approveToken(owner(), getRepTokenAddress(base.genesisUniverse), getZoltarAddress())
 		await forkUniverse(owner(), base.genesisUniverse, base.questionId)
 		const forkTime = (await getUniverseData(owner(), base.genesisUniverse)).forkTime
@@ -194,30 +181,24 @@ describe('Statoblast: bounded fork initialization', () => {
 		await checkGas(await writeContractAndWait(other(), () => other().writeContract({ abi: forkerArtifact.abi, address: forker, functionName: 'prepareSecurityPoolQuestion', args: [parent, childUniverse] })), 'question preparation')
 		const child = await owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'getQuestionLedger', args: [secondQuestionId, childUniverse] })
 		expect(await getQuestionLedgersEscalationGame(owner(), child)).toBe(zeroAddress)
-		for (let outcome = 0; outcome < 3; outcome++) {
-			await checkGas(await writeContractAndWait(other(), () => other().writeContract({ abi: forkerArtifact.abi, address: forker, functionName: 'materializeSecurityPoolQuestion', args: [parent, childUniverse], gas: transactionGasLimit })), `question carry outcome ${outcome}`)
-			const game = await getQuestionLedgersEscalationGame(owner(), child)
-			expect(await owner().readContract({ abi: gameArtifact.abi, address: game, functionName: 'forkCarrySnapshotOutcomesInitialized' })).toBe(BigInt(outcome + 1))
-			if (outcome < 2) {
-				expect(await getSystemState(owner(), child)).toBe(SystemState.ForkMigration)
-				expect(await owner().readContract({ abi: gameArtifact.abi, address: game, functionName: 'forkResumedAt' })).toBe(0n)
-				await expect(owner().simulateContract({ abi: poolArtifact.abi, address: child, functionName: 'depositWalletRepToEscalationGame', args: [QuestionOutcome.Yes, 1n] })).rejects.toThrow()
-				await expect(owner().simulateContract({ abi: poolArtifact.abi, address: child, functionName: 'resumeForkedEscalationGame' })).rejects.toThrow()
-			}
-		}
+		expect(await getSystemState(owner(), child)).toBe(SystemState.ForkMigration)
+		await expect(owner().simulateContract({ abi: poolArtifact.abi, address: child, functionName: 'depositWalletRepToEscalationGame', args: [QuestionOutcome.Yes, 1n] })).rejects.toThrow()
+		await expect(owner().simulateContract({ abi: poolArtifact.abi, address: child, functionName: 'resumeForkedEscalationGame' })).rejects.toThrow()
+		await checkGas(await writeContractAndWait(other(), () => other().writeContract({ abi: forkerArtifact.abi, address: forker, functionName: 'materializeSecurityPoolQuestion', args: [parent, childUniverse], gas: transactionGasLimit })), 'question materialization with carry')
 		const childGame = await getQuestionLedgersEscalationGame(owner(), child)
 		expect(await getSystemState(owner(), child)).toBe(SystemState.Operational)
-		expect(await owner().readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'forkCarrySnapshotInitialized' })).toBe(true)
+		expect(await owner().readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'forkCarryInitialized' })).toBe(true)
+		expect(await owner().readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'sourceGame' })).toBe(parentGame)
+		expect(await owner().readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'getCarryTotalsAttoRep' })).toEqual(parentCarryTotals)
 		const [, activatedAt] = await owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'clocks', args: [childUniverse] })
 		// Activation counts as the child's first second of security pool time, so the inherited game resumes one second before it.
 		expect(await owner().readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'forkResumedAt' })).toBe(BigInt(activatedAt) - 1n)
-		for (const outcome of outcomes) {
+		for (const [index, outcome] of outcomes.entries()) {
 			const state = await getEscalationGameOutcomeState(owner(), childGame, outcome)
-			const expected = parentStates[outcome]
+			const expected = parentStates[index]
 			if (expected === undefined) throw new Error('Missing parent outcome state')
-			expect(state.currentLeafCount).toBe(leafCount)
-			expect(state.snapshotCarryRoot).toEqual(expected.currentCarryRoot)
-			expect(state.currentPeaks).toEqual(expected.currentPeaks)
+			expect(parentCarryTotals.at(index)).toBe(state.inheritedUnresolvedTotalAttoRep)
+			expect(state.depositCount).toBe(0n)
 			expect(state.balanceAttoRep).toBe(expected.balanceAttoRep)
 		}
 		if (process.env['REPORT_BOUNDED_FORK_GAS'] === '1') console.log('Bounded central fork gas', gasMeasurements)

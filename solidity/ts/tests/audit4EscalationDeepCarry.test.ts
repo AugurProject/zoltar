@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Address } from '@zoltar/core-shared/evm/ethereum'
+import { zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
 import { statoblast_QuestionLedger_QuestionLedger as poolArtifact } from '../types/contractArtifact'
 import { writeContractAndWait, type WriteClient } from '../testSupport/simulator/utils/clients'
 import { BRANCH_GAS, createE2E, expectedWinningClaim, INVALID, median, NO, NONE, OUTCOMES, YES, type CarryLeaf } from './auditE2EHarness'
@@ -7,10 +7,10 @@ import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 
 const K = 1_000n * unit
 
-// Audit pass 4, target 1: carry proofs three fork generations deep, with nine and six carried
-// leaves (multi-peak mountain ranges), forged proof variants, replays, and exact REP conservation
+// Audit pass 4, target 1: carried claims three fork generations deep, with nine and six carried
+// deposits read from three ancestor games, misdirected claims, replays, and exact REP conservation
 // in both great-grandchildren.
-describe('audit4: carry proofs three generations deep with multi-peak mountain ranges', () => {
+describe('audit4: carried claims three generations deep', () => {
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n })
 	const e2e = createE2E(fixture)
 	type Plan = readonly (readonly [WriteClient, number, bigint])[]
@@ -123,61 +123,49 @@ describe('audit4: carry proofs three generations deep with multi-peak mountain r
 		expect(snapshot[YES].map(leaf => leaf.game)).toEqual([game0, game0, game0, game0, childA.game, childA.game, childA.game, childAA.game, childAA.game])
 		expect(snapshot[NO].length).toBe(6)
 		expect(snapshot[INVALID].length).toBe(3)
-		// The installed commitment is the lineage's nine-leaf range: one eight-leaf peak and one single leaf.
+		// The installed carry is the lineage's nine Yes deposits; AAA's own report is local.
 		const stateYes = await owner.readContract({ ...e2e.game(childAAA.game), functionName: 'getOutcomeState', args: [YES] })
-		expect(stateYes.snapshotLeafCount).toBe(9n)
-		expect(stateYes.currentLeafCount).toBe(10n)
+		expect(stateYes.inheritedUnresolvedTotalAttoRep).toBe(snapshot[YES].reduce((sum, leaf) => sum + leaf.amount, 0n))
+		expect(stateYes.depositCount).toBe(1n)
+		expect(await owner.readContract({ ...e2e.game(childAAA.game), functionName: 'sourceGame' })).toBe(childAA.game)
 
-		// ---- forged and misplaced proofs in AAA ----
+		// ---- misdirected claims in AAA ----
 		const yes = snapshot[YES]
 		const leafAt = (leaves: readonly CarryLeaf[], index: number) => {
 			const leaf = leaves[index]
 			if (leaf === undefined) throw new Error(`Missing leaf ${index}`)
 			return leaf
 		}
-		const simulate = (pool: Address, outcome: number, proofs: readonly ReturnType<typeof e2e.proofFor>[]) => owner.simulateContract({ abi: poolArtifact.abi, address: pool, functionName: 'withdrawForkedEscalationDeposits', args: [outcome, [...proofs]], gas: BRANCH_GAS })
-		const honest = e2e.proofFor(yes, leafAt(yes, 5))
-		const lone = e2e.proofFor(yes, leafAt(yes, 8))
-		await simulate(childAAA.pool, YES, [honest])
-		await simulate(childAAA.pool, YES, [lone])
-		const forgeries: readonly (readonly [string, ReturnType<typeof e2e.proofFor>, string])[] = [
-			['inflated amount', { ...honest, amountAttoRep: honest.amountAttoRep + 1n }, 'Bad carry proof'],
-			['earlier reward coordinate', { ...honest, cumulativeAmountAttoRep: honest.cumulativeAmountAttoRep - 1n }, 'Bad carry proof'],
-			['another beneficiary', { ...honest, depositor: r6.account.address }, 'Bad carry proof'],
-			['another deposit identity', { ...honest, parentDepositIndex: honest.parentDepositIndex + 1n }, 'Bad carry proof'],
-			['another source node', { ...honest, sourceNodeId: honest.sourceNodeId + 1n }, 'Bad carry proof'],
-			['neighbouring position', { ...honest, leafIndex: 4n }, 'Bad carry proof'],
-			['position in the other peak', { ...honest, leafIndex: 8n }, 'Bad carry peak'],
-			['position past the range', { ...honest, leafIndex: 9n }, 'Bad carry leaf'],
-			['local leaf position', { ...lone, leafIndex: 9n }, 'Bad carry leaf'],
-			['wrong peak height', { ...honest, merkleMountainRangePeakIndex: 0n }, 'Bad carry peak'],
-			['truncated path', { ...honest, merkleMountainRangeSiblings: honest.merkleMountainRangeSiblings.slice(0, 3) }, 'Bad MMR proof length'],
-			['padded path', { ...honest, merkleMountainRangeSiblings: [...honest.merkleMountainRangeSiblings, honest.leafIndex === 5n ? leafAt(yes, 4).hash : leafAt(yes, 5).hash] }, 'Bad MMR proof length'],
-			['swapped siblings', { ...honest, merkleMountainRangeSiblings: [...honest.merkleMountainRangeSiblings.slice(0, 2).reverse(), ...honest.merkleMountainRangeSiblings.slice(2)] }, 'Bad carry proof'],
-			['zero amount', { ...honest, amountAttoRep: 0n }, 'Bad carry proof'],
+		type Claim = ReturnType<typeof e2e.claimFor>
+		const simulate = (pool: Address, outcome: number, claims: readonly Claim[]) => owner.simulateContract({ abi: poolArtifact.abi, address: pool, functionName: 'withdrawForkedEscalationDeposits', args: [outcome, [...claims]], gas: BRANCH_GAS })
+		const origin = e2e.claimFor(leafAt(yes, 0))
+		const middle = e2e.claimFor(leafAt(yes, 5))
+		const latest = e2e.claimFor(leafAt(yes, 8))
+		expect([origin.originGame, middle.originGame, latest.originGame]).toEqual([game0, childA.game, childAA.game])
+		for (const claim of [origin, middle, latest]) await simulate(childAAA.pool, YES, [claim])
+		const misdirected: readonly (readonly [string, Claim, string])[] = [
+			['index past the origin game list', { originGame: game0, depositIndex: 4n }, 'Bad deposit index'],
+			['index past the latest ancestor list', { originGame: childAA.game, depositIndex: 2n }, 'Bad deposit index'],
+			['own local deposit', { originGame: childAAA.game, depositIndex: 0n }, 'Not a carried game'],
+			['sibling branch game', { originGame: childAAB.game, depositIndex: 0n }, 'Not a carried game'],
+			['question ledger instead of a game', { originGame: source, depositIndex: 0n }, 'Not a carried game'],
+			['zero address', { originGame: zeroAddress, depositIndex: 0n }, 'Not a carried game'],
 		]
-		for (const [label, proof, reason] of forgeries) await expect(simulate(childAAA.pool, YES, [proof]), label).rejects.toThrow(reason)
-		// A leaf of another outcome, and a proof against the two-generation or one-generation commitment, fail.
-		await expect(simulate(childAAA.pool, YES, [e2e.proofFor(snapshot[NO], leafAt(snapshot[NO], 0))])).rejects.toThrow('Bad carry')
-		const twoGenerations = await e2e.lineageLeaves([game0, childA.game], YES)
-		await expect(simulate(childAAA.pool, YES, [e2e.proofFor(twoGenerations, leafAt(twoGenerations, 0))])).rejects.toThrow('Bad carry')
-		// AAA's own local deposit is not part of the inherited commitment.
-		const localYes = await e2e.localLeaves(childAAA.game, YES)
-		await expect(simulate(childAAA.pool, YES, [e2e.proofFor([...yes, ...localYes], leafAt(localYes, 0))])).rejects.toThrow('Bad carry')
-		// The same deposit twice in one transaction: the second proof meets the consumed identity.
-		await expect(simulate(childAAA.pool, YES, [honest, honest])).rejects.toThrow('Deposit settled')
+		for (const [label, claim, reason] of misdirected) await expect(simulate(childAAA.pool, YES, [claim]), label).rejects.toThrow(reason)
+		// The same deposit twice in one transaction: the second claim meets the consumed id.
+		await expect(simulate(childAAA.pool, YES, [origin, origin])).rejects.toThrow('Deposit settled')
 		// Losing outcomes never pay, here or in the sibling.
 		for (const outcome of OUTCOMES) {
-			if (outcome !== YES) await expect(simulate(childAAA.pool, outcome, [e2e.proofFor(snapshot[outcome], leafAt(snapshot[outcome], 0))])).rejects.toThrow('Not winning outcome')
-			if (outcome !== NO) await expect(simulate(childAAB.pool, outcome, [e2e.proofFor(snapshot[outcome], leafAt(snapshot[outcome], 0))])).rejects.toThrow('Not winning outcome')
+			if (outcome !== YES) await expect(simulate(childAAA.pool, outcome, [e2e.claimFor(leafAt(snapshot[outcome], 0))])).rejects.toThrow('Not winning outcome')
+			if (outcome !== NO) await expect(simulate(childAAB.pool, outcome, [e2e.claimFor(leafAt(snapshot[outcome], 0))])).rejects.toThrow('Not winning outcome')
 		}
 		// Nothing is payable in any interrupted ancestor.
 		for (const pool of [source, childA.pool, childAA.pool]) {
 			await expect(owner.simulateContract({ abi: poolArtifact.abi, address: pool, functionName: 'withdrawFromEscalationGame', args: [YES, [0n]] })).rejects.toThrow()
-			await expect(simulate(pool, YES, [honest])).rejects.toThrow()
+			await expect(simulate(pool, YES, [origin])).rejects.toThrow()
 		}
 
-		// ---- settle AAA: nine proofs, one local claim, exact conservation ----
+		// ---- settle AAA: nine carried claims, one local claim, exact conservation ----
 		const gas: bigint[] = []
 		const settle = async (child: { pool: Address; game: Address; universe: bigint }, outcome: (typeof OUTCOMES)[number], startingBacking: bigint) => {
 			const balances = await e2e.balances(child.game)
@@ -189,19 +177,20 @@ describe('audit4: carry proofs three generations deep with multi-peak mountain r
 			let burn = 0n
 			const leaves = snapshot[outcome]
 			if (leaves === undefined) throw new Error('Missing leaves')
-			// Newest first, one transaction per proof; game-local identities reject every replay.
+			// Newest first, one transaction per claim; consumed ids reject every replay.
 			for (const leaf of [...leaves].reverse()) {
 				const expected = expectedWinningClaim(leaf.amount, leaf.cumulative, binding, winning)
 				const before = await e2e.rep(child.universe, leaf.depositor)
-				const proof = e2e.proofFor(leaves, leaf)
-				const hash = await writeContractAndWait(r6, () => r6.writeContract({ abi: poolArtifact.abi, address: child.pool, functionName: 'withdrawForkedEscalationDeposits', args: [outcome, [proof]], gas: BRANCH_GAS }))
+				const claim = e2e.claimFor(leaf)
+				const hash = await writeContractAndWait(r6, () => r6.writeContract({ abi: poolArtifact.abi, address: child.pool, functionName: 'withdrawForkedEscalationDeposits', args: [outcome, [claim]], gas: BRANCH_GAS }))
 				gas.push((await r6.getTransactionReceipt({ hash })).gasUsed)
+				expect(await owner.readContract({ ...e2e.game(child.game), functionName: 'isConsumed', args: [leaf.depositId] })).toBe(true)
 				expect((await e2e.rep(child.universe, leaf.depositor)) - before).toBe(expected.payout)
 				paid += expected.payout
 				burn += expected.burn
 				expect(await e2e.gameBalance(child.game)).toBe(startingBacking - paid - burn)
-				// Replaying the same proof meets the consumed identity.
-				await expect(simulate(child.pool, outcome, [proof])).rejects.toThrow('Deposit settled')
+				// Replaying the same claim meets the consumed id.
+				await expect(simulate(child.pool, outcome, [claim])).rejects.toThrow('Deposit settled')
 			}
 			for (const leaf of await e2e.localLeaves(child.game, outcome)) {
 				const expected = expectedWinningClaim(leaf.amount, leaf.cumulative, binding, winning)
@@ -233,13 +222,16 @@ describe('audit4: carry proofs three generations deep with multi-peak mountain r
 			return { paid, burn, residual }
 		}
 		const settledAAA = await settle(childAAA, YES, backingAAA)
+		// Consumption is recorded per continuation: AAA's claim of a generation-zero deposit leaves the sibling untouched.
+		expect(await owner.readContract({ ...e2e.game(childAAB.game), functionName: 'isConsumed', args: [leafAt(yes, 0).depositId] })).toBe(false)
+		expect(await owner.readContract({ ...e2e.game(childAAA.game), functionName: 'isConsumed', args: [leafAt(yes, 0).depositId] })).toBe(true)
 		const settledAAB = await settle(childAAB, NO, backingAAB)
 		expect(settledAAA.paid + settledAAA.burn + settledAAA.residual).toBe(backingAAA)
 		expect(settledAAB.paid + settledAAB.burn + settledAAB.residual).toBe(backingAAB)
-		// One carried claim costs about two million gas wherever its leaf sits; depth adds one hash per level.
+		// A carried claim walks at most two source pointers here and reads one ancestor deposit.
 		const highest = gas.reduce((max, used) => (used > max ? used : max), 0n)
 		console.log(`audit4 three-generation carried claim gas: ${gas.join(', ')}`)
-		expect(highest).toBeLessThan(2_500_000n)
+		expect(highest).toBeLessThan(800_000n)
 		// No ancestor universe retains reporter REP.
 		for (const universe of [U0, A, AA]) expect(await e2e.rep(universe, ledger)).toBe(0n)
 	})

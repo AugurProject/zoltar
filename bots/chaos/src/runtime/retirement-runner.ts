@@ -12,7 +12,7 @@ import { buildV3RetirementPlan, readV3Position, readV3PositionsWithQuorum, recon
 import type { V3PositionObservation } from './retirement-types.ts'
 import { retirementCleanupBlocker, workflowNeedsContinuation } from './workflows.ts'
 
-type RetirementScan = Pick<CanonicalScanResult, 'anchor' | 'executionReady' | 'canonicalLifecyclePresenceComplete' | 'carryProofsComplete' | 'indexComplete' | 'snapshot'>
+type RetirementScan = Pick<CanonicalScanResult, 'anchor' | 'executionReady' | 'canonicalLifecyclePresenceComplete' | 'carriedDepositsComplete' | 'indexComplete' | 'snapshot'>
 
 export async function retirementCompletionEvidenceCanonical(settings: OperatorSettings, pool: Parameters<typeof chaosReadClients>[1], state: RuntimeState, anchor: Pick<CanonicalAnchor, 'blockHash' | 'blockNumber'>) {
 	const evidence = state.retirement.completionEvidence
@@ -53,7 +53,7 @@ function retirementEvaluationsForScan(scan: RetirementScan, settings: OperatorSe
 export function updateRetirementAssessment(scan: RetirementScan, settings: OperatorSettings, state: RuntimeState, v3: readonly V3PositionObservation[], evidenceCanonical = true) {
 	if (state.retirement.status === 'inactive') return undefined
 	state.evaluations = retirementEvaluationsForScan(scan, settings, state)
-	const canonicalScanComplete = scan.canonicalLifecyclePresenceComplete && scan.carryProofsComplete && scan.indexComplete
+	const canonicalScanComplete = scan.canonicalLifecyclePresenceComplete && scan.carriedDepositsComplete && scan.indexComplete
 	if (scan.executionReady) recordCanonicalRecoveredBalances(state.retirement, scan.snapshot)
 	const assessment = assessRetirement({
 		blockHash: scan.anchor.blockHash,

@@ -52,20 +52,6 @@ var presetDefinitions = {
       label: "Includes unknown high bit",
       values: { deploymentMask: "0x10005" }
     }
-  ],
-  "mmr-proof-planner": [
-    {
-      label: "13 leaves, height 2",
-      values: { leafCount: "13", leafIndex: "3", peakHeight: "2" }
-    },
-    {
-      label: "Perfect peak of 8",
-      values: { leafCount: "8", leafIndex: "7", peakHeight: "3" }
-    },
-    {
-      label: "21 leaves, height 4",
-      values: { leafCount: "21", leafIndex: "15", peakHeight: "4" }
-    }
   ]
 };
 var toolInputSelector = "[data-example-input], [data-tool-input]";

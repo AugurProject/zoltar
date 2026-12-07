@@ -1,10 +1,10 @@
-import { bagCarryPeaks } from '@zoltar/core-shared/evm/carryProof'
 /// <reference types="bun-types" />
 
 import { describe, expect, test } from 'bun:test'
-import { concatHex, decodeFunctionData, encodeAbiParameters, getAddress, keccak256, parseAbiParameters, zeroAddress, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import { decodeFunctionData, getAddress, keccak256, zeroAddress, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { approveOwnForkAdmission, approveReportingRep, forkWithOwnEscalationGame, loadOwnForkAdmission, loadReportingDetails, reportOutcomeInQuestionLedger, withdrawEscalationFromQuestionLedger } from '@zoltar/ui-statoblast-shared/protocol/reporting.js'
-import { buildForkCarriedEscalationProofs, withdrawForkedEscalationDeposits } from '@zoltar/ui-statoblast-shared/protocol/reportingCarryState.js'
+import { loadForkCarriedEscalationDeposits, verifyForkCarriedEscalationClaims, withdrawForkedEscalationDeposits } from '@zoltar/ui-statoblast-shared/protocol/reportingCarriedClaims.js'
+import { escalationDepositId } from '@zoltar/ui-statoblast-shared/protocol/reportingDepositSearch.js'
 import { statoblast_QuestionLedger_QuestionLedger, statoblast_factories_EscalationGameFactory_EscalationGameFactory } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import type { TransactionPlanStep, TransactionRequestPreview } from '@zoltar/ui-core-shared/wallet/chainBackend.js'
 import type { EscalationSide } from '@zoltar/ui-statoblast-shared/types/contracts.js'
@@ -22,38 +22,9 @@ const escalationGameFactoryAddress = getAddress('0x00000000000000000000000000000
 const preparedGameCode: Hex = '0x6000'
 const questionEndTime = 1n
 const missingForkContinuationGetterMessage = 'The contract function "forkContinuation" returned no data ("0x"). The contract does not have the function "forkContinuation".'
-const carryLeafAbi = parseAbiParameters('address depositor, uint8 outcome, uint256 amountAttoRep, uint256 parentDepositIndex, uint256 cumulativeAmountAttoRep, uint256 sourceNodeId')
-
-function hashCarryLeafForTest(depositor: Address, outcome: bigint, amountAttoRep: bigint, parentDepositIndex: bigint, cumulativeAmountAttoRep: bigint, sourceNodeId: bigint) {
-	return keccak256(encodeAbiParameters(carryLeafAbi, [depositor, outcome, amountAttoRep, parentDepositIndex, cumulativeAmountAttoRep, sourceNodeId]))
-}
-
-function hashCarryParentForTest(left: Hex, right: Hex) {
-	return keccak256(concatHex([left, right]))
-}
-
-function buildCarrySnapshotPeaksForTest(leafHashes: readonly Hex[]) {
-	const zeroHash = ('0x' + '00'.repeat(32)) as Hex
-	const peaks = Array.from({ length: 64 }, () => zeroHash)
-	let leafCount = 0n
-	for (const initialLeafHash of leafHashes) {
-		let carryHash = initialLeafHash
-		let peakHeight = 0
-		while (((leafCount >> BigInt(peakHeight)) & 1n) === 1n) {
-			const peak = peaks[peakHeight]
-			if (peak === undefined) throw new Error('Missing test carry peak')
-			carryHash = hashCarryParentForTest(peak, carryHash)
-			peaks[peakHeight] = zeroHash
-			peakHeight += 1
-		}
-		peaks[peakHeight] = carryHash
-		leafCount += 1n
-	}
-	return peaks
-}
 
 // Mocks the reads behind loadReportingDetails for an active escalation game; deposit pages come from the supplied reader.
-function createActiveReportingClient(getDepositsByOutcome: (outcomeIndex: number, startIndex: bigint) => unknown, continuation?: { resumedAt: bigint; fixedOutcome: number }) {
+function createActiveReportingClient(getDeposits: (outcomeIndex: number, startIndex: bigint) => unknown, continuation?: { resumedAt: bigint; fixedOutcome: number }) {
 	const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 	return testDouble<Parameters<typeof loadReportingDetails>[0]>({
 		getBlock: async () => createBlockWithTimestamp(88n),
@@ -88,10 +59,10 @@ function createActiveReportingClient(getDepositsByOutcome: (outcomeIndex: number
 			if (request.functionName === 'forkResumedAt') return continuation?.resumedAt ?? 0n
 			if (request.functionName === 'forkElapsedAtStart') return 0n
 			if (request.functionName === 'fixedQuestionOutcome') return continuation?.fixedOutcome ?? 3
-			if (request.functionName === 'getDepositsByOutcome') {
+			if (request.functionName === 'getDeposits') {
 				const args = request.args
 				if (!Array.isArray(args) || typeof args[0] !== 'number' || typeof args[1] !== 'bigint') throw new Error('Expected deposit outcome args')
-				return getDepositsByOutcome(args[0], args[1])
+				return getDeposits(args[0], args[1])
 			}
 			throw new Error(`Unexpected readContract function: ${request.functionName}`)
 		}),
@@ -386,6 +357,7 @@ describe('reporting protocol client', () => {
 		client.getBlock = async () => ({ ...createBlockWithTimestamp(1n), number: 11n, hash: keccak256('0x0b') })
 		let depositors = [owner, owner]
 		let depositAmount = 2n * rep
+		let claimedIndex: bigint | undefined
 		let wallet = 12n * rep
 		client.multicall = createMulticallStub(async request => {
 			expect(request.blockNumber).toBe(11n)
@@ -399,7 +371,8 @@ describe('reporting protocol client', () => {
 				if (name === 'getOutcomeState') return { balanceAttoRep: 5n * rep }
 				if (name === 'getBindingCapitalAttoRep') return 0n
 				if (name === 'forkContinuation' || name === 'hasReachedNonDecision') return false
-				if (name === 'getDepositsByOutcome') {
+				if (name === 'isConsumed') return contract.args?.[0] === (claimedIndex === undefined ? undefined : escalationDepositId(escalationGameAddress, 'yes', claimedIndex))
+				if (name === 'getDeposits') {
 					const index = contract.args?.[1]
 					expect(contract.args?.[2]).toBe(1n)
 					expect(index === 2n || index === 4n).toBe(true)
@@ -425,6 +398,11 @@ describe('reporting protocol client', () => {
 		await expect(step.validateBeforeSubmit()).rejects.toThrow('The claim payout changed.')
 		depositors = [owner, vaultAddress]
 		await expect(step.validateBeforeSubmit()).rejects.toThrow('Deposit #4 is no longer available to claim on Yes.')
+		// Deposits read as accepted, so a claimed one is rejected through its consumed flag.
+		depositors = [owner, owner]
+		depositAmount = 2n * rep
+		claimedIndex = 2n
+		await expect(step.validateBeforeSubmit()).rejects.toThrow('Deposit #2 is no longer available to claim on Yes.')
 	})
 
 	test('reportOutcomeInQuestionLedger uses wallet-funded deposits for fork continuations', async () => {
@@ -510,7 +488,7 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'getEscalationMigrationEntitlementStatus') return [true, escrowedRep, [false, true, false]]
 				if (request.functionName === 'backingUnitsToAttoRep') return poolHeldVaultRepBackingAttoRep
 				if (request.functionName === 'getOutcomeLabels') return ['Yes', 'No']
-				if (request.functionName === 'getDepositsByOutcome') {
+				if (request.functionName === 'getDeposits') {
 					const args = request.args
 					if (!Array.isArray(args) || typeof args[0] !== 'number') throw new Error('Expected deposit outcome args')
 					return args[0] === 1 ? [{ amountAttoRep: escrowedRep, cumulativeAmountAttoRep: escrowedRep, depositor: viewerAddress }] : []
@@ -580,7 +558,7 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'securityVaults') return [0n, 0n, 0n, 0n, 0n]
 				if (request.functionName === 'getEscalationMigrationEntitlementStatus') return [false, 0n, [false, false, false]]
 				if (request.functionName === 'getOutcomeLabels') return ['Yes', 'No']
-				if (request.functionName === 'getDepositsByOutcome') {
+				if (request.functionName === 'getDeposits') {
 					const args = request.args
 					if (!Array.isArray(args) || typeof args[0] !== 'number') throw new Error('Expected deposit outcome args')
 					if (args[0] === 1) {
@@ -637,7 +615,7 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'forkContinuation') return false
 				if (request.functionName === 'getForkThresholdAttoRep') return 100n
 				if (request.functionName === 'getOutcomeLabels') return ['Yes', 'No']
-				if (request.functionName === 'getDepositsByOutcome') return []
+				if (request.functionName === 'getDeposits') return []
 				if (request.functionName === 'forkData') {
 					forkDataReads.push(request.args)
 					return [0n, zeroAddress, 0n, 0n, 0n, 0n, 0n, 0n, false, true, 0n, forkActivationTime]
@@ -696,7 +674,7 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'securityVaults') return [0n, 0n, 0n, 0n, 0n]
 				if (request.functionName === 'getEscalationMigrationEntitlementStatus') return [false, 0n, [false, false, false]]
 				if (request.functionName === 'getOutcomeLabels') return ['Yes', 'No']
-				if (request.functionName === 'getDepositsByOutcome') {
+				if (request.functionName === 'getDeposits') {
 					const args = request.args
 					if (!Array.isArray(args) || typeof args[0] !== 'number') throw new Error('Expected deposit outcome args')
 					if (args[0] === 1) {
@@ -847,433 +825,98 @@ describe('reporting protocol client', () => {
 		expect(details.sides.every(side => side.deposits.length === 0)).toBe(true)
 	})
 
-	test('buildForkCarriedEscalationProofs rejects malformed historical carry nodes instead of dropping entries', async () => {
-		const parentEscalationGameAddress = getAddress('0x00000000000000000000000000000000000000f1')
-		const zeroHash = '0x0000000000000000000000000000000000000000000000000000000000000000' satisfies Hex
-		const client = testDouble<Parameters<typeof buildForkCarriedEscalationProofs>[0]>({
-			getBlockNumber: async () => 1n,
-			getBlock: async () => ({ number: 1n, hash: keccak256('0x01') }),
-			multicall: createMulticallStub(async request => {
-				const firstContract = request.contracts[0]
-				const functionName = getContractFunctionName(firstContract)
-				if (functionName === 'parent') return [alternateQuestionLedgerAddress, escalationGameAddress]
-				throw new Error(`Unexpected multicall contract: ${functionName}`)
-			}),
-			readContract: createReadContractStub(async request => {
-				if (request.functionName === 'escalationGame') return parentEscalationGameAddress
-				if (request.functionName === 'getOutcomeState')
-					return {
-						currentCarryRoot: zeroHash,
-						currentLeafCount: 0n,
-						localHeadNodeId: request.address === parentEscalationGameAddress ? 1n : 0n,
-						snapshotLeafCount: 0n,
-						snapshotCarryRoot: zeroHash,
-					}
-				if (request.functionName === 'forkContinuation') return false
-				if (request.functionName === 'nodes') return [0n, vaultAddress, 1, 1n, 'bad-index', 1n, 0n]
-				if (request.functionName === 'getProofConsumedCarriedDepositIndexesByOutcome') return []
-				throw new Error(`Unexpected readContract function: ${request.functionName}`)
-			}),
-		})
-
-		await expect(buildForkCarriedEscalationProofs(client, questionLedgerAddress, 'yes', [1n])).rejects.toThrow('Unexpected parent deposit ID response')
-	})
-
-	test('buildForkCarriedEscalationProofs requires the forkContinuation getter', async () => {
-		const parentEscalationGameAddress = getAddress('0x00000000000000000000000000000000000000f1')
-		const zeroHash = '0x0000000000000000000000000000000000000000000000000000000000000000' satisfies Hex
-		const client = testDouble<Parameters<typeof buildForkCarriedEscalationProofs>[0]>({
-			getBlockNumber: async () => 1n,
-			getBlock: async () => ({ number: 1n, hash: keccak256('0x01') }),
-			multicall: createMulticallStub(async request => {
-				const firstContract = request.contracts[0]
-				const functionName = getContractFunctionName(firstContract)
-				if (functionName === 'parent') return [alternateQuestionLedgerAddress, escalationGameAddress]
-				throw new Error(`Unexpected multicall contract: ${functionName}`)
-			}),
-			readContract: createReadContractStub(async request => {
-				if (request.functionName === 'escalationGame') return parentEscalationGameAddress
-				if (request.functionName === 'getOutcomeState')
-					return {
-						currentCarryRoot: zeroHash,
-						currentLeafCount: 0n,
-					}
-				if (request.functionName === 'forkContinuation') throw new Error(missingForkContinuationGetterMessage)
-				if (request.functionName === 'getCarryLeafPageByOutcome') return [[], 0n]
-				if (request.functionName === 'getProofConsumedCarriedDepositIndexesByOutcome') return []
-				throw new Error(`Unexpected readContract function: ${request.functionName}`)
-			}),
-		})
-
-		await expect(buildForkCarriedEscalationProofs(client, questionLedgerAddress, 'yes', [])).rejects.toThrow(missingForkContinuationGetterMessage)
-	})
-
-	test('#1539 historical membership remains authenticated', async () => {
-		const parentEscalationGameAddress = getAddress('0x00000000000000000000000000000000000000f1')
-		const firstDepositor = getAddress('0x00000000000000000000000000000000000000f2')
-		const secondDepositor = getAddress('0x00000000000000000000000000000000000000f3')
-		const questionForkerAddress = getAddress('0x00000000000000000000000000000000000000f4')
-		const zeroHash = ('0x' + '00'.repeat(32)) as Hex
-		const firstLeaf = {
-			amountAttoRep: 3n,
-			cumulativeAmountAttoRep: 3n,
-			depositor: firstDepositor,
-			parentDepositIndex: 0n,
-			sourceNodeId: 1n,
-		}
-		const secondLeaf = {
-			amountAttoRep: 5n,
-			cumulativeAmountAttoRep: 8n,
-			depositor: secondDepositor,
-			parentDepositIndex: 1n,
-			sourceNodeId: 2n,
-		}
-		const firstLeafHash = hashCarryLeafForTest(firstLeaf.depositor, 1n, firstLeaf.amountAttoRep, firstLeaf.parentDepositIndex, firstLeaf.cumulativeAmountAttoRep, firstLeaf.sourceNodeId)
-		const secondLeafHash = hashCarryLeafForTest(secondLeaf.depositor, 1n, secondLeaf.amountAttoRep, secondLeaf.parentDepositIndex, secondLeaf.cumulativeAmountAttoRep, secondLeaf.sourceNodeId)
-		const frozenRoot = hashCarryParentForTest(firstLeafHash, secondLeafHash)
-		const snapshotPeaks: Hex[] = Array.from({ length: 64 }, () => zeroHash)
-		snapshotPeaks[1] = frozenRoot
-		const client = testDouble<Parameters<typeof buildForkCarriedEscalationProofs>[0]>({
-			getBlockNumber: async () => 1n,
-			getBlock: async () => ({ number: 1n, hash: keccak256('0x01') }),
-			multicall: createMulticallStub(async request => {
-				const firstContract = request.contracts[0]
-				const functionName = getContractFunctionName(firstContract)
-				if (functionName === 'parent') return [alternateQuestionLedgerAddress, escalationGameAddress]
-				throw new Error(`Unexpected multicall contract: ${functionName}`)
-			}),
-			readContract: createReadContractStub(async request => {
-				if (request.address === alternateQuestionLedgerAddress && request.functionName === 'escalationGame') return parentEscalationGameAddress
-				if (request.address === parentEscalationGameAddress && request.functionName === 'getOutcomeState') {
-					return {
-						currentCarryRoot: secondLeafHash,
-						currentLeafCount: 2n,
-						localHeadNodeId: 2n,
-						snapshotLeafCount: 0n,
-					}
-				}
-				if (request.address === escalationGameAddress && request.functionName === 'getOutcomeState') {
-					return {
-						currentCarryRoot: frozenRoot,
-						currentLeafCount: 2n,
-						snapshotLeafCount: 2n,
-						snapshotCarryRoot: getCarrySnapshotRoot(2n, snapshotPeaks),
-					}
-				}
-				if (request.address === parentEscalationGameAddress && request.functionName === 'forkContinuation') return false
-				if (request.address === parentEscalationGameAddress && request.functionName === 'questionLedger') return alternateQuestionLedgerAddress
-				if (request.address === alternateQuestionLedgerAddress && request.functionName === 'questionForker') return questionForkerAddress
-				if (request.address === questionForkerAddress && request.functionName === 'isEscalationDepositClaimedDirectly') return true
-				if (request.address === parentEscalationGameAddress && request.functionName === 'getCarryLeafPageByOutcome') return [[firstLeaf, secondLeaf], 0n]
-				if (request.address === parentEscalationGameAddress && request.functionName === 'nodes') {
-					const args = request.args
-					if (!Array.isArray(args)) throw new Error('Expected node args')
-					if (args[0] === 2n) return [1n, secondLeaf.depositor, 1n, secondLeaf.amountAttoRep, secondLeaf.parentDepositIndex, secondLeaf.cumulativeAmountAttoRep, 1n]
-					if (args[0] === 1n) return [0n, firstLeaf.depositor, 1, firstLeaf.amountAttoRep, firstLeaf.parentDepositIndex, firstLeaf.cumulativeAmountAttoRep, 0n]
-					throw new Error(`Unexpected node id: ${String(args[0])}`)
-				}
-				if (request.functionName === 'getProofConsumedCarriedDepositIndexesByOutcome') return []
-				throw new Error(`Unexpected readContract function: ${request.functionName} at ${String(request.address)}`)
-			}),
-		})
-
-		await expect(buildForkCarriedEscalationProofs(client, questionLedgerAddress, 'yes', [secondLeaf.parentDepositIndex])).resolves.toMatchObject([
-			{
-				depositor: secondDepositor,
-				leafIndex: 1n,
-				merkleMountainRangeSiblings: [firstLeafHash],
-				parentDepositIndex: secondLeaf.parentDepositIndex,
-			},
+	test('carried claim discovery walks the source lineage and drops deposits the continuation already paid', async () => {
+		const sourceGame = getAddress('0x00000000000000000000000000000000000000f1')
+		const rootGame = getAddress('0x00000000000000000000000000000000000000f2')
+		const otherDepositor = getAddress('0x00000000000000000000000000000000000000c2')
+		const deposit = (depositor: Address, amountAttoRep: bigint) => ({ depositor, amountAttoRep, cumulativeAmountAttoRep: amountAttoRep })
+		// Root has 31 deposits on Yes, so its list takes two pages; the source has one.
+		const rootDeposits = Array.from({ length: 31 }, (_, index) => deposit(index % 2 === 0 ? vaultAddress : otherDepositor, BigInt(index + 1)))
+		const depositsByGame = new Map<Address, ReturnType<typeof deposit>[]>([
+			[sourceGame, [deposit(vaultAddress, 100n)]],
+			[rootGame, rootDeposits],
 		])
-	})
-
-	test('buildForkCarriedEscalationProofs preserves recursive carry append order instead of sorting by parentDepositIndex', async () => {
-		const parentEscalationGameAddress = getAddress('0x00000000000000000000000000000000000000f1')
-		const grandparentQuestionLedgerAddress = getAddress('0x00000000000000000000000000000000000000f2')
-		const grandparentEscalationGameAddress = getAddress('0x00000000000000000000000000000000000000f3')
-		const depositor = getAddress('0x00000000000000000000000000000000000000f4')
-		const zeroHash = '0x0000000000000000000000000000000000000000000000000000000000000000' satisfies Hex
-		const inheritedLeaf = {
-			amountAttoRep: 3n,
-			cumulativeAmountAttoRep: 3n,
-			depositor,
-			parentDepositIndex: 9n,
-			sourceNodeId: 1n,
-		}
-		const childLocalLeaf = {
-			amountAttoRep: 1n,
-			cumulativeAmountAttoRep: 4n,
-			depositor,
-			parentDepositIndex: 1n,
-			sourceNodeId: 2n,
-		}
-		const inheritedLeafHash = hashCarryLeafForTest(inheritedLeaf.depositor, 1n, inheritedLeaf.amountAttoRep, inheritedLeaf.parentDepositIndex, inheritedLeaf.cumulativeAmountAttoRep, inheritedLeaf.sourceNodeId)
-		const childLocalLeafHash = hashCarryLeafForTest(childLocalLeaf.depositor, 1n, childLocalLeaf.amountAttoRep, childLocalLeaf.parentDepositIndex, childLocalLeaf.cumulativeAmountAttoRep, childLocalLeaf.sourceNodeId)
-		const parentCarryRoot = hashCarryParentForTest(inheritedLeafHash, childLocalLeafHash)
-		const snapshotPeaks: Hex[] = Array.from({ length: 64 }, () => zeroHash)
-		snapshotPeaks[1] = parentCarryRoot
-		const client = testDouble<Parameters<typeof buildForkCarriedEscalationProofs>[0]>({
+		const consumedIds = new Set([escalationDepositId(rootGame, 'yes', 2n)])
+		const pages: bigint[] = []
+		const client = {
 			getBlockNumber: async () => 1n,
 			getBlock: async () => ({ number: 1n, hash: keccak256('0x01') }),
-			multicall: createMulticallStub(async request => {
-				const firstContract = request.contracts[0]
-				const functionName = getContractFunctionName(firstContract)
-				if (functionName === 'parent') return [alternateQuestionLedgerAddress, escalationGameAddress]
-				throw new Error(`Unexpected multicall contract: ${functionName}`)
-			}),
 			readContract: createReadContractStub(async request => {
-				if (request.address === alternateQuestionLedgerAddress && request.functionName === 'escalationGame') return parentEscalationGameAddress
-				if (request.address === grandparentQuestionLedgerAddress && request.functionName === 'escalationGame') return grandparentEscalationGameAddress
-				if (request.address === parentEscalationGameAddress && request.functionName === 'getOutcomeState') {
-					return {
-						currentCarryRoot: parentCarryRoot,
-						currentLeafCount: 2n,
-						localHeadNodeId: 2n,
-						snapshotLeafCount: 1n,
+				const args = request.args ?? []
+				switch (request.functionName) {
+					case 'sourceGame':
+						if (request.address === escalationGameAddress) return sourceGame
+						return request.address === sourceGame ? rootGame : zeroAddress
+					case 'getDepositCount':
+						expect(args[0]).toBe(1)
+						return BigInt(depositsByGame.get(request.address)?.length ?? 0)
+					case 'getDeposits': {
+						const start = args[1]
+						if (typeof start !== 'bigint') throw new Error('Missing deposit page start')
+						if (request.address === rootGame) pages.push(start)
+						return (depositsByGame.get(request.address) ?? []).slice(Number(start), Number(start) + 30)
 					}
+					case 'isConsumed':
+						// Only the paying continuation records consumption.
+						expect(request.address).toBe(escalationGameAddress)
+						return consumedIds.has(args[0] as bigint)
+					default:
+						throw new Error(`Unexpected read: ${request.functionName}`)
 				}
-				if (request.address === escalationGameAddress && request.functionName === 'getOutcomeState') {
-					return {
-						currentCarryRoot: zeroHash,
-						currentLeafCount: 0n,
-						snapshotLeafCount: 2n,
-						snapshotCarryRoot: getCarrySnapshotRoot(2n, snapshotPeaks),
-					}
-				}
-				if (request.address === grandparentEscalationGameAddress && request.functionName === 'getOutcomeState') {
-					return {
-						currentCarryRoot: inheritedLeafHash,
-						currentLeafCount: 1n,
-						localHeadNodeId: 1n,
-						snapshotLeafCount: 0n,
-					}
-				}
-				if (request.address === parentEscalationGameAddress && request.functionName === 'forkContinuation') return true
-				if (request.address === grandparentEscalationGameAddress && request.functionName === 'forkContinuation') return false
-				if (request.address === parentEscalationGameAddress && request.functionName === 'questionLedger') return alternateQuestionLedgerAddress
-				if (request.address === grandparentEscalationGameAddress && request.functionName === 'questionLedger') return grandparentQuestionLedgerAddress
-				if (request.address === alternateQuestionLedgerAddress && request.functionName === 'parent') return grandparentQuestionLedgerAddress
-				if (request.address === grandparentQuestionLedgerAddress && request.functionName === 'parent') return zeroAddress
-				if (request.address === parentEscalationGameAddress && request.functionName === 'nodes') {
-					return [0n, childLocalLeaf.depositor, 1, childLocalLeaf.amountAttoRep, childLocalLeaf.parentDepositIndex, childLocalLeaf.cumulativeAmountAttoRep, 1n]
-				}
-				if (request.address === grandparentEscalationGameAddress && request.functionName === 'nodes') {
-					return [0n, inheritedLeaf.depositor, 1, inheritedLeaf.amountAttoRep, inheritedLeaf.parentDepositIndex, inheritedLeaf.cumulativeAmountAttoRep, 0n]
-				}
-				if (request.address === parentEscalationGameAddress && request.functionName === 'getCarryLeafPageByOutcome') {
-					return [[childLocalLeaf], 0n]
-				}
-				if (request.address === grandparentEscalationGameAddress && request.functionName === 'getCarryLeafPageByOutcome') {
-					return [[inheritedLeaf], 0n]
-				}
-				if (request.functionName === 'getProofConsumedCarriedDepositIndexesByOutcome') return []
-				throw new Error(`Unexpected readContract function: ${request.functionName} at ${String(request.address)}`)
 			}),
-		})
-
-		await expect(buildForkCarriedEscalationProofs(client, questionLedgerAddress, 'yes', [9n, 1n])).resolves.toMatchObject([
-			{ leafIndex: 0n, parentDepositIndex: 9n },
-			{ leafIndex: 1n, parentDepositIndex: 1n },
-		])
+		}
+		const deposits = await loadForkCarriedEscalationDeposits(client, escalationGameAddress, 'yes', vaultAddress)
+		expect(pages).toEqual([0n, 30n])
+		expect(deposits.map(({ originGame, depositIndex }) => [originGame, depositIndex])).toEqual([[sourceGame, 0n], ...Array.from({ length: 16 }, (_, offset) => [rootGame, BigInt(offset * 2)]).filter(([, index]) => index !== 2n)])
+		expect(deposits[0]?.claimIdentity).toEqual({ escalationGame: escalationGameAddress, outcome: 'yes', originGame: sourceGame, depositIndex: 0n, depositId: escalationDepositId(sourceGame, 'yes', 0n), depositor: vaultAddress, amountAttoRep: 100n, cumulativeAmountAttoRep: 100n })
 	})
 
-	test('buildForkCarriedEscalationProofs keeps a settled local leaf hash in a recursive frozen snapshot', async () => {
-		const parentEscalationGameAddress = getAddress('0x00000000000000000000000000000000000000f1')
-		const grandparentQuestionLedgerAddress = getAddress('0x00000000000000000000000000000000000000f2')
-		const grandparentEscalationGameAddress = getAddress('0x00000000000000000000000000000000000000f3')
-		const depositor = getAddress('0x00000000000000000000000000000000000000f4')
-		const questionForkerAddress = getAddress('0x00000000000000000000000000000000000000f5')
-		const zeroHash = ('0x' + '00'.repeat(32)) as Hex
-		const inheritedLeaf = {
-			amountAttoRep: 3n,
-			cumulativeAmountAttoRep: 3n,
-			depositor,
-			parentDepositIndex: 9n,
-			sourceNodeId: 1n,
-		}
-		const settledLocalLeaf = {
-			amountAttoRep: 1n,
-			cumulativeAmountAttoRep: 4n,
-			depositor,
-			parentDepositIndex: 1n,
-			sourceNodeId: 2n,
-		}
-		const inheritedLeafHash = hashCarryLeafForTest(inheritedLeaf.depositor, 1n, inheritedLeaf.amountAttoRep, inheritedLeaf.parentDepositIndex, inheritedLeaf.cumulativeAmountAttoRep, inheritedLeaf.sourceNodeId)
-		const settledLocalLeafHash = hashCarryLeafForTest(settledLocalLeaf.depositor, 1n, settledLocalLeaf.amountAttoRep, settledLocalLeaf.parentDepositIndex, settledLocalLeaf.cumulativeAmountAttoRep, settledLocalLeaf.sourceNodeId)
-		const frozenRoot = hashCarryParentForTest(inheritedLeafHash, settledLocalLeafHash)
-		const snapshotPeaks: Hex[] = Array.from({ length: 64 }, () => zeroHash)
-		snapshotPeaks[1] = frozenRoot
-		const client = testDouble<Parameters<typeof buildForkCarriedEscalationProofs>[0]>({
+	test('carried claim discovery rejects a lineage that loops', async () => {
+		const client = {
 			getBlockNumber: async () => 1n,
 			getBlock: async () => ({ number: 1n, hash: keccak256('0x01') }),
-			multicall: createMulticallStub(async request => {
-				const firstContract = request.contracts[0]
-				const functionName = getContractFunctionName(firstContract)
-				if (functionName === 'parent') return [alternateQuestionLedgerAddress, escalationGameAddress]
-				throw new Error(`Unexpected multicall contract: ${functionName}`)
-			}),
 			readContract: createReadContractStub(async request => {
-				if (request.address === alternateQuestionLedgerAddress && request.functionName === 'escalationGame') return parentEscalationGameAddress
-				if (request.address === grandparentQuestionLedgerAddress && request.functionName === 'escalationGame') return grandparentEscalationGameAddress
-				if (request.address === parentEscalationGameAddress && request.functionName === 'getOutcomeState') {
-					return { localHeadNodeId: 2n, snapshotLeafCount: 1n }
-				}
-				if (request.address === grandparentEscalationGameAddress && request.functionName === 'getOutcomeState') {
-					return { localHeadNodeId: 1n, snapshotLeafCount: 0n }
-				}
-				if (request.address === escalationGameAddress && request.functionName === 'getOutcomeState') {
-					return { snapshotLeafCount: 2n, snapshotCarryRoot: getCarrySnapshotRoot(2n, snapshotPeaks) }
-				}
-				if (request.address === parentEscalationGameAddress && request.functionName === 'forkContinuation') return true
-				if (request.address === grandparentEscalationGameAddress && request.functionName === 'forkContinuation') return false
-				if (request.address === parentEscalationGameAddress && request.functionName === 'questionLedger') return alternateQuestionLedgerAddress
-				if (request.address === grandparentEscalationGameAddress && request.functionName === 'questionLedger') return grandparentQuestionLedgerAddress
-				if (request.address === alternateQuestionLedgerAddress && request.functionName === 'parent') return grandparentQuestionLedgerAddress
-				if (request.address === grandparentQuestionLedgerAddress && request.functionName === 'parent') return zeroAddress
-				if (request.functionName === 'questionForker') return questionForkerAddress
-				if (request.functionName === 'isEscalationDepositClaimedDirectly') return false
-				if (request.address === parentEscalationGameAddress && request.functionName === 'nodes') {
-					return [0n, settledLocalLeaf.depositor, 1, settledLocalLeaf.amountAttoRep, settledLocalLeaf.parentDepositIndex, settledLocalLeaf.cumulativeAmountAttoRep, 1n]
-				}
-				if (request.address === grandparentEscalationGameAddress && request.functionName === 'nodes') {
-					return [0n, inheritedLeaf.depositor, 1, inheritedLeaf.amountAttoRep, inheritedLeaf.parentDepositIndex, inheritedLeaf.cumulativeAmountAttoRep, 0n]
-				}
-				if (request.address === parentEscalationGameAddress && request.functionName === 'getCarryLeafPageByOutcome') return [[], 0n]
-				if (request.address === grandparentEscalationGameAddress && request.functionName === 'getCarryLeafPageByOutcome') return [[inheritedLeaf], 0n]
-				if (request.functionName === 'getProofConsumedCarriedDepositIndexesByOutcome') return []
-				throw new Error(`Unexpected readContract function: ${request.functionName} at ${String(request.address)}`)
+				if (request.functionName === 'sourceGame') return escalationGameAddress
+				throw new Error(`Unexpected read: ${request.functionName}`)
 			}),
-		})
-
-		await expect(buildForkCarriedEscalationProofs(client, questionLedgerAddress, 'yes', [inheritedLeaf.parentDepositIndex])).resolves.toMatchObject([
-			{
-				leafIndex: 0n,
-				merkleMountainRangeSiblings: [settledLocalLeafHash],
-				parentDepositIndex: inheritedLeaf.parentDepositIndex,
-			},
-		])
+		}
+		await expect(loadForkCarriedEscalationDeposits(client, escalationGameAddress, 'yes', vaultAddress)).rejects.toThrow('repeats')
 	})
 
-	test('buildForkCarriedEscalationProofs rejects a leaf the parent game already consumed by proof', async () => {
-		const parentEscalationGameAddress = getAddress('0x00000000000000000000000000000000000000f1')
-		const grandparentQuestionLedgerAddress = getAddress('0x00000000000000000000000000000000000000f2')
-		const grandparentEscalationGameAddress = getAddress('0x00000000000000000000000000000000000000f3')
-		const depositor = getAddress('0x00000000000000000000000000000000000000f4')
-		const zeroHash = ('0x' + '00'.repeat(32)) as Hex
-		const firstLeaf = { amountAttoRep: 3n, cumulativeAmountAttoRep: 3n, depositor, parentDepositIndex: 9n, sourceNodeId: 1n }
-		const secondLeaf = { amountAttoRep: 5n, cumulativeAmountAttoRep: 8n, depositor, parentDepositIndex: (1n << 200n) + 10n, sourceNodeId: 2n }
-		const firstLeafHash = hashCarryLeafForTest(firstLeaf.depositor, 1n, firstLeaf.amountAttoRep, firstLeaf.parentDepositIndex, firstLeaf.cumulativeAmountAttoRep, firstLeaf.sourceNodeId)
-		const secondLeafHash = hashCarryLeafForTest(secondLeaf.depositor, 1n, secondLeaf.amountAttoRep, secondLeaf.parentDepositIndex, secondLeaf.cumulativeAmountAttoRep, secondLeaf.sourceNodeId)
-		const frozenRoot = hashCarryParentForTest(firstLeafHash, secondLeafHash)
-		const snapshotPeaks: Hex[] = Array.from({ length: 64 }, () => zeroHash)
-		snapshotPeaks[1] = frozenRoot
-		const client = testDouble<Parameters<typeof buildForkCarriedEscalationProofs>[0]>({
+	test('a carried claim is rechecked against the lineage, the origin deposit and the continuation before sending', async () => {
+		const sourceGame = getAddress('0x00000000000000000000000000000000000000f1')
+		const foreignGame = getAddress('0x00000000000000000000000000000000000000f9')
+		let consumed = false
+		const client = {
 			getBlockNumber: async () => 1n,
 			getBlock: async () => ({ number: 1n, hash: keccak256('0x01') }),
-			multicall: createMulticallStub(async request => {
-				const firstContract = request.contracts[0]
-				const functionName = getContractFunctionName(firstContract)
-				if (functionName === 'parent') return [alternateQuestionLedgerAddress, escalationGameAddress]
-				throw new Error(`Unexpected multicall contract: ${functionName}`)
-			}),
 			readContract: createReadContractStub(async request => {
-				if (request.address === alternateQuestionLedgerAddress && request.functionName === 'escalationGame') return parentEscalationGameAddress
-				if (request.address === grandparentQuestionLedgerAddress && request.functionName === 'escalationGame') return grandparentEscalationGameAddress
-				if (request.address === escalationGameAddress && request.functionName === 'getOutcomeState') {
-					return { snapshotLeafCount: 2n, snapshotCarryRoot: getCarrySnapshotRoot(2n, snapshotPeaks) }
+				switch (request.functionName) {
+					case 'escalationGame':
+						return escalationGameAddress
+					case 'sourceGame':
+						return request.address === escalationGameAddress ? sourceGame : zeroAddress
+					case 'getDeposit':
+						return { depositor: vaultAddress, amountAttoRep: 5n, cumulativeAmountAttoRep: 5n }
+					case 'isConsumed':
+						return consumed
+					default:
+						throw new Error(`Unexpected read: ${request.functionName}`)
 				}
-				if (request.address === parentEscalationGameAddress && request.functionName === 'getOutcomeState') {
-					return { localHeadNodeId: 0n, snapshotLeafCount: 2n }
-				}
-				if (request.address === grandparentEscalationGameAddress && request.functionName === 'getOutcomeState') {
-					return { localHeadNodeId: 2n, snapshotLeafCount: 0n }
-				}
-				if (request.address === escalationGameAddress && request.functionName === 'forkContinuation') return true
-				if (request.address === parentEscalationGameAddress && request.functionName === 'forkContinuation') return true
-				if (request.address === grandparentEscalationGameAddress && request.functionName === 'forkContinuation') return false
-				if (request.address === escalationGameAddress && request.functionName === 'questionLedger') return questionLedgerAddress
-				if (request.address === parentEscalationGameAddress && request.functionName === 'questionLedger') return alternateQuestionLedgerAddress
-				if (request.address === grandparentEscalationGameAddress && request.functionName === 'questionLedger') return grandparentQuestionLedgerAddress
-				if (request.address === questionLedgerAddress && request.functionName === 'parent') return alternateQuestionLedgerAddress
-				if (request.address === alternateQuestionLedgerAddress && request.functionName === 'parent') return grandparentQuestionLedgerAddress
-				if (request.address === grandparentQuestionLedgerAddress && request.functionName === 'parent') return zeroAddress
-				if (request.address === grandparentEscalationGameAddress && request.functionName === 'nodes') {
-					const args = request.args
-					if (!Array.isArray(args)) throw new Error('Expected node args')
-					if (args[0] === 2n) return [1n, secondLeaf.depositor, 1n, secondLeaf.amountAttoRep, secondLeaf.parentDepositIndex, secondLeaf.cumulativeAmountAttoRep, 1n]
-					if (args[0] === 1n) return [0n, firstLeaf.depositor, 1, firstLeaf.amountAttoRep, firstLeaf.parentDepositIndex, firstLeaf.cumulativeAmountAttoRep, 0n]
-				}
-				if (request.address === parentEscalationGameAddress && request.functionName === 'getCarryLeafPageByOutcome') return [[], 0n]
-				if (request.address === grandparentEscalationGameAddress && request.functionName === 'getCarryLeafPageByOutcome') return [[secondLeaf, firstLeaf], 0n]
-				if (request.functionName === 'getProofConsumedCarriedDepositIndexesByOutcome') {
-					return request.address === parentEscalationGameAddress ? [firstLeaf.parentDepositIndex] : []
-				}
-				throw new Error(`Unexpected readContract function: ${request.functionName} at ${String(request.address)}`)
 			}),
-		})
-
-		await expect(buildForkCarriedEscalationProofs(client, questionLedgerAddress, 'yes', [secondLeaf.parentDepositIndex])).resolves.toMatchObject([{ leafIndex: 1n, parentDepositIndex: secondLeaf.parentDepositIndex }])
-		await expect(buildForkCarriedEscalationProofs(client, questionLedgerAddress, 'yes', [firstLeaf.parentDepositIndex])).rejects.toThrow('Deposit #9 from the parent universe has already been claimed.')
-	})
-
-	test('buildForkCarriedEscalationProofs encodes global leaf indexes with the containing peak height for three- and six-leaf tail peaks', async () => {
-		const parentEscalationGameAddress = getAddress('0x00000000000000000000000000000000000000f1')
-		const depositor = getAddress('0x00000000000000000000000000000000000000f2')
-		for (const { leafCount, targetGlobalIndex, targetPeakHeight } of [
-			{ leafCount: 3, targetGlobalIndex: 2, targetPeakHeight: 0n },
-			{ leafCount: 6, targetGlobalIndex: 5, targetPeakHeight: 1n },
-		]) {
-			const leaves = Array.from({ length: leafCount }, (_, index) => ({
-				amountAttoRep: BigInt(index + 1),
-				cumulativeAmountAttoRep: BigInt(((index + 1) * (index + 2)) / 2),
-				depositor,
-				parentDepositIndex: BigInt(100 + index),
-				sourceNodeId: BigInt(index + 1),
-			}))
-			const leafHashes = leaves.map(leaf => hashCarryLeafForTest(leaf.depositor, 1n, leaf.amountAttoRep, leaf.parentDepositIndex, leaf.cumulativeAmountAttoRep, leaf.sourceNodeId))
-			const snapshotPeaks = buildCarrySnapshotPeaksForTest(leafHashes)
-			const targetLeaf = leaves[targetGlobalIndex]
-			if (targetLeaf === undefined) throw new Error('Missing target test leaf')
-			const client = testDouble<Parameters<typeof buildForkCarriedEscalationProofs>[0]>({
-				getBlockNumber: async () => 1n,
-				getBlock: async () => ({ number: 1n, hash: keccak256('0x01') }),
-				multicall: createMulticallStub(async request => {
-					const firstContract = request.contracts[0]
-					const functionName = getContractFunctionName(firstContract)
-					if (functionName === 'parent') return [alternateQuestionLedgerAddress, escalationGameAddress]
-					throw new Error(`Unexpected multicall contract: ${functionName}`)
-				}),
-				readContract: createReadContractStub(async request => {
-					if (request.address === alternateQuestionLedgerAddress && request.functionName === 'escalationGame') return parentEscalationGameAddress
-					if (request.address === escalationGameAddress && request.functionName === 'getOutcomeState') {
-						return { snapshotLeafCount: BigInt(leafCount), snapshotCarryRoot: getCarrySnapshotRoot(BigInt(leafCount), snapshotPeaks) }
-					}
-					if (request.address === parentEscalationGameAddress && request.functionName === 'getOutcomeState') {
-						return { localHeadNodeId: BigInt(leafCount), snapshotLeafCount: 0n }
-					}
-					if (request.address === parentEscalationGameAddress && request.functionName === 'forkContinuation') return false
-					if (request.address === parentEscalationGameAddress && request.functionName === 'nodes') {
-						const args = request.args
-						if (!Array.isArray(args) || typeof args[0] !== 'bigint') throw new Error('Expected node id')
-						const nodeIndex = Number.parseInt((args[0] - 1n).toString(), 10)
-						const leaf = leaves[nodeIndex]
-						if (leaf === undefined) throw new Error(`Unexpected node id: ${args[0].toString()}`)
-						return [args[0] - 1n, leaf.depositor, 1, leaf.amountAttoRep, leaf.parentDepositIndex, leaf.cumulativeAmountAttoRep, BigInt(nodeIndex)]
-					}
-					if (request.address === parentEscalationGameAddress && request.functionName === 'getCarryLeafPageByOutcome') return [[...leaves].reverse(), 0n]
-					if (request.functionName === 'getProofConsumedCarriedDepositIndexesByOutcome') return []
-					throw new Error(`Unexpected readContract function: ${request.functionName} at ${String(request.address)}`)
-				}),
-			})
-
-			await expect(buildForkCarriedEscalationProofs(client, questionLedgerAddress, 'yes', [targetLeaf.parentDepositIndex])).resolves.toMatchObject([{ leafIndex: BigInt(targetGlobalIndex), merkleMountainRangePeakIndex: targetPeakHeight, parentDepositIndex: targetLeaf.parentDepositIndex }])
 		}
+		const claim = { escalationGame: escalationGameAddress, outcome: 'yes' as const, originGame: sourceGame, depositIndex: 3n, depositId: escalationDepositId(sourceGame, 'yes', 3n), depositor: vaultAddress, amountAttoRep: 5n, cumulativeAmountAttoRep: 5n }
+		await expect(verifyForkCarriedEscalationClaims(client, questionLedgerAddress, vaultAddress, [claim])).resolves.toBeUndefined()
+		await expect(verifyForkCarriedEscalationClaims(client, questionLedgerAddress, vaultAddress, [claim, claim])).rejects.toThrow('Deposit #3 in game 0x000000…0000f1 has already been claimed.')
+		await expect(verifyForkCarriedEscalationClaims(client, questionLedgerAddress, vaultAddress, [{ ...claim, originGame: foreignGame }])).rejects.toThrow('Deposit #3 in game 0x000000…0000f9 is unavailable.')
+		await expect(verifyForkCarriedEscalationClaims(client, questionLedgerAddress, alternateQuestionLedgerAddress, [claim])).rejects.toThrow()
+		consumed = true
+		await expect(verifyForkCarriedEscalationClaims(client, questionLedgerAddress, vaultAddress, [claim])).rejects.toThrow('Deposit #3 in game 0x000000…0000f1 has already been claimed.')
 	})
 
-	test('withdrawForkedEscalationDeposits helper encodes proof batches correctly', async () => {
+	test('withdrawForkedEscalationDeposits helper encodes the origin game and index of each claim', async () => {
 		let capturedData: Hex | undefined
 		let capturedTo: Address | null | undefined
-		const merkleMountainRangeSibling = ('0x' + '11'.repeat(32)) as Hex
 		const client = createMockWriteClient(
 			request => {
 				capturedData = request.data
@@ -1285,18 +928,8 @@ describe('reporting protocol client', () => {
 			},
 		)
 
-		const result = await withdrawForkedEscalationDeposits(asWriteClient(client), questionLedgerAddress, 'yes', [
-			{
-				depositor: vaultAddress,
-				amountAttoRep: 5n,
-				parentDepositIndex: 3n,
-				cumulativeAmountAttoRep: 8n,
-				sourceNodeId: 2n,
-				leafIndex: 1n,
-				merkleMountainRangeSiblings: [merkleMountainRangeSibling],
-				merkleMountainRangePeakIndex: 1n,
-			},
-		])
+		const sourceGame = getAddress('0x00000000000000000000000000000000000000f1')
+		const result = await withdrawForkedEscalationDeposits(asWriteClient(client), questionLedgerAddress, 'yes', [{ depositor: vaultAddress, originGame: sourceGame, depositIndex: 3n }])
 
 		expect(capturedTo).toBe(questionLedgerAddress)
 		expect(capturedData).toBeDefined()
@@ -1306,18 +939,7 @@ describe('reporting protocol client', () => {
 		})
 		expect(decodedCall.functionName).toBe('withdrawForkedEscalationDeposits')
 		expect(decodedCall.args[0]).toBe(1n)
-		expect(decodedCall.args[1]).toMatchObject([
-			{
-				depositor: vaultAddress,
-				amountAttoRep: 5n,
-				parentDepositIndex: 3n,
-				cumulativeAmountAttoRep: 8n,
-				sourceNodeId: 2n,
-				leafIndex: 1n,
-				merkleMountainRangeSiblings: [merkleMountainRangeSibling],
-				merkleMountainRangePeakIndex: 1n,
-			},
-		])
+		expect(decodedCall.args[1]).toEqual([{ originGame: sourceGame, depositIndex: 3n }])
 		expect(result).toEqual({
 			action: 'settleForkedEscalation',
 			hash: mockTransactionHash,
@@ -1360,8 +982,4 @@ for (const _advanceDuring of ['initial', 'deposit', 'preview'] as const) {
 }
 
 for (const _delayedStep of [0, 1]) {
-}
-
-function getCarrySnapshotRoot(leafCount: bigint, snapshotPeaks: readonly Hex[]) {
-	return bagCarryPeaks(snapshotPeaks.filter((_peak, height) => (leafCount & (1n << BigInt(height))) !== 0n))
 }

@@ -100,7 +100,6 @@ for (const shared of [false, true])
 				childUniverseId: '88',
 				childPool: ready ? address(93) : zeroAddress,
 				game: zeroAddress,
-				historyOutcomesInitialized: 0,
 				historyReady: ready,
 			})
 			expect(fake.contractReads.some(read => read.functionName === 'sharedPriceFeeds')).toBe(false)

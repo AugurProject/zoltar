@@ -127,7 +127,7 @@ export function assessRetirement(parameters: {
 			id: workflow.id,
 		})
 	}
-	if (!executionReady) blockers.push({ category: 'incomplete-discovery', details: 'The canonical lifecycle, carry-proof, or topology scan is incomplete', id: 'canonical-scan-incomplete' })
+	if (!executionReady) blockers.push({ category: 'incomplete-discovery', details: 'The canonical lifecycle, carried-deposit, or topology scan is incomplete', id: 'canonical-scan-incomplete' })
 	if (historyLimited) blockers.push({ category: 'incomplete-discovery', details: 'Earlier history is unavailable; recovery covers known claims only.', id: 'unavailable-history' })
 	const blockingWarnings = parameters.snapshot.warnings.filter(warning => !historyLimited || !warning.startsWith('Protocol log history is unavailable for blocks '))
 	if (blockingWarnings.length !== 0) blockers.push({ category: 'incomplete-discovery', details: blockingWarnings.join('; '), id: 'canonical-scan-warnings' })

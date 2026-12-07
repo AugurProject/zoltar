@@ -2,13 +2,11 @@
 pragma solidity 0.8.39;
 
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
-import { MerkleMountainRange } from './MerkleMountainRange.sol';
 import {
 	EXCESS_REWARD_WINDOW_DIVISOR,
 	LN2_SCALED,
 	MAX_ATANH_ITERATIONS,
 	MAX_EXP_ITERATIONS,
-	MERKLE_MOUNTAIN_RANGE_MAX_PEAKS,
 	SCALE
 } from './EscalationGameTypes.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
@@ -141,77 +139,6 @@ contract EscalationGameProofVerifier {
 		uint256 z = Math.mulDiv(diff, SCALE, sum);
 		if (z == 0) return log2Count * LN2_SCALED;
 		return log2Count * LN2_SCALED + 2 * _computeAtanhScaled(z);
-	}
-
-	function _getCarryPeakForLeaf(uint256 leafCount, uint256 leafIndex) private pure returns (uint256 peakHeight, uint256 peakStartIndex) {
-		for (uint256 reverseHeight = MERKLE_MOUNTAIN_RANGE_MAX_PEAKS; reverseHeight > 0; ) {
-			unchecked {
-				--reverseHeight;
-			}
-			uint256 currentPeakHeight = reverseHeight;
-			if (((leafCount >> currentPeakHeight) & 1) != 1) continue;
-			uint256 nextPeakStartIndex = peakStartIndex + (uint256(1) << currentPeakHeight);
-			if (leafIndex < nextPeakStartIndex) return (currentPeakHeight, peakStartIndex);
-			peakStartIndex = nextPeakStartIndex;
-		}
-		revert('Carry peak absent');
-	}
-
-	function bagCarryPeaks(bytes32[MERKLE_MOUNTAIN_RANGE_MAX_PEAKS] memory peakHashes, uint256 leafCount) external pure returns (bytes32) {
-		bytes32[] memory peaks = new bytes32[](_peakCount(leafCount));
-		uint256 writeIndex = 0;
-		for (uint256 peakIndex = 0; peakIndex < MERKLE_MOUNTAIN_RANGE_MAX_PEAKS; peakIndex++) {
-			if (((leafCount >> peakIndex) & 1) == 1) {
-				peaks[writeIndex] = peakHashes[peakIndex];
-				writeIndex += 1;
-			}
-		}
-
-		return MerkleMountainRange.bagPeaks(peaks);
-	}
-
-	function _peakCount(uint256 leafCount) private pure returns (uint256 peakCount) {
-		for (uint256 peakIndex = 0; peakIndex < MERKLE_MOUNTAIN_RANGE_MAX_PEAKS; peakIndex++) {
-			if (((leafCount >> peakIndex) & 1) == 1) peakCount += 1;
-		}
-	}
-
-	// leafIndex is the global MMR position. Claim accounting keys consumed principal
-	// and inherited-versus-local provenance by it, so the in-peak path is derived
-	// from that position rather than accepted as a separate caller-chosen offset.
-	function computeMerkleMountainRangeRootFromProof(bytes32 leafHash, uint256 leafCount, uint256 leafIndex, uint256 peakHeight, bytes32[] calldata siblings) external pure returns (bytes32) {
-		require(leafIndex < leafCount, 'Bad carry leaf');
-		(uint256 leafPeakHeight, uint256 peakStartIndex) = _getCarryPeakForLeaf(leafCount, leafIndex);
-		require(peakHeight == leafPeakHeight, 'Bad carry peak');
-		uint256 peakLeafOffset = leafIndex - peakStartIndex;
-
-		uint256 peakCount = _peakCount(leafCount);
-		require(siblings.length == peakHeight + peakCount - 1, 'Bad MMR proof length');
-
-		bytes32 peakRoot = leafHash;
-		for (uint256 level = 0; level < peakHeight; level++) {
-			bytes32 siblingHash = siblings[level];
-			if (((peakLeafOffset >> level) & 1) == 0) {
-				peakRoot = MerkleMountainRange.hashParent(peakRoot, siblingHash);
-			} else {
-				peakRoot = MerkleMountainRange.hashParent(siblingHash, peakRoot);
-			}
-		}
-
-		bytes32[] memory peaks = new bytes32[](peakCount);
-		uint256 writeIndex = 0;
-		uint256 siblingIndex = peakHeight;
-		for (uint256 index = 0; index < MERKLE_MOUNTAIN_RANGE_MAX_PEAKS; index++) {
-			if (((leafCount >> index) & 1) != 1) continue;
-			if (index == peakHeight) {
-				peaks[writeIndex] = peakRoot;
-			} else {
-				peaks[writeIndex] = siblings[siblingIndex];
-				siblingIndex += 1;
-			}
-			writeIndex += 1;
-		}
-		return MerkleMountainRange.bagPeaks(peaks);
 	}
 
 	function _computeAtanhScaled(uint256 z) private pure returns (uint256 atanhScaled) {

@@ -2411,8 +2411,7 @@ body.paper-zoltar .anchor-link {
 
 	body.docs-shell-page .interactive-tool-presets,
 	body.docs-shell-page .interactive-tool-actions,
-	body.docs-shell-page .segmented-control,
-	body.docs-shell-page .peak-choice-control {
+	body.docs-shell-page .segmented-control {
 		display: flex;
 		min-width: 0;
 		flex-wrap: wrap;
@@ -2422,8 +2421,7 @@ body.paper-zoltar .anchor-link {
 	body.docs-shell-page .interactive-tool-presets button,
 	body.docs-shell-page .interactive-tool-actions button,
 	body.docs-shell-page .interactive-tool [data-deployment-mask-retry],
-	body.docs-shell-page .segmented-control button,
-	body.docs-shell-page .peak-choice-control button {
+	body.docs-shell-page .segmented-control button {
 		min-height: 2.65rem;
 		padding: 0.48rem 0.72rem;
 		border: 1px solid var(--line);
@@ -2437,21 +2435,21 @@ body.paper-zoltar .anchor-link {
 		cursor: pointer;
 	}
 
-	body.docs-shell-page :is(.interactive-tool-presets, .segmented-control, .peak-choice-control) button[aria-pressed="true"] {
+	body.docs-shell-page :is(.interactive-tool-presets, .segmented-control) button[aria-pressed="true"] {
 		border-color: var(--accent);
 		background: var(--accent);
 		color: var(--paper);
 		box-shadow: 0 0 0 0.15rem var(--accent-soft);
 	}
 
-	body.docs-shell-page :is(.interactive-tool-presets, .interactive-tool-actions, .segmented-control, .peak-choice-control) button:hover:not(:disabled),
+	body.docs-shell-page :is(.interactive-tool-presets, .interactive-tool-actions, .segmented-control) button:hover:not(:disabled),
 	body.docs-shell-page .interactive-tool [data-deployment-mask-retry]:hover:not(:disabled) {
 		border-color: var(--accent);
 		background: var(--accent-soft);
 		color: var(--ink);
 	}
 
-	body.docs-shell-page :is(.interactive-tool-presets, .interactive-tool-actions, .segmented-control, .peak-choice-control) button:disabled,
+	body.docs-shell-page :is(.interactive-tool-presets, .interactive-tool-actions, .segmented-control) button:disabled,
 	body.docs-shell-page .interactive-tool [data-deployment-mask-retry]:disabled {
 		opacity: 0.48;
 		cursor: not-allowed;
@@ -2867,13 +2865,11 @@ body.paper-zoltar .anchor-link {
 		accent-color: var(--accent);
 	}
 
-	body.docs-shell-page .segmented-control,
-	body.docs-shell-page .peak-choice-control {
+	body.docs-shell-page .segmented-control {
 		width: 100%;
 	}
 
-	body.docs-shell-page .segmented-control button,
-	body.docs-shell-page .peak-choice-control button {
+	body.docs-shell-page .segmented-control button {
 		flex: 1 1 4.5rem;
 	}
 
@@ -2917,21 +2913,6 @@ body.paper-zoltar .anchor-link {
 	body.docs-shell-page .tool-workspace-view .example-output-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 1px;
-	}
-
-	body.docs-shell-page .mmr-proof-profile .mmr-proof-length {
-		grid-column: 1 / -1;
-	}
-
-	body.docs-shell-page .mmr-proof-length {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		gap: 0.4rem;
-		align-items: end;
-	}
-
-	body.docs-shell-page .mmr-proof-length output {
-		text-align: right;
 	}
 
 	body.docs-shell-page .deployment-bit-grid {

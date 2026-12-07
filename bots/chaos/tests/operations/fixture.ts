@@ -79,7 +79,7 @@ export function snapshotFixture(): EcosystemSnapshot {
 				escalationResidualSweepExpectedSuccess: false,
 				initialEscalationGameDepositAttoRep: 1000000000000000000n.toString(),
 				escalationStartBondAttoRep: 1_000n.toString(),
-				forkCarrySnapshotInitialized: false,
+				forkCarryInitialized: false,
 				lastRepPerEthPrice: '1000000000000000000',
 				securityPoolTime: '2000000000',
 				lastSettlementSecurityPoolTime: '1999999999',

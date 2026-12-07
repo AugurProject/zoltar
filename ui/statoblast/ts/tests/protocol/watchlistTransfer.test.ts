@@ -75,9 +75,9 @@ test('import verifies the pool, question, game and depositor in order and skips 
 					case 'escalationGame':
 						expect(call.address).toBe(ledger)
 						return success(game)
-					case 'getDepositsByOutcome':
+					case 'getDeposits':
 						expect(call.address).toBe(game)
-						return success([{ depositor, amountAttoRep: 0n, cumulativeAmountAttoRep: 11n }])
+						return success([{ depositor, amountAttoRep: 4n, cumulativeAmountAttoRep: 11n }])
 					default:
 						throw new Error(`Unexpected import read ${call.functionName}`)
 				}

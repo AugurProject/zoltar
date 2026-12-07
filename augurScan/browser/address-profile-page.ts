@@ -1,5 +1,5 @@
 import { collateralUnit } from '../src/collateral.ts'
-import { claimProofDisclosure, escalationPayoutSummary, escalationPayoutTitle } from './escalation-payouts.ts'
+import { claimEvidenceDisclosure, escalationPayoutSummary, escalationPayoutTitle } from './escalation-payouts.ts'
 import { semanticSummary } from './semantic-evidence.ts'
 import type { AccountTransaction, ArgumentDefinition, LiveChangeOptions, LoadOptions, ProtocolAddressLinkOptions, RichListRecord } from './browser-types.ts'
 import { operationRecords } from './api-validation.ts'
@@ -134,7 +134,7 @@ export const renderAddressProfilePage = (deps: AddressProfileDeps, item: RichLis
 	const escalationClaims = operationsPanel(
 		'Escalation interactions',
 		(item.escalation_claims ?? []).map(claim =>
-			operationRow(String(claim['type'] ?? 'Escalation position'), `${semanticSummary({ event_data: claim['data'] }, itemNativeSymbol)} · Historical position; winning payout depends on final resolution, carry proofs, reward intervals and fork payout scaling`, String(claim['entity'] ?? ''), claim['blockNumber']),
+			operationRow(String(claim['type'] ?? 'Escalation position'), `${semanticSummary({ event_data: claim['data'] }, itemNativeSymbol)} · Historical position; winning payout depends on final resolution, reward intervals and fork payout scaling`, String(claim['entity'] ?? ''), claim['blockNumber']),
 		),
 		'No escalation interactions are associated with this address.',
 		item.escalation_claims_truncated ? { label: 'Latest 100 escalation interactions shown.' } : undefined,
@@ -150,7 +150,7 @@ export const renderAddressProfilePage = (deps: AddressProfileDeps, item: RichLis
 			return operationRow(`Deposit ${position['deposit_index']}`, `${exactUnit(String(position['principal_atto_rep']), 18, 'REP')} principal · ${state}`, String(position['game_address']), position['resolution_block'], operationsHref(`/escalation/${position['game_address']}`))
 		}),
 		'No indexed local deposits.',
-		{ label: 'For inherited positions and proofs, see Escalation payouts.' },
+		{ label: 'For inherited positions and their claim entries, see Escalation payouts.' },
 	)
 	const payouts = item.escalation_payouts ?? {}
 	const payoutPanel = operationsPanel(
@@ -161,12 +161,12 @@ export const renderAddressProfilePage = (deps: AddressProfileDeps, item: RichLis
 			const gameLink = element('a', 'back-link', 'View escalation game →')
 			gameLink.href = operationsHref(`/escalation/${entry['game_address']}`)
 			row.append(gameLink)
-			row.append(claimProofDisclosure(position, entry['snapshot_block'], entry['snapshot_block_hash']))
+			row.append(claimEvidenceDisclosure(position, entry['snapshot_block'], entry['snapshot_block_hash']))
 			return row
 		}),
 		'No sampled payout positions for this depositor.',
 		{
-			label: `Tagged REP payouts to the depositor’s wallet. Refresh proofs after any settlement. Chain sampling: ${String(payouts['unavailable_games'] ?? '0')} games unavailable; ${String(payouts['truncated_games'] ?? '0')} games truncated.${payouts['truncated'] === true ? ' First 250 address positions shown.' : ''}`,
+			label: `Tagged REP payouts to the depositor’s wallet. Refresh after any settlement. Chain sampling: ${String(payouts['unavailable_games'] ?? '0')} games unavailable; ${String(payouts['truncated_games'] ?? '0')} games truncated.${payouts['truncated'] === true ? ' First 250 address positions shown.' : ''}`,
 		},
 	)
 	const shares = item.share_positions ?? {}

@@ -40,14 +40,14 @@ export const questionForkerContractReference: ContractReference = {
 			call: '`materializeSecurityPoolQuestion(source, targetUniverse)`',
 			caller: 'Anyone',
 			effect:
-				'Prepares the target if absent. With inherited reporting, installs one outcome of the fixed 64-peak snapshot per call; the third call activates the question and resumes reporting from the child branch activation timestamp. Without reporter history, activates immediately. Late installation does not postpone finality. An already-final game must agree with the inherited reporter and outstanding-share settlement deadlines, including a fixed outcome’s activation-time deadline, or activation reverts. Preparation may be a separate transaction to bound deployment gas.',
+				'Prepares the target if absent. With inherited reporting, deploys the continuation game, has it copy the source game’s per-outcome carried totals and balances, activates the question, and resumes reporting from the child branch activation timestamp, all in one call. Without reporter history, activates immediately. Late installation does not postpone finality. An already-final game must agree with the inherited reporter and outstanding-share settlement deadlines, including a fixed outcome’s activation-time deadline, or activation reverts. Preparation may be a separate transaction to bound deployment gas.',
 			declarations: [
 				{
 					name: 'materializeSecurityPoolQuestion',
 				},
 			],
 			preconditions: 'The preparation guards apply. A target whose native universe has already forked can activate only a protected final reporter or trader claim owned by that universe. Already operational targets return without duplicate installation.',
-			signals: 'Canonical deployment events when needed, then game continuation and carry checkpoint events when a reporter game is installed.',
+			signals: 'Canonical deployment events when needed, then game continuation and resume events when a reporter game is installed.',
 		},
 		{
 			call: '`initiateQuestionLedgerFork(questionLedger)`',

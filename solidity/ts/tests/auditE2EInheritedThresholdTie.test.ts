@@ -74,7 +74,7 @@ describe('auditE2E: an inherited threshold tie resolves through a second-generat
 			for (const outcome of OUTCOMES) {
 				await expect(r2.simulateContract({ abi: poolArtifact.abi, address: child.pool, functionName: 'depositWalletRepToEscalationGame', args: [outcome, N / 10n] })).rejects.toThrow()
 				const first = leaves[outcome]?.[0]
-				if (first !== undefined) await expect(e2e.simulateInheritedClaim(owner, child.pool, outcome, leaves[outcome] ?? [], first)).rejects.toThrow('Question not final')
+				if (first !== undefined) await expect(e2e.simulateInheritedClaim(owner, child.pool, outcome, first)).rejects.toThrow('Question not final')
 			}
 			await expect(owner.simulateContract({ ...g, functionName: 'sweepResidualRepToQuestionLedger' })).rejects.toThrow('Question not final')
 		}
@@ -128,12 +128,12 @@ describe('auditE2E: an inherited threshold tie resolves through a second-generat
 			expect(await owner.readContract({ ...g, functionName: 'getFinalQuestionResolution' })).toBe(BigInt(outcome))
 			for (const losing of OUTCOMES) {
 				const loser = leaves[losing]?.[0]
-				if (losing !== outcome && loser !== undefined) await expect(e2e.simulateInheritedClaim(owner, pool, losing, leaves[losing] ?? [], loser)).rejects.toThrow('Not winning outcome')
+				if (losing !== outcome && loser !== undefined) await expect(e2e.simulateInheritedClaim(owner, pool, losing, loser)).rejects.toThrow('Not winning outcome')
 			}
 			const supplyBefore = await e2e.supply(universe)
 			const wallets = new Map<Address, bigint>()
 			for (const reporter of reporters) wallets.set(reporter.account.address, await e2e.rep(universe, reporter.account.address))
-			// The proofs are the origin game's leaves: the tie child added none and consumed none.
+			// The claims read the origin game's deposits: the tie child added none and consumed none.
 			const { paid } = await e2e.claimEveryWinner(thirdParty, pool, outcome, leaves[outcome] ?? [], binding, balances[outcome] ?? 0n)
 			for (const reporter of reporters) received.set(reporter.account.address, (received.get(reporter.account.address) ?? 0n) + (await e2e.rep(universe, reporter.account.address)) - (wallets.get(reporter.account.address) ?? 0n))
 			expect(supplyBefore - (await e2e.supply(universe))).toBe(0n)

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { canonicalLifecyclePresence, reevaluateOperationContinuation } from '../../src/operations/catalog.ts'
 import { eligibleOperationPlans, urgentOperationPlans } from '../support/operation-plans.ts'
 import type { EcosystemSnapshot, PlanningOptions, PoolSnapshot } from '../../src/operations/types.ts'
-import { address, hash, snapshotFixture } from './fixture.ts'
+import { address, snapshotFixture } from './fixture.ts'
 
 const capacity = {
 	maxPools: 2,
@@ -38,7 +38,7 @@ function resolvedEscalationDeposit(snapshot: EcosystemSnapshot, pool: PoolSnapsh
 			depositIndex: '3',
 			escalationGame: pool.escalationGame,
 			outcome: 1,
-			parentDepositIndex: '3',
+			depositId: '3',
 			pool: pool.address,
 			vault: snapshot.wallet.address,
 		},
@@ -59,27 +59,15 @@ function carryCandidate(snapshot: EcosystemSnapshot) {
 		amountAttoRep: 10n.toString(),
 		amountToWithdrawAttoRep: 10n.toString(),
 		burnAmountAttoRep: 0n.toString(),
-		claimSourceGame: address(83),
+		depositId: '7',
+		depositIndex: '7',
 		depositor: snapshot.wallet.address,
 		game: pool.escalationGame,
+		originGame: address(83),
 		outcome: 1 as const,
-		parentDepositIndex: '7',
 		pool: pool.address,
 		preflightExpectedResult: '0x' as const,
-		proof: {
-			amountAttoRep: 10n.toString(),
-			cumulativeAmountAttoRep: 10n.toString(),
-			depositor: snapshot.wallet.address,
-			leafIndex: '0',
-			merkleMountainRangePeakIndex: '0',
-			merkleMountainRangeSiblings: [],
-			parentDepositIndex: '7',
-			sourceNodeId: '9',
-		},
-		resultingCarryRoot: hash(80),
 		sourceGame: address(83),
-		sourceNodeId: '9',
-		sourcePool: address(84),
 	}
 }
 
@@ -115,12 +103,12 @@ describe('Wallet reporter independence from security pool capital', () => {
 		expect(cleanup?.steps.map(step => step.id)).toEqual(['revoke-direct-rep'])
 	})
 
-	test('allows wallet-owned forked carry without a capital position and fails closed on a mismatched proof depositor', () => {
+	test('allows wallet-owned forked carry without a capital position and fails closed on a mismatched claim depositor', () => {
 		const snapshot = snapshotFixture()
 		const pool = requiredPool(snapshot)
 		pool.escalationFinalQuestionResolution = 1
 		pool.escalationResolved = true
-		pool.forkCarrySnapshotInitialized = true
+		pool.forkCarryInitialized = true
 		pool.questionOutcome = 1
 		const candidate = carryCandidate(snapshot)
 		snapshot.forkedCarryWithdrawals = [candidate]
@@ -130,7 +118,6 @@ describe('Wallet reporter independence from security pool capital', () => {
 
 		expect(plans(snapshot, 'statoblast.escalation.withdraw-forked')).toHaveLength(1)
 		candidate.depositor = address(99)
-		candidate.proof.depositor = address(99)
 		expect(plans(snapshot, 'statoblast.escalation.withdraw-forked')).toHaveLength(0)
 		expect(presence(snapshot, 'statoblast.escalation.withdraw-forked')).toEqual([expect.objectContaining({ blocksNovelty: true })])
 	})
@@ -144,7 +131,7 @@ test('native child preparation respects the pool cap without blocking existing c
 	universe.forkTime = '1999999000'
 	universe.forkQuestionId = pool.questionId
 	pool.systemState = 1
-	pool.childPoolPreparations['0'] = { securityPool: pool.securityPool, branchReady: true, sourcePool: pool.address, sourceGame: address(0), childUniverseId: '88', childPool: address(0), game: address(0), historyOutcomesInitialized: 0, historyReady: false }
+	pool.childPoolPreparations['0'] = { securityPool: pool.securityPool, branchReady: true, sourcePool: pool.address, sourceGame: address(0), childUniverseId: '88', childPool: address(0), game: address(0), historyReady: false }
 	expect(plans(snapshot, 'statoblast.fork.create-child')).toHaveLength(1)
 	snapshot.pools.push({ ...pool, address: address(99), questionId: '999', childPoolPreparations: {} })
 	expect(plans(snapshot, 'statoblast.fork.create-child')).toHaveLength(0)

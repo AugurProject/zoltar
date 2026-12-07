@@ -153,17 +153,17 @@ postgresTest('requires indexed start evidence to report that an auction is open'
 postgresTest('corrects the destination in retained escalation payout snapshots', async () => {
 	await withExplorerTables(['escalation_game_events', 'entity_state_snapshots'], async connection => {
 		await connection`INSERT INTO escalation_game_events (chain_id, block_hash, tx_hash, log_index, block_number, game_address, event_name, event_data, canonical)
-			VALUES (${chainId}, ${blockHash(1)}, ${txHash(1)}, 0, 1, ${game}, 'LocalDepositAppended', '{}'::jsonb, true)`
+			VALUES (${chainId}, ${blockHash(1)}, ${txHash(1)}, 0, 1, ${game}, 'DepositOnOutcome', '{}'::jsonb, true)`
 		const originalBasis = 'Authenticated leaf allocations. Payouts credit the depositor claim bundle, not a wallet transfer quote.'
 		const currentBasis = 'Payouts transfer REP to the depositor’s wallet on a successful claim.'
-		const positions = [{ depositor: oracle, payout_atto_rep: '142', proof: { leafIndex: '2' } }]
+		const positions = [{ depositor: oracle, payout_atto_rep: '142', claim: { originGame: game, depositIndex: '2' } }]
 		for (const [number, basis] of [
 			[1, originalBasis],
 			[2, currentBasis],
 		] as const) {
 			const read = { claimEvidence: { status: 'available', basis, positions } }
 			await connection`INSERT INTO entity_state_snapshots (chain_id, entity_type, entity_identity, block_number, block_hash, block_timestamp, source_method, read_status, read_result, canonical)
-				VALUES (${chainId}, 'escalation', ${game}, ${number}, ${blockHash(number)}, now(), 'getCarryLeafPageByOutcome', 'success', ${JSON.stringify(read)}::text::jsonb, true)`
+				VALUES (${chainId}, 'escalation', ${game}, ${number}, ${blockHash(number)}, now(), 'getDeposits', 'success', ${JSON.stringify(read)}::text::jsonb, true)`
 		}
 		const path = `/api/v1/state/escalations/${chainId}/${game}`
 		const old = await (await request(connection, `${path}?atBlock=1`)).json()

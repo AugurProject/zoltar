@@ -58,10 +58,11 @@ describe('Statoblast: ordinary settlement with security pool reporter custody', 
 		await settle()
 		for (const outcome of [QuestionOutcome.Invalid, QuestionOutcome.No]) {
 			expect(await fixture.owner().readContract({ ...game, functionName: 'getLocalUnresolvedPrincipalByVaultAndOutcome', args: [fixture.other().account.address, outcome] })).toBe(0n)
-			expect((await fixture.owner().readContract({ ...game, functionName: 'getDepositsByOutcome', args: [outcome, 0n, 1n] }))[0]?.amountAttoRep).toBe(0n)
+			// The deposit record stays as accepted; settlement retires the whole losing outcome instead.
+			expect((await fixture.owner().readContract({ ...game, functionName: 'getDeposits', args: [outcome, 0n, 1n] }))[0]?.amountAttoRep).toBeGreaterThan(0n)
 			const state = await fixture.owner().readContract({ ...game, functionName: 'getOutcomeState', args: [outcome] })
 			expect(state.localUnresolvedTotalAttoRep).toBe(0n)
-			expect(state.currentCarryTotalAttoRep).toBe(0n)
+			expect((await fixture.owner().readContract({ ...game, functionName: 'getCarryTotalsAttoRep' })).at(outcome)).toBe(0n)
 			await withdraw(outcome, 0n)
 			await withdraw(outcome, 0n)
 		}
