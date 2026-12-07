@@ -1,5 +1,11 @@
 import { encodeDeployData } from '@zoltar/core-shared/evm/ethereum'
-import { ReputationToken_ReputationToken, statoblast_EscalationGame_EscalationGame, statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as poolArtifact } from '../../../../types/contractArtifact'
+import {
+	ReputationToken_ReputationToken,
+	statoblast_EscalationGame_EscalationGame,
+	test_statoblast_EscalationGameMathHarness_EscalationGameMathHarness as mathHarnessArtifact,
+	test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as poolArtifact,
+} from '../../../../types/contractArtifact'
+import { deployContract } from '../../../deployContract'
 import { type AccountAddress, QuestionOutcome } from '../../types/types'
 import type { AnvilWindowEthereum } from '../../AnvilWindowEthereum'
 import { createWriteClient, type ReadClient, type WriteClient, writeContractAndWait } from '../clients'
@@ -118,25 +124,23 @@ export const getEscalationGameOutcomeState = async (client: ReadClient, escalati
 		args: [outcome],
 	})
 
+/** Deploys a harness exposing the internal EscalationGameMath library and returns its read target. */
+export const deployEscalationGameMath = async (writeClient: WriteClient) => ({
+	abi: mathHarnessArtifact.abi,
+	address: await deployContract(writeClient, encodeDeployData({ abi: mathHarnessArtifact.abi, bytecode: `0x${mathHarnessArtifact.evm.bytecode.object}` })),
+})
+
 export const deployEscalationGame = async (writeClient: WriteClient, startBondAttoRep: bigint, nonDecisionThresholdAttoRep: bigint) => {
 	const poolHash = await writeClient.sendTransaction({
 		data: encodeDeployData({ abi: poolArtifact.abi, bytecode: `0x${poolArtifact.evm.bytecode.object}`, args: [getZoltarAddress(), 0n] }),
 	})
 	const poolReceipt = await writeClient.waitForTransactionReceipt({ hash: poolHash })
 	const pool = requireContractAddress(poolReceipt.contractAddress, 'Escalation test pool deployment address')
-	const verifierDeploymentHash = await writeClient.sendTransaction({
-		data: encodeDeployData({
-			abi: statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.abi,
-			bytecode: `0x${statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.evm.bytecode.object}`,
-		}),
-	})
-	const verifierDeploymentReceipt = await writeClient.waitForTransactionReceipt({ hash: verifierDeploymentHash })
-	const proofVerifierAddress = requireContractAddress(verifierDeploymentReceipt.contractAddress, 'proof verifier deployment address')
 	const deploymentHash = await writeClient.sendTransaction({
 		data: encodeDeployData({
 			abi: statoblast_EscalationGame_EscalationGame.abi,
 			bytecode: `0x${statoblast_EscalationGame_EscalationGame.evm.bytecode.object}`,
-			args: [pool, getRepTokenAddress(0n), proofVerifierAddress, getInfraContractAddresses().escalationGameDepositDelegate],
+			args: [pool, getRepTokenAddress(0n), getInfraContractAddresses().escalationGameDepositDelegate],
 		}),
 	})
 	const deploymentReceipt = await writeClient.waitForTransactionReceipt({ hash: deploymentHash })

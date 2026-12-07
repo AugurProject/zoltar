@@ -10,7 +10,6 @@ import { SafeERC20Ops } from '../../SafeERC20Ops.sol';
 import { ScalarOutcomes } from '../../ScalarOutcomes.sol';
 import { BinaryOutcomes } from '../../statoblast/BinaryOutcomes.sol';
 import { EscalationGame } from '../../statoblast/EscalationGame.sol';
-import { EscalationGameProofVerifier } from '../../statoblast/EscalationGameProofVerifier.sol';
 import { EscalationGameFactory } from '../../statoblast/factories/EscalationGameFactory.sol';
 import { ERC1155 } from '../../statoblast/tokens/ERC1155.sol';
 import { TokenId } from '../../statoblast/tokens/TokenId.sol';
@@ -83,12 +82,6 @@ contract EscalationGameFactoryCoverageQuestionLedger {
 
 contract CoverageHelpersHarness {
 	using SafeERC20Ops for IERC20;
-
-	EscalationGameProofVerifier private immutable proofVerifier;
-
-	constructor() {
-		proofVerifier = new EscalationGameProofVerifier();
-	}
 
 	function deployDeploymentStatusOracle(address[] memory deploymentAddresses) external returns (DeploymentStatusOracle) {
 		return new DeploymentStatusOracle(deploymentAddresses);

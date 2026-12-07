@@ -519,10 +519,9 @@ export async function deployTestnet(parameters: { chainId: number; maxFeePerGas?
 	)
 	const results = await runDeploymentPlan(plan, client, log, undefined, knownInstalledAddresses)
 	await assertProxyCode(client)
-	const [yesBootstrapDescendants] = await Promise.all((['yes', 'no'] as const).map(outcome => assertBootstrapDescendantCode(client, getGenesisNetworkProfile(profile, outcome), undefined, uniswap.kind === 'deterministic' ? 'deterministic' : undefined)))
-	if (yesBootstrapDescendants === undefined) throw new Error('Yes genesis bootstrap descendants are missing')
+	await Promise.all((['yes', 'no'] as const).map(outcome => assertBootstrapDescendantCode(client, getGenesisNetworkProfile(profile, outcome), undefined, uniswap.kind === 'deterministic' ? 'deterministic' : undefined)))
 	if (parameters.writeGitHubSummary !== false) await writeGitHubSummary(chainId, client.account.address, results)
-	return { account: client.account.address, proofVerifier: yesBootstrapDescendants.escalationGameProofVerifier, results }
+	return { account: client.account.address, results }
 }
 
 function printHelp() {

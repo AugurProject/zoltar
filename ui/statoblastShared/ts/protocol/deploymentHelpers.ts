@@ -122,7 +122,6 @@ export function getInfraStepConstructorArguments(profile: NetworkProfile = getRu
 
 type BootstrapDescendantAddresses = {
 	[id: string]: Address
-	escalationGameProofVerifier: Address
 	sharedPoolPriceFeedCreationCodeFirstChunk: Address
 	sharedPoolPriceFeedCreationCodeSecondChunk: Address
 	questionLedgerCreationCodeFirstChunk: Address
@@ -142,7 +141,6 @@ export function getBootstrapDescendantAddresses(profile: NetworkProfile = getRun
 		sharedPoolPriceFeedCreationCodeSecondChunk: getCreateAddress({ from: infrastructure.sharedPoolPriceFeedDeploymentWorker, nonce: 2n }),
 		escalationGameCreationCodePartOne: getCreateAddress({ from: infrastructure.escalationGameFactory, nonce: 1n }),
 		escalationGameCreationCodePartTwo: getCreateAddress({ from: infrastructure.escalationGameFactory, nonce: 2n }),
-		escalationGameProofVerifier: infrastructure.escalationGameProofVerifier,
 		questionLedgerDeployer,
 		questionLedgerCreationCodeFirstChunk: getCreateAddress({ from: questionLedgerDeployer, nonce: 1n }),
 		questionLedgerCreationCodeSecondChunk: getCreateAddress({ from: questionLedgerDeployer, nonce: 2n }),

@@ -88,7 +88,7 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 
 	function _settleOrdinaryGame(bool releaseSurplus) private returns (uint256) {
 		return
-			abi.decode(_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.settleOrdinaryGame, (proofVerifier, releaseSurplus))), (uint256));
+			abi.decode(_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.settleOrdinaryGame, (releaseSurplus))), (uint256));
 	}
 
 	/// @dev Ordinary games were settled by the caller, so their winning outcome is already fixed.

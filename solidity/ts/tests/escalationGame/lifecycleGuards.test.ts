@@ -6,8 +6,8 @@ import { createWriteClient, type WriteClient } from '../../testSupport/simulator
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
 import { contractExists } from '../../testSupport/simulator/utils/utilities'
 import { QuestionOutcome } from '../../testSupport/simulator/types/types'
-import { getActivationTime, getBalances, getQuestionResolution, readEscalationGameEndDate, readCarryTotal } from '../../testSupport/simulator/utils/contracts/escalationGame'
-import { statoblast_EscalationGame_EscalationGame, statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as escalationGameProofTestPoolArtifact } from '../../types/contractArtifact'
+import { deployEscalationGameMath, getActivationTime, getBalances, getQuestionResolution, readEscalationGameEndDate, readCarryTotal } from '../../testSupport/simulator/utils/contracts/escalationGame'
+import { statoblast_EscalationGame_EscalationGame, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as escalationGameProofTestPoolArtifact } from '../../types/contractArtifact'
 import { ESCALATION_TIME_LENGTH, FRESH_FORK_RESPONSE_PERIOD } from './carryHelpers'
 import { useEscalationGameFixture } from './fixture'
 
@@ -244,16 +244,14 @@ describe('Escalation Game: lifecycle and guards', () => {
 		})
 	}
 
-	test('proof verifier public boundaries expose deterministic error reasons', async () => {
-		const { proofVerifierAddress } = await deployEscalationGameWithProofPool()
-		const verifierAbi = statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.abi
+	test('escalation math boundaries expose deterministic error reasons', async () => {
+		const math = await deployEscalationGameMath(client)
 
-		await assert.rejects(client.readContract({ abi: verifierAbi, address: proofVerifierAddress, functionName: 'computeIterativeAttritionCostAttoRep', args: [1n, 2n, 0n, 2n, 1n] }), /Time too high/)
+		await assert.rejects(client.readContract({ ...math, functionName: 'computeIterativeAttritionCostAttoRep', args: [1n, 2n, 0n, 2n, 1n] }), /Time too high/)
 	})
 
-	test('proof verifier preserves exact power-of-two logarithm components', async () => {
-		const { proofVerifierAddress } = await deployEscalationGameWithProofPool()
-		const verifierAbi = statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.abi
+	test('escalation math preserves exact power-of-two logarithm components', async () => {
+		const math = await deployEscalationGameMath(client)
 		const lowValue = 10n ** 18n
 		const ln2Scaled = 693_147n
 
@@ -261,8 +259,7 @@ describe('Escalation Game: lifecycle and guards', () => {
 			const highValue = lowValue << exponent
 			assert.strictEqual(
 				await client.readContract({
-					abi: verifierAbi,
-					address: proofVerifierAddress,
+					...math,
 					functionName: 'computeLnRatioScaled',
 					args: [lowValue, highValue],
 				}),
@@ -272,14 +269,12 @@ describe('Escalation Game: lifecycle and guards', () => {
 		}
 
 		const belowBoundary = await client.readContract({
-			abi: verifierAbi,
-			address: proofVerifierAddress,
+			...math,
 			functionName: 'computeLnRatioScaled',
 			args: [lowValue, 2n * lowValue - 1n],
 		})
 		const aboveBoundary = await client.readContract({
-			abi: verifierAbi,
-			address: proofVerifierAddress,
+			...math,
 			functionName: 'computeLnRatioScaled',
 			args: [lowValue, 2n * lowValue + 1n],
 		})

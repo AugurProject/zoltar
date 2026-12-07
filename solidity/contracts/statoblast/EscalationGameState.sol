@@ -4,7 +4,6 @@ pragma solidity 0.8.39;
 import { ReputationToken } from '../ReputationToken.sol';
 import { IQuestionLedger } from './interfaces/IQuestionLedger.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
-import { EscalationGameProofVerifier } from './EscalationGameProofVerifier.sol';
 import { IEscalationGameEvents } from './interfaces/IEscalationGame.sol';
 import { EscalationGameStorage } from './EscalationGameStorage.sol';
 import { EscalationGameDepositDelegate } from './EscalationGameDepositDelegate.sol';
@@ -14,7 +13,6 @@ import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
 abstract contract EscalationGameState is EscalationGameStorage, IEscalationGameEvents {
 	IQuestionLedger public immutable questionLedger;
 	ReputationToken public immutable repToken;
-	EscalationGameProofVerifier internal immutable proofVerifier;
 	address internal immutable owner;
 
 	event GameStarted(uint256 activationTime, uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep);
@@ -34,11 +32,10 @@ abstract contract EscalationGameState is EscalationGameStorage, IEscalationGameE
 		_;
 	}
 
-	constructor(IQuestionLedger _questionLedger, ReputationToken _repToken, EscalationGameProofVerifier _proofVerifier) {
+	constructor(IQuestionLedger _questionLedger, ReputationToken _repToken) {
 		questionLedger = _questionLedger;
 		repToken = _repToken;
-		proofVerifier = _proofVerifier;
-		// The factory, the only owner, deploys the verifier and checks the delegate's code.
+		// The factory, the only owner, checks the delegate's code.
 		owner = msg.sender;
 	}
 

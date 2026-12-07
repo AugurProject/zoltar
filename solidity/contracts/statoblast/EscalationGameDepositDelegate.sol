@@ -5,7 +5,7 @@ import { IERC20 } from '../IERC20.sol';
 import { SafeERC20Ops } from '../SafeERC20Ops.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { EscalationGameStorage } from './EscalationGameStorage.sol';
-import { EscalationGameProofVerifier } from './EscalationGameProofVerifier.sol';
+import { EscalationGameMath } from './EscalationGameMath.sol';
 import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
 import { ISecurityPoolReporterHost, ISecurityPoolReporterLedger } from './interfaces/ISecurityPoolReporterLedger.sol';
 import { IQuestionLedger, SystemState } from './interfaces/IQuestionLedger.sol';
@@ -42,7 +42,7 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		IQuestionLedger(poolAddress).burnEscalationWinnerHaircut(amountAttoRep);
 	}
 
-	function settleOrdinaryGame(EscalationGameProofVerifier verifier, bool releaseSurplus) external returns (uint256) {
+	function settleOrdinaryGame(bool releaseSurplus) external returns (uint256) {
 		require(!forkContinuation && nonDecisionState == NonDecisionState.None, 'Not ordinary settlement');
 		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
 		address poolAddress = game.questionLedger();
@@ -51,7 +51,7 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 			BinaryOutcomes.BinaryOutcome outcome = game.getFinalQuestionResolution();
 			require(outcome != BinaryOutcomes.BinaryOutcome.None, 'Question not final');
 			uint256 winningPrincipal = outcomeState[uint8(outcome)].balanceAttoRep;
-			(uint256 payout, uint256 burn) = verifier.computeOrdinaryWinningWithdrawal(winningPrincipal, winningPrincipal, game.getBindingCapitalAttoRep(), winningPrincipal);
+			(uint256 payout, uint256 burn) = EscalationGameMath.computeOrdinaryWinningWithdrawal(winningPrincipal, winningPrincipal, game.getBindingCapitalAttoRep(), winningPrincipal);
 			ordinaryWinningReserveAttoRep = payout + burn;
 			custody = EscalationGameRepCustody.ledger(poolAddress);
 			require(EscalationGameRepCustody.balance(custody) >= ordinaryWinningReserveAttoRep, 'Winner reserve underfunded');

@@ -1,7 +1,7 @@
-import { getAddress, getCreate2Address, getCreateAddress, toHex, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import { getAddress, getCreate2Address, toHex, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { errorMessage } from '@zoltar/core-shared/errors/errorMessage'
 import type { GenesisOutcome } from '../../shared/zoltar/ts/deployment/genesisUniverses.ts'
-import { CREATE_DERIVED_CONTRACTS, STEP_DEFINITIONS, UNVERIFIABLE_STEPS, type CompilerProfile } from './contract-verification-steps.mts'
+import { STEP_DEFINITIONS, UNVERIFIABLE_STEPS, type CompilerProfile } from './contract-verification-steps.mts'
 import { isPlainRecord } from '@zoltar/core-shared/validation/guards'
 
 const ZERO_SALT = toHex(0, { size: 32 })
@@ -12,8 +12,8 @@ export type DeploymentManifest = {
 	// constructor takes none); it is absent for steps not deployed from
 	// compiled init code, such as the raw proxy deployer.
 	deploymentSteps: readonly { address: Address; constructorArguments?: string; id: string; label: string }[]
-	// Contracts the deployment creates indirectly, listed for operators; each
-	// must match a deployment step or a CREATE_DERIVED_CONTRACTS definition.
+	// Deployment steps relisted for operators under their own labels; each
+	// must match a deployment step's address.
 	derivedContracts: readonly { address: Address; id: string; label: string }[]
 	network: { chainId: number; genesisOutcome: GenesisOutcome; genesisRepTokenAddress: Address; id: 'mainnet' | 'sepolia'; wethAddress: Address }
 	protocolConfig: { forkBurnDivisor: bigint; forkThresholdDivisor: bigint }
@@ -143,24 +143,8 @@ export function buildVerificationPlan(manifest: DeploymentManifest, getArtifact:
 	}
 	for (const contract of manifest.derivedContracts) {
 		const step = stepsById.get(contract.id)
-		if (step !== undefined) {
-			if (step.address !== contract.address) throw new Error(`Derived contract ${contract.id} lists ${contract.address}, but its deployment step deploys ${step.address}. Regenerate the manifests with bun ./tooling/contracts/check-mainnet-deployment.mts --write.`)
-			continue
-		}
-		const definition = CREATE_DERIVED_CONTRACTS[contract.id]
-		if (definition === undefined) throw new Error(`Derived contract ${contract.id} has no contract-verification definition. Add one to tooling/contracts/contract-verification-steps.mts.`)
-		const computedAddress = getCreateAddress({ from: stepAddress(definition.createdBy), nonce: definition.createNonce })
-		if (computedAddress !== contract.address) throw new Error(`Derived contract ${contract.id} lists ${contract.address}, but ${definition.createdBy} creates ${computedAddress} at nonce ${definition.createNonce.toString()}. Regenerate the manifests.`)
-		// Confirms the artifact exists before any explorer submission.
-		getArtifact(definition.artifactPath, definition.contractName)
-		jobs.push({
-			address: contract.address,
-			compilerProfile: definition.compilerProfile,
-			constructorArguments: '',
-			contractIdentifier: `${definition.inputPath ?? definition.artifactPath}:${definition.contractName}`,
-			id: contract.id,
-			label: contract.label,
-		})
+		if (step === undefined) throw new Error(`Derived contract ${contract.id} is not a deployment step. Every derived contract must relist a deployment step.`)
+		if (step.address !== contract.address) throw new Error(`Derived contract ${contract.id} lists ${contract.address}, but its deployment step deploys ${step.address}. Regenerate the manifests with bun ./tooling/contracts/check-mainnet-deployment.mts --write.`)
 	}
 	return { jobs, skipped }
 }

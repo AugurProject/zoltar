@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { zeroHash, type Address } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate as depositDelegateArtifact, statoblast_factories_EscalationGameFactory_EscalationGameFactory as factoryArtifact, statoblast_QuestionLedger_QuestionLedger as poolArtifact } from '../types/contractArtifact'
+import { statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate as depositDelegateArtifact } from '../types/contractArtifact'
 import { writeContractAndWait, type WriteClient } from '../testSupport/simulator/utils/clients'
 import { getInfraContractAddresses } from '../testSupport/simulator/utils/contracts/deployStatoblast'
 import { BRANCH_GAS, createE2E, INVALID, median, NO, YES } from './auditE2EHarness'
@@ -76,8 +76,6 @@ describe('audit4: privileged and claim-checkpoint entry points are inert', () =>
 		expect(await e2e.deposit(r2, child.pool, YES, 20n * K)).toBe(20n * K)
 		const backing = 170n * K
 		const infra = getInfraContractAddresses()
-		const factory = await owner.readContract({ abi: poolArtifact.abi, address: source, functionName: 'escalationGameFactory' })
-		const verifier = await owner.readContract({ abi: factoryArtifact.abi, address: factory, functionName: 'proofVerifier' })
 		const leaves = await e2e.lineageLeaves([game0], YES)
 		const [firstLeaf] = leaves
 		if (firstLeaf === undefined) throw new Error('Missing carried leaf')
@@ -114,7 +112,7 @@ describe('audit4: privileged and claim-checkpoint entry points are inert', () =>
 					['fallback creditExternalClaimOwners', () => caller.simulateContract({ ...viaDeposit, functionName: 'creditExternalClaimOwners', args: [caller.account.address, K, 0n] })],
 					['fallback consumeCarriedDeposit', () => caller.simulateContract({ ...viaDeposit, functionName: 'consumeCarriedDeposit', args: [YES, firstLeaf.depositId, firstLeaf.amount] })],
 					['fallback recordDeposit', () => caller.simulateContract({ ...viaDeposit, functionName: 'recordDeposit', args: [caller.account.address, YES, K, 1_000n * K] })],
-					['fallback settleOrdinaryGame', () => caller.simulateContract({ ...viaDeposit, functionName: 'settleOrdinaryGame', args: [verifier, true] })],
+					['fallback settleOrdinaryGame', () => caller.simulateContract({ ...viaDeposit, functionName: 'settleOrdinaryGame', args: [true] })],
 					['fallback initializeForkClaimCheckpoint', () => caller.simulateContract({ ...viaClaim, functionName: 'initializeForkClaimCheckpoint', args: [game0] })],
 					// The shared delegates hold no game state of their own.
 					['delegate transferReporterRep', () => caller.simulateContract({ abi: depositDelegateArtifact.abi, address: infra.escalationGameDepositDelegate, functionName: 'transferReporterRep', args: [caller.account.address, K] })],

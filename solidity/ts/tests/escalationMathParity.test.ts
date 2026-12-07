@@ -7,7 +7,7 @@ import type { WriteClient } from '../testSupport/simulator/utils/clients'
 import { DAY } from '../testSupport/simulator/utils/constants'
 import { getActivationTime, getBalances, getEscalationGameDeposits, readCarryTotal } from '../testSupport/simulator/utils/contracts/escalationGame'
 import { QuestionOutcome } from '../testSupport/simulator/types/types'
-import { statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier, statoblast_EscalationGame_EscalationGame, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as escalationGameProofTestPoolArtifact } from '../types/contractArtifact'
+import { test_statoblast_EscalationGameMathHarness_EscalationGameMathHarness as mathHarnessArtifact, statoblast_EscalationGame_EscalationGame, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as escalationGameProofTestPoolArtifact } from '../types/contractArtifact'
 import { computeEscalationCurveAttoRep, computeEscalationFinalityElapsed, ESCALATION_TIME_LENGTH, getWinningEscalationDepositClaimAmount, getWinningImportedEscalationDepositClaimAmount, projectEscalationDeposit, projectEscalationEndTime } from '@zoltar/statoblast-shared/escalationGame/escalationMath'
 import { requireContractAddress } from './escalationGame/carryHelpers'
 import { useEscalationGameFixture } from './escalationGame/fixture'
@@ -69,11 +69,11 @@ describe('Escalation math parity', () => {
 		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'totalCostAttoRep' }), 0n)
 	})
 
-	test('scanner allocated payouts match the deployed Solidity verifier', async () => {
-		const hash = await client.sendTransaction({ data: `0x${statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.evm.bytecode.object}` })
+	test('scanner allocated payouts match the Solidity escalation math', async () => {
+		const hash = await client.sendTransaction({ data: `0x${mathHarnessArtifact.evm.bytecode.object}` })
 		const receipt = await client.waitForTransactionReceipt({ hash })
-		const verifier = requireContractAddress(receipt.contractAddress, 'Proof verifier')
-		const abi = statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.abi
+		const mathHarness = requireContractAddress(receipt.contractAddress, 'Escalation math harness')
+		const abi = mathHarnessArtifact.abi
 		for (const [rewardAmount, rewardCumulative, binding, winningBalance] of [
 			[33n, 75n, 100n, 160n],
 			[77n, 160n, 100n, 160n],
@@ -81,11 +81,11 @@ describe('Escalation math parity', () => {
 			[7n * 10n ** 18n + 1n, 19n * 10n ** 18n + 3n, 11n * 10n ** 18n, 20n * 10n ** 18n],
 		] as const) {
 			// A claim's principal is its authenticated deposit amount.
-			const expected = await client.readContract({ abi, address: verifier, functionName: 'computeAllocatedWinningWithdrawal', args: [rewardAmount, rewardCumulative, binding, winningBalance] })
+			const expected = await client.readContract({ abi, address: mathHarness, functionName: 'computeAllocatedWinningWithdrawal', args: [rewardAmount, rewardCumulative, binding, winningBalance] })
 			const actual = allocatedWinningPayout({ principal: rewardAmount, rewardAmount, rewardCumulative, binding, winningBalance })
 			assert.strictEqual(actual.payout, expected.amountToWithdrawAttoRep)
 			assert.strictEqual(actual.burn, expected.burnAmountAttoRep)
-			const ordinary = await client.readContract({ abi, address: verifier, functionName: 'computeOrdinaryWinningWithdrawal', args: [rewardAmount, rewardCumulative, binding, winningBalance] })
+			const ordinary = await client.readContract({ abi, address: mathHarness, functionName: 'computeOrdinaryWinningWithdrawal', args: [rewardAmount, rewardCumulative, binding, winningBalance] })
 			const ordinaryModel = ordinaryWinningPayout({ principal: rewardAmount, rewardAmount, rewardCumulative, binding, winningBalance })
 			assert.strictEqual(ordinaryModel.payout, ordinary.amountToWithdrawAttoRep)
 			assert.strictEqual(ordinaryModel.burn, ordinary.burnAmountAttoRep)

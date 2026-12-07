@@ -5,7 +5,7 @@ import { createWriteClient, type WriteClient } from '../../testSupport/simulator
 import { deployContract } from '../../testSupport/deployContract'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
 import { setupTestAccounts } from '../../testSupport/simulator/utils/utilities'
-import { statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier as artifact } from '../../types/contractArtifact'
+import { test_statoblast_EscalationGameMathHarness_EscalationGameMathHarness as artifact } from '../../types/contractArtifact'
 
 const node = useIsolatedAnvilNode()
 let client: WriteClient

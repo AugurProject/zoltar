@@ -17,7 +17,6 @@ import {
 	ReputationToken_ReputationToken,
 	statoblast_EscalationGame_EscalationGame,
 	statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate,
-	statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier,
 	Zoltar_Zoltar,
 } from '../types/contractArtifact'
 
@@ -34,7 +33,7 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 	const repTokenAddress = addressString(GENESIS_REPUTATION_TOKEN)
 	type StartFromForkArgs = readonly [startBondAttoRep: bigint, nonDecisionThresholdAttoRep: bigint, elapsedAtFork: bigint, fixedQuestionOutcome: QuestionOutcome, winnerHaircutPaidByFork: boolean, forkCarryInitialBackingAttoRep: bigint]
 
-	const deployGameWithQuestionLedger = async (zoltar: Address, proofVerifier: Address) => {
+	const deployGameWithQuestionLedger = async (zoltar: Address) => {
 		const questionLedger = await deployContract(
 			client,
 			encodeDeployData({
@@ -48,7 +47,7 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 			encodeDeployData({
 				abi: statoblast_EscalationGame_EscalationGame.abi,
 				bytecode: `0x${statoblast_EscalationGame_EscalationGame.evm.bytecode.object}`,
-				args: [questionLedger, repTokenAddress, proofVerifier, depositDelegate],
+				args: [questionLedger, repTokenAddress, depositDelegate],
 			}),
 		)
 		await writeContractAndWait(client, () =>
@@ -70,15 +69,15 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 		return { escalationGame, questionLedger }
 	}
 
-	const deployStartedForkContinuation = async (zoltar: Address, proofVerifier: Address, startFromForkArgs: StartFromForkArgs) => {
-		const deployment = await deployGameWithQuestionLedger(zoltar, proofVerifier)
+	const deployStartedForkContinuation = async (zoltar: Address, startFromForkArgs: StartFromForkArgs) => {
+		const deployment = await deployGameWithQuestionLedger(zoltar)
 		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: deployment.escalationGame, functionName: 'startFromFork', args: startFromForkArgs }))
 		return deployment
 	}
 
 	/** An ordinary source game holding `deposits` (all by the test client), from which a continuation carries. */
-	const deploySourceGame = async (proofVerifier: Address, deposits: readonly (readonly [QuestionOutcome, bigint])[]) => {
-		const { escalationGame, questionLedger } = await deployGameWithQuestionLedger(getZoltarAddress(), proofVerifier)
+	const deploySourceGame = async (deposits: readonly (readonly [QuestionOutcome, bigint])[]) => {
+		const { escalationGame, questionLedger } = await deployGameWithQuestionLedger(getZoltarAddress())
 		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'start', args: [START_BOND, NON_DECISION_THRESHOLD] }))
 		for (const [outcome, amount] of deposits) await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'depositOnOutcome', args: [client.account.address, outcome, amount] }))
 		return escalationGame
@@ -103,11 +102,10 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 
 	for (const ownFork of [false, true])
 		test(`funds three-outcome carry from the exact escrow remaining after irrevocable surplus (${ownFork ? 'own fork' : 'unrelated fork'})`, async () => {
-			const proofVerifier = await deployContract(client, encodeDeployData({ abi: statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.abi, bytecode: `0x${statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.evm.bytecode.object}` }))
 			const lowStake = NON_DECISION_THRESHOLD - START_BOND
 			const childBacking = FORK_THRESHOLD - (ownFork ? FORK_THRESHOLD / 5n : 0n)
-			const { escalationGame, questionLedger } = await deployStartedForkContinuation(getZoltarAddress(), proofVerifier, [START_BOND, NON_DECISION_THRESHOLD, ESCALATION_TIME_LENGTH, QuestionOutcome.Yes, ownFork, childBacking])
-			const sourceGame = await deploySourceGame(proofVerifier, [
+			const { escalationGame, questionLedger } = await deployStartedForkContinuation(getZoltarAddress(), [START_BOND, NON_DECISION_THRESHOLD, ESCALATION_TIME_LENGTH, QuestionOutcome.Yes, ownFork, childBacking])
+			const sourceGame = await deploySourceGame([
 				[QuestionOutcome.Invalid, lowStake],
 				[QuestionOutcome.Yes, NON_DECISION_THRESHOLD],
 				[QuestionOutcome.No, NON_DECISION_THRESHOLD],
@@ -127,18 +125,11 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 		})
 
 	test('requires the full authenticated backing snapshot even for a small nominal source', async () => {
-		const proofVerifier = await deployContract(
-			client,
-			encodeDeployData({
-				abi: statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.abi,
-				bytecode: `0x${statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.evm.bytecode.object}`,
-			}),
-		)
 		const sourcePrincipalAtFork = 6n
 		const exactMinimumBacking = sourcePrincipalAtFork
 
 		const deployContinuation = async (initialBacking: bigint) => {
-			const { escalationGame, questionLedger } = await deployStartedForkContinuation(getZoltarAddress(), proofVerifier, [1n, 10n, 0n, QuestionOutcome.Yes, true, initialBacking])
+			const { escalationGame, questionLedger } = await deployStartedForkContinuation(getZoltarAddress(), [1n, 10n, 0n, QuestionOutcome.Yes, true, initialBacking])
 
 			await installStubCarry(questionLedger, [0n, sourcePrincipalAtFork, 0n], [0n, sourcePrincipalAtFork, 0n])
 			return { escalationGame, questionLedger }
@@ -202,8 +193,7 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 			const canonicalQuestionData = await client.readContract({ abi: Zoltar_Zoltar.abi, address: getZoltarAddress(), functionName: 'zoltarQuestionData' })
 			const zoltar = await deployContract(client, encodeDeployData({ abi: Zoltar_Zoltar.abi, bytecode: `0x${Zoltar_Zoltar.evm.bytecode.object}`, args: [canonicalQuestionData, repTokenAddress, 20n, forkBurnDivisor] }))
 			await overrideGenesisTheoreticalSupply(mockWindow, client, repTokenAddress, FORK_THRESHOLD * 20n)
-			const proofVerifier = await deployContract(client, encodeDeployData({ abi: statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.abi, bytecode: `0x${statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.evm.bytecode.object}` }))
-			const { escalationGame, questionLedger } = await deployStartedForkContinuation(zoltar, proofVerifier, [START_BOND, NON_DECISION_THRESHOLD, ESCALATION_TIME_LENGTH, QuestionOutcome.None, false, FORK_THRESHOLD])
+			const { escalationGame, questionLedger } = await deployStartedForkContinuation(zoltar, [START_BOND, NON_DECISION_THRESHOLD, ESCALATION_TIME_LENGTH, QuestionOutcome.None, false, FORK_THRESHOLD])
 			const inheritedBalance = NON_DECISION_THRESHOLD / (2n * forkBurnDivisor)
 			await installStubCarry(questionLedger, [0n, NON_DECISION_THRESHOLD, NON_DECISION_THRESHOLD], [0n, inheritedBalance, inheritedBalance])
 			await fundReporterBalance(questionLedger, FORK_THRESHOLD - (await readBacking(escalationGame)))
@@ -233,13 +223,6 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 			functionName: 'zoltarQuestionData',
 			args: [],
 		})
-		const proofVerifier = await deployContract(
-			client,
-			encodeDeployData({
-				abi: statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.abi,
-				bytecode: `0x${statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.evm.bytecode.object}`,
-			}),
-		)
 		const expectedWinningPayout = NON_DECISION_THRESHOLD + (NON_DECISION_THRESHOLD * 3n) / 5n
 
 		for (const unsafeForkBurnDivisor of [2n, 3n, 4n]) {
@@ -278,9 +261,9 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 		)
 
 		const childBacking = FORK_THRESHOLD - FORK_THRESHOLD / forkBurnDivisor
-		const { escalationGame, questionLedger } = await deployStartedForkContinuation(zoltar, proofVerifier, [START_BOND, NON_DECISION_THRESHOLD, ESCALATION_TIME_LENGTH, QuestionOutcome.Yes, true, childBacking])
+		const { escalationGame, questionLedger } = await deployStartedForkContinuation(zoltar, [START_BOND, NON_DECISION_THRESHOLD, ESCALATION_TIME_LENGTH, QuestionOutcome.Yes, true, childBacking])
 
-		const sourceGame = await deploySourceGame(proofVerifier, [
+		const sourceGame = await deploySourceGame([
 			[QuestionOutcome.Yes, NON_DECISION_THRESHOLD],
 			[QuestionOutcome.No, NON_DECISION_THRESHOLD],
 		])

@@ -47,7 +47,7 @@ export type CarryLeaf = {
 
 const depositIdOf = (game: Address, outcome: number | bigint, index: bigint) => (BigInt(game) << 96n) | (BigInt(outcome) << 88n) | index
 
-/** Mirror of `EscalationGameProofVerifier.computeAllocatedWinningWithdrawal`. */
+/** Mirror of `EscalationGameMath.computeAllocatedWinningWithdrawal`. */
 export const expectedWinningClaim = (amount: bigint, cumulative: bigint, binding: bigint, winningBalance: bigint) => {
 	const cap = binding + binding / 2n
 	const eligiblePrincipal = winningBalance < cap ? winningBalance : cap

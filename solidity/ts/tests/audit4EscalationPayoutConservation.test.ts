@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier as verifierArtifact, statoblast_factories_EscalationGameFactory_EscalationGameFactory as factoryArtifact, statoblast_QuestionLedger_QuestionLedger as poolArtifact } from '../types/contractArtifact'
+import { deployEscalationGameMath } from '../testSupport/simulator/utils/contracts/escalationGame'
 import { writeContractAndWait, type WriteClient } from '../testSupport/simulator/utils/clients'
 import { BRANCH_GAS, createE2E, expectedWinningClaim, INVALID, median, NO, YES } from './auditE2EHarness'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
@@ -14,11 +14,9 @@ describe('audit4: escalation payouts conserve escrow whatever the fork threshold
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n })
 	const e2e = createE2E(fixture)
 
-	test('the verifier never allocates more than winning principal plus binding capital', async () => {
+	test('the escalation math never allocates more than winning principal plus binding capital', async () => {
 		const owner = fixture.owner()
-		const pool = fixture.poolFor(fixture.base.questionId).questionLedger
-		const factory = await owner.readContract({ abi: poolArtifact.abi, address: pool, functionName: 'escalationGameFactory' })
-		const verifier = { abi: verifierArtifact.abi, address: await owner.readContract({ abi: factoryArtifact.abi, address: factory, functionName: 'proofVerifier' }) }
+		const math = await deployEscalationGameMath(owner)
 		let seed = 0x9e3779b9n
 		const next = (bound: bigint) => {
 			seed = (seed * 6364136223846793005n + 1442695040888963407n) % 2n ** 64n
@@ -40,17 +38,17 @@ describe('audit4: escalation payouts conserve escrow whatever the fork threshold
 			let ordinaryBurned = 0n
 			for (const end of ends) {
 				const amount = end - start
-				const [payout, burn] = await owner.readContract({ ...verifier, functionName: 'computeAllocatedWinningWithdrawal', args: [amount, end, binding, winning] })
+				const [payout, burn] = await owner.readContract({ ...math, functionName: 'computeAllocatedWinningWithdrawal', args: [amount, end, binding, winning] })
 				expect({ payout, burn }).toEqual(expectedWinningClaim(amount, end, binding, winning))
 				expect(payout).toBeGreaterThanOrEqual(amount)
-				const [ordinaryPayout, ordinaryBurn] = await owner.readContract({ ...verifier, functionName: 'computeOrdinaryWinningWithdrawal', args: [amount, end, binding, winning] })
+				const [ordinaryPayout, ordinaryBurn] = await owner.readContract({ ...math, functionName: 'computeOrdinaryWinningWithdrawal', args: [amount, end, binding, winning] })
 				paid += payout
 				burned += burn
 				ordinaryPaid += ordinaryPayout
 				ordinaryBurned += ordinaryBurn
 				start = end
 			}
-			const [wholePayout, wholeBurn] = await owner.readContract({ ...verifier, functionName: 'computeAllocatedWinningWithdrawal', args: [winning, winning, binding, winning] })
+			const [wholePayout, wholeBurn] = await owner.readContract({ ...math, functionName: 'computeAllocatedWinningWithdrawal', args: [winning, winning, binding, winning] })
 			const context = `round ${round}: winning ${winning}, binding ${binding}, non-decision ${nonDecision}, parts ${ends.length}`
 			// Ordinary claims telescope to the reserve exactly.
 			expect(ordinaryPaid, context).toBe(wholePayout)

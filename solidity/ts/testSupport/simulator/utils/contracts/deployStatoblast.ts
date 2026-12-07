@@ -134,11 +134,11 @@ const { getDeploymentStatusOracleAddress } = createDeploymentStatusOracleAddress
 })
 
 export const { getQuestionLedgerAddresses } = createQuestionLedgerAddressHelper({
-	getEscalationGameInitCode: (questionLedger, repToken, proofVerifier) =>
+	getEscalationGameInitCode: (questionLedger, repToken) =>
 		encodeDeployData({
 			abi: statoblast_EscalationGame_EscalationGame.abi,
 			bytecode: `0x${statoblast_EscalationGame_EscalationGame.evm.bytecode.object}`,
-			args: [questionLedger, repToken, proofVerifier, getInfraContractAddresses().escalationGameDepositDelegate],
+			args: [questionLedger, repToken, getInfraContractAddresses().escalationGameDepositDelegate],
 		}),
 	getInfraContracts: () => getInfraContractAddresses(),
 	getPriceFeedAddress: (securityPool, universeId, priorityFee) => {
@@ -237,7 +237,6 @@ async function getInfraDeployedInformation(client: WriteClient): Promise<{ [key 
 		sharedPoolPriceFeedFactory: isDeploymentStatusOracleStepDeployed(deploymentMask, 'sharedPoolPriceFeedFactory'),
 		questionForker: isDeploymentStatusOracleStepDeployed(deploymentMask, 'questionForker'),
 		escalationGameFactory: isDeploymentStatusOracleStepDeployed(deploymentMask, 'escalationGameFactory'),
-		escalationGameProofVerifier: isDeploymentStatusOracleStepDeployed(deploymentMask, 'escalationGameFactory'),
 		escalationGameDepositDelegate: isDeploymentStatusOracleStepDeployed(deploymentMask, 'escalationGameDepositDelegate'),
 		zoltarQuestionData: isDeploymentStatusOracleStepDeployed(deploymentMask, 'zoltarQuestionData'),
 		securityPoolFactory: isDeploymentStatusOracleStepDeployed(deploymentMask, 'securityPoolFactory'),

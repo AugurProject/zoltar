@@ -10,13 +10,7 @@ import { QuestionOutcome } from '../../testSupport/simulator/types/types'
 import { depositIdOf, getEscrowedRepByVault, getTotalEscrowedRep, readCarryTotal, readIsDepositConsumed, readTimeSinceStartFromAttritionCost } from '../../testSupport/simulator/utils/contracts/escalationGame'
 import { ensureZoltarDeployed, getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { ensureInfraDeployed, getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
-import {
-	statoblast_EscalationGame_EscalationGame,
-	statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier,
-	ReputationToken_ReputationToken,
-	test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as escalationGameProofTestPoolArtifact,
-	test_statoblast_FalseReturningERC20_FalseReturningERC20,
-} from '../../types/contractArtifact'
+import { statoblast_EscalationGame_EscalationGame, ReputationToken_ReputationToken, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as escalationGameProofTestPoolArtifact, test_statoblast_FalseReturningERC20_FalseReturningERC20 } from '../../types/contractArtifact'
 import { isIgnorableLogDecodeError } from '../logDecodeErrors'
 import { FRESH_FORK_RESPONSE_PERIOD, requireContractAddress, type LocalAccountingDeposit, createEscalationGameCarryHelpers } from './carryHelpers'
 
@@ -50,19 +44,11 @@ export function useEscalationGameFixture() {
 					args: [testQuestionLedgerAddress, MAX_UINT256],
 				}),
 		)
-		const verifierDeploymentHash = await client.sendTransaction({
-			data: encodeDeployData({
-				abi: statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.abi,
-				bytecode: `0x${statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.evm.bytecode.object}`,
-			}),
-		})
-		const verifierDeploymentReceipt = await client.waitForTransactionReceipt({ hash: verifierDeploymentHash })
-		const proofVerifierAddress = requireContractAddress(verifierDeploymentReceipt.contractAddress, 'proof verifier deployment address')
 		const escalationGameDeploymentHash = await client.sendTransaction({
 			data: encodeDeployData({
 				abi: statoblast_EscalationGame_EscalationGame.abi,
 				bytecode: `0x${statoblast_EscalationGame_EscalationGame.evm.bytecode.object}`,
-				args: [testQuestionLedgerAddress, repTokenAddress, proofVerifierAddress, getInfraContractAddresses().escalationGameDepositDelegate],
+				args: [testQuestionLedgerAddress, repTokenAddress, getInfraContractAddresses().escalationGameDepositDelegate],
 			}),
 		})
 		const escalationGameDeploymentReceipt = await client.waitForTransactionReceipt({ hash: escalationGameDeploymentHash })
@@ -78,7 +64,7 @@ export function useEscalationGameFixture() {
 					args: [escalationGameAddress],
 				}),
 		)
-		return { escalationGameAddress, testQuestionLedgerAddress, proofVerifierAddress }
+		return { escalationGameAddress, testQuestionLedgerAddress }
 	}
 
 	async function deployProofTestQuestionLedger() {

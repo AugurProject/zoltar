@@ -4,7 +4,7 @@ pragma solidity 0.8.39;
 import { ReputationToken } from '../ReputationToken.sol';
 import { IQuestionLedger } from './interfaces/IQuestionLedger.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
-import { EscalationGameProofVerifier } from './EscalationGameProofVerifier.sol';
+import { EscalationGameMath } from './EscalationGameMath.sol';
 import { EscalationGameSettlement } from './EscalationGameSettlement.sol';
 import { EscalationGameState } from './EscalationGameState.sol';
 import { ESCALATION_TIME_LENGTH, NonDecisionState } from './EscalationGameTypes.sol';
@@ -13,7 +13,7 @@ import { EscalationGameDepositDelegate } from './EscalationGameDepositDelegate.s
 contract EscalationGame is EscalationGameSettlement {
 	EscalationGameDepositDelegate private immutable depositDelegate;
 
-	constructor(IQuestionLedger _questionLedger, ReputationToken _repToken, EscalationGameProofVerifier _proofVerifier, EscalationGameDepositDelegate _depositDelegate) EscalationGameState(_questionLedger, _repToken, _proofVerifier) {
+	constructor(IQuestionLedger _questionLedger, ReputationToken _repToken, EscalationGameDepositDelegate _depositDelegate) EscalationGameState(_questionLedger, _repToken) {
 		fixedQuestionOutcome = BinaryOutcomes.BinaryOutcome.None;
 		depositDelegate = _depositDelegate;
 	}
@@ -46,8 +46,8 @@ contract EscalationGame is EscalationGameSettlement {
 		// Deposits close once the curve passes the median and a provisional leader exists.
 		require((!forkContinuation || (forkResumedAt != 0 && fixedQuestionOutcome == BinaryOutcomes.BinaryOutcome.None)) && _getUniverseForkTime() == 0 && outcome != BinaryOutcomes.BinaryOutcome.None && nonDecisionState == NonDecisionState.None && getQuestionResolution() == BinaryOutcomes.BinaryOutcome.None, 'Invalid deposit preview');
 		require(amountAttoRep >= startBondAttoRep, 'Invalid deposit preview');
-		// A full outcome has no room, so the verifier accepts nothing and the check below rejects it.
-		(acceptedAmountAttoRep, resultingCumulativeAmountAttoRep) = proofVerifier.computeAcceptedDepositAmount(uint256(outcome), amountAttoRep, nonDecisionThresholdAttoRep, getOutcomeBalancesAttoRep());
+		// A full outcome has no room, so the math accepts nothing and the check below rejects it.
+		(acceptedAmountAttoRep, resultingCumulativeAmountAttoRep) = EscalationGameMath.computeAcceptedDepositAmount(uint256(outcome), amountAttoRep, nonDecisionThresholdAttoRep, getOutcomeBalancesAttoRep());
 		require(acceptedAmountAttoRep != 0, 'Invalid deposit preview');
 	}
 
@@ -67,7 +67,7 @@ contract EscalationGame is EscalationGameSettlement {
 		require(startBondAttoRep == 0 && _nonDecisionThresholdAttoRep > _startBondAttoRep && _startBondAttoRep > 0, 'Invalid game start');
 		startBondAttoRep = _startBondAttoRep;
 		nonDecisionThresholdAttoRep = _nonDecisionThresholdAttoRep;
-		lnRatioScaled = proofVerifier.computeLnRatioScaled(_startBondAttoRep, _nonDecisionThresholdAttoRep);
+		lnRatioScaled = EscalationGameMath.computeLnRatioScaled(_startBondAttoRep, _nonDecisionThresholdAttoRep);
 	}
 
 	function _getDepositDelegate() internal view override returns (address) {

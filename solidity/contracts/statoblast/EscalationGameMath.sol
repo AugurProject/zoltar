@@ -12,8 +12,9 @@ import {
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { Constants } from '../Constants.sol';
 
-contract EscalationGameProofVerifier {
-	function computeIterativeAttritionCostAttoRep(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, uint256 lnRatioScaled, uint256 timeSinceStart, uint256 escalationTimeLength) external pure returns (uint256) {
+/// @dev Pure escalation math compiled into the game and its deposit delegate.
+library EscalationGameMath {
+	function computeIterativeAttritionCostAttoRep(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, uint256 lnRatioScaled, uint256 timeSinceStart, uint256 escalationTimeLength) internal pure returns (uint256) {
 		require(timeSinceStart <= escalationTimeLength, 'Time too high');
 		if (timeSinceStart == 0) return startBondAttoRep;
 		if (timeSinceStart == escalationTimeLength) return nonDecisionThresholdAttoRep;
@@ -37,7 +38,7 @@ contract EscalationGameProofVerifier {
 		return cost > nonDecisionThresholdAttoRep ? nonDecisionThresholdAttoRep : cost;
 	}
 
-	function computeAcceptedDepositAmount(uint256 outcomeIndex, uint256 requestedAmountAttoRep, uint256 nonDecisionThresholdAttoRep, uint256[3] calldata balancesAttoRep) external pure returns (uint256 acceptedAmountAttoRep, uint256 newBalanceAttoRep) {
+	function computeAcceptedDepositAmount(uint256 outcomeIndex, uint256 requestedAmountAttoRep, uint256 nonDecisionThresholdAttoRep, uint256[3] memory balancesAttoRep) internal pure returns (uint256 acceptedAmountAttoRep, uint256 newBalanceAttoRep) {
 		uint256 currentBalanceAttoRep = balancesAttoRep[outcomeIndex];
 		uint256 roomAttoRep = nonDecisionThresholdAttoRep - currentBalanceAttoRep;
 		acceptedAmountAttoRep = requestedAmountAttoRep > roomAttoRep ? roomAttoRep : requestedAmountAttoRep;
@@ -54,14 +55,14 @@ contract EscalationGameProofVerifier {
 
 	// Ordinary claims partition one immutable cumulative payout curve. The
 	// differences telescope even when a reward window or haircut rounds down.
-	function computeOrdinaryWinningWithdrawal(uint256 depositAmountAttoRep, uint256 cumulativeAmountAttoRep, uint256 bindingCapitalAttoRep, uint256 winningOutcomeBalanceAttoRep) external pure returns (uint256 amountToWithdrawAttoRep, uint256 burnAmountAttoRep) {
+	function computeOrdinaryWinningWithdrawal(uint256 depositAmountAttoRep, uint256 cumulativeAmountAttoRep, uint256 bindingCapitalAttoRep, uint256 winningOutcomeBalanceAttoRep) internal pure returns (uint256 amountToWithdrawAttoRep, uint256 burnAmountAttoRep) {
 		uint256 start = cumulativeAmountAttoRep - depositAmountAttoRep;
 		(uint256 payoutEnd, uint256 burnEnd) = computeAllocatedWinningWithdrawal(cumulativeAmountAttoRep, cumulativeAmountAttoRep, bindingCapitalAttoRep, winningOutcomeBalanceAttoRep);
 		(uint256 payoutStart, uint256 burnStart) = computeAllocatedWinningWithdrawal(start, start, bindingCapitalAttoRep, winningOutcomeBalanceAttoRep);
 		return (payoutEnd - payoutStart, burnEnd - burnStart);
 	}
 
-	function computeAllocatedWinningWithdrawal(uint256 depositAmountAttoRep, uint256 cumulativeAmountAttoRep, uint256 bindingCapitalAttoRep, uint256 winningOutcomeBalanceAttoRep) public pure returns (uint256 amountToWithdrawAttoRep, uint256 burnAmountAttoRep) {
+	function computeAllocatedWinningWithdrawal(uint256 depositAmountAttoRep, uint256 cumulativeAmountAttoRep, uint256 bindingCapitalAttoRep, uint256 winningOutcomeBalanceAttoRep) internal pure returns (uint256 amountToWithdrawAttoRep, uint256 burnAmountAttoRep) {
 		uint256 depositStartAttoRep = cumulativeAmountAttoRep - depositAmountAttoRep;
 		uint256 rewardEligibleCapAttoRep = bindingCapitalAttoRep + bindingCapitalAttoRep / EXCESS_REWARD_WINDOW_DIVISOR;
 		uint256 rewardEligiblePrincipalAttoRep =
@@ -87,7 +88,7 @@ contract EscalationGameProofVerifier {
 		}
 	}
 
-	function resolveQuestion(uint256[3] calldata balancesAttoRep, uint256 currentTotalCostAttoRep) external pure returns (BinaryOutcomes.BinaryOutcome) {
+	function resolveQuestion(uint256[3] memory balancesAttoRep, uint256 currentTotalCostAttoRep) internal pure returns (BinaryOutcomes.BinaryOutcome) {
 		if (
 			_countBalancesAtLeast(balancesAttoRep[0], balancesAttoRep[1], balancesAttoRep[2], currentTotalCostAttoRep) >= 2
 		) {
@@ -99,12 +100,12 @@ contract EscalationGameProofVerifier {
 		return _getStrictLeaderOrNone(balancesAttoRep[0], balancesAttoRep[1], balancesAttoRep[2]);
 	}
 
-	function hasReachedNonDecision(uint256[3] calldata balancesAttoRep, uint256 nonDecisionThresholdAttoRep) external pure returns (bool) {
+	function hasReachedNonDecision(uint256[3] memory balancesAttoRep, uint256 nonDecisionThresholdAttoRep) internal pure returns (bool) {
 		return
 			_countBalancesAtLeast(balancesAttoRep[0], balancesAttoRep[1], balancesAttoRep[2], nonDecisionThresholdAttoRep) >= 2;
 	}
 
-	function medianBalanceAttoRep(uint256[3] calldata balancesAttoRep) external pure returns (uint256 medianAttoRep) {
+	function medianBalanceAttoRep(uint256[3] memory balancesAttoRep) internal pure returns (uint256 medianAttoRep) {
 		uint256 invalidBalanceAttoRep = balancesAttoRep[0];
 		uint256 yesBalanceAttoRep = balancesAttoRep[1];
 		uint256 noBalanceAttoRep = balancesAttoRep[2];
@@ -118,7 +119,8 @@ contract EscalationGameProofVerifier {
 		) return yesBalanceAttoRep;
 		return noBalanceAttoRep;
 	}
-	function computeLnRatioScaled(uint256 lowValue, uint256 highValue) external pure returns (uint256) {
+
+	function computeLnRatioScaled(uint256 lowValue, uint256 highValue) internal pure returns (uint256) {
 		require(lowValue != 0 && highValue >= lowValue, 'Invalid logarithm inputs');
 		uint256 normalizedLow = lowValue;
 		uint256 log2Count = 0;

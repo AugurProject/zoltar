@@ -2,6 +2,7 @@
 pragma solidity 0.8.39;
 
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
+import { EscalationGameMath } from './EscalationGameMath.sol';
 import { EscalationGameState } from './EscalationGameState.sol';
 import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
 import { ISecurityPoolReporterHost } from './interfaces/ISecurityPoolReporterLedger.sol';
@@ -16,7 +17,7 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 	// - f(t) <= nonDecisionThresholdAttoRep
 	function computeIterativeAttritionCostAttoRep(uint256 timeSinceStart) public view returns (uint256) {
 		return
-			proofVerifier.computeIterativeAttritionCostAttoRep(startBondAttoRep, nonDecisionThresholdAttoRep, lnRatioScaled, timeSinceStart, ESCALATION_TIME_LENGTH);
+			EscalationGameMath.computeIterativeAttritionCostAttoRep(startBondAttoRep, nonDecisionThresholdAttoRep, lnRatioScaled, timeSinceStart, ESCALATION_TIME_LENGTH);
 	}
 
 	function computeTimeSinceStartFromAttritionCostAttoRep(uint256 attritionCostAttoRep) public view returns (uint256) {
@@ -104,7 +105,7 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 
 	// The attrition leader is provisional until getFinalQuestionResolution is non-None.
 	function getQuestionResolution() public view returns (BinaryOutcomes.BinaryOutcome outcome) {
-		outcome = proofVerifier.resolveQuestion(getOutcomeBalancesAttoRep(), totalCostAttoRep());
+		outcome = EscalationGameMath.resolveQuestion(getOutcomeBalancesAttoRep(), totalCostAttoRep());
 		if (fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None && block.timestamp > getEscalationGameEndDate())
 			outcome = fixedQuestionOutcome;
 		return outcome;
@@ -136,7 +137,7 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 
 	function hasReachedNonDecision() public view returns (bool) {
 		if (startBondAttoRep == 0) return false;
-		return proofVerifier.hasReachedNonDecision(getOutcomeBalancesAttoRep(), nonDecisionThresholdAttoRep);
+		return EscalationGameMath.hasReachedNonDecision(getOutcomeBalancesAttoRep(), nonDecisionThresholdAttoRep);
 	}
 
 	function canTriggerOwnFork() public view returns (bool) {
@@ -147,7 +148,7 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 	}
 
 	function getBindingCapitalAttoRep() public view returns (uint256) {
-		return proofVerifier.medianBalanceAttoRep(getOutcomeBalancesAttoRep());
+		return EscalationGameMath.medianBalanceAttoRep(getOutcomeBalancesAttoRep());
 	}
 
 	/// @dev Ordinary claims partition one cumulative payout curve. Continuation claims, local or
@@ -157,9 +158,9 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 		uint256 winningOutcomeBalanceAttoRep = outcomeState[outcomeIndex].balanceAttoRep;
 		if (ordinarySettlementInitialized)
 			return
-				proofVerifier.computeOrdinaryWinningWithdrawal(depositAmountAttoRep, cumulativeAmountAttoRep, bindingCapitalAttoRep, winningOutcomeBalanceAttoRep);
+				EscalationGameMath.computeOrdinaryWinningWithdrawal(depositAmountAttoRep, cumulativeAmountAttoRep, bindingCapitalAttoRep, winningOutcomeBalanceAttoRep);
 		return
-			proofVerifier.computeAllocatedWinningWithdrawal(depositAmountAttoRep, cumulativeAmountAttoRep, bindingCapitalAttoRep, winningOutcomeBalanceAttoRep);
+			EscalationGameMath.computeAllocatedWinningWithdrawal(depositAmountAttoRep, cumulativeAmountAttoRep, bindingCapitalAttoRep, winningOutcomeBalanceAttoRep);
 	}
 
 	function getOutcomeBalancesAttoRep() public view returns (uint256[3] memory balancesAttoRep) {
