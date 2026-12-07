@@ -54,10 +54,10 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		return amount;
 	}
 
-	/// @notice Pool-only delegate target: copies the per-outcome carried principal and resolution balances of
+	/// @notice Question-ledger-only delegate target: copies the per-outcome carried principal and resolution balances of
 	/// `source`, the game this fork continuation continues.
 	/// @dev The source's universe has forked, so its deposits, and those of every game it continues, are
-	/// complete; claims read them from those games. The pool names `source` from its reporter ledger.
+	/// complete; claims read them from those games. The forker names `source` from the security pool reporter ledger.
 	function initializeForkCarry(address source) external {
 		require(msg.sender == IEscalationGameDepositContext(address(this)).questionLedger(), 'Only question ledger');
 		require(forkContinuation, 'No fork mode');
@@ -131,7 +131,7 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		_recordDeposit(questionLedger, token, owner, outcome, depositedAttoRep, resultingCumulativeAttoRep);
 	}
 
-	/// @dev Returns the game's own pool and universe, read through the game so a direct delegate call fails here.
+	/// @dev Returns the game's own question ledger and universe, read through the game so a direct delegate call fails here.
 	function _validateGameForDeposit(IEscalationGameDepositContext game) private view returns (address questionLedger, uint248 universeId) {
 		questionLedger = game.questionLedger();
 		require(!forkContinuation || (forkResumedAt != 0 && fixedQuestionOutcome == BinaryOutcomes.BinaryOutcome.None), 'Fork game');
@@ -142,7 +142,7 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		require(pool.zoltar().getForkTime(universeId) == 0, 'Forked');
 	}
 
-	/// @dev `questionLedger` and `token` are the game's immutable pool and the game's REP token.
+	/// @dev `questionLedger` and `token` are the game's immutable question ledger and its REP token.
 	function _recordDeposit(address questionLedger, address token, address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep, uint256 expectedCumulativeRepAmountAttoRep) private returns (uint256 depositId) {
 		// Every caller previews this exact deposit earlier in the same call, which enforces the open
 		// game, its start bond, the room left and the tie trim. Indexing outcomeState panics for None.
@@ -217,7 +217,7 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		if (outcomeState[2].balanceAttoRep < minimumBalance) minimumBalance = outcomeState[2].balanceAttoRep;
 	}
 
-	/// @notice Game delegatecall target, pool-only: resumes a paused fork-continuation game once its carry funding is complete.
+	/// @notice Game delegatecall target, question-ledger-only: resumes a paused fork-continuation game once its carry funding is complete.
 	function resumeFromFork() external {
 		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
 		address questionLedger = game.questionLedger();

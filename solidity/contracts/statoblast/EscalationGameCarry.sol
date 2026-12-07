@@ -10,7 +10,7 @@ import { Deposit, OutcomeState, OutcomeStateView, depositIdOf } from './Escalati
 import { IEscalationGameCarrySource } from './interfaces/IEscalationGameDelegateContexts.sol';
 
 abstract contract EscalationGameCarry is EscalationGameCalculations {
-	/// @notice Pool-only: copies the per-outcome carried principal and balances of `source`, the game this continuation continues.
+	/// @notice Question-ledger-only: copies the per-outcome carried principal and balances of `source`, the game this continuation continues.
 	function initializeForkCarry(address source) external {
 		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.initializeForkCarry, (source)));
 	}
