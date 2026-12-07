@@ -89,10 +89,13 @@ describe('Statoblast: shared security pool fork entry', () => {
 		await materialize()
 		const childPool = await owner.readContract({ ...securityPool, functionName: 'getQuestionLedger', args: [fixture.base.questionId, child] })
 		const childGame = await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })
-		// The continuation is registered only once its carry is installed, yet it already reads its canonical claim.
-		expect(await owner.readContract({ ...securityPool, functionName: 'sourceGame', args: [child, fixture.base.questionId] })).not.toBe(childGame)
+		// One materialization installs the whole carry and registers the continuation, which reads its canonical claim.
+		expect(await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'systemState' })).toBe(0n)
+		expect(await owner.readContract({ ...securityPool, functionName: 'sourceGame', args: [child, fixture.base.questionId] })).toBe(childGame)
 		expect(await owner.readContract({ abi: reporterArtifact.abi, address: reporters, functionName: 'balanceOfGame', args: [childGame] })).toBe(reporterBacking)
-		for (let outcome = 1; outcome < 3; outcome++) await materialize()
+		// Repeated materialization of the operational child changes nothing.
+		for (let retry = 0; retry < 2; retry++) await materialize()
+		expect(await owner.readContract({ ...securityPool, functionName: 'sourceGame', args: [child, fixture.base.questionId] })).toBe(childGame)
 		expect(await owner.readContract({ abi: reporterArtifact.abi, address: reporters, functionName: 'balanceOfGame', args: [childGame] })).toBe(reporterBacking)
 		const childCapital = await owner.readContract({ ...securityPool, functionName: 'capitalLedger', args: [child] })
 		expect((await owner.readContract({ abi: capitalArtifact.abi, address: childCapital, functionName: 'ownerCollateral', args: [owner.account.address] }))[0]).toBe(1_000n * unit)

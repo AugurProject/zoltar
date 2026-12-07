@@ -803,7 +803,7 @@ describe('event-only replay', () => {
 		await writeContractAndWait(client, () => client.writeContract({ abi: forkArtifact.abi, address: controller, functionName: 'finalizeBranch', args: [childUniverseId] }))
 		const target = { abi: statoblast_QuestionForker_QuestionForker.abi, address: getInfraContractAddresses().questionForker }
 		const childDeploymentHash = await writeContractAndWait(client, () => client.writeContract({ ...target, functionName: 'prepareSecurityPoolQuestion', args: [questionLedgerAddresses.questionLedger, childUniverseId] }))
-		for (let outcome = 0; outcome < 3; outcome++) await writeContractAndWait(client, () => client.writeContract({ ...target, functionName: 'materializeSecurityPoolQuestion', args: [questionLedgerAddresses.questionLedger, childUniverseId] }))
+		await writeContractAndWait(client, () => client.writeContract({ ...target, functionName: 'materializeSecurityPoolQuestion', args: [questionLedgerAddresses.questionLedger, childUniverseId] }))
 		return { childUniverseId, childDeploymentHash }
 	}
 
