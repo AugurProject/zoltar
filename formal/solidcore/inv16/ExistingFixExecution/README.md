@@ -69,3 +69,13 @@ repeat preparation with setup deliberately disabled, and sibling and
 absent readbacks. It uses the real coordinator entry points and no
 storage injection. It illustrates the cuts without claiming complete
 native protocol reachability.
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 one report gains an axiom; `replay.py` pins exactly the larger set.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv16FreshRoot.ExistingFixExecution.preparedReturn` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+
+The statement and proof are unchanged. A provenance probe compiled against the replay's own build walks the constants that `#print axioms` visits (each declaration's type and value, including theorem bodies, and each inductive's constructors). It finds the axiom through the definition `Inv16FreshRoot.PrepareHistory.prepared` in Lean 4.36 core: `BitVec.instLinearOrderPackage` [Init.Data.BitVec.Package] → `Std.LinearOrderPackage.ofLE` → `Std.instLawfulOrderMinOfIsLinearPreorderOfLawfulOrderLeftLeaningMin` → `Classical.propDecidable` → `Classical.choice`. Every other report keeps its exact Lean 4.28 set.

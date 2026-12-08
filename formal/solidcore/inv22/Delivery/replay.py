@@ -178,8 +178,12 @@ def main():
         # Replace two Mathlib tactics in the pinned proof with their core
         # classical argument. The theorem statements and definitions stay intact.
         inv62_proof = pinned(FORMAL / 'inv62/Inv62.lean').decode()
+        # Both substitutions must apply; a silent no-op would compile the Mathlib tactics.
+        for marker in ('    by_contra failure\n    push Not at failure',
+                       '              Nat.not_lt_of_ge (failure (Nat.pos_of_ne_zero positive) distinct available)'):
+            require(inv62_proof.count(marker) == 1, 'Unexpected INV-62 proof shape for the core-tactic substitution')
         inv62_proof = inv62_proof.replace(
-            '    by_contra failure\n    push_neg at failure',
+            '    by_contra failure\n    push Not at failure',
             '    apply Classical.byContradiction\n    intro failure',
         ).replace(
             '              Nat.not_lt_of_ge (failure (Nat.pos_of_ne_zero positive) distinct available)',

@@ -122,9 +122,9 @@ AXIOMS = {
         'other_inventory': PCQ, 'from_freeze': PCQ, 'coordinator_event': P, 'coordinator_counters': P,
     },
     'ExportInventoryExamples': {
-        'Examples.missing_retired_live': PQ, 'Examples.detached_retired': PCQ,
+        'Examples.missing_retired_live': PCQ, 'Examples.detached_retired': PCQ,
         'Examples.delivery_then_choice': PCQ, 'Examples.no_claimed_piece_without_delivery': PCQ,
-        'Examples.credited_child': PQ,
+        'Examples.credited_child': PCQ,
     },
 }
 

@@ -206,7 +206,7 @@ theorem successfulWrapper {d : Deployment} {i : Invocation}
   have nativeDebit : i.admittedRep.erc20.balanceOf i.route.reporter + i.threshold =
       i.moved.erc20.balanceOf i.route.reporter := by
     simpa [Invocation.admittedRep, nativeThreshold, Rep.burn, Rep.approve, approve,
-      Inv64.CanonicalRescue.writeBalance] using Nat.sub_add_cancel run.funding.burnFunded
+      Inv64.CanonicalRescue.writeBalance] using! Nat.sub_add_cancel run.funding.burnFunded
   have nativeTheoretical : i.admittedRep.theoretical = i.child.token.theoretical - i.threshold := by
     simp only [Invocation.admittedRep, nativeThreshold, Rep.burn, Invocation.threshold, stable]
   have nativeSupply : i.admittedRep.erc20.totalSupply = i.child.token.circulating - i.threshold := by

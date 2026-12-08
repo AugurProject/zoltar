@@ -121,3 +121,25 @@ concrete displaced and rotated snapshots under projected history and
 separation premises. It computes the later rank of two, uses it in the
 zero-allocation formula, and applies the terminal clause to a one-lot
 sale and a zero-cap cancellation.
+
+## Lean 4.36 axiom report
+
+Lean 4.36 replaces `Lean.ofReduceBool` and `Lean.trustCompiler` with per-proof certificate axioms. `replay.py` allows them only on the `NATIVE_AXIOMS` roots in `axioms.txt`. Each must use certificates from exactly these owners:
+
+- `catalogue`: the checked prefix, wrapper and min bindings;
+- `Examples.refund_then_rotate`: itself;
+- `Examples.full_key_and_grid`: itself;
+- `Examples.send_balances`: itself and `Examples.refund_then_rotate`;
+- `Examples.caller_position`: itself and the checked bindings.
+
+Under Lean 4.36 five reports gain `Classical.choice`; `axioms.txt` pins them as `BASE_AXIOMS` (`propext, Classical.choice, Quot.sound`) instead of `WORD_AXIOMS` (`propext, Quot.sound`):
+
+| Theorem | Path to `Classical.choice` |
+|---|---|
+| `refund_quote` | `Inv54.QuoteRead.settled` → `BitVec.instLinearOrderPackage` |
+| `RefundRoute.payout` | `openRefund` → `Inv54.QuoteRead.settled` → `BitVec.instLinearOrderPackage` |
+| `RefundRoute.public_result` | `Inv54.QuoteRead.execute` → `Inv54.QuoteRead.blocked` → `BitVec.instLinearOrderPackage` |
+| `send_deltas` | `Nat.instLawfulEqOrd` → `Nat.instTransOrd` |
+| `RefundRoute.balance_deltas` | `send_deltas` → `Nat.instLawfulEqOrd` → `Nat.instTransOrd` |
+
+A provenance probe compiled against the replay's own build walks the constants used by each declaration's type and value (including theorem bodies). Each path continues inside Lean 4.36 core: `BitVec.instLinearOrderPackage` [Init.Data.BitVec.Package] → `Std.LinearOrderPackage.ofLE` → `Std.instLawfulOrderMinOfIsLinearPreorderOfLawfulOrderLeftLeaningMin` → `Classical.propDecidable` → `Classical.choice`. The `Nat.instTransOrd` path [Init.Data.Order.Ord] reaches `Classical.choice` the same way through `Classical.not_not` [Init.Classical]. The statements are unchanged. The migration's proof edits are `erw`, `push Not`, `simp` normalisation of a `bne` read and `using!`; none of them is on these paths.

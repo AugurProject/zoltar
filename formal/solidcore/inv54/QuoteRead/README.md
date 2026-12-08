@@ -79,3 +79,20 @@ selected SolidCore checkout before building its Lake dependencies. The Python lo
 temporary export. The driver rebuilds the pinned QuoteCut import closure in a
 temporary directory, checks the lowered entry and the packed fixtures,
 and requires the exact axiom set for each reported QuoteRead theorem.
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 three reports gain `Classical.choice`; `replay.py` pins exactly the larger sets.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv54.QuoteRead.packed_field_exact` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+| `Inv54.QuoteRead.blocked_returns_zero` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+| `Inv54.QuoteRead.execute_quoteAt` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+
+The statements are unchanged. The migration only renames lemmas that Lean 4.36 deprecates (`if_pos`, `if_neg` and `if_false` to `ite_eq_left`, `ite_eq_right` and `ite_false`); Lean 4.36 reports every one of these lemmas, old and new, as depending on no axioms. A provenance probe compiled against the replay's own build walks the constants used by each declaration's type and value (including theorem bodies) and finds the new axiom in Lean 4.36 core:
+
+- `packed_field_exact`: `Nat.instLawfulEqOrd` → `Nat.instTransOrd` [Init.Data.Order.Ord] → `lt_iff_not_gt_and_ne_of_antisymm_of_total_of_not_le` [Init.Data.Ord.Basic] → `Classical.not_not` → `Classical.propDecidable` [Init.Classical] → `Classical.choice`.
+- `blocked_returns_zero` (through the definition `blocked`) and `execute_quoteAt`: `BitVec.instLinearOrderPackage` [Init.Data.BitVec.Package] → `Std.LinearOrderPackage.ofLE` [Init.Data.Order.PackageFactories] → `Std.instLawfulOrderMinOfIsLinearPreorderOfLawfulOrderLeftLeaningMin` [Init.Data.Order.Lemmas] → `Classical.propDecidable` → `Classical.choice`.
+
+Every other report keeps its exact Lean 4.28 set.

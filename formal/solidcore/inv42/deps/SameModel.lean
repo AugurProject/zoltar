@@ -143,7 +143,7 @@ private theorem leaf_model {s next : Store} {key : Key} {amount : Amounts} {out 
   by_cases zeroAmount : amount = zero
   · simp [leaf, zeroAmount] at returned
     obtain ⟨rfl, rfl⟩ := returned
-    simpa only [ite_eq_left zeroAmount] using empty_model (s := s) depth
+    simpa only [ite_eq_left zeroAmount] using! empty_model (s := s) depth
   · rw [ite_eq_right zeroAmount]
     exact (SplitModel.allocated_leaf scheduled zeroAmount returned).2.2 depth
 

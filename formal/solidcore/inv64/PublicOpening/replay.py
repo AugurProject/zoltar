@@ -183,7 +183,8 @@ def main():
             'allocation': 'propext, Classical.choice, Quot.sound',
             'addressedWrite': 'propext, Classical.choice, Quot.sound',
             'sender': 'propext', 'liveFields': 'propext', 'settledLive': 'propext',
-            'distinctId': '', 'opening': 'propext, Quot.sound', 'refusal': 'propext, Classical.choice, Quot.sound',
+            'distinctId': '', 'opening': 'propext, Classical.choice, Quot.sound',
+            'refusal': 'propext, Classical.choice, Quot.sound',
         }
         assert out.stdout.splitlines() == [
             f"'Inv64.PublicOpening.{name}' " + (f'depends on axioms: [{axioms}]' if axioms

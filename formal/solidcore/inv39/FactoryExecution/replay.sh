@@ -9,9 +9,6 @@ lean=$(realpath "$(command -v "${LEAN:-lean}")")
 solc=$(realpath "$(command -v "${SOLC:-solc}")")
 solidcore=$(realpath "${SOLIDCORE:?Set SOLIDCORE to the pinned SolidCore checkout}")
 cache=$(realpath "${INV39_CACHE:?Set INV39_CACHE to a trusted staged helper source/olean directory}")
-if [[ -n ${INV39_CURRENT_CACHE:-} ]]; then
-    export INV39_CURRENT_CACHE="$(realpath "$INV39_CURRENT_CACHE")"
-fi
 export PATH="$(dirname "$lean"):$PATH"
 export PYTHONDONTWRITEBYTECODE=1 LEAN_NUM_THREADS=1
 "$lean" --version | tee "$scratch/version"

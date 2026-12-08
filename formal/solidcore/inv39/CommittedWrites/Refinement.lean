@@ -140,7 +140,7 @@ private theorem representsInstall {keys A w r key receipt post side}
   · intro other entry row
     rcases casesRow other entry row with ⟨_, sameEntry⟩ | ⟨apart, old⟩
     · subst entry
-      simpa [Registry.install, World.install, World.editFactory, World.writeAccount] using
+      simpa [Registry.install, World.install, World.editFactory, World.writeAccount] using!
         (show Books A post [] ∧ token post [] = initialized receipt.snapshot ∧ (initialized receipt.snapshot).valid
           from ⟨books, read, rfl, Nat.zero_le _, fit⟩)
     · have diff := fresh other entry apart old
@@ -270,7 +270,6 @@ theorem committedHeadroom {keys A creation w observations final} (f : Factory)
     have result := committedChild projected
     obtain ⟨_, physical, _⟩ := represented.token _ _ row
     refine ⟨after, receipt, history, row, word.trans result.1, ?_⟩
-    dsimp only
     rw [word]
     have ceiling := congrArg Token.theoretical physical
     have supply := congrArg Token.circulating physical

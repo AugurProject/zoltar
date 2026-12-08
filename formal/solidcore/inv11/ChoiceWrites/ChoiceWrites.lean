@@ -164,7 +164,7 @@ theorem history_owners {seals : Nat → GrossShare.Seal} {rows : List JournalKey
     | slot e =>
       cases e with
       | choose => exact False.elim frames
-      | other | prepare => simpa [ownersAt, JournalKeys.events, ChildSlots.project] using ih
+      | other | prepare => simpa [ownersAt, JournalKeys.events, ChildSlots.project, List.filterMap_cons] using ih
   | @commit prior s after ledger h call actual target accept fresh ran ih =>
     obtain ⟨eq, _, _, _⟩ := success ran
     subst after

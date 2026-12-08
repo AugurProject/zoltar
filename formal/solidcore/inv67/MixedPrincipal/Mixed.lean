@@ -56,7 +56,7 @@ private theorem row_move (k w n ww nn x xx : Nat) (hw : 0 < w) (price : w*nn ≥
 private theorem account_valid {b : Book} {q : Question} (v : b.WellFormed) (h : q ∈ b.questions) : (b.account q).WellFormed := by
   obtain ⟨l,r,eq⟩ := List.append_of_mem h
   have cap := v.2.2.1
-  simp [eq, units, List.sum_append_nat] at cap
+  simp [eq, units] at cap
   exact ⟨(v.2.1 q h).1, by change q.units ≤ b.weight; omega, (v.2.1 q h).2,
     v.2.2.2.1, v.2.2.2.2.1, v.2.2.2.2.2.1⟩
 
@@ -182,7 +182,7 @@ private theorem release_fields (b : Book) (u : Nat) (valid : b.WellFormed) (cut 
     valid.2.2.2.2.1 cut).2.2.2.2
   constructor
   · simp [release, Nat.ne_of_lt cut]
-  · simpa [release, Nat.ne_of_lt cut, Book.net, carry] using balance
+  · simpa [release, Nat.ne_of_lt cut, Book.net, carry] using! balance
 
 
 private def project (b : Book) (u : Nat) (qs rs : List Question) : Book × PooledFrozen.Pool :=

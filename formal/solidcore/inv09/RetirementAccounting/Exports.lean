@@ -205,6 +205,8 @@ def importLeaf (s : Store) (lastId lastNode owner price : Nat)
     lastId lastNode payload.rep payload.commitment price payload.remaining ⟨[], by simp⟩
   side (advanceBranch leaf root) insertion
 
+-- Lean 4.36: the `try` below is a no-op for some `cases` alternatives; keep it for the others.
+set_option linter.unusedTactic false in
 private theorem importLeaf_projection (s : Store) (lastId lastNode owner price : Nat)
     (payload : Inv12.ExportInventory.Account) (root : Nat) (insertion : SideWrites (lastNode + 1)) :
     importLeaf s lastId lastNode owner price payload root insertion =

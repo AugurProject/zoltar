@@ -85,7 +85,7 @@ private theorem mint_step {m s l r q d recipient} (sel : s.rows = l ++ q :: r)
     simpa [World.project, World.replace, mint, World.account, Position.upper,
       Portfolio.replace, Book.account, QuestionRow.project, afterMint,
       OrdinaryPrefixes.actorAfterMint, same, Balances.split_held, Nat.add_right_comm, Nat.add_assoc,
-      Nat.add_left_comm] using ordinary
+      Nat.add_left_comm] using! ordinary
 
 private theorem burn_step {s l r q h} (sel : s.rows = l ++ q :: r)
     (valid : s.project.WellFormed) (pos : 0 < h) (success : q.balances.CanBurn h) :
@@ -97,7 +97,7 @@ private theorem burn_step {s l r q h} (sel : s.rows = l ++ q :: r)
   have subtraction : q.balances.held - h + q.gifted = q.balances.held + q.gifted - h := by omega
   have ordinary := Reservation.Step.ordinary s.project _ 0 _ step
   simpa [World.project, World.replace, burn, World.account, Position.upper, Portfolio.replace,
-    Book.account, QuestionRow.project, afterBurn, merged, subtraction] using ordinary
+    Book.account, QuestionRow.project, afterBurn, merged, subtraction] using! ordinary
 
 /-- A committed zero burn runs both dedicated question checkpoints, with the
     first moving the backing and the second observing the resulting frozen ID. -/
@@ -122,7 +122,7 @@ private theorem cut_step {m s l r q} {view : Maturity.State} {t : Maturity.Clock
   have nonzero : view.account.question ≠ 0 := by simpa [account, World.account, Book.account, QuestionRow.project] using positive
   rw [Reservation.zeroBurn_reserves view t live mature nonzero] at step
   simpa [World.cut, Reservation.zeroBurn_reserves view t live mature nonzero, Reservation.applyCheckpoint,
-    World.project, Maturity.reserve, Maturity.advance] using step
+    World.project, Maturity.reserve, Maturity.advance] using! step
 
 /-- Physical book facts, independent of the proof-only gifted-share counters. -/
 structure Layout (s : World) : Prop where

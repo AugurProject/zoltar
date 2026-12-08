@@ -71,14 +71,17 @@ import re
 from pathlib import Path
 
 standard = {'propext', 'Classical.choice', 'Quot.sound'}
-native = standard | {'Lean.ofReduceBool', 'Lean.trustCompiler'}
+# Lean 4.36 replaces Lean.ofReduceBool/Lean.trustCompiler with per-proof certificate axioms. The only
+# native proof in this closure is the private bv_decide lemma inv42/deps MaturitySplit.extractTwoSlots.
+certificate = re.compile(r'MaturitySplit\.extractTwoSlots\._native\.bv_decide\.ax_\d+✝')
+native = {'Writer.readback', 'Writer.step'}
 expected = {
     'Run.accounted': standard,
     'Run.cohort_distinct': standard,
     'Run.prefix_delta': standard,
     'Projection.selects': standard,
-    'Writer.readback': native,
-    'Writer.step': native,
+    'Writer.readback': standard,
+    'Writer.step': standard,
     'shared_deadline_wrap': standard,
 }
 reports = Path('cohort-axioms.log').read_text().strip()
@@ -91,7 +94,11 @@ for line in re.split(r"\n(?=')", reports):
     if not match:
         raise SystemExit(f'Unexpected Lean output: {line}')
     name, axioms = match.groups()
-    if name not in expected or set(re.split(r',\s*', axioms or '')) - {''} - expected[name]:
+    if name not in expected:
+        raise SystemExit(f'Unexpected axiom report: {line}')
+    extra = set(re.split(r',\s*', axioms or '')) - {''} - expected[name]
+    certificates = {axiom for axiom in extra if name in native and certificate.fullmatch(axiom)}
+    if extra - certificates or (name in native) != bool(certificates):
         raise SystemExit(f'Unexpected axiom report: {line}')
     expected.pop(name)
 if expected:

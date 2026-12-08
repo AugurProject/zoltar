@@ -8,7 +8,7 @@
 'Inv09.RetirementAccounting.committed_export' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Inv09.RetirementAccounting.committed_import' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Inv09.RetirementAccounting.ReadyAccounting.returned_healthy' depends on axioms: [propext, Quot.sound]
-'Inv09.RetirementAccounting.DecodedCall.projects' depends on axioms: [propext, Quot.sound]
+'Inv09.RetirementAccounting.DecodedCall.projects' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Inv09.RetirementAccounting.CommittedStore.accounted' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Inv09.RetirementAccounting.ChildImport.leaf_readbacks' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Inv09.RetirementAccounting.queued_split_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]

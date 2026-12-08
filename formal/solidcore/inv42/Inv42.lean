@@ -233,7 +233,7 @@ private theorem partition_prefix (entries : List Entry) (key : Key) (positive : 
       simp [through, pointEntries, earlier, included, different, sum] at *
       rw [ih, plus_assoc]
     · by_cases same : entry.deadline = key
-      · simp [through, pointEntries, same, disjoint, BitVec.le_refl, sum] at ih ⊢
+      · simp [through, pointEntries, same, disjoint, sum] at ih ⊢
         rw [ih, ← plus_assoc, plus_comm entry.amounts, plus_assoc]
       · have outside : ¬ entry.deadline ≤ key := fun h => ((key_order _ _ positive).mp h).elim earlier same
         simpa [through, pointEntries, earlier, outside, same] using ih

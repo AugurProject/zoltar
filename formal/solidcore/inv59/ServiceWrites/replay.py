@@ -50,14 +50,16 @@ def compile_module(work, lean, name):
         text=True, timeout=120,
     )
     require(result.returncode == 0 and not result.stderr, result.stdout + result.stderr)
-    reports = [REPORT.fullmatch(line) for line in result.stdout.splitlines()]
-    require(len(reports) == len(roots) and all(reports), f'Unexpected diagnostics in {name}: {result.stdout}')
+    # Lean 4.36 wraps long axiom lists across lines; rejoin each report onto one line.
+    stdout = re.sub(r',\n\s+', ', ', result.stdout)
+    reports = [REPORT.fullmatch(line) for line in stdout.splitlines()]
+    require(len(reports) == len(roots) and all(reports), f'Unexpected diagnostics in {name}: {stdout}')
     for root, report in zip(roots, reports):
         reported, axioms = report.groups()
         require(reported == root or reported.endswith(f'.{root}'), f'Missing audit report for {root}')
         require({axiom.strip() for axiom in (axioms or '').split(',') if axiom.strip()} <= AXIOMS,
                 f'Unexpected axioms for {root}: {axioms}')
-    print(result.stdout, end='')
+    print(stdout, end='')
     return len(reports)
 
 

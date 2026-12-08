@@ -170,11 +170,11 @@ private theorem split_exact (b : Book) (u raw : Nat) (qs rs : List Question)
     rw [value] at rem
     simp only [ActiveBook.net, rem, value, Nat.mul_div_cancel _ scale_pos]
   dsimp only [reserveAt, reservation]
-  rw [outputs]
+  simp only [outputs]
   change netCash (b.cash - 0 - raw) b.carry * b.weight = b.net * (b.weight - u) ∧
-    b.carry = b.carry ∧ raw * scale * b.weight = u * b.net
+    True ∧ raw * scale * b.weight = u * b.net
   rw [Nat.mul_sub, Nat.mul_comm b.net u]
-  exact ⟨by omega, rfl, exactCash.symm⟩
+  exact ⟨by omega, trivial, exactCash.symm⟩
 
 private theorem floor_ratio (x n d target w : Nat)
     (price : n * w ≤ target * d) : x * n / d * w ≤ x * target := by

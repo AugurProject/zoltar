@@ -124,8 +124,7 @@ private theorem represents {base : MappingBase} {m : Memory} {i : Id} {t : Store
     refine ⟨nz, congrArg Prod.fst entryEq, ?_,
       congrArg (fun e : Entry => e.2.2) entryEq, ?_, ?_, ?_⟩
     · simpa [Inv54.BidPrefix.price, Inv54.BidPrefix.bidMinimumField, readField, entry, Insertion.price] using p
-    · change _ = _ + _ + _
-      rw [show Inv54.BidPrefix.rawLots base m _ = weight base m _ from rfl, w, cached,
+    · rw [show Inv54.BidPrefix.rawLots base m _ = weight base m _ from rfl, w, cached,
         eraseWeight l lv, eraseWeight r rv]
     · rw [← linkL] at il
       exact il lv
@@ -143,7 +142,8 @@ private theorem header (old : Word) (bidder : BitVec 160) :
     intro bit bound
     change bit < width at bound
     simp only [readField, BitVec.getLsbD_extractLsb', bound, decide_true, Bool.true_and]
-    rw [replace_bit _ _ _ _ (by omega)]
+    -- `BitVec 176` matches `BitVec bidHeader.width` only after unfolding.
+    erw [replace_bit bidHeader old (bidder.zeroExtend 176) (offset + bit) (by omega)]
     simp [bidHeader, show offset + bit < 176 by omega]
   refine ⟨?_, ?_, ?_⟩
   · change readField ⟨0, 0, 160⟩ _ = bidder
@@ -172,6 +172,7 @@ private theorem selectedRow {base : MappingBase} {m : Memory} {i : Id}
       replaceField bidHeader (m (bidCell base i 0)) (bidder.zeroExtend 176) := by
     simp [writeBid, writeWord, sep.bids i i 0 1 (by decide) (by decide) (.inr (by decide)),
       sep.bids i i 0 2 (by decide) (by decide) (.inr (by decide))]
+    exact Inv51.Storage.writeField_here _ _ _ _
   have e := writeBid_entry (m := m) (id := i) (b := bidder) (p := p) (l := lots) sep
   obtain ⟨owner, settled, fees⟩ := header (m (bidCell base i 0)) bidder
   simp only [readBid, bidField, ownerField, settledField, feesRemovedField] at *
@@ -318,23 +319,23 @@ theorem Route.refines {auth : Observation → Prop} {ctx : Context} {key : Word}
   have afterCount : scalar obs.after countField = id.toNat := by
     rw [scalar_word _ _ rfl rfl]
     change (obs.after countCell).toNat = _
-    rw [tailScalar _ (by decide), published, publish, writeField_elsewhere _ _ _ _ _ (by decide : countCell ≠ rootCell),
+    erw [tailScalar _ (by decide), published, publish, writeField_elsewhere _ _ _ _ _ (by decide : countCell ≠ rootCell),
       nodeOnly _ addresses.narrow.countNodes]
     exact scalar_count addresses.narrow _ _ _
   have startAt (cell : Word) (cnt : cell ≠ countCell) (nodes : OutsideNodes base cell)
       (bids : ∀ s, s < 3 → cell ≠ bidCell base id s) : started cell = obs.funded cell := by
     unfold started start
-    rw [node_at (by decide : nodeSubtreeLots.slot < 3) cell nodes,
+    erw [node_at (by decide : nodeSubtreeLots.slot < 3) cell nodes,
       node_at (by decide : nodeHeight.slot < 3) cell nodes]
     unfold writeBid
     simp only [writeWord, ite_eq_right (bids 2 (by decide)), ite_eq_right (bids 1 (by decide))]
-    rw [writeField_elsewhere _ _ _ _ _ (bids 0 (by decide))]
+    erw [writeField_elsewhere _ _ _ _ _ (bids 0 (by decide))]
     exact ite_eq_right cnt
   have stable (cell : Word) (dep : cell ≠ depositCell) (cnt : cell ≠ countCell)
       (rt : cell ≠ rootCell) (nodes : OutsideNodes base cell)
       (bids : ∀ s, s < 3 → cell ≠ bidCell base id s)
       (tail : cell ∉ obs.tail.map Prod.fst) : obs.after cell = obs.before cell := by
-    rw [tailAt _ tail, published, publish, writeField_elsewhere _ _ _ _ _ rt, nodeOnly _ nodes,
+    erw [tailAt _ tail, published, publish, writeField_elsewhere _ _ _ _ _ rt, nodeOnly _ nodes,
       startAt _ cnt nodes bids, fundedAt _ dep]
   have scalarFrame (cell : Word) (bound : cell.toNat ≤ 18) (dep : cell ≠ depositCell)
       (cnt : cell ≠ countCell) (rt : cell ≠ rootCell) : obs.after cell = obs.before cell :=
@@ -346,7 +347,7 @@ theorem Route.refines {auth : Observation → Prop} {ctx : Context} {key : Word}
     have nodes : OutsideNodes base depositCell := addresses.scalarNodes _ (by decide)
     have bids (s : Nat) (hs : s < 3) : depositCell ≠ bidCell base id s :=
       addresses.scalarBids _ _ _ (by decide) hs
-    rw [tailScalar _ (by decide), published, publish,
+    erw [tailScalar _ (by decide), published, publish,
       writeField_elsewhere _ _ _ _ _ (by decide : depositCell ≠ rootCell),
       nodeOnly _ nodes, startAt _ (by decide) nodes bids,
       show obs.funded depositCell = obs.depositWord by simp [Observation.funded, writeWord],
@@ -356,7 +357,7 @@ theorem Route.refines {auth : Observation → Prop} {ctx : Context} {key : Word}
       readBid_frame (publish_same addresses.narrow id).2,
       readBid_frame (nodeOnly.bids addresses.narrow.toSeparated id), row]
     unfold started start
-    rw [readBid_frame ((node_at (by decide : nodeSubtreeLots.slot < 3)).bids addresses.narrow.toSeparated id),
+    erw [readBid_frame ((node_at (by decide : nodeSubtreeLots.slot < 3)).bids addresses.narrow.toSeparated id),
       readBid_frame ((node_at (by decide : nodeHeight.slot < 3)).bids addresses.narrow.toSeparated id)]
     exact selectedRow addresses.narrow
   have otherRow (i : Id) (ne : i ≠ id) : readBid base obs.after i = readBid base obs.before i := by
@@ -415,7 +416,10 @@ theorem Route.refines {auth : Observation → Prop} {ctx : Context} {key : Word}
   · rw [returned, fullOwner_key, selected, row, route.parties.2.2.2.2]
   · have settled := congrArg BidRow.settled (selected.trans row)
     rw [returned]
-    simpa [readBid, bidField, settledField, ownerCell, fullId, bidCell] using settled
+    simp [readBid, bidField, settledField, ownerCell, fullId, bidCell] at settled ⊢
+    -- Lean 4.36 finds no `LawfulBEq` for this field width; read the `bne` through `decide`.
+    simp only [bne, Bool.not_eq_false'] at settled
+    exact of_decide_eq_true settled
   · intro different
     change readField ownerField (obs.after (ownerCell base key)) =
       readField ownerField (obs.before (ownerCell base key))

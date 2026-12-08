@@ -233,6 +233,15 @@ def main():
     'Inv54.OpeningWrites.abi_return_from_open': NATIVE_AXIOMS,
     'Inv54.OpeningWrites.Example.positive_public_application': NATIVE_AXIOMS,
     'Inv54.OpeningWrites.Example.opening_at_cap_one': NATIVE_AXIOMS,""")
+        owners = 'NATIVE_OWNERS = {'
+        require(script.count(owners) == 1, 'Published replay certificate owners drift')
+        script = script.replace(owners, owners + """
+    'Inv54.OpeningWrites.abi_return_from_open': WRAPPER | MIN,
+    'Inv54.OpeningWrites.Example.positive_public_application': WRAPPER | MIN | {
+        f'Inv54.OpeningWrites.Example.{name}' for name in (
+            'separated', 'firstSnapshot', 'firstSubmission', 'secondSubmission', 'quoteSnapshot',
+            'positive_public_application')},
+    'Inv54.OpeningWrites.Example.opening_at_cap_one': {'Inv54.OpeningWrites.Example.separated'},""")
         driver.write_text(script)
         subprocess.run(['python3', '-IB', str(driver)], cwd=ROOT, check=True)
 

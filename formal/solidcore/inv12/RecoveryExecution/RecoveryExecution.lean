@@ -101,9 +101,9 @@ theorem firstFunding (s : Storage) (row source settlement : Word)
     simp only [store, ite_eq_right (slot27 row), ite_eq_right (slot47 row), noPanic, ite_false, ite_true]
     simp only [packedWrite, expectedWithdrawal]
     split <;> simp_all
-  · simpa only [store, ite_eq_right (slot75 row), ite_eq_left rfl] using (update_flag (s (row + 7))).1
-  · simpa only [store, ite_eq_right (slot75 row), ite_eq_left rfl] using (update_flag (s (row + 7))).2
-  · simpa only [store, ite_eq_left rfl] using BitVec.toNat_sub_of_le bound
+  · simpa only [store, ite_eq_right (slot75 row), ↓reduceIte] using (update_flag (s (row + 7))).1
+  · simpa only [store, ite_eq_right (slot75 row), ↓reduceIte] using (update_flag (s (row + 7))).2
+  · simpa only [store, ↓reduceIte] using BitVec.toNat_sub_of_le bound
   · intro slot flags neutral
     simp only [store, ite_eq_right flags, ite_eq_right neutral]
 
@@ -180,7 +180,7 @@ theorem committedFullChoice {scope : PendingHistory.Scope} {c : Cut}
   let source := BitVec.ofNat 256 c.source
   let row := forkSlot source
   have guard : flagByte (call.input (row + 7)) = 0 := by
-    simpa only [row, source, cold] using flagRead
+    simpa only [row, source, cold] using! flagRead
   have cashEq : (call.input (row + 2)).toNat = c.reads.coordinatorCash := cashRead.trans cash
   have fits : call.input (row + 4) ≤ call.input (row + 2) := by
     rw [BitVec.le_def, assignedRead, cashEq]

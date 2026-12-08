@@ -274,7 +274,7 @@ theorem successful {route : Route} {call : Call} {clocks : Clocks}
   have live : ((liveState op (funding route op call) clocks).questions key).deadline = 0 ∨
       (liveState op (funding route op call) clocks).checkpoint key.1
         ((liveState op (funding route op call) clocks).questions key).deadline = none := by
-    simpa only [opening, liveState, funding, mature_project] using commit.live
+    simpa only [opening, liveState, funding, mature_project] using! commit.live
   have escrow : readBalance s.project key =
       ((s.mature key.1 clocks.liveTick clocks.liveAppend).project.questions key).balance := by
     rw [mature_project, ← freeze_balance s.project key.1 clocks.liveTick clocks.liveAppend key]
@@ -295,7 +295,7 @@ theorem successful {route : Route} {call : Call} {clocks : Clocks}
       commit.burnDivisorPositive, stable', commit.thresholdPositive, live, commit.escrowPositive,
       by
         rw [← due] at covered
-        simpa only [amountDue, mature_project] using covered⟩
+        simpa only [amountDue, mature_project] using! covered⟩
   have result := literal (Committed.commit checked)
   obtain ⟨_, positive, _, _, transfers, _, claims, balance, haircut, frame⟩ := result
   have reporterEq : (s.final key T burnDivisor clocks).project =

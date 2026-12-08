@@ -80,3 +80,14 @@ The [examples](Examples.lean) exercise a first seal converting 5 and reaching
 migration credit 21, an intervening settlement write, a zero reseal, and the
 converted fork timestamp and visible question read in the final world.
 A changed clock at reporter return fails the zero-reseal frame.
+
+## Lean 4.36 axiom report
+
+`axioms.txt` is the reviewed Lean 4.36 report; `axioms-4.28.txt` keeps the Lean 4.28 report it replaces. Every root now depends on `propext, Classical.choice, Quot.sound`. Under Lean 4.28, `calls_read` and `activationFrame` depended on `propext` alone and the other five roots on `propext, Quot.sound`.
+
+The statements are unchanged. A provenance probe compiled against the replay's own build walks the constants used by each declaration's type and value (including theorem bodies). It finds every new axiom in the Lean 4.36 core string order, which the slot comparisons and the `patch` definition use:
+
+- `Classical.choice`: `String.instLinearOrderPackage` [Init.Data.String.Compare] → `Std.LinearOrderPackage.ofLE` → `Std.instLawfulOrderMinOfIsLinearPreorderOfLawfulOrderLeftLeaningMin` → `Classical.propDecidable`; or `String.instLawfulEqOrd` [Init.Data.String.Compare] → `Std.instOrientedOrdOfLawfulOrderOrd` → `Classical.Order.instBEq` → `Classical.propDecidable`.
+- `Quot.sound` (for `calls_read` and `activationFrame`): `Std.instLawfulBEqOrdOfLawfulOrderOrdOfLawfulOrderBEq` [Init.Data.Order.LemmasExtra] → `forall_congr` → `funext` → `Quot.sound`.
+
+The migration's only proof edit here replaces a structure-injectivity `simp` in `successfulWrapper` with `unfold` and `rw`. Neither adds an axiom, and the probe's path for that root does not pass through it.

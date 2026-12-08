@@ -63,7 +63,7 @@ theorem reached_prefix_block (fuel : Nat) (enough : 131 ≤ fuel)
   let args (word : Nat) := [(ret, Source.Value.word word), (arg, .word key.toNat)]
   let rebased := rebase ctx state
   obtain ⟨actualLots, fits, actual⟩ := prefix_body_of_search fuel table ctx rebased id ahead enough
-    binding.root binding.nodes binding.bids binding.before (by simpa only [rebase_memory] using found)
+    binding.root binding.nodes binding.bids binding.before (by simpa only [rebased, rebase_memory] using found)
   obtain ⟨isoLots, _, isolated⟩ := prefix_body_of_search fuel table model.core.context state id ahead enough
     binding.root binding.nodes binding.bids binding.before found
   let word := BitVec.ofNat 256 ahead
@@ -133,9 +133,9 @@ theorem reached_prefix_block (fuel : Nat) (enough : 131 ≤ fuel)
     rw [next_of _ _ _ _ _ _ _ inner, next_of _ _ _ _ _ _ _ declView, Stmt.evalList, step]
     cases result <;> simp only [Stmt.evalList, then_pure]
   by_cases short : ahead < capacity.toNat
-  · rw [if_pos short] at compare ⊢
+  · rw [ite_eq_left short] at compare ⊢
     exact finish _ compare
-  · rw [if_neg short] at compare ⊢
+  · rw [ite_eq_right short] at compare ⊢
     exact finish _ compare
 
 end Inv54.QuoteWrapper

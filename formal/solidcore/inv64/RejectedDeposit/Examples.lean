@@ -23,7 +23,7 @@ private def snapshot (expiry sponsorSlot : Nat) : Snapshot where
 
 private def fees (id : Nat) : Nat := if id = 5 then 6 else 0
 
-private def live (expiry sponsorSlot : Nat) : LiveInputs (snapshot expiry sponsorSlot) fees 1 := by
+private theorem live (expiry sponsorSlot : Nat) : LiveInputs (snapshot expiry sponsorSlot) fees 1 := by
   constructor <;> simp [snapshot, fees, positions, accountOf] <;> decide
 
 private def sponsor : ReportAttempt :=

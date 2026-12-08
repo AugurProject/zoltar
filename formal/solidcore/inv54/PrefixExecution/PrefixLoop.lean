@@ -87,7 +87,7 @@ theorem loop_of_run {code : LoopCode} {state : State} {overhead : Nat}
       by_cases same : cursor = target
       · subst cursor
         rw [show (target != target) = false by simp]
-        exact ⟨lots, rfl, by simpa only [run, ite_eq_left rfl] using found⟩
+        exact ⟨lots, rfl, by simpa only [run, ↓reduceIte] using found⟩
       · have testTrue : (cursor != target) = true := by simpa using same
         rw [testTrue]
         change ∃ exitLots, (do

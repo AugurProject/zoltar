@@ -214,7 +214,7 @@ theorem installed_retry_at (atCall : PaymentAt h runtime modules f)
         incoming a result.trace := by
   have sameEntry : entry retryFrame = entry f := by simp [entry, sameCall, sameSelector]
   have retryRead : readPayment {h with through := retryFrame.checkpoint} retryFrame = some result := by
-    simpa only [readPayment, sameQueues, sameEntry] using read
+    simpa only [readPayment, sameQueues, sameEntry] using! read
   obtain ⟨failure, restored, _, _⟩ := installed_retry atCall read positive failed resumed
   obtain ⟨success, effects, _⟩ := installed_delivery atRetry.1 retryRead positive resumed
   exact ⟨failure, restored, success, effects⟩

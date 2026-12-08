@@ -220,7 +220,7 @@ theorem common_cut {s cutStorage : Physical} (cut : Cut cutStorage) (common : Pr
     split at found
     · contradiction
     · exact congrArg Request.id (Option.some.inj found)
-  exact ⟨same, by simpa [Source.key, same] using words.1⟩
+  exact ⟨same, by simpa [Source.key, same] using! words.1⟩
 
 /-- Same guard, physical payload and source suffix, with the piece/delivery
 join needed by the inventory proof. -/
@@ -280,7 +280,7 @@ theorem sealed_prefix {source child last points id}
     simpa [assign, bucket, PositionStorage.write, separate] using bounded
   obtain ⟨value, read⟩ := ahead_executes (id := id) next.committed.1 word
   refine ⟨next_assignment history.committed.2 room clear, value, read, ?_⟩
-  simpa only [assign_order, ite_eq_left rfl, Nat.add_sub_cancel] using next.ahead read
+  simpa only [assign_order, ↓reduceIte, Nat.add_sub_cancel] using next.ahead read
 
 #print axioms Settlement.preserves
 #print axioms request_addShare

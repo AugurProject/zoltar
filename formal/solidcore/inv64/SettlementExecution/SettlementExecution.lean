@@ -328,7 +328,7 @@ theorem successful_deposit {c : Cut} {r : Route} {amount : Nat} {p : Receipt}
   have result := canonical_execution
     (s := withCheckpointFees (snapshot c r).storage (selectedFees c r p))
     binding ledger hp read cache uncertainty pay
-  refine ⟨by simpa only [owner] using result, rep, ?_, ?_⟩
+  refine ⟨by simpa only [owner] using! result, rep, ?_, ?_⟩
   · simp [commitRescue, ran, read, committed]
   · change liquidationStarted c.prices.market (positions (rescueStorage c r p _) r.owner) = 0 ∧
       liquidationElapsed c.prices.market (positions (rescueStorage c r p _) r.owner) = 0

@@ -170,6 +170,8 @@ def audit(path, output):
     missing = ROOTS[path.name] - names
     source.require(not missing, f'Missing theorem roots: {sorted(missing)}')
     private_prefix = rf"(?:_private\.{re.escape(path.stem)}\.\d+\.)?"
+    # Lean 4.36 wraps a long axiom list over lines (`[propext,\n Classical.choice,\n Quot.sound]`); rejoin it.
+    output = re.sub(r',\n\s+', ', ', output)
     for line in output.splitlines():
         match = re.fullmatch(rf"'{private_prefix}Inv10\.FirstObservation\.(\w+)' "
                              r"(?:depends on axioms: \[(.*)\]|does not depend on any axioms)", line)

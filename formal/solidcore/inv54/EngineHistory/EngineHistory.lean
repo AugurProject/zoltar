@@ -475,7 +475,8 @@ theorem catalogue {openAuth : OpenAuth} {opened : Inv54.OpeningWrites.Observatio
     have unspent : (readBid mappingBase atQuote.memory id).settled = false := by
       have raw := qm ▸ unsettled
       rw [full] at raw
-      simpa [ownerCell, readBid, bidField, bidCell, fullId, settledField] using raw
+      simp [ownerCell, readBid, bidField, bidCell, fullId, settledField] at raw ⊢
+      simp [raw]
     have close := Inv54.CommittedHistory.committed_position origin
       (through key tracked).continuation owner unspent ((openedAt key tracked).setup facts.snapshot)
       apart (lm ▸ success) (li ▸ lm ▸ commit)
@@ -483,7 +484,7 @@ theorem catalogue {openAuth : OpenAuth} {opened : Inv54.OpeningWrites.Observatio
     rw [full, Inv54.QuoteRead.execute_quoteAt] at value
     have eq : actual = amount := Option.some.inj (quoted.symm.trans (qm ▸ value))
     refine ⟨commit, clearing, fun positive => ?_⟩
-    simpa [full, qm] using zero (eq.symm ▸ positive)
+    simpa [full, qm] using! zero (eq.symm ▸ positive)
 
 end Inv54.EngineHistory
 

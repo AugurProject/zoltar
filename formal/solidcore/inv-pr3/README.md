@@ -20,6 +20,8 @@ python3 -IB formal/solidcore/inv-pr3/pr3_reviewed.py clean REVISION PATHSPEC...
 python3 -IB formal/solidcore/inv-pr3/pr3_reviewed.py overlay TREE
 ```
 
+[`historical.json`](historical.json) covers a proof that a pre-migration refactor changed after replays pinned it, where the refactored file no longer fits those replays' module lists. Each entry names the exact historical blob, the refactor commits, the revisions that pin the blob, and the file's exact base digest. A replay's pin passes the pinned blob and the current file to `historical_source`. When the entry matches, the replay compiles the historical proof, or a separately reviewed port named by its digest in `historical/`, and the current file must still be its exact base bytes or their reviewed migration. Any other bytes fail, and a test checks every digest and commit list against Git.
+
 ## Registering the migration
 
 Once the migration's edits are final, run [`register.py`](register.py) from the repository root. It never runs Lean or Lake. It lists a changed file only if one of these holds:
@@ -34,3 +36,53 @@ python3 -B formal/solidcore/inv-pr3/register.py --attest LEAN_SHA256SUMS --attes
   --digest-map SOLIDCORE_DIGESTS --write
 python3 -B -m unittest discover -s formal/solidcore/inv-pr3
 ```
+
+## Shared compile cache
+
+[`lean_cache.py`](lean_cache.py) lets replays reuse an individual Lean compile from another replay when every input that can affect it is identical. Install its front end as `lean`, before the compiler that serializes Lean processes:
+
+```sh
+#!/bin/sh
+exec python3 -IB /path/to/formal/solidcore/inv-pr3/lean_cache.py exec -- "$@"
+```
+
+`LEAN_CACHE_NEXT` names the compiler it runs on a miss or bypass. `LEAN_CACHE_STORE` names the cache directory, and without it the front end only passes calls through. `LEAN_CACHE_TOOLCHAIN` names the real toolchain prefix. `LEAN_CACHE_LIBRARIES` lists library manifests, separated by `:`. `LEAN_CACHE_SOURCES` lists local olean directories as `OLEAN_ROOT=SOURCE_ROOT`.
+
+A library manifest covers prebuilt immutable libraries, such as SolidCore with Mathlib and its other Lake packages. It records:
+
+- the olean roots in search order, including absent ones
+- the digest and stat of every file under each root, including `.olean.server`, `.olean.private` and `.ir` parts
+- the native libraries beside each root
+- extra files such as `lake-manifest.json`
+- each module's direct imports, read from the clean source checkout the sealed manifest names
+
+It is built only from roots that an authenticated sealed manifest names, and each root's tree digest must match:
+
+```sh
+python3 -IB formal/solidcore/inv-pr3/lean_cache.py manifest OUT --authenticated-by SEALED.json \
+  --root ROOT... --extra lake-manifest.json
+```
+
+An import that resolves into a manifest root is keyed by the manifest digest. Library sources may use the module system and any tactics. For each compile, the front end follows the recorded imports from the library modules it imports and checks only the files those modules can load, plus every native library and extra file. A module whose imports could not be read makes it check the whole library. The front end bypasses the cache when any of these hold:
+
+- a checked file's stat differs from the manifest and its content does too
+- a reached module gained or lost a file part
+- an earlier library root holds another copy of a reached module
+- an absent root now exists
+- the manifest or the sealed manifest has changed
+- the roots appear on `LEAN_PATH` out of order
+- another root holds one of the library's modules
+
+The cache key covers:
+
+- the contents of the toolchain's `bin/lean`, `bin/cadical` and `lib/`
+- the command line, with the source, root and output paths replaced by placeholders
+- the module name and the source bytes
+- every `LEAN_*` environment variable except `LEAN_PATH` and the `LEAN_CACHE_*` variables
+- the transitive import closure resolved on the current `LEAN_PATH`, with the bytes of each loaded `.olean`, `.olean.server`, `.olean.private` and `.ir` file
+
+An imported module counts only if its olean comes from the toolchain, an authenticated library manifest, a stored compile, or a local source root whose sources pass the checks below. The front end bypasses the cache for any other import, a source that can read files, the environment or processes while elaborating (`#eval`, `run_cmd`, `include_str`, `IO` and similar, outside comments and string literals), module-system sources, a module that shadows the toolchain, and flags it does not model. That includes `--plugin`, `--load-dynlib`, `--run`, `--profile` and Lake's `--setup`. The one `#eval` allowed is the constructor self-check that ends each generated Solidity model, matched exactly apart from its module name and string literals: its value is a `String`, so it runs no IO action, and its output is recorded and replayed.
+
+The front end stores each compile on its own, in a fresh directory renamed into place, as soon as it exits 0 with every declared output. A later failure in the same replay does not remove it. It never stores a failed compile, and it skips storing when the compiler's messages name a scratch path other than the source path in a diagnostic location. On a hit, it re-hashes every stored file, writes the outputs, and replays the recorded messages with the current source path. Any damaged or unusable entry is a miss. With `LEAN_CACHE_VERIFY=1` the front end compiles anyway and reports `verify-ok` or `verify-mismatch`. Every decision is logged on standard error as `CACHE <hit|miss|store|nostore|bypass|verify-ok|verify-mismatch> MODULE REASON`.
+
+The cache never replaces a replay's checks: replays still check outputs, axioms and evidence. `lean_cache.py promote SOURCE TARGET` merges verified entries between stores, and `lean_cache.py verify STORE` re-hashes every entry. [`test_lean_cache.py`](test_lean_cache.py) runs these rules against a fake compiler.

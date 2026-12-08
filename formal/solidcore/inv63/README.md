@@ -147,11 +147,12 @@ or prove that every permitted projected mutation is reachable on-chain.
 
 ## Lean 4.36 axiom delta
 
-Under Lean 4.36 one report gains `Classical.choice`; `replay.sh` pins exactly this delta for that theorem.
+Under Lean 4.36 two reports gain `Classical.choice`; `replay.sh` pins exactly these deltas for those theorems.
 
 | Theorem | Lean 4.28 | Lean 4.36 |
 |---|---|---|
 | `Inv63.Current.freeze_export_account` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+| `Inv63.Current.settle_account` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
 
-The axiom enters through Lean core: `freeze_export_account` → `Nat.instLawfulEqOrd` → `Nat.instTransOrd` →
+The axiom enters through Lean core: `freeze_export_account` and `settle_account` → `Nat.instLawfulEqOrd` → `Nat.instTransOrd` →
 `Std.TransOrd.compareOfLessAndEq_of_antisymm_of_trans_of_total_of_not_le` (`Init.Data.Order.Ord`). The migration's tactic edits are axiom-free (`if_pos`/`if_neg`/`if_true`/`if_false` and their `ite_*` replacements depend on no axioms); definitions and statements are unchanged. The chain was reproduced by compiling a provenance probe that walks the constants used by each declaration's type and value to the axiom.

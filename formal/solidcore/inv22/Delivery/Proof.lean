@@ -147,7 +147,7 @@ theorem committed_projection
   obtain ⟨owner, live, amount, _, engine, cleared, _⟩ := committed_operands step
   have fill := live_fill cut 0 book receipt.path (currentBook ▸ live)
   rw [← currentBook] at fill
-  simp only [claim, Reads.cohort, ite_eq_right (Nat.ne_of_gt live)]
+  simp only [claim, Reads.cohort, Nat.ne_of_gt live, ↓reduceIte]
   refine ⟨?_, cleared.symm, congrArg (s.detachedLots + ·) fill, ?_⟩
   · simpa [selected, ClaimOrder.effective, Reads.order, ClaimOrder.remove_projection] using engine.symm
   · rw [owner, ite_eq_left rfl, amount]

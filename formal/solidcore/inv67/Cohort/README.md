@@ -78,6 +78,10 @@ The checker pins the settlement source inputs at `f244fadbfe`, checks the
 published INV-42 map inputs, and reuses the PooledRun source binders and
 arithmetic dependencies. It compiles into scratch space and audits the
 exported theorem axioms, including INV-42’s inherited native reduction
-trust for the writer bridge. The example exercises a reschedule, explicit
+trust for the writer bridge. Under Lean 4.36 that trust appears as
+`bv_decide` certificate axioms owned by `MaturitySplit.extractTwoSlots`
+instead of `Lean.ofReduceBool` and `Lean.trustCompiler`. The writer
+theorems must use certificates from exactly that owner, and the other
+theorems must use none. The example exercises a reschedule, explicit
 removal, a zero-delta freeze, the strict deadline boundary, and two
 distinct questions with a shared deadline across a prefix wrap.

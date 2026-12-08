@@ -24,7 +24,10 @@ INV59 = HERE.parent
 INV58 = INV59.parent / 'inv58'
 BASELINE = '9a866d6895cd44b58e078409032bb0653968e8aa'
 # Exact ordered Lean axiom reports, including the imported proof closure.
-AXIOM_REPORT_SHA256 = '8466140b5d79d01087c8f233de43fe49c3cdf244f5d5579bdae8c391b24f46e3'
+# Exact digest of the reviewed Lean 4.36 report (axioms-4.36.txt). The Lean 4.28 report (axioms-4.28.txt)
+# had digest 8466140b5d79d01087c8f233de43fe49c3cdf244f5d5579bdae8c391b24f46e3; the four theorems that differ gain only standard axioms
+# through Lean 4.36 core instances, with unchanged statements (README).
+AXIOM_REPORT_SHA256 = 'd0f9d4ae668362aae39dc6ca009ab575fdbb4db005491b080c6029cbf6e526f8'
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(INV59))
 from replay import REPO, Source, compile_sources, project, require, run

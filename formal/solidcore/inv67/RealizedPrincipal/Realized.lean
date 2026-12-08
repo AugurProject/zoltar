@@ -58,7 +58,7 @@ private theorem reserve_payment (s : State) (l r : List Question) (q : Question)
   let v := scaledValue q.units b.net b.weight
   have cap : q.units ≤ b.weight := by
     suffices h : units s.active.questions ≤ s.active.weight by
-      simp [sel, units, List.sum_append_nat] at h
+      simp [sel, units] at h
       change q.units ≤ s.active.weight
       omega
     exact wf.1.2.2.1

@@ -56,7 +56,7 @@ private theorem active_bound {m s q} (wf : s.project.WellFormed) (route : Routed
   · apply Nat.le_trans (floor_le _ _ _ upper.1)
     obtain ⟨l,r,sel⟩ := List.append_of_mem mem
     have cap := wf.1.2.2.1
-    simp [sel, units, List.sum_append_nat, Position.upper, QuestionRow.project] at cap
+    simp [sel, units, Position.upper, QuestionRow.project] at cap
     omega
 
 private theorem frozen_zero {m s q cash} (wf : s.project.WellFormed)

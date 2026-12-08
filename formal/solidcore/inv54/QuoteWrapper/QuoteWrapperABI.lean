@@ -65,7 +65,7 @@ theorem read_encoded_selector (value : Nat) (tail : ABI.Bytes) (fits : value < 2
     exact List.take_of_length_le (Nat.le_of_eq length)
   have size : 4 ≤ (ABI.encodeSelector value ++ tail).length := by simp [length]
   simp only [ABI.readSelector?, ABI.readBytes?, ABI.selectorBytes, List.drop_zero]
-  rw [if_pos size, take]
+  rw [ite_eq_left size, take]
   simp only [ABI.encodeSelector, clean, normalize_wordToBytes, ABI.bytesToWordBE, Option.some.injEq]
   change Shared.norm (foldBytes (ABI.wordToBytesBE 4 value) 0) = _
   rw [fold_wordToBytes 4 _ _ fits, Nat.zero_mul, Nat.zero_add, clean]

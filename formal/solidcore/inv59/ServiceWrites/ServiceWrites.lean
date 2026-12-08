@@ -33,7 +33,10 @@ theorem write_matches_token (distinct : p.sender ≠ p.recipient) (positive : p.
   · obtain ⟨code, call, returndata⟩ := status
     simp [write, observedEndpoints, code, call, returndata, Inv59.tokenDelivery,
       positive, distinct, Inv59.checkedAdd, Inv59.wordLimit, sender, recipient]
-    omega
+    -- Lean 4.36 leaves the checked-add `if` unreduced; case on its bound.
+    by_cases bound : o.senderAfter + p.amount <
+        115792089237316195423570985008687907853269984665640564039457584007913129639936 <;>
+      simp [bound] <;> omega
   · have rejected : ¬ Inv59.accepted o p.amount := fun h => status ⟨h.1, h.2.1, h.2.2.1⟩
     simp [write, observedEndpoints, status, Inv59.tokenDelivery, positive, rejected]
 

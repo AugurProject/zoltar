@@ -94,3 +94,14 @@ claim that leaves winning lots outstanding, final removal, a detached
 retirement node with a nonzero stored word, the no-current-batch sentinel
 with a nonempty active tree, and the FirstFunding readback. The fixtures are
 Lean readback projections. Replay compiles Solidity for source binding.
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 one report loses an axiom and one gains an axiom; `replay.py` pins exactly the new sets.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv12.FreezeInventory.installed_lots` | `propext, Classical.choice, Quot.sound` | `propext, Quot.sound` |
+| `Inv12.FreezeInventory.cut_bid_ids` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+
+`Cohort.lean` and `FreezeInventory.lean` are unchanged, so both statements and proofs are the same. The proof of `installed_lots` rewrites with local lemmas and closes with `simp [Nat.min_eq_left funded]`; under Lean 4.36 that call no longer reaches `Classical.choice`. For `cut_bid_ids`, a provenance probe compiled against the replay's own build walks the constants used by each declaration's type and value (including theorem bodies) and finds the new axiom in Lean 4.36 core: `Nat.instLawfulEqOrd` → `Nat.instTransOrd` [Init.Data.Order.Ord] → `Std.TransOrd.compareOfLessAndEq_of_antisymm_of_trans_of_total_of_not_le` → `lt_iff_not_gt_and_ne_of_antisymm_of_total_of_not_le` [Init.Data.Ord.Basic] → `Classical.not_not` → `Classical.propDecidable` [Init.Classical] → `Classical.choice`. Every other report keeps its exact Lean 4.28 set.

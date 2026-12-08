@@ -71,7 +71,7 @@ private theorem potential_mono (s : Snapshot) (l r : List QuestionRow) (q : Ques
   apply Nat.mul_le_mul_right
   have claim := Nat.div_le_div_right (c := a.supply) (Nat.mul_le_mul_right a.question held)
   simp [Snapshot.write, Snapshot.project, Portfolio.claims, QuestionRow.project,
-    Portfolio.Question.claim, List.sum_append_nat]
+    Portfolio.Question.claim]
   omega
 
 /-- The accounting snapshots omit clocks that advance without any fee-unit change.
@@ -109,7 +109,7 @@ private theorem extend {o s z : Snapshot} {cs : List PublicRun.Call} {call : Pub
     (past : Budget o cs s)
     (step : z.project.potential + call.payout * scale ≤ s.project.potential + call.deposit * scale) :
     Budget o (cs ++ [call]) z := by
-  simp [Budget, payouts, deposits, List.sum_append_nat, Nat.add_mul] at *
+  simp [Budget, payouts, deposits, Nat.add_mul] at *
   omega
 
 theorem project {m o cs s} (run : Prefix m o cs s)
@@ -126,7 +126,7 @@ theorem project {m o cs s} (run : Prefix m o cs s)
         (mintQuote d s.weight s.project.net q.units q.supply).2 (received m recipient h) gate
         (by simp [row, live]) pos issued cap
       subst h
-      simpa [row, afterMint, balance, Portfolio.Book.account, QuestionRow.project] using call
+      simpa [row, afterMint, balance, Portfolio.Book.account, QuestionRow.project] using! call
     · have ordinary := ((PublicRun.Step.mint l r q d h sel pos issued returned target rfl).toPortfolio
         ih.2.1).potential_bound
       have comparison := potential_mono s l r q (afterMint (s.project.account q.project) d)

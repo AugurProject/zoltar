@@ -1,6 +1,7 @@
 """Rebuild pinned QuoteRead and PrefixExecution dependencies and audit QuoteWrapper."""
 
 import os
+import re
 from pathlib import Path
 import runpy
 import subprocess
@@ -23,7 +24,22 @@ PREFIX_MODULES = (
 )
 WORD_AXIOMS = {'propext', 'Quot.sound'}
 BASE_AXIOMS = WORD_AXIOMS | {'Classical.choice'}
-NATIVE_AXIOMS = BASE_AXIOMS | {'Lean.ofReduceBool', 'Lean.trustCompiler'}
+# Lean 4.36 replaces Lean.ofReduceBool/Lean.trustCompiler with per-proof certificate axioms named
+# `<owner>._native.native_decide.ax_<n>_<m>`. Each native root must use exactly its expected owners.
+# A private owner from another module prints with a trailing `✝`. Owners are checked exactly per root.
+CERTIFICATE = re.compile(r'(Inv54\.[\w.]+?)\._native\.native_decide\.ax_\d+_\d+✝?')
+BINDING = {'Inv54.PrefixExecution.checked_binding', 'Inv54.PrefixExecution.checked_present'}
+WRAPPER = BINDING | {'Inv54.QuoteWrapper.checked_wrapper_binding'}
+MIN = {'Inv54.PrefixExecution.checked_present', 'Inv54.QuoteWrapper.checked_min_binding'}
+NATIVE_OWNERS = {
+    'Inv54.PrefixExecution.checked_binding': BINDING,
+    'Inv54.PrefixExecution.prefixBridge_of_represents': BINDING,
+    'Inv54.QuoteWrapper.checked_wrapper_binding': WRAPPER,
+    'Inv54.QuoteWrapper.checked_min_binding': MIN,
+    'Inv54.QuoteWrapper.abi_return_of_represents': WRAPPER | MIN,
+    'Inv54.QuoteWrapper.abi_return_at_cut': WRAPPER | MIN,
+}
+NATIVE_AXIOMS = BASE_AXIOMS
 EXACT_AXIOMS = {
     'Inv54.PrefixExecution.checked_binding': NATIVE_AXIOMS,
     'Inv54.PrefixExecution.prefixBridge_of_represents': NATIVE_AXIOMS,
@@ -107,6 +123,11 @@ def main():
             for root, (actual, axioms) in zip(roots, reports):
                 require(actual == root or actual.endswith('.' + root), f'{name}: unexpected report {actual}')
                 used = {axiom.strip() for axiom in axioms.split(',')} if axioms else set()
+                certificates = {axiom for axiom in used if actual in NATIVE_OWNERS and CERTIFICATE.fullmatch(axiom)}
+                owners = {CERTIFICATE.fullmatch(axiom).group(1) for axiom in certificates}
+                used -= certificates
+                require(owners == NATIVE_OWNERS.get(actual, set()),
+                        f'{actual}: certificate owners drift: {sorted(owners)}')
                 if actual in EXACT_AXIOMS:
                     require(used == EXACT_AXIOMS[actual], f'{actual}: axiom set drift: {used}')
                 else:
@@ -139,6 +160,8 @@ def main():
                 require(driver['sha'](binding.encode()) == driver['CHECKED'], 'Typed quote slice drift')
         for name in PREFIX_MODULES:
             print(check(name, (published / prefix / f'{name}.lean').read_text()), end='')
+        # PR3 decodes calldata through private SolidCore helpers; INV-48 names them and proves the plain case.
+        check('Inv48AbiPointers', (ROOT / 'formal/solidcore/inv48/Inv48AbiPointers.lean').read_text())
         for name in ('QuoteWrapperABI', 'QuoteWrapperEntry', 'QuoteWrapperStorage', 'QuoteWrapperControl',
                      'QuoteWrapperBody', 'QuoteWrapperArithmetic', 'QuoteWrapperPrefix', 'QuoteWrapperMath',
                      'QuoteWrapperMin', 'QuoteWrapperBridge', 'QuoteWrapperBinding',

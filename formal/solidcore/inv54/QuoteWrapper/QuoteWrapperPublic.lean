@@ -22,9 +22,9 @@ private theorem represented_stages (fuel : Nat) (enough : 131 ≤ fuel)
   rw [observedRun]
   dsimp only
   by_cases short : ahead < limit.toNat
-  · rw [if_pos short] at reached ⊢
+  · rw [ite_eq_left short] at reached ⊢
     exact ⟨ready, reached⟩
-  · rw [if_neg short] at reached ⊢
+  · rw [ite_eq_right short] at reached ⊢
     refine ⟨ready, reached, ?_, rfl⟩
     rw [model_slot]
     rfl
@@ -53,7 +53,7 @@ theorem abi_return_of_represents {state : State} {book : Inv51.Auction}
   · rw [observedEq, ← execute_quoteAt]
     dsimp only [full]
     cases guard : blocked (stateMemory state) (QuoteCut.fullId id) with
-    | false => simp only [execute, guard, Bool.false_eq_true, if_false, prefixMatches guard]
+    | false => simp only [execute, guard, Bool.false_eq_true, ite_false, prefixMatches guard]
     | true => rw [blocked_returns_zero _ _ _ guard, blocked_returns_zero _ _ _ guard]
   · intro output success
     exact observedEq.symm.trans success

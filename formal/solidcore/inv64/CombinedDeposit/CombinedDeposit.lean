@@ -146,7 +146,7 @@ theorem completed_target_guard {obs : Observation} {s : Storage} {prices : Price
     (done : Completes binding c r t amount target out) :
     targetGuard prices t (r.delegateOwner c) (out.positions (r.delegateOwner c)) target := by
   obtain ⟨_, _, settlement, _, _, _, _, _, _, owner, guard, rfl⟩ := done
-  simpa only [owner, ite_eq_left rfl] using guard
+  simpa only [owner, ↓reduceIte] using guard
 
 structure LiveInputs (s : Storage) (prices : Prices) (owner amount : Nat) : Prop where
   pointer : (s.owners owner).id ≠ 0

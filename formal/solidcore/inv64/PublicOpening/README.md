@@ -25,3 +25,13 @@ python3 -IB formal/solidcore/inv64/PublicOpening/replay.py \
 ```
 
 The optional records directory supplies digest-checked Blockscout responses offline. The replay recompiles the canonical Solidity AST, checks the public selectors, owner resolution, checkpoint and claim path, token and clock paths, rebuilds imported Lean modules in temporary storage, and verifies all ten local theorem axiom reports.
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 one report gains an axiom; `replay.py` pins exactly the larger set.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv64.PublicOpening.opening` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+
+The statement is unchanged. The migration's proof edits in `PublicOpening.lean` replace four `simpa … using` closings with `using!`, which closes by definitional unfolding of `withCheckpointFees` (`checkpoint_preserves_positions` is `rfl`) and adds no axioms. A provenance probe compiled against the replay's own build walks the constants used by each declaration's type and value (including theorem bodies). It finds the axiom through the imported `Inv64.DepositRead.prefix_settles` in Lean 4.36 core: `Nat.instLawfulEqOrd` → `Nat.instTransOrd` [Init.Data.Order.Ord] → `lt_iff_not_gt_and_ne_of_antisymm_of_total_of_not_le` [Init.Data.Ord.Basic] → `Classical.not_not` → `Classical.propDecidable` [Init.Classical] → `Classical.choice`. Every other report keeps its exact Lean 4.28 set.

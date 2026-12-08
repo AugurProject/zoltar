@@ -53,3 +53,13 @@ suffix of a Ready execution. The caller must link the actual preview's fee
 checkpoint, price, demand and prefix reads to that invocation. Solidity word
 decoding supplies the target's uint256 bound. The repository has no general
 theorem constructing these witnesses from a successful compiled ledger call.
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 one report gains `Classical.choice`; [axioms.txt](axioms.txt) pins exactly this delta.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv09.RequestOwner.contributes.cursor` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+
+The axiom enters through Lean core: `contributes.cursor` → `Nat.instLawfulEqOrd` → `Nat.instTransOrd` (`Init.Data.Order.Ord`) → `Classical.choice`. The chain was reproduced by compiling a provenance probe that walks the constants used by each declaration's type and value (including theorem bodies) to the axiom. The migration's tactic edits are axiom-free, and the statements are unchanged.

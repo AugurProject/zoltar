@@ -167,6 +167,9 @@ inductive SourceFrame (A : Nat → Prop) (owner live : Nat) :
       (children : SourceFrame A owner live wrapper s body tentative) :
       SourceFrame A owner live caller s (.external wrapper body false) s
 
+-- The `| _ =>` arm is shared by several entry kinds; its `all_goals` block is needed only on
+-- some of them, which the unused-tactic linter reports.
+set_option linter.unusedTactic false in
 private theorem entryChangeMatches {s name c args} (entry : PublicEntry.Entry s name c args)
     {sel words} (named : selectorName sel = name) (arguments : words.map Source.Value.word = args) :
     PublicEntry.change entry = change (some sel) (movementAmount sel words) := by

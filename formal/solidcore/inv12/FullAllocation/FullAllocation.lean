@@ -36,7 +36,7 @@ theorem root_inventory_weight (root : Root) : weight root.inventory = root.commi
   induction root with
   | empty | position => rfl
   | branch left right hl hr =>
-    simp [Root.inventory, Root.commitment, weight, List.sum_append_nat, ← hl, ← hr]
+    simp [Root.inventory, Root.commitment, weight, ← hl, ← hr]
 
 structure Inventory where
   active : Root
@@ -55,7 +55,7 @@ theorem denominator {source : Source} {inventory : Inventory} (atFreeze : AtFree
     frozen source = weight inventory.pieces := by
   rw [frozen, (Inv11.GrossShare.frozen_operands source.observation).2,
     atFreeze.active, atFreeze.current, atFreeze.next]
-  simp [Inventory.pieces, weight, List.sum_append_nat, ← root_inventory_weight, Nat.add_assoc]
+  simp [Inventory.pieces, weight, ← root_inventory_weight, Nat.add_assoc]
 
 private theorem weight_perm {left right : List Liability} (perm : left.Perm right) :
     weight left = weight right := by

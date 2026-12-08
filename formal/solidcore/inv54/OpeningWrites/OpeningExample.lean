@@ -30,7 +30,7 @@ private theorem represented : Represented authentic opening := by
   obtain ⟨_, _, _, _, _, _, target, _, _, inventory, _, _, _, funded, floor, _, backed, _⟩ := checked
   have sale : 0 < args.target.toNat ∧ 0 < args.inventory.toNat ∧
       auction.minimumCollateralAttoRepPerLot.toNat ≤ args.inventory.toNat := by
-    exact ⟨target, inventory, by simpa only [floor] using backed⟩
+    exact ⟨target, inventory, by simpa only [floor] using! backed⟩
   exact ⟨⟨rfl, sale.1, sale.2.1, sale.2.2, ⟨_, funded⟩⟩, rfl, rfl, rfl, rfl, rfl,
     by unfold controllerAccepts; decide, rfl, by decide, rfl, rfl⟩
 

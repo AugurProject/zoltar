@@ -164,14 +164,18 @@ theorem rowFrame {before : World} {writes account child}
 private theorem field248 (old : Word) (v : Universe) :
     field 248 (replaceField old 0 v) 0 = v := by
   change (replaceField old 0 v).truncate 248 = v
-  unfold replaceField
-  bv_decide
+  -- Bitwise, without `bv_decide`: its Lean 4.36 certificates would add native-compiler trust here.
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp [replaceField, hi]
 
 private theorem field160 (old : Word) (v : Token) :
     field 160 (replaceField old 0 v) 0 = v := by
   change (replaceField old 0 v).truncate 160 = v
-  unfold replaceField
-  bv_decide
+  -- Bitwise, without `bv_decide`: its Lean 4.36 certificates would add native-compiler trust here.
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp [replaceField, hi]
 
 private theorem installedRowAt (world : World) (r : Installation) (q base : Word) :
     let storage := poolEffects world (rowWritesAt world r q base) r.zoltar
@@ -219,7 +223,7 @@ private theorem retentionAt {account child read suffix}
     keepsRow account child (journal after suffix) = true := by
   induction earlier generalizing initial with
   | nil =>
-    simpa [retention, matched, Step.effects] using (Bool.and_eq_true_iff.mp checked).1
+    simpa [retention, matched, Step.effects] using! (Bool.and_eq_true_iff.mp checked).1
   | cons step earlier ih =>
     simp only [journal, poolAppend]
     exact ih _ (Bool.and_eq_true_iff.mp checked).2

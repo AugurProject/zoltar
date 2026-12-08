@@ -20,6 +20,11 @@ The rules are exact and fail closed:
   reviewed migrated bytes in place of an archived file whose bytes have the
   listed historical digest, after checking the current file's migrated digest.
   Other archived files are returned unchanged.
+* ``historical_source`` gives a replay pinned before a reviewed pre-migration
+  proof refactor the exact historical proof it authenticated, instead of the
+  refactored current file, when ``historical.json`` lists that exact blob. The
+  current file must still be exactly its base bytes or their reviewed
+  migration, so any other change still fails.
 """
 
 from hashlib import sha256
@@ -30,6 +35,7 @@ import subprocess
 HERE = Path(__file__).resolve().parent
 REGISTRY = HERE / 'sources.json'
 LINEAGE = HERE / 'lineage.json'
+HISTORICAL = HERE / 'historical.json'
 LINEAGE_KINDS = {'documentation', 'compiler-pin', 'proof-refactor', 'pin-refresh', 'checker-extension',
                  'added-after-baseline'}
 PREFIX = 'formal/solidcore/'
@@ -106,9 +112,73 @@ def load_lineage(lineage=None):
     return result
 
 
+def load_historical(historical=None):
+    """Return (path, historical digest) -> entry for reviewed historical sources.
+
+    Each entry names one exact historical blob of a proof file that replays
+    pinned before a later pre-migration refactor still compile, the commits of
+    that refactor, the revisions that pin the blob, and the current file's
+    exact base digest. ``ported`` is either None (the blob compiles as is) or
+    the digest of a separately reviewed port in ``historical/<digest>.lean``.
+    """
+    historical = Path(historical or HISTORICAL)
+    if not historical.exists():
+        return {}
+    data = json.loads(historical.read_text(encoding='utf-8'))
+    if data.get('schema') != 1 or not isinstance(data.get('entries'), list):
+        raise SystemExit(f'{historical}: unsupported historical registry')
+    result = {}
+    for row in data['entries']:
+        if set(row) != {'path', 'historical', 'current', 'introduced', 'commits', 'revisions', 'ported', 'reason'}:
+            raise SystemExit(f'{historical}: malformed entry: {row.get("path")}')
+        path = row['path']
+        _check_path(historical, path)
+        if not (_valid_digest(row['historical']) and _valid_digest(row['current'])) \
+                or row['historical'] == row['current'] \
+                or not (row['ported'] is None or (_valid_digest(row['ported']) and row['ported'] != row['historical'])):
+            raise SystemExit(f'{historical}: invalid digests: {path}')
+        if not (row['commits'] and row['revisions'] and row['introduced'] and row['reason'].strip()):
+            raise SystemExit(f'{historical}: entry lacks provenance: {path}')
+        key = (path, row['historical'])
+        if key in result:
+            raise SystemExit(f'{historical}: duplicate entry: {path}')
+        result[key] = row
+    return result
+
+
 _ENTRIES = None
 _BASE = None
 _LINEAGE = None
+_HISTORICAL = None
+
+
+def historical_entries():
+    global _HISTORICAL
+    if _HISTORICAL is None:
+        _HISTORICAL = load_historical()
+    return _HISTORICAL
+
+
+def historical_source(path, historical, current, repo=None):
+    """Bytes to compile for a pinned historical proof, or None if none is reviewed.
+
+    Applies only when ``historical.json`` lists this path with exactly these
+    historical bytes. The current file must then have the listed base digest
+    or its reviewed migration; any other current bytes fail closed. Returns the
+    historical bytes, or the reviewed port when the entry lists one.
+    """
+    relative = normalize(path, repo)
+    row = historical_entries().get((relative, digest(historical)))
+    if row is None:
+        return None
+    if digest(current) != expected_current(relative, row['current']):
+        raise SystemExit(f'Changed reviewed historical source: {relative}')
+    if row['ported'] is None:
+        return historical
+    port = (HISTORICAL.parent / 'historical' / f'{row["ported"]}.lean').read_bytes()
+    if digest(port) != row['ported']:
+        raise SystemExit(f'Reviewed historical port changed: {relative}')
+    return port
 
 
 def lineage():

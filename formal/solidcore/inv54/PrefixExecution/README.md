@@ -59,3 +59,15 @@ python3 formal/solidcore/inv54/PrefixExecution/replay.py
 The driver reuses the QuoteRead driver, verifies the generated
 lowering and checked-output digests, rebuilds the focused proof closure, and
 audits the 20 PrefixExecution and 12 QuoteRead roots.
+
+## Lean 4.36 axiom report
+
+Lean 4.36 replaces `Lean.ofReduceBool` and `Lean.trustCompiler` with per-proof certificate axioms named `<owner>._native.native_decide.ax_<n>_<m>`. `replay.py` pins the standard axioms of every root exactly. It allows certificates only on `checked_binding` and `prefixBridge_of_represents`, the two roots that used native reduction under Lean 4.28. Each must use certificates from exactly the expected owners, `checked_binding` and `checked_present`.
+
+Under Lean 4.36 one report gains an axiom; `replay.py` pins exactly the larger set.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv54.PrefixExecution.load_root` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+
+`PrefixStorage.lean` is unchanged, so the statement and proof are the same. A provenance probe compiled against the replay's own build walks the constants used by each declaration's type and value (including theorem bodies). It finds the axiom through the pinned SolidCore definition `SolidCore.Solidity.Source.Context.storageField?`, which uses the Lean 4.36 core string order: `String.instLinearOrderPackage` [Init.Data.String.Compare] → `Std.LinearOrderPackage.ofLE` [Init.Data.Order.PackageFactories] → `Std.instLawfulOrderMinOfIsLinearPreorderOfLawfulOrderLeftLeaningMin` [Init.Data.Order.Lemmas] → `Classical.propDecidable` [Init.Classical] → `Classical.choice`.

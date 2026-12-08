@@ -129,6 +129,59 @@ class ClosureTests(unittest.TestCase):
             with self.subTest(output=output), self.assertRaises(ValueError):
                 replay_inv48.check_axioms(output, roots)
 
+    def test_native_certificates_are_named_not_allowlisted(self):
+        roots = ['Endpoint.first']
+        certificate = "'Endpoint.first' depends on axioms: [propext, Owner.check._native.native_decide.ax_1_1✝]\n"
+        self.assertEqual(replay_inv48.check_axioms(certificate, roots)['Endpoint.first'],
+                         ['Owner.check._native.native_decide.ax_1_1✝', 'propext'])
+        for axiom in ('Lean.ofReduceBool', 'Custom.check._native.custom.ax_1', 'Owner._native', 'sorryAx'):
+            with self.subTest(axiom=axiom), self.assertRaises(ValueError):
+                replay_inv48.check_axioms(f"'Endpoint.first' depends on axioms: [propext, {axiom}]\n", roots)
+
+    def endpoint_audit(self, row=None, axioms=None):
+        row = dict(dict(axiom='Owner.check._native.native_decide.ax_1', owner='Owner.check', module='OwnerModule',
+                        kind='native_decide', closed='true', ownerUses='true', type='42'), **(row or {}))
+        axioms = axioms or ['propext', 'Classical.choice', 'Quot.sound', row['axiom']]
+        return (f"ENDPOINT Endpoint.first axioms=[{', '.join(axioms)}]\n"
+                f"NATIVE theorem=Endpoint.first axiom={row['axiom']} owner={row['owner']} module={row['module']} "
+                f"kind={row['kind']} closed={row['closed']} ownerUses={row['ownerUses']} type={row['type']}\n")
+
+    def test_endpoint_certificates_match_the_reviewed_report_exactly(self):
+        evidence = {'Endpoint.first': ['Classical.choice', 'Lean.ofReduceBool', 'Lean.trustCompiler', 'Quot.sound', 'propext']}
+        reviewed = {'Endpoint.first': dict(standard=['Classical.choice', 'Quot.sound', 'propext'], native=[dict(
+            axiom='Owner.check._native.native_decide.ax_1', owner='Owner.check', module='OwnerModule',
+            kind='native_decide', closed=True, ownerUses=True, type='42')])}
+        rebuilt = {'OwnerModule'}
+        self.assertEqual(replay_inv48.check_endpoints(self.endpoint_audit(), rebuilt, reviewed, evidence), reviewed)
+        cases = {
+            'unexpected axiom': self.endpoint_audit(axioms=['propext', 'Classical.choice', 'Quot.sound',
+                                                            'Owner.check._native.native_decide.ax_1', 'Other.ax']),
+            'sorryAx': self.endpoint_audit(axioms=['propext', 'Classical.choice', 'Quot.sound', 'sorryAx',
+                                                   'Owner.check._native.native_decide.ax_1']),
+            'unexpected owner': self.endpoint_audit(dict(owner='Other.check')),
+            'library module': self.endpoint_audit(dict(module='SolidCore.Library')),
+            'open goal': self.endpoint_audit(dict(closed='false')),
+            'unused by owner': self.endpoint_audit(dict(ownerUses='false')),
+            'other goal': self.endpoint_audit(dict(type='43')),
+            'standard delta': self.endpoint_audit(axioms=['propext', 'Quot.sound', 'Owner.check._native.native_decide.ax_1']),
+        }
+        for label, output in cases.items():
+            with self.subTest(label=label), self.assertRaises(ValueError):
+                replay_inv48.check_endpoints(output, rebuilt, reviewed, evidence)
+        # Each certificate requirement rejects on its own, even if a reviewed report recorded the bad row.
+        custom = 'Owner.check._native.custom_decide.ax_1'
+        for change in (dict(owner='Other.check'), dict(module='SolidCore.Library'), dict(closed='false'),
+                       dict(ownerUses='false'), dict(kind='custom_decide', axiom=custom)):
+            bad = dict(reviewed['Endpoint.first']['native'][0])
+            bad.update({k: {'true': True, 'false': False}.get(v, v) for k, v in change.items()})
+            recorded = {'Endpoint.first': dict(standard=reviewed['Endpoint.first']['standard'], native=[bad])}
+            axioms = ['propext', 'Classical.choice', 'Quot.sound', bad['axiom']]
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                replay_inv48.check_endpoints(self.endpoint_audit(change, axioms), rebuilt, recorded, evidence)
+        without_native = {'Endpoint.first': ['Classical.choice', 'Quot.sound', 'propext']}
+        with self.assertRaises(ValueError):
+            replay_inv48.check_endpoints(self.endpoint_audit(), rebuilt, reviewed, without_native)
+
     def test_replay_uses_lake_dependencies_and_fresh_project_objects(self):
         self.path.write_text(json.dumps(self.manifest))
         self.manifest['entries'] = ['Entry']
@@ -141,18 +194,86 @@ class ClosureTests(unittest.TestCase):
         calls = []
         def run(args, cwd, env):
             calls.append((args, cwd, env.copy()))
+            if Path(args[-1]).stem == 'EndpointNativeAudit':
+                return 'ENDPOINT Endpoint.final axioms=[propext]'
             return "'Endpoint.final' depends on axioms: [propext]"
+        reviewed = self.root / 'reviewed.json'
+        reviewed.write_text(json.dumps({'Endpoint.final': dict(standard=['propext'], native=[])}))
+        evidence = self.root / 'evidence.json'
+        evidence.write_text(json.dumps({'endpoints': {'Entry': {'Endpoint.final': ['propext']}}}))
         with patch.object(replay_inv48, 'ENDPOINT_ROOTS', roots), \
+                patch.object(replay_inv48, 'REVIEWED_436', reviewed), \
+                patch.object(replay_inv48, 'EVIDENCE_428', evidence), \
                 patch.object(replay_inv48, 'environment', return_value=(
                     {'LEAN_PATH': '/complete/lake/build'}, {}, 'pinned')), \
                 patch.object(replay_inv48, 'command', side_effect=run):
             replay_inv48.replay(self.root, self.root, self.root, self.root / 'stage', False)
         compiled = [Path(args[-1]).stem for args, _, _ in calls]
-        self.assertEqual(compiled, ['ReplaySmoke', 'Model', 'Entry', 'EndpointAxioms'])
+        self.assertEqual(compiled, ['ReplaySmoke', 'Model', 'Entry', 'EndpointAxioms', 'EndpointNativeAudit'])
         for args, cwd, env in calls:
             self.assertEqual(cwd, self.root / 'stage')
             self.assertEqual(env['LEAN_PATH'], str(cwd / 'objects') + ':/complete/lake/build')
         self.assertTrue((self.root / 'stage/endpoint-axioms.json').exists())
+
+    def test_reaudit_requires_the_authenticated_retained_replay(self):
+        self.manifest['entries'] = ['Entry']
+        # A prebuilt library module has no replay object and must not be required.
+        self.manifest['modules']['Existing'] = dict(root='solidcore', relative_path='Existing.lean',
+                                                    sha256=replay_inv48.digest((self.root / 'Existing.lean').read_bytes()))
+        self.path.write_text(json.dumps(self.manifest))
+        work = self.root / 'retained'
+        replay_inv48.stage(self.root, self.root, self.root, work)
+        registry = json.loads(self.path.read_text())
+        self.assertTrue(any(row.get('root') in ('toolchain', 'solidcore') for row in registry['modules'].values()))
+        objects = work / 'objects'
+        for name, row in registry['modules'].items():
+            if row.get('root') not in ('toolchain', 'solidcore'):
+                target = objects / (name.replace('.', '/') + '.olean')
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(name.encode())
+        listing = self.root / 'objects.sha256'
+        listing.write_text(''.join(f'{replay_inv48.digest(p.read_bytes())}  {p.relative_to(objects)}\n'
+                                   for p in sorted(objects.rglob('*.olean'))))
+        (work / 'dependencies.json').write_text(json.dumps(dict(version='pinned', hashes={}, lean_path='/lake')))
+        reviewed = self.root / 'reviewed.json'
+        reviewed.write_text(json.dumps({'Endpoint.final': dict(standard=['propext'], native=[])}))
+        evidence = self.root / 'evidence.json'
+        evidence.write_text(json.dumps({'endpoints': {'Entry': {'Endpoint.final': ['propext']}}}))
+        calls = []
+        def run(args, cwd, env):
+            calls.append(args)
+            if Path(args[-1]).stem == 'EndpointNativeAudit':
+                return 'ENDPOINT Endpoint.final axioms=[propext]'
+            return "'Endpoint.final' depends on axioms: [propext]"
+        def reaudit(snapshot=None):
+            with patch.object(replay_inv48, 'ENDPOINT_ROOTS', {'Entry': ['Endpoint.final']}), \
+                    patch.object(replay_inv48, 'REVIEWED_436', reviewed), \
+                    patch.object(replay_inv48, 'EVIDENCE_428', evidence), \
+                    patch.object(replay_inv48, 'environment', return_value=(
+                        {}, snapshot if snapshot is not None else {}, 'pinned')), \
+                    patch.object(replay_inv48, 'command', side_effect=run):
+                replay_inv48.reaudit(work, self.root, self.root, listing)
+        reaudit()
+        self.assertEqual([Path(a[-1]).stem for a in calls], ['EndpointAxioms', 'EndpointNativeAudit'])
+        self.assertIn('-DElab.async=false', calls[0])
+        with self.assertRaises(ValueError):
+            reaudit({'/changed': 'digest'})
+        target = next(objects.rglob('*.olean'))
+        target.write_bytes(b'tampered')
+        with self.assertRaises(ValueError):
+            reaudit()
+        target.unlink()
+        with self.assertRaises(ValueError):
+            reaudit()
+        target.write_bytes(b'restored')
+        listing.write_text(''.join(f'{replay_inv48.digest(p.read_bytes())}  {p.relative_to(objects)}\n'
+                                   for p in sorted(objects.rglob('*.olean'))))
+        reaudit()
+        registry = json.loads(self.path.read_text())
+        self.manifest['modules']['Model']['sha256'] = '0' * 64
+        self.path.write_text(json.dumps(dict(registry, closure_sha256='0' * 64)))
+        with self.assertRaises(ValueError):
+            reaudit()
 
     def test_smoke_cannot_succeed_without_registered_generated_probe(self):
         self.path.write_text(json.dumps(self.manifest))

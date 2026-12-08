@@ -122,7 +122,9 @@ AUDIT = {
     'BirthWrites.lean': {
         'insert_counter_ge': set(),
         'ordinary_birth': {'propext', 'Quot.sound'},
-        'installation_unique': {'propext'},
+        # Lean 4.36 core: Lean.Grind.instIsPreorderNat (Init.GrindInstances.Ring.Nat) adds Quot.sound via
+        # Lean.Omega.combo_sat'; same statement (4.28 {propext}). See README.
+        'installation_unique': {'propext', 'Quot.sound'},
         'detach_read': {'propext'},
         'ordinary_first': CLASSICAL,
         'split_first': CLASSICAL,

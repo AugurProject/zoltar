@@ -87,9 +87,11 @@ theorem zero_rep (base : MappingBase) : AuctionRep base zeroMemory ⟨0, .empty�
   · intro i _
     constructor
     · change readField nodeLeft (0 : Word) = (0 : Id)
-      decide
+      -- Decide at the field width; Lean 4.36 finds no `Decidable` instance at type `Id`.
+      exact (by decide : readField nodeLeft (0 : Word) = 0)
     · change readField nodeRight (0 : Word) = (0 : Id)
-      decide
+      -- Decide at the field width; Lean 4.36 finds no `Decidable` instance at type `Id`.
+      exact (by decide : readField nodeRight (0 : Word) = 0)
 
 /-- Engine-local committed history under the documented source correspondence. -/
 inductive History (base : MappingBase) : Memory → Prop where

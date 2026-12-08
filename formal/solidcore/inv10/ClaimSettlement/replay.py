@@ -140,13 +140,19 @@ CHOICE = QUOT | {'Classical.choice'}
 AXIOMS = {
     'PublicClaim.lean': {
         'prestate_read': frozenset(),
-        'first_claim_writes': QUOT,
-        'recorded_winning_write': QUOT,
-        'repeat_claim': QUOT,
+        # Lean 4.36: same statement; Quot.sound no longer used (4.28 {propext, Quot.sound}).
+        'first_claim_writes': PROP,
+        # Lean 4.36: same statement; Quot.sound no longer used (4.28 {propext, Quot.sound}).
+        'recorded_winning_write': PROP,
+        # Lean 4.36: same statement; Quot.sound no longer used (4.28 {propext, Quot.sound}).
+        'repeat_claim': PROP,
         'post_penalty_record': PROP,
-        'poststate_read': QUOT,
+        # Lean 4.36: same statement; Quot.sound no longer used (4.28 {propext, Quot.sound}).
+        'poststate_read': PROP,
         'open_receiver': CHOICE,
-        'standalone_receiver': CHOICE,
+        # Lean 4.36 / PR3: same statement; the proof no longer uses Classical.choice
+        # (4.28 report {propext, Quot.sound, Classical.choice}; 4.36 report {propext, Quot.sound}).
+        'standalone_receiver': QUOT,
         'represented_receiver_write': CHOICE,
     },
     'ClaimExamples.lean': {

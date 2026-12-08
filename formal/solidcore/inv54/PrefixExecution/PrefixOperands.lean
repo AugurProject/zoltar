@@ -73,8 +73,11 @@ theorem add_checked {a b sum : Nat} (h : add256 a b = some sum) :
     unfold checkedAdd
     rw [show Shared.norm a = a from Nat.mod_eq_of_lt aBound,
       show Shared.norm b = b from Nat.mod_eq_of_lt bBound]
-    simp only [wordModulus, Shared.wordModulus, Bool.true_and, decide_eq_true_eq]
-    rw [ite_eq_right (show ¬ EvmYul.UInt256.size ≤ a + b from Nat.not_le.mpr fits)]
+    simp only [wordModulus, Shared.wordModulus, Bool.true_and]
+    -- Lean 4.36 keeps the condition as `decide (_ ≤ _) = true`; case on it directly.
+    split
+    · rename_i over
+      exact absurd (of_decide_eq_true over) (show ¬ EvmYul.UInt256.size ≤ a + b from Nat.not_le.mpr fits)
     have val (x : Nat) (bound : x < 2^256) : (Shared.toEvmWord x).val.val = x := by
       change (x % 2^256) % 2^256 = x
       rw [Nat.mod_eq_of_lt bound, Nat.mod_eq_of_lt bound]

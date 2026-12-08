@@ -26,3 +26,14 @@ python3 -IB formal/solidcore/inv10/ClaimComparison/replay.py \
 ```
 
 Replay pins the inherited proof inputs and Solidity sources. It checks the oracle rounding formulas in compiled AST bodies and pins the feed source that supplies the canonical closing quote. It also checks ordered clauses in compiled AST bodies for bid admission and clearing readback, cohort installation, selected receiver and threshold, liquidation reads and the takeover budget. The upstream coordinator install call is checked in its pinned source because its import graph includes an exact Solidity 0.8.28 pragma. The source correspondence is manual. Lean rebuilds only the imported projection and these modules, treats warnings as errors, and audits the exact axiom set of each named theorem and fixture.
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 two reports lose `Quot.sound`; `replay.py` pins exactly the smaller sets.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv10.ClaimComparison.alone_run` | `propext, Quot.sound` | `propext` |
+| `Inv10.ClaimComparison.recorded_claim_pair` | `propext, Quot.sound` | `propext` |
+
+Both statements are unchanged. `recorded_claim_pair` reaches `Quot.sound` only through `Inv10.ClaimSettlement.recorded_winning_write`, whose Lean 4.36 set loses the same axiom (see the ClaimSettlement README). The proof of `alone_run` is unchanged, so its smaller set comes from the Lean 4.36 and pinned SolidCore declarations its `simp` calls use. The migration rewrote only the proof of `readAt_elapsed`, which neither theorem uses, and its set is unchanged. Every other theorem and fixture keeps its exact Lean 4.28 set.

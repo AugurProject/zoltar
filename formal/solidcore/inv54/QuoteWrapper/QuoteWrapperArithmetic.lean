@@ -77,7 +77,7 @@ theorem eval_product_return (fuel : Nat) (table : FunctionTable) (context : Cont
     rw [← val] at product
     have once := eval_cleanup_word 6 context runtime productExpr word product
     have twice := eval_cleanup_word 7 context runtime (clean productExpr) word once
-    rw [Stmt.eval, if_pos fits]
+    rw [Stmt.eval, ite_eq_left fits]
     change (do
       let out ← (Source.Expr.evalReturnList context runtime [clean (clean productExpr)]).caught
       match out with
@@ -115,7 +115,7 @@ theorem eval_product_return (fuel : Nat) (table : FunctionTable) (context : Cont
         pure ([value], after)) = _
       rw [read]
       rfl
-    rw [Stmt.eval, if_neg fits]
+    rw [Stmt.eval, ite_eq_right fits]
     change (do
       let out ← (Source.Expr.evalReturnList context runtime [clean (clean productExpr)]).caught
       match out with
@@ -215,11 +215,11 @@ theorem eval_prefix_comparison (fuel : Nat) (table : FunctionTable) (context : C
     | .error err => pure (Result.reverted runtime err)) = _
   rw [evaluated]
   by_cases smaller : ahead.toNat < capacity.toNat
-  · simp only [if_pos smaller, decide_eq_true smaller]
+  · simp only [ite_eq_left smaller, decide_eq_true smaller]
     change Stmt.eval (fuel + 1) table context runtime (.returnValues [.word 0]) = _
     rw [Stmt.eval]
     rfl
-  · simp only [if_neg smaller, decide_eq_false smaller]
+  · simp only [ite_eq_right smaller, decide_eq_false smaller]
     change Stmt.eval (fuel + 1) table context runtime .skip = _
     rw [Stmt.eval]
 
@@ -353,8 +353,8 @@ theorem min_block_div_revert (fuel : Nat) (table : FunctionTable) (context : Con
   have aliasAfter : after.lookupStorageBase? "bid" =
       some (.slot (mappingBase key (BitVec.ofNat 256 Inv51.Storage.bidsSlot)).toNat bidLayout) := by
     change (runtime.withFrame [("_ic_arg_0", .word target)]).lookupStorageBase? "bid" = _
-    simpa [Runtime.lookupStorageBase?, Runtime.lookupLocal?, Runtime.withFrame, LocalEnv.lookup?,
-      Frame.lookup?] using bidAlias
+    simpa [Runtime.lookupStorageBase?, Runtime.lookupLocal?, Runtime.withFrame, Runtime.pushScope,
+      LocalEnv.lookup?, Frame.lookup?] using bidAlias
   have quotient := eval_min_quotient_arg context after key inventoryField aliasAfter
   change (clean (clean quotientExpr)).eval context after =
     (match checkedDiv true (Inv18.PublicView.readScalars (stateMemory runtime.state)).inventoryAttoRep.toNat

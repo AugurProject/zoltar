@@ -19,12 +19,12 @@ private theorem product_option (a b : BitVec 256) :
     simp [Nat.mod_eq_of_lt x.isLt]
   by_cases fits : a.toNat * b.toNat < 2^256
   · have bound : ¬ wordModulus ≤ a.toNat * b.toNat := Nat.not_le.mpr fits
-    simp only [checkedMul, cleanWord, Bool.true_and, decide_eq_false bound, if_pos fits]
+    simp only [checkedMul, cleanWord, Bool.true_and, decide_eq_false bound, ite_eq_left fits]
     change some ((((Shared.toEvmWord a.toNat).val.val *
         (Shared.toEvmWord b.toNat).val.val) % 2^256) % 2^256) = _
     rw [val, val, Nat.mod_eq_of_lt fits, Nat.mod_eq_of_lt fits]
   · have bound : wordModulus ≤ a.toNat * b.toNat := Nat.le_of_not_gt fits
-    simp only [checkedMul, cleanWord, Bool.true_and, decide_eq_true bound, if_neg fits]
+    simp only [checkedMul, cleanWord, Bool.true_and, decide_eq_true bound, ite_eq_right fits]
     rfl
 
 /-- The remaining prefix obligations after a successful checked division.
@@ -99,7 +99,7 @@ theorem observed_of_stages (fuel : Nat) (model : TypeCheck.CheckedContract)
             else (checkedMul true (bidWord memory key 1).toNat (readScalars memory).lotAttoEth.toNat).toOption) := by
       unfold execute
       rw [show blocked memory key = false from guard]
-      simp only [Bool.false_eq_true, if_false, division, Except.toOption, Bind.bind, Option.bind]
+      simp only [Bool.false_eq_true, ite_false, division, Except.toOption, Bind.bind, Option.bind]
       rfl
     cases divResult : checkedDiv true (readScalars memory).inventoryAttoRep.toNat
         (bidWord memory key 2).toNat with
@@ -141,11 +141,11 @@ theorem observed_of_stages (fuel : Nat) (model : TypeCheck.CheckedContract)
         rw [aheadResult] at prefixRun
         dsimp only at prefixRun
         by_cases short : ahead < (mathMin (readScalars memory).targetLots (BitVec.ofNat 256 q)).toNat
-        · rw [if_pos short] at prefixRun
+        · rw [ite_eq_left short] at prefixRun
           obtain ⟨after, stopped⟩ := prefixRun
           have out := finish after 0 (by rw [residual, Stmt.evalList, stopped]; rfl)
-          simpa only [Option.bind_some, if_pos short] using out
-        · rw [if_neg short] at prefixRun
+          simpa only [Option.bind_some, Option.map_some, ite_eq_left short] using out
+        · rw [ite_eq_right short] at prefixRun
           obtain ⟨terminal, continued, bidAlias, sameMemory⟩ := prefixRun
           let slot := mappingBase key (BitVec.ofNat 256 Inv51.Storage.bidsSlot)
           let lots := bidWord memory key 1
@@ -163,21 +163,22 @@ theorem observed_of_stages (fuel : Nat) (model : TypeCheck.CheckedContract)
             rw [residual, Stmt.evalList, continued]
             rfl
           by_cases fits : lots.toNat * lotValue.toNat < 2^256
-          · rw [if_pos fits] at ret
+          · rw [ite_eq_left fits] at ret
             have out := finish terminal (lots.toNat * lotValue.toNat)
               (by rw [joined, Stmt.evalList, ret]; rfl)
             have product : (checkedMul true lots.toNat lotValue.toNat).toOption =
                 some (lots.toNat * lotValue.toNat) := by
-              rw [product_option, if_pos fits]
-            simpa only [Option.bind_some, if_neg short, ← show lots = bidWord memory key 1 from rfl,
+              rw [product_option, ite_eq_left fits]
+            simpa only [Option.bind_some, Option.map_some, ite_eq_right short,
+              ← show lots = bidWord memory key 1 from rfl,
               ← show lotValue = (readScalars memory).lotAttoEth from rfl, product] using out
-          · rw [if_neg fits] at ret
+          · rw [ite_eq_right fits] at ret
             have out := fail terminal .overflow (by rw [joined, Stmt.evalList, ret]; rfl)
             have product : (checkedMul true lots.toNat lotValue.toNat).toOption = none := by
-              rw [product_option, if_neg fits]
+              rw [product_option, ite_eq_right fits]
             change _ = (if ahead < limit.toNat then some 0
               else (checkedMul true lots.toNat lotValue.toNat).toOption).map ABI.encodeWord
-            rwa [if_neg short, product]
+            rwa [ite_eq_right short, product]
 
 theorem interpreter_bridge_of_stages (fuel : Nat) (model : TypeCheck.CheckedContract)
     (binding : WrapperBinding model) (library : MinBinding model.core.table)

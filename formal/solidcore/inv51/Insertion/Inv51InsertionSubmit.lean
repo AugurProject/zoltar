@@ -74,10 +74,11 @@ theorem publish_same {base m id} (sep : Separation base) (i : Id) :
 theorem scalar_count {base m id} (sep : Separation base) (bidder : BitVec 160) (p l : Word) :
     counter (start base m id bidder p l) = id.toNat := by
   unfold counter start writeBid
-  rw [node_at (by decide : nodeSubtreeLots.slot < 3) _ sep.countNodes,
+  -- `BitVec 128` values match `BitVec nodeSubtreeLots.width` only after unfolding.
+  erw [node_at (by decide : nodeSubtreeLots.slot < 3) _ sep.countNodes,
     node_at (by decide : nodeHeight.slot < 3) _ sep.countNodes]
   simp only [writeWord, ite_eq_right (sep.countBids id 1 (by decide)), ite_eq_right (sep.countBids id 2 (by decide))]
-  rw [writeField_elsewhere _ _ _ _ _ (sep.countBids id 0 (by decide))]
+  erw [writeField_elsewhere _ _ _ _ _ (sep.countBids id 0 (by decide))]
   have bound := id.isLt
   simp [writeWord]
   omega
@@ -112,7 +113,8 @@ theorem start_other {base m id b p l} (sep : Separation base) {i : Id} (ne : i �
   refine countFrame.trans (bidFrame.trans ⟨?_, (heightFrame.trans lotFrame).bids sep.toSeparated i⟩)
   change decodeNode base (writeNode base raised id nodeSubtreeLots (l.truncate 128)) i =
     decodeNode base bid i
-  rw [decodeNode_other base sep.toSeparated raised id i nodeSubtreeLots _ (by decide) ne]
+  -- `BitVec 128` matches `BitVec nodeSubtreeLots.width` only after unfolding.
+  erw [decodeNode_other base sep.toSeparated raised id i nodeSubtreeLots _ (by decide) ne]
   exact decodeNode_other base sep.toSeparated bid id i nodeHeight _ (by decide) ne
 
 theorem writeBid_entry {base m id b p l} (sep : Separation base) :
@@ -149,9 +151,12 @@ theorem start_leaf {base m id b p l} (sep : Separation base)
     exact Nat.mod_eq_of_lt fit
   simp only [encode, Stored.refresh, Stored.height, Stored.lots, Nat.zero_add, Nat.add_zero]
   change Rep base (start base m id b p l) id (.node (id.toNat, p.toNat, l.toNat) 1 l.toNat .empty .empty)
+  -- Instantiate the height lemma at `BitVec nodeHeight.width`, the type of the written literal.
+  have heightDecoded (memory : Memory) (value : BitVec nodeHeight.width) :=
+    write_height_decoded base sep.toSeparated memory id value
   refine Rep.node nz ⟨en, ?_, ?_, ?_, ?_⟩ zero zero (by simp [Owns]) (by simp [Owns])
     (by simp [Owns])
-  all_goals simp only [start, height, weight, child, Side.get, write_height_decoded _ sep.toSeparated,
+  all_goals simp only [start, height, weight, child, Side.get, heightDecoded,
     write_lots_decoded _ sep.toSeparated, links]
   · decide
   · exact width
@@ -162,19 +167,22 @@ theorem start_leaf {base m id b p l} (sep : Separation base)
 theorem root_start {base m id b p l} (sep : Separation base) :
     rootId (start base m id b p l) = rootId m := by
   unfold rootId start writeBid
-  rw [node_at (by decide : nodeSubtreeLots.slot < 3) _ sep.rootNodes,
+  erw [node_at (by decide : nodeSubtreeLots.slot < 3) _ sep.rootNodes,
     node_at (by decide : nodeHeight.slot < 3) _ sep.rootNodes]
   simp only [writeWord, ite_eq_right (sep.rootBids id 1 (by decide)), ite_eq_right (sep.rootBids id 2 (by decide))]
-  rw [writeField_elsewhere _ _ _ _ _ (sep.rootBids id 0 (by decide))]
+  erw [writeField_elsewhere _ _ _ _ _ (sep.rootBids id 0 (by decide))]
   rfl
 
 theorem root_publish (m : Memory) (id : Id) : rootId (publish m id) = id := by
-  simp only [rootId, publish, writeField_here]
+  simp only [rootId, publish]
+  -- `id : BitVec 96` matches `BitVec rootField.width` only after unfolding.
+  erw [writeField_here]
   apply BitVec.eq_of_getLsbD_eq
   intro i hi
   simp only [readField, BitVec.getLsbD_extractLsb']
   change (decide (i < 96) && (replaceField rootField (m rootCell) id).getLsbD (0 + i)) = _
-  rw [Nat.zero_add, replace_bit _ _ _ _ (by change i < 96 at hi; omega)]
+  rw [Nat.zero_add]
+  erw [replace_bit rootField (m rootCell) id i (by change i < 96 at hi; omega)]
   change i < 96 at hi
   simp [rootField, hi]
 

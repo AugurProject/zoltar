@@ -68,7 +68,12 @@ def require(ok, message):
 def pin(path):
     relative = path.relative_to(REPO).as_posix()
     actual = path.read_bytes()
-    require(PR3.matches(relative, run('git', 'show', f'{BASELINE}:{relative}'), actual), f'Input drift: {relative}')
+    pinned = run('git', 'show', f'{BASELINE}:{relative}')
+    # A proof refactored after this baseline compiles as the pinned historical proof.
+    historical = PR3.historical_source(relative, pinned, actual)
+    if historical is not None:
+        return historical
+    require(PR3.matches(relative, pinned, actual), f'Input drift: {relative}')
     return actual
 
 

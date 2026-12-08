@@ -399,6 +399,7 @@ theorem first_observation {key : Key} {tree root : Tree} {prior final : Report}
       change (if obs = 0 then 0 else now - max (final.time obs) 0) = _
       simp [nonzero, written]
     · simp [paid, initialClock]
+      exact ite_self 0
 
 theorem first_observation_readback {key : Key} {tree root : Tree} {prior final : Report}
     {qs : List Quote} {batch finalBatch : Nat} (bornAt : Nat)

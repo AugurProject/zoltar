@@ -103,8 +103,12 @@ private def opening : SupplyHistory.Withdrawal.Opening installed holder reads su
   universeKey := rfl
   repToken := rfl
   holderWord := fun token => by
-    change (if 1 = 1 ∧ 2 = 2 ∧ token = 5 then 11 else 0) ≤ Inv58.maxWord
-    split <;> decide
+    -- Case on the condition's own `Decidable` instance; Lean 4.36 `rw` rejects the unfolded instance.
+    have bound (c : Prop) (inst : Decidable c) : @ite Nat c inst 11 0 ≤ Inv58.maxWord := by
+      cases inst
+      · exact Nat.zero_le _
+      · exact (show (11 : Nat) ≤ Inv58.maxWord by decide)
+    exact bound _ _
   otherWord := fun token foreign owner => by simp [reads, show token ≠ 5 from foreign]
 
 private def delivered (recipient oracleBalance recipientBalance : Nat) : Prop :=

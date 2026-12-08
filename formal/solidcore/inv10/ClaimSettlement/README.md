@@ -26,3 +26,17 @@ python3 -IB formal/solidcore/inv10/ClaimSettlement/replay.py \
 ```
 
 Replay pins the catalogue, compiler inputs and inherited proof sources to the baseline. It rebuilds the imported Lean modules and this proof in a temporary directory, treats warnings as errors, and checks the exact axiom set of each named local theorem and fixture.
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 five reports lose an axiom; `replay.py` pins exactly the smaller sets.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv10.ClaimSettlement.standalone_receiver` | `propext, Classical.choice, Quot.sound` | `propext, Quot.sound` |
+| `Inv10.ClaimSettlement.first_claim_writes` | `propext, Quot.sound` | `propext` |
+| `Inv10.ClaimSettlement.recorded_winning_write` | `propext, Quot.sound` | `propext` |
+| `Inv10.ClaimSettlement.repeat_claim` | `propext, Quot.sound` | `propext` |
+| `Inv10.ClaimSettlement.poststate_read` | `propext, Quot.sound` | `propext` |
+
+The 4.36 proof in `PublicClaim.lean` rewrites the receiver equations with `simp only` where Lean 4.28 used `rw`; the statements are unchanged and each new set is the old set minus exactly the removed axiom. The chain was reproduced by compiling a provenance probe that walks the constants used by each declaration's type and value (including theorem bodies) to the axiom. The migration's tactic edits are axiom-free, and the statements are unchanged.

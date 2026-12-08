@@ -69,7 +69,8 @@ def main():
 
         def compile_module(staged):
             output = subprocess.run(
-                [lean, '-DwarningAsError=true', '-o', staged.with_suffix('.olean').name, staged.name],
+                # Lean 4.36 prints axiom names relative to open namespaces (`choice`); print full names.
+                [lean, '-DwarningAsError=true', '-Dpp.fullNames=true', '-o', staged.with_suffix('.olean').name, staged.name],
                 cwd=build, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120,
             )
             require(output.returncode == 0, f'{staged.name}:\n{output.stdout}')

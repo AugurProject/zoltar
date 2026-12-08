@@ -102,3 +102,12 @@ every journal continuation from the opening. None can end with universe 1
 frozen at timestamp zero. Replay audits this theorem and compiles a temporary
 mutation that allows the freeze guard to read any key. It checks that Lean
 rejects the proof at the inference that needs the freeze key's timestamp.
+
+## Lean 4.36 axiom report
+
+`axioms.txt` is the reviewed Lean 4.36 report; `axioms-4.28.txt` keeps the Lean 4.28 report it replaces. Only `Inv49.OpeningState.publicRunFromHistory` changes, from `propext` to `propext, Classical.choice, Quot.sound`.
+
+`OpeningState.lean` is unchanged, so the statement and proof are the same. A provenance probe compiled against the replay's own build walks the constants that `#print axioms` visits (each declaration's type and value, including theorem bodies, and each inductive's constructors). It finds both new axioms through the constructor `Inv49.ChildActivation.PublicRun.mk` and the inductive `Inv49.ChildActivation.Calls`. Its constructor `Calls.next` mentions `Inv49.ChildActivation.patch`, which uses the Lean 4.36 core string order:
+
+- `Classical.choice`: `String.instLinearOrderPackage` [Init.Data.String.Compare] → `Std.LinearOrderPackage.ofLE` → `Classical.propDecidable`.
+- `Quot.sound`: `Std.instLawfulBEqOrdOfLawfulOrderOrdOfLawfulOrderBEq` [Init.Data.Order.LemmasExtra] → `forall_congr` → `funext`.

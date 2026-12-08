@@ -37,8 +37,8 @@ apply.
 Run `bash replay.sh` with `SOLIDCORE` set to the [CommittedWrites compiler build](../CommittedWrites/README.md)
 and `INV39_CACHE` set to its trusted staged baseline helper source and olean
 directory. Set `LEAN`, `SOLC`, and `FORGE` as needed for Lean 4.36.0, native solc
-0.8.35, and Foundry. An optional `INV39_CURRENT_CACHE` supplies already rebuilt
-and trusted helpers for the exact freshly lowered REP input.
+0.8.35, and Foundry. The [shared compile cache](../../inv-pr3/README.md#shared-compile-cache) can reuse
+helper compiles whose inputs match exactly.
 
 Earlier packages include historical marker, movement, and authorization proofs.
 The replay checks their helper source hashes and recompiles only the initializer

@@ -51,7 +51,7 @@ private theorem separate : Inv11.ChildSlots.Separate key (fun _ => True) := by
   unfold key at same
   omega
 
-private def valid : Valid trace (fun _ => True) where
+private theorem valid : Valid trace (fun _ => True) where
   represented := by
     simp [trace, cut, Cut.Represented, Cut.currentRoot, Root.Represented, Cut.inventory,
       Root.inventory, FullAllocation.Inventory.pieces, FullAllocation.Root.inventory,

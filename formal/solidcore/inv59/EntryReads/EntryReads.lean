@@ -186,12 +186,12 @@ theorem owner_exact (eligible : ¬ (recipient = 0 ∨ recipient = ledger))
   by_cases noPosition : s.positionOf (ledger, capitalOwner ledger caller reportOwner) = 0
   · have stored : s.owners (ledger, capitalOwner ledger caller reportOwner) = amount := by
       simpa [materializedAmount, noPosition] using nominal
-    simpa [readOwner, noPosition, clearOwner, clearedEntitlement, stored] using
+    simpa [readOwner, noPosition, clearOwner, clearedEntitlement, stored] using!
       (ledgerSend_exact (c := c) (ledger := ledger) (recipient := recipient) (amount := amount)
         (s := clearOwner ledger (capitalOwner ledger caller reportOwner) s) assignedCash)
   · simp only [materializedAmount, noPosition, ite_false, selectedLeaf] at nominal
     simp [readOwner, noPosition, nominal]
-    simpa [clearedEntitlement, clearOwner, noPosition, selectedLeaf] using
+    simpa [clearedEntitlement, clearOwner, noPosition, selectedLeaf] using!
       (ledgerSend_exact (c := c) (ledger := ledger) (recipient := recipient) (amount := amount)
         (s := clearedEntitlement ledger (capitalOwner ledger caller reportOwner) s) assignedCash)
 

@@ -96,7 +96,7 @@ theorem entry_frame (contract : Contract) (state : State) (key : BitVec 256) (fu
         (entryRuntime contract state key) wrapperEntry.body) := by
   have accepts : wrapperEntry.acceptsValue (entryContext contract key).value = true := rfl
   unfold FunctionDef.evalBodyEntry
-  rw [accepts, if_pos rfl]
+  rw [accepts, ite_eq_left rfl]
   simp [FunctionDef.initialFrame?, FunctionDef.returnDefaultBindings, wrapperEntry,
     BindingDecl.bindArgs?, BindingDecl.bindArg?, BindingDecl.defaultBinding, Ty.coerceValue?,
     Ty.defaultValue, entryRuntime, rebase]
@@ -124,7 +124,7 @@ theorem entry_prologue (contract : Contract) (state : State) (key : BitVec 256) 
     simp only [clean] at expr ⊢
     rw [expr]
     simp only [show (LValue.var "bidId").wantsMemoryRefRhs rt.pushScope = false from rfl,
-      Bool.false_eq_true, if_false]
+      Bool.false_eq_true, ite_false]
     have resolve : (LValue.var "bidId").resolveWithRuntime ctx rt.pushScope =
         pure (.local "bidId", rt.pushScope) := rfl
     have caughtPure {α : Type} (x : α) : (pure x : SolI α).caught = pure (.ok x) := rfl
@@ -175,7 +175,7 @@ theorem wrapper_return (fuel : Nat) (model : TypeCheck.CheckedContract)
         pure (.returned after [.word amount])) :
     observed (fuel + 2) state key.toNat = some (ABI.encodeWord amount) := by
   apply pinned_returned_word _ state key model wrapperEntry binding.checkedModel binding.entry
-    rfl rfl rfl rfl { after.state with constructorOutput? := none } amount
+    rfl rfl rfl rfl { after.state with constructorOutput? := none, rawReturnData? := none } amount rfl
   change wrapperEntry.call? (fuel + 2) model.core.table (entryContext model.core key)
     state [.word key.toNat] = _
   unfold FunctionDef.call? FunctionDef.call
@@ -207,7 +207,8 @@ theorem wrapper_revert (fuel : Nat) (model : TypeCheck.CheckedContract)
   change ((match wrapperEntry.call? (fuel + 2) model.core.table (entryContext model.core key)
       state [.word key.toNat] with
     | some (.returned after values) => do
-      let output ← ABI.encodeValues? (wrapperEntry.returns.map BindingDecl.ty) values
+      let output ← after.rawReturnData?.orElse fun () =>
+        ABI.encodeValues? (wrapperEntry.returns.map BindingDecl.ty) values
       some ({ success := true, output, state := after } : ABI.AbiCallResult)
     | some (.reverted after revert) => do
       let output ← ABI.Contract.encodeRevertData? model.core revert

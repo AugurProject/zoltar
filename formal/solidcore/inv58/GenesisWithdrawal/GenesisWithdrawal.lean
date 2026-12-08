@@ -418,7 +418,7 @@ theorem single_delivery (p : InstalledAt s receiver factory)
   have execution := h
   simp only [Reads.single, runSingle, ite_eq_left account.1] at execution
   exact ⟨account.1, account.2.1, account.2.2, by
-    simpa only [(opening_inputs s receiver token).1] using leg_oracle_balance p.separate execution⟩
+    simpa only [(opening_inputs s receiver token).1] using! leg_oracle_balance p.separate execution⟩
 
 theorem batch_delivery (p : InstalledAt s receiver factory) {out : Accounts}
     (h : p.batch = .ok out) :

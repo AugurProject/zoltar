@@ -69,3 +69,14 @@ python3 -IB formal/solidcore/inv10/ClaimClockWrites/replay.py \
 The runner verifies the pinned compiler inputs and proof imports and
 rebuilds them in a temporary directory. The six public results are
 compared with their exact transitive axiom reports.
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 two reports change; [axioms.txt](axioms.txt) pins exactly these deltas.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv10.ClaimClockWrites.standalone` | `propext, Classical.choice, Quot.sound` | `propext, Quot.sound` |
+| `Inv10.ClaimClockWrites.replace_history` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+
+`standalone` no longer needs `Classical.choice`, like `Inv10.ClaimSettlement.standalone_receiver`. For `replace_history` the axiom enters through Lean core: `replace_history` → `Nat.instLawfulEqOrd` → `Nat.instTransOrd` (`Init.Data.Order.Ord`) → `Classical.choice`. The chain was reproduced by compiling a provenance probe that walks the constants used by each declaration's type and value (including theorem bodies) to the axiom. The migration's tactic edits are axiom-free, and the statements are unchanged.

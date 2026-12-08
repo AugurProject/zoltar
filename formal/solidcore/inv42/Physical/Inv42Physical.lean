@@ -153,8 +153,9 @@ private theorem read_replaced_counter (word : Word) (id : Id) :
     (Inv51.Storage.replaceField counterField word id).extractLsb' 0 48 = id := by
   apply BitVec.eq_of_getLsbD_eq
   intro bit bound
-  rw [BitVec.getLsbD_extractLsb', Nat.zero_add,
-    Inv51.Storage.replace_bit _ _ _ _ (by omega)]
+  rw [BitVec.getLsbD_extractLsb', Nat.zero_add]
+  -- `id : BitVec 48` matches `BitVec counterField.width` only after unfolding.
+  erw [Inv51.Storage.replace_bit counterField word id bit (by omega)]
   simp [counterField, bound]
 
 private theorem writeAppend_oldRow {base storage s row old limit}
@@ -178,8 +179,10 @@ private theorem append_rep {base storage s row old limit}
   have fresh := Nat.lt_of_le_of_lt lower gt
   constructor
   · unfold readCounter writeAppend
-    rw [writeRow_elsewhere (fun lane => Ne.symm (sep.counterApart _ bound lane)),
-      Inv51.Storage.writeField_here, read_replaced_counter]
+    rw [writeRow_elsewhere (fun lane => Ne.symm (sep.counterApart _ bound lane))]
+    -- `BitVec 48` matches `BitVec counterField.width` only after unfolding.
+    erw [Inv51.Storage.writeField_here]
+    rw [read_replaced_counter]
   · intro id le
     by_cases same : id = (append s row).lastId
     · subst id
@@ -289,8 +292,8 @@ theorem Writes.counterPadding {base s next before after old limit}
   induction writes with
   | same => rfl
   | one _ _ _ _ =>
-    rw [writeAppend, writeRow_elsewhere (fun lane => Ne.symm (sep.counterApart _ upper lane)),
-      Inv51.Storage.writeField_here, Inv51.Storage.replace_bit _ _ _ _ bound]
+    rw [writeAppend, writeRow_elsewhere (fun lane => Ne.symm (sep.counterApart _ upper lane))]
+    erw [Inv51.Storage.writeField_here, Inv51.Storage.replace_bit _ _ _ _ bound]
     simp [counterField, show ¬ bit < 48 by omega]
   | trans _ right first second =>
     rw [second upper, first (BitVec.le_trans right.frontier upper)]
@@ -382,7 +385,7 @@ theorem positive_residues {base before after s next root out key delta entries}
     rw [readback_queries beforeRep model empty]
     exact get_sound model empty key
   obtain ⟨_, point, _⟩ := positive_update positive model empty returned beforeRep writes sep
-  exact ⟨prior, prior.plus delta, oldPoint, by simpa only [ite_eq_left rfl] using point key,
+  exact ⟨prior, prior.plus delta, oldPoint, by simpa only [↓reduceIte] using! point key,
     independent_residues prior delta⟩
 
 theorem runs_readback {base before after s next root out updates entries}

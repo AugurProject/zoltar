@@ -88,3 +88,23 @@ lowers the ABI and factory fragment, compares the upstream generated
 inputs, and compiles the lifetime package and the relevant public proof
 dependencies against the factory model. It compares the recursive axiom
 output against `axioms.txt` exactly.
+
+## Lean 4.36 axiom report
+
+[axioms.txt](axioms.txt) is the reviewed Lean 4.36 report and `replay.sh` compares against it exactly.
+[axioms-4.28.txt](axioms-4.28.txt) keeps the Lean 4.28 report. Lean 4.28 recorded native evaluation as
+`Lean.ofReduceBool` and `Lean.trustCompiler`; Lean 4.36 records each `native_decide` use as a
+generated certificate axiom. For 27 of the 28 statements the standard axioms equal the 4.28 set
+without those two axioms, and certificates appear exactly where the 4.28 report had native
+evaluation: 72 certificates from 46 owners, each a closed `e = true` axiom generated for its owner,
+used by that owner and defined in a module this replay rebuilds. No report contains `sorryAx`.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv39.TokenLifetime.framingSelectorNames` | `propext` | `propext, Classical.choice, Quot.sound` |
+
+`framingSelectorNames` gains both axioms through Lean core: `String.instLawfulEqOrd`
+(`Init.Data.String.Compare`) → `Classical.Order.instBEq` → `Classical.propDecidable`, and
+`Std.instLawfulBEqOrdOfLawfulOrderOrdOfLawfulOrderBEq` → `forall_congr` → `funext`. Its statement is
+unchanged. The certificates and chains were reproduced by compiling audit and provenance probes over
+the replay's own build.

@@ -205,8 +205,8 @@ theorem projection {key : Key} {domain : Request → Prop} (separate : Separate 
     dsimp only
     rw [run_append, List.filterMap_append]
     cases event with
-    | other => simpa [step, project] using And.intro counters assigned
-    | prepare r => simpa [step, project] using And.intro counters assigned
+    | other => simpa [step, project, List.filterMap_cons] using And.intro counters assigned
+    | prepare r => simpa [step, project, List.filterMap_cons] using And.intro counters assigned
     | choose source choice =>
       by_cases same : source = target.source
       · subst source

@@ -64,14 +64,14 @@ theorem balance_left {base m id added out final a l r x}
       simp only [balance, head.2.2.2.1, head.2.2.2.2, lh, rh, ite_eq_left heavy] at run
       simp only [Stored.repair, ite_eq_left heavy, Stored.rootEntry]
       by_cases forward : precedes x b
-      · simp only [ite_eq_left forward, ite_eq_left (cmp.mpr forward), pure] at run ⊢
+      · simp only [forward, cmp.mpr forward, ↓reduceIte, pure] at run ⊢
         exact rotate_right_rep sep (.node nz head left right offL offR apart) run
       · have pivot := inner forward
         simp only [HasPivot] at pivot
         cases v with
         | empty => exact (pivot rfl).elim
         | node c j k s t =>
-          simp only [ite_eq_right forward, ite_eq_right (mt cmp.mp forward)] at run ⊢
+          simp only [forward, mt cmp.mp forward, ↓reduceIte] at run ⊢
           cases rot : Storage.rotateLeft base m li with
           | none => simp [rot] at run
           | some result =>
@@ -126,7 +126,7 @@ theorem balance_right {base m id added out final a l r x}
         cases u with
         | empty => exact (pivot rfl).elim
         | node c j k s t =>
-          simp only [ite_eq_left forward, ite_eq_left (cmp.mpr forward)] at run ⊢
+          simp only [forward, cmp.mpr forward, ↓reduceIte] at run ⊢
           cases rot : Storage.rotateRight base m ri with
           | none => simp [rot] at run
           | some result =>
@@ -152,7 +152,7 @@ theorem balance_right {base m id added out final a l r x}
             change ¬ (i.toNat = a.1 ∨ Owns l i ∨ Owns (Stored.node b h w (.node c j k s t) v).rotateRight i)
             rw [owns_right, head.id_eq]
             simpa only [Owns] using hi
-      · simp only [ite_eq_right forward, ite_eq_right (mt cmp.mp forward), pure] at run ⊢
+      · simp only [forward, mt cmp.mp forward, ↓reduceIte, pure] at run ⊢
         exact rotate_left_rep sep (.node nz head left right offL offR apart) run
 
 theorem balance_rep {base m id added out final a l r x}
@@ -170,7 +170,7 @@ theorem balance_rep {base m id added out final a l r x}
   | node nz head lp rp offL offR apart =>
     simp [balance, head.2.2.2.1, head.2.2.2.2, lp.metadata.1, rp.metadata.1, hl, hr] at run
     obtain ⟨rfl, rfl⟩ := run
-    exact ⟨by simpa only [Stored.repair, ite_eq_right hl, ite_eq_right hr] using Rep.node nz head lp rp offL offR apart, fun i _ => Same.refl _ _ i⟩
+    exact ⟨by simpa only [Stored.repair, ite_eq_right hl, ite_eq_right hr] using! Rep.node nz head lp rp offL offR apart, fun i _ => Same.refl _ _ i⟩
 
 
 def BidsSame (base : MappingBase) (m n : Memory) : Prop :=

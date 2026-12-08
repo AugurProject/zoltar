@@ -83,3 +83,15 @@ layout. It rebuilds the published quote slice and the focused Lean closure
 in scratch. Axiom audits constrain the admission and example proofs to
 `propext`, `Quot.sound` and `Classical.choice`; the ABI theorem additionally
 inherits the published native QuoteRead binding axioms.
+
+## Lean 4.36 axiom report
+
+Lean 4.36 replaces `Lean.ofReduceBool` and `Lean.trustCompiler` with per-proof certificate axioms. The replay allows them only on the roots that used native reduction under Lean 4.28: `abi_return_from_open`, `abi_return_after_admission` and `abi_return_at_later_cut`. Each must use certificates from exactly the checked prefix, wrapper and min bindings (`checked_binding`, `checked_present`, `checked_wrapper_binding`, `checked_min_binding`).
+
+Under Lean 4.36 one report gains an axiom; the replay pins exactly the larger set.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv54.AdmissionWrites.opening_rep` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+
+The statement and proof of `opening_rep` are unchanged; the migration edits elsewhere in `AdmissionWrites.lean` are `erw`/`exact` rewrites for field widths and add no axioms. A provenance probe compiled against the replay's own build walks the constants used by each declaration's type and value (including theorem bodies) and finds the new axiom in Lean 4.36 core: `BitVec.instLinearOrderPackage` [Init.Data.BitVec.Package] → `Std.LinearOrderPackage.ofLE` [Init.Data.Order.PackageFactories] → `Std.instLawfulOrderMinOfIsLinearPreorderOfLawfulOrderLeftLeaningMin` [Init.Data.Order.Lemmas] → `Classical.propDecidable` [Init.Classical] → `Classical.choice`.

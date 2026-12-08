@@ -141,3 +141,15 @@ clauses, compiles in an isolated directory and requires the exact axiom set
 for each local theorem. It runs only the dependencies of ReceiverHistory. Run it in a checkout of the
 implementation baseline containing this package. The inherited source binder
 pins the complete catalogue file, including entries outside INV-10.
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 three reports gain `Quot.sound`; `replay.py` pins exactly these deltas.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv10.ReceiverHistory.birth_valid` | `propext` | `propext, Quot.sound` |
+| `Inv10.ReceiverHistory.detach_selected` | `propext` | `propext, Quot.sound` |
+| `Inv10.ReceiverHistory.transfer_rows` | `propext` | `propext, Quot.sound` |
+
+The axiom enters through Lean core: `Lean.Grind.instIsPreorderNat` (`Init.GrindInstances.Ring.Nat`) → `Lean.Omega.combo_sat'` (`Init.Omega.Constraint`); `detach_selected` and `transfer_rows` reach it through `Inv10.TreeClock.mem_remove`. The chain was reproduced by compiling a provenance probe that walks the constants used by each declaration's type and value (including theorem bodies) to the axiom. The migration's tactic edits are axiom-free, and the statements are unchanged.

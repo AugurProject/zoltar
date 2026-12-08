@@ -58,8 +58,8 @@ already in the row without running the constructor or initializer.
 
 Run `bash replay.sh` with `SOLIDCORE` set to the [CommittedWrites compiler build](../CommittedWrites/README.md)
 and `INV39_CACHE` set to the staged baseline helper source and olean directory. Set `LEAN`, `SOLC` and `FORGE` as needed for Lean 4.36.0, native
-solc 0.8.35 and Foundry. `INV39_CURRENT_CACHE` may point to trusted helper
-oleans for the exact freshly lowered REP input.
+solc 0.8.35 and Foundry. The [shared compile cache](../../inv-pr3/README.md#shared-compile-cache) can reuse
+helper compiles whose inputs match exactly.
 
 Replay checks the inherited Solidity and helper pins and the package's exact
 factory AST and REP creation-code hashes. It recompiles the initializer slice

@@ -34,7 +34,8 @@ export LEAN_PATH="$work:$dependencies"
 compile() {
   local source=$1 module
   module=$(basename "$source" .lean)
-  "$lean" -j1 -DwarningAsError=true -o "$work/$module.olean" "$source" |
+  # Lean 4.36 requires the input file to lie under --root (default: the current directory).
+  "$lean" --root="$(dirname "$source")" -j1 -DwarningAsError=true -o "$work/$module.olean" "$source" |
     tee "$work/$module.log"
 }
 

@@ -83,3 +83,13 @@ The separate no-clear example checks the model’s mutation-epoch readback at
 liquidation price 6. That input exceeds the receiver’s health threshold and
 falls outside the funded takeover domain. Allocation and clear both write
 epoch 1, so that readback alone cannot distinguish the two branches.
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 one report gains `Quot.sound`; `replay.py` pins exactly this delta.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv10.BirthWrites.installation_unique` | `propext` | `propext, Quot.sound` |
+
+The axiom enters through Lean core: `installation_unique` → `Inv10.TreeClock.mem_insert` → `Lean.Grind.instIsPreorderNat` (`Init.GrindInstances.Ring.Nat`) → `Lean.Omega.combo_sat'` (`Init.Omega.Constraint`). The chain was reproduced by compiling a provenance probe that walks the constants used by each declaration's type and value (including theorem bodies) to the axiom. The migration's tactic edits are axiom-free, and the statements are unchanged.

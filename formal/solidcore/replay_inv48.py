@@ -3,6 +3,15 @@
 Libraries and lowered models are supplied externally, never vendored. Replay uses
 complete pinned prebuilt dependencies and freshly compiles project sources only.
 Dry runs validate source identity/imports, not theorem compatibility.
+
+Lean 4.28 recorded native evaluation as `Lean.ofReduceBool` and `Lean.trustCompiler`; Lean 4.36
+records each `native_decide`/`bv_decide` use as a generated certificate axiom. The endpoint audit
+requires each endpoint's standard axioms to equal its 4.28 set (inv48-endpoints-4.28.json, from the
+pinned 4.28 replay of the registered closure) without those two axioms, certificates exactly where
+the 4.28 report had native evaluation, and every certificate to be a closed `e = true` axiom
+generated for its owner, used by it and defined in a rebuilt module. The complete result must equal
+the reviewed inv48-endpoints-4.36.json. --reaudit reruns these audits over a retained replay after
+re-authenticating its sources, dependency snapshot and object digests.
 """
 
 import argparse
@@ -143,8 +152,17 @@ def verify(work):
         raise ValueError('Staged checksum mismatch')
 
 
-ALLOWED_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound',
-                  'Lean.ofReduceBool', 'Lean.trustCompiler'}
+STANDARD_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
+# Lean 4.28 recorded native evaluation as these two axioms; Lean 4.36 records each
+# native_decide or bv_decide use as its own generated axiom (a native certificate).
+NATIVE_428 = {'Lean.ofReduceBool', 'Lean.trustCompiler'}
+# A generated certificate name, as #print axioms shows it (private owners end in ✝).
+CERTIFICATE = re.compile(r'[\w.]+\._native\.(?:native_decide|bv_decide)\.ax_[\d_]+✝?')
+REVIEWED_436 = HERE / 'inv48-endpoints-4.36.json'
+EVIDENCE_428 = HERE / 'inv48-endpoints-4.28.json'
+NATIVE_LINE = re.compile(r'NATIVE theorem=(\S+) axiom=(\S+) owner=(\S+) module=(\S+) kind=(\S+) '
+                         r'closed=(true|false) ownerUses=(true|false) type=(\S+)')
+ENDPOINT_LINE = re.compile(r'ENDPOINT (\S+) axioms=\[(.*?)\]', re.S)
 ENDPOINT_ROOTS = {
     'Inv48RawPriceMonotoneAudit': [
         'Inv48.RawPriceMonotone.' + name for name in
@@ -212,9 +230,150 @@ def check_axioms(output, roots):
     if set(found) != set(roots):
         raise ValueError('Missing or unexpected endpoint axiom traversal')
     for name, axioms in found.items():
-        if not axioms <= ALLOWED_AXIOMS:
-            raise ValueError(f'{name}: forbidden axioms: {sorted(axioms - ALLOWED_AXIOMS)}')
+        forbidden = {a for a in axioms - STANDARD_AXIOMS if not CERTIFICATE.fullmatch(a)}
+        if forbidden:
+            raise ValueError(f'{name}: forbidden axioms: {sorted(forbidden)}')
     return {name: sorted(values) for name, values in found.items()}
+
+
+def native_audit_source(entry, roots):
+    """Lean audit of every endpoint's recursive axioms and each generated native certificate."""
+    names = ', '.join('``' + root for root in roots)
+    return f'''import {entry}
+import Lean
+open Lean Elab Command
+
+private def nativeOwner (name : Name) : Name :=
+  (name.components.takeWhile (· != `_native)).foldl (fun acc part => acc ++ part) Name.anonymous
+
+run_cmd do
+  let env ← getEnv
+  for thm in #[{names}] do
+    let axs ← Lean.collectAxioms thm
+    logInfo m!"ENDPOINT {{thm}} axioms={{axs.toList}}"
+    for dep in axs do
+      if dep.components.contains `_native then
+        let some (.axiomInfo info) := env.find? dep | throwError "native certificate is not an axiom: {{dep}}"
+        let owner := nativeOwner dep
+        let kind := if dep.components.contains `bv_decide then "bv_decide"
+          else if dep.components.contains `native_decide then "native_decide" else "unknown"
+        let moduleName := toString ((← findModuleOf? owner).getD `none)
+        let ty := info.type
+        let closed := info.levelParams.isEmpty && ty.isAppOfArity ``Eq 3 &&
+          ty.getArg! 0 == .const ``Bool [] && ty.getArg! 2 == .const ``Bool.true [] &&
+          !ty.hasFVar && !ty.hasMVar && !ty.hasLooseBVars
+        let ownerUses := (← Lean.collectAxioms owner).contains dep
+        logInfo m!"NATIVE theorem={{thm}} axiom={{dep}} owner={{owner}} module={{moduleName}} kind={{kind}} closed={{closed}} ownerUses={{ownerUses}} type={{ty.hash}}"
+'''
+
+
+def check_endpoints(output, rebuilt, reviewed, evidence):
+    """Exact audit of the endpoints' recursive axioms and native certificates.
+
+    Standard axioms must equal each endpoint's Lean 4.28 set without its native
+    evaluation axioms, and an endpoint has native certificates exactly when its
+    4.28 report had native evaluation. Every certificate must be a closed
+    `e = true` axiom generated for its owner, used by that owner, defined in a
+    module this replay rebuilt, and the whole report must equal the reviewed one.
+    """
+    observed = {}
+    for name, axioms in ENDPOINT_LINE.findall(output):
+        observed[name] = sorted(a.strip() for a in axioms.replace('\n', ' ').split(',') if a.strip())
+    rows = {}
+    for name, axiom, owner, module, kind, closed, uses, digest_ in NATIVE_LINE.findall(output):
+        rows.setdefault(name, []).append(dict(axiom=axiom, owner=owner, module=module, kind=kind,
+                                              closed=closed == 'true', ownerUses=uses == 'true', type=digest_))
+    if set(observed) != set(evidence):
+        raise ValueError(f'Endpoint set differs from the 4.28 evidence: {sorted(set(observed) ^ set(evidence))}')
+    report = {}
+    for name, axioms in observed.items():
+        old = set(evidence[name])
+        standard = sorted(a for a in axioms if a in STANDARD_AXIOMS)
+        native = sorted(a for a in axioms if a not in STANDARD_AXIOMS)
+        certificates = sorted(rows.get(name, []), key=lambda row: row['axiom'])
+        if 'sorryAx' in axioms or 'sorryAx' in old:
+            raise ValueError(f'{name}: sorryAx')
+        if standard != sorted(old - NATIVE_428):
+            raise ValueError(f'{name}: standard axioms differ from the 4.28 report: {standard}')
+        if bool(native) != bool(old & NATIVE_428) or (old & NATIVE_428 and NATIVE_428 - old):
+            raise ValueError(f'{name}: native evaluation differs from the 4.28 report')
+        if native != [row['axiom'] for row in certificates]:
+            raise ValueError(f'{name}: unaudited axioms: {sorted(set(native) - {row["axiom"] for row in certificates})}')
+        for row in certificates:
+            if not (row['axiom'].startswith(f"{row['owner']}._native.{row['kind']}.ax_")
+                    and row['kind'] in ('native_decide', 'bv_decide') and row['closed']
+                    and row['ownerUses'] and row['module'] in rebuilt):
+                raise ValueError(f'{name}: native certificate fails the audit: {row}')
+        report[name] = dict(standard=standard, native=certificates)
+    if report != reviewed:
+        raise ValueError('Endpoint axiom report differs from the reviewed inv48-endpoints-4.36.json')
+    return report
+
+
+def audit_endpoints(work, manifest, compile_source):
+    """Endpoint axiom traversals and the exact native-certificate audit over built objects."""
+    audit = {}
+    for entry, roots in ENDPOINT_ROOTS.items():
+        source = work / 'EndpointAxioms.lean'
+        source.write_text('import ' + entry + '\n' + ''.join(
+            '#print axioms ' + root + '\n' for root in roots))
+        audit[entry] = check_axioms(compile_source(source), roots)
+    (work / 'endpoint-axioms.json').write_text(json.dumps(audit, indent=2) + '\n')
+    rebuilt = {name for name, row in manifest['modules'].items() if row.get('root') not in ('toolchain', 'solidcore')}
+    reviewed = json.loads(REVIEWED_436.read_text())
+    evidence = {name: axioms for entry in json.loads(EVIDENCE_428.read_text())['endpoints'].values()
+                for name, axioms in entry.items()}
+    native = ''
+    for entry, roots in ENDPOINT_ROOTS.items():
+        source = work / 'EndpointNativeAudit.lean'
+        source.write_text(native_audit_source(entry, roots))
+        native += compile_source(source) + '\n'
+    report = check_endpoints(native, rebuilt, reviewed, evidence)
+    (work / 'endpoint-certificates.json').write_text(json.dumps(report, indent=1, sort_keys=True) + '\n')
+
+
+def reaudit(work, solidcore, toolchain, objects_sha256=None):
+    """Re-run the endpoint audits over a retained replay output without recompiling it.
+
+    The retained sources must verify and form the currently registered closure, the
+    dependency snapshot must be identical, every rebuilt module must have its object
+    (matching OBJECTS_SHA256 when given), and the audits use the replay's exact flags.
+    """
+    verify(work)
+    manifest = json.loads((work / 'manifest.json').read_text())
+    registry = json.loads(MANIFEST.read_text())
+    if manifest['closure_sha256'] != registry['closure_sha256']:
+        raise ValueError('Retained closure is not the registered closure')
+    env, hashes, version = environment(solidcore, toolchain, registry)
+    recorded = json.loads((work / 'dependencies.json').read_text())
+    if hashes != recorded['hashes'] or version != recorded['version']:
+        raise ValueError('Dependency snapshot differs from the retained replay')
+    # The staged manifest records hashes and imports; library roots come from the registry.
+    if set(manifest['modules']) != set(registry['modules']):
+        raise ValueError('Retained module set is not the registered closure')
+    objects = work / 'objects'
+    for name, row in registry['modules'].items():
+        if row.get('root') not in ('toolchain', 'solidcore') and \
+                not (objects / (name.replace('.', '/') + '.olean')).is_file():
+            raise ValueError(f'Missing retained object: {name}')
+    if objects_sha256:
+        for line in Path(objects_sha256).read_text().splitlines():
+            expected, relative = line.split('  ', 1)
+            if digest((objects / relative).read_bytes()) != expected:
+                raise ValueError(f'Retained object changed: {relative}')
+    env['LEAN_PATH'] = str(objects) + os.pathsep + recorded['lean_path']
+
+    def compile_source(source):
+        result = command([str(toolchain / 'bin/lean'), '-j1', '--root=' + str(work), '-s', '131072',
+                          '-M', '10000', '-DElab.async=false', str(source)], work, env)
+        print(result, flush=True)
+        return result
+
+    audit_endpoints(work, registry, compile_source)
+    for path, expected in hashes.items():
+        if digest(Path(path).read_bytes()) != expected:
+            raise ValueError('Dependency changed during re-audit: ' + path)
+    print('Final endpoint axiom checks passed on the retained replay objects', flush=True)
 
 
 def replay(models, solidcore, toolchain, work, dry_run, smoke_only=False):
@@ -258,13 +417,7 @@ def replay(models, solidcore, toolchain, work, dry_run, smoke_only=False):
         compile_source(work / (name.replace('.', '/') + '.lean'),
                        objects / (name.replace('.', '/') + '.olean'))
     if not smoke_only:
-        audit = {}
-        for entry, roots in ENDPOINT_ROOTS.items():
-            source = work / 'EndpointAxioms.lean'
-            source.write_text('import ' + entry + '\n' + ''.join(
-                '#print axioms ' + root + '\n' for root in roots))
-            audit[entry] = check_axioms(compile_source(source), roots)
-        (work / 'endpoint-axioms.json').write_text(json.dumps(audit, indent=2) + '\n')
+        audit_endpoints(work, manifest, compile_source)
     verify(work)
     for path, expected in hashes.items():
         if digest(Path(path).read_bytes()) != expected:
@@ -277,11 +430,19 @@ if __name__ == '__main__':
         cli.add_argument('--' + name, type=Path)
     cli.add_argument('--out', type=Path)
     cli.add_argument('--verify', type=Path, help='verify a relocated source bundle only')
+    cli.add_argument('--reaudit', type=Path, help='re-run the endpoint audits over a retained replay output')
+    cli.add_argument('--objects-sha256', type=Path, help='expected object digests for --reaudit')
     cli.add_argument('--dry-run', action='store_true')
     cli.add_argument('--smoke-only', action='store_true', help='only dependency smoke and Inv08Generated; no endpoint certification')
     args = cli.parse_args()
     if args.verify:
         verify(args.verify.resolve())
+        raise SystemExit(0)
+    if args.reaudit:
+        if not (args.solidcore and args.toolchain):
+            cli.error('--reaudit requires --solidcore and --toolchain')
+        reaudit(args.reaudit.resolve(), args.solidcore.resolve(), args.toolchain.resolve(),
+                args.objects_sha256.resolve() if args.objects_sha256 else None)
         raise SystemExit(0)
     if not all((args.models, args.solidcore, args.toolchain)):
         cli.error('--models, --solidcore and --toolchain are required for staging/replay')

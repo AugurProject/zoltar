@@ -158,6 +158,8 @@ theorem selected_before_close (close : Nat) (events : List (Nat × Nat × Comple
     · exact fun event member => settled event (List.mem_cons_of_mem _ member)
 
 
+-- Lean 4.36 prints axiom names relative to the open `Classical` namespace (`choice`); print full names.
+set_option pp.fullNames true
 #print axioms eligible_iff
 #print axioms cooldown
 #print axioms acceptance_precedes_close

@@ -595,7 +595,7 @@ theorem invalid_and_absent {d s storage branches u edges} (history : Committed d
     (firstProposal q.toNat edges = none →
       runQuestion storage base q 257 (readRoot storage u) = some 0 ∧
       publicRead storage u q = some (false, 0)) := by
-  constructor <;> intro value <;> simpa only [value] using first_read history known q
+  constructor <;> intro value <;> simpa only [value] using! first_read history known q
 
 #print axioms FreshCut.native_resolution
 #print axioms frame_of_words

@@ -178,7 +178,7 @@ theorem second_queued_import :
   obtain ⟨finalPosition, branch⟩ := secondImportReceipt.final_allocation_readbacks
   obtain ⟨binding, live, commitment, target⟩ := secondImportReceipt.leaf_readbacks
   exact ⟨rfl, rfl, position, leaf, finalPosition, branch, binding, by simpa only [binding] using live,
-    commitment, by simpa only [binding] using target, secondImportReceipt.batch_readback, rfl⟩
+    commitment, by simpa only [binding] using! target, secondImportReceipt.batch_readback, rfl⟩
 
 end ImportFixture
 

@@ -94,3 +94,16 @@ repository compiler profile. It compiles the proof dependency closure in a
 temporary directory. The axiom audit checks local theorem coverage, the
 standard Lean axiom allowlist and the exact ordered reports for the full
 closure.
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 four of the 136 theorems gain standard axioms. [axioms-4.28.txt](axioms-4.28.txt) is the recovered 4.28 report (digest `8466140b…`, reproduced by the pinned 4.28 replay); `replay.py` pins the digest of [axioms-4.36.txt](axioms-4.36.txt). These are the deltas described for [INV-59 Current](../Current/README.md).
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv58.Withdrawal.rejected_residual` | `propext` | `propext, Quot.sound` |
+| `Inv59InstalledPayments.Examples.empty_services_burn` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+| `Inv59InstalledPayments.Examples.origin_and_child` | `propext` | `propext, Classical.choice, Quot.sound` |
+| `Inv59InstalledPayments.Examples.wrong_checkpoint` | `propext` | `propext, Classical.choice, Quot.sound` |
+
+`rejected_residual` is the INV-58 delta; the examples reach `Classical.choice` through `Fin.instLinearOrderPackage` (`Init.Data.Fin.Package`) and `Quot.sound` through `Std.instLawfulBEqOrdOfLawfulOrderOrdOfLawfulOrderBEq` → `funext`. The chain was reproduced by compiling a provenance probe that walks the constants used by each declaration's type and value (including theorem bodies) to the axiom. The migration's tactic edits are axiom-free, and the statements are unchanged.

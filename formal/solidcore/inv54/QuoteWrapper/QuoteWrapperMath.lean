@@ -160,7 +160,7 @@ theorem eval_safeCast (fuel : Nat) (table : FunctionTable) (context : Context)
           | .error err => pure (Result.reverted inside err)
         | .error err => pure (Result.reverted inside err)) = _
       have caughtPure {α : Type} (x : α) : (pure x : SolI α).caught = pure (.ok x) := rfl
-      simp only [wants, Bool.false_eq_true, if_false, value, caughtPure, then_pure, target]
+      simp only [wants, Bool.false_eq_true, ite_false, value, caughtPure, then_pure, target]
       simp [ResolvedLValue.write, Runtime.assignLocal?, Runtime.lookupLocal?, Runtime.pushScope,
         inside, rt, LocalEnv.lookup?, LocalEnv.assign?, Frame.lookup?, Frame.assign?,
         Value.coerceLike?]

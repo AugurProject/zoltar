@@ -264,7 +264,7 @@ theorem freshResult {w owner parent outcome malformed installed}
       have world : w.install (target owner (key parent outcome)) (registryEdit owner parent outcome)
           post (sideWrites w.factory owner parent outcome) = installed :=
         Option.some.inj (show some _ = some installed from by
-          simpa only [finish, ite_eq_right fits] using run)
+          simpa only [finish, ite_eq_right fits] using! run)
       refine ⟨post, ⟨out, ?_⟩, world.symm⟩
       simpa only [initializeRun, initializerOperands] using call
 

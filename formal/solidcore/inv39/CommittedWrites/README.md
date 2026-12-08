@@ -92,7 +92,6 @@ and rebuilds the imported helpers that depend on REP. The other helper
 oleans and SolidCore package oleans come from the trusted caches. The new
 proofs, examples, and recursive axiom audit compile in a temporary directory.
 
-An optional `INV39_CURRENT_CACHE` can supply matching helper sources and
-oleans already rebuilt against this exact current REP input. Use a trusted
-cache from the same checker and toolchain. The proof modules in this
-directory always compile afresh.
+Helper compiles can be reused across replays only through the
+[shared compile cache](../../inv-pr3/README.md#shared-compile-cache), which matches every compiler input exactly. The replay
+rejects the former `INV39_CURRENT_CACHE`, which matched helper sources only.

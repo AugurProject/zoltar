@@ -379,9 +379,9 @@ theorem successful {b : TokenBehavior} {i : Invocation} {tr : Trace}
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · rw [m.balances i.call.caller c.distinct c.payerNotBurn, eq]
         rfl
-      · simpa only [eq] using m.debit
-      · simpa only [eq] using m.credit
-      · simpa only [eq] using m.supply
+      · simpa only [eq] using! m.debit
+      · simpa only [eq] using! m.credit
+      · simpa only [eq] using! m.supply
       · rw [m.allowances i.call.caller i.route.reporter (Or.inl c.distinct), eq]
         simp [approve, c.distinct]
       · simp [eq, approve]
@@ -392,7 +392,7 @@ theorem successful {b : TokenBehavior} {i : Invocation} {tr : Trace}
     ⟨c.authenticated, c.distinct, Nat.lt_trans (by decide : 0 < 1) c.thresholdDivisor,
       Nat.lt_of_lt_of_le (by decide : 0 < Source.minBurnDivisor) c.burnDivisor,
       nativeRead.trans reporterRead.symm, by simpa [funding, opening, reporterRead, T] using positive,
-      by simpa only [opening, funding, liveState, mature_project] using c.live,
+      by simpa only [opening, funding, liveState, mature_project] using! c.live,
       c.escrowPositive, by
         change thresholdAt (i.genesis.read tr.reporterExternal) i.thresholdDivisor -
           ((freeze i.reporters.project i.key.1 i.clocks.liveTick i.clocks.liveAppend).questions i.key).balance ≤
@@ -403,20 +403,20 @@ theorem successful {b : TokenBehavior} {i : Invocation} {tr : Trace}
     literal (FundingHistory.Committed.commit checked)
   have project : (i.reporters.final i.key T i.burnDivisor i.clocks).project =
       (execute i.route (opening i tr) i.call i.clocks (i.genesis.read tr.nativeExternal)).reporters := by
-    simpa only [execute, funding, opening, reporterRead] using
+    simpa only [execute, funding, opening, reporterRead] using!
       final_project i.reporters i.key T i.burnDivisor i.clocks c.allocated
   refine ⟨c.zero, c.installed, ePos, positive, reporterT, nativeT, rfl, forkFrozen,
     admittedFrozen, creditEq, seed, sealedBurned, sealedRead, finalCredit, ?_, reporterCredit,
     ?_, ?_, ?_, ?_, ?_, approvedAllowance, admittedAllowance, sealAllowed, finalAllowed, ?_⟩
-  · simpa only [opening, reporterRead] using transfers
+  · simpa only [opening, reporterRead] using! transfers
   · rw [sealPayer, admittedPayer]
     exact payerDebit
   · have debit : tr.admitted.balanceOf i.route.reporter + T = tr.funded.balanceOf i.route.reporter := by
-      simpa only [approved] using paid.debit
+      simpa only [approved] using! paid.debit
     change tr.final.balanceOf i.route.reporter + T + R = tr.before.balanceOf i.route.reporter + D
     omega
   · have burn : tr.admitted.balanceOf Source.burnAddress = tr.funded.balanceOf Source.burnAddress + T := by
-      simpa only [approved] using paid.credit
+      simpa only [approved] using! paid.credit
     change tr.final.balanceOf Source.burnAddress = tr.before.balanceOf Source.burnAddress + T + R
     omega
   · rw [sealTotal, paid.supply, approved]
@@ -424,7 +424,7 @@ theorem successful {b : TokenBehavior} {i : Invocation} {tr : Trace}
   · rw [sealPayerAllowance, admittedPayerAllowance]
     exact payerAllowance
   · rw [project]
-    exact ⟨claims, by simpa only [opening, reporterRead] using balance, haircut, frame⟩
+    exact ⟨claims, by simpa only [opening, reporterRead] using! balance, haircut, frame⟩
 
 structure ReporterBook where
   storage : ReporterStorage

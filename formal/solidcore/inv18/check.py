@@ -172,7 +172,7 @@ def check_proofs(lean):
                 shutil.copyfile(source, staged)
                 print(f'Checking {source.relative_to(HERE.parent)}', flush=True)
                 output = subprocess.run(
-                    [lean, '-DwarningAsError=true', '-o', staged.with_suffix('.olean').name, staged.name],
+                    [lean, '-DwarningAsError=true', '-Dpp.fullNames=true', '-o', staged.with_suffix('.olean').name, staged.name],
                     cwd=build, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                 )
                 print(output.stdout, end='', flush=True)
@@ -182,7 +182,8 @@ def check_proofs(lean):
                     roots = set(re.findall(r'^#print axioms (\S+)$', staged.read_text(), re.MULTILINE))
                     require(roots and roots <= reports.keys(), f'Missing axiom audits in {source.name}')
                 for theorem, report in reports.items():
-                    axioms = set(report.split(', ')) - {''}
+                    # Lean 4.36 wraps long axiom lists over lines.
+                    axioms = set(re.split(r',\s*', report.strip())) - {''}
                     require(axioms <= STANDARD_AXIOMS, f'Unexpected axioms for {theorem}: {axioms}')
                 count += len(reports)
     print(f'PASS: {len(MODULES)} INV-18 modules rebuilt from source and {count} axiom audits')

@@ -157,3 +157,9 @@ over the supplied deeper dependency objects. It compares all new public
 accounting results against the exact transitive axiom report in
 [axioms.txt](axioms.txt). It runs source checks and kernel checks without
 starting a chain or running historical fixtures.
+
+## Lean 4.36 axiom report
+
+`axioms.txt` is the reviewed Lean 4.36 report; git history keeps the Lean 4.28 report it replaces (no separate copy is kept here, because the replay rejects untracked files in its dependency directories). The exact text comparison is unchanged. Only `Inv09.RetirementAccounting.DecodedCall.projects` changes, from `propext, Quot.sound` to `propext, Classical.choice, Quot.sound`.
+
+The statement is unchanged; the migration's only edit to its proof is a `using!` closing, which adds no axioms. A provenance probe compiled against the replay's own build walks the constants that `#print axioms` visits (each declaration's type and value, including theorem bodies, and each inductive's constructors). It finds the axiom through the private lemma `FreshPosition.allocate` in Lean 4.36 core: `Nat.instLawfulEqOrd` → `Nat.instTransOrd` [Init.Data.Order.Ord] → `lt_iff_not_gt_and_ne_of_antisymm_of_total_of_not_le` [Init.Data.Ord.Basic] → `Classical.not_not` → `Classical.propDecidable` [Init.Classical] → `Classical.choice`.

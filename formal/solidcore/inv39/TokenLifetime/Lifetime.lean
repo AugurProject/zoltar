@@ -69,7 +69,7 @@ theorem lifetime {cap : Nat} {t : Token} {tree}
     (tree.committedCalls.map entryChange) (by simp [initialized, Token.supply])
     initValid.2.1 (committedFold frame)
   refine ⟨(preservesValid frame initValid).2.1, ?_⟩
-  simpa [committedMintAmount, mintSum] using accounting
+  simpa [committedMintAmount, mintSum, Token.supply] using! accounting
 
 theorem noCommittedInitializer {s t : Token} {tree} (frame : Execution s tree t) :
     ∀ entry ∈ tree.committedCalls, entry.1 ≠ some .initialize := by

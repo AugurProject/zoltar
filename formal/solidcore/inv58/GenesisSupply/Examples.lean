@@ -65,7 +65,7 @@ private def reads (mutate : Bool) : Reads boundary where
     else 0
   tokenSupply token := if token = 5 then 100 else if token = 6 then 117 else 0
 
-private def observation : Observation (reads false) deployment where
+private theorem observation : Observation (reads false) deployment where
   registry := rfl
   runtime := rfl
   total := rfl

@@ -201,7 +201,7 @@ theorem poststate_read {s : State} {bidId caller : Nat}
   simp only [readOwner, context]
   change readClock post.context.report post.context.now
     (touch (indexedLeaf post (post.context.owners _).id)) _ = _
-  rw [owner, actual, touched, retired, report, now]
+  simp only [owner, actual, touched, retired, report, now]
   simp [present, Nat.ne_of_gt capital, moved]
   rfl
 

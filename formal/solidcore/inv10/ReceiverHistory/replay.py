@@ -127,9 +127,11 @@ PROP = frozenset({'propext'})
 QUOT = PROP | {'Quot.sound'}
 CHOICE = QUOT | {'Classical.choice'}
 AXIOMS = {
-    'birth_valid': PROP,
+    # Lean 4.36 core: Lean.Grind.instIsPreorderNat adds Quot.sound; same statement (4.28 {propext}).
+    'birth_valid': frozenset({'propext', 'Quot.sound'}),
     'seal_valid': QUOT,
-    'detach_selected': PROP,
+    # Lean 4.36 core: Lean.Grind.instIsPreorderNat adds Quot.sound; same statement (4.28 {propext}).
+    'detach_selected': frozenset({'propext', 'Quot.sound'}),
     'merge_bound': CHOICE,
     'step_valid': CHOICE,
     'replay': CHOICE,
@@ -149,7 +151,8 @@ AXIOMS = {
     'recovery_rekey_fixture': CHOICE,
     'transfer_reports': PROP,
     'mismatched_reports': PROP,
-    'transfer_rows': PROP,
+    # Lean 4.36 core: Lean.Grind.instIsPreorderNat adds Quot.sound; same statement (4.28 {propext}).
+    'transfer_rows': frozenset({'propext', 'Quot.sound'}),
     'transfer_distinct_batches': PROP,
     'transfer_distinct_batch_fixture': CHOICE,
     'transfer_same_batch_fixture': CHOICE,

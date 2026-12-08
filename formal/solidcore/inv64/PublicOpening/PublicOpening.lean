@@ -144,10 +144,10 @@ theorem opening (ctx : Context) (prices : Prices) (e : Entry) (amount : Nat) (s 
     | some p =>
       have facts := prefix_settles hp
       have owner := sender facts.1
-      have l : 0 < (positions w p.owner).commitment := by simpa [owner, w] using live
+      have l : 0 < (positions w p.owner).commitment := by simpa [owner, w] using! live
       obtain ⟨id, nonzero, read⟩ := settledLive (s := w) empty l facts.2.1
       have read' : accountOf p.settled.account.id p.settled.leaf =
-          positions s.store (effective ctx e) := by simpa [w, owner] using read
+          positions s.store (effective ctx e) := by simpa [w, owner] using! read
       have poor : ¬ (accountOf p.settled.account.id p.settled.leaf).maxPrice ≥ prices.liquidationSlot := by
         rw [read']; omega
       simp only [nonzero, poor, or_self, ↓reduceIte]
@@ -156,7 +156,7 @@ theorem opening (ctx : Context) (prices : Prices) (e : Entry) (amount : Nat) (s 
       | some pair =>
         obtain ⟨before, after⟩ := pair
         obtain ⟨same, _, _, fresh, _, backs, heal⟩ := live_replacement hp hr cache valid
-        have hbefore : before = positions s.store (effective ctx e) := by simpa [owner] using same
+        have hbefore : before = positions s.store (effective ctx e) := by simpa [owner] using! same
         have hHeal : after = healed prices.market (accountOf p.settled.account.id p.settled.leaf) amount := by
           rw [heal, read', hbefore]
         have committed : 0 < (accountOf p.settled.account.id p.settled.leaf).commitment := read' ▸ live
@@ -183,7 +183,7 @@ theorem opening (ctx : Context) (prices : Prices) (e : Entry) (amount : Nat) (s 
               · change positions (persist w p after) _ = _
                 rw [selected, heal, hbefore]
               · change ((persist w p after).owners _).id = _
-                simpa [persist, ← owner] using id
+                simpa [persist, ← owner] using! id
               · change liquidationStarted _ (positions (persist w p after) _) = 0
                 rw [selected]
                 exact clocks.1

@@ -1,5 +1,6 @@
 import QuoteWrapperABI
 import QuoteRead
+import Inv48AbiPointers
 
 set_option maxHeartbeats 1500000
 set_option maxRecDepth 4096
@@ -49,7 +50,8 @@ theorem invoke_entry (fuel : Nat) (state : State) (key : BitVec 256)
       let context := ABI.Contract.callContextAtWithBase contract contract.context 0 0 0 (wordCalldata sel key.toNat)
       match entry.call? fuel contract.table context state [.word key.toNat] with
       | some (.returned after values) =>
-        let output ← ABI.encodeValues? (entry.returns.map BindingDecl.ty) values
+        let output ← after.rawReturnData?.orElse fun () =>
+          ABI.encodeValues? (entry.returns.map BindingDecl.ty) values
         some { success := true, output, state := after }
       | some (.reverted after revert) =>
         let output ← ABI.Contract.encodeRevertData? contract revert
@@ -59,9 +61,16 @@ theorem invoke_entry (fuel : Nat) (state : State) (key : BitVec 256)
     (wordCalldata sel key.toNat) = _
   have selector_read : ABI.readSelector? (wordCalldata sel key.toNat) = some sel :=
     read_encoded_selector sel (ABI.encodeWord key.toNat) selector_fits
+  -- PR3 decodes through a private pointer-attaching helper; a single uint256 gets no pointer.
+  have pointers : abiDecodeWithPointers% entry (ABI.encodeWord key.toNat) = .ok [.word key.toNat] :=
+    Inv48.AbiPointers.decode entry _ _ (decode_entry entry key entry_params entry_cleanup) (by
+      rw [entry_params]
+      intro p mem
+      rw [List.mem_singleton] at mem
+      subst mem
+      exact ⟨rfl, rfl⟩)
   unfold ABI.Contract.callCalldataAtFromWithContext?
-  simp only [selector_read, selector_entry, word_calldata_drop,
-    decode_entry entry key entry_params entry_cleanup, entry_value, if_true]
+  simp only [selector_read, selector_entry, word_calldata_drop, pointers, entry_value, ite_true]
   rfl
 
 theorem entry_returned_word (fuel : Nat) (state : State) (key : BitVec 256)
@@ -72,7 +81,7 @@ theorem entry_returned_word (fuel : Nat) (state : State) (key : BitVec 256)
     (entry_cleanup : entry.paramAbiCleanups = [.uint 256])
     (entry_value : entry.acceptsValue 0 = true)
     (entry_returns : entry.returns = [{ name := "_ret0", ty := .uint256 }])
-    (after : State) (amount : Nat)
+    (after : State) (amount : Nat) (raw : after.rawReturnData? = none)
     (call : let context := ABI.Contract.callContextAtWithBase contract contract.context 0 0 0
                     (wordCalldata sel key.toNat)
             entry.call? fuel contract.table context state [.word key.toNat] =
@@ -81,7 +90,7 @@ theorem entry_returned_word (fuel : Nat) (state : State) (key : BitVec 256)
       some { success := true, output := ABI.encodeWord amount, state := after } := by
   rw [invoke_entry fuel state key contract entry sel selector_fits selector_entry
     entry_params entry_cleanup entry_value]
-  simp only [call, entry_returns, List.map_cons, List.map_nil, encode_uint_return]
+  simp only [call, raw, Option.orElse, entry_returns, List.map_cons, List.map_nil, encode_uint_return]
   rfl
 
 open Inv54.QuoteRead
@@ -96,7 +105,7 @@ theorem pinned_returned_word (fuel : Nat) (state : State) (key : BitVec 256)
     (entry_cleanup : entry.paramAbiCleanups = [.uint 256])
     (entry_value : entry.acceptsValue 0 = true)
     (entry_returns : entry.returns = [{ name := "_ret0", ty := .uint256 }])
-    (after : State) (amount : Nat)
+    (after : State) (amount : Nat) (raw : after.rawReturnData? = none)
     (call : let context := ABI.Contract.callContextAtWithBase model.core model.core.context 0 0 0
                     (calldata key.toNat)
             entry.call? fuel model.core.table context state [.word key.toNat] =
@@ -106,7 +115,7 @@ theorem pinned_returned_word (fuel : Nat) (state : State) (key : BitVec 256)
   unfold observed invoke
   rw [checked_model]
   have result := entry_returned_word fuel state key model.core entry selector fits selector_entry
-    entry_params entry_cleanup entry_value entry_returns after amount call
+    entry_params entry_cleanup entry_value entry_returns after amount raw call
   change (do
     let response ← ABI.Contract.callCalldata? fuel model.core state (wordCalldata selector key.toNat)
     if response.success then some response.output else none) = _

@@ -197,7 +197,7 @@ theorem caller_position {openAuth : OpenAuth} {start : Inv54.OpeningWrites.Obser
           auction = start.auction ∧ index = 4 ∧ observed = call ∧
           before = stateMemory rotated ∧ after = stored ∧ clearing = result
       have outcome := terminal eligible call stored result committed
-        (by simpa only [controller] using run) ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+        (by simpa only [controller] using! run) ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
       have owner : (fullOwner mappingBase (stateMemory displaced) 1).toNat = 9 := by native_decide
       exact ⟨stored, outcome.2.1, owner ▸ outcome.2.2 positive⟩
   obtain ⟨saleStored, saleRead, salePosition⟩ := complete true sale saleClearing (by native_decide)

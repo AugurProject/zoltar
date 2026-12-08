@@ -335,7 +335,7 @@ theorem committed_position {terms : Terms} {auction : AuctionBinding} {base : Ma
     cases eligible <;> simp [capWord, snapshot.termsMatch.cap]
   have ownerStored : bidOwner base stored id = (readBid base opening id).owner.toNat := by
     simpa [bidOwner, Inv54.Finalization.bidderField, readBid, bidField, ownerField,
-      words id 0 (by decide)] using congrArg Target.owner same
+      words id 0 (by decide)] using! congrArg Target.owner same
   have weightStored : bidWeight base stored id = bidWeight base closing id := by
     unfold bidWeight
     rw [words id bidLots.slot (by decide)]

@@ -220,9 +220,10 @@ private theorem slotEvents (c : Cut) (prior : List Occurrence) (entries : List E
   simp only [events, List.filterMap_append, Cut.trace, Journal.Trace.events, slots, List.filterMap_map]
   induction entries with
   | nil => rfl
-  | cons entry rest ih =>
+  | cons entry rest _ =>
+    -- Lean 4.36 simplifies the composed projection of the tail, so close it directly.
     simp only [List.filterMap_cons, Function.comp_apply, List.map_cons]
-    rw [List.append_cancel_left ih]
+    simp
 
 private theorem noChoiceAssigned (seals : Nat → GrossShare.Seal) (source : Nat)
     (rows : List ChildSlots.Event) (empty : rows.filterMap (ChildSlots.project source) = []) :
@@ -407,12 +408,12 @@ theorem firstRecovery {scope : PendingHistory.Scope} {c : Cut}
   have sameChildren : (RecoveryBoundary.beforeFunding boundary).children = localState.children := align.children
   have cashEq : RecoveryBoundary.cash (trace.sourceView nativeKey) = c.reads.coordinatorCash := by
     simpa [RecoveryBoundary.cash, Journal.Trace.sourceView, ChildSlots.grossSource, Journal.Trace.seals,
-      trace, Cut.trace, Journal.Cut.seal, GrossShare.snapshot, Inv11.freeze] using cashRead.symm
+      trace, Cut.trace, Journal.Cut.seal, GrossShare.snapshot, Inv11.freeze] using! cashRead.symm
   have kEq : RecoveryBoundary.frozen (trace.sourceView nativeKey) = c.reads.coordinatorK := by
     simpa [RecoveryBoundary.frozen, Journal.Trace.sourceView, ChildSlots.grossSource, Journal.Trace.seals,
-      trace, Cut.trace] using kRead.symm
+      trace, Cut.trace] using! kRead.symm
   have totals : c.reads.coordinatorK = RecoveryBoundary.exported (Journal.records entries) + weight last.pieces := by
-    simpa only [kEq] using Journal.export_totals valid nativeKey inventory
+    simpa only [kEq] using! Journal.export_totals valid nativeKey inventory
   have keyedPositive : ∀ choice ∈ (Journal.records entries).map (GrossShare.keyed (trace.sourceView nativeKey)),
       0 < choice.commitment := by
     intro choice member

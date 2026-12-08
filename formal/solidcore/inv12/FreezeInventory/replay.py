@@ -212,7 +212,7 @@ PQ = P | {'Quot.sound'}
 PCQ = PQ | {'Classical.choice'}
 AXIOMS = {
     'Cohort': {
-        'prefix_fills': PQ, 'installed_lots': PCQ, 'winners_spec': P,
+        'prefix_fills': PQ, 'installed_lots': PQ, 'winners_spec': P,
         'Marginal.bounds': PCQ, 'Run.balance': PCQ, 'removed_bid': PCQ,
         'weighted_lots': P, 'Run.inventory': PCQ,
     },
@@ -220,7 +220,7 @@ AXIOMS = {
         'Checked.nonzero': frozenset(), 'Checked.stored': P, 'Checked.position': P, 'RootRead.stored': P,
         'Roots.current_absent': P, 'Roots.position': P, 'Roots.distinct_positions': PQ,
         'CohortRead.leaf': PCQ, 'CohortRead.exhausted': PCQ, 'CohortRead.live_iff': PCQ,
-        'current_projection': P, 'cut_bid_ids': PQ, 'cut_represented': PCQ,
+        'current_projection': P, 'cut_bid_ids': PCQ, 'cut_represented': PCQ,
         'outstanding_bid_ids': PCQ, 'freeze_inventory': PCQ, 'first_funding_freeze': PCQ,
     },
     'Examples': {

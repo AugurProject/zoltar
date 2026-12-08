@@ -32,7 +32,7 @@ for axioms, names in (
     ({'propext', 'Quot.sound'}, (
         'Inv63.preserves', 'Inv63.reachable_valid', 'Inv63.export_submitted_history',
         'Inv63.export_all_claimed', 'Inv63.pending_blocks_export',
-        'Inv63.Current.settle_account', 'Inv63.Current.transfer_balances',
+        'Inv63.Current.transfer_balances',
         'Inv63.Current.committed_export', 'Inv63.Current.revised_export', 'Inv63.Current.pending_blocks_choice',
         'Inv63.Current.depleted_leaf_blocks_claim', 'Inv63.Current.claim_cohort_debit',
         'Inv63.Current.activation_to_export_trace', 'Inv63.Current.batch_repeat_trace',
@@ -45,7 +45,7 @@ for axioms, names in (
         'Inv63.Current.batch_repeat_unchanged',
     )),
     # Lean 4.36 core: Nat.instLawfulEqOrd/instTransOrd (Init.Data.Order.Ord) add Classical.choice; see README.
-    ({'propext', 'Classical.choice', 'Quot.sound'}, ('Inv63.Current.freeze_export_account',)),
+    ({'propext', 'Classical.choice', 'Quot.sound'}, ('Inv63.Current.freeze_export_account', 'Inv63.Current.settle_account')),
     (set(), ('Inv63.Current.repeat_claim',)),
 ):
     expected.update((name, axioms) for name in names)

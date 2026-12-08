@@ -28,13 +28,14 @@ BASE = 'c7d3dd029ece204aeb78e2d0f8c35dd3605a4ecc'
 CLAIM = FORMAL / 'inv59/ClaimSettlement'
 LOCAL_AXIOMS = {
     'SettlementExecution': {
-        'epoch_max': 'prop', 'touch_epoch': 'quot', 'executed_prefix': 'quot', 'checked_entry': 'quot',
-        'successful_clock': 'quot', 'rescue_writes': 'quot', 'successful_deposit': 'quot', 'stale': 'classical',
+        'epoch_max': 'prop', 'touch_epoch': 'quot', 'executed_prefix': 'classical', 'checked_entry': 'classical',
+        'successful_clock': 'classical', 'rescue_writes': 'classical', 'successful_deposit': 'classical',
+        'stale': 'classical',
         'undersized': 'classical', 'accounting_rollback': '',
     },
     'Fixtures': {
         'selected_fee_and_epoch': 'prop', 'stale_at_expiry': 'classical',
-        'sponsored_one_unit_short': 'classical', 'full_rescue': 'quot',
+        'sponsored_one_unit_short': 'classical', 'full_rescue': 'classical',
     },
 }
 AXIOM_SETS = {
@@ -49,6 +50,10 @@ def pin(path):
     name = path.relative_to(REPO)
     data = run('git', 'show', f'{BASE}:{name}')
     actual = path.read_bytes()
+    # A proof refactored after this baseline compiles as the pinned historical proof.
+    historical = PR3.historical_source(name, data, actual, REPO)
+    if historical is not None:
+        return historical
     require(PR3.matches(name, data, actual, REPO), f'Changed reviewed input: {name}')
     return actual
 

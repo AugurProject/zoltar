@@ -61,7 +61,7 @@ private theorem aligned_choice {source : Source} {inScope : Child → Prop}
   obtain ⟨chosen, backing, gross⟩ := aligned.slots _ covered
   refine ⟨?_, ?_, ?_⟩
   · simp [Choices.step, keyed, chosen, gross, aligned.assigned]
-  · simp [Choices.step, keyed, chosen, aligned.children]
+  · simp [Choices.step, keyed, chosen, aligned.children] <;> rfl
   · intro key member
     obtain ⟨chosenAt, backingAt, grossAt⟩ := aligned.slots key member
     simp [Choices.step, Choices.write, keyed, chosen, backing, chosenAt, backingAt, grossAt]
@@ -188,7 +188,7 @@ theorem fully_chosen {source : Source} {inScope : Child → Prop}
     cases h : choices boundary.journal with
     | nil => simp [alignment.children, state, h, Choices.run, Choices.initial] at nonempty
     | cons => simp
-  simpa only [initialNeutral, alignment.assigned, alignment.children] using
+  simpa only [initialNeutral, alignment.assigned, alignment.children] using!
     Choices.dust_from_initial (cash source) (frozen source) _ (positive_keyed boundary)
       (boundary.positiveFrozen records) ((total_exports source _).trans full)
 

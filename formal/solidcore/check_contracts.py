@@ -95,6 +95,38 @@ def root_path(key, oracle):
     raise ValueError(f'unknown oracle source {key}')
 
 
+def name_synthetic_declarations(ast):
+    """Give assembly-lowering temporaries the fresh node ids PR3's importer indexes.
+
+    The pinned prototype lowering creates variable declarations (`#name` locals and
+    intrinsic parameters) without ids or source ranges, and the pinned importer
+    keys Yul word bindings by declaration id. The temporaries are referenced by
+    name only, so ids above every solc id are unused elsewhere.
+    """
+    nodes = []
+
+    def walk(value):
+        if isinstance(value, dict):
+            nodes.append(value)
+            for child in value.values():
+                walk(child)
+        elif isinstance(value, list):
+            for child in value:
+                walk(child)
+
+    walk(ast)
+    fresh = max((n['id'] for n in nodes if isinstance(n.get('id'), int)), default=0)
+    for node in nodes:
+        if node.get('nodeType') == 'VariableDeclaration' and 'id' not in node:
+            # Lowering temporaries are `#`-named copies or carry no source range; any other
+            # declaration without an id is unexpected.
+            if 'src' in node and not str(node.get('name', '')).startswith('#'):
+                raise ValueError(f'solc declaration without id: {node.get("name")}')
+            fresh += 1
+            node['id'] = fresh
+    return ast
+
+
 def check(args, work):
     sys.path[:0] = [
         str(args.solidcore / 'prototypes/source'),
@@ -219,7 +251,7 @@ def check(args, work):
                     root['contractKind'] == 'contract' and not root['abstract']
                 )
                 selected, _ = preserve_numeric_call_types(selected)
-                target = lower_assembly(selected)
+                target = name_synthetic_declarations(lower_assembly(selected))
                 with render_lock:
                     code = importer.render_module(
                         target,

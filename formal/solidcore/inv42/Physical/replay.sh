@@ -52,15 +52,19 @@ import re
 from pathlib import Path
 
 standard = {'propext', 'Classical.choice', 'Quot.sound'}
-native = standard | {'Lean.ofReduceBool', 'Lean.trustCompiler'}
+# Lean 4.36 replaces Lean.ofReduceBool/Lean.trustCompiler with per-proof certificate axioms, named
+# `<owner>._native.<tactic>.ax_<n>`. Each native theorem must use exactly its expected owners: the bv_decide
+# lemma inv42/deps MaturitySplit.extractTwoSlots and, for the example, the local native_decide `example_separated`.
+certificate = re.compile(r'(MaturitySplit\.extractTwoSlots\._native\.bv_decide|example_separated\._native\.native_decide)\.ax_\d+✝?')
+split = 'MaturitySplit.extractTwoSlots._native.bv_decide'
+native = dict.fromkeys(('positive_update', 'positive_residues', 'retained', 'permutation', 'inverse'), {split})
+native['physical_example'] = {split, 'example_separated._native.native_decide'}
 expected = dict.fromkeys((
     'public_appends', 'runs_appends', 'Appends.replay', 'Writes.noAllocation',
     'Writes.readback', 'Writes.oldCells', 'Writes.outside', 'Writes.counterPadding',
     'public_replay', 'word_runs', 'zero_sentinel', 'readback_queries', 'different_root_ids',
 ), standard)
-expected.update(dict.fromkeys((
-    'positive_update', 'positive_residues', 'retained', 'permutation', 'inverse', 'physical_example',
-), native))
+expected.update(dict.fromkeys(native, standard))
 for report in re.split(r"\n(?=')", Path('axioms.log').read_text(encoding='utf-8').strip()):
     match = re.fullmatch(
         r"'Inv42\.Physical\.([^']+)' (?:depends on axioms: \[(.*)\]|does not depend on any axioms)",
@@ -70,7 +74,12 @@ for report in re.split(r"\n(?=')", Path('axioms.log').read_text(encoding='utf-8'
         raise SystemExit(f'Unexpected Lean output: {report}')
     theorem, axioms = match.groups()
     actual = set(re.split(r',\s*', axioms)) if axioms else set()
-    if theorem not in expected or actual - expected.pop(theorem):
+    if theorem not in expected:
+        raise SystemExit(f'Unexpected axiom report: {report}')
+    extra = actual - expected.pop(theorem)
+    certificates = {axiom for axiom in extra if theorem in native and certificate.fullmatch(axiom)}
+    owners = {certificate.fullmatch(axiom).group(1) for axiom in certificates}
+    if extra - certificates or owners != native.get(theorem, set()):
         raise SystemExit(f'Unexpected axiom report: {report}')
 if expected:
     raise SystemExit(f'Missing axiom reports: {sorted(expected)}')

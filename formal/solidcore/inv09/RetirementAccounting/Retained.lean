@@ -585,7 +585,7 @@ theorem DecodedCall.projects {before after} (call : DecodedCall before after) :
     have rightBook := right.book fresh.allocate
     rw [rightBook, left.frame (Ne.symm apart), leftBook]
     simpa [debitWrites, splitAllocation, remainingAfter, excessAfter, splitResidual, splitTarget,
-      live.decoded, readSlot, liveAccount] using
+      live.decoded, readSlot, liveAccount] using!
       IndexCall.split apart (by rw [live.decoded]; rfl) positive fits
   | @transferTo source receiver moved minimum orderKey sideWrites apart nodes live receiverLive fits ran sideFrame frame =>
     have ⟨left, right⟩ := transfer_reads (moved := moved) (minimum := minimum) (orderKey := orderKey)

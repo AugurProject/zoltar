@@ -189,7 +189,7 @@ theorem from_returns {s mid next : Store} {root fresh out : Id}
   have nonempty : ¬ ∀ i, i < 4 → slotAt packed i = 0#48 := by
     intro absent
     apply live
-    simpa only [unpack keep (radixDigit_lt ..), ite_eq_left rfl] using absent keep (radixDigit_lt ..)
+    simpa only [unpack keep (radixDigit_lt ..), ↓reduceIte] using! absent keep (radixDigit_lt ..)
   let encoded := BitVec.ofNat 8 level
   have decoded : encoded.toNat = level := by
     rw [BitVec.toNat_ofNat]

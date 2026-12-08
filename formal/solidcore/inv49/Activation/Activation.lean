@@ -166,8 +166,8 @@ theorem successfulWrapper {b : TokenBehavior} {d : Deployment} {i : Invocation}
   have migration := calls_read returned.suffix .migration (by decide)
   have finalSeal : final.seal = firstSeal i tr := by
     rw [← sealed]
-    simp only [World.seal, SealState.mk.injEq]
-    exact ⟨token, genesis, book, migration⟩
+    unfold World.seal
+    rw [token, genesis, book, migration]
   have clock := calls_read returned.suffix .clock (by decide)
   refine ⟨zero, finalSeal, clock.trans (returned.zeroClock zero), fun key => ?_⟩
   change readBalance final.seal.book.storage.project key =

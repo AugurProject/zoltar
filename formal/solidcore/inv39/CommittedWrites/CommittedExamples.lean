@@ -7,7 +7,7 @@ open Current FactoryHistory
 private def keys (key : Nat) := key = 1 ∨ key = 2
 private def accounts (address : Nat) := address = 7 ∨ address = 9
 
-private def layout : Layout keys := by
+private theorem layout : Layout keys := by
   refine ⟨?_, ?_⟩
   · intro key member
     rcases member with rfl | rfl <;> unfold childKey <;> decide
@@ -15,7 +15,7 @@ private def layout : Layout keys := by
     rcases member with rfl | rfl <;> rcases foreign with rfl | rfl <;>
       first | contradiction | native_decide
 
-private def separation : SlotSeparation accounts where
+private theorem separation : SlotSeparation accounts where
   accounts x y hx hy different := by
     rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;>
       first | contradiction | native_decide

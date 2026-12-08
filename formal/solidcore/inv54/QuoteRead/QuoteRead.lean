@@ -32,7 +32,7 @@ theorem packed_field_exact (state : State) (slot : Word) (field : Field)
       (Shared.norm (state.loadSlot slot.toNat) / 2^field.offset) % 2^field.width < 2^256 :=
     Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.two_pow_pos _)) (Nat.pow_le_pow_right (by decide) width)
   simp only [SolidCore.Solidity.Source.wordBitRange, beq_iff_eq,
-    Nat.ne_of_gt positive, if_false]
+    Nat.ne_of_gt positive, ite_false]
   change ((Shared.norm (state.loadSlot slot.toNat) / 2^field.offset) % 2^field.width) %
       2^256 = ((state.loadSlot slot.toNat % 2^256) >>> field.offset) % 2^field.width
   rw [Nat.mod_eq_of_lt fits, Nat.shiftRight_eq_div_pow]
@@ -60,7 +60,7 @@ theorem mathMin_exact (a b : Word) : (mathMin a b).toNat = min a.toNat b.toNat :
   · have xorCancel : b ^^^ (a ^^^ b) = a := by
       rw [BitVec.xor_comm a b, ← BitVec.xor_assoc]
       simp
-    rw [mathMin, if_pos smaller]
+    rw [mathMin, ite_eq_left smaller]
     have one : (a ^^^ b) * (1 : Word) = a ^^^ b := BitVec.mul_one _
     rw [one, xorCancel, Nat.min_eq_left (Nat.le_of_lt smaller)]
   · simp [mathMin, smaller, Nat.min_eq_right (Nat.le_of_not_gt smaller)]
@@ -122,11 +122,11 @@ private theorem mul_exact (a b : Word) :
     else Except.ok (Shared.mulWord a.toNat b.toNat) :
     Except SolidCore.Solidity.Source.RevertData Nat).toOption = _
   by_cases fits : a.toNat * b.toNat < 2^256
-  · rw [if_neg (Nat.not_le.mpr fits), if_pos fits]
+  · rw [ite_eq_right (Nat.not_le.mpr fits), ite_eq_left fits]
     change some ((((Shared.toEvmWord a.toNat).val.val *
         (Shared.toEvmWord b.toNat).val.val) % 2^256) % 2^256) = _
     rw [val, val, Nat.mod_eq_of_lt fits, Nat.mod_eq_of_lt fits]
-  · rw [if_pos (Nat.le_of_not_gt fits), if_neg fits]
+  · rw [ite_eq_left (Nat.le_of_not_gt fits), ite_eq_right fits]
     rfl
 
 /-- Interpret the final binary operation once its two storage operands
@@ -143,7 +143,7 @@ theorem eval_final_product (fuel : Nat) (context : SolidCore.Solidity.Source.Con
     SolidCore.Solidity.Source.Expr.evalFuel (fuel+1) context runtime (.binary .mul lotsExpr lotValueExpr) =
       pure (.word (lots.toNat * lotValue.toNat), runtime) := by
   have product := mul_exact lots lotValue
-  simp only [add256, Nat.zero_add, if_pos fits] at product
+  simp only [add256, Nat.zero_add, ite_eq_left fits] at product
   have exactProduct : checkedMul true lots.toNat lotValue.toNat =
       .ok (lots.toNat * lotValue.toNat) := by
     cases outcome : checkedMul true lots.toNat lotValue.toNat with
@@ -226,7 +226,7 @@ theorem successful_quote {fuel prefixFuel : Nat} {state : State} {key : Word} {i
       execute (stateMemory state) key (fun arg => observedPrefix prefixFuel state arg.toNat) =
         execute (stateMemory state) key (packedPrefix (stateMemory state)) := by
     cases guard : blocked (stateMemory state) key with
-    | false => simp only [execute, guard, Bool.false_eq_true, if_false, prefixMatches guard]
+    | false => simp only [execute, guard, Bool.false_eq_true, ite_false, prefixMatches guard]
     | true => rw [blocked_returns_zero _ _ _ guard, blocked_returns_zero _ _ _ guard]
   have reduced := bridge output success
   rw [plugged, sameKey, execute_quoteAt] at reduced

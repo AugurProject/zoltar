@@ -103,3 +103,14 @@ axiom sets for the reported theorems. The Lean fixtures cover missing,
 detached retired and live slots, a positive delivery merged into a live
 position before choice, preservation of a second owner's inventory, and
 rejection of a zero pending counter witness that omits a winning delivery.
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 two fixture reports gain `Classical.choice`; `replay.py` pins exactly the larger sets.
+
+| Theorem | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv12.ExportInventory.Examples.missing_retired_live` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+| `Inv12.ExportInventory.Examples.credited_child` | `propext, Quot.sound` | `propext, Classical.choice, Quot.sound` |
+
+`ExportInventoryExamples.lean` is unchanged, so the statements and proofs are the same. A provenance probe compiled against the replay's own build walks the constants used by each declaration's type and value (including theorem bodies). It finds the axiom in an auxiliary proof inside the fixture's private `storage` definition, which reaches Lean 4.36 core: `Nat.instLawfulEqOrd` → `Nat.instTransOrd` [Init.Data.Order.Ord] → `lt_iff_not_gt_and_ne_of_antisymm_of_total_of_not_le` [Init.Data.Ord.Basic] → `Classical.not_not` → `Classical.propDecidable` [Init.Classical] → `Classical.choice`. Every other report keeps its exact Lean 4.28 set.

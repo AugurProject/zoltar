@@ -362,7 +362,7 @@ theorem projected_execution {c : Context} {s : Storage} {entry : Entry} {amount 
   change repair prices.market.price prices.market.uncertainty ≤
     maxHealthy ((positions s p.owner).rep + amount) (positions s p.owner).commitment prices.market.multiplier at backs
   have heal := Nat.le_trans (liquidation_le_repair uncertainty) backs
-  cases suffix <;> simp [rescue, Caller.owner, fresh, distressed, backs, heal, healed]
+  cases suffix <;> simp [rescue, Caller.owner, fresh, distressed, backs, heal, healed] <;> rfl
 
 theorem canonical_execution {c : Context} {s : Storage} {entry : Entry} {amount : Nat}
     {p : Prefix} {prices : Prices} {before after : Position} {obs : Observation}

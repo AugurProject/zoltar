@@ -142,8 +142,13 @@ def readAt (s : State) (bidder now : Nat) (_ordered : s.context.now ≤ now) : L
 theorem readAt_elapsed (s : State) (bidder now : Nat) (ordered : s.context.now ≤ now) :
     (readAt s bidder now ordered).elapsed =
       if (readOwner s bidder).observation = 0 then 0 else now - (readOwner s bidder).auctionStart := by
-  simp only [readAt, readOwner, context, indexedLeaf, readClock, elapsed]
-  split <;> (try rfl) <;> simp_all
+  -- The observation and auction start do not depend on the read timestamp.
+  have clock_elapsed (r : Report) (before now : Nat) (leaf : Leaf) (obs : Nat) :
+      (readClock r now leaf obs).elapsed =
+        if (readClock r before leaf obs).observation = 0 then 0 else now - (readClock r before leaf obs).auctionStart := by
+    by_cases zero : obs = 0 <;> simp [readClock, elapsed, zero]
+  unfold readAt readOwner
+  exact clock_elapsed _ _ _ _ _
 
 theorem claimOne_now (s : State) (bidId caller : Nat) :
     (claimOne s bidId caller).2.context.now = s.context.now := by

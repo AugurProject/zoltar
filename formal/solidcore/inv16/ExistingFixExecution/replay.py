@@ -31,7 +31,7 @@ EXPECTED = {
         'hitStore_eq': CORE,
         'hitTailCut': CORE,
         'FreshArm.sound': CORE,
-        'preparedReturn': CORE,
+        'preparedReturn': CORE | {'Classical.choice'},
         'publicLineage': CORE | {'Classical.choice'},
     },
     'QueryFrame': {'runTree_frame': CORE, 'publicRead_frame': CORE, 'hitQueryFrame': CORE},

@@ -201,12 +201,18 @@ def main():
     'Inv54.OpeningWrites.Represented.genesis': BASE_AXIOMS,
     'Inv54.OpeningWrites.Represented.opening': BASE_AXIOMS,
     'Inv54.OpeningWrites.abi_return_from_open': NATIVE_AXIOMS,
-    'Inv54.AdmissionWrites.opening_rep': WORD_AXIOMS,
+    'Inv54.AdmissionWrites.opening_rep': BASE_AXIOMS,
     'Inv54.AdmissionWrites.Route.refines': BASE_AXIOMS,
     'Inv54.AdmissionWrites.Route.extend': BASE_AXIOMS,
     'Inv54.AdmissionWrites.abi_return_after_admission': NATIVE_AXIOMS,
     'Inv54.AdmissionWrites.abi_return_at_later_cut': NATIVE_AXIOMS,
     'Inv54.AdmissionWrites.Example.first_bid': BASE_AXIOMS,""")
+        owners = 'NATIVE_OWNERS = {'
+        require(script.count(owners) == 1, 'Published replay certificate owners drift')
+        script = script.replace(owners, owners + """
+    'Inv54.OpeningWrites.abi_return_from_open': WRAPPER | MIN,
+    'Inv54.AdmissionWrites.abi_return_after_admission': WRAPPER | MIN,
+    'Inv54.AdmissionWrites.abi_return_at_later_cut': WRAPPER | MIN,""")
         driver.write_text(script)
         subprocess.run(['python3', '-IB', str(driver)], cwd=ROOT, check=True)
 

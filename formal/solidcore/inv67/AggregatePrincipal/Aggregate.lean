@@ -18,9 +18,9 @@ private theorem ordinary_stock (step : Portfolio.Step b d p z) : outside b ≤ o
     have old := floor_le q.units q.supply q.held (wf.2.1 q (by simp [sel])).1
     change q.claim ≤ q.units at old
     have pre : claims b.questions = claims l + q.claim + claims r := by
-      simp [sel,claims,List.sum_append_nat,Nat.add_assoc]
+      simp [sel,claims,Nat.add_assoc]
     have post : claims (replace b l q r a).questions = claims l + a.claim + claims r := by
-      simp [replace,claims,Question.claim,Account.claim,List.sum_append_nat,Nat.add_assoc]
+      simp [replace,claims,Question.claim,Account.claim,Nat.add_assoc]
     unfold outside
     rw [pre,post]
     change _ ≤ a.weight - _
@@ -45,7 +45,7 @@ private theorem ordinary_stock (step : Portfolio.Step b d p z) : outside b ≤ o
       exact Nat.sub_le_sub_right valid.1 _
     · have hq : q.units ≤ b.weight := by
         have h := wf.2.2.1
-        simp [sel, units, List.sum_append_nat] at h
+        simp [sel, units] at h
         omega
       have hb : redeemed q.units q.supply shares ≤ q.units := by
         rw [redeemed_eq _ _ _ valid.2]; exact floor_le _ _ _ (by have := valid.1; omega)
@@ -54,7 +54,7 @@ private theorem ordinary_stock (step : Portfolio.Step b d p z) : outside b ≤ o
 private theorem account_valid {b : Book} {q : Question} (v : b.WellFormed) (h : q ∈ b.questions) : (b.account q).WellFormed := by
   obtain ⟨l,r,eq⟩ := List.append_of_mem h
   have cap := v.2.2.1
-  simp [eq, units, List.sum_append_nat] at cap
+  simp [eq, units] at cap
   exact ⟨(v.2.1 q h).1, by change q.units ≤ b.weight; omega, (v.2.1 q h).2,
     v.2.2.2.1, v.2.2.2.2.1, v.2.2.2.2.2.1⟩
 
@@ -126,10 +126,10 @@ private theorem freeze_fields (s : State) (l r : List Question) (q : Question)
     simp [z,Reservation.applyCheckpoint,Maturity.reserve,Maturity.advance,acc,Book.account,b]
   have same : claims z.active.questions = claims b.questions := by
     change claims (l ++ r) = claims s.active.questions
-    simp [sel,claims,Question.claim,held,List.sum_append_nat]
+    simp [sel,claims,Question.claim,held]
   have cap : q.units ≤ b.weight := by
     have h := wf.1.2.2.1
-    simp [sel,units,List.sum_append_nat] at h
+    simp [sel,units] at h
     change q.units ≤ s.active.weight
     omega
   have stock : outside b ≤ outside z.active + q.units := by unfold outside; rw [same,weight]; omega

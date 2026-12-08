@@ -41,7 +41,10 @@ SERVICE_PATH = f'contracts/statoblast/{SERVICES}.sol'
 CONTRACTS = 'solidity/contracts'
 COMPILER_PATHS = (CONTRACTS, 'solidity/ts/compile.ts', 'solidity/ts/contractProjects.ts',
                   'solidity/ts/nativeSolc.ts')
-AXIOM_REPORT_SHA256 = 'af959605747ee998f053dd55e3765b5fffc4aef818d566b707f729ae3c58bc8b'
+# Exact digest of the reviewed Lean 4.36 report (axioms-4.36.txt). The Lean 4.28 report (axioms-4.28.txt)
+# had digest af959605747ee998f053dd55e3765b5fffc4aef818d566b707f729ae3c58bc8b; the four theorems that differ
+# gain only standard axioms through Lean 4.36 core instances, with unchanged statements (README).
+AXIOM_REPORT_SHA256 = '3b559ccda522793d8fa069f72fa5d130dcf2e4f7e342095c65de7324a2e65979'
 
 
 def pin(path):

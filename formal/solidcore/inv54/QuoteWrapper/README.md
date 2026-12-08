@@ -75,3 +75,14 @@ The symbolic execution roots use Lean's `propext`, `Quot.sound`, and
 `Classical.choice`. The closed structural binding checks additionally use
 `Lean.ofReduceBool` and `Lean.trustCompiler`, which the two public results
 inherit. Replay checks these axiom sets by theorem name.
+
+## Lean 4.36 and the pinned SolidCore revision
+
+The pinned SolidCore revision changes two parts of the external-call model:
+
+- It decodes calldata through private helpers that attach calldata pointers. `QuoteWrapperEntry` rewrites with `Inv48.AbiPointers.decode` from `../../inv48/Inv48AbiPointers.lean`, which the replay compiles first. That theorem proves the pointer-attaching decoder returns the plain decoded arguments when every parameter is a plain fixed-size type; here the single parameter is a `uint256`.
+- A returned call's output is now `state.rawReturnData?.orElse (fun () => encodeValues? …)`. Only a native inline-Yul `return` sets `rawReturnData?`; every ordinary return clears it.
+
+To follow the model, `invoke_entry` now states the new output expression exactly. `entry_returned_word` and `pinned_returned_word` take the extra hypothesis `after.rawReturnData? = none`. `wrapper_return` discharges that hypothesis by `rfl`, because the interpreter's ordinary return state sets `rawReturnData? := none`. The statements of `wrapper_return` and of the public results are unchanged.
+
+Lean 4.36 also replaces `Lean.ofReduceBool` and `Lean.trustCompiler` with per-proof certificate axioms named `<owner>._native.native_decide.ax_<n>_<m>`. The replay strips certificates only from roots that used native reduction under Lean 4.28. It requires each such root to use exactly its expected certificate owners, then compares the remaining standard axioms exactly as before. The owners are the closed binding checks `checked_binding`, `checked_present`, `checked_wrapper_binding` and `checked_min_binding`.

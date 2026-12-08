@@ -236,10 +236,11 @@ theorem same_choices (source : Nat) (entries : List Entry)
     | foreignChoice other record =>
       have different := foreign other record time List.mem_cons_self
       simp [Entry.slots, Entry.recovery, Inv11.ChildSlots.project, records,
-        RecoveryBoundary.choices, RecoveryBoundary.choiceAt, tail', different]
+        RecoveryBoundary.choices, RecoveryBoundary.choiceAt, tail', different, List.filterMap_cons,
+        List.filterMap_map]
     | _ =>
       simp [Entry.slots, Entry.recovery, Inv11.ChildSlots.project, records,
-        RecoveryBoundary.choices, RecoveryBoundary.choiceAt, tail']
+        RecoveryBoundary.choices, RecoveryBoundary.choiceAt, tail', List.filterMap_cons, List.filterMap_map]
 
 def validExport (pieces : List Liability) (delivered : List Nat) (read : ExportRead) : Prop :=
   read.pending = 0 ∧ read.adapter = false ∧ read.recorded = false ∧

@@ -108,3 +108,18 @@ fixture applies the same public theorem and yields no committed
 settlement. The first two positions receive leaves 1 and 2, then insertion allocates branch 3. The live fixture splits 19 units across weights 1 and 2. The left leaf adds 6 to its accrued 2 and the right receives the remaining 13. The already-claimed example is synthetic because its
 opening pointer still names the previously claimed leaf. Other fixtures
 cover the zero pointer, external caller, and failed settlement guards.
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 one fixture report gains two axioms; `replay.py` pins exactly the larger set.
+
+| Declaration | Lean 4.28 | Lean 4.36 |
+|---|---|---|
+| `Inv59ClaimSettlement.Examples.installed` (private) | `propext` | `propext, Classical.choice, Quot.sound` |
+
+`ClaimExamples.lean` is unchanged, so the statement and proof are the same; the fixture closes its fields with `rfl` and `decide`. A provenance probe compiled against the replay's own build walks the constants used by each declaration's type and value (including theorem bodies) and finds both new axioms in Lean 4.36 core:
+
+- `Classical.choice`: `Fin.instLinearOrderPackage` [Init.Data.Fin.Package] → `Std.LinearOrderPackage.ofLE` [Init.Data.Order.PackageFactories] → `Std.instLawfulOrderMinOfIsLinearPreorderOfLawfulOrderLeftLeaningMin` [Init.Data.Order.Lemmas] → `Classical.propDecidable` [Init.Classical] → `Classical.choice`.
+- `Quot.sound`: `Std.instLawfulBEqOrdOfLawfulOrderOrdOfLawfulOrderBEq` [Init.Data.Order.LemmasExtra] → `forall_congr` [Init.SimpLemmas] → `funext` → `Quot.sound`.
+
+Every other theorem and fixture keeps its exact Lean 4.28 set. Lean 4.36 also wraps long axiom lists across lines; the shared report parser in `../ServiceWrites/replay.py` rejoins them before matching.

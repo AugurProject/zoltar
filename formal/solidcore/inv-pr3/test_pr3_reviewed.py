@@ -74,6 +74,8 @@ class Fixture(unittest.TestCase):
         PR3._ENTRIES = None
         PR3.LINEAGE = self.repo / 'lineage.json'
         PR3._LINEAGE = None
+        PR3.HISTORICAL = self.repo / 'historical.json'
+        PR3._HISTORICAL = None
 
     def blob(self, path, revision=None):
         return PR3.historical_blob(self.repo, revision or self.historical, path)
@@ -326,7 +328,95 @@ class LineageTests(Fixture):
             PR3.lineage()
 
 
+class HistoricalSourceTests(Fixture):
+    """Pinned historical proofs compiled in place of a later pre-migration refactor."""
+
+    def set_historical(self, rows):
+        entries = [dict(path=path, historical=digest(old), current=digest(base), introduced='abc', commits=['def'],
+                        revisions=[self.historical], ported=None if port is None else digest(port), reason='reviewed')
+                   for path, old, base, port in rows]
+        (self.repo / 'historical.json').write_text(json.dumps({'schema': 1, 'entries': entries}))
+        for _, _, _, port in rows:
+            if port is not None:
+                (self.repo / 'historical').mkdir(exist_ok=True)
+                (self.repo / 'historical' / f'{digest(port)}.lean').write_bytes(port)
+        PR3._HISTORICAL = None
+
+    def test_unlisted_paths_and_other_blobs_are_not_substituted(self):
+        self.assertIsNone(PR3.historical_source(CHAIN, b'chain v1\n', b'chain v3\n'))
+        self.set_historical([(CHAIN, b'chain v1\n', b'chain v2\n', None)])
+        self.assertIsNone(PR3.historical_source(CHAIN, b'chain v0\n', b'chain v3\n'))
+        self.assertIsNone(PR3.historical_source(PROOF, b'chain v1\n', NEW))
+
+    def test_listed_blob_is_compiled_while_current_stays_exact(self):
+        self.set_historical([(CHAIN, b'chain v1\n', b'chain v2\n', None)])
+        # The base bytes are migrated in the registry, so only the migrated bytes are accepted.
+        self.assertEqual(PR3.historical_source(CHAIN, b'chain v1\n', b'chain v3\n'), b'chain v1\n')
+        for current in (b'chain v2\n', b'chain v4\n', b'chain v1\n'):
+            with self.subTest(current=current), self.assertRaises(SystemExit):
+                PR3.historical_source(CHAIN, b'chain v1\n', current)
+        # An unmigrated path must stay exactly at its base bytes.
+        self.set_historical([(OLDER, b'old historical revision\n', b'pre-migration revision\n', None)])
+        self.assertEqual(PR3.historical_source(OLDER, b'old historical revision\n', self.current(OLDER)),
+                         b'old historical revision\n')
+        with self.assertRaises(SystemExit):
+            PR3.historical_source(OLDER, b'old historical revision\n', b'pre-migration revision, edited\n')
+
+    def test_reviewed_port_is_exact(self):
+        port = b'chain v1, ported\n'
+        self.set_historical([(CHAIN, b'chain v1\n', b'chain v2\n', port)])
+        PR3.HISTORICAL = self.repo / 'historical.json'
+        self.assertEqual(PR3.historical_source(CHAIN, b'chain v1\n', b'chain v3\n'), port)
+        (self.repo / 'historical' / f'{digest(port)}.lean').write_bytes(port + b'x')
+        with self.assertRaises(SystemExit):
+            PR3.historical_source(CHAIN, b'chain v1\n', b'chain v3\n')
+
+    def test_historical_validation(self):
+        good = dict(path=CHAIN, historical=digest(b'a'), current=digest(b'b'), introduced='abc', commits=['d'],
+                    revisions=['e'], ported=None, reason='r')
+        for bad in (dict(good, path=SOLIDITY), dict(good, path='docs/reference/invariants.html'),
+                    dict(good, current=digest(b'a')), dict(good, ported=digest(b'a')), dict(good, ported='x'),
+                    dict(good, commits=[]), dict(good, revisions=[]), dict(good, reason=' '),
+                    dict(good, extra=1), {k: v for k, v in good.items() if k != 'ported'}):
+            with self.subTest(bad=bad):
+                (self.repo / 'historical.json').write_text(json.dumps({'schema': 1, 'entries': [bad]}))
+                PR3._HISTORICAL = None
+                with self.assertRaises(SystemExit):
+                    PR3.historical_entries()
+        (self.repo / 'historical.json').write_text(json.dumps({'schema': 1, 'entries': [good, good]}))
+        PR3._HISTORICAL = None
+        with self.assertRaises(SystemExit):
+            PR3.historical_entries()
+
+
 class RepositoryRegistryTests(unittest.TestCase):
+    def test_tracked_historical_sources_match_git_history(self):
+        PR3.HISTORICAL = HERE / 'historical.json'
+        PR3._HISTORICAL = None
+        PR3.LINEAGE = HERE / 'lineage.json'
+        PR3._LINEAGE = None
+        rows = PR3.historical_entries()
+        repo = HERE.parents[2]
+        base = json.loads((HERE / 'sources.json').read_text(encoding='utf-8'))['base']
+
+        def blob(revision, path):
+            return subprocess.check_output(['git', 'cat-file', 'blob', f'{revision}:{path}'], cwd=repo)
+        for (path, old), row in rows.items():
+            with self.subTest(path=path):
+                self.assertEqual(digest(blob(row['introduced'], path)), old)
+                self.assertEqual(digest(blob(base, path)), row['current'])
+                touching = set()
+                for revision in row['revisions']:
+                    self.assertEqual(digest(blob(revision, path)), old)
+                    touching.update(subprocess.check_output(
+                        ['git', 'log', '--format=%H', f'{revision}..{base}', '--', path], cwd=repo, text=True).split())
+                self.assertEqual(sorted(touching), row['commits'])
+                # A lineage bridge for the same blob would authenticate the refactored file instead.
+                self.assertNotIn(old, PR3.lineage().get(path, {}))
+                if row['ported'] is not None:
+                    port = (HERE / 'historical' / f'{row["ported"]}.lean').read_bytes()
+                    self.assertEqual(digest(port), row['ported'])
+
     def test_tracked_registry_is_valid(self):
         PR3.REGISTRY = HERE / 'sources.json'
         PR3._ENTRIES = None

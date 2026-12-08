@@ -112,7 +112,7 @@ theorem refund_model (m : Memory) (id : Id) (caller recipient : BitVec 160) :
         (readBid mappingBase m id).settled = true ∨ recipient = 0 ∨
         (readScalars m).finalized = true := by
       by_contra h
-      push_neg at h
+      push Not at h
       exact guards ⟨h.1, by simpa using h.2.1, h.2.2.1, by simpa using h.2.2.2⟩
     rw [ite_eq_left stopped, ite_eq_right (fun h => guards ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩)]
 
@@ -131,7 +131,8 @@ private theorem settled_store (m : Word) :
   intro bit bound
   change bit < 8 at bound
   simp only [settledField, readField, BitVec.getLsbD_extractLsb', bound, decide_true, Bool.true_and]
-  rw [replace_bit _ _ _ _ (by omega)]
+  -- The unfolded field literal matches `settledField` only after unfolding.
+  erw [replace_bit settledField m 1 (160 + bit) (by omega)]
   simp [settledField, show 160 + bit < 168 by omega]
 
 theorem settle_frame (m : Memory) (key : Word) (withdrawn : Nat)

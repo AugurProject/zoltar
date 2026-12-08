@@ -87,7 +87,6 @@ private theorem preview_fits {base : MappingBase} {memory : Memory} {eligible : 
   split at success
   · cases success
     exact ⟨by decide, by decide, by decide, by decide⟩
-  obtain ⟨_, _, success⟩ := Option.bind_eq_some_iff.mp success
   obtain ⟨fill, fillOk, success⟩ := Option.bind_eq_some_iff.mp success
   split at success
   · cases success
@@ -188,16 +187,18 @@ private theorem stored_scalars {memory stored : Memory} {result : Clearing}
         ⟨r, f, c, s, limit⟩
     rw [readMarked 9 (by decide), readMarked 10 (by decide), readMarked 11 (by decide),
       readMarked 12 (by decide), readMarked 13 (by decide), readMarked 14 (by decide)]
-    have packed (word : Word) (byte : BitVec 8) :
+    have packed (word : Word) (byte : BitVec finalizedField.width) :
         readField finalizedField (replaceField finalizedField word byte) = byte := by
       apply BitVec.eq_of_getLsbD_eq
       intro bit bound
-      rw [readField, BitVec.getLsbD_extractLsb', replace_bit _ _ _ _ (by
+      rw [readField, BitVec.getLsbD_extractLsb']
+      have inWord : finalizedField.offset + bit < 256 := by
         dsimp [finalizedField] at *
-        omega)]
+        omega
+      rw [replace_bit _ _ _ _ inWord]
       simp [finalizedField] at bound ⊢
       simp [bound]
-    have limitPacked (word : Word) (byte : BitVec 8) :
+    have limitPacked (word : Word) (byte : BitVec limitField.width) :
         readField limitField (replaceField limitField word byte) = byte := packed word byte
     cases limit <;>
       simp [marked, markFinalized, writeClearing, writeField, setWord, packed, limitPacked,
@@ -325,7 +326,7 @@ theorem quote_refund_then_position (target : Target)
     simp [isAuthority, deadlineReached, closeCap_le, aligned]
   obtain ⟨actual, readActual, recorded, full, paidBook, settled, count, positionRead⟩ :=
     lifecycle paid closed bidder recipient amount authority now eligible quoteFloor refunded
-      (by simpa only [read] using finalized)
+      (by simpa only [read] using! finalized)
   have same := Option.some.inj (readActual.symm.trans read)
   subst actual
   have storedOwner : bidOwner base stored bidId = target.owner := by

@@ -84,3 +84,9 @@ the actual replacement, rekey and token calls to complete. Atomic rollback
 uses the existing source call-frame semantics. The Anvil fixture tests concrete
 execution with harness service endpoints. General bytecode refinement and
 whole-protocol reachability remain outside the proof.
+
+## Lean 4.36 axiom delta
+
+Under Lean 4.36 six reports gain `Classical.choice` and move from `propext, Quot.sound` to `propext, Classical.choice, Quot.sound`; `replay.py` pins exactly the larger sets. They are `checked_entry` (private), `executed_prefix`, `successful_clock`, `rescue_writes` and `successful_deposit`, and the fixture `Fixtures.full_rescue`, which reaches the axiom through `rescue_writes`.
+
+The statements are unchanged. The migration's only proof edit here closes one `simpa` in `successful_deposit` with `using!`, which unfolds `withCheckpointFees` definitionally and adds no axioms. A provenance probe compiled against the replay's own build walks the constants used by each declaration's type and value (including theorem bodies). It finds the axiom in Lean 4.36 core, directly for `checked_entry` and through the imported `Inv64.DepositRead.prefix_settles` for the others: `Nat.instLawfulEqOrd` → `Nat.instTransOrd` [Init.Data.Order.Ord] → `lt_iff_not_gt_and_ne_of_antisymm_of_total_of_not_le` [Init.Data.Ord.Basic] → `Classical.not_not` → `Classical.propDecidable` [Init.Classical] → `Classical.choice`. Every other report keeps its exact Lean 4.28 set.

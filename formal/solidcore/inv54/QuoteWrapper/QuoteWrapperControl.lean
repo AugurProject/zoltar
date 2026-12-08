@@ -36,7 +36,7 @@ theorem eval_bid_member (fuel : Nat) (context : Context) (runtime : Runtime)
   unfold bidMember
   rw [Source.Expr.evalFuel]
   simp only [Source.Expr.hasStorageRoot, Source.Expr.hasStorageRefRoot, boundBid,
-    Option.isSome_some, if_true, Bool.false_eq_true, if_false]
+    Option.isSome_some, ite_true, Bool.false_eq_true, ite_false]
   have resolved : Source.Expr.resolveLValueFuel (fuel + 2) context runtime
       (.index (.var "bid") (.word index)) =
       pure (.storageSlotPath slot bidLayout [.word (Shared.norm index)], runtime) := by

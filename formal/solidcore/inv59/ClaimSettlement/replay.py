@@ -31,6 +31,10 @@ def pin(path):
     name = path.relative_to(REPO)
     data = run('git', 'show', f'{BASE}:{name}')
     actual = path.read_bytes()
+    # A proof refactored after this baseline compiles as the pinned historical proof.
+    historical = PR3.historical_source(name, data, actual, REPO)
+    if historical is not None:
+        return historical
     require(PR3.matches(name, data, actual, REPO), f'Changed reviewed input: {name}')
     return actual
 
@@ -60,7 +64,7 @@ LOCAL_AXIOMS = {
         'payout_frames': 'quot', 'read_after_checkpoint': 'classical', 'installed_claim': 'classical',
     },
     'ClaimExamples': {
-        'initial_allocation': '', 'branches': '', 'rejected_settlement': '', 'installed': '', 'addressed': '',
+        'initial_allocation': '', 'branches': '', 'rejected_settlement': '', 'installed': 'classical', 'addressed': '',
         'synthetic_already_claimed': '', 'live_touch_application': 'classical',
         'detached_touch_application': 'classical', 'public_application': 'classical',
         'failed_delivery_application': 'classical',

@@ -2,7 +2,7 @@
 'Inv49.OpeningState.reachableFrozenRequiresFork' depends on axioms: [propext]
 'Inv49.OpeningState.noFrozenZeroContinuation' depends on axioms: [propext]
 'Inv49.OpeningState.openingToken' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Inv49.OpeningState.publicRunFromHistory' depends on axioms: [propext]
+'Inv49.OpeningState.publicRunFromHistory' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Inv49.ChildActivation.successfulWrapper' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Inv49.OpeningState.successfulWrapperFromHistory' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Inv49.ChildActivation.Examples.sharedFirstSplit' does not depend on any axioms

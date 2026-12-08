@@ -206,6 +206,8 @@ inductive NoRecovery (trace : Trace) (key : Key) : World → List Attempt → Pr
 @[simp] private theorem fund_slots (trace : Trace) (w : World) :
     (fund trace w).slots = w.slots := by unfold fund; split <;> rfl
 
+-- Lean 4.36: some `first` alternatives below are no-ops in individual goals; keep them for the others.
+set_option linter.unusedTactic false in
 theorem funded_step (trace : Trace) (key : Key) (w : World) (a : Attempt) :
     (step trace key w a).1.funded = true ↔ w.funded = true ∨ committedRecovery trace w a := by
   rcases a with ⟨call, entered, tail⟩
@@ -293,6 +295,8 @@ theorem funded_suffix (trace : Trace) (key : Key) (w : World) (calls : List Atte
     have persisted := ih next hot
     exact ⟨persisted.1, persisted.2.trans saved⟩
 
+-- Lean 4.36: some `first` alternatives below are no-ops in individual goals; keep them for the others.
+set_option linter.unusedTactic false in
 private theorem slots_step (trace : Trace) (key : Key) (w : World) (a : Attempt) :
     (step trace key w a).1.slots =
       Inv11.ChildSlots.step key trace.seals w.slots (step trace key w a).2 := by

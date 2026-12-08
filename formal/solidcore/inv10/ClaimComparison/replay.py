@@ -140,9 +140,9 @@ CHOICE = settlement.CHOICE
 AXIOMS = {
     'ClaimComparison.lean': {
         'alone_empty': PROP,
-        'alone_run': QUOT,
+        'alone_run': PROP,
         'alone_winner': frozenset(),
-        'recorded_claim_pair': QUOT,
+        'recorded_claim_pair': PROP,
         'history_at_checkpoint': QUOT,
         'merged_read': QUOT,
         'readAt_elapsed': PROP,

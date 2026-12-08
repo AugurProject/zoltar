@@ -213,7 +213,8 @@ theorem catalogue {ctx : Context} {memory : Memory} {atQuote later : Cut} {calld
   have owner : (readBid ctx.base atQuote.memory id).owner ≠ 0 := by simpa [key] using existing
   have freshBid : (readBid ctx.base atQuote.memory id).settled = false := by
     rw [key] at unsettled
-    simpa [readBid, bidField, bidCell, fullId, settledField] using unsettled
+    simp [readBid, bidField, bidCell, fullId, settledField] at unsettled ⊢
+    simp [unsettled]
   obtain ⟨laterTrace, same, amount, preview, lots, ahead, quote, initialRead, fill, iffQuote, rank, excludes⟩ :=
     Inv54.CommittedHistory.catalogue origin suffix.continuation owner freshBid (opening.setup trace.history.1)
   refine ⟨id, amount, preview, lots, ahead, read, key, returned, same, quote, initialRead, fill, iffQuote, rank, excludes, ?_⟩

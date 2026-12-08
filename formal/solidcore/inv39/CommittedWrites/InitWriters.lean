@@ -7,6 +7,9 @@ namespace Inv39.CommittedWrites
 open Init
 
 private def returnedRecords (s : State) : CallResult → Prop | .returned post _ => Records s post | .reverted _ _ => True
+-- The shared `first` alternatives run on every case-split goal; each is needed on some goals only,
+-- which the unused-tactic linter reports.
+set_option linter.unusedTactic false in
 private theorem collected (s : State) (f : FunctionDef) (res : Result) (h : Records s res.runtime.state) : returnedRecords s (f.callBodyResult s res) := by
   cases res <;> simp only [FunctionDef.callBodyResult]
   all_goals repeat' split
