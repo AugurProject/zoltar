@@ -16,6 +16,7 @@ import { getInfraContractAddresses } from '../../testSupport/simulator/utils/con
 import { addRepToMigrationBalance, splitMigrationRep, forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { manipulatePriceOracle } from '../../testSupport/simulator/utils/contracts/statoblastTestUtils'
+import { outcomeShareSupply } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { collateralBalance } from './burnEvidence'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 import { servicesOf, settlementOf } from '../../testSupport/securityPoolModules'
@@ -56,7 +57,7 @@ describe('Statoblast: lazy child outcome supply', () => {
 		const childPool = await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'getQuestionLedger', args: [base.questionId, child] })
 		await base.mockWindow.setBalance(childPool, 13n * unit)
 		for (const outcome of outcomes) await writeContractAndWait(other(), () => other().writeContract({ abi: shareArtifact.abi, address: parent.shareToken, functionName: 'migrate', args: [base.genesisUniverse * 256n + BigInt(outcome), [1n]] }))
-		const materialized = () => Promise.all([0, 1, 2].map(outcome => owner().readContract({ abi: shareArtifact.abi, address: parent.shareToken, functionName: 'totalSupplyForOutcome', args: [child, outcome] })))
+		const materialized = () => Promise.all([0, 1, 2].map(outcome => outcomeShareSupply(owner(), parent.shareToken, child, outcome)))
 		expect(await materialized()).toEqual([0, 1, 2].map(outcome => (outcomes.includes(outcome) ? 10n * unit : 0n)))
 		expect(await owner().readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'shareTokenSupplyAttoShares' })).toBe(20n * unit)
 		if (!chosen) {

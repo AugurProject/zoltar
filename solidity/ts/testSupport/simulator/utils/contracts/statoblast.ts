@@ -1,4 +1,4 @@
-import type { Address, Hex, TransactionLog } from '@zoltar/core-shared/evm/ethereum'
+import { type Address, decodeEventLog, getAddress, type Hex, parseAbiItem, toEventSelector, type TransactionLog, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import {
 	decodeOpenOracleStatePreimage,
 	getOpenOracleGameTuple,
@@ -357,3 +357,35 @@ export const migrateShares = async (client: WriteClient, shareTokenAddress: Addr
 			gas: HIGH_GAS_SIMULATOR_WRITE_GAS,
 		}),
 	)
+
+/** Supply of one share token id, rebuilt from its mint and burn events: the token keeps no supply on-chain. */
+export const shareTokenSupply = async (client: Pick<WriteClient, 'getLogs'>, shareTokenAddress: Address, tokenId: bigint) => {
+	const abi = statoblast_tokens_ShareToken_ShareToken.abi
+	const transferTopics = new Set([
+		toEventSelector(parseAbiItem('event TransferSingle(address indexed operator, address indexed from, address indexed to, uint256 id, uint256 value)')),
+		toEventSelector(parseAbiItem('event TransferBatch(address indexed operator, address indexed from, address indexed to, uint256[] ids, uint256[] values)')),
+	])
+	const logs = await client.getLogs({ address: shareTokenAddress, fromBlock: 0n })
+	const minted = (from: Address, to: Address, amount: bigint) => (from === zeroAddress ? amount : 0n) - (to === zeroAddress ? amount : 0n)
+	let supply = 0n
+	for (const log of logs) {
+		const topic = log.topics[0]
+		if (topic === undefined || !transferTopics.has(topic)) continue
+		const event = decodeEventLog({ abi, data: log.data, topics: log.topics })
+		if (event.eventName === 'TransferSingle') {
+			if (event.args.id === tokenId) supply += minted(getAddress(event.args.from), getAddress(event.args.to), event.args.value)
+		} else if (event.eventName === 'TransferBatch') {
+			const { from, to, ids, values } = event.args
+			if (ids.length !== values.length) throw new Error('Malformed TransferBatch event')
+			for (let index = 0; index < ids.length; index++) {
+				const value = values[index]
+				if (value === undefined) throw new Error('TransferBatch value missing')
+				if (ids[index] === tokenId) supply += minted(getAddress(from), getAddress(to), value)
+			}
+		}
+	}
+	return supply
+}
+
+/** Supply of one outcome's shares in `universeId`, rebuilt from mint and burn events. */
+export const outcomeShareSupply = async (client: Pick<WriteClient, 'getLogs'>, shareTokenAddress: Address, universeId: bigint, outcome: number | bigint) => await shareTokenSupply(client, shareTokenAddress, (universeId << 8n) | BigInt(outcome))

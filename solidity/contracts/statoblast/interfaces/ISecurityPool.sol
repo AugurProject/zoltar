@@ -22,6 +22,7 @@ interface ISecurityPool {
 	function collateralToken() external view returns (IERC20);
 	function minimumReportCollateral() external view returns (uint256);
 	function initialReportPriorityFeeAttoEthPerGas() external view returns (uint256);
+	function statoblastSecurityMultiplierBps() external view returns (uint256);
 	function annualFeeBps() external view returns (uint256);
 	function minimumPurchaseFeeAttoEth() external view returns (uint256);
 	function minimumCommitmentAttoEth() external view returns (uint256);
@@ -40,7 +41,6 @@ interface ISecurityPool {
 	function oracleRepExposure(uint248 universeId) external view returns (uint256);
 
 	/// @dev The factory only, once, in the transaction that creates the pool.
-	function initialize() external;
 	function createCompleteSet(uint248 universeId, uint256 questionId, uint256 mintAttoEth, address recipient, uint256 minimumShares, uint256 maximumFee) external returns (uint256);
 	function prepareQuestionUniverse(uint248 universeId) external;
 	function registerChildQuestionLedger(IQuestionLedger pool) external;

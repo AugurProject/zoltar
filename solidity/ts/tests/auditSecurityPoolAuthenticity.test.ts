@@ -61,7 +61,6 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 		const forks = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address, functionName: 'forkController' })
 		return fixture.owner().readContract({ abi: forkArtifact.abi, address: forks, functionName: 'isReady', args: [fixture.base.genesisUniverse] })
 	}
-	const initializeFrom = (address: Address, sender = fixture.other()) => sender.writeContract({ abi: securityPoolArtifact.abi, address, functionName: 'initialize', gas: 16_777_216n })
 	const impersonate = async (address: Address) => {
 		await fixture.base.mockWindow.impersonateAccount(address)
 		await fixture.base.mockWindow.setBalance(address, unit)
@@ -73,26 +72,23 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 		const securityPoolsBefore = await securityPoolCount()
 		const poolsBefore = await poolCount()
 		const stranger = fixture.other()
-		await expect(stranger.writeContract({ ...factory(), functionName: 'initializeSecurityPoolPriceFeed', args: [base.genesisUniverse, 10_000_000_000n] })).rejects.toThrow('Security pool is not canonical')
-		await expect(stranger.writeContract({ ...factory(), functionName: 'deploySecurityPoolQuestionLedger', args: [base.genesisUniverse, base.questionId, base.statoblastSecurityMultiplierBps, 10_000_000_000n] })).rejects.toThrow('Security pool configuration missing')
+		await expect(stranger.writeContract({ ...factory(), functionName: 'initializeSecurityPoolPriceFeedForUniverse', args: [base.genesisUniverse] })).rejects.toThrow('Security pool is not canonical')
+		await expect(stranger.writeContract({ ...factory(), functionName: 'deploySecurityPoolQuestionLedger', args: [base.genesisUniverse, base.questionId] })).rejects.toThrow('Security pool is not canonical')
 
 		// Genuine security pool code with the pinned implementations is still not canonical when the factory did not create it.
 		const outsider = await deployOutsideFactory()
 		expect(await isSecurityPool(outsider)).toBe(false)
-		// Only the factory may initialize it, so its origin never activates and it cannot accept questions.
-		await expect(initializeFrom(outsider)).rejects.toThrow('Only security pool factory')
-		expect(await isOriginReady(outsider)).toBe(false)
-		await expect(fixture.register(base.questionId, outsider)).rejects.toThrow('Security pool configuration missing')
+		// Its constructor activates its own origin, but the factory gives it no price feed and no question namespace.
+		await expect(fixture.register(base.questionId, outsider)).rejects.toThrow('Security pool is not canonical')
 		const asOutsider = await impersonate(outsider)
-		await expect(asOutsider.writeContract({ ...factory(), functionName: 'initializeSecurityPoolPriceFeed', args: [base.genesisUniverse, 10_000_000_000n] })).rejects.toThrow('Security pool is not canonical')
-		await expect(asOutsider.writeContract({ ...factory(), functionName: 'deploySecurityPoolQuestionLedger', args: [base.genesisUniverse, fixture.secondQuestionId, base.statoblastSecurityMultiplierBps, 10_000_000_000n] })).rejects.toThrow('Security pool configuration missing')
+		await expect(asOutsider.writeContract({ ...factory(), functionName: 'initializeSecurityPoolPriceFeedForUniverse', args: [base.genesisUniverse] })).rejects.toThrow('Security pool is not canonical')
+		await expect(asOutsider.writeContract({ ...factory(), functionName: 'deploySecurityPoolQuestionLedger', args: [base.genesisUniverse, fixture.secondQuestionId] })).rejects.toThrow('Security pool is not canonical')
 
 		// The constructor accepts any implementation that holds code, so a creator-chosen capital implementation still constructs. It stays outside the factory's record.
 		const chosenCapital = await deployContract(fixture.owner(), `0x${capitalArtifact.evm.bytecode.object}`)
 		const withChosenModule = await deployOutsideFactory({ ...getTestSecurityPoolModules(), capital: chosenCapital })
 		expect(await isSecurityPool(withChosenModule)).toBe(false)
-		await expect(initializeFrom(withChosenModule)).rejects.toThrow('Only security pool factory')
-		await expect(fixture.register(base.questionId, withChosenModule)).rejects.toThrow('Security pool configuration missing')
+		await expect(fixture.register(base.questionId, withChosenModule)).rejects.toThrow('Security pool is not canonical')
 
 		expect(await securityPoolCount()).toBe(securityPoolsBefore)
 		expect(await poolCount()).toBe(poolsBefore)
@@ -117,16 +113,13 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 	test('a factory-deployed security pool is canonical, set up in its creation transaction and registers a question', async () => {
 		const { base } = fixture
 		const before = await securityPoolCount()
-		// The fixture's single factory transaction deploys and initializes the pool.
+		// The fixture's single factory transaction deploys the pool and creates its origin price feed.
 		const created = await fixture.deploySecurityPool()
 		expect(await isSecurityPool(created)).toBe(true)
 		expect(await isOriginReady(created)).toBe(true)
 		expect(await fixture.owner().readContract({ ...factory(), functionName: 'sharedPriceFeeds', args: [created, base.genesisUniverse] })).not.toBe(zeroAddress)
 		expect(await securityPoolCount()).toBe(before + 1n)
 		expect(getAddress(await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: created, functionName: 'factory' }))).toBe(getAddress(infrastructure().securityPoolFactory))
-		// Only the factory may initialize, and only once.
-		await expect(initializeFrom(created)).rejects.toThrow('Only security pool factory')
-		await expect(initializeFrom(created, await impersonate(infrastructure().securityPoolFactory))).rejects.toThrow('Security pool initialized')
 		await fixture.register(base.questionId, created)
 		const pool = fixture.poolFor(base.questionId, base.genesisUniverse, zeroAddress, created).questionLedger
 		expect(getAddress(await fixture.owner().readContract({ ...factory(), functionName: 'securityPoolOf', args: [pool] }))).toBe(getAddress(created))

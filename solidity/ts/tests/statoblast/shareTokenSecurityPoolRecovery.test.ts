@@ -9,6 +9,7 @@ import { approveToken, setupTestAccounts, sortStringArrayByKeccak } from '../../
 import { ensureZoltarDeployed, forkUniverse, getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion, makeQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { statoblast_tokens_ShareToken_ShareToken as tokenArtifact, test_statoblast_ShareTokenRecoveryTestPool_ShareTokenRecoveryTestPool as poolArtifact } from '../../types/contractArtifact'
+import { outcomeShareSupply } from '../../testSupport/simulator/utils/contracts/statoblast'
 
 /** Creates an open-ended Yes/No question titled `title`, its share token, and a recovery test pool over that token. */
 async function deployRecoverySource(owner: ReturnType<typeof createWriteClient>, title: string) {
@@ -159,7 +160,7 @@ describe('Statoblast: independent security pool share recovery rights', () => {
 		await expect(owner.writeContract({ abi: tokenArtifact.abi, address: token, functionName: 'migrate', args: [1n, [1n]] })).rejects.toThrow('ShareToken has no new shares to migrate')
 	})
 
-	test('maximum outcome supply tracks the largest branch outcome and unknown or unforked sources carry no recovery rights', async () => {
+	test('migrating one source outcome mints only that outcome in its branch, and unknown or unforked sources carry no recovery rights', async () => {
 		const ethereum = getAnvilWindowEthereum()
 		const owner = createWriteClient(ethereum, TEST_ADDRESSES[0])
 		await setupTestAccounts(ethereum)
@@ -167,11 +168,11 @@ describe('Statoblast: independent security pool share recovery rights', () => {
 		const { question, source, token } = await deployRecoverySource(owner, 'maximum outcome supply')
 		const target = { abi: tokenArtifact.abi, address: token }
 		const send = async (call: Parameters<typeof owner.writeContract>[0]) => await writeContractAndWait(owner, () => owner.writeContract(call))
-		const maximumSupply = async (universe: bigint) => await owner.readContract({ ...target, functionName: 'maximumOutcomeSupply', args: [universe] })
+		const supplies = async (universe: bigint) => await Promise.all([0, 1, 2].map(outcome => outcomeShareSupply(owner, token, universe, outcome)))
 		const recoveryEligible = async (universe: bigint) => await owner.readContract({ ...target, functionName: 'isSecurityPoolRecoveryEligible', args: [universe] })
 		await send({ abi: tokenArtifact.abi, address: token, functionName: 'registerQuestionLedger', args: [0n, source] })
 		await send({ abi: poolArtifact.abi, address: source, functionName: 'mintCompleteSets', args: [owner.account.address, 10n] })
-		expect(await maximumSupply(0n)).toBe(10n)
+		expect(await supplies(0n)).toEqual([10n, 10n, 10n])
 		expect(await recoveryEligible(0n)).toBe(false)
 		expect(await recoveryEligible(12345n)).toBe(false)
 		await approveToken(owner, getRepTokenAddress(0n), getZoltarAddress())
@@ -186,12 +187,10 @@ describe('Statoblast: independent security pool share recovery rights', () => {
 		const [yesBranch, noBranch] = childIds
 		if (yesBranch === undefined || noBranch === undefined) throw new Error('Missing child universe')
 		expect(await recoveryEligible(0n)).toBe(true)
-		// Migrating a single source outcome leaves that outcome as the only, and so the largest, branch supply.
+		// Migrating a single source outcome mints that outcome, and only that outcome, in the branch.
 		await send({ ...target, functionName: 'migrate', args: [2n, [1n]] })
-		expect(await owner.readContract({ ...target, functionName: 'totalSupplyForOutcome', args: [yesBranch, 0] })).toBe(0n)
-		expect(await maximumSupply(yesBranch)).toBe(10n)
+		expect(await supplies(yesBranch)).toEqual([0n, 0n, 10n])
 		await send({ ...target, functionName: 'migrate', args: [1n, [2n]] })
-		expect(await owner.readContract({ ...target, functionName: 'totalSupplyForOutcome', args: [noBranch, 0] })).toBe(0n)
-		expect(await maximumSupply(noBranch)).toBe(10n)
+		expect(await supplies(noBranch)).toEqual([0n, 10n, 0n])
 	})
 })
