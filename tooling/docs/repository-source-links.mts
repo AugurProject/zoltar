@@ -1,5 +1,5 @@
-const repositorySourceUrlPrefix = 'https://github.com/AugurProject/zoltar/blob/main/'
-const repositoryDirectoryUrlPrefix = 'https://github.com/AugurProject/zoltar/tree/main/'
+const repositorySourceUrlPrefix = 'https://github.com/AugurProject/statoblast/blob/main/'
+const repositoryDirectoryUrlPrefix = 'https://github.com/AugurProject/statoblast/tree/main/'
 
 // Published documentation links repository files through GitHub so browsers render source instead of downloading it.
 export function repositorySourceUrl(repositoryPath: string): string {

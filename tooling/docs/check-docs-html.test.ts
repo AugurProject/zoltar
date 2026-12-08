@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { validateDocsHtml } from './check-docs-html.mts'
 
-const repositorySource = 'https://github.com/AugurProject/zoltar/blob/main/'
-const repositoryDirectory = 'https://github.com/AugurProject/zoltar/tree/main/'
+const repositorySource = 'https://github.com/AugurProject/statoblast/blob/main/'
+const repositoryDirectory = 'https://github.com/AugurProject/statoblast/tree/main/'
 
 test('docs HTML validation resolves repository source links against the checkout', async () => {
 	const fixtureRoot = await mkdtemp(path.join(tmpdir(), 'docs-html-check-'))

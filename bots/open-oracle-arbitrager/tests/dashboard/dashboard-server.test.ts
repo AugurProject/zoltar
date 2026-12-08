@@ -232,7 +232,7 @@ test('serves dashboard state and protects mutable controls with same-origin JSON
 	expect(referenceSource).toContain('id="upgrading"')
 	expect(referenceSource).toContain('href="#recovery-required-runbook"')
 	expect(referenceSource).toContain('href="#execution-reference"')
-	expect(referenceSource).toContain('href="https://github.com/AugurProject/zoltar/blob/main/bots/README.md#rpc-agreement-requirement" target="_blank" rel="noreferrer"')
+	expect(referenceSource).toContain('href="https://github.com/AugurProject/statoblast/blob/main/bots/README.md#rpc-agreement-requirement" target="_blank" rel="noreferrer"')
 	expect(referenceSource).not.toMatch(/href="\.\.?\/[^"]*\.md/)
 	expect(referenceSource).toContain('<pre tabindex="0" aria-label="Scrollable code or command example">')
 	expect(referenceSource).toContain('href="/documentation#math"')
