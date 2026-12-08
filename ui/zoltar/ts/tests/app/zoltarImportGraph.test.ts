@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as ts from 'typescript'
+import { protocolGuideHref } from '@zoltar/ui-core-shared/copy/app.js'
 
 const zoltarSourceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const zoltarSharedSourceRoot = resolve(zoltarSourceRoot, '../../zoltarShared/ts')
@@ -117,6 +118,8 @@ function isAllowedTechnicalProductString(modulePath: string, value: string) {
 	if (value === 'statoblast' || value === 'openoracle') return modulePath.endsWith('/lib/activeEnvironment.ts') || modulePath.endsWith('/simulation/tevmBackend.ts') || modulePath.endsWith('/lib/localEntityStore.ts')
 	if (value === 'statoblast_Multicall3_Multicall3') return modulePath.endsWith('/protocol/deployment.ts') || modulePath.endsWith('/protocol/zoltarDeploymentHelpers.ts') || modulePath.endsWith('/protocol/contractLabels.ts')
 	if (value === 'statoblast_WETH9_WETH9') return modulePath.endsWith('/simulation/bootstrap.ts')
+	// The documentation is published from the AugurProject/statoblast repository; the address is a link target, not visible copy.
+	if (value === protocolGuideHref) return modulePath.endsWith('/coreShared/ts/copy/app.ts')
 	return false
 }
 
