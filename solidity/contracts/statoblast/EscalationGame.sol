@@ -4,18 +4,15 @@ pragma solidity 0.8.39;
 import { ReputationToken } from '../ReputationToken.sol';
 import { IQuestionLedger } from './interfaces/IQuestionLedger.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
-import { EscalationGameProofVerifier } from './EscalationGameProofVerifier.sol';
+import { EscalationGameMath } from './EscalationGameMath.sol';
 import { EscalationGameSettlement } from './EscalationGameSettlement.sol';
 import { EscalationGameState } from './EscalationGameState.sol';
 import { ESCALATION_TIME_LENGTH, NonDecisionState } from './EscalationGameTypes.sol';
 import { EscalationGameDepositDelegate } from './EscalationGameDepositDelegate.sol';
 
 contract EscalationGame is EscalationGameSettlement {
-	EscalationGameDepositDelegate private immutable depositDelegate;
-
-	constructor(IQuestionLedger _questionLedger, ReputationToken _repToken, EscalationGameProofVerifier _proofVerifier, EscalationGameDepositDelegate _depositDelegate) EscalationGameState(_questionLedger, _repToken, _proofVerifier) {
+	constructor(IQuestionLedger _questionLedger, ReputationToken _repToken, EscalationGameDepositDelegate _depositDelegate) EscalationGameState(_questionLedger, _repToken, address(_depositDelegate)) {
 		fixedQuestionOutcome = BinaryOutcomes.BinaryOutcome.None;
-		depositDelegate = _depositDelegate;
 	}
 
 	function start(uint256 _startBondAttoRep, uint256 _nonDecisionThresholdAttoRep) external {
@@ -46,14 +43,14 @@ contract EscalationGame is EscalationGameSettlement {
 		// Deposits close once the curve passes the median and a provisional leader exists.
 		require((!forkContinuation || (forkResumedAt != 0 && fixedQuestionOutcome == BinaryOutcomes.BinaryOutcome.None)) && _getUniverseForkTime() == 0 && outcome != BinaryOutcomes.BinaryOutcome.None && nonDecisionState == NonDecisionState.None && getQuestionResolution() == BinaryOutcomes.BinaryOutcome.None, 'Invalid deposit preview');
 		require(amountAttoRep >= startBondAttoRep, 'Invalid deposit preview');
-		// A full outcome has no room, so the verifier accepts nothing and the check below rejects it.
-		(acceptedAmountAttoRep, resultingCumulativeAmountAttoRep) = proofVerifier.computeAcceptedDepositAmount(uint256(outcome), amountAttoRep, nonDecisionThresholdAttoRep, getOutcomeBalancesAttoRep());
+		// A full outcome has no room, so the math accepts nothing and the check below rejects it.
+		(acceptedAmountAttoRep, resultingCumulativeAmountAttoRep) = EscalationGameMath.computeAcceptedDepositAmount(uint256(outcome), amountAttoRep, nonDecisionThresholdAttoRep, getOutcomeBalancesAttoRep());
 		require(acceptedAmountAttoRep != 0, 'Invalid deposit preview');
 	}
 
-	function recordDepositFromQuestionLedger(address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep, uint256 expectedCumulativeAttoRep) external onlyQuestionLedger returns (uint256 parentDepositIndex) {
+	function recordDepositFromQuestionLedger(address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep, uint256 expectedCumulativeAttoRep) external onlyQuestionLedger returns (uint256 depositId) {
 		bytes memory returnData = _delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.recordDeposit, (depositor, outcome, amountAttoRep, expectedCumulativeAttoRep)));
-		parentDepositIndex = abi.decode(returnData, (uint256));
+		depositId = abi.decode(returnData, (uint256));
 	}
 
 	function depositRepOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep) external {
@@ -67,17 +64,13 @@ contract EscalationGame is EscalationGameSettlement {
 		require(startBondAttoRep == 0 && _nonDecisionThresholdAttoRep > _startBondAttoRep && _startBondAttoRep > 0, 'Invalid game start');
 		startBondAttoRep = _startBondAttoRep;
 		nonDecisionThresholdAttoRep = _nonDecisionThresholdAttoRep;
-		lnRatioScaled = proofVerifier.computeLnRatioScaled(_startBondAttoRep, _nonDecisionThresholdAttoRep);
-	}
-
-	function _getDepositDelegate() internal view override returns (address) {
-		return address(depositDelegate);
+		lnRatioScaled = EscalationGameMath.computeLnRatioScaled(_startBondAttoRep, _nonDecisionThresholdAttoRep);
 	}
 
 	/// @notice Routes only the signed deposit entry points to the deposit delegate.
 	/// @dev Returns or reverts with the delegate's exact output.
 	fallback() external {
-		address depositDelegateAddress = address(depositDelegate);
+		address depositDelegateAddress = depositDelegate;
 		// Right-aligned selector words compare directly against `shr(224, calldataload(0))`.
 		uint256 depositWithPermitSelector = uint32(EscalationGameDepositDelegate.depositRepOnOutcomeWithPermit.selector);
 		uint256 depositWithAuthorizationSelector = uint32(EscalationGameDepositDelegate.depositRepOnOutcomeWithAuthorization.selector);

@@ -10,9 +10,6 @@ import { SafeERC20Ops } from '../../SafeERC20Ops.sol';
 import { ScalarOutcomes } from '../../ScalarOutcomes.sol';
 import { BinaryOutcomes } from '../../statoblast/BinaryOutcomes.sol';
 import { EscalationGame } from '../../statoblast/EscalationGame.sol';
-import { EscalationGameProofVerifier } from '../../statoblast/EscalationGameProofVerifier.sol';
-import { MERKLE_MOUNTAIN_RANGE_MAX_PEAKS } from '../../statoblast/EscalationGameTypes.sol';
-import { MerkleMountainRange } from '../../statoblast/MerkleMountainRange.sol';
 import { EscalationGameFactory } from '../../statoblast/factories/EscalationGameFactory.sol';
 import { ERC1155 } from '../../statoblast/tokens/ERC1155.sol';
 import { TokenId } from '../../statoblast/tokens/TokenId.sol';
@@ -86,12 +83,6 @@ contract EscalationGameFactoryCoverageQuestionLedger {
 contract CoverageHelpersHarness {
 	using SafeERC20Ops for IERC20;
 
-	EscalationGameProofVerifier private immutable proofVerifier;
-
-	constructor() {
-		proofVerifier = new EscalationGameProofVerifier();
-	}
-
 	function deployDeploymentStatusOracle(address[] memory deploymentAddresses) external returns (DeploymentStatusOracle) {
 		return new DeploymentStatusOracle(deploymentAddresses);
 	}
@@ -118,35 +109,6 @@ contract CoverageHelpersHarness {
 
 	function getChildTokenId(uint256 tokenId, uint248 childUniverseId) external pure returns (uint256) {
 		return TokenId.getChildId(tokenId, childUniverseId);
-	}
-
-	function hashLeaf(address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amount, uint256 parentDepositIndex, uint256 cumulativeAmount, uint256 sourceNodeId) external pure returns (bytes32) {
-		return
-			MerkleMountainRange.hashLeaf(depositor, outcome, amount, parentDepositIndex, cumulativeAmount, sourceNodeId);
-	}
-
-	function hashParent(bytes32 left, bytes32 right) external pure returns (bytes32) {
-		return MerkleMountainRange.hashParent(left, right);
-	}
-
-	function bagPeaks(bytes32[] memory peaks) external pure returns (bytes32) {
-		return MerkleMountainRange.bagPeaks(peaks);
-	}
-
-	function bagCarryPeaks(bytes32[MERKLE_MOUNTAIN_RANGE_MAX_PEAKS] memory peakHashes, uint256 leafCount) external view returns (bytes32) {
-		return proofVerifier.bagCarryPeaks(peakHashes, leafCount);
-	}
-
-	function bagCarryPeakSamples(bytes32 firstPeakHash, bytes32 secondPeakHash, uint256 leafCount) external view returns (bytes32) {
-		bytes32[MERKLE_MOUNTAIN_RANGE_MAX_PEAKS] memory peakHashes;
-		peakHashes[0] = firstPeakHash;
-		peakHashes[1] = secondPeakHash;
-		return proofVerifier.bagCarryPeaks(peakHashes, leafCount);
-	}
-
-	function computeMerkleMountainRangeRootFromProof(bytes32 leafHash, uint256 leafCount, uint256 leafIndex, uint256 peakHeight, bytes32[] calldata siblings) external view returns (bytes32) {
-		return
-			proofVerifier.computeMerkleMountainRangeRootFromProof(leafHash, leafCount, leafIndex, peakHeight, siblings);
 	}
 
 	function getScalarOutcomeName(uint256 payout, string memory unit, uint256 numTicks, int256 minValue, int256 maxValue) external pure returns (string memory) {

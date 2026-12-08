@@ -112,7 +112,7 @@
 							<tr>
 								<td>Reporter custody and native question materialization</td>
 								<td><code>SecurityPoolReporterLedger</code> holds funded per-question report balances in persistent books. Only canonical games can debit their own balances. A fork charges admission to the triggering question only; unrelated report balances cannot fund it. Strictly finalized escrow remains in its source universe; live books migrate once per branch.</td>
-								<td><code>QuestionForker.prepareSecurityPoolQuestion(source, targetUniverse)</code> creates the canonical question namespace separately from <code>materializeSecurityPoolQuestion</code>, which installs at most one of three fixed outcome snapshots per call when needed; the question activates after the third. Bound questions do not deploy individual Collateral Repair Auctions or migrate provider vaults. Trader tokens retain their immediate-parent migration checks, so skipped native universes still need explicit token migration.</td>
+								<td><code>QuestionForker.prepareSecurityPoolQuestion(source, targetUniverse)</code> creates the canonical question namespace separately from <code>materializeSecurityPoolQuestion</code>, which deploys any continuation game, copies its source game's per-outcome totals and activates the question in one call. Bound questions do not deploy individual Collateral Repair Auctions or migrate provider vaults. Trader tokens retain their immediate-parent migration checks, so skipped native universes still need explicit token migration.</td>
 							</tr>
 							<tr>
 								<td><code>SecurityPoolUniformPriceRepairAuction</code></td>
@@ -173,7 +173,7 @@
 							</tr>
 							<tr>
 								<td><code>EscalationGameDepositDelegate</code> and <code>QuestionLedgerDelegate</code></td>
-								<td>EscalationGame delegates share game storage and implement reporting deposits and authenticated historical claims. QuestionLedgerDelegate handles question fee accounting, security pool credits, complete sets, wallet reporting, continuation resumption, and redemption. These helpers execute in their recognized host context.</td>
+								<td>EscalationGame delegates share game storage and implement reporting deposits and carried-deposit consumption. QuestionLedgerDelegate handles question fee accounting, security pool credits, complete sets, wallet reporting, continuation resumption, and redemption. These helpers execute in their recognized host context.</td>
 								<td>Accept resulting state and logs only when the recognized game or question ledger executes the matching wrapper through <code>delegatecall</code>. State changes and events then occur in that recognized contract's context. Canonical liquidation enters through the security pool capital ledger; continuation activation enters through <code>QuestionLedger.resumeForkedEscalationGame</code>.</td>
 							</tr>
 							<tr>
@@ -184,9 +184,9 @@
 								<td>Only events from canonical question addresses describe protocol state. Calling a helper directly does not mutate a registered question.</td>
 							</tr>
 							<tr>
-								<td><code>EscalationGameProofVerifier</code>, <code>MerkleMountainRange</code> and <code>SecurityPoolUtils</code></td>
-								<td>Proof and arithmetic helpers have no independent lifecycle authority.</td>
-								<td>Only an authenticated protocol transaction commits a proof or calculation to state.</td>
+								<td><code>EscalationGameMath</code> and <code>SecurityPoolUtils</code></td>
+								<td>Arithmetic helpers have no independent lifecycle authority.</td>
+								<td>Only an authenticated protocol transaction commits a calculation to state.</td>
 							</tr>
 							<tr>
 								<td><code>DeploymentStatusOracle</code></td>
@@ -252,13 +252,12 @@
 									>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/EscalationGameCalculations.sol"><code>EscalationGameCalculations.sol</code></a
 									>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/EscalationGameCarry.sol"><code>EscalationGameCarry.sol</code></a
 									>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/EscalationGameDepositDelegate.sol"><code>EscalationGameDepositDelegate.sol</code></a
-									>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/EscalationGameProofVerifier.sol"><code>EscalationGameProofVerifier.sol</code></a
+									>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/EscalationGameMath.sol"><code>EscalationGameMath.sol</code></a
 									>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/EscalationGameRepCustody.sol"><code>EscalationGameRepCustody.sol</code></a
 									>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/EscalationGameSettlement.sol"><code>EscalationGameSettlement.sol</code></a
 									>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/EscalationGameState.sol"><code>EscalationGameState.sol</code></a
 									>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/EscalationGameStorage.sol"><code>EscalationGameStorage.sol</code></a
 									>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/EscalationGameTypes.sol"><code>EscalationGameTypes.sol</code></a
-									>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/MerkleMountainRange.sol"><code>MerkleMountainRange.sol</code></a
 									>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/Multicall3.sol"><code>Multicall3.sol</code></a
 									>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SharedPoolPriceFeed.sol"><code>SharedPoolPriceFeed.sol</code></a
 									>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/OraclePriceTypes.sol"><code>OraclePriceTypes.sol</code></a

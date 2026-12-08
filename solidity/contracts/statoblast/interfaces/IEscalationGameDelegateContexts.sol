@@ -2,6 +2,15 @@
 pragma solidity 0.8.39;
 
 import { BinaryOutcomes } from '../BinaryOutcomes.sol';
+import { Deposit } from '../EscalationGameTypes.sol';
+
+/// @dev What a fork continuation reads from the games it carries deposits from.
+interface IEscalationGameCarrySource {
+	function sourceGame() external view returns (address);
+	function getCarryTotalsAttoRep() external view returns (uint256[3] memory);
+	function getOutcomeBalancesAttoRep() external view returns (uint256[3] memory);
+	function getDeposit(BinaryOutcomes.BinaryOutcome outcome, uint256 depositIndex) external view returns (Deposit memory);
+}
 
 /// @dev Escalation game reads available to the deposit delegate while it runs in the game's context.
 interface IEscalationGameDepositContext {

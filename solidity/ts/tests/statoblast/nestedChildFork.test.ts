@@ -117,7 +117,7 @@ describe('nested child fork during the parent fork phases', () => {
 		expect(await owner.readContract({ ...e2e.game(child.game), functionName: 'getFinalQuestionResolution' })).toBe(BigInt(YES))
 		expect(await owner.readContract({ ...e2e.forker(), functionName: 'getQuestionOutcome', args: [child.pool] })).toBe(BigInt(YES))
 		const leaves = await e2e.lineageLeaves([game0], YES)
-		expect(await e2e.claimInherited(owner, child.pool, YES, leaves, leaves)).toBe(150n * unit)
+		expect(await e2e.claimInherited(owner, child.pool, YES, leaves)).toBe(150n * unit)
 		await e2e.migrateShares(trader, U0, YES, [YES])
 		expect((await e2e.redeemShares(trader, child.pool)).cash).toBe(10n * unit)
 	})

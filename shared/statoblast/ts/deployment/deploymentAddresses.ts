@@ -1,4 +1,4 @@
-import { getCreateAddress, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import type { Address, Hex } from '@zoltar/core-shared/evm/ethereum'
 import { getProxyDeployerCreate2Address } from '@zoltar/core-shared/deployment/deploymentAddresses'
 
 type SecurityPoolFactoryAddressInputs = {
@@ -49,7 +49,6 @@ type InfraContractAddressConfig = {
 
 type InfraContractAddresses = {
 	escalationGameFactory: Address
-	escalationGameProofVerifier: Address
 	escalationGameDepositDelegate: Address
 	multicall3: Address
 	openOracle: Address
@@ -96,15 +95,9 @@ export function createInfraContractAddressHelper(config: InfraContractAddressCon
 		}
 		const escalationGameFactory = getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.getEscalationGameFactoryByteCode(addresses.escalationGameDepositDelegate))
 		const questionLedgerDelegate = getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.questionLedgerDelegateBytecode)
-		const escalationGameProofVerifier = getCreateAddress({
-			from: escalationGameFactory,
-			nonce: 3n,
-		})
-
 		return {
 			...addresses,
 			escalationGameFactory,
-			escalationGameProofVerifier,
 			questionLedgerDelegate,
 			securityPoolFactory: getProxyDeployerCreate2Address(
 				config.proxyDeployerAddress,

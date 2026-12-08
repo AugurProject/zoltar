@@ -40,7 +40,7 @@ test('resolved wallet reporter claims are available without a vault slot', () =>
 	const pool = snapshot.pools[0]
 	if (pool === undefined) throw new Error('Missing question fixture')
 	pool.questionOutcome = 1
-	snapshot.escalationDeposits = [{ amountAttoRep: 1000n.toString(), claimed: false, depositIndex: '3', escalationGame: pool.escalationGame, outcome: 1, parentDepositIndex: '3', pool: pool.address, vault: snapshot.wallet.address }]
+	snapshot.escalationDeposits = [{ amountAttoRep: 1000n.toString(), claimed: false, depositIndex: '3', escalationGame: pool.escalationGame, outcome: 1, depositId: '3', pool: pool.address, vault: snapshot.wallet.address }]
 	expect(withdrawEscalation.evaluate(snapshot, options).eligible).toBe(true)
 	const plans = withdrawEscalation.buildLifecyclePlans?.(snapshot, options)
 	expect(plans).toHaveLength(1)
@@ -59,7 +59,7 @@ for (const blocked of ['foreign depositor', 'already claimed', 'inactive questio
 		const pool = snapshot.pools[0]
 		if (pool === undefined) throw new Error('Missing question fixture')
 		pool.questionOutcome = 1
-		const deposit = { amountAttoRep: 1000n.toString(), claimed: false, depositIndex: '3', escalationGame: pool.escalationGame, outcome: 1, parentDepositIndex: '3', pool: pool.address, vault: snapshot.wallet.address }
+		const deposit = { amountAttoRep: 1000n.toString(), claimed: false, depositIndex: '3', escalationGame: pool.escalationGame, outcome: 1, depositId: '3', pool: pool.address, vault: snapshot.wallet.address }
 		snapshot.escalationDeposits = [deposit]
 		if (blocked === 'foreign depositor') deposit.vault = address(999)
 		if (blocked === 'already claimed') deposit.claimed = true

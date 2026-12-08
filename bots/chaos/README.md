@@ -53,7 +53,7 @@ chmod 600 .state/operator.json
 
 Replace every placeholder RPC and relay URL. Keep `paused: true` and `runtime.execute: false`, and choose a new unused `runtime.stateFile` for a new chain, deployment, or signer. Direct bot and Compose restarts retain a pinned deployment; the [Windows launchers](#windows-launchers) instead select the latest contracts. An unrecognized operated profile fails closed; see [network and deployment profile](./OPERATOR_REFERENCE.md#network-and-deployment-profile). Never repoint an operated state path at another identity; preserve its main file and companion stores together.
 
-Live execution with the recommended `connectivity.rpcQuorum: 2` requires the primary reader and at least two independent quorum-reader origins; `connectivity.rpcQuorum: 1` runs live against a single trusted reader. Keep `runtime.protocolStartBlock` at `"0"` unless you have verified the earliest relevant deployment or carry event. Configure authenticated private relays before enabling deadline-bound operations. The [network and deployment profile](./OPERATOR_REFERENCE.md#network-and-deployment-profile) and [RPC and submission configuration](./OPERATOR_REFERENCE.md#rpc-and-submission-configuration) are the canonical sources for exact fields, graph checks, reader limits, custom-chain requirements, and relay rules.
+Live execution with the recommended `connectivity.rpcQuorum: 2` requires the primary reader and at least two independent quorum-reader origins; `connectivity.rpcQuorum: 1` runs live against a single trusted reader. Keep `runtime.protocolStartBlock` at `"0"` unless you have verified the earliest relevant deployment or escalation event. Configure authenticated private relays before enabling deadline-bound operations. The [network and deployment profile](./OPERATOR_REFERENCE.md#network-and-deployment-profile) and [RPC and submission configuration](./OPERATOR_REFERENCE.md#rpc-and-submission-configuration) are the canonical sources for exact fields, graph checks, reader limits, custom-chain requirements, and relay rules.
 
 With every operator for this state stopped, run the early bootstrap check:
 
@@ -93,7 +93,7 @@ Keep the dashboard loopback-only or place it behind an access-controlled encrypt
 
 ### 5. Finish discovery and prove a dry canary
 
-Wait for topology, protocol-event, carry-proof, and signer-scoped inventory discovery to finish. Transactions remain blocked while required coverage is incomplete. Before continuing, verify:
+Wait for topology, protocol-event, carried-deposit, and signer-scoped inventory discovery to finish. Transactions remain blocked while required coverage is incomplete. Before continuing, verify:
 
 1. the intended chain, deployment graph, and reader quorum are healthy;
 2. the signer and ETH/WETH/REP inventory are exact;

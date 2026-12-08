@@ -13,7 +13,7 @@ import { formatCurrencyBalanceWithUnit, formatDuration } from '@zoltar/ui-core-s
 import { withStatoblastRequestTimeout } from '../../../protocol/requestTimeout.js'
 import type { ActiveReportingDetails } from '../../../types/contracts.js'
 import { locatedDepositKey, reportingDepositStore } from '../../../protocol/reportingDeposits.js'
-import { reportingDepositCursorStore, reportingDepositRead, searchReportingDepositsPage } from '../../../protocol/reportingDepositSearch.js'
+import { reportingDepositConsumedRead, reportingDepositCursorStore, reportingDepositRead, searchReportingDepositsPage } from '../../../protocol/reportingDepositSearch.js'
 
 const retryDelays = [250, 1000, 4000]
 
@@ -143,7 +143,10 @@ export function LocateReportingDeposits({ details, wallet, refresh, openOnEntry 
 			if (!guard.isCurrent()) return
 			if (deposit === undefined) throw new Error(pageCopy.depositNotFound(index, missing.label))
 			if (!sameAddress(deposit.depositor, wallet)) throw new Error(pageCopy.depositWrongOwner)
-			if (deposit.amountAttoRep === 0n) throw new Error(pageCopy.depositAlreadyClaimed)
+			// Deposits read as accepted; a claim or settlement is recorded separately.
+			const claimed = await client.readContract(reportingDepositConsumedRead(escalationGameAddress, missingOutcome, index))
+			if (!guard.isCurrent()) return
+			if (claimed) throw new Error(pageCopy.depositAlreadyClaimed)
 			reportingDepositStore(profile).add([{ pool: reportingDepositPool, questionId: reportingQuestionId, universeId, depositor: wallet, outcome: missingOutcome, index, originalAttoRep: deposit.amountAttoRep }])
 			await refresh()
 		} catch (failure) {

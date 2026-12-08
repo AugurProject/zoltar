@@ -20,7 +20,6 @@ import { approveToken, getChildUniverseId, getERC20Balance } from '../../testSup
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { addRepToMigrationBalance, splitMigrationRep, deployChild, forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
-import { createCarryProof, hashCarryLeaf } from '../carryProofHelpers'
 import { securityPoolEconomics, unit, useSecurityPoolFixture } from './securityPoolFixture'
 
 describe('Statoblast: security pool namespaces and own-fork claims', () => {
@@ -38,7 +37,7 @@ describe('Statoblast: security pool namespaces and own-fork claims', () => {
 		if ((await fixture.base.mockWindow.getTime()) < forkTime + 63n * DAY) await fixture.base.mockWindow.setTime(forkTime + 63n * DAY)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...branch, functionName: 'startBranch', args: [fixture.base.genesisUniverse, BigInt(outcome)] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...branch, functionName: 'finalizeBranch', args: [child] }))
-		for (let step = 0; step < 3; step++) await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materializeSecurityPoolQuestion', args: [pool(), child] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materializeSecurityPoolQuestion', args: [pool(), child] }))
 		const childPool = await owner.readContract({ ...securityPool(), functionName: 'getQuestionLedger', args: [fixture.base.questionId, child] })
 		return { child, childPool }
 	}
@@ -249,14 +248,11 @@ describe('Statoblast: security pool namespaces and own-fork claims', () => {
 		const capital = await owner.readContract({ ...securityPool(), functionName: 'capitalLedger', args: [child] })
 		const balances = new Map<Address, bigint>()
 		for (const sender of [owner, other]) balances.set(sender.account.address, await getERC20Balance(owner, getRepTokenAddress(child), sender.account.address))
-		const nodes = await Promise.all([1n, 2n].map(id => owner.readContract({ abi: gameArtifact.abi, address: source, functionName: 'nodes', args: [id] })))
-		const leaves = nodes.map((node, index) => hashCarryLeaf(node[1], 1, node[3], BigInt(index), node[5], BigInt(index + 1)))
-		for (const index of reverse ? [1, 0] : [0, 1]) {
-			const sibling = leaves[1 - index]
-			if (sibling === undefined) throw new Error('Missing sibling leaf')
-			const proof = await createCarryProof(owner, source, { expectedOutcome: 1, parentDepositIndex: BigInt(index), sourceNodeId: BigInt(index + 1), leafIndex: BigInt(index), merkleMountainRangePeakIndex: 1n, merkleMountainRangeSiblings: [sibling] })
-			await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'withdrawForkedEscalationDeposits', args: [1, [proof]] }))
-			await expect(owner.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'withdrawForkedEscalationDeposits', args: [1, [proof]] })).rejects.toThrow()
+		expect(await owner.readContract({ abi: gameArtifact.abi, address: source, functionName: 'getDepositCount', args: [1] })).toBe(2n)
+		for (const index of reverse ? [1n, 0n] : [0n, 1n]) {
+			const claim = { originGame: source, depositIndex: index }
+			await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'withdrawForkedEscalationDeposits', args: [1, [claim]] }))
+			await expect(owner.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'withdrawForkedEscalationDeposits', args: [1, [claim]] })).rejects.toThrow('Deposit settled')
 		}
 		let paid = 0n
 		for (const [index, sender] of [owner, other].entries()) {

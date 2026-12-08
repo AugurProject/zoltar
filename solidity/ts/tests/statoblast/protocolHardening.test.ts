@@ -3,8 +3,8 @@ import { encodeDeployData } from '@zoltar/core-shared/evm/ethereum'
 import { deployContract } from '../../testSupport/deployContract'
 import * as artifacts from '../../types/contractArtifact'
 import { existsSync } from 'node:fs'
-import { statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier as verifierArtifact, statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../../types/contractArtifact'
-import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
+import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../../types/contractArtifact'
+import { deployEscalationGameMath } from '../../testSupport/simulator/utils/contracts/escalationGame'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { useSecurityPoolFixture } from './securityPoolFixture'
 
@@ -22,10 +22,10 @@ describe('protocol boundary hardening', () => {
 		}
 	})
 	test('#1357 rejects a zero logarithm denominator without exhausting gas', async () => {
-		await expect(fixture.owner().readContract({ abi: verifierArtifact.abi, address: getInfraContractAddresses().escalationGameProofVerifier, functionName: 'computeLnRatioScaled', args: [0n, 1n], gas: 100_000n })).rejects.toThrow('Invalid logarithm inputs')
+		await expect(fixture.owner().readContract({ ...(await deployEscalationGameMath(fixture.owner())), functionName: 'computeLnRatioScaled', args: [0n, 1n], gas: 100_000n })).rejects.toThrow('Invalid logarithm inputs')
 	})
 	test('#1357 rejects an attrition exponent that cannot fit its fixed-point word', async () => {
-		await expect(fixture.owner().readContract({ abi: verifierArtifact.abi, address: getInfraContractAddresses().escalationGameProofVerifier, functionName: 'computeIterativeAttritionCostAttoRep', args: [1n, (1n << 256n) - 1n, 500n * 693_147n, 1n, 2n] })).rejects.toThrow('Attrition exponent too large')
+		await expect(fixture.owner().readContract({ ...(await deployEscalationGameMath(fixture.owner())), functionName: 'computeIterativeAttritionCostAttoRep', args: [1n, (1n << 256n) - 1n, 500n * 693_147n, 1n, 2n] })).rejects.toThrow('Attrition exponent too large')
 	})
 	test('#1357 accepts the complete clock domain and rejects timestamp truncation', async () => {
 		const artifact = artifacts.test_CheckedCastHarness_CheckedCastHarness
@@ -35,7 +35,7 @@ describe('protocol boundary hardening', () => {
 		for (const value of [1n << 48n, (1n << 256n) - 1n]) await expect(fixture.owner().readContract({ ...target, functionName: 'toUint48', args: [value] })).rejects.toThrow('Timestamp exceeds uint48')
 	})
 	test('#1357 handles full-width logarithm inputs without overflowing the normalization loop', async () => {
-		const result = await fixture.owner().readContract({ abi: verifierArtifact.abi, address: getInfraContractAddresses().escalationGameProofVerifier, functionName: 'computeLnRatioScaled', args: [1n, (1n << 256n) - 1n] })
+		const result = await fixture.owner().readContract({ ...(await deployEscalationGameMath(fixture.owner())), functionName: 'computeLnRatioScaled', args: [1n, (1n << 256n) - 1n] })
 		expect(result).toBeGreaterThan(177_000_000n)
 		expect(result).toBeLessThan(178_000_000n)
 	})

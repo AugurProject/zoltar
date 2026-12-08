@@ -35,6 +35,15 @@ test('deposit search separates the device’s located stake from the stake still
 	expect(view.container.textContent).toContain('Your REP is safe')
 })
 
+test('carried deposits with the same index in different ancestor games get distinct rows', async () => {
+	const deposit = (originGame: `0x${string}`) => ({ originGame, depositIndex: 3n, depositId: (BigInt(originGame) << 96n) | (1n << 88n) | 3n, amountAttoRep: 1n, cumulativeAmountAttoRep: 1n, depositor: account })
+	const carried = { ...side, importedUserDeposits: [deposit('0x1111111111111111111111111111111111111111'), deposit('0x2222222222222222222222222222222222222222')] }
+	const view = lifecycle.trackRendered(await renderIntoDocument(<InheritedReporterClaims parameters={{ ...callbacks, accountAddress: account }} accountState={createAccountState({ address: account })} details={{ ...details, sides: [carried] }} onRefresh={callbacks.refreshState} />))
+	const rows = [...view.container.querySelectorAll('.workflow-subsection p')]
+	expect(rows.map(row => row.textContent?.startsWith('Yes · Deposit #3 in game'))).toEqual([true, true])
+	expect(rows.map(row => row.querySelector('[title]')?.getAttribute('title'))).toEqual(['0x1111111111111111111111111111111111111111', '0x2222222222222222222222222222222222222222'])
+})
+
 test('a visible inherited claim job is not restarted when another block arrives', async () => {
 	const backend = createFakeBackend({ accountAddress: account })
 	let attempts = 0
@@ -119,7 +128,9 @@ test('a reorganized deposit cursor discards stale located stake before deciding 
 				getBlock: async ({ blockNumber = 10n } = {}) => ({ ...createBlockWithTimestamp(20n), hash, number: blockNumber }),
 				multicall: createMulticallStub(({ contracts }) =>
 					contracts.map(call => {
-						if (call.functionName === 'getDepositsByOutcomeLength') return { status: 'success', result: 71n }
+						if (call.functionName === 'getDepositCount') return { status: 'success', result: 71n }
+						if (call.functionName === 'getLocalUnresolvedPrincipalByVaultAndOutcome') return { status: 'success', result: 1n }
+						if (call.functionName === 'isConsumed') return { status: 'success', result: false }
 						const start = call.args?.[1]
 						if (typeof start !== 'bigint') throw new Error('Missing deposit offset')
 						starts.push(start)
@@ -166,7 +177,9 @@ test('a partial result refreshes the claim data before the search continues from
 				},
 				multicall: createMulticallStub(({ blockNumber, contracts }) =>
 					contracts.map(call => {
-						if (call.functionName === 'getDepositsByOutcomeLength') return { status: 'success', result: blockNumber === 7n ? 10n : 71n }
+						if (call.functionName === 'getDepositCount') return { status: 'success', result: blockNumber === 7n ? 10n : 71n }
+						if (call.functionName === 'getLocalUnresolvedPrincipalByVaultAndOutcome') return { status: 'success', result: 1n }
+						if (call.functionName === 'isConsumed') return { status: 'success', result: false }
 						const start = call.args?.[1]
 						if (typeof start !== 'bigint') throw new Error('Missing deposit offset')
 						starts.push(start)
@@ -215,7 +228,9 @@ test('Search again clears an exhausted deposit cursor and locates an earlier dep
 				getBlock: async ({ blockNumber = 10n } = {}) => ({ ...createBlockWithTimestamp(20n), hash, number: blockNumber }),
 				multicall: createMulticallStub(({ contracts }) =>
 					contracts.map(call => {
-						if (call.functionName === 'getDepositsByOutcomeLength') return { status: 'success', result: 1n }
+						if (call.functionName === 'getDepositCount') return { status: 'success', result: 1n }
+						if (call.functionName === 'getLocalUnresolvedPrincipalByVaultAndOutcome') return { status: 'success', result: 1n }
+						if (call.functionName === 'isConsumed') return { status: 'success', result: false }
 						const start = call.args?.[1]
 						if (typeof start !== 'bigint') throw new Error('Missing deposit offset')
 						starts.push(start)
@@ -317,7 +332,7 @@ test('manual deposit lookup can finish while the background search RPC is still 
 					searchStarted = true
 					return stalled.promise
 				},
-				readContract: async () => [{ depositor: account, amountAttoRep: 1n, cumulativeAmountAttoRep: 1n }],
+				readContract: async ({ functionName }: { functionName: string }) => (functionName === 'isConsumed' ? false : [{ depositor: account, amountAttoRep: 1n, cumulativeAmountAttoRep: 1n }]),
 			}),
 	})
 	try {
@@ -358,7 +373,7 @@ test('a page with an unavailable confirmed count preserves the saved search curs
 				getBlock: async ({ blockNumber = 10n } = {}) => ({ ...createBlockWithTimestamp(20n), hash, number: blockNumber }),
 				multicall: createMulticallStub(({ contracts, blockNumber }) =>
 					contracts.map(call => {
-						if (call.functionName !== 'getDepositsByOutcomeLength') return { status: 'success', result: [] }
+						if (call.functionName !== 'getDepositCount') return { status: 'success', result: [] }
 						if (blockNumber === 7n) return { status: 'failure', error: new Error('Unavailable count') }
 						return { status: 'success', result: 30n }
 					}),

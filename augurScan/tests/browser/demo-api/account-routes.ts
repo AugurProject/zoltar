@@ -73,7 +73,7 @@ export async function demoAddressSecurityPoolRoute(env: DemoEnvironment, path: s
 			...(claimsTruncated
 				? {
 						escalation_claims_truncated: true,
-						escalation_claims: Array.from({ length: 100 }, (_, index) => ({ type: 'CarryDepositConsumed', entity: demoAddress('7'), data: { depositor: address ?? demoAddress('1'), depositIndex: String(index) }, blockNumber: operations.asOf.blockNumber })),
+						escalation_claims: Array.from({ length: 100 }, (_, index) => ({ type: 'LosingDepositSettled', entity: demoAddress('7'), data: { depositor: address ?? demoAddress('1'), depositIndex: String(index) }, blockNumber: operations.asOf.blockNumber })),
 					}
 				: {}),
 			auction_claims_truncated: claimsTruncated,

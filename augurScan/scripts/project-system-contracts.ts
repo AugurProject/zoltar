@@ -3,7 +3,6 @@ import dependencySources from '../config/dependency-abi-sources.json'
 // Only scanner names that differ from compiler names need an explicit alias.
 const kindAliases: Readonly<Record<string, string>> = {
 	ERC20Authorization: 'usdc',
-	EscalationGameProofVerifier: 'escalationProofVerifier',
 	TwoWayConstantProductFactory: 'ammFactory',
 	TwoWayConstantProductPair: 'ammPair',
 	TwoWayConstantProductRouter: 'ammRouter',

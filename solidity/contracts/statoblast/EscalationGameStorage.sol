@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { Node, NonDecisionState, OutcomeState } from './EscalationGameTypes.sol';
+import { NonDecisionState, OutcomeState } from './EscalationGameTypes.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { Constants } from '../Constants.sol';
 
 /// @dev EscalationGame owns this storage and routes mutations through delegatecall.
-/// DepositDelegate writes deposits, carry initialization and escrow using this exact layout.
+/// DepositDelegate writes deposits, carry installation and escrow using this exact layout.
 /// Pool/custody bindings and authorization live in the host context: delegates
 /// execute with the original caller and the host's storage, not their own accounts.
 abstract contract EscalationGameStorage {
@@ -20,17 +20,20 @@ abstract contract EscalationGameStorage {
 	// Negative elapsed time preserves activation delay still pending at the fork.
 	int256 public forkElapsedAtStart;
 	uint256 public forkResumedAt;
+	// The game this fork continuation continues; zero until the continuation's carry is installed
+	// and always zero in an ordinary game. Carried deposits are read from games along this chain.
+	address public sourceGame;
 	OutcomeState[3] internal outcomeState;
-	uint256 internal nextNodeId = 1;
-	// Game-local node ID -> deposit node; zero is the absent-node sentinel.
-	mapping(uint256 => Node) public nodes;
-	// Vault -> original unconsumed local principal indexed by BinaryOutcome (Invalid, Yes, No).
-	mapping(address => uint256[3]) internal localUnresolvedPrincipalByVault;
+	// Deposit id -> consumed by a claim or settlement in this game. Holds this game's own deposits
+	// and, in a continuation, deposits carried from ancestor games.
+	mapping(uint256 => bool) internal consumedDeposits;
+	// Depositor -> original unconsumed local principal indexed by BinaryOutcome (Invalid, Yes, No).
+	mapping(address => uint256[3]) internal localUnresolvedPrincipalByDepositor;
 
 	// Logical escrow: unsettled local/bundle principal plus remaining inherited
 	// backing. This is not the token balance or a budget for winner rewards.
 	uint256 public totalDisputeStakedAttoRep;
-	bool internal forkCarrySnapshotRequiresForkedEscrow;
+	bool internal forkCarryRequiresBacking;
 	bool public winnerHaircutPaidByFork;
 	uint256 internal forkCarryInitialBackingAttoRep;
 	// The inherited component of totalDisputeStakedAttoRep. Inherited expenditure
@@ -38,8 +41,6 @@ abstract contract EscalationGameStorage {
 	uint256 internal forkCarryDisputeStakedAttoRep;
 	BinaryOutcomes.BinaryOutcome public fixedQuestionOutcome;
 	NonDecisionState public nonDecisionState;
-	uint8 public forkCarrySnapshotOutcomesInitialized;
-	bytes32 internal forkCarrySnapshotId;
 	bool public ordinarySettlementInitialized;
 	BinaryOutcomes.BinaryOutcome internal ordinarySettlementOutcome;
 	uint256 public ordinaryWinningReserveAttoRep;
@@ -59,8 +60,8 @@ abstract contract EscalationGameStorage {
 		}
 	}
 
-	function _claimEscrowedRepByVault(address vault) internal view returns (uint256 amountAttoRep) {
-		uint256[3] storage principal = localUnresolvedPrincipalByVault[vault];
+	function _escrowedRepOfDepositor(address depositor) internal view returns (uint256 amountAttoRep) {
+		uint256[3] storage principal = localUnresolvedPrincipalByDepositor[depositor];
 		if (ordinarySettlementInitialized) return principal[uint8(ordinarySettlementOutcome)];
 		return principal[0] + principal[1] + principal[2];
 	}

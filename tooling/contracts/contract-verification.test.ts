@@ -24,7 +24,7 @@ test('every manifest deployment step is either verifiable or explicitly skipped,
 			const manifest = await loadRealManifest(networkId, genesisOutcome)
 			const plan = buildVerificationPlan(manifest, artifactLookup)
 			expect(plan.skipped.map(step => step.id)).toEqual(['proxyDeployer'])
-			expect(plan.jobs.map(job => job.id)).toEqual([...manifest.deploymentSteps.map(step => step.id).filter(id => id !== 'proxyDeployer'), 'escalationGameProofVerifier'])
+			expect(plan.jobs.map(job => job.id)).toEqual(manifest.deploymentSteps.map(step => step.id).filter(id => id !== 'proxyDeployer'))
 		}
 	}
 })
@@ -45,30 +45,9 @@ test('verification authenticates the directly deployed shared escalation deposit
 	})
 })
 
-test('verification submits the factory-created escalation proof verifier listed in derived contracts', async () => {
-	const artifactLookup = await loadRealArtifactLookup()
-	for (const networkId of ['mainnet', 'sepolia'] as const) {
-		for (const genesisOutcome of ['yes', 'no'] as const) {
-			const manifest = await loadRealManifest(networkId, genesisOutcome)
-			const derived = manifest.derivedContracts.find(contract => contract.id === 'escalationGameProofVerifier')
-			if (derived === undefined) throw new Error('Missing escalation game proof verifier in derived contracts')
-			const plan = buildVerificationPlan(manifest, artifactLookup)
-			expect(plan.jobs.find(job => job.id === 'escalationGameProofVerifier')).toEqual({
-				address: derived.address,
-				compilerProfile: 'main',
-				constructorArguments: '',
-				contractIdentifier: 'contracts/statoblast/EscalationGameProofVerifier.sol:EscalationGameProofVerifier',
-				id: 'escalationGameProofVerifier',
-				label: derived.label,
-			})
-		}
-	}
-})
-
 test.each([
-	{ error: 'creates', name: 'a derived address that the creator did not create', tamper: (manifest: DeploymentManifest) => manifest.derivedContracts.map(contract => (contract.id === 'escalationGameProofVerifier' ? { ...contract, address: manifest.network.wethAddress } : contract)) },
 	{ error: 'its deployment step deploys', name: 'a derived address that contradicts its deployment step', tamper: (manifest: DeploymentManifest) => manifest.derivedContracts.map(contract => (contract.id === 'escalationGameFactory' ? { ...contract, address: manifest.network.wethAddress } : contract)) },
-	{ error: 'has no contract-verification definition', name: 'an unknown derived contract', tamper: (manifest: DeploymentManifest) => [...manifest.derivedContracts, { address: manifest.network.wethAddress, id: 'newDerivedModule', label: 'New' }] },
+	{ error: 'is not a deployment step', name: 'an unknown derived contract', tamper: (manifest: DeploymentManifest) => [...manifest.derivedContracts, { address: manifest.network.wethAddress, id: 'newDerivedModule', label: 'New' }] },
 ])('verification rejects $name instead of omitting it', async ({ error, tamper }) => {
 	const artifactLookup = await loadRealArtifactLookup()
 	const manifest = await loadRealManifest('sepolia')

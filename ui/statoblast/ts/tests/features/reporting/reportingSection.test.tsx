@@ -1530,7 +1530,7 @@ describe('ReportingSection', () => {
 describe('InheritedReporterClaims', () => {
 	installDomTestLifecycle()
 	test('inherited claims require a verified deposit and winning outcome', async () => {
-		const identity = { escalationGame: zeroAddress, outcome: 'yes' as const, snapshotRoot: `0x${'ab'.repeat(32)}` as const, snapshotLeafCount: 1n, amountAttoRep: rep(1n), cumulativeAmountAttoRep: rep(1n), depositor: zeroAddress, parentDepositIndex: 7n, leafIndex: 0n }
+		const identity = { escalationGame: zeroAddress, outcome: 'yes' as const, originGame: zeroAddress, depositIndex: 7n, depositId: 7n, amountAttoRep: rep(1n), cumulativeAmountAttoRep: rep(1n), depositor: zeroAddress }
 		const parameters = { accountAddress: zeroAddress, onTransactionRequested: () => undefined, onTransactionSubmitted: () => undefined, onTransactionFinished: () => undefined, onTransactionPresented: () => undefined, refreshState: async () => undefined }
 		const details = createReportingDetails()
 		details.sides[1]?.importedUserDeposits.push(identity)

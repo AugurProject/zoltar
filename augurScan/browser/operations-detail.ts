@@ -1,6 +1,6 @@
 import { capitalPositionSummary, capitalSummarizedFields, capitalSummaryMetrics } from './capital-presentation.ts'
 import { poolSummaryMetrics } from './pool-metrics.ts'
-import { claimProofDisclosure, escalationPayoutSummary, escalationPayoutTitle } from './escalation-payouts.ts'
+import { claimEvidenceDisclosure, escalationPayoutSummary, escalationPayoutTitle } from './escalation-payouts.ts'
 import { collateralUnit, type CollateralUnit } from '../src/collateral.ts'
 import { priceDecisionSummary, semanticFields } from './semantic-evidence.ts'
 import { identifierCopyButton } from './identifier-copy.ts'
@@ -64,7 +64,7 @@ const reportCompletionSummary = (outcome: unknown): string | undefined => {
 	}
 }
 
-// Overview holds current state, History keeps timelines with their pagers, and Evidence holds canonical records and proofs.
+// Overview holds current state, History keeps timelines with their pagers, and Evidence holds canonical records and claim evidence.
 type DetailTab = 'overview' | 'history' | 'evidence'
 
 /** Shows the panels of the requested detail tab and marks its link current; a tab without panels falls back to Overview. */
@@ -228,13 +228,13 @@ export const renderOperationsDetail = (deps: OperationsDetailDeps, response: Ope
 		const claims = isPlainRecord(result['claimEvidence']) ? result['claimEvidence'] : {}
 		const rows = operationRecords(claims['positions']).map(position => {
 			const row = operationRow(escalationPayoutTitle(position), escalationPayoutSummary(position), String(position['depositor']), snapshot['block_number'])
-			row.append(claimProofDisclosure(position, snapshot['block_number'], snapshot['block_hash']))
+			row.append(claimEvidenceDisclosure(position, snapshot['block_number'], snapshot['block_hash']))
 			return row
 		})
 		addPanel(
 			'evidence',
 			operationsPanel('Escalation payouts', rows, claims['status'] === 'available' ? 'No unconsumed deposits at this tagged block.' : `Payout evidence unavailable: ${String(claims['reason'] ?? 'Awaiting claim sampling')}`, {
-				label: `Tagged REP payouts to the depositor’s wallet. Refresh proofs after settlement.${claims['truncated'] === true ? ' First 250 positions shown.' : ''}`,
+				label: `Tagged REP payouts to the depositor’s wallet. Refresh after settlement.${claims['truncated'] === true ? ' First 250 positions shown.' : ''}`,
 			}),
 		)
 	}

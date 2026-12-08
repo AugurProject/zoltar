@@ -12,6 +12,7 @@ import { getImportedEscalationDepositClaimAmount } from '../lib/reportingDomain.
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { useSignal } from '@preact/signals'
 import { SectionBlock } from '@zoltar/ui-core-shared/components/SectionBlock.js'
+import { AddressValue } from '@zoltar/ui-core-shared/components/AddressValue.js'
 import { CurrencyValue } from '@zoltar/ui-core-shared/components/CurrencyValue.js'
 import { ErrorNotice } from '@zoltar/ui-core-shared/components/ErrorNotice.js'
 import { TransactionActionButton } from '@zoltar/ui-core-shared/components/TransactionActionButton.js'
@@ -19,11 +20,11 @@ import { buildWriteActionConfig, runWriteAction } from '@zoltar/ui-core-shared/t
 import { getWalletActiveAppChainGuardState } from '@zoltar/ui-core-shared/transactions/actionGuards.js'
 import { isActiveAppChain } from '@zoltar/ui-core-shared/wallet/network.js'
 import { createConnectedReadClient, createWalletWriteClient } from '@zoltar/ui-core-shared/wallet/clients.js'
-import { buildForkCarriedEscalationProofs, loadForkCarriedEscalationDepositsFromParentSnapshot, withdrawForkedEscalationDeposits, type ParentClaimPreparation } from '../../../protocol/reportingCarryState.js'
+import { loadForkCarriedEscalationDeposits, verifyForkCarriedEscalationClaims, withdrawForkedEscalationDeposits, type ParentClaimPreparation } from '../../../protocol/reportingCarriedClaims.js'
 import { loadReportingDetails } from '../../../protocol/reporting.js'
 import { withStatoblastRequestTimeout } from '../../../protocol/requestTimeout.js'
 import { useOldActionDataNotice } from '../../useStatoblastPageRefresh.js'
-import type { ActiveReportingDetails, AuthenticatedForkClaim, ReportingDetails } from '../../../types/contracts.js'
+import type { ActiveReportingDetails, CarriedDepositClaim, ReportingDetails } from '../../../types/contracts.js'
 import type { AccountState, WriteOperationsParameters } from '../../../types/app.js'
 
 type Props = {
@@ -57,7 +58,7 @@ async function loadClaims(active: ActiveReportingDetails, wallet: Address, signa
 	const reads: Pick<ReadClient, 'readContract' | 'getBlock' | 'getBlockNumber'> = { readContract, getBlock: args => client.getBlock(args), getBlockNumber: () => client.getBlockNumber() }
 	const claims = []
 	for (const side of active.sides) {
-		const deposits = await loadForkCarriedEscalationDepositsFromParentSnapshot(reads, active.escalationGameAddress, parent, side.key, wallet, preparation)
+		const deposits = await loadForkCarriedEscalationDeposits(reads, active.escalationGameAddress, side.key, wallet, preparation)
 		claims.push(...deposits.map(deposit => ({ side, deposit })))
 	}
 	return claims
@@ -65,7 +66,7 @@ async function loadClaims(active: ActiveReportingDetails, wallet: Address, signa
 
 function createClaimCheckpoint() {
 	const checkpoints = new Map<string, Promise<unknown>>()
-	return (client: Pick<ReadClient, 'readContract'>, report: (node: string) => void): Pick<ReadClient, 'readContract'> => {
+	return (client: Pick<ReadClient, 'readContract'>): Pick<ReadClient, 'readContract'> => {
 		const useCheckpoint = <T,>(id: string, read: () => Promise<T>): Promise<T> => {
 			const previous = checkpoints.get(id)
 			if (previous !== undefined) return previous as Promise<T>
@@ -78,11 +79,9 @@ function createClaimCheckpoint() {
 		}
 		return {
 			readContract: async parameters => {
-				// The frozen parent's root is checked independently before its contents are displayed.
+				// Only ancestor games, frozen once their universe forked, are read through this cache.
 				const key = serializeStoredValue([parameters.address, parameters.functionName, parameters.args])
-				const value = await useCheckpoint(key, () => client.readContract(parameters))
-				if (parameters.functionName === 'nodes') report(key)
-				return value
+				return await useCheckpoint(key, () => client.readContract(parameters))
 			},
 		}
 	}
@@ -166,11 +165,11 @@ export function InheritedReporterClaims({ actionDataReadAt, parameters, accountS
 	const claims = loaded?.selection === selection ? loaded.claims : (active?.sides.flatMap(side => side.importedUserDeposits.map(deposit => ({ side, deposit }))) ?? [])
 	if (claims.length === 0 && !canLoad) return undefined
 	const walletReason = getWalletActiveAppChainGuardState({ accountAddress: accountState.address, isOnActiveAppChain: isActiveAppChain(accountState.chainId) })?.reason
-	const run = async (identities: readonly AuthenticatedForkClaim[]) => {
+	const run = async (identities: readonly CarriedDepositClaim[]) => {
 		const identity = identities[0]
 		if (pending.value !== undefined || active === undefined || identity === undefined) return
 		const pool = active.questionLedgerAddress
-		const key = identities.length === 1 ? `${identity.outcome}:${identity.parentDepositIndex}` : 'all'
+		const key = identities.length === 1 ? `${identity.outcome}:${identity.depositId}` : 'all'
 		pending.value = key
 		error.value = undefined
 		const assertSelection = () => {
@@ -193,16 +192,16 @@ export function InheritedReporterClaims({ actionDataReadAt, parameters, accountS
 					const latestClaims = latest.status === 'active' ? await loadClaims(latest, account, context.reviewSignal) : []
 					if (latest.settlementState !== 'resolved') throw new Error(copy.questionFinalizationRequired)
 					if (latest.questionOutcome !== identity.outcome) throw new Error(copy.claimWinningOutcomeRequired)
-					const indexes = identities.map(item => {
-						const deposit = latestClaims.find(candidate => candidate.side.key === item.outcome && candidate.deposit.parentDepositIndex === item.parentDepositIndex)?.deposit
-						if (deposit?.claimIdentity === undefined || item.outcome !== identity.outcome || deposit.claimIdentity.snapshotRoot !== item.snapshotRoot || deposit.depositor.toLowerCase() !== account.toLowerCase()) throw new Error(copy.inheritedClaimDepositChanged)
-						return item.parentDepositIndex
+					const claims = identities.map(item => {
+						const deposit = latestClaims.find(candidate => candidate.side.key === item.outcome && candidate.deposit.depositId === item.depositId)?.deposit
+						if (deposit?.claimIdentity === undefined || item.outcome !== identity.outcome || deposit.claimIdentity.escalationGame !== item.escalationGame || deposit.depositor.toLowerCase() !== account.toLowerCase()) throw new Error(copy.inheritedClaimDepositChanged)
+						return deposit.claimIdentity
 					})
 					const client = createWalletWriteClient(account, { reviewSignal: context.reviewSignal, onTransactionPrepared: parameters.onTransactionPrepared, onTransactionSubmitted: parameters.onTransactionSubmitted })
-					const proofs = await buildForkCarriedEscalationProofs(read, pool, identity.outcome, indexes)
+					await verifyForkCarriedEscalationClaims(read, pool, account, claims)
 					context.assertActive()
 					assertSelection()
-					return await withdrawForkedEscalationDeposits(client, pool, identity.outcome, proofs)
+					return await withdrawForkedEscalationDeposits(client, pool, identity.outcome, claims)
 				},
 				copy.inheritedClaimSubmissionFailed,
 				async result => {
@@ -258,9 +257,9 @@ export function InheritedReporterClaims({ actionDataReadAt, parameters, accountS
 				const lost = active?.settlementState === 'resolved' && active.questionOutcome !== side.key
 				const settleReason = baseReason ?? (active?.settlementState === 'resolved' ? undefined : copy.claimResolutionRequired)
 				return (
-					<div key={`${side.key}:${deposit.parentDepositIndex}`} className='workflow-subsection'>
+					<div key={`${side.key}:${deposit.depositId}`} className='workflow-subsection'>
 						<p>
-							{copy.inheritedClaimIdentity(side.label, deposit.parentDepositIndex.toString())} <CurrencyValue value={getImportedEscalationDepositClaimAmount(active, side.key, deposit)} suffix={copy.repUnit} />
+							{copy.inheritedClaimIdentity(side.label, deposit.depositIndex.toString())} <AddressValue address={deposit.originGame} abbreviated /> · <CurrencyValue value={getImportedEscalationDepositClaimAmount(active, side.key, deposit)} suffix={copy.repUnit} />
 						</p>
 						{lost ? (
 							<p className='detail'>{lostNoActionNeeded}</p>
@@ -269,7 +268,7 @@ export function InheritedReporterClaims({ actionDataReadAt, parameters, accountS
 								<TransactionActionButton
 									idleLabel={copy.settleClaim}
 									pendingLabel={copy.settlingClaim}
-									pending={pending.value === `${side.key}:${deposit.parentDepositIndex}`}
+									pending={pending.value === `${side.key}:${deposit.depositId}`}
 									availability={{ disabled: settleReason !== undefined, reason: settleReason }}
 									onClick={() => {
 										if (identity !== undefined) void run([identity])

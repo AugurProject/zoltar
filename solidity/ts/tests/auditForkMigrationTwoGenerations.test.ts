@@ -22,7 +22,7 @@ import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 import { formatStorageSlot } from '../testSupport/storage'
 
 // EscalationGame storage slot of `forkCarryInitialBackingAttoRep`, pinned by escalationGameInterfaceRegression.test.ts.
-const FORK_CARRY_INITIAL_BACKING_SLOT = 235n
+const FORK_CARRY_INITIAL_BACKING_SLOT = 25n
 
 // Two questions carried through two generations of forks with lazily created pools.
 // Q1: contested in the origin, becomes final in the never-materialized child A before A forks.
@@ -132,7 +132,7 @@ describe('audit: multi-question security pool across two universe forks', () => 
 
 		// ---- Q1 (final in the forked, never materialized A) ----
 		await writeContractAndWait(trader, () => trader.writeContract({ ...shares1, functionName: 'migrate', args: [U0 * 256n + 1n, [1n]] }))
-		for (let step = 0; step < 3; step++) await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [source1, A] }))
+		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [source1, A] }))
 		const pool1A = await owner.readContract({ ...p, functionName: 'getQuestionLedger', args: [q1, A] })
 		expect(Number(await owner.readContract({ abi: poolArtifact.abi, address: pool1A, functionName: 'systemState' }))).toBe(0)
 		// The factory binds the reporter escrow the child inherits as its fork-carry backing, so live inherited carry is never unbacked.
@@ -195,7 +195,7 @@ describe('audit: multi-question security pool across two universe forks', () => 
 		await base.mockWindow.setTime(fork1 + 63n * DAY)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...coordinator, functionName: 'startBranch', args: [U0, 1n], gas: 16_777_216n }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...coordinator, functionName: 'finalizeBranch', args: [A] }))
-		for (let step = 0; step < 3; step++) await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [source1, A] }))
+		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [source1, A] }))
 		const pool1A = await owner.readContract({ ...p, functionName: 'getQuestionLedger', args: [q1, A] })
 		const game1A = await owner.readContract({ abi: poolArtifact.abi, address: pool1A, functionName: 'escalationGame' })
 		const endA = await owner.readContract({ abi: gameArtifact.abi, address: game1A, functionName: 'getEscalationGameEndDate' })

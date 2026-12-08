@@ -1,14 +1,13 @@
 import { allocatedWinningPayout, ordinaryWinningPayout } from '../../../augurScan/src/claim-payout'
-import { buildCarryMerkleMountainRangeProof, hashCarryLeaf as hashSharedCarryLeaf } from '@zoltar/core-shared/evm/carryProof'
 import { beforeEach, describe, test } from 'bun:test'
-import { encodeAbiParameters, keccak256, type Address } from '@zoltar/core-shared/evm/ethereum'
+import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import assert from '../testSupport/simulator/utils/assert'
 import type { AnvilWindowEthereum } from '../testSupport/simulator/AnvilWindowEthereum'
 import type { WriteClient } from '../testSupport/simulator/utils/clients'
 import { DAY } from '../testSupport/simulator/utils/constants'
 import { getActivationTime, getBalances, getEscalationGameDeposits, readCarryTotal } from '../testSupport/simulator/utils/contracts/escalationGame'
 import { QuestionOutcome } from '../testSupport/simulator/types/types'
-import { statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier, statoblast_EscalationGame_EscalationGame, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as escalationGameProofTestPoolArtifact } from '../types/contractArtifact'
+import { test_statoblast_EscalationGameMathHarness_EscalationGameMathHarness as mathHarnessArtifact, statoblast_EscalationGame_EscalationGame, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as escalationGameProofTestPoolArtifact } from '../types/contractArtifact'
 import { computeEscalationCurveAttoRep, computeEscalationFinalityElapsed, ESCALATION_TIME_LENGTH, getWinningEscalationDepositClaimAmount, getWinningImportedEscalationDepositClaimAmount, projectEscalationDeposit, projectEscalationEndTime } from '@zoltar/statoblast-shared/escalationGame/escalationMath'
 import { requireContractAddress } from './escalationGame/carryHelpers'
 import { useEscalationGameFixture } from './escalationGame/fixture'
@@ -22,12 +21,10 @@ describe('Escalation math parity', () => {
 		deployEscalationGameWithProofPool,
 		deployEscalationGameTestQuestionLedger,
 		deployForkContinuationEscalationGame,
-		readOutcomeCarrySnapshot,
 		depositOnOutcomeViaTestQuestionLedger,
-		initializeSnapshotViaTestQuestionLedger,
-		withdrawDepositViaProofTestQuestionLedger,
+		initializeCarryFromSourceViaTestQuestionLedger,
+		claimCarriedDepositViaTestQuestionLedger,
 		advanceForkContinuationPastStart,
-		createCarryProof,
 	} = fixture
 	let mockWindow: AnvilWindowEthereum
 	let client: WriteClient
@@ -58,9 +55,6 @@ describe('Escalation math parity', () => {
 
 	const startEscalationFromFork = async (escalationGameAddress: Address, elapsedAtFork: bigint) => await fixture.startEscalationFromFork(escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, elapsedAtFork)
 
-	const hashCarryLeaf = (depositor: Address, outcome: QuestionOutcome, amountAttoRep: bigint, parentDepositIndex: bigint, cumulativeAmountAttoRep: bigint, sourceNodeId: bigint) =>
-		keccak256(encodeAbiParameters([{ type: 'address' }, { type: 'uint8' }, { type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }], [depositor, outcome, amountAttoRep, parentDepositIndex, cumulativeAmountAttoRep, sourceNodeId]))
-
 	beforeEach(() => {
 		mockWindow = fixture.mockWindow
 		client = fixture.client
@@ -75,11 +69,11 @@ describe('Escalation math parity', () => {
 		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'totalCostAttoRep' }), 0n)
 	})
 
-	test('scanner allocated payouts and shared carry proofs match the deployed Solidity verifier', async () => {
-		const hash = await client.sendTransaction({ data: `0x${statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.evm.bytecode.object}` })
+	test('scanner allocated payouts match the Solidity escalation math', async () => {
+		const hash = await client.sendTransaction({ data: `0x${mathHarnessArtifact.evm.bytecode.object}` })
 		const receipt = await client.waitForTransactionReceipt({ hash })
-		const verifier = requireContractAddress(receipt.contractAddress, 'Proof verifier')
-		const abi = statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.abi
+		const mathHarness = requireContractAddress(receipt.contractAddress, 'Escalation math harness')
+		const abi = mathHarnessArtifact.abi
 		for (const [rewardAmount, rewardCumulative, binding, winningBalance] of [
 			[33n, 75n, 100n, 160n],
 			[77n, 160n, 100n, 160n],
@@ -87,11 +81,11 @@ describe('Escalation math parity', () => {
 			[7n * 10n ** 18n + 1n, 19n * 10n ** 18n + 3n, 11n * 10n ** 18n, 20n * 10n ** 18n],
 		] as const) {
 			// A claim's principal is its authenticated deposit amount.
-			const expected = await client.readContract({ abi, address: verifier, functionName: 'computeAllocatedWinningWithdrawal', args: [rewardAmount, rewardCumulative, binding, winningBalance] })
+			const expected = await client.readContract({ abi, address: mathHarness, functionName: 'computeAllocatedWinningWithdrawal', args: [rewardAmount, rewardCumulative, binding, winningBalance] })
 			const actual = allocatedWinningPayout({ principal: rewardAmount, rewardAmount, rewardCumulative, binding, winningBalance })
 			assert.strictEqual(actual.payout, expected.amountToWithdrawAttoRep)
 			assert.strictEqual(actual.burn, expected.burnAmountAttoRep)
-			const ordinary = await client.readContract({ abi, address: verifier, functionName: 'computeOrdinaryWinningWithdrawal', args: [rewardAmount, rewardCumulative, binding, winningBalance] })
+			const ordinary = await client.readContract({ abi, address: mathHarness, functionName: 'computeOrdinaryWinningWithdrawal', args: [rewardAmount, rewardCumulative, binding, winningBalance] })
 			const ordinaryModel = ordinaryWinningPayout({ principal: rewardAmount, rewardAmount, rewardCumulative, binding, winningBalance })
 			assert.strictEqual(ordinaryModel.payout, ordinary.amountToWithdrawAttoRep)
 			assert.strictEqual(ordinaryModel.burn, ordinary.burnAmountAttoRep)
@@ -105,14 +99,6 @@ describe('Escalation math parity', () => {
 				}),
 				ordinary.amountToWithdrawAttoRep,
 			)
-		}
-		const leaves = Array.from({ length: 6 }, (_, index) => hashSharedCarryLeaf({ depositor: '0x1111111111111111111111111111111111111111', amountAttoRep: 17n, cumulativeAmountAttoRep: BigInt(index + 1) * 17n, parentDepositIndex: BigInt(index), sourceNodeId: BigInt(index + 1) }, 1))
-		for (let index = 0; index < leaves.length; index++) {
-			const leaf = leaves[index]
-			if (leaf === undefined) throw new Error('Missing test leaf')
-			const proof = buildCarryMerkleMountainRangeProof(leaves, index)
-			const root = await client.readContract({ abi, address: verifier, functionName: 'computeMerkleMountainRangeRootFromProof', args: [leaf, 6n, proof.leafIndex, proof.merkleMountainRangePeakIndex, proof.merkleMountainRangeSiblings] })
-			assert.strictEqual(root, proof.root)
 		}
 	})
 
@@ -204,7 +190,7 @@ describe('Escalation math parity', () => {
 		await assert.rejects(readPreviewDepositOnOutcome(escalationGame, QuestionOutcome.Invalid, 8n * reportBond), /Invalid deposit preview/)
 	})
 
-	test('shared winning-withdrawal math matches local withdrawDeposit', async () => {
+	test('shared winning-withdrawal math matches local claimLocalDeposit', async () => {
 		const { escalationGameAddress, testQuestionLedgerAddress } = await deployEscalationGameTestQuestionLedger()
 		await depositOnOutcomeViaTestQuestionLedger(testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, 5n * reportBond)
 		await depositOnOutcomeViaTestQuestionLedger(testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, 5n * reportBond)
@@ -228,7 +214,7 @@ describe('Escalation math parity', () => {
 		const preview = await client.simulateContract({
 			abi: escalationGameProofTestPoolArtifact.abi,
 			address: testQuestionLedgerAddress,
-			functionName: 'withdrawLocalDeposit',
+			functionName: 'claimLocalDeposit',
 			args: [0n, QuestionOutcome.Yes],
 		})
 		const [, claimedAmount, originalDepositAmountAttoRep] = preview.result
@@ -236,7 +222,7 @@ describe('Escalation math parity', () => {
 		assert.strictEqual(sharedWithdrawal, claimedAmount, 'shared model should match the contract winning-withdrawal amount')
 	})
 
-	test('shared imported winning-withdrawal math matches carried proof settlement at the reward-cap boundary', async () => {
+	test('shared imported winning-withdrawal math matches carried claim settlement at the reward-cap boundary', async () => {
 		const parent = await deployEscalationGameTestQuestionLedger()
 		const firstWinningDepositAmount = 2n * reportBond
 		const secondWinningDepositAmount = 2n * reportBond
@@ -246,36 +232,31 @@ describe('Escalation math parity', () => {
 		await depositOnOutcomeViaTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, secondWinningDepositAmount)
 		await depositOnOutcomeViaTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.No, losingDepositAmount)
 
-		const { peaks: emptyOutcomePeaks, leafCount: emptyOutcomeLeafCount, carryTotal: emptyOutcomeCarryTotal } = await readOutcomeCarrySnapshot(parent.escalationGameAddress, QuestionOutcome.Invalid)
-		const { peaks: parentYesPeaks, leafCount: parentYesLeafCount, carryTotal: parentYesCarryTotal } = await readOutcomeCarrySnapshot(parent.escalationGameAddress, QuestionOutcome.Yes)
-		const { peaks: parentNoPeaks, leafCount: parentNoLeafCount, carryTotal: parentNoCarryTotal } = await readOutcomeCarrySnapshot(parent.escalationGameAddress, QuestionOutcome.No)
-
-		const firstLeafHash = hashCarryLeaf(client.account.address, QuestionOutcome.Yes, firstWinningDepositAmount, 0n, firstWinningDepositAmount, 1n)
-		const child = await deployForkContinuationEscalationGame(0n, emptyOutcomeCarryTotal + parentYesCarryTotal + parentNoCarryTotal)
-		await initializeSnapshotViaTestQuestionLedger(child.testQuestionLedgerAddress, [emptyOutcomePeaks, parentYesPeaks, parentNoPeaks], [emptyOutcomeLeafCount, parentYesLeafCount, parentNoLeafCount], [emptyOutcomeCarryTotal, parentYesCarryTotal, parentNoCarryTotal])
+		const child = await deployForkContinuationEscalationGame(0n, firstWinningDepositAmount + secondWinningDepositAmount + losingDepositAmount)
+		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress)
 		const childBindingCapital = await readBindingCapital(child.escalationGameAddress)
-		assert.strictEqual(childBindingCapital, losingDepositAmount, 'child fork should inherit the parent binding-capital depth for this snapshot')
+		assert.strictEqual(childBindingCapital, losingDepositAmount, 'child fork should inherit the parent binding-capital depth')
 		await advanceForkContinuationPastStart(child.escalationGameAddress, recursiveResolutionTargetCost)
 
-		const secondProof = await createCarryProof(parent.escalationGameAddress, 1n, 1n, 1n, [firstLeafHash])
+		const secondDeposit = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: parent.escalationGameAddress, functionName: 'getDeposit', args: [QuestionOutcome.Yes, 1n] })
 		const childBalances = await getBalances(client, child.escalationGameAddress)
 		const sharedWithdrawal = getWinningImportedEscalationDepositClaimAmount({
 			bindingCapitalAttoRep: childBindingCapital,
-			depositAmountAttoRep: secondProof.amountAttoRep,
-			postDepositCumulativeAmountAttoRep: secondProof.cumulativeAmountAttoRep,
+			depositAmountAttoRep: secondDeposit.amountAttoRep,
+			postDepositCumulativeAmountAttoRep: secondDeposit.cumulativeAmountAttoRep,
 			winningOutcomeBalanceAttoRep: childBalances.yes,
 		})
 		const preview = await client.simulateContract({
 			abi: escalationGameProofTestPoolArtifact.abi,
 			address: child.testQuestionLedgerAddress,
-			functionName: 'withdrawDeposit',
-			args: [QuestionOutcome.Yes, secondProof],
+			functionName: 'claimCarriedDeposit',
+			args: [parent.escalationGameAddress, QuestionOutcome.Yes, 1n],
 		})
 		const [, claimedAmount, originalDepositAmountAttoRep] = preview.result
-		assert.strictEqual(originalDepositAmountAttoRep, secondProof.amountAttoRep, 'proof preview should preserve the original imported winning principal size')
-		assert.strictEqual(sharedWithdrawal, claimedAmount, 'shared imported model should match carried proof settlement')
+		assert.strictEqual(originalDepositAmountAttoRep, secondDeposit.amountAttoRep, 'claim preview should preserve the original imported winning principal size')
+		assert.strictEqual(sharedWithdrawal, claimedAmount, 'shared imported model should match carried claim settlement')
 
-		await withdrawDepositViaProofTestQuestionLedger(child.testQuestionLedgerAddress, QuestionOutcome.Yes, secondProof)
-		assert.strictEqual(await readCarryTotal(client, child.escalationGameAddress, QuestionOutcome.Yes), firstWinningDepositAmount, 'withdrawing the later carried proof should leave only the first winning imported principal unresolved')
+		await claimCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress, QuestionOutcome.Yes, 1n)
+		assert.strictEqual(await readCarryTotal(client, child.escalationGameAddress, QuestionOutcome.Yes), firstWinningDepositAmount, 'withdrawing the later carried deposit should leave only the first winning imported principal unresolved')
 	})
 })

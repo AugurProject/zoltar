@@ -3,7 +3,7 @@ import { getRepToken } from '../../testSupport/simulator/utils/contracts/questio
 import { QuestionOutcome } from '../../testSupport/simulator/types/types'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
 import assert from '../../testSupport/simulator/utils/assert'
-import { encodeDeployData, encodeFunctionData, zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
+import { encodeDeployData, encodeFunctionData, parseAbi, zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
 import { beforeEach, describe, test } from 'bun:test'
 import { deployContract } from '../../testSupport/deployContract'
 import { createWriteClient, writeContractAndWait } from '../../testSupport/simulator/utils/clients'
@@ -217,7 +217,7 @@ describe('Statoblast: privileged authorization matrix', () => {
 						args: [attacker.account.address, QuestionOutcome.Yes, 1n, 1n],
 					}),
 				),
-			/Only pool/,
+			/Only question ledger/,
 		)
 		const internalDelegateCalls = [
 			{
@@ -228,30 +228,10 @@ describe('Statoblast: privileged authorization matrix', () => {
 					args: [attacker.account.address, QuestionOutcome.Yes, repDeposit, existingDeposit.cumulativeAmountAttoRep + repDeposit],
 				}),
 			},
-			{
-				name: 'consumeCarriedDeposit',
-				data: encodeFunctionData({
-					abi: statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate.abi,
-					functionName: 'consumeCarriedDeposit',
-					args: [QuestionOutcome.Yes, 0n, 1n, 1n],
-				}),
-			},
-			{
-				name: 'creditExternalClaimOwners',
-				data: encodeFunctionData({
-					abi: statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate.abi,
-					functionName: 'creditExternalClaimOwners',
-					args: [attacker.account.address, 1n, 0n],
-				}),
-			},
-			{
-				name: 'burnReporterRep',
-				data: encodeFunctionData({
-					abi: statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate.abi,
-					functionName: 'burnReporterRep',
-					args: [1n],
-				}),
-			},
+			// Removed delegate entry points stay unreachable through the game's fallback.
+			{ name: 'consumeCarriedDeposit', data: encodeFunctionData({ abi: parseAbi(['function consumeCarriedDeposit(uint8,uint256,uint256)']), functionName: 'consumeCarriedDeposit', args: [QuestionOutcome.Yes, 1n, 1n] }) },
+			{ name: 'creditExternalClaimOwners', data: encodeFunctionData({ abi: parseAbi(['function creditExternalClaimOwners(address,uint256,uint256)']), functionName: 'creditExternalClaimOwners', args: [attacker.account.address, 1n, 0n] }) },
+			{ name: 'burnReporterRep', data: encodeFunctionData({ abi: parseAbi(['function burnReporterRep(uint256)']), functionName: 'burnReporterRep', args: [1n] }) },
 		]
 		for (const call of internalDelegateCalls) {
 			await assertUnauthorizedUnchanged(() => attacker.sendTransaction({ to: escalationGame, data: call.data }), /revert/i)
@@ -262,11 +242,11 @@ describe('Statoblast: privileged authorization matrix', () => {
 					attacker.writeContract({
 						abi: statoblast_EscalationGame_EscalationGame.abi,
 						address: escalationGame,
-						functionName: 'withdrawDeposit',
+						functionName: 'claimLocalDeposit',
 						args: [0n, QuestionOutcome.Yes],
 					}),
 				),
-			/Only pool/,
+			/Only question ledger/,
 		)
 	})
 })

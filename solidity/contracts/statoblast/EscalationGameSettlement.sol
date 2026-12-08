@@ -1,43 +1,42 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { Pagination } from '../Pagination.sol';
-
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { EscalationGameCarry } from './EscalationGameCarry.sol';
-import { CarriedDepositProof, Deposit, Node, NonDecisionState, OutcomeState } from './EscalationGameTypes.sol';
-import { CarryConsumptionReason } from './interfaces/IEscalationGame.sol';
+import { Deposit, NonDecisionState } from './EscalationGameTypes.sol';
 import { EscalationGameDepositDelegate } from './EscalationGameDepositDelegate.sol';
+import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
+import { ISecurityPoolReporterLedger } from './interfaces/ISecurityPoolReporterLedger.sol';
 
 abstract contract EscalationGameSettlement is EscalationGameCarry {
 	function getLocalUnresolvedPrincipalByVaultAndOutcome(address vault, BinaryOutcomes.BinaryOutcome outcome) external view returns (uint256) {
 		require(outcome != BinaryOutcomes.BinaryOutcome.None, 'No outcome');
 		if (_isRetiredOrdinaryOutcome(uint8(outcome))) return 0;
-		return localUnresolvedPrincipalByVault[vault][uint8(outcome)];
+		return localUnresolvedPrincipalByDepositor[vault][uint8(outcome)];
 	}
 
-	function withdrawDeposit(CarriedDepositProof calldata proof, BinaryOutcomes.BinaryOutcome outcome)
-		public
+	/// @notice Pays a winning claim of `originGame`'s deposit `depositIndex` on `outcome`, carried into this continuation.
+	function claimCarriedDeposit(address originGame, BinaryOutcomes.BinaryOutcome outcome, uint256 depositIndex)
+		external
 		onlyQuestionLedger
 		returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep)
 	{
 		BinaryOutcomes.BinaryOutcome questionResolution = getFinalQuestionResolution();
 		require(questionResolution != BinaryOutcomes.BinaryOutcome.None, 'Question not final');
-		uint8 outcomeIndex = uint8(outcome);
-		depositor = proof.depositor;
-		originalDepositAmountAttoRep = proof.amountAttoRep;
 		require(outcome == questionResolution, 'Not winning outcome');
-		_verifyAndConsumeCarriedDepositProof(outcomeIndex, proof);
-		_emitCarryDepositConsumed(outcomeIndex, proof.depositor, proof.amountAttoRep, proof.parentDepositIndex, proof.sourceNodeId, CarryConsumptionReason.WinningClaim);
+		uint8 outcomeIndex = uint8(outcome);
+		(Deposit memory deposit, uint256 depositId) = _consumeCarriedDeposit(outcomeIndex, originGame, depositIndex);
+		depositor = deposit.depositor;
+		originalDepositAmountAttoRep = deposit.amountAttoRep;
 		uint256 burnAmountAttoRep;
-		(amountToWithdrawAttoRep, burnAmountAttoRep) = _computeWinningWithdrawal(outcomeIndex, proof.amountAttoRep, proof.cumulativeAmountAttoRep);
-		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.creditExternalClaimOwners, (depositor, amountToWithdrawAttoRep, burnAmountAttoRep)));
-		if (winnerHaircutPaidByFork) emit WinningHaircutPrepaid(outcome, proof.parentDepositIndex, burnAmountAttoRep);
+		(amountToWithdrawAttoRep, burnAmountAttoRep) = _computeWinningWithdrawal(outcomeIndex, deposit.amountAttoRep, deposit.cumulativeAmountAttoRep);
+		_releaseCarriedBacking(depositor, amountToWithdrawAttoRep, burnAmountAttoRep);
+		if (winnerHaircutPaidByFork) emit WinningHaircutPrepaid(outcome, depositId, burnAmountAttoRep);
 		else _burnRep(burnAmountAttoRep);
-		emit ClaimDeposit(depositor, outcome, proof.parentDepositIndex, originalDepositAmountAttoRep, amountToWithdrawAttoRep, winnerHaircutPaidByFork ? 0 : burnAmountAttoRep, true);
+		emit ClaimDeposit(depositor, outcome, depositId, originalDepositAmountAttoRep, amountToWithdrawAttoRep, winnerHaircutPaidByFork ? 0 : burnAmountAttoRep, true);
 	}
 
-	function withdrawDeposit(uint256 depositIndex, BinaryOutcomes.BinaryOutcome outcome)
+	function claimLocalDeposit(uint256 depositIndex, BinaryOutcomes.BinaryOutcome outcome)
 		public
 		onlyQuestionLedger
 		returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep)
@@ -49,15 +48,15 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 			// Settlement fixes the final resolution, which cannot change once an ordinary game is final.
 			_settleOrdinaryGame(false);
 			if (outcome != questionResolution) {
-				OutcomeState storage state = outcomeState[uint8(outcome)];
-				require(depositIndex < state.localNodeIds.length, 'Bad deposit index');
-				Node storage node = nodes[state.localNodeIds[depositIndex]];
-				return (node.depositor, 0, node.amountAttoRep);
+				Deposit[] storage deposits = outcomeState[uint8(outcome)].deposits;
+				require(depositIndex < deposits.length, 'Bad deposit index');
+				return (deposits[depositIndex].depositor, 0, deposits[depositIndex].amountAttoRep);
 			}
 		}
 		if (outcome == questionResolution) return _claimDepositForWinning(depositIndex, outcome);
-		(Deposit memory deposit, ) = _consumeLocalDeposit(uint8(outcome), depositIndex, CarryConsumptionReason.LosingSettlement);
-		_consumeEscrowedRepForBundle(deposit.depositor, deposit.amountAttoRep);
+		(Deposit memory deposit, uint256 depositId) = _consumeLocalDeposit(uint8(outcome), depositIndex);
+		emit LosingDepositSettled(depositId, deposit.depositor, outcome, deposit.amountAttoRep);
+		_releaseLocalEscrow(deposit.depositor, deposit.amountAttoRep);
 		return (deposit.depositor, 0, deposit.amountAttoRep);
 	}
 
@@ -91,45 +90,34 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 
 	function _settleOrdinaryGame(bool releaseSurplus) private returns (uint256) {
 		return
-			abi.decode(_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.settleOrdinaryGame, (proofVerifier, releaseSurplus))), (uint256));
-	}
-
-	function getDepositsByOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 startIndex, uint256 numberOfEntries) external view returns (Deposit[] memory returnDeposits) {
-		if (outcome == BinaryOutcomes.BinaryOutcome.None) return new Deposit[](0);
-		uint8 outcomeIndex = uint8(outcome);
-		OutcomeState storage state = outcomeState[outcomeIndex];
-		uint256 iterateUntil = Pagination.sliceEnd(startIndex, numberOfEntries, state.localNodeIds.length);
-		returnDeposits = new Deposit[](iterateUntil - startIndex);
-		bool retired = _isRetiredOrdinaryOutcome(outcomeIndex);
-		for (uint256 index = startIndex; index < iterateUntil; index++) {
-			Node storage node = nodes[state.localNodeIds[index]];
-			uint256 amountAttoRep =
-				retired || state.consumedParentDepositIndexes[node.parentDepositIndex] ? 0 : node.amountAttoRep;
-			returnDeposits[index - startIndex] = Deposit({depositor: node.depositor, amountAttoRep: amountAttoRep, cumulativeAmountAttoRep: node.cumulativeAmountAttoRep});
-		}
-	}
-
-	function getDepositsByOutcomeLength(BinaryOutcomes.BinaryOutcome outcome) external view returns (uint256) {
-		if (outcome == BinaryOutcomes.BinaryOutcome.None) return 0;
-		return outcomeState[uint8(outcome)].localNodeIds.length;
+			abi.decode(_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.settleOrdinaryGame, (releaseSurplus))), (uint256));
 	}
 
 	/// @dev Ordinary games were settled by the caller, so their winning outcome is already fixed.
 	function _claimDepositForWinning(uint256 depositIndex, BinaryOutcomes.BinaryOutcome outcome) private returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep) {
-		(Deposit memory deposit, uint256 parentDepositIndex) = _consumeLocalDeposit(uint8(outcome), depositIndex, CarryConsumptionReason.WinningClaim);
+		(Deposit memory deposit, uint256 depositId) = _consumeLocalDeposit(uint8(outcome), depositIndex);
 		depositor = deposit.depositor;
 		originalDepositAmountAttoRep = deposit.amountAttoRep;
 		uint256 burnAmountAttoRep;
 		(amountToWithdrawAttoRep, burnAmountAttoRep) = _computeWinningWithdrawal(uint8(outcome), deposit.amountAttoRep, deposit.cumulativeAmountAttoRep);
 		if (ordinarySettlementInitialized) ordinaryWinningReserveAttoRep -= amountToWithdrawAttoRep + burnAmountAttoRep;
-		_consumeEscrowedRepForBundle(depositor, originalDepositAmountAttoRep);
+		_releaseLocalEscrow(depositor, originalDepositAmountAttoRep);
 		_burnRep(burnAmountAttoRep);
-		emit ClaimDeposit(depositor, outcome, parentDepositIndex, originalDepositAmountAttoRep, amountToWithdrawAttoRep, burnAmountAttoRep, true);
-		_safeTransferRep(depositor, amountToWithdrawAttoRep);
+		emit ClaimDeposit(depositor, outcome, depositId, originalDepositAmountAttoRep, amountToWithdrawAttoRep, burnAmountAttoRep, true);
+		_transferRep(depositor, amountToWithdrawAttoRep);
 	}
 
-	function _burnRep(uint256 amountAttoRep) private {
-		if (amountAttoRep == 0) return;
-		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.burnReporterRep, (amountAttoRep)));
+	/// @dev Pays a carried claim and retires the inherited backing it spends; a prepaid haircut spends none.
+	function _releaseCarriedBacking(address depositor, uint256 amountAttoRep, uint256 burnAmountAttoRep) private {
+		uint256 backingConsumed = amountAttoRep + (winnerHaircutPaidByFork ? 0 : burnAmountAttoRep);
+		// Losing local principal may already be settled while its tokens still fund
+		// this reward. Check actual expenditure against tokens, not logical escrow.
+		ISecurityPoolReporterLedger custody = EscalationGameRepCustody.ledger(address(questionLedger));
+		require(EscalationGameRepCustody.balance(custody) >= backingConsumed, 'Escrow low');
+		uint256 inheritedBackingConsumed =
+			backingConsumed < forkCarryDisputeStakedAttoRep ? backingConsumed : forkCarryDisputeStakedAttoRep;
+		forkCarryDisputeStakedAttoRep -= inheritedBackingConsumed;
+		totalDisputeStakedAttoRep -= inheritedBackingConsumed;
+		EscalationGameRepCustody.transfer(custody, depositor, amountAttoRep);
 	}
 }

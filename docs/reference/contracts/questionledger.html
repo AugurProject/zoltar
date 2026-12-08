@@ -22,7 +22,7 @@
 				<h2 id="interactions">State-changing interactions</h2>
 				<p>The <a href="../contracts.html#table-columns">contract index</a> defines the columns. See the <a href="../contract-inventory.html#security-pool-boundary">security pool module boundaries</a> for capital, settlement, and reporter custody.</p>
 				<!-- Validated read ABI fingerprint: ddbb3803fa6e8f0eb85e41a3dc3d094b451e64ce50aee00f0513aee3ac7ee4ad -->
-				<!-- Validated complete compiled ABI fingerprint: 378264a85fddb0fcb1ade85a65a16db23cd3b95811916f672444362d2f075656 -->
+				<!-- Validated complete compiled ABI fingerprint: be5015a98e71d9d5d2e348c379f06dc4c534ce6e7e0c98c247f6ac69a9c569c6 -->
 				<table>
 					<thead>
 						<tr>
@@ -91,10 +91,10 @@
 							<td>Relevant share, reporting or central accounting events; no standalone vault accounting.</td>
 						</tr>
 						<tr>
-							<td><code>withdrawForkedEscalationDeposits(outcome, proofs)</code><wbr /></td>
+							<td><code>withdrawForkedEscalationDeposits(outcome, deposits)</code><wbr /></td>
 							<td>Anyone, for one recorded depositor</td>
-							<td>Operational finalized question, valid unconsumed proofs, one depositor per batch.</td>
-							<td>Settles authenticated inherited leaves without migrating every reporter. Payouts go to the recorded owner.</td>
+							<td>Operational finalized question; every entry names a carried, unconsumed deposit on the final outcome; one depositor per batch.</td>
+							<td>Claims winning deposits the continuation carries from ancestor games without migrating every reporter. Each entry is a <code>CarriedDeposit { originGame, depositIndex }</code> naming the ancestor game that accepted the deposit and its index there on <code>outcome</code>; the game checks that <code>originGame</code> is in its <code>sourceGame</code> chain. Payouts go to the recorded owner.</td>
 							<td>Relevant share, reporting or central accounting events; no standalone vault accounting.</td>
 						</tr>
 						<tr>
@@ -126,16 +126,16 @@
 							<td>Relevant share, reporting or central accounting events; no standalone vault accounting.</td>
 						</tr>
 						<tr>
-							<td><code>initializeForkCarryOutcome(sourceGame, snapshotId, peaks, leafCount, carryTotalAttoRep, resolutionBalanceAttoRep)</code><wbr /></td>
+							<td><code>initializeForkCarry(sourceGame)</code></td>
 							<td><code>QuestionForker</code> only</td>
-							<td>A game is configured; it is a fork continuation with fewer than three initialized outcomes; leaf counts fit the MMR; every call supplies the same source and nonzero snapshot ID, with the next outcome’s data; the third call verifies the full commitment.</td>
-							<td>Installs the next outcome of the continuation game’s canonical snapshot. Three calls install immutable inherited roots and leaf counts, plus append-only current peaks, carry totals and resolution balances. Sources export only live carry, which never contains spent deposits.</td>
-							<td><code>ForkCarryCheckpoint</code> on completion of the third outcome</td>
+							<td>A game is configured; it is a fork continuation whose carry is not yet initialized; <code>sourceGame</code> is neither zero nor the game itself.</td>
+							<td>Has the continuation game record <code>sourceGame</code> and copy its per-outcome carried totals and resolution balances in one call. Sources export only live carry, which never contains spent deposits.</td>
+							<td><code>InheritedThresholdTie</code> when the copied balances meet the non-decision threshold</td>
 						</tr>
 						<tr>
 							<td><code>resumeForkedEscalationGame()</code></td>
 							<td>Anyone</td>
-							<td>Complete authenticated carry snapshot and funded central reporter custody.</td>
+							<td>Fork carry initialized by <code>initializeForkCarry</code> and funded in central reporter custody (<code>isForkCarryFundingComplete</code>).</td>
 							<td>Resumes a prepared continuation from the shared child branch activation timestamp.</td>
 							<td>Relevant share, reporting or central accounting events; no standalone vault accounting.</td>
 						</tr>

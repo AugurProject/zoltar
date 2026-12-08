@@ -10,11 +10,11 @@ import { describe, test } from 'bun:test'
 import { DEFAULT_PROTOCOL_CONFIG } from '@zoltar/core-shared/deployment/protocolConfig'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 import { getSettlementCollateralAttoEth, redeemShares } from '../testSupport/simulator/utils/contracts/questionLedger'
-import { statoblast_EscalationGame_EscalationGame, statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier, statoblast_QuestionLedger_QuestionLedger, Zoltar_Zoltar } from '../types/contractArtifact'
+import { statoblast_EscalationGame_EscalationGame, statoblast_QuestionLedger_QuestionLedger, Zoltar_Zoltar } from '../types/contractArtifact'
 import { createWriteClient, writeContractAndWait } from '../testSupport/simulator/utils/clients'
 import { approveToken, getERC20Balance } from '../testSupport/simulator/utils/utilities'
 import { TEST_ADDRESSES } from '../testSupport/simulator/utils/constants'
-import { getInfraContractAddresses } from '../testSupport/simulator/utils/contracts/deployStatoblast'
+import { deployEscalationGameMath } from '../testSupport/simulator/utils/contracts/escalationGame'
 
 const ESCALATION_TIME_LENGTH = 4_233_600n
 
@@ -48,11 +48,7 @@ describe('Audit PoC: escalation logarithm precision liveness', () => {
 		await writeContractAndWait(client, () => client.writeContract({ abi: Zoltar_Zoltar.abi, address: zoltar, functionName: 'burnRep', args: [genesisUniverse, finalBurn] }))
 		assert.strictEqual(await readTrackedSupply(), targetSupply, 'public burns must reach the narrow threshold without overriding tracked supply')
 		assert.strictEqual(await client.readContract({ abi: Zoltar_Zoltar.abi, address: zoltar, functionName: 'getNonDecisionThresholdAttoRep', args: [genesisUniverse] }), threshold)
-		assert.strictEqual(
-			await client.readContract({ abi: statoblast_EscalationGameProofVerifier_EscalationGameProofVerifier.abi, address: getInfraContractAddresses().escalationGameProofVerifier, functionName: 'computeLnRatioScaled', args: [reportBond, threshold] }),
-			0n,
-			'the real verifier must round the positive threshold ratio to zero',
-		)
+		assert.strictEqual(await client.readContract({ ...(await deployEscalationGameMath(client)), functionName: 'computeLnRatioScaled', args: [reportBond, threshold] }), 0n, 'the escalation math must round the positive threshold ratio to zero')
 
 		await mockWindow.setTime(questionData.endTime + 1n)
 		await approveToken(client, token, pool)

@@ -1,6 +1,6 @@
 export const claimPayoutDestination = 'Payouts transfer REP to the depositor’s wallet on a successful claim.'
 
-// Mirrors EscalationGameProofVerifier.computeAllocatedWinningWithdrawal. Preserve
+// Mirrors EscalationGameMath.computeAllocatedWinningWithdrawal. Preserve
 // each Solidity division: combining them changes one-atto rounding.
 export const allocatedWinningPayout = (input: { principal: bigint; rewardAmount: bigint; rewardCumulative: bigint; binding: bigint; winningBalance: bigint }) => {
 	const { principal, rewardAmount, rewardCumulative, binding, winningBalance } = input

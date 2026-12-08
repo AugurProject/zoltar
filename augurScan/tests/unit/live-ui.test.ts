@@ -1435,7 +1435,7 @@ test('escalation activity follows conclusion history across claims and continuat
 	expect(isConcludedEscalation({ event_name: 'GameContinuedFromFork', concluded: false })).toBe(false)
 	expect(isConcludedEscalation({ event_name: 'GameContinuedFromFork' })).toBe(false)
 	expect(isConcludedEscalation({ event_name: 'ClaimDeposit', concluded: true })).toBe(true)
-	expect(isConcludedEscalation({ event_name: 'CarryDepositConsumed', concluded: true })).toBe(true)
+	expect(isConcludedEscalation({ event_name: 'LosingDepositSettled', concluded: true })).toBe(true)
 	expect(isConcludedEscalation({ event_name: 'OrdinarySettlementInitialized' })).toBe(true)
 })
 

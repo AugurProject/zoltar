@@ -64,11 +64,6 @@
 			"bun": "./ts/evm/code.ts",
 			"default": "./js/evm/code.js"
 		},
-		"./evm/carryProof": {
-			"types": "./ts/evm/carryProof.ts",
-			"bun": "./ts/evm/carryProof.ts",
-			"default": "./js/evm/carryProof.js"
-		},
 		"./monitoring/scanStatus": {
 			"types": "./ts/monitoring/scanStatus.ts",
 			"bun": "./ts/monitoring/scanStatus.ts",

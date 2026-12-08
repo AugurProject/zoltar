@@ -23,7 +23,7 @@ import { getInfraContractAddresses } from './deploymentHelpers.js'
 import { QUESTION_LEDGER_QUESTION_OUTCOME_ABI } from './questionLedgerAbi.js'
 import { securityPoolCollateral } from './collateral.js'
 import { reportingDepositStore } from './reportingDeposits.js'
-import { reportingPrincipalRead } from './reportingDepositSearch.js'
+import { reportingDepositConsumedRead, reportingDepositRead, reportingPrincipalRead } from './reportingDepositSearch.js'
 import * as copy from '../copy/watchlist.js'
 import { decodeStoredValue, type StoredValueReader } from '@zoltar/ui-core-shared/lib/storedValueReader.js'
 import type { ListedQuestionLedger, TradingShareBalances } from '../types/contracts.js'
@@ -334,12 +334,16 @@ async function readQuestionRow(read: ReadWatchlistBatch, fork: ReturnType<typeof
 		const saved = reportingDepositStore(profile)
 			.read()
 			.filter(deposit => deposit.pool.toLowerCase() === entity.pool.toLowerCase() && deposit.questionId === entity.questionId && deposit.universeId === universeId && deposit.depositor.toLowerCase() === owner.toLowerCase())
-		const indices = saved.map(({ outcome, index }) => ({ abi: gameAbi, address: gameAddress, functionName: 'getDepositsByOutcome', args: [reportingSides.indexOf(outcome), index, 1n] }) as const)
-		const matches = indices.length === 0 ? [] : await read(indices)
-		if (matches.some(result => result.status === 'failure')) return row
-		const found = matches.reduce((sum, result) => {
+		const matches = saved.length === 0 ? [] : await read(saved.map(({ outcome, index }) => reportingDepositRead(gameAddress, outcome, index, 1n)))
+		const consumed = saved.length === 0 ? [] : await read(saved.map(({ outcome, index }) => reportingDepositConsumedRead(gameAddress, outcome, index)))
+		if (matches.some(result => result.status === 'failure') || consumed.some(result => result.status === 'failure')) return row
+		const found = matches.reduce((sum, result, offset) => {
 			const deposit = result.status === 'success' ? result.result[0] : undefined
-			return deposit?.depositor.toLowerCase() === owner.toLowerCase() ? sum + deposit.amountAttoRep : sum
+			const outcome = saved[offset]?.outcome
+			// A side with no unresolved principal is fully claimed or settled, so its saved deposits no longer count.
+			const sideOpen = outcome !== undefined && totals[reportingSides.indexOf(outcome)]?.result !== 0n
+			const unconsumed = consumed[offset]?.status === 'success' && consumed[offset].result === false
+			return sideOpen && unconsumed && deposit?.depositor.toLowerCase() === owner.toLowerCase() ? sum + deposit.amountAttoRep : sum
 		}, 0n)
 		if (total > found) row.missingDeposits = total - found
 	}

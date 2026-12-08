@@ -1,64 +1,51 @@
 import { expect, test } from 'bun:test'
-import { getAddress, keccak256, zeroHash } from '@zoltar/core-shared/evm/ethereum'
-import { buildCarryMerkleMountainRangeProof, hashCarryLeaf } from '@zoltar/core-shared/evm/carryProof'
-import { loadForkCarriedEscalationDepositsFromParentSnapshot } from '@zoltar/ui-statoblast-shared/protocol/reportingCarryState.js'
+import { getAddress, keccak256, zeroAddress, zeroHash } from '@zoltar/core-shared/evm/ethereum'
+import { loadForkCarriedEscalationDeposits } from '@zoltar/ui-statoblast-shared/protocol/reportingCarriedClaims.js'
+import { escalationDepositId } from '@zoltar/ui-statoblast-shared/protocol/reportingDepositSearch.js'
 import { createReadContractStub } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
 
-const parent = getAddress('0x0000000000000000000000000000000000000001')
+const depositor = getAddress('0x0000000000000000000000000000000000000001')
 const game = getAddress('0x0000000000000000000000000000000000000002')
 const child = getAddress('0x0000000000000000000000000000000000000003')
 const hash = keccak256('0x01')
 const replacement = keccak256('0x02')
 
-function emptyCarryResponse(functionName: string) {
-	if (functionName === 'escalationGame') return game
-	if (functionName === 'forkContinuation') return false
-	if (functionName === 'getLocalUnresolvedPrincipalByVaultAndOutcome') return 10n
-	if (functionName === 'getOutcomeState') return { currentCarryRoot: zeroHash, currentLeafCount: 0n, localHeadNodeId: 0n, snapshotLeafCount: 0n, snapshotCarryRoot: zeroHash }
-	if (functionName === 'getCarryLeafPageByOutcome') return [[], 0n]
-	if (functionName === 'getProofConsumedCarriedDepositIndexesByOutcome') return []
+// The continuation carries from one ordinary source game holding no deposits.
+function emptyCarryResponse(address: string, functionName: string) {
+	if (functionName === 'sourceGame') return address === child ? game : zeroAddress
+	if (functionName === 'getDepositCount') return 0n
 	throw new Error(`Unexpected read: ${functionName}`)
 }
 
-const load = (client: Parameters<typeof loadForkCarriedEscalationDepositsFromParentSnapshot>[0]) => loadForkCarriedEscalationDepositsFromParentSnapshot(client, child, parent, 'yes', parent)
+const load = (client: Parameters<typeof loadForkCarriedEscalationDeposits>[0]) => loadForkCarriedEscalationDeposits(client, child, 'yes', depositor)
 
-test('claim discovery follows empty consumed-node pages to the oldest live leaf', async () => {
-	const leaf = { amountAttoRep: 10n, cumulativeAmountAttoRep: 10n, depositor: parent, parentDepositIndex: 0n, sourceNodeId: 1n }
-	// Append-only carry keeps consumed leaves in the frozen root, so every node contributes its own hash.
-	const leafHashes = Array.from({ length: 32 }, (_, index) => hashCarryLeaf({ ...leaf, cumulativeAmountAttoRep: BigInt(index + 1) * 10n, parentDepositIndex: BigInt(index), sourceNodeId: BigInt(index + 1) }, 1))
-	const root = buildCarryMerkleMountainRangeProof(leafHashes, 0).root
-	const cursors: bigint[] = []
+test('claim discovery pages the source game and skips deposits the continuation already paid', async () => {
+	const deposits = Array.from({ length: 32 }, (_, index) => ({ depositor, amountAttoRep: 10n, cumulativeAmountAttoRep: BigInt(index + 1) * 10n }))
+	const starts: bigint[] = []
 	const client = {
 		getBlockNumber: async () => 1n,
 		getBlock: async () => ({ number: 1n, hash }),
 		readContract: createReadContractStub(async request => {
 			switch (request.functionName) {
-				case 'getOutcomeState':
-					return { currentCarryRoot: root, currentLeafCount: 32n, localHeadNodeId: request.address === game ? 32n : 0n, snapshotLeafCount: request.address === child ? 32n : 0n, snapshotCarryRoot: root }
-				case 'getCarryLeafPageByOutcome': {
-					const cursor = request.args?.[1]
-					if (typeof cursor !== 'bigint') throw new Error('Missing carry page cursor')
+				case 'getDepositCount':
+					return 32n
+				case 'getDeposits': {
+					const start = request.args?.[1]
+					if (typeof start !== 'bigint') throw new Error('Missing deposit page start')
 					expect(request.args?.[2]).toBe(30n)
-					cursors.push(cursor)
-					return cursor === 0n ? [[], 2n] : [[leaf], 0n]
+					starts.push(start)
+					return deposits.slice(Number(start), Number(start) + 30)
 				}
-				case 'nodes': {
-					const nodeId = request.args?.[0]
-					if (typeof nodeId !== 'bigint') throw new Error('Missing node id')
-					return [nodeId - 1n, parent, 1, 10n, nodeId - 1n, nodeId * 10n, nodeId - 1n]
-				}
-				case 'questionLedger':
-				case 'questionForker':
-					return parent
-				case 'isEscalationDepositClaimedDirectly':
-					return false
+				case 'isConsumed':
+					expect(request.address).toBe(child)
+					return request.args?.[0] !== escalationDepositId(game, 'yes', 31n)
 				default:
-					return emptyCarryResponse(request.functionName)
+					return emptyCarryResponse(request.address, request.functionName)
 			}
 		}),
 	}
-	await expect(load(client)).resolves.toMatchObject([{ parentDepositIndex: 0n, claimIdentity: { leafIndex: 0n, snapshotLeafCount: 32n } }])
-	expect(cursors).toEqual([0n, 2n])
+	await expect(load(client)).resolves.toMatchObject([{ originGame: game, depositIndex: 31n, claimIdentity: { escalationGame: child, originGame: game, depositIndex: 31n, cumulativeAmountAttoRep: 320n } }])
+	expect(starts).toEqual([0n, 30n])
 })
 
 for (const mode of ['stable', 'reorg', 'continuous reorg', 'provider error', 'bad reconstruction after reorg'] as const)
@@ -81,16 +68,17 @@ for (const mode of ['stable', 'reorg', 'continuous reorg', 'provider error', 'ba
 				expect(keys.has(key)).toBe(false)
 				keys.add(key)
 				if (mode === 'provider error') throw new Error('RPC disconnected')
-				if (mode === 'bad reconstruction after reorg' && attempts === 1 && parameters.address === child && parameters.functionName === 'getOutcomeState') return { snapshotLeafCount: 1n, snapshotCarryRoot: zeroHash }
-				return emptyCarryResponse(parameters.functionName)
+				// A lineage that loops back to the continuation is rejected; the reorg retry reads a sound one.
+				if (mode === 'bad reconstruction after reorg' && attempts === 1 && parameters.address === child && parameters.functionName === 'sourceGame') return child
+				return emptyCarryResponse(parameters.address, parameters.functionName)
 			}),
 		}
 		const result = load(client)
 		if (mode === 'continuous reorg' || mode === 'provider error') await expect(result).rejects.toThrow(mode === 'continuous reorg' ? 'changed repeatedly' : 'RPC disconnected')
 		else await expect(result).resolves.toEqual([])
 		const expectedAttempts = mode === 'stable' || mode === 'provider error' ? 1 : 2
-		expect(requests).toBeGreaterThanOrEqual(mode === 'provider error' ? 1 : expectedAttempts * 5)
-		expect(requests).toBeLessThanOrEqual(mode === 'provider error' ? 1 : expectedAttempts * 9)
+		const expectedRequests = { stable: 3, reorg: 6, 'continuous reorg': 6, 'provider error': 1, 'bad reconstruction after reorg': 4 }[mode]
+		expect(requests).toBe(expectedRequests)
 		expect(attempts).toBe(expectedAttempts)
 		expect(anchors).toBe(expectedAttempts * 2)
 	})
@@ -117,10 +105,10 @@ test('separate claim requests never reuse mutable cached results', async () => {
 		getBlock: async () => ({ number: 1n, hash }),
 		readContract: createReadContractStub(async request => {
 			if (request.address === child) childReads++
-			return emptyCarryResponse(request.functionName)
+			return emptyCarryResponse(request.address, request.functionName)
 		}),
 	}
 	await load(client)
 	await load(client)
-	expect(childReads).toBe(4)
+	expect(childReads).toBe(2)
 })

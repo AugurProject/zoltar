@@ -2,20 +2,19 @@
 pragma solidity 0.8.39;
 
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
-import { MerkleMountainRange } from './MerkleMountainRange.sol';
 import {
 	EXCESS_REWARD_WINDOW_DIVISOR,
 	LN2_SCALED,
 	MAX_ATANH_ITERATIONS,
 	MAX_EXP_ITERATIONS,
-	MERKLE_MOUNTAIN_RANGE_MAX_PEAKS,
 	SCALE
 } from './EscalationGameTypes.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { Constants } from '../Constants.sol';
 
-contract EscalationGameProofVerifier {
-	function computeIterativeAttritionCostAttoRep(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, uint256 lnRatioScaled, uint256 timeSinceStart, uint256 escalationTimeLength) external pure returns (uint256) {
+/// @dev Pure escalation math compiled into the game and its deposit delegate.
+library EscalationGameMath {
+	function computeIterativeAttritionCostAttoRep(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, uint256 lnRatioScaled, uint256 timeSinceStart, uint256 escalationTimeLength) internal pure returns (uint256) {
 		require(timeSinceStart <= escalationTimeLength, 'Time too high');
 		if (timeSinceStart == 0) return startBondAttoRep;
 		if (timeSinceStart == escalationTimeLength) return nonDecisionThresholdAttoRep;
@@ -39,7 +38,7 @@ contract EscalationGameProofVerifier {
 		return cost > nonDecisionThresholdAttoRep ? nonDecisionThresholdAttoRep : cost;
 	}
 
-	function computeAcceptedDepositAmount(uint256 outcomeIndex, uint256 requestedAmountAttoRep, uint256 nonDecisionThresholdAttoRep, uint256[3] calldata balancesAttoRep) external pure returns (uint256 acceptedAmountAttoRep, uint256 newBalanceAttoRep) {
+	function computeAcceptedDepositAmount(uint256 outcomeIndex, uint256 requestedAmountAttoRep, uint256 nonDecisionThresholdAttoRep, uint256[3] memory balancesAttoRep) internal pure returns (uint256 acceptedAmountAttoRep, uint256 newBalanceAttoRep) {
 		uint256 currentBalanceAttoRep = balancesAttoRep[outcomeIndex];
 		uint256 roomAttoRep = nonDecisionThresholdAttoRep - currentBalanceAttoRep;
 		acceptedAmountAttoRep = requestedAmountAttoRep > roomAttoRep ? roomAttoRep : requestedAmountAttoRep;
@@ -56,14 +55,14 @@ contract EscalationGameProofVerifier {
 
 	// Ordinary claims partition one immutable cumulative payout curve. The
 	// differences telescope even when a reward window or haircut rounds down.
-	function computeOrdinaryWinningWithdrawal(uint256 depositAmountAttoRep, uint256 cumulativeAmountAttoRep, uint256 bindingCapitalAttoRep, uint256 winningOutcomeBalanceAttoRep) external pure returns (uint256 amountToWithdrawAttoRep, uint256 burnAmountAttoRep) {
+	function computeOrdinaryWinningWithdrawal(uint256 depositAmountAttoRep, uint256 cumulativeAmountAttoRep, uint256 bindingCapitalAttoRep, uint256 winningOutcomeBalanceAttoRep) internal pure returns (uint256 amountToWithdrawAttoRep, uint256 burnAmountAttoRep) {
 		uint256 start = cumulativeAmountAttoRep - depositAmountAttoRep;
 		(uint256 payoutEnd, uint256 burnEnd) = computeAllocatedWinningWithdrawal(cumulativeAmountAttoRep, cumulativeAmountAttoRep, bindingCapitalAttoRep, winningOutcomeBalanceAttoRep);
 		(uint256 payoutStart, uint256 burnStart) = computeAllocatedWinningWithdrawal(start, start, bindingCapitalAttoRep, winningOutcomeBalanceAttoRep);
 		return (payoutEnd - payoutStart, burnEnd - burnStart);
 	}
 
-	function computeAllocatedWinningWithdrawal(uint256 depositAmountAttoRep, uint256 cumulativeAmountAttoRep, uint256 bindingCapitalAttoRep, uint256 winningOutcomeBalanceAttoRep) public pure returns (uint256 amountToWithdrawAttoRep, uint256 burnAmountAttoRep) {
+	function computeAllocatedWinningWithdrawal(uint256 depositAmountAttoRep, uint256 cumulativeAmountAttoRep, uint256 bindingCapitalAttoRep, uint256 winningOutcomeBalanceAttoRep) internal pure returns (uint256 amountToWithdrawAttoRep, uint256 burnAmountAttoRep) {
 		uint256 depositStartAttoRep = cumulativeAmountAttoRep - depositAmountAttoRep;
 		uint256 rewardEligibleCapAttoRep = bindingCapitalAttoRep + bindingCapitalAttoRep / EXCESS_REWARD_WINDOW_DIVISOR;
 		uint256 rewardEligiblePrincipalAttoRep =
@@ -89,7 +88,7 @@ contract EscalationGameProofVerifier {
 		}
 	}
 
-	function resolveQuestion(uint256[3] calldata balancesAttoRep, uint256 currentTotalCostAttoRep) external pure returns (BinaryOutcomes.BinaryOutcome) {
+	function resolveQuestion(uint256[3] memory balancesAttoRep, uint256 currentTotalCostAttoRep) internal pure returns (BinaryOutcomes.BinaryOutcome) {
 		if (
 			_countBalancesAtLeast(balancesAttoRep[0], balancesAttoRep[1], balancesAttoRep[2], currentTotalCostAttoRep) >= 2
 		) {
@@ -101,12 +100,12 @@ contract EscalationGameProofVerifier {
 		return _getStrictLeaderOrNone(balancesAttoRep[0], balancesAttoRep[1], balancesAttoRep[2]);
 	}
 
-	function hasReachedNonDecision(uint256[3] calldata balancesAttoRep, uint256 nonDecisionThresholdAttoRep) external pure returns (bool) {
+	function hasReachedNonDecision(uint256[3] memory balancesAttoRep, uint256 nonDecisionThresholdAttoRep) internal pure returns (bool) {
 		return
 			_countBalancesAtLeast(balancesAttoRep[0], balancesAttoRep[1], balancesAttoRep[2], nonDecisionThresholdAttoRep) >= 2;
 	}
 
-	function medianBalanceAttoRep(uint256[3] calldata balancesAttoRep) external pure returns (uint256 medianAttoRep) {
+	function medianBalanceAttoRep(uint256[3] memory balancesAttoRep) internal pure returns (uint256 medianAttoRep) {
 		uint256 invalidBalanceAttoRep = balancesAttoRep[0];
 		uint256 yesBalanceAttoRep = balancesAttoRep[1];
 		uint256 noBalanceAttoRep = balancesAttoRep[2];
@@ -120,7 +119,8 @@ contract EscalationGameProofVerifier {
 		) return yesBalanceAttoRep;
 		return noBalanceAttoRep;
 	}
-	function computeLnRatioScaled(uint256 lowValue, uint256 highValue) external pure returns (uint256) {
+
+	function computeLnRatioScaled(uint256 lowValue, uint256 highValue) internal pure returns (uint256) {
 		require(lowValue != 0 && highValue >= lowValue, 'Invalid logarithm inputs');
 		uint256 normalizedLow = lowValue;
 		uint256 log2Count = 0;
@@ -141,77 +141,6 @@ contract EscalationGameProofVerifier {
 		uint256 z = Math.mulDiv(diff, SCALE, sum);
 		if (z == 0) return log2Count * LN2_SCALED;
 		return log2Count * LN2_SCALED + 2 * _computeAtanhScaled(z);
-	}
-
-	function _getCarryPeakForLeaf(uint256 leafCount, uint256 leafIndex) private pure returns (uint256 peakHeight, uint256 peakStartIndex) {
-		for (uint256 reverseHeight = MERKLE_MOUNTAIN_RANGE_MAX_PEAKS; reverseHeight > 0; ) {
-			unchecked {
-				--reverseHeight;
-			}
-			uint256 currentPeakHeight = reverseHeight;
-			if (((leafCount >> currentPeakHeight) & 1) != 1) continue;
-			uint256 nextPeakStartIndex = peakStartIndex + (uint256(1) << currentPeakHeight);
-			if (leafIndex < nextPeakStartIndex) return (currentPeakHeight, peakStartIndex);
-			peakStartIndex = nextPeakStartIndex;
-		}
-		revert('Carry peak absent');
-	}
-
-	function bagCarryPeaks(bytes32[MERKLE_MOUNTAIN_RANGE_MAX_PEAKS] memory peakHashes, uint256 leafCount) external pure returns (bytes32) {
-		bytes32[] memory peaks = new bytes32[](_peakCount(leafCount));
-		uint256 writeIndex = 0;
-		for (uint256 peakIndex = 0; peakIndex < MERKLE_MOUNTAIN_RANGE_MAX_PEAKS; peakIndex++) {
-			if (((leafCount >> peakIndex) & 1) == 1) {
-				peaks[writeIndex] = peakHashes[peakIndex];
-				writeIndex += 1;
-			}
-		}
-
-		return MerkleMountainRange.bagPeaks(peaks);
-	}
-
-	function _peakCount(uint256 leafCount) private pure returns (uint256 peakCount) {
-		for (uint256 peakIndex = 0; peakIndex < MERKLE_MOUNTAIN_RANGE_MAX_PEAKS; peakIndex++) {
-			if (((leafCount >> peakIndex) & 1) == 1) peakCount += 1;
-		}
-	}
-
-	// leafIndex is the global MMR position. Claim accounting keys consumed principal
-	// and inherited-versus-local provenance by it, so the in-peak path is derived
-	// from that position rather than accepted as a separate caller-chosen offset.
-	function computeMerkleMountainRangeRootFromProof(bytes32 leafHash, uint256 leafCount, uint256 leafIndex, uint256 peakHeight, bytes32[] calldata siblings) external pure returns (bytes32) {
-		require(leafIndex < leafCount, 'Bad carry leaf');
-		(uint256 leafPeakHeight, uint256 peakStartIndex) = _getCarryPeakForLeaf(leafCount, leafIndex);
-		require(peakHeight == leafPeakHeight, 'Bad carry peak');
-		uint256 peakLeafOffset = leafIndex - peakStartIndex;
-
-		uint256 peakCount = _peakCount(leafCount);
-		require(siblings.length == peakHeight + peakCount - 1, 'Bad MMR proof length');
-
-		bytes32 peakRoot = leafHash;
-		for (uint256 level = 0; level < peakHeight; level++) {
-			bytes32 siblingHash = siblings[level];
-			if (((peakLeafOffset >> level) & 1) == 0) {
-				peakRoot = MerkleMountainRange.hashParent(peakRoot, siblingHash);
-			} else {
-				peakRoot = MerkleMountainRange.hashParent(siblingHash, peakRoot);
-			}
-		}
-
-		bytes32[] memory peaks = new bytes32[](peakCount);
-		uint256 writeIndex = 0;
-		uint256 siblingIndex = peakHeight;
-		for (uint256 index = 0; index < MERKLE_MOUNTAIN_RANGE_MAX_PEAKS; index++) {
-			if (((leafCount >> index) & 1) != 1) continue;
-			if (index == peakHeight) {
-				peaks[writeIndex] = peakRoot;
-			} else {
-				peaks[writeIndex] = siblings[siblingIndex];
-				siblingIndex += 1;
-			}
-			writeIndex += 1;
-		}
-		return MerkleMountainRange.bagPeaks(peaks);
 	}
 
 	function _computeAtanhScaled(uint256 z) private pure returns (uint256 atanhScaled) {

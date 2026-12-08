@@ -154,7 +154,7 @@ describe('auditE2E: fork on the escalated question conserves reporter REP and se
 			for (const losing of OUTCOMES) {
 				const loser = parentLeaves[losing]?.[0]
 				if (losing === outcome || loser === undefined) continue
-				await expect(e2e.simulateInheritedClaim(owner, pool, losing, parentLeaves[losing] ?? [], loser)).rejects.toThrow('Not winning outcome')
+				await expect(e2e.simulateInheritedClaim(owner, pool, losing, loser)).rejects.toThrow('Not winning outcome')
 			}
 			const supplyChild = await e2e.supply(child)
 			const winning = balances[outcome] ?? 0n

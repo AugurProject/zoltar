@@ -3,11 +3,6 @@ pragma solidity 0.8.39;
 
 import { BinaryOutcomes } from '../BinaryOutcomes.sol';
 
-enum CarryConsumptionReason {
-	WinningClaim,
-	LosingSettlement
-}
-
 interface IEscalationGameEvents {
 	/// @notice Ordinary minimum-outcome surplus was burned irrevocably when its source deposit arrived.
 	event EscalationSurplusBurned(uint256 amountAttoRep, uint256 cumulativeSurplusAttoRep);
@@ -21,19 +16,10 @@ interface IEscalationGameEvents {
 	event ForkContinuationResumed(uint256 resumedAt);
 	/// @notice An ordinary game fixed its winning outcome, principal, and reserved winner payout in attoREP.
 	event OrdinarySettlementInitialized(BinaryOutcomes.BinaryOutcome indexed outcome, uint256 winningPrincipalAttoRep, uint256 reservedAttoRep);
-	/// @notice Accepted REP and resulting escrow totals, all in attoREP. `depositIndex` is the local
-	/// per-outcome array index; `LocalDepositAppended.parentDepositIndex` is the stable continuation identity.
+	/// @notice Accepted REP and resulting escrow totals, all in attoREP. `depositIndex` is the index in this
+	/// game's deposit list for `outcome`; the deposit's id packs this game, the outcome and that index.
 	/// `cumulativeRepAmountAttoRep` is the resulting outcome total.
 	event DepositOnOutcome(address indexed depositor, BinaryOutcomes.BinaryOutcome indexed outcome, uint256 amountAttoRep, uint256 depositIndex, uint256 cumulativeRepAmountAttoRep, uint256 resultingVaultDisputeStakedAttoRep, uint256 resultingTotalDisputeStakedAttoRep);
-	/// @notice One replayable carry leaf. `nodeId` is the stable source node identity; REP values use attoREP.
-	event LocalDepositAppended(uint256 indexed nodeId, BinaryOutcomes.BinaryOutcome indexed outcome, address indexed depositor, uint256 amountAttoRep, uint256 parentDepositIndex, uint256 cumulativeRepAmountAttoRep);
-	/// @notice Compact commitment to the exact carry state installed from `sourceGame`. Counts are leaf counts;
-	/// unresolved totals and resolution balances use attoREP. Roots commit to the exact child values.
-	event ForkCarryCheckpoint(address indexed sourceGame, bytes32 indexed snapshotId, bytes32[3] carryRoots, uint256[3] leafCounts, uint256[3] unresolvedTotalsAttoRep, uint256[3] resolutionBalancesAttoRep);
-	/// @notice Resulting commitment state after one local or inherited deposit is consumed. `parentDepositIndex`
-	/// and `sourceNodeId` are stable source identities; REP values use attoREP. The reason distinguishes
-	/// winning claims from losing settlement.
-	event CarryDepositConsumed(uint256 indexed parentDepositIndex, uint256 indexed sourceNodeId, address indexed depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep, CarryConsumptionReason reason, uint256 resultingUnresolvedTotalAttoRep, bytes32 resultingCarryRoot);
 }
 
 interface IEscalationGameAuthorization {

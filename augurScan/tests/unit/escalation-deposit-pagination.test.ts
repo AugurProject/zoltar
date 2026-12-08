@@ -3,14 +3,14 @@ import { isPlainRecord } from '@zoltar/core-shared/validation/guards'
 import { createOperationsData } from '../../browser/operations-data.ts'
 import { operationRecords } from '../../browser/api-validation.ts'
 
-test('counts each local escalation deposit once when its paired event falls on another page', async () => {
+test('lists each escalation deposit once when the history spans pages', async () => {
 	const blockHash = `0x${'11'.repeat(32)}`
 	const tx = (index: number) => `0x${String(index).repeat(64)}`
 	const asOf = { blockNumber: '100', blockHash, blockTimestamp: '1000', indexedHead: '100', invalidationId: '0', abiSourceHash: 'abi', applicationSourceHash: 'app', projectionSourceHash: 'projection', phase: 'live', historical: false }
 	const events = [
 		{ block_hash: blockHash, tx_hash: tx(2), log_index: 4, event_name: 'ClaimDeposit' },
-		{ block_hash: blockHash, tx_hash: tx(1), log_index: 3, event_name: 'DepositOnOutcome' },
-		{ block_hash: blockHash, tx_hash: tx(1), log_index: 2, event_name: 'LocalDepositAppended' },
+		{ block_hash: blockHash, tx_hash: tx(1), log_index: 3, event_name: 'VaultEscrowUpdated' },
+		{ block_hash: blockHash, tx_hash: tx(1), log_index: 2, event_name: 'DepositOnOutcome' },
 	]
 	const data = createOperationsData(
 		async path => {
@@ -21,7 +21,7 @@ test('counts each local escalation deposit once when its paired event falls on a
 				asOf,
 				data: {
 					events: { items, hasMore: !older, ...(older ? {} : { nextCursor: 'older' }) },
-					deposits: items.filter(row => row.event_name === 'LocalDepositAppended'),
+					deposits: items.filter(row => row.event_name === 'DepositOnOutcome'),
 					claims: items.filter(row => row.event_name === 'ClaimDeposit'),
 				},
 			}

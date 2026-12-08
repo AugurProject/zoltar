@@ -101,14 +101,5 @@ export const documentedEventSchemas: Array<{ name: string; parameters: string; s
 	},
 ]
 export const delegateEventDeclarationMirrors: Array<{ name: string; sourcePath: string }> = []
-export const assemblyEventEmissions: Array<{ dataArguments: string; indexedArguments: string; name: string; signature: string; signatureConstant: string; sourcePath: string }> = [
-	{
-		dataArguments: 'outcomeIndex, amountAttoRep, reason, carryTotalAttoRep, carryRoot',
-		indexedArguments: 'parentDepositIndex, sourceNodeId, depositor',
-		name: 'CarryDepositConsumed',
-		signature: 'CarryDepositConsumed(uint256,uint256,address,uint8,uint256,uint8,uint256,bytes32)',
-		signatureConstant: 'CARRY_DEPOSIT_CONSUMED_SIGNATURE',
-		sourcePath: 'solidity/contracts/statoblast/EscalationGameCarry.sol',
-	},
-]
-export const referencedEventAbiFingerprint = '35d1591a1526f6e0c705d40f1ff3e0d62cfd9cde3d645cd5b9a4aa9fb7ef3974'
+export const assemblyEventEmissions: Array<{ dataArguments: string; indexedArguments: string; name: string; signature: string; signatureConstant: string; sourcePath: string }> = []
+export const referencedEventAbiFingerprint = '47de9f31053ad1a304437462de13ad07f40f11cb0c2084e7064aed9cfe65f5ef'

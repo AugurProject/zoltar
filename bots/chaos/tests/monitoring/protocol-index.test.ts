@@ -3,7 +3,8 @@ import { snapshotProtocolIndex } from '../../src/state/protocol-index-store.ts'
 import { ChaosProtocolIndexReorgError } from '../../src/monitoring/protocol-index-context.ts'
 import { describe, expect, test } from 'bun:test'
 import { bytesToHex } from '@zoltar/core-shared/evm/ethereum'
-import { encodeAbiParameters, keccak256, toHex, type Address } from '@zoltar/bot-shared/ethereum'
+import { encodeAbiParameters, keccak256, toHex, type Address, type Hash, type Hex } from '@zoltar/bot-shared/ethereum'
+import { escalationDepositId } from '../../src/operations/carry-types.ts'
 import { deriveChildUniverseId } from '../support/universe.ts'
 import { OPEN_ORACLE_SETTLEMENT_STEP_GAS_LIMIT, trustedOpenOracleReportPredicate, updateProtocolIndex, type ChaosProtocolIndex } from '../../src/monitoring/protocol-index.ts'
 import { updateProtocolIndexWithQuorum } from '../../src/monitoring/protocol-index-quorum.ts'
@@ -525,7 +526,7 @@ describe('durable protocol index', () => {
 		const index = protocolIndexFixture({
 			auctionBids: { [address(20)]: [{ bidId: '1', lots: '10', minimumAttoRepPerLot: 1n.toString(), settled: false }] },
 			chainId: 1,
-			escalationDeposits: [{ amountAttoRep: 9n.toString(), claimed: false, depositIndex: '2', escalationGame: address(21), outcome: 1, parentDepositIndex: '2', pool: address(22), vault: address(1) }],
+			escalationDeposits: [{ amountAttoRep: 9n.toString(), claimed: false, depositIndex: '2', escalationGame: address(21), outcome: 1, depositId: '2', pool: address(22), vault: address(1) }],
 		})
 		expect(JSON.stringify(JSON.parse(JSON.stringify(index)))).toBe(JSON.stringify(index))
 	})
@@ -607,7 +608,7 @@ describe('durable protocol index', () => {
 	test('prunes terminal bids and escalation deposits even when the cursor is already current', async () => {
 		const terminalIndex = protocolIndexFixture({
 			auctionBids: { [address(20)]: [{ bidId: '1', lots: '10', minimumAttoRepPerLot: 1n.toString(), settled: true }] },
-			escalationDeposits: [{ amountAttoRep: 9n.toString(), claimed: true, depositIndex: '2', escalationGame: address(21), outcome: 1, parentDepositIndex: '2', pool: address(22), vault: address(1) }],
+			escalationDeposits: [{ amountAttoRep: 9n.toString(), claimed: true, depositIndex: '2', escalationGame: address(21), outcome: 1, depositId: '2', pool: address(22), vault: address(1) }],
 		})
 		const implementation = {
 			getBlock: canonicalBlock,
@@ -625,10 +626,10 @@ describe('durable protocol index', () => {
 		const previous = protocolIndexFixture({
 			cursor: { blockHash: hash(9), blockNumber: '9' },
 			escalationDeposits: [
-				{ amountAttoRep: 9n.toString(), claimed: false, depositIndex: '0', escalationGame: game, outcome: 1, parentDepositIndex: '0', pool, vault: address(1) },
-				{ amountAttoRep: 8n.toString(), claimed: false, depositIndex: '0', escalationGame: game, outcome: 2, parentDepositIndex: '0', pool, vault: address(1) },
-				{ amountAttoRep: 3n.toString(), claimed: false, depositIndex: '0', escalationGame: game, outcome: 0, parentDepositIndex: '0', pool, vault: address(2) },
-				{ amountAttoRep: 4n.toString(), claimed: false, depositIndex: '0', escalationGame: otherGame, outcome: 2, parentDepositIndex: '0', pool: address(24), vault: address(1) },
+				{ amountAttoRep: 9n.toString(), claimed: false, depositIndex: '0', escalationGame: game, outcome: 1, depositId: '0', pool, vault: address(1) },
+				{ amountAttoRep: 8n.toString(), claimed: false, depositIndex: '0', escalationGame: game, outcome: 2, depositId: '0', pool, vault: address(1) },
+				{ amountAttoRep: 3n.toString(), claimed: false, depositIndex: '0', escalationGame: game, outcome: 0, depositId: '0', pool, vault: address(2) },
+				{ amountAttoRep: 4n.toString(), claimed: false, depositIndex: '0', escalationGame: otherGame, outcome: 2, depositId: '0', pool: address(24), vault: address(1) },
 			],
 		})
 		const topic = keccak256(toHex('OrdinarySettlementInitialized(uint8,uint256,uint256)'))
@@ -659,50 +660,37 @@ describe('durable protocol index', () => {
 		expect(repeated.index.escalationDeposits).toEqual(update.index.escalationDeposits)
 	})
 
-	test('marks both winning claims and losing carry consumptions terminal', async () => {
+	test('indexes deposits by id and marks both winning claims and losing settlements terminal', async () => {
 		const game = address(21)
 		const pool = address(22)
+		const winningId = escalationDepositId(game, 1, 2n)
+		const losingId = escalationDepositId(game, 2, 3n)
 		const previous = protocolIndexFixture({
 			cursor: { blockHash: hash(9), blockNumber: '9' },
-			escalationDeposits: [
-				{ amountAttoRep: 9n.toString(), claimed: false, depositIndex: '2', escalationGame: game, outcome: 1, parentDepositIndex: '102', pool, vault: address(1) },
-				{ amountAttoRep: 10n.toString(), claimed: false, depositIndex: '3', escalationGame: game, outcome: 2, parentDepositIndex: '103', pool, vault: address(1) },
-			],
+			escalationDeposits: [{ amountAttoRep: 9n.toString(), claimed: false, depositIndex: '2', escalationGame: game, outcome: 1, depositId: winningId.toString(), pool, vault: address(1) }],
 		})
+		const depositTopic = keccak256(toHex('DepositOnOutcome(address,uint8,uint256,uint256,uint256,uint256,uint256)'))
 		const claimTopic = keccak256(toHex('ClaimDeposit(address,uint8,uint256,uint256,uint256,uint256,bool)'))
-		const carryTopic = keccak256(toHex('CarryDepositConsumed(uint256,uint256,address,uint8,uint256,uint8,uint256,bytes32)'))
+		const settledTopic = keccak256(toHex('LosingDepositSettled(uint256,address,uint8,uint256)'))
+		const log = (logIndex: number, topics: Hash[], data: Hex) => ({ address: game, blockHash: hash(10), blockNumber: 10n, data, logIndex, removed: false, topics, transactionHash: hash(500 + logIndex), transactionIndex: 0 })
+		const deposit = log(0, [depositTopic, toHex(BigInt(address(1)), { size: 32 }), toHex(2n, { size: 32 })], encodeAbiParameters([{ type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }], [10n, 3n, 10n, 19n, 19n]))
+		let logs = [deposit]
 		const implementation = {
 			getBlock: canonicalBlock,
 			async getLogs(parameters: { address?: Address | Address[] }) {
 				if (parameters.address === address(6) || parameters.address === indexDeployments.zoltar) return []
 				if (Array.isArray(parameters.address) && parameters.address.some(value => value.toLowerCase() === indexDeployments.zoltar.toLowerCase())) return []
-				return [
-					{
-						address: game,
-						blockHash: hash(10),
-						blockNumber: 10n,
-						data: encodeAbiParameters([{ type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }, { type: 'bool' }], [9n, 8n, 1n, true]),
-						logIndex: 0,
-						removed: false,
-						topics: [claimTopic, toHex(BigInt(address(1)), { size: 32 }), toHex(1n, { size: 32 }), toHex(102n, { size: 32 })],
-						transactionHash: hash(500),
-						transactionIndex: 0,
-					},
-					{
-						address: game,
-						blockHash: hash(10),
-						blockNumber: 10n,
-						data: encodeAbiParameters([{ type: 'uint8' }, { type: 'uint256' }, { type: 'uint8' }, { type: 'uint256' }, { type: 'bytes32' }, { type: 'bytes32' }], [2, 10n, 1, 0n, hash(700), hash(701)]),
-						logIndex: 1,
-						removed: false,
-						topics: [carryTopic, toHex(103n, { size: 32 }), toHex(3n, { size: 32 }), toHex(BigInt(address(1)), { size: 32 })],
-						transactionHash: hash(501),
-						transactionIndex: 0,
-					},
-				]
+				return logs
 			},
 		}
 		const client = strictReadClient(implementation)
+		const indexed = await updateProtocolIndex(indexContext(client, { escalationGames: [{ escalationGame: game, pool }], previous, startBlock: 1n }))
+		expect(indexed.index.escalationDeposits.find(candidate => candidate.outcome === 2)).toEqual({ amountAttoRep: 10n.toString(), claimed: false, depositId: losingId.toString(), depositIndex: '3', escalationGame: game, outcome: 2, pool, vault: address(1) })
+		logs = [
+			deposit,
+			log(1, [claimTopic, toHex(BigInt(address(1)), { size: 32 }), toHex(1n, { size: 32 }), toHex(winningId, { size: 32 })], encodeAbiParameters([{ type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }, { type: 'bool' }], [9n, 8n, 1n, true])),
+			log(2, [settledTopic, toHex(losingId, { size: 32 }), toHex(BigInt(address(1)), { size: 32 })], encodeAbiParameters([{ type: 'uint8' }, { type: 'uint256' }], [2, 10n])),
+		]
 		const update = await updateProtocolIndex(indexContext(client, { escalationGames: [{ escalationGame: game, pool }], previous, startBlock: 1n }))
 		expect(update.index.escalationDeposits).toEqual([])
 	})

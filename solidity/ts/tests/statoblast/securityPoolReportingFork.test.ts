@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import {
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
@@ -15,7 +16,6 @@ import { approveToken, getChildUniverseId, getERC20Balance } from '../../testSup
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { addRepToMigrationBalance, splitMigrationRep, forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
-import { createCarryProof } from '../carryProofHelpers'
 import { manipulatePriceOracle } from '../../testSupport/simulator/utils/contracts/statoblastTestUtils'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 
@@ -35,7 +35,7 @@ describe('Statoblast: native fork reporter registration', () => {
 		const game = await fixture.owner().readContract({ abi: poolArtifact.abi, address: sourcePool(), functionName: 'escalationGame' })
 		return game
 	}
-	const activateUnrelatedFork = async (chosen: boolean, carryOutcomes = 3, otherChoosesYes = false) => {
+	const activateUnrelatedFork = async (chosen: boolean, materialize = true, otherChoosesYes = false) => {
 		const { base } = fixture
 		const owner = fixture.owner()
 		const other = fixture.other()
@@ -58,7 +58,7 @@ describe('Statoblast: native fork reporter registration', () => {
 		const forker = { abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker }
 		await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'prepareSecurityPoolQuestion', args: [sourcePool(), child] }))
 		const childPool = await owner.readContract({ ...securityPool(), functionName: 'getQuestionLedger', args: [base.questionId, child] })
-		for (let outcome = 0; outcome < carryOutcomes; outcome++) await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [sourcePool(), child] }))
+		if (materialize) await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [sourcePool(), child] }))
 		return { child, childPool }
 	}
 	test('liquidating an underwriter cannot transfer or consume its separate wallet reporting claim', async () => {
@@ -68,7 +68,7 @@ describe('Statoblast: native fork reporter registration', () => {
 		const capital = { abi: capitalArtifact.abi, address: fixture.capitalLedger }
 		const ledger = await owner.readContract({ ...securityPool(), functionName: 'reporterLedger', args: [fixture.base.genesisUniverse] })
 		const escrow = () => owner.readContract({ abi: reporterArtifact.abi, address: ledger, functionName: 'balanceOfGame', args: [game] })
-		const deposits = () => owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getDepositsByOutcome', args: [1, 0n, 1n] })
+		const deposits = () => owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getDeposits', args: [1, 0n, 1n] })
 		const originalDeposits = await deposits()
 		const originalEscrow = await escrow()
 		expect(originalEscrow).toBeGreaterThan(0n)
@@ -101,13 +101,13 @@ describe('Statoblast: native fork reporter registration', () => {
 		expect(await escrow()).toBe(0n)
 	})
 
-	test('#1539 child liquidation preserves reporter claims and canonical carry proofs pay once', async () => {
+	test('#1539 child liquidation preserves reporter claims and carried claims pay once', async () => {
 		const sourceGame = await prepareReport(400n * unit)
 		const owner = fixture.owner()
 		const reporter = fixture.other()
 		await fixture.deposit(3_000n * unit)
-		const proof = await createCarryProof(owner, sourceGame, { expectedOutcome: 1, parentDepositIndex: 0n, sourceNodeId: 1n, leafIndex: 0n, merkleMountainRangePeakIndex: 0n, merkleMountainRangeSiblings: [] })
-		const { child, childPool } = await activateUnrelatedFork(true, 3, true)
+		const claim = { originGame: sourceGame, depositIndex: 0n }
+		const { child, childPool } = await activateUnrelatedFork(true, true, true)
 		const capital = { abi: capitalArtifact.abi, address: await owner.readContract({ ...securityPool(), functionName: 'capitalLedger', args: [child] }) }
 		const pool = { abi: poolArtifact.abi, address: childPool }
 		const game = await owner.readContract({ ...pool, functionName: 'escalationGame' })
@@ -119,7 +119,7 @@ describe('Statoblast: native fork reporter registration', () => {
 		await writeContractAndWait(reporter, () => reporter.writeContract({ ...pool, functionName: 'depositWalletRepToEscalationGame', args: [1, 100n * unit] }))
 		const ledger = await owner.readContract({ ...securityPool(), functionName: 'reporterLedger', args: [child] })
 		const escrow = () => owner.readContract({ abi: reporterArtifact.abi, address: ledger, functionName: 'balanceOfGame', args: [game] })
-		const deposits = () => owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getDepositsByOutcome', args: [1, 0n, 1n] })
+		const deposits = () => owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getDeposits', args: [1, 0n, 1n] })
 		const local = await deposits()
 		expect(local[0]?.amountAttoRep).toBeGreaterThan(0n)
 		const totalEscrow = await escrow()
@@ -144,12 +144,12 @@ describe('Statoblast: native fork reporter registration', () => {
 		await fixture.base.mockWindow.setTime(end + 1n)
 		const reporterBefore = await getERC20Balance(owner, token, reporter.account.address)
 		const keeperBefore = await getERC20Balance(owner, token, owner.account.address)
-		await writeContractAndWait(owner, () => owner.writeContract({ ...pool, functionName: 'withdrawForkedEscalationDeposits', args: [1, [proof]] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ ...pool, functionName: 'withdrawForkedEscalationDeposits', args: [1, [claim]] }))
 		await writeContractAndWait(reporter, () => reporter.writeContract({ ...pool, functionName: 'withdrawFromEscalationGame', args: [1, [0n]] }))
 		expect(await getERC20Balance(owner, token, reporter.account.address)).toBe(reporterBefore + totalEscrow)
 		expect(await getERC20Balance(owner, token, owner.account.address)).toBe(keeperBefore)
 		expect(await escrow()).toBe(0n)
-		await expect(owner.writeContract({ ...pool, functionName: 'withdrawForkedEscalationDeposits', args: [1, [proof]] })).rejects.toThrow()
+		await expect(owner.writeContract({ ...pool, functionName: 'withdrawForkedEscalationDeposits', args: [1, [claim]] })).rejects.toThrow('Deposit settled')
 	})
 
 	test.each([false, true])('#1689 public share quote matches same-block redemption after fees (stale: %s)', async stale => {
@@ -201,17 +201,18 @@ describe('Statoblast: native fork reporter registration', () => {
 		await writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ abi: poolArtifact.abi, address: sourcePool(), functionName: 'withdrawFromEscalationGame', args: [1, [0n]] }))
 	})
 
-	test('an outsider cannot register an unfinished child game and overwrite its live reporter source', async () => {
+	test('the child game replaces the live reporter source only once it carries the source game', async () => {
 		const sourceGame = await prepareReport()
-		const { child, childPool } = await activateUnrelatedFork(true, 1)
+		const { child, childPool } = await activateUnrelatedFork(true, false)
 		const owner = fixture.owner()
-		const other = fixture.other()
-		const childGame = await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })
-		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'forkCarrySnapshotOutcomesInitialized' })).toBe(1n)
-		await expect(other.writeContract({ ...securityPool(), functionName: 'registerReporterGame', args: [childGame] })).rejects.toThrow('Reporter fork snapshot incomplete')
+		// A prepared child has no game yet: the source game stays the reporter source.
+		expect(await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })).toBe(zeroAddress)
 		expect(await owner.readContract({ ...securityPool(), functionName: 'sourceGame', args: [child, fixture.base.questionId] })).toBe(sourceGame)
-		for (let outcome = 1; outcome < 3; outcome++) await writeContractAndWait(owner, () => owner.writeContract({ abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker, functionName: 'materializeSecurityPoolQuestion', args: [sourcePool(), child] }))
-		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'forkCarrySnapshotInitialized' })).toBe(true)
+		// One materialization starts the continuation, installs its carry and registers it.
+		await writeContractAndWait(owner, () => owner.writeContract({ abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker, functionName: 'materializeSecurityPoolQuestion', args: [sourcePool(), child] }))
+		const childGame = await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })
+		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'forkCarryInitialized' })).toBe(true)
+		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'sourceGame' })).toBe(sourceGame)
 		expect(await owner.readContract({ ...securityPool(), functionName: 'sourceGame', args: [child, fixture.base.questionId] })).toBe(childGame)
 	})
 })

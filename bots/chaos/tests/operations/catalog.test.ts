@@ -1,9 +1,10 @@
 import { auctionFixture, readyChildFixture } from '../support/security-pool-fixtures.ts'
 import { describe, expect, test } from 'bun:test'
 import { decodeFunctionData, encodeAbiParameters } from '@zoltar/bot-shared/ethereum'
-import { sharedPoolPriceFeedAbi, erc1155Abi, genesisReputationTokenAbi, escalationGameAbi } from '@zoltar/bot-shared/contracts/abi'
+import { sharedPoolPriceFeedAbi, erc1155Abi, genesisReputationTokenAbi, escalationGameAbi, questionLedgerAbi } from '@zoltar/bot-shared/contracts/abi'
 import { stepReceiptEvidenceDisposition } from '../../src/execution/receipt-validation.ts'
-import { CARRY_STORAGE_MAXIMUM_WITHDRAWALS } from '../../src/monitoring/carry-proof-storage.ts'
+import { CARRIED_DEPOSIT_MAXIMUM_WITHDRAWALS } from '../../src/monitoring/carried-deposit-scan.ts'
+import { escalationDepositId } from '../../src/operations/carry-types.ts'
 import { canonicalLifecyclePresence, CHAOS_OPERATION_CATALOG, evaluateOperationCatalog, reevaluateOperationContinuation } from '../../src/operations/catalog.ts'
 import { eligibleOperationPlans, urgentOperationPlans } from '../support/operation-plans.ts'
 import { validForkOutcomeRoutes } from '../../src/operations/fork-outcomes.ts'
@@ -535,7 +536,7 @@ describe('chaos operation catalog', () => {
 			depositIndex: '2',
 			escalationGame: pool.escalationGame,
 			outcome: 2,
-			parentDepositIndex: '2',
+			depositId: '2',
 			pool: pool.address,
 			vault: snapshot.wallet.address,
 		}
@@ -543,7 +544,7 @@ describe('chaos operation catalog', () => {
 		expect(urgentOperationPlans(snapshot, permissiveOptions).some(candidate => candidate.definitionId === 'statoblast.escalation.withdraw')).toBe(false)
 		pool.escalationForkContinuation = true
 		const losing = urgentOperationPlans(snapshot, permissiveOptions).find(candidate => candidate.definitionId === 'statoblast.escalation.withdraw')
-		expect(losing?.steps[0]?.evidence[0]).toMatchObject({ signature: 'CarryDepositConsumed(uint256,uint256,address,uint8,uint256,uint8,uint256,bytes32)' })
+		expect(losing?.steps[0]?.evidence[0]).toMatchObject({ signature: 'LosingDepositSettled(uint256,address,uint8,uint256)' })
 
 		deposit.outcome = 1
 		const winning = urgentOperationPlans(snapshot, permissiveOptions).find(candidate => candidate.definitionId === 'statoblast.escalation.withdraw')
@@ -576,118 +577,92 @@ describe('chaos operation catalog', () => {
 		expect(action.walletAssetDebits).toEqual([{ amount: '1000', asset: pool.repToken, category: 'rep', kind: 'erc20' }])
 		expect(action.preflightCalls).toEqual([expect.objectContaining({ caller: snapshot.wallet.address, expectedResult: '0x', to: pool.escalationGame })])
 		expect(action.evidence).toContainEqual(expect.objectContaining({ emitter: pool.escalationGame, equals: '1000', field: 'amountAttoRep', indexed: expect.objectContaining({ depositor: snapshot.wallet.address }), signature: 'DepositOnOutcome(address,uint8,uint256,uint256,uint256,uint256,uint256)' }))
-		expect(action.evidence).toContainEqual(expect.objectContaining({ emitter: pool.escalationGame, equals: '1000', field: 'cumulativeRepAmountAttoRep', signature: 'LocalDepositAppended(uint256,uint8,address,uint256,uint256,uint256)' }))
+		expect(action.evidence).toContainEqual(expect.objectContaining({ emitter: pool.escalationGame, equals: '1000', field: 'cumulativeRepAmountAttoRep', signature: 'DepositOnOutcome(address,uint8,uint256,uint256,uint256,uint256,uint256)' }))
 		expect(action.evidence).toContainEqual(expect.objectContaining({ emitter: pool.repToken, equals: '1000', field: 'value', indexed: { from: snapshot.wallet.address, to: pool.escalationGame }, signature: 'Transfer(address,address,uint256)' }))
 		expect(plan.maximumCleanupTransactionCount).toBe(1)
 		expect(plan.lastValidBlockNumber).toBe('101')
 	})
 
-	test('builds one private next-block carry proof per lifecycle plan with exact Invalid-outcome evidence', () => {
+	test('builds one private next-block carried-deposit claim per lifecycle plan with exact Invalid-outcome evidence', () => {
 		const snapshot = snapshotFixture()
 		const pool = snapshot.pools[0]
 		if (pool === undefined) throw new Error('Pool fixture missing')
+		const originGame = address(83)
 		const candidate = {
 			amountAttoRep: 10n.toString(),
 			amountToWithdrawAttoRep: 12n.toString(),
 			burnAmountAttoRep: 3n.toString(),
-			claimSourceGame: address(83),
+			depositId: escalationDepositId(originGame, 0, 7n).toString(),
+			depositIndex: '7',
 			depositor: snapshot.wallet.address,
 			game: pool.escalationGame,
+			originGame,
 			outcome: 0 as const,
-			parentDepositIndex: '7',
 			pool: pool.address,
 			preflightExpectedResult: '0x' as const,
-			proof: {
-				amountAttoRep: 10n.toString(),
-				cumulativeAmountAttoRep: 10n.toString(),
-				depositor: snapshot.wallet.address,
-				leafIndex: '0',
-				merkleMountainRangePeakIndex: '0',
-				merkleMountainRangeSiblings: [],
-				parentDepositIndex: '7',
-				sourceNodeId: '9',
-			},
-			resultingCarryRoot: hash(80),
-			sourceGame: address(83),
-			sourceNodeId: '9',
-			sourcePool: address(84),
+			sourceGame: originGame,
 		}
-		snapshot.forkedCarryWithdrawals = [candidate, { ...candidate, outcome: 2, parentDepositIndex: '8', proof: { ...candidate.proof, parentDepositIndex: '8' } }]
+		const noClaim = { ...candidate, outcome: 2 as const, depositIndex: '8', depositId: escalationDepositId(originGame, 2, 8n).toString() }
+		snapshot.forkedCarryWithdrawals = [candidate, noClaim]
 		const plans = urgentOperationPlans(snapshot, permissiveOptions).filter(plan => plan.definitionId === 'statoblast.escalation.withdraw-forked')
 		expect(plans).toHaveLength(2)
 		const invalid = plans.find(plan => plan.metadata['outcome'] === 0)
 		expect(invalid?.lastValidBlockNumber).toBe('101')
-		expect(invalid?.metadata).toEqual({ claimSourceGame: address(83), game: pool.escalationGame, outcome: 0, parentDepositIndex: '7', pool: pool.address, sourceGame: address(83), sourceNodeId: '9' })
+		expect(invalid?.metadata).toEqual({ depositId: candidate.depositId, depositIndex: '7', game: pool.escalationGame, originGame, outcome: 0, pool: pool.address, sourceGame: originGame })
 		expect(invalid?.steps).toHaveLength(1)
-		expect(invalid?.steps[0]?.data.startsWith('0x276f2705')).toBeTrue()
-		expect(invalid?.steps[0]?.preflightCalls).toHaveLength(1)
-		expect(invalid?.steps[0]?.evidence).toContainEqual(expect.objectContaining({ equals: 0, field: 'reason', indexed: { depositor: snapshot.wallet.address, parentDepositIndex: '7', sourceNodeId: '9' } }))
-		expect(invalid?.steps[0]?.evidence).toContainEqual(expect.objectContaining({ equals: true, field: 'transferredRep', indexed: { depositor: snapshot.wallet.address, outcome: '0', parentDepositIndex: '7' } }))
-		expect(invalid?.steps[0]?.evidence).toContainEqual(expect.objectContaining({ equals: '12', field: 'amountToWithdrawAttoRep' }))
-		expect(invalid?.steps[0]?.evidence).toContainEqual(expect.objectContaining({ equals: '3', field: 'burnAmountAttoRep' }))
-		expect(invalid?.steps[0]?.evidence).toContainEqual(expect.objectContaining({ equals: hash(80), field: 'resultingCarryRoot' }))
+		const step = invalid?.steps[0]
+		if (step === undefined) throw new Error('Missing carried claim step')
+		expect(decodeFunctionData({ abi: questionLedgerAbi, data: step.data })).toMatchObject({ functionName: 'withdrawForkedEscalationDeposits', args: [0n, [{ originGame, depositIndex: 7n }]] })
+		expect(step.preflightCalls).toHaveLength(1)
+		expect(step.evidence).toContainEqual(expect.objectContaining({ equals: true, field: 'transferredRep', indexed: { depositor: snapshot.wallet.address, outcome: '0', depositId: candidate.depositId } }))
+		expect(step.evidence).toContainEqual(expect.objectContaining({ equals: '12', field: 'amountToWithdrawAttoRep' }))
+		expect(step.evidence).toContainEqual(expect.objectContaining({ equals: '3', field: 'burnAmountAttoRep' }))
 		const presence = canonicalLifecyclePresence(snapshot, { ...permissiveOptions, maxEthSpendAttoEth: 0n.toString(), maxRepSpendAttoRep: 0n.toString() }).filter(entry => entry.definitionId === 'statoblast.escalation.withdraw-forked')
-		expect(presence.map(entry => entry.metadata['parentDepositIndex'])).toEqual(['7', '8'])
+		expect(presence.map(entry => entry.metadata['depositIndex'])).toEqual(['7', '8'])
 	})
 
-	test('retains every lightweight carry identity when the verified proof page is bounded', () => {
+	test('retains every lightweight carry identity when the verified claim page is bounded', () => {
 		const snapshot = snapshotFixture()
 		const pool = snapshot.pools[0]
 		if (pool === undefined) throw new Error('Pool fixture missing')
 		pool.escalationFinalQuestionResolution = 1
 		pool.escalationResolved = true
-		pool.forkCarrySnapshotInitialized = true
+		pool.forkCarryInitialized = true
 		pool.questionOutcome = 1
+		const originGame = address(83)
 		const candidate = {
 			amountAttoRep: 10n.toString(),
 			amountToWithdrawAttoRep: 10n.toString(),
 			burnAmountAttoRep: 0n.toString(),
-			claimSourceGame: address(83),
+			depositId: escalationDepositId(originGame, 1, 0n).toString(),
+			depositIndex: '0',
 			depositor: snapshot.wallet.address,
 			game: pool.escalationGame,
+			originGame,
 			outcome: 1 as const,
-			parentDepositIndex: '0',
 			pool: pool.address,
 			preflightExpectedResult: '0x' as const,
-			proof: {
-				amountAttoRep: 10n.toString(),
-				cumulativeAmountAttoRep: 10n.toString(),
-				depositor: snapshot.wallet.address,
-				leafIndex: '0',
-				merkleMountainRangePeakIndex: '0',
-				merkleMountainRangeSiblings: [],
-				parentDepositIndex: '0',
-				sourceNodeId: '0',
-			},
-			resultingCarryRoot: hash(80),
-			sourceGame: address(83),
-			sourceNodeId: '0',
-			sourcePool: address(84),
+			sourceGame: originGame,
 		}
-		const identityCount = CARRY_STORAGE_MAXIMUM_WITHDRAWALS + 8
-		snapshot.forkedCarryWithdrawals = Array.from({ length: CARRY_STORAGE_MAXIMUM_WITHDRAWALS }, (_, index) => ({
-			...candidate,
-			parentDepositIndex: index.toString(),
-			proof: { ...candidate.proof, parentDepositIndex: index.toString(), sourceNodeId: index.toString() },
-			sourceNodeId: index.toString(),
-		}))
+		const identityCount = CARRIED_DEPOSIT_MAXIMUM_WITHDRAWALS + 8
+		const identity = (index: number) => ({ depositIndex: index.toString(), depositId: escalationDepositId(originGame, 1, BigInt(index)).toString() })
+		snapshot.forkedCarryWithdrawals = Array.from({ length: CARRIED_DEPOSIT_MAXIMUM_WITHDRAWALS }, (_, index) => ({ ...candidate, ...identity(index) }))
 		snapshot.forkedCarryWithdrawalPresence = Array.from({ length: identityCount }, (_, index) => ({
-			claimSourceGame: candidate.claimSourceGame,
 			game: candidate.game,
+			originGame,
 			outcome: candidate.outcome,
-			parentDepositIndex: index.toString(),
 			pool: candidate.pool,
 			sourceGame: candidate.sourceGame,
-			sourceNodeId: index.toString(),
+			...identity(index),
 		}))
 
 		const plans = urgentOperationPlans(snapshot, permissiveOptions).filter(plan => plan.definitionId === 'statoblast.escalation.withdraw-forked')
 		const presence = canonicalLifecyclePresence(snapshot, permissiveOptions).filter(entry => entry.definitionId === 'statoblast.escalation.withdraw-forked')
 
-		expect(plans).toHaveLength(CARRY_STORAGE_MAXIMUM_WITHDRAWALS)
+		expect(plans).toHaveLength(CARRIED_DEPOSIT_MAXIMUM_WITHDRAWALS)
 		expect(presence).toHaveLength(identityCount)
-		expect(presence.at(-1)).toMatchObject({ blocksNovelty: true, metadata: { parentDepositIndex: (identityCount - 1).toString(), sourceNodeId: (identityCount - 1).toString() } })
-		expect(plans.some(plan => plan.metadata['parentDepositIndex'] === (identityCount - 1).toString())).toBeFalse()
+		expect(presence.at(-1)).toMatchObject({ blocksNovelty: true, metadata: identity(identityCount - 1) })
+		expect(plans.some(plan => plan.metadata['depositIndex'] === (identityCount - 1).toString())).toBeFalse()
 
 		snapshot.forkedCarryWithdrawals = []
 		pool.escalationResolved = false
@@ -716,7 +691,7 @@ describe('chaos operation catalog', () => {
 			depositIndex: index.toString(),
 			escalationGame: pool.escalationGame,
 			outcome: 1,
-			parentDepositIndex: index.toString(),
+			depositId: index.toString(),
 			pool: pool.address,
 			vault: snapshot.wallet.address,
 		}))

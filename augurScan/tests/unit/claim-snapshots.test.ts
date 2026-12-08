@@ -31,10 +31,12 @@ test('failed proof reads produce explicit unavailable evidence rather than claim
 	).rejects.toThrow('pruned state')
 })
 
-import { bagCarryPeaks, buildCarryMerkleMountainRangeProof, hashCarryLeaf } from '@zoltar/core-shared/evm/carryProof'
 import { abiForKind } from '../../src/abi-catalog.ts'
-import { encodeFunctionData, type Hex, getAddress } from '../../src/ethereum.ts'
+import { encodeFunctionData, getAddress, type Address } from '../../src/ethereum.ts'
 import type { StateRead } from '../../src/snapshots.ts'
+
+// The contracts' deposit id: accepting game | outcome | index in that game's list for the outcome.
+const escalationDepositId = (game: Address, outcome: number, depositIndex: bigint) => (BigInt(game) << 96n) | (BigInt(outcome) << 88n) | depositIndex
 
 const root = getAddress('0x1111111111111111111111111111111111111111')
 const child = getAddress('0x2222222222222222222222222222222222222222')
@@ -42,7 +44,7 @@ const rootPool = getAddress('0x3333333333333333333333333333333333333333')
 const childPool = getAddress('0x4444444444444444444444444444444444444444')
 const owner = getAddress('0x5555555555555555555555555555555555555555')
 const forker = getAddress('0x6666666666666666666666666666666666666666')
-const zero: Hex = '0x0000000000000000000000000000000000000000000000000000000000000000'
+const zero = getAddress('0x0000000000000000000000000000000000000000')
 const state = { finalQuestionResolution: '1', endTimestamp: '100', bindingCapitalAttoRep: String(100n), nonDecisionThresholdAttoRep: String(1000n) }
 const fixtureKinds = new Map([
 	[root, 'escalationGame'],
@@ -51,18 +53,11 @@ const fixtureKinds = new Map([
 	[childPool, 'questionLedger'],
 	[forker, 'questionForker'],
 ])
-const leaves = [0n, 1n, 2n].map(index => ({ depositor: owner, amountAttoRep: 50n, parentDepositIndex: index, cumulativeAmountAttoRep: (index + 1n) * 50n, sourceNodeId: index + 1n }))
-const hashes = leaves.map(leaf => hashCarryLeaf(leaf, 1))
-const first = hashes[0]
-const second = hashes[1]
-const third = hashes[2]
-if (first === undefined || second === undefined || third === undefined) throw new Error('Missing fixture leaves')
-const peaks = Array.from({ length: 64 }, () => zero)
-peaks[0] = third
-peaks[1] = bagCarryPeaks([first, second])
+// The root (ordinary) game holds three YES deposits; the child continues it and holds none of its own.
+const rootDeposits = [0n, 1n, 2n].map(index => ({ depositor: owner, amountAttoRep: 50n, cumulativeAmountAttoRep: (index + 1n) * 50n }))
 
 const fixtureRead =
-	(options: { consumed?: bigint[]; badRoot?: boolean; pending?: boolean; cycle?: boolean } = {}): StateRead =>
+	(options: { consumed?: bigint[]; pending?: boolean; cycle?: boolean; rootDeposits?: typeof rootDeposits } = {}): StateRead =>
 	async (target, _abi, name, args = []) => {
 		const kind = fixtureKinds.get(target)
 		if (kind === undefined) throw new Error(`Unexpected claim target ${target}`)
@@ -70,93 +65,76 @@ const fixtureRead =
 		if (abi === undefined) throw new Error(`Missing compiled claim ABI ${kind}`)
 		encodeFunctionData({ abi, functionName: name, args })
 		const outcome = Number(args[0] ?? 0)
+		const deposits = target === root && outcome === 1 ? (options.rootDeposits ?? rootDeposits) : []
 		switch (name) {
 			case 'questionLedger':
 				return target === root ? rootPool : childPool
 			case 'forkContinuation':
 				return target === child
-			case 'parent':
-				return options.cycle ? childPool : rootPool
-			case 'escalationGame':
-				return options.cycle ? child : root
+			case 'sourceGame':
+				if (target === child) return root
+				return options.cycle ? child : zero
 			case 'questionForker':
 				return forker
 			case 'getQuestionOutcome':
 				return options.pending ? 3n : 1n
 			case 'getOutcomeState':
-				return {
-					balanceAttoRep: 150n,
-					snapshotLeafCount: target === child && outcome === 1 ? 3n : 0n,
-					snapshotCarryRoot: target === child && outcome === 1 && !options.badRoot ? buildCarryMerkleMountainRangeProof(hashes, 0).root : zero,
-					localHeadNodeId: target === root && outcome === 1 ? 3n : 0n,
-				}
-			case 'getCarryLeafPageByOutcome':
-				return [target === root && outcome === 1 ? leaves : [], 0n]
-			case 'nodes': {
-				const leaf = leaves[Number(args[0]) - 1]
-				if (leaf === undefined) throw new Error('Missing node fixture')
-				return [leaf.sourceNodeId - 1n, owner, 1n, leaf.amountAttoRep, leaf.parentDepositIndex, leaf.cumulativeAmountAttoRep, leaf.sourceNodeId - 1n]
-			}
-			case 'getProofConsumedCarriedDepositIndexesByOutcome':
-				return target === child && outcome === 1 ? (options.consumed ?? []) : []
+				return { balanceAttoRep: 150n, inheritedUnresolvedTotalAttoRep: 0n, localUnresolvedTotalAttoRep: target === root && outcome === 1 ? 150n : 0n, depositCount: BigInt(deposits.length) }
+			case 'getDepositCount':
+				return BigInt(deposits.length)
+			case 'getDeposits':
+				return deposits.slice(Number(args[1]), Number(args[1]) + Number(args[2]))
+			case 'isConsumed':
+				return target === child && (options.consumed ?? []).some(index => escalationDepositId(root, 1, index) === args[0])
 			default:
 				throw new Error(`Unexpected ${name}`)
 		}
 	}
 
-test('reconstructs inherited membership and independent unspent proofs with tagged allocations', async () => {
+test('lists carried deposits read from the ancestor game with claim coordinates and tagged allocations', async () => {
 	const result = await sampleClaimPositions(child, fixtureRead(), state)
 	expect(result.status).toBe('available')
 	expect(result.positions).toHaveLength(3)
-	expect(result.positions[2]).toMatchObject({ kind: 'inherited', status: 'claimable', retained_principal_atto_rep: '50', payout_atto_rep: '70', burn_atto_rep: '13', proof: { leafIndex: '2', merkleMountainRangePeakIndex: '0', merkleMountainRangeSiblings: [peaks[1]] } })
+	expect(result.positions[2]).toMatchObject({
+		kind: 'inherited',
+		status: 'claimable',
+		origin_game: root.toLowerCase(),
+		deposit_index: '2',
+		deposit_id: escalationDepositId(root, 1, 2n).toString(),
+		retained_principal_atto_rep: '50',
+		payout_atto_rep: '70',
+		burn_atto_rep: '13',
+		claim: { originGame: root, depositIndex: '2' },
+	})
 	expect(result.positions.every(position => !('auction_haircut_atto_rep' in position))).toBe(true)
-	expect(result.positions[2]?.['membership_root']).toBe(buildCarryMerkleMountainRangeProof(hashes, 2).root)
-	expect(result.positions.every(position => !('nullifier_root' in position))).toBe(true)
+	expect(result.positions.every(position => !('proof' in position))).toBe(true)
 })
 
 test('ordinary claim evidence uses telescoping interval payouts', async () => {
 	const result = await sampleClaimPositions(root, fixtureRead(), state)
+	expect(result.positions.map(position => position['kind'])).toEqual(['local', 'local', 'local'])
 	expect(result.positions.map(position => position['payout_atto_rep'])).toEqual(['70', '70', '70'])
 	expect(result.positions.map(position => position['burn_atto_rep'])).toEqual(['13', '13', '14'])
 	expect(result.positions[2]?.['calculation']).toEqual({ binding_capital_atto_rep: '100', winning_balance_atto_rep: '150' })
+	expect(result.positions.every(position => position['claim'] === undefined)).toBe(true)
 })
 
-test('claim snapshots continue past empty consumed-node pages', async () => {
-	const read = fixtureRead()
-	const rootHash = buildCarryMerkleMountainRangeProof(hashes, 0).root
-	const cursors: unknown[] = []
-	const sparseRead: StateRead = async (target, abi, name, args = []) => {
-		if (name === 'getOutcomeState' && args[0] === 1) {
-			return { balanceAttoRep: 150n, snapshotLeafCount: target === child ? 3n : 0n, snapshotCarryRoot: rootHash, localHeadNodeId: target === root ? 128n : 0n }
-		}
-		if (name === 'getCarryLeafPageByOutcome' && target === root && args[0] === 1) {
-			cursors.push(args[1])
-			expect(args[2]).toBe(100n)
-			return args[1] === 0n ? [[], 28n] : [[...leaves].reverse(), 0n]
-		}
-		if (name === 'nodes' && typeof args[0] === 'bigint' && args[0] > 3n) {
-			const nodeId = args[0]
-			return [nodeId - 1n, owner, 1n, 50n, nodeId - 1n, nodeId * 50n, nodeId - 1n]
-		}
-		return await read(target, abi, name, args)
-	}
-	const result = await sampleClaimPositions(child, sparseRead, state)
-	expect(result.positions).toHaveLength(3)
-	expect(result.positions.map(position => position['deposit_index'])).toEqual(['0', '1', '2'])
-	expect(cursors).toEqual([0n, 28n])
+test('claim snapshots page ancestor deposit lists past one page', async () => {
+	const many = Array.from({ length: 130 }, (_, index) => ({ depositor: owner, amountAttoRep: 1n, cumulativeAmountAttoRep: BigInt(index + 1) }))
+	const result = await sampleClaimPositions(child, fixtureRead({ rootDeposits: many }), state)
+	expect(result.positions).toHaveLength(130)
+	expect(result.positions.map(position => position['deposit_index'])).toEqual(many.map((_, index) => String(index)))
 })
 
-test('excludes consumed leaves and retains unspent inherited claims and pending statuses', async () => {
+test('excludes deposits the claiming game consumed and retains pending statuses', async () => {
 	const consumed = await sampleClaimPositions(child, fixtureRead({ consumed: [0n] }), state)
-	expect(consumed.positions).toHaveLength(2)
-	expect(consumed.positions[0]).toMatchObject({ status: 'claimable' })
-	expect(consumed.positions[1]).toMatchObject({ status: 'claimable' })
+	expect(consumed.positions.map(position => position['deposit_index'])).toEqual(['1', '2'])
+	expect(consumed.positions.every(position => position['status'] === 'claimable')).toBe(true)
 	const pending = await sampleClaimPositions(child, fixtureRead({ pending: true }), { ...state, finalQuestionResolution: '3' })
 	expect(pending.positions.every(position => position['status'] === 'pending' && position['payout_atto_rep'] === undefined)).toBe(true)
 })
 
-test('fails closed for mismatched proof commitments and cyclic ancestors', async () => {
-	await expect(sampleClaimPositions(child, fixtureRead({ badRoot: true }), state)).rejects.toThrow('membership commitment mismatch')
+test('fails closed for cyclic ancestors', async () => {
 	await expect(sampleClaimPositions(child, fixtureRead({ cycle: true }), state)).rejects.toThrow('ancestry cycle')
 })
 
@@ -167,33 +145,23 @@ test('ancestry reconstruction accepts 32 games including the sampled game and re
 				.toString(16)
 				.padStart(40, '0')}`,
 		)
-	const pool = (index: number) =>
-		getAddress(
-			`0x${BigInt(2000 + index)
-				.toString(16)
-				.padStart(40, '0')}`,
-		)
 	const read: StateRead = async (target, _abi, name) => {
 		const id = Number(BigInt(target))
 		switch (name) {
 			case 'questionLedger':
-				return pool(id - 1000)
+				return rootPool
 			case 'forkContinuation':
 				return id !== 1000
-			case 'parent':
-				return pool(id - 2001)
-			case 'escalationGame':
-				return game(id - 2000)
+			case 'sourceGame':
+				return id === 1000 ? zero : game(id - 1001)
 			case 'questionForker':
 				return forker
 			case 'getQuestionOutcome':
 				return 1n
 			case 'getOutcomeState':
-				return { balanceAttoRep: 0n, snapshotLeafCount: 0n, snapshotCarryRoot: zero, localHeadNodeId: 0n }
-			case 'getCarryLeafPageByOutcome':
-				return [[], 0n]
-			case 'getProofConsumedCarriedDepositIndexesByOutcome':
-				return []
+				return { balanceAttoRep: 0n, inheritedUnresolvedTotalAttoRep: 0n, localUnresolvedTotalAttoRep: 0n, depositCount: 0n }
+			case 'getDepositCount':
+				return 0n
 			default:
 				throw new Error(`Unexpected ancestry read ${name}`)
 		}
@@ -204,11 +172,11 @@ test('ancestry reconstruction accepts 32 games including the sampled game and re
 	await expect(sampleClaimPositions(game(0), read, state, { maxReads: 1, maxGenerations: 33, maxLeaves: 256 })).rejects.toThrow('1-read budget')
 })
 
-test('rejects inherited snapshots larger than the operator leaf budget', async () => {
-	await expect(sampleClaimPositions(child, fixtureRead(), state, { maxReads: 1024, maxGenerations: 32, maxLeaves: 1 })).rejects.toThrow('1-leaf limit')
+test('rejects deposit lists larger than the operator deposit budget', async () => {
+	await expect(sampleClaimPositions(child, fixtureRead(), state, { maxReads: 1024, maxGenerations: 32, maxLeaves: 1 })).rejects.toThrow('1-deposit limit')
 })
 
-test('authenticated claims need no ancestor preparation', async () => {
+test('carried claims need no ancestor preparation', async () => {
 	const result = await sampleClaimPositions(child, fixtureRead(), state)
 	expect(result.positions).toHaveLength(3)
 	expect(result.basis).toContain('Payouts transfer REP to the depositor’s wallet')
@@ -218,15 +186,5 @@ test('authenticated claims need no ancestor preparation', async () => {
 		expect(position['retained_principal_atto_rep']).toBe(position['principal_atto_rep'])
 		expect(position['reward_amount_atto_rep']).toBe(position['principal_atto_rep'])
 		expect(position['payout_atto_rep']).toBeDefined()
-	}
-})
-
-test('#1539 canonical claim samples carry no nullifier witnesses and filter spent identities', async () => {
-	const result = await sampleClaimPositions(child, fixtureRead({ consumed: [0n] }), state)
-	expect(result.positions.map(position => position['deposit_index'])).toEqual(['1', '2'])
-	for (const position of result.positions) {
-		const proof = position['proof']
-		expect(proof).toBeDefined()
-		expect(proof).not.toHaveProperty('nullifierSiblings')
 	}
 })

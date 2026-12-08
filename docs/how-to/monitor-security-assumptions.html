@@ -165,7 +165,7 @@
 								<td>Reject the deployment or incompatible recipient; do not rely on redirected recovery</td>
 							</tr>
 							<tr id="check-deployment">
-								<td>Deployments, clients, data, and keys — A20, A23, A24, A27, A28</td>
+								<td>Deployments, clients, data, and keys — A23, A24, A27, A28</td>
 								<td>
 									<ul>
 										<li>Select the intended chain and Yes or No genesis release. Compare its manifest and wiring with the selected deployment. Check manifest freshness with <code>bun run check:mainnet-deployment:current</code>.</li>
@@ -174,7 +174,6 @@
 											If the status oracle has no code, its mask is unavailable. Set bits indicate code presence only. Read <a href="../reference/deployment-status.html"><code>getDeploymentMask()</code></a>
 										</li>
 										<li>Runtime hashes: <a href="./launch-a-release.html#launch-release-checklist">release checklist</a></li>
-										<li>For inherited claims, record the indexer coverage start and snapshot block. Reconstruct the outcome snapshot root from canonical history, check membership, and check that the deposit identity is not in <code>getProofConsumedCarriedDepositIndexesByOutcome</code>.</li>
 										<li>Check the signer inventory and on-chain approvals for the owner, spender or operator, asset and chain. Inspect typed-data domains and nonces before signing.</li>
 									</ul>
 								</td>
