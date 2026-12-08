@@ -426,7 +426,7 @@ export const coreContractReferences: ContractReference[] = [
 					},
 				],
 				preconditions:
-					'`keccak256(creationCode)` equals `securityPoolCreationCodeHash` (`Security pool creation code is not canonical`); `configuration` is exactly 13 words (`Security pool configuration length invalid`). The security pool constructor\u2019s own checks apply and revert the deployment: the origin universe must have a REP token and be unforked, and the priority fee must be nonzero and at most the shared price feed implementation\u2019s `maximumReportPriorityFeeAttoEthPerGas`.',
+					'`keccak256(creationCode)` equals `securityPoolCreationCodeHash` (`Security pool creation code is not canonical`); `configuration` is exactly 13 words (`Security pool configuration length invalid`). The security pool constructor\u2019s own checks apply and revert the deployment, among them that the origin universe has a REP token and is unforked and that the priority fee is nonzero and at most the shared price feed implementation\u2019s `maximumReportPriorityFeeAttoEthPerGas`.',
 				signals: '`SecurityPoolDeployed` with the security pool and the caller, followed in the same transaction by `SharedPriceFeedRegistered` for the origin universe.',
 			},
 			{
