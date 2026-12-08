@@ -446,6 +446,11 @@ test('#1761 a failed mint quote withholds the budget spend estimate', () => {
 	expect(estimateBudgetSpend(blocked, eth)).toBeUndefined()
 })
 
+test('a buy beyond the wallet says so instead of the failed mint quote it caused', () => {
+	const failedQuote = { ...market, requiresMintQuote: true, mintQuoteError: 'Mint quote unavailable. Refresh and try again. Reason: Multicall3: call failed.' }
+	expect(tradeTicketModel({ ...ready, market: failedQuote, amount: '99999999999999999' }).availability.reason).toBe(availabilityCopy.insufficientEthReason)
+})
+
 test('public quote gating preserves input shortcuts while withholding the output estimate', () => {
 	const pending = tradeTicketModel({ ...ready, market: { ...market, requiresMintQuote: true, mintQuoteError: 'Checking mint quote…' }, amount: '0.01' })
 	expect(pending.estimate).toBeUndefined()

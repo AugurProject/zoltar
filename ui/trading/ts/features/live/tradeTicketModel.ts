@@ -420,8 +420,9 @@ export function tradeTicketModel(inputs: TradeTicketInputs) {
 		parsed.error ?? availabilityCopy.amountReason(parsed.value),
 		inputs.amountSettling ? ticketCopy.updatingEstimate : undefined,
 		walletEthReason(inputs),
-		problem,
+		// An amount the wallet cannot cover is the cause to fix first, even when quoting it also failed.
 		insufficient,
+		problem,
 		estimate?.kind === 'entry' ? mintingCapacityReason(estimate.payAttoEth, market, estimate.side, settings.slippageBps) : undefined,
 		shortfall === undefined ? undefined : ticketCopy.invalidCoverageReason,
 		estimate?.kind === 'exit' ? sellHoldingFeeBlocker(market, estimate.quote.completeSetShares, estimate.minimumAttoEth, capSubmissionDeadline(market, mode, inputs.nowSeconds + settings.validityMinutes * 60n)) : undefined,
