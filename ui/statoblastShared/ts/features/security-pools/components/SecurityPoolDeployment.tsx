@@ -255,7 +255,7 @@ export function SecurityPoolDeployment({ actions, model }: { actions: SecurityPo
 					</SectionBlock>
 				)}
 				{showTransactions ? (
-					<SectionBlock title={pageCopy.deployStepNumber(3, pageCopy.deployTransactionsStep)} headingLevel={2} description={progressNotice} className='security-pool-creation-form'>
+					<SectionBlock title={pageCopy.deployStepNumber(3, pageCopy.deployTransactionsStep)} headingLevel={2} description={completedCount === 2 && actions.deploymentPersistenceWarning === undefined ? undefined : progressNotice} className='security-pool-creation-form'>
 						{actions.creationError === undefined ? undefined : <UserMessage tone='error' detail={actions.creationError} />}
 						<DeploymentActions actions={actions} />
 						{openPool === undefined ? undefined : <UserMessage tone='success' announcement='polite' detail={pageCopy.deployReady} />}

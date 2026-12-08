@@ -63,7 +63,7 @@ export async function loadSecurityPoolMintQuote(parameters: { client: SecurityPo
 	if (blockNumber === undefined) throw new Error('A confirmed block is required for a purchase quote.')
 	const read = (target: Address, functionName: string, args: readonly (Address | bigint)[] = []) => parameters.client.readContract({ address: target, abi, functionName, args, blockNumber })
 	const [factoryValue, originValue, servicesValue] = await Promise.all([read(securityPool, 'factory'), read(securityPool, 'originUniverseId'), read(securityPool, 'services')])
-	const services = decodeAddress(servicesValue, 'Pool purchase contract')
+	const services = decodeAddress(servicesValue, 'Pool operations contract')
 	const originUniverseId = decodeUint(originValue, 'Origin universe', 248)
 	// A question is registered once the factory's registry holds its origin-universe ledger.
 	const originLedgerValue = await parameters.client.readContract({ address: decodeAddress(factoryValue, 'Security pool deployment contract'), abi: factoryAbi, functionName: 'getQuestionLedger', args: [securityPool, questionId, originUniverseId], blockNumber })

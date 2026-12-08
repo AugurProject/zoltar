@@ -376,7 +376,7 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 		read(capitalLedger, 'liquidationPrice'),
 		feedValue === zeroAddress ? 0n : read(decodeAddress(feedValue, 'Shared price feed'), 'acceptedExposureLimitAttoEth'),
 		owner === undefined ? 0n : read(capitalLedger, 'ownerConservativePrice', [owner]),
-		read(decodeAddress(servicesValue, 'Pool purchase contract'), 'availableMintCapacity', [universeId]),
+		read(decodeAddress(servicesValue, 'Pool operations contract'), 'availableMintCapacity', [universeId]),
 		owner === undefined ? 0n : read(capitalLedger, 'unclaimedRepairAuctionBids', [owner]),
 	])
 	const commitmentIndex = decodeAddress(indexValue, 'Pool capacity contract')

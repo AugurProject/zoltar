@@ -123,7 +123,7 @@ export const deployQuestionListCount = (count: number) => `Fixed list of ${count
 export const deployValidQuestionCount = (count: number) => (count === 1 ? '✓ 1 valid ID' : `✓ ${count} valid IDs`)
 export const deploySummaryPurchaseFee = (days: string, minimum: string, symbol: string) => `${formatFeeDays(days)} (min ${minimum} ${symbol})`
 export const deploySaveToWatchlist = 'Then saved to your Watchlist'
-export const deployReady = 'Security pool deployed and ready to use.'
+export const deployReady = 'Security pool ready'
 export const deployLocked = 'Locked'
 export const deployAnother = 'Start a new deployment'
 export const deployDiscardConfirmation = 'Start a new deployment? This clears the saved deployment from this device. Transactions already confirmed stay on chain.'
