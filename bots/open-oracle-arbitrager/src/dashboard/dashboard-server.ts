@@ -174,7 +174,7 @@ function markdownHeadingId(value: string) {
 }
 
 /** The shared bot guide lives outside this package, so the rendered reference links to its published copy. */
-const SHARED_BOT_GUIDE_URL = 'https://github.com/AugurProject/zoltar/blob/main/bots/README.md'
+const SHARED_BOT_GUIDE_URL = 'https://github.com/AugurProject/statoblast/blob/main/bots/README.md'
 
 /** Heading lines outside fenced code blocks, where a leading `#` is a shell comment rather than a heading. */
 function markdownHeadingLines(markdown: string) {
