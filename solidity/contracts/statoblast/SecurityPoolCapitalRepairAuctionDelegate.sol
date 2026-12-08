@@ -18,9 +18,9 @@ import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf, requiredRepOf } fro
 /// remainder forward, then pays its lots times the accumulator, floored. A bid's
 /// fees therefore depend only on the accrual history, not on which other bids were
 /// claimed before it. The floors never pay out more than was accrued. Their dust stays
-/// in `unallocatedFeesAttoEth` after the last claim, owned by no account: below one wei
+/// in `unallocatedFeesAttoEth` after the last claim, owned by no account: below one attoETH
 /// per claimed winning bid, plus the carried remainder, which is below the lot count at
-/// the last accrual divided by 1e18 wei, so below one wei while the cohort has fewer
+/// the last accrual divided by 1e18 attoETH, so below one attoETH while the cohort has fewer
 /// than 1e18 lots.
 contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate {
 	event RepairAuctionCohortInstalled(address indexed adapter, uint96 indexed positionId, uint256 lots, uint256 repPerLot, uint256 commitmentPerLot);
