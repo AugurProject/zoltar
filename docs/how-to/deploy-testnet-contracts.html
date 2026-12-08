@@ -19,7 +19,7 @@
 				<section id="before-you-deploy">
 					<h2>Before you deploy</h2>
 					<ul>
-						<li>Complete the repository setup in the <a href="https://github.com/AugurProject/zoltar/blob/main/README.md">README</a>.</li>
+						<li>Complete the repository setup in the <a href="https://github.com/AugurProject/statoblast/blob/main/README.md">README</a>.</li>
 						<li>Use a dedicated testnet account. To size its balance without deploying, run the deployer once with <code>--max-total-cost-eth=0.000001</code>: its preflight aborts and the abort message reports the upper-bound cost of the missing steps. A normal run prints the same figure in its <code>Estimated maximum cost</code> log line.</li>
 						<li>Use an HTTPS RPC endpoint. Loopback HTTP endpoints are accepted for local test networks.</li>
 						<li>Make sure the deployer account has no pending transactions.</li>
@@ -29,7 +29,7 @@
 				</section>
 				<section id="deploy-with-github-actions">
 					<h2>Deploy with GitHub Actions</h2>
-					<p>Use the <a href="https://github.com/AugurProject/zoltar/blob/main/.github/workflows/deploy-testnet.yml">Deploy Testnet Contracts</a> workflow for a deployment from <code>main</code>.</p>
+					<p>Use the <a href="https://github.com/AugurProject/statoblast/blob/main/.github/workflows/deploy-testnet.yml">Deploy Testnet Contracts</a> workflow for a deployment from <code>main</code>.</p>
 					<ol>
 						<li>Create a protected GitHub environment named <code>testnet-deployment</code>.</li>
 						<li>Add the deployer's private key as the environment secret <code>TESTNET_DEPLOYER_PRIVATE_KEY</code>. Optionally add <code>ETHERSCAN_API_KEY</code> as well; without it post-deploy verification skips Etherscan.</li>
