@@ -1,17 +1,19 @@
 import { describe, expect, test } from 'bun:test'
+import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import {
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
+	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
 } from '../../types/contractArtifact'
-import { createWriteClient, writeContractAndWait } from '../../testSupport/simulator/utils/clients'
+import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { approveToken } from '../../testSupport/simulator/utils/utilities'
 import { createQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { forkUniverse, getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
+import { forkCoordinatorOf } from '../../testSupport/securityPoolModules'
 
 describe('#1560 sealing after capital freeze collects no remaining fees', () => {
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 1_000n })
@@ -30,24 +32,26 @@ describe('#1560 sealing after capital freeze collects no remaining fees', () => 
 		await approveToken(owner, getRepTokenAddress(fixture.base.genesisUniverse), getZoltarAddress())
 		await forkUniverse(owner, fixture.base.genesisUniverse, getQuestionId(question, fixture.base.outcomes))
 		const securityPool = { abi: securityPoolArtifact.abi, address: fixture.securityPool }
-		const coordinator = await owner.readContract({ ...securityPool, functionName: 'forkController' })
+		const coordinator = await forkCoordinatorOf(owner, securityPool.address)
 		const settlement = await owner.readContract({ ...securityPool, functionName: 'settlement' })
 		const collateral = await owner.readContract({ ...securityPool, functionName: 'collateralToken' })
-		await fixture.base.mockWindow.impersonateAccount(coordinator)
-		await fixture.base.mockWindow.setBalance(coordinator, unit)
-		const authority = createWriteClient(fixture.base.mockWindow, BigInt(coordinator))
+		const book = { abi: bookArtifact.abi, address: await owner.readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'ledger' }) }
+		const bookId = await owner.readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'bookIds', args: [fixture.base.genesisUniverse] })
 		const snapshot = () => owner.readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'snapshotQuestion', args: [fixture.poolFor(fixture.base.questionId).questionLedger] })
+		const balance = (holder: Address) => owner.readContract({ abi: tokenArtifact.abi, address: collateral, functionName: 'balanceOf', args: [holder] })
 		const cashBeforeFreeze = (await snapshot()).questionCashAttoEth
-		// Reproduce the coordinator's production ordering, observing the first seal's return.
-		await writeContractAndWait(authority, () => authority.writeContract({ ...capital, functionName: 'freeze' }))
+		const securityPoolBalanceBefore = await balance(fixture.securityPool)
+		const settlementBalanceBefore = await balance(settlement)
+		// The coordinator freezes capital, which checkpoints every earned fee, and then seals settlement in
+		// one transaction. Sealing reverts with 'Uncollected settlement fees' if any earned fee remained uncredited.
+		await writeContractAndWait(owner, () => owner.writeContract({ ...coordinator, functionName: 'freeze', args: [fixture.base.genesisUniverse] }))
+		expect(await owner.readContract({ ...capital, functionName: 'frozen' })).toBe(true)
 		expect((await snapshot()).questionCashAttoEth).toBeLessThan(cashBeforeFreeze)
-		const time = await owner.readContract({ ...securityPool, functionName: 'forkSecurityPoolTime', args: [fixture.base.genesisUniverse] })
-		const { result } = await authority.simulateContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'sealUniverse', args: [fixture.base.genesisUniverse, time] })
-		// Sealing reverts with 'Uncollected settlement fees' if any earned fee remained uncredited.
-		expect(result).toHaveLength(2)
-		const balance = () => owner.readContract({ abi: tokenArtifact.abi, address: collateral, functionName: 'balanceOf', args: [fixture.securityPool] })
-		const before = await balance()
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: forkArtifact.abi, address: coordinator, functionName: 'freeze', args: [fixture.base.genesisUniverse] }))
-		expect(await balance()).toBe(before)
+		const [, , feeCash, , isSealed] = await owner.readContract({ ...book, functionName: 'totals', args: [bookId] })
+		expect(isSealed).toBe(true)
+		expect(feeCash).toBe(0n)
+		// Collected fees stay owed to the frozen capital ledger; neither the freeze nor the seal moves collateral.
+		expect(await balance(fixture.securityPool)).toBe(securityPoolBalanceBefore)
+		expect(await balance(settlement)).toBe(settlementBalanceBefore)
 	})
 })

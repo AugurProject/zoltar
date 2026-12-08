@@ -1,7 +1,7 @@
 import { MINIMUM_LIQUIDITY } from '@zoltar/trading-shared/trading/math'
 import { ceilDiv } from '@zoltar/core-shared/math/bigint'
 import { requireTokenMintFunding } from './minting.js'
-import { tokenFunded } from './collateral.js'
+import { routerEthValue } from './collateral.js'
 import { simulateLiquidity, type LiquidityOperation } from './liquiditySimulation.js'
 import { requireFreshSubmissionWindow } from './submissionWindow.js'
 import type { Address, WalletClient } from '@zoltar/core-shared/evm/ethereum'
@@ -83,48 +83,19 @@ export async function submitFreshLiquidity(client: WalletClient, configuration: 
 		const maximumNo = retainApprovedMaximum(bounds.maximumNoDeposit, refreshed.expectedNoDeposit, 'NO deposit')
 		const minimumYes = retainApprovedMinimum(bounds.minimumYesDeposit, refreshed.expectedYesDeposit, 'YES deposit')
 		const minimumNo = retainApprovedMinimum(bounds.minimumNoDeposit, refreshed.expectedNoDeposit, 'NO deposit')
-		const initializedPairAddress = quote.market.pair
-		return initializedPairAddress === undefined
-			? await guardedWrite(async () => {
-					await requireFreshSubmissionWindow(client, quote.market, quote.operation, refreshed.deadline)
-					await requireTokenMintFunding(client, configuration, quote.market, account, refreshed.mintAttoEth, quote.amount)
-					return tokenFunded(quote.market)
-						? await client.writeContract({
-								abi: router.abi,
-								address: configuration.router,
-								functionName: 'createPairAndInitializeWithCollateral',
-								account,
-								args: [quote.market.pool, refreshed.mintAttoEth, quote.conditionalYesBps, maximumYes, maximumNo, minimumYes, minimumNo, minimumLiquidity, account, refreshed.deadline, quote.amount],
-							})
-						: await client.writeContract({
-								abi: router.abi,
-								address: configuration.router,
-								functionName: 'createPairAndInitializeWithEth',
-								account,
-								args: [quote.market.pool, refreshed.mintAttoEth, quote.conditionalYesBps, maximumYes, maximumNo, minimumYes, minimumNo, minimumLiquidity, account, refreshed.deadline],
-								value: quote.amount,
-							})
-				})
-			: await guardedWrite(async () => {
-					await requireFreshSubmissionWindow(client, quote.market, quote.operation, refreshed.deadline)
-					await requireTokenMintFunding(client, configuration, quote.market, account, refreshed.mintAttoEth, quote.amount)
-					return tokenFunded(quote.market)
-						? await client.writeContract({
-								abi: router.abi,
-								address: configuration.router,
-								functionName: 'initializeWithCollateral',
-								account,
-								args: [initializedPairAddress, refreshed.mintAttoEth, quote.conditionalYesBps, maximumYes, maximumNo, minimumYes, minimumNo, minimumLiquidity, account, refreshed.deadline, quote.amount],
-							})
-						: await client.writeContract({
-								abi: router.abi,
-								address: configuration.router,
-								functionName: 'initializeWithEth',
-								account,
-								args: [initializedPairAddress, refreshed.mintAttoEth, quote.conditionalYesBps, maximumYes, maximumNo, minimumYes, minimumNo, minimumLiquidity, account, refreshed.deadline],
-								value: quote.amount,
-							})
-				})
+		return await guardedWrite(async () => {
+			await requireFreshSubmissionWindow(client, quote.market, quote.operation, refreshed.deadline)
+			await requireTokenMintFunding(client, configuration, quote.market, account, refreshed.mintAttoEth, quote.amount)
+			// The router creates the pair if needed and seeds it, or adds at its price if someone initialized it first.
+			return await client.writeContract({
+				abi: router.abi,
+				address: configuration.router,
+				functionName: 'provideLiquidity',
+				account,
+				args: [quote.market.pool, refreshed.mintAttoEth, quote.conditionalYesBps, maximumYes, maximumNo, minimumYes, minimumNo, minimumLiquidity, account, refreshed.deadline, quote.amount],
+				value: routerEthValue(quote.market, quote.amount),
+			})
+		})
 	}
 	const pairAddress = quote.market.pair
 	if (pairAddress === undefined) throw new Error('The trading pool disappeared while the transaction was checked')
@@ -141,9 +112,15 @@ export async function submitFreshLiquidity(client: WalletClient, configuration: 
 		return await guardedWrite(async () => {
 			await requireFreshSubmissionWindow(client, quote.market, quote.operation, refreshed.deadline)
 			await requireTokenMintFunding(client, configuration, quote.market, account, refreshed.mintAttoEth, quote.amount)
-			return tokenFunded(quote.market)
-				? await client.writeContract({ abi: router.abi, address: configuration.router, functionName: 'addLiquidityWithCollateral', account, args: [pairAddress, refreshed.mintAttoEth, maximumYes, maximumNo, minimumLiquidity, account, refreshed.deadline, quote.amount] })
-				: await client.writeContract({ abi: router.abi, address: configuration.router, functionName: 'addLiquidityWithEth', account, args: [pairAddress, refreshed.mintAttoEth, maximumYes, maximumNo, minimumLiquidity, account, refreshed.deadline], value: quote.amount })
+			// A zero conditional price only adds liquidity at the pair's price.
+			return await client.writeContract({
+				abi: router.abi,
+				address: configuration.router,
+				functionName: 'provideLiquidity',
+				account,
+				args: [quote.market.pool, refreshed.mintAttoEth, 0n, maximumYes, maximumNo, 0n, 0n, minimumLiquidity, account, refreshed.deadline, quote.amount],
+				value: routerEthValue(quote.market, quote.amount),
+			})
 		})
 	}
 	const minimumYes = retainApprovedMinimum(bounds.minimumYes, refreshed.expectedYes, 'YES')

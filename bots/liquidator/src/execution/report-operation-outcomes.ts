@@ -1,11 +1,12 @@
 import { sharedPoolPriceFeedAbi } from '@zoltar/bot-shared/contracts/abi'
 import { decodeEventLog, keccak256, toHex, type TransactionReceipt } from '@zoltar/bot-shared/ethereum'
 import { sameAddress } from '@zoltar/core-shared/evm/address'
+import { priceReportRejectionReason } from '@zoltar/statoblast-shared/statoblast/priceReportRejection'
 import type { PendingTransactionIntent } from '#state/operator-state'
 
 const attemptedTopic = keccak256(toHex('ReportOperationAttempted(uint256,address,uint256,bool)'))
 const deferredTopic = keccak256(toHex('PriceReportDeferred(uint256,uint256,uint256)'))
-const rejectedTopic = keccak256(toHex('PriceReportRejected(uint256,string,uint256,uint256,uint256,uint256)'))
+const rejectedTopic = keccak256(toHex('PriceReportRejected(uint256,uint8,uint256,uint256,uint256,uint256)'))
 
 /** Resolve from the receipt so live submission and restart recovery agree. */
 export function reportOperationOutcomes(intent: Pick<PendingTransactionIntent, 'reportOperations' | 'sender' | 'label'>, receipt: TransactionReceipt) {
@@ -19,7 +20,7 @@ export function reportOperationOutcomes(intent: Pick<PendingTransactionIntent, '
 		if (!sameAddress(log.address, report.feed) || (topic !== attemptedTopic && topic !== deferredTopic && topic !== rejectedTopic)) continue
 		const event = decodeEventLog({ abi: sharedPoolPriceFeedAbi, data: log.data, topics: log.topics })
 		if (event.eventName === 'PriceReportDeferred' && event.args.reportId === report.reportId) deferred = true
-		if (event.eventName === 'PriceReportRejected' && event.args.reportId === report.reportId) rejection = event.args.reason
+		if (event.eventName === 'PriceReportRejected' && event.args.reportId === report.reportId) rejection = priceReportRejectionReason(event.args.reason)
 		if (event.eventName === 'ReportOperationAttempted' && event.args.reportId === report.reportId && sameAddress(event.args.sponsor, intent.sender)) operations.set(event.args.operationIndex, event.args.success)
 	}
 	// A settlement above the report's base-fee ceiling keeps it pending; the

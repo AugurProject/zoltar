@@ -1,7 +1,7 @@
-import { securityPoolRuntimeIdentities, securityPoolCapitalLedgerAbi as capitalAbi, securityPoolCommitmentIndexAbi as indexAbi, securityPoolRepairAuctionAbi as auctionAbi, securityPoolUniformPriceRepairAuctionAbi as engineAbi } from '@zoltar/bot-shared/contracts/abi'
+import { securityPoolRuntimeIdentities, securityPoolCapitalLedgerAbi as capitalAbi, securityPoolCommitmentIndexAbi as indexAbi, securityPoolRepairAuctionAbi as auctionAbi } from '@zoltar/bot-shared/contracts/abi'
 import { getAddress, parseAbiItem, zeroAddress, type Address } from '@zoltar/bot-shared/ethereum'
 import { verifyRuntimeIdentity } from '@zoltar/bot-shared/monitoring/runtime-identity'
-import type { SecurityPoolCapitalSnapshot } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { boundCloneImplementation, repairAuctionCloneBindings, type SecurityPoolCapitalSnapshot } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import { record } from '@zoltar/bot-shared/infrastructure/json-validation'
 import type { ReadClient } from './read-client.ts'
 import type { SecurityPoolPosition } from './security-pool-monitor.ts'
@@ -25,12 +25,12 @@ function address(value: unknown): Address {
 const links = [parseAbiItem('function forkController() view returns (address)'), parseAbiItem('function repairAuctions(uint248 universeId) view returns (address)')] as const
 
 /** Follow only remaining winners at the same confirmed block; no losing-history scan. */
-export async function securityPoolAuctionPage(client: ReadClient, engine: Address, blockNumber: bigint, afterBidId: bigint, count: bigint, maximum: number) {
+export async function securityPoolAuctionPage(client: ReadClient, auction: Address, blockNumber: bigint, afterBidId: bigint, count: bigint, maximum: number) {
 	if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > 256) throw new Error('Invalid auction page size')
 	let cursor = afterBidId > count ? 0n : afterBidId
 	const ids: bigint[] = []
 	for (let index = 0; index < maximum; index++) {
-		const next = await client.readContract({ address: engine, abi: engineAbi, functionName: 'nextUnmaterializedBid', args: [cursor], blockNumber })
+		const next = await client.readContract({ address: auction, abi: auctionAbi, functionName: 'nextUnclaimedWinningBid', args: [cursor], blockNumber })
 		if (next === 0n) return { ids, auctionAfterBidId: 0n }
 		if (next > count || next === cursor || ids.includes(next)) throw new Error('Invalid auction winner cursor')
 		ids.push(next)
@@ -41,39 +41,28 @@ export async function securityPoolAuctionPage(client: ReadClient, engine: Addres
 
 export async function authenticateSecurityPoolAuction(client: ReadClient, snapshot: SecurityPoolCapitalSnapshot, auction: Address) {
 	const blockNumber = snapshot.blockNumber
-	const [fork, securityPool, capital, universe, token, authority, engine, finalized] = await Promise.all([
+	const [fork, securityPool, capital, universe, authority, closesAt, inventoryAttoRep, shortfallAttoEth, count, finalized] = await Promise.all([
 		client.readContract({ address: snapshot.securityPool, abi: links, functionName: 'forkController', blockNumber }),
 		client.readContract({ address: auction, abi: auctionAbi, functionName: 'securityPool', blockNumber }),
 		client.readContract({ address: auction, abi: auctionAbi, functionName: 'capital', blockNumber }),
 		client.readContract({ address: auction, abi: auctionAbi, functionName: 'universeId', blockNumber }),
-		client.readContract({ address: auction, abi: auctionAbi, functionName: 'repToken', blockNumber }),
 		client.readContract({ address: auction, abi: auctionAbi, functionName: 'forkAuthority', blockNumber }),
-		client.readContract({ address: auction, abi: auctionAbi, functionName: 'engine', blockNumber }),
+		client.readContract({ address: auction, abi: auctionAbi, functionName: 'closesAt', blockNumber }),
+		client.readContract({ address: auction, abi: auctionAbi, functionName: 'inventoryAttoRep', blockNumber }),
+		client.readContract({ address: auction, abi: auctionAbi, functionName: 'shortfallAttoEth', blockNumber }),
+		client.readContract({ address: auction, abi: auctionAbi, functionName: 'bidCount', blockNumber }),
 		client.readContract({ address: auction, abi: auctionAbi, functionName: 'finalized', blockNumber }),
 	])
 	if (typeof fork !== 'string') throw new Error('Security pool fork authority is invalid')
-	verifyRuntimeIdentity(await client.getCode({ address: auction, blockNumber }), securityPoolRuntimeIdentities.SecurityPoolRepairAuction, 'security pool auction')
-	verifyRuntimeIdentity(await client.getCode({ address: engine, blockNumber }), securityPoolRuntimeIdentities.SecurityPoolUniformPriceRepairAuction, 'auction engine')
-	const [registered, controller, count, closed] = await Promise.all([
-		client.readContract({ address: getAddress(fork), abi: links, functionName: 'repairAuctions', args: [snapshot.universeId], blockNumber }),
-		client.readContract({ address: engine, abi: engineAbi, functionName: 'controller', blockNumber }),
-		client.readContract({ address: engine, abi: engineAbi, functionName: 'bidCount', blockNumber }),
-		client.readContract({ address: engine, abi: engineAbi, functionName: 'finalized', blockNumber }),
-	])
+	// The auction is a clone of the shared implementation that binds its fork coordinator, pool, branch and sale terms.
+	const bindings = repairAuctionCloneBindings({ forkAuthority: getAddress(authority), securityPool: getAddress(securityPool), universeId: universe, closesAt, inventoryAttoRep, shortfallAttoEth })
+	const implementation = boundCloneImplementation(await client.getCode({ address: auction, blockNumber }), bindings, 'security pool auction')
+	verifyRuntimeIdentity(await client.getCode({ address: implementation, blockNumber }), securityPoolRuntimeIdentities.SecurityPoolRepairAuction, 'security pool auction')
+	const registered = await client.readContract({ address: getAddress(fork), abi: links, functionName: 'repairAuctions', args: [snapshot.universeId], blockNumber })
 	if (typeof registered !== 'string') throw new Error('Security pool auction registration is invalid')
-	if (
-		getAddress(securityPool) !== snapshot.securityPool ||
-		getAddress(capital) !== snapshot.capitalLedger ||
-		universe !== snapshot.universeId ||
-		getAddress(token) !== snapshot.repToken ||
-		getAddress(authority) !== getAddress(fork) ||
-		getAddress(registered) !== auction ||
-		getAddress(controller) !== auction ||
-		!closed ||
-		!finalized
-	)
+	if (getAddress(securityPool) !== snapshot.securityPool || getAddress(capital) !== snapshot.capitalLedger || universe !== snapshot.universeId || getAddress(authority) !== getAddress(fork) || getAddress(registered) !== auction || !finalized)
 		throw new Error('Auction custody identity does not match finalized security pool capital')
-	return { address: auction, engine: getAddress(engine), bidCount: count }
+	return { address: auction, bidCount: count }
 }
 
 /**
@@ -84,14 +73,14 @@ export async function authenticateSecurityPoolAuction(client: ReadClient, snapsh
 export async function loadSecurityPoolAuctionPosition(client: ReadClient, multicall3: Address, snapshot: SecurityPoolCapitalSnapshot, auction: Awaited<ReturnType<typeof authenticateSecurityPoolAuction>>, bidId: bigint): Promise<SecurityPoolPosition | undefined> {
 	if (bidId <= 0n || bidId > auction.bidCount) throw new Error('Auction bid is outside the authenticated registry')
 	const blockNumber = snapshot.blockNumber
-	const [positions, fill] = await Promise.all([client.readContract({ address: snapshot.capitalLedger, abi: capitalAbi, functionName: 'repairAuctionPositions', args: [[bidId]], blockNumber }), client.readContract({ address: auction.engine, abi: engineAbi, functionName: 'previewBid', args: [bidId], blockNumber })])
+	const [positions, fill] = await Promise.all([client.readContract({ address: snapshot.capitalLedger, abi: capitalAbi, functionName: 'repairAuctionPositions', args: [[bidId]], blockNumber }), client.readContract({ address: auction.address, abi: auctionAbi, functionName: 'previewBid', args: [bidId], blockNumber })])
 	const [position] = positions
 	if (position === undefined || positions.length !== 1) throw new Error('Auction bid position response is invalid')
 	// A claimed bid belongs exclusively to the ordinary position registry.
 	if (position.claimed || fill.filledLots === 0n) return undefined
 	const bidder = getAddress(position.bidder)
 	if (bidder === zeroAddress || getAddress(fill.bidder) !== bidder) throw new Error('Auction bid identity changed')
-	const materialize = { address: snapshot.capitalLedger, abi: capitalAbi, functionName: 'materializeRepairAuctionBids', args: [[bidId]] } as const
+	const materialize = { address: snapshot.capitalLedger, abi: capitalAbi, functionName: 'claimRepairAuctionBids', args: [[bidId]] } as const
 	const [joined] = await client.multicall({ contracts: [materialize], allowFailure: false, blockNumber, multicallAddress: multicall3 })
 	const id = joined?.[0]
 	if (joined === undefined || joined.length !== 1 || id === undefined || id === 0n) throw new Error('Auction bid did not join its bidder position')

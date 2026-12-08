@@ -10,7 +10,7 @@ import { createWriteClient, type WriteClient, writeContractAndWait } from '../te
 import { GENESIS_REPUTATION_TOKEN, TEST_ADDRESSES, GENESIS_UNIVERSE } from '../testSupport/simulator/utils/constants'
 import { getNonDecisionThresholdAttoRep } from '../testSupport/simulator/utils/contracts/escalationGame'
 import { withdrawFromEscalationGame } from '../testSupport/simulator/utils/contracts/questionLedger'
-import { addRepToMigrationBalance, forkUniverse, getRepTokenAddress, getTotalTheoreticalSupply, getZoltarAddress } from '../testSupport/simulator/utils/contracts/zoltar'
+import { addRepToMigrationBalance, forkUniverse, getRepTokenAddress, getTotalTheoreticalSupply, getZoltarAddress, getZoltarNonDecisionThreshold } from '../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion, makeQuestion } from '../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import { approveToken, getERC20Balance, overrideGenesisTheoreticalSupply as overrideGenesisFixtureSupply } from '../testSupport/simulator/utils/utilities'
@@ -51,7 +51,7 @@ describe('Escalation Game Fork Threshold Test', () => {
 	})
 	const depositToEscalationGame = (sender: WriteClient, pool: Address, outcome: QuestionOutcome, amount: bigint) => writeContractAndWait(sender, () => sender.writeContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: pool, functionName: 'depositWalletRepToEscalationGame', args: [outcome, amount] }))
 	const reporterBalance = async () => {
-		const ledger = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'reporterLedger', args: [GENESIS_UNIVERSE] })
+		const ledger = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'reporters' })
 		return client.readContract({ abi: reporterArtifact.abi, address: ledger, functionName: 'balanceOfGame', args: [questionLedgerAddresses.escalationGame] })
 	}
 	const capitalBalance = (owner = client.account.address) => client.readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'ownerCollateral', args: [owner] })
@@ -234,12 +234,7 @@ describe('Escalation Game Fork Threshold Test', () => {
 		const overriddenTotalSupply = forkThresholdAttoRep * DEFAULT_PROTOCOL_CONFIG.forkThresholdDivisor
 		await overrideGenesisTheoreticalSupply(overriddenTotalSupply)
 
-		const nonDecisionThresholdAttoRep = await client.readContract({
-			abi: Zoltar_Zoltar.abi,
-			address: getZoltarAddress(),
-			functionName: 'getNonDecisionThresholdAttoRep',
-			args: [GENESIS_UNIVERSE],
-		})
+		const nonDecisionThresholdAttoRep = await getZoltarNonDecisionThreshold(client, GENESIS_UNIVERSE)
 		const expectedThreshold = (forkThresholdAttoRep + 1n) / 2n
 		const twoOutcomeTotal = 2n * nonDecisionThresholdAttoRep
 

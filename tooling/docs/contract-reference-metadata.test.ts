@@ -3,11 +3,11 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { repositoryRoot } from '../repo/root.mts'
 import { assertAccountingExampleOwnership } from './check-docs-example-ownership.mts'
-import { assertCoordinatorDataFunctionInventory, entrypointSignaturesBySource, fallbackRoutedEntrypointSignatures, interfaceEntrypointExclusionsBySource, readDeclarationExclusionsBySource, stateChangingAbiFingerprintBySource } from './contract-reference-abi-surface.mts'
+import { assertCoordinatorDataFunctionInventory, entrypointSignaturesBySource, interfaceEntrypointExclusionsBySource, readDeclarationExclusionsBySource, stateChangingAbiFingerprintBySource } from './contract-reference-abi-surface.mts'
 import { delegateEventDeclarationMirrors, documentedEventSchemas } from './contract-reference-event-schemas.mts'
 import { renderAccountingExamples } from './contract-reference-examples.mts'
 import { contractReferences } from './contract-reference-metadata.mts'
-import { computeCompiledAbiFingerprint, countEntrypoints, getCompiledContractAbi, getFallbackSelectorReferences } from './contract-reference-abi-readers.mts'
+import { computeCompiledAbiFingerprint, countEntrypoints, getCompiledContractAbi } from './contract-reference-abi-readers.mts'
 import { assertCoordinatorDataEventAndEnumDeclarations } from './check-docs-catalog-declarations.mts'
 
 const missingSources = (sourcePaths: Iterable<string>) => [...sourcePaths].filter(sourcePath => !existsSync(path.join(repositoryRoot, sourcePath)))
@@ -36,7 +36,7 @@ test('coordinator function inventory requires every signature and exact mutabili
 	expect(() => assertCoordinatorDataFunctionInventory(JSON.stringify({ ...data, functions: { collateralToken: 'nonpayable' } }), artifacts)).toThrow('mutability must match')
 })
 
-test('ABI readers reject incomplete artifacts and keep fallback selectors within their body', () => {
+test('ABI readers reject incomplete artifacts and count every entrypoint signature', () => {
 	const abi = [{ type: 'function', name: 'request', inputs: [] }]
 	expect(getCompiledContractAbi({ contracts: { 'contracts/Oracle.sol': { Oracle: { abi } } } }, 'solidity/contracts/Oracle.sol', 'Oracle')).toEqual(abi)
 	expect(() => getCompiledContractAbi({ contracts: {} }, 'solidity/contracts/Oracle.sol', 'Oracle')).toThrow('missing contracts/Oracle.sol')
@@ -49,8 +49,6 @@ test('ABI readers reject incomplete artifacts and keep fallback selectors within
 		),
 	).toBe(3)
 	expect(() => countEntrypoints(undefined)).toThrow('at least one entrypoint')
-	expect(getFallbackSelectorReferences('fallback() external { if (true) { A.request.selector; } A.request.selector; B.settle.selector; }\nfunction other() external { C.other.selector; }', 'Oracle')).toEqual(['A.request', 'B.settle'])
-	expect(() => getFallbackSelectorReferences('fallback() external {', 'Oracle')).toThrow('balanced')
 })
 
 test('contract references document each contract once from an existing Solidity source', () => {
@@ -62,17 +60,7 @@ test('contract references document each contract once from an existing Solidity 
 test('ABI surface and event tables only name existing Solidity sources', () => {
 	expect(missingSources([...Object.keys(entrypointSignaturesBySource), ...Object.keys(stateChangingAbiFingerprintBySource), ...Object.keys(readDeclarationExclusionsBySource)])).toEqual([])
 	expect(missingSources([...documentedEventSchemas, ...delegateEventDeclarationMirrors].map(event => event.sourcePath))).toEqual([])
-	expect(missingSources([...Object.keys(interfaceEntrypointExclusionsBySource), ...Object.keys(fallbackRoutedEntrypointSignatures), ...Object.values(fallbackRoutedEntrypointSignatures).flatMap(signaturesByDelegateSource => Object.keys(signaturesByDelegateSource))])).toEqual([])
-})
-
-test('every fallback-routed selector is documented by a row on the contract that routes it', () => {
-	for (const [routerSourcePath, signaturesByDelegateSource] of Object.entries(fallbackRoutedEntrypointSignatures)) {
-		const reference = contractReferences.find(candidate => candidate.sourcePath === routerSourcePath)
-		expect(reference).toBeDefined()
-		const documented = (reference?.interactions ?? []).flatMap(interaction => interaction.declarations.filter(declaration => declaration.kind === 'fallback-routed').map(declaration => `${declaration.sourcePath}#${declaration.name}`))
-		const configured = Object.entries(signaturesByDelegateSource).flatMap(([delegateSourcePath, signaturesByName]) => Object.keys(signaturesByName).map(name => `${delegateSourcePath}#${name}`))
-		expect(documented.toSorted()).toEqual(configured.toSorted())
-	}
+	expect(missingSources([...Object.keys(interfaceEntrypointExclusionsBySource)])).toEqual([])
 })
 
 test('accounting examples render only for the contracts whose rules they explain', () => {

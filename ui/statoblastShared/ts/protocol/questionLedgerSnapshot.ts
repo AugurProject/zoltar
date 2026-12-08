@@ -1,6 +1,6 @@
 import { questionErrors } from '../copy/protocolErrors.js'
 import { zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_EscalationGame_EscalationGame as gameArtifact, statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact } from '../contractArtifact.js'
+import { statoblast_EscalationGame_EscalationGame as gameArtifact, statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact } from '../contractArtifact.js'
 import { Zoltar_Zoltar } from '@zoltar/ui-core-shared/contractArtifact.js'
 import { QUESTION_LEDGER_QUESTION_OUTCOME_ABI } from './questionLedgerAbi.js'
 import type { ReadClient } from '@zoltar/ui-core-shared/types/contracts.js'
@@ -17,11 +17,10 @@ export async function loadQuestionLedgerDetails(client: ReadClient, questionLedg
 	const infrastructure = getInfraContractAddresses()
 	const ledger = { abi: poolArtifact.abi, address: questionLedgerAddress }
 	const readState = async () => {
-		const [confirmedId, capital, securityPoolAddress, escalationGameAddress, systemState, outcome, [forkTime, forkQuestionId], initialReportingResponseWindow] = await readRequiredMulticall(
+		const [confirmedId, securityPoolAddress, escalationGameAddress, systemState, outcome, [forkTime, forkQuestionId], initialReportingResponseWindow] = await readRequiredMulticall(
 			client,
 			[
 				{ ...ledger, functionName: 'questionId' },
-				{ ...ledger, functionName: 'securityPoolCustody' },
 				{ abi: factoryArtifact.abi, address: infrastructure.securityPoolFactory, functionName: 'securityPoolOf', args: [questionLedgerAddress] },
 				{ ...ledger, functionName: 'escalationGame' },
 				{ ...ledger, functionName: 'systemState' },
@@ -32,19 +31,18 @@ export async function loadQuestionLedgerDetails(client: ReadClient, questionLedg
 			blockNumber,
 		)
 		if (confirmedId !== questionId) throw new Error(questionErrors.idMismatch)
-		if (capital === zeroAddress || securityPoolAddress === zeroAddress) throw new Error(questionErrors.poolMissing)
+		if (securityPoolAddress === zeroAddress) throw new Error(questionErrors.poolMissing)
 		const game = { abi: gameArtifact.abi, address: escalationGameAddress, blockNumber }
 		const hasGame = escalationGameAddress !== zeroAddress
-		const [central, hasForkContinuationEscalationGame, hasReachedNonDecision, validUntil] = await Promise.all([
-			loadCentralSecurityPoolQuestion(client, questionLedgerAddress, capital, blockNumber),
+		const [central, hasForkContinuationEscalationGame, hasReachedNonDecision] = await Promise.all([
+			loadCentralSecurityPoolQuestion(client, questionLedgerAddress, blockNumber),
 			hasGame && client.readContract({ ...game, functionName: 'forkContinuation' }),
 			forkTime > 0n ? hasGame && client.readContract({ ...game, functionName: 'hasReachedNonDecision' }) : undefined,
-			client.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'priceValidUntil', blockNumber }),
 		])
-		return { central, securityPoolAddress, escalationGameAddress, systemState, outcome, forkTime, forkQuestionId, initialReportingResponseWindow, validUntil, hasForkContinuationEscalationGame, hasReachedNonDecision }
+		return { central, securityPoolAddress, escalationGameAddress, systemState, outcome, forkTime, forkQuestionId, initialReportingResponseWindow, hasForkContinuationEscalationGame, hasReachedNonDecision }
 	}
 	const [state, marketDetails] = await Promise.all([readState(), loadMarketDetails(client, questionId)])
-	const { central, securityPoolAddress, escalationGameAddress, outcome, forkTime, forkQuestionId, initialReportingResponseWindow, validUntil, hasForkContinuationEscalationGame, hasReachedNonDecision } = state
+	const { central, securityPoolAddress, escalationGameAddress, outcome, forkTime, forkQuestionId, initialReportingResponseWindow, hasForkContinuationEscalationGame, hasReachedNonDecision } = state
 	return {
 		securityPoolAddress,
 		hasEscalationGame: escalationGameAddress !== zeroAddress,
@@ -61,7 +59,7 @@ export async function loadQuestionLedgerDetails(client: ReadClient, questionLedg
 		feeEligibleUnderwritingLimitAttoEth: central.feeEligibleUnderwritingLimitAttoEth,
 		ordinaryEscalationGameStarted: escalationGameAddress !== zeroAddress && !hasForkContinuationEscalationGame,
 		initialReportingResponseWindow,
-		oraclePriceValidUntilTimestamp: validUntil > 0 ? BigInt(validUntil) : undefined,
+		oraclePriceValidUntilTimestamp: central.priceValidUntil > 0n ? central.priceValidUntil : undefined,
 		marketDetails,
 		questionOutcome: getReportingOutcomeKey(outcome),
 		questionId: formatQuestionIdHex(questionId),

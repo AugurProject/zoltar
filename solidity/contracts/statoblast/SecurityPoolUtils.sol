@@ -14,6 +14,11 @@ library SecurityPoolUtils {
 		return supplyBasedDepositAttoRep < 1e18 ? 1e18 : supplyBasedDepositAttoRep;
 	}
 
+	/// @dev The escalation non-decision threshold: half of the universe's fork threshold, rounded up.
+	function nonDecisionThresholdAttoRep(uint256 forkThresholdAttoRep) internal pure returns (uint256) {
+		return forkThresholdAttoRep / 2 + (forkThresholdAttoRep % 2);
+	}
+
 	/// @dev `amount`'s share of a cumulative position moving from `fromPosition` to `toPosition` out of `total`.
 	/// Differences of cumulative floors conserve every unit across partial claims;
 	/// flooring each claim independently would leave rounding dust unallocated.

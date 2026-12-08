@@ -70,7 +70,7 @@
 		{
 			"path": "reference/contracts/zoltar.html",
 			"title": "Zoltar",
-			"summary": "Read surface and the forkUniverse, burnRep, deployChild, and migration-balance entrypoints.",
+			"summary": "Read surface and the forkUniverse, burnRep, ensureChild, and migration-balance entrypoints.",
 			"section": "reference",
 			"topic": "Contracts",
 			"keywords": ["fork", "universe", "migration", "child REP"]

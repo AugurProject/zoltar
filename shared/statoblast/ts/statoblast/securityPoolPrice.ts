@@ -5,6 +5,7 @@ import type { SecurityPoolReadClient } from './securityPoolRead.js'
 import { decodeAddress, decodeBool, decodeUint } from './securityPoolDecoding.js'
 
 const abi = parseAbi([
+	'function forkController() view returns (address)',
 	'function factory() view returns (address)',
 	'function originUniverseId() view returns (uint248)',
 	'function getQuestions(uint256 start,uint256 count) view returns (uint256[])',
@@ -13,8 +14,6 @@ const abi = parseAbi([
 	'function universeId() view returns (uint248)',
 	'function getRepToken(uint248 universeId) view returns (address)',
 	'function securityPoolOf(address pool) view returns (address)',
-	'function getQuestionLedgerOriginId(address pool) view returns (bytes32)',
-	'function getQuestionLedger(bytes32 origin,uint248 universeId) view returns (address)',
 	'function sharedPriceFeeds(address securityPool,uint248 universeId) view returns (address)',
 	'function priceFeed(uint248 universeId) view returns (address)',
 	'function isPriceReportingOpen(uint248 universeId) view returns (bool)',
@@ -58,29 +57,33 @@ export async function loadSecurityPoolPriceSnapshot(parameters: { client: PriceR
 	if (parameters.blockNumber !== undefined && block.number !== parameters.blockNumber) throw new Error('Price preparation returned another block.')
 	const blockNumber = block.number
 	const read = (target: Address, functionName: string, args: readonly AbiValue[] = []) => client.readContract({ address: target, abi, functionName, args, blockNumber })
-	const [factoryValue, originUniverseValue, protocolValue, feedValue, openValue, eth] = await Promise.all([
+	const [factoryValue, originUniverseValue, protocolValue, feedValue, forkControllerValue, eth] = await Promise.all([
 		read(securityPool, 'factory'),
 		read(securityPool, 'originUniverseId'),
 		read(securityPool, 'zoltar'),
 		read(securityPool, 'priceFeed', [universeId]),
-		read(securityPool, 'isPriceReportingOpen', [universeId]),
+		read(securityPool, 'forkController'),
 		client.getBalance({ address: owner, blockNumber }),
 	])
 	const factory = decodeAddress(factoryValue, 'Security pool deployment contract')
 	const originUniverseId = decodeUint(originUniverseValue, 'Origin universe', 248)
 	const zoltar = decodeAddress(protocolValue, 'universe contract for the security pool')
 	const feed = decodeAddress(feedValue, 'Security pool price feed', true)
+	const [openValue, questionPage, factoryProtocol, registeredFeed, repValue] = await Promise.all([
+		read(decodeAddress(forkControllerValue, 'fork contract for the security pool'), 'isPriceReportingOpen', [universeId]),
+		read(securityPool, 'getQuestions', [0n, 1n]),
+		read(factory, 'zoltar'),
+		read(factory, 'sharedPriceFeeds', [securityPool, universeId]),
+		read(zoltar, 'getRepToken', [universeId]),
+	])
 	const reportingOpen = decodeBool(openValue, 'Reporting window must be a boolean.')
-	const [questionPage, factoryProtocol, registeredFeed, repValue] = await Promise.all([read(securityPool, 'getQuestions', [0n, 1n]), read(factory, 'zoltar'), read(factory, 'sharedPriceFeeds', [securityPool, universeId]), read(zoltar, 'getRepToken', [universeId])])
 	if (decodeAddress(factoryProtocol, 'universe contract for pool deployment') !== zoltar || decodeAddress(registeredFeed, 'Registered price feed', true) !== feed) throw new Error('Security pool price identities do not match.')
 	if (!Array.isArray(questionPage) || questionPage.length > 1) throw new Error('Invalid security pool preparation source page.')
 	let sourcePool: Address | undefined
 	if (questionPage.length === 1) {
 		sourcePool = decodeAddress(await read(securityPool, 'getQuestionLedger', [decodeUint(questionPage[0], 'Source question'), originUniverseId]), 'Preparation source')
-		const [sourceSecurityPool, sourceOrigin] = await Promise.all([read(factory, 'securityPoolOf', [sourcePool]), read(factory, 'getQuestionLedgerOriginId', [sourcePool])])
-		if (typeof sourceOrigin !== 'string' || !isHex(sourceOrigin) || sourceOrigin.length !== 66) throw new Error('Invalid preparation source origin.')
-		if (decodeAddress(sourceSecurityPool, 'Source security pool') !== securityPool || decodeAddress(await read(factory, 'getQuestionLedger', [sourceOrigin, originUniverseId]), 'Registered source question') !== sourcePool)
-			throw new Error('The source question does not match the question registered for this security pool.')
+		// The security pool reads its ledgers from the factory's registry, which also records each ledger's security pool.
+		if (decodeAddress(await read(factory, 'securityPoolOf', [sourcePool]), 'Source security pool') !== securityPool) throw new Error('The source question does not match the question registered for this security pool.')
 	}
 	const repToken = decodeAddress(repValue, 'Branch REP', true)
 	let observation:
@@ -250,7 +253,7 @@ export function buildSecurityPoolPriceOperationsRequest(snapshot: SecurityPoolPr
 			'function claimEarnings(address recipient)',
 			'function takeOver(uint96 id,uint256 commitment,uint256 minimumTakeoverReward,uint256 maximumOwnRep) returns (uint96)',
 			'function takeOverWithBounds(uint96 id,uint256 commitment,uint256 minimumTakeoverReward,uint256 maximumOwnRep,(uint256 maximumOwnerPrincipal,uint256 maximumOwnerCommitment,uint256 expectedTargetHealthFactorBps,uint256 expectedAcceptedPriceEpoch,uint96 expectedSourceBatch) bounds) returns (uint96)',
-			'function materializeRepairAuctionBids(uint256[] bidIds)',
+			'function claimRepairAuctionBids(uint256[] bidIds)',
 			'function takeOverRepairAuctionBid(uint256 bidId,uint256 commitment,uint256 minimumTakeoverReward,uint256 maximumOwnRep,(uint256 maximumOwnerPrincipal,uint256 maximumOwnerCommitment,uint256 expectedTargetHealthFactorBps,uint256 expectedAcceptedPriceEpoch,uint96 expectedSourceBatch) bounds)',
 		]).map(item => toFunctionSelector(item)),
 	)

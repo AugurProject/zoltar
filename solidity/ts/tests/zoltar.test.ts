@@ -12,7 +12,7 @@ import { addressString } from '../testSupport/simulator/utils/bigint'
 import { decodeEventLog, encodeDeployData, parseAbi, getAddress, hexToBytes, isHex, type Address } from '@zoltar/core-shared/evm/ethereum'
 import {
 	addRepToMigrationBalance,
-	deployChild,
+	ensureChild,
 	ensureZoltarDeployed,
 	forkUniverse,
 	getMigrationRepBalanceAttoRep,
@@ -26,6 +26,7 @@ import {
 	getZoltarForkThresholdDivisor,
 	isZoltarDeployed,
 	splitMigrationRep,
+	getZoltarNonDecisionThreshold,
 } from '../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion, getAnswerOptionName, makeQuestion } from '../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
@@ -73,7 +74,7 @@ describe('Contract Test Suite', () => {
 		await assert.rejects(forkUniverse(client, unknown, questionId), /Unknown universe/)
 		await forkUniverse(client, 0n, questionId)
 		await assert.rejects(forkUniverse(client, unknown, questionId), /Unknown universe/)
-		await deployChild(client, 0n, 1n)
+		await ensureChild(client, 0n, 1n)
 		await assert.rejects(forkUniverse(client, unknown, questionId), /Unknown universe/)
 		assert.strictEqual(BigInt((await getUniverseData(client, unknown)).reputationToken), 0n, 'a rejected fork must not create the universe')
 		assert.strictEqual((await getUniverseData(client, unknown)).forkTime, 0n, 'a rejected fork must not record a fork time')
@@ -110,7 +111,7 @@ describe('Contract Test Suite', () => {
 		await createQuestion(client, question, outcomes)
 		await approveToken(client, addressString(GENESIS_REPUTATION_TOKEN), getZoltarAddress())
 		await forkUniverse(client, GENESIS_UNIVERSE, getQuestionId(question, outcomes))
-		await deployChild(client, GENESIS_UNIVERSE, 1n)
+		await ensureChild(client, GENESIS_UNIVERSE, 1n)
 		const child = getChildUniverseId(GENESIS_UNIVERSE, 1n)
 		const universeSupplySlot = formatStorageSlot(REPUTATION_TOKEN_THEORETICAL_SUPPLY_SLOT)
 		const divisor = DEFAULT_PROTOCOL_CONFIG.forkThresholdDivisor
@@ -144,7 +145,7 @@ describe('Contract Test Suite', () => {
 		assert.strictEqual(await getMigrationRepBalanceAttoRep(client, GENESIS_UNIVERSE, client.account.address), forkThresholdAttoRep - forkHaircut, 'fork initiator migration credit should exclude the admission haircut')
 
 		const outcomeIndex = 1n
-		await deployChild(client, GENESIS_UNIVERSE, outcomeIndex)
+		await ensureChild(client, GENESIS_UNIVERSE, outcomeIndex)
 		const childUniverseId = getChildUniverseId(GENESIS_UNIVERSE, outcomeIndex)
 		const expectedMaximumSupply = parentSupplyBeforeFork - forkHaircut
 		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, childUniverseId), expectedMaximumSupply, 'child theoretical maximum should exclude the fork admission haircut')
@@ -363,7 +364,7 @@ describe('Contract Test Suite', () => {
 			// No REP token is deployed for this universe, so the burn call reverts without a reason.
 			/execution reverted/,
 		)
-		await assert.rejects(deployChild(client, GENESIS_UNIVERSE, 1n), /Universe has not forked, so child universes are unavailable/)
+		await assert.rejects(ensureChild(client, GENESIS_UNIVERSE, 1n), /Universe has not forked, so child universes are unavailable/)
 		await assert.rejects(addRepToMigrationBalance(client, GENESIS_UNIVERSE, 1n), /Universe has not forked, so migration balance cannot be added/)
 		await assert.rejects(splitMigrationRep(client, GENESIS_UNIVERSE, 1n, [1n]), /Universe has not forked, so migration REP cannot be split/)
 
@@ -413,8 +414,9 @@ describe('Contract Test Suite', () => {
 		await forkUniverse(client, GENESIS_UNIVERSE, questionId)
 
 		await assert.rejects(forkUniverse(client, GENESIS_UNIVERSE, questionId), /Universe already forked/)
-		await deployChild(client, GENESIS_UNIVERSE, 1n)
-		await assert.rejects(deployChild(client, GENESIS_UNIVERSE, 1n), /Child universe already deployed for this outcome/)
+		await ensureChild(client, GENESIS_UNIVERSE, 1n)
+		const repeatReceipt = await client.waitForTransactionReceipt({ hash: await ensureChild(client, GENESIS_UNIVERSE, 1n) })
+		assert.strictEqual(repeatReceipt.logs.length, 0, 'an existing child is returned without redeploying it or emitting DeployChild again')
 	})
 
 	test('canForkQuestion', async () => {
@@ -511,7 +513,7 @@ describe('Contract Test Suite', () => {
 		}
 	})
 
-	test('prepareAndSplitMigrationRep prepares the supplied REP amount and rolls preparation back when splitting fails', async () => {
+	test('splitMigrationRep prepares the supplied REP amount and rolls preparation back when splitting fails', async () => {
 		await approveToken(client, addressString(GENESIS_REPUTATION_TOKEN), getZoltarAddress())
 		const questionData = { title: 'Atomic REP preparation and split', description: '', startTime: 0n, endTime: 0n, numTicks: 0n, displayValueMin: 0n, displayValueMax: 0n, answerUnit: '' }
 		const outcomes = sortStringArrayByKeccak(['Yes', 'No'])
@@ -524,7 +526,7 @@ describe('Contract Test Suite', () => {
 				migrator.writeContract({
 					address: getZoltarAddress(),
 					abi: Zoltar_Zoltar.abi,
-					functionName: 'prepareAndSplitMigrationRep',
+					functionName: 'splitMigrationRep',
 					args: [GENESIS_UNIVERSE, amount, indexes, preparationAttoRep],
 				}),
 			)
@@ -661,7 +663,7 @@ describe('Contract Test Suite', () => {
 		strictEqualTypeSafe(await getUniverseTheoreticalSupplyAttoRep(client, childUniverseId), childTheoreticalSupply, 'minting migration REP must not change the child theoretical maximum')
 	})
 
-	test('deployChild creates a child universe without requiring migration balance', async () => {
+	test('ensureChild creates a child universe without requiring migration balance', async () => {
 		const zoltar = getZoltarAddress()
 		await approveToken(client, addressString(GENESIS_REPUTATION_TOKEN), zoltar)
 
@@ -671,7 +673,7 @@ describe('Contract Test Suite', () => {
 		const questionId = getQuestionId(questionData, outcomes)
 		await forkUniverse(client, GENESIS_UNIVERSE, questionId)
 
-		// Use a second account that has no migration balance to call deployChild.
+		// Use a second account that has no migration balance to call ensureChild.
 		// This verifies the property createZoltarChildUniverse in the UI relies on:
 		// any caller can deploy a child universe regardless of migration balance.
 		const deployer = createWriteClient(mockWindow, TEST_ADDRESSES[2])
@@ -679,15 +681,17 @@ describe('Contract Test Suite', () => {
 		assert.strictEqual(deployerMigrationBalance, 0n, 'deployer should have no migration balance')
 
 		const outcomeIndex = 0n
-		await deployChild(deployer, GENESIS_UNIVERSE, outcomeIndex)
+		await ensureChild(deployer, GENESIS_UNIVERSE, outcomeIndex)
 
 		const childUniverseId = getChildUniverseId(GENESIS_UNIVERSE, outcomeIndex)
 		const childRepToken = getRepTokenAddress(childUniverseId)
-		assert.ok(await contractExists(deployer, childRepToken), 'child universe rep token should be deployed after deployChild')
+		assert.ok(await contractExists(deployer, childRepToken), 'child universe rep token should be deployed after ensureChild')
 
 		const childUniverseData = await getUniverseData(deployer, childUniverseId)
 		assert.strictEqual(childUniverseData.forkingOutcomeIndex, outcomeIndex, 'child universe should record the correct outcome index')
 		assert.strictEqual(childUniverseData.parentUniverseId, GENESIS_UNIVERSE, 'child universe should point back to the parent')
+		assert.strictEqual(childUniverseData.forkQuestionId, 0n, 'an unforked child has no fork question of its own')
+		assert.strictEqual((await getUniverseData(deployer, GENESIS_UNIVERSE)).forkQuestionId, questionId, 'the question that created the child stays on the parent')
 	})
 
 	test('child REP names follow successful global deployment order without affecting predicted addresses', async () => {
@@ -702,9 +706,9 @@ describe('Contract Test Suite', () => {
 		const secondUniverseId = getChildUniverseId(GENESIS_UNIVERSE, 2n)
 		const firstPredictedAddress = getRepTokenAddress(firstUniverseId)
 		const secondPredictedAddress = getRepTokenAddress(secondUniverseId)
-		const firstDeploymentHash = await deployChild(client, GENESIS_UNIVERSE, 2n)
+		const firstDeploymentHash = await ensureChild(client, GENESIS_UNIVERSE, 2n)
 		const firstDeploymentReceipt = await client.waitForTransactionReceipt({ hash: firstDeploymentHash })
-		await deployChild(client, GENESIS_UNIVERSE, 1n)
+		await ensureChild(client, GENESIS_UNIVERSE, 1n)
 
 		assert.strictEqual(getRepTokenAddress(secondUniverseId), secondPredictedAddress)
 		assert.strictEqual(getRepTokenAddress(firstUniverseId), firstPredictedAddress)
@@ -739,7 +743,7 @@ describe('Contract Test Suite', () => {
 		const outcomes = sortStringArrayByKeccak(['Yes', 'No'])
 		await createQuestion(client, questionData, outcomes)
 		await forkUniverse(client, GENESIS_UNIVERSE, getQuestionId(questionData, outcomes))
-		await deployChild(client, GENESIS_UNIVERSE, 1n)
+		await ensureChild(client, GENESIS_UNIVERSE, 1n)
 		await splitMigrationRep(client, GENESIS_UNIVERSE, 1n, [1n])
 		const childUniverseId = getChildUniverseId(GENESIS_UNIVERSE, 1n)
 		const childToken = getRepTokenAddress(childUniverseId)
@@ -764,10 +768,10 @@ describe('Contract Test Suite', () => {
 		const outcomes = sortStringArrayByKeccak(['Yes', 'No'])
 		await createQuestion(client, questionData, outcomes)
 		await forkUniverse(client, GENESIS_UNIVERSE, getQuestionId(questionData, outcomes))
-		await assert.rejects(deployChild(client, GENESIS_UNIVERSE, 3n), /Malformed outcome index/)
+		await assert.rejects(ensureChild(client, GENESIS_UNIVERSE, 3n), /Malformed outcome index/)
 		assert.strictEqual(await client.readContract({ abi: Zoltar_Zoltar.abi, address: getZoltarAddress(), functionName: 'childReputationTokenCount' }), 0n)
-		await deployChild(client, GENESIS_UNIVERSE, 1n)
-		await assert.rejects(deployChild(client, GENESIS_UNIVERSE, 1n), /already deployed/)
+		await ensureChild(client, GENESIS_UNIVERSE, 1n)
+		await ensureChild(client, GENESIS_UNIVERSE, 1n)
 		assert.strictEqual(await client.readContract({ abi: Zoltar_Zoltar.abi, address: getZoltarAddress(), functionName: 'childReputationTokenCount' }), 1n)
 	})
 
@@ -782,7 +786,7 @@ describe('Contract Test Suite', () => {
 		}
 		await forkUniverse(client, GENESIS_UNIVERSE, await createEndedBinaryQuestion('parent fork for nested REP'))
 		const childUniverseId = getChildUniverseId(GENESIS_UNIVERSE, 1n)
-		await deployChild(client, GENESIS_UNIVERSE, 1n)
+		await ensureChild(client, GENESIS_UNIVERSE, 1n)
 		const childRep = getRepTokenAddress(childUniverseId)
 		assert.strictEqual(await client.readContract({ abi: ReputationToken_ReputationToken.abi, address: childRep, functionName: 'zoltar' }), zoltar, 'child REP should expose its immutable Zoltar owner')
 		const childForkThreshold = (await getUniverseTheoreticalSupplyAttoRep(client, childUniverseId)) / DEFAULT_PROTOCOL_CONFIG.forkThresholdDivisor
@@ -802,13 +806,13 @@ describe('Contract Test Suite', () => {
 		assert.strictEqual(await client.readContract({ abi: ReputationToken_ReputationToken.abi, address: childRep, functionName: 'allowance', args: [client.account.address, zoltar] }), 0n, 'all rejected child permit calls must preserve zero allowance')
 		await addRepToMigrationBalance(client, childUniverseId, 1n)
 		const nestedUniverseId = getChildUniverseId(childUniverseId, 2n)
-		await deployChild(client, childUniverseId, 2n)
+		await ensureChild(client, childUniverseId, 2n)
 		const nestedRep = getRepTokenAddress(nestedUniverseId)
 		assert.strictEqual(await client.readContract({ abi: ReputationToken_ReputationToken.abi, address: childRep, functionName: 'symbol' }), 'REP1')
 		assert.strictEqual(await client.readContract({ abi: ReputationToken_ReputationToken.abi, address: nestedRep, functionName: 'symbol' }), 'REP2')
 	})
 
-	test('deployChild rejects malformed child universe outcomes', async () => {
+	test('ensureChild rejects malformed child universe outcomes', async () => {
 		const zoltar = getZoltarAddress()
 		await approveToken(client, addressString(GENESIS_REPUTATION_TOKEN), zoltar)
 
@@ -821,7 +825,7 @@ describe('Contract Test Suite', () => {
 		const malformedOutcomeIndex = 3n
 		const childUniverseId = getChildUniverseId(GENESIS_UNIVERSE, malformedOutcomeIndex)
 		const childRepToken = getRepTokenAddress(childUniverseId)
-		await assert.rejects(deployChild(client, GENESIS_UNIVERSE, malformedOutcomeIndex), /Malformed outcome index for the universe fork question/)
+		await assert.rejects(ensureChild(client, GENESIS_UNIVERSE, malformedOutcomeIndex), /Malformed outcome index for the universe fork question/)
 		assert.ok(!(await contractExists(client, childRepToken)), 'malformed child universe rep token should not be deployed')
 
 		const migrationBalance = await getMigrationRepBalanceAttoRep(client, GENESIS_UNIVERSE, client.account.address)
@@ -857,7 +861,7 @@ describe('Contract Test Suite', () => {
 		for (const outcomeIndex of validScalarOutcomeIndexes) {
 			const childUniverseId = getChildUniverseId(GENESIS_UNIVERSE, outcomeIndex)
 			const childRepToken = getRepTokenAddress(childUniverseId)
-			const deployChildHash = await deployChild(client, GENESIS_UNIVERSE, outcomeIndex)
+			const deployChildHash = await ensureChild(client, GENESIS_UNIVERSE, outcomeIndex)
 			const deployChildReceipt = await client.waitForTransactionReceipt({ hash: deployChildHash })
 			const childUniverseData = await getUniverseData(client, childUniverseId)
 			const childSupply = await getTotalTheoreticalSupply(client, childRepToken)
@@ -903,14 +907,14 @@ describe('Contract Test Suite', () => {
 
 		const malformedScalarOutcomeIndex = 11n
 		const malformedChildUniverseId = getChildUniverseId(GENESIS_UNIVERSE, malformedScalarOutcomeIndex)
-		await assert.rejects(deployChild(client, GENESIS_UNIVERSE, malformedScalarOutcomeIndex), /Malformed outcome index for the universe fork question/)
+		await assert.rejects(ensureChild(client, GENESIS_UNIVERSE, malformedScalarOutcomeIndex), /Malformed outcome index for the universe fork question/)
 		assert.ok(!(await contractExists(client, getRepTokenAddress(malformedChildUniverseId))), 'malformed scalar child universe should not be deployed')
 
 		const canonicalScalarOutcomeIndex = getScalarOutcomeIndex(scalarQuestionData, 5n)
 		const aliasedScalarOutcomeIndex = withScalarReservedBits(canonicalScalarOutcomeIndex, 0x4567n)
 		const aliasedChildUniverseId = getChildUniverseId(GENESIS_UNIVERSE, aliasedScalarOutcomeIndex)
 		assert.ok(aliasedChildUniverseId !== getChildUniverseId(GENESIS_UNIVERSE, canonicalScalarOutcomeIndex), 'reserved-bit alias should still hash to a distinct child id before validation')
-		await assert.rejects(deployChild(client, GENESIS_UNIVERSE, aliasedScalarOutcomeIndex), /Malformed outcome index for the universe fork question/)
+		await assert.rejects(ensureChild(client, GENESIS_UNIVERSE, aliasedScalarOutcomeIndex), /Malformed outcome index for the universe fork question/)
 		assert.ok(!(await contractExists(client, getRepTokenAddress(aliasedChildUniverseId))), 'reserved-bit scalar alias should not deploy a child universe')
 
 		const migrationBalance = await getMigrationRepBalanceAttoRep(client, GENESIS_UNIVERSE, client.account.address)
@@ -990,14 +994,14 @@ describe('Contract Test Suite', () => {
 		const questionId = getQuestionId(questionData, outcomes)
 
 		await forkUniverse(client, GENESIS_UNIVERSE, questionId)
-		await deployChild(client, GENESIS_UNIVERSE, 0n)
+		await ensureChild(client, GENESIS_UNIVERSE, 0n)
 		const earlyChildSupply = await getTotalTheoreticalSupply(client, getRepTokenAddress(getChildUniverseId(GENESIS_UNIVERSE, 0)))
 
 		const remainingRepBalance = await getERC20Balance(client, getRepTokenAddress(GENESIS_UNIVERSE), client.account.address)
 		const additionalMigrationAmount = remainingRepBalance / 10n
 		await addRepToMigrationBalance(client, GENESIS_UNIVERSE, additionalMigrationAmount)
 
-		await deployChild(client, GENESIS_UNIVERSE, 1n)
+		await ensureChild(client, GENESIS_UNIVERSE, 1n)
 		const lateChildSupply = await getTotalTheoreticalSupply(client, getRepTokenAddress(getChildUniverseId(GENESIS_UNIVERSE, 1)))
 
 		assert.ok(earlyChildSupply > 0n, 'early child supply should remain positive')
@@ -1017,12 +1021,12 @@ describe('Contract Test Suite', () => {
 		const question = makeQuestion('live genesis supply, fixed child cap')
 		await createQuestion(client, question, ['Yes', 'No'])
 		await forkUniverse(client, 0n, getQuestionId(question, ['Yes', 'No']))
-		await deployChild(client, 0n, 0n)
+		await ensureChild(client, 0n, 0n)
 		const cap = await getUniverseTheoreticalSupplyAttoRep(client, getChildUniverseId(0n, 0n))
 		const frozen = await getUniverseTheoreticalSupplyAttoRep(client, 0n)
 		await overrideGenesisTheoreticalSupply(mockWindow, client, addressString(GENESIS_REPUTATION_TOKEN), initial)
 		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, 0n), frozen)
-		await deployChild(client, 0n, 1n)
+		await ensureChild(client, 0n, 1n)
 		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, getChildUniverseId(0n, 1n)), cap)
 	})
 
@@ -1186,18 +1190,18 @@ describe('Contract Test Suite', () => {
 			await overrideGenesisTheoreticalSupply(mockWindow, client, addressString(GENESIS_REPUTATION_TOKEN), s)
 			expect(await client.readContract({ abi: Zoltar_Zoltar.abi, address: getZoltarAddress(), functionName: 'getUniverseTheoreticalSupplyAttoRep', args: [0n] })).toBe(s)
 			const fork = await client.readContract({ abi: Zoltar_Zoltar.abi, address: getZoltarAddress(), functionName: 'getForkThresholdAttoRep', args: [0n] }),
-				threshold = await client.readContract({ abi: Zoltar_Zoltar.abi, address: getZoltarAddress(), functionName: 'getNonDecisionThresholdAttoRep', args: [0n] })
+				threshold = await getZoltarNonDecisionThreshold(client, 0n)
 			expect(fork).toBe((s + d - 1n) / d)
 			expect(threshold).toBe((s + 2n * d - 1n) / (2n * d))
-			for (const [bound, div, fn] of [
-				[fork, d, 'getForkThresholdAttoRep'],
-				[threshold, 2n * d, 'getNonDecisionThresholdAttoRep'],
+			for (const [bound, div, read] of [
+				[fork, d, async () => await client.readContract({ abi: Zoltar_Zoltar.abi, address: getZoltarAddress(), functionName: 'getForkThresholdAttoRep', args: [0n] })],
+				[threshold, 2n * d, async () => await getZoltarNonDecisionThreshold(client, 0n)],
 			] as const) {
 				if (s === 0n) continue
 				const delta = ((s - 1n) % div) + 1n
 				for (const reduction of [delta - 1n, delta]) {
 					await overrideGenesisTheoreticalSupply(mockWindow, client, addressString(GENESIS_REPUTATION_TOKEN), s - reduction)
-					expect(await client.readContract({ abi: Zoltar_Zoltar.abi, address: getZoltarAddress(), functionName: fn, args: [0n] })).toBe(reduction === delta ? bound - 1n : bound)
+					expect(await read()).toBe(reduction === delta ? bound - 1n : bound)
 				}
 			}
 		}

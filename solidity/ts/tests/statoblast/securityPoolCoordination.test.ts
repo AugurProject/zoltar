@@ -39,7 +39,7 @@ describe('Security pool purchase and checkpoint ownership', () => {
 		await fixture.base.mockWindow.setBalance(pool, unit)
 		const caller = createWriteClient(fixture.base.mockWindow, BigInt(pool))
 		await expect(caller.writeContract({ ...target, functionName: 'completePurchaseFunding', args: [0n] })).rejects.toThrow('No prepared purchase')
-		await expect(caller.writeContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'mintQuestionSettlement', args: [unit] })).rejects.toThrow('No authorized security pool purchase')
+		await expect(caller.writeContract({ ...target, functionName: 'mintQuestionSettlement', args: [unit] })).rejects.toThrow('No authorized security pool purchase')
 		await fixture.mint(2n * unit, fixture.secondQuestionId)
 		await fixture.mint(unit)
 	})

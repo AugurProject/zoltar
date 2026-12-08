@@ -6,7 +6,7 @@ import { getInfraContractAddresses } from '../testSupport/simulator/utils/contra
 import { BRANCH_GAS, createE2E, INVALID, median, NO, YES } from './auditE2EHarness'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 
-// Removed public selectors must remain unreachable through the signed-deposit fallback.
+// Removed public selectors must remain unreachable on the game, which has no fallback.
 const claimDelegateArtifact = {
 	abi: [
 		{ type: 'function', name: 'initializeForkClaimCheckpoint', stateMutability: 'nonpayable', inputs: [{ name: 'source', type: 'address' }], outputs: [] },
@@ -75,8 +75,8 @@ const K = 1_000n * unit
 
 // The checkpoint, export and forked-escrow selectors are absent from production. No privileged
 // or delegate entry point can be reached by an outside caller to move REP or change a payout, in
-// a frozen parent game or in a live continuation, whether called on the game, through its
-// fallback, or on a shared delegate.
+// a frozen parent game or in a live continuation, whether called on the game, as a selector the
+// game does not declare, or on a shared delegate.
 describe('audit4: privileged and claim-checkpoint entry points are inert', () => {
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n })
 	const e2e = createE2E(fixture)
@@ -89,7 +89,7 @@ describe('audit4: privileged and claim-checkpoint entry points are inert', () =>
 		const [r2, r3, r4, r5, r6] = [e2e.account(2), e2e.account(3), e2e.account(4), e2e.account(5), e2e.account(6)]
 		await fixture.prepare()
 		await fixture.mint(10n * unit)
-		const ledger = await e2e.reporterLedger(U0)
+		const ledger = await e2e.reporterLedger()
 		await base.mockWindow.setTime(base.questionData.endTime + 1n)
 		const plan: readonly (readonly [WriteClient, number, bigint])[] = [
 			[r2, YES, 30n * K],
@@ -139,14 +139,14 @@ describe('audit4: privileged and claim-checkpoint entry points are inert', () =>
 					['initializeForkCarry', () => caller.simulateContract({ ...g, functionName: 'initializeForkCarry', args: [game0] })],
 					['claimCarriedDeposit', () => caller.simulateContract({ ...g, functionName: 'claimCarriedDeposit', args: [game0, YES, 0n] })],
 					['recordDepositFromQuestionLedger', () => caller.simulateContract({ ...g, functionName: 'recordDepositFromQuestionLedger', args: [caller.account.address, YES, K, 1_000n * K] })],
-					// Selectors that exist only on the deposit delegate never reach it through the game's fallback.
+					// Selectors that exist only on a delegate are unknown to the game, which has no fallback, so they revert.
 					['removed transferReporterRep', () => caller.simulateContract({ ...viaClaim, functionName: 'transferReporterRep', args: [caller.account.address, K] })],
 					['removed burnReporterRep', () => caller.simulateContract({ ...viaClaim, functionName: 'burnReporterRep', args: [K] })],
 					['removed creditExternalClaimOwners', () => caller.simulateContract({ ...viaClaim, functionName: 'creditExternalClaimOwners', args: [caller.account.address, K, 0n] })],
 					['removed consumeCarriedDeposit', () => caller.simulateContract({ ...viaClaim, functionName: 'consumeCarriedDeposit', args: [YES, firstLeaf.depositId, firstLeaf.amount] })],
-					['fallback recordDeposit', () => caller.simulateContract({ ...viaDeposit, functionName: 'recordDeposit', args: [caller.account.address, YES, K, 1_000n * K] })],
-					['fallback settleOrdinaryGame', () => caller.simulateContract({ ...viaDeposit, functionName: 'settleOrdinaryGame', args: [true] })],
-					['fallback initializeForkClaimCheckpoint', () => caller.simulateContract({ ...viaClaim, functionName: 'initializeForkClaimCheckpoint', args: [game0] })],
+					['game-unknown recordDeposit', () => caller.simulateContract({ ...viaDeposit, functionName: 'recordDeposit', args: [caller.account.address, YES, K, 1_000n * K] })],
+					['game-unknown settleOrdinaryGame', () => caller.simulateContract({ ...viaDeposit, functionName: 'settleOrdinaryGame', args: [true] })],
+					['game-unknown initializeForkClaimCheckpoint', () => caller.simulateContract({ ...viaClaim, functionName: 'initializeForkClaimCheckpoint', args: [game0] })],
 					// The shared delegates hold no game state of their own.
 					['delegate settleOrdinaryGame', () => caller.simulateContract({ abi: depositDelegateArtifact.abi, address: infra.escalationGameDepositDelegate, functionName: 'settleOrdinaryGame', args: [true] })],
 					['delegate recordDeposit', () => caller.simulateContract({ abi: depositDelegateArtifact.abi, address: infra.escalationGameDepositDelegate, functionName: 'recordDeposit', args: [caller.account.address, YES, K, K] })],

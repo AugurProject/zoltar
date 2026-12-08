@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { encodeDeployData, parseAbi, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
+import { encodeAbiParameters, encodeDeployData, getCreate2Address, keccak256, parseAbi, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import { QuestionOutcome } from '../testSupport/simulator/types/types'
 import { DAY } from '../testSupport/simulator/utils/constants'
@@ -18,11 +18,12 @@ import {
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
 	statoblast_QuestionForker_QuestionForker as forkerArtifact,
-	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact,
 	statoblast_factories_ShareTokenFactory_ShareTokenFactory as tokenFactoryArtifact,
+	statoblast_tokens_ShareToken_ShareToken as shareTokenArtifact,
 	test_statoblast_CompleteSetReentrantReceiver_CompleteSetReentrantReceiver as receiverArtifact,
 } from '../types/contractArtifact'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
+import { servicesOf } from '../testSupport/securityPoolModules'
 
 describe('security pool security regression coverage', () => {
 	const fixture = useSecurityPoolFixture()
@@ -33,7 +34,7 @@ describe('security pool security regression coverage', () => {
 		await fixture.prepare()
 		const until = await fixture.owner().readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'priceValidUntil' })
 		await fixture.base.mockWindow.setTime(until)
-		expect(await fixture.owner().readContract({ ...securityPool(), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })).toBe(0n)
+		expect(await fixture.owner().readContract({ ...(await servicesOf(fixture.owner(), securityPool().address)), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })).toBe(0n)
 		await expect(fixture.mint(unit)).rejects.toThrow('Purchase exceeds healthy capacity')
 		expect(await fixture.owner().readContract({ ...pool(), functionName: 'shareTokenSupplyAttoShares' })).toBe(0n)
 	})
@@ -82,13 +83,18 @@ describe('security pool security regression coverage', () => {
 		const id = getQuestionId(question, fixture.base.outcomes)
 		await createQuestion(fixture.owner(), question, fixture.base.outcomes)
 		const infrastructure = getInfraContractAddresses()
-		const priority = await fixture.owner().readContract({ ...securityPool(), functionName: 'initialReportPriorityFeeAttoEthPerGas' })
-		const salt = await fixture.owner().readContract({ abi: factoryArtifact.abi, address: infrastructure.securityPoolFactory, functionName: 'getQuestionOriginId', args: [fixture.securityPool, fixture.base.genesisUniverse, id, fixture.base.statoblastSecurityMultiplierBps, priority] })
+		// The security pool factory salts a question's share token with its security pool and question.
+		const salt = keccak256(encodeAbiParameters([{ type: 'address' }, { type: 'uint256' }], [fixture.securityPool, id]))
 		const expected = fixture.poolFor(id)
 		await writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ abi: tokenFactoryArtifact.abi, address: infrastructure.shareTokenFactory, functionName: 'deployShareToken', args: [salt, id] }))
+		// The caller is the token's constructor argument, so the outsider's token lands at an address of its own.
+		const squatted = getCreate2Address({ from: infrastructure.shareTokenFactory, salt, bytecode: encodeDeployData({ abi: shareTokenArtifact.abi, bytecode: `0x${shareTokenArtifact.evm.bytecode.object}`, args: [fixture.other().account.address, getZoltarAddress(), id] }) })
+		expect(squatted).not.toBe(expected.shareToken)
+		expect(await contractExists(fixture.owner(), squatted)).toBe(true)
 		expect(await contractExists(fixture.owner(), expected.shareToken)).toBe(false)
 		await fixture.register(id)
-		expect(await contractExists(fixture.owner(), expected.shareToken)).toBe(true)
 		expect(await contractExists(fixture.owner(), expected.questionLedger)).toBe(true)
+		expect(await fixture.owner().readContract({ abi: poolArtifact.abi, address: expected.questionLedger, functionName: 'shareToken' })).toBe(expected.shareToken)
+		expect(await fixture.owner().readContract({ abi: shareTokenArtifact.abi, address: expected.shareToken, functionName: 'securityPoolFactory' })).toBe(infrastructure.securityPoolFactory)
 	})
 })

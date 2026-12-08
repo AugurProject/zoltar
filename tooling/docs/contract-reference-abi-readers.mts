@@ -7,23 +7,6 @@ export function countEntrypoints(signatureCounts: Map<string, number> | undefine
 	return Array.from(signatureCounts.values()).reduce((total, count) => total + count, 0)
 }
 
-// Returns the sorted `Delegate.function` pairs whose selectors a contract's fallback names.
-export function getFallbackSelectorReferences(source: string, sourceLabel: string): string[] {
-	const fallbackMatch = source.match(/^\s*fallback\s*\(\s*\)\s*external[^{]*\{/m)
-	assert.ok(fallbackMatch?.index !== undefined, `${sourceLabel} must declare an external fallback`)
-	const bodyStart = fallbackMatch.index + fallbackMatch[0].length
-	let depth = 1
-	let bodyEnd = bodyStart
-	while (depth > 0 && bodyEnd < source.length) {
-		const character = source[bodyEnd]
-		if (character === '{') depth += 1
-		if (character === '}') depth -= 1
-		bodyEnd += 1
-	}
-	assert.equal(depth, 0, `${sourceLabel} fallback body must be balanced`)
-	return Array.from(new Set(Array.from(source.slice(bodyStart, bodyEnd).matchAll(/\b([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\.selector\b/g), match => `${match[1]}.${match[2]}`))).sort()
-}
-
 export function getCompiledContractAbi(compiledArtifacts: unknown, sourcePath: string, contractName: string): unknown[] {
 	assert.ok(isPlainRecord(compiledArtifacts), 'solidity/artifacts/Contracts.json must contain an object')
 	const contracts = compiledArtifacts['contracts']

@@ -93,10 +93,12 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 			return ITwoWayConstantProductPair.TradingStatus.QuestionEnded;
 		if (questionLedger.zoltar().getForkTime(universeId) != 0)
 			return ITwoWayConstantProductPair.TradingStatus.UniverseForked;
-		if (questionLedger.awaitingForkContinuation())
-			return ITwoWayConstantProductPair.TradingStatus.AwaitingForkContinuation;
 		if (questionLedger.systemState() != SystemState.Operational)
-			return ITwoWayConstantProductPair.TradingStatus.PoolInactive;
+			// In an unforked universe, an inactive ledger with a game is a fork child whose continuation game awaits activation.
+			return
+				address(questionLedger.escalationGame()) == address(0)
+					? ITwoWayConstantProductPair.TradingStatus.PoolInactive
+					: ITwoWayConstantProductPair.TradingStatus.AwaitingForkContinuation;
 		if (
 			IQuestionForker(questionLedger.questionForker()).getQuestionOutcome(questionLedger) !=
 			BinaryOutcomes.BinaryOutcome.None

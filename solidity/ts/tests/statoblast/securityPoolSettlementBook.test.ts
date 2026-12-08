@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { decodeEventLog, encodeDeployData, parseAbi, type Address, type Hash } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as artifact, statoblast_SecurityPoolModuleDeployers_SecurityPoolSettlementBookDeployer as deployerArtifact, test_statoblast_SettlementPersistentMapHarness_SettlementPersistentMapHarness as mapArtifact } from '../../types/contractArtifact'
+import { statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as artifact, test_statoblast_SettlementPersistentMapHarness_SettlementPersistentMapHarness as mapArtifact } from '../../types/contractArtifact'
+import { deploySettlementBook } from '../../testSupport/boundClones'
 import { useIsolatedAnvilNode } from '../../testSupport/simulator/useIsolatedAnvilNode'
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
@@ -12,13 +13,15 @@ describe('Statoblast: central internal settlement units', () => {
 	let client: WriteClient
 	let address: Address
 	let baselineAddress: Address
-	test('module deployment surfaces settlement constructor diagnostics (#1414)', async () => {
-		const hash = await client.sendTransaction({ data: encodeDeployData({ abi: deployerArtifact.abi, bytecode: `0x${deployerArtifact.evm.bytecode.object}` }) })
-		const { contractAddress } = await client.waitForTransactionReceipt({ hash })
-		if (contractAddress == null) throw new Error('Settlement book deployer missing')
-		const create = (rate: bigint) => client.simulateContract({ abi: deployerArtifact.abi, address: contractAddress, functionName: 'create', args: [client.account.address, rate] })
-		await expect(create(0n)).rejects.toThrow('Invalid minimum exchange rate')
-		await expect(create(10n ** 18n)).resolves.toBeDefined()
+	// The security pool constructor validates the minimum outcome rate it binds (securityPool.test.ts);
+	// the shared implementation still rejects an unusable fee-end granularity itself (#1414).
+	test('the implementation constructor surfaces settlement granularity diagnostics (#1414)', async () => {
+		const deployImplementation = (granularity: number) => client.sendTransaction({ data: encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [granularity] }), gas: 16_777_216n })
+		for (const granularity of [0, 2 ** 32 + 1]) await expect(deployImplementation(granularity)).rejects.toThrow('Invalid fee end granularity')
+		const implementation = (await client.waitForTransactionReceipt({ hash: await deployImplementation(2 ** 32) })).contractAddress
+		if (implementation == null) throw new Error('Settlement book implementation missing')
+		// The shared implementation has no bound authority, so it cannot act as a book itself.
+		await expect(client.simulateContract({ abi: artifact.abi, address: implementation, functionName: 'createBook', args: [0] })).rejects.toThrow('Module requires a clone')
 	})
 
 	const target = () => ({ abi: artifact.abi, address })
@@ -60,9 +63,7 @@ describe('Statoblast: central internal settlement units', () => {
 	const quote = async (bookId: bigint, id: bigint, shares: bigint) => [...(await client.readContract({ ...target(), functionName: 'quoteRedemption', args: [bookId, id, shares] }))]
 
 	const deployBook = async (minimumRate: bigint) => {
-		const receipt = await client.waitForTransactionReceipt({ hash: await client.sendTransaction({ data: encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [client.account.address, minimumRate, 1n] }) }) })
-		if (receipt.contractAddress === undefined) throw new Error('Settlement ledger deployment address missing')
-		address = receipt.contractAddress
+		address = await deploySettlementBook(client, client.account.address, minimumRate, 1)
 		await createBookWithFees(client, address, 0)
 	}
 

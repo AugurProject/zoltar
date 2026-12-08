@@ -17,7 +17,6 @@ export function runtimeTopologySummary(scan: Pick<CanonicalScanResult, 'anchor' 
 		pairs: scan.snapshot.pairs.map(pair => ({ address: pair.address, feeBps: pair.feeBps, pool: pair.pool, status: pair.status, universeId: pair.universeId })),
 		pools: scan.snapshot.pools.map(pool => ({
 			address: pool.address,
-			awaitingForkContinuation: pool.awaitingForkContinuation,
 			coordinator: pool.coordinator,
 			questionId: pool.questionId,
 			systemState: pool.systemState,

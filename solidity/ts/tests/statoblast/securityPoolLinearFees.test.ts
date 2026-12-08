@@ -2,11 +2,11 @@ import { loadCompleteSetRedemptionQuote } from '../../../../ui/statoblastShared/
 import { describe, expect, test } from 'bun:test'
 import {
 	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
-	statoblast_SecurityPoolPurchase_SecurityPoolPurchase as purchaseArtifact,
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamArtifact,
 	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
+	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
 	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
 } from '../../types/contractArtifact'
 import { loadSecurityPoolCapitalSnapshot, loadSecurityPoolClaimableEarnings } from '@zoltar/statoblast-shared/statoblast/securityPool'
@@ -16,6 +16,7 @@ import { balanceOfShares } from '../../testSupport/simulator/utils/contracts/sta
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { getERC20Balance } from '../../testSupport/simulator/utils/utilities'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
+import { servicesOf } from '../../testSupport/securityPoolModules'
 
 describe('Statoblast: central question fees and vested capital earnings', () => {
 	const fixture = useSecurityPoolFixture()
@@ -32,8 +33,8 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 		await fixture.prepare()
 		await fixture.mint(100n * unit)
 		const state = await question()
-		const helper = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'quoteHelper' })
-		const [rate, stop] = await fixture.owner().readContract({ abi: purchaseArtifact.abi, address: helper, functionName: 'feeStream', args: [fixture.poolFor(fixture.base.questionId).questionLedger] })
+		const services = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'services' })
+		const [rate, stop] = await fixture.owner().readContract({ abi: servicesArtifact.abi, address: services, functionName: 'feeStream', args: [fixture.poolFor(fixture.base.questionId).questionLedger] })
 		expect([rate, stop]).toEqual([state.feeRateAttoEthPerSecond, BigInt(state.feeEnd)])
 		const settlement = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'settlement' })
 		const book = await fixture.owner().readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'ledger' })
@@ -76,7 +77,7 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 		// and the cash is the fee basis.
 		expect(principal).toBeGreaterThan(cash)
 		const expected = (cash * 1_000n * purchaseFeePeriod + denominator - 1n) / denominator
-		const fee = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+		const fee = await client.readContract({ ...(await servicesOf(client, fixture.securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 		expect(fee).toBe(expected)
 	})
 
@@ -94,7 +95,7 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 
 	test('purchase fees charge the purchase-fee period of holding fee, at least the minimum, and reject insufficient budgets atomically', async () => {
 		await fixture.prepare()
-		const target = { abi: securityPoolArtifact.abi, address: fixture.securityPool }
+		const target = await servicesOf(fixture.owner(), fixture.securityPool)
 		const quote = (cash: bigint) => fixture.owner().readContract({ ...target, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 		// One day at a 10% annual rate on a fresh question's principal, rounded up.
 		const fee = await quote(10n * unit)
@@ -106,7 +107,7 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 		// Later buyers pay the same period on their own principal.
 		expect(await quote(10n * unit)).toBeLessThanOrEqual(fee)
 		const streams = await fixture.owner().readContract({ ...capital(), functionName: 'feeStreams' })
-		expect(await fixture.owner().readContract({ abi: streamArtifact.abi, address: streams, functionName: 'outstandingEth' })).toBeGreaterThan(0n)
+		expect(await fixture.owner().readContract({ abi: streamArtifact.abi, address: streams, functionName: 'outstandingEth', args: [0] })).toBeGreaterThan(0n)
 	})
 
 	test('temporary capacity cannot lower a question fee or leave a discounted stream after retiring', async () => {
@@ -169,7 +170,7 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 	test('#1332 prepaid purchase rewards remain earned by the existing backing after price expiry', async () => {
 		await fixture.prepare()
 		const cash = 100n * unit
-		const fee = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+		const fee = await fixture.owner().readContract({ ...(await servicesOf(fixture.owner(), fixture.securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 		await fixture.mint(cash)
 		await fixture.base.mockWindow.advanceTime(2n * 86_400n)
 		await checkpoint()
@@ -227,7 +228,7 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 		expect((await question()).feePrincipalAttoEth).toBe(0n)
 		expect(await fixture.owner().readContract({ abi: poolArtifact.abi, address: pool.questionLedger, functionName: 'shareTokenSupplyAttoShares' })).toBe(0n)
 		const streams = await fixture.owner().readContract({ ...capital(), functionName: 'feeStreams' })
-		expect(await fixture.owner().readContract({ abi: streamArtifact.abi, address: streams, functionName: 'outstandingEth' })).toBeGreaterThan(0n)
+		expect(await fixture.owner().readContract({ abi: streamArtifact.abi, address: streams, functionName: 'outstandingEth', args: [0] })).toBeGreaterThan(0n)
 	})
 })
 

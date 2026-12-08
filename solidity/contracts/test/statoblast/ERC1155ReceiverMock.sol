@@ -76,7 +76,8 @@ contract ShareTokenAuthorizationPoolMock {
 		universeId = _universeId;
 	}
 
-	function authorizePool(IQuestionLedger pool) external {
-		shareToken.authorize(pool);
+	/// @dev Mints as this universe's canonical ledger once the share token registered it.
+	function mintCompleteSets(address account, uint256 amountAttoShares) external {
+		shareToken.mintCompleteSets(universeId, account, amountAttoShares);
 	}
 }

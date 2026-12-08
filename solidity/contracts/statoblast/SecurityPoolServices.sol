@@ -3,20 +3,22 @@ pragma solidity 0.8.39;
 
 import { SecurityPoolSettlement } from './SecurityPoolSettlement.sol';
 import { SecurityPoolCapitalLedger } from './SecurityPoolCapitalLedger.sol';
-import { SecurityPoolPurchase } from './SecurityPoolPurchase.sol';
+import { SecurityPoolReporterLedger } from './SecurityPoolReporterLedger.sol';
+import { SecurityPoolSettlementBook } from './SecurityPoolSettlementBook.sol';
+import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { Collateral } from '../Collateral.sol';
-import { ICollateralConfig } from './interfaces/ICollateralConfig.sol';
 import { IERC20 } from '../IERC20.sol';
-import { SafeERC20Ops } from '../SafeERC20Ops.sol';
 import { IQuestionLedger } from './interfaces/IQuestionLedger.sol';
-import { ISecurityPoolServiceRoot } from './interfaces/ISecurityPoolServiceRoot.sol';
+import { ISecurityPool } from './interfaces/ISecurityPool.sol';
+import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
+import { ISecurityPoolForkCoordinator } from './interfaces/ISecurityPoolForkCoordinator.sol';
 
-/// @notice Purchase funding, settlement callbacks and fee routing to capital.
-/// @dev No shared pot pays keepers or price sponsors.
+/// @notice Purchase quotes and funding, settlement callbacks and fee accounting for capital.
+/// @dev Services holds no collateral: a purchase pays its cash to settlement and its fee to the
+/// universe's capital ledger, and earned fees stay in settlement, owed to that capital ledger.
+/// No shared pot pays keepers or price sponsors.
 contract SecurityPoolServices {
-	using SafeERC20Ops for IERC20;
-	address public immutable securityPool;
 	bool private entered;
 	// Services alone owns the funded purchase and consumes each callback once.
 	struct Purchase {
@@ -24,16 +26,15 @@ contract SecurityPoolServices {
 		uint256 cash;
 	}
 	Purchase private currentPurchase;
-	mapping(uint248 => bool) public feesEnabled;
-	mapping(address => uint256) public pendingCapitalCash;
 
 	event ResolutionFeeCharged(uint248 indexed universeId, uint256 indexed questionId, uint256 amountAttoEth);
 
-	constructor(address authority) {
-		securityPool = authority;
+	/// @notice The security pool this clone serves, bound as its only ABI word.
+	function securityPool() public view returns (ISecurityPool) {
+		return ISecurityPool(SecurityPoolBoundClones.boundAddress(0, 1));
 	}
 	modifier onlySecurityPool() {
-		require(msg.sender == securityPool, 'Only service security pool');
+		require(msg.sender == address(securityPool()), 'Only service security pool');
 		_;
 	}
 	modifier nonReentrant() {
@@ -42,92 +43,149 @@ contract SecurityPoolServices {
 		_;
 		entered = false;
 	}
+	/// @notice The purchase fee is `purchaseFeePeriod` of holding fee on the cash a purchase adds, or on
+	/// its principal when that is smaller, at least the minimum purchase fee. It vests over that period.
+	/// @dev A decayed question's principal increment exceeds the cash added; the cash is the risk
+	/// providers newly underwrite, so it caps the basis.
+	/// @dev Quotes use the current central checkpoint. The transaction checkpoints
+	/// again before enforcing the caller's total raw-collateral budget.
+	function purchaseQuote(uint248 universeId, uint256 questionId, uint256 cash) public view returns (uint256 fee) {
+		SecurityPoolSettlement engine = securityPool().settlement();
+		uint256 principal = engine.ledger().quoteMintPrincipal(engine.bookIds(universeId), questionId, cash);
+		fee = Math.max(securityPool().minimumPurchaseFeeAttoEth(), _periodFee(Math.min(cash, principal), securityPool().annualFeeBps(), securityPool().purchaseFeePeriod()));
+	}
+	function _periodFee(uint256 principal, uint256 annualFeeBps, uint48 period) private pure returns (uint256) {
+		return
+			Math.mulDiv(principal, annualFeeBps * period, SecurityPoolUtils.BPS_DENOMINATOR * 365 days, Math.Rounding.Ceil);
+	}
+	function availableMintCapacity(uint248 universeId) public view returns (uint256) {
+		ISecurityPoolForkCoordinator coordinator = securityPool().forkController();
+		if (address(coordinator) == address(0) || !coordinator.isReady(universeId)) return 0;
+		SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId);
+		if (capital.zoltar().getForkTime(universeId) != 0 || !capital.isPriceValid()) return 0;
+		SecurityPoolSettlement engine = securityPool().settlement();
+		SecurityPoolSettlementBook book = engine.ledger();
+		uint64 bookId = engine.bookIds(universeId);
+		if (!book.isCashFunded(bookId)) return 0;
+		uint256 active = capital.commitmentIndex().eligibleActiveCommitment(capital.conservativePrice());
+		uint256 demand = capital.demandAttoEth();
+		return active > demand ? active - demand : 0;
+	}
+	function feeStream(IQuestionLedger pool) public view returns (uint128 rate, uint48 stop) {
+		SecurityPoolSettlement engine = securityPool().settlement();
+		uint248 universeId = pool.universeId();
+		uint256 questionId = pool.questionId();
+		if (address(pool.escalationGame()) != address(0)) return (0, 0);
+		(SecurityPoolReporterLedger.Question memory reporter, ) = securityPool().reporters().question(universeId, questionId);
+		if (reporter.sourceGame != address(0)) return (0, 0);
+		uint48 nativeTime = engine.feeTimestamp(universeId);
+		SecurityPoolSettlementBook book = engine.ledger();
+		uint64 bookId = engine.bookIds(universeId);
+		(SecurityPoolSettlementBook.Question memory question, ) = book.scaledQuestion(bookId, questionId);
+		if (question.finalAfter != 0) return (0, 0);
+		// Round the stream up so truncation never undercharges the underwriters.
+		// Principal stays below 2^128 and the annual fee is at most 100%, so the per-second rate fits uint128.
+		uint256 calculated = _periodFee(question.feePrincipalAttoEth, securityPool().annualFeeBps(), 1);
+		// The budget keeps the question's resolution fee in reserve, so reporting can always charge it.
+		uint256 budget = book.scaledAvailableFeeBudget(bookId, questionId);
+		uint256 reserve = _periodFee(question.feePrincipalAttoEth, securityPool().annualFeeBps(), securityPool().resolutionFeePeriod());
+		// Normalization stops a zero rate and bounds the end by the budget and fee horizon.
+		return
+			book.normalizeFeeStream(uint128(calculated), type(uint48).max, nativeTime, budget > reserve ? budget - reserve : 0);
+	}
 	function purchase(address trader, uint248 universeId, uint256 questionId, uint256 cash, address recipient, uint256 minimumShares, uint256 maximumFee) external onlySecurityPool nonReentrant returns (uint256 minted, uint256 fee) {
 		require(cash != 0, 'Purchase amount zero');
-		ISecurityPoolServiceRoot root = ISecurityPoolServiceRoot(securityPool);
-		IQuestionLedger pool = root.prepareServicePurchase(universeId, questionId);
-		root.capitalLedger(universeId).checkpoint();
-		SecurityPoolPurchase quoteHelper = root.quoteHelper();
-		fee = quoteHelper.purchaseQuote(universeId, questionId, cash);
+		IQuestionLedger pool = securityPool().prepareServicePurchase(universeId, questionId);
+		SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId);
+		capital.checkpoint();
+		fee = purchaseQuote(universeId, questionId, cash);
 		require(fee <= maximumFee, 'Purchase fee exceeds budget');
-		IERC20 collateral = ICollateralConfig(securityPool).collateralToken();
-		Collateral.pull(collateral, trader, address(root.settlement()), cash);
-		Collateral.pull(collateral, trader, address(this), fee);
-		require(cash <= quoteHelper.availableMintCapacity(universeId), 'Purchase exceeds healthy capacity');
+		IERC20 collateral = securityPool().collateralToken();
+		Collateral.pull(collateral, trader, address(securityPool().settlement()), cash);
+		Collateral.pull(collateral, trader, address(capital), fee);
+		require(cash <= availableMintCapacity(universeId), 'Purchase exceeds healthy capacity');
 		require(recipient != address(0) && recipient != address(this), 'Invalid share recipient');
 		currentPurchase = Purchase(address(pool), cash);
 		minted = pool.createCompleteSet(cash, recipient, minimumShares, fee);
 		require(currentPurchase.pool == address(0), 'Purchase funding incomplete');
 	}
 	/// @dev The canonical ledger calls back after its accounting and fee stream are complete,
-	/// but before minting shares to an untrusted recipient.
+	/// but before minting shares to an untrusted recipient. `purchase` already paid the fee to capital.
 	function completePurchaseFunding(uint256 fee) external {
 		require(msg.sender == currentPurchase.pool && currentPurchase.cash == 0, 'No prepared purchase');
 		delete currentPurchase;
 		if (fee == 0) return;
-		SecurityPoolCapitalLedger capital = ISecurityPoolServiceRoot(securityPool).capitalLedger(IQuestionLedger(payable(msg.sender)).universeId());
-		ICollateralConfig(securityPool).collateralToken().safeApprove(address(capital), fee);
-		capital.fundVestedFees(fee);
+		securityPool().capitalLedger(IQuestionLedger(payable(msg.sender)).universeId()).fundVestedFees(fee);
 	}
 
-	function mintQuestionSettlement(IQuestionLedger pool, uint256 cash) external onlySecurityPool returns (uint256, uint256, uint256) {
+	/// @notice The calling question ledger's share of a purchase this contract is funding.
+	function mintQuestionSettlement(uint256 cash) external returns (uint256, uint256, uint256) {
+		(SecurityPoolSettlement settlement, uint248 universeId) = _registeredLedger();
 		Purchase memory active = currentPurchase;
-		require(address(pool) == active.pool && cash != 0 && cash == active.cash, 'No authorized security pool purchase');
+		require(msg.sender == active.pool && cash != 0 && cash == active.cash, 'No authorized security pool purchase');
 		// Consume mint authorization before calling custody or capital accounting.
 		currentPurchase.cash = 0;
-		ISecurityPoolServiceRoot root = ISecurityPoolServiceRoot(securityPool);
-		uint248 universeId = pool.universeId();
-		SecurityPoolCapitalLedger capital = root.capitalLedger(universeId);
+		SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId);
 		capital.setDemand(capital.demandAttoEth() + cash);
-		(uint256 minted, SecurityPoolSettlement.Snapshot memory snapshot) = root.settlement().mint(address(pool), cash, root.securityPoolTime(universeId));
+		(uint256 minted, SecurityPoolSettlement.Snapshot memory snapshot) = settlement.mint(msg.sender, cash, _clock().securityPoolTime(universeId));
 		_creditSnapshot(universeId, snapshot);
 		return (minted, snapshot.outcomeSupplyAttoShares, snapshot.questionCashAttoEth);
 	}
-	function redeemQuestionSettlement(IQuestionLedger pool, address recipient, uint256 shares) external onlySecurityPool nonReentrant returns (uint256, uint256, uint256) {
-		ISecurityPoolServiceRoot root = ISecurityPoolServiceRoot(securityPool);
-		uint248 universeId = pool.universeId();
-		SecurityPoolCapitalLedger capital = root.capitalLedger(universeId);
-		capital.checkpoint();
-		(uint256 paid, SecurityPoolSettlement.Snapshot memory snapshot) = root.settlement().redeem(address(pool), recipient, shares, root.securityPoolTime(universeId));
+	/// @notice Pay `recipient` for `shares` the calling question ledger has already burned.
+	function redeemQuestionSettlement(address recipient, uint256 shares) external nonReentrant returns (uint256, uint256, uint256) {
+		(SecurityPoolSettlement settlement, uint248 universeId) = _registeredLedger();
+		securityPool().capitalLedger(universeId).checkpoint();
+		(uint256 paid, SecurityPoolSettlement.Snapshot memory snapshot) = settlement.redeem(msg.sender, recipient, shares, _clock().securityPoolTime(universeId));
 		_creditSnapshot(universeId, snapshot);
 		return (paid, snapshot.outcomeSupplyAttoShares, snapshot.questionCashAttoEth);
 	}
-	function checkpointQuestionSettlement(IQuestionLedger pool, bool refresh) external onlySecurityPool returns (uint256, uint256, uint48) {
-		ISecurityPoolServiceRoot root = ISecurityPoolServiceRoot(securityPool);
-		uint248 universeId = pool.universeId();
-		SecurityPoolCapitalLedger capital = root.capitalLedger(universeId);
-		SecurityPoolSettlement settlement = root.settlement();
+	/// @notice Checkpoint the calling question ledger's claim; `refresh` also restarts its holding-fee stream.
+	function checkpointQuestionSettlement(bool refresh) external returns (uint256, uint256, uint48) {
+		(SecurityPoolSettlement settlement, uint248 universeId) = _registeredLedger();
+		SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId);
 		capital.checkpoint();
-		uint48 timestamp = root.securityPoolTime(universeId);
+		uint48 timestamp = _clock().securityPoolTime(universeId);
 		SecurityPoolSettlement.Snapshot memory snapshot;
-		if (!refresh || capital.zoltar().getForkTime(universeId) != 0 || settlement.isQuestionScheduled(address(pool)))
-			snapshot = settlement.checkpointQuestion(address(pool), timestamp);
+		if (!refresh || capital.zoltar().getForkTime(universeId) != 0 || settlement.isQuestionScheduled(msg.sender))
+			snapshot = settlement.checkpointQuestion(msg.sender, timestamp);
 		else {
-			(uint128 rate, uint48 end) = root.quoteHelper().feeStream(pool);
-			snapshot = settlement.replaceFeeStream(address(pool), rate, end, timestamp);
+			(uint128 rate, uint48 end) = feeStream(IQuestionLedger(payable(msg.sender)));
+			snapshot = settlement.replaceFeeStream(msg.sender, rate, end, timestamp);
 		}
 		_creditSnapshot(universeId, snapshot);
 		return (snapshot.outcomeSupplyAttoShares, snapshot.questionCashAttoEth, snapshot.timestamp);
 	}
-	function activateFees(uint248 universeId) external onlySecurityPool {
-		ISecurityPoolServiceRoot root = ISecurityPoolServiceRoot(securityPool);
-		(uint256 fees, uint256 demand) = root.settlement().setFeesEnabled(universeId, true, root.securityPoolTime(universeId));
-		feesEnabled[universeId] = true;
+	/// @dev Authenticates the caller as a question ledger the security pool registered: settlement's
+	/// registry holds exactly those ledgers, each with the universe it was registered in.
+	function _registeredLedger() private view returns (SecurityPoolSettlement settlement, uint248 universeId) {
+		settlement = securityPool().settlement();
+		bool registered;
+		(universeId, , registered) = settlement.questions(msg.sender);
+		require(registered, 'Unknown question callback');
+	}
+	function _clock() private view returns (ISecurityPoolForkCoordinator) {
+		return securityPool().forkController();
+	}
+	/// @dev The security pool activates a fork child once it is ready; the universe's capital
+	/// ledger asks each time it accepts a price, which counts only once the universe is ready.
+	function activateFees(uint248 universeId) external {
+		require(msg.sender == address(securityPool()) || msg.sender == address(securityPool().capitalLedger(universeId)), 'Only security pool or universe capital');
+		if (!_clock().isReady(universeId)) return;
+		(uint256 fees, uint256 demand) = securityPool().settlement().setFeesEnabled(universeId, true, _clock().securityPoolTime(universeId));
 		_creditUniverse(universeId, fees, demand);
 	}
 	/// @dev Capital owns checkpoint recursion and calls Services before changing weights.
 	function checkpointCapitalFees(uint248 universeId, uint48 through) external {
-		ISecurityPoolServiceRoot root = ISecurityPoolServiceRoot(securityPool);
-		SecurityPoolCapitalLedger capital = root.capitalLedger(universeId);
+		SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId);
 		require(msg.sender == address(capital), 'Only universe capital ledger');
-		SecurityPoolSettlement settlement = root.settlement();
-		(, , , uint48 previous, bool isSealed) = settlement.ledger().totals(settlement.bookIds(universeId));
-		uint48 nowTime = root.securityPoolTime(universeId);
-		uint48 earnedThrough = uint48(Math.min(nowTime, root.securityPoolTimeForNative(universeId, through)));
+		SecurityPoolSettlement settlement = securityPool().settlement();
+		(, , , uint48 previous, bool isSealed, bool feesEnabled) = settlement.ledger().totals(settlement.bookIds(universeId));
+		ISecurityPoolForkCoordinator clock = _clock();
+		uint48 nowTime = clock.securityPoolTime(universeId);
+		uint48 earnedThrough = uint48(Math.min(nowTime, clock.securityPoolTimeForNative(universeId, through)));
 		if (!isSealed) {
-			if (through < capital.effectiveTime() && feesEnabled[universeId]) {
+			if (through < capital.effectiveTime() && feesEnabled) {
 				(uint256 stoppedFees, uint256 stoppedDemand) = settlement.setFeesEnabled(universeId, false, uint48(Math.max(previous, earnedThrough)));
-				feesEnabled[universeId] = false;
 				_creditUniverse(universeId, stoppedFees, stoppedDemand);
 			}
 			(uint256 fees, uint256 demand) = settlement.checkpointUniverse(universeId, nowTime);
@@ -140,44 +198,26 @@ contract SecurityPoolServices {
 	/// cannot pick the block that earns it, and a later schedule never charges again. Questions
 	/// only reach reporting once their universe's capital ledger has finished importing.
 	function onQuestionFinalityChanged(IQuestionLedger pool, uint48 nativeFinalAfter) external onlySecurityPool {
-		ISecurityPoolServiceRoot root = ISecurityPoolServiceRoot(securityPool);
 		uint248 universeId = pool.universeId();
-		SecurityPoolCapitalLedger capital = root.capitalLedger(universeId);
+		SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId);
 		capital.checkpoint();
-		uint48 finalAfter = nativeFinalAfter == 0 ? 0 : root.securityPoolTimeForNative(universeId, nativeFinalAfter);
-		(SecurityPoolSettlement.Snapshot memory snapshot, uint256 resolutionFee) = root.settlement().scheduleFinality(address(pool), finalAfter, root.securityPoolTime(universeId), root.annualFeeBps() * root.resolutionFeePeriod());
+		ISecurityPoolForkCoordinator clock = _clock();
+		uint48 finalAfter = nativeFinalAfter == 0 ? 0 : clock.securityPoolTimeForNative(universeId, nativeFinalAfter);
+		(SecurityPoolSettlement.Snapshot memory snapshot, uint256 resolutionFee) = securityPool().settlement().scheduleFinality(address(pool), finalAfter, clock.securityPoolTime(universeId), securityPool().annualFeeBps() * securityPool().resolutionFeePeriod());
 		snapshot.earnedFeesAttoEth -= resolutionFee;
 		_creditSnapshot(universeId, snapshot);
 		if (resolutionFee == 0) return;
 		emit ResolutionFeeCharged(universeId, pool.questionId(), resolutionFee);
-		pendingCapitalCash[address(capital)] += resolutionFee;
 		capital.fundDeferredResolutionFees(resolutionFee);
 	}
 
 	function _creditSnapshot(uint248 universeId, SecurityPoolSettlement.Snapshot memory snapshot) private {
 		_creditUniverse(universeId, snapshot.earnedFeesAttoEth, snapshot.demandAttoEth);
 	}
+	/// @dev Settlement collected `fees` into the universe capital ledger's owed balance.
 	function _creditUniverse(uint248 universeId, uint256 fees, uint256 demand) private {
-		SecurityPoolCapitalLedger capital = ISecurityPoolServiceRoot(securityPool).capitalLedger(universeId);
-		if (fees != 0) _creditTimedFees(capital, fees);
+		SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId);
+		if (fees != 0) capital.creditDeferredTimedFees(fees);
 		capital.synchronizeDemand(demand);
-	}
-	function _creditTimedFees(SecurityPoolCapitalLedger capital, uint256 amount) private {
-		pendingCapitalCash[address(capital)] += amount;
-		capital.creditDeferredTimedFees(amount);
-	}
-
-	/// @notice Pay only income already assigned to the calling capital ledger.
-	function withdrawCapitalCash() external nonReentrant {
-		uint256 amount = pendingCapitalCash[msg.sender];
-		require(amount != 0, 'No assigned capital cash');
-		pendingCapitalCash[msg.sender] = 0;
-		ISecurityPoolServiceRoot(securityPool).settlement().withdrawServiceFees();
-		_send(msg.sender, amount);
-	}
-
-	/// @dev The caller has already established a nonzero payout.
-	function _send(address recipient, uint256 amount) private {
-		Collateral.send(ICollateralConfig(securityPool).collateralToken(), recipient, amount);
 	}
 }

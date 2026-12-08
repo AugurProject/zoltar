@@ -35,7 +35,6 @@ function publicTopologyItem(value: unknown, kind: 'auction' | 'pair' | 'pool' | 
 		if (address === undefined) return undefined
 		return compact({
 			address,
-			awaitingForkContinuation: booleanField(source, 'awaitingForkContinuation'),
 			coordinator: stringField(source, 'coordinator'),
 			questionId: stringField(source, 'questionId'),
 			systemState: scalar(source, 'systemState'),

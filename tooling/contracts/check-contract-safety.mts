@@ -13,7 +13,7 @@ for (const size of result.sizes) {
 	)
 }
 
-console.log(`Checked ${result.sizes.length} production-deployable contracts, ${contractSafetyPolicy.exactLayoutPairs.length} exact delegate layouts, and ${contractSafetyPolicy.anchoredLayouts.reduce((total, layout) => total + layout.anchors.length, 0)} assembly storage anchors.`)
+console.log(`Checked ${result.sizes.length} production-deployable contracts and ${contractSafetyPolicy.exactLayoutPairs.length} exact delegate layouts.`)
 if (result.errors.length > 0) {
 	console.error('\nContract safety check failed:')
 	for (const error of result.errors) console.error(`- ${error}`)

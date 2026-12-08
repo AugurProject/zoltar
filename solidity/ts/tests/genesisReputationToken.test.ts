@@ -90,7 +90,7 @@ describe('GenesisReputationToken', () => {
 		await assert.rejects(deploy([client.account.address], [11_000_000n * 10n ** 18n + 1n]), /exceeds maximum supply|reverted/i)
 	})
 
-	// Zoltar.deployChild initializes each child token once, right after deploying it.
+	// Zoltar.ensureChild initializes each child token once, right after deploying it.
 	test('child REP initialization is Zoltar-only', async () => {
 		const data = encodeDeployData({
 			abi: ReputationToken_ReputationToken.abi,

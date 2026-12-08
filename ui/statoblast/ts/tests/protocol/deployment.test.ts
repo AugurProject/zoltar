@@ -3,6 +3,7 @@ import { encodeAbiParameters, keccak256, type Hex } from '@zoltar/core-shared/ev
 import { DeploymentStatusOracle_DeploymentStatusOracle, ZoltarQuestionData_ZoltarQuestionData } from '@zoltar/ui-core-shared/contractArtifact.js'
 import { asWriteClient, createMockWriteClient } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
 import { PROXY_DEPLOYER_RUNTIME_CODE } from '@zoltar/core-shared/deployment/deploymentAddresses'
+import { SECURITY_POOL_MODULE_IDS } from '@zoltar/statoblast-shared/deployment/deploymentAddresses'
 import type { WriteClient } from '@zoltar/ui-core-shared/types/contracts.js'
 import { getGenesisNetworkProfile, MAINNET_NETWORK_PROFILE, SEPOLIA_NETWORK_PROFILE, createSimulationProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
 import { assertStaticStatoblastDeploymentArtifactRuntimeCodeHashes, getDeploymentSteps, getStatoblastUiDeploymentSteps, getDeploymentStepConstructorArguments, loadDeploymentStatusOracleSnapshot } from '@zoltar/ui-statoblast-shared/protocol/deployment.js'
@@ -29,7 +30,7 @@ async function captureDeploymentInitCode(deploy: (client: WriteClient) => Promis
 
 describe('statoblast deployment steps', () => {
 	test('pins every directly deployed Statoblast artifact to its expected runtime code hash', () => {
-		expect(assertStaticStatoblastDeploymentArtifactRuntimeCodeHashes()).toEqual(['escalationGameDepositDelegate', 'openOracle', 'questionLedgerDelegate'])
+		expect(assertStaticStatoblastDeploymentArtifactRuntimeCodeHashes()).toEqual(['escalationGameDepositDelegate', 'openOracle'])
 	})
 
 	test('uses plain labels for the universe deployment steps', () => {
@@ -75,29 +76,19 @@ describe('statoblast deployment steps', () => {
 		expect(() => assertDeploymentStepRuntimeCode(stepWithoutHash, '0x6000')).toThrow('Could not verify the contract code for deployment step zoltar on the active network')
 	})
 
-	test('deploys independent fork and auction modules with verified runtime code', async () => {
+	test('deploys every shared security pool module implementation with a pinned runtime code hash', async () => {
 		const publicProfiles = [MAINNET_NETWORK_PROFILE, SEPOLIA_NETWORK_PROFILE].flatMap(profile => (['yes', 'no'] as const).map(outcome => getGenesisNetworkProfile(profile, outcome)))
 		for (const profile of [...publicProfiles, simulationProfile]) {
 			const steps = getDeploymentSteps(profile)
-			for (const id of ['securityPoolForkCoordinatorDeployer', 'securityPoolRepairAuctionDeployer'] as const) {
+			const constructorArguments = getDeploymentStepConstructorArguments(profile)
+			for (const id of SECURITY_POOL_MODULE_IDS) {
 				const module = steps.find(step => step.id === id)
-				if (module === undefined) throw new Error('Missing security pool infrastructure deployment step')
+				if (module === undefined) throw new Error(`Missing security pool module deployment step ${id}`)
 				expect(module.dependencies).toEqual(['proxyDeployer'])
 				expect(await captureDeploymentInitCode(module.deploy)).toMatch(/^0x[0-9a-f]+$/)
-				expect(getDeploymentStepConstructorArguments(profile)[id]).toBe('')
-			}
-			for (const id of [
-				'securityPoolCapitalLedgerDeployer',
-				'securityPoolCommitmentIndexDeployer',
-				'securityPoolCapitalFeeStreamsDeployer',
-				'securityPoolSettlementBookDeployer',
-				'securityPoolSettlementDeployer',
-				'securityPoolServicesDeployer',
-				'securityPoolReporterLedgerDeployer',
-				'securityPoolForkCoordinatorDeployer',
-				'securityPoolRepairAuctionDeployer',
-			]) {
-				expect(steps.find(step => step.id === id)?.expectedRuntimeCodeHash).toMatch(/^0x[0-9a-f]{64}$/)
+				expect(module.expectedRuntimeCodeHash).toMatch(/^0x[0-9a-f]{64}$/)
+				// Only the settlement book implementation takes a constructor argument: its one-day fee-end granularity.
+				expect(constructorArguments[id]).toBe(id === 'securityPoolSettlementBookImplementation' ? encodeAbiParameters([{ type: 'uint48' }], [86_400]).slice(2) : '')
 			}
 		}
 	})
@@ -118,21 +109,7 @@ describe('statoblast deployment steps', () => {
 			const steps = getDeploymentSteps(profile)
 			const oracleStep = steps.find(step => step.id === 'deploymentStatusOracle')
 			if (oracleStep === undefined) throw new Error(`Missing deployment status oracle step for ${profile.id}`)
-			const statoblastStepIds = [
-				'questionForker',
-				'escalationGameDepositDelegate',
-				'escalationGameFactory',
-				'securityPoolFactory',
-				'securityPoolCapitalLedgerDeployer',
-				'securityPoolCommitmentIndexDeployer',
-				'securityPoolCapitalFeeStreamsDeployer',
-				'securityPoolSettlementBookDeployer',
-				'securityPoolSettlementDeployer',
-				'securityPoolServicesDeployer',
-				'securityPoolReporterLedgerDeployer',
-				'securityPoolForkCoordinatorDeployer',
-				'securityPoolRepairAuctionDeployer',
-			]
+			const statoblastStepIds = ['questionForker', 'escalationGameDepositDelegate', 'escalationGameFactory', 'securityPoolFactory', ...SECURITY_POOL_MODULE_IDS]
 			for (const stepId of statoblastStepIds) {
 				if (steps.every(step => step.id !== stepId)) throw new Error(`Missing statoblast deployment step ${stepId} for ${profile.id}`)
 			}

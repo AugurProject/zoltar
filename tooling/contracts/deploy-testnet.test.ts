@@ -4,6 +4,7 @@ import { getBootstrapDescendantAddresses, getInfraContractAddresses } from '../.
 import type { WriteClient } from '../../ui/coreShared/ts/wallet/chainBackend.ts'
 import { getGenesisNetworkProfile, SEPOLIA_NETWORK_PROFILE } from '../../ui/coreShared/ts/wallet/networkProfile.ts'
 import { PROXY_DEPLOYER_RUNTIME_CODE } from '@zoltar/core-shared/deployment/deploymentAddresses'
+import { SECURITY_POOL_MODULE_IDS } from '@zoltar/statoblast-shared/deployment/deploymentAddresses'
 import { getDeploymentSteps as getZoltarDeploymentSteps } from '../../ui/zoltarShared/ts/protocol/deployment.ts'
 import {
 	assertBootstrapDescendantCode,
@@ -522,20 +523,10 @@ describe('testnet deployment plan', () => {
 			infrastructure.escalationGameFactory,
 			infrastructure.multicall3,
 			infrastructure.openOracle,
-			infrastructure.sharedPoolPriceFeedFactory,
-			infrastructure.sharedPoolPriceFeedDeploymentWorker,
+			infrastructure.sharedPoolPriceFeedImplementation,
 			infrastructure.securityPoolFactory,
 			infrastructure.questionForker,
-			infrastructure.questionLedgerDelegate,
-			infrastructure.securityPoolCapitalLedgerDeployer,
-			infrastructure.securityPoolCommitmentIndexDeployer,
-			infrastructure.securityPoolCapitalFeeStreamsDeployer,
-			infrastructure.securityPoolSettlementBookDeployer,
-			infrastructure.securityPoolSettlementDeployer,
-			infrastructure.securityPoolReporterLedgerDeployer,
-			infrastructure.securityPoolServicesDeployer,
-			infrastructure.securityPoolForkCoordinatorDeployer,
-			infrastructure.securityPoolRepairAuctionDeployer,
+			...SECURITY_POOL_MODULE_IDS.map(id => infrastructure[id]),
 			infrastructure.shareTokenFactory,
 			infrastructure.zoltar,
 			infrastructure.zoltarQuestionData,
@@ -554,28 +545,11 @@ describe('testnet deployment plan', () => {
 		const publishedAddresses = [SEPOLIA_NETWORK_PROFILE.wethAddress, uniswap.addresses.uniswapV3FactoryAddress, uniswap.addresses.uniswapV3QuoterAddress, uniswap.addresses.uniswapV4PoolManagerAddress, uniswap.addresses.uniswapV4QuoterAddress]
 		expect(uniswap.publishedContracts.map(contract => contract.address)).toEqual(publishedAddresses)
 		for (const address of publishedAddresses) expect(addressSet.has(address)).toBe(false)
-		expect(Object.keys(bootstrapDescendants)).toHaveLength(21)
-		expect(new Set(Object.values(bootstrapDescendants)).size).toBe(21)
+		expect(Object.keys(bootstrapDescendants)).toHaveLength(4)
+		expect(new Set(Object.values(bootstrapDescendants)).size).toBe(4)
 		for (const address of Object.values(bootstrapDescendants)) expect(addressSet.has(address)).toBe(false)
-		expect(bootstrapDescendants.sharedPoolPriceFeedCreationCodeFirstChunk).toBe(getCreateAddress({ from: infrastructure.sharedPoolPriceFeedDeploymentWorker, nonce: 1n }))
-		expect(bootstrapDescendants.sharedPoolPriceFeedCreationCodeSecondChunk).toBe(getCreateAddress({ from: infrastructure.sharedPoolPriceFeedDeploymentWorker, nonce: 2n }))
-		expect(bootstrapDescendants.securityPoolCommitmentIndexImplementation).toBe(getCreateAddress({ from: infrastructure.securityPoolCommitmentIndexDeployer, nonce: 1n }))
-		expect(bootstrapDescendants.securityPoolCapitalFeeStreamsImplementation).toBe(getCreateAddress({ from: infrastructure.securityPoolCapitalFeeStreamsDeployer, nonce: 2n }))
-		expect(bootstrapDescendants.securityPoolCapitalLifecycleDelegate).toBe(getCreateAddress({ from: infrastructure.securityPoolCapitalLedgerDeployer, nonce: 3n }))
-		expect(bootstrapDescendants.securityPoolCapitalRepairAuctionDelegate).toBe(getCreateAddress({ from: infrastructure.securityPoolCapitalFeeStreamsDeployer, nonce: 1n }))
-		expect(bootstrapDescendants.questionLedgerDeployer).toBe(getCreateAddress({ from: infrastructure.securityPoolFactory, nonce: 1n }))
-		expect(bootstrapDescendants.questionLedgerCreationCodeFirstChunk).toBe(getCreateAddress({ from: bootstrapDescendants.questionLedgerDeployer, nonce: 1n }))
-		expect(bootstrapDescendants.questionLedgerCreationCodeSecondChunk).toBe(getCreateAddress({ from: bootstrapDescendants.questionLedgerDeployer, nonce: 2n }))
-		expect(bootstrapDescendants['securityPoolCapitalCreationCodeFirstChunk']).toBe(getCreateAddress({ from: infrastructure.securityPoolCapitalLedgerDeployer, nonce: 1n }))
-		expect(bootstrapDescendants['securityPoolCapitalCreationCodeSecondChunk']).toBe(getCreateAddress({ from: infrastructure.securityPoolCapitalLedgerDeployer, nonce: 2n }))
-		expect(bootstrapDescendants['securityPoolServicesCreationCodeFirstChunk']).toBe(getCreateAddress({ from: infrastructure.securityPoolServicesDeployer, nonce: 1n }))
-		expect(bootstrapDescendants['securityPoolServicesCreationCodeSecondChunk']).toBe(getCreateAddress({ from: infrastructure.securityPoolServicesDeployer, nonce: 2n }))
-		expect(bootstrapDescendants['securityPoolSettlementBookCreationCodeFirstChunk']).toBe(getCreateAddress({ from: infrastructure.securityPoolSettlementBookDeployer, nonce: 1n }))
-		expect(bootstrapDescendants['securityPoolSettlementBookCreationCodeSecondChunk']).toBe(getCreateAddress({ from: infrastructure.securityPoolSettlementBookDeployer, nonce: 2n }))
-		expect(bootstrapDescendants['securityPoolForkCreationCodeFirstChunk']).toBe(getCreateAddress({ from: infrastructure.securityPoolForkCoordinatorDeployer, nonce: 1n }))
-		expect(bootstrapDescendants['securityPoolAuctionCreationCodeFirstChunk']).toBe(getCreateAddress({ from: infrastructure.securityPoolRepairAuctionDeployer, nonce: 1n }))
-		expect(bootstrapDescendants['securityPoolForkCreationCodeSecondChunk']).toBe(getCreateAddress({ from: infrastructure.securityPoolForkCoordinatorDeployer, nonce: 2n }))
-		expect(bootstrapDescendants['securityPoolAuctionCreationCodeSecondChunk']).toBe(getCreateAddress({ from: infrastructure.securityPoolRepairAuctionDeployer, nonce: 2n }))
+		expect(bootstrapDescendants.securityPoolSettlementWriter).toBe(getCreateAddress({ from: infrastructure.securityPoolSettlementBookImplementation, nonce: 1n }))
+		expect(bootstrapDescendants.questionLedgerImplementation).toBe(getCreateAddress({ from: infrastructure.securityPoolFactory, nonce: 1n }))
 		expect(plan.some(step => step.id === 'escalationGameFactory')).toBe(true)
 		expect(plan).toHaveLength(30)
 		expect(new Set(plan.map(step => step.id)).size).toBe(plan.length)
@@ -756,29 +730,16 @@ describe('testnet deployment plan', () => {
 	test('rejects incorrect code at direct deployment and descendant addresses', async () => {
 		await expect(runDeploymentPlan([firstStep()], { getCode: async () => '0x02' }, () => undefined)).rejects.toThrow('Unexpected runtime code for first')
 
-		await expect(assertBootstrapDescendantCode({ getCode: async () => undefined }, SEPOLIA_NETWORK_PROFILE, async () => undefined)).rejects.toThrow('Bootstrap descendant sharedPoolPriceFeedCreationCodeFirstChunk is missing')
-		await expect(assertBootstrapDescendantCode({ getCode: async () => '0x1234' }, SEPOLIA_NETWORK_PROFILE)).rejects.toThrow('Unexpected runtime code for sharedPoolPriceFeedCreationCodeFirstChunk')
+		await expect(assertBootstrapDescendantCode({ getCode: async () => undefined }, SEPOLIA_NETWORK_PROFILE, async () => undefined)).rejects.toThrow('Bootstrap descendant escalationGameCreationCodePartOne is missing')
+		await expect(assertBootstrapDescendantCode({ getCode: async () => '0x1234' }, SEPOLIA_NETWORK_PROFILE)).rejects.toThrow('Unexpected runtime code for escalationGameCreationCodePartOne')
 
 		const descendants = getBootstrapDescendantAddresses(SEPOLIA_NETWORK_PROFILE)
 		const expectedRuntimeCodeHashes = Object.fromEntries(Object.keys(descendants).map(id => [id, keccak256('0x01')]))
-		for (const id of [
-			'questionLedgerCreationCodeFirstChunk',
-			'questionLedgerCreationCodeSecondChunk',
-			'securityPoolCapitalCreationCodeFirstChunk',
-			'securityPoolCapitalCreationCodeSecondChunk',
-			'securityPoolServicesCreationCodeFirstChunk',
-			'securityPoolServicesCreationCodeSecondChunk',
-			'securityPoolSettlementBookCreationCodeFirstChunk',
-			'securityPoolSettlementBookCreationCodeSecondChunk',
-			'securityPoolForkCreationCodeFirstChunk',
-			'securityPoolAuctionCreationCodeFirstChunk',
-			'securityPoolForkCreationCodeSecondChunk',
-			'securityPoolAuctionCreationCodeSecondChunk',
-		]) {
-			const chunkAddress = descendants[id]
-			if (chunkAddress === undefined) throw new Error(`Missing test descendant ${id}`)
-			await expect(assertBootstrapDescendantCode({ getCode: async ({ address }) => (address === chunkAddress ? undefined : '0x01') }, SEPOLIA_NETWORK_PROFILE, async () => undefined, expectedRuntimeCodeHashes)).rejects.toThrow(`Bootstrap descendant ${id} is missing`)
-			await expect(assertBootstrapDescendantCode({ getCode: async ({ address }) => (address === chunkAddress ? '0x02' : '0x01') }, SEPOLIA_NETWORK_PROFILE, undefined, expectedRuntimeCodeHashes)).rejects.toThrow(`Unexpected runtime code for ${id}`)
+		for (const id of ['questionLedgerImplementation', 'securityPoolSettlementWriter']) {
+			const descendantAddress = descendants[id]
+			if (descendantAddress === undefined) throw new Error(`Missing test descendant ${id}`)
+			await expect(assertBootstrapDescendantCode({ getCode: async ({ address }) => (address === descendantAddress ? undefined : '0x01') }, SEPOLIA_NETWORK_PROFILE, async () => undefined, expectedRuntimeCodeHashes)).rejects.toThrow(`Bootstrap descendant ${id} is missing`)
+			await expect(assertBootstrapDescendantCode({ getCode: async ({ address }) => (address === descendantAddress ? '0x02' : '0x01') }, SEPOLIA_NETWORK_PROFILE, undefined, expectedRuntimeCodeHashes)).rejects.toThrow(`Unexpected runtime code for ${id}`)
 		}
 	})
 

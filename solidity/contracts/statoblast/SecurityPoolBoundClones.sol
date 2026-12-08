@@ -3,31 +3,22 @@ pragma solidity 0.8.39;
 
 import { CreationCodeStorage } from './CreationCodeStorage.sol';
 
-/// @dev EIP-1167 runtime followed by immutable, contract-specific bindings.
+/// @dev EIP-1167 runtime followed by immutable, contract-specific bindings: ABI-encoded words.
 library SecurityPoolBoundClones {
 	uint256 internal constant FORWARDER_LENGTH = 45;
 
-	/// @dev The 45-byte forwarder is followed by one packed 20-byte address.
-	function boundAddress() internal view returns (address binding) {
-		uint256 offset = FORWARDER_LENGTH;
-		require(address(this).code.length == offset + 20, 'Capital module requires a clone');
+	/// @dev Word `index` of a clone that binds exactly `count` ABI words. The length check
+	/// rejects the shared implementation and any clone with another layout.
+	function word(uint256 index, uint256 count) internal view returns (uint256 value) {
+		require(index < count && address(this).code.length == FORWARDER_LENGTH + count * 32, 'Module requires a clone');
 		assembly ('memory-safe') {
-			extcodecopy(address(), 0, offset, 20)
-			binding := shr(96, mload(0))
+			extcodecopy(address(), 0, add(FORWARDER_LENGTH, mul(index, 32)), 32)
+			value := mload(0)
 		}
 	}
 
-	/// @dev Bindings after the forwarder are a 31-byte uint248 universe ID,
-	/// then a 20-byte token address. The shifts discard each word's trailing bytes.
-	function universeBindings() internal view returns (uint248 universe, address token) {
-		uint256 offset = FORWARDER_LENGTH;
-		require(address(this).code.length == offset + 51, 'Universe module requires a clone');
-		assembly ('memory-safe') {
-			let ptr := mload(0x40)
-			extcodecopy(address(), ptr, offset, 51)
-			universe := shr(8, mload(ptr))
-			token := shr(96, mload(add(ptr, 31)))
-		}
+	function boundAddress(uint256 index, uint256 count) internal view returns (address) {
+		return address(uint160(word(index, count)));
 	}
 
 	function initCode(address implementation, bytes memory bindings) internal pure returns (bytes memory) {
@@ -37,5 +28,9 @@ library SecurityPoolBoundClones {
 
 	function create(address implementation, bytes memory bindings) internal returns (address) {
 		return CreationCodeStorage.deploy(initCode(implementation, bindings));
+	}
+
+	function create2(address implementation, bytes memory bindings, bytes32 salt) internal returns (address) {
+		return CreationCodeStorage.deploy2(initCode(implementation, bindings), salt);
 	}
 }

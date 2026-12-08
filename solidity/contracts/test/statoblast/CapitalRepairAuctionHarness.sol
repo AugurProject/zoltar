@@ -4,40 +4,30 @@ pragma solidity 0.8.39;
 import { CapitalLedgerHarness, CapitalLedgerTestComponents } from './CapitalLedgerHarness.sol';
 import { SecurityPoolCapitalLedger } from '../../statoblast/SecurityPoolCapitalLedger.sol';
 import { ISecurityPoolRepairAuctionCapital } from '../../statoblast/interfaces/ISecurityPoolRepairAuctionCapital.sol';
+import { SecurityPoolBoundClones } from '../../statoblast/SecurityPoolBoundClones.sol';
+import { SecurityPoolRepairAuction } from '../../statoblast/SecurityPoolRepairAuction.sol';
 
 /// @dev Controlled adapter isolates the capital boundary. The actual auction's
-/// tree, fills and exact fee distribution have separate engine tests.
+/// tree and fills have separate engine tests.
 contract CapitalRepairAuctionAdapterMock is ISecurityPoolRepairAuctionCapital {
 	SecurityPoolCapitalLedger public immutable capital;
 	mapping(uint256 => BidPosition) private bids;
-	mapping(uint256 => bool) public removed;
-	uint256 public remainingLots;
-	uint256 public ethFees;
 
 	constructor(SecurityPoolCapitalLedger ledger) {
 		capital = ledger;
 	}
 	function setBid(uint256 id, address bidder, uint256 lots) external {
 		require(bids[id].bidder == address(0) && bidder != address(0), 'Duplicate test bid');
-		bids[id] = BidPosition(bidder, lots);
-		remainingLots += lots;
+		bids[id] = BidPosition(bidder, lots, false);
 		capital.registerRepairAuctionBidder(bidder);
 	}
 	function bidPosition(uint256 id) external view returns (BidPosition memory) {
 		return bids[id];
 	}
-	function previewBidFees(uint256 id, uint256 ethAmount) external view returns (uint256 ownedEth) {
-		if (removed[id] || bids[id].filledLots == 0) return 0;
-		return ((ethFees + ethAmount) * bids[id].filledLots) / remainingLots;
-	}
-	function claimAndRemoveFees(uint256 id, uint256 ethAmount) external returns (uint256 ownedEth) {
-		require(msg.sender == address(capital) && !removed[id], 'Test bid unavailable');
-		ethFees += ethAmount;
-		uint256 lots = bids[id].filledLots;
-		ownedEth = (ethFees * lots) / remainingLots;
-		ethFees -= ownedEth;
-		remainingLots -= lots;
-		removed[id] = true;
+	function claimBid(uint256 id) external returns (BidPosition memory position) {
+		require(msg.sender == address(capital), 'Test bid unavailable');
+		position = bids[id];
+		bids[id].claimed = true;
 	}
 }
 
@@ -59,7 +49,7 @@ contract CapitalRepairAuctionHarness is CapitalLedgerHarness {
 	}
 	function creditFees() external payable {
 		collateralToken.deposit{value: msg.value}();
-		assignedCapitalCash += msg.value;
+		owedCapitalFees += msg.value;
 		ledger.creditDeferredTimedFees(msg.value);
 	}
 }
@@ -83,5 +73,10 @@ contract RepairAuctionLotSizingHarness is CapitalLedgerHarness {
 	}
 	function setMinimum(uint256 minimum) external {
 		minimumCommitmentAttoEth = minimum;
+	}
+	/// @notice Clones `implementation` for universe one as the fork coordinator would, with this harness as pool and authority.
+	function createAuction(address implementation, uint256 closesAt, uint256 inventory, uint256 shortfall) external returns (SecurityPoolRepairAuction auction) {
+		auction = SecurityPoolRepairAuction(SecurityPoolBoundClones.create(implementation, abi.encode(address(this), address(this), uint248(1), closesAt, inventory, shortfall)));
+		auction.initialize();
 	}
 }

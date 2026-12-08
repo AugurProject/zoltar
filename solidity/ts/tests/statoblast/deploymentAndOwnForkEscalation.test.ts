@@ -18,9 +18,10 @@ import { createWriteClient, writeContractAndWait } from '../../testSupport/simul
 import { DAY, TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
 import { approveToken, getChildUniverseId, getERC20Balance } from '../../testSupport/simulator/utils/utilities'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
-import { addRepToMigrationBalance, splitMigrationRep, deployChild, forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
+import { addRepToMigrationBalance, splitMigrationRep, ensureChild, forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress, getZoltarNonDecisionThreshold } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { securityPoolEconomics, unit, useSecurityPoolFixture } from './securityPoolFixture'
+import { forkCoordinatorOf } from '../../testSupport/securityPoolModules'
 
 describe('Statoblast: security pool namespaces and own-fork claims', () => {
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n })
@@ -103,23 +104,19 @@ describe('Statoblast: security pool namespaces and own-fork claims', () => {
 		await fixture.authorize(100n * unit, owner, second)
 		await fixture.mint(7n * unit, fixture.base.questionId, { namespace: second })
 		const secondPool = await owner.readContract({ ...securityPool(second), functionName: 'getQuestionLedger', args: [fixture.base.questionId, fixture.base.genesisUniverse] })
-		const origins = []
 		const tokens = []
 		for (const [namespace, native, cash] of [
 			[fixture.securityPool, pool(), 3n * unit],
 			[second, secondPool, 7n * unit],
 		] as const) {
-			const origin = await owner.readContract({ ...factory(), functionName: 'getQuestionLedgerOriginId', args: [native] })
 			const token = await owner.readContract({ abi: poolArtifact.abi, address: native, functionName: 'shareToken' })
-			origins.push(origin)
 			tokens.push(token)
-			expect(await owner.readContract({ ...factory(), functionName: 'getQuestionLedger', args: [origin, fixture.base.genesisUniverse] })).toBe(native)
+			expect(await owner.readContract({ ...factory(), functionName: 'getQuestionLedger', args: [namespace, fixture.base.questionId, fixture.base.genesisUniverse] })).toBe(native)
 			expect(await owner.readContract({ ...factory(), functionName: 'securityPoolOf', args: [native] })).toBe(namespace)
 			expect(await owner.readContract({ abi: poolArtifact.abi, address: native, functionName: 'settlementCollateralAttoEth' })).toBe(cash)
 			expect(await owner.readContract({ abi: shareArtifact.abi, address: token, functionName: 'canonicalQuestionLedgerByUniverse', args: [fixture.base.genesisUniverse] })).toBe(native)
-			await expect(owner.writeContract({ abi: shareArtifact.abi, address: token, functionName: 'authorize', args: [native === pool() ? secondPool : pool()] })).rejects.toThrow('ShareToken caller is not authorized')
+			await expect(owner.writeContract({ abi: shareArtifact.abi, address: token, functionName: 'registerQuestionLedger', args: [fixture.base.genesisUniverse, native === pool() ? secondPool : pool()] })).rejects.toThrow('ShareToken caller is not its security pool factory')
 		}
-		expect(origins[0]).not.toBe(origins[1])
 		expect(tokens[0]).not.toBe(tokens[1])
 		const count = await owner.readContract({ ...factory(), functionName: 'questionLedgerDeploymentCount' })
 		await fixture.register(fixture.base.questionId, second)
@@ -139,18 +136,17 @@ describe('Statoblast: security pool namespaces and own-fork claims', () => {
 		const independent = await fixture.deploySecurityPool(undefined, securityPoolEconomics, { universeId: yes.child })
 		await fixture.register(fixture.base.questionId, independent)
 		const independentPool = await owner.readContract({ ...securityPool(independent), functionName: 'getQuestionLedger', args: [fixture.base.questionId, yes.child] })
-		const inheritedOrigin = await owner.readContract({ ...factory(), functionName: 'getQuestionLedgerOriginId', args: [pool()] })
 		const inheritedToken = fixture.poolFor(fixture.base.questionId).shareToken
 		for (const { child, childPool } of [yes, no]) {
-			expect(await owner.readContract({ ...factory(), functionName: 'getQuestionLedger', args: [inheritedOrigin, child] })).toBe(childPool)
+			expect(await owner.readContract({ ...factory(), functionName: 'getQuestionLedger', args: [fixture.securityPool, fixture.base.questionId, child] })).toBe(childPool)
 			expect(await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'shareToken' })).toBe(inheritedToken)
 			expect(await owner.readContract({ abi: shareArtifact.abi, address: inheritedToken, functionName: 'canonicalQuestionLedgerByUniverse', args: [child] })).toBe(childPool)
 		}
-		const independentOrigin = await owner.readContract({ ...factory(), functionName: 'getQuestionLedgerOriginId', args: [independentPool] })
-		expect(independentOrigin).not.toBe(inheritedOrigin)
+		expect(await owner.readContract({ ...factory(), functionName: 'securityPoolOf', args: [independentPool] })).toBe(independent)
 		expect(independentPool).not.toBe(yes.childPool)
 		expect(await owner.readContract({ abi: poolArtifact.abi, address: independentPool, functionName: 'shareToken' })).not.toBe(inheritedToken)
-		expect(await owner.readContract({ ...factory(), functionName: 'getQuestionLedger', args: [independentOrigin, yes.child] })).toBe(independentPool)
+		expect(await owner.readContract({ ...factory(), functionName: 'getQuestionLedger', args: [independent, fixture.base.questionId, yes.child] })).toBe(independentPool)
+		expect(await owner.readContract({ ...factory(), functionName: 'getQuestionLedger', args: [fixture.securityPool, fixture.base.questionId, yes.child] })).toBe(yes.childPool)
 	})
 
 	test('a deep independent origin deploys without materializing its ancestor questions', async () => {
@@ -165,7 +161,7 @@ describe('Statoblast: security pool namespaces and own-fork claims', () => {
 			if (outcome === 1) {
 				await addRepToMigrationBalance(owner, universe, 1_000_000n * unit)
 				await splitMigrationRep(owner, universe, 1_000_000n * unit, [BigInt(outcome)])
-			} else await deployChild(owner, universe, BigInt(outcome))
+			} else await ensureChild(owner, universe, BigInt(outcome))
 			const forkTime = (await getUniverseData(owner, universe)).forkTime
 			universe = getChildUniverseId(universe, outcome)
 			await fixture.base.mockWindow.setTime(forkTime + 70n * DAY)
@@ -174,8 +170,8 @@ describe('Statoblast: security pool namespaces and own-fork claims', () => {
 		const independent = await fixture.deploySecurityPool(undefined, undefined, { universeId: universe, reportPriorityFeeAttoEthPerGas: priorityFee })
 		await fixture.register(fixture.base.questionId, independent)
 		const native = await owner.readContract({ ...securityPool(independent), functionName: 'getQuestionLedger', args: [fixture.base.questionId, universe] })
-		const expectedOrigin = await owner.readContract({ ...factory(), functionName: 'getQuestionOriginId', args: [independent, universe, fixture.base.questionId, fixture.base.statoblastSecurityMultiplierBps, priorityFee] })
-		expect(await owner.readContract({ ...factory(), functionName: 'getQuestionLedgerOriginId', args: [native] })).toBe(expectedOrigin)
+		expect(await owner.readContract({ ...factory(), functionName: 'getQuestionLedger', args: [independent, fixture.base.questionId, universe] })).toBe(native)
+		expect(await owner.readContract({ ...factory(), functionName: 'securityPoolOf', args: [native] })).toBe(independent)
 		expect(await owner.readContract({ ...securityPool(independent), functionName: 'initialReportPriorityFeeAttoEthPerGas' })).toBe(priorityFee)
 		const token = await owner.readContract({ abi: poolArtifact.abi, address: native, functionName: 'shareToken' })
 		expect(await owner.readContract({ abi: shareArtifact.abi, address: token, functionName: 'canonicalQuestionLedgerByUniverse', args: [universe] })).toBe(native)
@@ -191,7 +187,7 @@ describe('Statoblast: security pool namespaces and own-fork claims', () => {
 		const owner = fixture.owner()
 		const other = fixture.other()
 		await fixture.base.mockWindow.setTime(fixture.base.questionData.endTime + 1n)
-		const threshold = await owner.readContract({ abi: zoltarArtifact.abi, address: getZoltarAddress(), functionName: 'getNonDecisionThresholdAttoRep', args: [fixture.base.genesisUniverse] })
+		const threshold = await getZoltarNonDecisionThreshold(owner, fixture.base.genesisUniverse)
 		const amounts = [threshold / 3n + 1n, threshold - threshold / 3n - 1n]
 		for (const [index, sender] of [owner, other].entries()) {
 			const amount = amounts[index]
@@ -238,11 +234,11 @@ describe('Statoblast: security pool namespaces and own-fork claims', () => {
 		}
 		const { child, childPool } = await activate(1)
 		const childGame = await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })
-		const reporters = await owner.readContract({ ...securityPool(), functionName: 'reporterLedger', args: [child] })
+		const reporters = await owner.readContract({ ...securityPool(), functionName: 'reporters' })
 		const escrow = () => owner.readContract({ abi: reporterArtifact.abi, address: reporters, functionName: 'balanceOfGame', args: [childGame] })
 		const originalEscrow = await escrow()
 		// The fork fixed this question in the child, so its game ends when the branch activates and reporters are paid at once.
-		const [, activatedAt] = await owner.readContract({ ...securityPool(), functionName: 'clocks', args: [child] })
+		const [, activatedAt] = await owner.readContract({ ...(await forkCoordinatorOf(owner, securityPool().address)), functionName: 'clocks', args: [child] })
 		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'getEscalationGameEndDate' })).toBe(BigInt(activatedAt) - 1n)
 		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'getFinalQuestionResolution' })).toBe(1n)
 		const capital = await owner.readContract({ ...securityPool(), functionName: 'capitalLedger', args: [child] })

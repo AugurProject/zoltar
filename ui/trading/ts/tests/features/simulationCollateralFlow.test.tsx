@@ -122,7 +122,7 @@ describe('USDC on-chain UI funding flows', () => {
 			await act(() => buttonByLabel('Add liquidity').click())
 			await waitFor(async () => expect((await loadLiveBalances(read, market, account)).lp).toBeGreaterThan(previousLp), { timeout: 10_000, interval: 50 })
 			expect(requests).toHaveLength(beforeAdd + 1)
-			expect(requests.at(-1)).toMatchObject({ functionName: 'addLiquidityWithCollateral' })
+			expect(requests.at(-1)).toMatchObject({ functionName: 'provideLiquidity' })
 			expect(requests.at(-1)?.value ?? 0n).toBe(0n)
 			await waitFor(() => expect(buttonByLabel('Remove').disabled).toBe(false), { timeout: 10_000, interval: 50 })
 			await act(() => buttonByLabel('Remove').click())
@@ -168,7 +168,7 @@ describe('USDC on-chain UI funding flows', () => {
 			const beforeBuy = await balance()
 			await act(() => buttonByLabel('Buy Yes').click())
 			await waitFor(() => expect(bought).toBe(true), simulationWaitOptions)
-			expect(requests.at(-1)).toMatchObject({ functionName: 'enterPositionWithCollateral' })
+			expect(requests.at(-1)).toMatchObject({ functionName: 'enterPosition' })
 			expect(await balance()).toBeLessThan(beforeBuy)
 			rendered.cleanup()
 			rendered = undefined
@@ -234,7 +234,7 @@ describe('USDC on-chain UI funding flows', () => {
 				const current = await discoverLiveUniverseMarketPage(read, configuration, 0n)
 				expect(current.markets.find(candidate => candidate.pool === empty.pool)?.pair).toBeDefined()
 			}, simulationWaitOptions)
-			expect(requests.at(-1)).toMatchObject({ functionName: 'createPairAndInitializeWithCollateral' })
+			expect(requests.at(-1)).toMatchObject({ functionName: 'provideLiquidity' })
 		} finally {
 			rendered?.cleanup()
 			restore()

@@ -1,12 +1,12 @@
 import { describe, test } from 'bun:test'
-import { encodeDeployData, zeroAddress, zeroHash, type Address } from '@zoltar/core-shared/evm/ethereum'
+import { encodeDeployData, zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
 import { deployContract } from '../testSupport/deployContract'
 import assert from '../testSupport/simulator/utils/assert'
 import { addressString } from '../testSupport/simulator/utils/bigint'
-import { writeContractAndWait } from '../testSupport/simulator/utils/clients'
 import { GENESIS_REPUTATION_TOKEN, WETH_ADDRESS } from '../testSupport/simulator/utils/constants'
 import { getInfraContractAddresses } from '../testSupport/simulator/utils/contracts/deployStatoblast'
-import { statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact, statoblast_factories_SharedPoolPriceFeedFactory_SharedPoolPriceFeedFactory as configArtifact, statoblast_factories_SharedPoolPriceFeedFactory_SharedPoolPriceFeedDeploymentWorker as feedWorkerArtifact } from '../types/contractArtifact'
+import { statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact, statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../types/contractArtifact'
+import { boundCloneInitCode, priceFeedCloneBindings } from '../testSupport/boundClones'
 import { useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 import {
 	DEFAULT_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS,
@@ -20,24 +20,18 @@ import {
 	ORACLE_SETTLEMENT_TIME,
 	ORACLE_TARGET_PRICE_ERROR_FOR_DISPUTE,
 } from '@zoltar/statoblast-shared/initialReport/oracleInitialReport'
-type OracleCoordinatorConstructorArgs = [Address, Address, Address, bigint, bigint, number, number, number, number, number, Address, bigint, bigint]
+/** The shared price feed implementation's constructor: WETH, OpenOracle, then the oracle settlement parameters. */
+type FeedImplementationConstructorArgs = [Address, Address, bigint, number, number, number, number, number, Address, bigint, bigint]
 
-async function deployConfiguredFeed(client: ReturnType<ReturnType<typeof useSecurityPoolFixture>['owner']>, args: OracleCoordinatorConstructorArgs, securityPool: Address) {
-	const worker = getInfraContractAddresses().sharedPoolPriceFeedDeploymentWorker
-	const config = await deployContract(client, encodeDeployData({ abi: configArtifact.abi, bytecode: `0x${configArtifact.evm.bytecode.object}`, args: [args[2], args[4], args[5], args[6], args[7], args[8], args[9], args[10], args[11], args[12], worker] }))
-	const request = { abi: feedWorkerArtifact.abi, address: worker, functionName: 'deployImplementation', args: [config, args[0], args[3], getInfraContractAddresses().securityPoolFactory, securityPool] } as const
-	const { result } = await client.simulateContract(request)
-	await writeContractAndWait(client, () => client.writeContract(request))
-	return result
+async function deployFeedImplementation(client: ReturnType<ReturnType<typeof useSecurityPoolFixture>['owner']>, args: FeedImplementationConstructorArgs) {
+	return await deployContract(client, encodeDeployData({ abi: feedArtifact.abi, bytecode: `0x${feedArtifact.evm.bytecode.object}`, args }))
 }
 
 describe('Security pool oracle configuration guards', () => {
 	const fixture = useSecurityPoolFixture()
-	const getOracleCoordinatorConstructorArgs = (): OracleCoordinatorConstructorArgs => [
-		getInfraContractAddresses().openOracle,
-		addressString(GENESIS_REPUTATION_TOKEN),
+	const getFeedImplementationArgs = (): FeedImplementationConstructorArgs => [
 		WETH_ADDRESS,
-		DEFAULT_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS,
+		getInfraContractAddresses().openOracle,
 		ORACLE_TARGET_PRICE_ERROR_FOR_DISPUTE,
 		ORACLE_SETTLEMENT_TIME,
 		ORACLE_DISPUTE_DELAY,
@@ -49,100 +43,90 @@ describe('Security pool oracle configuration guards', () => {
 		ORACLE_MAX_SETTLEMENT_BASE_FEE_MULTIPLIER_BPS,
 	]
 
-	test('coordinator constructor rejects a priority fee that would exhaust OpenOracle report limits', async () => {
+	test('the shared implementation reports the OpenOracle priority fee limit, and a feed at that limit keeps its bounty within OpenOracle limits', async () => {
 		const client = fixture.owner()
-		const maximumArgs = getOracleCoordinatorConstructorArgs()
-		maximumArgs[3] = MAX_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS
-		const maximumCoordinator = await deployConfiguredFeed(client, maximumArgs, fixture.securityPool)
-		assert.strictEqual(await client.readContract({ abi: feedArtifact.abi, address: maximumCoordinator, functionName: 'initialReportPriorityFeeAttoEthPerGas' }), MAX_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS)
-		assert.ok((await client.readContract({ abi: feedArtifact.abi, address: maximumCoordinator, functionName: 'getRequestPriceCostAttoEth' })) <= (1n << 96n) - 1n)
-
-		const invalidArgs = getOracleCoordinatorConstructorArgs()
-		invalidArgs[3] = MAX_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS + 1n
-		await assert.rejects(async () => await deployConfiguredFeed(client, invalidArgs, fixture.securityPool), /initial report priority fee exceeds openoracle limits/i)
+		const implementation = getInfraContractAddresses().sharedPoolPriceFeedImplementation
+		assert.strictEqual(await client.readContract({ abi: feedArtifact.abi, address: implementation, functionName: 'maximumReportPriorityFeeAttoEthPerGas' }), MAX_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS)
+		// A security pool rejects any higher priority fee at deployment, so this is the costliest feed configuration.
+		const securityPool = await fixture.deploySecurityPool(undefined, undefined, { reportPriorityFeeAttoEthPerGas: MAX_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS })
+		const feed = await client.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'priceFeed', args: [fixture.base.genesisUniverse] })
+		assert.strictEqual(await client.readContract({ abi: feedArtifact.abi, address: feed, functionName: 'initialReportPriorityFeeAttoEthPerGas' }), MAX_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS)
+		assert.ok((await client.readContract({ abi: feedArtifact.abi, address: feed, functionName: 'getRequestPriceCostAttoEth' })) <= (1n << 96n) - 1n)
 	})
 
-	test('coordinator constructor rejects active timing and risk parameters that cannot produce safe reports', async () => {
-		const cases: readonly { change: (args: OracleCoordinatorConstructorArgs) => void; message: RegExp }[] = [
+	test('the implementation constructor rejects active timing and risk parameters that cannot produce safe reports', async () => {
+		const cases: readonly { change: (args: FeedImplementationConstructorArgs) => void; message: RegExp }[] = [
 			{
 				change: args => {
-					args[3] = 0n
-				},
-				message: /initial priority fee zero/i,
-			},
-			{
-				change: args => {
-					args[4] = 10_000_000n
+					args[2] = 10_000_000n
 				},
 				message: /target price error must be below/i,
 			},
 			{
 				change: args => {
-					args[4] = 10_000_001n
+					args[2] = 10_000_001n
 				},
 				message: /target price error must be below/i,
 			},
 			{
 				change: args => {
-					args[5] = args[6]
+					args[3] = args[4]
 				},
 				message: /Settlement time must exceed dispute delay/,
 			},
 			{
 				change: args => {
-					args[6] = args[5] + 1
+					args[4] = args[3] + 1
 				},
 				message: /Settlement time must exceed dispute delay/,
 			},
 			{
 				change: args => {
-					args[7] = 490_000
-					args[8] = 10_000
+					args[5] = 490_000
+					args[6] = 10_000
 				},
 				message: /oracle fees must be below/i,
 			},
 			{
 				change: args => {
-					args[9] = 99
+					args[7] = 99
 				},
 				message: /dispute multiplier must be at least/i,
 			},
 			{
 				change: args => {
-					args[11] = 0n
+					args[9] = 0n
 				},
 				message: /escalation multiplier zero/i,
 			},
 			{
 				change: args => {
-					args[12] = 9999n
+					args[10] = 9999n
 				},
 				message: /max settlement base fee multiplier/i,
 			},
 		]
 		for (const entry of cases) {
-			const args = getOracleCoordinatorConstructorArgs()
+			const args = getFeedImplementationArgs()
 			entry.change(args)
-			await assert.rejects(deployConfiguredFeed(fixture.owner(), args, fixture.securityPool), entry.message)
+			await assert.rejects(deployFeedImplementation(fixture.owner(), args), entry.message)
 		}
-		const minimumArgs = getOracleCoordinatorConstructorArgs()
-		minimumArgs[9] = 100
-		const coordinator = await deployConfiguredFeed(fixture.owner(), minimumArgs, fixture.securityPool)
-		assert.strictEqual(await fixture.owner().readContract({ abi: feedArtifact.abi, address: coordinator, functionName: 'multiplier' }), 100n)
+		const minimumArgs = getFeedImplementationArgs()
+		minimumArgs[7] = 100
+		const implementation = await deployFeedImplementation(fixture.owner(), minimumArgs)
+		assert.strictEqual(await fixture.owner().readContract({ abi: feedArtifact.abi, address: implementation, functionName: 'multiplier' }), 100n)
 	})
 
 	test('shared feeds retain a positive collateral floor even with zero base fee (#595)', async () => {
 		const client = fixture.owner()
-		const infrastructure = getInfraContractAddresses()
-		const worker = { abi: feedWorkerArtifact.abi, address: infrastructure.sharedPoolPriceFeedDeploymentWorker } as const
+		const args = getFeedImplementationArgs()
+		args[2] = 1_000_000n
+		const implementation = await deployFeedImplementation(client, args)
+		const factory = getInfraContractAddresses().securityPoolFactory
 		for (const priority of [DEFAULT_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS, MAX_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS]) {
-			const args = getOracleCoordinatorConstructorArgs()
-			args[3] = priority
-			args[4] = 1_000_000n
-			const implementation = await deployConfiguredFeed(client, args, fixture.securityPool)
-			const cloneRequest = { ...worker, functionName: 'deployClone', args: [implementation, fixture.base.genesisUniverse, addressString(GENESIS_REPUTATION_TOKEN), zeroHash] } as const
-			const { result: feed } = await client.simulateContract(cloneRequest)
-			await writeContractAndWait(client, () => client.writeContract(cloneRequest))
+			// The feed reads its priority fee and report collateral floor from its security pool.
+			const securityPool = await fixture.deploySecurityPool(undefined, undefined, { reportPriorityFeeAttoEthPerGas: priority })
+			const feed = await deployContract(client, boundCloneInitCode(implementation, priceFeedCloneBindings({ securityPoolFactory: factory, securityPool, universeId: fixture.base.genesisUniverse, repToken: addressString(GENESIS_REPUTATION_TOKEN) })))
 			for (const baseFee of [0n, 30n * 10n ** 9n]) {
 				await fixture.base.mockWindow.request({ method: 'anvil_setNextBlockBaseFeePerGas', params: [`0x${baseFee.toString(16)}`] })
 				await fixture.base.mockWindow.request({ method: 'evm_mine', params: [] })

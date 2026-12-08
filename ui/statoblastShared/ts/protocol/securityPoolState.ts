@@ -19,26 +19,37 @@ const abi = parseAbi([
 	'function securityPool() view returns (address)',
 	'function universeId() view returns (uint248)',
 	'function settlement() view returns (address)',
+	'function services() view returns (address)',
+	'function capitalLedger(uint248 universeId) view returns (address)',
 	'function additionalMintCapacityAttoEth() view returns (uint256)',
 	'function totals() view returns (uint256 rep,uint256 commitment,uint256 healthy)',
 	'function snapshotQuestion(address pool) view returns ((uint256 outcomeSupplyAttoShares,uint256 questionCashAttoEth,uint256 demandAttoEth,uint256 earnedFeesAttoEth,uint48 timestamp) snapshot)',
 ])
 
 /** Bound native fields are caches. Read the central economic supply, including inherited outcomes. */
-export async function loadCentralSecurityPoolQuestion(client: Pick<ReadClient, 'multicall'>, pool: Address, capital: Address, blockNumber: bigint) {
+export async function loadCentralSecurityPoolQuestion(client: Pick<ReadClient, 'multicall'>, pool: Address, blockNumber: bigint) {
 	const [securityPoolValue, universeValue, questionIdValue] = await readRequiredMulticall(
 		client,
 		[
-			{ address: capital, abi, functionName: 'securityPool', args: [] },
-			{ address: capital, abi, functionName: 'universeId', args: [] },
+			{ address: pool, abi, functionName: 'securityPool', args: [] },
+			{ address: pool, abi, functionName: 'universeId', args: [] },
 			{ address: pool, abi, functionName: 'questionId', args: [] },
 		],
 		blockNumber,
 	)
 	const securityPool = requireAddressValue(securityPoolValue, 'linked security pool')
-	const universeId = requireBigintValue(universeValue, 'security pool universe')
-	const [settlementValue] = await readRequiredMulticall(client, [{ address: securityPool, abi, functionName: 'settlement', args: [] }], blockNumber)
+	const universeId = requireBigintValue(universeValue, 'question universe')
+	const [settlementValue, capitalValue, servicesValue] = await readRequiredMulticall(
+		client,
+		[
+			{ address: securityPool, abi, functionName: 'settlement', args: [] },
+			{ address: securityPool, abi, functionName: 'capitalLedger', args: [universeId] },
+			{ address: securityPool, abi, functionName: 'services', args: [] },
+		],
+		blockNumber,
+	)
 	const settlement = requireAddressValue(settlementValue, 'payout contract')
+	const capital = requireAddressValue(capitalValue, 'security pool capital')
 	const [bookValue, bookIdValue] = await readRequiredMulticall(
 		client,
 		[
@@ -88,6 +99,7 @@ export async function loadCentralSecurityPoolQuestion(client: Pick<ReadClient, '
 	const cash = requireBigintValue(Reflect.get(snapshot, 'questionCashAttoEth'), 'question cash')
 	return {
 		securityPoolAddress: securityPool,
+		servicesAddress: requireAddressValue(servicesValue, 'pool operations contract'),
 		feePrincipalAttoEth: requireBigintValue(Reflect.get(stream, 'feePrincipalAttoEth'), 'holding fee base amount'),
 		centralSettlement: true as const,
 		priceValidUntil: requireBigintValue(validUntilValue, 'accepted price expiry'),

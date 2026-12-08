@@ -4,17 +4,7 @@ import { SystemState } from '../../types/statoblastTypes'
 import type { QuestionOutcome } from '../../types/types'
 import { HIGH_GAS_SIMULATOR_WRITE_GAS } from '../constants'
 import { type ReadClient, type WriteClient, writeContractAndWait } from '../clients'
-import { requireAddress, requireBigInt, requireBoolean } from '../utilities'
-
-const getAwaitingForkContinuationAbi = [
-	{
-		inputs: [],
-		name: 'awaitingForkContinuation',
-		outputs: [{ type: 'bool', name: '' }],
-		stateMutability: 'view',
-		type: 'function',
-	},
-] as const
+import { requireAddress, requireBigInt } from '../utilities'
 
 function requireSystemState(value: unknown): SystemState {
 	const state = requireBigInt(value, 'System state')
@@ -97,17 +87,6 @@ export const getSystemState = async (client: ReadClient, questionLedgerAddress: 
 			address: questionLedgerAddress,
 			args: [],
 		}),
-	)
-
-export const getAwaitingForkContinuation = async (client: ReadClient, questionLedgerAddress: Address): Promise<boolean> =>
-	requireBoolean(
-		await client.readContract({
-			abi: getAwaitingForkContinuationAbi,
-			functionName: 'awaitingForkContinuation',
-			address: questionLedgerAddress,
-			args: [],
-		}),
-		'Awaiting fork continuation',
 	)
 
 export const getQuestionLedgersEscalationGame = async (client: ReadClient, questionLedgerAddress: Address): Promise<Address> =>

@@ -18,6 +18,7 @@ import { createQuestion } from '../../testSupport/simulator/utils/contracts/zolt
 import { manipulatePriceOracle } from '../../testSupport/simulator/utils/contracts/statoblastTestUtils'
 import { collateralBalance } from './burnEvidence'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
+import { servicesOf, settlementOf } from '../../testSupport/securityPoolModules'
 
 describe('Statoblast: lazy child outcome supply', () => {
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n })
@@ -39,7 +40,7 @@ describe('Statoblast: lazy child outcome supply', () => {
 		await createQuestion(owner(), forkQuestion, base.outcomes)
 		await approveToken(owner(), getRepTokenAddress(base.genesisUniverse), getZoltarAddress())
 		await forkUniverse(owner(), base.genesisUniverse, getQuestionId(forkQuestion, base.outcomes))
-		expect(await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'availableMintCapacity', args: [base.genesisUniverse] })).toBe(0n)
+		expect(await owner().readContract({ ...(await servicesOf(owner(), securityPool)), functionName: 'availableMintCapacity', args: [base.genesisUniverse] })).toBe(0n)
 		await expect(fixture.mint(unit)).rejects.toThrow()
 		expect(await owner().readContract({ abi: poolArtifact.abi, address: parent.questionLedger, functionName: 'shareTokenSupplyAttoShares' })).toBe(20n * unit)
 		const controller = await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'forkController' })
@@ -59,10 +60,10 @@ describe('Statoblast: lazy child outcome supply', () => {
 		expect(await materialized()).toEqual([0, 1, 2].map(outcome => (outcomes.includes(outcome) ? 10n * unit : 0n)))
 		expect(await owner().readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'shareTokenSupplyAttoShares' })).toBe(20n * unit)
 		if (!chosen) {
-			expect(await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'availableMintCapacity', args: [child] })).toBe(0n)
+			expect(await owner().readContract({ ...(await servicesOf(owner(), securityPool)), functionName: 'availableMintCapacity', args: [child] })).toBe(0n)
 			await expect(other().writeContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'createCompleteSet', args: [child, base.questionId, unit, other().account.address, 0n, 2n * unit - unit], value: 0n })).rejects.toThrow()
 			expect(await owner().readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'shareTokenSupplyAttoShares' })).toBe(20n * unit)
-			expect(await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'quoteQuestionSettlement', args: [childPool, 10n * unit] })).toBe(0n)
+			expect(await owner().readContract({ ...(await settlementOf(owner(), securityPool)), functionName: 'quoteRedemptionAt', args: [childPool, 10n * unit] })).toBe(0n)
 			const rep = getRepTokenAddress(child)
 			const balance = await other().readContract({ abi: tokenArtifact.abi, address: rep, functionName: 'balanceOf', args: [other().account.address] })
 			// No owner chose this branch: its whole backing was auctioned or burned, so claims hold no REP.
@@ -88,11 +89,11 @@ describe('Statoblast: lazy child outcome supply', () => {
 		const services = await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'services' })
 		await approveToken(newcomer, collateral, services)
 		await writeContractAndWait(owner(), () => owner().writeContract({ abi: tokenArtifact.abi, address: collateral, functionName: 'transfer', args: [newcomer.account.address, 2n * unit] }))
-		const fee = await newcomer.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'purchaseQuote', args: [child, base.questionId, unit] })
+		const fee = await newcomer.readContract({ ...(await servicesOf(newcomer, securityPool)), functionName: 'purchaseQuote', args: [child, base.questionId, unit] })
 		await writeContractAndWait(newcomer, () => newcomer.writeContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'createCompleteSet', args: [child, base.questionId, unit, newcomer.account.address, unit, unit + fee - unit], value: 0n }))
 		expect(await materialized()).toEqual([0, 1, 2].map(outcome => (outcomes.includes(outcome) ? 10n * unit : 0n) + unit))
 		expect(await owner().readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'shareTokenSupplyAttoShares' })).toBe(21n * unit)
-		const cash = await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'quoteQuestionSettlement', args: [childPool, unit] })
+		const cash = await owner().readContract({ ...(await settlementOf(owner(), securityPool)), functionName: 'quoteRedemptionAt', args: [childPool, unit] })
 		expect(cash).toBe(unit)
 		const cashBefore = await collateralBalance(owner(), securityPool, settlement)
 		await writeContractAndWait(newcomer, () => newcomer.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'redeemCompleteSet', args: [unit] }))
@@ -108,7 +109,7 @@ describe('Statoblast: lazy child outcome supply', () => {
 		await writeContractAndWait(other(), () => other().writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'redeemShares', args: [] }))
 		expect(await owner().readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'shareTokenSupplyAttoShares' })).toBe(10n * unit)
 		for (const outcome of [0, 1, 2]) await writeContractAndWait(owner(), () => owner().writeContract({ abi: shareArtifact.abi, address: parent.shareToken, functionName: 'migrate', args: [base.genesisUniverse * 256n + BigInt(outcome), [1n]] }))
-		expect(await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'quoteQuestionSettlement', args: [childPool, 10n * unit] })).toBe(10n * unit)
+		expect(await owner().readContract({ ...(await settlementOf(owner(), securityPool)), functionName: 'quoteRedemptionAt', args: [childPool, 10n * unit] })).toBe(10n * unit)
 		await writeContractAndWait(owner(), () => owner().writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'redeemShares', args: [] }))
 		expect(await owner().readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'shareTokenSupplyAttoShares' })).toBe(0n)
 		expect(await owner().readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'attoSharesToAttoEth', args: [10n * unit] })).toBe(0n)

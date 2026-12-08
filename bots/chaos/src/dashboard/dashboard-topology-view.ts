@@ -65,7 +65,7 @@ export function createDashboardTopologyView({ elements }: { elements: DashboardE
 			topologyRow(topologyIdentifier(stringValue(source['address']), 'Pool unavailable', 'question ledger address'), [
 				`universe ${String(source['universeId'] ?? '—')}`,
 				['Operational', 'Pool forked', 'Fork migration'][Number(source['systemState'] ?? NaN)] ?? `Unknown pool state (${String(source['systemState'] ?? 'unavailable')})`,
-				`Security pool ${String(source['securityPool'] ?? 'unavailable')}${source['awaitingForkContinuation'] === true ? ' · fork continuation pending' : ''}`,
+				`Security pool ${String(source['securityPool'] ?? 'unavailable')}`,
 			]),
 		)
 		renderTopologyGroup(elements.topologyReports, value.reports, source =>

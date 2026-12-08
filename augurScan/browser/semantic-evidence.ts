@@ -2,6 +2,7 @@ import { collateralUnit, type CollateralUnit } from '../src/collateral.ts'
 import { annualFeeText } from './pool-metrics.ts'
 import { collateralPriceDecimals, exactNumber, exactUnit, percentFromBps, utcDateTime } from './format.ts'
 import { isPlainRecord } from '@zoltar/core-shared/validation/guards'
+import { priceReportRejectionReason } from '@zoltar/statoblast-shared/statoblast/priceReportRejection'
 
 const outcomes = ['INVALID', 'YES', 'NO', 'None']
 const capitalPriceKeys: ReadonlySet<string> = new Set(['canonicalPrice', 'candidatePrice', 'acceptedPrice', 'conservativePrice', 'liquidationPrice', 'ownerConservativePrice', 'maxHealthyPrice'])
@@ -78,10 +79,21 @@ export const semanticSummary = (record: Readonly<Record<string, unknown>>, nativ
 					last_settlement_security_pool_time: record['last_settlement_portfolio_time'],
 				}
 	const data = record['event_data'] ?? record['summary_data'] ?? record['arguments'] ?? record['read_result'] ?? accounting
-	const priceReported = (record['event_name'] ?? record['semantic_event_kind']) === 'PriceReported'
+	const eventName = record['event_name'] ?? record['semantic_event_kind']
+	const priceReported = eventName === 'PriceReported'
 	const priceFeed = record['entity_type'] === 'price-coordinator' || record['entity_type'] === 'price-feed'
 	const priceKey = priceReported ? 'canonicalPrice' : 'repPerEth1e18'
-	const displayData = (priceReported || priceFeed) && isPlainRecord(data) ? Object.fromEntries(Object.entries(data).map(([key, value]) => [key === 'price' ? priceKey : key, value])) : data
+	const priceRejected = eventName === 'PriceReportRejected'
+	const displayData =
+		(priceReported || priceFeed || priceRejected) && isPlainRecord(data)
+			? Object.fromEntries(
+					Object.entries(data).map(([key, value]) => {
+						// The feed emits its rejection reason as an enum value.
+						if (priceRejected && key === 'reason') return [key, priceReportRejectionReason(String(value))]
+						return [key === 'price' ? priceKey : key, value]
+					}),
+				)
+			: data
 	return isPlainRecord(displayData)
 		? semanticFields(displayData, nativeSymbol, collateral)
 				.map(([name, value]) => `${name}: ${value}`)
@@ -96,7 +108,7 @@ export const priceDecisionSummary = (record: Readonly<Record<string, unknown>>, 
 }
 
 /** Timeline entities whose attoETH-named amounts are in an auction's or security pool's collateral token, never the chain's native currency. */
-const collateralDenominatedEntityTypes: ReadonlySet<string> = new Set(['price-coordinator', 'price-feed', 'pool', 'security-pool-settlement', 'security-pool-auction', 'auction', 'vault', 'capital-position', 'security-pool', 'security-pool-services', 'settlement-book'])
+const collateralDenominatedEntityTypes: ReadonlySet<string> = new Set(['price-coordinator', 'price-feed', 'pool', 'security-pool-settlement', 'auction', 'vault', 'capital-position', 'security-pool', 'security-pool-services', 'settlement-book'])
 
 /** A timeline entry's payload; collateral amounts use the entry's sampled `collateral` token, or raw collateral units without one. */
 export const timelineTransitionSummary = (record: Readonly<Record<string, unknown>>, nativeSymbol: string): string => semanticSummary(record, nativeSymbol, collateralDenominatedEntityTypes.has(String(record['entity_type'])) ? collateralUnit(record) : undefined)

@@ -7,6 +7,7 @@ import { forkUniverse, getRepTokenAddress, getZoltarAddress } from '../../testSu
 import { approveToken, getChildUniverseId } from '../../testSupport/simulator/utils/utilities'
 import { BRANCH_GAS, createE2E, NO, NONE, WEEK, YES } from '../auditE2EHarness'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
+import { forkCoordinatorOf } from '../../testSupport/securityPoolModules'
 
 // Zoltar lets a child universe fork as soon as it exists. Statoblast must still
 // carry a security pool through a child fork that lands inside any of the parent
@@ -60,7 +61,7 @@ describe('nested child fork during the parent fork phases', () => {
 		const calls = [
 			encodeFunctionData({ abi: zoltar.abi, functionName: 'forkUniverse', args: [A, questionA, maxUint256] }),
 			encodeFunctionData({ abi: zoltar.abi, functionName: 'addRepToMigrationBalance', args: [A, forkThreshold] }),
-			encodeFunctionData({ abi: zoltar.abi, functionName: 'splitMigrationRep', args: [A, forkThreshold, [BigInt(YES)]] }),
+			encodeFunctionData({ abi: zoltar.abi, functionName: 'splitMigrationRep', args: [A, forkThreshold, [BigInt(YES)], 0n] }),
 			encodeFunctionData({ abi: zoltar.abi, functionName: 'forkUniverse', args: [C, questionC, maxUint256] }),
 		]
 		// A universe and its child can fork natively at the same timestamp: mine every call in one block.
@@ -339,7 +340,7 @@ describe('nested child fork during the parent fork phases', () => {
 		// The second fork chose No, yet the question stays fixed at the parent fork's Yes in A and in its grandchild.
 		const securityPool = e2e.securityPool()
 		for (const universe of [A, grandchild]) {
-			const [isFixed, outcome] = await owner.readContract({ ...securityPool, functionName: 'inheritedFixedOutcome', args: [universe, base.questionId] })
+			const [isFixed, outcome] = await owner.readContract({ ...(await forkCoordinatorOf(owner, securityPool.address)), functionName: 'inheritedFixedOutcome', args: [universe, base.questionId] })
 			expect(isFixed).toBe(true)
 			expect(outcome).toBe(BigInt(YES))
 		}

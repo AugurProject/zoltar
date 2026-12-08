@@ -19,6 +19,7 @@ import { getInfraContractAddresses } from '../testSupport/simulator/utils/contra
 import { addRepToMigrationBalance, splitMigrationRep, forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } from '../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion } from '../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
+import { forkCoordinatorOf } from '../testSupport/securityPoolModules'
 
 // A late flip must extend all three schedules together: game, settlement and reporter
 // custody. No ledger may freeze claims before the honest side's curve-based reply.
@@ -71,10 +72,10 @@ describe("audit: a carried game's resumed curve keeps game, settlement book and 
 		const book = await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'ledger' })
 		const bookId = await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'bookIds', args: [universe] })
 		const [question, frozen] = await owner.readContract({ abi: bookArtifact.abi, address: book, functionName: 'question', args: [bookId, fixture.base.questionId] })
-		const reporterLedger = await owner.readContract({ ...securityPool(), functionName: 'reporterLedger', args: [universe] })
+		const reporterLedger = await owner.readContract({ ...securityPool(), functionName: 'reporters' })
 		const [reporter, reporterFinal] = await owner.readContract({ abi: reporterArtifact.abi, address: reporterLedger, functionName: 'question', args: [universe, fixture.base.questionId] })
 		const gameEnd = await readGame(game, 'getEscalationGameEndDate')
-		const native = (value: bigint | number) => (BigInt(value) === 0n ? Promise.resolve(0n) : owner.readContract({ ...securityPool(), functionName: 'nativeTimeForSecurityPoolTime', args: [universe, Number(value)] }))
+		const native = async (value: bigint | number) => (BigInt(value) === 0n ? 0n : owner.readContract({ ...(await forkCoordinatorOf(owner, securityPool().address)), functionName: 'nativeTimeForSecurityPoolTime', args: [universe, Number(value)] }))
 		return { gameEnd, bookEnd: BigInt(await native(question.finalAfter)), reporterEnd: BigInt(await native(reporter.finalAfter)), frozen, reporterFinal, supply: question.outcomeSupplyAttoShares }
 	}
 
@@ -109,7 +110,7 @@ describe("audit: a carried game's resumed curve keeps game, settlement book and 
 		expect(afterFlip.reporterEnd).toBe(afterFlip.gameEnd)
 		expect(afterFlip.frozen).toBe(0n)
 		expect(afterFlip.reporterFinal).toBe(false)
-		const reporterLedger = await honest.readContract({ ...securityPool(), functionName: 'reporterLedger', args: [child.universe] })
+		const reporterLedger = await honest.readContract({ ...securityPool(), functionName: 'reporters' })
 		await depositRaw(honest, child.pool, YES, 77n * unit)
 		const afterReply = await schedules(child.game, child.universe)
 		expect(afterReply.bookEnd).toBe(afterReply.gameEnd)

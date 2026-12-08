@@ -71,7 +71,7 @@ contract CommitmentIndexHarness {
 
 	constructor() {
 		InspectableCommitmentIndex implementation = new InspectableCommitmentIndex();
-		index = InspectableCommitmentIndex(SecurityPoolBoundClones.create(address(implementation), abi.encodePacked(address(this))));
+		index = InspectableCommitmentIndex(SecurityPoolBoundClones.create(address(implementation), abi.encode(address(this))));
 		index.initialize();
 	}
 	struct PositionSnapshot {

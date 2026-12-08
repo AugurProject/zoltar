@@ -34,7 +34,7 @@ export type Topology = {
 	auctions: Array<{ address?: string | undefined; bidCount?: number | undefined; endTime?: string | number | undefined; finalized?: boolean | undefined; securityPool?: string | undefined; universeId?: string | undefined }>
 	complete?: boolean | undefined
 	pairs: Array<{ address?: string | undefined; feeBps?: string | number | undefined; pool?: string | undefined; status?: string | number | undefined; universeId?: string | undefined }>
-	pools: Array<{ address?: string | undefined; awaitingForkContinuation?: boolean | undefined; coordinator?: string | undefined; questionId?: string | undefined; systemState?: string | number | undefined; universeId?: string | undefined; securityPool?: string | undefined }>
+	pools: Array<{ address?: string | undefined; coordinator?: string | undefined; questionId?: string | undefined; systemState?: string | number | undefined; universeId?: string | undefined; securityPool?: string | undefined }>
 	reports: Array<{ currentReporter?: string | undefined; flags?: string | number | undefined; reportId?: string | undefined; settlementTime?: string | number | undefined; token1?: string | undefined; token2?: string | undefined }>
 	totalCounts: { auctions: number; pairs: number; pools: number; reports: number; universes: number }
 	truncated?: boolean | undefined
@@ -270,7 +270,6 @@ function parseTopology(value: unknown): Topology {
 		})),
 		pools: list(source['pools'], entry => ({
 			address: stringValue(entry['address']),
-			awaitingForkContinuation: booleanValue(entry['awaitingForkContinuation']),
 			coordinator: stringValue(entry['coordinator']),
 			questionId: stringValue(entry['questionId']),
 			systemState: scalarValue(entry['systemState']),

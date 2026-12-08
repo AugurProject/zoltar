@@ -1,7 +1,7 @@
 import { auctionFixture, readyChildFixture } from '../support/security-pool-fixtures.ts'
 import { describe, expect, test } from 'bun:test'
 import { decodeFunctionData, encodeAbiParameters } from '@zoltar/bot-shared/ethereum'
-import { sharedPoolPriceFeedAbi, erc1155Abi, genesisReputationTokenAbi, escalationGameAbi, questionLedgerAbi } from '@zoltar/bot-shared/contracts/abi'
+import { sharedPoolPriceFeedAbi, erc1155Abi, genesisReputationTokenAbi, questionLedgerAbi } from '@zoltar/bot-shared/contracts/abi'
 import { stepReceiptEvidenceDisposition } from '../../src/execution/receipt-validation.ts'
 import { CARRIED_DEPOSIT_MAXIMUM_WITHDRAWALS } from '../../src/monitoring/carried-deposit-scan.ts'
 import { escalationDepositId } from '../../src/operations/carry-types.ts'
@@ -566,16 +566,17 @@ describe('chaos operation catalog', () => {
 		const pool = snapshot.pools[0]
 		if (pool === undefined) throw new Error('Fixture pool missing')
 		const plan = eligibleOperationPlans(snapshot, permissiveOptions).find(candidate => candidate.definitionId === 'statoblast.escalation.deposit-wallet-rep')
-		if (plan === undefined) throw new Error('Direct escalation deposit fixture is unavailable')
+		if (plan === undefined) throw new Error('Escalation deposit fixture is unavailable')
 		const approval = plan.steps[0]
 		const action = plan.steps[1]
 		const outcome = plan.metadata['outcome']
-		if (approval === undefined || action === undefined || typeof outcome !== 'number') throw new Error('Direct escalation workflow is incomplete')
+		if (approval === undefined || action === undefined || typeof outcome !== 'number') throw new Error('Escalation deposit workflow is incomplete')
 
-		expect(decodeFunctionData({ abi: genesisReputationTokenAbi, data: approval.data })).toMatchObject({ args: [pool.escalationGame, 1000n], functionName: 'approve' })
-		expect(decodeFunctionData({ abi: escalationGameAbi, data: action.data })).toMatchObject({ args: [BigInt(outcome), 1000n], functionName: 'depositRepOnOutcome' })
+		expect(decodeFunctionData({ abi: genesisReputationTokenAbi, data: approval.data })).toMatchObject({ args: [pool.address, 1000n], functionName: 'approve' })
+		expect(action.to).toBe(pool.address)
+		expect(decodeFunctionData({ abi: questionLedgerAbi, data: action.data })).toMatchObject({ args: [BigInt(outcome), 1000n], functionName: 'depositWalletRepToEscalationGame' })
 		expect(action.walletAssetDebits).toEqual([{ amount: '1000', asset: pool.repToken, category: 'rep', kind: 'erc20' }])
-		expect(action.preflightCalls).toEqual([expect.objectContaining({ caller: snapshot.wallet.address, expectedResult: '0x', to: pool.escalationGame })])
+		expect(action.preflightCalls).toEqual([expect.objectContaining({ caller: snapshot.wallet.address, expectedResult: '0x', to: pool.address })])
 		expect(action.evidence).toContainEqual(expect.objectContaining({ emitter: pool.escalationGame, equals: '1000', field: 'amountAttoRep', indexed: expect.objectContaining({ depositor: snapshot.wallet.address }), signature: 'DepositOnOutcome(address,uint8,uint256,uint256,uint256,uint256,uint256)' }))
 		expect(action.evidence).toContainEqual(expect.objectContaining({ emitter: pool.escalationGame, equals: '1000', field: 'cumulativeRepAmountAttoRep', signature: 'DepositOnOutcome(address,uint8,uint256,uint256,uint256,uint256,uint256)' }))
 		expect(action.evidence).toContainEqual(expect.objectContaining({ emitter: pool.repToken, equals: '1000', field: 'value', indexed: { from: snapshot.wallet.address, to: pool.escalationGame }, signature: 'Transfer(address,address,uint256)' }))

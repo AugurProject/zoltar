@@ -1,4 +1,4 @@
-import { escalationGameAbi } from '@zoltar/bot-shared/contracts/abi'
+import { escalationGameAbi, questionLedgerAbi } from '@zoltar/bot-shared/contracts/abi'
 import { type Address, zeroAddress } from '@zoltar/bot-shared/ethereum'
 import { sameAddress } from '@zoltar/core-shared/evm/address'
 import { genesisUniswapSeederDeployment } from '../core/genesis-uniswap.ts'
@@ -20,14 +20,13 @@ export function relevantTokenSpenders(deployments: EcosystemDeployments, pools: 
 		if (sameAddress(token, deployments.weth) && pool.purchaseQuote !== undefined) spenders.set(pool.purchaseQuote.spender.toLowerCase(), pool.purchaseQuote.spender)
 		if (sameAddress(token, pool.repToken)) {
 			spenders.set(pool.address.toLowerCase(), pool.address)
-			if (pool.escalationGame !== zeroAddress) spenders.set(pool.escalationGame.toLowerCase(), pool.escalationGame)
 			if (pool.ownQuestionForkSpender !== zeroAddress && BigInt(pool.ownQuestionForkShortfallAttoRep) > 0n) spenders.set(pool.ownQuestionForkSpender.toLowerCase(), pool.ownQuestionForkSpender)
 		}
 	}
 	return [...spenders.values()].sort((left, right) => left.toLowerCase().localeCompare(right.toLowerCase()))
 }
 
-export function emptyDirectEscalationDepositQuote(): PoolSnapshot['directEscalationDepositQuotes'][number] {
+export function emptyEscalationDepositQuote(): PoolSnapshot['escalationDepositQuotes'][number] {
 	return {
 		acceptedAmountAttoRep: canonicalUintString(0n),
 		maximumDepositAttoRep: canonicalUintString(0n),
@@ -36,16 +35,18 @@ export function emptyDirectEscalationDepositQuote(): PoolSnapshot['directEscalat
 	}
 }
 
-export async function discoverDirectEscalationDepositQuotes(
+/** Anchored quotes for a wallet deposit into an existing game, made through its question ledger. */
+export async function discoverEscalationDepositQuotes(
 	client: ChaosReadClient,
 	wallet: Address,
+	questionLedger: Address,
 	escalationGame: Address,
 	requestedAmountAttoRep: bigint,
 	outcomeBalancesAttoRep: readonly [bigint, bigint, bigint],
 	nonDecisionThresholdAttoRep: bigint,
 	blockNumber: bigint,
-): Promise<PoolSnapshot['directEscalationDepositQuotes']> {
-	const quotes: PoolSnapshot['directEscalationDepositQuotes'] = [emptyDirectEscalationDepositQuote(), emptyDirectEscalationDepositQuote(), emptyDirectEscalationDepositQuote()]
+): Promise<PoolSnapshot['escalationDepositQuotes']> {
+	const quotes: PoolSnapshot['escalationDepositQuotes'] = [emptyEscalationDepositQuote(), emptyEscalationDepositQuote(), emptyEscalationDepositQuote()]
 	if (requestedAmountAttoRep === 0n) return quotes
 	await drainConcurrent(
 		[0, 1, 2].map(async outcome => {
@@ -60,7 +61,7 @@ export async function discoverDirectEscalationDepositQuotes(
 			const currentBalanceAttoRep = outcomeBalancesAttoRep[outcome]
 			if (currentBalanceAttoRep === undefined) throw new Error(`Escalation outcome ${outcome.toString()} is missing its anchored balance`)
 			if (acceptedAmountAttoRep === 0n || acceptedAmountAttoRep > requestedAmountAttoRep || resultingCumulativeAmountAttoRep !== currentBalanceAttoRep + acceptedAmountAttoRep) {
-				throw new Error(`Escalation game ${escalationGame} returned an invalid direct-deposit preview for outcome ${outcome.toString()}`)
+				throw new Error(`Escalation game ${escalationGame} returned an invalid escalation deposit preview for outcome ${outcome.toString()}`)
 			}
 			// Only a full start-bond deposit that exactly reaches the threshold is safe to
 			// authorize. Any intervening deposit on this outcome necessarily fills the
@@ -69,7 +70,7 @@ export async function discoverDirectEscalationDepositQuotes(
 			if (acceptedAmountAttoRep !== requestedAmountAttoRep || resultingCumulativeAmountAttoRep !== nonDecisionThresholdAttoRep) return
 			let mutationExpectedSuccess = false
 			try {
-				await client.simulateContract({ abi: escalationGameAbi, account: wallet, address: escalationGame, args: [outcome, acceptedAmountAttoRep], blockNumber, functionName: 'depositRepOnOutcome' })
+				await client.simulateContract({ abi: questionLedgerAbi, account: wallet, address: questionLedger, args: [outcome, acceptedAmountAttoRep], blockNumber, functionName: 'depositWalletRepToEscalationGame' })
 				mutationExpectedSuccess = true
 			} catch (error) {
 				if (!contractSimulationReverted(error)) throw error

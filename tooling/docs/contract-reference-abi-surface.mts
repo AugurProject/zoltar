@@ -7,10 +7,9 @@ export const entrypointSignaturesBySource: Record<string, Record<string, string[
 	'solidity/contracts/Zoltar.sol': {
 		forkUniverse: ['external(uint248,uint256,uint256)'],
 		burnRep: ['external(uint248,uint256)'],
-		deployChild: ['public(uint248,uint256)'],
+		ensureChild: ['public(uint248,uint256)'],
 		addRepToMigrationBalance: ['public(uint248,uint256)'],
-		prepareAndSplitMigrationRep: ['external(uint248,uint256,uint256[],uint256)'],
-		splitMigrationRep: ['public(uint248,uint256,uint256[])'],
+		splitMigrationRep: ['external(uint248,uint256,uint256[],uint256)'],
 	},
 	'solidity/contracts/ReputationToken.sol': {
 		initialize: ['external(uint248,uint256,uint256)'],
@@ -35,10 +34,11 @@ export const entrypointSignaturesBySource: Record<string, Record<string, string[
 		prepareSecurityPoolPriceFeed: ['external(IQuestionLedger,uint248)'],
 		deploySecurityPoolQuestionLedger: ['external(uint248,uint256,uint256,uint256)'],
 		prepareSecurityPoolChildPriceFeed: ['external(IQuestionLedger,uint256)'],
-		deployChildQuestionLedger: ['external(IQuestionLedger,IShareToken,uint248,uint256,uint256)'],
+		deployChildQuestionLedger: ['external(IQuestionLedger,uint248)'],
 	},
 	'solidity/contracts/statoblast/QuestionLedger.sol': {
-		setSecurityPoolCustody: ['external(address)'],
+		initialize: ['external()'],
+		initializeSettlement: ['external()'],
 		refreshSecurityPoolFees: ['public()'],
 		burnEscalationWinnerHaircut: ['external(uint256)'],
 		createCompleteSet: ['external(uint256,address,uint256,uint256)'],
@@ -48,14 +48,11 @@ export const entrypointSignaturesBySource: Record<string, Record<string, string[
 		withdrawFromEscalationGame: ['external(BinaryOutcomes.BinaryOutcome,uint256[])'],
 		withdrawForkedEscalationDeposits: ['external(QuestionOutcome,CarriedDeposit[])'],
 		updateSettlementCollateral: ['public()'],
-		setStartingParams: ['external()'],
 		activateForkMode: ['external()'],
 		initializeForkedEscalationGame: ['external(uint256,uint256,int256,BinaryOutcomes.BinaryOutcome)'],
 		initializeForkCarry: ['external(address)'],
-		resumeForkedEscalationGame: ['external()'],
-		markAwaitingForkContinuation: ['external()'],
+		activate: ['external()'],
 		setSystemState: ['external(SystemState)'],
-		authorizeChildQuestionLedger: ['external(IQuestionLedger)'],
 	},
 	'solidity/contracts/statoblast/QuestionForker.sol': {
 		prepareSecurityPoolQuestion: ['external(IQuestionLedger,uint248)'],
@@ -68,7 +65,6 @@ export const entrypointSignaturesBySource: Record<string, Record<string, string[
 		start: ['external(uint256,uint256)'],
 		startFromFork: ['external(uint256,uint256,int256,BinaryOutcomes.BinaryOutcome,bool,uint256)'],
 		resumeFromFork: ['external()'],
-		depositRepOnOutcome: ['external(BinaryOutcomes.BinaryOutcome,uint256)'],
 		recordDepositFromQuestionLedger: ['external(address,BinaryOutcomes.BinaryOutcome,uint256,uint256)'],
 	},
 	'solidity/contracts/statoblast/EscalationGameSettlement.sol': {
@@ -96,63 +92,34 @@ export const entrypointSignaturesBySource: Record<string, Record<string, string[
 		transferSecurityPoolRecoveryRights: ['external(uint248,address,uint256[3])'],
 		consumeSecurityPoolRecoveryCompleteSets: ['external(uint248,address,uint256)'],
 		migrate: ['external(uint256,uint256[])'],
-		authorize: ['external(IQuestionLedger)'],
+		registerQuestionLedger: ['external(uint248,IQuestionLedger)'],
 		mintCompleteSets: ['external(uint248,address,uint256)'],
 		burnCompleteSets: ['external(uint248,address,uint256)'],
 		burnTokenId: ['external(uint256,address)'],
 	},
 }
-export const fallbackRoutedEntrypointSignatures: Record<string, Record<string, Record<string, string[]>>> = {
-	'solidity/contracts/statoblast/EscalationGame.sol': {
-		'solidity/contracts/statoblast/EscalationGameDepositDelegate.sol': {
-			depositRepOnOutcomeWithAuthorization: ['external(address,BinaryOutcomes.BinaryOutcome,uint256,uint256,uint256,bytes32,uint8,bytes32,bytes32)'],
-			depositRepOnOutcomeWithPermit: ['external(BinaryOutcomes.BinaryOutcome,uint256,uint256,uint8,bytes32,bytes32)'],
-		},
-	},
-}
-export const interfaceEntrypointExclusionsBySource: Record<string, string[]> = {
-	'solidity/contracts/statoblast/SharedPoolPriceFeed.sol': ['onSharedPriceAccepted'],
-	// Purchase funding is a callback implemented by Services, not a QuestionLedger entrypoint.
-	'solidity/contracts/statoblast/QuestionLedger.sol': ['completePurchaseFunding'],
-}
+export const interfaceEntrypointExclusionsBySource: Record<string, string[]> = {}
 export const stateChangingAbiFingerprintBySource: Record<string, string> = {
 	'solidity/contracts/ERC20.sol': '6c4161bf27a2ed1bc2de94b58253a8ec4201e28d125571cb2124238753387a22',
 	'solidity/contracts/ReputationToken.sol': '30c2987453109942297ab8ee8256c53fc68cd5c22f9fd16e168cd6bbb12b8608',
-	'solidity/contracts/Zoltar.sol': '3e8a91c87033153f919faaafdf5c6d4cbcc0eaf9564ed0108f9cbdb939ed026f',
+	'solidity/contracts/Zoltar.sol': '349a6af7b82a901ff429d22cfeaadc6bbca0d00aa07ec109ee6e366ae4a75030',
 	'solidity/contracts/ZoltarQuestionData.sol': '904b4369195f070fa3b04bbcbc1acba529810ffa2da4667569cd9168ac568d65',
-	'solidity/contracts/statoblast/EscalationGame.sol': '9d31796ada9a2dcace99817a6e2a11e08747755c0e1e8dd71d1ccbc66fa4ba6b',
+	'solidity/contracts/statoblast/EscalationGame.sol': '4243ccc87422715936e3218fd6951075845303e297ba41110ed28e96812f133d',
 	'solidity/contracts/statoblast/EscalationGameCalculations.sol': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
 	'solidity/contracts/statoblast/EscalationGameCarry.sol': '31ac73ba29e263570d8aa6a718cdf20163e68a28e55ccd0d953cd1f691ddc9cd',
 	'solidity/contracts/statoblast/EscalationGameSettlement.sol': '06f69d90c31daadf9b7fe4ff8abf255684709de51bed5b00505d492c71bbe6b0',
 	'solidity/contracts/statoblast/EscalationGameState.sol': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
 	'solidity/contracts/statoblast/EscalationGameStorage.sol': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-	'solidity/contracts/statoblast/SharedPoolPriceFeed.sol': 'bf9f19414715cdf1fc6398b36d3e753b3e79183d376063b87d26139de5ea87b3',
-	'solidity/contracts/statoblast/QuestionLedger.sol': '76508070707fda773ca2c7e9955945a179ebdf5065cbcc8d73099989d833e9f6',
+	'solidity/contracts/statoblast/SharedPoolPriceFeed.sol': '4a076efc1331e03e5c13dfc76ace7267b4100fde8b0d8744dd22eaa1b9836cd1',
+	'solidity/contracts/statoblast/QuestionLedger.sol': '4e9212b41eb2edeb5fe21e3c9096cba5f954793491001eed502db291418ec327',
 	'solidity/contracts/statoblast/QuestionForker.sol': '04e488e9cd2e23d2a7b9a0a052180fdd7ec2dfa1cded5445bf142ae78e8af15b',
-	'solidity/contracts/statoblast/factories/SecurityPoolFactory.sol': '24a5c8cc53cbe4c2c3a9ad75e52d462010f1f91f40172fd416a2d3573849aa18',
+	'solidity/contracts/statoblast/factories/SecurityPoolFactory.sol': '0a1855c1466112ca38b371b69624b5be0947b1483e45716dfcda29d2003dd9ee',
 	'solidity/contracts/statoblast/tokens/ERC1155.sol': 'b844f1985ddaa7d364d1fa2a4a145a8f8ea1c2506dc625a4c68a485d5148da21',
-	'solidity/contracts/statoblast/tokens/ShareToken.sol': '53898cf8fc77bca7dd1f90ef5481d49b0afb7cae275d77b39e8eb57ada68a30f',
+	'solidity/contracts/statoblast/tokens/ShareToken.sol': '49071c85a9d8a9e9990566c88aed242f7a70ff8085c3ff1b769a847d9c247cee',
 	'solidity/contracts/vendor/authorization/ERC20Authorization.sol': '6bfae34f9210ed80f176774eb2b5a3624060ce4be34825ca84949ddcfb8024d2',
 }
 export const readDeclarationExclusionsBySource: Record<string, string[]> = {
-	'solidity/contracts/statoblast/tokens/ShareToken.sol': ['forkController', 'forkSecurityPoolTime', 'isReady', 'settlement'],
-	'solidity/contracts/statoblast/SharedPoolPriceFeed.sol': [
-		'weth',
-		'targetPriceErrorForDispute',
-		'settlementTime',
-		'disputeDelay',
-		'protocolFee',
-		'feePercentage',
-		'multiplier',
-		'protocolFeeRecipient',
-		'escalationHaltMultiplierBps',
-		'maxSettlementBaseFeeMultiplierBps',
-		'capitalLedger',
-		'oracleExposure',
-		'oracleRepExposure',
-		'isPriceReportingOpen',
-	],
-	'solidity/contracts/statoblast/QuestionLedger.sol': ['factory', 'questionAdmissionPolicy', 'originUniverseId'],
+	'solidity/contracts/statoblast/SharedPoolPriceFeed.sol': ['weth', 'targetPriceErrorForDispute', 'settlementTime', 'disputeDelay', 'protocolFee', 'feePercentage', 'multiplier', 'protocolFeeRecipient', 'escalationHaltMultiplierBps', 'maxSettlementBaseFeeMultiplierBps'],
 }
 export function assertCoordinatorDataFunctionInventory(coordinatorData: string, compiledContractArtifacts: unknown): void {
 	const coordinatorIndex: unknown = JSON.parse(coordinatorData)

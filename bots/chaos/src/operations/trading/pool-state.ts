@@ -14,7 +14,7 @@ export function poolQuestion(snapshot: EcosystemSnapshot, pool: PoolSnapshot) {
 export function poolLifecycleOpen(snapshot: EcosystemSnapshot, pool: PoolSnapshot, options: PlanningOptions, prerequisiteCount = 0) {
 	const universe = snapshot.universes.find(candidate => candidate.id === pool.universeId)
 	const question = poolQuestion(snapshot, pool)
-	if (pool.systemState !== 0 || pool.awaitingForkContinuation || pool.questionOutcome !== 3 || universe?.forkTime !== '0' || question === undefined) return false
+	if (pool.systemState !== 0 || pool.questionOutcome !== 3 || universe?.forkTime !== '0' || question === undefined) return false
 	const endTime = amount(question.endTime)
 	return endTime > 0n && timestampDeadlineHasRequiredSafety(amount(snapshot.anchor.timestamp), endTime - 1n, options, prerequisiteCount)
 }

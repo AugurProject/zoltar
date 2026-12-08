@@ -62,17 +62,12 @@ contract TradingMockForker {
 contract TradingMockShareToken {
 	mapping(uint256 => mapping(address => uint256)) private balances;
 	mapping(address => mapping(address => bool)) private approvals;
-	mapping(uint248 => address) public canonicalQuestionLedgerByUniverse;
 	/// @dev Lets tests model a share token that reports a single transfer through the batch receiver hook.
 	bool public reportSingleTransfersAsBatches;
 
 	event TransferSingle(address indexed operator, address indexed from, address indexed to, uint256 id, uint256 value);
 	event TransferBatch(address indexed operator, address indexed from, address indexed to, uint256[] ids, uint256[] values);
 	event ApprovalForAll(address indexed owner, address indexed operator, bool approved);
-
-	function setCanonicalPool(uint248 universeId, address pool) external {
-		canonicalQuestionLedgerByUniverse[universeId] = pool;
-	}
 
 	function getTokenId(uint248 universeId, BinaryOutcomes.BinaryOutcome outcome) public pure returns (uint256) {
 		return (uint256(universeId) << 8) | uint8(outcome);
@@ -160,29 +155,12 @@ contract TradingMockShareToken {
 }
 
 contract TradingMockCoreFactory {
-	bytes32 public constant ORIGIN_ID = keccak256('trading-test-origin');
-	mapping(address => bytes32) public originByPool;
-	mapping(bytes32 => mapping(uint248 => address)) public poolByOriginAndUniverse;
 	mapping(address => address) public securityPools;
 	function setSecurityPool(address pool, address securityPool) external {
 		securityPools[pool] = securityPool;
 	}
 	function securityPoolOf(IQuestionLedger pool) external view returns (address) {
 		return securityPools[address(pool)];
-	}
-
-	function setPool(address pool, uint248 universeId) external {
-		originByPool[pool] = ORIGIN_ID;
-		securityPools[pool] = pool;
-		poolByOriginAndUniverse[ORIGIN_ID][universeId] = pool;
-	}
-
-	function getQuestionLedgerOriginId(IQuestionLedger pool) external view returns (bytes32) {
-		return originByPool[address(pool)];
-	}
-
-	function getQuestionLedger(bytes32 originId, uint248 universeId) external view returns (IQuestionLedger) {
-		return IQuestionLedger(payable(poolByOriginAndUniverse[originId][universeId]));
 	}
 }
 
@@ -202,7 +180,7 @@ contract TradingMockQuestionLedger {
 	TradingMockQuestionData public immutable questionData;
 	TradingMockForker public immutable questionForker;
 	SystemState public systemState = SystemState.Operational;
-	bool public awaitingForkContinuation;
+	address public escalationGame;
 	TradingMockWeth public collateralToken = new TradingMockWeth();
 	function services() external view returns (address) {
 		return address(this);
@@ -217,12 +195,10 @@ contract TradingMockQuestionLedger {
 	uint256 public shareTokenSupplyAttoShares;
 	uint256 public settlementCollateralAttoEth;
 	TradingMockSettlementSender public immutable settlement = new TradingMockSettlementSender();
-	address public securityPoolCustody;
 	bool public paysNoCollateral;
 
-	function configureRedemption(bool noCollateral, bool centralCash) external {
+	function configureRedemption(bool noCollateral) external {
 		paysNoCollateral = noCollateral;
-		securityPoolCustody = centralCash ? address(this) : address(0);
 	}
 
 	constructor(TradingMockShareToken token, TradingMockCoreFactory coreFactory, TradingMockZoltar mockZoltar, TradingMockQuestionData mockQuestionData, TradingMockForker mockForker, uint248 mockUniverseId, uint256 mockQuestionId, uint256 initialSharesPerEth) {
@@ -245,8 +221,8 @@ contract TradingMockQuestionLedger {
 		systemState = value;
 	}
 
-	function setAwaitingForkContinuation(bool value) external {
-		awaitingForkContinuation = value;
+	function setEscalationGame(address value) external {
+		escalationGame = value;
 	}
 
 	function attoEthToAttoShares(uint256 amountAttoEth) public view returns (uint256) {

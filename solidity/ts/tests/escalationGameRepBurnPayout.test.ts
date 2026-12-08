@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as coordinatorArtifact } from '../types/contractArtifact'
 import { writeContractAndWait, type WriteClient } from '../testSupport/simulator/utils/clients'
-import { getRepTokenAddress, getZoltarAddress } from '../testSupport/simulator/utils/contracts/zoltar'
+import { getRepTokenAddress, getZoltarAddress, getZoltarNonDecisionThreshold } from '../testSupport/simulator/utils/contracts/zoltar'
 import { approveToken } from '../testSupport/simulator/utils/utilities'
 import { BRANCH_GAS, type CarryLeaf, createE2E, expectedWinningClaim, INVALID, median, NO, YES } from './auditE2EHarness'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
@@ -188,12 +188,9 @@ describe('escalation game: REP burns never change winning payouts', () => {
 		await e2e.deposit(r2, source, YES, 70n * K)
 		await e2e.deposit(r3, source, NO, 50n * K)
 		const game = await e2e.gameOf(source)
-		const g = e2e.game(game)
 
 		await burnUntilBelow(U0, [fixture.other(), r4, r5, r6, owner], await nonDecisionOf(game))
-		// The last deposit goes directly to the game rather than through the question ledger.
-		await approveToken(r3, getRepTokenAddress(U0), game)
-		await writeContractAndWait(r3, () => r3.writeContract({ ...g, functionName: 'depositRepOnOutcome', args: [NO, 30n * K], gas: BRANCH_GAS }))
+		await e2e.deposit(r3, source, NO, 30n * K)
 		const balances = await e2e.balances(game)
 		expect(balances).toEqual([0n, 70n * K, 80n * K])
 		await finalize(game, NO)
@@ -346,7 +343,7 @@ describe('escalation game: REP burns never change winning payouts', () => {
 		await fixture.prepare()
 		await fixture.mint(10n * unit)
 		await base.mockWindow.setTime(base.questionData.endTime + 1n)
-		const N = await owner.readContract({ ...e2e.zoltar(), functionName: 'getNonDecisionThresholdAttoRep', args: [U0] })
+		const N = await getZoltarNonDecisionThreshold(owner, U0)
 		await e2e.deposit(r2, source, YES, N)
 		await e2e.deposit(r3, source, NO, N / 2n)
 		const game0 = await e2e.gameOf(source)

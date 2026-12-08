@@ -11,7 +11,7 @@ import { waitFor } from '@zoltar/ui-core-shared/tests/testUtils/queries.js'
 import { localEntityScopeForNetwork, readFavoriteEntries } from '@zoltar/ui-core-shared/lib/localEntityStore.js'
 import { MAINNET_NETWORK_PROFILE } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
 import { useSecurityPoolActions } from '@zoltar/ui-statoblast-shared/features/security-pools/hooks/useSecurityPoolActions.js'
-import { decodeFunctionData, encodeAbiParameters, encodeFunctionData, getCreateAddress, parseAbi, parseAbiItem, parseAbiParameters, toEventSelector, TransactionLookupNotFoundError, type Address, type Hash, type Hex, type TransactionReceipt } from '@zoltar/core-shared/evm/ethereum'
+import { encodeAbiParameters, encodeFunctionData, getCreateAddress, parseAbi, parseAbiItem, parseAbiParameters, toEventSelector, TransactionLookupNotFoundError, type Address, type Hash, type Hex, type TransactionReceipt } from '@zoltar/core-shared/evm/ethereum'
 import { getInfraContractAddresses } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
 import { recoverSecurityPoolDeployment } from '@zoltar/ui-statoblast-shared/protocol/deploymentRecovery.js'
 import { initialDeploymentDraft } from '@zoltar/ui-statoblast-shared/features/security-pools/lib/creation.js'
@@ -45,8 +45,6 @@ function model(): Parameters<typeof useSecurityPoolActions>[0] {
 		snapshot: capitalSnapshot(),
 		presentationSnapshot: undefined,
 		displayedAt: undefined,
-		setup: undefined,
-		savedSetupStage: undefined,
 		loading: false,
 		error: undefined,
 		setManagerInput: () => undefined,
@@ -213,20 +211,31 @@ test('prepared question rules and locked deployment inputs survive remount for t
 	expect(deployed.state().originInput).toBe('0')
 })
 
-test('confirmed activation keeps the locked deployment available after remount', async () => {
+test('a confirmed pool deployment keeps the locked deployment available after remount', async () => {
 	const { hook } = await renderWithDeploymentWallet(capitalClient(), true)
 	await act(() => hook.state().deployAdmission())
 	await act(() => hook.state().deploy())
-	const snapshot = capitalSnapshot()
-	const ready = {
-		...model(),
-		setup: { securityPool, owner, stage: 4, originUniverseId: 0n, originForkTime: 0n, chainId: 1, blockNumber: snapshot.blockNumber, blockHash: snapshot.blockHash, timestamp: snapshot.timestamp },
-	}
-	await hook.setProps({ model: ready, deploying: true })
 	await act(() => hook.cleanup())
-	const restored = lifecycle.trackRendered(await renderHookWithProps(useSecurityPoolActionsWrapper, { model: ready, deploying: true }))
+	const restored = lifecycle.trackRendered(await renderHookWithProps(useSecurityPoolActionsWrapper, { model: model(), deploying: true }))
 	expect(restored.state().deploymentLocked).toBe(true)
 	expect(restored.state().admissionAddress).toBe(token)
+	expect(restored.state().deploymentPool).toBe(securityPool)
+})
+
+test('the pool deployment transaction alone makes the pool ready and saves it to the watchlist', async () => {
+	const source = capitalClient()
+	const watchlist = localEntityScopeForNetwork(source.backend.profile, 'statoblast', 'pool')
+	const { hook, requests } = await renderWithDeploymentWallet(source, true)
+	await act(() => hook.state().deployAdmission())
+	expect(readFavoriteEntries(watchlist)).toEqual([])
+	await act(() => hook.state().deploy())
+	expect(hook.state().error).toBeUndefined()
+	expect(requests).toHaveLength(2)
+	expect(requests[1]?.to).toBe(factory())
+	expect(hook.state().deploymentPool).toBe(securityPool)
+	expect(hook.state().deployReason).toBe('Security pool deployed')
+	expect(hook.state().canStartNewDeployment).toBe(true)
+	expect(readFavoriteEntries(watchlist).map(entry => entry.id)).toEqual([securityPool.toLowerCase()])
 })
 
 test('the deployment wizard keeps a wallet-dispatched rules deployment locked on reload before the hash arrives', async () => {
@@ -718,7 +727,7 @@ test('post-claim write failures retain the durable claim and allow a writable re
 			await sending
 		})
 		expect(hook.state().deploymentProgressPersistent).toBe(true)
-		expect(hook.state().deploymentPersistenceWarning).toBe("Progress couldn't be saved. Keep this tab open until setup finishes, and don't deploy from another tab.")
+		expect(hook.state().deploymentPersistenceWarning).toBe("Progress couldn't be saved. Keep this tab open until deployment finishes, and don't deploy from another tab.")
 		expect(hook.state().admissionAddress).toBe(token)
 		await act(() => healthy.state().refreshDeploymentProgress())
 		expect(healthy.state().admissionAddress).toBeUndefined()
@@ -830,8 +839,6 @@ test('the wizard can finish deployment without persistent storage', async () => 
 		await act(() => restored.state().deploy())
 		expect(restored.state().deploymentPool).toBe(securityPool)
 		expect(requests).toHaveLength(2)
-		const snapshot = capitalSnapshot()
-		await restored.setProps({ model: { ...model(), setup: { securityPool, owner, stage: 4, originUniverseId: 0n, originForkTime: 0n, chainId: 1, blockNumber: snapshot.blockNumber, blockHash: snapshot.blockHash, timestamp: snapshot.timestamp } } })
 		await act(async () => expect(await restored.state().startNewDeployment()).toBe(true))
 	} finally {
 		wallet.resolve()
@@ -938,7 +945,8 @@ for (const poolExists of [false, true]) {
 			expect(restored.state().canStartNewDeployment).toBe(false)
 			consumed = true
 			await act(() => restored.state().refreshDeploymentProgress())
-			expect(restored.state().canStartNewDeployment).toBe(!poolExists)
+			// Either the pool exists, and it is complete, or the spent nonce proves no pool was created.
+			expect(restored.state().canStartNewDeployment).toBe(true)
 			if (poolExists) {
 				const candidate = source.reads.find(call => call.address === factory() && call.name === 'isSecurityPool')?.args?.[0]
 				if (typeof candidate !== 'string') throw new Error('Expected the factory to verify a pool address')
@@ -986,7 +994,7 @@ test('one wizard tab recovers a pool using the draft another tab just saved', as
 		await act(() => oldTab.state().refreshDeploymentProgress())
 		expect(oldTab.state().deploymentPool).toBe(expectedPool)
 		expect(loaded).toEqual([expectedPool])
-		expect(oldTab.state().canStartNewDeployment).toBe(false)
+		expect(oldTab.state().canStartNewDeployment).toBe(true)
 	} finally {
 		receipt.resolve()
 		await sending
@@ -1083,10 +1091,10 @@ for (const step of ['rules', 'pool'] as const) {
 			await act(() => waiting.cleanup())
 			confirmed = true
 			const load = mock(async (_pool?: string) => undefined)
-			const restored = lifecycle.trackRendered(await renderHookWithProps(useSecurityPoolActionsWrapper, { model: { ...model(), load }, deploying: true }))
+			// The restored model has not read the pool yet, so checking progress again loads it.
+			const restored = lifecycle.trackRendered(await renderHookWithProps(useSecurityPoolActionsWrapper, { model: { ...model(), snapshot: undefined, load }, deploying: true }))
 			await waitFor(() => expect(step === 'rules' ? restored.state().admissionAddress : restored.state().deploymentPool).toBe(step === 'rules' ? token : securityPool))
 			if (step === 'pool') {
-				expect(restored.state().preparationReason(1)).toBe('Try again to verify the saved setup progress.')
 				await act(() => restored.state().refreshDeploymentProgress())
 				expect(load).toHaveBeenCalledTimes(2)
 				expect(load.mock.calls[1]?.[0]).toBe(securityPool)
@@ -1111,17 +1119,10 @@ test('starting a new deployment unlocks a discarded rules-only draft', async () 
 	expect(hook.state().horizonDays).toBe('30')
 })
 
-test('a prior fork closes setup and allows a new deployment', async () => {
+test('a deployed pool allows a new deployment', async () => {
 	const { hook } = await renderWithDeploymentWallet(capitalClient(), true)
 	await act(() => hook.state().deployAdmission())
 	await act(() => hook.state().deploy())
-	const snapshot = capitalSnapshot()
-	const closed = {
-		...model(),
-		setup: { securityPool, owner, stage: 2, originUniverseId: 0n, originForkTime: 1n, chainId: 1, blockNumber: snapshot.blockNumber, blockHash: snapshot.blockHash, timestamp: snapshot.timestamp },
-	}
-	await hook.setProps({ model: closed })
-	expect(hook.state().preparationReason(3)).toContain('Setup is closed')
 	expect(hook.state().canStartNewDeployment).toBe(true)
 	await act(async () => expect(await hook.state().startNewDeployment()).toBe(true))
 	expect(hook.state().deploymentLocked).toBe(false)
@@ -1250,57 +1251,6 @@ test('creation rejects invalid economics without changing the owner health targe
 	expect(hook.state().economicsDraft).not.toHaveProperty('auctionReservePercent')
 	await act(() => hook.state().setEconomicsField('minimumCommitment', '1'))
 	expect(hook.state().creationError).toBeUndefined()
-})
-
-test('cached setup progress waits for verification before offering a transaction', async () => {
-	capitalClient().install()
-	const cached = { ...model(), setup: undefined, snapshot: undefined, savedSetupStage: 1, loading: true }
-	const hook = await renderHookWithProps(useSecurityPoolActionsWrapper, { model: cached })
-	lifecycle.trackRendered(hook)
-	expect(hook.state().preparationReason(2)).toBe('Checking setup progress…')
-	await hook.setProps({ model: { ...cached, loading: false, error: 'RPC unavailable' } })
-	expect(hook.state().preparationReason(2)).toBe('Try again to verify the saved setup progress.')
-})
-
-test('setup advances one explicit stage and rejects a stale stage before wallet submission', async () => {
-	const source = capitalClient()
-	source.setSetupStage(1n)
-	const requests: { data?: Hex | undefined }[] = []
-	const writer = asWriteClient(createMockWriteClient(request => requests.push(request)))
-	installActiveEnvironmentForTesting({ ...source.backend, createWriteClient: () => ({ ...writer, account: { address: owner, type: 'json-rpc' }, chain: MAINNET_NETWORK_PROFILE.chain, call: async () => ({ data: undefined }) }) })
-	const base = model()
-	const snapshot = capitalSnapshot()
-	const setup = { securityPool, owner, stage: 1, originUniverseId: 0n, originForkTime: 0n, chainId: 1, blockNumber: snapshot.blockNumber, blockHash: snapshot.blockHash, timestamp: snapshot.timestamp }
-	const hook = await renderHookWithProps(useSecurityPoolActionsWrapper, { model: { ...base, snapshot: undefined, setup } })
-	lifecycle.trackRendered(hook)
-	expect(hook.state().preparationReason(1)).toContain('complete')
-	expect(hook.state().preparationReason(3)).toContain('previous')
-	await act(() => hook.state().prepare(2))
-	expect(hook.state().error).toBeUndefined()
-	expect(requests).toHaveLength(1)
-	const data = requests[0]?.data
-	if (data === undefined) throw new Error('Missing setup transaction')
-	expect(decodeFunctionData({ abi: parseAbi(['function prepareNext()']), data }).functionName).toBe('prepareNext')
-	source.setSetupStage(2n)
-	await act(() => hook.state().prepare(2))
-	expect(hook.state().error).toContain('Setup advanced')
-	expect(requests).toHaveLength(1)
-	source.setSetupStage(1n)
-	source.setRead('getForkTime', 900n)
-	await act(() => hook.state().prepare(2))
-	expect(hook.state().error).toContain('The origin universe has forked')
-	expect(requests).toHaveLength(1)
-	await hook.setProps({ model: { ...base, snapshot: undefined, setup: { ...setup, originForkTime: 900n } } })
-	expect(hook.state().preparationReason(2)).toContain('The origin universe has forked')
-
-	const watchlist = localEntityScopeForNetwork(MAINNET_NETWORK_PROFILE, 'statoblast', 'pool')
-	expect(readFavoriteEntries(watchlist)).toEqual([])
-	source.setRead('getForkTime', 0n)
-	source.setSetupStage(3n)
-	await hook.setProps({ deploying: true, model: { ...base, snapshot: undefined, setup: { ...setup, stage: 3 } } })
-	await act(() => hook.state().prepare(4))
-	expect(hook.state().error).toBeUndefined()
-	expect(readFavoriteEntries(watchlist).map(entry => entry.id)).toEqual([securityPool.toLowerCase()])
 })
 
 test('presentation-only accounts explain refresh without enabling writes or replacing the wallet guard', async () => {
@@ -1459,7 +1409,7 @@ test('registration explains the question outcomes and fork threshold before sign
 	source.setRead('maximumQuestionHorizonSeconds', 86_400n)
 	source.setRead('getQuestionEndDate', now + 100n)
 	source.setRead('getOutcomeLabels', ['Yes', 'No', 'Other'])
-	source.setRead('getNonDecisionThresholdAttoRep', 2n * 10n ** 18n)
+	source.setRead('getForkThresholdAttoRep', 4n * 10n ** 18n)
 	source.setRead('getUniverseTheoreticalSupplyAttoRep', 1_000_000n * 10n ** 18n)
 	const { hook, requests } = await renderWithDeploymentWallet(source)
 	await act(() => {
@@ -1467,12 +1417,12 @@ test('registration explains the question outcomes and fork threshold before sign
 	})
 	await waitFor(() => expect(hook.state().registerReason).toBe('Only questions with Yes and No outcomes can be registered'))
 	source.setRead('getOutcomeLabels', ['Yes', 'No'])
-	source.setRead('getNonDecisionThresholdAttoRep', 10n ** 18n)
+	source.setRead('getForkThresholdAttoRep', 2n * 10n ** 18n)
 	await act(() => {
 		hook.state().setQuestionInput('8')
 	})
 	await waitFor(() => expect(hook.state().registerReason).toBe('This universe’s fork threshold is too low to register questions'))
-	source.setRead('getNonDecisionThresholdAttoRep', 2n * 10n ** 18n)
+	source.setRead('getForkThresholdAttoRep', 4n * 10n ** 18n)
 	await act(() => {
 		hook.state().setQuestionInput('9')
 	})

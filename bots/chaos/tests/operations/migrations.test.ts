@@ -57,7 +57,7 @@ describe('indexed REP migration operations', () => {
 		expect(first.steps[0]?.walletAssetDebits).toEqual([])
 		const step = first.steps[0]
 		if (step === undefined) throw new Error('Expected a split step')
-		expect(decodeFunctionData({ abi: zoltarAbi, data: step.data })).toEqual({ args: [0n, amount, [0n]], functionName: 'splitMigrationRep' })
+		expect(decodeFunctionData({ abi: zoltarAbi, data: step.data })).toEqual({ args: [0n, amount, [0n], 0n], functionName: 'splitMigrationRep' })
 		expect(step.evidence.filter(evidence => evidence.kind === 'decoded-event-field').map(evidence => [evidence.field, evidence.equals])).toEqual([
 			['outcomeIndex', '0'],
 			['amountAttoRep', amount.toString()],

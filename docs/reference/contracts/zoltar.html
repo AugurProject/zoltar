@@ -16,13 +16,13 @@
 					<p class="lede">Registers universe forks, charges the <a href="../glossary.html#fork-haircut">fork haircut</a>, and mints branch-specific <a href="../glossary.html#child-rep">child REP</a>. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/Zoltar.sol">Zoltar source contract</a></p>
 				</header>
 				<h2 id="read-surface">Read surface</h2>
-				<p>Use <code>universes</code>, <code>forkThresholdDivisor</code>, <code>forkBurnDivisor</code>, <code>zoltarQuestionData</code>, <code>genesisReputationToken</code>, <code>childReputationTokenCount</code>, <code>getForkTime</code>, <code>getRepToken</code>, <code>getForkThresholdAttoRep</code>, <code>getNonDecisionThresholdAttoRep</code>, <code>getUniverseTheoreticalSupplyAttoRep</code>, <code>getChildUniverseId</code>, <code>getDeployedChildUniverses</code>, <code>getMigrationRepBalanceAttoRep</code>, and <code>getChildMigrationRepAmountsAttoRep</code> to reconstruct universe and migration state. Zoltar has no fork cooldown: a child universe can fork as soon as it exists, and <code>forkUniverse</code> reverts with <code>Unknown universe</code> for an ID with no REP token. Statoblast owner-choice and recapitalization deadlines are not Zoltar state. The child migration getter accepts an array of child universe IDs and returns cumulative amounts in the same order, with zero for unused IDs. Before the first genesis fork, theoretical supply follows the external REP token minus Zoltar burns. The external token’s gross theoretical supply must remain at least the cumulative Zoltar genesis burns and at most 11,000,000 REP (18 decimals). Outside that range, the supply getter and dependent genesis fork and burn calls revert, even if the net supply would fit. At the first genesis fork the net value is frozen; that fork freezes the child admission caps. Later external supply changes do not enlarge them. The fork threshold is the live universe theoretical supply divided by <code>forkThresholdDivisor</code>, rounded up, so every nonzero-supply universe has a positive fork cost. <code>UniverseInitialized</code> contains the genesis supply snapshot. Read the current supply from <code>getUniverseTheoreticalSupplyAttoRep</code> and discover children and their REP tokens through <code>DeployChild</code>. The <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/Zoltar.sol">constructor</a> enforces the genesis REP supply and divisor bounds. Genesis REP uses ordinary ERC-20 approvals because the configured mainnet genesis tokens, Augur V2’s REP Yes and REP No fork child tokens, do not implement ERC-2612 or ERC-3009. <a href="../../explanation/zoltar.html#mainnet-genesis-tokens">Mainnet genesis tokens</a> explains their supply growth and the low REP No fork threshold.</p>
+				<p>Use <code>universes</code>, <code>forkThresholdDivisor</code>, <code>forkBurnDivisor</code>, <code>zoltarQuestionData</code>, <code>genesisReputationToken</code>, <code>childReputationTokenCount</code>, <code>getForkTime</code>, <code>getRepToken</code>, <code>getForkThresholdAttoRep</code>, <code>getUniverseTheoreticalSupplyAttoRep</code>, <code>getChildUniverseId</code>, <code>getDeployedChildUniverses</code>, <code>getMigrationRepBalanceAttoRep</code>, and <code>getChildMigrationRepAmountsAttoRep</code> to reconstruct universe and migration state. A universe’s <code>forkQuestionId</code> is the question it forked on and stays zero until it forks; the question that created a child universe is its parent’s <code>forkQuestionId</code>. Zoltar has no fork cooldown: a child universe can fork as soon as it exists, and <code>forkUniverse</code> reverts with <code>Unknown universe</code> for an ID with no REP token. Statoblast owner-choice and recapitalization deadlines are not Zoltar state. The child migration getter accepts an array of child universe IDs and returns cumulative amounts in the same order, with zero for unused IDs. Before the first genesis fork, theoretical supply follows the external REP token minus Zoltar burns. The external token’s gross theoretical supply must remain at least the cumulative Zoltar genesis burns and at most 11,000,000 REP (18 decimals). Outside that range, the supply getter and dependent genesis fork and burn calls revert, even if the net supply would fit. At the first genesis fork the net value is frozen; that fork freezes the child admission caps. Later external supply changes do not enlarge them. The fork threshold is the live universe theoretical supply divided by <code>forkThresholdDivisor</code>, rounded up, so every nonzero-supply universe has a positive fork cost. <code>UniverseInitialized</code> contains the genesis supply snapshot. Read the current supply from <code>getUniverseTheoreticalSupplyAttoRep</code> and discover children and their REP tokens through <code>DeployChild</code>. The <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/Zoltar.sol">constructor</a> enforces the genesis REP supply and divisor bounds. Genesis REP uses ordinary ERC-20 approvals because the configured mainnet genesis tokens, Augur V2’s REP Yes and REP No fork child tokens, do not implement ERC-2612 or ERC-3009. <a href="../../explanation/zoltar.html#mainnet-genesis-tokens">Mainnet genesis tokens</a> explains their supply growth and the low REP No fork threshold.</p>
 				<h2 id="security-assumptions">Security assumptions</h2>
 				<p>These calls depend on <a href="../security-model.html#assumption-a15">A15 intended question selection</a> and <a href="../security-model.html#assumption-a25">A25 safe immutable parameters</a>.</p>
 				<h2 id="interactions">State-changing interactions</h2>
 				<p>The <a href="../contracts.html#table-columns">contract index</a> defines the columns.</p>
-				<!-- Validated read ABI fingerprint: fc7a182578b0cabb31f64b9c6167913b3c443cb7184d3312e6a45c47f4205e60 -->
-				<!-- Validated complete compiled ABI fingerprint: e64a95cdf7868df7bf602a2bdc073a89de5b4a9231302549626942afe4e1735c -->
+				<!-- Validated read ABI fingerprint: 4d2bd40cc0b1cab13197c148121e27bd42d58c2df0afd49e0b083c8c6b9b63eb -->
+				<!-- Validated complete compiled ABI fingerprint: b5f0ea6cb3858a6d8262ad46a6d300ce21393a16f32229c283141bfe30771b68 -->
 				<table>
 					<thead>
 						<tr>
@@ -49,11 +49,11 @@
 							<td>The REP burn events (genesis REP <code>Transfer</code> to the burn address, or child REP <code>Transfer</code> and <code>Burn</code>), then <code>RepBurned</code></td>
 						</tr>
 						<tr>
-							<td><code>deployChild(universeId, outcomeIndex)</code><wbr /></td>
+							<td><code>ensureChild(universeId, outcomeIndex)</code><wbr /></td>
 							<td>Anyone</td>
-							<td>Parent forked; outcome is well formed; child is not already deployed.</td>
-							<td>Deploys the deterministic child REP token and initializes the child universe.</td>
-							<td><code>ReputationTokenInitialized</code> and <code>DeployChild</code></td>
+							<td>For a missing child: parent forked and outcome well formed.</td>
+							<td>Returns the child universe ID, first deploying the deterministic child REP token and initializing the child universe if the child does not exist yet. An existing child is returned unchanged.</td>
+							<td><code>ReputationTokenInitialized</code> and <code>DeployChild</code> only when the child is deployed</td>
 						</tr>
 						<tr>
 							<td><code>addRepToMigrationBalance(universeId, amountAttoRep)</code><wbr /></td>
@@ -63,18 +63,11 @@
 							<td>The REP burn events (genesis REP <code>Transfer</code> to the burn address, or child REP <code>Transfer</code> and <code>Burn</code>), then <code>MigrationRepAdded</code></td>
 						</tr>
 						<tr>
-							<td><code>prepareAndSplitMigrationRep(universeId, amountAttoRep, outcomeIndexes, preparationAttoRep)</code><wbr /></td>
-							<td>Parent REP holder</td>
-							<td>Forked universe; positive split amount; nonempty valid outcomes; sufficient parent REP for the exact <code>preparationAttoRep</code> supplied and sufficient migration credit for every split. Outcome order is unrestricted. Genesis REP requires allowance for preparation; child REP needs no allowance.</td>
-							<td>Adds the supplied preparation amount to migration credit, then splits the requested REP into the supplied outcomes using the existing migration checks. Both steps revert together on failure. Callers compute any preparation shortfall from cumulative child migration amounts, rather than current child token holdings.</td>
-							<td>The <code>addRepToMigrationBalance</code> signals when <code>preparationAttoRep</code> is positive; <code>ReputationTokenInitialized</code> and <code>DeployChild</code> when children are deployed; child REP <code>Transfer</code> and <code>MigrationRepSplit</code> for each destination</td>
-						</tr>
-						<tr>
-							<td><code>splitMigrationRep(universeId, amountAttoRep, outcomeIndexes)</code><wbr /></td>
-							<td>Migration-balance holder</td>
-							<td>Universe forked; positive split amount; nonempty list of well-formed outcomes; the cumulative amount per child must not exceed the caller's migration balance.</td>
-							<td>Mints <code>amountAttoRep</code> of child REP into every selected branch, deploying missing children lazily.</td>
-							<td><code>ReputationTokenInitialized</code> and <code>DeployChild</code> when children are deployed; child REP <code>Transfer</code>, then <code>MigrationRepSplit</code>, per selected branch</td>
+							<td><code>splitMigrationRep(universeId, amountAttoRep, outcomeIndexes, preparationAttoRep)</code><wbr /></td>
+							<td>Migration-balance or parent REP holder</td>
+							<td>Universe forked; positive split amount; nonempty list of well-formed outcomes in any order; sufficient parent REP for the exact <code>preparationAttoRep</code> supplied (genesis REP requires allowance; child REP needs none); the cumulative amount per child must not exceed the caller's migration balance.</td>
+							<td>When <code>preparationAttoRep</code> is positive, first adds it to migration credit as <code>addRepToMigrationBalance</code> does; then mints <code>amountAttoRep</code> of child REP into every selected branch, deploying missing children lazily. Both steps revert together on failure. Callers compute any preparation shortfall from cumulative child migration amounts, rather than current child token holdings.</td>
+							<td>The <code>addRepToMigrationBalance</code> signals when <code>preparationAttoRep</code> is positive; <code>ReputationTokenInitialized</code> and <code>DeployChild</code> when children are deployed; child REP <code>Transfer</code>, then <code>MigrationRepSplit</code>, per selected branch</td>
 						</tr>
 					</tbody>
 				</table>

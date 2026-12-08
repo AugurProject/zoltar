@@ -2,7 +2,6 @@ import { loadCompleteSetRedemptionQuote } from '@zoltar/ui-statoblast-shared/pro
 import { loadCentralSecurityPoolQuestion } from '@zoltar/ui-statoblast-shared/protocol/securityPoolState.js'
 import type { LinearFeeState } from '@zoltar/statoblast-shared/statoblast/linearFees'
 import type { WalletClient } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_QuestionLedger_QuestionLedger } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { estimateMintCheckpoint } from '@zoltar/ui-statoblast-shared/features/markets/lib/trading.js'
 import type { LiveMarket } from './liveMarket.js'
 import * as copy from '../copy/availability.js'
@@ -20,9 +19,7 @@ export type FeeAccounting = Readonly<{
 
 /** Pin the checkpoint and share supply to the simulation block, including after the user's other transactions. */
 export async function loadTransactionFeeMarket(client: WalletClient, market: LiveMarket, blockNumber: bigint, timestamp: bigint): Promise<LiveMarket> {
-	const abi = statoblast_QuestionLedger_QuestionLedger.abi
-	const capital = await client.readContract({ abi, address: market.pool, functionName: 'securityPoolCustody', blockNumber })
-	const central = await loadCentralSecurityPoolQuestion(client, market.pool, capital, blockNumber)
+	const central = await loadCentralSecurityPoolQuestion(client, market.pool, blockNumber)
 	return projectTransactionFeeMarket(market, central, timestamp)
 }
 

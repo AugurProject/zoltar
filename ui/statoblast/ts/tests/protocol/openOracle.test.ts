@@ -429,7 +429,7 @@ describe('openOracle protocol client', () => {
 
 	const settlementOutcomes = {
 		accepted: { eventName: 'PriceReported', data: encodeAbiParameters(parseAbiParameters('uint256,uint256'), [123n, 11n]), expected: { status: 'accepted' } },
-		rejected: { eventName: 'PriceReportRejected', data: encodeAbiParameters(parseAbiParameters('string,uint256,uint256,uint256,uint256'), ['Report uneconomic', 0n, 0n, 0n, 0n]), expected: { status: 'rejected', reason: 'Report uneconomic' } },
+		rejected: { eventName: 'PriceReportRejected', data: encodeAbiParameters(parseAbiParameters('uint8,uint256,uint256,uint256,uint256'), [3, 0n, 0n, 0n, 0n]), expected: { status: 'rejected', reason: 'Report uneconomic' } },
 		deferred: { eventName: 'PriceReportDeferred', data: encodeAbiParameters(parseAbiParameters('uint256,uint256'), [34n, 33n]), expected: { status: 'deferred', maxSettlementBaseFee: 33n } },
 	} as const
 	for (const status of ['accepted', 'rejected', 'deferred'] as const) {
@@ -456,7 +456,7 @@ describe('openOracle protocol client', () => {
 			const eventName = accepted ? ('PriceReported' as const) : ('PriceReportRejected' as const)
 			const result = {
 				address: alternateQuestionLedgerAddress,
-				data: accepted ? encodeAbiParameters(parseAbiParameters('uint256,uint256'), [123n, 11n]) : encodeAbiParameters(parseAbiParameters('string,uint256,uint256,uint256,uint256'), ['Report stale', 0n, 0n, 0n, 0n]),
+				data: accepted ? encodeAbiParameters(parseAbiParameters('uint256,uint256'), [123n, 11n]) : encodeAbiParameters(parseAbiParameters('uint8,uint256,uint256,uint256,uint256'), [6, 0n, 0n, 0n, 0n]),
 				topics: encodedLogTopics({ abi: feedAbi, eventName, args: { reportId: 7n } }),
 			}
 			const client = { ...createMockWriteClient(() => {}), multicall: verifiedSettlementFeed(preimage, alternateQuestionLedgerAddress), waitForTransactionReceipt: async () => ({ status: 'success' as const, logs: [result, completed] }) }
@@ -493,7 +493,7 @@ describe('openOracle protocol client', () => {
 		const abi = statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi
 		const rejection = {
 			address: vaultAddress,
-			data: encodeAbiParameters(parseAbiParameters('string,uint256,uint256,uint256,uint256'), ['Report stale', 0n, 0n, 0n, 0n]),
+			data: encodeAbiParameters(parseAbiParameters('uint8,uint256,uint256,uint256,uint256'), [6, 0n, 0n, 0n, 0n]),
 			topics: encodedLogTopics({ abi, eventName: 'PriceReportRejected', args: { reportId: 7n } }),
 		}
 		const client = {

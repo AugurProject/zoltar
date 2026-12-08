@@ -167,7 +167,6 @@ const accountingReason = (value: unknown): number => {
 }
 
 const poolStateFields: Readonly<Record<string, readonly string[]>> = {
-	AwaitingForkContinuationSet: ['awaitingForkContinuation'],
 	CompleteSetCreated: ['resultingShareTokenSupplyAttoShares', 'resultingSettlementCollateralAttoEth'],
 	CompleteSetRedeemed: ['resultingShareTokenSupplyAttoShares', 'resultingSettlementCollateralAttoEth'],
 	EscalationGameSet: ['escalationGame'],

@@ -43,7 +43,7 @@ async function unclaimedOperatorBids(client: PinnedClient, securityPool: Address
 	return { claimable, waiting }
 }
 
-const claimRequest = (owner: Address, capitalLedger: Address, bidIds: readonly bigint[]): Request => ({ account: owner, to: capitalLedger, value: 0n, data: encodeFunctionData({ abi: capitalAbi, functionName: 'materializeRepairAuctionBids', args: [bidIds] }) })
+const claimRequest = (owner: Address, capitalLedger: Address, bidIds: readonly bigint[]): Request => ({ account: owner, to: capitalLedger, value: 0n, data: encodeFunctionData({ abi: capitalAbi, functionName: 'claimRepairAuctionBids', args: [bidIds] }) })
 
 /**
  * A bidder cannot export a fork choice while any of its repair auction bids in this universe is unclaimed, winning or

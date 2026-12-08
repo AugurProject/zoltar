@@ -1,4 +1,4 @@
-import { formatUnits, getAddress, isAddress } from '@zoltar/core-shared/evm/ethereum'
+import { formatUnits } from '@zoltar/core-shared/evm/ethereum'
 import { AddressValue } from '@zoltar/ui-core-shared/components/AddressValue.js'
 import { Badge } from '@zoltar/ui-core-shared/components/Badge.js'
 import { IdentifierValue } from '@zoltar/ui-core-shared/components/IdentifierValue.js'
@@ -19,12 +19,11 @@ import * as capitalCopy from '../../../copy/securityPoolCapital.js'
 import * as pageCopy from '../../../copy/securityPoolPage.js'
 import { deployment as deploymentCopy } from '../../../copy/securityPoolTransactions.js'
 import { statoblastPageHref } from '../../../lib/routing.js'
-import { useOldActionDataNotice } from '../../useStatoblastPageRefresh.js'
 import type { useSecurityPool } from '../hooks/useSecurityPool.js'
 import { securityPoolAmountOrUndefined, securityPoolUnsignedId } from '../lib/draft.js'
 import { SecurityPoolButton, SecurityPoolInput, type SecurityPoolActions } from './SecurityPoolControls.js'
 
-const deploySteps = [pageCopy.deployCollateralAndPrice, pageCopy.deployQuestionsSection, pageCopy.deployEconomicsSection, pageCopy.deployAndSetup]
+const deploySteps = [pageCopy.deployCollateralAndPrice, pageCopy.deployQuestionsSection, pageCopy.deployEconomicsSection, pageCopy.deployTransactionsStep]
 
 type DeployStepProps = { actions: SecurityPoolActions; step: number }
 
@@ -92,14 +91,13 @@ function DeploymentFields({ actions, step }: DeployStepProps) {
 	)
 }
 
-function DeploymentActions({ actions, setupStage, setupVerificationPending }: { actions: SecurityPoolActions; setupStage?: number | undefined; setupVerificationPending?: boolean }) {
+function DeploymentActions({ actions }: { actions: SecurityPoolActions }) {
 	const originReasonId = useId()
-	const setupReasonId = useId()
 	const pendingReasonId = useId()
-	const sharedSetupReason = setupVerificationPending ? actions.preparationReason(1) : undefined
+	// The pool deployment transaction also sets up every pool contract, so the pool is ready once it confirms.
 	const deployActions = [
-		{ action: 'deploySecurityPoolAdmission', label: copy.deployAdmission, pendingLabel: copy.deployingAdmission, reason: actions.admissionDeployReason, onClick: actions.deployAdmission, address: actions.admissionAddress },
-		{ action: 'deploySecurityPool', label: copy.deploy, pendingLabel: copy.deploying, reason: actions.deployReason, onClick: actions.deploy, address: actions.deploymentPool },
+		{ action: 'deploySecurityPoolAdmission', label: copy.deployAdmission, pendingLabel: copy.deployingAdmission, reason: actions.admissionDeployReason, onClick: actions.deployAdmission, address: actions.admissionAddress, pendingDetail: undefined },
+		{ action: 'deploySecurityPool', label: copy.deploy, pendingLabel: copy.deploying, reason: actions.deployReason, onClick: actions.deploy, address: actions.deploymentPool, pendingDetail: pageCopy.deploySaveToWatchlist },
 	] as const
 	const originReason = deployActions.some(action => action.reason === copy.originForked) ? (
 		<div className='tx-action-feedback shared-action-reason'>
@@ -115,27 +113,13 @@ function DeploymentActions({ actions, setupStage, setupVerificationPending }: { 
 		<>
 			<ol className='statoblast-deploy-transactions' aria-label={pageCopy.deployTransactions}>
 				{deployActions.map((stage, index) => (
-					<DeploymentTransaction key={stage.action} index={index} label={stage.label} done={stage.address !== undefined} current={stage.reason === undefined || actions.busy === stage.action} detail={stage.address === undefined ? undefined : <AddressValue address={stage.address} />}>
+					<DeploymentTransaction key={stage.action} index={index} label={stage.label} done={stage.address !== undefined} current={stage.reason === undefined || actions.busy === stage.action} detail={stage.address === undefined ? stage.pendingDetail : <AddressValue address={stage.address} />}>
 						{deployButton(stage)}
 					</DeploymentTransaction>
 				))}
-				{capitalCopy.prepareStages.map((label, index) => {
-					const action = 'prepareSecurityPool' + (index + 1)
-					const done = setupStage !== undefined && setupStage > index
-					const pendingReason = actions.deploymentPool === undefined ? copy.setupPoolRequired : actions.preparationReason(index + 1)
-					const reason = done ? pageCopy.deployComplete : pendingReason
-					const activationDetail = done ? pageCopy.deployReady : pageCopy.deploySaveToWatchlist
-					const detail = index === capitalCopy.prepareStages.length - 1 ? activationDetail : pageCopy.sharedSetupStep
-					return (
-						<DeploymentTransaction key={label} label={label} index={index + deployActions.length} done={done} current={reason === undefined || actions.busy === action} detail={detail}>
-							<SecurityPoolButton model={actions} action={action} label={label} pendingLabel={capitalCopy.preparing} reason={reason} sharedReasonId={sharedSetupReason === undefined || done ? undefined : setupReasonId} onClick={() => actions.prepare(index + 1)} />
-						</DeploymentTransaction>
-					)
-				})}
 			</ol>
 			{originReason}
 			{actions.pendingDeploymentReason === undefined ? undefined : <InlineHint id={pendingReasonId} message={actions.pendingDeploymentReason} />}
-			{sharedSetupReason === undefined ? undefined : <InlineHint id={setupReasonId} message={sharedSetupReason} />}
 		</>
 	)
 }
@@ -219,22 +203,15 @@ function DeploymentSummary({ actions, economicsOnly = false }: { actions: Securi
 export function SecurityPoolDeployment({ actions, model }: { actions: SecurityPoolActions; model: ReturnType<typeof useSecurityPool> }) {
 	const [selectedStep, selectStep] = useState<number>()
 	const activeStep = selectedStep ?? (actions.deploymentLocked ? 3 : 0)
-	const currentDeployment = actions.deploymentPool !== undefined && actions.deploymentPool === model.managerInput
-	const verifiedSetupStage = model.setup?.securityPool === actions.deploymentPool ? model.setup?.stage : undefined
-	const cachedSetupStage = currentDeployment ? model.savedSetupStage : undefined
-	const savedSetupStage = actions.deploymentActivated ? 4 : cachedSetupStage
-	const setupStage = verifiedSetupStage ?? savedSetupStage
-	const setupDataNotice = useOldActionDataNotice(currentDeployment && verifiedSetupStage !== undefined && verifiedSetupStage < 4 ? model.displayedAt : undefined)
 	const progressNotice = actions.deploymentPersistenceWarning ?? (actions.deploymentProgressPersistent ? pageCopy.deployProgressSaved : deploymentCopy.progressUnavailable)
-	const completedCount = Number(actions.admissionAddress !== undefined) + Number(actions.deploymentPool !== undefined) + (setupStage ?? 0)
+	const completedCount = Number(actions.admissionAddress !== undefined) + Number(actions.deploymentPool !== undefined)
 	let transactionProgress = pageCopy.deployTransactionProgress(completedCount)
 	if (completedCount === 0 && activeStep < 3) transactionProgress = pageCopy.deployTransactionCount
-	if (completedCount === 6) transactionProgress = pageCopy.deployAllTransactionsDone
+	if (completedCount === 2) transactionProgress = pageCopy.deployAllTransactionsDone
 	const progressLabels = [actions.collateral.symbol, deploymentQuestionsLabel(actions), activeStep > 2 ? pageCopy.deployReviewed : pageCopy.deployDefaults, transactionProgress]
 	const isSetupStep = activeStep === 3
 	const showTransactions = actions.deploymentLocked || isSetupStep
-	const previousPool = actions.deploymentPool === undefined && (model.setup?.stage ?? model.savedSetupStage ?? 4) < 4 && isAddress(model.managerInput) ? getAddress(model.managerInput) : undefined
-	const openPool = setupStage === 4 ? actions.deploymentPool : undefined
+	const openPool = actions.deploymentPool
 	const pending = actions.pendingDeployment
 	const canCheckPending = pending !== undefined && actions.busy === undefined
 	let restartConfirmation = pageCopy.deployDiscardConfirmation
@@ -257,7 +234,6 @@ export function SecurityPoolDeployment({ actions, model }: { actions: SecurityPo
 					</li>
 				))}
 			</ol>
-			{previousPool === undefined ? undefined : <a href={statoblastPageHref({ kind: 'pool', pool: previousPool, tab: 'capital' })}>{pageCopy.resumePreviousSetup}</a>}
 			<div className='statoblast-deploy-layout' data-transactions={showTransactions}>
 				{!isSetupStep && (
 					<SectionBlock title={pageCopy.deployStepNumber(activeStep, deploySteps[activeStep] ?? '')} headingLevel={2} badge={actions.deploymentLocked ? <Badge>{pageCopy.deployLocked}</Badge> : undefined}>
@@ -279,10 +255,10 @@ export function SecurityPoolDeployment({ actions, model }: { actions: SecurityPo
 					</SectionBlock>
 				)}
 				{showTransactions ? (
-					<SectionBlock title={pageCopy.deployStepNumber(3, pageCopy.deployAndSetup)} headingLevel={2} description={setupDataNotice ?? progressNotice} className='security-pool-creation-form'>
-						{setupDataNotice !== undefined && <p className='detail'>{progressNotice}</p>}
+					<SectionBlock title={pageCopy.deployStepNumber(3, pageCopy.deployTransactionsStep)} headingLevel={2} description={progressNotice} className='security-pool-creation-form'>
 						{actions.creationError === undefined ? undefined : <UserMessage tone='error' detail={actions.creationError} />}
-						<DeploymentActions actions={actions} setupStage={setupStage} setupVerificationPending={verifiedSetupStage === undefined && setupStage !== undefined && setupStage < 4} />
+						<DeploymentActions actions={actions} />
+						{openPool === undefined ? undefined : <UserMessage tone='success' announcement='polite' detail={pageCopy.deployReady} />}
 						{canCheckPending && (
 							<div className='actions'>
 								<button type='button' className='secondary' disabled={actions.checkingDeploymentReceipt} onClick={() => void actions.refreshDeploymentProgress()}>

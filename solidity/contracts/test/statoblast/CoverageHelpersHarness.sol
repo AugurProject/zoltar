@@ -65,8 +65,8 @@ contract EscalationGameFactoryCoverageQuestionLedger {
 		return address(0);
 	}
 
-	/// @dev An unbound ledger reports no security pool custody.
-	function securityPoolCustody() external pure returns (address) {
+	/// @dev An unbound ledger reports no security pool.
+	function securityPool() external pure returns (address) {
 		return address(0);
 	}
 

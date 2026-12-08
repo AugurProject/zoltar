@@ -1,14 +1,17 @@
 import { describe, expect, test } from 'bun:test'
 import { encodeAbiParameters, encodeDeployData, parseAbiItem, toFunctionSelector, zeroAddress, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as repairAuctionArtifact, statoblast_factories_QuestionLedgerDeployer_QuestionLedgerDeployer as deployerArtifact } from '../../types/contractArtifact'
+import { statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as repairAuctionArtifact, trading_TwoWayConstantProductFactory_TwoWayConstantProductFactory as pairFactoryArtifact } from '../../types/contractArtifact'
 import { deployContract } from '../../testSupport/deployContract'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
-import { getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
-import { getChildUniverseId } from '../../testSupport/simulator/utils/utilities'
+import { getRepTokenAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
+import { boundCloneInitCode } from '../../testSupport/boundClones'
+import { getQuestionLedgerImplementationAddress, questionLedgerCloneBindings } from '../../testSupport/evm/questionLedgerAddressDerivation'
+import { approveToken, getChildUniverseId } from '../../testSupport/simulator/utils/utilities'
 import { DAY } from '../../testSupport/simulator/utils/constants'
 import { BRANCH_GAS, createE2E, NO, WEEK, YES } from '../auditE2EHarness'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
+import { forkCoordinatorOf, servicesOf } from '../../testSupport/securityPoolModules'
 
 const K = 1_000n * unit
 const OPERATIONAL = 0n
@@ -61,7 +64,8 @@ describe('Statoblast: lazily reached fork branch paths', () => {
 		expect(await owner.readContract({ ...e2e.zoltar(), functionName: 'getRepToken', args: [no] })).toBe(zeroAddress)
 		await base.mockWindow.setTime(fork0 + 9n * WEEK)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...e2e.forker(), functionName: 'createChildUniverse', args: [source, BigInt(NO)], gas: BRANCH_GAS }))
-		expect((await owner.readContract({ ...coordinator, functionName: 'branches', args: [no] })).slice(5, 8)).toEqual([true, true, true])
+		expect((await owner.readContract({ ...coordinator, functionName: 'branches', args: [no] })).slice(5, 7)).toEqual([true, true])
+		expect(await owner.readContract({ ...coordinator, functionName: 'isReady', args: [no] })).toBe(true)
 		const child = await e2e.poolOf(base.questionId, no)
 		expect(await owner.readContract({ abi: poolArtifact.abi, address: child, functionName: 'systemState' })).toBe(OPERATIONAL)
 		// The fork fixed No in this branch, so the outcome is final from activation and stays final.
@@ -103,33 +107,75 @@ describe('Statoblast: lazily reached fork branch paths', () => {
 		expect(await owner.readContract({ abi: poolArtifact.abi, address: child, functionName: 'escalationGame' })).toBe(zeroAddress)
 	})
 
-	test('a question ledger without bound security pool custody refuses to mint or quote capacity', async () => {
+	test('a question ledger clone built outside the factory without a security pool refuses to initialize, mint or quote capacity', async () => {
 		const { base } = fixture
 		const owner = fixture.owner()
-		const infrastructure = getInfraContractAddresses()
-		// A deployer owned by this account builds a root ledger outside any security pool.
-		const deployer = { abi: deployerArtifact.abi, address: await deployContract(owner, encodeDeployData({ abi: deployerArtifact.abi, bytecode: `0x${deployerArtifact.evm.bytecode.object}`, args: [infrastructure.questionLedgerDelegate] })) }
-		const configuration = {
-			questionForker: infrastructure.questionForker,
-			questionData: infrastructure.zoltarQuestionData,
-			escalationGameFactory: zeroAddress,
-			priceFeed: zeroAddress,
-			shareToken: zeroAddress,
-			openOracle: zeroAddress,
+		// Anyone can clone the shared implementation, but only the factory can initialize a clone.
+		const implementation = getQuestionLedgerImplementationAddress(getInfraContractAddresses().securityPoolFactory)
+		const bindings = questionLedgerCloneBindings({
+			securityPool: zeroAddress,
 			parent: zeroAddress,
-			zoltar: getZoltarAddress(),
+			shareToken: zeroAddress,
+			priceFeed: zeroAddress,
+			repToken: getRepTokenAddress(base.genesisUniverse),
 			universeId: base.genesisUniverse,
 			questionId: base.questionId,
 			statoblastSecurityMultiplierBps: base.statoblastSecurityMultiplierBps,
-		}
-		const { result: address } = await owner.simulateContract({ ...deployer, functionName: 'deploy', args: [configuration] })
-		await writeContractAndWait(owner, () => owner.writeContract({ ...deployer, functionName: 'deploy', args: [configuration] }))
-		const ledger = { abi: poolArtifact.abi, address }
+		})
+		const ledger = { abi: poolArtifact.abi, address: await deployContract(owner, boundCloneInitCode(implementation, bindings)) }
+		await expect(owner.simulateContract({ ...ledger, functionName: 'initialize' })).rejects.toThrow('Only security pool factory')
 		expect(await owner.readContract({ ...ledger, functionName: 'systemState' })).toBe(OPERATIONAL)
-		expect(await owner.readContract({ ...ledger, functionName: 'securityPoolCustody' })).toBe(zeroAddress)
-		await expect(owner.readContract({ ...ledger, functionName: 'additionalMintCapacityAttoEth' })).rejects.toThrow('Security pool settlement missing')
-		// Collateralized entry points fail closed before delegating when no custody is bound.
-		await expect(owner.simulateContract({ ...ledger, functionName: 'createCompleteSet', args: [unit, owner.account.address, 0n, 0n] })).rejects.toThrow('Security pool settlement missing')
+		expect(await owner.readContract({ ...ledger, functionName: 'securityPool' })).toBe(zeroAddress)
+		// Capacity and collateralized entry points call the security pool, which has no code here.
+		await expect(owner.readContract({ ...ledger, functionName: 'additionalMintCapacityAttoEth' })).rejects.toThrow()
+		await expect(owner.simulateContract({ ...ledger, functionName: 'createCompleteSet', args: [unit, owner.account.address, 0n, 0n] })).rejects.toThrow()
+	})
+
+	test('a foreign question ledger clone bound to a real pool, share token and REP never operates', async () => {
+		const { base } = fixture
+		const owner = fixture.owner()
+		const U0 = base.genesisUniverse
+		await fixture.prepare()
+		const canonical = fixture.poolFor(base.questionId)
+		// Same bindings as the canonical ledger, but the clone is created outside the factory, so it is never initialized.
+		const implementation = getQuestionLedgerImplementationAddress(getInfraContractAddresses().securityPoolFactory)
+		const bindings = questionLedgerCloneBindings({
+			securityPool: fixture.securityPool,
+			parent: zeroAddress,
+			shareToken: canonical.shareToken,
+			priceFeed: canonical.priceFeed,
+			repToken: getRepTokenAddress(U0),
+			universeId: U0,
+			questionId: base.questionId,
+			statoblastSecurityMultiplierBps: base.statoblastSecurityMultiplierBps,
+		})
+		const clone = await deployContract(owner, boundCloneInitCode(implementation, bindings))
+		const ledger = { abi: poolArtifact.abi, address: clone }
+		const services = await servicesOf(owner, fixture.securityPool)
+		await expect(owner.simulateContract({ ...ledger, functionName: 'initialize' })).rejects.toThrow('Only security pool factory')
+		await base.mockWindow.setTime(base.questionData.endTime + 1n)
+		await approveToken(owner, getRepTokenAddress(U0), clone)
+		await expect(owner.simulateContract({ ...ledger, functionName: 'depositWalletRepToEscalationGame', args: [YES, unit] })).rejects.toThrow('Not initialized')
+		await expect(owner.simulateContract({ ...ledger, functionName: 'redeemCompleteSet', args: [0n] })).rejects.toThrow('Not initialized')
+		await expect(owner.simulateContract({ ...ledger, functionName: 'redeemShares' })).rejects.toThrow('Not initialized')
+		await expect(owner.simulateContract({ ...ledger, account: services.address, functionName: 'createCompleteSet', args: [unit, owner.account.address, 0n, 0n] })).rejects.toThrow('Not initialized')
+		const pairFactory = await deployContract(owner, encodeDeployData({ abi: pairFactoryArtifact.abi, bytecode: `0x${pairFactoryArtifact.evm.bytecode.object}`, args: [getInfraContractAddresses().securityPoolFactory, 30n] }))
+		await expect(owner.simulateContract({ abi: pairFactoryArtifact.abi, address: pairFactory, functionName: 'createPair', args: [clone] })).rejects.toThrow('Noncanonical question ledger')
+		await e2e.forkOn(owner, U0, await e2e.unrelatedQuestion('Foreign ledger clone fork'))
+		// The forker finds no security pool registered for the clone; the clone also refuses the forker itself.
+		await expect(owner.simulateContract({ ...e2e.forker(), functionName: 'initiateQuestionLedgerFork', args: [clone] })).rejects.toThrow()
+		await expect(owner.simulateContract({ ...ledger, account: getInfraContractAddresses().questionForker, functionName: 'activateForkMode' })).rejects.toThrow('Not initialized')
+		expect(await owner.readContract({ ...ledger, functionName: 'systemState' })).toBe(OPERATIONAL)
+	})
+
+	test('the shared question ledger implementation cannot be initialized or used as a ledger', async () => {
+		const owner = fixture.owner()
+		const ledger = { abi: poolArtifact.abi, address: getQuestionLedgerImplementationAddress(getInfraContractAddresses().securityPoolFactory) }
+		await expect(owner.readContract({ ...ledger, functionName: 'securityPool' })).rejects.toThrow('Module requires a clone')
+		await expect(owner.simulateContract({ ...ledger, functionName: 'initialize' })).rejects.toThrow('Only security pool factory')
+		await expect(owner.simulateContract({ ...ledger, account: getInfraContractAddresses().securityPoolFactory, functionName: 'initialize' })).rejects.toThrow('Already initialized')
+		await expect(owner.simulateContract({ ...ledger, functionName: 'updateSettlementCollateral' })).rejects.toThrow('Module requires a clone')
+		await expect(owner.simulateContract({ ...ledger, functionName: 'depositWalletRepToEscalationGame', args: [YES, unit] })).rejects.toThrow('Module requires a clone')
 	})
 
 	test('a counterfeit operational pool in a prepared but unready branch falls back to the branch anchor deadline', async () => {
@@ -143,7 +189,7 @@ describe('Statoblast: lazily reached fork branch paths', () => {
 		await e2e.forkOn(owner, U0, q)
 		// The branch fixes Yes when prepared. Without reporter escrow its reporter copy has no deadline, and its settlement book only exists once it activates.
 		const yes = await e2e.startBranch(U0, YES)
-		const [isFixed, fixedOutcome] = await owner.readContract({ ...e2e.securityPool(), functionName: 'inheritedFixedOutcome', args: [yes, q] })
+		const [isFixed, fixedOutcome] = await owner.readContract({ ...(await forkCoordinatorOf(owner, e2e.securityPool().address)), functionName: 'inheritedFixedOutcome', args: [yes, q] })
 		expect(isFixed).toBe(true)
 		expect(fixedOutcome).toBe(BigInt(YES))
 		expect((await e2e.ledgerQuestion(yes, q))[0].finalAfter).toBe(0n)
@@ -162,8 +208,8 @@ describe('Statoblast: lazily reached fork branch paths', () => {
 		await base.mockWindow.request({ method: 'anvil_setCode', params: [spoof, code] })
 		// Without either inherited deadline the cutoff is the branch anchor, and an unready branch
 		// clock stays at its anchor, so the fixed outcome is not yet final.
-		const anchor = await owner.readContract({ ...e2e.securityPool(), functionName: 'securityPoolTimeForNative', args: [yes, 0] })
-		expect(await owner.readContract({ ...e2e.securityPool(), functionName: 'securityPoolTime', args: [yes] })).toBe(anchor)
+		const anchor = await owner.readContract({ ...(await forkCoordinatorOf(owner, e2e.securityPool().address)), functionName: 'securityPoolTimeForNative', args: [yes, 0] })
+		expect(await owner.readContract({ ...(await forkCoordinatorOf(owner, e2e.securityPool().address)), functionName: 'securityPoolTime', args: [yes] })).toBe(anchor)
 		expect(await owner.readContract({ ...e2e.forker(), functionName: 'getQuestionOutcome', args: [spoof] })).toBe(NONE)
 		await base.mockWindow.setTime((await base.mockWindow.getTime()) + 4n * DAY)
 		expect(await owner.readContract({ ...e2e.forker(), functionName: 'getQuestionOutcome', args: [spoof] })).toBe(NONE)

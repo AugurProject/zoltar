@@ -3,7 +3,6 @@ import { prepareSecurityPoolCollateralRepairAuction } from './statoblast/securit
 import {
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact,
-	statoblast_SecurityPoolUniformPriceRepairAuction_SecurityPoolUniformPriceRepairAuction as engineArtifact,
 	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
 	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
 	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact,
@@ -30,7 +29,7 @@ describe('audit: a higher closing price no longer cancels the collateral repair 
 		const closing = await context.owner.readContract({ abi: feedArtifact.abi, address: context.feed, functionName: 'conservativePrice' })
 		expect(closing).toBeGreaterThan(opening)
 		await context.finalize()
-		const fill = await context.owner.readContract({ abi: engineArtifact.abi, address: context.engine, functionName: 'previewBid', args: [bid.id] })
+		const fill = await context.owner.readContract({ abi: auctionArtifact.abi, address: context.auction, functionName: 'previewBid', args: [bid.id] })
 		expect(fill.filledLots).toBe(5n)
 		expect(fill.refundAttoEth).toBe(0n)
 		// Every winning lot is backed at the closing price, on the auction's REP grid.
@@ -59,7 +58,7 @@ describe('audit: a higher closing price no longer cancels the collateral repair 
 		const bid = await context.bid(context.other, 5n)
 		await context.closingQuote(unit)
 		await context.finalize()
-		const fill = await context.owner.readContract({ abi: engineArtifact.abi, address: context.engine, functionName: 'previewBid', args: [bid.id] })
+		const fill = await context.owner.readContract({ abi: auctionArtifact.abi, address: context.auction, functionName: 'previewBid', args: [bid.id] })
 		expect(fill.filledLots).toBe(5n)
 	})
 })

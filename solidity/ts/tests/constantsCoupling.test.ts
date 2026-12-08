@@ -2,8 +2,9 @@ import { beforeAll, describe, expect, test } from 'bun:test'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { encodeDeployData, type Address } from '@zoltar/core-shared/evm/ethereum'
-import { test_ConstantsCouplingHarness_ConstantsCouplingHarness as harnessArtifact, statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact, statoblast_SecurityPoolModuleDeployers_SecurityPoolSettlementBookDeployer as bookDeployerArtifact } from '../types/contractArtifact'
+import { test_ConstantsCouplingHarness_ConstantsCouplingHarness as harnessArtifact, statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact } from '../types/contractArtifact'
 import { deployContract } from '../testSupport/deployContract'
+import { getSecurityPoolModuleByteCode } from '../testSupport/simulator/utils/contracts/deployStatoblast'
 import { useIsolatedAnvilNode } from '../testSupport/simulator/useIsolatedAnvilNode'
 import { createWriteClient, type WriteClient } from '../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../testSupport/simulator/utils/constants'
@@ -37,9 +38,10 @@ describe('protocol constant coupling', () => {
 		const harness = await deployContract(client, encodeDeployData({ abi: harnessArtifact.abi, bytecode: `0x${harnessArtifact.evm.bytecode.object}` }))
 		const constants = await client.readContract({ abi: harnessArtifact.abi, address: harness, functionName: 'coupling' })
 		const book = await installRuntime(bookArtifact, '0x0000000000000000000000000000000000c01001')
-		const bookDeployer = await installRuntime(bookDeployerArtifact, '0x0000000000000000000000000000000000c01004')
+		// The granularity is an immutable of the canonical settlement book implementation.
+		const bookImplementation = await deployContract(client, getSecurityPoolModuleByteCode('securityPoolSettlementBookImplementation'))
 		const feeEndLimit = await client.readContract({ abi: bookArtifact.abi, address: book, functionName: 'FEE_END_LIMIT' })
-		const feeEndGranularity = await client.readContract({ abi: bookDeployerArtifact.abi, address: bookDeployer, functionName: 'FEE_END_GRANULARITY' })
+		const feeEndGranularity = await client.readContract({ abi: bookArtifact.abi, address: bookImplementation, functionName: 'feeEndGranularity' })
 
 		// One three-day response period: game activation, the initial reporting response window and the minimum resolution fee period.
 		expect(constants.forkResponseDelay).toBe(3n * DAY)

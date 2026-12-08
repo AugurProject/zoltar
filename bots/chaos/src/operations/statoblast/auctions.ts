@@ -59,7 +59,7 @@ function auctionBidDefinition(): OperationDefinition {
 				label: 'Bid in security pool collateral repair auction',
 				metadata: { auction: auction.address, lots: terms.lots.toString(), minimumAttoRepPerLot: terms.minimum.toString(), collateralToken: auction.collateralToken, collateralSpender: auction.address, collateralBudget: terms.value.toString() },
 				deadlineTimestamp: auction.endTime,
-				postconditions: ['The engine records a funded bid for the wallet'],
+				postconditions: ['The auction records a funded bid for the wallet'],
 				risk: 'high',
 				snapshot,
 				maximumCleanupTransactionCount: 1,
@@ -166,13 +166,13 @@ function claimAuctionBidsDefinition(): OperationDefinition {
 			priority: 'urgent',
 			risk: 'low',
 			snapshot,
-			steps: [encodeStep({ abi: securityPoolCapitalLedgerAbi, args: [batch(auction)], functionName: 'materializeRepairAuctionBids', id: 'materializeRepairAuctionBids', label, to: auction.capital })],
+			steps: [encodeStep({ abi: securityPoolCapitalLedgerAbi, args: [batch(auction)], functionName: 'claimRepairAuctionBids', id: 'claimRepairAuctionBids', label, to: auction.capital })],
 		})
 	}
 	return {
 		id,
 		label,
-		method: 'materializeRepairAuctionBids',
+		method: 'claimRepairAuctionBids',
 		contract: 'SecurityPoolCapitalLedger',
 		classification: 'lifecycle-obligation',
 		ecosystem: 'statoblast',

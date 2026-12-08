@@ -27,8 +27,8 @@ describe('Statoblast: fixed-horizon capital fee streams', () => {
 	const preview = (time: bigint) => client.readContract({ abi: artifact.abi, address, functionName: 'preview', args: [time] })
 	const released = () => client.readContract({ abi: harnessArtifact.abi, address: harness, functionName: 'releasedEth' })
 	const totalEarned = async (time: bigint) => (await preview(time)) + (await released())
-	const deploy = async (duration: bigint) => {
-		const hash = await writeContractAndWait(client, () => client.sendTransaction({ data: encodeDeployData({ abi: harnessArtifact.abi, bytecode: `0x${harnessArtifact.evm.bytecode.object}`, args: [duration] }) }))
+	const deploy = async (duration: bigint, resolutionDuration = duration) => {
+		const hash = await writeContractAndWait(client, () => client.sendTransaction({ data: encodeDeployData({ abi: harnessArtifact.abi, bytecode: `0x${harnessArtifact.evm.bytecode.object}`, args: [Number(duration), Number(resolutionDuration)] }) }))
 		const receipt = await client.waitForTransactionReceipt({ hash })
 		if (receipt.contractAddress === undefined) throw new Error('Capital fee harness deployment address missing')
 		const deployedHarness = receipt.contractAddress
@@ -75,8 +75,31 @@ describe('Statoblast: fixed-horizon capital fee streams', () => {
 		await getAnvilWindowEthereum().setTime(200n)
 		await release(200n)
 		expect(await released()).toBe(1315n)
-		expect(await client.readContract({ abi: artifact.abi, address, functionName: 'outstandingEth' })).toBe(0n)
+		expect(await client.readContract({ abi: artifact.abi, address, functionName: 'outstandingEth', args: [0] })).toBe(0n)
 		expect(await preview(300n)).toBe(0n)
+	})
+
+	test('purchase and resolution schedules vest over their own durations and release together', async () => {
+		const both = await deploy(100n, 300n)
+		const duration = (schedule: number) => client.readContract({ abi: artifact.abi, address: both.address, functionName: 'rewardDuration', args: [schedule] })
+		const outstanding = (schedule: number) => client.readContract({ abi: artifact.abi, address: both.address, functionName: 'outstandingEth', args: [schedule] })
+		expect([await duration(0), await duration(1)]).toEqual([100n, 300n])
+		await getAnvilWindowEthereum().setTime(9n)
+		await writeContractAndWait(client, () => client.writeContract({ abi: harnessArtifact.abi, address: both.harness, functionName: 'add', args: [1000n] }))
+		await getAnvilWindowEthereum().setTime(10n)
+		await writeContractAndWait(client, () => client.writeContract({ abi: harnessArtifact.abi, address: both.harness, functionName: 'addResolution', args: [3001n] }))
+		const purchase = { start: 10n, duration: 100n, eth: 1000n }
+		const resolution = { start: 11n, duration: 300n, eth: 3001n }
+		// Each schedule keeps its own exact numerator over its own duration; their sum is the module's quote.
+		const quote = (time: bigint) => vested(purchase.eth, purchase, time) / purchase.duration + vested(resolution.eth, resolution, time) / resolution.duration
+		// Funding the resolution fee released the purchase income earned until then; the preview adds what remains.
+		const earned = async (time: bigint) => (await client.readContract({ abi: artifact.abi, address: both.address, functionName: 'preview', args: [Number(time)] })) + (await client.readContract({ abi: harnessArtifact.abi, address: both.harness, functionName: 'releasedEth' }))
+		for (const time of [11n, 60n, 110n, 111n, 200n, 310n, 311n, 400n]) expect(await earned(time)).toBe(quote(time))
+		await getAnvilWindowEthereum().setTime(159n)
+		await writeContractAndWait(client, () => client.writeContract({ abi: harnessArtifact.abi, address: both.harness, functionName: 'release', args: [160] }))
+		expect(await client.readContract({ abi: harnessArtifact.abi, address: both.harness, functionName: 'releasedEth' })).toBe(quote(160n))
+		expect(await client.readContract({ abi: artifact.abi, address: both.address, functionName: 'releasedThrough' })).toBe(160n)
+		expect([await outstanding(0), await outstanding(1)]).toEqual([0n, 3001n - vested(resolution.eth, resolution, 160n) / resolution.duration])
 	})
 
 	test('funding in the same second merges storage while preserving each stream remainder', async () => {
@@ -112,6 +135,7 @@ describe('Statoblast: fixed-horizon capital fee streams', () => {
 		expect(await client.readContract({ abi: artifact.abi, address, functionName: 'capitalLedger' })).toBe(harness)
 		await expect(writeContractAndWait(client, () => client.writeContract({ abi: artifact.abi, address, functionName: 'release', args: [20n] }))).rejects.toThrow('Only capital ledger')
 		await expect(deploy(0n)).rejects.toThrow('Invalid fee duration')
+		await expect(deploy(100n, 0n)).rejects.toThrow('Invalid fee duration')
 		expect(await totalEarned(110n)).toBe(1001n)
 	})
 

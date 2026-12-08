@@ -121,7 +121,7 @@ export async function seedSecurityPoolAuctionScenario(parameters: ScenarioSeedPa
 	let price = await loadSecurityPoolPriceSnapshot({ client: reader, securityPool, owner, universeId: child })
 	const funding = quoteSecurityPoolPriceFunding(price, unit)
 	// The fork credited the owner's migration balance; mint branch REP from it for the report.
-	await sendSecurityPoolTransaction(ownerClient, { account: owner, to: zoltar, value: 0n, data: encodeFunctionData({ abi: zoltarArtifact.abi, functionName: 'prepareAndSplitMigrationRep', args: [0n, 2n * funding.rep, [FORK_OUTCOME], 0n] }) }, auctionSetup.mintRep)
+	await sendSecurityPoolTransaction(ownerClient, { account: owner, to: zoltar, value: 0n, data: encodeFunctionData({ abi: zoltarArtifact.abi, functionName: 'splitMigrationRep', args: [0n, 2n * funding.rep, [FORK_OUTCOME], 0n] }) }, auctionSetup.mintRep)
 	await reportStep(auctionSetup.repMinted)
 	if (funding.wrap > 0n) await sendSecurityPoolTransaction(ownerClient, buildSecurityPoolPriceWrapRequest(price, funding.wrap), auctionSetup.wrapEth)
 	await sendSecurityPoolTransaction(ownerClient, buildSecurityPoolPriceApprovalRequest(price, 'weth', funding.weth), auctionSetup.approveWeth)

@@ -76,7 +76,7 @@ describe('audit4: router keeps no wrapped collateral or services allowance', () 
 			await fixture.refreshPrice()
 		}
 
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'createPairAndInitializeWithEth', args: [native.questionLedger, unit, 6_300n, maxUint256, maxUint256, 0n, 0n, 1n, account, deadline], value: 2n * unit }))
+		await writeContractAndWait(owner, () => owner.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [native.questionLedger, unit, 6_300n, maxUint256, maxUint256, 0n, 0n, 1n, account, deadline, 2n * unit], value: 2n * unit }))
 		await expectEmptyRouter()
 		const pair = await owner.readContract({ abi: factoryArtifact.abi, address: factory, functionName: 'getPair', args: [native.questionLedger] })
 
@@ -87,13 +87,13 @@ describe('audit4: router keeps no wrapped collateral or services allowance', () 
 			[1n, 1_000_003n],
 		] as const) {
 			await advance(elapsed)
-			const entry = { abi: routerArtifact.abi, address: router, functionName: 'enterPosition' as const, args: [pair, cash, 1, 1n, account, deadline] as const, value: 2n * cash + unit }
+			const entry = { abi: routerArtifact.abi, address: router, functionName: 'enterPosition' as const, args: [pair, cash, 1, 1n, account, deadline, 2n * cash + unit] as const, value: 2n * cash + unit }
 			const quote = await owner.simulateContract(entry)
 			await writeContractAndWait(owner, () => owner.writeContract(entry))
 			await expectEmptyRouter()
 
 			await advance(elapsed + 5n)
-			await writeContractAndWait(owner, () => owner.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'addLiquidityWithEth', args: [pair, cash, 2n ** 256n - 1n, 2n ** 256n - 1n, 1n, account, deadline], value: 2n * cash + unit }))
+			await writeContractAndWait(owner, () => owner.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [native.questionLedger, cash, 0n, 2n ** 256n - 1n, 2n ** 256n - 1n, 0n, 0n, 1n, account, deadline, 2n * cash + unit], value: 2n * cash + unit }))
 			await expectEmptyRouter()
 
 			const exitAmount = quote.result.completeSetShares / 3n
@@ -119,7 +119,7 @@ describe('audit4: LP claims survive a universe fork', () => {
 		const router = await deployContract(client, encodeDeployData({ abi: routerArtifact.abi, bytecode: `0x${routerArtifact.evm.bytecode.object}`, args: [factory] }))
 		const deadline = fixture.questionData.endTime - 1n
 		const amount = 1_000_000n
-		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'createPairAndInitializeWithEth', args: [native.questionLedger, amount, 5_000n, maxUint256, maxUint256, 0n, 0n, 1n, account, deadline], value: amount }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [native.questionLedger, amount, 5_000n, maxUint256, maxUint256, 0n, 0n, 1n, account, deadline, amount], value: amount }))
 		const pair = await client.readContract({ abi: factoryArtifact.abi, address: factory, functionName: 'getPair', args: [native.questionLedger] })
 		const universeId = fixture.genesisUniverse
 		const yesId = (universeId << 8n) | 1n

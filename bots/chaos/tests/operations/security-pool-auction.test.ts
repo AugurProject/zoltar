@@ -83,7 +83,7 @@ test('claims every claimable bid of the wallet in one capital ledger transaction
 	if (step === undefined) throw new Error('Missing bid claim')
 	expect(plan?.steps).toHaveLength(1)
 	expect(step.to).toBe(auction.capital)
-	expect(decodeFunctionData({ abi: securityPoolCapitalLedgerAbi, data: step.data })).toMatchObject({ functionName: 'materializeRepairAuctionBids', args: [[1n, 4n]] })
+	expect(decodeFunctionData({ abi: securityPoolCapitalLedgerAbi, data: step.data })).toMatchObject({ functionName: 'claimRepairAuctionBids', args: [[1n, 4n]] })
 	expect(plan?.metadata).toMatchObject({ auction: auction.address, capital: auction.capital, bidIds: '1,4' })
 	expect(claimAuctionBids.enumerateLifecyclePresence?.(snapshot, options)).toEqual([{ auction: auction.address, capital: auction.capital, bidIds: '1,4' }])
 	expect(claimAuctionBids.buildPlan(snapshot, planningOptionsFixture({ operationInputs: { auction: address(1) } }))).toBeUndefined()
@@ -97,7 +97,7 @@ test('a wallet with more claimable bids than one batch claims them one block-siz
 	const step = claimAuctionBids.buildPlan(snapshot, planningOptionsFixture())?.steps[0]
 	if (step === undefined) throw new Error('Missing bid claim')
 	const batch = auction.claimableBidIds.slice(0, MAX_REPAIR_AUCTION_CLAIM_BATCH).map(BigInt)
-	expect(decodeFunctionData({ abi: securityPoolCapitalLedgerAbi, data: step.data })).toMatchObject({ functionName: 'materializeRepairAuctionBids', args: [batch] })
+	expect(decodeFunctionData({ abi: securityPoolCapitalLedgerAbi, data: step.data })).toMatchObject({ functionName: 'claimRepairAuctionBids', args: [batch] })
 })
 
 test('auction bids approve collateral separately, enforce token balances, and clean up changed terms', () => {

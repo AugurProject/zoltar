@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { encodeAbiParameters, parseAbiParameters, encodeDeployData, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
+import { encodeAbiParameters, parseAbiParameters } from '@zoltar/core-shared/evm/ethereum'
 import { statoblast_SecurityPool_SecurityPool as poolArtifact, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact } from '../../types/contractArtifact'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
-import { getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { useSecurityPoolFixture, securityPoolEconomics, maximumQuestionHorizonSeconds } from './securityPoolFixture'
 
 const inputs = parseAbiParameters('address,uint256,uint248,uint256,uint256,uint256,address,uint256,uint256,uint256,uint256,uint48,uint48')
@@ -48,12 +47,15 @@ describe('security pool absolute configuration bounds', () => {
 		await expect(deploy({ commitment: maximum + 1n })).rejects.toThrow('Minimum commitment exceeds report exposure')
 		await expect(deploy({ commitment: maximum })).resolves.toBeDefined()
 	})
-	test('#1626 rejects empty lifecycle and auction delegates', async () => {
+	// The pool constructor rejects any module, including both delegates, without code (securityPool.test.ts);
+	// every capital ledger clone then binds exactly the pinned infrastructure delegates.
+	test('#1626 capital ledgers bind the pinned lifecycle and auction delegates', async () => {
+		const infrastructure = getInfraContractAddresses()
+		const expected = { lifecycleDelegate: infrastructure.securityPoolCapitalLifecycleDelegate, repairAuctionDelegate: infrastructure.securityPoolCapitalRepairAuctionDelegate }
 		for (const name of ['lifecycleDelegate', 'repairAuctionDelegate'] as const) {
-			const lifecycle = await f.owner().readContract({ abi: capitalArtifact.abi, address: f.capitalLedger, functionName: 'lifecycleDelegate' })
-			const auction = await f.owner().readContract({ abi: capitalArtifact.abi, address: f.capitalLedger, functionName: 'repairAuctionDelegate' })
-			const data = encodeDeployData({ abi: capitalArtifact.abi, bytecode: `0x${capitalArtifact.evm.bytecode.object}`, args: [f.securityPool, getZoltarAddress(), 20_000n, 1n, name === 'lifecycleDelegate' ? zeroAddress : lifecycle, name === 'repairAuctionDelegate' ? zeroAddress : auction] })
-			await expect(f.owner().call({ data })).rejects.toThrow('Capital delegate has no code')
+			const delegate = await f.owner().readContract({ abi: capitalArtifact.abi, address: f.capitalLedger, functionName: name })
+			expect(delegate).toBe(expected[name])
+			expect((await f.owner().getCode({ address: delegate })) ?? '0x').not.toBe('0x')
 		}
 	})
 })

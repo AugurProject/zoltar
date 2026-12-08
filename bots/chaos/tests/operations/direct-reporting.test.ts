@@ -1,8 +1,8 @@
 import { escalationWithdrawalSafe } from '../../src/operations/statoblast/planning.ts'
 import { withdrawEscalation } from '../../src/operations/statoblast/reporter-claims.ts'
 import { expect, test } from 'bun:test'
-import { directEscalationDeposit } from '../../src/operations/statoblast/direct-deposits.ts'
-import { escalationGameAbi, questionLedgerAbi } from '@zoltar/bot-shared/contracts/abi'
+import { ledgerEscalationDeposit } from '../../src/operations/statoblast/ledger-escalation-deposits.ts'
+import { questionLedgerAbi } from '@zoltar/bot-shared/contracts/abi'
 import { decodeFunctionData } from '@zoltar/bot-shared/ethereum'
 import { address, planningOptionsFixture, snapshotFixture } from './fixture.ts'
 
@@ -11,27 +11,27 @@ test('wallet reporting needs no vault registration and preserves approval cleanu
 	const options = planningOptionsFixture()
 	const pool = snapshot.pools[0]
 	if (pool === undefined) throw new Error('Missing question fixture')
-	expect(directEscalationDeposit.evaluate(snapshot, options).eligible).toBe(true)
-	const draft = directEscalationDeposit.buildPlan(snapshot, options)
+	expect(ledgerEscalationDeposit.evaluate(snapshot, options).eligible).toBe(true)
+	const draft = ledgerEscalationDeposit.buildPlan(snapshot, options)
 	if (draft === undefined) throw new Error('Missing wallet reporting plan')
 	const previousPlan = { ...draft, planningSeed: options.seed }
-	const approval = draft.steps.find(step => step.id === 'approve-direct-rep')
+	const approval = draft.steps.find(step => step.id === 'approve-ledger-rep')
 	if (approval === undefined) throw new Error('Missing exact REP approval')
 	const token = snapshot.wallet.tokens.find(candidate => candidate.address === pool.repToken)
 	if (token === undefined) throw new Error('Missing REP inventory')
-	token.allowances[pool.escalationGame] = String(draft.metadata['acceptedAmountAttoRep'])
-	for (const quote of pool.directEscalationDepositQuotes) quote.mutationExpectedSuccess = true
+	token.allowances[pool.address] = String(draft.metadata['acceptedAmountAttoRep'])
+	for (const quote of pool.escalationDepositQuotes) quote.mutationExpectedSuccess = true
 	const context = { previousPlan, confirmedStepIds: [approval.id] }
-	const continued = directEscalationDeposit.buildContinuationPlan?.(snapshot, options, context)
+	const continued = ledgerEscalationDeposit.buildContinuationPlan?.(snapshot, options, context)
 	expect(continued?.steps.map(step => step.id)).toEqual(['deposit-wallet-rep'])
 	const deposit = continued?.steps[0]
 	if (deposit === undefined) throw new Error('Missing wallet deposit')
-	expect(deposit.to).toBe(pool.escalationGame)
-	expect(decodeFunctionData({ abi: escalationGameAbi, data: deposit.data }).functionName).toBe('depositRepOnOutcome')
-	for (const quote of pool.directEscalationDepositQuotes) quote.mutationExpectedSuccess = false
-	const cleanup = directEscalationDeposit.buildContinuationPlan?.(snapshot, options, context)
+	expect(deposit.to).toBe(pool.address)
+	expect(decodeFunctionData({ abi: questionLedgerAbi, data: deposit.data }).functionName).toBe('depositWalletRepToEscalationGame')
+	for (const quote of pool.escalationDepositQuotes) quote.mutationExpectedSuccess = false
+	const cleanup = ledgerEscalationDeposit.buildContinuationPlan?.(snapshot, options, context)
 	expect(cleanup?.continuationDisposition).toBe('cleanup-only')
-	expect(cleanup?.steps.map(step => step.id)).toEqual(['revoke-direct-rep'])
+	expect(cleanup?.steps.map(step => step.id)).toEqual(['revoke-ledger-rep'])
 })
 
 test('resolved wallet reporter claims are available without a vault slot', () => {

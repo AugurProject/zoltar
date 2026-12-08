@@ -13,6 +13,7 @@ export const SCALE = 1n << 96n
 // Tolerated deviation, in base units, between tree apportionment and the exact rational for
 // each credit event a position takes part in. See the measured maxima printed after a run.
 const DUST_PER_CREDIT = 12n
+const FEES_PER_LOT_SCALE = 10n ** 18n
 export const OWNER_COUNT = 24
 export const ADAPTER = -1
 
@@ -109,9 +110,10 @@ export type Model = {
 	cohortLots: bigint
 	repPerLot: bigint
 	bids: Record<string, ModelBid>
-	mockLots: bigint
-	mockEth: bigint
-	mockDust: bigint
+	cohortUnallocatedEth: bigint
+	cohortFeesPerLot: bigint
+	cohortFeesPerLotRemainder: bigint
+	cohortUnallocatedDust: bigint
 	mintedToLedger: bigint
 	genesisSupply: bigint
 }
@@ -149,9 +151,10 @@ export const newModel = (now: bigint, releasedThrough: bigint, wallet: bigint, g
 	cohortLots: 0n,
 	repPerLot: 0n,
 	bids: {},
-	mockLots: 0n,
-	mockEth: 0n,
-	mockDust: 0n,
+	cohortUnallocatedEth: 0n,
+	cohortFeesPerLot: 0n,
+	cohortFeesPerLotRemainder: 0n,
+	cohortUnallocatedDust: 0n,
 	mintedToLedger: 0n,
 	genesisSupply,
 })
@@ -333,7 +336,7 @@ export const serve = (m: Model, id: bigint) => {
 }
 // Owners cure at the liquidation price; a takeover cures to the conservative price it repairs to (#1571).
 export const cure = (m: Model, id: bigint, target: bigint, ownerExit: boolean, price = m.liq) => {
-	requireModel(id !== 0n && id !== m.cohortId, 'Materialize an individual repair auction bidder')
+	requireModel(id !== 0n && id !== m.cohortId, 'Claim an individual repair auction bid')
 	const p = findPosition(m, id)
 	if (p === undefined || !inTree(p) || !(p.k > target)) return fail('Position is not live')
 	const supported = (((p.rep * BPS) / MULTIPLIER) * WAD) / price
@@ -537,13 +540,19 @@ const materialize = (m: Model, bidId: bigint) => {
 	settle(m, bid.owner)
 	requireModel(!owner.exported, 'Auction bidder already exported')
 	const source = positionOf(m, m.cohortId)
-	m.mockEth += source.ethFees
-	m.mockDust += source.dust
+	// A new accrual spreads over the remaining lots in the scaled per-lot accumulator.
+	if (source.ethFees !== 0n) {
+		const scaled = source.ethFees * FEES_PER_LOT_SCALE + m.cohortFeesPerLotRemainder
+		m.cohortFeesPerLot += scaled / m.cohortLots
+		m.cohortFeesPerLotRemainder = scaled % m.cohortLots
+		m.cohortUnallocatedEth += source.ethFees
+	}
+	m.cohortUnallocatedDust += source.dust
 	source.ethFees = 0n
 	source.dust = 0n
-	const ownedEth = (m.mockEth * bid.lots) / m.mockLots
-	m.mockEth -= ownedEth
-	m.mockLots -= bid.lots
+	// Every lot has been in the cohort since installation, so it owns the whole accumulator.
+	const ownedEth = (bid.lots * m.cohortFeesPerLot) / FEES_PER_LOT_SCALE
+	m.cohortUnallocatedEth -= ownedEth
 	const principal = bid.lots * m.repPerLot
 	const k = bid.lots * MINC
 	requireModel(inTree(source) && source.batch === 0n, 'Auction position is not active')
@@ -580,7 +589,7 @@ const materialize = (m: Model, bidId: bigint) => {
 	bid.positionId = id
 	owner.settledEth += ownedEth
 	// The adapter mock floors each bidder's share of the cohort's own tree-rounded fees.
-	owner.dust += m.mockDust + 2n
+	owner.dust += m.cohortUnallocatedDust + 2n
 	return id
 }
 
@@ -734,7 +743,7 @@ export const applyModel = (m: Model, op: Operation): TakeoverResult | undefined 
 		case 'serve':
 			requireOpen(m)
 			checkpoint(m)
-			requireModel(op.id === 0n || op.id !== m.cohortId, 'Materialize an individual repair auction bidder')
+			requireModel(op.id === 0n || op.id !== m.cohortId, 'Claim an individual repair auction bid')
 			serve(m, op.id)
 			return undefined
 		case 'claim':
@@ -794,7 +803,6 @@ export const applyModel = (m: Model, op: Operation): TakeoverResult | undefined 
 			requireModel(m.bids[op.bid.toString()] === undefined && Object.values(m.bids).every(bid => bid.owner !== op.o), 'Duplicate test bid')
 			m.bids[op.bid.toString()] = { owner: op.o, lots: op.lots, positionId: 0n, claimed: false }
 			ownerOf(m, op.o).unclaimed += 1n
-			m.mockLots += op.lots
 			return undefined
 		case 'importChoice': {
 			requireModel(m.importing && op.target >= BPS, 'Fork import unavailable')
@@ -831,7 +839,9 @@ export const applyModel = (m: Model, op: Operation): TakeoverResult | undefined 
 			return undefined
 		}
 		case 'releaseBacking':
-			requireModel(m.frozen && !m.backingReleased, 'Fork backing release unavailable')
+			requireModel(m.frozen, 'Fork backing release unavailable')
+			// The ledger releases on every call; the fork coordinator's `migrationPrepared` calls it once.
+			if (m.backingReleased) throw new Error('MODEL: frozen backing released twice')
 			m.backingReleased = true
 			return undefined
 		default:

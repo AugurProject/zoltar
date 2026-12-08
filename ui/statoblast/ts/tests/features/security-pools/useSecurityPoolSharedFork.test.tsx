@@ -3,7 +3,7 @@ import { SecurityPoolSharedFork } from '@zoltar/ui-statoblast-shared/features/se
 import * as forkCopy from '@zoltar/ui-statoblast-shared/copy/securityPoolSharedFork.js'
 import { expect, spyOn, test } from 'bun:test'
 import { act } from 'preact/test-utils'
-import { decodeFunctionData, parseAbi, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
+import { decodeFunctionData, parseAbi, zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
 import { installDomTestLifecycle } from '@zoltar/ui-core-shared/tests/testUtils/domTestLifecycle.js'
 import { getActiveBackend, installActiveEnvironmentForTesting, resetActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
 import { createMockReadClient } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
@@ -39,7 +39,8 @@ async function setup(overrides: Parameters<typeof capitalSnapshot>[0] = {}, extr
 				choices: [1n, chosen],
 				getChildUniverseId: 42n,
 				getRepToken: token,
-				branches: [0n, 1n, 0n, 0n, 0n, prepared || chosen, started, ready, zeroAddress, 0n],
+				branches: [0n, 1n, 0n, 0n, 0n, prepared || chosen, started, zeroAddress, 0n],
+				isReady: ready,
 				universes: [900n, 7n, 0n, false, 0n],
 				zoltarQuestionData: token,
 				questions: ['Fork question', 0n, 0n, 0n, 0n, 0n, 0n, ''],
@@ -418,10 +419,17 @@ test('a recorded choice cannot be changed and a ready child opens its direct uni
 	expect(opened).toEqual([42n])
 })
 
+/** The factory registry holds the question's origin ledger, in a separate origin universe, but no ledger yet in the forked universe. */
+function withUnpreparedForkedLedger(source: Awaited<ReturnType<typeof setup>>['source'], securityPool: Address) {
+	const originUniverseId = 5n
+	source.setRead('originUniverseId', originUniverseId, securityPool)
+	source.setRead('getQuestionLedger', (args: readonly unknown[] | undefined) => (args?.[2] === originUniverseId ? token : zeroAddress), getInfraContractAddresses().securityPoolFactory)
+}
+
 async function recoverySetup(extraValues: Record<string, unknown> = {}) {
 	const fixture = await setup({}, extraValues)
-	fixture.source.setRead('questionOriginIds', `0x${'11'.repeat(32)}`)
-	fixture.source.setRead('sourceGame', zeroAddress)
+	fixture.source.setRead('reporters', token)
+	fixture.source.setRead('question', [{ balanceAttoRep: 0n, sourceGame: zeroAddress, finalAfter: 0, winnerHaircutPaidByFork: false }, false])
 	fixture.source.setRead('getQuestionLedger', token)
 	fixture.source.setRead('shareToken', token)
 	fixture.source.setRead('balanceOfSecurityPoolRecoveryRights', [3n * unit, 5n * unit, 4n * unit])
@@ -465,7 +473,7 @@ test('share recovery opens saved questions or a submitted decimal or hexadecimal
 			input.value = entered
 			input.dispatchEvent(new Event('input', { bubbles: true }))
 		})
-		const readId = () => fixture.source.reads.some(read => read.name === 'questionOriginIds' && read.args?.[0] === id)
+		const readId = () => fixture.source.reads.some(read => read.name === 'getQuestionLedger' && read.args?.[1] === id)
 		expect(readId()).toBe(false)
 		expect(recovery?.querySelector('.statoblast-recovery-rights')).toBeNull()
 		await act(() => {
@@ -519,7 +527,7 @@ test('a cold recovery page displays verified rights for the same selected questi
 test('preparing recovery rechecks that the specific question still needs preparation', async () => {
 	const { hook, source, snapshot, requests } = await recoverySetup()
 	const factory = getInfraContractAddresses().securityPoolFactory
-	source.setRead('getQuestionLedger', zeroAddress, factory)
+	withUnpreparedForkedLedger(source, snapshot.securityPool)
 	source.setSnapshot({ ...snapshot, timestamp: 2_000n })
 	await hook.setProps({ snapshot: { ...snapshot, blockHash: `0x${'45'.repeat(32)}` } })
 	await waitFor(() => expect(hook.state().prepareReason).toBeUndefined())
@@ -534,8 +542,7 @@ test('preparing recovery is not sent once the source fork has no schedule yet', 
 	// The coordinator reports zero deadlines for a forked universe whose own branch is not active.
 	const extraValues: Record<string, unknown> = {}
 	const { hook, source, snapshot, requests } = await recoverySetup(extraValues)
-	const factory = getInfraContractAddresses().securityPoolFactory
-	source.setRead('getQuestionLedger', zeroAddress, factory)
+	withUnpreparedForkedLedger(source, snapshot.securityPool)
 	source.setSnapshot({ ...snapshot, timestamp: 2_000n })
 	await hook.setProps({ snapshot: { ...snapshot, blockHash: `0x${'46'.repeat(32)}` } })
 	await waitFor(() => expect(hook.state().prepareReason).toBeUndefined())
@@ -573,7 +580,7 @@ test('outcome recovery transfer reviews one exact transaction before the choice 
 	expect(requests).toHaveLength(1)
 })
 test('recovery transfer blocks invalid recipients, zero amounts, per-outcome overdrafts and missing source preparation', async () => {
-	const { hook, source, requests } = await recoverySetup()
+	const { hook, source, snapshot, requests } = await recoverySetup()
 	await act(() => hook.state().setRecipient(owner))
 	expect(hook.state().transferReason).toContain('another nonzero')
 	await act(() => hook.state().setRecipient(zeroAddress))
@@ -587,8 +594,7 @@ test('recovery transfer blocks invalid recipients, zero amounts, per-outcome ove
 	await act(() => hook.state().setInvalidRights('-1'))
 	expect(hook.state().transferReason).toContain('nonnegative')
 	await act(() => hook.state().setInvalidRights('1'))
-	// Only the factory's origin lookup finds no child ledger; the security pool still resolves its source question.
-	source.setRead('getQuestionLedger', zeroAddress, getInfraContractAddresses().securityPoolFactory)
+	withUnpreparedForkedLedger(source, snapshot.securityPool)
 	await act(() => hook.state().setQuestion('8'))
 	await waitFor(() => expect(hook.state().recovery?.pool).toBe(zeroAddress))
 	expect(hook.state().transferReason).toBe('Prepare this question first.')

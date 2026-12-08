@@ -72,8 +72,9 @@ contract SecurityPoolReporterAuthorityHarness {
 		uint256 forkTime = zoltar.getForkTime(universeId);
 		return uint48(forkTime == 0 ? block.timestamp : forkTime);
 	}
+	/// @dev This harness is also the fork coordinator: it supplies the clock and makes fork-authority calls through `execute`.
 	function forkController() external view returns (address) {
-		return owner;
+		return address(this);
 	}
 	function forkSecurityPoolTime(uint248 universeId) external view returns (uint48) {
 		uint256 forkTime = zoltar.getForkTime(universeId);

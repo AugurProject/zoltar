@@ -41,6 +41,7 @@
 		"lastSettlementTimestamp": "view",
 		"liquidationPrice": "view",
 		"maxSettlementBaseFeeMultiplierBps": "view",
+		"maximumReportPriorityFeeAttoEthPerGas": "view",
 		"minimumReportCollateral": "view",
 		"minimumToken1ReportAttoEth": "view",
 		"minimumToken1ReportAttoEthForPrice": "view",
@@ -48,8 +49,6 @@
 		"multiplier": "view",
 		"openOracle": "view",
 		"pendingReportId": "view",
-		"pendingReportMaxSettlementBaseFeeAttoEthPerGas": "view",
-		"pendingReportSponsor": "view",
 		"priceValidUntil": "view",
 		"priceValidityWindowSeconds": "view",
 		"protocolFee": "view",
@@ -96,6 +95,7 @@
 		"lastSettlementTimestamp": "lastSettlementTimestamp()",
 		"liquidationPrice": "liquidationPrice()",
 		"maxSettlementBaseFeeMultiplierBps": "maxSettlementBaseFeeMultiplierBps()",
+		"maximumReportPriorityFeeAttoEthPerGas": "maximumReportPriorityFeeAttoEthPerGas()",
 		"minimumReportCollateral": "minimumReportCollateral()",
 		"minimumToken1ReportAttoEth": "minimumToken1ReportAttoEth()",
 		"minimumToken1ReportAttoEthForPrice": "minimumToken1ReportAttoEthForPrice(uint256)",
@@ -103,8 +103,6 @@
 		"multiplier": "multiplier()",
 		"openOracle": "openOracle()",
 		"pendingReportId": "pendingReportId()",
-		"pendingReportMaxSettlementBaseFeeAttoEthPerGas": "pendingReportMaxSettlementBaseFeeAttoEthPerGas()",
-		"pendingReportSponsor": "pendingReportSponsor()",
 		"priceValidUntil": "priceValidUntil()",
 		"priceValidityWindowSeconds": "priceValidityWindowSeconds()",
 		"protocolFee": "protocolFee()",
@@ -134,11 +132,22 @@
 		"PendingReportRecovered": "PendingReportRecovered(uint256 indexed reportId, uint256 settlementTimestamp, uint256 pendingReportId, uint256 pendingReportMaxSettlementBaseFeeAttoEthPerGas, uint256 lastPrice, uint256 lastSettlementTimestamp)",
 		"PriceCandidateAccepted": "PriceCandidateAccepted(uint256 indexed reportId, uint256 candidatePrice, uint256 canonicalPrice, uint256 observationTimestamp, bool canonicalUpdated)",
 		"PriceReportDeferred": "PriceReportDeferred(uint256 indexed reportId, uint256 baseFee, uint256 maxSettlementBaseFee)",
-		"PriceReportRejected": "PriceReportRejected(uint256 indexed reportId, string reason, uint256 pendingReportId, uint256 pendingReportMaxSettlementBaseFeeAttoEthPerGas, uint256 lastPrice, uint256 lastSettlementTimestamp)",
+		"PriceReportRejected": "PriceReportRejected(uint256 indexed reportId, uint8 reason, uint256 pendingReportId, uint256 pendingReportMaxSettlementBaseFeeAttoEthPerGas, uint256 lastPrice, uint256 lastSettlementTimestamp)",
 		"PriceReported": "PriceReported(uint256 indexed reportId, uint256 price, uint256 lastSettlementTimestamp)",
 		"PriceRequested": "PriceRequested(uint256 indexed reportId, uint256 pendingReportMaxSettlementBaseFeeAttoEthPerGas)",
 		"ReportFundingAssigned": "ReportFundingAssigned(uint256 indexed reportId, address indexed sponsor)",
 		"ReportOperationAttempted": "ReportOperationAttempted(uint256 indexed reportId, address indexed sponsor, uint256 indexed operationIndex, bool success)"
 	},
-	"enumValues": {}
+	"enumValues": {
+		"PriceReportRejectionReason": {
+			"0": "None",
+			"1": "ReportingClosed",
+			"2": "CounterSaturated",
+			"3": "Uneconomic",
+			"4": "RepBudgetInsufficient",
+			"5": "NotNewer",
+			"6": "Stale",
+			"7": "ZeroLiquidationPrice"
+		}
+	}
 }

@@ -1,38 +1,34 @@
-import { boundCloneRuntimeCode, universeCloneBindings } from '@zoltar/statoblast-shared/statoblast/securityPool'
-import { createPublicClient, http, getAddress, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import { addressCloneBindings, boundCloneRuntimeCode, capitalCloneBindings, repairAuctionCloneBindings } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { createPublicClient, encodeAbiParameters, http, getAddress, parseAbiParameters, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { createMockReadClient, createBlockWithTimestamp, createMulticallStub, getContractFunctionName } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
 import { createFakeBackend } from '@zoltar/ui-core-shared/tests/testUtils/fakeBackend.js'
 import { installActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
+import { getRuntimeNetworkProfile, type NetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
 import { getInfraContractAddresses, getSecurityPoolRuntimeCode } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
-import {
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPoolCapitalLifecycleDelegate_SecurityPoolCapitalLifecycleDelegate as lifecycleArtifact,
-	statoblast_SecurityPoolCapitalRepairAuctionDelegate_SecurityPoolCapitalRepairAuctionDelegate as auctionDelegateArtifact,
-	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
-	statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as feesArtifact,
-	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as engineArtifact,
-	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
-	statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
-	statoblast_SecurityPoolPurchase_SecurityPoolPurchase as purchaseArtifact,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
-	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
-	statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openArtifact,
-} from '@zoltar/ui-statoblast-shared/contractArtifact.js'
+import { statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openArtifact } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { capitalSnapshot, owner, securityPool, capital, token, index } from './capitalFixture.js'
+/** Per-pool module clones. Their shared implementations are the canonical infrastructure addresses. */
 export const modules = {
-	capitalImplementation: getAddress('0x0000000000000000000000000000000000000072'),
-	indexImplementation: getAddress('0x0000000000000000000000000000000000000073'),
-	feesImplementation: getAddress('0x0000000000000000000000000000000000000074'),
 	fees: getAddress('0x0000000000000000000000000000000000000061'),
 	engine: getAddress('0x0000000000000000000000000000000000000062'),
 	book: getAddress('0x0000000000000000000000000000000000000063'),
 	reporters: getAddress('0x0000000000000000000000000000000000000064'),
-	purchase: getAddress('0x0000000000000000000000000000000000000065'),
 	fork: getAddress('0x0000000000000000000000000000000000000066'),
-	lifecycle: getAddress('0x0000000000000000000000000000000000000067'),
 	services: getAddress('0x0000000000000000000000000000000000000068'),
-	resolutionFees: getAddress('0x0000000000000000000000000000000000000070'),
-	repairAuctionDelegate: getAddress('0x0000000000000000000000000000000000000071'),
+}
+const infrastructures = new WeakMap<NetworkProfile, ReturnType<typeof getInfraContractAddresses>>()
+/** The runtime of a repair auction clone that the fixture's fork coordinator created for `terms`. */
+export function auctionCloneCode(terms: { universeId: bigint; closesAt: bigint; inventoryAttoRep: bigint; shortfallAttoEth: bigint }) {
+	return boundCloneRuntimeCode(fixtureInfrastructure().securityPoolRepairAuctionImplementation, repairAuctionCloneBindings({ forkAuthority: modules.fork, securityPool, ...terms }))
+}
+/** Deriving deployment addresses hashes large init codes, so the fixture derives them once per network profile. */
+export function fixtureInfrastructure() {
+	const profile = getRuntimeNetworkProfile()
+	const cached = infrastructures.get(profile)
+	if (cached !== undefined) return cached
+	const derived = getInfraContractAddresses(profile)
+	infrastructures.set(profile, derived)
+	return derived
 }
 /** Fork windows belong to the pool's fork coordinator, not to Zoltar. */
 export function expectForkCoordinatorDeadlineRead(request: { address: Address; functionName: string }) {
@@ -40,31 +36,57 @@ export function expectForkCoordinatorDeadlineRead(request: { address: Address; f
 }
 export function capitalClient(initial = capitalSnapshot()) {
 	let snapshot = initial
-	let setupStage = 4n
 	const overrides: Record<string, unknown> = {}
 	const scopedOverrides = new Map<string, unknown>()
 	const reads: { address: Address; name: string; args: readonly unknown[] | undefined; blockNumber: bigint | undefined }[] = []
 	const multicallBlocks: (bigint | undefined)[] = []
 	// Calls to these addresses fail in a multicall that allows failures, as calls to a non-security-pool would.
 	const failingMulticallAddresses = new Set<Address>()
+	// Explicit code overrides; every pool module otherwise gets the canonical clone runtime for the current snapshot.
 	const codes = new Map<Address, Hex>([
 		[securityPool, getSecurityPoolRuntimeCode()],
-		[modules.capitalImplementation, `0x${capitalArtifact.evm.deployedBytecode.object}`],
-		[modules.lifecycle, `0x${lifecycleArtifact.evm.deployedBytecode.object}`],
-		[modules.repairAuctionDelegate, `0x${auctionDelegateArtifact.evm.deployedBytecode.object}`],
-		[index, boundCloneRuntimeCode(modules.indexImplementation, capital)],
-		[modules.indexImplementation, `0x${indexArtifact.evm.deployedBytecode.object}`],
-		[modules.fees, boundCloneRuntimeCode(modules.feesImplementation, capital)],
-		[modules.resolutionFees, boundCloneRuntimeCode(modules.feesImplementation, capital)],
-		[modules.feesImplementation, `0x${feesArtifact.evm.deployedBytecode.object}`],
-		[modules.engine, `0x${engineArtifact.evm.deployedBytecode.object}`],
-		[modules.book, `0x${bookArtifact.evm.deployedBytecode.object}`],
-		[modules.reporters, `0x${reporterArtifact.evm.deployedBytecode.object}`],
-		[modules.purchase, `0x${purchaseArtifact.evm.deployedBytecode.object}`],
-		[modules.fork, `0x${forkArtifact.evm.deployedBytecode.object}`],
-		[modules.services, `0x${servicesArtifact.evm.deployedBytecode.object}`],
 		[token, `0x${openArtifact.evm.deployedBytecode.object}`],
 	])
+	const capitalCode = (universeId: bigint, economics: { minimumCommitmentAttoEth?: bigint } = {}) => {
+		const infra = fixtureInfrastructure()
+		return boundCloneRuntimeCode(
+			infra.securityPoolCapitalLedgerImplementation,
+			capitalCloneBindings({
+				universeId,
+				repToken: token,
+				securityPool,
+				zoltar: infra.zoltar,
+				securityMultiplierBps: snapshot.securityMultiplierBps,
+				minimumCommitmentAttoEth: economics.minimumCommitmentAttoEth ?? snapshot.economics.minimumCommitmentAttoEth,
+				lifecycleDelegate: infra.securityPoolCapitalLifecycleDelegate,
+				repairAuctionDelegate: infra.securityPoolCapitalRepairAuctionDelegate,
+			}),
+		)
+	}
+	const moduleCode = (address: Address): Hex | undefined => {
+		const infra = fixtureInfrastructure()
+		const words = (types: string, values: readonly unknown[]) => encodeAbiParameters(parseAbiParameters(types), values)
+		switch (address) {
+			case capital:
+				return capitalCode(snapshot.universeId)
+			case index:
+				return boundCloneRuntimeCode(infra.securityPoolCommitmentIndexImplementation, addressCloneBindings(capital))
+			case modules.fees:
+				return boundCloneRuntimeCode(infra.securityPoolCapitalFeeStreamsImplementation, addressCloneBindings(capital))
+			case modules.engine:
+				return boundCloneRuntimeCode(infra.securityPoolSettlementImplementation, words('address, address', [securityPool, snapshot.collateralToken]))
+			case modules.book:
+				return boundCloneRuntimeCode(infra.securityPoolSettlementBookImplementation, words('address, uint256', [modules.engine, snapshot.economics.minimumOutcomeRate]))
+			case modules.reporters:
+				return boundCloneRuntimeCode(infra.securityPoolReporterLedgerImplementation, words('address, address', [securityPool, infra.zoltar]))
+			case modules.fork:
+				return boundCloneRuntimeCode(infra.securityPoolForkCoordinatorImplementation, words('address, address, uint248', [securityPool, infra.zoltar, snapshot.originUniverseId]))
+			case modules.services:
+				return boundCloneRuntimeCode(infra.securityPoolServicesImplementation, addressCloneBindings(securityPool))
+			default:
+				return undefined
+		}
+	}
 	const client = createPublicClient({ transport: http('https://example.test') }).extend(() => ({
 		getChainId: async () => snapshot.chainId,
 		multicall: createMulticallStub(async request =>
@@ -77,23 +99,25 @@ export function capitalClient(initial = capitalSnapshot()) {
 				return failingMulticallAddresses.has(getAddress(contract.address)) ? { status: 'failure', error: new Error('execution reverted') } : { status: 'success', result: overrides[name] }
 			}),
 		),
-		getCode: async ({ address }: { address: Address }) => codes.get(address) ?? (address === capital ? boundCloneRuntimeCode(modules.capitalImplementation, universeCloneBindings(snapshot.universeId, token)) : undefined),
+		getCode: async ({ address }: { address: Address }) => codes.get(address) ?? moduleCode(address),
 		getBalance: async () => snapshot.walletAttoEth,
 		getBlock: async () => ({ ...createBlockWithTimestamp(snapshot.timestamp), number: snapshot.blockNumber, hash: snapshot.blockHash }),
 		...createMockReadClient(async request => {
 			reads.push({ address: request.address, name: request.functionName, args: request.args, blockNumber: request.blockNumber })
 			expectForkCoordinatorDeadlineRead(request)
 			const scopedKey = `${request.address}:${request.functionName}`
-			if (scopedOverrides.has(scopedKey)) return scopedOverrides.get(scopedKey)
+			if (scopedOverrides.has(scopedKey)) {
+				// A function override answers from the call arguments.
+				const scoped = scopedOverrides.get(scopedKey)
+				return typeof scoped === 'function' ? Reflect.apply(scoped, undefined, [request.args]) : scoped
+			}
 			// Deriving deployment addresses hashes large init codes; unrelated reads need no derivation.
-			const infrastructure = ['zoltar', 'factory', 'repairAuctionDeployer'].includes(request.functionName) ? getInfraContractAddresses() : undefined
+			const infrastructure = ['zoltar', 'factory', 'repairAuctionImplementation', 'lifecycleDelegate', 'repairAuctionDelegate'].includes(request.functionName) ? fixtureInfrastructure() : undefined
 			const values: Record<string, unknown> = {
-				setupStage,
 				collateralToken: snapshot.collateralToken,
 				originUniverseId: snapshot.originUniverseId,
 				universeId: snapshot.universeId,
 				capitalLedger: capital,
-				capitalImplementation: modules.capitalImplementation,
 				zoltar: infrastructure?.zoltar,
 				factory: infrastructure?.securityPoolFactory,
 				isSecurityPool: true,
@@ -102,10 +126,9 @@ export function capitalClient(initial = capitalSnapshot()) {
 				repToken: token,
 				getRepToken: token,
 				ledger: modules.book,
-				implementation: request.address,
-				lifecycleDelegate: modules.lifecycle,
-				repairAuctionDelegate: modules.repairAuctionDelegate,
-				repairAuctionDeployer: infrastructure?.securityPoolRepairAuctionDeployer,
+				lifecycleDelegate: infrastructure?.securityPoolCapitalLifecycleDelegate,
+				repairAuctionDelegate: infrastructure?.securityPoolCapitalRepairAuctionDelegate,
+				repairAuctionImplementation: infrastructure?.securityPoolRepairAuctionImplementation,
 				services: modules.services,
 				forkAuthority: modules.fork,
 				minimumOutcomeExchangeRate: snapshot.economics.minimumOutcomeRate,
@@ -117,6 +140,7 @@ export function capitalClient(initial = capitalSnapshot()) {
 				priceFeed: snapshot.priceFeed,
 				acceptedExposureLimitAttoEth: snapshot.oracleExposureLimitAttoEth,
 				securityMultiplierBps: snapshot.securityMultiplierBps,
+				statoblastSecurityMultiplierBps: snapshot.securityMultiplierBps,
 				priceValidUntil: snapshot.priceValidUntil,
 				isPriceValid: snapshot.priceValid,
 				demandAttoEth: snapshot.demandAttoEth,
@@ -136,16 +160,14 @@ export function capitalClient(initial = capitalSnapshot()) {
 				getForkRecapitalizationDeadline: snapshot.forkRecapitalizationDeadline,
 				questionAdmissionPolicy: token,
 				reporters: modules.reporters,
-				quoteHelper: modules.purchase,
 				forkController: modules.fork,
 				feeStreams: modules.fees,
-				resolutionFeeStreams: modules.resolutionFees,
 				questionCount: snapshot.questionCount,
 				balanceOf: request.address === snapshot.collateralToken ? snapshot.walletCollateral : snapshot.walletAttoRep,
 				allowance: request.address === snapshot.collateralToken ? snapshot.collateralAllowance : snapshot.allowanceAttoRep,
 				securityPoolCount: 0n,
 				getOutcomeLabels: ['Yes', 'No'],
-				getNonDecisionThresholdAttoRep: 2n * 10n ** 18n,
+				getForkThresholdAttoRep: 4n * 10n ** 18n,
 				getUniverseTheoreticalSupplyAttoRep: 1_000_000n * 10n ** 18n,
 				...overrides,
 			}
@@ -190,9 +212,8 @@ export function capitalClient(initial = capitalSnapshot()) {
 		failMulticallAt: (address: Address) => {
 			failingMulticallAddresses.add(getAddress(address))
 		},
-		setSetupStage: (stage: bigint) => {
-			setupStage = stage
-		},
+		/** The canonical capital ledger clone runtime of this pool in `universeId`, bound to the pool's minimum commitment. */
+		capitalCode,
 		setSnapshot: (next: typeof snapshot) => {
 			snapshot = next
 		},

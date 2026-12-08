@@ -6,6 +6,7 @@ import { ZoltarQuestionData_ZoltarQuestionData, Zoltar_Zoltar } from '@zoltar/ui
 import { verifyRuntimeCode, type SecurityPoolTransaction } from './securityPool.js'
 import { getZoltarContractAddresses } from '@zoltar/ui-zoltar-shared/protocol/zoltarDeploymentHelpers.js'
 import { requireBigintValue } from './decoders.js'
+import { nonDecisionThresholdAttoRep } from '@zoltar/statoblast-shared/escalationGame/escalationMath'
 import { createUserFacingError } from '@zoltar/ui-core-shared/lib/errors.js'
 import * as copy from '../copy/securityPool.js'
 
@@ -88,11 +89,11 @@ export async function requireSecurityPoolQuestionEligibility(client: Pick<ReadCl
 	const addresses = getZoltarContractAddresses()
 	const [labels, thresholdValue, supplyValue] = await Promise.all([
 		client.readContract({ address: addresses.zoltarQuestionData, abi: ZoltarQuestionData_ZoltarQuestionData.abi, functionName: 'getOutcomeLabels', args: [questionId, 0n, 3n], blockNumber }),
-		client.readContract({ address: addresses.zoltar, abi: Zoltar_Zoltar.abi, functionName: 'getNonDecisionThresholdAttoRep', args: [universeId], blockNumber }),
+		client.readContract({ address: addresses.zoltar, abi: Zoltar_Zoltar.abi, functionName: 'getForkThresholdAttoRep', args: [universeId], blockNumber }),
 		client.readContract({ address: addresses.zoltar, abi: Zoltar_Zoltar.abi, functionName: 'getUniverseTheoreticalSupplyAttoRep', args: [universeId], blockNumber }),
 	])
 	if (!Array.isArray(labels) || labels.length !== 2 || labels[0] !== 'Yes' || labels[1] !== 'No') throw createUserFacingError(copy.questionOutcomeRegistrationRequired)
-	const threshold = requireBigintValue(thresholdValue, 'non-decision threshold')
+	const threshold = nonDecisionThresholdAttoRep(requireBigintValue(thresholdValue, 'fork threshold'))
 	const supply = requireBigintValue(supplyValue, 'universe theoretical REP supply')
 	const supplyBasedDeposit = supply / 10_000_000n
 	const initialDeposit = supplyBasedDeposit < 10n ** 18n ? 10n ** 18n : supplyBasedDeposit

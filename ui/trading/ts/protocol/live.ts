@@ -1,4 +1,4 @@
-import { tokenFunded, loadTradingCollateralAsset } from './collateral.js'
+import { routerEthValue, loadTradingCollateralAsset } from './collateral.js'
 import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { loadBudgetMint, loadMintFees, requireTokenMintFunding } from './minting.js'
 import { loadCentralSecurityPoolQuestion } from '@zoltar/ui-statoblast-shared/protocol/securityPoolState.js'
@@ -40,18 +40,16 @@ async function loadLiveQuestionLedgerSettings(client: PublicClient, pool: Addres
 	const block = await client.getBlock()
 	const blockNumber = block.number
 	if (block.hash === null || block.hash === undefined || blockNumber === undefined) throw new Error('Latest block identity is unavailable')
-	const [questionData, zoltar, parent, systemState, awaitingForkContinuation, forker, escalationGame, capital] = await Promise.all([
+	const [questionData, zoltar, parent, systemState, forker, escalationGame] = await Promise.all([
 		client.readContract({ abi: questionLedgerAbi, address: pool, blockNumber, functionName: 'questionData' }),
 		client.readContract({ abi: questionLedgerAbi, address: pool, blockNumber, functionName: 'zoltar' }),
 		client.readContract({ abi: questionLedgerAbi, address: pool, blockNumber, functionName: 'parent' }),
 		client.readContract({ abi: questionLedgerAbi, address: pool, blockNumber, functionName: 'systemState' }),
-		client.readContract({ abi: questionLedgerAbi, address: pool, blockNumber, functionName: 'awaitingForkContinuation' }),
 		client.readContract({ abi: questionLedgerAbi, address: pool, blockNumber, functionName: 'questionForker' }),
 		client.readContract({ abi: questionLedgerAbi, address: pool, blockNumber, functionName: 'escalationGame' }),
-		client.readContract({ abi: questionLedgerAbi, address: pool, blockNumber, functionName: 'securityPoolCustody' }),
 	])
-	const central = await loadCentralSecurityPoolQuestion(client, pool, capital, blockNumber)
-	// A pool's own custody link is not proof: the market is offered only when the factory deployed the security pool it reports.
+	const central = await loadCentralSecurityPoolQuestion(client, pool, blockNumber)
+	// A pool's own security pool link is not proof: the market is offered only when the factory deployed the security pool it reports.
 	if ((await requireCanonicalSecurityPoolOf(client, securityPoolFactory, pool, blockNumber)) !== getAddress(central.securityPoolAddress)) throw new Error('Market custody belongs to another portfolio.')
 	const token = await client.readContract({ address: central.securityPoolAddress, abi: securityPoolArtifact.abi, functionName: 'collateralToken', blockNumber })
 	const collateral = await loadTradingCollateralAsset(client, token, blockNumber)
@@ -80,7 +78,8 @@ async function loadLiveQuestionLedgerSettings(client: PublicClient, pool: Addres
 		mintingCapacityCeilingAttoEth,
 		availableMintingCapacityAttoEth: BigInt(escalationGame) === 0n && mintingCapacityCeilingAttoEth > current.settlementCollateralAfterFeesAttoEth ? mintingCapacityCeilingAttoEth - current.settlementCollateralAfterFeesAttoEth : 0n,
 		systemState,
-		awaitingForkContinuation,
+		// Outside a forked universe, only a fork child whose continuation game awaits activation is inactive with a game.
+		awaitingForkContinuation: systemState !== 0n && BigInt(escalationGame) !== 0n,
 		forker,
 	}
 }
@@ -442,9 +441,7 @@ async function simulateEntryWithExpiry(client: WalletClient, configuration: Depl
 		expiry,
 		async (block, deadline) => {
 			mintAttoEth = await loadBudgetMint(client, market, amount, block.blockNumber)
-			return tokenFunded(market)
-				? await client.simulateContract({ abi: router.abi, address: configuration.router, functionName: 'enterPositionWithCollateral', account, args: [pairAddress, mintAttoEth, side === 'YES' ? 1 : 2, 0n, account, deadline, amount], blockNumber: block.blockNumber })
-				: await client.simulateContract({ abi: router.abi, address: configuration.router, functionName: 'enterPosition', account, args: [pairAddress, mintAttoEth, side === 'YES' ? 1 : 2, 0n, account, deadline], value: amount, blockNumber: block.blockNumber })
+			return await client.simulateContract({ abi: router.abi, address: configuration.router, functionName: 'enterPosition', account, args: [pairAddress, mintAttoEth, side === 'YES' ? 1 : 2, 0n, account, deadline, amount], value: routerEthValue(market, amount), blockNumber: block.blockNumber })
 		},
 		(block, deadline) => submissionDeadline(client, market, 'entry', block, deadline),
 	)
@@ -464,9 +461,7 @@ export async function submitFreshEntry(client: WalletClient, configuration: Depl
 	return await guardedWrite(async () => {
 		await requireFreshSubmissionWindow(client, quote.market, 'entry', quote.deadline)
 		await requireTokenMintFunding(client, configuration, quote.market, account, refreshed.mintAttoEth, quote.amount)
-		return tokenFunded(quote.market)
-			? await client.writeContract({ abi: router.abi, address: configuration.router, functionName: 'enterPositionWithCollateral', account, args: [pairAddress, refreshed.mintAttoEth, quote.side === 'YES' ? 1 : 2, minimumLongShares, account, quote.deadline, quote.amount] })
-			: await client.writeContract({ abi: router.abi, address: configuration.router, functionName: 'enterPosition', account, args: [pairAddress, refreshed.mintAttoEth, quote.side === 'YES' ? 1 : 2, minimumLongShares, account, quote.deadline], value: quote.amount })
+		return await client.writeContract({ abi: router.abi, address: configuration.router, functionName: 'enterPosition', account, args: [pairAddress, refreshed.mintAttoEth, quote.side === 'YES' ? 1 : 2, minimumLongShares, account, quote.deadline, quote.amount], value: routerEthValue(quote.market, quote.amount) })
 	})
 }
 

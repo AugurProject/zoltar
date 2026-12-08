@@ -1,4 +1,5 @@
 import { beforeEach, describe, test } from 'bun:test'
+import { priceReportRejectionReason } from '@zoltar/statoblast-shared/statoblast/priceReportRejection'
 import { decodeEventLog, encodeDeployData, encodeFunctionData, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { getOpenOracleGameTuple, getOpenOracleHelperTuple, hashOpenOracleStatePreimage, type OpenOracleStatePreimage } from '@zoltar/open-oracle-shared/openOracle/openOracle'
 import { DEFAULT_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS, ORACLE_MAX_SETTLEMENT_BASE_FEE_MULTIPLIER_BPS, ORACLE_FEE_PERCENTAGE, ORACLE_PROTOCOL_FEE } from '@zoltar/statoblast-shared/initialReport/oracleInitialReport'
@@ -303,7 +304,7 @@ describe('Shared security pool oracle security regressions', () => {
 		})
 		const rejectedLog = findPriceReportRejectedLog(settlementReceipt.logs)
 		if (rejectedLog === undefined) throw new Error('missing PriceReportRejected log')
-		assert.strictEqual(rejectedLog.args.reason, 'Counter saturated', 'saturation should be distinguishable from an uneconomic final report')
+		assert.strictEqual(priceReportRejectionReason(rejectedLog.args.reason), 'Counter saturated', 'saturation should be distinguishable from an uneconomic final report')
 		assert.strictEqual(findPriceReportedLog(settlementReceipt.logs), undefined, 'a saturated history counter must not publish a price')
 		assert.strictEqual(await getPendingReportId(client, priceOracle), 0n, 'saturated settlement should clear the pending report')
 		assert.strictEqual(await getIsPriceValid(client, priceOracle), false, 'saturated settlement must leave the cached price invalid')

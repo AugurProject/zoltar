@@ -1,3 +1,4 @@
+import { priceReportRejectionReason } from '@zoltar/statoblast-shared/statoblast/priceReportRejection'
 import { getAddress, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 
 export type ReplayLog = {
@@ -22,7 +23,6 @@ export type QuestionAccountingReplay = {
 export type PoolStateReplay = {
 	shareTokenSupplyAttoShares?: bigint
 	systemState?: bigint
-	awaitingForkContinuation?: boolean
 	escalationGame?: Address
 }
 
@@ -51,7 +51,9 @@ export type AuctionLifecycleReplay = {
 	lotAttoEth?: bigint
 	targetLots?: bigint
 	inventoryAttoRep?: bigint
-	maximumAttoRepPerLot?: bigint
+	conservativePrice?: bigint
+	minimumCollateralAttoRepPerLot?: bigint
+	maximumBidAttoRepPerLot?: bigint
 	attoRepPerLot?: bigint
 	filledLots?: bigint
 	raisedAttoEth?: bigint
@@ -180,7 +182,6 @@ export type ReplayState = {
 	escalationTotalEscrowedRep: Map<Address, bigint>
 	auctionBids: Map<Address, Map<string, AuctionBidReplay>>
 	auctions: Map<Address, AuctionLifecycleReplay>
-	authorizations: Map<Address, Map<Address, boolean>>
 	shareTokenBalances: Map<Address, Map<bigint, Map<Address, bigint>>>
 	shareTokenSupplies: Map<Address, Map<bigint, bigint>>
 	coordinators: Map<Address, CoordinatorReplay>
@@ -216,7 +217,6 @@ export function createReplayState(): ReplayState {
 		escalationTotalEscrowedRep: new Map(),
 		auctionBids: new Map(),
 		auctions: new Map(),
-		authorizations: new Map(),
 		shareTokenBalances: new Map(),
 		shareTokenSupplies: new Map(),
 		coordinators: new Map(),
@@ -288,6 +288,12 @@ function requireBigInt(args: Readonly<Record<string, unknown>>, field: string) {
 function requireBoolean(args: Readonly<Record<string, unknown>>, field: string) {
 	const value = args[field]
 	if (typeof value !== 'boolean') throw new Error(`${field} must be a boolean`)
+	return value
+}
+
+function requireNumber(args: Readonly<Record<string, unknown>>, field: string) {
+	const value = args[field]
+	if (typeof value !== 'number') throw new Error(`${field} must be a number`)
 	return value
 }
 
@@ -450,10 +456,10 @@ export function reduceZoltarEvent(state: ReplayState, log: ReplayLog) {
 		children.set(outcomeIndex, childUniverseId)
 		const childReputationToken = requireAddress(log.args, 'childReputationToken')
 		const childUniverseTheoreticalSupplyAttoRep = requireBigInt(log.args, 'childUniverseTheoreticalSupplyAttoRep')
-		const parentUniverse = state.universes.get(parentUniverseId)
 		state.universes.set(childUniverseId, {
 			forkTime: 0n,
-			forkQuestionId: parentUniverse?.forkQuestionId ?? state.universeForks.get(parentUniverseId)?.questionId ?? 0n,
+			// A child has no fork question of its own until it forks.
+			forkQuestionId: 0n,
 			forkingOutcomeIndex: outcomeIndex,
 			reputationToken: childReputationToken,
 			parentUniverseId,
@@ -565,15 +571,6 @@ function applyShareTokenTransfer(state: ReplayState, token: Address, from: Addre
 }
 
 export function reduceShareTokenEvent(state: ReplayState, log: ReplayLog) {
-	if (log.eventName === 'AuthorizationUpdated') {
-		let authorizations = state.authorizations.get(log.emitter)
-		if (authorizations === undefined) {
-			authorizations = new Map()
-			state.authorizations.set(log.emitter, authorizations)
-		}
-		authorizations.set(requireAddress(log.args, 'account'), requireBoolean(log.args, 'authorized'))
-		return
-	}
 	if (log.eventName === 'TransferSingle') {
 		applyShareTokenTransfer(state, log.emitter, requireAddress(log.args, 'from'), requireAddress(log.args, 'to'), requireBigInt(log.args, 'id'), requireBigInt(log.args, 'value'))
 		return
@@ -614,11 +611,6 @@ export function reduceQuestionLedgerEvent(state: ReplayState, log: ReplayLog) {
 
 	if (log.eventName === 'SystemStateSet') {
 		poolState.systemState = requireBigInt(log.args, 'systemState')
-		state.poolStates.set(log.emitter, poolState)
-		return
-	}
-	if (log.eventName === 'AwaitingForkContinuationSet') {
-		poolState.awaitingForkContinuation = requireBoolean(log.args, 'awaitingForkContinuation')
 		state.poolStates.set(log.emitter, poolState)
 		return
 	}
@@ -770,13 +762,15 @@ export function reduceEscalationEvent(state: ReplayState, log: ReplayLog) {
 }
 
 export function reduceAuctionEvent(state: ReplayState, log: ReplayLog) {
-	if (log.eventName === 'RepairAuctionStarted') {
+	if (log.eventName === 'RepairAuctionOpened') {
 		state.auctions.set(log.emitter, {
 			closesAt: requireBigInt(log.args, 'closesAt'),
 			lotAttoEth: requireBigInt(log.args, 'lotAttoEth'),
 			targetLots: requireBigInt(log.args, 'targetLots'),
 			inventoryAttoRep: requireBigInt(log.args, 'inventoryAttoRep'),
-			maximumAttoRepPerLot: requireBigInt(log.args, 'maximumAttoRepPerLot'),
+			conservativePrice: requireBigInt(log.args, 'conservativePrice'),
+			minimumCollateralAttoRepPerLot: requireBigInt(log.args, 'minimumCollateralAttoRepPerLot'),
+			maximumBidAttoRepPerLot: requireBigInt(log.args, 'maximumBidAttoRepPerLot'),
 		})
 		return
 	}
@@ -852,7 +846,7 @@ export function reduceCoordinatorEvent(state: ReplayState, log: ReplayLog) {
 		coordinator.pendingReportMaxSettlementBaseFeeAttoEthPerGas = requireBigInt(log.args, 'pendingReportMaxSettlementBaseFeeAttoEthPerGas')
 		coordinator.lastPrice = requireBigInt(log.args, 'lastPrice')
 		coordinator.lastSettlementTimestamp = requireBigInt(log.args, 'lastSettlementTimestamp')
-		coordinator.reports.set(reportId, { status: 'Rejected', reason: requireString(log.args, 'reason') })
+		coordinator.reports.set(reportId, { status: 'Rejected', reason: priceReportRejectionReason(requireNumber(log.args, 'reason')) })
 		return
 	}
 	if (log.eventName === 'PendingReportRecovered') {

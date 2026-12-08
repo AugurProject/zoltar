@@ -202,7 +202,7 @@ test('accepts production address identities and network startup states', () => {
 })
 
 test('validates nested state rows and complete specialized price records', () => {
-	expect(isChartRowValue({ timestamp: '2026-08-19T00:00:00.000Z', state: { systemState: '2', awaitingForkContinuation: true } })).toBeTrue()
+	expect(isChartRowValue({ timestamp: '2026-08-19T00:00:00.000Z', state: { systemState: '2' } })).toBeTrue()
 	const amm = {
 		timestamp: '2026-08-19T00:00:00.000Z',
 		block_number: '12',
