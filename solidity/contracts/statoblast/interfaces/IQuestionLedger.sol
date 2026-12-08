@@ -48,7 +48,7 @@ interface IQuestionLedger {
 
 	function updateSettlementCollateral() external;
 
-	function createCompleteSet(uint256 cash, address recipient, uint256 minimumShares, uint256 fee) external returns (uint256);
+	function createCompleteSet(uint256 cash, address recipient, uint256 minimumShares) external returns (uint256);
 	function redeemCompleteSet(uint256 amountAttoShares) external;
 
 	function escalationGame() external view returns (EscalationGame);

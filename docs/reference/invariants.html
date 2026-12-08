@@ -1703,7 +1703,7 @@
 						<summary><code>INV-50</code><span class="invariant-title">Purchase fee</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">A purchase fee is the configured purchase-fee period of the annual fee on the cash the purchase adds, or on its principal when that is smaller, rounded up, or the configured minimum fee if that is larger. Under unchanged configuration a temporary increase in idle healthy underwriting capacity cannot discount it. The fee vests over the same period. Above the minimum, the amount it has released at any second is less than one raw unit above the exact holding-rate accrual on that principal, because rounding the fee up adds less than one unit.</div>
+							<div class="invariant-property">A purchase fee is the configured purchase-fee period of the annual fee on the cash the purchase adds, or on its principal when that is smaller, rounded up, or the configured minimum fee if that is larger. Under unchanged configuration a temporary increase in idle healthy underwriting capacity cannot discount it. The fee vests over the same period, and the amount vested is exactly the amount pulled from the buyer into the capital ledger. Above the minimum, the amount it has released at any second is less than one raw unit above the exact holding-rate accrual on that principal, because rounding the fee up adds less than one unit.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1717,7 +1717,8 @@
 									<dt>Primary evidence</dt>
 									<dd>
 										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolResolutionEconomics.test.ts"><code>securityPoolResolutionEconomics.test.ts</code></a
-										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolFeePeriods.test.ts"><code>securityPoolFeePeriods.test.ts</code></a>
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolFeePeriods.test.ts"><code>securityPoolFeePeriods.test.ts</code></a
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCoordination.test.ts"><code>securityPoolCoordination.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>

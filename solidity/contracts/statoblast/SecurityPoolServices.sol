@@ -21,9 +21,11 @@ import { ISecurityPoolForkCoordinator } from './interfaces/ISecurityPoolForkCoor
 contract SecurityPoolServices {
 	bool private entered;
 	// Services alone owns the funded purchase and consumes each callback once.
+	// `fee` is what `purchase` pulled into the capital ledger, so the callback vests exactly that amount.
 	struct Purchase {
 		address pool;
 		uint256 cash;
+		uint256 fee;
 	}
 	Purchase private currentPurchase;
 
@@ -105,14 +107,16 @@ contract SecurityPoolServices {
 		Collateral.pull(collateral, trader, address(capital), fee);
 		require(cash <= availableMintCapacity(universeId), 'Purchase exceeds healthy capacity');
 		require(recipient != address(0) && recipient != address(this), 'Invalid share recipient');
-		currentPurchase = Purchase(address(pool), cash);
-		minted = pool.createCompleteSet(cash, recipient, minimumShares, fee);
+		currentPurchase = Purchase(address(pool), cash, fee);
+		minted = pool.createCompleteSet(cash, recipient, minimumShares);
 		require(currentPurchase.pool == address(0), 'Purchase funding incomplete');
 	}
 	/// @dev The canonical ledger calls back after its accounting and fee stream are complete,
-	/// but before minting shares to an untrusted recipient. `purchase` already paid the fee to capital.
-	function completePurchaseFunding(uint256 fee) external {
+	/// but before minting shares to an untrusted recipient. `purchase` already paid the fee to capital,
+	/// and the stored amount, not anything the caller supplies, is what capital vests.
+	function completePurchaseFunding() external {
 		require(msg.sender == currentPurchase.pool && currentPurchase.cash == 0, 'No prepared purchase');
+		uint256 fee = currentPurchase.fee;
 		delete currentPurchase;
 		if (fee == 0) return;
 		securityPool().capitalLedger(IQuestionLedger(payable(msg.sender)).universeId()).fundVestedFees(fee);

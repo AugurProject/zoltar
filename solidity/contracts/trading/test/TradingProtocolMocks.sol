@@ -180,7 +180,6 @@ contract TradingMockQuestionLedger {
 	TradingMockQuestionData public immutable questionData;
 	TradingMockForker public immutable questionForker;
 	SystemState public systemState = SystemState.Operational;
-	address public escalationGame;
 	TradingMockWeth public collateralToken = new TradingMockWeth();
 	function services() external view returns (address) {
 		return address(this);
@@ -219,10 +218,6 @@ contract TradingMockQuestionLedger {
 
 	function setSystemState(SystemState value) external {
 		systemState = value;
-	}
-
-	function setEscalationGame(address value) external {
-		escalationGame = value;
 	}
 
 	function attoEthToAttoShares(uint256 amountAttoEth) public view returns (uint256) {

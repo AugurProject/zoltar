@@ -23,7 +23,7 @@ function createMarket(index: number, overrides: Partial<LiveMarket> = {}): LiveM
 		questionId: BigInt(index),
 		shareToken: getAddress(`0x${(index + 0x200).toString(16).padStart(40, '0')}`),
 		title: `Market ${index.toString()}`,
-		tradingStatus: 6,
+		tradingStatus: 5,
 		...overrides,
 	})
 }

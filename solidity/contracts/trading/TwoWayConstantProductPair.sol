@@ -93,12 +93,10 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 			return ITwoWayConstantProductPair.TradingStatus.QuestionEnded;
 		if (questionLedger.zoltar().getForkTime(universeId) != 0)
 			return ITwoWayConstantProductPair.TradingStatus.UniverseForked;
+		// The forker installs a fork child's continuation game in the transaction that activates it,
+		// so an inactive ledger in an unforked universe is never mid-continuation.
 		if (questionLedger.systemState() != SystemState.Operational)
-			// In an unforked universe, an inactive ledger with a game is a fork child whose continuation game awaits activation.
-			return
-				address(questionLedger.escalationGame()) == address(0)
-					? ITwoWayConstantProductPair.TradingStatus.PoolInactive
-					: ITwoWayConstantProductPair.TradingStatus.AwaitingForkContinuation;
+			return ITwoWayConstantProductPair.TradingStatus.PoolInactive;
 		if (
 			IQuestionForker(questionLedger.questionForker()).getQuestionOutcome(questionLedger) !=
 			BinaryOutcomes.BinaryOutcome.None
@@ -237,7 +235,6 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 		ITwoWayConstantProductPair.TradingStatus status = _lifecycleStatus();
 		require(status != ITwoWayConstantProductPair.TradingStatus.QuestionEnded, 'Question ended');
 		require(status != ITwoWayConstantProductPair.TradingStatus.UniverseForked, 'Universe forked');
-		require(status != ITwoWayConstantProductPair.TradingStatus.AwaitingForkContinuation, 'Fork continuation pending');
 		require(status != ITwoWayConstantProductPair.TradingStatus.PoolInactive, 'Pool inactive');
 		require(status != ITwoWayConstantProductPair.TradingStatus.QuestionResolved, 'Question resolved');
 	}

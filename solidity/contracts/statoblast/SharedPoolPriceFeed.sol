@@ -43,10 +43,10 @@ contract SharedPoolPriceFeed {
 	/// report this feed creates stays settleable within one transaction.
 	uint256 private constant MAXIMUM_REPORT_CALLBACK_GAS = 10_000_000;
 	/// @dev Every feed is a clone of one implementation, which holds the oracle configuration
-	/// shared by all security pools. Each clone binds, as ABI words, the security pool factory
-	/// that created it, its security pool, universe and that universe's REP. The security pool
-	/// supplies its own report configuration.
-	uint256 private constant BINDING_WORDS = 4;
+	/// shared by all security pools. Each clone binds, as ABI words, its security pool, universe
+	/// and that universe's REP. The security pool supplies its own report configuration. A feed
+	/// is canonical only when its factory's `sharedPriceFeeds(securityPool, universeId)` returns it.
+	uint256 private constant BINDING_WORDS = 3;
 	OpenOracle public immutable openOracle;
 	IWeth9 public immutable weth;
 	uint256 public immutable targetPriceErrorForDispute;
@@ -131,17 +131,14 @@ contract SharedPoolPriceFeed {
 			OraclePriceMath.maximumPriorityFee(targetPriceErrorForDispute, protocolFee, feePercentage, escalationHaltMultiplierBps, maxSettlementBaseFeeMultiplierBps);
 	}
 
-	function securityPoolFactory() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(0, BINDING_WORDS);
-	}
 	function securityPool() public view returns (ISecurityPool) {
-		return ISecurityPool(SecurityPoolBoundClones.boundAddress(1, BINDING_WORDS));
+		return ISecurityPool(SecurityPoolBoundClones.boundAddress(0, BINDING_WORDS));
 	}
 	function universeId() public view returns (uint248) {
-		return uint248(SecurityPoolBoundClones.word(2, BINDING_WORDS));
+		return uint248(SecurityPoolBoundClones.word(1, BINDING_WORDS));
 	}
 	function reputationToken() public view returns (ReputationToken) {
-		return ReputationToken(SecurityPoolBoundClones.boundAddress(3, BINDING_WORDS));
+		return ReputationToken(SecurityPoolBoundClones.boundAddress(2, BINDING_WORDS));
 	}
 	function initialReportPriorityFeeAttoEthPerGas() public view returns (uint256) {
 		return securityPool().initialReportPriorityFeeAttoEthPerGas();

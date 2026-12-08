@@ -16,8 +16,8 @@ import { deployContract } from './deployContract'
 import type { WriteClient } from './simulator/utils/clients'
 
 /** Bindings of a shared price feed clone, as the security pool factory appends them. */
-export function priceFeedCloneBindings(feed: { securityPoolFactory: Address; securityPool: Address; universeId: bigint; repToken: Address }): Hex {
-	return encodeAbiParameters(parseAbiParameters('address, address, uint248, address'), [feed.securityPoolFactory, feed.securityPool, feed.universeId, feed.repToken])
+export function priceFeedCloneBindings(feed: { securityPool: Address; universeId: bigint; repToken: Address }): Hex {
+	return encodeAbiParameters(parseAbiParameters('address, uint248, address'), [feed.securityPool, feed.universeId, feed.repToken])
 }
 
 /** Init code of an EIP-1167 clone of `implementation` with `bindings` appended, as `SecurityPoolBoundClones.initCode` builds it. */

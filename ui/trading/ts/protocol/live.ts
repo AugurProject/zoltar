@@ -78,8 +78,6 @@ async function loadLiveQuestionLedgerSettings(client: PublicClient, pool: Addres
 		mintingCapacityCeilingAttoEth,
 		availableMintingCapacityAttoEth: BigInt(escalationGame) === 0n && mintingCapacityCeilingAttoEth > current.settlementCollateralAfterFeesAttoEth ? mintingCapacityCeilingAttoEth - current.settlementCollateralAfterFeesAttoEth : 0n,
 		systemState,
-		// Outside a forked universe, only a fork child whose continuation game awaits activation is inactive with a game.
-		awaitingForkContinuation: systemState !== 0n && BigInt(escalationGame) !== 0n,
 		forker,
 	}
 }
@@ -173,7 +171,6 @@ export function unavailableMarket(deployment: QuestionLedgerDeployment, error: u
 		statoblastSecurityMultiplierBps: deployment.statoblastSecurityMultiplierBps,
 		initialReportPriorityFeeAttoEthPerGas: deployment.initialReportPriorityFeeAttoEthPerGas,
 		systemState: -1,
-		awaitingForkContinuation: false,
 		universeForkTime: 0n,
 		shareTokenSupplyAttoShares: 0n,
 		settlementCollateralAttoEth: 0n,
@@ -196,7 +193,7 @@ export async function loadLiveMarket(client: PublicClient, configuration: Deploy
 	const shareToken = getAddress(shareTokenAddress)
 	const factoryArtifact = tradingContracts['contracts/trading/TwoWayConstantProductFactory.sol'].TwoWayConstantProductFactory
 	const [poolSettings, pairAddress] = await Promise.all([loadLiveQuestionLedgerSettings(client, pool, configuration.securityPoolFactory), client.readContract({ abi: factoryArtifact.abi, address: configuration.factory, functionName: 'getPair', args: [pool] })])
-	const { questionData, zoltar, parent, shareTokenSupplyAttoShares, settlementCollateralAttoEth, totalUnderwritingLimitAttoEth, feeEligibleUnderwritingLimitAttoEth, mintingCapacityCeilingAttoEth, availableMintingCapacityAttoEth, systemState, awaitingForkContinuation, forker } = poolSettings
+	const { questionData, zoltar, parent, shareTokenSupplyAttoShares, settlementCollateralAttoEth, totalUnderwritingLimitAttoEth, feeEligibleUnderwritingLimitAttoEth, mintingCapacityCeilingAttoEth, availableMintingCapacityAttoEth, systemState, forker } = poolSettings
 	const [question, questionOutcome, universeForkTime, originUniverseId] = await Promise.all([
 		client.readContract({ abi: questionDataAbi, address: getAddress(questionData), functionName: 'questions', args: [questionId] }),
 		client.readContract({ abi: QUESTION_LEDGER_QUESTION_OUTCOME_ABI, address: getAddress(forker), functionName: 'getQuestionOutcome', args: [pool] }),
@@ -236,7 +233,6 @@ export async function loadLiveMarket(client: PublicClient, configuration: Deploy
 		statoblastSecurityMultiplierBps,
 		initialReportPriorityFeeAttoEthPerGas,
 		systemState: bigintToSafeNumber(systemState, 'QuestionLedger system state'),
-		awaitingForkContinuation,
 		universeForkTime,
 		shareTokenSupplyAttoShares,
 		settlementCollateralAttoEth,

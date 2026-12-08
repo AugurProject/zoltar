@@ -172,7 +172,7 @@ export const MUTATING_CONTRACT_SURFACE: readonly ContractMethodClassification[] 
 	entry('SecurityPoolCapitalLedger', 'exportChoice', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
 	entry('SecurityPoolCapitalLedger', 'finishForkImport', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
 	entry('SecurityPoolCapitalLedger', 'freeze', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
-	entry('SecurityPoolCapitalLedger', 'fundVestedFees', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
+	entry('SecurityPoolCapitalLedger', 'fundVestedFees', 'role-restricted', undefined, 'Only the security pool services module may vest a purchase fee it has already pulled from the buyer into the capital ledger.'),
 	entry('SecurityPoolCapitalLedger', 'fundDeferredResolutionFees', 'role-restricted', undefined, 'Only the bound Services contract may record a resolution fee stream for cash settlement keeps owed to this ledger.'),
 	entry('SecurityPoolCapitalLedger', 'importChoice', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
 	entry('SecurityPoolCapitalLedger', 'initialize', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),

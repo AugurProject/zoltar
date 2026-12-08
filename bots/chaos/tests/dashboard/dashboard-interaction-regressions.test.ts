@@ -583,7 +583,7 @@ browserTest(
 browserTest(
 	'names pool and pair lifecycle states in the ecosystem topology',
 	async () => {
-		await withDashboard({ getState: () => state({ topology: { anchorBlock: '123', complete: true, universes: [], pools: [{ address: walletAddress, universeId: '0', systemState: 1 }], reports: [], auctions: [], pairs: [{ address: walletAddress, universeId: '0', status: 6 }] } }) }, '/ecosystem', async cdp => {
+		await withDashboard({ getState: () => state({ topology: { anchorBlock: '123', complete: true, universes: [], pools: [{ address: walletAddress, universeId: '0', systemState: 1 }], reports: [], auctions: [], pairs: [{ address: walletAddress, universeId: '0', status: 5 }] } }) }, '/ecosystem', async cdp => {
 			await cdp.waitFor("document.querySelector('#topology-pools')?.textContent?.includes('Pool forked')", { message: 'pool lifecycle label did not render' })
 			expect(await cdp.evaluate("document.querySelector('#topology-pairs')?.textContent?.includes('Uninitialized')")).toBe(true)
 			for (const [width, height] of [

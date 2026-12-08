@@ -7,7 +7,7 @@ import { describe, expect, test } from 'bun:test'
 import { createWalletClient, custom, publicActions, encodeAbiParameters, encodeEventTopics, parseAbiParameters, decodeFunctionData, parseAbi, getAddress, toHex, zeroAddress, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { getOpenOracleGameTuple, hashOpenOracleStatePreimage, OPEN_ORACLE_FLAG_STORE_ALL, OPEN_ORACLE_FLAG_TRACK_DISPUTES, OPEN_ORACLE_FLAG_TIME_TYPE, type OpenOracleStatePreimage } from '@zoltar/open-oracle-shared/openOracle/openOracle'
 import { createOpenOracleReportInstance, disputeOracleReport, getOpenOracleSettleGasLimit, loadOpenOracleReportDetails, loadOpenOracleWithdrawableBalances, loadOpenOracleReportSummaries, settleOracleReport, withdrawOpenOracleBalance } from '@zoltar/ui-statoblast-shared/protocol/openOracle.js'
-import { getInfraContractAddresses, getOpenOracleAddress } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
+import { getOpenOracleAddress } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
 import { loadCoordinatorPriceValidUntilTimestamp } from '@zoltar/ui-statoblast-shared/protocol/openOracleSettlement.js'
 import { statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed, statoblast_openOracle_OpenOracle_OpenOracle } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { SEPOLIA_NETWORK_PROFILE } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
@@ -372,9 +372,8 @@ describe('openOracle protocol client', () => {
 							]
 						case 'reportCandidates':
 							return [{ status: 'success', result: [vaultAddress, initialReporter, 0n] }]
-						case 'securityPoolFactory':
+						case 'securityPool':
 							return [
-								{ status: 'success', result: getInfraContractAddresses().securityPoolFactory },
 								{ status: 'success', result: alternateQuestionLedgerAddress },
 								{ status: 'success', result: 0n },
 								{ status: 'success', result: game.token1 },
@@ -405,8 +404,6 @@ describe('openOracle protocol client', () => {
 						return success(7n)
 					case 'reportCandidates':
 						return success([preimage.game.callbackContract, initialReporter, 0n])
-					case 'securityPoolFactory':
-						return success(getInfraContractAddresses().securityPoolFactory)
 					case 'securityPool':
 						return success(alternateQuestionLedgerAddress)
 					case 'universeId':
@@ -658,7 +655,6 @@ for (const change of ['settlement preimage', 'settled report', 'withdraw balance
 						if (name === 'feed' || name === 'sharedPriceFeeds') return success(vaultAddress)
 						if (name === 'reportId') return success(1n)
 						if (name === 'reportCandidates') return success([vaultAddress, initialReporter, 0n])
-						if (name === 'securityPoolFactory') return success(getInfraContractAddresses().securityPoolFactory)
 						if (name === 'securityPool') return success(alternateQuestionLedgerAddress)
 						if (name === 'universeId') return success(0n)
 						if (name === 'openOracle') return success(getOpenOracleAddress())
@@ -789,9 +785,9 @@ function createOpenOracleMulticall({ tokens, universeTokens = {}, escrow }: { to
 		if (first === 'feed') return request.contracts.map(contract => (escrow === undefined ? failure() : success(getContractFunctionName(contract) === 'feed' ? sharedFeedAddress : 1n)))
 		if (first === 'reportCandidates') {
 			if (escrow === undefined) throw new Error('Unexpected feed read')
-			return request.contracts.length === 1 ? [success([escrow.candidate, initialReporter, 0n])] : [success([escrow.candidate, initialReporter, 0n]), success(getInfraContractAddresses().securityPoolFactory), success(feedSecurityPoolAddress), success(0n), success(getOpenOracleAddress())]
+			return request.contracts.length === 1 ? [success([escrow.candidate, initialReporter, 0n])] : [success([escrow.candidate, initialReporter, 0n]), success(feedSecurityPoolAddress), success(0n), success(getOpenOracleAddress())]
 		}
-		if (first === 'securityPoolFactory') return [success(getInfraContractAddresses().securityPoolFactory), success(feedSecurityPoolAddress), success(0n), success(wethAddress), success(getGenesisReputationTokenAddress()), success(getOpenOracleAddress())]
+		if (first === 'securityPool') return [success(feedSecurityPoolAddress), success(0n), success(wethAddress), success(getGenesisReputationTokenAddress()), success(getOpenOracleAddress())]
 		if (first === 'sharedPriceFeeds')
 			return request.contracts.map(contract => {
 				if (getContractFunctionName(contract) === 'priceValidityWindowSeconds') return success(780n)

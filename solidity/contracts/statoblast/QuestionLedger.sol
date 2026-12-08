@@ -23,6 +23,7 @@ import { ZoltarQuestionData } from '../ZoltarQuestionData.sol';
 import { IQuestionForker } from './interfaces/IQuestionForker.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { ISecurityPool } from './interfaces/ISecurityPool.sol';
+import { ISecurityPoolForkCoordinator } from './interfaces/ISecurityPoolForkCoordinator.sol';
 import { EscalationGame } from './EscalationGame.sol';
 import { SecurityPoolServices } from './SecurityPoolServices.sol';
 import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
@@ -99,15 +100,21 @@ contract QuestionLedger {
 	/// @notice Factory only, once, in the transaction that creates this clone and before it registers it.
 	/// @dev Fixes the opening escalation deposit from the universe's current REP supply. A fork child
 	/// starts in fork migration and records whether its security pool carries a fixed outcome for it.
+	/// Emits the `PoolInitialization` checkpoint at deployment: no settlement or shares yet, at the
+	/// security pool time of the ledger's universe, whose clock is ready before any ledger deploys there.
 	function initialize() external {
 		require(msg.sender == address(securityPoolFactory), 'Only security pool factory');
 		require(!initialized, 'Already initialized');
 		initialized = true;
 		uint248 universe = universeId();
+		ISecurityPoolForkCoordinator forkController = securityPool().forkController();
 		initialEscalationGameDepositAttoRep = SecurityPoolUtils.calculateInitialEscalationDepositAttoRep(zoltar.getUniverseTheoreticalSupplyAttoRep(universe));
-		if (address(parent()) == address(0x0)) return;
-		systemState = SystemState.ForkMigration;
-		(hasInheritedForkOutcome, ) = securityPool().forkController().inheritedFixedOutcome(universe, questionId());
+		if (address(parent()) != address(0x0)) {
+			systemState = SystemState.ForkMigration;
+			(hasInheritedForkOutcome, ) = forkController.inheritedFixedOutcome(universe, questionId());
+		}
+		lastSettlementSecurityPoolTime = forkController.securityPoolTime(universe);
+		_emitAccountingCheckpoint(AccountingReason.PoolInitialization);
 	}
 
 	/// @notice The canonical security pool that owns this ledger's settlement and capital.
@@ -180,11 +187,19 @@ contract QuestionLedger {
 		zoltar.burnRep(universeId(), amountAttoRep);
 	}
 
-	/// @notice Security pool only: the first settlement synchronization after it registers this ledger; emits the `PoolInitialization` checkpoint.
+	/// @notice Security pool only: the first settlement synchronization after it registers this ledger.
+	/// @dev Registration follows deployment in the same transaction, so the sync normally reproduces the
+	/// `PoolInitialization` figures and emits nothing. A fork child whose universe's book already holds
+	/// this question's settlement, or whose book clock differs, gets one reconciliation checkpoint.
 	function initializeSettlement() external {
 		require(msg.sender == address(securityPool()), 'Only security pool');
+		uint256 previousTime = lastSettlementSecurityPoolTime;
 		_synchronizeSettlement(true);
-		_emitAccountingCheckpoint(AccountingReason.PoolInitialization);
+		if (
+			settlementCollateralAttoEth != 0 ||
+			shareTokenSupplyAttoShares != 0 ||
+			lastSettlementSecurityPoolTime != previousTime
+		) _emitAccountingCheckpoint(AccountingReason.CollateralReconciliation);
 	}
 
 	/// @notice Checkpoints the security pool settlement book; callable by anyone.
@@ -234,7 +249,7 @@ contract QuestionLedger {
 	// Complete Sets
 	/// @notice Security pool services only: mints complete sets for `cash` raw collateral units while no escalation game exists.
 	/// @dev Without a game, `isEscalationResolved` reduces to `hasInheritedForkOutcome`.
-	function createCompleteSet(uint256 cash, address recipient, uint256 minimumShares, uint256 fee) external isOperational returns (uint256 completeSetsToMintAttoShares) {
+	function createCompleteSet(uint256 cash, address recipient, uint256 minimumShares) external isOperational returns (uint256 completeSetsToMintAttoShares) {
 		SecurityPoolServices services = securityPool().services();
 		require(msg.sender == address(services), 'Use security pool purchase');
 		require(address(escalationGame) == address(0), 'Escalation mint closed');
@@ -245,7 +260,7 @@ contract QuestionLedger {
 		require(completeSetsToMintAttoShares > 0 && completeSetsToMintAttoShares >= minimumShares, 'Minimum shares not met');
 		_emitAccountingCheckpoint(AccountingReason.CollateralReconciliation);
 		_synchronizeSettlement(true);
-		services.completePurchaseFunding(fee);
+		services.completePurchaseFunding();
 		shareToken().mintCompleteSets(universeId(), recipient, completeSetsToMintAttoShares);
 	}
 

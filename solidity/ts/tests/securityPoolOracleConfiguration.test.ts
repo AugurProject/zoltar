@@ -122,11 +122,10 @@ describe('Security pool oracle configuration guards', () => {
 		const args = getFeedImplementationArgs()
 		args[2] = 1_000_000n
 		const implementation = await deployFeedImplementation(client, args)
-		const factory = getInfraContractAddresses().securityPoolFactory
 		for (const priority of [DEFAULT_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS, MAX_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS]) {
 			// The feed reads its priority fee and report collateral floor from its security pool.
 			const securityPool = await fixture.deploySecurityPool(undefined, undefined, { reportPriorityFeeAttoEthPerGas: priority })
-			const feed = await deployContract(client, boundCloneInitCode(implementation, priceFeedCloneBindings({ securityPoolFactory: factory, securityPool, universeId: fixture.base.genesisUniverse, repToken: addressString(GENESIS_REPUTATION_TOKEN) })))
+			const feed = await deployContract(client, boundCloneInitCode(implementation, priceFeedCloneBindings({ securityPool, universeId: fixture.base.genesisUniverse, repToken: addressString(GENESIS_REPUTATION_TOKEN) })))
 			for (const baseFee of [0n, 30n * 10n ** 9n]) {
 				await fixture.base.mockWindow.request({ method: 'anvil_setNextBlockBaseFeePerGas', params: [`0x${baseFee.toString(16)}`] })
 				await fixture.base.mockWindow.request({ method: 'evm_mine', params: [] })

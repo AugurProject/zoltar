@@ -230,7 +230,7 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 		if (address(feed) == address(0)) {
 			address rep = address(zoltar.getRepToken(universeId));
 			require(rep != address(0), 'REP token missing');
-			feed = SharedPoolPriceFeed(payable(SecurityPoolBoundClones.create2(address(sharedPriceFeedImplementation), abi.encode(address(this), securityPool, universeId, rep), keccak256(abi.encode(securityPool, universeId)))));
+			feed = SharedPoolPriceFeed(payable(SecurityPoolBoundClones.create2(address(sharedPriceFeedImplementation), abi.encode(securityPool, universeId, rep), keccak256(abi.encode(securityPool, universeId)))));
 			sharedPriceFeeds[securityPool][universeId] = address(feed);
 			emit SharedPriceFeedRegistered(securityPool, universeId, address(feed));
 		}

@@ -370,15 +370,13 @@ describe('factory, pair, and router integration', () => {
 		expect(await tokenBalance(pair, 0n)).toBe(0n)
 	})
 
-	test('closes swaps and additions while awaiting continuation or inactive, but always permits removal', async () => {
+	test('closes swaps and additions while inactive, but always permits removal', async () => {
 		await initialize()
-		// An inactive fork child with an installed continuation game awaits activation.
+		// A prepared fork child stays in fork migration until the forker activates it.
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'setSystemState', args: [2] }))
-		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'setEscalationGame', args: [pool] }))
-		await expect(client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'swapExactInput', args: [true, 1n, 0n, account, NO_DEADLINE] })).rejects.toThrow('Fork continuation pending')
-		await expect(client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, 1n, 0n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, 10n ** 12n, 1n], value: 1n })).rejects.toThrow('Fork continuation pending')
+		await expect(client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'swapExactInput', args: [true, 1n, 0n, account, NO_DEADLINE] })).rejects.toThrow('Pool inactive')
+		await expect(client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, 1n, 0n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, 10n ** 12n, 1n], value: 1n })).rejects.toThrow('Pool inactive')
 
-		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'setEscalationGame', args: [zeroAddress] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'setSystemState', args: [1] }))
 		await expect(client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'swapExactInput', args: [true, 1n, 0n, account, NO_DEADLINE] })).rejects.toThrow('Pool inactive')
 		await expect(client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, 1n, 0n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, 10n ** 12n, 1n], value: 1n })).rejects.toThrow('Pool inactive')
@@ -1030,16 +1028,13 @@ describe('factory, pair, and router integration', () => {
 		const swap = () => client.simulateContract({ abi: pairArtifact.abi, address: pair, functionName: 'swapExactInput', args: [true, 1n, 0n, account, NO_DEADLINE] })
 		expect(await status()).toBe(0n)
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockForker.abi, address: forker, functionName: 'setQuestionOutcome', args: [pool, 1] }))
-		expect(await status()).toBe(5n)
+		expect(await status()).toBe(4n)
 		await expect(swap()).rejects.toThrow('Question resolved')
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'setSystemState', args: [1] }))
 		expect(await status()).toBe(2n)
 		await expect(swap()).rejects.toThrow('Pool inactive')
-		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'setEscalationGame', args: [pool] }))
-		expect(await status()).toBe(3n)
-		await expect(swap()).rejects.toThrow('Fork continuation pending')
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockZoltar.abi, address: zoltar, functionName: 'setForkTime', args: [universe, 1n] }))
-		expect(await status()).toBe(4n)
+		expect(await status()).toBe(3n)
 		await expect(swap()).rejects.toThrow('Universe forked')
 	})
 

@@ -62,11 +62,6 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		require(address(commitmentIndex) != address(0), 'Capital not initialized');
 	}
 
-	modifier onlyAccounting() {
-		_requireInitialized();
-		require(msg.sender == securityPool() || msg.sender == services, 'Only capital accounting');
-		_;
-	}
 	modifier onlyDemandAccounting() {
 		_requireInitialized();
 		require(msg.sender == securityPool() || msg.sender == services || msg.sender == forkAuthority, 'Only demand accounting');
@@ -347,8 +342,8 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	}
 
 	/// @notice Vest a purchase fee over the purchase-fee period.
-	/// @dev The caller has already transferred `cash` collateral to this ledger.
-	function fundVestedFees(uint256 cash) external onlyAccounting {
+	/// @dev Services has already transferred `cash` collateral from the buyer to this ledger.
+	function fundVestedFees(uint256 cash) external onlyServices {
 		require(!importing, 'Capital imports are not complete');
 		_checkpointAccounting();
 		feeStreams.addStream(PURCHASE_FEES, cash);

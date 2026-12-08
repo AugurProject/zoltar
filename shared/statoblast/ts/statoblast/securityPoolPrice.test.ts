@@ -38,7 +38,6 @@ function fixture(overrides: Record<string, unknown> = {}) {
 		sharedPriceFeeds: feed,
 		getRepToken: rep,
 		securityPool,
-		securityPoolFactory: factory,
 		reputationToken: rep,
 		weth,
 		openOracle: oracle,
@@ -178,7 +177,7 @@ describe('security pool branch price SDK', () => {
 		expect(calls.some(call => call.functionName === 'minimumToken1ReportAttoEth')).toBe(false)
 		expect(() => quoteSecurityPoolPriceFunding(snapshot, unit)).toThrow('closed')
 	})
-	test.each([{ securityPool: owner }, { securityPoolFactory: owner }, { reputationToken: owner }, { sharedPriceFeeds: owner }, { securityPoolOf: owner }])('rejects mismatched canonical identities %j', async overrides => {
+	test.each([{ securityPool: owner }, { reputationToken: owner }, { sharedPriceFeeds: owner }, { securityPoolOf: owner }])('rejects mismatched canonical identities %j', async overrides => {
 		await expect(load(fixture(overrides).client)).rejects.toThrow()
 	})
 	test('quotes upward REP rounding and exact wrap and bounty requirements', async () => {

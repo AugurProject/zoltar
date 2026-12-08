@@ -301,7 +301,8 @@ function mintingCapacityReason(payAttoEth: bigint, loadedMarket: LiveMarket, sid
 /** A refused price impact names the largest amount of the same trade the pool takes within the limit. */
 function priceImpactBlockedReason(estimate: TradeEstimate, market: LiveMarket, settings: TradeSettings, balances: LiveBalances | undefined) {
 	if (estimate.kind === 'entry') {
-		const largest = largestTradableBuy(market, estimate.side, estimate.payAttoEth, settings.slippageBps)
+		// A live market quotes only the entered budget, so smaller candidates are sized with local arithmetic like the shortcuts.
+		const largest = largestTradableBuy(inputSizingMarket(market), estimate.side, estimate.payAttoEth, settings.slippageBps)
 		return ticketCopy.formatPriceImpactBlockedReason(formatCollateralAmount(largest, market, limitDigits(largest, market), 'down'))
 	}
 	const longBalance = estimate.side === 'YES' ? balances?.yes : balances?.no

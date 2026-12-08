@@ -70,7 +70,6 @@ describe('canonical shared feed protocol bindings', () => {
 			[coordinator, 'reputationToken'],
 			[pool, 'securityPoolFactory'],
 			[address(4), 'securityPoolOf'],
-			[coordinator, 'securityPoolFactory'],
 			[coordinator, 'universeId'],
 			[pool, 'universeId'],
 			[address(4), 'sharedPriceFeeds'],

@@ -220,16 +220,14 @@ describe('standalone trading UI model', () => {
 	})
 
 	test('blocks new risk for every uninitialized lifecycle guard', () => {
-		const open = { tradingStatus: undefined, systemState: 0, awaitingForkContinuation: false, universeForkTime: 0n, questionOutcome: 3, endTime: 2_000n } satisfies Pick<LiveMarket, 'tradingStatus' | 'systemState' | 'awaitingForkContinuation' | 'universeForkTime' | 'questionOutcome' | 'endTime'>
+		const open = { tradingStatus: undefined, systemState: 0, universeForkTime: 0n, questionOutcome: 3, endTime: 2_000n } satisfies Pick<LiveMarket, 'tradingStatus' | 'systemState' | 'universeForkTime' | 'questionOutcome' | 'endTime'>
 		expect(marketAcceptsNewRisk(open, 1_000n)).toBeTrue()
-		expect(marketAcceptsNewRisk({ ...open, tradingStatus: 6 }, 1_000n)).toBeTrue()
-		expect(marketAcceptsNewRisk({ ...open, awaitingForkContinuation: true }, 1_000n)).toBeFalse()
+		expect(marketAcceptsNewRisk({ ...open, tradingStatus: 5 }, 1_000n)).toBeTrue()
 		expect(marketAcceptsNewRisk({ ...open, universeForkTime: 999n }, 1_000n)).toBeFalse()
 		expect(marketAcceptsNewRisk({ ...open, questionOutcome: 1 }, 1_000n)).toBeFalse()
 		expect(marketAcceptsNewRisk({ ...open, systemState: 3 }, 1_000n)).toBeFalse()
 		expect(marketAcceptsNewRisk(open, 2_000n)).toBeFalse()
 		expect(marketNewRiskBlocker({ ...open, tradingStatus: undefined, universeForkTime: 999n }, 1_000n)).toBe('Universe forked')
-		expect(marketNewRiskBlocker({ ...open, tradingStatus: undefined, awaitingForkContinuation: true }, 1_000n)).toBe('Awaiting fork continuation')
 		expect(marketNewRiskBlocker({ ...open, tradingStatus: undefined, systemState: 3 }, 1_000n)).toBe('Question inactive')
 		expect(marketNewRiskBlocker({ ...open, tradingStatus: undefined, questionOutcome: 0 }, 1_000n)).toBe('Resolved Invalid')
 		expect(marketNewRiskBlocker({ ...open, tradingStatus: undefined }, 2_000n)).toBe('Question ended')
@@ -404,7 +402,7 @@ describe('standalone trading UI model', () => {
 	})
 
 	test('derives bounded settlement actions from lifecycle and aggregate balances', () => {
-		const open = { tradingStatus: 6, systemState: 0, awaitingForkContinuation: false, universeForkTime: 0n, questionOutcome: 3, endTime: 2_000n }
+		const open = { tradingStatus: 5, systemState: 0, universeForkTime: 0n, questionOutcome: 3, endTime: 2_000n }
 		const balances = { invalid: 5n, yes: 7n, no: 6n }
 		expect(settlementAvailability(open, balances)).toEqual({ completeSets: 5n, winningBalance: 0n, canRedeemCompleteSets: true, canRedeemWinningShares: false, canMigrateShares: false })
 		expect(settlementAvailability({ ...open, questionOutcome: 2 }, balances)).toEqual({ completeSets: 5n, winningBalance: 6n, canRedeemCompleteSets: true, canRedeemWinningShares: true, canMigrateShares: false })
@@ -564,7 +562,7 @@ describe('standalone trading UI model', () => {
 
 	test('does not present a created pair as initialized before it has reserves and LP supply', () => {
 		const pair = '0x0000000000000000000000000000000000000001' as const
-		expect(livePairInitialized({ pair, lpTotalSupply: 0n, yesReserve: 0n, noReserve: 0n, tradingStatus: 6 })).toBeFalse()
+		expect(livePairInitialized({ pair, lpTotalSupply: 0n, yesReserve: 0n, noReserve: 0n, tradingStatus: 5 })).toBeFalse()
 		expect(livePairInitialized({ pair, lpTotalSupply: 1n, yesReserve: 1n, noReserve: 1n, tradingStatus: 0 })).toBeTrue()
 	})
 })

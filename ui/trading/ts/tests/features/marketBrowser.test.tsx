@@ -185,7 +185,7 @@ test('only a market that can trade reads as healthy; a pool without a market or 
 
 test('a resolved market card shows its final outcome instead of a price, and an ended one its last price', async () => {
 	const dom = installDomEnvironment('http://localhost/#/market')
-	const resolved = liveMarketFixture({ pool: fixtureAddress('01'), title: 'Resolved market', questionOutcome: 1, tradingStatus: 5 })
+	const resolved = liveMarketFixture({ pool: fixtureAddress('01'), title: 'Resolved market', questionOutcome: 1, tradingStatus: 4 })
 	const ended = liveMarketFixture({ pool: fixtureAddress('02'), title: 'Ended market', endTime: FIXTURE_NOW - FIXTURE_DAY, yesReserve: 38n * 10n ** 16n, noReserve: 62n * 10n ** 16n })
 	const rendered = await renderIntoDocument(<LiveMarketBrowser lookupRoute='market' markets={[]} registry={readyMarketRegistry([resolved, ended])} discoveryState='ready' discoveryError={undefined} workflowLocked={false} nowSeconds={FIXTURE_NOW} retry={() => undefined} />)
 	try {

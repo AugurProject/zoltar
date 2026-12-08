@@ -22,7 +22,7 @@
 				<h2 id="interactions">State-changing interactions</h2>
 				<p>The <a href="../contracts.html#table-columns">contract index</a> defines the columns. See the <a href="../contract-inventory.html#security-pool-boundary">security pool module boundaries</a> for capital, settlement, and reporter custody.</p>
 				<!-- Validated read ABI fingerprint: 18e5a1377e1c7b3d6f1f79318b58522e0baac9a492705b47824f397f8b26a24d -->
-				<!-- Validated complete compiled ABI fingerprint: 3c836192adf488e18e32262f2ba5c4f3f0090bed28a1a1ca9387ee15734c9548 -->
+				<!-- Validated complete compiled ABI fingerprint: c3ab0d8f53e0e8fd61f5d7b11b16a7772476c1b3d2f23991d129092a5edc778f -->
 				<table>
 					<thead>
 						<tr>
@@ -38,15 +38,15 @@
 							<td><code>initialize()</code></td>
 							<td>The SecurityPoolFactory only</td>
 							<td>Called once, in the transaction that creates the clone and before the factory registers it; the shared implementation is already initialized and every clone binding read rejects it. A clone the factory did not create stays uninitialized and rejects minting, redemption, escalation deposits and every forker call (<code>Not initialized</code>).</td>
-							<td>Fixes the opening escalation deposit from the universe REP supply; a fork child also enters fork migration and records whether its security pool carries a fixed outcome for the question.</td>
-							<td>None; the factory emits <code>DeployQuestionLedger</code>.</td>
+							<td>Fixes the opening escalation deposit from the universe REP supply; a fork child also enters fork migration and records whether its security pool carries a fixed outcome for the question. Sets <code>lastSettlementSecurityPoolTime</code> to the security pool time of the ledger universe.</td>
+							<td><code>QuestionAccountingCheckpoint</code> with reason PoolInitialization, zero settlement collateral and share supply, before the factory emits <code>DeployQuestionLedger</code>.</td>
 						</tr>
 						<tr>
 							<td><code>initializeSettlement()</code></td>
 							<td>The canonical security pool</td>
 							<td>Caller is the security pool bound into this ledger clone, which has registered the ledger with settlement.</td>
 							<td>Runs the first settlement synchronization after the security pool registers the ledger, in the transaction that creates it, and registers the question fee stream.</td>
-							<td><code>QuestionAccountingCheckpoint</code> with reason PoolInitialization, after any central checkpoint and stream replacement events.</td>
+							<td>Usually none. <code>QuestionAccountingCheckpoint</code> with reason CollateralReconciliation only when the synchronized settlement differs from the PoolInitialization figures, as for a fork child whose universe already holds settlement for the question.</td>
 						</tr>
 						<tr>
 							<td><code>refreshSecurityPoolFees()</code></td>
@@ -63,7 +63,7 @@
 							<td>Relevant share, reporting or central accounting events; no standalone vault accounting.</td>
 						</tr>
 						<tr>
-							<td><code>createCompleteSet(cash, recipient, minimumShares, fee)</code><wbr /></td>
+							<td><code>createCompleteSet(cash, recipient, minimumShares)</code><wbr /></td>
 							<td>The registered security pool purchase route</td>
 							<td>Operational unforked universe, reporting not started, question not ended, authenticated purchase and sufficient healthy backing.</td>
 							<td>Completes central settlement and purchase-fee funding, then mints question complete sets directly to the recipient.</td>

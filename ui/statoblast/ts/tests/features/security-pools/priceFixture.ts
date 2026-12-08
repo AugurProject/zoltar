@@ -90,7 +90,6 @@ export function priceFixture(account = capitalSnapshot({ forkTime: 100n })) {
 			expectForkCoordinatorDeadlineRead(request)
 			const override = `${request.address}:${request.functionName}`
 			if (scoped.has(override)) return scoped.get(override)
-			if (request.functionName === 'securityPoolFactory') return source.client.readContract({ ...request, address: securityPool, functionName: 'factory' })
 			if (request.functionName === 'universeId') return request.address === priceFeed ? 42n : 0n
 			if (request.functionName === 'balanceOf' && request.args?.[0] === priceEscrow) return 0n
 			if (request.functionName === 'balanceOf' && request.address === priceWeth) return wethBalanceAttoEth

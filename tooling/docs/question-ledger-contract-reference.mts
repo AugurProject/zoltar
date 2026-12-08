@@ -1,6 +1,6 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const questionLedgerContractReference: ContractReference = {
-	compiledAbiFingerprint: '3c836192adf488e18e32262f2ba5c4f3f0090bed28a1a1ca9387ee15734c9548',
+	compiledAbiFingerprint: 'c3ab0d8f53e0e8fd61f5d7b11b16a7772476c1b3d2f23991d129092a5edc778f',
 	name: 'QuestionLedger',
 	interactionNotes: 'See the [security pool module boundaries](./contract-inventory.html#security-pool-boundary) for capital, settlement, and reporter custody.',
 	purpose: 'Question ledger for one shared security pool, question and universe. Shares and reporting are question-specific; provider capital, settlement cash and fees are accounted centrally.',
@@ -98,7 +98,7 @@ export const questionLedgerContractReference: ContractReference = {
 		{
 			call: '`initialize()`',
 			caller: 'The SecurityPoolFactory only',
-			effect: 'Fixes the opening escalation deposit from the universe REP supply; a fork child also enters fork migration and records whether its security pool carries a fixed outcome for the question.',
+			effect: 'Fixes the opening escalation deposit from the universe REP supply; a fork child also enters fork migration and records whether its security pool carries a fixed outcome for the question. Sets `lastSettlementSecurityPoolTime` to the security pool time of the ledger universe.',
 			declarations: [
 				{
 					name: 'initialize',
@@ -106,7 +106,7 @@ export const questionLedgerContractReference: ContractReference = {
 			],
 			preconditions:
 				'Called once, in the transaction that creates the clone and before the factory registers it; the shared implementation is already initialized and every clone binding read rejects it. A clone the factory did not create stays uninitialized and rejects minting, redemption, escalation deposits and every forker call (`Not initialized`).',
-			signals: 'None; the factory emits `DeployQuestionLedger`.',
+			signals: '`QuestionAccountingCheckpoint` with reason PoolInitialization, zero settlement collateral and share supply, before the factory emits `DeployQuestionLedger`.',
 		},
 		{
 			call: '`initializeSettlement()`',
@@ -118,7 +118,7 @@ export const questionLedgerContractReference: ContractReference = {
 				},
 			],
 			preconditions: 'Caller is the security pool bound into this ledger clone, which has registered the ledger with settlement.',
-			signals: '`QuestionAccountingCheckpoint` with reason PoolInitialization, after any central checkpoint and stream replacement events.',
+			signals: 'Usually none. `QuestionAccountingCheckpoint` with reason CollateralReconciliation only when the synchronized settlement differs from the PoolInitialization figures, as for a fork child whose universe already holds settlement for the question.',
 		},
 		{
 			call: '`refreshSecurityPoolFees()`',
@@ -145,7 +145,7 @@ export const questionLedgerContractReference: ContractReference = {
 			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
 		},
 		{
-			call: '`createCompleteSet(cash, recipient, minimumShares, fee)`',
+			call: '`createCompleteSet(cash, recipient, minimumShares)`',
 			caller: 'The registered security pool purchase route',
 			effect: 'Completes central settlement and purchase-fee funding, then mints question complete sets directly to the recipient.',
 			declarations: [

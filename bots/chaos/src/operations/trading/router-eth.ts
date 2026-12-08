@@ -5,7 +5,7 @@ import { inputInteger, inputMatches } from '../input-values.ts'
 import { amount, choose, eligible, encodeStep, eventEvidence, mixSeed, optionAmount, planBase } from '../planning.ts'
 import { projectedEthToShares, purchaseFeeBudget } from '../pool-economics.ts'
 import type { EcosystemSnapshot, OperationDefinition, OperationEvidence, PairSnapshot, PlanningOptions, PoolSnapshot } from '../types.ts'
-import { ethRouterDeadline, poolForPair, poolLifecycleOpen } from './pool-state.ts'
+import { ethRouterDeadline, poolForPair, poolLifecycleOpen, UNINITIALIZED_PAIR_STATUS } from './pool-state.ts'
 import { maximumAfterSlippage, minimumAfterSlippage, proportionalLiquidity, quoteExactInput } from './pricing.ts'
 
 type RouterEthKind = 'create-and-initialize' | 'initialize' | 'add' | 'enter'
@@ -28,7 +28,7 @@ function unpairedPoolReady(snapshot: EcosystemSnapshot, pool: PoolSnapshot, opti
 }
 
 function routerEthPairReady(snapshot: EcosystemSnapshot, pair: PairSnapshot, kind: Exclude<RouterEthKind, 'create-and-initialize'>, options: PlanningOptions) {
-	if (pair.status !== (kind === 'initialize' ? 6 : 0)) return false
+	if (pair.status !== (kind === 'initialize' ? UNINITIALIZED_PAIR_STATUS : 0)) return false
 	const pool = poolForPair(snapshot, pair)
 	if (pool === undefined || !routerEthPoolReady(snapshot, pool, options)) return false
 	const minted = projectedEthToShares(pool, amount(pool.purchaseQuote?.mintAttoEth ?? '0'))

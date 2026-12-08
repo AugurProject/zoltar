@@ -192,7 +192,7 @@ describe('Statoblast: bounded fork initialization', () => {
 		] as const) {
 			const token = getRepTokenAddress(universe)
 			const feedRef = { abi: feedArtifact.abi, address } as const
-			expect((await owner().getCode({ address }))?.toLowerCase()).toBe(boundCloneRuntimeCode(feedImplementation, priceFeedCloneBindings({ securityPoolFactory: factory, securityPool: fixture.securityPool, universeId: universe, repToken: token })).toLowerCase())
+			expect((await owner().getCode({ address }))?.toLowerCase()).toBe(boundCloneRuntimeCode(feedImplementation, priceFeedCloneBindings({ securityPool: fixture.securityPool, universeId: universe, repToken: token })).toLowerCase())
 			expect(await owner().readContract({ ...feedRef, functionName: 'universeId' })).toBe(universe)
 			expect(await owner().readContract({ ...feedRef, functionName: 'reputationToken' })).toBe(token)
 			await expect(other().call({ to: address, value: 1n, gas: 23_300n })).rejects.toThrow()

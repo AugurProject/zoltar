@@ -1042,7 +1042,7 @@ describe('chaos operation catalog', () => {
 		expect(skewed.find(candidate => candidate.definitionId === 'trading.liquidity.add-shares')).toBeUndefined()
 		expect(skewed.find(candidate => candidate.definitionId === 'trading.liquidity.add-eth')).toBeUndefined()
 
-		pair.status = 6
+		pair.status = 5
 		pair.totalSupply = '0'
 		pair.yesReserve = '0'
 		pair.noReserve = '0'

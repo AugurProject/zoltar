@@ -1,7 +1,15 @@
 import { describe, expect, test } from 'bun:test'
-import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact } from '../../types/contractArtifact'
+import {
+	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
+	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
+} from '../../types/contractArtifact'
 import { createWriteClient, writeContractAndWait } from '../../testSupport/simulator/utils/clients'
+import { getERC20Balance } from '../../testSupport/simulator/utils/utilities'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
+
+const PURCHASE_FEES = 0
 
 describe('Security pool purchase and checkpoint ownership', () => {
 	const fixture = useSecurityPoolFixture()
@@ -38,9 +46,39 @@ describe('Security pool purchase and checkpoint ownership', () => {
 		await fixture.base.mockWindow.impersonateAccount(pool)
 		await fixture.base.mockWindow.setBalance(pool, unit)
 		const caller = createWriteClient(fixture.base.mockWindow, BigInt(pool))
-		await expect(caller.writeContract({ ...target, functionName: 'completePurchaseFunding', args: [0n] })).rejects.toThrow('No prepared purchase')
+		await expect(caller.writeContract({ ...target, functionName: 'completePurchaseFunding' })).rejects.toThrow('No prepared purchase')
 		await expect(caller.writeContract({ ...target, functionName: 'mintQuestionSettlement', args: [unit] })).rejects.toThrow('No authorized security pool purchase')
 		await fixture.mint(2n * unit, fixture.secondQuestionId)
 		await fixture.mint(unit)
+	})
+
+	test('capital vests exactly the purchase fee pulled from the buyer, and only services can fund that stream', async () => {
+		await fixture.prepare()
+		const owner = fixture.owner()
+		const buyer = fixture.other()
+		const capital = fixture.capitalLedger
+		const collateral = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'collateralToken' })
+		const streams = { abi: streamsArtifact.abi, address: await owner.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'feeStreams' }) }
+		// No purchase has funded the purchase-fee schedule yet, so its outstanding amount is exactly what this purchase streams.
+		expect(await owner.readContract({ ...streams, functionName: 'outstandingEth', args: [PURCHASE_FEES] })).toBe(0n)
+		const capitalBefore = await getERC20Balance(owner, collateral, capital)
+		const buyerBefore = await getERC20Balance(owner, collateral, buyer.account.address)
+		const cash = 10n * unit
+		await fixture.mint(cash)
+		// The buyer pays the cash to settlement and the fee to the capital ledger; nothing else moves the capital ledger's collateral here.
+		const fee = buyerBefore - (await getERC20Balance(owner, collateral, buyer.account.address)) - cash
+		expect(fee).toBeGreaterThan(0n)
+		expect((await getERC20Balance(owner, collateral, capital)) - capitalBefore).toBe(fee)
+		expect(await owner.readContract({ ...streams, functionName: 'outstandingEth', args: [PURCHASE_FEES] })).toBe(fee)
+		// The security pool, a question ledger and an arbitrary account cannot add an unfunded purchase-fee stream.
+		const pool = fixture.poolFor(fixture.base.questionId).questionLedger
+		for (const caller of [fixture.securityPool, pool]) {
+			await fixture.base.mockWindow.impersonateAccount(caller)
+			await fixture.base.mockWindow.setBalance(caller, unit)
+			const client = createWriteClient(fixture.base.mockWindow, BigInt(caller))
+			await expect(client.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'fundVestedFees', args: [unit] })).rejects.toThrow('Only capital services')
+		}
+		await expect(buyer.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'fundVestedFees', args: [unit] })).rejects.toThrow('Only capital services')
+		expect(await owner.readContract({ ...streams, functionName: 'outstandingEth', args: [PURCHASE_FEES] })).toBe(fee)
 	})
 })
