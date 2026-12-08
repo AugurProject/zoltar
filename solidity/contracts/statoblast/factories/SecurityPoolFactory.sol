@@ -145,7 +145,8 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 
 	/// @notice Deploy in the caller's own namespace; another caller can never add a ledger to it.
 	/// @dev Only a canonical security pool has a namespace. Its `addQuestion` calls this for its unforked
-	/// origin universe, whose REP exists, and the ledger takes the pool's validated multiplier and priority fee.
+	/// origin universe, whose REP exists. The ledger binds the pool's validated multiplier; the feed reads the
+	/// pool's priority fee, which `DeployQuestionLedger` reports.
 	function deploySecurityPoolQuestionLedger(uint248 universeId, uint256 questionId) external returns (IQuestionLedger questionLedger) {
 		address securityPool = msg.sender;
 		// The caller's security pool namespace prevents another creator from reserving its question identity.
