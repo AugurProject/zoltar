@@ -20,7 +20,7 @@ The frame is a source audit over the pinned production bodies, with the AVL leaf
 
 ## Replay
 
-From the repository root, with native solc 0.8.35, Lean 4.36.0, and a previously built DarkFlorist/solidity-lean checkout at `64889b3f72f0a773f92d17fcc5f7409c12549626`:
+From the repository root, with native solc 0.8.35, Lean 4.36.0, and a previously built DarkFlorist/solidity-lean checkout at `53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42`:
 
 ```sh
 python3 -IB formal/solidcore/inv62/replay.py \

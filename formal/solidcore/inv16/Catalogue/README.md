@@ -32,7 +32,7 @@ Use Lean 4.36.0 and native solc 0.8.35 commit `47b9dedd`, plus Git,
 Python 3.10+ and `sha256sum`. The shared Lean paths must provide
 `SolidCore.Solidity.Keccak` and its transitive imports. The verified build uses
 the Keccak module at SolidCore commit
-`64889b3f72f0a773f92d17fcc5f7409c12549626` and its pinned EvmYul dependency
+`53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42` and its pinned EvmYul dependency
 (`b08573c`). To prepare the shared dependency in that SolidCore checkout, build
 `lake build +SolidCore.Solidity.Keccak:olean`.
 

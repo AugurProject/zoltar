@@ -65,7 +65,7 @@ def census(result):
 def lowered_rep(solc, solidcore, scratch, sources):
     """Use the same flatten/project/render pipeline as check_contracts."""
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=solidcore, text=True).strip()
-    require(revision == '64889b3f72f0a773f92d17fcc5f7409c12549626', 'Unexpected SolidCore revision')
+    require(revision == '53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42', 'Unexpected SolidCore revision')
     subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', 'SolidCore', 'prototypes', 'scripts'],
                    cwd=solidcore, check=True)
     sys.path[:0] = [str(solidcore / 'prototypes/source'), str(solidcore / 'scripts')]

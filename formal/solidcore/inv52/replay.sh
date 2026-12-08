@@ -20,7 +20,7 @@ lean_version=$("$lean" --version)
 solc_version=$("$solc" --version)
 [[ $lean_version == 'Lean (version 4.36.0,'* ]]
 [[ $solc_version == *'Version: 0.8.35+commit.47b9dedd.'* ]]
-test "$(git -C "$sc" rev-parse HEAD)" = 64889b3f72f0a773f92d17fcc5f7409c12549626
+test "$(git -C "$sc" rev-parse HEAD)" = 53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42
 (
   cd "$sc"
   sha256sum --check "$here/solidcore.sha256"

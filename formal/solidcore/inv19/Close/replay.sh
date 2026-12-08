@@ -9,7 +9,7 @@ lean=$("$lean" --print-prefix)/bin/lean
 solc=$(command -v "${SOLC_035:-solc-0.8.35}" || command -v "${SOLC_035:-solc}")
 solc=$(realpath "$solc")
 [[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]]
-[[ $(git -C "$sc" rev-parse HEAD) == 64889b3f72f0a773f92d17fcc5f7409c12549626 ]]
+[[ $(git -C "$sc" rev-parse HEAD) == 53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42 ]]
 
 work=$(mktemp -d /tmp/inv19-close.XXXXXXXX)
 trap 'rm -rf -- "$work"' EXIT

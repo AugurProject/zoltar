@@ -67,7 +67,7 @@ the dependencies pinned in its Lake manifest.
 work=$(mktemp -d)
 export SOLIDCORE="$work/solidity-lean"
 git clone --no-checkout https://github.com/DarkFlorist/solidity-lean.git "$SOLIDCORE"
-git -C "$SOLIDCORE" checkout --detach 64889b3f72f0a773f92d17fcc5f7409c12549626
+git -C "$SOLIDCORE" checkout --detach 53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42
 python3 -IB formal/solidcore/inv54/QuoteRead/replay.py
 ```
 

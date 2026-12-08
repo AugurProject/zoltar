@@ -114,14 +114,14 @@ python3 -B formal/solidcore/inv06/Current/check.py --solc solc-0.8.35 --anvil an
 ### Prepare the Lean environment
 
 Use Python 3.10+ and a shared, pinned SolidCore checkout with Lean 4.36.0.
-The compiler revision is `64889b3f72f0a773f92d17fcc5f7409c12549626`.
+The compiler revision is `53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42`.
 Reuse a build exposing `SolidCore.Solidity.Checked`, `Mathlib.Data.BitVec`
 and `Mathlib.Tactic.Ring`. To prepare those modules, build the compiler in an external directory.
 
 ```sh
 sc=/absolute/path/to/solidity-lean
 git clone https://github.com/DarkFlorist/solidity-lean.git "$sc"
-git -C "$sc" checkout --detach 64889b3f72f0a773f92d17fcc5f7409c12549626
+git -C "$sc" checkout --detach 53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42
 (cd "$sc" && lake build +SolidCore.Solidity.Checked:olean +Mathlib.Data.BitVec:olean +Mathlib.Tactic.Ring:olean)
 ```
 

@@ -12,7 +12,7 @@ solc=$(realpath "$(command -v "${SOLC_035:-solc-0.8.35}")")
 export PATH="$lean_prefix/bin:$PATH"
 
 [[ $("$lean" --githash) == 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9 ]]
-[[ $(git -C "$sc" rev-parse HEAD) == 64889b3f72f0a773f92d17fcc5f7409c12549626 ]]
+[[ $(git -C "$sc" rev-parse HEAD) == 53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42 ]]
 test -f "$sc/.lake/build/lib/lean/SolidCore/Solidity/Checked.olean"
 unset LEAN_PATH LEAN_SRC_PATH
 core_path=$(cd "$sc" && "$lean_prefix/bin/lake" env printenv LEAN_PATH)

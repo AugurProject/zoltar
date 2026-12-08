@@ -12,7 +12,7 @@ sc=$(cd "${SC:?Use the built SolidCore checkout documented by INV-42}" && pwd)
 prefix=$("${LEAN:-lean}" --print-prefix)
 lean="$prefix/bin/lean"
 export PATH="$prefix/bin:$PATH"
-[[ $(git -C "$sc" rev-parse HEAD) == 64889b3f72f0a773f92d17fcc5f7409c12549626 ]]
+[[ $(git -C "$sc" rev-parse HEAD) == 53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42 ]]
 unset LEAN_PATH LEAN_SRC_PATH
 core_path=$(cd "$sc" && "$prefix/bin/lake" env printenv LEAN_PATH)
 work=$(mktemp -d)

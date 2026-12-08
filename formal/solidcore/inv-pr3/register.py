@@ -32,8 +32,8 @@ sys.dont_write_bytecode = True
 import pr3_reviewed as PR3  # noqa: E402
 
 SUBSTITUTIONS = (
-    (b'9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12', b'64889b3f72f0a773f92d17fcc5f7409c12549626'),
-    (b'c7ac0c7737204e2705d979466b49d6fb3c5f4f4e', b'64889b3f72f0a773f92d17fcc5f7409c12549626'),
+    (b'9af8f8d3dd90bf55065dd08a67a9d03a9bee3b12', b'53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42'),
+    (b'c7ac0c7737204e2705d979466b49d6fb3c5f4f4e', b'53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42'),
     (b'7e01a1bf5c70fc6167d49c345d3bf80596e9a79b', b'611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9'),
     (b'lean4:v4.28.0', b'lean4:v4.36.0'),
     (b'4.28.0', b'4.36.0'),

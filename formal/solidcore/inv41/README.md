@@ -26,7 +26,7 @@ Use Bash, Python 3, GNU coreutils, Lean 4.36.0 and Lake. Start from the reposito
 
 ```bash
 git clone --no-checkout https://github.com/DarkFlorist/solidity-lean.git "$SC"
-git -C "$SC" checkout --detach 64889b3f72f0a773f92d17fcc5f7409c12549626
+git -C "$SC" checkout --detach 53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42
 (cd "$SC" && lake build +SolidCore.Solidity.Checked:olean)
 ```
 
