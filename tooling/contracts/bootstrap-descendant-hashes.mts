@@ -18,27 +18,27 @@ const PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES: Readonly<Rec
 export const EXPECTED_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES: Readonly<Record<BootstrapDescendantHashProfile, Readonly<Record<string, Hash>>>> = {
 	sepolia: {
 		...PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES,
-		questionLedgerImplementation: '0xcc1cc395d427926e2818eee6595f8872cbc2a4504e720a0da7999de0700e418b',
+		questionLedgerImplementation: '0xa4997ceb1b7788187f716a83368bea62ca09bc1bb083713acacfd70bbb5dd819',
 	},
 	deterministic: {
 		...PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES,
-		questionLedgerImplementation: '0x36bdbc12e379476c3fb964207e6747dc2f80c6e7002ebe3a27eacd835aa4522d',
+		questionLedgerImplementation: '0x58b249bfb2d929488eb0e216462eb46d33949d4dca189898d30e2630295823ad',
 	},
 	mainnet: {
 		...PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES,
-		questionLedgerImplementation: '0x3c0831e4289427c90b48d76247ac1b9a46a8558e57e8ce9c9be6bae0e2766da4',
+		questionLedgerImplementation: '0x3225d4e9045f38eb4044cc242b6dedb2fec18de994e8e32d759d43c3e7a22d56',
 	},
 }
 
 // Only descendants that embed a selected Zoltar address differ between the two genesis deployments.
 export const EXPECTED_NO_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES: Readonly<Record<BootstrapDescendantHashProfile, Readonly<Record<string, Hash>>>> = {
 	sepolia: {
-		questionLedgerImplementation: '0xe014b2caf9af8e6f9590cfa4c02397e591ef56c4ce19e124db333b0d3267ebef',
+		questionLedgerImplementation: '0x9a0c8897744cee24d9f4842080fcf8c304f3b4cbb3fe8805dedf1934087166aa',
 	},
 	deterministic: {
-		questionLedgerImplementation: '0x3f5aaa9b40f5c222f8222a6a6cbb9d324657c6a58aca3709569e80cd67470f0d',
+		questionLedgerImplementation: '0x71dc3e62e788e75a4044996b6c7e9847c85a667cf45b511a1772bc2110b8884d',
 	},
 	mainnet: {
-		questionLedgerImplementation: '0x457a94f2dc3cd785d95a74de292fa231cde8494629b0cf2e21fb40d7e0c4385f',
+		questionLedgerImplementation: '0x2d7d4cf93e7d9dce14ec825ed986a300cc52df61daaf890666157746450fcf8d',
 	},
 }

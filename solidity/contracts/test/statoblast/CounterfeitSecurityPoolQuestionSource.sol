@@ -3,7 +3,7 @@ pragma solidity 0.8.39;
 
 import { SecurityPoolReporterLedger } from '../../statoblast/SecurityPoolReporterLedger.sol';
 
-/// @dev Attacker-controlled source pool, factory, security pool, and reporter ledger in one
+/// @dev Attacker-controlled source pool, factory, security pool, fork coordinator and reporter ledger in one
 /// contract. It reports itself canonical and returns a real pool as its new child.
 contract CounterfeitSecurityPoolQuestionSource {
 	uint248 public immutable universeId;
@@ -22,7 +22,10 @@ contract CounterfeitSecurityPoolQuestionSource {
 	function securityPoolOf(address) external view returns (address) {
 		return address(this);
 	}
-	function prepareQuestionUniverse(uint248) external {}
+	function forkController() external view returns (address) {
+		return address(this);
+	}
+	function ensureReady(uint248) external {}
 	function reporters() external view returns (address) {
 		return address(this);
 	}
@@ -36,9 +39,6 @@ contract CounterfeitSecurityPoolQuestionSource {
 	}
 	function statoblastSecurityMultiplierBps() external pure returns (uint256) {
 		return 0;
-	}
-	function prepareSecurityPoolPriceFeed(address, uint248) external pure returns (address) {
-		return address(0);
 	}
 	function deployChildQuestionLedger(address, uint248) external view returns (address) {
 		return victim;

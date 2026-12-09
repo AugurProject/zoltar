@@ -2,7 +2,7 @@
 pragma solidity 0.8.39;
 import { ZoltarQuestionData } from '../../ZoltarQuestionData.sol';
 import { ISecurityPool } from '../interfaces/ISecurityPool.sol';
-import { IQuestionLedger, ISecurityPoolFactory, SystemState } from '../interfaces/IQuestionLedger.sol';
+import { IQuestionLedger, ISecurityPoolFactory } from '../interfaces/IQuestionLedger.sol';
 import { OpenOracle } from '../openOracle/OpenOracle.sol';
 import { Zoltar } from '../../Zoltar.sol';
 import { ShareTokenFactory } from './ShareTokenFactory.sol';
@@ -99,14 +99,13 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 
 	/// @notice Forker only: the fork child of a canonical `parent` in `universeId`, with the parent's
 	/// security pool, question, share token and security multiplier.
+	/// Creates the branch's shared price feed if no one has prepared it yet.
 	function deployChildQuestionLedger(IQuestionLedger parent, uint248 universeId) external returns (IQuestionLedger) {
 		require(msg.sender == address(questionForker), 'Only question forker');
 		address securityPool = securityPoolOf[parent];
 		require(securityPool != address(0), 'Parent pool is not canonical');
-		address priceFeed = sharedPriceFeeds[securityPool][universeId];
-		require(priceFeed != address(0), 'Prepare shared child price feed');
 		return
-			_deployQuestionLedger(QuestionLedgerDeployment({questionLedger: IQuestionLedger(payable(address(0))), priceFeed: SharedPoolPriceFeed(payable(priceFeed)), shareToken: parent.shareToken(), parent: parent, universeId: universeId, questionId: parent.questionId(), statoblastSecurityMultiplierBps: parent.statoblastSecurityMultiplierBps(), initialReportPriorityFeeAttoEthPerGas: ISecurityPool(securityPool).initialReportPriorityFeeAttoEthPerGas()}), securityPool);
+			_deployQuestionLedger(QuestionLedgerDeployment({questionLedger: IQuestionLedger(payable(address(0))), priceFeed: _getOrCreateSharedPriceFeed(securityPool, universeId), shareToken: parent.shareToken(), parent: parent, universeId: universeId, questionId: parent.questionId(), statoblastSecurityMultiplierBps: parent.statoblastSecurityMultiplierBps(), initialReportPriorityFeeAttoEthPerGas: ISecurityPool(securityPool).initialReportPriorityFeeAttoEthPerGas()}), securityPool);
 	}
 
 	/// @notice Maximum supported priority fee for a new oracle configuration.
@@ -191,17 +190,6 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 		// A canonical pool calls this only to activate a fork child it already prepared, with its clock and REP.
 		require(isSecurityPool[msg.sender], 'Security pool is not canonical');
 		return address(_getOrCreateSharedPriceFeed(msg.sender, universeId));
-	}
-
-	/// @notice Prepare child REP and its shared feed independently of the more expensive ledger migration.
-	/// @dev Anyone may prepare; the canonical forked parent fixes all namespace and oracle configuration.
-	function prepareSecurityPoolChildPriceFeed(IQuestionLedger parent, uint256 outcomeIndex) external returns (address) {
-		uint248 parentUniverseId = parent.universeId();
-		address securityPool = securityPoolOf[parent];
-		require(securityPool != address(0), 'Parent pool is not canonical');
-		require(parent.systemState() == SystemState.PoolForked, 'Parent not forked');
-		uint248 universeId = zoltar.ensureChild(parentUniverseId, outcomeIndex);
-		return address(_getOrCreateSharedPriceFeed(securityPool, universeId));
 	}
 
 	/// @notice Prepare one known security pool branch without materializing its ancestor questions.

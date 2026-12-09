@@ -49,7 +49,6 @@ export const MUTATING_CONTRACT_SURFACE: readonly ContractMethodClassification[] 
 	entry('ReputationToken', 'burn', 'role-restricted', undefined, 'Only Zoltar may burn child-universe REP.'),
 	entry('ReputationToken', 'initialize', 'role-restricted', undefined, 'Only Zoltar initializes child REP identity and theoretical supply.'),
 
-	entry('SecurityPoolFactory', 'prepareSecurityPoolChildPriceFeed', 'excluded-dangerous', undefined, 'Shared branch and question preparation perform authenticated feed creation; direct randomized preparation is unnecessary.'),
 	entry('SecurityPoolFactory', 'deployChildQuestionLedger', 'role-restricted', undefined, 'Only QuestionForker deploys canonical children.'),
 	entry('QuestionLedger', 'initialize', 'role-restricted', undefined, 'Only the SecurityPoolFactory initializes a question ledger clone, once, in the transaction that creates it.'),
 	entry('QuestionLedger', 'updateSettlementCollateral', 'selectable', 'statoblast.pool.checkpoint-collateral'),
@@ -66,7 +65,6 @@ export const MUTATING_CONTRACT_SURFACE: readonly ContractMethodClassification[] 
 	entry('QuestionLedger', 'initializeForkedEscalationGame', 'role-restricted', undefined, 'Only QuestionForker initializes inherited games.'),
 	entry('QuestionLedger', 'initializeForkCarry', 'role-restricted', undefined, 'Only QuestionForker installs the inherited carry.'),
 	entry('QuestionLedger', 'activate', 'role-restricted', undefined, 'Only QuestionForker activates fork children and resumes their continuation games.'),
-	entry('QuestionLedger', 'setSystemState', 'role-restricted', undefined, 'Only QuestionForker controls lifecycle state.'),
 
 	entry('SharedPoolPriceFeed', 'requestSecurityPoolPrice', 'excluded-dangerous', undefined, 'Direct security pool sponsorship requires authenticated branch selection and explicit report funding outside the question-level random workflow.'),
 	entry('SharedPoolPriceFeed', 'requestSecurityPoolPriceWithOperations', 'excluded-dangerous', undefined, 'Owner-operation batches require explicit sponsor intent, authenticated capital targets and individual gas/funding bounds outside randomized question reporting.'),
@@ -227,7 +225,6 @@ export const MUTATING_CONTRACT_SURFACE: readonly ContractMethodClassification[] 
 	entry('SecurityPool', 'freezeForFork', 'excluded-dangerous', undefined, 'Shared fork state is coordinated through the fork controller; raw security pool freezing is not an independent owner action.'),
 	entry('SecurityPool', 'onQuestionFinalityChanged', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
 	entry('SecurityPool', 'prepareForkChild', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
-	entry('SecurityPool', 'prepareQuestionUniverse', 'excluded-dangerous', undefined, 'Shared branch preparation must precede question materialization; this callback is not an independent owner workflow.'),
 	entry('SecurityPool', 'prepareServicePurchase', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
 	entry('SecurityPool', 'registerChildQuestionLedger', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
 	entry('SecurityPool', 'registerReporterGame', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),

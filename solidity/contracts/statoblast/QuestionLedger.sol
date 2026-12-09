@@ -110,7 +110,12 @@ contract QuestionLedger {
 		ISecurityPoolForkCoordinator forkController = securityPool().forkController();
 		initialEscalationGameDepositAttoRep = SecurityPoolUtils.calculateInitialEscalationDepositAttoRep(zoltar.getUniverseTheoreticalSupplyAttoRep(universe));
 		if (address(parent()) != address(0x0)) {
-			systemState = SystemState.ForkMigration;
+			// A child of a universe that has already forked starts forked itself.
+			if (zoltar.getForkTime(universe) == 0) systemState = SystemState.ForkMigration;
+			else {
+				systemState = SystemState.PoolForked;
+				emit SystemStateSet(systemState);
+			}
 			(hasInheritedForkOutcome, ) = forkController.inheritedFixedOutcome(universe, questionId());
 		}
 		lastSettlementSecurityPoolTime = forkController.securityPoolTime(universe);
@@ -389,9 +394,4 @@ contract QuestionLedger {
 	}
 
 	/// @notice Forker-only: sets the pool system state.
-	function setSystemState(SystemState newState) external onlyForker {
-		systemState = newState;
-		emit SystemStateSet(systemState);
-		refreshSecurityPoolFees();
-	}
 }

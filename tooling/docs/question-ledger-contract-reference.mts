@@ -1,6 +1,6 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const questionLedgerContractReference: ContractReference = {
-	compiledAbiFingerprint: 'c3ab0d8f53e0e8fd61f5d7b11b16a7772476c1b3d2f23991d129092a5edc778f',
+	compiledAbiFingerprint: '59a958a7274b95211c9bda7f54105ece6f20661ee6eb03e502e5224b4a072051',
 	name: 'QuestionLedger',
 	interactionNotes: 'See the [security pool module boundaries](./contract-inventory.html#security-pool-boundary) for capital, settlement, and reporter custody.',
 	purpose: 'Question ledger for one shared security pool, question and universe. Shares and reporting are question-specific; provider capital, settlement cash and fees are accounted centrally.',
@@ -98,7 +98,8 @@ export const questionLedgerContractReference: ContractReference = {
 		{
 			call: '`initialize()`',
 			caller: 'The SecurityPoolFactory only',
-			effect: 'Fixes the opening escalation deposit from the universe REP supply; a fork child also enters fork migration and records whether its security pool carries a fixed outcome for the question. Sets `lastSettlementSecurityPoolTime` to the security pool time of the ledger universe.',
+			effect:
+				'Fixes the opening escalation deposit from the universe REP supply; a fork child enters fork migration, or starts forked when its universe has already forked, and records whether its security pool carries a fixed outcome for the question. Sets `lastSettlementSecurityPoolTime` to the security pool time of the ledger universe.',
 			declarations: [
 				{
 					name: 'initialize',
@@ -106,7 +107,7 @@ export const questionLedgerContractReference: ContractReference = {
 			],
 			preconditions:
 				'Called once, in the transaction that creates the clone and before the factory registers it; the shared implementation is already initialized and every clone binding read rejects it. A clone the factory did not create stays uninitialized and rejects minting, redemption, escalation deposits and every forker call (`Not initialized`).',
-			signals: '`QuestionAccountingCheckpoint` with reason PoolInitialization, zero settlement collateral and share supply, before the factory emits `DeployQuestionLedger`.',
+			signals: '`SystemStateSet` with PoolForked for a child that starts forked; `QuestionAccountingCheckpoint` with reason PoolInitialization, zero settlement collateral and share supply, before the factory emits `DeployQuestionLedger`.',
 		},
 		{
 			call: '`initializeSettlement()`',
@@ -279,18 +280,6 @@ export const questionLedgerContractReference: ContractReference = {
 				'Makes a prepared child ledger operational and, when it has a continuation game, resumes that game from the shared child branch activation timestamp, then refreshes security pool fee accounting. Until then, a child with a continuation game is not operational, which blocks complete-set minting and wallet reporting.',
 			preconditions: 'The forker activates only a ledger that is not yet operational, after its inherited carry is installed and its game is registered as the reporter source; resumption requires funded central reporter custody.',
 			signals: '`SystemStateSet` with Operational; `ForkContinuationResumed` from a resumed game; central checkpoints and stream replacement when applicable',
-		},
-		{
-			call: '`setSystemState(newState)`',
-			caller: '`QuestionForker` only',
-			declarations: [
-				{
-					name: 'setSystemState',
-				},
-			],
-			effect: 'Replaces the question ledger lifecycle state directly, then refreshes security pool fee accounting. The forker uses it to mark a child prepared in an already forked universe as forked.',
-			preconditions: 'No transition or value-change guard.',
-			signals: '`SystemStateSet`, including for a repeated state; central checkpoints and stream replacement when applicable',
 		},
 	],
 }

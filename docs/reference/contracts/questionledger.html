@@ -22,7 +22,7 @@
 				<h2 id="interactions">State-changing interactions</h2>
 				<p>The <a href="../contracts.html#table-columns">contract index</a> defines the columns. See the <a href="../contract-inventory.html#security-pool-boundary">security pool module boundaries</a> for capital, settlement, and reporter custody.</p>
 				<!-- Validated read ABI fingerprint: 18e5a1377e1c7b3d6f1f79318b58522e0baac9a492705b47824f397f8b26a24d -->
-				<!-- Validated complete compiled ABI fingerprint: c3ab0d8f53e0e8fd61f5d7b11b16a7772476c1b3d2f23991d129092a5edc778f -->
+				<!-- Validated complete compiled ABI fingerprint: 59a958a7274b95211c9bda7f54105ece6f20661ee6eb03e502e5224b4a072051 -->
 				<table>
 					<thead>
 						<tr>
@@ -38,8 +38,8 @@
 							<td><code>initialize()</code></td>
 							<td>The SecurityPoolFactory only</td>
 							<td>Called once, in the transaction that creates the clone and before the factory registers it; the shared implementation is already initialized and every clone binding read rejects it. A clone the factory did not create stays uninitialized and rejects minting, redemption, escalation deposits and every forker call (<code>Not initialized</code>).</td>
-							<td>Fixes the opening escalation deposit from the universe REP supply; a fork child also enters fork migration and records whether its security pool carries a fixed outcome for the question. Sets <code>lastSettlementSecurityPoolTime</code> to the security pool time of the ledger universe.</td>
-							<td><code>QuestionAccountingCheckpoint</code> with reason PoolInitialization, zero settlement collateral and share supply, before the factory emits <code>DeployQuestionLedger</code>.</td>
+							<td>Fixes the opening escalation deposit from the universe REP supply; a fork child enters fork migration, or starts forked when its universe has already forked, and records whether its security pool carries a fixed outcome for the question. Sets <code>lastSettlementSecurityPoolTime</code> to the security pool time of the ledger universe.</td>
+							<td><code>SystemStateSet</code> with PoolForked for a child that starts forked; <code>QuestionAccountingCheckpoint</code> with reason PoolInitialization, zero settlement collateral and share supply, before the factory emits <code>DeployQuestionLedger</code>.</td>
 						</tr>
 						<tr>
 							<td><code>initializeSettlement()</code></td>
@@ -138,13 +138,6 @@
 							<td>The forker activates only a ledger that is not yet operational, after its inherited carry is installed and its game is registered as the reporter source; resumption requires funded central reporter custody.</td>
 							<td>Makes a prepared child ledger operational and, when it has a continuation game, resumes that game from the shared child branch activation timestamp, then refreshes security pool fee accounting. Until then, a child with a continuation game is not operational, which blocks complete-set minting and wallet reporting.</td>
 							<td><code>SystemStateSet</code> with Operational; <code>ForkContinuationResumed</code> from a resumed game; central checkpoints and stream replacement when applicable</td>
-						</tr>
-						<tr>
-							<td><code>setSystemState(newState)</code></td>
-							<td><code>QuestionForker</code> only</td>
-							<td>No transition or value-change guard.</td>
-							<td>Replaces the question ledger lifecycle state directly, then refreshes security pool fee accounting. The forker uses it to mark a child prepared in an already forked universe as forked.</td>
-							<td><code>SystemStateSet</code>, including for a repeated state; central checkpoints and stream replacement when applicable</td>
 						</tr>
 					</tbody>
 				</table>

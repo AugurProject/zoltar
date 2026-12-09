@@ -2,7 +2,7 @@
 pragma solidity 0.8.39;
 
 /// @dev Test-only adversary. One contract answers as the source pool, its factory,
-/// its security pool and its reporter ledger, and names a real pool as the "child".
+/// its security pool, fork coordinator and reporter ledger, and names a real pool as the "child".
 contract ForkerSourceSpoof {
 	uint248 public immutable universeId;
 	address public immutable victim;
@@ -43,15 +43,15 @@ contract ForkerSourceSpoof {
 	function securityPoolOf(address) external view returns (address) {
 		return address(this);
 	}
-	function prepareSecurityPoolPriceFeed(address, uint248) external pure returns (address) {
-		return address(0);
-	}
 	function deployChildQuestionLedger(address, uint248) external view returns (address) {
 		return victim;
 	}
 
-	// Security pool and reporter ledger surface.
-	function prepareQuestionUniverse(uint248) external {}
+	// Security pool, fork coordinator and reporter ledger surface.
+	function forkController() external view returns (address) {
+		return address(this);
+	}
+	function ensureReady(uint248) external {}
 	function registerChildQuestionLedger(address) external {}
 	function reporters() external view returns (address) {
 		return address(this);

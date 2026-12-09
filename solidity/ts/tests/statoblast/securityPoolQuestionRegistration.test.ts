@@ -4,7 +4,7 @@ import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { DAY } from '../../testSupport/simulator/utils/constants'
-import { forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
+import { ensureChild, forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { approveToken, getChildUniverseId, sortStringArrayByKeccak } from '../../testSupport/simulator/utils/utilities'
 import { statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact, statoblast_QuestionForker_QuestionForker as forkerArtifact, statoblast_QuestionLedger_QuestionLedger as ledgerArtifact, statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../../types/contractArtifact'
@@ -69,7 +69,7 @@ describe('Statoblast: security pool canonical question registration', () => {
 		await expect(fixture.register(999999999999n)).rejects.toThrow('Question does not exist')
 	})
 
-	test('lists registered ledgers by range and prepares a forked parent child feed', async () => {
+	test('lists registered ledgers by range and creates the feed of a fork child with its ledger', async () => {
 		const owner = fixture.owner()
 		const ledger = fixture.poolFor(fixture.base.questionId).questionLedger
 		const factory = { abi: factoryArtifact.abi, address: await owner.readContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'securityPoolFactory' }) }
@@ -78,7 +78,6 @@ describe('Statoblast: security pool canonical question registration', () => {
 		const deployments = await owner.readContract({ ...factory, functionName: 'questionLedgerDeploymentsRange', args: [0n, count] })
 		expect(deployments.length).toBe(Number(count))
 		expect(deployments.map(deployment => getAddress(deployment.questionLedger))).toContain(getAddress(ledger))
-		await expect(owner.simulateContract({ ...factory, functionName: 'prepareSecurityPoolChildPriceFeed', args: [ledger, 1n] })).rejects.toThrow('Parent not forked')
 
 		const source = fixture.base.genesisUniverse
 		await fixture.base.mockWindow.setTime(fixture.base.questionData.endTime + 1n)
@@ -86,21 +85,19 @@ describe('Statoblast: security pool canonical question registration', () => {
 		await forkUniverse(owner, source, fixture.base.questionId)
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker, functionName: 'initiateQuestionLedgerFork', args: [ledger] }))
 		const child = getChildUniverseId(source, 1)
-		// Anyone may prepare the child REP and its shared feed from the canonical forked parent.
-		const other = fixture.other()
-		const { result: feed } = await other.simulateContract({ ...factory, functionName: 'prepareSecurityPoolChildPriceFeed', args: [ledger, 1n] })
-		await writeContractAndWait(other, () => other.writeContract({ ...factory, functionName: 'prepareSecurityPoolChildPriceFeed', args: [ledger, 1n] }))
-		expect(getAddress(feed)).not.toBe(zeroAddress)
-		expect(getAddress(await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'priceFeed', args: [child] }))).toBe(getAddress(feed))
-		const { result: again } = await other.simulateContract({ ...factory, functionName: 'prepareSecurityPoolChildPriceFeed', args: [ledger, 1n] })
-		expect(getAddress(again)).toBe(getAddress(feed))
-
 		// A fork child also checkpoints at deployment; registration adds a reconciliation only for settlement its universe already holds.
 		const forker = { abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker }
+		const other = fixture.other()
+		// The child REP must exist before the forker readies the branch.
+		await ensureChild(owner, source, 1n)
 		await fixture.base.mockWindow.setTime((await getUniverseData(owner, source)).forkTime + 63n * DAY)
 		const { result: childLedger } = await other.simulateContract({ ...forker, functionName: 'prepareSecurityPoolQuestion', args: [ledger, child] })
 		const preparation = await writeContractAndWait(other, () => other.writeContract({ ...forker, functionName: 'prepareSecurityPoolQuestion', args: [ledger, child] }))
 		const childRead = { abi: ledgerArtifact.abi, address: childLedger }
+		// Deploying the child ledger creates its branch's shared feed.
+		const feed = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'priceFeed', args: [child] })
+		expect(getAddress(feed)).not.toBe(zeroAddress)
+		expect(getAddress(await owner.readContract({ ...childRead, functionName: 'priceFeed' }))).toBe(getAddress(feed))
 		const [childCash, childSupply, childTime] = await Promise.all([owner.readContract({ ...childRead, functionName: 'settlementCollateralAttoEth' }), owner.readContract({ ...childRead, functionName: 'shareTokenSupplyAttoShares' }), owner.readContract({ ...childRead, functionName: 'lastSettlementSecurityPoolTime' })])
 		const [initialization, deployment, ...rest] = await deploymentEvents(preparation, childLedger)
 		expect(initialization).toEqual({ name: 'QuestionAccountingCheckpoint', args: { reason: 1n, settlementCollateralAttoEth: 0n, shareTokenSupplyAttoShares: 0n, lastSettlementSecurityPoolTime: expect.any(BigInt) } })
