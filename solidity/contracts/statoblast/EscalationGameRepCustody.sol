@@ -35,7 +35,7 @@ library EscalationGameRepCustody {
 		return custody.balanceOfGame(address(this));
 	}
 
-	/// @dev `authority` is the game's security pool and `finalAfter` is normalized security pool time.
+	/// @dev `authority` is the game's security pool and `finalAfter` is the game's deadline in security pool time.
 	function receiveDeposit(address authority, address tokenAddress, uint256 amountAttoRep, uint48 finalAfter) internal {
 		ISecurityPoolReporterLedger custody = _ledgerOf(authority);
 		IERC20(tokenAddress).safeTransfer(address(custody), amountAttoRep);
@@ -52,10 +52,10 @@ library EscalationGameRepCustody {
 		custody.transferFromGame(address(this), recipient, amountAttoRep);
 	}
 
-	/// @dev `finalAfter` is security pool time.
+	/// @dev `finalAfter` is the game's own deadline in security pool time, never rewritten, so the reporter and
+	/// settlement ledgers hold exactly the game's deadline.
 	function scheduleFinality(address questionLedger, uint48 finalAfter) internal {
 		address authority = securityPool(questionLedger);
-		finalAfter = normalizeFinalAfter(questionLedger, finalAfter);
 		_ledgerOf(authority).scheduleFinality(address(this), finalAfter);
 		ISecurityPool(authority).onQuestionFinalityChanged(finalAfter);
 	}
@@ -64,12 +64,5 @@ library EscalationGameRepCustody {
 	function securityPoolTime(address questionLedger) internal view returns (uint48) {
 		return
 			ISecurityPool(securityPool(questionLedger)).forkController().securityPoolTime(IQuestionLedger(payable(questionLedger)).universeId());
-	}
-
-	/// @dev A deadline already in the past schedules finality now.
-	function normalizeFinalAfter(address questionLedger, uint48 finalAfter) internal view returns (uint48) {
-		if (finalAfter == 0) return 0;
-		uint48 current = securityPoolTime(questionLedger);
-		return finalAfter < current ? current : finalAfter;
 	}
 }

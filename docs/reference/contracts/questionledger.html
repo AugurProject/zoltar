@@ -128,7 +128,7 @@
 						<tr>
 							<td><code>activate()</code></td>
 							<td><code>QuestionForker</code> only</td>
-							<td>The forker activates only a ledger that is not yet operational, after its inherited carry is installed and its game is registered as the reporter source; resumption requires funded central reporter custody.</td>
+							<td>The forker activates only a prepared child ledger that has never been operational, once, after its inherited carry is installed and its game is registered as the reporter source; an origin ledger or an activated child, even after its universe forks, reverts with <code>Ledger already activated</code>. Resumption requires funded central reporter custody.</td>
 							<td>Makes a prepared child ledger operational and, when it has a continuation game, resumes that game from the shared child branch activation timestamp, then refreshes security pool fee accounting. Until then, a child with a continuation game is not operational, which blocks complete-set minting and wallet reporting.</td>
 							<td><code>SystemStateSet</code> with Operational; <code>ForkContinuationResumed</code> from a resumed game; central checkpoints and stream replacement when applicable</td>
 						</tr>

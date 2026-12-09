@@ -188,14 +188,17 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 		return _securityPoolTimeAt(universeId, timestamp, false);
 	}
 	/// @notice Display only: the native time at which an operational, unforked universe's clock reaches
-	/// `timestamp`, the inverse of `securityPoolTimeForNative`. A branch reads its inherited time until the second
-	/// before activation (before preparation closes, its earliest activation), so earlier times map there.
+	/// `timestamp`, the inverse of `securityPoolTimeForNative`. An active branch maps linearly, so a time before its
+	/// inherited time, such as an inherited game's start, maps to the matching earlier native time. A branch still in
+	/// preparation reads its inherited time until its earliest activation, so earlier times map there.
 	/// Protocol decisions never read this.
 	function nativeTimeForSecurityPoolTime(uint248 universeId, uint48 timestamp) external view returns (uint48) {
 		UniverseClock memory clock = _knownClock(universeId);
 		if (universeId == originUniverseId()) return timestamp;
+		// An active branch's base, the native second before activation, is after its parent universe's fork, whose
+		// security pool time it inherited, so `base - inheritedTime` cannot underflow.
 		uint256 base = clock.ready ? clock.activatedAt - 1 : _recapitalizationDeadline(branches[universeId].parent);
-		uint256 wall = timestamp <= clock.inheritedTime ? base : base + timestamp - clock.inheritedTime;
+		uint256 wall = !clock.ready && timestamp <= clock.inheritedTime ? base : base - clock.inheritedTime + timestamp;
 		require(wall <= type(uint48).max, 'Native clock exhausted');
 		return uint48(wall);
 	}

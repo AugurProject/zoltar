@@ -87,7 +87,12 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 	/// @dev The curve stops with the security pool clock at a fork and resumes on the child's clock, which
 	/// continues the same timeline.
 	function totalCostAttoRep() public view returns (uint256) {
-		uint256 current = _securityPoolTime();
+		return _totalCostAt(_securityPoolTime());
+	}
+
+	/// @dev Each external reader takes the security pool clock once and passes it down: a clock read crosses the
+	/// question ledger, the security pool and the fork coordinator.
+	function _totalCostAt(uint256 current) private view returns (uint256) {
 		if (current <= startTime) return 0;
 		uint256 elapsed = current - startTime;
 		if (elapsed >= ESCALATION_TIME_LENGTH) return nonDecisionThresholdAttoRep;
@@ -96,18 +101,20 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 
 	// The attrition leader is provisional until getFinalQuestionResolution is non-None.
 	function getQuestionResolution() public view returns (BinaryOutcomes.BinaryOutcome outcome) {
-		outcome = EscalationGameMath.resolveQuestion(getOutcomeBalancesAttoRep(), totalCostAttoRep());
-		if (fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None && _securityPoolTime() > finalAfter())
-			outcome = fixedQuestionOutcome;
-		return outcome;
+		uint256 current = _securityPoolTime();
+		// A fixed outcome replaces the curve leader only once its deadline passes; only then is the deadline read.
+		if (fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None && current > finalAfter())
+			return fixedQuestionOutcome;
+		outcome = EscalationGameMath.resolveQuestion(getOutcomeBalancesAttoRep(), _totalCostAt(current));
 	}
 
 	/// @dev Final once the security pool clock passes `finalAfter`, the clock the reporter and settlement ledgers
 	/// seal with, so all three agree; a fork stops that clock, so it interrupts finality at the deadline.
 	function getFinalQuestionResolution() public view returns (BinaryOutcomes.BinaryOutcome) {
-		if (_securityPoolTime() <= finalAfter()) return BinaryOutcomes.BinaryOutcome.None;
+		uint256 current = _securityPoolTime();
+		if (current <= finalAfter()) return BinaryOutcomes.BinaryOutcome.None;
 		if (fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None) return fixedQuestionOutcome;
-		return getQuestionResolution();
+		return EscalationGameMath.resolveQuestion(getOutcomeBalancesAttoRep(), _totalCostAt(current));
 	}
 
 	function _getUniverseForkTime() internal view returns (uint256) {

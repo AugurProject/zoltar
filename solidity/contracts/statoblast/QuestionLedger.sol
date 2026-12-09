@@ -62,6 +62,8 @@ contract QuestionLedger {
 	/// @dev Set at initialization for a fork child whose question carries a fixed fork outcome.
 	bool private hasInheritedForkOutcome;
 	bool private initialized;
+	// Set when the forker activates this prepared child. An origin ledger starts operational and is never activated.
+	bool private activated;
 	uint256 public initialEscalationGameDepositAttoRep;
 
 	event SystemStateSet(SystemState systemState);
@@ -378,10 +380,12 @@ contract QuestionLedger {
 	}
 
 	/// @notice Forker-only: makes a prepared child operational and resumes its fork-continuation escalation game.
-	/// @dev The forker activates only a ledger that is not yet operational, after any reporter carry is
-	/// complete. Such a ledger's only possible game is the paused continuation the forker installed,
-	/// so an existing game always resumes here. Resumption does no unbounded work.
+	/// @dev Only a prepared child that has never been operational activates, once: an origin ledger or an activated
+	/// child that later forked must never reopen. Such a ledger's only possible game is the paused continuation the
+	/// forker installed, so an existing game always resumes here. Resumption does no unbounded work.
 	function activate() external onlyForker {
+		require(address(parent()) != address(0) && !activated, 'Ledger already activated');
+		activated = true;
 		systemState = SystemState.Operational;
 		emit SystemStateSet(systemState);
 		// A successful resume always records a nonzero native resume time.

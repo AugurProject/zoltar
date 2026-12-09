@@ -78,7 +78,9 @@ abstract contract EscalationGameDeposits is EscalationGameCarry {
 		bool firstOrdinaryDeposit = !forkContinuation && _depositCount() == 0;
 		depositId = _appendDeposit(depositor, outcome, amountAttoRep, expectedCumulativeRepAmountAttoRep);
 		address authority = EscalationGameRepCustody.securityPool(ledger);
-		uint48 reporterFinalAfter = EscalationGameRepCustody.normalizeFinalAfter(ledger, _reporterFinalAfter());
+		// An accepted deposit leaves the question open, so the curve has not passed the median: its crossing, the new
+		// deadline, is never before now. The reporter ledger still rejects an elapsed deadline.
+		uint48 reporterFinalAfter = _reporterFinalAfter();
 		if (firstOrdinaryDeposit) ISecurityPool(authority).registerReporterGame(address(this));
 		EscalationGameRepCustody.receiveDeposit(authority, address(repToken()), amountAttoRep, reporterFinalAfter);
 		// No token transfer or surplus burn runs until the new principal is credited.
@@ -151,7 +153,10 @@ abstract contract EscalationGameDeposits is EscalationGameCarry {
 		forkResumed = true;
 		address ledger = address(questionLedger());
 		uint48 current = EscalationGameRepCustody.securityPoolTime(ledger);
-		if (finalAfter() >= current) EscalationGameRepCustody.scheduleFinality(ledger, _reporterFinalAfter());
+		// A forked universe activates only a question already final there, and its reporter book is sealed: only a
+		// live universe schedules an open deadline.
+		if (_getUniverseForkTime() == 0 && finalAfter() >= current)
+			EscalationGameRepCustody.scheduleFinality(ledger, _reporterFinalAfter());
 		IQuestionLedger(ledger).refreshSecurityPoolFees();
 		emit ForkContinuationResumed(current);
 	}
