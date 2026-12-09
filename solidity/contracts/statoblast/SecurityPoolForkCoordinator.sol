@@ -279,8 +279,7 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 		child = zoltar().getChildUniverseId(parent, outcome);
 		Branch storage branch = branches[child];
 		if (branch.prepared) return child;
-		// The parent is frozen, so its fork schedule exists.
-		_recapitalizationDeadline(parent);
+		// Every caller froze the parent first, so its fork schedule exists; the child's preparation clock reads it.
 		clocks[child].inheritedTime = _securityPoolTimeAt(parent, zoltar().getForkTime(parent), true);
 		branch.parent = parent;
 		branch.outcome = outcome;
