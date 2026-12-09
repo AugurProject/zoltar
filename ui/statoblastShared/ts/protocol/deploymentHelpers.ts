@@ -65,9 +65,6 @@ const { escalationGameFactoryByteCode, getSharedPoolPriceFeedImplementationByteC
 
 export { escalationGameFactoryByteCode, getSharedPoolPriceFeedImplementationByteCode, getSecurityPoolFactoryByteCode, getQuestionForkerByteCode, getShareTokenFactoryByteCode }
 
-/** Every security pool is a clone of this implementation that binds its 13-word configuration. */
-export const SECURITY_POOL_BINDING_WORDS = 13
-
 /** The security pool implementation, the second contract the canonical factory's constructor creates. */
 export function getSecurityPoolImplementationAddress(profile: NetworkProfile = getRuntimeNetworkProfile()): Address {
 	return getCreateAddress({ from: getInfraContractAddresses(profile).securityPoolFactory, nonce: 2n })

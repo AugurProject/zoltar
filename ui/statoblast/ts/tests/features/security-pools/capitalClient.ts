@@ -1,10 +1,10 @@
-import { addressCloneBindings, boundCloneRuntimeCode, capitalCloneBindings, feeStreamsCloneBindings, repairAuctionCloneBindings } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { addressCloneBindings, boundCloneRuntimeCode, capitalCloneBindings, feeStreamsCloneBindings, repairAuctionCloneBindings, SECURITY_POOL_BINDING_WORDS } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import { createPublicClient, encodeAbiParameters, http, getAddress, parseAbiParameters, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { createMockReadClient, createBlockWithTimestamp, createMulticallStub, getContractFunctionName } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
 import { createFakeBackend } from '@zoltar/ui-core-shared/tests/testUtils/fakeBackend.js'
 import { installActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
 import { getRuntimeNetworkProfile, type NetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
-import { getInfraContractAddresses, getSecurityPoolImplementationAddress, SECURITY_POOL_BINDING_WORDS } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
+import { getInfraContractAddresses, getSecurityPoolImplementationAddress } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
 import { statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openArtifact } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { capitalSnapshot, owner, securityPool, capital, token, index } from './capitalFixture.js'
 /** Per-pool module clones. Their shared implementations are the canonical infrastructure addresses. */

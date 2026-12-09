@@ -52,6 +52,15 @@ const securityPoolFactoryAbi = parseAbi(['function deploySecurityPool(bytes conf
 // Every member is a static word, so the constructor's two structs encode exactly as this flat list.
 const securityPoolConfigurationParameters = parseAbiParameters('address, uint256, uint248, uint256, uint256, uint256, address, uint256, uint256, uint256, uint256, uint48, uint48')
 
+/** Every security pool is a clone that binds its `deploySecurityPool` configuration: one word per member. */
+export const SECURITY_POOL_BINDING_WORDS = securityPoolConfigurationParameters.length
+
+/** The configuration a security pool clone binds, read from its runtime code. Rejects code with another layout. */
+export function securityPoolCloneConfiguration(code: Hex | undefined): Hex {
+	if (code === undefined || code.length !== 92 + SECURITY_POOL_BINDING_WORDS * 64) throw new Error('Could not verify the code or linked addresses for the security pool.')
+	return `0x${code.slice(92)}`
+}
+
 /**
  * The canonical factory deploys and sets up every security pool in one transaction as a clone of its pinned
  * implementation, so the creator supplies only the configuration the clone binds.

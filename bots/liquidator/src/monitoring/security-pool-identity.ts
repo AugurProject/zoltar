@@ -1,7 +1,7 @@
 import { securityPoolRuntimeIdentities } from '@zoltar/bot-shared/contracts/abi'
 import { encodeAbiParameters, getAddress, parseAbiItem, type Address, type Hex } from '@zoltar/bot-shared/ethereum'
 import { verifyRuntimeIdentity } from '@zoltar/bot-shared/monitoring/runtime-identity'
-import { addressCloneBindings, boundCloneImplementation, capitalCloneBindings, feeStreamsCloneBindings, type SecurityPoolCapitalSnapshot } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { addressCloneBindings, boundCloneImplementation, capitalCloneBindings, feeStreamsCloneBindings, securityPoolCloneConfiguration, type SecurityPoolCapitalSnapshot } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import type { ReadClient } from './read-client.ts'
 
 const links = [
@@ -57,10 +57,8 @@ export async function verifySecurityPoolCustody(client: ReadClient, snapshot: Se
 		await verifyCode(address, name)
 		if ((await readAddress(address, 'implementation')) !== address) throw new Error(`${name} belongs to another authority`)
 	}
-	// The pool is a clone of the security pool implementation that binds its 13-word configuration; the factory authenticates that configuration.
-	const poolCode = await client.getCode({ address: snapshot.securityPool, blockNumber })
-	if (poolCode === undefined || poolCode.length !== 92 + 13 * 64) throw new Error('Unrecognized SecurityPool runtime code')
-	await verifyClone(snapshot.securityPool, 'SecurityPool', `0x${poolCode.slice(92)}`)
+	// The pool is a clone of the security pool implementation that binds its configuration; the factory authenticates that configuration.
+	await verifyClone(snapshot.securityPool, 'SecurityPool', securityPoolCloneConfiguration(await client.getCode({ address: snapshot.securityPool, blockNumber })))
 	const [settlement, reporters, fork, services, collateralToken, originUniverseId, securityMultiplierBps, minimumCommitmentAttoEth, minimumOutcomeRate] = await Promise.all([
 		readAddress(snapshot.securityPool, 'settlement'),
 		readAddress(snapshot.securityPool, 'reporters'),

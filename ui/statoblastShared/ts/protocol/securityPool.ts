@@ -20,6 +20,7 @@ import {
 	feeStreamsCloneBindings,
 	verifyBoundCloneCode,
 	verifyBoundCloneOf,
+	SECURITY_POOL_BINDING_WORDS,
 	type SecurityPoolReadClient,
 	type SecurityPoolEconomicsConfig,
 	type SecurityPoolOriginConfig,
@@ -29,7 +30,7 @@ import { Zoltar_Zoltar } from '@zoltar/ui-core-shared/contractArtifact.js'
 import { ABIS } from '@zoltar/ui-core-shared/abis.js'
 import { waitForSubmittedTransactionReceipt, type SubmittedTransactionReceiptOptions } from '@zoltar/ui-core-shared/transactions/transactionReceipt.js'
 import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact } from '../contractArtifact.js'
-import { getInfraContractAddresses, getSecurityPoolImplementationAddress, SECURITY_POOL_BINDING_WORDS } from './deploymentHelpers.js'
+import { getInfraContractAddresses, getSecurityPoolImplementationAddress } from './deploymentHelpers.js'
 import { invalidPool, missingPoolContract } from '../copy/watchlist.js'
 import { positionNeedsConfirmedBlock, transactionOwnerRequired } from '../copy/securityPool.js'
 import { requireAddressValue, requireBigintValue } from './decoders.js'

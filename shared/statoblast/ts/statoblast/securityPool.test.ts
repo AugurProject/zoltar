@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { decodeFunctionData, encodeAbiParameters, parseAbi, parseAbiItem, parseAbiParameters, toEventSelector, zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
-import { buildSecurityPoolDeploymentRequest, exportSecurityPoolTransaction, securityPoolAddressFromDeploymentLogs, validateSecurityPoolEconomics, type SecurityPoolEconomicsConfig, type SecurityPoolOriginConfig } from './securityPool.js'
+import { boundCloneRuntimeCode, buildSecurityPoolDeploymentRequest, exportSecurityPoolTransaction, SECURITY_POOL_BINDING_WORDS, securityPoolAddressFromDeploymentLogs, securityPoolCloneConfiguration, validateSecurityPoolEconomics, type SecurityPoolEconomicsConfig, type SecurityPoolOriginConfig } from './securityPool.js'
 
 const owner: Address = '0x0000000000000000000000000000000000000001'
 const factory: Address = '0x0000000000000000000000000000000000000002'
@@ -29,6 +29,11 @@ describe('shared capital security pool deployment', () => {
 		const configuration = encodeAbiParameters(configurationInputs, [origin, base.maximumQuestionHorizonSeconds, questionAdmissionPolicy, economics])
 		// The factory accepts exactly thirteen words: no deployer or factory address is the creator's to choose.
 		expect(configuration.length).toBe(2 + 13 * 64)
+		expect(SECURITY_POOL_BINDING_WORDS).toBe(13)
+		// A pool clone binds exactly that configuration; verifiers read it back with the same layout.
+		const runtime = boundCloneRuntimeCode(factory, configuration)
+		expect(securityPoolCloneConfiguration(runtime)).toBe(configuration)
+		expect(() => securityPoolCloneConfiguration(boundCloneRuntimeCode(factory, `${configuration}${'00'.repeat(32)}`))).toThrow('Could not verify the code or linked addresses for the security pool.')
 		expect(decodeFunctionData({ abi: factoryAbi, data: request.data })).toEqual({ functionName: 'deploySecurityPool', args: [configuration] })
 	})
 

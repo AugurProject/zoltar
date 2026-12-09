@@ -1,4 +1,4 @@
-import { addressCloneBindings, boundCloneRuntimeCode, capitalCloneBindings, feeStreamsCloneBindings, repairAuctionCloneBindings } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { addressCloneBindings, boundCloneRuntimeCode, capitalCloneBindings, feeStreamsCloneBindings, repairAuctionCloneBindings, SECURITY_POOL_BINDING_WORDS } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import { readFileSync } from 'node:fs'
 import { encodeAbiParameters, getAddress, createPublicClient, type Address, type Hex } from '@zoltar/bot-shared/ethereum'
 import { custom } from '@zoltar/bot-shared/ethereum/rpc-transport'
@@ -76,8 +76,8 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 		}),
 	)
 	setClone(snapshot.commitmentIndex, implementation(1), addressCloneBindings(snapshot.capitalLedger))
-	// The pool itself is a clone of the security pool implementation that binds its 13-word configuration.
-	setClone(pool, implementation(20), `0x${'00'.repeat(13 * 32)}`)
+	// The pool itself is a clone of the security pool implementation that binds its configuration.
+	setClone(pool, implementation(20), `0x${'00'.repeat(SECURITY_POOL_BINDING_WORDS * 32)}`)
 	setClone(module('SecurityPoolCapitalFeeStreams'), implementation(2), feeStreamsCloneBindings({ capitalLedger: snapshot.capitalLedger, purchaseFeePeriod: snapshot.economics.purchaseFeePeriod, resolutionFeePeriod: snapshot.economics.resolutionFeePeriod }))
 	setClone(module('SecurityPoolSettlement'), implementation(3), `0x${word('address', pool)}${word('address', settings.deployment.weth)}`)
 	setClone(module('SecurityPoolSettlementBook'), implementation(4), `0x${word('address', module('SecurityPoolSettlement'))}${word('uint256', snapshot.economics.minimumOutcomeRate)}`)
