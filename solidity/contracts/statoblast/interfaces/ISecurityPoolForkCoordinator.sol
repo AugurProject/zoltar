@@ -8,7 +8,7 @@ import { SecurityPoolRepairAuction } from '../SecurityPoolRepairAuction.sol';
 /// clock advances only once that branch is operational. Settlement, reporting and
 /// finality use security pool time; native fee deadlines use blockchain time.
 interface ISecurityPoolForkCoordinator {
-	function clocks(uint248 universeId) external view returns (uint48 securityPoolTimeAnchor, uint48 wallAnchor, bool registered, bool ready);
+	function clocks(uint248 universeId) external view returns (uint48 inheritedTime, uint48 activatedAt, bool ready);
 	function isReady(uint248 universeId) external view returns (bool);
 	function isPriceReportingOpen(uint248 universeId) external view returns (bool);
 	function securityPoolTime(uint248 universeId) external view returns (uint48);

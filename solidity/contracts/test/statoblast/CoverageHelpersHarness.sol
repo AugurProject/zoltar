@@ -56,6 +56,8 @@ contract CoverageAttributionDecoy {
 
 contract EscalationGameFactoryCoverageQuestionLedger {
 	ReputationToken public immutable repToken;
+	/// @notice Stand-in source game start time a continuation started from this ledger copies.
+	uint256 public constant startTime = 1;
 
 	constructor(ReputationToken configuredRepToken) {
 		repToken = configuredRepToken;
@@ -74,9 +76,9 @@ contract EscalationGameFactoryCoverageQuestionLedger {
 		return factory.deployEscalationGame(startBondAttoRep, nonDecisionThresholdAttoRep);
 	}
 
-	function deployForkedGame(EscalationGameFactory factory, uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, int256 elapsedAtFork) external returns (EscalationGame) {
+	function deployForkedGame(EscalationGameFactory factory, uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep) external returns (EscalationGame) {
 		return
-			factory.deployEscalationGameFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, BinaryOutcomes.BinaryOutcome.None, address(this));
+			factory.deployEscalationGameFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, BinaryOutcomes.BinaryOutcome.None, address(this));
 	}
 }
 

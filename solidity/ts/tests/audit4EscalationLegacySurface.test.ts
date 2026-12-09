@@ -134,7 +134,7 @@ describe('audit4: privileged and claim-checkpoint entry points are inert', () =>
 				const attempts: readonly (readonly [string, () => Promise<unknown>])[] = [
 					['removed claimDepositForWinning', () => caller.simulateContract({ ...viaClaim, functionName: 'claimDepositForWinning', args: [0n, YES] })],
 					['start', () => caller.simulateContract({ ...g, functionName: 'start', args: [1n, 2n] })],
-					['startFromFork', () => caller.simulateContract({ ...g, functionName: 'startFromFork', args: [1n, 2n, 0n, YES, false, game0] })],
+					['startFromFork', () => caller.simulateContract({ ...g, functionName: 'startFromFork', args: [1n, 2n, YES, false, game0] })],
 					['resumeFromFork', () => caller.simulateContract({ ...g, functionName: 'resumeFromFork' })],
 					['claimCarriedDeposit', () => caller.simulateContract({ ...g, functionName: 'claimCarriedDeposit', args: [game0, YES, 0n] })],
 					['recordDepositFromQuestionLedger', () => caller.simulateContract({ ...g, functionName: 'recordDepositFromQuestionLedger', args: [caller.account.address, YES, K, 1_000n * K] })],

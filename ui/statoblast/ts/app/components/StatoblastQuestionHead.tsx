@@ -54,7 +54,7 @@ export function StatoblastQuestionHead({
 	const title = getQuestionTitle(question.marketDetails)
 	const resolved = question.questionOutcome !== 'none' || reporting?.settlementState === 'resolved'
 	const started = question.ordinaryEscalationGameStarted || reporting?.status === 'active'
-	const paused = !resolved && reporting?.status === 'active' && reporting.forkContinuation && reporting.forkResumedAt === 0n
+	const paused = !resolved && reporting?.status === 'active' && reporting.forkContinuation && reporting.forkResumed === false
 	const nonDecision = question.hasReachedNonDecision ?? (reporting?.status === 'active' ? reporting.hasReachedNonDecision : undefined)
 	const checkingStage = !resolved && question.universeHasForked && (question.forkQuestionId === undefined || (question.forkQuestionId === page.questionId && nonDecision === undefined))
 	const forkStep = !resolved && !checkingStage && nonDecision === true

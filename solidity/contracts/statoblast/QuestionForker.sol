@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { CheckedCast } from '../CheckedCast.sol';
-
 import { SecurityPoolReporterLedger } from './SecurityPoolReporterLedger.sol';
 import { Zoltar } from '../Zoltar.sol';
 import { IQuestionLedger, ISecurityPoolFactory, SystemState } from './interfaces/IQuestionLedger.sol';
@@ -10,7 +8,6 @@ import { ISecurityPool } from './interfaces/ISecurityPool.sol';
 import { EscalationGame } from './EscalationGame.sol';
 import { ISecurityPoolForkCoordinator } from './interfaces/ISecurityPoolForkCoordinator.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
-import { ESCALATION_TIME_LENGTH } from './EscalationGameTypes.sol';
 import { SecurityPoolSettlement } from './SecurityPoolSettlement.sol';
 import { SecurityPoolSettlementBook } from './SecurityPoolSettlementBook.sol';
 
@@ -104,21 +101,7 @@ contract QuestionForker {
 			securityPool.registerReporterGame(address(child.escalationGame()));
 		}
 		child.activate();
-		if (sourceGame != address(0)) _validateFinalizedContinuation(securityPool, child);
 		child.updateSettlementCollateral();
-	}
-
-	/// @dev Late materialization may checkpoint an inherited deadline, never replace it with now. The reporter
-	/// ledger's deadline is the question's record, and settlement's is written from the same value in the same
-	/// call, so only the game's recomputed end date, which crosses the fork clock's native/security pool
-	/// conversion, is compared with it.
-	function _validateFinalizedContinuation(ISecurityPool securityPool, IQuestionLedger child) private view {
-		EscalationGame game = child.escalationGame();
-		if (game.getFinalQuestionResolution() == BinaryOutcomes.BinaryOutcome.None) return;
-		uint248 universe = child.universeId();
-		uint48 finalAfter = securityPool.forkController().securityPoolTimeForNative(universe, CheckedCast.toUint48(game.getEscalationGameEndDate()));
-		(SecurityPoolReporterLedger.Question memory reporter, ) = securityPool.reporters().question(universe, child.questionId());
-		require(reporter.finalAfter != 0 && reporter.finalAfter == finalAfter, 'Reporter continuation finality mismatch');
 	}
 
 	function _hasProtectedQuestionCash(ISecurityPool securityPool, uint248 universe, uint256 questionId) private view returns (bool) {
@@ -200,17 +183,7 @@ contract QuestionForker {
 	/// were consumed: its totals are every deposit of its lineage, which child claims read from those games.
 	function _continueReporterGame(ISecurityPool securityPool, IQuestionLedger child, EscalationGame game) private {
 		require(game.getFinalQuestionResolution() == BinaryOutcomes.BinaryOutcome.None, 'Final reporter game cannot export live carry');
-		uint48 securityPoolTimeAnchor = securityPool.forkController().securityPoolTimeForNative(child.universeId(), 0);
-		bool sourceIsContinuation = game.forkContinuation();
-		uint256 sourceStart = sourceIsContinuation ? game.forkResumedAt() : game.activationTime();
-		require(sourceStart != 0 && sourceStart <= type(uint48).max, 'Source reporter clock is invalid');
-		uint256 securityPoolStartTime = securityPool.forkController().securityPoolTimeForNative(game.questionLedger().universeId(), uint48(sourceStart));
-		int256 elapsed = sourceIsContinuation ? game.forkElapsedAtStart() : int256(0);
-		// Preserve pre-activation time too: dropping a negative offset makes the
-		// game finalize before its inherited settlement and reporter schedules.
-		elapsed += int256(uint256(securityPoolTimeAnchor)) - int256(securityPoolStartTime);
-		if (elapsed > int256(ESCALATION_TIME_LENGTH)) elapsed = int256(ESCALATION_TIME_LENGTH);
 		(, BinaryOutcomes.BinaryOutcome fixedOutcome) = _inheritedFixedOutcome(securityPool, child);
-		child.initializeForkedEscalationGame(game.startBondAttoRep(), game.nonDecisionThresholdAttoRep(), elapsed, fixedOutcome, address(game));
+		child.initializeForkedEscalationGame(game.startBondAttoRep(), game.nonDecisionThresholdAttoRep(), fixedOutcome, address(game));
 	}
 }

@@ -58,7 +58,7 @@ export function snapshotFixture(): EcosystemSnapshot {
 				ownQuestionForkSpender: address(50),
 				escalationCanTriggerOwnFork: false,
 				escalationForkContinuation: false,
-				escalationForkResumedAt: '0',
+				escalationForkResumed: false,
 				escalationFinalQuestionResolution: 3,
 				escalationGame: address(15),
 				escalationGameEndTime: '2000001000',

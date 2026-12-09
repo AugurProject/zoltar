@@ -234,15 +234,15 @@ describe('event-only replay', () => {
 				logIndex: 9,
 				args: { operator: holder, from: zeroAddress, to: holder, ids: [1n], values: [1n] },
 			}),
-			createReplayLog({ emitter: game, eventName: 'GameStarted', logIndex: 6, args: { activationTime: 10n, startBondAttoRep: 2n, nonDecisionThresholdAttoRep: 20n } }),
+			createReplayLog({ emitter: game, eventName: 'GameStarted', logIndex: 6, args: { startTime: 10n, startBondAttoRep: 2n, nonDecisionThresholdAttoRep: 20n } }),
 			createReplayLog({ emitter: pool, eventName: 'EscalationGameSet', logIndex: 7, args: { escalationGame: game } }),
-			createReplayLog({ emitter: unrecognizedGame, eventName: 'GameStarted', logIndex: 10, args: { activationTime: 10n, startBondAttoRep: 2n, nonDecisionThresholdAttoRep: 20n } }),
+			createReplayLog({ emitter: unrecognizedGame, eventName: 'GameStarted', logIndex: 10, args: { startTime: 10n, startBondAttoRep: 2n, nonDecisionThresholdAttoRep: 20n } }),
 		]
 
 		const replayed = replayZoltarEvents(logs, new Set(), new Set([factory]))
 		if (replayed.poolDeployments.get(pool)?.shareToken !== shareToken) throw new Error('pool relationship was not pre-discovered')
 		if (replayed.shareTokenSupplies.has(unrecognizedEmitter)) throw new Error('unrecognized share token emitter was accepted')
-		if (replayed.escalationLifecycles.get(game)?.activationTime !== 10n) throw new Error('initial game lifecycle was not retained')
+		if (replayed.escalationLifecycles.get(game)?.startTime !== 10n) throw new Error('initial game lifecycle was not retained')
 		if (replayed.escalationLifecycles.has(unrecognizedGame)) throw new Error('unrecognized escalation-game emitter was accepted')
 		if (replayed.pools.get(pool)?.settlementCollateralAttoEth !== 1n) throw new Error('pool initialization checkpoint was not retained')
 		if (replayed.poolDeployments.get(pool)?.coordinator !== coordinator) throw new Error('canonical shared feed relationship was not retained')
@@ -461,19 +461,19 @@ describe('event-only replay', () => {
 		const localGame = '0x1111111111111111111111111111111111111111'
 		const continuationGame = '0x2222222222222222222222222222222222222222'
 		const logs = [
-			createReplayLog({ emitter: localGame, eventName: 'GameStarted', logIndex: 0, args: { activationTime: 1n, startBondAttoRep: 1n, nonDecisionThresholdAttoRep: 100n } }),
-			createReplayLog({ emitter: localGame, eventName: 'NonDecisionReached', logIndex: 1, args: { nonDecisionTimestamp: 20n } }),
-			createReplayLog({ emitter: continuationGame, eventName: 'GameContinuedFromFork', logIndex: 2, args: { startBondAttoRep: 1n, nonDecisionThresholdAttoRep: 100n, elapsedAtFork: 5n } }),
+			createReplayLog({ emitter: localGame, eventName: 'GameStarted', logIndex: 0, args: { startTime: 1n, startBondAttoRep: 1n, nonDecisionThresholdAttoRep: 100n } }),
+			createReplayLog({ emitter: localGame, eventName: 'NonDecisionReached', logIndex: 1, args: { nonDecisionTime: 20n } }),
+			createReplayLog({ emitter: continuationGame, eventName: 'GameContinuedFromFork', logIndex: 2, args: { startBondAttoRep: 1n, nonDecisionThresholdAttoRep: 100n, startTime: 5n } }),
 			createReplayLog({ emitter: continuationGame, eventName: 'InheritedThresholdTie', logIndex: 3, args: { sourceGame: localGame } }),
 		]
 
 		const replayed = replayZoltarEvents(logs)
 		const localLifecycle = replayed.escalationLifecycles.get(localGame)
 		const continuationLifecycle = replayed.escalationLifecycles.get(continuationGame)
-		if (localLifecycle?.nonDecisionState !== 'local' || localLifecycle.nonDecisionTimestamp !== 20n) {
+		if (localLifecycle?.nonDecisionState !== 'local' || localLifecycle.nonDecisionTime !== 20n) {
 			throw new Error('local non-decision lifecycle mismatch')
 		}
-		if (continuationLifecycle?.nonDecisionState !== 'inheritedThresholdTie' || continuationLifecycle.nonDecisionTimestamp !== undefined) {
+		if (continuationLifecycle?.nonDecisionState !== 'inheritedThresholdTie' || continuationLifecycle.nonDecisionTime !== undefined) {
 			throw new Error('inherited threshold tie should replay without a local timestamp')
 		}
 		if (continuationLifecycle.inheritedThresholdTieSourceGame !== localGame) throw new Error('inherited threshold tie source game mismatch')
@@ -483,10 +483,10 @@ describe('event-only replay', () => {
 		const sourceGame = '0x1111111111111111111111111111111111111111'
 		const ordinaryGame = '0x2222222222222222222222222222222222222222'
 		const continuationGame = '0x3333333333333333333333333333333333333333'
-		const started = createReplayLog({ emitter: ordinaryGame, eventName: 'GameStarted', logIndex: 0, args: { activationTime: 1n, startBondAttoRep: 1n, nonDecisionThresholdAttoRep: 100n } })
+		const started = createReplayLog({ emitter: ordinaryGame, eventName: 'GameStarted', logIndex: 0, args: { startTime: 1n, startBondAttoRep: 1n, nonDecisionThresholdAttoRep: 100n } })
 		const ordinaryTie = createReplayLog({ emitter: ordinaryGame, eventName: 'InheritedThresholdTie', logIndex: 1, args: { sourceGame } })
 		expect(() => replayZoltarEvents([started, ordinaryTie])).toThrow('inherited threshold tie requires a fork continuation')
-		const continued = createReplayLog({ emitter: continuationGame, eventName: 'GameContinuedFromFork', logIndex: 0, args: { startBondAttoRep: 1n, nonDecisionThresholdAttoRep: 100n, elapsedAtFork: 5n } })
+		const continued = createReplayLog({ emitter: continuationGame, eventName: 'GameContinuedFromFork', logIndex: 0, args: { startBondAttoRep: 1n, nonDecisionThresholdAttoRep: 100n, startTime: 5n } })
 		const tie = createReplayLog({ emitter: continuationGame, eventName: 'InheritedThresholdTie', logIndex: 1, args: { sourceGame } })
 		expect(() => replayZoltarEvents([tie])).toThrow('inherited threshold tie requires a fork continuation')
 		expect(replayZoltarEvents([continued, tie]).escalationLifecycles.get(continuationGame)?.nonDecisionState).toBe('inheritedThresholdTie')
@@ -574,7 +574,7 @@ describe('event-only replay', () => {
 		const secondVault = '0x3333333333333333333333333333333333333333'
 		const depositId = escalationDepositId(game, 1n, 0n)
 		const logs = [
-			createReplayLog({ emitter: game, eventName: 'GameStarted', logIndex: 0, args: { activationTime: 10n, startBondAttoRep: 1n, nonDecisionThresholdAttoRep: 100n } }),
+			createReplayLog({ emitter: game, eventName: 'GameStarted', logIndex: 0, args: { startTime: 10n, startBondAttoRep: 1n, nonDecisionThresholdAttoRep: 100n } }),
 			createReplayLog({
 				emitter: game,
 				eventName: 'DepositOnOutcome',
@@ -705,7 +705,7 @@ describe('event-only replay', () => {
 				emitter: game,
 				eventName: 'GameStarted',
 				logIndex: 6,
-				args: { activationTime: 10n, startBondAttoRep: 10n, nonDecisionThresholdAttoRep: 100n },
+				args: { startTime: 10n, startBondAttoRep: 10n, nonDecisionThresholdAttoRep: 100n },
 			}),
 			createReplayLog({
 				emitter: game,
@@ -950,7 +950,7 @@ describe('event-only replay', () => {
 		if (replayed.poolStates.get(questionLedgerAddresses.questionLedger)?.escalationGame !== questionLedgerAddresses.escalationGame) {
 			throw new Error('pool escalation-game relationship was not replayed')
 		}
-		if (replayed.escalationLifecycles.get(questionLedgerAddresses.escalationGame)?.activationTime === undefined) {
+		if (replayed.escalationLifecycles.get(questionLedgerAddresses.escalationGame)?.startTime === undefined) {
 			throw new Error('initial escalation-game lifecycle was not replayed')
 		}
 	})

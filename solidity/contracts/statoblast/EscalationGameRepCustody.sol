@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { CheckedCast } from '../CheckedCast.sol';
-
 import { IERC20 } from '../IERC20.sol';
 import { SafeERC20Ops } from '../SafeERC20Ops.sol';
 import { IQuestionLedger } from './interfaces/IQuestionLedger.sol';
@@ -37,11 +35,11 @@ library EscalationGameRepCustody {
 		return custody.balanceOfGame(address(this));
 	}
 
-	/// @dev `authority` is `securityPool(questionLedger)` and `finalAfter` is already normalized.
-	function receiveDeposit(address authority, address questionLedger, address tokenAddress, uint256 amountAttoRep, uint48 finalAfter) internal {
+	/// @dev `authority` is the game's security pool and `finalAfter` is normalized security pool time.
+	function receiveDeposit(address authority, address tokenAddress, uint256 amountAttoRep, uint48 finalAfter) internal {
 		ISecurityPoolReporterLedger custody = _ledgerOf(authority);
 		IERC20(tokenAddress).safeTransfer(address(custody), amountAttoRep);
-		custody.depositAndScheduleFinality(address(this), amountAttoRep, _finalityInSecurityPoolTime(authority, questionLedger, finalAfter));
+		custody.depositAndScheduleFinality(address(this), amountAttoRep, finalAfter);
 	}
 
 	function transfer(address questionLedger, address recipient, uint256 amountAttoRep) internal {
@@ -54,21 +52,24 @@ library EscalationGameRepCustody {
 		custody.transferFromGame(address(this), recipient, amountAttoRep);
 	}
 
+	/// @dev `finalAfter` is security pool time.
 	function scheduleFinality(address questionLedger, uint48 finalAfter) internal {
 		address authority = securityPool(questionLedger);
-		finalAfter = normalizeFinalAfter(finalAfter);
-		_ledgerOf(authority).scheduleFinality(address(this), _finalityInSecurityPoolTime(authority, questionLedger, finalAfter));
+		finalAfter = normalizeFinalAfter(questionLedger, finalAfter);
+		_ledgerOf(authority).scheduleFinality(address(this), finalAfter);
 		ISecurityPool(authority).onQuestionFinalityChanged(finalAfter);
 	}
 
-	/// @dev `finalAfter` is already normalized.
-	function _finalityInSecurityPoolTime(address authority, address questionLedger, uint48 finalAfter) private view returns (uint48) {
+	/// @notice The current security pool time of `questionLedger`'s universe, the clock every game time uses.
+	function securityPoolTime(address questionLedger) internal view returns (uint48) {
 		return
-			finalAfter == 0
-				? 0
-				: ISecurityPool(authority).forkController().securityPoolTimeForNative(IQuestionLedger(payable(questionLedger)).universeId(), finalAfter);
+			ISecurityPool(securityPool(questionLedger)).forkController().securityPoolTime(IQuestionLedger(payable(questionLedger)).universeId());
 	}
-	function normalizeFinalAfter(uint48 finalAfter) internal view returns (uint48) {
-		return finalAfter != 0 && finalAfter < block.timestamp ? CheckedCast.toUint48(block.timestamp) : finalAfter;
+
+	/// @dev A deadline already in the past schedules finality now.
+	function normalizeFinalAfter(address questionLedger, uint48 finalAfter) internal view returns (uint48) {
+		if (finalAfter == 0) return 0;
+		uint48 current = securityPoolTime(questionLedger);
+		return finalAfter < current ? current : finalAfter;
 	}
 }

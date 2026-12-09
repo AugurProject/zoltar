@@ -35,7 +35,7 @@ describe('Statoblast: inherited activation delay and finality', () => {
 		await approveToken(owner, getRepTokenAddress(base.genesisUniverse), pool)
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'depositWalletRepToEscalationGame', args: [1, bond] }))
 		const game = await owner.readContract({ abi: poolArtifact.abi, address: pool, functionName: 'escalationGame' })
-		const activation = await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'activationTime' })
+		const activation = await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'startTime' })
 		await base.mockWindow.setTime(activation - 1n)
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'depositWalletRepToEscalationGame', args: [2, 2n * bond] }))
 		expect((await owner.getBlock()).timestamp).toBe(activation)
@@ -77,7 +77,7 @@ describe('Statoblast: inherited activation delay and finality', () => {
 		] as const)
 			await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: source, functionName: 'depositWalletRepToEscalationGame', args: [outcome, amount] }))
 		const sourceGame = await owner.readContract({ abi: poolArtifact.abi, address: source, functionName: 'escalationGame' })
-		const activation = await owner.readContract({ abi: gameArtifact.abi, address: sourceGame, functionName: 'activationTime' })
+		const activation = await owner.readContract({ abi: gameArtifact.abi, address: sourceGame, functionName: 'startTime' })
 		const sourceEnd = await owner.readContract({ abi: gameArtifact.abi, address: sourceGame, functionName: 'getEscalationGameEndDate' })
 		const unrelated = { ...base.questionData, title: 'Unrelated first fork reproducer' }
 		await createQuestion(owner, unrelated, base.outcomes)
@@ -124,8 +124,9 @@ describe('Statoblast: inherited activation delay and finality', () => {
 		expect(reporter.finalAfter).toBe(question.finalAfter)
 		expect(reporterFinal).toBe((materializationOffset ?? 0n) > 0n)
 		if (materializationOffset === undefined) {
-			const elapsed = await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'forkElapsedAtStart' })
-			expect(elapsed).toBe(firstFork - activation)
+			// The continuation keeps the source's start on the shared security pool timeline.
+			expect(await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'startTime' })).toBe(activation)
+			const elapsed = firstFork - activation
 			const cost = () => owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'totalCostAttoRep' })
 			expect(await cost()).toBe(0n)
 			await base.mockWindow.setTime(resumedAt - elapsed)

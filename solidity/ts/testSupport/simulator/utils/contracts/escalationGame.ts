@@ -3,6 +3,9 @@ import { boundCloneInitCode } from '../../../boundClones'
 import {
 	ReputationToken_ReputationToken,
 	statoblast_EscalationGame_EscalationGame,
+	statoblast_QuestionLedger_QuestionLedger,
+	statoblast_SecurityPool_SecurityPool,
+	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator,
 	test_statoblast_EscalationGameMathHarness_EscalationGameMathHarness as mathHarnessArtifact,
 	test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as poolArtifact,
 } from '../../../../types/contractArtifact'
@@ -184,16 +187,19 @@ export const getBalances = async (client: ReadClient, escalationGame: AccountAdd
 	return { invalid: invalidState.balanceAttoRep, yes: yesState.balanceAttoRep, no: noState.balanceAttoRep }
 }
 
-export const getActivationTime = async (client: ReadClient, escalationGame: AccountAddress): Promise<bigint> =>
-	requireBigInt(
-		await client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
-			functionName: 'activationTime',
-			address: escalationGame,
-			args: [],
-		}),
-		'Escalation activation time',
-	)
+/** Converts security pool time `timestamp` of `escalationGame`'s universe to native time with its fork coordinator's display conversion. */
+export const toGameNativeTime = async (client: ReadClient, escalationGame: AccountAddress, timestamp: bigint): Promise<bigint> => {
+	const questionLedger = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'questionLedger', address: escalationGame })
+	const [securityPool, universeId] = await Promise.all([client.readContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'securityPool', address: questionLedger }), client.readContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'universeId', address: questionLedger })])
+	const coordinator = await client.readContract({ abi: statoblast_SecurityPool_SecurityPool.abi, functionName: 'forkController', address: securityPool })
+	return BigInt(await client.readContract({ abi: statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator.abi, functionName: 'nativeTimeForSecurityPoolTime', address: coordinator, args: [universeId, Number(timestamp)] }))
+}
+
+/** The curve start of `escalationGame`, in security pool time. */
+export const getStartTime = async (client: ReadClient, escalationGame: AccountAddress): Promise<bigint> => requireBigInt(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'startTime', address: escalationGame, args: [] }), 'Escalation start time')
+
+/** The native time at which `escalationGame`'s curve starts (its activation delay has elapsed). */
+export const getActivationTime = async (client: ReadClient, escalationGame: AccountAddress): Promise<bigint> => await toGameNativeTime(client, escalationGame, await getStartTime(client, escalationGame))
 
 export const depositOnOutcome = async (writeClient: WriteClient, escalationGame: AccountAddress, depositor: AccountAddress, outcome: QuestionOutcome, amount: bigint) => {
 	const preview = requireArray(
@@ -307,16 +313,11 @@ export const readFinalQuestionResolution = async (client: ReadClient, escalation
 		'Final question resolution',
 	)
 
-export const readNonDecisionTimestamp = async (client: ReadClient, escalationGame: AccountAddress): Promise<bigint> =>
-	requireBigInt(
-		await client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
-			functionName: 'nonDecisionTimestamp',
-			address: escalationGame,
-			args: [],
-		}),
-		'Non-decision timestamp',
-	)
+/** The native time at which `escalationGame` reached its non-decision threshold, or zero when it has not. */
+export const readNonDecisionTimestamp = async (client: ReadClient, escalationGame: AccountAddress): Promise<bigint> => {
+	const nonDecisionTime = requireBigInt(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'nonDecisionTime', address: escalationGame, args: [] }), 'Non-decision time')
+	return nonDecisionTime === 0n ? 0n : await toGameNativeTime(client, escalationGame, nonDecisionTime)
+}
 
 /** Per-outcome principal a fork continuation of this game would inherit: carried plus local, unconsumed. */
 export const readCarryTotal = async (client: ReadClient, escalationGame: AccountAddress, outcome: QuestionOutcome) => {

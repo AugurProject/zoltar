@@ -9,24 +9,26 @@ import { approveToken, getERC20Balance, setupTestAccounts } from '../../testSupp
 import { ensureZoltarDeployed, getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { statoblast_EscalationGame_EscalationGame as gameArtifact, statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate as depositArtifact, test_statoblast_EscalationGameSecurityPoolClockHarness_EscalationGameSecurityPoolClockHarness as poolArtifact } from '../../types/contractArtifact'
 
-/** Deploys Zoltar and a security pool clock harness anchored at `wallAnchor` with a 1_000 second response period, wired to a fresh escalation game. */
-async function deployClockHarness(ethereum: Parameters<typeof setupTestAccounts>[0], owner: ReturnType<typeof createWriteClient>, wallAnchor: bigint) {
+/** Deploys Zoltar and a branch clock harness that activates at `activatedAt` with inherited time 1_000, wired to a fresh escalation game. */
+async function deployClockHarness(ethereum: Parameters<typeof setupTestAccounts>[0], owner: ReturnType<typeof createWriteClient>, activatedAt: bigint) {
 	await setupTestAccounts(ethereum)
 	await ensureZoltarDeployed(owner)
-	const pool = await deployContract(owner, encodeDeployData({ abi: poolArtifact.abi, bytecode: `0x${poolArtifact.evm.bytecode.object}`, args: [getZoltarAddress(), wallAnchor, 1_000n] }))
+	const pool = await deployContract(owner, encodeDeployData({ abi: poolArtifact.abi, bytecode: `0x${poolArtifact.evm.bytecode.object}`, args: [getZoltarAddress(), activatedAt, INHERITED_TIME] }))
 	const deposits = await deployContract(owner, encodeDeployData({ abi: depositArtifact.abi, bytecode: `0x${depositArtifact.evm.bytecode.object}` }))
 	const game = await deployStandaloneEscalationGame(owner, pool, getRepTokenAddress(0n), deposits)
 	await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'setEscalationGame', args: [game] }))
 	return { game, pool }
 }
 
+const INHERITED_TIME = 1_000n
+
 describe('Statoblast: fixed security pool reporter clock', () => {
 	const { getAnvilWindowEthereum } = useIsolatedAnvilNode()
 	test('late materialization and inherited attrition balances cannot extend the fixed native response cutoff', async () => {
 		const ethereum = getAnvilWindowEthereum()
 		const owner = createWriteClient(ethereum, TEST_ADDRESSES[0])
-		const wallAnchor = 1_000_000n
-		const { game, pool } = await deployClockHarness(ethereum, owner, wallAnchor)
+		const activatedAt = 1_000_000n
+		const { game, pool } = await deployClockHarness(ethereum, owner, activatedAt)
 		await approveToken(owner, getRepTokenAddress(0n), pool)
 		await writeContractAndWait(owner, () =>
 			owner.writeContract({
@@ -39,24 +41,26 @@ describe('Statoblast: fixed security pool reporter clock', () => {
 				],
 			}),
 		)
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: gameArtifact.abi, address: game, functionName: 'startFromFork', args: [1n, 1_000n, 0n, 1, false, pool] }))
-		await ethereum.setTime(wallAnchor - 10n)
-		await expect(owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'resumeEscalationGameFromFork' })).rejects.toThrow('Security pool response period has not started')
-		await ethereum.setTime(wallAnchor + 5n * 86_400n)
+		await writeContractAndWait(owner, () => owner.writeContract({ abi: gameArtifact.abi, address: game, functionName: 'startFromFork', args: [1n, 1_000n, 1, false, pool] }))
+		await ethereum.setTime(activatedAt + 5n * 86_400n)
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'resumeEscalationGameFromFork' }))
-		expect(await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'forkResumedAt' })).toBe(wallAnchor)
-		// The fork question is final from the branch anchor: a resume five days later cannot move its cutoff.
-		expect(await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getEscalationGameEndDate' })).toBe(wallAnchor)
+		expect(await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'forkResumed' })).toBe(true)
+		// The fork question is final from the branch's inherited time: a resume five days later cannot move its cutoff,
+		// which reads as the second before activation.
+		expect(await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'finalAfter' })).toBe(INHERITED_TIME)
+		expect(await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getEscalationGameEndDate' })).toBe(activatedAt - 1n)
 		expect(Number(await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getFinalQuestionResolution' }))).toBe(1)
 	})
 
 	test('a wallet can report on an unrelated resumed central continuation', async () => {
 		const ethereum = getAnvilWindowEthereum()
 		const owner = createWriteClient(ethereum, TEST_ADDRESSES[0])
-		const wallAnchor = 1_000_000n
-		const { game, pool } = await deployClockHarness(ethereum, owner, wallAnchor)
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: gameArtifact.abi, address: game, functionName: 'startFromFork', args: [1n, 1_000n, -86_400n, 3, false, pool] }))
-		await ethereum.setTime(wallAnchor + 10n)
+		const activatedAt = 1_000_000n
+		const { game, pool } = await deployClockHarness(ethereum, owner, activatedAt)
+		// The source's activation delay was still pending at the fork: the curve starts a day after the branch activates.
+		await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'setStandInStartTime', args: [INHERITED_TIME + 1n + 86_400n] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ abi: gameArtifact.abi, address: game, functionName: 'startFromFork', args: [1n, 1_000n, 3, false, pool] }))
+		await ethereum.setTime(activatedAt + 10n)
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'resumeEscalationGameFromFork' }))
 		await approveToken(owner, getRepTokenAddress(0n), pool)
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'depositOnOutcome', args: [owner.account.address, 1, 1n] }))

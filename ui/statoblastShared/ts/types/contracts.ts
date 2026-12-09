@@ -267,11 +267,11 @@ export type ActiveReportingDetails = ReportingDetailsBase & {
 	escalationGameAddress: Address
 	hasReachedNonDecision: boolean
 	sides: EscalationSide[]
+	/** Native time the attrition curve starts; a continuation's lies on its branch's native timeline. */
 	activationTime: bigint
 	totalCostAttoRep: bigint
 	forkContinuation?: boolean | undefined
-	forkResumedAt?: bigint | undefined
-	forkElapsedAtStart?: bigint | undefined
+	forkResumed?: boolean | undefined
 }
 
 export type ReportingDetails =

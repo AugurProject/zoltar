@@ -459,7 +459,8 @@ describe('deposit deadline preview', () => {
 	})
 	test('preserves pending activation time in a resumed reporting deadline preview', () => {
 		const pending = 2n * 86400n
-		const details = createReportingDetails({ forkContinuation: true, forkResumedAt: 100n, forkElapsedAtStart: -pending, currentRequiredBond: rep(3n), escalationEndTime: 259300n })
+		// Resumed at 100 with the source's activation still `pending`: the curve starts at 100 + pending.
+		const details = createReportingDetails({ forkContinuation: true, forkResumed: true, activationTime: 100n + pending, currentRequiredBond: rep(3n), escalationEndTime: 259300n })
 		const curve = computeEscalationFinalityElapsed(details.startBondAttoRep, details.nonDecisionThresholdAttoRep, rep(8n))
 		const deadline = 100n + pending + curve
 		expect(previewReportingDeadline(details, 'yes', rep(10n))).toEqual({ deadline, extension: deadline - details.escalationEndTime, reachesNonDecision: false })
@@ -469,7 +470,8 @@ describe('deposit deadline preview', () => {
 		const base = createReportingDetails()
 		const elapsed = (value: bigint) => computeEscalationFinalityElapsed(base.startBondAttoRep, base.nonDecisionThresholdAttoRep, rep(value))
 		const inheritedElapsed = elapsed(5n) - 100n
-		const details = createReportingDetails({ forkContinuation: true, forkResumedAt: 100n, forkElapsedAtStart: inheritedElapsed, currentRequiredBond: rep(3n), escalationEndTime: 200n })
+		// Resumed at 100 with `inheritedElapsed` already on the curve: the curve started at 100 - inheritedElapsed.
+		const details = createReportingDetails({ forkContinuation: true, forkResumed: true, activationTime: 100n - inheritedElapsed, currentRequiredBond: rep(3n), escalationEndTime: 200n })
 		const deadline = 100n + elapsed(8n) - inheritedElapsed
 		expect(previewReportingDeadline(details, 'yes', rep(10n))).toEqual({ deadline, extension: deadline - 200n, reachesNonDecision: false })
 	})

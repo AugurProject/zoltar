@@ -159,7 +159,7 @@ describe('Statoblast: privileged authorization matrix', () => {
 		const readSnapshot = readPoolSnapshot
 		const calls = [
 			{ name: 'activateForkMode', data: encodeFunctionData({ abi: poolAbi, functionName: 'activateForkMode', args: [] }) },
-			{ name: 'initializeForkedEscalationGame', data: encodeFunctionData({ abi: poolAbi, functionName: 'initializeForkedEscalationGame', args: [1n, 2n, 0n, QuestionOutcome.None, zeroAddress] }) },
+			{ name: 'initializeForkedEscalationGame', data: encodeFunctionData({ abi: poolAbi, functionName: 'initializeForkedEscalationGame', args: [1n, 2n, QuestionOutcome.None, zeroAddress] }) },
 			{ name: 'activate', data: encodeFunctionData({ abi: poolAbi, functionName: 'activate', args: [] }) },
 			{ name: 'setSystemState', data: encodeFunctionData({ abi: poolAbi, functionName: 'setSystemState', args: [1] }) },
 		]

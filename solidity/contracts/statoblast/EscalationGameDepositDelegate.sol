@@ -7,7 +7,6 @@ import { EscalationGameMath } from './EscalationGameMath.sol';
 import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
 import { ISecurityPoolReporterLedger } from './interfaces/ISecurityPoolReporterLedger.sol';
 import { ISecurityPool } from './interfaces/ISecurityPool.sol';
-import { ISecurityPoolForkCoordinator } from './interfaces/ISecurityPoolForkCoordinator.sol';
 import { IQuestionLedger } from './interfaces/IQuestionLedger.sol';
 import { IEscalationGameEvents } from './interfaces/IEscalationGame.sol';
 import {
@@ -85,9 +84,9 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		bool firstOrdinaryDeposit = !forkContinuation && _depositCount() == 0;
 		depositId = _appendDeposit(depositor, outcome, amountAttoRep, expectedCumulativeRepAmountAttoRep);
 		address authority = EscalationGameRepCustody.securityPool(questionLedger);
-		uint48 finalAfter = EscalationGameRepCustody.normalizeFinalAfter(_reporterFinalAfter());
+		uint48 finalAfter = EscalationGameRepCustody.normalizeFinalAfter(questionLedger, _reporterFinalAfter());
 		if (firstOrdinaryDeposit) ISecurityPool(authority).registerReporterGame(address(this));
-		EscalationGameRepCustody.receiveDeposit(authority, questionLedger, game.repToken(), amountAttoRep, finalAfter);
+		EscalationGameRepCustody.receiveDeposit(authority, game.repToken(), amountAttoRep, finalAfter);
 		// No token transfer or surplus burn runs until the new principal is credited.
 		_accrueOrdinarySurplus(questionLedger, minimumBefore);
 		ISecurityPool(authority).onQuestionFinalityChanged(finalAfter);
@@ -119,8 +118,8 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		// The cache was refreshed after this balance write, so it is the current median.
 		if (cachedBindingCapitalAttoRep >= nonDecisionThresholdAttoRep) {
 			nonDecisionState = NonDecisionState.Local;
-			nonDecisionTimestamp = block.timestamp;
-			emit NonDecisionReached(nonDecisionTimestamp);
+			nonDecisionTime = EscalationGameRepCustody.securityPoolTime(IEscalationGameDepositContext(address(this)).questionLedger());
+			emit NonDecisionReached(nonDecisionTime);
 		}
 	}
 
@@ -152,21 +151,19 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 	/// @notice Game delegatecall target, question-ledger-only: resumes a paused fork-continuation game.
 	/// @dev The forker starts the continuation, with its carry, and resumes it in one transaction, and nothing moves
 	/// the question's reporter escrow in between, so the inherited backing the factory read is still in custody.
+	/// The ledger resumes only in an operational branch, whose clock already runs on the continued timeline.
 	function resumeFromFork() external {
 		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
 		address questionLedger = game.questionLedger();
 		require(msg.sender == questionLedger, 'Only question ledger');
 		require(forkContinuation, 'No fork mode');
-		require(forkResumedAt == 0, 'Fork resumed');
-		uint248 universeId = IQuestionLedger(questionLedger).universeId();
-		ISecurityPoolForkCoordinator clock = ISecurityPool(EscalationGameRepCustody.securityPool(questionLedger)).forkController();
-		uint48 securityPoolTimeAnchor = clock.securityPoolTimeForNative(universeId, 0);
-		forkResumedAt = clock.nativeTimeForSecurityPoolTime(universeId, securityPoolTimeAnchor);
-		require(block.timestamp >= forkResumedAt, 'Security pool response period has not started');
-		if (game.getEscalationGameEndDate() >= block.timestamp)
+		require(!forkResumed, 'Fork resumed');
+		forkResumed = true;
+		uint48 current = EscalationGameRepCustody.securityPoolTime(questionLedger);
+		if (game.finalAfter() >= current)
 			EscalationGameRepCustody.scheduleFinality(questionLedger, _reporterFinalAfter());
 		IQuestionLedger(questionLedger).refreshSecurityPoolFees();
-		emit ForkContinuationResumed(forkResumedAt);
+		emit ForkContinuationResumed(current);
 	}
 
 	function _reporterFinalAfter() private view returns (uint48) {
@@ -174,8 +171,8 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		if (
 			fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None ||
 			(nonDecisionState == NonDecisionState.None && _strictStakeLeader() != BinaryOutcomes.BinaryOutcome.None)
-		) finalAfter = IEscalationGameDepositContext(address(this)).getEscalationGameEndDate();
-		require(finalAfter <= type(uint48).max, 'Reporter finality timestamp too high');
+		) finalAfter = IEscalationGameDepositContext(address(this)).finalAfter();
+		require(finalAfter <= type(uint48).max, 'Reporter finality time too high');
 		return uint48(finalAfter);
 	}
 }

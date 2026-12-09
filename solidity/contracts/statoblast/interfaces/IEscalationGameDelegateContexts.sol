@@ -15,7 +15,7 @@ interface IEscalationGameCarrySource {
 /// @dev Escalation game reads available to the deposit delegate while it runs in the game's context.
 interface IEscalationGameDepositContext {
 	function getFinalQuestionResolution() external view returns (BinaryOutcomes.BinaryOutcome);
-	function getEscalationGameEndDate() external view returns (uint256);
+	function finalAfter() external view returns (uint256);
 	function repToken() external view returns (address);
 	function questionLedger() external view returns (address);
 	function computeCurveFinalityElapsed() external view returns (uint256);

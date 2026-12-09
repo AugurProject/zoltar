@@ -160,8 +160,8 @@ export function createE2E(fixture: Fixture) {
 		return finalizeBranch(parent, outcome, sender)
 	}
 	const activationTime = async (universe: bigint) => {
-		const [, wallAnchor] = await owner().readContract({ ...(await coordinator()), functionName: 'clocks', args: [universe] })
-		return BigInt(wallAnchor)
+		const [, activatedAt] = await owner().readContract({ ...(await coordinator()), functionName: 'clocks', args: [universe] })
+		return BigInt(activatedAt)
 	}
 	const materialize = async (source: Address, child: bigint, sender = owner()) => {
 		await writeContractAndWait(sender, () => sender.writeContract({ ...forker(), functionName: 'materialize', args: [source, child, true], gas: BRANCH_GAS }))

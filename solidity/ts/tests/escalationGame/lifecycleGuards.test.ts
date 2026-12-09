@@ -114,9 +114,6 @@ describe('Escalation Game: lifecycle and guards', () => {
 		await assert.rejects(startEscalation(alreadyStarted.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep), /Invalid game start/)
 		await assert.rejects(resumeEscalationFromFork(alreadyStarted.escalationGameAddress), /No fork mode/)
 
-		const excessiveForkTime = await deployEscalationGameWithProofPool()
-		await assert.rejects(startEscalationFromFork(excessiveForkTime.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, ESCALATION_TIME_LENGTH + 1n), /execution reverted|Reverted without a reason/i)
-
 		const fork = await deployForkContinuationEscalationGame()
 		await assert.rejects(
 			attacker.writeContract({
@@ -132,7 +129,7 @@ describe('Escalation Game: lifecycle and guards', () => {
 	})
 
 	test('a continuation installs its carry as it starts, from a real source only', async () => {
-		const startArgs = (source: Address) => [reportBond, nonDecisionThresholdAttoRep, 0n, QuestionOutcome.None, false, source] as const
+		const startArgs = (source: Address) => [reportBond, nonDecisionThresholdAttoRep, QuestionOutcome.None, false, source] as const
 		const fork = await deployEscalationGameWithProofPool()
 		const start = (source: Address) => client.simulateContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: fork.escalationGameAddress, functionName: 'startFromFork', args: startArgs(source) })
 		await assert.rejects(start(zeroAddress), /Bad source game/)
@@ -208,7 +205,7 @@ describe('Escalation Game: lifecycle and guards', () => {
 			const child = await deployForkContinuationEscalationGame(0n, { source: parent.escalationGameAddress })
 			await fundEscalationGame(child.escalationGameAddress, 300n * reportBond)
 			await resumeEscalationFromFork(child.escalationGameAddress)
-			const resumedAt = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'forkResumedAt' })
+			const resumedAt = await fixture.readContinuationResumedAt(child.escalationGameAddress)
 			const beforeBoundary = await mockWindow.anvilSnapshot()
 			await mockWindow.setTime(resumedAt + elapsed)
 			assert.strictEqual(await getQuestionResolution(client, child.escalationGameAddress), QuestionOutcome.Yes)

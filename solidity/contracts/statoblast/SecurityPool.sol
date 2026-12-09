@@ -335,11 +335,11 @@ contract SecurityPool is ISecurityPool {
 		require(address(pool.escalationGame()) == game, 'Reporter game is not canonical');
 		reporters.registerGame(pool.universeId(), pool.questionId(), game);
 	}
-	function onQuestionFinalityChanged(uint48 nativeFinalAfter) external {
+	function onQuestionFinalityChanged(uint48 finalAfter) external {
 		IQuestionLedger pool = ISecurityPoolReporterIdentity(msg.sender).questionLedger();
 		_pool(address(pool));
 		require(address(pool.escalationGame()) == msg.sender, 'Finality caller is not canonical');
-		services.onQuestionFinalityChanged(pool, nativeFinalAfter);
+		services.onQuestionFinalityChanged(pool, finalAfter);
 	}
 
 	function freezeForFork() external {

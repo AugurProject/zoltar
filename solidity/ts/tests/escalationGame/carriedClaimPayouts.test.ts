@@ -178,7 +178,7 @@ describe('Escalation Game: carried claim payouts', () => {
 		await resumeEscalationFromFork(child.escalationGameAddress)
 		assert.strictEqual(await readCarryTotal(client, child.escalationGameAddress, QuestionOutcome.Yes), sourceCarryTotal)
 		assert.strictEqual(await readDepositCount(child.escalationGameAddress, QuestionOutcome.Yes), 0n, 'carried deposits stay in the source game')
-		assert.ok((await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'forkResumedAt', args: [] })) > 0n, 'continuation should resume in one call regardless of reporter count')
+		assert.ok(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'forkResumed', args: [] }), 'continuation should resume in one call regardless of reporter count')
 	})
 
 	test('sybil reporters cannot exhaust a global payout-claim cap', async () => {

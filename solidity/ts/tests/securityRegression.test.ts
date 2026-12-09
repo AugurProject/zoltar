@@ -56,7 +56,7 @@ describe('security pool security regression coverage', () => {
 		await depositOnOutcome(fixture.owner(), game, fixture.owner().account.address, QuestionOutcome.No, 25n * unit - 1n)
 		await depositOnOutcome(fixture.owner(), game, fixture.owner().account.address, QuestionOutcome.No, 10n * unit)
 		expect((await getEscalationGameOutcomeState(fixture.owner(), game, QuestionOutcome.No)).balanceAttoRep).toBe(25n * unit)
-		expect(await fixture.owner().readContract({ abi: gameArtifact.abi, address: game, functionName: 'nonDecisionTimestamp' })).toBeGreaterThan(0n)
+		expect(await fixture.owner().readContract({ abi: gameArtifact.abi, address: game, functionName: 'nonDecisionTime' })).toBeGreaterThan(0n)
 	})
 
 	test('external scalar forks support security pool choices and question continuation', async () => {

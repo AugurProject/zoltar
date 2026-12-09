@@ -57,10 +57,6 @@ function getEscalationBalanceTuple(sides: EscalationSide[]): EscalationBalanceTu
 	const noBalance = sides.find(side => side.key === 'no')?.balance ?? 0n
 	return [invalidBalance, yesBalance, noBalance]
 }
-function getContinuationTiming(details: ActiveReportingDetails) {
-	if (!details.forkContinuation || details.forkResumedAt === undefined || details.forkElapsedAtStart === undefined) return undefined
-	return { forkElapsedAtStart: details.forkElapsedAtStart, forkResumedAt: details.forkResumedAt }
-}
 function getWinningEscalationDepositClaimAmount(details: ActiveReportingDetails, outcome: ReportingOutcomeKey, deposit: Pick<EscalationDeposit, 'amountAttoRep' | 'cumulativeAmountAttoRep'>) {
 	const winningOutcomeBalance = details.sides.find(side => side.key === outcome)?.balance
 	if (winningOutcomeBalance === undefined) return undefined
@@ -295,12 +291,10 @@ export function previewReportingDeadline(details: ReportingDetails, outcome: Rep
 	const projected = projectEscalationDeposit({ amountAttoRep: amount, balancesAttoRep: getEscalationBalanceTuple(details.sides), nonDecisionThresholdAttoRep: details.nonDecisionThresholdAttoRep, outcome, startBondAttoRep: details.startBondAttoRep })
 	if (projected === undefined) return undefined
 	if (projected.reachesNonDecision) return { deadline: details.currentTime, extension: 0n, reachesNonDecision: true }
-	const continuation = getContinuationTiming(details)
-	if (details.forkContinuation && (continuation === undefined || continuation.forkResumedAt === 0n)) return undefined
+	if (details.forkContinuation && details.forkResumed !== true) return undefined
 	const projectedDeadline = projectEscalationEndTime({
 		activationTime: details.activationTime,
 		balancesAttoRep: projected.projectedBalancesAttoRep,
-		continuation,
 		nonDecisionThresholdAttoRep: details.nonDecisionThresholdAttoRep,
 		startBondAttoRep: details.startBondAttoRep,
 	})

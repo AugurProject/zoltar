@@ -214,9 +214,10 @@ describe('Statoblast: bounded fork initialization', () => {
 		expect(await owner().readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'sourceGame' })).not.toBe(zeroAddress)
 		expect(await owner().readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'sourceGame' })).toBe(parentGame)
 		expect(await owner().readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'getCarryTotalsAttoRep' })).toEqual(parentCarryTotals)
-		const [, activatedAt] = await owner().readContract({ ...(await forkCoordinatorOf(owner(), fixture.securityPool)), functionName: 'clocks', args: [childUniverse] })
-		// Activation counts as the child's first second of security pool time, so the inherited game resumes one second before it.
-		expect(await owner().readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'forkResumedAt' })).toBe(BigInt(activatedAt) - 1n)
+		const [, activatedAt, ready] = await owner().readContract({ ...(await forkCoordinatorOf(owner(), fixture.securityPool)), functionName: 'clocks', args: [childUniverse] })
+		// The inherited game resumes once its branch is operational.
+		expect(ready && activatedAt > 0).toBe(true)
+		expect(await owner().readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'forkResumed' })).toBe(true)
 		for (const [index, outcome] of outcomes.entries()) {
 			const state = await getEscalationGameOutcomeState(owner(), childGame, outcome)
 			const expected = parentStates[index]

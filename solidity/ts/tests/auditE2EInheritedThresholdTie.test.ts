@@ -124,7 +124,7 @@ describe('auditE2E: an inherited threshold tie resolves through a second-generat
 			const g = e2e.game(game)
 			expect(await owner.readContract({ ...g, functionName: 'fixedQuestionOutcome' })).toBe(BigInt(outcome))
 			expect(await owner.readContract({ ...g, functionName: 'winnerHaircutPaidByFork' })).toBe(true)
-			expect(await owner.readContract({ ...g, functionName: 'forkResumedAt' })).toBe(resumedAt)
+			expect(await owner.readContract({ ...g, functionName: 'forkResumed' })).toBe(true)
 			// The fork decided this question in the grandchild, so it is final from the branch's activation.
 			expect(await owner.readContract({ ...g, functionName: 'getEscalationGameEndDate' })).toBe(resumedAt)
 			expect(await owner.readContract({ ...g, functionName: 'getFinalQuestionResolution' })).toBe(BigInt(outcome))

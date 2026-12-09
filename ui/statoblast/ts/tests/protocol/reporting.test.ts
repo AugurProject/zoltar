@@ -37,7 +37,7 @@ function createActiveReportingClient(getDeposits: (outcomeIndex: number, startIn
 		readContract: createReadContractStub(async request => {
 			if (request.functionName === 'startBondAttoRep') return 7n
 			if (request.functionName === 'nonDecisionThresholdAttoRep') return 50n
-			if (request.functionName === 'activationTime') return 12n
+			if (request.functionName === 'startTime') return 12n
 			if (request.functionName === 'totalCostAttoRep') return 22n
 			if (request.functionName === 'getBindingCapitalAttoRep') return 11n
 			if (request.functionName === 'getOutcomeState') {
@@ -46,6 +46,7 @@ function createActiveReportingClient(getDeposits: (outcomeIndex: number, startIn
 				return { balance: [1n, 14n, 3n][args[0]] ?? 0n }
 			}
 			if (request.functionName === 'getEscalationGameEndDate') return 150n
+			if (request.functionName === 'finalAfter') return continuation !== undefined && continuation.resumedAt === 0n ? 2n ** 256n - 1n : 150n
 			if (request.functionName === 'getQuestionOutcome') return 3
 			if (request.functionName === 'getForkTime') return 0n
 			if (request.functionName === 'canTriggerOwnFork') return continuation === undefined || continuation.fixedOutcome === 3
@@ -54,8 +55,7 @@ function createActiveReportingClient(getDeposits: (outcomeIndex: number, startIn
 			if (request.functionName === 'getForkThresholdAttoRep') return 100n
 			if (request.functionName === 'escalationGame') return escalationGameAddress
 			if (request.functionName === 'forkContinuation') return continuation !== undefined
-			if (request.functionName === 'forkResumedAt') return continuation?.resumedAt ?? 0n
-			if (request.functionName === 'forkElapsedAtStart') return 0n
+			if (request.functionName === 'forkResumed') return (continuation?.resumedAt ?? 0n) !== 0n
 			if (request.functionName === 'fixedQuestionOutcome') return continuation?.fixedOutcome ?? 3
 			if (request.functionName === 'getDeposits') {
 				const args = request.args
@@ -143,6 +143,7 @@ describe('reporting protocol client', () => {
 					if (request.functionName === 'questionId') return 5n
 					if (request.functionName === 'getQuestionEndDate') return questionEndTime
 					if (request.functionName === 'getEscalationGameEndDate') return 1000n
+					if (request.functionName === 'finalAfter') return 1000n
 					if (request.functionName === 'forkContinuation') return false
 					if (request.functionName === 'repToken') return repTokenAddress
 					throw new Error(`Unexpected readContract function: ${request.functionName}`)
@@ -264,6 +265,7 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'universeId') return 9n
 				if (request.functionName === 'escalationGame') return escalationGameAddress
 				if (request.functionName === 'getEscalationGameEndDate') return 1000n
+				if (request.functionName === 'finalAfter') return 1000n
 				if (request.functionName === 'forkContinuation') return false
 				throw new Error(`Unexpected readContract function: ${request.functionName}`)
 			},
@@ -296,6 +298,7 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'universeId') return 9n
 				if (request.functionName === 'escalationGame') return escalationGameAddress
 				if (request.functionName === 'getEscalationGameEndDate') return 1000n
+				if (request.functionName === 'finalAfter') return 1000n
 				if (request.functionName === 'forkContinuation') return false
 				throw new Error(`Unexpected readContract function: ${request.functionName}`)
 			},
@@ -398,9 +401,9 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'universeId') return 9n
 				if (request.functionName === 'escalationGame') return escalationGameAddress
 				if (request.functionName === 'fixedQuestionOutcome') return 3
-				if (request.functionName === 'forkResumedAt') return 100n
-				if (request.functionName === 'forkElapsedAtStart') return 0n
+				if (request.functionName === 'forkResumed') return true
 				if (request.functionName === 'getEscalationGameEndDate') return 1000n
+				if (request.functionName === 'finalAfter') return 1000n
 				if (request.functionName === 'forkContinuation') return true
 				throw new Error(`Unexpected readContract function: ${request.functionName}`)
 			},
@@ -442,7 +445,7 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'securityPoolOf') return vaultAddress
 				if (request.functionName === 'startBondAttoRep') return 7n
 				if (request.functionName === 'nonDecisionThresholdAttoRep') return 50n
-				if (request.functionName === 'activationTime') return 12n
+				if (request.functionName === 'startTime') return 12n
 				if (request.functionName === 'totalCostAttoRep') return 22n
 				if (request.functionName === 'getBindingCapitalAttoRep') return 11n
 				if (request.functionName === 'getOutcomeState') {
@@ -454,6 +457,7 @@ describe('reporting protocol client', () => {
 					throw new Error(`Unexpected outcome state index: ${args[0].toString()}`)
 				}
 				if (request.functionName === 'getEscalationGameEndDate') return 150n
+				if (request.functionName === 'finalAfter') return 150n
 				if (request.functionName === 'getQuestionOutcome') return 3
 				if (request.functionName === 'getForkTime') return 0n
 				if (request.functionName === 'canTriggerOwnFork') return true
@@ -513,7 +517,7 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'securityPoolOf') return vaultAddress
 				if (request.functionName === 'startBondAttoRep') return 7n
 				if (request.functionName === 'nonDecisionThresholdAttoRep') return 50n
-				if (request.functionName === 'activationTime') return 12n
+				if (request.functionName === 'startTime') return 12n
 				if (request.functionName === 'totalCostAttoRep') return 22n
 				if (request.functionName === 'getBindingCapitalAttoRep') return 11n
 				if (request.functionName === 'getOutcomeState') {
@@ -525,6 +529,7 @@ describe('reporting protocol client', () => {
 					throw new Error(`Unexpected outcome state index: ${args[0].toString()}`)
 				}
 				if (request.functionName === 'getEscalationGameEndDate') return 150n
+				if (request.functionName === 'finalAfter') return 150n
 				if (request.functionName === 'getQuestionOutcome') return 3
 				if (request.functionName === 'getForkTime') return 123n
 				if (request.functionName === 'hasReachedNonDecision') return false
@@ -585,11 +590,12 @@ describe('reporting protocol client', () => {
 			readContract: createReadContractStub(async request => {
 				if (request.functionName === 'startBondAttoRep') return 7n
 				if (request.functionName === 'nonDecisionThresholdAttoRep') return 50n
-				if (request.functionName === 'activationTime') return 12n
+				if (request.functionName === 'startTime') return 12n
 				if (request.functionName === 'totalCostAttoRep') return 22n
 				if (request.functionName === 'getBindingCapitalAttoRep') return 11n
 				if (request.functionName === 'getOutcomeState') return { balance: 1n }
 				if (request.functionName === 'getEscalationGameEndDate') return 150n
+				if (request.functionName === 'finalAfter') return 150n
 				if (request.functionName === 'getQuestionOutcome') return 3
 				if (request.functionName === 'getForkTime') return 123n
 				if (request.functionName === 'hasReachedNonDecision') return false
@@ -630,7 +636,7 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'securityPoolOf') return vaultAddress
 				if (request.functionName === 'startBondAttoRep') return 7n
 				if (request.functionName === 'nonDecisionThresholdAttoRep') return 50n
-				if (request.functionName === 'activationTime') return 12n
+				if (request.functionName === 'startTime') return 12n
 				if (request.functionName === 'totalCostAttoRep') return 22n
 				if (request.functionName === 'getBindingCapitalAttoRep') return 11n
 				if (request.functionName === 'getOutcomeState') {
@@ -642,6 +648,7 @@ describe('reporting protocol client', () => {
 					throw new Error(`Unexpected outcome state index: ${args[0].toString()}`)
 				}
 				if (request.functionName === 'getEscalationGameEndDate') return 99n
+				if (request.functionName === 'finalAfter') return 99n
 				if (request.functionName === 'getQuestionOutcome') return 3
 				if (request.functionName === 'getForkTime') return 120n
 				if (request.functionName === 'hasReachedNonDecision') return false
@@ -942,6 +949,7 @@ for (const remaining of [0n, 1n, 60n, 61n]) {
 				if (request.functionName === 'escalationGame') return escalationGameAddress
 				if (request.functionName === 'forkContinuation') return false
 				if (request.functionName === 'getEscalationGameEndDate') return 1000n
+				if (request.functionName === 'finalAfter') return 1000n
 				throw new Error(`Unexpected read: ${request.functionName}`)
 			},
 		)

@@ -122,13 +122,7 @@ contract SecurityPoolForkHarness {
 	address public immutable repairAuctionImplementation;
 	uint256 public constant minimumCommitmentAttoEth = 1e15;
 	uint256 public constant initialReportPriorityFeeAttoEthPerGas = 2e9;
-	struct Clock {
-		uint48 securityPoolTimeAnchor;
-		uint48 wallAnchor;
-		bool registered;
-		bool ready;
-	}
-	mapping(uint248 => Clock) public clocks;
+	mapping(uint248 => bool) private knownUniverses;
 	mapping(uint248 => SecurityPoolCapitalLedger) public capitalLedger;
 	mapping(uint248 => mapping(uint256 => IQuestionLedger)) private pools;
 
@@ -137,7 +131,7 @@ contract SecurityPoolForkHarness {
 		zoltar = protocol;
 		components = capitalComponents;
 		repairAuctionImplementation = repairAuction;
-		clocks[0] = Clock(0, 0, true, true);
+		knownUniverses[0] = true;
 	}
 	receive() external payable {}
 	/// @dev Settlement keeps the collected fees, owed to the universe's capital ledger.
@@ -170,13 +164,12 @@ contract SecurityPoolForkHarness {
 	function prepareForkChild(uint248 source, uint256 outcome) external {
 		require(msg.sender == forkController, 'Only fork coordinator');
 		uint248 child = zoltar.ensureChild(source, outcome);
-		require(!clocks[child].registered, 'Child exists');
-		clocks[child] = Clock(securityPoolTime(source), uint48(ITestForkInitializer(forkController).getForkRecapitalizationDeadline(source)), true, false);
+		require(!knownUniverses[child], 'Child exists');
+		knownUniverses[child] = true;
 		_createCapital(child).beginForkImport();
 	}
-	function activateForkChild(uint248 u) external {
-		require(msg.sender == forkController, 'Only fork coordinator');
-		clocks[u].ready = true;
+	function activateForkChild(uint248 u) external view {
+		require(msg.sender == forkController && knownUniverses[u], 'Only fork coordinator');
 	}
 	function setPrice(uint248 u, uint256 price, uint48 expiry) external {
 		capitalLedger[u].acceptPrice(price, expiry, 1, 0);

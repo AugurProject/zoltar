@@ -14,7 +14,7 @@ import assert from '../../testSupport/simulator/utils/assert'
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { DAY, TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
-import { getEscalationGameOutcomeState } from '../../testSupport/simulator/utils/contracts/escalationGame'
+import { getEscalationGameOutcomeState, toGameNativeTime } from '../../testSupport/simulator/utils/contracts/escalationGame'
 import { getRepToken, getQuestionLedgersEscalationGame, getSystemState } from '../../testSupport/simulator/utils/contracts/questionLedger'
 import { addRepToMigrationBalance, splitMigrationRep, forkUniverse, getZoltarAddress, getZoltarForkThreshold } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
@@ -143,7 +143,8 @@ describe('Statoblast: delayed repeated-fork carry', () => {
 			const inheritedNo = await getEscalationGameOutcomeState(client, nextGame, QuestionOutcome.No)
 			assert.equal(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: nextGame, functionName: 'sourceGame' }), game, 'the next continuation must carry from the interrupted game')
 			await resumePool(nextPool.questionLedger)
-			const resumedAt = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: nextGame, functionName: 'forkResumedAt' })
+			// The branch's inherited time reads as the second before its activation, where the continuation resumes.
+			const resumedAt = await toGameNativeTime(client, nextGame, 0n)
 			const responseEnd = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: nextGame, functionName: 'getEscalationGameEndDate' })
 			assert.equal(responseEnd, resumedAt + deadline - forkAt, 'the continuation preserves only its remaining curve time')
 			const alreadyFinal = (await mockWindow.getTime()) > responseEnd

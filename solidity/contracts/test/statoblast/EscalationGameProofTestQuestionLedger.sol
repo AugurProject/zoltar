@@ -17,8 +17,12 @@ contract EscalationGameProofTestQuestionLedger {
 	EscalationGame public escalationGame;
 	// Reporter custody for the one bound game; REP is held by this contract.
 	uint256 private reporterBalanceAttoRep;
-	// The identity clock's branch anchor: a fixed-outcome continuation is final once time passes it.
-	uint48 private resumedAt;
+	// When this ledger's game is a fork continuation, the clock models a child branch: it stays at the
+	// continuation's resume value (start time plus `continuationElapsed`) until resume, then runs.
+	uint48 public resumedAt;
+	int256 public continuationElapsed;
+	/// @notice Stand-in source game start time a continuation started from this ledger copies.
+	uint256 public startTime = 1_000_000_000;
 
 	constructor(Zoltar zoltarAddress, uint248 configuredUniverseId) {
 		zoltar = zoltarAddress;
@@ -45,6 +49,15 @@ contract EscalationGameProofTestQuestionLedger {
 	function setEscalationGame(EscalationGame game) external {
 		require(address(escalationGame) == address(0), 'Escalation game proof harness already has a configured game');
 		escalationGame = game;
+	}
+
+	/// @notice Sets how far along its curve a continuation of this ledger is when it resumes (negative: activation delay pending).
+	function setContinuationElapsed(int256 elapsedAtResume) external {
+		continuationElapsed = elapsedAtResume;
+	}
+
+	function setStandInStartTime(uint256 time) external {
+		startTime = time;
 	}
 
 	function resumeEscalationGameFromFork() external {
@@ -83,24 +96,34 @@ contract EscalationGameProofTestQuestionLedger {
 		return address(0);
 	}
 
-	/// @dev The identity clock stops at the universe's native fork.
+	/// @dev Native time, stopped at the universe's native fork; a continuation's clock pauses until resume.
 	function securityPoolTime(uint248) external view virtual returns (uint48) {
 		uint256 forkTime = zoltar.getForkTime(universeId);
-		return uint48(forkTime == 0 || forkTime > block.timestamp ? block.timestamp : forkTime);
-	}
-
-	function securityPoolTimeForNative(uint248, uint48 timestamp) public view virtual returns (uint48) {
-		if (timestamp != 0) return timestamp;
-		return resumedAt == 0 ? uint48(block.timestamp) : resumedAt;
+		uint256 wall = forkTime == 0 || forkTime > block.timestamp ? block.timestamp : forkTime;
+		if (!_isContinuation()) return uint48(wall);
+		uint256 base = _resumeClock();
+		if (resumedAt == 0 || wall <= resumedAt) return uint48(base);
+		return uint48(base + wall - resumedAt);
 	}
 
 	function nativeTimeForSecurityPoolTime(uint248, uint48 timestamp) external view virtual returns (uint48) {
-		return timestamp;
+		if (!_isContinuation()) return timestamp;
+		uint256 base = _resumeClock();
+		uint256 resumed = resumedAt == 0 ? block.timestamp : resumedAt;
+		return uint48(timestamp <= base ? resumed : resumed + timestamp - base);
 	}
 
-	/// @dev A fork-fixed question is final from the branch anchor, which this identity clock places at resume.
+	/// @dev A fork-fixed question is final from the branch anchor, which this clock places at resume.
 	function fixedQuestionFinalAfter(uint248, uint256) external view virtual returns (uint48) {
-		return securityPoolTimeForNative(0, 0);
+		return uint48(_resumeClock());
+	}
+
+	function _isContinuation() private view returns (bool) {
+		return address(escalationGame) != address(0) && escalationGame.forkContinuation();
+	}
+
+	function _resumeClock() private view returns (uint256) {
+		return uint256(int256(escalationGame.startTime()) + continuationElapsed);
 	}
 
 	function registerReporterGame(address game) external virtual {

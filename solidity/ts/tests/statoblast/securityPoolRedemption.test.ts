@@ -1,3 +1,4 @@
+import { getActivationTime } from '../../testSupport/simulator/utils/contracts/escalationGame'
 import { collateralBalance } from './burnEvidence'
 import { describe, expect, test } from 'bun:test'
 import { parseAbi, zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
@@ -277,7 +278,7 @@ describe('Statoblast: native finalized security pool redemptions', () => {
 		const firstReportHash = await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: firstReportPool, functionName: 'depositWalletRepToEscalationGame', args: [1, 100n * unit], gas: 16_777_216n }))
 		const fullDepthFirstReportGas = (await owner.getTransactionReceipt({ hash: firstReportHash })).gasUsed
 		expect(await owner.readContract({ abi: poolArtifact.abi, address: firstReportPool, functionName: 'escalationGame' })).toBe(predictedGame)
-		expect(await owner.readContract({ abi: gameArtifact.abi, address: predictedGame, functionName: 'activationTime' })).toBeGreaterThan(forkAt + 3n * DAY)
+		expect(await getActivationTime(owner, predictedGame)).toBeGreaterThan(forkAt + 3n * DAY)
 		expect(fullDepthFirstReportGas).toBeLessThan(12_000_000n)
 		if (process.env['COMMITMENT_REPORT_GAS'] === '1') console.log({ fullDepthFirstReportGas })
 		await mockWindow.anvilRevert(fullDepth)
@@ -324,7 +325,7 @@ describe('Statoblast: native finalized security pool redemptions', () => {
 		expect(beforeReport[0].resolutionFeeCharged).toBe(false)
 		expect(firstReport.resolutionFeeCharged).toBe(false)
 		const childGame = await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })
-		const activation = await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'activationTime' })
+		const activation = await getActivationTime(owner, childGame)
 		await mockWindow.setTime(activation - 1n)
 		const disputeHash = await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'depositWalletRepToEscalationGame', args: [2, 200n * unit], gas: 10_000_000n }))
 		expect((await owner.getTransactionReceipt({ hash: disputeHash })).gasUsed).toBeLessThan(10_000_000n)

@@ -1408,7 +1408,9 @@ test('report review shows the wallet and staked REP at the freshly checked block
 		if (request.functionName === 'nonDecisionThresholdAttoRep') return 20n * rep
 		if (request.functionName === 'getOutcomeBalancesAttoRep') return [0n, 13n * rep, 14n * rep]
 		if (request.functionName === 'forkContinuation') return false
-		if (request.functionName === 'activationTime') return 1n
+		if (request.functionName === 'startTime') return 1n
+		if (request.functionName === 'finalAfter') return 1000n
+		if (request.functionName === 'fixedQuestionOutcome') return 3
 		if (request.functionName === 'startBondAttoRep') return rep
 		if (request.functionName === 'getLocalUnresolvedPrincipalByVaultAndOutcome') {
 			expect(request.blockNumber).toBe(1n)

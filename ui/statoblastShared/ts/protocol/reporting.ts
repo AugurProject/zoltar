@@ -28,15 +28,28 @@ import { withTimeout } from '@zoltar/ui-core-shared/lib/promise.js'
 import { readWinningClaimReview } from './reportingClaimReview.js'
 import { getSecondLargestEscalationBalance, getStrictLeadingEscalationOutcome } from '../lib/reportingOutcomeBalances.js'
 
+const NO_DEADLINE = 2n ** 256n - 1n
+
+/**
+ * The native time a game's curve starts. Game times are security pool time, which runs in step with native time
+ * while the universe is operational and unforked, so the game's display end date fixes the offset. Undefined
+ * while the game has no deadline (unstarted, or a continuation not yet resumed).
+ */
+async function readEscalationNativeStart(client: ReadClient, address: Address, blockNumber?: bigint) {
+	const game = { address, abi: statoblast_EscalationGame_EscalationGame.abi, ...(blockNumber === undefined ? {} : { blockNumber }) }
+	const [startTime, finalAfter, endDate] = await Promise.all([client.readContract({ ...game, functionName: 'startTime' }), client.readContract({ ...game, functionName: 'finalAfter' }), client.readContract({ ...game, functionName: 'getEscalationGameEndDate' })])
+	return finalAfter === NO_DEADLINE ? undefined : startTime + endDate - finalAfter
+}
+
 async function projectCheckedResponseDeadline(client: ReadClient, address: Address, blockNumber: bigint, threshold: bigint, balancesAttoRep: EscalationBalanceTuple) {
 	const game = { address, abi: statoblast_EscalationGame_EscalationGame.abi, blockNumber }
-	const [activationTime, startBondAttoRep, forkContinuation] = await Promise.all([client.readContract({ ...game, functionName: 'activationTime' }), client.readContract({ ...game, functionName: 'startBondAttoRep' }), client.readContract({ ...game, functionName: 'forkContinuation' })])
-	if (forkContinuation) {
-		const [forkResumedAt, forkElapsedAtStart, fixed] = await Promise.all([client.readContract({ ...game, functionName: 'forkResumedAt' }), client.readContract({ ...game, functionName: 'forkElapsedAtStart' }), client.readContract({ ...game, functionName: 'fixedQuestionOutcome' })])
-		if (forkResumedAt === 0n || getReportingOutcomeKey(fixed) !== 'none') return undefined
-		return projectEscalationEndTime({ activationTime, startBondAttoRep, nonDecisionThresholdAttoRep: threshold, balancesAttoRep, continuation: { forkResumedAt, forkElapsedAtStart } })
-	}
-	if (activationTime === 0n) return undefined
+	const [startBondAttoRep, forkContinuation, fixed, activationTime] = await Promise.all([
+		client.readContract({ ...game, functionName: 'startBondAttoRep' }),
+		client.readContract({ ...game, functionName: 'forkContinuation' }),
+		client.readContract({ ...game, functionName: 'fixedQuestionOutcome' }),
+		readEscalationNativeStart(client, address, blockNumber),
+	])
+	if (activationTime === undefined || (forkContinuation && getReportingOutcomeKey(fixed) !== 'none')) return undefined
 	return projectEscalationEndTime({ activationTime, startBondAttoRep, nonDecisionThresholdAttoRep: threshold, balancesAttoRep })
 }
 
@@ -178,13 +191,12 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 	const forkContinuationSnapshot = await readForkContinuation(client, escalationGameAddress)
 	const continuationTiming = forkContinuationSnapshot
 		? await Promise.all([
-				client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkResumedAt', args: [] }),
-				client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkElapsedAtStart', args: [] }),
+				client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkResumed', args: [] }),
 				client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'fixedQuestionOutcome', args: [] }),
 			])
 		: undefined
 	const walletReportingStatePromise = loadViewerReportingWalletState(client, questionLedgerAddress, accountAddress)
-	const [startBondAttoRep, nonDecisionThresholdAttoRep, activationTime, totalCostAttoRep, bindingCapital, invalidOutcomeState, yesOutcomeState, noOutcomeState, escalationEndTime, universeForkTime, hasReachedNonDecision, walletReportingState] = await Promise.all([
+	const [startBondAttoRep, nonDecisionThresholdAttoRep, nativeStart, totalCostAttoRep, bindingCapital, invalidOutcomeState, yesOutcomeState, noOutcomeState, escalationEndTime, universeForkTime, hasReachedNonDecision, walletReportingState] = await Promise.all([
 		client.readContract({
 			abi: statoblast_EscalationGame_EscalationGame.abi,
 			functionName: 'startBondAttoRep',
@@ -197,12 +209,7 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 			address: escalationGameAddress,
 			args: [],
 		}),
-		client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
-			functionName: 'activationTime',
-			address: escalationGameAddress,
-			args: [],
-		}),
+		readEscalationNativeStart(client, escalationGameAddress),
 		client.readContract({
 			abi: statoblast_EscalationGame_EscalationGame.abi,
 			functionName: 'totalCostAttoRep',
@@ -275,13 +282,12 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 	}
 	const canTriggerOwnFork = hasReachedNonDecision && (await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'canTriggerOwnFork' }))
 	let reportingBlockedReason: string | undefined
-	if (continuationTiming?.[2] !== undefined && getReportingOutcomeKey(continuationTiming[2]) !== 'none') reportingBlockedReason = reportingCopy.inheritedOutcomeReportingClosed
-	else if (forkContinuationSnapshot && continuationTiming?.[0] === 0n) reportingBlockedReason = reportingCopy.continuationNotResumed
+	if (continuationTiming?.[1] !== undefined && getReportingOutcomeKey(continuationTiming[1]) !== 'none') reportingBlockedReason = reportingCopy.inheritedOutcomeReportingClosed
+	else if (forkContinuationSnapshot && continuationTiming?.[0] === false) reportingBlockedReason = reportingCopy.continuationNotResumed
 	let latestEscalationEndTime: bigint | undefined
 	if (includeSchedule && settlementState === 'locked' && !hasReachedNonDecision && reportingBlockedReason === undefined) {
 		const duration = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'computeTimeSinceStartFromAttritionCostAttoRep', args: [nonDecisionThresholdAttoRep], blockNumber: block.number })
-		if (continuationTiming === undefined) latestEscalationEndTime = activationTime + duration
-		else latestEscalationEndTime = continuationTiming[0] + (duration > continuationTiming[1] ? duration - continuationTiming[1] : 0n)
+		if (nativeStart !== undefined) latestEscalationEndTime = nativeStart + duration
 	}
 
 	return {
@@ -308,11 +314,11 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 		status: 'active',
 		systemState,
 		settlementState,
-		activationTime,
+		// A game with no deadline yet has not started its curve.
+		activationTime: nativeStart ?? escalationEndTime,
 		totalCostAttoRep,
 		forkContinuation: forkContinuationSnapshot,
-		forkResumedAt: continuationTiming?.[0],
-		forkElapsedAtStart: continuationTiming?.[1],
+		forkResumed: continuationTiming?.[0],
 		universeId,
 		parentWithdrawalEnabled: settlementState === 'resolved',
 		...walletReportingState,

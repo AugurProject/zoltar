@@ -1271,7 +1271,7 @@ describe('Solidity bytecode coverage helpers', () => {
 			const data =
 				method === 'deployStartedGame'
 					? encodeFunctionData({ abi: test_statoblast_CoverageHelpersHarness_EscalationGameFactoryCoverageQuestionLedger.abi, functionName: method, args: [escalationGameFactoryAddress, ATTO_REP, 2n * ATTO_REP] })
-					: encodeFunctionData({ abi: test_statoblast_CoverageHelpersHarness_EscalationGameFactoryCoverageQuestionLedger.abi, functionName: method, args: [escalationGameFactoryAddress, ATTO_REP, 2n * ATTO_REP, 0n] })
+					: encodeFunctionData({ abi: test_statoblast_CoverageHelpersHarness_EscalationGameFactoryCoverageQuestionLedger.abi, functionName: method, args: [escalationGameFactoryAddress, ATTO_REP, 2n * ATTO_REP] })
 			await assert.rejects(transact(unboundPool, data), /Reporter security pool required/)
 		}
 

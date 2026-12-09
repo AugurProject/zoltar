@@ -149,7 +149,7 @@ export interface PoolSnapshot {
 	ownQuestionForkSpender: Address
 	escalationCanTriggerOwnFork: boolean
 	escalationForkContinuation: boolean
-	escalationForkResumedAt: string
+	escalationForkResumed: boolean
 	escalationGameEndTime: string
 	escalationHasReachedNonDecision: boolean
 	escalationNonDecisionState: number

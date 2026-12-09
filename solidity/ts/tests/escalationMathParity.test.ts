@@ -49,12 +49,11 @@ describe('Escalation math parity', () => {
 		client = fixture.client
 	})
 
-	test('continuation offsets include pending activation but reject clocks outside the reporting window', async () => {
-		const { escalationGameAddress } = await deployEscalationGameWithProofPool()
-		await assert.rejects(startEscalationFromFork(escalationGameAddress, -3n * DAY - 1n), /Invalid fork elapsed time/)
-		await assert.rejects(startEscalationFromFork(escalationGameAddress, 49n * DAY + 1n), /Invalid fork elapsed time/)
+	test('a continuation keeps its source start time, including activation delay still pending', async () => {
+		const { escalationGameAddress, testQuestionLedgerAddress } = await deployEscalationGameWithProofPool()
 		await startEscalationFromFork(escalationGameAddress, -3n * DAY)
-		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkElapsedAtStart' }), -3n * DAY)
+		const sourceStart = await client.readContract({ abi: escalationGameProofTestPoolArtifact.abi, address: testQuestionLedgerAddress, functionName: 'startTime' })
+		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'startTime' }), sourceStart)
 		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'totalCostAttoRep' }), 0n)
 	})
 

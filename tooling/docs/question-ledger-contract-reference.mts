@@ -1,6 +1,6 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const questionLedgerContractReference: ContractReference = {
-	compiledAbiFingerprint: '02207cc4d890271ca1f1f07c2efb1f88d00f00bb2cbc7ffe676ed800d79c6950',
+	compiledAbiFingerprint: 'a366a0e7e6ccc89d96cfe32805c7568424d4ea8d7666d1fde6d88b40fe9b5c4d',
 	name: 'QuestionLedger',
 	interactionNotes: 'See the [security pool module boundaries](./contract-inventory.html#security-pool-boundary) for capital, settlement, and reporter custody.',
 	purpose: 'Question ledger for one shared security pool, question and universe. Shares and reporting are question-specific; provider capital, settlement cash and fees are accounted centrally.',
@@ -244,14 +244,14 @@ export const questionLedgerContractReference: ContractReference = {
 			signals: '`SystemStateSet` on the transition to forked, and none for a repeated call; relevant share, reporting or central accounting events; no standalone vault accounting.',
 		},
 		{
-			call: '`initializeForkedEscalationGame(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome, sourceGame)`',
+			call: '`initializeForkedEscalationGame(startBondAttoRep, nonDecisionThresholdAttoRep, fixedQuestionOutcome, sourceGame)`',
 			caller: 'QuestionForker only',
 			declarations: [
 				{
 					name: 'initializeForkedEscalationGame',
 				},
 			],
-			effect: 'Deploys a continuation of `sourceGame` with the inherited bond, threshold, elapsed time and outcome, started with that game’s per-outcome carried totals and resolution balances. Sources export only live carry, which never contains spent deposits.',
+			effect: 'Deploys a continuation of `sourceGame` with the inherited bond, threshold, start time and outcome, started with that game’s per-outcome carried totals and resolution balances. Sources export only live carry, which never contains spent deposits.',
 			preconditions: 'No existing game.',
 			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
 		},

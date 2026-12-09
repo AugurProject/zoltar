@@ -365,9 +365,9 @@ contract QuestionLedger {
 	}
 
 	/// @notice Forker-only: deploys the fork-continuation escalation game of `sourceGame`, started with its carry.
-	function initializeForkedEscalationGame(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, int256 elapsedAtFork, BinaryOutcomes.BinaryOutcome fixedQuestionOutcome, address sourceGame) external onlyForker {
+	function initializeForkedEscalationGame(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, BinaryOutcomes.BinaryOutcome fixedQuestionOutcome, address sourceGame) external onlyForker {
 		require(address(escalationGame) == address(0), 'Game already initialized');
-		escalationGame = escalationGameFactory.deployEscalationGameFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome, sourceGame);
+		escalationGame = escalationGameFactory.deployEscalationGameFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, fixedQuestionOutcome, sourceGame);
 		emit EscalationGameSet(escalationGame);
 	}
 

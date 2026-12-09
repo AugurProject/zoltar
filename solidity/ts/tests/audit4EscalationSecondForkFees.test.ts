@@ -36,8 +36,8 @@ describe('audit4: a second fork interrupts a continued game while holding fees a
 		]
 		for (const [sender, outcome, amount] of plan) await e2e.deposit(sender, source, outcome, amount)
 		const game0 = await e2e.gameOf(source)
-		const read = <Name extends 'forkResumedAt' | 'forkElapsedAtStart' | 'totalCostAttoRep' | 'getEscalationGameEndDate' | 'getFinalQuestionResolution' | 'activationTime' | 'getQuestionResolution'>(game: Address, functionName: Name) => owner.readContract({ ...e2e.game(game), functionName })
-		const activation = await read(game0, 'activationTime')
+		const read = <Name extends 'forkResumed' | 'totalCostAttoRep' | 'getEscalationGameEndDate' | 'getFinalQuestionResolution' | 'startTime' | 'getQuestionResolution'>(game: Address, functionName: Name) => owner.readContract({ ...e2e.game(game), functionName })
+		const activation = await read(game0, 'startTime')
 		const end0 = await read(game0, 'getEscalationGameEndDate')
 		// Run the origin game five days past activation so the cost curve has started to rise.
 		const fork0Target = activation + 5n * DAY
@@ -63,8 +63,9 @@ describe('audit4: a second fork interrupts a continued game while holding fees a
 		const childA = await e2e.materialize(source, A)
 		const anchorA = await resumedAt(A)
 		// The continuation resumes at its branch activation with the origin's elapsed time and cost.
-		expect(await read(childA.game, 'forkResumedAt')).toBe(anchorA)
-		expect(await read(childA.game, 'forkElapsedAtStart')).toBe(fork0 - activation)
+		expect(await read(childA.game, 'forkResumed')).toBe(true)
+		// It keeps the origin game's start on the shared security pool timeline, so its elapsed time is fork0 - activation.
+		expect(await read(childA.game, 'startTime')).toBe(activation)
 		expect(await base.mockWindow.getTime()).toBeLessThan(anchorA + DAY)
 		const remaining0 = end0 - fork0
 		const endA0 = await read(childA.game, 'getEscalationGameEndDate')
@@ -92,7 +93,8 @@ describe('audit4: a second fork interrupts a continued game while holding fees a
 		const forkA = await e2e.forkOn(r6, A, await e2e.unrelatedQuestion('audit4 fees: second unrelated fork'))
 		const costA = await read(childA.game, 'totalCostAttoRep')
 		const provisionalA = await read(childA.game, 'getQuestionResolution')
-		const elapsedA = fork0 - activation + (forkA - anchorA)
+		// The frozen cost is the curve at the elapsed time carried through both forks.
+		expect(costA).toBe(await owner.readContract({ ...e2e.game(childA.game), functionName: 'computeIterativeAttritionCostAttoRep', args: [fork0 - activation + (forkA - anchorA)] }))
 		// The interrupted child stays frozen however much wall time passes.
 		await base.mockWindow.setTime(endA + 3n * DAY)
 		expect(await read(childA.game, 'getFinalQuestionResolution')).toBe(NONE)
@@ -105,8 +107,8 @@ describe('audit4: a second fork interrupts a continued game while holding fees a
 
 		// ---- prompt grandchild AA ----
 		const childAA = await e2e.materialize(childA.pool, AA)
-		expect(await read(childAA.game, 'forkResumedAt')).toBe(anchorAA)
-		expect(await read(childAA.game, 'forkElapsedAtStart')).toBe(elapsedA)
+		expect(await read(childAA.game, 'forkResumed')).toBe(true)
+		expect(await read(childAA.game, 'startTime')).toBe(activation)
 		expect(await e2e.balances(childAA.game)).toEqual(balancesA)
 		expect(await e2e.gameBalance(childAA.game)).toBe(backing)
 		expect(await read(childAA.game, 'getFinalQuestionResolution')).toBe(NONE)
@@ -148,8 +150,8 @@ describe('audit4: a second fork interrupts a continued game while holding fees a
 		const anchorAB = await resumedAt(AB)
 		expect(anchorAB).toBeGreaterThan(anchorAA)
 		const childAB = await e2e.materialize(childA.pool, AB)
-		expect(await read(childAB.game, 'forkResumedAt')).toBe(anchorAB)
-		expect(await read(childAB.game, 'forkElapsedAtStart')).toBe(elapsedA)
+		expect(await read(childAB.game, 'forkResumed')).toBe(true)
+		expect(await read(childAB.game, 'startTime')).toBe(activation)
 		const endAB = await read(childAB.game, 'getEscalationGameEndDate')
 		expect(endAB).toBe(anchorAB + remainingA)
 		const now = await base.mockWindow.getTime()

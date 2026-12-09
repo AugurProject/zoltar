@@ -18,8 +18,9 @@ abstract contract EscalationGameState is EscalationGameStorage, IEscalationGameE
 	address internal immutable owner;
 	address internal immutable depositDelegate;
 
-	event GameStarted(uint256 activationTime, uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep);
-	event GameContinuedFromFork(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, int256 elapsedAtFork);
+	/// @notice Times are security pool time.
+	event GameStarted(uint256 startTime, uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep);
+	event GameContinuedFromFork(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, uint256 startTime);
 	/// @notice An assessed carried haircut already funded by the native fork; no burn occurs on this claim.
 	event WinningHaircutPrepaid(BinaryOutcomes.BinaryOutcome indexed outcome, uint256 indexed depositId, uint256 assessedHaircutAttoRep);
 	/// @notice A winning deposit was claimed. `depositId` names the game that accepted it, its outcome and its

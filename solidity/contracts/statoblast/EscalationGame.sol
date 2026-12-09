@@ -5,7 +5,8 @@ import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { EscalationGameMath } from './EscalationGameMath.sol';
 import { EscalationGameSettlement } from './EscalationGameSettlement.sol';
 import { EscalationGameState } from './EscalationGameState.sol';
-import { ESCALATION_TIME_LENGTH, NonDecisionState } from './EscalationGameTypes.sol';
+import { NonDecisionState } from './EscalationGameTypes.sol';
+import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
 import { EscalationGameDepositDelegate } from './EscalationGameDepositDelegate.sol';
 
 contract EscalationGame is EscalationGameSettlement {
@@ -15,22 +16,21 @@ contract EscalationGame is EscalationGameSettlement {
 	function start(uint256 _startBondAttoRep, uint256 _nonDecisionThresholdAttoRep) external {
 		_initializeStartParams(_startBondAttoRep, _nonDecisionThresholdAttoRep);
 		fixedQuestionOutcome = BinaryOutcomes.BinaryOutcome.None;
-		activationTime = block.timestamp + ACTIVATION_DELAY;
-		emit GameStarted(activationTime, startBondAttoRep, nonDecisionThresholdAttoRep);
+		startTime = EscalationGameRepCustody.securityPoolTime(address(questionLedger())) + ACTIVATION_DELAY;
+		emit GameStarted(startTime, startBondAttoRep, nonDecisionThresholdAttoRep);
 	}
 
 	/// @notice Starts a fork continuation of `source`, the game it continues, and installs that game's carry in the same call.
-	function startFromFork(uint256 _startBondAttoRep, uint256 _nonDecisionThresholdAttoRep, int256 elapsedAtFork, BinaryOutcomes.BinaryOutcome _fixedQuestionOutcome, bool _winnerHaircutPaidByFork, address source) external {
+	/// @dev The child's clock starts where the source universe's stopped, so the continuation keeps the source's start time.
+	function startFromFork(uint256 _startBondAttoRep, uint256 _nonDecisionThresholdAttoRep, BinaryOutcomes.BinaryOutcome _fixedQuestionOutcome, bool _winnerHaircutPaidByFork, address source) external {
 		_initializeStartParams(_startBondAttoRep, _nonDecisionThresholdAttoRep);
-		if (elapsedAtFork < -int256(ACTIVATION_DELAY) || elapsedAtFork > int256(ESCALATION_TIME_LENGTH))
-			revert('Invalid fork elapsed time');
 		require(source != address(0) && source != address(this), 'Bad source game');
 		forkContinuation = true;
-		forkElapsedAtStart = elapsedAtFork;
+		startTime = EscalationGame(source).startTime();
 		fixedQuestionOutcome = _fixedQuestionOutcome;
 		winnerHaircutPaidByFork = _winnerHaircutPaidByFork;
 		sourceGame = source;
-		emit GameContinuedFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork);
+		emit GameContinuedFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, startTime);
 		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.installForkCarry, ()));
 	}
 
@@ -42,7 +42,7 @@ contract EscalationGame is EscalationGameSettlement {
 		// One reason covers every rejection: the question ledger runs this preview inside its deposit after
 		// reporting its own 'Forked' and 'Pool inactive' failures.
 		// Deposits close once the curve passes the median and a provisional leader exists.
-		require((!forkContinuation || (forkResumedAt != 0 && fixedQuestionOutcome == BinaryOutcomes.BinaryOutcome.None)) && _getUniverseForkTime() == 0 && outcome != BinaryOutcomes.BinaryOutcome.None && nonDecisionState == NonDecisionState.None && getQuestionResolution() == BinaryOutcomes.BinaryOutcome.None, 'Invalid deposit preview');
+		require((!forkContinuation || (forkResumed && fixedQuestionOutcome == BinaryOutcomes.BinaryOutcome.None)) && _getUniverseForkTime() == 0 && outcome != BinaryOutcomes.BinaryOutcome.None && nonDecisionState == NonDecisionState.None && getQuestionResolution() == BinaryOutcomes.BinaryOutcome.None, 'Invalid deposit preview');
 		require(amountAttoRep >= startBondAttoRep, 'Invalid deposit preview');
 		// A full outcome has no room, so the math accepts nothing and the check below rejects it.
 		(acceptedAmountAttoRep, resultingCumulativeAmountAttoRep) = EscalationGameMath.computeAcceptedDepositAmount(uint256(outcome), amountAttoRep, nonDecisionThresholdAttoRep, getOutcomeBalancesAttoRep());

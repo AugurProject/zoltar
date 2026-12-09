@@ -38,7 +38,7 @@ describe('escalation game clones', () => {
 		const bindings = `0x${pool().slice(2).padStart(64, '0')}${getRepTokenAddress(fixture.base.genesisUniverse).slice(2).padStart(64, '0')}` as const
 		expect(code?.toLowerCase()).toBe(boundCloneRuntimeCode(implementation, bindings).toLowerCase())
 		expect(getAddress(await fixture.owner().readContract({ abi: gameArtifact.abi, address: predicted, functionName: 'questionLedger' }))).toBe(getAddress(pool()))
-		expect(await fixture.owner().readContract({ abi: gameArtifact.abi, address: predicted, functionName: 'activationTime' })).toBeGreaterThan(fixture.base.questionData.endTime)
+		expect(await fixture.owner().readContract({ abi: gameArtifact.abi, address: predicted, functionName: 'startTime' })).toBeGreaterThan(fixture.base.questionData.endTime)
 		// The game is started at creation, so it is never reachable unstarted.
 		expect(await fixture.owner().readContract({ abi: gameArtifact.abi, address: predicted, functionName: 'startBondAttoRep' })).toBeGreaterThan(0n)
 	})
@@ -64,12 +64,12 @@ describe('escalation game clones', () => {
 		const poolClient = createWriteClient(fixture.base.mockWindow, BigInt(pool()))
 		// A stand-in source game exporting an empty carry, which the continuation installs as it starts.
 		const source = await deployContract(owner, encodeDeployData({ abi: carrySourceArtifact.abi, bytecode: `0x${carrySourceArtifact.evm.bytecode.object}`, args: [getZoltarAddress(), fixture.base.genesisUniverse] }))
-		await writeContractAndWait(poolClient, () => poolClient.writeContract({ ...target, functionName: 'deployEscalationGameFromFork', args: [unit, 2n * unit, 0n, 3, source] }))
+		await writeContractAndWait(poolClient, () => poolClient.writeContract({ ...target, functionName: 'deployEscalationGameFromFork', args: [unit, 2n * unit, 3, source] }))
 		expect(getAddress(await owner.readContract({ abi: gameArtifact.abi, address: await owner.readContract({ ...target, functionName: 'escalationGameAddress', args: [pool()] }), functionName: 'sourceGame' }))).toBe(getAddress(source))
 		const game = await owner.readContract({ ...target, functionName: 'escalationGameAddress', args: [pool()] })
 		expect(await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'startBondAttoRep' })).toBe(unit)
 		// The ledger fixes the clone's CREATE2 address, so a second deployment of either kind fails.
-		await expect(poolClient.simulateContract({ ...target, functionName: 'deployEscalationGameFromFork', args: [3n * unit, 4n * unit, 1n, 3, source] })).rejects.toThrow('Clone deployment failed')
+		await expect(poolClient.simulateContract({ ...target, functionName: 'deployEscalationGameFromFork', args: [3n * unit, 4n * unit, 3, source] })).rejects.toThrow('Clone deployment failed')
 		await expect(poolClient.simulateContract({ ...target, functionName: 'deployEscalationGame', args: [3n * unit, 4n * unit] })).rejects.toThrow('Clone deployment failed')
 		// The game itself refuses a second start and any starter but its factory.
 		await expect(fixture.other().simulateContract({ abi: gameArtifact.abi, address: game, functionName: 'start', args: [3n * unit, 4n * unit] })).rejects.toThrow('Only owner')

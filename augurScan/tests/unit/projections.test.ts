@@ -408,7 +408,7 @@ describe('state projections', () => {
 			entityType: 'price-coordinator',
 			entityIdentity: pool.toLowerCase(),
 		})
-		expect(projectionsFrom(log('GameStarted', { activationTime: '1' })).at(-1)).toMatchObject({
+		expect(projectionsFrom(log('GameStarted', { startTime: '1' })).at(-1)).toMatchObject({
 			domain: 'escalation',
 			entityIdentity: pool.toLowerCase(),
 		})

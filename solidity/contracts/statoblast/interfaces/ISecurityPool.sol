@@ -57,7 +57,7 @@ interface ISecurityPool {
 	/// @dev The canonical game of a registered question ledger only.
 	function registerReporterGame(address game) external;
 	/// @dev The canonical game of a registered question ledger only.
-	function onQuestionFinalityChanged(uint48 nativeFinalAfter) external;
+	function onQuestionFinalityChanged(uint48 finalAfter) external;
 	/// @dev The canonical question forker of a registered question ledger only.
 	function forkWithReporterQuestion(IQuestionLedger pool, address payer) external;
 }

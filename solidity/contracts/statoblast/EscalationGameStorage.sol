@@ -11,15 +11,16 @@ import { Constants } from '../Constants.sol';
 /// execute with the original caller and the host's storage, not their own accounts.
 abstract contract EscalationGameStorage {
 	uint256 internal constant ACTIVATION_DELAY = Constants.FORK_RESPONSE_DELAY;
-	uint256 public activationTime;
+	// Every time below is security pool time (`ISecurityPoolForkCoordinator.securityPoolTime`), which pauses at
+	// forks; a continuation shares its source game's timeline. The curve starts at `startTime`.
+	uint256 public startTime;
 	uint256 public nonDecisionThresholdAttoRep;
 	uint256 public startBondAttoRep;
 	uint256 internal lnRatioScaled;
-	uint256 public nonDecisionTimestamp;
+	uint256 public nonDecisionTime;
 	bool public forkContinuation;
-	// Negative elapsed time preserves activation delay still pending at the fork.
-	int256 public forkElapsedAtStart;
-	uint256 public forkResumedAt;
+	// A continuation takes deposits and has a deadline only once its ledger resumes it.
+	bool public forkResumed;
 	// The game this fork continuation continues, fixed when it starts; always zero in an ordinary game.
 	// Carried deposits are read from games along this chain.
 	address public sourceGame;
@@ -37,8 +38,7 @@ abstract contract EscalationGameStorage {
 	bool public ordinarySettlementInitialized;
 	BinaryOutcomes.BinaryOutcome internal ordinarySettlementOutcome;
 	uint256 public ordinaryWinningReserveAttoRep;
-	// Cache elapsed curve time, never the wall-clock deadline: fork pauses and
-	// activation/resume anchors remain authoritative when the deadline is read.
+	// The curve second at which the current binding capital is crossed; the deadline is `startTime` plus it.
 	uint256 internal cachedBindingCapitalAttoRep;
 	uint256 internal cachedFinalityElapsed;
 

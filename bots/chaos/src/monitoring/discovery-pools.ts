@@ -193,7 +193,7 @@ export async function discoverPools({
 		const [
 			escalationCanTriggerOwnFork,
 			escalationForkContinuation,
-			escalationForkResumedAt,
+			escalationForkResumed,
 			escalationGameEndTime,
 			escalationHasReachedNonDecision,
 			escalationNonDecisionState,
@@ -204,11 +204,11 @@ export async function discoverPools({
 			escalationFinalQuestionResolution,
 		] =
 			escalationAddress === zeroAddress
-				? [false, false, 0n, 0n, false, 0n, 0n, 0n, [0n, 0n, 0n] as const, false, 3n]
+				? [false, false, false, 0n, false, 0n, 0n, 0n, [0n, 0n, 0n] as const, false, 3n]
 				: await drainConcurrent([
 						client.readContract({ abi: abis.escalationGameAbi, address: escalationAddress, blockNumber, functionName: 'canTriggerOwnFork' }),
 						client.readContract({ abi: abis.escalationGameAbi, address: escalationAddress, blockNumber, functionName: 'forkContinuation' }),
-						client.readContract({ abi: abis.escalationGameAbi, address: escalationAddress, blockNumber, functionName: 'forkResumedAt' }),
+						client.readContract({ abi: abis.escalationGameAbi, address: escalationAddress, blockNumber, functionName: 'forkResumed' }),
 						client.readContract({ abi: abis.escalationGameAbi, address: escalationAddress, blockNumber, functionName: 'getEscalationGameEndDate' }),
 						client.readContract({ abi: abis.escalationGameAbi, address: escalationAddress, blockNumber, functionName: 'hasReachedNonDecision' }),
 						client.readContract({ abi: abis.escalationGameAbi, address: escalationAddress, blockNumber, functionName: 'nonDecisionState' }),
@@ -277,7 +277,7 @@ export async function discoverPools({
 			ownQuestionForkShortfallAttoRep: ownQuestionForkShortfallAttoRep.toString(),
 			escalationCanTriggerOwnFork,
 			escalationForkContinuation,
-			escalationForkResumedAt: escalationForkResumedAt.toString(),
+			escalationForkResumed,
 			escalationGameEndTime: escalationGameEndTime.toString(),
 			escalationHasReachedNonDecision,
 			escalationNonDecisionState: bigintToSafeNumber(escalationNonDecisionState),

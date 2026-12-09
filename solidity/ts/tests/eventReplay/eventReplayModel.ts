@@ -106,15 +106,15 @@ export type UniverseForkReplay = {
 export type EscalationLifecycleReplay = {
 	ordinarySettlementOutcome?: bigint
 	ordinaryWinningReserveAttoRep?: bigint
-	activationTime?: bigint
+	/** Curve start in security pool time; a continuation keeps its source game's. */
+	startTime?: bigint
 	startBondAttoRep?: bigint
 	nonDecisionThresholdAttoRep?: bigint
 	nonDecisionState?: 'none' | 'local' | 'inheritedThresholdTie'
 	inheritedThresholdTieSourceGame?: Address
 	forkContinuation?: boolean
-	elapsedAtFork?: bigint
 	resumedAt?: bigint
-	nonDecisionTimestamp?: bigint
+	nonDecisionTime?: bigint
 }
 
 /** A winning claim, keyed by `depositId`; the deposit may belong to the claiming game or an ancestor it carries. */
@@ -640,7 +640,7 @@ export function reduceEscalationEvent(state: ReplayState, log: ReplayLog) {
 	}
 	if (log.eventName === 'GameStarted') {
 		state.escalationLifecycles.set(log.emitter, {
-			activationTime: requireBigInt(log.args, 'activationTime'),
+			startTime: requireBigInt(log.args, 'startTime'),
 			startBondAttoRep: requireBigInt(log.args, 'startBondAttoRep'),
 			nonDecisionThresholdAttoRep: requireBigInt(log.args, 'nonDecisionThresholdAttoRep'),
 			nonDecisionState: 'none',
@@ -655,7 +655,7 @@ export function reduceEscalationEvent(state: ReplayState, log: ReplayLog) {
 			startBondAttoRep: requireBigInt(log.args, 'startBondAttoRep'),
 			nonDecisionThresholdAttoRep: requireBigInt(log.args, 'nonDecisionThresholdAttoRep'),
 			nonDecisionState: 'none',
-			elapsedAtFork: requireBigInt(log.args, 'elapsedAtFork'),
+			startTime: requireBigInt(log.args, 'startTime'),
 			forkContinuation: true,
 		})
 		state.escalationLocalUnresolvedTotals.set(log.emitter, [0n, 0n, 0n])
@@ -670,7 +670,7 @@ export function reduceEscalationEvent(state: ReplayState, log: ReplayLog) {
 	if (log.eventName === 'NonDecisionReached') {
 		const lifecycle = state.escalationLifecycles.get(log.emitter) ?? {}
 		lifecycle.nonDecisionState = 'local'
-		lifecycle.nonDecisionTimestamp = requireBigInt(log.args, 'nonDecisionTimestamp')
+		lifecycle.nonDecisionTime = requireBigInt(log.args, 'nonDecisionTime')
 		state.escalationLifecycles.set(log.emitter, lifecycle)
 		return
 	}

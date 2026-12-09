@@ -18,7 +18,7 @@ describe('exact escalation curve crossing (#1535)', () => {
 			await e2e.deposit(sender, pool, outcome, amount)
 			const game = e2e.game(await e2e.gameOf(pool))
 			const client = fixture.owner()
-			const activation = await client.readContract({ ...game, functionName: 'activationTime' })
+			const activation = await client.readContract({ ...game, functionName: 'startTime' })
 			const end = await client.readContract({ ...game, functionName: 'getEscalationGameEndDate' })
 			const exact = await client.readContract({ ...game, functionName: 'computeCurveFinalityElapsed' })
 			expect(end).toBe(activation + exact)

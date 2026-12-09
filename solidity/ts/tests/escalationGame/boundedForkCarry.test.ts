@@ -19,14 +19,14 @@ describe('Escalation game: fork carry readiness', () => {
 		// Deposits stay closed until the continuation resumes.
 		await expect(client.simulateContract({ abi: poolArtifact.abi, address: child.testQuestionLedgerAddress, functionName: 'depositOnOutcome', args: [client.account.address, QuestionOutcome.Yes, reportBond] })).rejects.toThrow('Invalid deposit preview')
 		await writeContractAndWait(client, () => client.writeContract({ abi: poolArtifact.abi, address: child.testQuestionLedgerAddress, functionName: 'resumeEscalationGameFromFork' }))
-		expect(await client.readContract({ abi: gameArtifact.abi, address: child.escalationGameAddress, functionName: 'forkResumedAt' })).toBeGreaterThan(0n)
+		expect(await client.readContract({ abi: gameArtifact.abi, address: child.escalationGameAddress, functionName: 'forkResumed' })).toBe(true)
 	})
 
 	test('a continuation refuses a missing or self source', async () => {
 		const child = await fixture.deployEscalationGameWithProofPool()
 		const { client, reportBond, nonDecisionThresholdAttoRep } = fixture
 		for (const source of [zeroAddress, child.escalationGameAddress]) {
-			await expect(client.simulateContract({ abi: gameArtifact.abi, address: child.escalationGameAddress, functionName: 'startFromFork', args: [reportBond, nonDecisionThresholdAttoRep, 0n, QuestionOutcome.None, false, source] })).rejects.toThrow('Bad source game')
+			await expect(client.simulateContract({ abi: gameArtifact.abi, address: child.escalationGameAddress, functionName: 'startFromFork', args: [reportBond, nonDecisionThresholdAttoRep, QuestionOutcome.None, false, source] })).rejects.toThrow('Bad source game')
 		}
 	})
 

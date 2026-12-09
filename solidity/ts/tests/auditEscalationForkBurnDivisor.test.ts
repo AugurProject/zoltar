@@ -77,7 +77,9 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 		} else await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: deployment.questionLedger, functionName: 'stageStubCarry', args: [carry.carryTotals, carry.resolutionBalances] }))
 		await drainEscalationGameRepForTest(mockWindow, deployment.escalationGame, client.account.address)
 		await fundReporterBalance(deployment.questionLedger, inheritedBackingAttoRep)
-		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: deployment.escalationGame, functionName: 'startFromFork', args: [...startFromForkArgs, source] }))
+		const [startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome, winnerHaircutPaidByFork] = startFromForkArgs
+		await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: deployment.questionLedger, functionName: 'setContinuationElapsed', args: [elapsedAtFork] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: deployment.escalationGame, functionName: 'startFromFork', args: [startBondAttoRep, nonDecisionThresholdAttoRep, fixedQuestionOutcome, winnerHaircutPaidByFork, source] }))
 		return deployment
 	}
 
@@ -116,7 +118,7 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 			assert.deepStrictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'getOutcomeBalancesAttoRep' }), [lowStake, NON_DECISION_THRESHOLD, NON_DECISION_THRESHOLD])
 			assert.strictEqual(await readBacking(escalationGame), childBacking)
 			await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'resumeEscalationGameFromFork' }))
-			const resumedAt = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'forkResumedAt' })
+			const resumedAt = BigInt(await client.readContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'resumedAt' }))
 			await mockWindow.setTime(resumedAt + 3n * 24n * 60n * 60n + 1n)
 			const walletBefore = await getERC20Balance(client, repTokenAddress, client.account.address)
 			await claimCarried(questionLedger, sourceGame, QuestionOutcome.Yes, 0n)
@@ -132,7 +134,7 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'getDisputeBackingAttoRep' }), sourcePrincipalAtFork)
 		assert.strictEqual(await readBacking(escalationGame), sourcePrincipalAtFork)
 		await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'resumeEscalationGameFromFork', args: [] }))
-		assert.ok((await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'forkResumedAt', args: [] })) > 0n, 'exactly funded continuation must resume')
+		assert.ok(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'forkResumed', args: [] }), 'exactly funded continuation must resume')
 	})
 
 	for (const forkBurnDivisor of [5n, 7n, 100n]) {
@@ -225,12 +227,7 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 				args: [],
 			}),
 		)
-		const forkResumedAt = await client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
-			address: escalationGame,
-			functionName: 'forkResumedAt',
-			args: [],
-		})
+		const forkResumedAt = BigInt(await client.readContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'resumedAt' }))
 		await mockWindow.setTime(forkResumedAt + 3n * 24n * 60n * 60n + 1n)
 		assert.strictEqual(
 			await client.readContract({

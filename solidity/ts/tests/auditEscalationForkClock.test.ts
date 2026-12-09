@@ -30,8 +30,8 @@ describe('Audit regression: escalation fork clock', () => {
 
 		await mockWindow.setTime(forkTime + DAY)
 		await fixture.resumeEscalationFromFork(escalationGameAddress)
-		const resumedAt = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkResumedAt' })
-		assert.ok(resumedAt > forkTime, 'the continuation must resume after its universe already forked')
+		assert.ok(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkResumed' }), 'the continuation must resume after its universe already forked')
+		const resumedAt = forkTime + DAY
 		assert.strictEqual(await readCost(), expectedCost, 'a fork before resume must add no elapsed time and must not underflow')
 
 		await mockWindow.setTime(resumedAt + DAY)

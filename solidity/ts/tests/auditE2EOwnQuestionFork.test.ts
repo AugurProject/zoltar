@@ -143,7 +143,7 @@ describe('auditE2E: fork on the escalated question conserves reporter REP and se
 			const g = e2e.game(game)
 			expect(await owner.readContract({ ...g, functionName: 'fixedQuestionOutcome' })).toBe(BigInt(outcome))
 			expect(await owner.readContract({ ...g, functionName: 'winnerHaircutPaidByFork' })).toBe(variant === 'own-fork')
-			expect(await owner.readContract({ ...g, functionName: 'forkResumedAt' })).toBe(resumedAt)
+			expect(await owner.readContract({ ...g, functionName: 'forkResumed' })).toBe(true)
 			// The fork decided this question in the child, so it has no response period: it is final from activation.
 			expect(await owner.readContract({ ...g, functionName: 'getEscalationGameEndDate' })).toBe(resumedAt)
 			expect(await owner.readContract({ ...g, functionName: 'getOutcomeBalancesAttoRep' })).toEqual(balances)
