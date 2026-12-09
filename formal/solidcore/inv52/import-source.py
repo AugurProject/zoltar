@@ -16,6 +16,12 @@ def main():
 
     # Current sources are analyzed by solc 0.8.39 and checked under its compiler profile.
     analyzed_039 = '0.8.39+commit.ce47f2c8' in subprocess.check_output([str(compiler), '--version'], text=True)
+    # The replay mode's expected source profile, from the analyzing compiler.
+    Path('Inv52Profile.lean').write_text(
+        'namespace Inv52.Profile\n'
+        f'def pragmaVersion : String := "{"0.8.39" if analyzed_039 else "0.8.35"}"\n'
+        f'def analyzedSolc039 : Bool := {"true" if analyzed_039 else "false"}\n'
+        'end Inv52.Profile\n')
     name = 'SecurityPoolFrozenHistory'
     path = f'contracts/statoblast/{name}.sol'
     source = sys.stdin.read()

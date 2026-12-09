@@ -86,5 +86,7 @@
 	"solidity/ts/tests/statoblast/escalationSecurityPoolClock.test.ts": "db87c7e5937fa6902f413fb52c64bea66bea0a41f51d3d94142495d204d20210",
 	"solidity/ts/tests/statoblast/securityPoolContinuationFinality.test.ts": "d0d54ab60a1bbaa5d0bb96b5771c9441d64df1db5adb5f288dfd69e0002f768f",
 	"solidity/ts/tests/statoblast/delayedForkCarry.test.ts": "be39e37d75c187e8f3e9b27496dbcd2f17b9c9542bbcafc1c421454e879421d9",
-	"solidity/ts/tests/statoblast/fixedOutcomeEncoding.test.ts": "b08bd9d2d7cb63266f636be0beaf3581b63b9e51b91553b133aa50781e553272"
+	"solidity/ts/tests/statoblast/fixedOutcomeEncoding.test.ts": "b08bd9d2d7cb63266f636be0beaf3581b63b9e51b91553b133aa50781e553272",
+	"solidity/ts/tests/statoblast/nestedChildFork.test.ts": "e6f6076a66c900f5916092a1644d1af860b0db9653d7ca20f730f820009e56e3",
+	"solidity/ts/tests/statoblast/forkCoverageBranchPaths.test.ts": "a7e06d93c201f6ffdf7fb7c01ba8e670b054c5c0ab92367037ecdd9e083976cc"
 }

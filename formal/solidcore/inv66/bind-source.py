@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-BASELINE = 'de4776bf5475d37aee5fe609764b6f04eac959f6'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 STATOBLAST = 'contracts/statoblast/'
 OZ = STATOBLAST + 'openOracle/openzeppelin/contracts/'
 BOOK = 'SecurityPoolSettlementBook'
@@ -38,13 +38,16 @@ def verify(repo, compiler):
             continue
         physical = key.replace('@openzeppelin/contracts/', OZ, 1)
         contents = pinned('solidity/' + physical)
+        # The main compiler profile compiles the oracle's exact 0.8.28 pragma as 0.8.39.
+        if physical.startswith(STATOBLAST + 'openOracle/'):
+            contents = contents.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.39;', 1)
         sources[key] = contents
         for path in re.findall(r'\bimport\b[^;]*?["\']([^"\']+)["\']\s*;', contents):
             name = posixpath.normpath(posixpath.join(posixpath.dirname(key), path)) if path.startswith('.') else path
             pending.append(name)
 
     version = subprocess.check_output([compiler, '--version'], text=True)
-    require('Version: 0.8.35+commit.47b9dedd.' in version, version)
+    require('Version: 0.8.39+commit.ce47f2c8.' in version, version)
     request = {
         'language': 'Solidity',
         'sources': {key: {'content': value} for key, value in sources.items()},
@@ -141,11 +144,13 @@ def verify(repo, compiler):
                   'uint256 addedUnits = _mintUnits(bookId, book, cashAttoEth);',
                   "if (state.outcomeSupplyAttoShares == 0) { require(state.units == 0, 'Outcome accounting mismatch'); return (cashAttoEth, state, addedUnits); }",
                   'uint256 value = SettlementMath.scaledValue(state.units, _netCash(bookId, book), book.units);',
-                  "require(Math.mulDiv(value, EXCHANGE_RATE_SCALE / UNIT_SCALE, state.outcomeSupplyAttoShares) >= minimumOutcomeExchangeRate, 'Outcome exchange below minimum');",
+                  "require(Math.mulDiv(value, EXCHANGE_RATE_SCALE / UNIT_SCALE, state.outcomeSupplyAttoShares) >= minimumOutcomeExchangeRate(), 'Outcome exchange below minimum');",
                   'outcomeShares = Math.mulDiv(addedUnits, state.outcomeSupplyAttoShares, state.units);',
                   'creditedUnits = Math.mulDiv(outcomeShares, state.units, state.outcomeSupplyAttoShares, Math.Rounding.Ceil);')
     connects(quote, priced, value, book_net, floor, ceiling, member(PRICING, 'scaledQuestion'))
     connects(check(PRICING, 'quoteMint', '(outcomeShares, , ) = _quoteMint(bookId, questionId, cashAttoEth);'), quote)
+    # The minimum exchange rate is clone word 1 of the book's binding and cannot change.
+    check(BOOK, 'minimumOutcomeExchangeRate', 'return SecurityPoolBoundClones.word(1, BINDING_WORDS);')
     check(BOOK, 'scaledQuestion', 'questionMap.get(book.questionRoot, questionId)',
           'state = _materializeFees(book, stored.question);', 'frozenBookId = _frozenBookId(book, stored);')
     escrow = check(PRICING, '_escrowFees', 'if (cashAttoEth == 0) return;',

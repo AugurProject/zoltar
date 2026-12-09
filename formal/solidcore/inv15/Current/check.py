@@ -26,6 +26,9 @@ FIXTURES = [
     "solidity/ts/tests/statoblast/securityPoolContinuationFinality.test.ts",
     "solidity/ts/tests/statoblast/delayedForkCarry.test.ts",
     "solidity/ts/tests/statoblast/fixedOutcomeEncoding.test.ts",
+    # Main-bytecode evidence cited in CLAUSES.md for statements refuted on main.
+    "solidity/ts/tests/statoblast/nestedChildFork.test.ts",
+    "solidity/ts/tests/statoblast/forkCoverageBranchPaths.test.ts",
 ]
 
 

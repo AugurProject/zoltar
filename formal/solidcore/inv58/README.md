@@ -1,6 +1,8 @@
 # INV-58 — Escrow delivery rights
 
-Baseline `7b21d74f8c4bf31f0bcf582efc1402fc60548ec2`.
+Baseline main `4e35331bccf864d51559617cd82986ab517b20bc`. On main the escrow, OpenOracle and the
+two SafeERC20 adapters differ from the previous baseline `7b21d74f8c` only in pragmas;
+the feed reaches `_createReportEscrow` through the private `_requestPrice`.
 The [catalogue entry](../../../docs/reference/invariants.html#inv-58) states:
 
 > Anyone may deliver a released report token to its sponsor. Only the sponsor may redirect the delivery. When one report token cannot be delivered, independently withdrawing the other preserves both its recipient restriction and the unwithdrawn claim.
@@ -25,7 +27,7 @@ generated Solidity artifacts or historical proof modules.
   constructor stores the participants as immutables. Only the feed can
   call `start`, which funds the report through OpenOracle with both internal
   balance flags disabled.
-  [SharedPoolPriceFeed.sol](../../../solidity/contracts/statoblast/SharedPoolPriceFeed.sol#L231),
+  [SharedPoolPriceFeed.sol](../../../solidity/contracts/statoblast/SharedPoolPriceFeed.sol#L256),
   [SharedPoolReportEscrow.sol](../../../solidity/contracts/statoblast/SharedPoolReportEscrow.sol#L19)
 - OpenOracle rejects identical token addresses when creating a report and
   initializes the reporter's sentinel slots. When a dispute replaces the

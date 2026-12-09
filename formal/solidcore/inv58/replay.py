@@ -8,7 +8,7 @@ import subprocess
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-BASELINE = '7b21d74f8c4bf31f0bcf582efc1402fc60548ec2'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 
 
 def check_sources() -> None:

@@ -1,8 +1,9 @@
 # INV-66 · Question attoshare value on issuance and redemption
 
 The proof targets [the current invariant](../../../docs/reference/invariants.html#inv-66)
-at `de4776bf5475d37aee5fe609764b6f04eac959f6`. The catalog and the settlement
-import closure in the worktree match that pin byte for byte.
+at main `4e35331bccf864d51559617cd82986ab517b20bc`. The catalog and the settlement
+import closure in the worktree match that pin byte for byte. The catalog now names
+the purchased weight `purchasedUnits`, after INV-05. The results call it `a`.
 
 ## Results
 
@@ -45,7 +46,7 @@ net backing. This also covers dust of more than one raw unit.
   question root.
 
 The source checker uses the pinned catalog and import closure, Solidity
-0.8.35's typed AST, ordered source clauses and resolved call references.
+0.8.39's typed AST, ordered source clauses and resolved call references.
 The script extracts `UNIT_SCALE` from the linked library. Lean proves
 the natural-number projection of those source expressions. This is a
 source correspondence with a checked arithmetic proof. It leaves a
@@ -69,12 +70,12 @@ profitability is made here.
 
 ## Checks
 
-The checker expects `lean` (4.36.0) and `solc-0.8.35` (native Solidity
-0.8.35+commit.47b9dedd) on PATH. If your compiler is installed as
+The checker expects `lean` (4.36.0) and `solc-0.8.39` (native Solidity
+0.8.39+commit.ce47f2c8) on PATH. If your compiler is installed as
 `solc`, run this command from the repository root.
 
 ```sh
-SOLC_035=solc bash formal/solidcore/inv66/check.sh
+SOLC_039=solc bash formal/solidcore/inv66/check.sh
 ```
 
 The check uses scratch output outside the checkout and audits all

@@ -119,7 +119,7 @@ source-bound model, and a main-bytecode test where one exists.
 | --- | --- | --- |
 | `activationContinuous`: the child reads the parent's fork time at activation | `child.logicalAt 250 = 91 ≠ 90` | `fixedOutcomeEncoding` offset 0 |
 | `resumeAnchor` / `resumeUsesAnchor`: the resume stamp is `wallAnchor` | stamp 249 ≠ 250 | `fixedOutcomeEncoding` inverse at offset -1 |
-| `wallsAgree`: the cost wall after a fork is the raw fork time | fork at 240 before activation 250 gives cost wall 250 | covered by the clamp checks |
+| `wallsAgree`: the cost wall after a fork is the raw fork time | fork at 240 before activation 250 gives cost wall 250 | none isolates the cost wall; the `Witnesses.lean` example on the source-bound `totalCostAttoRep` body is the only witness |
 | `forkAtDeadlineInterrupts` (no premise): a fork at the deadline blocks finality | fork and deadline at 240 before activation: `finalOn child 240 300 240` | `nestedChildFork.test.ts` "a game whose deadline is the parent fork second resolves consistently in a child forked before activation" |
 | `fixedFallbackDeadline` / `fixedNativeDeadline`: the fallback is the anchor plus the response delay | fallback is the anchor, 90, native 249 | `forkCoverageBranchPaths.test.ts` "a counterfeit operational pool in a prepared but unready branch falls back to the branch anchor deadline" |
 
@@ -137,8 +137,8 @@ New premises and whether the catalogue covers them:
 
 ## Replay
 
-`replay.sh` compiles `Witnesses.lean` after `Fixtures.lean`. To rerun the bytecode
-evidence:
+`replay.sh` compiles `Witnesses.lean` after `Fixtures.lean`, and `check.py` pins the
+three test files cited here to main. To rerun the bytecode evidence:
 
 ```bash
 bun run ensure-contract-artifacts

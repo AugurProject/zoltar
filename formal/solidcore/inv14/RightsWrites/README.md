@@ -1,7 +1,7 @@
 # INV-14 recovery writes
 
 This refinement uses the literal INV-14 property in the catalogue and the published
-`Inv14.lean` proof as they appear at `fcaeb34162055f7a2498f729b3b17b9f1480fb40`.
+`Inv14.lean` proof as they appear at main `4e35331bccf864d51559617cd82986ab517b20bc`.
 
 | Solidity operands | Lean correspondence |
 | --- | --- |
@@ -21,10 +21,10 @@ This refinement uses the literal INV-14 property in the catalogue and the publis
 
 ## Replay
 
-From the repository root, use Python 3.9+, Lean 4.36.0 and native solc 0.8.35 commit `47b9dedd`.
+From the repository root, use Python 3.9+, Lean 4.36.0 and native solc 0.8.39 commit `ce47f2c8`, which compiles the OpenOracle sources at the main 0.8.39 pragma.
 
 ```sh
-LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 \
+LEAN=/path/to/lean SOLC_039=/path/to/solc-0.8.39 \
   python3 -I -B formal/solidcore/inv14/RightsWrites/replay.py
 ```
 

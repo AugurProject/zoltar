@@ -1,5 +1,6 @@
 import Inv52
 import Inv52Input
+import Inv52Profile
 
 namespace Inv52.Source
 open SolidCore.Solidity
@@ -86,19 +87,14 @@ def libraryDecl : ContractDecl :=
       mutability := .view, params := params false,
       returns := [{ name := some "value", ty := .uint 256 }], body := some ceilingBody }] }
 
--- Each replay reaches exactly one alternative; the other is skipped by `first`.
-set_option linter.unusedTactic false in
 /-- Reject any difference in the imported types, storage references or statements.
     No unchecked block, extra write, external call or additional function is admitted.
-    Historical sources declare solc 0.8.35. Current sources declare 0.8.39 and are checked
-    under that compiler profile; the library declaration is the same in both. -/
+    The replay mode fixes the expected pragma and compiler profile: main sources declare
+    0.8.39 and are checked under its profile, historical sources declare 0.8.35. The
+    library declaration is the same in both. -/
 theorem pinned_source : Inv52Input.importedSourceUnit =
-      { items := [.pragma "solidity" "0.8.35", .contract libraryDecl] } ∨
-    Inv52Input.importedSourceUnit =
-      { items := [.pragma "solidity" "0.8.39", .contract libraryDecl], analyzedSolc039 := true } := by
-  first
-  | exact .inl rfl
-  | exact .inr rfl
+    { items := [.pragma "solidity" Profile.pragmaVersion, .contract libraryDecl],
+      analyzedSolc039 := Profile.analyzedSolc039 } := rfl
 
 private def checkSource : IO Unit := do
   unless Inv52Input.importedContractAccepted do

@@ -6,10 +6,11 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
-BASE = '7e12dbd7c6987f9defefa1d49068d4457cca9d05'
+BASE = '4e35331bccf864d51559617cd82986ab517b20bc'
 CLAIM = (
     'In an eligible source, a holder’s recovery rights for each outcome equal source shares less '
     'previously detached rights, plus independently received credits. Forwarding credits spends them '
@@ -86,21 +87,15 @@ def check_catalogue():
 
 
 def compile_fixtures():
-    solc = os.environ.get('SOLC_035', 'solc-0.8.35')
+    solc = os.environ.get('SOLC_039', 'solc-0.8.39')
     version = subprocess.check_output([solc, '--version'], text=True)
-    require('Version: 0.8.35+commit.47b9dedd.' in version, 'Expected native solc 0.8.35')
-    base = REPO / 'solidity'
-    oracle = CORE + 'openOracle/'
-    vendor = oracle + 'openzeppelin/contracts/'
-    sources = {}
-    for file in sorted((base / 'contracts').rglob('*.sol')):
-        key = file.relative_to(base).as_posix()
-        content = file.read_text(encoding='utf-8')
-        if key.startswith(oracle):
-            content = content.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.35;', 1)
-        sources[key] = {'content': content}
-        if key.startswith(vendor):
-            sources['@openzeppelin/contracts/' + key.removeprefix(vendor)] = sources[key]
+    require('Version: 0.8.39+commit.ce47f2c8.' in version, 'Expected native solc 0.8.39')
+    sys.path.insert(0, str(HERE.parent / 'shared'))
+    from main_sources import main_compiler_sources
+    # The main compiler profile: OpenOracle and the imported WETH9/Multicall3 sources are
+    # compiled at the main 0.8.39 pragma, and the vendored OpenZeppelin files are aliased.
+    sources = {key: {'content': value}
+               for key, value in main_compiler_sources(REPO / 'solidity').items()}
 
     fields = ['evm.bytecode.object', 'evm.deployedBytecode.object']
     request = {

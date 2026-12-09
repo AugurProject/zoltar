@@ -35,7 +35,7 @@ Induct separately for each owning instance. Initially every head is zero. Copyin
 
 ## Replay
 
-From the repository root, use Bash, Python 3, GNU coreutils, native solc and Lean 4.36.0. solc 0.8.39 selects the main pins (`*-main.*`); solc 0.8.35 selects the historical pins.
+From the repository root, use Bash, Python 3, GNU coreutils, native solc and Lean 4.36.0. solc 0.8.39 selects the main mode and its pins (`*-main.*`). solc 0.8.35 selects the historical mode, which needs a checkout whose `solidity/contracts` is the audited historical snapshot, for example `git archive 7b21d74f8c solidity/contracts`. The regression harness replays it that way. Each mode pins only its own snapshot's Solidity sources. Both modes run the current checker and SolidCore, pinned in `checker.sha256` and `solidcore.sha256`. The generated `Inv52Profile` fixes the pragma and compiler profile that `pinned_source` expects in each mode.
 
 ```bash
 SC=/path/to/built/solidity-lean \

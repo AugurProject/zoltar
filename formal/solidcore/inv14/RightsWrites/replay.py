@@ -77,7 +77,7 @@ def check_write_operands(ast, content):
             "require(transferred, 'Recovery transfer amount is zero')",
         ],
         'consumeSecurityPoolRecoveryCompleteSets': [
-            "require(msg.sender == _requireSecurityPoolRecoverySource(sourceUniverse).forkController(), 'Only security pool recovery authority')",
+            "require(msg.sender == address(_requireSecurityPoolRecoverySource(sourceUniverse).forkController()), 'Only security pool recovery authority')",
             "require(amountAttoShares != 0, 'Recovery amount is zero')", *loop, token_id,
             "_spendSecurityPoolRecoveryRights(id, holder, amountAttoShares, 'Recovery requires unclaimed complete sets')",
             'cumulativeClaimedAttoShares = recoveredCompleteSetShares[sourceUniverse][holder] + amountAttoShares',
@@ -91,7 +91,7 @@ def check_write_operands(ast, content):
 
 def check_source(solc):
     version = subprocess.check_output([solc, '--version'], text=True)
-    require('Version: 0.8.35+commit.47b9dedd.' in version, 'Expected native solc 0.8.35')
+    require('Version: 0.8.39+commit.ce47f2c8.' in version, 'Expected native solc 0.8.39')
 
     manifest = (HERE / 'sources.sha256').read_text(encoding='utf-8').splitlines()
     sources = {}
@@ -103,8 +103,9 @@ def check_source(solc):
         if path.startswith('solidity/'):
             key = path.removeprefix('solidity/')
             content = data.decode('utf-8')
+            # The main compiler profile compiles the oracle's exact 0.8.28 pragma as 0.8.39.
             if key.startswith('contracts/statoblast/openOracle/'):
-                content = content.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.35;', 1)
+                content = content.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.39;', 1)
             sources[key] = {'content': content}
             if key.startswith(vendor):
                 sources['@openzeppelin/contracts/' + key.removeprefix(vendor)] = sources[key]
@@ -164,6 +165,6 @@ def check_lean(lean):
 
 
 if __name__ == '__main__':
-    check_source(os.environ.get('SOLC_035', 'solc-0.8.35'))
+    check_source(os.environ.get('SOLC_039', 'solc-0.8.39'))
     check_lean(os.environ.get('LEAN', 'lean'))
     print('INV-14 source and committed rights writes replay passed')

@@ -1,0 +1,10 @@
+{
+	"catalogue": {
+		"inv-22": "303bdddc3fe5ce907c8b02dcafc88528aec326bcd7dc8000512de08c02f6b3e3",
+		"inv-61": "26f7ac799183a9d11dea3eee29e1aafcb32baa65155d177a10fd2a1bdf0e2fb8"
+	},
+	"sources": {
+		"contracts/statoblast/SecurityPoolCapitalRepairAuctionDelegate.sol": "5728058583dc426b307db0ce180d08ca9bea7753657813a3e632039ad4969084",
+		"contracts/statoblast/SecurityPoolCapitalState.sol": "778ddd08ea60f7f51b8d0c1c9964d7a16f51179e973bb73d2c85cf418e2d332f"
+	}
+}

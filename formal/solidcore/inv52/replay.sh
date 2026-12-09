@@ -46,6 +46,8 @@ test "$(tail -n1 "$work/solidcore.log")" = 1da298306f93e0acab1734f9215ae6af154ed
   cmp "$here/history-users$pins.txt" "$work/history-users.txt"
   sha256sum --check "$here/history-users$pins.sha256"
   sha256sum --check "$here/solidity$pins.sha256"
+  # Both modes run the current checker, which analyzes either profile.
+  sha256sum --check "$here/checker.sha256"
   git cat-file blob "$baseline:$source" > "$work/SecurityPoolFrozenHistory.sol"
   cmp "$source" "$work/SecurityPoolFrozenHistory.sol"
 )
@@ -70,7 +72,7 @@ done < "$work/packages.tsv"
 cd "$work"
 python3 -I -B "$here/import-source.py" "$repo" "$sc" "$solc" < SecurityPoolFrozenHistory.sol
 cp "$here"/Inv52*.lean .
-for module in Inv52Input Inv52ProbeInput Inv52 Inv52Source Inv52Probe; do
+for module in Inv52Profile Inv52Input Inv52ProbeInput Inv52 Inv52Source Inv52Probe; do
   "$lean" -j1 -DwarningAsError=true -o "$module.olean" "$module.lean" | tee "$module.log"
 done
 python3 -I -B - <<'PY'
