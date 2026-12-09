@@ -86,7 +86,7 @@ export function forkDefinition(kind: 'initiate' | 'create-child' | 'own-question
 		classification: kind === 'create-child' ? 'lifecycle-obligation' : 'selectable',
 		ecosystem: 'statoblast',
 		risk: 'irreversible',
-		description: 'Advances native security pool question fork reporting and lazy child preparation.',
+		description: 'Advances native security pool question fork reporting and lazy child materialization, which deploys a child and activates it in one call.',
 		discoveryInputs: ['native question state', 'universe fork', 'shared branch readiness'],
 		evaluate: (snapshot, options) => eligible(options.allowIrreversibleOperations === true ? undefined : 'Irreversible operations disabled', candidates(snapshot, options).length > 0 ? undefined : 'No eligible question fork route'),
 		buildPlan(snapshot, options) {

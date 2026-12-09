@@ -77,6 +77,7 @@ export const MUTATING_CONTRACT_SURFACE: readonly ContractMethodClassification[] 
 
 	entry('QuestionForker', 'initiateQuestionLedgerFork', 'selectable', 'statoblast.fork.initiate'),
 	entry('QuestionForker', 'materialize', 'lifecycle-obligation', 'statoblast.fork.create-child'),
+	entry('QuestionForker', 'prepare', 'excluded-dangerous', undefined, 'Prepares a forked universe ledger only for collateral recovery, which the chaos bot does not exercise; materialize already deploys and activates every live child.'),
 	entry('QuestionForker', 'forkZoltarWithOwnEscalationGame', 'selectable', 'statoblast.fork.own-question'),
 
 	entry('EscalationGameFactory', 'deployEscalationGame', 'excluded-dangerous', undefined, 'A direct caller would deploy an orphan game whose security-pool identity is not registered by SecurityPoolFactory.'),
