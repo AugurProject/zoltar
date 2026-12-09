@@ -1,13 +1,7 @@
 import Inv32WrapperExec
+import Inv32ObservedContext
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Dispatch Inv32Wrapper
 namespace Inv32Observed
-def ctx := {model.core.context with selfDispatch? := some (Source.ABI.selfDispatchHook 50000 model.core 0)}
-def initial : Runtime :=
-  let st := { State.empty with
-    selfBalance := Shared.addWord (Shared.Account.balanceAt ctx.accountBalances ctx.self) ctx.value
-    worldMutatedSinceAdoption := true }
-  { state := st, locals := [] }
-theorem checked : ctx.checked = true := by native_decide
 theorem accepts (d : Direction) : (selected d).acceptsValue ctx.value = true := by cases d <;> native_decide
 theorem params (d : Direction) : (selected d).params = Inv32Internal.wordBindings ["reserveIn","reserveOut",input d,"feeBps"] :=
   Inv32Internal.wordBindingsOf _ _ (by cases d <;> native_decide)

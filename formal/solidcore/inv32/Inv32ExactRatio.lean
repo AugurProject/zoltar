@@ -33,14 +33,14 @@ def shape : Pattern Stmt :=
        (seq [Stmt_block
           (seq [Stmt_varDecl
              (Ty_uint256)
-             (lit "#operand3764")
+             (lit "#operand4033")
              (Option_some (Expr_castOp
                 (CastKind_uintCleanup)
                 (lit 256)
                 (Expr_var (lit "otherPart")))),
            Stmt_varDecl
              (Ty_uint256)
-             (lit "#operand3769")
+             (lit "#operand4038")
              (Option_some (Expr_castOp
                 (CastKind_uintCleanup)
                 (lit 256)
@@ -48,14 +48,14 @@ def shape : Pattern Stmt :=
                   (lit 115792089237316195423570985008687907853269984665640564039457584007913129639935)))),
            Stmt_varDecl
              (Ty_uint256)
-             (lit "#operand3770")
+             (lit "#operand4039")
              (Option_some (Expr_castOp
                 (CastKind_uintCleanup)
                 (lit 256)
                 (Expr_var (lit "numeratorPart")))),
            Stmt_varDecl
              (Ty_uint256)
-             (lit "#operand3771")
+             (lit "#operand4040")
              (Option_some (Expr_castOp
                 (CastKind_uintCleanup)
                 (lit 256)
@@ -67,22 +67,22 @@ def shape : Pattern Stmt :=
                     (Expr_castOp
                       (CastKind_uintCleanup)
                       (lit 256)
-                      (Expr_var (lit "#operand3769")))
+                      (Expr_var (lit "#operand4038")))
                     (Expr_castOp
                       (CastKind_uintCleanup)
                       (lit 256)
-                      (Expr_var (lit "#operand3770"))))))),
+                      (Expr_var (lit "#operand4039"))))))),
            Stmt_ifElse
              (Expr_binary
                (BinaryOp_le)
                (Expr_castOp
                  (CastKind_uintCleanup)
                  (lit 256)
-                 (Expr_var (lit "#operand3764")))
+                 (Expr_var (lit "#operand4033")))
                (Expr_castOp
                  (CastKind_uintCleanup)
                  (lit 256)
-                 (Expr_var (lit "#operand3771"))))
+                 (Expr_var (lit "#operand4040"))))
              (Stmt_block
                (seq [Stmt_varDecl (Ty_uint256) (lit "_sol_hoist_0") Option_none,
                 Stmt_block
@@ -270,10 +270,10 @@ def shape : Pattern Stmt :=
                        (lit "_ret___library_TwoWayConstantProductMath__productOfSumAtMost_0"))]),
                 Stmt_varDecl
                   (Ty_bool)
-                  (lit "#view3812")
+                  (lit "#view4081")
                   (Option_some (Expr_var (lit "_sol_hoist_0"))),
                 Stmt_ifElse
-                  (Expr_var (lit "#view3812"))
+                  (Expr_var (lit "#view4081"))
                   (Stmt_assign
                     (LValue_var (lit "low"))
                     (Expr_castOp

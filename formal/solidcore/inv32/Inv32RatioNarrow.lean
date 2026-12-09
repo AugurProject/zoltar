@@ -1,12 +1,12 @@
 import Inv32RatioLoop
 import Inv32RatioLocation
-import Inv32InverseSteps
+import Inv32CapRead
 open SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Actions Inv32QuoteExpr Inv32RatioTest Inv32FloorStart
 namespace Inv32RatioNarrow
-abbrev operand0 := "#operand3764"
-abbrev operand1 := "#operand3769"
-abbrev operand2 := "#operand3770"
-abbrev operand3 := "#operand3771"
+abbrev operand0 := "#operand4033"
+abbrev operand1 := "#operand4038"
+abbrev operand2 := "#operand4039"
+abbrev operand3 := "#operand4040"
 def maxWord := Inv32Product.clean (literal (R-1))
 def diff := nonnegativeSub (w operand1) (w operand2)
 def add := Inv32Midpoint.plus (w "otherPart") (w "numeratorPart")

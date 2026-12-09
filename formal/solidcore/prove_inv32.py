@@ -60,7 +60,10 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
             pair = 'TwoWayConstantProductPair'
             pair_model = models / 'contracts/trading' / (pair + '.sol') / (pair + '.lean')
             shutil.copyfile(pair_model, work / 'Inv37PairGenerated.lean')
-            shutil.copyfile(here / 'pair/Inv37PairGuard.lean', work / 'Inv37PairGuard.lean')
+            if not (here / 'pair/Inv37PairGuard.lean').is_file():
+                raise FileNotFoundError(here / 'pair/Inv37PairGuard.lean')
+            for source in (here / 'pair').glob('*.lean'):
+                shutil.copyfile(source, work / source.name)
         if with_reputation:
             stage_reputation(models, work)
         modules = {source.stem: source for source in work.glob('*.lean')}

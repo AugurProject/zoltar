@@ -1,5 +1,6 @@
 import Inv32Normal
 import Inv32ExactInverse
+import Inv32CapRead
 open SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Actions Inv32QuoteExpr Inv32CeilFlags
 namespace Inv32InverseSteps
 def frm (x y a f q paid : Nat) : Frame := [("reserveIn",.word x),("reserveOut",.word y),("amountOut",.word a),
@@ -23,8 +24,6 @@ def instr := match Inv32Bodies.Inverse.body with | .block [_,_,_,_,_,_,.block ss
 theorem identity' : instr = Inv32Guards.reservesGuard :: Inv32QuoteGuard.output :: Inv32QuoteGuard.fee :: tail := by rfl
 def withNet (r : Runtime) (net : Nat) := (Inv32OneArg.store r h0 net).declareLocal "netInput" (.word net)
 def finalState (r : Runtime) (x y a f net q paid : Nat) := Inv32OneArg.store (withNet (base r x y a f q paid) net) h0 q
-theorem capRead (c : Context) (r : Runtime) (s : String) (v : Nat) (hv : v<R) (V : locals r s = some v) :
-    (w s).run c.checked (locals r) = some v := Inv32ProductValues.cleanup (localWord s) _ _ _ hv V
 
 theorem firstInputs (c : Context) (r : Runtime) (x y a f : Nat) (hx : x<R) (hy : y<R) (ha : a<R) (le : a≤y) :
     Inv32FloorHoist.Inputs c (base r x y a f 0 0) h0 firstX.core firstY.core firstD.core x a (y-a) := by

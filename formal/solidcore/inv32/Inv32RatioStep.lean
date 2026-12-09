@@ -2,7 +2,7 @@ import Inv32RatioTest
 import Inv32Loop
 open SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32Scalar Inv32Product Inv32QuoteExpr Inv32RatioTest
 namespace Inv32RatioStep
-abbrev view := "#view3812"
+abbrev view := "#view4081"
 def minusOne := nonnegativeSub (w "midpoint") (literal 1)
 def lowSet := Stmt.assign (.var "low") (w "midpoint").core
 def highSet := Stmt.assign (.var "high") minusOne.core

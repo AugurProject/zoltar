@@ -1,5 +1,5 @@
 import Inv35Bindings
-import Inv32Observed
+import Inv32ObservedContext
 
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Dispatch Inv32Division
 open Inv32RatioLoop (answer)

@@ -1,4 +1,5 @@
 import Inv36Bindings
+import Inv32SingleStatement
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32QuoteExpr Inv32Actions Inv32Scalar Inv32FloorStart
 open Inv32Normal Inv32Dispatch
 namespace Inv36Source
