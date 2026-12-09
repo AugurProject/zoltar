@@ -1,9 +1,9 @@
-import { openOracleAbi } from '@zoltar/bot-shared/contracts/abi'
+import { escalationGameAbi, openOracleAbi, securityPoolRepairAuctionAbi, zoltarAbi } from '@zoltar/bot-shared/contracts/abi'
 import { bigintToSafeNumber, encodeAbiParameters, getAddress, hexToBytes, keccak256, zeroAddress, zeroHash, type Address, type Chain, type Hash, type PublicClient, type Transport } from '@zoltar/bot-shared/ethereum'
 import { sameAddress } from '@zoltar/core-shared/evm/address'
 import { compareUnsignedStrings } from '../core/units.ts'
+import { abiEventTopic } from '../contracts/abi-events.ts'
 import { escalationDepositId } from '../operations/carry-types.ts'
-import { eventTopic } from '../operations/planning.ts'
 import type { AuctionBidSnapshot, AuctionRefundSnapshot, EscalationDepositSnapshot, MigrationRepSplitProgressSnapshot, OracleGameSnapshot } from '../operations/types.ts'
 import { ChaosProtocolIndexReorgError, canonicalLogOrdinal, fetchProtocolLogs, orderedCanonicalLogs, protocolLogPrefixAvailable, recoverPrunedProtocolLogs, requireCanonicalBlock, validatePreviousProtocolIndex, type CanonicalLogPosition } from './protocol-index-context.ts'
 
@@ -78,17 +78,17 @@ export interface ProtocolIndexUpdate {
 	toBlock: string
 }
 
-const REPORT_SUBMITTED = eventTopic('ReportSubmitted(uint256,bytes)')
-const REPORT_DISPUTED = eventTopic('ReportDisputed(uint256,bytes)')
-const REPORT_SETTLED = eventTopic('ReportSettled(uint256)')
-const BID_SUBMITTED = eventTopic('BidSubmitted(uint256,address,uint256,uint256)')
-const BID_SETTLED = eventTopic('BidSettled(uint256,address,uint256,uint256)')
-const REFUND_WITHDRAWN = eventTopic('RefundWithdrawn(address,address,uint256)')
-const DEPOSIT_ON_OUTCOME = eventTopic('DepositOnOutcome(address,uint8,uint256,uint256,uint256,uint256,uint256)')
-const ORDINARY_SETTLEMENT_INITIALIZED = eventTopic('OrdinarySettlementInitialized(uint8,uint256,uint256)')
-const CLAIM_DEPOSIT = eventTopic('ClaimDeposit(address,uint8,uint256,uint256,uint256,uint256,bool)')
-const LOSING_DEPOSIT_SETTLED = eventTopic('LosingDepositSettled(uint256,address,uint8,uint256)')
-const MIGRATION_REP_SPLIT = eventTopic('MigrationRepSplit(address,uint248,uint256,uint248,uint256,uint256)')
+const REPORT_SUBMITTED = abiEventTopic(openOracleAbi, 'ReportSubmitted')
+const REPORT_DISPUTED = abiEventTopic(openOracleAbi, 'ReportDisputed')
+const REPORT_SETTLED = abiEventTopic(openOracleAbi, 'ReportSettled')
+const BID_SUBMITTED = abiEventTopic(securityPoolRepairAuctionAbi, 'BidSubmitted')
+const BID_SETTLED = abiEventTopic(securityPoolRepairAuctionAbi, 'BidSettled')
+const REFUND_WITHDRAWN = abiEventTopic(securityPoolRepairAuctionAbi, 'RefundWithdrawn')
+const DEPOSIT_ON_OUTCOME = abiEventTopic(escalationGameAbi, 'DepositOnOutcome')
+const ORDINARY_SETTLEMENT_INITIALIZED = abiEventTopic(escalationGameAbi, 'OrdinarySettlementInitialized')
+const CLAIM_DEPOSIT = abiEventTopic(escalationGameAbi, 'ClaimDeposit')
+const LOSING_DEPOSIT_SETTLED = abiEventTopic(escalationGameAbi, 'LosingDepositSettled')
+const MIGRATION_REP_SPLIT = abiEventTopic(zoltarAbi, 'MigrationRepSplit')
 const UINT248_LIMIT = 1n << 248n
 const MAXIMUM_ACTIVE_SIGNER_REPORTS = 64
 

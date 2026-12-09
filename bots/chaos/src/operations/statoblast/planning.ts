@@ -6,7 +6,8 @@ import { topologyMutationCapacityBlocker } from '../topology-capacity.ts'
 
 import { sharesToProjectedEth } from '../pool-economics.ts'
 
-import { erc20Abi } from '@zoltar/bot-shared/contracts/abi'
+import { erc20Abi, escalationGameAbi } from '@zoltar/bot-shared/contracts/abi'
+import { abiEventDeclaration, abiEventSignature } from '../../contracts/abi-events.ts'
 import { compareBigint } from '@zoltar/core-shared/math/bigint'
 
 import { isOracleRequestFundingError, poolOracleExposure, oracleRequestFundingEnvelope, oracleRequestSettlementCollateralCeiling, type OracleRequestFundingBounds } from '../oracle-request-funding.ts'
@@ -17,13 +18,13 @@ export const BINARY_OUTCOME_NONE = 3
 
 const LIFECYCLE_BATCH_LIMIT = 16
 
-export const CLAIM_DEPOSIT_SIGNATURE = 'ClaimDeposit(address,uint8,uint256,uint256,uint256,uint256,bool)'
+export const CLAIM_DEPOSIT_SIGNATURE = abiEventSignature(escalationGameAbi, 'ClaimDeposit')
 
-export const CLAIM_DEPOSIT_ABI = 'event ClaimDeposit(address indexed depositor, uint8 indexed outcome, uint256 indexed depositId, uint256 originalDepositAmountAttoRep, uint256 amountToWithdrawAttoRep, uint256 burnAmountAttoRep, bool transferredRep)'
+export const CLAIM_DEPOSIT_ABI = abiEventDeclaration(escalationGameAbi, 'ClaimDeposit')
 
-export const DEPOSIT_ON_OUTCOME_SIGNATURE = 'DepositOnOutcome(address,uint8,uint256,uint256,uint256,uint256,uint256)'
+export const DEPOSIT_ON_OUTCOME_SIGNATURE = abiEventSignature(escalationGameAbi, 'DepositOnOutcome')
 
-export const DEPOSIT_ON_OUTCOME_ABI = 'event DepositOnOutcome(address indexed depositor, uint8 indexed outcome, uint256 amountAttoRep, uint256 depositIndex, uint256 cumulativeRepAmountAttoRep, uint256 resultingVaultDisputeStakedAttoRep)'
+export const DEPOSIT_ON_OUTCOME_ABI = abiEventDeclaration(escalationGameAbi, 'DepositOnOutcome')
 
 export const ERC20_TRANSFER_SIGNATURE = 'Transfer(address,address,uint256)'
 
