@@ -19,7 +19,7 @@ reservation = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reservation)
 ready = reservation.ready
 inv = ready.inv09
-BASELINE = 'fd1498b84e2527472e6cb584dc394ad9b9ae2683'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 
 
 def pinned(path):
@@ -43,7 +43,7 @@ def migration_projection(solc):
         path = oracle + name
         original = pinned('solidity/' + path).decode()
         request['sources'][path] = {
-            'content': original.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.35;', 1),
+            'content': original.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.39;', 1),
         }
     output = json.loads(inv.run(solc, '--base-path', '.', '--standard-json',
                                cwd=inv.REPO / 'solidity', input=json.dumps(request).encode()))
@@ -70,36 +70,38 @@ def audit_flow(projection):
             'owners[owner].exported = true;',
         ),
         ('CapitalLedger', 'exportChoice'): (
-            'abi.encodeCall(lifecycleDelegate.exportChoice, (owner))), (ChoicePosition, uint256))',
+            'address(lifecycleDelegate())', 'abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.exportChoice, (owner))), (ChoicePosition, uint256))',
         ),
         ('ForkCoordinator', 'choose'): (
             '_freeze(source);', '!choices[source][msg.sender].recorded',
             'uint248 child = _prepare(source, outcome);',
-            'securityPool.capitalLedger(source)', 'parentCapital.exportChoice(msg.sender)',
+            'securityPool().capitalLedger(source)', 'parentCapital.exportChoice(msg.sender)',
             'branch.chosenBacking += rep;', 'branch.chosenCommitment += commitment;',
             'choices[source][msg.sender] = Choice(outcome, true);',
-            'securityPool.capitalLedger(child).importChoice(msg.sender, position, target);',
+            'securityPool().capitalLedger(child).importChoice(msg.sender, position, target);',
         ),
         ('ForkCoordinator', '_prepare'): (
-            'child = zoltar.getChildUniverseId(parent, outcome);',
-            'securityPool.prepareForkChild(parent, outcome);',
+            'child = zoltar().getChildUniverseId(parent, outcome);',
+            'securityPool().prepareForkChild(parent, outcome);',
         ),
         ('', 'prepareForkChild'): (
             'address(capitalLedger[child]) == address(0)',
             '_createCapital(child).beginForkImport();',
         ),
         ('', '_createCapital'): (
-            'deployers.capital.create(capitalImplementation, universeId)',
-            'deployers.commitments.create(address(capital))', 'capitalLedger[universeId] = capital;',
+            'capital = SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation,',
+            'bytes memory bindings = abi.encode(address(capital));',
+            'capital.initialize(SecurityPoolCommitmentIndex(SecurityPoolBoundClones.create(commitmentIndexImplementation, bindings)),',
+            'capitalLedger[universeId] = capital;',
         ),
         ('CapitalLedger', 'beginForkImport'): (
-            'abi.encodeCall(lifecycleDelegate.beginForkImport, ())',
+            'address(lifecycleDelegate())', 'abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.beginForkImport, ())',
         ),
         ('CapitalLifecycleDelegate', 'beginForkImport'): (
             'importing = true;', 'commitmentIndex.initCohorts(1, 2);',
         ),
         ('CapitalLedger', 'importChoice'): (
-            'abi.encodeCall(lifecycleDelegate.importChoice, (owner, position, target))',
+            'address(lifecycleDelegate())', 'abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.importChoice, (owner, position, target))',
         ),
         ('CapitalLifecycleDelegate', 'importChoice'): (
             'require(importing &&', 'account.positionId == 0 && account.freeAttoRep == 0',
@@ -121,13 +123,14 @@ def audit_flow(projection):
         ),
         ('ForkCoordinator', '_settleBranchRepairAuction'): (
             'if (result.filledLots != 0)',
-            'securityPool.capitalLedger(child).installRepairAuctionCohort(',
+            'SecurityPoolCapitalLedger capital = securityPool().capitalLedger(child);',
+            'capital.installRepairAuctionCohort(',
         ),
         ('CapitalLedger', 'installRepairAuctionCohort'): (
-            'abi.encodeCall(repairAuctionDelegate.install,',
+            'address(repairAuctionDelegate())', 'abi.encodeCall(SecurityPoolCapitalRepairAuctionDelegate.install,',
         ),
         ('CapitalLedger', 'finishForkImport'): (
-            'abi.encodeCall(lifecycleDelegate.finishForkImport, (fundedDemand))',
+            'address(lifecycleDelegate())', 'abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.finishForkImport, (fundedDemand))',
         ),
         ('CapitalLifecycleDelegate', 'finishForkImport'): (
             'commitmentIndex.sealImports();', 'importing = false;',
@@ -135,8 +138,8 @@ def audit_flow(projection):
         ('CommitmentIndex', 'sealImports'): ('require(importsOpen,', 'importsOpen = false;'),
         ('ForkCoordinator', '_finalize'): (
             '_settleBranchRepairAuction(child, branch)',
-            'securityPool.capitalLedger(child).finishForkImport(',
-            'branch.ready = true;', 'securityPool.activateForkChild(child);',
+            'securityPool().capitalLedger(child).finishForkImport(',
+            'clocks[child].ready = true;', 'securityPool().activateForkChild(child);',
         ),
     }
     for (contract, function), fragments in rows.items():
@@ -242,8 +245,8 @@ def main():
     parser.add_argument('--lean', type=Path, required=True)
     args = parser.parse_args()
     solc, lean = args.solc.resolve(), args.lean.resolve()
-    if b'Version: 0.8.35+' not in inv.run(solc, '--version'):
-        raise SystemExit('Expected native solc 0.8.35')
+    if b'Version: 0.8.39+' not in inv.run(solc, '--version'):
+        raise SystemExit('Expected native solc 0.8.39')
     if b'version 4.36.0,' not in inv.run(lean, '--version'):
         raise SystemExit('Expected Lean 4.36.0')
     projection = migration_projection(solc)

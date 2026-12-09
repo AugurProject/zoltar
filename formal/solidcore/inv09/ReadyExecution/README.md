@@ -1,7 +1,7 @@
 # INV-09 normal request and Ready execution
 
-The [proof](Execution.lean) targets the published INV-09 clauses at
-`2241065faf`. The request cut starts after settlement and any cure, immediately
+The [proof](Execution.lean) targets the published INV-09 clauses at main
+`4e35331bcc` (the property text is unchanged since `2241065faf`). The request cut starts after settlement and any cure, immediately
 before the index request. Its output cut precedes the ledger's optional service.
 The Ready cut starts at the preview after the caller checkpoint and ends after
 the ledger has credited released REP and, for a partial exit, replaced and
@@ -35,16 +35,16 @@ queue frames from the side-write lists and the explicit nonqueue payload
 writes. The selected point is cleared before the two possible active
 reinsertion syncs, whose zero-amount arms have no writes.
 
-For a ready, unforked universe with a valid price and cash-funded book, the purchase helper subtracts live demand from mixed eligibility with a floor at zero. At fixed demand and price, the new capacity is the old capacity minus the removed eligible amount, also floored at zero. The Services purchase checks its cash against this result after checkpointing. Other purchase guards still apply. The replay checks both a positive remaining capacity and a reduction that crosses zero.
+For a ready, unforked universe with a valid price and cash-funded book, `SecurityPoolServices.availableMintCapacity` (main moved this helper from the removed `SecurityPoolPurchase`) subtracts live demand from mixed eligibility with a floor at zero. At fixed demand and price, the new capacity is the old capacity minus the removed eligible amount, also floored at zero. The Services purchase checks its cash against this result after checkpointing. Other purchase guards still apply. The replay checks both a positive remaining capacity and a reduction that crosses zero.
 
 ## Replay
 
-From the checkout root, with native solc 0.8.35, Lean 4.36.0 and the pinned
+From the checkout root, with native solc 0.8.39, Lean 4.36.0 and the pinned
 Anvil 1.5.1 binary:
 
 ```sh
 python3 -IB formal/solidcore/inv09/ReadyExecution/replay.py \
-  --solc /path/to/solc-0.8.35 \
+  --solc /path/to/solc-0.8.39 \
   --lean /path/to/lean-4.36.0/bin/lean \
   --anvil /path/to/anvil
 ```
@@ -53,7 +53,8 @@ Replay checks the pinned catalogue and compiler inputs, audits the typed
 source boundaries, and rebuilds the proof imports in scratch before auditing
 the exported theorems' transitive axioms. The [fixture](ReadyFixture.sol) uses
 the existing capital accounting harness with the production ledger, index and
-delegates. Two owners deposit 4.2 and 10.5 REP to back 4 and 10 units of
+delegates. On main it deploys the five shared module implementations and the
+harness components clone them, as `solidity/ts/testSupport/boundClones.ts` does. Two owners deposit 4.2 and 10.5 REP to back 4 and 10 units of
 commitment at price `1e18` and multiplier 10,500 BPS. Live demand initially
 keeps both requests queued. The second request lowers mixed eligibility from
 10 to 6 while full eligibility remains 14. After the accounting harness
@@ -61,8 +62,8 @@ lowers demand to 6, the partial request is Ready with exactly 8 spare covering
 4 ahead and its own 4 reduction. The later full service is Ready with exactly
 4 spare. The fixture checks the price, demand, both eligibility modes, queue
 readbacks, account fields, repriced key and released REP with exact assertions.
-It uses the repository's main compiler profile for the transitive OpenOracle
-imports. The fixture does not deploy or call OpenOracle.
+It uses the repository's main compiler profile (`shared/main_sources.py`) for
+the imported WETH9, Multicall3 and OpenOracle sources. The fixture does not deploy or call OpenOracle.
 
 ## Proof boundary
 

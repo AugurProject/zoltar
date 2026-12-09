@@ -16,7 +16,7 @@ sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location('ready_check', INV / 'ReadyRead/check.py')
 ready = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ready)
-BASELINE = '4480a61e2259abe1877a7ac5f9a4492dab07d324'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 
 
 def pinned(path):
@@ -32,8 +32,8 @@ def main():
     args = parser.parse_args()
     solc, lean = args.solc.resolve(), args.lean.resolve()
     inv = ready.inv09
-    if b'Version: 0.8.35+' not in inv.run(solc, '--version'):
-        raise SystemExit('Expected native solc 0.8.35')
+    if b'Version: 0.8.39+' not in inv.run(solc, '--version'):
+        raise SystemExit('Expected native solc 0.8.39')
     if b'version 4.36.0,' not in inv.run(lean, '--version'):
         raise SystemExit('Expected Lean 4.36.0')
     ready.frame.BASELINE = BASELINE

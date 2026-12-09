@@ -75,8 +75,8 @@ def main():
     solc, lean = args.solc.resolve(), args.lean.resolve()
     frame = load('ServiceFrame')
     inv09 = frame.inv09
-    if b'Version: 0.8.35+' not in inv09.run(solc, '--version'):
-        raise SystemExit('Expected native solc 0.8.35')
+    if b'Version: 0.8.39+' not in inv09.run(solc, '--version'):
+        raise SystemExit('Expected native solc 0.8.39')
     if b'version 4.36.0,' not in inv09.run(lean, '--version'):
         raise SystemExit('Expected Lean 4.36.0')
 
@@ -91,7 +91,7 @@ def main():
     inv09.pinned('solidity/contracts/test/statoblast/CommitmentIndexHarness.sol')
     for name in ('securityPoolCommitmentIndex', 'securityPoolCapitalLedger'):
         inv09.pinned(f'solidity/ts/tests/statoblast/{name}.test.ts')
-    for name in ('SecurityPool', 'SecurityPoolModuleDeployers', 'SharedPoolPriceFeed'):
+    for name in ('SecurityPool', 'SecurityPoolBoundClones', 'CreationCodeStorage', 'SharedPoolPriceFeed'):
         inv09.pinned(f'solidity/{inv09.BASE}{name}.sol')
 
     with TemporaryDirectory(prefix='inv09-catalogue-') as scratch:

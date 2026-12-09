@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 INV = HERE.parent
-BASE = '007d38df2d340043442fd757e9dc2a3a08d80bff'
+BASE = '4e35331bccf864d51559617cd82986ab517b20bc'
 
 
 def audit_cohorts(source, walk, root_target):
@@ -73,8 +73,14 @@ def audit_cohorts(source, walk, root_target):
         for name, items in expected.items():
             if sorted(items) != sorted(found[name]):
                 raise SystemExit(f'Unexpected {name} cohort projection: {found[name]}')
-    source.check(source.body(index, 'initialize')['statements'][0],
-                 "require(msg.sender == initializer, 'Only commitment deployer')")
+    # Main: the bound capital ledger initializes a fresh clone once (nextBatch 0 -> 1).
+    initializer, = (node for unit in source.sources.values() for contract in unit['ast']['nodes']
+                    if contract.get('name') == 'SecurityPool' + index for node in contract['nodes']
+                    if node['nodeType'] == 'FunctionDefinition' and node['name'] == 'initialize')
+    if [modifier['modifierName']['name'] for modifier in initializer['modifiers']] != ['onlyCapitalLedger']:
+        raise SystemExit('Unexpected commitment-index initializer authority')
+    source.check(source.body(index, 'initialize'),
+                 "{ require(nextBatch == 0, 'Commitment index initialized'); nextBatch = 1; }")
     source.check(source.body(index, 'initCohorts')['statements'][0],
                  "require(nextBatch == 1 && lastPositionId == 0, 'Commitment imports already initialized')")
     source.check(source.body(index, 'initCohorts')['statements'][1],
@@ -90,7 +96,7 @@ def replay(solc, lean, work):
     ready = runpy.run_path(str(INV / 'ReadyExecution/replay.py'))
     inv = ready['inv']
     prove = ready['prove']
-    for tool, version in ((lean, 'version 4.36.0,'), (solc, '0.8.35+commit.47b9dedd.')):
+    for tool, version in ((lean, 'version 4.36.0,'), (solc, '0.8.39+commit.ce47f2c8.')):
         if version not in subprocess.check_output([tool, '--version'], text=True):
             raise SystemExit(f'Expected {tool} version {version}')
 
@@ -100,13 +106,19 @@ def replay(solc, lean, work):
         prove(solc, lean, work)
         with patch.object(inv, 'pinned', prove.__globals__['pinned']):
             source = inv.Projection(*inv.production(solc))
-        deployers = prove.__globals__['pinned']('solidity/' + inv.BASE + 'SecurityPoolModuleDeployers.sol')
-        factory = deployers.decode().split('contract SecurityPoolCommitmentIndexDeployer {', 1)[1].split('\n}', 1)[0]
-        if factory.count('index.initialize()') != 1 or (
-            'index = SecurityPoolCommitmentIndex(SecurityPoolBoundClones.create(address(implementation), '
-            'abi.encodePacked(authority))); index.initialize();'
-        ) not in ' '.join(factory.split()):
+        # Main has no module deployers. The pool creates a fresh index clone bound to the new
+        # ledger, and the ledger's one-time initialize calls the index initializer once.
+        pool = prove.__globals__['pinned']('solidity/' + inv.BASE + 'SecurityPool.sol').decode()
+        create = ' '.join(pool.split('function _createCapital(', 1)[1].split('\n\t}', 1)[0].split())
+        if pool.count('function _createCapital(') != 1 or create.count('capital.initialize(') != 1 or (
+            'capital.initialize(SecurityPoolCommitmentIndex(SecurityPoolBoundClones.create('
+            'commitmentIndexImplementation, bindings)),'
+        ) not in create or 'bytes memory bindings = abi.encode(address(capital));' not in create:
             raise SystemExit('Expected commitment-index initialization on a freshly created clone')
+        ledger = ' '.join(source.source(source.body('CapitalLedger', 'initialize')).split())
+        if ledger.count('index.initialize();') != 1 or (
+            "require(address(commitmentIndex) == address(0), 'Capital already initialized');") not in ledger:
+            raise SystemExit('Expected one ledger-side commitment-index initialization')
     statements = source.body('CommitmentIndex', 'retire')['statements']
     for actual, expected in zip(statements[:5], (
         'RetirementPreview memory preview = previewRetirement(id, acceptedPrice, demand)',

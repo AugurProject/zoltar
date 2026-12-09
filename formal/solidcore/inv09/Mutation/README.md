@@ -1,6 +1,6 @@
 # INV-09 retirement request mutation
 
-The mutation projection targets checkout `2f71e69de8d56168bedfe8532b349f0cb00fdfd6`. It extends the existing INV-09 request proof at the index boundary.
+The mutation projection targets main `4e35331bccf864d51559617cd82986ab517b20bc`. All 17 pinned typed bodies are unchanged from the previous pin `2f71e69de8`. It extends the existing INV-09 request proof at the index boundary.
 
 ## Checked results
 
@@ -28,7 +28,7 @@ From the repository root, run
 
 ```sh
 python3 -IB formal/solidcore/inv09/Mutation/check.py \
-  --solc /tmp/zoltar-solc-0.8.35 \
+  --solc /tmp/zoltar-solc-0.8.39 \
   --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean
 ```
 

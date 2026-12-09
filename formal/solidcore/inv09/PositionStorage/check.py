@@ -10,7 +10,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
-BASELINE = 'f0c26b3d710af1ef98b4db5c20e25cb8ee9eca1f'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 sys.dont_write_bytecode = True
 
 
@@ -92,7 +92,7 @@ def audit_projection(projection):
     projection.check(account[-1]['falseBody'],
                      '{ account.rep = leaf.rep; account.commitment = leaf.commitment; }')
     projection.check(projection.body('CapitalLedger', '_replace'), """
-        { uint256 maxPrice = maximumHealthyPriceOf(rep, commitment, securityMultiplierBps);
+        { uint256 maxPrice = maximumHealthyPriceOf(rep, commitment, securityMultiplierBps());
           commitmentIndex.replace(id, rep, commitment, maxPrice);
           if (commitment == 0 || (isPriceValid() && maxPrice >= liquidationPrice))
               commitmentIndex.clearLiquidation(id); }
@@ -109,8 +109,8 @@ def main():
     solc, lean = args.solc.resolve(), args.lean.resolve()
     frame = load('ServiceFrame')
     base = frame.inv09
-    if b'Version: 0.8.35+' not in base.run(solc, '--version'):
-        raise SystemExit('Expected native solc 0.8.35')
+    if b'Version: 0.8.39+' not in base.run(solc, '--version'):
+        raise SystemExit('Expected native solc 0.8.39')
     if b'version 4.36.0,' not in base.run(lean, '--version'):
         raise SystemExit('Expected Lean 4.36.0')
     frame.BASELINE = BASELINE

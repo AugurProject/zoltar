@@ -27,15 +27,18 @@ an empty current tree whose stored batch selector is nonzero.
 
 ## Replay
 
-From the repository root with native solc 0.8.35 and Lean 4.36.0 on disk:
+From the repository root with native solc 0.8.39 and Lean 4.36.0 on disk:
 
 ```sh
 python3 -IB formal/solidcore/inv09/RequestOwner/replay.py \
-  --solc /path/to/solc-0.8.35 --lean /path/to/lean-4.36.0/bin/lean
+  --solc /path/to/solc-0.8.39 --lean /path/to/lean-4.36.0/bin/lean
 ```
 
-Replay compares the Solidity inputs to commit
-`007d38df2d340043442fd757e9dc2a3a08d80bff`, checks the cohort selector and
+Replay compares the Solidity inputs to main
+`4e35331bccf864d51559617cd82986ab517b20bc`, checks the fresh-clone start (main's
+`SecurityPool._createCapital` creates the index clone and the ledger's one-time
+`initialize` calls the `onlyCapitalLedger` index initializer, which requires
+`nextBatch == 0` and sets it to 1), checks the cohort selector and
 tree-helper operands against the solc AST, rebuilds the parent ReadyExecution
 proofs and the request-return imports in scratch, and checks the five exact
 transitive axiom reports.

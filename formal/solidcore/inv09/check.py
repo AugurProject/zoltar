@@ -19,7 +19,7 @@ except ImportError:
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
-BASELINE = '7b21d74f8c4bf31f0bcf582efc1402fc60548ec2'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 BASE = 'contracts/statoblast/'
 CATALOGUE = 'docs/reference/invariants.html'
 
@@ -35,21 +35,42 @@ def pinned(path):
     return data
 
 
+def physical(name):
+    """Map a compiler source name to its file under solidity/ (the main profile's OZ alias)."""
+    sys.path.insert(0, str(HERE.parent / 'shared'))
+    from main_sources import OPEN_ORACLE_VENDOR_PREFIX, IMPORT_PREFIX
+    return (OPEN_ORACLE_VENDOR_PREFIX + name[len(IMPORT_PREFIX):]
+            if name.startswith(IMPORT_PREFIX) else name)
+
+
 def production(solc):
+    sys.path.insert(0, str(HERE.parent / 'shared'))
+    from main_sources import main_compiler_sources
+    # The main compiler profile (solidity/ts/compile.ts): OpenOracle's exact 0.8.28 pragma and the
+    # imported WETH9/Multicall3 sources compile at 0.8.39; the rewrite keeps byte offsets.
+    profile = main_compiler_sources(REPO / 'solidity')
     entries = [f'{BASE}SecurityPool{name}.sol' for name in ('CommitmentIndex', 'CapitalLedger')]
     request = {
         'language': 'Solidity',
-        'sources': {path: {'urls': [path]} for path in entries},
-        'settings': {'outputSelection': {'*': {'': ['ast'], '*': ['storageLayout']}}},
+        'sources': {path: {'content': text} for path, text in profile.items()},
+        'settings': {'outputSelection': {path: {'': ['ast'], '*': ['storageLayout']} for path in entries}
+                     | {'*': {'': ['ast']}}},
     }
-    output = json.loads(run(solc, '--base-path', '.', '--standard-json',
-                            cwd=REPO / 'solidity', input=json.dumps(request).encode()))
+    output = json.loads(run(solc, '--standard-json', cwd=REPO / 'solidity', input=json.dumps(request).encode()))
     errors = [item['formattedMessage'] for item in output.get('errors', [])
               if item['severity'] == 'error']
     if errors:
         raise SystemExit('\n'.join(errors))
-    sources = output['sources']
-    contents = {entry['id']: pinned('solidity/' + name) for name, entry in sources.items()}
+    closure, pending = set(), list(entries)
+    while pending:
+        name = pending.pop()
+        if name in closure:
+            continue
+        closure.add(name)
+        pending += [node['absolutePath'] for node in output['sources'][name]['ast']['nodes']
+                    if node['nodeType'] == 'ImportDirective']
+    sources = {name: output['sources'][name] for name in closure}
+    contents = {entry['id']: pinned('solidity/' + physical(name)) for name, entry in sources.items()}
     pinned('solidity/' + BASE + 'SecurityPoolServices.sol')
     catalogue = pinned(CATALOGUE).decode()
     entry = re.search(r'<details class="invariant-entry" id="inv-09">(.*?)</details>',
@@ -229,7 +250,7 @@ class Projection:
         self.check(serve[2], 'retirementCashAttoRep += result.rep;')
         self.check(serve[3]['trueBody']['statements'][1], '_replace(id, boundary.rep, boundary.commitment);')
         replace = self.body('CapitalLedger', '_replace')['statements']
-        self.check(replace[0], 'uint256 maxPrice = maximumHealthyPriceOf(rep, commitment, securityMultiplierBps);')
+        self.check(replace[0], 'uint256 maxPrice = maximumHealthyPriceOf(rep, commitment, securityMultiplierBps());')
         self.check(replace[1], 'commitmentIndex.replace(id, rep, commitment, maxPrice);')
 
         demand = self.body('CapitalLedger', 'setDemand')['statements'][2]
@@ -246,8 +267,8 @@ def main():
     parser.add_argument('--lean', required=True, type=Path)
     args = parser.parse_args()
     solc, lean = args.solc.resolve(), args.lean.resolve()
-    if b'Version: 0.8.35+' not in run(solc, '--version'):
-        raise SystemExit('Expected native solc 0.8.35')
+    if b'Version: 0.8.39+' not in run(solc, '--version'):
+        raise SystemExit('Expected native solc 0.8.39')
     if b'version 4.36.0,' not in run(lean, '--version'):
         raise SystemExit('Expected Lean 4.36.0')
     source = Projection(*production(solc)).generate()

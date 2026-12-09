@@ -11,7 +11,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
-BASELINE = 'c11e5e56f5dfa5499cbebcab6130d6d550693f99'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE.parent))
 import check as inv09
@@ -76,8 +76,8 @@ def main():
                         help='Checked base INV-09 build, including generated CurrentSource.lean')
     args = parser.parse_args()
     solc, lean, imports = args.solc.resolve(), args.lean.resolve(), args.imports.resolve()
-    if b'Version: 0.8.35+' not in inv09.run(solc, '--version'):
-        raise SystemExit('Expected native solc 0.8.35')
+    if b'Version: 0.8.39+' not in inv09.run(solc, '--version'):
+        raise SystemExit('Expected native solc 0.8.39')
     if b'version 4.36.0,' not in inv09.run(lean, '--version'):
         raise SystemExit('Expected Lean 4.36.0')
     base_source, service_source = bind(solc)

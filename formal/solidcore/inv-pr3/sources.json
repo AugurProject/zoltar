@@ -602,11 +602,11 @@
 		},
 		"formal/solidcore/inv09/Catalogue/README.md": {
 			"historical": "3dd30f4a08da8e3510147673089345a1e460a2f465a94f52a90955f884a4cbd0",
-			"migrated": "30e046bf050f631e34b1a6ba5f0c8afe472d452756ca636c35b07042c926f763"
+			"migrated": "5323584beddf2f381d81d87082f6a8f3529d595b660996f22c996ccc879e3b62"
 		},
 		"formal/solidcore/inv09/Catalogue/check.py": {
 			"historical": "585eb5fdfad09447f15f72abee64751b253d8863005f6b7e0ee66e5c64ae81cc",
-			"migrated": "01af8f7dc820c400d0d2609ebca31fbc9281ef88adc0946ee5bcaaed2a42114d"
+			"migrated": "7b22eae2e465a122bebc6047b8326e6f1c922bf9b41686d4485dbd05affa141c"
 		},
 		"formal/solidcore/inv09/Completion.lean": {
 			"historical": "7b5f5ebf8c30e62a3099fcd278fc9e97a4848c39d4d5ace44b135937a254a441",
@@ -626,11 +626,11 @@
 		},
 		"formal/solidcore/inv09/LeafWriters/README.md": {
 			"historical": "b5b1d1ebfd1f67e8f00ab876a990ba279adfae252925cb9a8470f18d870269d5",
-			"migrated": "7101fbc204fac0c2da63be7372f50a8cf0908ea7b8f4999062c890569ad115b1"
+			"migrated": "2845c8098edf8480304d241cc405be4408ffbef853ae4edd81e217414fd5b24d"
 		},
 		"formal/solidcore/inv09/LeafWriters/replay.py": {
 			"historical": "ee8eb5f661823307f67219f3ba600f76a1fb31812d5328bd9fd52c0d4b4d1efd",
-			"migrated": "78ce0a8a37e8fb5dee42e6bee29b4284781ff1e50128dcbbb7f7051f6e2f2967"
+			"migrated": "11c95f19f93a3ee41c00a7867e5ca238a7eb44dbbe1809a7d279c8422aa48c64"
 		},
 		"formal/solidcore/inv09/Mutation/Audit.lean": {
 			"historical": "fa2d1ccec002a9c0fcaddc2ea0e0d367741a1e48a1a92e9093ff0c2db6923e9c",
@@ -642,11 +642,11 @@
 		},
 		"formal/solidcore/inv09/Mutation/README.md": {
 			"historical": "46eae91c03d246aeb2e074f0a1909c6ed0d228ce1ca3f65ba59e26308c584456",
-			"migrated": "dfb743bf1e4d506dd25ee77d87897a1b25dac61c92516e96ab6010598f969b44"
+			"migrated": "6cbd7657c3f21c038022413ddc08c77cf288c295bd6b88418e574f75dd9c0e4c"
 		},
 		"formal/solidcore/inv09/Mutation/check.py": {
 			"historical": "60ef23d6d6730cfab876968315f211b1b72dfd4a79416c9376a264de3f0d0be6",
-			"migrated": "8fd5e1aa2051374f511c29cf4d3f2fce417243a88bb82bb2ed6c4f43d4a74829"
+			"migrated": "ba7c39e3d5bf1e12d4e922846ba71a230ff9fc007f8430a34090062c4b213c70"
 		},
 		"formal/solidcore/inv09/OrderHistory/Audit.lean": {
 			"historical": "d4566aefaa7b83056004867a4b40d26f08782b423b0adcf991a2551bf4d98771",
@@ -658,11 +658,11 @@
 		},
 		"formal/solidcore/inv09/OrderHistory/README.md": {
 			"historical": "ab3540afc06f1bf9d79de5c4d4798165e7dd9633214dd53a9f5c3bbb58a2df5c",
-			"migrated": "9d44e1f5674f43a98e3a33689bdb92be040790429483205bd7a1bd5713162b7b"
+			"migrated": "31366e7d7df48ba39e3711efe6db2b00d155cc09b668a831a9e1323e230180d5"
 		},
 		"formal/solidcore/inv09/OrderHistory/check.py": {
 			"historical": "b31ac422b904d5b673e95f01f2b643b1b0e96f8badbe1380c8dc438b73ff8e45",
-			"migrated": "582fef650587d226f63179591e309de96e8ce9f89762f55407d3f52eb932143e"
+			"migrated": "2e16139a8705bf38776a13c4bf8028d402c86c0c23ba5ac69eb2e73e2b0fceb3"
 		},
 		"formal/solidcore/inv09/PositionOrder/Audit.lean": {
 			"historical": "5f356e4220c8faa4013eb6e01a6ad4dbf9f53e9d930248280240804c894d1a91",
@@ -670,11 +670,11 @@
 		},
 		"formal/solidcore/inv09/PositionOrder/README.md": {
 			"historical": "e5b9793f2046a139662bedbea12f2378855798ad0288c90e0160991988a91fd3",
-			"migrated": "d2b11d73bac0d07ef7f3b95f5eaa15e3983c00760db93dc8c42fb374603fb8a1"
+			"migrated": "5cbfa93999700c45e03e9c9b0b84746b7b5d18e540e4851af3092e9f7201520e"
 		},
 		"formal/solidcore/inv09/PositionOrder/check.py": {
 			"historical": "e232867a4c095fba7b2a338afba7989c5ef380402867f728e3ca29e136d667bd",
-			"migrated": "e935b15704cc95fb3db58a3a272b48ed16c9fb1a2ce8bcdecf0b165097bef687"
+			"migrated": "b80f3d25998f3f595bd57353275796bef35d702341ffd9da36e72aad6bcaa118"
 		},
 		"formal/solidcore/inv09/PositionStorage/Audit.lean": {
 			"historical": "4bf594b6e6984dc0b7911174ce2429c1f9773fbbeee8e91e57ecd7b2b13dbdec",
@@ -682,11 +682,11 @@
 		},
 		"formal/solidcore/inv09/PositionStorage/README.md": {
 			"historical": "be9a8670c4cd2398a6e5a177b96fc4daa60c136c12bc5139f82f9e8974f55e01",
-			"migrated": "89d643bfef5b87ded44e00c57571d6a865d450720061b3c1cab79758a05e541d"
+			"migrated": "c6b120a8dac83022f868b997c56c3321eabb99cfc43d6ced533e4806957a4e86"
 		},
 		"formal/solidcore/inv09/PositionStorage/check.py": {
 			"historical": "12171781fe6a2d07e7306e492e2843f4e1ca40cd2c97b6b141b1a3b3f8f62b3e",
-			"migrated": "4ca29882db9715b8d132b121456fc60c20199b2ae719eafc0b0390d57992f839"
+			"migrated": "a27f05e7a1bdaafcce62859d3ad4d6b817e4d949e3e7f2eb5348f60dba068d7e"
 		},
 		"formal/solidcore/inv09/QueuedOrder/Origin.lean": {
 			"historical": "3ab22928164ca7b51492d37f10f5047dc2c3cf54af12f3cda86f77e8a24940e3",
@@ -698,15 +698,15 @@
 		},
 		"formal/solidcore/inv09/QueuedOrder/README.md": {
 			"historical": "2b215ad7503298e016b967668ad8a3ec9430bcea67cb52a64bcd060d2071acf5",
-			"migrated": "36d66491ef065f477a07a1e19eda71e8bc46a4aa13c0aa47b35a3a4810579669"
+			"migrated": "45a6609664e071de46bcd728aa12a6e0268da430eba3a5a820d6dc5ba9dfdb5d"
 		},
 		"formal/solidcore/inv09/QueuedOrder/replay.py": {
 			"historical": "176847e069082cbfad22e8aeb25df9db2cf85fff00b31cea13f23311e47e28b8",
-			"migrated": "4d52771b7c8492a6605afdcfe84ddf1d418995a6f52de3ccf976b3ab8ab9de3f"
+			"migrated": "27653b0732f565f77fee5cb65e9af7e133d182d7f11394c44225d49ff7a31273"
 		},
 		"formal/solidcore/inv09/README.md": {
 			"historical": "91b2e8315a7779d8074330db33e01f1012990b825e58d495198594cbe8016207",
-			"migrated": "80a115ab6cb54caf7f4459bb14a19fc40be13185eb9bef345b7275597ae61e21"
+			"migrated": "c5d750686bf06b8a46599053163458b0886c3fc4d0813046f4d417872a362e65"
 		},
 		"formal/solidcore/inv09/ReadyExecution/Execution.lean": {
 			"historical": "5d3ac1be7ac5160f14eb27c6cfd5bcb5173dd52c8323bdc5e69c24b37910babc",
@@ -718,11 +718,15 @@
 		},
 		"formal/solidcore/inv09/ReadyExecution/README.md": {
 			"historical": "b8dda8efab1e283093ec99b9d3c1fb352396523be8696efee4de82829016707a",
-			"migrated": "fa25ec8d44a0ec2bf70387f2e74cded6d154c0d7aa6d13d9ea2ecabbbd0d3822"
+			"migrated": "11aee99e6e26100a4948ea6ca12989793e8a1edb3c16bbb17b06628520b13762"
+		},
+		"formal/solidcore/inv09/ReadyExecution/ReadyFixture.sol": {
+			"historical": "ca28d6456e555eb39295dc6335d429d5a356cbcbbece3bd8382f82c81156d8e4",
+			"migrated": "7717cbb295ccdcbca6788b51ecf8d5cd3ddf1390b79fa86cd7c494e7815e4fb3"
 		},
 		"formal/solidcore/inv09/ReadyExecution/replay.py": {
 			"historical": "ccf4b1407224115011452df9679a8386e4450f4c4cbf9537f2825e354c3ed7a2",
-			"migrated": "6b1073f90ac56edd5d94372d6ecdf968d0a3c75374bdb98f54e4e7226060c5f2"
+			"migrated": "4e3d3272f32913f3fe76faf857ed8982ae78390e53b49bf3ec54ac04e703cc57"
 		},
 		"formal/solidcore/inv09/ReadyRead/Audit.lean": {
 			"historical": "820d94331016e7027f673c3bcd0673084faafa12785c1f40c52d2a03dd6fb06b",
@@ -730,7 +734,7 @@
 		},
 		"formal/solidcore/inv09/ReadyRead/README.md": {
 			"historical": "d52822d031870592eb8a0d93959c1fb6115dd7869982510ad0b31b585537fedf",
-			"migrated": "f95a174591c9d2a459cef1385844a0ccae5de2393a4b7d321b84d92445c899de"
+			"migrated": "dc2bcb5c2f88a6e7b5c844ddf7ab0465d062e70eec5d64cd8c116a6058aa89bf"
 		},
 		"formal/solidcore/inv09/ReadyRead/ReadyRead.lean": {
 			"historical": "8f367687bcf28f4ec43ace936e3ff0b4242499fb7e9d3a922f20fb69da855fc5",
@@ -738,7 +742,7 @@
 		},
 		"formal/solidcore/inv09/ReadyRead/check.py": {
 			"historical": "c0e018a8c70b30b287a46cd112c9c01733bd2a20cd0cd7d274804a87bcc9e82f",
-			"migrated": "1566b1e21a4c7d09b940651e2548689aff1aaa308948d453d2d8d9470d4e4854"
+			"migrated": "c7765393f2bdf1bf777493c3ad53002054335e03b2375498c8108293420dabdb"
 		},
 		"formal/solidcore/inv09/RequestOwner/Cohorts.lean": {
 			"historical": "4fbf22ed831114986793a5afa39c17334343d8b5fcf501467370041bf1896e07",
@@ -746,7 +750,7 @@
 		},
 		"formal/solidcore/inv09/RequestOwner/README.md": {
 			"historical": "ed859a76f01f3795db73fe9114500e1f48ab52ff40933d46b7190c25df328a85",
-			"migrated": "7291c8155bedce093040c9cb657ecec2b621f7c75e1efa8f30730149de2c3909"
+			"migrated": "0012080052ec515414a05b49db246e3ca5e0183238b9f4f5039ffbc1bb1928b6"
 		},
 		"formal/solidcore/inv09/RequestOwner/RequestOwner.lean": {
 			"historical": "43006cdb1e7f0e5f9f53b2c13aab4a57811a6b08352a87f8af7c58504a0294df",
@@ -758,7 +762,7 @@
 		},
 		"formal/solidcore/inv09/RequestOwner/replay.py": {
 			"historical": "cdfa6ca1e7a8959bbd0f38a781bc3e54e0513e132bfc934cd61a2186fc088ad4",
-			"migrated": "884afa4bb6ba094a72a456eb608692ed00e52da2aef41b470bf10c1701d86f59"
+			"migrated": "7d9e11ca369e6c03f8b53439dd08078773f474e0275e5843d0ab743c1f9c4a3d"
 		},
 		"formal/solidcore/inv09/ReservationHistory/Audit.lean": {
 			"historical": "7ad6deaed8ca654f07fe7e4dde5fa6dcd4a89256a1623b27840c5a2bf3e1f4b6",
@@ -774,7 +778,7 @@
 		},
 		"formal/solidcore/inv09/ReservationHistory/README.md": {
 			"historical": "0455ca028b2b87106374607267cbf3e9d49a227687c68f3db2275220c371a0d5",
-			"migrated": "93e5b873d207f00c04b7eca6d4dedcb808a7409df35b4f46ab9598c7be041c59"
+			"migrated": "658b1a9ac811f65b07439de7104a80161c6bdd032530cefe98f8f059ce590c42"
 		},
 		"formal/solidcore/inv09/ReservationHistory/ReservationHistory.lean": {
 			"historical": "60f0cf8e667de1f67bd7553528b21ad2ffabae9797f050debe3c477632bd4528",
@@ -782,7 +786,7 @@
 		},
 		"formal/solidcore/inv09/ReservationHistory/check.py": {
 			"historical": "c5b286420e8164b3c4696b31a67f25108d43d850d0940f9a0daec26e28344fc7",
-			"migrated": "eb56dc294e0ed19aaf9290eb5bf08c5ba8be312483fcd590dab720ca31cb9327"
+			"migrated": "a256c9364e8b1065c06ebea11499d21f89d45fdcf052c150d7750542501b3c3c"
 		},
 		"formal/solidcore/inv09/RetirementAccounting/Examples.lean": {
 			"historical": "f8f49252f5f2ac3f4c811d8c93a40297294a1ec3da2b87be861a61a50a74d331",
@@ -794,7 +798,7 @@
 		},
 		"formal/solidcore/inv09/RetirementAccounting/README.md": {
 			"historical": "219211bca7a907e74b3c426dddb491c72649f6f08d93689c314bbcc92d473369",
-			"migrated": "cbe7e484ecedf31eeb26d7bfd6a5dfa6d64bbcd2ee9f17ec8cda5e02c586460c"
+			"migrated": "91b6d447556cfc3686dcd03e9cc53711d3355e60c40e8f0d209a6ee086af0225"
 		},
 		"formal/solidcore/inv09/RetirementAccounting/Retained.lean": {
 			"historical": "9818de360c3a400951adba927b726a75419689b6fce853b7722d4b16bdaab65b",
@@ -806,11 +810,11 @@
 		},
 		"formal/solidcore/inv09/RetirementAccounting/replay.py": {
 			"historical": "fcea55af79cd80e9635155f31162f33fac6fe145d0857d6c81dc0d480509a29e",
-			"migrated": "582306268cf7383d989088db9cba17580e936c01384419dfb389a7eb4d460653"
+			"migrated": "a78a4e1c08373310836551fae667431de23d227548450960519ec170015f77a0"
 		},
 		"formal/solidcore/inv09/Service/README.md": {
 			"historical": "636337ac9ffd1220012713af131c1e5d3c8f5a0ad4cb61fae3927799fb6f9805",
-			"migrated": "71c100e66601446f3b0ba96debc637d2715f1d567a9c6988d82e2448008f13db"
+			"migrated": "353d56d48e6dda86625615d48dd68fbdea7959352b9ef0bb84fce9e3525133c8"
 		},
 		"formal/solidcore/inv09/Service/ServiceAudit.lean": {
 			"historical": "89ac88185ca49c9538d15abfff2109476a94c2a77fb5485f5d7166ac252e44da",
@@ -818,7 +822,7 @@
 		},
 		"formal/solidcore/inv09/Service/check.py": {
 			"historical": "95fc4093c39d58b784705edc7337bf38467c527335745e214a053126e4c6c070",
-			"migrated": "2f6c33fba681ac3d972d06b5b5683bf2cbc4eb33c200ff709dce3d705a6b2247"
+			"migrated": "c84e863c024a4a27bf080254dbceddbd1c8c5628af2b315a6d03d5e647fd35b2"
 		},
 		"formal/solidcore/inv09/ServiceFrame/Audit.lean": {
 			"historical": "cd39dea685366801649225f474dcc3cf875e76bbe9b4d02069d1a5069a879b25",
@@ -826,15 +830,15 @@
 		},
 		"formal/solidcore/inv09/ServiceFrame/README.md": {
 			"historical": "4aba269fb2dee46309a0eace8aa90920695a0ac5d20f97dcddf89525fb5a3eb5",
-			"migrated": "a447ffd58d44d12c7756ddaae8a64c60ccb7c30c7f87abfd295e34aa29b9fab2"
+			"migrated": "15d941453bd045815e30fc47876fc36432cd2606b7f756ddcb4f389da084d4e3"
 		},
 		"formal/solidcore/inv09/ServiceFrame/check.py": {
 			"historical": "f7145e79f04fe526cccbe3a4482fd003a1991f1e4efb66cf5cc7b40f53128b07",
-			"migrated": "1fb2a4f59e5e3c5321b12108e6b924fcf66ab6f208a3215f3dfd07dc57e11739"
+			"migrated": "659c15c7f3d09c1b2b46a820dde0a50dd8648767b800645b0b485f2b26167cf4"
 		},
 		"formal/solidcore/inv09/SettledExports/README.md": {
 			"historical": "99e70252705863750e53c70d2eeb16d9a108397be58a2ce22b9e8e57cf7c42e6",
-			"migrated": "bd9fb8cd962ee342fb7fd50c85f3ecf9cc7e5778865a332602cd7c5f65d30393"
+			"migrated": "96ee11f0fd94fc2d7057f4d490bd7412c1a56f5addcc4b33164b9d0393bba395"
 		},
 		"formal/solidcore/inv09/SettledExports/SettledExports.lean": {
 			"historical": "5905cd3c2ddcbacf679393717e208031b34e6b3010540151e94983f882aff2ca",
@@ -842,19 +846,19 @@
 		},
 		"formal/solidcore/inv09/SettledExports/replay.py": {
 			"historical": "7cf9278438e95a9ab18238e8090c21d536cdcdd1783e87b7c947f48682c54a60",
-			"migrated": "54b0b00521af254af3eb865d42a06c49dd7ca11ed743f32f8bee2848c80fe246"
+			"migrated": "f940ebf5123c59b185dbf54b0d45c761f4e755e85c70c16ae65b0e303a2c339c"
 		},
 		"formal/solidcore/inv09/WriterHistory/README.md": {
 			"historical": "f8950828b86fcf68594672eaeef7b75b92f2ee17b5751eebe058cedb0d09db74",
-			"migrated": "c2763b345fd41bc34d99d74319d0296bf3c001ba40af0f5e99d4efb2e1b9df30"
+			"migrated": "640442c22c7e885640bf50aa9ca11eb08de0a1ecf925c2823c219916049f46d2"
 		},
 		"formal/solidcore/inv09/WriterHistory/check.py": {
 			"historical": "9d8c18a11a5403e0dc8b88a657377bc0353c898e5206482bc03525b43d3e4390",
-			"migrated": "bdac808d69f7c6bb5c5950cb24b4e382df1cebca544a23f7d40b8526f915bf61"
+			"migrated": "48ff041975706bd850e08ef13e2b6a5b4355285b38a886bf7d773c873d85e34c"
 		},
 		"formal/solidcore/inv09/check.py": {
 			"historical": "d7eed6ee48dd4d87874db99e3ae718cd0dd4b24ecd68858523425958c1cae026",
-			"migrated": "274f2f85bae39c0e30300e20d8fc42b9a57d71312d636f623ae0b2a717c24a56"
+			"migrated": "58258cefdf3a1f803a508d425ea1450c2e36c9cc5d5d0fd1c712baf97281879a"
 		},
 		"formal/solidcore/inv10/BirthWrites/BirthWrites.lean": {
 			"historical": "2efd77895f7e3f917ba1555648dbdf3649055e21c1d68fedbaa6a09ded1a1396",
@@ -1090,11 +1094,11 @@
 		},
 		"formal/solidcore/inv11/README.md": {
 			"historical": "b5cc51f34b971bb6abf3b03c2a319d4653c7a6312e34839eb45a408d36781cdd",
-			"migrated": "ebaa3198bc1877da00255b9d9bb39e2fd028445b2fecd30977688818f4550829"
+			"migrated": "75ae29ea04ad547e146c02e797ee147a9a330b97f2814c7e7943395fa4cf366a"
 		},
 		"formal/solidcore/inv11/replay.py": {
 			"historical": "f519088c2a5b5b11a06863d91aa1e1493656ed239f4e642c3450474074350c78",
-			"migrated": "bcfbac07f6d3546b3e07330f7644d3890ee1b8e903b8aee43d9289fe4b57db15"
+			"migrated": "e803534cb560497bd90dc02ca87a5392d95527cf356f1195c7dd01d9c9ab4be8"
 		},
 		"formal/solidcore/inv12/BranchCount/README.md": {
 			"historical": "d5901dbf35013d127252c637eb6cc31918eea9bb9c744e822ffd4fa23374b2ff",
@@ -1230,7 +1234,7 @@
 		},
 		"formal/solidcore/inv12/README.md": {
 			"historical": "fff77aaf14d4109931504b9282b55de81ed30e558f5d564507bfc817fc8ff7ef",
-			"migrated": "ebd5fbfbddd6ee2b8093072699aa0ed59d8ecaa0433e2d6c16d8321289d5c91f"
+			"migrated": "7f4fdb284d5e252507a7f9c0fd5aded9f66c8a3a5f1f223a83a0f394b1275577"
 		},
 		"formal/solidcore/inv12/RecoveryBoundary/README.md": {
 			"historical": "52f1a31ceb9c52994ccd0d32225a1ae722917cc7eb0f7930b4fc325f843180a8",
@@ -1275,6 +1279,10 @@
 		"formal/solidcore/inv12/check.py": {
 			"historical": "990b0af894735f5f9d84c0c8a206c626723719ae59ed47c65b0dfab8e24582db",
 			"migrated": "19feb22675e6dc9fdaf7cfd22afd76cd306a4e4e549609a4e00782c46bb279e2"
+		},
+		"formal/solidcore/inv12/sources.sha256": {
+			"historical": "f9e2ed47984cfd1453bddb3cfaa299726fafd8f5708f700e7cbfe77c61d911af",
+			"migrated": "76421ac41cc43e03a1d6e85219f3f28e6c361e55175f88a2c88073bc298cb086"
 		},
 		"formal/solidcore/inv13/ClaimHistory/Execution.lean": {
 			"historical": "44ec85c9430388dc0f04cc9b120baeb0c575c9de59588788ca80461a308a03e4",

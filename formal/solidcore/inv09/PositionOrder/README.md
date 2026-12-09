@@ -61,11 +61,11 @@ simulation boundary.
 
 ## Focused replay
 
-Run from the checkout root with native solc 0.8.35 and Lean 4.36.0:
+Run from the checkout root with native solc 0.8.39 and Lean 4.36.0:
 
 ```sh
 python3 -IB formal/solidcore/inv09/PositionOrder/check.py \
-  --solc /tmp/zoltar-solc-0.8.35 \
+  --solc /path/to/solc-0.8.39 \
   --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean
 ```
 

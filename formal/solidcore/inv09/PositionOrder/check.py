@@ -11,7 +11,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
-BASELINE = '7afede4e2099acd91ed1036bf369a5fd68e8fac3'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 sys.dont_write_bytecode = True
 
 
@@ -113,8 +113,8 @@ def main():
     solc, lean = args.solc.resolve(), args.lean.resolve()
     frame = load(HERE.parent / 'ServiceFrame' / 'check.py')
     base = frame.inv09
-    if b'Version: 0.8.35+' not in base.run(solc, '--version'):
-        raise SystemExit('Expected native solc 0.8.35')
+    if b'Version: 0.8.39+' not in base.run(solc, '--version'):
+        raise SystemExit('Expected native solc 0.8.39')
     if b'version 4.36.0,' not in base.run(lean, '--version'):
         raise SystemExit('Expected Lean 4.36.0')
     base.BASELINE = BASELINE
@@ -135,7 +135,7 @@ def main():
     writer = load(HERE.parent / 'WriterHistory' / 'check.py')
     writer.audit_writes(projection, service.walk)
     audit_topology(base, projection, service.walk, writer.root_target)
-    for name in ('SecurityPool', 'SecurityPoolModuleDeployers'):
+    for name in ('SecurityPool', 'SecurityPoolBoundClones', 'CreationCodeStorage'):
         base.pinned(f'solidity/{base.BASE}{name}.sol')
 
     for name, expected in {

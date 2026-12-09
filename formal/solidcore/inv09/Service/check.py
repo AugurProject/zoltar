@@ -41,7 +41,7 @@ def audit(projection):
                     'SecurityPoolCommitmentIndex.cure'],
         'split': ['SecurityPoolCapitalLifecycleDelegate._transferTakeoverPosition'],
         'transferTo': ['SecurityPoolCapitalLifecycleDelegate._transferTakeoverPosition'],
-        'moveRepairAuctionShare': ['SecurityPoolCapitalRepairAuctionDelegate.materializeBid'],
+        'moveRepairAuctionShare': ['SecurityPoolCapitalRepairAuctionDelegate.claimBid'],
         '_create': ['SecurityPoolCommitmentIndex.create', 'SecurityPoolCommitmentIndex.importPosition',
                     'SecurityPoolCommitmentIndex.moveRepairAuctionShare', 'SecurityPoolCommitmentIndex.split'],
         'retire': ['SecurityPoolCapitalLedger._serveRetirement'],
@@ -123,8 +123,8 @@ def main():
                         help='Directory holding the already checked current INV-09 .olean files')
     args = parser.parse_args()
     solc, lean = args.solc.resolve(), args.lean.resolve()
-    if b'Version: 0.8.35+' not in inv09.run(solc, '--version'):
-        raise SystemExit('Expected native solc 0.8.35')
+    if b'Version: 0.8.39+' not in inv09.run(solc, '--version'):
+        raise SystemExit('Expected native solc 0.8.39')
     if b'version 4.36.0,' not in inv09.run(lean, '--version'):
         raise SystemExit('Expected Lean 4.36.0')
 

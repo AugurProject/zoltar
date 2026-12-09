@@ -12,7 +12,7 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parent
 INV = HERE.parent
 FORMAL = INV.parent
-BASELINE = 'bac46182b979080a1e97fc8aca5b0cf0dc0eeda0'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 sys.dont_write_bytecode = True
 
 
@@ -209,7 +209,7 @@ def replay(args, work):
 
     for name in ('solc', 'lean'):
         version = subprocess.check_output([getattr(args, name), '--version'], text=True)
-        expected = {'solc': '0.8.35+commit.47b9dedd.', 'lean': 'version 4.36.0,'}
+        expected = {'solc': '0.8.39+commit.ce47f2c8.', 'lean': 'version 4.36.0,'}
         if expected[name] not in version:
             raise SystemExit(f'Unexpected {name} version: {version}')
     prove = ready['prove']

@@ -68,11 +68,11 @@ eligible sum covers the demand read at that call, at the same conservative price
 
 ## Run
 
-From the repository root, with native solc 0.8.35 and Lean 4.36.0:
+From the repository root, with native solc 0.8.39 and Lean 4.36.0:
 
 ```sh
 python3 -IB formal/solidcore/inv09/Service/check.py \
-  --solc /tmp/zoltar-solc-0.8.35 \
+  --solc /tmp/zoltar-solc-0.8.39 \
   --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
   --imports /path/to/checked/current/inv09/modules
 ```

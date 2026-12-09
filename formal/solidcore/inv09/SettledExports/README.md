@@ -92,3 +92,10 @@ compares exact transitive axiom reports for the bridge and its fixtures.
 winning merge and duplicate claim, imports higher then lower, and checks
 the next key and prefix after sealing. It rejects a reused key, a changed
 owner binding, and a changed positive reduction.
+
+## Main port status
+
+Not yet replayed on main `4e35331bcc`. The runner rebuilds the INV-12
+FreezeInventory, ExportInventory and PendingHistory dependencies, which still pin
+earlier revisions and are not yet ported. Its version strings already expect solc
+0.8.39; until those dependencies are ported it remains historical evidence.

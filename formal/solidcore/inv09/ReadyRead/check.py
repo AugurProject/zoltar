@@ -24,7 +24,7 @@ spec = importlib.util.spec_from_file_location('frame_check', HERE.parent / 'Serv
 frame = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(frame)
 
-BASELINE = '72446ffced90d3130017a2609d7266ccecaee64b'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 inv09 = frame.inv09
 load_checker = frame.load_checker
 
@@ -75,8 +75,8 @@ def main():
     parser.add_argument('--lean', type=Path, required=True)
     args = parser.parse_args()
     solc, lean = args.solc.resolve(), args.lean.resolve()
-    if b'Version: 0.8.35+' not in inv09.run(solc, '--version'):
-        raise SystemExit('Expected native solc 0.8.35')
+    if b'Version: 0.8.39+' not in inv09.run(solc, '--version'):
+        raise SystemExit('Expected native solc 0.8.39')
     if b'version 4.36.0,' not in inv09.run(lean, '--version'):
         raise SystemExit('Expected Lean 4.36.0')
     frame.BASELINE = BASELINE

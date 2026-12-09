@@ -9,7 +9,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
-BASELINE = 'c11e5e56f5'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 SERVICE = HERE.parent / 'Service'
 
 
@@ -49,10 +49,9 @@ def audit_writes(projection, walk):
         'positions': {'CommitmentIndex._create'},
         'lastPositionId': {'CommitmentIndex._create'},
         'commitmentIndex': {'CapitalLedger.initialize'},
-        'securityMultiplierBps': {'CapitalLedger.constructor'},
         'repairAuctionCohort': {'CapitalRepairAuctionDelegate.install'},
         'cohortPositionId': set(),
-        'remainingLots': {'CapitalRepairAuctionDelegate.materializeBid'},
+        'remainingLots': {'CapitalRepairAuctionDelegate.claimBid'},
         'repPerLot': set(),
         'commitmentPerLot': set(),
     }
@@ -70,6 +69,21 @@ def audit_writes(projection, walk):
                     ids[member['id']] = field
     if set(ids.values()) != set(expected) or len(ids) != len(expected):
         raise SystemExit('Economic writer declarations changed')
+    # On main the ledger multiplier is clone-bound code word 4, not storage: it has no writer.
+    bases = set(named['SecurityPoolCapitalLedger']['linearizedBaseContracts'])
+    if any(node['nodeType'] == 'VariableDeclaration' and node['name'] == 'securityMultiplierBps'
+           for contract in contracts if contract['id'] in bases for node in contract['nodes']):
+        raise SystemExit('Ledger multiplier became a state variable')
+    getters = [node for node in ledger if node['nodeType'] == 'FunctionDefinition'
+               and node['name'] == 'securityMultiplierBps']
+    statements = getters[0]['body']['statements'] if len(getters) == 1 else []
+    word = statements[0].get('expression') if len(statements) == 1 else None
+    if (word is None or word['nodeType'] != 'FunctionCall'
+            or word['expression'].get('memberName') != 'word'
+            or word['expression']['expression'].get('name') != 'SecurityPoolBoundClones'
+            or [arg.get('value', arg.get('name')) for arg in word['arguments']]
+            != ['4', 'CAPITAL_BINDING_WORDS']):
+        raise SystemExit('Ledger multiplier is not clone-bound word 4')
     actual = {field: set() for field in expected}
     for contract in contracts:
         for function in contract['nodes']:
@@ -104,14 +118,14 @@ def main():
     solc, lean, imports = args.solc.resolve(), args.lean.resolve(), args.imports.resolve()
     service = load_service()
     inv09 = service.inv09
-    if b'Version: 0.8.35+' not in inv09.run(solc, '--version'):
-        raise SystemExit('Expected native solc 0.8.35')
+    if b'Version: 0.8.39+' not in inv09.run(solc, '--version'):
+        raise SystemExit('Expected native solc 0.8.39')
     if b'version 4.36.0,' not in inv09.run(lean, '--version'):
         raise SystemExit('Expected Lean 4.36.0')
     projection = inv09.Projection(*inv09.production(solc))
-    deployment = [inv09.BASE + name + '.sol' for name in ('SecurityPool', 'SecurityPoolModuleDeployers')]
+    deployment = [inv09.BASE + name + '.sol' for name in ('SecurityPool', 'SecurityPoolBoundClones', 'CreationCodeStorage')]
     for name in [*projection.sources, *deployment]:
-        path = 'solidity/' + name
+        path = 'solidity/' + inv09.physical(name)
         if (inv09.REPO / path).read_bytes() != inv09.run(
                 'git', 'cat-file', 'blob', f'{BASELINE}:{path}', cwd=inv09.REPO):
             raise SystemExit(f'Writer source drift: {path}')

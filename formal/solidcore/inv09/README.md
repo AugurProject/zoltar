@@ -1,16 +1,16 @@
 # INV-09 retained commitment
 
-Baseline `7b21d74f8c4bf31f0bcf582efc1402fc60548ec2`. The catalogue has two clauses. A part-retirement request removes only the requested reduction from new-purchase eligibility and preserves the healthy retained part. Completing retirement must preserve the backing needed by live demand.
+Baseline main `4e35331bccf864d51559617cd82986ab517b20bc`. The catalogue has two clauses. A part-retirement request removes only the requested reduction from new-purchase eligibility and preserves the healthy retained part. Completing retirement must preserve the backing needed by live demand.
 
 The [catalogue proof and replay instructions](Catalogue/README.md) cover both final theorems. Its [checker](Catalogue/check.py) compiles the request and service results together and audits their dependencies.
 
 ## Reproduce the base lemmas
 
-From the repository root, with native solc 0.8.35 and Lean 4.36.0:
+From the repository root, with native solc 0.8.39 and Lean 4.36.0:
 
 ```sh
 python3 -IB formal/solidcore/inv09/check.py \
-  --solc /path/to/solc-0.8.35 \
+  --solc /path/to/solc-0.8.39 \
   --lean /path/to/lean-4.36.0/bin/lean
 ```
 
@@ -22,7 +22,7 @@ The check compares the catalogue, compiler input closure, and purchase adapter a
 | --- | --- |
 | Request | Index `requestRetirement` touches the existing leaf, checks active batch, strict reduction and the economic minimum, detaches from batch zero, assigns next batch and order, writes the leaf retained target, inserts in next, and reserves `K − r`. The old duplicate target in `Position` is gone. `accountOf`, `retire` and `_reinsert` now read the target from the leaf. At a fixed price, `request_transition` proves that the three-cohort eligible total drops by exactly the reserved reduction when healthy and by zero when below threshold. It covers equality at the health threshold and full exit as the zero-target case. |
 | Query | In `_eligibleAmount`, a zero cursor exits, retained mode prunes a zero-weight subtree, the minimum price can accept the whole subtree, and the maximum price can reject it. Otherwise the loop follows the right subtree or accumulates its weight and follows the left. `stored_query_eq_sum` proves exact readback on every normal return from a represented ordered tree. `eligibleActiveCommitment` queries active/current/next in full/retained/retained modes. `eligibleCommitment` uses full mode in all three. `_currentRoot` supplies zero when there is no current batch. |
-| Purchase | `SecurityPoolServices.mintQuestionSettlement` calls `setDemand(oldDemand + cash)` before settlement minting. Increases pass freshness and the full/retained/retained guard at the ledger's conservative price. `admission_fits` identifies that bound with the eligible leaf sum. The Services file is pinned as a source-audit input because its import closure reaches the separate Solidity 0.8.28 OpenOracle source. |
+| Purchase | `SecurityPoolServices.mintQuestionSettlement` calls `setDemand(oldDemand + cash)` before settlement minting. Increases pass freshness and the full/retained/retained guard at the ledger's conservative price. `admission_fits` identifies that bound with the eligible leaf sum. The Services file is pinned as a source-audit input. The check compiles the main compiler profile, which compiles the OpenOracle sources at 0.8.39, and pins every file in the import closure. |
 | Paired refresh | In current `_refresh`, `node`, `left` and `right` alias the parent and its current children. The final assignment adds the two retained words with checked arithmetic. `RefreshEdge.ofReadback` ties the operands to the indexed node words of two selected evaluations and `RefreshPath.preserveDelta` propagates the difference to the endpoint, including a singleton. `combinedEligible_eq_refreshPathDelta` identifies the same numerical reduction for a healthy request. The active cohort reads full weight, so its `K` generally cannot be used as an observation of the old retained word. A pair of fixed-child refreshes and a cross-cohort request describe different transitions. |
 | Completion | Ledger `_serveRetirement` supplies live demand and a fresh conservative price. Index `previewRetirement` uses full healthy commitment, checks demand and prior reservations and, for a healthy target, requires spare net of earlier requests to cover the reduction. `ready_preserves_demand` proves the guard bound with the unhealthy case removing zero eligible commitment. The Ready arm removes a full-exit leaf and releases its REP, or updates a partial leaf to `r` with its REP intact. The ledger rekeys the partial boundary with `maximumHealthyPriceOf`. For fixed REP and multiplier that computes the same numerator divided by the new positive commitment. `boundary_price_monotone` proves this can only increase the price when the starting price is canonical for the old commitment. With the stated membership and price premises, `completion_preserves_demand` proves that post-service full healthy commitment still covers demand. |
 

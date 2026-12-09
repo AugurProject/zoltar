@@ -19,7 +19,7 @@ except ImportError:
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
-BASE = 'fb35e95b589a5243e052135d9f5f2b228556de3f'
+BASE = '4e35331bccf864d51559617cd82986ab517b20bc'
 
 PE = {'propext'}
 PCQ = {'propext', 'Classical.choice', 'Quot.sound'}
@@ -77,7 +77,7 @@ def replay(repo, work, lean, solc, solidcore):
     export, freeze = pending['EXPORT'], pending['FREEZE']
     tool, require = pending['tool'], pending['require']
     require('version 4.36.0,' in tool([lean, '--version']), 'Expected Lean 4.36.0')
-    require('Version: 0.8.35+commit.47b9dedd.' in tool([solc, '--version']), 'Expected native solc 0.8.35')
+    require('Version: 0.8.39+commit.ce47f2c8.' in tool([solc, '--version']), 'Expected native solc 0.8.39')
 
     order = runpy.run_path(str(formal / 'inv09/OrderHistory/check.py'))
     ready, inv, reservation = (order[name] for name in ('ready', 'inv', 'reservation'))

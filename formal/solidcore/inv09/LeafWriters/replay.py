@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 INV = HERE.parent
-BASE = 'c232d3757ff2e4e48e91f643b1aec2c512027e9c'
+BASE = '4e35331bccf864d51559617cd82986ab517b20bc'
 
 
 def inventory(projection, walk, root_target):
@@ -66,7 +66,7 @@ def main():
     base = runpy.run_path(str(INV / 'check.py'))
     walk = runpy.run_path(str(INV / 'Service/check.py'))['walk']
     target = runpy.run_path(str(INV / 'WriterHistory/check.py'))['root_target']
-    for tool, version in ((args.solc, '0.8.35+commit.47b9dedd'), (args.lean, 'version 4.36.0,')):
+    for tool, version in ((args.solc, '0.8.39+commit.ce47f2c8'), (args.lean, 'version 4.36.0,')):
         if version not in subprocess.check_output([tool, '--version'], text=True):
             raise SystemExit(f'Expected {tool} version {version}')
     with patch.dict(base['production'].__globals__, BASELINE=BASE):

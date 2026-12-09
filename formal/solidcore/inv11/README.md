@@ -13,9 +13,10 @@ gross cash units.
 ## Production correspondence
 
 - `SecurityPoolForkCoordinator._freeze` returns immediately for a frozen
-  source. On its first successful execution it calls the canonical
-  capital ledger's `freeze`, which checkpoints accounting and snapshots
-  `commitmentIndex.totals()`. The commitment field sums the active,
+  source. On its first successful execution it stores
+  `(fork.backing, fork.commitment) = capital.freeze()`. The capital ledger's
+  `freeze` runs once (it requires an unfrozen ledger), checkpoints accounting and
+  returns `commitmentIndex.totals()`. The commitment field sums the active,
   current retirement and next retirement roots. This full commitment is
   `K`. It includes commitment that has yet to select a child. The
   subsequent demand synchronization changes demand and leaves the
@@ -83,7 +84,7 @@ repair funding are outside the model.
 ## Replay
 
 From a Git checkout containing the pinned baseline, use Python 3.9 or later, native solc
-0.8.35, Lean 4.36.0 and headless Chromium (`chromium` on PATH, or set
+0.8.39, Lean 4.36.0 and headless Chromium (`chromium` on PATH, or set
 `CHROMIUM` to its executable). All list and arithmetic lemmas come from
 the Lean distribution. Replay builds its generated source module in a
 fresh directory.
@@ -91,16 +92,16 @@ fresh directory.
 ```sh
 python3 -IB -m unittest discover -s formal/solidcore/inv11
 python3 -IB formal/solidcore/inv11/replay.py \
-  --solc /path/to/solc-0.8.35 --lean /path/to/lean
+  --solc /path/to/solc-0.8.39 --lean /path/to/lean
 ```
 
 Replay uses Chromium's HTML parser to check the whitespace-normalized
 Required property of the unique live catalogue entry. Comments,
 template contents and script text cannot supply the claim. Metadata and other
 entries can change independently. It pins the current tracked Solidity
-inputs to baseline `c9a11a8b3f38e01071b53bdc4fcccfd3373b9281` and
-compiles them in memory, applying the production build's vendored
-Oracle pragma adjustment. It checks ordered clauses within typed AST
+inputs to main `4e35331bccf864d51559617cd82986ab517b20bc` (accepting only the
+branch's INV-35 test harness wrapper at its exact blob) and compiles them in
+memory under the main 0.8.39 compiler profile. It checks ordered clauses within typed AST
 body ranges, writes the corresponding Lean definitions in temporary
 storage, and kernel-checks this package against the existing imports.
 Its public theorem audit allows only `propext`.

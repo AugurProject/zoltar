@@ -174,11 +174,11 @@ both catalogue clauses remains open.
 
 ## Replay
 
-From the repository root with native solc 0.8.35 and Lean 4.36.0:
+From the repository root with native solc 0.8.39 and Lean 4.36.0:
 
 ```sh
 python3 -IB formal/solidcore/inv09/LeafWriters/replay.py \
-  --solc /path/to/solc-0.8.35 --lean /path/to/lean-4.36.0/bin/lean
+  --solc /path/to/solc-0.8.39 --lean /path/to/lean-4.36.0/bin/lean
 ```
 
 Replay compares the compiler inputs and catalogue with commit

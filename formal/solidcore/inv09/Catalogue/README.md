@@ -48,11 +48,11 @@ The executable checks bind the relevant typed bodies, call sites, layouts and wr
 
 ## Reproduce
 
-From the checkout root, with native solc 0.8.35 and Lean 4.36.0:
+From the checkout root, with native solc 0.8.39 and Lean 4.36.0:
 
 ```sh
 python3 -IB formal/solidcore/inv09/Catalogue/check.py \
-  --solc /tmp/zoltar-solc-0.8.35 \
+  --solc /path/to/solc-0.8.39 \
   --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean
 ```
 

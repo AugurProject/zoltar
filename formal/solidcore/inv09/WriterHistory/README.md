@@ -12,14 +12,17 @@ The book is local to one ledger and keyed by index position ID, which is also
 the tie-break component of a leaf key. `_create` increments `lastPositionId`
 and allocates a fresh node with the same `positionId`; it then binds that ID
 to the node in `positions`. The deployment path in
-`SecurityPool._createCapital` uses a fresh index clone from the commitment
-deployer, whose initializer only sets the next batch. Ledger initialization
-checks the bound index authority and sets the index once. Each economic
+`SecurityPool._createCapital` creates a fresh index clone
+(`SecurityPoolBoundClones.create`, bound to the new ledger), whose
+initializer only sets the next batch. Ledger initialization accepts only the
+security pool, runs once and sets the index. Each economic
 index entry point is restricted to that ledger, including internal calls
 to the public `replace` and `cure`. The ledger uses fixed lifecycle and
-repair-auction delegate implementations. Their host getter calls access the
-same ledger's constructor-set immutable multiplier, also used directly by
-the ledger's own replacement. A fork import prices with the child getter.
+repair-auction delegate implementations. Their host getter calls read the
+same ledger's multiplier, which on main is clone-bound code word 4
+(`securityMultiplierBps()`), has no storage slot and so no writer; the
+ledger's own replacement uses the same getter. A fork import prices with the
+child getter.
 
 | Projected step | Successful source path and price operands |
 | --- | --- |
@@ -29,7 +32,7 @@ the ledger's own replacement. A fork import prices with the child getter.
 | Remove | Zero-remaining cure replaces with zero REP and commitment and inserts no live leaf. Full Ready retirement detaches and marks the position retired. Historical claim data may persist after removal. |
 | Partial retirement | Ready `retire` temporarily writes the retained target as commitment at the old price with unchanged REP. `_reinsert` clears the target and moves it to batch zero. The only caller, ledger `_serveRetirement`, reads the new amounts at the same ID and calls `_replace`, with no intervening external callback. The projected step uses the final checked price. A failed replacement cannot commit the temporary state. |
 | Install auction | `install` imports the aggregate at a fresh ID with REP and commitment equal to the installed count times the respective per-lot words. It stores a checked per-lot price, requires exact first division via `mulmod`, and remembers the ID, count and per-lot terms. |
-| Materialize | `materializeBid` uses positive filled count times those same per-lot words and decrements the same remaining count. The index subtracts both amounts from the cohort, leaving its price word untouched. `LotTerms.subtract` gives the residual words from the actual subtractions. A positive residual keeps its original lot certificate, and a zero residual keeps the descriptor without a live leaf. A fresh winner uses the cohort's copied price and the filled count. A merged winner uses a checked price computed on the receiver's resulting balances. Repeated and zero-fill claims leave the economic projection alone. |
+| Materialize | `claimBid` (main's single claim entry point) uses positive filled count times those same per-lot words and decrements the same remaining count. The index subtracts both amounts from the cohort, leaving its price word untouched. `LotTerms.subtract` gives the residual words from the actual subtractions. A positive residual keeps its original lot certificate, and a zero residual keeps the descriptor without a live leaf. A fresh winner uses the cohort's copied price and the filled count. A merged winner uses a checked price computed on the receiver's resulting balances; a healthy merge may also clear the receiver's liquidation clock, which is metadata. Repeated and zero-fill claims leave the economic projection alone. |
 | Metadata | Queueing and promotion change cohort, target and reservation metadata. Settlement and claim, fee credits, health observations, liquidation clock changes and import opening/sealing preserve each live position's three economic words. A blocked service may touch or promote but does not reduce commitment. AVL refreshes write aggregate words on branch nodes. Touch, detach, rotations and reinsertion preserve surviving leaf identity and economic words except for the explicit writers above. |
 
 The auction aggregate is installed separately from the owner slots and never
@@ -39,7 +42,8 @@ reads this ID from the retained descriptor and uses either a fresh position
 or an owner slot. On successful writes, Solidity's checked arithmetic supplies
 the nonnegative subtraction and addition equations used here. The census checks
 the Solidity declaration IDs for leaf writes, whole-slot creation, bindings and
-cohort writes, as well as Service's index call census. The source pin covers
+cohort writes, checks that the multiplier is clone word 4 with no state
+variable, and reuses Service's index call census. The source pin covers
 the bodies used to interpret these writes, including the distinction between
 branch refresh and live leaf mutation.
 
@@ -64,7 +68,7 @@ branch refresh and live leaf mutation.
 
 ```sh
 python3 -IB formal/solidcore/inv09/WriterHistory/check.py \
-  --solc /tmp/zoltar-solc-0.8.35 \
+  --solc /path/to/solc-0.8.39 \
   --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
   --imports /tmp/inv09-service-checked.hYwKb0
 ```

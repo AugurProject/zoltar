@@ -13,7 +13,11 @@ from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
-BASELINE = 'c9a11a8b3f38e01071b53bdc4fcccfd3373b9281'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
+# The branch carries one test-only difference from main (the INV-35 harness wrapper of f8787e6eb6),
+# accepted only at this exact blob; it is outside every compiled clause below.
+BRANCH_ONLY = {'solidity/contracts/trading/test/TwoWayConstantProductMathHarness.sol':
+               'ee717e0a1b4214a388f67fba13c3786b45e7213f'}
 CATALOGUE = 'docs/reference/invariants.html'
 CLAIM = (
     'At a frozen source with cash C and commitment K>0, '
@@ -109,11 +113,15 @@ def projection(solc):
         _, kind, oid = metadata.split()
         data = (REPO / relative).read_bytes()
         header = f'blob {len(data)}\0'.encode()
-        require(kind == 'blob' and sha1(header + data).hexdigest() == oid,
+        actual = sha1(header + data).hexdigest()
+        require(kind == 'blob' and (actual == oid or BRANCH_ONLY.get(relative) == actual),
                 f'Compiler input drift: {relative}')
         path = relative.removeprefix('solidity/')
+        # The main compiler profile (solidity/ts/compile.ts) compiles these at the main 0.8.39 pragma.
         if path.startswith(f'{PREFIX}openOracle/'):
-            data = data.replace(b'pragma solidity 0.8.28;', b'pragma solidity 0.8.35;')
+            data = data.replace(b'pragma solidity 0.8.28;', b'pragma solidity 0.8.39;')
+        if path in (f'{PREFIX}WETH9.sol', f'{PREFIX}Multicall3.sol'):
+            data = data.replace(b'pragma solidity 0.8.35;', b'pragma solidity 0.8.39;', 1)
         inputs[path] = data
     require(inputs, 'No pinned Solidity inputs')
     request = {
@@ -149,19 +157,18 @@ def projection(solc):
             _, found, body = body.partition(clause)
             require(found, f'{contract}.{name} missing ordered source clause: {clause}')
 
-    check(COORD, '_freeze', 1, 'if (fork.frozen) return;', 'capital.freeze();',
-          '(fork.cash, fork.units) = securityPool.settlement().sealUniverse(universeId,',
-          'fork.commitment = capital.frozenCommitmentAttoEth();', 'fork.frozen = true;')
-    check(CAPITAL, 'freeze', 0, 'if (frozen) return;', '_checkpointAccounting();',
-          '(frozenBackingAttoRep, frozenCommitmentAttoEth) = commitmentIndex.totals();', 'frozen = true;')
+    check(COORD, '_freeze', 1, 'if (fork.frozen) return;', '(fork.backing, fork.commitment) = capital.freeze();',
+          '(fork.cash, fork.units) = securityPool().settlement().sealUniverse(universeId,', 'fork.frozen = true;')
+    check(CAPITAL, 'freeze', 0, "require(!frozen, 'Capital already frozen');", '_checkpointAccounting();',
+          '(backingAttoRep, commitmentAttoEth) = commitmentIndex.totals();', 'frozen = true;')
     check(INDEX, 'totals', 0, 'nodes[roots[0]]', 'nodes[_currentRoot()]', 'nodes[roots[nextBatch]]',
           'active.commitment + current.commitment + next.commitment')
     check(SETTLEMENT, 'sealUniverse', 2, 'ledger.sealForFork(bookId, timestamp);',
-          'cashAttoEth = _collectFees(bookId).demandAttoEth;',
+          'cashAttoEth = _collectFees(universeId, bookId).demandAttoEth;',
           'universes[universeId].availableForkCashAttoEth = cashAttoEth;')
     check(BOOK, 'sealForFork', 2, '_freezeMatured(bookId, book, securityPoolTimestamp, false);',
           'book.isSealed = true;')
-    check(SETTLEMENT, '_collectFees', 1, 'snapshot.demandAttoEth, , feesAttoEth, snapshot.timestamp',
+    check(SETTLEMENT, '_collectFees', 2, 'snapshot.demandAttoEth, , feesAttoEth, snapshot.timestamp',
           'ledger.totals(bookId)', 'ledger.collectFees(bookId, feesAttoEth);')
     check(BOOK, 'totals', 1, 'return ( book.cashAttoEth,')
     check(BOOK, 'collectFees', 2, 'book.feeCashAttoEth -= cashAttoEth;')
@@ -169,21 +176,21 @@ def projection(solc):
           'uint256 raisedAttoEth = _settleBranchRepairAuction(child, branch);',
           '_initializeChildSettlement(child, branch, raisedAttoEth);')
     check(BOOK, 'createChildBook', 2, 'child.cashAttoEth = fundedCashAttoEth;')
-    check(CAPITAL, 'exportChoice', 1, 'abi.encodeCall(lifecycleDelegate.exportChoice, (owner))')
+    check(CAPITAL, 'exportChoice', 1, 'abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.exportChoice, (owner))')
     check(LIFECYCLE, 'exportChoice', 1, 'require(frozen && !owners[owner].exported,',
           '_settleOwner(owner);', 'uint96 id = account.positionId;', 'commitmentIndex.accountOf(id)',
           'commitment: position.commitment', 'owners[owner].exported = true;')
     check(INDEX, 'accountOf', 1, 'if (retired)', 'else { account.rep = leaf.rep;',
           'account.commitment = leaf.commitment;')
-    check(COORD, 'choose', 2, '_freeze(source);', 'block.timestamp < zoltar.getForkChoiceDeadline(source)',
+    check(COORD, 'choose', 2, '_freeze(source);', 'block.timestamp < _choiceDeadline(source)',
           '!choices[source][msg.sender].recorded', 'uint248 child = _prepare(source, outcome);',
           'parentCapital.exportChoice(msg.sender);', 'uint256 commitment = position.commitment;',
           'branch.chosenCommitment += commitment;', 'require(fork.commitment != 0,',
           'branch.parentCash = Math.mulDiv(fork.cash, branch.chosenCommitment, fork.commitment);',
           'fork.assignedCash += branch.parentCash - previousCash;',
           'choices[source][msg.sender] = Choice(outcome, true);',
-          'securityPool.capitalLedger(child).importChoice(msg.sender, position, target);')
-    check(COORD, '_prepare', 2, 'child = zoltar.getChildUniverseId(parent, outcome);',
+          'securityPool().capitalLedger(child).importChoice(msg.sender, position, target);')
+    check(COORD, '_prepare', 2, 'child = zoltar().getChildUniverseId(parent, outcome);',
           'if (branch.prepared) return child;')
     check(COORD, '_initializeChildSettlement', 3,
           'settlement.createChildUniverse(branch.parent, child, branch.parentCash, raisedAttoEth,')
@@ -204,12 +211,12 @@ end Inv11
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--solc', default='solc-0.8.35')
+    parser.add_argument('--solc', default='solc-0.8.39')
     parser.add_argument('--lean', default='lean')
     args = parser.parse_args()
     solc, lean = (str(Path(shutil.which(binary) or binary).resolve()) for binary in (args.solc, args.lean))
-    require('Version: 0.8.35+commit.47b9dedd.' in subprocess.check_output([solc, '--version'], text=True),
-            'Expected native solc 0.8.35')
+    require('Version: 0.8.39+commit.ce47f2c8.' in subprocess.check_output([solc, '--version'], text=True),
+            'Expected native solc 0.8.39')
     require(subprocess.check_output([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
             'Expected Lean 4.36.0')
     bind_claim((REPO / CATALOGUE).read_text(encoding='utf-8'))

@@ -21,7 +21,7 @@ Run from the checkout root with a checked base INV-09 cache containing `Completi
 
 ```bash
 python3 formal/solidcore/inv09/ServiceFrame/check.py \
-  --solc /tmp/zoltar-solc-0.8.35 \
+  --solc /path/to/solc-0.8.39 \
   --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
   --imports /tmp/inv09-service-checked.hYwKb0
 ```

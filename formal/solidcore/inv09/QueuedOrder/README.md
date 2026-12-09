@@ -76,3 +76,10 @@ SettledExports dependency build, checks typed callers, batch writers,
 write operands and word types, and compiles the new proof modules with
 exact axiom auditing. It leaves the working tree and the supplied
 SolidCore cache untouched.
+
+## Main port status
+
+Not yet replayed on main `4e35331bcc`. The runner rebuilds the INV-12
+FreezeInventory, ExportInventory and PendingHistory dependencies, which still pin
+earlier revisions and are not yet ported. Its version strings already expect solc
+0.8.39; until those dependencies are ported it remains historical evidence.

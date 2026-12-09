@@ -18,7 +18,7 @@ value and the supplied order.
 
 | Source | Projected effect |
 | --- | --- |
-| [Child preparation](../../../../solidity/contracts/statoblast/SecurityPool.sol#L284), [fresh index clone](../../../../solidity/contracts/statoblast/SecurityPoolModuleDeployers.sol#L38) | The canonical child opens cohorts 1 and 2. Initial order, reservation and Fenwick mappings and the watermark are zero. |
+| [Child preparation](../../../../solidity/contracts/statoblast/SecurityPool.sol#L229), [fresh index clone](../../../../solidity/contracts/statoblast/SecurityPool.sol#L316) | The canonical child opens cohorts 1 and 2. Initial order, reservation and Fenwick mappings and the watermark are zero. |
 | [Settled export](../../../../solidity/contracts/statoblast/SecurityPoolCapitalLifecycleDelegate.sol#L219), [settlement](../../../../solidity/contracts/statoblast/SecurityPoolCapitalState.sol#L169) | The export reads the settled position ID and its stored order. Queued batches become 1 or 2. Positive queued reductions are linked to the represented source point. |
 | [Coordinator choice](../../../../solidity/contracts/statoblast/SecurityPoolForkCoordinator.sol#L216), [ledger forwarding](../../../../solidity/contracts/statoblast/SecurityPoolCapitalLedger.sol#L422), [delegate import](../../../../solidity/contracts/statoblast/SecurityPoolCapitalLifecycleDelegate.sol#L240) | The coordinator checks the source/owner choice flag, adds backing and commitment, records the choice, and forwards the same payload to the selected child in the same transaction. The trace counts committed calls. |
 | [Import gate](../../../../solidity/contracts/statoblast/SecurityPoolCommitmentIndex.sol#L108), [new ID, order and sync](../../../../solidity/contracts/statoblast/SecurityPoolCommitmentIndex.sol#L644) | Queued imports copy the positive order, raise the watermark if needed, and sync the reduction. Batch-zero choices frame the order accounting. All other entrypoints reaching these writers require the operational modifier. The two production import callers are the lifecycle choice and the [repair cohort install](../../../../solidity/contracts/statoblast/SecurityPoolCapitalRepairAuctionDelegate.sol#L30), whose batch is zero. |
@@ -59,15 +59,19 @@ Run from the checkout root.
 
 ```sh
 python3 -IB formal/solidcore/inv09/OrderHistory/check.py \
-  --solc /tmp/zoltar-solc-0.8.35 \
+  --solc /path/to/solc-0.8.39 \
   --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean
 ```
 
-The checker pins the production compiler closure to `fd1498b84e`, audits
+The checker pins the production compiler closure to main `4e35331bcc`, audits
 typed call sites, the writer inventory and the relevant storage layout,
 then rebuilds the current Lean dependencies in scratch. For the AST/layout
 pass it changes the fixed 0.8.28 pragmas in three pinned compatibility inputs
-in memory only. [Examples](OrderExamples.lean) import the higher key first,
+to 0.8.39 in memory only. On main the ledger forwards to its delegates through
+`DelegateCall.invoke(address(lifecycleDelegate()), …)`, the coordinator reads
+`securityPool()` and `zoltar()` getters, child readiness is `clocks[child].ready`,
+and `_createCapital` clones the ledger and index with `SecurityPoolBoundClones`;
+the fragment audit follows these forms. [Examples](OrderExamples.lean) import the higher key first,
 check freshness for the lower key, verify the retained accounting words,
 and derive an executable earlier-request read at the first new order after sealing.
 [Audit](Audit.lean) checks the transitive axioms of the package.

@@ -18,7 +18,7 @@ from urllib.request import Request, urlopen
 
 HERE = Path(__file__).resolve().parent
 INV = HERE.parent
-BASELINE = '2241065fafd28c0d0d8f3fb701366a031be5d5fb'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location('reservation_check', INV / 'ReservationHistory/check.py')
 reservation = importlib.util.module_from_spec(spec)
@@ -33,17 +33,18 @@ def pinned(path):
 
 
 def audit_purchase():
-    purchase = pinned('solidity/' + inv.BASE + 'SecurityPoolPurchase.sol').decode()
+    # On main the capacity helper is SecurityPoolServices.availableMintCapacity (the
+    # separate SecurityPoolPurchase quote helper was removed); its body is unchanged
+    # apart from reading the root through securityPool().
     services = pinned('solidity/' + inv.BASE + 'SecurityPoolServices.sol').decode()
-    signature = 'function availableMintCapacity(uint248 universeId) external view returns (uint256) {'
-    body = purchase.split(signature)[1].split('\n\t}', 1)[0]
+    signature = 'function availableMintCapacity(uint248 universeId) public view returns (uint256) {'
+    body = services.split(signature)[1].split('\n\t}', 1)[0]
     expected = """
-        ISecurityPoolPurchaseRoot root = ISecurityPoolPurchaseRoot(securityPool);
-        address coordinator = root.forkController();
-        if (coordinator == address(0) || !IPurchaseForkReadiness(coordinator).isReady(universeId)) return 0;
-        SecurityPoolCapitalLedger capital = root.capitalLedger(universeId);
+        ISecurityPoolForkCoordinator coordinator = securityPool().forkController();
+        if (address(coordinator) == address(0) || !coordinator.isReady(universeId)) return 0;
+        SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId);
         if (capital.zoltar().getForkTime(universeId) != 0 || !capital.isPriceValid()) return 0;
-        SecurityPoolSettlement engine = root.settlement();
+        SecurityPoolSettlement engine = securityPool().settlement();
         SecurityPoolSettlementBook book = engine.ledger();
         uint64 bookId = engine.bookIds(universeId);
         if (!book.isCashFunded(bookId)) return 0;
@@ -51,17 +52,18 @@ def audit_purchase():
         uint256 demand = capital.demandAttoEth();
         return active > demand ? active - demand : 0;
     """
-    if purchase.count(signature) != 1 or body.split() != expected.split():
+    if services.count(signature) != 1 or body.split() != expected.split():
         raise SystemExit('Purchase capacity guard or operand changed')
     consumer = services.split('function purchase(', 1)[1].split('\n\t}', 1)[0]
     ordered = (
-        'root.capitalLedger(universeId).checkpoint();',
-        'SecurityPoolPurchase quoteHelper = root.quoteHelper();',
-        "require(cash <= quoteHelper.availableMintCapacity(universeId), 'Purchase exceeds healthy capacity');",
-        'minted = pool.createCompleteSet(cash, recipient, minimumShares, fee);',
+        'capital.checkpoint();',
+        "require(cash <= availableMintCapacity(universeId), 'Purchase exceeds healthy capacity');",
+        'minted = pool.createCompleteSet(cash, recipient, minimumShares);',
     )
+    if services.count('function purchase(') != 1 or 'SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId);' not in consumer:
+        raise SystemExit('Purchase capital binding changed')
     for statement in ordered:
-        if statement not in consumer:
+        if consumer.count(statement) != 1:
             raise SystemExit(f'Missing ordered purchase statement: {statement}')
         consumer = consumer.split(statement, 1)[1]
 
@@ -159,16 +161,24 @@ def prove(solc, lean, scratch):
 def fixture(solc, anvil):
     fixture_name = 'ReadyFixture.sol'
     harness = 'contracts/test/statoblast/CapitalLedgerHarness.sol'
-    deployers = 'contracts/statoblast/SecurityPoolModuleDeployers.sol'
-    contracts = [(deployers, 'SecurityPoolCapitalLedgerDeployer'),
-                 (harness, 'CapitalLedgerTestComponents'), (fixture_name, 'ReadyFixture')]
-    # Match the repository's main compiler pass for the imported oracle
-    # interface/types. The fixture never deploys or calls OpenOracle.
+    # Main has no module deployers: the components clone five shared implementations,
+    # deployed in the order of solidity/ts/testSupport/boundClones.ts.
+    implementations = [(f'{inv.BASE}SecurityPool{name}.sol', f'SecurityPool{name}') for name in (
+        'CapitalLedger', 'CapitalLifecycleDelegate', 'CapitalRepairAuctionDelegate',
+        'CommitmentIndex', 'CapitalFeeStreams')]
+    contracts = [*implementations, (harness, 'CapitalLedgerTestComponents'), (fixture_name, 'ReadyFixture')]
+    # Match the repository's main compiler profile (shared/main_sources.py): the
+    # imported WETH9, Multicall3 and exact-pragma OpenOracle sources compile at
+    # 0.8.39 with byte offsets kept. The fixture never deploys or calls OpenOracle.
+    sys.path.insert(0, str(INV.parent / 'shared'))
+    from main_sources import main_compiler_sources, IMPORT_PREFIX
     sources = {fixture_name: {'content': (HERE / fixture_name).read_text()}}
-    for name in ('OpenOracle.sol', 'interfaces/ISignatureTransfer.sol', 'libraries/Errors.sol'):
-        path = inv.BASE + 'openOracle/' + name
-        content = pinned('solidity/' + path).decode()
-        sources[path] = {'content': content.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.35;', 1)}
+    for name, content in main_compiler_sources(inv.REPO / 'solidity').items():
+        if not name.startswith(IMPORT_PREFIX) and content != (
+                inv.REPO / 'solidity' / name).read_text(encoding='utf-8').replace('\r\n', '\n'):
+            sources[name] = {'content': content}
+    for path, _ in implementations:
+        sources.setdefault(path, {'content': pinned('solidity/' + path).decode()})
     request = {
         'language': 'Solidity',
         'sources': sources,
@@ -216,12 +226,12 @@ def fixture(solc, anvil):
             else:
                 raise SystemExit('Anvil did not start')
 
-            def creation(code, address=None):
-                argument = address[2:].zfill(64) if address else ''
-                return {'from': sender, 'data': '0x' + code + argument, 'gas': hex(16_000_000)}
+            def creation(code, *addresses):
+                argument = ''.join(address[2:].zfill(64) for address in addresses)
+                return {'from': sender, 'data': '0x' + code + argument, 'gas': hex(30_000_000)}
 
-            def deploy(code, address=None):
-                tx = rpc('eth_sendTransaction', creation(code, address))
+            def deploy(code, *addresses):
+                tx = rpc('eth_sendTransaction', creation(code, *addresses))
                 for _ in range(50):
                     receipt = rpc('eth_getTransactionReceipt', tx)
                     if receipt is not None:
@@ -233,9 +243,9 @@ def fixture(solc, anvil):
                     raise SystemExit(f'Fixture deployment failed: {tx}')
                 return receipt['contractAddress']
 
-            deployer = deploy(codes[0])
-            components = deploy(codes[1], deployer)
-            rpc('eth_call', creation(codes[2], components), 'latest')
+            modules = [deploy(code) for code in codes[:5]]
+            components = deploy(codes[5], *modules)
+            rpc('eth_call', creation(codes[6], components), 'latest')
         finally:
             node.terminate()
     print('Canonical ledger replay passed both Ready branches and exact getter assertions')
@@ -247,8 +257,8 @@ def main():
         parser.add_argument('--' + name, type=Path, required=True)
     args = parser.parse_args()
     solc, lean, anvil = (getattr(args, name).resolve() for name in ('solc', 'lean', 'anvil'))
-    if b'Version: 0.8.35+' not in inv.run(solc, '--version'):
-        raise SystemExit('Expected native solc 0.8.35')
+    if b'Version: 0.8.39+' not in inv.run(solc, '--version'):
+        raise SystemExit('Expected native solc 0.8.39')
     if b'version 4.36.0,' not in inv.run(lean, '--version'):
         raise SystemExit('Expected Lean 4.36.0')
     with TemporaryDirectory(prefix='inv09-ready-execution-') as scratch:

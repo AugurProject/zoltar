@@ -10,7 +10,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
-BASELINE = '2f71e69de8d56168bedfe8532b349f0cb00fdfd6'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 FUNCTIONS = {
     'CommitmentTree': (
         '_before', '_refresh', '_branch', '_insert', '_attach', '_detach',
@@ -40,8 +40,8 @@ def main():
     args = parser.parse_args()
     solc, lean = args.solc.resolve(), args.lean.resolve()
     base = existing_checker()
-    if b'Version: 0.8.35+' not in base.run(solc, '--version'):
-        raise SystemExit('Expected native solc 0.8.35')
+    if b'Version: 0.8.39+' not in base.run(solc, '--version'):
+        raise SystemExit('Expected native solc 0.8.39')
     if b'version 4.36.0,' not in base.run(lean, '--version'):
         raise SystemExit('Expected Lean 4.36.0')
 
