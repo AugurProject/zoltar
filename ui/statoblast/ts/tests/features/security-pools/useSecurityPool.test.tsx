@@ -34,14 +34,14 @@ test('a completed page open is not repeated by the draft debounce', async () => 
 	const source = capitalClient()
 	source.install()
 	const hook = await mount()
-	const setupReads = () => source.reads.filter(read => read.name === 'setupStage').length
+	const poolReads = () => source.reads.filter(read => read.name === 'isSecurityPool').length
 	await waitFor(() => expect(hook.state().snapshot).toBeDefined())
-	const readsOnOpen = setupReads()
+	const readsOnOpen = poolReads()
 	expect(readsOnOpen).toBeGreaterThan(0)
 	await act(async () => await Bun.sleep(350))
-	expect(setupReads()).toBe(readsOnOpen)
+	expect(poolReads()).toBe(readsOnOpen)
 	await act(() => hook.state().refresh())
-	expect(setupReads()).toBeGreaterThan(readsOnOpen)
+	expect(poolReads()).toBeGreaterThan(readsOnOpen)
 })
 
 test('a wallet switch updates an automatic owner and preserves an explicit selection', async () => {
@@ -68,7 +68,7 @@ test('permissionless question growth is paged independently of the owner’s sin
 	expect(source.reads.filter(read => read.name === 'getQuestions').every(read => read.args?.[1] === 64n)).toBe(true)
 	expect(source.reads.some(read => read.name === 'getLogs')).toBe(false)
 })
-test('a failed refresh keeps the last authenticated snapshot and setup for the selected owner', async () => {
+test('a failed refresh keeps the last authenticated snapshot for the selected owner', async () => {
 	const source = capitalClient()
 	let failBalance = false
 	const client = source.client.extend(() => ({
@@ -81,12 +81,10 @@ test('a failed refresh keeps the last authenticated snapshot and setup for the s
 	const hook = await mount()
 	await waitFor(() => expect(hook.state().snapshot).toBeDefined())
 	const previous = hook.state().snapshot
-	expect(hook.state().setup?.stage).toBe(4)
 	failBalance = true
 	await act(() => hook.state().load())
 	await waitFor(() => expect(hook.state().error).toContain('No fork url set'))
 	expect(hook.state().snapshot).toBe(previous)
-	expect(hook.state().setup?.stage).toBe(4)
 })
 const unchangedInputs = [
 	{ name: 'securityPool', repeat: (model: ReturnType<typeof useSecurityPool>) => model.setManagerInput(model.managerInput) },
@@ -99,10 +97,8 @@ for (const input of unchangedInputs) {
 		const hook = await mount()
 		await waitFor(() => expect(hook.state().snapshot).toBeDefined())
 		const snapshot = hook.state().snapshot
-		const setup = hook.state().setup
 		await act(() => input.repeat(hook.state()))
 		expect(hook.state().snapshot).toBe(snapshot)
-		expect(hook.state().setup).toBe(setup)
 		expect(hook.state().loading).toBe(false)
 	})
 	test(`repeating the current ${input.name} input preserves an in-flight security pool load`, async () => {
@@ -168,45 +164,28 @@ test('a newly created security pool can load before any question exists', async 
 	expect(hook.state().error).toBeUndefined()
 })
 
-test('partial setup loads without touching undeployed capital and resumes on refresh', async () => {
+test('a hidden tab skips pool refresh and keeps the last account', async () => {
 	const source = capitalClient()
-	source.setSetupStage(1n)
 	source.install()
 	const hook = await mount()
-	await waitFor(() => expect(hook.state().setup?.stage).toBe(1))
-	expect(hook.state().snapshot).toBeUndefined()
-	expect(source.reads.some(read => read.name === 'capitalLedger')).toBe(false)
-	source.setSetupStage(3n)
-	await act(() => hook.state().refresh())
-	expect(hook.state().setup?.stage).toBe(3)
-	expect(hook.state().snapshot).toBeUndefined()
-	expect(source.reads.some(read => read.name === 'capitalLedger')).toBe(false)
-	source.setSetupStage(4n)
-	await act(() => hook.state().refresh())
-	expect(hook.state().snapshot?.capitalLedger).toBeDefined()
-})
-
-test('a hidden tab skips pool refresh and keeps the last setup state', async () => {
-	const source = capitalClient()
-	source.setSetupStage(1n)
-	source.install()
-	const hook = await mount()
-	await waitFor(() => expect(hook.state().setup?.stage).toBe(1))
-	source.setSetupStage(2n)
+	await waitFor(() => expect(hook.state().snapshot).toBeDefined())
+	const previous = hook.state().snapshot
+	const poolReads = () => source.reads.filter(read => read.name === 'isSecurityPool').length
+	const readsBefore = poolReads()
 	Object.defineProperty(document, 'hidden', { configurable: true, value: true })
 	try {
 		await act(() => hook.state().refresh())
-		expect(hook.state().setup?.stage).toBe(1)
+		expect(poolReads()).toBe(readsBefore)
+		expect(hook.state().snapshot).toBe(previous)
 	} finally {
 		Reflect.deleteProperty(document, 'hidden')
 	}
 	await act(() => hook.state().refresh())
-	expect(hook.state().setup?.stage).toBe(2)
+	expect(poolReads()).toBeGreaterThan(readsBefore)
 })
 
-test('setup reads each have a timeout without imposing a deadline on the whole refresh', async () => {
+test('pool reads each have a timeout without imposing a deadline on the whole refresh', async () => {
 	const source = capitalClient()
-	source.setSetupStage(1n)
 	let slow = false
 	const client = source.client.extend(() => ({
 		getChainId: async () => {
@@ -216,8 +195,7 @@ test('setup reads each have a timeout without imposing a deadline on the whole r
 	}))
 	installActiveEnvironmentForTesting({ ...source.backend, createReadClient: () => client })
 	const hook = await mount()
-	await waitFor(() => expect(hook.state().setup?.stage).toBe(1))
-	source.setSetupStage(2n)
+	await waitFor(() => expect(hook.state().snapshot).toBeDefined())
 	slow = true
 	const shortened = new Proxy(globalThis.setTimeout, {
 		apply(schedule, receiver, [handler, delay, ...args]) {
@@ -228,44 +206,26 @@ test('setup reads each have a timeout without imposing a deadline on the whole r
 	try {
 		await act(() => hook.state().refresh())
 		expect(hook.state().error).toBeUndefined()
-		expect(hook.state().setup?.stage).toBe(2)
+		expect(hook.state().snapshot).toBeDefined()
 	} finally {
 		timer.mockRestore()
 	}
 })
 
-test('reopening Deploy shows saved setup progress while the live read is pending', async () => {
+test('the Deploy page does not open a remembered security pool on its own', async () => {
 	const source = capitalClient()
-	source.setSetupStage(1n)
 	source.install()
-	const props = { accountAddress: owner, enabled: true, environmentKey: 0, activeUniverseId: 0n, resumeSetup: true }
-	const first = await renderHookWithProps(useSecurityPool, props)
-	lifecycle.trackRendered(first)
-	await waitFor(() => expect(first.state().setup?.stage).toBe(1))
-	await first.cleanup()
+	const opened = await mount()
+	await waitFor(() => expect(opened.state().snapshot).toBeDefined())
+	await opened.cleanup()
 	window.history.replaceState({}, '', '#/deploy-pool')
-	const delayed = createDeferred<number>()
-	let retry = false
-	const client = source.client.extend(() => ({ getChainId: async () => (retry ? 1 : await delayed.promise) }))
-	source.setSetupStage(2n)
-	installActiveEnvironmentForTesting({ ...source.backend, createReadClient: () => client })
-	const reopened = await renderHookWithProps(useSecurityPool, props)
-	lifecycle.trackRendered(reopened)
-	try {
-		await waitFor(() => expect(reopened.state().savedSetupStage).toBe(1))
-		expect(reopened.state().displayedAt).toBeDefined()
-		expect(reopened.state().setup).toBeUndefined()
-		expect(reopened.state().loading).toBe(true)
-		await act(() => delayed.reject(new Error('RPC unavailable')))
-		await waitFor(() => expect(reopened.state().error).toContain('RPC unavailable'))
-		expect(reopened.state().savedSetupStage).toBe(1)
-		expect(reopened.state().setup).toBeUndefined()
-		retry = true
-		await act(() => reopened.state().refresh())
-		await waitFor(() => expect(reopened.state().setup?.stage).toBe(2))
-	} finally {
-		delayed.resolve(1)
-	}
+	const deploying = await renderHookWithProps(useSecurityPool, { accountAddress: owner, enabled: true, environmentKey: 0, activeUniverseId: 0n, deploying: true })
+	lifecycle.trackRendered(deploying)
+	await act(async () => await Bun.sleep(300))
+	expect(deploying.state().managerInput).toBe('')
+	expect(deploying.state().snapshot).toBeUndefined()
+	await act(() => deploying.state().load(securityPool, owner, '0'))
+	expect(deploying.state().snapshot?.securityPool).toBe(securityPool)
 })
 
 test('remembered security pools stay scoped to their genesis REP deployment', async () => {
@@ -331,7 +291,7 @@ test('same-context authentication preserves presentation only and replaces it wi
 	expect(hook.state().presentationSnapshot?.positions).toEqual([])
 })
 
-test.each(['failure', 'incomplete setup'])('retained presentation distinguishes a %s from verified account data', async result => {
+test('retained presentation distinguishes a failure from verified account data', async () => {
 	const source = capitalClient()
 	let fail = false
 	const client = source.client.extend(() => ({
@@ -345,18 +305,12 @@ test.each(['failure', 'incomplete setup'])('retained presentation distinguishes 
 	await waitFor(() => expect(hook.state().snapshot).toBeDefined())
 	await hook.setProps({ enabled: false })
 	expect(hook.state().presentationSnapshot).toBeDefined()
-	if (result === 'failure') fail = true
-	else source.setSetupStage(1n)
+	fail = true
 	await hook.setProps({ enabled: true })
 	await waitFor(() => expect(hook.state().loading).toBe(false))
 	expect(hook.state().snapshot).toBeUndefined()
-	if (result === 'failure') {
-		expect(hook.state().error).toContain('Account read failed.')
-		expect(hook.state().presentationSnapshot).toBeDefined()
-	} else {
-		expect(hook.state().setup?.stage).toBe(1)
-		expect(hook.state().presentationSnapshot).toBeUndefined()
-	}
+	expect(hook.state().error).toContain('Account read failed.')
+	expect(hook.state().presentationSnapshot).toBeDefined()
 })
 
 test.each(['securityPool', 'owner', 'universe', 'environment', 'backend replacement', 'backend reinstall', 'bootstrap reset'])('changing %s clears retained presentation immediately', async change => {

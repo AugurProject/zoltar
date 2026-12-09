@@ -10,7 +10,7 @@ export function snapshotWithProtocolIndex(snapshot: EcosystemSnapshot, index: Ch
 	}
 	return {
 		...snapshot,
-		auctions: snapshot.auctions.map(auction => ({ ...auction, bids: [...(index.auctionBids[auction.engine.toLowerCase()] ?? [])] })),
+		auctions: snapshot.auctions.map(auction => ({ ...auction, bids: [...(index.auctionBids[auction.address.toLowerCase()] ?? [])] })),
 		escalationDeposits: index.escalationDeposits.map(deposit => ({ ...deposit })),
 		reports: index.reports.map(report => ({
 			...report,

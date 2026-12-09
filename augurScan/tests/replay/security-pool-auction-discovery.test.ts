@@ -10,20 +10,19 @@ import { databaseJsonText } from '../../src/database-json.ts'
 
 const controller = getAddress('0x1111111111111111111111111111111111111111')
 const auction = getAddress('0x2222222222222222222222222222222222222222')
-const engine = getAddress('0x3333333333333333333333333333333333333333')
 
-test('branch events discover the uniform engine, index its auction event and sample the projected auction identity', async () => {
+test('branch events discover the repair auction, index its opening event and sample the projected auction identity', async () => {
 	const { database, indexer, hash, tx, header, position } = discoveredReceiptReplay()
 	const logs: Log[] = [
 		{ ...position, address: controller, logIndex: 0n, topics: [keccak256(stringToHex('BranchStarted(uint248,uint256)')), toHex(2n, { size: 32 })], data: encodeAbiParameters([{ type: 'uint256' }], [100n]) },
 		{
 			...position,
-			address: engine,
+			address: auction,
 			logIndex: 1n,
-			topics: [keccak256(stringToHex('RepairAuctionStarted(uint256,uint256,uint256,uint256,uint256)'))],
+			topics: [keccak256(stringToHex('RepairAuctionOpened(uint256,uint256,uint256,uint256,uint256,uint256,uint256)'))],
 			data: encodeAbiParameters(
-				Array.from({ length: 5 }, () => ({ type: 'uint256' })),
-				[200n, 1n, 100n, 200n, 2n],
+				Array.from({ length: 7 }, () => ({ type: 'uint256' })),
+				[200n, 1n, 100n, 200n, 1n, 2n, 200n],
 			),
 		},
 	]
@@ -40,8 +39,6 @@ test('branch events discover the uniform engine, index its auction event and sam
 				return result(auction)
 			}
 			if (request.address === auction && request.functionName === 'forkAuthority') return result(controller)
-			if (request.address === auction && request.functionName === 'engine') return result(engine)
-			if (request.address === engine && request.functionName === 'controller') return result(auction)
 			throw new Error(`Unexpected discovery read ${request.functionName}`)
 		}),
 	]
@@ -61,20 +58,19 @@ test('branch events discover the uniform engine, index its auction event and sam
 			async () => header,
 		)
 		expect(result.contracts.get(auction.toLowerCase())?.kind).toBe('securityPoolRepairAuction')
-		expect(result.contracts.get(engine.toLowerCase())?.kind).toBe('securityPoolUniformPriceRepairAuction')
-		expect(reads).toEqual(['repairAuctions', 'forkAuthority', 'engine', 'controller', 'securityPool', 'collateralToken'])
-		const indexed = result.block.logs.find(log => log.address === engine)
-		if (indexed === undefined) throw new Error('Engine event was not indexed')
-		const started = projectionsFrom(indexed).flatMap(projection => (projection.type === 'domainEvent' && projection.domain === 'auction' && projection.semanticEventKind === 'RepairAuctionStarted' ? [projection] : []))[0]
-		if (started === undefined) throw new Error('RepairAuctionStarted was not projected')
+		expect(reads).toEqual(['repairAuctions', 'forkAuthority', 'securityPool', 'collateralToken'])
+		const indexed = result.block.logs.find(log => log.address === auction)
+		if (indexed === undefined) throw new Error('Auction event was not indexed')
+		const started = projectionsFrom(indexed).flatMap(projection => (projection.type === 'domainEvent' && projection.domain === 'auction' && projection.semanticEventKind === 'RepairAuctionOpened' ? [projection] : []))[0]
+		if (started === undefined) throw new Error('RepairAuctionOpened was not projected')
 		// The stored event data drives the operations catalog status: open from the start until closesAt (200).
 		const stored = jsonRecord(JSON.parse(databaseJsonText(started.data)))
 		expect(auctionLifecycle({ started: true, finalized: false, ...auctionStartedWindow(stored), indexedTimestamp: '150' })).toBe('Open')
 		expect(auctionLifecycle({ started: true, finalized: false, ...auctionStartedWindow(stored), indexedTimestamp: '200' })).toBe('Awaiting finalization')
 		const snapshot = await sampleEntityStateWithRead({ entityType: 'auction', entityIdentity: indexed.address.toLowerCase(), address: indexed.address }, async (address, abi, name) => {
-			expect(address).toBe(engine)
+			expect(address).toBe(auction)
 			expect(abi.some(item => item.type === 'function' && item.name === name && toFunctionSelector(item).length === 10)).toBe(true)
-			if (name === 'initialized') return true
+			if (name === 'opened') return true
 			if (name === 'finalized') return false
 			if (name === 'clearing') return [0n, 0n, 0n, 0n, false]
 			return 1n

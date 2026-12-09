@@ -19,6 +19,6 @@ test('#1764 question mint capacity respects its authoritative local gate', async
 			},
 		}),
 	})
-	const snapshot = await loadCentralSecurityPoolQuestion(client, market.pool, market.pool, 1n)
+	const snapshot = await loadCentralSecurityPoolQuestion(client, market.pool, 1n)
 	expect(snapshot.mintingCapacityAttoEth).toBe(10n)
 })

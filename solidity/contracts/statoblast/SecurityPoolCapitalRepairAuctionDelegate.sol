@@ -2,7 +2,8 @@
 pragma solidity 0.8.39;
 
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
-import { SecurityPoolCapitalDelegate, ICapitalRepairAuctions, ICapitalHost } from './SecurityPoolCapitalState.sol';
+import { SecurityPoolCapitalDelegate, ICapitalHost } from './SecurityPoolCapitalState.sol';
+import { ISecurityPoolForkCoordinator } from './interfaces/ISecurityPoolForkCoordinator.sol';
 import { ISecurityPoolRepairAuctionCapital } from './interfaces/ISecurityPoolRepairAuctionCapital.sol';
 import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf, requiredRepOf } from './SecurityPoolCommitmentIndex.sol';
 
@@ -10,9 +11,20 @@ import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf, requiredRepOf } fro
 /// lots. Each bid is claimed on its own: its winning lots join the bidder's
 /// account and the bidder's unclaimed-bid count falls. No path loops over a
 /// bidder's bids, so a bidder may place any number of them.
+/// @dev Every winning lot joins the cohort at installation, and the cohort only
+/// shrinks by whole claimed lots, so each unclaimed lot is owed the same share of
+/// the cohort's fees. A claim first spreads the cohort's newly accrued fees over
+/// the remaining lots in a cumulative per-lot accumulator, carrying the division
+/// remainder forward, then pays its lots times the accumulator, floored. A bid's
+/// fees therefore depend only on the accrual history, not on which other bids were
+/// claimed before it. The floors never pay out more than was accrued. Their dust stays
+/// in `unallocatedFeesAttoEth` after the last claim, owned by no account: below one attoETH
+/// per claimed winning bid, plus the carried remainder, which is below the lot count at
+/// the last accrual divided by 1e18 attoETH, so below one attoETH while the cohort has fewer
+/// than 1e18 lots.
 contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate {
 	event RepairAuctionCohortInstalled(address indexed adapter, uint96 indexed positionId, uint256 lots, uint256 repPerLot, uint256 commitmentPerLot);
-	event RepairAuctionBidMaterialized(uint256 indexed bidId, address indexed bidder, uint96 indexed positionId, uint256 principal, uint256 commitment);
+	event RepairAuctionBidClaimed(uint256 indexed bidId, address indexed bidder, uint96 indexed positionId, uint256 principal, uint256 commitment);
 
 	function install(address adapter, uint256 lots, uint256 repPerLot, uint256 commitmentPerLot) external onlyDelegateCall {
 		require(importing && address(repairAuctionCohort.adapter) == address(0), 'Auction cohort installation unavailable');
@@ -28,7 +40,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 		require(repToken().balanceOf(address(this)) >= existing + principal + totalFreeAttoRep + retirementCashAttoRep, 'Auction principal unfunded');
 		uint256 threshold = maximumHealthyPriceOf(repPerLot, commitmentPerLot, multiplier);
 		uint96 id = commitmentIndex.importPosition(adapter, principal, commitment, threshold, 0, 0, 0);
-		repairAuctionCohort = RepairAuctionCohort({adapter: ISecurityPoolRepairAuctionCapital(adapter), positionId: id, remainingLots: lots, repPerLot: repPerLot, commitmentPerLot: commitmentPerLot});
+		repairAuctionCohort = RepairAuctionCohort({adapter: ISecurityPoolRepairAuctionCapital(adapter), positionId: id, remainingLots: lots, repPerLot: repPerLot, commitmentPerLot: commitmentPerLot, unallocatedFeesAttoEth: 0, feesPerLot: 0, feesPerLotRemainder: 0});
 		emit RepairAuctionCohortInstalled(adapter, id, lots, repPerLot, commitmentPerLot);
 	}
 
@@ -36,20 +48,19 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 	/// a new position when it has none, otherwise a merge into its live position.
 	/// A bid that won nothing only stops counting as unclaimed. Repeating a claim
 	/// changes nothing.
-	/// @return The bidder's position after materializing.
+	/// @return The bidder's position after claiming.
 	/// @dev Filled lots exist only after the fork coordinator installed this auction's cohort, which is
 	/// always active and never retires.
-	function materializeBid(uint256 bidId) external onlyDelegateCall returns (uint96) {
+	function claimBid(uint256 bidId) external onlyDelegateCall returns (uint96) {
 		require(!importing, 'Auction capital unavailable');
 		ISecurityPoolRepairAuctionCapital auction = _repairAuction(forkAuthority, universeId());
-		// An unfinalized auction reports only bids already excluded by better ones.
-		ISecurityPoolRepairAuctionCapital.BidPosition memory bid = auction.bidPosition(bidId);
+		// An unfinalized auction claims only bids already excluded by better ones.
+		ISecurityPoolRepairAuctionCapital.BidPosition memory bid = auction.claimBid(bidId);
 		address bidder = bid.bidder;
 		require(bidder != address(0), 'Auction bid missing');
 		OwnerState storage state = owners[bidder];
 		Owner storage account = state.account;
-		if (repairAuctionBidClaimed[bidId]) return account.positionId;
-		repairAuctionBidClaimed[bidId] = true;
+		if (bid.claimed) return account.positionId;
 		state.unclaimedRepairAuctionBids -= 1;
 		if (bid.filledLots == 0) return account.positionId;
 		RepairAuctionCohort storage cohort = repairAuctionCohort;
@@ -57,7 +68,18 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 		_settleOwner(bidder);
 		require(!state.exported, 'Auction bidder already exported');
 		(, uint256 addedEth, ) = commitmentIndex.claim(cohort.positionId);
-		uint256 ethFees = auction.claimAndRemoveFees(bidId, addedEth);
+		// Only a new accrual moves the accumulator, so claims alone never change
+		// what another unclaimed bid is owed.
+		if (addedEth != 0) {
+			uint256 scaled = addedEth * REPAIR_AUCTION_FEES_PER_LOT_SCALE + cohort.feesPerLotRemainder;
+			cohort.feesPerLot += scaled / cohort.remainingLots;
+			cohort.feesPerLotRemainder = scaled % cohort.remainingLots;
+			cohort.unallocatedFeesAttoEth += addedEth;
+		}
+		// remainingLots * feesPerLot + remainder never exceeds the scaled unallocated
+		// fees, so this floor cannot exceed them.
+		uint256 ethFees = (bid.filledLots * cohort.feesPerLot) / REPAIR_AUCTION_FEES_PER_LOT_SCALE;
+		cohort.unallocatedFeesAttoEth -= ethFees;
 		uint256 principal = bid.filledLots * cohort.repPerLot;
 		uint256 commitment = bid.filledLots * cohort.commitmentPerLot;
 		cohort.remainingLots -= bid.filledLots;
@@ -73,7 +95,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 		if (merged && maxPrice >= liquidationPrice && isPriceValid()) commitmentIndex.clearLiquidation(id);
 		account.positionId = id;
 		account.feesAttoEth += ethFees;
-		emit RepairAuctionBidMaterialized(bidId, bidder, id, principal, commitment);
+		emit RepairAuctionBidClaimed(bidId, bidder, id, principal, commitment);
 		return id;
 	}
 
@@ -114,9 +136,12 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 		(
 			ISecurityPoolRepairAuctionCapital adapter,
 			uint96 cohortId,
-			,
+			uint256 remainingLots,
 			uint256 repPerLot,
-			uint256 commitmentPerLot
+			uint256 commitmentPerLot,
+			,
+			uint256 feesPerLot,
+			uint256 feesPerLotRemainder
 		) = host.repairAuctionCohort();
 		SecurityPoolCommitmentIndex index = host.commitmentIndex();
 		results = new RepairAuctionPosition[](bidIds.length);
@@ -127,7 +152,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 			RepairAuctionPosition memory result = results[slot];
 			ISecurityPoolRepairAuctionCapital.BidPosition memory bid = auction.bidPosition(bidIds[slot]);
 			result.bidder = bid.bidder;
-			result.claimed = host.repairAuctionBidClaimed(bidIds[slot]);
+			result.claimed = bid.claimed;
 			// Without an installed cohort no bid won any lot.
 			if (address(adapter) != address(auction) || bid.filledLots == 0) continue;
 			result.principal = bid.filledLots * repPerLot;
@@ -136,14 +161,17 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 			if (!cohortLoaded) {
 				aggregate = index.accountOf(cohortId);
 				liquidationStarted = index.liquidationStarted(cohortId);
+				if (aggregate.ethFees != 0)
+					feesPerLot +=
+						(aggregate.ethFees * REPAIR_AUCTION_FEES_PER_LOT_SCALE + feesPerLotRemainder) / remainingLots;
 				cohortLoaded = true;
 			}
 			result.liquidationStarted = liquidationStarted;
-			result.earnedAttoEth = auction.previewBidFees(bidIds[slot], aggregate.ethFees);
+			result.earnedAttoEth = (bid.filledLots * feesPerLot) / REPAIR_AUCTION_FEES_PER_LOT_SCALE;
 		}
 	}
 	function _repairAuction(address authority, uint248 universe) private view returns (ISecurityPoolRepairAuctionCapital auction) {
-		auction = ISecurityPoolRepairAuctionCapital(ICapitalRepairAuctions(authority).repairAuctions(universe));
+		auction = ISecurityPoolForkCoordinator(authority).repairAuctions(universe);
 		require(address(auction) != address(0), 'Auction capital unavailable');
 	}
 }

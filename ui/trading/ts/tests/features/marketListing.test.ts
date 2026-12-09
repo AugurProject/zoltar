@@ -61,7 +61,7 @@ describe('market filters and search', () => {
 	const open = market({ pool: address('01') })
 	const closingSoon = market({ pool: address('02'), endTime: NOW + CLOSING_SOON_WINDOW })
 	const ended = market({ pool: address('03'), endTime: NOW - DAY })
-	const resolved = market({ pool: address('04'), endTime: NOW - DAY, questionOutcome: 1, tradingStatus: 5 })
+	const resolved = market({ pool: address('04'), endTime: NOW - DAY, questionOutcome: 1, tradingStatus: 4 })
 	const broken = market({ pool: address('05'), loadError: 'unavailable' })
 	// The recent order keeps the list order, so the arrangement is a pure filter here.
 	const filtered = (markets: readonly LiveMarket[], filter: MarketFilter, query = '') => arrangeMarkets(markets, { filter, query, sort: 'recent' }, NOW)

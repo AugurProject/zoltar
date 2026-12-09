@@ -42,7 +42,6 @@ test('samples the current question ledger ABI and live settlement quotes without
 		decimals: 18n,
 		settlementCollateralAttoEth: 43n * 10n ** 18n,
 		systemState: 0n,
-		awaitingForkContinuation: false,
 		isEscalationResolved: false,
 		shareTokenSupplyAttoShares: 60n * 10n ** 18n,
 		statoblastSecurityMultiplierBps: 25000n,
@@ -81,7 +80,7 @@ for (const supply of [0n, 1n]) {
 				expect(args).toEqual([supply])
 				return supply
 			}
-			if (name === 'awaitingForkContinuation' || name === 'isEscalationResolved') return false
+			if (name === 'isEscalationResolved') return false
 			return 0n
 		})
 		expect(snapshot.readStatus).toBe('success')
@@ -94,12 +93,11 @@ test('samples source-owned frozen book cash and the authoritative winning outcom
 	const sample = (frozen: bigint, source: bigint, clock: bigint) =>
 		sampleEntityStateWithRead({ entityType: 'pool', entityIdentity: pool, address: pool }, async (_address, abi, name) => {
 			expect(abi.some(item => item.type === 'function' && item.name === name)).toBe(true)
-			if (['securityPoolFactory', 'securityPoolOf', 'collateralToken', 'questionForker', 'settlement', 'ledger'].includes(name)) return pool
+			if (['securityPoolFactory', 'securityPoolOf', 'collateralToken', 'questionForker', 'settlement', 'ledger', 'forkController'].includes(name)) return pool
 			const values: Record<string, unknown> = {
 				symbol: 'USDC',
 				decimals: 6n,
 				systemState: 0n,
-				awaitingForkContinuation: false,
 				isEscalationResolved: true,
 				shareTokenSupplyAttoShares: 100n,
 				settlementCollateralAttoEth: 47n,

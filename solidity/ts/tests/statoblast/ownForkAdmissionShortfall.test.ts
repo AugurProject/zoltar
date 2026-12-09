@@ -14,7 +14,7 @@ import { GENESIS_REPUTATION_TOKEN } from '../../testSupport/simulator/utils/cons
 import { addressString } from '../../testSupport/simulator/utils/bigint'
 import { approveToken, getERC20Balance, overrideGenesisTheoreticalSupply } from '../../testSupport/simulator/utils/utilities'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
-import { getRepTokenAddress, getTotalTheoreticalSupply, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
+import { getRepTokenAddress, getTotalTheoreticalSupply, getZoltarAddress, getZoltarNonDecisionThreshold } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { useSecurityPoolFixture } from './securityPoolFixture'
 
 // A game fixes its non-decision threshold N when it starts, while the genesis fork threshold follows the
@@ -35,7 +35,7 @@ describe('own-question fork admission after genesis supply growth', () => {
 		// The fixture token sits at the 11M REP cap; start from a lower external supply so it can grow.
 		const fixtureSupply = await getTotalTheoreticalSupply(owner, repToken())
 		await overrideGenesisTheoreticalSupply(fixture.base.mockWindow, owner, addressString(GENESIS_REPUTATION_TOKEN), fixtureSupply - 1000n * 10n ** 18n)
-		const nonDecision = await owner.readContract({ ...zoltar(), functionName: 'getNonDecisionThresholdAttoRep', args: [universe()] })
+		const nonDecision = await getZoltarNonDecisionThreshold(owner, universe())
 		for (const sender of [owner, other]) await approveToken(sender, repToken(), pool())
 		// The first deposit starts the game and fixes its non-decision threshold.
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool(), functionName: 'depositWalletRepToEscalationGame', args: [1, nonDecision / 3n + 1n] }))
@@ -47,7 +47,7 @@ describe('own-question fork admission after genesis supply growth', () => {
 		await writeContractAndWait(other, () => other.writeContract({ abi: poolArtifact.abi, address: pool(), functionName: 'depositWalletRepToEscalationGame', args: [1, nonDecision - nonDecision / 3n - 1n] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool(), functionName: 'depositWalletRepToEscalationGame', args: [2, nonDecision] }))
 		expect(await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'canTriggerOwnFork' })).toBe(true)
-		const ledger = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'reporterLedger', args: [universe()] })
+		const ledger = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'reporters' })
 		const escrow = await owner.readContract({ abi: reporterArtifact.abi, address: ledger, functionName: 'balanceOfGame', args: [game] })
 		expect(escrow).toBe(2n * nonDecision)
 		const threshold = await owner.readContract({ ...zoltar(), functionName: 'getForkThresholdAttoRep', args: [universe()] })

@@ -99,14 +99,14 @@ test.skipIf(url === undefined)('derives market ETH volume, activity, and account
 		await connection`INSERT INTO amm_markets (chain_id, block_hash, tx_hash, log_index, block_number, pair_address, pool_address, share_token_address, universe_id, fee_bps, canonical) VALUES (${chainId}, ${blocks[0].hash}, ${hash(1)}, 0, 1, ${pair}, ${pool}, ${shareToken}, 0, 30, true)`
 		await connection`INSERT INTO pools (chain_id, block_hash, tx_hash, log_index, block_number, pool_address, question_id, canonical) VALUES (${chainId}, ${blocks[0].hash}, ${hash(1)}, 0, 1, ${pool}, 42, true)`
 		await connection`INSERT INTO questions (chain_id, block_hash, tx_hash, log_index, block_number, question_id, title, end_time, canonical) VALUES (${chainId}, ${blocks[0].hash}, ${hash(1)}, 0, 1, 42, 'Fixture question', ${now + 86_400}, true)`
-		const fundingTransaction = async (id: number, payer: string, to: string, functionName: string) => {
-			await connection`INSERT INTO transactions (chain_id, block_hash, hash, block_number, transaction_index, from_address, to_address, canonical, status)
-				VALUES (${chainId}, ${blocks[0].hash}, ${hash(id)}, 1, ${id}, ${payer}, ${to}, true, 'success')`
+		const fundingTransaction = async (id: number, payer: string, to: string, functionName: string, value = 0n) => {
+			await connection`INSERT INTO transactions (chain_id, block_hash, hash, block_number, transaction_index, from_address, to_address, value, canonical, status)
+				VALUES (${chainId}, ${blocks[0].hash}, ${hash(id)}, 1, ${id}, ${payer}, ${to}, ${value.toString()}, true, 'success')`
 			await connection`INSERT INTO actions (chain_id, block_hash, tx_hash, contract_address, function_name, decode_status)
 				VALUES (${chainId}, ${blocks[0].hash}, ${hash(id)}, ${to}, ${functionName}, 'decoded')`
 		}
-		await fundingTransaction(1, liquidityProvider, router, 'initializeWithEth')
-		await fundingTransaction(2, trader, router, 'enterPosition')
+		await fundingTransaction(1, liquidityProvider, router, 'provideLiquidity', 1n)
+		await fundingTransaction(2, trader, router, 'enterPosition', 1n)
 		await fundingTransaction(9, directBuyer, securityPool, 'createCompleteSet')
 
 		const insertLogs = async (items: readonly LogFixture[]) => {
@@ -162,7 +162,7 @@ test.skipIf(url === undefined)('derives market ETH volume, activity, and account
 
 		// Indexed lifecycle events newer than the sampled pool read close trading, as does a universe fork.
 		const traderValuation = async () => (await securityPoolFor(trader)).items[0]?.['valuation']
-		await connection`INSERT INTO entity_state_snapshots (chain_id, entity_type, entity_identity, block_number, block_hash, read_status, read_result, canonical, observed_at) VALUES (${chainId}, 'pool', ${pool}, 1, ${blocks[0].hash}, 'success', ${JSON.stringify({ systemState: '0', awaitingForkContinuation: false, escalationResolved: false })}::text::jsonb, true, now())`
+		await connection`INSERT INTO entity_state_snapshots (chain_id, entity_type, entity_identity, block_number, block_hash, read_status, read_result, canonical, observed_at) VALUES (${chainId}, 'pool', ${pool}, 1, ${blocks[0].hash}, 'success', ${JSON.stringify({ systemState: '0', escalationResolved: false })}::text::jsonb, true, now())`
 		expect(await traderValuation()).toMatchObject({ status: 'available' })
 		await connection`INSERT INTO pool_state_events (chain_id, block_hash, tx_hash, log_index, block_number, pool_address, event_name, state, canonical) VALUES (${chainId}, ${blocks[1].hash}, ${hash(7)}, 60, 2, ${pool}, 'SystemStateSet', ${JSON.stringify({ systemState: '1' })}::text::jsonb, true)`
 		expect(await traderValuation()).toEqual({ status: 'unavailable', reason: 'Trading has closed because the pool is not operational' })
@@ -319,7 +319,8 @@ test.skipIf(url === undefined)('derives market ETH volume, activity, and account
 		expect(distinctLpRecipient).toMatchObject({ cost_basis_status: 'unknown', yes_atto_shares: '20' })
 		expect(distinctLpRecipient).not.toHaveProperty('net_pnl_atto_eth')
 		await connection`INSERT INTO contracts (chain_id, address, kind, canonical) VALUES (${chainId}, ${settlement}, 'securityPoolSettlement', true), (${chainId}, ${weth}, 'weth', true)`
-		await connection`UPDATE actions SET function_name = 'enterPositionWithCollateral' WHERE tx_hash = ${hash(2)}`
+		// Without attached ETH the router pulled collateral tokens.
+		await connection`UPDATE transactions SET value = 0 WHERE hash = ${hash(2)}`
 		await connection`DELETE FROM logs WHERE tx_hash = ${hash(3)} AND emitter_address = ${router} AND log_index = 27`
 		await connection`UPDATE logs SET log_index = 118 WHERE tx_hash = ${hash(3)} AND emitter_address = ${shareToken} AND log_index = 24`
 		await connection`UPDATE logs SET log_index = 120 WHERE tx_hash = ${hash(3)} AND emitter_address = ${pool} AND event_name = 'CompleteSetRedeemed'`
@@ -380,7 +381,7 @@ test.skipIf(url === undefined)('derives market ETH volume, activity, and account
 		}
 		await connection`INSERT INTO amm_markets (chain_id, block_hash, tx_hash, log_index, block_number, pair_address, pool_address, share_token_address, universe_id, fee_bps, canonical)
 			VALUES (${chainId}, ${blocks[0].hash}, ${hash(24)}, 110, 1, ${otherPair}, ${pool}, ${shareToken}, 0, 5, true)`
-		await fundingTransaction(24, trader, router, 'enterPosition')
+		await fundingTransaction(24, trader, router, 'enterPosition', 1n)
 		await insertLogs(
 			batchedPurchase(24, 250, false).map(log => ({
 				...log,

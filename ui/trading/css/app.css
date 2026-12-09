@@ -108,6 +108,8 @@
 .portfolio-positions,
 .balance-recovery {
 	display: grid;
+	/* A bounded track keeps a full transaction hash from sizing the column past the ticket panel. */
+	grid-template-columns: minmax(0, 1fr);
 	gap: var(--space-4);
 	min-width: 0;
 }

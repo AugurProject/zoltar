@@ -24,7 +24,7 @@ describe('audit4: carried claims three generations deep', () => {
 		const reporters = [r2, r3, r4, r5]
 		await fixture.prepare()
 		await fixture.mint(10n * unit)
-		const ledger = await e2e.reporterLedger(U0)
+		const ledger = await e2e.reporterLedger()
 		await base.mockWindow.setTime(base.questionData.endTime + 1n)
 		const run = async (pool: Address, plan: Plan) => {
 			let total = 0n

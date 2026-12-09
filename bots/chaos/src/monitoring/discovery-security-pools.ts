@@ -36,7 +36,7 @@ export async function discoverSecurityPoolCapital(context: EcosystemDiscoveryCon
 		if (previous !== undefined) requireGraphEdge(previous.repToken, pool.repToken, 'Security pool universe REP binding')
 		else scopes.set(key, { securityPool, universeId, repToken: pool.repToken })
 	}
-	// The factory registry also contains completed security pools before their first question is admitted.
+	// The factory registers each security pool after initializing it, so every registered pool is complete before its first question is admitted.
 	const count = await client.readContract({ address: deployments.securityPoolFactory, abi: securityPoolFactoryAbi, functionName: 'securityPoolCount', blockNumber })
 	const maximum = limitsWithDefaults(context.limits).maxPools
 	if (count > BigInt(maximum)) throw new Error(`Security pool registry exceeds discovery limit ${maximum}`)
@@ -50,8 +50,6 @@ export async function discoverSecurityPoolCapital(context: EcosystemDiscoveryCon
 	})
 	for (const securityPool of page.values) {
 		await authenticateSecurityPool(securityPool)
-		const setup = await client.readContract({ address: securityPool, abi: securityPoolAbi, functionName: 'setupStage', blockNumber })
-		if (setup !== 4n) continue
 		const universeId = await client.readContract({ address: securityPool, abi: securityPoolAbi, functionName: 'originUniverseId', blockNumber })
 		const key = `${securityPool.toLowerCase()}:${universeId}`
 		if (scopes.has(key)) continue

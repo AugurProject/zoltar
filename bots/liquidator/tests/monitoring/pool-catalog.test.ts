@@ -16,7 +16,6 @@ function fixture(
 		stallDeploymentBlock?: boolean
 		stallDeployment?: boolean
 		unknownPool?: boolean
-		wrongCanonical?: boolean
 		failSearch?: boolean
 		failMetrics?: boolean
 		failDates?: boolean
@@ -53,11 +52,6 @@ function fixture(
 					return async (parameters: { functionName: string; args: readonly unknown[]; blockNumber: bigint }) => {
 						reads.push(parameters)
 						switch (parameters.functionName) {
-							case 'getQuestionLedgerOriginId':
-								if (options.failSearch) throw new Error('RPC unavailable')
-								return options.unknownPool ? `0x${'0'.repeat(64)}` : `0x${'1'.repeat(64)}`
-							case 'getQuestionLedger':
-								return options.wrongCanonical ? zeroAddress : address
 							case 'universeId':
 								return 7n
 							case 'questionId':
@@ -74,7 +68,9 @@ function fixture(
 								if (options.failMetrics) throw new Error('Pool unavailable')
 								return 0n
 							case 'securityPoolOf':
-								return options.missingSecurityPool ? zeroAddress : address
+								// The factory registry both identifies a searched ledger and names its security pool for metrics.
+								if (options.failSearch) throw new Error('RPC unavailable')
+								return options.unknownPool || options.missingSecurityPool ? zeroAddress : address
 							case 'capitalLedger':
 								return options.missingCapital ? zeroAddress : address
 							case 'collateralToken':
@@ -157,12 +153,12 @@ test('finds an exact registered address without scanning catalog pages', async (
 	const result = await loadPoolCatalog(client, address, 1, 0, address)
 	expect(result).toMatchObject({ page: 0, total: '1', pageCount: '1', pools: [{ address, universeId: '7', questionId: '42', multiplierBps: '12500' }] })
 	expect(reads.some(read => read.functionName.startsWith('questionLedgerDeployment'))).toBe(false)
-	expect(reads.find(read => read.functionName === 'getQuestionLedger')?.args).toEqual([`0x${'1'.repeat(64)}`, 7n])
+	expect(reads.find(read => read.functionName === 'securityPoolOf')?.args).toEqual([address])
 	expect(reads.every(read => read.blockNumber === 42n)).toBe(true)
 })
 
-test('returns no match for unknown addresses or a mismatched factory registration', async () => {
-	for (const options of [{ unknownPool: true }, { wrongCanonical: true }]) {
+test('returns no match for an address the factory registry does not hold', async () => {
+	for (const options of [{ unknownPool: true }]) {
 		const { client, reads } = fixture(1n, options)
 		expect(await loadPoolCatalog(client, address, 1, 0, address)).toMatchObject({ total: '0', pageCount: '0', pools: [] })
 		expect(reads.some(read => read.functionName === 'totals')).toBe(false)
@@ -179,7 +175,8 @@ test('paginates monitored addresses globally and excludes unmonitored search res
 	const monitored = [...Array.from({ length: 12 }, (_, index) => getAddress(`0x${(index + 1).toString(16).padStart(40, '0')}`)), address]
 	const result = await loadPoolCatalog(client, address, 1, 1, undefined, monitored)
 	expect(result).toMatchObject({ total: '13', pageCount: '2', page: 1, pools: [{ address }] })
-	expect(reads.filter(read => read.functionName === 'getQuestionLedgerOriginId').map(read => read.args)).toEqual([[address]])
+	// Only the one page's ledger is ever looked up in the factory registry.
+	expect(new Set(reads.filter(read => read.functionName === 'securityPoolOf').map(read => read.args[0]))).toEqual(new Set([address]))
 	expect(reads.some(read => read.functionName.startsWith('questionLedgerDeployment'))).toBe(false)
 	const empty = fixture(1000000n)
 	expect(await loadPoolCatalog(empty.client, address, 1, 0, address, [])).toMatchObject({ total: '0', pools: [] })

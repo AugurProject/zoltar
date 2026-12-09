@@ -78,7 +78,7 @@ test('all catalog entries expose coverage and every supported field resolves fro
 	const initializing = editableSnapshot()
 	const pair = initializing.pairs[0]
 	if (pair === undefined) throw new Error('Missing pair')
-	Object.assign(pair, { status: 6, totalSupply: '0', yesReserve: '0', noReserve: '0' })
+	Object.assign(pair, { status: 5, totalSupply: '0', yesReserve: '0', noReserve: '0' })
 	const deploying = editableSnapshot()
 	deploying.pairs = []
 	const forked = editableSnapshot()
@@ -219,7 +219,7 @@ for (const id of ['trading.pair.create-and-initialize', 'trading.pair.initialize
 		else {
 			const pair = snapshot.pairs[0]
 			if (pair === undefined) throw new Error('Missing pair')
-			Object.assign(pair, { status: 6, totalSupply: '0', yesReserve: '0', noReserve: '0' })
+			Object.assign(pair, { status: 5, totalSupply: '0', yesReserve: '0', noReserve: '0' })
 		}
 		const plan = build(id, { minimumLiquidity: '8000' }, snapshot)
 		if (plan.deadlineTimestamp === undefined) throw new Error('Missing initialization deadline')

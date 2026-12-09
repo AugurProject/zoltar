@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { decodeFunctionData, encodeAbiParameters, parseAbi, parseAbiItem, parseAbiParameters, toEventSelector, zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
-import { buildSecurityPoolDeploymentRequest, buildSecurityPoolPrepareNextRequest, exportSecurityPoolTransaction, securityPoolAddressFromDeploymentLogs, validateSecurityPoolEconomics, type SecurityPoolEconomicsConfig, type SecurityPoolOriginConfig } from './securityPool.js'
+import { buildSecurityPoolDeploymentRequest, exportSecurityPoolTransaction, securityPoolAddressFromDeploymentLogs, validateSecurityPoolEconomics, type SecurityPoolEconomicsConfig, type SecurityPoolOriginConfig } from './securityPool.js'
 
 const owner: Address = '0x0000000000000000000000000000000000000001'
 const factory: Address = '0x0000000000000000000000000000000000000002'
@@ -75,13 +75,6 @@ describe('shared capital security pool deployment', () => {
 		expect(exportSecurityPoolTransaction({ chainId: 1, request })).toEqual({ chainId: 1, from: owner, to: factory, data: '0xabcd', value: '12' })
 		expect(() => exportSecurityPoolTransaction({ chainId: 0, request })).toThrow('Choose a valid chain ID.')
 		expect(() => exportSecurityPoolTransaction({ chainId: 1, request: { ...request, data: '0xabc' } })).toThrow('whole hexadecimal bytes')
-	})
-
-	test('setup resumes one fixed stage without granting callers configuration or asset authority', () => {
-		const request = buildSecurityPoolPrepareNextRequest({ caller: owner, securityPool: factory })
-		expect(request).toMatchObject({ account: owner, to: factory, value: 0n })
-		expect(decodeFunctionData({ abi: parseAbi(['function prepareNext()']), data: request.data })).toEqual({ functionName: 'prepareNext', args: [] })
-		expect(() => buildSecurityPoolPrepareNextRequest({ caller: owner, securityPool: zeroAddress })).toThrow('Security pool')
 	})
 })
 

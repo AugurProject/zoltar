@@ -100,13 +100,12 @@ export const accountTradingPnl = async (sql: SQL, query: { readonly chainId: num
 			asOfTimestamp: requiredBigint(query.asOfTimestamp),
 			...(questionEndTime === undefined ? {} : { questionEndTime }),
 			...(systemState === undefined ? {} : { systemState }),
-			awaitingForkContinuation: newerEvidence(row['pool_awaiting_fork_continuation'], row['pool_read_block'], row['awaiting_fork_continuation_event'], row['awaiting_fork_continuation_event_block']) === 'true',
 			resolved: row['pool_escalation_resolved'] === 'true' || (typeof row['final_question_resolution'] === 'string' && row['final_question_resolution'] !== NO_OUTCOME),
 			universeForked: row['universe_forked'] === true,
 			settlementObserved: row['settlement_observed'] === true,
 		}
 		const exit = tradingExitAvailability(lifecycle)
-		const redeemCompleteSets = questionEndTime !== undefined && lifecycle.asOfTimestamp >= questionEndTime && systemState === '0' && !lifecycle.awaitingForkContinuation && !lifecycle.resolved && !lifecycle.settlementObserved && !lifecycle.universeForked
+		const redeemCompleteSets = questionEndTime !== undefined && lifecycle.asOfTimestamp >= questionEndTime && systemState === '0' && !lifecycle.resolved && !lifecycle.settlementObserved && !lifecycle.universeForked
 		const marketState = {
 			...(yesReserve === undefined || yesReserve < 0n || noReserve === undefined || noReserve < 0n ? {} : { reserves: { yes: yesReserve, no: noReserve } }),
 			feeBps: requiredBigint(row['fee_bps']),

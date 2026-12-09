@@ -8,7 +8,7 @@ import { deployment as copy } from '../../../copy/securityPoolTransactions.js'
 import type { DeploymentDraft } from './creation.js'
 
 export type PendingDeployment = { id: string; step: 'rules' | 'pool'; hash?: Hash | undefined; nonce?: string | undefined; nonceVerified?: boolean | undefined; initialFactoryCount?: string | undefined; replacedWithoutDeployment?: boolean | undefined }
-export type DeploymentProgress = { rules?: Address | undefined; pool?: Address | undefined; activated?: boolean | undefined; pending?: PendingDeployment | undefined; draft: DeploymentDraft }
+export type DeploymentProgress = { rules?: Address | undefined; pool?: Address | undefined; pending?: PendingDeployment | undefined; draft: DeploymentDraft }
 type ProgressSignal = Signal<DeploymentProgress | undefined>
 const memoryJournals = new Map<string, ProgressSignal>()
 
@@ -29,7 +29,6 @@ function decodeProgress(raw: string) {
 		return {
 			rules: read.optional('rules', read.address),
 			pool: read.optional('pool', read.address),
-			activated: read.optional('activated', read.boolean),
 			pending:
 				pending === undefined
 					? undefined
@@ -190,7 +189,7 @@ export function deploymentProgressJournal(profile: NetworkProfile, owner: Addres
 					const raw = readRaw()
 					if (raw === undefined) return false
 					const saved = persistenceWarning.value && raw === storedRaw ? current.value : decodeProgress(raw)
-					if (saved === undefined || saved.rules !== expected.rules || saved.pool !== expected.pool || saved.activated !== expected.activated) return false
+					if (saved === undefined || saved.rules !== expected.rules || saved.pool !== expected.pool) return false
 					if (!samePendingDeployment(saved.pending, expected.pending)) return false
 					if (replacement !== undefined) {
 						const updated = JSON.stringify(replacement)

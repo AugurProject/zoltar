@@ -5,7 +5,7 @@ import { inputInteger, inputMatches } from '../input-values.ts'
 import { amount, choose, eligible, encodeStep, eventEvidence, mixSeed, optionAmount, planBase } from '../planning.ts'
 import { projectedEthToShares, purchaseFeeBudget } from '../pool-economics.ts'
 import type { EcosystemSnapshot, OperationDefinition, OperationEvidence, PairSnapshot, PlanningOptions, PoolSnapshot } from '../types.ts'
-import { ethRouterDeadline, poolForPair, poolLifecycleOpen } from './pool-state.ts'
+import { ethRouterDeadline, poolForPair, poolLifecycleOpen, UNINITIALIZED_PAIR_STATUS } from './pool-state.ts'
 import { maximumAfterSlippage, minimumAfterSlippage, proportionalLiquidity, quoteExactInput } from './pricing.ts'
 
 type RouterEthKind = 'create-and-initialize' | 'initialize' | 'add' | 'enter'
@@ -28,7 +28,7 @@ function unpairedPoolReady(snapshot: EcosystemSnapshot, pool: PoolSnapshot, opti
 }
 
 function routerEthPairReady(snapshot: EcosystemSnapshot, pair: PairSnapshot, kind: Exclude<RouterEthKind, 'create-and-initialize'>, options: PlanningOptions) {
-	if (pair.status !== (kind === 'initialize' ? 6 : 0)) return false
+	if (pair.status !== (kind === 'initialize' ? UNINITIALIZED_PAIR_STATUS : 0)) return false
 	const pool = poolForPair(snapshot, pair)
 	if (pool === undefined || !routerEthPoolReady(snapshot, pool, options)) return false
 	const minted = projectedEthToShares(pool, amount(pool.purchaseQuote?.mintAttoEth ?? '0'))
@@ -59,13 +59,25 @@ function routerEthTarget(snapshot: EcosystemSnapshot, kind: RouterEthKind, optio
 	return pair === undefined || pool === undefined ? undefined : { pair, pool, target: pair.address }
 }
 
-/** Router call arguments and evidence for one ETH-funded workflow, or `undefined` when the pair cannot quote it. */
-function routerEthCall(snapshot: EcosystemSnapshot, kind: RouterEthKind, options: PlanningOptions, target: Address, pair: PairSnapshot | undefined, minted: bigint, mint: bigint, longOutcome: number | undefined, deadline: bigint): { args: readonly AbiValue[]; evidence: OperationEvidence[] } | undefined {
+/** Router call arguments and evidence for one ETH-funded workflow, or `undefined` when the pair cannot quote it. Every call sends `budget` as ETH. */
+function routerEthCall(
+	snapshot: EcosystemSnapshot,
+	kind: RouterEthKind,
+	options: PlanningOptions,
+	target: Address,
+	pool: Address,
+	pair: PairSnapshot | undefined,
+	minted: bigint,
+	mint: bigint,
+	longOutcome: number | undefined,
+	deadline: bigint,
+	budget: bigint,
+): { args: readonly AbiValue[]; evidence: OperationEvidence[] } | undefined {
 	if (kind === 'create-and-initialize' || kind === 'initialize') {
 		const liquidity = minted - MINIMUM_INITIAL_LIQUIDITY
 		return {
 			// Even odds deposit every minted YES and NO; the same bounds cover a pair someone initialized first.
-			args: [target, mint, 5_000n, maximumAfterSlippage(minted), maximumAfterSlippage(minted), minimumAfterSlippage(minted), minimumAfterSlippage(minted), inputInteger(options, 'minimumLiquidity', minimumAfterSlippage(liquidity), 1n, liquidity), snapshot.wallet.address, deadline],
+			args: [pool, mint, 5_000n, maximumAfterSlippage(minted), maximumAfterSlippage(minted), minimumAfterSlippage(minted), minimumAfterSlippage(minted), inputInteger(options, 'minimumLiquidity', minimumAfterSlippage(liquidity), 1n, liquidity), snapshot.wallet.address, deadline, budget],
 			evidence: kind === 'create-and-initialize' ? [eventEvidence(snapshot.deployments.tradingFactory, 'PairCreated(address,address,uint248,address,uint256)')] : [eventEvidence(target, 'LiquidityInitialized(address,address,uint256,uint256,uint256)')],
 		}
 	}
@@ -73,14 +85,15 @@ function routerEthCall(snapshot: EcosystemSnapshot, kind: RouterEthKind, options
 		const quoted = pair === undefined ? undefined : proportionalLiquidity(pair, minted, minted)
 		if (quoted === undefined) return undefined
 		return {
-			args: [target, mint, maximumAfterSlippage(quoted.yesUsed), maximumAfterSlippage(quoted.noUsed), inputInteger(options, 'minimumLiquidity', minimumAfterSlippage(quoted.liquidity), 1n, quoted.liquidity), snapshot.wallet.address, deadline],
+			// A zero conditional price only adds liquidity at the pair's price; zero minimum deposits leave the maximums and minimum LP as the bounds.
+			args: [pool, mint, 0n, maximumAfterSlippage(quoted.yesUsed), maximumAfterSlippage(quoted.noUsed), 0n, 0n, inputInteger(options, 'minimumLiquidity', minimumAfterSlippage(quoted.liquidity), 1n, quoted.liquidity), snapshot.wallet.address, deadline, budget],
 			evidence: [eventEvidence(target, 'LiquidityAdded(address,address,uint256,uint256,uint256)')],
 		}
 	}
 	if (pair === undefined || longOutcome === undefined) return undefined
 	const expectedLong = minted + quoteExactInput(pair, longOutcome === 2, minted)
 	return {
-		args: [target, mint, longOutcome, inputInteger(options, 'minimumOutput', minimumAfterSlippage(expectedLong), 1n, expectedLong), snapshot.wallet.address, deadline],
+		args: [target, mint, longOutcome, inputInteger(options, 'minimumOutput', minimumAfterSlippage(expectedLong), 1n, expectedLong), snapshot.wallet.address, deadline, budget],
 		evidence: [eventEvidence(target, 'Swap(address,address,bool,bool,uint256,uint256,uint256,uint256,uint256)')],
 	}
 }
@@ -97,7 +110,7 @@ function buildRouterEthPlan(snapshot: EcosystemSnapshot, options: PlanningOption
 	const enterOutcomes = pair === undefined ? [] : [1, 2].filter(outcome => inputMatches(options, 'longOutcome', String(outcome)) && quoteExactInput(pair, outcome === 2, minted) > 0n)
 	const longOutcome = kind === 'enter' ? choose(enterOutcomes, mixSeed(options.seed, 'long-outcome')) : undefined
 	if (kind === 'enter' && longOutcome === undefined) return undefined
-	const call = routerEthCall(snapshot, kind, options, target, pair, minted, purchase.mint, longOutcome, BigInt(deadline))
+	const call = routerEthCall(snapshot, kind, options, target, pool.address, pair, minted, purchase.mint, longOutcome, BigInt(deadline), purchase.value)
 	if (call === undefined) return undefined
 	return planBase({
 		deadlineTimestamp: deadline,
@@ -114,10 +127,10 @@ function buildRouterEthPlan(snapshot: EcosystemSnapshot, options: PlanningOption
 
 export function routerEthDefinition(kind: RouterEthKind): OperationDefinition {
 	const details = {
-		add: ['trading.liquidity.add-eth', 'addLiquidityWithEth'],
-		'create-and-initialize': ['trading.pair.create-and-initialize', 'createPairAndInitializeWithEth'],
+		add: ['trading.liquidity.add-eth', 'provideLiquidity'],
+		'create-and-initialize': ['trading.pair.create-and-initialize', 'provideLiquidity'],
 		enter: ['trading.position.enter', 'enterPosition'],
-		initialize: ['trading.pair.initialize-eth', 'initializeWithEth'],
+		initialize: ['trading.pair.initialize-eth', 'provideLiquidity'],
 	} as const
 	const [id, method] = details[kind]
 	return {

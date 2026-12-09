@@ -1,4 +1,4 @@
-import { statoblastDisplayCache, statoblastPageCache } from '../../../protocol/statoblastPageCache.js'
+import { statoblastPageCache } from '../../../protocol/statoblastPageCache.js'
 import { getMulticall3Address } from '@zoltar/ui-zoltar-shared/protocol/zoltarDeploymentHelpers.js'
 import { useSignal } from '@preact/signals'
 import { useEffect, useRef } from 'preact/hooks'
@@ -7,9 +7,8 @@ import { createActiveEnvironmentGuard, getActiveBackend } from '@zoltar/ui-core-
 import { createConnectedReadClient } from '@zoltar/ui-core-shared/wallet/clients.js'
 import { useBlockRefresh } from '@zoltar/ui-core-shared/hooks/useDataRefresh.js'
 import { getErrorMessage } from '@zoltar/ui-core-shared/lib/errors.js'
-import type { NetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
 import { withStatoblastRequestTimeout } from '../../../protocol/requestTimeout.js'
-import { loadSecurityPoolAccount, loadSecurityPoolSetup, type SecurityPoolSetupSnapshot, type SecurityPoolAccountSnapshot } from '../../../protocol/securityPool.js'
+import { loadSecurityPoolAccount, type SecurityPoolAccountSnapshot } from '../../../protocol/securityPool.js'
 import { securityPoolUnsignedId } from '../lib/draft.js'
 import { invalidPoolUniverse, loadPoolFailed, poolReadTimeout } from '../../../copy/securityPoolTransactions.js'
 
@@ -19,9 +18,9 @@ function securityPoolStorageKey(chainId: number) {
 }
 
 /** The security pool last opened on this network in this browser. */
-function rememberedSecurityPool(chainId: number, pendingSetup = false) {
+function rememberedSecurityPool(chainId: number) {
 	try {
-		const saved = window.localStorage.getItem(securityPoolStorageKey(chainId) + (pendingSetup ? ':pending-setup' : ''))
+		const saved = window.localStorage.getItem(securityPoolStorageKey(chainId))
 		return saved !== null && isAddress(saved) ? saved : undefined
 	} catch (failure) {
 		if (!(failure instanceof DOMException)) throw failure
@@ -33,17 +32,13 @@ function securityPoolBackendReady(backend: ReturnType<typeof getActiveBackend>) 
 	return backend.isBootstrapped !== false && backend.isBootstrapping !== true && backend.bootstrapError === undefined
 }
 
-function setupDisplayCache(profile: NetworkProfile, securityPool: Address, owner: Address, universeId: bigint) {
-	return statoblastDisplayCache(profile, { universeId, owner, page: `deploy-progress:${securityPool.toLowerCase()}` }, value => (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 4 ? value : undefined))
-}
-
 export function useSecurityPool({
 	accountAddress,
 	enabled,
 	environmentKey,
 	activeUniverseId,
 	cacheReads = false,
-	resumeSetup = false,
+	deploying = false,
 	securityPoolAddress,
 }: {
 	accountAddress: Address | undefined
@@ -51,7 +46,8 @@ export function useSecurityPool({
 	environmentKey: number
 	activeUniverseId: bigint
 	cacheReads?: boolean
-	resumeSetup?: boolean
+	/** The deployment page selects only the pool its own deployment created, never a remembered one. */
+	deploying?: boolean
 	securityPoolAddress?: Address | undefined
 }) {
 	const publicPoolRoute = securityPoolAddress !== undefined
@@ -71,8 +67,6 @@ export function useSecurityPool({
 	const renderedBackend = getActiveBackend()
 	const backendReady = securityPoolBackendReady(renderedBackend)
 	const presentationEnvironmentCurrent = presentationContext.current?.guard.isCurrent() ?? true
-	const setup = useSignal<SecurityPoolSetupSnapshot | undefined>(undefined)
-	const savedSetupStage = useSignal<number | undefined>(undefined)
 	const pageCache = useRef<{ key: string; storage: ReturnType<typeof statoblastPageCache> }>()
 	const displayedAt = useSignal<number | undefined>(undefined)
 	const loading = useSignal(false)
@@ -101,8 +95,6 @@ export function useSecurityPool({
 		if (previous !== undefined && (previous.securityPool.toLowerCase() !== managerOverride.trim().toLowerCase() || previous.owner.toLowerCase() !== (selectedOwner.toLowerCase() || zeroAddress) || previous.universeId !== securityPoolUnsignedId(universeOverride, 248))) snapshot.value = undefined
 		loading.value = true
 		error.value = undefined
-		// Setup reads only security pool state, so a failed read of one owner's account keeps the shared setup visible.
-		let loadedSetup: SecurityPoolSetupSnapshot | undefined
 		try {
 			const securityPool = getAddress(managerOverride.trim())
 			const owner = publicPoolRoute && selectedOwner === '' ? undefined : getAddress(selectedOwner)
@@ -112,12 +104,7 @@ export function useSecurityPool({
 			const client = createConnectedReadClient()
 			const questionPage = questionStart.value
 			const admissionPage = admissionStart.value
-			const readPage = async (readClient: typeof client) => {
-				const preparation = await loadSecurityPoolSetup(readClient, securityPool, cacheOwner, publicPoolRoute)
-				if (!cacheReads && current()) loadedSetup = preparation
-				const next = preparation.stage === 4 ? await loadSecurityPoolAccount(readClient, securityPool, owner, universeId, questionPage, admissionPage, securityPoolAddress === undefined) : undefined
-				return { preparation, next }
-			}
+			const readPage = async (readClient: typeof client) => await loadSecurityPoolAccount(readClient, securityPool, owner, universeId, questionPage, admissionPage, !publicPoolRoute, publicPoolRoute)
 			const read = async () => {
 				if (!cacheReads) return await readPage(withStatoblastRequestTimeout(client, poolReadTimeout))
 				const cachePage = `${owner === undefined ? 'capital-public' : 'capital'}:${questionPage}:${admissionPage}`
@@ -132,9 +119,8 @@ export function useSecurityPool({
 
 				return await cache.refresh(client, getMulticall3Address(), readPage, () => inFlight.current === id && current())
 			}
-			const { preparation, next } = await read()
+			const next = await read()
 			if (!current()) return
-			setup.value = preparation
 			snapshot.value = next
 			presentationSnapshot.value = next
 			displayedAt.value = Date.now()
@@ -142,20 +128,13 @@ export function useSecurityPool({
 			universeInput.value = String(universeId)
 			managerInput.value = securityPool
 			ownerInput.value = owner ?? ''
-			if (resumeSetup && owner !== undefined) setupDisplayCache(renderedBackend.profile, securityPool, owner, universeId).write(preparation.stage, { number: preparation.blockNumber, timestamp: preparation.timestamp })
 			try {
-				const key = securityPoolStorageKey(preparation.chainId)
-				window.localStorage.setItem(key, securityPool)
-				if (resumeSetup) {
-					if (preparation.stage < 4) window.localStorage.setItem(key + ':pending-setup', securityPool)
-					else window.localStorage.removeItem(key + ':pending-setup')
-				}
+				window.localStorage.setItem(securityPoolStorageKey(next.chainId), securityPool)
 			} catch (failure) {
 				if (!(failure instanceof DOMException)) throw failure
 			}
 		} catch (failure) {
 			if (current()) {
-				setup.value = loadedSetup ?? setup.value
 				error.value = getErrorMessage(failure, loadPoolFailed)
 			}
 		} finally {
@@ -174,8 +153,6 @@ export function useSecurityPool({
 			presentationSnapshot.value = undefined
 			displayedAt.value = undefined
 		}
-		setup.value = undefined
-		savedSetupStage.value = undefined
 		error.value = undefined
 		loading.value = false
 	}
@@ -198,29 +175,18 @@ export function useSecurityPool({
 		invalidate(preservePresentation)
 		questionStart.value = 0n
 		admissionStart.value = 0n
-		if ((!enabled && !resumeSetup) || !backendReady) return
+		if ((!enabled && !deploying) || !backendReady) return
 		const backend = getActiveBackend()
 		const storageKey = securityPoolStorageKey(backend.profile.chain.id)
 		if (selectedNetwork.current !== undefined && selectedNetwork.current !== storageKey) managerInput.value = ''
 		selectedNetwork.current = storageKey
-		if (managerInput.value === '') managerInput.value = resumeSetup ? (rememberedSecurityPool(backend.profile.chain.id, true) ?? '') : (securityPoolAddress ?? backend.seededSecurityPool?.address ?? rememberedSecurityPool(backend.profile.chain.id) ?? '')
+		if (managerInput.value === '' && !deploying) managerInput.value = securityPoolAddress ?? backend.seededSecurityPool?.address ?? rememberedSecurityPool(backend.profile.chain.id) ?? ''
 		if (!enabled) return
 		void refresh()
 		return () => {
 			generation.current++
 		}
-	}, [enabled, resumeSetup, environmentKey, activeUniverseId, renderedBackend, backendReady, presentationEnvironmentCurrent])
-	useEffect(() => {
-		if (!resumeSetup || !backendReady || setup.value !== undefined) return
-		const manager = managerInput.value.trim()
-		const owner = ownerInput.value.trim()
-		const universeId = securityPoolUnsignedId(universeInput.value, 248)
-		if (!isAddress(manager) || !isAddress(owner) || universeId === undefined) return
-		const cached = setupDisplayCache(renderedBackend.profile, getAddress(manager), getAddress(owner), universeId).read()
-		if (cached === undefined) return
-		savedSetupStage.value = cached.value
-		displayedAt.value = cached.savedAt
-	}, [resumeSetup, enabled, environmentKey, renderedBackend, backendReady, managerInput.value, ownerInput.value, universeInput.value])
+	}, [enabled, deploying, environmentKey, activeUniverseId, renderedBackend, backendReady, presentationEnvironmentCurrent])
 	useEffect(() => {
 		if (!cacheReads || !backendReady || presentationSnapshot.value !== undefined) return
 		const managerDraft = managerInput.value.trim()
@@ -237,10 +203,7 @@ export function useSecurityPool({
 		const cachePage = `${owner === undefined ? 'capital-public' : 'capital'}:${questionPage}:${admissionPage}`
 		const cache = statoblastPageCache(renderedBackend.profile, { pool: manager, owner: cacheOwner, universeId, page: cachePage })
 		void cache
-			.loadCached(renderedBackend.createReadClient(), async client => {
-				const preparation = await loadSecurityPoolSetup(client, manager, cacheOwner)
-				return preparation.stage === 4 ? await loadSecurityPoolAccount(client, manager, owner, universeId, questionPage, admissionPage, securityPoolAddress === undefined) : undefined
-			})
+			.loadCached(renderedBackend.createReadClient(), async client => await loadSecurityPoolAccount(client, manager, owner, universeId, questionPage, admissionPage, !publicPoolRoute, publicPoolRoute))
 			.then(cached => {
 				if (cached === undefined || !current || !environment.isCurrent() || !securityPoolBackendReady(renderedBackend) || presentationSnapshot.value !== undefined) return
 				presentationSnapshot.value = cached.value
@@ -297,8 +260,6 @@ export function useSecurityPool({
 		snapshot: snapshot.value,
 		presentationSnapshot: presentationSnapshot.value,
 		displayedAt: displayedAt.value,
-		setup: setup.value,
-		savedSetupStage: savedSetupStage.value,
 		loading: loading.value,
 		error: error.value,
 		managerInput: managerInput.value,

@@ -5,7 +5,8 @@ import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { EscalationGameMath } from './EscalationGameMath.sol';
 import { EscalationGameState } from './EscalationGameState.sol';
 import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
-import { ISecurityPoolReporterHost } from './interfaces/ISecurityPoolReporterLedger.sol';
+import { ISecurityPool } from './interfaces/ISecurityPool.sol';
+import { ISecurityPoolForkCoordinator } from './interfaces/ISecurityPoolForkCoordinator.sol';
 import { ESCALATION_TIME_LENGTH, NonDecisionState } from './EscalationGameTypes.sol';
 
 abstract contract EscalationGameCalculations is EscalationGameState {
@@ -47,20 +48,20 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 
 	/// @dev Custody keeps the fork question's deadline; materialization must never restart it.
 	function _fixedQuestionEndDate() private view returns (uint256) {
-		(ISecurityPoolReporterHost securityPool, uint248 universe, uint48 finalAfter) = _fixedQuestionDeadline();
-		return securityPool.nativeTimeForSecurityPoolTime(universe, finalAfter);
+		(ISecurityPoolForkCoordinator clock, uint248 universe, uint48 finalAfter) = _fixedQuestionDeadline();
+		return clock.nativeTimeForSecurityPoolTime(universe, finalAfter);
 	}
 	/// @dev Without a reporter or settlement deadline, the fork question is final after the branch anchor.
 	function _fixedQuestionDeadline()
 		private
 		view
-		returns (ISecurityPoolReporterHost securityPool, uint248 universe, uint48 finalAfter)
+		returns (ISecurityPoolForkCoordinator clock, uint248 universe, uint48 finalAfter)
 	{
 		address authority = EscalationGameRepCustody.securityPool(address(questionLedger));
-		securityPool = ISecurityPoolReporterHost(authority);
+		clock = ISecurityPool(authority).forkController();
 		universe = questionLedger.universeId();
 		finalAfter = EscalationGameRepCustody.fixedQuestionFinalAfter(authority, universe, questionLedger.questionId());
-		if (finalAfter == 0) finalAfter = securityPool.securityPoolTimeForNative(universe, 0);
+		if (finalAfter == 0) finalAfter = clock.securityPoolTimeForNative(universe, 0);
 	}
 
 	/// @notice Exact last-open curve second for the current balances, independent of cached state.
@@ -89,9 +90,9 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 		// activation as its first second even when the universe forked before activating.
 		uint256 timestamp = block.timestamp;
 		if (_getUniverseForkTime() != 0) {
-			ISecurityPoolReporterHost securityPool = ISecurityPoolReporterHost(EscalationGameRepCustody.securityPool(address(questionLedger)));
+			ISecurityPoolForkCoordinator clock = ISecurityPool(EscalationGameRepCustody.securityPool(address(questionLedger))).forkController();
 			uint248 universe = questionLedger.universeId();
-			timestamp = securityPool.nativeTimeForSecurityPoolTime(universe, securityPool.securityPoolTime(universe));
+			timestamp = clock.nativeTimeForSecurityPoolTime(universe, clock.securityPoolTime(universe));
 		}
 		int256 elapsed;
 		if (forkContinuation) {
@@ -125,10 +126,9 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 	/// ledgers seal with, so all three agree. A branch's activation is its first second of that clock,
 	/// so a fork before activation still lets a deadline at the branch anchor (a fork question) finalize.
 	function _isFinalOnSecurityPoolClock(uint256 endDate) private view returns (bool) {
-		ISecurityPoolReporterHost securityPool = ISecurityPoolReporterHost(EscalationGameRepCustody.securityPool(address(questionLedger)));
+		ISecurityPoolForkCoordinator clock = ISecurityPool(EscalationGameRepCustody.securityPool(address(questionLedger))).forkController();
 		uint248 universe = questionLedger.universeId();
-		return
-			securityPool.securityPoolTime(universe) > securityPool.securityPoolTimeForNative(universe, uint48(endDate));
+		return clock.securityPoolTime(universe) > clock.securityPoolTimeForNative(universe, uint48(endDate));
 	}
 
 	function _getUniverseForkTime() internal view returns (uint256) {

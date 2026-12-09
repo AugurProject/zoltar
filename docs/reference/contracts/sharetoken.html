@@ -16,12 +16,12 @@
 					<p class="lede">Stores universe-aware ERC-1155 <a href="../glossary.html#outcome-share">outcome shares</a> and materializes a holder's persistent source entitlement in selected fork branches. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/tokens/ShareToken.sol">ShareToken source contract</a></p>
 				</header>
 				<h2 id="read-surface">Read surface</h2>
-				<p>Base and relationship getters are <code>name</code>, <code>symbol</code>, <code>zoltar</code>, <code>canonicalQuestionLedgerByUniverse</code>, and <code>recoveredCompleteSetShares</code>. Standard ERC-1155 reads are <code>supportsInterface</code>, <code>balanceOf</code>, <code>totalSupply</code>, <code>balanceOfBatch</code>, and <code>isApprovedForAll</code>; protocol-specific reads are <code>isAuthorized</code>, <code>totalSupplyForOutcome</code>, <code>maximumOutcomeSupply</code>, <code>balanceOfOutcome</code>, <code>balanceOfShares</code>, <code>getMigratedShareAmountAttoShares</code>, <code>getTokenId</code>, <code>isSourceBalanceLocked</code>, <code>isSecurityPoolRecoveryEligible</code>, and <code>balanceOfSecurityPoolRecoveryRights</code>. The balance getter returns unspent Invalid, Yes and No recovery rights, or all zeros when ineligible. <code>isSourceBalanceLocked(id, holder)</code> reads the actual transfer lock, including locks from migration or spending source-backed recovery rights; spending only received credits does not set it. See the <a href="../contract-inventory.html#security-pool-recovery-rights">source recovery rules</a> for eligibility and complete-set recovery. Received rights are included independently of the holder’s source-token balances.</p>
+				<p>Base and relationship getters are <code>name</code>, <code>symbol</code>, <code>zoltar</code>, <code>securityPoolFactory</code>, <code>canonicalQuestionLedgerByUniverse</code>, and <code>recoveredCompleteSetShares</code>. <code>securityPoolFactory</code> is the factory that created the token, the only account that registers its question ledgers; <code>canonicalQuestionLedgerByUniverse(universeId)</code> is the only account that mints or burns that universe’s shares. Standard ERC-1155 reads are <code>supportsInterface</code>, <code>balanceOf</code>, <code>totalSupply</code>, <code>balanceOfBatch</code>, and <code>isApprovedForAll</code>; protocol-specific reads are <code>totalSupplyForOutcome</code>, <code>maximumOutcomeSupply</code>, <code>balanceOfOutcome</code>, <code>balanceOfShares</code>, <code>getMigratedShareAmountAttoShares</code>, <code>getTokenId</code>, <code>isSourceBalanceLocked</code>, <code>isSecurityPoolRecoveryEligible</code>, and <code>balanceOfSecurityPoolRecoveryRights</code>. The balance getter returns unspent Invalid, Yes and No recovery rights, or all zeros when ineligible. <code>isSourceBalanceLocked(id, holder)</code> reads the actual transfer lock, including locks from migration or spending source-backed recovery rights; spending only received credits does not set it. See the <a href="../contract-inventory.html#security-pool-recovery-rights">source recovery rules</a> for eligibility and complete-set recovery. Received rights are included independently of the holder’s source-token balances.</p>
 
 				<h2 id="interactions">State-changing interactions</h2>
 				<p>The <a href="../contracts.html#table-columns">contract index</a> defines the columns.</p>
-				<!-- Validated read ABI fingerprint: 63bee446e706bd2649894030c62fb557ff7f1dee8c047636aec23271bcab51bb -->
-				<!-- Validated complete compiled ABI fingerprint: 0ee0d66122441b93fa3185ea63f7157d3c54380568d1f1d1555349ff8d58bfa7 -->
+				<!-- Validated read ABI fingerprint: eef3b2035fcbb74377f5d5620d4aa43038ae553409799920762cd3e5e49e217e -->
+				<!-- Validated complete compiled ABI fingerprint: a99e9e7234ebbccfd0934b5b8f9eaffd8b44f9a0bd5d2358f5307d4cfbb3bf4e -->
 				<table>
 					<thead>
 						<tr>
@@ -73,33 +73,33 @@
 							<td>Holder of the source token ID</td>
 							<td>Source universe forked; for a security pool question, <code>isSecurityPoolRecoveryEligible(sourceUniverse)</code> is true (<code>ShareToken question finalized before fork</code>): shares of a question whose claims were final before the fork redeem in the source universe; a canonical source question ledger that is not yet <code>PoolForked</code> has no final outcome, because <code>QuestionForker.initiateQuestionLedgerFork</code> rejects one (<code>Question finalized before fork</code>); an inherited fixed outcome is final from its branch activation, so its shares redeem in that universe and cannot migrate; positive source balance; nonempty, strictly increasing, well-formed outcomes; every target in a multi-target call already has a canonical child question ledger; a single target without one requires the security pool’s fork branch into that universe to be active (<code>Fork branch not active: run prepareBranch, startBranch and finalizeBranch first</code>); each target is an immediate native child, including when its bound question contract skips intermediate reporter ancestors; at least one selected child has an unmaterialized balance; under <a href="../security-model.html#assumption-a22">A22 asset-recipient compatibility</a>, a contract holder accepts <code>onERC1155Received</code> for every target mint.</td>
 							<td>If needed, first puts the source question ledger into fork mode and records its fork snapshot; this applies to an operational source and to a ledger that was prepared in its universe but never activated before that universe forked. A single-target call may lazily materialize that child's question ledger once the security pool's fork branch into that universe is active; it never prepares, starts, or activates the branch itself, so the call stays within the transaction gas limit. It keeps and locks the holder's source entitlement, then mints each selected child-universe token ID up to the current source balance. Later source additions materialize only the unminted delta. A contract holder receives the ERC-1155 single-receiver callback for each mint; rejection rolls back the mint and preceding fork or child setup.</td>
-							<td>Canonical child preparation may emit <code>QuestionLedgerRegistered</code>, <code>DeployQuestionLedger</code>, and share-token <code>AuthorizationUpdated</code>. Successful materialization emits ERC-1155 <code>TransferSingle</code> and <code>Migrate</code> for each target.</td>
+							<td>Canonical child preparation may emit <code>DeployQuestionLedger</code>. Successful materialization emits ERC-1155 <code>TransferSingle</code> and <code>Migrate</code> for each target.</td>
 						</tr>
 						<tr>
-							<td><code>authorize(questionLedgerCandidate)</code></td>
-							<td>Initially authorized <code>SecurityPoolFactory</code> for an origin question ledger; an authorized parent <code>QuestionLedger</code> for a child question ledger</td>
-							<td>Caller is already authorized; the candidate reports this exact share token; its universe has no different canonical question ledger.</td>
-							<td>Establishes the candidate as <code>canonicalQuestionLedgerByUniverse</code> for its universe and adds it to the set allowed to mint, burn, and authorize descendants. Reauthorizing the same candidate is a no-op.</td>
-							<td><code>AuthorizationUpdated</code> on first authorization; no event when the same candidate is already authorized</td>
+							<td><code>registerQuestionLedger(universeId, questionLedger)</code><wbr /></td>
+							<td><code>securityPoolFactory</code> only (<code>ShareToken caller is not its security pool factory</code>)</td>
+							<td>The universe has no canonical question ledger yet (<code>ShareToken universe already has a canonical pool</code>).</td>
+							<td>Makes <code>questionLedger</code> the universe’s <code>canonicalQuestionLedgerByUniverse</code>, the only account that mints or burns its shares. The factory calls this in the call that deploys and registers the ledger, for an origin ledger and for each fork child the <code>QuestionForker</code> has it deploy.</td>
+							<td>None; the factory emits <code>DeployQuestionLedger</code>.</td>
 						</tr>
 						<tr>
 							<td><code>mintCompleteSets(universeId, account, amountAttoShares)</code><wbr /></td>
-							<td>An authorized <code>QuestionLedger</code></td>
-							<td>Caller is authorized; <code>account</code> is nonzero; <code>amountAttoShares</code> is positive; under <a href="../security-model.html#assumption-a22">A22 asset-recipient compatibility</a>, a contract account accepts <code>onERC1155BatchReceived</code>.</td>
-							<td>Mints <code>amountAttoShares</code> each of Invalid, Yes, and No to <code>account</code>, then invokes its ERC-1155 batch-receiver callback when it is a contract. Rejection rolls back the mint and the authorized question ledger's surrounding transaction.</td>
+							<td>The universe’s canonical <code>QuestionLedger</code></td>
+							<td>Caller is the universe’s canonical question ledger (<code>ShareToken caller is not authorized to mint complete sets</code>); <code>account</code> is nonzero; <code>amountAttoShares</code> is positive; under <a href="../security-model.html#assumption-a22">A22 asset-recipient compatibility</a>, a contract account accepts <code>onERC1155BatchReceived</code>.</td>
+							<td>Mints <code>amountAttoShares</code> each of Invalid, Yes, and No to <code>account</code>, then invokes its ERC-1155 batch-receiver callback when it is a contract. Rejection rolls back the mint and the question ledger's surrounding transaction.</td>
 							<td><code>TransferBatch</code> on a successful callback</td>
 						</tr>
 						<tr>
 							<td><code>burnCompleteSets(universeId, owner, amountAttoShares)</code><wbr /></td>
-							<td>An authorized <code>QuestionLedger</code></td>
-							<td>Caller is authorized; <code>owner</code> is nonzero and has at least <code>amountAttoShares</code> of every outcome. Each remaining source balance must still cover its already-separated recovery rights.</td>
+							<td>The universe’s canonical <code>QuestionLedger</code></td>
+							<td>Caller is the universe’s canonical question ledger (<code>ShareToken caller is not authorized to burn complete sets</code>); <code>owner</code> is nonzero and has at least <code>amountAttoShares</code> of every outcome. Each remaining source balance must still cover its already-separated recovery rights.</td>
 							<td>Burns <code>amountAttoShares</code> each of Invalid, Yes, and No from <code>owner</code>; global outcome supplies may differ.</td>
 							<td><code>TransferBatch</code></td>
 						</tr>
 						<tr>
 							<td><code>burnTokenId(tokenId, owner)</code><wbr /></td>
-							<td>An authorized <code>QuestionLedger</code></td>
-							<td><code>owner</code> is nonzero; caller is authorized; no source-backed recovery rights have already been separated for this token.</td>
+							<td>The universe’s canonical <code>QuestionLedger</code></td>
+							<td><code>owner</code> is nonzero; caller is the canonical question ledger of the token’s universe (<code>ShareToken caller is not authorized to burn this token id</code>); no source-backed recovery rights have already been separated for this token.</td>
 							<td>Burns <code>owner</code>'s full balance of <code>tokenId</code> and returns the burned amount.</td>
 							<td><code>TransferSingle</code>, including when the burned balance is zero</td>
 						</tr>

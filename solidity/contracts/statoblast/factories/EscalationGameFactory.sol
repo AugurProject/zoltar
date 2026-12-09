@@ -5,7 +5,7 @@ import { Create2Address } from '../../Create2Address.sol';
 
 import { EscalationGameRepCustody } from '../EscalationGameRepCustody.sol';
 import { SecurityPoolReporterLedger } from '../SecurityPoolReporterLedger.sol';
-import { ISecurityPoolNative } from '../interfaces/ISecurityPoolNative.sol';
+import { ISecurityPool } from '../interfaces/ISecurityPool.sol';
 import { IQuestionLedger } from '../interfaces/IQuestionLedger.sol';
 import { EscalationGame } from '../EscalationGame.sol';
 import { BinaryOutcomes } from '../BinaryOutcomes.sol';
@@ -23,7 +23,8 @@ contract EscalationGameFactory is CreationCodeDeployer {
 	}
 
 	function deployEscalationGame(uint256 startBondAttoRep, uint256 _nonDecisionThresholdAttoRep) external returns (EscalationGame) {
-		require(EscalationGameRepCustody.securityPool(msg.sender) != address(0), 'Reporter security pool required');
+		// Rejects a caller without a security pool.
+		EscalationGameRepCustody.securityPool(msg.sender);
 		require(_nonDecisionThresholdAttoRep > 1, 'Escalation threshold too low');
 		if (startBondAttoRep >= _nonDecisionThresholdAttoRep) startBondAttoRep = _nonDecisionThresholdAttoRep - 1;
 		EscalationGame gameImplementation = _deployOrReuseEscalationGame(IQuestionLedger(payable(msg.sender)));
@@ -36,10 +37,9 @@ contract EscalationGameFactory is CreationCodeDeployer {
 		bool winnerHaircutPaidByFork;
 		uint256 forkCarryInitialBackingAttoRep;
 		address securityPool = EscalationGameRepCustody.securityPool(address(child));
-		require(securityPool != address(0), 'Reporter security pool required');
 		{
 			uint248 universeId = child.universeId();
-			(SecurityPoolReporterLedger.Question memory state, ) = SecurityPoolReporterLedger(ISecurityPoolNative(securityPool).reporterLedger(universeId)).question(universeId, child.questionId());
+			(SecurityPoolReporterLedger.Question memory state, ) = ISecurityPool(securityPool).reporters().question(universeId, child.questionId());
 			winnerHaircutPaidByFork = state.winnerHaircutPaidByFork;
 			forkCarryInitialBackingAttoRep = state.balanceAttoRep;
 		}

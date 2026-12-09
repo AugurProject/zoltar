@@ -4,61 +4,43 @@ import { join } from 'node:path'
 import assert from '../testSupport/simulator/utils/assert'
 import { getContractOutput, loadContractsJson, normalizeStorageLayout } from './contractArtifactHelpers'
 
-test('QuestionLedger delegate retains the exact host storage sequence', () => {
+test('QuestionLedger clone storage holds only per-ledger state, packing the state flags into one slot', () => {
 	const artifacts = loadContractsJson(import.meta.dir)
-	const hostLayout = normalizeStorageLayout(getContractOutput(artifacts, 'contracts/statoblast/QuestionLedger.sol', 'QuestionLedger'))
-	const summarize = (layout: typeof hostLayout) =>
-		layout.map(entry => ({
-			label: entry.label,
-			offset: entry.offset,
-			slot: entry.slot,
-			type: entry.type,
-		}))
-	const delegateLayout = normalizeStorageLayout(getContractOutput(artifacts, 'contracts/statoblast/QuestionLedgerDelegate.sol', 'QuestionLedgerDelegate'))
-	assert.deepStrictEqual(summarize(delegateLayout), summarize(hostLayout), 'QuestionLedgerDelegate storage layout diverged')
-	// The security multiplier is a constructor immutable, never delegate-visible storage.
-	assert.ok(!hostLayout.some(entry => entry.label === 'statoblastSecurityMultiplierBps'), 'statoblastSecurityMultiplierBps must be immutable')
+	const layout = normalizeStorageLayout(getContractOutput(artifacts, 'contracts/statoblast/QuestionLedger.sol', 'QuestionLedger')).map(entry => ({ label: entry.label, slot: entry.slot, offset: entry.offset, type: entry.type['label'] }))
+	assert.deepStrictEqual(layout, [
+		{ label: 'escalationGame', slot: '0', offset: 0, type: 'contract EscalationGame' },
+		{ label: 'settlementCollateralAttoEth', slot: '1', offset: 0, type: 'uint256' },
+		{ label: 'shareTokenSupplyAttoShares', slot: '2', offset: 0, type: 'uint256' },
+		{ label: 'lastSettlementSecurityPoolTime', slot: '3', offset: 0, type: 'uint256' },
+		{ label: 'systemState', slot: '4', offset: 0, type: 'enum SystemState' },
+		{ label: 'hasInheritedForkOutcome', slot: '4', offset: 1, type: 'bool' },
+		{ label: 'initialized', slot: '4', offset: 2, type: 'bool' },
+		{ label: 'initialEscalationGameDepositAttoRep', slot: '5', offset: 0, type: 'uint256' },
+	])
 })
 
-test('QuestionLedger keeps low-level assembly outside the stateful host contract', () => {
+test('QuestionLedger keeps low-level assembly outside the stateful ledger contract', () => {
 	const questionLedgerSource = readFileSync(join(import.meta.dir, '../../contracts/statoblast/QuestionLedger.sol'), 'utf8')
 	assert.strictEqual(questionLedgerSource.match(/\bassembly\b/), null)
 })
 
-test('deployment configuration encodes exactly the ledger constructor arguments', async () => {
-	const { encodeAbiParameters } = await import('@zoltar/core-shared/evm/ethereum')
-	const { statoblast_QuestionLedger_QuestionLedger: ledger, statoblast_factories_QuestionLedgerDeployer_QuestionLedgerDeployer: deployer } = await import('../types/contractArtifact')
-	const ledgerConstructor = ledger.abi.find(item => item.type === 'constructor')
-	if (ledgerConstructor === undefined) throw new Error('QuestionLedger constructor missing')
-	const deploy = deployer.abi.find(item => item.type === 'function' && item.name === 'deploy')
-	if (deploy === undefined) throw new Error('QuestionLedgerDeployer deploy missing')
-	const configuration = {
-		questionForker: '0x0000000000000000000000000000000000000001',
-		questionData: '0x0000000000000000000000000000000000000002',
-		escalationGameFactory: '0x0000000000000000000000000000000000000003',
+test('the factory binds exactly the clone words QuestionLedger reads, in its order', async () => {
+	const { encodeAbiParameters, parseAbiParameters } = await import('@zoltar/core-shared/evm/ethereum')
+	const { questionLedgerCloneBindings } = await import('../testSupport/evm/questionLedgerAddressDerivation')
+	const ledger = {
+		securityPool: '0x0000000000000000000000000000000000000001',
+		parent: '0x0000000000000000000000000000000000000002',
+		shareToken: '0x0000000000000000000000000000000000000003',
 		priceFeed: '0x0000000000000000000000000000000000000004',
-		shareToken: '0x0000000000000000000000000000000000000005',
-		openOracle: '0x0000000000000000000000000000000000000006',
-		parent: '0x0000000000000000000000000000000000000007',
-		zoltar: '0x0000000000000000000000000000000000000008',
-		universeId: 9n,
-		questionId: 10n,
-		statoblastSecurityMultiplierBps: 11n,
+		repToken: '0x0000000000000000000000000000000000000005',
+		universeId: 6n,
+		questionId: 7n,
+		statoblastSecurityMultiplierBps: 8n,
 	} as const
-	assert.strictEqual(
-		encodeAbiParameters(deploy.inputs, [configuration]),
-		encodeAbiParameters(ledgerConstructor.inputs, [
-			configuration.questionForker,
-			configuration.questionData,
-			configuration.escalationGameFactory,
-			configuration.priceFeed,
-			configuration.shareToken,
-			configuration.openOracle,
-			configuration.parent,
-			configuration.zoltar,
-			configuration.universeId,
-			configuration.questionId,
-			configuration.statoblastSecurityMultiplierBps,
-		]),
-	)
+	const bindings = questionLedgerCloneBindings(ledger)
+	assert.strictEqual(bindings, encodeAbiParameters(parseAbiParameters('address, address, address, address, address, uint248, uint256, uint256'), Object.values(ledger)))
+	const factorySource = readFileSync(join(import.meta.dir, '../../contracts/statoblast/factories/SecurityPoolFactory.sol'), 'utf8')
+	assert.ok(factorySource.includes('abi.encode(securityPool, deployment.parent, deployment.shareToken, deployment.priceFeed, zoltar.getRepToken(deployment.universeId), deployment.universeId, deployment.questionId, deployment.statoblastSecurityMultiplierBps)'), 'factory bindings diverged from QuestionLedger order')
+	const ledgerSource = readFileSync(join(import.meta.dir, '../../contracts/statoblast/QuestionLedger.sol'), 'utf8')
+	assert.ok(ledgerSource.includes('uint256 private constant BINDING_WORDS = 8;'))
 })

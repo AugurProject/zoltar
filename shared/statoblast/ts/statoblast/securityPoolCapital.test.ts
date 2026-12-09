@@ -51,6 +51,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
 		purchaseFeePeriod: 7n * 86_400n,
 		resolutionFeePeriod: 7n * 86_400n,
 		priceFeed: securityPool,
+		services: securityPool,
 		acceptedExposureLimitAttoEth: 100n,
 		acceptedPrice: 2n,
 		conservativePrice: 3n,

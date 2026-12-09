@@ -4,7 +4,6 @@ import { outcomeLabel } from './outcomes.js'
 export const marketDataUnavailable = 'Market data unavailable'
 export const questionEnded = 'Question ended'
 export const poolInactive = 'Question inactive'
-export const awaitingForkContinuation = 'Awaiting fork continuation'
 export const universeForked = 'Universe forked'
 export const questionResolved = 'Question resolved'
 

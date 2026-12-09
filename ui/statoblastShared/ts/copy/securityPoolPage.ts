@@ -82,8 +82,6 @@ export const unstarPositionConfirmation = 'Remove this security pool from your W
 export const addLabel = 'Add a label'
 export const poolLabel = 'Pool label'
 export const saveLabel = 'Save label'
-export const stepDone = '✓ Complete'
-export const sharedSetupStep = 'Anyone can send this; needed once'
 
 export const notAQuestion = 'Not a question'
 export const universeForked = 'This universe has forked.'
@@ -101,13 +99,13 @@ export const deployCollateralAndPrice = 'Collateral and REP price'
 export const deployQuestionsSection = 'Questions'
 export const deployEconomicsSection = 'Fees and limits'
 export const deployLockedEconomics = 'Approved settings'
-export const deployAndSetup = 'Deploy and set up'
+export const deployTransactionsStep = 'Deploy'
 export const deployProgress = 'Deployment steps'
 export const deployTransactions = 'Deployment transactions'
-export const deployTransactionCount = '6 transactions'
-export const deploySummaryTransactionCount = 'Step 4 · 6 transactions'
-export const deployTransactionProgress = (completed: number) => `Transaction ${completed + 1} of 6`
-export const deployAllTransactionsDone = '6 of 6 complete'
+export const deployTransactionCount = '2 transactions'
+export const deploySummaryTransactionCount = 'Step 4 · 2 transactions'
+export const deployTransactionProgress = (completed: number) => `Transaction ${completed + 1} of 2`
+export const deployAllTransactionsDone = '2 of 2 complete'
 export const deployStepNumber = (index: number, label: string) => `${index + 1}. ${label}`
 export const deployEditing = 'Editing'
 export const deployReviewed = 'Reviewed'
@@ -120,7 +118,7 @@ export const deploySummaryCommitment = 'Min commitment'
 export const deploySummaryOutcomeRate = 'Minimum outcome rate'
 export const deploySettingsPermanent = 'Nothing here can be changed after deployment.'
 export const deploySettingsLocked = 'Locked after the first transaction.'
-export const deployProgressSaved = 'Progress is saved on this device. The security pool is ready after all six transactions.'
+export const deployProgressSaved = 'Progress is saved on this device. The security pool is ready after both transactions.'
 export const deployQuestionListCount = (count: number) => `Fixed list of ${count}`
 export const deployValidQuestionCount = (count: number) => (count === 1 ? '✓ 1 valid ID' : `✓ ${count} valid IDs`)
 export const deploySummaryPurchaseFee = (days: string, minimum: string, symbol: string) => `${formatFeeDays(days)} (min ${minimum} ${symbol})`
@@ -128,13 +126,11 @@ export const deploySaveToWatchlist = 'Then saved to your Watchlist'
 export const deployReady = 'Security pool ready'
 export const deployLocked = 'Locked'
 export const deployAnother = 'Start a new deployment'
-export const deployDiscardConfirmation = 'Start a new deployment? This clears the saved setup from this device. Transactions already confirmed stay on chain.'
+export const deployDiscardConfirmation = 'Start a new deployment? This clears the saved deployment from this device. Transactions already confirmed stay on chain.'
 export const deployRetryConfirmation = (warning = openDeploymentPromptWarning) => `Start a new deployment? Check your wallet activity first. ${warning} Your saved settings and question rules will stay.`
 export const deployRecoveryConfirmation = (warning = openDeploymentPromptWarning) => `Start a new deployment? Check your wallet activity first. ${warning} Transactions already confirmed stay on chain.`
 export const deployCheckAgain = 'Check again'
 export const deployCheckingReceipt = 'Checking deployment receipt…'
-export const resumePreviousSetup = 'Resume previous pool setup'
-export const deployComplete = 'Complete'
 export const deployCheck = '✓'
 export const formatMultiplier = (value: string) => `${value}%`
 

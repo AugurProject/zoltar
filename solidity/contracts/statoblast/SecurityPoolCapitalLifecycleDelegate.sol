@@ -6,14 +6,11 @@ import { OraclePriceMath } from './OraclePriceMath.sol';
 
 import { SecurityPoolCapitalDelegate, ICapitalHost } from './SecurityPoolCapitalState.sol';
 import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf, requiredRepOf } from './SecurityPoolCommitmentIndex.sol';
-import { ICapitalPriceExposure, ICapitalLedgerAccounting } from './interfaces/ICapitalAccounting.sol';
+import { ICapitalPriceExposure } from './interfaces/ICapitalAccounting.sol';
+import { ISecurityPool } from './interfaces/ISecurityPool.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { IERC20 } from '../IERC20.sol';
 import { SafeERC20Ops } from '../SafeERC20Ops.sol';
-
-interface ICapitalSettlementRepairRoot {
-	function settlement() external view returns (address);
-}
 
 /// @notice Owner registration and bounded fork choices in the custody ledger's context.
 /// @dev Direct mutations are rejected. Ledger
@@ -42,7 +39,7 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 	/// @notice Record a canonical settlement's donation without changing index weights.
 	function recordSettlementRepair(uint256 demand) external onlyDelegateCall {
 		ICapitalHost host = ICapitalHost(address(this));
-		require(msg.sender == ICapitalSettlementRepairRoot(host.securityPool()).settlement(), 'Only canonical settlement');
+		require(msg.sender == address(ISecurityPool(host.securityPool()).settlement()), 'Only canonical settlement');
 		_requireOpen(host);
 		require(demand >= demandAttoEth, 'Repair cannot remove demand');
 		(, uint256 commitment) = commitmentIndex.totals();
@@ -50,12 +47,10 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 		demandAttoEth = demand;
 	}
 
-	/// @dev The canonical feed has validated the price (unforked universe, fresh report, nonzero
-	/// liquidation price); the ledger authenticates the security pool and checkpoints all
-	/// old-price income before forwarding that feed.
-	function acceptPrice(ICapitalPriceExposure feed, uint256 price, uint48 validUntil) external onlyDelegateCall {
-		uint256 uncertainty = feed.targetPriceErrorForDispute();
-		acceptedPriceEpoch = feed.acceptedEpoch();
+	/// @dev The ledger has authenticated the canonical feed, which validated the price (open
+	/// reporting, fresh report, nonzero liquidation price), and checkpointed all old-price income.
+	function acceptPrice(uint256 price, uint48 validUntil, uint256 epoch, uint256 uncertainty) external onlyDelegateCall {
+		acceptedPriceEpoch = epoch;
 		acceptedPrice = price;
 		conservativePrice = OraclePriceMath.conservativePrice(price, uncertainty);
 		liquidationPrice = OraclePriceMath.liquidationPrice(price, uncertainty);
@@ -78,7 +73,7 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 		uint256 health = _target(owner);
 		require(commitment >= host.minimumCommitmentAttoEth(), 'Commitment below minimum');
 		id = owner.positionId;
-		ICapitalPriceExposure feed = ICapitalPriceExposure(ICapitalLedgerAccounting(host.securityPool()).priceFeed(universeId()));
+		ICapitalPriceExposure feed = ICapitalPriceExposure(ISecurityPool(host.securityPool()).priceFeed(universeId()));
 		if (useReport) {
 			(, uint256 totalCommitment) = commitmentIndex.totals();
 			(uint256 reportPrice, uint256 epoch) = feed.reportAuthorization(reportId, Math.max(demandAttoEth, totalCommitment - oldCommitment + commitment));
@@ -164,7 +159,7 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 		// A cure that alone repairs the source leaves nothing to take over.
 		if (repaired == 0) return 0;
 		commitment = repaired;
-		ICapitalPriceExposure feed = ICapitalPriceExposure(ICapitalLedgerAccounting(host.securityPool()).priceFeed(universeId()));
+		ICapitalPriceExposure feed = ICapitalPriceExposure(ISecurityPool(host.securityPool()).priceFeed(universeId()));
 		require(source.rep <= feed.acceptedRepExposureLimitAttoRep(), 'Accepted report REP exposure exceeded');
 		_settleOwner(receiverOwner);
 		Owner storage receiver = owners[receiverOwner].account;
@@ -253,11 +248,6 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 		importing = false;
 		demandAttoEth = fundedDemand;
 		if (isPriceValid()) commitmentIndex.observeHealthy(liquidationPrice);
-	}
-	function releaseForkBacking() external onlyDelegateCall {
-		require(frozen && !migrationPrepared, 'Fork backing release unavailable');
-		migrationPrepared = true;
-		if (frozenBackingAttoRep != 0) repToken().safeTransfer(_capitalOwner(), frozenBackingAttoRep);
 	}
 	function _recordCure(uint96 id, SecurityPoolCommitmentIndex.Cure memory result) private {
 		if (result.removed == 0) return;

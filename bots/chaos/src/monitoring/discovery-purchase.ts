@@ -1,4 +1,4 @@
-import { erc20Abi, questionLedgerAbi, securityPoolAbi } from '@zoltar/bot-shared/contracts/abi'
+import { erc20Abi, questionLedgerAbi, securityPoolAbi, securityPoolServicesAbi } from '@zoltar/bot-shared/contracts/abi'
 import type { PoolSnapshot } from '../operations/types.ts'
 import type { EcosystemDiscoveryContext } from './discovery-context.ts'
 import { contractSimulationReverted } from './discovery-client.ts'
@@ -15,10 +15,11 @@ export async function discoverPurchaseQuote(context: EcosystemDiscoveryContext, 
 		const collateral = await client.readContract({ abi: securityPoolAbi, address: pool.securityPool, functionName: 'collateralToken', blockNumber })
 		if (collateral.toLowerCase() !== context.deployments.weth.toLowerCase()) return undefined
 		const args = [BigInt(pool.universeId), BigInt(pool.questionId), mint] as const
-		const fee = await client.readContract({ abi: securityPoolAbi, address: pool.securityPool, functionName: 'purchaseQuote', args, blockNumber })
+		// Services quotes the purchase and spends the approved collateral.
+		const spender = await client.readContract({ abi: securityPoolAbi, address: pool.securityPool, functionName: 'services', blockNumber })
+		const fee = await client.readContract({ abi: securityPoolServicesAbi, address: spender, functionName: 'purchaseQuote', args, blockNumber })
 		const shares = await client.readContract({ abi: questionLedgerAbi, address: pool.address, functionName: 'attoEthToAttoShares', args: [mint], blockNumber })
 		if (shares === 0n) return undefined
-		const spender = await client.readContract({ abi: securityPoolAbi, address: pool.securityPool, functionName: 'services', blockNumber })
 		const approved = await client.readContract({ abi: erc20Abi, address: collateral, functionName: 'allowance', args: [wallet, spender], blockNumber })
 		if (approved >= mint + fee) await client.simulateContract({ abi: securityPoolAbi, address: pool.securityPool, account: wallet, functionName: 'createCompleteSet', args: [...args, wallet, shares, fee], value: 0n, blockNumber })
 		return { spender, mintAttoEth: mint.toString(), feeAttoEth: fee.toString(), minimumShares: shares.toString() }

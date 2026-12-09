@@ -31,18 +31,19 @@ test('security pool simulation mints use each funded purchase quote, including f
 		readContract: async (parameters: Parameters<SecurityPoolReadClient['readContract']>[0]) => {
 			expect(parameters.blockNumber).toBe(52n)
 			switch (parameters.functionName) {
-				case 'questionOriginIds':
-					return hash
+				case 'factory':
+					return owner
+				case 'originUniverseId':
+					return 0n
 				case 'getQuestionLedger':
 					return owner
 				case 'capitalLedger':
+				case 'services':
 					return owner
 				case 'isPriceValid':
 					return true
 				case 'availableMintCapacity':
 					return 10n * unit
-				case 'quoteQuestionMint':
-					return unit
 				case 'purchaseQuote': {
 					expect(parameters.args).toEqual([0n, BigInt(quoteIndex + 1), unit])
 					const fee = fees[quoteIndex++]

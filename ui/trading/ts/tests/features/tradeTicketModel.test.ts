@@ -1,4 +1,4 @@
-import { estimateBudgetSpend } from '../../protocol/minting.js'
+import { estimateBudgetMint, estimateBudgetSpend } from '../../protocol/minting.js'
 import { describe, expect, test } from 'bun:test'
 import { formatCurrencyInputBalance } from '@zoltar/ui-core-shared/lib/formatters.js'
 import { quoteEnterPosition } from '@zoltar/trading-shared/trading/positions'
@@ -431,9 +431,24 @@ test('#1773 unvalidated live mint output is withheld until the input-specific pu
 	expect(estimateBudgetSpend(validated, eth + 1n)).toBeUndefined()
 })
 
+test('a refused buy names the same price-impact limit when the live market quotes only the entered budget', () => {
+	const budget = 80n * eth
+	const unquoted = tradeTicketModel({ ...ready, amount: '80', walletEthAttoEth: 1_000n * eth, acknowledgedImpactBps: 10_000n })
+	const cash = estimateBudgetMint(market, budget)
+	if (cash === undefined) throw new Error('Expected mint cash')
+	const quoted = tradeTicketModel({ ...ready, market: { ...market, requiresMintQuote: true, mintQuote: { budget, cash, fee: 0n } }, amount: '80', walletEthAttoEth: 1_000n * eth, acknowledgedImpactBps: 10_000n })
+	expect(quoted.impactTier).toBe('blocked')
+	expect(quoted.availability.reason).toBe(unquoted.availability.reason)
+})
+
 test('#1761 a failed mint quote withholds the budget spend estimate', () => {
 	const blocked = { ...market, requiresMintQuote: true, mintQuoteError: 'Mint quote unavailable. Refresh and try again.' }
 	expect(estimateBudgetSpend(blocked, eth)).toBeUndefined()
+})
+
+test('a buy beyond the wallet says so instead of the failed mint quote it caused', () => {
+	const failedQuote = { ...market, requiresMintQuote: true, mintQuoteError: 'Mint quote unavailable. Refresh and try again. Reason: Multicall3: call failed.' }
+	expect(tradeTicketModel({ ...ready, market: failedQuote, amount: '99999999999999999' }).availability.reason).toBe(availabilityCopy.insufficientEthReason)
 })
 
 test('public quote gating preserves input shortcuts while withholding the output estimate', () => {

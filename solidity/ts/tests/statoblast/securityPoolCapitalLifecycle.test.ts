@@ -21,7 +21,7 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 		const ownerUpdates = [encodeFunctionData({ abi: delegateAbi, functionName: 'setHealthTarget', args: [10_000n] }), encodeFunctionData({ abi: delegateAbi, functionName: 'recordSettlementRepair', args: [0n] })]
 		for (const data of [
 			...ownerUpdates,
-			encodeFunctionData({ abi: delegateAbi, functionName: 'acceptPrice', args: [fixture.harness.address, E, 1_000_000] }),
+			encodeFunctionData({ abi: delegateAbi, functionName: 'acceptPrice', args: [E, 1_000_000, 1n, 0n] }),
 			encodeFunctionData({ abi: delegateAbi, functionName: 'beginForkImport' }),
 			encodeFunctionData({ abi: delegateAbi, functionName: 'authorize', args: [E, 0n, false, 0n, 0n] }),
 			encodeFunctionData({ abi: delegateAbi, functionName: 'importChoice', args: [sender.account.address, { rep: 2n * E, commitment: E, batch: 0n, remainingCommitment: 0n, retirementOrder: 0n }, 10_000n] }),
@@ -134,7 +134,8 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 						active += entry.queued ? entry.remaining : entry.commitment
 					}
 				}
-				const outstandingEth = await sender.readContract({ ...streams, functionName: 'outstandingEth' })
+				// Schedule 0 holds the purchase fees this ledger custodies.
+				const outstandingEth = await sender.readContract({ ...streams, functionName: 'outstandingEth', args: [0] })
 				const custodyRep = (await sender.readContract({ ...fixture.token, functionName: 'balanceOf', args: [fixture.capital.address] })) + (await sender.readContract({ ...fixture.token, functionName: 'balanceOf', args: [fixture.harness.address] }))
 				expect((await sender.readContract({ ...fixture.capital, functionName: 'totals' }))[1]).toBe(totalK)
 				expect(await sender.readContract({ ...fixture.commitments, functionName: 'eligibleCommitment', args: [price] })).toBe(healthy)
@@ -293,7 +294,6 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 				)
 			}
 			await action('release exact frozen backing', () => writeContractAndWait(sender, () => sender.writeContract({ ...fixture.harness, functionName: 'releaseForkBacking' })))
-			await expect(writeContractAndWait(sender, () => sender.writeContract({ ...fixture.harness, functionName: 'releaseForkBacking' }))).rejects.toThrow('Fork backing release unavailable')
 			await writeContractAndWait(sender, () => sender.writeContract({ ...childHarness, functionName: 'mint', args: [child.ledger, principal] }))
 			await writeContractAndWait(sender, () => sender.writeContract({ ...childHarness, functionName: 'finishImport', args: [250n * U] }))
 			for (let i = 0; i < expected.length; i++) {

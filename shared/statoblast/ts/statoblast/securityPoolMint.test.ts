@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { createPublicClient, custom, encodeAbiParameters, decodeFunctionData, parseAbi, zeroHash, zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
+import { createPublicClient, custom, encodeAbiParameters, decodeFunctionData, parseAbi, zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
 import { buildSecurityPoolMintRequest, loadSecurityPoolMintQuote, type SecurityPoolReadClient } from './securityPool.js'
 
 const trader: Address = '0x0000000000000000000000000000000000000001'
@@ -18,7 +18,7 @@ describe('shared capital complete-set purchases', () => {
 
 	test('quotes attainable shares after the holding-fee checkpoint (#1733)', async () => {
 		const calls: string[] = []
-		const responses: Record<string, unknown> = { questionOriginIds: `0x${'11'.repeat(32)}`, getQuestionLedger: pool, capitalLedger, purchaseQuote: 20n, quoteQuestionMint: 99n, availableMintCapacity: 200n, isPriceValid: true }
+		const responses: Record<string, unknown> = { factory: trader, originUniverseId: 7n, getQuestionLedger: pool, services: capitalLedger, capitalLedger, purchaseQuote: 20n, availableMintCapacity: 200n, isPriceValid: true }
 		const client = {
 			multicall: createPublicClient({
 				transport: custom({
@@ -52,7 +52,7 @@ describe('shared capital complete-set purchases', () => {
 			priceValid: true,
 			blockNumber: 45n,
 		})
-		expect(calls).toHaveLength(6)
+		expect(calls).toHaveLength(8)
 	})
 })
 
@@ -70,14 +70,16 @@ test('quotes an unregistered origin question without reading a nonexistent pool'
 		getBlock: async () => ({ number: 45n, timestamp: 100n }),
 		readContract: async (parameters: Parameters<SecurityPoolReadClient['readContract']>[0]) => {
 			calls.push(parameters.functionName)
-			const responses: Record<string, unknown> = { questionOriginIds: zeroHash, originUniverseId: 7n, capitalLedger, purchaseQuote: 20n, availableMintCapacity: 200n, isPriceValid: true }
+			const responses: Record<string, unknown> = { factory: trader, originUniverseId: 7n, services: capitalLedger, capitalLedger, purchaseQuote: 20n, availableMintCapacity: 200n, isPriceValid: true }
+			// Only the factory's registry lookup may ask for a ledger, and it has none for this question.
+			if (parameters.functionName === 'getQuestionLedger' && parameters.address === trader) return zeroAddress
 			if (!(parameters.functionName in responses)) throw new Error(`Unexpected read ${parameters.functionName}`)
 			return responses[parameters.functionName]
 		},
 	}
 	const quote = await loadSecurityPoolMintQuote({ client, multicallAddress: trader, securityPool, universeId: 7n, questionId: 13n, mintAttoEth: 100n })
 	expect(quote).toMatchObject({ pool: zeroAddress, shares: 100n, purchaseFeeAttoEth: 20n, availableCommitmentAttoEth: 200n })
-	expect(calls).not.toContain('getQuestionLedger')
-	expect(calls).not.toContain('quoteQuestionMint')
+	expect(calls.filter(name => name === 'getQuestionLedger')).toHaveLength(1)
+	expect(calls).not.toContain('attoEthToAttoShares')
 	await expect(loadSecurityPoolMintQuote({ client, multicallAddress: trader, securityPool, universeId: 8n, questionId: 13n, mintAttoEth: 100n })).rejects.toThrow('origin universe')
 })

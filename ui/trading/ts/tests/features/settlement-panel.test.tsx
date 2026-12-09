@@ -223,7 +223,7 @@ describe('settlement panel', () => {
 	for (const originUniverseId of [undefined, 0n])
 		test(`selects winning redemption and disables migration after a resolved ${originUniverseId === undefined ? 'ordinary' : 'inherited'} pool's universe forks`, async () => {
 			let forkContextLoads = 0
-			const market = { ...closedMarket, ...(originUniverseId === undefined ? {} : { originUniverseId }), questionOutcome: 1, universeForkTime: 9n, tradingStatus: 4 }
+			const market = { ...closedMarket, ...(originUniverseId === undefined ? {} : { originUniverseId }), questionOutcome: 1, universeForkTime: 9n, tradingStatus: 3 }
 			const rendered = await renderPanel(market, { invalid: 0n, yes: 10n ** 18n, no: 0n }, 100n, DEFAULT_TRADE_SETTINGS, {
 				services: {
 					...services,

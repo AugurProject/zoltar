@@ -27,11 +27,10 @@ export interface StateRiskDeps {
 	readonly chartCard: StateComponents['chartCard']
 	readonly staticField: StateComponents['staticField']
 	readonly staticAddressField: StateComponents['staticAddressField']
-	readonly yesNoCheckpoint: (value: unknown) => string
 }
 
 export const renderPoolDetailPage = async (deps: StateRiskDeps, poolItem: PoolRecord, suppliedHistory?: EntityHistory): Promise<void> => {
-	const { lookup: $, fetchEntityHistory, isCurrent, stateHeader, historyCoverageNotice, element, operationsHref, operationsPanel, operationRow, metricCard, number, chartCard, staticField, staticAddressField, yesNoCheckpoint } = deps
+	const { lookup: $, fetchEntityHistory, isCurrent, stateHeader, historyCoverageNotice, element, operationsHref, operationsPanel, operationRow, metricCard, number, chartCard, staticField, staticAddressField } = deps
 	const history = suppliedHistory ?? (await fetchEntityHistory('pools', poolItem))
 	if (!isCurrent()) return
 	const poolCollateral = collateralUnit(poolItem)
@@ -138,7 +137,6 @@ export const renderPoolDetailPage = async (deps: StateRiskDeps, poolItem: PoolRe
 	const currentState = poolItem.current_state ?? {}
 	currentGrid.append(
 		staticField('System state', currentState['systemState'] === undefined ? 'No lifecycle event yet' : (systemStates[Number(currentState['systemState'])] ?? `State ${currentState['systemState']}`)),
-		staticField('Awaiting fork continuation', yesNoCheckpoint(currentState['awaitingForkContinuation'])),
 		typeof currentState['escalationGame'] === 'string' && currentState['escalationGame'] !== '' ? staticAddressField('Escalation game', currentState['escalationGame'], poolItem.chain_id) : staticField('Escalation game', 'Not set'),
 	)
 	currentCard.append(currentGrid)

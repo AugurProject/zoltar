@@ -62,7 +62,7 @@ describe('trading exact continuations', () => {
 			shares.yes = '5000'
 			shares.no = '5000'
 			if (definitionId === 'trading.pair.initialize-shares') {
-				pair.status = 6
+				pair.status = 5
 				pair.totalSupply = '0'
 				pair.yesReserve = '0'
 				pair.noReserve = '0'
@@ -226,7 +226,7 @@ describe('trading exact continuations', () => {
 			const shares = snapshot.wallet.shares[0]
 			if (pair === undefined || shares === undefined) throw new Error('Direct inventory cleanup fixture is incomplete')
 			if (definitionId === 'trading.pair.initialize-shares') {
-				pair.status = 6
+				pair.status = 5
 				pair.totalSupply = '0'
 				pair.yesReserve = '0'
 				pair.noReserve = '0'

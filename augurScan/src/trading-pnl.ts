@@ -27,7 +27,6 @@ export type TradingLifecycle = {
 	readonly questionEndTime?: bigint
 	/** Newest indexed pool state, from a SystemStateSet-style event or a tagged read, whichever is later. */
 	readonly systemState?: string
-	readonly awaitingForkContinuation: boolean
 	/** Tagged pool read of isEscalationResolved, or a sampled escalation game's final resolution other than None. */
 	readonly resolved: boolean
 	readonly universeForked: boolean
@@ -39,7 +38,7 @@ export const tradingExitAvailability = (lifecycle: TradingLifecycle): { readonly
 	if (lifecycle.questionEndTime === undefined) return { open: false, reason: 'Question end time is not indexed' }
 	if (lifecycle.asOfTimestamp >= lifecycle.questionEndTime) return { open: false, reason: 'Trading has closed because the question ended' }
 	if (lifecycle.universeForked) return { open: false, reason: 'Trading has closed because the universe forked' }
-	if ((lifecycle.systemState !== undefined && lifecycle.systemState !== '0') || lifecycle.awaitingForkContinuation) return { open: false, reason: 'Trading has closed because the pool is not operational' }
+	if (lifecycle.systemState !== undefined && lifecycle.systemState !== '0') return { open: false, reason: 'Trading has closed because the pool is not operational' }
 	if (lifecycle.settlementObserved || lifecycle.resolved) return { open: false, reason: 'Trading has closed because the question resolved' }
 	return { open: true }
 }

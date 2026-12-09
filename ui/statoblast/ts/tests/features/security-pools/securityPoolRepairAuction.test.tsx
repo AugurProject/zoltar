@@ -8,8 +8,9 @@ import { createDeferred } from '@zoltar/ui-core-shared/tests/testUtils/deferred.
 import { unscopedTransaction } from '@zoltar/ui-core-shared/transactions/transactionScope.js'
 import { SecurityPoolRepairAuction } from '@zoltar/ui-statoblast-shared/features/security-pools/components/SecurityPoolRepairAuction.js'
 import type { SecurityPoolAuctionParameters } from '@zoltar/ui-statoblast-shared/features/security-pools/hooks/useSecurityPoolAuction.js'
-import { auctionFixture } from './auctionFixture.js'
-import { capitalSnapshot, owner, unit } from './capitalFixture.js'
+import { auctionAddress, auctionFixture } from './auctionFixture.js'
+import { auctionCloneCode } from './capitalClient.js'
+import { capital, capitalSnapshot, owner, unit } from './capitalFixture.js'
 const lifecycle = installDomTestLifecycle({ afterTest: resetActiveEnvironmentForTesting })
 const actions: SecurityPoolAuctionParameters['actions'] = { scope: unscopedTransaction, busy: undefined, ownerReason: undefined, runSecurityPoolAction: async () => undefined }
 function button(container: HTMLElement, text: string) {
@@ -45,7 +46,6 @@ test('an unaffordable default lot disables opening even when smaller lots would 
 	const fixture = await auctionFixture()
 	Object.assign(fixture.values, {
 		opened: false,
-		initialized: false,
 		closesAt: 100_000n,
 		shortfallAttoEth: 60n,
 		minimumCommitmentAttoEth: 15n,
@@ -56,6 +56,9 @@ test('an unaffordable default lot disables opening even when smaller lots would 
 		conservativePrice: unit,
 		inventoryAttoRep: 21n,
 	})
+	// The capital ledger clone binds the pool's minimum commitment, and the auction clone its sale terms.
+	fixture.source.codes.set(capital, fixture.source.capitalCode(42n, { minimumCommitmentAttoEth: 15n }))
+	fixture.source.codes.set(auctionAddress, auctionCloneCode({ universeId: 42n, closesAt: 100_000n, inventoryAttoRep: 21n, shortfallAttoEth: 60n }))
 	const view = lifecycle.trackRendered(await renderIntoDocument(<SecurityPoolRepairAuction fork={fixture.fork} bidder={owner} actions={actions} />))
 	await waitFor(() => expect(view.container.textContent).toContain('The auction inventory cannot back one collateral lot at the minimum health target.'))
 	const open = button(view.container, 'Open repair auction')
@@ -164,9 +167,10 @@ test('auction funding controls and bid rows stay in place through reload and fai
 	fixture.values['repGrid'] = 2n
 	await act(() => pending.resolve(2n))
 	await waitFor(() => expect(button(view.container, 'Refresh auction').disabled).toBe(false))
-	fixture.values['controller'] = owner
+	// A clone bound to other sale terms is not this branch's auction.
+	fixture.values['closesAt'] = 3_001n
 	await act(() => button(view.container, 'Refresh auction').click())
-	await waitFor(() => expect(view.container.textContent).toContain('The auction status or contract address does not match this branch.'))
+	await waitFor(() => expect(view.container.textContent).toContain('Could not verify the code or linked addresses for the security pool auction.'))
 	expect(button(view.container, 'Submit funded bid').disabled).toBe(true)
 	expect(view.container.textContent).toContain('Bid 1')
 })

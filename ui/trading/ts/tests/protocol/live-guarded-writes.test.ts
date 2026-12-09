@@ -205,25 +205,22 @@ describe('live guarded transaction writes', () => {
 		}
 
 		expect(calls).toHaveLength(12)
-		for (const call of calls) {
-			if (call.args === undefined) throw new Error('Expected decoded liquidity arguments')
-			expect(call.args.at(-1)).toBe(deadline)
-		}
-		for (const call of calls.filter((_, index) => index % 3 === 2)) {
+		// provideLiquidity ends with (recipient, deadline, budget); removeLiquidity ends with its deadline.
+		const deadlineOf = (call: (typeof calls)[number]) => (call.functionName === 'removeLiquidity' ? call.args?.at(-1) : call.args?.at(-2))
+		for (const call of calls) expect(deadlineOf(call)).toBe(deadline)
+		for (const [index, call] of calls.entries()) {
+			if (index % 3 !== 2) continue
 			if (call.args === undefined) throw new Error('Expected decoded submitted liquidity arguments')
 			if (call.functionName === 'removeLiquidity') {
 				expect(call.args[1]).toBe(4n)
 				expect(call.args[2]).toBe(4n)
-			} else expect(call.args.at(-3)).toBe(9n)
-			if (call.functionName === 'addLiquidityWithEth') expect(call.args.slice(2, 4)).toEqual([6n, 6n])
+			} else expect(call.args.at(-4)).toBe(9n)
+			if (index === 8) expect(call.args.slice(2, 5)).toEqual([0n, 6n, 6n])
 		}
 		const chainTimedQuote = await simulateLiquidity(client, configuration, market, account, 'add', 10n, 5_000n, { validityMinutes: 1_440n }, slippageBps)
 		expect(chainTimedQuote.deadline).toBe(86_401n)
 		expect(await submitFreshLiquidity(client, configuration, account, chainTimedQuote, async write => await write())).toBe(transactionHash)
-		for (const call of calls.slice(-3)) {
-			if (call.args === undefined) throw new Error('Expected decoded chain-timed liquidity arguments')
-			expect(call.args.at(-1)).toBe(86_401n)
-		}
+		for (const call of calls.slice(-3)) expect(deadlineOf(call)).toBe(86_401n)
 		const callsBeforeRejectedSlippage = calls.length
 		await expect(simulateLiquidity(client, configuration, market, account, 'add', 10n, 5_000n, { validityMinutes }, 501n)).rejects.toThrow('between 0.01% and 5%')
 		await expect(simulateLiquidity(client, configuration, market, account, 'add', 10n, 5_000n, { validityMinutes: 0n }, slippageBps)).rejects.toThrow('between 1 and 1440 minutes')
@@ -240,7 +237,7 @@ describe('live guarded transaction writes', () => {
 			}
 			if (method !== 'eth_call') throw new Error(`Unexpected RPC method ${method}`)
 			const decoded = decodeFunctionData({ abi: routerAbi, data: callData(params) })
-			if (decoded.functionName !== 'addLiquidityWithEth') throw new Error(`Unexpected simulation ${decoded.functionName}`)
+			if (decoded.functionName !== 'provideLiquidity') throw new Error(`Unexpected simulation ${decoded.functionName}`)
 			return encodeAbiParameters([{ type: 'tuple', components: [address, uint256, uint256, uint256, uint256, uint256, uint256] }], [[pair, 20n, 20n, chain.noUsed, 0n, 20n - chain.noUsed, 10n]])
 		})
 		const quote = await simulateLiquidity(client, configuration, market, account, 'add', 20n, 5_000n, { validityMinutes: 7n }, 50n)
@@ -262,7 +259,7 @@ describe('live guarded transaction writes', () => {
 				}
 				const decoded = decodeFunctionData({ abi: routerAbi, data: callData(params) })
 				if (decoded.functionName === 'enterPosition') return encodeAbiParameters([{ type: 'tuple', components: [uint256, uint256, uint256, uint256, uint256, uint256] }], [[10n, 10n, 2n, 12n, 5_000n, 5_001n]])
-				if (decoded.functionName === 'addLiquidityWithEth') return encodeAbiParameters([{ type: 'tuple', components: [address, uint256, uint256, uint256, uint256, uint256, uint256] }], [[pair, 10n, 5n, 5n, 5n, 5n, 10n]])
+				if (decoded.functionName === 'provideLiquidity') return encodeAbiParameters([{ type: 'tuple', components: [address, uint256, uint256, uint256, uint256, uint256, uint256] }], [[pair, 10n, 5n, 5n, 5n, 5n, 10n]])
 				throw new Error(`Unexpected simulation ${decoded.functionName}`)
 			}
 			if (method === 'eth_sendTransaction') {

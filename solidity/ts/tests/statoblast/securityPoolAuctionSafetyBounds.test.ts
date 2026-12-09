@@ -3,7 +3,6 @@ import { toHex } from '@zoltar/core-shared/evm/ethereum'
 import { getContractOutput, loadContractsJson, normalizeStorageLayout } from '../contractArtifactHelpers'
 import { describe, expect, test } from 'bun:test'
 import {
-	statoblast_SecurityPoolUniformPriceRepairAuction_SecurityPoolUniformPriceRepairAuction as engineArtifact,
 	statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
@@ -21,7 +20,7 @@ describe('collateral repair auction safety bounds', () => {
 		await context.open()
 		await context.bid(context.owner, 1n)
 		await context.finalize()
-		const clearing = await context.owner.readContract({ abi: engineArtifact.abi, address: context.engine, functionName: 'clearing' })
+		const clearing = await context.owner.readContract({ abi: auctionArtifact.abi, address: context.auction, functionName: 'clearing' })
 		expect(clearing.filledLots).toBe(0n)
 		expect(clearing.soldAttoRep).toBe(0n)
 	})

@@ -12,7 +12,7 @@ export async function createZoltarChildUniverse(client: WriteClient, universeId:
 	const hash = await writeContractAndWait(client, () => ({
 		address: getZoltarAddress(),
 		abi: Zoltar_Zoltar.abi,
-		functionName: 'deployChild',
+		functionName: 'ensureChild',
 		args: [universeId, outcomeIndex],
 	}))
 	return { action: 'createChildUniverse', hash, outcomeIndex, universeId } satisfies ZoltarChildUniverseActionResult
@@ -22,7 +22,7 @@ export async function migrateInternalRepInZoltar(client: WriteClient, universeId
 	const call = {
 		address: getZoltarAddress(),
 		abi: Zoltar_Zoltar.abi,
-		functionName: 'prepareAndSplitMigrationRep',
+		functionName: 'splitMigrationRep',
 		reviewTitle: zoltarCopy.migrateRep,
 		args: [universeId, amountAttoRep, outcomeIndexes, preparationAttoRep],
 	} as const

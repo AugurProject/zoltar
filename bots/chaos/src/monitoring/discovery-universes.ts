@@ -7,6 +7,7 @@ import { compareUnsignedStrings } from '../core/units.ts'
 
 import type { MigrationRepSplitProgressSnapshot, UniverseSnapshot } from '../operations/types.ts'
 import { drainConcurrent } from './discovery-client.ts'
+import { nonDecisionThresholdAttoRep } from '@zoltar/statoblast-shared/escalationGame/escalationMath'
 
 export async function discoverUniverses({ context, blockNumber, limits, topology, mutation, issues }: DiscoveryRun) {
 	const { client, deployments, wallet } = context
@@ -38,10 +39,9 @@ export async function discoverUniverses({ context, blockNumber, limits, topology
 		queuedIds.delete(universeId.toString())
 		if (seen.has(universeId.toString())) continue
 		seen.add(universeId.toString())
-		const [raw, threshold, nonDecisionThreshold, migration] = await drainConcurrent([
+		const [raw, threshold, migration] = await drainConcurrent([
 			client.readContract({ abi: abis.zoltarAbi, address: deployments.zoltar, args: [universeId], blockNumber, functionName: 'universes' }),
 			client.readContract({ abi: abis.zoltarAbi, address: deployments.zoltar, args: [universeId], blockNumber, functionName: 'getForkThresholdAttoRep' }),
-			client.readContract({ abi: abis.zoltarAbi, address: deployments.zoltar, args: [universeId], blockNumber, functionName: 'getNonDecisionThresholdAttoRep' }),
 			wallet === undefined ? Promise.resolve(0n) : client.readContract({ abi: abis.zoltarAbi, address: deployments.zoltar, args: [wallet, universeId], blockNumber, functionName: 'getMigrationRepBalanceAttoRep' }),
 		])
 		const [forkTime, forkQuestionId, forkingOutcomeIndex, reputationToken, parentUniverseId] = raw
@@ -102,7 +102,7 @@ export async function discoverUniverses({ context, blockNumber, limits, topology
 			knownChildOutcomes: outcomes.map(outcome => outcome.toString()),
 			migrationBalance: migration.toString(),
 			migrationRepSplitProgressByOutcome: Object.fromEntries((migrationProgressByUniverse.get(universeId.toString()) ?? []).map(progress => [progress.outcomeIndex, progress.childMigrationRepAmountAttoRep])),
-			nonDecisionThresholdAttoRep: nonDecisionThreshold.toString(),
+			nonDecisionThresholdAttoRep: nonDecisionThresholdAttoRep(threshold).toString(),
 			repToken: getAddress(reputationToken),
 		}
 		if (universeId !== 0n) {

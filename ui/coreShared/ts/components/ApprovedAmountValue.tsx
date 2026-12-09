@@ -18,6 +18,9 @@ function getApprovedAmountTone(value: bigint | undefined, requiredAmount: bigint
 	return value >= requiredAmount ? 'sufficient' : 'insufficient'
 }
 
+/** The requirement beside an approval rounds up, so a sufficient approval rounds up too and an insufficient one down: the two figures then compare the same way the amounts do. */
+const APPROVAL_ROUNDING = { sufficient: 'up', insufficient: 'down' } as const
+
 export function ApprovedAmountValue({ className = '', decimals = 2, loading = false, precision = 'rounded', requiredAmount, suffix = '', units = 18, value }: ApprovedAmountValueProps) {
 	const toneClassName = getApprovedAmountTone(value, requiredAmount)
 
@@ -28,5 +31,6 @@ export function ApprovedAmountValue({ className = '', decimals = 2, loading = fa
 			</span>
 		)
 
-	return <CurrencyValue className={[toneClassName === undefined ? '' : `approval-${toneClassName}`, className].filter(Boolean).join(' ')} decimals={decimals} precision={precision} loading={loading} suffix={suffix} units={units} value={value} />
+	const rounding = toneClassName === undefined ? 'nearest' : APPROVAL_ROUNDING[toneClassName]
+	return <CurrencyValue className={[toneClassName === undefined ? '' : `approval-${toneClassName}`, className].filter(Boolean).join(' ')} decimals={decimals} precision={precision} loading={loading} rounding={rounding} suffix={suffix} units={units} value={value} />
 }

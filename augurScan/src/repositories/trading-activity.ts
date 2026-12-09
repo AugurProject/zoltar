@@ -51,7 +51,8 @@ const tradingLegs = (sql: SQL, filter: TradingLegFilter) => {
 		), raw_pool_events AS (
 			SELECT market.pair_address AS standalone_pair_address, market.pool_address, market.share_token_address, market.universe_id, log.block_hash, log.tx_hash, log.block_number, log.log_index,
 				EXTRACT(EPOCH FROM block.timestamp)::bigint AS timestamp_seconds, log.event_name, payout.recipient AS payout_recipient, payout.pair_address AS payout_pair_address, payout.event_name AS payout_event_name, payout.log_index AS payout_log_index, funding.mint_log_index,
-				COALESCE(router.address = lower(funding.arguments->>'recipient') AND action.function_name IN ('enterPosition', 'initializeWithEth', 'createPairAndInitializeWithEth', 'addLiquidityWithEth'), false)
+				-- The router funds with native ETH exactly when the call attaches ETH; otherwise it pulls collateral tokens.
+				COALESCE(router.address = lower(funding.arguments->>'recipient') AND action.function_name IN ('enterPosition', 'provideLiquidity') AND tx.value > 0, false)
 					OR (funding.mint_log_index IS NOT NULL AND EXISTS (
 						SELECT 1 FROM logs deposit
 						JOIN contracts weth ON weth.chain_id = deposit.chain_id AND weth.address = deposit.emitter_address AND weth.canonical AND weth.kind = 'weth'
@@ -75,8 +76,7 @@ const tradingLegs = (sql: SQL, filter: TradingLegFilter) => {
 							AND withdrawal.arguments->>'wad' = log.arguments->>'settlementCollateralRedeemedAttoEth'
 					) AS native_collateral,
 				CASE WHEN (tx.to_address = funding.emitter_address AND action.function_name = 'createCompleteSet')
-					OR (router.address = lower(funding.arguments->>'recipient') AND action.function_name IN ('enterPosition', 'enterPositionWithCollateral', 'initializeWithEth', 'initializeWithCollateral',
-						'createPairAndInitializeWithEth', 'createPairAndInitializeWithCollateral', 'addLiquidityWithEth', 'addLiquidityWithCollateral')) THEN tx.from_address END AS payer,
+					OR (router.address = lower(funding.arguments->>'recipient') AND action.function_name IN ('enterPosition', 'provideLiquidity')) THEN tx.from_address END AS payer,
 				lower(COALESCE(funding.arguments->>'recipient', log.arguments->>'creator', log.arguments->>'redeemer')) AS actor,
 				(CASE log.event_name WHEN 'CompleteSetCreated' THEN log.arguments->>'settlementCollateralProvidedAttoEth' ELSE log.arguments->>'settlementCollateralRedeemedAttoEth' END)::numeric
 					+ COALESCE((funding.arguments->>'purchaseFeeAttoEth')::numeric, 0) AS eth,
@@ -427,9 +427,8 @@ export const accountTradingRows = async (sql: SQL, query: { readonly chainId: nu
 			supply_state.supply::text AS share_supply_atto_shares, supply_state.block_number::text AS share_supply_block,
 			collateral_state.collateral::text AS settlement_collateral_atto_eth, collateral_state.block_number::text AS settlement_collateral_block,
 			lifecycle.read_result->'collateral' AS collateral, question.end_time::text AS question_end_time, lifecycle.block_number::text AS pool_read_block, lifecycle.read_result->>'systemState' AS pool_system_state,
-			lifecycle.read_result->>'awaitingForkContinuation' AS pool_awaiting_fork_continuation, lifecycle.read_result->>'escalationResolved' AS pool_escalation_resolved,
+			lifecycle.read_result->>'escalationResolved' AS pool_escalation_resolved,
 			system_event.state->>'systemState' AS system_state_event, system_event.block_number::text AS system_state_event_block,
-			continuation_event.state->>'awaitingForkContinuation' AS awaiting_fork_continuation_event, continuation_event.block_number::text AS awaiting_fork_continuation_event_block,
 			escalation.read_result->>'finalQuestionResolution' AS final_question_resolution,
 			fork.block_number IS NOT NULL AS universe_forked, fork.block_number::text AS universe_fork_block,
 			EXISTS (SELECT 1 FROM pool_state_events settlement WHERE settlement.chain_id = ${chainId} AND settlement.pool_address = position.pool_address
@@ -503,12 +502,6 @@ export const accountTradingRows = async (sql: SQL, query: { readonly chainId: nu
 				AND state.state ? 'systemState'
 			ORDER BY state.block_number DESC, state.log_index DESC LIMIT 1
 		) system_event ON true
-		LEFT JOIN LATERAL (
-			SELECT state.state, state.block_number FROM pool_state_events state
-			WHERE state.chain_id = ${chainId} AND state.pool_address = position.pool_address AND state.canonical AND state.block_number <= ${asOfBlock}
-				AND state.state ? 'awaitingForkContinuation'
-			ORDER BY state.block_number DESC, state.log_index DESC LIMIT 1
-		) continuation_event ON true
 		LEFT JOIN LATERAL (
 			SELECT snapshot.read_result FROM pool_state_events game
 			JOIN entity_state_snapshots snapshot ON snapshot.chain_id = game.chain_id AND snapshot.entity_type = 'escalation'

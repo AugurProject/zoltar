@@ -16,6 +16,7 @@ import type { createOperationsComponents } from './operations-components.ts'
 import { nominalFeeSummary, lpBalanceSummary, sharePositionSummary, tradingActivityPanel, tradingVolumeRows } from './trading-panels.ts'
 import { captureViewState, restoreViewState } from './view-state.ts'
 import { isPlainRecord } from '@zoltar/core-shared/validation/guards'
+import { priceReportRejectionReason } from '@zoltar/statoblast-shared/statoblast/priceReportRejection'
 
 type Components = ReturnType<typeof createOperationsComponents>
 
@@ -333,7 +334,8 @@ export const renderOperationsDetail = (deps: OperationsDetailDeps, response: Ope
 				const argumentsValue = isPlainRecord(decision['arguments']) ? decision['arguments'] : {}
 				// The report's escrow runs every settlement callback and records the feed's outcome afterwards.
 				const completion = decision['event_name'] === 'ReportCompleted' ? reportCompletionSummary(argumentsValue['outcome']) : undefined
-				return operationRow(String(decision['event_name'] ?? 'Coordinator decision'), String(argumentsValue['reason'] ?? completion ?? priceDecisionSummary(decision, nativeSymbol) ?? decision['summary'] ?? 'Linked coordinator evidence'), String(decision['emitter_address'] ?? ''), decision['block_number'])
+				const rejection = decision['event_name'] === 'PriceReportRejected' && argumentsValue['reason'] !== undefined ? priceReportRejectionReason(String(argumentsValue['reason'])) : undefined
+				return operationRow(String(decision['event_name'] ?? 'Coordinator decision'), String(rejection ?? completion ?? priceDecisionSummary(decision, nativeSymbol) ?? decision['summary'] ?? 'Linked coordinator evidence'), String(decision['emitter_address'] ?? ''), decision['block_number'])
 			}),
 			'No coordinator decision could be linked to this report.',
 		)

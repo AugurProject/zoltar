@@ -122,7 +122,7 @@ function settings() {
 function snapshot(): EcosystemSnapshot {
 	return {
 		anchor: { baseFeePerGas: '1', blockHash: zeroHash, blockNumber: '10', timestamp: '20' },
-		auctions: [{ ...auctionFixture(), address: auction, engine: auction }],
+		auctions: [{ ...auctionFixture(), address: auction }],
 		chainId: 11155111,
 		deployments: { openOracle: oracle, questionData: wallet, securityPoolFactory: wallet, questionForker: wallet, tradingFactory: wallet, tradingRouter: wallet, weth, zoltar: wallet },
 		escalationDeposits: [],

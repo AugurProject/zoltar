@@ -124,11 +124,6 @@ export const richListError = (detail: string, append: boolean, empty: boolean): 
 	return empty ? `Addresses unavailable: ${detail}` : `Refresh failed; showing last known rankings: ${detail}`
 }
 
-export const yesNoCheckpoint = (value: unknown): string => {
-	if (value === undefined) return 'No checkpoint'
-	return value ? 'Yes' : 'No'
-}
-
 export const nextTabIndex = (key: string, current: number, count: number): number => {
 	if (key === 'Home') return 0
 	if (key === 'End') return count - 1

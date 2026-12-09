@@ -457,7 +457,7 @@
 							<td>
 								<a href="#inv-59"><code>INV-59</code></a>
 							</td>
-							<td>Deferred service cash</td>
+							<td>Deferred fee cash</td>
 							<td>Conservation</td>
 							<td>Tested property</td>
 						</tr>
@@ -569,7 +569,7 @@
 							<td>
 								<a href="#inv-22"><code>INV-22</code></a>
 							</td>
-							<td>Ownership through detachment</td>
+							<td>Equal fee shares of claimed lots</td>
 							<td>Conservation</td>
 							<td>Tested property</td>
 						</tr>
@@ -577,7 +577,7 @@
 							<td>
 								<a href="#inv-51"><code>INV-51</code></a>
 							</td>
-							<td>Auction tree height and weights</td>
+							<td>Auction tree height and claimed lots</td>
 							<td>Safety</td>
 							<td>Tested property</td>
 						</tr>
@@ -892,7 +892,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/Zoltar.sol"><code>deployChild</code> and <code>_splitRep</code></a
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/Zoltar.sol"><code>ensureChild</code> and <code>splitMigrationRep</code></a
 										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/zoltar.test.ts">malformed-outcome rejection tests</a>
 									</dd>
 								</div>
@@ -941,7 +941,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/Zoltar.sol"><code>_splitRep</code></a
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/Zoltar.sol"><code>splitMigrationRep</code></a
 										>,
 										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/ReputationToken.sol"><code>ReputationToken</code></a>
 									</dd>
@@ -1044,7 +1044,7 @@
 						<summary><code>AUTHORITY</code><span class="invariant-title">Security pool identity and question admission</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">The canonical factory deploys every security pool from its pinned creation code and module deployers, and only a security pool it deployed can open a security pool namespace. Every registered question ledger therefore belongs to a factory-deployed security pool, and the factory namespace binds each ledger to it. The immutable admission policy controls registration. A fixed one-question security pool uses the same capital, settlement and reporting contracts as an open security pool.</div>
+							<div class="invariant-property">The canonical factory deploys every security pool from its pinned creation code and shared module implementations, and only a security pool it deployed can open a security pool namespace. Every registered question ledger therefore belongs to a factory-deployed security pool, and the factory namespace binds each ledger to it. The immutable admission policy controls registration. A fixed one-question security pool uses the same capital, settlement and reporting contracts as an open security pool.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1215,7 +1215,7 @@
 						<summary><code>AUCTIONS</code><span class="invariant-title">Uniform branch auction and automatic owners</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Only unchosen provider REP is auction inventory; reporter escrow is excluded, and inventory left unsold at finalization is burned. Winners pay the same grid-rounded REP-per-lot price, and every winning lot receives at least the REP that backs it at the closing conservative price. Winning principal and obligations enter aggregate accounting at closing even if a bidder delays activating individual controls.</div>
+							<div class="invariant-property">Only unchosen provider REP is auction inventory; reporter escrow is excluded. The fork coordinator holds the inventory and the auction never holds REP: at branch settlement the coordinator moves the sold REP into capital custody and burns the rest, so sold plus burned REP equals the inventory. Winners pay the same grid-rounded REP-per-lot price, and every winning lot receives at least the REP that backs it at the closing conservative price. Winning principal and obligations enter aggregate accounting at closing even if a bidder delays activating individual controls.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1228,8 +1228,10 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol"><code>SecurityPoolUniformPriceRepairAuction.sol</code></a>
-										and <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolRepairAuction.sol"><code>SecurityPoolRepairAuction.sol</code></a
+										>,
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a>
+										and <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolEthOnlyAuction.test.ts"><code>securityPoolEthOnlyAuction.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1252,7 +1254,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol"><code>SecurityPoolUniformPriceRepairAuction.sol</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolRepairAuction.sol"><code>SecurityPoolRepairAuction.sol</code></a>
 										and <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolAuctionSafetyBounds.test.ts"><code>securityPoolAuctionSafetyBounds.test.ts</code></a>
 									</dd>
 								</div>
@@ -1701,7 +1703,7 @@
 						<summary><code>INV-50</code><span class="invariant-title">Purchase fee</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">A purchase fee is the configured purchase-fee period of the annual fee on the cash the purchase adds, or on its principal when that is smaller, rounded up, or the configured minimum fee if that is larger. Under unchanged configuration a temporary increase in idle healthy underwriting capacity cannot discount it. The fee vests over the same period. Above the minimum, the amount it has released at any second is less than one raw unit above the exact holding-rate accrual on that principal, because rounding the fee up adds less than one unit.</div>
+							<div class="invariant-property">A purchase fee is the configured purchase-fee period of the annual fee on the cash the purchase adds, or on its principal when that is smaller, rounded up, or the configured minimum fee if that is larger. Under unchanged configuration a temporary increase in idle healthy underwriting capacity cannot discount it. The fee vests over the same period, and the amount vested is exactly the amount pulled from the buyer into the capital ledger. Above the minimum, the amount it has released at any second is less than one raw unit above the exact holding-rate accrual on that principal, because rounding the fee up adds less than one unit.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1715,17 +1717,18 @@
 									<dt>Primary evidence</dt>
 									<dd>
 										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolResolutionEconomics.test.ts"><code>securityPoolResolutionEconomics.test.ts</code></a
-										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolFeePeriods.test.ts"><code>securityPoolFeePeriods.test.ts</code></a>
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolFeePeriods.test.ts"><code>securityPoolFeePeriods.test.ts</code></a
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCoordination.test.ts"><code>securityPoolCoordination.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
 						</div>
 					</details>
 					<details class="invariant-entry" id="inv-59">
-						<summary><code>INV-59</code><span class="invariant-title">Deferred service cash</span></summary>
+						<summary><code>INV-59</code><span class="invariant-title">Deferred fee cash</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Deferred service cash has an owner or a fixed burn destination. Claiming a capital ledger’s assigned cash cannot consume its neighbor’s allocation. Flushing a pending burn pays only the burn address. If delivery reverts, the pending amount remains claimable and can be flushed after delivery resumes.</div>
+							<div class="invariant-property">Earned fee cash that settlement keeps for a universe is owed only to that universe’s canonical capital ledger, which alone can withdraw it, and only when a payout needs cash. Withdrawing it cannot consume another universe’s owed fees or any settlement claim cash. Deferred capital cash has an owner or a fixed burn destination. Flushing a pending burn pays only the burn address. If delivery reverts, the pending amount remains claimable and can be flushed after delivery resumes.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1738,7 +1741,9 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCollateral.test.ts"><code>securityPoolCollateral.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCollateral.test.ts"><code>securityPoolCollateral.test.ts</code></a
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSettlement.test.ts"><code>securityPoolSettlement.test.ts</code></a> and
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditForkFeeConservation.test.ts"><code>auditForkFeeConservation.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1951,7 +1956,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalRepairAuctionDelegate.sol"><code>SecurityPoolCapitalRepairAuctionDelegate.materializeBid</code></a
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalRepairAuctionDelegate.sol"><code>SecurityPoolCapitalRepairAuctionDelegate.claimBid</code></a
 										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalLifecycleDelegate.sol"><code>SecurityPoolCapitalLifecycleDelegate.exportChoice</code></a
 										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a>
 									</dd>
@@ -1991,7 +1996,7 @@
 						<summary><code>INV-19</code><span class="invariant-title">Gross and net proceeds</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">The bid engine’s gross cash equals filled lots times lot size. In the repair adapter, cash delivered to the fork equals the lesser of gross cash and the original shortfall. The difference goes to the burn address. Engine gross, adapter net and burn must reconcile even with a one-unit shortfall.</div>
+							<div class="invariant-property">The auction’s gross cash equals filled lots times lot size. Cash delivered to the fork coordinator equals the lesser of gross cash and the original shortfall. The difference goes to the burn address. Gross cash, delivered cash and burn must reconcile even with a one-unit shortfall.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -2037,7 +2042,7 @@
 						<summary><code>INV-21</code><span class="invariant-title">Winner cursor</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">From a frozen auction book, repeatedly requesting the next unmaterialized bid visits each remaining winner exactly once in price and time priority. A winning claim that detaches fee ownership between cursor calls removes that bid from future results. Bid settlement alone preserves cursor eligibility. Bid IDs themselves need not increase.</div>
+							<div class="invariant-property">From a frozen auction book, repeatedly requesting the next unclaimed winning bid visits each remaining winner exactly once in price and time priority. A winning claim between cursor calls removes that bid from future results. Bid settlement alone preserves cursor eligibility. Bid IDs themselves need not increase.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -2057,10 +2062,10 @@
 						</div>
 					</details>
 					<details class="invariant-entry" id="inv-22">
-						<summary><code>INV-22</code><span class="invariant-title">Ownership through detachment</span></summary>
+						<summary><code>INV-22</code><span class="invariant-title">Equal fee shares of claimed lots</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">A winner detached from the aggregate position owns its accrued fees through detachment. Further fees credited to the remaining winners cannot flow back to it. The two tokens’ budgets each reconcile to detached credits plus remaining credits.</div>
+							<div class="invariant-property">A claimed winning bid receives its lots’ equal per-lot share of every fee the cohort earned while those lots were unclaimed, rounded down, and nothing the cohort earns afterward. It never receives more than that share. Fees paid to claimed bids plus the cohort’s unallocated and still accruing fees equal everything the cohort earned. After the last claim, the unallocated fees are only rounding dust: less than one attoETH per claimed winning bid, plus the carried accumulator remainder, which is below one attoETH while the cohort has fewer than 10<sup>18</sup> lots. That dust stays in the capital ledger, owned by no account.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -2073,17 +2078,19 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolAuctionPositionSplit.test.ts"><code>securityPoolAuctionPositionSplit.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalRepairAuctionDelegate.sol"><code>SecurityPoolCapitalRepairAuctionDelegate.claimBid</code></a
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditAuctionCapitalCohortFuzz.test.ts"><code>auditAuctionCapitalCohortFuzz.test.ts</code></a
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
 						</div>
 					</details>
 					<details class="invariant-entry" id="inv-51">
-						<summary><code>INV-51</code><span class="invariant-title">Auction tree height and weights</span></summary>
+						<summary><code>INV-51</code><span class="invariant-title">Auction tree height and claimed lots</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Every auction bid tree node has stored height <code>1 + max(leftHeight,rightHeight)</code>, children differing by at most one level, and subtree lots equal to left lots plus its own plus right lots. Its traversal is ordered by minimum REP and then bid ID. The height of a valid tree of at most <code>2⁹⁶−1</code> bid IDs is at most 137, with a leaf at height one.</div>
+							<div class="invariant-property">Every auction bid tree node has stored height <code>1 + max(leftHeight,rightHeight)</code>, children differing by at most one level, and subtree lots equal to left lots plus its own plus right lots. After finalization, its claimed winning lots equal the filled lots of the claimed bids in its subtree. Its traversal is ordered by minimum REP and then bid ID. The height of a valid tree of at most <code>2⁹⁶−1</code> bid IDs is at most 137, with a leaf at height one.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -2106,7 +2113,7 @@
 						<summary><code>INV-54</code><span class="invariant-title">Exact early refund eligibility</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">For an existing unsettled bid in an open auction, immediate early-refund eligibility is equivalent to receiving zero lots if bidding stopped now and the engine closed at its original maximum raise with floor zero. Once this most favorable close cannot include the bid, extensions of bidding, a higher floor, or a smaller raise limit cannot restore it.</div>
+							<div class="invariant-property">For an existing unsettled bid in an open auction, immediate early-refund eligibility is equivalent to receiving zero lots if bidding stopped now and the auction closed at its original maximum raise with floor zero. Once this most favorable close cannot include the bid, extensions of bidding, a higher floor, or a smaller raise limit cannot restore it.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -2129,7 +2136,11 @@
 						<summary><code>INV-61</code><span class="invariant-title">Order of bid claims</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">If a fixed collateral fee award goes to the aggregate auction position before any further winning bid is claimed, the <em>individual</em> amounts that belong to each winning bid are independent of the order in which bids are claimed. Each matches the preview taken before that bid is claimed. Later fee accrual changes the set of eligible owners and begins a new comparison.</div>
+							<div class="invariant-property">
+								If a fixed collateral fee award goes to the aggregate auction position before any further winning bid is claimed, the amount each winning bid receives is exactly independent of the order in which bids are claimed, and equals the preview taken before that bid is claimed. Each is its lots times the per-lot accumulator, rounded down (see <a href="#inv-22"><code>INV-22</code></a
+								>), so the amounts paid across all bids fall short of the full award by the dust stated in <a href="#inv-22"><code>INV-22</code></a
+								>, which stays unallocated in the ledger. Later fee accrual changes the set of eligible owners and begins a new comparison.
+							</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -2142,7 +2153,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditAuctionEngineFuzz.test.ts"><code>auditAuctionEngineFuzz.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalRepairAuctionDelegate.sol"><code>SecurityPoolCapitalRepairAuctionDelegate.claimBid</code></a
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>

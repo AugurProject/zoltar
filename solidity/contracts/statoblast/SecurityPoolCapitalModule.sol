@@ -7,7 +7,7 @@ import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
 abstract contract SecurityPoolCapitalModule {
 	/// @dev The capital ledger authorizes mutations and holds tokens; the module only accounts for them.
 	function capitalLedger() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress();
+		return SecurityPoolBoundClones.boundAddress(0, 1);
 	}
 
 	modifier onlyCapitalLedger() {

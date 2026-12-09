@@ -53,8 +53,8 @@ const securityPoolFactoryAbi = parseAbi(['function deploySecurityPool(bytes crea
 const securityPoolConfigurationParameters = parseAbiParameters('address, uint256, uint248, uint256, uint256, uint256, address, uint256, uint256, uint256, uint256, uint48, uint48')
 
 /**
- * The canonical factory deploys every security pool from its pinned creation code and module deployers, so the creator
- * supplies only the configuration. `creationCode` is the linked security pool creation code; it is injected so this SDK
+ * The canonical factory deploys and sets up every security pool in one transaction from its pinned creation code and
+ * module implementations, so the creator supplies only the configuration. `creationCode` is the linked security pool creation code; it is injected so this SDK
  * does not depend on generated contracts, and the factory rejects any other code.
  */
 export function buildSecurityPoolDeploymentRequest(parameters: { owner: Address; factory: Address; origin: SecurityPoolOriginConfig; maximumQuestionHorizonSeconds: bigint; questionAdmissionPolicy: Address; economics: SecurityPoolEconomicsConfig; creationCode: Hex }) {
@@ -116,13 +116,6 @@ export function securityPoolAddressFromDeploymentLogs(logs: readonly { address: 
 		return getAddress(`0x${securityPoolTopic.slice(26)}`)
 	}
 	throw new MissingSecurityPoolDeploymentEventError()
-}
-
-/** Each call completes one immutable setup stage; anyone can resume an interrupted setup until the origin universe forks. */
-export function buildSecurityPoolPrepareNextRequest(parameters: { caller: Address; securityPool: Address }) {
-	address(parameters.caller, 'Caller')
-	address(parameters.securityPool, 'Security pool')
-	return { account: parameters.caller, to: parameters.securityPool, data: encodeFunctionData({ abi: parseAbi(['function prepareNext()']), functionName: 'prepareNext' }), value: 0n }
 }
 
 /** @public Unsigned transaction export for external smart-account execution flows. */
@@ -196,4 +189,4 @@ export {
 	buildSecurityPoolAuctionRefundRequest,
 	type SecurityPoolAuctionBid,
 } from './securityPoolRepairAuction.js'
-export { boundCloneImplementation, boundCloneRuntimeCode, verifyBoundCloneCode, universeCloneBindings } from './securityPoolBoundClone.js'
+export { addressCloneBindings, boundCloneImplementation, boundCloneRuntimeCode, capitalCloneBindings, repairAuctionCloneBindings, verifyBoundCloneCode } from './securityPoolBoundClone.js'

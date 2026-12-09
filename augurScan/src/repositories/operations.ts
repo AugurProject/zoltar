@@ -197,7 +197,7 @@ export const auctionCatalogData = async (sql: SQL, chainId: number, asOf: Record
 			ORDER BY event.block_number DESC, event.log_index DESC, event.tx_hash DESC LIMIT 1) latest ON true
 		LEFT JOIN LATERAL (SELECT * FROM collateral_repair_auction_events event WHERE event.chain_id = ${chainId}
 			AND event.auction_address = auction.auction_address AND event.canonical AND event.block_number <= ${snapshotBlock}
-			AND event.event_name = 'RepairAuctionStarted'
+			AND event.event_name = 'RepairAuctionOpened'
 			ORDER BY event.block_number DESC, event.log_index DESC, event.tx_hash DESC LIMIT 1) started ON true
 		LEFT JOIN LATERAL (SELECT * FROM collateral_repair_auction_events event WHERE event.chain_id = ${chainId}
 			AND event.auction_address = auction.auction_address AND event.canonical AND event.block_number <= ${snapshotBlock}

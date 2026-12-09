@@ -2,6 +2,7 @@ import { concatHex, decodeFunctionData, encodeAbiParameters, getCreate2Address, 
 import { hasErrorCode, hasErrorMessage } from '@zoltar/ui-core-shared/lib/errors.js'
 import type { ReadClient } from '@zoltar/ui-core-shared/wallet/chainBackend.js'
 import { deployment as copy } from '../copy/securityPoolTransactions.js'
+import { securityPoolModuleList } from '@zoltar/statoblast-shared/deployment/deploymentAddresses'
 import { getInfraContractAddresses, getSecurityPoolCreationCode } from './deploymentHelpers.js'
 import type { SecurityPoolTransaction } from './securityPool.js'
 import { loadSecurityPoolAdmission, type SecurityPoolAdmission } from './securityPoolAdmission.js'
@@ -12,10 +13,9 @@ type CuratedAdmissionMode = Exclude<SecurityPoolAdmission['mode'], 'custom'>
 const recoveryConfirmationDepth = 12n
 const questionRulesNonceScanLimit = 16n
 // SecurityPoolFactory.securityPoolCreationCount is private. The compiled storage layout is checked in deploymentRecovery.test.ts.
-const securityPoolCreationCountSlot = 7n
+const securityPoolCreationCountSlot = 18n
 const ownerAndCounter = parseAbiParameters('address, uint256')
 const poolDeploymentAbi = parseAbi(['function deploySecurityPool(bytes creationCode, bytes configuration) returns (address)', 'function isSecurityPool(address) view returns (bool)'])
-const poolModuleParameters = parseAbiParameters('address, address, address, address, address, address, address, address, address, address')
 
 function providerFailureMessage(error: unknown) {
 	if (typeof error === 'string') return error
@@ -147,18 +147,9 @@ function poolInitCodeHash(request: Pick<SecurityPoolTransaction, 'to' | 'data'>)
 	const [creationCode, configuration] = call.args
 	const canonicalCode = getSecurityPoolCreationCode()
 	if (typeof creationCode !== 'string' || creationCode.toLowerCase() !== canonicalCode.toLowerCase() || typeof configuration !== 'string' || !configuration.startsWith('0x')) return undefined
-	const modules = encodeAbiParameters(poolModuleParameters, [
-		addresses.securityPoolFactory,
-		addresses.securityPoolCapitalLedgerDeployer,
-		addresses.securityPoolCommitmentIndexDeployer,
-		addresses.securityPoolCapitalFeeStreamsDeployer,
-		addresses.securityPoolSettlementBookDeployer,
-		addresses.securityPoolSettlementDeployer,
-		addresses.securityPoolReporterLedgerDeployer,
-		addresses.securityPoolForkCoordinatorDeployer,
-		addresses.securityPoolServicesDeployer,
-		addresses.securityPoolRepairAuctionDeployer,
-	])
+	// The security pool constructor takes the factory address followed by one address per `Modules` field.
+	const moduleAddresses = [addresses.securityPoolFactory, ...securityPoolModuleList(addresses)]
+	const modules = concatHex(moduleAddresses.map(address => encodeAbiParameters([{ type: 'address' }], [address])))
 	return keccak256(concatHex([canonicalCode, modules, `0x${configuration.slice(2)}`]))
 }
 

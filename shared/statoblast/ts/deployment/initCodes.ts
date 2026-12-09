@@ -1,4 +1,4 @@
-import { concatHex, encodeAbiParameters, encodeDeployData, getCreate2Address, keccak256, type Abi, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import { concatHex, encodeAbiParameters, encodeDeployData, keccak256, type Abi, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import {
 	ORACLE_DISPUTE_DELAY,
 	ORACLE_ESCALATION_HALT_MULTIPLIER_BPS,
@@ -10,16 +10,19 @@ import {
 	ORACLE_SETTLEMENT_TIME,
 	ORACLE_TARGET_PRICE_ERROR_FOR_DISPUTE,
 } from '../initialReport/oracleInitialReport.js'
-import { createInfraContractAddressHelper } from './deploymentAddresses.js'
+import { createInfraContractAddressHelper, mapSecurityPoolModules, securityPoolModuleList, type SecurityPoolModuleId } from './deploymentAddresses.js'
 
-// Constructor parameters shared by the price coordinator and its factory, after their gas parameters.
+// Oracle settlement parameters of the shared price feed implementation's constructor, after its WETH and OpenOracle.
 const ORACLE_SETTLEMENT_PARAMETER_TYPES = [{ type: 'uint256' }, { type: 'uint48' }, { type: 'uint24' }, { type: 'uint24' }, { type: 'uint24' }, { type: 'uint16' }, { type: 'address' }, { type: 'uint256' }, { type: 'uint256' }] as const
 const ORACLE_SETTLEMENT_PARAMETERS = [ORACLE_TARGET_PRICE_ERROR_FOR_DISPUTE, ORACLE_SETTLEMENT_TIME, ORACLE_DISPUTE_DELAY, ORACLE_PROTOCOL_FEE, ORACLE_FEE_PERCENTAGE, ORACLE_MULTIPLIER, ORACLE_PROTOCOL_FEE_RECIPIENT, ORACLE_ESCALATION_HALT_MULTIPLIER_BPS, ORACLE_MAX_SETTLEMENT_BASE_FEE_MULTIPLIER_BPS] as const
 
-/** ABI-encoded SharedPoolPriceFeedFactory constructor arguments. */
-function encodeSharedPoolPriceFeedFactoryArguments(weth: Address, feedWorker: Address): Hex {
-	return encodeAbiParameters([{ type: 'address' }, ...ORACLE_SETTLEMENT_PARAMETER_TYPES, { type: 'address' }], [weth, ...ORACLE_SETTLEMENT_PARAMETERS, feedWorker])
+/** ABI-encoded SharedPoolPriceFeed implementation constructor arguments. */
+function encodeSharedPoolPriceFeedArguments(weth: Address, openOracle: Address): Hex {
+	return encodeAbiParameters([{ type: 'address' }, { type: 'address' }, ...ORACLE_SETTLEMENT_PARAMETER_TYPES], [weth, openOracle, ...ORACLE_SETTLEMENT_PARAMETERS])
 }
+
+/** Fee-stream ends in every security pool settlement book round down to whole days. */
+const SETTLEMENT_FEE_END_GRANULARITY_SECONDS = 86_400
 
 type BytecodeArtifact = Readonly<{ evm: Readonly<{ bytecode: Readonly<{ object: string }> }> }>
 type ContractArtifact = BytecodeArtifact & Readonly<{ abi: Abi }>
@@ -30,39 +33,19 @@ type StatoblastInfrastructureArtifacts = {
 	escalationGameFactory: ContractArtifact
 	multicall3: BytecodeArtifact
 	openOracle: BytecodeArtifact
-	sharedPoolPriceFeedFactory: BytecodeArtifact
-	sharedPoolPriceFeedDeploymentWorker: BytecodeArtifact
+	sharedPoolPriceFeed: BytecodeArtifact
 	securityPoolFactory: ContractArtifact
 	securityPool: BytecodeArtifact
 	questionForker: ContractArtifact
-	questionLedgerDelegate: BytecodeArtifact
-	securityPoolCapitalLedgerDeployer: BytecodeArtifact
-	securityPoolCommitmentIndexDeployer: BytecodeArtifact
-	securityPoolCapitalFeeStreamsDeployer: BytecodeArtifact
-	securityPoolSettlementBookDeployer: BytecodeArtifact
-	securityPoolSettlementDeployer: BytecodeArtifact
-	securityPoolServicesDeployer: BytecodeArtifact
-	securityPoolReporterLedgerDeployer: BytecodeArtifact
-	securityPoolForkCoordinatorDeployer: BytecodeArtifact
-	securityPoolRepairAuctionDeployer: BytecodeArtifact
+	securityPoolModules: Readonly<Record<SecurityPoolModuleId, BytecodeArtifact>>
 	shareTokenFactory: ContractArtifact
 }
 
-type SecurityPoolFactoryInputs = {
+type SecurityPoolFactoryInputs = Record<SecurityPoolModuleId, Address> & {
 	escalationGameFactory: Address
 	openOracle: Address
-	sharedPoolPriceFeedFactory: Address
+	sharedPoolPriceFeedImplementation: Address
 	questionForker: Address
-	questionLedgerDelegate: Address
-	securityPoolCapitalLedgerDeployer: Address
-	securityPoolCommitmentIndexDeployer: Address
-	securityPoolCapitalFeeStreamsDeployer: Address
-	securityPoolSettlementBookDeployer: Address
-	securityPoolSettlementDeployer: Address
-	securityPoolReporterLedgerDeployer: Address
-	securityPoolForkCoordinatorDeployer: Address
-	securityPoolServicesDeployer: Address
-	securityPoolRepairAuctionDeployer: Address
 	shareTokenFactory: Address
 	zoltar: Address
 	zoltarQuestionData: Address
@@ -79,19 +62,11 @@ const bytecodeOf = (artifact: BytecodeArtifact): Hex => `0x${artifact.evm.byteco
 export function createStatoblastInitCodes(artifacts: StatoblastInfrastructureArtifacts, { proxyDeployerAddress, zeroSalt }: { proxyDeployerAddress: Address; zeroSalt: Hex }) {
 	const getShareTokenFactoryByteCode = (zoltar: Address) => encodeDeployData({ abi: artifacts.shareTokenFactory.abi, bytecode: bytecodeOf(artifacts.shareTokenFactory), args: [zoltar] })
 	const getEscalationGameFactoryByteCode = (depositDelegate: Address) => encodeDeployData({ abi: artifacts.escalationGameFactory.abi, bytecode: bytecodeOf(artifacts.escalationGameFactory), args: [depositDelegate] })
-	const getSharedPoolPriceFeedDeploymentWorkerByteCode = (): Hex => `0x${artifacts.sharedPoolPriceFeedDeploymentWorker.evm.bytecode.object}`
-	const getSharedPoolPriceFeedFactoryByteCode = (weth: Address) => concatHex([bytecodeOf(artifacts.sharedPoolPriceFeedFactory), encodeSharedPoolPriceFeedFactoryArguments(weth, getCreate2Address({ bytecode: getSharedPoolPriceFeedDeploymentWorkerByteCode(), from: proxyDeployerAddress, salt: zeroSalt }))])
+	/** Init code of the one shared price feed implementation every security pool feed clones. */
+	const getSharedPoolPriceFeedImplementationByteCode = (weth: Address, openOracle: Address) => concatHex([bytecodeOf(artifacts.sharedPoolPriceFeed), encodeSharedPoolPriceFeedArguments(weth, openOracle)])
 	const getQuestionForkerByteCode = (zoltar: Address) => encodeDeployData({ abi: artifacts.questionForker.abi, bytecode: bytecodeOf(artifacts.questionForker), args: [zoltar] })
-	const getQuestionLedgerDelegateByteCode = (): Hex => `0x${artifacts.questionLedgerDelegate.evm.bytecode.object}`
-	const getSecurityPoolCapitalLedgerDeployerByteCode = (): Hex => `0x${artifacts.securityPoolCapitalLedgerDeployer.evm.bytecode.object}`
-	const getSecurityPoolCommitmentIndexDeployerByteCode = (): Hex => `0x${artifacts.securityPoolCommitmentIndexDeployer.evm.bytecode.object}`
-	const getSecurityPoolCapitalFeeStreamsDeployerByteCode = (): Hex => `0x${artifacts.securityPoolCapitalFeeStreamsDeployer.evm.bytecode.object}`
-	const getSecurityPoolSettlementBookDeployerByteCode = (): Hex => `0x${artifacts.securityPoolSettlementBookDeployer.evm.bytecode.object}`
-	const getSecurityPoolSettlementDeployerByteCode = (): Hex => `0x${artifacts.securityPoolSettlementDeployer.evm.bytecode.object}`
-	const getSecurityPoolServicesDeployerByteCode = (): Hex => `0x${artifacts.securityPoolServicesDeployer.evm.bytecode.object}`
-	const getSecurityPoolReporterLedgerDeployerByteCode = (): Hex => `0x${artifacts.securityPoolReporterLedgerDeployer.evm.bytecode.object}`
-	const getSecurityPoolForkCoordinatorDeployerByteCode = (): Hex => `0x${artifacts.securityPoolForkCoordinatorDeployer.evm.bytecode.object}`
-	const getSecurityPoolRepairAuctionDeployerByteCode = (): Hex => `0x${artifacts.securityPoolRepairAuctionDeployer.evm.bytecode.object}`
+	/** Init code of a shared module implementation. Only the settlement book implementation takes an argument. */
+	const getSecurityPoolModuleByteCode = (id: SecurityPoolModuleId): Hex => (id === 'securityPoolSettlementBookImplementation' ? concatHex([bytecodeOf(artifacts.securityPoolModules[id]), encodeAbiParameters([{ type: 'uint48' }], [SETTLEMENT_FEE_END_GRANULARITY_SECONDS])]) : bytecodeOf(artifacts.securityPoolModules[id]))
 	/** The only security pool creation code the factory deploys; its hash is a factory constructor argument. */
 	const getSecurityPoolCreationCode = (): Hex => `0x${artifacts.securityPool.evm.bytecode.object}`
 	const getSecurityPoolFactoryByteCode = (inputs: SecurityPoolFactoryInputs) =>
@@ -105,21 +80,10 @@ export function createStatoblastInitCodes(artifacts: StatoblastInfrastructureArt
 				inputs.openOracle,
 				inputs.zoltar,
 				inputs.shareTokenFactory,
-				inputs.sharedPoolPriceFeedFactory,
-				inputs.questionLedgerDelegate,
+				inputs.sharedPoolPriceFeedImplementation,
 				keccak256(getSecurityPoolCreationCode()),
-				// The order is the security pool constructor's module deployer order.
-				[
-					inputs.securityPoolCapitalLedgerDeployer,
-					inputs.securityPoolCommitmentIndexDeployer,
-					inputs.securityPoolCapitalFeeStreamsDeployer,
-					inputs.securityPoolSettlementBookDeployer,
-					inputs.securityPoolSettlementDeployer,
-					inputs.securityPoolReporterLedgerDeployer,
-					inputs.securityPoolForkCoordinatorDeployer,
-					inputs.securityPoolServicesDeployer,
-					inputs.securityPoolRepairAuctionDeployer,
-				],
+				// The order is the security pool constructor's `Modules` order.
+				securityPoolModuleList(inputs),
 			],
 		})
 
@@ -135,40 +99,20 @@ export function createStatoblastInitCodes(artifacts: StatoblastInfrastructureArt
 			getZoltarQuestionDataAddress: zoltar.getZoltarQuestionDataAddress,
 			multicall3Bytecode: bytecodeOf(artifacts.multicall3),
 			openOracleBytecode: bytecodeOf(artifacts.openOracle),
-			sharedPoolPriceFeedFactoryBytecode: () => getSharedPoolPriceFeedFactoryByteCode(weth),
-			sharedPoolPriceFeedDeploymentWorkerBytecode: getSharedPoolPriceFeedDeploymentWorkerByteCode(),
+			getSharedPoolPriceFeedImplementationByteCode: openOracle => getSharedPoolPriceFeedImplementationByteCode(weth, openOracle),
 			proxyDeployerAddress,
-			questionLedgerDelegateBytecode: getQuestionLedgerDelegateByteCode(),
-			securityPoolCapitalLedgerDeployerBytecode: getSecurityPoolCapitalLedgerDeployerByteCode(),
-			securityPoolCommitmentIndexDeployerBytecode: getSecurityPoolCommitmentIndexDeployerByteCode(),
-			securityPoolCapitalFeeStreamsDeployerBytecode: getSecurityPoolCapitalFeeStreamsDeployerByteCode(),
-			securityPoolSettlementBookDeployerBytecode: getSecurityPoolSettlementBookDeployerByteCode(),
-			securityPoolSettlementDeployerBytecode: getSecurityPoolSettlementDeployerByteCode(),
-			securityPoolServicesDeployerBytecode: getSecurityPoolServicesDeployerByteCode(),
-			securityPoolReporterLedgerDeployerBytecode: getSecurityPoolReporterLedgerDeployerByteCode(),
-			securityPoolForkCoordinatorDeployerBytecode: getSecurityPoolForkCoordinatorDeployerByteCode(),
-			securityPoolRepairAuctionDeployerBytecode: getSecurityPoolRepairAuctionDeployerByteCode(),
+			securityPoolModuleBytecodes: mapSecurityPoolModules(getSecurityPoolModuleByteCode),
 			zeroSalt,
 		}).getInfraContractAddresses
 
 	return {
 		createInfraContractAddresses,
 		getEscalationGameFactoryByteCode,
-		getSharedPoolPriceFeedFactoryByteCode,
-		getSharedPoolPriceFeedDeploymentWorkerByteCode,
+		getSharedPoolPriceFeedImplementationByteCode,
 		getSecurityPoolFactoryByteCode,
 		getSecurityPoolCreationCode,
 		getQuestionForkerByteCode,
-		getQuestionLedgerDelegateByteCode,
-		getSecurityPoolCapitalLedgerDeployerByteCode,
-		getSecurityPoolCommitmentIndexDeployerByteCode,
-		getSecurityPoolCapitalFeeStreamsDeployerByteCode,
-		getSecurityPoolSettlementBookDeployerByteCode,
-		getSecurityPoolSettlementDeployerByteCode,
-		getSecurityPoolServicesDeployerByteCode,
-		getSecurityPoolReporterLedgerDeployerByteCode,
-		getSecurityPoolForkCoordinatorDeployerByteCode,
-		getSecurityPoolRepairAuctionDeployerByteCode,
+		getSecurityPoolModuleByteCode,
 		getShareTokenFactoryByteCode,
 	}
 }

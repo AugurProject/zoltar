@@ -237,7 +237,10 @@ test('a settlement above the report base-fee ceiling is recorded as deferred', a
 	}
 })
 
-test.each(['Report stale', 'Report uneconomic'])('journals a finalized report rejection with no operations (%s)', async reason => {
+test.each([
+	[6, 'Report stale'],
+	[3, 'Report uneconomic'],
+] as const)('journals a finalized report rejection with no operations (%i: %s)', async (reasonCode, reason) => {
 	const directory = await mkdtemp(join(tmpdir(), 'report-rejection-'))
 	try {
 		const path = join(directory, 'state.json')
@@ -250,7 +253,7 @@ test.each(['Report stale', 'Report uneconomic'])('journals a finalized report re
 				blockHash: receipt.blockHash,
 				blockNumber: receipt.blockNumber,
 				topics: encodeEventTopics({ abi: sharedPoolPriceFeedAbi, eventName: 'PriceReportRejected', args: { reportId: 7n } }).filter(topic => topic !== null),
-				data: encodeAbiParameters([{ type: 'string' }, { type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }], [reason, 0n, 0n, 5n, 10n]),
+				data: encodeAbiParameters([{ type: 'uint8' }, { type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }], [reasonCode, 0n, 0n, 5n, 10n]),
 			},
 		]
 		const state = initialRuntimeState(false, intent.sender, 1)

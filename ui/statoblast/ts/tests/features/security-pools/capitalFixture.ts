@@ -7,7 +7,6 @@ export const token = getAddress('0x0000000000000000000000000000000000000044')
 export const collateralToken = getAddress('0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2')
 export const index = getAddress('0x0000000000000000000000000000000000000055')
 export const auctionAddress = getAddress('0x0000000000000000000000000000000000000091')
-export const auctionEngine = getAddress('0x0000000000000000000000000000000000000092')
 export const unit = 10n ** 18n
 export function capitalSnapshot(overrides: Partial<SecurityPoolAccountSnapshot> = {}): SecurityPoolAccountSnapshot {
 	return {
@@ -89,6 +88,8 @@ export function centralSecurityPoolRead(name: string, mode: CentralSecurityPoolM
 			return 5_000n
 		case 'securityPool':
 			return securityPool
+		case 'capitalLedger':
+			return capital
 		case 'universeId':
 			return 42n
 		case 'totals':
@@ -110,6 +111,7 @@ export function centralSecurityPoolRead(name: string, mode: CentralSecurityPoolM
 		case 'books':
 			return [mode === 'runoff' ? 50n : 100n, 100_000_000_000n, 0n, 1n, 0n, 0n, 123n, mode === 'sealed', 1n, 1n, mode !== 'disabled', 0n, 877n, 40n]
 		case 'settlement':
+		case 'services':
 			return token
 		case 'additionalMintCapacityAttoEth':
 		case 'availableMintCapacity':

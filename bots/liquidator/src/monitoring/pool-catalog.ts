@@ -32,13 +32,12 @@ const securityPoolAbi = [
 ] as const
 
 async function findPoolDeployment(client: ReadClient, factory: Address, address: Address, blockNumber: bigint) {
-	const originId = await client.readContract({ abi: securityPoolFactoryAbi, address: factory, functionName: 'getQuestionLedgerOriginId', args: [address], blockNumber })
-	if (BigInt(originId) === 0n) return []
-	const universeId = await client.readContract({ abi: questionLedgerAbi, address, functionName: 'universeId', args: [], blockNumber })
-	const registered = await client.readContract({ abi: securityPoolFactoryAbi, address: factory, functionName: 'getQuestionLedger', args: [originId, universeId], blockNumber })
-	if (registered.toLowerCase() !== address.toLowerCase()) return []
-	const [parent, questionId, statoblastSecurityMultiplierBps] = await Promise.all([
+	// Only the factory's registry records a ledger's security pool, so a zero pool means the address is not a registered ledger.
+	const securityPool = await client.readContract({ abi: securityPoolFactoryAbi, address: factory, functionName: 'securityPoolOf', args: [address], blockNumber })
+	if (BigInt(securityPool) === 0n) return []
+	const [parent, universeId, questionId, statoblastSecurityMultiplierBps] = await Promise.all([
 		client.readContract({ abi: questionLedgerAbi, address, functionName: 'parent', args: [], blockNumber }),
+		client.readContract({ abi: questionLedgerAbi, address, functionName: 'universeId', args: [], blockNumber }),
 		client.readContract({ abi: questionLedgerAbi, address, functionName: 'questionId', args: [], blockNumber }),
 		client.readContract({ abi: questionLedgerAbi, address, functionName: 'statoblastSecurityMultiplierBps', args: [], blockNumber }),
 	])

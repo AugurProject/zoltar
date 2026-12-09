@@ -19,6 +19,7 @@ import { addRepToMigrationBalance, splitMigrationRep, forkUniverse, getRepTokenA
 import { createQuestion } from '../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { manipulatePriceOracle } from '../testSupport/simulator/utils/contracts/statoblastTestUtils'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
+import { settlementOf } from '../testSupport/securityPoolModules'
 
 describe('Shared security pool child fee clock', () => {
 	const fixture = useSecurityPoolFixture()
@@ -52,7 +53,7 @@ describe('Shared security pool child fee clock', () => {
 		const sourceSettlement = await owner.readContract({ ...securityPool, functionName: 'settlement' })
 		const frozenCash = await owner.readContract({ abi: settlementArtifact.abi, address: sourceSettlement, functionName: 'quoteRedemption', args: [parent, 10n * unit] })
 		expect(frozenCash).toBeGreaterThan(0n)
-		expect(await owner.readContract({ ...securityPool, functionName: 'quoteQuestionSettlement', args: [parent, 10n * unit] })).toBe(0n)
+		expect(await owner.readContract({ ...(await settlementOf(owner, securityPool.address)), functionName: 'quoteRedemptionAt', args: [parent, 10n * unit] })).toBe(0n)
 		await base.mockWindow.setTime(forkTime + 63n * DAY + delay)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...fork, functionName: 'startBranch', args: [base.genesisUniverse, 1n] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...fork, functionName: 'finalizeBranch', args: [child] }))
@@ -73,7 +74,7 @@ describe('Shared security pool child fee clock', () => {
 		const poolAddress = await owner.readContract({ ...securityPool, functionName: 'getQuestionLedger', args: [base.questionId, child] })
 		const pool = { abi: poolArtifact.abi, address: poolAddress }
 		const refresh = () => writeContractAndWait(owner, () => owner.writeContract({ ...pool, functionName: 'refreshSecurityPoolFees' }))
-		const cash = () => owner.readContract({ ...securityPool, functionName: 'quoteQuestionSettlement', args: [poolAddress, 10n * unit] })
+		const cash = async () => owner.readContract({ ...(await settlementOf(owner, securityPool.address)), functionName: 'quoteRedemptionAt', args: [poolAddress, 10n * unit] })
 		await refresh()
 		// Once the book catches up, its fee clock equals native time.
 		expect(await feeTimestamp()).toBe((await owner.getBlock()).timestamp)

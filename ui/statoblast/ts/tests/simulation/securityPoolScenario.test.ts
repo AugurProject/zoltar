@@ -5,7 +5,8 @@ import { createBootstrappedSimulationBackendWithRetry, simulationSetupTimeoutMs 
 import { loadStatoblastQuestion } from '@zoltar/ui-statoblast-shared/protocol/questionLedgers.js'
 
 const abi = parseAbi([
-	'function securityPoolCustody() view returns (address)',
+	'function securityPool() view returns (address)',
+	'function capitalLedger(uint248 universeId) view returns (address)',
 	'function priceFeed() view returns (address)',
 	'function totals() view returns (uint256 rep,uint256 commitment,uint256 healthy)',
 	'function aggregateExposureAttoEth() view returns (uint256)',
@@ -24,7 +25,9 @@ test(
 			let securityPoolQuestions = 0
 			const feeds = new Set<string>()
 			for (const pool of pools) {
-				const capitalValue = await client.readContract({ address: pool.questionLedgerAddress, abi, functionName: 'securityPoolCustody' })
+				const securityPool = await client.readContract({ address: pool.questionLedgerAddress, abi, functionName: 'securityPool' })
+				if (typeof securityPool !== 'string') throw new Error('Missing security pool address')
+				const capitalValue = await client.readContract({ address: getAddress(securityPool), abi, functionName: 'capitalLedger', args: [pool.universeId] })
 				if (typeof capitalValue !== 'string') throw new Error('Missing capital address')
 				const capital = getAddress(capitalValue)
 				if (capital === zeroAddress) continue

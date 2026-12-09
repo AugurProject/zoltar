@@ -81,7 +81,7 @@ export function createE2E(fixture: Fixture) {
 	const forker = () => ({ abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker })
 	const zoltar = () => ({ abi: zoltarArtifact.abi, address: getZoltarAddress() })
 	const coordinator = async () => ({ abi: coordinatorArtifact.abi, address: await owner().readContract({ ...securityPool(), functionName: 'forkController' }) })
-	const reporterLedger = (universe: bigint) => owner().readContract({ ...securityPool(), functionName: 'reporterLedger', args: [universe] })
+	const reporterLedger = () => owner().readContract({ ...securityPool(), functionName: 'reporters' })
 	const capital = (universe: bigint) => owner().readContract({ ...securityPool(), functionName: 'capitalLedger', args: [universe] })
 	const settlement = () => owner().readContract({ ...securityPool(), functionName: 'settlement' })
 	const services = () => owner().readContract({ ...securityPool(), functionName: 'services' })
@@ -98,12 +98,12 @@ export function createE2E(fixture: Fixture) {
 	const gameOf = (pool: Address) => owner().readContract({ abi: poolArtifact.abi, address: pool, functionName: 'escalationGame' })
 	const poolOf = (questionId: bigint, universe: bigint) => owner().readContract({ ...securityPool(), functionName: 'getQuestionLedger', args: [questionId, universe] })
 	const game = (address: Address) => ({ abi: gameArtifact.abi, address })
-	const ledgerQuestion = async (universe: bigint, questionId: bigint) => owner().readContract({ abi: reporterArtifact.abi, address: await reporterLedger(universe), functionName: 'question', args: [universe, questionId] })
+	const ledgerQuestion = async (universe: bigint, questionId: bigint) => owner().readContract({ abi: reporterArtifact.abi, address: await reporterLedger(), functionName: 'question', args: [universe, questionId] })
 	const ledgerBook = async (universe: bigint) => {
-		const [liveAttoRep, finalAttoRep, , , , , exists, isSealed] = await owner().readContract({ abi: reporterArtifact.abi, address: await reporterLedger(universe), functionName: 'books', args: [universe] })
+		const [liveAttoRep, finalAttoRep, , , , , exists, isSealed] = await owner().readContract({ abi: reporterArtifact.abi, address: await reporterLedger(), functionName: 'books', args: [universe] })
 		return { liveAttoRep, finalAttoRep, exists, isSealed }
 	}
-	const gameBalance = async (address: Address) => owner().readContract({ abi: reporterArtifact.abi, address: await reporterLedger(fixture.base.genesisUniverse), functionName: 'balanceOfGame', args: [address] })
+	const gameBalance = async (address: Address) => owner().readContract({ abi: reporterArtifact.abi, address: await reporterLedger(), functionName: 'balanceOfGame', args: [address] })
 	const balances = (address: Address) => owner().readContract({ ...game(address), functionName: 'getOutcomeBalancesAttoRep' })
 
 	/** A new question that has already ended, so anyone can fork a universe on it. */
@@ -160,7 +160,7 @@ export function createE2E(fixture: Fixture) {
 		return finalizeBranch(parent, outcome, sender)
 	}
 	const activationTime = async (universe: bigint) => {
-		const [, wallAnchor] = await owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'clocks', args: [universe] })
+		const [, wallAnchor] = await owner().readContract({ ...(await coordinator()), functionName: 'clocks', args: [universe] })
 		return BigInt(wallAnchor)
 	}
 	const materialize = async (source: Address, child: bigint, sender = owner()) => {

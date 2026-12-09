@@ -149,12 +149,12 @@ export const reportLifecycle = (input: ReportLifecycleInput): LifecycleState => 
 export type AuctionLifecycleInput = {
 	readonly started: boolean
 	readonly finalized: boolean
-	/** `RepairAuctionStarted.closesAt`, in Unix seconds. Bidding opens when the auction starts. */
+	/** `RepairAuctionOpened.closesAt`, in Unix seconds. Bidding starts when the auction opens. */
 	readonly closesAt?: string | undefined
 	readonly indexedTimestamp: string
 }
 
-/** The bidding deadline from a stored `RepairAuctionStarted(closesAt, …)` event, in the field name auctionLifecycle reads. */
+/** The bidding deadline from a stored `RepairAuctionOpened(closesAt, …)` event, in the field name auctionLifecycle reads. */
 export const auctionStartedWindow = (eventData: Readonly<Record<string, unknown>>) => ({
 	closesAt: typeof eventData['closesAt'] === 'string' ? eventData['closesAt'] : undefined,
 })
@@ -302,7 +302,7 @@ export type AuctionBidLevel = { readonly minimumAttoRepPerLot: unknown; readonly
 // The uniform-price auction fills bids in ascending minimumAttoRepPerLot order: a
 // lower REP-per-lot limit accepts less REP for the fixed collateral lot and is therefore the
 // better bid. Demand accumulates in that fill order. A lot is `lotAttoEth` of
-// collateral, known only once RepairAuctionStarted is indexed.
+// collateral, known only once RepairAuctionOpened is indexed.
 export const auctionDemandCurve = (bids: readonly AuctionBidLevel[], lotAttoEth: string | undefined) => {
 	const lotSize = lotAttoEth === undefined ? undefined : positiveInteger(lotAttoEth, 'lotAttoEth')
 	const totals = new Map<bigint, bigint>()

@@ -77,7 +77,7 @@ describe('trading profit and loss', () => {
 })
 
 describe('trading exit availability', () => {
-	const open = { asOfTimestamp: 100n, questionEndTime: 200n, systemState: '0', awaitingForkContinuation: false, resolved: false, universeForked: false, settlementObserved: false }
+	const open = { asOfTimestamp: 100n, questionEndTime: 200n, systemState: '0', resolved: false, universeForked: false, settlementObserved: false }
 	test('values holdings only while the pair can still execute a router exit', () => {
 		expect(tradingExitAvailability(open)).toEqual({ open: true })
 		const { systemState: _systemState, ...withoutPoolState } = open
@@ -89,8 +89,8 @@ describe('trading exit availability', () => {
 		expect(tradingExitAvailability({ ...open, settlementObserved: true })).toEqual({ open: false, reason: 'Trading has closed because the question resolved' })
 		expect(tradingExitAvailability({ ...open, resolved: true })).toEqual({ open: false, reason: 'Trading has closed because the question resolved' })
 		expect(tradingExitAvailability({ ...open, systemState: '1' })).toEqual({ open: false, reason: 'Trading has closed because the pool is not operational' })
-		expect(tradingExitAvailability({ ...open, awaitingForkContinuation: true })).toEqual({ open: false, reason: 'Trading has closed because the pool is not operational' })
-		expect(tradingExitAvailability({ ...open, awaitingForkContinuation: true, resolved: true })).toEqual({ open: false, reason: 'Trading has closed because the pool is not operational' })
+		expect(tradingExitAvailability({ ...open, systemState: '2' })).toEqual({ open: false, reason: 'Trading has closed because the pool is not operational' })
+		expect(tradingExitAvailability({ ...open, systemState: '2', resolved: true })).toEqual({ open: false, reason: 'Trading has closed because the pool is not operational' })
 	})
 })
 

@@ -88,19 +88,19 @@ describe('Wallet reporter independence from security pool capital', () => {
 		expect(eligibleOperationPlans(snapshot, options).find(plan => plan.definitionId === 'statoblast.escalation.deposit-wallet-rep')).toBeDefined()
 
 		const initial = eligibleOperationPlans(snapshot, options).find(plan => plan.definitionId === 'statoblast.escalation.deposit-wallet-rep')
-		if (initial === undefined) throw new Error('Direct-deposit fixture did not build')
-		const approval = initial.steps.find(step => step.id === 'approve-direct-rep')
-		if (approval === undefined) throw new Error('Direct-deposit approval step is missing')
+		if (initial === undefined) throw new Error('Escalation deposit fixture did not build')
+		const approval = initial.steps.find(step => step.id === 'approve-ledger-rep')
+		if (approval === undefined) throw new Error('Escalation deposit approval step is missing')
 		const token = snapshot.wallet.tokens.find(candidate => candidate.address.toLowerCase() === pool.repToken.toLowerCase())
 		if (token === undefined) throw new Error('REP inventory is missing')
-		token.allowances[pool.escalationGame] = String(initial.metadata['acceptedAmountAttoRep'])
-		for (const quote of pool.directEscalationDepositQuotes) quote.mutationExpectedSuccess = true
+		token.allowances[pool.address] = String(initial.metadata['acceptedAmountAttoRep'])
+		for (const quote of pool.escalationDepositQuotes) quote.mutationExpectedSuccess = true
 		const { seed: _seed, ...continuationOptions } = options
 		expect(reevaluateOperationContinuation(snapshot, initial, continuationOptions, { confirmedStepIds: [approval.id] }).plan?.steps.map(step => step.id)).toEqual(['deposit-wallet-rep'])
-		for (const quote of pool.directEscalationDepositQuotes) quote.mutationExpectedSuccess = false
+		for (const quote of pool.escalationDepositQuotes) quote.mutationExpectedSuccess = false
 		const cleanup = reevaluateOperationContinuation(snapshot, initial, continuationOptions, { confirmedStepIds: [approval.id] }).plan
 		expect(cleanup?.continuationDisposition).toBe('cleanup-only')
-		expect(cleanup?.steps.map(step => step.id)).toEqual(['revoke-direct-rep'])
+		expect(cleanup?.steps.map(step => step.id)).toEqual(['revoke-ledger-rep'])
 	})
 
 	test('allows wallet-owned forked carry without a capital position and fails closed on a mismatched claim depositor', () => {

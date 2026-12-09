@@ -2,20 +2,15 @@
 pragma solidity 0.8.39;
 
 import { Zoltar } from '../Zoltar.sol';
+import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
 import { IERC20 } from '../IERC20.sol';
 import { SafeERC20Ops } from '../SafeERC20Ops.sol';
 import { SecurityPoolQuestionMap } from './SecurityPoolQuestionMap.sol';
 import { SecurityPoolMaturityMap } from './SecurityPoolMaturityMap.sol';
 import { SecurityPoolFrozenHistory } from './SecurityPoolFrozenHistory.sol';
-import { IQuestionLedger, ISecurityPoolFactory } from './interfaces/IQuestionLedger.sol';
+import { IQuestionLedger } from './interfaces/IQuestionLedger.sol';
+import { ISecurityPool } from './interfaces/ISecurityPool.sol';
 import { ISecurityPoolReporterLedger } from './interfaces/ISecurityPoolReporterLedger.sol';
-
-interface IReporterSecurityPoolClock {
-	function factory() external view returns (ISecurityPoolFactory);
-	function forkController() external view returns (address);
-	function securityPoolTime(uint248 universeId) external view returns (uint48);
-	function forkSecurityPoolTime(uint248 universeId) external view returns (uint48);
-}
 
 interface IReporterGameIdentity {
 	function questionLedger() external view returns (IQuestionLedger);
@@ -56,8 +51,8 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 		bool registered;
 	}
 
-	address public immutable securityPool;
-	Zoltar public immutable zoltar;
+	/// @dev Each reporter ledger clone binds its security pool and Zoltar as ABI words.
+	uint256 private constant BINDING_WORDS = 2;
 	SecurityPoolMaturityMap.Store private tree;
 	SecurityPoolQuestionMap.Store private questionMap;
 	SecurityPoolFrozenHistory.Store private frozenHistory;
@@ -73,21 +68,29 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	event ReporterChildCreated(uint248 indexed sourceUniverseId, uint248 indexed childUniverseId, uint256 escrowAttoRep);
 	event ReporterFinalityScheduled(address indexed game, uint48 finalAfter);
 
-	/// @dev The security pool constructor has already checked that the origin universe has a REP token.
-	constructor(address authority, Zoltar protocol, uint248 originUniverseId) {
-		securityPool = authority;
-		zoltar = protocol;
-		books[originUniverseId].exists = true;
+	function securityPool() public view returns (address) {
+		return SecurityPoolBoundClones.boundAddress(0, BINDING_WORDS);
+	}
+
+	function zoltar() public view returns (Zoltar) {
+		return Zoltar(SecurityPoolBoundClones.boundAddress(1, BINDING_WORDS));
 	}
 
 	modifier onlySecurityPool() {
-		require(msg.sender == securityPool, 'Only security pool reporter authority');
+		require(msg.sender == securityPool(), 'Only security pool reporter authority');
 		_;
 	}
 
 	modifier onlyForkAuthority() {
-		require(msg.sender == securityPool || msg.sender == IReporterSecurityPoolClock(securityPool).forkController(), 'Only security pool fork authority');
+		require(msg.sender == securityPool() || msg.sender == address(ISecurityPool(securityPool()).forkController()), 'Only security pool fork authority');
 		_;
+	}
+
+	/// @notice Opens the origin universe's book. The security pool calls this once, in the transaction that
+	/// creates the clone, after checking that the origin universe has a REP token.
+	function initialize(uint248 originUniverseId) external onlySecurityPool {
+		require(!books[originUniverseId].exists, 'Reporter ledger initialized');
+		books[originUniverseId].exists = true;
 	}
 
 	/// @dev The security pool passes the escalation game of one of its canonical question ledgers, with that
@@ -101,7 +104,7 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 		(Question memory state, bool finalClaim) = _question(universeId, questionId);
 		require(!finalClaim || state.balanceAttoRep != 0, 'Use source reporter claim');
 		// A final claim reaching here holds REP, so only live claims need an unsealed, unforked universe.
-		require(finalClaim || (!book.isSealed && zoltar.getForkTime(universeId) == 0), 'Reporter universe sealed');
+		require(finalClaim || (!book.isSealed && zoltar().getForkTime(universeId) == 0), 'Reporter universe sealed');
 		state.sourceGame = game;
 		_writeQuestion(book, questionId, state);
 		games[game] = Game({universeId: universeId, questionId: questionId, registered: true});
@@ -119,7 +122,7 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 		if (!identity.registered) {
 			IQuestionLedger pool = IReporterGameIdentity(game).questionLedger();
 			if (
-				IReporterSecurityPoolClock(securityPool).factory().securityPoolOf(pool) != securityPool ||
+				ISecurityPool(securityPool()).factory().securityPoolOf(pool) != securityPool() ||
 				address(pool.escalationGame()) != game
 			) return 0;
 			identity = Game({universeId: pool.universeId(), questionId: pool.questionId(), registered: false});
@@ -132,7 +135,7 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	function depositAndScheduleFinality(address game, uint256 amountAttoRep, uint48 finalAfter) external {
 		Game memory identity = _authorizedGame(game);
 		(Book storage book, Question memory state) = _liveQuestion(identity.universeId, identity.questionId, finalAfter);
-		require(IERC20(address(zoltar.getRepToken(identity.universeId))).balanceOf(address(this)) >= book.liveAttoRep + book.finalAttoRep + amountAttoRep, 'Reporter deposit is not funded');
+		require(IERC20(address(zoltar().getRepToken(identity.universeId))).balanceOf(address(this)) >= book.liveAttoRep + book.finalAttoRep + amountAttoRep, 'Reporter deposit is not funded');
 		if (state.finalAfter == finalAfter) _changeFinality(book, finalAfter, amountAttoRep, true);
 		else {
 			_changeFinality(book, state.finalAfter, state.balanceAttoRep, false);
@@ -151,7 +154,7 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 		require(recipient != address(0) && recipient != address(this), 'Invalid reporter recipient');
 		Book storage book = _book(identity.universeId);
 		if (!book.isSealed) {
-			if (zoltar.getForkTime(identity.universeId) == 0)
+			if (zoltar().getForkTime(identity.universeId) == 0)
 				_freezeMatured(identity.universeId, book, _securityPoolTime(identity.universeId));
 			else _sealBook(identity.universeId, book);
 		}
@@ -166,7 +169,7 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 		}
 		_writeQuestion(book, identity.questionId, state);
 		emit ReporterBalanceChanged(identity.universeId, identity.questionId, state.balanceAttoRep);
-		IERC20(address(zoltar.getRepToken(identity.universeId))).safeTransfer(recipient, amountAttoRep);
+		IERC20(address(zoltar().getRepToken(identity.universeId))).safeTransfer(recipient, amountAttoRep);
 	}
 
 	/// @dev Games update this when reporting changes the unique leader or response deadline.
@@ -198,7 +201,7 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	/// @dev Nonzero only when the genesis supply grew after the game fixed its non-decision threshold.
 	function forkAdmissionShortfallAttoRep(uint248 universeId, uint256 questionId) public view returns (uint256) {
 		(Question memory state, ) = _question(universeId, questionId);
-		uint256 threshold = zoltar.getForkThresholdAttoRep(universeId);
+		uint256 threshold = zoltar().getForkThresholdAttoRep(universeId);
 		return threshold > state.balanceAttoRep ? threshold - state.balanceAttoRep : 0;
 	}
 
@@ -209,8 +212,8 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	function triggerFork(uint248 universeId, uint256 questionId, address payer) external onlySecurityPool {
 		(Book storage book, Question memory state) = _liveQuestion(universeId, questionId, 0);
 		require(state.balanceAttoRep != 0, 'Triggering question lacks fork admission REP');
-		uint256 threshold = zoltar.getForkThresholdAttoRep(universeId);
-		IERC20 repToken = IERC20(address(zoltar.getRepToken(universeId)));
+		uint256 threshold = zoltar().getForkThresholdAttoRep(universeId);
+		IERC20 repToken = IERC20(address(zoltar().getRepToken(universeId)));
 		if (state.balanceAttoRep < threshold) {
 			uint256 shortfall = threshold - state.balanceAttoRep;
 			repToken.safeTransferFrom(payer, address(this), shortfall);
@@ -218,7 +221,7 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 			state.balanceAttoRep = threshold;
 			book.liveAttoRep += shortfall;
 		}
-		uint256 haircut = threshold / zoltar.forkBurnDivisor();
+		uint256 haircut = threshold / zoltar().forkBurnDivisor();
 		state.balanceAttoRep -= haircut;
 		state.winnerHaircutPaidByFork = true;
 		book.liveAttoRep -= haircut;
@@ -226,8 +229,8 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 		_writeQuestion(book, questionId, state);
 		emit ReporterBalanceChanged(universeId, questionId, state.balanceAttoRep);
 		// REP transfers leave the theoretical supply, and therefore the threshold, unchanged.
-		repToken.safeApprove(address(zoltar), threshold);
-		zoltar.forkUniverse(universeId, questionId, threshold);
+		repToken.safeApprove(address(zoltar()), threshold);
+		zoltar().forkUniverse(universeId, questionId, threshold);
 		_sealFork(universeId, book);
 	}
 
@@ -236,12 +239,12 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	function createChild(uint248 sourceUniverseId, uint256 outcomeIndex, uint256 forkQuestionId, bool preserveFixedDeadline) external onlyForkAuthority {
 		Book storage source = _book(sourceUniverseId);
 		require(source.isSealed, 'Reporter source is not sealed');
-		uint248 childUniverseId = zoltar.getChildUniverseId(sourceUniverseId, outcomeIndex);
+		uint248 childUniverseId = zoltar().getChildUniverseId(sourceUniverseId, outcomeIndex);
 		require(!books[childUniverseId].exists, 'Reporter child already exists');
 		if (source.liveAttoRep != 0) {
 			uint256[] memory outcomes = new uint256[](1);
 			outcomes[0] = outcomeIndex;
-			zoltar.splitMigrationRep(sourceUniverseId, source.liveAttoRep, outcomes);
+			zoltar().splitMigrationRep(sourceUniverseId, source.liveAttoRep, outcomes, 0);
 		}
 		// The fork coordinator prepares the branch, which deploys the child REP token, before creating a child book.
 		books[childUniverseId] = Book({liveAttoRep: source.liveAttoRep, finalAttoRep: 0, questionRoot: source.questionRoot, finalityRoot: source.finalityRoot, frozenRoot: source.frozenRoot, timestamp: source.timestamp, exists: true, isSealed: false, minimumFinalAfter: source.timestamp, finalizedRepPrefix: source.finalizedRepPrefix});
@@ -259,12 +262,12 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 
 	function _sealFork(uint248 universeId, Book storage book) private {
 		_sealBook(universeId, book);
-		uint256 prepared = zoltar.getMigrationRepBalanceAttoRep(address(this), universeId);
+		uint256 prepared = zoltar().getMigrationRepBalanceAttoRep(address(this), universeId);
 		require(prepared <= book.liveAttoRep, 'Reporter migration exceeds live inventory');
 		uint256 remaining = book.liveAttoRep - prepared;
 		if (remaining != 0) {
-			IERC20(address(zoltar.getRepToken(universeId))).safeApprove(address(zoltar), remaining);
-			zoltar.addRepToMigrationBalance(universeId, remaining);
+			IERC20(address(zoltar().getRepToken(universeId))).safeApprove(address(zoltar()), remaining);
+			zoltar().addRepToMigrationBalance(universeId, remaining);
 		}
 		emit ReporterForkFrozen(universeId, book.liveAttoRep, book.finalAttoRep);
 	}
@@ -273,7 +276,7 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	/// The security pool's fork clock reverts unless the native universe has forked.
 	function _sealBook(uint248 universeId, Book storage book) private {
 		if (book.isSealed) return;
-		_freezeMatured(universeId, book, IReporterSecurityPoolClock(securityPool).forkSecurityPoolTime(universeId));
+		_freezeMatured(universeId, book, ISecurityPool(securityPool()).forkController().forkSecurityPoolTime(universeId));
 		book.isSealed = true;
 	}
 
@@ -281,7 +284,7 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	/// matured deadlines are frozen first, and a nonzero new deadline must not have elapsed.
 	function _liveQuestion(uint248 universeId, uint256 questionId, uint48 finalAfter) private returns (Book storage book, Question memory state) {
 		book = _book(universeId);
-		require(!book.isSealed && zoltar.getForkTime(universeId) == 0, 'Reporter universe is forked');
+		require(!book.isSealed && zoltar().getForkTime(universeId) == 0, 'Reporter universe is forked');
 		uint48 timestamp = _securityPoolTime(universeId);
 		_freezeMatured(universeId, book, timestamp);
 		bool finalClaim;
@@ -300,7 +303,7 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	}
 
 	function _securityPoolTime(uint248 universeId) private view returns (uint48) {
-		return IReporterSecurityPoolClock(securityPool).securityPoolTime(universeId);
+		return ISecurityPool(securityPool()).forkController().securityPoolTime(universeId);
 	}
 
 	function _freezeMatured(uint248 universeId, Book storage book, uint48 timestamp) private {

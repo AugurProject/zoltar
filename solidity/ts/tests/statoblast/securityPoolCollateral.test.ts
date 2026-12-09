@@ -6,20 +6,21 @@ import {
 	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact,
 	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
 	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
 	trading_TwoWayConstantProductFactory_TwoWayConstantProductFactory as factoryArtifact,
 	trading_TwoWayConstantProductRouter_TwoWayConstantProductRouter as routerArtifact,
 	trading_TwoWayConstantProductPair_TwoWayConstantProductPair as pairArtifact,
 	statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
-	statoblast_SecurityPoolPurchase_SecurityPoolPurchase as purchaseArtifact,
 } from '../../types/contractArtifact'
 import { deployContract } from '../../testSupport/deployContract'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { approveToken, getChildUniverseId } from '../../testSupport/simulator/utils/utilities'
-import { deployChild, forkUniverse, getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
+import { ensureChild, forkUniverse, getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { openOracleSettle, openOracleSettleWithGasPrice } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { securityPoolEconomics, unit, useSecurityPoolFixture } from './securityPoolFixture'
+import { servicesOf } from '../../testSupport/securityPoolModules'
 
 describe('ERC20 security pool collateral', () => {
 	const fixture = useSecurityPoolFixture()
@@ -90,8 +91,8 @@ describe('ERC20 security pool collateral', () => {
 		await fixture.base.mockWindow.setTime(fixture.base.questionData.endTime + 1n)
 		await approveToken(owner, getRepTokenAddress(fixture.base.genesisUniverse), getZoltarAddress())
 		await forkUniverse(owner, fixture.base.genesisUniverse, fixture.base.questionId)
-		await deployChild(owner, fixture.base.genesisUniverse, 1n)
-		await deployChild(owner, fixture.base.genesisUniverse, 2n)
+		await ensureChild(owner, fixture.base.genesisUniverse, 1n)
+		await ensureChild(owner, fixture.base.genesisUniverse, 2n)
 		const origin = getChildUniverseId(fixture.base.genesisUniverse, 1)
 		const collateralUniverse = getChildUniverseId(fixture.base.genesisUniverse, 2)
 		await expect(fixture.deploySecurityPool(undefined, undefined, { universeId: origin, collateralToken: getRepTokenAddress(collateralUniverse) })).rejects.toThrow('REP cannot be security pool collateral')
@@ -139,11 +140,11 @@ describe('ERC20 security pool collateral', () => {
 		await fixture.base.mockWindow.advanceTime(5n * 86_400n)
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'checkpoint' }))
 		// Reporting charged the resolution fee without moving the paused or blocked collateral.
-		const resolutionStreams = await owner.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'resolutionFeeStreams' })
-		const services = await owner.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'services' })
-		expect(await owner.readContract({ abi: servicesArtifact.abi, address: services, functionName: 'pendingCapitalCash', args: [capital] })).toBeGreaterThan(0n)
-		expect(await owner.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'pendingServiceCash' })).toBeGreaterThan(0n)
-		expect(await owner.readContract({ abi: streamsArtifact.abi, address: resolutionStreams, functionName: 'outstandingEth' })).toBeGreaterThan(0n)
+		const streams = await owner.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'feeStreams' })
+		const settlement = await owner.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'settlement' })
+		expect((await owner.readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'universes', args: [fixture.base.genesisUniverse] }))[2]).toBeGreaterThan(0n)
+		// Schedule 1 vests resolution fees.
+		expect(await owner.readContract({ abi: streamsArtifact.abi, address: streams, functionName: 'outstandingEth', args: [1] })).toBeGreaterThan(0n)
 		if (mode === 'burn-blocked') expect(await owner.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'pendingBurnCash' })).toBeGreaterThan(0n)
 		const claim = () => writeContractAndWait(owner, () => owner.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'claimEarnings', args: [owner.account.address] }))
 		if (mode === 'paused') await expect(claim()).rejects.toThrow('SafeERC20Ops token call reverted')
@@ -224,10 +225,10 @@ describe('ERC20 security pool collateral', () => {
 		await openOracleSettle(owner, report)
 		const cash = 3n * 10n ** 27n
 		await fixture.authorize(2n * cash, owner, securityPool)
-		expect(await owner.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })).toBeGreaterThanOrEqual(cash)
+		expect(await owner.readContract({ ...(await servicesOf(owner, securityPool)), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })).toBeGreaterThanOrEqual(cash)
 		await fixture.mint(cash, fixture.base.questionId, { namespace: securityPool })
-		const helper = await owner.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'quoteHelper' })
-		const [rate] = await owner.readContract({ abi: purchaseArtifact.abi, address: helper, functionName: 'feeStream', args: [fixture.poolFor(fixture.base.questionId, undefined, undefined, securityPool).questionLedger] })
+		const services = await owner.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'services' })
+		const [rate] = await owner.readContract({ abi: servicesArtifact.abi, address: services, functionName: 'feeStream', args: [fixture.poolFor(fixture.base.questionId, undefined, undefined, securityPool).questionLedger] })
 		expect(rate).toBeGreaterThan(2n ** 96n)
 	})
 
@@ -257,13 +258,13 @@ describe('ERC20 security pool collateral', () => {
 		// Unused accepted capacity does not raise renewal funding in this collateral.
 		expect(await owner.readContract({ abi: feedArtifact.abi, address: feed, functionName: 'minimumToken1ReportAttoEth' })).toBe(floor + 1_000_000n)
 		const cash = 10_000_000n
-		const quote = await buyer.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+		const quote = await buyer.readContract({ ...(await servicesOf(buyer, securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 		// Nothing has been minted in this settlement book: the principal basis equals cash.
 		const denominator = 10_000n * 365n * 86_400n
 		const linearFee = (cash * securityPoolEconomics.annualFeeBps * securityPoolEconomics.purchaseFeePeriod + denominator - 1n) / denominator
 		expect(quote).toBe(linearFee > 100n ? linearFee : 100n)
 		expect(quote).toBe(2_740n)
-		expect(await buyer.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, 1n] })).toBe(100n)
+		expect(await buyer.readContract({ ...(await servicesOf(buyer, securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, 1n] })).toBe(100n)
 		const balance = () => buyer.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [buyer.account.address] })
 		const snapshot = await fixture.base.mockWindow.anvilSnapshot()
 		try {
@@ -290,8 +291,9 @@ describe('ERC20 security pool collateral', () => {
 		expect(transfers.some(transfer => transfer.from === buyer.account.address && transfer.to === settlement && transfer.amount === cash)).toBe(true)
 		const services = await buyer.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'services' })
 		const capital = await buyer.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'capitalLedger', args: [fixture.base.genesisUniverse] })
-		expect(transfers.some(transfer => transfer.from === buyer.account.address && transfer.to === services && transfer.amount === quote)).toBe(true)
-		expect(transfers.some(transfer => transfer.from === services && transfer.to === capital && transfer.amount === quote)).toBe(true)
+		// The purchase fee goes straight to the capital ledger that vests it; services never holds collateral.
+		expect(transfers.some(transfer => transfer.from === buyer.account.address && transfer.to === capital && transfer.amount === quote)).toBe(true)
+		expect(transfers.some(transfer => transfer.from === services || transfer.to === services)).toBe(false)
 		expect(before - (await balance())).toBe(cash + quote)
 		const pool = fixture.poolFor(fixture.base.questionId, undefined, undefined, securityPool).questionLedger
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: tokenArtifact.abi, address: token, functionName: 'setFee', args: [100n] }))
@@ -305,12 +307,12 @@ describe('ERC20 security pool collateral', () => {
 		await approveToken(buyer, token, router)
 		const deadline = fixture.base.questionData.endTime - 1n
 		const beforeRouter = await balance()
-		await expect(buyer.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'createPairAndInitializeWithCollateral', args: [pool, cash, 5_000n, maxUint256, maxUint256, 0n, 0n, 1n, buyer.account.address, deadline, 0n] })).rejects.toThrow('Invalid token budget')
-		await expect(buyer.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'createPairAndInitializeWithCollateral', args: [pool, cash, 5_000n, maxUint256, maxUint256, 0n, 0n, 1n, buyer.account.address, deadline, cash] })).rejects.toThrow('Purchase fee exceeds budget')
+		await expect(buyer.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, cash, 5_000n, maxUint256, maxUint256, 0n, 0n, 1n, buyer.account.address, deadline, 0n] })).rejects.toThrow('Invalid budget')
+		await expect(buyer.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, cash, 5_000n, maxUint256, maxUint256, 0n, 0n, 1n, buyer.account.address, deadline, cash] })).rejects.toThrow('Purchase fee exceeds budget')
 		expect(await balance()).toBe(beforeRouter)
 		const lock = '0x0000000000000000000000000000000000000001'
 		const recipient = recipientIsLock ? lock : buyer.account.address
-		const initializeRequest = { abi: routerArtifact.abi, address: router, functionName: 'createPairAndInitializeWithCollateral', args: [pool, cash, 5_000n, maxUint256, maxUint256, 0n, 0n, 1n, recipient, deadline, 2n * cash] } as const
+		const initializeRequest = { abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, cash, 5_000n, maxUint256, maxUint256, 0n, 0n, 1n, recipient, deadline, 2n * cash] } as const
 		const initial = (await buyer.simulateContract(initializeRequest)).result
 		expect(initial.liquidity).toBe(initial.yesUsed - 1_000n)
 		expect(initial.yesUsed).toBe(initial.noUsed)
@@ -324,10 +326,10 @@ describe('ERC20 security pool collateral', () => {
 		const pair = await buyer.readContract({ abi: factoryArtifact.abi, address: factory, functionName: 'getPair', args: [pool] })
 		// Every token-funded route uses its own budget; a failed or successful call
 		// must not affect the funding mode of the next operation.
-		await writeContractAndWait(buyer, () => buyer.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'initializeWithCollateral', args: [pair, cash, 5_000n, maxUint256, maxUint256, 0n, 0n, 1n, buyer.account.address, deadline, 2n * cash] }))
-		await writeContractAndWait(buyer, () => buyer.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'addLiquidityWithCollateral', args: [pair, cash, maxUint256, maxUint256, 1n, buyer.account.address, deadline, 2n * cash] }))
-		await writeContractAndWait(buyer, () => buyer.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'enterPositionWithCollateral', args: [pair, cash, 1, 1n, buyer.account.address, deadline, 2n * cash] }))
-		await expect(buyer.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'enterPosition', args: [pair, cash, 1, 1n, buyer.account.address, deadline], value: 2n * cash })).rejects.toThrow('Use collateral token entry')
+		await writeContractAndWait(buyer, () => buyer.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, cash, 5_000n, maxUint256, maxUint256, 0n, 0n, 1n, buyer.account.address, deadline, 2n * cash] }))
+		await writeContractAndWait(buyer, () => buyer.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, cash, 0n, maxUint256, maxUint256, 0n, 0n, 1n, buyer.account.address, deadline, 2n * cash] }))
+		await writeContractAndWait(buyer, () => buyer.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'enterPosition', args: [pair, cash, 1, 1n, buyer.account.address, deadline, 2n * cash] }))
+		await expect(buyer.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'enterPosition', args: [pair, cash, 1, 1n, buyer.account.address, deadline, 2n * cash], value: 2n * cash })).rejects.toThrow('Send no ETH for non-WETH collateral')
 		expect(await buyer.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [router] })).toBe(0n)
 		expect(await buyer.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'allowance', args: [router, services] })).toBe(0n)
 		expect(await buyer.getBalance({ address: router })).toBe(0n)

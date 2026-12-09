@@ -1,58 +1,8 @@
-import type { EcosystemSnapshot, OperationDefinition, OperationEvidence, PlanningOptions, PoolSnapshot } from '../types.ts'
-import { allowance, amount, choose, eligible, encodePreflightCall, encodeStep, erc20WalletDebit, eventEvidence, mixSeed, ONE_TOKEN, optionAmount, planBase, tokenInventory } from '../planning.ts'
+import type { EcosystemSnapshot, OperationDefinition, OperationEvidence, PlanningOptions } from '../types.ts'
+import { allowance, amount, choose, eligible, encodePreflightCall, encodeStep, erc20WalletDebit, mixSeed, ONE_TOKEN, optionAmount, planBase, tokenInventory } from '../planning.ts'
 import { encodeAbiParameters, zeroAddress } from '@zoltar/bot-shared/ethereum'
-import { questionLedgerAbi, questionForkerAbi } from '@zoltar/bot-shared/contracts/abi'
+import { questionForkerAbi } from '@zoltar/bot-shared/contracts/abi'
 import { BINARY_OUTCOME_NONE, childRouteTopologyCapacityBlocker } from './planning.ts'
-
-/** A forked pool whose child escalation game is initialized but not yet resumed, funded or not. */
-function isAwaitingEscalationResume(pool: PoolSnapshot) {
-	return pool.awaitingForkContinuation && pool.systemState === 0 && pool.escalationGame !== zeroAddress && pool.escalationForkResumedAt === '0'
-}
-
-function isResumableEscalation(pool: PoolSnapshot) {
-	return isAwaitingEscalationResume(pool) && pool.escalationForkCarryFundingComplete
-}
-
-function resumeEscalationPlan(snapshot: EcosystemSnapshot, pool: PoolSnapshot) {
-	return planBase({
-		definitionId: resumeEscalation.id,
-		ecosystem: 'statoblast',
-		label: resumeEscalation.label,
-		metadata: { pool: pool.address },
-		postconditions: ['Forked escalation game records its resumption time'],
-		priority: 'urgent',
-		risk: 'low',
-		snapshot,
-		steps: [encodeStep({ abi: questionLedgerAbi, evidence: [eventEvidence(pool.escalationGame, 'ForkContinuationResumed(uint256)')], functionName: 'resumeForkedEscalationGame', id: 'resume-escalation', label: 'Resume forked escalation game', to: pool.address })],
-	})
-}
-
-export const resumeEscalation: OperationDefinition = {
-	buildPlan(snapshot, options) {
-		const pool = choose(snapshot.pools.filter(isResumableEscalation), mixSeed(options.seed, resumeEscalation.id))
-		if (pool === undefined) return undefined
-		return resumeEscalationPlan(snapshot, pool)
-	},
-	buildLifecyclePlans(snapshot) {
-		return snapshot.pools.filter(isResumableEscalation).map(pool => resumeEscalationPlan(snapshot, pool))
-	},
-	enumerateLifecycleObstructingPresence(snapshot) {
-		return snapshot.pools.filter(isResumableEscalation).map(pool => ({ pool: pool.address }))
-	},
-	enumerateLifecyclePresence(snapshot) {
-		return snapshot.pools.filter(isAwaitingEscalationResume).map(pool => ({ pool: pool.address }))
-	},
-	classification: 'lifecycle-obligation',
-	contract: 'QuestionLedger',
-	description: 'Permissionlessly resumes a child escalation game after its fork continuation is initialized.',
-	discoveryInputs: ['pool fork continuation flag/state', 'child escalation game'],
-	ecosystem: 'statoblast',
-	evaluate: snapshot => eligible(snapshot.pools.some(isResumableEscalation) ? undefined : 'No fully funded child escalation game is waiting to resume'),
-	id: 'statoblast.escalation.resume',
-	label: 'Resume forked escalation game',
-	method: 'resumeForkedEscalationGame',
-	risk: 'low',
-}
 
 export function forkDefinition(kind: 'initiate' | 'create-child' | 'own-question'): OperationDefinition {
 	const id = `statoblast.fork.${kind}`

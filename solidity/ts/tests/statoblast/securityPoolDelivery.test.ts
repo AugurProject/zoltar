@@ -6,6 +6,7 @@ import { formatStorageSlot, getAddressMappingStorageSlot, getUintMappingStorageS
 import { balanceOfShares } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { getShareTokenSupplyAttoShares, redeemCompleteSet } from '../../testSupport/simulator/utils/contracts/questionLedger'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
+import { settlementOf } from '../../testSupport/securityPoolModules'
 
 describe('Statoblast: bound complete-set delivery', () => {
 	const fixture = useSecurityPoolFixture()
@@ -61,7 +62,7 @@ describe('Statoblast: forced ETH cannot price or fund security pool claims', () 
 		await fixture.mint(10n * unit, base.questionId, { minimumShares: 10n * unit })
 		expect(await getShareTokenSupplyAttoShares(owner(), pool.questionLedger)).toBe(10n * unit)
 		expect(await balanceOfShares(owner(), pool.shareToken, base.genesisUniverse, other().account.address)).toEqual([10n * unit, 10n * unit, 10n * unit])
-		expect(await owner().readContract({ ...securityPool, functionName: 'quoteQuestionSettlement', args: [pool.questionLedger, 10n * unit] })).toBe(10n * unit)
+		expect(await owner().readContract({ ...(await settlementOf(owner(), securityPool.address)), functionName: 'quoteRedemptionAt', args: [pool.questionLedger, 10n * unit] })).toBe(10n * unit)
 		await redeemCompleteSet(other(), pool.questionLedger, 10n * unit)
 		expect(await getShareTokenSupplyAttoShares(owner(), pool.questionLedger)).toBe(0n)
 		expect(await balanceOfShares(owner(), pool.shareToken, base.genesisUniverse, other().account.address)).toEqual([0n, 0n, 0n])

@@ -55,9 +55,10 @@ describe('trading economic bounds', () => {
 		const enter = decodeFunctionData({ abi: twoWayConstantProductRouterAbi, data: planData('trading.position.enter') })
 		const exit = decodeFunctionData({ abi: erc1155Abi, data: planData('trading.position.exit') })
 		const redeem = decodeFunctionData({ abi: erc1155Abi, data: planData('trading.complete-set.redeem') })
-		positive(add.args[2], 'router add maximum YES')
-		positive(add.args[3], 'router add maximum NO')
-		positive(add.args[4], 'router add minimum liquidity')
+		// provideLiquidity(pool, mint, conditionalYesBps = 0 for an add, maxYes, maxNo, minYes, minNo, minLiquidity, ...)
+		positive(add.args[3], 'router add maximum YES')
+		positive(add.args[4], 'router add maximum NO')
+		positive(add.args[7], 'router add minimum liquidity')
 		positive(enter.args[3], 'router enter minimum long shares')
 		expect(exit.args[4]).not.toBe('0x')
 		expect(redeem.args[4]).not.toBe('0x')
@@ -67,7 +68,7 @@ describe('trading economic bounds', () => {
 		const directSnapshot = openTradingSnapshot()
 		const directPair = directSnapshot.pairs[0]
 		if (directPair === undefined) throw new Error('Trading pair fixture is missing')
-		directPair.status = 6
+		directPair.status = 5
 		directPair.totalSupply = '0'
 		directPair.yesReserve = '0'
 		directPair.noReserve = '0'

@@ -65,7 +65,10 @@ test('saved questions and pools share a block-pinned fork read before reading ea
 						return result(7n)
 					case 'branches':
 						expect(call.address).toBe(controller)
-						return result([0n, 2n, 0n, 0n, 0n, true, false, false, zeroAddress, 0n])
+						return result([0n, 2n, 0n, 0n, 0n, true, false, zeroAddress, 0n])
+					case 'isReady':
+						expect(call.address).toBe(controller)
+						return result(false)
 					case 'annualFeeBps':
 					case 'minimumPurchaseFeeAttoEth':
 						return result(0n)
