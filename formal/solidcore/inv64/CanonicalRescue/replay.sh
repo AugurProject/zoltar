@@ -4,7 +4,7 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(cd "$here/../../../.." && pwd)
 lean=$(realpath "$(command -v "${LEAN:-lean}")")
-solc=$(realpath "$(command -v "${SOLC_035:-solc-0.8.35}")")
+solc=$(realpath "$(command -v "${SOLC_039:-solc-0.8.39}")")
 [[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]]
 scratch=$(realpath "${TMPDIR:-/tmp}")
 case "$scratch/" in

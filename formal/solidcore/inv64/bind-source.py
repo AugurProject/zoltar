@@ -7,7 +7,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-BASELINE = 'de4776bf5475d37aee5fe609764b6f04eac959f6'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
+# The branch carries one test-only difference from main: the INV-35 harness wrapper added
+# by f8787e6eb6. It is accounted for by its exact blob ID rather than excluded.
+BRANCH_ONLY = {
+    'solidity/contracts/trading/test/TwoWayConstantProductMathHarness.sol':
+        'ee717e0a1b4214a388f67fba13c3786b45e7213f',
+}
 ROOT = 'solidity/contracts/'
 ORACLE = 'contracts/statoblast/openOracle/'
 VENDOR = ORACLE + 'openzeppelin/contracts/'
@@ -32,17 +38,22 @@ def compile_sources(repo, compiler):
         contents = (repo / path).read_bytes()
         header = f'blob {len(contents)}\0'.encode()
         actual = hashlib.sha1(header + contents).hexdigest()
-        require(kind == 'blob' and actual == oid, f'Solidity differs from {BASELINE}: {path}')
+        require(kind == 'blob' and (actual == oid or BRANCH_ONLY.get(path) == actual),
+                f'Solidity differs from {BASELINE}: {path}')
         key = path.removeprefix('solidity/')
         content = contents.decode().replace('\r\n', '\n')
+        # The main compiler profile compiles OpenOracle's exact 0.8.28 pragma and the
+        # imported WETH9/Multicall3 0.8.35 pragmas as 0.8.39.
         if key.startswith(ORACLE):
-            content = content.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.35;')
+            content = content.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.39;')
+        if key in ('contracts/statoblast/WETH9.sol', 'contracts/statoblast/Multicall3.sol'):
+            content = content.replace('pragma solidity 0.8.35;', 'pragma solidity 0.8.39;')
         sources[key] = content
         if key.startswith(VENDOR):
             sources['@openzeppelin/contracts/' + key.removeprefix(VENDOR)] = content
 
     version = subprocess.check_output([compiler, '--version'], text=True)
-    require('Version: 0.8.35+commit.47b9dedd.' in version, version)
+    require('Version: 0.8.39+commit.ce47f2c8.' in version, version)
     request = {
         'language': 'Solidity',
         'sources': {key: {'content': value} for key, value in sources.items()},
@@ -82,8 +93,8 @@ def bind(sources, compiled):
                 f'{file}.{name} has unexpected statements: {actual}')
         return node
 
-    def contains(file, name, *expected, contract=None):
-        body = fragment(member(file, name, contract or file)['body'])
+    def contains(file, name, *expected, contract=None, kind='FunctionDefinition'):
+        body = fragment(member(file, name, contract or file, kind)['body'])
         for excerpt in expected:
             _, found, body = body.partition(excerpt)
             require(found, f'{file}.{name} lacks ordered source clause: {excerpt}')
@@ -109,7 +120,7 @@ def bind(sources, compiled):
         '// An owner may rescue its liquidating position in place, as a takeover from another of its '
         '// addresses could. The rescue must hold at the takeover repair price under a fresh price. '
         'if (position.maxHealthyPrice < liquidationPrice) { _requireFresh(); '
-        'require(maximumHealthyPriceOf(position.rep + amount, position.commitment, securityMultiplierBps) '
+        'require(maximumHealthyPriceOf(position.rep + amount, position.commitment, securityMultiplierBps()) '
         ">= conservativePrice, 'Deposit must fully rescue the liquidating position'); } "
         '_replace(account.positionId, position.rep + amount, position.commitment); }',
         'repToken().safeTransferFrom(owner, address(this), amount);',
@@ -124,28 +135,35 @@ def bind(sources, compiled):
     statements(state, 'isPriceValid', 'return block.timestamp < priceValidUntil;')
     statements(state, '_capitalOwner',
                'return msg.sender == address(this) && reportOwner != address(0) ? reportOwner : msg.sender;')
-    statements(ledger, 'executeReportOperation',
-               "require(msg.sender == ICapitalLedgerAccounting(securityPool).priceFeed(universeId()), 'Only canonical shared feed');",
+    report = statements(ledger, 'executeReportOperation',
                "require(!entered && reportOwner == address(0) && sponsor != address(0), 'Capital operation active');",
+               "require(data.length >= 4 && _isReportOperation(bytes4(data)), 'Not a report operation');",
                'reportOwner = sponsor;', '(bool success, bytes memory result) = address(this).call(data);',
                'if (!success) DelegateCall.bubbleRevert(result);', 'reportOwner = address(0);')
+    # Main authenticates the canonical feed in the modifier and keeps the selector allowlist
+    # in the ledger; both deposit entries are listed.
+    require([item['modifierName']['name'] for item in report['modifiers']] == ['onlyPriceFeed'],
+            'Report operations must authenticate the canonical feed')
+    contains(ledger, 'onlyPriceFeed',
+             "require(msg.sender == ISecurityPool(securityPool()).priceFeed(universeId()), 'Only canonical shared feed')",
+             kind='ModifierDefinition')
+    contains(ledger, '_isReportOperation', 'selector == this.deposit.selector',
+             'selector == this.depositAndSetHealthTarget.selector')
     statements(
         ledger, '_replace',
-        'uint256 maxPrice = maximumHealthyPriceOf(rep, commitment, securityMultiplierBps);',
+        'uint256 maxPrice = maximumHealthyPriceOf(rep, commitment, securityMultiplierBps());',
         'commitmentIndex.replace(id, rep, commitment, maxPrice);',
         'if (commitment == 0 || (isPriceValid() && maxPrice >= liquidationPrice)) commitmentIndex.clearLiquidation(id);',
     )
     pool = 'SecurityPool'
+    # The ledger is a clone bound to its universe ID (word 0) and that universe's REP (word 1).
     contains(pool, '_createCapital',
-             'capital = deployers.capital.create(capitalImplementation, universeId)',
-             'capital.initialize(deployers.commitments.create(address(capital))',
+             'address rep = address(zoltar.getRepToken(universeId))',
+             "require(rep != address(0), 'Capital REP unavailable')",
+             'capital = SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, abi.encode(universeId, rep, address(this),',
+             'capital.initialize(',
              'capitalLedger[universeId] = capital')
-    contains('SecurityPoolModuleDeployers', 'create',
-             'implementation.securityPool() == msg.sender',
-             'implementation.zoltar().getRepToken(universeId)',
-             'SecurityPoolBoundClones.create(address(implementation), abi.encodePacked(universeId, rep))',
-             contract='SecurityPoolCapitalLedgerDeployer')
-    contains(state, 'repToken', 'SecurityPoolBoundClones.universeBindings()', 'return IERC20(token)')
+    contains(state, 'repToken', 'return IERC20(SecurityPoolBoundClones.boundAddress(1, CAPITAL_BINDING_WORDS))')
     contains(state, '_settleOwner', 'Owner storage account = owners[owner].account',
              'uint96 id = account.positionId', 'commitmentIndex.claim(id)',
              'if (commitment == 0) account.positionId = 0')
@@ -154,21 +172,20 @@ def bind(sources, compiled):
                'return priceTimestamp != 0 && priceTimestamp + priceValidityWindowSeconds() > block.timestamp;')
     contains(feed, '_validateSettledReport',
              'priceTimestamp = uint256(finalReportTimestamp) + settlementTime',
-             "if (!_isFreshPriceTimestamp(priceTimestamp)) return ('Report stale', 0, 0)",
+             'if (!_isFreshPriceTimestamp(priceTimestamp)) return (PriceReportRejectionReason.Stale, 0, 0)',
              'price = Math.mulDiv(amount2, SecurityPoolUtils.PRICE_PRECISION, amount1)')
     contains(feed, '_completeReport', 'lastPrice = candidatePrice',
-             'onSharedPriceAccepted(universeId(), candidatePrice, uint48(priceTimestamp + validForSeconds))',
+             'securityPool().capitalLedger(universeId()).acceptPrice(candidatePrice, uint48(priceTimestamp + validForSeconds), acceptedEpoch, targetPriceErrorForDispute)',
              '_executeReportOperations(reportId, candidate.sponsor)')
-    contains(feed, '_isReportOperation', 'selector == SecurityPoolCapitalLedger.deposit.selector',
-             'selector == SecurityPoolCapitalLedger.depositAndSetHealthTarget.selector')
-    contains(feed, '_executeReportOperations', 'capitalLedger(universeId())',
-             'abi.encodeCall(IReportOperations.executeReportOperation, (sponsor, ownerData))',
+    contains(feed, '_executeReportOperations', 'address ledger = address(securityPool().capitalLedger(universeId()))',
+             'abi.encodeCall(IReportOperations.executeReportOperation, (sponsor, operation.data))',
              '(success, ) = ledger.call')
-    contains(pool, 'onSharedPriceAccepted',
-             'msg.sender == factory.sharedPriceFeeds(address(this), universeId)',
-             'capitalLedger[universeId].acceptPrice(price, validUntil)')
-    contains(ledger, 'acceptPrice', 'msg.sender == securityPool',
-             'abi.encodeCall(lifecycleDelegate.acceptPrice, (feed, price, validUntil))')
+    accept = member(ledger, 'acceptPrice', ledger)
+    require([item['modifierName']['name'] for item in accept['modifiers']] == ['onlyPriceFeed'],
+            'Price acceptance must authenticate the canonical feed')
+    contains(pool, 'priceFeed', 'return factory.sharedPriceFeeds(address(this), universeId)')
+    contains(ledger, 'acceptPrice',
+             'abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.acceptPrice, (price, validUntil, epoch, uncertainty))')
     lifecycle = 'SecurityPoolCapitalLifecycleDelegate'
     contains(lifecycle, 'acceptPrice',
              'conservativePrice = OraclePriceMath.conservativePrice(price, uncertainty)',

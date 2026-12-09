@@ -4950,23 +4950,31 @@
 		},
 		"formal/solidcore/inv63/README.md": {
 			"historical": "3281c01610ce165215be97651d1c8ddc2155d74a9fb5ee11b23b6a655a380e00",
-			"migrated": "e5d588ede218406e1f01e91da69e3e254ba0673f87242223f5180eb75e390964"
+			"migrated": "1165460f95dcd966f8a34e711fe39ec03dee6d7a8398930df5fce53c6d23a243"
+		},
+		"formal/solidcore/inv63/bind-source.py": {
+			"historical": "94c3d57cf6bd949eba19d3adf0cdb13763bcc0887980d13b840ac15390627be2",
+			"migrated": "f2d2f8ed0d2af48888abad371814b40a7356ac03a21588bc695e04131cf69425"
 		},
 		"formal/solidcore/inv63/replay.sh": {
 			"historical": "197eeb42d12036ad6364a62e83c80791a66f133e266fa3ae12ea9e1b27eca80b",
-			"migrated": "aeccc379639e1d6747a3abcf942d118cf5527891bde6d74eb0419e18fd851f13"
+			"migrated": "264f2d4943ca99b1bbb55de150d3c9dffd08bdef4d97b48239d72241279790a1"
 		},
 		"formal/solidcore/inv64/CanonicalRescue/README.md": {
 			"historical": "8b66c237cb3a9fefe9bc3982a2d9768c65e4667d5d2c4085400e62cd788f83c7",
-			"migrated": "efff521f42025adef0da8c192cb393b35de8d8f1b85699427f4942200d586903"
+			"migrated": "69d3d19a65b148c58149e83d25d886b734e07cdd8fa6f59522a790c4d1db82e5"
+		},
+		"formal/solidcore/inv64/CanonicalRescue/baseline.sha256": {
+			"historical": "af9602e08adfc7a1acc5f40f99680ae066bdc1319fb4199a95c035b2dd65f892",
+			"migrated": "743ff095521a5538b1d48dcd990be747e0d0515ff06d9dc8c25126c062054c8a"
 		},
 		"formal/solidcore/inv64/CanonicalRescue/bind.py": {
 			"historical": "b79e3c84df58b2548294630724f93110f8ab5467af24b3825682fd5a56573be3",
-			"migrated": "c8bcb5cf58c66a4887e509d5a2ec4fcf82ac1417aeb9ff907292328274e2e7d4"
+			"migrated": "61ca568024fa544121ab323a88231fdc7dad44c306d3f1ab56e3b2ac0397daed"
 		},
 		"formal/solidcore/inv64/CanonicalRescue/replay.sh": {
 			"historical": "c8f2d3d91e6b4fd791c1faa5ad8f3189cc9c0a5c2dbfef2a347975ac1050e579",
-			"migrated": "c2b2696c33f520143597cbfe8a58f13dcec15a02d2c786423758d452b77dbb82"
+			"migrated": "8e3cf017d859f326376edb88486504aa026740532e161124f07badd140c5c9f8"
 		},
 		"formal/solidcore/inv64/CombinedDeposit/Audit.lean": {
 			"historical": "93849dc7ef65c010b6ae66ac9bd661071d98b2f54f0fe31ef2872664d5f4c9b3",
@@ -5022,11 +5030,11 @@
 		},
 		"formal/solidcore/inv64/ObservedPrice/README.md": {
 			"historical": "3221c5a807db6120a97238e6b26cc97e8ccd48449520dd0a6da83944bae9e71b",
-			"migrated": "e556220701151fb05a7e5681657376b33d6562dd3c5b717d265fba360e203831"
+			"migrated": "72c4bccdf09039829f6922d9c7864d0caa732a60c547f72d2414abf629f47813"
 		},
 		"formal/solidcore/inv64/ObservedPrice/replay.py": {
 			"historical": "d7f5432cef0c13ae56e67a6424916e44626b91d4b2df825c1514dceed1cd9def",
-			"migrated": "1ae02346c0e3ccab927a4ec2b0551df48dfd5f6783793bd3f71cd97b7b4ca569"
+			"migrated": "dbbdfd0a10505d64c1d078312e962af0e76674ec12557aeef8aa4736bd45cd15"
 		},
 		"formal/solidcore/inv64/PublicOpening/PublicOpening.lean": {
 			"historical": "3b9b009ed25493e2c61eba53a8f03b5c427c727081166591e39a76d3fb9e4d89",
@@ -5042,7 +5050,7 @@
 		},
 		"formal/solidcore/inv64/README.md": {
 			"historical": "7b0957d613bc98219772cc8fdeabc58ecb3d721c48bec8adbcb28ce5ad400dda",
-			"migrated": "4667e67172d78704ef896cbcf12bae788781315592a56daa7b24b2ddf93f07b4"
+			"migrated": "cd5e3c81f97d3288552f6f09edce1dfc7bf5470b50fac4bc25bd80f23d8e6036"
 		},
 		"formal/solidcore/inv64/RejectedDeposit/Audit.lean": {
 			"historical": "1cbc6f8e0a034f67fad54ff210d8c9011c57bb0833e346399461823fe67879f2",
@@ -5088,9 +5096,13 @@
 			"historical": "b380d0f097f85a3a168d69d5549a935cf813faa0c4a87f3b1e17f94208360756",
 			"migrated": "8db61082bafb5cbb9d1cb950397b40d444f6d4bfae62514b0266c090adac2ef9"
 		},
+		"formal/solidcore/inv64/bind-source.py": {
+			"historical": "79f9b851188c5cab03c16a4911bf280af013411a3dc322b005bdb4ca9498213b",
+			"migrated": "6ec277998976418ee04d0f172e2f9e8c2c093a52fb4155048192941f5dcb268e"
+		},
 		"formal/solidcore/inv64/replay.sh": {
 			"historical": "6a672d424788a04986a9c1697120b0e02c8ac9fd9059611e9f11a69fc5aa8205",
-			"migrated": "61cc084271afd1e0b68927ae753b89b58fffa760bdab630f4955e472ea2549ec"
+			"migrated": "8ea99b6a40a239342a1297fff53bd5289df61e85abdf03e743c668079232a125"
 		},
 		"formal/solidcore/inv66/Inv66.lean": {
 			"historical": "8c387e303556a7419f99b3fac558e9644a8fca87867fd7a2e0f3a4dc7907ee7a",

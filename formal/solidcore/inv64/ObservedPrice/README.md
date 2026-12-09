@@ -37,14 +37,15 @@ their own premises.
 
 ## Replay
 
-From the repository root with Python 3, Lean 4.36.0 and native solc 0.8.35:
+From the repository root with Python 3, Lean 4.36.0 and native solc 0.8.39:
 
 ```sh
 python3 -IB formal/solidcore/inv64/ObservedPrice/replay.py \
   --lean /path/to/lean --solc /path/to/solc
 ```
 
-At baseline `dc6af02cae` the replay rebinds the published INV-64 guard,
+At main `4e35331bcc` the replay reuses the parent INV-64 binder, which it requires to
+be pinned to the same revision, and rebinds the published INV-64 guard,
 replacement, prices and getter checks. It checks the compiler-resolved
 direct writers of the four words, the two observation call sites and their
 branch conditions, rebuilds the parent proof, and checks both local axiom

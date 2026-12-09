@@ -1,6 +1,9 @@
 # INV-64 · In-place liquidation rescue
 
-Baseline **de4776bf5475d37aee5fe609764b6f04eac959f6**. The catalogue in
+Baseline main **4e35331bccf864d51559617cd82986ab517b20bc** (previously `de4776bf54`). The
+source check accounts for the branch-only INV-35 test harness wrapper
+(`solidity/contracts/trading/test/TwoWayConstantProductMathHarness.sol`, from `f8787e6eb6`)
+by its exact blob ID. The catalogue in
 `docs/reference/invariants.html#inv-64` covers an owner depositing REP into
 its own live position whose saved maximum healthy price is strictly below
 the accepted liquidation price.
@@ -8,7 +11,7 @@ the accepted liquidation price.
 ## Replay
 
 From the repository root, use Python 3.10+, Lean 4.36.0 and native Solidity
-0.8.35+commit.47b9dedd. Set `LEAN` and `SOLC_035` to the binaries if they
+0.8.39+commit.ce47f2c8. Set `LEAN` and `SOLC_039` to the binaries if they
 are absent from PATH under the default names.
 
 ```sh
@@ -16,7 +19,7 @@ bash formal/solidcore/inv64/replay.sh
 ```
 
 The driver checks the live Solidity source bytes against the baseline Git
-tree and type-checks that source set with native solc. It checks ordered
+tree and type-checks that source set with native solc under the main 0.8.39 compiler profile. It checks ordered
 statements of the key functions, including the resolved wrapper calls to
 `_deposit`, and checks source clauses on the surrounding route. It emits
 the checked arithmetic definitions and constants to scratch space, runs
@@ -28,11 +31,11 @@ no dependencies on earlier proofs.
 
 | Boundary | Binding at the baseline |
 | --- | --- |
-| Canonical ledger and REP | `SecurityPool._createCapital` installs the universe-bound ledger under `capitalLedger[universeId]` and initializes its controller-bound index. The deployer binds the clone to the universe ID and `Zoltar.getRepToken(universeId)`. |
-| Entries and owner | `deposit` and `depositAndSetHealthTarget` both call `_deposit` under `nonReentrant`. A direct call selects its immediate sender. The canonical feed whitelists both selectors and dispatches to the same universe's ledger with the recorded sponsor. `executeReportOperation` authenticates the feed, sets the sponsor and self-calls. Only this self-call inherits `reportOwner` through `_capitalOwner`. External callers keep their own identity. |
+| Canonical ledger and REP | `SecurityPool._createCapital` creates the ledger clone bound to the universe ID (word 0) and `Zoltar.getRepToken(universeId)` (word 1), initializes its index and fee-stream clones, and installs it under `capitalLedger[universeId]`. `repToken()` reads binding word 1. |
+| Entries and owner | `deposit` and `depositAndSetHealthTarget` both call `_deposit` under `nonReentrant`. A direct call selects its immediate sender. The canonical feed dispatches each in-bounds operation to the same universe's ledger with the recorded sponsor. `executeReportOperation` authenticates the feed through `onlyPriceFeed`, admits only the ledger's listed selectors, which include both deposit entries, sets the sponsor and self-calls. Only this self-call inherits `reportOwner` through `_capitalOwner`. External callers keep their own identity. |
 | Live position | After the open-universe and positive-amount guards, `_deposit` checkpoints collateral fees and settles only the effective owner's position. Index `claim` can release REP only from a retired leaf. The live branch therefore uses the same ID, REP and commitment as the original live position. A cleared pointer takes the free-REP branch and is outside this invariant. |
-| Accepted price | `SharedPoolPriceFeed._completeReport` publishes canonical updates through `SecurityPool.onSharedPriceAccepted`. The pool authenticates the factory's feed and forwards to that universe's ledger. The ledger authenticates the pool and invokes the lifecycle delegate, which caches the two rounded prices and the accepted expiry. The rescue uses ledger `isPriceValid`, with strict `block.timestamp < priceValidUntil`. The block at expiry is stale. |
-| Commitment and backing | The guard recomputes `maximumHealthyPriceOf(position.rep + amount, position.commitment, securityMultiplierBps)` and compares it to the cached pool `conservativePrice`. The lifecycle delegate passes that same price as the index takeover repair price. The model preserves both floors in the maximum-price calculation. At 100% health, inverting them gives the two ceilings in `requiredRepOf`. |
+| Accepted price | `SharedPoolPriceFeed._completeReport` publishes canonical updates by calling its universe's ledger `acceptPrice` directly. The ledger's `onlyPriceFeed` modifier accepts only the pool's registered feed, `factory.sharedPriceFeeds(pool, universeId)`, and invokes the lifecycle delegate, which caches the two rounded prices and the accepted expiry. The rescue uses ledger `isPriceValid`, with strict `block.timestamp < priceValidUntil`. The block at expiry is stale. |
+| Commitment and backing | The guard recomputes `maximumHealthyPriceOf(position.rep + amount, position.commitment, securityMultiplierBps())`, with the multiplier read from clone binding word 4, and compares it to the cached pool `conservativePrice`. The lifecycle delegate passes that same price as the index takeover repair price. The model preserves both floors in the maximum-price calculation. At 100% health, inverting them gives the two ceilings in `requiredRepOf`. |
 | In-place update and clock | The ledger passes the exact same ID and commitment to `_replace`. The index touches and rekeys the leaf in place, updating its REP and maximum price. Ownership stays on the position. Since the repair price is at least the liquidation price, the fresh successful replacement calls `clearLiquidation`, setting the position's mutation epoch to the current observation epoch. Any effective tree-path health epoch is at most that epoch. `_distressObservation` returns zero for a recovered price or the current effective epoch, so both clock accessors return zero regardless of older timestamp floors. |
 | Transfer and failure | The REP call is `safeTransferFrom(owner, address(this), amount)` on the bound token. For the token implementations and distinct accounts covered below, a successful transfer debits the effective owner's wallet and credits ledger custody by the same amount. That owner alone receives the indexed principal. The combined entry can subsequently fail its target check. Either failure rolls back the full ledger call, including checkpoint, replacement, clock and token effects. A sponsored operation bubbles the inner revert to the feed's low-level call, so the feed may record a failed attempt while keeping effects from price acceptance or earlier successful batch items. |
 
@@ -47,7 +50,9 @@ start another interval.
 
 ## Genesis REP transfer evidence
 
-The baseline mainnet deployment manifests agree with
+This section is historical evidence at `de4776bf54`; `check-genesis-rep.py` reads the
+manifests at that commit through Git and is not re-pinned to main. The baseline mainnet
+deployment manifests agree with
 `MAINNET_GENESIS_UNIVERSES` in
 [`genesisUniverses.ts`](../../../shared/zoltar/ts/deployment/genesisUniverses.ts).
 Each manifest's factory constructor encodes its Zoltar address, and each

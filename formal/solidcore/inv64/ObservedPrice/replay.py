@@ -1,5 +1,6 @@
 """Rebind the published rescue model and check the fresh-observation induction."""
 import argparse
+import hashlib
 import importlib.util
 import io
 import os
@@ -18,7 +19,11 @@ except ImportError:
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
-BASE = 'dc6af02caed05f8a40c338c85a3bc78a2230cec0'
+BASE = '4e35331bccf864d51559617cd82986ab517b20bc'
+PARENT_INPUTS = {
+    'bind-source.py': '6ec277998976418ee04d0f172e2f9e8c2c093a52fb4155048192941f5dcb268e',
+    'Inv64.lean': '9967b04118c0f56ce35e678411edab6ed1a59aa41497080a715fe3860293a52a',
+}
 
 
 def bind_price_writes(sources, compiled):
@@ -90,11 +95,18 @@ def main():
     parser.add_argument('--solc', required=True)
     args = parser.parse_args()
     binder = HERE.parent / 'bind-source.py'
-    PR3.require_clean(REPO, BASE, [str(binder), str(HERE.parent / 'Inv64.lean')])
+    # Pin the parent proof inputs this replay extends by content. The main baseline has no
+    # formal tree to compare against, so the reviewed digests are recorded here.
+    for path, expected in PARENT_INPUTS.items():
+        actual = hashlib.sha256((HERE.parent / path).read_bytes()).hexdigest()
+        if actual != expected:
+            raise SystemExit(f'Parent INV-64 input changed: {path}')
     spec = importlib.util.spec_from_file_location('rescue', binder)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    module.BASELINE = BASE
+    # The parent binder is itself pinned to main; this replay extends it in place.
+    if module.BASELINE != BASE:
+        raise SystemExit(f'Parent INV-64 binder is pinned to {module.BASELINE}, expected {BASE}')
     generated = io.StringIO()
     with redirect_stdout(generated):
         sources, compiled = module.compile_sources(REPO, args.solc)

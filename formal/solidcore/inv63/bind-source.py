@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-BASELINE = '932b90a9c3c639e04c8e2b7dc7d617744b483e0c'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 CLAUSE_SHA256 = 'c8edf5023600e81926e7962442d710eb073327f3be3a403c975091aef48dceec'
 ROOT_SOURCES = (
     'contracts/statoblast/SecurityPool.sol',
@@ -53,9 +53,12 @@ def load_sources(repo):
         require(hashlib.sha1(header + contents).hexdigest() == pinned.get(physical),
                 f'Solidity differs from the baseline: {physical}')
         content = contents.decode().replace('\r\n', '\n')
-        # Match the main compiler's OpenOracle pragma adjustment.
+        # Match the main compiler profile, which compiles OpenOracle's exact 0.8.28
+        # pragma and the imported WETH9/Multicall3 0.8.35 pragmas as 0.8.39.
         if physical.startswith(ORACLE):
-            content = content.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.35;')
+            content = content.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.39;')
+        if physical in ('contracts/statoblast/WETH9.sol', 'contracts/statoblast/Multicall3.sol'):
+            content = content.replace('pragma solidity 0.8.35;', 'pragma solidity 0.8.39;')
         sources[key] = content
         for path in re.findall(r"""(?m)^\s*import\b[^;]*?['"]([^'"]+)['"]""", content):
             if path.startswith('.'):
@@ -66,7 +69,7 @@ def load_sources(repo):
 
 def compile_ast(compiler, sources):
     version = run([compiler, '--version'], text=True)
-    require('Version: 0.8.35+commit.47b9dedd.' in version, version)
+    require('Version: 0.8.39+commit.ce47f2c8.' in version, version)
     request = {
         'language': 'Solidity',
         'sources': {key: {'content': value} for key, value in sources.items()},
@@ -130,7 +133,6 @@ def bind(sources, compiled):
     claims = 'SecurityPoolCapitalRepairAuctionDelegate'
     lifecycle = 'SecurityPoolCapitalLifecycleDelegate'
     coordinator = 'SecurityPoolForkCoordinator'
-    engine = 'SecurityPoolUniformPriceRepairAuction'
     index = 'SecurityPoolCommitmentIndex'
 
     def check_modifier(contract, function, modifier):
@@ -139,9 +141,9 @@ def bind(sources, compiled):
                 f'{contract}.{function}: missing {modifier}')
 
     for contract, function, modifier in [
-        (auction, 'submitBid', 'nonReentrant'), (auction, 'finalize', 'nonReentrant'),
-        (engine, 'submitBid', 'onlyController'), (claims, 'materializeBid', 'onlyDelegateCall'),
-        (ledger, 'materializeRepairAuctionBids', 'nonReentrant'),
+        (auction, 'submitBid', 'nonReentrant'), (auction, 'claimBid', 'onlyCapital'),
+        (claims, 'claimBid', 'onlyDelegateCall'),
+        (ledger, 'claimRepairAuctionBids', 'nonReentrant'),
         (ledger, 'takeOverRepairAuctionBid', 'nonReentrant'),
         (ledger, 'exportChoice', 'onlyForkAuthority'), (ledger, 'freeze', 'onlyForkAuthority'),
         (claims, 'install', 'onlyDelegateCall'),
@@ -153,52 +155,62 @@ def bind(sources, compiled):
         check_modifier(contract, function, modifier)
 
     sequence(auction, 'submitBid', [
-        'require(zoltar.getForkTime(universeId) == 0,',
-        'Collateral.pull(collateralToken, msg.sender, address(engine), lots * lotAttoEth)',
-        'bidId = engine.submitBid(msg.sender, lots, minimumAttoRepPerLot)',
+        "require(opened, 'Auction is not accepting bids')",
+        "require(bidCount < type(uint96).max, 'Auction bid identifiers exhausted')",
+        'bidId = ++bidCount',
+        'bids[bidId] = Bid({bidder: msg.sender, settled: false, claimed: false, lots: lots,',
+        'Collateral.pull(collateralToken, msg.sender, address(this), lots * lot)',
         'capital.registerRepairAuctionBidder(msg.sender)',
     ])
-    sequence(engine, 'submitBid', [
-        'require(bidCount < type(uint96).max,',
-        'bidId = ++bidCount',
-        'bids[bidId] = Bid({bidder: bidder, settled: false, feesRemoved: false,',
-    ])
     sequence(ledger, 'registerRepairAuctionBidder', [
-        'require(msg.sender == address(ICapitalRepairAuctions(forkAuthority).repairAuctions(universeId())),',
+        "require(msg.sender == address(ISecurityPoolForkCoordinator(forkAuthority).repairAuctions(universeId())), 'Only the repair auction')",
         'owners[bidder].unclaimedRepairAuctionBids += 1',
     ])
-    constructor = unique((node for node in contracts[auction]['nodes']
-                          if node.get('kind') == 'constructor'), 'repair auction constructor')
-    constructor_body = source(constructor['body'])
-    require('capital = securityPool.capitalLedger(child);' in constructor_body and
-            'engine = new SecurityPoolUniformPriceRepairAuction(address(this), collateralToken);'
-            in constructor_body, 'Missing canonical auction bindings')
-    sequence(auction, 'bidPosition', [
-        'if (!finalized) { (address bidder, bool settled, , , ) = engine.bids(bidId);',
-        'SecurityPoolUniformPriceRepairAuction.Fill memory fill = engine.previewBid(bidId)',
-        'return BidPosition(fill.bidder, fill.filledLots)',
+    # The coordinator's one-time initialization binds the clone to its universe's ledger.
+    sequence(auction, 'initialize', [
+        "require(msg.sender == forkAuthority() && lotAttoEth == 0, 'Collateral repair auction initialization unavailable')",
+        'ISecurityPool pool = securityPool()',
+        'SecurityPoolCapitalLedger ledger = pool.capitalLedger(universeId())',
+        'capital = ledger',
     ])
-    sequence(engine, 'previewBid', [
+    sequence(auction, 'bidPosition', [
+        'Bid storage bid = bids[bidId]',
+        'if (!finalized) {',
+        'Fill memory fill = previewBid(bidId)',
+        'return BidPosition(fill.bidder, fill.filledLots, bid.claimed)',
+    ])
+    # Before finalization only a settled (excluded) bid has a position, with no filled lots.
+    branch = member(auction, 'bidPosition')['body']['statements'][1]['trueBody']
+    start, length, file_id = map(int, branch['src'].split(':'))
+    open_branch = re.sub(r'//[^\n]*', '', sources[by_id[file_id]].encode()[start:start + length].decode())
+    require(' '.join(open_branch.split()) == "{ require(bid.settled, 'Auction has not been finalized'); return BidPosition(bid.bidder, 0, bid.claimed); }",
+            'Unexpected open-auction bid position')
+    sequence(auction, 'previewBid', [
         'Bid storage bid = bids[bidId]',
         'fill.bidder = bid.bidder',
-        'fill.filledLots = _acceptedPrefix(before + bid.lots) - _acceptedPrefix(before)',
     ])
-    sequence(claims, 'materializeBid', [
+    sequence(auction, 'claimBid', [
+        'position = bidPosition(bidId)',
+        'if (position.claimed) return position',
+        'bids[bidId].claimed = true',
+        'uint256 filledLots = position.filledLots',
+        'if (filledLots == 0) return position',
+    ])
+    sequence(claims, 'claimBid', [
         "require(!importing, 'Auction capital unavailable')",
         'ISecurityPoolRepairAuctionCapital auction = _repairAuction(forkAuthority, universeId())',
-        'ISecurityPoolRepairAuctionCapital.BidPosition memory bid = auction.bidPosition(bidId)',
+        'ISecurityPoolRepairAuctionCapital.BidPosition memory bid = auction.claimBid(bidId)',
         'address bidder = bid.bidder',
         "require(bidder != address(0), 'Auction bid missing')",
         'OwnerState storage state = owners[bidder]',
         'Owner storage account = state.account',
-        'if (repairAuctionBidClaimed[bidId]) return account.positionId',
-        'repairAuctionBidClaimed[bidId] = true',
+        'if (bid.claimed) return account.positionId',
         'state.unclaimedRepairAuctionBids -= 1',
         'if (bid.filledLots == 0) return account.positionId',
         'RepairAuctionCohort storage cohort = repairAuctionCohort',
         '_settleOwner(bidder)',
         '(, uint256 addedEth, ) = commitmentIndex.claim(cohort.positionId)',
-        'uint256 ethFees = auction.claimAndRemoveFees(bidId, addedEth)',
+        'uint256 ethFees = (bid.filledLots * cohort.feesPerLot) / REPAIR_AUCTION_FEES_PER_LOT_SCALE',
         'uint256 principal = bid.filledLots * cohort.repPerLot',
         'uint256 commitment = bid.filledLots * cohort.commitmentPerLot',
         'cohort.remainingLots -= bid.filledLots',
@@ -226,25 +238,25 @@ def bind(sources, compiled):
         "require(address(commitmentIndex) == address(0), 'Capital already initialized')",
         'commitmentIndex = index', 'forkAuthority = coordinator',
     ])
-    sequence(ledger, 'materializeRepairAuctionBids', [
+    sequence(ledger, 'claimRepairAuctionBids', [
         '_checkpointAccounting()',
         'positionIds = new uint96[](bidIds.length)',
         'for (uint256 slot = 0; slot < bidIds.length; slot++) positionIds[slot] = '
-        '_materializeRepairAuctionBid(bidIds[slot])',
+        '_claimRepairAuctionBid(bidIds[slot])',
     ])
-    require(len(member(ledger, 'materializeRepairAuctionBids')['body']['statements']) == 3,
+    require(len(member(ledger, 'claimRepairAuctionBids')['body']['statements']) == 3,
             'Batch wrapper must checkpoint exactly once before iterating')
     sequence(ledger, 'takeOverRepairAuctionBid', [
-        'uint96 id = _materializeRepairAuctionBid(bidId)',
+        'uint96 id = _claimRepairAuctionBid(bidId)',
         'return _takeOver(id, commitment, minimumTakeoverReward, maximumOwnRep, bounds, ENFORCE_TAKEOVER_BOUNDS)',
     ])
-    sequence(ledger, '_materializeRepairAuctionBid', [
-        'return abi.decode(DelegateCall.invoke(address(repairAuctionDelegate), '
-        'abi.encodeCall(repairAuctionDelegate.materializeBid, (bidId))), (uint96))',
+    sequence(ledger, '_claimRepairAuctionBid', [
+        'return abi.decode(DelegateCall.invoke(address(repairAuctionDelegate()), '
+        'abi.encodeCall(SecurityPoolCapitalRepairAuctionDelegate.claimBid, (bidId))), (uint96))',
     ])
     sequence(ledger, 'exportChoice', [
-        'return abi.decode(DelegateCall.invoke(address(lifecycleDelegate), '
-        'abi.encodeCall(lifecycleDelegate.exportChoice, (owner))), (ChoicePosition, uint256))',
+        'return abi.decode(DelegateCall.invoke(address(lifecycleDelegate()), '
+        'abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.exportChoice, (owner))), (ChoicePosition, uint256))',
     ])
     sequence('DelegateCall', 'invoke', [
         '(success, returnData) = target.delegatecall(callData)',
@@ -263,12 +275,12 @@ def bind(sources, compiled):
     sequence(coordinator, '_freeze', [
         "require(forkTime != 0, 'Native fork missing')",
         "require(clocks[universeId].ready, 'Prepare source branch first')",
-        'SecurityPoolCapitalLedger capital = securityPool.capitalLedger(universeId)',
-        'capital.freeze()',
+        'SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId)',
+        '(fork.backing, fork.commitment) = capital.freeze()',
     ])
     sequence(ledger, 'installRepairAuctionCohort', [
-        'DelegateCall.invoke(address(repairAuctionDelegate), '
-        'abi.encodeCall(repairAuctionDelegate.install, (adapter, lots, repPerLot, commitmentPerLot)))',
+        'DelegateCall.invoke(address(repairAuctionDelegate()), '
+        'abi.encodeCall(SecurityPoolCapitalRepairAuctionDelegate.install, (adapter, lots, repPerLot, commitmentPerLot)))',
     ])
     sequence(claims, 'install', [
         'require(importing && address(repairAuctionCohort.adapter) == address(0),',
@@ -276,26 +288,27 @@ def bind(sources, compiled):
         'uint256 commitment = lots * commitmentPerLot',
         'uint96 id = commitmentIndex.importPosition(adapter, principal, commitment, threshold, 0, 0, 0)',
         'repairAuctionCohort = RepairAuctionCohort({adapter: ISecurityPoolRepairAuctionCapital(adapter), '
-        'positionId: id, remainingLots: lots, repPerLot: repPerLot, commitmentPerLot: commitmentPerLot})',
+        'positionId: id, remainingLots: lots, repPerLot: repPerLot, commitmentPerLot: commitmentPerLot, '
+        'unallocatedFeesAttoEth: 0, feesPerLot: 0, feesPerLotRemainder: 0})',
     ])
     sequence(coordinator, '_finalize', [
         'uint256 raisedAttoEth = _settleBranchRepairAuction(child, branch)',
-        'securityPool.capitalLedger(child).finishForkImport(branch.parentCash + raisedAttoEth)',
+        'securityPool().capitalLedger(child).finishForkImport(branch.parentCash + raisedAttoEth)',
         'clocks[child].ready = true',
     ])
     settle = source(member(coordinator, '_settleBranchRepairAuction')['body'])
     require('repairAuction.finalize()' in settle and
-            'if (result.filledLots != 0) securityPool.capitalLedger(child).installRepairAuctionCohort('
-            'address(repairAuction), result.filledLots, result.attoRepPerLot, repairAuction.lotAttoEth());'
-            in settle, 'Missing auction finalization or cohort installation')
+            'capital.installRepairAuctionCohort(address(repairAuction), result.filledLots, result.attoRepPerLot, '
+            'repairAuction.lotAttoEth());' in settle and 'if (result.filledLots != 0) {' in settle,
+            'Missing auction finalization or cohort installation')
     sequence(coordinator, 'choose', [
         '_freeze(source)',
-        'SecurityPoolCapitalLedger parentCapital = securityPool.capitalLedger(source)',
+        'SecurityPoolCapitalLedger parentCapital = securityPool().capitalLedger(source)',
         '(SecurityPoolCapitalLedger.ChoicePosition memory position, uint256 target) = parentCapital.exportChoice(msg.sender)',
         'uint256 rep = position.rep',
         "require(rep != 0, 'No pledged fork principal')",
         'choices[source][msg.sender] = Choice(outcome, true)',
-        'securityPool.capitalLedger(child).importChoice(msg.sender, position, target)',
+        'securityPool().capitalLedger(child).importChoice(msg.sender, position, target)',
     ])
     sequence(lifecycle, 'exportChoice', [
         "require(frozen && !owners[owner].exported, 'Fork choice unavailable')",
@@ -421,7 +434,7 @@ def bind(sources, compiled):
     require('else commitmentIndex.transferTo(id, receiverId, debit, commitment,'
             in source(member(lifecycle, '_transferTakeoverPosition')['body']), 'Missing takeover merge')
     sequence(ledger, '_takeOver', [
-        'return abi.decode(DelegateCall.invoke(address(lifecycleDelegate), abi.encodeCall(lifecycleDelegate.takeOver,',
+        'return abi.decode(DelegateCall.invoke(address(lifecycleDelegate()), abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.takeOver,',
     ])
     sequence(index, 'takeover', [
         'cured = cure(id, repairPrice, multiplier, minimumCommitment, demand, 0, false)',
@@ -441,23 +454,23 @@ def bind(sources, compiled):
                                               'to.rep += rep', 'to.commitment += commitment'])
     sequence(index, 'split', ['receiverId = _create(receiver, batch, rep, commitment, receiverMaxPrice, remaining, 0)'])
     sequence(index, 'replace', ['leaf.rep = rep', 'leaf.commitment = commitment'])
-    sequence(claims, 'materializeBid', ['account.positionId = id', 'account.feesAttoEth += ethFees', 'return id'])
+    sequence(claims, 'claimBid', ['account.positionId = id', 'account.feesAttoEth += ethFees', 'return id'])
 
     sequence(ledger, 'freeze', [
-        'if (frozen) return', '_checkpointAccounting()',
-        '(frozenBackingAttoRep, frozenCommitmentAttoEth) = commitmentIndex.totals()',
+        "require(!frozen, 'Capital already frozen')", '_checkpointAccounting()',
+        '(backingAttoRep, commitmentAttoEth) = commitmentIndex.totals()',
         'frozen = true',
     ])
     sequence(ledger, '_checkpointAccounting', [
         'if (importing) return', 'if (checkpointing) return', 'checkpointing = true',
         'ICapitalServiceAccounting(services).checkpointCapitalFees(universeId(), '
         'uint48(Math.min(effectiveTime(), priceValidUntil)))',
-        '_creditEarnings(feeStreams.checkpoint() + resolutionFeeStreams.checkpoint())',
+        '_creditEarnings(feeStreams.checkpoint())',
         'checkpointing = false',
     ])
     services = 'SecurityPoolServices'
     sequence(services, 'checkpointCapitalFees', [
-        'SecurityPoolCapitalLedger capital = root.capitalLedger(universeId)',
+        'SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId)',
         "require(msg.sender == address(capital), 'Only universe capital ledger')",
         'if (!isSealed) {',
     ])
@@ -466,11 +479,10 @@ def bind(sources, compiled):
             in checkpoint and '_creditUniverse(universeId, stoppedFees, stoppedDemand);' in checkpoint,
             'Missing checkpoint fee callbacks')
     sequence(services, '_creditUniverse', [
-        'SecurityPoolCapitalLedger capital = ISecurityPoolServiceRoot(securityPool).capitalLedger(universeId)',
-        'if (fees != 0) _creditTimedFees(capital, fees)',
+        'SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId)',
+        'if (fees != 0) capital.creditDeferredTimedFees(fees)',
         'capital.synchronizeDemand(demand)',
     ])
-    sequence(services, '_creditTimedFees', ['capital.creditDeferredTimedFees(amount)'])
     check_modifier(ledger, 'creditDeferredTimedFees', 'onlyServices')
     sequence(ledger, 'creditDeferredTimedFees', ['_creditEarnings(cash)'])
     sequence(ledger, '_creditEarnings', [
@@ -542,7 +554,7 @@ def bind(sources, compiled):
     writes = assignments_to(pointer)
     require(writes == sorted([
         (capital_state, '_settleOwner', 'account.positionId = 0'),
-        (claims, 'materializeBid', 'account.positionId = id'),
+        (claims, 'claimBid', 'account.positionId = id'),
         (lifecycle, 'authorize', 'owner.positionId = id'),
         (lifecycle, '_transferTakeoverPosition', 'receiver.positionId = receiverId'),
         (lifecycle, 'importChoice', 'account.positionId = id'),
@@ -574,13 +586,21 @@ def bind(sources, compiled):
     check_references(counter, [
         (ledger, 'registerRepairAuctionBidder', 'owners[bidder].unclaimedRepairAuctionBids'),
         (ledger, 'unclaimedRepairAuctionBids', 'owners[owner].unclaimedRepairAuctionBids'),
-        (claims, 'materializeBid', 'state.unclaimedRepairAuctionBids'),
+        (claims, 'claimBid', 'state.unclaimedRepairAuctionBids'),
         (lifecycle, 'exportChoice', 'owners[owner].unclaimedRepairAuctionBids'),
     ])
-    check_references(member(state['name'], 'repairAuctionBidClaimed', 'VariableDeclaration'), [
-        (claims, 'materializeBid', 'repairAuctionBidClaimed'),
-        (claims, 'materializeBid', 'repairAuctionBidClaimed'),
+    # The claim flag lives in the auction's bid record. Only claimBid sets it, and only
+    # bidPosition reads it into the returned position.
+    bid_record = member(auction, 'Bid', 'StructDefinition')
+    flag = unique((field for field in bid_record['members'] if field['name'] == 'claimed'), 'bid claim flag')
+    check_references(flag, [
+        (auction, 'bidPosition', 'bid.claimed'),
+        (auction, 'bidPosition', 'bid.claimed'),
+        (auction, 'claimBid', 'bids[bidId].claimed'),
+        (auction, '_nextUnclaimedWinner', 'bids[id].claimed'),
     ])
+    require([write[2] for write in assignments_to(flag)] == ['bids[bidId].claimed = true'],
+            'Unexpected bid claim flag writes')
     bps = member('SecurityPoolUtils', 'BPS_DENOMINATOR', 'VariableDeclaration')['value']['value'].replace('_', '')
     require(bps.isdecimal(), 'Unexpected BPS denominator')
     sequence(capital_state, '_target', [
