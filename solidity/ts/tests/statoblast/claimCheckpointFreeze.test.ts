@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_QuestionForker_QuestionForker as forkerArtifact, Zoltar_Zoltar as zoltarArtifact } from '../../types/contractArtifact'
+import { statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_QuestionForker_QuestionForker as forkerArtifact } from '../../types/contractArtifact'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { approveToken } from '../../testSupport/simulator/utils/utilities'
-import { getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
+import { getRepTokenAddress, getZoltarNonDecisionThreshold } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { useSecurityPoolFixture } from './securityPoolFixture'
 
@@ -11,7 +11,7 @@ describe('Reporter claims: immutable security pool own-fork source', () => {
 	test('own-fork history freezes immediately because reporter withdrawals use child proofs', async () => {
 		const owner = fixture.owner()
 		const pool = fixture.poolFor(fixture.base.questionId).questionLedger
-		const threshold = await owner.readContract({ abi: zoltarArtifact.abi, address: getZoltarAddress(), functionName: 'getNonDecisionThresholdAttoRep', args: [fixture.base.genesisUniverse] })
+		const threshold = await getZoltarNonDecisionThreshold(owner, fixture.base.genesisUniverse)
 		await approveToken(owner, getRepTokenAddress(fixture.base.genesisUniverse), pool)
 		await fixture.base.mockWindow.setTime(fixture.base.questionData.endTime + 1n)
 		for (const outcome of [1, 2]) await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'depositWalletRepToEscalationGame', args: [outcome, threshold] }))

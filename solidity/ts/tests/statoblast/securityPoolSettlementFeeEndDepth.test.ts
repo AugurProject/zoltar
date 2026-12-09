@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { encodeDeployData, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as artifact } from '../../types/contractArtifact'
+import { deploySettlementBook } from '../../testSupport/boundClones'
 import { useIsolatedAnvilNode } from '../../testSupport/simulator/useIsolatedAnvilNode'
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
@@ -30,9 +31,7 @@ describe('Statoblast: fee-stream end keys have a bounded depth', () => {
 	const redeem = (questionId: bigint, shares: bigint) => gasOf(() => client.writeContract({ ...target(), functionName: 'redeem', args: [1n, questionId, shares, 0] }))
 	const stream = (questionId: bigint, rateAttoEthPerSecond: bigint, end: bigint) => gasOf(() => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [1n, questionId, rateAttoEthPerSecond * UNIT_SCALE, Number(end), 0] }))
 	const deployBook = async (granularity: bigint) => {
-		const receipt = await client.waitForTransactionReceipt({ hash: await client.sendTransaction({ data: encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [client.account.address, 1n, granularity] }) }) })
-		if (receipt.contractAddress === undefined) throw new Error('Settlement book deployment address missing')
-		address = receipt.contractAddress
+		address = await deploySettlementBook(client, client.account.address, 1n, Number(granularity))
 		await createBookWithFees(client, address, 0)
 	}
 	const question = async (questionId: bigint) => (await client.readContract({ abi: artifact.abi, address, functionName: 'question', args: [1n, questionId] }))[0]
@@ -98,7 +97,7 @@ describe('Statoblast: fee-stream end keys have a bounded depth', () => {
 
 	test('the constructor rejects zero granularity or granularity above 2^32', async () => {
 		for (const granularity of [0n, (1n << 32n) + 1n]) {
-			const deployment = client.sendTransaction({ data: encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [client.account.address, 1n, granularity] }), gas: CAP })
+			const deployment = client.sendTransaction({ data: encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [Number(granularity)] }), gas: CAP })
 			await expect(deployment).rejects.toThrow('Invalid fee end granularity')
 		}
 	})

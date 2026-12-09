@@ -1,4 +1,4 @@
-import { getAddress, toHex, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import { encodeAbiParameters, getAddress, parseAbiParameters, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 
 export function boundCloneRuntimeCode(implementation: Address, bindings: Hex): Hex {
 	return `0x363d3d373d3d3d363d73${implementation.slice(2)}5af43d82803e903d91602b57fd5bf3${bindings.slice(2)}`
@@ -17,6 +17,26 @@ export function boundCloneImplementation(code: Hex | undefined, bindings: Hex, l
 	return implementation
 }
 
-export function universeCloneBindings(universeId: bigint, token: Address): Hex {
-	return `${toHex(universeId, { size: 31 })}${token.slice(2)}`
+/** Bindings of a module clone bound to one address, such as a capital ledger's commitment index and fee streams. */
+export function addressCloneBindings(binding: Address): Hex {
+	return encodeAbiParameters(parseAbiParameters('address'), [binding])
+}
+
+/** Bindings of a security pool capital ledger clone, as `SecurityPool` appends them. */
+export function capitalCloneBindings(capital: { universeId: bigint; repToken: Address; securityPool: Address; zoltar: Address; securityMultiplierBps: bigint; minimumCommitmentAttoEth: bigint; lifecycleDelegate: Address; repairAuctionDelegate: Address }): Hex {
+	return encodeAbiParameters(parseAbiParameters('uint248, address, address, address, uint256, uint256, address, address'), [
+		capital.universeId,
+		capital.repToken,
+		capital.securityPool,
+		capital.zoltar,
+		capital.securityMultiplierBps,
+		capital.minimumCommitmentAttoEth,
+		capital.lifecycleDelegate,
+		capital.repairAuctionDelegate,
+	])
+}
+
+/** Bindings of a branch repair auction clone, as the fork coordinator appends them. */
+export function repairAuctionCloneBindings(auction: { forkAuthority: Address; securityPool: Address; universeId: bigint; closesAt: bigint; inventoryAttoRep: bigint; shortfallAttoEth: bigint }): Hex {
+	return encodeAbiParameters(parseAbiParameters('address, address, uint248, uint256, uint256, uint256'), [auction.forkAuthority, auction.securityPool, auction.universeId, auction.closesAt, auction.inventoryAttoRep, auction.shortfallAttoEth])
 }

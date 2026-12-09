@@ -9,26 +9,25 @@ import { IQuestionLedger } from './interfaces/IQuestionLedger.sol';
 import { SecurityPoolReporterLedger } from './SecurityPoolReporterLedger.sol';
 import { SecurityPoolSettlement } from './SecurityPoolSettlement.sol';
 import { SecurityPoolSettlementBook } from './SecurityPoolSettlementBook.sol';
-import { ISecurityPoolReporterLedger, ISecurityPoolReporterHost } from './interfaces/ISecurityPoolReporterLedger.sol';
+import { ISecurityPoolReporterLedger } from './interfaces/ISecurityPoolReporterLedger.sol';
+import { ISecurityPool } from './interfaces/ISecurityPool.sol';
 
-/// @dev One adapter for native game logic and security pool reporter custody. The factory
-/// starts games only for question ledgers bound to a security pool, so every game uses it.
+/// @dev One adapter for native game logic and security pool reporter custody. Every question
+/// ledger clone is bound to its security pool at creation, so every game uses it.
 library EscalationGameRepCustody {
 	using SafeERC20Ops for IERC20;
 
 	function securityPool(address questionLedger) internal view returns (address authority) {
-		IQuestionLedger pool = IQuestionLedger(payable(questionLedger));
-		if (pool.securityPoolCustody() == address(0)) return address(0);
-		authority = pool.securityPoolFactory().securityPoolOf(pool);
-		require(authority != address(0), 'Bound reporter security pool is missing');
+		authority = address(IQuestionLedger(payable(questionLedger)).securityPool());
+		require(authority != address(0), 'Reporter security pool required');
 	}
 
 	function ledger(address questionLedger) internal view returns (ISecurityPoolReporterLedger custody) {
-		return _ledgerOf(securityPool(questionLedger), questionLedger);
+		return _ledgerOf(securityPool(questionLedger));
 	}
 
-	function _ledgerOf(address authority, address questionLedger) private view returns (ISecurityPoolReporterLedger custody) {
-		address ledgerAddress = ISecurityPoolReporterHost(authority).reporterLedger(IQuestionLedger(payable(questionLedger)).universeId());
+	function _ledgerOf(address authority) private view returns (ISecurityPoolReporterLedger custody) {
+		address ledgerAddress = address(ISecurityPool(authority).reporters());
 		require(ledgerAddress.code.length != 0, 'Security pool reporter ledger is missing');
 		return ISecurityPoolReporterLedger(ledgerAddress);
 	}
@@ -36,13 +35,12 @@ library EscalationGameRepCustody {
 	/// @dev Fixed questions retain their inherited cutoff through unrelated forks,
 	/// including questions with trader shares but no reporter deposits or game.
 	function fixedQuestionFinalAfter(address authority, uint248 universe, uint256 questionId) internal view returns (uint48) {
-		ISecurityPoolReporterHost root = ISecurityPoolReporterHost(authority);
-		(SecurityPoolReporterLedger.Question memory reporter, ) = SecurityPoolReporterLedger(root.reporterLedger(universe)).question(universe, questionId);
+		ISecurityPool root = ISecurityPool(authority);
+		(SecurityPoolReporterLedger.Question memory reporter, ) = root.reporters().question(universe, questionId);
 		if (reporter.finalAfter != 0) return reporter.finalAfter;
-		// A pool still in staged setup has no settlement engine yet.
-		address engine = root.settlement();
-		if (engine == address(0)) return 0;
-		SecurityPoolSettlement settlement = SecurityPoolSettlement(engine);
+		// Every security pool has settlement custody from creation; an authority without one has no fixed claims.
+		SecurityPoolSettlement settlement = root.settlement();
+		if (address(settlement) == address(0)) return 0;
 		uint64 bookId = settlement.bookIds(universe);
 		if (bookId == 0) return 0;
 		(SecurityPoolSettlementBook.Question memory claim, ) = settlement.ledger().question(bookId, questionId);
@@ -59,7 +57,7 @@ library EscalationGameRepCustody {
 
 	/// @dev `authority` is `securityPool(questionLedger)` and `finalAfter` is already normalized.
 	function receiveDeposit(address authority, address questionLedger, address tokenAddress, uint256 amountAttoRep, uint48 finalAfter) internal {
-		ISecurityPoolReporterLedger custody = _ledgerOf(authority, questionLedger);
+		ISecurityPoolReporterLedger custody = _ledgerOf(authority);
 		IERC20(tokenAddress).safeTransfer(address(custody), amountAttoRep);
 		custody.depositAndScheduleFinality(address(this), amountAttoRep, _finalityInSecurityPoolTime(authority, questionLedger, finalAfter));
 	}
@@ -77,8 +75,8 @@ library EscalationGameRepCustody {
 	function scheduleFinality(address questionLedger, uint48 finalAfter) internal {
 		address authority = securityPool(questionLedger);
 		finalAfter = normalizeFinalAfter(finalAfter);
-		_ledgerOf(authority, questionLedger).scheduleFinality(address(this), _finalityInSecurityPoolTime(authority, questionLedger, finalAfter));
-		ISecurityPoolReporterHost(authority).onQuestionFinalityChanged(finalAfter);
+		_ledgerOf(authority).scheduleFinality(address(this), _finalityInSecurityPoolTime(authority, questionLedger, finalAfter));
+		ISecurityPool(authority).onQuestionFinalityChanged(finalAfter);
 	}
 
 	/// @dev `finalAfter` is already normalized.
@@ -86,7 +84,7 @@ library EscalationGameRepCustody {
 		return
 			finalAfter == 0
 				? 0
-				: ISecurityPoolReporterHost(authority).securityPoolTimeForNative(IQuestionLedger(payable(questionLedger)).universeId(), finalAfter);
+				: ISecurityPool(authority).forkController().securityPoolTimeForNative(IQuestionLedger(payable(questionLedger)).universeId(), finalAfter);
 	}
 	function normalizeFinalAfter(uint48 finalAfter) internal view returns (uint48) {
 		return finalAfter != 0 && finalAfter < block.timestamp ? CheckedCast.toUint48(block.timestamp) : finalAfter;

@@ -6,11 +6,7 @@ import { BinaryOutcomes } from '../BinaryOutcomes.sol';
 
 interface IShareToken {
 	function consumeSecurityPoolRecoveryCompleteSets(uint248 sourceUniverse, address holder, uint256 amountAttoShares) external returns (uint256 cumulativeClaimedAttoShares);
-	/// @notice Resulting authorization for `account`.
-	/// @param actor Constructor deployer for the initial owner authorization; already-authorized caller thereafter.
-	event AuthorizationUpdated(address indexed account, address indexed actor, bool authorized);
-
-	function authorize(IQuestionLedger _questionLedgerCandidate) external;
+	function registerQuestionLedger(uint248 universeId, IQuestionLedger questionLedger) external;
 	function canonicalQuestionLedgerByUniverse(uint248 universeId) external view returns (IQuestionLedger);
 	function mintCompleteSets(uint248 _universeId, address _account, uint256 amountAttoShares) external;
 	function burnCompleteSets(uint248 _universeId, address _owner, uint256 amountAttoShares) external;

@@ -1,24 +1,26 @@
 import { encodeDeployData, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
-import { buildSecurityPoolDeploymentRequest, buildSecurityPoolPrepareNextRequest, securityPoolAddressFromDeploymentLogs } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { buildSecurityPoolDeploymentRequest, securityPoolAddressFromDeploymentLogs } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import { DEFAULT_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS } from '@zoltar/statoblast-shared/initialReport/oracleInitialReport'
 import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as policyArtifact } from '../../../../types/contractArtifact'
 import { deployContract } from '../../../deployContract'
 import { type WriteClient, writeContractAndWait } from '../clients'
 import { getInfraContractAddresses, getQuestionLedgerAddresses } from './deployStatoblast'
 
-/** The protocol's security pool module deployers, as `buildSecurityPoolDeploymentRequest` expects them. */
-export function getTestSecurityPoolDeployers() {
+/** The protocol's shared security pool module implementations, as the security pool constructor's `Modules` struct. */
+export function getTestSecurityPoolModules() {
 	const infrastructure = getInfraContractAddresses()
 	return {
-		capital: infrastructure.securityPoolCapitalLedgerDeployer,
-		commitments: infrastructure.securityPoolCommitmentIndexDeployer,
-		fees: infrastructure.securityPoolCapitalFeeStreamsDeployer,
-		books: infrastructure.securityPoolSettlementBookDeployer,
-		settlement: infrastructure.securityPoolSettlementDeployer,
-		reporters: infrastructure.securityPoolReporterLedgerDeployer,
-		forks: infrastructure.securityPoolForkCoordinatorDeployer,
-		repairAuctions: infrastructure.securityPoolRepairAuctionDeployer,
-		services: infrastructure.securityPoolServicesDeployer,
+		capital: infrastructure.securityPoolCapitalLedgerImplementation,
+		capitalLifecycle: infrastructure.securityPoolCapitalLifecycleDelegate,
+		capitalRepairAuction: infrastructure.securityPoolCapitalRepairAuctionDelegate,
+		commitments: infrastructure.securityPoolCommitmentIndexImplementation,
+		fees: infrastructure.securityPoolCapitalFeeStreamsImplementation,
+		books: infrastructure.securityPoolSettlementBookImplementation,
+		settlement: infrastructure.securityPoolSettlementImplementation,
+		reporters: infrastructure.securityPoolReporterLedgerImplementation,
+		forks: infrastructure.securityPoolForkCoordinatorImplementation,
+		services: infrastructure.securityPoolServicesImplementation,
+		repairAuction: infrastructure.securityPoolRepairAuctionImplementation,
 	}
 }
 
@@ -39,7 +41,6 @@ export async function deployTestSecurityPool(client: WriteClient, universeId: bi
 	const receipt = await client.waitForTransactionReceipt({ hash: await client.sendTransaction({ ...request, gas: 16_777_216n }) })
 	if (receipt.status !== 'success') throw new Error('Test security pool deployment failed')
 	const securityPool = securityPoolAddressFromDeploymentLogs(receipt.logs, infrastructure.securityPoolFactory)
-	for (let stage = 0; stage < 4; stage++) await writeContractAndWait(client, () => client.sendTransaction({ ...buildSecurityPoolPrepareNextRequest({ caller: client.account.address, securityPool }), gas: 16_777_216n }))
 	await writeContractAndWait(client, () => client.writeContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'addQuestion', args: [questionId] }))
-	return { securityPool, ...getQuestionLedgerAddresses(zeroAddress, universeId, questionId, securityMultiplierBps, universeId, reportPriorityFeeAttoEthPerGas, securityPool) }
+	return { securityPool, ...getQuestionLedgerAddresses(zeroAddress, universeId, questionId, securityMultiplierBps, securityPool) }
 }

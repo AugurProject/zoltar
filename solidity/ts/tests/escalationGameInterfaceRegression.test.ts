@@ -9,7 +9,7 @@ const escalationGameContractName = 'EscalationGame'
 const escalationGameBytecodeSnapshotPath = `${import.meta.dir}/fixtures/escalationGameBytecode.snapshot.json`
 const eip170DeployedBytecodeLimitBytes = 24_576
 
-test('production games expose no ancestor checkpoint interface or linked libraries', () => {
+test('production games expose no ancestor checkpoint interface, direct deposit entry point, fallback, or linked libraries', () => {
 	const output = getEscalationGameOutput()
 	const abi = getArray(output['abi'], 'Game ABI missing')
 	const names = abi.map(entry => getRecord(entry, 'Invalid ABI entry')['name'])
@@ -26,8 +26,11 @@ test('production games expose no ancestor checkpoint interface or linked librari
 		'getForkCarrySnapshot',
 		'initializeForkCarryOutcome',
 		'forkCarrySnapshotOutcomesInitialized',
+		'depositRepOnOutcome',
 	])
 		assert.ok(!names.includes(removed))
+	// Wallet deposits enter only through the question ledger; no selector routing remains.
+	assert.ok(!abi.some(entry => getRecord(entry, 'Invalid ABI entry')['type'] === 'fallback'))
 	const evm = getRecord(output['evm'], 'Game EVM missing')
 	assert.deepStrictEqual(getRecord(evm['bytecode'], 'Creation bytecode missing')['linkReferences'], {})
 })

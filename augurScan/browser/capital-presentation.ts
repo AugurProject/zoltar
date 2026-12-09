@@ -80,7 +80,7 @@ const capitalEventTitles: Readonly<Record<string, string>> = {
 	PrincipalWithdrawn: 'Principal withdrawal',
 	CommitmentAuthorized: 'Commitment authorized',
 	EarningsClaimed: 'Earnings claim',
-	RepairAuctionBidMaterialized: 'Auction bid claimed',
+	RepairAuctionBidClaimed: 'Auction bid claimed',
 }
 
 /** An owner's own ledger event with REP in REP and commitment in the ledger's collateral; undefined for any other event. */
@@ -95,7 +95,7 @@ export const capitalEventPresentation = (item: Readonly<Record<string, unknown>>
 		PrincipalWithdrawn: () => `${amount(data['amountAttoRep'], 18, 'REP')} to ${account(data['recipient']) ?? 'unknown recipient'}`,
 		CommitmentAuthorized: () => `position ${integer(data['positionId']) ?? '—'} · ${amount(data['rep'], 18, 'REP')} backing ${commitment(data['commitment'])} · target health ${capitalHealthText(data['targetHealthFactorBps'])}`,
 		EarningsClaimed: () => commitment(data['ethAmount']),
-		RepairAuctionBidMaterialized: () => `bid ${integer(data['bidId']) ?? '—'} claimed into position ${integer(data['positionId']) ?? '—'} · ${amount(data['principal'], 18, 'REP')} principal · ${commitment(data['commitment'])} commitment`,
+		RepairAuctionBidClaimed: () => `bid ${integer(data['bidId']) ?? '—'} claimed into position ${integer(data['positionId']) ?? '—'} · ${amount(data['principal'], 18, 'REP')} principal · ${commitment(data['commitment'])} commitment`,
 	}
 	return { title, summary: summaries[String(item['event_name'])]?.() ?? title }
 }

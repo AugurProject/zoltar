@@ -36,14 +36,11 @@ contract TwoWayConstantProductFactory {
 		emit PairCreated(pool, shareToken, universeId, pair, feeBps);
 	}
 
-	/// @dev Returns the canonical ledger's immutable share token and universe.
+	/// @dev Returns the canonical ledger's immutable share token and universe. The security pool factory
+	/// registers a ledger and makes it its share token's canonical ledger in the same call.
 	function _validateCanonicalPool(IQuestionLedger pool) private view returns (IShareToken shareToken, uint248 universeId) {
-		require(address(pool) != address(0), 'Question ledger is zero');
-		require(address(pool.securityPoolFactory()) == address(securityPoolFactory), 'Wrong security pool factory');
-		bytes32 originId = securityPoolFactory.getQuestionLedgerOriginId(pool);
+		require(securityPoolFactory.securityPoolOf(pool) != address(0), 'Noncanonical question ledger');
 		universeId = pool.universeId();
-		require(address(securityPoolFactory.getQuestionLedger(originId, universeId)) == address(pool), 'Noncanonical question ledger');
 		shareToken = pool.shareToken();
-		require(address(shareToken.canonicalQuestionLedgerByUniverse(universeId)) == address(pool), 'Noncanonical share pool');
 	}
 }

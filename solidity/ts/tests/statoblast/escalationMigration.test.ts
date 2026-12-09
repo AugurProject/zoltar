@@ -58,7 +58,7 @@ describe('Statoblast: security pool reporting carry and atomic claims', () => {
 	const state = async (pool: Address, universe = fixture.base.genesisUniverse) => {
 		const owner = fixture.owner()
 		const game = await gameFor(pool)
-		const ledger = await owner.readContract({ ...securityPool(), functionName: 'reporterLedger', args: [universe] })
+		const ledger = await owner.readContract({ ...securityPool(), functionName: 'reporters' })
 		return {
 			game,
 			wallets: await Promise.all([owner, fixture.other()].map(sender => getERC20Balance(owner, getRepTokenAddress(universe), sender.account.address))),

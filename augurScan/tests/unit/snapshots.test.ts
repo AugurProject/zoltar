@@ -9,7 +9,7 @@ const coordinator = getAddress('0x3333333333333333333333333333333333333333')
 
 for (const [entityType, contractKind] of [
 	['pool', 'questionLedger'],
-	['auction', 'securityPoolUniformPriceRepairAuction'],
+	['auction', 'securityPoolRepairAuction'],
 	['escalation', 'escalationGame'],
 ] as const) {
 	test(`${entityType} snapshot reads match the compiled contract interfaces`, async () => {
@@ -17,8 +17,7 @@ for (const [entityType, contractKind] of [
 		const outputValues: Readonly<Record<string, readonly unknown[]>> = {
 			getOutcomeBalancesAttoRep: [[1n, 2n, 3n]],
 			clearing: [2n, 200n, 400n, 800n, true],
-			initialized: [true],
-			awaitingForkContinuation: [false],
+			opened: [true],
 			isEscalationResolved: [false],
 			isPriceValid: [false],
 			priceFeed: [coordinator],
@@ -71,7 +70,7 @@ test('samples a complete auction state through tagged reads', async () => {
 		repGrid: 1n,
 		depositedAttoEth: 400n,
 		bidCount: 3n,
-		initialized: true,
+		opened: true,
 		finalized: true,
 		clearing: [2n, 200n, 400n, 800n, true],
 	}
@@ -93,7 +92,7 @@ test('samples a complete auction state through tagged reads', async () => {
 
 test('records the auction collateral token metadata so attoEth amounts use its decimals', async () => {
 	const token = getAddress('0x5555555555555555555555555555555555555555')
-	const metadata: Readonly<Record<string, unknown>> = { collateralToken: token, symbol: 'USDC', decimals: 6n, initialized: true, finalized: false, clearing: [0n, 0n, 0n, 0n, false] }
+	const metadata: Readonly<Record<string, unknown>> = { collateralToken: token, symbol: 'USDC', decimals: 6n, opened: true, finalized: false, clearing: [0n, 0n, 0n, 0n, false] }
 	const read: StateRead = async (_address, _abi, functionName) => metadata[functionName] ?? 1n
 	const snapshot = await sampleEntityStateWithRead({ entityType: 'auction', entityIdentity: pool.toLowerCase(), address: pool }, read)
 	expect(snapshot.readStatus).toBe('success')
@@ -171,7 +170,7 @@ test('attributes a member ledger snapshot to its shared pool price feed', async 
 	const read: StateRead = async (_address, _abi, name) => {
 		if (name === 'priceFeed') return feed
 		if (name === 'isPriceValid') return true
-		if (name === 'awaitingForkContinuation' || name === 'isEscalationResolved') return false
+		if (name === 'isEscalationResolved') return false
 		return 1n
 	}
 	const snapshot = await sampleEntityStateWithRead({ entityType: 'pool', entityIdentity: pool, address: pool, coordinatorAddress: coordinator }, read)

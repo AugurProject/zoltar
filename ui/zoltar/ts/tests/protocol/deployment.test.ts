@@ -97,7 +97,7 @@ describe('contract deployment internals', () => {
 		const hash = keccak256('0x1234')
 		const profiles = [MAINNET_NETWORK_PROFILE, SEPOLIA_NETWORK_PROFILE].flatMap(profile => (['yes', 'no'] as const).map(outcome => getGenesisNetworkProfile(profile, outcome)))
 		for (const profile of profiles) {
-			const [module] = withExpectedDeploymentRuntimeCodeHashes([{ id: 'securityPoolCommitmentIndexDeployer', label: 'Commitment index deployer', address: PROXY_DEPLOYER_ADDRESS, dependencies: [], deploy: async () => ZERO_HASH, expectedRuntimeCodeHash: hash }], profile)
+			const [module] = withExpectedDeploymentRuntimeCodeHashes([{ id: 'securityPoolCommitmentIndexImplementation', label: 'Commitment index implementation', address: PROXY_DEPLOYER_ADDRESS, dependencies: [], deploy: async () => ZERO_HASH, expectedRuntimeCodeHash: hash }], profile)
 			expect(module?.expectedRuntimeCodeHash).toBe(hash)
 		}
 	})

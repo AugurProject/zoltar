@@ -1,5 +1,4 @@
 import { deployment as deploymentCopy } from '../../../copy/securityPoolTransactions.js'
-import { prepareStages } from '../../../copy/securityPoolCapital.js'
 import { invalidateStatoblastEntries } from '../../../protocol/statoblastEntries.js'
 import type { CollateralSymbol } from '../../../protocol/collateral.js'
 import { signal, useSignal } from '@preact/signals'
@@ -14,13 +13,13 @@ import { formatQuestionIdHex } from '@zoltar/ui-core-shared/lib/questionId.js'
 import { currentStateCheckFailed } from '@zoltar/ui-core-shared/copy/transaction.js'
 import { getActiveBackend } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
 import type { WriteOperationsParameters } from '../../../types/app.js'
-import { isUniverseForked, loadSecurityPoolSetup, securityPoolPreparationRequest, securityPoolAddressFromCreationReceipt, securityPoolContractRequest, securityPoolCreationRequest, sendSecurityPoolTransaction, type SecurityPoolTransaction } from '../../../protocol/securityPool.js'
+import { isUniverseForked, securityPoolAddressFromCreationReceipt, securityPoolContractRequest, securityPoolCreationRequest, sendSecurityPoolTransaction, type SecurityPoolTransaction } from '../../../protocol/securityPool.js'
 import { securityPoolUnsignedId } from '../lib/draft.js'
 import type { useSecurityPool } from './useSecurityPool.js'
 import * as copy from '../../../copy/securityPool.js'
 import { initialDeploymentDraft, parseDeploymentDraft, securityPoolDeploymentReviewDescription, type CuratedAdmissionMode, type DeploymentDraft, type SecurityPoolCreationDraft } from '../lib/creation.js'
 import { securityPoolAdmissionCreationRequest, requireSecurityPoolQuestionAdmission, requireSecurityPoolQuestionHorizon, requireSecurityPoolQuestionEligibility } from '../../../protocol/securityPoolAdmission.js'
-import { deploymentProgressJournal, samePendingDeployment, type PendingDeployment } from '../lib/deploymentProgress.js'
+import { deploymentProgressJournal, samePendingDeployment, type DeploymentProgress, type PendingDeployment } from '../lib/deploymentProgress.js'
 import { matchesQuestionRules, readDeploymentNonce, readSecurityPoolCreationCount } from '../../../protocol/deploymentRecovery.js'
 import { isDefiniteDeploymentRejection, readPendingDeploymentRecovery, supportsDeploymentNonce } from '../lib/deploymentWallet.js'
 import { withStatoblastRequestTimeout } from '../../../protocol/requestTimeout.js'
@@ -56,7 +55,7 @@ export function useSecurityPoolActions(model: ReturnType<typeof useSecurityPool>
 	const coordinationReason = journal.coordinationReason()
 	const snapshot = model.snapshot
 	const universeId = snapshot?.universeId ?? securityPoolUnsignedId(model.universeInput, 248) ?? 0n
-	const scope = mergeTransactionScopes(createTransactionScope('securityPool', snapshot?.securityPool ?? model.setup?.securityPool), createTransactionScope('security-pool-capital', snapshot?.capitalLedger))
+	const scope = mergeTransactionScopes(createTransactionScope('securityPool', snapshot?.securityPool), createTransactionScope('security-pool-capital', snapshot?.capitalLedger))
 	const walletReason = parameters.accountAddress === undefined ? (walletUnavailableReason ?? copy.connect) : undefined
 	const ownerReason =
 		walletReason ??
@@ -73,20 +72,12 @@ export function useSecurityPoolActions(model: ReturnType<typeof useSecurityPool>
 		if (!originEdited.current) updateDraft({ originInput: model.universeInput })
 	}, [model.universeInput])
 	const savedPool = progress?.pool
-	const verifiedSetup = savedPool !== undefined && model.setup?.securityPool !== savedPool ? undefined : model.setup
 	useEffect(() => {
 		const restored = journal.restored
 		if (restored?.pool === undefined || wallet === undefined) return
 		if (restored.pool.toLowerCase() === model.managerInput.toLowerCase() && wallet.toLowerCase() === model.ownerInput.toLowerCase() && restored.draft.originInput === model.universeInput) return
 		void model.load(restored.pool, wallet, restored.draft.originInput)
 	}, [journal, wallet])
-	const completedPool = verifiedSetup?.stage === 4 ? verifiedSetup.securityPool : undefined
-	useEffect(() => {
-		const deployment = journal.current.value
-		if (deployment === undefined || deployment.activated || deployment.pool === undefined || deployment.pool.toLowerCase() !== completedPool?.toLowerCase()) return
-		setEntityFavorite(localEntityScopeForNetwork(backend.profile, 'statoblast', 'pool'), deployment.pool, true)
-		saveProgress({ ...deployment, activated: true })
-	}, [savedPool, completedPool, journal, backend])
 	const originForkKey = draft.originInput.trim()
 	useEffect(() => {
 		if (!checkDeploymentOrigin) return
@@ -105,13 +96,18 @@ export function useSecurityPoolActions(model: ReturnType<typeof useSecurityPool>
 			current = false
 		}
 	}, [backend, checkDeploymentOrigin, originForkKey])
+	// The factory sets the pool up completely in its deployment transaction, so a deployed pool is ready to save.
+	const recordDeployedPool = (latest: DeploymentProgress, pool: Address) => {
+		saveProgress({ ...latest, pool, pending: undefined })
+		setEntityFavorite(localEntityScopeForNetwork(backend.profile, 'statoblast', 'pool'), pool, true)
+	}
 	const settleDeployment = (id: string, receipt?: TransactionReceipt): Address | undefined => {
 		const latest = readProgress()
 		if (latest?.pending?.id !== id) return undefined
 		if (receipt?.status === 'success') {
 			if (latest.pending.step === 'pool') {
 				const pool = securityPoolAddressFromCreationReceipt(receipt)
-				saveProgress({ ...latest, pool, pending: undefined })
+				recordDeployedPool(latest, pool)
 				return pool
 			}
 			const rules = receipt.contractAddress
@@ -128,7 +124,7 @@ export function useSecurityPoolActions(model: ReturnType<typeof useSecurityPool>
 		journal.current.value = latest
 		const pending = latest?.pending
 		if (latest === undefined || pending === undefined) {
-			if (latest?.pool !== undefined && (latest.pool !== model.managerInput || model.setup?.securityPool !== latest.pool)) await model.load(latest.pool, wallet, latest.draft.originInput)
+			if (latest?.pool !== undefined && (latest.pool !== model.managerInput || model.snapshot?.securityPool !== latest.pool)) await model.load(latest.pool, wallet, latest.draft.originInput)
 			else await model.refresh()
 			return undefined
 		}
@@ -150,7 +146,7 @@ export function useSecurityPoolActions(model: ReturnType<typeof useSecurityPool>
 			} else if (result.kind === 'recovered') {
 				if (result.rules !== undefined) saveProgress({ ...checked, rules: result.rules, pending: undefined })
 				else if (result.pool !== undefined) {
-					saveProgress({ ...checked, pool: result.pool, pending: undefined })
+					recordDeployedPool(checked, result.pool)
 					await model.load(result.pool, wallet, checked.draft.originInput)
 				}
 			} else {
@@ -267,7 +263,7 @@ export function useSecurityPoolActions(model: ReturnType<typeof useSecurityPool>
 				},
 				copy.failure,
 				async result => {
-					if (action === 'registerSecurityPoolQuestion' || action.startsWith('prepareSecurityPool')) invalidateStatoblastEntries()
+					if (action === 'registerSecurityPoolQuestion' || action === 'deploySecurityPool') invalidateStatoblastEntries()
 					await onConfirmed?.(result)
 					await model.refresh()
 					feedback.value = copy.confirmed
@@ -298,7 +294,7 @@ export function useSecurityPoolActions(model: ReturnType<typeof useSecurityPool>
 	const proof = restartProof.value
 	const restartReady = progress?.pending !== undefined && proof !== undefined && samePendingDeployment(progress.pending, proof.pending)
 	const pendingDeploymentReason = progress?.pending === undefined ? undefined : (deploymentRecoveryDetail.value ?? (progress.pending.hash === undefined ? deploymentCopy.walletSendUncertain : deploymentCopy.receiptPending))
-	const canStartNewDeployment = progress !== undefined && (progress.pending === undefined || restartReady) && (progress.activated === true || progress.pool === undefined || originForked || (verifiedSetup?.originForkTime ?? 0n) !== 0n)
+	const canStartNewDeployment = progress !== undefined && (progress.pending === undefined || restartReady)
 	const deploymentStatus = (savedPool === undefined ? undefined : copy.poolAlreadyDeployed) ?? (admission === undefined ? copy.deployAdmissionFirst : undefined)
 	const questionId = securityPoolUnsignedId(questionInput.value)
 	const admissionAllowed = snapshot?.admission.mode !== 'custom'
@@ -346,7 +342,6 @@ export function useSecurityPoolActions(model: ReturnType<typeof useSecurityPool>
 		deploymentProgressPersistent: wallet === undefined || !journal.persistenceUnavailable.value,
 		deploymentPersistenceWarning: journal.persistenceWarning.value ? deploymentCopy.progressUpdateFailed : undefined,
 		deploymentPool: savedPool,
-		deploymentActivated: progress?.activated === true,
 		pendingDeployment: progress?.pending,
 		pendingDeploymentReason,
 		checkingDeploymentReceipt: checkingDeploymentReceipt.value,
@@ -467,43 +462,6 @@ export function useSecurityPoolActions(model: ReturnType<typeof useSecurityPool>
 				},
 				'pool',
 			),
-		setupStage: model.setup?.stage,
-		preparationReason: (stage: number) => {
-			if (walletReason !== undefined) return walletReason
-			const setup = verifiedSetup
-			if (setup === undefined) {
-				if (model.savedSetupStage === undefined && savedPool === undefined) return copy.setupPoolRequired
-				return model.loading ? copy.checkingSetupProgress : copy.retrySavedSetup
-			}
-			if (model.loading) return copy.checkingSetupProgress
-			if (setup.originForkTime !== 0n) return deploymentCopy.setupClosed
-			if (setup.stage >= stage) return deploymentCopy.stageComplete
-			return setup.stage === stage - 1 ? undefined : deploymentCopy.previousStageRequired
-		},
-		prepare: (stage: number) => {
-			const selected = verifiedSetup
-			return run(
-				`prepareSecurityPool${stage}`,
-				deploymentCopy.prepareModules,
-				() => {
-					if (selected === undefined || selected.stage !== stage - 1 || parameters.accountAddress === undefined) throw new Error(deploymentCopy.nextStageRequired)
-					if (selected.originForkTime !== 0n) throw new Error(deploymentCopy.setupClosed)
-					return {
-						...securityPoolPreparationRequest(parameters.accountAddress, selected.securityPool),
-						reviewDescription: deploymentCopy.prepareModulesReview(stage, prepareStages.length),
-						validateBeforeSubmit: async () => {
-							const latest = await loadSecurityPoolSetup(createReviewReadClient(), selected.securityPool, selected.owner)
-							if (latest.chainId !== selected.chainId || latest.stage !== selected.stage) throw new Error(deploymentCopy.stageChanged)
-							if (latest.originForkTime !== 0n) throw new Error(deploymentCopy.setupClosed)
-						},
-					}
-				},
-				undefined,
-				async () => {
-					if (savedPool === undefined && stage === 4 && selected !== undefined) setEntityFavorite(localEntityScopeForNetwork(backend.profile, 'statoblast', 'pool'), selected.securityPool, true)
-				},
-			)
-		},
 		questionInput: questionInput.value,
 		setQuestionInput: (value: string) => {
 			questionInput.value = value

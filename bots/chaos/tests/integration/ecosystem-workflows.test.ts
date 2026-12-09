@@ -495,7 +495,7 @@ describe('real ecosystem workflows through the production chaos runtime', () => 
 
 			await execute('trading.pair.create')
 			const uninitializedPair = scan.snapshot.pairs.find(pair => pair.pool.toLowerCase() === current.pool.toLowerCase())
-			expect(uninitializedPair?.status).toBe(6)
+			expect(uninitializedPair?.status).toBe(5)
 
 			await execute('trading.pair.initialize-eth')
 			const initializedPair = scan.snapshot.pairs.find(pair => pair.pool.toLowerCase() === current.pool.toLowerCase())

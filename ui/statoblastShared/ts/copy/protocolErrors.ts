@@ -7,7 +7,6 @@ export const claimErrors = {
 export const deploymentErrors = {
 	contractAddressMissing: 'Could not verify a required address for deployment.',
 	contractCodeInvalid: 'The deployment code does not match the expected contract.',
-	libraryLayoutMissing: 'Could not prepare the code for deployment.',
 	statusCheckMissing: 'Could not prepare the deployment status check.',
 }
 
@@ -88,13 +87,11 @@ export const reportErrors = {
 export const poolErrors = {
 	deploymentCode: 'Could not verify the deployment code.',
 	poolUnverified: 'Could not verify how this security pool was created.',
-	setupBlock: 'Security pool setup requires a mined block.',
 	protocolMismatch: 'Could not verify this security pool’s deployment and universe contracts.',
-	auctionContractMismatch: 'Could not verify the auction setup contract for this security pool.',
-	setupStage: 'Invalid security pool setup stage.',
-	setupChanged: 'Security pool setup changed. Refresh and retry.',
+	auctionContractMismatch: 'Could not verify the repair auction contract for this security pool.',
 	poolChanged: 'Chain changed while reading the security pool. Refresh and try again.',
 	poolServicesMismatch: 'The capital contract is linked to a different pool operations contract.',
+	capitalDelegatesMismatch: 'The capital contract is linked to unexpected helper contracts.',
 	poolForkMismatch: 'The capital contract is linked to a different fork contract.',
 	modulesMismatch: 'The security pool is linked to contracts outside this universe.',
 	poolReadBlock: 'Security pool snapshot requires a mined block.',
@@ -151,7 +148,6 @@ export const watchlistErrors = {
 export const unexpectedResponse = (label: string) => `Unexpected ${label} response`
 export const contractCodeUnverified = (label: string) => `Could not verify the ${label} code.`
 export const contractSettingsMismatch = (label: string) => `The ${label} has unexpected settings.`
-export const contractLinkMismatch = (label: string) => `The ${label} is linked to a different contract.`
 export const reportMissingStoredState = (id: bigint) => `OpenOracle report #${id} is unavailable: it was created without stored state.`
 export const reportStateMismatch = (id: bigint) => `OpenOracle report #${id} stored state does not match its onchain state hash. Retry to load the latest state.`
 export const safeIntegerRangeExceeded = (label: string) => `${label} exceeds the maximum safe integer range`

@@ -8,7 +8,6 @@ import {
 	statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
 	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
 	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
-	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
 } from '../types/contractArtifact'
 import { DAY } from '../testSupport/simulator/utils/constants'
 import { writeContractAndWait } from '../testSupport/simulator/utils/clients'
@@ -58,20 +57,25 @@ describe('audit: fee conservation at the fork instant', () => {
 		expect(after.coordinator).toBe(0n)
 		// The sealed book holds no uncollected fee escrow.
 		expect(totals[2]).toBe(0n)
-		// Settlement also retains collected fees until an assigned payout needs cash.
-		const pendingSettlementFees = await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'pendingServiceFees' })
-		expect(after.engine).toBe(totals[0] + pendingSettlementFees)
+		// Settlement also retains collected fees, owed to the frozen source universe's capital
+		// ledger, until a payout needs cash; services never holds collateral.
+		const owedFees = async () => (await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'universes', args: [base.genesisUniverse] }))[2]
+		const owedAtFork = await owedFees()
+		expect(owedAtFork).toBeGreaterThan(0n)
+		expect(after.engine).toBe(totals[0] + owedAtFork)
 		expect(fork[2]).toBe(totals[0])
-		// Service custody holds earned-but-unpaid income; the settlement portion of
-		// that income has not moved into services yet.
-		const pendingCapitalCash = await owner.readContract({ abi: servicesArtifact.abi, address: services, functionName: 'pendingCapitalCash', args: [fixture.capitalLedger] })
-		expect(after.services).toBe(pendingCapitalCash - pendingSettlementFees)
-		// A later payout drains assigned fee escrow without consuming sealed trader cash.
+		expect(after.services).toBe(0n)
+		// A later payout from the frozen ledger drains its owed fees without consuming sealed trader cash.
 		await base.mockWindow.advanceTime(30n * DAY)
+		const capitalBefore = await cash(fixture.capitalLedger)
+		const ownerBefore = await cash(owner.account.address)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...capital, functionName: 'claimEarnings', args: [owner.account.address] }))
+		expect(await owedFees()).toBe(0n)
 		expect(await cash(engine)).toBe(totals[0])
+		expect(await cash(services)).toBe(0n)
+		expect((await cash(fixture.capitalLedger)) + (await cash(owner.account.address))).toBe(capitalBefore + ownerBefore + owedAtFork)
 		expect(await cash(fixture.securityPool)).toBe(0n)
 		// Vesting purchase fees are fully released (credited or burned) once their duration has passed.
-		expect(await owner.readContract({ ...streams, functionName: 'outstandingEth' })).toBe(0n)
+		expect(await owner.readContract({ ...streams, functionName: 'outstandingEth', args: [0] })).toBe(0n)
 	})
 })

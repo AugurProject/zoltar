@@ -53,12 +53,9 @@ async function loadCanonicalPoolDeployment(client: PublicClient, configuration: 
 		throw error
 	})
 	if (getAddress(factory) !== getAddress(configuration.securityPoolFactory) || getAddress(zoltar) !== getAddress(configuration.zoltar)) throw questionLedgerNotFound('Question ledger does not exist in the configured deployment. Check the address and network.')
-	const originId = await client.readContract({ abi: poolFactoryAbi, address: configuration.securityPoolFactory, functionName: 'getQuestionLedgerOriginId', args: [pool] })
-	const [registeredPool, canonicalPool] = await Promise.all([
-		client.readContract({ abi: poolFactoryAbi, address: configuration.securityPoolFactory, functionName: 'getQuestionLedger', args: [originId, universeId] }),
-		client.readContract({ abi: shareTokenAbi, address: getAddress(shareToken), functionName: 'canonicalQuestionLedgerByUniverse', args: [universeId] }),
-	])
-	if (getAddress(registeredPool) !== pool || getAddress(canonicalPool) !== pool) throw questionLedgerNotFound('This address is not a registered question ledger.')
+	// The factory registers a ledger, and makes it its share token's canonical ledger, in the call that deploys it.
+	const securityPool = await client.readContract({ abi: poolFactoryAbi, address: configuration.securityPoolFactory, functionName: 'securityPoolOf', args: [pool] })
+	if (getAddress(securityPool) === zeroAddress) throw questionLedgerNotFound('This address is not a registered question ledger.')
 	const [questionId, statoblastSecurityMultiplierBps, manager] = await Promise.all([
 		client.readContract({ abi: poolAbi, address: pool, functionName: 'questionId' }),
 		client.readContract({ abi: poolAbi, address: pool, functionName: 'statoblastSecurityMultiplierBps' }),

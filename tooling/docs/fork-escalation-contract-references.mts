@@ -1,14 +1,14 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const forkEscalationContractReferences: ContractReference[] = [
 	{
-		compiledAbiFingerprint: 'f8a0d86d00a51faf0b1a17877070aa0448a2e6adf68173a53a9eba0e15a2bbc3',
+		compiledAbiFingerprint: 'bd4a8cbee18df986af387e1326c696759fd46a5f5ed253b774f5aa08ee7b916e',
 		name: 'EscalationGame',
 		purpose: 'Escrows outcome REP, raises the running resolution cost, detects [non-decision](./glossary.html#non-decision-threshold), and settles local or carried deposits.',
 		readAbiFingerprint: 'db4fda0ac6703402290129dd378e0da58da0829c95f005158f65409bfdace5df',
 		readSurface:
-			'Before start, `hasReachedNonDecision()` is false and `getEscalationGameEndDate()` returns `uint256.max` to indicate no finite deadline. A paused fork continuation uses the same deadline sentinel. Base getters are `questionLedger`, `repToken`, `activationTime`, `nonDecisionThresholdAttoRep`, `startBondAttoRep`, `nonDecisionTimestamp`, `nonDecisionState`, `forkContinuation`, `forkElapsedAtStart`, `forkResumedAt`, `fixedQuestionOutcome`, `sourceGame`, `disputeStakedRepByVaultAttoRep`, `totalDisputeStakedAttoRep`, `ordinarySettlementInitialized`, `ordinaryWinningReserveAttoRep`, and `winnerHaircutPaidByFork`. Ordinary settlement fixes the winner liability; losing local principal and escrow read as zero afterward, while the deposit records stay readable. The fallback accepts only the two signed deposit selectors delegated to `EscalationGameDepositDelegate`; other unknown selectors revert. Every game is bound to a security pool and holds REP in its reporter custody. Each game keeps its own deposits per outcome in arrival order; records are never edited, and consumption is recorded separately by deposit id (`game address << 96 | outcome << 88 | index`). A continuation stores the game it continues in `sourceGame`; an ordinary game’s is zero. Inherited claims read the deposit from the ancestor game that accepted it and pay its unchanged principal and reward interval, independently of ancestry depth or claim order. Local deposits are consumed only after finality, so live fork exports never contain spent deposits. `disputeStakedRepByVaultAttoRep` is nominal reporter principal, not collateral value. `getDisputeBackingAttoRep` returns actual game REP; inherited carry remains aggregate state until each deposit is claimed. Use `previewDepositOnOutcome`, `computeIterativeAttritionCostAttoRep`, `computeTimeSinceStartFromAttritionCostAttoRep`, `computeCurveFinalityElapsed`, `totalCostAttoRep`, `getEscalationGameEndDate`, `getQuestionResolution`, `getFinalQuestionResolution`, `hasReachedNonDecision`, `canTriggerOwnFork`, `getBindingCapitalAttoRep`, `getOutcomeBalancesAttoRep`, `getDeposit`, `getDeposits`, `getDepositCount`, `isConsumed`, `forkCarryInitialized`, `getOutcomeState`, `getCarryTotalsAttoRep`, `isForkCarryFundingComplete`, and `getLocalUnresolvedPrincipalByVaultAndOutcome` for calculations, lifecycle authorization, pages, carry state, and escrow. `getDeposits(outcome, start, count)` pages one outcome’s own deposits as accepted; `isConsumed(depositId)` reports consumption in this game, of its own or a carried deposit. A retired ordinary loser is not marked consumed. To claim carried deposits, page the winning outcome’s deposits in `sourceGame` and each game it continues, and skip those `isConsumed` reports for this game. Wallet reports and finalized withdrawals route through `QuestionLedger`; after an ordinary game starts, wallet-funded deposits use `depositRepOnOutcome`, `depositRepOnOutcomeWithPermit`, or `depositRepOnOutcomeWithAuthorization` and mint no pool backing units.',
+			'Before start, `hasReachedNonDecision()` is false and `getEscalationGameEndDate()` returns `uint256.max` to indicate no finite deadline. A paused fork continuation uses the same deadline sentinel. Base getters are `questionLedger`, `repToken`, `activationTime`, `nonDecisionThresholdAttoRep`, `startBondAttoRep`, `nonDecisionTimestamp`, `nonDecisionState`, `forkContinuation`, `forkElapsedAtStart`, `forkResumedAt`, `fixedQuestionOutcome`, `sourceGame`, `disputeStakedRepByVaultAttoRep`, `totalDisputeStakedAttoRep`, `ordinarySettlementInitialized`, `ordinaryWinningReserveAttoRep`, and `winnerHaircutPaidByFork`. Ordinary settlement fixes the winner liability; losing local principal and escrow read as zero afterward, while the deposit records stay readable. The game has no fallback, so unknown selectors revert. Every game is bound to a security pool and holds REP in its reporter custody. Each game keeps its own deposits per outcome in arrival order; records are never edited, and consumption is recorded separately by deposit id (`game address << 96 | outcome << 88 | index`). A continuation stores the game it continues in `sourceGame`; an ordinary game’s is zero. Inherited claims read the deposit from the ancestor game that accepted it and pay its unchanged principal and reward interval, independently of ancestry depth or claim order. Local deposits are consumed only after finality, so live fork exports never contain spent deposits. `disputeStakedRepByVaultAttoRep` is nominal reporter principal, not collateral value. `getDisputeBackingAttoRep` returns actual game REP; inherited carry remains aggregate state until each deposit is claimed. Use `previewDepositOnOutcome`, `computeIterativeAttritionCostAttoRep`, `computeTimeSinceStartFromAttritionCostAttoRep`, `computeCurveFinalityElapsed`, `totalCostAttoRep`, `getEscalationGameEndDate`, `getQuestionResolution`, `getFinalQuestionResolution`, `hasReachedNonDecision`, `canTriggerOwnFork`, `getBindingCapitalAttoRep`, `getOutcomeBalancesAttoRep`, `getDeposit`, `getDeposits`, `getDepositCount`, `isConsumed`, `forkCarryInitialized`, `getOutcomeState`, `getCarryTotalsAttoRep`, `isForkCarryFundingComplete`, and `getLocalUnresolvedPrincipalByVaultAndOutcome` for calculations, lifecycle authorization, pages, carry state, and escrow. `getDeposits(outcome, start, count)` pages one outcome’s own deposits as accepted; `isConsumed(depositId)` reports consumption in this game, of its own or a carried deposit. A retired ordinary loser is not marked consumed. To claim carried deposits, page the winning outcome’s deposits in `sourceGame` and each game it continues, and skip those `isConsumed` reports for this game. Wallet reports, including every later deposit into a started game, and finalized withdrawals route through `QuestionLedger` and mint no pool backing units.',
 		interactionNotes:
-			'Rows marked "through `fallback()`" are not in the compiled ABI: the fallback forwards the signed deposit selectors to `EscalationGameDepositDelegate` by `delegatecall`, returning or reverting with the delegate output. Every other unknown selector reverts. A call restricted to the owning question ledger reverts with `Only question ledger` for any other caller, and `start` and `startFromFork` revert with `Only owner` for any caller except the factory that deployed the game. See [escalation deadlines and continuations](../explanation/escalation-game.html).',
+			'A call restricted to the owning question ledger reverts with `Only question ledger` for any other caller, and `start` and `startFromFork` revert with `Only owner` for any caller except the factory that deployed the game. See [escalation deadlines and continuations](../explanation/escalation-game.html).',
 		readDeclarations: [
 			{
 				name: 'previewDepositOnOutcome',
@@ -210,51 +210,9 @@ export const forkEscalationContractReferences: ContractReference[] = [
 				signals: '`ForkContinuationResumed`',
 			},
 			{
-				call: '`depositRepOnOutcome(outcome, maximumDepositAttoRep)`',
-				caller: 'Any REP holder',
-				effect: 'Transfers accepted REP from the caller into dispute escrow and appends its nominal deposit, without minting reporter backing units. Ordinary games burn each increase in the minimum outcome balance through the question ledger as it accrues. Continuations do not burn this ordinary surplus.',
-				declarations: [
-					{
-						name: 'depositRepOnOutcome',
-					},
-				],
-				preconditions:
-					'Current game is ordinary or a resumed security pool continuation without a fixed outcome; provisional resolution `None`; question ledger operational; universe unforked; outcome non-`None`; caller allowance to this game covers the accepted REP; the requested amount is at least the start bond, and preview accepts a positive amount within the remaining threshold room, which may be one attoREP short to avoid a tie or below the start bond when it fills the threshold (`Invalid deposit preview`).',
-				signals: 'REP `Transfer`, `DepositOnOutcome`, `EscalationSurplusBurned` when the ordinary minimum increases, and `NonDecisionReached` when the deposit reaches non-decision',
-			},
-			{
-				call: '`depositRepOnOutcomeWithPermit(outcome, maximumDepositAttoRep, deadline, v, r, s)` through `fallback()`',
-				caller: 'Any child-universe REP holder',
-				effect: 'Calls the REP token `permit` for the previewed amount from the caller to this game, ignores a failed permit when the existing allowance already covers that amount, then performs the `depositRepOnOutcome` deposit.',
-				declarations: [
-					{
-						kind: 'fallback-routed',
-						name: 'depositRepOnOutcomeWithPermit',
-						sourcePath: 'solidity/contracts/statoblast/EscalationGameDepositDelegate.sol',
-					},
-				],
-				preconditions: 'The `depositRepOnOutcome` game, question ledger, and preview prerequisites; the question ledger universe is not genesis (`Genesis REP does not support permit`); the permit succeeds or the caller allowance to this game covers the previewed amount (`Game permit and allowance insufficient`).',
-				signals: 'REP `Approval` when the permit succeeds, then the `depositRepOnOutcome` signals',
-			},
-			{
-				call: '`depositRepOnOutcomeWithAuthorization(owner, outcome, maximumDepositAttoRep, validAfter, validBefore, nonce, v, r, s)` through `fallback()`',
-				caller: "Anyone relaying the owner's ERC-3009 signature",
-				effect: 'Pulls the previewed amount from `owner` to this game through the REP token `receiveWithAuthorization` and records the deposit for `owner`.',
-				declarations: [
-					{
-						kind: 'fallback-routed',
-						name: 'depositRepOnOutcomeWithAuthorization',
-						sourcePath: 'solidity/contracts/statoblast/EscalationGameDepositDelegate.sol',
-					},
-				],
-				preconditions:
-					'The `depositRepOnOutcome` game, question ledger, and preview prerequisites; the question ledger universe is not genesis (`Genesis REP does not support authorization`); the signature authorizes the token nonce `keccak256(abi.encode(nonce, operationHash, owner))`, where `operationHash` is `keccak256(abi.encode(depositRepOnOutcomeWithAuthorization.selector, owner, questionLedger, universeId, questionId, outcome, maximumDepositAttoRep, previewedAmount))`.',
-				signals: 'REP `AuthorizationUsed` and `Transfer`, `DepositOnOutcome`, `EscalationSurplusBurned` when the ordinary minimum increases, and `NonDecisionReached` when the deposit reaches non-decision',
-			},
-			{
 				call: '`recordDepositFromQuestionLedger(depositor, outcome, amountAttoRep, expectedCumulativeAttoRep)`',
 				caller: 'Owning `QuestionLedger` only (`Only question ledger`)',
-				effect: 'Appends the nominal deposit and returns its deposit id. In ordinary games, it burns any increase in the minimum outcome balance the same way as `depositRepOnOutcome`; only the new report\u2019s retained contribution receives collateral credit. Continuations burn no ordinary surplus.',
+				effect: 'Appends the nominal deposit and returns its deposit id. In ordinary games, it burns any increase in the minimum outcome balance through the question ledger as it accrues; only the new report\u2019s retained contribution receives collateral credit. Continuations burn no ordinary surplus.',
 				declarations: [
 					{
 						name: 'recordDepositFromQuestionLedger',

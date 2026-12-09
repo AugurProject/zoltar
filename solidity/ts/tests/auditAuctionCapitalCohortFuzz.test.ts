@@ -165,12 +165,12 @@ describe('audit fuzz: capital auction cohort owned by bidders', () => {
 					if (collateral[0] !== claimedLotsOf(holder) * repPerLot - holder.takeoverReward || collateral[1] !== claimedLotsOf(holder) * LOT - holder.removed) throw new Error(`${label}: ownerCollateral of ${holder.address} is ${collateral[0]}/${collateral[1]}: ${context()}`)
 					earned += ownerEarned
 					if (exactFees) {
-						// Exact share is the bids' expected scaled earnings / totalLots. Integer splits move less than an
-						// attoETH per credit and per materialization between winners, in either direction.
+						// Exact share is the bids' expected scaled earnings / totalLots. Index rounding moves less than an attoETH
+						// per credit for the bidder's own position and for the cohort; each of its claimed bids floors once.
 						const expectedScaled = bidsOf(holder).reduce((sum, bid) => sum + bid.expectedAttoEthScaled, 0n)
 						const scaled = ownerEarned * totalLots - expectedScaled
 						const deviation = (scaled < 0n ? -scaled : scaled) / totalLots + 1n
-						if (deviation > BigInt(2 * credits + bids.length + 2)) throw new Error(`${label}: bidder ${holder.address} earned ${ownerEarned}, exact ${expectedScaled}/${totalLots}: ${context()}`)
+						if (deviation > BigInt(2 * credits + bidsOf(holder).length + 1)) throw new Error(`${label}: bidder ${holder.address} earned ${ownerEarned}, exact ${expectedScaled}/${totalLots}: ${context()}`)
 					}
 				}
 				const keeperPrincipal = await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'ownerCollateral', args: [keeper.account.address] })
@@ -193,7 +193,7 @@ describe('audit fuzz: capital auction cohort owned by bidders', () => {
 			const materialize = async (bid: (typeof bids)[number]) => {
 				const batch = [bid, ...bids.filter(other => other !== bid && below(3) === 0)]
 				const client = below(2) === 0 ? keeper : bid.owner.client
-				await writeContractAndWait(client, () => client.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'materializeRepairAuctionBids', args: [batch.map(entry => entry.id)] }))
+				await writeContractAndWait(client, () => client.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'claimRepairAuctionBids', args: [batch.map(entry => entry.id)] }))
 				for (const entry of batch) entry.claimed = true
 			}
 			await check('installed')
@@ -271,7 +271,10 @@ describe('audit fuzz: capital auction cohort owned by bidders', () => {
 				await materialize(bid)
 				await check(`final claim ${bid.id}`)
 			}
-			expect((await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'repairAuctionCohort' }))[2]).toBe(0n)
+			// Claims pay floors of a per-lot accumulator; only their dust, below one attoETH per bid plus one, stays unallocated.
+			const emptied = await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'repairAuctionCohort' })
+			expect(emptied[2]).toBe(0n)
+			if (emptied[5] > BigInt(bids.length)) throw new Error(`cohort keeps ${emptied[5]} unallocated attoETH after ${bids.length} claims: ${context()}`)
 			for (const holder of owners) {
 				if (holder.takenOver) continue
 				const owner = await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'ownerAccount', args: [holder.address] })

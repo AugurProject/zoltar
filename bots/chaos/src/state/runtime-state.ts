@@ -15,7 +15,6 @@ export type RuntimeTopologySummary = {
 	pairs: { address: string; feeBps: number; pool: string; status: number; universeId: string }[]
 	pools: {
 		address: string
-		awaitingForkContinuation: boolean
 		coordinator: string
 		questionId: string
 		systemState: number

@@ -3,7 +3,7 @@ import { DEFAULT_SIMULATION_REP_PER_ETH_PRICE, DEFAULT_SIMULATION_USDC_PER_REP_P
 import { securityPoolCollateral, type CollateralSymbol } from '../protocol/collateral.js'
 import { encodeFunctionData } from '@zoltar/core-shared/evm/ethereum'
 import { ceilDiv } from '@zoltar/core-shared/math/bigint'
-import { buildSecurityPoolPrepareNextRequest, buildSecurityPoolCapitalDepositRequest, buildSecurityPoolCapitalSetHealthRequest, buildSecurityPoolCapitalSetCommitmentRequest } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { buildSecurityPoolCapitalDepositRequest, buildSecurityPoolCapitalSetHealthRequest, buildSecurityPoolCapitalSetCommitmentRequest } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import { ABIS } from '@zoltar/ui-core-shared/abis.js'
 import { advanceSimulationTime, getSimulationChainTimestamp } from '@zoltar/ui-core-shared/simulation/clock.js'
 import { createRangeProgressReporter, requireQaAccount } from '@zoltar/ui-core-shared/simulation/bootstrap.js'
@@ -55,10 +55,6 @@ export async function seedSecurityPoolScenario({ accounts, createReadClient, cre
 	await sendSecurityPoolTransaction(client, { account: owner, to: collateral.address, value: 0n, data: encodeFunctionData({ abi: ABIS.mainnet.erc20, functionName: 'approve', args: [services, (1n << 256n) - 1n] }) }, poolSetup.approveCollateral)
 
 	await reportStep(poolSetup.deployed)
-	for (let stage = 1; stage <= 4; stage++) {
-		await sendSecurityPoolTransaction(client, buildSecurityPoolPrepareNextRequest({ caller: owner, securityPool }), poolSetup.prepareContracts)
-		await reportStep(poolSetup.preparedStage(stage))
-	}
 	for (const [index, pool] of pools.entries()) {
 		await sendSecurityPoolTransaction(client, securityPoolContractRequest(owner, securityPool, 'addQuestion', [BigInt(pool.questionId)]), poolSetup.registerQuestion)
 		await reportStep(poolSetup.registeredQuestion(index + 1, pools.length))

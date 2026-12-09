@@ -20,7 +20,7 @@
 				<p>Initial supply uses the smaller reserve, avoiding a geometric-mean multiplication that can overflow at raw share scales. After a <a href="../../reference/trading/contracts.html#pair">permanent minimum lock</a>, the initializer receives the remaining LP tokens. Ownership depends on the share of total LP supply.</p>
 				<figure class="diagram" id="fig-trading-add-liquidity" aria-labelledby="fig-trading-add-liquidity-caption">
 					<ol class="protocol-flow">
-						<li><strong>LP → Router:</strong> <code>addLiquidityWithEth</code> with ETH</li>
+						<li><strong>LP → Router:</strong> <code>provideLiquidity</code> with ETH</li>
 						<li><strong>Router → Security pool:</strong> approve collateral and purchase complete sets</li>
 						<li><strong>Question ledger → Router:</strong> equal Invalid, Yes, No</li>
 						<li><strong>Router → Pair:</strong> add largest proportional Yes + No</li>

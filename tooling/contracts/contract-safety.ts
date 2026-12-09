@@ -214,26 +214,6 @@ export function checkContractSafety(artifact: ContractArtifact): ContractSafetyR
 		}
 	}
 
-	for (const anchoredLayout of contractSafetyPolicy.anchoredLayouts) {
-		try {
-			const hostLayout = normalizeStorageLayout(getContract(artifact, anchoredLayout.host))
-			for (const anchor of anchoredLayout.anchors) {
-				const entry = hostLayout.find(candidate => isPlainRecord(candidate) && candidate['label'] === anchor.label)
-				if (!isPlainRecord(entry) || !isPlainRecord(entry['type'])) {
-					errors.push(`${contractId(anchoredLayout.host)} is missing ${anchor.label}, required by ${contractId(anchoredLayout.consumer)}`)
-					continue
-				}
-				const actual = { slot: entry['slot'], offset: entry['offset'], typeLabel: entry['type']['label'] }
-				const expected = { slot: anchor.slot, offset: anchor.offset, typeLabel: anchor.typeLabel }
-				if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-					errors.push(`${contractId(anchoredLayout.host)}.${anchor.label} is ${JSON.stringify(actual)}; ${contractId(anchoredLayout.consumer)} requires ${JSON.stringify(expected)} (${anchoredLayout.reason})`)
-				}
-			}
-		} catch (error) {
-			errors.push(errorMessage(error))
-		}
-	}
-
 	return { sizes, errors }
 }
 

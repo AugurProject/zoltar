@@ -3,6 +3,7 @@ import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../../types/contractArtifact'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
+import { settlementOf } from '../../testSupport/securityPoolModules'
 
 describe('Security pool question ETH custody boundaries', () => {
 	const fixture = useSecurityPoolFixture()
@@ -15,7 +16,8 @@ describe('Security pool question ETH custody boundaries', () => {
 		const services = await owner.readContract({ ...target, functionName: 'services' })
 		const coordinator = await owner.readContract({ ...target, functionName: 'forkController' })
 		const supply = await owner.readContract({ abi: poolArtifact.abi, address: pool, functionName: 'shareTokenSupplyAttoShares' })
-		const quote = () => owner.readContract({ ...target, functionName: 'quoteQuestionSettlement', args: [pool, supply] })
+		const settlement = await settlementOf(owner, fixture.securityPool)
+		const quote = () => owner.readContract({ ...settlement, functionName: 'quoteRedemptionAt', args: [pool, supply] })
 		const before = await quote()
 		for (const to of [pool, coordinator, services, fixture.securityPool]) {
 			await expect(owner.sendTransaction({ to, value: unit })).rejects.toThrow()

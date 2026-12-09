@@ -5,7 +5,7 @@ import { amount, choose, eligible, encodeStep, erc1155WalletDebit, eventEvidence
 import { shareTokenId, walletShares } from '../statoblast/planning.ts'
 import type { EcosystemSnapshot, OperationContinuationContext, OperationDefinition, OperationPlan, PairSnapshot, PlanningOptions } from '../types.ts'
 import { metadataPair, metadataPositiveAmount, previousDirectActionMatches } from './continuations.ts'
-import { poolForPair, poolLifecycleOpen, protocolQuestionDeadline } from './pool-state.ts'
+import { poolForPair, poolLifecycleOpen, protocolQuestionDeadline, UNINITIALIZED_PAIR_STATUS } from './pool-state.ts'
 import { cappedTradingSpend, MAXIMUM_TRADING_SPEND, minimumAfterSlippage, proportionalLiquidity } from './pricing.ts'
 import { continuationShareApproval, shareApproval, shareApprovalCleanup } from './share-approvals.ts'
 
@@ -76,14 +76,14 @@ function directLiquidityReady(snapshot: EcosystemSnapshot, pair: PairSnapshot, k
 	const prerequisiteCount = shareApproval(shares, pair.address, snapshot.wallet.address).length
 	if (!poolLifecycleOpen(snapshot, pool, options, prerequisiteCount)) return false
 	const spend = cappedTradingSpend(amount(shares.yes) < amount(shares.no) ? amount(shares.yes) : amount(shares.no))
-	if (kind === 'initialize') return pair.status === 6 && amount(pair.yesReserve) === 0n && amount(pair.noReserve) === 0n && spend > MINIMUM_INITIAL_LIQUIDITY
+	if (kind === 'initialize') return pair.status === UNINITIALIZED_PAIR_STATUS && amount(pair.yesReserve) === 0n && amount(pair.noReserve) === 0n && spend > MINIMUM_INITIAL_LIQUIDITY
 	return pair.status === 0 && proportionalLiquidity(pair, spend, spend) !== undefined
 }
 
 /** Liquidity the pair would mint for `shareAmount` of each side plus the event proving it, or `undefined` when the pair is not in the required state. */
 function expectedDirectLiquidity(pair: PairSnapshot, kind: DirectLiquidityKind, shareAmount: bigint) {
 	if (kind === 'initialize') {
-		if (pair.status !== 6 || amount(pair.yesReserve) !== 0n || amount(pair.noReserve) !== 0n || shareAmount <= MINIMUM_INITIAL_LIQUIDITY) return undefined
+		if (pair.status !== UNINITIALIZED_PAIR_STATUS || amount(pair.yesReserve) !== 0n || amount(pair.noReserve) !== 0n || shareAmount <= MINIMUM_INITIAL_LIQUIDITY) return undefined
 		return { expectedLiquidity: shareAmount - MINIMUM_INITIAL_LIQUIDITY, signature: 'LiquidityInitialized(address,address,uint256,uint256,uint256)' }
 	}
 	if (pair.status !== 0) return undefined

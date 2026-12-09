@@ -17,6 +17,11 @@ export function tokenFunded(market: CollateralMarket) {
 	return !collateralAsset(market).native
 }
 
+/** ETH attached to a router call: the whole budget for native collateral, none when the router pulls collateral tokens. */
+export function routerEthValue(market: CollateralMarket, budget: bigint) {
+	return tokenFunded(market) ? 0n : budget
+}
+
 export function formatCollateralAmount(value: bigint, market: CollateralMarket, digits = 2, rounding: 'nearest' | 'down' = 'nearest') {
 	const asset = collateralAsset(market)
 	const amount = rounding === 'down' ? formatTrimmedUnits(value, asset.decimals, digits) : formatRoundedUnits(value, asset.decimals, digits)

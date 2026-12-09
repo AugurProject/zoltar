@@ -17,7 +17,7 @@
 			</header>
 			<section id="prerequisites">
 				<h2>Before you call initialize</h2>
-				<p>Creating and initializing the trading pool in separate transactions lets someone seed it first. Prefer the router’s <a href="../reference/trading/router.html#entrypoints"><code>createPairAndInitializeWithEth</code></a> for atomic initialization with deposit and liquidity bounds. The <a href="../tutorials/trading-first-market.html">first-market tutorial</a> shows the UI path.</p>
+				<p>Creating and initializing the trading pool in separate transactions lets someone seed it first. Prefer the router’s <a href="../reference/trading/router.html#entrypoints"><code>provideLiquidity</code></a> for atomic initialization with deposit and liquidity bounds. The <a href="../tutorials/trading-first-market.html">first-market tutorial</a> shows the UI path.</p>
 				<ul>
 					<li>The question has not ended, its universe has not forked, and the question ledger is <code>Operational</code> and unresolved.</li>
 					<li>The smaller deposit must exceed <code>MINIMUM_LIQUIDITY</code> (1,000 share base units).</li>
@@ -27,7 +27,7 @@
 			<section id="steps">
 				<h2>Seed the trading pool</h2>
 				<ol>
-					<li>Look up the <a href="../reference/glossary.html#security-pool">security pool</a> with <code>securityPoolOf(questionLedger)</code> on the question ledger’s factory. Call the security pool’s <code>purchaseQuote(universeId, questionId, cash)</code>. Approve the security pool’s <code>services()</code> to spend the collateral for <code>cash</code> plus the quoted purchase fee. Call the security pool’s <code>createCompleteSet(universeId, questionId, cash, recipient, minimumShares, maximumFee)</code> with your address as the recipient. Let <code>q</code> be the Yes share amount minted by this purchase.</li>
+					<li>Look up the <a href="../reference/glossary.html#security-pool">security pool</a> with <code>securityPoolOf(questionLedger)</code> on the question ledger’s factory. Call <code>purchaseQuote(universeId, questionId, cash)</code> on the security pool’s <code>services()</code>, and approve that same contract to spend the collateral for <code>cash</code> plus the quoted purchase fee. Call the security pool’s <code>createCompleteSet(universeId, questionId, cash, recipient, minimumShares, maximumFee)</code> with your address as the recipient. Let <code>q</code> be the Yes share amount minted by this purchase.</li>
 					<li>Create the trading pool with the factory's <code>createPair(questionLedger)</code>, unless it already exists.</li>
 					<li>
 						Choose the Conditional Yes price <code>p</code> in basis points with <code>0 &lt; p &lt; 10,000</code> and compute the deposits:

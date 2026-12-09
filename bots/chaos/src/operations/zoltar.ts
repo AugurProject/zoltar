@@ -395,7 +395,7 @@ const deployChild: OperationDefinition = {
 					abi: zoltarAbi,
 					args: [BigInt(candidate.universe.id), BigInt(candidate.outcome)],
 					evidence: [eventEvidence(snapshot.deployments.zoltar, 'DeployChild(address,uint248,uint256,uint248,address,uint256)')],
-					functionName: 'deployChild',
+					functionName: 'ensureChild',
 					id: 'deploy-child',
 					label: 'Deploy child universe',
 					to: snapshot.deployments.zoltar,
@@ -414,7 +414,7 @@ const deployChild: OperationDefinition = {
 	},
 	id: 'zoltar.child.deploy',
 	label: 'Deploy child universe',
-	method: 'deployChild',
+	method: 'ensureChild',
 	risk: 'high',
 }
 
@@ -442,7 +442,8 @@ function migrationDefinition(mode: 'add' | 'split' | 'burn'): OperationDefinitio
 					steps: [
 						encodeStep({
 							abi: zoltarAbi,
-							args: [BigInt(route.universe.id), route.amountAttoRep, [BigInt(route.outcomeIndex)]],
+							// Zero preparation: chaos budgets wallet REP burns through the separate add operation.
+							args: [BigInt(route.universe.id), route.amountAttoRep, [BigInt(route.outcomeIndex)], 0n],
 							evidence: decodedMigrationSplitEvidence(snapshot, {
 								amountAttoRep: route.amountAttoRep,
 								childUniverseId: route.childUniverseId,

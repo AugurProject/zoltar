@@ -19,6 +19,7 @@ import { getInfraContractAddresses } from '../../testSupport/simulator/utils/con
 import { addRepToMigrationBalance, splitMigrationRep, forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
+import { forkCoordinatorOf } from '../../testSupport/securityPoolModules'
 
 describe('Statoblast: inherited activation delay and finality', () => {
 	const fixture = useSecurityPoolFixture({})
@@ -46,10 +47,10 @@ describe('Statoblast: inherited activation delay and finality', () => {
 		const book = await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'ledger' })
 		const bookId = await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'bookIds', args: [base.genesisUniverse] })
 		const [question] = await owner.readContract({ abi: bookArtifact.abi, address: book, functionName: 'question', args: [bookId, base.questionId] })
-		const ledger = await owner.readContract({ ...p, functionName: 'reporterLedger', args: [base.genesisUniverse] })
+		const ledger = await owner.readContract({ ...p, functionName: 'reporters' })
 		const [reporter] = await owner.readContract({ abi: reporterArtifact.abi, address: ledger, functionName: 'question', args: [base.genesisUniverse, base.questionId] })
 		expect(reporter.finalAfter).toBe(question.finalAfter)
-		expect(await owner.readContract({ ...p, functionName: 'nativeTimeForSecurityPoolTime', args: [base.genesisUniverse, question.finalAfter] })).toBe(end)
+		expect(await owner.readContract({ ...(await forkCoordinatorOf(owner, p.address)), functionName: 'nativeTimeForSecurityPoolTime', args: [base.genesisUniverse, question.finalAfter] })).toBe(end)
 	})
 
 	const cases = [
@@ -112,13 +113,13 @@ describe('Statoblast: inherited activation delay and finality', () => {
 		const book = await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'ledger' })
 		const bookId = await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'bookIds', args: [child] })
 		const [question, frozen] = await owner.readContract({ abi: bookArtifact.abi, address: book, functionName: 'question', args: [bookId, base.questionId] })
-		const bookEnd = await owner.readContract({ ...p, functionName: 'nativeTimeForSecurityPoolTime', args: [child, question.finalAfter] })
+		const bookEnd = await owner.readContract({ ...(await forkCoordinatorOf(owner, p.address)), functionName: 'nativeTimeForSecurityPoolTime', args: [child, question.finalAfter] })
 
 		expect(gameEnd).toBe(bookEnd)
 		expect(gameEnd).toBe(expectedEnd)
 		expect(resolution).toBe((materializationOffset ?? 0n) > 0n ? 1n : 3n)
 		expect(frozen !== 0n).toBe((materializationOffset ?? 0n) > 0n)
-		const reporterLedger = await owner.readContract({ ...p, functionName: 'reporterLedger', args: [child] })
+		const reporterLedger = await owner.readContract({ ...p, functionName: 'reporters' })
 		const [reporter, reporterFinal] = await owner.readContract({ abi: reporterArtifact.abi, address: reporterLedger, functionName: 'question', args: [child, base.questionId] })
 		expect(reporter.finalAfter).toBe(question.finalAfter)
 		expect(reporterFinal).toBe((materializationOffset ?? 0n) > 0n)

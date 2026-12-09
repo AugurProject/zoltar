@@ -243,7 +243,6 @@ export const createDemoCatalogFixtures = (context: DemoContext) => {
 			event_name: 'CurrentDemoState',
 			state: {
 				systemState: index === 1 ? '2' : '0',
-				awaitingForkContinuation: index === 1,
 				shareTokenSupplyAttoShares: String(BigInt(220 + index * 70) * 10n ** BigInt(decimals)),
 				escalationGame: demoAddress(`${index + 4}e`),
 			},

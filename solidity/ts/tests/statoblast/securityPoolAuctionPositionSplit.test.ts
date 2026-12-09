@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
-import { concatHex, encodeDeployData, hexToBytes, toHex, zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
-import { boundCloneRuntimeCode } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { encodeDeployData, zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
+import { addressCloneBindings } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { boundCloneInitCode } from '../../testSupport/boundClones'
 import { deployContract } from '../../testSupport/deployContract'
 import { test_statoblast_CommitmentIndexHarness_InspectableCommitmentIndex as artifact } from '../../types/contractArtifact'
 import { useIsolatedAnvilNode } from '../../testSupport/simulator/useIsolatedAnvilNode'
@@ -40,9 +41,8 @@ describe('Statoblast: auction position materialization preserves cohort history'
 		client = createWriteClient(ethereum, TEST_ADDRESSES[0])
 		outsider = createWriteClient(ethereum, TEST_ADDRESSES[1])
 		const implementation = await deployContract(client, encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}` }))
-		const runtime = boundCloneRuntimeCode(implementation, client.account.address)
-		// Copy and return the runtime after the 11-byte creation prefix.
-		address = await deployContract(client, concatHex(['0x3d61', toHex(hexToBytes(runtime).length, { size: 2 }), '0x80600b3d3981f3', runtime]))
+		// The index binds its capital ledger as one ABI word; the test account plays the ledger.
+		address = await deployContract(client, boundCloneInitCode(implementation, addressCloneBindings(client.account.address)))
 		await writeContractAndWait(client, () => client.writeContract({ abi: artifact.abi, address, functionName: 'initialize' }))
 		await setBaselineSnapshot()
 	})

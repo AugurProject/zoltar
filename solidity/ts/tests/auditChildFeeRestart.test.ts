@@ -9,15 +9,15 @@ import {
 	statoblast_QuestionForker_QuestionForker as forkerArtifact,
 	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
 	statoblast_EscalationGame_EscalationGame as gameArtifact,
-	Zoltar_Zoltar as zoltarArtifact,
 } from '../types/contractArtifact'
 import { DAY } from '../testSupport/simulator/utils/constants'
 import { writeContractAndWait } from '../testSupport/simulator/utils/clients'
 import { approveToken, getChildUniverseId } from '../testSupport/simulator/utils/utilities'
 import { getInfraContractAddresses } from '../testSupport/simulator/utils/contracts/deployStatoblast'
-import { forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } from '../testSupport/simulator/utils/contracts/zoltar'
+import { forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress, getZoltarNonDecisionThreshold } from '../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion } from '../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
+import { sourceGameOf } from '../testSupport/securityPoolModules'
 
 const feeStreamAbi = parseAbi(['function feeStream(address pool) view returns (uint128 rate, uint48 stop)'])
 
@@ -40,7 +40,7 @@ describe('audit: a holding fee does not restart in a fork child for a question u
 		await base.mockWindow.setTime(base.questionData.endTime + 1n)
 		await fixture.refreshPrice()
 		// Both outcomes reach the non-decision threshold: the game has no winner, so no finality time is scheduled.
-		const threshold = await owner.readContract({ abi: zoltarArtifact.abi, address: getZoltarAddress(), functionName: 'getNonDecisionThresholdAttoRep', args: [base.genesisUniverse] })
+		const threshold = await getZoltarNonDecisionThreshold(owner, base.genesisUniverse)
 		await approveToken(owner, getRepTokenAddress(base.genesisUniverse), parent)
 		for (const outcome of [1, 2]) await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: parent, functionName: 'depositWalletRepToEscalationGame', args: [outcome, threshold] }))
 		const parentGame = await owner.readContract({ abi: poolArtifact.abi, address: parent, functionName: 'escalationGame' })
@@ -75,8 +75,8 @@ describe('audit: a holding fee does not restart in a fork child for a question u
 		expect(await owner.readContract({ ...securityPool, functionName: 'annualFeeBps' })).toBeGreaterThan(0n)
 
 		// Reporting began in the parent, so the child charges no holding fee.
-		expect(await owner.readContract({ ...securityPool, functionName: 'sourceGame', args: [child, base.questionId] })).toBe(parentGame)
-		const quoteHelper = await owner.readContract({ ...securityPool, functionName: 'quoteHelper' })
-		expect(await owner.readContract({ abi: feeStreamAbi, address: quoteHelper, functionName: 'feeStream', args: [childPool] })).toEqual([0n, 0n])
+		expect(await sourceGameOf(owner, securityPool.address, child, base.questionId)).toBe(parentGame)
+		const services = await owner.readContract({ ...securityPool, functionName: 'services' })
+		expect(await owner.readContract({ abi: feeStreamAbi, address: services, functionName: 'feeStream', args: [childPool] })).toEqual([0n, 0n])
 	})
 })

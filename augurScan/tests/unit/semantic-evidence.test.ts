@@ -31,7 +31,7 @@ test('timeline security pool services amounts use the security pool collateral t
 	const burned = { entity_type: 'security-pool-services', summary_data: { universeId: '0', amountAttoEth: '14247' } }
 	expect(timelineTransitionSummary({ ...burned, collateral: { symbol: 'USDC', decimals: 6 } }, 'ETH')).toBe('Universe Id: 0 · Amount: 0.014247 USDC')
 	expect(timelineTransitionSummary(burned, 'ETH')).toBe('Universe Id: 0 · Amount: 14,247 collateral units')
-	for (const entity_type of ['pool', 'security-pool-settlement', 'security-pool-auction']) {
+	for (const entity_type of ['pool', 'security-pool-settlement', 'auction']) {
 		expect(timelineTransitionSummary({ entity_type, collateral: { symbol: 'USDC', decimals: 6 }, summary_data: { amountAttoEth: '1000000' } }, 'ETH')).toBe('Amount: 1 USDC')
 	}
 })
@@ -104,6 +104,10 @@ test('formats the entity type emitted by the production price projection', () =>
 
 test.each(['PriceReportRejected', 'PendingReportRecovered'])('%s retains shared-feed price and collateral units', event => {
 	expect(timelineTransitionSummary({ entity_type: 'price-feed', semantic_event_kind: event, collateral: { symbol: 'USDC', decimals: 6 }, event_data: { lastPrice: (2n * 10n ** 30n).toString() } }, 'ETH')).toBe('Last Price: 2 REP/USDC')
+})
+
+test('names a rejected price report by its rejection reason', () => {
+	expect(timelineTransitionSummary({ entity_type: 'price-feed', semantic_event_kind: 'PriceReportRejected', event_data: { reason: 3 } }, 'ETH')).toBe('Reason: Report uneconomic')
 })
 
 test('renders raw pool accounting columns without requiring an event payload', () => {

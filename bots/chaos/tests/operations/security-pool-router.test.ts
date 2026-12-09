@@ -17,7 +17,7 @@ for (const kind of ['create-and-initialize', 'initialize', 'add', 'enter'] as co
 		pool.projectedSettlementCollateralAttoEth = pool.shareTokenSupplyAttoShares
 		if (kind === 'create-and-initialize') snapshot.pairs = []
 		if (kind === 'initialize') {
-			pair.status = 6
+			pair.status = 5
 			pair.totalSupply = '0'
 			pair.yesReserve = '0'
 			pair.noReserve = '0'

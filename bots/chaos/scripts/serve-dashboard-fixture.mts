@@ -164,7 +164,7 @@ function state() {
 			auctions: [{ address: '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', bids: [{}, {}], endTime: Math.floor((now + 3_600_000) / 1_000).toString(), finalized: false, pool: '0xdddddddddddddddddddddddddddddddddddddddd', startTime: Math.floor((now - 3_600_000) / 1_000).toString() }],
 			complete: true,
 			pairs: [{ address: '0x1212121212121212121212121212121212121212', feeBps: 30, pool: '0xdddddddddddddddddddddddddddddddddddddddd', status: 1, universeId: '0' }],
-			pools: [{ address: '0xdddddddddddddddddddddddddddddddddddddddd', awaitingForkContinuation: false, coordinator: '0xabababababababababababababababababababab', questionId: '8124', systemState: 0, universeId: '0', vaults: [{}, {}] }],
+			pools: [{ address: '0xdddddddddddddddddddddddddddddddddddddddd', coordinator: '0xabababababababababababababababababababab', questionId: '8124', systemState: 0, universeId: '0', vaults: [{}, {}] }],
 			reports: [{ currentReporter: '0x9999999999999999999999999999999999999999', flags: 1, reportId: '8124', settlementTime: Math.floor((now + 42_000) / 1_000).toString(), token1: '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', token2: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }],
 			universes: [
 				{ forkQuestionId: '0', forkTime: '0', id: '0', knownChildOutcomes: ['101'], repToken: '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' },

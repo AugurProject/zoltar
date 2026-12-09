@@ -9,11 +9,12 @@ import {
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
-	statoblast_SecurityPoolPurchase_SecurityPoolPurchase as purchaseArtifact,
+	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
 	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
 } from '../../types/contractArtifact'
 import { deploySecurityPoolForkHarness } from './securityPoolForkHarnessFixture'
+import { deployServices } from '../../testSupport/boundClones'
 import { useIsolatedAnvilNode } from '../../testSupport/simulator/useIsolatedAnvilNode'
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
@@ -68,7 +69,7 @@ describe('Statoblast: composed shared fork capital and collateral', () => {
 		capital = harness.capital
 		shares = await deploy(encodeDeployData({ abi: sharesArtifact.abi, bytecode: `0x${sharesArtifact.evm.bytecode.object}`, args: [owner.account.address, zoltar, 1n] }))
 		const pool = await deploy(encodeDeployData({ abi: poolArtifact.abi, bytecode: `0x${poolArtifact.evm.bytecode.object}`, args: [shares, 0n, zeroAddress, root] }))
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: sharesArtifact.abi, address: shares, functionName: 'authorize', args: [pool] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ abi: sharesArtifact.abi, address: shares, functionName: 'registerQuestionLedger', args: [0n, pool] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...rootTarget(), functionName: 'registerQuestion', args: [0n, 1n, pool] }))
 		const now = (await owner.getBlock()).timestamp
 		await writeContractAndWait(owner, () => owner.writeContract({ ...rootTarget(), functionName: 'setPrice', args: [0n, E, Number(now + 100n * 24n * 60n * 60n)] }))
@@ -81,7 +82,7 @@ describe('Statoblast: composed shared fork capital and collateral', () => {
 			await writeContractAndWait(client, () => client.writeContract({ ...ledger(capital), functionName: 'setCommitment', args: [100n * E] }))
 		}
 		await writeContractAndWait(owner, () => owner.writeContract({ ...rootTarget(), functionName: 'mintQuestion', args: [1n], value: 200n * E }))
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: sharesArtifact.abi, address: shares, functionName: 'mintCompleteSets', args: [0n, buyer.account.address, 200n * E] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'mintCompleteSets', args: [buyer.account.address, 200n * E] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...zoltarTarget(), functionName: 'setFork', args: [0n, 2n] }))
 		forkTime = await owner.readContract({ ...zoltarTarget(), functionName: 'getForkTime', args: [0n] })
 		await setBaselineSnapshot()
@@ -100,7 +101,7 @@ describe('Statoblast: composed shared fork capital and collateral', () => {
 		const child = await childId(1n)
 		await moveTo(forkTime + 9n * week)
 		await finalize(child)
-		expect((await owner.readContract({ ...forkTarget(), functionName: 'branches', args: [child] })).ready).toBe(true)
+		expect(await owner.readContract({ ...forkTarget(), functionName: 'isReady', args: [child] })).toBe(true)
 		const childCapital = await owner.readContract({ ...rootTarget(), functionName: 'capitalLedger', args: [child] })
 		expect(await owner.readContract({ ...ledger(childCapital), functionName: 'demandAttoEth' })).toBe(200n * E)
 		expect((await alice.readContract({ ...ledger(childCapital), functionName: 'ownerAccount', args: [alice.account.address] })).targetHealthFactorBps).toBe(12_000n)
@@ -220,8 +221,8 @@ describe('Statoblast: composed shared fork capital and collateral', () => {
 		await writeContractAndWait(owner, () => owner.writeContract({ ...rootTarget(), functionName: 'setPrice', args: [child, E, Number(forkTime + 10n * week)] }))
 		expect(await owner.readContract({ abi: bookArtifact.abi, address: bookAddress, functionName: 'isCashFunded', args: [bookId] })).toBe(true)
 		expect(await owner.readContract({ abi: bookArtifact.abi, address: bookAddress, functionName: 'quoteMint', args: [bookId, 1n, E] })).toBe(E)
-		const purchase = await deploy(encodeDeployData({ abi: purchaseArtifact.abi, bytecode: `0x${purchaseArtifact.evm.bytecode.object}`, args: [root] }))
-		expect(await owner.readContract({ abi: purchaseArtifact.abi, address: purchase, functionName: 'availableMintCapacity', args: [child] })).toBeGreaterThan(0n)
+		const services = await deployServices(owner, root)
+		expect(await owner.readContract({ abi: servicesArtifact.abi, address: services, functionName: 'availableMintCapacity', args: [child] })).toBeGreaterThan(0n)
 	})
 
 	test('a later fork migrates only chosen backing and never moves REP into settlement custody', async () => {
@@ -263,6 +264,34 @@ describe('Statoblast: composed shared fork capital and collateral', () => {
 		await moveTo(forkTime + 9n * week)
 		await start(1n)
 		await finalize(await childId(1n))
+	})
+
+	test('frozen source backing is released once even when the ledger holds other REP', async () => {
+		const token = await owner.readContract({ ...zoltarTarget(), functionName: 'getRepToken', args: [0n] })
+		// The capital ledger releases on every call, so this spare REP would fund a second release.
+		await writeContractAndWait(owner, () => owner.writeContract({ ...zoltarTarget(), functionName: 'mint', args: [0n, buyer.account.address, 1_000n * E] }))
+		await writeContractAndWait(buyer, () => buyer.writeContract({ abi: tokenArtifact.abi, address: token, functionName: 'transfer', args: [capital, 1_000n * E] }))
+		const capitalRep = () => owner.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [capital] })
+		const migrationRep = () => owner.readContract({ ...zoltarTarget(), functionName: 'getMigrationRepBalanceAttoRep', args: [forks, 0n] })
+		const prepare = () => writeContractAndWait(owner, () => owner.writeContract({ abi: parseAbi(['function prepareSourceMigration(uint248 source)']), address: forks, functionName: 'prepareSourceMigration', args: [0n] }))
+		const before = await capitalRep()
+		await prepare()
+		const { backing } = await owner.readContract({ ...forkTarget(), functionName: 'forks', args: [0n] })
+		expect(backing).toBeGreaterThan(0n)
+		const released = await capitalRep()
+		expect(released).toBe(before - backing)
+		expect(released).toBeGreaterThanOrEqual(backing)
+		const migrating = await migrationRep()
+		expect(migrating).toBe(backing)
+		await prepare()
+		expect([await capitalRep(), await migrationRep()]).toEqual([released, migrating])
+		await choose(alice, 1n)
+		await choose(bob, 2n)
+		await moveTo(forkTime + 9n * week)
+		await start(1n)
+		const afterFirst = await migrationRep()
+		await start(2n)
+		expect([await capitalRep(), await migrationRep()]).toEqual([released, afterFirst])
 	})
 
 	test('floor-backed settlement units preserve neutral recovery and consume the right once', async () => {

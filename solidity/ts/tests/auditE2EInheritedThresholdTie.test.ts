@@ -5,6 +5,8 @@ import { writeContractAndWait } from '../testSupport/simulator/utils/clients'
 import { getChildUniverseId } from '../testSupport/simulator/utils/utilities'
 import { BRANCH_GAS, createE2E, INVALID, median, NO, NONE, OUTCOMES, WEEK, YES } from './auditE2EHarness'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
+import { settlementOf } from '../testSupport/securityPoolModules'
+import { getZoltarNonDecisionThreshold } from '../testSupport/simulator/utils/contracts/zoltar'
 
 // Scenario 2: the parent game sits in local non-decision when an unrelated question forks the
 // universe. Each child inherits the threshold tie, can only resolve it by forking on its own
@@ -25,12 +27,12 @@ describe('auditE2E: an inherited threshold tie resolves through a second-generat
 		const thirdParty = e2e.account(6)
 		await fixture.prepare()
 		await fixture.mint(10n * unit)
-		const ledger = await e2e.reporterLedger(U0)
+		const ledger = await e2e.reporterLedger()
 		const engine = await e2e.settlement()
 		const coordinator = (await e2e.coordinator()).address
 		const sealedCash = await e2e.cash(engine)
 		await base.mockWindow.setTime(base.questionData.endTime + 1n)
-		const N = await owner.readContract({ ...e2e.zoltar(), functionName: 'getNonDecisionThresholdAttoRep', args: [U0] })
+		const N = await getZoltarNonDecisionThreshold(owner, U0)
 		const burnDivisor = await owner.readContract({ ...e2e.zoltar(), functionName: 'forkBurnDivisor' })
 		const plan: readonly (readonly [typeof r2, number, bigint])[] = [
 			[r5, INVALID, N / 10n],
@@ -156,7 +158,7 @@ describe('auditE2E: an inherited threshold tie resolves through a second-generat
 		let cashOut = 0n
 		const cashTable: Record<string, unknown>[] = []
 		for (const { outcome, universe, pool } of grandchildren) {
-			const quoteCash = await owner.readContract({ ...e2e.securityPool(), functionName: 'quoteQuestionSettlement', args: [pool, 10n * unit] })
+			const quoteCash = await owner.readContract({ ...(await settlementOf(owner, e2e.securityPool().address)), functionName: 'quoteRedemptionAt', args: [pool, 10n * unit] })
 			const got = await e2e.redeemShares(trader, pool)
 			expect(got).toEqual({ cash: quoteCash, rep: 0n })
 			expect(await e2e.shareBalance(trader.account.address, universe, outcome)).toBe(0n)

@@ -328,7 +328,6 @@ describe('chaos operator runtime', () => {
 		expect(summary.universes).toHaveLength(snapshot.universes.length)
 		expect(summary.pools[0]).toEqual({
 			address: firstPool.address,
-			awaitingForkContinuation: firstPool.awaitingForkContinuation,
 			coordinator: firstPool.coordinator,
 			questionId: firstPool.questionId,
 			systemState: firstPool.systemState,

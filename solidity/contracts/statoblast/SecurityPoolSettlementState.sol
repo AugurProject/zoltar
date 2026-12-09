@@ -95,10 +95,10 @@ contract SecurityPoolSettlementWriter is SecurityPoolSettlementState {
 	using SecurityPoolMaturityMap for SecurityPoolMaturityMap.Store;
 	using SecurityPoolQuestionMap for SecurityPoolQuestionMap.Store;
 
-	address private immutable host = msg.sender;
+	address private immutable self = address(this);
 
 	function writeQuestion(uint64 bookId, uint256 questionId, Question memory state, uint64 frozenBookId) external {
-		_requireHost();
+		_requireDelegateCall();
 		Book storage book = books[bookId];
 		StoredQuestionState storage stored = questionStates[uint64(questionMap.get(book.questionRoot, questionId))];
 		Question storage previous = stored.question;
@@ -124,7 +124,7 @@ contract SecurityPoolSettlementWriter is SecurityPoolSettlementState {
 	/// @notice Add modular deltas to a book's fee-rate root.
 	/// @dev A wrapped fee-bucket decrease, or a rate total above uint208.max, exceeds the rate domain.
 	function addFeeRate(uint64 bookId, uint48 key, uint256 units, uint256 correction) external {
-		_requireHost();
+		_requireDelegateCall();
 		Book storage book = books[bookId];
 		uint64 root = maturities.add(book.feeRateRoot, key, units, correction);
 		(uint256 bucketRate, ) = maturities.get(root, key);
@@ -132,7 +132,8 @@ contract SecurityPoolSettlementWriter is SecurityPoolSettlementState {
 		book.feeRateRoot = root;
 	}
 
-	function _requireHost() private view {
-		require(address(this) == host, 'Only settlement book context');
+	/// @dev Every settlement book clone shares this writer; a direct call would only touch the writer's own storage.
+	function _requireDelegateCall() private view {
+		require(address(this) != self, 'Only settlement book context');
 	}
 }

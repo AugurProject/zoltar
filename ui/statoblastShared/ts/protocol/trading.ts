@@ -19,7 +19,7 @@ import { readQuestionLedgerUniverseId } from './questionLedgerActions.js'
 import { formatAmount, formatCurrencyBalance, formatCurrencyBalanceWithUnit, formatValueWithUnit } from '@zoltar/ui-core-shared/lib/formatters.js'
 import * as tradingCopy from '../copy/trading.js'
 import * as collateralCopy from '../copy/collateral.js'
-import { estimatedPurchaseFee, insufficientMintCapacity, invalidMintLimits, maximumMintAmountUnavailable, mintFeeChanged, mintSharesChanged, mintingAfterReportingStarts, mintReview, questionNotLinkedToSecurityPool, questionPoolVerificationFailed } from '../copy/securityPool.js'
+import { estimatedPurchaseFee, insufficientMintCapacity, invalidMintLimits, maximumMintAmountUnavailable, mintFeeChanged, mintSharesChanged, mintingAfterReportingStarts, mintReview, questionPoolVerificationFailed } from '../copy/securityPool.js'
 import { availableCapacity } from '../copy/securityPoolCapital.js'
 import * as commonCopy from '@zoltar/ui-core-shared/copy/common.js'
 import { ZoltarQuestionData_ZoltarQuestionData } from '@zoltar/ui-core-shared/contractArtifact.js'
@@ -46,17 +46,8 @@ type QuestionLedgerMintCapacity = {
 export async function loadQuestionLedgerMintCapacity(client: Pick<ReadClient, 'getBlock' | 'multicall'>, questionLedgerAddress: Address): Promise<QuestionLedgerMintCapacity> {
 	const currentBlock = await client.getBlock()
 	if (typeof currentBlock.number !== 'bigint') throw new Error(shareErrors.mintCapacityBlock)
-	const [escalationGame, custody] = await readRequiredMulticall(
-		client,
-		[
-			{ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'escalationGame', args: [] },
-			{ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'securityPoolCustody', args: [] },
-		],
-		currentBlock.number,
-	)
-	const capital = requireAddressValue(custody, 'pool collateral contract')
-	if (capital === zeroAddress) throw new Error(questionNotLinkedToSecurityPool)
-	const central = await loadCentralSecurityPoolQuestion(client, questionLedgerAddress, capital, currentBlock.number)
+	const [escalationGame] = await readRequiredMulticall(client, [{ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'escalationGame', args: [] }], currentBlock.number)
+	const central = await loadCentralSecurityPoolQuestion(client, questionLedgerAddress, currentBlock.number)
 	const escalationGameActive = requireAddressValue(escalationGame, 'question reporting address') !== zeroAddress
 	return { ...central, currentTimestamp: currentBlock.timestamp, escalationGameActive, mintingCapacityAttoEth: escalationGameActive ? 0n : central.mintingCapacityAttoEth }
 }
@@ -112,6 +103,7 @@ async function loadTradingCollateralIdentity(client: Pick<ReadClient, 'readContr
 	const securityPool = await requireCanonicalSecurityPoolOf(client, factory, pool, blockNumber)
 	const [tokenValue, servicesValue] = await Promise.all([client.readContract({ address: securityPool, abi: purchaseAbi, functionName: 'collateralToken', blockNumber }), client.readContract({ address: securityPool, abi: purchaseAbi, functionName: 'services', blockNumber })])
 	const token = requireAddressValue(tokenValue, 'collateral token')
+	// Services both quotes purchases and receives the collateral approval.
 	const services = requireAddressValue(servicesValue, 'collateral approval address')
 	return { ...collateralPresentation(token), token, services, securityPool }
 }
@@ -146,12 +138,12 @@ async function readMintShares(client: Pick<ReadClient, 'multicall'>, questionLed
 	return requireBigintValue(shares, 'minted shares')
 }
 
-function mintQuoteCalls({ securityPool, universeId, questionId }: TradingCollateral, questionLedger: Address, amount: bigint) {
-	return [{ address: securityPool, abi: purchaseAbi, functionName: 'purchaseQuote', args: [universeId, questionId, amount] }, mintSharesCall(questionLedger, amount)] as const
+function mintQuoteCalls({ services, universeId, questionId }: TradingCollateral, questionLedger: Address, amount: bigint) {
+	return [{ address: services, abi: purchaseAbi, functionName: 'purchaseQuote', args: [universeId, questionId, amount] }, mintSharesCall(questionLedger, amount)] as const
 }
 
-function mintCapacityCall({ securityPool, universeId }: TradingCollateral) {
-	return { address: securityPool, abi: purchaseAbi, functionName: 'availableMintCapacity', args: [universeId] } as const
+function mintCapacityCall({ services, universeId }: TradingCollateral) {
+	return { address: services, abi: purchaseAbi, functionName: 'availableMintCapacity', args: [universeId] } as const
 }
 
 export async function quoteTradingCollateral(client: ReadClient, collateral: TradingCollateral, questionLedger: Address, amount: bigint) {
@@ -404,17 +396,17 @@ export async function createCompleteSetInQuestionLedger(client: WriteClient, que
 	const { questionId, blockNumber } = await validateBeforeSubmit()
 	const [universeId, factory] = await Promise.all([readQuestionLedgerUniverseId(client, questionLedgerAddress), client.readContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'securityPoolFactory' })])
 	const securityPool = await requireCanonicalSecurityPoolOf(client, factory, questionLedgerAddress)
-	const quote = async () => {
+	const quote = async (services: Address) => {
 		const canonicalPool = await client.readContract({ abi: purchaseAbi, address: securityPool, functionName: 'getQuestionLedger', args: [questionId, universeId] })
 		if (typeof canonicalPool !== 'string' || canonicalPool.toLowerCase() !== questionLedgerAddress.toLowerCase()) throw new Error(questionPoolVerificationFailed)
-		const [quoted, capacity] = await Promise.all([client.readContract({ abi: purchaseAbi, address: securityPool, functionName: 'purchaseQuote', args: [universeId, questionId, amount] }), client.readContract({ abi: purchaseAbi, address: securityPool, functionName: 'availableMintCapacity', args: [universeId] })])
+		const [quoted, capacity] = await Promise.all([client.readContract({ abi: purchaseAbi, address: services, functionName: 'purchaseQuote', args: [universeId, questionId, amount] }), client.readContract({ abi: purchaseAbi, address: services, functionName: 'availableMintCapacity', args: [universeId] })])
 		if (typeof quoted !== 'bigint' || quoted < 0n) throw new Error(shareErrors.purchaseQuote)
 		const fee = quoted
 		if (typeof capacity !== 'bigint' || capacity < amount) throw new Error(insufficientMintCapacity)
 		return { fee, capacity }
 	}
 	const collateral = await loadTradingCollateral(client, questionLedgerAddress, client.account.address)
-	const quoted = await quote()
+	const quoted = await quote(collateral.services)
 	const purchaseFee = quoted.fee
 	const estimatedShares = await readMintShares(client, questionLedgerAddress, amount, blockNumber)
 	const maximumFee = limits?.maximumFee ?? (purchaseFee * 10_100n + 9_999n) / 10_000n
@@ -448,7 +440,7 @@ export async function createCompleteSetInQuestionLedger(client: WriteClient, que
 			readReviewRows: () => reviewRows,
 			validateBeforeSubmit: async () => {
 				const latest = await loadTradingCollateral(client, questionLedgerAddress, client.account.address)
-				const fresh = await quote()
+				const fresh = await quote(latest.services)
 				if (fresh.fee > maximumFee) throw new Error(mintFeeChanged)
 				if (latest.allowance < amount + fresh.fee) throw new Error(collateralCopy.approvalRequired)
 				if (latest.balance < amount + fresh.fee) throw new Error(shareErrors.mintBalance)

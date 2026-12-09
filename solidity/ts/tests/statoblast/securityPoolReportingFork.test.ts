@@ -18,6 +18,7 @@ import { addRepToMigrationBalance, splitMigrationRep, forkUniverse, getRepTokenA
 import { createQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { manipulatePriceOracle } from '../../testSupport/simulator/utils/contracts/statoblastTestUtils'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
+import { sourceGameOf } from '../../testSupport/securityPoolModules'
 
 describe('Statoblast: native fork reporter registration', () => {
 	const fixture = useSecurityPoolFixture({})
@@ -66,7 +67,7 @@ describe('Statoblast: native fork reporter registration', () => {
 		const owner = fixture.owner()
 		const reporter = fixture.other()
 		const capital = { abi: capitalArtifact.abi, address: fixture.capitalLedger }
-		const ledger = await owner.readContract({ ...securityPool(), functionName: 'reporterLedger', args: [fixture.base.genesisUniverse] })
+		const ledger = await owner.readContract({ ...securityPool(), functionName: 'reporters' })
 		const escrow = () => owner.readContract({ abi: reporterArtifact.abi, address: ledger, functionName: 'balanceOfGame', args: [game] })
 		const deposits = () => owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getDeposits', args: [1, 0n, 1n] })
 		const originalDeposits = await deposits()
@@ -117,7 +118,7 @@ describe('Statoblast: native fork reporter registration', () => {
 		await writeContractAndWait(reporter, () => reporter.writeContract({ ...capital, functionName: 'withdrawPrincipal', args: [100n * unit, reporter.account.address] }))
 		await approveToken(reporter, token, childPool)
 		await writeContractAndWait(reporter, () => reporter.writeContract({ ...pool, functionName: 'depositWalletRepToEscalationGame', args: [1, 100n * unit] }))
-		const ledger = await owner.readContract({ ...securityPool(), functionName: 'reporterLedger', args: [child] })
+		const ledger = await owner.readContract({ ...securityPool(), functionName: 'reporters' })
 		const escrow = () => owner.readContract({ abi: reporterArtifact.abi, address: ledger, functionName: 'balanceOfGame', args: [game] })
 		const deposits = () => owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getDeposits', args: [1, 0n, 1n] })
 		const local = await deposits()
@@ -207,12 +208,12 @@ describe('Statoblast: native fork reporter registration', () => {
 		const owner = fixture.owner()
 		// A prepared child has no game yet: the source game stays the reporter source.
 		expect(await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })).toBe(zeroAddress)
-		expect(await owner.readContract({ ...securityPool(), functionName: 'sourceGame', args: [child, fixture.base.questionId] })).toBe(sourceGame)
+		expect(await sourceGameOf(owner, fixture.securityPool, child, fixture.base.questionId)).toBe(sourceGame)
 		// One materialization starts the continuation, installs its carry and registers it.
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker, functionName: 'materializeSecurityPoolQuestion', args: [sourcePool(), child] }))
 		const childGame = await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })
 		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'forkCarryInitialized' })).toBe(true)
 		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'sourceGame' })).toBe(sourceGame)
-		expect(await owner.readContract({ ...securityPool(), functionName: 'sourceGame', args: [child, fixture.base.questionId] })).toBe(childGame)
+		expect(await sourceGameOf(owner, fixture.securityPool, child, fixture.base.questionId)).toBe(childGame)
 	})
 })

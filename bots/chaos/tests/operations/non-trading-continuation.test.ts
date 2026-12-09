@@ -1,6 +1,6 @@
 import { capitalFixture } from '../support/security-pool-fixtures.ts'
 import { describe, expect, test } from 'bun:test'
-import { genesisReputationTokenAbi, escalationGameAbi, openOracleAbi, securityPoolCapitalLedgerAbi, zoltarAbi } from '@zoltar/bot-shared/contracts/abi'
+import { genesisReputationTokenAbi, openOracleAbi, questionLedgerAbi, securityPoolCapitalLedgerAbi, zoltarAbi } from '@zoltar/bot-shared/contracts/abi'
 import { reevaluateOperationContinuation } from '../../src/operations/catalog.ts'
 import { eligibleOperationPlans } from '../support/operation-plans.ts'
 import type { EcosystemSnapshot, OperationPlan } from '../../src/operations/types.ts'
@@ -32,9 +32,9 @@ function confirmApproval(snapshot: EcosystemSnapshot, step: OperationPlan['steps
 	const inventory = snapshot.wallet.tokens.find(token => token.address.toLowerCase() === step.to.toLowerCase())
 	if (inventory === undefined) throw new Error(`Missing inventory for ${step.id}`)
 	inventory.allowances[spender] = required.toString()
-	const escalationPool = snapshot.pools.find(pool => pool.escalationGame.toLowerCase() === spender.toLowerCase())
+	const escalationPool = snapshot.pools.find(pool => pool.address.toLowerCase() === spender.toLowerCase())
 	if (escalationPool !== undefined) {
-		for (const quote of escalationPool.directEscalationDepositQuotes) quote.mutationExpectedSuccess = true
+		for (const quote of escalationPool.escalationDepositQuotes) quote.mutationExpectedSuccess = true
 	}
 	return step.id
 }
@@ -77,7 +77,7 @@ function disputeSnapshot() {
 describe('non-Trading exact approval continuations', () => {
 	test('keeps persisted principal exact after inbound inventory for every approval workflow', () => {
 		const cases: Array<{
-			abi: typeof openOracleAbi | typeof zoltarAbi | typeof securityPoolCapitalLedgerAbi | typeof escalationGameAbi
+			abi: typeof openOracleAbi | typeof zoltarAbi | typeof securityPoolCapitalLedgerAbi | typeof questionLedgerAbi
 			definitionId: string
 			prepare(snapshot: EcosystemSnapshot): void
 		}> = [
@@ -109,7 +109,7 @@ describe('non-Trading exact approval continuations', () => {
 					snapshot.securityPoolCapital = [capitalFixture(snapshot)]
 				},
 			},
-			{ abi: escalationGameAbi, definitionId: 'statoblast.escalation.deposit-wallet-rep', prepare: () => undefined },
+			{ abi: questionLedgerAbi, definitionId: 'statoblast.escalation.deposit-wallet-rep', prepare: () => undefined },
 		]
 
 		for (const candidate of cases) {
@@ -169,15 +169,15 @@ describe('non-Trading exact approval continuations', () => {
 		capital.frozen = true
 		expectOnlyExactRevokes(continuation(poolSnapshot, deposit, [poolConfirmed]), [{ spender: capital.capitalLedger, token: poolApproval.to }])
 
-		const directSnapshot = snapshotFixture()
-		const direct = requiredPlan(directSnapshot, 'statoblast.escalation.deposit-wallet-rep')
-		const directApproval = approvalSteps(direct)[0]
-		if (directApproval === undefined) throw new Error('Missing direct escalation approval')
-		const directConfirmed = confirmApproval(directSnapshot, directApproval)
-		directSnapshot.pools[0]?.directEscalationDepositQuotes.forEach(quote => {
+		const depositSnapshot = snapshotFixture()
+		const escalation = requiredPlan(depositSnapshot, 'statoblast.escalation.deposit-wallet-rep')
+		const depositApproval = approvalSteps(escalation)[0]
+		if (depositApproval === undefined) throw new Error('Missing escalation deposit approval')
+		const depositConfirmed = confirmApproval(depositSnapshot, depositApproval)
+		depositSnapshot.pools[0]?.escalationDepositQuotes.forEach(quote => {
 			quote.mutationExpectedSuccess = false
 		})
-		expectOnlyExactRevokes(continuation(directSnapshot, direct, [directConfirmed]), [{ spender: directSnapshot.pools[0]?.escalationGame ?? address(0), token: directApproval.to }])
+		expectOnlyExactRevokes(continuation(depositSnapshot, escalation, [depositConfirmed]), [{ spender: depositSnapshot.pools[0]?.address ?? address(0), token: depositApproval.to }])
 	})
 
 	test('does not reuse a confirmed approval step identity after its allowance is externally spent', () => {
@@ -226,48 +226,47 @@ describe('non-Trading exact approval continuations', () => {
 		zoltarSnapshot.deployments.zoltar = address(91)
 		expectOnlyExactRevokes(continuation(zoltarSnapshot, burn, [burnConfirmed]), [{ spender: originalZoltar, token: burnApproval.to }])
 
-		const directSnapshot = snapshotFixture()
-		const directPool = directSnapshot.pools[0]
-		if (directPool === undefined) throw new Error('Missing direct escalation pool')
-		const originalGame = directPool.escalationGame
-		const direct = requiredPlan(directSnapshot, 'statoblast.escalation.deposit-wallet-rep')
-		const directApproval = approvalSteps(direct)[0]
-		if (directApproval === undefined) throw new Error('Missing direct escalation approval')
-		const directConfirmed = confirmApproval(directSnapshot, directApproval)
-		directPool.escalationGame = address(92)
-		expectOnlyExactRevokes(continuation(directSnapshot, direct, [directConfirmed]), [{ spender: originalGame, token: directApproval.to }])
+		const depositSnapshot = snapshotFixture()
+		const depositPool = depositSnapshot.pools[0]
+		if (depositPool === undefined) throw new Error('Missing escalation deposit pool')
+		const escalation = requiredPlan(depositSnapshot, 'statoblast.escalation.deposit-wallet-rep')
+		const depositApproval = approvalSteps(escalation)[0]
+		if (depositApproval === undefined) throw new Error('Missing escalation deposit approval')
+		const depositConfirmed = confirmApproval(depositSnapshot, depositApproval)
+		depositPool.escalationGame = address(92)
+		expectOnlyExactRevokes(continuation(depositSnapshot, escalation, [depositConfirmed]), [{ spender: depositPool.address, token: depositApproval.to }])
 	})
 
-	test('revokes the direct escalation approval when the persisted action is tampered', () => {
+	test('revokes the escalation deposit approval when the persisted action is tampered', () => {
 		const snapshot = snapshotFixture()
-		const direct = requiredPlan(snapshot, 'statoblast.escalation.deposit-wallet-rep')
-		const approval = approvalSteps(direct)[0]
-		if (approval === undefined) throw new Error('Missing direct escalation approval')
+		const escalation = requiredPlan(snapshot, 'statoblast.escalation.deposit-wallet-rep')
+		const approval = approvalSteps(escalation)[0]
+		if (approval === undefined) throw new Error('Missing escalation deposit approval')
 		const confirmed = confirmApproval(snapshot, approval)
-		const action = direct.steps.find(step => step.id === 'deposit-wallet-rep')
-		if (action === undefined) throw new Error('Missing direct escalation action')
+		const action = escalation.steps.find(step => step.id === 'deposit-wallet-rep')
+		if (action === undefined) throw new Error('Missing escalation deposit action')
 		action.data = '0x1234'
-		expectOnlyExactRevokes(continuation(snapshot, direct, [confirmed]), [{ spender: snapshot.pools[0]?.escalationGame ?? address(0), token: approval.to }])
+		expectOnlyExactRevokes(continuation(snapshot, escalation, [confirmed]), [{ spender: snapshot.pools[0]?.address ?? address(0), token: approval.to }])
 	})
 
-	test('revokes the direct escalation approval when an intervening deposit fills the threshold', () => {
+	test('revokes the escalation deposit approval when an intervening deposit fills the threshold', () => {
 		const snapshot = snapshotFixture()
 		const pool = snapshot.pools[0]
-		if (pool === undefined) throw new Error('Missing direct escalation pool')
-		const direct = requiredPlan(snapshot, 'statoblast.escalation.deposit-wallet-rep')
-		const approval = approvalSteps(direct)[0]
-		if (approval === undefined) throw new Error('Missing direct escalation approval')
+		if (pool === undefined) throw new Error('Missing escalation deposit pool')
+		const escalation = requiredPlan(snapshot, 'statoblast.escalation.deposit-wallet-rep')
+		const approval = approvalSteps(escalation)[0]
+		if (approval === undefined) throw new Error('Missing escalation deposit approval')
 		const confirmed = confirmApproval(snapshot, approval)
-		const outcome = direct.metadata['outcome']
-		if (typeof outcome !== 'number') throw new Error('Missing direct escalation outcome')
+		const outcome = escalation.metadata['outcome']
+		if (typeof outcome !== 'number') throw new Error('Missing escalation deposit outcome')
 		pool.escalationOutcomeBalancesAttoRep[outcome] = pool.escalationNonDecisionThresholdAttoRep
-		pool.directEscalationDepositQuotes[outcome] = {
+		pool.escalationDepositQuotes[outcome] = {
 			acceptedAmountAttoRep: 0n.toString(),
 			maximumDepositAttoRep: 0n.toString(),
 			mutationExpectedSuccess: false,
 			resultingCumulativeAmountAttoRep: 0n.toString(),
 		}
-		expectOnlyExactRevokes(continuation(snapshot, direct, [confirmed]), [{ spender: pool.escalationGame, token: approval.to }])
+		expectOnlyExactRevokes(continuation(snapshot, escalation, [confirmed]), [{ spender: pool.address, token: approval.to }])
 	})
 
 	test('cleans up only confirmed workflow-created approvals after terminal invalidation', () => {

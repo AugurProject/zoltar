@@ -22,6 +22,7 @@ function address(value: unknown): Address {
 const securityPoolMonitorAbi = [
 	parseAbiItem('function collateralToken() view returns (address)'),
 	parseAbiItem('function factory() view returns (address)'),
+	parseAbiItem('function isSecurityPool(address pool) view returns (bool)'),
 	parseAbiItem('function forkController() view returns (address)'),
 	parseAbiItem('function choices(uint248 universeId,address owner) view returns (uint256 outcome,bool recorded)'),
 	parseAbiItem('function getChildUniverseId(uint248 universeId,uint256 outcome) view returns (uint248)'),
@@ -136,6 +137,9 @@ async function loadSecurityPoolPosition(client: ReadClient, snapshot: SecurityPo
 export async function loadSecurityPoolObservation(client: ReadClient, settings: OperatorSettings, wallet: Address | undefined, scope: SecurityPoolScope, blockNumber: bigint, targets?: readonly SecurityPoolTarget[]): Promise<SecurityPoolObservation> {
 	const [factory, protocol] = await Promise.all([client.readContract({ address: scope.address, abi: securityPoolMonitorAbi, functionName: 'factory', blockNumber }), client.readContract({ address: scope.address, abi: securityPoolMonitorAbi, functionName: 'zoltar', blockNumber })])
 	if (address(factory) !== settings.deployment.securityPoolFactory || address(protocol) !== settings.deployment.zoltar) throw new Error('Selected security pool belongs to another factory or Zoltar')
+	// The pool's own `factory()` is unauthenticated, and runtime identity masks immutables. Only a pool the approved
+	// factory deployed is known to clone the factory-pinned module implementations that the custody check below assumes.
+	if ((await client.readContract({ address: settings.deployment.securityPoolFactory, abi: securityPoolMonitorAbi, functionName: 'isSecurityPool', args: [scope.address], blockNumber })) !== true) throw new Error('Selected security pool was not deployed by the approved factory')
 	const collateral = address(await client.readContract({ address: scope.address, abi: securityPoolMonitorAbi, functionName: 'collateralToken', blockNumber }))
 	if (collateral !== settings.deployment.weth) throw new Error('Automatic gas-profit estimates require WETH collateral')
 	// A fixed nonzero observer permits monitoring before a signer is configured; no action can use it.
@@ -178,7 +182,7 @@ export async function loadSecurityPoolObservation(client: ReadClient, settings: 
 	if (cohort[2] !== 0n) {
 		const auction = await authenticateSecurityPoolAuction(client, snapshot, getAddress(cohort[0]))
 		knownAuctionBidCount = auction.bidCount
-		const bids = targets === undefined ? await securityPoolAuctionPage(client, auction.engine, blockNumber, scope.auctionAfterBidId ?? 0n, auction.bidCount, settings.securityPoolPolicy.maximumPositionsPerScan) : { ids: [], auctionAfterBidId: scope.auctionAfterBidId ?? 0n }
+		const bids = targets === undefined ? await securityPoolAuctionPage(client, auction.address, blockNumber, scope.auctionAfterBidId ?? 0n, auction.bidCount, settings.securityPoolPolicy.maximumPositionsPerScan) : { ids: [], auctionAfterBidId: scope.auctionAfterBidId ?? 0n }
 		page.nextScope.auctionAfterBidId = bids.auctionAfterBidId
 		// Each winning bid is its own target: a takeover claims only that bid before acting on the bidder's position.
 		for (const candidate of targets ?? bids.ids.map(bidId => ({ auction: auction.address, bidId }))) {

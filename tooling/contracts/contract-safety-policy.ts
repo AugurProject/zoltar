@@ -9,20 +9,6 @@ export type ExactLayoutPair = {
 	reason: string
 }
 
-type StorageAnchor = {
-	label: string
-	slot: string
-	offset: number
-	typeLabel: string
-}
-
-export type AnchoredLayout = {
-	host: ContractReference
-	consumer: ContractReference
-	anchors: readonly StorageAnchor[]
-	reason: string
-}
-
 const runtimeLimitBytes = 24_576
 const initcodeLimitBytes = 49_152
 
@@ -47,25 +33,9 @@ export const contractSafetyPolicy = {
 			reason: 'Deposits mutate EscalationGame storage through delegatecall.',
 		},
 		{
-			host: { sourcePath: 'contracts/statoblast/QuestionLedger.sol', contractName: 'QuestionLedger' },
-			delegate: { sourcePath: 'contracts/statoblast/QuestionLedgerDelegate.sol', contractName: 'QuestionLedgerDelegate' },
-			reason: 'Native fee accounting, security pool credits, settlement and trading operations mutate QuestionLedger storage through this fixed delegate.',
-		},
-		{
 			host: { sourcePath: 'contracts/statoblast/SecurityPoolSettlementBook.sol', contractName: 'SecurityPoolSettlementBook' },
 			delegate: { sourcePath: 'contracts/statoblast/SecurityPoolSettlementState.sol', contractName: 'SecurityPoolSettlementWriter' },
 			reason: 'Question snapshots and maturity corrections are written to the settlement book through its fixed delegate.',
 		},
 	] satisfies readonly ExactLayoutPair[],
-	anchoredLayouts: [
-		{
-			host: { sourcePath: 'contracts/statoblast/QuestionLedger.sol', contractName: 'QuestionLedger' },
-			consumer: { sourcePath: 'contracts/statoblast/QuestionLedgerDelegate.sol', contractName: 'QuestionLedgerDelegate' },
-			reason: 'Pool accounting events and fee accrual read these exact QuestionLedger slots through the shared storage base.',
-			anchors: [
-				{ label: 'settlementCollateralAttoEth', slot: '1', offset: 0, typeLabel: 'uint256' },
-				{ label: 'lastSettlementSecurityPoolTime', slot: '3', offset: 0, typeLabel: 'uint256' },
-			],
-		},
-	] satisfies readonly AnchoredLayout[],
 } as const

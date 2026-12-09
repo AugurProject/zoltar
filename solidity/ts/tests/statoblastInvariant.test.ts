@@ -12,6 +12,7 @@ import {
 } from '../types/contractArtifact'
 import { collateralBalance } from './statoblast/burnEvidence'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
+import { servicesOf } from '../testSupport/securityPoolModules'
 
 // Fee-stream, liquidation, retirement-tree, fork, and auction invariants have their
 // own model/consumer suites. This flat cash/share model exercises their common
@@ -21,7 +22,7 @@ describe('Security pool cross-question conservation model', () => {
 	test('two questions share the last unit of underwriting capacity', async () => {
 		await fixture.prepare(1_000n * unit, unit)
 		const buyer = fixture.other()
-		const capacity = () => buyer.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })
+		const capacity = async () => buyer.readContract({ ...(await servicesOf(buyer, fixture.securityPool)), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })
 		await fixture.mint(unit - 1n, fixture.base.questionId)
 		expect(await capacity()).toBe(1n)
 		await fixture.mint(1n, fixture.secondQuestionId)
@@ -70,7 +71,7 @@ describe('Security pool cross-question conservation model', () => {
 				expect(await owner.getBalance({ address: settlement })).toBe(forcedSurplus)
 				expect(await collateralBalance(owner, fixture.securityPool, settlement)).toBe(cash)
 				expect(await owner.readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'demandAttoEth' })).toBe(cash)
-				expect(await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })).toBe(200n * unit - cash)
+				expect(await owner.readContract({ ...(await servicesOf(owner, fixture.securityPool)), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })).toBe(200n * unit - cash)
 				expect(await getERC20Balance(owner, getRepTokenAddress(fixture.base.genesisUniverse), fixture.capitalLedger)).toBe(1_000n * unit)
 			}
 			for (let step = 0; step < 16; step++) {

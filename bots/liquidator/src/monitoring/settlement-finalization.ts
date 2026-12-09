@@ -1,4 +1,4 @@
-import { securityPoolAbi, zoltarAbi } from '@zoltar/bot-shared/contracts/abi'
+import { securityPoolAbi, securityPoolForkCoordinatorAbi, zoltarAbi } from '@zoltar/bot-shared/contracts/abi'
 import { fetchLogsWithAdaptiveRanges } from '@zoltar/bot-shared/monitoring/block-sync'
 import type { Address, PublicClient } from '@zoltar/bot-shared/ethereum'
 
@@ -64,7 +64,11 @@ export const finalizationRequest = ({ settlement, universeId, questionId }: Ques
 
 export async function settlementFinalizationCandidate(client: Reader, securityPool: Address, { universeId, questionId }: Question, minimumCash: bigint, blockNumber: bigint) {
 	const root = { abi: securityPoolAbi, address: securityPool, blockNumber }
-	const [zoltar, settlement, cutoff] = await Promise.all([client.readContract({ ...root, functionName: 'zoltar' }), client.readContract({ ...root, functionName: 'settlement' }), client.readContract({ ...root, functionName: 'securityPoolTime', args: [universeId] })])
+	const [zoltar, settlement, cutoff] = await Promise.all([
+		client.readContract({ ...root, functionName: 'zoltar' }),
+		client.readContract({ ...root, functionName: 'settlement' }),
+		client.readContract({ ...root, functionName: 'forkController' }).then(async forkController => await client.readContract({ address: forkController, abi: securityPoolForkCoordinatorAbi, functionName: 'securityPoolTime', args: [universeId], blockNumber })),
+	])
 	if ((await client.readContract({ address: zoltar, abi: zoltarAbi, functionName: 'getForkTime', args: [universeId], blockNumber })) !== 0n) return undefined
 	const [ledger, bookId] = await Promise.all([client.readContract({ address: settlement, abi: settlementAbi, functionName: 'ledger', blockNumber }), client.readContract({ address: settlement, abi: settlementAbi, functionName: 'bookIds', args: [universeId], blockNumber })])
 	if (bookId === 0n) return undefined

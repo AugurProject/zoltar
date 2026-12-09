@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
-import { encodeDeployData, encodeFunctionData, getAddress, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import { encodeAbiParameters, encodeDeployData, encodeFunctionData, getAddress, parseAbiParameters, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact, statoblast_SecurityPoolSettlement_SecurityPoolSettlement as custodyArtifact, test_statoblast_CollateralTestToken_CollateralTestToken as tokenArtifact } from '../types/contractArtifact'
+import { boundCloneInitCode } from '../testSupport/boundClones'
 import type { AnvilWindowEthereum } from '../testSupport/simulator/AnvilWindowEthereum'
 import { useIsolatedAnvilNode } from '../testSupport/simulator/useIsolatedAnvilNode'
 import { createWriteClient, type WriteClient } from '../testSupport/simulator/utils/clients'
@@ -9,7 +10,7 @@ import { setupTestAccounts } from '../testSupport/simulator/utils/utilities'
 
 // Custody fuzz of SecurityPoolSettlement around the settlement book, with real ERC20
 // collateral. No reference model: after every accepted call the collateral held by the custody
-// contract must equal the ledger's liabilities (book cash or unassigned fork cash, fee escrow, frozen books),
+// contract must equal the ledger's liabilities (book cash or unassigned fork cash, fees owed to capital, frozen books),
 // payouts must equal the ledger's figures, and no call may fail for lack of tokens or with a panic.
 // The book's own arithmetic is checked by auditSettlementBookFuzz.test.ts.
 // Long run: AUDIT_FUZZ_SEEDS=60 AUDIT_FUZZ_FIRST_SEED=1 AUDIT_FUZZ_STEPS=160 bun ./tooling/testing/bun-test.mts --timeout 3000000 solidity/ts/tests/auditSettlementCustodyFuzz.test.ts
@@ -83,14 +84,20 @@ describe('audit fuzz: settlement custody holds exactly what the book owes', () =
 		const minimum = random.pick([1n, SCALE / 2n, (SCALE * 9n) / 10n, 333_333_333_333_333_333n])
 		const collateral = await transact(undefined, encodeDeployData({ abi: tokenArtifact.abi, bytecode: `0x${tokenArtifact.evm.bytecode.object}`, args: [18, false] }))
 		if (collateral === undefined) throw new Error('token deployment failed')
-		const custody = await transact(undefined, encodeDeployData({ abi: custodyArtifact.abi, bytecode: `0x${custodyArtifact.evm.bytecode.object}`, args: [owner, collateral] }))
-		if (custody === undefined) throw new Error('custody deployment failed')
-		const ledger = await transact(undefined, encodeDeployData({ abi: bookArtifact.abi, bytecode: `0x${bookArtifact.evm.bytecode.object}`, args: [custody, minimum, 1n] }))
-		if (ledger === undefined) throw new Error('ledger deployment failed')
+		// Both modules are clones of shared implementations: custody binds (owner, collateral), the book binds (custody, minimum).
+		const clone = async (label: string, implementationCode: Hex, bindings: Hex) => {
+			const implementation = await transact(undefined, implementationCode)
+			if (implementation === undefined) throw new Error(`${label} implementation deployment failed`)
+			const address = await transact(undefined, boundCloneInitCode(implementation, bindings))
+			if (address === undefined) throw new Error(`${label} deployment failed`)
+			return address
+		}
+		const custody = await clone('custody', `0x${custodyArtifact.evm.bytecode.object}`, encodeAbiParameters(parseAbiParameters('address, address'), [owner, collateral]))
+		const ledger = await clone('ledger', encodeDeployData({ abi: bookArtifact.abi, bytecode: `0x${bookArtifact.evm.bytecode.object}`, args: [1] }), encodeAbiParameters(parseAbiParameters('address, uint256'), [custody, minimum]))
 		const custodyTarget = { abi: custodyArtifact.abi, address: custody }
 		const ledgerTarget = { abi: bookArtifact.abi, address: ledger }
 		const call = (data: Hex) => transact(custody, data)
-		// The owner acts as both security pool and Services: earned fees accrue as pending service income in custody.
+		// The owner acts as both security pool and Services: earned fees stay in custody, owed to each universe's capital ledger.
 		await call(encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'initialize', args: [ledger, owner, 0n, START] }))
 		await transact(collateral, encodeFunctionData({ abi: tokenArtifact.abi, functionName: 'mint', args: [owner, 1n << 200n] }))
 		await transact(collateral, encodeFunctionData({ abi: tokenArtifact.abi, functionName: 'approve', args: [custody, (1n << 256n) - 1n] }))
@@ -108,13 +115,15 @@ describe('audit fuzz: settlement custody holds exactly what the book owes', () =
 		const checkCustody = async (): Promise<string | undefined> => {
 			const frozenCount = Number(await client.readContract({ ...ledgerTarget, functionName: 'lastFrozenBookId' }))
 			const frozen = await Promise.all(Array.from({ length: frozenCount }, (_unused, index) => client.readContract({ ...ledgerTarget, functionName: 'frozenBooks', args: [BigInt(index + 1)] })))
-			let owedCash = await client.readContract({ ...custodyTarget, functionName: 'pendingServiceFees' })
+			let owedCash = 0n
 			for (const entry of frozen) owedCash += entry[0]
 			for (const universe of universes) {
 				const book = await readBook(universe.bookId)
 				if (book.feeCash !== 0n) return `universe ${universe.id}: fee escrow ${book.feeCash} was not forwarded`
 				if (book.isSealed !== universe.isSealed) return `universe ${universe.id}: sealed flag differs`
-				const available = (await client.readContract({ ...custodyTarget, functionName: 'universes', args: [universe.id] }))[1]
+				const [, available, owedFees] = await client.readContract({ ...custodyTarget, functionName: 'universes', args: [universe.id] })
+				// Collected fees stay in custody, owed to the universe's capital ledger.
+				owedCash += owedFees
 				if (book.isSealed && available > book.cash) return `universe ${universe.id}: unassigned fork cash ${available} exceeds sealed book cash ${book.cash}`
 				owedCash += book.isSealed ? available : book.cash
 			}
@@ -230,7 +239,7 @@ describe('audit fuzz: settlement custody holds exactly what the book owes', () =
 			}
 			if (problem !== undefined) return `seed ${seed} (minimum rate ${minimum}): ${problem}`
 		}
-		// Drain: every payable claim is redeemed; custody must then hold only unassigned fork cash and pending service fees.
+		// Drain: every payable claim is redeemed; custody must then hold only unassigned fork cash and fees owed to capital.
 		for (const universe of universes) {
 			const book = await readBook(universe.bookId)
 			let ts = book.ts
@@ -251,10 +260,13 @@ describe('audit fuzz: settlement custody holds exactly what the book owes', () =
 				if (accepted === acceptedBefore) return `seed ${seed}: LOCKED FUNDS: payable claim u${universe.id} q${question} could not be redeemed\n    ${history.slice(-25).join('\n    ')}`
 			}
 		}
-		let unassigned = await client.readContract({ ...custodyTarget, functionName: 'pendingServiceFees' })
-		for (const universe of universes) if (universe.isSealed) unassigned += (await client.readContract({ ...custodyTarget, functionName: 'universes', args: [universe.id] }))[1]
+		let unassigned = 0n
+		for (const universe of universes) {
+			const [, available, owedFees] = await client.readContract({ ...custodyTarget, functionName: 'universes', args: [universe.id] })
+			unassigned += owedFees + (universe.isSealed ? available : 0n)
+		}
 		const left = await balance(collateral, custody)
-		if (left !== unassigned) return `seed ${seed}: after the drain custody holds ${left} but only ${unassigned} is unassigned fork cash or pending service fees`
+		if (left !== unassigned) return `seed ${seed}: after the drain custody holds ${left} but only ${unassigned} is unassigned fork cash or fees owed to capital`
 		return undefined
 	}
 

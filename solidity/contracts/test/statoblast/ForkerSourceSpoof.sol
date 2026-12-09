@@ -23,9 +23,6 @@ contract ForkerSourceSpoof {
 	function securityPoolFactory() external view returns (address) {
 		return address(this);
 	}
-	function securityPoolCustody() external pure returns (address) {
-		return address(1);
-	}
 	function questionId() external pure returns (uint256) {
 		return 0;
 	}
@@ -38,13 +35,9 @@ contract ForkerSourceSpoof {
 	function statoblastSecurityMultiplierBps() external pure returns (uint256) {
 		return 0;
 	}
-	function authorizeChildQuestionLedger(address) external {}
 
 	// Factory surface.
-	function getQuestionLedgerOriginId(address) external pure returns (bytes32) {
-		return bytes32(uint256(1));
-	}
-	function getQuestionLedger(bytes32, uint248 requestedUniverseId) external view returns (address) {
+	function getQuestionLedger(address, uint256, uint248 requestedUniverseId) external view returns (address) {
 		return requestedUniverseId == universeId ? address(this) : address(0);
 	}
 	function securityPoolOf(address) external view returns (address) {
@@ -53,14 +46,14 @@ contract ForkerSourceSpoof {
 	function prepareSecurityPoolPriceFeed(address, uint248) external pure returns (address) {
 		return address(0);
 	}
-	function deployChildQuestionLedger(address, address, uint248, uint256, uint256) external view returns (address) {
+	function deployChildQuestionLedger(address, uint248) external view returns (address) {
 		return victim;
 	}
 
 	// Security pool and reporter ledger surface.
 	function prepareQuestionUniverse(uint248) external {}
 	function registerChildQuestionLedger(address) external {}
-	function reporterLedger(uint248) external view returns (address) {
+	function reporters() external view returns (address) {
 		return address(this);
 	}
 	function checkpoint(uint248) external {}

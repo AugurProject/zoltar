@@ -12,6 +12,7 @@ import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { approveToken } from '../../testSupport/simulator/utils/utilities'
 import { getRepTokenAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { loadSecurityPoolCapitalSnapshot } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { servicesOf } from '../../testSupport/securityPoolModules'
 
 const DAY = 86_400n
 const HOUR = 3_600n
@@ -26,7 +27,9 @@ const useQuestionState = (fixture: ReturnType<typeof useSecurityPoolFixture>) =>
 	return (await client.readContract({ abi: bookArtifact.abi, address: book, functionName: 'question', args: [bookId, fixture.base.questionId] }))[0]
 }
 
-const useStreams = (fixture: ReturnType<typeof useSecurityPoolFixture>) => async (functionName: 'feeStreams' | 'resolutionFeeStreams') => ({ abi: streamsArtifact.abi, address: await fixture.owner().readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName }) })
+// One fee streams module vests purchase fees (schedule 0) and resolution fees (schedule 1).
+const RESOLUTION_FEES = 1
+const useStreams = (fixture: ReturnType<typeof useSecurityPoolFixture>) => async () => ({ abi: streamsArtifact.abi, address: await fixture.owner().readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'feeStreams' }) })
 
 describe('Statoblast: fees release no faster than the holding rate (#1824)', () => {
 	const purchaseFeePeriod = 7n * DAY
@@ -39,11 +42,11 @@ describe('Statoblast: fees release no faster than the holding rate (#1824)', () 
 		await fixture.deposit(1_000n * unit, newcomer)
 		await fixture.authorize(200n * unit, newcomer)
 		const cash = 300n * unit
-		const fee = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+		const fee = await fixture.owner().readContract({ ...(await servicesOf(fixture.owner(), fixture.securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 		// The purchase fee is the purchase-fee period of holding fee on the minted principal.
 		expect(fee).toBe((cash * securityPoolEconomics.annualFeeBps * purchaseFeePeriod + yearBps - 1n) / yearBps)
 		await fixture.mint(cash, fixture.base.questionId, { sender: fixture.owner() })
-		const purchaseStreams = await streams('feeStreams')
+		const purchaseStreams = await streams()
 		const start = await fixture.base.mockWindow.getTime()
 		// It vests at exactly the holding rate on that principal.
 		const hourOfFee = await fixture.owner().readContract({ ...purchaseStreams, functionName: 'preview', args: [Number(start + HOUR)] })
@@ -70,11 +73,11 @@ describe('Statoblast: a rounded-up purchase fee leads the holding accrual by les
 	test('purchase-fee vesting stays within one raw unit of the exact holding accrual at every observed second', async () => {
 		await fixture.prepare()
 		const cash = 93_840n
-		const fee = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+		const fee = await fixture.owner().readContract({ ...(await servicesOf(fixture.owner(), fixture.securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 		expect(fee).toBe(258n)
 		await fixture.mint(cash, fixture.base.questionId, { sender: fixture.owner() })
 		expect((await useQuestionState(fixture)()).feePrincipalAttoEth).toBe(cash)
-		const purchaseStreams = await streams('feeStreams')
+		const purchaseStreams = await streams()
 		const start = await fixture.base.mockWindow.getTime()
 		const released = async (elapsed: bigint) => fixture.owner().readContract({ ...purchaseStreams, functionName: 'preview', args: [Number(start + elapsed)] })
 		// Exact holding accrual on the principal, as a numerator over yearBps.
@@ -111,7 +114,7 @@ describe('Statoblast: the holding stream reserves the resolution fee', () => {
 		const pool = fixture.poolFor(fixture.base.questionId).questionLedger
 		await approveToken(fixture.owner(), getRepTokenAddress(fixture.base.genesisUniverse), pool)
 		await writeContractAndWait(fixture.owner(), () => fixture.owner().writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'depositWalletRepToEscalationGame', args: [1, 100n * unit] }))
-		const charged = await fixture.owner().readContract({ ...(await streams('resolutionFeeStreams')), functionName: 'outstandingEth' })
+		const charged = await fixture.owner().readContract({ ...(await streams()), functionName: 'outstandingEth', args: [RESOLUTION_FEES] })
 		const expected = (before.feePrincipalAttoEth * securityPoolEconomics.annualFeeBps * securityPoolEconomics.resolutionFeePeriod) / yearBps
 		expect(charged).toBeGreaterThanOrEqual(expected - 2n)
 		expect(charged).toBeLessThanOrEqual(expected + 2n)

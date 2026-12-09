@@ -1,20 +1,22 @@
-import { encodeFunctionData, parseAbi, zeroAddress, zeroHash, type PublicClient, type Address } from '@zoltar/core-shared/evm/ethereum'
+import { encodeFunctionData, parseAbi, zeroAddress, type PublicClient, type Address } from '@zoltar/core-shared/evm/ethereum'
 import type { SecurityPoolReadClient } from './securityPoolRead.js'
 import { decodeAddress, decodeUint } from './securityPoolDecoding.js'
 
 const abi = parseAbi([
 	'function createCompleteSet(uint248 universeId,uint256 questionId,uint256 mintAttoEth,address recipient,uint256 minimumShares,uint256 maximumFee)',
 	'function addQuestion(uint256 questionId) returns (address)',
-	'function questionOriginIds(uint256 questionId) view returns (bytes32)',
+	'function factory() view returns (address)',
 	'function originUniverseId() view returns (uint248)',
 	'function getQuestionLedger(uint256 questionId,uint248 universeId) view returns (address)',
-	'function quoteQuestionMint(address pool,uint256 cash) view returns (uint256)',
+	'function attoEthToAttoShares(uint256 amountAttoEth) view returns (uint256)',
+	'function services() view returns (address)',
 	'function refreshSecurityPoolFees()',
 	'function purchaseQuote(uint248 universeId,uint256 questionId,uint256 mintAttoEth) view returns (uint256 fee)',
 	'function capitalLedger(uint248 universeId) view returns (address)',
 	'function isPriceValid() view returns (bool)',
 	'function availableMintCapacity(uint248 universeId) view returns (uint256)',
 ])
+const factoryAbi = parseAbi(['function getQuestionLedger(address securityPool,uint256 questionId,uint248 universeId) view returns (address)'])
 
 /** Complete sets remain question-specific and are funded by collateral alone. */
 export function buildSecurityPoolMintRequest(parameters: { trader: Address; securityPool: Address; universeId: bigint; questionId: bigint; recipient: Address; minimumShares: bigint; mintAttoEth: bigint; maximumPurchaseFeeAttoEth: bigint }) {
@@ -60,11 +62,15 @@ export async function loadSecurityPoolMintQuote(parameters: { client: SecurityPo
 	const blockNumber = parameters.blockNumber ?? (await parameters.client.getBlock()).number
 	if (blockNumber === undefined) throw new Error('A confirmed block is required for a purchase quote.')
 	const read = (target: Address, functionName: string, args: readonly (Address | bigint)[] = []) => parameters.client.readContract({ address: target, abi, functionName, args, blockNumber })
-	const questionOrigin = await read(securityPool, 'questionOriginIds', [questionId])
-	if (typeof questionOrigin !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(questionOrigin)) throw new Error('Invalid question registration response.')
-	const registered = questionOrigin !== zeroHash
-	if (!registered && decodeUint(await read(securityPool, 'originUniverseId'), 'Origin universe', 248) !== universeId) throw new Error('New questions can only be purchased in the origin universe.')
-	const [poolValue, capitalValue, feeQuote] = await Promise.all([registered ? read(securityPool, 'getQuestionLedger', [questionId, universeId]) : zeroAddress, read(securityPool, 'capitalLedger', [universeId]), read(securityPool, 'purchaseQuote', [universeId, questionId, cash])])
+	const [factoryValue, originValue, servicesValue] = await Promise.all([read(securityPool, 'factory'), read(securityPool, 'originUniverseId'), read(securityPool, 'services')])
+	const services = decodeAddress(servicesValue, 'Pool operations contract')
+	const originUniverseId = decodeUint(originValue, 'Origin universe', 248)
+	// A question is registered once the factory's registry holds its origin-universe ledger.
+	const originLedgerValue = await parameters.client.readContract({ address: decodeAddress(factoryValue, 'Security pool deployment contract'), abi: factoryAbi, functionName: 'getQuestionLedger', args: [securityPool, questionId, originUniverseId], blockNumber })
+	const originLedger = decodeAddress(originLedgerValue, 'Question pool', true)
+	const registered = originLedger !== zeroAddress
+	if (!registered && originUniverseId !== universeId) throw new Error('New questions can only be purchased in the origin universe.')
+	const [poolValue, capitalValue, feeQuote] = await Promise.all([registered && universeId !== originUniverseId ? read(securityPool, 'getQuestionLedger', [questionId, universeId]) : originLedger, read(securityPool, 'capitalLedger', [universeId]), read(services, 'purchaseQuote', [universeId, questionId, cash])])
 	const fee = decodeUint(feeQuote, 'Purchase fee')
 	const pool = decodeAddress(poolValue, 'Question pool', !registered)
 	const capitalLedger = decodeAddress(capitalValue, 'Capital contract')
@@ -77,13 +83,13 @@ export async function loadSecurityPoolMintQuote(parameters: { client: SecurityPo
 						multicallAddress: parameters.multicallAddress,
 						contracts: [
 							{ address: pool, abi, functionName: 'refreshSecurityPoolFees' },
-							{ address: securityPool, abi, functionName: 'quoteQuestionMint', args: [pool, cash] },
+							{ address: pool, abi, functionName: 'attoEthToAttoShares', args: [cash] },
 						],
 					})
 					.then(results => results[1])
 			: cash,
 		read(capitalLedger, 'isPriceValid'),
-		read(securityPool, 'availableMintCapacity', [universeId]),
+		read(services, 'availableMintCapacity', [universeId]),
 	])
 	if (typeof valid !== 'boolean') throw new Error('Invalid capital price validity.')
 	const available = decodeUint(capacity, 'Available commitment')

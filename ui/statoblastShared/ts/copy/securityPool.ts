@@ -46,7 +46,7 @@ export const deployAdmission = 'Prepare question rules'
 export const deployingAdmission = 'Preparing question rules…'
 export const deployAdmissionFirst = 'Deploy the selected question rules first'
 export const admissionDeployed = 'Question rules deployed'
-export const poolAlreadyDeployed = 'Security pool deployed. Continue with setup.'
+export const poolAlreadyDeployed = 'Security pool deployed'
 export const admissionAddressMissing = 'Question rules deployment address unavailable.'
 export const openQuestionRulesReview = 'Deploy open question rules. Anyone may add an eligible question.'
 export const fixedQuestionRulesReview = (universeId: bigint, questionIds: readonly bigint[]) => `Deploy a fixed question list for universe ${universeId}. Only these question IDs may be backed: ${questionIds.map(id => `0x${id.toString(16)}`).join(', ')}. Nobody can change the list.`
@@ -61,7 +61,6 @@ export const formatQuestionHorizonReason = (seconds: bigint) => {
 export const questionOutcomeRegistrationRequired = 'Only questions with Yes and No outcomes can be registered.'
 export const registrationForkThresholdTooLow = 'This universe’s fork threshold is too low to register questions.'
 export const formatRegisterQuestionReview = (questionId: string) => `Add question ${questionId} to this security pool.`
-export const questionNotLinkedToSecurityPool = 'This question has no security pool.'
 export const questionPoolVerificationFailed = 'Could not verify that this question belongs to this security pool.'
 export const mintingAfterReportingStarts = 'Minting closes once reporting starts.'
 export const creationInvalid = 'Check the security pool configuration.'
@@ -72,9 +71,6 @@ export const admissionCheckFailed = 'Could not verify the question rules.'
 export const readUnavailable = 'Position refresh pending.'
 export const positionNeedsConfirmedBlock = 'Reading this position requires a confirmed block.'
 export const transactionOwnerRequired = 'Connect the wallet sending this transaction.'
-export const setupPoolRequired = 'Deploy or load a security pool first.'
-export const checkingSetupProgress = 'Checking setup progress…'
-export const retrySavedSetup = 'Try again to verify the saved setup progress.'
 
 export const triggerUniverseFork = 'Trigger universe fork'
 

@@ -21,7 +21,7 @@ describe('combined REP split submission', () => {
 		const result = await migrateInternalRepInZoltar(client, 1n, 20n, selected, 5n)
 		if (data === undefined) throw new Error('Expected split transaction data')
 		const decoded = decodeFunctionData({ abi: Zoltar_Zoltar.abi, data })
-		expect(decoded.functionName).toBe('prepareAndSplitMigrationRep')
+		expect(decoded.functionName).toBe('splitMigrationRep')
 		expect(decoded.args).toEqual([1n, 20n, [10n, 2n, 0n], 5n])
 		expect(result.outcomeIndexes).toEqual([10n, 2n, 0n])
 		expect(selected).toEqual([10n, 2n, 0n])

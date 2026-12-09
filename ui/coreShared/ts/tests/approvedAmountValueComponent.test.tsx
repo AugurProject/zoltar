@@ -33,6 +33,16 @@ describe('ApprovedAmountValue', () => {
 		expect(documentQueries.getByText('2.00 REP')).not.toBeNull()
 	})
 
+	test('an approval equal to the requirement reads the same rounded-up figure as the requirement', async () => {
+		trackRendered(await renderIntoDocument(<ApprovedAmountValue value={862_392n} requiredAmount={862_392n} suffix='USDC' units={6} />))
+		expect(document.body.querySelector('.approval-sufficient')?.textContent).toBe('≈ 0.87 USDC')
+	})
+
+	test('an approval short of the requirement rounds down so it never reads as enough', async () => {
+		trackRendered(await renderIntoDocument(<ApprovedAmountValue value={865_000n} requiredAmount={866_000n} suffix='USDC' units={6} />))
+		expect(document.body.querySelector('.approval-insufficient')?.textContent).toBe('≈ 0.86 USDC')
+	})
+
 	test('supports exact precision for a finite recovery approval', async () => {
 		const amount = 2_020_000_000_000_000_001n
 		trackRendered(await renderIntoDocument(<ApprovedAmountValue precision='exact' value={amount} requiredAmount={amount} suffix='REP' units={18} />))

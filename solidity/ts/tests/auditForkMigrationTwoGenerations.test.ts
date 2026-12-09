@@ -20,6 +20,7 @@ import { addRepToMigrationBalance, splitMigrationRep, forkUniverse, getRepTokenA
 import { createQuestion } from '../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 import { formatStorageSlot } from '../testSupport/storage'
+import { forkCoordinatorOf, settlementOf } from '../testSupport/securityPoolModules'
 
 // EscalationGame storage slot of `forkCarryInitialBackingAttoRep`, pinned by escalationGameInterfaceRegression.test.ts.
 const FORK_CARRY_INITIAL_BACKING_SLOT = 25n
@@ -115,7 +116,7 @@ describe('audit: multi-question security pool across two universe forks', () => 
 		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [source2, A1] }))
 		const balanceA1 = await trader.readContract({ ...shares2, functionName: 'balanceOfShares', args: [A1, trader.account.address] })
 		expect(balanceA1[0]).toBe(10n * unit)
-		const quoteA1 = await owner.readContract({ ...p, functionName: 'quoteQuestionSettlement', args: [pool2A1, 10n * unit] })
+		const quoteA1 = await owner.readContract({ ...(await settlementOf(owner, p.address)), functionName: 'quoteRedemptionAt', args: [pool2A1, 10n * unit] })
 		let before = await cash(trader.account.address)
 		await writeContractAndWait(trader, () => trader.writeContract({ abi: poolArtifact.abi, address: pool2A1, functionName: 'redeemCompleteSet', args: [10n * unit] }))
 		const q2FromA1 = (await cash(trader.account.address)) - before
@@ -153,7 +154,9 @@ describe('audit: multi-question security pool across two universe forks', () => 
 		const engineAfter = await cash(engine)
 		const coordinatorCash = await cash(coordinator.address)
 		// Every attoETH of sealed origin settlement cash is either paid to the holder or still accounted.
-		const pendingFees = await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'pendingServiceFees' })
+		// Collected fees stay in settlement, owed to each universe's capital ledger.
+		let pendingFees = 0n
+		for (const universe of [U0, A, A1]) pendingFees += (await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'universes', args: [universe] }))[2]
 		expect(engineAfter).toBeGreaterThanOrEqual(pendingFees)
 		expect(engineAfter - pendingFees).toBeLessThanOrEqual(8n)
 		expect(coordinatorCash).toBeLessThanOrEqual(8n)
@@ -199,13 +202,13 @@ describe('audit: multi-question security pool across two universe forks', () => 
 		const pool1A = await owner.readContract({ ...p, functionName: 'getQuestionLedger', args: [q1, A] })
 		const game1A = await owner.readContract({ abi: poolArtifact.abi, address: pool1A, functionName: 'escalationGame' })
 		const endA = await owner.readContract({ abi: gameArtifact.abi, address: game1A, functionName: 'getEscalationGameEndDate' })
-		const reporter = async (universe: bigint) => owner.readContract({ abi: reporterArtifact.abi, address: await owner.readContract({ ...p, functionName: 'reporterLedger', args: [universe] }), functionName: 'question', args: [universe, q1] })
+		const reporter = async (universe: bigint) => owner.readContract({ abi: reporterArtifact.abi, address: await owner.readContract({ ...p, functionName: 'reporters' }), functionName: 'question', args: [universe, q1] })
 		// One second past its end the game is final, and the claim's deadline is exactly that end in security-pool time.
 		await base.mockWindow.setTime(endA + 1n)
 		expect(await owner.readContract({ abi: gameArtifact.abi, address: game1A, functionName: 'getFinalQuestionResolution' })).toBe(1n)
 		const [claimA, finalInA] = await reporter(A)
 		expect(finalInA).toBe(false)
-		expect(claimA.finalAfter).toBe(await owner.readContract({ ...p, functionName: 'securityPoolTimeForNative', args: [A, Number(endA)] }))
+		expect(claimA.finalAfter).toBe(await owner.readContract({ ...(await forkCoordinatorOf(owner, p.address)), functionName: 'securityPoolTimeForNative', args: [A, Number(endA)] }))
 		// A forks at once: the fork freezes the matured claim in A, so the grandchild inherits it final and unbacked.
 		await approveToken(owner, getRepTokenAddress(A), getZoltarAddress())
 		await forkUniverse(owner, A, await unrelatedQuestion('Audit final-game second fork'))

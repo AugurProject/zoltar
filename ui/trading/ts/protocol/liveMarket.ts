@@ -25,7 +25,6 @@ export type LiveMarket = Readonly<{
 	statoblastSecurityMultiplierBps: bigint
 	initialReportPriorityFeeAttoEthPerGas: bigint
 	systemState: number
-	awaitingForkContinuation: boolean
 	universeForkTime: bigint
 	shareTokenSupplyAttoShares: bigint
 	settlementCollateralAttoEth: bigint
@@ -42,7 +41,7 @@ export type LiveMarket = Readonly<{
 	lpTotalSupply: bigint
 }>
 
-export type MarketLifecycle = Pick<LiveMarket, 'loadError' | 'tradingStatus' | 'systemState' | 'awaitingForkContinuation' | 'universeForkTime' | 'questionOutcome' | 'endTime'>
+export type MarketLifecycle = Pick<LiveMarket, 'loadError' | 'tradingStatus' | 'systemState' | 'universeForkTime' | 'questionOutcome' | 'endTime'>
 
 function resolvedOutcomeLabel(questionOutcome: number) {
 	const key = getReportingOutcomeKey(questionOutcome)
@@ -54,15 +53,13 @@ function resolvedOutcomeLabel(questionOutcome: number) {
 
 export function marketNewRiskBlocker(market: MarketLifecycle, nowSeconds: bigint) {
 	if (market.loadError !== undefined) return blockerCopy.marketDataUnavailable
-	if (market.tradingStatus !== undefined && market.tradingStatus !== 6) {
+	if (market.tradingStatus !== undefined && market.tradingStatus !== 5) {
 		if (market.tradingStatus === 1) return blockerCopy.questionEnded
 		if (market.tradingStatus === 2) return blockerCopy.poolInactive
-		if (market.tradingStatus === 3) return blockerCopy.awaitingForkContinuation
-		if (market.tradingStatus === 4) return blockerCopy.universeForked
-		if (market.tradingStatus === 5) return resolvedOutcomeLabel(market.questionOutcome)
+		if (market.tradingStatus === 3) return blockerCopy.universeForked
+		if (market.tradingStatus === 4) return resolvedOutcomeLabel(market.questionOutcome)
 	}
 	if (market.universeForkTime !== 0n) return blockerCopy.universeForked
-	if (market.awaitingForkContinuation) return blockerCopy.awaitingForkContinuation
 	if (market.systemState !== 0) return blockerCopy.poolInactive
 	if (market.questionOutcome !== 3) return resolvedOutcomeLabel(market.questionOutcome)
 	if (nowSeconds >= market.endTime) return blockerCopy.questionEnded

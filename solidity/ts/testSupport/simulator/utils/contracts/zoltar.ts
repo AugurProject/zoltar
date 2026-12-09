@@ -5,6 +5,7 @@ import { type ReadClient, type WriteClient, writeContractAndWait } from '../clie
 import { GENESIS_REPUTATION_TOKEN, PROXY_DEPLOYER_ADDRESS } from '../constants'
 import { encodeDeployData, getAddress, getCreate2Address, keccak256, type Address, type Hex, toHex } from '@zoltar/core-shared/evm/ethereum'
 import { addressString } from '../bigint'
+import { nonDecisionThresholdAttoRep } from '@zoltar/statoblast-shared/escalationGame/escalationMath'
 import { ensureProxyDeployerDeployed, requireAddress, requireArray, requireBigInt } from '../utilities'
 
 const ZERO_SALT: Hex = toHex(0, { size: 32 })
@@ -134,14 +135,14 @@ export const addRepToMigrationBalance = async (client: WriteClient, universeId: 
 		}),
 	)
 
-export const splitMigrationRep = async (client: WriteClient, universeId: bigint, amount: bigint, outcomeIndexes: (number | bigint)[]) => {
+export const splitMigrationRep = async (client: WriteClient, universeId: bigint, amount: bigint, outcomeIndexes: (number | bigint)[], preparationAttoRep = 0n) => {
 	const bigintIndices = outcomeIndexes.map(x => BigInt(x))
 	await writeContractAndWait(client, () =>
 		client.writeContract({
 			abi: Zoltar_Zoltar.abi,
 			functionName: 'splitMigrationRep',
 			address: getZoltarAddress(),
-			args: [universeId, amount, bigintIndices],
+			args: [universeId, amount, bigintIndices, preparationAttoRep],
 		}),
 	)
 }
@@ -180,6 +181,8 @@ export const getZoltarForkThreshold = async (client: ReadClient, universeId: big
 		'Zoltar fork threshold',
 	)
 
+export const getZoltarNonDecisionThreshold = async (client: ReadClient, universeId: bigint): Promise<bigint> => nonDecisionThresholdAttoRep(await getZoltarForkThreshold(client, universeId))
+
 export const getZoltarForkThresholdDivisor = async (client: ReadClient): Promise<bigint> =>
 	requireBigInt(
 		await client.readContract({
@@ -202,11 +205,11 @@ export const getZoltarForkBurnDivisor = async (client: ReadClient): Promise<bigi
 		'Zoltar fork burn divisor',
 	)
 
-export const deployChild = async (client: WriteClient, universeId: bigint, outcomeIndex: bigint) =>
+export const ensureChild = async (client: WriteClient, universeId: bigint, outcomeIndex: bigint) =>
 	await writeContractAndWait(client, () =>
 		client.writeContract({
 			abi: Zoltar_Zoltar.abi,
-			functionName: 'deployChild',
+			functionName: 'ensureChild',
 			address: getZoltarAddress(),
 			args: [universeId, outcomeIndex],
 		}),

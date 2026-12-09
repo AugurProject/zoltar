@@ -79,7 +79,8 @@ describe('Wallet reporting without standalone vault backing', () => {
 		await writeContractAndWait(sender, () => sender.writeContract({ abi: gameArtifact.abi, address: orphan, functionName: 'start', args: [100n * unit, 200n * unit] }))
 		await approveToken(sender, token(), orphan)
 		const before = await snapshot(sender)
-		await expect(sender.writeContract({ abi: gameArtifact.abi, address: orphan, functionName: 'depositRepOnOutcome', args: [1, 100n * unit] })).rejects.toThrow('Game inactive')
+		// Deposits enter a game only through its question ledger, which records them only in its own game.
+		await expect(sender.writeContract({ abi: gameArtifact.abi, address: orphan, functionName: 'recordDepositFromQuestionLedger', args: [sender.account.address, 1, 100n * unit, 100n * unit] })).rejects.toThrow('Only question ledger')
 		expect(await snapshot(sender)).toEqual(before)
 	})
 

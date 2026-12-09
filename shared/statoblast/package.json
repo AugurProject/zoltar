@@ -24,6 +24,11 @@
 			"bun": "./ts/statoblast/linearFees.ts",
 			"default": "./js/statoblast/linearFees.js"
 		},
+		"./statoblast/priceReportRejection": {
+			"types": "./ts/statoblast/priceReportRejection.ts",
+			"bun": "./ts/statoblast/priceReportRejection.ts",
+			"default": "./js/statoblast/priceReportRejection.js"
+		},
 		"./statoblast/securityPool": {
 			"types": "./ts/statoblast/securityPool.ts",
 			"bun": "./ts/statoblast/securityPool.ts",

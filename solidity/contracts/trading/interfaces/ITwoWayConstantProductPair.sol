@@ -8,7 +8,6 @@ interface ITwoWayConstantProductPair {
 		Open,
 		QuestionEnded,
 		PoolInactive,
-		AwaitingForkContinuation,
 		UniverseForked,
 		QuestionResolved,
 		Uninitialized

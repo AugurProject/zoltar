@@ -95,7 +95,7 @@ export interface OracleRequestFundingSnapshot {
 	settlementCallbackGasLimit: CanonicalUintString
 }
 
-interface DirectEscalationDepositQuoteSnapshot {
+interface EscalationDepositQuoteSnapshot {
 	/** Exact REP amount the game preview accepts from the wallet. */
 	acceptedAmountAttoRep: CanonicalUintString
 	/** Fixed calldata ceiling used by both the anchored preview and mutation. */
@@ -130,7 +130,6 @@ export interface PoolSnapshot {
 	/** Canonical final escalation outcome, or the contract's unresolved sentinel. */
 	escalationFinalQuestionResolution: number
 	systemState: number
-	awaitingForkContinuation: boolean
 	questionOutcome: number
 	settlementCollateralAttoEth: CanonicalUintString
 	purchaseQuote?: { spender: Address; mintAttoEth: CanonicalUintString; feeAttoEth: CanonicalUintString; minimumShares: string } | undefined
@@ -161,8 +160,8 @@ export interface PoolSnapshot {
 	escalationStartBondAttoRep: CanonicalUintString
 	escalationNonDecisionThresholdAttoRep: CanonicalUintString
 	escalationOutcomeBalancesAttoRep: [CanonicalUintString, CanonicalUintString, CanonicalUintString]
-	/** Anchored direct-wallet quotes for outcomes Invalid/Yes/No. */
-	directEscalationDepositQuotes: [DirectEscalationDepositQuoteSnapshot, DirectEscalationDepositQuoteSnapshot, DirectEscalationDepositQuoteSnapshot]
+	/** Anchored quotes for outcomes Invalid/Yes/No of a wallet deposit into the existing game through its question ledger. */
+	escalationDepositQuotes: [EscalationDepositQuoteSnapshot, EscalationDepositQuoteSnapshot, EscalationDepositQuoteSnapshot]
 	/** Maximum arguments proven by anchored simulation for outcomes Invalid/Yes/No. */
 	safeEscalationDepositMaximumsAttoRep: [CanonicalUintString, CanonicalUintString, CanonicalUintString]
 }
@@ -205,7 +204,6 @@ export interface AuctionSnapshot {
 	walletCollateral: CanonicalUintString
 	collateralAllowance: CanonicalUintString
 	address: Address
-	engine: Address
 	securityPool: Address
 	universeId: string
 	forkController: Address

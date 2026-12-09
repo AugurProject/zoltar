@@ -11,14 +11,11 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 	uint256 internal constant UNIT_SCALE = SettlementMath.SCALE;
 	/// @dev Exclusive bound of book cash, claim units and fee principal.
 	uint256 internal constant AMOUNT_BOUND = 1 << 128;
-	uint256 public immutable minimumOutcomeExchangeRate;
 
 	event AggregateFeesAccrued(uint64 indexed bookId, uint48 securityPoolTimestamp, uint256 cashAttoEth);
 
-	constructor(uint256 minimumExchangeRate) {
-		require(minimumExchangeRate > 0 && minimumExchangeRate <= EXCHANGE_RATE_SCALE, 'Invalid minimum exchange rate');
-		minimumOutcomeExchangeRate = minimumExchangeRate;
-	}
+	/// @notice The lowest cash value of one complete set, in units of EXCHANGE_RATE_SCALE.
+	function minimumOutcomeExchangeRate() public view virtual returns (uint256);
 	function scaledQuestion(uint64 bookId, uint256 questionId) public view virtual returns (Question memory, uint64);
 
 	/// @notice Units remain claim weights; principal and scaled rates are cash equivalents.
@@ -73,7 +70,7 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 			return (cashAttoEth, state, addedUnits);
 		}
 		uint256 value = SettlementMath.scaledValue(state.units, _netCash(bookId, book), book.units);
-		require(Math.mulDiv(value, EXCHANGE_RATE_SCALE / UNIT_SCALE, state.outcomeSupplyAttoShares) >= minimumOutcomeExchangeRate, 'Outcome exchange below minimum');
+		require(Math.mulDiv(value, EXCHANGE_RATE_SCALE / UNIT_SCALE, state.outcomeSupplyAttoShares) >= minimumOutcomeExchangeRate(), 'Outcome exchange below minimum');
 		outcomeShares = Math.mulDiv(addedUnits, state.outcomeSupplyAttoShares, state.units);
 		// outcomeShares * units / supply <= addedUnits, so the ceiling never exceeds the purchased units.
 		creditedUnits = Math.mulDiv(outcomeShares, state.units, state.outcomeSupplyAttoShares, Math.Rounding.Ceil);
@@ -102,7 +99,7 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 	}
 	function _feeBudget(uint64 bookId, Book storage book, Question memory state) internal view returns (uint256) {
 		return
-			SettlementMath.feeBudget(state.units, state.outcomeSupplyAttoShares, minimumOutcomeExchangeRate, _netCash(bookId, book), book.units);
+			SettlementMath.feeBudget(state.units, state.outcomeSupplyAttoShares, minimumOutcomeExchangeRate(), _netCash(bookId, book), book.units);
 	}
 	function _book(uint64 bookId) internal view returns (Book storage book) {
 		require(bookId != 0 && bookId <= lastBookId, 'Unknown settlement book');

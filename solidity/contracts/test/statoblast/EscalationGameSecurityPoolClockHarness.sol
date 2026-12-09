@@ -4,24 +4,26 @@ pragma solidity 0.8.39;
 import { Zoltar } from '../../Zoltar.sol';
 import { EscalationGameProofTestQuestionLedger } from './EscalationGameProofTestQuestionLedger.sol';
 import { SecurityPoolReporterLedger } from '../../statoblast/SecurityPoolReporterLedger.sol';
+import { SecurityPoolBoundClones } from '../../statoblast/SecurityPoolBoundClones.sol';
 
 /// @dev Real game/report custody with a deterministic security pool clock for native clock tests.
 contract EscalationGameSecurityPoolClockHarness is EscalationGameProofTestQuestionLedger {
 	uint48 public immutable wallAnchor;
 	uint48 public immutable securityPoolTimeAnchor;
-	SecurityPoolReporterLedger public immutable reporters;
+	SecurityPoolReporterLedger public immutable reporterLedger;
 
 	constructor(Zoltar protocol, uint48 wallStart, uint48 securityPoolStartTime) EscalationGameProofTestQuestionLedger(protocol, 0) {
 		wallAnchor = wallStart;
 		securityPoolTimeAnchor = securityPoolStartTime;
-		reporters = new SecurityPoolReporterLedger(address(this), protocol, 0);
+		reporterLedger = SecurityPoolReporterLedger(SecurityPoolBoundClones.create(address(new SecurityPoolReporterLedger()), abi.encode(address(this), protocol)));
+		reporterLedger.initialize(0);
 	}
 
 	function questionId() public pure override returns (uint256) {
 		return 17;
 	}
-	function reporterLedger(uint248) external view override returns (address) {
-		return address(reporters);
+	function reporters() external view override returns (address) {
+		return address(reporterLedger);
 	}
 	function securityPoolTime(uint248) external view override returns (uint48) {
 		return securityPoolTimeForNative(0, uint48(block.timestamp));
@@ -37,7 +39,7 @@ contract EscalationGameSecurityPoolClockHarness is EscalationGameProofTestQuesti
 	}
 	function registerReporterGame(address game) external override {
 		require(game == address(escalationGame), 'Wrong test game');
-		reporters.registerGame(universeId, questionId(), game);
+		reporterLedger.registerGame(universeId, questionId(), game);
 	}
 	/// @dev Real reporter custody credits a game only through its own deposits, and these
 	/// clock scenarios inherit no carried principal that would need funding.

@@ -17,6 +17,7 @@ describe('Statoblast: full-deficit auction lot sizing', () => {
 	let client: WriteClient
 	let root: Address
 	let index: Address
+	let implementation: Address
 	beforeAll(async () => {
 		await setupTestAccounts(node.getAnvilWindowEthereum())
 		client = createWriteClient(node.getAnvilWindowEthereum(), TEST_ADDRESSES[0])
@@ -27,14 +28,19 @@ describe('Statoblast: full-deficit auction lot sizing', () => {
 		root = rootReceipt.contractAddress
 		const ledger = await client.readContract({ abi: harnessArtifact.abi, address: root, functionName: 'ledger' })
 		index = await client.readContract({ abi: capitalArtifact.abi, address: ledger, functionName: 'commitmentIndex' })
+		const implementationReceipt = await client.waitForTransactionReceipt({ hash: await client.sendTransaction({ data: `0x${auctionArtifact.evm.bytecode.object}` }) })
+		if (!implementationReceipt.contractAddress) throw new Error('Missing auction implementation')
+		implementation = implementationReceipt.contractAddress
 		await node.setBaselineSnapshot()
 	})
 	const open = async (shortfall: bigint, minimum = 1n, inventory = 11_000_000n * 10n ** 18n) => {
 		await writeContractAndWait(client, () => client.writeContract({ abi: harnessArtifact.abi, address: root, functionName: 'setMinimum', args: [minimum] }))
 		const deadline = (await client.getBlock()).timestamp + 3n * 86_400n
-		const receipt = await client.waitForTransactionReceipt({ hash: await client.sendTransaction({ data: encodeDeployData({ abi: auctionArtifact.abi, bytecode: `0x${auctionArtifact.evm.bytecode.object}`, args: [client.account.address, root, 1n, deadline, inventory, shortfall] }) }) })
-		if (!receipt.contractAddress) throw new Error('Missing auction')
-		const target = { abi: auctionArtifact.abi, address: receipt.contractAddress }
+		// The harness clones the shared implementation and initializes it, as the fork coordinator does.
+		const create = { abi: harnessArtifact.abi, address: root, functionName: 'createAuction', args: [implementation, deadline, inventory, shortfall] } as const
+		const { result: auction } = await client.simulateContract(create)
+		await writeContractAndWait(client, () => client.writeContract(create))
+		const target = { abi: auctionArtifact.abi, address: auction }
 		const transaction = await writeContractAndWait(client, () => client.writeContract({ ...target, functionName: 'open' }))
 		const lots = await client.readContract({ ...target, functionName: 'targetLots' })
 		const lot = await client.readContract({ ...target, functionName: 'lotAttoEth' })

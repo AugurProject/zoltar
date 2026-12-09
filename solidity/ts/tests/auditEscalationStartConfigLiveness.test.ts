@@ -3,7 +3,7 @@ import { approveToken, getERC20Balance, overrideGenesisTheoreticalSupply } from 
 import { statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact } from '../types/contractArtifact'
 import { statoblast_EscalationGame_EscalationGame } from '../types/contractArtifact'
 import { QuestionOutcome } from '../testSupport/simulator/types/types'
-import { getRepTokenAddress, getZoltarAddress } from '../testSupport/simulator/utils/contracts/zoltar'
+import { getRepTokenAddress, getZoltarAddress, getZoltarNonDecisionThreshold } from '../testSupport/simulator/utils/contracts/zoltar'
 import { getQuestionLedgersEscalationGame, withdrawFromEscalationGame } from '../testSupport/simulator/utils/contracts/questionLedger'
 import assert from '../testSupport/simulator/utils/assert'
 import { describe, test } from 'bun:test'
@@ -24,13 +24,7 @@ describe('Audit regression: escalation start configuration liveness', () => {
 		const questionLedgerAddresses = securityPool.poolFor(fixture.questionId)
 		const openInterestAmount = 1n * 10n ** 18n
 		const underwritingLimitAttoEth = 25n * 10n ** 18n
-		const readNonDecisionThreshold = async () =>
-			await client.readContract({
-				abi: Zoltar_Zoltar.abi,
-				address: getZoltarAddress(),
-				functionName: 'getNonDecisionThresholdAttoRep',
-				args: [genesisUniverse],
-			})
+		const readNonDecisionThreshold = async () => await getZoltarNonDecisionThreshold(client, genesisUniverse)
 
 		assert.strictEqual(statoblastSecurityMultiplierBps, 20_000n, 'the fixture must use the normal origin-pool security multiplier')
 		assert.strictEqual(

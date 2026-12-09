@@ -8,8 +8,6 @@ import { SecurityPoolReporterLedger } from '../../statoblast/SecurityPoolReporte
 contract CounterfeitSecurityPoolQuestionSource {
 	uint248 public immutable universeId;
 	address private immutable victim;
-	bool private targetPrepared;
-	uint248 private preparedUniverse;
 	constructor(uint248 sourceUniverse, address victimPool) {
 		universeId = sourceUniverse;
 		victim = victimPool;
@@ -17,27 +15,15 @@ contract CounterfeitSecurityPoolQuestionSource {
 	function securityPoolFactory() external view returns (address) {
 		return address(this);
 	}
-	function getQuestionLedgerOriginId(address) external pure returns (bytes32) {
-		return bytes32(0);
-	}
-	function getQuestionLedger(bytes32, uint248 universe) external view returns (address) {
-		// Canonical for the source lookup, but no existing child in the prepared target.
-		return universe == universeId && !(targetPrepared && universe == preparedUniverse) ? address(this) : address(0);
+	function getQuestionLedger(address, uint256, uint248) external pure returns (address) {
+		// No existing child in the target.
+		return address(0);
 	}
 	function securityPoolOf(address) external view returns (address) {
 		return address(this);
 	}
-	function securityPoolCustody() external view returns (address) {
-		return address(this);
-	}
-	function prepareQuestionUniverse(uint248 universe) external {
-		targetPrepared = true;
-		preparedUniverse = universe;
-	}
-	function sourceGame(uint248, uint256) external pure returns (address) {
-		return address(0);
-	}
-	function reporterLedger(uint248) external view returns (address) {
+	function prepareQuestionUniverse(uint248) external {}
+	function reporters() external view returns (address) {
 		return address(this);
 	}
 	function checkpoint(uint248) external {}
@@ -54,9 +40,8 @@ contract CounterfeitSecurityPoolQuestionSource {
 	function prepareSecurityPoolPriceFeed(address, uint248) external pure returns (address) {
 		return address(0);
 	}
-	function deployChildQuestionLedger(address, address, uint248, uint256, uint256) external view returns (address) {
+	function deployChildQuestionLedger(address, uint248) external view returns (address) {
 		return victim;
 	}
-	function authorizeChildQuestionLedger(address) external {}
 	function registerChildQuestionLedger(address) external {}
 }

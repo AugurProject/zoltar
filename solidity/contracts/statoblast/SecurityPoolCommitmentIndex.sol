@@ -42,7 +42,6 @@ function requiredRepOf(uint256 commitment, uint256 price, uint256 multiplier, ui
 /// new requests, which enter the next cohort. A reservation tracks the reduction
 /// requested when a position retires to its remaining commitment target.
 contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree, SecurityPoolCapitalModule {
-	address private immutable initializer = msg.sender;
 	uint96 public lastPositionId;
 	uint96 public currentBatch;
 	uint96 public nextBatch;
@@ -97,11 +96,9 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree, SecurityPool
 		uint256 releasedRep;
 	}
 
-	/// @dev The deployer initializes each fresh clone once, in the transaction that creates it,
-	/// so every later capital-ledger call sees an initialized clone.
-	function initialize() external {
-		require(msg.sender == initializer, 'Only commitment deployer');
-		require(capitalLedger() != address(0), 'Invalid commitment authority');
+	/// @dev The bound capital ledger initializes its fresh clone once, in the transaction that creates it.
+	function initialize() external onlyCapitalLedger {
+		require(nextBatch == 0, 'Commitment index initialized');
 		nextBatch = 1;
 	}
 
@@ -443,7 +440,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree, SecurityPool
 			require(positions[id].owner != receiver && leaf.price < price, 'Position does not need takeover');
 			require(requested > 0 && requested <= leaf.commitment, 'Invalid takeover commitment');
 		}
-		require(id != cohort, 'Materialize an individual repair auction bidder');
+		require(id != cohort, 'Claim an individual repair auction bid');
 		cured = cure(id, repairPrice, multiplier, minimumCommitment, demand, 0, false);
 		source = accountOf(id);
 		// Minimum-size commitments can be replaced: REP not paid as a takeover reward returns to

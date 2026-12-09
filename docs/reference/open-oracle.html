@@ -46,7 +46,7 @@
 				<p id="report-headroom">The REP price form shows current exposure, the amount the report covers, and the extra coverage. Commitments can grow before the report settles, so settlement rechecks funding against current exposure. An underfunded report is rejected. Any attached operations follow the <a href="#security-guarantee">canonical-price fallback</a>. Extra coverage does not reserve capacity and can change before inclusion. REP exposure coverage remains a separate requirement.</p>
 				<p id="capacity-race">Accepted report capacity is shared across security pool owners; sponsoring a larger report does not reserve its added capacity. Another owner can consume it before a separate commitment-growth transaction. Attach growth to <code>requestSecurityPoolPriceWithOperations</code> to attempt it atomically after acceptance, with an operation gas allowance, deadline and price bounds. Each operation still rechecks safety constraints and can fail independently; inspect <code>ReportOperationAttempted</code> before treating growth as complete.</p>
 				<h3 id="security-pool-preparation-reports">Security pool branch preparation</h3>
-				<p><code>SecurityPoolFactory.prepareSecurityPoolPriceFeed(source, universeId)</code> prepares the canonical child feed without deploying a child question. <code>source</code> must be a canonical question ledger already admitted to this security pool, with its security pool binding recorded by the factory. Security pool configuration is supplied directly at deployment; preparing its initial shared feed does not require a seed question. <code>SecurityPool.isPriceReportingOpen(universeId)</code> permits requests and acceptance after <code>startBranch</code>, until the fixed recapitalization deadline, one week after the choice deadline. From that deadline until activation, the accepted observation is frozen. Reporting reopens on activation if the child universe has not forked; after activation, a forked universe rejects new prices. A fork before activation does not close preparation reports. Late branch preparation does not extend the window.</p>
+				<p><code>SecurityPoolFactory.prepareSecurityPoolPriceFeed(source, universeId)</code> prepares the canonical child feed without deploying a child question. <code>source</code> must be a canonical question ledger already admitted to this security pool, with its security pool binding recorded by the factory. Security pool configuration is supplied directly at deployment; preparing its initial shared feed does not require a seed question. The fork coordinator's <code>isPriceReportingOpen(universeId)</code> (at <code>SecurityPool.forkController()</code>) permits requests and acceptance after <code>startBranch</code>, until the fixed recapitalization deadline, one week after the choice deadline. From that deadline until activation, the accepted observation is frozen. Reporting reopens on activation if the child universe has not forked; after activation, a forked universe rejects new prices. A fork before activation does not close preparation reports. Late branch preparation does not extend the window.</p>
 				<p>A strictly newer accepted preparation report caches the price and funded exposure; it does not activate trading, start holding fees or start imported positions’ liquidation history. Activation uses the cached price only while it remains fresh. A stale or absent price does not block branch activation. Callbacks during a closed window reject the candidate price while preserving <a href="#callback-rejection-and-recovery">report funding recovery</a>.</p>
 				<h3 id="shared-report-coverage">Shared report coverage and capital prices</h3>
 				<p><code>minimumToken2ReportAttoRep()</code> requires one hundredth of pledged underwriting REP plus any fresh fork-auction sale inventory, rounded up. Pledged REP is included because a liquidation auction can transfer all of it. <code>minimumToken1ReportAttoEthForPrice(price)</code> also raises the collateral minimum enough to fund that REP amount at the proposed price. The shared feed rejects a signed collateral budget below the required amount. Acceptance checks both sides: <code>acceptedRepExposureLimitAttoRep</code> is final REP funding times 100. An arbitrarily cheap proposed REP price therefore cannot remove the REP inventory challenge requirement.</p>
@@ -87,8 +87,8 @@
 				<p id="refund-callback">Both shared-feed request methods commit the specified bounty and refund excess native ETH to the caller after storing the candidate and any operation batch. Rejecting that refund reverts the whole request.</p>
 				<h3 id="sponsor-takeover">Sponsor-authorized operation batches</h3>
 				<p><code>requestSecurityPoolPriceWithOperations(price, wethBudget, bounty, batch)</code> funds a direct report and records ordered capital-ledger calls. The funding caller supplies the owner authority for every call; withdrawal and earnings recipients remain explicit in the signed calldata. A batch fixes accepted-price bounds, an expiry, a total gas allowance, and an array of operations containing calldata and individual gas limits. There is no fixed operation-count cap; each operation's calldata is at most <code>MAXIMUM_REPORT_OPERATION_DATA_BYTES</code> (512 bytes).</p>
-				<p>The ledger supports <code>takeOver</code>, <code>takeOverWithBounds</code>, <code>takeOverRepairAuctionBid</code>, <code>deposit</code>, <code>depositAndSetHealthTarget</code>, <code>withdrawPrincipal</code>, <code>setHealthTarget</code>, <code>setCommitment</code>, <code>setCommitmentWithReport</code>, <code>claimEarnings</code>, <code>serveRetirement</code> and <code>materializeRepairAuctionBids</code>. Privileged accounting and fork entrypoints are excluded. Each call retains its ordinary owner, collateral, cohort, funding and reentrancy checks. A report-bound takeover may use zero for <code>expectedAcceptedPriceEpoch</code> to accept the settlement epoch; direct takeovers retain exact epoch checks. Funding can be deposited beforehand or by an earlier batch operation with the required REP approval.</p>
-				<p>The declared batch allowance must cover each individual limit plus 100,000 gas per operation. The OpenOracle callback budget is 4,000,000 gas plus that allowance; ordinary reports retain 4,000,000. A request whose callback budget would exceed 10,000,000 gas reverts with <code>Callback gas exceeds limit</code>, which leaves at most 6,000,000 for the batch. After mandatory acceptance and security pool checkpoints, the feed attempts every operation in order through <code>executeReportOperation</code>, which accepts only the canonical feed and authenticates a ledger self-call as the sponsor. Failed operations, including exhausted individual allowances and reverted auction bid claims, roll back individually; later operations still run. Expired or out-of-range batches emit failed outcomes without executing their calls. <code>ReportOperationAttempted(reportId, sponsor, operationIndex, success)</code> records each outcome. A settlement that forwards less than the callback budget cannot publish a price after skipping a promised attempt: it reverts as described under <a href="#callback-gas">callback gas</a>.</p>
+				<p>The ledger supports <code>takeOver</code>, <code>takeOverWithBounds</code>, <code>takeOverRepairAuctionBid</code>, <code>deposit</code>, <code>depositAndSetHealthTarget</code>, <code>withdrawPrincipal</code>, <code>setHealthTarget</code>, <code>setCommitment</code>, <code>setCommitmentWithReport</code>, <code>claimEarnings</code>, <code>serveRetirement</code> and <code>claimRepairAuctionBids</code>. Its <code>executeReportOperation</code> rejects every other selector, so privileged accounting and fork entrypoints are excluded. Each call retains its ordinary owner, collateral, cohort, funding and reentrancy checks. A report-bound takeover may use zero for <code>expectedAcceptedPriceEpoch</code> to accept the settlement epoch; direct takeovers retain exact epoch checks. Funding can be deposited beforehand or by an earlier batch operation with the required REP approval.</p>
+				<p>The declared batch allowance must cover each individual limit plus 100,000 gas per operation. The OpenOracle callback budget is 4,000,000 gas plus that allowance; ordinary reports retain 4,000,000. A request whose callback budget would exceed 10,000,000 gas reverts with <code>Callback gas exceeds limit</code>, which leaves at most 6,000,000 for the batch. After mandatory acceptance and security pool checkpoints, the feed attempts every operation in order through <code>executeReportOperation</code>, which accepts only the canonical feed and a listed operation, and authenticates a ledger self-call as the sponsor. Failed operations, including exhausted individual allowances and reverted auction bid claims, roll back individually; later operations still run. Expired or out-of-range batches emit failed outcomes without executing their calls. <code>ReportOperationAttempted(reportId, sponsor, operationIndex, success)</code> records each outcome. A settlement that forwards less than the callback budget cannot publish a price after skipping a promised attempt: it reverts as described under <a href="#callback-gas">callback gas</a>.</p>
 				<p>The batch runs inside its report's acceptance transaction regardless of who settles. It receives no priority over another report that settles first, no exclusive target reservation, and no reimbursement. Practical transaction and block gas limits bound execution. <code>sponsorOperationReport(sponsor)</code> identifies the latest batch report; its terms are the arguments of the request transaction. Independent reports and ordinary recovery remain available.</p>
 				<h3 id="rolling-dispute-exclusivity">Independent candidates</h3>
 				<p>Reporting has no exclusive sponsor lane. Anyone may fund another candidate while earlier candidates are pending or the accepted price is still fresh. Disputing one candidate cannot reserve all reporting access.</p>
@@ -155,37 +155,36 @@
 						<tr>
 							<td><code>targetPriceErrorForDispute</code></td>
 							<td><code>500,000 / 10,000,000</code> (<code>5%</code>)</td>
-							<td>Factory constructor; shared deployment configuration <code>ORACLE_TARGET_PRICE_ERROR_FOR_DISPUTE</code></td>
+							<td>Shared price feed implementation constructor; shared deployment configuration <code>ORACLE_TARGET_PRICE_ERROR_FOR_DISPUTE</code></td>
 						</tr>
 						<tr>
 							<td><code>protocolFee</code></td>
 							<td><code>100,000 / 10,000,000</code> (<code>1%</code>)</td>
-							<td>Factory constructor; shared deployment configuration <code>ORACLE_PROTOCOL_FEE</code></td>
+							<td>Shared price feed implementation constructor; shared deployment configuration <code>ORACLE_PROTOCOL_FEE</code></td>
 						</tr>
 						<tr>
 							<td><code>feePercentage</code> (OpenOracle's reporter fee)</td>
 							<td><code>10,000 / 10,000,000</code> (<code>0.1%</code>)</td>
-							<td>Factory constructor; shared deployment configuration <code>ORACLE_FEE_PERCENTAGE</code></td>
+							<td>Shared price feed implementation constructor; shared deployment configuration <code>ORACLE_FEE_PERCENTAGE</code></td>
 						</tr>
 						<tr>
 							<td><code>escalationHaltMultiplierBps</code></td>
 							<td><code>100,000 bps</code> (<code>10x</code>)</td>
-							<td>Factory constructor; shared deployment configuration <code>ORACLE_ESCALATION_HALT_MULTIPLIER_BPS</code></td>
+							<td>Shared price feed implementation constructor; shared deployment configuration <code>ORACLE_ESCALATION_HALT_MULTIPLIER_BPS</code></td>
 						</tr>
 					</tbody>
 				</table>
 				<p>The fixed dispute-gas and report-security factors bound the maximum priority fee; they do not size current report stakes. The configured priority fee sets the settlement base-fee acceptance cap. OpenOracle’s protocol and reporter fees still apply to corrections.</p>
 				<h3>Construction bounds and parameter effects</h3>
 
-				<p>Feed factory construction requires:</p>
+				<p>Construction of the shared price feed implementation requires:</p>
 				<ol>
-					<li>a deployed shared-feed deployment worker</li>
 					<li>a target error strictly below 100%, with combined OpenOracle fees below that error</li>
 					<li>a nonzero <code>escalationHaltMultiplierBps</code></li>
 					<li><code>settlementTime</code> greater than <code>disputeDelay</code>, and a dispute <code>multiplier</code> of at least <code>100</code></li>
 					<li><code>maxSettlementBaseFeeMultiplierBps</code> of at least <code>1x</code></li>
 				</ol>
-				<p>The priority-fee bound uses the fixed gas and security factors above and half the smaller of the maximum report amount and the escalation-halt capacity. It also requires the minimum ordinary settlement bounty to fit <code>uint96</code> at zero base fee. A larger fee reverts with <code>Initial report priority fee exceeds OpenOracle limits</code>. <code>SharedPoolPriceFeedFactory</code> validates report timing, fees and risk configuration at construction. Each feed implementation validates its positive priority fee against that configuration.</p>
+				<p>The priority-fee bound uses the fixed gas and security factors above and half the smaller of the maximum report amount and the escalation-halt capacity. It also requires the minimum ordinary settlement bounty to fit <code>uint96</code> at zero base fee. A larger fee reverts with <code>Initial report priority fee exceeds OpenOracle limits</code>. Each security pool validates its positive priority fee against that configuration when it is created, and its feeds read the fee from it.</p>
 			</section>
 
 			<section id="callback-rejection-and-recovery">
@@ -199,16 +198,16 @@
 
 				<h3 id="settlement-validation-scope">Price-source settlement validation</h3>
 
-				<p>A callback that successfully enters the price source can still produce a rejected price. The price source emits <code>PriceReportRejected</code> and leaves the price cache unchanged when the first applicable condition below holds. A shared rejection records <code>reportOutcome(reportId) = 2</code> and clears the latest-candidate getters only if they still name that report:</p>
+				<p>A callback that successfully enters the price source can still produce a rejected price. The price source emits <code>PriceReportRejected</code> and leaves the price cache unchanged when the first applicable condition below holds. Its <code>reason</code> is a <code>PriceReportRejectionReason</code> value; each condition gives that value, its member and the text clients display. A shared rejection records <code>reportOutcome(reportId) = 2</code> and clears the latest-candidate getters only if they still name that report:</p>
 
 				<ul>
-					<li>for a shared feed, the security pool reporting window is closed: <code>Security pool reporting window closed</code>;</li>
-					<li><code>storedGame(reportId).numReports</code> is saturated at the <code>uint24</code> maximum: <code>Counter saturated</code>;</li>
-					<li><code>numReports</code> is zero, or the settled collateral amount is below the configured floor plus <code>⌈live aggregate exposure / 100⌉</code>: <code>Report uneconomic</code>;</li>
-					<li>final REP funding is below the live REP exposure minimum: <code>Report REP inventory budget insufficient</code>;</li>
-					<li>for a shared feed, settlement eligibility is earlier than the accepted observation (<code>Report timestamp not newer</code>);</li>
-					<li>the freshness window measured from settlement eligibility has already closed: <code>Report stale</code>;</li>
-					<li>the integer REP/collateral price, reduced by the dispute price error, is zero, including when the settled REP amount is zero: <code>Oracle liquidation price is zero</code>.</li>
+					<li>for a shared feed, the security pool reporting window is closed: 1, <code>ReportingClosed</code>, “Security pool reporting window closed”;</li>
+					<li><code>storedGame(reportId).numReports</code> is saturated at the <code>uint24</code> maximum: 2, <code>CounterSaturated</code>, “Counter saturated”;</li>
+					<li><code>numReports</code> is zero, or the settled collateral amount is below the configured floor plus <code>⌈live aggregate exposure / 100⌉</code>: 3, <code>Uneconomic</code>, “Report uneconomic”;</li>
+					<li>final REP funding is below the live REP exposure minimum: 4, <code>RepBudgetInsufficient</code>, “Report REP inventory budget insufficient”;</li>
+					<li>for a shared feed, settlement eligibility is earlier than the accepted observation: 5, <code>NotNewer</code>, “Report timestamp not newer”;</li>
+					<li>the freshness window measured from settlement eligibility has already closed: 6, <code>Stale</code>, “Report stale”;</li>
+					<li>the integer REP/collateral price, reduced by the dispute price error, is zero, including when the settled REP amount is zero: 7, <code>ZeroLiquidationPrice</code>, “Oracle liquidation price is zero”.</li>
 				</ul>
 
 				<p id="settlement-base-fee-cap">Each report also records a settlement base-fee cap: <code>request block.basefee + initialReportPriorityFeeAttoEthPerGas</code>, scaled by <code>maxSettlementBaseFeeMultiplierBps / 10000</code>. Because anyone may choose the settlement block, a base fee above the cap never rejects a report. When a candidate passes price validation, or its signed operations can use a fresh canonical price, and the base fee exceeds the cap, the feed emits <code>PriceReportDeferred(reportId, baseFee, maxSettlementBaseFee)</code> instead. OpenOracle completes settlement and pays the final reporter. Released funding remains available through the report escrow’s separate <a href="#report-funding-withdrawal">withdrawal methods</a>. The report stays pending: <code>reportOutcome(reportId)</code> stays <code>0</code>, no price or sponsor operation is applied. Recovery completes it later, as described below.</p>
@@ -244,7 +243,7 @@
 			<section id="parameters">
 				<h2>OpenOracle parameters used</h2>
 
-				<p>A source constant is fixed in the Solidity source. Deployment configuration is the shared configuration that the deployment passes to the feed factory, named by its constant in <code>shared/statoblast/ts/initialReport/oracleInitialReport.ts</code>; the feed exposes its configured values through public getters. Fixed feed flags and internal math constants are identified separately. The line under each value says where it is set.</p>
+				<p>A source constant is fixed in the Solidity source. Deployment configuration is the shared configuration that the deployment passes to the shared price feed implementation, named by its constant in <code>shared/statoblast/ts/initialReport/oracleInitialReport.ts</code>; the feed exposes its configured values through public getters. Fixed feed flags and internal math constants are identified separately. The line under each value says where it is set.</p>
 				<table>
 					<thead>
 						<tr>
@@ -304,7 +303,7 @@
 						<tr>
 							<td><code>settlementTime</code></td>
 							<td><code>480 seconds</code><br />Deployment configuration <code>ORACLE_SETTLEMENT_TIME</code></td>
-							<td>Report settlement delay on the timestamp clock. The feed factory constructor requires it to exceed <code>disputeDelay</code>.</td>
+							<td>Report settlement delay on the timestamp clock. The shared price feed implementation’s constructor requires it to exceed <code>disputeDelay</code>.</td>
 						</tr>
 						<tr>
 							<td><code>disputeDelay</code></td>
@@ -314,7 +313,7 @@
 						<tr>
 							<td><code>multiplier</code></td>
 							<td><code>115</code> (<code>1.15x</code>)<br />Deployment configuration <code>ORACLE_MULTIPLIER</code></td>
-							<td>Growth of the collateral amount per dispute before the halt; see <a href="#dispute-escalation">Dispute escalation amounts</a>. The feed factory constructor requires at least <code>100</code>.</td>
+							<td>Growth of the collateral amount per dispute before the halt; see <a href="#dispute-escalation">Dispute escalation amounts</a>. The shared price feed implementation’s constructor requires at least <code>100</code>.</td>
 						</tr>
 						<tr>
 							<td><code>protocolFeeRecipient</code></td>
