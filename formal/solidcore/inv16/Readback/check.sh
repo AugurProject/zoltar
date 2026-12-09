@@ -31,7 +31,7 @@ fi
 # exact Git blob and compiler-input checks.
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$package/../Coordinator${PYTHONPATH:+:$PYTHONPATH}"   python3 -c '
 import select_edges
-select_edges.BASELINE = "c11e5e56f5"
+select_edges.BASELINE = "4e35331bcc"
 select_edges.main()
 ' "$solc" "$profile" "$build"
 cmp "$build/Inv16CoordinatorEdges.lean" "$INV16_CACHED_EDGES_SOURCE"

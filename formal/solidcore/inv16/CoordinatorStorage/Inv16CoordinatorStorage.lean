@@ -31,7 +31,7 @@ def readRoot (storage : Storage) (universeId : Universe) : Root :=
   Getter.field 64 (storage (rootSlot universeId)) Layout.fixedRootByte
 
 theorem packedExtraction (storage : Storage) (universeId : Universe) :
-    readRoot storage universeId = (storage (rootSlot universeId)).extractLsb' 184 64 := rfl
+    readRoot storage universeId = (storage (rootSlot universeId)).extractLsb' 176 64 := rfl
 
 def rootMask : Word :=
   (BitVec.allOnes 64).zeroExtend 256 <<< (8 * Layout.fixedRootByte)
@@ -41,49 +41,49 @@ def replaceRoot (packed : Word) (root : Root) : Word :=
 
 private theorem shiftedRootBit (root : Root) (i : Nat) (inWord : i < 256) :
     (root.zeroExtend 256 <<< (8 * Layout.fixedRootByte)).getLsbD i =
-      (!decide (i < 184) && root.getLsbD (i - 184)) := by
-  have reduced : i - 184 < 256 := by omega
-  change (root.zeroExtend 256 <<< (184 : Nat)).getLsbD i = _
+      (!decide (i < 176) && root.getLsbD (i - 176)) := by
+  have reduced : i - 176 < 256 := by omega
+  change (root.zeroExtend 256 <<< (176 : Nat)).getLsbD i = _
   simp only [BitVec.getLsbD_shiftLeft, BitVec.zeroExtend_eq_setWidth, BitVec.getLsbD_setWidth,
     inWord, reduced, decide_true, Bool.true_and]
 
 private theorem replacementBit (packed : Word) (root : Root) (i : Nat) (inWord : i < 256) :
     (replaceRoot packed root).getLsbD i =
-      if 184 ≤ i ∧ i < 248 then root.getLsbD (i - 184) else packed.getLsbD i := by
+      if 176 ≤ i ∧ i < 240 then root.getLsbD (i - 176) else packed.getLsbD i := by
   simp only [replaceRoot, rootMask, BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not,
     shiftedRootBit _ _ inWord, BitVec.getLsbD_allOnes, inWord, decide_true, Bool.true_and]
-  by_cases below : i < 184
-  · have outside : ¬ (184 ≤ i ∧ i < 248) := by omega
+  by_cases below : i < 176
+  · have outside : ¬ (176 ≤ i ∧ i < 240) := by omega
     simp [below, outside]
-  · by_cases inside : i < 248
-    · have atRoot : 184 ≤ i ∧ i < 248 := by omega
-      have index : i - 184 < 64 := by omega
+  · by_cases inside : i < 240
+    · have atRoot : 176 ≤ i ∧ i < 240 := by omega
+      have index : i - 176 < 64 := by omega
       simp [below, atRoot, index]
-    · have past : 64 ≤ i - 184 := by omega
+    · have past : 64 ≤ i - 176 := by omega
       simp [below, inside, Nat.not_lt_of_ge past, BitVec.getLsbD_of_ge root _ past]
 
 theorem replaceExtract (packed : Word) (root : Root) :
-    (replaceRoot packed root).extractLsb' 184 64 = root := by
+    (replaceRoot packed root).extractLsb' 176 64 = root := by
   apply BitVec.eq_of_getLsbD_eq
   intro i inRoot
-  have inWord : 184 + i < 256 := by omega
-  have atRoot : 184 ≤ 184 + i ∧ 184 + i < 248 := by omega
+  have inWord : 176 + i < 256 := by omega
+  have atRoot : 176 ≤ 176 + i ∧ 176 + i < 240 := by omega
   simp [inRoot, replacementBit packed root _ inWord, atRoot]
 
-/-- Bytes 0–22 and byte 31 are preserved, including all neighboring fields. -/
+/-- Bytes 0–21 and bytes 30–31 are preserved, including all neighboring fields. -/
 theorem replaceNeighbors (packed : Word) (root : Root) :
-    (replaceRoot packed root).extractLsb' 0 184 = packed.extractLsb' 0 184 ∧
-    (replaceRoot packed root).extractLsb' 248 8 = packed.extractLsb' 248 8 := by
+    (replaceRoot packed root).extractLsb' 0 176 = packed.extractLsb' 0 176 ∧
+    (replaceRoot packed root).extractLsb' 240 16 = packed.extractLsb' 240 16 := by
   constructor
   · apply BitVec.eq_of_getLsbD_eq
     intro i inField
     have inWord : i < 256 := by omega
-    have outside : ¬ (184 ≤ i ∧ i < 248) := by omega
+    have outside : ¬ (176 ≤ i ∧ i < 240) := by omega
     simp [inField, replacementBit packed root i inWord, outside]
   · apply BitVec.eq_of_getLsbD_eq
     intro i inField
-    have inWord : 248 + i < 256 := by omega
-    have outside : ¬ (184 ≤ 248 + i ∧ 248 + i < 248) := by omega
+    have inWord : 240 + i < 256 := by omega
+    have outside : ¬ (176 ≤ 240 + i ∧ 240 + i < 240) := by omega
     simp [inField, replacementBit packed root _ inWord, outside]
 
 def assignRoot (storage : Storage) (child : Universe) (root : Root) : Storage :=
@@ -107,7 +107,8 @@ abbrev StorageRep (state : State) (storage : Storage) : Prop :=
   Readback.StorageRep state storage Layout.fixedTree
 
 /-- The selected source-level public getter, including the coordinator decoder.
-    The wrapper forwards these same inputs to the configured coordinator. -/
+    The question forker reads it through the pool's fork-coordinator interface with the
+    ledger's own universe and question. -/
 def publicRead (storage : Storage) (universeId : Universe) (question : Word) :
     Option (Bool × FixedInvalid.Uint256) :=
   (Getter.runQuestion storage Layout.fixedTree question 257 (readRoot storage universeId)).map

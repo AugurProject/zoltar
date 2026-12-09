@@ -19,7 +19,7 @@ returned root, and separation of the storage slots.
 
 ## Replay
 
-Run this from a checkout containing the proof package. Its Solidity inputs must match the audit revision `c11e5e56f5dfa5499cbebcab6130d6d550693f99`, and Git must have that commit locally.
+Run this from a checkout containing the proof package. Its Solidity inputs must match main `4e35331bccf864d51559617cd82986ab517b20bc`, and Git must have that commit locally.
 
 ```sh
 LEAN=/absolute/path/to/lean \
@@ -28,7 +28,7 @@ INV16_SHARED_IMPORTS=/absolute/path/to/solidcore/.lake/build/lib/lean:/absolute/
 sh formal/solidcore/inv16/Catalogue/check.sh
 ```
 
-Use Lean 4.36.0 and native solc 0.8.35 commit `47b9dedd`, plus Git,
+Use Lean 4.36.0 and native solc 0.8.39 commit `ce47f2c8`, plus Git,
 Python 3.10+ and `sha256sum`. The shared Lean paths must provide
 `SolidCore.Solidity.Keccak` and its transitive imports. The verified build uses
 the Keccak module at SolidCore commit
@@ -64,10 +64,12 @@ previous invariant objects are unnecessary.
   parameterized action and snapshot models. `Inv16QuestionMapNonzero`
   supplies the decoded question-map update model and uses the private
   path-composition laws from the rebuilt Tree sources.
-- **Current binding** uses `c11e5e56f5dfa5499cbebcab6130d6d550693f99`.
-  The main compiler input is restricted to the coordinator and pool wrapper
-  import closure, with the production OpenOracle pragma rewrite and vendor
-  aliases. Solc checks the resolved reached tail, public getter, wrapper,
+- **Current binding** uses main `4e35331bccf864d51559617cd82986ab517b20bc`.
+  The main compiler input is restricted to the import closure of the coordinator and
+  the question forker, which reads the public getter now that the pool wrapper is gone,
+  with the main profile's 0.8.39 pragma rewrite and vendor aliases. On main the
+  coordinator reads Zoltar through its clone-word getter `zoltar()`, and `fixedRoot`
+  sits at byte 22 of the branch record after the `ready` flag was removed. Solc checks the resolved reached tail, public getter, question-forker read,
   child-key helper and coordinator layout. A separate solc layout probe
   checks both library getter bodies and their call and layout. Lean's
   `currentEdges` checks the current literals against the historical
@@ -131,7 +133,7 @@ previous invariant objects are unnecessary.
   encoded word, and the representation after writing the returned root
   into the selected child. The Lean action trace is conditional on those
   inputs. Concrete setter refinement, initialization and provenance of
-  deployed snapshots, actual wrapper dispatch and account identity, child
+  deployed snapshots, actual question-forker dispatch and account identity, child
   setup and admission, bytecode/EVM correspondence, sufficient gas,
   reverts and rollback, and zero-value writes remain external.
 

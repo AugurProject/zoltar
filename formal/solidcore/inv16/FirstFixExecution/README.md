@@ -1,6 +1,6 @@
 # INV-16 checked first-fix execution
 
-Baseline `45b5bbdd59`. Import `Inv16FirstFixExecution` for the reached
+Baseline main `4e35331bcc`. Import `Inv16FirstFixExecution` for the reached
 nonzero setter path in `SecurityPoolForkCoordinator._prepare`.
 
 - `run_refines` derives the SetterTrace execution from local checks at
@@ -53,7 +53,7 @@ bytecode refinement and zero-value deletion are outside this module.
 
 ## Focused replay
 
-Use Lean 4.36.0 and native solc 0.8.35. Point the shared import paths
+Use Lean 4.36.0 and native solc 0.8.39. Point the shared import paths
 at the checked SolidCore and EvmYul Lean build directories.
 
 ```sh

@@ -1,5 +1,7 @@
 # INV-16 prepare setup writes
 
+> **Historical on main `4e35331bcc`.** This runner is not ported: it pins `SecurityPoolForkCoordinator.sol` and `SecurityPool.sol` and models the old setup stores (the `ready` flag at the old packed bytes). Main's `_prepare` (`SecurityPoolForkCoordinator.sol:268-288`) writes a `UniverseClock` struct, calls `securityPool().prepareForkChild`, and the branch record no longer has `ready`. The catalogue claim on main is carried by the [Catalogue checker](../Catalogue/README.md).
+
 Baseline `0d3cbe291c`. This package derives the coordinator's entry-to-cut
 storage frame at `SecurityPoolForkCoordinator._prepare`. The entry is
 inside the call, after the enclosing caller's freeze and immediately

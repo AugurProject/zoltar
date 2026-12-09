@@ -305,8 +305,8 @@ theorem childPacked {before s parent forkQuestion proposal out final}
     (reached : prepare before s parent forkQuestion proposal = some (out, final)) :
     let slot := rootSlot (childKey parent (raw proposal))
     let packed := SetterTrace.commit fixedTree before out slot
-    (final slot).extractLsb' 0 184 = packed.extractLsb' 0 184 ∧
-      (final slot).extractLsb' 248 8 = packed.extractLsb' 248 8 := by
+    (final slot).extractLsb' 0 176 = packed.extractLsb' 0 176 ∧
+      (final slot).extractLsb' 240 16 = packed.extractLsb' 240 16 := by
   obtain ⟨_, _, installed⟩ := prepare_result reached
   simp only [installed, assignRoot]
   exact CoordinatorStorage.replaceNeighbors _ _

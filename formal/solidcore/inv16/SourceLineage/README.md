@@ -1,5 +1,7 @@
 # INV-16 at 7e62bf553e
 
+> **Historical on main `4e35331bcc`.** This runner is not ported: it pins its Solidity and catalogue inputs to `7e62bf553e`, including the deleted `SecurityPool.inheritedFixedOutcome` wrapper. The catalogue claim on main is carried by the [Catalogue checker](../Catalogue/README.md).
+
 The [catalogue](../../../../docs/reference/invariants.html#inv-16) says:
 
 > The first ancestor that fixes a question determines the inherited outcome on that branch. A later fork on the same question cannot overwrite it. A fixed Invalid outcome remains distinguishable from absence. Siblings can have distinct fixed outcomes.

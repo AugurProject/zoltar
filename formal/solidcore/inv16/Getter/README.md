@@ -21,8 +21,8 @@ the proof does not need a separate upper bound on the branch bit.
 
 ## Source and storage binding
 
-The checker uses solc 0.8.35 on the production sources at the current checkout
-(base `84ca4c61b0`). It checks the selected AST declarations and getter bodies,
+The checker uses solc 0.8.39 on the production sources at the current checkout
+(main `4e35331bcc`). It checks the selected AST declarations and getter bodies,
 including the resolved call from the question library to the tree library. A
 storage-layout probe embeds the imported production question store and supplies
 the relative slots and byte offsets to Lean. The question store starts with
@@ -57,7 +57,7 @@ Storage slot additions wrap as uint256 words.
 ## Check
 
 Run `sh formal/solidcore/inv16/Getter/check.sh` with `LEAN` and `SOLC` pointing
-to Lean 4.36.0 and solc 0.8.35. Set `INV16_GETTER_IMPORTS` to the
+to Lean 4.36.0 and solc 0.8.39. Set `INV16_GETTER_IMPORTS` to the
 colon-separated directories of already checked `Inv16QuestionMapNonzero`,
 `SolidCore.Solidity.Keccak`, and their transitive imports. The checker uses
 a temporary directory for the new layout module and proof. It reports the

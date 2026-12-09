@@ -28,7 +28,12 @@ def call(node, receiver, target):
     require(node['nodeType'] == 'FunctionCall', target['name'])
     member = node['expression']
     ref(member, target)
-    ref(member['expression'], receiver)
+    base = member['expression']
+    # A receiver is a storage variable, or (main) a zero-argument getter such as `zoltar()`.
+    if receiver['nodeType'] == 'FunctionDefinition':
+        require(base['nodeType'] == 'FunctionCall' and not base['arguments'], receiver['name'])
+        base = base['expression']
+    ref(base, receiver)
     return node['arguments']
 
 
@@ -73,7 +78,18 @@ def select(output, profile):
     branches = named(coordinator, 'branches', 'VariableDeclaration')
     fixed_root = named(named(coordinator, 'Branch', 'StructDefinition')['members'],
                        'fixedRoot', 'VariableDeclaration')
-    zoltar_state = named(coordinator, 'zoltar', 'VariableDeclaration')
+    # Historical coordinators store Zoltar; main binds it as clone word 1 behind `zoltar()`.
+    candidates = [node for node in coordinator if node.get('name') == 'zoltar'
+                  and node['nodeType'] in ('VariableDeclaration', 'FunctionDefinition')]
+    require(len(candidates) == 1, 'zoltar')
+    zoltar_state = candidates[0]
+    if zoltar_state['nodeType'] == 'FunctionDefinition':
+        result, = zoltar_state['body']['statements']
+        cast = result['expression']
+        require(result['nodeType'] == 'Return' and cast['kind'] == 'typeConversion', 'zoltar getter')
+        word, = cast['arguments']
+        require(word['expression'].get('memberName') == 'boundAddress'
+                and word['arguments'][0].get('value') == '1', 'zoltar clone word')
     get = named(question_map, 'get', 'FunctionDefinition')
     setter = named(question_map, 'set', 'FunctionDefinition')
     prepare = named(coordinator, '_prepare', 'FunctionDefinition')
@@ -175,7 +191,8 @@ def main():
     parser.add_argument('build', type=Path)
     args = parser.parse_args()
     version = subprocess.check_output([args.solc, '--version'], text=True)
-    require('0.8.35+commit.47b9dedd' in version, 'compiler version')
+    # The historical coordinator is analyzed with 0.8.35; main sources with 0.8.39.
+    require('0.8.35+commit.47b9dedd' in version or '0.8.39+commit.ce47f2c8' in version, 'compiler version')
     profile = json.loads(args.profile.read_text())
     request = {
         'language': 'Solidity',

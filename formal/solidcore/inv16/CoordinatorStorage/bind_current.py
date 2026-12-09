@@ -12,9 +12,10 @@ from select_edges import call, named, ref, require
 import select_edges
 import bind as getter_binding
 
-BASELINE = 'c11e5e56f5dfa5499cbebcab6130d6d550693f99'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 COORDINATOR = 'contracts/statoblast/SecurityPoolForkCoordinator.sol'
-POOL = 'contracts/statoblast/SecurityPool.sol'
+FORKER = 'contracts/statoblast/QuestionForker.sol'
+INTERFACE = 'contracts/statoblast/interfaces/ISecurityPoolForkCoordinator.sol'
 ZOLTAR = 'contracts/Zoltar.sol'
 UNIVERSE_IDS = 'contracts/UniverseIds.sol'
 
@@ -39,32 +40,36 @@ def signature(function, inputs, outputs, visibility, mutability):
             and types(function['returnParameters']['parameters']) == outputs, function['name'])
 
 
-def bind_wrapper(output, sources, coordinator):
-    pin(POOL, sources)
-    pool = contract(output, POOL, 'SecurityPool')
-    interface = contract(output, POOL, 'ISecurityPoolForkCoordinator')
-    wrapper = named(pool, 'inheritedFixedOutcome', 'FunctionDefinition')
-    target = named(interface, wrapper['name'], 'FunctionDefinition')
-    view = named(coordinator, wrapper['name'], 'FunctionDefinition')
-    for function in (wrapper, target, view):
+def bind_consumer(output, sources, coordinator):
+    """Main has no pool wrapper: the question forker reads the coordinator's public getter
+    through the pool's fork-coordinator interface, forwarding the ledger's universe and question."""
+    pin(FORKER, sources)
+    pin(INTERFACE, sources)
+    interface_unit = output['sources'][INTERFACE]['ast']['nodes']
+    interface_decl = named(interface_unit, 'ISecurityPoolForkCoordinator', 'ContractDefinition')
+    target = named(interface_decl['nodes'], 'inheritedFixedOutcome', 'FunctionDefinition')
+    view = named(coordinator, 'inheritedFixedOutcome', 'FunctionDefinition')
+    for function in (target, view):
         signature(function, ['uint248', 'uint256'], ['bool', 'uint256'], 'external', 'view')
-    universe, question = wrapper['parameters']['parameters']
-    result, = wrapper['body']['statements']
-    invocation = result['expression']
-    require(result['nodeType'] == 'Return' and invocation['nodeType'] == 'FunctionCall',
-            'wrapper return')
-    member = invocation['expression']
-    ref(member, target)
-    conversion = member['expression']
-    require(conversion['kind'] == 'typeConversion', 'wrapper interface conversion')
-    interface_decl = named(output['sources'][POOL]['ast']['nodes'],
-                           'ISecurityPoolForkCoordinator', 'ContractDefinition')
-    ref(conversion['expression'], interface_decl)
-    controller, = conversion['arguments']
-    ref(controller, named(pool, 'forkController', 'VariableDeclaration'))
-    passed_universe, passed_question = invocation['arguments']
-    ref(passed_universe, universe)
-    ref(passed_question, question)
+    coordinator_decl = named(output['sources'][COORDINATOR]['ast']['nodes'],
+                             'SecurityPoolForkCoordinator', 'ContractDefinition')
+    require([base['baseName']['referencedDeclaration'] for base in coordinator_decl['baseContracts']]
+            == [interface_decl['id']], 'coordinator implements the fork-coordinator interface')
+    helper = named(contract(output, FORKER, 'QuestionForker'), '_inheritedFixedOutcome', 'FunctionDefinition')
+    _, pool = helper['parameters']['parameters']
+    assignment_node = helper['body']['statements'][1]['expression']
+    require(assignment_node['nodeType'] == 'Assignment', 'forker read assignment')
+    invocation = assignment_node['rightHandSide']
+    require(invocation['nodeType'] == 'FunctionCall', 'forker read call')
+    ref(invocation['expression'], target)
+    controller = invocation['expression']['expression']
+    require(controller['nodeType'] == 'FunctionCall'
+            and controller['expression'].get('memberName') == 'forkController', 'forker coordinator')
+    universe_call, question_call = invocation['arguments']
+    for argument, name in ((universe_call, 'universeId'), (question_call, 'questionId')):
+        require(argument['nodeType'] == 'FunctionCall' and argument['expression'].get('memberName') == name,
+                f'forker {name} argument')
+        ref(argument['expression']['expression'], pool)
 
 
 def bind_prepare(output, sources, coordinator):
@@ -124,7 +129,7 @@ def extract_layout(output, coordinator, build):
             and layouts[tree['type']]['encoding'] == 'inplace', 'fixedTree storage type')
 
     values = (int(branches['slot']), int(root['slot']), root['offset'], int(tree['slot']))
-    require(values == (3, 5, 23, 6), 'production storage offsets')
+    require(values == (3, 5, 22, 6), 'production storage offsets')
     relative = dict(layout, storage=[dict(tree, label='questions', slot='0')])
     require(getter_binding.layout_definitions(relative)
             == (build / 'Inv16GetterLayout.lean').read_text(),
@@ -139,7 +144,7 @@ def main():
     parser.add_argument('build', type=Path)
     args = parser.parse_args()
     version = subprocess.check_output([args.solc, '--version'], text=True)
-    require('0.8.35+commit.47b9dedd' in version, 'compiler version')
+    require('0.8.39+commit.ce47f2c8' in version, 'compiler version')
     profile = json.loads(args.profile.read_text())
     for path in (getter_binding.TREE, getter_binding.QUESTION):
         pin(path.removeprefix('solidity/'), profile)
@@ -166,7 +171,7 @@ def main():
     select_edges.BASELINE = BASELINE
     edges = select_edges.select(output, profile)
     coordinator = contract(output, COORDINATOR, 'SecurityPoolForkCoordinator')
-    bind_wrapper(output, profile, coordinator)
+    bind_consumer(output, profile, coordinator)
     bind_prepare(output, profile, coordinator)
     branches, root, byte, tree = extract_layout(output, coordinator, args.build)
     lines = [

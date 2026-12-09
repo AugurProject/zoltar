@@ -1,7 +1,7 @@
 # INV-16 first-fix storage effects
 
 From a checkout containing this extension, import `Inv16SetterStorage`.
-The review baseline for its Solidity inputs is `7afede4e20`. This extends the published
+The review baseline for its Solidity inputs is main `4e35331bcc`. The two map libraries differ from the earlier baseline `7afede4e20` only in their pragma (0.8.35 to 0.8.39). This extends the published
 [Catalogue](../Catalogue/README.md) at the setter return and child-root assignment.
 
 - `postRepresentation` derives the published `Readback.StorageRep` and both
@@ -69,7 +69,7 @@ correspondence remain outside this source-level certificate.
 
 ## Focused check
 
-Use Lean 4.36.0 and native solc 0.8.35. Point `INV16_CATALOGUE_CACHE` at a
+Use Lean 4.36.0 and native solc 0.8.39. Point `INV16_CATALOGUE_CACHE` at a
 checked Catalogue build directory containing its Lean objects and the
 generated getter and coordinator layout sources. Point
 `INV16_SHARED_IMPORTS` at the colon-separated checked SolidCore and EvmYul

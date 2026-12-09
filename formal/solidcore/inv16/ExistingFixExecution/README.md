@@ -1,5 +1,7 @@
 # INV-16 existing fixed outcomes
 
+> **Historical on main `4e35331bcc`.** This runner is not ported: it requires a clean `formal/solidcore/inv11`, `inv16` and `solidity/contracts` tree at `2241065faf`, compares the execution-cut IR against `ir.sha256`, and reuses the NativePrepare binder. Main's `_prepare` (`SecurityPoolForkCoordinator.sol:268-288`) and branch packing (root at byte 22) change that IR. The catalogue claim on main is carried by the [Catalogue checker](../Catalogue/README.md).
+
 Source baseline `2241065faf`. Import `Inv16ExistingFixExecution` for the
 three-arm `publicLineage` theorem. It covers the coordinator's public
 `prepareBranch` return and `inheritedFixedOutcome` readback.

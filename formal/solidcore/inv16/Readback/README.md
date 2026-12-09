@@ -1,7 +1,7 @@
 # INV-16 physical readback
 
 `Inv16Readback.lean` joins the source-level question-map getter to the
-coordinator and lineage proofs at checkout `c11e5e56f5`.
+coordinator and lineage proofs at main `4e35331bcc`.
 
 - `representedHeight` constructs a `Represents` witness from `ValidInput`.
   Each Patricia child bit is at most the parent split, which is one less than
@@ -63,7 +63,7 @@ representation and the modeled lineage witnesses.
 ## Focused check
 
 Run `sh formal/solidcore/inv16/Readback/check.sh` with `LEAN` and `SOLC`
-pointing to Lean 4.36.0 and solc 0.8.35. Set:
+pointing to Lean 4.36.0 and solc 0.8.39. Set:
 
 - `INV16_READBACK_IMPORTS` to colon-separated absolute directories for the
   checked `Inv16Composition`, `SolidCore.Solidity.Keccak`, and their

@@ -1,5 +1,7 @@
 # Which ancestors determine an inherited fixing?
 
+> **Historical on main `4e35331bcc`.** This runner is not ported: it requires byte-identical bodies with `7e62bf553e` for `_prepare`, `ensureReady` and `SecurityPool.inheritedFixedOutcome`. Main changed `_prepare` (`SecurityPoolForkCoordinator.sol:268-288`) and deleted the `SecurityPool` wrapper; the question forker reads the coordinator directly (`QuestionForker.sol:219-224`). The catalogue claim on main is carried by the [Catalogue checker](../Catalogue/README.md).
+
 The INV-16 catalogue names the pool coordinator's fixed-outcome encoding test
 as its primary evidence. The test queries the coordinator, expects an absent
 fixing before preparing a branch, and reads that same coordinator after

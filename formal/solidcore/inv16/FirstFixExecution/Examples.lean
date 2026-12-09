@@ -36,7 +36,7 @@ private def siblings : Bool := Id.run do
     firstStore index == (1 <<< 200) + 1 &&
     secondStore (indexCounter base) == (1 <<< 192) + 1 &&
     secondStore index == (1 <<< 200) + 1 &&
-    secondStore (rootSlot invalidChild) == childWord + (1 <<< 184)
+    secondStore (rootSlot invalidChild) == childWord + (1 <<< 176)
 
 #guard siblings
 

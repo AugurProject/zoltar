@@ -1,5 +1,7 @@
 # INV-16 native preparation
 
+> **Historical on main `4e35331bcc`.** This runner is not ported: it requires its sources to match `f1d6ec0a03` and binds the IR of `SecurityPool.prepareForkChild` as a `getChildUniverseId`/`getRepToken`/`deployChild` sequence. Main's `prepareForkChild` (`SecurityPool.sol:229-233`) calls `zoltar.ensureChild(parent, outcome)` instead, so the native child certificate must be rebuilt. The catalogue claim on main is carried by the [Catalogue checker](../Catalogue/README.md).
+
 This package derives the Zoltar universe row at the successful
 `SecurityPoolForkCoordinator._prepare` setup cut. The result gives the exact
 parent, raw outcome, and nonzero native REP token for the requested child. It

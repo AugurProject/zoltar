@@ -1,5 +1,7 @@
 # INV-16 committed prepare history
 
+> **Historical on main `4e35331bcc`.** This runner is not ported: its `sources.sha256` pins the pre-port INV-16 checker files and the old coordinator, `SecurityPool.sol` and Zoltar sources, and its history model uses the old `_prepare` store order and the root field at byte 23. On main the root field is at byte 22 and `_prepare` (`SecurityPoolForkCoordinator.sol:268-288`) has a different setup prefix. The catalogue claim on main is carried by the [Catalogue checker](../Catalogue/README.md).
+
 Baseline `48b0f00acc`. This package proves the literal readback clauses of
 INV-16 for the projected committed history in `Inv16PrepareHistory.lean`.
 

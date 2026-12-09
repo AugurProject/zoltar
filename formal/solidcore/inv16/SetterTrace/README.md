@@ -1,6 +1,6 @@
 # INV-16 modeled setter trace
 
-Baseline `f244fadbfe`. Import `Inv16SetterTrace` alongside the checked
+Baseline main `4e35331bcc`; the map libraries differ from the earlier baseline `f244fadbfe` only in their pragma. Import `Inv16SetterTrace` alongside the checked
 [SetterStorage](../SetterStorage/README.md) dependencies.
 
 `run` models the nonzero question-map setter. It selects a fresh or reused
@@ -70,7 +70,7 @@ With the [shared imports used by Catalogue](../Catalogue/README.md), the
 checker builds the Catalogue dependencies in scratch. To reuse an existing
 checked build, set `INV16_CATALOGUE_CACHE` to its absolute directory.
 The command reruns source and layout binding with native
-solc 0.8.35, builds SetterStorage and SetterTrace in a temporary directory
+solc 0.8.39, builds SetterStorage and SetterTrace in a temporary directory
 with Lean 4.36.0, and checks their printed axiom reports.
 
 ```sh

@@ -34,7 +34,7 @@ This establishes a correspondence for the selected AST slice and the
 conditional model results. The concrete child setup, map implementation, and
 proof that Solidity execution supplies the map premises remain external.
 
-For the current audit at `c11e5e56f5`, run the [Catalogue checker](../Catalogue/check.sh) using its [replay instructions](../Catalogue/README.md#replay).
+For the current audit at main `4e35331bcc` with solc 0.8.39, run the [Catalogue checker](../Catalogue/check.sh) using its [replay instructions](../Catalogue/README.md#replay).
 
 For the historical replay, run `sh formal/solidcore/inv16/Coordinator/check.sh` in a checkout containing this package and the Solidity inputs from `348eed4c77`. The compiler input and the selected files in the worktree must both match that revision. Set
 `SOLC` and `LEAN` to the Solidity 0.8.35 and Lean 4.36.0 executables as needed.

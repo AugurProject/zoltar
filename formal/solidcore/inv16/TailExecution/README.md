@@ -1,5 +1,7 @@
 # INV-16 zero-arm execution at 7c7d5dd739
 
+> **Historical on main `4e35331bcc`.** This runner is not ported: it replays the IR of `_prepare`'s tail at `7c7d5dd739` with the root field at byte 23 (bit 184); main packs it at byte 22 (bit 176) and changed the tail's setup prefix. The catalogue claim on main is carried by the [Catalogue checker](../Catalogue/README.md).
+
 `ZeroExecution.reached` joins three observations from a successful zero arm.
 The checked source-ordered setter runs on the post-setup coordinator store,
 its coalesced writes give the setter return cut, and the final packed

@@ -30,8 +30,10 @@ sources with the same toolchain. This mode checks `Inv16PathBound`,
 
 ## Solidity correspondence still required
 
-The hashes bind the source under discussion to repository revision
-`348eed4c77022d0a0bc7350e4575b24e36e26830`. Applying the theorem to a concrete
+The hashes bind the source under discussion to main
+`4e35331bccf864d51559617cd82986ab517b20bc`. There `SecurityPoolPersistentMap.sol` differs
+from the audited revision `348eed4c77022d0a0bc7350e4575b24e36e26830` only in its pragma
+(0.8.35 to 0.8.39); the three OpenZeppelin files are unchanged. Applying the theorem to a concrete
 execution still requires the following correspondence:
 
 1. Decode `Store.lastId`, `Store.nodes`, and each root as unsigned words. Zero
