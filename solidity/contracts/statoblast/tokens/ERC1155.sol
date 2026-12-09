@@ -20,9 +20,6 @@ contract ERC1155 is IERC1155 {
 	// Mapping from token ID to account balances
 	mapping(uint256 => mapping(address => uint256)) internal _balances;
 
-	// Mapping from token ID to total supply
-	mapping(uint256 => uint256) internal _supplies;
-
 	// Mapping from account to operator approvals
 	mapping(address => mapping(address => bool)) internal _operatorApprovals;
 
@@ -42,11 +39,6 @@ contract ERC1155 is IERC1155 {
 	function balanceOf(address account, uint256 id) public view virtual returns (uint256) {
 		require(account != address(0), 'ERC1155: balance query account must not be the zero address');
 		return _balances[id][account];
-	}
-
-	/// @notice Per-token supply, an optional extension to the standard ERC-1155 interface.
-	function totalSupply(uint256 id) public view returns (uint256) {
-		return _supplies[id];
 	}
 
 	/**
@@ -164,7 +156,6 @@ contract ERC1155 is IERC1155 {
 	 */
 	function _mint(address to, uint256 id, uint256 value) internal virtual {
 		_balances[id][to] = _balances[id][to] + value;
-		_supplies[id] = _supplies[id] + value;
 
 		emit TransferSingle(msg.sender, address(0), to, id, value);
 		_doSafeTransferAcceptanceCheck(msg.sender, address(0), to, id, value, '');
@@ -181,7 +172,6 @@ contract ERC1155 is IERC1155 {
 
 		for (uint i = 0; i < ids.length; i++) {
 			_balances[ids[i]][to] = values[i] + _balances[ids[i]][to];
-			_supplies[ids[i]] = _supplies[ids[i]] + values[i];
 		}
 
 		emit TransferBatch(msg.sender, address(0), to, ids, values);
@@ -196,7 +186,6 @@ contract ERC1155 is IERC1155 {
 	 */
 	function _burn(address account, uint256 id, uint256 value) internal virtual {
 		_balances[id][account] = _balances[id][account] - value;
-		_supplies[id] = _supplies[id] - value;
 		emit TransferSingle(msg.sender, account, address(0), id, value);
 	}
 
@@ -211,7 +200,6 @@ contract ERC1155 is IERC1155 {
 
 		for (uint i = 0; i < ids.length; i++) {
 			_balances[ids[i]][account] = _balances[ids[i]][account] - values[i];
-			_supplies[ids[i]] = _supplies[ids[i]] - values[i];
 		}
 
 		emit TransferBatch(msg.sender, account, address(0), ids, values);

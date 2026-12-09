@@ -80,9 +80,8 @@ interface ISecurityPoolFactory {
 	}
 
 	function deployChildQuestionLedger(IQuestionLedger parent, uint248 universeId) external returns (IQuestionLedger questionLedger);
-	function deploySecurityPoolQuestionLedger(uint248 universeId, uint256 questionId, uint256 statoblastSecurityMultiplierBps, uint256 initialReportPriorityFeeAttoEthPerGas) external returns (IQuestionLedger questionLedger);
+	function deploySecurityPoolQuestionLedger(uint248 universeId, uint256 questionId) external returns (IQuestionLedger questionLedger);
 	function securityPoolOf(IQuestionLedger questionLedger) external view returns (address securityPool);
-	function initializeSecurityPoolPriceFeed(uint248 universeId, uint256 priorityFee) external returns (address);
 	function initializeSecurityPoolPriceFeedForUniverse(uint248 universeId) external returns (address);
 	function sharedPriceFeeds(address securityPool, uint248 universeId) external view returns (address);
 	function getQuestionLedger(address securityPool, uint256 questionId, uint248 universeId) external view returns (IQuestionLedger questionLedger);

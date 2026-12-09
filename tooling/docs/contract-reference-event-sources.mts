@@ -27,7 +27,6 @@ export const eventSourceByName: Record<string, string> = {
 	NonDecisionReached: 'solidity/contracts/statoblast/interfaces/IEscalationGame.sol',
 	PendingReportRecovered: 'solidity/contracts/statoblast/SharedPoolPriceFeed.sol',
 	SecurityPoolDeployed: 'solidity/contracts/statoblast/factories/SecurityPoolFactory.sol',
-	SecurityPoolRegistered: 'solidity/contracts/statoblast/factories/SecurityPoolFactory.sol',
 	PriceRequested: 'solidity/contracts/statoblast/SharedPoolPriceFeed.sol',
 	QuestionCreated: 'solidity/contracts/ZoltarQuestionData.sol',
 	RepBurned: 'solidity/contracts/Zoltar.sol',

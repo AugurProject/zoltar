@@ -103,19 +103,20 @@ describe('Statoblast: central security pool and native question integration', ()
 		const feed = await fixture.owner().readContract({ ...factory, functionName: 'sharedPriceFeeds', args: [created, fixture.base.genesisUniverse] })
 		expect(registrations).toEqual([
 			{ eventName: 'SecurityPoolDeployed', args: { securityPool: getAddress(created), creator: getAddress(fixture.owner().account.address) } },
-			{ eventName: 'SecurityPoolRegistered', args: { securityPool: getAddress(created), originUniverseId: fixture.base.genesisUniverse } },
 			{ eventName: 'SharedPriceFeedRegistered', args: { securityPool: getAddress(created), universeId: fixture.base.genesisUniverse, priceFeed: getAddress(feed) } },
 		])
 		expect(await fixture.owner().readContract({ ...factory, functionName: 'isSecurityPool', args: [created] })).toBe(true)
-		// A configured namespace cannot be configured again or appear twice in the registry.
+		// Asking for the origin feed again returns the same feed and adds no registry entry.
 		await fixture.base.mockWindow.impersonateAccount(created)
 		await fixture.base.mockWindow.setBalance(created, unit)
 		const sender = createWriteClient(fixture.base.mockWindow, BigInt(created))
-		await expect(writeContractAndWait(sender, () => sender.writeContract({ ...factory, functionName: 'initializeSecurityPoolPriceFeed', args: [fixture.base.genesisUniverse, 10_000_000_000n] }))).rejects.toThrow('Security pool already configured')
+		const { result: originFeed } = await sender.simulateContract({ ...factory, functionName: 'initializeSecurityPoolPriceFeedForUniverse', args: [fixture.base.genesisUniverse] })
+		expect(getAddress(originFeed)).toBe(getAddress(feed))
+		await writeContractAndWait(sender, () => sender.writeContract({ ...factory, functionName: 'initializeSecurityPoolPriceFeedForUniverse', args: [fixture.base.genesisUniverse] }))
 		expect(await count()).toBe(before + 1n)
 		expect(await range(before - 1n, 2n)).toEqual([getAddress(fixture.securityPool), getAddress(created)])
-		// An account the factory did not deploy cannot open a namespace or leave a registry entry.
-		await expect(writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ ...factory, functionName: 'initializeSecurityPoolPriceFeed', args: [fixture.base.genesisUniverse, 10_000_000_000n] }))).rejects.toThrow('Security pool is not canonical')
+		// An account the factory did not deploy cannot open a feed or leave a registry entry.
+		await expect(writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ ...factory, functionName: 'initializeSecurityPoolPriceFeedForUniverse', args: [fixture.base.genesisUniverse] }))).rejects.toThrow('Security pool is not canonical')
 		expect(await count()).toBe(before + 1n)
 		await expect(range(before + 1n, 1n)).rejects.toThrow('Security pool range count too large')
 	})

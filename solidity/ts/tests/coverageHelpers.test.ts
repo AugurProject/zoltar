@@ -23,6 +23,7 @@ import assert from '../testSupport/simulator/utils/assert'
 import { createWriteClient, type WriteClient, writeContractAndWait } from '../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES, MAX_UINT256 } from '../testSupport/simulator/utils/constants'
 import { setupTestAccounts } from '../testSupport/simulator/utils/utilities'
+import { shareTokenSupply } from '../testSupport/simulator/utils/contracts/statoblast'
 import {
 	DeploymentStatusOracle_DeploymentStatusOracle,
 	ReputationToken_ReputationToken,
@@ -1000,16 +1001,7 @@ describe('Solidity bytecode coverage helpers', () => {
 			}),
 		)
 
-		assert.strictEqual(
-			await client.readContract({
-				abi: test_statoblast_CoverageHelpersHarness_ERC1155CoverageHarness.abi,
-				address: tokenAddress,
-				functionName: 'totalSupply',
-				args: [1n],
-			}),
-			4n,
-			'single burn should reduce token supply',
-		)
+		assert.strictEqual(await shareTokenSupply(client, tokenAddress, 1n), 4n, 'single burn should reduce token supply')
 	})
 
 	test('ERC1155 internal batch mint and burn helpers reject the zero address', async () => {
@@ -1050,13 +1042,7 @@ describe('Solidity bytecode coverage helpers', () => {
 				functionName: 'balanceOf',
 				args: [account, id],
 			})
-		const readSupply = async (id: bigint) =>
-			await client.readContract({
-				abi: tokenAbi,
-				address: tokenAddress,
-				functionName: 'totalSupply',
-				args: [id],
-			})
+		const readSupply = async (id: bigint) => await shareTokenSupply(client, tokenAddress, id)
 		const rejectPanic = async (functionName: 'safeTransferFrom' | 'safeBatchTransferFrom' | 'mintOne' | 'mintMany' | 'burnOne' | 'burnMany', args: readonly unknown[]) => {
 			await assert.rejects(
 				transact(
@@ -1115,27 +1101,6 @@ describe('Solidity bytecode coverage helpers', () => {
 		)
 		await rejectPanic('mintMany', [client.account.address, [4n], [1n]])
 		assert.deepStrictEqual([await readBalance(4n), await readSupply(4n)], [MAX_UINT256, MAX_UINT256], 'failed batch mint balance overflow must retain balance and supply')
-
-		const supplyOverflowId = 5n
-		await transact(
-			tokenAddress,
-			encodeFunctionData({
-				abi: tokenAbi,
-				functionName: 'mintMany',
-				args: [client.account.address, [supplyOverflowId], [MAX_UINT256]],
-			}),
-		)
-		await transact(
-			tokenAddress,
-			encodeFunctionData({
-				abi: tokenAbi,
-				functionName: 'safeTransferFrom',
-				args: [client.account.address, participantClient.account.address, supplyOverflowId, MAX_UINT256, '0x'],
-			}),
-		)
-		assert.deepStrictEqual([await readBalance(supplyOverflowId), await readBalance(supplyOverflowId, participantClient.account.address), await readSupply(supplyOverflowId)], [0n, MAX_UINT256, MAX_UINT256], 'public mint and transfer setup must isolate the total-supply overflow path from recipient balance overflow')
-		await rejectPanic('mintMany', [client.account.address, [supplyOverflowId], [1n]])
-		assert.deepStrictEqual([await readBalance(supplyOverflowId), await readBalance(supplyOverflowId, participantClient.account.address), await readSupply(supplyOverflowId)], [0n, MAX_UINT256, MAX_UINT256], 'failed batch mint supply overflow must roll back its preceding balance update')
 	})
 
 	test('traces pure production libraries through transaction-backed harness calls', async () => {

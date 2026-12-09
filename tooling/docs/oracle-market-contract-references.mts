@@ -104,12 +104,12 @@ export const oracleMarketContractReferences: ContractReference[] = [
 		],
 	},
 	{
-		compiledAbiFingerprint: 'a99e9e7234ebbccfd0934b5b8f9eaffd8b44f9a0bd5d2358f5307d4cfbb3bf4e',
+		compiledAbiFingerprint: '75210a575142bf084c3c7162e9606251e474ded1fed474588811238fb3375fec',
 		name: 'ShareToken',
 		purpose: "Stores universe-aware ERC-1155 [outcome shares](./glossary.html#outcome-share) and materializes a holder's persistent source entitlement in selected fork branches.",
-		readAbiFingerprint: 'eef3b2035fcbb74377f5d5620d4aa43038ae553409799920762cd3e5e49e217e',
+		readAbiFingerprint: '04814e5df92aef6768290815f22ae7e1f79e5e14bcab45ad24cf23ff0f11d638',
 		readSurface:
-			'Base and relationship getters are `name`, `symbol`, `zoltar`, `securityPoolFactory`, `canonicalQuestionLedgerByUniverse`, and `recoveredCompleteSetShares`. `securityPoolFactory` is the factory that created the token, the only account that registers its question ledgers; `canonicalQuestionLedgerByUniverse(universeId)` is the only account that mints or burns that universe\u2019s shares. Standard ERC-1155 reads are `supportsInterface`, `balanceOf`, `totalSupply`, `balanceOfBatch`, and `isApprovedForAll`; protocol-specific reads are `totalSupplyForOutcome`, `maximumOutcomeSupply`, `balanceOfOutcome`, `balanceOfShares`, `getMigratedShareAmountAttoShares`, `getTokenId`, `isSourceBalanceLocked`, `isSecurityPoolRecoveryEligible`, and `balanceOfSecurityPoolRecoveryRights`. The balance getter returns unspent Invalid, Yes and No recovery rights, or all zeros when ineligible. `isSourceBalanceLocked(id, holder)` reads the actual transfer lock, including locks from migration or spending source-backed recovery rights; spending only received credits does not set it. See the [source recovery rules](./contract-inventory.html#security-pool-recovery-rights) for eligibility and complete-set recovery. Received rights are included independently of the holder\u2019s source-token balances.',
+			'Base and relationship getters are `name`, `symbol`, `zoltar`, `securityPoolFactory`, `canonicalQuestionLedgerByUniverse`, and `recoveredCompleteSetShares`. `securityPoolFactory` is the factory that created the token, the only account that registers its question ledgers; `canonicalQuestionLedgerByUniverse(universeId)` is the only account that mints or burns that universe\u2019s shares. Standard ERC-1155 reads are `supportsInterface`, `balanceOf`, `balanceOfBatch`, and `isApprovedForAll`; the token keeps no per-id supply, and each question\u2019s outcome supply is the settlement book\u2019s. Protocol-specific reads are `balanceOfShares`, `getMigratedShareAmountAttoShares`, `getTokenId`, `isSourceBalanceLocked`, `isSecurityPoolRecoveryEligible`, and `balanceOfSecurityPoolRecoveryRights`. The balance getter returns unspent Invalid, Yes and No recovery rights, or all zeros when ineligible. `isSourceBalanceLocked(id, holder)` reads the actual transfer lock, including locks from migration or spending source-backed recovery rights; spending only received credits does not set it. See the [source recovery rules](./contract-inventory.html#security-pool-recovery-rights) for eligibility and complete-set recovery. Received rights are included independently of the holder\u2019s source-token balances.',
 		readDeclarations: [
 			{
 				name: 'supportsInterface',
@@ -120,25 +120,12 @@ export const oracleMarketContractReferences: ContractReference[] = [
 				sourcePath: 'solidity/contracts/statoblast/tokens/ERC1155.sol',
 			},
 			{
-				name: 'totalSupply',
-				sourcePath: 'solidity/contracts/statoblast/tokens/ERC1155.sol',
-			},
-			{
 				name: 'balanceOfBatch',
 				sourcePath: 'solidity/contracts/statoblast/tokens/ERC1155.sol',
 			},
 			{
 				name: 'isApprovedForAll',
 				sourcePath: 'solidity/contracts/statoblast/tokens/ERC1155.sol',
-			},
-			{
-				name: 'totalSupplyForOutcome',
-			},
-			{
-				name: 'maximumOutcomeSupply',
-			},
-			{
-				name: 'balanceOfOutcome',
 			},
 			{
 				name: 'balanceOfShares',

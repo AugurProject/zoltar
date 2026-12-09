@@ -13,7 +13,7 @@ type CuratedAdmissionMode = Exclude<SecurityPoolAdmission['mode'], 'custom'>
 const recoveryConfirmationDepth = 12n
 const questionRulesNonceScanLimit = 16n
 // SecurityPoolFactory.securityPoolCreationCount is private. The compiled storage layout is checked in deploymentRecovery.test.ts.
-const securityPoolCreationCountSlot = 18n
+const securityPoolCreationCountSlot = 17n
 const ownerAndCounter = parseAbiParameters('address, uint256')
 const poolDeploymentAbi = parseAbi(['function deploySecurityPool(bytes creationCode, bytes configuration) returns (address)', 'function isSecurityPool(address) view returns (bool)'])
 
