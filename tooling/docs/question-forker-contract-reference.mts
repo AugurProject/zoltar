@@ -34,7 +34,7 @@ export const questionForkerContractReference: ContractReference = {
 				},
 			],
 			preconditions: 'Canonical bound source; its universe has forked; the security pool recognizes a ready target branch and the source reporter identity. Factory and share-token bindings are verified.',
-			signals: '`DeployQuestionLedger` from the factory when the target is new.',
+			signals: 'When the target is new: `DeployQuestionLedger` from the factory, `SharedPriceFeedRegistered` when the branch feed is new, and `SystemStateSet` with PoolForked when the target universe has already forked.',
 		},
 		{
 			call: '`materializeSecurityPoolQuestion(source, targetUniverse)`',

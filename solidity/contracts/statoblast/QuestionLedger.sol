@@ -99,7 +99,8 @@ contract QuestionLedger {
 
 	/// @notice Factory only, once, in the transaction that creates this clone and before it registers it.
 	/// @dev Fixes the opening escalation deposit from the universe's current REP supply. A fork child
-	/// starts in fork migration and records whether its security pool carries a fixed outcome for it.
+	/// starts in fork migration, or forked when its universe has already forked, and records whether
+	/// its security pool carries a fixed outcome for it.
 	/// Emits the `PoolInitialization` checkpoint at deployment: no settlement or shares yet, at the
 	/// security pool time of the ledger's universe, whose clock is ready before any ledger deploys there.
 	function initialize() external {
@@ -392,6 +393,4 @@ contract QuestionLedger {
 		if (address(escalationGame) != address(0x0)) escalationGame.resumeFromFork();
 		refreshSecurityPoolFees();
 	}
-
-	/// @notice Forker-only: sets the pool system state.
 }

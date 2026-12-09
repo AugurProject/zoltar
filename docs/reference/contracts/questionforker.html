@@ -39,7 +39,7 @@
 							<td>Anyone</td>
 							<td>Canonical bound source; its universe has forked; the security pool recognizes a ready target branch and the source reporter identity. Factory and share-token bindings are verified.</td>
 							<td>Deploys and binds the canonical target question contract and share-token namespace separately from report-history installation. A forked target can be prepared for frozen share recovery without activating a game.</td>
-							<td><code>DeployQuestionLedger</code> from the factory when the target is new.</td>
+							<td>When the target is new: <code>DeployQuestionLedger</code> from the factory, <code>SharedPriceFeedRegistered</code> when the branch feed is new, and <code>SystemStateSet</code> with PoolForked when the target universe has already forked.</td>
 						</tr>
 						<tr>
 							<td><code>materializeSecurityPoolQuestion(source, targetUniverse)</code><wbr /></td>
