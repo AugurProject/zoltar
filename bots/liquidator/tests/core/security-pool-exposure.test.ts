@@ -13,20 +13,3 @@ test('managed totals include pending auction exposure without adding direct prin
 	expect(totalManagedPrincipalAttoRep([direct, managed])).toBe(10n * unit)
 	expect(totalManagedPrincipalAttoRep([])).toBe(0n)
 })
-
-test('a sponsor’s shared OpenOracle credit counts once across pools with pending reports', () => {
-	const pool = (stakeRep: bigint, wethCreditRep: bigint, collateral: string) => ({
-		snapshot: { ownerPrincipalAttoRep: 0n },
-		managedPrincipalAttoRep: stakeRep + 30n * unit + wethCreditRep,
-		pendingOperationReport: {
-			exposureKnown: true,
-			sharedCredits: [
-				{ key: `oracle:owner:${collateral}`, reservedRep: wethCreditRep },
-				{ key: 'oracle:owner:rep', reservedRep: 30n * unit },
-			],
-		},
-	})
-	// Both pools count the same 30 REP credit; collateral credit is shared only between pools with the same collateral token.
-	expect(totalManagedPrincipalAttoRep([pool(5n * unit, 8n * unit, 'weth'), pool(7n * unit, 6n * unit, 'weth')])).toBe(12n * unit + 30n * unit + 8n * unit)
-	expect(totalManagedPrincipalAttoRep([pool(5n * unit, 8n * unit, 'weth'), pool(7n * unit, 6n * unit, 'usdc')])).toBe(12n * unit + 30n * unit + 14n * unit)
-})

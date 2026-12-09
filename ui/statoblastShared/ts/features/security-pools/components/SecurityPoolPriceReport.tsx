@@ -61,10 +61,8 @@ export function SecurityPoolPriceReport({
 		if (observedUniverse !== undefined && observation !== undefined && observation.lastSettlementTimestamp > 0n) onPriceAccepted?.(observedUniverse)
 	}, [observedUniverse, observation?.lastSettlementTimestamp, onPriceAccepted])
 	const disabled = parameters.actions.busy !== undefined
+	const reportSection = branch ? ({ variant: 'embedded', headingLevel: 4 } as const) : undefined
 	const report = model.report
-	// The funder's OpenOracle balance is pooled across its reports, so a report's funds are returned
-	// once it is settled and recovered and that whole balance is empty.
-	const fundsRemain = report !== undefined && (report.wethCredit > 0n || report.repCredit > 0n || !report.state.settled || report.outcome === 0n)
 	const visible = usePageVisible()
 	const [wallTime, setWallTime] = useState(Date.now)
 	useEffect(() => {
@@ -105,7 +103,6 @@ export function SecurityPoolPriceReport({
 	const displayedAt = model.reportReadAt === undefined || priceReadAt === undefined ? (model.reportReadAt ?? priceReadAt) : Math.min(priceReadAt, model.reportReadAt)
 	useEffect(() => onReadStatus?.(displayedAt, undefined), [displayedAt, onReadStatus])
 	const recoveryComplete = report?.outcome === 1n || report?.outcome === 2n
-	const fundsReturned = report !== undefined && !fundsRemain
 	const wethApproved = model.funding !== undefined && observation !== undefined && observation.wethAllowanceAttoEth >= model.funding.weth
 	const repApproved = model.funding !== undefined && observation !== undefined && observation.repAllowanceAttoRep >= model.funding.rep
 	const showWrap = model.collateral.symbol === collateralCopy.weth
@@ -207,26 +204,14 @@ export function SecurityPoolPriceReport({
 				<MetricField label={copy.sponsor}>
 					<AddressValue longAbbreviation address={report?.sponsor} />
 				</MetricField>
-				<MetricField label={copy.funderBalance(model.collateral.symbol)}>
-					<CurrencyValue value={report?.wethCredit} suffix={model.collateral.symbol} units={model.collateral.decimals} />
-				</MetricField>
-				<MetricField label={scoped.funderRep}>
-					<CurrencyValue value={report?.repCredit} suffix={common.rep} />
-				</MetricField>
 			</MetricGrid>
 		</>
 	)
 	const settleReport = <SecurityPoolButton model={parameters.actions} action={model.actionId('settle')} label={copy.settle} pendingLabel={copy.settling} reason={model.settleReason} onClick={model.settle} />
 	const recoverReport = <SecurityPoolButton model={parameters.actions} action={model.actionId('recover')} label={copy.recover} pendingLabel={copy.recovering} reason={model.recoverReason} onClick={model.recover} />
-	const returnFunds = <SecurityPoolButton model={parameters.actions} action={model.actionId('withdraw')} label={copy.withdrawToken(model.withdrawSymbol)} pendingLabel={copy.withdrawingToken(model.withdrawSymbol)} reason={model.withdrawReason} onClick={model.withdraw} />
 	const olderReports = (
 		<>
 			<SecurityPoolInput label={copy.reportId} hint={copy.latestReportHint} value={model.reportInput} onChange={model.setReportId} disabled={disabled} />
-			{model.canRedirectFunding ? <SecurityPoolInput label={copy.withdrawalRecipient} hint={copy.withdrawalRecipientHint} error={model.recipientError} value={model.recipientInput} onChange={model.setRecipient} disabled={disabled} /> : undefined}
-			<div className='actions'>
-				<SecurityPoolButton model={parameters.actions} action={model.actionId('withdrawCollateral')} label={copy.withdrawToken(model.collateral.symbol)} pendingLabel={copy.withdrawingToken(model.collateral.symbol)} reason={model.withdrawCollateralReason} onClick={() => model.withdrawToken('collateral')} />
-				<SecurityPoolButton model={parameters.actions} action={model.actionId('withdrawRep')} label={copy.withdrawToken(common.rep)} pendingLabel={copy.withdrawingToken(common.rep)} reason={model.withdrawRepReason} onClick={() => model.withdrawToken('rep')} />
-			</div>
 			{openOracleHref !== undefined && (
 				<a href={openOracleHref} target='_blank' rel='noreferrer'>
 					{copy.openOracleReport}
@@ -267,10 +252,26 @@ export function SecurityPoolPriceReport({
 			<PriceActionStep title={copy.recoverStep} complete={recoveryComplete}>
 				{recoverReport}
 			</PriceActionStep>
-			<PriceActionStep title={copy.returnFunds} complete={fundsReturned}>
-				{returnFunds}
-			</PriceActionStep>
 		</ol>
+	)
+	// OpenOracle credits a report's returned funding to its funder before the settlement callback, so the
+	// wallet's balance, shared by every report it funded, is returnable whatever any report's state.
+	const balance = (
+		<SectionBlock {...reportSection} title={copy.openOracleBalance}>
+			<MetricGrid>
+				<MetricField label={copy.releasedToken(model.collateral.symbol)} loading={model.loading}>
+					<CurrencyValue value={model.balance?.collateral} suffix={model.collateral.symbol} units={model.collateral.decimals} />
+				</MetricField>
+				<MetricField label={scoped.releasedRep} loading={model.loading}>
+					<CurrencyValue value={model.balance?.rep} suffix={common.rep} />
+				</MetricField>
+			</MetricGrid>
+			<SecurityPoolInput label={copy.withdrawalRecipient} hint={copy.withdrawalRecipientHint} error={model.recipientError} value={model.recipientInput} onChange={model.setRecipient} disabled={disabled} />
+			<div className='actions'>
+				<SecurityPoolButton model={parameters.actions} action={model.actionId('withdrawCollateral')} label={copy.withdrawToken(model.collateral.symbol)} pendingLabel={copy.withdrawingToken(model.collateral.symbol)} reason={model.withdrawCollateralReason} onClick={() => model.withdrawToken('collateral')} />
+				<SecurityPoolButton model={parameters.actions} action={model.actionId('withdrawRep')} label={copy.withdrawToken(common.rep)} pendingLabel={copy.withdrawingToken(common.rep)} reason={model.withdrawRepReason} onClick={() => model.withdrawToken('rep')} />
+			</div>
+		</SectionBlock>
 	)
 	const priceSummary = (
 		<MetricGrid>
@@ -315,7 +316,6 @@ export function SecurityPoolPriceReport({
 			{fundingSteps}
 		</>
 	)
-	const reportSection = branch ? ({ variant: 'embedded', headingLevel: 4 } as const) : undefined
 	return (
 		<div className='route-view-flow'>
 			<SectionBlock {...reportSection} title={copy.pricePage} description={acceptedPriceAge > 60n ? copy.asOf(formatDuration(acceptedPriceAge)) : undefined} badge={accepted === undefined ? undefined : <Badge tone={priceStatus === copy.priceCurrent ? 'ok' : 'muted'}>{priceStatus}</Badge>}>
@@ -351,10 +351,6 @@ export function SecurityPoolPriceReport({
 								{copy.settleStep}
 								{settlementReady && <span className='detail'>{copy.now}</span>}
 							</li>
-							<li data-done={fundsReturned}>
-								{copy.fundsReturnedStep}
-								<span className='detail'>{copy.fundsRecipient}</span>
-							</li>
 						</ol>
 						{disputeCheck.failed && (
 							<button type='button' className='secondary' onClick={disputeCheck.retry}>
@@ -365,11 +361,12 @@ export function SecurityPoolPriceReport({
 						{reportDetails}
 						{reportAge > 60n && <p className='detail'>{formatOldDataCheck(formatDuration(reportAge))}</p>}
 						{recoverySteps}
-						<details open={returnFundsOnly || undefined}>
+						<details>
 							<summary>{copy.olderReports}</summary>
 							{olderReports}
 						</details>
 					</SectionBlock>
+					{balance}
 				</aside>
 			</div>
 		</div>

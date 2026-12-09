@@ -34,7 +34,6 @@ test.each([
 		id: 7n,
 		oracle: targetAddress,
 		reservedRep: 0n,
-		sharedCredits: [],
 		exposureKnown: true,
 		maxSettlementBaseFee: 10n,
 
@@ -144,10 +143,8 @@ test.each([0n, 99n])('#1631 counts live stakes once and excludes settled history
 		priceValidityWindowSeconds: 10000n,
 	})
 	f.observation.snapshot.acceptedPrice = 0n
-	const report = await loadSponsoredOperationReport(f.client, f.observation.snapshot)
-	expect(report?.reservedRep).toBe(20n)
-	f.values['tokenHolder'] = 1n
-	if (settledAt !== 0n) expect((await loadSponsoredOperationReport(f.client, f.observation.snapshot))?.reservedRep).toBe(0n)
+	// A settled report's returned funding sits in the sponsor's withdrawable OpenOracle balance.
+	expect((await loadSponsoredOperationReport(f.client, f.observation.snapshot))?.reservedRep).toBe(settledAt === 0n ? 20n : 0n)
 })
 
 test.each([7n, 8n])('#1632 discovers older sponsored reports when report %s completes first', async completed => {
@@ -173,7 +170,28 @@ test.each([7n, 8n])('#1632 discovers older sponsored reports when report %s comp
 	f.values['reportLogs'] = [7n, 8n].map(reportId => ({ args: { reportId, sponsor: ownerAddress } }))
 	f.values['reportOutcome'] = 0n
 	expect((await loadSponsoredOperationReport(f.client, f.observation.snapshot))?.reservedRep).toBe(40n)
-	// Both reports credit the sponsor's single OpenOracle balance, which counts once.
-	f.values['tokenHolder'] = 21n
-	expect((await loadSponsoredOperationReport(f.client, f.observation.snapshot))?.reservedRep).toBe(60n)
+})
+
+test('the sponsor’s withdrawable OpenOracle balance reserves nothing and keeps unpriced exposure known', async () => {
+	const gameAbi = openOracleAbi.find(item => item.type === 'function' && item.name === 'storedGame')
+	if (gameAbi === undefined || gameAbi.type !== 'function') throw new Error('Stored game ABI missing')
+	// A disputer replaced the sponsor as current reporter, so the dispute proceeds are in the sponsor's OpenOracle balance.
+	const game = (reporter: typeof ownerAddress) => decodeFunctionResult({ abi: openOracleAbi, functionName: 'storedGame', data: encodeAbiParameters(gameAbi.outputs, [10n, 20n, reporter, 1n, 0n, ownerAddress, 0n, 480n, 0n, zeroAddress, 101n, targetAddress, 2n, 0n, 0n, 100n, reportCallback, 7_000_000n, 0n, 1n]) })
+	const f = securityPoolClient({
+		sponsorOperationReport: 7n,
+		reportOutcome: 0n,
+		reportCandidates: [ownerAddress, 10n],
+		openOracle: targetAddress,
+		reportCallback,
+		storedGame: game(targetAddress),
+		storedHelper: Object.assign([securityPoolAddress, 0n, 0n] as const, { creator: securityPoolAddress, blockTimestamp: 0n, blockNumber: 0n }),
+		tokenHolder: 10n ** 18n,
+		priceValidityWindowSeconds: 10000n,
+	})
+	f.observation.snapshot.acceptedPrice = 0n
+	expect(await loadSponsoredOperationReport(f.client, f.observation.snapshot)).toMatchObject({ reservedRep: 0n, exposureKnown: true })
+	// Its own pending report locks only the reported amounts, whatever the OpenOracle balance holds.
+	f.values['storedGame'] = game(ownerAddress)
+	f.observation.snapshot.acceptedPrice = 2n * 10n ** 18n
+	expect(await loadSponsoredOperationReport(f.client, f.observation.snapshot)).toMatchObject({ reservedRep: 40n, exposureKnown: true })
 })

@@ -1756,7 +1756,7 @@ window.statoblastDocsSearch = [
     "fragment": "report-funding-withdrawal",
     "heading": "Withdrawing released report funding",
     "path": "reference/open-oracle.html",
-    "text": "The sponsor is the report’s OpenOracle reporter, so released collateral and REP are credited to the sponsor’s OpenOracle internal balance, not sent by the feed. The sponsor calls OpenOracle.withdraw(token, amount) or withdrawTo(token, amount, recipient) for each token; an amount above the balance withdraws the whole balance. Funds released by a dispute can be withdrawn before settlement. One balance per token holds the credits of all the sponsor’s reports."
+    "text": "The sponsor is the report’s OpenOracle reporter, so released collateral and REP are credited to the sponsor’s OpenOracle internal balance, not sent by the feed. The sponsor calls OpenOracle.withdraw(token, amount) or withdrawTo(token, amount, recipient) for each token; an amount above the balance withdraws the whole balance. Funds released by a dispute can be withdrawn before settlement. One balance per token holds the credits of all the sponsor’s reports. Nothing else can move this balance, so a sponsor contract must be able to call withdraw or withdrawTo ; otherwise its returned funding stays in OpenOracle."
   },
   {
     "fragment": "intentional-economic-tradeoffs",

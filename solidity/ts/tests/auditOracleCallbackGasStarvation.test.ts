@@ -72,6 +72,25 @@ describe('audit: an under-gassed settlement cannot void a shared-feed report', (
 		expect((await sponsor.readContract({ ...capital(), functionName: 'ownerAccount', args: [sponsor.account.address] })).freeAttoRep).toBe(2999n * unit)
 	})
 
+	test('maximum batch report: the cheapest settlement that succeeds still runs the operations', async () => {
+		// A 6,000,000 batch puts the callback at the 10,000,000 cap; the relay's own reads must not starve the operations.
+		const { sponsor, feed } = await prepare()
+		const attacker = fixture.owner()
+		const operations = [{ gasLimit: 5_900_000n, data: encodeFunctionData({ abi: capitalArtifact.abi, functionName: 'withdrawPrincipal', args: [unit, sponsor.account.address] }) }]
+		const bounty = 5n * (await sponsor.readContract({ ...feed, functionName: 'getRequestPriceCostAttoEth' }))
+		const timestamp = (await sponsor.getBlock()).timestamp
+		await writeContractAndWait(sponsor, () =>
+			sponsor.writeContract({ abi: batchAbi, address: feed.address, functionName: 'requestSecurityPoolPriceWithOperations', args: [unit, 10n * unit, bounty, { gasLimit: 6_000_000n, minimumPrice: unit, maximumPrice: unit, deadline: timestamp + 1000n, operations }], value: bounty }),
+		)
+		const report = await sponsor.readContract({ ...feed, functionName: 'pendingReportId' })
+		await fixture.base.mockWindow.advanceTime(481n)
+
+		const { gas } = await settleWithLeastGas(attacker, report, 9_900_000n, 10_700_000n, 10_000n)
+		expect(gas).toBeGreaterThanOrEqual(10_000_000n)
+		expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [report] })).toBe(1n)
+		expect((await sponsor.readContract({ ...capital(), functionName: 'ownerAccount', args: [sponsor.account.address] })).freeAttoRep).toBe(2999n * unit)
+	})
+
 	test('rejects an operation batch whose callback could not be settled in one transaction', async () => {
 		const { sponsor, feed } = await prepare()
 		const operations = [{ gasLimit: 500_000n, data: encodeFunctionData({ abi: capitalArtifact.abi, functionName: 'claimEarnings', args: [sponsor.account.address] }) }]

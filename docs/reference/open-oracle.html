@@ -226,7 +226,7 @@
 
 				<h3 id="report-funding-withdrawal">Withdrawing released report funding</h3>
 
-				<p>The sponsor is the report’s OpenOracle reporter, so released collateral and REP are credited to the sponsor’s OpenOracle internal balance, not sent by the feed. The sponsor calls <code>OpenOracle.withdraw(token, amount)</code> or <code>withdrawTo(token, amount, recipient)</code> for each token; an amount above the balance withdraws the whole balance. Funds released by a dispute can be withdrawn before settlement. One balance per token holds the credits of all the sponsor’s reports.</p>
+				<p>The sponsor is the report’s OpenOracle reporter, so released collateral and REP are credited to the sponsor’s OpenOracle internal balance, not sent by the feed. The sponsor calls <code>OpenOracle.withdraw(token, amount)</code> or <code>withdrawTo(token, amount, recipient)</code> for each token; an amount above the balance withdraws the whole balance. Funds released by a dispute can be withdrawn before settlement. One balance per token holds the credits of all the sponsor’s reports. Nothing else can move this balance, so a sponsor contract must be able to call <code>withdraw</code> or <code>withdrawTo</code>; otherwise its returned funding stays in OpenOracle.</p>
 			</section>
 
 			<section id="intentional-economic-tradeoffs">

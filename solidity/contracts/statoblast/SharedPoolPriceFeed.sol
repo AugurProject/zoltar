@@ -218,13 +218,15 @@ contract SharedPoolPriceFeed {
 	/// @notice Fund a shared observation without first deploying a child question.
 	/// The caller approves this feed for the configured collateral and the branch's REP; only that caller
 	/// receives the candidate's returned funding, as OpenOracle internal balance it withdraws
-	/// from OpenOracle. No pool collateral funds reports.
+	/// from OpenOracle. No pool collateral funds reports. A sponsor contract must be able to call
+	/// `OpenOracle.withdraw` or `withdrawTo`; otherwise its returned funding stays in OpenOracle.
 	function requestSecurityPoolPrice(uint256 proposedRepPerEthPrice, uint256 requestedInitialAttoWeth, uint256 bountyAttoEth) external payable returns (uint256 reportId) {
 		reportId = _requestPrice(proposedRepPerEthPrice, requestedInitialAttoWeth, bountyAttoEth, getSettlementCallbackGasLimit());
 		_refundExcessBounty(bountyAttoEth);
 	}
 
 	/// @notice Anyone may settle, but these ordered operations retain the funding sponsor.
+	/// Returned funding follows `requestSecurityPoolPrice`, including its sponsor contract requirement.
 	/// Count is limited only by the declared gas budget and transaction gas limits.
 	function requestSecurityPoolPriceWithOperations(uint256 proposedRepPerEthPrice, uint256 requestedInitialAttoWeth, uint256 bountyAttoEth, IReportOperations.Batch calldata batch) external payable returns (uint256 reportId) {
 		require(batch.deadline >= block.timestamp + settlementTime, 'Report operations expire before settlement');
