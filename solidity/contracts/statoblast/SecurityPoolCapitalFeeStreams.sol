@@ -88,28 +88,27 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 
 	/// @dev Future quote times are permitted. They do not release any assets.
 	function preview(uint48 until) external view returns (uint256 ethAmount) {
-		(uint256 purchase, ) = _preview(PURCHASE_FEES, until);
-		(uint256 resolution, ) = _preview(RESOLUTION_FEES, until);
+		(uint256 purchase, ) = _preview(PURCHASE_FEES, rewardDuration(PURCHASE_FEES), until);
+		(uint256 resolution, ) = _preview(RESOLUTION_FEES, rewardDuration(RESOLUTION_FEES), until);
 		return purchase + resolution;
 	}
 
+	/// @dev Reads the schedule's bound duration once and passes it down.
 	function _release(uint8 kind, uint48 until) private returns (uint256 ethAmount) {
 		Schedule storage schedule = schedules[kind];
+		uint48 duration = rewardDuration(kind);
 		uint48 expiredId;
-		(ethAmount, expiredId) = _preview(kind, until);
-		schedule.lastEthIntegralNumerator += ethAmount * rewardDuration(kind);
+		(ethAmount, expiredId) = _preview(kind, duration, until);
+		schedule.lastEthIntegralNumerator += ethAmount * duration;
 		schedule.outstandingEth -= ethAmount;
 		schedule.releasedExpiryId = expiredId;
 	}
 
-	function _preview(uint8 kind, uint48 until) private view returns (uint256 ethAmount, uint48 expiredId) {
+	function _preview(uint8 kind, uint48 duration, uint48 until) private view returns (uint256 ethAmount, uint48 expiredId) {
 		Schedule storage schedule = schedules[kind];
 		require(until >= releasedThrough, 'Fee time moved backwards');
 		expiredId = _expired(schedule, until);
-		return (
-			(_integral(schedule, until, expiredId) - schedule.lastEthIntegralNumerator) / rewardDuration(kind),
-			expiredId
-		);
+		return ((_integral(schedule, until, expiredId) - schedule.lastEthIntegralNumerator) / duration, expiredId);
 	}
 
 	/// @dev The immutable horizon orders every funded expiry of a schedule. Funding appends or

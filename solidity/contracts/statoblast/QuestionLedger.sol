@@ -388,7 +388,7 @@ contract QuestionLedger {
 		activated = true;
 		systemState = SystemState.Operational;
 		emit SystemStateSet(systemState);
-		// A successful resume always records a nonzero native resume time.
+		// A prepared child's only possible game is its paused continuation, which resumes here.
 		if (address(escalationGame) != address(0x0)) escalationGame.resumeFromFork();
 		refreshSecurityPoolFees();
 	}

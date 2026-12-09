@@ -8,6 +8,7 @@ import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
 import { ISecurityPoolReporterLedger } from './interfaces/ISecurityPoolReporterLedger.sol';
 import { ISecurityPool } from './interfaces/ISecurityPool.sol';
 import { IQuestionLedger } from './interfaces/IQuestionLedger.sol';
+import { ISecurityPoolForkCoordinator } from './interfaces/ISecurityPoolForkCoordinator.sol';
 import { IEscalationGameCarrySource } from './interfaces/IEscalationGame.sol';
 import {
 	Deposit,
@@ -80,7 +81,7 @@ abstract contract EscalationGameDeposits is EscalationGameCarry {
 		address authority = EscalationGameRepCustody.securityPool(ledger);
 		// An accepted deposit leaves the question open, so the curve has not passed the median: its crossing, the new
 		// deadline, is never before now. The reporter ledger still rejects an elapsed deadline.
-		uint48 reporterFinalAfter = _reporterFinalAfter();
+		uint48 reporterFinalAfter = _reporterFinalAfter(finalAfter());
 		if (firstOrdinaryDeposit) ISecurityPool(authority).registerReporterGame(address(this));
 		EscalationGameRepCustody.receiveDeposit(authority, address(repToken()), amountAttoRep, reporterFinalAfter);
 		// No token transfer or surplus burn runs until the new principal is credited.
@@ -152,21 +153,26 @@ abstract contract EscalationGameDeposits is EscalationGameCarry {
 		require(!forkResumed, 'Fork resumed');
 		forkResumed = true;
 		address ledger = address(questionLedger());
-		uint48 current = EscalationGameRepCustody.securityPoolTime(ledger);
+		(ISecurityPoolForkCoordinator clock, uint248 universe) = _clock();
+		uint48 current = clock.securityPoolTime(universe);
 		// A forked universe activates only a question already final there, and its reporter book is sealed: only a
 		// live universe schedules an open deadline.
-		if (_getUniverseForkTime() == 0 && finalAfter() >= current)
-			EscalationGameRepCustody.scheduleFinality(ledger, _reporterFinalAfter());
+		if (_getUniverseForkTime() == 0) {
+			uint256 deadline = _finalAfter(clock, universe);
+			if (deadline >= current) EscalationGameRepCustody.scheduleFinality(ledger, _reporterFinalAfter(deadline));
+		}
 		IQuestionLedger(ledger).refreshSecurityPoolFees();
 		emit ForkContinuationResumed(current);
 	}
 
-	function _reporterFinalAfter() private view returns (uint48) {
+	/// @dev The reporter deadline is the game's `finalAfter`, passed in by callers that already read it, once a
+	/// fixed outcome or a strict local leader can win; otherwise none is scheduled.
+	function _reporterFinalAfter(uint256 gameFinalAfter) private view returns (uint48) {
 		uint256 deadline;
 		if (
 			fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None ||
 			(nonDecisionState == NonDecisionState.None && _strictStakeLeader() != BinaryOutcomes.BinaryOutcome.None)
-		) deadline = finalAfter();
+		) deadline = gameFinalAfter;
 		require(deadline <= type(uint48).max, 'Reporter finality time too high');
 		return uint48(deadline);
 	}
