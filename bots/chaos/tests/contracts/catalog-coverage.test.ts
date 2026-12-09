@@ -90,7 +90,7 @@ const expectedCanonicalManifest = [
 	'QuestionLedger:contracts/statoblast/QuestionLedger.sol:dynamic-endpoint',
 	'QuestionLedgerDelegate:contracts/statoblast/QuestionLedgerDelegate.sol:delegate-module',
 	'SharedPoolPriceFeed:contracts/statoblast/SharedPoolPriceFeed.sol:dynamic-endpoint',
-	'SharedPoolReportEscrow:contracts/statoblast/SharedPoolReportEscrow.sol:dynamic-endpoint',
+	'SharedPoolReportCallback:contracts/statoblast/SharedPoolReportCallback.sol:dynamic-endpoint',
 	'SharedPoolPriceFeedDeploymentWorker:contracts/statoblast/factories/SharedPoolPriceFeedFactory.sol:static-endpoint',
 	'SharedPoolPriceFeedFactory:contracts/statoblast/factories/SharedPoolPriceFeedFactory.sol:static-endpoint',
 	'QuestionForker:contracts/statoblast/QuestionForker.sol:static-endpoint',

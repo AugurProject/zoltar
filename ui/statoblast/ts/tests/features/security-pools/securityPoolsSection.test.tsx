@@ -4,7 +4,7 @@ import { act } from 'preact/test-utils'
 import { renderIntoDocument } from '@zoltar/ui-core-shared/tests/testUtils/renderIntoDocument.js'
 import { installDomTestLifecycle } from '@zoltar/ui-core-shared/tests/testUtils/domTestLifecycle.js'
 import { installActiveEnvironmentForTesting, resetActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
-import { getAddress, TransactionLookupNotFoundError, zeroAddress, type Address, type Hash } from '@zoltar/core-shared/evm/ethereum'
+import { TransactionLookupNotFoundError, zeroAddress, type Address, type Hash } from '@zoltar/core-shared/evm/ethereum'
 import { createMulticallStub, getContractFunctionName, mockTransactionHash } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
 import { getOpenOracleGameTuple } from '@zoltar/open-oracle-shared/openOracle/openOracle'
 import { installStatoblastRouting } from '@zoltar/ui-statoblast-shared/lib/routing.js'
@@ -21,7 +21,7 @@ import { poolTabLabels, returnFundsOnly } from '@zoltar/ui-statoblast-shared/cop
 import { rememberSecurityPoolPriceReport, securityPoolPriceReportCache } from '@zoltar/ui-statoblast-shared/protocol/securityPoolPrice.js'
 import { capitalSnapshot, owner, securityPool } from './capitalFixture.js'
 import { capitalClient } from './capitalClient.js'
-import { priceEscrow, priceFeed, priceFixture, priceOracle, priceWeth } from './priceFixture.js'
+import { priceFeed, priceFixture, priceOracle, priceReportCallback, priceWeth } from './priceFixture.js'
 
 const lifecycle = installDomTestLifecycle({
 	url: `https://example.test/#/security-pools?securityPool=${securityPool}&owner=${owner}`,
@@ -348,8 +348,8 @@ test('an unforked pool with an expired price can fund a price report from its RE
 test.each([undefined, owner] as const)('a forked pool on Capital checks other funders’ known reports regardless of wallet %s', async wallet => {
 	installStatoblastRouting()
 	const fixture = priceFixture(capitalSnapshot({ forkTime: 100n, priceFeed }))
-	const olderEscrow = getAddress('0x0000000000000000000000000000000000000085')
-	const foreignEscrow = getAddress('0x0000000000000000000000000000000000000086')
+	// Report 11 belongs to another funder, whose OpenOracle balance holds its released funding.
+	const foreignFunder = priceFeed
 	let olderCredit = 20n
 	let failFundingRead = false
 	let failedReads = 0
@@ -368,21 +368,20 @@ test.each([undefined, owner] as const)('a forked pool on Capital checks other fu
 						return 8n
 					case 'openOracle':
 						return priceOracle
+					case 'reportCallback':
+						return priceReportCallback
 					case 'reportCandidates':
 						if (typeof first !== 'bigint') throw new Error('Expected report ID')
 						readReportIds.push(first)
-						if (first === 11n) return [foreignEscrow, priceFeed, 1n]
-						return [first === 8n ? olderEscrow : priceEscrow, owner, 1n]
+						return [first === 11n ? foreignFunder : owner, 1n]
 					case 'tokenHolder':
 						if (failFundingRead) {
 							failedReads++
 							throw new Error('RPC unavailable')
 						}
-						return first === foreignEscrow ? olderCredit : 1n
-					case 'storedGame': {
-						const callbackContract = first === 8n ? olderEscrow : priceEscrow
-						return getOpenOracleGameTuple({ ...fixture.game, settlementTimestamp: 1100n, callbackContract: first === 11n ? foreignEscrow : callbackContract })
-					}
+						return first === foreignFunder ? olderCredit : 1n
+					case 'storedGame':
+						return getOpenOracleGameTuple({ ...fixture.game, settlementTimestamp: 1100n })
 					default:
 						throw new Error(`Unexpected multicall ${name}`)
 				}

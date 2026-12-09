@@ -1,7 +1,7 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test'
-import { decodeFunctionData, encodeAbiParameters, encodeEventTopics, parseAbi, parseAbiParameters, zeroHash, type Hex } from '@zoltar/core-shared/evm/ethereum'
-import { OPEN_ORACLE_FLAG_STORE_ALL, OPEN_ORACLE_FLAG_TIME_TYPE } from '@zoltar/open-oracle-shared/openOracle/openOracle'
-import { acceptedSecurityPoolPriceReport, buildSecurityPoolPriceTokenWithdrawal, loadSecurityPoolBranchPrice, loadSecurityPoolPriceFunds, loadSecurityPoolPriceReport, submittedSecurityPoolPriceReport } from '@zoltar/ui-statoblast-shared/protocol/securityPoolPrice.js'
+import { decodeFunctionData, encodeAbiParameters, encodeEventTopics, maxUint256, parseAbi, parseAbiParameters, zeroAddress, zeroHash, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import { getOpenOracleGameTuple, OPEN_ORACLE_FLAG_STORE_ALL, OPEN_ORACLE_FLAG_TIME_TYPE } from '@zoltar/open-oracle-shared/openOracle/openOracle'
+import { acceptedSecurityPoolPriceReport, buildSecurityPoolPriceFundingWithdrawal, buildSecurityPoolPriceTokenWithdrawal, loadSecurityPoolBranchPrice, loadSecurityPoolPriceFunds, loadSecurityPoolPriceReport, submittedSecurityPoolPriceReport } from '@zoltar/ui-statoblast-shared/protocol/securityPoolPrice.js'
 import { sendSecurityPoolTransaction } from '@zoltar/ui-statoblast-shared/protocol/securityPool.js'
 import { createReviewedClient } from '@zoltar/ui-statoblast-shared/protocol/reviewedClient.js'
 import { transactionSteps } from '@zoltar/ui-core-shared/transactions/transactionSteps.js'
@@ -10,7 +10,8 @@ import { waitFor } from '@zoltar/ui-core-shared/tests/testUtils/queries.js'
 import { asWriteClient, createMockWriteClient, createMulticallStub } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
 import { resetActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
 import { MAINNET_NETWORK_PROFILE } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
-import { priceFixture, priceFeed, priceEscrow, priceOracle, priceWeth } from './priceFixture.js'
+import { priceFixture, priceFeed, priceOracle, priceWeth } from './priceFixture.js'
+import * as priceCopy from '@zoltar/ui-statoblast-shared/copy/securityPoolPrice.js'
 import { capital, owner, securityPool, token, unit } from './capitalFixture.js'
 
 afterEach(resetActiveEnvironmentForTesting)
@@ -32,36 +33,78 @@ test('price funds find the funder’s latest operation report without a device r
 	expect(new Set(fixture.reads.map(request => request.blockNumber))).toEqual(new Set([branch.blockNumber]))
 })
 
+test('a funder’s pooled OpenOracle balance is counted once across its reports', async () => {
+	const fixture = priceFixture()
+	fixture.set(priceFeed, 'sponsorOperationReport', 8n)
+	fixture.values['pendingReportId'] = 9n
+	const branch = await loadSecurityPoolBranchPrice(fixture.client, securityPool, owner, 42n)
+	const settled = new Set<bigint>([8n, 9n])
+	const client = {
+		getBlock: fixture.client.getBlock,
+		multicall: createMulticallStub(({ blockNumber, contracts }) =>
+			Promise.all(
+				contracts.map(contract => {
+					// Report 8 was returned long ago; report 9 locks funds until it settles.
+					if (contract.functionName === 'storedGame' && Array.isArray(contract.args) && typeof contract.args[0] === 'bigint') return getOpenOracleGameTuple({ ...fixture.game, settlementTimestamp: settled.has(contract.args[0]) ? 1_100n : 0n })
+					return fixture.client.readContract({ ...contract, blockNumber })
+				}),
+			),
+		),
+	}
+	const snapshot = { ...branch, priceFeed, collateralToken: priceWeth }
+	const funds = () => loadSecurityPoolPriceFunds(client, MAINNET_NETWORK_PROFILE, snapshot, owner)
+	fixture.reads.length = 0
+	expect(await funds()).toEqual([{ reportId: 9n, funder: owner }])
+	expect(fixture.reads.filter(request => request.functionName === 'tokenHolder')).toHaveLength(2)
+	settled.delete(9n)
+	expect(await funds()).toEqual([{ reportId: 9n, funder: owner }])
+	settled.add(9n)
+	fixture.setHoldings(1n, 1n)
+	expect(await funds()).toEqual([])
+})
+
 test('direct report authentication pins stored preimages and subtracts oracle credit sentinels', async () => {
 	const fixture = priceFixture()
 	const snapshot = await loadSecurityPoolBranchPrice(fixture.client, securityPool, owner, 42n)
 	fixture.reads.length = 0
 	const report = await loadSecurityPoolPriceReport(fixture.client, snapshot, 9n)
-	expect(report).toMatchObject({ reportId: 9n, escrow: priceEscrow, sponsor: owner, outcome: 0n, eligibleAt: 1_100n, wethCredit: 2n * unit, repCredit: 4n * unit })
+	expect(report).toMatchObject({ reportId: 9n, sponsor: owner, outcome: 0n, eligibleAt: 1_100n, wethCredit: 2n * unit, repCredit: 4n * unit })
 	expect(new Set(fixture.reads.map(request => request.blockNumber))).toEqual(new Set([snapshot.blockNumber]))
 	expect(fixture.reads.length).toBeLessThan(16)
 	fixture.set(priceOracle, 'tokenHolder', 1n)
 	expect(await loadSecurityPoolPriceReport(fixture.client, snapshot, 9n)).toMatchObject({ wethCredit: 0n, repCredit: 0n })
 })
-test('encodes independent funding withdrawals to the sponsor or a sponsor-selected recipient', async () => {
+test('the funder withdraws each released token from its OpenOracle balance to itself or a chosen recipient', async () => {
 	const fixture = priceFixture()
 	const snapshot = await loadSecurityPoolBranchPrice(fixture.client, securityPool, owner, 42n)
 	const report = await loadSecurityPoolPriceReport(fixture.client, snapshot, 9n)
-	const abi = parseAbi(['function withdrawTokenFunding(address token,address recipient)'])
+	const abi = parseAbi(['function withdrawTo(address token,uint256 amount,address to) returns (uint256)'])
 	const rep = buildSecurityPoolPriceTokenWithdrawal(snapshot, report, 'rep', owner)
 	const collateral = buildSecurityPoolPriceTokenWithdrawal(snapshot, report, 'collateral', securityPool)
-	expect(rep).toMatchObject({ account: owner, to: priceEscrow, value: 0n })
-	expect(decodeFunctionData({ abi, data: rep.data })).toEqual({ functionName: 'withdrawTokenFunding', args: [token, owner] })
-	expect(decodeFunctionData({ abi, data: collateral.data })).toEqual({ functionName: 'withdrawTokenFunding', args: [priceWeth, securityPool] })
-	expect(() => buildSecurityPoolPriceTokenWithdrawal({ ...snapshot, owner: securityPool }, report, 'rep', securityPool)).toThrow('Only the original funder can send funds to a different address.')
-	expect(() => buildSecurityPoolPriceTokenWithdrawal(snapshot, report, 'rep', priceEscrow)).toThrow('Enter a valid recipient address other than the report funding address.')
+	expect(rep).toMatchObject({ account: owner, to: priceOracle, value: 0n })
+	expect(decodeFunctionData({ abi, data: rep.data })).toEqual({ functionName: 'withdrawTo', args: [token, maxUint256, owner] })
+	expect(decodeFunctionData({ abi, data: collateral.data })).toEqual({ functionName: 'withdrawTo', args: [priceWeth, maxUint256, securityPool] })
+	expect(() => buildSecurityPoolPriceTokenWithdrawal({ ...snapshot, owner: securityPool }, report, 'rep', owner)).toThrow(priceCopy.withdrawalRequiresFunder)
+	expect(() => buildSecurityPoolPriceTokenWithdrawal(snapshot, report, 'rep', priceOracle)).toThrow('Enter a valid recipient address other than OpenOracle.')
+	expect(() => buildSecurityPoolPriceTokenWithdrawal(snapshot, report, 'rep', zeroAddress)).toThrow('Enter a valid recipient address other than OpenOracle.')
 })
-test.each(['escrow', 'token', 'callback', 'stored flags', 'time flag', 'state hash', 'block hash'])('report authentication rejects mismatched %s', async mismatch => {
+test('returning the funder’s OpenOracle balance withdraws the collateral first and then the REP', async () => {
 	const fixture = priceFixture()
 	const snapshot = await loadSecurityPoolBranchPrice(fixture.client, securityPool, owner, 42n)
-	if (mismatch === 'escrow') fixture.set(priceEscrow, 'feed', token)
+	const report = await loadSecurityPoolPriceReport(fixture.client, snapshot, 9n)
+	const abi = parseAbi(['function withdrawTo(address token,uint256 amount,address to) returns (uint256)'])
+	expect(decodeFunctionData({ abi, data: buildSecurityPoolPriceFundingWithdrawal(snapshot, report).data })).toEqual({ functionName: 'withdrawTo', args: [priceWeth, maxUint256, owner] })
+	expect(decodeFunctionData({ abi, data: buildSecurityPoolPriceFundingWithdrawal(snapshot, { ...report, wethCredit: 0n }).data })).toEqual({ functionName: 'withdrawTo', args: [token, maxUint256, owner] })
+	expect(() => buildSecurityPoolPriceFundingWithdrawal({ ...snapshot, owner: securityPool }, report)).toThrow(priceCopy.withdrawalRequiresFunder)
+})
+test.each(['funder', 'token', 'callback', 'feed as callback', 'relay', 'stored flags', 'time flag', 'state hash', 'block hash'])('report authentication rejects mismatched %s', async mismatch => {
+	const fixture = priceFixture()
+	const snapshot = await loadSecurityPoolBranchPrice(fixture.client, securityPool, owner, 42n)
+	if (mismatch === 'funder') fixture.set(priceFeed, 'reportCandidates', [zeroAddress, 1n])
 	if (mismatch === 'token') fixture.game.token2 = priceWeth
 	if (mismatch === 'callback') fixture.game.callbackContract = token
+	if (mismatch === 'feed as callback') fixture.game.callbackContract = priceFeed
+	if (mismatch === 'relay') fixture.set(priceFeed, 'reportCallback', token)
 	if (mismatch === 'stored flags') fixture.game.flags &= ~OPEN_ORACLE_FLAG_STORE_ALL
 	if (mismatch === 'time flag') fixture.game.flags &= ~OPEN_ORACLE_FLAG_TIME_TYPE
 	if (mismatch === 'state hash') fixture.set(priceOracle, 'oracleGame', zeroHash)
@@ -192,13 +235,15 @@ test('#1252 the UI security pool adapter preserves the base fee for bounty quote
 	expect(snapshot.observation?.bounty).toBe(15_804_573n * (10_000_000_000n + 7n) + 101n)
 })
 
-test('#1650 direct escrow tokens remain withdrawable with only oracle sentinels', async () => {
+test('released report funding is read from the funder’s own OpenOracle balance', async () => {
 	const fixture = priceFixture()
 	const snapshot = await loadSecurityPoolBranchPrice(fixture.client, securityPool, owner, 42n)
-	fixture.set(priceOracle, 'tokenHolder', 1n)
-	fixture.set(priceWeth, 'balanceOf', 7n)
-	fixture.set(token, 'balanceOf', 9n)
-	const report = await loadSecurityPoolPriceReport(fixture.client, snapshot, 9n)
-	expect(report).toMatchObject({ wethCredit: 7n, repCredit: 9n })
-	expect(buildSecurityPoolPriceTokenWithdrawal(snapshot, report, 'rep', owner).to).toBe(priceEscrow)
+	fixture.reads.length = 0
+	await loadSecurityPoolPriceReport(fixture.client, snapshot, 9n)
+	const holders = fixture.reads.filter(request => request.functionName === 'tokenHolder')
+	expect(holders.map(request => request.args)).toEqual([
+		[owner, priceWeth],
+		[owner, token],
+	])
+	expect(holders.every(request => request.address === priceOracle)).toBe(true)
 })

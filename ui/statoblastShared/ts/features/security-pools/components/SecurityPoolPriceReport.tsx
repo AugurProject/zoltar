@@ -62,6 +62,8 @@ export function SecurityPoolPriceReport({
 	}, [observedUniverse, observation?.lastSettlementTimestamp, onPriceAccepted])
 	const disabled = parameters.actions.busy !== undefined
 	const report = model.report
+	// The funder's OpenOracle balance is pooled across its reports, so a report's funds are returned
+	// once it is settled and recovered and that whole balance is empty.
 	const fundsRemain = report !== undefined && (report.wethCredit > 0n || report.repCredit > 0n || !report.state.settled || report.outcome === 0n)
 	const visible = usePageVisible()
 	const [wallTime, setWallTime] = useState(Date.now)
@@ -205,10 +207,10 @@ export function SecurityPoolPriceReport({
 				<MetricField label={copy.sponsor}>
 					<AddressValue longAbbreviation address={report?.sponsor} />
 				</MetricField>
-				<MetricField label={collateralCopy.released(model.collateral.symbol)}>
+				<MetricField label={copy.funderBalance(model.collateral.symbol)}>
 					<CurrencyValue value={report?.wethCredit} suffix={model.collateral.symbol} units={model.collateral.decimals} />
 				</MetricField>
-				<MetricField label={scoped.releasedRep}>
+				<MetricField label={scoped.funderRep}>
 					<CurrencyValue value={report?.repCredit} suffix={common.rep} />
 				</MetricField>
 			</MetricGrid>
@@ -216,7 +218,7 @@ export function SecurityPoolPriceReport({
 	)
 	const settleReport = <SecurityPoolButton model={parameters.actions} action={model.actionId('settle')} label={copy.settle} pendingLabel={copy.settling} reason={model.settleReason} onClick={model.settle} />
 	const recoverReport = <SecurityPoolButton model={parameters.actions} action={model.actionId('recover')} label={copy.recover} pendingLabel={copy.recovering} reason={model.recoverReason} onClick={model.recover} />
-	const returnFunds = <SecurityPoolButton model={parameters.actions} action={model.actionId('withdraw')} label={copy.returnFunds} pendingLabel={copy.withdrawing} reason={model.withdrawReason} onClick={model.withdraw} />
+	const returnFunds = <SecurityPoolButton model={parameters.actions} action={model.actionId('withdraw')} label={copy.withdrawToken(model.withdrawSymbol)} pendingLabel={copy.withdrawingToken(model.withdrawSymbol)} reason={model.withdrawReason} onClick={model.withdraw} />
 	const olderReports = (
 		<>
 			<SecurityPoolInput label={copy.reportId} hint={copy.latestReportHint} value={model.reportInput} onChange={model.setReportId} disabled={disabled} />

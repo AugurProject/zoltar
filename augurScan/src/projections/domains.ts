@@ -72,8 +72,6 @@ const eventDomains: Readonly<Record<string, EventDomainDefinition>> = {
 	...definitions('risk', 'security-pool-services', ['ResolutionFeeCharged'], ['universeId']),
 	...definitions('risk', 'security-pool-settlement', ['SettlementRepaired'], ['universeId']),
 	...definitions('risk', 'settlement-book', ['SettlementBookRepaired'], ['bookId']),
-	// A report escrow completes one funded report for the shared feed that created it, so the event joins that feed's history.
-	...definitions('oracle', 'price-feed', ['ReportCompleted'], ['priceFeed']),
 	...definitions('trading', 'amm', ['PositionExitedByTransfer', 'PairCreated', 'LiquidityAdded', 'LiquidityInitialized', 'LiquidityRemoved', 'PredeploymentSharesQuarantined', 'Swap', 'Sync', 'Transfer', 'Approval'], ['pair']),
 	...definitions('fork', 'fork', ['UniverseInitialized', 'UniverseForked', 'DeployChild', 'MigrationRepAdded', 'MigrationRepSplit', 'RepBurned'], ['universeId']),
 }

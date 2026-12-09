@@ -12,6 +12,7 @@ import {
 	trading_TwoWayConstantProductPair_TwoWayConstantProductPair as pairArtifact,
 	statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
 	statoblast_SecurityPoolPurchase_SecurityPoolPurchase as purchaseArtifact,
+	statoblast_openOracle_OpenOracle_OpenOracle as oracleArtifact,
 } from '../../types/contractArtifact'
 import { deployContract } from '../../testSupport/deployContract'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
@@ -49,8 +50,9 @@ describe('ERC20 security pool collateral', () => {
 			}),
 		)
 		const report = await owner.readContract({ ...feed, functionName: 'pendingReportId' })
-		const [escrow, , ceiling] = await owner.readContract({ ...feed, functionName: 'reportCandidates', args: [report] })
-		const escrowAbi = parseAbi(['function withdrawTokenFunding(address token,address recipient)'])
+		const [sponsor, ceiling] = await owner.readContract({ ...feed, functionName: 'reportCandidates', args: [report] })
+		expect(sponsor).toBe(owner.account.address)
+		const openOracle = { abi: oracleArtifact.abi, address: getInfraContractAddresses().openOracle }
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: tokenArtifact.abi, address: token, functionName: 'setBlocked', args: [owner.account.address, true] }))
 		await fixture.base.mockWindow.advanceTime(481n)
 		if (mode === 'recovery') await fixture.base.mockWindow.request({ method: 'anvil_setNextBlockBaseFeePerGas', params: [`0x${(ceiling + 1n).toString(16)}`] })
@@ -64,22 +66,29 @@ describe('ERC20 security pool collateral', () => {
 		expect(await owner.readContract({ ...feed, functionName: 'lastPrice' })).toBe(unit)
 		const capital = await owner.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'capitalLedger', args: [fixture.base.genesisUniverse] })
 		expect((await owner.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'ownerAccount', args: [owner.account.address] })).targetHealthFactorBps).toBe(15_000n)
-		const withdraw = (sender: typeof owner, asset: typeof token, recipient: typeof token) => writeContractAndWait(sender, () => sender.writeContract({ abi: escrowAbi, address: escrow, functionName: 'withdrawTokenFunding', args: [asset, recipient] }))
-		await expect(withdraw(other, token, other.account.address)).rejects.toThrow('Invalid funding withdrawal')
-		await expect(withdraw(owner, token, zeroAddress)).rejects.toThrow()
-		await expect(withdraw(owner, token, escrow)).rejects.toThrow('Invalid funding withdrawal')
-		await expect(withdraw(owner, securityPool, other.account.address)).rejects.toThrow('Invalid funding withdrawal')
-		await expect(withdraw(owner, token, owner.account.address)).rejects.toThrow()
+		const credit = (asset: typeof token) => owner.readContract({ ...openOracle, functionName: 'tokenHolder', args: [owner.account.address, asset] })
+		const withdraw = (sender: typeof owner, asset: typeof token, recipient: typeof token) => writeContractAndWait(sender, () => sender.writeContract({ ...openOracle, functionName: 'withdrawTo', args: [asset, maxUint256, recipient] }))
 		const balance = (asset: typeof token, holder: typeof token) => owner.readContract({ abi: tokenArtifact.abi, address: asset, functionName: 'balanceOf', args: [holder] })
+		const reportedCollateral = minimum + 100n * unit
+		expect(await credit(token)).toBe(reportedCollateral + 1n)
+		// Only the sponsor can move its OpenOracle credit; another account withdraws nothing.
+		const otherBefore = await balance(token, other.account.address)
+		await withdraw(other, token, other.account.address)
+		expect(await balance(token, other.account.address)).toBe(otherBefore)
+		expect(await credit(token)).toBe(reportedCollateral + 1n)
+		await expect(withdraw(owner, token, zeroAddress)).rejects.toThrow()
+		// A blocked sponsor's failed withdrawal keeps its credit and does not block the other token.
+		await expect(withdraw(owner, token, owner.account.address)).rejects.toThrow()
+		expect(await credit(token)).toBe(reportedCollateral + 1n)
 		const repBefore = await balance(rep, owner.account.address)
-		await withdraw(other, rep, owner.account.address)
+		await withdraw(owner, rep, owner.account.address)
 		expect(await balance(rep, owner.account.address)).toBeGreaterThan(repBefore)
-		const before = await balance(token, other.account.address)
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: tokenArtifact.abi, address: token, functionName: 'mint', args: [escrow, 7n] }))
+		// The sponsor can redirect the blocked token's credit to another recipient.
 		await withdraw(owner, token, other.account.address)
-		expect(await balance(token, other.account.address)).toBe(before + minimum + 100n * unit + 7n)
+		expect(await balance(token, other.account.address)).toBe(otherBefore + reportedCollateral)
+		expect(await credit(token)).toBe(1n)
 		await withdraw(owner, token, other.account.address)
-		expect(await balance(token, other.account.address)).toBe(before + minimum + 100n * unit + 7n)
+		expect(await balance(token, other.account.address)).toBe(otherBefore + reportedCollateral)
 	})
 
 	test('rejects canonical REP collateral before deploying an unusable security pool', async () => {

@@ -12,8 +12,10 @@ import { SecurityPoolOpportunityExpired } from '../../src/execution/security-poo
 import { initialRuntimeState } from '../../src/state/operator-state.ts'
 import { securityPoolClient } from '../support/security-pool-client.ts'
 import type { SecurityPoolObservation } from '../../src/monitoring/security-pool-monitor.ts'
-import { ownerAddress, targetAddress } from '../support/security-pool-observation.ts'
+import { ownerAddress, securityPoolAddress, targetAddress } from '../support/security-pool-observation.ts'
 
+// The feed binds this settlement callback relay into its reports.
+const reportCallback = targetAddress
 // The fixture snapshot is at timestamp 3700 and the report observation at 1 + 480.
 const freshWindow = 10_000n
 const staleWindow = 780n
@@ -32,19 +34,21 @@ test.each([
 		id: 7n,
 		oracle: targetAddress,
 		reservedRep: 0n,
+		sharedCredits: [],
 		exposureKnown: true,
 		maxSettlementBaseFee: 10n,
 
-		game: decodeFunctionResult({ abi: openOracleAbi, functionName: 'storedGame', data: encodeAbiParameters(gameAbi.outputs, [1n, 1n, targetAddress, 1n, settledAt, ownerAddress, 0n, 480n, 0n, zeroAddress, 101n, targetAddress, 1n, 0n, 0n, 100n, targetAddress, 7_000_000n, 0n, 1n]) }),
-		helper: Object.assign([targetAddress, 0n, 0n] as const, { creator: targetAddress, blockTimestamp: 0n, blockNumber: 0n }),
+		game: decodeFunctionResult({ abi: openOracleAbi, functionName: 'storedGame', data: encodeAbiParameters(gameAbi.outputs, [1n, 1n, ownerAddress, 1n, settledAt, ownerAddress, 0n, 480n, 0n, zeroAddress, 101n, targetAddress, 1n, 0n, 0n, 100n, reportCallback, 7_000_000n, 0n, 1n]) }),
+		helper: Object.assign([securityPoolAddress, 0n, 0n] as const, { creator: securityPoolAddress, blockTimestamp: 0n, blockNumber: 0n }),
 	}
 	const f = securityPoolClient({
 		recoveryAllowed: stale,
 		sponsorOperationReport: 7n,
 		reportOutcome: 0n,
-		reportCandidates: [targetAddress, ownerAddress, 10n],
+		reportCandidates: [ownerAddress, 10n],
 		baseFeePerGas: baseFee,
 		openOracle: targetAddress,
+		reportCallback,
 		storedGame: pending.game,
 		storedHelper: pending.helper,
 		tokenHolder: 0n,
@@ -62,7 +66,7 @@ test.each([
 		}),
 	})
 	// The approved owner must match the indexed report sponsor.
-	f.values['reportCandidates'] = [targetAddress, account.address, 10n]
+	f.values['reportCandidates'] = [account.address, 10n]
 	const state = initialRuntimeState(false, account.address, 1)
 	state.securityPoolScopes = [f.observation.nextScope]
 	f.observation.pendingOperationReport = pending
@@ -101,10 +105,11 @@ test('#1645 unpriced first-report WETH makes aggregate exposure unknown and bloc
 	const f = securityPoolClient({
 		sponsorOperationReport: 7n,
 		reportOutcome: 0n,
-		reportCandidates: [targetAddress, ownerAddress, 10n],
+		reportCandidates: [ownerAddress, 10n],
 		openOracle: targetAddress,
-		storedGame: decodeFunctionResult({ abi: openOracleAbi, functionName: 'storedGame', data: encodeAbiParameters(gameAbi.outputs, [10n ** 18n, 1n, targetAddress, 1n, 0n, ownerAddress, 0n, 480n, 0n, zeroAddress, 101n, targetAddress, 1n, 0n, 0n, 100n, targetAddress, 7_000_000n, 0n, 1n]) }),
-		storedHelper: Object.assign([targetAddress, 0n, 0n] as const, { creator: targetAddress, blockTimestamp: 0n, blockNumber: 0n }),
+		reportCallback,
+		storedGame: decodeFunctionResult({ abi: openOracleAbi, functionName: 'storedGame', data: encodeAbiParameters(gameAbi.outputs, [10n ** 18n, 1n, ownerAddress, 1n, 0n, ownerAddress, 0n, 480n, 0n, zeroAddress, 101n, targetAddress, 1n, 0n, 0n, 100n, reportCallback, 7_000_000n, 0n, 1n]) }),
+		storedHelper: Object.assign([securityPoolAddress, 0n, 0n] as const, { creator: securityPoolAddress, blockTimestamp: 0n, blockNumber: 0n }),
 		tokenHolder: 1n,
 		priceValidityWindowSeconds: 10000n,
 	})
@@ -130,10 +135,11 @@ test.each([0n, 99n])('#1631 counts live stakes once and excludes settled history
 	const f = securityPoolClient({
 		sponsorOperationReport: 7n,
 		reportOutcome: 0n,
-		reportCandidates: [targetAddress, ownerAddress, 10n],
+		reportCandidates: [ownerAddress, 10n],
 		openOracle: targetAddress,
-		storedGame: decodeFunctionResult({ abi: openOracleAbi, functionName: 'storedGame', data: encodeAbiParameters(gameAbi.outputs, [10n, 20n, targetAddress, 1n, settledAt, ownerAddress, 0n, 480n, 0n, zeroAddress, 101n, targetAddress, 1n, 0n, 0n, 100n, targetAddress, 7_000_000n, 0n, 1n]) }),
-		storedHelper: Object.assign([targetAddress, 0n, 0n] as const, { creator: targetAddress, blockTimestamp: 0n, blockNumber: 0n }),
+		reportCallback,
+		storedGame: decodeFunctionResult({ abi: openOracleAbi, functionName: 'storedGame', data: encodeAbiParameters(gameAbi.outputs, [10n, 20n, ownerAddress, 1n, settledAt, ownerAddress, 0n, 480n, 0n, zeroAddress, 101n, targetAddress, 1n, 0n, 0n, 100n, reportCallback, 7_000_000n, 0n, 1n]) }),
+		storedHelper: Object.assign([securityPoolAddress, 0n, 0n] as const, { creator: securityPoolAddress, blockTimestamp: 0n, blockNumber: 0n }),
 		tokenHolder: settledAt === 0n ? 1n : 21n,
 		priceValidityWindowSeconds: 10000n,
 	})
@@ -150,11 +156,12 @@ test.each([7n, 8n])('#1632 discovers older sponsored reports when report %s comp
 	const f = securityPoolClient({
 		sponsorOperationReport: 8n,
 		reportOutcome: ([id]: readonly bigint[]) => (id === completed ? 1n : 0n),
-		reportCandidates: [targetAddress, ownerAddress, 10n],
+		reportCandidates: [ownerAddress, 10n],
 		openOracle: targetAddress,
+		reportCallback,
 		reportLogs: [7n, 8n].map(reportId => ({ args: { reportId, sponsor: ownerAddress } })),
-		storedGame: decodeFunctionResult({ abi: openOracleAbi, functionName: 'storedGame', data: encodeAbiParameters(gameAbi.outputs, [10n, 20n, targetAddress, 1n, 0n, ownerAddress, 0n, 480n, 0n, zeroAddress, 101n, targetAddress, 1n, 0n, 0n, 100n, targetAddress, 7_000_000n, 0n, 1n]) }),
-		storedHelper: Object.assign([targetAddress, 0n, 0n] as const, { creator: targetAddress, blockTimestamp: 0n, blockNumber: 0n }),
+		storedGame: decodeFunctionResult({ abi: openOracleAbi, functionName: 'storedGame', data: encodeAbiParameters(gameAbi.outputs, [10n, 20n, ownerAddress, 1n, 0n, ownerAddress, 0n, 480n, 0n, zeroAddress, 101n, targetAddress, 1n, 0n, 0n, 100n, reportCallback, 7_000_000n, 0n, 1n]) }),
+		storedHelper: Object.assign([securityPoolAddress, 0n, 0n] as const, { creator: securityPoolAddress, blockTimestamp: 0n, blockNumber: 0n }),
 		tokenHolder: 1n,
 		priceValidityWindowSeconds: 10000n,
 	})
@@ -166,4 +173,7 @@ test.each([7n, 8n])('#1632 discovers older sponsored reports when report %s comp
 	f.values['reportLogs'] = [7n, 8n].map(reportId => ({ args: { reportId, sponsor: ownerAddress } }))
 	f.values['reportOutcome'] = 0n
 	expect((await loadSponsoredOperationReport(f.client, f.observation.snapshot))?.reservedRep).toBe(40n)
+	// Both reports credit the sponsor's single OpenOracle balance, which counts once.
+	f.values['tokenHolder'] = 21n
+	expect((await loadSponsoredOperationReport(f.client, f.observation.snapshot))?.reservedRep).toBe(60n)
 })

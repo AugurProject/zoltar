@@ -78,7 +78,12 @@ describe('native security pool report discovery', () => {
 			expect(policies[0]?.coordinator.toLowerCase()).toBe(context.feed.toLowerCase())
 			const reports = await pendingCoordinatorReports(client, { ...config, coordinatorAddresses: [context.feed] }, block.number, policies)
 			expect(reports.map(report => report.helper.reportId).sort()).toEqual([first, second].sort())
-			expect(new Set(reports.map(report => report.helper.creator)).size).toBe(2)
+			// The feed itself creates each concurrent report and binds its callback relay into each.
+			expect(reports.map(report => report.helper.creator.toLowerCase())).toEqual([context.feed.toLowerCase(), context.feed.toLowerCase()])
+			const relay = policies[0]?.reportCallback?.toLowerCase()
+			if (relay === undefined) throw new Error('Shared feed policy has no callback relay')
+			expect(relay).not.toBe(context.feed.toLowerCase())
+			expect(reports.map(report => report.game.callbackContract.toLowerCase())).toEqual([relay, relay])
 			await context.mock.advanceTime(481n)
 			await openOracleSettle(context.owner, first)
 			const settledBlock = await client.getBlock()

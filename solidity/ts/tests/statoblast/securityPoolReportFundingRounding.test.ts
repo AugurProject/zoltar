@@ -39,7 +39,7 @@ test.each(['plain', 'operations'] as const)('INV-48 %s request transfers rounded
 	expect(receipt.status).toBe('success')
 
 	const report = await sponsor.readContract({ ...feed, functionName: 'pendingReportId' })
-	const [escrow, recordedSponsor] = await sponsor.readContract({ ...feed, functionName: 'reportCandidates', args: [report] })
+	const [recordedSponsor] = await sponsor.readContract({ ...feed, functionName: 'reportCandidates', args: [report] })
 	expect(recordedSponsor).toBe(sponsor.account.address)
 	const rep = await sponsor.readContract({ ...feed, functionName: 'reputationToken' })
 	const transfers = receipt.logs
@@ -48,5 +48,6 @@ test.each(['plain', 'operations'] as const)('INV-48 %s request transfers rounded
 			const event = decodeEventLog({ abi: repArtifact.abi, data: log.data, topics: log.topics })
 			return event.eventName === 'Transfer' && event.args.from === sponsor.account.address ? [event.args] : []
 		})
-	expect(transfers).toEqual([{ from: sponsor.account.address, to: escrow, value: expectedRep }])
+	// The feed passes the sponsor's REP straight through to OpenOracle within the request.
+	expect(transfers.map(transfer => ({ ...transfer, to: transfer.to.toLowerCase() }))).toEqual([{ from: sponsor.account.address, to: feed.address.toLowerCase(), value: expectedRep }])
 })

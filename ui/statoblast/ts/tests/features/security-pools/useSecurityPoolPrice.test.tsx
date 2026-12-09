@@ -205,8 +205,58 @@ test('settlement and recovery remain independent after funding closes', async ()
 	expect(state.requests).toHaveLength(3)
 })
 
+const settledAndRecovered = (fixture: ReturnType<typeof priceFixture>) => {
+	fixture.game.settlementTimestamp = 1_200n
+	fixture.values['reportOutcome'] = 1n
+}
+
+test('the current report returns the shared funder balance only after its own settlement and recovery', async () => {
+	const state = await setup(f => {
+		f.values['pendingReportId'] = 9n
+	})
+	await waitFor(() => expect(state.hook.state().report?.reportId).toBe(9n))
+	expect(state.hook.state().withdrawReason).toBe(priceCopy.notSettled)
+	state.game.settlementTimestamp = 1_200n
+	await act(() => state.hook.state().refresh())
+	await waitFor(() => expect(state.hook.state().withdrawReason).toBe(priceCopy.recoverFirst))
+	state.values['reportOutcome'] = 1n
+	await act(() => state.hook.state().refresh())
+	await waitFor(() => expect(state.hook.state().withdrawReason).toBeUndefined())
+})
+
+test('per-token returns name the empty token while the other still has a balance', async () => {
+	const state = await setup(f => {
+		f.values['pendingReportId'] = 9n
+		settledAndRecovered(f)
+		f.setHoldings(1n, 5n)
+	})
+	await waitFor(() => expect(state.hook.state().report?.repCredit).toBe(4n))
+	expect(state.hook.state().withdrawCollateralReason).toBe(priceCopy.noTokenFunding('WETH'))
+	expect(state.hook.state().withdrawRepReason).toBeUndefined()
+	expect(state.hook.state().withdrawReason).toBeUndefined()
+})
+
+test('only the report funder can return released funding, one token per transaction', async () => {
+	const state = await setup(f => {
+		f.values['pendingReportId'] = 9n
+		settledAndRecovered(f)
+	})
+	await waitFor(() => expect(state.hook.state().report?.reportId).toBe(9n))
+	expect(state.hook.state().withdrawReason).toBeUndefined()
+	await act(() => state.hook.state().withdraw())
+	const withdrawTo = parseAbi(['function withdrawTo(address token,uint256 amount,address to) returns (uint256)'])
+	expect(decodeFunctionData({ abi: withdrawTo, data: lastRequest(state.requests).data }).args.slice(0, 1)).toEqual([priceWeth])
+	await lastRequest(state.requests).validateBeforeSubmit?.()
+	state.values['reportCandidates'] = [token, 1n]
+	await act(() => state.hook.state().refresh())
+	await waitFor(() => expect(state.hook.state().report?.sponsor).toBe(token))
+	expect(state.hook.state().withdrawReason).toBe(priceCopy.withdrawalRequiresFunder)
+	expect(state.hook.state().withdrawCollateralReason).toBe(priceCopy.withdrawalRequiresFunder)
+	expect(state.hook.state().canRedirectFunding).toBe(false)
+})
+
 test.each(['minimumToken1ReportAttoEth', 'reportCandidates'] as const)('retrying Review can recover a timed-out %s price read', async read => {
-	const state = await setup()
+	const state = await setup(settledAndRecovered)
 	await act(() => state.hook.state().setReportId('9'))
 	await waitFor(() => expect(state.hook.state().report?.reportId).toBe(9n))
 	await act(() => state.hook.state().withdraw())

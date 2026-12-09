@@ -5,12 +5,13 @@ import { OraclePriceMath } from './OraclePriceMath.sol';
 import { Collateral } from '../Collateral.sol';
 import { ICollateralConfig } from './interfaces/ICollateralConfig.sol';
 import { IERC20 } from '../IERC20.sol';
+import { SafeERC20Ops } from '../SafeERC20Ops.sol';
 import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
 import { SecurityPoolCapitalLedger } from './SecurityPoolCapitalLedger.sol';
 import { IReportOperations } from './interfaces/IReportOperations.sol';
 import { IWeth9 } from './interfaces/IWeth9.sol';
 import { OpenOracle } from './openOracle/OpenOracle.sol';
-import { SharedPoolReportEscrow } from './SharedPoolReportEscrow.sol';
+import { SharedPoolReportCallback } from './SharedPoolReportCallback.sol';
 import { ReputationToken } from '../ReputationToken.sol';
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
@@ -51,6 +52,7 @@ interface ISharedPoolSecurityPoolPriceCheckpoint {
 /// @dev Report sizing reads live aggregate capital, including direct authorizations
 /// that do not touch any question. No question or owner enumeration is required.
 contract SharedPoolPriceFeed {
+	using SafeERC20Ops for IERC20;
 	string private constant UNECONOMIC_REPORT_REASON = 'Report uneconomic';
 	string private constant OLD_REPORT_REASON = 'Report timestamp not newer';
 	string private constant REP_BUDGET_REASON = 'Report REP inventory budget insufficient';
@@ -70,6 +72,8 @@ contract SharedPoolPriceFeed {
 	address public immutable securityPoolFactory;
 	address public immutable securityPool;
 	OpenOracle public immutable openOracle;
+	/// @notice OpenOracle callback contract for every report this feed's clones create.
+	SharedPoolReportCallback public immutable reportCallback;
 	IERC20 public immutable collateralToken;
 	uint256 public immutable minimumReportCollateral;
 	IWeth9 public immutable weth;
@@ -97,8 +101,9 @@ contract SharedPoolPriceFeed {
 		uint256 haltAttoEth;
 		uint256 maxSettlementBaseFeeAttoEthPerGas;
 	}
+	/// @dev The sponsor is the report's OpenOracle reporter, so OpenOracle credits its
+	/// returned funding and dispute proceeds directly to the sponsor's internal balance.
 	struct ReportCandidate {
-		SharedPoolReportEscrow escrow;
 		address sponsor;
 		uint8 outcome;
 		uint256 maxSettlementBaseFee;
@@ -116,9 +121,9 @@ contract SharedPoolPriceFeed {
 	function pendingReportMaxSettlementBaseFeeAttoEthPerGas() public view returns (uint256) {
 		return reports[pendingReportId].maxSettlementBaseFee;
 	}
-	function reportCandidates(uint256 reportId) external view returns (SharedPoolReportEscrow escrow, address sponsor, uint256 maxSettlementBaseFee) {
+	function reportCandidates(uint256 reportId) external view returns (address sponsor, uint256 maxSettlementBaseFee) {
 		ReportCandidate storage candidate = reports[reportId];
-		return (candidate.escrow, candidate.sponsor, candidate.maxSettlementBaseFee);
+		return (candidate.sponsor, candidate.maxSettlementBaseFee);
 	}
 	/// @dev 0 = unknown or pending, 1 = accepted, 2 = rejected. Recovery can produce either final outcome.
 	function reportOutcome(uint256 reportId) external view returns (uint8) {
@@ -142,6 +147,7 @@ contract SharedPoolPriceFeed {
 		require(_securityPool != address(0), 'Security pool zero');
 		securityPool = _securityPool;
 		openOracle = _openOracle;
+		reportCallback = new SharedPoolReportCallback(_openOracle);
 		weth = config.weth();
 		collateralToken = ICollateralConfig(_securityPool).collateralToken();
 		minimumReportCollateral = ICollateralConfig(_securityPool).minimumReportCollateral();
@@ -229,7 +235,8 @@ contract SharedPoolPriceFeed {
 
 	/// @notice Fund a shared observation without first deploying a child question.
 	/// The caller approves this feed for the configured collateral and the branch's REP; only that caller
-	/// receives the candidate's returned funding. No pool collateral funds reports.
+	/// receives the candidate's returned funding, as OpenOracle internal balance it withdraws
+	/// from OpenOracle. No pool collateral funds reports.
 	function requestSecurityPoolPrice(uint256 proposedRepPerEthPrice, uint256 requestedInitialAttoWeth, uint256 bountyAttoEth) external payable returns (uint256 reportId) {
 		reportId = _requestPrice(proposedRepPerEthPrice, requestedInitialAttoWeth, bountyAttoEth, getSettlementCallbackGasLimit());
 		_refundExcessBounty(bountyAttoEth);
@@ -276,15 +283,14 @@ contract SharedPoolPriceFeed {
 		require(bountyAttoEth >= _minimumSettlementBounty(callbackGasLimit), 'Oracle bounty too small');
 		require(msg.value >= bountyAttoEth, 'Not enough ETH for oracle bounty');
 		ReportFundingQuote memory quote = _quoteReportFunding(proposedRepPerEthPrice, requestedInitialAttoWeth, bountyAttoEth);
-		SharedPoolReportEscrow escrow;
-		(reportId, escrow) = _createReportEscrow(msg.sender, quote.collateralAmount, quote.repAttoRep, quote.haltAttoEth, bountyAttoEth, callbackGasLimit);
+		reportId = _submitReport(msg.sender, quote.collateralAmount, quote.repAttoRep, quote.haltAttoEth, bountyAttoEth, callbackGasLimit);
 		pendingReportId = reportId;
-		reports[reportId] = ReportCandidate({escrow: escrow, sponsor: msg.sender, outcome: REPORT_PENDING, maxSettlementBaseFee: quote.maxSettlementBaseFeeAttoEthPerGas});
+		reports[reportId] = ReportCandidate({sponsor: msg.sender, outcome: REPORT_PENDING, maxSettlementBaseFee: quote.maxSettlementBaseFeeAttoEthPerGas});
 		emit PriceRequested(reportId, quote.maxSettlementBaseFeeAttoEthPerGas);
 		emit ReportFundingAssigned(reportId, msg.sender);
 	}
 
-	/// @dev Quote first; custody changes and escrow creation stay in the request path.
+	/// @dev Quote first; custody changes and report submission stay in the request path.
 	function _quoteReportFunding(uint256 proposedRepPerEthPrice, uint256 requestedInitialAttoWeth, uint256 bountyAttoEth) private view returns (ReportFundingQuote memory quote) {
 		require(requestedInitialAttoWeth >= minimumToken1ReportAttoEthForPrice(proposedRepPerEthPrice), 'Report funding below minimum');
 		quote.collateralAmount = requestedInitialAttoWeth;
@@ -299,16 +305,19 @@ contract SharedPoolPriceFeed {
 		quote.maxSettlementBaseFeeAttoEthPerGas = _maxSettlementBaseFee();
 	}
 
-	/// @dev The sponsor funds its own report; the bounty comes from this feed's ETH balance.
-	function _createReportEscrow(address sponsor, uint256 wethAmount, uint256 repAmount, uint256 haltAmount, uint256 bounty, uint32 callbackGasLimit) private returns (uint256 id, SharedPoolReportEscrow escrow) {
+	/// @dev The sponsor funds its own report and is its OpenOracle reporter, so every
+	/// concurrent candidate's credits land in its own sponsor's internal balance. The
+	/// feed only passes the funding through to OpenOracle within this call.
+	function _submitReport(address sponsor, uint256 wethAmount, uint256 repAmount, uint256 haltAmount, uint256 bounty, uint32 callbackGasLimit) private returns (uint256 id) {
 		ReputationToken rep = reputationToken();
-		escrow = new SharedPoolReportEscrow(sponsor, openOracle, collateralToken, rep, callbackGasLimit);
-		Collateral.pull(collateralToken, sponsor, address(escrow), wethAmount);
-		require(rep.transferFrom(sponsor, address(escrow), repAmount), 'REP transfer for initial report failed');
+		Collateral.pull(collateralToken, sponsor, address(this), wethAmount);
+		require(rep.transferFrom(sponsor, address(this), repAmount), 'REP transfer for initial report failed');
+		collateralToken.safeApprove(address(openOracle), wethAmount);
+		require(rep.approve(address(openOracle), repAmount), 'Oracle REP approval failed');
 		OpenOracle.OracleGame memory parameters;
 		parameters.currentAmount1 = uint128(wethAmount);
 		parameters.currentAmount2 = uint128(repAmount);
-		parameters.currentReporter = address(escrow);
+		parameters.currentReporter = sponsor;
 		parameters.token1 = address(collateralToken);
 		parameters.settlementTime = settlementTime;
 		parameters.escalationHalt = uint128(haltAmount);
@@ -318,19 +327,20 @@ contract SharedPoolPriceFeed {
 		parameters.disputeDelay = disputeDelay;
 		parameters.feePercentage = feePercentage;
 		parameters.multiplier = multiplier;
-		parameters.callbackContract = address(escrow);
+		parameters.callbackContract = address(reportCallback);
 		parameters.callbackGasLimit = callbackGasLimit;
 		parameters.protocolFee = protocolFee;
 		parameters.flags = OPEN_ORACLE_FLAG_STORE_ALL | OPEN_ORACLE_FLAG_TRACK_DISPUTES | OPEN_ORACLE_FLAG_TIME_TYPE;
-		id = escrow.start{value: bounty}(parameters);
+		id = openOracle.report{value: bounty}(parameters, false, false, OpenOracle.TimingBoundaries({blockNumber: 0, blockNumberBound: 0, blockTimestamp: 0, blockTimestampBound: 0}));
 	}
 
 	/// @notice Accept one independently challenged candidate without executing a question's queue.
 	/// Every candidate remains individually recoverable. A disputed report cannot
 	/// prevent a different sponsor from establishing a fresh, funded observation.
+	/// @dev Only the report callback relays settlements, after enforcing the callback gas guard.
 	function settleReport(uint256 reportId, uint256 amount1, uint256 amount2) external {
 		ReportCandidate memory candidate = reports[reportId];
-		require(address(candidate.escrow) == msg.sender, 'Wrong report escrow');
+		require(msg.sender == address(reportCallback) && candidate.sponsor != address(0), 'Unknown report callback');
 		_completeReport(reportId, amount1, amount2, candidate);
 	}
 
@@ -436,7 +446,7 @@ contract SharedPoolPriceFeed {
 
 	/// @notice Complete a settled report whose callback failed or whose settlement block
 	/// exceeded its base-fee ceiling, using the amounts and observation timestamp OpenOracle stored.
-	/// Funding remains separately withdrawable from the report escrow.
+	/// Funding remains withdrawable by the sponsor from its OpenOracle internal balance.
 	/// Expired observations retire normally; fresh canonical prices may still serve
 	/// superseded candidates’ bounded operations. Fresh candidates retain
 	/// their original sponsor operations and cannot be killed by callback starvation
@@ -445,7 +455,7 @@ contract SharedPoolPriceFeed {
 	/// hooks. Hook-invoking collateral is unsupported (security model A21).
 	function recoverReport(uint256 reportId) public {
 		ReportCandidate memory candidate = reports[reportId];
-		require(address(candidate.escrow) != address(0) && candidate.outcome == REPORT_PENDING, 'No report to recover');
+		require(candidate.sponsor != address(0) && candidate.outcome == REPORT_PENDING, 'No report to recover');
 		(uint128 amount1, uint128 amount2, , , uint48 settlementTimestamp) = IStoredOpenOracleGame(address(openOracle)).storedGame(reportId);
 		require(settlementTimestamp != 0, 'Report not settled');
 		require(_completeReport(reportId, amount1, amount2, candidate), 'Base fee too high');
@@ -482,7 +492,7 @@ contract SharedPoolPriceFeed {
 	/// OpenOracle never changes a settled game.
 	function reportAuthorization(uint256 reportId, uint256 newExposure) external view returns (uint256 conservativeReportPrice, uint256 epoch) {
 		ReportCandidate memory candidate = reports[reportId];
-		require(address(candidate.escrow) != address(0), 'Unknown report candidate');
+		require(candidate.sponsor != address(0), 'Unknown report candidate');
 		require(candidate.outcome == REPORT_ACCEPTED, 'Report candidate not accepted');
 		(uint128 amount1, uint128 amount2, , uint48 reportedAt, ) = IStoredOpenOracleGame(address(openOracle)).storedGame(reportId);
 		require(block.basefee <= candidate.maxSettlementBaseFee, 'Report base fee limit exceeded');

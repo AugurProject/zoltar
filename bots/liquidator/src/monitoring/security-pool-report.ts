@@ -1,6 +1,6 @@
 import { sharedPoolPriceFeedAbi, openOracleAbi } from '@zoltar/bot-shared/contracts/abi'
 import type { SecurityPoolCapitalSnapshot } from '@zoltar/statoblast-shared/statoblast/securityPool'
-import { parseAbiItem, type Hex } from '@zoltar/bot-shared/ethereum'
+import { parseAbiItem, type Address, type Hex } from '@zoltar/bot-shared/ethereum'
 import { fetchLogsWithAdaptiveRanges } from '@zoltar/bot-shared/monitoring/block-sync'
 import type { ReadClient } from './read-client.ts'
 
@@ -32,22 +32,47 @@ export async function loadSponsoredOperationReport(client: ReadClient, snapshot:
 	cursor.blockHash = snapshot.blockHash
 	cursor.reportIds = pending.map(report => report.id)
 	const selected = pending[0]
-	return selected === undefined ? undefined : { ...selected, reservedRep: pending.reduce((sum, report) => sum + report.reservedRep, 0n), exposureKnown: pending.every(report => report.exposureKnown) }
+	if (selected === undefined) return undefined
+	// The sponsor is each report's OpenOracle reporter, so returned funding and dispute
+	// proceeds of all its reports share one internal balance. Count that balance once.
+	const credit = await sponsorCredit(client, snapshot, selected.oracle, selected.game[5], selected.game[11])
+	const stakes = pending.map(report => report.stake)
+	const weth = credit.weth + stakes.reduce((sum, stake) => sum + stake.weth, 0n)
+	const rep = credit.rep + stakes.reduce((sum, stake) => sum + stake.rep, 0n)
+	const { id, oracle, game, helper, maxSettlementBaseFee } = selected
+	const toRep = (amount: bigint) => (amount * snapshot.acceptedPrice) / 10n ** 18n
+	// Other pools' reports by the same wallet read the same balance, so aggregate totals count each entry once.
+	const sharedCredits: SharedReportCredit[] = [
+		{ key: sharedCreditKey(oracle, snapshot.owner, game[5]), reservedRep: toRep(credit.weth) },
+		{ key: sharedCreditKey(oracle, snapshot.owner, game[11]), reservedRep: credit.rep },
+	]
+	return { id, oracle, game, helper, maxSettlementBaseFee, exposureKnown: weth === 0n || snapshot.acceptedPrice > 0n, reservedRep: rep + toRep(weth), sharedCredits }
+}
+
+/** One token of a sponsor's OpenOracle balance, already included in a pool's `reservedRep`. */
+type SharedReportCredit = { key: string; reservedRep: bigint }
+
+const sharedCreditKey = (oracle: Address, owner: Address, token: Address) => `${oracle}:${owner}:${token}`.toLowerCase()
+
+async function sponsorCredit(client: ReadClient, snapshot: SecurityPoolCapitalSnapshot, oracle: Address, weth: Address, rep: Address) {
+	const credits = await Promise.all([weth, rep].map(token => client.readContract({ address: oracle, abi: openOracleAbi, functionName: 'tokenHolder', args: [snapshot.owner, token], blockNumber: snapshot.blockNumber })))
+	const available = (credit: bigint | undefined) => (credit === undefined || credit <= 1n ? 0n : credit - 1n)
+	return { weth: available(credits[0]), rep: available(credits[1]) }
 }
 
 async function loadReport(client: ReadClient, snapshot: SecurityPoolCapitalSnapshot, id: bigint) {
 	const blockNumber = snapshot.blockNumber
 	const feed = { abi: sharedPoolPriceFeedAbi, address: snapshot.priceFeed, blockNumber }
 	if ((await client.readContract({ ...feed, functionName: 'reportOutcome', args: [id] })) !== 0n) return undefined
-	const [escrow, sponsor, maxSettlementBaseFee] = await client.readContract({ ...feed, functionName: 'reportCandidates', args: [id] })
+	const [sponsor, maxSettlementBaseFee] = await client.readContract({ ...feed, functionName: 'reportCandidates', args: [id] })
 	if (sponsor.toLowerCase() !== snapshot.owner.toLowerCase()) throw new Error('Report sponsor index mismatch')
 	const oracle = await client.readContract({ ...feed, functionName: 'openOracle' })
 	const game = await client.readContract({ address: oracle, abi: openOracleAbi, functionName: 'storedGame', args: [id], blockNumber })
 	const helper = await client.readContract({ address: oracle, abi: openOracleAbi, functionName: 'storedHelper', args: [id], blockNumber })
-	if (game[16].toLowerCase() !== escrow.toLowerCase() || helper[0].toLowerCase() !== escrow.toLowerCase() || game[5].toLowerCase() === game[11].toLowerCase()) throw new Error('Report escrow binding mismatch')
-	const credits = await Promise.all([game[5], game[11]].map(token => client.readContract({ address: oracle, abi: openOracleAbi, functionName: 'tokenHolder', args: [escrow, token], blockNumber })))
-	const ownReport = game[4] === 0n && game[2].toLowerCase() === escrow.toLowerCase()
-	const weth = (credits[0] === undefined || credits[0] <= 1n ? 0n : credits[0] - 1n) + (ownReport ? game[0] : 0n)
-	const rep = (credits[1] === undefined || credits[1] <= 1n ? 0n : credits[1] - 1n) + (ownReport ? game[1] : 0n)
-	return { id, oracle, game, helper, maxSettlementBaseFee, exposureKnown: weth === 0n || snapshot.acceptedPrice > 0n, reservedRep: rep + (weth * snapshot.acceptedPrice) / 10n ** 18n }
+	const reportCallback = await client.readContract({ ...feed, functionName: 'reportCallback' })
+	// The feed creates its reports and binds its implementation's settlement callback relay.
+	if (game[16].toLowerCase() !== reportCallback.toLowerCase() || helper[0].toLowerCase() !== snapshot.priceFeed.toLowerCase() || game[5].toLowerCase() === game[11].toLowerCase()) throw new Error('Report feed binding mismatch')
+	// While the sponsor is still the unsettled report's current reporter, its stake is locked in the game.
+	const ownReport = game[4] === 0n && game[2].toLowerCase() === sponsor.toLowerCase()
+	return { id, oracle, game, helper, maxSettlementBaseFee, stake: { weth: ownReport ? game[0] : 0n, rep: ownReport ? game[1] : 0n } }
 }

@@ -16,7 +16,6 @@ const index = getAddress('0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC')
 const streams = getAddress('0xDDdDddDdDdddDDddDDddDDDDdDdDDdDDdDDDDDDd')
 const resolutionStreams = getAddress('0x1212121212121212121212121212121212121212')
 const feed = getAddress('0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE')
-const escrow = getAddress('0xFFfFfFffFFfffFFfFFfFFFFFffFFFffffFfFFFfF')
 const emitter = { address: factory, kind: 'securityPoolFactory', label: 'Question factory', provenance: 'test' }
 const event = { name: 'DeployQuestionLedger', status: 'decoded' as const, arguments: { questionLedger: pool, universeId: 0n }, summary: 'Question created' }
 // Each read names the contract it must be asked of; `securityPool` and `capitalLedger` are back-references answered by several components.
@@ -89,31 +88,12 @@ for (const [override, value, error] of [
 	})
 }
 
-test('a settled price report discovers the escrow that names the emitting feed', async () => {
-	const funded = { ...event, name: 'PriceReported', arguments: { reportId: '7', price: '1', lastSettlementTimestamp: '2' } }
+test('a shared price feed decision discovers no report contract', async () => {
 	const feedEmitter = { ...emitter, address: feed, kind: 'sharedPoolPriceFeed' }
-	const read =
-		(candidate: unknown, escrowFeed: unknown = feed): StateRead =>
-		async (address, abi, name, args = []) => {
-			encodeFunctionData({ abi, functionName: name, args })
-			if (name === 'reportCandidates') {
-				expect(address).toBe(feed)
-				expect(args).toEqual([7n])
-				return candidate
-			}
-			expect(name).toBe('feed')
-			expect(address).toBe(escrow)
-			return escrowFeed
-		}
-	expect(await discoverSecurityPoolEventDependencies(feedEmitter, funded, read([escrow, pool, pool, 0n]))).toEqual([{ address: escrow, kind: 'sharedPoolReportEscrow', label: 'Shared Report Escrow' }])
-	await expect(discoverSecurityPoolEventDependencies(feedEmitter, funded, read([zeroAddress, pool, pool, 0n]))).rejects.toThrow('escrow binding')
-	await expect(discoverSecurityPoolEventDependencies(feedEmitter, funded, read([escrow, pool, pool, 0n], pool))).rejects.toThrow('escrow binding')
-	await expect(discoverSecurityPoolEventDependencies(feedEmitter, funded, read(escrow))).rejects.toThrow('invalid tuple')
-	await expect(discoverSecurityPoolEventDependencies(feedEmitter, { ...funded, arguments: {} }, read([escrow]))).rejects.toThrow('missing its report')
-	expect(await discoverSecurityPoolEventDependencies(feedEmitter, { ...funded, name: 'PriceReportRejected' }, read([escrow, pool, pool, 0n]))).toEqual([{ address: escrow, kind: 'sharedPoolReportEscrow', label: 'Shared Report Escrow' }])
-	// Only a registered shared price feed's decision triggers the read: a request has no completed escrow yet.
-	expect(await discoverSecurityPoolEventDependencies({ ...feedEmitter, kind: 'priceCoordinator' }, funded, read([escrow]))).toEqual([])
-	expect(await discoverSecurityPoolEventDependencies(feedEmitter, { ...funded, name: 'ReportFundingAssigned' }, read([escrow]))).toEqual([])
+	const read: StateRead = async () => {
+		throw new Error('A feed decision must not read chain state')
+	}
+	for (const name of ['PriceReported', 'PriceReportRejected', 'PriceReportDeferred', 'ReportFundingAssigned']) expect(await discoverSecurityPoolEventDependencies(feedEmitter, { ...event, name, arguments: { reportId: '7' } }, read)).toEqual([])
 })
 
 for (const [name, value, error] of [

@@ -152,8 +152,8 @@
 
 							<tr>
 								<td><code>SharedPoolPriceFeedFactory</code></td>
-								<td>The factory deploys a shared feed implementation per caller and security pool, then universe-bound clones. The canonical security pool factory supplies OpenOracle, the positive report priority fee, and the universe REP token. Feed construction validates the fee against report and escalation limits.</td>
-								<td>The canonical feed is recorded in <code>SecurityPoolFactory.sharedPriceFeeds(securityPool, universeId)</code> and referenced by each ledger in <code>DeployQuestionLedger</code>. Child feeds inherit the security pool’s immutable report configuration.</td>
+								<td>The factory deploys a shared feed implementation per caller and security pool, then universe-bound clones. The canonical security pool factory supplies OpenOracle, the positive report priority fee, and the universe REP token. Feed construction validates the fee against report and escalation limits and deploys the implementation’s <code>SharedPoolReportCallback</code> settlement relay, shared by its clones.</td>
+								<td>The canonical feed is recorded in <code>SecurityPoolFactory.sharedPriceFeeds(securityPool, universeId)</code> and referenced by each ledger in <code>DeployQuestionLedger</code>. Child feeds inherit the security pool’s immutable report configuration. A feed’s relay is its <code>reportCallback()</code>.</td>
 							</tr>
 							<tr>
 								<td><code>SharedPoolPriceFeedDeploymentWorker</code></td>
@@ -296,7 +296,7 @@
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/QuestionLedgerStorage.sol"><code>QuestionLedgerStorage.sol</code></a
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol"><code>SecurityPoolUniformPriceRepairAuction.sol</code></a
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolUtils.sol"><code>SecurityPoolUtils.sol</code></a
-									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SharedPoolReportEscrow.sol"><code>SharedPoolReportEscrow.sol</code></a
+									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SharedPoolReportCallback.sol"><code>SharedPoolReportCallback.sol</code></a
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/WETH9.sol"><code>WETH9.sol</code></a
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/tokens/ERC1155.sol"><code>ERC1155.sol</code></a
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/tokens/ShareToken.sol"><code>ShareToken.sol</code></a

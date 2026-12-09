@@ -322,7 +322,7 @@ describe('openOracle protocol client', () => {
 				readContract: async request => readStoredOracleFixture(request.functionName, preimage),
 				multicall: async request => {
 					const first = getContractFunctionName(request.contracts[0])
-					if (first === 'decimals' || first === 'feed') return await createOpenOracleMulticall({ tokens: defaultTokenFixtures })(request)
+					if (first === 'decimals' || first === 'storedHelper') return await createOpenOracleMulticall({ tokens: defaultTokenFixtures })(request)
 					if (first === 'openOracle')
 						return association === 'generic callback'
 							? [
@@ -351,7 +351,7 @@ describe('openOracle protocol client', () => {
 	for (const registered of [true, false]) {
 		test(`shared report preview uses authenticated feed validity: ${registered}`, async () => {
 			const { game } = createOpenOraclePreimage()
-			game.callbackContract = vaultAddress
+			game.callbackContract = reportRelayAddress
 			game.settlementTime = 480n
 			const client = createMockLoaderClient({
 				getBlock: async () => ({ timestamp: 0n }),
@@ -360,20 +360,12 @@ describe('openOracle protocol client', () => {
 				},
 				multicall: async request => {
 					switch (getContractFunctionName(request.contracts[0])) {
-						case 'openOracle':
-							return [
-								{ status: 'success', result: getOpenOracleAddress() },
-								{ status: 'failure', error: new Error('Shared feed has no single question') },
-							]
-						case 'feed':
-							return [
-								{ status: 'success', result: vaultAddress },
-								{ status: 'success', result: 1n },
-							]
+						case 'storedHelper':
+							return [{ status: 'success', result: [vaultAddress, 0n, 0n] }]
 						case 'reportCandidates':
-							return [{ status: 'success', result: [vaultAddress, initialReporter, 0n] }]
-						case 'securityPoolFactory':
 							return [
+								{ status: 'success', result: [initialReporter, 0n] },
+								{ status: 'success', result: reportRelayAddress },
 								{ status: 'success', result: getInfraContractAddresses().securityPoolFactory },
 								{ status: 'success', result: alternateQuestionLedgerAddress },
 								{ status: 'success', result: 0n },
@@ -395,16 +387,17 @@ describe('openOracle protocol client', () => {
 		})
 	}
 
+	// The feed opened the report, so it is the report's creator; its settlement relay is the report's callback.
 	const verifiedSettlementFeed = (preimage: OpenOracleStatePreimage, feedAddress: Address, registered = true) =>
 		createMulticallStub(async request =>
 			request.contracts.map(contract => {
 				switch (getContractFunctionName(contract)) {
-					case 'feed':
-						return success(feedAddress)
-					case 'reportId':
-						return success(7n)
+					case 'storedHelper':
+						return success([feedAddress, 0n, 0n])
+					case 'reportCallback':
+						return success(preimage.game.callbackContract)
 					case 'reportCandidates':
-						return success([preimage.game.callbackContract, initialReporter, 0n])
+						return success([initialReporter, 0n])
 					case 'securityPoolFactory':
 						return success(getInfraContractAddresses().securityPoolFactory)
 					case 'securityPool':
@@ -446,42 +439,19 @@ describe('openOracle protocol client', () => {
 		})
 	}
 
-	for (const accepted of [true, false]) {
-		test(`isolated report escrow attributes its feed settlement outcome: ${accepted}`, async () => {
-			const preimage = createOpenOraclePreimage(7n)
-			preimage.game.callbackContract = vaultAddress
-			const feedAbi = statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi
-			const escrowAbi = parseAbi(['event ReportCompleted(uint256 indexed reportId,address indexed priceFeed,uint8 outcome)'])
-			const completed = { address: vaultAddress, data: encodeAbiParameters(parseAbiParameters('uint8'), [accepted ? 1 : 2]), topics: encodedLogTopics({ abi: escrowAbi, eventName: 'ReportCompleted', args: { reportId: 7n, priceFeed: alternateQuestionLedgerAddress } }) }
-			const eventName = accepted ? ('PriceReported' as const) : ('PriceReportRejected' as const)
-			const result = {
-				address: alternateQuestionLedgerAddress,
-				data: accepted ? encodeAbiParameters(parseAbiParameters('uint256,uint256'), [123n, 11n]) : encodeAbiParameters(parseAbiParameters('string,uint256,uint256,uint256,uint256'), ['Report stale', 0n, 0n, 0n, 0n]),
-				topics: encodedLogTopics({ abi: feedAbi, eventName, args: { reportId: 7n } }),
-			}
-			const client = { ...createMockWriteClient(() => {}), multicall: verifiedSettlementFeed(preimage, alternateQuestionLedgerAddress), waitForTransactionReceipt: async () => ({ status: 'success' as const, logs: [result, completed] }) }
-			expect((await settleOracleReport(client, getOpenOracleAddress(), 7n, preimage)).priceSettlement).toEqual(accepted ? { status: 'accepted' } : { status: 'rejected', reason: 'Report stale' })
-		})
-	}
-
 	for (const registered of [true, false]) {
 		test(`settlement requires the registered feed for candidate and canonical receipt evidence: ${registered}`, async () => {
 			const preimage = createOpenOraclePreimage(7n)
-			preimage.game.callbackContract = vaultAddress
 			const feedAddress = alternateQuestionLedgerAddress
-			const abi = parseAbi([
-				'event PriceReported(uint256 indexed reportId, uint256 price, uint256 lastSettlementTimestamp)',
-				'event PriceCandidateAccepted(uint256 indexed reportId, uint256 candidatePrice, uint256 canonicalPrice, uint256 observationTimestamp, bool canonicalUpdated)',
-				'event ReportCompleted(uint256 indexed reportId, address indexed priceFeed, uint8 outcome)',
-			])
+			preimage.game.callbackContract = reportRelayAddress
+			const abi = parseAbi(['event PriceReported(uint256 indexed reportId, uint256 price, uint256 lastSettlementTimestamp)', 'event PriceCandidateAccepted(uint256 indexed reportId, uint256 candidatePrice, uint256 canonicalPrice, uint256 observationTimestamp, bool canonicalUpdated)'])
 			const makeCandidateLog = (address: Address, reportId: bigint, amount: bigint) => ({
 				address,
 				data: encodeAbiParameters(parseAbiParameters('uint256,uint256,uint256,bool'), [amount, 100n, 11n, false]),
 				topics: encodedLogTopics({ abi, eventName: 'PriceCandidateAccepted', args: { reportId } }),
 			})
 			const reported = { address: feedAddress, data: encodeAbiParameters(parseAbiParameters('uint256,uint256'), [100n, 11n]), topics: encodedLogTopics({ abi, eventName: 'PriceReported', args: { reportId: 7n } }) }
-			const completed = { address: vaultAddress, data: encodeAbiParameters(parseAbiParameters('uint8'), [1]), topics: encodedLogTopics({ abi, eventName: 'ReportCompleted', args: { reportId: 7n, priceFeed: feedAddress } }) }
-			const logs = [makeCandidateLog(token1Address, 7n, 900n), makeCandidateLog(feedAddress, 8n, 800n), reported, makeCandidateLog(feedAddress, 7n, 200n), completed]
+			const logs = [makeCandidateLog(token1Address, 7n, 900n), makeCandidateLog(feedAddress, 8n, 800n), reported, makeCandidateLog(feedAddress, 7n, 200n)]
 			const client = { ...createMockWriteClient(() => {}), multicall: verifiedSettlementFeed(preimage, feedAddress, registered), waitForTransactionReceipt: async () => ({ status: 'success' as const, logs }) }
 			expect((await settleOracleReport(client, getOpenOracleAddress(), 7n, preimage)).priceSettlement).toEqual(registered ? { status: 'accepted', candidate: { candidatePrice: 200n, canonicalPrice: 100n, observationTimestamp: 11n, canonicalUpdated: false } } : undefined)
 		})
@@ -655,9 +625,9 @@ for (const change of ['settlement preimage', 'settled report', 'withdraw balance
 				multicall: createMulticallStub(async request =>
 					request.contracts.map(contract => {
 						const name = getContractFunctionName(contract)
-						if (name === 'feed' || name === 'sharedPriceFeeds') return success(vaultAddress)
-						if (name === 'reportId') return success(1n)
-						if (name === 'reportCandidates') return success([vaultAddress, initialReporter, 0n])
+						if (name === 'sharedPriceFeeds' || name === 'reportCallback') return success(vaultAddress)
+						if (name === 'storedHelper') return success([vaultAddress, 0n, 0n])
+						if (name === 'reportCandidates') return success([initialReporter, 0n])
 						if (name === 'securityPoolFactory') return success(getInfraContractAddresses().securityPoolFactory)
 						if (name === 'securityPool') return success(alternateQuestionLedgerAddress)
 						if (name === 'universeId') return success(0n)
@@ -747,8 +717,8 @@ test('#1456: unsafe settlement disables dispute availability with a reason', () 
 	expect(getOpenOracleDisputeAvailability({ ...report, callbackContract: zeroAddress, settlementTime: 2n ** 48n - 1n })).toMatchObject({ canAct: false, message: expect.stringContaining('settlement duration') })
 })
 
-const feedEscrowAddress = getAddress('0x00000000000000000000000000000000000000e5')
 const sharedFeedAddress = getAddress('0x00000000000000000000000000000000000000f5')
+const reportRelayAddress = getAddress('0x00000000000000000000000000000000000000e5')
 const feedSecurityPoolAddress = getAddress('0x00000000000000000000000000000000000000a5')
 const childRepAddress = getAddress('0x00000000000000000000000000000000000000b5')
 
@@ -768,8 +738,12 @@ function getContractArgs(contract: unknown) {
 const success = (result: unknown) => ({ status: 'success', result })
 const failure = () => ({ status: 'failure', error: new Error('execution reverted') })
 
-/** Answers the allow-failure reads the OpenOracle loaders make: token metadata, Zoltar REP identity and feed escrow authentication. */
-function createOpenOracleMulticall({ tokens, universeTokens = {}, escrow }: { tokens: Record<Address, TokenFixture>; universeTokens?: Record<string, Address>; escrow?: { registered: boolean; candidate: Address } }) {
+/**
+ * Answers the allow-failure reads the OpenOracle loaders make: token metadata, Zoltar REP identity and shared feed authentication.
+ * `feed` makes a shared feed the report's creator, listing `sponsor` as its funder (zero means it never opened the report)
+ * and naming `callback` (the report relay by default) as its settlement relay.
+ */
+function createOpenOracleMulticall({ tokens, universeTokens = {}, feed }: { tokens: Record<Address, TokenFixture>; universeTokens?: Record<string, Address>; feed?: { registered: boolean; sponsor: Address; callback?: Address } }) {
 	return async (request: { contracts: readonly unknown[] }) => {
 		const first = getContractFunctionName(request.contracts[0])
 		if (first === 'decimals')
@@ -786,16 +760,35 @@ function createOpenOracleMulticall({ tokens, universeTokens = {}, escrow }: { to
 				return token === undefined ? success([0n, 0n, 0n, zeroAddress, 0n]) : success([0n, 0n, 0n, token, 0n])
 			})
 		if (first === 'openOracle') return [failure(), failure()]
-		if (first === 'feed') return request.contracts.map(contract => (escrow === undefined ? failure() : success(getContractFunctionName(contract) === 'feed' ? sharedFeedAddress : 1n)))
-		if (first === 'reportCandidates') {
-			if (escrow === undefined) throw new Error('Unexpected feed read')
-			return request.contracts.length === 1 ? [success([escrow.candidate, initialReporter, 0n])] : [success([escrow.candidate, initialReporter, 0n]), success(getInfraContractAddresses().securityPoolFactory), success(feedSecurityPoolAddress), success(0n), success(getOpenOracleAddress())]
-		}
-		if (first === 'securityPoolFactory') return [success(getInfraContractAddresses().securityPoolFactory), success(feedSecurityPoolAddress), success(0n), success(wethAddress), success(getGenesisReputationTokenAddress()), success(getOpenOracleAddress())]
+		if (first === 'storedHelper') return [feed === undefined ? failure() : success([sharedFeedAddress, 0n, 0n])]
+		if (first === 'reportCandidates')
+			return request.contracts.map(contract => {
+				if (feed === undefined) throw new Error('Unexpected feed read')
+				switch (getContractFunctionName(contract)) {
+					case 'reportCandidates':
+						return success([feed.sponsor, 0n])
+					case 'reportCallback':
+						return success(feed.callback ?? reportRelayAddress)
+					case 'securityPoolFactory':
+						return success(getInfraContractAddresses().securityPoolFactory)
+					case 'securityPool':
+						return success(feedSecurityPoolAddress)
+					case 'universeId':
+						return success(0n)
+					case 'collateralToken':
+						return success(wethAddress)
+					case 'reputationToken':
+						return success(getGenesisReputationTokenAddress())
+					case 'openOracle':
+						return success(getOpenOracleAddress())
+					default:
+						throw new Error('Unexpected feed read')
+				}
+			})
 		if (first === 'sharedPriceFeeds')
 			return request.contracts.map(contract => {
 				if (getContractFunctionName(contract) === 'priceValidityWindowSeconds') return success(780n)
-				return success(escrow?.registered === true ? sharedFeedAddress : zeroAddress)
+				return success(feed?.registered === true ? sharedFeedAddress : zeroAddress)
 			})
 		throw new Error(`Unexpected multicall ${first}`)
 	}
@@ -913,36 +906,36 @@ describe('#1481 OpenOracle reports with unusable token metadata', () => {
 	})
 })
 
-describe('settlement gas for feed-authenticated escrow callbacks', () => {
-	function createEscrowPreimage(callbackGasLimit: bigint) {
+describe('settlement gas for feed-authenticated callbacks', () => {
+	function createFeedPreimage(callbackGasLimit: bigint) {
 		const preimage = createDisputePreimage(true)
-		preimage.game.callbackContract = feedEscrowAddress
+		preimage.game.callbackContract = reportRelayAddress
 		preimage.game.callbackGasLimit = callbackGasLimit
 		return preimage
 	}
 	const tokens = { [token1Address]: { decimals: 18n, symbol: 'ONE' }, [token2Address]: { decimals: 18n, symbol: 'TWO' } }
 	const transactionGasCap = 16_777_216n
 
-	test('a registered feed escrow with a 10M callback is disputable while an untrusted 9M callback is not', async () => {
-		const trusted = await loadOpenOracleReportDetails(createReportClient(createEscrowPreimage(10_000_000n), createOpenOracleMulticall({ tokens, escrow: { registered: true, candidate: feedEscrowAddress } })), getOpenOracleAddress(), 1n)
+	test('a registered feed with a 10M callback is disputable while an untrusted 9M callback is not', async () => {
+		const trusted = await loadOpenOracleReportDetails(createReportClient(createFeedPreimage(10_000_000n), createOpenOracleMulticall({ tokens, feed: { registered: true, sponsor: initialReporter } })), getOpenOracleAddress(), 1n)
 		expect(trusted.trustedSettlementCallback).toBe(true)
 		expect(getOpenOracleDisputeAvailability(trusted)).toEqual({ canAct: true, message: undefined })
-		for (const escrow of [{ registered: false, candidate: feedEscrowAddress }, { registered: true, candidate: vaultAddress }, undefined]) {
-			const untrusted = await loadOpenOracleReportDetails(createReportClient(createEscrowPreimage(9_000_000n), createOpenOracleMulticall({ tokens, ...(escrow === undefined ? {} : { escrow }) })), getOpenOracleAddress(), 1n)
+		for (const feed of [{ registered: false, sponsor: initialReporter }, { registered: true, sponsor: zeroAddress }, { registered: true, sponsor: initialReporter, callback: token1Address }, undefined]) {
+			const untrusted = await loadOpenOracleReportDetails(createReportClient(createFeedPreimage(9_000_000n), createOpenOracleMulticall({ tokens, ...(feed === undefined ? {} : { feed }) })), getOpenOracleAddress(), 1n)
 			expect(untrusted.trustedSettlementCallback).toBe(false)
 			expect(getOpenOracleDisputeAvailability(untrusted)).toMatchObject({ canAct: false, message: expect.stringContaining('settlement gas') })
 		}
 	})
 
-	test('disputes and settles a registered feed escrow report within the transaction gas cap', async () => {
+	test('disputes and settles a registered feed report within the transaction gas cap', async () => {
 		const callbackGasLimit = 10_000_000n
-		const preimage = createEscrowPreimage(callbackGasLimit)
+		const preimage = createFeedPreimage(callbackGasLimit)
 		const sentGas: Array<bigint | undefined> = []
 		const writer = createMockWriteClient(
 			request => sentGas.push(request.gas),
 			async request => readStoredOracleFixture(request.functionName, preimage),
 		)
-		const { extend: _extend, ...reader } = createReportClient(preimage, createOpenOracleMulticall({ tokens, escrow: { registered: true, candidate: feedEscrowAddress } }))
+		const { extend: _extend, ...reader } = createReportClient(preimage, createOpenOracleMulticall({ tokens, feed: { registered: true, sponsor: initialReporter } }))
 		const wallet = createOfflineReporterWallet()
 		const client = { ...wallet, ...asWriteClient(writer), ...reader, account: wallet.account, chain: wallet.chain }
 		await disputeOracleReport(client, getOpenOracleAddress(), 1n, token2Address, 101n, 11n, 10n, hashOpenOracleStatePreimage(preimage))
@@ -954,16 +947,16 @@ describe('settlement gas for feed-authenticated escrow callbacks', () => {
 	})
 
 	test('refuses to request settle gas above the transaction cap for an untrusted callback', async () => {
-		const preimage = createEscrowPreimage(9_000_000n)
+		const preimage = createFeedPreimage(9_000_000n)
 		let sent = 0
 		const writer = createMockWriteClient(() => sent++)
-		const { extend: _extend, ...reader } = createReportClient(preimage, createOpenOracleMulticall({ tokens, escrow: { registered: false, candidate: feedEscrowAddress } }))
+		const { extend: _extend, ...reader } = createReportClient(preimage, createOpenOracleMulticall({ tokens, feed: { registered: false, sponsor: initialReporter } }))
 		await expect(settleOracleReport({ ...asWriteClient(writer), ...reader, chain: SEPOLIA_NETWORK_PROFILE.chain }, getOpenOracleAddress(), 1n, preimage)).rejects.toThrow('more gas than one transaction allows')
 		expect(sent).toBe(0)
 	})
 
-	test('trusted escrow settlement budgets EIP-150 forwarding without a return-data allowance', () => {
-		const game = { callbackContract: feedEscrowAddress, callbackGasLimit: 10_000_000n }
+	test('trusted feed settlement budgets EIP-150 forwarding without a return-data allowance', () => {
+		const game = { callbackContract: reportRelayAddress, callbackGasLimit: 10_000_000n }
 		const trustedGas = getOpenOracleSettleGasLimit(game, true)
 		expect(trustedGas).toBeGreaterThan((10_000_000n * 64n) / 63n + 10_000_000n / 63n)
 		expect(trustedGas).toBeLessThanOrEqual(transactionGasCap)

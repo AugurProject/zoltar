@@ -24,9 +24,9 @@ const handleOracleReporting = async (client: WriteClient, mockWindow: AnvilWindo
 	assert.strictEqual(reportStatus.currentAmount1, expectedAmount1, 'pending report should preserve the coordinator-selected token1 amount')
 	assert.strictEqual(reportStatus.currentAmount2, expectedAmount2, 'pending report should already encode the forced price before settlement')
 	assert.notStrictEqual(reportStatus.currentReporter, zeroAddress, 'pending report should already have an initial reporter')
-	const reporter = (await client.readContract({ abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi, address: priceFeed, functionName: 'reportCandidates', args: [pendingReportId] }))[0]
-	assert.strictEqual(reportStatus.currentReporter, reporter, 'pending report should use its isolated reporter')
-	assert.strictEqual(reportStatus.initialReporter, reporter, 'pending report should preserve its isolated reporter')
+	const [sponsor] = await client.readContract({ abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi, address: priceFeed, functionName: 'reportCandidates', args: [pendingReportId] })
+	assert.strictEqual(reportStatus.currentReporter, sponsor, 'pending report should use its sponsor as reporter')
+	assert.strictEqual(reportStatus.initialReporter, sponsor, 'pending report should preserve its sponsor as initial reporter')
 	assert.ok(reportStatus.reportTimestamp > 0n, 'pending report should already have a report timestamp')
 
 	await mockWindow.advanceTime(BigInt(reportMeta.settlementTime) + 1n)

@@ -93,7 +93,7 @@ describe('audit4: a live REP-budget shortfall rejects a report without voiding i
 		const { sponsor, feed, report } = await requestExactMinimumReport(0n)
 		const griefer = fixture.owner()
 		await fixture.deposit(1n, griefer)
-		const [, , ceiling] = await sponsor.readContract({ ...feed, functionName: 'reportCandidates', args: [report] })
+		const [, ceiling] = await sponsor.readContract({ ...feed, functionName: 'reportCandidates', args: [report] })
 		await fixture.base.mockWindow.advanceTime(481n)
 		const spike = ceiling + 1n
 		await fixture.base.mockWindow.request({ method: 'anvil_setNextBlockBaseFeePerGas', params: [`0x${spike.toString(16)}`] })

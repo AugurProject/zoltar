@@ -12,7 +12,8 @@ import { capitalSnapshot, owner, securityPool, token, unit, collateralToken } fr
 export const priceFeed = getAddress('0x0000000000000000000000000000000000000081')
 export const priceWeth = collateralToken
 export const priceOracle = getAddress('0x0000000000000000000000000000000000000083')
-export const priceEscrow = getAddress('0x0000000000000000000000000000000000000084')
+/** The settlement relay every report of the feed names as its OpenOracle callback. */
+export const priceReportCallback = getAddress('0x0000000000000000000000000000000000000084')
 export function priceFixture(account = capitalSnapshot({ forkTime: 100n })) {
 	const source = capitalClient(account)
 	const values: Record<string, unknown> = {
@@ -47,13 +48,15 @@ export function priceFixture(account = capitalSnapshot({ forkTime: 100n })) {
 		priceValidityWindowSeconds: 600n,
 		settlementTime: 300n,
 		pendingReportId: 0n,
-		reportCandidates: [priceEscrow, owner, 1n],
+		reportCandidates: [owner, 1n],
+		reportCallback: priceReportCallback,
 		reportOutcome: 0n,
-		feed: priceFeed,
-		sponsor: owner,
 	}
 	const scoped = new Map<string, unknown>()
 	let wethBalanceAttoEth = 0n
+	// OpenOracle balances include the virtual one-unit sentinel.
+	let collateralHolding = 2n * unit + 1n
+	let repHolding = 4n * unit + 1n
 	let wethAllowanceAttoEth = 0n
 	let repAllowanceAttoRep = 0n
 	let baseFeePerGas = 0n
@@ -62,11 +65,11 @@ export function priceFixture(account = capitalSnapshot({ forkTime: 100n })) {
 	let recoveryCallFailure: Error | undefined
 	const recoveryCalls: Parameters<ReadClient['simulateContract']>[0][] = []
 	const game: OpenOracleStatePreimage['game'] = {
-		callbackContract: priceEscrow,
+		callbackContract: priceReportCallback,
 		callbackGasLimit: 1_000_000n,
 		currentAmount1: 2n * unit,
 		currentAmount2: 4n * unit,
-		currentReporter: priceEscrow,
+		currentReporter: owner,
 		disputeDelay: 0n,
 		escalationHalt: 0n,
 		feePercentage: 0n,
@@ -92,15 +95,13 @@ export function priceFixture(account = capitalSnapshot({ forkTime: 100n })) {
 			if (scoped.has(override)) return scoped.get(override)
 			if (request.functionName === 'securityPoolFactory') return source.client.readContract({ ...request, address: securityPool, functionName: 'factory' })
 			if (request.functionName === 'universeId') return request.address === priceFeed ? 42n : 0n
-			if (request.functionName === 'balanceOf' && request.args?.[0] === priceEscrow) return 0n
 			if (request.functionName === 'balanceOf' && request.address === priceWeth) return wethBalanceAttoEth
 			if (request.functionName === 'allowance') return request.address === priceWeth ? wethAllowanceAttoEth : repAllowanceAttoRep
-			if (request.functionName === 'reportId') return 9n
-			if (request.functionName === 'tokenHolder') return request.args?.[1] === priceWeth ? 2n * unit + 1n : 4n * unit + 1n
+			if (request.functionName === 'tokenHolder') return request.args?.[1] === priceWeth ? collateralHolding : repHolding
 			const id = typeof request.args?.[0] === 'bigint' ? request.args[0] : 9n
-			const preimage = { game, helper: { creator: priceEscrow, blockTimestamp: 800n, blockNumber: 8n, reportId: id } }
+			const preimage = { game, helper: { creator: priceFeed, blockTimestamp: 800n, blockNumber: 8n, reportId: id } }
 			if (request.functionName === 'storedGame') return getOpenOracleGameTuple(game)
-			if (request.functionName === 'storedHelper') return [priceEscrow, 800n, 8n]
+			if (request.functionName === 'storedHelper') return [priceFeed, 800n, 8n]
 			if (request.functionName === 'oracleGame') return hashOpenOracleStatePreimage(preimage)
 			if (request.functionName === 'disputeHistory') return [2n * unit, 4n * unit, 0n, 800n]
 			if (request.functionName in values) return values[request.functionName]
@@ -129,6 +130,11 @@ export function priceFixture(account = capitalSnapshot({ forkTime: 100n })) {
 		client: pricedClient,
 		backend,
 		fork: () => loadSecurityPoolForkSnapshot({ client: securityPoolReadClient(client), securityPool, owner, universeId: 0n, outcomeIndex: 1n }),
+		/** Sets the funder's OpenOracle balances, including the one-unit sentinel. */
+		setHoldings: (collateral: bigint, rep: bigint) => {
+			collateralHolding = collateral
+			repHolding = rep
+		},
 		setWeth: (amount: bigint) => {
 			wethBalanceAttoEth = amount
 		},

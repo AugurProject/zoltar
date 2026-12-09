@@ -72,17 +72,7 @@ export const demoOperationsDetail = (env: DemoEnvironment, path: string): unknow
 		const coordinatorDecisions = request.searchParams.has('decisionCursor')
 			? { items: [{ ...coordinatorDecision, event_name: 'PendingReportRecovered' }], limit: 100, hasMore: false }
 			: {
-					// The report's escrow, not the feed, emits the completion.
-					items: [
-						{
-							event_name: 'ReportCompleted',
-							summary: `ReportCompleted · reportId=${identity[1]} · priceFeed=${coordinatorDecision.emitter_address} · outcome=2`,
-							arguments: { reportId: identity[1], priceFeed: coordinatorDecision.emitter_address, outcome: 2 },
-							emitter_address: '0x8888888888888888888888888888888888888888',
-							block_number: operations.asOf.blockNumber,
-						},
-						coordinatorDecision,
-					],
+					items: [coordinatorDecision],
 					limit: 100,
 					hasMore: context.pageUrl.searchParams.get('decisionMore') === '1',
 					...(context.pageUrl.searchParams.get('decisionMore') === '1' ? { nextCursor: 'demo-decision-older' } : {}),

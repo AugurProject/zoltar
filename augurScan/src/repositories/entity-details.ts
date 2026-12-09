@@ -69,7 +69,7 @@ export const reportDetailData = async (
 			AND event.event_name IN ('ReportSubmitted', 'ReportDisputed')
 		ORDER BY event.block_number DESC, event.log_index DESC, event.tx_hash DESC LIMIT 1
 	`
-	// The feed emits the request and its decision. The report's escrow emits the completion and names the feed that created it.
+	// The feed emits the request and its decision.
 	const coordinatorDecisions = await sql`
 		WITH coordinators AS (
 			SELECT DISTINCT request.emitter_address
@@ -83,9 +83,8 @@ export const reportDetailData = async (
 		SELECT log.block_number::text, log.block_hash, log.tx_hash, log.log_index, log.emitter_address,
 			log.event_name, log.arguments, log.summary, block.timestamp AS block_timestamp
 		FROM logs log JOIN blocks block ON block.chain_id = log.chain_id AND block.hash = log.block_hash AND block.canonical
-		JOIN coordinators coordinator ON (coordinator.emitter_address = log.emitter_address
-				AND log.event_name IN ('PriceRequested', 'PriceReportDeferred', 'PriceReportRejected', 'PriceReported', 'PriceCandidateAccepted', 'PendingReportRecovered', 'ReportFundingAssigned'))
-			OR (log.event_name = 'ReportCompleted' AND lower(log.arguments->>'priceFeed') = coordinator.emitter_address)
+		JOIN coordinators coordinator ON coordinator.emitter_address = log.emitter_address
+			AND log.event_name IN ('PriceRequested', 'PriceReportDeferred', 'PriceReportRejected', 'PriceReported', 'PriceCandidateAccepted', 'PendingReportRecovered', 'ReportFundingAssigned')
 		WHERE log.chain_id = ${chainId} AND log.canonical AND log.block_number <= ${snapshotBlock} AND log.arguments->>'reportId' = ${reportId}
 			AND (log.event_name <> 'PriceCandidateAccepted' OR EXISTS (
 				SELECT 1 FROM contracts feed WHERE feed.chain_id = log.chain_id AND feed.address = log.emitter_address

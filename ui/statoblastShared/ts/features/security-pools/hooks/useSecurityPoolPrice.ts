@@ -14,6 +14,7 @@ import {
 	acceptedSecurityPoolPriceReport,
 	buildSecurityPoolPriceFundingWithdrawal,
 	buildSecurityPoolPriceTokenWithdrawal,
+	nextSecurityPoolPriceWithdrawal,
 	buildSecurityPoolPriceRecovery,
 	buildSecurityPoolPriceSettlement,
 	loadSecurityPoolBranchPrice,
@@ -217,16 +218,27 @@ export function useSecurityPoolPrice({ scope, target, displayTarget = target, bi
 	const settleReason = selectedReportReason ?? (report?.state.settled ? copy.alreadySettled : undefined) ?? (snapshot !== undefined && report !== undefined && snapshot.timestamp < report.eligibleAt ? copy.waitForSettlement : undefined)
 	const recoverReason = selectedReportReason ?? (!report?.state.settled ? copy.notSettled : undefined) ?? (report?.outcome !== 0n ? copy.callbackComplete : undefined) ?? feeReason(report)
 	const noCreditReason = report?.state.settled ? copy.noFunding : copy.notSettled
-	const withdrawReason = selectedReportReason ?? (report?.wethCredit === 0n && report.repCredit === 0n ? noCreditReason : undefined)
 	const canRedirectFunding = snapshot !== undefined && report !== undefined && getAddress(snapshot.owner) === getAddress(report.sponsor)
+	// The funder is the report's OpenOracle reporter, so only it can withdraw the released funding.
+	const funderReason = report !== undefined && !canRedirectFunding ? copy.withdrawalRequiresFunder : undefined
+	// The funder's OpenOracle balance is shared by all its reports, so the current report's
+	// return step waits for this report's own settlement and recovery before offering it.
+	const withdrawReason = selectedReportReason ?? (!report?.state.settled ? copy.notSettled : undefined) ?? (report?.outcome === 0n ? copy.recoverFirst : undefined) ?? (report?.wethCredit === 0n && report.repCredit === 0n ? noCreditReason : undefined) ?? funderReason
+	// OpenOracle returns one token per transaction: collateral first, then REP.
+	const nextWithdrawal = report === undefined ? 'collateral' : nextSecurityPoolPriceWithdrawal(report)
+	const withdrawSymbol = nextWithdrawal === 'collateral' ? collateral.symbol : 'REP'
 	const recipientSelection = recipientInput.value
 	const recipientValue = recipientSelection !== undefined && recipientSelection.reportId === reportId ? recipientSelection.value : ''
 	const recipientDraft = canRedirectFunding ? recipientValue.trim() : ''
 	const parsedRecipient = isAddress(recipientDraft) ? getAddress(recipientDraft) : undefined
 	const recipient = recipientDraft === '' ? report?.sponsor : parsedRecipient
-	const recipientError = recipientDraft !== '' && (recipient === undefined || recipient === zeroAddress || recipient === report?.escrow) ? copy.invalidWithdrawalRecipient : undefined
+	const recipientError = recipientDraft !== '' && (recipient === undefined || recipient === zeroAddress || recipient === snapshot?.observation?.openOracle) ? copy.invalidWithdrawalRecipient : undefined
 	const credit = (selected: SecurityPoolPriceReport | undefined, token: 'collateral' | 'rep') => (token === 'collateral' ? selected?.wethCredit : selected?.repCredit)
-	const tokenWithdrawReason = (token: 'collateral' | 'rep') => selectedReportReason ?? recipientError ?? (credit(report, token) === 0n ? noCreditReason : undefined)
+	const emptyTokenReason = (token: 'collateral' | 'rep') => {
+		if (!report?.state.settled) return copy.notSettled
+		return copy.noTokenFunding(token === 'collateral' ? collateral.symbol : 'REP')
+	}
+	const tokenWithdrawReason = (token: 'collateral' | 'rep') => selectedReportReason ?? recipientError ?? (credit(report, token) === 0n ? emptyTokenReason(token) : undefined) ?? funderReason
 
 	const run = (action: string, label: string, reason: string | undefined, build: (selected: SecurityPoolPriceSnapshot) => SecurityPoolTransaction, check: (latest: SecurityPoolPriceSnapshot, client: ReadClient) => Promise<readonly ReviewRow[] | void> = async () => undefined, captureReport = false) =>
 		actions.runSecurityPoolAction(
@@ -294,7 +306,7 @@ export function useSecurityPoolPrice({ scope, target, displayTarget = target, bi
 	const freshReport = async (latest: SecurityPoolPriceSnapshot, client: ReadClient) => {
 		if (report === undefined) throw new Error(copy.noReport)
 		const fresh = await loadSecurityPoolPriceReport(client, latest, report.reportId)
-		if (fresh.escrow !== report.escrow || fresh.state.stateHash !== report.state.stateHash) throw new Error(copy.reportChanged)
+		if (fresh.sponsor !== report.sponsor || fresh.state.stateHash !== report.state.stateHash) throw new Error(copy.reportChanged)
 		return fresh
 	}
 	const withdrawToken = (token: 'collateral' | 'rep') => {
@@ -312,7 +324,7 @@ export function useSecurityPoolPrice({ scope, target, displayTarget = target, bi
 				if (fresh.sponsor !== report?.sponsor) throw new Error(copy.reportFunderChanged)
 				const released = credit(fresh, token)
 				if (released === undefined || released === 0n) throw new Error(copy.noFunding)
-				return [reviewBalance(copy.releasedToken(symbol), released, 0n, token === 'collateral' ? collateral.decimals : 18, symbol)]
+				return [reviewBalance(copy.funderBalance(symbol), released, 0n, token === 'collateral' ? collateral.decimals : 18, symbol)]
 			},
 		)
 	}
@@ -355,6 +367,7 @@ export function useSecurityPoolPrice({ scope, target, displayTarget = target, bi
 		settleReason,
 		recoverReason,
 		withdrawReason,
+		withdrawSymbol,
 		withdrawCollateralReason: tokenWithdrawReason('collateral'),
 		withdrawRepReason: tokenWithdrawReason('rep'),
 		withdrawToken,
@@ -453,10 +466,11 @@ export function useSecurityPoolPrice({ scope, target, displayTarget = target, bi
 				if (feeReason(fresh) !== undefined) throw new Error(copy.waitForBaseFee)
 			}),
 		withdraw: () =>
-			run(securityPoolPriceAction(scope, 'withdraw'), copy.withdraw, withdrawReason, withReport(buildSecurityPoolPriceFundingWithdrawal), async (latest, client) => {
+			run(securityPoolPriceAction(scope, 'withdraw'), copy.withdrawToken(withdrawSymbol), withdrawReason, withReport(buildSecurityPoolPriceFundingWithdrawal), async (latest, client) => {
 				const fresh = await freshReport(latest, client)
-				if (fresh.wethCredit === 0n && fresh.repCredit === 0n) throw new Error(copy.noFunding)
-				return [...(fresh.wethCredit === 0n ? [] : [reviewBalance(copy.releasedToken(collateral.symbol), fresh.wethCredit, 0n, collateral.decimals, collateral.symbol)]), ...(fresh.repCredit === 0n ? [] : [reviewBalance(copy.releasedToken('REP'), fresh.repCredit, 0n, 18, 'REP')])]
+				const released = nextWithdrawal === 'collateral' ? fresh.wethCredit : fresh.repCredit
+				if (released === 0n) throw new Error(copy.noFunding)
+				return [nextWithdrawal === 'collateral' ? reviewBalance(copy.funderBalance(collateral.symbol), released, 0n, collateral.decimals, collateral.symbol) : reviewBalance(copy.funderBalance('REP'), released, 0n, 18, 'REP')]
 			}),
 	}
 }

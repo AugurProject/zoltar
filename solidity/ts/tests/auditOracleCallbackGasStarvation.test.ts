@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { encodeFunctionData, parseAbi, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import { encodeFunctionData, parseAbi, zeroAddress, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_openOracle_OpenOracle_OpenOracle as oracleArtifact } from '../types/contractArtifact'
 import { writeContractAndWait, type WriteClient } from '../testSupport/simulator/utils/clients'
 import { approveToken } from '../testSupport/simulator/utils/utilities'
 import { loadOpenOracleEventState, wrapWeth } from '../testSupport/simulator/utils/contracts/statoblast'
-import { getOpenOracleGameTuple, getOpenOracleHelperTuple } from '@zoltar/open-oracle-shared/openOracle/openOracle'
+import { getOpenOracleGameTuple, getOpenOracleHelperTuple, type OpenOracleGame } from '@zoltar/open-oracle-shared/openOracle/openOracle'
 import { getInfraContractAddresses } from '../testSupport/simulator/utils/contracts/deployStatoblast'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 
@@ -13,7 +13,7 @@ const batchAbi = parseAbi(['function requestSecurityPoolPriceWithOperations(uint
 // Audit regression: OpenOracle.settle only reverts with InvalidGasLimit when little gas is LEFT after
 // the callback. A callback that failed early on a gas-dependent `require` handed its unused gas back, so
 // a settler could forward far less than callbackGasLimit and still settle the report unaccepted. The
-// report escrow now consumes everything it is given when entered with less than the promised gas.
+// shared feed callback relay now consumes everything it is given when entered with less than the promised gas.
 describe('audit: an under-gassed settlement cannot void a shared-feed report', () => {
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n })
 	const capital = () => ({ abi: capitalArtifact.abi, address: fixture.capitalLedger })
@@ -118,5 +118,66 @@ describe('audit: an under-gassed settlement cannot void a shared-feed report', (
 		expect(gas).toBeGreaterThanOrEqual(4_000_000n)
 		expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [report] })).toBe(1n)
 		expect(await settledAt(sponsor, report)).not.toBe(0)
+	})
+
+	test('a game the feed did not create cannot settle a feed candidate through the shared relay', async () => {
+		const { sponsor, feed } = await prepare()
+		const attacker = fixture.owner()
+		const openOracle = getInfraContractAddresses().openOracle
+		const bounty = 3n * (await sponsor.readContract({ ...feed, functionName: 'getRequestPriceCostAttoEth' }))
+		await writeContractAndWait(sponsor, () => sponsor.writeContract({ ...feed, functionName: 'requestSecurityPoolPrice', args: [unit, 10n * unit, bounty], value: bounty }))
+		const candidate = await sponsor.readContract({ ...feed, functionName: 'pendingReportId' })
+		const lastPrice = await sponsor.readContract({ ...feed, functionName: 'lastPrice' })
+		const relay = await sponsor.readContract({ ...feed, functionName: 'reportCallback' })
+		const weth = await sponsor.readContract({ ...feed, functionName: 'weth' })
+		const rep = await sponsor.readContract({ ...feed, functionName: 'reputationToken' })
+		await wrapWeth(attacker, unit)
+		await approveToken(attacker, weth, openOracle)
+		await approveToken(attacker, rep, openOracle)
+		const noTiming = { blockNumber: 0n, blockNumberBound: 0n, blockTimestamp: 0n, blockTimestampBound: 0n }
+		const foreignGames: bigint[] = []
+		// With and without stored state, and with a full or entry-sized callback budget.
+		for (const [flags, callbackGasLimit] of [
+			[5n, 4_000_000n],
+			[5n, 50_000n],
+			[1n, 4_000_000n],
+		] as const) {
+			const game: OpenOracleGame = {
+				currentAmount1: 1000n,
+				currentAmount2: 1000n,
+				currentReporter: attacker.account.address,
+				reportTimestamp: 0n,
+				settlementTimestamp: 0n,
+				token1: weth,
+				lastReportOppoTime: 0n,
+				settlementTime: 481n,
+				escalationHalt: 0n,
+				protocolFeeRecipient: zeroAddress,
+				settlerRewardAttoEth: 0n,
+				token2: rep,
+				numReports: 0n,
+				disputeDelay: 0n,
+				feePercentage: 0n,
+				multiplier: 100n,
+				callbackContract: relay,
+				callbackGasLimit,
+				protocolFee: 0n,
+				flags,
+			}
+			foreignGames.push(await attacker.readContract({ abi: oracleArtifact.abi, address: openOracle, functionName: 'nextReportId' }))
+			await writeContractAndWait(attacker, () => attacker.writeContract({ abi: oracleArtifact.abi, address: openOracle, functionName: 'report', args: [getOpenOracleGameTuple(game), false, false, noTiming] }))
+		}
+		await fixture.base.mockWindow.advanceTime(482n)
+		for (const id of foreignGames) {
+			const hash = await attacker.sendTransaction({ to: openOracle, data: await settleData(attacker, id), gas: 6_000_000n })
+			expect((await attacker.waitForTransactionReceipt({ hash })).status).toBe('success')
+		}
+		// The relay routes each settlement to the game's own creator, so the feed's candidate and price are untouched.
+		expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [candidate] })).toBe(0n)
+		expect(await sponsor.readContract({ ...feed, functionName: 'pendingReportId' })).toBe(candidate)
+		expect(await sponsor.readContract({ ...feed, functionName: 'lastPrice' })).toBe(lastPrice)
+		const hash = await attacker.sendTransaction({ to: openOracle, data: await settleData(attacker, candidate), gas: 6_000_000n })
+		expect((await attacker.waitForTransactionReceipt({ hash })).status).toBe('success')
+		expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [candidate] })).toBe(1n)
 	})
 })

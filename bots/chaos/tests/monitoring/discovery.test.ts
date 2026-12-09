@@ -73,18 +73,12 @@ test('discovers live shared exposure despite oversized fresh accepted capacity',
 	expect(snapshot.pools[0]).toMatchObject({ priceFeed: address(21), oracleExposureAttoEth: 10n.toString(), settlementCollateralAttoEth: 0n.toString(), oracleRequestFunding: { settlementBountyMultiplierBps: '30000' } })
 })
 
-test('authenticates latest and retained candidate escrows at the same discovery block', async () => {
+test('authenticates latest and retained candidate sponsors at the same discovery block', async () => {
 	const fake = refundBackfillClient(false, { sharedExposure: 0n })
-	const funding = {
-		escalationHaltMultiplierBps: '10000',
-
-		initialReportPriorityFeeAttoEthPerGas: 1n.toString(),
-
-		settlementCallbackGasLimit: '1',
-	}
+	const funding = { escalationHaltMultiplierBps: '10000', initialReportPriorityFeeAttoEthPerGas: 1n.toString(), settlementCallbackGasLimit: '1' }
 	const snapshot = await discoverPoolPriceFeed(fake.client, address(21), 10n, funding, 1n, 7n, [6n, 9n])
-	expect(snapshot.reportEscrows).toEqual({ '6': address(86), '7': address(87) })
-	await expect(discoverPoolPriceFeed(fake.client, address(21), 10n, funding, 1n, 9n)).rejects.toThrow('pending report has no authenticated escrow')
+	expect({ sponsors: snapshot.reportSponsors, callback: snapshot.reportCallback }).toEqual({ sponsors: { '6': address(86), '7': address(87) }, callback: address(79) })
+	await expect(discoverPoolPriceFeed(fake.client, address(21), 10n, funding, 1n, 9n)).rejects.toThrow('pending report is not a registered candidate')
 })
 
 for (const shared of [false, true])
@@ -654,11 +648,13 @@ function refundBackfillClient(_walletVaultRegistered = false, overrides: RefundB
 					expect(parameters.blockNumber).toBe(10n)
 					expect(parameters.address).toBe(address(21))
 					return overrides.sharedExposure ?? 0n
+				case 'reportCallback':
+					return address(79)
 				case 'reportCandidates':
 					expect(parameters.blockNumber).toBe(10n)
 					expect(parameters.address).toBe(address(21))
-					if (parameters.args?.[0] === 7n) return [address(87), address(1), 1n]
-					return [parameters.args?.[0] === 6n ? address(86) : zeroAddress, address(1), 1n]
+					if (parameters.args?.[0] === 7n) return [address(87), 1n]
+					return [parameters.args?.[0] === 6n ? address(86) : zeroAddress, 1n]
 				case 'minimumReportCollateral':
 					return 10_001n
 				case 'minimumToken1ReportAttoEth':

@@ -6,7 +6,6 @@ import { decodeEventLog, parseAbiItem, toEventSelector, getAddress, zeroAddress,
 import { getOpenOracleGameTuple, getOpenOracleHelperTuple } from '@zoltar/open-oracle-shared/openOracle/openOracle'
 import {
 	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact,
-	statoblast_SharedPoolReportEscrow_SharedPoolReportEscrow as escrowArtifact,
 	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as coordinatorArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
@@ -37,7 +36,7 @@ describe('Statoblast: central capital shared price feed', () => {
 		const bounty = await owner.readContract({ ...target, functionName: 'getRequestPriceCostAttoEth' })
 		await requestPriceWithValue(owner, target.address, bounty, unit)
 		const id = await owner.readContract({ ...target, functionName: 'pendingReportId' })
-		const [, , ceiling] = await owner.readContract({ ...target, functionName: 'reportCandidates', args: [id] })
+		const [, ceiling] = await owner.readContract({ ...target, functionName: 'reportCandidates', args: [id] })
 		await fixture.base.mockWindow.advanceTime(481n)
 		await fixture.base.mockWindow.request({ method: 'anvil_setNextBlockBaseFeePerGas', params: [toHex(ceiling + 1n)] })
 		await openOracleSettleWithGasPrice(owner, id, ceiling + 1n)
@@ -74,15 +73,18 @@ describe('Statoblast: central capital shared price feed', () => {
 		expect(getAddress(fixture.poolFor(fixture.secondQuestionId).priceFeed)).toBe(getAddress(canonical))
 	})
 
-	test('#1503 direct report funding reaches only the authenticated escrow and retains its sponsor', async () => {
+	test('#1503 direct report funding passes through the feed to OpenOracle and names its sponsor as reporter', async () => {
 		await fixture.prepare()
 		const owner = fixture.owner()
 		const target = { abi: feedArtifact.abi, address: await feed() }
 		const bounty = await getRequestPriceCostAttoEth(owner, target.address)
 		const hash = await requestPriceWithValue(owner, target.address, bounty, unit)
 		const report = await getPendingReportId(owner, target.address)
-		const [escrow, sponsor] = await owner.readContract({ ...target, functionName: 'reportCandidates', args: [report] })
+		const [sponsor] = await owner.readContract({ ...target, functionName: 'reportCandidates', args: [report] })
 		expect(sponsor).toBe(owner.account.address)
+		const { game } = (await loadOpenOracleEventState(owner, report)).latest
+		expect(getAddress(game.currentReporter)).toBe(owner.account.address)
+		expect(getAddress(game.callbackContract)).toBe(getAddress(await owner.readContract({ ...target, functionName: 'reportCallback' })))
 		const receipt = await owner.getTransactionReceipt({ hash })
 		const rep = await owner.readContract({ ...target, functionName: 'reputationToken' })
 		const collateral = await owner.readContract({ ...target, functionName: 'collateralToken' })
@@ -94,7 +96,8 @@ describe('Statoblast: central capital shared price feed', () => {
 					return event.eventName === 'Transfer' && getAddress(event.args.from) === owner.account.address ? [event.args] : []
 				})
 			expect(outgoing).toHaveLength(1)
-			expect(outgoing[0]?.to).toBe(escrow)
+			expect(getAddress(outgoing[0]?.to ?? zeroAddress)).toBe(getAddress(target.address))
+			expect(await owner.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'allowance', args: [target.address, getInfraContractAddresses().openOracle] })).toBe(0n)
 		}
 	})
 
@@ -179,7 +182,7 @@ describe('Statoblast: central capital shared price feed', () => {
 		const later = reverse ? second - 1n : second
 		let completion: Hash
 		if (recover) {
-			const [, , ceiling] = await owner.readContract({ ...target, functionName: 'reportCandidates', args: [later] })
+			const [, ceiling] = await owner.readContract({ ...target, functionName: 'reportCandidates', args: [later] })
 			await fixture.base.mockWindow.request({ method: 'anvil_setNextBlockBaseFeePerGas', params: [`0x${(ceiling + 1n).toString(16)}`] })
 			await openOracleSettleWithGasPrice(owner, later, ceiling + 1n)
 			expect(await owner.readContract({ ...target, functionName: 'reportOutcome', args: [later] })).toBe(0n)
@@ -234,28 +237,36 @@ describe('Statoblast: central capital shared price feed', () => {
 		expect(await owner.readContract({ abi: feedArtifact.abi, address: await feed(), functionName: 'reportOutcome', args: [smallReport] })).toBe(2n)
 	})
 
-	test('returns direct report-token deposits to the sponsor after settlement (#1409)', async () => {
+	test('settled report funding is withdrawable only by its sponsor (#1409)', async () => {
 		await fixture.prepare()
 		const owner = fixture.owner()
+		const other = fixture.other()
 		const coordinator = fixture.poolFor(fixture.base.questionId).priceFeed
 		await requestPriceWithValue(owner, coordinator, await getRequestPriceCostAttoEth(owner, coordinator), unit)
 		const id = await getPendingReportId(owner, coordinator)
-		const [escrow] = await owner.readContract({ abi: feedArtifact.abi, address: await feed(), functionName: 'reportCandidates', args: [id] })
 		const { game } = (await loadOpenOracleEventState(owner, id)).latest
+		const oracle = { abi: oracleArtifact.abi, address: getInfraContractAddresses().openOracle }
+		const credit = (holder: `0x${string}`, token: `0x${string}`) => owner.readContract({ ...oracle, functionName: 'tokenHolder', args: [holder, token] })
+		const creditBefore = [await credit(owner.account.address, game.token1), await credit(owner.account.address, game.token2)] as const
 		await fixture.base.mockWindow.advanceTime(481n)
 		await openOracleSettle(owner, id)
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: escrowArtifact.abi, address: escrow, functionName: 'withdrawFunding' }))
-		for (const token of [game.token1, game.token2]) {
-			const balance = (address: typeof escrow) => owner.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [address] })
-			const before = await balance(owner.account.address)
-			await writeContractAndWait(owner, () => owner.writeContract({ abi: tokenArtifact.abi, address: token, functionName: 'transfer', args: [escrow, 1n] }))
-			for (let call = 0; call < 2; call++) {
-				const other = fixture.other()
-				await writeContractAndWait(other, () => other.writeContract({ abi: escrowArtifact.abi, address: escrow, functionName: 'withdrawFunding' }))
-				expect(await balance(escrow)).toBe(0n)
-				expect(await balance(owner.account.address)).toBe(before)
-			}
+		expect(await credit(owner.account.address, game.token1)).toBe(creditBefore[0] + game.currentAmount1)
+		expect(await credit(owner.account.address, game.token2)).toBe(creditBefore[1] + game.currentAmount2)
+		for (const [token, amount] of [
+			[game.token1, game.currentAmount1],
+			[game.token2, game.currentAmount2],
+		] as const) {
+			const balance = (address: `0x${string}`) => owner.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [address] })
+			const ownerBefore = await balance(owner.account.address)
+			const ownerCredit = await credit(owner.account.address, token)
+			// Another account's withdrawal only draws on its own internal balance.
+			await writeContractAndWait(other, () => other.writeContract({ ...oracle, functionName: 'withdraw', args: [token, amount] }))
+			expect(await credit(owner.account.address, token)).toBe(ownerCredit)
+			await writeContractAndWait(owner, () => owner.writeContract({ ...oracle, functionName: 'withdraw', args: [token, amount] }))
+			expect(await balance(owner.account.address)).toBe(ownerBefore + amount)
 		}
+		expect(await credit(owner.account.address, game.token1)).toBe(creditBefore[0])
+		expect(await credit(owner.account.address, game.token2)).toBe(creditBefore[1])
 	})
 
 	test('concurrent sponsors cannot collect another candidate refund, including disputed funding', async () => {
@@ -268,31 +279,40 @@ describe('Statoblast: central capital shared price feed', () => {
 		await requestPriceWithValue(owner, firstCoordinator, await getRequestPriceCostAttoEth(owner, firstCoordinator), 2n * unit)
 		const firstId = await getPendingReportId(owner, firstCoordinator)
 		const first = (await loadOpenOracleEventState(owner, firstId)).latest
-		const [firstEscrow] = await owner.readContract({ ...target, functionName: 'reportCandidates', args: [firstId] })
+		const [firstSponsor] = await owner.readContract({ ...target, functionName: 'reportCandidates', args: [firstId] })
+		expect(firstSponsor).toBe(owner.account.address)
 		await requestPriceWithValue(other, secondCoordinator, await getRequestPriceCostAttoEth(other, secondCoordinator), unit)
 		const secondId = await getPendingReportId(other, secondCoordinator)
 		const second = (await loadOpenOracleEventState(other, secondId)).latest
-		const [secondEscrow] = await owner.readContract({ ...target, functionName: 'reportCandidates', args: [secondId] })
-		expect(firstEscrow).not.toBe(secondEscrow)
+		const [secondSponsor] = await owner.readContract({ ...target, functionName: 'reportCandidates', args: [secondId] })
+		expect(secondSponsor).toBe(other.account.address)
 		const oracle = getInfraContractAddresses().openOracle
+		const credit = (holder: `0x${string}`) => owner.readContract({ abi: oracleArtifact.abi, address: oracle, functionName: 'tokenHolder', args: [holder, first.game.token1] })
+		const ownerCreditBefore = await credit(owner.account.address)
 		await wrapWeth(other, first.game.currentAmount1 * 3n)
 		await approveToken(other, first.game.token1, oracle)
 		await approveToken(other, first.game.token2, oracle)
 		const nextAmount1 = (first.game.currentAmount1 * first.game.multiplier) / 100n
 		await fixture.base.mockWindow.advanceTime(100n)
 		await writeContractAndWait(other, () => other.writeContract({ abi: oracleArtifact.abi, address: oracle, functionName: 'dispute', args: [firstId, nextAmount1, nextAmount1, other.account.address, false, false, getOpenOracleGameTuple(first.game), getOpenOracleHelperTuple(first.helper), [0n, 0n, 0n, 0n]] }))
-		const firstCredit = await owner.readContract({ abi: oracleArtifact.abi, address: oracle, functionName: 'tokenHolder', args: [firstEscrow, first.game.token1] })
-		expect(firstCredit).toBeGreaterThan(1n)
+		// The dispute credits the displaced first sponsor directly, before its game settles.
+		const firstCredit = (await credit(owner.account.address)) - ownerCreditBefore
+		expect(firstCredit).toBeGreaterThan(0n)
+		const otherCreditBefore = await credit(other.account.address)
 		const otherWeth = await other.readContract({ abi: tokenArtifact.abi, address: second.game.token1, functionName: 'balanceOf', args: [other.account.address] })
 		await fixture.base.mockWindow.advanceTime(381n)
 		await openOracleSettle(other, secondId)
-		expect(await owner.readContract({ abi: oracleArtifact.abi, address: oracle, functionName: 'tokenHolder', args: [firstEscrow, first.game.token1] })).toBe(firstCredit)
+		expect(await credit(owner.account.address)).toBe(ownerCreditBefore + firstCredit)
+		expect(await credit(other.account.address)).toBe(otherCreditBefore + second.game.currentAmount1)
 		expect(await other.readContract({ abi: tokenArtifact.abi, address: second.game.token1, functionName: 'balanceOf', args: [other.account.address] })).toBe(otherWeth)
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: escrowArtifact.abi, address: secondEscrow, functionName: 'withdrawFunding' }))
+		// Neither sponsor can draw on the other's credit; each withdraws exactly its own.
+		await writeContractAndWait(other, () => other.writeContract({ abi: oracleArtifact.abi, address: oracle, functionName: 'withdraw', args: [second.game.token1, second.game.currentAmount1] }))
 		expect(await other.readContract({ abi: tokenArtifact.abi, address: second.game.token1, functionName: 'balanceOf', args: [other.account.address] })).toBe(otherWeth + second.game.currentAmount1)
+		expect(await credit(owner.account.address)).toBe(ownerCreditBefore + firstCredit)
 		const ownerWeth = await owner.readContract({ abi: tokenArtifact.abi, address: first.game.token1, functionName: 'balanceOf', args: [owner.account.address] })
-		await writeContractAndWait(other, () => other.writeContract({ abi: escrowArtifact.abi, address: firstEscrow, functionName: 'withdrawFunding' }))
-		expect(await owner.readContract({ abi: tokenArtifact.abi, address: first.game.token1, functionName: 'balanceOf', args: [owner.account.address] })).toBe(ownerWeth + firstCredit - 1n)
+		await writeContractAndWait(owner, () => owner.writeContract({ abi: oracleArtifact.abi, address: oracle, functionName: 'withdraw', args: [first.game.token1, firstCredit] }))
+		expect(await owner.readContract({ abi: tokenArtifact.abi, address: first.game.token1, functionName: 'balanceOf', args: [owner.account.address] })).toBe(ownerWeth + firstCredit)
+		expect(await credit(other.account.address)).toBe(otherCreditBefore)
 		expect(await owner.readContract({ ...target, functionName: 'reportOutcome', args: [firstId] })).toBe(0n)
 	})
 

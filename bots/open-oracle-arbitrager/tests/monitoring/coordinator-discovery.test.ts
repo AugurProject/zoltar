@@ -3,7 +3,7 @@ import { discoverCoordinatorPolicies } from '#monitoring/coordinator-discovery'
 import { canonicalSecurityPoolFactory, networkConfiguration } from '#config/network'
 import { parseOperatorSettings } from '#config/settings-store'
 import { questionLedgerAbi, securityPoolFactoryAbi, sharedPoolPriceFeedAbi } from '@zoltar/bot-shared/contracts/abi'
-import { createPublicClient, decodeFunctionData, encodeAbiParameters, encodeFunctionData, getAddress, type Hex } from '@zoltar/bot-shared/ethereum'
+import { createPublicClient, decodeFunctionData, encodeAbiParameters, getAddress, type Hex } from '@zoltar/bot-shared/ethereum'
 import { custom } from '@zoltar/bot-shared/ethereum/rpc-transport'
 import example from '../../config/operator.example.json'
 import { multicallProvider } from '../helpers/multicall-provider.ts'
@@ -18,10 +18,10 @@ const feed = getAddress('0x0000000000000000000000000000000000000044')
 const other = getAddress('0x0000000000000000000000000000000000000033')
 const hash: Hex = `0x${'ab'.repeat(32)}`
 const securityPool = getAddress('0x0000000000000000000000000000000000000066')
-const escrowFeedCall = encodeFunctionData({ abi: [{ type: 'function', name: 'feed', stateMutability: 'view', inputs: [], outputs: [{ type: 'address' }] }], functionName: 'feed' })
+const relay = getAddress('0x0000000000000000000000000000000000000077')
 const entry = { questionLedger: pool, priceFeed: coordinator, shareToken: other, parent: other, universeId: 0n, questionId: 1n, statoblastSecurityMultiplierBps: 20_000n, initialReportPriorityFeeAttoEthPerGas: 1n }
 
-function reader(options: { sharedFeed?: boolean; missingEscrow?: boolean; wrongCoordinator?: boolean; missingCode?: boolean; wrongBlock?: boolean; unapproved?: boolean; shortPage?: boolean; unsafePolicy?: boolean; registryCount?: bigint; reorg?: boolean; wrongFeedBinding?: boolean } = {}) {
+function reader(options: { sharedFeed?: boolean; missingCandidate?: boolean; wrongCoordinator?: boolean; missingCode?: boolean; wrongBlock?: boolean; unapproved?: boolean; shortPage?: boolean; unsafePolicy?: boolean; registryCount?: bigint; reorg?: boolean; wrongFeedBinding?: boolean } = {}) {
 	let blockReads = 0
 	const targets: string[] = []
 	const provider = multicallProvider(
@@ -29,7 +29,6 @@ function reader(options: { sharedFeed?: boolean; missingEscrow?: boolean; wrongC
 		({ to, data, blockTag }) => {
 			expect(blockTag).toBe('0xa')
 			targets.push(to)
-			if (options.sharedFeed && data === escrowFeedCall && [other, secondPool].includes(to)) return encodeAbiParameters([{ type: 'address' }], [feed])
 			if (to.toLowerCase() === factory.toLowerCase()) {
 				const call = decodeFunctionData({ abi: securityPoolFactoryAbi, data })
 				if (call.functionName === 'sharedPriceFeeds') return encodeAbiParameters([{ type: 'address' }], [options.wrongFeedBinding ? other : feed])
@@ -58,12 +57,13 @@ function reader(options: { sharedFeed?: boolean; missingEscrow?: boolean; wrongC
 			if (call.functionName === 'securityPool') return encodeAbiParameters([{ type: 'address' }], [securityPool])
 			if (call.functionName === 'universeId') return encodeAbiParameters([{ type: 'uint248' }], [options.unapproved ? 1n : 0n])
 			if (call.functionName === 'pendingReportId') return encodeAbiParameters([{ type: 'uint256' }], [7n])
+			if (call.functionName === 'reportCallback') return encodeAbiParameters([{ type: 'address' }], [relay])
 			if (call.functionName === 'reportCandidates') {
 				const fn = sharedPoolPriceFeedAbi.find(item => item.type === 'function' && item.name === 'reportCandidates')
 				if (fn === undefined || fn.type !== 'function') throw new Error('Missing candidate ABI')
 				const candidate = call.args[0] === 7n ? other : secondPool
-				const escrow = options.missingEscrow || call.args[0] === 9n ? '0x0000000000000000000000000000000000000000' : candidate
-				return encodeAbiParameters(fn.outputs, [escrow, other, 1n])
+				const sponsor = options.missingCandidate || call.args[0] === 9n ? '0x0000000000000000000000000000000000000000' : candidate
+				return encodeAbiParameters(fn.outputs, [sponsor, 1n])
 			}
 			if (call.functionName === 'openOracle') return encodeAbiParameters([{ type: 'address' }], [settings.deployment.openOracle])
 			if (call.functionName === 'weth') return encodeAbiParameters([{ type: 'address' }], [network.weth])
@@ -102,15 +102,16 @@ async function configuration() {
 }
 
 const reports = [
-	{ reportId: 6n, creator: secondPool },
-	{ reportId: 7n, creator: other },
+	{ reportId: 6n, creator: feed },
+	{ reportId: 7n, creator: feed },
 ]
 
 test('discovers every concurrent report without reading question registries', async () => {
 	const client = reader({ sharedFeed: true, registryCount: 10_001n })
 	const policies = await discoverCoordinatorPolicies([client.client], await configuration(), 10n, hash, [], reports)
 	expect(policies.map(policy => policy.coordinator)).toEqual([feed])
-	expect(policies[0]?.reportEscrows).toEqual({ '6': secondPool, '7': other })
+	expect(policies[0]?.reportSponsors).toEqual({ '6': secondPool, '7': other })
+	expect(policies[0]?.reportCallback).toBe(relay)
 	expect(client.targets).not.toContain(pool)
 })
 
@@ -133,7 +134,7 @@ for (const [name, options, error] of [
 	['canonical block', { wrongBlock: true }, 'canonical block'],
 	['unsafe feed policy', { unsafePolicy: true }, 'Multiplier exceeds'],
 	['factory code', { missingCode: true }, 'Canonical security pool factory is not deployed'],
-	['candidate binding', { missingEscrow: true }, 'pending report has no authenticated escrow'],
+	['candidate binding', { missingCandidate: true }, 'pending report is not a registered candidate'],
 ] as const)
 	test(`rejects an invalid ${name}`, async () => {
 		await expect(discoverCoordinatorPolicies([reader({ ...options, sharedFeed: true }).client], await configuration(), 10n, hash, [], reports)).rejects.toThrow(error)
@@ -145,16 +146,16 @@ test('rejects disagreement between otherwise valid readers', async () => {
 
 test('retains older authenticated report identities, ignoring absent candidates', async () => {
 	const policies = await discoverCoordinatorPolicies([reader({ sharedFeed: true }).client], await configuration(), 10n, hash, [6n, 9n], reports)
-	expect(policies[0]?.reportEscrows).toEqual({ '6': secondPool, '7': other })
+	expect(policies[0]?.reportSponsors).toEqual({ '6': secondPool, '7': other })
 })
 
 test('discovers questionless security pool feeds through canonical bindings', async () => {
 	const policies = await discoverCoordinatorPolicies([reader({ sharedFeed: true, registryCount: 0n }).client], await configuration(), 10n, hash, [], reports)
 	expect(policies.map(policy => policy.coordinator)).toEqual([feed])
-	expect(policies[0]?.reportEscrows).toEqual({ '6': secondPool, '7': other })
+	expect(policies[0]?.reportSponsors).toEqual({ '6': secondPool, '7': other })
 })
 
-test('an observed escrow cannot introduce a feed outside the canonical factory binding', async () => {
+test('an observed creator cannot introduce a feed outside the canonical factory binding', async () => {
 	const policies = await discoverCoordinatorPolicies([reader({ sharedFeed: true, wrongFeedBinding: true }).client], await configuration(), 10n, hash, [], reports)
 	expect(policies).toEqual([])
 })
@@ -171,7 +172,7 @@ test('#1441: gas-burning creators cannot prevent genuine feed authentication', a
 	}
 	const policies = await discoverCoordinatorPolicies([client], await configuration(), 10n, hash, [], [...reports, { reportId: 8n, creator: badCreator }])
 	expect(policies.map(policy => policy.coordinator)).toEqual([feed])
-	expect(policies[0]?.reportEscrows).toEqual({ '6': secondPool, '7': other })
+	expect(policies[0]?.reportSponsors).toEqual({ '6': secondPool, '7': other })
 })
 
 test('#1447: retained candidates are batched and unrelated retained ids are not probed on a feed', async () => {
@@ -189,10 +190,10 @@ test('#1447: retained candidates are batched and unrelated retained ids are not 
 			return base.client.readContract(parameters)
 		},
 	}
-	const observed = Array.from({ length: 1000 }, (_, index) => ({ reportId: BigInt(index + 10), creator: other }))
+	const observed = Array.from({ length: 1000 }, (_, index) => ({ reportId: BigInt(index + 10), creator: feed }))
 	const policies = await discoverCoordinatorPolicies([client], await configuration(), 10n, hash, [99999n], observed)
 	expect(sequentialCandidates).toBe(0)
 	expect(candidateBatches).toBe(6)
-	expect(Object.keys(policies[0]?.reportEscrows ?? {})).toHaveLength(1001)
-	expect(policies[0]?.reportEscrows?.['99999']).toBeUndefined()
+	expect(Object.keys(policies[0]?.reportSponsors ?? {})).toHaveLength(1001)
+	expect(policies[0]?.reportSponsors?.['99999']).toBeUndefined()
 })

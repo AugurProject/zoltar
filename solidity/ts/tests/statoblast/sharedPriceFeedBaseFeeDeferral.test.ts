@@ -1,11 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { decodeEventLog, encodeFunctionData, keccak256, parseAbi, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import { decodeEventLog, encodeFunctionData, keccak256, maxUint256, parseAbi, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import {
 	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_openOracle_OpenOracle_OpenOracle as oracleArtifact,
-	statoblast_SharedPoolReportEscrow_SharedPoolReportEscrow as escrowArtifact,
 } from '../../types/contractArtifact'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { approveToken } from '../../testSupport/simulator/utils/utilities'
@@ -31,18 +30,6 @@ const feedEvents = (logs: readonly Log[], address: string) =>
 			if (event.eventName === 'PriceReportRejected') return `PriceReportRejected(${event.args.reason})`
 			if (event.eventName === 'ReportOperationAttempted') return `ReportOperationAttempted(success=${event.args.success})`
 			return event.eventName
-		})
-
-// The escrow emits ReportCompleted on every settlement callback, carrying the feed's reportOutcome.
-const reportCompletedOutcomes = (logs: readonly Log[], escrow: string) =>
-	logs
-		.filter(log => log.address.toLowerCase() === escrow.toLowerCase() && log.topics[0] === keccak256('ReportCompleted(uint256,address,uint8)'))
-		.map(log => {
-			const [signature, ...rest] = log.topics
-			if (signature === undefined) throw new Error('Escrow log has no signature topic')
-			const event = decodeEventLog({ abi: escrowArtifact.abi, topics: [signature, ...rest], data: log.data })
-			if (event.eventName !== 'ReportCompleted') throw new Error(`Unexpected escrow event ${event.eventName}`)
-			return { reportId: event.args.reportId, priceFeed: event.args.priceFeed, outcome: BigInt(event.args.outcome) }
 		})
 
 // Every report records maxSettlementBaseFee = 3 x (request base fee + priority fee), but anyone
@@ -74,9 +61,9 @@ describe('Statoblast: shared price feed defers settlements above the report base
 			sponsor.writeContract({ abi: batchAbi, address, functionName: 'requestSecurityPoolPriceWithOperations', args: [unit, reportWeth, bounty, { gasLimit: 600_000, minimumPrice: unit, maximumPrice: unit, deadline: Number(timestamp + 5_000n), operations }], value: bounty, gasPrice: 2n * attoEthPerNanoEth }),
 		)
 		const report = await sponsor.readContract({ ...feed, functionName: 'pendingReportId' })
-		const [escrow, , ceiling] = await sponsor.readContract({ ...feed, functionName: 'reportCandidates', args: [report] })
+		const [, ceiling] = await sponsor.readContract({ ...feed, functionName: 'reportCandidates', args: [report] })
 		expect(ceiling).toBe(33n * attoEthPerNanoEth)
-		return { sponsor, settler, feed, weth, escrow, report, ceiling }
+		return { sponsor, settler, feed, weth, report, ceiling }
 	}
 
 	const settleAboveCeiling = async () => {
@@ -108,19 +95,17 @@ describe('Statoblast: shared price feed defers settlements above the report base
 	})
 
 	test('a third-party settlement one attoETH per gas above the ceiling leaves the report pending and its funding released', async () => {
-		const { sponsor, feed, weth, escrow, report, receipt, spike, lastSettlementBefore } = await settleAboveCeiling()
+		const { sponsor, feed, weth, report, receipt, spike, lastSettlementBefore } = await settleAboveCeiling()
 
 		expect(feedEvents(receipt.logs, feed.address)).toEqual(['PriceReportDeferred'])
-		// The escrow still names the feed but reports the deferral as pending, not as a final rejection.
-		expect(reportCompletedOutcomes(receipt.logs, escrow)).toEqual([{ reportId: report, priceFeed: feed.address, outcome: REPORT_PENDING }])
 		expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [report] })).toBe(REPORT_PENDING)
 		expect(await sponsor.readContract({ ...feed, functionName: 'pendingReportId' })).toBe(report)
 		expect(await sponsor.readContract({ ...feed, functionName: 'lastSettlementTimestamp' })).toBe(lastSettlementBefore)
 		expect(await freeAttoRep(sponsor.account.address)).toBe(3_000n * unit)
-		// OpenOracle settled the game; refunds are a separate permissionless action.
-		await writeContractAndWait(sponsor, () => sponsor.writeContract({ abi: escrowArtifact.abi, address: escrow, functionName: 'withdrawFunding', gasPrice: spike }))
+		// OpenOracle settled the game and credited the sponsor; withdrawal is a separate sponsor action.
 		const oracle = await sponsor.readContract({ ...feed, functionName: 'openOracle' })
-		expect(await sponsor.readContract({ abi: oracleArtifact.abi, address: oracle, functionName: 'tokenHolder', args: [escrow, weth] })).toBeLessThanOrEqual(1n)
+		await writeContractAndWait(sponsor, () => sponsor.writeContract({ abi: oracleArtifact.abi, address: oracle, functionName: 'withdraw', args: [weth, maxUint256], gasPrice: spike }))
+		expect(await sponsor.readContract({ abi: oracleArtifact.abi, address: oracle, functionName: 'tokenHolder', args: [sponsor.account.address, weth] })).toBeLessThanOrEqual(1n)
 		const [, , , , settledAt] = await sponsor.readContract({ abi: oracleArtifact.abi, address: oracle, functionName: 'storedGame', args: [report] })
 		expect(BigInt(settledAt)).toBeGreaterThan(0n)
 		// Recovery cannot complete the report while the base fee is still above the ceiling.
@@ -129,19 +114,18 @@ describe('Statoblast: shared price feed defers settlements above the report base
 		expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [report] })).toBe(REPORT_PENDING)
 	})
 
-	test('a settlement at the ceiling is accepted and its escrow reports the accepted outcome', async () => {
-		const { sponsor, settler, feed, escrow, report, ceiling } = await sponsorReportWithWithdrawal()
+	test('a settlement at the ceiling is accepted', async () => {
+		const { sponsor, settler, feed, report, ceiling } = await sponsorReportWithWithdrawal()
 		await fixture.base.mockWindow.advanceTime(481n)
 		await setNextBlockBaseFee(ceiling)
 		const receipt = await settler.waitForTransactionReceipt({ hash: await openOracleSettleWithGasPrice(settler, report, ceiling) })
 
 		expect(feedEvents(receipt.logs, feed.address)).toEqual(['PriceReported', 'ReportOperationAttempted(success=true)'])
-		expect(reportCompletedOutcomes(receipt.logs, escrow)).toEqual([{ reportId: report, priceFeed: feed.address, outcome: REPORT_ACCEPTED }])
 		expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [report] })).toBe(REPORT_ACCEPTED)
 	})
 
-	test('a settlement after the validity window is rejected and its escrow reports the rejected outcome', async () => {
-		const { sponsor, settler, feed, escrow, report, ceiling } = await sponsorReportWithWithdrawal()
+	test('a settlement after the validity window is rejected', async () => {
+		const { sponsor, settler, feed, report, ceiling } = await sponsorReportWithWithdrawal()
 		const oracle = await sponsor.readContract({ ...feed, functionName: 'openOracle' })
 		const [, , , reportedAt, , , , settlementTime] = await sponsor.readContract({ abi: oracleArtifact.abi, address: oracle, functionName: 'storedGame', args: [report] })
 		const validity = await sponsor.readContract({ ...feed, functionName: 'priceValidityWindowSeconds' })
@@ -150,7 +134,6 @@ describe('Statoblast: shared price feed defers settlements above the report base
 		const receipt = await settler.waitForTransactionReceipt({ hash: await openOracleSettleWithGasPrice(settler, report, ceiling) })
 
 		expect(feedEvents(receipt.logs, feed.address)).toEqual(['PriceReportRejected(Report stale)'])
-		expect(reportCompletedOutcomes(receipt.logs, escrow)).toEqual([{ reportId: report, priceFeed: feed.address, outcome: REPORT_REJECTED }])
 		expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [report] })).toBe(REPORT_REJECTED)
 	})
 
@@ -193,7 +176,7 @@ describe('Statoblast: shared price feed defers settlements above the report base
 	})
 
 	test('an older report settled after a newer canonical price is rejected yet still runs its sponsor operations', async () => {
-		const { sponsor, settler, feed, escrow, report, ceiling } = await sponsorReportWithWithdrawal()
+		const { sponsor, settler, feed, report, ceiling } = await sponsorReportWithWithdrawal()
 		await fixture.base.mockWindow.advanceTime(10n)
 		await setNextBlockBaseFee(0n)
 		await requestPriceWithValue(settler, feed.address, await getRequestPriceCostAttoEth(settler, feed.address), unit)
@@ -212,7 +195,7 @@ describe('Statoblast: shared price feed defers settlements above the report base
 
 		// The older observation grants no price authority, but the fresh canonical price still satisfies the sponsor's signed bounds.
 		expect(feedEvents(receipt.logs, feed.address)).toEqual(['PriceReportRejected(Report timestamp not newer)', 'ReportOperationAttempted(success=true)'])
-		expect(reportCompletedOutcomes(receipt.logs, escrow)).toEqual([{ reportId: report, priceFeed: feed.address, outcome: REPORT_REJECTED }])
+		expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [report] })).toBe(REPORT_REJECTED)
 		expect(await sponsor.readContract({ ...feed, functionName: 'lastPrice' })).toBe(lastPrice)
 		expect(await freeAttoRep(sponsor.account.address)).toBe(2_999n * unit)
 	})

@@ -75,7 +75,7 @@ export async function discoverReports(runtime: OperatorRuntime, context: Operato
 	)
 	const retainedReportIds = work.reports.map(report => report.reportId)
 	runtime.coordinatorPolicies = await discoverCoordinatorPolicies(clients, config, blockNumber, blockHash, retainedReportIds, work.reports)
-	const authenticated = new Set(runtime.coordinatorPolicies.flatMap(policy => Object.keys(policy.reportEscrows ?? {})))
+	const authenticated = new Set(runtime.coordinatorPolicies.flatMap(policy => Object.keys(policy.reportSponsors ?? {})))
 	for (const report of work.reports) {
 		if (!authenticated.has(report.reportId.toString())) runtime.reportBacklog.delete(report.reportId)
 	}
