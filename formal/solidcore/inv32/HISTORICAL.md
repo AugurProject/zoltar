@@ -45,5 +45,7 @@ evaluation axioms of the generated-model bindings, as the audits in `Inv32MainPr
 `prove_inv32.py` requires `Inv32MainProved`, `Inv33Main`, `Inv35Proved`, `Inv36Proved`,
 `Inv37MainGenerated` and, with `--with-pair`, `pair/Inv37PairSwap`. It builds every module they
 import and every staged non-trading module, and prints the staged trading modules that nothing
-required imports. On main those are the historical modules listed above. Shared helpers such
-as `CheckedWordCall` are also printed when no selected flag needs them.
+required imports. On main those are the historical modules listed above, except
+`inv34/Inv34Proved`. The runner does not stage `inv34/`, because
+`Inv37MainGenerated.roundTripExactInput` covers INV-34 on main. Shared helpers such as
+`CheckedWordCall` are also printed when no selected flag needs them.
