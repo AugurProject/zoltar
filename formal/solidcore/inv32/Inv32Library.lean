@@ -1,9 +1,6 @@
 import Inv32FloorCall
 import Inv32ExactCeil
 import Inv32ExactComparison
-import Inv32ExactForward
-import Inv32ExactInverse
-import Inv32ExactRatio
 import Inv32ExactPanic
 import Inv32ExactTernary
 import Inv32RoundingHelper
@@ -76,14 +73,5 @@ theorem linkPanic : Link key [.word "code"] [] body :=
   link _ _ _ _ (by native_decide) checkedBody
 open Inv32Bodies.Comparison in
 theorem linkComparison : Link key [.word "multiplier", .word "first", .word "second", .word "rightMultiplier", .word "rightValue"] [.flag "_ret0"] body :=
-  link _ _ _ _ (by native_decide) checkedBody
-open Inv32Bodies.Ratio in
-theorem linkRatio : Link key [.word "scale", .word "numeratorPart", .word "otherPart"] [.word "_ret0"] body :=
-  link _ _ _ _ (by native_decide) checkedBody
-open Inv32Bodies.Forward in
-theorem linkForward : Link key [.word "reserveIn", .word "reserveOut", .word "amountIn", .word "feeBps"] [.word "amountOut", .word "feeAmount"] body :=
-  link _ _ _ _ (by native_decide) checkedBody
-open Inv32Bodies.Inverse in
-theorem linkInverse : Link key [.word "reserveIn", .word "reserveOut", .word "amountOut", .word "feeBps"] [.word "amountIn", .word "feeAmount"] body :=
   link _ _ _ _ (by native_decide) checkedBody
 end Inv32Library

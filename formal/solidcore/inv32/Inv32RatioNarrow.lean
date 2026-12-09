@@ -1,4 +1,6 @@
 import Inv32RatioLoop
+import Inv32RatioLocation
+import Inv32InverseSteps
 open SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Actions Inv32QuoteExpr Inv32RatioTest Inv32FloorStart
 namespace Inv32RatioNarrow
 abbrev operand0 := "#operand3764"

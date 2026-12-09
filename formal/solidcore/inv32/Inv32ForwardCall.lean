@@ -1,4 +1,5 @@
 import Inv32ForwardBody
+import Inv32TradingLinks
 import Inv32Observed
 open SolidCore.Solidity.Source Inv32Division Inv32Normal Inv32ForwardSteps Inv32ForwardBody Inv32FloorFastPath
 namespace Inv32ForwardCall

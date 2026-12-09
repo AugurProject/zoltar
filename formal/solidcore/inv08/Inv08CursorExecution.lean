@@ -1,5 +1,6 @@
 import Inv08Compound
 import Inv03Expressions
+import Inv08GenericReads
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv08.ReleaseWrites
 namespace Inv08
 
@@ -7,12 +8,6 @@ def amountLocal (eth : Bool) := if eth then "ethAmount" else "repAmount"
 def cursorField (eth : Bool) : Field := if eth then .ethCursor else .repCursor
 def outstandingField (eth : Bool) : Field := if eth then .ethOut else .repOut
 
-theorem localReads (c : Context) (r : Runtime) (name : String) (a : Nat)
-    (found : r.lookupLocal? name = some (.word a)) : Inv40.Reads c r (.var name) a := by
-  intro fuel enough
-  cases fuel with
-  | zero => simp [Expr.orderFuel] at enough
-  | succ n => exact Inv32Guards.readWord _ _ _ _ _ found
 
 theorem incrementReads (c : Context) (r : Runtime) (eth : Bool) (a : Nat)
     (fields : c.storageFields = model.core.context.storageFields)

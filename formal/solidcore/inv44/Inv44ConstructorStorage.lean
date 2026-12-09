@@ -1,5 +1,5 @@
 import Inv44ConstructorShape
-import Inv08StorageUpdate
+import Inv08GenericReads
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv44.Constructor
 def cells (s : State) (start : Nat) : List Nat → State

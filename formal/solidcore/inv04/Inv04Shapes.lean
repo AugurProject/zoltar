@@ -16,10 +16,13 @@ def ceilShape := block [param "a",param "b",Stmt_skip,block [
   Stmt_ifElse (Expr_binary BinaryOp_eq (wvar "b") (num 0)) panic Stmt_skip,
   Stmt_unchecked (block [decl "_sol_hoist_1" (Option_some factor),decl tmp Option_none,convert,
     ret (double (Expr_binary BinaryOp_mul copied (wvar "_sol_hoist_1")))])]]
-def viewName := "#view3815"
-def carry := "#operand3816"
-def sum := "#operand3817"
-def scale := "#operand3818"
+-- The generated temporary names below are numbered by solc AST ids. They are re-pinned to
+-- main's InvariantMathHarness model; with those names normalized the old and new models
+-- are identical apart from the pragma.
+def viewName := "#view3851"
+def carry := "#operand3852"
+def sum := "#operand3853"
+def scale := "#operand3854"
 def rawScale := assign scale (num (10^9))
 def requiredShape := block [param "units",param "numerator",param "denominator",param "remainder",Stmt_skip,block [
   block [decl tmp Option_none,mulDiv (wvar "units") (wvar "numerator") (wvar "denominator") (enumWord 1),

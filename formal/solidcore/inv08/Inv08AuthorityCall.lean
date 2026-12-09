@@ -1,4 +1,7 @@
 import Inv08AuthorityDecode
+import Inv08AuthorityCode
+import Inv08CursorExecution
+import Inv08SearchGuards
 open SolidCore.Solidity.Source Inv03.Bodies
 namespace Inv08.Authority
 /-- Function-table key of `boundAddress()` when `bound` is true, otherwise of `capitalLedger()`. -/

@@ -1,4 +1,6 @@
 import Inv08AuthorityCall
+import Inv08CursorExecution
+import Inv08SearchGuards
 open SolidCore.Solidity.Source Inv03.Bodies Inv32FloorStart
 namespace Inv08.Authority
 def whichRet (bound : Bool) := if bound then bindingRet else ledgerRet

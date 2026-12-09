@@ -4,7 +4,10 @@ namespace Inv06.Shapes
 def netKey := "__internal___library_SecurityPoolSettlementMath_netCash(uint256,uint256)#[SolidCore.Solidity.Ty.uint 256, SolidCore.Solidity.Ty.uint 256]"
 def cashKey := "__internal___library_SecurityPoolSettlementMath_cashForUnits(uint256,uint256,uint256,uint256)#[SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256,\n SolidCore.Solidity.Ty.uint 256]"
 def netRet := "_ret___library_SecurityPoolSettlementMath_netCash_0"
-def viewName := "#view3718"
+-- The generated temporary names below are numbered by solc AST ids. They are re-pinned to
+-- main's InvariantMathHarness model; with those names normalized the old and new models
+-- are identical apart from the pragma.
+def viewName := "#view3754"
 def cap := clean (clean (num (2^128)))
 def capTest := Expr_binary BinaryOp_lt (wvar "cash") (Expr_ternary (num 1) cap cap)
 def value := clean (clean (Expr_binary BinaryOp_sub (scaledUnits "cash") (wvar "remainder")))

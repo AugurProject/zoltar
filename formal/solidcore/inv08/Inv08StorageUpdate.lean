@@ -1,5 +1,6 @@
 import Inv08Storage
 import Std.Data.HashMap.Lemmas
+import Inv08GenericReads
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv08
 theorem writeField (c : Context) (r : Runtime) (k : Field) (v : Nat) (fits : v < R)
@@ -17,15 +18,6 @@ theorem writeField (c : Context) (r : Runtime) (k : Field) (v : Nat) (fits : v <
   have conv : coerceStorageWordAs .uint256 (.word v) = .ok v := by
     simp [coerceStorageWordAs, Value.forceAbiLazy, Ty.coerceValue?, Value.asStorageWord?, clean, Bind.bind, Except.bind]
   simp [Bind.bind,Except.bind,mat,Field.field,conv]
-theorem slotAfter (s : State) (slot value query : Nat) :
-    (s.storeSlot slot value).loadSlot query =
-      if Shared.norm slot = Shared.norm query then Shared.norm value else s.loadSlot query := by
-  unfold State.storeSlot State.loadSlot StorageMap.lookup? StorageMap.insertLoop
-  change (match (s.storage.insert (Shared.norm slot) (Shared.norm value))[Shared.norm query]? with
-    | some v => v | none => 0) = _
-  rw [Std.HashMap.getElem?_insert]
-  by_cases h : Shared.norm slot = Shared.norm query <;> simp [h]
-  cases s.storage[Shared.norm query]? <;> rfl
 theorem durationFits (s : State) : stored s .duration < R := by
   change Shared.norm _ < R
   exact Nat.mod_lt _ (by decide)

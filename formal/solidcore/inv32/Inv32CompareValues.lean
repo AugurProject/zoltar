@@ -1,4 +1,15 @@
 import Inv32CompareProducts
+import Inv32NewtonBody
+import Inv32ProductValues
+import Inv32QuoteGuard
+import Inv32WideAdapters
+import Inv32WideGuards
+import Inv32WideWords
+import Inv32Division
+import Inv32Actions
+import Inv32Scalar
+import Inv32Product
+import Inv32QuoteExpr
 open SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32Scalar Inv32Product Inv32QuoteExpr
 namespace Inv32CompareValues
 def add (x y : String) := Inv32NewtonBody.twice (Inv32WideWords.addF (w x) (w y))

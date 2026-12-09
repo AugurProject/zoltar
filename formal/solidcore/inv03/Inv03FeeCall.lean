@@ -1,4 +1,5 @@
 import Inv03FeeBody
+import Inv03FeeBodies
 
 open SolidCore.Solidity.Source Inv32Division Inv32FloorHoist
 namespace Inv03.Fee

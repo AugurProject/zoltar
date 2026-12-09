@@ -1,5 +1,7 @@
 import Inv08AddStreamState
 import Inv08FundingRecord
+import Inv08CursorExecution
+import Inv08SearchGuards
 open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies
 namespace Inv08.AddStream
 def rawKey := "__internal__addStream(uint256,uint256)#[SolidCore.Solidity.Ty.uint 256, SolidCore.Solidity.Ty.uint 256]"

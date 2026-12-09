@@ -10,16 +10,6 @@ def pending (localName cursor : String) :=
   clean (clean (Expr_binary BinaryOp_div
     (clean (clean (Expr_binary BinaryOp_sub (wvar localName) (clean (storageP cursor)))))
     (clean (storageP "rewardDuration"))))
-def values : Option (List Source.Expr) := do
-  let f ← model.core.table.lookup? "__internal__preview(uint48)#[SolidCore.Solidity.Ty.uint 48]"
-  let .block steps := f.body | none
-  let some (.block body) := steps.getLast? | none
-  let some (.returnValues vs) := body.getLast? | none
-  return vs
-def expected := seq [pending "ethIntegralNumerator" "lastEthIntegralNumerator",
-  pending "repIntegralNumerator" "lastRepIntegralNumerator",Expr_castOp CastKind_uintCleanup (lit 48) (varP "expiredId")]
-theorem checkedReturn : values = some expected.value := (Option_some expected).sound _ (by native_decide)
-
 theorem readClean (h : Inv40.Reads c r e a) (ha : a<R) :
     Inv40.Reads c r (.castOp .uintCleanup 256 e) a := by
   intro fuel enough

@@ -1,4 +1,6 @@
 import Inv08AuthorityLoop
+import Inv08CursorExecution
+import Inv08SearchGuards
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv03.Bodies Inv32FloorStart
 namespace Inv08.Authority
 theorem sizeTest (c : Context) (r : Runtime) (size : (bytes c r).length=65) (off : r.lookupLocal? "offset"=some (.word 45)) :

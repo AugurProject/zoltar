@@ -1,5 +1,5 @@
 import Inv05MintRun
-import Inv32InverseCall
+import Inv32SingleStatement
 open SolidCore.Solidity.Source Inv32Division Inv32FloorStart Inv32FloorFastPath Inv32QuoteExpr Inv32Actions Inv32Normal
 namespace Inv05
 theorem shapeEq : shape.value = .block [cleanParam "cash",cleanParam "units",cleanParam "net",.skip,.block purchase] := rfl

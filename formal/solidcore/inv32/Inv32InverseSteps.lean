@@ -1,4 +1,5 @@
 import Inv32Normal
+import Inv32ExactInverse
 open SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Actions Inv32QuoteExpr Inv32CeilFlags
 namespace Inv32InverseSteps
 def frm (x y a f q paid : Nat) : Frame := [("reserveIn",.word x),("reserveOut",.word y),("amountOut",.word a),

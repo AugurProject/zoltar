@@ -66,7 +66,10 @@ def inv32_library_slice(source):
         source, links = re.subn(rf'^open Inv32Bodies\.{body} in\ntheorem link{body} [^\n]+\n'
                                 r'  link _ _ _ _ \(by native_decide\) checkedBody\n',
                                 '', source, flags=re.M)
-        require(imports == links == 1, f'Unexpected INV-32 library slice for {body}')
+        # The decoupled module (Inv32TradingLinks) already omits the trading links.
+        require(imports == links and imports in (0, 1), f'Unexpected INV-32 library slice for {body}')
+    require(not re.search(r'^import Inv32Exact(Forward|Inverse|Ratio)$', source, flags=re.M),
+            'INV-32 library slice still imports trading bodies')
     return source
 
 

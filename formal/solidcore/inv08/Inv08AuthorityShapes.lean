@@ -1,5 +1,8 @@
-import Inv08CursorExecution
-import Inv08SearchGuards
+import Inv08Model
+import Inv03Bodies
+import Inv08ReleaseQuote
+import Inv08GenericReads
+import Inv32Midpoint
 open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies
 namespace Inv08.Authority
 def boundKey := "__internal___library_SecurityPoolBoundClones_boundAddress()#[]"
@@ -65,8 +68,4 @@ def duration : Pattern Expr := ⟨.storageRead .ref "rewardDuration" [],fun | .s
 def neOp : Pattern BinaryOp := ⟨.ne,fun | .ne => true | _ => false,by intro v h; split at h <;> simp_all⟩
 def initializedGuard := guard (bin neOp (Expr_castOp CastKind_uintCleanup (lit 48) duration) (convert 48 (num 0))) "Fee streams not initialized"
 
-theorem boundCode : (model.core.table.lookup? boundKey).map InternalFunction.body = some boundBody.value :=
-  (Option_some boundBody).sound _ (by native_decide)
-theorem ledgerCode : (model.core.table.lookup? ledgerKey).map InternalFunction.body = some ledgerBody.value :=
-  (Option_some ledgerBody).sound _ (by native_decide)
 end Inv08.Authority

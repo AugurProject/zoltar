@@ -1,5 +1,5 @@
 import Inv44Loop
-import Inv08ReleasePublic
+import Inv08ReleaseEntry
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv44
 theorem execute (fuel : Nat) (c : Context) (r : Runtime) (fields : c.storageFields=model.core.context.storageFields)

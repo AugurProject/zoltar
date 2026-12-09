@@ -1,4 +1,6 @@
 import Inv08AuthorityExpressions
+import Inv08CursorExecution
+import Inv08SearchGuards
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv08.Authority
 theorem duration48 (s : State) : stored s .duration < 2^48 := by

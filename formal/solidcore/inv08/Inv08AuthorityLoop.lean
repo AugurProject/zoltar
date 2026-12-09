@@ -1,4 +1,6 @@
 import Inv08AuthorityExpressions
+import Inv08CursorExecution
+import Inv08SearchGuards
 open SolidCore.Solidity.Source Inv32Division Inv03.Bodies
 namespace Inv08.Authority
 def boundEntry (r : Runtime) (v : Nat) := r.withFrame [("binding",.word v)]

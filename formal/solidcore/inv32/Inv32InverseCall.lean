@@ -1,14 +1,11 @@
 import Inv32InverseBody
+import Inv32TradingLinks
+import Inv32SingleStatement
 open SolidCore.Solidity.Source Inv32Division Inv32Normal Inv32InverseSteps Inv32InverseBody Inv32FloorFastPath
 namespace Inv32InverseCall
 def netFee (x y a q : Nat) := q-Inv32.requiredNet x y a
 def endState (r : Runtime) (x y a f : Nat) := (Inv32.quoteExactOutput x y a f).map fun q =>
   r.withFrame (frm x y a f q (netFee x y a q))
-theorem single (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (s : Stmt) (out : Option Runtime)
-    (h : Ends out (Stmt.eval n t c r s)) : Ends out (Stmt.evalList n t c r [s]) := by
-  cases out with
-  | none => exact reject _ _ _ _ _ [] h
-  | some next => exact (Inv32FloorStart.seqStep _ _ _ _ _ _ [] h).trans (by rw [Stmt.evalList])
 theorem execute (n : Nat) (c : Context) (r : Runtime) (x y a f : Nat) (hx : x<R) (hy : y<R) (ha : a<R) (hf : f<R) :
     Ends (endState r x y a f) (Stmt.eval (n+32) Inv32Dispatch.model.core.table c (r.withFrame (frm x y a f 0 0)) Inv32Bodies.Inverse.body) := by
   let t := Inv32Dispatch.model.core.table

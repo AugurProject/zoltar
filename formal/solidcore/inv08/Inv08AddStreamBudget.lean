@@ -1,4 +1,6 @@
 import Inv08AddStreamGuards
+import Inv08CursorExecution
+import Inv08SearchGuards
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32FloorStart
 namespace Inv08.AddStream
 def deferredSlot (eth : Bool) := if eth then 3 else 4

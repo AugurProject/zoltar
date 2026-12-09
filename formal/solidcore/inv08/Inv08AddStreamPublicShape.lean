@@ -1,4 +1,6 @@
 import Inv08AddStreamShapes
+import Inv08CursorExecution
+import Inv08SearchGuards
 open SolidCore.Solidity.Source
 namespace Inv08.AddStream
 theorem present : (model.core.findFunctionByName? "addStream").isSome := by native_decide

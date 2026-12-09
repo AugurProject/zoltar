@@ -1,4 +1,7 @@
-import Inv32WrapperExec
+import Inv32FloorStart
+import Inv32ExactComparison
+import Inv32ExactMul512
+import Inv32Division
 open SolidCore.Solidity.Source Inv32Division Inv32FloorStart
 namespace Inv32CompareProducts
 inductive Part | first | second | right

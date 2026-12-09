@@ -1,4 +1,9 @@
 import Inv32CompareValues
+import Inv32Blocks
+import Inv32FloorFastPath
+import Inv32Hoist
+import Inv32WidePath
+import Inv32Writes
 open SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Actions Inv32QuoteExpr Inv32CompareValues
 namespace Inv32CompareBody
 def declareAdd (dst x y : String) := Stmt.varDecl .uint256 dst (some (add x y).core)

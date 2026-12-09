@@ -16,6 +16,16 @@ from tempfile import TemporaryDirectory
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 MANIFEST = HERE / 'inv39-sources.json'
+# This generated-model replay is historical evidence: its manifest and pinned repository Lean
+# sources are read from Git objects at this revision and checked by digest, so later splits
+# of the shared generated-model modules on main do not change it. INV-39 on main is proved
+# by inv39/Current.
+EVIDENCE_REVISION = 'c6aa5127a88a506f528ccc4ecc80d59326c0e268'
+
+
+def evidence_bytes(relative):
+    return subprocess.run(['git', '-C', str(REPO), 'show', f'{EVIDENCE_REVISION}:{relative}'],
+                          check=True, capture_output=True).stdout
 
 
 def local_imports(data, available):
@@ -24,7 +34,7 @@ def local_imports(data, available):
 
 
 def stage(models, work, refresh=False):
-    manifest = json.loads(MANIFEST.read_text())
+    manifest = json.loads(MANIFEST.read_text() if refresh else evidence_bytes('formal/solidcore/inv39-sources.json'))
     rows = {row['module']: row for row in manifest['modules']}
     if len(rows) != len(manifest['modules']):
         raise ValueError('Duplicate INV-39 module')
@@ -42,7 +52,7 @@ def stage(models, work, refresh=False):
         if Path(relative).is_absolute() or '..' in Path(relative).parts:
             raise ValueError(f'Nonportable source path: {relative}')
         source = (models if row['model_relative_path'] else REPO) / relative
-        data = source.read_bytes()
+        data = evidence_bytes(relative) if not (refresh or row['model_relative_path']) else source.read_bytes()
         digest = hashlib.sha256(data).hexdigest()
         imports = local_imports(data, available)
         for dependency in imports:

@@ -1,4 +1,5 @@
 import Inv08Middle
+import Inv08ExpiryPatterns
 
 open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies
 namespace Inv08.Expiry
@@ -11,7 +12,6 @@ def endField (name : String) : Pattern Expr :=
     by intro x h; split at h <;> simp_all⟩
 def logicalNot : Pattern UnaryOp :=
   ⟨.logicalNot, fun | .logicalNot => true | _ => false, by intro x h; cases x <;> simp_all⟩
-def typed (name : String) (expr : Pattern Expr) := decl name (Option_some expr)
 def atEnd (label index : String) := typed label (clean48 (endField index))
 def upperTest := block [
   Stmt_varDecl Ty_bool (lit "#cond736") (Option_some (Expr_binary BinaryOp_eq (w48 "high") (uint48 (num 0)))),

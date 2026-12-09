@@ -26,6 +26,15 @@ from tempfile import TemporaryDirectory
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 MANIFEST = HERE / 'inv48-sources.json'
+# The pinned repository Lean sources and the INV-39 manifest are historical evidence. Later
+# refactors of the shared generated-model modules (split into smaller modules on main) do
+# not change them: they are read from Git objects at this revision and checked by digest.
+EVIDENCE_REVISION = 'c6aa5127a88a506f528ccc4ecc80d59326c0e268'
+
+
+def evidence_bytes(relative):
+    return subprocess.run(['git', '-C', str(REPO), 'show', f'{EVIDENCE_REVISION}:{relative}'],
+                          check=True, capture_output=True).stdout
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -64,7 +73,7 @@ def imports(data):
 
 def stage(models, solidcore, toolchain, work):
     manifest = json.loads(MANIFEST.read_text())
-    registry_data = (HERE / 'inv39-sources.json').read_bytes()
+    registry_data = evidence_bytes('formal/solidcore/inv39-sources.json')
     if digest(registry_data) != manifest['inv39_registry_sha256']:
         raise ValueError('INV39 registry hash mismatch')
     registry = {row['module']: row for row in json.loads(registry_data)['modules']}
@@ -91,7 +100,7 @@ def stage(models, solidcore, toolchain, work):
         if relative.is_absolute() or '..' in relative.parts:
             raise ValueError(f'Nonportable source path: {relative}')
         source = roots[row['root']] / relative
-        content = source.read_bytes()
+        content = evidence_bytes(relative.as_posix()) if row['root'] == 'repo' else source.read_bytes()
         if digest(content) != row['sha256']:
             raise ValueError(f'{name}: source hash mismatch: {source}')
         deps = imports(content)

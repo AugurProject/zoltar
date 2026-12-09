@@ -1,4 +1,10 @@
 import Inv32CompareBody
+import Inv32Internal
+import Inv32Library
+import Inv32ProductCall
+import Inv32WidePath
+import Inv32Hoist
+import Inv32Dispatch
 open SolidCore.Solidity.Source Inv32Division Inv32CompareProducts Inv32FloorFastPath
 namespace Inv32CompareCall
 def frame (k a b s v : Nat) : Frame := [("multiplier",.word k),("first",.word a),("second",.word b),

@@ -1,4 +1,5 @@
 import Inv08IntegralCall
+import Inv08ReleaseQuoteBinding
 open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies
 namespace Inv08.Preview
 def key := "__internal__preview(uint48)#[SolidCore.Solidity.Ty.uint 48]"

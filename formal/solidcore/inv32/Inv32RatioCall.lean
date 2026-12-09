@@ -1,4 +1,5 @@
 import Inv32RatioNarrow
+import Inv32TradingLinks
 open Inv32FloorFastPath SolidCore.Solidity.Source Inv32Division Inv32Scalar Inv32Actions Inv32RatioTest Inv32RatioStep Inv32RatioLoop
 namespace Inv32RatioCall
 def returned := Stmt.returnValues [(Inv32QuoteExpr.w "low").core]

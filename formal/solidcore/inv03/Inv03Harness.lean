@@ -1,4 +1,5 @@
 import Inv03FeeCall
+import Inv03FeeBodies
 
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes
 open Inv32FloorHoist Inv32FloorStart Inv32FloorFastPath Inv32Actions Inv32QuoteExpr

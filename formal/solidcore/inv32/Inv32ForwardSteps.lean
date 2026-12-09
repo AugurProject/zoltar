@@ -1,4 +1,5 @@
 import Inv32RatioCall
+import Inv32InverseSteps
 open Inv32FloorHoist SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32Scalar Inv32QuoteExpr
 namespace Inv32ForwardSteps
 abbrev flag := "_sol_hoist_0"

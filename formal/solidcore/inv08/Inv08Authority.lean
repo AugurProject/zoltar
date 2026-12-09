@@ -1,5 +1,7 @@
 import Inv08AuthorityLedger
 import Inv08AuthorityInitialized
+import Inv08CursorExecution
+import Inv08SearchGuards
 open SolidCore.Solidity.Source Inv32Division Inv03.Bodies Inv32FloorStart
 namespace Inv08.Authority
 

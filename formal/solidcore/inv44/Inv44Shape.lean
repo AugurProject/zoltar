@@ -1,5 +1,6 @@
 import Inv44Model
 import Inv08AuthorityShapes
+import Inv08ExpiryPatterns
 open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies
 namespace Inv44
 abbrev addresses := "deploymentAddresses"

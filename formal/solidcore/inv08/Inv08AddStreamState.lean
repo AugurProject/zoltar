@@ -1,5 +1,7 @@
 import Inv08FundingTransition
 import Inv08Authority
+import Inv08CursorExecution
+import Inv08SearchGuards
 open SolidCore.Solidity.Source
 namespace Inv08.AddStream
 open FundingHistory ExpiryStorage

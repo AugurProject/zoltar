@@ -11,8 +11,6 @@ def update := Stmt.ifElse (.var view) lowSet highSet
 def block' := Stmt.block [.varDecl .bool flag none,code,.varDecl .bool view (some (.var flag)),update]
 def iteration := Stmt.block [.varDecl .uint256 "midpoint" (some Inv32Midpoint.expr.core),block']
 def cond := smaller "low" "high"
-def ss := match Inv32Bodies.Ratio.body with | .block [_,_,_,_,.block xs] => xs | _ => []
-theorem loopLocation : ss[3]? = some (.whileLoop cond.core iteration) := by rfl
 def withView (r : Runtime) (s p o l h m : Nat) (ok : Bool) := (withFlag r s p o l h m (boolWord ok)).declareLocal view (.word (boolWord ok))
 theorem updateExec (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (s p o l h m : Nat)
     (ok : Bool) (hm : m<R) (pos : 0<m) :

@@ -1,4 +1,5 @@
 import Inv32Midpoint
+import Inv32CompareCall
 open SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32FloorStart Inv32Hoist
 namespace Inv32RatioTest
 abbrev a0 := "_ic_arg_0"

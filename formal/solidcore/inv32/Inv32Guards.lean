@@ -88,7 +88,7 @@ def quoteLibraryKey : Inv32Dispatch.Direction → String
 def firstGuard? (dir : Inv32Dispatch.Direction) : Option Stmt := do
   let fn ← Inv32Dispatch.model.core.table.lookup? (quoteLibraryKey dir)
   let .block top := fn.body | none
-  let .block statements ← top[6]? | none
+  let .block statements ← top[5]? | none
   statements.head?
 
 private def matchesGuard : Option Stmt → Bool

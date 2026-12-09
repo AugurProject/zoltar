@@ -1,4 +1,5 @@
 import Inv03FeeExecution
+import Inv03FeeBodies
 open SolidCore.Solidity.Source Inv32Division Inv32Actions Inv32QuoteExpr Inv32FloorStart Inv32FloorFastPath
 namespace Inv03.Fee
 
