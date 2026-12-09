@@ -1,7 +1,7 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const forkEscalationContractReferences: ContractReference[] = [
 	{
-		compiledAbiFingerprint: '8995c96a21b970309069bf54fd3bbddfd8244f4c6eaa6e67f48c99c45c7b23d4',
+		compiledAbiFingerprint: '155a0709604c08c5871c1ffbf11c87d6a4f2f6d11588f307037893bc9253545d',
 		name: 'EscalationGame',
 		purpose: 'Escrows outcome REP, raises the running resolution cost, detects [non-decision](./glossary.html#non-decision-threshold), and settles local or carried deposits.',
 		readAbiFingerprint: 'cb66b4eb6e0c0a475eb05239d9bd1ce2d2cbf5ad0b1d420e71042987f7dd127e',

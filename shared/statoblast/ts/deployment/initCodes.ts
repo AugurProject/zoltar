@@ -29,8 +29,7 @@ type ContractArtifact = BytecodeArtifact & Readonly<{ abi: Abi }>
 
 /** Compiled artifacts for the proxy-deployed statoblast infrastructure; callers supply them from their own artifact module. */
 type StatoblastInfrastructureArtifacts = {
-	escalationGameDepositDelegate: BytecodeArtifact
-	escalationGameFactory: ContractArtifact
+	escalationGameFactory: BytecodeArtifact
 	multicall3: BytecodeArtifact
 	openOracle: BytecodeArtifact
 	sharedPoolPriceFeed: BytecodeArtifact
@@ -60,7 +59,7 @@ const bytecodeOf = (artifact: BytecodeArtifact): Hex => `0x${artifact.evm.byteco
 /** Init-code builders for the statoblast infrastructure, deployed through the CREATE2 proxy deployer. */
 export function createStatoblastInitCodes(artifacts: StatoblastInfrastructureArtifacts, { proxyDeployerAddress, zeroSalt }: { proxyDeployerAddress: Address; zeroSalt: Hex }) {
 	const getShareTokenFactoryByteCode = (zoltar: Address) => encodeDeployData({ abi: artifacts.shareTokenFactory.abi, bytecode: bytecodeOf(artifacts.shareTokenFactory), args: [zoltar] })
-	const getEscalationGameFactoryByteCode = (depositDelegate: Address) => encodeDeployData({ abi: artifacts.escalationGameFactory.abi, bytecode: bytecodeOf(artifacts.escalationGameFactory), args: [depositDelegate] })
+	const escalationGameFactoryByteCode = bytecodeOf(artifacts.escalationGameFactory)
 	/** Init code of the one shared price feed implementation every security pool feed clones. */
 	const getSharedPoolPriceFeedImplementationByteCode = (weth: Address, openOracle: Address) => concatHex([bytecodeOf(artifacts.sharedPoolPriceFeed), encodeSharedPoolPriceFeedArguments(weth, openOracle)])
 	const getQuestionForkerByteCode = (zoltar: Address) => encodeDeployData({ abi: artifacts.questionForker.abi, bytecode: bytecodeOf(artifacts.questionForker), args: [zoltar] })
@@ -86,8 +85,7 @@ export function createStatoblastInitCodes(artifacts: StatoblastInfrastructureArt
 	/** CREATE2 addresses of every infrastructure contract for one WETH deployment and Zoltar core. */
 	const createInfraContractAddresses = (weth: Address, zoltar: ZoltarAddressSources) =>
 		createInfraContractAddressHelper({
-			escalationGameDepositDelegateBytecode: bytecodeOf(artifacts.escalationGameDepositDelegate),
-			getEscalationGameFactoryByteCode,
+			escalationGameFactoryBytecode: escalationGameFactoryByteCode,
 			getSecurityPoolFactoryByteCode,
 			getQuestionForkerByteCode,
 			getShareTokenFactoryByteCode,
@@ -103,7 +101,7 @@ export function createStatoblastInitCodes(artifacts: StatoblastInfrastructureArt
 
 	return {
 		createInfraContractAddresses,
-		getEscalationGameFactoryByteCode,
+		escalationGameFactoryByteCode,
 		getSharedPoolPriceFeedImplementationByteCode,
 		getSecurityPoolFactoryByteCode,
 		getQuestionForkerByteCode,

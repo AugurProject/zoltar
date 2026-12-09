@@ -12,13 +12,7 @@ import { GENESIS_REPUTATION_TOKEN, TEST_ADDRESSES, MAX_UINT256 } from '../testSu
 import { deployStandaloneEscalationGame, drainEscalationGameRepForTest } from '../testSupport/simulator/utils/contracts/escalationGame'
 import { ensureZoltarDeployed, getZoltarAddress } from '../testSupport/simulator/utils/contracts/zoltar'
 import { getERC20Balance, setupTestAccounts } from '../testSupport/simulator/utils/utilities'
-import {
-	test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as proofTestPoolArtifact,
-	ReputationToken_ReputationToken,
-	statoblast_EscalationGame_EscalationGame,
-	statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate,
-	Zoltar_Zoltar,
-} from '../types/contractArtifact'
+import { test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as proofTestPoolArtifact, ReputationToken_ReputationToken, statoblast_EscalationGame_EscalationGame, Zoltar_Zoltar } from '../types/contractArtifact'
 
 const ESCALATION_TIME_LENGTH = 4_233_600n
 const FORK_THRESHOLD = 20n * 10n ** 18n
@@ -29,7 +23,6 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 	const { getAnvilWindowEthereum } = useIsolatedAnvilNode()
 	let mockWindow: AnvilWindowEthereum
 	let client: WriteClient
-	let depositDelegate: Address
 	const repTokenAddress = addressString(GENESIS_REPUTATION_TOKEN)
 	type StartFromForkArgs = readonly [startBondAttoRep: bigint, nonDecisionThresholdAttoRep: bigint, elapsedAtFork: bigint, fixedQuestionOutcome: QuestionOutcome, winnerHaircutPaidByFork: boolean]
 	/** The carry a continuation starts with: a real source game, or stand-in totals and resolution balances. */
@@ -44,7 +37,7 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 				args: [zoltar, 0n],
 			}),
 		)
-		const escalationGame = await deployStandaloneEscalationGame(client, questionLedger, repTokenAddress, depositDelegate)
+		const escalationGame = await deployStandaloneEscalationGame(client, questionLedger, repTokenAddress)
 		await writeContractAndWait(client, () =>
 			client.writeContract({
 				abi: proofTestPoolArtifact.abi,
@@ -100,7 +93,6 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 		mockWindow = getAnvilWindowEthereum()
 		client = createWriteClient(mockWindow, TEST_ADDRESSES[0])
 		await setupTestAccounts(mockWindow)
-		depositDelegate = await deployContract(client, encodeDeployData({ abi: statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate.abi, bytecode: `0x${statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate.evm.bytecode.object}`, args: [] }))
 		await ensureZoltarDeployed(client)
 	})
 

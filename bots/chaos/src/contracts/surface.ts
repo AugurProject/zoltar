@@ -93,10 +93,6 @@ export const MUTATING_CONTRACT_SURFACE: readonly ContractMethodClassification[] 
 	entry('EscalationGame', 'settleOrdinaryGame', 'excluded-dangerous', undefined, 'Standalone idempotent checkpointing has no positive-transfer postcondition for the random planner; ordinary claims, redemption and positive residual sweeps already execute this checkpoint.'),
 	entry('EscalationGame', 'claimLocalDeposit', 'role-restricted', undefined, 'Only the owning QuestionLedger may settle local deposits.'),
 	entry('EscalationGame', 'claimCarriedDeposit', 'role-restricted', undefined, 'Only the owning QuestionLedger may claim carried deposits.'),
-	entry('EscalationGameDepositDelegate', 'installForkCarry', 'excluded-dangerous', undefined, 'This storage-coupled initialization is valid only through the owning game delegatecall from its factory-started continuation.'),
-	entry('EscalationGameDepositDelegate', 'settleOrdinaryGame', 'excluded-dangerous', undefined, 'This shared storage-coupled module initializes reserves only through the canonical EscalationGame wrapper.'),
-	entry('EscalationGameDepositDelegate', 'recordDeposit', 'excluded-dangerous', undefined, 'This shared storage-coupled module is valid only through the question-ledger-only EscalationGame recordDepositFromQuestionLedger entrypoint.'),
-	entry('EscalationGameDepositDelegate', 'resumeFromFork', 'excluded-dangerous', undefined, 'This shared storage-coupled module is valid only through the typed EscalationGame resumption entrypoint.'),
 
 	entry('ShareTokenFactory', 'deployShareToken', 'excluded-dangerous', undefined, 'Calling this shared factory directly creates an orphan token outside SecurityPoolFactory lineage registration.'),
 

@@ -26,7 +26,6 @@ import { setupTestAccounts } from '../testSupport/simulator/utils/utilities'
 import {
 	DeploymentStatusOracle_DeploymentStatusOracle,
 	ReputationToken_ReputationToken,
-	statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate,
 	statoblast_factories_EscalationGameFactory_EscalationGameFactory,
 	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory,
 	test_statoblast_CoverageHelpersHarness_CoverageAttributionDecoy,
@@ -1235,19 +1234,11 @@ describe('Solidity bytecode coverage helpers', () => {
 
 	test('traces factory deployment paths through transaction-backed calls', async () => {
 		const reputationTokenAddress = await deployReputationToken()
-		const depositDelegateAddress = await deployContract(
-			client,
-			encodeDeployData({
-				abi: statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate.abi,
-				bytecode: `0x${statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate.evm.bytecode.object}`,
-			}),
-		)
 		const escalationGameFactoryAddress = await deployContract(
 			client,
 			encodeDeployData({
 				abi: statoblast_factories_EscalationGameFactory_EscalationGameFactory.abi,
 				bytecode: `0x${statoblast_factories_EscalationGameFactory_EscalationGameFactory.evm.bytecode.object}`,
-				args: [depositDelegateAddress],
 			}),
 		)
 		// The constructor creates the one implementation every game clones.

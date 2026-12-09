@@ -9,7 +9,6 @@ import { ISecurityPool } from '../interfaces/ISecurityPool.sol';
 import { IQuestionLedger } from '../interfaces/IQuestionLedger.sol';
 import { EscalationGame } from '../EscalationGame.sol';
 import { BinaryOutcomes } from '../BinaryOutcomes.sol';
-import { EscalationGameDepositDelegate } from '../EscalationGameDepositDelegate.sol';
 import { SecurityPoolBoundClones } from '../SecurityPoolBoundClones.sol';
 
 /// @notice Deploys every Escalation Game as a clone of one implementation, started in the same call.
@@ -17,10 +16,8 @@ contract EscalationGameFactory {
 	/// @notice The implementation every game clones; this constructor deploys it, so it trusts only this factory.
 	EscalationGame public immutable escalationGameImplementation;
 
-	constructor(EscalationGameDepositDelegate _depositDelegate) {
-		require(address(_depositDelegate).code.length > 0, 'Deposit delegate');
-		// Stateless delegate code is shared by every game; game storage stays isolated through delegatecall.
-		escalationGameImplementation = new EscalationGame(_depositDelegate);
+	constructor() {
+		escalationGameImplementation = new EscalationGame();
 	}
 
 	function deployEscalationGame(uint256 startBondAttoRep, uint256 _nonDecisionThresholdAttoRep) external returns (EscalationGame game) {

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { parseAbiItem, toFunctionSelector, type Address } from '@zoltar/core-shared/evm/ethereum'
 import { ESCALATION_TIME_LENGTH } from '@zoltar/statoblast-shared/escalationGame/escalationMath'
 import * as contractArtifacts from '../types/contractArtifact'
-import { statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_EscalationGame_EscalationGame as gameArtifact, statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate as depositDelegateArtifact } from '../types/contractArtifact'
+import { statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_EscalationGame_EscalationGame as gameArtifact } from '../types/contractArtifact'
 import { writeContractAndWait, type WriteClient } from '../testSupport/simulator/utils/clients'
 import { approveToken } from '../testSupport/simulator/utils/utilities'
 import { getRepTokenAddress } from '../testSupport/simulator/utils/contracts/zoltar'
@@ -128,10 +128,8 @@ describe('escalation game: pure attrition curve', () => {
 	test('collective challenge escrow, batch reporting and direct game deposits are gone', async () => {
 		expect(Object.keys(contractArtifacts).filter(name => name.includes('EscalationChallengeEscrow') || name.includes('IEscalationGameAuthorization'))).toEqual([])
 		const removed = ['depositRepOnOutcomeForBatch', 'responseRestartedUntil', 'depositRepOnOutcome', 'depositRepOnOutcomeWithPermit', 'depositRepOnOutcomeWithAuthorization']
-		for (const abi of [gameArtifact.abi, depositDelegateArtifact.abi]) {
-			const names = abi.flatMap(item => ('name' in item ? [item.name] : []))
-			for (const name of removed) expect(names).not.toContain(name)
-		}
+		const names = gameArtifact.abi.flatMap(item => ('name' in item ? [item.name] : []))
+		for (const name of removed) expect(names).not.toContain(name)
 		await prepare()
 		await depositRaw(fixture.other(), YES, 1_000n * unit)
 		const game = await gameFor(pool())

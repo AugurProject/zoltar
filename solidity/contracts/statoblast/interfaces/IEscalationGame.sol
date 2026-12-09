@@ -2,6 +2,7 @@
 pragma solidity 0.8.39;
 
 import { BinaryOutcomes } from '../BinaryOutcomes.sol';
+import { Deposit } from '../EscalationGameTypes.sol';
 
 interface IEscalationGameEvents {
 	/// @notice Ordinary minimum-outcome surplus was burned irrevocably when its source deposit arrived.
@@ -20,4 +21,12 @@ interface IEscalationGameEvents {
 	/// in this game's deposit list for `outcome`; the deposit's id packs this game, the outcome and that index.
 	/// `cumulativeRepAmountAttoRep` is the resulting outcome total. The game's whole REP is `getDisputeBackingAttoRep`.
 	event DepositOnOutcome(address indexed depositor, BinaryOutcomes.BinaryOutcome indexed outcome, uint256 amountAttoRep, uint256 depositIndex, uint256 cumulativeRepAmountAttoRep, uint256 resultingVaultDisputeStakedAttoRep);
+}
+
+/// @dev What a fork continuation reads from the games it carries deposits from.
+interface IEscalationGameCarrySource {
+	function sourceGame() external view returns (address);
+	function getCarryTotalsAttoRep() external view returns (uint256[3] memory);
+	function getOutcomeBalancesAttoRep() external view returns (uint256[3] memory);
+	function getDeposit(BinaryOutcomes.BinaryOutcome outcome, uint256 depositIndex) external view returns (Deposit memory);
 }

@@ -10,14 +10,7 @@ import { createWriteClient, writeContractAndWait } from '../../testSupport/simul
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { getQuestionLedgersEscalationGame, getSettlementCollateralAttoEth } from '../../testSupport/simulator/utils/contracts/questionLedger'
 import { approveToken, getERC20Balance, getETHBalance } from '../../testSupport/simulator/utils/utilities'
-import {
-	ReputationToken_ReputationToken,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_EscalationGame_EscalationGame,
-	statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate,
-	statoblast_QuestionLedger_QuestionLedger,
-	statoblast_tokens_ShareToken_ShareToken,
-} from '../../types/contractArtifact'
+import { ReputationToken_ReputationToken, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_EscalationGame_EscalationGame, statoblast_QuestionLedger_QuestionLedger, statoblast_tokens_ShareToken_ShareToken } from '../../types/contractArtifact'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 
 const assertRejectsWithoutStateChange = async <Snapshot>(readSnapshot: () => Promise<Snapshot>, execute: () => Promise<unknown>, expected: RegExp) => {
@@ -255,7 +248,7 @@ describe('Statoblast: privileged authorization matrix', () => {
 			{
 				name: 'recordDeposit',
 				data: encodeFunctionData({
-					abi: statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate.abi,
+					abi: parseAbi(['function recordDeposit(address,uint8,uint256,uint256) returns (uint256)']),
 					functionName: 'recordDeposit',
 					args: [attacker.account.address, QuestionOutcome.Yes, repDeposit, existingDeposit.cumulativeAmountAttoRep + repDeposit],
 				}),

@@ -5,10 +5,7 @@ import { NonDecisionState, OutcomeState } from './EscalationGameTypes.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { Constants } from '../Constants.sol';
 
-/// @dev EscalationGame owns this storage and routes mutations through delegatecall.
-/// DepositDelegate writes deposits, carry installation and escrow using this exact layout.
-/// Pool/custody bindings and authorization live in the host context: delegates
-/// execute with the original caller and the host's storage, not their own accounts.
+/// @dev The Escalation Game's storage. Pool and custody bindings live in the clone's code (`EscalationGameState`).
 abstract contract EscalationGameStorage {
 	uint256 internal constant ACTIVATION_DELAY = Constants.FORK_RESPONSE_DELAY;
 	// Every time below is security pool time (`ISecurityPoolForkCoordinator.securityPoolTime`), which pauses at

@@ -95,7 +95,7 @@ export const stateChangingAbiFingerprintBySource: Record<string, string> = {
 	'solidity/contracts/ReputationToken.sol': '30c2987453109942297ab8ee8256c53fc68cd5c22f9fd16e168cd6bbb12b8608',
 	'solidity/contracts/Zoltar.sol': '349a6af7b82a901ff429d22cfeaadc6bbca0d00aa07ec109ee6e366ae4a75030',
 	'solidity/contracts/ZoltarQuestionData.sol': '904b4369195f070fa3b04bbcbc1acba529810ffa2da4667569cd9168ac568d65',
-	'solidity/contracts/statoblast/EscalationGame.sol': '745735fe7b4ac09aeddca4201f4e0944c6c37f4dd21a86c98c006f350ebe8c00',
+	'solidity/contracts/statoblast/EscalationGame.sol': 'da87dab053c87eb02ef35727977ef3acb4faed15cb7634e885aef633315acf1d',
 	'solidity/contracts/statoblast/EscalationGameCalculations.sol': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
 	'solidity/contracts/statoblast/EscalationGameCarry.sol': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
 	'solidity/contracts/statoblast/EscalationGameSettlement.sol': '06f69d90c31daadf9b7fe4ff8abf255684709de51bed5b00505d492c71bbe6b0',

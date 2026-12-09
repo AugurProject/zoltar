@@ -7,15 +7,14 @@ import { createWriteClient, writeContractAndWait } from '../../testSupport/simul
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
 import { approveToken, getERC20Balance, setupTestAccounts } from '../../testSupport/simulator/utils/utilities'
 import { ensureZoltarDeployed, getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
-import { statoblast_EscalationGame_EscalationGame as gameArtifact, statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate as depositArtifact, test_statoblast_EscalationGameSecurityPoolClockHarness_EscalationGameSecurityPoolClockHarness as poolArtifact } from '../../types/contractArtifact'
+import { statoblast_EscalationGame_EscalationGame as gameArtifact, test_statoblast_EscalationGameSecurityPoolClockHarness_EscalationGameSecurityPoolClockHarness as poolArtifact } from '../../types/contractArtifact'
 
 /** Deploys Zoltar and a branch clock harness that activates at `activatedAt` with inherited time 1_000, wired to a fresh escalation game. */
 async function deployClockHarness(ethereum: Parameters<typeof setupTestAccounts>[0], owner: ReturnType<typeof createWriteClient>, activatedAt: bigint) {
 	await setupTestAccounts(ethereum)
 	await ensureZoltarDeployed(owner)
 	const pool = await deployContract(owner, encodeDeployData({ abi: poolArtifact.abi, bytecode: `0x${poolArtifact.evm.bytecode.object}`, args: [getZoltarAddress(), activatedAt, INHERITED_TIME] }))
-	const deposits = await deployContract(owner, encodeDeployData({ abi: depositArtifact.abi, bytecode: `0x${depositArtifact.evm.bytecode.object}` }))
-	const game = await deployStandaloneEscalationGame(owner, pool, getRepTokenAddress(0n), deposits)
+	const game = await deployStandaloneEscalationGame(owner, pool, getRepTokenAddress(0n))
 	await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'setEscalationGame', args: [game] }))
 	return { game, pool }
 }

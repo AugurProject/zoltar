@@ -90,7 +90,6 @@ const expectedCanonicalManifest = [
 	'QuestionForker:contracts/statoblast/QuestionForker.sol:static-endpoint',
 	'EscalationGameFactory:contracts/statoblast/factories/EscalationGameFactory.sol:static-endpoint',
 	'EscalationGame:contracts/statoblast/EscalationGame.sol:dynamic-endpoint',
-	'EscalationGameDepositDelegate:contracts/statoblast/EscalationGameDepositDelegate.sol:delegate-module',
 	'ShareTokenFactory:contracts/statoblast/factories/ShareTokenFactory.sol:static-endpoint',
 	'ShareToken:contracts/statoblast/tokens/ShareToken.sol:dynamic-endpoint',
 	'OpenOracle:contracts/statoblast/openOracle/OpenOracle.sol:static-endpoint',

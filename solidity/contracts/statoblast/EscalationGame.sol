@@ -4,15 +4,11 @@ pragma solidity 0.8.39;
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { EscalationGameMath } from './EscalationGameMath.sol';
 import { EscalationGameSettlement } from './EscalationGameSettlement.sol';
-import { EscalationGameState } from './EscalationGameState.sol';
 import { NonDecisionState } from './EscalationGameTypes.sol';
 import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
-import { EscalationGameDepositDelegate } from './EscalationGameDepositDelegate.sol';
 
+/// @dev Deployed once by the factory, which clones it for every question ledger and starts each clone at creation.
 contract EscalationGame is EscalationGameSettlement {
-	/// @dev Deployed once by the factory, which clones it for every question ledger and starts each clone at creation.
-	constructor(EscalationGameDepositDelegate _depositDelegate) EscalationGameState(address(_depositDelegate)) {}
-
 	function start(uint256 _startBondAttoRep, uint256 _nonDecisionThresholdAttoRep) external {
 		_initializeStartParams(_startBondAttoRep, _nonDecisionThresholdAttoRep);
 		fixedQuestionOutcome = BinaryOutcomes.BinaryOutcome.None;
@@ -31,11 +27,11 @@ contract EscalationGame is EscalationGameSettlement {
 		winnerHaircutPaidByFork = _winnerHaircutPaidByFork;
 		sourceGame = source;
 		emit GameContinuedFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, startTime);
-		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.installForkCarry, ()));
+		_installForkCarry();
 	}
 
-	function resumeFromFork() external {
-		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.resumeFromFork, ()));
+	function resumeFromFork() external onlyQuestionLedger {
+		_resumeFromFork();
 	}
 
 	function previewDepositOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep) public view returns (uint256 acceptedAmountAttoRep, uint256 resultingCumulativeAmountAttoRep) {
@@ -50,8 +46,7 @@ contract EscalationGame is EscalationGameSettlement {
 	}
 
 	function recordDepositFromQuestionLedger(address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep, uint256 expectedCumulativeAttoRep) external onlyQuestionLedger returns (uint256 depositId) {
-		bytes memory returnData = _delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.recordDeposit, (depositor, outcome, amountAttoRep, expectedCumulativeAttoRep)));
-		depositId = abi.decode(returnData, (uint256));
+		return _recordDeposit(depositor, outcome, amountAttoRep, expectedCumulativeAttoRep);
 	}
 
 	function _initializeStartParams(uint256 _startBondAttoRep, uint256 _nonDecisionThresholdAttoRep) private {

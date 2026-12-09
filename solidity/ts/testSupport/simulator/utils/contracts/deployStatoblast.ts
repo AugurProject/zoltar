@@ -11,7 +11,6 @@ import { addressString } from '../bigint'
 import { contractExists } from '../utilities'
 import {
 	DeploymentStatusOracle_DeploymentStatusOracle,
-	statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate,
 	statoblast_Multicall3_Multicall3,
 	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed,
 	statoblast_factories_EscalationGameFactory_EscalationGameFactory,
@@ -44,7 +43,6 @@ const MAINNET_WETH_ADDRESS = '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' satisf
 
 const statoblastInitCodes = createStatoblastInitCodes(
 	{
-		escalationGameDepositDelegate: statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate,
 		escalationGameFactory: statoblast_factories_EscalationGameFactory_EscalationGameFactory,
 		multicall3: statoblast_Multicall3_Multicall3,
 		openOracle: statoblast_openOracle_OpenOracle_OpenOracle,
@@ -69,7 +67,7 @@ const statoblastInitCodes = createStatoblastInitCodes(
 	{ proxyDeployerAddress: addressString(PROXY_DEPLOYER_ADDRESS), zeroSalt: ZERO_SALT },
 )
 
-const { getEscalationGameFactoryByteCode, getSharedPoolPriceFeedImplementationByteCode, getSecurityPoolFactoryByteCode, getQuestionForkerByteCode, getSecurityPoolModuleByteCode, getShareTokenFactoryByteCode } = statoblastInitCodes
+const { escalationGameFactoryByteCode, getSharedPoolPriceFeedImplementationByteCode, getSecurityPoolFactoryByteCode, getQuestionForkerByteCode, getSecurityPoolModuleByteCode, getShareTokenFactoryByteCode } = statoblastInitCodes
 
 export { getSecurityPoolModuleByteCode, getSharedPoolPriceFeedImplementationByteCode }
 
@@ -164,7 +162,6 @@ function getDeploymentStatusOracleSteps() {
 		{ id: 'shareTokenFactory', address: infraContracts.shareTokenFactory },
 		{ id: 'sharedPoolPriceFeedImplementation', address: infraContracts.sharedPoolPriceFeedImplementation },
 		{ id: 'questionForker', address: infraContracts.questionForker },
-		{ id: 'escalationGameDepositDelegate', address: infraContracts.escalationGameDepositDelegate },
 		{ id: 'escalationGameFactory', address: infraContracts.escalationGameFactory },
 		{ id: 'securityPoolFactory', address: infraContracts.securityPoolFactory },
 		...SECURITY_POOL_MODULE_IDS.map(id => ({ id, address: infraContracts[id] })),
@@ -189,7 +186,6 @@ async function getInfraDeployedInformation(client: WriteClient): Promise<{ [key 
 		sharedPoolPriceFeedImplementation: isDeploymentStatusOracleStepDeployed(deploymentMask, 'sharedPoolPriceFeedImplementation'),
 		questionForker: isDeploymentStatusOracleStepDeployed(deploymentMask, 'questionForker'),
 		escalationGameFactory: isDeploymentStatusOracleStepDeployed(deploymentMask, 'escalationGameFactory'),
-		escalationGameDepositDelegate: isDeploymentStatusOracleStepDeployed(deploymentMask, 'escalationGameDepositDelegate'),
 		zoltarQuestionData: isDeploymentStatusOracleStepDeployed(deploymentMask, 'zoltarQuestionData'),
 		securityPoolFactory: isDeploymentStatusOracleStepDeployed(deploymentMask, 'securityPoolFactory'),
 		...mapSecurityPoolModules(id => isDeploymentStatusOracleStepDeployed(deploymentMask, id)),
@@ -221,8 +217,7 @@ export async function ensureInfraDeployed(client: WriteClient): Promise<void> {
 	if (!existence['shareTokenFactory']) await deployBytecode('shareTokenFactory', getShareTokenFactoryByteCode(getZoltarAddress()))
 	if (!existence['sharedPoolPriceFeedImplementation']) await deployBytecode('sharedPoolPriceFeedImplementation', getSharedPoolPriceFeedImplementationByteCode(MAINNET_WETH_ADDRESS, contractAddresses.openOracle))
 	if (!existence['questionForker']) await deployBytecode('questionForker', getQuestionForkerByteCode(contractAddresses.zoltar))
-	if (!existence['escalationGameDepositDelegate']) await deployBytecode('escalationGameDepositDelegate', `0x${statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate.evm.bytecode.object}`)
-	if (!existence['escalationGameFactory']) await deployBytecode('escalationGameFactory', getEscalationGameFactoryByteCode(contractAddresses.escalationGameDepositDelegate))
+	if (!existence['escalationGameFactory']) await deployBytecode('escalationGameFactory', escalationGameFactoryByteCode)
 	if (!existence['securityPoolFactory']) await deployBytecode('securityPoolFactory', getSecurityPoolFactoryByteCode(contractAddresses))
 	for (const id of SECURITY_POOL_MODULE_IDS) if (!existence[id]) await deployBytecode(id, getSecurityPoolModuleByteCode(id))
 

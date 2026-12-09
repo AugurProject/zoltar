@@ -6,7 +6,7 @@ import { Pagination } from '../Pagination.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { EscalationGameCalculations } from './EscalationGameCalculations.sol';
 import { Deposit, OutcomeState, OutcomeStateView, depositIdOf } from './EscalationGameTypes.sol';
-import { IEscalationGameCarrySource } from './interfaces/IEscalationGameDelegateContexts.sol';
+import { IEscalationGameCarrySource } from './interfaces/IEscalationGame.sol';
 
 abstract contract EscalationGameCarry is EscalationGameCalculations {
 	function getOutcomeState(BinaryOutcomes.BinaryOutcome outcome) external view returns (OutcomeStateView memory stateView) {

@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { zeroHash, type Address } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate as depositDelegateArtifact } from '../types/contractArtifact'
+import { parseAbi, zeroHash, type Address } from '@zoltar/core-shared/evm/ethereum'
 import { writeContractAndWait, type WriteClient } from '../testSupport/simulator/utils/clients'
-import { getInfraContractAddresses } from '../testSupport/simulator/utils/contracts/deployStatoblast'
 import { BRANCH_GAS, createE2E, INVALID, median, NO, YES } from './auditE2EHarness'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 
 // Removed public selectors must remain unreachable on the game, which has no fallback.
+// The former deposit delegate's entry points are internal to the game now.
+const removedDepositAbi = parseAbi(['function recordDeposit(address,uint8,uint256,uint256) returns (uint256)', 'function settleOrdinaryGame(bool) returns (uint256)', 'function installForkCarry()'])
 const claimDelegateArtifact = {
 	abi: [
 		{ type: 'function', name: 'initializeForkClaimCheckpoint', stateMutability: 'nonpayable', inputs: [{ name: 'source', type: 'address' }], outputs: [] },
@@ -108,7 +108,6 @@ describe('audit4: privileged and claim-checkpoint entry points are inert', () =>
 		expect(await e2e.deposit(r5, child.pool, NO, 30n * K)).toBe(30n * K)
 		expect(await e2e.deposit(r2, child.pool, YES, 20n * K)).toBe(20n * K)
 		const backing = 170n * K
-		const infra = getInfraContractAddresses()
 		const leaves = await e2e.lineageLeaves([game0], YES)
 		const [firstLeaf] = leaves
 		if (firstLeaf === undefined) throw new Error('Missing carried leaf')
@@ -130,7 +129,7 @@ describe('audit4: privileged and claim-checkpoint entry points are inert', () =>
 			for (const caller of [r6, r2]) {
 				const g = { ...e2e.game(game), account: caller.account.address }
 				const viaClaim = { abi: claimDelegateArtifact.abi, address: game }
-				const viaDeposit = { abi: depositDelegateArtifact.abi, address: game }
+				const viaDeposit = { abi: removedDepositAbi, address: game }
 				const attempts: readonly (readonly [string, () => Promise<unknown>])[] = [
 					['removed claimDepositForWinning', () => caller.simulateContract({ ...viaClaim, functionName: 'claimDepositForWinning', args: [0n, YES] })],
 					['start', () => caller.simulateContract({ ...g, functionName: 'start', args: [1n, 2n] })],
@@ -145,11 +144,8 @@ describe('audit4: privileged and claim-checkpoint entry points are inert', () =>
 					['removed consumeCarriedDeposit', () => caller.simulateContract({ ...viaClaim, functionName: 'consumeCarriedDeposit', args: [YES, firstLeaf.depositId, firstLeaf.amount] })],
 					['game-unknown recordDeposit', () => caller.simulateContract({ ...viaDeposit, functionName: 'recordDeposit', args: [caller.account.address, YES, K, 1_000n * K] })],
 					['game-unknown settleOrdinaryGame', () => caller.simulateContract({ ...viaDeposit, functionName: 'settleOrdinaryGame', args: [true] })],
+					['game-unknown installForkCarry', () => caller.simulateContract({ ...viaDeposit, functionName: 'installForkCarry' })],
 					['game-unknown initializeForkClaimCheckpoint', () => caller.simulateContract({ ...viaClaim, functionName: 'initializeForkClaimCheckpoint', args: [game0] })],
-					// The shared delegates hold no game state of their own.
-					['delegate settleOrdinaryGame', () => caller.simulateContract({ abi: depositDelegateArtifact.abi, address: infra.escalationGameDepositDelegate, functionName: 'settleOrdinaryGame', args: [true] })],
-					['delegate recordDeposit', () => caller.simulateContract({ abi: depositDelegateArtifact.abi, address: infra.escalationGameDepositDelegate, functionName: 'recordDeposit', args: [caller.account.address, YES, K, K] })],
-					['delegate resumeFromFork', () => caller.simulateContract({ abi: depositDelegateArtifact.abi, address: infra.escalationGameDepositDelegate, functionName: 'resumeFromFork' })],
 				]
 				for (const [label, attempt] of attempts) await expect(attempt(), `${phase}: ${label} by ${caller.account.address}`).rejects.toThrow()
 			}
@@ -158,7 +154,6 @@ describe('audit4: privileged and claim-checkpoint entry points are inert', () =>
 
 		await probe(game0, 'frozen parent')
 		await probe(child.game, 'live continuation')
-		for (const delegate of [infra.escalationGameDepositDelegate]) for (const universe of [U0, A]) expect(await e2e.rep(universe, delegate)).toBe(0n)
 
 		// Removed checkpoint mutations reject both real and invented claim coordinates.
 		const checkpoint = (game: Address, amount: bigint, cumulative: bigint, leafIndex: bigint) => writeContractAndWait(r6, () => r6.writeContract({ abi: claimDelegateArtifact.abi, address: game, functionName: 'processClaimCheckpoint', args: [YES, amount, cumulative, leafIndex, 8n, zeroHash, []], gas: BRANCH_GAS }))

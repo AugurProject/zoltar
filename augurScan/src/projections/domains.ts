@@ -91,7 +91,6 @@ const listedTaxonomyContractKinds: readonly SystemContractKind[] = [
 	'ammRouter',
 	'deploymentStatusOracle',
 	'escalationGame',
-	'escalationGameDepositDelegate',
 	'openOracle',
 	'openOracleArbitrageExecutor',
 	'reputationToken',

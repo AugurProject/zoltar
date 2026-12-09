@@ -10,8 +10,7 @@ const weth: Address = '0x0000000000000000000000000000000000000004'
 const zeroSalt: Hex = `0x${'00'.repeat(32)}`
 const artifact = (id: number, inputs = '') => ({ abi: [{ type: 'constructor' as const, stateMutability: 'nonpayable' as const, inputs: parseAbiParameters(inputs) }], evm: { bytecode: { object: `60${id.toString(16).padStart(2, '0')}6000` } } })
 const artifacts = {
-	escalationGameDepositDelegate: artifact(2),
-	escalationGameFactory: artifact(3, 'address'),
+	escalationGameFactory: artifact(3),
 	multicall3: artifact(4),
 	openOracle: artifact(5),
 	sharedPoolPriceFeed: artifact(6),

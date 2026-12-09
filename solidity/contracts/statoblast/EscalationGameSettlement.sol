@@ -2,13 +2,12 @@
 pragma solidity 0.8.39;
 
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
-import { EscalationGameCarry } from './EscalationGameCarry.sol';
+import { EscalationGameDeposits } from './EscalationGameDeposits.sol';
 import { Deposit, NonDecisionState } from './EscalationGameTypes.sol';
-import { EscalationGameDepositDelegate } from './EscalationGameDepositDelegate.sol';
 import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
 import { ISecurityPoolReporterLedger } from './interfaces/ISecurityPoolReporterLedger.sol';
 
-abstract contract EscalationGameSettlement is EscalationGameCarry {
+abstract contract EscalationGameSettlement is EscalationGameDeposits {
 	function getLocalUnresolvedPrincipalByVaultAndOutcome(address vault, BinaryOutcomes.BinaryOutcome outcome) external view returns (uint256) {
 		require(outcome != BinaryOutcomes.BinaryOutcome.None, 'No outcome');
 		if (_isRetiredOrdinaryOutcome(uint8(outcome))) return 0;
@@ -81,11 +80,6 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 
 	function settleOrdinaryGame() external {
 		_settleOrdinaryGame(true);
-	}
-
-	function _settleOrdinaryGame(bool releaseSurplus) private returns (uint256) {
-		return
-			abi.decode(_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.settleOrdinaryGame, (releaseSurplus))), (uint256));
 	}
 
 	/// @dev Ordinary games were settled by the caller, so their winning outcome is already fixed.

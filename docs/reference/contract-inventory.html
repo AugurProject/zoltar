@@ -141,8 +141,8 @@
 							</tr>
 							<tr>
 								<td><code>EscalationGameFactory</code></td>
-								<td>The factory’s constructor deploys one game implementation with the separately deployed deposit delegate, after requiring code at that address. Every game is an EIP-1167 clone of that implementation bound to its question ledger and REP token, at the CREATE2 address <code>escalationGameAddress(questionLedger)</code> computes, so each ledger has at most one game. The factory owns every game and deploys and starts it in one call: <code>deployEscalationGame</code> on the ordinary reporting path or <code>deployEscalationGameFromFork</code> on the continuation path. Both require the calling question ledger to have a bound reporter security pool. Ordinary deployment requires a threshold above one attoREP and lowers a start bond at or above that threshold to <code>threshold - 1</code>. Games share the stateless deposit delegate while keeping their own accounting through <code>delegatecall</code>. The factory has no owner role and no later <code>resumeFromFork</code> relay.</td>
-								<td>Accept a game only after <code>EscalationGameSet</code> from a recognized question ledger. In the supported continuation path, the owning question ledger calls <code>resumeFromFork</code>, which also verifies aggregate funding.</td>
+								<td>The factory’s constructor deploys one game implementation. Every game is an EIP-1167 clone of that implementation bound to its question ledger and REP token, at the CREATE2 address <code>escalationGameAddress(questionLedger)</code> computes, so each ledger has at most one game. The factory owns every game and deploys and starts it in one call: <code>deployEscalationGame</code> on the ordinary reporting path or <code>deployEscalationGameFromFork</code> on the continuation path. Both require the calling question ledger to have a bound reporter security pool. Ordinary deployment requires a threshold above one attoREP and lowers a start bond at or above that threshold to <code>threshold - 1</code>. The factory has no owner role and no later <code>resumeFromFork</code> relay.</td>
+								<td>Accept a game only after <code>EscalationGameSet</code> from a recognized question ledger. In the supported continuation path, the owning question ledger calls <code>resumeFromFork</code>.</td>
 							</tr>
 							<tr>
 								<td><code>ShareTokenFactory</code></td>
@@ -165,11 +165,6 @@
 								<td><code>QuestionForker</code></td>
 								<td>Anyone can call the forker to prepare and materialize child question ledgers against shared security pool branch state.</td>
 								<td>It verifies the source ledger in its factory's namespace, target universe ancestry, and child lineage. Consumers identify the canonical factory independently. Reporter and settlement ledgers retain migration custody.</td>
-							</tr>
-							<tr>
-								<td><code>EscalationGameDepositDelegate</code></td>
-								<td>The EscalationGame delegate shares game storage; it records the deposits the question ledger routes to the game, installs fork carry, resumes continuations and initializes ordinary settlement. It executes in its recognized host context.</td>
-								<td>Accept resulting state and logs only when the recognized game executes the matching wrapper through <code>delegatecall</code>. State changes and events then occur in that recognized contract's context. Canonical liquidation enters through the security pool capital ledger; continuation activation enters through <code>QuestionForker</code>, which calls <code>QuestionLedger.activate</code>.</td>
 							</tr>
 							<tr>
 								<td><code>EscalationGameMath</code> and <code>SecurityPoolUtils</code></td>
@@ -238,7 +233,7 @@
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/EscalationGame.sol"><code>EscalationGame.sol</code></a
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/EscalationGameCalculations.sol"><code>EscalationGameCalculations.sol</code></a
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/EscalationGameCarry.sol"><code>EscalationGameCarry.sol</code></a
-									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/EscalationGameDepositDelegate.sol"><code>EscalationGameDepositDelegate.sol</code></a
+									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/EscalationGameDeposits.sol"><code>EscalationGameDeposits.sol</code></a
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/EscalationGameMath.sol"><code>EscalationGameMath.sol</code></a
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/EscalationGameRepCustody.sol"><code>EscalationGameRepCustody.sol</code></a
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/EscalationGameSettlement.sol"><code>EscalationGameSettlement.sol</code></a
@@ -299,7 +294,6 @@
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/interfaces/IERC1155Receiver.sol"><code>IERC1155Receiver.sol</code></a
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/interfaces/IERC165.sol"><code>IERC165.sol</code></a
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/interfaces/IEscalationGame.sol"><code>IEscalationGame.sol</code></a
-									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/interfaces/IEscalationGameDelegateContexts.sol"><code>IEscalationGameDelegateContexts.sol</code></a
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/interfaces/IReportOperations.sol"><code>IReportOperations.sol</code></a
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/interfaces/IQuestionLedger.sol"><code>IQuestionLedger.sol</code></a
 									>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/interfaces/ISecurityPoolRepairAuctionCapital.sol"><code>ISecurityPoolRepairAuctionCapital.sol</code></a

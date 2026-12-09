@@ -15,7 +15,6 @@ import type { AnvilWindowEthereum } from '../../AnvilWindowEthereum'
 import { createWriteClient, type ReadClient, type WriteClient, writeContractAndWait } from '../clients'
 import { CONTRACT_PAGE_SIZE } from './pagination'
 import { getRepTokenAddress, getZoltarAddress } from './zoltar'
-import { getInfraContractAddresses } from './deployStatoblast'
 import { requireAddress, requireArray, requireBigInt } from '../utilities'
 
 function requireContractAddress(value: `0x${string}` | null | undefined, context: string): `0x${string}` {
@@ -139,8 +138,8 @@ export const deployEscalationGameMath = async (writeClient: WriteClient) => ({
  * A game clone bound to `questionLedger` and `repToken`, over a fresh implementation that `writeClient` deploys and
  * therefore owns, so the test can start it directly instead of through the factory.
  */
-export async function deployStandaloneEscalationGame(writeClient: WriteClient, questionLedger: Address, repToken: Address, depositDelegate: Address = getInfraContractAddresses().escalationGameDepositDelegate) {
-	const implementation = await deployContract(writeClient, encodeDeployData({ abi: statoblast_EscalationGame_EscalationGame.abi, bytecode: `0x${statoblast_EscalationGame_EscalationGame.evm.bytecode.object}`, args: [depositDelegate] }))
+export async function deployStandaloneEscalationGame(writeClient: WriteClient, questionLedger: Address, repToken: Address) {
+	const implementation = await deployContract(writeClient, `0x${statoblast_EscalationGame_EscalationGame.evm.bytecode.object}`)
 	return await deployContract(writeClient, boundCloneInitCode(implementation, encodeAbiParameters([{ type: 'address' }, { type: 'address' }], [questionLedger, repToken])))
 }
 

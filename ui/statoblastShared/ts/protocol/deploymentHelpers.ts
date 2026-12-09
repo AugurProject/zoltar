@@ -7,7 +7,6 @@ import { createStatoblastInitCodes } from '@zoltar/statoblast-shared/deployment/
 import { mapSecurityPoolModules, SECURITY_POOL_MODULE_IDS, type SecurityPoolModuleId } from '@zoltar/statoblast-shared/deployment/deploymentAddresses'
 import { statoblast_Multicall3_Multicall3 } from '@zoltar/ui-core-shared/contractArtifact.js'
 import {
-	statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate,
 	statoblast_QuestionForker_QuestionForker,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger,
 	statoblast_SecurityPoolCapitalLifecycleDelegate_SecurityPoolCapitalLifecycleDelegate,
@@ -50,7 +49,6 @@ const SECURITY_POOL_MODULES: Readonly<Record<SecurityPoolModuleId, { artifact: M
 
 const statoblastInitCodes = createStatoblastInitCodes(
 	{
-		escalationGameDepositDelegate: statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate,
 		escalationGameFactory: statoblast_factories_EscalationGameFactory_EscalationGameFactory,
 		multicall3: statoblast_Multicall3_Multicall3,
 		openOracle: statoblast_openOracle_OpenOracle_OpenOracle,
@@ -63,9 +61,9 @@ const statoblastInitCodes = createStatoblastInitCodes(
 	{ proxyDeployerAddress: PROXY_DEPLOYER_ADDRESS, zeroSalt: ZERO_SALT },
 )
 
-const { getEscalationGameFactoryByteCode, getSharedPoolPriceFeedImplementationByteCode, getSecurityPoolFactoryByteCode, getQuestionForkerByteCode, getSecurityPoolModuleByteCode, getShareTokenFactoryByteCode } = statoblastInitCodes
+const { escalationGameFactoryByteCode, getSharedPoolPriceFeedImplementationByteCode, getSecurityPoolFactoryByteCode, getQuestionForkerByteCode, getSecurityPoolModuleByteCode, getShareTokenFactoryByteCode } = statoblastInitCodes
 
-export { getEscalationGameFactoryByteCode, getSharedPoolPriceFeedImplementationByteCode, getSecurityPoolFactoryByteCode, getQuestionForkerByteCode, getShareTokenFactoryByteCode }
+export { escalationGameFactoryByteCode, getSharedPoolPriceFeedImplementationByteCode, getSecurityPoolFactoryByteCode, getQuestionForkerByteCode, getShareTokenFactoryByteCode }
 
 /** Every security pool is a clone of this implementation that binds its 13-word configuration. */
 export const SECURITY_POOL_BINDING_WORDS = 13
@@ -94,8 +92,7 @@ export function getInfraStepConstructorArguments(profile: NetworkProfile = getRu
 		sharedPoolPriceFeedImplementation: constructorArgumentsFromInitCode(getSharedPoolPriceFeedImplementationByteCode(profile.wethAddress, addresses.openOracle), statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.evm.bytecode.object),
 		...mapSecurityPoolModules(id => constructorArgumentsFromInitCode(getSecurityPoolModuleByteCode(id), SECURITY_POOL_MODULES[id].artifact.evm.bytecode.object)),
 		questionForker: constructorArgumentsFromInitCode(getQuestionForkerByteCode(addresses.zoltar), statoblast_QuestionForker_QuestionForker.evm.bytecode.object),
-		escalationGameDepositDelegate: '',
-		escalationGameFactory: constructorArgumentsFromInitCode(getEscalationGameFactoryByteCode(addresses.escalationGameDepositDelegate), statoblast_factories_EscalationGameFactory_EscalationGameFactory.evm.bytecode.object),
+		escalationGameFactory: '',
 		securityPoolFactory: constructorArgumentsFromInitCode(getSecurityPoolFactoryByteCode(addresses), statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.evm.bytecode.object),
 	}
 }

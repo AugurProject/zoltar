@@ -127,7 +127,7 @@ function getExpectedEscalationGameBytecodeSnapshot(actualSnapshot: EscalationGam
 	}
 }
 
-test('EscalationGame storage layout matches the shared delegate accounting', () => {
+test('EscalationGame storage layout stays packed in declaration order', () => {
 	const escalationGameOutput = getEscalationGameOutput()
 	const storageLayout = normalizeStorageLayout(escalationGameOutput)
 

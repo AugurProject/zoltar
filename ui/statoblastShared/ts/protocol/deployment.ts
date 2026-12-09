@@ -17,27 +17,26 @@ import {
 	loadDeploymentStatusSnapshotFromCode,
 	withExpectedDeploymentRuntimeCodeHashes,
 } from '@zoltar/ui-zoltar-shared/protocol/deployment.js'
-import { getInfraContractAddresses, getEscalationGameFactoryByteCode, getInfraStepConstructorArguments, getSharedPoolPriceFeedImplementationByteCode, getSecurityPoolFactoryByteCode, getQuestionForkerByteCode, securityPoolModuleDeployments, getShareTokenFactoryByteCode } from './deploymentHelpers.js'
+import { getInfraContractAddresses, escalationGameFactoryByteCode, getInfraStepConstructorArguments, getSharedPoolPriceFeedImplementationByteCode, getSecurityPoolFactoryByteCode, getQuestionForkerByteCode, securityPoolModuleDeployments, getShareTokenFactoryByteCode } from './deploymentHelpers.js'
 import { DeploymentStatusOracle_DeploymentStatusOracle } from '@zoltar/ui-core-shared/contractArtifact.js'
-import { statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate, statoblast_openOracle_OpenOracle_OpenOracle } from '../contractArtifact.js'
+import { statoblast_openOracle_OpenOracle_OpenOracle } from '../contractArtifact.js'
 import { constructorArgumentsFromInitCode, createDeploymentStatusOracleAddressHelper } from '@zoltar/core-shared/deployment/deploymentAddresses'
 import { PROXY_DEPLOYER_ADDRESS, ZERO_SALT } from './deploymentHelpers.js'
 
 export { loadErc20Balance } from '@zoltar/ui-zoltar-shared/protocol/deployment.js'
 
 export const EXPECTED_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
-	escalationGameDepositDelegate: '0x792fed38535a321e6d8e3f1a9d95e8f145610192aec831925e0466be66b3e001',
-	escalationGameFactory: '0x04579c0723f7879569f2fb1ee624719ac07d0cb4d04c66cd114d8215d343d194',
+	escalationGameFactory: '0x4ce1aa6d0a34bcdc948d990f9e990b0ea73d1b5b87c8e7e08d8d01e73acb4d54',
 	openOracle: '0x994db45e5c25cab071f7f8cfecbe28badd177f9015fd8efe58f17dbf18aab408',
 	sharedPoolPriceFeedImplementation: '0x5a6e3a733432bb65c893dea90755899daaa290d5cd998883089d5704a87c639f',
-	securityPoolFactory: '0x0b0dac6dcf7cdd2df27558fbe826593b28a8a6d2494b73276b58ed7621290e2c',
+	securityPoolFactory: '0x510e0f262e362d56717756a7a65a62f8f6800034573cb2f209c37bbdfc9e7436',
 	questionForker: '0xafa936d5491f1e9ab93102be517190ee80b9710cbf68aa200d31d01a9c12b5b1',
 	shareTokenFactory: '0xbe25e5987319441e5c167079d5cca4afe50db5cf262767c031571c06155163f1',
 }
 
 const EXPECTED_NO_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
 	...EXPECTED_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES,
-	securityPoolFactory: '0xc24268833d20160bb7d2d0b9906c252036672aeee6d48fb379d4db2f37d26946',
+	securityPoolFactory: '0xfb6243aaddc18353e8218630109990da61807dc543c17ca41236049ab907ee8b',
 	questionForker: '0x0c546215df70585522151551e62323bff22f65206ef7bae34347a58ace8910c1',
 	shareTokenFactory: '0xfba1a5019745180cbd5801834aecb1a73b17dbb237e27b41710ba925135ad6c3',
 }
@@ -77,7 +76,6 @@ function moduleRuntimeCode(module: (typeof securityPoolModuleDeployments)[number
 }
 
 const STATIC_STATOBLAST_DEPLOYMENT_ARTIFACT_RUNTIME_CODE_BY_STEP_ID = {
-	escalationGameDepositDelegate: `0x${statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate.evm.deployedBytecode.object}`,
 	openOracle: `0x${statoblast_openOracle_OpenOracle_OpenOracle.evm.deployedBytecode.object}`,
 } satisfies Readonly<Partial<Record<DeploymentStepId, Hex>>>
 
@@ -91,18 +89,17 @@ export function assertStaticStatoblastDeploymentArtifactRuntimeCodeHashes(
 }
 
 const EXPECTED_MAINNET_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
-	escalationGameDepositDelegate: '0x792fed38535a321e6d8e3f1a9d95e8f145610192aec831925e0466be66b3e001',
-	escalationGameFactory: '0x04579c0723f7879569f2fb1ee624719ac07d0cb4d04c66cd114d8215d343d194',
+	escalationGameFactory: '0x4ce1aa6d0a34bcdc948d990f9e990b0ea73d1b5b87c8e7e08d8d01e73acb4d54',
 	openOracle: '0x994db45e5c25cab071f7f8cfecbe28badd177f9015fd8efe58f17dbf18aab408',
 	sharedPoolPriceFeedImplementation: '0x833e25ecbb7113ea2f636008addba6f5b85f09b06ea0f8d376654bea8332855d',
-	securityPoolFactory: '0xcfe54a05c890a078e45c9a3aea0e2e3422939e28f4593340e1690d819f262c86',
+	securityPoolFactory: '0x688cbb805ccfb1fc9b564e8d299ee14435183e9d97d36e7a743c78a150aa77f1',
 	questionForker: '0x0759109e3a376ec799f47e22d5d572b12687dcb080d12ebdd762192f965c073e',
 	shareTokenFactory: '0x061ff27ee51cc29ba34a580595785e78339ed7553b43a3724dde7a9f5f30d458',
 }
 
 const EXPECTED_NO_MAINNET_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
 	...EXPECTED_MAINNET_RUNTIME_CODE_HASHES,
-	securityPoolFactory: '0x4abbb303a56bf09be1d95a29115cf6249a23c17f98ff7825e3ab7a444f376e25',
+	securityPoolFactory: '0xb2497626c7519808f1ebf7307b5003f2ff9ee671f107c56102f9bb9dd0f2c38f',
 	questionForker: '0x0d951cc70587f86b9dc7e5dab92da5c08f6af8fad5be78f9dc4e1abd717962ba',
 	shareTokenFactory: '0xa950e14c83e3a98ca3ed195e03d9d8fd5c1a1173cab659aa11cdab663c9eb1d1',
 }
@@ -158,18 +155,11 @@ export function getDeploymentSteps(profile: NetworkProfile = getRuntimeNetworkPr
 			deploy: async client => await deployViaProxy(client, getQuestionForkerByteCode(addresses.zoltar)),
 		},
 		{
-			id: 'escalationGameDepositDelegate',
-			label: deploymentCopy.reportingDepositsContract,
-			address: addresses.escalationGameDepositDelegate,
-			dependencies: ['proxyDeployer'],
-			deploy: async client => await deployViaProxy(client, `0x${statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate.evm.bytecode.object}`),
-		},
-		{
 			id: 'escalationGameFactory',
 			label: deploymentCopy.reportingGameDeploymentContract,
 			address: addresses.escalationGameFactory,
-			dependencies: ['proxyDeployer', 'escalationGameDepositDelegate'],
-			deploy: async client => await deployViaProxy(client, getEscalationGameFactoryByteCode(addresses.escalationGameDepositDelegate)),
+			dependencies: ['proxyDeployer'],
+			deploy: async client => await deployViaProxy(client, escalationGameFactoryByteCode),
 		},
 		{
 			id: 'securityPoolFactory',
@@ -232,7 +222,6 @@ function getStatoblastDeploymentStatusOracleStepAddresses(profile = getRuntimeNe
 		addresses.shareTokenFactory,
 		addresses.sharedPoolPriceFeedImplementation,
 		addresses.questionForker,
-		addresses.escalationGameDepositDelegate,
 		addresses.escalationGameFactory,
 		addresses.securityPoolFactory,
 		...securityPoolModuleDeployments.map(module => addresses[module.id]),
