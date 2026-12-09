@@ -1,5 +1,10 @@
 # INV-59 installed public payments
 
+> **Historical only.** Main `4e35331bcc` replaced the Services cash queues modelled here with settlement-owed
+> capital fees and the capital ledger's burn queue, and rewrote the INV-59 catalogue text. The current-source
+> proof is [Main](../Main/README.md). This tree is kept as a record of the earlier design and is not evidence for
+> the current clause.
+
 Baseline `9a866d6895`. This package closes the decoded installation-to-payment
 joins for `withdrawCapitalCash()`, capital ledger `flushBurn()`, and Services
 `flushBurn(uint248)`. The published installation package supplies the separate

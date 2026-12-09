@@ -1,5 +1,10 @@
 # INV-59 installation
 
+> **Historical only.** Main `4e35331bcc` replaced the Services cash queues modelled here with settlement-owed
+> capital fees and the capital ledger's burn queue, and rewrote the INV-59 catalogue text. The current-source
+> proof is [Main](../Main/README.md). This tree is kept as a record of the earlier design and is not evidence for
+> the current clause.
+
 Baseline `20b89dd32a7ea763ceaf71ad7c4e92277aaf2b48`.
 
 `Installed` relates decoded installation observations to successful creation

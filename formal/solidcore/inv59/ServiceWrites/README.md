@@ -1,5 +1,10 @@
 # INV-59 service writes
 
+> **Historical only.** Main `4e35331bcc` replaced the Services cash queues modelled here with settlement-owed
+> capital fees and the capital ledger's burn queue, and rewrote the INV-59 catalogue text. The current-source
+> proof is [Main](../Main/README.md). This tree is kept as a record of the earlier design and is not evidence for
+> the current clause.
+
 > Deferred service cash has an owner or a fixed burn destination. Claiming a capital ledger’s assigned cash cannot consume its neighbor’s allocation. Flushing a pending burn pays only the burn address. If delivery reverts, the pending amount remains claimable and can be flushed after delivery resumes.
 
 Baseline `45b5bbdd598a3b718a3a98978bb347123f5efb71`. The replay compares

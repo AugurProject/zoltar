@@ -1,0 +1,16 @@
+{
+	"catalogue": {
+		"inv-59": "b0995fd3e7f4907290ccafd3f9f51889592e9f26ad953971d282dae55903f43d"
+	},
+	"sources": {
+		"contracts/Collateral.sol": "420da5cbd98b343accf4eb7322f8dec171f24a876542a995272a2caf28d330b7",
+		"contracts/Constants.sol": "2167c7510ccc9e93fdb6ea6b6fa89007c41a438db00274d99dcb9b37b2d68786",
+		"contracts/statoblast/SecurityPool.sol": "866c46883d39d9a53ba51cee8b8e539333bb1d1d420e0dab1d0b19df89ed5184",
+		"contracts/statoblast/SecurityPoolCapitalLedger.sol": "34853c32c53ec35e54b2bf350d333621769c78812e7535744a5dcc3f0b55cbe5",
+		"contracts/statoblast/SecurityPoolCapitalLifecycleDelegate.sol": "24f37e3e5c81080b944a04e97d301619642f18153ad3bc20e3b5ef34a03d09a9",
+		"contracts/statoblast/SecurityPoolCapitalRepairAuctionDelegate.sol": "5728058583dc426b307db0ce180d08ca9bea7753657813a3e632039ad4969084",
+		"contracts/statoblast/SecurityPoolCapitalState.sol": "778ddd08ea60f7f51b8d0c1c9964d7a16f51179e973bb73d2c85cf418e2d332f",
+		"contracts/statoblast/SecurityPoolCommitmentIndex.sol": "e1c97c9bc270de4dac6054f5a64d54fe78aa91cc6471ea7ada1681f155ebaf9e",
+		"contracts/statoblast/SecurityPoolSettlement.sol": "23bb908670e1f8b1c66e2d14eb40a2aef38cd356f8965c17c28423a86fcb2fce"
+	}
+}

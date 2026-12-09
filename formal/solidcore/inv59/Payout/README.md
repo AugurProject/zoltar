@@ -1,5 +1,10 @@
 # INV-59 payout replay
 
+> **Historical only.** Main `4e35331bcc` replaced the Services cash queues modelled here with settlement-owed
+> capital fees and the capital ledger's burn queue, and rewrote the INV-59 catalogue text. The current-source
+> proof is [Main](../Main/README.md). This tree is kept as a record of the earlier design and is not evidence for
+> the current clause.
+
 Run the payout projection with Python 3.10+, the checkout's Bun dependencies,
 Solidity 0.8.35, and Lean 4.36.0.
 

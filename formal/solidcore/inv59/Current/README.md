@@ -1,5 +1,10 @@
 # INV-59 payment correspondence at the Services cleanup
 
+> **Historical only.** Main `4e35331bcc` replaced the Services cash queues modelled here with settlement-owed
+> capital fees and the capital ledger's burn queue, and rewrote the INV-59 catalogue text. The current-source
+> proof is [Main](../Main/README.md). This tree is kept as a record of the earlier design and is not evidence for
+> the current clause.
+
 Solidity baseline `6d939ad55a442a01d033d6b90f6d11e11f482f5a`. The Services changes entered at `a6fa932901`. The replay checks that subsequent trading changes lie outside the compiler-resolved imports of the Statoblast contracts.
 
 Services has one writer to `pendingBurnCash`. Public `flushBurn(uint248)`

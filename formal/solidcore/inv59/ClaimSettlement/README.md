@@ -1,5 +1,10 @@
 # INV-59 installed claim settlement
 
+> **Historical only.** Main `4e35331bcc` replaced the Services cash queues modelled here with settlement-owed
+> capital fees and the capital ledger's burn queue, and rewrote the INV-59 catalogue text. The current-source
+> proof is [Main](../Main/README.md). This tree is kept as a record of the earlier design and is not evidence for
+> the current clause.
+
 Baseline `f5c67d2133ab35c577a0677bf2836e6d10301af3`.
 
 `installed_claim` derives `committedClaim` from opening storage and the

@@ -1,5 +1,10 @@
 # INV-59 — Deferred service cash
 
+> **Historical only.** Main `4e35331bcc` replaced the Services cash queues modelled here with settlement-owed
+> capital fees and the capital ledger's burn queue, and rewrote the INV-59 catalogue text. The current-source
+> proof is [Main](Main/README.md). This tree is kept as a record of the earlier design and is not evidence for
+> the current clause.
+
 Use the [current payment replay](Current/README.md) at its compiler baseline
 `6d939ad55a`. The Services change entered at `a6fa932901`. The source and replay description below refer to the
 historical baseline.
