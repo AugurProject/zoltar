@@ -180,6 +180,7 @@ contract SecurityPool is ISecurityPool {
 		settlement.initialize(book, address(services), origin.universeId, CheckedCast.toUint48(block.timestamp));
 		reporters.initialize(origin.universeId);
 		_createCapital(origin.universeId);
+		forkController.activateOrigin();
 	}
 
 	modifier nonReentrant() {
@@ -195,15 +196,6 @@ contract SecurityPool is ISecurityPool {
 	modifier onlyForkController() {
 		require(msg.sender == address(forkController), 'Only fork coordinator');
 		_;
-	}
-	/// @notice Opens this pool's shared price feed namespace and activates the origin universe.
-	/// @dev The factory calls this once, in the transaction that creates the pool, so no one
-	/// can use or fund the pool before setup completes.
-	function initialize() external {
-		require(msg.sender == address(factory), 'Only security pool factory');
-		require(!forkController.isReady(originUniverseId), 'Security pool initialized');
-		factory.initializeSecurityPoolPriceFeed(originUniverseId, initialReportPriorityFeeAttoEthPerGas);
-		forkController.activateOrigin();
 	}
 	function questionCount() external view returns (uint256) {
 		return questions.length;
@@ -248,7 +240,7 @@ contract SecurityPool is ISecurityPool {
 		pool = factory.getQuestionLedger(address(this), questionId, originUniverseId);
 		if (address(pool) != address(0)) return pool;
 		require(zoltar.getForkTime(originUniverseId) == 0, 'Origin universe forked');
-		pool = factory.deploySecurityPoolQuestionLedger(originUniverseId, questionId, statoblastSecurityMultiplierBps, initialReportPriorityFeeAttoEthPerGas);
+		pool = factory.deploySecurityPoolQuestionLedger(originUniverseId, questionId);
 		// The factory rejects a question that has already ended.
 		require(pool.questionData().getQuestionEndDate(questionId) - block.timestamp <= maximumQuestionHorizonSeconds, 'Question outside security pool horizon');
 		questions.push(questionId);

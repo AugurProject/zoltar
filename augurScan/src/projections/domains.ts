@@ -60,7 +60,7 @@ const eventDomains: Readonly<Record<string, EventDomainDefinition>> = {
 	...definitions('risk', 'vault', ['RepairAuctionBidClaimed'], ['bidder']),
 	...definitions('risk', 'capital-position', ['CommitmentCured', 'CommitmentTakenOver', 'RepairAuctionCohortInstalled'], ['positionId', 'sourceId']),
 	...definitions('risk', 'security-pool', ['QuestionRegistered', 'CompleteSetsFunded', 'UniversePrepared', 'RetirementServed', 'CapitalPriceAccepted', 'UnassignedFeesBurned']),
-	...definitions('risk', 'security-pool', ['SecurityPoolDeployed', 'SecurityPoolRegistered'], ['securityPool']),
+	...definitions('risk', 'security-pool', ['SecurityPoolDeployed'], ['securityPool']),
 	...definitions('oracle', 'price-feed', ['SharedPriceFeedRegistered'], ['priceFeed']),
 	...definitions('fork', 'security-pool-branch', ['ForkFrozen', 'BranchChosen', 'BranchStarted', 'BranchActivated', 'NeutralCashRecovered', 'ReporterForkFrozen'], ['universeId']),
 	// The reporter ledger creates a child's reporter escrow under the forked source universe.

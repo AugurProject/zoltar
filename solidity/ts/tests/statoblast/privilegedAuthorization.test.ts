@@ -10,6 +10,7 @@ import { createWriteClient, writeContractAndWait } from '../../testSupport/simul
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { getQuestionLedgersEscalationGame, getSettlementCollateralAttoEth } from '../../testSupport/simulator/utils/contracts/questionLedger'
 import { approveToken, getERC20Balance, getETHBalance } from '../../testSupport/simulator/utils/utilities'
+import { shareTokenSupply } from '../../testSupport/simulator/utils/contracts/statoblast'
 import {
 	ReputationToken_ReputationToken,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
@@ -189,11 +190,11 @@ describe('Statoblast: privileged authorization matrix', () => {
 		assert.strictEqual(await canonicalLedger(childUniverse), zeroAddress)
 		const attacker = createWriteClient(mockWindow, TEST_ADDRESSES[1])
 		const tokenId = (fixture.genesisUniverse << 8n) | 1n
-		const supplyBefore = await client.readContract({ abi: tokenAbi, address: shareToken, functionName: 'totalSupply', args: [tokenId] })
+		const supplyBefore = await shareTokenSupply(client, shareToken, tokenId)
 		await assert.rejects(attacker.writeContract({ abi: tokenAbi, address: shareToken, functionName: 'mintCompleteSets', args: [fixture.genesisUniverse, attacker.account.address, 1n] }), /ShareToken caller is not authorized to mint complete sets/)
 		await assert.rejects(attacker.writeContract({ abi: tokenAbi, address: shareToken, functionName: 'burnCompleteSets', args: [fixture.genesisUniverse, client.account.address, 1n] }), /ShareToken caller is not authorized to burn complete sets/)
 		await assert.rejects(attacker.writeContract({ abi: tokenAbi, address: shareToken, functionName: 'burnTokenId', args: [tokenId, client.account.address] }), /ShareToken caller is not authorized to burn this token id/)
-		assert.strictEqual(await client.readContract({ abi: tokenAbi, address: shareToken, functionName: 'totalSupply', args: [tokenId] }), supplyBefore)
+		assert.strictEqual(await shareTokenSupply(client, shareToken, tokenId), supplyBefore)
 	})
 
 	test('pool-only escalation deposit and withdrawal selectors reject direct callers', async () => {

@@ -1,11 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { balanceOfShares } from '../testSupport/simulator/utils/contracts/statoblast'
+import { balanceOfShares, outcomeShareSupply } from '../testSupport/simulator/utils/contracts/statoblast'
 import { getRepTokenAddress } from '../testSupport/simulator/utils/contracts/zoltar'
 import { getERC20Balance } from '../testSupport/simulator/utils/utilities'
 import { writeContractAndWait } from '../testSupport/simulator/utils/clients'
 import {
 	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
-	statoblast_tokens_ShareToken_ShareToken as shareArtifact,
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
@@ -60,7 +59,7 @@ describe('Security pool cross-question conservation model', () => {
 					const snapshot = await owner.readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'snapshotQuestion', args: [question.questionLedger] })
 					expect(snapshot.questionCashAttoEth).toBe(question.cash)
 					expect(snapshot.outcomeSupplyAttoShares).toBe(question.cash)
-					const supplies = await Promise.all([0, 1, 2].map(outcome => owner.readContract({ abi: shareArtifact.abi, address: question.shareToken, functionName: 'totalSupplyForOutcome', args: [fixture.base.genesisUniverse, outcome] })))
+					const supplies = await Promise.all([0, 1, 2].map(outcome => outcomeShareSupply(owner, question.shareToken, fixture.base.genesisUniverse, outcome)))
 					expect(supplies).toEqual([question.cash, question.cash, question.cash])
 					expect(snapshot.demandAttoEth).toBe(questions.reduce((sum, item) => sum + item.cash, 0n))
 					expect(await balanceOfShares(owner, question.shareToken, fixture.base.genesisUniverse, trader.account.address)).toEqual([question.cash, question.cash, question.cash])
