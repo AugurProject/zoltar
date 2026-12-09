@@ -218,7 +218,7 @@ describe('audit4: carried claims three generations deep', () => {
 			expect(await e2e.rep(child.universe, ledger)).toBe(0n)
 			expect(await e2e.rep(child.universe, child.pool)).toBe(0n)
 			expect(supplyBefore - (await e2e.supply(child.universe))).toBe(burn + residual)
-			expect(await owner.readContract({ ...e2e.game(child.game), functionName: 'totalDisputeStakedAttoRep' })).toBe(0n)
+			expect(await owner.readContract({ ...e2e.game(child.game), functionName: 'getDisputeBackingAttoRep' })).toBe(0n)
 			return { paid, burn, residual }
 		}
 		const settledAAA = await settle(childAAA, YES, backingAAA)

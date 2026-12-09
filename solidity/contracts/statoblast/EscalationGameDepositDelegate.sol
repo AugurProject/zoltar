@@ -38,7 +38,6 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 			require(EscalationGameRepCustody.balance(custody) >= ordinaryWinningReserveAttoRep, 'Winner reserve underfunded');
 			ordinarySettlementOutcome = outcome;
 			ordinarySettlementInitialized = true;
-			totalDisputeStakedAttoRep = winningPrincipal;
 			emit OrdinarySettlementInitialized(outcome, winningPrincipal, ordinaryWinningReserveAttoRep);
 		}
 		if (!releaseSurplus) return 0;
@@ -55,7 +54,7 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 	/// resolution balances of `sourceGame`, the game this fork continuation continues.
 	/// @dev The source's universe has forked, so its deposits, and those of every game it continues, are
 	/// complete; claims read them from those games. The forker names the source from the security pool reporter ledger.
-	function installForkCarry(uint256 inheritedBackingAttoRep) external {
+	function installForkCarry() external {
 		address source = sourceGame;
 		uint256[3] memory carryTotalsAttoRep = IEscalationGameCarrySource(source).getCarryTotalsAttoRep();
 		uint256[3] memory resolutionBalancesAttoRep = IEscalationGameCarrySource(source).getOutcomeBalancesAttoRep();
@@ -64,9 +63,6 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 			state.balanceAttoRep = resolutionBalancesAttoRep[index];
 			state.inheritedUnresolvedTotalAttoRep = carryTotalsAttoRep[index];
 		}
-		// No deposit can precede the installed carry, so inherited backing is the whole escrow.
-		forkCarryDisputeStakedAttoRep = inheritedBackingAttoRep;
-		totalDisputeStakedAttoRep = inheritedBackingAttoRep;
 		// The refreshed cache is the inherited median; two balances reach the threshold exactly when it does.
 		_refreshCurveCrossing();
 		if (cachedBindingCapitalAttoRep >= nonDecisionThresholdAttoRep) {
@@ -111,7 +107,6 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		OutcomeState storage selectedOutcomeState = outcomeState[outcomeIndex];
 		selectedOutcomeState.balanceAttoRep = expectedCumulativeRepAmountAttoRep;
 		_refreshCurveCrossing();
-		totalDisputeStakedAttoRep += amountAttoRep;
 		localUnresolvedPrincipalByDepositor[depositor][outcomeIndex] += amountAttoRep;
 
 		uint256 depositIndex = selectedOutcomeState.deposits.length;
@@ -120,7 +115,7 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		selectedOutcomeState.deposits.push(Deposit({depositor: depositor, amountAttoRep: amountAttoRep, cumulativeAmountAttoRep: expectedCumulativeRepAmountAttoRep}));
 		selectedOutcomeState.localUnresolvedTotalAttoRep += amountAttoRep;
 
-		emit DepositOnOutcome(depositor, outcome, amountAttoRep, depositIndex, expectedCumulativeRepAmountAttoRep, _escrowedRepOfDepositor(depositor), totalDisputeStakedAttoRep);
+		emit DepositOnOutcome(depositor, outcome, amountAttoRep, depositIndex, expectedCumulativeRepAmountAttoRep, _escrowedRepOfDepositor(depositor));
 		// The cache was refreshed after this balance write, so it is the current median.
 		if (cachedBindingCapitalAttoRep >= nonDecisionThresholdAttoRep) {
 			nonDecisionState = NonDecisionState.Local;

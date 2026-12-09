@@ -77,7 +77,7 @@ describe('Statoblast: question end and security pool principal redemption', () =
 		expect(await demand()).toBe(0n)
 		expect(await supply()).toBe(beforeSupply)
 		// Reporting uses wallet REP; it neither escrows nor delays another owner's principal.
-		expect(await fixture.owner().readContract({ ...game, functionName: 'totalDisputeStakedAttoRep' })).toBe(100n * unit)
+		expect(await fixture.owner().readContract({ ...game, functionName: 'getDisputeBackingAttoRep' })).toBe(100n * unit)
 		await expect(withdraw(1n)).rejects.toThrow()
 		await writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ ...pool(), functionName: 'withdrawFromEscalationGame', args: [QuestionOutcome.Yes, [0n]] }))
 		await redeemShares(fixture.other(), pool().address)

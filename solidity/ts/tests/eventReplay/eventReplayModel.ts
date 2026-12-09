@@ -179,7 +179,6 @@ export type ReplayState = {
 	escalationLocalUnresolvedByVault: Map<Address, Map<Address, BigIntTriple>>
 	escalationSurplusBurned: Map<Address, bigint>
 	escalationResidualRepBurned: Map<Address, bigint>
-	escalationTotalEscrowedRep: Map<Address, bigint>
 	auctionBids: Map<Address, Map<string, AuctionBidReplay>>
 	auctions: Map<Address, AuctionLifecycleReplay>
 	shareTokenBalances: Map<Address, Map<bigint, Map<Address, bigint>>>
@@ -214,7 +213,6 @@ export function createReplayState(): ReplayState {
 		escalationLocalUnresolvedByVault: new Map(),
 		escalationSurplusBurned: new Map(),
 		escalationResidualRepBurned: new Map(),
-		escalationTotalEscrowedRep: new Map(),
 		auctionBids: new Map(),
 		auctions: new Map(),
 		shareTokenBalances: new Map(),
@@ -629,7 +627,6 @@ export function reduceEscalationEvent(state: ReplayState, log: ReplayLog) {
 		lifecycle.ordinarySettlementOutcome = outcome
 		lifecycle.ordinaryWinningReserveAttoRep = requireBigInt(log.args, 'reservedAttoRep')
 		state.escalationLifecycles.set(log.emitter, lifecycle)
-		state.escalationTotalEscrowedRep.set(log.emitter, requireBigInt(log.args, 'winningPrincipalAttoRep'))
 		// These maps expose effective rights; immutable deposit evidence stays intact.
 		for (const index of [0, 1, 2] as const) {
 			if (BigInt(index) === outcome) continue
@@ -720,7 +717,6 @@ export function reduceEscalationEvent(state: ReplayState, log: ReplayLog) {
 		bundle.claimRepUnits += deposit.amountAttoRep
 		bundles.set(depositor, bundle)
 		getOrCreateNestedMap(state.escalationVaultEscrowedRep, log.emitter).set(depositor, requireBigInt(log.args, 'resultingVaultDisputeStakedAttoRep'))
-		state.escalationTotalEscrowedRep.set(log.emitter, requireBigInt(log.args, 'resultingTotalDisputeStakedAttoRep'))
 		return
 	}
 	if (log.eventName === 'LosingDepositSettled') {
@@ -750,7 +746,6 @@ export function reduceEscalationEvent(state: ReplayState, log: ReplayLog) {
 	}
 	if (log.eventName === 'VaultEscrowUpdated') {
 		getOrCreateNestedMap(state.escalationVaultEscrowedRep, log.emitter).set(requireAddress(log.args, 'vault'), requireBigInt(log.args, 'disputeStakedRepByVaultAttoRep'))
-		state.escalationTotalEscrowedRep.set(log.emitter, requireBigInt(log.args, 'totalDisputeStakedAttoRep'))
 		return
 	}
 	if (log.eventName === 'EscalationSurplusBurned') {

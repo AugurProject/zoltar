@@ -221,7 +221,7 @@ describe('Escalation math parity', () => {
 		await depositOnOutcomeViaTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, secondWinningDepositAmount)
 		await depositOnOutcomeViaTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.No, losingDepositAmount)
 
-		const child = await deployForkContinuationEscalationGame(0n, firstWinningDepositAmount + secondWinningDepositAmount + losingDepositAmount, { source: parent.escalationGameAddress })
+		const child = await deployForkContinuationEscalationGame(0n, { source: parent.escalationGameAddress })
 		const childBindingCapital = await readBindingCapital(child.escalationGameAddress)
 		assert.strictEqual(childBindingCapital, losingDepositAmount, 'child fork should inherit the parent binding-capital depth')
 		await advanceForkContinuationPastStart(child.escalationGameAddress, recursiveResolutionTargetCost)

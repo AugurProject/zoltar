@@ -132,7 +132,7 @@ describe('Escalation Game: lifecycle and guards', () => {
 	})
 
 	test('a continuation installs its carry as it starts, from a real source only', async () => {
-		const startArgs = (source: Address) => [reportBond, nonDecisionThresholdAttoRep, 0n, QuestionOutcome.None, false, 0n, source] as const
+		const startArgs = (source: Address) => [reportBond, nonDecisionThresholdAttoRep, 0n, QuestionOutcome.None, false, source] as const
 		const fork = await deployEscalationGameWithProofPool()
 		const start = (source: Address) => client.simulateContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: fork.escalationGameAddress, functionName: 'startFromFork', args: startArgs(source) })
 		await assert.rejects(start(zeroAddress), /Bad source game/)
@@ -186,7 +186,7 @@ describe('Escalation Game: lifecycle and guards', () => {
 		await assert.rejects(record(full.testQuestionLedgerAddress, reportBond, nonDecisionThresholdAttoRep + reportBond), /Outcome full/)
 
 		const resolved = await deployEscalationGameWithProofPool()
-		await startEscalationFromFork(resolved.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, ESCALATION_TIME_LENGTH, QuestionOutcome.Yes, 0n, { carryTotals: [0n, 0n, 0n] })
+		await startEscalationFromFork(resolved.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, ESCALATION_TIME_LENGTH, QuestionOutcome.Yes, { carryTotals: [0n, 0n, 0n] })
 		await resumeEscalationFromFork(resolved.escalationGameAddress)
 		await mockWindow.advanceTime(FRESH_FORK_RESPONSE_PERIOD + 1n)
 		await assert.rejects(
@@ -205,7 +205,7 @@ describe('Escalation Game: lifecycle and guards', () => {
 		test(`an expired continuation rejects a response at elapsed ${elapsed} without a fresh grace period`, async () => {
 			const parent = await deployEscalationGameTestQuestionLedger()
 			await depositOnOutcomeViaProofTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, 100n * reportBond)
-			const child = await deployForkContinuationEscalationGame(0n, 100n * reportBond, { source: parent.escalationGameAddress })
+			const child = await deployForkContinuationEscalationGame(0n, { source: parent.escalationGameAddress })
 			await fundEscalationGame(child.escalationGameAddress, 300n * reportBond)
 			await resumeEscalationFromFork(child.escalationGameAddress)
 			const resumedAt = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'forkResumedAt' })
@@ -273,7 +273,7 @@ describe('Escalation Game: lifecycle and guards', () => {
 		const parentCarryTotal = await readCarryTotal(client, parent.escalationGameAddress, QuestionOutcome.Yes)
 
 		const child = await deployEscalationGameWithProofPool()
-		await startEscalationFromFork(child.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, ESCALATION_TIME_LENGTH, QuestionOutcome.Yes, parentCarryTotal, { source: parent.escalationGameAddress })
+		await startEscalationFromFork(child.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, ESCALATION_TIME_LENGTH, QuestionOutcome.Yes, { source: parent.escalationGameAddress })
 		await resumeEscalationFromFork(child.escalationGameAddress)
 		await mockWindow.advanceTime(FRESH_FORK_RESPONSE_PERIOD + 1n)
 		assert.strictEqual(await getQuestionResolution(client, child.escalationGameAddress), QuestionOutcome.Yes, 'the carried balances should resolve to the fixed child outcome')

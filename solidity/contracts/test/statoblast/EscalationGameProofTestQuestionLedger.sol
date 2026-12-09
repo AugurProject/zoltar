@@ -98,6 +98,11 @@ contract EscalationGameProofTestQuestionLedger {
 		return timestamp;
 	}
 
+	/// @dev A fork-fixed question is final from the branch anchor, which this identity clock places at resume.
+	function fixedQuestionFinalAfter(uint248, uint256) external view virtual returns (uint48) {
+		return securityPoolTimeForNative(0, 0);
+	}
+
 	function registerReporterGame(address game) external virtual {
 		require(game == address(escalationGame), 'Wrong test game');
 	}

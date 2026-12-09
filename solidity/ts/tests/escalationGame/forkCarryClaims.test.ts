@@ -40,7 +40,7 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 
 	// A child continuing `parent`, resumed and past its curve so `Yes` is final.
 	const deployFinalChildOf = async (parent: Address) => {
-		const child = await deployForkContinuationEscalationGame(0n, await readCarryTotal(client, parent, QuestionOutcome.Yes), { source: parent })
+		const child = await deployForkContinuationEscalationGame(0n, { source: parent })
 		await advanceForkContinuationPastStart(child.escalationGameAddress, recursiveResolutionTargetCost)
 		return child
 	}
@@ -89,7 +89,7 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 	})
 
 	test('an empty fork carry installs and records its source game', async () => {
-		const child = await deployForkContinuationEscalationGame(0n, 0n, { carryTotals: [0n, 0n, 0n] })
+		const child = await deployForkContinuationEscalationGame(0n, { carryTotals: [0n, 0n, 0n] })
 		assert.notStrictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'sourceGame' }), zeroAddress, 'an empty carry still names its source')
 		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'sourceGame' }), child.testQuestionLedgerAddress)
 		assert.deepStrictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'getCarryTotalsAttoRep' }), [0n, 0n, 0n])
@@ -115,7 +115,7 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 
 	test('a carried deposit larger than the inherited total cannot consume unrelated local principal', async () => {
 		// The stand-in source exports a smaller Yes total than the deposit it later reports at index 0.
-		const child = await deployForkContinuationEscalationGame(-FRESH_FORK_RESPONSE_PERIOD, 0n, { carryTotals: [0n, reportBond, 0n] })
+		const child = await deployForkContinuationEscalationGame(-FRESH_FORK_RESPONSE_PERIOD, { carryTotals: [0n, reportBond, 0n] })
 		await writeContractAndWait(client, () =>
 			client.writeContract({
 				abi: test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger.abi,
@@ -141,8 +141,7 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 		const unrelated = await deployEscalationGameTestQuestionLedger()
 		await depositOnOutcomeViaProofTestQuestionLedger(unrelated.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, reportBond)
 
-		const carried = await readCarryTotal(client, parent.escalationGameAddress, QuestionOutcome.Yes)
-		const child = await deployForkContinuationEscalationGame(0n, carried + (await readCarryTotal(client, parent.escalationGameAddress, QuestionOutcome.No)), { source: parent.escalationGameAddress })
+		const child = await deployForkContinuationEscalationGame(0n, { source: parent.escalationGameAddress })
 		await assert.rejects(claimCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress, QuestionOutcome.Yes, 0n), /Question not final/)
 		await advanceForkContinuationPastStart(child.escalationGameAddress, recursiveResolutionTargetCost)
 
@@ -159,9 +158,9 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 	})
 
 	test('a continuation starts with its carry and its backing, so it resumes without a funding step', async () => {
-		const child = await deployForkContinuationEscalationGame(0n, reportBond, { carryTotals: [0n, reportBond, 0n] })
+		const child = await deployForkContinuationEscalationGame(0n, { carryTotals: [0n, reportBond, 0n] })
 		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'getDisputeBackingAttoRep' }), reportBond)
-		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'totalDisputeStakedAttoRep' }), reportBond)
+		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'getDisputeBackingAttoRep' }), reportBond)
 		await advanceForkContinuationPastStart(child.escalationGameAddress)
 	})
 })

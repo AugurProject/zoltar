@@ -6,9 +6,6 @@ import { CheckedCast } from '../CheckedCast.sol';
 import { IERC20 } from '../IERC20.sol';
 import { SafeERC20Ops } from '../SafeERC20Ops.sol';
 import { IQuestionLedger } from './interfaces/IQuestionLedger.sol';
-import { SecurityPoolReporterLedger } from './SecurityPoolReporterLedger.sol';
-import { SecurityPoolSettlement } from './SecurityPoolSettlement.sol';
-import { SecurityPoolSettlementBook } from './SecurityPoolSettlementBook.sol';
 import { ISecurityPoolReporterLedger } from './interfaces/ISecurityPoolReporterLedger.sol';
 import { ISecurityPool } from './interfaces/ISecurityPool.sol';
 
@@ -30,21 +27,6 @@ library EscalationGameRepCustody {
 		address ledgerAddress = address(ISecurityPool(authority).reporters());
 		require(ledgerAddress.code.length != 0, 'Security pool reporter ledger is missing');
 		return ISecurityPoolReporterLedger(ledgerAddress);
-	}
-
-	/// @dev Fixed questions retain their inherited cutoff through unrelated forks,
-	/// including questions with trader shares but no reporter deposits or game.
-	function fixedQuestionFinalAfter(address authority, uint248 universe, uint256 questionId) internal view returns (uint48) {
-		ISecurityPool root = ISecurityPool(authority);
-		(SecurityPoolReporterLedger.Question memory reporter, ) = root.reporters().question(universe, questionId);
-		if (reporter.finalAfter != 0) return reporter.finalAfter;
-		// Every security pool has settlement custody from creation; an authority without one has no fixed claims.
-		SecurityPoolSettlement settlement = root.settlement();
-		if (address(settlement) == address(0)) return 0;
-		uint64 bookId = settlement.bookIds(universe);
-		if (bookId == 0) return 0;
-		(SecurityPoolSettlementBook.Question memory claim, ) = settlement.ledger().question(bookId, questionId);
-		return claim.finalAfter;
 	}
 
 	function balance(address questionLedger) internal view returns (uint256) {

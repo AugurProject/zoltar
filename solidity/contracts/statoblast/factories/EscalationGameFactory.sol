@@ -38,7 +38,7 @@ contract EscalationGameFactory {
 		address securityPool = EscalationGameRepCustody.securityPool(address(child));
 		(SecurityPoolReporterLedger.Question memory state, ) = ISecurityPool(securityPool).reporters().question(child.universeId(), child.questionId());
 		game = _deployEscalationGame(child);
-		game.startFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome, state.winnerHaircutPaidByFork, state.balanceAttoRep, sourceGame);
+		game.startFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome, state.winnerHaircutPaidByFork, sourceGame);
 	}
 
 	/// @notice The address at which `questionLedger`'s Escalation Game is or will be deployed.

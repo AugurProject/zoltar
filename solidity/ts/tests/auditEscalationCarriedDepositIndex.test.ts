@@ -48,10 +48,8 @@ describe('Audit regression: carried claims name a deposit by its own game and in
 
 	const deployContinuation = async (source: Address) => {
 		const continuation = await deployGame()
-		// The inherited backing is the source's reporter escrow, here exactly its Yes carry.
-		const inheritedBacking = await readYesCarry(source)
 		await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: continuation.questionLedger, functionName: 'stageCarryFromSource', args: [source] }))
-		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: continuation.escalationGame, functionName: 'startFromFork', args: [REPORT_BOND, NON_DECISION_THRESHOLD, -FRESH_FORK_RESPONSE_PERIOD, QuestionOutcome.None, false, inheritedBacking, source] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: continuation.escalationGame, functionName: 'startFromFork', args: [REPORT_BOND, NON_DECISION_THRESHOLD, -FRESH_FORK_RESPONSE_PERIOD, QuestionOutcome.None, false, source] }))
 		// Preserve the inherited activation delay, then open local reporting through the real resume gate.
 		await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: continuation.questionLedger, functionName: 'resumeEscalationGameFromFork', args: [] }))
 		return continuation

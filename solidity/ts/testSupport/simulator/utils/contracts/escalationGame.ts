@@ -70,11 +70,12 @@ export const getQuestionResolution = async (client: ReadClient, escalationGame: 
 		}),
 	)
 
-export const getTotalEscrowedRep = async (client: ReadClient, escalationGame: AccountAddress): Promise<bigint> =>
+/** The game's REP: what its reporter custody holds, the only escrow figure a game keeps. */
+export const getDisputeBacking = async (client: ReadClient, escalationGame: AccountAddress): Promise<bigint> =>
 	requireBigInt(
 		await client.readContract({
 			abi: statoblast_EscalationGame_EscalationGame.abi,
-			functionName: 'totalDisputeStakedAttoRep',
+			functionName: 'getDisputeBackingAttoRep',
 			address: escalationGame,
 			args: [],
 		}),

@@ -16,8 +16,8 @@ interface IEscalationGameEvents {
 	event ForkContinuationResumed(uint256 resumedAt);
 	/// @notice An ordinary game fixed its winning outcome, principal, and reserved winner payout in attoREP.
 	event OrdinarySettlementInitialized(BinaryOutcomes.BinaryOutcome indexed outcome, uint256 winningPrincipalAttoRep, uint256 reservedAttoRep);
-	/// @notice Accepted REP and resulting escrow totals, all in attoREP. `depositIndex` is the index in this
-	/// game's deposit list for `outcome`; the deposit's id packs this game, the outcome and that index.
-	/// `cumulativeRepAmountAttoRep` is the resulting outcome total.
-	event DepositOnOutcome(address indexed depositor, BinaryOutcomes.BinaryOutcome indexed outcome, uint256 amountAttoRep, uint256 depositIndex, uint256 cumulativeRepAmountAttoRep, uint256 resultingVaultDisputeStakedAttoRep, uint256 resultingTotalDisputeStakedAttoRep);
+	/// @notice Accepted REP and the depositor's resulting local principal, all in attoREP. `depositIndex` is the index
+	/// in this game's deposit list for `outcome`; the deposit's id packs this game, the outcome and that index.
+	/// `cumulativeRepAmountAttoRep` is the resulting outcome total. The game's whole REP is `getDisputeBackingAttoRep`.
+	event DepositOnOutcome(address indexed depositor, BinaryOutcomes.BinaryOutcome indexed outcome, uint256 amountAttoRep, uint256 depositIndex, uint256 cumulativeRepAmountAttoRep, uint256 resultingVaultDisputeStakedAttoRep);
 }

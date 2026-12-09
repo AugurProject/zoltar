@@ -8,7 +8,7 @@ import { Zoltar } from '../Zoltar.sol';
 import { IQuestionLedger, ISecurityPoolFactory, SystemState } from './interfaces/IQuestionLedger.sol';
 import { ISecurityPool } from './interfaces/ISecurityPool.sol';
 import { EscalationGame } from './EscalationGame.sol';
-import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
+import { ISecurityPoolForkCoordinator } from './interfaces/ISecurityPoolForkCoordinator.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { ESCALATION_TIME_LENGTH } from './EscalationGameTypes.sol';
 import { SecurityPoolSettlement } from './SecurityPoolSettlement.sol';
@@ -108,8 +108,10 @@ contract QuestionForker {
 		child.updateSettlementCollateral();
 	}
 
-	/// @dev Late materialization may checkpoint an inherited deadline, never replace
-	/// it with now. Refuse an operational game whose final claims disagree with custody.
+	/// @dev Late materialization may checkpoint an inherited deadline, never replace it with now. The reporter
+	/// ledger's deadline is the question's record, and settlement's is written from the same value in the same
+	/// call, so only the game's recomputed end date, which crosses the fork clock's native/security pool
+	/// conversion, is compared with it.
 	function _validateFinalizedContinuation(ISecurityPool securityPool, IQuestionLedger child) private view {
 		EscalationGame game = child.escalationGame();
 		if (game.getFinalQuestionResolution() == BinaryOutcomes.BinaryOutcome.None) return;
@@ -117,9 +119,6 @@ contract QuestionForker {
 		uint48 finalAfter = securityPool.forkController().securityPoolTimeForNative(universe, CheckedCast.toUint48(game.getEscalationGameEndDate()));
 		(SecurityPoolReporterLedger.Question memory reporter, ) = securityPool.reporters().question(universe, child.questionId());
 		require(reporter.finalAfter != 0 && reporter.finalAfter == finalAfter, 'Reporter continuation finality mismatch');
-		(SecurityPoolSettlementBook.Question memory claim, , , ) = _settlementQuestion(securityPool, universe, child.questionId());
-		if (claim.outcomeSupplyAttoShares != 0)
-			require(claim.finalAfter != 0 && claim.finalAfter == finalAfter, 'Settlement continuation finality mismatch');
 	}
 
 	function _hasProtectedQuestionCash(ISecurityPool securityPool, uint248 universe, uint256 questionId) private view returns (bool) {
@@ -182,10 +181,10 @@ contract QuestionForker {
 		ISecurityPool securityPool = ISecurityPool(pool.securityPoolFactory().securityPoolOf(pool));
 		(bool isFixed, BinaryOutcomes.BinaryOutcome fixedOutcome) = _inheritedFixedOutcome(securityPool, pool);
 		if (!isFixed) return BinaryOutcomes.BinaryOutcome.None;
-		uint48 finalAfter = EscalationGameRepCustody.fixedQuestionFinalAfter(address(securityPool), pool.universeId(), pool.questionId());
-		if (finalAfter == 0) finalAfter = securityPool.forkController().securityPoolTimeForNative(pool.universeId(), 0);
+		ISecurityPoolForkCoordinator clock = securityPool.forkController();
 		return
-			securityPool.forkController().securityPoolTime(pool.universeId()) > finalAfter
+			clock.securityPoolTime(pool.universeId()) >
+				clock.fixedQuestionFinalAfter(pool.universeId(), pool.questionId())
 				? fixedOutcome
 				: BinaryOutcomes.BinaryOutcome.None;
 	}

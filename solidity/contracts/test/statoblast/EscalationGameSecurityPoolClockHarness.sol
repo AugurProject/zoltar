@@ -37,6 +37,9 @@ contract EscalationGameSecurityPoolClockHarness is EscalationGameProofTestQuesti
 	function forkSecurityPoolTime(uint248) external view returns (uint48) {
 		return securityPoolTimeAnchor;
 	}
+	function fixedQuestionFinalAfter(uint248, uint256) external view override returns (uint48) {
+		return securityPoolTimeAnchor;
+	}
 	function registerReporterGame(address game) external override {
 		require(game == address(escalationGame), 'Wrong test game');
 		reporterLedger.registerGame(universeId, questionId(), game);

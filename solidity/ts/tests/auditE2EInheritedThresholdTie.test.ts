@@ -146,7 +146,7 @@ describe('auditE2E: an inherited threshold tie resolves through a second-generat
 			expect(await e2e.rep(universe, ledger)).toBe(0n)
 			expect(await e2e.rep(universe, pool)).toBe(0n)
 			expect(supplyBefore - (await e2e.supply(universe))).toBe(residual)
-			expect(await owner.readContract({ ...g, functionName: 'totalDisputeStakedAttoRep' })).toBe(0n)
+			expect(await owner.readContract({ ...g, functionName: 'getDisputeBackingAttoRep' })).toBe(0n)
 			table.push({ grandchild: ['Invalid', 'Yes', 'No'][outcome], backing: live - haircut, paid, residualBurned: residual })
 		}
 		// Winners on Yes and No each receive principal plus three fifths of the threshold across the two branches.

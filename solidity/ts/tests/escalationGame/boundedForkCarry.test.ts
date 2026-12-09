@@ -26,16 +26,16 @@ describe('Escalation game: fork carry readiness', () => {
 		const child = await fixture.deployEscalationGameWithProofPool()
 		const { client, reportBond, nonDecisionThresholdAttoRep } = fixture
 		for (const source of [zeroAddress, child.escalationGameAddress]) {
-			await expect(client.simulateContract({ abi: gameArtifact.abi, address: child.escalationGameAddress, functionName: 'startFromFork', args: [reportBond, nonDecisionThresholdAttoRep, 0n, QuestionOutcome.None, false, 0n, source] })).rejects.toThrow('Bad source game')
+			await expect(client.simulateContract({ abi: gameArtifact.abi, address: child.escalationGameAddress, functionName: 'startFromFork', args: [reportBond, nonDecisionThresholdAttoRep, 0n, QuestionOutcome.None, false, source] })).rejects.toThrow('Bad source game')
 		}
 	})
 
 	test('the inherited backing is the escrow the continuation starts with', async () => {
 		const child = await fixture.deployEscalationGameWithProofPool()
 		const { client, reportBond, nonDecisionThresholdAttoRep } = fixture
-		await fixture.startEscalationFromFork(child.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, 0n, QuestionOutcome.None, reportBond, { carryTotals: [0n, reportBond, 0n] })
+		await fixture.startEscalationFromFork(child.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, 0n, QuestionOutcome.None, { carryTotals: [0n, reportBond, 0n] })
 		expect(await client.readContract({ abi: gameArtifact.abi, address: child.escalationGameAddress, functionName: 'getDisputeBackingAttoRep' })).toBe(reportBond)
-		expect(await client.readContract({ abi: gameArtifact.abi, address: child.escalationGameAddress, functionName: 'totalDisputeStakedAttoRep' })).toBe(reportBond)
+		expect(await client.readContract({ abi: gameArtifact.abi, address: child.escalationGameAddress, functionName: 'getDisputeBackingAttoRep' })).toBe(reportBond)
 		expect(await getERC20Balance(client, getRepTokenAddress(0n), child.testQuestionLedgerAddress)).toBe(reportBond)
 	})
 })

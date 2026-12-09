@@ -30,13 +30,8 @@ abstract contract EscalationGameStorage {
 	// Depositor -> original unconsumed local principal indexed by BinaryOutcome (Invalid, Yes, No).
 	mapping(address => uint256[3]) internal localUnresolvedPrincipalByDepositor;
 
-	// Logical escrow: unsettled local/bundle principal plus remaining inherited
-	// backing. This is not the token balance or a budget for winner rewards.
-	uint256 public totalDisputeStakedAttoRep;
+	// The game's REP is held by the reporter ledger (`getDisputeBackingAttoRep`); the game keeps no second escrow total.
 	bool public winnerHaircutPaidByFork;
-	// The inherited component of totalDisputeStakedAttoRep. Inherited expenditure
-	// retires at most this component; local principal is released on settlement.
-	uint256 internal forkCarryDisputeStakedAttoRep;
 	BinaryOutcomes.BinaryOutcome public fixedQuestionOutcome;
 	NonDecisionState public nonDecisionState;
 	bool public ordinarySettlementInitialized;

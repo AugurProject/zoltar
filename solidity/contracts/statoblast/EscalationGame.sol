@@ -20,8 +20,7 @@ contract EscalationGame is EscalationGameSettlement {
 	}
 
 	/// @notice Starts a fork continuation of `source`, the game it continues, and installs that game's carry in the same call.
-	/// @param inheritedBackingAttoRep The reporter-ledger escrow this continuation inherits for its question.
-	function startFromFork(uint256 _startBondAttoRep, uint256 _nonDecisionThresholdAttoRep, int256 elapsedAtFork, BinaryOutcomes.BinaryOutcome _fixedQuestionOutcome, bool _winnerHaircutPaidByFork, uint256 inheritedBackingAttoRep, address source) external {
+	function startFromFork(uint256 _startBondAttoRep, uint256 _nonDecisionThresholdAttoRep, int256 elapsedAtFork, BinaryOutcomes.BinaryOutcome _fixedQuestionOutcome, bool _winnerHaircutPaidByFork, address source) external {
 		_initializeStartParams(_startBondAttoRep, _nonDecisionThresholdAttoRep);
 		if (elapsedAtFork < -int256(ACTIVATION_DELAY) || elapsedAtFork > int256(ESCALATION_TIME_LENGTH))
 			revert('Invalid fork elapsed time');
@@ -32,7 +31,7 @@ contract EscalationGame is EscalationGameSettlement {
 		winnerHaircutPaidByFork = _winnerHaircutPaidByFork;
 		sourceGame = source;
 		emit GameContinuedFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork);
-		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.installForkCarry, (inheritedBackingAttoRep)));
+		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.installForkCarry, ()));
 	}
 
 	function resumeFromFork() external {

@@ -39,7 +39,7 @@ describe('Statoblast: fixed security pool reporter clock', () => {
 				],
 			}),
 		)
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: gameArtifact.abi, address: game, functionName: 'startFromFork', args: [1n, 1_000n, 0n, 1, false, 0n, pool] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ abi: gameArtifact.abi, address: game, functionName: 'startFromFork', args: [1n, 1_000n, 0n, 1, false, pool] }))
 		await ethereum.setTime(wallAnchor - 10n)
 		await expect(owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'resumeEscalationGameFromFork' })).rejects.toThrow('Security pool response period has not started')
 		await ethereum.setTime(wallAnchor + 5n * 86_400n)
@@ -55,7 +55,7 @@ describe('Statoblast: fixed security pool reporter clock', () => {
 		const owner = createWriteClient(ethereum, TEST_ADDRESSES[0])
 		const wallAnchor = 1_000_000n
 		const { game, pool } = await deployClockHarness(ethereum, owner, wallAnchor)
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: gameArtifact.abi, address: game, functionName: 'startFromFork', args: [1n, 1_000n, -86_400n, 3, false, 0n, pool] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ abi: gameArtifact.abi, address: game, functionName: 'startFromFork', args: [1n, 1_000n, -86_400n, 3, false, pool] }))
 		await ethereum.setTime(wallAnchor + 10n)
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'resumeEscalationGameFromFork' }))
 		await approveToken(owner, getRepTokenAddress(0n), pool)

@@ -86,10 +86,10 @@ export const documentedEventSchemas: Array<{ name: string; parameters: string; s
 	},
 	{
 		name: 'VaultEscrowUpdated',
-		parameters: 'address indexed vault,uint256 disputeStakedRepByVaultAttoRep,uint256 totalDisputeStakedAttoRep',
+		parameters: 'address indexed vault,uint256 disputeStakedRepByVaultAttoRep',
 		sourcePath: 'solidity/contracts/statoblast/EscalationGameState.sol',
 	},
 ]
 export const delegateEventDeclarationMirrors: Array<{ name: string; sourcePath: string }> = []
 export const assemblyEventEmissions: Array<{ dataArguments: string; indexedArguments: string; name: string; signature: string; signatureConstant: string; sourcePath: string }> = []
-export const referencedEventAbiFingerprint = '620bf82d84ba958ca9e49842d991d4053bfac4a8f1622a088bf18696158edbf6'
+export const referencedEventAbiFingerprint = '78baab6e82ca43ad9f75e27d98172355d1f8028e4495d05f921ac9e0d59705c7'

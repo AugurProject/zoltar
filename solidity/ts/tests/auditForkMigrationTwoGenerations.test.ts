@@ -135,7 +135,7 @@ describe('audit: multi-question security pool across two universe forks', () => 
 		// The factory binds the reporter escrow the child inherits as its fork-carry backing, so live inherited carry is never unbacked.
 		const game1A = await owner.readContract({ abi: poolArtifact.abi, address: pool1A, functionName: 'escalationGame' })
 		// A continuation starts with that inherited backing as its whole dispute escrow.
-		expect(await owner.readContract({ abi: gameArtifact.abi, address: game1A, functionName: 'totalDisputeStakedAttoRep' })).toBe(170n * unit)
+		expect(await owner.readContract({ abi: gameArtifact.abi, address: game1A, functionName: 'getDisputeBackingAttoRep' })).toBe(170n * unit)
 		await expect(trader.simulateContract({ ...shares1, functionName: 'migrate', args: [A * 256n + 1n, [1n]] })).rejects.toThrow('ShareToken question finalized before fork')
 		before = await cash(trader.account.address)
 		await writeContractAndWait(trader, () => trader.writeContract({ abi: poolArtifact.abi, address: pool1A, functionName: 'redeemShares', args: [] }))

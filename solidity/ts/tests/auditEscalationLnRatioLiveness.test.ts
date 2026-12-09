@@ -72,7 +72,9 @@ describe('Audit PoC: escalation logarithm precision liveness', () => {
 		await withdrawFromEscalationGame(client, pool, QuestionOutcome.Yes, [0n])
 		assert.ok((await getERC20Balance(client, token, client.account.address)) - walletBeforeClaim > reportBond + 2n, 'the winning deposit must unlock its principal and reward')
 		await withdrawFromEscalationGame(client, pool, QuestionOutcome.No, [0n])
-		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'totalDisputeStakedAttoRep' }), 0n, 'both reports must leave logical escrow fully settled')
+		// Settled claims leave only the unclaimable rounding residual, which the sweep burns.
+		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'sweepResidualRepToQuestionLedger' }))
+		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'getDisputeBackingAttoRep' }), 0n, 'both reports and the residual sweep must leave reporter custody empty')
 	})
 
 	test('a funded game with a power-of-two threshold ratio resolves and releases its assets', async () => {

@@ -395,13 +395,13 @@ describe('event-only replay', () => {
 				emitter: firstGame,
 				eventName: 'DepositOnOutcome',
 				logIndex: 0,
-				args: { depositor: firstVault, outcome: 1n, amountAttoRep: 10n, depositIndex: 0n, cumulativeRepAmountAttoRep: 10n, resultingVaultDisputeStakedAttoRep: 10n, resultingTotalDisputeStakedAttoRep: 10n },
+				args: { depositor: firstVault, outcome: 1n, amountAttoRep: 10n, depositIndex: 0n, cumulativeRepAmountAttoRep: 10n, resultingVaultDisputeStakedAttoRep: 10n },
 			}),
 			createReplayLog({
 				emitter: secondGame,
 				eventName: 'DepositOnOutcome',
 				logIndex: 1,
-				args: { depositor: secondVault, outcome: 1n, amountAttoRep: 20n, depositIndex: 0n, cumulativeRepAmountAttoRep: 20n, resultingVaultDisputeStakedAttoRep: 20n, resultingTotalDisputeStakedAttoRep: 20n },
+				args: { depositor: secondVault, outcome: 1n, amountAttoRep: 20n, depositIndex: 0n, cumulativeRepAmountAttoRep: 20n, resultingVaultDisputeStakedAttoRep: 20n },
 			}),
 			createReplayLog({ emitter: firstCoordinator, logIndex: 2, eventName: 'PriceReported', args: { reportId: 1n, price: 3n, lastSettlementTimestamp: 10n } }),
 			createReplayLog({ emitter: secondCoordinator, logIndex: 3, eventName: 'PriceReported', args: { reportId: 1n, price: 4n, lastSettlementTimestamp: 11n } }),
@@ -425,20 +425,20 @@ describe('event-only replay', () => {
 				emitter: game,
 				eventName: 'DepositOnOutcome',
 				logIndex: 2,
-				args: { depositor: firstVault, outcome: 1n, amountAttoRep: 100n, depositIndex: 0n, cumulativeRepAmountAttoRep: 100n, resultingVaultDisputeStakedAttoRep: 100n, resultingTotalDisputeStakedAttoRep: 100n },
+				args: { depositor: firstVault, outcome: 1n, amountAttoRep: 100n, depositIndex: 0n, cumulativeRepAmountAttoRep: 100n, resultingVaultDisputeStakedAttoRep: 100n },
 			}),
 			createReplayLog({
 				emitter: game,
 				eventName: 'DepositOnOutcome',
 				logIndex: 3,
-				args: { depositor: secondVault, outcome: 2n, amountAttoRep: 50n, depositIndex: 0n, cumulativeRepAmountAttoRep: 50n, resultingVaultDisputeStakedAttoRep: 50n, resultingTotalDisputeStakedAttoRep: 150n },
+				args: { depositor: secondVault, outcome: 2n, amountAttoRep: 50n, depositIndex: 0n, cumulativeRepAmountAttoRep: 50n, resultingVaultDisputeStakedAttoRep: 50n },
 			}),
 
 			createReplayLog({
 				emitter: game,
 				eventName: 'DepositOnOutcome',
 				logIndex: 5,
-				args: { depositor: postResumeVault, outcome: 0n, amountAttoRep: 1n, depositIndex: 0n, cumulativeRepAmountAttoRep: 1n, resultingVaultDisputeStakedAttoRep: 1n, resultingTotalDisputeStakedAttoRep: 151n },
+				args: { depositor: postResumeVault, outcome: 0n, amountAttoRep: 1n, depositIndex: 0n, cumulativeRepAmountAttoRep: 1n, resultingVaultDisputeStakedAttoRep: 1n },
 			}),
 		]
 
@@ -452,7 +452,6 @@ describe('event-only replay', () => {
 		expect(secondBundle.depositor).toBe(secondVault)
 		expect(firstBundle.claimRepUnits).toBe(100n)
 		expect(secondBundle.claimRepUnits).toBe(50n)
-		expect(replayed.escalationTotalEscrowedRep.get(game)).toBe(151n)
 		expect(replayed.escalationResolutionBalances.get(game)).toEqual([1n, 100n, 50n])
 		expect(replayed.escalationLocalUnresolvedTotals.get(game)).toEqual([1n, 100n, 50n])
 		expect(postResumeBundle.claimRepUnits).toBe(1n)
@@ -587,7 +586,6 @@ describe('event-only replay', () => {
 					depositIndex: 0n,
 					cumulativeRepAmountAttoRep: 10n,
 					resultingVaultDisputeStakedAttoRep: 10n,
-					resultingTotalDisputeStakedAttoRep: 10n,
 				},
 			}),
 			createReplayLog({
@@ -604,7 +602,7 @@ describe('event-only replay', () => {
 					transferredRep: true,
 				},
 			}),
-			createReplayLog({ emitter: game, eventName: 'VaultEscrowUpdated', logIndex: 5, args: { vault, disputeStakedRepByVaultAttoRep: 0n, totalDisputeStakedAttoRep: 0n } }),
+			createReplayLog({ emitter: game, eventName: 'VaultEscrowUpdated', logIndex: 5, args: { vault, disputeStakedRepByVaultAttoRep: 0n } }),
 			createReplayLog({
 				emitter: game,
 				eventName: 'DepositOnOutcome',
@@ -616,7 +614,6 @@ describe('event-only replay', () => {
 					depositIndex: 0n,
 					cumulativeRepAmountAttoRep: 4n,
 					resultingVaultDisputeStakedAttoRep: 4n,
-					resultingTotalDisputeStakedAttoRep: 4n,
 				},
 			}),
 			createReplayLog({ emitter: game, eventName: 'EscalationSurplusBurned', logIndex: 15, args: { amountAttoRep: 2n, cumulativeSurplusAttoRep: 2n } }),
@@ -630,7 +627,6 @@ describe('event-only replay', () => {
 		if (replayed.escalationLocalUnresolvedTotals.get(game)?.[1] !== 0n) throw new Error('claimed local unresolved mismatch')
 		if (replayed.escalationVaultEscrowedRep.get(game)?.get(vault) !== 0n) throw new Error('vault escrow mismatch')
 		if (replayed.escalationVaultEscrowedRep.get(game)?.get(secondVault) !== 4n) throw new Error('second vault escrow mismatch')
-		if (replayed.escalationTotalEscrowedRep.get(game) !== 4n) throw new Error('total escrow mismatch')
 		if (replayed.escalationLocalUnresolvedByVault.get(game)?.get(vault)?.[1] !== 0n) throw new Error('consumed vault unresolved mismatch')
 		if (replayed.escalationLocalUnresolvedByVault.get(game)?.get(secondVault)?.[2] !== 4n) throw new Error('vault unresolved mismatch')
 		if (replayed.escalationSurplusBurned.get(game) !== 2n) throw new Error('source-burned REP surplus mismatch')
@@ -722,7 +718,6 @@ describe('event-only replay', () => {
 					depositIndex: 0n,
 					cumulativeRepAmountAttoRep: 10n,
 					resultingVaultDisputeStakedAttoRep: 10n,
-					resultingTotalDisputeStakedAttoRep: 10n,
 				},
 			}),
 			createReplayLog({
@@ -980,7 +975,6 @@ describe('event-only replay', () => {
 		expect(checkpointLogs.filter(log => log.eventName === 'OrdinarySettlementInitialized')).toHaveLength(1)
 		expect(checkpointLogs.some(log => log.eventName === 'LosingDepositSettled' || log.eventName === 'VaultEscrowUpdated')).toBe(false)
 		const replayed = replayZoltarEvents(logs)
-		expect(replayed.escalationTotalEscrowedRep.get(game)).toBe(ordinaryEscalationPrincipals.winningPrincipal)
 		expect(replayed.escalationVaultEscrowedRep.get(game)?.get(client.account.address)).toBe(ordinaryEscalationPrincipals.winningPrincipal)
 		expect(replayed.escalationLocalUnresolvedByVault.get(game)?.get(client.account.address)).toEqual([0n, ordinaryEscalationPrincipals.winningPrincipal, 0n])
 		expect(replayed.escalationLocalUnresolvedTotals.get(game)).toEqual([...(await client.readContract({ abi, address: game, functionName: 'getCarryTotalsAttoRep' }))])
@@ -991,7 +985,6 @@ describe('event-only replay', () => {
 		expect(replayed.escalationDeposits.get(game)?.get('0:0')?.consumed).toBe(false)
 		await withdrawFromEscalationGame(client, pool, QuestionOutcome.Yes, [0n])
 		const afterClaim = replayZoltarEvents(await getContractReplayLogs(game, abi, fromBlock, await client.getBlockNumber()))
-		expect(afterClaim.escalationTotalEscrowedRep.get(game)).toBe(0n)
 		expect(afterClaim.escalationLocalUnresolvedTotals.get(game)).toEqual([0n, 0n, 0n])
 		expect(consumedCount(afterClaim)).toBe(1)
 		expect(afterClaim.escalationLifecycles.get(game)?.ordinaryWinningReserveAttoRep).toBe(0n)

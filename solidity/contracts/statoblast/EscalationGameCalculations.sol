@@ -47,23 +47,13 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 		return activationTime + cachedFinalityElapsed;
 	}
 
-	/// @dev Custody keeps the fork question's deadline; materialization must never restart it.
+	/// @dev The fork coordinator keeps the fork question's deadline; materialization must never restart it.
 	function _fixedQuestionEndDate() private view returns (uint256) {
-		(ISecurityPoolForkCoordinator clock, uint248 universe, uint48 finalAfter) = _fixedQuestionDeadline();
-		return clock.nativeTimeForSecurityPoolTime(universe, finalAfter);
-	}
-	/// @dev Without a reporter or settlement deadline, the fork question is final after the branch anchor.
-	function _fixedQuestionDeadline()
-		private
-		view
-		returns (ISecurityPoolForkCoordinator clock, uint248 universe, uint48 finalAfter)
-	{
 		IQuestionLedger ledger = questionLedger();
-		address authority = EscalationGameRepCustody.securityPool(address(ledger));
-		clock = ISecurityPool(authority).forkController();
-		universe = ledger.universeId();
-		finalAfter = EscalationGameRepCustody.fixedQuestionFinalAfter(authority, universe, ledger.questionId());
-		if (finalAfter == 0) finalAfter = clock.securityPoolTimeForNative(universe, 0);
+		ISecurityPoolForkCoordinator clock = ISecurityPool(EscalationGameRepCustody.securityPool(address(ledger))).forkController();
+		uint248 universe = ledger.universeId();
+		return
+			clock.nativeTimeForSecurityPoolTime(universe, clock.fixedQuestionFinalAfter(universe, ledger.questionId()));
 	}
 
 	/// @notice Exact last-open curve second for the current balances, independent of cached state.

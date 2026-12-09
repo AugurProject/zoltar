@@ -16,6 +16,7 @@ interface ISecurityPoolForkCoordinator {
 	function securityPoolTimeForNative(uint248 universeId, uint48 timestamp) external view returns (uint48);
 	function nativeTimeForSecurityPoolTime(uint248 universeId, uint48 timestamp) external view returns (uint48);
 	function inheritedFixedOutcome(uint248 universeId, uint256 questionId) external view returns (bool fixedOutcome, uint256 outcome);
+	function fixedQuestionFinalAfter(uint248 universeId, uint256 questionId) external view returns (uint48);
 	function repairAuctions(uint248 universeId) external view returns (SecurityPoolRepairAuction);
 	function repairAuctionExposure(uint248 universeId) external view returns (uint256 commitment, uint256 rep);
 

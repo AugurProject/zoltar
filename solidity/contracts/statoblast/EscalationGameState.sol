@@ -27,7 +27,7 @@ abstract contract EscalationGameState is EscalationGameStorage, IEscalationGameE
 	event ClaimDeposit(address indexed depositor, BinaryOutcomes.BinaryOutcome indexed outcome, uint256 indexed depositId, uint256 originalDepositAmountAttoRep, uint256 amountToWithdrawAttoRep, uint256 burnAmountAttoRep, bool transferredRep);
 	/// @notice A fork continuation released the escrow of its own deposit `depositId` on a losing outcome.
 	event LosingDepositSettled(uint256 indexed depositId, address indexed depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep);
-	event VaultEscrowUpdated(address indexed vault, uint256 disputeStakedRepByVaultAttoRep, uint256 totalDisputeStakedAttoRep);
+	event VaultEscrowUpdated(address indexed vault, uint256 disputeStakedRepByVaultAttoRep);
 	event ForkContinuationResidualRepBurned(uint256 amountAttoRep);
 
 	modifier onlyQuestionLedger() {
@@ -54,12 +54,9 @@ abstract contract EscalationGameState is EscalationGameStorage, IEscalationGameE
 		return _escrowedRepOfDepositor(vault);
 	}
 
-	/// @dev Every deposit holds a positive amount, so `amountAttoRep` is never zero.
-	function _releaseLocalEscrow(address depositor, uint256 amountAttoRep) internal {
-		// Local principal was consumed once by _consumeLocalDeposit.
-		// This separate step accounts for global logical escrow and its event.
-		totalDisputeStakedAttoRep -= amountAttoRep;
-		emit VaultEscrowUpdated(depositor, disputeStakedRepByVaultAttoRep(depositor), totalDisputeStakedAttoRep);
+	/// @dev Reports `depositor`'s remaining local principal after `_consumeLocalDeposit` released one deposit.
+	function _emitVaultEscrowUpdated(address depositor) internal {
+		emit VaultEscrowUpdated(depositor, disputeStakedRepByVaultAttoRep(depositor));
 	}
 
 	// This call site keeps its own delegatecall instead of `DelegateCall.invoke`:

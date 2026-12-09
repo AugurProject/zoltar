@@ -217,8 +217,15 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 	}
 
 	function inheritedFixedOutcome(uint248 universeId, uint256 questionId) external view returns (bool, uint256) {
-		uint256 id = fixedTree.get(branches[universeId].fixedRoot, questionId);
-		return id == 0 ? (false, uint256(0)) : (true, id - 1);
+		uint256 fixer = fixedTree.get(branches[universeId].fixedRoot, questionId);
+		return fixer == 0 ? (false, uint256(0)) : (true, branches[uint248(fixer - 1)].outcome);
+	}
+	/// @notice The security pool time after which a fork-fixed question is final, or zero when no fork fixed it.
+	/// @dev The only record of this deadline: the fork decided the question in the branch that fixed it, so it is
+	/// final from that branch's first second, and unrelated later forks inherit it unchanged.
+	function fixedQuestionFinalAfter(uint248 universeId, uint256 questionId) external view returns (uint48) {
+		uint256 fixer = fixedTree.get(branches[universeId].fixedRoot, questionId);
+		return fixer == 0 ? 0 : clocks[uint248(fixer - 1)].securityPoolTimeAnchor;
 	}
 
 	function freeze(uint248 universeId) external nonReentrant {
@@ -278,12 +285,9 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 		branch.prepared = true;
 		uint64 root = branches[parent].fixedRoot;
 		(, uint256 questionId, , , ) = zoltar().universes(parent);
-		// A later fork cannot overwrite a question outcome already fixed in an ancestor.
-		if (fixedTree.get(root, questionId) == 0) {
-			// Valid scalar outcomes have reserved zero bits below bit 255; categorical
-			// outcomes are bounded by the label count. Neither can be uint256.max.
-			root = fixedTree.set(root, questionId, outcome + 1);
-		}
+		// A later fork cannot overwrite a question outcome already fixed in an ancestor. The map records the
+		// branch that fixed it, whose outcome and anchor are the question's outcome and deadline everywhere below.
+		if (fixedTree.get(root, questionId) == 0) root = fixedTree.set(root, questionId, uint256(child) + 1);
 		branch.fixedRoot = root;
 	}
 

@@ -233,7 +233,7 @@ describe('Statoblast: privileged authorization matrix', () => {
 			totalEscrow: await client.readContract({
 				abi: statoblast_EscalationGame_EscalationGame.abi,
 				address: escalationGame,
-				functionName: 'totalDisputeStakedAttoRep',
+				functionName: 'getDisputeBackingAttoRep',
 				args: [],
 			}),
 		})
