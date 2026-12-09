@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
-import { zeroAddress, zeroHash } from '@zoltar/core-shared/evm/ethereum'
-import { loadSecurityPoolSourceRecovery } from '@zoltar/ui-statoblast-shared/protocol/securityPoolSharedFork.js'
+import { decodeFunctionData, parseAbi, zeroAddress, zeroHash } from '@zoltar/core-shared/evm/ethereum'
+import { buildSecurityPoolRecoveryPreparation, loadSecurityPoolSourceRecovery } from '@zoltar/ui-statoblast-shared/protocol/securityPoolSharedFork.js'
+import { getInfraContractAddresses } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
 import { createMockReadClient } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
 import { capitalClient } from '../features/security-pools/capitalClient.js'
 import { owner, securityPool, token, capital } from '../features/security-pools/capitalFixture.js'
@@ -43,4 +44,12 @@ test.each([
 	expect(await loadSecurityPoolSourceRecovery(client, snapshot, 7n)).toEqual({ pool: zeroAddress, source: token, shareToken: capital, eligible: true, rights: [...rights], availableShares })
 	expect(new Set(reads.map(read => read.block))).toEqual(new Set([10n]))
 	expect(reads.length).toBeLessThan(12)
+})
+
+test('source preparation deploys the forked universe question ledger without activating it', () => {
+	const request = buildSecurityPoolRecoveryPreparation({ owner, universeId: 42n }, { source: token })
+	expect(request.to).toBe(getInfraContractAddresses().questionForker)
+	expect(request.account).toBe(owner)
+	// Recovery needs only the ledger: `materialize` would also activate a question already final there.
+	expect(decodeFunctionData({ abi: parseAbi(['function prepare(address questionLedger,uint248 targetUniverse) returns (address)']), data: request.data })).toEqual({ functionName: 'prepare', args: [token, 42n] })
 })

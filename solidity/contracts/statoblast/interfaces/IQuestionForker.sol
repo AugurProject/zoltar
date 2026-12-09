@@ -6,5 +6,6 @@ import { BinaryOutcomes } from '../BinaryOutcomes.sol';
 interface IQuestionForker {
 	function initiateQuestionLedgerFork(IQuestionLedger questionLedger) external;
 	function materialize(IQuestionLedger questionLedger, uint248 targetUniverse, bool requireActivation) external returns (IQuestionLedger child);
+	function prepare(IQuestionLedger questionLedger, uint248 targetUniverse) external returns (IQuestionLedger child);
 	function getQuestionOutcome(IQuestionLedger questionLedger) external view returns (BinaryOutcomes.BinaryOutcome outcome);
 }
