@@ -21,7 +21,8 @@ describe('settlement repair underwriting capacity', () => {
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: tokenArtifact.abi, address: getRepTokenAddress(fixture.base.genesisUniverse), functionName: 'transfer', args: [other.account.address, 1_000n * unit] }))
 		await fixture.deposit(1_000n * unit, other)
 		await fixture.authorize(200n * unit, other)
-		await fixture.mint(300n * unit)
+		// The fork question is final from activation, so the unfunded claim must belong to an unrelated question.
+		await fixture.mint(300n * unit, fixture.secondQuestionId)
 		const { forks, forkTime, child } = await fixture.forkAndStartYesBranch()
 		await fixture.base.mockWindow.setTime(forkTime + 63n * DAY)
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: forkArtifact.abi, address: forks, functionName: 'finalizeBranch', args: [child] }))

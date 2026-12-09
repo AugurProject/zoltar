@@ -79,8 +79,8 @@ export async function loadSecurityPoolForkSnapshot(parameters: { client: Securit
 		read(controller, 'securityPool'),
 		read(controller, 'zoltar'),
 		read(zoltar, 'getForkTime', [universeId]),
-		read(zoltar, 'getForkChoiceDeadline', [universeId]),
-		read(zoltar, 'getForkRecapitalizationDeadline', [universeId]),
+		read(controller, 'getForkChoiceDeadline', [universeId]),
+		read(controller, 'getForkRecapitalizationDeadline', [universeId]),
 		read(controller, 'forks', [universeId]),
 		read(controller, 'choices', [universeId, owner]),
 	])
@@ -129,7 +129,9 @@ export async function loadSecurityPoolForkSnapshot(parameters: { client: Securit
 	const forkTime = decodeUint(forkTimeValue, 'Fork time')
 	const choiceDeadline = decodeUint(choiceDeadlineValue, 'Choice deadline')
 	const activationDeadline = decodeUint(activationDeadlineValue, 'Activation deadline')
-	if (forkTime !== 0n && (choiceDeadline <= forkTime || activationDeadline <= choiceDeadline)) throw new Error('Invalid native fork deadlines.')
+	// The fork contract reports zero deadlines until this universe has forked and its own branch is ready.
+	const deadlinesSet = choiceDeadline !== 0n || activationDeadline !== 0n
+	if (forkTime !== 0n && deadlinesSet && (choiceDeadline <= forkTime || activationDeadline <= choiceDeadline)) throw new Error('Invalid native fork deadlines.')
 	const [finalBlock, finalChain] = await Promise.all([client.getBlock({ blockNumber }), client.getChainId()])
 	if (finalChain !== chainId || finalBlock.hash !== blockHash) throw new Error('Fork snapshot changed. Refresh and retry.')
 	return { chainId, blockNumber, blockHash, timestamp: block.timestamp, securityPool, owner, controller, zoltar, universeId, forkTime, choiceDeadline, activationDeadline, fork, choice, branch }

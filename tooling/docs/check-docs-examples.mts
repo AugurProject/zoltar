@@ -1,149 +1,10 @@
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import { checkEscalationResponseExamples, checkMmrConformanceVector } from './check-docs-worked-examples.mts'
+import { checkEscalationResponseExamples } from './check-docs-worked-examples.mts'
 import { Window } from 'happy-dom'
 import { computeCanonicalEscalationBindingCapital, computeCanonicalEscalationDeadlineDays, calculateEscalationDepositModel, calculateForkThresholdSeries, calculateResolutionModel, ESCALATION_TIME_LENGTH_SECONDS } from '../../docs/charts/chartModels'
 import { getWinningEscalationDepositClaimAmount } from '../../shared/statoblast/ts/escalationGame/escalationMath'
 import { centeredDiagramScrollLeft, updateDiagramControl } from '../../docs/charts/diagramControl'
-
-async function checkMmrProofPlannerStates(): Promise<void> {
-	const html = await readFile('docs/reference/merkle-mountain-range.html', 'utf8')
-	const source = await readFile('docs/assets/js/mmrProofPlanner.js', 'utf8')
-	const window = new Window({
-		url: 'https://docs.example/merkle-mountain-range.html',
-	})
-	try {
-		window.document.write(html)
-		window.document.close()
-		const runScript = new Function('document', 'HTMLDetailsElement', 'HTMLInputElement', 'HTMLOutputElement', 'HTMLSelectElement', source)
-		runScript(window.document, window.HTMLDetailsElement, window.HTMLInputElement, window.HTMLOutputElement, window.HTMLSelectElement)
-
-		const planner = window.document.querySelector('#mmr-proof-planner')
-		const leafCount = planner?.querySelector('[data-tool-input="leafCount"]')
-		const peakHeight = planner?.querySelector('[data-tool-input="peakHeight"]')
-		const leafIndex = planner?.querySelector('[data-tool-input="leafIndex"]')
-		if (!(planner instanceof window.HTMLDetailsElement) || !(leafCount instanceof window.HTMLInputElement) || !(peakHeight instanceof window.HTMLSelectElement) || !(leafIndex instanceof window.HTMLInputElement)) {
-			throw new Error('MMR proof planner test controls are incomplete')
-		}
-		const output = (name: string) => {
-			const element = planner.querySelector(`[data-mmr-output="${name}"]`)
-			if (!(element instanceof window.HTMLOutputElement)) throw new Error(`Missing MMR planner output: ${name}`)
-			return element.value
-		}
-		const meter = (name: string) => {
-			const card = planner.querySelector(`[data-mmr-output="${name}"]`)?.parentElement
-			if (!(card instanceof window.HTMLElement)) throw new Error(`Missing MMR planner meter: ${name}`)
-			return card
-		}
-		const setInput = (input: typeof leafCount | typeof leafIndex, value: string) => {
-			input.value = value
-			input.dispatchEvent(new window.Event('input', { bubbles: true }))
-		}
-		const selectPeak = (height: number) => {
-			peakHeight.value = String(height)
-			peakHeight.dispatchEvent(new window.Event('change', { bubbles: true }))
-		}
-
-		assert.deepEqual(
-			{
-				binary: output('binary'),
-				capacity: output('capacity'),
-				mmrSiblings: output('mmrSiblings'),
-				peaks: output('peaks'),
-				selection: output('selection'),
-			},
-			{
-				binary: '1101₂',
-				capacity: '4 leaves; leafIndex 8…11',
-				mmrSiblings: '4',
-				peaks: '0, 2, 3',
-				selection: 'Valid in-peak offset',
-			},
-			'MMR planner runtime defaults must match the static fallback',
-		)
-
-		setInput(leafCount, '1')
-		setInput(leafIndex, '0')
-		assert.deepEqual(
-			{
-				mmrSiblings: output('mmrSiblings'),
-				options: Array.from(peakHeight.options, option => option.value),
-				peaks: output('peaks'),
-				selection: output('selection'),
-			},
-			{
-				mmrSiblings: '0',
-				options: ['0'],
-				peaks: '0',
-				selection: 'Valid in-peak offset',
-			},
-			'a one-leaf MMR must have one height-zero peak and no sibling hashes',
-		)
-		setInput(leafIndex, '1')
-		assert.equal(leafIndex.value, '1', 'MMR test harness must update the local leaf index')
-		assert.equal(output('selection'), 'Offset must be between 0 and 0', 'a local index equal to peak capacity must be rejected')
-
-		setInput(leafCount, '21')
-		selectPeak(4)
-		setInput(leafIndex, '15')
-		assert.deepEqual(
-			{
-				mmrSiblings: output('mmrSiblings'),
-				options: Array.from(peakHeight.options, option => option.value),
-				peaks: output('peaks'),
-				selection: output('selection'),
-			},
-			{
-				mmrSiblings: '6',
-				options: ['0', '2', '4'],
-				peaks: '0, 2, 4',
-				selection: 'Valid in-peak offset',
-			},
-			'a 21-leaf MMR must expose the height-four peak and six total MMR siblings',
-		)
-		setInput(leafIndex, '16')
-		assert.equal(output('selection'), 'Offset must be between 0 and 15', 'the height-four capacity equality boundary must be rejected')
-
-		setInput(leafCount, String((1n << 64n) - 1n))
-		selectPeak(63)
-		setInput(leafIndex, String((1n << 63n) - 1n))
-		assert.equal(peakHeight.options.length, 64, 'the maximum uint64 leaf count must occupy all 64 peaks')
-		assert.equal(output('mmrSiblings'), '126', 'the maximum uint64 leaf count at height 63 must require 126 MMR siblings')
-		assert.equal(output('peaks'), '0–63', 'consecutive occupied peak heights must stay compact at the uint64 maximum')
-		assert.equal(output('selection'), 'Valid in-peak offset', 'the maximum local index below a height-63 peak capacity must be valid')
-		assert.equal(peakHeight.classList.contains('visually-hidden-control'), false, 'large occupied-peak sets must use the compact native select')
-		assert.equal(peakHeight.tabIndex, 0, 'the large occupied-peak select must remain keyboard accessible')
-		assert.equal(window.document.querySelectorAll('.peak-choice-control button').length, 0, 'large occupied-peak sets must not render a button for every height')
-		assert.equal(meter('mmrSiblings').style.getPropertyValue('--widget-meter'), '100%', 'the longest 126-sibling MMR proof must fill its meter')
-
-		for (const invalidLeafCount of ['0', String(1n << 64n)]) {
-			setInput(leafCount, invalidLeafCount)
-			assert.equal(output('binary'), '—', `${invalidLeafCount} must mark calculated output unavailable without repeating the validation message`)
-			assert.equal(output('selection'), '—', `${invalidLeafCount} must clear the prior selection result`)
-			assert.equal(meter('mmrSiblings').style.getPropertyValue('--widget-meter'), '', `${invalidLeafCount} must clear the stale MMR proof meter`)
-			assert.equal(leafCount.getAttribute('aria-invalid'), 'true', `${invalidLeafCount} must expose the invalid leaf-count state`)
-			assert.equal(peakHeight.disabled, true, `${invalidLeafCount} must disable the occupied-peak selector`)
-			assert.equal(peakHeight.options.length, 64, `${invalidLeafCount} must retain the dependent peak choices for layout stability`)
-			assert.equal(
-				Array.from(window.document.querySelectorAll('.peak-choice-control button')).every(button => button instanceof window.HTMLButtonElement && button.disabled),
-				true,
-				`${invalidLeafCount} must visibly disable every dependent peak choice`,
-			)
-		}
-		setInput(leafCount, '13')
-		assert.equal(leafCount.getAttribute('aria-invalid'), null, 'a valid leaf count must clear the invalid state')
-		assert.equal(peakHeight.disabled, false, 'a valid leaf count must re-enable occupied-peak selection')
-		assert.deepEqual(
-			Array.from(peakHeight.options, option => option.value),
-			['0', '2', '3'],
-			'a valid leaf count must restore only its occupied peaks after invalid input',
-		)
-		setInput(leafIndex, '0')
-		assert.equal(output('selection'), 'Valid in-peak offset', 'MMR planning must recover after invalid leaf-count input')
-	} finally {
-		window.close()
-	}
-}
 
 function checkDiagramControlStates(): void {
 	const window = new Window()
@@ -183,8 +44,6 @@ function blockWithId(html: string, id: string): string {
 	return html.slice(start, end)
 }
 
-await checkMmrProofPlannerStates()
-await checkMmrConformanceVector()
 checkDiagramControlStates()
 
 const openOracleHtml = await readFile('docs/reference/open-oracle.html', 'utf8')

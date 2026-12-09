@@ -155,11 +155,9 @@ export const claimWinningOutcomeRequired = 'Only deposits on the winning outcome
 export const inheritedClaimContextChanged = 'The question or wallet changed. Reopen the claim.'
 export const inheritedClaimDepositChanged = 'This deposit changed. Refresh and try again.'
 export const inheritedClaimSubmissionFailed = 'Could not claim inherited deposits.'
-export const inheritedClaimRequiresChildQuestion = 'Open the question in the child universe to claim inherited deposits.'
 export const inheritedClaimChildReportingUnavailable = 'Reporting is unavailable for this question in the child universe.'
-export const inheritedClaimParentDepositsUnavailable = 'Could not check deposits from the parent universe.'
-export const inheritedDepositAlreadyClaimed = (index: bigint) => `Deposit #${index} from the parent universe has already been claimed.`
-export const inheritedDepositUnavailable = (index: bigint) => `Deposit #${index} from the parent universe is unavailable.`
+export const inheritedDepositAlreadyClaimed = (index: bigint, game: string) => `Deposit #${index} in game ${game} has already been claimed.`
+export const inheritedDepositUnavailable = (index: bigint, game: string) => `Deposit #${index} in game ${game} is unavailable.`
 
 export const repUnit = 'REP'
 
@@ -167,7 +165,7 @@ export const settleClaim = 'Claim REP'
 
 export const settlingClaim = 'Claiming REP'
 
-export const inheritedClaimIdentity = (outcome: string, index: string) => `${outcome} · Deposit #${index} ·`
+export const inheritedClaimIdentity = (outcome: string, index: string) => `${outcome} · Deposit #${index} in game`
 
 export const inheritedOutcomeReportingClosed = 'This branch inherits a fixed question outcome; new reports are closed.'
 export const continuationNotResumed = 'Resume the continuation game before reporting.'

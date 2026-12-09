@@ -195,7 +195,7 @@ describe('AppHeaderShell', () => {
 				within(queries.getByRole('dialog', { name: 'Application settings' }))
 					.getByRole('link', { name: 'Protocol guide' })
 					.getAttribute('href'),
-			).toBe('https://augurproject.github.io/zoltar/docs/documentation.html')
+			).toBe('https://augurproject.github.io/statoblast/docs/documentation.html')
 		} finally {
 			await withGuide.cleanup()
 			domEnvironment.cleanup()

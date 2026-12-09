@@ -79,7 +79,7 @@ export function snapshotFixture(): EcosystemSnapshot {
 				escalationResidualSweepExpectedSuccess: false,
 				initialEscalationGameDepositAttoRep: 1000000000000000000n.toString(),
 				escalationStartBondAttoRep: 1_000n.toString(),
-				forkCarrySnapshotInitialized: false,
+				forkCarryInitialized: false,
 				lastRepPerEthPrice: '1000000000000000000',
 				securityPoolTime: '2000000000',
 				lastSettlementSecurityPoolTime: '1999999999',
@@ -115,7 +115,6 @@ export function snapshotFixture(): EcosystemSnapshot {
 		universes: [
 			{
 				forkQuestionId: '0',
-				earliestForkTime: '0',
 				forkThresholdAttoRep: (10n ** 18n).toString(),
 				forkTime: '0',
 				id: '0',

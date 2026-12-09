@@ -9,7 +9,7 @@ import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 const K = 1_000n * unit
 
 // Scenario 3: an unrelated fork interrupts a contested game. The child continues it with new
-// local reports and either settles (inherited proofs and local indexes mixed in any order) or
+// local reports and either settles (inherited claims and local indexes mixed in any order) or
 // forks again before finality, so the grandchildren pay claims from three generations.
 describe('auditE2E: continuation games mix inherited and local claims across generations', () => {
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n })
@@ -47,7 +47,8 @@ describe('auditE2E: continuation games mix inherited and local claims across gen
 		const A = await e2e.activateBranch(U0, YES)
 		const childA = await e2e.materialize(source, A)
 		const gA = e2e.game(childA.game)
-		const resumedAt = await e2e.activationTime(A)
+		// Activation counts as the branch's first second of security pool time, so the game resumes one second before it.
+		const resumedAt = (await e2e.activationTime(A)) - 1n
 		expect(await owner.readContract({ ...gA, functionName: 'forkResumedAt' })).toBe(resumedAt)
 		expect(await owner.readContract({ ...gA, functionName: 'nonDecisionState' })).toBe(0n)
 		expect(await owner.readContract({ ...gA, functionName: 'winnerHaircutPaidByFork' })).toBe(false)
@@ -74,7 +75,7 @@ describe('auditE2E: continuation games mix inherited and local claims across gen
 	}
 
 	const orders = ['local-first', 'inherited-first', 'interleaved'] as const
-	test.each(orders)('the child settles inherited proofs and local claims on the winning outcome (%s)', async order => {
+	test.each(orders)('the child settles inherited and local claims on the winning outcome (%s)', async order => {
 		const { owner, source, game0, A, childA, ledger, inheritedBacking, reporters } = await continueInChild()
 		const { r3, r5, r6 } = reporters
 		const { base } = fixture
@@ -100,10 +101,10 @@ describe('auditE2E: continuation games mix inherited and local claims across gen
 		expect(local[YES].length).toBe(3)
 		// Nothing was ever payable in the forked origin.
 		await expect(owner.simulateContract({ abi: poolArtifact.abi, address: source, functionName: 'withdrawFromEscalationGame', args: [YES, [0n]] })).rejects.toThrow()
-		// Losers: an inherited losing proof is rejected; a sweep is blocked while losing local principal is unsettled.
+		// Losers: an inherited losing claim is rejected; a sweep is blocked while losing local principal is unsettled.
 		const losingLeaf = inherited[NO][0]
 		if (losingLeaf === undefined) throw new Error('Missing inherited No leaf')
-		await expect(e2e.simulateInheritedClaim(owner, childA.pool, NO, inherited[NO], losingLeaf)).rejects.toThrow('Not winning outcome')
+		await expect(e2e.simulateInheritedClaim(owner, childA.pool, NO, losingLeaf)).rejects.toThrow('Not winning outcome')
 
 		type Claim = { kind: 'inherited' | 'local'; leaf: CarryLeaf }
 		const inheritedClaims: Claim[] = inherited[YES].map(leaf => ({ kind: 'inherited', leaf }))
@@ -119,7 +120,7 @@ describe('auditE2E: continuation games mix inherited and local claims across gen
 		const rows: Record<string, unknown>[] = []
 		for (const [step, { kind, leaf }] of sequence.entries()) {
 			const expected = expectedWinningClaim(leaf.amount, leaf.cumulative, binding, balances[YES])
-			const received = kind === 'inherited' ? await e2e.claimInherited(r6, childA.pool, YES, inherited[YES], [leaf]) : await e2e.claimLocal(r6, childA.pool, YES, [leaf.localIndex], leaf.depositor)
+			const received = kind === 'inherited' ? await e2e.claimInherited(r6, childA.pool, YES, [leaf]) : await e2e.claimLocal(r6, childA.pool, YES, [leaf.localIndex], leaf.depositor)
 			expect(received).toBe(expected.payout)
 			paid += received
 			burn += expected.burn
@@ -140,12 +141,12 @@ describe('auditE2E: continuation games mix inherited and local claims across gen
 		expect(40n * K - burn).toBeLessThanOrEqual(5n)
 		// No claim can be repeated in either form.
 		for (const { kind, leaf } of sequence) {
-			if (kind === 'inherited') await expect(e2e.simulateInheritedClaim(owner, childA.pool, YES, inherited[YES], leaf)).rejects.toThrow()
+			if (kind === 'inherited') await expect(e2e.simulateInheritedClaim(owner, childA.pool, YES, leaf)).rejects.toThrow('Deposit settled')
 			else await expect(owner.simulateContract({ abi: poolArtifact.abi, address: childA.pool, functionName: 'withdrawFromEscalationGame', args: [YES, [leaf.localIndex]] })).rejects.toThrow('Deposit settled')
 		}
-		// A local leaf cannot be replayed as an inherited proof, and an inherited leaf has no local index.
+		// A local deposit cannot be replayed as a carried claim, and a carried deposit has no local index.
 		const localLeaf = local[YES][0]
-		if (localLeaf !== undefined) await expect(e2e.simulateInheritedClaim(owner, childA.pool, YES, [...inherited[YES], ...local[YES]], localLeaf)).rejects.toThrow()
+		if (localLeaf !== undefined) await expect(e2e.simulateInheritedClaim(owner, childA.pool, YES, localLeaf)).rejects.toThrow('Not a carried game')
 		await expect(owner.simulateContract({ abi: poolArtifact.abi, address: childA.pool, functionName: 'withdrawFromEscalationGame', args: [YES, [3n]] })).rejects.toThrow('Bad deposit index')
 		// The last losing local deposit must settle before the terminal sweep.
 		await expect(owner.simulateContract({ ...gA, functionName: 'sweepResidualRepToQuestionLedger' })).rejects.toThrow('Principal remains')
@@ -172,9 +173,6 @@ describe('auditE2E: continuation games mix inherited and local claims across gen
 		const balancesA = await e2e.balances(childA.game)
 		expect(balancesA).toEqual([5n * K, 130n * K, 80n * K])
 		const endA = await owner.readContract({ ...gA, functionName: 'getEscalationGameEndDate' })
-		const earliest = await owner.readContract({ ...e2e.zoltar(), functionName: 'getEarliestForkTime', args: [A] })
-		expect(earliest).toBeLessThan(endA)
-		await base.mockWindow.setTime(earliest)
 		const forkA = await e2e.forkOn(r6, A, await e2e.unrelatedQuestion('auditE2E continuation: second unrelated fork'))
 		expect(forkA).toBeLessThan(endA)
 		// The interrupted child never becomes final: no claim of either kind, no sweep, no report.
@@ -184,7 +182,7 @@ describe('auditE2E: continuation games mix inherited and local claims across gen
 		const originOnly = { [YES]: await e2e.lineageLeaves([game0], YES) }
 		const originYes = originOnly[YES][0]
 		if (originYes === undefined) throw new Error('Missing origin leaf')
-		await expect(e2e.simulateInheritedClaim(owner, childA.pool, YES, originOnly[YES], originYes)).rejects.toThrow('Question not final')
+		await expect(e2e.simulateInheritedClaim(owner, childA.pool, YES, originYes)).rejects.toThrow('Question not final')
 		await expect(owner.simulateContract({ abi: poolArtifact.abi, address: childA.pool, functionName: 'withdrawFromEscalationGame', args: [YES, [0n]] })).rejects.toThrow('Question not final')
 		await expect(owner.simulateContract({ ...gA, functionName: 'sweepResidualRepToQuestionLedger' })).rejects.toThrow('Question not final')
 		await expect(r2.simulateContract({ abi: poolArtifact.abi, address: childA.pool, functionName: 'depositWalletRepToEscalationGame', args: [YES, 10n * K] })).rejects.toThrow()
@@ -217,8 +215,8 @@ describe('auditE2E: continuation games mix inherited and local claims across gen
 		const beforeAA = await wallets(AA)
 		const supplyAA = await e2e.supply(AA)
 		const bindingAA = median(balancesA)
-		// A stale proof against the origin snapshot alone no longer verifies: the snapshot now spans both generations.
-		await expect(e2e.simulateInheritedClaim(owner, childAA.pool, YES, originOnly[YES], originYes)).rejects.toThrow('Bad carry peak')
+		// A sibling branch's game is not in this grandchild's lineage, so nothing can be claimed from it.
+		await expect(e2e.simulateInheritedClaim(owner, childAA.pool, YES, { ...originYes, game: childAB.game, localIndex: 0n })).rejects.toThrow('Not a carried game')
 		const settledAA = await e2e.claimEveryWinner(r6, childAA.pool, YES, snapshot[YES], bindingAA, balancesA[YES])
 		// r2 claimed a generation-zero and a generation-one deposit in one transaction.
 		const r2Claims = snapshot[YES].filter(leaf => leaf.depositor === r2.account.address)
@@ -231,7 +229,7 @@ describe('auditE2E: continuation games mix inherited and local claims across gen
 		expect(await e2e.gameBalance(childAA.game)).toBe(backing - settledAA.paid - settledAA.burn)
 		for (const outcome of OUTCOMES) {
 			const loser = snapshot[outcome][0]
-			if (outcome !== YES && loser !== undefined) await expect(e2e.simulateInheritedClaim(owner, childAA.pool, outcome, snapshot[outcome], loser)).rejects.toThrow('Not winning outcome')
+			if (outcome !== YES && loser !== undefined) await expect(e2e.simulateInheritedClaim(owner, childAA.pool, outcome, loser)).rejects.toThrow('Not winning outcome')
 		}
 		const residualAA = await e2e.gameBalance(childAA.game)
 		const escrowAA = await owner.readContract({ ...e2e.game(childAA.game), functionName: 'totalDisputeStakedAttoRep' })
@@ -250,7 +248,7 @@ describe('auditE2E: continuation games mix inherited and local claims across gen
 		const localAB = await e2e.localLeaves(childAB.game, NO)
 		const ownLeaf = localAB[0]
 		if (ownLeaf === undefined) throw new Error('Missing grandchild leaf')
-		// Local first, then the inherited proofs.
+		// Local first, then the inherited claims.
 		const localPaid = await e2e.claimLocal(r6, childAB.pool, NO, [0n], r5.account.address)
 		expect(localPaid).toBe(expectedWinningClaim(ownLeaf.amount, ownLeaf.cumulative, bindingAB, balancesAB[NO]).payout)
 		const settledAB = await e2e.claimEveryWinner(r6, childAB.pool, NO, snapshot[NO], bindingAB, balancesAB[NO])

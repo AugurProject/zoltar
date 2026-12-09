@@ -21,7 +21,7 @@ import { getEscalationSideLabel, hasTimestamp } from '@zoltar/ui-zoltar-shared/p
 import { readQuestionLedgerUniverseId } from './questionLedgerActions.js'
 import { QUESTION_LEDGER_QUESTION_OUTCOME_ABI } from './questionLedgerAbi.js'
 import { loadMarketDetails } from '@zoltar/ui-zoltar-shared/protocol/zoltar.js'
-import { readEscalationOutcomeState, readForkContinuation } from './reportingCarryState.js'
+import { readEscalationOutcomeState, readForkContinuation } from './reportingCarriedClaims.js'
 import { captureReportingDeposits, reportingDepositStore } from './reportingDeposits.js'
 import { readLocatedReportingDeposits } from './reportingDepositSearch.js'
 import { getRuntimeNetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
@@ -185,7 +185,7 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 			])
 		: undefined
 	const walletReportingStatePromise = loadViewerReportingWalletState(client, questionLedgerAddress, accountAddress)
-	const [startBondAttoRep, nonDecisionThresholdAttoRep, activationTime, totalCostAttoRep, bindingCapital, invalidOutcomeState, yesOutcomeState, noOutcomeState, escalationEndTime, universeForkTime, earliestForkTime, hasReachedNonDecision, walletReportingState] = await Promise.all([
+	const [startBondAttoRep, nonDecisionThresholdAttoRep, activationTime, totalCostAttoRep, bindingCapital, invalidOutcomeState, yesOutcomeState, noOutcomeState, escalationEndTime, universeForkTime, hasReachedNonDecision, walletReportingState] = await Promise.all([
 		client.readContract({
 			abi: statoblast_EscalationGame_EscalationGame.abi,
 			functionName: 'startBondAttoRep',
@@ -228,12 +228,6 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 		client.readContract({
 			abi: Zoltar_Zoltar.abi,
 			functionName: 'getForkTime',
-			address: getInfraContractAddresses().zoltar,
-			args: [universeId],
-		}),
-		client.readContract({
-			abi: Zoltar_Zoltar.abi,
-			functionName: 'getEarliestForkTime',
 			address: getInfraContractAddresses().zoltar,
 			args: [universeId],
 		}),
@@ -298,7 +292,6 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 		settlementCollateralAttoEth,
 		currentRequiredBond: totalCostAttoRep === 0n ? startBondAttoRep : totalCostAttoRep,
 		currentTime: block.timestamp,
-		earliestForkTime,
 		escalationEndTime,
 		latestEscalationEndTime,
 		escalationGameAddress,

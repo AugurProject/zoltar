@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { zeroHash, type Address } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate as depositDelegateArtifact, statoblast_factories_EscalationGameFactory_EscalationGameFactory as factoryArtifact, statoblast_QuestionLedger_QuestionLedger as poolArtifact } from '../types/contractArtifact'
+import { statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate as depositDelegateArtifact } from '../types/contractArtifact'
 import { writeContractAndWait, type WriteClient } from '../testSupport/simulator/utils/clients'
 import { getInfraContractAddresses } from '../testSupport/simulator/utils/contracts/deployStatoblast'
 import { BRANCH_GAS, createE2E, INVALID, median, NO, YES } from './auditE2EHarness'
@@ -34,6 +34,39 @@ const claimDelegateArtifact = {
 				{ name: 'transforms', type: 'tuple[]', components: [{ name: 'consumedBeforeAttoRep', type: 'uint256' }] },
 			],
 			outputs: [{ name: '', type: 'bool' }],
+		},
+		{
+			type: 'function',
+			name: 'transferReporterRep',
+			stateMutability: 'nonpayable',
+			inputs: [
+				{ name: 'recipient', type: 'address' },
+				{ name: 'amountAttoRep', type: 'uint256' },
+			],
+			outputs: [],
+		},
+		{ type: 'function', name: 'burnReporterRep', stateMutability: 'nonpayable', inputs: [{ name: 'amountAttoRep', type: 'uint256' }], outputs: [] },
+		{
+			type: 'function',
+			name: 'creditExternalClaimOwners',
+			stateMutability: 'nonpayable',
+			inputs: [
+				{ name: 'recipient', type: 'address' },
+				{ name: 'amountAttoRep', type: 'uint256' },
+				{ name: 'burnAmountAttoRep', type: 'uint256' },
+			],
+			outputs: [],
+		},
+		{
+			type: 'function',
+			name: 'consumeCarriedDeposit',
+			stateMutability: 'nonpayable',
+			inputs: [
+				{ name: 'outcomeIndex', type: 'uint8' },
+				{ name: 'depositId', type: 'uint256' },
+				{ name: 'amountAttoRep', type: 'uint256' },
+			],
+			outputs: [],
 		},
 	] as const,
 }
@@ -76,13 +109,10 @@ describe('audit4: privileged and claim-checkpoint entry points are inert', () =>
 		expect(await e2e.deposit(r2, child.pool, YES, 20n * K)).toBe(20n * K)
 		const backing = 170n * K
 		const infra = getInfraContractAddresses()
-		const factory = await owner.readContract({ abi: poolArtifact.abi, address: source, functionName: 'escalationGameFactory' })
-		const verifier = await owner.readContract({ abi: factoryArtifact.abi, address: factory, functionName: 'proofVerifier' })
 		const leaves = await e2e.lineageLeaves([game0], YES)
 		const [firstLeaf] = leaves
 		if (firstLeaf === undefined) throw new Error('Missing carried leaf')
 
-		const { currentPeaks: peaks } = await owner.readContract({ ...e2e.game(child.game), functionName: 'getOutcomeState', args: [YES] })
 		const state = async (game: Address) => ({
 			custody: await e2e.gameBalance(game),
 			staked: await owner.readContract({ ...e2e.game(game), functionName: 'totalDisputeStakedAttoRep' }),
@@ -106,18 +136,19 @@ describe('audit4: privileged and claim-checkpoint entry points are inert', () =>
 					['start', () => caller.simulateContract({ ...g, functionName: 'start', args: [1n, 2n] })],
 					['startFromFork', () => caller.simulateContract({ ...g, functionName: 'startFromFork', args: [1n, 2n, 0n, YES, false, 0n] })],
 					['resumeFromFork', () => caller.simulateContract({ ...g, functionName: 'resumeFromFork' })],
-					['initializeForkCarryOutcome', () => caller.simulateContract({ ...g, functionName: 'initializeForkCarryOutcome', args: [game0, zeroHash, peaks, 0n, 0n, 0n] })],
+					['initializeForkCarry', () => caller.simulateContract({ ...g, functionName: 'initializeForkCarry', args: [game0] })],
+					['claimCarriedDeposit', () => caller.simulateContract({ ...g, functionName: 'claimCarriedDeposit', args: [game0, YES, 0n] })],
 					['recordDepositFromQuestionLedger', () => caller.simulateContract({ ...g, functionName: 'recordDepositFromQuestionLedger', args: [caller.account.address, YES, K, 1_000n * K] })],
 					// Selectors that exist only on the deposit delegate never reach it through the game's fallback.
-					['fallback transferReporterRep', () => caller.simulateContract({ ...viaDeposit, functionName: 'transferReporterRep', args: [caller.account.address, K] })],
-					['fallback burnReporterRep', () => caller.simulateContract({ ...viaDeposit, functionName: 'burnReporterRep', args: [K] })],
-					['fallback creditExternalClaimOwners', () => caller.simulateContract({ ...viaDeposit, functionName: 'creditExternalClaimOwners', args: [caller.account.address, K, 0n] })],
-					['fallback consumeCarriedDeposit', () => caller.simulateContract({ ...viaDeposit, functionName: 'consumeCarriedDeposit', args: [YES, firstLeaf.parentDepositIndex, firstLeaf.amount] })],
+					['removed transferReporterRep', () => caller.simulateContract({ ...viaClaim, functionName: 'transferReporterRep', args: [caller.account.address, K] })],
+					['removed burnReporterRep', () => caller.simulateContract({ ...viaClaim, functionName: 'burnReporterRep', args: [K] })],
+					['removed creditExternalClaimOwners', () => caller.simulateContract({ ...viaClaim, functionName: 'creditExternalClaimOwners', args: [caller.account.address, K, 0n] })],
+					['removed consumeCarriedDeposit', () => caller.simulateContract({ ...viaClaim, functionName: 'consumeCarriedDeposit', args: [YES, firstLeaf.depositId, firstLeaf.amount] })],
 					['fallback recordDeposit', () => caller.simulateContract({ ...viaDeposit, functionName: 'recordDeposit', args: [caller.account.address, YES, K, 1_000n * K] })],
-					['fallback settleOrdinaryGame', () => caller.simulateContract({ ...viaDeposit, functionName: 'settleOrdinaryGame', args: [verifier, true] })],
+					['fallback settleOrdinaryGame', () => caller.simulateContract({ ...viaDeposit, functionName: 'settleOrdinaryGame', args: [true] })],
 					['fallback initializeForkClaimCheckpoint', () => caller.simulateContract({ ...viaClaim, functionName: 'initializeForkClaimCheckpoint', args: [game0] })],
 					// The shared delegates hold no game state of their own.
-					['delegate transferReporterRep', () => caller.simulateContract({ abi: depositDelegateArtifact.abi, address: infra.escalationGameDepositDelegate, functionName: 'transferReporterRep', args: [caller.account.address, K] })],
+					['delegate settleOrdinaryGame', () => caller.simulateContract({ abi: depositDelegateArtifact.abi, address: infra.escalationGameDepositDelegate, functionName: 'settleOrdinaryGame', args: [true] })],
 					['delegate recordDeposit', () => caller.simulateContract({ abi: depositDelegateArtifact.abi, address: infra.escalationGameDepositDelegate, functionName: 'recordDeposit', args: [caller.account.address, YES, K, K] })],
 					['delegate resumeFromFork', () => caller.simulateContract({ abi: depositDelegateArtifact.abi, address: infra.escalationGameDepositDelegate, functionName: 'resumeFromFork' })],
 				]
@@ -133,11 +164,11 @@ describe('audit4: privileged and claim-checkpoint entry points are inert', () =>
 		// Removed checkpoint mutations reject both real and invented claim coordinates.
 		const checkpoint = (game: Address, amount: bigint, cumulative: bigint, leafIndex: bigint) => writeContractAndWait(r6, () => r6.writeContract({ abi: claimDelegateArtifact.abi, address: game, functionName: 'processClaimCheckpoint', args: [YES, amount, cumulative, leafIndex, 8n, zeroHash, []], gas: BRANCH_GAS }))
 		const beforeCheckpoint = await state(child.game)
-		for (const leaf of leaves) await expect(checkpoint(child.game, leaf.amount, leaf.cumulative, leaf.leafIndex)).rejects.toThrow()
+		for (const leaf of leaves) await expect(checkpoint(child.game, leaf.amount, leaf.cumulative, leaf.localIndex)).rejects.toThrow()
 		// An invented claim that would start the first deposit's reward coordinates at zero with ten times its size.
-		await expect(checkpoint(child.game, firstLeaf.amount * 10n, firstLeaf.amount * 10n, firstLeaf.leafIndex)).rejects.toThrow()
+		await expect(checkpoint(child.game, firstLeaf.amount * 10n, firstLeaf.amount * 10n, firstLeaf.localIndex)).rejects.toThrow()
 		await expect(checkpoint(child.game, 1n, 1_000_000n * K, 5n)).rejects.toThrow()
-		await expect(checkpoint(game0, firstLeaf.amount, firstLeaf.cumulative, firstLeaf.leafIndex)).rejects.toThrow()
+		await expect(checkpoint(game0, firstLeaf.amount, firstLeaf.cumulative, firstLeaf.localIndex)).rejects.toThrow()
 		expect(await state(child.game)).toEqual(beforeCheckpoint)
 
 		// ---- the game then settles exactly as if nothing had been tried ----

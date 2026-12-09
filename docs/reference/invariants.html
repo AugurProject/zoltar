@@ -120,9 +120,9 @@
 					<dt><strong>Child branch</strong></dt>
 					<dd>A well-formed answer encoding for the fork question, used to derive one <a href="./glossary.html#child-universe">child universe</a> from its parent. Question ledgers' binary question paths specifically use Invalid, Yes, and No.</dd>
 					<dt><strong>Continuation game</strong></dt>
-					<dd>A child Escalation Game initialized from an unresolved parent snapshot. See <a href="./glossary.html#fork-continuation">fork continuation</a>.</dd>
+					<dd>A child Escalation Game initialized from an unresolved parent game's per-outcome totals. See <a href="./glossary.html#fork-continuation">fork continuation</a>.</dd>
 					<dt><strong>Carry</strong></dt>
-					<dd>Unresolved deposits carried across a fork. See <a href="./merkle-mountain-range.html">Merkle Mountain Range carry proofs</a>.</dd>
+					<dd>Unresolved deposits carried across a fork. A continuation pays them by reading each deposit from the ancestor game that accepted it; see <a href="../explanation/escalation-game.html#carried-claims">carried claims</a>.</dd>
 					<dt><strong>Fixed payout outcome</strong></dt>
 					<dd>The ledger question's outcome a continuation game must use after its deadline, regardless of its copied balance leader.</dd>
 					<dt><strong>Direct fork</strong></dt>
@@ -273,7 +273,7 @@
 							<td>
 								<a href="#escalation"><code>ESCALATION</code></a>
 							</td>
-							<td>Reporter liabilities and historical proofs</td>
+							<td>Reporter liabilities and carried claims</td>
 							<td>Conservation</td>
 							<td>Reviewed preservation</td>
 						</tr>
@@ -623,14 +623,6 @@
 						</tr>
 						<tr>
 							<td>
-								<a href="#inv-26"><code>INV-26</code></a>
-							</td>
-							<td>Carry proof geometry</td>
-							<td>Safety</td>
-							<td>Tested property</td>
-						</tr>
-						<tr>
-							<td>
 								<a href="#inv-27"><code>INV-27</code></a>
 							</td>
 							<td>Outward price bounds</td>
@@ -795,7 +787,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/Zoltar.sol"><code>Zoltar.forkUniverse</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/Zoltar.sol"><code>Zoltar.forkUniverse</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -819,8 +811,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/Zoltar.sol"><code>forkUniverse</code></a
-										>, <a href="../explanation/zoltar.html#questions">question model</a>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/zoltar.test.ts">question-end fork boundary test</a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/Zoltar.sol"><code>forkUniverse</code></a
+										>, <a href="../explanation/zoltar.html#questions">question model</a>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/zoltar.test.ts">question-end fork boundary test</a>
 									</dd>
 								</div>
 								<div>
@@ -850,8 +842,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/Zoltar.sol"><code>getForkThresholdAttoRep</code> and <code>forkUniverse</code></a
-										>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/zoltar.test.ts">fork-threshold rounding test</a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/Zoltar.sol"><code>getForkThresholdAttoRep</code> and <code>forkUniverse</code></a
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/zoltar.test.ts">fork-threshold rounding test</a>
 									</dd>
 								</div>
 							</dl>
@@ -875,8 +867,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/Zoltar.sol"><code>getChildUniverseId</code></a
-										>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/zoltar.test.ts">deterministic child-ID test</a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/Zoltar.sol"><code>getChildUniverseId</code></a
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/zoltar.test.ts">deterministic child-ID test</a>
 									</dd>
 								</div>
 							</dl>
@@ -900,8 +892,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/Zoltar.sol"><code>deployChild</code> and <code>_splitRep</code></a
-										>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/zoltar.test.ts">malformed-outcome rejection tests</a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/Zoltar.sol"><code>deployChild</code> and <code>_splitRep</code></a
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/zoltar.test.ts">malformed-outcome rejection tests</a>
 									</dd>
 								</div>
 							</dl>
@@ -925,7 +917,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/Zoltar.sol"><code>childMigrationRepAmountsAttoRep</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/Zoltar.sol"><code>childMigrationRepAmountsAttoRep</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -949,9 +941,9 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/Zoltar.sol"><code>_splitRep</code></a
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/Zoltar.sol"><code>_splitRep</code></a
 										>,
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/ReputationToken.sol"><code>ReputationToken</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/ReputationToken.sol"><code>ReputationToken</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -975,8 +967,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/Zoltar.sol"><code>childUniverseTheoreticalSupplySnapshotsAttoRep</code></a
-										>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/zoltar.test.ts">common child supply snapshot test</a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/Zoltar.sol"><code>childUniverseTheoreticalSupplySnapshotsAttoRep</code></a
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/zoltar.test.ts">common child supply snapshot test</a>
 									</dd>
 								</div>
 							</dl>
@@ -1000,8 +992,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/Zoltar.sol"><code>splitMigrationRep</code> and child universe accounting</a>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/ReputationToken.sol"><code>ReputationToken</code> supply</a>,
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/zoltar.test.ts">aggregate child-supply invariant test</a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/Zoltar.sol"><code>splitMigrationRep</code> and child universe accounting</a>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/ReputationToken.sol"><code>ReputationToken</code> supply</a>,
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/zoltar.test.ts">aggregate child-supply invariant test</a>
 									</dd>
 								</div>
 							</dl>
@@ -1034,8 +1026,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/ZoltarQuestionData.sol"><code>createQuestion</code>, <code>getQuestions</code>, and answer classification</a>,
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/questionData.test.ts">registry and classifier invariant test</a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/ZoltarQuestionData.sol"><code>createQuestion</code>, <code>getQuestions</code>, and answer classification</a>,
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/questionData.test.ts">registry and classifier invariant test</a>
 									</dd>
 								</div>
 							</dl>
@@ -1065,11 +1057,11 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/factories/SecurityPoolFactory.sol"><code>SecurityPoolFactory.sol</code></a
-										>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SecurityPool.sol"><code>SecurityPool.sol</code></a
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/factories/SecurityPoolFactory.sol"><code>SecurityPoolFactory.sol</code></a
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPool.sol"><code>SecurityPool.sol</code></a
 										>,
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditSecurityPoolAuthenticity.test.ts"><code>auditSecurityPoolAuthenticity.test.ts</code></a>
-										and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPool.test.ts"><code>securityPool.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditSecurityPoolAuthenticity.test.ts"><code>auditSecurityPoolAuthenticity.test.ts</code></a>
+										and <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPool.test.ts"><code>securityPool.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1092,8 +1084,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SecurityPoolSettlement.sol"><code>SecurityPoolSettlement.sol</code></a>
-										and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSettlement.test.ts"><code>securityPoolSettlement.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolSettlement.sol"><code>SecurityPoolSettlement.sol</code></a>
+										and <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSettlement.test.ts"><code>securityPoolSettlement.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1116,8 +1108,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalLedger.sol"><code>SecurityPoolCapitalLedger.sol</code></a>
-										and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalTakeoverBounds.test.ts"><code>securityPoolCapitalTakeoverBounds.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalLedger.sol"><code>SecurityPoolCapitalLedger.sol</code></a>
+										and <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalTakeoverBounds.test.ts"><code>securityPoolCapitalTakeoverBounds.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1140,8 +1132,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalLifecycleDelegate.sol"><code>SecurityPoolCapitalLifecycleDelegate.sol</code></a>
-										and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalLifecycle.test.ts"><code>securityPoolCapitalLifecycle.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalLifecycleDelegate.sol"><code>SecurityPoolCapitalLifecycleDelegate.sol</code></a>
+										and <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalLifecycle.test.ts"><code>securityPoolCapitalLifecycle.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1164,18 +1156,18 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SecurityPoolSettlementBook.sol"><code>SecurityPoolSettlementBook.sol</code></a>
-										and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolSettlementBook.sol"><code>SecurityPoolSettlementBook.sol</code></a>
+										and <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
 						</div>
 					</details>
 					<details class="invariant-entry" id="escalation">
-						<summary><code>ESCALATION</code><span class="invariant-title">Reporter liabilities and historical proofs</span></summary>
+						<summary><code>ESCALATION</code><span class="invariant-title">Reporter liabilities and carried claims</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Ordinary settlement fixes winning payout liabilities and required burns before paying individual claims. Inherited claims authenticate frozen Merkle-mountain-range membership and reject consumed deposit identities. See the <a href="./merkle-mountain-range.html#proofs">carry proof reference</a>. Replaying a consumed proof cannot pay again.</div>
+							<div class="invariant-property">Ordinary settlement fixes winning payout liabilities and required burns before paying individual claims. Inherited claims read the deposit from a game in the continuation's source chain, whose deposit list is complete once its universe forks, and reject deposit identities this game already consumed. Replaying a consumed claim cannot pay again.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1188,8 +1180,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/EscalationGameSettlement.sol"><code>EscalationGameSettlement.sol</code></a>
-										and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/forkMigrationClaims.test.ts"><code>forkMigrationClaims.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/EscalationGameSettlement.sol"><code>EscalationGameSettlement.sol</code></a>
+										and <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/forkMigrationClaims.test.ts"><code>forkMigrationClaims.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1199,7 +1191,7 @@
 						<summary><code>FORKS</code><span class="invariant-title">Shared fork choices and lazy questions</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Each owner records one branch choice before the fixed cutoff. Shared books snapshot the branch once; question ledgers and reporter snapshots are materialized on demand. Materialization cannot extend the native choice, auction or activation deadlines.</div>
+							<div class="invariant-property">Each owner records one branch choice before the fixed cutoff. Shared books snapshot the branch once; question ledgers and reporter snapshots are materialized on demand. Materialization cannot extend the fixed choice, auction or activation deadlines.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1212,8 +1204,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SecurityPoolForkCoordinator.sol"><code>SecurityPoolForkCoordinator.sol</code></a>
-										and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolForkCoordinator.sol"><code>SecurityPoolForkCoordinator.sol</code></a>
+										and <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1236,8 +1228,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol"><code>SecurityPoolUniformPriceRepairAuction.sol</code></a>
-										and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol"><code>SecurityPoolUniformPriceRepairAuction.sol</code></a>
+										and <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1260,8 +1252,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol"><code>SecurityPoolUniformPriceRepairAuction.sol</code></a>
-										and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolAuctionSafetyBounds.test.ts"><code>securityPoolAuctionSafetyBounds.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol"><code>SecurityPoolUniformPriceRepairAuction.sol</code></a>
+										and <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolAuctionSafetyBounds.test.ts"><code>securityPoolAuctionSafetyBounds.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1284,8 +1276,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SharedPoolPriceFeed.sol"><code>SharedPoolPriceFeed.sol</code></a>
-										and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSharedFeed.test.ts"><code>securityPoolSharedFeed.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SharedPoolPriceFeed.sol"><code>SharedPoolPriceFeed.sol</code></a>
+										and <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSharedFeed.test.ts"><code>securityPoolSharedFeed.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1295,7 +1287,7 @@
 						<summary><code>LIFECYCLE</code><span class="invariant-title">Bounded work and explicit recovery</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Capital and settlement operations use fixed-width indexes and aggregate accounting rather than scanning every owner or question. User-supplied claim batches are divisible. Inherited claims preserve the authenticated leaf’s principal and reward coordinates at every fork depth; settlement requires membership proofs and consumed-identity checks.</div>
+							<div class="invariant-property">Capital and settlement operations use fixed-width indexes and aggregate accounting rather than scanning every owner or question. User-supplied claim batches are divisible. Inherited claims preserve the origin deposit’s principal and reward coordinates at every fork depth; settlement requires the origin game to be in the source chain and checks consumed identities.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1308,7 +1300,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolAuctionGas.test.ts"><code>securityPoolAuctionGas.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolAuctionGas.test.ts"><code>securityPoolAuctionGas.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1331,8 +1323,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SecurityPool.sol"><code>SecurityPool.sol</code></a>
-										and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolDelivery.test.ts"><code>securityPoolDelivery.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPool.sol"><code>SecurityPool.sol</code></a>
+										and <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolDelivery.test.ts"><code>securityPoolDelivery.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1365,7 +1357,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCommitmentIndex.test.ts"><code>securityPoolCommitmentIndex.test.ts</code></a> · <a href="https://github.com/AugurProject/zoltar/pull/1784">Source-model boundary and supply-cap proofs</a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCommitmentIndex.test.ts"><code>securityPoolCommitmentIndex.test.ts</code></a> · <a href="https://github.com/AugurProject/statoblast/pull/1784">Source-model boundary and supply-cap proofs</a>
 									</dd>
 								</div>
 							</dl>
@@ -1388,7 +1380,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCommitmentIndex.test.ts"><code>securityPoolCommitmentIndex.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCommitmentIndex.test.ts"><code>securityPoolCommitmentIndex.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1411,7 +1403,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCommitmentIndex.test.ts"><code>securityPoolCommitmentIndex.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCommitmentIndex.test.ts"><code>securityPoolCommitmentIndex.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1434,8 +1426,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolAuctionPositionSplit.test.ts"><code>securityPoolAuctionPositionSplit.test.ts</code></a
-										>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolAuctionPositionSplit.test.ts"><code>securityPoolAuctionPositionSplit.test.ts</code></a
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1458,7 +1450,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1481,8 +1473,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalLedger.test.ts"><code>securityPoolCapitalLedger.test.ts</code></a
-										>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditCapitalLedgerFuzz.test.ts"><code>auditCapitalLedgerFuzz.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalLedger.test.ts"><code>securityPoolCapitalLedger.test.ts</code></a
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditCapitalLedgerFuzz.test.ts"><code>auditCapitalLedgerFuzz.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1510,7 +1502,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/invariantMath.test.ts"><code>invariantMath.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/invariantMath.test.ts"><code>invariantMath.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1522,7 +1514,7 @@
 							<p class="invariant-label">Required property</p>
 							<div class="invariant-property">For a positive target denominator <code>d</code> and nonnegative inputs with <code>⌈u × n / d⌉ + r ≤ 2²⁵⁶ − 1</code>, required cash is the least raw amount <code>c</code> such that <code>(c × S − r) × d ≥ u × n</code>, where <code>S = 10⁹</code>, <code>r</code> is the carried fee remainder, <code>u</code> the units, and <code>n/d</code> the target ratio. Computing this without the carried remainder can change admission by one raw unit. A representable raw answer alone does not ensure that the scaled intermediate fits.</div>
 							<p>Production books keep <code>u × n / d ≤ (2¹²⁸ − 1) × S</code> and <code>0 ≤ r &lt; S</code>. Targets start at 1:1. Forks copy the parent’s units and either snapshot a nonempty funded parent’s cash times <code>S</code> over units or inherit its target. Minting requires funded backing and rounds added units down, keeping the target allocation no greater than the new cash times <code>S</code>, with cash below <code>2¹²⁸</code>. Fee burns, redemptions, and finalization only decrease units; empty books reset the target. These transitions bound the rounded allocation plus carry below <code>2¹⁵⁹</code> for both ordinary and fork cash queries; fork queries use zero carry.</p>
-							<p>The <a href="https://github.com/AugurProject/zoltar/commit/d11e4d81b7be977704ac564ee8ea084446c0a7a5">generated-model proof and compiled-contract witness</a> establish that unrestricted uint256 inputs can overflow before conversion to raw cash. That witness is outside this domain and remains an expected revert.</p>
+							<p>The <a href="https://github.com/AugurProject/statoblast/commit/d11e4d81b7be977704ac564ee8ea084446c0a7a5">generated-model proof and compiled-contract witness</a> establish that unrestricted uint256 inputs can overflow before conversion to raw cash. That witness is outside this domain and remains an expected revert.</p>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1535,7 +1527,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/invariantMath.test.ts"><code>invariantMath.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/invariantMath.test.ts"><code>invariantMath.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1558,7 +1550,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/invariantMath.test.ts"><code>invariantMath.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/invariantMath.test.ts"><code>invariantMath.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1581,7 +1573,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/invariantMath.test.ts"><code>invariantMath.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/invariantMath.test.ts"><code>invariantMath.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1604,7 +1596,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/invariantMath.test.ts"><code>invariantMath.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/invariantMath.test.ts"><code>invariantMath.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1628,7 +1620,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditQuestionShareInflation.test.ts"><code>auditQuestionShareInflation.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditQuestionShareInflation.test.ts"><code>auditQuestionShareInflation.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1653,7 +1645,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditCompleteSetRoundTrip.test.ts"><code>auditCompleteSetRoundTrip.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditCompleteSetRoundTrip.test.ts"><code>auditCompleteSetRoundTrip.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1676,7 +1668,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalFeeStreams.test.ts"><code>securityPoolCapitalFeeStreams.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalFeeStreams.test.ts"><code>securityPoolCapitalFeeStreams.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1699,7 +1691,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1709,7 +1701,7 @@
 						<summary><code>INV-50</code><span class="invariant-title">Purchase fee</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">A purchase fee is the configured purchase-fee period of the annual fee on the cash the purchase adds, or on its principal when that is smaller, rounded up, or the configured minimum fee if that is larger. Under unchanged configuration a temporary increase in idle healthy underwriting capacity cannot discount it. The fee vests over the same period, so above the minimum it never pays providers faster than the holding rate on that principal.</div>
+							<div class="invariant-property">A purchase fee is the configured purchase-fee period of the annual fee on the cash the purchase adds, or on its principal when that is smaller, rounded up, or the configured minimum fee if that is larger. Under unchanged configuration a temporary increase in idle healthy underwriting capacity cannot discount it. The fee vests over the same period. Above the minimum, the amount it has released at any second is less than one raw unit above the exact holding-rate accrual on that principal, because rounding the fee up adds less than one unit.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -1722,7 +1714,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolResolutionEconomics.test.ts"><code>securityPoolResolutionEconomics.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolResolutionEconomics.test.ts"><code>securityPoolResolutionEconomics.test.ts</code></a
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolFeePeriods.test.ts"><code>securityPoolFeePeriods.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1745,7 +1738,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCollateral.test.ts"><code>securityPoolCollateral.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCollateral.test.ts"><code>securityPoolCollateral.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1773,7 +1766,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1796,7 +1789,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1819,7 +1812,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1842,7 +1835,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/shareTokenSecurityPoolRecovery.test.ts"><code>shareTokenSecurityPoolRecovery.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/shareTokenSecurityPoolRecovery.test.ts"><code>shareTokenSecurityPoolRecovery.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1865,7 +1858,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/fixedOutcomeEncoding.test.ts"><code>fixedOutcomeEncoding.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/fixedOutcomeEncoding.test.ts"><code>fixedOutcomeEncoding.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1888,7 +1881,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/fixedOutcomeEncoding.test.ts"><code>fixedOutcomeEncoding.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/fixedOutcomeEncoding.test.ts"><code>fixedOutcomeEncoding.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1911,8 +1904,8 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolResolutionEconomics.test.ts"><code>securityPoolResolutionEconomics.test.ts</code></a
-										>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolFeePeriods.test.ts"><code>securityPoolFeePeriods.test.ts</code></a> and <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolResolutionEconomics.test.ts"><code>securityPoolResolutionEconomics.test.ts</code></a
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolFeePeriods.test.ts"><code>securityPoolFeePeriods.test.ts</code></a> and <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1935,7 +1928,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/ownForkAdmissionShortfall.test.ts"><code>ownForkAdmissionShortfall.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/ownForkAdmissionShortfall.test.ts"><code>ownForkAdmissionShortfall.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1958,9 +1951,9 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalRepairAuctionDelegate.sol"><code>SecurityPoolCapitalRepairAuctionDelegate.materializeBid</code></a
-										>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalLifecycleDelegate.sol"><code>SecurityPoolCapitalLifecycleDelegate.exportChoice</code></a
-										>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalRepairAuctionDelegate.sol"><code>SecurityPoolCapitalRepairAuctionDelegate.materializeBid</code></a
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/SecurityPoolCapitalLifecycleDelegate.sol"><code>SecurityPoolCapitalLifecycleDelegate.exportChoice</code></a
+										>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -1988,7 +1981,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditAuctionEngineFuzz.test.ts"><code>auditAuctionEngineFuzz.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditAuctionEngineFuzz.test.ts"><code>auditAuctionEngineFuzz.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2011,7 +2004,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolAuctionFeeLotSizing.test.ts"><code>securityPoolAuctionFeeLotSizing.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolAuctionFeeLotSizing.test.ts"><code>securityPoolAuctionFeeLotSizing.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2021,7 +2014,7 @@
 						<summary><code>INV-20</code><span class="invariant-title">Closing observation</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Closing eligibility uses the close instant. The native cooldown places a reachable child fork after that instant. Such a fork cannot cancel an eligible auction if nobody has finalized it yet. A final-day observation can qualify even if its short ordinary price window has expired by the time finalization runs.</div>
+							<div class="invariant-property">Closing eligibility uses the close instant. A native fork of the child, before or after that instant, does not cancel the sale: bidding and preparation price reports continue to the fixed close, and winning lots join the child's own fork, whose choice window starts at branch activation. A final-day observation can qualify even if its short ordinary price window has expired by the time finalization runs.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -2034,7 +2027,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCollateralRepairAuction.test.ts"><code>securityPoolCollateralRepairAuction.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCollateralRepairAuction.test.ts"><code>securityPoolCollateralRepairAuction.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2057,7 +2050,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditAuctionEngineFuzz.test.ts"><code>auditAuctionEngineFuzz.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditAuctionEngineFuzz.test.ts"><code>auditAuctionEngineFuzz.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2080,7 +2073,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolAuctionPositionSplit.test.ts"><code>securityPoolAuctionPositionSplit.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolAuctionPositionSplit.test.ts"><code>securityPoolAuctionPositionSplit.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2103,7 +2096,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditAuctionEngineFuzz.test.ts"><code>auditAuctionEngineFuzz.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditAuctionEngineFuzz.test.ts"><code>auditAuctionEngineFuzz.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2126,7 +2119,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditAuctionEngineFuzz.test.ts"><code>auditAuctionEngineFuzz.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditAuctionEngineFuzz.test.ts"><code>auditAuctionEngineFuzz.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2149,7 +2142,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditAuctionEngineFuzz.test.ts"><code>auditAuctionEngineFuzz.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditAuctionEngineFuzz.test.ts"><code>auditAuctionEngineFuzz.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2177,7 +2170,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/escalationGame/reportingArithmetic.test.ts"><code>reportingArithmetic.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/escalationGame/reportingArithmetic.test.ts"><code>reportingArithmetic.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2200,7 +2193,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/escalationCurveCache.test.ts"><code>escalationCurveCache.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/escalationCurveCache.test.ts"><code>escalationCurveCache.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2223,30 +2216,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/escalationGame/reportingArithmetic.test.ts"><code>reportingArithmetic.test.ts</code></a>
-									</dd>
-								</div>
-							</dl>
-						</div>
-					</details>
-					<details class="invariant-entry" id="inv-26">
-						<summary><code>INV-26</code><span class="invariant-title">Carry proof geometry</span></summary>
-						<div class="invariant-details">
-							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">For every supported carry leaf count, the mountains partition the leaf interval without overlap or gaps. The containing peak fixes a leaf’s offset and branch orientation. Its proof contains exactly <code>peakHeight + popcount(leafCount) − 1</code> sibling hashes.</div>
-							<dl class="invariant-metadata">
-								<div>
-									<dt>Type</dt>
-									<dd>Safety</dd>
-								</div>
-								<div>
-									<dt>Enforcement status</dt>
-									<dd>Tested property</dd>
-								</div>
-								<div>
-									<dt>Primary evidence</dt>
-									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/escalationGame/reportingArithmetic.test.ts"><code>reportingArithmetic.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/escalationGame/reportingArithmetic.test.ts"><code>reportingArithmetic.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2270,7 +2240,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/invariantMath.test.ts"><code>invariantMath.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/invariantMath.test.ts"><code>invariantMath.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2293,7 +2263,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSharedFeed.test.ts"><code>securityPoolSharedFeed.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSharedFeed.test.ts"><code>securityPoolSharedFeed.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2316,7 +2286,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSharedFeed.test.ts"><code>securityPoolSharedFeed.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSharedFeed.test.ts"><code>securityPoolSharedFeed.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2339,7 +2309,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSharedFeed.test.ts"><code>securityPoolSharedFeed.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSharedFeed.test.ts"><code>securityPoolSharedFeed.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2362,7 +2332,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolReportOperations.test.ts"><code>securityPoolReportOperations.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolReportOperations.test.ts"><code>securityPoolReportOperations.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2387,7 +2357,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCollateralRepairAuction.test.ts"><code>securityPoolCollateralRepairAuction.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCollateralRepairAuction.test.ts"><code>securityPoolCollateralRepairAuction.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2410,7 +2380,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCollateral.test.ts"><code>securityPoolCollateral.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCollateral.test.ts"><code>securityPoolCollateral.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2438,7 +2408,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/reputationAuthorization.test.ts"><code>reputationAuthorization.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/reputationAuthorization.test.ts"><code>reputationAuthorization.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2461,7 +2431,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/zoltar.test.ts"><code>zoltar.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/zoltar.test.ts"><code>zoltar.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2484,7 +2454,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2495,7 +2465,7 @@
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
 							<div class="invariant-property">Maturity index updates at positive uint48 timestamps are additive modulo 2²⁵⁶, independently for units and correction. Timestamp zero means unscheduled: any update at zero, including nonzero deltas, preserves the exact root and all point, inclusive-prefix, and total queries. Reordering identical deltas gives the same point and inclusive-prefix answers. An update followed by its additive inverse restores those answers, and old roots remain queryable. Root IDs may differ for positive-key updates.</div>
-							<p>The <a href="https://github.com/AugurProject/zoltar/commit/1bb777dd0a4e169bbd4b8adc10f75f905db2e24f">generated-model and compiled-contract replay</a> confirms the zero-timestamp sentinel; it does not contradict addition on positive timestamps, permutation, cancellation, or historical-root persistence.</p>
+							<p>The <a href="https://github.com/AugurProject/statoblast/commit/1bb777dd0a4e169bbd4b8adc10f75f905db2e24f">generated-model and compiled-contract replay</a> confirms the zero-timestamp sentinel; it does not contradict addition on positive timestamps, permutation, cancellation, or historical-root persistence.</p>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -2508,7 +2478,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolMaturityMap.test.ts"><code>securityPoolMaturityMap.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolMaturityMap.test.ts"><code>securityPoolMaturityMap.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2531,7 +2501,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/creationCodeStorage.test.ts"><code>creationCodeStorage.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/creationCodeStorage.test.ts"><code>creationCodeStorage.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2554,7 +2524,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/deploymentStatusOracle.test.ts"><code>deploymentStatusOracle.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/deploymentStatusOracle.test.ts"><code>deploymentStatusOracle.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2577,7 +2547,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/questionData.test.ts"><code>questionData.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/questionData.test.ts"><code>questionData.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2600,7 +2570,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2623,7 +2593,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/eventReplay/eventReplay.test.ts"><code>eventReplay.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/eventReplay/eventReplay.test.ts"><code>eventReplay.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2646,7 +2616,7 @@
 								<div>
 									<dt>Primary evidence</dt>
 									<dd>
-										<a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/reputationAuthorization.test.ts"><code>reputationAuthorization.test.ts</code></a>
+										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/reputationAuthorization.test.ts"><code>reputationAuthorization.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>
@@ -2661,34 +2631,34 @@
 				<dl>
 					<dt>Registry</dt>
 					<dd>
-						Creating a question appends its deterministic ID once and preserves earlier records and labels. Adjacent pages reconstruct the same registry slice. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/questionData.test.ts"><code>questionData.test.ts</code></a
+						Creating a question appends its deterministic ID once and preserves earlier records and labels. Adjacent pages reconstruct the same registry slice. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/questionData.test.ts"><code>questionData.test.ts</code></a
 						>.
 					</dd>
 					<dt>Answers</dt>
 					<dd>
-						The malformed predicate agrees with the public answer name for categorical, scalar and reserved-bit cases. Invalid is a supported answer. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/questionData.test.ts"><code>questionData.test.ts</code></a
+						The malformed predicate agrees with the public answer name for categorical, scalar and reserved-bit cases. Invalid is a supported answer. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/questionData.test.ts"><code>questionData.test.ts</code></a
 						>.
 					</dd>
 					<dt>Fork finality and eligibility</dt>
 					<dd>
-						An initialized universe forks once on a registered, ended question. The end timestamp itself is eligible. An unrelated ledger question can continue in a child. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/zoltar.test.ts"><code>zoltar.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditE2ELazyAndMultiQuestion.test.ts"><code>auditE2ELazyAndMultiQuestion.test.ts</code></a
+						An initialized universe forks once on a registered, ended question. The end timestamp itself is eligible. An unrelated ledger question can continue in a child. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/zoltar.test.ts"><code>zoltar.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditE2ELazyAndMultiQuestion.test.ts"><code>auditE2ELazyAndMultiQuestion.test.ts</code></a
 						>.
 					</dd>
 					<dt>Fork accounting</dt>
 					<dd>
-						The threshold burn, initiator credit and common child supply snapshot reconcile using the rounding rules in UNI-03 and UNI-08. A positive theoretical supply produces a positive threshold. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/zoltar.test.ts"><code>zoltar.test.ts</code></a
+						The threshold burn, initiator credit and common child supply snapshot reconcile using the rounding rules in UNI-03 and UNI-08. A positive theoretical supply produces a positive threshold. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/zoltar.test.ts"><code>zoltar.test.ts</code></a
 						>.
 					</dd>
 					<dt>Child identity</dt>
 					<dd>
-						Deployment, enumeration and migration agree on the child derived from the parent and outcome. Malformed answers cannot acquire children. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/zoltar.test.ts"><code>zoltar.test.ts</code></a
+						Deployment, enumeration and migration agree on the child derived from the parent and outcome. Malformed answers cannot acquire children. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/zoltar.test.ts"><code>zoltar.test.ts</code></a
 						>.
 					</dd>
 					<dt>Migration and supply</dt>
 					<dd>
-						Cumulative minting is capped independently for each migrator and child. Summed holder balances equal actual child supply, bounded by the child snapshot. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/zoltar.test.ts"><code>zoltar.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditForkMigrationTwoGenerations.test.ts"><code>auditForkMigrationTwoGenerations.test.ts</code></a
+						Cumulative minting is capped independently for each migrator and child. Summed holder balances equal actual child supply, bounded by the child snapshot. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/zoltar.test.ts"><code>zoltar.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditForkMigrationTwoGenerations.test.ts"><code>auditForkMigrationTwoGenerations.test.ts</code></a
 						>.
 					</dd>
 				</dl>
@@ -2696,29 +2666,29 @@
 				<dl>
 					<dt>Canonical identity</dt>
 					<dd>
-						Predicted and deployed contract addresses agree. Registration binds each question ledger to its canonical pool and immutable admission policy. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolModuleDeployment.test.ts"><code>securityPoolModuleDeployment.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditSecurityPoolAuthenticity.test.ts"><code>auditSecurityPoolAuthenticity.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolAdmission.test.ts"><code>securityPoolAdmission.test.ts</code></a
+						Predicted and deployed contract addresses agree. Registration binds each question ledger to its canonical pool and immutable admission policy. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolModuleDeployment.test.ts"><code>securityPoolModuleDeployment.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditSecurityPoolAuthenticity.test.ts"><code>auditSecurityPoolAuthenticity.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolAdmission.test.ts"><code>securityPoolAdmission.test.ts</code></a
 						>.
 					</dd>
 					<dt>Host isolation</dt>
 					<dd>
-						A shared delegate acts on its authorized host. Direct callers and other pools cannot mutate that host’s accounting. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/privilegedAuthorization.test.ts"><code>privilegedAuthorization.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalLifecycle.test.ts"><code>securityPoolCapitalLifecycle.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolModuleDeployment.test.ts"><code>securityPoolModuleDeployment.test.ts</code></a
+						A shared delegate acts on its authorized host. Direct callers and other pools cannot mutate that host’s accounting. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/privilegedAuthorization.test.ts"><code>privilegedAuthorization.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalLifecycle.test.ts"><code>securityPoolCapitalLifecycle.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolModuleDeployment.test.ts"><code>securityPoolModuleDeployment.test.ts</code></a
 						>.
 					</dd>
 					<dt>Spending authority</dt>
 					<dd>
-						Share transfers require the owner or an approved operator. Signed REP authorizations bind their domain, fields, validity interval and nonce. Cancellation and prior use preclude replay. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/erc1155.test.ts"><code>erc1155.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/reputationAuthorization.test.ts"><code>reputationAuthorization.test.ts</code></a
+						Share transfers require the owner or an approved operator. Signed REP authorizations bind their domain, fields, validity interval and nonce. Cancellation and prior use preclude replay. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/erc1155.test.ts"><code>erc1155.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/reputationAuthorization.test.ts"><code>reputationAuthorization.test.ts</code></a
 						>.
 					</dd>
 					<dt>Atomicity</dt>
 					<dd>
-						Failed delivery or insufficient capacity preserves the balances, supplies and accounting touched by the transaction. A receiver callback cannot exercise the same entitlement twice. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolDelivery.test.ts"><code>securityPoolDelivery.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolTransactionRollback.test.ts"><code>securityPoolTransactionRollback.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/trading/pairRouter.integration.test.ts"><code>pairRouter.integration.test.ts</code></a
+						Failed delivery or insufficient capacity preserves the balances, supplies and accounting touched by the transaction. A receiver callback cannot exercise the same entitlement twice. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolDelivery.test.ts"><code>securityPoolDelivery.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolTransactionRollback.test.ts"><code>securityPoolTransactionRollback.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/trading/pairRouter.integration.test.ts"><code>pairRouter.integration.test.ts</code></a
 						>.
 					</dd>
 				</dl>
@@ -2726,51 +2696,51 @@
 				<dl>
 					<dt>Custody domains</dt>
 					<dd>
-						Underwriting capital, reporter deposits and question cash have separate entitlements. Settling reporter claims cannot create provider collateral. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/escalationGameForkThreshold.test.ts"><code>escalationGameForkThreshold.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblastInvariant.test.ts"><code>statoblastInvariant.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditReporterLedgerFuzz.test.ts"><code>auditReporterLedgerFuzz.test.ts</code></a
+						Underwriting capital, reporter deposits and question cash have separate entitlements. Settling reporter claims cannot create provider collateral. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/escalationGameForkThreshold.test.ts"><code>escalationGameForkThreshold.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblastInvariant.test.ts"><code>statoblastInvariant.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditReporterLedgerFuzz.test.ts"><code>auditReporterLedgerFuzz.test.ts</code></a
 						>.
 					</dd>
 					<dt>Owner totals</dt>
 					<dd>
-						Owner principal and commitments reconcile to the capital ledger through deposits, takeovers and exits. Winning auction lots enter totals before the owner activates them. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditCapitalLedgerFuzz.test.ts"><code>auditCapitalLedgerFuzz.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a
+						Owner principal and commitments reconcile to the capital ledger through deposits, takeovers and exits. Winning auction lots enter totals before the owner activates them. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditCapitalLedgerFuzz.test.ts"><code>auditCapitalLedgerFuzz.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a
 						>.
 					</dd>
 					<dt>Health</dt>
 					<dd>
-						Withdrawal and takeover limits use the owner’s full commitment, eligible principal and applicable price. Earned income remains separate from principal. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolHealthPolicy.test.ts"><code>securityPoolHealthPolicy.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalTakeoverBounds.test.ts"><code>securityPoolCapitalTakeoverBounds.test.ts</code></a
+						Withdrawal and takeover limits use the owner’s full commitment, eligible principal and applicable price. Earned income remains separate from principal. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolHealthPolicy.test.ts"><code>securityPoolHealthPolicy.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalTakeoverBounds.test.ts"><code>securityPoolCapitalTakeoverBounds.test.ts</code></a
 						>.
 					</dd>
 					<dt>Shared capacity</dt>
 					<dd>
-						Two questions cannot spend the same final unit of healthy capacity. A complete-set return releases that unit for a subsequent purchase on either question. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblastInvariant.test.ts"><code>statoblastInvariant.test.ts</code></a
+						Two questions cannot spend the same final unit of healthy capacity. A complete-set return releases that unit for a subsequent purchase on either question. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblastInvariant.test.ts"><code>statoblastInvariant.test.ts</code></a
 						>.
 					</dd>
 					<dt>Retirement</dt>
 					<dd>
-						Retired capacity stops supporting new purchases. Principal securing outstanding demand remains subject to retirement and withdrawal limits. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalSetCommitment.test.ts"><code>securityPoolCapitalSetCommitment.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalLifecycle.test.ts"><code>securityPoolCapitalLifecycle.test.ts</code></a
+						Retired capacity stops supporting new purchases. Principal securing outstanding demand remains subject to retirement and withdrawal limits. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalSetCommitment.test.ts"><code>securityPoolCapitalSetCommitment.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalLifecycle.test.ts"><code>securityPoolCapitalLifecycle.test.ts</code></a
 						>.
 					</dd>
 					<dt>Loss isolation</dt>
 					<dd>
-						A takeover transfers only the target’s eligible principal and obligations, within the receiver’s consent. Other owners retain their entitlements. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditCapitalLedgerFuzz.test.ts"><code>auditCapitalLedgerFuzz.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalTakeoverBounds.test.ts"><code>securityPoolCapitalTakeoverBounds.test.ts</code></a
+						A takeover transfers only the target’s eligible principal and obligations, within the receiver’s consent. Other owners retain their entitlements. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditCapitalLedgerFuzz.test.ts"><code>auditCapitalLedgerFuzz.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalTakeoverBounds.test.ts"><code>securityPoolCapitalTakeoverBounds.test.ts</code></a
 						>.
 					</dd>
 					<dt>Fees</dt>
 					<dd>
-						Funded streams reconcile to vested income and remaining collateral. Checkpoint frequency and same-second funding preserve entitlements across price changes and forks. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalFeeStreams.test.ts"><code>securityPoolCapitalFeeStreams.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditForkFeeConservation.test.ts"><code>auditForkFeeConservation.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditChildPoolFeeEpoch.test.ts"><code>auditChildPoolFeeEpoch.test.ts</code></a
+						Funded streams reconcile to vested income and remaining collateral. Checkpoint frequency and same-second funding preserve entitlements across price changes and forks. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalFeeStreams.test.ts"><code>securityPoolCapitalFeeStreams.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditForkFeeConservation.test.ts"><code>auditForkFeeConservation.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditChildPoolFeeEpoch.test.ts"><code>auditChildPoolFeeEpoch.test.ts</code></a
 						>.
 					</dd>
 					<dt>Donations</dt>
 					<dd>
-						Forced native currency cannot enlarge tracked question cash, purchasing capacity or provider principal. Trading pair donations follow the separate reserve rule in the <a href="./trading/invariants.html#pair-custody">trading catalog</a>. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblastInvariant.test.ts"><code>statoblastInvariant.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/trading/pairRouter.integration.test.ts"><code>pairRouter.integration.test.ts</code></a
+						Forced native currency cannot enlarge tracked question cash, purchasing capacity or provider principal. Trading pair donations follow the separate reserve rule in the <a href="./trading/invariants.html#pair-custody">trading catalog</a>. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblastInvariant.test.ts"><code>statoblastInvariant.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/trading/pairRouter.integration.test.ts"><code>pairRouter.integration.test.ts</code></a
 						>.
 					</dd>
 				</dl>
@@ -2778,37 +2748,37 @@
 				<dl>
 					<dt>Identity and supply</dt>
 					<dd>
-						Share IDs round-trip within their token contract. In the zero-fee two-question model, each purchase or return changes all three outcome supplies equally and leaves the other question’s supply intact. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/erc1155.test.ts"><code>erc1155.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblastInvariant.test.ts"><code>statoblastInvariant.test.ts</code></a
+						Share IDs round-trip within their token contract. In the zero-fee two-question model, each purchase or return changes all three outcome supplies equally and leaves the other question’s supply intact. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/erc1155.test.ts"><code>erc1155.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblastInvariant.test.ts"><code>statoblastInvariant.test.ts</code></a
 						>.
 					</dd>
 					<dt>Cash and demand</dt>
 					<dd>
-						Credited cash less authorized outflows equals tracked question cash. In the zero-fee fixture, aggregate demand and settlement collateral equal the sum across questions after every modeled operation. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblastInvariant.test.ts"><code>statoblastInvariant.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditSettlementCustodyFuzz.test.ts"><code>auditSettlementCustodyFuzz.test.ts</code></a
+						Credited cash less authorized outflows equals tracked question cash. In the zero-fee fixture, aggregate demand and settlement collateral equal the sum across questions after every modeled operation. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblastInvariant.test.ts"><code>statoblastInvariant.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditSettlementCustodyFuzz.test.ts"><code>auditSettlementCustodyFuzz.test.ts</code></a
 						>.
 					</dd>
 					<dt>Backing floor</dt>
 					<dd>
-						Fees stop before consuming protected backing. Partial burns, replacement and finality preserve the rounded backing floor. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a
+						Fees stop before consuming protected backing. Partial burns, replacement and finality preserve the rounded backing floor. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a
 						>.
 					</dd>
 					<dt>Settlement finality</dt>
 					<dd>
-						Finalized question entitlements survive subsequent settlement activity and forks. Redeeming shares consumes the corresponding entitlement once. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/ordinarySettlementRecovery.test.ts"><code>ordinarySettlementRecovery.test.ts</code></a
+						Finalized question entitlements survive subsequent settlement activity and forks. Redeeming shares consumes the corresponding entitlement once. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/ordinarySettlementRecovery.test.ts"><code>ordinarySettlementRecovery.test.ts</code></a
 						>.
 					</dd>
 					<dt>Rounding</dt>
 					<dd>
-						Partial redemptions remain within the settlement budget. The final eligible burn receives the residual, including a fractional cash or REP remainder. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditSettlementRecoveryFuzz.test.ts"><code>auditSettlementRecoveryFuzz.test.ts</code></a
+						Partial redemptions remain within the settlement budget. The final eligible burn receives the residual, including a fractional cash or REP remainder. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditSettlementRecoveryFuzz.test.ts"><code>auditSettlementRecoveryFuzz.test.ts</code></a
 						>.
 					</dd>
 					<dt>Recovery rights</dt>
 					<dd>
-						The source entitlement bounds migration to each branch. Transfers, partial forwarding and complete-set recovery preserve branch rights and consume the source recovery right once. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/shareTokenSecurityPoolRecovery.test.ts"><code>shareTokenSecurityPoolRecovery.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/forkMigrationRecovery.test.ts"><code>forkMigrationRecovery.test.ts</code></a
+						The source entitlement bounds migration to each branch. Transfers, partial forwarding and complete-set recovery preserve branch rights and consume the source recovery right once. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/shareTokenSecurityPoolRecovery.test.ts"><code>shareTokenSecurityPoolRecovery.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/forkMigrationRecovery.test.ts"><code>forkMigrationRecovery.test.ts</code></a
 						>.
 					</dd>
 				</dl>
@@ -2816,28 +2786,28 @@
 				<dl>
 					<dt>Deposits and liabilities</dt>
 					<dd>
-						Authenticated deposits retain their owner, outcome, principal and reward coordinates. Ordinary finality reserves winning claims and retires losing principal before individual payouts. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditReporterLedgerFuzz.test.ts"><code>auditReporterLedgerFuzz.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/escalationGame/localAccounting.test.ts"><code>localAccounting.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/audit4EscalationPayoutConservation.test.ts"><code>audit4EscalationPayoutConservation.test.ts</code></a
+						Authenticated deposits retain their owner, outcome, principal and reward coordinates. Ordinary finality reserves winning claims and retires losing principal before individual payouts. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditReporterLedgerFuzz.test.ts"><code>auditReporterLedgerFuzz.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/escalationGame/localAccounting.test.ts"><code>localAccounting.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/audit4EscalationPayoutConservation.test.ts"><code>audit4EscalationPayoutConservation.test.ts</code></a
 						>.
 					</dd>
 					<dt>Outcome finality</dt>
 					<dd>
-						A fixed continuation outcome determines the payout even if the copied balance leader differs. A later fork cannot rewrite a finalized payout basis. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/fixedContinuationSecondFork.test.ts"><code>fixedContinuationSecondFork.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolContinuationFinality.test.ts"><code>securityPoolContinuationFinality.test.ts</code></a
+						A fixed continuation outcome determines the payout even if the copied balance leader differs. A later fork cannot rewrite a finalized payout basis. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/fixedContinuationSecondFork.test.ts"><code>fixedContinuationSecondFork.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolContinuationFinality.test.ts"><code>securityPoolContinuationFinality.test.ts</code></a
 						>.
 					</dd>
-					<dt>Historical proofs</dt>
+					<dt>Carried claims</dt>
 					<dd>
-						Inherited claims authenticate membership in the frozen history and retain principal and reward coordinates through recursive forks. Consumed identities cannot be claimed again within the same branch. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/escalationGame/carriedProofPayouts.test.ts"><code>carriedProofPayouts.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/escalationGame/recursiveCarry.test.ts"><code>recursiveCarry.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditE2EContinuationMixedClaims.test.ts"><code>auditE2EContinuationMixedClaims.test.ts</code></a
+						Inherited claims read the deposit from an ancestor game in the continuation's source chain and retain principal and reward coordinates through recursive forks. Consumed identities cannot be claimed again within the same branch. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/escalationGame/carriedClaimPayouts.test.ts"><code>carriedClaimPayouts.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/escalationGame/recursiveCarry.test.ts"><code>recursiveCarry.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditE2EContinuationMixedClaims.test.ts"><code>auditE2EContinuationMixedClaims.test.ts</code></a
 						>.
 					</dd>
 					<dt>Claim partitioning</dt>
 					<dd>
-						Paying two ordinary claims together or separately in reverse order leaves the same wallet, reporter escrow and underwriting balances. Recursive claims preserve principal in either claim order. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/escalationGameForkThreshold.test.ts"><code>escalationGameForkThreshold.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/escalationGame/recursiveCarry.test.ts"><code>recursiveCarry.test.ts</code></a
+						Paying two ordinary claims together or separately in reverse order leaves the same wallet, reporter escrow and underwriting balances. Recursive claims preserve principal in either claim order. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/escalationGameForkThreshold.test.ts"><code>escalationGameForkThreshold.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/escalationGame/recursiveCarry.test.ts"><code>recursiveCarry.test.ts</code></a
 						>.
 					</dd>
 				</dl>
@@ -2845,21 +2815,21 @@
 				<dl>
 					<dt>Choice and clocks</dt>
 					<dd>
-						Each owner chooses one branch before the shared cutoff. Delayed materialization cannot extend native choice, auction or activation deadlines. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/delayedForkCarry.test.ts"><code>delayedForkCarry.test.ts</code></a
+						Each owner chooses one branch before the shared cutoff. Delayed materialization cannot extend fixed choice, auction or activation deadlines. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/delayedForkCarry.test.ts"><code>delayedForkCarry.test.ts</code></a
 						>.
 					</dd>
 					<dt>Frozen snapshots</dt>
 					<dd>
-						Sibling and repeated forks preserve the recorded question state and isolate subsequent changes. A frozen parent history remains usable after a child forks again. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementSnapshot.test.ts"><code>securityPoolSettlementSnapshot.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/claimCheckpointFreeze.test.ts"><code>claimCheckpointFreeze.test.ts</code></a
+						Sibling and repeated forks preserve the recorded question state and isolate subsequent changes. A frozen parent history remains usable after a child forks again. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementSnapshot.test.ts"><code>securityPoolSettlementSnapshot.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSettlementBook.test.ts"><code>securityPoolSettlementBook.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/claimCheckpointFreeze.test.ts"><code>claimCheckpointFreeze.test.ts</code></a
 						>.
 					</dd>
 					<dt>Lazy materialization</dt>
 					<dd>
-						A child materialized after its own fork retains the inherited outcome or clock. The fork question selects the branch while the ledger question determines its payouts. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditE2ELazyAndMultiQuestion.test.ts"><code>auditE2ELazyAndMultiQuestion.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/finalizedParentMaterialization.test.ts"><code>finalizedParentMaterialization.test.ts</code></a
+						A child materialized after its own fork retains the inherited outcome or clock. The fork question selects the branch while the ledger question determines its payouts. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditE2ELazyAndMultiQuestion.test.ts"><code>auditE2ELazyAndMultiQuestion.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/finalizedParentMaterialization.test.ts"><code>finalizedParentMaterialization.test.ts</code></a
 						>.
 					</dd>
 				</dl>
@@ -2867,26 +2837,26 @@
 				<dl>
 					<dt>Inventory</dt>
 					<dd>
-						Only eligible unchosen provider REP funds auction inventory, and the unsold remainder is burned. Reporter escrow retains its beneficiaries. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditE2EAuctionChildSecondFork.test.ts"><code>auditE2EAuctionChildSecondFork.test.ts</code></a
+						Only eligible unchosen provider REP funds auction inventory, and the unsold remainder is burned. Reporter escrow retains its beneficiaries. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolForkCoordinator.test.ts"><code>securityPoolForkCoordinator.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditE2EAuctionChildSecondFork.test.ts"><code>auditE2EAuctionChildSecondFork.test.ts</code></a
 						>.
 					</dd>
 					<dt>Clearing</dt>
 					<dd>
-						Filled lots respect eligible bids, available inventory and the common grid-rounded clearing price. The closing price determines each lot’s minimum backing. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditAuctionEngineFuzz.test.ts"><code>auditAuctionEngineFuzz.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditAuctionClosingPriceTick.test.ts"><code>auditAuctionClosingPriceTick.test.ts</code></a
+						Filled lots respect eligible bids, available inventory and the common grid-rounded clearing price. The closing price determines each lot’s minimum backing. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditAuctionEngineFuzz.test.ts"><code>auditAuctionEngineFuzz.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditAuctionClosingPriceTick.test.ts"><code>auditAuctionClosingPriceTick.test.ts</code></a
 						>.
 					</dd>
 					<dt>Closing</dt>
 					<dd>
-						Funded winning principal and obligations enter aggregate accounting at close. Late activation preserves entitlement and cannot duplicate a winning position. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditE2EAuctionChildSecondFork.test.ts"><code>auditE2EAuctionChildSecondFork.test.ts</code></a
+						Funded winning principal and obligations enter aggregate accounting at close. Late activation preserves entitlement and cannot duplicate a winning position. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalAuction.test.ts"><code>securityPoolCapitalAuction.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditE2EAuctionChildSecondFork.test.ts"><code>auditE2EAuctionChildSecondFork.test.ts</code></a
 						>.
 					</dd>
 					<dt>Refunds and progress</dt>
 					<dd>
-						An early-refundable bid stays a loser. Only the bidder can take back a bid’s unused collateral, independently of winner activation. Winner activation and refund processing stay feasible as the tested bid book grows. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditAuctionEngineFuzz.test.ts"><code>auditAuctionEngineFuzz.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolAuctionGas.test.ts"><code>securityPoolAuctionGas.test.ts</code></a
+						An early-refundable bid stays a loser. Only the bidder can take back a bid’s unused collateral, independently of winner activation. Winner activation and refund processing stay feasible as the tested bid book grows. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditAuctionEngineFuzz.test.ts"><code>auditAuctionEngineFuzz.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolAuctionGas.test.ts"><code>securityPoolAuctionGas.test.ts</code></a
 						>.
 					</dd>
 				</dl>
@@ -2894,25 +2864,25 @@
 				<dl>
 					<dt>Report identity and units</dt>
 					<dd>
-						Only the bound feed and authorized adapter can apply a report. Token amounts and decimals determine quote units, including six-decimal collateral. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/priceOracleSecurity.test.ts"><code>priceOracleSecurity.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCollateral.test.ts"><code>securityPoolCollateral.test.ts</code></a
+						Only the bound feed and authorized adapter can apply a report. Token amounts and decimals determine quote units, including six-decimal collateral. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/priceOracleSecurity.test.ts"><code>priceOracleSecurity.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCollateral.test.ts"><code>securityPoolCollateral.test.ts</code></a
 						>.
 					</dd>
 					<dt>Acceptance and repricing</dt>
 					<dd>
-						Acceptance checks funded coverage, reporting window, freshness and exposure. Capital checkpoints accrued entitlements under the prior price before the new price takes effect. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSharedFeed.test.ts"><code>securityPoolSharedFeed.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/audit4ReportExposureGrowth.test.ts"><code>audit4ReportExposureGrowth.test.ts</code></a
+						Acceptance checks funded coverage, reporting window, freshness and exposure. Capital checkpoints accrued entitlements under the prior price before the new price takes effect. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSharedFeed.test.ts"><code>securityPoolSharedFeed.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/audit4ReportExposureGrowth.test.ts"><code>audit4ReportExposureGrowth.test.ts</code></a
 						>.
 					</dd>
 					<dt>Expiry</dt>
 					<dd>
-						Disputed or rejected renewal cannot extend freshness. Delayed settlement cannot restart the validity clock. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSharedFeed.test.ts"><code>securityPoolSharedFeed.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/priceOracleSecurity.test.ts"><code>priceOracleSecurity.test.ts</code></a
+						Disputed or rejected renewal cannot extend freshness. Delayed settlement cannot restart the validity clock. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSharedFeed.test.ts"><code>securityPoolSharedFeed.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/priceOracleSecurity.test.ts"><code>priceOracleSecurity.test.ts</code></a
 						>.
 					</dd>
 					<dt>Candidate independence</dt>
 					<dd>
-						A pending candidate cannot prevent another funded candidate from succeeding. Sponsors retain separate escrow and refund entitlements. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolSharedFeed.test.ts"><code>securityPoolSharedFeed.test.ts</code></a
+						A pending candidate cannot prevent another funded candidate from succeeding. Sponsors retain separate escrow and refund entitlements. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolSharedFeed.test.ts"><code>securityPoolSharedFeed.test.ts</code></a
 						>.
 					</dd>
 				</dl>
@@ -2920,36 +2890,36 @@
 				<dl>
 					<dt>Reference models</dt>
 					<dd>
-						Commitment and maturity queries and settlement aggregates agree with independent expectations across updates. Frozen snapshots remain readable after later writes. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditCapitalIndexFuzz.test.ts"><code>auditCapitalIndexFuzz.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolMaturityMap.test.ts"><code>securityPoolMaturityMap.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditSettlementBookFuzz.test.ts"><code>auditSettlementBookFuzz.test.ts</code></a
+						Commitment and maturity queries and settlement aggregates agree with independent expectations across updates. Frozen snapshots remain readable after later writes. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditCapitalIndexFuzz.test.ts"><code>auditCapitalIndexFuzz.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolMaturityMap.test.ts"><code>securityPoolMaturityMap.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditSettlementBookFuzz.test.ts"><code>auditSettlementBookFuzz.test.ts</code></a
 						>.
 					</dd>
 					<dt>Numeric boundaries</dt>
 					<dd>
-						Checked casts preserve representable inputs and reject overflow. Thresholds round up, fee remainders retain their funding, and trading quotes respect their integer bounds. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/protocolHardening.test.ts"><code>protocolHardening.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/zoltar.test.ts"><code>zoltar.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalFeeStreams.test.ts"><code>securityPoolCapitalFeeStreams.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/auditTradingMathFuzz.test.ts"><code>auditTradingMathFuzz.test.ts</code></a
+						Checked casts preserve representable inputs and reject overflow. Thresholds round up, fee remainders retain their funding, and trading quotes respect their integer bounds. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/protocolHardening.test.ts"><code>protocolHardening.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/zoltar.test.ts"><code>zoltar.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalFeeStreams.test.ts"><code>securityPoolCapitalFeeStreams.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/auditTradingMathFuzz.test.ts"><code>auditTradingMathFuzz.test.ts</code></a
 						>.
 					</dd>
 					<dt>Collateral movement</dt>
 					<dd>
-						Token transfers must succeed to credit a payment. Refunds and claims reconcile in collateral units and forced native balances remain separate. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/safeErc20.test.ts"><code>safeErc20.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCollateral.test.ts"><code>securityPoolCollateral.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblastInvariant.test.ts"><code>statoblastInvariant.test.ts</code></a
+						Token transfers must succeed to credit a payment. Refunds and claims reconcile in collateral units and forced native balances remain separate. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/safeErc20.test.ts"><code>safeErc20.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCollateral.test.ts"><code>securityPoolCollateral.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblastInvariant.test.ts"><code>statoblastInvariant.test.ts</code></a
 						>.
 					</dd>
 					<dt>Seeder</dt>
 					<dd>
-						A mint callback must come from the active pool. Exceeding either token maximum rolls back both payments. A subsequent valid seed preserves the seeder’s opening balances. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/genesisUniswapV3Seeder.test.ts"><code>genesisUniswapV3Seeder.test.ts</code></a
+						A mint callback must come from the active pool. Exceeding either token maximum rolls back both payments. A subsequent valid seed preserves the seeder’s opening balances. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/genesisUniswapV3Seeder.test.ts"><code>genesisUniswapV3Seeder.test.ts</code></a
 						>.
 					</dd>
 					<dt>Bounded and conditional progress</dt>
 					<dd>
-						Capital, auction and lazy migration gas tests bound costs for the measured fixture sizes. Permissionless execution still depends on transaction inclusion, available proofs and any required external funding. <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalLedgerGas.test.ts"><code>securityPoolCapitalLedgerGas.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/securityPoolAuctionGas.test.ts"><code>securityPoolAuctionGas.test.ts</code></a
-						>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/tests/statoblast/lazyShareMigrationGasBound.test.ts"><code>lazyShareMigrationGasBound.test.ts</code></a
+						Capital, auction and lazy migration gas tests bound costs for the measured fixture sizes. Permissionless execution still depends on transaction inclusion and any required external funding. <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolCapitalLedgerGas.test.ts"><code>securityPoolCapitalLedgerGas.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolAuctionGas.test.ts"><code>securityPoolAuctionGas.test.ts</code></a
+						>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/lazyShareMigrationGasBound.test.ts"><code>lazyShareMigrationGasBound.test.ts</code></a
 						>.
 					</dd>
 				</dl>

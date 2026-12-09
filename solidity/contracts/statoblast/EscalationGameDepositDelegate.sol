@@ -1,51 +1,43 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { IERC20 } from '../IERC20.sol';
 import { SafeERC20Ops } from '../SafeERC20Ops.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { EscalationGameStorage } from './EscalationGameStorage.sol';
-import { EscalationGameProofVerifier } from './EscalationGameProofVerifier.sol';
+import { EscalationGameMath } from './EscalationGameMath.sol';
 import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
 import { ISecurityPoolReporterHost, ISecurityPoolReporterLedger } from './interfaces/ISecurityPoolReporterLedger.sol';
 import { IQuestionLedger, SystemState } from './interfaces/IQuestionLedger.sol';
 import { IEscalationGameAuthorization, IEscalationGameEvents } from './interfaces/IEscalationGame.sol';
-import { IEscalationGameDepositContext } from './interfaces/IEscalationGameDelegateContexts.sol';
-import { MerkleMountainRange } from './MerkleMountainRange.sol';
+import {
+	IEscalationGameCarrySource,
+	IEscalationGameDepositContext
+} from './interfaces/IEscalationGameDelegateContexts.sol';
 import { IERC20PermitAuthorization, IERC3009Authorization } from '../vendor/authorization/IERC20Authorization.sol';
-import { MERKLE_MOUNTAIN_RANGE_MAX_PEAKS, Node, NonDecisionState, OutcomeState } from './EscalationGameTypes.sol';
+import {
+	Deposit,
+	MAX_DEPOSITS_PER_OUTCOME,
+	NonDecisionState,
+	OutcomeState,
+	depositIdOf
+} from './EscalationGameTypes.sol';
 
 contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGameEvents, IEscalationGameAuthorization {
 	using SafeERC20Ops for IERC20;
 
-	/// @dev Reachable through the game's internal delegate dispatch, not its public fallback.
-	function transferReporterRep(address recipient, uint256 amountAttoRep) external {
-		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
-		EscalationGameRepCustody.transfer(game.questionLedger(), recipient, amountAttoRep);
-	}
-
-	/// @notice Game delegatecall target: moves `amountAttoRep` from reporter custody to the question ledger and burns it there.
-	function burnReporterRep(uint256 amountAttoRep) external {
-		_burnReporterRep(IEscalationGameDepositContext(address(this)).questionLedger(), amountAttoRep);
-	}
-
-	function _burnReporterRep(address poolAddress, uint256 amountAttoRep) private {
-		EscalationGameRepCustody.transfer(poolAddress, poolAddress, amountAttoRep);
-		IQuestionLedger(poolAddress).burnEscalationWinnerHaircut(amountAttoRep);
-	}
-
-	function settleOrdinaryGame(EscalationGameProofVerifier verifier, bool releaseSurplus) external returns (uint256) {
+	function settleOrdinaryGame(bool releaseSurplus) external returns (uint256) {
 		require(!forkContinuation && nonDecisionState == NonDecisionState.None, 'Not ordinary settlement');
 		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
-		address poolAddress = game.questionLedger();
+		address questionLedger = game.questionLedger();
 		ISecurityPoolReporterLedger custody;
 		if (!ordinarySettlementInitialized) {
 			BinaryOutcomes.BinaryOutcome outcome = game.getFinalQuestionResolution();
 			require(outcome != BinaryOutcomes.BinaryOutcome.None, 'Question not final');
 			uint256 winningPrincipal = outcomeState[uint8(outcome)].balanceAttoRep;
-			(uint256 payout, uint256 burn) = verifier.computeOrdinaryWinningWithdrawal(winningPrincipal, winningPrincipal, game.getBindingCapitalAttoRep(), winningPrincipal);
+			(uint256 payout, uint256 burn) = EscalationGameMath.computeOrdinaryWinningWithdrawal(winningPrincipal, winningPrincipal, game.getBindingCapitalAttoRep(), winningPrincipal);
 			ordinaryWinningReserveAttoRep = payout + burn;
-			custody = EscalationGameRepCustody.ledger(poolAddress);
+			custody = EscalationGameRepCustody.ledger(questionLedger);
 			require(EscalationGameRepCustody.balance(custody) >= ordinaryWinningReserveAttoRep, 'Winner reserve underfunded');
 			ordinarySettlementOutcome = outcome;
 			ordinarySettlementInitialized = true;
@@ -53,93 +45,68 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 			emit OrdinarySettlementInitialized(outcome, winningPrincipal, ordinaryWinningReserveAttoRep);
 		}
 		if (!releaseSurplus) return 0;
-		if (address(custody) == address(0)) custody = EscalationGameRepCustody.ledger(poolAddress);
+		if (address(custody) == address(0)) custody = EscalationGameRepCustody.ledger(questionLedger);
 		uint256 amount = EscalationGameRepCustody.balance(custody) - ordinaryWinningReserveAttoRep;
 		if (amount == 0) return 0;
-		EscalationGameRepCustody.transfer(custody, poolAddress, amount);
-		IQuestionLedger(poolAddress).burnEscalationWinnerHaircut(amount);
+		EscalationGameRepCustody.transfer(custody, questionLedger, amount);
+		IQuestionLedger(questionLedger).burnEscalationWinnerHaircut(amount);
 		emit OrdinaryResidualRepBurned(amount);
 		return amount;
 	}
 
-	/// @notice Pool-only delegate target: install exactly one outcome from a bound fork snapshot.
-	function initializeForkCarryOutcome(address sourceGame, bytes32 snapshotId, bytes32[64] memory peaks, uint256 leafCount, uint256 carryTotalAttoRep, uint256 resolutionBalanceAttoRep, EscalationGameProofVerifier proofVerifier) external {
-		require(msg.sender == IEscalationGameDepositContext(address(this)).questionLedger(), 'Only pool');
+	/// @notice Question-ledger-only delegate target: copies the per-outcome carried principal and resolution balances of
+	/// `source`, the game this fork continuation continues.
+	/// @dev The source's universe has forked, so its deposits, and those of every game it continues, are
+	/// complete; claims read them from those games. The forker names `source` from the security pool reporter ledger.
+	function initializeForkCarry(address source) external {
+		require(msg.sender == IEscalationGameDepositContext(address(this)).questionLedger(), 'Only question ledger');
 		require(forkContinuation, 'No fork mode');
-		uint8 outcomeIndex = forkCarrySnapshotOutcomesInitialized;
-		require(outcomeIndex < 3, 'Snapshot initialized');
-		require(leafCount < (uint256(1) << MERKLE_MOUNTAIN_RANGE_MAX_PEAKS), 'Leaf count high');
-		if (outcomeIndex == 0) {
-			require(snapshotId != bytes32(0), 'Snapshot id missing');
-			forkCarrySnapshotId = snapshotId;
-		} else {
-			// The final outcome proves the id commits to `sourceGame`.
-			require(forkCarrySnapshotId == snapshotId, 'Snapshot changed');
-		}
-		OutcomeState storage state = outcomeState[outcomeIndex];
-		state.snapshotLeafCount = leafCount;
-		state.snapshotCarryRoot = proofVerifier.bagCarryPeaks(peaks, leafCount);
-		state.currentLeafCount = leafCount;
-		state.currentPeaks = peaks;
-		state.balanceAttoRep = resolutionBalanceAttoRep;
-		state.inheritedUnresolvedTotalAttoRep = carryTotalAttoRep;
-		if (outcomeIndex != 2) {
-			forkCarrySnapshotOutcomesInitialized = outcomeIndex + 1;
-			return;
-		}
-		_finalizeForkCarrySnapshot(sourceGame, snapshotId);
-	}
-
-	function _finalizeForkCarrySnapshot(address sourceGame, bytes32 snapshotId) private {
-		bytes32[3] memory carryRoots;
-		uint256[3] memory leafCounts;
-		uint256[3] memory carryTotals;
-		uint256[3] memory balances;
+		require(sourceGame == address(0), 'Carry initialized');
+		require(source != address(0) && source != address(this), 'Bad source game');
+		sourceGame = source;
+		uint256[3] memory carryTotalsAttoRep = IEscalationGameCarrySource(source).getCarryTotalsAttoRep();
+		uint256[3] memory resolutionBalancesAttoRep = IEscalationGameCarrySource(source).getOutcomeBalancesAttoRep();
 		uint256 totalCarryAttoRep;
 		for (uint8 index = 0; index < 3; index++) {
 			OutcomeState storage state = outcomeState[index];
-			leafCounts[index] = state.snapshotLeafCount;
-			carryRoots[index] = state.snapshotCarryRoot;
-			carryTotals[index] = state.inheritedUnresolvedTotalAttoRep;
-			balances[index] = state.balanceAttoRep;
-			totalCarryAttoRep += carryTotals[index];
+			state.balanceAttoRep = resolutionBalancesAttoRep[index];
+			state.inheritedUnresolvedTotalAttoRep = carryTotalsAttoRep[index];
+			totalCarryAttoRep += carryTotalsAttoRep[index];
 		}
-		require(snapshotId == keccak256(abi.encode(sourceGame, carryRoots, leafCounts, carryTotals, balances)), 'Snapshot id mismatch');
-		// No deposit can precede a sealed snapshot, so inherited backing is the whole escrow.
+		// No deposit can precede the installed carry, so inherited backing is the whole escrow.
 		forkCarryDisputeStakedAttoRep = forkCarryInitialBackingAttoRep;
 		totalDisputeStakedAttoRep = forkCarryInitialBackingAttoRep;
-		forkCarrySnapshotRequiresForkedEscrow = totalCarryAttoRep > 0;
+		forkCarryRequiresBacking = totalCarryAttoRep > 0;
 		// The refreshed cache is the inherited median; two balances reach the threshold exactly when it does.
 		_refreshCurveCrossing();
-		if (cachedBindingCapitalAttoRep >= nonDecisionThresholdAttoRep)
+		if (cachedBindingCapitalAttoRep >= nonDecisionThresholdAttoRep) {
 			nonDecisionState = NonDecisionState.InheritedThresholdTie;
-		forkCarrySnapshotOutcomesInitialized = 3;
-		emit ForkCarryCheckpoint(sourceGame, snapshotId, carryRoots, leafCounts, carryTotals, balances);
-		if (nonDecisionState == NonDecisionState.InheritedThresholdTie) emit InheritedThresholdTie(sourceGame);
+			emit InheritedThresholdTie(source);
+		}
 	}
 
-	/// @notice Game delegatecall target: records a pool-funded deposit for `depositor` on `outcome` and returns its parent deposit index.
-	function recordDeposit(address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep, uint256 expectedCumulativeRepAmountAttoRep) external returns (uint256 parentDepositIndex) {
+	/// @notice Game delegatecall target: records a pool-funded deposit for `depositor` on `outcome` and returns its deposit id.
+	function recordDeposit(address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep, uint256 expectedCumulativeRepAmountAttoRep) external returns (uint256 depositId) {
 		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
-		address poolAddress = game.questionLedger();
+		address questionLedger = game.questionLedger();
 		return
-			_recordDeposit(poolAddress, game.repToken(), depositor, outcome, amountAttoRep, expectedCumulativeRepAmountAttoRep);
+			_recordDeposit(questionLedger, game.repToken(), depositor, outcome, amountAttoRep, expectedCumulativeRepAmountAttoRep);
 	}
 
 	/// @notice Game delegatecall target: transfers the caller's previewed REP deposit on `outcome` into the game and records it.
 	function depositRepOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep) external {
 		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
-		(address poolAddress, ) = _validateGameForDeposit(game);
+		(address questionLedger, ) = _validateGameForDeposit(game);
 		(uint256 depositedAttoRep, uint256 resultingCumulativeAttoRep) = game.previewDepositOnOutcome(outcome, maximumDepositAttoRep);
 		address token = game.repToken();
 		IERC20(token).safeTransferFrom(msg.sender, address(this), depositedAttoRep);
-		_recordDeposit(poolAddress, token, msg.sender, outcome, depositedAttoRep, resultingCumulativeAttoRep);
+		_recordDeposit(questionLedger, token, msg.sender, outcome, depositedAttoRep, resultingCumulativeAttoRep);
 	}
 
 	/// @notice Game delegatecall target: like `depositRepOnOutcome`, after a permit, falling back to an existing allowance.
 	function depositRepOnOutcomeWithPermit(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, uint256 deadline, uint8 v, bytes32 r, bytes32 s) external {
 		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
-		(address poolAddress, uint248 universeId) = _validateGameForDeposit(game);
+		(address questionLedger, uint248 universeId) = _validateGameForDeposit(game);
 		require(universeId != 0, 'Genesis REP does not support permit');
 		(uint256 depositedAttoRep, uint256 resultingCumulativeAttoRep) = game.previewDepositOnOutcome(outcome, maximumDepositAttoRep);
 		address token = game.repToken();
@@ -149,49 +116,49 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 			require(IERC20(token).allowance(msg.sender, address(this)) >= depositedAttoRep, 'Game permit and allowance insufficient');
 		}
 		IERC20(token).safeTransferFrom(msg.sender, address(this), depositedAttoRep);
-		_recordDeposit(poolAddress, token, msg.sender, outcome, depositedAttoRep, resultingCumulativeAttoRep);
+		_recordDeposit(questionLedger, token, msg.sender, outcome, depositedAttoRep, resultingCumulativeAttoRep);
 	}
 
 	/// @notice Game delegatecall target: pulls `owner`'s previewed deposit through an ERC-3009 authorization bound to this operation and records it.
 	function depositRepOnOutcomeWithAuthorization(address owner, BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep, uint256 validAfter, uint256 validBefore, bytes32 nonce, uint8 v, bytes32 r, bytes32 s) external {
 		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
-		(address poolAddress, uint248 universeId) = _validateGameForDeposit(game);
+		(address questionLedger, uint248 universeId) = _validateGameForDeposit(game);
 		(uint256 depositedAttoRep, uint256 resultingCumulativeAttoRep) = game.previewDepositOnOutcome(outcome, maximumDepositAttoRep);
 		require(universeId != 0, 'Genesis REP does not support authorization');
-		bytes32 operationHash = keccak256(abi.encode(this.depositRepOnOutcomeWithAuthorization.selector, owner, poolAddress, universeId, IQuestionLedger(poolAddress).questionId(), outcome, maximumDepositAttoRep, depositedAttoRep));
+		bytes32 operationHash = keccak256(abi.encode(this.depositRepOnOutcomeWithAuthorization.selector, owner, questionLedger, universeId, IQuestionLedger(questionLedger).questionId(), outcome, maximumDepositAttoRep, depositedAttoRep));
 		address token = game.repToken();
 		IERC3009Authorization(token).receiveWithAuthorization(owner, address(this), depositedAttoRep, validAfter, validBefore, keccak256(abi.encode(nonce, operationHash, owner)), v, r, s);
-		_recordDeposit(poolAddress, token, owner, outcome, depositedAttoRep, resultingCumulativeAttoRep);
+		_recordDeposit(questionLedger, token, owner, outcome, depositedAttoRep, resultingCumulativeAttoRep);
 	}
 
-	/// @dev Returns the game's own pool and universe, read through the game so a direct delegate call fails here.
-	function _validateGameForDeposit(IEscalationGameDepositContext game) private view returns (address poolAddress, uint248 universeId) {
-		poolAddress = game.questionLedger();
+	/// @dev Returns the game's own question ledger and universe, read through the game so a direct delegate call fails here.
+	function _validateGameForDeposit(IEscalationGameDepositContext game) private view returns (address questionLedger, uint248 universeId) {
+		questionLedger = game.questionLedger();
 		require(!forkContinuation || (forkResumedAt != 0 && fixedQuestionOutcome == BinaryOutcomes.BinaryOutcome.None), 'Fork game');
-		IQuestionLedger pool = IQuestionLedger(poolAddress);
+		IQuestionLedger pool = IQuestionLedger(questionLedger);
 		require(address(pool.escalationGame()) == address(this), 'Game inactive');
 		require(pool.systemState() == SystemState.Operational, 'Pool inactive');
 		universeId = pool.universeId();
 		require(pool.zoltar().getForkTime(universeId) == 0, 'Forked');
 	}
 
-	/// @dev `poolAddress` and `token` are the game's immutable pool and the game's REP token.
-	function _recordDeposit(address poolAddress, address token, address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep, uint256 expectedCumulativeRepAmountAttoRep) private returns (uint256 parentDepositIndex) {
+	/// @dev `questionLedger` and `token` are the game's immutable question ledger and its REP token.
+	function _recordDeposit(address questionLedger, address token, address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep, uint256 expectedCumulativeRepAmountAttoRep) private returns (uint256 depositId) {
 		// Every caller previews this exact deposit earlier in the same call, which enforces the open
 		// game, its start bond, the room left and the tie trim. Indexing outcomeState panics for None.
 		require(outcomeState[uint8(outcome)].balanceAttoRep < nonDecisionThresholdAttoRep, 'Outcome full');
 		uint256 minimumBefore = _minimumOutcomeBalance();
-		parentDepositIndex = _appendDeposit(depositor, outcome, amountAttoRep, expectedCumulativeRepAmountAttoRep);
-		address authority = EscalationGameRepCustody.securityPool(poolAddress);
+		// Continuations register before resuming. Ordinary games register on their first deposit.
+		bool firstOrdinaryDeposit = !forkContinuation && _depositCount() == 0;
+		depositId = _appendDeposit(depositor, outcome, amountAttoRep, expectedCumulativeRepAmountAttoRep);
+		address authority = EscalationGameRepCustody.securityPool(questionLedger);
 		uint48 finalAfter = EscalationGameRepCustody.normalizeFinalAfter(_reporterFinalAfter());
-		// Continuations register before resuming. Ordinary games register on their first local deposit.
-		if (!forkContinuation && nextNodeId == 2)
-			ISecurityPoolReporterHost(authority).registerReporterGame(address(this));
-		EscalationGameRepCustody.receiveDeposit(authority, poolAddress, token, amountAttoRep, finalAfter);
+		if (firstOrdinaryDeposit) ISecurityPoolReporterHost(authority).registerReporterGame(address(this));
+		EscalationGameRepCustody.receiveDeposit(authority, questionLedger, token, amountAttoRep, finalAfter);
 		// No token transfer or surplus burn runs until the new principal is credited.
-		_accrueOrdinarySurplus(poolAddress, minimumBefore);
+		_accrueOrdinarySurplus(questionLedger, minimumBefore);
 		ISecurityPoolReporterHost(authority).onQuestionFinalityChanged(finalAfter);
-		IQuestionLedger(poolAddress).refreshSecurityPoolFees();
+		IQuestionLedger(questionLedger).refreshSecurityPoolFees();
 	}
 
 	function _refreshCurveCrossing() private {
@@ -202,38 +169,21 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		cachedFinalityElapsed = game.computeCurveFinalityElapsed();
 	}
 
-	function _appendDeposit(address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep, uint256 expectedCumulativeRepAmountAttoRep) private returns (uint256 parentDepositIndex) {
+	function _appendDeposit(address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep, uint256 expectedCumulativeRepAmountAttoRep) private returns (uint256 depositId) {
 		uint8 outcomeIndex = uint8(outcome);
 		OutcomeState storage selectedOutcomeState = outcomeState[outcomeIndex];
 		selectedOutcomeState.balanceAttoRep = expectedCumulativeRepAmountAttoRep;
 		_refreshCurveCrossing();
 		totalDisputeStakedAttoRep += amountAttoRep;
-		localUnresolvedPrincipalByVault[depositor][outcomeIndex] += amountAttoRep;
+		localUnresolvedPrincipalByDepositor[depositor][outcomeIndex] += amountAttoRep;
 
-		uint256 depositIndex = selectedOutcomeState.localNodeIds.length;
-		parentDepositIndex = depositIndex;
-		if (forkContinuation) {
-			require(depositIndex < (uint256(1) << 88), 'Deposit index high');
-			// Stable ID: 160-bit game address | 8-bit outcome | 88-bit local index.
-			parentDepositIndex = (uint256(uint160(address(this))) << 96) | (uint256(outcomeIndex) << 88) | depositIndex;
-		}
-		uint256 nodeId = nextNodeId;
-		nextNodeId += 1;
-		Node storage node = nodes[nodeId];
-		node.parentNodeId = selectedOutcomeState.localHeadNodeId;
-		node.depositor = depositor;
-		node.outcome = outcome;
-		node.amountAttoRep = amountAttoRep;
-		node.parentDepositIndex = parentDepositIndex;
-		node.cumulativeAmountAttoRep = expectedCumulativeRepAmountAttoRep;
-		node.carryLeafIndex = selectedOutcomeState.currentLeafCount;
-		selectedOutcomeState.localNodeIds.push(nodeId);
-		selectedOutcomeState.localHeadNodeId = nodeId;
+		uint256 depositIndex = selectedOutcomeState.deposits.length;
+		require(depositIndex < MAX_DEPOSITS_PER_OUTCOME, 'Deposit index high');
+		depositId = depositIdOf(address(this), outcomeIndex, depositIndex);
+		selectedOutcomeState.deposits.push(Deposit({depositor: depositor, amountAttoRep: amountAttoRep, cumulativeAmountAttoRep: expectedCumulativeRepAmountAttoRep}));
 		selectedOutcomeState.localUnresolvedTotalAttoRep += amountAttoRep;
-		_appendCarryLeaf(selectedOutcomeState, nodeId);
 
-		emit LocalDepositAppended(nodeId, outcome, depositor, amountAttoRep, parentDepositIndex, expectedCumulativeRepAmountAttoRep);
-		emit DepositOnOutcome(depositor, outcome, amountAttoRep, depositIndex, expectedCumulativeRepAmountAttoRep, _claimEscrowedRepByVault(depositor), totalDisputeStakedAttoRep);
+		emit DepositOnOutcome(depositor, outcome, amountAttoRep, depositIndex, expectedCumulativeRepAmountAttoRep, _escrowedRepOfDepositor(depositor), totalDisputeStakedAttoRep);
 		// The cache was refreshed after this balance write, so it is the current median.
 		if (cachedBindingCapitalAttoRep >= nonDecisionThresholdAttoRep) {
 			nonDecisionState = NonDecisionState.Local;
@@ -247,14 +197,18 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 	/// deposit runs this burn, so the minimum before the deposit is exactly what earlier deposits already
 	/// burned. Fork continuations skip it: a fork-fixed outcome can win holding the minimum balance, and
 	/// the other outcomes' escrow repays the principal the parent game already burned.
-	function _accrueOrdinarySurplus(address poolAddress, uint256 minimumBefore) private {
+	function _accrueOrdinarySurplus(address questionLedger, uint256 minimumBefore) private {
 		if (forkContinuation) return;
 		uint256 minimumBalance = _minimumOutcomeBalance();
 		uint256 amount = minimumBalance - minimumBefore;
 		if (amount == 0) return;
-		EscalationGameRepCustody.transfer(poolAddress, poolAddress, amount);
-		IQuestionLedger(poolAddress).burnEscalationWinnerHaircut(amount);
+		EscalationGameRepCustody.transfer(questionLedger, questionLedger, amount);
+		IQuestionLedger(questionLedger).burnEscalationWinnerHaircut(amount);
 		emit EscalationSurplusBurned(amount, minimumBalance);
+	}
+
+	function _depositCount() private view returns (uint256) {
+		return outcomeState[0].deposits.length + outcomeState[1].deposits.length + outcomeState[2].deposits.length;
 	}
 
 	function _minimumOutcomeBalance() private view returns (uint256 minimumBalance) {
@@ -263,64 +217,24 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		if (outcomeState[2].balanceAttoRep < minimumBalance) minimumBalance = outcomeState[2].balanceAttoRep;
 	}
 
-	function _appendCarryLeaf(OutcomeState storage state, uint256 nodeId) private {
-		Node storage node = nodes[nodeId];
-		bytes32 carryHash = MerkleMountainRange.hashLeaf(node.depositor, node.outcome, node.amountAttoRep, node.parentDepositIndex, node.cumulativeAmountAttoRep, nodeId);
-		uint256 leafCount = state.currentLeafCount;
-		uint256 peakHeight;
-		while (((leafCount >> peakHeight) & 1) == 1) {
-			carryHash = MerkleMountainRange.hashParent(state.currentPeaks[peakHeight], carryHash);
-			delete state.currentPeaks[peakHeight];
-			peakHeight += 1;
-		}
-		require(peakHeight < MERKLE_MOUNTAIN_RANGE_MAX_PEAKS, 'MMR too tall');
-		state.currentPeaks[peakHeight] = carryHash;
-		state.currentLeafCount = leafCount + 1;
-	}
-
-	/// @notice Game delegatecall target, pool-only: resumes a paused fork-continuation game once its carry funding is complete.
+	/// @notice Game delegatecall target, question-ledger-only: resumes a paused fork-continuation game once its carry funding is complete.
 	function resumeFromFork() external {
 		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
-		address poolAddress = game.questionLedger();
-		require(msg.sender == poolAddress, 'Only pool');
+		address questionLedger = game.questionLedger();
+		require(msg.sender == questionLedger, 'Only question ledger');
 		require(forkContinuation, 'No fork mode');
 		require(forkResumedAt == 0, 'Fork resumed');
-		// Funding is incomplete until all three snapshot outcomes are installed.
+		// Funding is incomplete until the inherited carry is installed.
 		require(game.isForkCarryFundingComplete(), 'Fork carry underfunded');
-		uint248 universeId = IQuestionLedger(poolAddress).universeId();
-		ISecurityPoolReporterHost securityPool = ISecurityPoolReporterHost(EscalationGameRepCustody.securityPool(poolAddress));
+		uint248 universeId = IQuestionLedger(questionLedger).universeId();
+		ISecurityPoolReporterHost securityPool = ISecurityPoolReporterHost(EscalationGameRepCustody.securityPool(questionLedger));
 		uint48 securityPoolTimeAnchor = securityPool.securityPoolTimeForNative(universeId, 0);
 		forkResumedAt = securityPool.nativeTimeForSecurityPoolTime(universeId, securityPoolTimeAnchor);
 		require(block.timestamp >= forkResumedAt, 'Security pool response period has not started');
 		if (game.getEscalationGameEndDate() >= block.timestamp)
-			EscalationGameRepCustody.scheduleFinality(poolAddress, _reporterFinalAfter());
-		IQuestionLedger(poolAddress).refreshSecurityPoolFees();
+			EscalationGameRepCustody.scheduleFinality(questionLedger, _reporterFinalAfter());
+		IQuestionLedger(questionLedger).refreshSecurityPoolFees();
 		emit ForkContinuationResumed(forkResumedAt);
-	}
-
-	/// @notice Game delegatecall target: marks an inherited parent deposit consumed and records its retained principal.
-	/// @dev Callers consume only the final winning outcome, whose effective inherited total is the stored total.
-	function consumeCarriedDeposit(uint8 outcomeIndex, uint256 parentDepositIndex, uint256 amountAttoRep) external {
-		OutcomeState storage state = outcomeState[outcomeIndex];
-		require(!state.consumedParentDepositIndexes[parentDepositIndex], 'Deposit settled');
-		state.consumedParentDepositIndexes[parentDepositIndex] = true;
-		require(amountAttoRep <= state.inheritedUnresolvedTotalAttoRep, 'Carried source low');
-		state.inheritedUnresolvedTotalAttoRep -= amountAttoRep;
-	}
-
-	/// @notice Game delegatecall target: pays a carried-deposit claim to `bundleId` and releases the consumed fork-carry dispute stake.
-	function creditExternalClaimOwners(address bundleId, uint256 amountAttoRep, uint256 burnAmountAttoRep) external {
-		uint256 backingConsumed = amountAttoRep + (winnerHaircutPaidByFork ? 0 : burnAmountAttoRep);
-		address poolAddress = IEscalationGameDepositContext(address(this)).questionLedger();
-		// Losing local principal may already be settled while its tokens still fund
-		// this reward. Check actual expenditure against tokens, not logical escrow.
-		ISecurityPoolReporterLedger custody = EscalationGameRepCustody.ledger(poolAddress);
-		require(EscalationGameRepCustody.balance(custody) >= backingConsumed, 'Escrow low');
-		uint256 inheritedBackingConsumed =
-			backingConsumed < forkCarryDisputeStakedAttoRep ? backingConsumed : forkCarryDisputeStakedAttoRep;
-		forkCarryDisputeStakedAttoRep -= inheritedBackingConsumed;
-		totalDisputeStakedAttoRep -= inheritedBackingConsumed;
-		EscalationGameRepCustody.transfer(custody, bundleId, amountAttoRep);
 	}
 
 	function _reporterFinalAfter() private view returns (uint48) {

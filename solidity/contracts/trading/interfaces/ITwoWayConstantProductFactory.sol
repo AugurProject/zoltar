@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { IQuestionLedger, ISecurityPoolFactory } from '../../statoblast/interfaces/IQuestionLedger.sol';
 import { ITwoWayConstantProductPair } from './ITwoWayConstantProductPair.sol';

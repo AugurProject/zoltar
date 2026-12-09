@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { CheckedCast } from '../CheckedCast.sol';
 
@@ -13,7 +13,6 @@ import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { ESCALATION_TIME_LENGTH } from './EscalationGameTypes.sol';
 import { SecurityPoolSettlement } from './SecurityPoolSettlement.sol';
 import { SecurityPoolSettlementBook } from './SecurityPoolSettlementBook.sol';
-import { Constants } from '../Constants.sol';
 
 /// @notice Materialize one question directly from its last live source game.
 /// @dev Security pool assets already migrated at branch level. No per-question collateral
@@ -51,7 +50,7 @@ contract QuestionForker {
 		shortfallAttoRep = SecurityPoolReporterLedger(reporterLedger).forkAdmissionShortfallAttoRep(universeId, questionLedger.questionId());
 	}
 
-	/// @notice Optional first-use preparation keeps deployment and maximum-size carry installation in separate transactions.
+	/// @notice Optional first-use preparation keeps child ledger deployment and game deployment in separate transactions.
 	function prepareSecurityPoolQuestion(IQuestionLedger source, uint248 targetUniverse) external returns (IQuestionLedger child) {
 		(child, , , ) = _prepareSecurityPoolQuestion(source, targetUniverse);
 	}
@@ -78,10 +77,9 @@ contract QuestionForker {
 		_activate(securityPool, source, child, sourceGame);
 	}
 
-	/// @dev Activates a prepared, non-operational child once any reporter carry is complete.
+	/// @dev Activates a prepared, non-operational child, continuing its source game when it has one.
 	function _activate(ISecurityPoolNative securityPool, IQuestionLedger source, IQuestionLedger child, address sourceGame) private {
-		if (sourceGame != address(0) && !_continueReporterGame(securityPool, source, child, EscalationGame(sourceGame)))
-			return;
+		if (sourceGame != address(0)) _continueReporterGame(securityPool, source, child, EscalationGame(sourceGame));
 		child.setSystemState(SystemState.Operational);
 		if (sourceGame != address(0)) {
 			securityPool.registerReporterGame(address(child.escalationGame()));
@@ -215,8 +213,7 @@ contract QuestionForker {
 		(bool isFixed, BinaryOutcomes.BinaryOutcome fixedOutcome) = _inheritedFixedOutcome(securityPool, pool);
 		if (!isFixed) return BinaryOutcomes.BinaryOutcome.None;
 		uint48 finalAfter = EscalationGameRepCustody.fixedQuestionFinalAfter(address(securityPool), pool.universeId(), pool.questionId());
-		if (finalAfter == 0)
-			finalAfter = securityPool.securityPoolTimeForNative(pool.universeId(), 0) + Constants.FORK_RESPONSE_DELAY;
+		if (finalAfter == 0) finalAfter = securityPool.securityPoolTimeForNative(pool.universeId(), 0);
 		return
 			securityPool.securityPoolTime(pool.universeId()) > finalAfter
 				? fixedOutcome
@@ -230,28 +227,12 @@ contract QuestionForker {
 		outcome = isFixed ? BinaryOutcomes.BinaryOutcome(value) : BinaryOutcomes.BinaryOutcome.None;
 	}
 
-	function _continueReporterGame(ISecurityPoolNative securityPool, IQuestionLedger source, IQuestionLedger child, EscalationGame game) private returns (bool complete) {
+	/// @dev The source universe has forked, so `game` takes no more deposits, and it is not final, so none
+	/// were consumed: its totals are every deposit of its lineage, which child claims read from those games.
+	function _continueReporterGame(ISecurityPoolNative securityPool, IQuestionLedger source, IQuestionLedger child, EscalationGame game) private {
 		require(game.getFinalQuestionResolution() == BinaryOutcomes.BinaryOutcome.None, 'Final reporter game cannot export live carry');
-		EscalationGame childGame = child.escalationGame();
-		if (address(childGame) == address(0)) {
-			_initializeReporterGame(securityPool, source, child, game);
-			childGame = child.escalationGame();
-		}
-		(
-			bytes32[64][3] memory peaks,
-			uint256[3] memory leafCounts,
-			uint256[3] memory carryTotals,
-			bytes32[3] memory carryRoots
-		) = game.getForkCarrySnapshot();
-		uint256[3] memory balances = game.getOutcomeBalancesAttoRep();
-		bytes32 snapshotId = keccak256(abi.encode(address(game), carryRoots, leafCounts, carryTotals, balances));
-		// At most one fixed 64-peak outcome is installed per transaction. Keep the
-		// reporter source and native pool inactive until all three are complete.
-		uint8 outcomeIndex = childGame.forkCarrySnapshotOutcomesInitialized();
-		if (outcomeIndex < 3)
-			child.initializeForkCarryOutcome(address(game), snapshotId, peaks[outcomeIndex], leafCounts[outcomeIndex], carryTotals[outcomeIndex], balances[outcomeIndex]);
-		// Installing the third outcome (index 2) seals the snapshot; a sealed one stays sealed.
-		return outcomeIndex >= 2;
+		_initializeReporterGame(securityPool, source, child, game);
+		child.initializeForkCarry(address(game));
 	}
 
 	function _initializeReporterGame(ISecurityPoolNative securityPool, IQuestionLedger source, IQuestionLedger child, EscalationGame game) private {

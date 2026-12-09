@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { Create2Address } from '../../Create2Address.sol';
 
@@ -8,19 +8,16 @@ import { SecurityPoolReporterLedger } from '../SecurityPoolReporterLedger.sol';
 import { ISecurityPoolNative } from '../interfaces/ISecurityPoolNative.sol';
 import { IQuestionLedger } from '../interfaces/IQuestionLedger.sol';
 import { EscalationGame } from '../EscalationGame.sol';
-import { EscalationGameProofVerifier } from '../EscalationGameProofVerifier.sol';
 import { BinaryOutcomes } from '../BinaryOutcomes.sol';
 import { EscalationGameDepositDelegate } from '../EscalationGameDepositDelegate.sol';
 import { CreationCodeDeployer, CreationCodeStorage } from '../CreationCodeStorage.sol';
 
-/// @dev The base constructor stores the game creation code at nonces 1 and 2; the proof verifier is nonce 3.
+/// @dev The base constructor stores the game creation code at nonces 1 and 2.
 contract EscalationGameFactory is CreationCodeDeployer {
-	EscalationGameProofVerifier public immutable proofVerifier;
 	EscalationGameDepositDelegate public immutable depositDelegate;
 
 	constructor(EscalationGameDepositDelegate _depositDelegate) CreationCodeDeployer(type(EscalationGame).creationCode) {
 		require(address(_depositDelegate).code.length > 0, 'Deposit delegate');
-		proofVerifier = new EscalationGameProofVerifier();
 		// Stateless delegate code is shared by every game; game storage stays isolated through delegatecall.
 		depositDelegate = _depositDelegate;
 	}
@@ -78,6 +75,6 @@ contract EscalationGameFactory is CreationCodeDeployer {
 	}
 
 	function _escalationGameInitCode(IQuestionLedger questionLedger) private view returns (bytes memory) {
-		return _initCode(abi.encode(questionLedger, questionLedger.repToken(), proofVerifier, depositDelegate));
+		return _initCode(abi.encode(questionLedger, questionLedger.repToken(), depositDelegate));
 	}
 }

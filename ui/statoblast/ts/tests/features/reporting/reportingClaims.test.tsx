@@ -27,7 +27,6 @@ test('claims the selected saved winning deposits together and shows losing depos
 		currentTime: 150n,
 		activationTime: 120n,
 		currentRequiredBond: rep(1n),
-		earliestForkTime: 0n,
 		escalationEndTime: 300n,
 		escalationGameAddress: zeroAddress,
 		forkThresholdAttoRep: rep(40n),

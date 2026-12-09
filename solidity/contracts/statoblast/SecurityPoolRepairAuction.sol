@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 import { Collateral } from '../Collateral.sol';
@@ -102,7 +102,6 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	function open() external nonReentrant {
 		require(!opened && block.timestamp < closesAt, 'Collateral repair auction opening unavailable');
 		require(closesAt - block.timestamp >= 1 days, 'Collateral repair auction requires one day of bidding');
-		require(zoltar.getForkTime(universeId) == 0, 'Collateral repair auction universe forked');
 		require(targetLots != 0 && inventoryAttoRep != 0, 'Collateral repair auction has no saleable lots');
 		ICollateralRepairAuctionPriceFeed feed = ICollateralRepairAuctionPriceFeed(securityPool.priceFeed(universeId));
 		require(address(feed) != address(0) && _fundedQuote(feed, block.timestamp, REQUIRE_FRESH_QUOTE), 'Collateral repair auction quote is not funded and fresh');
@@ -131,7 +130,6 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	/// owner chooses any higher health target after the auction. The engine
 	/// accepts bids only while open and rejects an empty bid.
 	function submitBid(uint256 lots, uint256 minimumAttoRepPerLot) external nonReentrant returns (uint256 bidId) {
-		require(zoltar.getForkTime(universeId) == 0, 'Collateral repair auction universe forked');
 		require(minimumAttoRepPerLot >= minimumCollateralAttoRepPerLot, 'Auction bid does not back its lots');
 		Collateral.pull(collateralToken, msg.sender, address(engine), lots * lotAttoEth);
 		bidId = engine.submitBid(msg.sender, lots, minimumAttoRepPerLot);
@@ -140,19 +138,19 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 
 	/// @notice Closing never requires a bidder transaction. The quote is tested
 	/// at the immutable deadline, so a late closer cannot select a later price.
-	/// A quote that no longer covers the exposure, or a fork before the deadline, cancels the sale.
+	/// A quote that no longer covers the exposure cancels the sale. A native fork of the child,
+	/// even before the deadline, does not: the branch's own fork phases start at its activation,
+	/// so winning lots join the child fork like any other position.
 	function finalize() external nonReentrant returns (SecurityPoolUniformPriceRepairAuction.Clearing memory result) {
 		require(msg.sender == forkAuthority, 'Only collateral repair auction fork authority');
 		require(!finalized && block.timestamp >= closesAt, 'Collateral repair auction closing unavailable');
 		finalized = true;
 		if (opened) {
 			ICollateralRepairAuctionPriceFeed feed = ICollateralRepairAuctionPriceFeed(securityPool.priceFeed(universeId));
-			uint256 forkTime = zoltar.getForkTime(universeId);
 			// A final-day observation survives short settlement delays, while an
 			// unattended auction cannot silently reuse its week-old opening quote.
 			bool eligible =
-				(forkTime == 0 || forkTime > closesAt) &&
-					_fundedQuote(feed, closesAt, ALLOW_EXPIRED_QUOTE) &&
+				_fundedQuote(feed, closesAt, ALLOW_EXPIRED_QUOTE) &&
 					closesAt - feed.lastSettlementTimestamp() <= 1 days;
 			// A higher closing price does not cancel the sale: one marginally higher
 			// report would otherwise void every funded bid and leave the branch

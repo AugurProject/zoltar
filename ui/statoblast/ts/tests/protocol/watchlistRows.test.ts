@@ -16,7 +16,7 @@ const otherLedger: Address = '0x7777777777777777777777777777777777777777'
 const owner: Address = '0x8888888888888888888888888888888888888888'
 const hash = keccak256('0x01')
 
-test('saved questions and pools share a block-pinned fork read before reading a wallet’s selected branch', async () => {
+test('saved questions and pools share a block-pinned fork read before reading each pool coordinator’s window and the wallet’s selected branch', async () => {
 	const batches: string[][] = []
 	const entries: WatchlistEntity[] = [
 		{ kind: 'pool', id: pool, pool },
@@ -49,7 +49,10 @@ test('saved questions and pools share a block-pinned fork read before reading a 
 						expect(call.address).toBe(infrastructure.zoltar)
 						return result([8n, 1n, 0n, zeroAddress, 0n])
 					case 'getForkChoiceDeadline':
-						return result(20n)
+						// The second pool's own branch is not ready yet, so its coordinator reports no window.
+						expect([controller, secondController]).toContain(call.address)
+						expect(call.args).toEqual([0n])
+						return result(call.address === controller ? 20n : 0n)
 					case 'forkController':
 						return result(call.address === pool ? controller : secondController)
 					case 'choices':
@@ -81,13 +84,15 @@ test('saved questions and pools share a block-pinned fork read before reading a 
 	const rows = await loadWatchlistRows(client, entries, 0n, owner, MAINNET_NETWORK_PROFILE)
 	expect(rows).toMatchObject([
 		{ forkedAt: 8n, forkChoiceDeadline: 20n, forkChoiceRecorded: true, forkChoiceOutcome: 'No', forkChildUniverse: 7n, forkBranchStarted: false, forkBranchReady: false },
-		{ forkedAt: 8n, forkChoiceDeadline: 20n, forkChoiceRecorded: false },
+		{ forkedAt: 8n, forkChoiceRecorded: false },
 		{ status: 'invalid-pool' },
 		{ forkedAt: 8n, forkQuestionId: 1n, question: { universeHasForked: true, questionOutcome: 'none' } },
 		{ forkedAt: 8n, forkQuestionId: 1n, question: { universeHasForked: true, questionOutcome: 'no' } },
 	])
 	expect(batches.flat().filter(call => call === 'universes')).toHaveLength(1)
-	expect(batches.flat().filter(call => call === 'getForkChoiceDeadline')).toHaveLength(1)
+	expect(rows[1]?.forkChoiceDeadline).toBeUndefined()
+	expect(batches.flat().filter(call => call === 'getForkChoiceDeadline')).toHaveLength(2)
+	expect(batches.findIndex(batch => batch.includes('getForkChoiceDeadline'))).toBe(batches.findIndex(batch => batch.includes('choices')))
 	expect(batches.findIndex(batch => batch.includes('forkController'))).toBeGreaterThan(batches.findIndex(batch => batch.includes('isSecurityPool')))
 	expect(batches.findIndex(batch => batch.includes('choices'))).toBeGreaterThan(batches.findIndex(batch => batch.includes('forkController')))
 	expect(decodeWatchlistRows(rows)?.[0]).toMatchObject({ forkChoiceOutcome: 'No', forkChildUniverse: 7n, forkBranchStarted: false })

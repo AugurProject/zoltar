@@ -59,7 +59,7 @@ describe('a carried game: pause and resume the pure curve', () => {
 		await writeContractAndWait(owner, () => owner.writeContract({ ...branch, functionName: 'startBranch', args: [universe, 1n] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...branch, functionName: 'finalizeBranch', args: [child] }))
 		const activatedAt = await latestBlockTimestamp()
-		for (let step = 0; step < 3; step++) await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materializeSecurityPoolQuestion', args: [source, child] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materializeSecurityPoolQuestion', args: [source, child] }))
 		const pool = await owner.readContract({ ...securityPool(), functionName: 'getQuestionLedger', args: [fixture.base.questionId, child] })
 		return { pool, game: await gameFor(pool), universe: child, forkTime, activatedAt }
 	}
@@ -77,7 +77,8 @@ describe('a carried game: pause and resume the pure curve', () => {
 		const resumedAt = await readGame(child.game, 'forkResumedAt')
 		const initialEnd = await readGame(child.game, 'getEscalationGameEndDate')
 		expect(initialEnd).toBe(resumedAt + parentEnd - child.forkTime)
-		expect(resumedAt).toBe(child.activatedAt)
+		// Activation counts as the branch's first second of security pool time, so the curve resumes one second before it.
+		expect(resumedAt).toBe(child.activatedAt - 1n)
 		expect(initialEnd - resumedAt).toBeLessThan(600n)
 		expect(await readGame(child.game, 'getFinalQuestionResolution')).toBe(3n)
 

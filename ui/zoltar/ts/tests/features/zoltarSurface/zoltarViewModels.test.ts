@@ -176,8 +176,6 @@ describe('deriveZoltarOverviewModel', () => {
 	})
 })
 
-test('Use for fork waits for the parent response period and opens at its exact boundary', () => {
-	const base = { universe: createUniverse({ hasForked: false, earliestForkTime: 100n }), universeError: undefined, universeState: 'ready' as const }
-	expect(getForkHandoff({ ...base, currentTimestamp: 99n })).toMatchObject({ kind: 'offered', universeReason: expect.stringContaining('parent fork response period') })
-	expect(getForkHandoff({ ...base, currentTimestamp: 100n })).toEqual({ kind: 'offered', universeReason: undefined })
+test('Use for fork is offered for an unforked child universe without a parent cooldown', () => {
+	expect(getForkHandoff({ universe: createUniverse({ hasForked: false, parentUniverseId: 1n, universeId: 2n }), universeError: undefined, universeState: 'ready' })).toEqual({ kind: 'offered', universeReason: undefined })
 })

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { Zoltar } from '../../Zoltar.sol';
 import { IShareToken } from './IShareToken.sol';
@@ -55,7 +55,7 @@ interface IQuestionLedger {
 
 	function escalationGame() external view returns (EscalationGame);
 	function initializeForkedEscalationGame(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, int256 elapsedAtFork, BinaryOutcomes.BinaryOutcome fixedQuestionOutcome) external;
-	function initializeForkCarryOutcome(address sourceGame, bytes32 snapshotId, bytes32[64] memory peaks, uint256 leafCount, uint256 carryTotalAttoRep, uint256 resolutionBalanceAttoRep) external;
+	function initializeForkCarry(address sourceGame) external;
 	function resumeForkedEscalationGame() external;
 	function markAwaitingForkContinuation() external;
 	function activateForkMode() external;

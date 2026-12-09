@@ -61,6 +61,35 @@ describe('Statoblast: fees release no faster than the holding rate (#1824)', () 
 	})
 })
 
+describe('Statoblast: a rounded-up purchase fee leads the holding accrual by less than one raw unit (#1899)', () => {
+	// A 100% annual fee over a one-day period makes 93,840 raw units of principal pay 257.09... rounded up to 258.
+	const annualFeeBps = 10_000n
+	const fixture = useSecurityPoolFixture({ annualFeeBps, purchaseFeePeriod: DAY, minimumPurchaseFeeAttoEth: 1n })
+	const streams = useStreams(fixture)
+
+	test('purchase-fee vesting stays within one raw unit of the exact holding accrual at every observed second', async () => {
+		await fixture.prepare()
+		const cash = 93_840n
+		const fee = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+		expect(fee).toBe(258n)
+		await fixture.mint(cash, fixture.base.questionId, { sender: fixture.owner() })
+		expect((await useQuestionState(fixture)()).feePrincipalAttoEth).toBe(cash)
+		const purchaseStreams = await streams('feeStreams')
+		const start = await fixture.base.mockWindow.getTime()
+		const released = async (elapsed: bigint) => fixture.owner().readContract({ ...purchaseStreams, functionName: 'preview', args: [Number(start + elapsed)] })
+		// Exact holding accrual on the principal, as a numerator over yearBps.
+		const holdingNumerator = (elapsed: bigint) => cash * annualFeeBps * elapsed
+		// After 28 twelve-second slots the rounded-up fee has released a whole unit before the holding rate has.
+		expect(await released(336n)).toBe(1n)
+		expect(holdingNumerator(336n) / yearBps).toBe(0n)
+		for (const elapsed of [1n, 335n, 336n, 337n, HOUR, DAY / 2n, DAY - 1n, DAY]) {
+			const purchase = await released(elapsed)
+			expect(purchase * yearBps).toBeLessThan(holdingNumerator(elapsed) + yearBps)
+		}
+		expect(await released(DAY)).toBe(fee)
+	})
+})
+
 describe('Statoblast: the holding stream reserves the resolution fee', () => {
 	// Ten days of a 10% annual fee sit above the backing floor.
 	const minimumOutcomeRate = unit - (unit * 1_000n * 10n) / (10_000n * 365n)

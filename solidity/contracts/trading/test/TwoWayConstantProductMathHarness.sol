@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { TwoWayConstantProductMath } from '../TwoWayConstantProductMath.sol';
 import { Math } from '../../statoblast/openOracle/openzeppelin/contracts/utils/math/Math.sol';

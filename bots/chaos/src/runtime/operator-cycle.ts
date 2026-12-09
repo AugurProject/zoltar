@@ -74,7 +74,7 @@ export function synchronizeScanObligations(state: RuntimeState, evaluations: rea
 		scan.anchor.timestamp,
 		scan.executionReady && scan.index?.availableStartBlock !== undefined ? BigInt(scan.index.availableStartBlock) : undefined,
 		scan.index?.availableStartBlock === undefined ? undefined : BigInt(scan.index.availableStartBlock),
-		scan.carryProofsComplete,
+		scan.carriedDepositsComplete,
 	)
 }
 

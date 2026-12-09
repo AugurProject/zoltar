@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 interface ISecurityPoolReporterLedger {
 	function balanceOfGame(address game) external view returns (uint256);
@@ -10,6 +10,7 @@ interface ISecurityPoolReporterLedger {
 
 interface ISecurityPoolReporterHost {
 	function settlement() external view returns (address);
+	function securityPoolTime(uint248 universeId) external view returns (uint48);
 	function securityPoolTimeForNative(uint248 universeId, uint48 timestamp) external view returns (uint48);
 	function nativeTimeForSecurityPoolTime(uint248 universeId, uint48 timestamp) external view returns (uint48);
 	function reporterLedger(uint248 universeId) external view returns (address);

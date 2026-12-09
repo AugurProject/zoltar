@@ -1,6 +1,6 @@
 # Architecture
 
-This page maps the repository for contributors. Protocol behavior is explained in the [published documentation](https://augurproject.github.io/zoltar/docs/documentation.html); commands are in the [README](./README.md); repository rules are in [AGENTS.md](./AGENTS.md).
+This page maps the repository for contributors. Protocol behavior is explained in the [published documentation](https://augurproject.github.io/statoblast/docs/documentation.html); commands are in the [README](./README.md); repository rules are in [AGENTS.md](./AGENTS.md).
 
 ## Product layers
 
@@ -13,7 +13,7 @@ This page maps the repository for contributors. Protocol behavior is explained i
 | augurScan | A read-only explorer and PostgreSQL indexer for every layer. | none | `augurScan/` |
 | Bots | Permissionless operators: `liquidator`, `open-oracle-arbitrager`, and the testnet `chaos` exerciser, with common code in `bots/shared`. | `bots/open-oracle-arbitrager/contracts/`, `solidity/contracts/chaos/` | `bots/*` |
 
-Start with the [system overview](https://augurproject.github.io/zoltar/docs/explanation/system-overview.html).
+Start with the [system overview](https://augurproject.github.io/statoblast/docs/explanation/system-overview.html).
 
 ## Dependency graph
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { IQuestionLedger, AccountingReason, ISecurityPoolFactory, SystemState } from './interfaces/IQuestionLedger.sol';
 import { QuestionLedgerStorage } from './QuestionLedgerStorage.sol';
@@ -133,8 +133,8 @@ contract QuestionLedgerDelegate is QuestionLedgerStorage {
 	}
 
 	/// @notice Pool delegatecall target: resumes the paused fork-continuation escalation game and clears the awaiting flag.
-	/// @dev This is permissionless for liveness. The immutable carry commitment was
-	/// installed during child initialization, so resumption does no unbounded work.
+	/// @dev This is permissionless for liveness. The inherited carry was installed
+	/// during child initialization, so resumption does no unbounded work.
 	function resumeForkedEscalationGame() external {
 		if (!awaitingForkContinuation || systemState != SystemState.Operational)
 			revert('Fork continuation unavailable');

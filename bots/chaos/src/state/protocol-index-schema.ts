@@ -172,7 +172,7 @@ export function parseAuctionRefundRecord(value: unknown, label: string): Auction
 
 export function parseEscalationDeposit(value: unknown, label: string): EscalationDepositSnapshot {
 	const deposit = requiredRecord(value, label)
-	assertExactKeys(deposit, ['amountAttoRep', 'claimed', 'depositIndex', 'escalationGame', 'outcome', 'parentDepositIndex', 'pool', 'vault'], [], label)
+	assertExactKeys(deposit, ['amountAttoRep', 'claimed', 'depositId', 'depositIndex', 'escalationGame', 'outcome', 'pool', 'vault'], [], label)
 	if (typeof deposit['claimed'] !== 'boolean') throw new Error(`${label}.claimed must be a boolean`)
 	return {
 		amountAttoRep: boundedUnsignedString(deposit['amountAttoRep'], `${label}.amountAttoRep`, 256),
@@ -180,7 +180,7 @@ export function parseEscalationDeposit(value: unknown, label: string): Escalatio
 		depositIndex: boundedUnsignedString(deposit['depositIndex'], `${label}.depositIndex`, 256),
 		escalationGame: getAddress(nonemptyString(deposit['escalationGame'], `${label}.escalationGame`)),
 		outcome: boundedInteger(deposit['outcome'], `${label}.outcome`, 2),
-		parentDepositIndex: boundedUnsignedString(deposit['parentDepositIndex'], `${label}.parentDepositIndex`, 256),
+		depositId: boundedUnsignedString(deposit['depositId'], `${label}.depositId`, 256),
 		pool: getAddress(nonemptyString(deposit['pool'], `${label}.pool`)),
 		vault: getAddress(nonemptyString(deposit['vault'], `${label}.vault`)),
 	}

@@ -9,9 +9,9 @@ It also contains the OpenOracle price feed integration, the Statoblast Trading e
 
 ## Documentation
 
-- [Protocol documentation](https://augurproject.github.io/zoltar/docs/documentation.html): start with the [system overview](https://augurproject.github.io/zoltar/docs/explanation/system-overview.html), then follow the tutorials, how-to guides, explanations, and contract reference. Trading is documented there too.
-- [Protocol glossary](https://augurproject.github.io/zoltar/docs/reference/glossary.html): the canonical definitions of REP, universe, question ledger, fork, and the other protocol terms.
-- [Further reading](https://augurproject.github.io/zoltar/docs/reference/further-reading.html): bot operator guides, the augurScan explorer, the security regression suite, and the design-research repository.
+- [Protocol documentation](https://augurproject.github.io/statoblast/docs/documentation.html): start with the [system overview](https://augurproject.github.io/statoblast/docs/explanation/system-overview.html), then follow the tutorials, how-to guides, explanations, and contract reference. Trading is documented there too.
+- [Protocol glossary](https://augurproject.github.io/statoblast/docs/reference/glossary.html): the canonical definitions of REP, universe, question ledger, fork, and the other protocol terms.
+- [Further reading](https://augurproject.github.io/statoblast/docs/reference/further-reading.html): bot operator guides, the augurScan explorer, the security regression suite, and the design-research repository.
 - [Lean proof maintenance](formal/solidcore/quality/README.md) covers linting, formatting, import cleanup, and profiling.
 - This README covers developer setup, local development, and repository commands.
 
@@ -84,7 +84,7 @@ Open the app with `?network=sepolia` in the page or route query, for example `#/
 
 ## Testnet deployment
 
-`bun run deploy:testnet` installs the complete deterministic infrastructure on Sepolia or another compatible testnet and is safe to rerun. The full procedure, including the GitHub Actions workflow, private-key handling, spending limits, and recovery, is in [Deploy testnet contracts](https://augurproject.github.io/zoltar/docs/how-to/deploy-testnet-contracts.html).
+`bun run deploy:testnet` installs the complete deterministic infrastructure on Sepolia or another compatible testnet and is safe to rerun. The full procedure, including the GitHub Actions workflow, private-key handling, spending limits, and recovery, is in [Deploy testnet contracts](https://augurproject.github.io/statoblast/docs/how-to/deploy-testnet-contracts.html).
 
 ## Browser Simulation
 
@@ -147,7 +147,7 @@ Root scripts are grouped by prefix:
 - `validate`: comprehensive local validation with browser smoke. `test:all` is an alias. CI additionally runs mutation smoke, the browser workflow tier, dependency auditing and augurScan PostgreSQL integration.
 - `projects:*`: run one task (`setup`, `test`, `check`, `typecheck`, `workers`) across the projects registered in `tooling/repo/projects.ts`.
 - `ci:*`: entry points used by GitHub Actions jobs.
-- `trading:*`: Trading-only shortcuts used by the [Trading development guide](https://augurproject.github.io/zoltar/docs/how-to/trading-set-up-development.html).
+- `trading:*`: Trading-only shortcuts used by the [Trading development guide](https://augurproject.github.io/statoblast/docs/how-to/trading-set-up-development.html).
 
 A `:current` suffix runs the same work as the unsuffixed script against the workspace as it is: it skips the preparation step, which is usually regenerating contract artifacts or shared builds (`compile-contracts:current`, `check:contract-safety:current`, `check:mainnet-deployment:current`, `docs:check:current`, `ui:build:prod:current`). `check:repository:current` instead skips the source-size check that CI runs in a separate job, and `ci:*:current` and `tsc:solidity:current` are the names CI calls after it has restored the generated artifacts. Use `:current` only after `bun run setup` or `bun run generate` has run in the same checkout.
 

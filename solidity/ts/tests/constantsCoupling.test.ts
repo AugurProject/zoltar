@@ -41,11 +41,9 @@ describe('protocol constant coupling', () => {
 		const feeEndLimit = await client.readContract({ abi: bookArtifact.abi, address: book, functionName: 'FEE_END_LIMIT' })
 		const feeEndGranularity = await client.readContract({ abi: bookDeployerArtifact.abi, address: bookDeployer, functionName: 'FEE_END_GRANULARITY' })
 
-		// One three-day response period: game activation and fixed-outcome inherited finality.
+		// One three-day response period: game activation, the initial reporting response window and the minimum resolution fee period.
 		expect(constants.forkResponseDelay).toBe(3n * DAY)
 		expect(constants.activationDelay).toBe(constants.forkResponseDelay)
-		// A child universe cannot fork again before inherited outcomes finalize.
-		expect(constants.forkResponseTime).toBeGreaterThan(constants.forkResponseDelay)
 		expect(constants.escalationTimeLength).toBe(7n * WEEK)
 		// Reward and burn split binding capital; after an own-question fork the child escrow (2N − T/d)
 		// covers winners (N + reward) only when the minimum burn divisor is large enough.

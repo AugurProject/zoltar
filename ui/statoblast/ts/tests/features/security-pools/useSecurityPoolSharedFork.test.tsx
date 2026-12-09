@@ -16,7 +16,7 @@ import type { SecurityPoolTransaction } from '@zoltar/ui-statoblast-shared/proto
 import { getInfraContractAddresses } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
 import { renderHookWithProps } from '../../support/renderHook.js'
 import { capitalSnapshot, token, capital, owner, unit } from './capitalFixture.js'
-import { capitalClient, modules } from './capitalClient.js'
+import { capitalClient, expectForkCoordinatorDeadlineRead, modules } from './capitalClient.js'
 const lifecycle = installDomTestLifecycle({ afterTest: resetActiveEnvironmentForTesting })
 async function setup(overrides: Parameters<typeof capitalSnapshot>[0] = {}, extraValues: Record<string, unknown> = {}) {
 	const snapshot = capitalSnapshot({ forkTime: 900n, ...overrides })
@@ -29,6 +29,7 @@ async function setup(overrides: Parameters<typeof capitalSnapshot>[0] = {}, extr
 	let readDelay = 0
 	const client = source.client.extend(() =>
 		createMockReadClient(async request => {
+			expectForkCoordinatorDeadlineRead(request)
 			if (request.functionName === 'getForkChoiceDeadline' && forkReadError !== undefined) throw forkReadError
 			if (readDelay > 0 && (request.functionName === 'getForkChoiceDeadline' || request.functionName === 'getChildUniverseId')) await Bun.sleep(readDelay)
 			const values: Record<string, unknown> = {
@@ -264,6 +265,19 @@ test('shared preparation waits until cutoff and activation waits until the activ
 	expect(requests).toHaveLength(1)
 })
 
+test('a forked child whose own branch is not yet active waits for activation instead of reporting a closed choice window', async () => {
+	const { hook, parameters } = await setup({}, { getForkChoiceDeadline: 0n, getForkRecapitalizationDeadline: 0n })
+	const waiting = 'The fork choice window opens after this universe’s own branch activates.'
+	expect(hook.state().chooseReason).toBe(waiting)
+	expect(hook.state().startReason).toBe(waiting)
+	expect(hook.state().finalizeReason).toBe(waiting)
+	// Share recovery has not opened either, so the panel does not claim it has.
+	const view = lifecycle.trackRendered(await renderIntoDocument(<SecurityPoolSharedFork {...parameters} />))
+	await waitFor(() => expect([...view.container.querySelectorAll('section')].some(section => section.querySelector('h3')?.textContent === 'Recovery for share holders')).toBe(true))
+	const recovery = [...view.container.querySelectorAll('section')].find(section => section.querySelector('h3')?.textContent === 'Recovery for share holders')
+	expect(recovery?.textContent).not.toContain('Recovery open')
+})
+
 test('a viewer can prepare, start and activate a branch using their own wallet', async () => {
 	const { hook, source, snapshot, requests, parameters, setPrepared } = await setup()
 	const ownerReason = 'Connect the selected owner account'
@@ -404,8 +418,8 @@ test('a recorded choice cannot be changed and a ready child opens its direct uni
 	expect(opened).toEqual([42n])
 })
 
-async function recoverySetup() {
-	const fixture = await setup()
+async function recoverySetup(extraValues: Record<string, unknown> = {}) {
+	const fixture = await setup({}, extraValues)
 	fixture.source.setRead('questionOriginIds', `0x${'11'.repeat(32)}`)
 	fixture.source.setRead('sourceGame', zeroAddress)
 	fixture.source.setRead('getQuestionLedger', token)
@@ -514,6 +528,23 @@ test('preparing recovery rechecks that the specific question still needs prepara
 	if (request?.validateBeforeSubmit === undefined) throw new Error('Recovery preparation request missing')
 	await expect(request.validateBeforeSubmit()).resolves.toBeUndefined()
 	source.setRead('getQuestionLedger', token, factory)
+	await expect(request.validateBeforeSubmit()).rejects.toThrow('recovery status changed')
+})
+test('preparing recovery is not sent once the source fork has no schedule yet', async () => {
+	// The coordinator reports zero deadlines for a forked universe whose own branch is not active.
+	const extraValues: Record<string, unknown> = {}
+	const { hook, source, snapshot, requests } = await recoverySetup(extraValues)
+	const factory = getInfraContractAddresses().securityPoolFactory
+	source.setRead('getQuestionLedger', zeroAddress, factory)
+	source.setSnapshot({ ...snapshot, timestamp: 2_000n })
+	await hook.setProps({ snapshot: { ...snapshot, blockHash: `0x${'46'.repeat(32)}` } })
+	await waitFor(() => expect(hook.state().prepareReason).toBeUndefined())
+	await act(() => hook.state().prepare())
+	const request = requests[0]
+	if (request?.validateBeforeSubmit === undefined) throw new Error('Recovery preparation request missing')
+	await expect(request.validateBeforeSubmit()).resolves.toBeUndefined()
+	extraValues['getForkChoiceDeadline'] = 0n
+	extraValues['getForkRecapitalizationDeadline'] = 0n
 	await expect(request.validateBeforeSubmit()).rejects.toThrow('recovery status changed')
 })
 test('outcome recovery transfer reviews one exact transaction before the choice deadline and rechecks each right', async () => {

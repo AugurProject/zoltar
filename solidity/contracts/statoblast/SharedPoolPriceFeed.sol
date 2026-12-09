@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { OraclePriceMath } from './OraclePriceMath.sol';
 import { Collateral } from '../Collateral.sol';
@@ -440,9 +440,9 @@ contract SharedPoolPriceFeed {
 	/// Expired observations retire normally; fresh canonical prices may still serve
 	/// superseded candidates’ bounded operations. Fresh candidates retain
 	/// their original sponsor operations and cannot be killed by callback starvation
-	/// or by a third party settling them in a high-base-fee block. This relies on a collateral
-	/// token without transfer callbacks: settling from a callback while a capital operation
-	/// runs makes every queued operation fail as attempted (security model A21).
+	/// or by a third party settling them in a high-base-fee block. These guarantees assume
+	/// well-behaved collateral: transfers must not invoke external callbacks or recipient
+	/// hooks. Hook-invoking collateral is unsupported (security model A21).
 	function recoverReport(uint256 reportId) public {
 		ReportCandidate memory candidate = reports[reportId];
 		require(address(candidate.escrow) != address(0) && candidate.outcome == REPORT_PENDING, 'No report to recover');

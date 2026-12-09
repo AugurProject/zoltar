@@ -97,8 +97,8 @@ runs:
         PROFILE: ${{ inputs.profile }}
         # The native compiler produces the same output as the pinned WASM `solc` several times faster. Keep this
         # release and checksum in step with `solc` in solidity/package.json; solidity/ts/nativeSolc.ts rejects a mismatch.
-        SOLC_RELEASE: v0.8.35+commit.47b9dedd
-        SOLC_SHA256: fa8ac9a32d301ad023a36ee5a29f8e291fe3200c60244e43c142539e82a617f4
+        SOLC_RELEASE: v0.8.39+commit.ce47f2c8
+        SOLC_SHA256: b8b0642d46838575d3177628b685564b52f51f2aee546cb4dce781951d23c666
       run: |
         if [[ "${RUNNER_OS}" == "Linux" && "${RUNNER_ARCH}" == "X64" ]]; then
           solc_path="${RUNNER_TEMP}/solc-${SOLC_RELEASE}"

@@ -17,6 +17,7 @@ import { deployContract } from '../../testSupport/deployContract'
 import { ensureDefined } from '../../testSupport/simulator/utils/testUtils'
 import { statoblast_QuestionLedger_QuestionLedger } from '../../types/contractArtifact'
 import { compileArtifactsForTests } from './compileArtifactsForTests'
+import { pairAddress } from './pairAddress'
 
 /** Direct pair calls take a deadline; these tests exercise other properties. */
 const NO_DEADLINE = 2n ** 64n
@@ -137,7 +138,9 @@ describe('trading against authoritative Zoltar contracts', () => {
 	})
 
 	test('exits and redeems against the real QuestionLedger with zero operator approval and exact slippage bounds', async () => {
-		expect(await fixture.client.readContract({ abi: factoryArtifact.abi, address: factory, functionName: 'predictPair', args: [native().questionLedger] })).toBe(pair)
+		const feeBps = await fixture.client.readContract({ abi: factoryArtifact.abi, address: factory, functionName: 'feeBps' })
+		const predeploymentShareSink = await fixture.client.readContract({ abi: factoryArtifact.abi, address: factory, functionName: 'predeploymentShareSink' })
+		expect(pairAddress(pairArtifact, { factory, questionLedger: native().questionLedger, feeBps, predeploymentShareSink })).toBe(pair)
 		expect(await fixture.client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'factory' })).toBe(factory)
 		const deadline = fixture.questionData.endTime - 1n
 		const shareTokenAddress = native().shareToken

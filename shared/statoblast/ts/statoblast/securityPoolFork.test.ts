@@ -25,7 +25,7 @@ const abi = parseAbi([
 	'function transferSecurityPoolRecoveryRights(uint248 sourceUniverse,address recipient,uint256[3] amountsAttoShares)',
 ])
 function fixture(overrides: Record<string, unknown> = {}) {
-	const calls: { functionName: string; blockNumber: bigint }[] = []
+	const calls: { functionName: string; address: Address; blockNumber: bigint }[] = []
 	const values: Record<string, unknown> = {
 		forkController: controller,
 		securityPool,
@@ -45,7 +45,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
 		getChainId: async () => 1,
 		getBlock: async () => ({ number: 10n, hash, timestamp: 1_500n }),
 		readContract: async p => {
-			calls.push({ functionName: p.functionName, blockNumber: p.blockNumber })
+			calls.push({ functionName: p.functionName, address: p.address, blockNumber: p.blockNumber })
 			if (!(p.functionName in values)) throw new Error(`Unexpected read ${p.functionName}`)
 			return values[p.functionName]
 		},
@@ -81,6 +81,7 @@ describe('bounded security pool fork SDK', () => {
 		expect(snapshot.branch).toMatchObject({ universeId: 42n, capitalLedger: capital, parentCash: 10n, prepared: true, ready: false })
 		expect(snapshot).toMatchObject({ forkTime: 1_000n, choiceDeadline: 2_000n, activationDeadline: 3_000n })
 		expect(new Set(calls.map(c => c.blockNumber))).toEqual(new Set([10n]))
+		expect(calls.filter(c => c.functionName === 'getForkChoiceDeadline' || c.functionName === 'getForkRecapitalizationDeadline').map(c => c.address)).toEqual([controller, controller])
 		expect(calls.length).toBeLessThan(20)
 		expect(snapshot.fork).toMatchObject({ assignedCash: 10n, frozen: true, migrationPrepared: true })
 	})
@@ -91,6 +92,10 @@ describe('bounded security pool fork SDK', () => {
 		expect(unborn.calls.some(call => call.functionName === 'capitalLedger')).toBe(false)
 		await expect(loadSecurityPoolForkSnapshot({ client: fixture({ branches: [9n, 7n, 0n, 0n, 0n, true, false, false, zeroAddress, 0n] }).client, securityPool, owner, universeId: 8n })).rejects.toThrow('different fork')
 		await expect(loadSecurityPoolForkSnapshot({ client: fixture({ securityPool: owner }).client, securityPool, owner, universeId: 8n })).rejects.toThrow('different security pool')
+	})
+	test('a forked universe whose own branch is not ready yet reports no deadlines', async () => {
+		const snapshot = await loadSecurityPoolForkSnapshot({ client: fixture({ getForkChoiceDeadline: 0n, getForkRecapitalizationDeadline: 0n }).client, securityPool, owner, universeId: 8n })
+		expect(snapshot).toMatchObject({ forkTime: 1_000n, choiceDeadline: 0n, activationDeadline: 0n })
 	})
 	test('malformed deadlines, inconsistent accounting and reorgs fail closed', async () => {
 		await expect(loadSecurityPoolForkSnapshot({ client: fixture({ getForkChoiceDeadline: 1_000n }).client, securityPool, owner, universeId: 8n })).rejects.toThrow('deadlines')

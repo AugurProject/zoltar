@@ -20,8 +20,7 @@ import { WalletActionFixReason } from '@zoltar/ui-core-shared/components/WalletA
 import { getActiveAppChainWalletBlocker, withWalletBlocker } from '@zoltar/ui-core-shared/transactions/actionGuards.js'
 import { WarningSurface } from '@zoltar/ui-core-shared/components/WarningSurface.js'
 import { pickFirstReason } from '@zoltar/ui-core-shared/transactions/actionAvailability.js'
-import { formatCurrencyBalance, formatCurrencyInputBalance, formatRelativeTimestamp, formatTimestamp } from '@zoltar/ui-core-shared/lib/formatters.js'
-import * as zoltarCopy from '@zoltar/ui-zoltar-shared/copy/zoltar.js'
+import { formatCurrencyBalance, formatCurrencyInputBalance } from '@zoltar/ui-core-shared/lib/formatters.js'
 import { parseOptionalRepAmountInput } from '@zoltar/ui-core-shared/forms/formInputs.js'
 import { getWrongNetworkReason, isActiveAppChain } from '@zoltar/ui-core-shared/wallet/network.js'
 import { getEscalationPhase, getReportingMaxProfitContribution, getReportingMinimumOutcomeChangeContribution, getRemainingSelectedOutcomeContributionCapacity, isPoolQuestionFinalized, previewReportingContribution, reportingContributionTriggersFork } from '../lib/reportingDomain.js'
@@ -178,12 +177,7 @@ export function ReportingSection({
 	const reportOutcomeSelectionMessage = reportingStatus !== 'missing' && selectedOutcome === undefined && !reportControlsLocked && reportActionDisabledReason === reportingCopy.reportOutcomeSelectionRequired ? SELECT_OUTCOME_TO_ENABLE_REPORTING_MESSAGE : undefined
 	const showForkWorkflowAction = reportingStageKey === 'forkTriggered' && forkAlreadyTriggered && onOpenForkWorkflow !== undefined
 	const showTriggerZoltarForkAction = reportingStageKey === 'forkTriggered' && activeReportingDetails?.hasReachedNonDecision === true && !forkAlreadyTriggered && onTriggerZoltarFork !== undefined
-	// Zoltar rejects a fork until the parent fork response period ends; equal timestamps are allowed.
-	const parentForkResponseReason =
-		activeReportingDetails !== undefined && effectiveCurrentTimestamp !== undefined && effectiveCurrentTimestamp < activeReportingDetails.earliestForkTime
-			? zoltarCopy.formatParentForkResponseActiveReason(formatTimestamp(activeReportingDetails.earliestForkTime), formatRelativeTimestamp(activeReportingDetails.earliestForkTime, effectiveCurrentTimestamp))
-			: undefined
-	const forkUnavailableReason = activeReportingDetails?.canTriggerOwnFork === false ? reportingCopy.inheritedOutcomeCannotFork : parentForkResponseReason
+	const forkUnavailableReason = activeReportingDetails?.canTriggerOwnFork === false ? reportingCopy.inheritedOutcomeCannotFork : undefined
 	const resolvedTriggerZoltarForkAvailability = triggerZoltarForkAvailability?.disabled === true || forkUnavailableReason === undefined ? (triggerZoltarForkAvailability ?? { disabled: false, reason: undefined }) : { disabled: true, reason: forkUnavailableReason }
 	const forkTriggeredActions =
 		reportingStageKey !== 'forkTriggered' || (!showForkWorkflowAction && !showTriggerZoltarForkAction) ? undefined : (

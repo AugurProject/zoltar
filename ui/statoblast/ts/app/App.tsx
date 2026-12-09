@@ -336,7 +336,6 @@ export function App() {
 						activeUniverseId,
 						forkQuestion: selectedUniverse?.forkQuestionDetails,
 						forkChildren: selectedUniverse?.childUniverses,
-						forkRecapitalizationDeadline: selectedUniverse?.forkRecapitalizationDeadline,
 						forkQuestionRead: { loading: operations.loadingZoltarUniverse, error: zoltarUniverseError, retry: () => void operations.loadZoltarUniverse({ clearCurrentState: false }) },
 						onBranchCommitted,
 						openOracleHref: oracleApp.href,

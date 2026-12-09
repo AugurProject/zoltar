@@ -38,7 +38,7 @@
 						</tr>
 						<tr>
 							<td>External dependencies</td>
-							<td><a href="./glossary.html#open-oracle">OpenOracle</a>, collateral/REP token behavior, Ethereum execution and finality, RPCs, wallets, and proof data.</td>
+							<td><a href="./glossary.html#open-oracle">OpenOracle</a>, collateral/REP token behavior, Ethereum execution and finality, RPCs, and wallets.</td>
 						</tr>
 						<tr>
 							<td>Untrusted actors</td>
@@ -46,7 +46,7 @@
 						</tr>
 						<tr>
 							<td>Failure outcomes</td>
-							<td>Reverted calls, delayed transitions, underfunded child repair, stale prices, incorrect external data, or unreconstructable history.</td>
+							<td>Reverted calls, delayed transitions, underfunded child repair, stale prices, or incorrect external data.</td>
 						</tr>
 					</tbody>
 				</table>
@@ -232,12 +232,6 @@
 						<p class="assumption-failure"><strong>Failure boundary:</strong> A harmful deviation below the profitable correction threshold, or a manipulated/illiquid reference market, can settle without an economically rational challenge.</p>
 						<p class="assumption-links"><a href="../how-to/monitor-security-assumptions.html#check-correction">Monitoring checks</a>. Mechanics: <a href="./open-oracle.html#security-guarantee">report sizing</a>, <a href="./open-oracle.html#intentional-economic-tradeoffs">external-payoff model</a>, and <a href="./open-oracle.html#settlement-validation-scope">settlement limits</a>.</p>
 					</li>
-					<li id="assumption-a20" value="20">
-						<h3><span class="assumption-id">A20</span> Canonical chain data and proof construction remain available</h3>
-						<p>Participants can obtain canonical history through the required snapshot and reconstruct the outcome root for an inherited claim. Each game rejects a deposit identity it has already consumed.</p>
-						<p class="assumption-failure"><strong>Failure boundary:</strong> A valid dispute, settlement, migration, or inherited claim can become practically unavailable even while its contract entrypoint remains live.</p>
-						<p class="assumption-links"><a href="../how-to/monitor-security-assumptions.html#check-deployment">Monitoring checks</a>. Mechanics: <a href="https://github.com/AugurProject/zoltar/blob/main/augurScan/STATE_MODEL.md">indexer replay and canonicality</a>, <a href="../reference/merkle-mountain-range.html#proofs">carry proofs</a>, and <a href="#security-review-orientation">operator orientation</a>.</p>
-					</li>
 				</ol>
 			</section>
 
@@ -251,7 +245,7 @@
 						<ul>
 							<li><strong>Genesis REP.</strong> The theoretical supply is accurate and stays within the <a href="./contracts/zoltar.html">pre-fork gross supply bounds</a>. Transfers deliver the requested 18-decimal units, and the burn address remains inaccessible. Sepolia uses the reviewed genesis token once its deployment is verified under <a href="#assumption-a23">A23</a>.</li>
 							<li><strong>Child REP.</strong> Canonical children use the reviewed <code>ReputationToken</code> implementation.</li>
-							<li><strong>Selected collateral.</strong> Supported collateral has 6–18 decimals inclusive. Security pool creation requires a readable <code>decimals()</code> value in that range; accounting then uses raw units. Decimal count alone does not establish economic safety. Transfers deliver exactly the raw units requested. The token supports the integration’s return-value and allowance conventions, including nonzero allowance changes where required. Rebases, fees, unexpected callbacks, blacklisting, pauses or unauthorized minting can break accounting or block delivery. This includes transfers to the burn address. A token that refuses them leaves queued collateral burns pending, and because a repair auction burns its surplus as it finalizes, it can also stop that fork branch from activating. A token that calls into a transfer’s recipient, as ERC-777 does, lets that recipient settle another sponsor’s price report while a capital operation is still running; the sponsor’s queued report operations then fail and cannot be replayed. Pools reject their deployment’s canonical REP as collateral.</li>
+							<li><strong>Selected collateral.</strong> Supported collateral has 6–18 decimals inclusive. Security pool creation requires a readable <code>decimals()</code> value in that range; accounting then uses raw units. Decimal count alone does not establish economic safety. Transfers must deliver exactly the raw units requested and must not invoke external callbacks or recipient hooks. Tokens whose transfers invoke hooks, including ERC-777-style transfers, are unsupported. Pool creation does not enforce this behavior; selecting well-behaved collateral is a security assumption. The token supports the integration’s return-value and allowance conventions, including nonzero allowance changes where required. Rebases, fees, blacklisting, pauses or unauthorized minting can break accounting or block delivery. This includes transfers to the burn address. A token that refuses them leaves queued collateral burns pending, and because a repair auction burns its surplus as it finalizes, it can also stop that fork branch from activating. Pools reject their deployment’s canonical REP as collateral.</li>
 							<li><strong>WETH collateral.</strong> Holders can redeem WETH for ETH at parity. The Sepolia deployment checks the published WETH runtime hash.</li>
 						</ul>
 						<p class="assumption-failure"><strong>Failure boundary:</strong> Origin question ledger, genesis-fork, or oracle accounting can overstate balances, backing, burned supply, or collateral value.</p>
@@ -267,7 +261,7 @@
 						<h3><span class="assumption-id">A23</span> Users select verified canonical deployments</h3>
 						<p>The reviewed release is built reproducibly with its pinned compiler and toolchain configuration. The deterministic manifest freshness check rejects address drift, while the deployment plan verifies pinned runtime-code hashes for planned contracts and bootstrap descendants. The canonical factory deploys every security pool from pinned creation code and module deployers, and only those security pools can open a security pool namespace, so <code>isSecurityPool</code> on that factory authenticates a security pool and its modules. Users and integrations must still verify post-deployment wiring, factory and forker provenance, question ledger lineage, question ID, and the manifest against the intended network. Constructor admission alone is not a safety proof.</p>
 						<p class="assumption-failure"><strong>Failure boundary:</strong> Toolchain drift, unavailable or mismatched reviewed hashes, permissionless lookalike instances, wrong dependencies, or unintended lineage and question wiring can bypass the reviewed protocol even when the selected bytecode functions as configured.</p>
-						<p class="assumption-links"><a href="../how-to/monitor-security-assumptions.html#check-deployment">Monitoring checks</a>. Mechanics: <a href="../how-to/launch-a-release.html#immutable-protocol-release-posture">release posture</a>, <a href="../reference/deployment-status.html">deployment status</a>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/ts/compile.ts">compiler configuration</a>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/openOracle/UPSTREAM.md">OpenOracle build provenance</a>, and <a href="./invariants.html#authority">authority invariants</a>.</p>
+						<p class="assumption-links"><a href="../how-to/monitor-security-assumptions.html#check-deployment">Monitoring checks</a>. Mechanics: <a href="../how-to/launch-a-release.html#immutable-protocol-release-posture">release posture</a>, <a href="../reference/deployment-status.html">deployment status</a>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/compile.ts">compiler configuration</a>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/openOracle/UPSTREAM.md">OpenOracle build provenance</a>, and <a href="./invariants.html#authority">authority invariants</a>.</p>
 					</li>
 					<li id="assumption-a24" value="24">
 						<h3><span class="assumption-id">A24</span> Clients, RPCs, and wallets preserve user intent and canonical state</h3>
@@ -292,8 +286,8 @@
 						<h3><span class="assumption-id">A27</span> Ethereum cryptographic primitives remain secure</h3>
 						<p>Keccak-256 remains collision- and preimage-resistant at the truncated widths used by the protocol, and CREATE2 identity remains sound. secp256k1 ECDSA signatures remain unforgeable with correct EOA signer recovery for Ethereum transactions and EIP-712 authorizations.</p>
 						<p>Accounts using <code>depositFromPermit2</code> or granting Permit2 allowances also rely on the fixed singleton, its signature checks, deadlines and nonce enforcement. Verify that implementation under <a href="#assumption-a23">A23</a>. The standard shared-feed escrow starts reports with direct token approvals.</p>
-						<p class="assumption-failure"><strong>Failure boundary:</strong> Forged identities, colliding questions or universes, false carry proofs, forged EOA transactions, incorrect EOA recovery or ERC-1271 acceptance, or broken domain and nonce enforcement can violate otherwise-correct guards or authorize an unintended token transfer.</p>
-						<p class="assumption-links"><a href="../how-to/monitor-security-assumptions.html#check-deployment">Monitoring checks</a>. Mechanics: <a href="../explanation/zoltar.html#accounting">universe identity</a>, <a href="../reference/merkle-mountain-range.html#leaf-shape">proof hashing</a>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/openOracle/OpenOracle.sol">Permit2 deposit authorization</a>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/openOracle/interfaces/ISignatureTransfer.sol">Permit2 signature interface</a>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/vendor/authorization/AuthorizationSignatures.sol">EIP-712 authorization signer recovery</a>, <a href="https://github.com/AugurProject/zoltar/blob/main/solidity/contracts/statoblast/openOracle/UPSTREAM.md#permit2-dependency">pinned Permit2 implementation provenance</a>, and <a href="./operator-guardrails.html#security-pool-guardrails">deterministic address guardrails</a>.</p>
+						<p class="assumption-failure"><strong>Failure boundary:</strong> Forged identities, colliding questions or universes, forged EOA transactions, incorrect EOA recovery or ERC-1271 acceptance, or broken domain and nonce enforcement can violate otherwise-correct guards or authorize an unintended token transfer.</p>
+						<p class="assumption-links"><a href="../how-to/monitor-security-assumptions.html#check-deployment">Monitoring checks</a>. Mechanics: <a href="../explanation/zoltar.html#accounting">universe identity</a>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/openOracle/OpenOracle.sol">Permit2 deposit authorization</a>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/openOracle/interfaces/ISignatureTransfer.sol">Permit2 signature interface</a>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/vendor/authorization/AuthorizationSignatures.sol">EIP-712 authorization signer recovery</a>, <a href="https://github.com/AugurProject/statoblast/blob/main/solidity/contracts/statoblast/openOracle/UPSTREAM.md#permit2-dependency">pinned Permit2 implementation provenance</a>, and <a href="./operator-guardrails.html#security-pool-guardrails">deterministic address guardrails</a>.</p>
 					</li>
 					<li id="assumption-a28" value="28">
 						<h3><span class="assumption-id">A28</span> Participants retain control of account authority</h3>

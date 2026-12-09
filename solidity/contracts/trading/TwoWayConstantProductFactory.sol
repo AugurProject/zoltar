@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
-
-import { Create2Address } from '../Create2Address.sol';
+pragma solidity 0.8.39;
 
 import { IQuestionLedger, ISecurityPoolFactory } from '../statoblast/interfaces/IQuestionLedger.sol';
 import { IShareToken } from '../statoblast/interfaces/IShareToken.sol';
@@ -36,12 +34,6 @@ contract TwoWayConstantProductFactory {
 		getPair[pool] = pair;
 		isPair[address(pair)] = true;
 		emit PairCreated(pool, shareToken, universeId, pair, feeBps);
-	}
-
-	function predictPair(IQuestionLedger pool) external view returns (address predicted) {
-		bytes32 salt = keccak256(abi.encode(pool));
-		bytes32 initCodeHash = keccak256(abi.encodePacked(type(TwoWayConstantProductPair).creationCode, abi.encode(pool, feeBps, predeploymentShareSink)));
-		predicted = Create2Address.predict(address(this), salt, initCodeHash);
 	}
 
 	/// @dev Returns the canonical ledger's immutable share token and universe.

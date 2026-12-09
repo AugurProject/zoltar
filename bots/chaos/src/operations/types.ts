@@ -58,7 +58,6 @@ interface WalletInventory {
 }
 
 export interface UniverseSnapshot {
-	earliestForkTime: string
 	id: string
 	repToken: Address
 	forkTime: string
@@ -116,7 +115,7 @@ export interface PoolSnapshot {
 	repToken: Address
 	shareToken: Address
 	coordinator: Address
-	childPoolPreparations: Record<string, { securityPool: Address; branchReady: boolean; sourcePool: Address; sourceGame: Address; childUniverseId: string; childPool: Address; game: Address; historyOutcomesInitialized: number; historyReady: boolean }>
+	childPoolPreparations: Record<string, { securityPool: Address; branchReady: boolean; sourcePool: Address; sourceGame: Address; childUniverseId: string; childPool: Address; game: Address; historyReady: boolean }>
 	/** Canonical price authority, shared by security pool questions and authenticating candidate escrows. */
 	priceFeed: Address
 	/** Creator and callback authenticated for each current or retained shared candidate. */
@@ -126,8 +125,8 @@ export interface PoolSnapshot {
 	escalationGame: Address
 	/** Canonical operational-resolution state used to classify inherited carry work. */
 	escalationResolved: boolean
-	/** Whether the escalation game has committed the carry snapshot required for inherited claims. */
-	forkCarrySnapshotInitialized: boolean
+	/** Whether the escalation game has installed the inherited carry its claims need. */
+	forkCarryInitialized: boolean
 	/** Canonical final escalation outcome, or the contract's unresolved sentinel. */
 	escalationFinalQuestionResolution: number
 	systemState: number
@@ -173,8 +172,10 @@ export interface EscalationDepositSnapshot {
 	escalationGame: Address
 	vault: Address
 	outcome: number
+	/** Index in the game's deposit list for `outcome`. */
 	depositIndex: string
-	parentDepositIndex: string
+	/** Game address, outcome and index packed as claims and settlements name the deposit. */
+	depositId: string
 	amountAttoRep: CanonicalUintString
 	claimed: boolean
 }

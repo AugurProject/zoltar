@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { CheckedCast } from '../CheckedCast.sol';
 
@@ -20,7 +20,6 @@ import { SecurityPoolRepairAuction } from './SecurityPoolRepairAuction.sol';
 import { ISecurityPoolRepairAuctionDeployer } from './SecurityPool.sol';
 import { SecurityPoolUniformPriceRepairAuction } from './SecurityPoolUniformPriceRepairAuction.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
-import { Constants } from '../Constants.sol';
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 
 interface ISecurityPoolForkRoot {
@@ -45,6 +44,11 @@ interface ISecurityPoolRecoveryShares {
 contract SecurityPoolForkCoordinator {
 	using SafeERC20Ops for IERC20;
 	using SecurityPoolQuestionMap for SecurityPoolQuestionMap.Store;
+
+	/// @dev Owners choose a branch for this long once a fork's phases start.
+	uint256 private constant FORK_CHOICE_TIME = 8 weeks;
+	/// @dev Branches recapitalize for this long after the choice deadline.
+	uint256 private constant FORK_RECAPITALIZATION_TIME = 1 weeks;
 
 	ISecurityPoolForkRoot public immutable securityPool;
 	Zoltar public immutable zoltar;
@@ -129,14 +133,41 @@ contract SecurityPoolForkCoordinator {
 	function isReady(uint248 universeId) external view returns (bool) {
 		return clocks[universeId].ready;
 	}
+
+	/// @notice Returns when owners stop choosing branches for a universe's fork, or zero
+	/// while the universe has not forked or its own branch is not yet operational.
+	/// @dev Zoltar lets a child fork at any time, even before this security pool activates
+	/// the child's branch. The fork's phases therefore start at the later of the native
+	/// fork and the branch activation, so owners always get the whole choice window.
+	function getForkChoiceDeadline(uint248 universeId) public view returns (uint256) {
+		uint256 forkTime = zoltar.getForkTime(universeId);
+		UniverseClock memory clock = clocks[universeId];
+		if (forkTime == 0 || !clock.ready) return 0;
+		// The origin's wall anchor is zero; a child's is its activation time.
+		return Math.max(forkTime, clock.wallAnchor) + FORK_CHOICE_TIME;
+	}
+	/// @notice Returns the earliest time a branch of this universe's fork can activate, or zero
+	/// when `getForkChoiceDeadline` is zero.
+	function getForkRecapitalizationDeadline(uint248 universeId) public view returns (uint256) {
+		uint256 choiceDeadline = getForkChoiceDeadline(universeId);
+		return choiceDeadline == 0 ? 0 : choiceDeadline + FORK_RECAPITALIZATION_TIME;
+	}
+	/// @dev Every caller has frozen the source, which requires its branch to be operational.
+	function _choiceDeadline(uint248 universeId) private view returns (uint256 deadline) {
+		deadline = getForkChoiceDeadline(universeId);
+		require(deadline != 0, 'Fork schedule unavailable');
+	}
+	function _recapitalizationDeadline(uint248 universeId) private view returns (uint256) {
+		return _choiceDeadline(universeId) + FORK_RECAPITALIZATION_TIME;
+	}
 	/// @notice Preparation reports stop at the fixed closing time. The last
 	/// accepted observation stays unchanged until branch activation, so delaying
 	/// finalization cannot choose a different auction price or freshness cutoff.
+	/// A native fork of the child does not close preparation reports: its repair auction still prices them.
 	function isPriceReportingOpen(uint248 universeId) external view returns (bool) {
-		if (zoltar.getForkTime(universeId) != 0) return false;
-		if (clocks[universeId].ready) return true;
 		Branch storage branch = branches[universeId];
-		return branch.started && block.timestamp < zoltar.getForkRecapitalizationDeadline(branch.parent);
+		if (branch.started && !branch.ready) return block.timestamp < _recapitalizationDeadline(branch.parent);
+		return clocks[universeId].ready && zoltar.getForkTime(universeId) == 0;
 	}
 	/// @notice Reports reserve the maximum winning liability before bids begin.
 	/// These budgets remain fixed until activation, including a delayed closing.
@@ -153,25 +184,36 @@ contract SecurityPoolForkCoordinator {
 	/// @notice The security pool clock used for settlement and finality, adjusted for fork pauses.
 	function securityPoolTime(uint248 universeId) public view returns (uint48) {
 		uint256 wall = zoltar.getForkTime(universeId);
-		return _securityPoolTimeAt(universeId, wall == 0 ? block.timestamp : Math.min(wall, block.timestamp));
+		return _forkAwareTimeAt(universeId, wall == 0 ? block.timestamp : Math.min(wall, block.timestamp));
 	}
+	/// @dev A branch's activation itself counts as one second of security pool time, so the
+	/// fork question it fixed (deadline: the branch's anchor) is final from activation. A child
+	/// whose native fork came before its activation therefore freezes at that first second
+	/// rather than at its anchor, and never needs its descendants to run for that question.
+	function _forkAwareTimeAt(uint248 universeId, uint256 wall) private view returns (uint48) {
+		UniverseClock memory clock = clocks[universeId];
+		if (clock.ready && universeId != originUniverseId) wall = Math.max(wall, clock.wallAnchor);
+		return _securityPoolTimeAt(universeId, wall);
+	}
+	/// @dev The linear map between native and security pool time. An active child's map starts one
+	/// second before its activation (see `_forkAwareTimeAt`).
 	function _securityPoolTimeAt(uint248 universeId, uint256 wall) private view returns (uint48) {
 		UniverseClock memory clock = clocks[universeId];
 		require(clock.registered, 'Unknown security pool universe');
+		uint256 wallAnchor = _effectiveWallAnchor(universeId, clock);
 		uint256 securityPoolTimestamp =
 			clock.securityPoolTimeAnchor +
-				(
-					(clock.ready || universeId == originUniverseId) && wall > clock.wallAnchor
-						? wall - clock.wallAnchor
-						: 0
-				);
+				((clock.ready || universeId == originUniverseId) && wall > wallAnchor ? wall - wallAnchor : 0);
 		require(securityPoolTimestamp <= type(uint48).max, 'Security pool clock exhausted');
 		return uint48(securityPoolTimestamp);
+	}
+	function _effectiveWallAnchor(uint248 universeId, UniverseClock memory clock) private view returns (uint256) {
+		return clock.ready && universeId != originUniverseId ? uint256(clock.wallAnchor) - 1 : clock.wallAnchor;
 	}
 	function forkSecurityPoolTime(uint248 universeId) external view returns (uint48) {
 		uint256 forkTime = zoltar.getForkTime(universeId);
 		require(forkTime != 0, 'Universe has not forked');
-		return _securityPoolTimeAt(universeId, forkTime);
+		return _forkAwareTimeAt(universeId, forkTime);
 	}
 	function securityPoolTimeForNative(uint248 universeId, uint48 timestamp) external view returns (uint48) {
 		return _securityPoolTimeAt(universeId, timestamp);
@@ -179,7 +221,7 @@ contract SecurityPoolForkCoordinator {
 	function nativeTimeForSecurityPoolTime(uint248 universeId, uint48 timestamp) external view returns (uint48) {
 		UniverseClock memory clock = clocks[universeId];
 		require(clock.registered && timestamp >= clock.securityPoolTimeAnchor, 'Security pool time precedes universe');
-		uint256 wall = uint256(clock.wallAnchor) + timestamp - clock.securityPoolTimeAnchor;
+		uint256 wall = _effectiveWallAnchor(universeId, clock) + timestamp - clock.securityPoolTimeAnchor;
 		require(wall <= type(uint48).max, 'Native clock exhausted');
 		return uint48(wall);
 	}
@@ -200,7 +242,7 @@ contract SecurityPoolForkCoordinator {
 		require(clocks[universeId].ready, 'Prepare source branch first');
 		SecurityPoolCapitalLedger capital = securityPool.capitalLedger(universeId);
 		capital.freeze();
-		(fork.cash, fork.units) = securityPool.settlement().sealUniverse(universeId, _securityPoolTimeAt(universeId, forkTime));
+		(fork.cash, fork.units) = securityPool.settlement().sealUniverse(universeId, _forkAwareTimeAt(universeId, forkTime));
 		capital.synchronizeDemand(fork.cash);
 		securityPool.reporters().freezeFork(universeId);
 		fork.backing = capital.frozenBackingAttoRep();
@@ -212,7 +254,7 @@ contract SecurityPoolForkCoordinator {
 
 	function choose(uint248 source, uint256 outcome) external nonReentrant {
 		_freeze(source);
-		require(block.timestamp < zoltar.getForkChoiceDeadline(source), 'Fork choice window closed');
+		require(block.timestamp < _choiceDeadline(source), 'Fork choice window closed');
 		require(!choices[source][msg.sender].recorded, 'Fork choice already recorded');
 		uint248 child = _prepare(source, outcome);
 		SecurityPoolCapitalLedger parentCapital = securityPool.capitalLedger(source);
@@ -239,9 +281,9 @@ contract SecurityPoolForkCoordinator {
 		child = zoltar.getChildUniverseId(parent, outcome);
 		Branch storage branch = branches[child];
 		if (branch.prepared) return child;
-		uint256 anchor = zoltar.getForkRecapitalizationDeadline(parent);
+		uint256 anchor = _recapitalizationDeadline(parent);
 		require(anchor <= type(uint48).max, 'Fork clock exhausted');
-		clocks[child] = UniverseClock({securityPoolTimeAnchor: _securityPoolTimeAt(parent, zoltar.getForkTime(parent)), wallAnchor: uint48(anchor), registered: true, ready: false});
+		clocks[child] = UniverseClock({securityPoolTimeAnchor: _forkAwareTimeAt(parent, zoltar.getForkTime(parent)), wallAnchor: uint48(anchor), registered: true, ready: false});
 		securityPool.prepareForkChild(parent, outcome);
 		branch.parent = parent;
 		branch.outcome = outcome;
@@ -277,7 +319,7 @@ contract SecurityPoolForkCoordinator {
 	function _start(uint248 child) private {
 		Branch storage branch = branches[child];
 		if (branch.started) return;
-		require(block.timestamp >= zoltar.getForkChoiceDeadline(branch.parent), 'Fork choices still open');
+		require(block.timestamp >= _choiceDeadline(branch.parent), 'Fork choices still open');
 		Fork storage fork = forks[branch.parent];
 		branch.started = true;
 		SecurityPoolCapitalLedger childCapital = securityPool.capitalLedger(child);
@@ -319,7 +361,7 @@ contract SecurityPoolForkCoordinator {
 		uint256 targetCash = settlement.ledger().requiredForkCash(settlement.bookIds(branch.parent));
 		uint256 settlementShortfallAttoEth = targetCash - branch.parentCash;
 		if (fork.units != 0 && settlementShortfallAttoEth >= securityPool.minimumCommitmentAttoEth()) {
-			SecurityPoolRepairAuction repairAuction = SecurityPoolRepairAuction(securityPool.repairAuctionDeployer().create(address(this), address(securityPool), child, zoltar.getForkRecapitalizationDeadline(branch.parent), inventoryAttoRep, settlementShortfallAttoEth));
+			SecurityPoolRepairAuction repairAuction = SecurityPoolRepairAuction(securityPool.repairAuctionDeployer().create(address(this), address(securityPool), child, _recapitalizationDeadline(branch.parent), inventoryAttoRep, settlementShortfallAttoEth));
 			branch.repairAuction = repairAuction;
 			token.safeTransfer(address(repairAuction), inventoryAttoRep);
 			return true;
@@ -335,7 +377,7 @@ contract SecurityPoolForkCoordinator {
 		if (branch.ready) return;
 		_start(child);
 		// The earliest activation date remains fixed even when bids or quotes are missing.
-		require(block.timestamp >= zoltar.getForkRecapitalizationDeadline(branch.parent), 'Fork activation window still open');
+		require(block.timestamp >= _recapitalizationDeadline(branch.parent), 'Fork activation window still open');
 		uint256 raisedAttoEth = _settleBranchRepairAuction(child, branch);
 		// No inherited reporting time elapses while the branch is in preparation.
 		clocks[child].wallAnchor = CheckedCast.toUint48(block.timestamp);
@@ -369,9 +411,11 @@ contract SecurityPoolForkCoordinator {
 		uint48 finalAfter;
 		if (branch.fixedRoot != branches[branch.parent].fixedRoot) {
 			(, forkQuestion, , , ) = zoltar.universes(branch.parent);
-			finalAfter = clocks[child].securityPoolTimeAnchor + Constants.FORK_RESPONSE_DELAY;
+			// The fork decided this question here, so it is final from the branch's first second.
+			finalAfter = clocks[child].securityPoolTimeAnchor;
 		}
-		settlement.createChildUniverse(branch.parent, child, branch.parentCash, raisedAttoEth, CheckedCast.toUint48(nativeForkTime == 0 ? block.timestamp : nativeForkTime), forkQuestion, finalAfter);
+		// The fee clock follows the security pool clock, whose activation second starts one second earlier.
+		settlement.createChildUniverse(branch.parent, child, branch.parentCash, raisedAttoEth, CheckedCast.toUint48(nativeForkTime == 0 ? block.timestamp - 1 : nativeForkTime), forkQuestion, finalAfter);
 	}
 
 	/// @notice Resolve only this actual fork, never recursively walk ancestors.
@@ -393,7 +437,7 @@ contract SecurityPoolForkCoordinator {
 	/// every child token mint. Spending this right never burns branch entitlements.
 	function recoverUnchosenCash(uint248 source, uint256 questionId, uint256 shares) external nonReentrant returns (uint256 cash) {
 		_freeze(source);
-		require(block.timestamp >= zoltar.getForkChoiceDeadline(source), 'Fork choices still open');
+		require(block.timestamp >= _choiceDeadline(source), 'Fork choices still open');
 		SecurityPoolSettlementBook.Question memory question = _recoveryQuestion(source, questionId);
 		IQuestionLedger pool = securityPool.getQuestionLedger(questionId, source);
 		ISecurityPoolRecoveryShares(address(pool.shareToken())).consumeSecurityPoolRecoveryCompleteSets(source, msg.sender, shares);

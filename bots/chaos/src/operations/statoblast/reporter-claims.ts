@@ -25,13 +25,13 @@ function escalationWithdrawalMetadata(candidate: ReturnType<typeof escalationWit
 function buildEscalationWithdrawalPlan(snapshot: EcosystemSnapshot, candidate: ReturnType<typeof escalationWithdrawalCandidates>[number]) {
 	const indexes = escalationWithdrawalIndexes(candidate)
 	const winning = candidate.outcome === candidate.pool.questionOutcome
-	const signature = winning ? 'ClaimDeposit(address,uint8,uint256,uint256,uint256,uint256,bool)' : 'CarryDepositConsumed(uint256,uint256,address,uint8,uint256,uint8,uint256,bytes32)'
+	const signature = winning ? 'ClaimDeposit(address,uint8,uint256,uint256,uint256,uint256,bool)' : 'LosingDepositSettled(uint256,address,uint8,uint256)'
 	return planBase({
 		definitionId: withdrawEscalation.id,
 		ecosystem: 'statoblast',
 		label: withdrawEscalation.label,
 		metadata: escalationWithdrawalMetadata(candidate),
-		postconditions: [winning ? 'Every selected winning deposit emits ClaimDeposit and is marked terminal by the canonical index' : 'Every selected losing deposit emits CarryDepositConsumed and is marked terminal by the canonical index'],
+		postconditions: [winning ? 'Every selected winning deposit emits ClaimDeposit and is marked terminal by the canonical index' : 'Every selected losing deposit emits LosingDepositSettled and is marked terminal by the canonical index'],
 		priority: 'urgent',
 		risk: 'low',
 		snapshot,

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { Constants } from '../Constants.sol';
 import { ESCALATION_TIME_LENGTH } from '../statoblast/EscalationGameTypes.sol';
@@ -10,7 +10,6 @@ contract ConstantsCouplingHarness is EscalationGameStorage {
 	struct Coupling {
 		uint256 forkResponseDelay;
 		uint256 activationDelay;
-		uint256 forkResponseTime;
 		uint256 escalationTimeLength;
 		uint256 minimumForkBurnDivisor;
 		uint256 rewardNumerator;
@@ -20,6 +19,6 @@ contract ConstantsCouplingHarness is EscalationGameStorage {
 
 	function coupling() external pure returns (Coupling memory) {
 		return
-			Coupling(Constants.FORK_RESPONSE_DELAY, ACTIVATION_DELAY, Constants.FORK_RESPONSE_TIME, ESCALATION_TIME_LENGTH, Constants.MINIMUM_FORK_BURN_DIVISOR, Constants.ESCALATION_REWARD_NUMERATOR, Constants.ESCALATION_BURN_NUMERATOR, Constants.ESCALATION_PAYOUT_DENOMINATOR);
+			Coupling(Constants.FORK_RESPONSE_DELAY, ACTIVATION_DELAY, ESCALATION_TIME_LENGTH, Constants.MINIMUM_FORK_BURN_DIVISOR, Constants.ESCALATION_REWARD_NUMERATOR, Constants.ESCALATION_BURN_NUMERATOR, Constants.ESCALATION_PAYOUT_DENOMINATOR);
 	}
 }

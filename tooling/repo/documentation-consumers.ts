@@ -25,7 +25,7 @@ export const documentationConsumers: readonly DocumentationConsumer[] = [
 	{
 		projectId: 'repository',
 		reason: 'a documentation page loaded by the documentation tools runtime test changed',
-		files: ['docs/explanation/escalation-game.html', 'docs/reference/deployment-status.html', 'docs/reference/invariants.html', 'docs/reference/merkle-mountain-range.html', 'docs/reference/open-oracle.html'],
+		files: ['docs/explanation/escalation-game.html', 'docs/reference/deployment-status.html', 'docs/reference/invariants.html', 'docs/reference/open-oracle.html'],
 		tests: ['tooling/docs/documentation-tools-runtime.test.ts'],
 	},
 	{

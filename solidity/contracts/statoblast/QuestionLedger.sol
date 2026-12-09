@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { ISecurityPoolQuestionAdmissionPolicy } from './interfaces/ISecurityPoolQuestionAdmissionPolicy.sol';
 import { ISecurityPoolNative } from './interfaces/ISecurityPoolNative.sol';
@@ -20,7 +20,7 @@ import {
 import { OpenOracle } from './openOracle/OpenOracle.sol';
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 import { EscalationGameFactory } from './factories/EscalationGameFactory.sol';
-import { CarriedDepositProof } from './EscalationGameTypes.sol';
+import { CarriedDeposit } from './EscalationGameTypes.sol';
 import { ZoltarQuestionData } from '../ZoltarQuestionData.sol';
 import { IQuestionForker } from './interfaces/IQuestionForker.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
@@ -211,13 +211,15 @@ contract QuestionLedger is QuestionLedgerStorage {
 		_emitQuestionLedgerAccountingCheckpoint(AccountingReason.CollateralReconciliation);
 	}
 
-	/// @notice Withdraws fork-carried escalation deposits after the question is final; all proofs must share one depositor.
-	function withdrawForkedEscalationDeposits(QuestionOutcome outcome, CarriedDepositProof[] calldata proofs) external {
+	/// @notice Withdraws winning deposits this fork continuation carries from ancestor games after the question
+	/// is final. Each entry names the ancestor game that accepted the deposit and its index there on `outcome`;
+	/// all entries must share one depositor.
+	function withdrawForkedEscalationDeposits(QuestionOutcome outcome, CarriedDeposit[] calldata deposits) external {
 		require(_operationalQuestionOutcome() != BinaryOutcomes.BinaryOutcome.None, 'Question not final');
 		BinaryOutcomes.BinaryOutcome withdrawalOutcome = BinaryOutcomes.BinaryOutcome(uint8(outcome));
 		address beneficiary;
-		for (uint256 index = 0; index < proofs.length; index++) {
-			(address depositor, , ) = escalationGame.withdrawDeposit(proofs[index], withdrawalOutcome);
+		for (uint256 index = 0; index < deposits.length; index++) {
+			(address depositor, , ) = escalationGame.claimCarriedDeposit(deposits[index].originGame, withdrawalOutcome, deposits[index].depositIndex);
 			beneficiary = _requireOneDepositor(beneficiary, depositor);
 		}
 	}
@@ -252,7 +254,7 @@ contract QuestionLedger is QuestionLedgerStorage {
 		require(questionOutcome != BinaryOutcomes.BinaryOutcome.None, 'Question not final');
 		address beneficiary;
 		for (uint256 index = 0; index < depositIndexes.length; index++) {
-			(address depositor, , ) = escalationGame.withdrawDeposit(depositIndexes[index], outcome);
+			(address depositor, , ) = escalationGame.claimLocalDeposit(depositIndexes[index], outcome);
 			beneficiary = _requireOneDepositor(beneficiary, depositor);
 		}
 	}
@@ -275,9 +277,9 @@ contract QuestionLedger is QuestionLedgerStorage {
 		emit EscalationGameSet(escalationGame);
 	}
 
-	/// @notice Forker-only: installs the next bounded outcome of the inherited carry snapshot.
-	function initializeForkCarryOutcome(address sourceGame, bytes32 snapshotId, bytes32[64] memory peaks, uint256 leafCount, uint256 carryTotalAttoRep, uint256 resolutionBalanceAttoRep) external onlyForker {
-		escalationGame.initializeForkCarryOutcome(sourceGame, snapshotId, peaks, leafCount, carryTotalAttoRep, resolutionBalanceAttoRep);
+	/// @notice Forker-only: has the continuation copy the carry of `sourceGame`, the game it continues.
+	function initializeForkCarry(address sourceGame) external onlyForker {
+		escalationGame.initializeForkCarry(sourceGame);
 	}
 
 	/// @notice Resumes a paused fork-continuation escalation game once its carry is funded; callable by anyone.

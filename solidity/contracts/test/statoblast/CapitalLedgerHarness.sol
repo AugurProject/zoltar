@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { SecurityPoolCapitalLedger } from '../../statoblast/SecurityPoolCapitalLedger.sol';
 import { SecurityPoolCapitalState } from '../../statoblast/SecurityPoolCapitalState.sol';
@@ -26,9 +26,6 @@ contract CapitalLedgerZoltarMock {
 	}
 	function getForkTime(uint248) external view returns (uint256) {
 		return forkTime;
-	}
-	function getForkChoiceDeadline(uint248) external view returns (uint256) {
-		return forkTime == 0 ? 0 : forkTime + 8 weeks;
 	}
 	function mint(address owner, uint256 amount) external {
 		token.mint(owner, amount);

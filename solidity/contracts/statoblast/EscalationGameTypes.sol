@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
-import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { Constants } from '../Constants.sol';
 
 uint256 constant ESCALATION_TIME_LENGTH = Constants.ESCALATION_TIME_LENGTH;
@@ -10,7 +9,6 @@ uint256 constant LN2_SCALED = 693147;
 uint256 constant MAX_ATANH_ITERATIONS = 16;
 uint256 constant MAX_EXP_ITERATIONS = 16;
 uint256 constant EXCESS_REWARD_WINDOW_DIVISOR = 2;
-uint256 constant MERKLE_MOUNTAIN_RANGE_MAX_PEAKS = 64;
 
 enum NonDecisionState {
 	None,
@@ -18,77 +16,45 @@ enum NonDecisionState {
 	InheritedThresholdTie
 }
 
+/// @dev One accepted deposit in the game that received it. Deposits are never edited or removed:
+/// claims and settlement record consumption separately, keyed by `depositId`.
 struct Deposit {
 	address depositor;
 	uint256 amountAttoRep;
+	// The outcome's resolution balance right after this deposit; fixes its place in the payout order.
 	uint256 cumulativeAmountAttoRep;
-}
-
-struct CarryLeafView {
-	address depositor;
-	uint256 amountAttoRep;
-	uint256 parentDepositIndex;
-	uint256 cumulativeAmountAttoRep;
-	uint256 sourceNodeId;
 }
 
 struct OutcomeState {
-	// Snapshot fields are the inherited proof baseline for this outcome.
-	// currentLeafCount/currentPeaks are the append-only descendant export snapshot.
-	// localHeadNodeId/localUnresolvedTotalAttoRep track local carry added after the inherited snapshot.
-	// Cumulative resolution balance: full inherited fork-time principal in continuation games plus accepted local deposits; claims and settlement do not reduce it.
+	// Cumulative resolution balance: full inherited fork-time balance in continuation games plus accepted
+	// local deposits. Claims and settlement do not reduce it.
 	uint256 balanceAttoRep;
-	// Local deposits are represented by localNodeIds and the authoritative nodes mapping.
-	// The inherited carry snapshot this escalation game started with for this outcome.
-	uint256 snapshotLeafCount;
-	bytes32 snapshotCarryRoot;
+	// Unclaimed principal of deposits carried from ancestor games, copied at the fork (continuations only).
 	uint256 inheritedUnresolvedTotalAttoRep;
-	uint256 currentLeafCount;
-	bytes32[MERKLE_MOUNTAIN_RANGE_MAX_PEAKS] currentPeaks;
-	uint256 localHeadNodeId;
+	// Unconsumed principal of this game's own deposits.
 	uint256 localUnresolvedTotalAttoRep;
-	uint256[] localNodeIds;
-	// Authoritative settled-set for inherited and local carried parentDepositIndexes in this instance.
-	mapping(uint256 => bool) consumedParentDepositIndexes;
-	// Enumerable mirror of consumed proof indexes used for recursive offchain proof reconstruction.
-	uint256[] proofConsumedDepositIndexes;
+	// This game's own deposits in arrival order.
+	Deposit[] deposits;
 }
 
 struct OutcomeStateView {
 	uint256 balanceAttoRep;
-	uint256 snapshotLeafCount;
-	bytes32 snapshotCarryRoot;
 	uint256 inheritedUnresolvedTotalAttoRep;
-	uint256 localHeadNodeId;
-	uint256 currentLeafCount;
-	bytes32[MERKLE_MOUNTAIN_RANGE_MAX_PEAKS] currentPeaks;
 	uint256 localUnresolvedTotalAttoRep;
-	bytes32 currentCarryRoot;
-	uint256 currentCarryTotalAttoRep;
+	uint256 depositCount;
 }
 
-struct Node {
-	// Previous unresolved node for this same outcome inside this escalation game instance.
-	uint256 parentNodeId;
-	address depositor;
-	BinaryOutcomes.BinaryOutcome outcome;
-	uint256 amountAttoRep;
-	// Stable ordering key inherited from the source escalation game.
-	uint256 parentDepositIndex;
-	// Prefix-position data needed for payout-order proofs.
-	uint256 cumulativeAmountAttoRep;
-	uint256 carryLeafIndex;
+/// @dev A winning claim of a deposit made in an ancestor game: the deposit is
+/// `originGame`'s deposit number `depositIndex` on the claimed outcome.
+struct CarriedDeposit {
+	address originGame;
+	uint256 depositIndex;
 }
 
-struct CarriedDepositProof {
-	address depositor;
-	uint256 amountAttoRep;
-	uint256 parentDepositIndex;
-	uint256 cumulativeAmountAttoRep;
-	uint256 sourceNodeId;
-	// Global position across the whole snapshot MMR, not the offset inside a peak.
-	uint256 leafIndex;
-	bytes32[] merkleMountainRangeSiblings;
-	// Height of the peak containing leafIndex; must match the height derived from it.
-	uint256 merkleMountainRangePeakIndex;
+uint256 constant MAX_DEPOSITS_PER_OUTCOME = 1 << 88;
+
+/// @dev One id for a deposit across every game that holds or carries it: 160-bit game address |
+/// 8-bit outcome | 88-bit index in that game's deposit list for the outcome.
+function depositIdOf(address game, uint8 outcomeIndex, uint256 depositIndex) pure returns (uint256) {
+	return (uint256(uint160(game)) << 96) | (uint256(outcomeIndex) << 88) | depositIndex;
 }

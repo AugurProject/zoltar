@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { Constants } from '../Constants.sol';
 import { CheckedCast } from '../CheckedCast.sol';
@@ -51,7 +51,7 @@ interface ISecurityPoolForkCoordinatorDeployer {
 interface ISecurityPoolReporterIdentity {
 	function questionLedger() external view returns (IQuestionLedger);
 	function forkContinuation() external view returns (bool);
-	function forkCarrySnapshotInitialized() external view returns (bool);
+	function forkCarryInitialized() external view returns (bool);
 }
 
 /// @notice Shared REP custody and aggregate settlement with personal vault commitments.
@@ -389,9 +389,8 @@ contract SecurityPool is ISecurityPoolSettlement {
 		IQuestionLedger pool = identity.questionLedger();
 		_pool(address(pool));
 		require(address(pool.escalationGame()) == game, 'Reporter game is not canonical');
-		// Until every carried outcome is installed, the parent's game must remain
-		// the authoritative source for the next permissionless materialization step.
-		require(!identity.forkContinuation() || identity.forkCarrySnapshotInitialized(), 'Reporter fork snapshot incomplete');
+		// A continuation without its inherited carry must not replace the parent's game as reporter source.
+		require(!identity.forkContinuation() || identity.forkCarryInitialized(), 'Reporter fork carry missing');
 		reporters.registerGame(pool.universeId(), pool.questionId(), game);
 	}
 	function onQuestionFinalityChanged(uint48 nativeFinalAfter) external {

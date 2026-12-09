@@ -17,7 +17,7 @@ limitations under the License.
 
 */
 
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { IERC165 } from './IERC165.sol';
 

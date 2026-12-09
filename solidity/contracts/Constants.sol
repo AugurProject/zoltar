@@ -1,17 +1,13 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 library Constants {
 	uint88 constant MAX_ATTO_REP = 11_000_000e18;
 	uint256 constant NUM_OUTCOMES = 3;
 	uint256 constant MINIMUM_FORK_BURN_DIVISOR = 5;
-	uint256 constant FORK_CHOICE_TIME = 8 weeks;
-	uint256 constant FORK_RECAPITALIZATION_TIME = 1 weeks;
-	uint256 constant FORK_RESPONSE_TIME = 1 weeks;
 	address constant BURN_ADDRESS = 0xDeaDbeefdEAdbeefdEadbEEFdeadbeEFdEaDbeeF;
-	/// @dev The one response period after a fork-relevant event: Escalation Game activation delay,
-	/// minimum fork response and inherited-outcome finality must all use this value (#1479).
-	/// FORK_RESPONSE_TIME must stay strictly above it.
+	/// @dev The one response period after a fork-relevant event: the Escalation Game activation delay,
+	/// the initial reporting response window and the minimum resolution fee period must all use this value (#1479).
 	uint48 constant FORK_RESPONSE_DELAY = 3 days;
 	uint256 constant ESCALATION_TIME_LENGTH = 7 weeks;
 	/// @dev Escalation winners receive this share of binding capital as the escalation reward and the rest of the

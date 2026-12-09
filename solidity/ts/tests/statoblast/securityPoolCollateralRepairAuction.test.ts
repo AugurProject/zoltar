@@ -7,6 +7,7 @@ import {
 	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
 	statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact,
 	statoblast_SecurityPoolUniformPriceRepairAuction_SecurityPoolUniformPriceRepairAuction as engineArtifact,
 	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
@@ -18,7 +19,7 @@ import {
 import { writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { DAY } from '../../testSupport/simulator/utils/constants'
 import { addRepToMigrationBalance, forkUniverse, getZoltarForkThreshold, splitMigrationRep } from '../../testSupport/simulator/utils/contracts/zoltar'
-import { approveToken } from '../../testSupport/simulator/utils/utilities'
+import { approveToken, getChildUniverseId } from '../../testSupport/simulator/utils/utilities'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 
@@ -369,6 +370,42 @@ describe('Statoblast: collateral repair auction winners own their lots', () => {
 		await forkUniverse(context.owner, context.child, fixture.base.questionId)
 		await context.finalize(context.deadline + 8n * DAY + 10n)
 		expect((await context.other.readContract({ abi: engineArtifact.abi, address: context.engine, functionName: 'previewBid', args: [bid.id] })).filledLots).toBe(2n)
+	})
+
+	test('a child fork before the fixed close does not cancel the sale; winners then choose in the child fork', async () => {
+		const context = await prepare()
+		await context.report()
+		await context.open()
+		const first = await context.bid(context.other, 1n)
+		// Zoltar lets the child fork at any time, here while its repair auction is still taking bids.
+		const threshold = await getZoltarForkThreshold(context.owner, context.child)
+		await addRepToMigrationBalance(context.owner, context.source, threshold)
+		await splitMigrationRep(context.owner, context.source, threshold, [1])
+		await context.mock.setTime(context.deadline - 2n * DAY)
+		await forkUniverse(context.owner, context.child, fixture.base.questionId)
+		// Bidding and the closing quote continue to the fixed close, and the sale fills as if no fork had happened.
+		const second = await context.bid(context.other, 1n)
+		await context.closingQuote()
+		await context.finalize()
+		for (const bid of [first, second]) expect((await context.other.readContract({ abi: engineArtifact.abi, address: context.engine, functionName: 'previewBid', args: [bid.id] })).filledLots).toBe(1n)
+		const forks = { abi: forkArtifact.abi, address: context.forks } as const
+		expect(await context.owner.readContract({ ...forks, functionName: 'isReady', args: [context.child] })).toBe(true)
+		// The child fork's choice window starts at activation, so a winner joins it after claiming the lots.
+		const [, activation] = await context.owner.readContract({ ...forks, functionName: 'clocks', args: [context.child] })
+		const choiceDeadline = await context.owner.readContract({ ...forks, functionName: 'getForkChoiceDeadline', args: [context.child] })
+		expect(choiceDeadline).toBe(BigInt(activation) + 8n * 7n * DAY)
+		await writeContractAndWait(context.other, () => context.other.writeContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'materializeRepairAuctionBids', args: [[first.id, second.id]], gas: 16_777_216n }))
+		await writeContractAndWait(context.other, () => context.other.writeContract({ ...forks, functionName: 'freeze', args: [context.child], gas: 16_777_216n }))
+		await writeContractAndWait(context.other, () => context.other.writeContract({ ...forks, functionName: 'choose', args: [context.child, 1n], gas: 16_777_216n }))
+		// The grandchild branch starts after that window, activates one week later and holds the winner's chosen backing.
+		await context.mock.setTime(choiceDeadline)
+		await writeContractAndWait(context.owner, () => context.owner.writeContract({ ...forks, functionName: 'startBranch', args: [context.child, 1n], gas: 16_777_216n }))
+		const grandchild = getChildUniverseId(context.child, 1n)
+		await context.mock.setTime(choiceDeadline + 7n * DAY)
+		await writeContractAndWait(context.owner, () => context.owner.writeContract({ ...forks, functionName: 'finalizeBranch', args: [grandchild], gas: 16_777_216n }))
+		expect(await context.owner.readContract({ ...forks, functionName: 'isReady', args: [grandchild] })).toBe(true)
+		const [, , chosenBacking] = await context.owner.readContract({ ...forks, functionName: 'branches', args: [grandchild] })
+		expect(chosenBacking).toBeGreaterThan(0n)
 	})
 
 	test('the REP inventory challenge requirement cannot be bypassed with a cheap proposed REP price', async () => {

@@ -196,14 +196,6 @@
 			"keywords": ["deployment", "bitmask", "runtime bytecode", "status"]
 		},
 		{
-			"path": "reference/merkle-mountain-range.html",
-			"title": "Merkle Mountain Range carry proofs",
-			"summary": "Carry-proof encoding, peak bagging, proof shape, replay protection, and bounds.",
-			"section": "reference",
-			"topic": "Mechanisms",
-			"keywords": ["MMR", "carry proof", "hashing", "replay protection"]
-		},
-		{
 			"path": "explanation/statoblast.html",
 			"title": "How Statoblast works",
 			"summary": "A market lifecycle from creation through local resolution or fork migration to redemption.",

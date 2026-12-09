@@ -50,7 +50,6 @@ function createReportingDetails(overrides: Partial<ActiveReportingDetails> = {})
 		currentTime: 150n,
 		escalationEndTime: 300n,
 		escalationGameAddress: zeroAddress,
-		earliestForkTime: 0n,
 		forkThresholdAttoRep: rep(200n),
 		hasReachedNonDecision: false,
 		marketDetails: createMarketDetails(),
@@ -187,7 +186,7 @@ describe('reportingDomain', () => {
 		{ name: 'until pool-level question finalization', overrides: { questionOutcome: 'none' } },
 		{ name: 'when a child outcome is known before the pool becomes operational', overrides: { questionOutcome: 'yes', systemState: 'forkMigration' } },
 	] satisfies { name: string; overrides: Partial<ActiveReportingDetails> }[])('getImportedEscalationDepositClaimAmount stays pending $name', ({ overrides }) => {
-		const importedDeposit = { amountAttoRep: rep(2n), cumulativeAmountAttoRep: rep(1n), depositor: zeroAddress, parentDepositIndex: 7n }
+		const importedDeposit = { amountAttoRep: rep(2n), cumulativeAmountAttoRep: rep(1n), depositor: zeroAddress, originGame: zeroAddress, depositIndex: 7n, depositId: 7n }
 		const details = createReportingDetails({
 			...overrides,
 			sides: [side('invalid', rep(1n)), side('yes', rep(5n), { importedUserDeposits: [importedDeposit] }), side('no', rep(8n))],
@@ -208,7 +207,9 @@ describe('reportingDomain', () => {
 				amountAttoRep: rep(14n),
 				cumulativeAmountAttoRep: rep(34n),
 				depositor: zeroAddress,
-				parentDepositIndex: 1n,
+				originGame: zeroAddress,
+				depositIndex: 1n,
+				depositId: 1n,
 			}),
 		).toBe(rep(18n))
 	})

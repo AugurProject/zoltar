@@ -59,6 +59,7 @@ export function securityPoolObservation(): SecurityPoolObservation {
 			nextBatch: 1n,
 			forkTime: 0n,
 			forkChoiceDeadline: 0n,
+			forkRecapitalizationDeadline: 0n,
 			frozen: false,
 			importing: false,
 			exported: false,

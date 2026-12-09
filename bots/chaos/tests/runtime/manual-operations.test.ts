@@ -34,7 +34,7 @@ test('available history permits state-based manual execution without claiming hi
 	const { controller, executed, scan } = fixture()
 	scan.executionReady = true
 	scan.indexComplete = false
-	scan.carryProofsComplete = false
+	scan.carriedDepositsComplete = false
 	scan.canonicalLifecyclePresenceComplete = false
 	const preview = object(await controller.handle({ ...wrap, action: 'preview' }))
 	expect(preview['blockers']).toEqual([])

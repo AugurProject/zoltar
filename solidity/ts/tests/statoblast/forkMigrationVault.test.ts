@@ -40,10 +40,10 @@ describe('Statoblast: shared fork deadlines and fixed outcomes', () => {
 			await approveToken(owner, getRepTokenAddress(fixture.base.genesisUniverse), getZoltarAddress())
 			await forkUniverse(owner, fixture.base.genesisUniverse, getQuestionId(question, fixture.base.outcomes))
 		}
-		const protocol = { abi: zoltarArtifact.abi, address: getZoltarAddress() }
-		const choice = await owner.readContract({ ...protocol, functionName: 'getForkChoiceDeadline', args: [fixture.base.genesisUniverse] })
-		const recap = await owner.readContract({ ...protocol, functionName: 'getForkRecapitalizationDeadline', args: [fixture.base.genesisUniverse] })
-		return { choice, recap, branch: await controller() }
+		const branch = await controller()
+		const choice = await owner.readContract({ ...branch, functionName: 'getForkChoiceDeadline', args: [fixture.base.genesisUniverse] })
+		const recap = await owner.readContract({ ...branch, functionName: 'getForkRecapitalizationDeadline', args: [fixture.base.genesisUniverse] })
+		return { choice, recap, branch }
 	}
 
 	test.each([false, true])('owner choices close exactly at the native cutoff (own: %s)', async own => {
@@ -92,17 +92,21 @@ describe('Statoblast: shared fork deadlines and fixed outcomes', () => {
 		await fixture.base.mockWindow.advanceTime(365n * DAY)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'prepareSecurityPoolQuestion', args: [pool(), child] }))
 		const childPool = await owner.readContract({ ...securityPool(), functionName: 'getQuestionLedger', args: [fixture.base.questionId, child] })
-		for (let outcome = 0; outcome < 3; outcome++) {
-			expect(await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'systemState' })).toBe(2n)
-			await expect(owner.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'depositWalletRepToEscalationGame', args: [1, unit] })).rejects.toThrow(own ? 'Forked' : 'Pool inactive')
-			await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materializeSecurityPoolQuestion', args: [pool(), child] }))
-		}
+		expect(await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'systemState' })).toBe(2n)
+		await expect(owner.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'depositWalletRepToEscalationGame', args: [1, unit] })).rejects.toThrow(own ? 'Forked' : 'Pool inactive')
+		// One materialization installs the whole carry and activates the child.
+		await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materializeSecurityPoolQuestion', args: [pool(), child] }))
 		expect(await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'systemState' })).toBe(0n)
 		const childGame = await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })
-		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'forkCarrySnapshotOutcomesInitialized' })).toBe(3n)
-		const before = await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'getForkCarrySnapshot' })
+		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'forkCarryInitialized' })).toBe(true)
+		const carry = async () => ({
+			source: await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'sourceGame' }),
+			totals: await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'getCarryTotalsAttoRep' }),
+			balances: await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'getOutcomeBalancesAttoRep' }),
+		})
+		const before = await carry()
 		await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materializeSecurityPoolQuestion', args: [pool(), child] }))
-		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'getForkCarrySnapshot' })).toEqual(before)
+		expect(await carry()).toEqual(before)
 	})
 
 	test('a matching fork fixes the child outcome and a later fork cannot overwrite it', async () => {

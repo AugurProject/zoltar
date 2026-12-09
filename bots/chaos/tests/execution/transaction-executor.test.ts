@@ -1750,7 +1750,7 @@ test('production V3 drain survives burn confirmation, reload and collect-only ex
 				await saveDurableState(fixture.stateFile, state)
 			},
 			prepareExecution: async () => {},
-			scan: { anchor: { blockHash: finalityBlockHash, blockNumber: 99n, baseFeePerGas: 1n, timestamp: receiptClockTimestamp }, executionReady: true, canonicalLifecyclePresenceComplete: true, carryProofsComplete: true, indexComplete: true, snapshot },
+			scan: { anchor: { blockHash: finalityBlockHash, blockNumber: 99n, baseFeePerGas: 1n, timestamp: receiptClockTimestamp }, executionReady: true, canonicalLifecyclePresenceComplete: true, carriedDepositsComplete: true, indexComplete: true, snapshot },
 			settings: environment.settings,
 			state,
 			v3: [{ position, liquidity: 10n, tokensOwed0: 0n, tokensOwed1: 0n }],

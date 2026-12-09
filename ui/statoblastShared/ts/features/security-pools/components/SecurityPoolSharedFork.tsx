@@ -35,7 +35,6 @@ export function SecurityPoolSharedFork({
 	forkQuestionRead,
 	onBranchCommitted,
 	childUniverses,
-	forkRecapitalizationDeadline,
 	autoRefresh,
 	registerPageRefresh,
 	...parameters
@@ -44,7 +43,6 @@ export function SecurityPoolSharedFork({
 	forkQuestionRead?: ForkQuestionRead | undefined
 	onBranchCommitted?: ((committed: boolean) => void) | undefined
 	childUniverses?: readonly Pick<ZoltarChildUniverseSummary, 'outcomeIndex' | 'universeId' | 'exists'>[] | undefined
-	forkRecapitalizationDeadline?: bigint | undefined
 	autoRefresh?: boolean | undefined
 	registerPageRefresh?: RegisterStatoblastPageRefresh | undefined
 }) {
@@ -61,8 +59,10 @@ export function SecurityPoolSharedFork({
 	const positionToMove = shownPool?.positions.find(position => position.id === shownPool.ownerAccount.positionId)
 	const branchConfirmation =
 		shownPool === undefined || positionToMove === undefined ? pageCopy.branchConfirmation : pageCopy.formatMoveCommitment(formatCurrencyBalanceWithUnit(positionToMove.rep, common.rep), formatCurrencyBalanceWithUnit(positionToMove.commitment, shownPool.collateral.symbol, shownPool.collateral.decimals))
-	const choiceAt = display?.choiceDeadline ?? shownPool?.forkChoiceDeadline
-	const activationAt = display?.activationDeadline ?? forkRecapitalizationDeadline
+	// The fork coordinator reports zero deadlines until this universe's own branch is active, so no date is known yet.
+	const knownDeadline = (deadline: bigint | undefined) => (deadline === 0n ? undefined : deadline)
+	const choiceAt = knownDeadline(display?.choiceDeadline) ?? knownDeadline(shownPool?.forkChoiceDeadline)
+	const activationAt = knownDeadline(display?.activationDeadline) ?? knownDeadline(shownPool?.forkRecapitalizationDeadline)
 	const choiceTime = display?.timestamp ?? shownPool?.timestamp
 	const forkTime = display?.forkTime ?? shownPool?.forkTime ?? 0n
 	const nextDeadline = forkTime === 0n || choiceTime === undefined ? undefined : [choiceAt, activationAt].find(deadline => deadline !== undefined && deadline > choiceTime)

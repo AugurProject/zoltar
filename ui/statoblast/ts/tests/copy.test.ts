@@ -224,7 +224,7 @@ const sharedCopyUsingStatoblastTerminology = new Map([
 	['ui/coreShared/ts/copy/transaction.ts', new Set(['currentStateCheckFailed', 'formatOldDataCheck'])],
 	['ui/coreShared/ts/copy/userMessages.ts', new Set(['walletAddressChanged', 'walletDisconnected', 'walletInstallationRequired'])],
 	['ui/zoltarShared/ts/copy/forkTargets.ts', new Set(['targetChildUniverses'])],
-	['ui/zoltarShared/ts/copy/zoltar.ts', new Set(['formatParentForkResponseActiveReason', 'formatUnknownReportingOutcome'])],
+	['ui/zoltarShared/ts/copy/zoltar.ts', new Set(['formatUnknownReportingOutcome'])],
 	['ui/zoltarShared/ts/protocol/helpers.ts', new Set(['getEscalationSideLabel'])],
 ])
 

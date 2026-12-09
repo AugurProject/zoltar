@@ -17,7 +17,6 @@ async function assertExplanationPagesDelegateToReference(): Promise<void> {
 	const feesHtml = await readFile('docs/explanation/fees.html', 'utf8')
 	const liquidationsHtml = await readFile('docs/explanation/liquidations.html', 'utf8')
 	const collateralRepairAuctionsHtml = await readFile('docs/explanation/collateral-repair-auctions.html', 'utf8')
-	assert.match(escalationGameHtml, /href="\.\.\/reference\/merkle-mountain-range\.html"/)
 	assert.match(escalationGameHtml, /href="\.\.\/reference\/contracts\/escalationgame\.html#winning-deposit-payout"/, 'escalation explanation must delegate the exact payout to the EscalationGame reference')
 	assert.match(escalationGameHtml, /href="\.\.\/reference\/contracts\/escalationgame\.html#required-support-threshold"/, 'escalation explanation must delegate the attrition curve to the EscalationGame reference')
 	assert.doesNotMatch(escalationGameHtml, /class="equation"/, 'escalation explanation must not repeat the attrition formula')
@@ -45,7 +44,7 @@ function solidityFunction(source: string, name: string, sourceLabel: string): st
 }
 
 async function assertEscalationRulesMatchContracts(): Promise<void> {
-	const proofVerifier = await readFile('solidity/contracts/statoblast/EscalationGameProofVerifier.sol', 'utf8')
+	const escalationGameMath = await readFile('solidity/contracts/statoblast/EscalationGameMath.sol', 'utf8')
 	const escalationGameTypes = await readFile('solidity/contracts/statoblast/EscalationGameTypes.sol', 'utf8')
 	const escalationGameStorage = await readFile('solidity/contracts/statoblast/EscalationGameStorage.sol', 'utf8')
 	// Durations and the payout split are defined once in Constants.sol (#1479); the escalation sources must reference them.
@@ -56,14 +55,14 @@ async function assertEscalationRulesMatchContracts(): Promise<void> {
 	assert.equal(solidityConstant(constants, 'FORK_RESPONSE_DELAY', 'Constants.sol'), escalationRules.activationDays * 86_400n)
 	assert.match(escalationGameStorage, /\bACTIVATION_DELAY = Constants\.FORK_RESPONSE_DELAY;/, 'EscalationGameStorage.sol must take ACTIVATION_DELAY from Constants.FORK_RESPONSE_DELAY')
 	const payoutConstant = (name: string) => solidityConstant(constants, name, 'Constants.sol')
-	const ordinaryWithdrawal = solidityFunction(proofVerifier, 'computeOrdinaryWinningWithdrawal', 'EscalationGameProofVerifier.sol')
+	const ordinaryWithdrawal = solidityFunction(escalationGameMath, 'computeOrdinaryWinningWithdrawal', 'EscalationGameMath.sol')
 	assert.match(ordinaryWithdrawal, /uint256 start = cumulativeAmountAttoRep - depositAmountAttoRep;/)
 	assert.match(ordinaryWithdrawal, /computeAllocatedWinningWithdrawal\(cumulativeAmountAttoRep, cumulativeAmountAttoRep, bindingCapitalAttoRep,/)
 	assert.match(ordinaryWithdrawal, /computeAllocatedWinningWithdrawal\(start, start, bindingCapitalAttoRep,/)
 	assert.match(ordinaryWithdrawal, /return \(payoutEnd - payoutStart, burnEnd - burnStart\);/)
 	const calculations = await readFile('solidity/contracts/statoblast/EscalationGameCalculations.sol', 'utf8')
 	assert.match(calculations, /computeOrdinaryWinningWithdrawal\(/, 'ordinary settlement must call the cumulative payout path')
-	const withdrawal = solidityFunction(proofVerifier, 'computeAllocatedWinningWithdrawal', 'EscalationGameProofVerifier.sol')
+	const withdrawal = solidityFunction(escalationGameMath, 'computeAllocatedWinningWithdrawal', 'EscalationGameMath.sol')
 	assert.match(withdrawal, /bindingCapitalAttoRep \+ bindingCapitalAttoRep \/ EXCESS_REWARD_WINDOW_DIVISOR/, 'the reward-eligible cap must add binding capital divided by the excess-reward window divisor')
 	const pools = [...withdrawal.matchAll(/\(\(bindingCapitalAttoRep \* Constants\.(\w+)\) \/\s*Constants\.(\w+)\)/g)].map(match => ({ denominator: payoutConstant(match[2] ?? ''), numerator: payoutConstant(match[1] ?? '') }))
 	assert.deepEqual(pools, [

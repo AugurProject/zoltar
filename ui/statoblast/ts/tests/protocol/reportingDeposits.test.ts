@@ -46,7 +46,9 @@ test('search restarts at zero when the stored block was reorganized and does not
 		getBlock: async ({ blockNumber = 10n }: { blockNumber?: bigint } = {}) => ({ ...createBlockWithTimestamp(20n), hash: currentHash, number: blockNumber }),
 		multicall: createMulticallStub(request => {
 			return request.contracts.map(call => {
-				if (call.functionName === 'getDepositsByOutcomeLength') return { status: 'success', result: 0n }
+				if (call.functionName === 'getDepositCount') return { status: 'success', result: 0n }
+				if (call.functionName === 'getLocalUnresolvedPrincipalByVaultAndOutcome') return { status: 'success', result: 10n }
+				if (call.functionName === 'isConsumed') return { status: 'success', result: false }
 				const start = call.args?.[1]
 				if (typeof start !== 'bigint') throw new Error('Missing deposit index.')
 				queries.push({ start, blockNumber: request.blockNumber })
@@ -75,7 +77,9 @@ test('a fresh device finds a wallet deposit on the second page and Search again 
 		getBlock: async ({ blockNumber = 10n }: { blockNumber?: bigint } = {}) => ({ ...createBlockWithTimestamp(20n), hash: blockHash, number: blockNumber }),
 		multicall: createMulticallStub(request => {
 			return request.contracts.map(call => {
-				if (call.functionName === 'getDepositsByOutcomeLength') return { status: 'success', result: 31n }
+				if (call.functionName === 'getDepositCount') return { status: 'success', result: 31n }
+				if (call.functionName === 'getLocalUnresolvedPrincipalByVaultAndOutcome') return { status: 'success', result: 5n }
+				if (call.functionName === 'isConsumed') return { status: 'success', result: false }
 				const start = call.args?.[1]
 				if (typeof start !== 'bigint') throw new Error('Missing page offset.')
 				starts.push(start)
@@ -115,7 +119,7 @@ test('deposit search issues at most one request at a time and batches the head c
 			batchedFunctions.push(contracts.map(call => call.functionName))
 			return request(
 				contracts.map(call => {
-					const result = call.functionName === 'getDepositsByOutcomeLength' ? 0n : []
+					const result = call.functionName === 'getDepositCount' ? 0n : []
 					return allowFailure ? { status: 'success', result } : result
 				}),
 			)
@@ -124,7 +128,7 @@ test('deposit search issues at most one request at a time and batches the head c
 	const side = { pool: other, questionId: 5n, universeId: 0n, outcome: 'yes' as const, depositor: wallet }
 	await searchReportingDepositsPage(client, game, side, { block: 7n, hash, nextIndex: 0n })
 	expect(peak).toBe(1)
-	expect(batchedFunctions).toEqual([['getDepositsByOutcome', 'getDepositsByOutcome', 'getDepositsByOutcomeLength'], ['getDepositsByOutcomeLength']])
+	expect(batchedFunctions).toEqual([['getDeposits', 'getDeposits', 'getDepositCount'], ['getDepositCount']])
 })
 
 test('a lagging head retries without scanning or treating a newer search position as reorganized', async () => {
@@ -135,7 +139,7 @@ test('a lagging head retries without scanning or treating a newer search positio
 			reads.push(blockNumber)
 			return { ...createBlockWithTimestamp(20n), hash, number: blockNumber ?? 8n }
 		},
-		multicall: createMulticallStub(({ contracts }) => contracts.map(call => (call.functionName === 'getDepositsByOutcomeLength' ? { status: 'success', result: 0n } : { status: 'success', result: [] }))),
+		multicall: createMulticallStub(({ contracts }) => contracts.map(call => (call.functionName === 'getDepositCount' ? { status: 'success', result: 0n } : { status: 'success', result: [] }))),
 	})
 	const side = { pool: other, questionId: 5n, universeId: 0n, outcome: 'yes' as const, depositor: wallet }
 	await expect(searchReportingDepositsPage(client, game, side, { block: 9n, hash, nextIndex: 30n })).rejects.toThrow('Try again')

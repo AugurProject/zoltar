@@ -28,7 +28,7 @@ function forkFixture() {
 	pool.systemState = 1
 	universe.forkTime = '1999999000'
 	universe.forkQuestionId = question.id
-	pool.childPoolPreparations['0'] = { securityPool: address(90), branchReady: true, sourcePool: pool.address, sourceGame: zeroAddress, childUniverseId: '88', childPool: zeroAddress, game: zeroAddress, historyOutcomesInitialized: 0, historyReady: false }
+	pool.childPoolPreparations['0'] = { securityPool: address(90), branchReady: true, sourcePool: pool.address, sourceGame: zeroAddress, childUniverseId: '88', childPool: zeroAddress, game: zeroAddress, historyReady: false }
 	return { snapshot, pool }
 }
 
@@ -44,14 +44,13 @@ test('shared child creation prepares its native namespace only after the shared 
 })
 
 for (const expired of [false, true])
-	test(`registered child history advances in one bounded transaction (${expired})`, () => {
+	test(`registered child history completes in one bounded transaction (${expired})`, () => {
 		const { snapshot, pool } = forkFixture()
 		const preparation = pool.childPoolPreparations['0']
 		if (preparation === undefined) throw new Error('Missing child preparation')
 		preparation.childPool = address(93)
 		preparation.game = address(94)
 		preparation.sourceGame = address(96)
-		preparation.historyOutcomesInitialized = 1
 		if (expired) snapshot.anchor.timestamp = (1999999000n + 8n * 7n * 86400n + 1n).toString()
 		const plan = initializeChildHistory.buildPlan(snapshot, options)
 		expect(plan?.steps).toHaveLength(1)
@@ -60,9 +59,8 @@ for (const expired of [false, true])
 		const step = plan?.steps[0]
 		if (step === undefined) throw new Error('Missing initialization step')
 		expect(decodeFunctionData({ abi: questionForkerAbi, data: step.data })).toMatchObject({ functionName: 'materializeSecurityPoolQuestion', args: [pool.address, 88n] })
-		expect(step.evidence).toMatchObject([{ contract: address(94), functionName: 'forkCarrySnapshotOutcomesInitialized', expected: '1' }])
+		expect(step.evidence).toMatchObject([{ contract: address(93), functionName: 'systemState', relation: 'equals', expected: '0' }])
 		preparation.historyReady = true
-		preparation.historyOutcomesInitialized = 3
 		expect(initializeChildHistory.buildPlan(snapshot, options)).toBeUndefined()
 	})
 
@@ -90,7 +88,6 @@ test('shared reporter initialization uses its last live source and one bounded m
 	preparation.sourcePool = address(95)
 	preparation.sourceGame = address(96)
 	preparation.game = address(94)
-	preparation.historyOutcomesInitialized = 1
 	const plan = initializeChildHistory.buildPlan(snapshot, options)
 	const step = plan?.steps[0]
 	if (step === undefined) throw new Error('Missing materialization')

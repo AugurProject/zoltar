@@ -158,7 +158,8 @@ export function SecurityPoolShareRecovery({ model, actions, snapshot, forkQuesti
 				{recoveryCopy.recoveryOpens} <TimestampValue timestamp={opensAt} relative={false} />
 			</Badge>
 		)
-	else if (forkTime > 0n) badge = <Badge tone='ok'>{recoveryCopy.recoveryOpen}</Badge>
+	// A zero deadline on a forked universe means its own branch has not activated, so recovery has not opened.
+	else if (forkTime > 0n && deadline !== 0n) badge = <Badge tone='ok'>{recoveryCopy.recoveryOpen}</Badge>
 	const hasRights = model.recovery !== undefined
 	return (
 		<SectionBlock title={recoveryCopy.shareRecovery} description={actionDataNotice} badge={badge}>

@@ -12,7 +12,6 @@ import {
 	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
 	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
-	Zoltar_Zoltar as zoltarArtifact,
 } from '../../types/contractArtifact'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { DAY } from '../../testSupport/simulator/utils/constants'
@@ -182,9 +181,11 @@ describe('Statoblast: child security pool price preparation', () => {
 		const threshold = await getZoltarForkThreshold(context.owner, context.child)
 		await addRepToMigrationBalance(context.owner, context.source, threshold)
 		await splitMigrationRep(context.owner, context.source, threshold, [1])
-		const earliestFork = await context.owner.readContract({ abi: zoltarArtifact.abi, address: getZoltarAddress(), functionName: 'getEarliestForkTime', args: [context.child] })
-		await fixture.base.mockWindow.setTime(earliestFork)
+		// Zoltar lets the child fork while its branch is still in preparation.
 		await forkUniverse(context.owner, context.child, fixture.base.questionId)
+		const activation = await context.owner.readContract({ abi: forkArtifact.abi, address: context.forks, functionName: 'getForkRecapitalizationDeadline', args: [context.source] })
+		expect(activation).toBeGreaterThan(0n)
+		if ((await fixture.base.mockWindow.getTime()) < activation) await fixture.base.mockWindow.setTime(activation)
 		await writeContractAndWait(context.owner, () => context.owner.writeContract({ abi: forkArtifact.abi, address: context.forks, functionName: 'finalizeBranch', args: [context.child] }))
 		expect((await context.owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'clocks', args: [context.child] }))[3]).toBe(true)
 		expect(await context.owner.readContract({ abi: servicesArtifact.abi, address: await context.owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'services' }), functionName: 'feesEnabled', args: [context.child] })).toBe(false)

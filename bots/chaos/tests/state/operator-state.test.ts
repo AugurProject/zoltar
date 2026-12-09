@@ -42,7 +42,7 @@ function protocolIndex(): NonNullable<DurableState['protocolIndex']> {
 				depositIndex: '3',
 				escalationGame: emitter,
 				outcome: 1,
-				parentDepositIndex: '8',
+				depositId: '8',
 				pool: getAddress('0x0000000000000000000000000000000000000021'),
 				vault: getAddress('0x0000000000000000000000000000000000000022'),
 			},
@@ -785,7 +785,7 @@ describe('chaos-bot durable state', () => {
 		expect(restored.protocolIndex).toEqual(state.protocolIndex)
 		expect(restored.protocolIndex?.reports[0]?.stateHash).toBe(`0x${'55'.repeat(32)}`)
 		expect(restored.protocolIndex?.auctionBids[emitter.toLowerCase()]?.[0]).toEqual({ bidId: '2', lots: '25', minimumAttoRepPerLot: 7n.toString(), settled: false })
-		expect(restored.protocolIndex?.escalationDeposits[0]).toMatchObject({ depositIndex: '3', parentDepositIndex: '8', claimed: false })
+		expect(restored.protocolIndex?.escalationDeposits[0]).toMatchObject({ depositIndex: '3', depositId: '8', claimed: false })
 		expect(restored.protocolIndex?.migrationRepSplits[0]?.childMigrationRepAmountAttoRep).toBe('25')
 	})
 

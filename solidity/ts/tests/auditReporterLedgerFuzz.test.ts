@@ -30,8 +30,9 @@ const SHRINK_MS = Number(process.env['AUDIT_FUZZ_SHRINK_MS'] ?? '60000')
 const REGRESSION_SEEDS = process.env['AUDIT_FUZZ_SEEDS'] === undefined ? [{ seed: 51108, steps: 170 }] : []
 // A drain pass can seal a universe and create final claims, so drains repeat until nothing is withdrawable.
 const MAX_DRAIN_PASSES = 6
-const RESPONSE = 259_200
 const DAY = 86_400
+// A three-day step: long enough to cross escalation response windows in one operation.
+const THREE_DAYS = 3 * DAY
 const QUESTION_SLOTS = [0, 1, 2, 3, 4] as const // slots 0 and 1 are real Zoltar questions
 const OUTCOMES = [1, 2] as const
 const erc20 = repTokenArtifact.abi
@@ -90,7 +91,7 @@ const questionOf = (book: ModelBook, id: number) => {
 // What the ledger shows in `universe`: a claim finalized elsewhere has no balance here.
 const view = (universe: string, state: ModelQuestion) => ({ finalClaim: state.finalIn !== undefined, balance: state.finalIn !== undefined && state.finalIn !== universe ? 0n : state.balance })
 
-type Environment = { threshold: bigint; burnDivisor: bigint; earliestFork: number; ownerBalance: bigint }
+type Environment = { threshold: bigint; burnDivisor: bigint; ownerBalance: bigint }
 type Outcome = { ok: true; touched: string[] } | { ok: false; why: string }
 const reject = (why: string): Outcome => ({ ok: false, why })
 
@@ -200,7 +201,6 @@ const apply = (model: Model, op: Op, time: number, environment: Environment, rea
 			const state = questionOf(book, op.q)
 			if (state.finalIn !== undefined || state.balance < environment.threshold) return reject('lacks admission')
 			if (!realQuestion) return reject('zoltar: question does not exist')
-			if (time < environment.earliestFork) return reject('zoltar: parent response period')
 			const haircut = environment.threshold / environment.burnDivisor
 			state.balance -= haircut
 			state.haircut = true
@@ -216,7 +216,6 @@ const apply = (model: Model, op: Op, time: number, environment: Environment, rea
 			if (forkTime !== undefined) return reject('zoltar: already forked')
 			if (!realQuestion) return reject('zoltar: question does not exist')
 			if (book === undefined) return reject('fuzz: only registered universes are forked')
-			if (time < environment.earliestFork) return reject('zoltar: parent response period')
 			if (environment.ownerBalance < environment.threshold) return reject('zoltar: owner lacks threshold')
 			model.forkTime.set(op.u, time)
 			model.forkQuestion.set(op.u, op.q)
@@ -239,8 +238,9 @@ const apply = (model: Model, op: Op, time: number, environment: Environment, rea
 			const forkQuestion = model.forkQuestion.get(op.u)
 			if (forkQuestion === undefined) throw new Error('MODEL: sealed universe without fork question')
 			const fixed = child.questions.get(forkQuestion)
+			// The fork decided its question in this child, so the claim is final from the child's first second.
 			if (fixed !== undefined && fixed.finalIn === undefined && fixed.balance !== 0n) {
-				fixed.finalAfter = child.minimumFinalAfter + RESPONSE
+				fixed.finalAfter = child.minimumFinalAfter
 			}
 			model.books.set(childId, child)
 			return { ok: true, touched: [op.u, childId] }
@@ -256,7 +256,7 @@ const generate = (model: Model, random: Random, index: number, threshold: bigint
 	const book = model.books.get(u)
 	if (book === undefined) throw new Error('unreachable')
 	const forked = model.forkTime.has(u)
-	const step = () => random.pick([8, 8, 8, 9, 9, 10, 12, 12, 20, 20, 100, 3_600, DAY, RESPONSE - 5, RESPONSE, RESPONSE + 9])
+	const step = () => random.pick([8, 8, 8, 9, 9, 10, 12, 12, 20, 20, 100, 3_600, DAY, THREE_DAYS - 5, THREE_DAYS, THREE_DAYS + 9])
 	let at = model.now + step()
 	const q = random.pick(QUESTION_SLOTS)
 	const registered = [...book.registered]
@@ -310,7 +310,7 @@ const generate = (model: Model, random: Random, index: number, threshold: bigint
 		return [{ k: 'wd', u, q: target, amount: random.pick([seen.balance, random.big(seen.balance), random.big(seen.balance), seen.balance / 2n, 1n, seen.balance + 1n]), at }]
 	}
 	if (choice < 72) {
-		const finalAfter = random.pick([0, 0, 0, at, at + 1, at + 2, at + 9, at + 10, at + 25, at + 120, at + 4_000, at + 4_000, at + RESPONSE, at + 30 * DAY, at + 300 * DAY, at - 1, book.minimumFinalAfter === 0 ? at + 15 : Math.max(at, book.minimumFinalAfter), Math.max(at, book.minimumFinalAfter + 1)])
+		const finalAfter = random.pick([0, 0, 0, at, at + 1, at + 2, at + 9, at + 10, at + 25, at + 120, at + 4_000, at + 4_000, at + THREE_DAYS, at + 30 * DAY, at + 300 * DAY, at - 1, book.minimumFinalAfter === 0 ? at + 15 : Math.max(at, book.minimumFinalAfter), Math.max(at, book.minimumFinalAfter + 1)])
 		const target = anyRegistered()
 		// Exercise the strict cutoff: act exactly at the deadline, one second before and one after.
 		if (random.int(4) === 0) {
@@ -344,7 +344,7 @@ const generate = (model: Model, random: Random, index: number, threshold: bigint
 		}
 		return [{ k: 'xfork', u, q: random.int(8) === 0 ? q : random.pick([0, 1]), at }]
 	}
-	return [{ k: 'chk', u, at: at + random.pick([0, RESPONSE, 30 * DAY]) }]
+	return [{ k: 'chk', u, at: at + random.pick([0, THREE_DAYS, 30 * DAY]) }]
 }
 
 // Final phase: seal what forked, create nothing new, and withdraw every balance payable somewhere.
@@ -572,7 +572,7 @@ describe('audit fuzz: reporter ledger against an explicit per-question reference
 			const context = () => `\n  last operations:\n    ${history.slice(-25).join('\n    ')}`
 			const time = Math.max(op.at, lastTime + 4)
 			const id = await universeId(op.u)
-			const [threshold, earliestFork, ownerBalance] = await Promise.all([client.readContract({ ...zoltar(), functionName: 'getForkThresholdAttoRep', args: [id] }), client.readContract({ ...zoltar(), functionName: 'getEarliestForkTime', args: [id] }), balanceOf(op.u, owner)])
+			const [threshold, ownerBalance] = await Promise.all([client.readContract({ ...zoltar(), functionName: 'getForkThresholdAttoRep', args: [id] }), balanceOf(op.u, owner)])
 			let concrete = op
 			if (op.k === 'dep' && op.thresholdPlus !== undefined) {
 				const balance = model.books.get(op.u)?.questions.get(op.q)?.balance ?? 0n
@@ -584,7 +584,7 @@ describe('audit fuzz: reporter ledger against an explicit per-question reference
 			const next = cloneModel(model)
 			let outcome: Outcome
 			try {
-				outcome = apply(next, concrete, time, { threshold, burnDivisor, earliestFork: Number(earliestFork), ownerBalance }, 'q' in concrete && concrete.q < 2)
+				outcome = apply(next, concrete, time, { threshold, burnDivisor, ownerBalance }, 'q' in concrete && concrete.q < 2)
 			} catch (error) {
 				return `${String(error instanceof Error ? error.message : error)} at ${show(concrete)}${context()}`
 			}

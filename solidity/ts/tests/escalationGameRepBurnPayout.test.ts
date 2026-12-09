@@ -35,7 +35,8 @@ describe('escalation game: REP burns never change winning payouts', () => {
 	const finalize = async (game: Address, outcome: number) => {
 		const g = e2e.game(game)
 		const end = await fixture.owner().readContract({ ...g, functionName: 'getEscalationGameEndDate' })
-		await fixture.base.mockWindow.setTime(end + 1n)
+		// A fork outcome is final from its branch activation, so its deadline may already have passed.
+		if ((await fixture.base.mockWindow.getTime()) <= end) await fixture.base.mockWindow.setTime(end + 1n)
 		expect(await fixture.owner().readContract({ ...g, functionName: 'getFinalQuestionResolution' })).toBe(BigInt(outcome))
 	}
 
@@ -83,7 +84,7 @@ describe('escalation game: REP burns never change winning payouts', () => {
 		const inherited = await e2e.lineageLeaves([game0], YES)
 		const first = firstLeaf(inherited)
 		const expected = expectedWinningClaim(first.amount, first.cumulative, 50n * K, 70n * K).payout
-		expect(await e2e.claimInherited(r5, child.pool, YES, inherited, [first])).toBe(expected)
+		expect(await e2e.claimInherited(r5, child.pool, YES, [first])).toBe(expected)
 	})
 
 	test('a continued game pays its entitlement when REP is burned after its last deposit', async () => {
@@ -127,7 +128,7 @@ describe('escalation game: REP burns never change winning payouts', () => {
 
 		const firstEntitlement = expectedWinningClaim(first.amount, first.cumulative, binding, balances[INVALID]).payout
 		expect(firstEntitlement).toBe(56n * K)
-		expect(await e2e.claimInherited(r6, child.pool, INVALID, inherited, [first])).toBe(firstEntitlement)
+		expect(await e2e.claimInherited(r6, child.pool, INVALID, [first])).toBe(firstEntitlement)
 		const secondEntitlement = expectedWinningClaim(second.amount, second.cumulative, binding, balances[INVALID]).payout
 		expect(secondEntitlement).toBe(70n * K)
 		expect(await e2e.claimLocal(r6, child.pool, INVALID, [second.localIndex], second.depositor)).toBe(secondEntitlement)
@@ -169,7 +170,7 @@ describe('escalation game: REP burns never change winning payouts', () => {
 		const first = firstLeaf(inherited)
 		const firstEntitlement = expectedWinningClaim(first.amount, first.cumulative, binding, balances[YES]).payout
 		expect(firstEntitlement).toBeGreaterThan(first.amount)
-		expect(await e2e.claimInherited(r5, child.pool, YES, inherited, [first])).toBe(firstEntitlement)
+		expect(await e2e.claimInherited(r5, child.pool, YES, [first])).toBe(firstEntitlement)
 		const local = firstLeaf(await e2e.localLeaves(child.game, YES))
 		const localEntitlement = expectedWinningClaim(local.amount, local.cumulative, binding, balances[YES]).payout
 		expect(await e2e.claimLocal(r5, child.pool, YES, [local.localIndex], local.depositor)).toBe(localEntitlement)
@@ -274,7 +275,7 @@ describe('escalation game: REP burns never change winning payouts', () => {
 		const winner = firstLeaf(inherited)
 		const entitlement = expectedWinningClaim(winner.amount, winner.cumulative, median(balances), balances[YES]).payout
 		expect(entitlement).toBe(100n * K)
-		expect(await e2e.claimInherited(r6, child.pool, YES, inherited, [winner])).toBe(entitlement)
+		expect(await e2e.claimInherited(r6, child.pool, YES, [winner])).toBe(entitlement)
 	})
 
 	test("#1866: another pool's deferred branch start does not cut a running ordinary game", async () => {

@@ -3,7 +3,6 @@ import { DEFAULT_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS } from '@zo
 
 type QuestionLedgerCoreAddresses = {
 	escalationGameFactory: Address
-	escalationGameProofVerifier: Address
 	openOracle: Address
 	sharedPoolPriceFeedFactory: Address
 	securityPoolFactory: Address
@@ -14,7 +13,7 @@ type QuestionLedgerCoreAddresses = {
 }
 
 type QuestionLedgerAddressConfig = {
-	getEscalationGameInitCode: (questionLedger: Address, repToken: Address, proofVerifier: Address) => Hex
+	getEscalationGameInitCode: (questionLedger: Address, repToken: Address) => Hex
 	getInfraContracts: () => QuestionLedgerCoreAddresses
 	getPriceFeedAddress: (securityPool: Address, universeId: bigint, priorityFee: bigint) => Address
 	getRepTokenAddress: (universeId: bigint) => Address
@@ -85,7 +84,7 @@ export function createQuestionLedgerAddressHelper(config: QuestionLedgerAddressC
 			salt: toHex(0, { size: 32 }),
 		})
 		const escalationGame = getCreate2Address({
-			bytecode: config.getEscalationGameInitCode(questionLedger, repToken, infraContracts.escalationGameProofVerifier),
+			bytecode: config.getEscalationGameInitCode(questionLedger, repToken),
 			from: infraContracts.escalationGameFactory,
 			salt: toHex(0, { size: 32 }),
 		})

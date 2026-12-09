@@ -17,7 +17,7 @@ const config = (options => {
 			'.': {
 				entry: [
 					'docs/charts/chartRuntime.ts!',
-					'docs/runtime/{deploymentMaskDecoder,docsShell,responsiveDocs,interactiveTools,invariantExplorer,mmrProofPlanner}.ts!',
+					'docs/runtime/{deploymentMaskDecoder,docsShell,responsiveDocs,interactiveTools,invariantExplorer}.ts!',
 					'tooling/**/*.test.ts',
 					'formal/solidcore/inv12/PartialChoiceExecution/execution.test.ts',
 					'tooling/contracts/prettier-solidity-batch.mjs!',

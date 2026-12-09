@@ -23,7 +23,7 @@ import { getInfraContractAddresses } from './deploymentHelpers.js'
 import { QUESTION_LEDGER_QUESTION_OUTCOME_ABI } from './questionLedgerAbi.js'
 import { securityPoolCollateral } from './collateral.js'
 import { reportingDepositStore } from './reportingDeposits.js'
-import { reportingPrincipalRead } from './reportingDepositSearch.js'
+import { reportingDepositConsumedRead, reportingDepositRead, reportingPrincipalRead } from './reportingDepositSearch.js'
 import * as copy from '../copy/watchlist.js'
 import { decodeStoredValue, type StoredValueReader } from '@zoltar/ui-core-shared/lib/storedValueReader.js'
 import type { ListedQuestionLedger, TradingShareBalances } from '../types/contracts.js'
@@ -169,7 +169,6 @@ function watchlistForkReads(read: ReadWatchlistBatch, profile: NetworkProfile, u
 	const { zoltarQuestionData } = getZoltarContractAddresses(profile)
 	const universeContract = { abi: Zoltar_Zoltar.abi, address: zoltar } as const
 	let universe: Promise<{ forkedAt: bigint; forkQuestionId: bigint } | undefined> | undefined
-	let deadline: Promise<bigint | undefined> | undefined
 	return {
 		universe: () =>
 			(universe ??= read([{ ...universeContract, functionName: 'universes', args: [universeId] }]).then(([value]) => {
@@ -177,7 +176,6 @@ function watchlistForkReads(read: ReadWatchlistBatch, profile: NetworkProfile, u
 				const [forkedAt, forkQuestionId] = value.result
 				return { forkedAt, forkQuestionId }
 			})),
-		deadline: () => (deadline ??= read([{ ...universeContract, functionName: 'getForkChoiceDeadline', args: [universeId] }]).then(([value]) => (value.status === 'success' ? value.result : undefined))),
 		universeContract,
 		zoltarQuestionData,
 	}
@@ -187,12 +185,16 @@ async function readPoolFork(read: ReadWatchlistBatch, fork: ReturnType<typeof wa
 	const universe = await fork.universe()
 	if (universe === undefined || universe.forkedAt === 0n) return universe
 	if (owner === undefined || owner === zeroAddress) return universe
-	const [deadline, [controller]] = await Promise.all([fork.deadline(), read([{ abi: poolAbi, address: pool, functionName: 'forkController' }])])
+	const [controller] = await read([{ abi: poolAbi, address: pool, functionName: 'forkController' }])
 	const fields: Partial<WatchlistRow> = { ...universe }
-	if (deadline !== undefined && deadline > 0n) fields.forkChoiceDeadline = deadline
 	if (controller.status !== 'success' || controller.result === zeroAddress) return fields
 	const coordinator = { abi: forkAbi, address: controller.result } as const
-	const [choice] = await read([{ ...coordinator, functionName: 'choices', args: [universeId, owner] }])
+	// Each pool's coordinator owns its choice window; it stays zero until this pool's own branch is ready.
+	const [deadline, choice] = await read([
+		{ ...coordinator, functionName: 'getForkChoiceDeadline', args: [universeId] },
+		{ ...coordinator, functionName: 'choices', args: [universeId, owner] },
+	])
+	if (deadline.status === 'success' && deadline.result > 0n) fields.forkChoiceDeadline = deadline.result
 	if (choice.status !== 'success') return fields
 	const [outcome, recorded] = choice.result
 	fields.forkChoiceRecorded = recorded
@@ -332,12 +334,16 @@ async function readQuestionRow(read: ReadWatchlistBatch, fork: ReturnType<typeof
 		const saved = reportingDepositStore(profile)
 			.read()
 			.filter(deposit => deposit.pool.toLowerCase() === entity.pool.toLowerCase() && deposit.questionId === entity.questionId && deposit.universeId === universeId && deposit.depositor.toLowerCase() === owner.toLowerCase())
-		const indices = saved.map(({ outcome, index }) => ({ abi: gameAbi, address: gameAddress, functionName: 'getDepositsByOutcome', args: [reportingSides.indexOf(outcome), index, 1n] }) as const)
-		const matches = indices.length === 0 ? [] : await read(indices)
-		if (matches.some(result => result.status === 'failure')) return row
-		const found = matches.reduce((sum, result) => {
+		const matches = saved.length === 0 ? [] : await read(saved.map(({ outcome, index }) => reportingDepositRead(gameAddress, outcome, index, 1n)))
+		const consumed = saved.length === 0 ? [] : await read(saved.map(({ outcome, index }) => reportingDepositConsumedRead(gameAddress, outcome, index)))
+		if (matches.some(result => result.status === 'failure') || consumed.some(result => result.status === 'failure')) return row
+		const found = matches.reduce((sum, result, offset) => {
 			const deposit = result.status === 'success' ? result.result[0] : undefined
-			return deposit?.depositor.toLowerCase() === owner.toLowerCase() ? sum + deposit.amountAttoRep : sum
+			const outcome = saved[offset]?.outcome
+			// A side with no unresolved principal is fully claimed or settled, so its saved deposits no longer count.
+			const sideOpen = outcome !== undefined && totals[reportingSides.indexOf(outcome)]?.result !== 0n
+			const unconsumed = consumed[offset]?.status === 'success' && consumed[offset].result === false
+			return sideOpen && unconsumed && deposit?.depositor.toLowerCase() === owner.toLowerCase() ? sum + deposit.amountAttoRep : sum
 		}, 0n)
 		if (total > found) row.missingDeposits = total - found
 	}

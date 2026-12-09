@@ -75,6 +75,18 @@ test('auction bidding sends only the reviewed collateral bid without REP approva
 	expect(state.requests).toHaveLength(1)
 })
 
+test('a native fork of the auction universe keeps bidding open until the fixed close', async () => {
+	// The child's own fork phases start at its branch activation, so the sale runs to its fixed close.
+	const state = await setup(fixture => {
+		fixture.values['getForkTime'] = 1n
+	})
+	state.setAllowances(100n * unit, 0n)
+	await terms(state)
+	expect(state.hook.state().bidReason).toBeUndefined()
+	await act(() => state.hook.state().bid())
+	expect(decodeFunctionData({ abi, data: last(state.requests).data })).toEqual({ functionName: 'submitBid', args: [2n, 5n * unit] })
+})
+
 test('a visited bid page stays readable after remount when the auction RPC fails', async () => {
 	const state = await setup()
 	const bid = firstBid(state, 'verified bid')

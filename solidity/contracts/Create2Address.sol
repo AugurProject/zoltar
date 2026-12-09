@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 library Create2Address {
 	function predict(address deployer, bytes32 salt, bytes32 initCodeHash) internal pure returns (address) {

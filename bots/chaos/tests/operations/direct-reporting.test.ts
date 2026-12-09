@@ -40,7 +40,7 @@ test('resolved wallet reporter claims are available without a vault slot', () =>
 	const pool = snapshot.pools[0]
 	if (pool === undefined) throw new Error('Missing question fixture')
 	pool.questionOutcome = 1
-	snapshot.escalationDeposits = [{ amountAttoRep: 1000n.toString(), claimed: false, depositIndex: '3', escalationGame: pool.escalationGame, outcome: 1, parentDepositIndex: '3', pool: pool.address, vault: snapshot.wallet.address }]
+	snapshot.escalationDeposits = [{ amountAttoRep: 1000n.toString(), claimed: false, depositIndex: '3', escalationGame: pool.escalationGame, outcome: 1, depositId: '3', pool: pool.address, vault: snapshot.wallet.address }]
 	expect(withdrawEscalation.evaluate(snapshot, options).eligible).toBe(true)
 	const plans = withdrawEscalation.buildLifecyclePlans?.(snapshot, options)
 	expect(plans).toHaveLength(1)
@@ -59,7 +59,7 @@ for (const blocked of ['foreign depositor', 'already claimed', 'inactive questio
 		const pool = snapshot.pools[0]
 		if (pool === undefined) throw new Error('Missing question fixture')
 		pool.questionOutcome = 1
-		const deposit = { amountAttoRep: 1000n.toString(), claimed: false, depositIndex: '3', escalationGame: pool.escalationGame, outcome: 1, parentDepositIndex: '3', pool: pool.address, vault: snapshot.wallet.address }
+		const deposit = { amountAttoRep: 1000n.toString(), claimed: false, depositIndex: '3', escalationGame: pool.escalationGame, outcome: 1, depositId: '3', pool: pool.address, vault: snapshot.wallet.address }
 		snapshot.escalationDeposits = [deposit]
 		if (blocked === 'foreign depositor') deposit.vault = address(999)
 		if (blocked === 'already claimed') deposit.claimed = true
@@ -70,6 +70,8 @@ for (const blocked of ['foreign depositor', 'already claimed', 'inactive questio
 			universe.forkTime = '1'
 			pool.escalationGameEndTime = '2'
 			pool.escalationHasReachedNonDecision = false
+			// The chain reports the interrupted question unresolved.
+			pool.questionOutcome = 3
 		}
 		expect(withdrawEscalation.evaluate(snapshot, options).eligible).toBe(false)
 		expect(withdrawEscalation.buildLifecyclePlans?.(snapshot, options)).toEqual([])
@@ -108,5 +110,23 @@ test('a fork at the exact game end carries ordinary deposits to the children', (
 	universe.forkTime = '100'
 	expect(escalationWithdrawalSafe(snapshot, pool)).toBe(false)
 	universe.forkTime = '101'
+	pool.questionOutcome = 1
 	expect(escalationWithdrawalSafe(snapshot, pool)).toBe(true)
+})
+
+test('a question the chain reports final stays claimable after a fork before its native deadline', () => {
+	// A child forked before its branch activated is final on the security pool clock although its native deadline is later.
+	const snapshot = snapshotFixture()
+	const pool = snapshot.pools[0]
+	if (pool === undefined) throw new Error('Missing question fixture')
+	const universe = snapshot.universes.find(candidate => candidate.id === pool.universeId)
+	if (universe === undefined) throw new Error('Missing universe fixture')
+	pool.escalationGameEndTime = '100'
+	pool.escalationNonDecisionState = 0
+	pool.escalationHasReachedNonDecision = false
+	universe.forkTime = '50'
+	pool.questionOutcome = 1
+	expect(escalationWithdrawalSafe(snapshot, pool)).toBe(true)
+	pool.questionOutcome = 3
+	expect(escalationWithdrawalSafe(snapshot, pool)).toBe(false)
 })

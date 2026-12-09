@@ -15,7 +15,7 @@ export function manualOperationFixture(definitionId = 'open-oracle.weth.wrap', p
 	const scan: ManualScan = {
 		anchor: { baseFeePerGas: 1n, blockHash: snapshot.anchor.blockHash, blockNumber: 100n, timestamp: 2_000_000_000n },
 		canonicalLifecyclePresenceComplete: true,
-		carryProofsComplete: true,
+		carriedDepositsComplete: true,
 		indexComplete: true,
 		executionReady: true,
 		inventory: { eth: snapshot.wallet.ethBalanceAttoEth, rep: [], weth: '0' },

@@ -65,11 +65,11 @@ test('a keyless scan at the anchor has complete history without being executable
 		escalationDeposits: [],
 		migrationRepSplits: [],
 	}
-	const keyless = { anchorBlockNumber: 132n, carryProofsComplete: false, discoveryComplete: true, index, wallet: undefined }
+	const keyless = { anchorBlockNumber: 132n, carriedDepositsComplete: false, discoveryComplete: true, index, wallet: undefined }
 	expect(canonicalScanReadiness(keyless)).toEqual({ executionReady: false, historyComplete: true })
 	expect(canonicalScanReadiness({ ...keyless, anchorBlockNumber: 133n })).toEqual({ executionReady: false, historyComplete: false })
 	expect(canonicalScanReadiness({ ...keyless, wallet })).toEqual({ executionReady: false, historyComplete: false })
-	expect(canonicalScanReadiness({ ...keyless, carryProofsComplete: true, wallet })).toEqual({ executionReady: true, historyComplete: true })
+	expect(canonicalScanReadiness({ ...keyless, carriedDepositsComplete: true, wallet })).toEqual({ executionReady: true, historyComplete: true })
 })
 
 const wallet = getAddress('0x0000000000000000000000000000000000000001')
@@ -134,7 +134,6 @@ function snapshot(): EcosystemSnapshot {
 		schemaVersion: 1,
 		universes: [
 			{
-				earliestForkTime: '0',
 				forkQuestionId: '0',
 				forkThresholdAttoRep: 1n.toString(),
 				forkTime: '0',

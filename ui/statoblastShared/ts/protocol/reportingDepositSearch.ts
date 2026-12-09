@@ -17,8 +17,18 @@ const confirmationDepth = 3n
 type DepositSide = Omit<LocatedDeposit, 'index'>
 export type DepositSearchCursor = { block: bigint; hash: Hash; nextIndex: bigint }
 
+/** One id for a deposit in every game that holds or carries it: game address | outcome | index in that game's list. */
+export function escalationDepositId(game: Address, outcome: LocatedDeposit['outcome'], depositIndex: bigint) {
+	return (BigInt(game) << 96n) | (BigInt(getReportingOutcomeValue(outcome)) << 88n) | depositIndex
+}
+
+/** Deposits as the game accepted them; a claim or settlement does not change them (see `reportingDepositConsumedRead`). */
 export function reportingDepositRead(game: Address, outcome: LocatedDeposit['outcome'], start: bigint, count: bigint) {
-	return { abi: gameArtifact.abi, address: game, functionName: 'getDepositsByOutcome', args: [getReportingOutcomeValue(outcome), start, count] } as const
+	return { abi: gameArtifact.abi, address: game, functionName: 'getDeposits', args: [getReportingOutcomeValue(outcome), start, count] } as const
+}
+
+export function reportingDepositConsumedRead(game: Address, outcome: LocatedDeposit['outcome'], depositIndex: bigint) {
+	return { abi: gameArtifact.abi, address: game, functionName: 'isConsumed', args: [escalationDepositId(game, outcome, depositIndex)] } as const
 }
 
 export function reportingPrincipalRead(game: Address, side: Pick<DepositSide, 'depositor' | 'outcome'>) {
@@ -29,10 +39,20 @@ export async function readLocatedReportingDeposits(client: Pick<ReadClient, 'mul
 	const original = new Map(located.filter(deposit => sameAddress(deposit.pool, side.pool) && sameAddress(deposit.depositor, side.depositor) && deposit.questionId === side.questionId && deposit.universeId === side.universeId && deposit.outcome === side.outcome).map(deposit => [deposit.index, deposit.originalAttoRep]))
 	const indexes = [...original.keys()]
 	const [total, ...results] = await readRequiredMulticall(client, [reportingPrincipalRead(game, side), ...indexes.map(index => reportingDepositRead(game, side.outcome, index, 1n))], blockNumber)
+	const consumed =
+		indexes.length === 0
+			? []
+			: await readRequiredMulticall(
+					client,
+					indexes.map(index => reportingDepositConsumedRead(game, side.outcome, index)),
+					blockNumber,
+				)
 	const deposits = results.flatMap(([deposit], offset) => {
 		const depositIndex = indexes[offset]
 		if (deposit === undefined || depositIndex === undefined || !sameAddress(deposit.depositor, side.depositor)) return []
-		return [{ ...deposit, depositIndex, originalAttoRep: original.get(depositIndex) }]
+		// Zero principal for the depositor means every deposit on this outcome is resolved, including a settled ordinary game's losing side.
+		const amountAttoRep = total === 0n || consumed[offset] === true ? 0n : deposit.amountAttoRep
+		return [{ ...deposit, amountAttoRep, depositIndex, originalAttoRep: original.get(depositIndex) }]
 	})
 	return { total, deposits }
 }
@@ -53,7 +73,7 @@ export async function searchReportingDepositsPage(client: Pick<ReadClient, 'getB
 	}
 	const isContinuation = position !== undefined && previousBlock?.hash === position.hash
 	const start = isContinuation ? position.nextIndex : 0n
-	const lengthRead = { abi: gameArtifact.abi, address: game, functionName: 'getDepositsByOutcomeLength', args: [getReportingOutcomeValue(side.outcome)] } as const
+	const lengthRead = { abi: gameArtifact.abi, address: game, functionName: 'getDepositCount', args: [getReportingOutcomeValue(side.outcome)] } as const
 	const [firstPage, secondPage, totalDeposits] = await readOptionalMulticall(client, [reportingDepositRead(game, side.outcome, start, pageSize), reportingDepositRead(game, side.outcome, start + pageSize, pageSize), lengthRead], blockNumber)
 	if (firstPage.status === 'failure') throw firstPage.error
 	if (secondPage.status === 'failure') throw secondPage.error
@@ -64,7 +84,14 @@ export async function searchReportingDepositsPage(client: Pick<ReadClient, 'getB
 	const checkedSafeBlock = safeBlockNumber === blockNumber ? checkedHead : await client.getBlock({ blockNumber: safeBlockNumber })
 	if (checkedHead.hash !== head.hash || checkedSafeBlock.hash !== safeBlock.hash) throw new Error(reportErrors.searchChainChanged)
 	const nextIndex = start + BigInt(first.length + second.length)
-	const matches = [...first, ...second].flatMap((deposit, offset) => (sameAddress(deposit.depositor, side.depositor) && deposit.amountAttoRep > 0n ? [{ deposit: { ...side, index: start + BigInt(offset), originalAttoRep: deposit.amountAttoRep }, principal: deposit.amountAttoRep }] : []))
+	const candidates = [...first, ...second].flatMap((deposit, offset) => (sameAddress(deposit.depositor, side.depositor) ? [{ deposit, index: start + BigInt(offset) }] : []))
+	// Deposits are returned as accepted; claims and settlement are recorded separately.
+	const statuses = candidates.length === 0 ? [] : await readOptionalMulticall(client, [reportingPrincipalRead(game, side), ...candidates.map(({ index }) => reportingDepositConsumedRead(game, side.outcome, index))], blockNumber)
+	const [principal, ...consumed] = statuses.map(status => {
+		if (status.status === 'failure') throw status.error
+		return status.result
+	})
+	const matches = principal === 0n ? [] : candidates.flatMap(({ deposit, index }, offset) => (consumed[offset] !== false ? [] : [{ deposit: { ...side, index, originalAttoRep: deposit.amountAttoRep }, principal: deposit.amountAttoRep }]))
 	const safeIndex = safeCount.status === 'success' && safeCount.result < nextIndex ? safeCount.result : nextIndex
 	return {
 		matches,

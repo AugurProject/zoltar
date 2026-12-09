@@ -246,11 +246,11 @@ test.skipIf(url === undefined)('capital positions rank by health, attribute liqu
 		])
 		expect(rich[0]).toMatchObject({ auction_claims_truncated: false, escalation_claims_truncated: false })
 		await connection`INSERT INTO escalation_game_events (chain_id, block_number, block_hash, tx_hash, log_index, game_address, event_name, event_data, canonical)
-			SELECT ${chainId}, 3, ${blockHash(3)}, ${blockHash(1_003)}, i, ${ledger}, 'CarryDepositConsumed', ${JSON.stringify({ depositor: lower(alice) })}::text::jsonb, true FROM generate_series(10, 109) i`
+			SELECT ${chainId}, 3, ${blockHash(3)}, ${blockHash(1_003)}, i, ${ledger}, 'LosingDepositSettled', ${JSON.stringify({ depositor: lower(alice) })}::text::jsonb, true FROM generate_series(10, 109) i`
 		const readClaims = async () => (await richListRows(connection, { chainId, address: lower(alice), snapshotBlock: '3', limit: 1, offset: 0, sort: 'transactions' }))[0]
 		expect(await readClaims()).toMatchObject({ escalation_claims_truncated: false })
 		await connection`INSERT INTO escalation_game_events (chain_id, block_number, block_hash, tx_hash, log_index, game_address, event_name, event_data, canonical)
-			VALUES (${chainId}, 3, ${blockHash(3)}, ${blockHash(1_003)}, 110, ${ledger}, 'CarryDepositConsumed', ${JSON.stringify({ depositor: lower(alice) })}::text::jsonb, true)`
+			VALUES (${chainId}, 3, ${blockHash(3)}, ${blockHash(1_003)}, 110, ${ledger}, 'LosingDepositSettled', ${JSON.stringify({ depositor: lower(alice) })}::text::jsonb, true)`
 		await connection`INSERT INTO collateral_repair_auction_events (chain_id, block_number, block_hash, tx_hash, log_index, auction_address, event_name, event_data, canonical)
 			SELECT ${chainId}, 3, ${blockHash(3)}, ${blockHash(1_003)}, i, ${auction}, 'BidSettled', ${JSON.stringify({ bidder: lower(alice) })}::text::jsonb, true FROM generate_series(20, 120) i`
 		const cappedClaims = await readClaims()

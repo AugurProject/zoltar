@@ -267,7 +267,7 @@ const forkUniverse: OperationDefinition = {
 		const candidates = snapshot.universes.filter(universe => {
 			const threshold = amount(universe.forkThresholdAttoRep)
 			const inventory = tokenInventory(snapshot, universe.repToken)
-			return universe.forkTime === '0' && amount(universe.earliestForkTime) <= amount(snapshot.anchor.timestamp) && threshold > 0n && threshold <= maximum && inventory !== undefined && amount(inventory.balance) >= threshold + reserve
+			return universe.forkTime === '0' && threshold > 0n && threshold <= maximum && inventory !== undefined && amount(inventory.balance) >= threshold + reserve
 		})
 		const universe = choose(candidates, mixSeed(options.seed, 'fork-universe'))
 		if (question === undefined || universe === undefined) return undefined
@@ -316,7 +316,6 @@ const forkUniverse: OperationDefinition = {
 			universe !== undefined &&
 			universe.repToken.toLowerCase() === repToken.toLowerCase() &&
 			universe.forkTime === '0' &&
-			amount(universe.earliestForkTime) <= amount(snapshot.anchor.timestamp) &&
 			amount(universe.forkThresholdAttoRep) === threshold &&
 			question !== undefined &&
 			amount(question.endTime) <= amount(snapshot.anchor.timestamp) &&

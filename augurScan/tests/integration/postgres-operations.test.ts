@@ -275,8 +275,8 @@ const expectManifestResetRetention = async ({ database, operationsChainId, netwo
 
 const expectUniqueEscalationCollections = async ({ database, operationsChainId, oracle }: OperationsContext) => {
 	const game = '0x7777777777777777777777777777777777777777'
-	for (const [index, eventName] of ['DepositOnOutcome', 'LocalDepositAppended', 'ClaimDeposit'].entries()) {
-		const eventData = JSON.stringify({ depositor: address, outcome: 1, amountAttoRep: '100', parentDepositIndex: '7' })
+	for (const [index, eventName] of ['VaultEscrowUpdated', 'DepositOnOutcome', 'ClaimDeposit'].entries()) {
+		const eventData = JSON.stringify({ depositor: address, outcome: 1, amountAttoRep: '100', depositIndex: '7' })
 		const logIndex = 800_000 + index
 		await database.sql`
 			INSERT INTO logs (chain_id, block_hash, tx_hash, log_index, block_number, transaction_index, emitter_address, topics, data, event_name, arguments, decode_status, summary, canonical)
@@ -291,7 +291,7 @@ const expectUniqueEscalationCollections = async ({ database, operationsChainId, 
 	const response = await handleApi(new Request(`http://localhost/api/v1/state/escalations/${operationsChainId}/${game}`), database.sql)
 	if (response === undefined) throw new Error('Escalation detail missing')
 	expect(response.status).toBe(200)
-	expect(await response.json()).toMatchObject({ data: { deposits: [{ event_name: 'LocalDepositAppended' }], claims: [{ event_name: 'ClaimDeposit' }] } })
+	expect(await response.json()).toMatchObject({ data: { deposits: [{ event_name: 'DepositOnOutcome' }], claims: [{ event_name: 'ClaimDeposit' }] } })
 }
 
 postgresTest(

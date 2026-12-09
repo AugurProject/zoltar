@@ -77,7 +77,7 @@ export const deploymentInProgress = 'Deployment in progress'
 export const formatDeployContract = (contractLabel: string) => `Deploy ${contractLabel}`
 export const formatDeployingContract = (contractLabel: string) => `Deploying ${contractLabel}…`
 export const protocolGuide = 'Protocol guide'
-export const protocolGuideHref = 'https://augurproject.github.io/zoltar/docs/documentation.html'
+export const protocolGuideHref = 'https://augurproject.github.io/statoblast/docs/documentation.html'
 export const applicationErrorTitle = 'Application error'
 export const applicationInitializationErrorFallback = 'The application environment could not be initialized.'
 export const applicationRenderErrorFallback = 'The application stopped updating because a screen failed to display.'

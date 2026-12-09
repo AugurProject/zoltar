@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { Zoltar } from '../Zoltar.sol';
 import { IERC20 } from '../IERC20.sol';
@@ -9,7 +9,6 @@ import { SecurityPoolMaturityMap } from './SecurityPoolMaturityMap.sol';
 import { SecurityPoolFrozenHistory } from './SecurityPoolFrozenHistory.sol';
 import { IQuestionLedger, ISecurityPoolFactory } from './interfaces/IQuestionLedger.sol';
 import { ISecurityPoolReporterLedger } from './interfaces/ISecurityPoolReporterLedger.sol';
-import { Constants } from '../Constants.sol';
 
 interface IReporterSecurityPoolClock {
 	function factory() external view returns (ISecurityPoolFactory);
@@ -250,7 +249,8 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 		if (!alreadyFinal && !preserveFixedDeadline && fixedQuestion.balanceAttoRep != 0) {
 			Book storage child = books[childUniverseId];
 			_changeFinality(child, fixedQuestion.finalAfter, fixedQuestion.balanceAttoRep, false);
-			fixedQuestion.finalAfter = child.minimumFinalAfter + Constants.FORK_RESPONSE_DELAY;
+			// The fork decided this question here, so it is final from the branch's first second.
+			fixedQuestion.finalAfter = child.minimumFinalAfter;
 			_changeFinality(child, fixedQuestion.finalAfter, fixedQuestion.balanceAttoRep, true);
 			_writeQuestion(child, forkQuestionId, fixedQuestion);
 		}

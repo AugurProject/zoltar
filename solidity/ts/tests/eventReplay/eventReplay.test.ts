@@ -23,12 +23,11 @@ import {
 	Zoltar_Zoltar,
 } from '../../types/contractArtifact'
 import { getMigrationRepBalanceAttoRep, getUniverseData, getUniverseTheoreticalSupplyAttoRep } from '../../testSupport/simulator/utils/contracts/zoltar'
-import { hashCarryLeaf } from '../carryProofHelpers'
 import { isIgnorableLogDecodeError } from '../logDecodeErrors'
 import { unit, useSecurityPoolFixture } from '../statoblast/securityPoolFixture'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { advancePastOrdinaryEscalationDeadline, ordinaryEscalationPrincipals } from '../residualCaptureHelpers'
-import { getCanonicalEventIdentity, replayZoltarEvents, type ReplayLog } from './eventReplayModel'
+import { escalationDepositId, getCanonicalEventIdentity, replayZoltarEvents, type ReplayLog } from './eventReplayModel'
 
 function createReplayLog(overrides: Partial<ReplayLog> = {}): ReplayLog {
 	const blockNumber = overrides.blockNumber ?? 1n
@@ -401,23 +400,24 @@ describe('event-only replay', () => {
 		const logs = [
 			createReplayLog({
 				emitter: firstGame,
-				eventName: 'LocalDepositAppended',
+				eventName: 'DepositOnOutcome',
 				logIndex: 0,
-				args: { nodeId: 1n, outcome: 1n, depositor: firstVault, amountAttoRep: 10n, parentDepositIndex: 1n, cumulativeRepAmountAttoRep: 10n },
+				args: { depositor: firstVault, outcome: 1n, amountAttoRep: 10n, depositIndex: 0n, cumulativeRepAmountAttoRep: 10n, resultingVaultDisputeStakedAttoRep: 10n, resultingTotalDisputeStakedAttoRep: 10n },
 			}),
 			createReplayLog({
 				emitter: secondGame,
-				eventName: 'LocalDepositAppended',
+				eventName: 'DepositOnOutcome',
 				logIndex: 1,
-				args: { nodeId: 1n, outcome: 1n, depositor: secondVault, amountAttoRep: 20n, parentDepositIndex: 1n, cumulativeRepAmountAttoRep: 20n },
+				args: { depositor: secondVault, outcome: 1n, amountAttoRep: 20n, depositIndex: 0n, cumulativeRepAmountAttoRep: 20n, resultingVaultDisputeStakedAttoRep: 20n, resultingTotalDisputeStakedAttoRep: 20n },
 			}),
 			createReplayLog({ emitter: firstCoordinator, logIndex: 2, eventName: 'PriceReported', args: { reportId: 1n, price: 3n, lastSettlementTimestamp: 10n } }),
 			createReplayLog({ emitter: secondCoordinator, logIndex: 3, eventName: 'PriceReported', args: { reportId: 1n, price: 4n, lastSettlementTimestamp: 11n } }),
 		]
 
 		const replayed = replayZoltarEvents(logs.toReversed())
-		if (replayed.escalationDeposits.get(firstGame)?.get('1:1')?.depositor !== firstVault) throw new Error('first game deposit counter collided')
-		if (replayed.escalationDeposits.get(secondGame)?.get('1:1')?.depositor !== secondVault) throw new Error('second game deposit counter collided')
+		if (replayed.escalationDeposits.get(firstGame)?.get('1:0')?.depositor !== firstVault) throw new Error('first game deposit counter collided')
+		if (replayed.escalationDeposits.get(secondGame)?.get('1:0')?.depositor !== secondVault) throw new Error('second game deposit counter collided')
+		if (replayed.escalationDeposits.get(firstGame)?.get('1:0')?.depositId === replayed.escalationDeposits.get(secondGame)?.get('1:0')?.depositId) throw new Error('deposit ids must name their game')
 		if (replayed.coordinators.get(firstCoordinator)?.reports.get(1n)?.price !== 3n) throw new Error('first coordinator report counter collided')
 		if (replayed.coordinators.get(secondCoordinator)?.reports.get(1n)?.price !== 4n) throw new Error('second coordinator report counter collided')
 	})
@@ -428,18 +428,6 @@ describe('event-only replay', () => {
 		const secondVault: Address = '0x3333333333333333333333333333333333333333'
 		const postResumeVault: Address = '0x6666666666666666666666666666666666666666'
 		const logs = [
-			createReplayLog({
-				emitter: game,
-				eventName: 'LocalDepositAppended',
-				logIndex: 0,
-				args: { nodeId: 1n, outcome: 1n, depositor: firstVault, amountAttoRep: 100n, parentDepositIndex: 0n, cumulativeRepAmountAttoRep: 100n },
-			}),
-			createReplayLog({
-				emitter: game,
-				eventName: 'LocalDepositAppended',
-				logIndex: 1,
-				args: { nodeId: 2n, outcome: 2n, depositor: secondVault, amountAttoRep: 50n, parentDepositIndex: 0n, cumulativeRepAmountAttoRep: 50n },
-			}),
 			createReplayLog({
 				emitter: game,
 				eventName: 'DepositOnOutcome',
@@ -455,9 +443,9 @@ describe('event-only replay', () => {
 
 			createReplayLog({
 				emitter: game,
-				eventName: 'LocalDepositAppended',
+				eventName: 'DepositOnOutcome',
 				logIndex: 5,
-				args: { nodeId: 3n, outcome: 0n, depositor: postResumeVault, amountAttoRep: 1n, parentDepositIndex: 0n, cumulativeRepAmountAttoRep: 1n },
+				args: { depositor: postResumeVault, outcome: 0n, amountAttoRep: 1n, depositIndex: 0n, cumulativeRepAmountAttoRep: 1n, resultingVaultDisputeStakedAttoRep: 1n, resultingTotalDisputeStakedAttoRep: 151n },
 			}),
 		]
 
@@ -471,33 +459,20 @@ describe('event-only replay', () => {
 		expect(secondBundle.depositor).toBe(secondVault)
 		expect(firstBundle.claimRepUnits).toBe(100n)
 		expect(secondBundle.claimRepUnits).toBe(50n)
-		expect(replayed.escalationTotalEscrowedRep.get(game)).toBe(150n)
+		expect(replayed.escalationTotalEscrowedRep.get(game)).toBe(151n)
 		expect(replayed.escalationResolutionBalances.get(game)).toEqual([1n, 100n, 50n])
+		expect(replayed.escalationLocalUnresolvedTotals.get(game)).toEqual([1n, 100n, 50n])
 		expect(postResumeBundle.claimRepUnits).toBe(1n)
 	})
 
 	test('explicit local and inherited non-decision states replay independently from timestamps', () => {
 		const localGame = '0x1111111111111111111111111111111111111111'
 		const continuationGame = '0x2222222222222222222222222222222222222222'
-		const zeroHash = `0x${'0'.repeat(64)}` as Hex
 		const logs = [
 			createReplayLog({ emitter: localGame, eventName: 'GameStarted', logIndex: 0, args: { activationTime: 1n, startBondAttoRep: 1n, nonDecisionThresholdAttoRep: 100n } }),
 			createReplayLog({ emitter: localGame, eventName: 'NonDecisionReached', logIndex: 1, args: { nonDecisionTimestamp: 20n } }),
 			createReplayLog({ emitter: continuationGame, eventName: 'GameContinuedFromFork', logIndex: 2, args: { startBondAttoRep: 1n, nonDecisionThresholdAttoRep: 100n, elapsedAtFork: 5n } }),
-			createReplayLog({
-				emitter: continuationGame,
-				eventName: 'ForkCarryCheckpoint',
-				logIndex: 3,
-				args: {
-					sourceGame: localGame,
-					snapshotId: zeroHash,
-					carryRoots: [zeroHash, zeroHash, zeroHash],
-					leafCounts: [0n, 0n, 0n],
-					unresolvedTotalsAttoRep: [0n, 0n, 0n],
-					resolutionBalancesAttoRep: [100n, 100n, 0n],
-				},
-			}),
-			createReplayLog({ emitter: continuationGame, eventName: 'InheritedThresholdTie', logIndex: 4, args: { sourceGame: localGame } }),
+			createReplayLog({ emitter: continuationGame, eventName: 'InheritedThresholdTie', logIndex: 3, args: { sourceGame: localGame } }),
 		]
 
 		const replayed = replayZoltarEvents(logs)
@@ -512,45 +487,17 @@ describe('event-only replay', () => {
 		if (continuationLifecycle.inheritedThresholdTieSourceGame !== localGame) throw new Error('inherited threshold tie source game mismatch')
 	})
 
-	test('inherited threshold tie replay requires a matching preceding fork carry checkpoint', () => {
+	test('inherited threshold tie replay requires a fork continuation', () => {
 		const sourceGame = '0x1111111111111111111111111111111111111111'
-		const otherGame = '0x2222222222222222222222222222222222222222'
+		const ordinaryGame = '0x2222222222222222222222222222222222222222'
 		const continuationGame = '0x3333333333333333333333333333333333333333'
-		const zeroHash = `0x${'0'.repeat(64)}` as Hex
-		const continued = createReplayLog({
-			emitter: continuationGame,
-			eventName: 'GameContinuedFromFork',
-			logIndex: 1,
-			args: { startBondAttoRep: 1n, nonDecisionThresholdAttoRep: 100n, elapsedAtFork: 5n },
-		})
-		const inheritedTie = createReplayLog({
-			emitter: continuationGame,
-			eventName: 'InheritedThresholdTie',
-			logIndex: 3,
-			args: { sourceGame },
-		})
-
-		expect(() => replayZoltarEvents([continued, inheritedTie])).toThrow('inherited threshold tie requires a preceding fork carry checkpoint')
-
-		const checkpointLogs = [
-			createReplayLog({ emitter: otherGame, eventName: 'GameStarted', logIndex: 0, args: { activationTime: 1n, startBondAttoRep: 1n, nonDecisionThresholdAttoRep: 100n } }),
-			continued,
-			createReplayLog({
-				emitter: continuationGame,
-				eventName: 'ForkCarryCheckpoint',
-				logIndex: 2,
-				args: {
-					sourceGame: otherGame,
-					snapshotId: zeroHash,
-					carryRoots: [zeroHash, zeroHash, zeroHash],
-					leafCounts: [0n, 0n, 0n],
-					unresolvedTotalsAttoRep: [0n, 0n, 0n],
-					resolutionBalancesAttoRep: [100n, 100n, 0n],
-				},
-			}),
-			inheritedTie,
-		]
-		expect(() => replayZoltarEvents(checkpointLogs)).toThrow('inherited threshold tie source game does not match its fork carry checkpoint')
+		const started = createReplayLog({ emitter: ordinaryGame, eventName: 'GameStarted', logIndex: 0, args: { activationTime: 1n, startBondAttoRep: 1n, nonDecisionThresholdAttoRep: 100n } })
+		const ordinaryTie = createReplayLog({ emitter: ordinaryGame, eventName: 'InheritedThresholdTie', logIndex: 1, args: { sourceGame } })
+		expect(() => replayZoltarEvents([started, ordinaryTie])).toThrow('inherited threshold tie requires a fork continuation')
+		const continued = createReplayLog({ emitter: continuationGame, eventName: 'GameContinuedFromFork', logIndex: 0, args: { startBondAttoRep: 1n, nonDecisionThresholdAttoRep: 100n, elapsedAtFork: 5n } })
+		const tie = createReplayLog({ emitter: continuationGame, eventName: 'InheritedThresholdTie', logIndex: 1, args: { sourceGame } })
+		expect(() => replayZoltarEvents([tie])).toThrow('inherited threshold tie requires a fork continuation')
+		expect(replayZoltarEvents([continued, tie]).escalationLifecycles.get(continuationGame)?.nonDecisionState).toBe('inheritedThresholdTie')
 	})
 
 	test('universe migration and child records use canonical resulting state', () => {
@@ -634,16 +581,9 @@ describe('event-only replay', () => {
 		const game = '0x1111111111111111111111111111111111111111'
 		const vault = '0x2222222222222222222222222222222222222222'
 		const secondVault = '0x3333333333333333333333333333333333333333'
-		// Consumption is append-only: the single-leaf root keeps the consumed leaf.
-		const rootB = hashCarryLeaf(vault, 1n, 10n, 5n, 10n, 1n)
+		const depositId = escalationDepositId(game, 1n, 0n)
 		const logs = [
 			createReplayLog({ emitter: game, eventName: 'GameStarted', logIndex: 0, args: { activationTime: 10n, startBondAttoRep: 1n, nonDecisionThresholdAttoRep: 100n } }),
-			createReplayLog({
-				emitter: game,
-				eventName: 'LocalDepositAppended',
-				logIndex: 1,
-				args: { nodeId: 1n, outcome: 1n, depositor: vault, amountAttoRep: 10n, parentDepositIndex: 5n, cumulativeRepAmountAttoRep: 10n },
-			}),
 			createReplayLog({
 				emitter: game,
 				eventName: 'DepositOnOutcome',
@@ -660,27 +600,12 @@ describe('event-only replay', () => {
 			}),
 			createReplayLog({
 				emitter: game,
-				eventName: 'CarryDepositConsumed',
-				logIndex: 3,
-				args: {
-					parentDepositIndex: 5n,
-					sourceNodeId: 1n,
-					depositor: vault,
-					outcome: 1n,
-					amountAttoRep: 10n,
-					reason: 0n,
-					resultingUnresolvedTotalAttoRep: 0n,
-					resultingCarryRoot: rootB,
-				},
-			}),
-			createReplayLog({
-				emitter: game,
 				eventName: 'ClaimDeposit',
 				logIndex: 4,
 				args: {
 					depositor: vault,
 					outcome: 1n,
-					parentDepositIndex: 5n,
+					depositId,
 					originalDepositAmountAttoRep: 10n,
 					amountToWithdrawAttoRep: 9n,
 					burnAmountAttoRep: 1n,
@@ -688,12 +613,6 @@ describe('event-only replay', () => {
 				},
 			}),
 			createReplayLog({ emitter: game, eventName: 'VaultEscrowUpdated', logIndex: 5, args: { vault, disputeStakedRepByVaultAttoRep: 0n, totalDisputeStakedAttoRep: 0n } }),
-			createReplayLog({
-				emitter: game,
-				eventName: 'LocalDepositAppended',
-				logIndex: 11,
-				args: { nodeId: 2n, outcome: 2n, depositor: secondVault, amountAttoRep: 4n, parentDepositIndex: 7n, cumulativeRepAmountAttoRep: 4n },
-			}),
 			createReplayLog({
 				emitter: game,
 				eventName: 'DepositOnOutcome',
@@ -712,10 +631,11 @@ describe('event-only replay', () => {
 		]
 
 		const replayed = replayZoltarEvents(logs.toReversed())
-		const deposit = replayed.escalationDeposits.get(game)?.get('1:5')
-		if (deposit?.nodeId !== 1n || !deposit.consumed) throw new Error('stable local deposit identity mismatch')
-		if (replayed.escalationConsumptions.get(game)?.get('5:1')?.reason !== 0n) throw new Error('carry consumption mismatch')
-		if (replayed.escalationClaims.get(game)?.get('1:5')?.amountToWithdrawAttoRep !== 9n) throw new Error('claim accounting mismatch')
+		const deposit = replayed.escalationDeposits.get(game)?.get('1:0')
+		if (deposit?.depositId !== depositId || !deposit.consumed) throw new Error('stable local deposit identity mismatch')
+		if (deposit.consumption !== 'winningClaim') throw new Error('deposit consumption mismatch')
+		if (replayed.escalationClaims.get(game)?.get(depositId.toString())?.amountToWithdrawAttoRep !== 9n) throw new Error('claim accounting mismatch')
+		if (replayed.escalationLocalUnresolvedTotals.get(game)?.[1] !== 0n) throw new Error('claimed local unresolved mismatch')
 		if (replayed.escalationVaultEscrowedRep.get(game)?.get(vault) !== 0n) throw new Error('vault escrow mismatch')
 		if (replayed.escalationVaultEscrowedRep.get(game)?.get(secondVault) !== 4n) throw new Error('second vault escrow mismatch')
 		if (replayed.escalationTotalEscrowedRep.get(game) !== 4n) throw new Error('total escrow mismatch')
@@ -733,8 +653,6 @@ describe('event-only replay', () => {
 		const auction = '0x6666666666666666666666666666666666666666'
 		const coordinator = '0x7777777777777777777777777777777777777777'
 		const game = '0x8888888888888888888888888888888888888888'
-		// Append-only consumption keeps the single consumed leaf as the root.
-		const rootA = hashCarryLeaf(migrator, 1n, 10n, 0n, 10n, 1n)
 		const logs = [
 			createReplayLog({
 				emitter: zoltar,
@@ -803,19 +721,6 @@ describe('event-only replay', () => {
 			}),
 			createReplayLog({
 				emitter: game,
-				eventName: 'LocalDepositAppended',
-				logIndex: 7,
-				args: {
-					nodeId: 1n,
-					outcome: 1n,
-					depositor: migrator,
-					amountAttoRep: 10n,
-					parentDepositIndex: 0n,
-					cumulativeRepAmountAttoRep: 10n,
-				},
-			}),
-			createReplayLog({
-				emitter: game,
 				eventName: 'DepositOnOutcome',
 				logIndex: 8,
 				args: {
@@ -830,18 +735,9 @@ describe('event-only replay', () => {
 			}),
 			createReplayLog({
 				emitter: game,
-				eventName: 'CarryDepositConsumed',
+				eventName: 'LosingDepositSettled',
 				logIndex: 9,
-				args: {
-					parentDepositIndex: 0n,
-					sourceNodeId: 1n,
-					depositor: migrator,
-					outcome: 1n,
-					amountAttoRep: 10n,
-					reason: 0n,
-					resultingUnresolvedTotalAttoRep: 0n,
-					resultingCarryRoot: rootA,
-				},
+				args: { depositId: escalationDepositId(game, 1n, 0n), depositor: migrator, outcome: 1n, amountAttoRep: 10n },
 			}),
 			createReplayLog({
 				emitter: auction,
@@ -868,8 +764,8 @@ describe('event-only replay', () => {
 		if (replayed.repSupply.get(repToken.toLowerCase()) !== 10n) throw new Error('REP supply mismatch')
 		if (replayed.poolDeployments.get(pool)?.parent !== zeroAddress) throw new Error('pool relationship mismatch')
 		if (replayed.completeSetSupplies.get(pool) !== 5n) throw new Error('complete-set supply mismatch')
-		if (replayed.escalationUnresolvedTotals.get(game)?.[1] !== 0n) throw new Error('carry total mismatch')
-		if (replayed.escalationDeposits.get(game)?.get('1:0')?.consumed !== true) throw new Error('deposit consumption mismatch')
+		if (replayed.escalationLocalUnresolvedTotals.get(game)?.[1] !== 0n) throw new Error('local unresolved total mismatch')
+		if (replayed.escalationDeposits.get(game)?.get('1:0')?.consumption !== 'losingSettlement') throw new Error('deposit consumption mismatch')
 		if (replayed.auctions.get(auction)?.soldAttoRep !== 8n) throw new Error('auction lifecycle mismatch')
 		if (replayed.coordinators.get(coordinator)?.reports.get(3n)?.status !== 'Reported') throw new Error('coordinator terminal state mismatch')
 	})
@@ -907,7 +803,7 @@ describe('event-only replay', () => {
 		await writeContractAndWait(client, () => client.writeContract({ abi: forkArtifact.abi, address: controller, functionName: 'finalizeBranch', args: [childUniverseId] }))
 		const target = { abi: statoblast_QuestionForker_QuestionForker.abi, address: getInfraContractAddresses().questionForker }
 		const childDeploymentHash = await writeContractAndWait(client, () => client.writeContract({ ...target, functionName: 'prepareSecurityPoolQuestion', args: [questionLedgerAddresses.questionLedger, childUniverseId] }))
-		for (let outcome = 0; outcome < 3; outcome++) await writeContractAndWait(client, () => client.writeContract({ ...target, functionName: 'materializeSecurityPoolQuestion', args: [questionLedgerAddresses.questionLedger, childUniverseId] }))
+		await writeContractAndWait(client, () => client.writeContract({ ...target, functionName: 'materializeSecurityPoolQuestion', args: [questionLedgerAddresses.questionLedger, childUniverseId] }))
 		return { childUniverseId, childDeploymentHash }
 	}
 
@@ -1097,28 +993,26 @@ describe('event-only replay', () => {
 		const logs = await getContractReplayLogs(game, abi, fromBlock, checkpointBlock)
 		const checkpointLogs = logs.filter(log => log.transactionHash === settlement)
 		expect(checkpointLogs.filter(log => log.eventName === 'OrdinarySettlementInitialized')).toHaveLength(1)
-		expect(checkpointLogs.some(log => log.eventName === 'CarryDepositConsumed' || log.eventName === 'VaultEscrowUpdated')).toBe(false)
+		expect(checkpointLogs.some(log => log.eventName === 'LosingDepositSettled' || log.eventName === 'VaultEscrowUpdated')).toBe(false)
 		const replayed = replayZoltarEvents(logs)
 		expect(replayed.escalationTotalEscrowedRep.get(game)).toBe(ordinaryEscalationPrincipals.winningPrincipal)
 		expect(replayed.escalationVaultEscrowedRep.get(game)?.get(client.account.address)).toBe(ordinaryEscalationPrincipals.winningPrincipal)
 		expect(replayed.escalationLocalUnresolvedByVault.get(game)?.get(client.account.address)).toEqual([0n, ordinaryEscalationPrincipals.winningPrincipal, 0n])
-		const snapshot = await client.readContract({ abi, address: game, functionName: 'getForkCarrySnapshot' })
-		expect(replayed.escalationCarryRoots.get(game)).toEqual([...snapshot[3]])
-		expect(replayed.escalationLeafCounts.get(game)).toEqual([...snapshot[1]])
-		expect(replayed.escalationUnresolvedTotals.get(game)).toEqual([...snapshot[2]])
+		expect(replayed.escalationLocalUnresolvedTotals.get(game)).toEqual([...(await client.readContract({ abi, address: game, functionName: 'getCarryTotalsAttoRep' }))])
 		expect(replayed.escalationLifecycles.get(game)?.ordinarySettlementOutcome).toBe(BigInt(QuestionOutcome.Yes))
 		expect(replayed.escalationLifecycles.get(game)?.ordinaryWinningReserveAttoRep).toBe(await client.readContract({ abi, address: game, functionName: 'ordinaryWinningReserveAttoRep' }))
-		expect(replayed.escalationConsumptions.get(game)?.size ?? 0).toBe(0)
+		const consumedCount = (state: ReturnType<typeof replayZoltarEvents>) => [...(state.escalationDeposits.get(game)?.values() ?? [])].filter(deposit => deposit.consumed).length
+		expect(consumedCount(replayed)).toBe(0)
 		expect(replayed.escalationDeposits.get(game)?.get('0:0')?.consumed).toBe(false)
 		await withdrawFromEscalationGame(client, pool, QuestionOutcome.Yes, [0n])
 		const afterClaim = replayZoltarEvents(await getContractReplayLogs(game, abi, fromBlock, await client.getBlockNumber()))
 		expect(afterClaim.escalationTotalEscrowedRep.get(game)).toBe(0n)
-		expect(afterClaim.escalationUnresolvedTotals.get(game)).toEqual([0n, 0n, 0n])
-		expect(afterClaim.escalationConsumptions.get(game)?.size).toBe(1)
+		expect(afterClaim.escalationLocalUnresolvedTotals.get(game)).toEqual([0n, 0n, 0n])
+		expect(consumedCount(afterClaim)).toBe(1)
 		expect(afterClaim.escalationLifecycles.get(game)?.ordinaryWinningReserveAttoRep).toBe(0n)
 	})
 
-	test('actual child continuation replays its inherited carry checkpoint and storage', async () => {
+	test('actual child continuation replays its lifecycle and reads its carry from the source game', async () => {
 		const fromBlock = (await client.getBlockNumber()) + 1n
 		await mockWindow.setTime(fixture.questionData.endTime + 1n)
 		await depositWallet(QuestionOutcome.Yes, reportBond)
@@ -1141,19 +1035,17 @@ describe('event-only replay', () => {
 		])
 		const receiptLogs = (await Promise.all([getContractReplayLogs(child.questionLedger, statoblast_QuestionLedger_QuestionLedger.abi, receipt.blockNumber, initializedAtBlock), getContractReplayLogs(child.escalationGame, statoblast_EscalationGame_EscalationGame.abi, receipt.blockNumber, initializedAtBlock)])).flat()
 		const continued = receiptLogs.find(log => log.eventName === 'GameContinuedFromFork')
-		const carryCheckpoint = receiptLogs.find(log => log.eventName === 'ForkCarryCheckpoint')
 		const gameSet = receiptLogs.find(log => log.eventName === 'EscalationGameSet')
-		if (deploymentLogs.length !== 2 || continued === undefined || carryCheckpoint === undefined || gameSet === undefined) {
-			throw new Error('child continuation is missing deployment, carry, or discovery events')
+		if (deploymentLogs.length !== 2 || continued === undefined || gameSet === undefined) {
+			throw new Error('child continuation is missing deployment or discovery events')
 		}
 		if (continued.logIndex >= gameSet.logIndex) throw new Error('child continuation event did not precede pool relationship event')
-		if (carryCheckpoint.transactionHash === childDeploymentHash) throw new Error('carry checkpoint must follow bounded initialization in a separate transaction')
 		expect(receiptLogs.find(log => log.eventName === 'SystemStateSet')?.args['systemState']).toBe(0n)
 
 		const replayed = replayZoltarEvents([...deploymentLogs, ...sourcePoolLogs, ...sourceGameLogs, ...forkerLogs, ...receiptLogs], new Set(), new Set([factory]))
 		const deployment = replayed.poolDeployments.get(child.questionLedger)
 		if (deployment === undefined) throw new Error('child pool deployment replay missing')
-		const [storedStatoblastSecurityMultiplierBps, storedPriorityFee, storedSystemState, storedCarrySnapshot] = await Promise.all([
+		const [storedStatoblastSecurityMultiplierBps, storedPriorityFee, storedSystemState, storedSourceGame, storedCarryTotals, sourceCarryTotals] = await Promise.all([
 			client.readContract({ address: child.questionLedger, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'statoblastSecurityMultiplierBps', args: [] }),
 			client.readContract({
 				address: child.priceFeed,
@@ -1162,19 +1054,10 @@ describe('event-only replay', () => {
 				args: [],
 			}),
 			client.readContract({ address: child.questionLedger, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'systemState', args: [] }),
-			client.readContract({ address: child.escalationGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'getForkCarrySnapshot', args: [] }),
+			client.readContract({ address: child.escalationGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'sourceGame', args: [] }),
+			client.readContract({ address: child.escalationGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'getCarryTotalsAttoRep', args: [] }),
+			client.readContract({ address: questionLedgerAddresses.escalationGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'getCarryTotalsAttoRep', args: [] }),
 		])
-		const storedOutcomeStates = await Promise.all(
-			([0, 1, 2] as const).map(
-				async outcome =>
-					await client.readContract({
-						address: child.escalationGame,
-						abi: statoblast_EscalationGame_EscalationGame.abi,
-						functionName: 'getOutcomeState',
-						args: [outcome],
-					}),
-			),
-		)
 		strictEqualTypeSafe(deployment.factory, factory, 'child factory replay mismatch')
 		strictEqualTypeSafe(deployment.parent, questionLedgerAddresses.questionLedger, 'child parent replay mismatch')
 		strictEqualTypeSafe(deployment.universeId, childUniverseId, 'child universe replay mismatch')
@@ -1188,27 +1071,10 @@ describe('event-only replay', () => {
 			throw new Error('child continuation lifecycle was not replayed')
 		}
 
-		const replayedCarryRoots = replayed.escalationCarryRoots.get(child.escalationGame)
-		const replayedCarryPeaks = replayed.escalationCarryPeaks.get(child.escalationGame)
-		const replayedLeafCounts = replayed.escalationLeafCounts.get(child.escalationGame)
-		const replayedCarryTotals = replayed.escalationUnresolvedTotals.get(child.escalationGame)
-		if (replayedCarryRoots === undefined || replayedCarryPeaks === undefined || replayedLeafCounts === undefined || replayedCarryTotals === undefined) {
-			throw new Error('child carry replay state is incomplete')
-		}
-		const emptyHash = `0x${'0'.repeat(64)}` as Hex
-		for (const outcomeIndex of [0, 1, 2] as const) {
-			strictEqualTypeSafe(replayedCarryRoots[outcomeIndex], storedCarrySnapshot[3][outcomeIndex], `child carry root replay mismatch for outcome ${outcomeIndex.toString()}`)
-			strictEqualTypeSafe(replayedLeafCounts[outcomeIndex], storedCarrySnapshot[1][outcomeIndex], `child carry leaf-count replay mismatch for outcome ${outcomeIndex.toString()}`)
-			strictEqualTypeSafe(replayedCarryTotals[outcomeIndex], storedCarrySnapshot[2][outcomeIndex], `child carry total replay mismatch for outcome ${outcomeIndex.toString()}`)
-			const storedOutcomeState = storedOutcomeStates[outcomeIndex]
-			if (storedOutcomeState === undefined) throw new Error(`child carry storage outcome ${outcomeIndex.toString()} is missing`)
-			const storedOutcomePeaks = storedOutcomeState.currentPeaks
-			const replayedOutcomePeaks = replayedCarryPeaks[outcomeIndex]
-			if (replayedOutcomePeaks === undefined) throw new Error(`child carry outcome ${outcomeIndex.toString()} is missing`)
-			for (const [peakIndex, storedPeak] of storedOutcomePeaks.entries()) {
-				strictEqualTypeSafe(replayedOutcomePeaks[peakIndex] ?? emptyHash, storedPeak, `child carry peak replay mismatch for outcome ${outcomeIndex.toString()} height ${peakIndex.toString()}`)
-			}
-		}
+		// The carry is copied by a contract read of the source game; events name only the continuation.
+		strictEqualTypeSafe(storedSourceGame, questionLedgerAddresses.escalationGame, 'child source game mismatch')
+		expect([...storedCarryTotals]).toEqual([...sourceCarryTotals])
+		expect(replayed.escalationLocalUnresolvedTotals.get(child.escalationGame)).toEqual([0n, 0n, 0n])
 	})
 
 	test('actual universe logs reconstruct migration balances and child storage', async () => {

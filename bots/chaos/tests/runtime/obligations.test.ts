@@ -82,20 +82,21 @@ function evaluation(value: OperationPlan): EvaluatedOperation {
 	}
 }
 
-function carryPlan(parentDepositIndex: string, block = '10'): OperationPlan {
+function carryPlan(depositId: string, block = '10'): OperationPlan {
 	return {
 		...plan(block),
 		definitionId: 'statoblast.escalation.withdraw-forked',
 		ecosystem: 'statoblast',
-		id: `withdraw-forked:${parentDepositIndex}:${block}`,
+		id: `withdraw-forked:${depositId}:${block}`,
 		label: 'Withdraw forked escalation deposit',
 		metadata: {
+			depositId,
+			depositIndex: depositId,
 			game: '0x0000000000000000000000000000000000000002',
+			originGame: '0x0000000000000000000000000000000000000004',
 			outcome: 1,
-			parentDepositIndex,
 			pool: '0x0000000000000000000000000000000000000003',
 			sourceGame: '0x0000000000000000000000000000000000000004',
-			sourceNodeId: parentDepositIndex,
 		},
 	}
 }
@@ -450,20 +451,20 @@ describe('durable lifecycle obligations', () => {
 		const unrelatedObligation = obligationForPlan(state, unrelated)
 		const waitingWorkflow = state.workflows.find(workflow => workflow.id === waitingObligation?.workflowId)
 		const waitingStep = waitingWorkflow?.steps[0]
-		const waitingParentDepositIndex = waitingCarry.metadata['parentDepositIndex']
-		if (waitingObligation === undefined || pendingObligation === undefined || unrelatedObligation === undefined || waitingWorkflow === undefined || waitingStep === undefined || waitingParentDepositIndex === undefined) {
+		const waitingDepositId = waitingCarry.metadata['depositId']
+		if (waitingObligation === undefined || pendingObligation === undefined || unrelatedObligation === undefined || waitingWorkflow === undefined || waitingStep === undefined || waitingDepositId === undefined) {
 			throw new Error('Missing paged carry lifecycle fixture')
 		}
 		waitingStep.evidence = [
 			{
-				abi: 'event CarryDepositConsumed(uint256 indexed parentDepositIndex)',
+				abi: 'event ClaimDeposit(uint256 indexed depositId)',
 				canonicalLifecycleConfirmation: true,
 				emitter: waitingStep.to,
-				equals: waitingParentDepositIndex,
-				field: 'parentDepositIndex',
+				equals: waitingDepositId,
+				field: 'depositId',
 				indexed: {},
 				kind: 'decoded-event-field',
-				signature: 'CarryDepositConsumed(uint256)',
+				signature: 'ClaimDeposit(uint256)',
 				topic0: `0x${'44'.repeat(32)}`,
 			},
 		]

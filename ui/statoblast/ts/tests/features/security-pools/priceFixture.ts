@@ -6,7 +6,7 @@ import { loadSecurityPoolForkSnapshot } from '@zoltar/statoblast-shared/statobla
 import { createMockReadClient } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
 import { installActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
 import { securityPoolReadClient } from '@zoltar/ui-statoblast-shared/protocol/securityPool.js'
-import { capitalClient } from './capitalClient.js'
+import { capitalClient, expectForkCoordinatorDeadlineRead } from './capitalClient.js'
 import { capitalSnapshot, owner, securityPool, token, unit, collateralToken } from './capitalFixture.js'
 
 export const priceFeed = getAddress('0x0000000000000000000000000000000000000081')
@@ -87,6 +87,7 @@ export function priceFixture(account = capitalSnapshot({ forkTime: 100n })) {
 	const client = source.client.extend(() =>
 		createMockReadClient(async request => {
 			reads.push(request)
+			expectForkCoordinatorDeadlineRead(request)
 			const override = `${request.address}:${request.functionName}`
 			if (scoped.has(override)) return scoped.get(override)
 			if (request.functionName === 'securityPoolFactory') return source.client.readContract({ ...request, address: securityPool, functionName: 'factory' })

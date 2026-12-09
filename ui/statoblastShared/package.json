@@ -233,9 +233,9 @@
 			"bun": "./ts/protocol/reporting.ts",
 			"default": "./js/protocol/reporting.js"
 		},
-		"./protocol/reportingCarryState.js": {
-			"bun": "./ts/protocol/reportingCarryState.ts",
-			"default": "./js/protocol/reportingCarryState.js"
+		"./protocol/reportingCarriedClaims.js": {
+			"bun": "./ts/protocol/reportingCarriedClaims.ts",
+			"default": "./js/protocol/reportingCarriedClaims.js"
 		},
 		"./protocol/questionLedgerAbi.js": {
 			"bun": "./ts/protocol/questionLedgerAbi.ts",
