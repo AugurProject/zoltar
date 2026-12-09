@@ -21,3 +21,21 @@ Main's quotes are modelled by `Inv32.quoteExactInput` / `Inv32.quoteExactOutput`
 `Inv32Source.ForwardRefines` (and `InverseSound` for exact output). Those two
 refinements are not yet proved for main's bodies, so the generated-contract trading
 claims stay open until they are.
+
+## Execution refinement for main (in progress)
+
+`ForwardRefines` and `InverseSound` for main's quote bodies are not proved yet, so
+INV-32, INV-33, INV-34 and the INV-37 swap sentence remain uncovered at the
+execution level. Two modules hold the parts proved so far:
+
+- `Inv32MainArith`, over `Nat`:
+  - `_scaledProduct` and `_canBuy`, written as main lowers them, decide exactly
+    `x*q*10000 ≤ a*(y-q)*f` (`canBuy_iff`);
+  - both search targets equal the `Inv32Source` models (`forwardThreshold`,
+    `inverseThreshold`, `forwardModel`, `inverseModel`).
+- `Inv32LowerSearch`: the lower-midpoint loop that `quoteExactOutput` uses.
+
+Still needed:
+- the `_scaledProduct`, `_canBuy` and quote body executions on the generated model;
+- single-word observation and dispatch;
+- the two refinement theorems themselves.
