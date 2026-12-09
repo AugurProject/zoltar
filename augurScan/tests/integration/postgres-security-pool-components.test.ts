@@ -12,7 +12,6 @@ const chainId = 1
 const hash: Hex = `0x${'3'.repeat(64)}`
 const openOracle = getAddress(`0x${'1'.repeat(40)}`)
 const feed = getAddress(`0x${'2'.repeat(40)}`)
-const escrow = getAddress(`0x${'4'.repeat(40)}`)
 const otherFeed = getAddress(`0x${'5'.repeat(40)}`)
 const reporters = getAddress(`0x${'6'.repeat(40)}`)
 const game = getAddress(`0x${'7'.repeat(40)}`)
@@ -60,9 +59,9 @@ test.skipIf(url === undefined)('events of security pool components reach the esc
 			projected(0, openOracle, 'ReportSubmitted', report),
 			projected(1, feed, 'PriceRequested', { reportId: '7', pendingReportMaxSettlementBaseFeeAttoEthPerGas: 1n.toString() }),
 			projected(2, feed, 'ReportFundingAssigned', { reportId: '7', sponsor: coordinator }),
-			projected(3, escrow, 'ReportCompleted', { reportId: '7', priceFeed: feed, outcome: 1 }),
-			// Another feed's escrow completes its own report 7; it must not join this report's decisions.
-			projected(4, escrow, 'ReportCompleted', { reportId: '7', priceFeed: otherFeed, outcome: 2 }),
+			projected(3, feed, 'PriceReportDeferred', { reportId: '7', baseFee: '2', maxSettlementBaseFee: '1' }),
+			// Another feed's decision about its own report 7 must not join this report's decisions.
+			projected(4, otherFeed, 'PriceReportDeferred', { reportId: '7', baseFee: '3', maxSettlementBaseFee: '1' }),
 			projected(5, game, 'GameStarted', { activationTime: '1' }),
 			projected(6, reporters, 'GameRegistered', { universeId: '1', questionId: '42', game }),
 			projected(7, reporters, 'ReporterFinalityScheduled', { game, finalAfter: '500' }),
@@ -96,8 +95,7 @@ test.skipIf(url === undefined)('events of security pool components reach the esc
 		await store(connection, projected(22, reporters, 'GameRegistered', { universeId: '1', questionId: '43', game: registeredOnly }))
 		expect((await escalationCatalogData(connection, chainId, '1')).map((row: Record<string, unknown>) => [row['game_address'], row['event_name']])[0]).toEqual([registeredOnly.toLowerCase(), 'GameRegistered'])
 
-		expect(await connection`SELECT semantic_event_kind, entity_type, entity_identity FROM protocol_timeline_entries WHERE chain_id = ${chainId} AND log_index IN (3, 8, 12) ORDER BY log_index`).toEqual([
-			{ semantic_event_kind: 'ReportCompleted', entity_type: 'price-feed', entity_identity: feed.toLowerCase() },
+		expect(await connection`SELECT semantic_event_kind, entity_type, entity_identity FROM protocol_timeline_entries WHERE chain_id = ${chainId} AND log_index IN (8, 12) ORDER BY log_index`).toEqual([
 			{ semantic_event_kind: 'ReporterBalanceChanged', entity_type: 'reporter-ledger', entity_identity: `${reporters.toLowerCase()}:1` },
 			{ semantic_event_kind: 'AggregateFeesAccrued', entity_type: 'settlement-book', entity_identity: `${book.toLowerCase()}:1` },
 		])
@@ -115,7 +113,7 @@ test.skipIf(url === undefined)('events of security pool components reach the esc
 
 		const detail = await reportDetailData(connection, { chainId, snapshotBlock: '1', openOracleAddress: openOracle.toLowerCase(), reportId: '7', rounds: page, decisions: page })
 		expect(detail.coordinatorDecisions.map((row: Record<string, unknown>) => [row['event_name'], row['emitter_address'], row['log_index']])).toEqual([
-			['ReportCompleted', escrow.toLowerCase(), 3],
+			['PriceReportDeferred', feed.toLowerCase(), 3],
 			['ReportFundingAssigned', feed.toLowerCase(), 2],
 			['PriceRequested', feed.toLowerCase(), 1],
 		])

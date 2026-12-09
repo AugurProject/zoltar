@@ -10,7 +10,7 @@ import { unscopedTransaction } from '@zoltar/ui-core-shared/transactions/transac
 import { SecurityPoolPriceReport } from '@zoltar/ui-statoblast-shared/features/security-pools/components/SecurityPoolPriceReport.js'
 import { accountPriceTarget, branchPriceTarget, type SecurityPoolPriceParameters } from '@zoltar/ui-statoblast-shared/features/security-pools/hooks/useSecurityPoolPrice.js'
 import * as copy from '@zoltar/ui-statoblast-shared/copy/securityPoolPrice.js'
-import { capitalSnapshot, owner } from './capitalFixture.js'
+import { capitalSnapshot, owner, unit } from './capitalFixture.js'
 import { priceFeed, priceFixture, priceOracle } from './priceFixture.js'
 const lifecycle = installDomTestLifecycle({ afterTest: resetActiveEnvironmentForTesting })
 
@@ -27,7 +27,7 @@ test('the REP price workflow keeps recovery available outside older reports and 
 	expect(view.container.querySelectorAll('.statoblast-price-progress time')).toHaveLength(2)
 	expect(button(copy.recover)?.closest('details')).toBeNull()
 	expect(button(copy.recover)?.disabled).toBe(false)
-	expect(view.container.querySelectorAll('.statoblast-price-actions > li')).toHaveLength(7)
+	expect(view.container.querySelectorAll('.statoblast-price-actions > li')).toHaveLength(6)
 	expect(button('Refresh report status')).toBeUndefined()
 })
 
@@ -57,7 +57,7 @@ test('branch report keeps preparation, wrap, editable approvals and recovery con
 	const labels = () => Array.from(view.container.querySelectorAll('button')).map(button => button.textContent ?? '')
 	const initial = labels()
 	const originalButtons = Array.from(view.container.querySelectorAll('button'))
-	for (const name of ['Prepare price feed', 'Approve Collateral', 'Approve REP', 'Report branch price', 'Settle price report', 'Recover settled report', 'Return funds', 'Return released Collateral', 'Return released REP']) expect(initial.some(label => label.includes(name))).toBe(true)
+	for (const name of ['Prepare price feed', 'Approve Collateral', 'Approve REP', 'Report branch price', 'Settle price report', 'Recover settled report', 'Return released Collateral', 'Return released REP']) expect(initial.some(label => label.includes(name))).toBe(true)
 	expect(Array.from(view.container.querySelectorAll('button')).filter(button => !button.disabled)).toHaveLength(0)
 	await act(() => render(<SecurityPoolPriceReport scope='branch' target={branchPriceTarget(fork)} actions={actions} />, view.container))
 	await waitFor(() => expect(view.container.textContent).toContain('already prepared'))
@@ -121,7 +121,7 @@ test('an unreported feed has no accepted price until its first accepted settleme
 	await completed
 })
 
-test('six-decimal reports label released collateral accurately and omit native wrapping', async () => {
+test('six-decimal reports label the released collateral accurately and omit native wrapping', async () => {
 	const fixture = priceFixture()
 	fixture.values['collateralToken'] = MAINNET_NETWORK_PROFILE.usdcAddress
 	fixture.values['minimumToken1ReportAttoEth'] = 2_000_000n
@@ -134,17 +134,51 @@ test('six-decimal reports label released collateral accurately and omit native w
 	const actions: SecurityPoolPriceParameters['actions'] = { scope: unscopedTransaction, busy: undefined, ownerReason: undefined, runSecurityPoolAction: async () => undefined }
 	const view = await renderIntoDocument(<SecurityPoolPriceReport scope='branch' target={branchPriceTarget(fork)} actions={actions} />)
 	lifecycle.trackRendered(view)
-	await waitFor(() => expect(view.container.textContent).toContain('Released USDC'))
+	await waitFor(() => expect(view.container.textContent).toContain(copy.releasedToken('USDC')))
 	expect(view.container.textContent).toContain('REP price (REP per USDC)')
 	expect(view.container.textContent).toContain('Last accepted price (REP per USDC)')
-	const credit = Array.from(view.container.querySelectorAll('.metric-label')).find(label => label.textContent === 'Released USDC')?.parentElement
+	const credit = Array.from(view.container.querySelectorAll('.metric-label')).find(label => label.textContent === copy.releasedToken('USDC'))?.parentElement
 	await waitFor(() => expect(credit?.textContent).toContain('2.00 USDC'))
 	const button = (name: string) => Array.from(view.container.querySelectorAll('button')).find(candidate => candidate.textContent === name)
 	expect(button('Return released USDC')?.disabled).toBe(false)
 	expect(button('Return released REP')?.disabled).toBe(false)
 	expect(view.container.textContent).not.toContain('ETH to wrap')
 	expect(view.container.textContent).not.toContain('Wrap ETH for report')
-	expect(view.container.textContent).not.toContain('Released WETH')
+	expect(view.container.textContent).not.toContain(copy.releasedToken('WETH'))
+	expect(view.container.textContent).toContain(copy.scopes.branch.releasedRep)
+})
+
+test('the wallet’s OpenOracle balance is returnable per token while its report is still pending', async () => {
+	const fixture = priceFixture()
+	fixture.set(priceFeed, 'universeId', 0n)
+	fixture.values['pendingReportId'] = 9n
+	const actions: SecurityPoolPriceParameters['actions'] = { scope: unscopedTransaction, busy: undefined, ownerReason: undefined, runSecurityPoolAction: async () => undefined }
+	const report = (snapshot: ReturnType<typeof capitalSnapshot>) => <SecurityPoolPriceReport scope='universe' target={accountPriceTarget(snapshot)} actions={actions} bidder={owner} />
+	const view = lifecycle.trackRendered(await renderIntoDocument(report(capitalSnapshot())))
+	const button = (name: string) => Array.from(view.container.querySelectorAll('button')).find(candidate => candidate.textContent === name)
+	const balanceSection = () => Array.from(view.container.querySelectorAll('section')).find(section => section.querySelector('h2, h3, h4')?.textContent === copy.openOracleBalance)
+	await waitFor(() => expect(button(copy.withdrawToken('WETH'))?.disabled).toBe(false))
+	// Recovery waits for settlement, but the balance does not.
+	await waitFor(() => expect(view.container.textContent).toContain('Report #9'))
+	expect(view.container.textContent).toContain(copy.notSettled)
+	expect(button(copy.withdrawToken('REP'))?.disabled).toBe(false)
+	expect(button(copy.withdrawToken('WETH'))?.closest('details')).toBeNull()
+	expect(balanceSection()?.textContent).toContain(copy.releasedToken('WETH'))
+	expect(balanceSection()?.textContent).toContain(copy.scopes.universe.releasedRep)
+	expect(view.container.querySelector('.statoblast-price-progress')?.querySelectorAll('li')).toHaveLength(3)
+	expect(view.container.textContent).not.toContain('Funds returned')
+	// Older reports keep recovery by report ID and hold no withdrawal controls.
+	const older = Array.from(view.container.querySelectorAll('details')).find(details => details.querySelector('summary')?.textContent === copy.olderReports)
+	expect(older?.querySelectorAll('button')).toHaveLength(0)
+	expect(older?.textContent).toContain(copy.latestReportHint)
+
+	// Each return lands in a new block, which the balance reloads.
+	fixture.setHoldings(1n, 4n * unit + 1n)
+	await act(() => render(report(capitalSnapshot({ blockNumber: 11n, blockHash: `0x${'11'.repeat(32)}` })), view.container))
+	await waitFor(() => expect(view.container.textContent).toContain(copy.noTokenFunding('WETH')))
+	expect(button(copy.withdrawToken('WETH'))?.disabled).toBe(true)
+	expect(button(copy.withdrawToken('REP'))?.disabled).toBe(false)
+	expect(balanceSection()).toBeDefined()
 })
 
 async function renderReportWithPrice(fixture: ReturnType<typeof priceFixture>, price: string, referencePrice?: bigint) {

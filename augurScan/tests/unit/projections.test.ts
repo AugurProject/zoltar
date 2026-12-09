@@ -376,8 +376,6 @@ describe('state projections', () => {
 			['ReporterForkFrozen', { universeId: '3', migrationAttoRep: atomic(4n), protectedParentAttoRep: atomic(1n) }, 'fork', 'security-pool-branch', `${emitter}:3`],
 			// The child's reporter escrow is created under the source universe that forked.
 			['ReporterChildCreated', { sourceUniverseId: '3', childUniverseId: '4', escrowAttoRep: atomic(4n) }, 'fork', 'security-pool-branch', `${emitter}:3`],
-			// The escrow completes a report for the feed that created it, so the entity is that feed.
-			['ReportCompleted', { reportId: '7', priceFeed: vault, outcome: 1 }, 'oracle', 'price-feed', game],
 		] as const
 		for (const [name, data, domain, entityType, entityIdentity] of cases) expect(projectionsFrom(log(name, data)).at(-1)).toMatchObject({ type: 'domainEvent', domain, entityType, entityIdentity, semanticEventKind: name })
 	})

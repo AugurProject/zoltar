@@ -42,10 +42,10 @@ function requestPricePlan(snapshot: ReturnType<typeof snapshotFixture>) {
 }
 
 describe('oracle request funding bounds', () => {
-	test('verifies exact sponsor debits to an escrow and rejects another sender or amount', () => {
+	test('verifies exact sponsor debits for a report and rejects another sender or amount', () => {
 		const { snapshot } = requestPriceSnapshot()
 		const token = snapshot.deployments.weth
-		const step = { evidence: [exactOracleFundingTransferEvidence(snapshot, token, 6n)], label: 'Fund report escrow' }
+		const step = { evidence: [exactOracleFundingTransferEvidence(snapshot, token, 6n)], label: 'Fund report' }
 		const transfer = (from: `0x${string}`, value: bigint) => ({
 			address: token,
 			data: encodeAbiParameters([{ type: 'uint256' }], [value]),
@@ -106,7 +106,7 @@ describe('oracle request funding bounds', () => {
 		const { pool, snapshot } = requestPriceSnapshot()
 		expect(requestPricePlan(snapshot)).toBeDefined()
 		pool.pendingReportId = '1'
-		pool.reportEscrows = { '1': address(81) }
+		pool.reportSponsors = { '1': address(81) }
 		expect(requestPricePlan(snapshot)).toBeUndefined()
 	})
 

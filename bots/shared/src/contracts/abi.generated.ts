@@ -957,13 +957,13 @@ export const sharedPoolPriceFeedAbi = [
 			{ name: 'epoch', type: 'uint256', internalType: 'uint256' },
 		],
 	},
+	{ type: 'function', name: 'reportCallback', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'address', internalType: 'contract SharedPoolReportCallback' }] },
 	{
 		type: 'function',
 		name: 'reportCandidates',
 		stateMutability: 'view',
 		inputs: [{ name: 'reportId', type: 'uint256', internalType: 'uint256' }],
 		outputs: [
-			{ name: 'escrow', type: 'address', internalType: 'contract SharedPoolReportEscrow' },
 			{ name: 'sponsor', type: 'address', internalType: 'address' },
 			{ name: 'maxSettlementBaseFee', type: 'uint256', internalType: 'uint256' },
 		],

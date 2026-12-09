@@ -54,7 +54,10 @@ export interface UpdateProtocolIndexContext {
 }
 
 export interface CanonicalCoordinatorReportRoute {
+	/** The shared feed that created the report. */
 	coordinator: Address
+	/** The OpenOracle settlement callback the feed bound into the report. */
+	callback: Address
 	pendingReportId: string
 	repToken: Address
 }
@@ -108,18 +111,16 @@ function compiledReportTrustContext(context: TrustedOpenOracleReportContext) {
 	const maximumCallbackGasLimit = maximumTrustedCallbackGasLimit(context.maximumSettlementStepGasLimit)
 	const trustedRepTokens = new Set<string>()
 	for (const repToken of context.trustedRepTokens) trustedRepTokens.add(getAddress(repToken).toLowerCase())
-	const coordinators = new Set<string>()
-	const coordinatorReports = new Map<string, { coordinator: string; repToken: string }>()
+	const coordinatorReports = new Map<string, { callback: string; coordinator: string; repToken: string }>()
 	for (const route of context.coordinatorReports) {
 		const coordinator = getAddress(route.coordinator).toLowerCase()
+		const callback = getAddress(route.callback).toLowerCase()
 		const repToken = getAddress(route.repToken).toLowerCase()
 		const reportId = requireUnsignedReportId(route.pendingReportId, `Coordinator ${route.coordinator} pending report ID`)
 		if (reportId === 0n) throw new Error(`Coordinator ${route.coordinator} trusted report route cannot use report ID zero`)
 		if (!trustedRepTokens.has(repToken)) throw new Error(`Coordinator ${route.coordinator} report REP is not a canonical discovered token`)
-		if (coordinators.has(coordinator)) throw new Error(`Coordinator ${route.coordinator} has duplicate trusted report routes`)
 		if (coordinatorReports.has(route.pendingReportId)) throw new Error(`OpenOracle report ${route.pendingReportId} is assigned to multiple coordinators`)
-		coordinators.add(coordinator)
-		coordinatorReports.set(route.pendingReportId, { coordinator, repToken })
+		coordinatorReports.set(route.pendingReportId, { callback, coordinator, repToken })
 	}
 	return {
 		coordinatorReports,
@@ -147,7 +148,7 @@ export function trustedOpenOracleReportPredicate(context: TrustedOpenOracleRepor
 			return sameAddress(report.game.callbackContract, zeroAddress) && callbackGasLimit === 0n
 		}
 		const route = trusted.coordinatorReports.get(report.reportId)
-		return route !== undefined && route.repToken === report.token2.toLowerCase() && route.coordinator === report.helper.creator.toLowerCase() && route.coordinator === report.game.callbackContract.toLowerCase()
+		return route !== undefined && route.repToken === report.token2.toLowerCase() && route.coordinator === report.helper.creator.toLowerCase() && route.callback === report.game.callbackContract.toLowerCase()
 	}
 }
 

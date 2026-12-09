@@ -9,7 +9,7 @@ import { canonicalLifecyclePresence, CHAOS_OPERATION_CATALOG, evaluateOperationC
 import { eligibleOperationPlans, urgentOperationPlans } from '../support/operation-plans.ts'
 import { validForkOutcomeRoutes } from '../../src/operations/fork-outcomes.ts'
 import type { OperationPlan } from '../../src/operations/types.ts'
-import { address, hash, snapshotFixture } from './fixture.ts'
+import { address, hash, reportCallback, snapshotFixture } from './fixture.ts'
 
 const permissiveOptions = {
 	allowHighRisk: true,
@@ -177,7 +177,7 @@ describe('chaos operation catalog', () => {
 		const pool = snapshot.pools[0]
 		if (pool === undefined) throw new Error('Pool fixture missing')
 		pool.pendingReportId = '42'
-		pool.reportEscrows = { '42': address(87) }
+		pool.reportSponsors = { '42': address(87) }
 		snapshot.reports = [
 			{
 				currentAmount1: '1000',
@@ -186,8 +186,8 @@ describe('chaos operation catalog', () => {
 				disputeDelay: '60',
 				escalationHalt: '100000',
 				flags: 7,
-				game: { callbackContract: address(87), callbackGasLimit: 500000, feePercentage: 0, lastReportOppoTime: '1', numReports: 1, protocolFee: 0, protocolFeeRecipient: address(30), settlerReward: '0' },
-				helper: { blockNumber: '99', blockTimestamp: '1999999500', creator: address(87) },
+				game: { callbackContract: reportCallback, callbackGasLimit: 500000, feePercentage: 0, lastReportOppoTime: '1', numReports: 1, protocolFee: 0, protocolFeeRecipient: address(30), settlerReward: '0' },
+				helper: { blockNumber: '99', blockTimestamp: '1999999500', creator: pool.priceFeed },
 				multiplier: 140,
 				openOracle: snapshot.deployments.openOracle,
 				reportId: '42',
@@ -210,7 +210,7 @@ describe('chaos operation catalog', () => {
 		const pool = snapshot.pools[0]
 		if (pool === undefined) throw new Error('Pool fixture missing')
 		pool.pendingReportId = '42'
-		pool.reportEscrows = { '42': address(87) }
+		pool.reportSponsors = { '42': address(87) }
 		const candidate = {
 			currentAmount1: '1000',
 			currentAmount2: '1000',
@@ -218,8 +218,8 @@ describe('chaos operation catalog', () => {
 			disputeDelay: '1',
 			escalationHalt: '100000',
 			flags: 7,
-			game: { callbackContract: address(87), callbackGasLimit: 8_000_001, feePercentage: 0, lastReportOppoTime: '1', numReports: 1, protocolFee: 0, protocolFeeRecipient: address(30), settlerReward: '0' },
-			helper: { blockNumber: '1', blockTimestamp: '1', creator: address(87) },
+			game: { callbackContract: reportCallback, callbackGasLimit: 8_000_001, feePercentage: 0, lastReportOppoTime: '1', numReports: 1, protocolFee: 0, protocolFeeRecipient: address(30), settlerReward: '0' },
+			helper: { blockNumber: '1', blockTimestamp: '1', creator: pool.priceFeed },
 			multiplier: 140,
 			openOracle: snapshot.deployments.openOracle,
 			reportId: '42',
@@ -351,9 +351,9 @@ describe('chaos operation catalog', () => {
 		const firstPool = snapshot.pools[0]
 		if (firstPool === undefined) throw new Error('OpenOracle dispute fixture is missing its first pool')
 		firstPool.pendingReportId = '41'
-		firstPool.reportEscrows = { '41': address(87) }
+		firstPool.reportSponsors = { '41': address(87) }
 		const secondCoordinator = address(91)
-		snapshot.pools.push({ ...firstPool, address: address(90), coordinator: secondCoordinator, priceFeed: address(81), pendingReportId: '42', reportEscrows: { '42': address(88) } })
+		snapshot.pools.push({ ...firstPool, address: address(90), coordinator: secondCoordinator, priceFeed: address(81), pendingReportId: '42', reportSponsors: { '42': address(88) } })
 		const report = {
 			currentAmount1: '1000',
 			currentAmount2: '1000',
@@ -361,8 +361,8 @@ describe('chaos operation catalog', () => {
 			disputeDelay: '60',
 			escalationHalt: '100000',
 			flags: 7,
-			game: { callbackContract: address(87), callbackGasLimit: 500000, feePercentage: 0, lastReportOppoTime: '1', numReports: 1, protocolFee: 0, protocolFeeRecipient: address(30), settlerReward: '0' },
-			helper: { blockNumber: '99', blockTimestamp: '1999999880', creator: address(87) },
+			game: { callbackContract: reportCallback, callbackGasLimit: 500000, feePercentage: 0, lastReportOppoTime: '1', numReports: 1, protocolFee: 0, protocolFeeRecipient: address(30), settlerReward: '0' },
+			helper: { blockNumber: '99', blockTimestamp: '1999999880', creator: firstPool.priceFeed },
 			multiplier: 140,
 			openOracle: snapshot.deployments.openOracle,
 			reportId: '41',
@@ -387,8 +387,7 @@ describe('chaos operation catalog', () => {
 
 		const competingReport = {
 			...report,
-			game: { ...report.game, callbackContract: address(88) },
-			helper: { ...report.helper, creator: address(88) },
+			helper: { ...report.helper, creator: address(81) },
 			reportId: '42',
 			stateHash: hash(42),
 		}
@@ -864,7 +863,7 @@ describe('chaos operation catalog', () => {
 		const pool = snapshot.pools[0]
 		if (pool === undefined) throw new Error('Pool fixture missing')
 		pool.pendingReportId = '42'
-		pool.reportEscrows = { '42': address(87) }
+		pool.reportSponsors = { '42': address(87) }
 		snapshot.reports.push({
 			currentAmount1: '1000',
 			currentAmount2: '1000',
@@ -874,8 +873,8 @@ describe('chaos operation catalog', () => {
 			disputeDelay: '60',
 			escalationHalt: '100000',
 			flags: 7,
-			game: { callbackContract: address(87), callbackGasLimit: 500000, feePercentage: 0, lastReportOppoTime: '1', numReports: 1, protocolFee: 0, protocolFeeRecipient: address(30), settlerReward: '0' },
-			helper: { blockNumber: '99', blockTimestamp: '1999999500', creator: address(87) },
+			game: { callbackContract: reportCallback, callbackGasLimit: 500000, feePercentage: 0, lastReportOppoTime: '1', numReports: 1, protocolFee: 0, protocolFeeRecipient: address(30), settlerReward: '0' },
+			helper: { blockNumber: '99', blockTimestamp: '1999999500', creator: pool.priceFeed },
 			multiplier: 140,
 			openOracle: snapshot.deployments.openOracle,
 			reportId: '42',
@@ -1103,7 +1102,7 @@ describe('chaos operation catalog', () => {
 		const pool = snapshot.pools[0]
 		if (pool === undefined) throw new Error('Pool fixture missing')
 		pool.pendingReportId = '42'
-		pool.reportEscrows = { '42': address(87) }
+		pool.reportSponsors = { '42': address(87) }
 		snapshot.reports.push({
 			currentAmount1: '1000',
 			currentAmount2: '1000',
@@ -1113,8 +1112,8 @@ describe('chaos operation catalog', () => {
 			disputeDelay: '60',
 			escalationHalt: '100000',
 			flags: 7,
-			game: { callbackContract: address(87), callbackGasLimit: 500000, feePercentage: 0, lastReportOppoTime: '1', numReports: 1, protocolFee: 0, protocolFeeRecipient: address(30), settlerReward: '0' },
-			helper: { blockNumber: '99', blockTimestamp: '1999999880', creator: address(87) },
+			game: { callbackContract: reportCallback, callbackGasLimit: 500000, feePercentage: 0, lastReportOppoTime: '1', numReports: 1, protocolFee: 0, protocolFeeRecipient: address(30), settlerReward: '0' },
+			helper: { blockNumber: '99', blockTimestamp: '1999999880', creator: pool.priceFeed },
 			multiplier: 140,
 			openOracle: snapshot.deployments.openOracle,
 			reportId: '42',

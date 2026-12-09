@@ -10,8 +10,7 @@ type Discovery = Omit<ContractMetadata, 'provenance'>
 const component = (name: keyof typeof securityPoolComponentKinds, address: Address): Discovery => ({ address, ...securityPoolComponentKinds[name] })
 
 /**
- * Follow immutable custody edges from canonical factory events, universe preparations, branch starts and
- * settled price reports. Every edge is read at the event's block and checked in the reverse direction, so an
+ * Follow immutable custody edges from canonical factory events, universe preparations and branch starts. Every edge is read at the event's block and checked in the reverse direction, so an
  * address is registered only when the component names the contract that named it.
  */
 export async function discoverSecurityPoolEventDependencies(emitter: ContractMetadata, decoded: DecodedRecord, read: StateRead): Promise<readonly Discovery[]> {
@@ -74,17 +73,6 @@ export async function discoverSecurityPoolEventDependencies(emitter: ContractMet
 		return [component('securityPool', securityPool), await discoverController(securityPool), await discoverServices(securityPool), ...(await discoverSettlement(securityPool)), await discoverReporters(securityPool), ...(await discoverCapital(securityPool, capitalUniverse))]
 	}
 	if (emitter.kind === 'securityPool' && decoded.name === 'UniversePrepared') return await discoverCapital(emitterAddress, universeArgument(decoded.arguments?.['universeId']))
-	// The escrow settles its report on the feed and then emits `ReportCompleted`, so the feed's decision (or its
-	// base-fee deferral) and the escrow's event share one transaction. Registering the escrow there lets the receipt supply its only event.
-	if (emitter.kind === 'sharedPoolPriceFeed' && (decoded.name === 'PriceReported' || decoded.name === 'PriceReportRejected' || decoded.name === 'PriceReportDeferred')) {
-		const report = decoded.arguments?.['reportId']
-		if ((typeof report !== 'string' && typeof report !== 'bigint') || !/^\d+$/.test(String(report))) throw new Error('Report decision is missing its report')
-		const candidate = await call(emitterAddress, 'sharedPoolPriceFeed', 'reportCandidates', [BigInt(report)])
-		if (!Array.isArray(candidate)) throw new Error('Report candidate returned an invalid tuple')
-		const escrow = address(candidate[0])
-		if (escrow === zeroAddress || address(await call(escrow, 'sharedPoolReportEscrow', 'feed')) !== emitterAddress) throw new Error('Report escrow binding mismatch')
-		return [component('reportEscrow', escrow)]
-	}
 	if (emitter.kind === 'securityPoolForkCoordinator' && decoded.name === 'BranchStarted') {
 		const universe = decoded.arguments?.['universeId']
 		if ((typeof universe !== 'string' && typeof universe !== 'bigint') || !/^\d+$/.test(String(universe))) throw new Error('Branch start is missing its universe')

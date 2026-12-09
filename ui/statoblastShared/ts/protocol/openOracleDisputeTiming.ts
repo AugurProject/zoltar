@@ -5,7 +5,7 @@ import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import type { ReadClient } from '@zoltar/ui-core-shared/types/contracts.js'
 import { getOpenOracleSettlementSafetyGuard } from './openOracleSettlementSafety.js'
 import { loadOpenOracleStoredState } from './openOracleState.js'
-import { isFeedAuthenticatedReportEscrow } from './openOracleSettlement.js'
+import { isFeedAuthenticatedReport } from './openOracleSettlement.js'
 import { disputeWindowTooShort, reportAlreadySettled } from '../copy/openOracle.js'
 
 // Keep seconds and block clocks separate; neither reserve guarantees arbitrary inclusion delays.
@@ -23,7 +23,7 @@ export async function requireOpenOracleDisputeSubmissionWindow(client: Pick<Read
 	const [state, block] = await Promise.all([loadOpenOracleStoredState(client, address, reportId), client.getBlock()])
 	if (state.settled) throw new Error(reportAlreadySettled)
 	const timeType = hasOpenOracleFlag(state.latest.game, OPEN_ORACLE_FLAG_TIME_TYPE)
-	const trustedSettlementCallback = await isFeedAuthenticatedReportEscrow(client, address, state.latest.game.callbackContract, reportId)
+	const trustedSettlementCallback = await isFeedAuthenticatedReport(client, address, state.latest.game.callbackContract, reportId)
 	const safetyGuard = getOpenOracleSettlementSafetyGuard({ ...state.latest.game, timeType, trustedSettlementCallback })
 	if (safetyGuard !== undefined) throw new Error(safetyGuard)
 	const currentClock = timeType ? block.timestamp : block.number

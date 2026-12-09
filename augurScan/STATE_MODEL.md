@@ -49,7 +49,7 @@ The same separation applies across the indexed domains:
 
 | Surface | Retained evidence | Current materialization |
 | --- | --- | --- |
-| OpenOracle reports | Submitted, disputed, settled, rejected, and recovery occurrences plus coordinator decisions and the report escrow's `ReportCompleted` | Latest report round and lifecycle state |
+| OpenOracle reports | Submitted, disputed, settled, rejected, and recovery occurrences plus coordinator decisions | Latest report round and lifecycle state |
 | Escalations and auctions | Deposits, claims, bids, settlements, refunds, and lifecycle events, plus the reporter ledger's `GameRegistered` and `ReporterFinalityScheduled` for the game they name | Current totals, outcome state, and clearing summary |
 | Statoblast risk | Question accounting checkpoints and tagged pool reads; capital-ledger events and every retained tagged `capital-ledger` and `capital-owner` read, and the one-time `capital-position` read of each position's owner | Latest pool settlement state; each owner's latest principal, commitment and health per universe ledger; the liquidation feed of take-overs, cures and report operations |
 | Trading | Pair identity, reserve synchronization, swaps, liquidity events, and LP transfers, joined at read time with pool complete-set events and share transfers | Current market summary, ETH volume, market activity, account profit and loss, positions, and bounded analytics |

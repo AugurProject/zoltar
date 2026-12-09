@@ -32,11 +32,11 @@ import {
 	wrapWeth,
 } from '../testSupport/simulator/utils/contracts/statoblast'
 import {
-	statoblast_SharedPoolReportEscrow_SharedPoolReportEscrow as escrowArtifact,
 	ReputationToken_ReputationToken,
 	statoblast_WETH9_WETH9,
 	test_statoblast_OpenOracleAdversarialHarnesses_OpenOracleRejectingETHReceiver as rejectingEthReceiverArtifact,
 	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact,
+	statoblast_SharedPoolReportCallback_SharedPoolReportCallback as reportCallbackArtifact,
 	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed,
 	statoblast_openOracle_OpenOracle_OpenOracle,
 } from '../types/contractArtifact'
@@ -120,8 +120,9 @@ describe('Shared security pool oracle security regressions', () => {
 		await client.waitForTransactionReceipt({ hash: requestHash })
 	}
 	const configuredMinimum = async (exposure = 0n) => (await client.readContract({ abi: feedArtifact.abi, address: priceFeed, functionName: 'minimumReportCollateral' })) + (exposure + 99n) / 100n
-	const escrowFor = async (reportId: bigint) => (await client.readContract({ abi: feedArtifact.abi, address: priceFeed, functionName: 'reportCandidates', args: [reportId] }))[0]
+	const sponsorFor = async (reportId: bigint) => (await client.readContract({ abi: feedArtifact.abi, address: priceFeed, functionName: 'reportCandidates', args: [reportId] }))[0]
 	const getOpenOracleHeldBalance = (holder: `0x${string}`, token: `0x${string}`) => client.readContract({ abi: statoblast_openOracle_OpenOracle_OpenOracle.abi, address: getInfraContractAddresses().openOracle, functionName: 'tokenHolder', args: [holder, token] })
+	const withdrawOpenOracleCredit = (sender: WriteClient, token: `0x${string}`, amount: bigint) => writeContractAndWait(sender, () => sender.writeContract({ abi: statoblast_openOracle_OpenOracle_OpenOracle.abi, address: getInfraContractAddresses().openOracle, functionName: 'withdraw', args: [token, amount] }))
 	const executeThroughRejectingReceiver = async (receiver: Address, target: Address, data: Hex, value = 0n) => {
 		const hash = await client.writeContract({
 			abi: rejectingEthReceiverArtifact.abi,
@@ -321,6 +322,10 @@ describe('Shared security pool oracle security regressions', () => {
 		const pendingState = (await loadOpenOracleEventState(client, pendingReportId)).latest
 		const sponsorRepBalanceAfterRequest = await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address)
 		const sponsorWethBalanceAttoEthAfterRequest = await getERC20Balance(client, WETH_ADDRESS, client.account.address)
+		const sponsor = await sponsorFor(pendingReportId)
+		assert.strictEqual(sponsor, client.account.address, 'the requester should be the recorded sponsor')
+		const sponsorRepCreditBeforeSettlement = await getOpenOracleHeldBalance(sponsor, addressString(GENESIS_REPUTATION_TOKEN))
+		const sponsorWethCreditBeforeSettlement = await getOpenOracleHeldBalance(sponsor, WETH_ADDRESS)
 
 		await settlePendingReportWithFailedCallback(pendingReportId)
 
@@ -328,8 +333,8 @@ describe('Shared security pool oracle security regressions', () => {
 		assert.strictEqual(pendingReportIdAfterSettlement, pendingReportId, 'failed callbacks should leave recovery work to the coordinator recovery function')
 		assert.strictEqual(await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address), sponsorRepBalanceAfterRequest, 'failed callback settlement should not return REP before recovery')
 		assert.strictEqual(await getERC20Balance(client, WETH_ADDRESS, client.account.address), sponsorWethBalanceAttoEthAfterRequest, 'failed callback settlement should not return WETH before recovery')
-		assert.strictEqual(await getOpenOracleHeldBalance(await escrowFor(pendingReportId), addressString(GENESIS_REPUTATION_TOKEN)), pendingState.game.currentAmount2 + 1n, 'failed callback settlement should credit the coordinator REP balance')
-		assert.strictEqual(await getOpenOracleHeldBalance(await escrowFor(pendingReportId), WETH_ADDRESS), pendingState.game.currentAmount1 + 1n, 'failed callback settlement should credit the coordinator WETH balance')
+		assert.strictEqual(await getOpenOracleHeldBalance(sponsor, addressString(GENESIS_REPUTATION_TOKEN)), sponsorRepCreditBeforeSettlement + pendingState.game.currentAmount2, 'failed callback settlement should credit the sponsor REP balance')
+		assert.strictEqual(await getOpenOracleHeldBalance(sponsor, WETH_ADDRESS), sponsorWethCreditBeforeSettlement + pendingState.game.currentAmount1, 'failed callback settlement should credit the sponsor WETH balance')
 
 		const recoveryHash = await recoverSettledPendingReport(client, priceOracle)
 		const recoveryReceipt = await client.waitForTransactionReceipt({
@@ -362,16 +367,16 @@ describe('Shared security pool oracle security regressions', () => {
 		assert.strictEqual(recoveryLog.args.pendingReportMaxSettlementBaseFeeAttoEthPerGas, pendingMaxSettlementBaseFeeAfterRecovery, 'PendingReportRecovered should expose the cleared basefee guard')
 		assert.strictEqual(recoveryLog.args.lastPrice, lastPriceAfterRecovery, 'PendingReportRecovered should expose the accepted last price')
 		assert.strictEqual(recoveryLog.args.lastSettlementTimestamp, lastSettlementTimestampAfterRecovery, 'PendingReportRecovered should expose the accepted settlement timestamp')
-		const escrow = await escrowFor(pendingReportId)
 		assert.strictEqual(await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address), sponsorRepBalanceAfterRequest, 'recovery must not transfer sponsor REP')
 		assert.strictEqual(await getERC20Balance(client, WETH_ADDRESS, client.account.address), sponsorWethBalanceAttoEthAfterRequest, 'recovery must not transfer sponsor WETH')
-		assert.strictEqual(await getOpenOracleHeldBalance(escrow, addressString(GENESIS_REPUTATION_TOKEN)), pendingState.game.currentAmount2 + 1n, 'recovery must retain withdrawable REP credit')
-		assert.strictEqual(await getOpenOracleHeldBalance(escrow, WETH_ADDRESS), pendingState.game.currentAmount1 + 1n, 'recovery must retain withdrawable WETH credit')
-		await writeContractAndWait(client, () => client.writeContract({ abi: escrowArtifact.abi, address: escrow, functionName: 'withdrawFunding' }))
+		assert.strictEqual(await getOpenOracleHeldBalance(sponsor, addressString(GENESIS_REPUTATION_TOKEN)), sponsorRepCreditBeforeSettlement + pendingState.game.currentAmount2, 'recovery must retain withdrawable REP credit')
+		assert.strictEqual(await getOpenOracleHeldBalance(sponsor, WETH_ADDRESS), sponsorWethCreditBeforeSettlement + pendingState.game.currentAmount1, 'recovery must retain withdrawable WETH credit')
+		await withdrawOpenOracleCredit(client, addressString(GENESIS_REPUTATION_TOKEN), pendingState.game.currentAmount2)
+		await withdrawOpenOracleCredit(client, WETH_ADDRESS, pendingState.game.currentAmount1)
 		assert.strictEqual(await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address), sponsorRepBalanceAfterRequest + pendingState.game.currentAmount2, 'withdrawal should return the settled REP amount to the sponsor')
 		assert.strictEqual(await getERC20Balance(client, WETH_ADDRESS, client.account.address), sponsorWethBalanceAttoEthAfterRequest + pendingState.game.currentAmount1, 'withdrawal should return the settled WETH amount to the sponsor')
-		assert.strictEqual(await getOpenOracleHeldBalance(await escrowFor(pendingReportId), addressString(GENESIS_REPUTATION_TOKEN)), 1n, 'withdrawal should drain the escrow REP credit to its sentinel')
-		assert.strictEqual(await getOpenOracleHeldBalance(await escrowFor(pendingReportId), WETH_ADDRESS), 1n, 'withdrawal should drain the escrow WETH credit to its sentinel')
+		assert.strictEqual(await getOpenOracleHeldBalance(sponsor, addressString(GENESIS_REPUTATION_TOKEN)), sponsorRepCreditBeforeSettlement, 'withdrawal should drain the settled REP credit')
+		assert.strictEqual(await getOpenOracleHeldBalance(sponsor, WETH_ADDRESS), sponsorWethCreditBeforeSettlement, 'withdrawal should drain the settled WETH credit')
 
 		await requestPriceWithValue(client, priceOracle, costAttoEth)
 		const nextPendingReportId = await getPendingReportId(client, priceOracle)
@@ -469,26 +474,34 @@ describe('Shared security pool oracle security regressions', () => {
 		await approveToken(client, addressString(GENESIS_REPUTATION_TOKEN), priceOracle)
 		const wethBalanceAttoEthBeforeRequest = await getERC20Balance(client, WETH_ADDRESS, client.account.address)
 		const repBalanceBeforeRequest = await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address)
+		const feedWethBeforeRequest = await getERC20Balance(client, WETH_ADDRESS, priceFeed)
+		const feedRepBeforeRequest = await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), priceFeed)
 
 		await requestPriceWithValue(client, priceOracle, await getRequestPriceCostAttoEth(client, priceOracle), proposedRepPerEthPrice, requestedInitialAttoWeth)
 		const reportId = await getPendingReportId(client, priceOracle)
+		// Reporting initializes the sponsor's one-unit OpenOracle sentinels, so credit is measured after the request.
+		const wethCreditAfterRequest = await getOpenOracleHeldBalance(client.account.address, WETH_ADDRESS)
+		const repCreditAfterRequest = await getOpenOracleHeldBalance(client.account.address, addressString(GENESIS_REPUTATION_TOKEN))
 		const reportMeta = await getOpenOracleReportMeta(client, reportId)
 		const reportStatus = await getOpenOracleReportStatus(client, reportId)
-		assert.strictEqual(reportStatus.currentReporter, await escrowFor(reportId), 'each report must own an isolated sponsor escrow')
+		assert.strictEqual(reportStatus.currentReporter, client.account.address, 'each report must name its sponsor as reporter')
+		assert.strictEqual(await sponsorFor(reportId), client.account.address, 'the feed must record the requester as sponsor')
+		assert.strictEqual(await getERC20Balance(client, WETH_ADDRESS, priceFeed), feedWethBeforeRequest, 'the feed must pass sponsor WETH through to OpenOracle')
+		assert.strictEqual(await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), priceFeed), feedRepBeforeRequest, 'the feed must pass sponsor REP through to OpenOracle')
 		assert.strictEqual(await getERC20Balance(client, WETH_ADDRESS, client.account.address), wethBalanceAttoEthBeforeRequest - requestedInitialAttoWeth, 'the pending report should hold the sponsored WETH')
 		assert.strictEqual(await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address), repBalanceBeforeRequest - requestedInitialAttoWeth, 'the pending report should hold the sponsored REP')
 
 		await mockWindow.advanceTime(BigInt(reportMeta.settlementTime) + 1n)
 		await openOracleSettle(client, reportId)
-		const escrow = await escrowFor(reportId)
 		assert.strictEqual(await client.readContract({ abi: feedArtifact.abi, address: priceFeed, functionName: 'reportOutcome', args: [reportId] }), 1n, 'settlement should accept the report before withdrawal')
 		assert.strictEqual(await getERC20Balance(client, WETH_ADDRESS, client.account.address), wethBalanceAttoEthBeforeRequest - requestedInitialAttoWeth, 'acceptance must not transfer sponsor WETH')
 		assert.strictEqual(await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address), repBalanceBeforeRequest - requestedInitialAttoWeth, 'acceptance must not transfer sponsor REP')
-		assert.strictEqual(await getOpenOracleHeldBalance(escrow, WETH_ADDRESS), requestedInitialAttoWeth + 1n, 'settlement must retain withdrawable WETH credit')
-		assert.strictEqual(await getOpenOracleHeldBalance(escrow, addressString(GENESIS_REPUTATION_TOKEN)), requestedInitialAttoWeth + 1n, 'settlement must retain withdrawable REP credit')
-		await writeContractAndWait(client, () => client.writeContract({ abi: escrowArtifact.abi, address: escrow, functionName: 'withdrawFunding' }))
-		assert.strictEqual(await getERC20Balance(client, WETH_ADDRESS, client.account.address), wethBalanceAttoEthBeforeRequest, 'withdrawal should return the escrow reporter WETH to the sponsor')
-		assert.strictEqual(await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address), repBalanceBeforeRequest, 'withdrawal should return the escrow reporter REP to the sponsor')
+		assert.strictEqual(await getOpenOracleHeldBalance(client.account.address, WETH_ADDRESS), wethCreditAfterRequest + requestedInitialAttoWeth, 'settlement must credit withdrawable WETH to the sponsor')
+		assert.strictEqual(await getOpenOracleHeldBalance(client.account.address, addressString(GENESIS_REPUTATION_TOKEN)), repCreditAfterRequest + requestedInitialAttoWeth, 'settlement must credit withdrawable REP to the sponsor')
+		await withdrawOpenOracleCredit(client, WETH_ADDRESS, requestedInitialAttoWeth)
+		await withdrawOpenOracleCredit(client, addressString(GENESIS_REPUTATION_TOKEN), requestedInitialAttoWeth)
+		assert.strictEqual(await getERC20Balance(client, WETH_ADDRESS, client.account.address), wethBalanceAttoEthBeforeRequest, 'withdrawal should return the reported WETH to the sponsor')
+		assert.strictEqual(await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address), repBalanceBeforeRequest, 'withdrawal should return the reported REP to the sponsor')
 	})
 
 	test('request-block WETH sizing preserves the submitted REP per ETH price after basefee moves', async () => {
@@ -580,7 +593,7 @@ describe('Shared security pool oracle security regressions', () => {
 		assert.strictEqual(await getIsPriceValid(client, priceOracle), false, 'the cached price should remain stale after expiry')
 	})
 
-	test('withdrawal distinguishes direct coordinator balances from OpenOracle escrow credits', async () => {
+	test('sponsor withdrawal distinguishes direct coordinator balances from sponsor OpenOracle credits', async () => {
 		const donor = createWriteClient(mockWindow, TEST_ADDRESSES[1])
 		const donatedWeth = 3n * 10n ** 15n
 		const donatedRep = 5n * 10n ** 18n
@@ -618,10 +631,11 @@ describe('Shared security pool oracle security regressions', () => {
 
 		await requestPriceWithValue(client, priceOracle, await getRequestPriceCostAttoEth(client, priceOracle), proposedRepPerEthPrice, requestedInitialAttoWeth)
 		const reportId = await getPendingReportId(client, priceOracle)
-		const openOracleWethBeforeDonation = await getOpenOracleHeldBalance(await escrowFor(reportId), WETH_ADDRESS)
-		const openOracleRepBeforeDonation = await getOpenOracleHeldBalance(await escrowFor(reportId), addressString(GENESIS_REPUTATION_TOKEN))
-		assert.strictEqual(openOracleWethBeforeDonation, 1n, 'a pending report should leave only the coordinator WETH sentinel outside the game')
-		assert.strictEqual(openOracleRepBeforeDonation, 1n, 'a pending report should leave only the coordinator REP sentinel outside the game')
+		const sponsor = await sponsorFor(reportId)
+		const openOracleWethBeforeDonation = await getOpenOracleHeldBalance(sponsor, WETH_ADDRESS)
+		const openOracleRepBeforeDonation = await getOpenOracleHeldBalance(sponsor, addressString(GENESIS_REPUTATION_TOKEN))
+		assert.strictEqual(await getERC20Balance(client, WETH_ADDRESS, priceOracle), coordinatorWethSurplus, 'report funding must pass through without touching unsolicited coordinator WETH')
+		assert.strictEqual(await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), priceOracle), coordinatorRepSurplus, 'report funding must pass through without touching unsolicited coordinator REP')
 
 		await wrapWeth(donor, openOracleDonatedWeth)
 		await approveToken(donor, WETH_ADDRESS, openOracle)
@@ -634,27 +648,31 @@ describe('Shared security pool oracle security regressions', () => {
 				abi: statoblast_openOracle_OpenOracle_OpenOracle.abi,
 				functionName: 'deposit',
 				address: openOracle,
-				args: [token, amount, await escrowFor(reportId)],
+				args: [token, amount, sponsor],
 			})
 			await donor.waitForTransactionReceipt({ hash: depositHash })
 		}
-		assert.strictEqual(await getOpenOracleHeldBalance(await escrowFor(reportId), WETH_ADDRESS), openOracleWethBeforeDonation + openOracleDonatedWeth, 'permissionless OpenOracle deposits should credit the coordinator beneficiary balance')
-		assert.strictEqual(await getOpenOracleHeldBalance(await escrowFor(reportId), addressString(GENESIS_REPUTATION_TOKEN)), openOracleRepBeforeDonation + openOracleDonatedRep, 'permissionless OpenOracle REP deposits should credit the same coordinator beneficiary balance')
+		assert.strictEqual(await getOpenOracleHeldBalance(sponsor, WETH_ADDRESS), openOracleWethBeforeDonation + openOracleDonatedWeth, 'permissionless OpenOracle deposits should credit the sponsor beneficiary balance')
+		assert.strictEqual(await getOpenOracleHeldBalance(sponsor, addressString(GENESIS_REPUTATION_TOKEN)), openOracleRepBeforeDonation + openOracleDonatedRep, 'permissionless OpenOracle REP deposits should credit the same sponsor beneficiary balance')
 
 		const reportMeta = await getOpenOracleReportMeta(client, reportId)
 		await mockWindow.advanceTime(BigInt(reportMeta.settlementTime) + 1n)
 		await openOracleSettle(client, reportId)
 
-		const escrow = await escrowFor(reportId)
 		assert.strictEqual(await getERC20Balance(client, WETH_ADDRESS, client.account.address), sponsorWethBeforeRequest - requestedInitialAttoWeth, 'settlement must leave sponsor WETH unchanged until withdrawal')
 		assert.strictEqual(await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address), sponsorRepBeforeRequest - requestedInitialAttoWeth, 'settlement must leave sponsor REP unchanged until withdrawal')
-		assert.strictEqual(await getOpenOracleHeldBalance(escrow, WETH_ADDRESS), requestedInitialAttoWeth + openOracleDonatedWeth + 1n, 'escrow credit must retain settled and donated WETH')
-		assert.strictEqual(await getOpenOracleHeldBalance(escrow, addressString(GENESIS_REPUTATION_TOKEN)), requestedInitialAttoWeth + openOracleDonatedRep + 1n, 'escrow credit must retain settled and donated REP')
-		await writeContractAndWait(donor, () => donor.writeContract({ abi: escrowArtifact.abi, address: escrow, functionName: 'withdrawFunding' }))
-		assert.strictEqual(await getERC20Balance(client, WETH_ADDRESS, client.account.address), sponsorWethBeforeRequest + openOracleDonatedWeth, 'withdrawal should send the sponsor every withdrawable WETH credit held internally for the escrow')
-		assert.strictEqual(await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address), sponsorRepBeforeRequest + openOracleDonatedRep, 'withdrawal should send the sponsor every withdrawable REP credit held internally for the escrow')
-		assert.strictEqual(await getOpenOracleHeldBalance(await escrowFor(reportId), WETH_ADDRESS), 1n, 'withdrawal should drain the escrow OpenOracle WETH credit to its sentinel')
-		assert.strictEqual(await getOpenOracleHeldBalance(await escrowFor(reportId), addressString(GENESIS_REPUTATION_TOKEN)), 1n, 'withdrawal should drain the escrow OpenOracle REP credit to its sentinel')
+		assert.strictEqual(await getOpenOracleHeldBalance(sponsor, WETH_ADDRESS), openOracleWethBeforeDonation + requestedInitialAttoWeth + openOracleDonatedWeth, 'sponsor credit must retain settled and donated WETH')
+		assert.strictEqual(await getOpenOracleHeldBalance(sponsor, addressString(GENESIS_REPUTATION_TOKEN)), openOracleRepBeforeDonation + requestedInitialAttoWeth + openOracleDonatedRep, 'sponsor credit must retain settled and donated REP')
+		await withdrawOpenOracleCredit(donor, WETH_ADDRESS, requestedInitialAttoWeth + openOracleDonatedWeth)
+		await withdrawOpenOracleCredit(donor, addressString(GENESIS_REPUTATION_TOKEN), requestedInitialAttoWeth + openOracleDonatedRep)
+		assert.strictEqual(await getOpenOracleHeldBalance(sponsor, WETH_ADDRESS), openOracleWethBeforeDonation + requestedInitialAttoWeth + openOracleDonatedWeth, 'another account cannot withdraw the sponsor WETH credit')
+		assert.strictEqual(await getOpenOracleHeldBalance(sponsor, addressString(GENESIS_REPUTATION_TOKEN)), openOracleRepBeforeDonation + requestedInitialAttoWeth + openOracleDonatedRep, 'another account cannot withdraw the sponsor REP credit')
+		await withdrawOpenOracleCredit(client, WETH_ADDRESS, requestedInitialAttoWeth + openOracleDonatedWeth)
+		await withdrawOpenOracleCredit(client, addressString(GENESIS_REPUTATION_TOKEN), requestedInitialAttoWeth + openOracleDonatedRep)
+		assert.strictEqual(await getERC20Balance(client, WETH_ADDRESS, client.account.address), sponsorWethBeforeRequest + openOracleDonatedWeth, 'withdrawal should send the sponsor every withdrawable WETH credit held internally for it')
+		assert.strictEqual(await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address), sponsorRepBeforeRequest + openOracleDonatedRep, 'withdrawal should send the sponsor every withdrawable REP credit held internally for it')
+		assert.strictEqual(await getOpenOracleHeldBalance(sponsor, WETH_ADDRESS), openOracleWethBeforeDonation, 'withdrawal should drain the settled and donated WETH credit')
+		assert.strictEqual(await getOpenOracleHeldBalance(sponsor, addressString(GENESIS_REPUTATION_TOKEN)), openOracleRepBeforeDonation, 'withdrawal should drain the settled and donated REP credit')
 		assert.strictEqual(await getERC20Balance(client, WETH_ADDRESS, priceOracle), coordinatorWethSurplus, 'withdrawal must not sweep unsolicited coordinator WETH into sponsor proceeds')
 		assert.strictEqual(await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), priceOracle), coordinatorRepSurplus, 'withdrawal must not sweep unsolicited coordinator REP into sponsor proceeds')
 	})
@@ -849,12 +867,15 @@ describe('Shared security pool oracle security regressions', () => {
 		assert.strictEqual(await getPendingReportId(client, priceOracle), 0n)
 		await requestPrice(client, priceOracle)
 		const firstId = await getPendingReportId(client, priceOracle)
-		const escrow = await escrowFor(firstId)
-		await assert.rejects(client.writeContract({ abi: feedArtifact.abi, address: priceFeed, functionName: 'settleReport', args: [firstId, 1n, 1n] }), /Wrong report escrow/)
-		await assert.rejects(client.writeContract({ abi: escrowArtifact.abi, address: escrow, functionName: 'openOracleCallback', args: [firstId, 1n, 1n, 0n, priceOracle, priceOracle] }), /Wrong escrow report/)
-		await mockWindow.impersonateAccount(getInfraContractAddresses().openOracle)
-		const oracleClient = createWriteClient(mockWindow, BigInt(getInfraContractAddresses().openOracle))
-		await assert.rejects(oracleClient.writeContract({ abi: escrowArtifact.abi, address: escrow, functionName: 'openOracleCallback', args: [firstId + 1n, 1n, 1n, 0n, priceOracle, priceOracle] }), /Wrong escrow report/)
+		const relay = await client.readContract({ abi: feedArtifact.abi, address: priceFeed, functionName: 'reportCallback' })
+		const report = (await loadOpenOracleEventState(client, firstId)).latest.game
+		assert.strictEqual(report.callbackContract.toLowerCase(), relay.toLowerCase(), 'reports must settle through the feed callback relay')
+		await assert.rejects(client.writeContract({ abi: feedArtifact.abi, address: priceFeed, functionName: 'settleReport', args: [firstId, 1n, 1n] }), /Unknown report callback/)
+		await assert.rejects(client.writeContract({ abi: reportCallbackArtifact.abi, address: relay, functionName: 'openOracleCallback', args: [firstId, 1n, 1n, 0n, priceOracle, priceOracle] }), /Callback not from OpenOracle/)
+		await mockWindow.impersonateAccount(relay)
+		await mockWindow.setBalance(relay, 10n ** 18n)
+		const relayClient = createWriteClient(mockWindow, BigInt(relay))
+		await assert.rejects(relayClient.writeContract({ abi: feedArtifact.abi, address: priceFeed, functionName: 'settleReport', args: [firstId + 1n, 1n, 1n] }), /Unknown report callback/)
 		assert.strictEqual(await client.readContract({ abi: feedArtifact.abi, address: priceFeed, functionName: 'reportOutcome', args: [firstId] }), 0n)
 		await requestPrice(client, priceOracle)
 		assert.ok((await getPendingReportId(client, priceOracle)) > firstId, 'one pending report must not block other sponsors')

@@ -4,6 +4,8 @@ import type { EcosystemSnapshot, OracleGameSnapshot, PoolSnapshot } from '../../
 import type { GenesisInitializationState } from '../../src/runtime/selection.ts'
 
 export const address = (value: number): Address => getAddress(`0x${value.toString(16).padStart(40, '0')}`)
+/** Settlement callback relay shared by every fixture feed. */
+export const reportCallback = address(79)
 export const hash = (value: number): Hash => `0x${value.toString(16).padStart(64, '0')}`
 
 /** Planning limits that admit every catalog operation above the standard wallet reserves; tests override what they exercise. */
@@ -95,6 +97,7 @@ export function snapshotFixture(): EcosystemSnapshot {
 				},
 				pendingReportId: '0',
 				pendingReportSettled: false,
+				reportCallback,
 				parent: address(0),
 				questionId: '77',
 				questionOutcome: 3,
@@ -174,19 +177,19 @@ export function completeGenesisInitializationState(overrides: Partial<GenesisIni
 	}
 }
 
-/** The OpenOracle report with id 42 that `pool` has pending, created and called back through an authenticated report escrow; tests override what they exercise. */
+/** The OpenOracle report with id 42 that `pool` has pending, created by its shared price feed, with the feed's callback relay, for an authenticated sponsor; tests override what they exercise. */
 export function pendingPoolReportFixture(snapshot: EcosystemSnapshot, pool: PoolSnapshot, overrides: Partial<OracleGameSnapshot> = {}): OracleGameSnapshot {
-	const escrow = address(87)
-	pool.reportEscrows = { ...pool.reportEscrows, [overrides.reportId ?? '42']: escrow }
+	const sponsor = address(87)
+	pool.reportSponsors = { ...pool.reportSponsors, [overrides.reportId ?? '42']: sponsor }
 	return {
 		currentAmount1: '1000',
 		currentAmount2: '1000',
-		currentReporter: escrow,
+		currentReporter: sponsor,
 		disputeDelay: '60',
 		escalationHalt: '100000',
 		flags: 7,
-		game: { callbackContract: escrow, callbackGasLimit: 500000, feePercentage: 0, lastReportOppoTime: '1', numReports: 1, protocolFee: 0, protocolFeeRecipient: address(30), settlerReward: '0' },
-		helper: { blockNumber: '99', blockTimestamp: '1999999500', creator: escrow },
+		game: { callbackContract: reportCallback, callbackGasLimit: 500000, feePercentage: 0, lastReportOppoTime: '1', numReports: 1, protocolFee: 0, protocolFeeRecipient: address(30), settlerReward: '0' },
+		helper: { blockNumber: '99', blockTimestamp: '1999999500', creator: pool.priceFeed },
 		multiplier: 140,
 		openOracle: snapshot.deployments.openOracle,
 		reportId: '42',

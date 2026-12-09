@@ -17,17 +17,18 @@ test('deduplicates shared question report aliases while rejecting inconsistent r
 	if (first === undefined) throw new Error('Missing pool')
 	first.priceFeed = address(80)
 	first.pendingReportId = '42'
-	first.reportEscrows = { '41': address(86), '42': address(84) }
+	first.reportCallback = address(79)
+	first.reportSponsors = { '41': address(86), '42': address(84) }
 	const second = { ...first, address: address(81), coordinator: address(82) }
 	const routes = canonicalPoolReportRoutes([first, second])
 	expect(routes).toEqual([
-		{ coordinator: address(86), pendingReportId: '41', repToken: first.repToken },
-		{ coordinator: address(84), pendingReportId: '42', repToken: first.repToken },
+		{ callback: address(79), coordinator: address(80), pendingReportId: '41', repToken: first.repToken },
+		{ callback: address(79), coordinator: address(80), pendingReportId: '42', repToken: first.repToken },
 	])
 	const trust = { ...indexTrust, ...indexDeployments, coordinatorReports: routes, wallet: address(1) }
 	expect(() => trustedOpenOracleReportPredicate(trust)).not.toThrow()
 	second.priceFeed = address(83)
-	second.reportEscrows = { '42': address(85) }
+	second.reportSponsors = { '42': address(85) }
 	expect(() => trustedOpenOracleReportPredicate({ ...trust, coordinatorReports: canonicalPoolReportRoutes([first, second]) })).toThrow('assigned to multiple coordinators')
 })
 
@@ -450,7 +451,7 @@ describe('durable protocol index', () => {
 		const coordinatorReport = canonicalLog({
 			address: indexDeployments.openOracle,
 			blockNumber: 10n,
-			data: packedReport({ callbackContract: address(20), callbackGasLimit: 4_000_000n, creator: address(20), currentReporter: address(20) }),
+			data: packedReport({ callbackContract: address(25), callbackGasLimit: 4_000_000n, creator: address(20), currentReporter: address(20) }),
 			logIndex: 1,
 			topics: [reportSubmittedTopic, toHex(2n, { size: 32 })],
 		})
@@ -468,15 +469,24 @@ describe('durable protocol index', () => {
 			logIndex: 3,
 			topics: [reportSubmittedTopic, toHex(4n, { size: 32 })],
 		})
+		// The feed created this report, but it does not settle through the feed's callback relay.
+		const wrongCallbackReport = canonicalLog({
+			address: indexDeployments.openOracle,
+			blockNumber: 10n,
+			data: packedReport({ callbackContract: address(20), callbackGasLimit: 4_000_000n, creator: address(20), currentReporter: address(20) }),
+			logIndex: 4,
+			topics: [reportSubmittedTopic, toHex(5n, { size: 32 })],
+		})
 		const oracleReads: bigint[] = []
 		const update = await updateProtocolIndex({
 			anchorBlockNumber: 10n,
 			auctionAddresses: [],
 			chainId: 31337,
-			client: eventIndexClient([signerReport, coordinatorReport, hostileTokenReport, excessiveCallbackReport], oracleReads),
+			client: eventIndexClient([signerReport, coordinatorReport, hostileTokenReport, excessiveCallbackReport, wrongCallbackReport], oracleReads),
 			coordinatorReports: [
-				{ coordinator: address(20), pendingReportId: '2', repToken: address(10) },
-				{ coordinator: address(21), pendingReportId: '4', repToken: address(10) },
+				{ callback: address(25), coordinator: address(20), pendingReportId: '2', repToken: address(10) },
+				{ callback: address(21), coordinator: address(21), pendingReportId: '4', repToken: address(10) },
+				{ callback: address(25), coordinator: address(20), pendingReportId: '5', repToken: address(10) },
 			],
 			escalationGames: [],
 			maximumSettlementStepGasLimit: OPEN_ORACLE_SETTLEMENT_STEP_GAS_LIMIT,

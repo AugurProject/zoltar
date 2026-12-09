@@ -1,5 +1,5 @@
 import { securityPoolTakeoverSource } from '@zoltar/statoblast-shared/statoblast/securityPool'
-import { wrapWeth } from '../../testSupport/simulator/utils/contracts/statoblast'
+import { withdrawSettledReportFunding, wrapWeth } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { describe, expect, test } from 'bun:test'
 import { encodeFunctionData, getAddress, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { prepareSecurityPoolCollateralRepairAuction, repairAuctionPositionOf } from './securityPoolCollateralRepairAuctionFixture'
@@ -10,8 +10,6 @@ import { addRepToMigrationBalance, forkUniverse, getZoltarForkThreshold, splitMi
 import { approveToken } from '../../testSupport/simulator/utils/utilities'
 import {
 	statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact,
-	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact,
-	statoblast_SharedPoolReportEscrow_SharedPoolReportEscrow as escrowArtifact,
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
@@ -95,9 +93,8 @@ describe('Statoblast: collateral-repair-auction lifecycle gas baselines', () => 
 		const { owner, other, mock } = context
 		const renewDistressedPrice = async () => {
 			const reportId = await context.report(20n * unit, 5n * unit)
-			const [escrow] = await owner.readContract({ abi: feedArtifact.abi, address: context.feed, functionName: 'reportCandidates', args: [reportId] })
 			// Recycling report inventory is a separate action from accepting its price.
-			await writeContractAndWait(owner, () => owner.writeContract({ abi: escrowArtifact.abi, address: escrow, functionName: 'withdrawFunding' }))
+			await withdrawSettledReportFunding(owner, reportId)
 		}
 		const keeper = createWriteClient(mock, TEST_ADDRESSES[3])
 		const stranger = createWriteClient(mock, TEST_ADDRESSES[4])

@@ -10,6 +10,7 @@ const openOracle = '0x0000000000000000000000000000000000000003' as Address
 const weth = '0x0000000000000000000000000000000000000004' as Address
 const rep = '0x0000000000000000000000000000000000000005' as Address
 const feeRecipient = '0x0000000000000000000000000000000000000006' as Address
+const relay = '0x0000000000000000000000000000000000000007' as Address
 
 const policy = {
 	callbackGasLimit: 4_000_000n,
@@ -58,13 +59,15 @@ const report = {
 } satisfies OpenOracleStatePreimage
 
 describe('trusted coordinator game policy', () => {
-	test('authenticates each shared candidate escrow only for its canonical report id', () => {
-		const sharedPolicy = { ...policy, reportEscrows: { '7': other } }
-		const escrowReport = { ...report, helper: { ...report.helper, creator: other }, game: { ...report.game, callbackContract: other } }
-		expect(gamePolicyMismatch(escrowReport, [sharedPolicy], openOracle)).toBeUndefined()
-		expect(gamePolicyMismatch({ ...escrowReport, helper: { ...escrowReport.helper, reportId: 8n } }, [sharedPolicy], openOracle)).toBe('Report creator is not an approved coordinator')
-		expect(gamePolicyMismatch(report, [sharedPolicy], openOracle)).toBe('Report creator is not an approved coordinator')
-		expect(gamePolicyMismatch({ ...escrowReport, game: { ...escrowReport.game, callbackContract: coordinator } }, [sharedPolicy], openOracle)).toBe('Settlement callback is not the report coordinator')
+	test('authenticates each shared candidate only for its canonical report id', () => {
+		const sharedPolicy = { ...policy, reportCallback: relay, reportSponsors: { '7': other } }
+		const sharedReport = { ...report, game: { ...report.game, callbackContract: relay } }
+		expect(gamePolicyMismatch(sharedReport, [sharedPolicy], openOracle)).toBeUndefined()
+		expect(gamePolicyMismatch({ ...sharedReport, helper: { ...sharedReport.helper, reportId: 8n } }, [sharedPolicy], openOracle)).toBe('Report creator is not an approved coordinator')
+		expect(gamePolicyMismatch({ ...sharedReport, helper: { ...sharedReport.helper, creator: other } }, [sharedPolicy], openOracle)).toBe('Report creator is not an approved coordinator')
+		// A shared feed settles only through its callback relay, never a callback naming the feed itself.
+		expect(gamePolicyMismatch(report, [sharedPolicy], openOracle)).toBe('Settlement callback is not the report coordinator')
+		expect(gamePolicyMismatch({ ...sharedReport, game: { ...sharedReport.game, callbackContract: other } }, [sharedPolicy], openOracle)).toBe('Settlement callback is not the report coordinator')
 	})
 	test('accepts only the exact safe coordinator template', () => {
 		expect(gamePolicyMismatch(report, [policy], openOracle)).toBeUndefined()
@@ -74,15 +77,15 @@ describe('trusted coordinator game policy', () => {
 		expect(gamePolicyMismatch({ ...report, game: { ...report.game, multiplier: 141n } }, [policy], openOracle)).toBe('Multiplier differs from the approved coordinator template')
 	})
 
-	test('a shared-feed escrow report may add sponsor operation gas to the template, up to the feed callback cap', () => {
-		const sharedPolicy = { ...policy, reportEscrows: { '7': other } }
-		const escrowReport = (callbackGasLimit: bigint) => ({ ...report, helper: { ...report.helper, creator: other }, game: { ...report.game, callbackContract: other, callbackGasLimit } })
+	test('a shared-feed report may add sponsor operation gas to the template, up to the feed callback cap', () => {
+		const sharedPolicy = { ...policy, reportCallback: relay, reportSponsors: { '7': other } }
+		const sharedReport = (callbackGasLimit: bigint) => ({ ...report, game: { ...report.game, callbackContract: relay, callbackGasLimit } })
 		const outside = 'Callback gas limit is outside the approved shared-feed range'
-		expect(gamePolicyMismatch(escrowReport(policy.callbackGasLimit), [sharedPolicy], openOracle)).toBeUndefined()
-		expect(gamePolicyMismatch(escrowReport(policy.callbackGasLimit + 3_100_000n), [sharedPolicy], openOracle)).toBeUndefined()
-		expect(gamePolicyMismatch(escrowReport(10_000_000n), [sharedPolicy], openOracle)).toBeUndefined()
-		expect(gamePolicyMismatch(escrowReport(policy.callbackGasLimit - 1n), [sharedPolicy], openOracle)).toBe(outside)
-		expect(gamePolicyMismatch(escrowReport(10_000_001n), [sharedPolicy], openOracle)).toBe(outside)
+		expect(gamePolicyMismatch(sharedReport(policy.callbackGasLimit), [sharedPolicy], openOracle)).toBeUndefined()
+		expect(gamePolicyMismatch(sharedReport(policy.callbackGasLimit + 3_100_000n), [sharedPolicy], openOracle)).toBeUndefined()
+		expect(gamePolicyMismatch(sharedReport(10_000_000n), [sharedPolicy], openOracle)).toBeUndefined()
+		expect(gamePolicyMismatch(sharedReport(policy.callbackGasLimit - 1n), [sharedPolicy], openOracle)).toBe(outside)
+		expect(gamePolicyMismatch(sharedReport(10_000_001n), [sharedPolicy], openOracle)).toBe(outside)
 	})
 	test('a coordinator that is not a shared feed still needs the exact template callback gas', () => {
 		expect(gamePolicyMismatch({ ...report, game: { ...report.game, callbackGasLimit: policy.callbackGasLimit + 3_100_000n } }, [policy], openOracle)).toBe('Callback gas limit differs from the approved coordinator template')

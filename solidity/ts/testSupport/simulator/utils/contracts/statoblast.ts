@@ -129,7 +129,7 @@ export const getPendingReportId = async (client: ReadClient, priceFeed: Address)
 
 /** The pending candidate's base-fee ceiling; zero once no report is pending. */
 export const getPendingReportMaxSettlementBaseFee = async (client: ReadClient, priceFeed: Address) => {
-	const [, , maxSettlementBaseFee] = await client.readContract({
+	const [, maxSettlementBaseFee] = await client.readContract({
 		abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 		functionName: 'reportCandidates',
 		address: priceFeed,
@@ -248,6 +248,19 @@ export const openOracleSettle = async (client: WriteClient, reportId: bigint) =>
 			args: [reportId, getOpenOracleGameTuple(state.latest.game), getOpenOracleHelperTuple(state.latest.helper)],
 		}),
 	)
+}
+
+/// Withdraws a settled, undisputed shared-feed report's funding from the sponsor's OpenOracle
+/// internal balance. Only the exact settled amounts are withdrawn, so credit from other reports stays.
+export const withdrawSettledReportFunding = async (client: WriteClient, reportId: bigint) => {
+	const { game } = (await loadOpenOracleEventState(client, reportId)).latest
+	if (game.currentReporter.toLowerCase() !== client.account.address.toLowerCase()) throw new Error(`Report ${reportId} is credited to ${game.currentReporter}, not ${client.account.address}`)
+	for (const [token, amount] of [
+		[game.token1, game.currentAmount1],
+		[game.token2, game.currentAmount2],
+	] as const) {
+		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_openOracle_OpenOracle_OpenOracle.abi, functionName: 'withdraw', address: getInfraContractAddresses().openOracle, args: [token, amount] }))
+	}
 }
 
 export const openOracleSettleWithGasPrice = async (client: WriteClient, reportId: bigint, gasPrice: bigint) => {

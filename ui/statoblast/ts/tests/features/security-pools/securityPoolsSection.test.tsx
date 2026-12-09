@@ -4,7 +4,7 @@ import { act } from 'preact/test-utils'
 import { renderIntoDocument } from '@zoltar/ui-core-shared/tests/testUtils/renderIntoDocument.js'
 import { installDomTestLifecycle } from '@zoltar/ui-core-shared/tests/testUtils/domTestLifecycle.js'
 import { installActiveEnvironmentForTesting, resetActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
-import { getAddress, TransactionLookupNotFoundError, zeroAddress, type Address, type Hash } from '@zoltar/core-shared/evm/ethereum'
+import { TransactionLookupNotFoundError, zeroAddress, type Address, type Hash } from '@zoltar/core-shared/evm/ethereum'
 import { createMulticallStub, getContractFunctionName, mockTransactionHash } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
 import { getOpenOracleGameTuple } from '@zoltar/open-oracle-shared/openOracle/openOracle'
 import { installStatoblastRouting } from '@zoltar/ui-statoblast-shared/lib/routing.js'
@@ -21,7 +21,7 @@ import { poolTabLabels, returnFundsOnly } from '@zoltar/ui-statoblast-shared/cop
 import { rememberSecurityPoolPriceReport, securityPoolPriceReportCache } from '@zoltar/ui-statoblast-shared/protocol/securityPoolPrice.js'
 import { capitalSnapshot, owner, securityPool } from './capitalFixture.js'
 import { capitalClient } from './capitalClient.js'
-import { priceEscrow, priceFeed, priceFixture, priceOracle, priceWeth } from './priceFixture.js'
+import { priceFeed, priceFixture, priceOracle, priceReportCallback, priceWeth } from './priceFixture.js'
 
 const lifecycle = installDomTestLifecycle({
 	url: `https://example.test/#/security-pools?securityPool=${securityPool}&owner=${owner}`,
@@ -329,12 +329,12 @@ test('an unforked pool with an expired price can fund a price report from its RE
 	expect(view.container.textContent).toContain(priceCopy.insufficientWeth)
 })
 
-test.each([undefined, owner] as const)('a forked pool on Capital checks other funders’ known reports regardless of wallet %s', async wallet => {
+test.each([undefined, owner] as const)('a forked pool on Capital flags only the connected wallet’s funds to return, reading known reports regardless of wallet %s', async wallet => {
 	installStatoblastRouting()
 	const fixture = priceFixture(capitalSnapshot({ forkTime: 100n, priceFeed }))
-	const olderEscrow = getAddress('0x0000000000000000000000000000000000000085')
-	const foreignEscrow = getAddress('0x0000000000000000000000000000000000000086')
-	let olderCredit = 20n
+	// Report 11 belongs to another funder; only the wallet's own OpenOracle balance flags the pool.
+	const foreignFunder = priceFeed
+	let walletCredit = 20n
 	let failFundingRead = false
 	let failedReads = 0
 	const readReportIds: bigint[] = []
@@ -352,21 +352,20 @@ test.each([undefined, owner] as const)('a forked pool on Capital checks other fu
 						return 8n
 					case 'openOracle':
 						return priceOracle
+					case 'reportCallback':
+						return priceReportCallback
 					case 'reportCandidates':
 						if (typeof first !== 'bigint') throw new Error('Expected report ID')
 						readReportIds.push(first)
-						if (first === 11n) return [foreignEscrow, priceFeed, 1n]
-						return [first === 8n ? olderEscrow : priceEscrow, owner, 1n]
+						return [first === 11n ? foreignFunder : owner, 1n]
 					case 'tokenHolder':
 						if (failFundingRead) {
 							failedReads++
 							throw new Error('RPC unavailable')
 						}
-						return first === foreignEscrow ? olderCredit : 1n
-					case 'storedGame': {
-						const callbackContract = first === 8n ? olderEscrow : priceEscrow
-						return getOpenOracleGameTuple({ ...fixture.game, settlementTimestamp: 1100n, callbackContract: first === 11n ? foreignEscrow : callbackContract })
-					}
+						return first === owner ? walletCredit : 20n
+					case 'storedGame':
+						return getOpenOracleGameTuple({ ...fixture.game, settlementTimestamp: 1100n })
 					default:
 						throw new Error(`Unexpected multicall ${name}`)
 				}
@@ -377,7 +376,7 @@ test.each([undefined, owner] as const)('a forked pool on Capital checks other fu
 	const savedBlock = { number: 9n, timestamp: 1100n }
 	if (wallet === undefined) {
 		const oldPreview = securityPoolPriceReportCache(fixture.backend.profile, securityPool, 0n, owner, 8n)
-		oldPreview.write({ reportId: 8n, sponsor: owner, outcome: 1n, state: { settled: true }, reportedAt: undefined, eligibleAt: 1100n, bounty: undefined, baseFeePerGas: undefined, maxSettlementBaseFee: 1n, wethCredit: 19n, repCredit: 0n, collateralToken: priceWeth }, savedBlock)
+		oldPreview.write({ reportId: 8n, sponsor: owner, outcome: 1n, state: { settled: true }, reportedAt: undefined, eligibleAt: 1100n, bounty: undefined, baseFeePerGas: undefined, maxSettlementBaseFee: 1n, collateralToken: priceWeth }, savedBlock)
 	}
 	rememberSecurityPoolPriceReport(fixture.backend.profile, securityPool, 0n, owner, 9n, savedBlock)
 	rememberSecurityPoolPriceReport(fixture.backend.profile, securityPool, 0n, priceFeed, 11n, savedBlock)
@@ -385,16 +384,22 @@ test.each([undefined, owner] as const)('a forked pool on Capital checks other fu
 	const view = await renderIntoDocument(<SecurityPoolsSection page={{ kind: 'pool', pool: securityPool, tab: 'capital' }} parameters={{ ...parameters, accountAddress: wallet }} walletConnected={wallet !== undefined} enabled environmentKey={0} activeUniverseId={0n} />)
 	lifecycle.trackRendered(view)
 	const priceTab = () => [...view.container.querySelectorAll('a')].find(link => link.hash.includes('/price'))
+	await waitFor(() => expect(new Set(readReportIds)).toEqual(new Set([8n, 9n, 11n])))
+	if (wallet === undefined) {
+		// Without a wallet there is no balance to return, whoever funded the known reports.
+		expect(priceTab()?.textContent).toContain(poolTabLabels.price)
+		expect(priceTab()?.textContent).not.toContain(returnFundsOnly)
+		return
+	}
 	await waitFor(() => expect(priceTab()?.textContent).toContain(returnFundsOnly))
 	expect([...view.container.querySelectorAll('.statoblast-pool-tab-select option')].map(option => option.textContent)).toEqual(['Capital · Limited', 'Questions · Minting closed', 'Return funds only', 'Fork & recovery · Action'])
-	expect(new Set(readReportIds)).toEqual(new Set([8n, 9n, 11n]))
 
 	failFundingRead = true
 	await act(() => invalidateAppData())
 	await waitFor(() => expect(failedReads).toBeGreaterThan(0))
 	expect(priceTab()?.textContent).toContain(returnFundsOnly)
 	failFundingRead = false
-	olderCredit = 1n
+	walletCredit = 1n
 	await act(() => invalidateAppData())
 	await waitFor(() => expect(priceTab()?.textContent).toContain(poolTabLabels.price))
 	expect(priceTab()?.textContent).not.toContain(returnFundsOnly)

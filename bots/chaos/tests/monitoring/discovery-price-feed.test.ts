@@ -35,6 +35,8 @@ test('#1252 discovers a shared-feed bounty without funding a public RPC call sen
 						return encodeAbiParameters([{ type: 'uint256' }], [10_001n])
 					case 'minimumToken1ReportAttoEth':
 						return encodeAbiParameters([{ type: 'uint256' }], [10_002n])
+					case 'reportCallback':
+						return encodeAbiParameters([{ type: 'address' }], [address(79)])
 					default:
 						throw new Error(`Unexpected contract read ${functionName}`)
 				}

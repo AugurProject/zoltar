@@ -14,8 +14,8 @@ type Callback = { callbackContract: Address; callbackGasLimit: bigint | number }
 
 /**
  * Includes EIP-150 forwarding, the post-call reserve settle checks and the callback's gas.
- * `trustedCallback` is true only for the escrow a factory-registered shared price feed opened
- * for this report: its known code returns no data, so it needs no return-data allowance.
+ * `trustedCallback` is true only when the callback is the settlement relay of the factory-registered
+ * shared price feed that opened this report: its known code returns no data, so it needs no return-data allowance.
  */
 function conservativeOpenOracleSettlementGas(game: Callback, trustedCallback: boolean) {
 	if (game.callbackContract === zeroAddress) return DEFAULT_SETTLEMENT_GAS
