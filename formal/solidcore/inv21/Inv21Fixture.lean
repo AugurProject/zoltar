@@ -119,4 +119,25 @@ theorem interleaved_cache_fixture : Consistent book 5 (interleavedHistory.snapsh
     decide
   · decide
 
+-- Losing bid 4 fills nothing at cap 5. Its claim, here before the first read as for a bid
+-- claimed while excluded before finalization, sets its flag and changes no cursor read.
+private def loser : Slot := ⟨(4,8,2), 7⟩
+
+private def emptyClaimHistory : History book 5 where
+  snapshot _ := atClose.claimEmpty loser
+  settledAtClose := emptyFlags
+  beforeFirst := .snoc (.nil _) (.claimEmpty _ loser (by decide) (by decide) (by decide))
+  between _ := .nil _
+
+theorem empty_claim_fixture :
+    Consistent book 5 (emptyClaimHistory.snapshot 0) ∧
+    (emptyClaimHistory.snapshot 0).flags.feesRemoved 4 = true ∧
+    next 5 (emptyClaimHistory.snapshot 0).flags.feesRemoved (emptyClaimHistory.snapshot 0).cache book none =
+      next 5 atClose.flags.feesRemoved atClose.cache book none := by
+  refine ⟨?_, by decide, by decide⟩
+  apply history_consistent
+  · unfold Tree.ordered
+    decide
+  · decide
+
 end Inv21

@@ -6,7 +6,7 @@ import sys
 
 repo = Path(sys.argv[1])
 root = Path(__file__).resolve().parents[2]
-revision = '007d38df2d340043442fd757e9dc2a3a08d80bff'
+revision = '4e35331bccf864d51559617cd82986ab517b20bc'
 arithmetic = runpy.run_path(str(root / 'inv66/bind-source.py'))['verify']
 arithmetic.__globals__['BASELINE'] = revision
 arithmetic(repo, sys.argv[2])

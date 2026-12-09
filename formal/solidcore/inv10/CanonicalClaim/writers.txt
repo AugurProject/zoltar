@@ -5,9 +5,9 @@ SecurityPoolCapitalLifecycleDelegate.authorize Owner.positionId | owner.position
 SecurityPoolCapitalLifecycleDelegate.beginForkImport importing | importing = true
 SecurityPoolCapitalLifecycleDelegate.finishForkImport importing | importing = false
 SecurityPoolCapitalLifecycleDelegate.importChoice Owner.positionId | account.positionId = id
-SecurityPoolCapitalRepairAuctionDelegate.install repairAuctionCohort | repairAuctionCohort = RepairAuctionCohort({adapter: ISecurityPoolRepairAuctionCapital(adapter), positionId: id, remainingLots: lots, repPerLot: repPerLot, commitmentPerLot: commitmentPerLot})
-SecurityPoolCapitalRepairAuctionDelegate.materializeBid Owner.positionId | account.positionId = id
-SecurityPoolCapitalRepairAuctionDelegate.materializeBid RepairAuctionCohort.remainingLots | cohort.remainingLots -= bid.filledLots
+SecurityPoolCapitalRepairAuctionDelegate.claimBid Owner.positionId | account.positionId = id
+SecurityPoolCapitalRepairAuctionDelegate.claimBid RepairAuctionCohort.remainingLots | cohort.remainingLots -= bid.filledLots
+SecurityPoolCapitalRepairAuctionDelegate.install repairAuctionCohort | repairAuctionCohort = RepairAuctionCohort({adapter: ISecurityPoolRepairAuctionCapital(adapter), positionId: id, remainingLots: lots, repPerLot: repPerLot, commitmentPerLot: commitmentPerLot, unallocatedFeesAttoEth: 0, feesPerLot: 0, feesPerLotRemainder: 0})
 SecurityPoolCapitalState._settleOwner Owner.positionId | account.positionId = 0
 SecurityPoolCommitmentIndex._create lastPositionId | ++lastPositionId
 SecurityPoolCommitmentIndex._create nodes | nodes[node] = Node({parent: 0, left: 0, right: 0, rep: rep, commitment: commitment, ethFees: 0, price: price, maximumPrice: price, positionId: id, height: 0, retired: false, healthEpoch: 0, retainedCommitment: remainingCommitment})

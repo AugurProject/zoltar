@@ -63,7 +63,8 @@ theorem sequentialExecutes (fuel : Nat) (c : Context) (r : Runtime)
       (.ok (.word (u256ToWord first.address), .word (u256ToWord second.address),
         afterBoth c r leftPayload rightPayload first second)) := by
   unfold sequential exchanges
-  rw [creationTree, requestBind]
+  rw [creationTree]
+  erw [requestBind]
   refine Interaction.Executes.request ?_ ?_
   rw [afterFirst fuel c r ((encodedPayload leftPayload).map normByte) (encodedPayload rightPayload) first h₁]
   refine Interaction.Executes.request ?_ ?_
@@ -75,7 +76,7 @@ theorem returnsAfterScopes (r : Runtime) (src left right : Nat) (half a b : Word
       .ok [.word a, .word b] := by
   have deref (rt : Runtime) (w : Word) : rt.derefMemoryValueDeep (.word w) = .ok (.word w) := by
     unfold Runtime.derefMemoryValueDeep
-    rw [Runtime.derefMemoryValueWithFuel] <;> first | rfl | simp
+    rw [Runtime.derefMemoryValueWithFuel] <;> simp
   simp [collectReturnBindingsRef, collectReturnBindingsRef.collect, outputs,
     Runtime.lookupLocal?, Runtime.popScope, withOutputs, reachedLocals,
     LocalEnv.lookup?, Frame.lookup?, Bind.bind, Except.bind, deref, Ty.coerceValue?]

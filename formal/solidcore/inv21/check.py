@@ -1,66 +1,81 @@
-"""Check the pinned Solidity inputs and kernel-check the INV-21 cursor proof."""
+"""Check the INV-21 cursor binding on main and kernel-check the INV-21 cursor proof."""
 
 from hashlib import sha256
+import html
 import json
 import os
 from pathlib import Path
-import posixpath
 import re
+import runpy
 import shutil
 import subprocess
 import tempfile
 import sys
-try:
-    import pr3_reviewed as PR3
-except ImportError:
-    sys.path.insert(0, str(next((p for p in Path(__file__).resolve().parents
-                                 if (p / 'inv-pr3/pr3_reviewed.py').is_file()), Path('formal/solidcore'))
-                            / 'inv-pr3'))
-    import pr3_reviewed as PR3
 
 PACKAGE = Path(__file__).resolve().parent
 REPO = PACKAGE.parents[2]
-REVISION = 'ad13c00207e91fdce61937b45016300bf193a8fe'
-CONTRACTS = 'solidity/contracts/statoblast'
-ROOTS = ('SecurityPoolUniformPriceRepairAuction', 'SecurityPoolRepairAuction',
-         'SecurityPoolCapitalLedger', 'SecurityPoolCapitalRepairAuctionDelegate')
-IMPORT = re.compile(r'^import\s+[^;]*?["\']([^"\']+)["\']\s*;', re.MULTILINE)
+REVISION = '4e35331bccf864d51559617cd82986ab517b20bc'
+AUCTION = 'contracts/statoblast/SecurityPoolRepairAuction.sol'
+CLAIM = (
+    'From a frozen auction book, repeatedly requesting the next unclaimed winning bid visits each '
+    'remaining winner exactly once in price and time priority. A winning claim between cursor calls '
+    'removes that bid from future results. Bid settlement alone preserves cursor eligibility. '
+    'Bid IDs themselves need not increase.'
+)
 TREE = ('Height', 'Rotations', 'Order', 'Insert', 'Traversal', 'Stored', 'History')
+# The shared INV-51 decoded-tree modules, pinned by content. Main has no formal tree to
+# compare against; these are the reviewed bytes the INV-51 runner also checks.
+TREE_SHA256 = {
+    'Height': '1dfad9cca4e13605b96b4d92cf60cc8c635a5931cc89b6e79c4914a1f32e3c8f',
+    'Rotations': 'fa011b8197a9b4dd07ae540c575f09bdcfb573aa2fa8387bfb0349aaa7c953fd',
+    'Order': '041cab07a072d9ab52bf06f0dd2ce9deb99c517a73f25b809b2ac6905b47998a',
+    'Insert': '84888336ee547a61620440b388071107b8b9f7d505c66c3eece6239d6c625302',
+    'Traversal': 'b0a399a434ef3a87823c255176235339e5a4a9d35c1140333857a71852275a88',
+    'Stored': '992aa93ed06555ea311968d3be738e2cf0c9464d975f0d42b0ed657c44a4f253',
+    'History': '226f66419bebd0f0e60fca52a784cbc97dcf850d627fe7d8493381cbbd882d5c',
+}
 PROOFS = ('Cursor', 'Sweep', 'Removal', 'History', 'Fixture')
 AUDIT = ('search_correct', 'locate_correct', 'next_suffix', 'initial_exact',
          'writes_preserve', 'refund_cursor', 'claim_next', 'stable_sweep',
          'sweep_terminates', 'sweep_complete', 'reachable_sweep', 'interleaved_sweep_fixture',
          'removal_path_nodup', 'path_writes', 'updates_preserve', 'history_consistent', 'frozen_cutoff',
-         'public_iteration', 'public_history', 'catalogue_updates', 'interleaved_public_fixture', 'interleaved_cache_fixture')
+         'public_iteration', 'public_history', 'catalogue_updates', 'empty_claim_cursor',
+         'interleaved_public_fixture', 'interleaved_cache_fixture', 'empty_claim_fixture')
 AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
-# Exact old and new digests of the documentation-only INV-51 source revision.
-REVIEWED = 'formal/solidcore/inv51/reviewed_sources.py'
-REVIEWED_SHA256 = 'b9a0606f2de3b3ea9c06b0f8f8206930f60c272d00c733170013a82ed892a168'
+# The cursor read and its helpers, statement by statement, on main.
+CURSOR = {
+    'nextUnclaimedWinningBid': [
+        "require(finalized, 'Auction has not been finalized')",
+        "require(afterBidId <= bidCount, 'Auction cursor does not exist')",
+        'uint256 cutoff = afterBidId == 0 ? 0 : _bidPrefix(afterBidId) + bids[afterBidId].lots',
+        'return _nextUnclaimedWinner(root, 0, cutoff)',
+    ],
+    '_nextUnclaimedWinner': [
+        'if (id == 0 || start + nodes[id].subtreeLots <= cutoff || _unclaimedWinningLots(id, start) == 0) return 0',
+        'Node storage node = nodes[id]',
+        'uint256 found = _nextUnclaimedWinner(node.left, start, cutoff)',
+        'if (found != 0) return found',
+        'uint256 before = start + nodes[node.left].subtreeLots',
+        'uint256 end = before + bids[id].lots',
+        'if (end > cutoff && !bids[id].claimed && _acceptedPrefix(end) > _acceptedPrefix(before)) return id',
+        'return _nextUnclaimedWinner(node.right, end, cutoff)',
+    ],
+    '_acceptedPrefix': ['return Math.min(rawLots, clearing.filledLots)'],
+    '_unclaimedWinningLots': [
+        'Node storage node = nodes[id]',
+        'return _acceptedPrefix(start + node.subtreeLots) - _acceptedPrefix(start) - node.claimedWinningLots',
+    ],
+    '_bidPrefix': [
+        'uint256 id = root',
+        'while (id != target) { Node storage node = nodes[id]; if (_before(target, id)) id = node.left; else { lots += nodes[node.left].subtreeLots + bids[id].lots; id = node.right; } }',
+        'return lots + nodes[nodes[id].left].subtreeLots',
+    ],
+}
 
 
 def require(condition, message):
     if not condition:
         raise SystemExit(message)
-
-
-def pinned(path):
-    expected = subprocess.check_output(['git', 'show', f'{REVISION}:{path}'], cwd=REPO)
-    actual = (REPO / path).read_bytes()
-    require(PR3.matches(path, expected, actual), f'{path} differs from {REVISION}')
-    return actual
-
-
-def pinned_lean(path):
-    expected = subprocess.check_output(['git', 'show', f'{REVISION}:{path}'], cwd=REPO)
-    actual = (REPO / path).read_bytes()
-    reviewed = (REPO / REVIEWED).read_bytes()
-    require(sha256(reviewed).hexdigest() == REVIEWED_SHA256, f'{REVIEWED} differs from its pinned digest')
-    audited = {}
-    exec(compile(reviewed, REVIEWED, 'exec'), audited)
-    require(PR3.matches(path, expected, actual, REPO,
-                        inner=lambda old, new: audited['matches'](REPO, path, old, new)),
-            f'{path} differs from {REVISION} and its audited documentation revision')
-    return actual
 
 
 def executable(variable, default):
@@ -71,37 +86,48 @@ def executable(variable, default):
 
 
 def check_sources(solc):
-    require('Version: 0.8.35+commit.47b9dedd' in
-            subprocess.check_output([solc, '--version'], text=True), 'Expected solc 0.8.35+commit.47b9dedd')
-    roots = {f'{CONTRACTS}/{name}.sol': name for name in ROOTS}
-    pending = list(roots)
-    sources = {}
-    while pending:
-        path = pending.pop()
-        if path in sources:
-            continue
-        source = pinned(path).decode()
-        sources[path] = {'content': source}
-        for dependency in IMPORT.findall(source):
-            require(dependency.startswith(('./', '../')), f'Unexpected external import in {path}')
-            pending.append(posixpath.normpath(posixpath.join(posixpath.dirname(path), dependency)))
+    # The INV-51 binding pins the auction closure and the catalogue, and checks the tree
+    # statements, claimBid's path loop, the storage writer census and the layout.
+    inv51 = runpy.run_path(str(PACKAGE.parent / 'inv51/check.py'))
+    inv51['source_check'](solc)
+    catalogue = (REPO / 'docs/reference/invariants.html').read_text()
+    expected = subprocess.check_output(['git', 'show', f'{REVISION}:docs/reference/invariants.html'], cwd=REPO)
+    require(catalogue.encode() == expected, 'Catalogue differs from main')
+    entry = re.search(r'<details[^>]*id="inv-21".*?<div class="invariant-property">(.*?)</div>', catalogue, re.S)
+    require(entry is not None, 'Missing INV-21 catalogue entry')
+    text = ' '.join(html.unescape(re.sub(r'<[^>]+>', '', entry[1])).split())
+    require(text == CLAIM, f'Unexpected INV-21 catalogue property: {text}')
 
-    pinned(f'{CONTRACTS}/SecurityPoolForkCoordinator.sol')
-    catalogue_path = 'docs/reference/invariants.html'
-    catalogue = pinned(catalogue_path).decode()
-    entry = catalogue.split('id="inv-21">', 1)[1].split('</details>', 1)[0]
-    require('each remaining winner exactly once in price and time priority' in entry,
-            'Unexpected INV-21 catalogue statement')
-
-    selection = {path: {name: ['storageLayout']} for path, name in roots.items()}
-    payload = {'language': 'Solidity', 'sources': sources, 'settings': {'outputSelection': selection}}
-    result = json.loads(subprocess.check_output([solc, '--standard-json', '--no-import-callback'],
-                                               input=json.dumps(payload), text=True, cwd=REPO))
-    errors = [item['formattedMessage'] for item in result.get('errors', []) if item['severity'] == 'error']
+    sys.path.insert(0, str(PACKAGE.parent / 'shared'))
+    from main_sources import main_compiler_sources
+    profile = main_compiler_sources(REPO / 'solidity')
+    payload = {'language': 'Solidity', 'sources': {k: {'content': v} for k, v in profile.items()},
+               'settings': {'outputSelection': {AUCTION: {'': ['ast']}}}}
+    output = json.loads(subprocess.check_output([solc, '--standard-json', '--no-import-callback'],
+                                                input=json.dumps(payload), text=True))
+    errors = [item['formattedMessage'] for item in output.get('errors', []) if item['severity'] == 'error']
     require(not errors, '\n'.join(errors))
-    for path, name in roots.items():
-        require('storageLayout' in result['contracts'][path][name], f'Missing compiled contract: {name}')
-    print(f'PASS: pinned INV-21 catalogue, coordinator and {len(sources)} compiled Solidity sources', flush=True)
+    check_cursor(output['sources'][AUCTION]['ast'], profile[AUCTION])
+    print(f'PASS: INV-21 catalogue at {REVISION[:10]} and the cursor read statements', flush=True)
+
+
+def check_cursor(ast, text_source):
+    owner, = [node for node in ast['nodes']
+              if node['nodeType'] == 'ContractDefinition' and node['name'] == 'SecurityPoolRepairAuction']
+    functions = {node['name']: node for node in owner['nodes'] if node['nodeType'] == 'FunctionDefinition'}
+    source = text_source.encode()
+
+    def text(node):
+        start, length, _ = map(int, node['src'].split(':'))
+        fragment = re.sub(r'//[^\n]*', '', source[start:start + length].decode())
+        return ' '.join(fragment.strip().rstrip(';').split())
+
+    for name, statements in CURSOR.items():
+        require([text(node) for node in functions[name]['body']['statements']] == statements,
+                f'Unexpected cursor statement in {name}')
+    require(functions['nextUnclaimedWinningBid']['stateMutability'] == 'view'
+            and functions['_nextUnclaimedWinner']['stateMutability'] == 'view',
+            'The cursor must be a read')
 
 
 def check_proofs(lean):
@@ -110,7 +136,11 @@ def check_proofs(lean):
     with tempfile.TemporaryDirectory(prefix='inv21-') as build:
         work = Path(build)
         environment = dict(os.environ, LEAN_PATH=build)
-        tree_sources = [(f'Inv51{name}', pinned_lean(f'formal/solidcore/inv51/Inv51{name}.lean')) for name in TREE]
+        tree_sources = []
+        for name in TREE:
+            data = (PACKAGE.parent / f'inv51/Inv51{name}.lean').read_bytes()
+            require(sha256(data).hexdigest() == TREE_SHA256[name], f'Inv51{name}.lean differs from its pinned digest')
+            tree_sources.append((f'Inv51{name}', data))
         proof_sources = [(f'Inv21{name}', (PACKAGE / f'Inv21{name}.lean').read_bytes()) for name in PROOFS]
         for module, source in tree_sources + proof_sources:
             require(not re.search(rb'\b(sorry|admit|axiom)\b', source), f'Proof hole in {module}')
@@ -134,5 +164,5 @@ def check_proofs(lean):
 
 
 if __name__ == '__main__':
-    check_sources(executable('SOLC_035', 'solc'))
+    check_sources(executable('SOLC_039', 'solc'))
     check_proofs(executable('LEAN', 'lean'))

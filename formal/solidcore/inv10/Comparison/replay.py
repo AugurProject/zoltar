@@ -19,25 +19,8 @@ SPEC.loader.exec_module(SOURCE)
 def check_activation(solc):
     coordinator = 'SecurityPoolForkCoordinator'
     roots = (coordinator, SOURCE.LEDGER, SOURCE.INDEX, SOURCE.CLAIM, SOURCE.LIFECYCLE)
-    request = {
-        'language': 'Solidity',
-        'sources': {f'{SOURCE.BASE}{name}.sol': {'urls': [f'{SOURCE.BASE}{name}.sol']}
-                    for name in roots},
-        # The coordinator's transitive imports include OpenOracle pinned to 0.8.28.
-        'settings': {'stopAfter': 'parsing', 'outputSelection': {'*': {'': ['ast']}}},
-    }
-    output = json.loads(SOURCE.run([solc, '--base-path', '.', '--standard-json'],
-                                   SOURCE.REPO / 'solidity', input=json.dumps(request).encode()))
-    errors = [item['formattedMessage'] for item in output.get('errors', [])
-              if item['severity'] == 'error']
-    SOURCE.require(not errors, '\n'.join(errors))
-    contents = {}
-    for path, entry in output['sources'].items():
-        relative = f'solidity/{path}'
-        data = (SOURCE.REPO / relative).read_bytes()
-        SOURCE.require(data == SOURCE.run(['git', 'cat-file', 'blob', f'{SOURCE.BASELINE}:{relative}']),
-                       f'Compiler input drift: {relative}')
-        contents[entry['id']] = data
+    sources, contents = SOURCE.compile_closure(solc, [f'{SOURCE.BASE}{name}.sol' for name in roots])
+    output = {'sources': sources}
 
     def check(contract, name, *clauses):
         ast = output['sources'][f'{SOURCE.BASE}{contract}.sol']['ast']
@@ -56,11 +39,11 @@ def check_activation(solc):
           'if (result.filledLots != 0)',
           'installRepairAuctionCohort(address(repairAuction), result.filledLots, result.attoRepPerLot, repairAuction.lotAttoEth());')
     check(SOURCE.LEDGER, 'installRepairAuctionCohort',
-          'abi.encodeCall(repairAuctionDelegate.install, (adapter, lots, repPerLot, commitmentPerLot))')
+          'abi.encodeCall(SecurityPoolCapitalRepairAuctionDelegate.install, (adapter, lots, repPerLot, commitmentPerLot))')
     check(SOURCE.CLAIM, 'install', 'require(importing &&',
           'commitmentIndex.importPosition(adapter, principal, commitment, threshold, 0, 0, 0)')
-    check(SOURCE.CLAIM, 'materializeBid', "require(!importing, 'Auction capital unavailable');",
-          'bid = auction.bidPosition(bidId);', '_settleOwner(bidder);',
+    check(SOURCE.CLAIM, 'claimBid', "require(!importing, 'Auction capital unavailable');",
+          'bid = auction.claimBid(bidId);', '_settleOwner(bidder);',
           'Account memory current = commitmentIndex.accountOf(id);',
           'maximumHealthyPriceOf(current.rep + principal, current.commitment + commitment,')
     check(SOURCE.INDEX, 'importPosition', 'return _create(owner, batch, rep, commitment, maxHealthyPrice,')
@@ -69,17 +52,17 @@ def check_activation(solc):
           '_create(owner, 0, rep, commitment, from.price, 0, 0);')
     check(SOURCE.LIFECYCLE, 'acceptPrice', 'liquidationPrice = OraclePriceMath.liquidationPrice(price, uncertainty);',
           'priceValidUntil = validUntil;', 'if (!importing) commitmentIndex.observeHealthy(liquidationPrice);')
-    check(SOURCE.INDEX, 'takeover', "require(id != cohort, 'Materialize an individual repair auction bidder');")
+    check(SOURCE.INDEX, 'takeover', "require(id != cohort, 'Claim an individual repair auction bid');")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--solc', default='solc-0.8.35')
+    parser.add_argument('--solc', default='solc-0.8.39')
     parser.add_argument('--lean', default='lean')
     args = parser.parse_args()
     solc, lean = (str(Path(shutil.which(binary) or binary).resolve()) for binary in (args.solc, args.lean))
-    SOURCE.require('Version: 0.8.35+commit.47b9dedd.' in SOURCE.run([solc, '--version'], text=True),
-                   'Expected solc 0.8.35')
+    SOURCE.require('Version: 0.8.39+commit.ce47f2c8.' in SOURCE.run([solc, '--version'], text=True),
+                   'Expected solc 0.8.39')
     SOURCE.require(SOURCE.run([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
                    'Expected Lean 4.36.0')
 

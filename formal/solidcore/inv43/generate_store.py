@@ -10,8 +10,8 @@ from muldiv import compile_solc, importer, lower_assembly
 
 target = "solidity/contracts/statoblast/CreationCodeStorage.sol"
 source = Path("CreationCodeStorage.sol").read_text()
-solc = os.environ["SOLC_035"]
-assert "0.8.35+commit.47b9dedd" in subprocess.check_output([solc, "--version"], text=True)
+solc = os.environ["SOLC_039"]
+assert "0.8.39+commit.ce47f2c8" in subprocess.check_output([solc, "--version"], text=True)
 root = compile_solc(solc, {target: source}, {"*": {"": ["ast"]}})["sources"][target]["ast"]
 carrier, = [node for node in root["nodes"] if node.get("name") == "CreationCodeChunk"]
 library, = [node for node in root["nodes"] if node.get("name") == "CreationCodeStorage"]
@@ -47,5 +47,5 @@ root["nodes"] = [node for node in root["nodes"]
 library["nodes"] = [store]
 lowered = lower_assembly(root)
 Path("GeneratedStore.lean").write_text("import SolidCore.Solidity.Checked\nopen SolidCore.Solidity\n" + importer.render_module(
-    lowered, target, "CreationCodeStorage", "Inv43MergedStore", True
+    lowered, target, "CreationCodeStorage", "Inv43MergedStore", True, analyzed_solc_039=True
 ))

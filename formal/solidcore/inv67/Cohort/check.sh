@@ -8,7 +8,7 @@ inv42="$inv67/../inv42"
 sc=$(cd "${SC:?Set SC to the built SolidCore checkout}" && pwd -P)
 lean_prefix=$("${LEAN:-lean}" --print-prefix)
 lean="$lean_prefix/bin/lean"
-solc=$(realpath "$(command -v "${SOLC_035:-solc-0.8.35}")")
+solc=$(realpath "$(command -v "${SOLC_039:-solc-0.8.39}")")
 export PATH="$lean_prefix/bin:$PATH"
 
 [[ $("$lean" --githash) == 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9 ]]

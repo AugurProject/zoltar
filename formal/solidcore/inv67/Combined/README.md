@@ -47,6 +47,6 @@ with actor shares would require an opening allowance. Pooled maturity
 batches from `_freezeMatured` require shared-tranche accounting across
 questions and are outside the dedicated ownership invariant.
 
-Run `LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 bash check.sh` from this
+Run `LEAN=/path/to/lean SOLC_039=/path/to/solc-0.8.39 bash check.sh` from this
 directory. The check builds the source-bound dependencies in a temporary
 directory with Lean 4.36.0 and verifies the reported theorem axioms.

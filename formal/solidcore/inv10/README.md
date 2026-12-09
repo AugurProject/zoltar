@@ -3,7 +3,8 @@
 The [same-bid comparison](Comparison/README.md) derives the standalone clock for a healthy receiver that first becomes distressed at the merge. The comparison covers equality at both rounded thresholds.
 
 This package checks the [current catalogue entry](../../../docs/reference/invariants.html#inv-10)
-against baseline `3d8512ae5a9917856e99dbd89bdbf9f311f45425`.
+against main `4e35331bccf864d51559617cd82986ab517b20bc`. The snapshot check accounts for the branch's
+one test-harness file (`f8787e6eb6`) by content; it is outside the compiled closure.
 
 ## Clause coverage
 
@@ -40,11 +41,14 @@ compensation has accrued for 3990 seconds.
 
 ## Source correspondence and reachability
 
-- The batch checkpoints fees and demand, then delegates each slot.
+- `claimRepairAuctionBids` checkpoints fees and demand, then delegates each slot
+  to `SecurityPoolCapitalRepairAuctionDelegate.claimBid`, which first calls
+  `SecurityPoolRepairAuction.claimBid`. The auction owns the claimed flag and
+  reports a repeat; fees come from the cohort's per-lot accumulator.
   `takeOverRepairAuctionBid` uses the same claim helper before a separate
   takeover. The boundary here is the helper's return. The repeat branch
-  returns the bidder's current slot without materializing, and the zero-fill
-  branch marks claimed and decrements the unclaimed count without moving a
+  returns the bidder's current slot without moving lots, and the zero-fill
+  branch (already marked claimed by the auction) decrements the unclaimed count without moving a
   position. The public checkpoint may still change fee state. For a first
   positive fill, `_settleOwner` credits fees and released REP and drops a
   dead pointer. A live receiver retains its ID and ownership.
@@ -107,10 +111,10 @@ report specifically deletes the stored penalty.
 
 ## Replay
 
-From the repository root, with native Solidity 0.8.35 and Lean 4.36.0:
+From the repository root, with native Solidity 0.8.39 and Lean 4.36.0:
 
 ```sh
-python3 -IB formal/solidcore/inv10/replay.py --solc /path/to/solc-0.8.35 --lean /path/to/lean
+python3 -IB formal/solidcore/inv10/replay.py --solc /path/to/solc-0.8.39 --lean /path/to/lean
 ```
 
 Replay checks the catalogue and tracked Solidity snapshot against the

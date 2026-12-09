@@ -17,7 +17,7 @@ Run from any directory:
 ```bash
 REPO=/path/to/zoltar \
 SC=/path/to/solidity-lean \
-SOLC_035=/path/to/solc-0.8.35 \
+SOLC_039=/path/to/solc-0.8.39 \
 LEAN=/path/to/lean-4.36.0/bin/lean \
 bash /path/to/inv43/replay.sh
 ```
@@ -25,16 +25,18 @@ bash /path/to/inv43/replay.sh
 - `REPO` is a Git checkout. The runner copies the current worktree's
   `solidity/contracts/statoblast/CreationCodeStorage.sol`, verifies its pinned
   SHA-256 digest, and checks that the current HEAD blob matches. The source pin comes from
-  `8614a4459107197f0edd1dc0685dcc98f3266cd3`. A shallow checkout works with
+  main `4e35331bccf864d51559617cd82986ab517b20bc`, where the library differs from the
+  previous pin `8614a44591` only in its pragma. The generated modules differ only in the
+  recorded pragma and the 0.8.39 analysis flag. A shallow checkout works with
   the same input bytes. Every generator reads the same verified source copy.
 - `SC` is a clean tracked checkout of DarkFlorist/solidity-lean at
   `e35dfa436c3855f16a9ed15d251ec5c640dd4399`. Prepare the
   dependency artifacts with `lake build +SolidCore.Solidity.Checked:olean +EvmYul.SharedStateOps:olean`.
   The load proof uses the pinned EvmYul EXTCODECOPY implementation directly. The runner verifies the Lean tree, importer inputs and
   Lake manifest by digest and checks each Lake package's HEAD against the manifest.
-- Use Lean 4.36.0, native solc `0.8.35+commit.47b9dedd`, Python 3.10+,
+- Use Lean 4.36.0, native solc `0.8.39+commit.ce47f2c8`, Python 3.10+,
   Bash, Git, and GNU coreutils and findutils. `LEAN` defaults to `lean` and
-  `SOLC_035` to `solc-0.8.35`. For elan, you can obtain the actual binary
+  `SOLC_039` to `solc-0.8.39`. For elan, you can obtain the actual binary
   with `ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0 elan which lean`.
 - The runner creates a fresh output directory under `TMPDIR` (defaults to
   `/tmp`), outside the input trees. It prints the output path and leaves the

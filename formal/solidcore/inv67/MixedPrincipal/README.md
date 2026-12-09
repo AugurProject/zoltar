@@ -18,10 +18,10 @@ The catalogue also allows fractional opening entitlements. In that case the sum 
 
 ## Replay
 
-From the repository root with Lean 4.36.0 and solc 0.8.35 on PATH, run
+From the repository root with Lean 4.36.0 and solc 0.8.39 on PATH, run
 
 ```sh
 bash formal/solidcore/inv67/MixedPrincipal/replay.sh
 ```
 
-The `LEAN` and `SOLC_035` environment variables can specify explicit binary paths. The script runs the existing source binder and compiles the imported models before checking the nine axiom reports.
+The `LEAN` and `SOLC_039` environment variables can specify explicit binary paths. The script runs the existing source binder and compiles the imported models before checking the nine axiom reports.

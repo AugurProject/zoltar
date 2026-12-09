@@ -10,4 +10,4 @@ The first successful purchase's quote requires a funded book. The theorem `fundi
 
 ## Replay
 
-Run `bash formal/solidcore/inv67/FirstPurchase/replay.sh` with Lean 4.36.0 and native solc 0.8.35 on PATH, or set `LEAN` and `SOLC_035` to their executables. The runner rebuilds the public reservation proof in scratch space and checks four further axiom reports.
+Run `bash formal/solidcore/inv67/FirstPurchase/replay.sh` with Lean 4.36.0 and native solc 0.8.39 on PATH, or set `LEAN` and `SOLC_039` to their executables. The runner rebuilds the public reservation proof in scratch space and checks four further axiom reports.

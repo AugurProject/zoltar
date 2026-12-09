@@ -73,7 +73,7 @@ statement only when that request matches the modeled holding.
 From the repository root, run
 
 ```sh
-LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 bash formal/solidcore/inv67/PooledQuote/check.sh
+LEAN=/path/to/lean SOLC_039=/path/to/solc-0.8.39 bash formal/solidcore/inv67/PooledQuote/check.sh
 ```
 
 The check reuses the Reservation, PooledFrozen (including Frozen), and

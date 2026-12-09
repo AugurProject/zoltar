@@ -55,10 +55,10 @@ comparison.
 
 ## Replay
 
-From the repository root, use native Solidity 0.8.35 and Lean 4.36.0.
+From the repository root, use native Solidity 0.8.39 and Lean 4.36.0.
 
 ```sh
-python3 -IB formal/solidcore/inv10/Comparison/replay.py --solc /path/to/solc-0.8.35 --lean /path/to/lean
+python3 -IB formal/solidcore/inv10/Comparison/replay.py --solc /path/to/solc-0.8.39 --lean /path/to/lean
 ```
 
 Replay checks the parent projection's typed source bindings and extracts

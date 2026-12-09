@@ -1,6 +1,6 @@
 # INV-10 winning-claim clock writes
 
-The proof targets Solidity at `dd318d11d20ccd065e0eaa6cbf517293e10a4b02`.
+The proof targets Solidity at main `4e35331bccf864d51559617cd82986ab517b20bc`, compiled under the main 0.8.39 profile through the shared `compile_closure` in [../replay.py](../replay.py). Main has no formal tree, so this replay's proof inputs are pinned by content in [../dependencies.sha256](../dependencies.sha256). On main the claim path is `claimRepairAuctionBids` → delegate `claimBid` → auction `claimBid`, which owns the claimed flag; claim fees come from the cohort's per-lot accumulator.
 [ClaimClockWrites.lean](ClaimClockWrites.lean) connects the selected receiver
 history to reads from the recorded bidder's owner account after the winning
 claim. The caller can be a third party.
@@ -59,11 +59,11 @@ proofs in this package leave that correspondence open.
 
 ## Replay
 
-From the repository root with native solc 0.8.35 and Lean 4.36.0:
+From the repository root with native solc 0.8.39 and Lean 4.36.0:
 
 ```sh
 python3 -IB formal/solidcore/inv10/ClaimClockWrites/replay.py \
-  --solc /path/to/solc-0.8.35 --lean /path/to/lean-4.36.0/bin/lean
+  --solc /path/to/solc-0.8.39 --lean /path/to/lean-4.36.0/bin/lean
 ```
 
 The runner verifies the pinned compiler inputs and proof imports and

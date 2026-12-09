@@ -1,6 +1,6 @@
 # INV-10 winning-claim settlement
 
-Baseline `4d1c70a49e0753255fa42c04c5fec2d5414572a4`. This projection proves the [INV-10](../../../../docs/reference/invariants.html#inv-10) receiver clock and previously paid penalty clause at the return of a positive `materializeRepairAuctionBids` iteration.
+Baseline main `4e35331bccf864d51559617cd82986ab517b20bc`, compiled under the main 0.8.39 profile through the shared `compile_closure` in [../replay.py](../replay.py). Main has no formal tree, so this replay's proof inputs are pinned by content in [../dependencies.sha256](../dependencies.sha256). On main the claim path is `claimRepairAuctionBids` → delegate `claimBid` → auction `claimBid`, which owns the claimed flag; claim fees come from the cohort's per-lot accumulator. This projection proves the [INV-10](../../../../docs/reference/invariants.html#inv-10) receiver clock and previously paid penalty clause at the return of a positive `materializeRepairAuctionBids` iteration.
 
 - `recorded_winning_write` binds the indexed bid ID, recorded bidder, finalized positive fill, fee removal ID, auction adapter and installed cohort. It reads back the debited lot count, bidder's resulting position pointer and cohort index row. `first_claim_writes` also proves the claimed bit, unclaimed count and credited index write. `repeat_claim` proves that a duplicate ID in the same public batch returns the same position again and leaves the first iteration's state intact.
 - `open_receiver` looks up the old receiver through the winning bidder's actual prestate pointer. Settlement retains the live position, and the index move uses that same ID, distinct from the cohort. After the write, it follows the updated account pointer to the credited leaf and reads the independent ID-keyed penalty mapping again. If the old clock is open and the merged leaf stays distressed, it proves equality of the adverse observation, auction start, displayed start, elapsed time and paid amount at the transaction timestamp. The raw penalty record also survives. The paid amount is selected by the adverse observation's timestamp, even when a price expiry restart makes the displayed start later.
@@ -22,7 +22,7 @@ Run from the repository root.
 ```sh
 python3 -IB formal/solidcore/inv10/ClaimSettlement/replay.py \
   --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
-  --solc /tmp/zoltar-solc-0.8.35
+  --solc /tmp/zoltar-solc-0.8.39
 ```
 
 Replay pins the catalogue, compiler inputs and inherited proof sources to the baseline. It rebuilds the imported Lean modules and this proof in a temporary directory, treats warnings as errors, and checks the exact axiom set of each named local theorem and fixture.

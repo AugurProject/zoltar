@@ -1,6 +1,6 @@
 # INV-10 · First applicable observation
 
-Baseline `a0614805c393c3cedccde8d6ffb6ed222acf8eab`. The literal clause in
+Baseline main `4e35331bccf864d51559617cd82986ab517b20bc`, compiled under the main 0.8.39 profile through the shared `compile_closure` in [../replay.py](../replay.py). Main has no formal tree, so this replay's proof inputs are pinned by content in [../dependencies.sha256](../dependencies.sha256). On main the claim path is `claimRepairAuctionBids` → delegate `claimBid` → auction `claimBid`, which owns the claimed flag; claim fees come from the cohort's per-lot accumulator. The literal clause in
 [INV-10](../../../../docs/reference/invariants.html#inv-10) is “Ordinary new
 owners and imported positions have their own first applicable observation.”
 
@@ -67,7 +67,7 @@ Equal timestamps within a block still give distinct observation epochs.
 ```sh
 python3 -IB formal/solidcore/inv10/FirstObservation/replay.py \
   --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
-  --solc /tmp/zoltar-solc-0.8.35
+  --solc /tmp/zoltar-solc-0.8.39
 ```
 
 Replay pins the compiler inputs and imported INV-10 proofs to the baseline.

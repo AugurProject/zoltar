@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 def main(repo, compiler):
-    baseline = 'e6823a22e8efe654bd23bafa75ddbf5ba42f0b03'
+    baseline = '4e35331bccf864d51559617cd82986ab517b20bc'
     book_path = 'solidity/contracts/statoblast/SecurityPoolSettlementBook.sol'
     for path in (book_path, 'docs/reference/invariants.html'):
         expected = subprocess.check_output(['git', 'show', f'{baseline}:{path}'], cwd=repo)

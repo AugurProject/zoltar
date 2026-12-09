@@ -4,9 +4,9 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(git -C "${REPO:?Set REPO to the Zoltar checkout}" rev-parse --show-toplevel)
 SC=$(realpath "${SC:?Set SC to the pinned SolidCore dependency checkout}")
-SOLC_035=$(realpath "$(command -v "${SOLC_035:-solc-0.8.35}")")
+SOLC_039=$(realpath "$(command -v "${SOLC_039:-solc-0.8.39}")")
 lean_bin=$(realpath -s "$(command -v "${LEAN:-lean}")")
-export SC SOLC_035
+export SC SOLC_039
 export LEAN_NUM_THREADS=1
 unset LEAN_PATH LEAN_SRC_PATH
 ulimit -c 0
@@ -34,7 +34,7 @@ verify_source() {
   printf 'Checkout HEAD and worktree match the replay pin for %s\n' "$path"
 }
 verify_source solidity/contracts/statoblast/CreationCodeStorage.sol generated/CreationCodeStorage.sol \
-  2a1995db9d97e0cc58dbc8dd78e738ff5768845266c0c506f77e89fcdbc64b81
+  ae7b39cc431cc819446236ba59196f39c91cd57528f6fa45d19e21e69cdd2abd
 test "$(git -C "$SC" rev-parse HEAD)" = e35dfa436c3855f16a9ed15d251ec5c640dd4399
 git -C "$SC" diff --quiet HEAD --
 (

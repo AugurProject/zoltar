@@ -25,22 +25,29 @@ def main(repo, compiler):
 
     # The inherited check pins these bodies, including operational gating,
     # selected-question lookup, maturity and the scheduled refresh branch.
+    # Main inlined the ledger delegate: the entry checkpoints (updateSettlementCollateral),
+    # burns, skips a zero redemption, then refreshes (_synchronizeSettlement(true)).
     require('QuestionLedger', '''
         function redeemCompleteSet(uint256 amountAttoShares) external isOperational {
             updateSettlementCollateral();
-            bytes memory result = _delegate(abi.encodeCall(QuestionLedgerDelegate.redeemCompleteSet, (shareToken, universeId, msg.sender, amountAttoShares)));
-            uint256 settlementCollateralRedeemedAttoEth = abi.decode(result, (uint256));
-            refreshSecurityPoolFees();
+            shareToken().burnCompleteSets(universeId(), msg.sender, amountAttoShares);
+            uint256 settlementCollateralRedeemedAttoEth = _redeemSecurityPoolSettlement(msg.sender, amountAttoShares);
+            _synchronizeSettlement(true);
     ''')
-    require('QuestionLedgerDelegate', '''
+    require('QuestionLedger', '''
+        function updateSettlementCollateral() public {
+            uint256 previousTimestamp = lastSettlementSecurityPoolTime;
+            _synchronizeSettlement(false);
+    ''')
+    require('QuestionLedger', '''
         function _redeemSecurityPoolSettlement(address recipient, uint256 burnedShares) private returns (uint256 paidCashAttoEth) {
             if (burnedShares == 0) return 0;
     ''')
     require('tokens/ShareToken', '_values[i] = amountAttoShares;')
     require('tokens/ShareToken', '_requireUnseparatedBurn(account, ids[i], values[i]);')
     require('tokens/ShareToken', "require(value <= balanceOf(account, id) - spent, 'ShareToken source recovery rights already separated');")
+    # ERC1155 keeps no per-token supply on main (#1926); a zero burn changes only balances.
     require('tokens/ERC1155', '_balances[ids[i]][account] = _balances[ids[i]][account] - values[i];')
-    require('tokens/ERC1155', '_supplies[ids[i]] = _supplies[ids[i]] - values[i];')
     require('SecurityPoolSettlementBook', '''
         if (book.units != 0) return;
         feeRemainders[bookId] = 0;

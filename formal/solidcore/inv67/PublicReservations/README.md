@@ -12,7 +12,7 @@ Positive comparison holdings imply a zero question deadline. A successful positi
 
 ## Matching escrow across public calls
 
-`World.escrow` is the current book’s stored fee cash plus the cumulative amount already collected from that book. The cumulative counter can start at zero at the opening boundary. The source first moves each whole raw unit of rounding proceeds from active cash into fee escrow. The settlement’s post-operation collection subtracts the collected amount from stored fees and assigns it to service accounting. This collection preserves gross excluded collateral, active cash and the actor’s accumulated redemption payouts. A later service withdrawal can reset the shared `pendingServiceFees` balance. The book-specific historical collection counter continues to include that amount. Neither capital’s balance nor the shared pending balance determines the actor’s redemption value. [Counter induction](Escrow.lean) · [Bound Solidity bodies](bind_escrow.py)
+`World.escrow` is the current book’s stored fee cash plus the cumulative amount already collected from that book. The cumulative counter can start at zero at the opening boundary. The source first moves each whole raw unit of rounding proceeds from active cash into fee escrow. The settlement’s post-operation collection subtracts the collected amount from stored fees and owes it to the universe's capital ledger (`owedCapitalFeesAttoEth`). This collection preserves gross excluded collateral, active cash and the actor’s accumulated redemption payouts. A later `withdrawCapitalFees` by that capital ledger can reset the owed balance. The book-specific historical collection counter continues to include that amount. Neither capital’s balance nor the owed balance determines the actor’s redemption value. [Counter induction](Escrow.lean) · [Bound Solidity bodies](bind_escrow.py)
 
 The counter induction handles arbitrary interleavings of escrow creation and collection. Across those frames, gross escrow increases exactly by total new charges, and active cash decreases exactly once by that amount. The separate redemption transfer pays the actual redeemed cash to the actor. [Settlement pricing](../../../../solidity/contracts/statoblast/SecurityPoolSettlementPricing.sol) · [Settlement custody](../../../../solidity/contracts/statoblast/SecurityPoolSettlement.sol)
 
@@ -30,10 +30,10 @@ The public projection starts on an existing operational, unsealed, funded book w
 
 ## Replay
 
-From the repository root with native solc 0.8.35 and Lean 4.36.0, run
+From the repository root with native solc 0.8.39 and Lean 4.36.0, run
 
 ```sh
 bash formal/solidcore/inv67/PublicReservations/replay.sh
 ```
 
-Set `LEAN` and `SOLC_035` to select the binaries. The replay verifies the underlying source bindings, rebuilds the public, reservation and aggregate dependencies and checks six theorem axiom reports. Passing an optional empty scratch directory outside the repository retains the compiled dependencies and `PublicReservations/Certificate.olean` there for downstream proofs.
+Set `LEAN` and `SOLC_039` to select the binaries. The replay verifies the underlying source bindings, rebuilds the public, reservation and aggregate dependencies and checks six theorem axiom reports. Passing an optional empty scratch directory outside the repository retains the compiled dependencies and `PublicReservations/Certificate.olean` there for downstream proofs.

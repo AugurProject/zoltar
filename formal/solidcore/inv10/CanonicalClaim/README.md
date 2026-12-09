@@ -27,9 +27,9 @@ committed calls. A reverting call restores its entry state.
    `repairAuctions(universe)` returns that physical branch's auction.
    Finalization installs the same auction, its filled lot count, clearing
    REP per lot, and commitment per lot. Before finalization `bidPosition`
-   can return only a zero fill. After finalization it returns the engine's
+   can return only a zero fill. After finalization it returns the auction's
    recorded bidder and the difference of the two capped bid-prefix sums.
-   This selects the bidder independently of the caller of materialization.
+   This selects the bidder independently of the caller of the claim.
 2. A repeated claim returns the slot immediately. A zero fill after the
    first claim updates the claim/count bookkeeping only. On a first
    positive fill, the delegate settles the recorded bidder, checks its
@@ -43,7 +43,7 @@ committed calls. A reverting call restores its entry state.
 3. From zero storage, every newly assigned owner slot obtains the fresh
    public ID allocated by index creation. The four assigning paths are
    ordinary authorization, an empty takeover receiver, import, and the
-   empty winning receiver. A materialization into a live receiver stores
+   empty winning receiver. A claim into a live receiver stores
    its same ID. Settlement alone clears a slot. The separate cohort
    descriptor is installed once with another fresh ID. The floor writer
    runs only for a live receiver on a merge crossing. Direct takeover
@@ -190,14 +190,14 @@ refinement starting from arbitrary bytecode executions remains open.
 
 ## Replay
 
-From the repository root with native solc 0.8.35 and Lean 4.36.0:
+From the repository root with native solc 0.8.39 and Lean 4.36.0:
 
 ```sh
 python3 -IB formal/solidcore/inv10/CanonicalClaim/replay.py \
-  --solc /path/to/solc-0.8.35 --lean /path/to/lean-4.36.0/bin/lean
+  --solc /path/to/solc-0.8.39 --lean /path/to/lean-4.36.0/bin/lean
 ```
 
 Replay pins the production source to
-`019f9fc495821e9f28599f1877b0b1dece7f4682`, checks 31 owner, cohort and
+main `4e35331bcc`, checks 31 owner, cohort and
 clock writer sites and the inherited claim and bid bindings, then rebuilds
 the Lean dependencies and checks the exact axiom reports in scratch.

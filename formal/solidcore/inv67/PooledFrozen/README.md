@@ -36,7 +36,7 @@ of individual cash quotes can be smaller than the opening aggregate budget.
 
 The source binder checks the pooled reservation and reuses the Frozen,
 Maturity, INV-67 and typed INV-66 bindings for source at
-`e6823a22e8efe654bd23bafa75ddbf5ba42f0b03`. In
+main `4e35331bccf864d51559617cd82986ab517b20bc`. In
 `SecurityPoolSettlementBook._freezeMatured` the maturity prefix difference
 supplies the units for a single call to `_reserveClaim`, which stores the
 cash returned by `_releaseUnits` and the reserved units in one `FrozenBook`.
@@ -75,10 +75,10 @@ used throughout the proof.
 ## Focused validation
 
 The checker uses Python 3, Lean 4.36.0 and native Solidity
-0.8.35+commit.47b9dedd. It checks current source correspondence, rebuilds
+0.8.39+commit.ce47f2c8. It checks current source correspondence, rebuilds
 Lean dependencies from source in scratch space and audits the exported
 theorem axioms.
 
 ```sh
-LEAN=lean SOLC_035=solc bash formal/solidcore/inv67/PooledFrozen/check.sh
+LEAN=lean SOLC_039=solc bash formal/solidcore/inv67/PooledFrozen/check.sh
 ```

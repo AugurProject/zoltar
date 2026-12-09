@@ -18,7 +18,7 @@ except ImportError:
     import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
-BASELINE = 'a0614805c393c3cedccde8d6ffb6ed222acf8eab'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location('cohort_clock', HERE.parent / 'CohortClock/replay.py')
 cohort = importlib.util.module_from_spec(spec)
@@ -30,29 +30,11 @@ def check_sources(solc):
     ledger, index, lifecycle = source.LEDGER, source.INDEX, source.LIFECYCLE
     tree = 'SecurityPoolCommitmentTree'
     pool, fork = 'SecurityPool', 'SecurityPoolForkCoordinator'
-    def compile_ast(contracts, **settings):
-        paths = [f'{source.BASE}{name}.sol' for name in contracts]
-        request = {
-            'language': 'Solidity',
-            'sources': {path: {'urls': [path]} for path in paths},
-            'settings': {'outputSelection': {'*': {'': ['ast']}}, **settings},
-        }
-        output = json.loads(source.run([solc, '--base-path', '.', '--standard-json'],
-                                       source.REPO / 'solidity', input=json.dumps(request).encode()))
-        errors = [item['formattedMessage'] for item in output.get('errors', [])
-                  if item['severity'] == 'error']
-        source.require(not errors, '\n'.join(errors))
-        return output['sources']
-
-    typed = compile_ast((ledger, index, lifecycle))
-    parsed = compile_ast((pool, fork), stopAfter='parsing')
-    contents = {}
-    for path in typed.keys() | parsed.keys():
-        relative = f'solidity/{path}'
-        data = (source.REPO / relative).read_bytes()
-        source.require(data == source.run(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}']),
-                       f'Compiler input drift: {relative}')
-        contents[path] = data
+    # The main profile compiles OpenOracle at 0.8.39, so every root is fully typed.
+    roots = [f'{source.BASE}{name}.sol' for name in (ledger, index, lifecycle, pool, fork)]
+    typed, by_id = source.compile_closure(solc, roots)
+    parsed = {}
+    contents = {path: by_id[entry['id']] for path, entry in typed.items()}
 
     def check(contract, member, *clauses):
         path = f'{source.BASE}{contract}.sol'
@@ -74,9 +56,9 @@ def check_sources(solc):
     check(ledger, '_setCommitment', '_requireOpen();', '_checkpointAccounting();',
           '_settleOwner(_capitalOwner());', 'id = owners[_capitalOwner()].account.positionId;',
           'bool pending = position.batch != 0;', '_requireFresh();',
-          'abi.encodeCall(lifecycleDelegate.authorize,',
+          'abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.authorize,',
           'if (isPriceValid()) current -= _cure(id, commitment, commitment == 0);',
-          'if (current > commitment && !pending) commitmentIndex.requestRetirement(id, commitment, minimumCommitmentAttoEth);',
+          'if (current > commitment && !pending) commitmentIndex.requestRetirement(id, commitment, minimumCommitmentAttoEth());',
           '_serveRetirement(id);')
     check(lifecycle, 'authorize', 'Owner storage owner = owners[_capitalOwner()].account;',
           'id = owner.positionId;', 'uint256 maxPrice = maximumHealthyPriceOf(rep, commitment, multiplier);',
@@ -92,8 +74,10 @@ def check_sources(solc):
           'if (receiverId == 0) { receiverId = commitmentIndex.split(id, receiverOwner, debit, commitment, plan.remainingMaxPrice, maxPrice, minimumCommitmentAttoEth);',
           'receiver.positionId = receiverId;',
           '_replaceAndClear(receiverId, receiverPrincipalAttoRep, receiverCommitmentAttoEth, maxPrice);')
+    # The optional clear is any Bool in same_epoch_split_clear; on main it fires for an emptied
+    # position or a healthy one at a valid price.
     check(lifecycle, '_replaceAndClear', 'commitmentIndex.replace(id, rep, commitment, maxPrice);',
-          'if (maxPrice >= liquidationPrice) commitmentIndex.clearLiquidation(id);')
+          'if (commitment == 0 || (isPriceValid() && maxPrice >= liquidationPrice)) commitmentIndex.clearLiquidation(id);')
     check(index, 'clearLiquidation', 'positions[id].healthyMutationEpoch = healthObservationEpoch;')
     check(index, 'split', 'uint96 batch = source.batch;', '_detach(source.batch, source.node);',
           '_reinsert(source);',
@@ -135,16 +119,16 @@ def check_sources(solc):
           'account.positionId = id;')
     for member, arguments in (('beginForkImport', ''), ('importChoice', 'owner, position, target'),
                               ('finishForkImport', 'fundedDemand')):
-        check(ledger, member, f'abi.encodeCall(lifecycleDelegate.{member}, ({arguments}))')
-    check(fork, 'choose', 'securityPool.capitalLedger(child).importChoice(msg.sender, position, target);')
-    check(fork, '_finalize', 'securityPool.capitalLedger(child).finishForkImport(branch.parentCash + raisedAttoEth);',
-          'securityPool.activateForkChild(child);')
+        check(ledger, member, f'abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.{member}, ({arguments}))')
+    check(fork, 'choose', 'securityPool().capitalLedger(child).importChoice(msg.sender, position, target);')
+    check(fork, '_finalize', 'securityPool().capitalLedger(child).finishForkImport(branch.parentCash + raisedAttoEth);',
+          'securityPool().activateForkChild(child);')
     check(index, 'sealImports', 'require(importsOpen,', 'importsOpen = false;')
     check(pool, 'prepareForkChild', '_createCapital(child).beginForkImport();')
-    check(pool, 'onSharedPriceAccepted', 'require(msg.sender == factory.sharedPriceFeeds(address(this), universeId),',
-          'capitalLedger[universeId].acceptPrice(price, validUntil);')
-    check(ledger, 'acceptPrice', 'require(msg.sender == securityPool,', '_checkpointAccounting();',
-          'abi.encodeCall(lifecycleDelegate.acceptPrice, (feed, price, validUntil))')
+    # On main the canonical feed calls the ledger directly; the ledger authenticates it.
+    check(ledger, 'onlyPriceFeed', "require(msg.sender == ISecurityPool(securityPool()).priceFeed(universeId()), 'Only canonical shared feed');")
+    check(ledger, 'acceptPrice', '_checkpointAccounting();',
+          'abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.acceptPrice, (price, validUntil, epoch, uncertainty))')
     check(index, '_distressObservation',
           'if (cursor == 0 || leaf.commitment == 0 || leaf.retired || leaf.price >= observedPrice) return 0;',
           'Math.max(healthEpoch(id), positions[id].healthyMutationEpoch)',
@@ -190,18 +174,13 @@ def main():
     parser.add_argument('--lean', required=True)
     args = parser.parse_args()
     solc, lean = (str(Path(shutil.which(binary) or binary).resolve()) for binary in (args.solc, args.lean))
-    source.require('Version: 0.8.35+commit.47b9dedd.' in source.run([solc, '--version'], text=True),
-                   'Expected native solc 0.8.35')
+    source.require('Version: 0.8.39+commit.ce47f2c8.' in source.run([solc, '--version'], text=True),
+                   'Expected native solc 0.8.39')
     source.require(source.run([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
                    'Expected Lean 4.36.0')
     source.BASELINE = cohort.tree_clock.claim.BASELINE = BASELINE
     dependencies = (*cohort.DEPENDENCIES, 'CohortClock/Suffix.lean', 'CohortClock/Trace.lean')
-    for name in (*dependencies, *cohort.BINDINGS, 'CohortClock/replay.py'):
-        path = HERE.parent / name
-        relative = path.relative_to(source.REPO).as_posix()
-        source.require(PR3.matches(relative, source.run(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}']),
-                                   path.read_bytes()),
-                       f'Proof dependency drift: {relative}')
+    source.require_pinned([HERE.parent / name for name in (*dependencies, *cohort.BINDINGS, 'CohortClock/replay.py')])
     constants = source.source_projection(solc)
     cohort.tree_clock.check_tree(solc)
     cohort.check_transition_clauses(solc)

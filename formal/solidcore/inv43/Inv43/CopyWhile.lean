@@ -160,9 +160,7 @@ private theorem evalWhileCopy (s : Side) (remaining extra : Nat) (t : FunctionTa
         (Inv43Copy.loadOverwritten r dst after)
     rw [sameLength] at result copied framed stop
     refine ⟨ambient, ?_, copied, ?_, stop⟩
-    · change Source.Stmt.evalWhile (remaining + 1 + extra + 2) t c (atCounter r i)
-          (guard s) (body s) = _
-      rw [show remaining + 1 + extra + 2 = remaining + extra + 3 by omega]
+    · rw [show remaining + 1 + extra + 2 = remaining + extra + 3 by omega]
       exact step.trans result
     · intro cell other
       exact (framed cell other).trans (Inv43Copy.loadFramed r dst cell after other)

@@ -23,10 +23,10 @@ This package identifies the exact condition at every partial-quote prefix. Wheth
 
 ## Replay
 
-From the repository root with Lean 4.36.0 and native solc 0.8.35, run
+From the repository root with Lean 4.36.0 and native solc 0.8.39, run
 
 ```sh
 bash formal/solidcore/inv67/TerminalRemainders/replay.sh
 ```
 
-Set `LEAN` and `SOLC_035` to executable paths as needed. The replay verifies the Solidity source baseline, replays the public reservation and escrow correspondence, rebuilds and checks the realized-history proof, and verifies all ten terminal and public axiom reports.
+Set `LEAN` and `SOLC_039` to executable paths as needed. The replay verifies the Solidity source baseline, replays the public reservation and escrow correspondence, rebuilds and checks the realized-history proof, and verifies all ten terminal and public axiom reports.

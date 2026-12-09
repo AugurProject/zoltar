@@ -10,8 +10,8 @@ from muldiv import compile_solc, importer, lower_assembly
 from assembly import yul_expr
 
 target = "solidity/contracts/statoblast/CreationCodeStorage.sol"
-solc = os.environ["SOLC_035"]
-assert "0.8.35+commit.47b9dedd" in subprocess.check_output([solc, "--version"], text=True)
+solc = os.environ["SOLC_039"]
+assert "0.8.39+commit.ce47f2c8" in subprocess.check_output([solc, "--version"], text=True)
 
 source = Path("CreationCodeStorage.sol").read_bytes()
 outputs = {"*": {"": ["ast"]}}
@@ -32,7 +32,7 @@ def source_span(node):
 
 start = source_span(guard)[0]
 end = source_span(assembly)[1]
-projected = ("pragma solidity 0.8.35; contract Split { "
+projected = ("pragma solidity 0.8.39; contract Split { "
              "function split(bytes memory creationCode) external pure returns(bytes memory, bytes memory) {"
              + source[start:end].decode() + "return (first,second); } }")
 Path("Split.sol").write_text(projected)
@@ -57,7 +57,7 @@ assert imported_prefix(original_store) == imported_prefix(projected_split)
 print("Pinned importer emits the same guard, division, allocations and copy loops in the original AST prefix and executable projection.")
 Path("lowered.json").write_text(json.dumps(lowered, indent=2))
 Path("GeneratedSplit.lean").write_text("import SolidCore.Solidity.Checked\nopen SolidCore.Solidity\n" + importer.render_module(
-    lowered, target, "Split", "Inv43Copy.Generated", True
+    lowered, target, "Split", "Inv43Copy.Generated", True, analyzed_solc_039=True
 ))
 print(f"{target} store assembly {assembly['src']}")
 for expr in expressions:

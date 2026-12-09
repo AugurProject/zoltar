@@ -20,13 +20,13 @@ For positive-only calls this reduction removes maturity transitions and selects 
 
 ## Replay
 
-From the repository root with Lean 4.36.0 and native solc 0.8.35, run
+From the repository root with Lean 4.36.0 and native solc 0.8.39, run
 
 ```sh
 python3 -IB formal/solidcore/inv67/ScheduledClaims/check.py
 ```
 
-Set `LEAN` and `SOLC_035` to select the binaries. The replay compares twelve accounting, token and dispatch sources to revision `4eb5a58f4fc01b77427e8dfacea8edbc3fd38f3c`, type-checks their import graph and enumerates nine direct compiler-resolved maturity caller sets within those source files. Three imported OpenOracle compilation pragmas are normalized in memory for type checking. It checks all five Lean axiom reports. ABI-interface and delegate dispatch are identified by their source implementations as described above. The proof is a per-question projection and does not execute EVM bytecode.
+Set `LEAN` and `SOLC_039` to select the binaries. The replay compares eleven accounting, token and dispatch sources to main `4e35331bccf864d51559617cd82986ab517b20bc` (the ledger delegate is inlined into `QuestionLedger` there), type-checks their import graph under the main 0.8.39 compiler profile and enumerates nine direct compiler-resolved maturity caller sets within those source files. All nine sets are unchanged on main. It checks all five Lean axiom reports. ABI-interface and delegate dispatch are identified by their source implementations as described above. The proof is a per-question projection and does not execute EVM bytecode.
 
 ## Lean 4.36 axiom delta
 

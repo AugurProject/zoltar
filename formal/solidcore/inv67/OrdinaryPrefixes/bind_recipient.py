@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 repo = Path(sys.argv[1])
-revision = '4eb5a58f4fc01b77427e8dfacea8edbc3fd38f3c'
+revision = '4e35331bccf864d51559617cd82986ab517b20bc'
 
 def source(file):
     path = 'solidity/contracts/' + file + '.sol'
@@ -24,11 +24,11 @@ def check(contract, member, *clauses):
 check('SecurityPool', 'createCompleteSet',
       'services.purchase(msg.sender, universeId, questionId, mintAttoEth, recipient, minimumShares, maximumFee);')
 check('SecurityPoolServices', 'purchase',
-      'Collateral.pull(collateral, trader, address(root.settlement()), cash);',
+      'Collateral.pull(collateral, trader, address(securityPool().settlement()), cash);',
       'require(recipient != address(0) && recipient != address(this),',
-      'pool.createCompleteSet(cash, recipient, minimumShares, fee);')
-check('QuestionLedger', 'createCompleteSet', 'completeSetsToMintAttoShares = abi.decode(result, (uint256));',
-      'shareToken.mintCompleteSets(universeId, recipient, completeSetsToMintAttoShares);')
+      'pool.createCompleteSet(cash, recipient, minimumShares);')
+check('QuestionLedger', 'createCompleteSet', 'services.mintQuestionSettlement(cash);',
+      'shareToken().mintCompleteSets(universeId(), recipient, completeSetsToMintAttoShares);')
 check('tokens/ShareToken', 'mintCompleteSets', '_completeSet(_universeId, amountAttoShares);',
       '_mintBatch(_account, _tokenIds, _values);')
 check('tokens/ShareToken', '_completeSet', 'i < Constants.NUM_OUTCOMES',
@@ -39,6 +39,5 @@ if 'uint256 constant NUM_OUTCOMES = 3;' not in source('Constants'):
 check('tokens/TokenId', 'getTokenId', 'return (uint256(_universeId) << 8) | uint8(_outcome);')
 check('tokens/ERC1155', '_mintBatch', 'i < ids.length',
       '_balances[ids[i]][to] = values[i] + _balances[ids[i]][to];',
-      '_supplies[ids[i]] = _supplies[ids[i]] + values[i];',
       '_doSafeBatchTransferAcceptanceCheck(msg.sender, address(0), to, ids, values,')
-print('Purchase payer, share recipient and three ERC-1155 balance writes verified.')
+print('Purchase payer, share recipient and three ERC-1155 balance writes verified (main keeps no per-token supply).')

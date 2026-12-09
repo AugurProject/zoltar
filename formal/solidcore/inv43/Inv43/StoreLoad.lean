@@ -187,10 +187,12 @@ theorem checkedStoreToLoad (f : Nat) (c carrierContext : Context)
     have exactFrame : cut.locals = reachedLocals 0 1 2 (payload.length / 2) 0 0 := by
       rw [locals, length]
       rfl
+    -- The localized runtime allocates from memory slot 1.
+    have nextMemory : r.nextMemory = 1 := rfl
     have leftReached : cut.loadMemory? 1 = some (bytesValue (payload.take (payload.length / 2))) := by
-      simpa only [length, bytesValue, bs, List.map_take] using leftMem
+      simpa only [length, bytesValue, bs, List.map_take, nextMemory] using leftMem
     have rightReached : cut.loadMemory? 2 = some (bytesValue (payload.drop (payload.length / 2))) := by
-      simpa only [length, bytesValue, bs, List.map_drop] using rightMem
+      simpa only [length, bytesValue, bs, List.map_drop, nextMemory] using rightMem
     let suffixTree := Stmt.evalList (f+1) t c cut suffix
     let tree := store.callBodyResult state <$>
       ((fun res => res.mapRuntime (fun q => q.popScope.popScope)) <$> suffixTree)

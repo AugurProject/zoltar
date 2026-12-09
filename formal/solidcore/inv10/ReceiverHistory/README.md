@@ -1,6 +1,6 @@
 # INV-10 receiver writer history
 
-Baseline `6bfeb5523c27a6834274111d0ce1239052b445a6`.
+Baseline main `4e35331bccf864d51559617cd82986ab517b20bc`, compiled under the main 0.8.39 profile through the shared `compile_closure` in [../replay.py](../replay.py). Main has no formal tree, so this replay's proof inputs are pinned by content in [../dependencies.sha256](../dependencies.sha256). On main the claim path is `claimRepairAuctionBids` → delegate `claimBid` → auction `claimBid`, which owns the claimed flag; claim fees come from the cohort's per-lot accumulator.
 
 [ReceiverHistory.lean](ReceiverHistory.lean) follows a selected live position
 from its birth. The induction carries its numeric batch, current threshold,
@@ -133,7 +133,7 @@ The tracked time covers these auction timing writes.
 ```sh
 python3 -IB formal/solidcore/inv10/ReceiverHistory/replay.py \
   --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
-  --solc /tmp/zoltar-solc-0.8.35
+  --solc /tmp/zoltar-solc-0.8.39
 ```
 
 This checks pinned source and imported proof files, binds the writer

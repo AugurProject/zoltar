@@ -1,6 +1,6 @@
 # INV-10 receiving-leaf tree clock
 
-Baseline `df6eec285c595010382aa7bed1ec0fae2342bc06`.
+Baseline main `4e35331bccf864d51559617cd82986ab517b20bc`, compiled under the main 0.8.39 profile through the shared `compile_closure` in [../replay.py](../replay.py). Main has no formal tree, so this replay's proof inputs are pinned by content in [../dependencies.sha256](../dependencies.sha256). On main the claim path is `claimRepairAuctionBids` → delegate `claimBid` → auction `claimBid`, which owns the claimed flag; claim fees come from the cohort's per-lot accumulator.
 
 [Tree.lean](Tree.lean) represents a batch root as a binary tree with the Solidity
 price/position-ID order and a health tag on every node. The effective observed
@@ -81,7 +81,7 @@ reports and does not enter the compensation start.
 ```sh
 python3 -IB formal/solidcore/inv10/TreeClock/replay.py \
   --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
-  --solc /tmp/zoltar-solc-0.8.35
+  --solc /tmp/zoltar-solc-0.8.39
 ```
 
 Replay checks the baseline compiler inputs and proof dependencies, binds the

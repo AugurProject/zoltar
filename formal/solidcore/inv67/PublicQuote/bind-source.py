@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 
-BASE = '4874d5987c912678318d0dc64bb522d931910752'
+BASE = '4e35331bccf864d51559617cd82986ab517b20bc'
 
 
 def main(repo):
@@ -34,18 +34,19 @@ def main(repo):
     state = contract('SecurityPoolSettlementState')
     math = contract('SecurityPoolSettlementMath')
 
+    # On main the ledger asks the settlement engine directly, without a root forwarder.
     check(ledger, 'attoSharesToAttoEth',
-          '.quoteQuestionSettlement(address(this), amountAttoShares);')
-    check(root, 'quoteQuestionSettlement', 'return settlement.quoteRedemptionAt(pool, shares);')
+          'return securityPool().settlement().quoteRedemptionAt(address(this), amountAttoShares);')
     check(engine, '_question', 'source = questions[pool];',
           "require(source.registered, 'Unknown settlement question');",
           'bookId = universes[source.universeId].bookId;')
     check(engine, 'quoteRedemption', '= _question(pool);',
           '(cashAttoEth, ) = ledger.quoteRedemption(bookId, source.questionId, shares);')
     check(engine, 'quoteRedemptionAt', '= _question(pool);',
-          'root.securityPoolTime(source.universeId);', 'root.capitalLedger(source.universeId);',
+          'ISecurityPoolForkCoordinator clock = securityPool().forkController();',
+          'clock.securityPoolTime(source.universeId);', 'securityPool().capitalLedger(source.universeId);',
           'capital.importing() ? securityPoolTimestamp',
-          'root.securityPoolTimeForNative(source.universeId, uint48(Math.min(capital.effectiveTime(), capital.priceValidUntil())));',
+          'clock.securityPoolTimeForNative(source.universeId, uint48(Math.min(capital.effectiveTime(), capital.priceValidUntil())));',
           '(cashAttoEth, ) = ledger.quoteRedemptionThrough(bookId, source.questionId, shares, securityPoolTimestamp, through);')
     check(engine, 'snapshotQuestion', '= _question(pool);', 'ledger.totals(bookId);',
           'return _snapshot(source, bookId, snapshot);')
@@ -65,14 +66,16 @@ def main(repo):
     check(book, '_feeIntegral',
           'maturities.prefix(book.feeRateRoot, nativeTimestamp / feeEndGranularity);',
           'return (maturities.total(book.feeRateRoot) - endedRate) * nativeTimestamp + weightedEnds;')
-    check(book, 'quoteRedemption',
-          'return _quoteRedemption(bookId, questionId, outcomeShares, _book(bookId).securityPoolTimestamp);')
+    # Main reads the book and question once in the caller and passes them on.
+    check(book, 'quoteRedemption', 'Book storage book = _book(bookId);',
+          '(Question memory state, uint64 frozenBookId) = scaledQuestion(bookId, questionId);',
+          'return _quoteRedemption(bookId, book, state, frozenBookId, outcomeShares, book.securityPoolTimestamp);')
     check(book, 'quoteRedemptionAt',
           'return quoteRedemptionThrough(bookId, questionId, outcomeShares, securityPoolTimestamp, securityPoolTimestamp);')
     check(book, 'quoteRedemptionThrough',
           'scaledQuestion(bookId, questionId);',
           'if (book.isSealed && frozenBookId == 0) return (0, 0);',
-          'if (frozenBookId != 0) return _quoteRedemption(bookId, questionId, outcomeShares, securityPoolTimestamp);',
+          'if (frozenBookId != 0) return _quoteRedemption(bookId, book, state, frozenBookId, outcomeShares, securityPoolTimestamp);',
           'securityPoolTimestamp >= book.securityPoolTimestamp && securityPoolTimestamp <= block.timestamp',
           'uint256 cash = book.cashAttoEth;', 'uint256 units = book.units;',
           'uint256 remainder = feeRemainders[bookId];', 'uint48 previousFeeTime = _feeTimestamp(book);',

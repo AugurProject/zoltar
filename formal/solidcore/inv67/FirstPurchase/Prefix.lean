@@ -107,7 +107,9 @@ theorem before_purchase_reads {m o cs s value clock} (past : Before o cs s)
     obtain ⟨through,same,read⟩ := reads.frozen e he
     exact Option.some.inj (read.symm.trans
       (zero (opening.2 e he).1 through (some ⟨e.2,e.1.units,same⟩))))
-  simp [observed,active,frozen,dep,paid]
+  show payouts cs + ((s.rows.map value).sum + (s.frozen.map fun e => value e.1).sum) ≤ deposits cs
+  rw [active, frozen, dep, paid]
+  exact Nat.le_refl 0
 
 #print axioms funding_test
 #print axioms only_zero_burn

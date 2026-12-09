@@ -14,7 +14,7 @@ except ImportError:
     import pr3_reviewed as PR3
 
 
-BASELINE = '953db8a03f'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 
 
 def main(repo, compiler):
@@ -36,7 +36,8 @@ def main(repo, compiler):
     root = 'statoblast/SecurityPool'
     services = 'statoblast/SecurityPoolServices'
     ledger = 'statoblast/QuestionLedger'
-    delegate = 'statoblast/QuestionLedgerDelegate'
+    # Main inlined the ledger delegate into QuestionLedger.
+    delegate = ledger
     engine = 'statoblast/SecurityPoolSettlement'
     book = 'statoblast/SecurityPoolSettlementBook'
     token = 'statoblast/tokens/ShareToken'
@@ -44,49 +45,45 @@ def main(repo, compiler):
 
     check(root, 'createCompleteSet',
           'services.purchase(msg.sender, universeId, questionId, mintAttoEth, recipient, minimumShares, maximumFee);')
+    # The cash goes to settlement custody and the purchase fee to capital, both from the trader.
     check(services, 'purchase',
-          'pool = root.prepareServicePurchase(universeId, questionId);',
-          'Collateral.pull(collateral, trader, address(root.settlement()), cash);',
-          'Collateral.pull(collateral, trader, address(this), fee);',
-          'currentPurchase = Purchase(address(pool), cash);',
-          'minted = pool.createCompleteSet(cash, recipient, minimumShares, fee);')
+          'IQuestionLedger pool = securityPool().prepareServicePurchase(universeId, questionId);',
+          'Collateral.pull(collateral, trader, address(securityPool().settlement()), cash);',
+          'Collateral.pull(collateral, trader, address(capital), fee);',
+          'currentPurchase = Purchase(address(pool), cash, fee);',
+          'minted = pool.createCompleteSet(cash, recipient, minimumShares);')
     check(ledger, 'createCompleteSet',
-          'QuestionLedgerDelegate.createCompleteSet, (securityPoolFactory, hasInheritedForkOutcome, questionData, questionId, cash)',
-          'completeSetsToMintAttoShares = abi.decode(result, (uint256));',
-          'ICompletePurchaseFunding(msg.sender).completePurchaseFunding(fee);',
-          'shareToken.mintCompleteSets(universeId, recipient, completeSetsToMintAttoShares);')
-    check(delegate, 'createCompleteSet', 'completeSetsToMintAttoShares,',
-          '.mintQuestionSettlement(cash);')
+          "require(msg.sender == address(services), 'Use security pool purchase');",
+          '(completeSetsToMintAttoShares, shareTokenSupplyAttoShares, settlementCollateralAttoEth) = services.mintQuestionSettlement(cash);',
+          'services.completePurchaseFunding();',
+          'shareToken().mintCompleteSets(universeId(), recipient, completeSetsToMintAttoShares);')
     check(services, 'mintQuestionSettlement',
           'cash == active.cash', 'currentPurchase.cash = 0;',
-          'root.settlement().mint(address(pool), cash, root.securityPoolTime(universeId));',
+          'settlement.mint(msg.sender, cash, _clock().securityPoolTime(universeId));',
           'return (minted, snapshot.outcomeSupplyAttoShares, snapshot.questionCashAttoEth);')
     check(engine, 'mint', 'shares = ledger.mint(bookId, source.questionId, cash, timestamp);',
-          '_collectFees(bookId)')
+          '_collectFees(source.universeId, bookId)')
     check(book, 'mint', 'require(cashAttoEth > 0,', '_quoteMint(bookId, questionId, cashAttoEth);',
           'require(outcomeShares > 0,', 'state.units += creditedUnits;',
           'state.outcomeSupplyAttoShares += outcomeShares;', 'book.cashAttoEth += cashAttoEth;',
           'book.units += creditedUnits;', '_carryDust(bookId, book, dust);')
 
     check(ledger, 'redeemCompleteSet',
-          'QuestionLedgerDelegate.redeemCompleteSet, (shareToken, universeId, msg.sender, amountAttoShares)')
-    check(delegate, 'redeemCompleteSet',
-          'shareToken.burnCompleteSets(universeId, redeemer, amountAttoShares);',
-          'return _redeemSecurityPoolSettlement(redeemer, amountAttoShares);')
-    check(delegate, '_redeemSecurityPoolSettlement',
-          'if (burnedShares == 0) return 0;', '.redeemQuestionSettlement(recipient, burnedShares);')
-    check(root, 'redeemQuestionSettlement',
-          'services.redeemQuestionSettlement(_pool(msg.sender), recipient, burnedShares);')
+          'shareToken().burnCompleteSets(universeId(), msg.sender, amountAttoShares);',
+          '_redeemSecurityPoolSettlement(msg.sender, amountAttoShares);')
+    check(ledger, '_redeemSecurityPoolSettlement',
+          'if (burnedShares == 0) return 0;', 'securityPool().services().redeemQuestionSettlement(recipient, burnedShares);')
     check(services, 'redeemQuestionSettlement',
-          'root.settlement().redeem(address(pool), recipient, shares, root.securityPoolTime(universeId));')
+          'settlement.redeem(msg.sender, recipient, shares, _clock().securityPoolTime(universeId));')
     check(engine, 'redeem', '(cashAttoEth, ) = ledger.redeem(bookId, source.questionId, shares, timestamp);',
-          '_collectFees(bookId)', 'Collateral.send(collateralToken, recipient, cashAttoEth);')
+          '_collectFees(source.universeId, bookId)', 'Collateral.send(collateralToken(), recipient, cashAttoEth);')
     check(book, 'redeem', 'SettlementMath.unitsForRedeemedShares(',
           'if (frozenBookId == 0)', 'cashAttoEth = _releaseUnits(bookId, book, unitsBurned, true);',
           'state.units -= unitsBurned;', 'state.outcomeSupplyAttoShares -= outcomeShares;')
     check(book, 'collectFees', 'book.feeCashAttoEth -= cashAttoEth;')
+    # Collected fees leave the book's escrow and are owed to capital, outside the actor's value.
     check(engine, '_collectFees', 'ledger.collectFees(bookId, feesAttoEth);',
-          'pendingServiceFees += feesAttoEth;')
+          'universes[universeId].owedCapitalFeesAttoEth += feesAttoEth;')
 
     if 'uint256 constant NUM_OUTCOMES = 3;' not in source('solidity/contracts/Constants.sol'):
         raise SystemExit('Unexpected complete-set width')

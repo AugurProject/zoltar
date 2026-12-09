@@ -1,6 +1,6 @@
 # INV-10 committed winning-bid claim
 
-[Inv10CommittedClaim.lean](Inv10CommittedClaim.lean) proves the claim-time clauses of [INV-10](../../../../docs/reference/invariants.html#inv-10) and the effective owner target frame at baseline `0074213168624d703af58bceadf2f2a096f6149b`. The proof boundary is the return of `materializeBid` for a successful first positive fill. The public batch reaches that boundary after checkpointing. The takeover entry point reaches it before running a separate takeover.
+[Inv10CommittedClaim.lean](Inv10CommittedClaim.lean) proves the claim-time clauses of [INV-10](../../../../docs/reference/invariants.html#inv-10) and the effective owner target frame at main `4e35331bccf864d51559617cd82986ab517b20bc` (main 0.8.39 profile; proof inputs pinned by content in [../dependencies.sha256](../dependencies.sha256)). The proof boundary is the return of the delegate's `claimBid` for a successful first positive fill; the auction's `claimBid` owns the claimed flag. The public batch reaches that boundary after checkpointing. The takeover entry point reaches it before running a separate takeover.
 
 | Property | Proof |
 | --- | --- |
@@ -27,11 +27,11 @@ Replay binds ordered operations in pinned Solidity AST bodies and checks the cor
 
 ## Focused replay
 
-Use Git with the baseline object present, Python 3, native solc 0.8.35 and Lean 4.36.0. From the repository root run
+Use Python 3, native solc 0.8.39 and Lean 4.36.0. From the repository root run
 
 ```sh
 python3 -IB formal/solidcore/inv10/CommittedClaim/replay.py \
-  --solc /path/to/solc-0.8.35 --lean /path/to/lean
+  --solc /path/to/solc-0.8.39 --lean /path/to/lean
 ```
 
 Replay checks the catalogue, compiler input bytes and imported proof files against the baseline. It checks ordered typed AST body clauses for the claim chain and parsed AST clauses for the coordinator path whose transitive imports use a different compiler pragma. It emits constants from Solidity and rebuilds only the two INV-10 proof dependencies and this module in a temporary directory. It requires the complete set of local theorem axiom reports, allowing only Lean’s `propext`, `Quot.sound` and `Classical.choice`. The examples use kernel-checked reduction or instantiate a proved theorem. Replay needs no shared cache or generated repository files.

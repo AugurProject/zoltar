@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location('settlement', HERE.parent / 'ClaimSettlement/replay.py')
 settlement = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(settlement)
-settlement.BASELINE = 'e7bc73a447afe4be33589ea130c8313536ff07eb'
+settlement.BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 settlement.DEPENDENCIES += ('ClaimSettlement/PublicClaim.lean',)
 settlement.BINDINGS += ('ClaimSettlement/replay.py',)
 settlement.MODULES = ('ClaimComparison.lean', 'Fixtures.lean')
@@ -35,20 +35,12 @@ settlement.tree_clock.audit = audit_inherited
 def check_public(solc):
     inherited_public(solc)
     auction = source.AUCTION
-    engine = 'SecurityPoolUniformPriceRepairAuction'
+    # Main merged the bid engine into the clone repair auction (#1923).
+    engine = auction
     oracle_math = 'OraclePriceMath'
-    names = (auction, engine, source.LEDGER, source.CLAIM, source.INDEX, oracle_math)
-    request = {
-        'language': 'Solidity',
-        'sources': {f'{source.BASE}{name}.sol': {'urls': [f'{source.BASE}{name}.sol']}
-                    for name in names},
-        'settings': {'outputSelection': {'*': {'': ['ast']}}},
-    }
-    output = json.loads(source.run([solc, '--base-path', '.', '--standard-json'],
-                                   source.REPO / 'solidity', input=json.dumps(request).encode()))
-    errors = [item['formattedMessage'] for item in output.get('errors', [])
-              if item['severity'] == 'error']
-    source.require(not errors, '\n'.join(errors))
+    names = (auction, source.LEDGER, source.CLAIM, source.INDEX, oracle_math, 'SecurityPoolForkCoordinator')
+    sources, contents = source.compile_closure(solc, [f'{source.BASE}{name}.sol' for name in names])
+    output = {'sources': sources}
 
     def check(contract, member, *clauses, free=False):
         path = f'{source.BASE}{contract}.sol'
@@ -62,8 +54,7 @@ def check_public(solc):
                      if node['nodeType'] == 'FunctionDefinition' and node['name'] == member)
         start, size, file_id = map(int, function['body']['src'].split(':'))
         source.require(file_id == entry['id'], f'Unexpected AST source for {member}')
-        raw = (source.REPO / 'solidity' / path).read_bytes()
-        tail = ' '.join(raw[start:start + size].decode().split())
+        tail = ' '.join(contents[file_id][start:start + size].decode().split())
         for clause in clauses:
             _, found, tail = tail.partition(clause)
             source.require(found, f'{contract}.{member} missing ordered source clause: {clause}')
@@ -82,47 +73,38 @@ def check_public(solc):
                    f'Source drift: {feed}')
     source.require(b'OraclePriceMath.conservativePrice(lastPrice, targetPriceErrorForDispute)' in feed_raw,
                    'Feed conservative price must use the canonical quote and uncertainty')
-    check(auction, 'submitBid', 'Collateral.pull(collateralToken, msg.sender, address(engine), lots * lotAttoEth)',
-          'engine.submitBid(msg.sender, lots, minimumAttoRepPerLot)', 'capital.registerRepairAuctionBidder(msg.sender)')
+    check(auction, 'submitBid', 'bidId = ++bidCount;',
+          'bids[bidId] = Bid({bidder: msg.sender, settled: false, claimed: false, lots: lots,',
+          'Collateral.pull(collateralToken, msg.sender, address(this), lots * lot)',
+          'capital.registerRepairAuctionBidder(msg.sender)')
     check(source.LEDGER, 'registerRepairAuctionBidder', 'repairAuctions(universeId())',
           'owners[bidder].unclaimedRepairAuctionBids += 1;')
     check(source.LEDGER, 'installRepairAuctionCohort',
-          'abi.encodeCall(repairAuctionDelegate.install, (adapter, lots, repPerLot, commitmentPerLot))')
-    check(source.CLAIM, '_repairAuction', 'ICapitalRepairAuctions(authority).repairAuctions(universe)')
-    check(engine, 'submitBid', 'bidId = ++bidCount;',
-          'bids[bidId] = Bid({bidder: bidder, settled: false, feesRemoved: false, lots: lots,')
-    check(auction, 'bidPosition', 'return BidPosition(bidder, 0);', 'engine.previewBid(bidId)',
-          'return BidPosition(fill.bidder, fill.filledLots);')
+          'abi.encodeCall(SecurityPoolCapitalRepairAuctionDelegate.install, (adapter, lots, repPerLot, commitmentPerLot))')
+    check(source.CLAIM, '_repairAuction', 'ISecurityPoolForkCoordinator(authority).repairAuctions(universe)')
+    check(auction, 'bidPosition', 'return BidPosition(bid.bidder, 0, bid.claimed);', 'previewBid(bidId)',
+          'return BidPosition(fill.bidder, fill.filledLots, bid.claimed);')
     check(engine, 'previewBid', "require(finalized, 'Auction has not been finalized');",
           'Bid storage bid = bids[bidId];', 'uint256 before = _bidPrefix(bidId);', 'fill.bidder = bid.bidder;',
           'fill.filledLots = _acceptedPrefix(before + bid.lots) - _acceptedPrefix(before);',
           'fill.principalAttoRep = fill.filledLots * clearing.attoRepPerLot;')
     check(engine, '_acceptedPrefix', 'return Math.min(rawLots, clearing.filledLots);')
     check(auction, 'finalize', '_lotFloor(feed.conservativePrice())',
-          'engine.finalize(eligible ? targetLots : 0, floorAttoRepPerLot)')
+          '_clear(eligible ? targetLots : 0, floorAttoRepPerLot)', 'clearing = result;')
     check(auction, '_lotFloor',
           'requiredRepOf(lotAttoEth, price, securityMultiplierBps, SecurityPoolUtils.BPS_DENOMINATOR)',
           'Math.ceilDiv(required, repGrid) * repGrid')
-    # The coordinator's import graph contains OpenOracle (exact pragma 0.8.28).
-    # Read its caller from the pinned source without changing compiler inputs.
-    coordinator = source.REPO / 'solidity' / source.BASE / 'SecurityPoolForkCoordinator.sol'
-    path = coordinator.relative_to(source.REPO).as_posix()
-    raw = coordinator.read_bytes()
-    source.require(raw == source.run(['git', 'cat-file', 'blob', f'{settlement.BASELINE}:{path}']),
-                   f'Source drift: {path}')
-    body = raw.decode().split('function _settleBranchRepairAuction(', 1)[1].split('function ', 1)[0]
-    source.require(re.search(
-        r'branch\.repairAuction;.*result = repairAuction\.finalize\(\);.*if \(result\.filledLots != 0\)'
-        r'\s*securityPool\.capitalLedger\(child\)\.installRepairAuctionCohort'
-        r'\(address\(repairAuction\), result\.filledLots, result\.attoRepPerLot, repairAuction\.lotAttoEth\(\)\);',
-        body, re.S), 'Coordinator must install the same clearing and lot size')
+    # The coordinator installs the same clearing and lot size it finalized.
+    check('SecurityPoolForkCoordinator', '_settleBranchRepairAuction', 'branch.repairAuction;',
+          'result = repairAuction.finalize();', 'if (result.filledLots != 0)',
+          'capital.installRepairAuctionCohort(address(repairAuction), result.filledLots, result.attoRepPerLot, repairAuction.lotAttoEth());')
     check(source.CLAIM, 'install', 'mulmod(repPerLot, SecurityPoolUtils.BPS_DENOMINATOR, multiplier) == 0',
           'lots * repPerLot', 'lots * commitmentPerLot',
           'maximumHealthyPriceOf(repPerLot, commitmentPerLot, multiplier)',
           'commitmentIndex.importPosition(adapter, principal, commitment, threshold, 0, 0, 0)',
           'positionId: id, remainingLots: lots, repPerLot: repPerLot, commitmentPerLot: commitmentPerLot')
-    check(source.CLAIM, 'materializeBid', '_repairAuction(forkAuthority, universeId())',
-          'auction.bidPosition(bidId)', '_settleOwner(bidder)', 'uint96 id = account.positionId;',
+    check(source.CLAIM, 'claimBid', '_repairAuction(forkAuthority, universeId())',
+          'auction.claimBid(bidId)', '_settleOwner(bidder)', 'uint96 id = account.positionId;',
           'commitmentIndex.accountOf(id)',
           'maximumHealthyPriceOf(current.rep + principal, current.commitment + commitment,',
           'commitmentIndex.moveRepairAuctionShare(cohort.positionId, bidder, id, principal, commitment, maxPrice)')

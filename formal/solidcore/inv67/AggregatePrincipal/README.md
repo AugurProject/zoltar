@@ -26,10 +26,10 @@ The general catalogue also permits child books. The origin-book argument alone d
 
 ## Replay
 
-From the repository root with Lean 4.36.0 and native solc 0.8.35 on PATH, run
+From the repository root with Lean 4.36.0 and native solc 0.8.39 on PATH, run
 
 ```sh
 bash formal/solidcore/inv67/AggregatePrincipal/replay.sh
 ```
 
-Set `LEAN` and `SOLC_035` to explicit binary paths as needed. The replay verifies the origin source baseline, runs the existing settlement binder, rebuilds the mixed-position and origin-history imports, and compares all six endpoint axiom reports.
+Set `LEAN` and `SOLC_039` to explicit binary paths as needed. The replay verifies the origin source baseline, runs the existing settlement binder, rebuilds the mixed-position and origin-history imports, and compares all six endpoint axiom reports.

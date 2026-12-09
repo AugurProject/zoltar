@@ -56,6 +56,18 @@ actor's burn below the book's positive total weight. Where last payout
 is possible, the proof includes fractional carry in its scaled
 potential throughout the run.
 
+## Catalogue clauses on main
+
+The catalogue text at main `4e35331bcc` (`docs/reference/invariants.html`, `inv-67`), sentence by sentence:
+
+| Clause | Theorem |
+| --- | --- |
+| Any sequence of complete-set mints and redemptions by one actor on one settlement book, starting when the actor holds no attoshares on that book, returns at most the raw collateral the actor deposited during the sequence, provided nothing else happens in between (no other actor's operation, no fee accrual, no fork). | `Inv67.Portfolio.no_profit_zero_holdings`: for a `Run` from a book where every question has `held = 0`, `withdrawn + aggregateQuote ≤ deposited`. It needs no carry premise, because the zero-holdings allowance is the floor of carry below one scale unit. `Inv67.no_profit_zero_holdings` is the single-question form. The `Run` steps contain only the actor's mints and redemptions at a common clock with zero fees, so the "nothing else" proviso is the model's scope. |
+| After each step, withdrawn collateral plus the redemption value of the attoshares still held is at most the deposits since the sequence began. | The same theorems hold for every `Run` prefix, including the empty one. The quote term is the redemption value of the shares still held. |
+| This holds whether the actor holds a question alone or beside other holders, and when it redeems the last units of a book. | `Inv67.finite_redemption_bound`: `count = true` covers a potentially exclusive book, and `shared` covers static outside ownership. The `redeem` step includes the last-book release, which pays all remaining cash and clears carry. |
+
+The "starting when the actor holds no attoshares" wording is the catalogue change since `de4776bf54`. The existing zero-holdings theorems cover it without any statement change.
+
 ## Source and execution boundary
 
 `Step` projects `SecurityPoolSettlementBook.mint` and the unsealed,
@@ -175,13 +187,13 @@ zero. [Pooled public quote theorem and replay](PooledQuote/README.md)
 ## Focused check
 
 From the repository root, with Lean 4.36.0 and native Solidity
-0.8.35+commit.47b9dedd on PATH:
+0.8.39+commit.ce47f2c8 on PATH:
 
 ```sh
 bash formal/solidcore/inv67/check.sh
 ```
 
-Set `LEAN` and `SOLC_035` to override the executable paths. The script
+Set `LEAN` and `SOLC_039` to override the executable paths. The script
 compiles the required INV-66 import from source as a dependency in
 scratch space, checks the new theorem axiom reports, and evaluates
 scenarios for an empty-book round trip, same-question shared ownership

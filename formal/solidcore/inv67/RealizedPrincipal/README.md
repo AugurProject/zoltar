@@ -30,10 +30,10 @@ An arbitrary opening later in a child's history has a current net rate resulting
 
 ## Replay
 
-From the repository root with Lean 4.36.0 and native solc 0.8.35, run
+From the repository root with Lean 4.36.0 and native solc 0.8.39, run
 
 ```sh
 bash formal/solidcore/inv67/RealizedPrincipal/replay.sh
 ```
 
-Set `LEAN` and `SOLC_035` to executable paths as needed. The replay verifies the Solidity source baseline, rebuilds the settlement arithmetic and imported accounting proofs, and checks all nine axiom reports.
+Set `LEAN` and `SOLC_039` to executable paths as needed. The replay verifies the Solidity source baseline, rebuilds the settlement arithmetic and imported accounting proofs, and checks all nine axiom reports.

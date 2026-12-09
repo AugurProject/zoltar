@@ -90,8 +90,8 @@ It accounts for holdings already present when the counters start.
 
 ## Focused replay
 
-Run from the repository root with Lean 4.36.0 and Solidity 0.8.35.
+Run from the repository root with Lean 4.36.0 and Solidity 0.8.39.
 
 ```sh
-LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 bash formal/solidcore/inv67/PublicRun/check.sh
+LEAN=/path/to/lean SOLC_039=/path/to/solc-0.8.39 bash formal/solidcore/inv67/PublicRun/check.sh
 ```

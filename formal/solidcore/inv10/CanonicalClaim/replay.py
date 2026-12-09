@@ -12,7 +12,7 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parent
 INV = HERE.parent
 ROOT = INV.parents[2]
-BASE = '019f9fc495821e9f28599f1877b0b1dece7f4682'
+BASE = '4e35331bccf864d51559617cd82986ab517b20bc'
 
 
 def census(solc, walk):
@@ -20,14 +20,10 @@ def census(solc, walk):
     names = ('SecurityPoolCapitalLedger', 'SecurityPoolCapitalRepairAuctionDelegate',
              'SecurityPoolCapitalLifecycleDelegate', 'SecurityPoolCommitmentIndex')
     inputs = [base + n + '.sol' for n in names]
-    request = {'language': 'Solidity', 'sources': {p: {'urls': [p]} for p in inputs},
-               'settings': {'outputSelection': {'*': {'': ['ast']}}}}
-    output = json.loads(subprocess.check_output([solc, '--base-path', '.', '--standard-json'],
-                         cwd=ROOT / 'solidity', input=json.dumps(request).encode()))
-    errors = [e['formattedMessage'] for e in output.get('errors', []) if e['severity'] == 'error']
-    if errors:
-        raise SystemExit('\n'.join(errors))
-    source = {unit['id']: (ROOT / 'solidity' / path).read_bytes() for path, unit in output['sources'].items()}
+    top = runpy.run_path(str(INV / 'replay.py'))
+    top['compile_closure'].__globals__['BASELINE'] = BASE
+    units, source = top['compile_closure'](str(solc), inputs)
+    output = {'sources': units}
     contracts = [n for unit in output['sources'].values() for n in unit['ast']['nodes']
                  if n['nodeType'] == 'ContractDefinition']
     state = {'repairAuctionCohort', 'owners', 'lastPositionId', 'positions', 'nodes',

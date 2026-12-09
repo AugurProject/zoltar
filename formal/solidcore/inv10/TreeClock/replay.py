@@ -18,7 +18,7 @@ except ImportError:
     import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
-BASELINE = 'df6eec285c595010382aa7bed1ec0fae2342bc06'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location('claim', HERE.parent / 'CommittedClaim/replay.py')
 claim = importlib.util.module_from_spec(spec)
@@ -28,17 +28,8 @@ source = claim.source
 
 def check_tree(solc):
     contracts = (source.TREE, source.INDEX)
-    request = {
-        'language': 'Solidity',
-        'sources': {f'{source.BASE}{name}.sol': {'urls': [f'{source.BASE}{name}.sol']}
-                    for name in contracts},
-        'settings': {'outputSelection': {'*': {'': ['ast']}}},
-    }
-    output = json.loads(source.run([solc, '--base-path', '.', '--standard-json'],
-                                   source.REPO / 'solidity', input=json.dumps(request).encode()))
-    errors = [item['formattedMessage'] for item in output.get('errors', [])
-              if item['severity'] == 'error']
-    source.require(not errors, '\n'.join(errors))
+    sources, contents = source.compile_closure(solc, [f'{source.BASE}{name}.sol' for name in contracts])
+    output = {'sources': sources}
 
     def check(contract, member, *clauses):
         path = f'{source.BASE}{contract}.sol'
@@ -48,8 +39,7 @@ def check_tree(solc):
         function, = (node for node in definition['nodes'] if node.get('name') == member)
         start, size, file_id = map(int, function['body']['src'].split(':'))
         source.require(file_id == entry['id'], f'Unexpected AST source for {member}')
-        raw = (source.REPO / 'solidity' / path).read_bytes()
-        body = ' '.join(raw[start:start + size].decode().split())
+        body = ' '.join(contents[file_id][start:start + size].decode().split())
         for clause in clauses:
             _, found, body = body.partition(clause)
             source.require(found, f'{contract}.{member} missing ordered source clause: {clause}')
@@ -130,8 +120,8 @@ def main():
     parser.add_argument('--lean', required=True)
     args = parser.parse_args()
     solc, lean = (str(Path(shutil.which(binary) or binary).resolve()) for binary in (args.solc, args.lean))
-    source.require('Version: 0.8.35+commit.47b9dedd.' in source.run([solc, '--version'], text=True),
-                   'Expected native solc 0.8.35')
+    source.require('Version: 0.8.39+commit.ce47f2c8.' in source.run([solc, '--version'], text=True),
+                   'Expected native solc 0.8.39')
     source.require(source.run([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
                    'Expected Lean 4.36.0')
     source.BASELINE = claim.BASELINE = BASELINE
@@ -139,11 +129,7 @@ def main():
         'Inv10.lean', 'Comparison/Inv10Comparison.lean', 'CommittedClaim/Inv10CommittedClaim.lean',
         'replay.py', 'Comparison/replay.py', 'CommittedClaim/replay.py',
     )]
-    for path in dependencies:
-        relative = path.relative_to(source.REPO).as_posix()
-        source.require(PR3.matches(relative, source.run(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}']),
-                                   path.read_bytes()),
-                       f'Proof dependency drift: {relative}')
+    source.require_pinned(dependencies)
     constants = source.source_projection(solc)
     claim.comparison.check_activation(solc)
     claim.check_claim(solc)

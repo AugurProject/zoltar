@@ -3,7 +3,8 @@ import Inv21Removal
 namespace Inv21
 open Inv51
 
-/-- Node IDs updated on the return from the recursive fee-removal call. -/
+/-- Node IDs on `claimBid`'s path: from the root to the claimed bid, descending by
+    `_before(bidId, id)`, adding the filled lots at every visited node. -/
 def removalPath (target : Entry) : Tree → List Nat
   | .empty => []
   | .node i p n l r =>
@@ -178,6 +179,12 @@ def Snapshot.claim (state : Snapshot) (t : Tree) (cap : Nat) (s : Slot) : Snapsh
    fun id => state.cache id + if id ∈ removalPath s.entry t then s.fill cap else 0,
    s.entry.1 :: state.removals⟩
 
+/-- A first `claimBid` of a bid without filled lots sets its `claimed` flag and returns
+    before the path loop. -/
+def Snapshot.claimEmpty (state : Snapshot) (s : Slot) : Snapshot :=
+  ⟨{ state.flags with feesRemoved := detach state.flags.feesRemoved s.entry.1 },
+   state.cache, s.entry.1 :: state.removals⟩
+
 /-- Each constructor describes the projection of a committed operation. -/
 inductive Update (t : Tree) (cap : Nat) : Snapshot → Snapshot → Prop
   | unchanged (state) : Update t cap state state
@@ -187,10 +194,19 @@ inductive Update (t : Tree) (cap : Nat) : Snapshot → Snapshot → Prop
   | claim (state : Snapshot) (s : Slot) (registered : s ∈ slots t 0)
       (winning : 0 < s.fill cap) (fresh : state.flags.feesRemoved s.entry.1 = false) :
       Update t cap state (state.claim t cap s)
+  | claimEmpty (state : Snapshot) (s : Slot) (registered : s ∈ slots t 0)
+      (empty : s.fill cap = 0) (fresh : state.flags.feesRemoved s.entry.1 = false) :
+      Update t cap state (state.claimEmpty s)
 
 inductive Updates (t : Tree) (cap : Nat) : Snapshot → Snapshot → Prop
   | nil (state) : Updates t cap state state
   | snoc (earlier : Updates t cap a b) (last : Update t cap b c) : Updates t cap a c
+
+private theorem writes_zero (s : Slot) (cache : Nat → Nat) (t : Tree) (start : Nat) :
+    Writes s 0 cache cache t start := by
+  induction t generalizing start with
+  | empty => trivial
+  | node i p n l r hl hr => exact ⟨by simp, hl _, hr _⟩
 
 def Consistent (t : Tree) (cap : Nat) (state : Snapshot) : Prop :=
   Exact cap state.flags.feesRemoved state.cache t 0 ∧
@@ -219,6 +235,22 @@ theorem updates_preserve {t : Tree} {cap : Nat} {a b : Snapshot}
         fun id h => detach_extends _ _ id (mono id h)⟩
       · intro id
         by_cases eq : id = s.entry.1 <;> simp [Snapshot.claim, detach, eq, prior.2.1]
+      · apply List.nodup_cons.mpr
+        refine ⟨?_, prior.2.2⟩
+        intro member
+        have marked := (prior.2.1 _).mpr member
+        simp [fresh] at marked
+    | claimEmpty s registered empty fresh =>
+      have uniqueSlots : ((slots t 0).map fun a => a.entry.1).Nodup := by
+        simpa [List.map_map, Function.comp_def] using
+          (show (((slots t 0).map Slot.entry).map Prod.fst).Nodup by simpa [slots_entries] using unique)
+      have writes : Writes s (s.fill cap) middle.cache middle.cache t 0 := by
+        rw [empty]; exact writes_zero s middle.cache t 0
+      refine ⟨⟨writes_preserve _ _ _ _ _ _ _ fresh uniqueSlots
+        (fun _ h eq => unique_slot uniqueSlots h registered eq) prior.1 writes, ?_, ?_⟩,
+        fun id h => detach_extends _ _ id (mono id h)⟩
+      · intro id
+        by_cases eq : id = s.entry.1 <;> simp [Snapshot.claimEmpty, detach, eq, prior.2.1]
       · apply List.nodup_cons.mpr
         refine ⟨?_, prior.2.2⟩
         intro member
@@ -343,5 +375,47 @@ theorem catalogue_updates {t : Tree} {cap : Nat} {s : Slot} {before later : Snap
   intro returned
   have accepted := List.find?_some returned
   simp [live, marked] at accepted
+
+private theorem find?_congr {xs : List Slot} {p q : Slot → Bool}
+    (same : ∀ a ∈ xs, p a = q a) : xs.find? p = xs.find? q := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih =>
+    rw [List.find?_cons, List.find?_cons, same a List.mem_cons_self,
+      ih (fun b hb => same b (List.mem_cons_of_mem _ hb))]
+
+/-- A first claim of a bid without filled lots sets its flag but leaves every cursor read
+    unchanged: such a bid is never a live winner, and no cache changes. -/
+theorem empty_claim_cursor {t : Tree} {cap : Nat} {s : Slot} {state : Snapshot}
+    (ordered : t.ordered) (unique : (t.entries.map Prod.fst).Nodup)
+    (positive : ∀ a ∈ slots t 0, 0 < a.entry.2.2)
+    (initial : Consistent t cap state) (registered : s ∈ slots t 0)
+    (empty : s.fill cap = 0) (fresh : state.flags.feesRemoved s.entry.1 = false)
+    {after : Option Entry} {xs : List Slot} (suffix : Suffix (slots t 0) after xs) :
+    next cap (state.claimEmpty s).flags.feesRemoved (state.claimEmpty s).cache t after =
+      next cap state.flags.feesRemoved state.cache t after := by
+  have claimed := (updates_preserve ordered unique
+    (.snoc (.nil state) (.claimEmpty state s registered empty fresh)) initial).1
+  rw [next_suffix suffix positive ordered unique claimed.1,
+    next_suffix suffix positive ordered unique initial.1]
+  have uniqueSlots : ((slots t 0).map fun a => a.entry.1).Nodup := by
+    simpa [List.map_map, Function.comp_def] using
+      (show (((slots t 0).map Slot.entry).map Prod.fst).Nodup by simpa [slots_entries] using unique)
+  have inBook : ∀ a ∈ xs, a ∈ slots t 0 := by
+    intro a ha
+    cases after with
+    | none => exact (show slots t 0 = xs from suffix) ▸ ha
+    | some target =>
+      obtain ⟨pre, b, _, book⟩ := suffix
+      rw [book]; simp [ha]
+  have same : ∀ a ∈ xs, live cap (state.claimEmpty s).flags.feesRemoved a =
+      live cap state.flags.feesRemoved a := by
+    intro a ha
+    by_cases h : a.entry.1 = s.entry.1
+    · have eq := unique_slot uniqueSlots (inBook a ha) registered h
+      subst eq
+      simp [live, Snapshot.claimEmpty, detach, empty]
+    · simp [live, Snapshot.claimEmpty, detach, h]
+  exact find?_congr same
 
 end Inv21

@@ -1,6 +1,6 @@
 # INV-10 matched-principal timing on a winning claim
 
-Baseline `e7bc73a447afe4be33589ea130c8313536ff07eb`.
+Baseline main `4e35331bccf864d51559617cd82986ab517b20bc`, compiled under the main 0.8.39 profile through the shared `compile_closure` in [../replay.py](../replay.py). Main has no formal tree, so this replay's proof inputs are pinned by content in [../dependencies.sha256](../dependencies.sha256). On main the claim path is `claimRepairAuctionBids` → delegate `claimBid` → auction `claimBid`, which owns the claimed flag; claim fees come from the cohort's per-lot accumulator.
 
 `recorded_claim_pair` starts with one post-checkpoint state and one recorded positive winning bid. Both claim iterations consume the same finalized fill, per-lot capital, fee bid and cohort. The bidder-alone state clears just the recorded bidder's receiving pointer and keeps the target and other claim inputs. The actual iteration settles and credits the live slot of that same bidder, even when a third party calls materialization. `history_at_checkpoint` links the cohort read to its installation, sealing, operating reports and detach. `matched_claim_reads` applies CommittedClaim's `fresh_distress_same_winner`, which uses `Comparison.same_bid_no_faster`, and transports it through ClaimSettlement's public writes and owner/index readbacks.
 
@@ -22,7 +22,7 @@ Absolute REP budgets can differ with principal. The fixture uses a partial fill 
 ```sh
 python3 -IB formal/solidcore/inv10/ClaimComparison/replay.py \
   --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
-  --solc /tmp/zoltar-solc-0.8.35
+  --solc /tmp/zoltar-solc-0.8.39
 ```
 
 Replay pins the inherited proof inputs and Solidity sources. It checks the oracle rounding formulas in compiled AST bodies and pins the feed source that supplies the canonical closing quote. It also checks ordered clauses in compiled AST bodies for bid admission and clearing readback, cohort installation, selected receiver and threshold, liquidation reads and the takeover budget. The upstream coordinator install call is checked in its pinned source because its import graph includes an exact Solidity 0.8.28 pragma. The source correspondence is manual. Lean rebuilds only the imported projection and these modules, treats warnings as errors, and audits the exact axiom set of each named theorem and fixture.

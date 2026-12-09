@@ -23,7 +23,7 @@ quote remaining.
 used by Maturity. `burn_source` checks the resulting payout and tranche,
 supply and holder updates. `quote_source` identifies Maturity’s holder quote
 with that same INV-07 cash formula. The binder verifies the frozen source-book guard and
-quote route at `e6823a22e8efe654bd23bafa75ddbf5ba42f0b03`, then runs the
+quote route at main `4e35331bccf864d51559617cd82986ab517b20bc`, then runs the
 inherited Maturity, INV-67 and typed INV-66 bindings for ordinary complete-set
 routing, quote early returns, burn writes and reservation. The successful-call
 projection uses the floor specification of full-width multiplication and division.
@@ -58,9 +58,9 @@ positive unit count and a book clock strictly past both finality thresholds.
 ## Focused check
 
 From the repository root, use Bash, Python 3, Lean 4.36.0 and native Solidity
-0.8.35+commit.47b9dedd. The checker verifies source pins, rebuilds the proof
+0.8.39+commit.ce47f2c8. The checker verifies source pins, rebuilds the proof
 dependencies in scratch space and audits the exported theorem axioms.
 
 ```sh
-LEAN=lean SOLC_035=solc bash formal/solidcore/inv67/Frozen/check.sh
+LEAN=lean SOLC_039=solc bash formal/solidcore/inv67/Frozen/check.sh
 ```

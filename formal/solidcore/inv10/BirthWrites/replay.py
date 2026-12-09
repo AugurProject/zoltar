@@ -19,37 +19,29 @@ except ImportError:
     import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
-BASELINE = 'fb35e95b589a5243e052135d9f5f2b228556de3f'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 sys.dont_write_bytecode = True
 
 
 def pinned(path):
     relative = path.relative_to(REPO).as_posix()
-    expected = source.run(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}'], REPO)
-    source.require(PR3.matches(relative, expected, path.read_bytes()), f'Baseline drift: {relative}')
+    if relative.startswith('solidity/'):
+        expected = source.run(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}'], REPO)
+        source.require(path.read_bytes() == expected, f'Baseline drift: {relative}')
+    else:
+        # Main has no formal tree; proof inputs are pinned by content.
+        source.require_pinned([path])
 
 
 def check_birth_sources(solc):
     names = (source.INDEX, source.LEDGER, source.LIFECYCLE)
     paths = [f'{source.BASE}{name}.sol' for name in names]
-    request = {
-        'language': 'Solidity',
-        'sources': {path: {'urls': [path]} for path in paths},
-        'settings': {'outputSelection': {'*': {'': ['ast']}}},
-    }
-    output = json.loads(source.run([solc, '--base-path', '.', '--standard-json'],
-                                   REPO / 'solidity', input=json.dumps(request).encode()))
-    errors = [item['formattedMessage'] for item in output.get('errors', [])
-              if item['severity'] == 'error']
-    source.require(not errors, '\n'.join(errors))
-    entries = output['sources']
-    for path in entries:
-        pinned(REPO / 'solidity' / path)
+    entries, contents = source.compile_closure(solc, paths)
 
     def check(contract, member, *clauses, free=False):
         path = f'{source.BASE}{contract}.sol'
         entry = entries[path]
-        data = (REPO / 'solidity' / path).read_bytes()
+        data = contents[entry['id']]
         ast = entry['ast']['nodes']
         scope = ast if free else next(node['nodes'] for node in ast
                     if node.get('contractKind') in ('contract', 'abstract') and node['name'] == contract)
@@ -72,7 +64,7 @@ def check_birth_sources(solc):
     check(ledger, '_setCommitment', '_settleOwner(_capitalOwner());',
           'id = owners[_capitalOwner()].account.positionId;',
           'commitmentIndex.accountOf(id);',
-          'lifecycleDelegate.authorize, (commitment, reportId, useReport, position.rep, position.commitment)')
+          'SecurityPoolCapitalLifecycleDelegate.authorize, (commitment, reportId, useReport, position.rep, position.commitment)')
     check(ledger, 'executeReportOperation', 'reportOwner = sponsor;', 'address(this).call(data);',
           'reportOwner = address(0);')
     check(index, 'accountOf', 'Position storage position = positions[id];',
@@ -160,8 +152,8 @@ def main():
     parser.add_argument('--lean', required=True)
     args = parser.parse_args()
     solc, lean = (str(Path(shutil.which(binary) or binary).resolve()) for binary in (args.solc, args.lean))
-    source.require('Version: 0.8.35+commit.47b9dedd.' in source.run([solc, '--version'], text=True),
-                   'Expected native solc 0.8.35')
+    source.require('Version: 0.8.39+commit.ce47f2c8.' in source.run([solc, '--version'], text=True),
+                   'Expected native solc 0.8.39')
     lean_version = source.run([lean, '--version'], text=True)
     source.require(lean_version.startswith('Lean (version 4.36.0,')
                    and 'commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9' in lean_version,
@@ -201,9 +193,10 @@ if __name__ == '__main__':
     REPO = HERE.parents[3]
     binding = HERE.parent / 'FirstObservation/replay.py'
     relative = binding.relative_to(REPO).as_posix()
-    expected = subprocess.check_output(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}'], cwd=REPO)
-    if not PR3.matches(relative, expected, binding.read_bytes()):
-        raise SystemExit(f'Baseline drift: {relative}')
+    import hashlib
+    pins = dict(reversed(line.split('  ', 1)) for line in (HERE.parent / 'dependencies.sha256').read_text().splitlines())
+    if pins.get(relative) != hashlib.sha256(binding.read_bytes()).hexdigest():
+        raise SystemExit(f'Proof dependency drift: {relative}')
     spec = importlib.util.spec_from_file_location('first_observation', binding)
     first = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(first)

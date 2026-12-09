@@ -2,8 +2,9 @@
 
 A caller with no holdings in a scheduled question can call that ledger's
 `redeemCompleteSet(0)`. The operational entry point checkpoints that ledger
-before delegating the token burn. The token burn subtracts zero from balances
-and supplies, and the delegate returns zero before calling settlement redemption.
+before the token burn. The token burn subtracts zero from balances (main's
+ERC-1155 keeps no per-token supply), and the ledger returns zero before calling
+settlement redemption.
 At a book clock strictly past both the nonzero deadline and the book's minimum
 cutoff, the first checkpoint reserves the whole positive-unit question.
 The post-burn scheduled refresh checkpoints the same question again, now
@@ -70,6 +71,6 @@ obligations for the catalogue entry.
 bash formal/solidcore/inv67/Reservation/check.sh
 ```
 
-Use Lean 4.36.0 and native Solidity 0.8.35+commit.47b9dedd, with optional
-`LEAN` and `SOLC_035` executable overrides. The check compiles the current
+Use Lean 4.36.0 and native Solidity 0.8.39+commit.ce47f2c8, with optional
+`LEAN` and `SOLC_039` executable overrides. The check compiles the current
 dependencies in scratch space, verifies source bindings and the six theorem axiom reports.

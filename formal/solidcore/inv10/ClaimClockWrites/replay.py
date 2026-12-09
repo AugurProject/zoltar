@@ -18,7 +18,7 @@ except ImportError:
 HERE = Path(__file__).resolve().parent
 INV = HERE.parent
 REPO = INV.parents[2]
-BASELINE = 'dd318d11d20ccd065e0eaa6cbf517293e10a4b02'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 
 
 def walk(node):
@@ -34,16 +34,8 @@ def walk(node):
 
 def project(source, solc):
     contracts = [source.INDEX, source.LIFECYCLE, source.LEDGER]
-    request = {
-        'language': 'Solidity',
-        'sources': {f'{source.BASE}{name}.sol': {'urls': [f'{source.BASE}{name}.sol']} for name in contracts},
-        'settings': {'outputSelection': {'*': {'': ['ast']}}},
-    }
-    output = json.loads(source.run([solc, '--base-path', '.', '--standard-json'], REPO / 'solidity',
-                                   input=json.dumps(request).encode()))
-    errors = [e['formattedMessage'] for e in output.get('errors', []) if e['severity'] == 'error']
-    source.require(not errors, '\n'.join(errors))
-    contents = {entry['id']: (REPO / 'solidity' / name).read_bytes() for name, entry in output['sources'].items()}
+    sources, contents = source.compile_closure(solc, [f'{source.BASE}{name}.sol' for name in contracts])
+    output = {'sources': sources}
     contracts = {n['name']: n for unit in output['sources'].values() for n in unit['ast']['nodes']
                  if n['nodeType'] == 'ContractDefinition'}
 
@@ -152,7 +144,7 @@ def replay(solc, lean, work):
     settlement = comparison['settlement']
     source = comparison['source']
     settlement.BASELINE = settlement.tree_clock.claim.BASELINE = source.BASELINE = BASELINE
-    source.require('0.8.35+commit.47b9dedd.' in source.run([solc, '--version'], text=True), 'Expected solc 0.8.35')
+    source.require('0.8.39+commit.ce47f2c8.' in source.run([solc, '--version'], text=True), 'Expected solc 0.8.39')
     source.require('611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9' in source.run([lean, '--version'], text=True),
                    'Expected Lean 4.36.0')
     (work / 'Inv10Source.lean').write_text(source.source_projection(solc))
@@ -162,8 +154,8 @@ def replay(solc, lean, work):
     for name in (*settlement.DEPENDENCIES, 'FirstObservation/First.lean', 'BirthWrites/BirthWrites.lean',
                  'ClaimComparison/ClaimComparison.lean', 'ReceiverHistory/ReceiverHistory.lean'):
         path = INV / name
-        expected = source.run(['git', 'cat-file', 'blob', f'{BASELINE}:{path.relative_to(REPO)}'])
-        source.require(PR3.matches(path, expected, path.read_bytes(), REPO), f'Imported proof drift: {path}')
+        # Main has no formal tree; the imported proofs are pinned by content.
+        source.require_pinned([path])
         modules.append(path)
     env = dict(os.environ, LEAN_PATH=str(work))
     for module in [*modules, HERE / 'ClaimClockWrites.lean']:

@@ -49,22 +49,26 @@ def main(repo, compiler):
     pricing = 'SecurityPoolSettlementPricing'
     state = 'SecurityPoolSettlementState'
     ledger = 'QuestionLedger'
-    delegate = 'QuestionLedgerDelegate'
+    # Main inlined the ledger delegate into QuestionLedger, and Services now authenticates
+    # question callbacks itself (_registeredLedger) instead of routing through the root.
+    delegate = ledger
 
     check(root, 'createCompleteSet', 'services.purchase(', no_schedule=True)
     check(root, 'prepareServicePurchase', '_requireAdmitted(questionId);', no_schedule=True)
-    check(services, 'purchase', 'currentPurchase = Purchase(address(pool), cash);',
-          'minted = pool.createCompleteSet(cash, recipient, minimumShares, fee);', no_schedule=True)
+    check(services, 'purchase', 'securityPool().prepareServicePurchase(universeId, questionId);',
+          'currentPurchase = Purchase(address(pool), cash, fee);',
+          'minted = pool.createCompleteSet(cash, recipient, minimumShares);', no_schedule=True)
     check(ledger, 'createCompleteSet', 'external isOperational',
-          'abi.encodeCall(QuestionLedgerDelegate.createCompleteSet,',
-          'refreshSecurityPoolFees();', 'shareToken.mintCompleteSets(', no_schedule=True)
-    check(delegate, 'createCompleteSet',
+          "require(msg.sender == address(services), 'Use security pool purchase');",
           "require(address(escalationGame) == address(0), 'Escalation mint closed');",
-          "require(block.timestamp < questionData.getQuestionEndDate(questionId), 'Question ended');",
-          '.mintQuestionSettlement(cash);', no_schedule=True)
-    check(root, 'mintQuestionSettlement', 'services.mintQuestionSettlement(pool, cash);', no_schedule=True)
-    check(services, 'mintQuestionSettlement', 'root.settlement().mint(address(pool), cash, root.securityPoolTime(universeId));',
-          no_schedule=True)
+          "require(block.timestamp < questionData.getQuestionEndDate(questionId()), 'Question ended');",
+          'services.mintQuestionSettlement(cash);', '_synchronizeSettlement(true);',
+          'shareToken().mintCompleteSets(', no_schedule=True)
+    check(services, '_registeredLedger', 'settlement.questions(msg.sender);',
+          "require(registered, 'Unknown question callback');", no_schedule=True)
+    check(services, 'mintQuestionSettlement', '_registeredLedger();',
+          "require(msg.sender == active.pool && cash != 0 && cash == active.cash,",
+          'settlement.mint(msg.sender, cash, _clock().securityPoolTime(universeId));', no_schedule=True)
     check(engine, 'mint', 'ledger.mint(bookId, source.questionId, cash, timestamp);', no_schedule=True)
     check(book, 'mint', '_accrueFees(bookId, book, securityPoolTimestamp);',
           '_quoteMint(bookId, questionId, cashAttoEth);', '_storeQuestion(bookId, questionId, state, 0);',
@@ -72,30 +76,29 @@ def main(repo, compiler):
     check(pricing, '_quoteMint', '_activeBook(bookId);', 'require(isCashFunded(bookId)',
           'require(frozenBookId == 0 && state.finalAfter == 0,', no_schedule=True)
 
-    check(ledger, 'depositWalletRepToEscalationGame', 'QuestionLedgerDelegate.depositWalletRep')
-    check(delegate, 'depositWalletRep', 'if (address(escalationGame) == address(0))',
-          'require(block.timestamp >= context.questionData.getQuestionEndDate(context.questionId),',
-          'escalationGame = context.escalationGameFactory.deployEscalationGame(',
-          'escalationGame.recordDepositFromQuestionLedger(')
+    check(ledger, 'depositWalletRepToEscalationGame', 'if (address(game) == address(0))',
+          'require(block.timestamp >= questionData.getQuestionEndDate(questionId()),',
+          'game = escalationGameFactory.deployEscalationGame(',
+          'game.recordDepositFromQuestionLedger(')
     check('EscalationGame', 'recordDepositFromQuestionLedger', 'EscalationGameDepositDelegate.recordDeposit')
-    check('EscalationGameDepositDelegate', 'recordDeposit', '_recordDeposit(')
-    check('EscalationGameDepositDelegate', '_recordDeposit',
+    check('EscalationGameDepositDelegate', 'recordDeposit',
           'normalizeFinalAfter(_reporterFinalAfter())', '.onQuestionFinalityChanged(finalAfter);')
     check('EscalationGameDepositDelegate', '_reporterFinalAfter', '_strictStakeLeader()',
           '.getEscalationGameEndDate();')
     check('EscalationGameRepCustody', 'normalizeFinalAfter',
           'finalAfter != 0 && finalAfter < block.timestamp ? CheckedCast.toUint48(block.timestamp) : finalAfter;')
-    check(root, 'securityPoolTime', '.securityPoolTime(universeId);')
-    check(root, 'securityPoolTimeForNative', '.securityPoolTimeForNative(universeId, timestamp);')
-    check(coordinator, 'securityPoolTime', '_securityPoolTimeAt(universeId, wall == 0 ? block.timestamp')
+    # Services reads the coordinator's clock directly (its _clock() is the pool's forkController).
+    check(services, '_clock', 'return securityPool().forkController();')
+    check(coordinator, 'securityPoolTime', '_forkAwareTimeAt(universeId, wall == 0 ? block.timestamp')
+    check(coordinator, '_forkAwareTimeAt', 'return _securityPoolTimeAt(universeId, wall);')
     check(coordinator, 'securityPoolTimeForNative', 'return _securityPoolTimeAt(universeId, timestamp);')
     check(coordinator, '_securityPoolTimeAt', 'clock.securityPoolTimeAnchor +',
-          'wall - clock.wallAnchor', 'securityPoolTimestamp <= type(uint48).max')
+          'wall - wallAnchor', 'securityPoolTimestamp <= type(uint48).max')
     check(root, 'onQuestionFinalityChanged',
           'require(address(pool.escalationGame()) == msg.sender,',
           'services.onQuestionFinalityChanged(pool, nativeFinalAfter);')
-    check(services, 'onQuestionFinalityChanged', 'root.securityPoolTimeForNative(universeId, nativeFinalAfter)',
-          'root.settlement().scheduleFinality(address(pool), finalAfter, root.securityPoolTime(universeId), root.annualFeeBps() * root.resolutionFeePeriod());')
+    check(services, 'onQuestionFinalityChanged', 'clock.securityPoolTimeForNative(universeId, nativeFinalAfter)',
+          'securityPool().settlement().scheduleFinality(address(pool), finalAfter, clock.securityPoolTime(universeId), securityPool().annualFeeBps() * securityPool().resolutionFeePeriod());')
     check(engine, 'scheduleFinality', 'Math.mulDiv(state.feePrincipalAttoEth, resolutionFeeNumerator,',
           'ledger.scheduleFinality(bookId, source.questionId, finalAfter, timestamp, units);')
     check(book, '_liveQuestion', '_activeBook(bookId);', '_accrueFees(bookId, book, securityPoolTimestamp);',
@@ -104,28 +107,24 @@ def main(repo, compiler):
           '_replaceFeeStream(bookId, book, questionId, state, 0, 0);',
           'require(!_isMature(book, state.finalAfter, book.securityPoolTimestamp),',
           'require(finalAfter == 0 || finalAfter >= securityPoolTimestamp,',
-          'state.finalAfter = finalAfter;', 'if (resolutionFeeUnits != 0 && !state.resolutionFeeCharged)',
+          'state.finalAfter = finalAfter;', 'if (resolutionFeeUnits != 0 && !state.resolutionFeeCharged && isCashFunded(bookId))',
           '_storeQuestion(bookId, questionId, state, 0);')
 
-    check(ledger, 'isOperational', '_requireUnforkedOperational(zoltar.getForkTime(universeId));')
-    check('QuestionLedgerStorage', '_requireUnforkedOperational',
-          "require(forkTime == 0, 'Forked');", "require(systemState == SystemState.Operational, 'Pool inactive');")
+    check(ledger, 'isOperational', '_requireUnforkedOperational(zoltar.getForkTime(universeId()));')
+    check(ledger, '_requireUnforkedOperational', "require(forkTime == 0, 'Forked');", '_requireOperational();')
+    check(ledger, '_requireOperational', "require(systemState == SystemState.Operational, 'Pool inactive');")
     check(ledger, 'redeemCompleteSet', 'external isOperational', 'updateSettlementCollateral();',
-          'abi.encodeCall(QuestionLedgerDelegate.redeemCompleteSet,', 'refreshSecurityPoolFees();', no_schedule=True)
-    check(ledger, 'updateSettlementCollateral', 'QuestionLedgerDelegate.accrueSettlementCollateral', no_schedule=True)
-    check(ledger, 'refreshSecurityPoolFees', 'QuestionLedgerDelegate.refreshSettlement', no_schedule=True)
-    check(delegate, 'accrueSettlementCollateral', '_synchronizeSettlement(false);', no_schedule=True)
-    check(delegate, 'refreshSettlement', '_synchronizeSettlement(true);', no_schedule=True)
-    check(delegate, '_synchronizeSettlement', 'settlement.refreshQuestionSettlement()',
-          'settlement.checkpointQuestionSettlement();', no_schedule=True)
-    check(root, 'checkpointQuestionSettlement', 'services.checkpointQuestionSettlement(_pool(msg.sender), false);',
+          'shareToken().burnCompleteSets(universeId(), msg.sender, amountAttoShares);',
+          '_redeemSecurityPoolSettlement(msg.sender, amountAttoShares);', '_synchronizeSettlement(true);',
           no_schedule=True)
-    check(root, 'refreshQuestionSettlement', 'services.checkpointQuestionSettlement(_pool(msg.sender), true);',
+    check(ledger, 'updateSettlementCollateral', '_synchronizeSettlement(false);', no_schedule=True)
+    check(ledger, 'refreshSecurityPoolFees', '_synchronizeSettlement(true);', no_schedule=True)
+    check(ledger, '_synchronizeSettlement', 'securityPool().services().checkpointQuestionSettlement(refresh);',
           no_schedule=True)
-    check(services, 'checkpointQuestionSettlement',
-          'if (!refresh || capital.zoltar().getForkTime(universeId) != 0 || settlement.isQuestionScheduled(address(pool)))',
-          'settlement.checkpointQuestion(address(pool), timestamp);',
-          'settlement.replaceFeeStream(address(pool), rate, end, timestamp);', no_schedule=True)
+    check(services, 'checkpointQuestionSettlement', '_registeredLedger();',
+          'if (!refresh || capital.zoltar().getForkTime(universeId) != 0 || settlement.isQuestionScheduled(msg.sender))',
+          'settlement.checkpointQuestion(msg.sender, timestamp);',
+          'settlement.replaceFeeStream(msg.sender, rate, end, timestamp);', no_schedule=True)
     check(engine, 'isQuestionScheduled', 'state.finalAfter != 0', no_schedule=True)
     check(engine, 'replaceFeeStream', 'ledger.replaceFeeStream(bookId, source.questionId, rateAttoEthPerSecond, end, timestamp);',
           no_schedule=True)
@@ -161,17 +160,15 @@ def main(repo, compiler):
     check(state, 'writeQuestion', 'question: state, frozenBookId: frozenBookId == 0 ? stored.frozenBookId : frozenBookId',
           no_schedule=True)
 
-    check(delegate, 'redeemCompleteSet', 'shareToken.burnCompleteSets(universeId, redeemer, amountAttoShares);',
-          '_redeemSecurityPoolSettlement(redeemer, amountAttoShares);', no_schedule=True)
     check('tokens/ShareToken', 'burnCompleteSets', '_completeSet(_universeId, amountAttoShares);',
           '_burnBatch(_owner, _tokenIds, _values);', no_schedule=True)
-    check(delegate, '_redeemSecurityPoolSettlement', '.redeemQuestionSettlement(recipient, burnedShares);', no_schedule=True)
-    check(root, 'redeemQuestionSettlement', 'services.redeemQuestionSettlement(_pool(msg.sender), recipient, burnedShares);',
-          no_schedule=True)
-    check(services, 'redeemQuestionSettlement', 'root.settlement().redeem(address(pool), recipient, shares, root.securityPoolTime(universeId));',
+    check(delegate, '_redeemSecurityPoolSettlement', 'if (burnedShares == 0) return 0;',
+          '.redeemQuestionSettlement(recipient, burnedShares);', no_schedule=True)
+    check(services, 'redeemQuestionSettlement', '_registeredLedger();',
+          'settlement.redeem(msg.sender, recipient, shares, _clock().securityPoolTime(universeId));',
           no_schedule=True)
     check(engine, 'redeem', 'ledger.redeem(bookId, source.questionId, shares, timestamp);',
-          'Collateral.send(collateralToken, recipient, cashAttoEth);', no_schedule=True)
+          'Collateral.send(collateralToken(), recipient, cashAttoEth);', no_schedule=True)
     check(book, 'redeem', 'if (!book.isSealed && frozenBookId == 0) frozenBookId = _finalizeQuestion(',
           'SettlementMath.unitsForRedeemedShares(', '_releaseUnits(bookId, book, unitsBurned, true);',
           'require(frozen.sourceBookId == bookId,', 'SettlementMath.cashForUnits(frozen.cashAttoEth, frozen.units, 0, unitsBurned);',

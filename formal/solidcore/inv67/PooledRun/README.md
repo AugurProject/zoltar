@@ -78,7 +78,7 @@ the mixed trace covers the freeze subcall.
 From the repository root, run
 
 ```sh
-LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 bash formal/solidcore/inv67/PooledRun/check.sh
+LEAN=/path/to/lean SOLC_039=/path/to/solc-0.8.39 bash formal/solidcore/inv67/PooledRun/check.sh
 ```
 
 The checker rebuilds the source-bound dependencies in scratch space and

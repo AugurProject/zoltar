@@ -104,7 +104,7 @@ theorem assignBuffer (fuel : Nat) (table : FunctionTable) (c : Context) (r : Run
     exact createBuffer _ _ _ _ _ _ binding memory
   rw [exprEq, show (0+4 : Nat) = 2+2 from rfl, creationTree]
   dsimp only [createFrom]
-  rw [caughtRequest, requestBind]
+  erw [caughtRequest, requestBind]
   congr 1
   funext answer
   unfold reply

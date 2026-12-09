@@ -36,10 +36,10 @@ need to justify the projection, including any quote-time checkpoint that
 changes the backing route. Pooled maturity batches, winning-outcome-only
 claims, and share transfers lie outside this trace model.
 
-Run the focused checker with Lean 4.36.0 and Solidity 0.8.35.
+Run the focused checker with Lean 4.36.0 and Solidity 0.8.39.
 
 ```sh
-LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 bash check.sh
+LEAN=/path/to/lean SOLC_039=/path/to/solc-0.8.39 bash check.sh
 ```
 
 The checker rebuilds the source-bound imports in a temporary directory

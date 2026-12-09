@@ -35,8 +35,10 @@ def main(repo, compiler):
                                           'withdrawn collateral plus the redemption value')):
         raise SystemExit('Unexpected INV-67 catalogue entry')
 
-    clauses('Book', 'quoteRedemption',
-            'return _quoteRedemption(bookId, questionId, outcomeShares, _book(bookId).securityPoolTimestamp);')
+    # Main reads the book and question in the caller and passes them to _quoteRedemption.
+    clauses('Book', 'quoteRedemption', 'Book storage book = _book(bookId);',
+            '(Question memory state, uint64 frozenBookId) = scaledQuestion(bookId, questionId);',
+            'return _quoteRedemption(bookId, book, state, frozenBookId, outcomeShares, book.securityPoolTimestamp);')
     clauses('Book', '_quoteRedemption',
             'if (state.outcomeSupplyAttoShares == 0) return (0, 0);',
             "require(outcomeShares <= state.outcomeSupplyAttoShares, 'Invalid outcome burn');",

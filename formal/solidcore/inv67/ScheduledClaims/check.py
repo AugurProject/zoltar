@@ -6,29 +6,31 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 repo = Path(subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], cwd=here, text=True).strip())
-revision = '4eb5a58f4fc01b77427e8dfacea8edbc3fd38f3c'
+revision = '4e35331bccf864d51559617cd82986ab517b20bc'
 directory = 'solidity/contracts/statoblast/'
 names = ('SecurityPool', 'SecurityPoolServices', 'SecurityPoolCapitalLedger', 'SecurityPoolSettlement',
          'SecurityPoolSettlementBook', 'SecurityPoolSettlementPricing', 'SecurityPoolSettlementState',
-         'SecurityPoolForkCoordinator', 'QuestionLedger', 'QuestionLedgerDelegate',
+         'SecurityPoolForkCoordinator', 'QuestionLedger',
          'tokens/ShareToken', 'tokens/ERC1155')
 paths = [directory + name + '.sol' for name in names]
 for path in paths:
     if (repo / path).read_bytes() != subprocess.check_output(['git', 'show', f'{revision}:{path}'], cwd=repo):
         raise SystemExit(f'Source differs from {revision}: {path}')
-solc = os.environ.get('SOLC_035', 'solc-0.8.35')
-if '0.8.35+commit.47b9dedd' not in subprocess.check_output([solc, '--version'], text=True):
-    raise SystemExit('Expected solc 0.8.35')
+solc = os.environ.get('SOLC_039', 'solc-0.8.39')
+if '0.8.39+commit.ce47f2c8' not in subprocess.check_output([solc, '--version'], text=True):
+    raise SystemExit('Expected solc 0.8.39')
+import sys
+sys.path.insert(0, str(here.parents[1] / 'shared'))
+from main_sources import main_compiler_sources
+# The main compiler profile, as solidity/ts/compile.ts builds it; keys gain the solidity/ prefix.
+profile = {('solidity/' + key if not key.startswith('@') else key): text
+           for key, text in main_compiler_sources(repo / 'solidity').items()}
 request = {
-    'language': 'Solidity', 'sources': {path: {'urls': [path]} for path in paths},
+    'language': 'Solidity', 'sources': {path: {'content': text} for path, text in profile.items()},
     'settings': {'remappings': ['@openzeppelin/contracts/=solidity/contracts/statoblast/openOracle/openzeppelin/contracts/'],
                  'outputSelection': {path: {'': ['ast']} for path in paths}},
 }
-for vendor in ('OpenOracle.sol', 'interfaces/ISignatureTransfer.sol', 'libraries/Errors.sol'):
-    path = directory + 'openOracle/' + vendor
-    source = subprocess.check_output(['git', 'show', f'{revision}:{path}'], cwd=repo, text=True)
-    request['sources'][path] = {'content': source.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.35;', 1)}
-result = json.loads(subprocess.check_output([solc, '--base-path', '.', '--standard-json'], cwd=repo,
+result = json.loads(subprocess.check_output([solc, '--standard-json'], cwd=repo,
                                             input=json.dumps(request), text=True))
 errors = [item['formattedMessage'] for item in result.get('errors', []) if item['severity'] == 'error']
 if errors:

@@ -14,10 +14,10 @@ The untouched position is the difference between total weight and the listed act
 
 ## Replay
 
-From the repository root with Lean 4.36.0 and solc 0.8.35 on PATH, run
+From the repository root with Lean 4.36.0 and solc 0.8.39 on PATH, run
 
 ```sh
 bash formal/solidcore/inv67/PassivePrincipal/replay.sh
 ```
 
-Set `LEAN` and `SOLC_035` to binary paths as needed. The replay uses the existing Passive source binder, rebuilds the imported quote and history modules, and verifies the four theorem axiom reports.
+Set `LEAN` and `SOLC_039` to binary paths as needed. The replay uses the existing Passive source binder, rebuilds the imported quote and history modules, and verifies the four theorem axiom reports.

@@ -1,6 +1,6 @@
 # INV-10 birth writes
 
-Baseline `fb35e95b589a5243e052135d9f5f2b228556de3f`. This package extends
+Baseline main `4e35331bccf864d51559617cd82986ab517b20bc`, compiled under the main 0.8.39 profile through the shared `compile_closure` in [../replay.py](../replay.py). Main has no formal tree, so this replay's proof inputs are pinned by content in [../dependencies.sha256](../dependencies.sha256). On main the claim path is `claimRepairAuctionBids` → delegate `claimBid` → auction `claimBid`, which owns the claimed flag; claim fees come from the cohort's per-lot accumulator. This package extends
 [FirstObservation](../FirstObservation/README.md) for ordinary authorization
 and takeover into a newly allocated receiver slot.
 
@@ -66,7 +66,7 @@ for that stamped row.
 ```sh
 python3 -IB formal/solidcore/inv10/BirthWrites/replay.py \
   --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
-  --solc /tmp/zoltar-solc-0.8.35
+  --solc /tmp/zoltar-solc-0.8.39
 ```
 
 The runner compiles in a temporary directory, treats Lean warnings as errors,

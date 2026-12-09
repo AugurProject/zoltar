@@ -18,7 +18,7 @@ except ImportError:
     import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
-BASELINE = '0074213168624d703af58bceadf2f2a096f6149b'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location('comparison', HERE.parent / 'Comparison/replay.py')
 comparison = importlib.util.module_from_spec(spec)
@@ -27,27 +27,12 @@ source = comparison.SOURCE
 
 
 def check_claim(solc):
-    engine = 'SecurityPoolUniformPriceRepairAuction'
-    contracts = (source.AUCTION, engine, source.CLAIM, source.STATE, source.INDEX, source.LEDGER,
+    # Main merged the bid engine into the clone repair auction (#1923).
+    engine = source.AUCTION
+    contracts = (source.AUCTION, source.CLAIM, source.STATE, source.INDEX, source.LEDGER,
                  source.LIFECYCLE, source.TREE)
-    request = {
-        'language': 'Solidity',
-        'sources': {f'{source.BASE}{name}.sol': {'urls': [f'{source.BASE}{name}.sol']}
-                    for name in contracts},
-        'settings': {'outputSelection': {'*': {'': ['ast']}}},
-    }
-    output = json.loads(source.run([solc, '--base-path', '.', '--standard-json'],
-                                   source.REPO / 'solidity', input=json.dumps(request).encode()))
-    errors = [entry['formattedMessage'] for entry in output.get('errors', [])
-              if entry['severity'] == 'error']
-    source.require(not errors, '\n'.join(errors))
-    contents = {}
-    for path, entry in output['sources'].items():
-        relative = f'solidity/{path}'
-        data = (source.REPO / relative).read_bytes()
-        source.require(data == source.run(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}']),
-                       f'Compiler input drift: {relative}')
-        contents[entry['id']] = data
+    sources, contents = source.compile_closure(solc, [f'{source.BASE}{name}.sol' for name in contracts])
+    output = {'sources': sources}
 
     def check(contract, member, *clauses):
         ast = output['sources'][f'{source.BASE}{contract}.sol']['ast']
@@ -60,10 +45,11 @@ def check_claim(solc):
             _, found, body = body.partition(clause)
             source.require(found, f'{contract}.{member} missing ordered source clause: {clause}')
 
-    check(source.CLAIM, '_repairAuction', 'ICapitalRepairAuctions(authority).repairAuctions(universe)')
-    check(source.AUCTION, 'finalize', 'finalized = true;',
-          'result = engine.finalize(eligible ? targetLots : 0, floorAttoRepPerLot);')
-    check(engine, 'finalize', 'result = previewFinalization(', 'clearing = result;', 'finalized = true;')
+    check(source.CLAIM, '_repairAuction', 'ISecurityPoolForkCoordinator(authority).repairAuctions(universe)')
+    # One-shot close: the flag is set first, then an opened auction stores its clearing.
+    check(source.AUCTION, 'finalize', "require(!finalized && block.timestamp >= deadline,",
+          'finalized = true;', 'if (opened)', 'result = _clear(eligible ? targetLots : 0, floorAttoRepPerLot);',
+          'clearing = result;')
     check(engine, 'previewBid', 'require(finalized,', 'Bid storage bid = bids[bidId];',
           'uint256 before = _bidPrefix(bidId);', 'fill.bidder = bid.bidder;',
           'fill.filledLots = _acceptedPrefix(before + bid.lots) - _acceptedPrefix(before);',
@@ -73,17 +59,18 @@ def check_claim(solc):
           'lots += nodes[node.left].subtreeLots + bids[id].lots;',
           'return lots + nodes[nodes[id].left].subtreeLots;')
     check(engine, '_acceptedPrefix', 'return Math.min(rawLots, clearing.filledLots);')
-    check(engine, 'allocateAndRemoveFees', 'Fill memory fill = previewBid(bidId);',
-          '_removeFees(root, bidId, 0, fill.filledLots);', 'bids[bidId].feesRemoved = true;')
-    check(source.LEDGER, 'materializeRepairAuctionBids', '_checkpointAccounting();',
-          '_materializeRepairAuctionBid(bidIds[slot])')
-    check(source.CLAIM, 'materializeBid',
+    check(engine, 'claimBid', 'position = bidPosition(bidId);', 'if (position.claimed) return position;',
+          'bids[bidId].claimed = true;')
+    check(source.LEDGER, 'claimRepairAuctionBids', '_checkpointAccounting();',
+          '_claimRepairAuctionBid(bidIds[slot])')
+    check(source.CLAIM, 'claimBid',
           "require(!importing, 'Auction capital unavailable');",
-          '_repairAuction(forkAuthority, universeId());', 'auction.bidPosition(bidId);',
+          '_repairAuction(forkAuthority, universeId());', 'auction.claimBid(bidId);',
           'address bidder = bid.bidder;', 'OwnerState storage state = owners[bidder];',
           'Owner storage account = state.account;', '_settleOwner(bidder);',
           "require(!state.exported, 'Auction bidder already exported');",
-          'commitmentIndex.claim(cohort.positionId)', 'auction.claimAndRemoveFees(bidId, addedEth);',
+          'commitmentIndex.claim(cohort.positionId)',
+          'uint256 ethFees = (bid.filledLots * cohort.feesPerLot) / REPAIR_AUCTION_FEES_PER_LOT_SCALE;',
           'uint96 id = account.positionId;', 'bool merged = id != 0;',
           'id = commitmentIndex.moveRepairAuctionShare(cohort.positionId, bidder, id, principal, commitment, maxPrice);',
           'if (merged && maxPrice >= liquidationPrice && isPriceValid()) commitmentIndex.clearLiquidation(id);',
@@ -156,23 +143,19 @@ def check_claim(solc):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--solc', default='solc-0.8.35')
+    parser.add_argument('--solc', default='solc-0.8.39')
     parser.add_argument('--lean', default='lean')
     args = parser.parse_args()
     solc, lean = (str(Path(shutil.which(binary) or binary).resolve()) for binary in (args.solc, args.lean))
-    source.require('Version: 0.8.35+commit.47b9dedd.' in source.run([solc, '--version'], text=True),
-                   'Expected solc 0.8.35')
+    source.require('Version: 0.8.39+commit.ce47f2c8.' in source.run([solc, '--version'], text=True),
+                   'Expected solc 0.8.39')
     source.require(source.run([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
                    'Expected Lean 4.36.0')
 
     source.BASELINE = BASELINE
     dependencies = [HERE.parent / 'Inv10.lean', HERE.parent / 'Comparison/Inv10Comparison.lean',
                     HERE.parent / 'replay.py', HERE.parent / 'Comparison/replay.py']
-    for path in dependencies:
-        relative = path.relative_to(source.REPO).as_posix()
-        source.require(PR3.matches(relative, source.run(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}']),
-                                   path.read_bytes()),
-                       f'Proof dependency drift: {relative}')
+    source.require_pinned(dependencies)
     constants = source.source_projection(solc)
     comparison.check_activation(solc)
     check_claim(solc)

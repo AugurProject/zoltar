@@ -1,6 +1,6 @@
 # INV-10 cohort clock on the represented path
 
-Baseline `4480a61e2259abe1877a7ac5f9a4492dab07d324`.
+Baseline main `4e35331bccf864d51559617cd82986ab517b20bc`, compiled under the main 0.8.39 profile through the shared `compile_closure` in [../replay.py](../replay.py). Main has no formal tree, so this replay's proof inputs are pinned by content in [../dependencies.sha256](../dependencies.sha256). On main the claim path is `claimRepairAuctionBids` → delegate `claimBid` → auction `claimBid`, which owns the claimed flag; claim fees come from the cohort's per-lot accumulator.
 
 `detach_correspondence` derives the final report, including its restart and
 timestamp table, and the cohort's touched clock from a single batch-zero
@@ -89,7 +89,7 @@ batch routing, EVM rollback and bytecode refinement are outside this model.
 ```sh
 python3 -IB formal/solidcore/inv10/CohortClock/replay.py \
   --lean /tmp/zoltar-solidcore-run/lean-4.36.0-linux/bin/lean \
-  --solc /tmp/zoltar-solc-0.8.35
+  --solc /tmp/zoltar-solc-0.8.39
 ```
 
 Replay verifies dependencies against the baseline, rebuilds only the imported

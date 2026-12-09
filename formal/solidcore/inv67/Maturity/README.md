@@ -80,13 +80,13 @@ the active backing through the reservation.
 ## Focused check
 
 From the repository root, with Lean 4.36.0 and native Solidity
-0.8.35+commit.47b9dedd on PATH:
+0.8.39+commit.ce47f2c8 on PATH:
 
 ```sh
 bash formal/solidcore/inv67/Maturity/check.sh
 ```
 
-Set `LEAN` and `SOLC_035` to override the executable paths. The check
+Set `LEAN` and `SOLC_039` to override the executable paths. The check
 compiles only the INV-66 and INV-67 arithmetic dependencies and this
 module into scratch space, verifies source pins and axiom reports, and
 checks the scheduled and unscheduled examples.

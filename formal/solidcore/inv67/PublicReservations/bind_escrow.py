@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 repo = Path(sys.argv[1])
-revision = 'a533afbe2ca55d4e83e86bbcfde5d0673ed718b9'
+revision = '4e35331bccf864d51559617cd82986ab517b20bc'
 sources = {}
 for name in ('SecurityPoolSettlementPricing', 'SecurityPoolSettlementBook', 'SecurityPoolSettlement'):
     path = f'solidity/contracts/statoblast/{name}.sol'
@@ -31,12 +31,16 @@ exact = {
         book.feeCashAttoEth += cashAttoEth; emit AggregateFeesAccrued(bookId, book.securityPoolTimestamp, cashAttoEth);''',
     (book, 'collectFees'): '''Book storage book = _book(bookId);
         require(cashAttoEth <= book.feeCashAttoEth, 'Fee escrow insufficient'); book.feeCashAttoEth -= cashAttoEth;''',
+    # Main owes collected fees to the universe's capital ledger, which withdraws them.
     (custody, '_collectFees'): '''uint256 feesAttoEth;
-        (snapshot.demandAttoEth, , feesAttoEth, snapshot.timestamp, ) = ledger.totals(bookId);
+        (snapshot.demandAttoEth, , feesAttoEth, snapshot.timestamp, , ) = ledger.totals(bookId);
         if (feesAttoEth == 0) return snapshot; require(msg.sender == services, 'Uncollected settlement fees');
-        ledger.collectFees(bookId, feesAttoEth); pendingServiceFees += feesAttoEth; snapshot.earnedFeesAttoEth = feesAttoEth;''',
-    (custody, 'withdrawServiceFees'): '''require(msg.sender == services, 'Only settlement services');
-        uint256 amount = pendingServiceFees; pendingServiceFees = 0; Collateral.send(collateralToken, services, amount);''',
+        ledger.collectFees(bookId, feesAttoEth); universes[universeId].owedCapitalFeesAttoEth += feesAttoEth;
+        snapshot.earnedFeesAttoEth = feesAttoEth;''',
+    (custody, 'withdrawCapitalFees'): '''uint256 amount = universes[universeId].owedCapitalFeesAttoEth; if (amount == 0) return;
+        require(msg.sender == address(securityPool().capitalLedger(universeId)), 'Only universe capital ledger');
+        _payCapitalFees(universeId, amount);''',
+    (custody, '_payCapitalFees'): '''universes[universeId].owedCapitalFeesAttoEth = 0; Collateral.send(collateralToken(), msg.sender, amount);''',
 }
 for (contract, function), code in exact.items():
     if body(contract, function) != ' '.join(code.split()):
@@ -44,9 +48,9 @@ for (contract, function), code in exact.items():
 for name, operation in [('mint', 'ledger.mint('), ('redeem', 'ledger.redeem('),
                         ('checkpointQuestion', 'ledger.finalizeQuestion('), ('replaceFeeStream', 'ledger.replaceFeeStream(')]:
     route = body(custody, name)
-    if not 0 <= route.find(operation) < route.find('_collectFees(bookId)'):
+    if not 0 <= route.find(operation) < route.find('_collectFees(source.universeId, bookId)'):
         raise SystemExit(f'Missing post-operation collection in {name}')
 redeem = body(custody, 'redeem')
-if not 0 <= redeem.find('_collectFees(bookId)') < redeem.find('Collateral.send(collateralToken, recipient, cashAttoEth);'):
+if not 0 <= redeem.find('_collectFees(source.universeId, bookId)') < redeem.find('Collateral.send(collateralToken(), recipient, cashAttoEth);'):
     raise SystemExit('Missing separate redemption payment')
-print('Gross book escrow creation, collection, service withdrawal and public-call order verified.')
+print('Gross book escrow creation, collection, capital withdrawal and public-call order verified.')

@@ -151,7 +151,9 @@ private theorem copyWithFrame (f : Nat) (t : FunctionTable) (c : Context) (r : R
       pure (result.mapRuntime Runtime.popScope)) = _
     simp only [evalCons, firstBlock, bindPure, second, evalNil, Result.mapRuntime, exit]
   · change y.loadMemory? a = _
-    exact (frame₂ a ab).trans (by simpa only [Side.offset, List.drop_zero, zh] using load₁)
+    -- `popScope` only drops a local scope, so `middle` reads the same memory as `x`.
+    have load₁' : middle.loadMemory? a = x.loadMemory? a := rfl
+    exact (frame₂ a ab).trans (load₁'.trans (by simpa only [Side.offset, List.drop_zero, zh, h, n] using load₁))
   · change y.loadMemory? b = some (.bytes (bs.drop h))
     have cover : (bs.drop h).length ≤ k := by simp [k, n]
     simpa only [Side.offset, zk, List.take_of_length_le cover] using load₂

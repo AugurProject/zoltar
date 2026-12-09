@@ -67,10 +67,10 @@ It does not model forks or sealed books.
 ## Focused replay
 
 Use the built SolidCore checkout documented by [INV-42](../../inv42/README.md),
-Lean 4.36.0 and native Solidity 0.8.35.
+Lean 4.36.0 and native Solidity 0.8.39.
 
 ```sh
-SC=/path/to/solidcore LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 \
+SC=/path/to/solidcore LEAN=/path/to/lean SOLC_039=/path/to/solc-0.8.39 \
   bash formal/solidcore/inv67/Cohort/check.sh
 ```
 

@@ -1,6 +1,7 @@
 """Replay the scoped INV-10 receiver history against its pinned Solidity sources."""
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
@@ -21,14 +22,15 @@ except ImportError:
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
-BASELINE = '6bfeb5523c27a6834274111d0ce1239052b445a6'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 
 
 def pin(path):
+    # Main, the source baseline, has no formal tree; proof inputs are pinned by content.
     relative = path.relative_to(REPO).as_posix()
-    expected = subprocess.check_output(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}'], cwd=REPO)
-    if not PR3.matches(relative, expected, path.read_bytes()):
-        raise SystemExit(f'Baseline drift: {relative}')
+    pins = dict(reversed(line.split('  ', 1)) for line in (HERE.parent / 'dependencies.sha256').read_text().splitlines())
+    if pins.get(relative) != hashlib.sha256(path.read_bytes()).hexdigest():
+        raise SystemExit(f'Proof dependency drift: {relative}')
 
 
 def load(name, path):
@@ -41,17 +43,8 @@ def load(name, path):
 
 def check_writers(source, solc):
     contracts = (source.INDEX, source.LEDGER, 'SecurityPoolCapitalLifecycleDelegate')
-    request = {
-        'language': 'Solidity',
-        'sources': {f'{source.BASE}{name}.sol': {'urls': [f'{source.BASE}{name}.sol']}
-                    for name in contracts},
-        'settings': {'outputSelection': {'*': {'': ['ast']}}},
-    }
-    output = json.loads(source.run([solc, '--base-path', '.', '--standard-json'],
-                                   REPO / 'solidity', input=json.dumps(request).encode()))
-    errors = [item['formattedMessage'] for item in output.get('errors', [])
-              if item['severity'] == 'error']
-    source.require(not errors, '\n'.join(errors))
+    sources, contents = source.compile_closure(solc, [f'{source.BASE}{name}.sol' for name in contracts])
+    output = {'sources': sources}
 
     def check(contract, member, *clauses):
         path = f'{source.BASE}{contract}.sol'
@@ -62,8 +55,7 @@ def check_writers(source, solc):
                      if node['nodeType'] == 'FunctionDefinition' and node['name'] == member)
         start, size, file_id = map(int, function['body']['src'].split(':'))
         source.require(file_id == entry['id'], f'Unexpected AST source for {member}')
-        raw = (REPO / 'solidity' / path).read_bytes()
-        tail = ' '.join(raw[start:start + size].decode().split())
+        tail = ' '.join(contents[file_id][start:start + size].decode().split())
         for clause in clauses:
             _, found, tail = tail.partition(clause)
             source.require(found, f'{contract}.{member} missing ordered source clause: {clause}')
@@ -113,7 +105,7 @@ def check_writers(source, solc):
           'commitmentIndex.clearLiquidation(id);')
     lifecycle = 'SecurityPoolCapitalLifecycleDelegate'
     check(lifecycle, '_replaceAndClear', 'commitmentIndex.replace(id, rep, commitment, maxPrice);',
-          'if (maxPrice >= liquidationPrice) commitmentIndex.clearLiquidation(id);')
+          'if (commitment == 0 || (isPriceValid() && maxPrice >= liquidationPrice)) commitmentIndex.clearLiquidation(id);')
     check(lifecycle, 'takeOver', 'receiverId = _transferTakeoverPosition(',
           'if (plan.remainingMaxPrice >= liquidationPrice) commitmentIndex.clearLiquidation(id);')
     check(lifecycle, '_transferTakeoverPosition', 'if (receiverId == 0)',
@@ -205,8 +197,8 @@ def main():
     birth.BASELINE = first.BASELINE = settlement.BASELINE = source.BASELINE = BASELINE
     settlement.tree_clock.claim.BASELINE = BASELINE
 
-    source.require('Version: 0.8.35+commit.47b9dedd.' in source.run([solc, '--version'], text=True),
-                   'Expected native solc 0.8.35')
+    source.require('Version: 0.8.39+commit.ce47f2c8.' in source.run([solc, '--version'], text=True),
+                   'Expected native solc 0.8.39')
     source.require('commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9' in source.run([lean, '--version'], text=True),
                    'Expected Lean 4.36.0')
     dependencies = (*settlement.DEPENDENCIES, 'FirstObservation/First.lean', 'BirthWrites/BirthWrites.lean',

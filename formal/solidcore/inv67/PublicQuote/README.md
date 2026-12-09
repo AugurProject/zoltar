@@ -3,7 +3,7 @@
 This extends the raw accounting result in [Combined](../Combined/README.md) to
 successful public redemption cash reads in its single-book, dedicated-tranche
 projection. The source binding checks the current checkout against
-`4874d5987c912678318d0dc64bb522d931910752` and checks ordered Solidity clauses
+main `4e35331bccf864d51559617cd82986ab517b20bc` and checks ordered Solidity clauses
 along the routes below. Lean proves the correspondence of their cash formulas
 on materialized inputs.
 
@@ -94,7 +94,7 @@ result unless that book is separately related to the run endpoint. Contract-wide
 reachability, pooled maturity batches, winning-outcome claims, and executable
 payout sequences inferred from independent quotes are outside this result.
 
-Run `LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 bash check.sh` here.
+Run `LEAN=/path/to/lean SOLC_039=/path/to/solc-0.8.39 bash check.sh` here.
 The check validates pinned Solidity source and its typed arithmetic closure,
 compiles the existing Lean dependencies and this module in a temporary
 directory, and checks the public theorem axiom reports. It requires no

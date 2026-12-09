@@ -1,17 +1,19 @@
 """Type-check the pinned Solidity sources and replay only the INV-10 projection."""
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
-BASELINE = '3d8512ae5a9917856e99dbd89bdbf9f311f45425'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 CATALOGUE = 'docs/reference/invariants.html'
 BASE = 'contracts/statoblast/'
 INDEX = 'SecurityPoolCommitmentIndex'
@@ -44,28 +46,69 @@ def require(condition, message):
         raise SystemExit(message)
 
 
-def source_projection(solc):
-    drift = run(['git', 'diff', '--name-only', BASELINE, '--', 'solidity/contracts', CATALOGUE])
-    require(not drift, f'Source drift from {BASELINE}: {drift.decode()}')
-    roots = [f'{BASE}{name}.sol' for name in (INDEX, LEDGER, CLAIM, LIFECYCLE, AUCTION)]
+# The branch carries one test-only difference from main: the INV-35 harness wrapper added
+# by f8787e6eb6. It is pinned here by content and is outside the compiled closure.
+BRANCH_ONLY = {
+    'solidity/contracts/trading/test/TwoWayConstantProductMathHarness.sol':
+        'ee717e0a1b4214a388f67fba13c3786b45e7213f',
+}
+
+
+def require_pinned(paths):
+    """Pin the proof dependencies a sub-replay reuses by content. Main, the source baseline,
+    has no formal tree, so the reviewed digests are recorded in dependencies.sha256."""
+    pins = {}
+    for line in (HERE / 'dependencies.sha256').read_text().splitlines():
+        digest, path = line.split('  ', 1)
+        pins[path] = digest
+    for path in paths:
+        relative = Path(path).resolve().relative_to(REPO).as_posix()
+        actual = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+        require(pins.get(relative) == actual, f'Proof dependency drift: {relative}')
+
+
+def compile_closure(solc, roots, extra_settings=None):
+    """Compile the main profile, check the snapshot against BASELINE and return the
+    roots' import closure as (sources, contents by source id)."""
+    drift = run(['git', 'diff', '--name-only', BASELINE, '--', 'solidity/contracts', CATALOGUE]).decode().split()
+    for path in drift:
+        require(path in BRANCH_ONLY and run(['git', 'hash-object', path]).decode().strip() == BRANCH_ONLY[path],
+                f'Source drift from {BASELINE}: {path}')
+    sys.path.insert(0, str(HERE.parent / 'shared'))
+    from main_sources import main_compiler_sources
+    # The main compiler profile, as solidity/ts/compile.ts builds it.
+    profile = main_compiler_sources(REPO / 'solidity')
     request = {
         'language': 'Solidity',
-        'sources': {path: {'urls': [path]} for path in roots},
-        'settings': {'outputSelection': {'*': {'': ['ast']}}},
+        'sources': {path: {'content': text} for path, text in profile.items()},
+        'settings': {**(extra_settings or {}), 'outputSelection': {'*': {'': ['ast']}}},
     }
-    output = json.loads(run([solc, '--base-path', '.', '--standard-json'], REPO / 'solidity',
-                            input=json.dumps(request).encode()))
+    output = json.loads(run([solc, '--standard-json'], REPO / 'solidity', input=json.dumps(request).encode()))
     errors = [item['formattedMessage'] for item in output.get('errors', [])
               if item['severity'] == 'error']
     require(not errors, '\n'.join(errors))
-    sources = output['sources']
+    compiled = output['sources']
+    closure, pending = set(), list(roots)
+    while pending:
+        path = pending.pop()
+        if path not in closure:
+            closure.add(path)
+            pending += [node['absolutePath'] for node in compiled[path]['ast']['nodes']
+                        if node['nodeType'] == 'ImportDirective']
+    sources = {path: compiled[path] for path in closure}
     contents = {}
     for path, entry in sources.items():
-        relative = f'solidity/{path}'
-        data = (REPO / relative).read_bytes()
-        require(data == run(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}']),
-                f'Compiler input drift: {relative}')
-        contents[entry['id']] = data
+        if not path.startswith('@'):
+            relative = f'solidity/{path}'
+            require((REPO / relative).read_bytes() == run(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}']),
+                    f'Compiler input drift: {relative}')
+        contents[entry['id']] = profile[path].encode()
+    return sources, contents
+
+
+def source_projection(solc):
+    roots = [f'{BASE}{name}.sol' for name in (INDEX, LEDGER, CLAIM, LIFECYCLE, AUCTION)]
+    sources, contents = compile_closure(solc, roots)
 
     def fragment(node):
         start, size, file_id = map(int, node['src'].split(':'))
@@ -85,31 +128,31 @@ def source_projection(solc):
             _, found, body = body.partition(clause)
             require(found, f'{contract}.{name} missing ordered source clause: {clause}')
 
-    check(LEDGER, 'materializeRepairAuctionBids', '_checkpointAccounting();',
-          '_materializeRepairAuctionBid(bidIds[slot])')
-    check(LEDGER, 'takeOverRepairAuctionBid', '_materializeRepairAuctionBid(bidId);', '_takeOver(id,')
-    check(LEDGER, '_materializeRepairAuctionBid', 'abi.encodeCall(repairAuctionDelegate.materializeBid, (bidId))')
+    check(LEDGER, 'claimRepairAuctionBids', '_checkpointAccounting();',
+          '_claimRepairAuctionBid(bidIds[slot])')
+    check(LEDGER, 'takeOverRepairAuctionBid', '_claimRepairAuctionBid(bidId);', '_takeOver(id,')
+    check(LEDGER, '_claimRepairAuctionBid',
+          'abi.encodeCall(SecurityPoolCapitalRepairAuctionDelegate.claimBid, (bidId))')
     check(CLAIM, 'install',
           'mulmod(repPerLot, SecurityPoolUtils.BPS_DENOMINATOR, multiplier) == 0',
           'maximumHealthyPriceOf(repPerLot, commitmentPerLot, multiplier)',
           'commitmentIndex.importPosition(adapter, principal, commitment, threshold, 0, 0, 0)')
-    check(CLAIM, 'materializeBid', 'address bidder = bid.bidder;', 'owners[bidder]',
-          'if (repairAuctionBidClaimed[bidId]) return account.positionId;',
-          'repairAuctionBidClaimed[bidId] = true;', 'state.unclaimedRepairAuctionBids -= 1;',
+    # The auction owns the claimed flag; the delegate reads it from the claim result.
+    check(CLAIM, 'claimBid', 'auction.claimBid(bidId);', 'address bidder = bid.bidder;', 'owners[bidder]',
+          'if (bid.claimed) return account.positionId;', 'state.unclaimedRepairAuctionBids -= 1;',
           'if (bid.filledLots == 0) return account.positionId;', '_settleOwner(bidder);',
-          'commitmentIndex.claim(cohort.positionId)', 'auction.claimAndRemoveFees(bidId, addedEth)',
+          'commitmentIndex.claim(cohort.positionId)',
+          'uint256 ethFees = (bid.filledLots * cohort.feesPerLot) / REPAIR_AUCTION_FEES_PER_LOT_SCALE;',
           'bid.filledLots * cohort.repPerLot', 'bid.filledLots * cohort.commitmentPerLot',
           'cohort.remainingLots -= bid.filledLots;', 'uint96 id = account.positionId;',
           'maximumHealthyPriceOf(current.rep + principal, current.commitment + commitment,',
           'commitmentIndex.moveRepairAuctionShare(cohort.positionId, bidder, id, principal, commitment, maxPrice)',
           'if (merged && maxPrice >= liquidationPrice && isPriceValid()) commitmentIndex.clearLiquidation(id);',
           'account.positionId = id;', 'account.feesAttoEth += ethFees;')
-    check(AUCTION, 'bidPosition', 'if (!finalized)', 'return BidPosition(bidder, 0);',
-          'engine.previewBid(bidId);', 'return BidPosition(fill.bidder, fill.filledLots);')
-    check(AUCTION, 'claimAndRemoveFees', 'return engine.allocateAndRemoveFees(bidId, addedAttoEth);')
-    check('SecurityPoolUniformPriceRepairAuction', 'allocateAndRemoveFees',
-          'fill.filledLots > 0 && !bids[bidId].feesRemoved',
-          'ownedAttoEth = _removeFees(root, bidId, 0, fill.filledLots);', 'bids[bidId].feesRemoved = true;')
+    check(AUCTION, 'bidPosition', 'if (!finalized)', 'require(bid.settled,', 'return BidPosition(bid.bidder, 0, bid.claimed);',
+          'Fill memory fill = previewBid(bidId);', 'return BidPosition(fill.bidder, fill.filledLots, bid.claimed);')
+    check(AUCTION, 'claimBid', 'position = bidPosition(bidId);', 'if (position.claimed) return position;',
+          'bids[bidId].claimed = true;')
     check(STATE, '_settleOwner', 'commitmentIndex.claim(id)', 'if (commitment == 0) account.positionId = 0;')
     check(STATE, 'isPriceValid', 'return block.timestamp < priceValidUntil;')
     check(INDEX, 'moveRepairAuctionShare', '_touch(id);',
@@ -176,11 +219,11 @@ def source_projection(solc):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--solc', default='solc-0.8.35')
+    parser.add_argument('--solc', default='solc-0.8.39')
     parser.add_argument('--lean', default='lean')
     args = parser.parse_args()
     solc, lean = (str(Path(shutil.which(binary) or binary).resolve()) for binary in (args.solc, args.lean))
-    require('Version: 0.8.35+commit.47b9dedd.' in run([solc, '--version'], text=True), 'Expected solc 0.8.35')
+    require('Version: 0.8.39+commit.ce47f2c8.' in run([solc, '--version'], text=True), 'Expected solc 0.8.39')
     require(run([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'), 'Expected Lean 4.36.0')
 
     with TemporaryDirectory(prefix='inv10-') as tmp:

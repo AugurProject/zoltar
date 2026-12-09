@@ -18,7 +18,7 @@ except ImportError:
     import pr3_reviewed as PR3
 
 HERE = Path(__file__).resolve().parent
-BASELINE = '4d1c70a49e0753255fa42c04c5fec2d5414572a4'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location('tree_clock', HERE.parent / 'TreeClock/replay.py')
 tree_clock = importlib.util.module_from_spec(spec)
@@ -46,17 +46,8 @@ MODULES = ('PublicClaim.lean', 'ClaimExamples.lean')
 
 def check_public(solc):
     contracts = (source.INDEX, source.LEDGER, source.STATE, source.CLAIM, source.LIFECYCLE)
-    request = {
-        'language': 'Solidity',
-        'sources': {f'{source.BASE}{name}.sol': {'urls': [f'{source.BASE}{name}.sol']}
-                    for name in contracts},
-        'settings': {'outputSelection': {'*': {'': ['ast']}}},
-    }
-    output = json.loads(source.run([solc, '--base-path', '.', '--standard-json'],
-                                   source.REPO / 'solidity', input=json.dumps(request).encode()))
-    errors = [item['formattedMessage'] for item in output.get('errors', [])
-              if item['severity'] == 'error']
-    source.require(not errors, '\n'.join(errors))
+    sources, contents = source.compile_closure(solc, [f'{source.BASE}{name}.sol' for name in contracts])
+    output = {'sources': sources}
 
     def check(contract, member, *clauses):
         path = f'{source.BASE}{contract}.sol'
@@ -67,23 +58,24 @@ def check_public(solc):
                      if node['nodeType'] == 'FunctionDefinition' and node['name'] == member)
         start, size, file_id = map(int, function['body']['src'].split(':'))
         source.require(file_id == entry['id'], f'Unexpected AST source for {member}')
-        raw = (source.REPO / 'solidity' / path).read_bytes()
-        tail = ' '.join(raw[start:start + size].decode().split())
+        tail = ' '.join(contents[file_id][start:start + size].decode().split())
         for clause in clauses:
             _, found, tail = tail.partition(clause)
             source.require(found, f'{contract}.{member} missing ordered source clause: {clause}')
 
 
     index, ledger, state, delegate, lifecycle = contracts
-    check(ledger, 'materializeRepairAuctionBids', '_checkpointAccounting();',
-          'positionIds[slot] = _materializeRepairAuctionBid(bidIds[slot]);')
-    check(ledger, '_materializeRepairAuctionBid', 'DelegateCall.invoke(address(repairAuctionDelegate)',
-          'abi.encodeCall(repairAuctionDelegate.materializeBid, (bidId))')
-    check(delegate, 'materializeBid', 'auction.bidPosition(bidId);', 'address bidder = bid.bidder;',
-          'owners[bidder]', 'if (repairAuctionBidClaimed[bidId]) return account.positionId;',
-          'repairAuctionBidClaimed[bidId] = true;', 'state.unclaimedRepairAuctionBids -= 1;',
+    check(ledger, 'claimRepairAuctionBids', '_checkpointAccounting();',
+          'positionIds[slot] = _claimRepairAuctionBid(bidIds[slot]);')
+    check(ledger, '_claimRepairAuctionBid', 'DelegateCall.invoke(address(repairAuctionDelegate())',
+          'abi.encodeCall(SecurityPoolCapitalRepairAuctionDelegate.claimBid, (bidId))')
+    # The auction sets its claimed flag on the first claim and reports a repeat.
+    check(delegate, 'claimBid', 'auction.claimBid(bidId);', 'address bidder = bid.bidder;',
+          'owners[bidder]', 'if (bid.claimed) return account.positionId;',
+          'state.unclaimedRepairAuctionBids -= 1;',
           'if (bid.filledLots == 0) return account.positionId;', '_settleOwner(bidder);',
-          'commitmentIndex.claim(cohort.positionId)', 'auction.claimAndRemoveFees(bidId, addedEth)',
+          'commitmentIndex.claim(cohort.positionId)',
+          'uint256 ethFees = (bid.filledLots * cohort.feesPerLot) / REPAIR_AUCTION_FEES_PER_LOT_SCALE;',
           'bid.filledLots * cohort.repPerLot', 'bid.filledLots * cohort.commitmentPerLot',
           'cohort.remainingLots -= bid.filledLots;', 'uint96 id = account.positionId;',
           'commitmentIndex.moveRepairAuctionShare(cohort.positionId, bidder, id, principal, commitment, maxPrice)',
@@ -121,8 +113,8 @@ def check_public(solc):
     check(index, '_penaltyPaid', 'liquidationPenalties[id].started == observationTimes[observation]',
           '? liquidationPenalties[id].paidAttoRep', ': 0;')
     check(ledger, 'takeOver', '_requireOpen();', '_checkpointAccounting();', 'return _takeOver(id, commitment,')
-    check(ledger, '_takeOver', 'DelegateCall.invoke(address(lifecycleDelegate)',
-          'abi.encodeCall(lifecycleDelegate.takeOver, (id, commitment,')
+    check(ledger, '_takeOver', 'DelegateCall.invoke(address(lifecycleDelegate())',
+          'abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.takeOver, (id, commitment,')
     check(lifecycle, 'takeOver', 'commitmentIndex.takeover(id, repairAuctionCohort.positionId, receiverOwner,',
           '_settleOwner(receiverOwner);', 'existing.rep + receiverFreePrincipalAttoRep + takeoverReward >= requiredReceiverPrincipalAttoRep',
           '_transferTakeoverPosition(id, commitment, debit, receiver, existing, plan, receiverOwner,',
@@ -195,17 +187,12 @@ def main():
     parser.add_argument('--lean', required=True)
     args = parser.parse_args()
     solc, lean = (str(Path(shutil.which(binary) or binary).resolve()) for binary in (args.solc, args.lean))
-    source.require('Version: 0.8.35+commit.47b9dedd.' in source.run([solc, '--version'], text=True),
-                   'Expected native solc 0.8.35')
+    source.require('Version: 0.8.39+commit.ce47f2c8.' in source.run([solc, '--version'], text=True),
+                   'Expected native solc 0.8.39')
     source.require(source.run([lean, '--version'], text=True).startswith('Lean (version 4.36.0,'),
                    'Expected Lean 4.36.0')
     source.BASELINE = tree_clock.claim.BASELINE = BASELINE
-    for name in (*DEPENDENCIES, *BINDINGS):
-        path = HERE.parent / name
-        relative = path.relative_to(source.REPO).as_posix()
-        source.require(PR3.matches(relative, source.run(['git', 'cat-file', 'blob', f'{BASELINE}:{relative}']),
-                                   path.read_bytes()),
-                       f'Proof dependency drift: {relative}')
+    source.require_pinned([HERE.parent / name for name in (*DEPENDENCIES, *BINDINGS)])
     constants = source.source_projection(solc)
     tree_clock.claim.comparison.check_activation(solc)
     tree_clock.claim.check_claim(solc)
