@@ -1,6 +1,8 @@
 # INV-20 · Closing observation
 
-The [current clause](../../../docs/reference/invariants.html#inv-20) requires
+> **Historical.** The proof in this directory is historical evidence for the pre-#1905 schedule, where a native child fork had to wait until after close; it proves the earlier catalogue text. [Current](Current/README.md) proves the current INV-20 text on main `4e35331bcc`.
+
+The [clause at `7c5ca6df32`](../../../docs/reference/invariants.html#inv-20) required
 closing eligibility to use the fixed close instant. A reachable child fork
 occurs after close and cannot cancel the sale solely by preceding delayed
 finalization. A funded final-day observation can qualify after its ordinary

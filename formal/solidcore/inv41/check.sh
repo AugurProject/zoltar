@@ -24,6 +24,7 @@ cmp solidity/contracts/statoblast/SecurityPoolFrozenHistory.sol "$cache/Security
   cd "$cache"
   sha256sum --check <<'EOF'
 0a6b2483bcd600d2f0c70e4ceac89a9620fbed9133fffb0973baa100ec091b14  Inv52Input.lean
+761664e3e47ffd5e895ed929f83dc976a59c47fe9d49f0d6fa99ff5fe3da25d0  Inv52Profile.lean
 EOF
 )
 
@@ -40,6 +41,8 @@ compile() {
 }
 
 compile "$cache/Inv52Input.lean"
+# The historical INV-52 replay mode's profile: pragma 0.8.35, no 0.8.39 analysis.
+compile "$cache/Inv52Profile.lean"
 for module in Inv52 Inv52Source; do
   compile "$repo/formal/solidcore/inv52/$module.lean"
 done

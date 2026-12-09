@@ -1,5 +1,7 @@
 # INV-19 · Gross and net repair auction proceeds
 
+> **Historical.** The proof in this directory is historical evidence for the engine/adapter split at `6b9947bbfe`; main merged that split into one clone. [Current](Current/README.md) proves INV-19 on main `4e35331bcc`.
+
 At Solidity baseline `6b9947bbfea88b1730d7bb82846cbe6b410a1cba`, let
 `F` be the engine's stored filled lots, `L` its configured lot size, and
 `S` the adapter's immutable original shortfall, all in raw units where

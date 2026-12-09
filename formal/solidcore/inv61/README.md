@@ -1,5 +1,10 @@
 # INV-61 · Order of bid claims
 
+> **Historical only.** This proof covers the fee mechanism that main removed in #1923, so
+> it does not describe main `4e35331bccf864d51559617cd82986ab517b20bc`. The current proof
+> on main's per-lot fee accumulator is in [Current/README.md](Current/README.md).
+
+
 At `45888efcf74ef4480575b462fec18680d2995248`, every still-unclaimed winning bid receives its initial previewed fee credit in every successful claim order for one fixed aggregate award. Its preview immediately before materialization has the same value. Losing bids, refunds, and repeated claims leave the fee allocation unchanged. No clause of INV-61 was disproved.
 
 The comparison starts after the award is credited to the aggregate commitment position, with the same auction state in each order. Any checkpoint during the compared executions must leave that aggregate award fixed. Credit means the per-bid increment booked to the recorded bidder's fee account by materialization. A preview of an already claimed bid reports no remaining bid fees.

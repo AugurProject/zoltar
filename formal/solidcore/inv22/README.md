@@ -1,5 +1,10 @@
 # INV-22 · Ownership through detachment
 
+> **Historical only.** This proof covers the fee mechanism that main removed in #1923, so
+> it does not describe main `4e35331bccf864d51559617cd82986ab517b20bc`. The current proof
+> on main's per-lot fee accumulator is in [Current/README.md](Current/README.md).
+
+
 The evidence uses production baseline `7c5ca6df326927b85d51dfdb025da728bef215b7`.
 The collateral fee budget reconciles across arbitrarily interleaved credits and
 claims. Each first winning claim books the bid's immediate preview to its
