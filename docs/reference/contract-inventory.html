@@ -112,7 +112,7 @@
 							<tr>
 								<td>Reporter custody and native question materialization</td>
 								<td><code>SecurityPoolReporterLedger</code> holds funded per-question report balances in persistent books. Only canonical games can debit their own balances. A fork charges admission to the triggering question only; unrelated report balances cannot fund it. Strictly finalized escrow remains in its source universe; live books migrate once per branch.</td>
-								<td><code>QuestionForker.prepareSecurityPoolQuestion(source, targetUniverse)</code> creates the canonical question namespace separately from <code>materializeSecurityPoolQuestion</code>, which deploys any continuation game, copies its source game's per-outcome totals and activates the question in one call. Bound questions do not deploy individual Collateral Repair Auctions or migrate provider vaults. Trader tokens retain their immediate-parent migration checks, so skipped native universes still need explicit token migration.</td>
+								<td><code>QuestionForker.materialize(questionLedger, targetUniverse, requireActivation)</code> creates the canonical question namespace from a parent it derives itself, deploys any continuation game started with its source game's per-outcome totals, and activates the question in one call. Bound questions do not deploy individual Collateral Repair Auctions or migrate provider vaults. Trader tokens retain their immediate-parent migration checks, so skipped native universes still need explicit token migration.</td>
 							</tr>
 							<tr>
 								<td><code>SecurityPoolRepairAuction</code> bid book</td>

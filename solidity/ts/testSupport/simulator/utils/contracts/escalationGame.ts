@@ -330,22 +330,6 @@ export const readCarryTotal = async (client: ReadClient, escalationGame: Account
 	return total
 }
 
-export const readIsForkCarryFundingComplete = async (client: ReadClient, escalationGame: AccountAddress) =>
-	await client.readContract({
-		abi: statoblast_EscalationGame_EscalationGame.abi,
-		functionName: 'isForkCarryFundingComplete',
-		address: escalationGame,
-		args: [],
-	})
-
-export const readForkCarryInitialized = async (client: ReadClient, escalationGame: AccountAddress) =>
-	await client.readContract({
-		abi: statoblast_EscalationGame_EscalationGame.abi,
-		functionName: 'forkCarryInitialized',
-		address: escalationGame,
-		args: [],
-	})
-
 /** Test-only: empties a game's reporter custody on the proof test question ledger by withdrawing as the game. */
 export const drainEscalationGameRepForTest = async (ethereum: AnvilWindowEthereum, escalationGame: AccountAddress, receiver: AccountAddress) => {
 	await ethereum.impersonateAccount(escalationGame)

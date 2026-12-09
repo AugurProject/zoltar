@@ -103,8 +103,8 @@ describe('Statoblast: inherited activation delay and finality', () => {
 		const expectedEnd = resumedAt + remaining
 		await base.mockWindow.setTime(materializationOffset === undefined ? W + 10n : expectedEnd + materializationOffset)
 		const forker = { abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker }
-		await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'prepareSecurityPoolQuestion', args: [source, child] }))
-		await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [source, child] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materialize', args: [source, child, false] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materialize', args: [source, child, true] }))
 		const childPool = await owner.readContract({ ...p, functionName: 'getQuestionLedger', args: [base.questionId, child] })
 		const game = await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })
 		const gameEnd = await owner.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getEscalationGameEndDate' })
@@ -162,8 +162,8 @@ describe('Statoblast: inherited activation delay and finality', () => {
 		await base.mockWindow.setTime(secondFork + 63n * DAY)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...coordinator, functionName: 'startBranch', args: [child, 1n] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...coordinator, functionName: 'finalizeBranch', args: [grandchild] }))
-		await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'prepareSecurityPoolQuestion', args: [childPool, grandchild] }))
-		await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [childPool, grandchild] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materialize', args: [childPool, grandchild, false] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materialize', args: [childPool, grandchild, true] }))
 		await writeContractAndWait(trader, () => trader.writeContract({ ...shares, functionName: 'migrate', args: [child * 256n + 1n, [1n]] }))
 		expect(await trader.readContract({ ...shares, functionName: 'balanceOf', args: [trader.account.address, grandchild * 256n + 1n] })).toBe(childBalance)
 		const grandPool = await owner.readContract({ ...p, functionName: 'getQuestionLedger', args: [base.questionId, grandchild] })

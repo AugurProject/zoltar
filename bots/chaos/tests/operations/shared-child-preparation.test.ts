@@ -37,7 +37,7 @@ test('shared child creation prepares its native namespace only after the shared 
 	const plan = forkDefinition('create-child')
 		.buildLifecyclePlans?.(snapshot, options)
 		.find(plan => plan.metadata?.['outcome'] === '0')
-	expect(plan?.steps.map(step => decodeFunctionData({ abi: [...securityPoolFactoryAbi, ...questionForkerAbi], data: step.data }).functionName)).toEqual(['prepareSecurityPoolQuestion'])
+	expect(plan?.steps.map(step => decodeFunctionData({ abi: [...securityPoolFactoryAbi, ...questionForkerAbi], data: step.data }).functionName)).toEqual(['materialize'])
 	if (plan === undefined) throw new Error('Missing shared child creation plan')
 	expect(assertWorkflowPrerequisiteLimit(plan)).toBe(0)
 	expect(plan.steps[0]?.evidence).toMatchObject([{ functionName: 'getQuestionLedger', args: [snapshot.pools[0]?.questionId, '88'], relation: 'greater-than', expected: '0' }])
@@ -58,7 +58,7 @@ for (const expired of [false, true])
 		expect(canonicalLifecyclePresence(snapshot, options).find(item => item.definitionId === initializeChildHistory.id)?.metadata).toEqual(plan?.metadata)
 		const step = plan?.steps[0]
 		if (step === undefined) throw new Error('Missing initialization step')
-		expect(decodeFunctionData({ abi: questionForkerAbi, data: step.data })).toMatchObject({ functionName: 'materializeSecurityPoolQuestion', args: [pool.address, 88n] })
+		expect(decodeFunctionData({ abi: questionForkerAbi, data: step.data })).toMatchObject({ functionName: 'materialize', args: [pool.address, 88n, true] })
 		expect(step.evidence).toMatchObject([{ contract: address(93), functionName: 'systemState', relation: 'equals', expected: '0' }])
 		preparation.historyReady = true
 		expect(initializeChildHistory.buildPlan(snapshot, options)).toBeUndefined()
@@ -91,7 +91,7 @@ test('shared reporter initialization uses its last live source and one bounded m
 	const plan = initializeChildHistory.buildPlan(snapshot, options)
 	const step = plan?.steps[0]
 	if (step === undefined) throw new Error('Missing materialization')
-	expect(decodeFunctionData({ abi: questionForkerAbi, data: step.data })).toMatchObject({ functionName: 'materializeSecurityPoolQuestion', args: [address(95), 88n] })
+	expect(decodeFunctionData({ abi: questionForkerAbi, data: step.data })).toMatchObject({ functionName: 'materialize', args: [address(95), 88n, true] })
 	expect(step.gasLimit).toBe('16777216')
 	preparation.branchReady = false
 	expect(initializeChildHistory.buildPlan(snapshot, options)).toBeUndefined()

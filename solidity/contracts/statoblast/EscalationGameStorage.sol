@@ -20,8 +20,8 @@ abstract contract EscalationGameStorage {
 	// Negative elapsed time preserves activation delay still pending at the fork.
 	int256 public forkElapsedAtStart;
 	uint256 public forkResumedAt;
-	// The game this fork continuation continues; zero until the continuation's carry is installed
-	// and always zero in an ordinary game. Carried deposits are read from games along this chain.
+	// The game this fork continuation continues, fixed when it starts; always zero in an ordinary game.
+	// Carried deposits are read from games along this chain.
 	address public sourceGame;
 	OutcomeState[3] internal outcomeState;
 	// Deposit id -> consumed by a claim or settlement in this game. Holds this game's own deposits
@@ -33,9 +33,7 @@ abstract contract EscalationGameStorage {
 	// Logical escrow: unsettled local/bundle principal plus remaining inherited
 	// backing. This is not the token balance or a budget for winner rewards.
 	uint256 public totalDisputeStakedAttoRep;
-	bool internal forkCarryRequiresBacking;
 	bool public winnerHaircutPaidByFork;
-	uint256 internal forkCarryInitialBackingAttoRep;
 	// The inherited component of totalDisputeStakedAttoRep. Inherited expenditure
 	// retires at most this component; local principal is released on settlement.
 	uint256 internal forkCarryDisputeStakedAttoRep;

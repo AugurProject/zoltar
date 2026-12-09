@@ -139,7 +139,7 @@ export const withdrawForkedCarry: OperationDefinition = {
 		return snapshot.forkedCarryWithdrawalPresence
 			.filter(candidate => {
 				const pool = snapshot.pools.find(value => value.address.toLowerCase() === candidate.pool.toLowerCase())
-				return pool !== undefined && pool.escalationGame.toLowerCase() === candidate.game.toLowerCase() && pool.systemState === 0 && pool.escalationResolved && pool.forkCarryInitialized && pool.escalationFinalQuestionResolution === candidate.outcome && pool.questionOutcome === candidate.outcome
+				return pool !== undefined && pool.escalationGame.toLowerCase() === candidate.game.toLowerCase() && pool.systemState === 0 && pool.escalationResolved && pool.escalationFinalQuestionResolution === candidate.outcome && pool.questionOutcome === candidate.outcome
 			})
 			.map(forkedCarryMetadata)
 	},

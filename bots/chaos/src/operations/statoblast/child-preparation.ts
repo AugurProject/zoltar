@@ -31,8 +31,8 @@ function initializationPlan(snapshot: EcosystemSnapshot, candidate: ReturnType<t
 		steps: [
 			encodeStep({
 				abi: questionForkerAbi,
-				functionName: 'materializeSecurityPoolQuestion',
-				args: [candidate.preparation.sourcePool, BigInt(candidate.preparation.childUniverseId)],
+				functionName: 'materialize',
+				args: [candidate.preparation.sourcePool, BigInt(candidate.preparation.childUniverseId), true],
 				to: snapshot.deployments.questionForker,
 				id: 'initialize-child-history',
 				label: 'Materialize the child question',
@@ -45,7 +45,7 @@ function initializationPlan(snapshot: EcosystemSnapshot, candidate: ReturnType<t
 
 export const initializeChildHistory: OperationDefinition = {
 	id: 'statoblast.child.initialize-history',
-	method: 'materializeSecurityPoolQuestion',
+	method: 'materialize',
 	label: 'Initialize child dispute history',
 	classification: 'lifecycle-obligation',
 	contract: 'QuestionForker',

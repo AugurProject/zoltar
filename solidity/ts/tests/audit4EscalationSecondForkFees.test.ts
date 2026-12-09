@@ -189,41 +189,16 @@ describe('audit4: a second fork interrupts a continued game while holding fees a
 		expect(await e2e.shareBalance(trader.account.address, AB, YES)).toBe(0n)
 	})
 
-	test('a child prepared but never materialized when its universe forks does not strand the grandchild', async () => {
-		const { owner, q, source, game0, activation, fork0, A, ledger, read, reporters } = await start()
+	test('preparing a child in a live universe activates its continuation, so no unmaterialized child is stranded when that universe forks', async () => {
+		const { q, source, game0, A, reporters } = await start()
 		const { r6 } = reporters
-		const { base } = fixture
 		const anchorA = await resumedAt(A)
-		// The child ledger is deployed in A, but its continuation game never is before A forks.
-		await writeContractAndWait(r6, () => r6.writeContract({ ...e2e.forker(), functionName: 'prepareSecurityPoolQuestion', args: [source, A], gas: BRANCH_GAS }))
+		await writeContractAndWait(r6, () => r6.writeContract({ ...e2e.forker(), functionName: 'materialize', args: [source, A, false], gas: BRANCH_GAS }))
 		const poolA = await e2e.poolOf(q, A)
-		expect(await e2e.gameOf(poolA)).toBe(zeroAddress)
-		const forkA = await e2e.forkOn(r6, A, await e2e.unrelatedQuestion('audit4 fees: fork over an unmaterialized child'))
-		// The stranded child can never activate in the forked universe, move REP, or accept reports.
-		await expect(r6.simulateContract({ ...e2e.forker(), functionName: 'materializeSecurityPoolQuestion', args: [source, A], gas: BRANCH_GAS })).rejects.toThrow('Only finalized questions can activate in a forked universe')
-		await expect(r6.simulateContract({ abi: poolArtifact.abi, address: poolA, functionName: 'activate' })).rejects.toThrow('Only forker')
-		await expect(r6.simulateContract({ abi: poolArtifact.abi, address: poolA, functionName: 'depositWalletRepToEscalationGame', args: [YES, 10n * K] })).rejects.toThrow()
-		await e2e.choose(owner, A, YES)
-		const AA = await e2e.activateBranch(A, YES)
-		const anchorAA = await resumedAt(AA)
-		// The unmaterialized pool is not the last live reporter source; the origin still is.
-		await expect(r6.simulateContract({ ...e2e.forker(), functionName: 'materializeSecurityPoolQuestion', args: [poolA, AA], gas: BRANCH_GAS })).rejects.toThrow('Use last live reporter source')
-		const childAA = await e2e.materialize(source, AA)
-		expect(await read(childAA.game, 'forkResumedAt')).toBe(anchorAA)
-		// The clock kept running through A's live week even though nobody could report there.
-		expect(await read(childAA.game, 'forkElapsedAtStart')).toBe(fork0 - activation + (forkA - anchorA))
-		expect(await e2e.gameBalance(childAA.game)).toBe(120n * K)
-		expect(await e2e.balances(childAA.game)).toEqual([5n * K, 70n * K, 50n * K])
-		expect(await read(childAA.game, 'getFinalQuestionResolution')).toBe(NONE)
-		const endAA = await read(childAA.game, 'getEscalationGameEndDate')
-		expect(endAA).toBeGreaterThanOrEqual(anchorAA + 3n * DAY)
-		await base.mockWindow.setTime(endAA + 1n)
-		expect(await read(childAA.game, 'getFinalQuestionResolution')).toBe(BigInt(YES))
-		const leaves = await e2e.lineageLeaves([game0], YES)
-		const settled = await e2e.claimEveryWinner(r6, childAA.pool, YES, leaves, 50n * K, 70n * K)
-		expect(100n * K - settled.paid).toBeLessThanOrEqual(2n)
-		if ((await e2e.gameBalance(childAA.game)) !== 0n) await e2e.sweep(r6, childAA.game)
-		expect(await e2e.rep(AA, ledger)).toBe(0n)
-		expect(await e2e.rep(A, ledger)).toBe(0n)
+		const gameA = await e2e.gameOf(poolA)
+		expect(gameA).not.toBe(zeroAddress)
+		expect(await r6.readContract({ abi: poolArtifact.abi, address: poolA, functionName: 'systemState' })).toBe(0n)
+		expect(await r6.readContract({ ...e2e.game(gameA), functionName: 'sourceGame' })).toBe(game0)
+		expect(await resumedAt(A)).toBe(anchorA)
 	})
 })

@@ -5,7 +5,7 @@ import type { AnvilWindowEthereum } from '../../testSupport/simulator/AnvilWindo
 import { writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { MAX_UINT256 } from '../../testSupport/simulator/utils/constants'
 import { QuestionOutcome } from '../../testSupport/simulator/types/types'
-import { depositIdOf, getActivationTime, readCarryTotal, readForkCarryInitialized, readIsDepositConsumed } from '../../testSupport/simulator/utils/contracts/escalationGame'
+import { depositIdOf, getActivationTime, readCarryTotal, readIsDepositConsumed } from '../../testSupport/simulator/utils/contracts/escalationGame'
 import { statoblast_EscalationGame_EscalationGame, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger } from '../../types/contractArtifact'
 import { isIgnorableLogDecodeError } from '../logDecodeErrors'
 import { FRESH_FORK_RESPONSE_PERIOD, ESCALATION_TIME_LENGTH } from './carryHelpers'
@@ -16,7 +16,6 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 	const {
 		reportBond,
 		recursiveResolutionTargetCost,
-		fundEscalationGame,
 		advanceForkContinuationPastStart,
 		resumeEscalationFromFork,
 		depositOnOutcomeViaProofTestQuestionLedger,
@@ -24,8 +23,6 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 		claimCarriedDepositViaTestQuestionLedger,
 		claimLocalDepositViaTestQuestionLedger,
 		assertOutcomeCarryTotalsMatchComponents,
-		initializeCarryViaTestQuestionLedger,
-		initializeCarryFromSourceViaTestQuestionLedger,
 		deployEscalationGameTestQuestionLedger,
 		deployForkContinuationEscalationGame,
 	} = fixture
@@ -43,8 +40,7 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 
 	// A child continuing `parent`, resumed and past its curve so `Yes` is final.
 	const deployFinalChildOf = async (parent: Address) => {
-		const child = await deployForkContinuationEscalationGame(0n, await readCarryTotal(client, parent, QuestionOutcome.Yes))
-		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent)
+		const child = await deployForkContinuationEscalationGame(0n, await readCarryTotal(client, parent, QuestionOutcome.Yes), { source: parent })
 		await advanceForkContinuationPastStart(child.escalationGameAddress, recursiveResolutionTargetCost)
 		return child
 	}
@@ -93,9 +89,8 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 	})
 
 	test('an empty fork carry installs and records its source game', async () => {
-		const child = await deployForkContinuationEscalationGame()
-		await initializeCarryViaTestQuestionLedger(child.testQuestionLedgerAddress, [0n, 0n, 0n])
-		assert.strictEqual(await readForkCarryInitialized(client, child.escalationGameAddress), true, 'an empty carry should not look uninitialized')
+		const child = await deployForkContinuationEscalationGame(0n, 0n, { carryTotals: [0n, 0n, 0n] })
+		assert.notStrictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'sourceGame' }), zeroAddress, 'an empty carry still names its source')
 		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'sourceGame' }), child.testQuestionLedgerAddress)
 		assert.deepStrictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'getCarryTotalsAttoRep' }), [0n, 0n, 0n])
 	})
@@ -119,9 +114,8 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 	})
 
 	test('a carried deposit larger than the inherited total cannot consume unrelated local principal', async () => {
-		const child = await deployForkContinuationEscalationGame(-FRESH_FORK_RESPONSE_PERIOD)
 		// The stand-in source exports a smaller Yes total than the deposit it later reports at index 0.
-		await initializeCarryViaTestQuestionLedger(child.testQuestionLedgerAddress, [0n, reportBond, 0n])
+		const child = await deployForkContinuationEscalationGame(-FRESH_FORK_RESPONSE_PERIOD, 0n, { carryTotals: [0n, reportBond, 0n] })
 		await writeContractAndWait(client, () =>
 			client.writeContract({
 				abi: test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger.abi,
@@ -148,9 +142,8 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 		await depositOnOutcomeViaProofTestQuestionLedger(unrelated.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, reportBond)
 
 		const carried = await readCarryTotal(client, parent.escalationGameAddress, QuestionOutcome.Yes)
-		const child = await deployForkContinuationEscalationGame(0n, carried + (await readCarryTotal(client, parent.escalationGameAddress, QuestionOutcome.No)))
+		const child = await deployForkContinuationEscalationGame(0n, carried + (await readCarryTotal(client, parent.escalationGameAddress, QuestionOutcome.No)), { source: parent.escalationGameAddress })
 		await assert.rejects(claimCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress, QuestionOutcome.Yes, 0n), /Question not final/)
-		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress)
 		await advanceForkContinuationPastStart(child.escalationGameAddress, recursiveResolutionTargetCost)
 
 		const claim = (origin: Address, outcome: QuestionOutcome, index: bigint) => claimCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, origin, outcome, index)
@@ -165,12 +158,10 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 		assert.strictEqual(await readIsDepositConsumed(client, child.escalationGameAddress, depositIdOf(unrelated.escalationGameAddress, QuestionOutcome.Yes, 0n)), false)
 	})
 
-	test('a carry is unfunded until its backing arrives', async () => {
-		const child = await deployForkContinuationEscalationGame(0n, 2n * reportBond)
-		await assert.rejects(advanceForkContinuationPastStart(child.escalationGameAddress), /Fork carry underfunded/)
-		await initializeCarryViaTestQuestionLedger(child.testQuestionLedgerAddress, [0n, reportBond, 0n])
-		await assert.rejects(advanceForkContinuationPastStart(child.escalationGameAddress), /Fork carry underfunded/)
-		await fundEscalationGame(child.escalationGameAddress, reportBond)
+	test('a continuation starts with its carry and its backing, so it resumes without a funding step', async () => {
+		const child = await deployForkContinuationEscalationGame(0n, reportBond, { carryTotals: [0n, reportBond, 0n] })
+		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'getDisputeBackingAttoRep' }), reportBond)
+		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'totalDisputeStakedAttoRep' }), reportBond)
 		await advanceForkContinuationPastStart(child.escalationGameAddress)
 	})
 })

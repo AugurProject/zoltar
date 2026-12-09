@@ -12,7 +12,7 @@ import { ensureZoltarDeployed, getRepTokenAddress, getZoltarAddress } from '../.
 import { ensureInfraDeployed } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { statoblast_EscalationGame_EscalationGame, ReputationToken_ReputationToken, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as escalationGameProofTestPoolArtifact, test_statoblast_FalseReturningERC20_FalseReturningERC20 } from '../../types/contractArtifact'
 import { isIgnorableLogDecodeError } from '../logDecodeErrors'
-import { FRESH_FORK_RESPONSE_PERIOD, requireContractAddress, type LocalAccountingDeposit, createEscalationGameCarryHelpers } from './carryHelpers'
+import { FRESH_FORK_RESPONSE_PERIOD, NO_FORK_CARRY, requireContractAddress, type ForkCarry, type LocalAccountingDeposit, createEscalationGameCarryHelpers } from './carryHelpers'
 
 export function useEscalationGameFixture() {
 	const { getAnvilWindowEthereum, setBaselineSnapshot } = useIsolatedAnvilNode()
@@ -95,18 +95,21 @@ export function useEscalationGameFixture() {
 				}),
 		)
 
-	// `forkCarryInitialBackingAttoRep` is the reporter escrow the canonical factory binds from the parent.
-	const startEscalationFromFork = async (escalationGameAddress: Address, startBondAttoRep: bigint, nonDecisionThresholdAttoRep: bigint, elapsedAtFork: bigint, fixedQuestionOutcome = QuestionOutcome.None, forkCarryInitialBackingAttoRep = 0n) =>
-		await writeContractAndWait(
+	// `forkCarryInitialBackingAttoRep` is the reporter escrow the canonical factory binds from the parent. The continuation
+	// installs `carry` as it starts, as the canonical forker does.
+	const startEscalationFromFork = async (escalationGameAddress: Address, startBondAttoRep: bigint, nonDecisionThresholdAttoRep: bigint, elapsedAtFork: bigint, fixedQuestionOutcome = QuestionOutcome.None, forkCarryInitialBackingAttoRep = 0n, carry: ForkCarry = NO_FORK_CARRY) => {
+		const source = await carryHelpers.stageCarryViaTestQuestionLedger(requireQuestionLedger(escalationGameAddress), carry)
+		return await writeContractAndWait(
 			client,
 			async () =>
 				await client.writeContract({
 					abi: statoblast_EscalationGame_EscalationGame.abi,
 					address: escalationGameAddress,
 					functionName: 'startFromFork',
-					args: [startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome, false, forkCarryInitialBackingAttoRep],
+					args: [startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome, false, forkCarryInitialBackingAttoRep, source],
 				}),
 		)
+	}
 
 	const requireQuestionLedger = (escalationGameAddress: Address) => {
 		const questionLedgerAddress = questionLedgerByEscalationGame.get(escalationGameAddress)
@@ -128,9 +131,9 @@ export function useEscalationGameFixture() {
 		)
 	}
 
-	const deployForkContinuationEscalationGame = async (elapsedAtFork = 0n, forkCarryInitialBackingAttoRep = 0n) => {
+	const deployForkContinuationEscalationGame = async (elapsedAtFork = 0n, forkCarryInitialBackingAttoRep = 0n, carry: ForkCarry = NO_FORK_CARRY) => {
 		const deployment = await deployEscalationGameWithProofPool()
-		await startEscalationFromFork(deployment.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, elapsedAtFork, QuestionOutcome.None, forkCarryInitialBackingAttoRep)
+		await startEscalationFromFork(deployment.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, elapsedAtFork, QuestionOutcome.None, forkCarryInitialBackingAttoRep, carry)
 		return deployment
 	}
 

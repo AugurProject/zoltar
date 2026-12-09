@@ -27,7 +27,6 @@ describe('Escalation Game: local accounting', () => {
 		assertLocalYesAccountingModel,
 		claimCarriedDepositViaTestQuestionLedger,
 		claimLocalDepositViaTestQuestionLedger,
-		initializeCarryFromSourceViaTestQuestionLedger,
 		getEscalationReplayLogs,
 		deployForkContinuationEscalationGame,
 	} = fixture
@@ -80,8 +79,7 @@ describe('Escalation Game: local accounting', () => {
 
 		const parentCarryTotal = await readCarryTotal(client, parent.escalationGameAddress, QuestionOutcome.Yes)
 
-		const child = await deployForkContinuationEscalationGame(0n, parentCarryTotal)
-		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress)
+		const child = await deployForkContinuationEscalationGame(0n, parentCarryTotal, { source: parent.escalationGameAddress })
 
 		await assert.rejects(claimCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress, QuestionOutcome.Yes, 0n), /Question not final/)
 	})
@@ -160,8 +158,7 @@ describe('Escalation Game: local accounting', () => {
 		await depositOnOutcomeViaProofTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, reportBond)
 		const parentCarryTotal = await readCarryTotal(client, parent.escalationGameAddress, QuestionOutcome.Yes)
 
-		const child = await deployForkContinuationEscalationGame(0n, parentCarryTotal)
-		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress)
+		const child = await deployForkContinuationEscalationGame(0n, parentCarryTotal, { source: parent.escalationGameAddress })
 		await advanceForkContinuationPastStart(child.escalationGameAddress, recursiveResolutionTargetCost)
 
 		const genRepToken = getRepTokenAddress(0n)
@@ -182,8 +179,7 @@ describe('Escalation Game: local accounting', () => {
 
 		const parentCarryTotal = await readCarryTotal(client, parent.escalationGameAddress, QuestionOutcome.Yes)
 
-		const child = await deployForkContinuationEscalationGame(0n, parentCarryTotal)
-		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress)
+		const child = await deployForkContinuationEscalationGame(0n, parentCarryTotal, { source: parent.escalationGameAddress })
 		await advanceForkContinuationPastStart(child.escalationGameAddress, recursiveResolutionTargetCost)
 		const repToken = getRepTokenAddress(0n)
 		const walletBalanceBefore = await getERC20Balance(client, repToken, client.account.address)

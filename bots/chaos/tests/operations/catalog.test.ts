@@ -628,7 +628,6 @@ describe('chaos operation catalog', () => {
 		if (pool === undefined) throw new Error('Pool fixture missing')
 		pool.escalationFinalQuestionResolution = 1
 		pool.escalationResolved = true
-		pool.forkCarryInitialized = true
 		pool.questionOutcome = 1
 		const originGame = address(83)
 		const candidate = {

@@ -24,8 +24,6 @@ import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 
 interface ISecurityPoolReporterIdentity {
 	function questionLedger() external view returns (IQuestionLedger);
-	function forkContinuation() external view returns (bool);
-	function forkCarryInitialized() external view returns (bool);
 }
 
 /// @notice Shared REP custody and aggregate settlement with personal vault commitments.
@@ -335,8 +333,6 @@ contract SecurityPool is ISecurityPool {
 		IQuestionLedger pool = identity.questionLedger();
 		_pool(address(pool));
 		require(address(pool.escalationGame()) == game, 'Reporter game is not canonical');
-		// A continuation without its inherited carry must not replace the parent's game as reporter source.
-		require(!identity.forkContinuation() || identity.forkCarryInitialized(), 'Reporter fork carry missing');
 		reporters.registerGame(pool.universeId(), pool.questionId(), game);
 	}
 	function onQuestionFinalityChanged(uint48 nativeFinalAfter) external {

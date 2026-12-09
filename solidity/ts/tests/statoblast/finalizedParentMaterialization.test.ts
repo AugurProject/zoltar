@@ -79,8 +79,8 @@ describe('Statoblast: reject materializing a question that finalized before an u
 		await writeContractAndWait(owner, () => owner.writeContract({ ...c, functionName: 'startBranch', args: [base.genesisUniverse, 1n] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...c, functionName: 'finalizeBranch', args: [child] }))
 
-		for (const functionName of ['prepareSecurityPoolQuestion', 'materializeSecurityPoolQuestion'] as const) {
-			await expect(writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName, args: [sourcePool(), child] }))).rejects.toThrow('Question finalized in source universe')
+		for (const requireActivation of [false, true]) {
+			await expect(writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materialize', args: [sourcePool(), child, requireActivation] }))).rejects.toThrow('Question finalized in source universe')
 			await expect(owner.readContract({ ...p(), functionName: 'getQuestionLedger', args: [base.questionId, child] })).rejects.toThrow('Question pool unavailable')
 		}
 

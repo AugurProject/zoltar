@@ -6,7 +6,7 @@ import { BINARY_OUTCOME_NONE, childRouteTopologyCapacityBlocker } from './planni
 
 export function forkDefinition(kind: 'initiate' | 'create-child' | 'own-question'): OperationDefinition {
 	const id = `statoblast.fork.${kind}`
-	const method = { initiate: 'initiateQuestionLedgerFork', 'own-question': 'forkZoltarWithOwnEscalationGame', 'create-child': 'prepareSecurityPoolQuestion' }[kind]
+	const method = { initiate: 'initiateQuestionLedgerFork', 'own-question': 'forkZoltarWithOwnEscalationGame', 'create-child': 'materialize' }[kind]
 	const label = `Security pool question fork: ${kind}`
 	function candidates(snapshot: EcosystemSnapshot, options?: PlanningOptions) {
 		return snapshot.pools.flatMap(pool => {
@@ -66,7 +66,7 @@ export function forkDefinition(kind: 'initiate' | 'create-child' | 'own-question
 				encodeStep({
 					abi: questionForkerAbi,
 					evidence,
-					args: kind === 'create-child' ? [candidate.pool.address, BigInt(candidate.targetUniverse)] : [candidate.pool.address],
+					args: kind === 'create-child' ? [candidate.pool.address, BigInt(candidate.targetUniverse), false] : [candidate.pool.address],
 					functionName: method,
 					id: method,
 					label,

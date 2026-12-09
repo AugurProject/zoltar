@@ -164,7 +164,7 @@ export function createE2E(fixture: Fixture) {
 		return BigInt(wallAnchor)
 	}
 	const materialize = async (source: Address, child: bigint, sender = owner()) => {
-		await writeContractAndWait(sender, () => sender.writeContract({ ...forker(), functionName: 'materializeSecurityPoolQuestion', args: [source, child], gas: BRANCH_GAS }))
+		await writeContractAndWait(sender, () => sender.writeContract({ ...forker(), functionName: 'materialize', args: [source, child, true], gas: BRANCH_GAS }))
 		const questionId = await owner().readContract({ abi: poolArtifact.abi, address: source, functionName: 'questionId' })
 		const pool = await poolOf(questionId, child)
 		return { pool, game: await gameOf(pool), universe: child }

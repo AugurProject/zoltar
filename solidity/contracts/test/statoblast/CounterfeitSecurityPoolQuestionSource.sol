@@ -15,9 +15,12 @@ contract CounterfeitSecurityPoolQuestionSource {
 	function securityPoolFactory() external view returns (address) {
 		return address(this);
 	}
-	function getQuestionLedger(address, uint256, uint248) external pure returns (address) {
-		// No existing child in the target.
-		return address(0);
+	/// @dev It is the question's ledger in its own universe and has none in the target.
+	function getQuestionLedger(address, uint256, uint248 requestedUniverseId) external view returns (address) {
+		return requestedUniverseId == universeId ? address(this) : address(0);
+	}
+	function originUniverseId() external view returns (uint248) {
+		return universeId;
 	}
 	function securityPoolOf(address) external view returns (address) {
 		return address(this);

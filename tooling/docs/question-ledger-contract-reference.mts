@@ -1,6 +1,6 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const questionLedgerContractReference: ContractReference = {
-	compiledAbiFingerprint: 'c3ab0d8f53e0e8fd61f5d7b11b16a7772476c1b3d2f23991d129092a5edc778f',
+	compiledAbiFingerprint: '02207cc4d890271ca1f1f07c2efb1f88d00f00bb2cbc7ffe676ed800d79c6950',
 	name: 'QuestionLedger',
 	interactionNotes: 'See the [security pool module boundaries](./contract-inventory.html#security-pool-boundary) for capital, settlement, and reporter custody.',
 	purpose: 'Question ledger for one shared security pool, question and universe. Shares and reporting are question-specific; provider capital, settlement cash and fees are accounted centrally.',
@@ -244,28 +244,16 @@ export const questionLedgerContractReference: ContractReference = {
 			signals: '`SystemStateSet` on the transition to forked, and none for a repeated call; relevant share, reporting or central accounting events; no standalone vault accounting.',
 		},
 		{
-			call: '`initializeForkedEscalationGame(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome)`',
+			call: '`initializeForkedEscalationGame(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome, sourceGame)`',
 			caller: 'QuestionForker only',
 			declarations: [
 				{
 					name: 'initializeForkedEscalationGame',
 				},
 			],
-			effect: 'Deploys a continuation game with the inherited bond, threshold, elapsed time and outcome.',
+			effect: 'Deploys a continuation of `sourceGame` with the inherited bond, threshold, elapsed time and outcome, started with that game’s per-outcome carried totals and resolution balances. Sources export only live carry, which never contains spent deposits.',
 			preconditions: 'No existing game.',
 			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
-		},
-		{
-			call: '`initializeForkCarry(sourceGame)`',
-			caller: '`QuestionForker` only',
-			declarations: [
-				{
-					name: 'initializeForkCarry',
-				},
-			],
-			effect: 'Has the continuation game record `sourceGame` and copy its per-outcome carried totals and resolution balances in one call. Sources export only live carry, which never contains spent deposits.',
-			preconditions: 'A game is configured; it is a fork continuation whose carry is not yet initialized; `sourceGame` is neither zero nor the game itself.',
-			signals: '`InheritedThresholdTie` when the copied balances meet the non-decision threshold',
 		},
 		{
 			call: '`activate()`',

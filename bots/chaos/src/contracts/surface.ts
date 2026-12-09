@@ -63,7 +63,6 @@ export const MUTATING_CONTRACT_SURFACE: readonly ContractMethodClassification[] 
 	entry('QuestionLedger', 'burnEscalationWinnerHaircut', 'role-restricted', undefined, 'Only the canonical escalation game may invoke this.'),
 	entry('QuestionLedger', 'activateForkMode', 'role-restricted', undefined, 'Only QuestionForker coordinates fork state.'),
 	entry('QuestionLedger', 'initializeForkedEscalationGame', 'role-restricted', undefined, 'Only QuestionForker initializes inherited games.'),
-	entry('QuestionLedger', 'initializeForkCarry', 'role-restricted', undefined, 'Only QuestionForker installs the inherited carry.'),
 	entry('QuestionLedger', 'activate', 'role-restricted', undefined, 'Only QuestionForker activates fork children and resumes their continuation games.'),
 	entry('QuestionLedger', 'setSystemState', 'role-restricted', undefined, 'Only QuestionForker controls lifecycle state.'),
 
@@ -81,9 +80,7 @@ export const MUTATING_CONTRACT_SURFACE: readonly ContractMethodClassification[] 
 	entry('SecurityPoolFactory', 'deploySecurityPoolQuestionLedger', 'role-restricted', undefined, 'Only a factory-deployed security pool holds a namespace to deploy into; question admission runs through its immutable rules.'),
 
 	entry('QuestionForker', 'initiateQuestionLedgerFork', 'selectable', 'statoblast.fork.initiate'),
-	entry('QuestionForker', 'prepareSecurityPoolQuestion', 'lifecycle-obligation', 'statoblast.fork.create-child'),
-	entry('QuestionForker', 'materializeSecurityPoolQuestion', 'lifecycle-obligation', 'statoblast.child.initialize-history'),
-	entry('QuestionForker', 'createChildUniverse', 'lifecycle-obligation', 'statoblast.fork.create-child'),
+	entry('QuestionForker', 'materialize', 'lifecycle-obligation', 'statoblast.fork.create-child'),
 	entry('QuestionForker', 'forkZoltarWithOwnEscalationGame', 'selectable', 'statoblast.fork.own-question'),
 
 	entry('EscalationGameFactory', 'deployEscalationGame', 'excluded-dangerous', undefined, 'A direct caller would deploy an orphan game whose security-pool identity is not registered by SecurityPoolFactory.'),
@@ -92,12 +89,11 @@ export const MUTATING_CONTRACT_SURFACE: readonly ContractMethodClassification[] 
 	entry('EscalationGame', 'startFromFork', 'role-restricted', undefined, 'Only a canonical child pool starts an inherited game.'),
 	entry('EscalationGame', 'resumeFromFork', 'role-restricted', undefined, 'The pool owns game resumption.'),
 	entry('EscalationGame', 'recordDepositFromQuestionLedger', 'role-restricted', undefined, 'Deposits must be routed through QuestionLedger.'),
-	entry('EscalationGame', 'initializeForkCarry', 'role-restricted', undefined, 'Only the owning QuestionLedger may install the inherited carry from its source game.'),
 	entry('EscalationGame', 'sweepResidualRepToQuestionLedger', 'selectable', 'statoblast.escalation.sweep-residual'),
 	entry('EscalationGame', 'settleOrdinaryGame', 'excluded-dangerous', undefined, 'Standalone idempotent checkpointing has no positive-transfer postcondition for the random planner; ordinary claims, redemption and positive residual sweeps already execute this checkpoint.'),
 	entry('EscalationGame', 'claimLocalDeposit', 'role-restricted', undefined, 'Only the owning QuestionLedger may settle local deposits.'),
 	entry('EscalationGame', 'claimCarriedDeposit', 'role-restricted', undefined, 'Only the owning QuestionLedger may claim carried deposits.'),
-	entry('EscalationGameDepositDelegate', 'initializeForkCarry', 'excluded-dangerous', undefined, 'This storage-coupled initialization is valid only through the owning game delegatecall from its pool-authorized initializer.'),
+	entry('EscalationGameDepositDelegate', 'installForkCarry', 'excluded-dangerous', undefined, 'This storage-coupled initialization is valid only through the owning game delegatecall from its factory-started continuation.'),
 	entry('EscalationGameDepositDelegate', 'settleOrdinaryGame', 'excluded-dangerous', undefined, 'This shared storage-coupled module initializes reserves only through the canonical EscalationGame wrapper.'),
 	entry('EscalationGameDepositDelegate', 'recordDeposit', 'excluded-dangerous', undefined, 'This shared storage-coupled module is valid only through the question-ledger-only EscalationGame recordDepositFromQuestionLedger entrypoint.'),
 	entry('EscalationGameDepositDelegate', 'resumeFromFork', 'excluded-dangerous', undefined, 'This shared storage-coupled module is valid only through the typed EscalationGame resumption entrypoint.'),

@@ -106,8 +106,8 @@ describe('Statoblast: security pool canonical question registration', () => {
 		// A fork child also checkpoints at deployment; registration adds a reconciliation only for settlement its universe already holds.
 		const forker = { abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker }
 		await fixture.base.mockWindow.setTime((await getUniverseData(owner, source)).forkTime + 63n * DAY)
-		const { result: childLedger } = await other.simulateContract({ ...forker, functionName: 'prepareSecurityPoolQuestion', args: [ledger, child] })
-		const preparation = await writeContractAndWait(other, () => other.writeContract({ ...forker, functionName: 'prepareSecurityPoolQuestion', args: [ledger, child] }))
+		const { result: childLedger } = await other.simulateContract({ ...forker, functionName: 'materialize', args: [ledger, child, false] })
+		const preparation = await writeContractAndWait(other, () => other.writeContract({ ...forker, functionName: 'materialize', args: [ledger, child, false] }))
 		const childRead = { abi: ledgerArtifact.abi, address: childLedger }
 		const [childCash, childSupply, childTime] = await Promise.all([owner.readContract({ ...childRead, functionName: 'settlementCollateralAttoEth' }), owner.readContract({ ...childRead, functionName: 'shareTokenSupplyAttoShares' }), owner.readContract({ ...childRead, functionName: 'lastSettlementSecurityPoolTime' })])
 		const [initialization, deployment, ...rest] = await deploymentEvents(preparation, childLedger)

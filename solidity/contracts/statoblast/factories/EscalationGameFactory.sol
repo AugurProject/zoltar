@@ -32,19 +32,13 @@ contract EscalationGameFactory {
 		game.start(startBondAttoRep, _nonDecisionThresholdAttoRep);
 	}
 
-	function deployEscalationGameFromFork(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, int256 elapsedAtFork, BinaryOutcomes.BinaryOutcome fixedQuestionOutcome) external returns (EscalationGame game) {
+	/// @notice Deploys the calling ledger's fork continuation of `sourceGame` and starts it with that game's carry.
+	function deployEscalationGameFromFork(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, int256 elapsedAtFork, BinaryOutcomes.BinaryOutcome fixedQuestionOutcome, address sourceGame) external returns (EscalationGame game) {
 		IQuestionLedger child = IQuestionLedger(payable(msg.sender));
-		bool winnerHaircutPaidByFork;
-		uint256 forkCarryInitialBackingAttoRep;
 		address securityPool = EscalationGameRepCustody.securityPool(address(child));
-		{
-			uint248 universeId = child.universeId();
-			(SecurityPoolReporterLedger.Question memory state, ) = ISecurityPool(securityPool).reporters().question(universeId, child.questionId());
-			winnerHaircutPaidByFork = state.winnerHaircutPaidByFork;
-			forkCarryInitialBackingAttoRep = state.balanceAttoRep;
-		}
+		(SecurityPoolReporterLedger.Question memory state, ) = ISecurityPool(securityPool).reporters().question(child.universeId(), child.questionId());
 		game = _deployEscalationGame(child);
-		game.startFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome, winnerHaircutPaidByFork, forkCarryInitialBackingAttoRep);
+		game.startFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome, state.winnerHaircutPaidByFork, state.balanceAttoRep, sourceGame);
 	}
 
 	/// @notice The address at which `questionLedger`'s Escalation Game is or will be deployed.

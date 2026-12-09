@@ -51,29 +51,22 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		return amount;
 	}
 
-	/// @notice Question-ledger-only delegate target: copies the per-outcome carried principal and resolution balances of
-	/// `source`, the game this fork continuation continues.
+	/// @notice Game delegatecall target, reached only from `startFromFork`: copies the per-outcome carried principal and
+	/// resolution balances of `sourceGame`, the game this fork continuation continues.
 	/// @dev The source's universe has forked, so its deposits, and those of every game it continues, are
-	/// complete; claims read them from those games. The forker names `source` from the security pool reporter ledger.
-	function initializeForkCarry(address source) external {
-		require(msg.sender == IEscalationGameDepositContext(address(this)).questionLedger(), 'Only question ledger');
-		require(forkContinuation, 'No fork mode');
-		require(sourceGame == address(0), 'Carry initialized');
-		require(source != address(0) && source != address(this), 'Bad source game');
-		sourceGame = source;
+	/// complete; claims read them from those games. The forker names the source from the security pool reporter ledger.
+	function installForkCarry(uint256 inheritedBackingAttoRep) external {
+		address source = sourceGame;
 		uint256[3] memory carryTotalsAttoRep = IEscalationGameCarrySource(source).getCarryTotalsAttoRep();
 		uint256[3] memory resolutionBalancesAttoRep = IEscalationGameCarrySource(source).getOutcomeBalancesAttoRep();
-		uint256 totalCarryAttoRep;
 		for (uint8 index = 0; index < 3; index++) {
 			OutcomeState storage state = outcomeState[index];
 			state.balanceAttoRep = resolutionBalancesAttoRep[index];
 			state.inheritedUnresolvedTotalAttoRep = carryTotalsAttoRep[index];
-			totalCarryAttoRep += carryTotalsAttoRep[index];
 		}
 		// No deposit can precede the installed carry, so inherited backing is the whole escrow.
-		forkCarryDisputeStakedAttoRep = forkCarryInitialBackingAttoRep;
-		totalDisputeStakedAttoRep = forkCarryInitialBackingAttoRep;
-		forkCarryRequiresBacking = totalCarryAttoRep > 0;
+		forkCarryDisputeStakedAttoRep = inheritedBackingAttoRep;
+		totalDisputeStakedAttoRep = inheritedBackingAttoRep;
 		// The refreshed cache is the inherited median; two balances reach the threshold exactly when it does.
 		_refreshCurveCrossing();
 		if (cachedBindingCapitalAttoRep >= nonDecisionThresholdAttoRep) {
@@ -161,15 +154,15 @@ contract EscalationGameDepositDelegate is EscalationGameStorage, IEscalationGame
 		if (outcomeState[2].balanceAttoRep < minimumBalance) minimumBalance = outcomeState[2].balanceAttoRep;
 	}
 
-	/// @notice Game delegatecall target, question-ledger-only: resumes a paused fork-continuation game once its carry funding is complete.
+	/// @notice Game delegatecall target, question-ledger-only: resumes a paused fork-continuation game.
+	/// @dev The forker starts the continuation, with its carry, and resumes it in one transaction, and nothing moves
+	/// the question's reporter escrow in between, so the inherited backing the factory read is still in custody.
 	function resumeFromFork() external {
 		IEscalationGameDepositContext game = IEscalationGameDepositContext(address(this));
 		address questionLedger = game.questionLedger();
 		require(msg.sender == questionLedger, 'Only question ledger');
 		require(forkContinuation, 'No fork mode');
 		require(forkResumedAt == 0, 'Fork resumed');
-		// Funding is incomplete until the inherited carry is installed.
-		require(game.isForkCarryFundingComplete(), 'Fork carry underfunded');
 		uint248 universeId = IQuestionLedger(questionLedger).universeId();
 		ISecurityPoolForkCoordinator clock = ISecurityPool(EscalationGameRepCustody.securityPool(questionLedger)).forkController();
 		uint48 securityPoolTimeAnchor = clock.securityPoolTimeForNative(universeId, 0);

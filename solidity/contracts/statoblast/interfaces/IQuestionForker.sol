@@ -5,6 +5,6 @@ import { IQuestionLedger } from './IQuestionLedger.sol';
 import { BinaryOutcomes } from '../BinaryOutcomes.sol';
 interface IQuestionForker {
 	function initiateQuestionLedgerFork(IQuestionLedger questionLedger) external;
-	function createChildUniverse(IQuestionLedger questionLedger, uint256 outcomeIndex) external;
+	function materialize(IQuestionLedger questionLedger, uint248 targetUniverse, bool requireActivation) external returns (IQuestionLedger child);
 	function getQuestionOutcome(IQuestionLedger questionLedger) external view returns (BinaryOutcomes.BinaryOutcome outcome);
 }

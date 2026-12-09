@@ -22,7 +22,7 @@
 				<h2 id="interactions">State-changing interactions</h2>
 				<p>The <a href="../contracts.html#table-columns">contract index</a> defines the columns. Child question ledgers and their fixed-size reporter snapshots are prepared lazily. See <a href="../contract-inventory.html#security-pool-shared-fork-processing">shared fork accounting</a> for capital and reporter migration.</p>
 				<!-- Validated read ABI fingerprint: b0388985e5969ec691cc6174c3f6deb67b8426d52c250afffa733716cd4a2938 -->
-				<!-- Validated complete compiled ABI fingerprint: 0a032bcd1047bd54779fd2dc3536fa3f73f78ffe4568c78a9a8c691ccc71dff3 -->
+				<!-- Validated complete compiled ABI fingerprint: 0d0b6b6f8748c1bd12ea66d4200ef7d92583ddd69ac6263872cda8f13f7d8be8 -->
 				<table>
 					<thead>
 						<tr>
@@ -35,18 +35,11 @@
 					</thead>
 					<tbody>
 						<tr>
-							<td><code>prepareSecurityPoolQuestion(source, targetUniverse)</code><wbr /></td>
+							<td><code>materialize(questionLedger, targetUniverse, requireActivation)</code><wbr /></td>
 							<td>Anyone</td>
-							<td>Canonical bound source; its universe has forked; the security pool recognizes a ready target branch and the source reporter identity. Factory and share-token bindings are verified.</td>
-							<td>Deploys and binds the canonical target question contract and share-token namespace separately from report-history installation. A forked target can be prepared for frozen share recovery without activating a game.</td>
-							<td><code>DeployQuestionLedger</code> from the factory when the target is new.</td>
-						</tr>
-						<tr>
-							<td><code>materializeSecurityPoolQuestion(source, targetUniverse)</code><wbr /></td>
-							<td>Anyone</td>
-							<td>The preparation guards apply. A target whose native universe has already forked can activate only a protected final reporter or trader claim owned by that universe. Already operational targets return without duplicate installation.</td>
-							<td>Prepares the target if absent. With inherited reporting, deploys the continuation game, has it copy the source game’s per-outcome carried totals and balances, activates the question, and resumes reporting from the child branch activation timestamp, all in one call. Without reporter history, activates immediately. Late installation does not postpone finality. An already-final game must agree with the inherited reporter and outstanding-share settlement deadlines, including a fixed outcome’s activation-time deadline, or activation reverts. Preparation may be a separate transaction to bound deployment gas.</td>
-							<td>Canonical deployment events when needed, then game continuation and resume events when a reporter game is installed.</td>
+							<td>Canonical question ledger (<code>Question ledger is not canonical</code>); the security pool readies the target branch, which must descend from its origin; the question was not final in the source universe (<code>Question finalized in source universe</code>); a child the call deploys or finds must come from the same factory (<code>Child pool is not from the source factory</code>). A target whose native universe has already forked can activate only a protected final reporter or trader claim owned by that universe; otherwise the call leaves the prepared, forked ledger for share migration, or reverts when <code>requireActivation</code> is set. Already operational targets return without duplicate installation.</td>
+							<td>Deploys the canonical target question contract when it is absent and activates it. <code>questionLedger</code> is any canonical ledger of the question and only names the security pool and question; the target’s parent is derived, never supplied: the ledger of the game the target’s reporter book continues, otherwise the ledger in the nearest ancestor universe. With inherited reporting, deploys the continuation game started with the source game’s per-outcome carried totals and balances, activates the question, and resumes reporting from the child branch activation timestamp, all in one call. Without reporter history, activates immediately. Late installation does not postpone finality. An already-final game must agree with the inherited reporter and outstanding-share settlement deadlines, including a fixed outcome’s activation-time deadline, or activation reverts.</td>
+							<td><code>DeployQuestionLedger</code> from the factory when the target is new, then game continuation and resume events when a reporter game is installed.</td>
 						</tr>
 						<tr>
 							<td><code>initiateQuestionLedgerFork(questionLedger)</code></td>
@@ -60,13 +53,6 @@
 							<td>Anyone</td>
 							<td>Canonical reporter question has non-decision and no inherited fixed outcome (<code>Forked</code>); the caller has approved the reporter ledger for any shortfall <code>getOwnForkAdmissionShortfall</code> reports; universe is not already forked.</td>
 							<td>Uses this question’s reporter custody to pay native fork admission and freezes its security pool. A game fixes its non-decision threshold when it opens, but the genesis fork threshold follows the live external supply until the first fork, so the escrow can fall short. The caller then pays the shortfall from REP approved to the reporter ledger. That REP joins the question’s escrow with no separate claim.</td>
-							<td>Shared fork, question deployment and reporting continuation events as applicable.</td>
-						</tr>
-						<tr>
-							<td><code>createChildUniverse(questionLedger, outcomeIndex)</code><wbr /></td>
-							<td>Anyone</td>
-							<td>Canonical source in a forked universe; target universe and question identity must match; the security pool’s shared branch for the target universe is ready (<code>Child settlement not ready</code>).</td>
-							<td>Deploys the native child universe when it does not exist yet, then materializes the immediate security pool child question using the shared branch and lazy carry installation. When the target universe has itself already forked and the question cannot activate there, the call stops after preparing the child ledger in fork mode, which is all that share migration through that universe needs.</td>
 							<td>Shared fork, question deployment and reporting continuation events as applicable.</td>
 						</tr>
 					</tbody>

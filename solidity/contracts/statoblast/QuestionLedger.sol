@@ -364,16 +364,11 @@ contract QuestionLedger {
 		emit SystemStateSet(systemState);
 	}
 
-	/// @notice Forker-only: deploys the fork-continuation escalation game.
-	function initializeForkedEscalationGame(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, int256 elapsedAtFork, BinaryOutcomes.BinaryOutcome fixedQuestionOutcome) external onlyForker {
+	/// @notice Forker-only: deploys the fork-continuation escalation game of `sourceGame`, started with its carry.
+	function initializeForkedEscalationGame(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, int256 elapsedAtFork, BinaryOutcomes.BinaryOutcome fixedQuestionOutcome, address sourceGame) external onlyForker {
 		require(address(escalationGame) == address(0), 'Game already initialized');
-		escalationGame = escalationGameFactory.deployEscalationGameFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome);
+		escalationGame = escalationGameFactory.deployEscalationGameFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome, sourceGame);
 		emit EscalationGameSet(escalationGame);
-	}
-
-	/// @notice Forker-only: has the continuation copy the carry of `sourceGame`, the game it continues.
-	function initializeForkCarry(address sourceGame) external onlyForker {
-		escalationGame.initializeForkCarry(sourceGame);
 	}
 
 	/// @notice Forker-only: makes a prepared child operational and resumes its fork-continuation escalation game.

@@ -355,7 +355,7 @@ describe('Statoblast: collateral repair auction winners own their lots', () => {
 		expect(repairedCash).toBe(units)
 		// A complete-set purchase into the inherited question needs only collateral: no REP is approved or pulled.
 		const infrastructure = getInfraContractAddresses()
-		await writeContractAndWait(context.owner, () => context.owner.writeContract({ abi: forkerArtifact.abi, address: infrastructure.questionForker, functionName: 'materializeSecurityPoolQuestion', args: [fixture.poolFor(fixture.secondQuestionId).questionLedger, context.child] }))
+		await writeContractAndWait(context.owner, () => context.owner.writeContract({ abi: forkerArtifact.abi, address: infrastructure.questionForker, functionName: 'materialize', args: [fixture.poolFor(fixture.secondQuestionId).questionLedger, context.child, true] }))
 		const services = await context.owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'services' })
 		await approveToken(context.owner, collateral, services)
 		expect(await context.owner.readContract({ abi: tokenArtifact.abi, address: context.token, functionName: 'allowance', args: [context.owner.account.address, settlement] })).toBe(0n)

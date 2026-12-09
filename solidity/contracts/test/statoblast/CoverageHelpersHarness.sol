@@ -76,7 +76,7 @@ contract EscalationGameFactoryCoverageQuestionLedger {
 
 	function deployForkedGame(EscalationGameFactory factory, uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, int256 elapsedAtFork) external returns (EscalationGame) {
 		return
-			factory.deployEscalationGameFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, BinaryOutcomes.BinaryOutcome.None);
+			factory.deployEscalationGameFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, BinaryOutcomes.BinaryOutcome.None, address(this));
 	}
 }
 

@@ -183,28 +183,18 @@ contract EscalationGameProofTestQuestionLedger {
 		return stubDeposits[outcome];
 	}
 
-	/// @notice Installs carried totals with equal resolution balances from this stand-in source, funding them.
-	function initializeForkCarry(uint256[3] memory carryTotals) external {
-		_installStubCarry(carryTotals, carryTotals, carryTotals[0] + carryTotals[1] + carryTotals[2]);
-	}
-
-	/// @notice Installs carried totals and resolution balances from this stand-in source, funding the balances.
-	function initializeForkCarryWithResolutionBalances(uint256[3] memory carryTotals, uint256[3] memory resolutionBalances) external {
-		_installStubCarry(carryTotals, resolutionBalances, resolutionBalances[0] + resolutionBalances[1] + resolutionBalances[2]);
-	}
-
-	function _installStubCarry(uint256[3] memory carryTotals, uint256[3] memory resolutionBalances, uint256 funding) private {
+	/// @notice Makes this stand-in export `carryTotals` and `resolutionBalances` to a continuation started from it,
+	/// funding the balances as fork migration does.
+	function stageStubCarry(uint256[3] memory carryTotals, uint256[3] memory resolutionBalances) external {
 		stubCarryTotals = carryTotals;
 		stubResolutionBalances = resolutionBalances;
-		fundReporterBalance(funding);
-		escalationGame.initializeForkCarry(address(this));
+		fundReporterBalance(resolutionBalances[0] + resolutionBalances[1] + resolutionBalances[2]);
 	}
 
-	/// @notice Installs exactly what `source` exports to a fork continuation, funding its carried principal.
-	function initializeForkCarryFromSource(EscalationGame source) external {
+	/// @notice Funds the carried principal `source` exports to a continuation started from it.
+	function stageCarryFromSource(EscalationGame source) external {
 		uint256[3] memory carryTotals = source.getCarryTotalsAttoRep();
 		fundReporterBalance(carryTotals[0] + carryTotals[1] + carryTotals[2]);
-		escalationGame.initializeForkCarry(address(source));
 	}
 
 	function claimCarriedDeposit(address originGame, BinaryOutcomes.BinaryOutcome outcome, uint256 depositIndex) external returns (address depositor, uint256 amountToWithdrawAttoRep, uint256 originalDepositAmountAttoRep) {

@@ -108,7 +108,6 @@ describe('Wallet reporter independence from security pool capital', () => {
 		const pool = requiredPool(snapshot)
 		pool.escalationFinalQuestionResolution = 1
 		pool.escalationResolved = true
-		pool.forkCarryInitialized = true
 		pool.questionOutcome = 1
 		const candidate = carryCandidate(snapshot)
 		snapshot.forkedCarryWithdrawals = [candidate]

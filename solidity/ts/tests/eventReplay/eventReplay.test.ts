@@ -794,8 +794,8 @@ describe('event-only replay', () => {
 		await writeContractAndWait(client, () => client.writeContract({ abi: forkArtifact.abi, address: controller, functionName: 'startBranch', args: [fixture.genesisUniverse, 1n] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: forkArtifact.abi, address: controller, functionName: 'finalizeBranch', args: [childUniverseId] }))
 		const target = { abi: statoblast_QuestionForker_QuestionForker.abi, address: getInfraContractAddresses().questionForker }
-		const childDeploymentHash = await writeContractAndWait(client, () => client.writeContract({ ...target, functionName: 'prepareSecurityPoolQuestion', args: [questionLedgerAddresses.questionLedger, childUniverseId] }))
-		await writeContractAndWait(client, () => client.writeContract({ ...target, functionName: 'materializeSecurityPoolQuestion', args: [questionLedgerAddresses.questionLedger, childUniverseId] }))
+		const childDeploymentHash = await writeContractAndWait(client, () => client.writeContract({ ...target, functionName: 'materialize', args: [questionLedgerAddresses.questionLedger, childUniverseId, false] }))
+		await writeContractAndWait(client, () => client.writeContract({ ...target, functionName: 'materialize', args: [questionLedgerAddresses.questionLedger, childUniverseId, true] }))
 		return { childUniverseId, childDeploymentHash }
 	}
 

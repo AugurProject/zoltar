@@ -134,9 +134,8 @@ describe('audit4: privileged and claim-checkpoint entry points are inert', () =>
 				const attempts: readonly (readonly [string, () => Promise<unknown>])[] = [
 					['removed claimDepositForWinning', () => caller.simulateContract({ ...viaClaim, functionName: 'claimDepositForWinning', args: [0n, YES] })],
 					['start', () => caller.simulateContract({ ...g, functionName: 'start', args: [1n, 2n] })],
-					['startFromFork', () => caller.simulateContract({ ...g, functionName: 'startFromFork', args: [1n, 2n, 0n, YES, false, 0n] })],
+					['startFromFork', () => caller.simulateContract({ ...g, functionName: 'startFromFork', args: [1n, 2n, 0n, YES, false, 0n, game0] })],
 					['resumeFromFork', () => caller.simulateContract({ ...g, functionName: 'resumeFromFork' })],
-					['initializeForkCarry', () => caller.simulateContract({ ...g, functionName: 'initializeForkCarry', args: [game0] })],
 					['claimCarriedDeposit', () => caller.simulateContract({ ...g, functionName: 'claimCarriedDeposit', args: [game0, YES, 0n] })],
 					['recordDepositFromQuestionLedger', () => caller.simulateContract({ ...g, functionName: 'recordDepositFromQuestionLedger', args: [caller.account.address, YES, K, 1_000n * K] })],
 					// Selectors that exist only on a delegate are unknown to the game, which has no fallback, so they revert.

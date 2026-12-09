@@ -19,11 +19,7 @@ import { getInfraContractAddresses } from '../testSupport/simulator/utils/contra
 import { addRepToMigrationBalance, splitMigrationRep, forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } from '../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion } from '../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
-import { formatStorageSlot } from '../testSupport/storage'
 import { forkCoordinatorOf, settlementOf } from '../testSupport/securityPoolModules'
-
-// EscalationGame storage slot of `forkCarryInitialBackingAttoRep`, pinned by escalationGameInterfaceRegression.test.ts.
-const FORK_CARRY_INITIAL_BACKING_SLOT = 25n
 
 // Two questions carried through two generations of forks with lazily created pools.
 // Q1: contested in the origin, becomes final in the never-materialized child A before A forks.
@@ -106,14 +102,14 @@ describe('audit: multi-question security pool across two universe forks', () => 
 
 		// ---- Q2 (trading, no game): origin -> A -> A1 with no pool in A ----
 		// Anyone can create the grandchild pool straight from the origin pool (skipping A).
-		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'prepareSecurityPoolQuestion', args: [source2, A1] }))
+		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materialize', args: [source2, A1, false] }))
 		const pool2A1 = await owner.readContract({ ...p, functionName: 'getQuestionLedger', args: [q2, A1] })
 		expect((await owner.readContract({ abi: poolArtifact.abi, address: pool2A1, functionName: 'parent' })).toLowerCase()).toBe(source2.toLowerCase())
 		// The intermediate pool can still be prepared explicitly and tokens migrated through it.
-		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'prepareSecurityPoolQuestion', args: [source2, A] }))
+		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materialize', args: [source2, A, false] }))
 		for (const outcome of [0n, 1n, 2n]) await writeContractAndWait(trader, () => trader.writeContract({ ...shares2, functionName: 'migrate', args: [U0 * 256n + outcome, [1n]] }))
 		for (const outcome of [0n, 1n, 2n]) await writeContractAndWait(trader, () => trader.writeContract({ ...shares2, functionName: 'migrate', args: [A * 256n + outcome, [1n]] }))
-		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [source2, A1] }))
+		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materialize', args: [source2, A1, true] }))
 		const balanceA1 = await trader.readContract({ ...shares2, functionName: 'balanceOfShares', args: [A1, trader.account.address] })
 		expect(balanceA1[0]).toBe(10n * unit)
 		const quoteA1 = await owner.readContract({ ...(await settlementOf(owner, p.address)), functionName: 'quoteRedemptionAt', args: [pool2A1, 10n * unit] })
@@ -133,15 +129,13 @@ describe('audit: multi-question security pool across two universe forks', () => 
 
 		// ---- Q1 (final in the forked, never materialized A) ----
 		await writeContractAndWait(trader, () => trader.writeContract({ ...shares1, functionName: 'migrate', args: [U0 * 256n + 1n, [1n]] }))
-		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [source1, A] }))
+		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materialize', args: [source1, A, true] }))
 		const pool1A = await owner.readContract({ ...p, functionName: 'getQuestionLedger', args: [q1, A] })
 		expect(Number(await owner.readContract({ abi: poolArtifact.abi, address: pool1A, functionName: 'systemState' }))).toBe(0)
 		// The factory binds the reporter escrow the child inherits as its fork-carry backing, so live inherited carry is never unbacked.
 		const game1A = await owner.readContract({ abi: poolArtifact.abi, address: pool1A, functionName: 'escalationGame' })
-		const rawBacking = await base.mockWindow.request({ method: 'eth_getStorageAt', params: [game1A, formatStorageSlot(FORK_CARRY_INITIAL_BACKING_SLOT), 'latest'] })
-		if (typeof rawBacking !== 'string') throw new Error('eth_getStorageAt returned a non-string value')
-		const backing = BigInt(rawBacking)
-		expect(backing).toBe(170n * unit)
+		// A continuation starts with that inherited backing as its whole dispute escrow.
+		expect(await owner.readContract({ abi: gameArtifact.abi, address: game1A, functionName: 'totalDisputeStakedAttoRep' })).toBe(170n * unit)
 		await expect(trader.simulateContract({ ...shares1, functionName: 'migrate', args: [A * 256n + 1n, [1n]] })).rejects.toThrow('ShareToken question finalized before fork')
 		before = await cash(trader.account.address)
 		await writeContractAndWait(trader, () => trader.writeContract({ abi: poolArtifact.abi, address: pool1A, functionName: 'redeemShares', args: [] }))
@@ -198,7 +192,7 @@ describe('audit: multi-question security pool across two universe forks', () => 
 		await base.mockWindow.setTime(fork1 + 63n * DAY)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...coordinator, functionName: 'startBranch', args: [U0, 1n], gas: 16_777_216n }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...coordinator, functionName: 'finalizeBranch', args: [A] }))
-		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [source1, A] }))
+		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materialize', args: [source1, A, true] }))
 		const pool1A = await owner.readContract({ ...p, functionName: 'getQuestionLedger', args: [q1, A] })
 		const game1A = await owner.readContract({ abi: poolArtifact.abi, address: pool1A, functionName: 'escalationGame' })
 		const endA = await owner.readContract({ abi: gameArtifact.abi, address: game1A, functionName: 'getEscalationGameEndDate' })
@@ -222,7 +216,7 @@ describe('audit: multi-question security pool across two universe forks', () => 
 		expect(finalInA1).toBe(true)
 		expect(claimA1.balanceAttoRep).toBe(0n)
 		expect(claimA1.sourceGame.toLowerCase()).toBe(game1A.toLowerCase())
-		for (const source of [pool1A, source1]) await expect(trader.simulateContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [source, A1] })).rejects.toThrow('Question finalized in source universe')
+		for (const source of [pool1A, source1]) await expect(trader.simulateContract({ ...forker, functionName: 'materialize', args: [source, A1, true] })).rejects.toThrow('Question finalized in source universe')
 	})
 
 	test('shares migrate through a pool that was prepared but not materialized before its universe forked', async () => {
@@ -248,8 +242,8 @@ describe('audit: multi-question security pool across two universe forks', () => 
 		await base.mockWindow.setTime(fork1 + 63n * DAY)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...coordinator, functionName: 'startBranch', args: [U0, 1n], gas: 16_777_216n }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...coordinator, functionName: 'finalizeBranch', args: [A] }))
-		// Optional first-use preparation only: the pool stays in ForkMigration.
-		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'prepareSecurityPoolQuestion', args: [source2, A] }))
+		// Preparing the question in its live universe activates it at once.
+		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materialize', args: [source2, A, false] }))
 		const poolA = await owner.readContract({ ...p, functionName: 'getQuestionLedger', args: [q2, A] })
 		await writeContractAndWait(trader, () => trader.writeContract({ ...shares2, functionName: 'migrate', args: [U0 * 256n + 1n, [1n]] }))
 		const stateBefore = Number(await owner.readContract({ abi: poolArtifact.abi, address: poolA, functionName: 'systemState' }))
@@ -258,11 +252,9 @@ describe('audit: multi-question security pool across two universe forks', () => 
 		await forkUniverse(owner, A, await unrelatedQuestion('Audit prepared-pool second fork'))
 		const fork2 = (await getUniverseData(owner, A)).forkTime
 		await base.mockWindow.setTime(fork2 + 63n * DAY)
-		expect(stateBefore).toBe(2)
-		// A live question still cannot activate in the forked universe ...
-		await expect(trader.simulateContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [source2, A] })).rejects.toThrow('Only finalized questions can activate in a forked universe')
-		// ... but once the branch custody exists, migration itself puts the prepared ledger
-		// into fork mode. Each branch step fits one transaction and none is per question.
+		expect(stateBefore).toBe(0)
+		// Once the branch custody exists, migration itself puts the operational ledger into fork mode.
+		// Each branch step fits one transaction and none is per question.
 		const A1 = getChildUniverseId(A, 1)
 		await writeContractAndWait(trader, () => trader.writeContract({ ...coordinator, functionName: 'freeze', args: [A], gas: 16_777_216n }))
 		await writeContractAndWait(trader, () => trader.writeContract({ ...coordinator, functionName: 'prepareBranch', args: [A, 1n], gas: 16_777_216n }))

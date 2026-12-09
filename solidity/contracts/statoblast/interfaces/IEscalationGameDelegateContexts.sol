@@ -20,5 +20,4 @@ interface IEscalationGameDepositContext {
 	function questionLedger() external view returns (address);
 	function computeCurveFinalityElapsed() external view returns (uint256);
 	function getBindingCapitalAttoRep() external view returns (uint256);
-	function isForkCarryFundingComplete() external view returns (bool);
 }

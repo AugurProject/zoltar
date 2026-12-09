@@ -110,7 +110,7 @@ try {
 	await anvil.setTime(forkTime + 63n * DAY)
 	await measure('3. Shared fork', 'Activate shared branch', owner, () => owner.writeContract({ ...branch, functionName: 'finalizeBranch', args: [child] }))
 	const forker = { abi: forkerArtifact.abi, address: infra.questionForker }
-	await measure('3. Shared fork', 'Materialize question without reporter history', owner, () => owner.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [poolAddress, child] }))
+	await measure('3. Shared fork', 'Materialize question without reporter history', owner, () => owner.writeContract({ ...forker, functionName: 'materialize', args: [poolAddress, child, true] }))
 	console.log('Measured one-question security pool lifecycle; infrastructure, approvals and oracle funding are setup costs excluded from these rows.')
 	console.log('For auction and large-history transaction bounds, run the security pool auction and bounded fork gas test suites.')
 	const labelWidth = results.reduce((max, result) => (result.label.length > max ? result.label.length : max), 0)

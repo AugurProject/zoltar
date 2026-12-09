@@ -27,7 +27,6 @@ describe('Escalation Game: carried claim payouts', () => {
 		advanceForkContinuationPastStart,
 		depositOnOutcomeViaProofTestQuestionLedger,
 		claimCarriedDepositViaTestQuestionLedger,
-		initializeCarryFromSourceViaTestQuestionLedger,
 		deployForkContinuationEscalationGame,
 	} = fixture
 	let mockWindow: AnvilWindowEthereum
@@ -57,8 +56,7 @@ describe('Escalation Game: carried claim payouts', () => {
 		const parent = await deployEscalationGameTestQuestionLedger()
 		await depositOnOutcomeViaProofTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.No, 100n * reportBond)
 		const child = await deployEscalationGameWithProofPool()
-		await startEscalationFromFork(child.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, -FRESH_FORK_RESPONSE_PERIOD, QuestionOutcome.None, 100n * reportBond)
-		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress)
+		await startEscalationFromFork(child.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, -FRESH_FORK_RESPONSE_PERIOD, QuestionOutcome.None, 100n * reportBond, { source: parent.escalationGameAddress })
 		await resumeEscalationFromFork(child.escalationGameAddress)
 		await depositOnOutcomeViaProofTestQuestionLedger(child.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, 300n * reportBond)
 		await mockWindow.setTime((await readEscalationGameEndDate(client, child.escalationGameAddress)) + DAY)
@@ -72,8 +70,7 @@ describe('Escalation Game: carried claim payouts', () => {
 	test('a carried claim pays the source game depositor without consulting vault escrow', async () => {
 		const parent = await deployEscalationGameTestQuestionLedger()
 		await depositOnOutcomeViaProofTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, reportBond)
-		const child = await deployForkContinuationEscalationGame(0n, await readCarryTotal(client, parent.escalationGameAddress, QuestionOutcome.Yes))
-		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress)
+		const child = await deployForkContinuationEscalationGame(0n, await readCarryTotal(client, parent.escalationGameAddress, QuestionOutcome.Yes), { source: parent.escalationGameAddress })
 		await advanceForkContinuationPastStart(child.escalationGameAddress, recursiveResolutionTargetCost)
 
 		const walletBalanceBefore = await getERC20Balance(client, getRepTokenAddress(0n), client.account.address)
@@ -84,8 +81,7 @@ describe('Escalation Game: carried claim payouts', () => {
 	test('a carried claim needs no per-vault escrow record', async () => {
 		const parent = await deployEscalationGameTestQuestionLedger()
 		await depositOnOutcomeViaProofTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, reportBond)
-		const child = await deployForkContinuationEscalationGame(0n, await readCarryTotal(client, parent.escalationGameAddress, QuestionOutcome.Yes))
-		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress)
+		const child = await deployForkContinuationEscalationGame(0n, await readCarryTotal(client, parent.escalationGameAddress, QuestionOutcome.Yes), { source: parent.escalationGameAddress })
 		await advanceForkContinuationPastStart(child.escalationGameAddress, recursiveResolutionTargetCost)
 
 		await claimCarried(child, parent.escalationGameAddress, QuestionOutcome.Yes, 0n)
@@ -103,8 +99,7 @@ describe('Escalation Game: carried claim payouts', () => {
 		const parentNoTotal = await readCarryTotal(client, parent.escalationGameAddress, QuestionOutcome.No)
 
 		const child = await deployEscalationGameWithProofPool()
-		await startEscalationFromFork(child.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, ESCALATION_TIME_LENGTH, QuestionOutcome.Yes, parentInvalidTotal + parentYesTotal + parentNoTotal)
-		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress)
+		await startEscalationFromFork(child.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, ESCALATION_TIME_LENGTH, QuestionOutcome.Yes, parentInvalidTotal + parentYesTotal + parentNoTotal, { source: parent.escalationGameAddress })
 		await resumeEscalationFromFork(child.escalationGameAddress)
 		await mockWindow.advanceTime(FRESH_FORK_RESPONSE_PERIOD + 1n)
 
@@ -132,8 +127,7 @@ describe('Escalation Game: carried claim payouts', () => {
 		const parent = await deployEscalationGameTestQuestionLedger()
 		await depositOnOutcomeViaProofTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, 100n * reportBond)
 		await depositOnOutcomeViaProofTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.No, 20n * reportBond)
-		const child = await deployForkContinuationEscalationGame(0n, 120n * reportBond)
-		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress)
+		const child = await deployForkContinuationEscalationGame(0n, 120n * reportBond, { source: parent.escalationGameAddress })
 		await resumeEscalationFromFork(child.escalationGameAddress)
 		await depositOnOutcomeViaProofTestQuestionLedger(child.testQuestionLedgerAddress, client.account.address, QuestionOutcome.No, 300n * reportBond)
 		await depositOnOutcomeViaProofTestQuestionLedger(child.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, 300n * reportBond)
@@ -156,8 +150,7 @@ describe('Escalation Game: carried claim payouts', () => {
 		const parent = await deployEscalationGameTestQuestionLedger()
 		await depositOnOutcomeViaProofTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, reportBond)
 		await depositOnOutcomeViaProofTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.No, 2n * reportBond)
-		const child = await deployForkContinuationEscalationGame(0n, 3n * reportBond)
-		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress)
+		const child = await deployForkContinuationEscalationGame(0n, 3n * reportBond, { source: parent.escalationGameAddress })
 		await advanceForkContinuationPastStart(child.escalationGameAddress, recursiveResolutionTargetCost)
 		const walletBalanceBefore = await getERC20Balance(client, getRepTokenAddress(0n), client.account.address)
 		await assert.rejects(claimCarried(child, parent.escalationGameAddress, QuestionOutcome.Yes, 0n), /Not winning outcome/)
@@ -170,8 +163,7 @@ describe('Escalation Game: carried claim payouts', () => {
 		await depositOnOutcomeViaProofTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, reportBond)
 		await depositOnOutcomeViaProofTestQuestionLedger(parent.testQuestionLedgerAddress, addressString(TEST_ADDRESSES[1]), QuestionOutcome.Yes, reportBond)
 		await depositOnOutcomeViaProofTestQuestionLedger(parent.testQuestionLedgerAddress, addressString(TEST_ADDRESSES[2]), QuestionOutcome.No, reportBond)
-		const child = await deployForkContinuationEscalationGame(0n, 3n * reportBond)
-		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress)
+		const child = await deployForkContinuationEscalationGame(0n, 3n * reportBond, { source: parent.escalationGameAddress })
 		await advanceForkContinuationPastStart(child.escalationGameAddress, recursiveResolutionTargetCost)
 
 		const walletBalanceBefore = await getERC20Balance(client, getRepTokenAddress(0n), client.account.address)
@@ -187,8 +179,7 @@ describe('Escalation Game: carried claim payouts', () => {
 		}
 		const sourceCarryTotal = await readCarryTotal(client, source.escalationGameAddress, QuestionOutcome.Yes)
 
-		const child = await deployForkContinuationEscalationGame()
-		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, source.escalationGameAddress)
+		const child = await deployForkContinuationEscalationGame(0n, 0n, { source: source.escalationGameAddress })
 		await resumeEscalationFromFork(child.escalationGameAddress)
 		assert.strictEqual(await readCarryTotal(client, child.escalationGameAddress, QuestionOutcome.Yes), sourceCarryTotal)
 		assert.strictEqual(await readDepositCount(child.escalationGameAddress, QuestionOutcome.Yes), 0n, 'carried deposits stay in the source game')
@@ -210,8 +201,7 @@ describe('Escalation Game: carried claim payouts', () => {
 		}
 
 		const child = await deployEscalationGameWithProofPool()
-		await startEscalationFromFork(child.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, -FRESH_FORK_RESPONSE_PERIOD)
-		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, source.escalationGameAddress)
+		await startEscalationFromFork(child.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, -FRESH_FORK_RESPONSE_PERIOD, QuestionOutcome.None, 0n, { source: source.escalationGameAddress })
 		await assert.rejects(depositOnOutcomeViaProofTestQuestionLedger(child.testQuestionLedgerAddress, client.account.address, QuestionOutcome.No, 66n * reportBond), /Invalid deposit preview/)
 		await resumeEscalationFromFork(child.escalationGameAddress)
 		await depositOnOutcomeViaProofTestQuestionLedger(child.testQuestionLedgerAddress, client.account.address, QuestionOutcome.No, 66n * reportBond)

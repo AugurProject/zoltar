@@ -5,21 +5,10 @@ import { Pagination } from '../Pagination.sol';
 
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { EscalationGameCalculations } from './EscalationGameCalculations.sol';
-import { EscalationGameDepositDelegate } from './EscalationGameDepositDelegate.sol';
 import { Deposit, OutcomeState, OutcomeStateView, depositIdOf } from './EscalationGameTypes.sol';
 import { IEscalationGameCarrySource } from './interfaces/IEscalationGameDelegateContexts.sol';
 
 abstract contract EscalationGameCarry is EscalationGameCalculations {
-	/// @notice Question-ledger-only: copies the per-outcome carried principal and balances of `source`, the game this continuation continues.
-	function initializeForkCarry(address source) external {
-		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.initializeForkCarry, (source)));
-	}
-
-	/// @notice True once a fork continuation has its inherited carry; an ordinary game never has one.
-	function forkCarryInitialized() public view returns (bool) {
-		return sourceGame != address(0);
-	}
-
 	function getOutcomeState(BinaryOutcomes.BinaryOutcome outcome) external view returns (OutcomeStateView memory stateView) {
 		if (outcome == BinaryOutcomes.BinaryOutcome.None) return stateView;
 		uint8 outcomeIndex = uint8(outcome);
@@ -39,15 +28,6 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 				_getEffectiveInheritedUnresolvedTotalAttoRep(outcomeIndex) +
 				outcomeState[outcomeIndex].localUnresolvedTotalAttoRep;
 		}
-	}
-
-	function isForkCarryFundingComplete() public view returns (bool) {
-		if (forkContinuation && !forkCarryInitialized()) return false;
-		if (!forkCarryRequiresBacking) return true;
-		// The canonical factory binds this inventory to the parent's actual escrow
-		// after irrevocable source surplus and any native fork burn. Outcome
-		// principals are mutually exclusive, so their sum is not the funding requirement.
-		return getDisputeBackingAttoRep() >= forkCarryInitialBackingAttoRep;
 	}
 
 	/// @notice This game's own deposit `depositIndex` on `outcome`, as accepted; consumption is tracked by `isConsumed`.

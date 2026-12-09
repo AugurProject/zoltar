@@ -16,7 +16,7 @@ const abi = parseAbi([
 	'function shareToken() view returns (address)',
 	'function balanceOfSecurityPoolRecoveryRights(uint248 universeId,address owner) view returns (uint256[3])',
 	'function isSecurityPoolRecoveryEligible(uint248 universeId) view returns (bool)',
-	'function prepareSecurityPoolQuestion(address source,uint248 targetUniverse) returns (address)',
+	'function materialize(address questionLedger,uint248 targetUniverse,bool requireActivation) returns (address)',
 ])
 export async function loadSharedForkOutcome(client: ReadClient, snapshot: SecurityPoolForkSnapshot, outcomeIndex: bigint) {
 	const result = await loadSecurityPoolForkOutcome(client, { zoltar: snapshot.zoltar, universeId: snapshot.universeId, outcomeIndex, blockNumber: snapshot.blockNumber })
@@ -57,5 +57,5 @@ export async function loadSecurityPoolSourceRecovery(client: ReadClient, snapsho
 	return { pool, source, shareToken, eligible, rights, availableShares }
 }
 export function buildSecurityPoolRecoveryPreparation(snapshot: SecurityPoolForkSnapshot, source: Awaited<ReturnType<typeof loadSecurityPoolSourceRecovery>>) {
-	return { account: snapshot.owner, to: getInfraContractAddresses().questionForker, value: 0n, data: encodeFunctionData({ abi, functionName: 'prepareSecurityPoolQuestion', args: [source.source, snapshot.universeId] }) }
+	return { account: snapshot.owner, to: getInfraContractAddresses().questionForker, value: 0n, data: encodeFunctionData({ abi, functionName: 'materialize', args: [source.source, snapshot.universeId, false] }) }
 }

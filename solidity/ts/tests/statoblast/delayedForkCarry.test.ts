@@ -44,8 +44,8 @@ describe('Statoblast: delayed repeated-fork carry', () => {
 		const child = getChildUniverseId(universe, QuestionOutcome.Yes)
 		await writeContractAndWait(client, () => client.writeContract({ abi: coordinatorArtifact.abi, address: controller, functionName: 'finalizeBranch', args: [child] }))
 		const target = { abi: statoblast_QuestionForker_QuestionForker.abi, address: getInfraContractAddresses().questionForker }
-		await writeContractAndWait(client, () => client.writeContract({ ...target, functionName: 'prepareSecurityPoolQuestion', args: [source, child] }))
-		await writeContractAndWait(client, () => client.writeContract({ ...target, functionName: 'materializeSecurityPoolQuestion', args: [source, child] }))
+		await writeContractAndWait(client, () => client.writeContract({ ...target, functionName: 'materialize', args: [source, child, false] }))
+		await writeContractAndWait(client, () => client.writeContract({ ...target, functionName: 'materialize', args: [source, child, true] }))
 		return securityPool.poolFor(fixture.questionId, child, source)
 	}
 
@@ -142,7 +142,6 @@ describe('Statoblast: delayed repeated-fork carry', () => {
 			const migratedBacking = await client.readContract({ abi: reporterArtifact.abi, address: reporter, functionName: 'balanceOfGame', args: [nextGame] })
 			const inheritedNo = await getEscalationGameOutcomeState(client, nextGame, QuestionOutcome.No)
 			assert.equal(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: nextGame, functionName: 'sourceGame' }), game, 'the next continuation must carry from the interrupted game')
-			assert.equal(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: nextGame, functionName: 'isForkCarryFundingComplete' }), true)
 			await resumePool(nextPool.questionLedger)
 			const resumedAt = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: nextGame, functionName: 'forkResumedAt' })
 			const responseEnd = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: nextGame, functionName: 'getEscalationGameEndDate' })
