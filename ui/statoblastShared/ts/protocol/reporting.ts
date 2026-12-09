@@ -3,14 +3,13 @@ import { getReportingSubmissionTimingGuard } from './reportingTiming.js'
 import * as reportingCopy from '../copy/reporting.js'
 import * as securityPoolCopy from '../copy/securityPool.js'
 import * as transactionCopy from '@zoltar/ui-core-shared/copy/transaction.js'
-import { encodeFunctionData, zeroAddress, type Address, type ContractFunctionParameters } from '@zoltar/core-shared/evm/ethereum'
+import { zeroAddress, type Address, type ContractFunctionParameters } from '@zoltar/core-shared/evm/ethereum'
 import { formatCurrencyBalance, formatCurrencyBalanceWithUnit, formatTimestamp } from '@zoltar/ui-core-shared/lib/formatters.js'
 import { projectEscalationEndTime, type EscalationBalanceTuple } from '@zoltar/statoblast-shared/escalationGame/escalationMath'
 import * as commonCopy from '@zoltar/ui-core-shared/copy/common.js'
 import { ABIS } from '@zoltar/ui-core-shared/abis.js'
 import { Zoltar_Zoltar, ZoltarQuestionData_ZoltarQuestionData } from '@zoltar/ui-core-shared/contractArtifact.js'
-import { statoblast_EscalationGame_EscalationGame, statoblast_QuestionLedger_QuestionLedger, statoblast_QuestionForker_QuestionForker, statoblast_factories_EscalationGameFactory_EscalationGameFactory, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory } from '../contractArtifact.js'
-import { runFundingTransactions, type FundingTransaction } from './fundingTransactions.js'
+import { statoblast_EscalationGame_EscalationGame, statoblast_QuestionLedger_QuestionLedger, statoblast_QuestionForker_QuestionForker, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory } from '../contractArtifact.js'
 import type { ReadClient, ReportingOutcomeKey, WriteClient } from '@zoltar/ui-core-shared/types/contracts.js'
 import type { EscalationSide, ReportingActionResult, ReportingDetails, ReportingSettlementState } from '../types/contracts.js'
 import { readRequiredMulticall, writeContractAndWait, writeContractAndWaitForReceipt } from '@zoltar/ui-zoltar-shared/protocol/core.js'
@@ -346,7 +345,7 @@ export async function reportOutcomeInQuestionLedger(client: WriteClient, questio
 		const [escalationEndTime, block] = await Promise.all([client.readContract({ address: escalationGameAddress, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'getEscalationGameEndDate', args: [] }), client.getBlock()])
 		const timingGuard = getReportingSubmissionTimingGuard({ currentTime: block.timestamp, escalationEndTime })
 		if (timingGuard !== undefined) throw new Error(timingGuard)
-	}
+	} else await requireFirstReportOpen(client, questionLedgerAddress)
 
 	const callParams = {
 		address: questionLedgerAddress,
@@ -420,9 +419,7 @@ export async function reportOutcomeInQuestionLedger(client: WriteClient, questio
 			},
 		},
 	] as const
-	const gamePreparation = escalationGameAddress === zeroAddress ? await getEscalationGamePreparation(client, questionLedgerAddress) : undefined
-	if (gamePreparation === undefined) client.onTransactionPlan?.(reportSteps)
-	else await runFundingTransactions(client, [gamePreparation], reportSteps[0])
+	client.onTransactionPlan?.(reportSteps)
 	const { hash, receipt } = await writeContractAndWaitForReceipt(client, () => callParams)
 	// A confirmed report remains successful if receipt metadata cannot be saved on this device.
 	await withTimeout(captureReportingDeposits(client, profile, questionLedgerAddress, universeId, receipt), 15_000, reportErrors.savingDepositTimedOut).catch(() => undefined)
@@ -435,12 +432,8 @@ export async function reportOutcomeInQuestionLedger(client: WriteClient, questio
 	} satisfies ReportingActionResult
 }
 
-/**
- * A question's first report would otherwise also deploy its Escalation Game, which can take the transaction close to
- * the per-transaction gas cap (#1453). Deploying the game first is permissionless and does not start its clock.
- */
-async function getEscalationGamePreparation(client: WriteClient, questionLedgerAddress: Address): Promise<FundingTransaction | undefined> {
-	// Preparation costs real gas, so offer it only when the first report itself is currently allowed.
+/** The first report deploys and starts the question's Escalation Game, which the ledger allows only once the question ends. */
+async function requireFirstReportOpen(client: WriteClient, questionLedgerAddress: Address) {
 	const [systemState, questionData, questionId] = await Promise.all([
 		client.readContract({ address: questionLedgerAddress, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'systemState' }),
 		client.readContract({ address: questionLedgerAddress, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'questionData' }),
@@ -449,27 +442,6 @@ async function getEscalationGamePreparation(client: WriteClient, questionLedgerA
 	if (getQuestionLedgerSystemState(systemState) !== 'operational') throw new Error(reportErrors.reportingChanged)
 	const [endTime, block] = await Promise.all([client.readContract({ abi: ZoltarQuestionData_ZoltarQuestionData.abi, address: questionData, functionName: 'getQuestionEndDate', args: [questionId] }), client.getBlock()])
 	if (block.timestamp < endTime) throw new Error(reportErrors.reportingNotOpen)
-	const factory = await client.readContract({ address: questionLedgerAddress, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'escalationGameFactory' })
-	const game = await client.readContract({ address: factory, abi: statoblast_factories_EscalationGameFactory_EscalationGameFactory.abi, functionName: 'escalationGameAddress', args: [questionLedgerAddress] })
-	const isRequired = async () => {
-		const [currentGame, code] = await Promise.all([client.readContract({ address: questionLedgerAddress, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'escalationGame' }), client.getCode({ address: game })])
-		return currentGame === zeroAddress && (code === undefined || code === '0x')
-	}
-	if (!(await isRequired())) return undefined
-	const callParams = { address: factory, abi: statoblast_factories_EscalationGameFactory_EscalationGameFactory.abi, functionName: 'prepareEscalationGame', args: [questionLedgerAddress] } as const
-	return {
-		step: {
-			functionName: callParams.functionName,
-			contractAddress: factory,
-			args: callParams.args,
-			data: encodeFunctionData(callParams),
-			validateBeforeSubmit: async () => {
-				if (!(await isRequired())) throw new Error(reportingCopy.escalationPreparationChanged)
-			},
-		},
-		isRequired,
-		execute: async () => await writeContractAndWait(client, () => callParams),
-	}
 }
 
 // The external genesis REP keeps minting between the approval and the fork transaction.

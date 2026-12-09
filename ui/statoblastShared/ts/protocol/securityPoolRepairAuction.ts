@@ -6,9 +6,8 @@ import type { ReadClient } from '@zoltar/ui-core-shared/types/contracts.js'
 import { decodeStoredValue, isStoredRecord } from '@zoltar/ui-core-shared/lib/storedValueReader.js'
 import type { NetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
 import { statoblastDisplayCache } from './statoblastPageCache.js'
-import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../contractArtifact.js'
-import { getInfraContractAddresses, getSecurityPoolRuntimeCode } from './deploymentHelpers.js'
-import { securityPoolReadClient, verifyCapitalLedgerClone, verifyCapitalModuleClone, verifyRuntimeCode } from './securityPool.js'
+import { getInfraContractAddresses } from './deploymentHelpers.js'
+import { securityPoolReadClient, verifyCapitalLedgerClone, verifyCapitalModuleClone, verifySecurityPoolClone } from './securityPool.js'
 import { requireAddressValue } from './decoders.js'
 
 const custodyAbi = parseAbi([
@@ -28,7 +27,7 @@ export async function loadSecurityPoolBranchAuction(client: ReadClient, security
 	const infrastructure = getInfraContractAddresses()
 	if (getAddress(snapshot.factory) !== getAddress(infrastructure.securityPoolFactory) || getAddress(snapshot.zoltar) !== getAddress(infrastructure.zoltar)) throw new Error(auctionErrors.auctionNotVerified)
 	const blockNumber = snapshot.blockNumber
-	verifyRuntimeCode(await client.getCode({ address: securityPool, blockNumber }), getSecurityPoolRuntimeCode(), securityPoolArtifact.evm.deployedBytecode.immutableReferences, 'securityPool')
+	await verifySecurityPoolClone(client, securityPool, blockNumber)
 	const originUniverseId = await client.readContract({ abi: custodyAbi, address: securityPool, functionName: 'originUniverseId', blockNumber })
 	const forkBindings = encodeAbiParameters(parseAbiParameters('address, address, uint248'), [securityPool, snapshot.zoltar, originUniverseId])
 	verifyBoundCloneCode(await client.getCode({ address: snapshot.controller, blockNumber }), boundCloneRuntimeCode(infrastructure.securityPoolForkCoordinatorImplementation, forkBindings), 'fork contract')

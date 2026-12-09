@@ -1,4 +1,4 @@
-import { encodeDeployData, encodeAbiParameters, getCreate2Address, keccak256, type Address, type Hex, toHex } from '@zoltar/core-shared/evm/ethereum'
+import { encodeDeployData, encodeAbiParameters, getCreate2Address, getCreateAddress, keccak256, type Address, type Hex, toHex } from '@zoltar/core-shared/evm/ethereum'
 import { createQuestionLedgerAddressHelper } from '../../../evm/questionLedgerAddressDerivation'
 import { createDeploymentStatusOracleAddressHelper } from '@zoltar/core-shared/deployment/deploymentAddresses'
 import { createStatoblastInitCodes } from '@zoltar/statoblast-shared/deployment/initCodes'
@@ -11,7 +11,6 @@ import { addressString } from '../bigint'
 import { contractExists } from '../utilities'
 import {
 	DeploymentStatusOracle_DeploymentStatusOracle,
-	statoblast_EscalationGame_EscalationGame,
 	statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate,
 	statoblast_Multicall3_Multicall3,
 	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed,
@@ -19,7 +18,6 @@ import {
 	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory,
 	statoblast_factories_ShareTokenFactory_ShareTokenFactory,
 	statoblast_openOracle_OpenOracle_OpenOracle,
-	statoblast_SecurityPool_SecurityPool,
 	statoblast_QuestionForker_QuestionForker,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger,
 	statoblast_SecurityPoolCapitalLifecycleDelegate_SecurityPoolCapitalLifecycleDelegate,
@@ -52,7 +50,6 @@ const statoblastInitCodes = createStatoblastInitCodes(
 		openOracle: statoblast_openOracle_OpenOracle_OpenOracle,
 		sharedPoolPriceFeed: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed,
 		securityPoolFactory: statoblast_factories_SecurityPoolFactory_SecurityPoolFactory,
-		securityPool: statoblast_SecurityPool_SecurityPool,
 		questionForker: statoblast_QuestionForker_QuestionForker,
 		securityPoolModules: {
 			securityPoolCapitalLedgerImplementation: statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger,
@@ -119,12 +116,8 @@ const { getDeploymentStatusOracleAddress } = createDeploymentStatusOracleAddress
 })
 
 export const { getQuestionLedgerAddresses } = createQuestionLedgerAddressHelper({
-	getEscalationGameInitCode: (questionLedger, repToken) =>
-		encodeDeployData({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
-			bytecode: `0x${statoblast_EscalationGame_EscalationGame.evm.bytecode.object}`,
-			args: [questionLedger, repToken, getInfraContractAddresses().escalationGameDepositDelegate],
-		}),
+	// Every game is a clone of the implementation the escalation game factory's constructor created, binding its ledger and REP.
+	getEscalationGameInitCode: (questionLedger, repToken) => boundCloneInitCode(getCreateAddress({ from: getInfraContractAddresses().escalationGameFactory, nonce: 1n }), encodeAbiParameters([{ type: 'address' }, { type: 'address' }], [questionLedger, repToken])),
 	getInfraContracts: () => getInfraContractAddresses(),
 	getPriceFeedAddress: (securityPool, universeId) => {
 		const infra = getInfraContractAddresses()

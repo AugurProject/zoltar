@@ -1,3 +1,4 @@
+import { deployStandaloneEscalationGame } from '../../testSupport/simulator/utils/contracts/escalationGame'
 import { describe, expect, test } from 'bun:test'
 import { encodeDeployData } from '@zoltar/core-shared/evm/ethereum'
 import { deployContract } from '../../testSupport/deployContract'
@@ -14,7 +15,7 @@ async function deployClockHarness(ethereum: Parameters<typeof setupTestAccounts>
 	await ensureZoltarDeployed(owner)
 	const pool = await deployContract(owner, encodeDeployData({ abi: poolArtifact.abi, bytecode: `0x${poolArtifact.evm.bytecode.object}`, args: [getZoltarAddress(), wallAnchor, 1_000n] }))
 	const deposits = await deployContract(owner, encodeDeployData({ abi: depositArtifact.abi, bytecode: `0x${depositArtifact.evm.bytecode.object}` }))
-	const game = await deployContract(owner, encodeDeployData({ abi: gameArtifact.abi, bytecode: `0x${gameArtifact.evm.bytecode.object}`, args: [pool, getRepTokenAddress(0n), deposits] }))
+	const game = await deployStandaloneEscalationGame(owner, pool, getRepTokenAddress(0n), deposits)
 	await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'setEscalationGame', args: [game] }))
 	return { game, pool }
 }

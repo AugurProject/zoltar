@@ -1,12 +1,13 @@
 import { expect, test } from 'bun:test'
-import { concatHex, createPublicClient, custom, encodeAbiParameters, encodeFunctionData, getCreate2Address, getCreateAddress, keccak256, parseAbi, parseAbiParameters, RpcError, type Hash, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import { createPublicClient, custom, encodeAbiParameters, encodeFunctionData, getCreate2Address, getCreateAddress, keccak256, parseAbi, parseAbiParameters, RpcError, type Hash, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { securityPoolModuleList } from '@zoltar/statoblast-shared/deployment/deploymentAddresses'
 import { testDouble } from '@zoltar/ui-core-shared/tests/testUtils/testDouble.js'
 import type { ReadClient } from '@zoltar/ui-core-shared/wallet/chainBackend.js'
 import { installActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
 import { createFakeBackend } from '@zoltar/ui-core-shared/tests/testUtils/fakeBackend.js'
 import * as recovery from '@zoltar/ui-statoblast-shared/protocol/deploymentRecovery.js'
-import { getInfraContractAddresses, getSecurityPoolCreationCode } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
+import { getInfraContractAddresses } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
+import { boundCloneInitCode } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import { statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openRules } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 
 const owner = '0x4000000000000000000000000000000000000004'
@@ -114,7 +115,7 @@ test('hashless rules recovery is bounded and tells the caller when the scan is i
 })
 
 const factorySource = 'contracts/statoblast/factories/SecurityPoolFactory.sol'
-const factoryAbi = parseAbi(['function deploySecurityPool(bytes creationCode, bytes configuration) returns (address)'])
+const factoryAbi = parseAbi(['function deploySecurityPool(bytes configuration) returns (address)'])
 const saltParameters = parseAbiParameters('address, uint256')
 
 type CompiledContract = { abi: readonly { type: string; inputs?: readonly { name: string; components?: readonly unknown[] }[] }[]; storageLayout: { storage: readonly { label: string; slot: string; type: string; offset: number }[] } }
@@ -141,7 +142,7 @@ test('recovery reads the creator counter slot from the compiled SecurityPoolFact
 	}
 })
 
-test('recovery encodes one constructor address per compiled SecurityPool module', async () => {
+test('the factory pins one address per compiled SecurityPool module', async () => {
 	const poolConstructor = (await readCompiledContracts()).contracts['contracts/statoblast/SecurityPool.sol']?.SecurityPool?.abi.find(entry => entry.type === 'constructor')
 	const modules = poolConstructor?.inputs?.find(input => input.name === 'deployment')?.components
 	if (modules === undefined) throw new Error('Missing SecurityPool constructor modules in compiled ABI')
@@ -160,7 +161,7 @@ for (const { initialCount, missingRead, failure } of [
 		try {
 			const request = {
 				to: getInfraContractAddresses().securityPoolFactory,
-				data: encodeFunctionData({ abi: factoryAbi, functionName: 'deploySecurityPool', args: [getSecurityPoolCreationCode(), '0x'] }),
+				data: encodeFunctionData({ abi: factoryAbi, functionName: 'deploySecurityPool', args: ['0x'] }),
 			}
 			const client = testDouble<ReadClient>({
 				getBlock: async () => block(head),
@@ -189,11 +190,10 @@ for (const outcome of ['pending', 'no pool', 'unchanged counter', 'pool', 'legac
 			if (layout === undefined) throw new Error('Missing SecurityPoolFactory creator counter in compiled storage layout')
 			expect(layout).toMatchObject({ type: 't_mapping(t_address,t_uint256)', offset: 0 })
 			const addresses = getInfraContractAddresses()
-			const creationCode = getSecurityPoolCreationCode()
 			const configuration: Hex = `0x${'00'.repeat(13 * 32)}`
-			const request = { to: addresses.securityPoolFactory, data: encodeFunctionData({ abi: factoryAbi, functionName: 'deploySecurityPool', args: [creationCode, configuration] }) }
-			const moduleWords = [addresses.securityPoolFactory, ...securityPoolModuleList(addresses)]
-			const bytecode = concatHex([creationCode, ...moduleWords.map(address => encodeAbiParameters([{ type: 'address' }], [address])), configuration])
+			const request = { to: addresses.securityPoolFactory, data: encodeFunctionData({ abi: factoryAbi, functionName: 'deploySecurityPool', args: [configuration] }) }
+			// Every pool is a clone of the implementation the factory's constructor created, binding its configuration.
+			const bytecode = boundCloneInitCode(getCreateAddress({ from: addresses.securityPoolFactory, nonce: 2n }), configuration)
 			const candidate = getCreate2Address({ from: request.to, salt: keccak256(encodeAbiParameters(saltParameters, [owner, 7n])), bytecode })
 			const slots: (bigint | undefined)[] = []
 			const probes: unknown[] = []

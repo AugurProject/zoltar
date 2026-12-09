@@ -59,7 +59,7 @@ describe('Statoblast: security pool namespaces and own-fork claims', () => {
 			securityPoolEconomics.purchaseFeePeriod,
 			securityPoolEconomics.resolutionFeePeriod,
 		])
-		await expect(fixture.owner().simulateContract({ ...factory(), functionName: 'deploySecurityPool', args: [`0x${securityPoolArtifact.evm.bytecode.object}`, configuration] })).rejects.toThrow('Initial report priority fee exceeds OpenOracle limits')
+		await expect(fixture.owner().simulateContract({ ...factory(), functionName: 'deploySecurityPool', args: [configuration] })).rejects.toThrow('Initial report priority fee exceeds OpenOracle limits')
 	})
 
 	test('rejects missing universes and invalid origin parameters', async () => {
@@ -79,7 +79,7 @@ describe('Statoblast: security pool namespaces and own-fork claims', () => {
 				securityPoolEconomics.purchaseFeePeriod,
 				securityPoolEconomics.resolutionFeePeriod,
 			])
-			return await fixture.owner().simulateContract({ ...factory(), functionName: 'deploySecurityPool', args: [`0x${securityPoolArtifact.evm.bytecode.object}`, configuration] })
+			return await fixture.owner().simulateContract({ ...factory(), functionName: 'deploySecurityPool', args: [configuration] })
 		}
 		for (const securityMultiplierBps of [0n, 10_000n, 10_001n, 10_002n, 10_499n]) await expect(simulateOrigin({ securityMultiplierBps })).rejects.toThrow('Multiplier must be at least 10500 BPS')
 		await expect(simulateOrigin({ universeId: 999999n })).rejects.toThrow('Universe REP token missing')

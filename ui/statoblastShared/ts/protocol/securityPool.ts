@@ -18,6 +18,7 @@ import {
 	boundCloneRuntimeCode,
 	capitalCloneBindings,
 	verifyBoundCloneCode,
+	verifyBoundCloneOf,
 	type SecurityPoolReadClient,
 	type SecurityPoolEconomicsConfig,
 	type SecurityPoolOriginConfig,
@@ -27,7 +28,7 @@ import { Zoltar_Zoltar } from '@zoltar/ui-core-shared/contractArtifact.js'
 import { ABIS } from '@zoltar/ui-core-shared/abis.js'
 import { waitForSubmittedTransactionReceipt, type SubmittedTransactionReceiptOptions } from '@zoltar/ui-core-shared/transactions/transactionReceipt.js'
 import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact } from '../contractArtifact.js'
-import { getInfraContractAddresses, getSecurityPoolCreationCode, getSecurityPoolRuntimeCode } from './deploymentHelpers.js'
+import { getInfraContractAddresses, getSecurityPoolImplementationAddress, SECURITY_POOL_BINDING_WORDS } from './deploymentHelpers.js'
 import { invalidPool, missingPoolContract } from '../copy/watchlist.js'
 import { positionNeedsConfirmedBlock, transactionOwnerRequired } from '../copy/securityPool.js'
 import { requireAddressValue, requireBigintValue } from './decoders.js'
@@ -81,6 +82,11 @@ export function verifyRuntimeCode(actual: Hex | undefined, expected: Hex, refere
 		return masked
 	}
 	if (mask(actual) !== mask(expected)) throw new Error(contractCodeUnverified(label))
+}
+
+/** Verify that `securityPool` is a clone of the canonical security pool implementation; the factory authenticates its configuration. */
+export async function verifySecurityPoolClone(client: Pick<ReadClient, 'getCode'>, securityPool: Address, blockNumber: bigint) {
+	verifyBoundCloneOf(await client.getCode({ address: securityPool, blockNumber }), getSecurityPoolImplementationAddress(), SECURITY_POOL_BINDING_WORDS, 'security pool')
 }
 
 /** Verify that `address` is the canonical bound clone of a shared module implementation with the expected bindings. */
@@ -152,7 +158,7 @@ export async function loadSecurityPoolAccount(client: ReadClient, securityPool: 
 	await requireCanonicalSecurityPool(client, securityPool, blockNumber, fromDirectLink ? request => client.getCode(request) : undefined)
 	const snapshot = await loadSecurityPoolCapitalSnapshot({ client: securityPoolReadClient(client), securityPool, owner, universeId, blockNumber })
 	if (snapshot.blockHash !== anchor.hash) throw new Error(poolErrors.poolChanged)
-	verifyRuntimeCode(await client.getCode({ address: securityPool, blockNumber }), getSecurityPoolRuntimeCode(), securityPoolArtifact.evm.deployedBytecode.immutableReferences, 'securityPool')
+	await verifySecurityPoolClone(client, securityPool, blockNumber)
 	const [factory, zoltar, originUniverseId, admissionAddress, settlement, reporters, forkController, feeStreamsValue, lifecycleValue, services, capitalServicesValue, capitalForkValue, questionCount, auctionDelegateValue, auctionImplementationValue] = await Promise.all([
 		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'factory', blockNumber }),
 		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'zoltar', blockNumber }),
@@ -243,7 +249,7 @@ export async function loadSecurityPoolAccount(client: ReadClient, securityPool: 
 export type SecurityPoolAccountSnapshot = Awaited<ReturnType<typeof loadSecurityPoolAccount>>
 
 export function securityPoolCreationRequest(owner: Address, origin: SecurityPoolOriginConfig, maximumQuestionHorizonSeconds: bigint, questionAdmissionPolicy: Address, economics: SecurityPoolEconomicsConfig) {
-	return buildSecurityPoolDeploymentRequest({ owner, origin, maximumQuestionHorizonSeconds, questionAdmissionPolicy, economics, factory: getInfraContractAddresses().securityPoolFactory, creationCode: getSecurityPoolCreationCode() })
+	return buildSecurityPoolDeploymentRequest({ owner, origin, maximumQuestionHorizonSeconds, questionAdmissionPolicy, economics, factory: getInfraContractAddresses().securityPoolFactory })
 }
 /** The factory creates the security pool, so its address comes from the factory's deployment event, not the receipt. */
 export function securityPoolAddressFromCreationReceipt(receipt: { logs: Parameters<typeof securityPoolAddressFromDeploymentLogs>[0] }) {

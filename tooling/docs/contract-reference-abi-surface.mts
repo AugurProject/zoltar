@@ -28,7 +28,7 @@ export const entrypointSignaturesBySource: Record<string, Record<string, string[
 		cancelAuthorization: ['external(address,bytes32,uint8,bytes32,bytes32)'],
 	},
 	'solidity/contracts/statoblast/factories/SecurityPoolFactory.sol': {
-		deploySecurityPool: ['external(bytes,bytes)'],
+		deploySecurityPool: ['external(bytes)'],
 		initializeSecurityPoolPriceFeed: ['external(uint248,uint256)'],
 		initializeSecurityPoolPriceFeedForUniverse: ['external(uint248)'],
 		prepareSecurityPoolPriceFeed: ['external(IQuestionLedger,uint248)'],
@@ -113,7 +113,7 @@ export const stateChangingAbiFingerprintBySource: Record<string, string> = {
 	'solidity/contracts/statoblast/SharedPoolPriceFeed.sol': '4a076efc1331e03e5c13dfc76ace7267b4100fde8b0d8744dd22eaa1b9836cd1',
 	'solidity/contracts/statoblast/QuestionLedger.sol': '7f4585a298bb43911d1eaf5c8f4639bb0f44f1b3b896692ffc02ee3ae1f3b937',
 	'solidity/contracts/statoblast/QuestionForker.sol': '04e488e9cd2e23d2a7b9a0a052180fdd7ec2dfa1cded5445bf142ae78e8af15b',
-	'solidity/contracts/statoblast/factories/SecurityPoolFactory.sol': '0a1855c1466112ca38b371b69624b5be0947b1483e45716dfcda29d2003dd9ee',
+	'solidity/contracts/statoblast/factories/SecurityPoolFactory.sol': '4070d3c7059a4a029c088e6062f183c4f2dffe1afe217a94b8e3c84960fd56af',
 	'solidity/contracts/statoblast/tokens/ERC1155.sol': 'b844f1985ddaa7d364d1fa2a4a145a8f8ea1c2506dc625a4c68a485d5148da21',
 	'solidity/contracts/statoblast/tokens/ShareToken.sol': '49071c85a9d8a9e9990566c88aed242f7a70ff8085c3ff1b769a847d9c247cee',
 	'solidity/contracts/vendor/authorization/ERC20Authorization.sol': '6bfae34f9210ed80f176774eb2b5a3624060ce4be34825ca84949ddcfb8024d2',

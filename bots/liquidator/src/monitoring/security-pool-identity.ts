@@ -50,7 +50,10 @@ export async function verifySecurityPoolCustody(client: ReadClient, snapshot: Se
 		await verifyCode(address, name)
 		if ((await readAddress(address, 'implementation')) !== address) throw new Error(`${name} belongs to another authority`)
 	}
-	await verifyCode(snapshot.securityPool, 'SecurityPool')
+	// The pool is a clone of the security pool implementation that binds its 13-word configuration; the factory authenticates that configuration.
+	const poolCode = await client.getCode({ address: snapshot.securityPool, blockNumber })
+	if (poolCode === undefined || poolCode.length !== 92 + 13 * 64) throw new Error('Unrecognized SecurityPool runtime code')
+	await verifyClone(snapshot.securityPool, 'SecurityPool', `0x${poolCode.slice(92)}`)
 	const [settlement, reporters, fork, services, collateralToken, originUniverseId, securityMultiplierBps, minimumCommitmentAttoEth, minimumOutcomeRate] = await Promise.all([
 		readAddress(snapshot.securityPool, 'settlement'),
 		readAddress(snapshot.securityPool, 'reporters'),

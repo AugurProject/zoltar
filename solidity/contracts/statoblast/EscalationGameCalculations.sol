@@ -6,6 +6,7 @@ import { EscalationGameMath } from './EscalationGameMath.sol';
 import { EscalationGameState } from './EscalationGameState.sol';
 import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
 import { ISecurityPool } from './interfaces/ISecurityPool.sol';
+import { IQuestionLedger } from './interfaces/IQuestionLedger.sol';
 import { ISecurityPoolForkCoordinator } from './interfaces/ISecurityPoolForkCoordinator.sol';
 import { ESCALATION_TIME_LENGTH, NonDecisionState } from './EscalationGameTypes.sol';
 
@@ -57,10 +58,11 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 		view
 		returns (ISecurityPoolForkCoordinator clock, uint248 universe, uint48 finalAfter)
 	{
-		address authority = EscalationGameRepCustody.securityPool(address(questionLedger));
+		IQuestionLedger ledger = questionLedger();
+		address authority = EscalationGameRepCustody.securityPool(address(ledger));
 		clock = ISecurityPool(authority).forkController();
-		universe = questionLedger.universeId();
-		finalAfter = EscalationGameRepCustody.fixedQuestionFinalAfter(authority, universe, questionLedger.questionId());
+		universe = ledger.universeId();
+		finalAfter = EscalationGameRepCustody.fixedQuestionFinalAfter(authority, universe, ledger.questionId());
 		if (finalAfter == 0) finalAfter = clock.securityPoolTimeForNative(universe, 0);
 	}
 
@@ -90,8 +92,9 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 		// activation as its first second even when the universe forked before activating.
 		uint256 timestamp = block.timestamp;
 		if (_getUniverseForkTime() != 0) {
-			ISecurityPoolForkCoordinator clock = ISecurityPool(EscalationGameRepCustody.securityPool(address(questionLedger))).forkController();
-			uint248 universe = questionLedger.universeId();
+			IQuestionLedger ledger = questionLedger();
+			ISecurityPoolForkCoordinator clock = ISecurityPool(EscalationGameRepCustody.securityPool(address(ledger))).forkController();
+			uint248 universe = ledger.universeId();
 			timestamp = clock.nativeTimeForSecurityPoolTime(universe, clock.securityPoolTime(universe));
 		}
 		int256 elapsed;
@@ -126,13 +129,15 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 	/// ledgers seal with, so all three agree. A branch's activation is its first second of that clock,
 	/// so a fork before activation still lets a deadline at the branch anchor (a fork question) finalize.
 	function _isFinalOnSecurityPoolClock(uint256 endDate) private view returns (bool) {
-		ISecurityPoolForkCoordinator clock = ISecurityPool(EscalationGameRepCustody.securityPool(address(questionLedger))).forkController();
-		uint248 universe = questionLedger.universeId();
+		IQuestionLedger ledger = questionLedger();
+		ISecurityPoolForkCoordinator clock = ISecurityPool(EscalationGameRepCustody.securityPool(address(ledger))).forkController();
+		uint248 universe = ledger.universeId();
 		return clock.securityPoolTime(universe) > clock.securityPoolTimeForNative(universe, uint48(endDate));
 	}
 
 	function _getUniverseForkTime() internal view returns (uint256) {
-		return questionLedger.zoltar().getForkTime(questionLedger.universeId());
+		IQuestionLedger ledger = questionLedger();
+		return ledger.zoltar().getForkTime(ledger.universeId());
 	}
 
 	function hasReachedNonDecision() public view returns (bool) {

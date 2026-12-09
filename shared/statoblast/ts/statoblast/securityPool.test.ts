@@ -14,27 +14,22 @@ const economics: SecurityPoolEconomicsConfig = {
 	purchaseFeePeriod: 7n * 86_400n,
 	resolutionFeePeriod: 7n * 86_400n,
 }
-// The security pool constructor's creator-chosen arguments, after the factory and deployer arguments the factory prepends.
+// The creator-chosen configuration every security pool clone binds.
 const configurationInputs = parseAbiParameters(
 	'(address collateralToken,uint256 minimumReportCollateral,uint248 universeId,uint256 securityMultiplierBps,uint256 reportPriorityFeeAttoEthPerGas) origin,uint256 horizon,address admission,(uint256 annualFeeBps,uint256 minimumPurchaseFeeAttoEth,uint256 minimumCommitmentAttoEth,uint256 minimumOutcomeRate,uint48 purchaseFeePeriod,uint48 resolutionFeePeriod) economics',
 )
-const factoryAbi = parseAbi(['function deploySecurityPool(bytes creationCode, bytes configuration) returns (address securityPool)'])
-const creationCode = '0x1234' as const
+const factoryAbi = parseAbi(['function deploySecurityPool(bytes configuration) returns (address securityPool)'])
 const topic = (value: Address) => encodeAbiParameters(parseAbiParameters('address'), [value])
-const base = { owner, factory, origin, questionAdmissionPolicy, maximumQuestionHorizonSeconds: 31_536_000n, economics, creationCode }
+const base = { owner, factory, origin, questionAdmissionPolicy, maximumQuestionHorizonSeconds: 31_536_000n, economics }
 
 describe('shared capital security pool deployment', () => {
-	test('asks the canonical factory to deploy the pinned creation code with only the creator configuration', () => {
+	test('asks the canonical factory to clone its pinned implementation with only the creator configuration', () => {
 		const request = buildSecurityPoolDeploymentRequest(base)
 		expect(request).toMatchObject({ account: owner, to: factory, value: 0n })
 		const configuration = encodeAbiParameters(configurationInputs, [origin, base.maximumQuestionHorizonSeconds, questionAdmissionPolicy, economics])
 		// The factory accepts exactly thirteen words: no deployer or factory address is the creator's to choose.
 		expect(configuration.length).toBe(2 + 13 * 64)
-		expect(decodeFunctionData({ abi: factoryAbi, data: request.data })).toEqual({ functionName: 'deploySecurityPool', args: [creationCode, configuration] })
-	})
-
-	test('rejects creation code that is not whole hexadecimal bytes', () => {
-		for (const invalid of ['0x', '0x123', '0xzz'] as const) expect(() => buildSecurityPoolDeploymentRequest({ ...base, creationCode: invalid })).toThrow('creation code')
+		expect(decodeFunctionData({ abi: factoryAbi, data: request.data })).toEqual({ functionName: 'deploySecurityPool', args: [configuration] })
 	})
 
 	test('reads the deployed security pool only from the canonical factory deployment event', () => {

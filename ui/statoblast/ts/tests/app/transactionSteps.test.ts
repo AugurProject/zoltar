@@ -1163,10 +1163,10 @@ test('a timeout in the funding preflight can recheck and send the chosen approva
 	expect(sendTransaction).toHaveBeenCalledWith(expect.objectContaining({ data: encodeFunctionData({ abi: ABIS.mainnet.erc20, functionName: 'approve', args: [account, 5n] }) }))
 })
 
-test('a timeout while re-reading a game preparation requirement can retry without opening the wallet', async () => {
+test('a timeout while re-reading a funding transaction requirement can retry without opening the wallet', async () => {
 	const { client, sendTransaction, receipt } = setup()
 	const reviewed = createReviewedClient({ ...client, sendTransaction, waitForTransactionReceipt: async () => ({ ...receipt, transactionHash: hash }) }, undefined, undefined, undefined, true)
-	const step = { functionName: 'prepareEscalationGame', contractAddress: account, data: '0x1234' } as const
+	const step = { functionName: 'deposit', contractAddress: account, data: '0x1234' } as const
 	const isRequired = mock(async () => true)
 	const funding = runFundingTransactions(
 		reviewed,
@@ -1189,7 +1189,7 @@ test('a timeout while re-reading a game preparation requirement can retry withou
 	confirm()
 	await Bun.sleep(5)
 	const check = transactionSteps.value?.reviewCheck
-	if (check?.status !== 'failed') throw new Error('Expected retryable game preparation check')
+	if (check?.status !== 'failed') throw new Error('Expected retryable funding requirement check')
 	expect(sendTransaction).not.toHaveBeenCalled()
 	check.retry()
 	await waitForTransactionStep(0)

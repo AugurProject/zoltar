@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { ReputationToken } from '../ReputationToken.sol';
-import { IQuestionLedger } from './interfaces/IQuestionLedger.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { EscalationGameMath } from './EscalationGameMath.sol';
 import { EscalationGameSettlement } from './EscalationGameSettlement.sol';
@@ -11,12 +9,12 @@ import { ESCALATION_TIME_LENGTH, NonDecisionState } from './EscalationGameTypes.
 import { EscalationGameDepositDelegate } from './EscalationGameDepositDelegate.sol';
 
 contract EscalationGame is EscalationGameSettlement {
-	constructor(IQuestionLedger _questionLedger, ReputationToken _repToken, EscalationGameDepositDelegate _depositDelegate) EscalationGameState(_questionLedger, _repToken, address(_depositDelegate)) {
-		fixedQuestionOutcome = BinaryOutcomes.BinaryOutcome.None;
-	}
+	/// @dev Deployed once by the factory, which clones it for every question ledger and starts each clone at creation.
+	constructor(EscalationGameDepositDelegate _depositDelegate) EscalationGameState(address(_depositDelegate)) {}
 
 	function start(uint256 _startBondAttoRep, uint256 _nonDecisionThresholdAttoRep) external {
 		_initializeStartParams(_startBondAttoRep, _nonDecisionThresholdAttoRep);
+		fixedQuestionOutcome = BinaryOutcomes.BinaryOutcome.None;
 		activationTime = block.timestamp + ACTIVATION_DELAY;
 		emit GameStarted(activationTime, startBondAttoRep, nonDecisionThresholdAttoRep);
 	}
@@ -55,8 +53,9 @@ contract EscalationGame is EscalationGameSettlement {
 
 	function _initializeStartParams(uint256 _startBondAttoRep, uint256 _nonDecisionThresholdAttoRep) private {
 		if (owner != msg.sender) revert('Only owner');
-		// Both start paths set a positive start bond, so a zero bond marks an unstarted game. The factory reuses a
-		// prepared game at its CREATE2 address, so the game itself must refuse a second start of either kind.
+		// Both start paths set a positive start bond, so a zero bond marks an unstarted game; the game refuses a
+		// second start of either kind. Reading the bound ledger rejects the shared implementation.
+		questionLedger();
 		require(startBondAttoRep == 0 && _nonDecisionThresholdAttoRep > _startBondAttoRep && _startBondAttoRep > 0, 'Invalid game start');
 		startBondAttoRep = _startBondAttoRep;
 		nonDecisionThresholdAttoRep = _nonDecisionThresholdAttoRep;

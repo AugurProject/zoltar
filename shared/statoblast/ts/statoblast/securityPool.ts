@@ -48,16 +48,15 @@ export function validateSecurityPoolEconomics(config: SecurityPoolEconomicsConfi
 	if (config.minimumOutcomeRate < minimumOutcomeRate || config.minimumOutcomeRate > 10n ** 18n) throw new Error(`Minimum outcome exchange rate must be between ${formatUnits(minimumOutcomeRate, 18)} and 1.`)
 }
 
-const securityPoolFactoryAbi = parseAbi(['function deploySecurityPool(bytes creationCode, bytes configuration) returns (address securityPool)'])
+const securityPoolFactoryAbi = parseAbi(['function deploySecurityPool(bytes configuration) returns (address securityPool)'])
 // Every member is a static word, so the constructor's two structs encode exactly as this flat list.
 const securityPoolConfigurationParameters = parseAbiParameters('address, uint256, uint248, uint256, uint256, uint256, address, uint256, uint256, uint256, uint256, uint48, uint48')
 
 /**
- * The canonical factory deploys and sets up every security pool in one transaction from its pinned creation code and
- * module implementations, so the creator supplies only the configuration. `creationCode` is the linked security pool creation code; it is injected so this SDK
- * does not depend on generated contracts, and the factory rejects any other code.
+ * The canonical factory deploys and sets up every security pool in one transaction as a clone of its pinned
+ * implementation, so the creator supplies only the configuration the clone binds.
  */
-export function buildSecurityPoolDeploymentRequest(parameters: { owner: Address; factory: Address; origin: SecurityPoolOriginConfig; maximumQuestionHorizonSeconds: bigint; questionAdmissionPolicy: Address; economics: SecurityPoolEconomicsConfig; creationCode: Hex }) {
+export function buildSecurityPoolDeploymentRequest(parameters: { owner: Address; factory: Address; origin: SecurityPoolOriginConfig; maximumQuestionHorizonSeconds: bigint; questionAdmissionPolicy: Address; economics: SecurityPoolEconomicsConfig }) {
 	address(parameters.origin.collateralToken, 'Collateral token')
 	uint(parameters.origin.minimumReportCollateral, 128, 'Report collateral floor')
 	if ((parameters.origin.minimumReportCollateral * ORACLE_ESCALATION_HALT_MULTIPLIER_BPS) / 10_000n >= 1n << 128n) throw new Error('Report collateral floor exceeds oracle halt limit.')
@@ -80,7 +79,6 @@ export function buildSecurityPoolDeploymentRequest(parameters: { owner: Address;
 	uint(parameters.maximumQuestionHorizonSeconds, 48, 'Question horizon')
 	if (parameters.maximumQuestionHorizonSeconds === 0n) throw new Error('Question horizon must be positive.')
 	validateSecurityPoolEconomics(parameters.economics)
-	if (!isHex(parameters.creationCode, { strict: true }) || parameters.creationCode.length <= 2 || parameters.creationCode.length % 2 !== 0) throw new Error('Security pool creation code must contain whole hexadecimal bytes.')
 	const { origin, economics } = parameters
 	const configuration = encodeAbiParameters(securityPoolConfigurationParameters, [
 		origin.collateralToken,
@@ -97,7 +95,7 @@ export function buildSecurityPoolDeploymentRequest(parameters: { owner: Address;
 		economics.purchaseFeePeriod,
 		economics.resolutionFeePeriod,
 	])
-	return { account: parameters.owner, to: parameters.factory, value: 0n, data: encodeFunctionData({ abi: securityPoolFactoryAbi, functionName: 'deploySecurityPool', args: [parameters.creationCode, configuration] }) }
+	return { account: parameters.owner, to: parameters.factory, value: 0n, data: encodeFunctionData({ abi: securityPoolFactoryAbi, functionName: 'deploySecurityPool', args: [configuration] }) }
 }
 
 const securityPoolDeployedTopic = toEventSelector(parseAbiItem('event SecurityPoolDeployed(address indexed securityPool, address indexed creator)'))
@@ -189,4 +187,4 @@ export {
 	buildSecurityPoolAuctionRefundRequest,
 	type SecurityPoolAuctionBid,
 } from './securityPoolRepairAuction.js'
-export { addressCloneBindings, boundCloneImplementation, boundCloneRuntimeCode, capitalCloneBindings, repairAuctionCloneBindings, verifyBoundCloneCode } from './securityPoolBoundClone.js'
+export { addressCloneBindings, boundCloneImplementation, boundCloneInitCode, boundCloneRuntimeCode, capitalCloneBindings, repairAuctionCloneBindings, verifyBoundCloneCode, verifyBoundCloneOf } from './securityPoolBoundClone.js'

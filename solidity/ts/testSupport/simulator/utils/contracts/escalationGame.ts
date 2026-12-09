@@ -1,4 +1,5 @@
-import { encodeDeployData } from '@zoltar/core-shared/evm/ethereum'
+import { encodeAbiParameters, encodeDeployData, type Address } from '@zoltar/core-shared/evm/ethereum'
+import { boundCloneInitCode } from '../../../boundClones'
 import {
 	ReputationToken_ReputationToken,
 	statoblast_EscalationGame_EscalationGame,
@@ -130,21 +131,22 @@ export const deployEscalationGameMath = async (writeClient: WriteClient) => ({
 	address: await deployContract(writeClient, encodeDeployData({ abi: mathHarnessArtifact.abi, bytecode: `0x${mathHarnessArtifact.evm.bytecode.object}` })),
 })
 
+/**
+ * A game clone bound to `questionLedger` and `repToken`, over a fresh implementation that `writeClient` deploys and
+ * therefore owns, so the test can start it directly instead of through the factory.
+ */
+export async function deployStandaloneEscalationGame(writeClient: WriteClient, questionLedger: Address, repToken: Address, depositDelegate: Address = getInfraContractAddresses().escalationGameDepositDelegate) {
+	const implementation = await deployContract(writeClient, encodeDeployData({ abi: statoblast_EscalationGame_EscalationGame.abi, bytecode: `0x${statoblast_EscalationGame_EscalationGame.evm.bytecode.object}`, args: [depositDelegate] }))
+	return await deployContract(writeClient, boundCloneInitCode(implementation, encodeAbiParameters([{ type: 'address' }, { type: 'address' }], [questionLedger, repToken])))
+}
+
 export const deployEscalationGame = async (writeClient: WriteClient, startBondAttoRep: bigint, nonDecisionThresholdAttoRep: bigint) => {
 	const poolHash = await writeClient.sendTransaction({
 		data: encodeDeployData({ abi: poolArtifact.abi, bytecode: `0x${poolArtifact.evm.bytecode.object}`, args: [getZoltarAddress(), 0n] }),
 	})
 	const poolReceipt = await writeClient.waitForTransactionReceipt({ hash: poolHash })
 	const pool = requireContractAddress(poolReceipt.contractAddress, 'Escalation test pool deployment address')
-	const deploymentHash = await writeClient.sendTransaction({
-		data: encodeDeployData({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
-			bytecode: `0x${statoblast_EscalationGame_EscalationGame.evm.bytecode.object}`,
-			args: [pool, getRepTokenAddress(0n), getInfraContractAddresses().escalationGameDepositDelegate],
-		}),
-	})
-	const deploymentReceipt = await writeClient.waitForTransactionReceipt({ hash: deploymentHash })
-	const escalationGameAddress = requireContractAddress(deploymentReceipt.contractAddress, 'Escalation game deployment address')
+	const escalationGameAddress = await deployStandaloneEscalationGame(writeClient, pool, getRepTokenAddress(0n))
 	await writeContractAndWait(writeClient, () => writeClient.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'setEscalationGame', args: [escalationGameAddress] }))
 	await writeContractAndWait(writeClient, () =>
 		writeClient.writeContract({

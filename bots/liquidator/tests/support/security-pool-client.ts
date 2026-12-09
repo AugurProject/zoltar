@@ -74,6 +74,8 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 		}),
 	)
 	setClone(snapshot.commitmentIndex, implementation(1), addressCloneBindings(snapshot.capitalLedger))
+	// The pool itself is a clone of the security pool implementation that binds its 13-word configuration.
+	setClone(pool, implementation(20), `0x${'00'.repeat(13 * 32)}`)
 	setClone(module('SecurityPoolCapitalFeeStreams'), implementation(2), addressCloneBindings(snapshot.capitalLedger))
 	setClone(module('SecurityPoolSettlement'), implementation(3), `0x${word('address', pool)}${word('address', settings.deployment.weth)}`)
 	setClone(module('SecurityPoolSettlementBook'), implementation(4), `0x${word('address', module('SecurityPoolSettlement'))}${word('uint256', snapshot.economics.minimumOutcomeRate)}`)

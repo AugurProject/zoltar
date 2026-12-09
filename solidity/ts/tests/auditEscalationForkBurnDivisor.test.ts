@@ -9,7 +9,7 @@ import assert from '../testSupport/simulator/utils/assert'
 import { addressString } from '../testSupport/simulator/utils/bigint'
 import { createWriteClient, type WriteClient, writeContractAndWait } from '../testSupport/simulator/utils/clients'
 import { GENESIS_REPUTATION_TOKEN, TEST_ADDRESSES, MAX_UINT256 } from '../testSupport/simulator/utils/constants'
-import { drainEscalationGameRepForTest } from '../testSupport/simulator/utils/contracts/escalationGame'
+import { deployStandaloneEscalationGame, drainEscalationGameRepForTest } from '../testSupport/simulator/utils/contracts/escalationGame'
 import { ensureZoltarDeployed, getZoltarAddress } from '../testSupport/simulator/utils/contracts/zoltar'
 import { getERC20Balance, setupTestAccounts } from '../testSupport/simulator/utils/utilities'
 import {
@@ -42,14 +42,7 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 				args: [zoltar, 0n],
 			}),
 		)
-		const escalationGame = await deployContract(
-			client,
-			encodeDeployData({
-				abi: statoblast_EscalationGame_EscalationGame.abi,
-				bytecode: `0x${statoblast_EscalationGame_EscalationGame.evm.bytecode.object}`,
-				args: [questionLedger, repTokenAddress, depositDelegate],
-			}),
-		)
+		const escalationGame = await deployStandaloneEscalationGame(client, questionLedger, repTokenAddress, depositDelegate)
 		await writeContractAndWait(client, () =>
 			client.writeContract({
 				abi: proofTestPoolArtifact.abi,

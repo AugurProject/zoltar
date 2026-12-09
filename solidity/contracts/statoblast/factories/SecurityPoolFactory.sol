@@ -12,7 +12,7 @@ import { EscalationGameFactory } from './EscalationGameFactory.sol';
 import { IQuestionForker } from '../interfaces/IQuestionForker.sol';
 import { QuestionLedger } from '../QuestionLedger.sol';
 import { SecurityPoolUtils } from '../SecurityPoolUtils.sol';
-import { CreationCodeStorage } from '../CreationCodeStorage.sol';
+import { SecurityPool } from '../SecurityPool.sol';
 import { SecurityPoolBoundClones } from '../SecurityPoolBoundClones.sol';
 
 contract SecurityPoolFactory is ISecurityPoolFactory {
@@ -35,14 +35,11 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 	mapping(address => mapping(uint248 => address)) public sharedPriceFeeds;
 	// Security pool namespace -> report priority fee fixed by its single setup call; zero until configured.
 	mapping(address => uint256) private securityPoolPriorityFees;
-	/// @notice Hash of the only security pool creation code this factory deploys.
-	bytes32 public immutable securityPoolCreationCodeHash;
-	// Shared module implementations every security pool clones for its origin and for each fork child,
-	// in the security pool constructor's `Modules` order.
-	address[11] private securityPoolModules;
+	/// @notice Every security pool is a CREATE2 clone of this implementation, which this constructor deploys
+	/// with the pinned module implementations that each pool clones for its origin and for each fork child.
+	SecurityPool public immutable securityPoolImplementation;
 	uint256 private constant SECURITY_POOL_CONFIGURATION_BYTES = 13 * 32;
-	/// @notice Security pools this factory deployed from the canonical creation code.
-	/// Only they can open a pool namespace, so every registered pool belongs to one.
+	/// @notice Security pools this factory deployed. Only they can open a pool namespace, so every registered pool belongs to one.
 	mapping(address => bool) public isSecurityPool;
 	mapping(address => uint256) private securityPoolCreationCount;
 
@@ -51,13 +48,8 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 	event SharedPriceFeedRegistered(address indexed securityPool, uint248 indexed universeId, address indexed priceFeed);
 	event SecurityPoolDeployed(address indexed securityPool, address indexed creator);
 
-	constructor(IQuestionForker _questionForker, ZoltarQuestionData _questionData, EscalationGameFactory _escalationGameFactory, OpenOracle _openOracle, Zoltar _zoltar, ShareTokenFactory _shareTokenFactory, SharedPoolPriceFeed _sharedPriceFeedImplementation, bytes32 _securityPoolCreationCodeHash, address[11] memory _securityPoolModules) {
-		require(_securityPoolCreationCodeHash != bytes32(0), 'Security pool creation code hash missing');
-		// The module implementations are deterministic addresses that may be deployed after this
-		// factory. Every security pool constructor requires each of them to hold code.
+	constructor(IQuestionForker _questionForker, ZoltarQuestionData _questionData, EscalationGameFactory _escalationGameFactory, OpenOracle _openOracle, Zoltar _zoltar, ShareTokenFactory _shareTokenFactory, SharedPoolPriceFeed _sharedPriceFeedImplementation, address[11] memory _securityPoolModules) {
 		require(address(_sharedPriceFeedImplementation).code.length != 0 && address(_sharedPriceFeedImplementation.openOracle()) == address(_openOracle), 'Shared price feed implementation invalid');
-		securityPoolCreationCodeHash = _securityPoolCreationCodeHash;
-		securityPoolModules = _securityPoolModules;
 		questionForker = _questionForker;
 		shareTokenFactory = _shareTokenFactory;
 		sharedPriceFeedImplementation = _sharedPriceFeedImplementation;
@@ -65,6 +57,9 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 		questionData = _questionData;
 		// The implementation trusts its creator as the only factory that may initialize its clones.
 		questionLedgerImplementation = new QuestionLedger(_zoltar, address(_questionForker), _questionData, _escalationGameFactory, _openOracle);
+		// The module implementations are deterministic addresses that may be deployed after this
+		// factory. Every security pool's `initialize` requires each of them to hold code.
+		securityPoolImplementation = new SecurityPool(_zoltar, SecurityPool.Modules({capital: _securityPoolModules[0], capitalLifecycle: _securityPoolModules[1], capitalRepairAuction: _securityPoolModules[2], commitments: _securityPoolModules[3], fees: _securityPoolModules[4], books: _securityPoolModules[5], settlement: _securityPoolModules[6], reporters: _securityPoolModules[7], forks: _securityPoolModules[8], services: _securityPoolModules[9], repairAuction: _securityPoolModules[10]}));
 	}
 
 	function questionLedgerDeploymentCount() external view returns (uint256) {
@@ -125,20 +120,18 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 		return sharedPriceFeedImplementation.maximumReportPriorityFeeAttoEthPerGas();
 	}
 
-	/// @notice Deploys and sets up a security pool from the canonical creation code with this factory
-	/// and its pinned module implementations. `configuration` is the ABI encoding of the origin
-	/// configuration, question horizon, admission policy and economics, in that order.
+	/// @notice Deploys and sets up a security pool as a clone of the canonical implementation, which binds
+	/// `configuration`: the ABI encoding of the origin configuration, question horizon, admission policy
+	/// and economics, in that order.
 	/// @dev A security pool's modules hold provider REP and trader collateral, and each fork
-	/// child gets fresh clones of the same implementations. Fixing the code and the implementations
+	/// child gets fresh clones of the same implementations. Fixing the implementation and its modules
 	/// here is what lets pools, the forker and exchanges trust a registered security pool.
 	/// Setup completes in this transaction, so no one can use a partially set up pool.
-	function deploySecurityPool(bytes calldata creationCode, bytes calldata configuration) external returns (address securityPool) {
-		require(keccak256(creationCode) == securityPoolCreationCodeHash, 'Security pool creation code is not canonical');
+	function deploySecurityPool(bytes calldata configuration) external returns (address securityPool) {
 		require(configuration.length == SECURITY_POOL_CONFIGURATION_BYTES, 'Security pool configuration length invalid');
-		bytes memory initCode = abi.encodePacked(creationCode, abi.encode(address(this), securityPoolModules), configuration);
 		// The address depends on the creator, so no other deployment can take it.
 		bytes32 salt = keccak256(abi.encode(msg.sender, securityPoolCreationCount[msg.sender]++));
-		securityPool = CreationCodeStorage.deploy2(initCode, salt);
+		securityPool = SecurityPoolBoundClones.create2(address(securityPoolImplementation), configuration, salt);
 		isSecurityPool[securityPool] = true;
 		emit SecurityPoolDeployed(securityPool, msg.sender);
 		ISecurityPool(securityPool).initialize();
@@ -188,7 +181,7 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 
 	/// @notice Initialize a security pool's oracle configuration without a standalone question pool.
 	/// @dev Only a security pool this factory deployed can open a namespace, once, and the call registers it for enumeration.
-	/// Its constructor validated the origin REP and priority fee and checked the origin is unforked, in this transaction.
+	/// Its `initialize` validated the origin REP and priority fee and checked the origin is unforked, in this transaction.
 	function initializeSecurityPoolPriceFeed(uint248 universeId, uint256 priorityFee) external returns (address) {
 		require(isSecurityPool[msg.sender], 'Security pool is not canonical');
 		require(securityPoolPriorityFees[msg.sender] == 0, 'Security pool already configured');

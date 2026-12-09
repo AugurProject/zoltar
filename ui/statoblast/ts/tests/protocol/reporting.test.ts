@@ -5,7 +5,7 @@ import { decodeFunctionData, getAddress, keccak256, zeroAddress, type Address, t
 import { approveOwnForkAdmission, approveReportingRep, forkWithOwnEscalationGame, loadOwnForkAdmission, loadReportingDetails, reportOutcomeInQuestionLedger, withdrawEscalationFromQuestionLedger } from '@zoltar/ui-statoblast-shared/protocol/reporting.js'
 import { loadForkCarriedEscalationDeposits, verifyForkCarriedEscalationClaims, withdrawForkedEscalationDeposits } from '@zoltar/ui-statoblast-shared/protocol/reportingCarriedClaims.js'
 import { escalationDepositId } from '@zoltar/ui-statoblast-shared/protocol/reportingDepositSearch.js'
-import { statoblast_QuestionLedger_QuestionLedger, statoblast_factories_EscalationGameFactory_EscalationGameFactory } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
+import { statoblast_QuestionLedger_QuestionLedger } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import type { TransactionPlanStep, TransactionRequestPreview } from '@zoltar/ui-core-shared/wallet/chainBackend.js'
 import type { EscalationSide } from '@zoltar/ui-statoblast-shared/types/contracts.js'
 import { asWriteClient, createBlockWithTimestamp, createMockWriteClient, createMulticallStub, createReadContractStub, getContractFunctionName, mockTransactionHash } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
@@ -18,8 +18,6 @@ const alternateQuestionLedgerAddress = getAddress('0x000000000000000000000000000
 const escalationGameAddress = getAddress('0x00000000000000000000000000000000000000e6')
 const zoltarAddress = getAddress('0x00000000000000000000000000000000000000e7')
 const repTokenAddress = getAddress('0x00000000000000000000000000000000000000e8')
-const escalationGameFactoryAddress = getAddress('0x00000000000000000000000000000000000000e9')
-const preparedGameCode: Hex = '0x6000'
 const questionEndTime = 1n
 const missingForkContinuationGetterMessage = 'The contract function "forkContinuation" returned no data ("0x"). The contract does not have the function "forkContinuation".'
 
@@ -140,12 +138,10 @@ describe('reporting protocol client', () => {
 				async request => {
 					if (request.functionName === 'universeId') return 9n
 					if (request.functionName === 'escalationGame') return gameAddress
-					if (request.functionName === 'escalationGameFactory') return escalationGameFactoryAddress
 					if (request.functionName === 'systemState') return 0
 					if (request.functionName === 'questionData') return zoltarAddress
 					if (request.functionName === 'questionId') return 5n
 					if (request.functionName === 'getQuestionEndDate') return questionEndTime
-					if (request.functionName === 'escalationGameAddress') return escalationGameAddress
 					if (request.functionName === 'getEscalationGameEndDate') return 1000n
 					if (request.functionName === 'forkContinuation') return false
 					if (request.functionName === 'repToken') return repTokenAddress
@@ -154,7 +150,6 @@ describe('reporting protocol client', () => {
 			),
 		)
 		client.getBlock = async () => createBlockWithTimestamp(1n)
-		client.getCode = async () => preparedGameCode
 		client.onTransactionPrepared = preview => previews.push(preview)
 		await approveReportingRep(client, questionLedgerAddress, 'yes', 7n)
 		expect(previews[0]?.functionName).toBe('approve')
@@ -211,45 +206,32 @@ describe('reporting protocol client', () => {
 		})
 	})
 
-	test('#1453: a first report deploys the unstarted escalation game in its own transaction, then reports', async () => {
+	test('a first report sends only the report, which deploys and starts the escalation game clone', async () => {
 		const sent: { to: Address | null | undefined; data: Hex | undefined }[] = []
-		let gameCode: Hex = '0x'
 		const steps: string[][] = []
 		const client = asWriteClient(
 			createMockWriteClient(
-				request => {
-					sent.push({ to: request.to, data: request.data })
-					if (request.to === escalationGameFactoryAddress) gameCode = preparedGameCode
-				},
+				request => sent.push({ to: request.to, data: request.data }),
 				async request => {
 					if (request.functionName === 'universeId') return 9n
 					if (request.functionName === 'escalationGame') return zeroAddress
-					if (request.functionName === 'escalationGameFactory') return escalationGameFactoryAddress
 					if (request.functionName === 'systemState') return 0
 					if (request.functionName === 'questionData') return zoltarAddress
 					if (request.functionName === 'questionId') return 5n
 					if (request.functionName === 'getQuestionEndDate') return questionEndTime
-					if (request.functionName === 'escalationGameAddress') {
-						expect(request.args).toEqual([questionLedgerAddress])
-						return escalationGameAddress
-					}
 					throw new Error(`Unexpected read: ${request.functionName}`)
 				},
 			),
 		)
-		client.getCode = async () => gameCode
 		client.getBlock = async () => createBlockWithTimestamp(questionEndTime)
 		client.onTransactionPlan = plan => steps.push(plan.map(step => step.functionName))
 		await reportOutcomeInQuestionLedger(client, questionLedgerAddress, 'yes', 7n)
-		expect(steps).toEqual([['prepareEscalationGame', 'depositWalletRepToEscalationGame']])
-		expect(sent.map(transaction => transaction.to)).toEqual([escalationGameFactoryAddress, questionLedgerAddress])
-		const prepare = decodeFunctionData({ abi: statoblast_factories_EscalationGameFactory_EscalationGameFactory.abi, data: sent[0]?.data ?? '0x' })
-		expect(prepare.functionName).toBe('prepareEscalationGame')
-		expect(prepare.args).toEqual([questionLedgerAddress])
-		expect(decodeFunctionData({ abi: statoblast_QuestionLedger_QuestionLedger.abi, data: sent[1]?.data ?? '0x' }).functionName).toBe('depositWalletRepToEscalationGame')
+		expect(steps).toEqual([['depositWalletRepToEscalationGame']])
+		expect(sent.map(transaction => transaction.to)).toEqual([questionLedgerAddress])
+		expect(decodeFunctionData({ abi: statoblast_QuestionLedger_QuestionLedger.abi, data: sent[0]?.data ?? '0x' }).functionName).toBe('depositWalletRepToEscalationGame')
 	})
 
-	test('#1453: no escalation game is prepared before the question ends', async () => {
+	test('no first report is sent before the question ends', async () => {
 		const sent: (Address | null | undefined)[] = []
 		const client = asWriteClient(
 			createMockWriteClient(
@@ -266,7 +248,6 @@ describe('reporting protocol client', () => {
 			),
 		)
 		client.getBlock = async () => createBlockWithTimestamp(questionEndTime)
-		client.getCode = async () => '0x'
 		await expect(reportOutcomeInQuestionLedger(client, questionLedgerAddress, 'yes', 7n)).rejects.toThrow('Reporting opens when the question ends.')
 		expect(sent).toEqual([])
 	})

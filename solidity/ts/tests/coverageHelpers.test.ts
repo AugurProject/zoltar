@@ -1,6 +1,6 @@
 import { isCoverageBytecodeCompatible, resolveCoverageBytecodeCandidateForTest, resolveCoverageCreationCandidateForTest } from '../testSupport/coverage/bytecodeMatching'
 import { getSolidityBytecodeCoverageConfig } from '../testSupport/coverage/coverageConfig'
-import { type Address, encodeDeployData, encodeFunctionData, type Hash, type Hex, keccak256, privateKeyToAccount, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
+import { type Address, encodeDeployData, encodeFunctionData, getCreateAddress, type Hash, type Hex, privateKeyToAccount, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { beforeEach, describe, test } from 'bun:test'
 import { readFile } from 'node:fs/promises'
 import { provenUnreachableImportedLines } from '../testSupport/coverage/sourceMapCoverageGaps'
@@ -29,7 +29,6 @@ import {
 	statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate,
 	statoblast_factories_EscalationGameFactory_EscalationGameFactory,
 	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory,
-	statoblast_SecurityPool_SecurityPool,
 	test_statoblast_CoverageHelpersHarness_CoverageAttributionDecoy,
 	test_statoblast_CoverageHelpersHarness_CoverageAttributionExecuted,
 	test_statoblast_CoverageHelpersHarness_CoverageHelpersHarness,
@@ -265,25 +264,14 @@ describe('Solidity bytecode coverage helpers', () => {
 
 	test('security pool factory constructor, range, and child authorization guards expose exact reasons', async () => {
 		const factoryArtifact = statoblast_factories_SecurityPoolFactory_SecurityPoolFactory
-		// Any nonzero hash constructs: the module implementations may be deployed after the factory, so only the hash is checked here.
-		const securityPoolCreationCodeHash = `0x${'11'.repeat(32)}` as const
+		// The module implementations may be deployed after the factory, so the constructor does not check them.
 		const securityPoolModules = Array.from({ length: 11 }, () => zeroAddress)
 		await assert.rejects(
 			client.sendTransaction({
 				data: encodeDeployData({
 					abi: factoryArtifact.abi,
 					bytecode: `0x${factoryArtifact.evm.bytecode.object}`,
-					args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, `0x${'00'.repeat(32)}`, securityPoolModules],
-				}),
-			}),
-			/Security pool creation code hash missing/,
-		)
-		await assert.rejects(
-			client.sendTransaction({
-				data: encodeDeployData({
-					abi: factoryArtifact.abi,
-					bytecode: `0x${factoryArtifact.evm.bytecode.object}`,
-					args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, securityPoolCreationCodeHash, securityPoolModules],
+					args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, securityPoolModules],
 				}),
 			}),
 			/Shared price feed implementation invalid/,
@@ -295,7 +283,7 @@ describe('Solidity bytecode coverage helpers', () => {
 				data: encodeDeployData({
 					abi: factoryArtifact.abi,
 					bytecode: `0x${factoryArtifact.evm.bytecode.object}`,
-					args: [zeroAddress, zeroAddress, zeroAddress, client.account.address, zeroAddress, zeroAddress, sharedPriceFeedImplementation, securityPoolCreationCodeHash, securityPoolModules],
+					args: [zeroAddress, zeroAddress, zeroAddress, client.account.address, zeroAddress, zeroAddress, sharedPriceFeedImplementation, securityPoolModules],
 				}),
 			}),
 			/Shared price feed implementation invalid/,
@@ -305,7 +293,7 @@ describe('Solidity bytecode coverage helpers', () => {
 			encodeDeployData({
 				abi: factoryArtifact.abi,
 				bytecode: `0x${factoryArtifact.evm.bytecode.object}`,
-				args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, sharedPriceFeedImplementation, securityPoolCreationCodeHash, securityPoolModules],
+				args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, sharedPriceFeedImplementation, securityPoolModules],
 			}),
 		)
 		await assert.rejects(
@@ -1262,7 +1250,8 @@ describe('Solidity bytecode coverage helpers', () => {
 				args: [depositDelegateAddress],
 			}),
 		)
-		assert.strictEqual(await client.readContract({ abi: statoblast_factories_EscalationGameFactory_EscalationGameFactory.abi, address: escalationGameFactoryAddress, functionName: 'depositDelegate' }), depositDelegateAddress)
+		// The constructor creates the one implementation every game clones.
+		assert.strictEqual(await client.readContract({ abi: statoblast_factories_EscalationGameFactory_EscalationGameFactory.abi, address: escalationGameFactoryAddress, functionName: 'escalationGameImplementation' }), getCreateAddress({ from: escalationGameFactoryAddress, nonce: 1n }))
 		await assert.rejects(
 			writeContractAndWait(client, () =>
 				client.sendTransaction({
@@ -1286,19 +1275,18 @@ describe('Solidity bytecode coverage helpers', () => {
 			await assert.rejects(transact(unboundPool, data), /Reporter security pool required/)
 		}
 
-		// A canonical security pool creation code with invalid configuration reverts inside the factory's nested CREATE2 frame.
-		const securityPoolCreationCode: Hex = `0x${statoblast_SecurityPool_SecurityPool.evm.bytecode.object}`
+		// An invalid configuration reverts inside the new clone's `initialize`, which the factory calls in the same transaction.
 		const sharedPriceFeedImplementation = await deployContract(client, getSharedPoolPriceFeedImplementationByteCode(zeroAddress, zeroAddress))
 		const securityPoolFactoryAddress = await deployContract(
 			client,
 			encodeDeployData({
 				abi: statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.abi,
 				bytecode: `0x${statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.evm.bytecode.object}`,
-				args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, sharedPriceFeedImplementation, keccak256(securityPoolCreationCode), Array.from({ length: 11 }, () => zeroAddress)],
+				args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, sharedPriceFeedImplementation, Array.from({ length: 11 }, () => zeroAddress)],
 			}),
 		)
-		const constructorLine = await findLineNumberByExactSource('solidity/contracts/statoblast/SecurityPool.sol', "require(address(admission).code.length != 0, 'Admission policy has no code');")
-		const constructorHitsBefore = await getSolidityBytecodeCoverageProfileHitCountForTest('statoblast/SecurityPool.sol', constructorLine)
+		const validationLine = await findLineNumberByExactSource('solidity/contracts/statoblast/SecurityPool.sol', "require(address(admission).code.length != 0, 'Admission policy has no code');")
+		const validationHitsBefore = await getSolidityBytecodeCoverageProfileHitCountForTest('statoblast/SecurityPool.sol', validationLine)
 		await assert.rejects(
 			writeContractAndWait(client, () =>
 				client.sendTransaction({
@@ -1306,7 +1294,7 @@ describe('Solidity bytecode coverage helpers', () => {
 					data: encodeFunctionData({
 						abi: statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.abi,
 						functionName: 'deploySecurityPool',
-						args: [securityPoolCreationCode, `0x${'00'.repeat(13 * 32)}`],
+						args: [`0x${'00'.repeat(13 * 32)}`],
 					}),
 					gas: 16_000_000n,
 				}),
@@ -1314,8 +1302,8 @@ describe('Solidity bytecode coverage helpers', () => {
 			/Admission policy has no code/,
 		)
 		if (isCoverageEnabled()) {
-			// The security pool's initcode runs in a nested CREATE2 frame and reverts there, so only its initcode can attribute this line.
-			assert.ok((await getSolidityBytecodeCoverageProfileHitCountForTest('statoblast/SecurityPool.sol', constructorLine)) > constructorHitsBefore, 'a reverted nested constructor must still attribute the constructor lines it executed')
+			// The clone delegates `initialize` to the implementation, which reverts in that nested frame.
+			assert.ok((await getSolidityBytecodeCoverageProfileHitCountForTest('statoblast/SecurityPool.sol', validationLine)) > validationHitsBefore, 'a reverted nested delegatecall must still attribute the lines it executed')
 		}
 	})
 })

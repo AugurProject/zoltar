@@ -10,29 +10,29 @@ import { IQuestionLedger } from '../interfaces/IQuestionLedger.sol';
 import { EscalationGame } from '../EscalationGame.sol';
 import { BinaryOutcomes } from '../BinaryOutcomes.sol';
 import { EscalationGameDepositDelegate } from '../EscalationGameDepositDelegate.sol';
-import { CreationCodeDeployer, CreationCodeStorage } from '../CreationCodeStorage.sol';
+import { SecurityPoolBoundClones } from '../SecurityPoolBoundClones.sol';
 
-/// @dev The base constructor stores the game creation code at nonces 1 and 2.
-contract EscalationGameFactory is CreationCodeDeployer {
-	EscalationGameDepositDelegate public immutable depositDelegate;
+/// @notice Deploys every Escalation Game as a clone of one implementation, started in the same call.
+contract EscalationGameFactory {
+	/// @notice The implementation every game clones; this constructor deploys it, so it trusts only this factory.
+	EscalationGame public immutable escalationGameImplementation;
 
-	constructor(EscalationGameDepositDelegate _depositDelegate) CreationCodeDeployer(type(EscalationGame).creationCode) {
+	constructor(EscalationGameDepositDelegate _depositDelegate) {
 		require(address(_depositDelegate).code.length > 0, 'Deposit delegate');
 		// Stateless delegate code is shared by every game; game storage stays isolated through delegatecall.
-		depositDelegate = _depositDelegate;
+		escalationGameImplementation = new EscalationGame(_depositDelegate);
 	}
 
-	function deployEscalationGame(uint256 startBondAttoRep, uint256 _nonDecisionThresholdAttoRep) external returns (EscalationGame) {
+	function deployEscalationGame(uint256 startBondAttoRep, uint256 _nonDecisionThresholdAttoRep) external returns (EscalationGame game) {
 		// Rejects a caller without a security pool.
 		EscalationGameRepCustody.securityPool(msg.sender);
 		require(_nonDecisionThresholdAttoRep > 1, 'Escalation threshold too low');
 		if (startBondAttoRep >= _nonDecisionThresholdAttoRep) startBondAttoRep = _nonDecisionThresholdAttoRep - 1;
-		EscalationGame gameImplementation = _deployOrReuseEscalationGame(IQuestionLedger(payable(msg.sender)));
-		gameImplementation.start(startBondAttoRep, _nonDecisionThresholdAttoRep);
-		return gameImplementation;
+		game = _deployEscalationGame(IQuestionLedger(payable(msg.sender)));
+		game.start(startBondAttoRep, _nonDecisionThresholdAttoRep);
 	}
 
-	function deployEscalationGameFromFork(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, int256 elapsedAtFork, BinaryOutcomes.BinaryOutcome fixedQuestionOutcome) external returns (EscalationGame) {
+	function deployEscalationGameFromFork(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, int256 elapsedAtFork, BinaryOutcomes.BinaryOutcome fixedQuestionOutcome) external returns (EscalationGame game) {
 		IQuestionLedger child = IQuestionLedger(payable(msg.sender));
 		bool winnerHaircutPaidByFork;
 		uint256 forkCarryInitialBackingAttoRep;
@@ -43,38 +43,24 @@ contract EscalationGameFactory is CreationCodeDeployer {
 			winnerHaircutPaidByFork = state.winnerHaircutPaidByFork;
 			forkCarryInitialBackingAttoRep = state.balanceAttoRep;
 		}
-		EscalationGame gameImplementation = _deployOrReuseEscalationGame(child);
-		gameImplementation.startFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome, winnerHaircutPaidByFork, forkCarryInitialBackingAttoRep);
-		return gameImplementation;
-	}
-
-	/// @notice Deploys `questionLedger`'s Escalation Game without starting it, so the first report does not pay
-	/// the deployment gas (#1453). Anyone can prepare a game for `questionLedger`. The factory starts an ordinary
-	/// game on the first report or initializes an inherited game through `startFromFork`. The inherited clock stays
-	/// paused until the question ledger resumes the continuation.
-	function prepareEscalationGame(IQuestionLedger questionLedger) external returns (EscalationGame) {
-		return _deployOrReuseEscalationGame(questionLedger);
+		game = _deployEscalationGame(child);
+		game.startFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome, winnerHaircutPaidByFork, forkCarryInitialBackingAttoRep);
 	}
 
 	/// @notice The address at which `questionLedger`'s Escalation Game is or will be deployed.
 	function escalationGameAddress(IQuestionLedger questionLedger) external view returns (EscalationGame) {
-		return EscalationGame(_create2Address(_escalationGameInitCode(questionLedger)));
+		bytes memory initCode = SecurityPoolBoundClones.initCode(address(escalationGameImplementation), _bindings(questionLedger));
+		return EscalationGame(Create2Address.predict(address(this), bytes32(0), keccak256(initCode)));
 	}
 
-	function _deployOrReuseEscalationGame(IQuestionLedger questionLedger) private returns (EscalationGame) {
-		bytes memory initCode = _escalationGameInitCode(questionLedger);
-		address prepared = _create2Address(initCode);
-		// A reused game may be unstarted (prepared) or already started; start and startFromFork accept only this
-		// factory, and the game refuses any second start, so reuse can never restart or re-parameterize a game.
-		if (prepared.code.length != 0) return EscalationGame(prepared);
-		return EscalationGame(CreationCodeStorage.deploy2(initCode, 0));
+	/// @dev The ledger fixes the clone's address, so each ledger gets at most one game.
+	function _deployEscalationGame(IQuestionLedger questionLedger) private returns (EscalationGame) {
+		return
+			EscalationGame(SecurityPoolBoundClones.create2(address(escalationGameImplementation), _bindings(questionLedger), bytes32(0)));
 	}
 
-	function _create2Address(bytes memory initCode) private view returns (address) {
-		return Create2Address.predict(address(this), bytes32(0), keccak256(initCode));
-	}
-
-	function _escalationGameInitCode(IQuestionLedger questionLedger) private view returns (bytes memory) {
-		return _initCode(abi.encode(questionLedger, questionLedger.repToken(), depositDelegate));
+	/// @dev The clone binds its question ledger and REP token, in `EscalationGameState`'s binding order.
+	function _bindings(IQuestionLedger questionLedger) private view returns (bytes memory) {
+		return abi.encode(questionLedger, questionLedger.repToken());
 	}
 }

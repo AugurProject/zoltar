@@ -66,7 +66,6 @@ try {
 		maximumQuestionHorizonSeconds: 20n * 365n * DAY,
 		questionAdmissionPolicy: policy,
 		economics: { annualFeeBps: 0n, minimumPurchaseFeeAttoEth: unit / 1_000n, minimumCommitmentAttoEth: unit, minimumOutcomeRate: 10n ** 15n, purchaseFeePeriod: 7n * DAY, resolutionFeePeriod: 7n * DAY },
-		creationCode: `0x${securityPoolArtifact.evm.bytecode.object}`,
 	})
 	const deployed = await measure('1. Security pool deployment', 'Deploy and set up shared security pool', owner, () => owner.sendTransaction({ ...deployment, gas: 16_777_216n }))
 	const securityPoolAddress = securityPoolAddressFromDeploymentLogs(deployed.logs, infra.securityPoolFactory)

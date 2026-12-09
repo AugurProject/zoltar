@@ -4,7 +4,7 @@ import { createMockReadClient, createBlockWithTimestamp, createMulticallStub, ge
 import { createFakeBackend } from '@zoltar/ui-core-shared/tests/testUtils/fakeBackend.js'
 import { installActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
 import { getRuntimeNetworkProfile, type NetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
-import { getInfraContractAddresses, getSecurityPoolRuntimeCode } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
+import { getInfraContractAddresses, getSecurityPoolImplementationAddress, SECURITY_POOL_BINDING_WORDS } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
 import { statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openArtifact } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { capitalSnapshot, owner, securityPool, capital, token, index } from './capitalFixture.js'
 /** Per-pool module clones. Their shared implementations are the canonical infrastructure addresses. */
@@ -43,10 +43,7 @@ export function capitalClient(initial = capitalSnapshot()) {
 	// Calls to these addresses fail in a multicall that allows failures, as calls to a non-security-pool would.
 	const failingMulticallAddresses = new Set<Address>()
 	// Explicit code overrides; every pool module otherwise gets the canonical clone runtime for the current snapshot.
-	const codes = new Map<Address, Hex>([
-		[securityPool, getSecurityPoolRuntimeCode()],
-		[token, `0x${openArtifact.evm.deployedBytecode.object}`],
-	])
+	const codes = new Map<Address, Hex>([[token, `0x${openArtifact.evm.deployedBytecode.object}`]])
 	const capitalCode = (universeId: bigint, economics: { minimumCommitmentAttoEth?: bigint } = {}) => {
 		const infra = fixtureInfrastructure()
 		return boundCloneRuntimeCode(
@@ -67,6 +64,9 @@ export function capitalClient(initial = capitalSnapshot()) {
 		const infra = fixtureInfrastructure()
 		const words = (types: string, values: readonly unknown[]) => encodeAbiParameters(parseAbiParameters(types), values)
 		switch (address) {
+			// The pool is a clone of the canonical implementation; its bound configuration words are not checked here.
+			case securityPool:
+				return boundCloneRuntimeCode(getSecurityPoolImplementationAddress(), `0x${'00'.repeat(32 * SECURITY_POOL_BINDING_WORDS)}`)
 			case capital:
 				return capitalCode(snapshot.universeId)
 			case index:

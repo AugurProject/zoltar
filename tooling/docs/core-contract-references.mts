@@ -365,12 +365,12 @@ export const coreContractReferences: ContractReference[] = [
 		],
 	},
 	{
-		compiledAbiFingerprint: '9c503157f299d12998077453e961052066f78961132b3297b8a80c6ba537921c',
+		compiledAbiFingerprint: '3f8b8da7e28806b393d35d31bc153aa8e5e55008558ca349323ec7ea9be287a5',
 		name: 'SecurityPoolFactory',
-		purpose: 'Deploys every security pool from pinned creation code and shared module implementations, and deploys and registers their question ledgers and shared price feeds. No standalone deployment entry point exists.',
-		readAbiFingerprint: '07d5068f563c40e7c3175a508e7596554f4618540c3962cbcf8212a28829a574',
+		purpose: 'Deploys every security pool as a clone of one implementation with pinned shared module implementations, and deploys and registers their question ledgers and shared price feeds. No standalone deployment entry point exists.',
+		readAbiFingerprint: '4c05e19aa682f20672e1c560785874590f1b4fc83cfc3518fc69fcbf6e4a88ef',
 		readSurface:
-			'Each question derives its start bond as max(1 REP, universe theoretical REP supply / 10,000,000). `questionLedgerDeploymentCount` and strict `questionLedgerDeploymentsRange` enumerate canonical question ledgers. `isSecurityPool` is true only for a security pool this factory deployed, and `securityPoolCreationCodeHash` is the hash of the only creation code it deploys. `securityPoolCount` and strict `securityPoolsRange` enumerate, in registration order, the factory-deployed security pools that have configured their namespace; a security pool is listed in the transaction that deploys it, when its `initialize` calls `initializeSecurityPoolPriceFeed`. The factory holds the only registry of question ledgers: `getQuestionLedger(securityPool, questionId, universeId)` returns a security pool\u2019s canonical ledger of a question in a universe, or zero, and `securityPoolOf` returns the security pool of a canonical ledger and zero for any other address. `sharedPriceFeeds` is indexed by security pool and universe; each feed is a clone of `sharedPriceFeedImplementation`. Every question ledger is a CREATE2 clone of `questionLedgerImplementation`, which this factory\u2019s constructor deploys, salted with `keccak256(abi.encode(securityPool, questionId, universeId))`; a question\u2019s share token is salted with `keccak256(abi.encode(securityPool, questionId))`. `maximumReportCollateral` exposes the largest collateral report floor whose escalation halt fits the oracle amount domain. `maximumReportPriorityFeeAttoEthPerGas` returns the shared price feed implementation\u2019s `maximumReportPriorityFeeAttoEthPerGas`, the ceiling a security pool\u2019s constructor uses to reject an over-cap priority fee before setup. `zoltar` identifies the protocol root.',
+			'Each question derives its start bond as max(1 REP, universe theoretical REP supply / 10,000,000). `questionLedgerDeploymentCount` and strict `questionLedgerDeploymentsRange` enumerate canonical question ledgers. `isSecurityPool` is true only for a security pool this factory deployed, and every such pool is an EIP-1167 clone of `securityPoolImplementation`, which this factory\u2019s constructor deploys with the eleven pinned module implementations. `securityPoolCount` and strict `securityPoolsRange` enumerate, in registration order, the factory-deployed security pools that have configured their namespace; a security pool is listed in the transaction that deploys it, when its `initialize` calls `initializeSecurityPoolPriceFeed`. The factory holds the only registry of question ledgers: `getQuestionLedger(securityPool, questionId, universeId)` returns a security pool\u2019s canonical ledger of a question in a universe, or zero, and `securityPoolOf` returns the security pool of a canonical ledger and zero for any other address. `sharedPriceFeeds` is indexed by security pool and universe; each feed is a clone of `sharedPriceFeedImplementation`. Every question ledger is a CREATE2 clone of `questionLedgerImplementation`, which this factory\u2019s constructor deploys, salted with `keccak256(abi.encode(securityPool, questionId, universeId))`; a question\u2019s share token is salted with `keccak256(abi.encode(securityPool, questionId))`. `maximumReportCollateral` exposes the largest collateral report floor whose escalation halt fits the oracle amount domain. `maximumReportPriorityFeeAttoEthPerGas` returns the shared price feed implementation\u2019s `maximumReportPriorityFeeAttoEthPerGas`, the ceiling a security pool\u2019s `initialize` uses to reject an over-cap priority fee before setup. `zoltar` identifies the protocol root.',
 		readDeclarations: [
 			{ name: 'maximumReportCollateral' },
 			{ name: 'maximumReportPriorityFeeAttoEthPerGas' },
@@ -398,7 +398,7 @@ export const coreContractReferences: ContractReference[] = [
 				name: 'isSecurityPool',
 			},
 			{
-				name: 'securityPoolCreationCodeHash',
+				name: 'securityPoolImplementation',
 			},
 			{
 				name: 'sharedPriceFeeds',
@@ -416,17 +416,16 @@ export const coreContractReferences: ContractReference[] = [
 		sourcePath: 'solidity/contracts/statoblast/factories/SecurityPoolFactory.sol',
 		interactions: [
 			{
-				call: '`deploySecurityPool(creationCode, configuration)`',
+				call: '`deploySecurityPool(configuration)`',
 				caller: 'Anyone',
 				effect:
-					'Deploys a `SecurityPool` whose leading constructor arguments are this factory and its eleven pinned module implementations, records it in `isSecurityPool`, calls the security pool\u2019s `initialize`, and returns its address. The security pool constructor creates its modules as EIP-1167 clones of those implementations, so the pool is fully set up when this call returns. The deployment uses CREATE2 with a salt derived from the caller and the number of security pools that caller has deployed, so the address depends on its creator and no other deployment can occupy it. `configuration` is the ABI encoding of the origin configuration, question horizon, admission policy and economics, in that order: the only values the creator chooses.',
+					'Deploys a `SecurityPool` as an EIP-1167 clone of `securityPoolImplementation` that binds `configuration`, records it in `isSecurityPool`, calls the security pool\u2019s `initialize`, and returns its address. `initialize` validates the configuration and creates the pool\u2019s modules as EIP-1167 clones of the pinned implementations, so the pool is fully set up when this call returns. The deployment uses CREATE2 with a salt derived from the caller and the number of security pools that caller has deployed, so the address depends on its creator and no other deployment can occupy it. `configuration` is the ABI encoding of the origin configuration, question horizon, admission policy and economics, in that order: the only values the creator chooses.',
 				declarations: [
 					{
 						name: 'deploySecurityPool',
 					},
 				],
-				preconditions:
-					'`keccak256(creationCode)` equals `securityPoolCreationCodeHash` (`Security pool creation code is not canonical`); `configuration` is exactly 13 words (`Security pool configuration length invalid`). The security pool constructor\u2019s and `initialize`\u2019s own checks apply and revert the deployment.',
+				preconditions: '`configuration` is exactly 13 words (`Security pool configuration length invalid`). The security pool\u2019s `initialize` checks apply and revert the deployment.',
 				signals: '`SecurityPoolDeployed` with the security pool and the caller, followed in the same transaction by `SecurityPoolRegistered` and `SharedPriceFeedRegistered` for the origin universe.',
 			},
 			{
@@ -439,7 +438,7 @@ export const coreContractReferences: ContractReference[] = [
 					},
 				],
 				preconditions:
-					'The caller has not configured its namespace before (`Security pool already configured`). The security pool’s constructor already required the universe to have a REP token and a nonzero priority fee at most the shared price feed implementation’s `maximumReportPriorityFeeAttoEthPerGas`, and required the universe to be unforked. The feed starts without an accepted price. The caller satisfies `isSecurityPool` (`Security pool is not canonical`), so no other contract can open a namespace. This call neither registers a question nor allocates REP.',
+					'The caller has not configured its namespace before (`Security pool already configured`). The security pool’s `initialize` already required the universe to have a REP token and a nonzero priority fee at most the shared price feed implementation’s `maximumReportPriorityFeeAttoEthPerGas`, and required the universe to be unforked. The feed starts without an accepted price. The caller satisfies `isSecurityPool` (`Security pool is not canonical`), so no other contract can open a namespace. This call neither registers a question nor allocates REP.',
 				signals: 'Returns the new feed address and emits `SecurityPoolRegistered` and `SharedPriceFeedRegistered` with the security pool, universe and feed address.',
 			},
 			{

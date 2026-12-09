@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { encodeDeployData, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
+import { zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
-import { deployContract } from '../testSupport/deployContract'
+import { deployStandaloneEscalationGame } from '../testSupport/simulator/utils/contracts/escalationGame'
 import { writeContractAndWait, type WriteClient } from '../testSupport/simulator/utils/clients'
 import { approveToken, getERC20Balance } from '../testSupport/simulator/utils/utilities'
 import { forkUniverse, getRepTokenAddress, getZoltarAddress } from '../testSupport/simulator/utils/contracts/zoltar'
@@ -74,8 +74,7 @@ describe('Wallet reporting without standalone vault backing', () => {
 
 	test('an orphan game cannot accept wallet deposits or mutate canonical accounting', async () => {
 		const sender = fixture.other()
-		const infra = getInfraContractAddresses()
-		const orphan = await deployContract(sender, encodeDeployData({ abi: gameArtifact.abi, bytecode: `0x${gameArtifact.evm.bytecode.object}`, args: [pool().address, token(), infra.escalationGameDepositDelegate] }))
+		const orphan = await deployStandaloneEscalationGame(sender, pool().address, token())
 		await writeContractAndWait(sender, () => sender.writeContract({ abi: gameArtifact.abi, address: orphan, functionName: 'start', args: [100n * unit, 200n * unit] }))
 		await approveToken(sender, token(), orphan)
 		const before = await snapshot(sender)

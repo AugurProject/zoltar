@@ -549,7 +549,9 @@ describe('testnet deployment plan', () => {
 		expect(new Set(Object.values(bootstrapDescendants)).size).toBe(4)
 		for (const address of Object.values(bootstrapDescendants)) expect(addressSet.has(address)).toBe(false)
 		expect(bootstrapDescendants.securityPoolSettlementWriter).toBe(getCreateAddress({ from: infrastructure.securityPoolSettlementBookImplementation, nonce: 1n }))
+		expect(bootstrapDescendants.escalationGameImplementation).toBe(getCreateAddress({ from: infrastructure.escalationGameFactory, nonce: 1n }))
 		expect(bootstrapDescendants.questionLedgerImplementation).toBe(getCreateAddress({ from: infrastructure.securityPoolFactory, nonce: 1n }))
+		expect(bootstrapDescendants.securityPoolImplementation).toBe(getCreateAddress({ from: infrastructure.securityPoolFactory, nonce: 2n }))
 		expect(plan.some(step => step.id === 'escalationGameFactory')).toBe(true)
 		expect(plan).toHaveLength(30)
 		expect(new Set(plan.map(step => step.id)).size).toBe(plan.length)
@@ -730,12 +732,12 @@ describe('testnet deployment plan', () => {
 	test('rejects incorrect code at direct deployment and descendant addresses', async () => {
 		await expect(runDeploymentPlan([firstStep()], { getCode: async () => '0x02' }, () => undefined)).rejects.toThrow('Unexpected runtime code for first')
 
-		await expect(assertBootstrapDescendantCode({ getCode: async () => undefined }, SEPOLIA_NETWORK_PROFILE, async () => undefined)).rejects.toThrow('Bootstrap descendant escalationGameCreationCodePartOne is missing')
-		await expect(assertBootstrapDescendantCode({ getCode: async () => '0x1234' }, SEPOLIA_NETWORK_PROFILE)).rejects.toThrow('Unexpected runtime code for escalationGameCreationCodePartOne')
+		await expect(assertBootstrapDescendantCode({ getCode: async () => undefined }, SEPOLIA_NETWORK_PROFILE, async () => undefined)).rejects.toThrow('Bootstrap descendant escalationGameImplementation is missing')
+		await expect(assertBootstrapDescendantCode({ getCode: async () => '0x1234' }, SEPOLIA_NETWORK_PROFILE)).rejects.toThrow('Unexpected runtime code for escalationGameImplementation')
 
 		const descendants = getBootstrapDescendantAddresses(SEPOLIA_NETWORK_PROFILE)
 		const expectedRuntimeCodeHashes = Object.fromEntries(Object.keys(descendants).map(id => [id, keccak256('0x01')]))
-		for (const id of ['questionLedgerImplementation', 'securityPoolSettlementWriter']) {
+		for (const id of ['questionLedgerImplementation', 'securityPoolImplementation', 'securityPoolSettlementWriter']) {
 			const descendantAddress = descendants[id]
 			if (descendantAddress === undefined) throw new Error(`Missing test descendant ${id}`)
 			await expect(assertBootstrapDescendantCode({ getCode: async ({ address }) => (address === descendantAddress ? undefined : '0x01') }, SEPOLIA_NETWORK_PROFILE, async () => undefined, expectedRuntimeCodeHashes)).rejects.toThrow(`Bootstrap descendant ${id} is missing`)

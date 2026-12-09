@@ -112,7 +112,7 @@ abstract contract EscalationGameSettlement is EscalationGameCarry {
 		uint256 backingConsumed = amountAttoRep + (winnerHaircutPaidByFork ? 0 : burnAmountAttoRep);
 		// Losing local principal may already be settled while its tokens still fund
 		// this reward. Check actual expenditure against tokens, not logical escrow.
-		ISecurityPoolReporterLedger custody = EscalationGameRepCustody.ledger(address(questionLedger));
+		ISecurityPoolReporterLedger custody = EscalationGameRepCustody.ledger(address(questionLedger()));
 		require(EscalationGameRepCustody.balance(custody) >= backingConsumed, 'Escrow low');
 		uint256 inheritedBackingConsumed =
 			backingConsumed < forkCarryDisputeStakedAttoRep ? backingConsumed : forkCarryDisputeStakedAttoRep;

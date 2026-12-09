@@ -1,4 +1,4 @@
-import { concatHex, encodeAbiParameters, encodeDeployData, keccak256, type Abi, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import { concatHex, encodeAbiParameters, encodeDeployData, type Abi, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import {
 	ORACLE_DISPUTE_DELAY,
 	ORACLE_ESCALATION_HALT_MULTIPLIER_BPS,
@@ -35,7 +35,6 @@ type StatoblastInfrastructureArtifacts = {
 	openOracle: BytecodeArtifact
 	sharedPoolPriceFeed: BytecodeArtifact
 	securityPoolFactory: ContractArtifact
-	securityPool: BytecodeArtifact
 	questionForker: ContractArtifact
 	securityPoolModules: Readonly<Record<SecurityPoolModuleId, BytecodeArtifact>>
 	shareTokenFactory: ContractArtifact
@@ -67,8 +66,6 @@ export function createStatoblastInitCodes(artifacts: StatoblastInfrastructureArt
 	const getQuestionForkerByteCode = (zoltar: Address) => encodeDeployData({ abi: artifacts.questionForker.abi, bytecode: bytecodeOf(artifacts.questionForker), args: [zoltar] })
 	/** Init code of a shared module implementation. Only the settlement book implementation takes an argument. */
 	const getSecurityPoolModuleByteCode = (id: SecurityPoolModuleId): Hex => (id === 'securityPoolSettlementBookImplementation' ? concatHex([bytecodeOf(artifacts.securityPoolModules[id]), encodeAbiParameters([{ type: 'uint48' }], [SETTLEMENT_FEE_END_GRANULARITY_SECONDS])]) : bytecodeOf(artifacts.securityPoolModules[id]))
-	/** The only security pool creation code the factory deploys; its hash is a factory constructor argument. */
-	const getSecurityPoolCreationCode = (): Hex => `0x${artifacts.securityPool.evm.bytecode.object}`
 	const getSecurityPoolFactoryByteCode = (inputs: SecurityPoolFactoryInputs) =>
 		encodeDeployData({
 			abi: artifacts.securityPoolFactory.abi,
@@ -81,7 +78,6 @@ export function createStatoblastInitCodes(artifacts: StatoblastInfrastructureArt
 				inputs.zoltar,
 				inputs.shareTokenFactory,
 				inputs.sharedPoolPriceFeedImplementation,
-				keccak256(getSecurityPoolCreationCode()),
 				// The order is the security pool constructor's `Modules` order.
 				securityPoolModuleList(inputs),
 			],
@@ -110,7 +106,6 @@ export function createStatoblastInitCodes(artifacts: StatoblastInfrastructureArt
 		getEscalationGameFactoryByteCode,
 		getSharedPoolPriceFeedImplementationByteCode,
 		getSecurityPoolFactoryByteCode,
-		getSecurityPoolCreationCode,
 		getQuestionForkerByteCode,
 		getSecurityPoolModuleByteCode,
 		getShareTokenFactoryByteCode,

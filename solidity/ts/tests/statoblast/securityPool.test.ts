@@ -14,7 +14,8 @@ import { createWriteClient, writeContractAndWait } from '../../testSupport/simul
 import { deployContract } from '../../testSupport/deployContract'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { getTestSecurityPoolModules } from '../../testSupport/simulator/utils/contracts/deployTestSecurityPool'
-import { getRepTokenAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
+import { getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
+import { boundCloneInitCode } from '../../testSupport/boundClones'
 import { createCompleteSet, redeemCompleteSet } from '../../testSupport/simulator/utils/contracts/questionLedger'
 import { balanceOfShares } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
@@ -22,7 +23,7 @@ import { createQuestion, makeQuestion } from '../../testSupport/simulator/utils/
 import { maximumQuestionHorizonSeconds, securityPoolEconomics, unit, useSecurityPoolFixture } from './securityPoolFixture'
 import { servicesOf } from '../../testSupport/securityPoolModules'
 
-// The creator-chosen tail of the security pool constructor, which the factory appends to its own leading arguments.
+// The creator-chosen configuration every security pool clone binds.
 const securityPoolConfigurationInputs = parseAbiParameters(
 	'(address collateralToken,uint256 minimumReportCollateral,uint248 universeId,uint256 securityMultiplierBps,uint256 reportPriorityFeeAttoEthPerGas) origin,uint256 horizon,address admission,(uint256 annualFeeBps,uint256 minimumPurchaseFeeAttoEth,uint256 minimumCommitmentAttoEth,uint256 minimumOutcomeRate,uint48 purchaseFeePeriod,uint48 resolutionFeePeriod) economics',
 )
@@ -45,14 +46,15 @@ describe('Statoblast: central security pool and native question integration', ()
 			reportPriorityFeeAttoEthPerGas,
 		})
 		const factory = { abi: factoryArtifact.abi, address: infrastructure.securityPoolFactory }
-		const creationCode = `0x${securityPoolArtifact.evm.bytecode.object}` as const
-		// The factory call is encoded here, without the SDK's validation, so the constructor's own checks are the ones exercised.
+		const configurationOf = (configuration = securityPoolEconomics, reportPriorityFeeAttoEthPerGas = 10_000_000_000n, securityMultiplierBps = fixture.base.statoblastSecurityMultiplierBps) =>
+			encodeAbiParameters(securityPoolConfigurationInputs, [origin(reportPriorityFeeAttoEthPerGas, securityMultiplierBps), maximumQuestionHorizonSeconds, fixture.questionAdmissionPolicy, configuration])
+		// The factory call is encoded here, without the SDK's validation, so the pool's own `initialize` checks are the ones exercised.
 		const deploy = (configuration = securityPoolEconomics, reportPriorityFeeAttoEthPerGas = 10_000_000_000n, securityMultiplierBps = fixture.base.statoblastSecurityMultiplierBps) =>
 			writeContractAndWait(fixture.owner(), () =>
 				fixture.owner().writeContract({
 					...factory,
 					functionName: 'deploySecurityPool',
-					args: [creationCode, encodeAbiParameters(securityPoolConfigurationInputs, [origin(reportPriorityFeeAttoEthPerGas, securityMultiplierBps), maximumQuestionHorizonSeconds, fixture.questionAdmissionPolicy, configuration])],
+					args: [configurationOf(configuration, reportPriorityFeeAttoEthPerGas, securityMultiplierBps)],
 					gas: 16_777_216n,
 				}),
 			)
@@ -70,11 +72,15 @@ describe('Statoblast: central security pool and native question integration', ()
 		// Both bounds of each range deploy.
 		await deploy({ ...securityPoolEconomics, purchaseFeePeriod: 86_400n, resolutionFeePeriod: 30n * 86_400n })
 		await deploy({ ...securityPoolEconomics, purchaseFeePeriod: 30n * 86_400n, resolutionFeePeriod: 3n * 86_400n })
-		// A creator can no longer choose module implementations. The constructor still rejects an implementation without code,
+		// A creator can no longer choose module implementations. `initialize` still rejects an implementation without code,
 		// which is what stops a factory whose pinned implementations are not all deployed yet from creating a security pool.
-		const construct = (implementations: typeof modules) =>
-			deployContract(fixture.owner(), encodeDeployData({ abi: securityPoolArtifact.abi, bytecode: creationCode, args: [infrastructure.securityPoolFactory, implementations, origin(10_000_000_000n), maximumQuestionHorizonSeconds, fixture.questionAdmissionPolicy, securityPoolEconomics] }))
-		for (const key of Object.keys(modules)) await expect(construct({ ...modules, [key]: fixture.owner().account.address })).rejects.toThrow('Security pool module has no code')
+		// Here the owner deploys the implementation, so the owner is the factory that may initialize its clone.
+		const initializeWith = async (implementations: typeof modules) => {
+			const implementation = await deployContract(fixture.owner(), encodeDeployData({ abi: securityPoolArtifact.abi, bytecode: `0x${securityPoolArtifact.evm.bytecode.object}`, args: [getZoltarAddress(), implementations] }))
+			const clone = await deployContract(fixture.owner(), boundCloneInitCode(implementation, configurationOf()))
+			await writeContractAndWait(fixture.owner(), () => fixture.owner().writeContract({ abi: securityPoolArtifact.abi, address: clone, functionName: 'initialize', gas: 16_777_216n }))
+		}
+		for (const key of Object.keys(modules)) await expect(initializeWith({ ...modules, [key]: fixture.owner().account.address })).rejects.toThrow('Security pool module has no code')
 	})
 
 	test('security pool setup creates its shared capital and oracle without any seed question ledger', async () => {

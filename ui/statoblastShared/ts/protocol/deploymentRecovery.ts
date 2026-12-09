@@ -1,9 +1,9 @@
-import { concatHex, decodeFunctionData, encodeAbiParameters, getCreate2Address, getCreateAddress, keccak256, parseAbi, parseAbiParameters, TransactionLookupNotFoundError, type Address, type Hash } from '@zoltar/core-shared/evm/ethereum'
+import { decodeFunctionData, encodeAbiParameters, isHex, getCreate2Address, getCreateAddress, keccak256, parseAbi, parseAbiParameters, TransactionLookupNotFoundError, type Address, type Hash, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { hasErrorCode, hasErrorMessage } from '@zoltar/ui-core-shared/lib/errors.js'
 import type { ReadClient } from '@zoltar/ui-core-shared/wallet/chainBackend.js'
 import { deployment as copy } from '../copy/securityPoolTransactions.js'
-import { securityPoolModuleList } from '@zoltar/statoblast-shared/deployment/deploymentAddresses'
-import { getInfraContractAddresses, getSecurityPoolCreationCode } from './deploymentHelpers.js'
+import { boundCloneInitCode } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { getInfraContractAddresses, getSecurityPoolImplementationAddress } from './deploymentHelpers.js'
 import type { SecurityPoolTransaction } from './securityPool.js'
 import { loadSecurityPoolAdmission, type SecurityPoolAdmission } from './securityPoolAdmission.js'
 
@@ -13,9 +13,9 @@ type CuratedAdmissionMode = Exclude<SecurityPoolAdmission['mode'], 'custom'>
 const recoveryConfirmationDepth = 12n
 const questionRulesNonceScanLimit = 16n
 // SecurityPoolFactory.securityPoolCreationCount is private. The compiled storage layout is checked in deploymentRecovery.test.ts.
-const securityPoolCreationCountSlot = 18n
+const securityPoolCreationCountSlot = 7n
 const ownerAndCounter = parseAbiParameters('address, uint256')
-const poolDeploymentAbi = parseAbi(['function deploySecurityPool(bytes creationCode, bytes configuration) returns (address)', 'function isSecurityPool(address) view returns (bool)'])
+const poolDeploymentAbi = parseAbi(['function deploySecurityPool(bytes configuration) returns (address)', 'function isSecurityPool(address) view returns (bool)'])
 
 function providerFailureMessage(error: unknown) {
 	if (typeof error === 'string') return error
@@ -139,18 +139,17 @@ async function readDeploymentBlockPoolCounts(client: Pick<ReadClient, 'getTransa
 	return { first, end }
 }
 
+const isHexValue = (value: unknown): value is Hex => typeof value === 'string' && isHex(value, { strict: true })
+
 function poolInitCodeHash(request: Pick<SecurityPoolTransaction, 'to' | 'data'>) {
 	const addresses = getInfraContractAddresses()
 	if (request.to?.toLowerCase() !== addresses.securityPoolFactory.toLowerCase()) return undefined
 	const call = decodeFunctionData({ abi: poolDeploymentAbi, data: request.data })
 	if (call.functionName !== 'deploySecurityPool') return undefined
-	const [creationCode, configuration] = call.args
-	const canonicalCode = getSecurityPoolCreationCode()
-	if (typeof creationCode !== 'string' || creationCode.toLowerCase() !== canonicalCode.toLowerCase() || typeof configuration !== 'string' || !configuration.startsWith('0x')) return undefined
-	// The security pool constructor takes the factory address followed by one address per `Modules` field.
-	const moduleAddresses = [addresses.securityPoolFactory, ...securityPoolModuleList(addresses)]
-	const modules = concatHex(moduleAddresses.map(address => encodeAbiParameters([{ type: 'address' }], [address])))
-	return keccak256(concatHex([canonicalCode, modules, `0x${configuration.slice(2)}`]))
+	const [configuration] = call.args
+	if (!isHexValue(configuration)) return undefined
+	// Each security pool is a clone of the canonical implementation that binds its configuration.
+	return keccak256(boundCloneInitCode(getSecurityPoolImplementationAddress(), configuration))
 }
 
 /** An absent result leaves the draft locked. An explicit empty result proves its nonce was consumed without a matching pool. */

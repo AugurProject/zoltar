@@ -176,7 +176,6 @@ export const claimPayoutReviewLabel = 'Claim payout'
 export const claimPayoutChangedSinceReview = 'The claim payout changed. Refresh and review the claim again.'
 export const stakedRepReviewLabel = (outcome: string) => `Your REP staked on ${outcome}`
 export const reportReviewInsufficientRep = 'Wallet REP changed. Add enough REP for this report and try again.'
-export const escalationPreparationChanged = 'Reporting is already prepared. Review the question again.'
 
 export const reportingReadFailed = 'Failed to load reporting details'
 export const invalidReportingAmount = 'Invalid report amount.'
