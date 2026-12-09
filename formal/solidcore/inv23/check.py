@@ -5,16 +5,17 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
-BASELINE = '54eed6d8e85dab24567ccb8e780a0c5e9d1f9677'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 CONTRACTS = 'solidity/contracts/statoblast'
 SOURCES = {
     name: f'{CONTRACTS}/{name}.sol'
     for name in (
         'BinaryOutcomes', 'EscalationGame', 'EscalationGameCalculations',
-        'EscalationGameCarry', 'EscalationGameDepositDelegate', 'EscalationGameProofVerifier',
+        'EscalationGameCarry', 'EscalationGameDepositDelegate', 'EscalationGameMath',
         'EscalationGameState',
     )
 }
@@ -57,18 +58,19 @@ def nodes(value):
 
 def compile_binding(solc):
     version = subprocess.check_output([solc, '--version'], text=True)
-    require('Version: 0.8.35+commit.47b9dedd' in version, 'Expected solc 0.8.35+commit.47b9dedd')
+    require('Version: 0.8.39+commit.ce47f2c8' in version, 'Expected solc 0.8.39+commit.ce47f2c8')
     baseline = subprocess.check_output(['git', 'show', f'{BASELINE}:{CATALOG}'], cwd=REPO, text=True)
     require(required_property((REPO / CATALOG).read_text()) == required_property(baseline),
             'INV-23 required property changed')
-    sources = {path: {'content': pinned(path)} for path in SOURCES.values()}
-    # Match the repository's main AST pass for the imported compatibility contract.
-    for file in sorted((REPO / ORACLE).rglob('*.sol')):
-        path = file.relative_to(REPO).as_posix()
-        sources[path] = {'content': pinned(path).replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.35;', 1)}
+    # Compile under the main compiler profile (solidity/ts/compile.ts): OpenOracle and the
+    # imported WETH9/Multicall3 sources are compiled at the main 0.8.39 pragma in memory.
+    sys.path.insert(0, str(HERE.parent / 'shared'))
+    from main_sources import main_compiler_sources
+    profile = main_compiler_sources(REPO / 'solidity')
     request = {
         'language': 'Solidity',
-        'sources': sources,
+        'sources': {'solidity/' + key: {'content': value} for key, value in profile.items()
+                    if not key.startswith('@')},
         'settings': {
             'remappings': [f'@openzeppelin/contracts/={ORACLE}/openzeppelin/contracts/'],
             'outputSelection': {'*': {'': ['ast']}},
@@ -79,6 +81,18 @@ def compile_binding(solc):
     ))
     errors = [item['formattedMessage'] for item in result.get('errors', []) if item['severity'] == 'error']
     require(not errors, '\n'.join(errors))
+    # Pin every file in the import closure of the bound sources to the baseline blob.
+    imports = {path: [node['absolutePath'] for node in unit['ast']['nodes']
+                      if node['nodeType'] == 'ImportDirective']
+               for path, unit in result['sources'].items()}
+    closure, pending = set(), list(SOURCES.values())
+    while pending:
+        path = pending.pop()
+        if path not in closure:
+            closure.add(path)
+            pending.extend(imports[path])
+    for path in sorted(closure):
+        pinned(path)
     return {
         name: next(item for item in result['sources'][path]['ast']['nodes']
                    if item['nodeType'] == 'ContractDefinition' and item['name'] == name)
@@ -105,7 +119,7 @@ def check_binding(solc):
             'Outcome enum order changed')
 
     calculations = contracts['EscalationGameCalculations']
-    verifier = contracts['EscalationGameProofVerifier']
+    verifier = contracts['EscalationGameMath']
     game = contracts['EscalationGame']
     delegate = contracts['EscalationGameDepositDelegate']
     require(calculations['id'] in game['linearizedBaseContracts'], 'Game no longer inherits calculations')
@@ -127,13 +141,12 @@ def check_binding(solc):
     ):
         bound_call(declaration(verifier, caller), declaration(verifier, callee))
     bound_call(declaration(delegate, '_appendDeposit'), declaration(delegate, '_refreshCurveCrossing'))
-    finalize = declaration(delegate, '_finalizeForkCarrySnapshot')
-    initialize = declaration(delegate, 'initializeForkCarryOutcome')
-    bound_call(initialize, finalize)
-    bound_call(finalize, declaration(delegate, '_refreshCurveCrossing'))
+    # A continuation installs all three inherited balances in one call, then refreshes once.
+    initialize = declaration(delegate, 'initializeForkCarry')
+    bound_call(initialize, declaration(delegate, '_refreshCurveCrossing'))
     bound_call(declaration(delegate, '_refreshCurveCrossing'),
                declaration(contracts['IEscalationGameDepositContext'], 'getBindingCapitalAttoRep'))
-    carry = declaration(contracts['EscalationGameCarry'], 'initializeForkCarryOutcome')
+    carry = declaration(contracts['EscalationGameCarry'], 'initializeForkCarry')
     bound_call(carry, declaration(contracts['EscalationGameState'], '_delegateDepositCall'))
     require(any(node.get('referencedDeclaration') == initialize['id'] for node in nodes(carry)),
             'Carry wrapper no longer encodes the bound delegate initializer')

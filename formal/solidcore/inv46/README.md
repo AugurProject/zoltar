@@ -1,6 +1,6 @@
 # INV-46 — Funding target through runoff
 
-Source baseline: `57a87e13388173948132d9aec137d9732c6ff7a3`.
+Source baseline: main `4e35331bccf864d51559617cd82986ab517b20bc`.
 
 > Forking an underfunded settlement book with live units preserves its funding
 > target. Repeated partial or zero funding cannot lower the amount required for
@@ -15,27 +15,27 @@ independently, including INV-46's evidence and enforcement status.
 ## Reproduce
 
 Use Python 3.10+, Lean 4.36.0 and native solc
-0.8.35+commit.47b9dedd. The repository's generated artifacts must be available.
+0.8.39+commit.ce47f2c8. The repository's generated artifacts must be available.
 The checker also needs the audited commit in the local Git object database.
 In a shallow checkout, fetch that commit if the preflight cannot find it.
 Run these commands from the repository root.
 
 ```sh
-baseline=57a87e13388173948132d9aec137d9732c6ff7a3
+baseline=4e35331bccf864d51559617cd82986ab517b20bc
 git cat-file -e "$baseline^{commit}" 2>/dev/null || git fetch --depth=1 origin "$baseline"
 git cat-file -e "$baseline^{commit}"
 test -d node_modules || bun install --frozen-lockfile
 bun run ensure-contract-artifacts
-LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 bash formal/solidcore/inv46/check.sh
+LEAN=/path/to/lean SOLC_039=/path/to/solc-0.8.39 bash formal/solidcore/inv46/check.sh
 ```
 
-With the tools on PATH as `lean` and `solc-0.8.35`, the environment
+With the tools on PATH as `lean` and `solc-0.8.39`, the environment
 overrides are optional. The checker reads the current checkout and uses the
 baseline only to check the Solidity import closure's Git blob identities.
 It recompiles the current sources with the main optimizer, IR, EVM and
 metadata settings. It compares creation bytecode, runtime bytecode, immutable
-references and ABI for the settlement book, writer, book deployer, settlement
-engine, fork coordinator and purchase module with `Contracts.json` and checks
+references and ABI for the settlement book, writer, security pool (which creates
+the book clone), settlement engine, fork coordinator and services module with `Contracts.json` and checks
 that the generated TypeScript fixtures match the latter's ABI and EVM outputs.
 It also checks the relevant solc AST statement spans and extracts the unit
 scale and initial ratio into a generated Lean module. Compilation and the
@@ -84,7 +84,7 @@ bun ./tooling/testing/bun-test.mts --preload ./bun-test-setup.ts \
 - **Reads and repair.** `requiredCash` rounds the scaled allocation up,
   includes carry, and rounds up again to raw cash. `isCashFunded` compares
   gross book cash against that read with `>=`. The book's `_quoteMint`
-  rejects runoff, and `SecurityPoolPurchase` returns zero capacity there.
+  rejects runoff, and `SecurityPoolServices.availableMintCapacity` returns zero capacity there.
   Fee mode is also gated by funding. `requiredForkCash` uses the child
   ratio and zero carry. Settlement's `_repair` reads the whole deficit,
   pulls that amount, and calls `topUp`. The direct book method adds the

@@ -203,8 +203,8 @@ theorem equal_time_batch_then_withdrawal
     by simpa [writer] using location, by simpa [sameOwner, writer] using slot,
     by simpa [writer] using minimum⟩
 
-/-- The authenticated ledger checkpoint consumes the feed epoch visible at
-the checkpoint call and leaves the per-owner mapping alone. -/
+/-- The authenticated ledger checkpoint stores the epoch and uncertainty the feed passes
+to `acceptPrice` and leaves the per-owner mapping alone. -/
 def acceptLedgerPrice (ledger : Ledger) (epoch rawPrice uncertainty : Nat) : Ledger :=
   { ledger with epoch := epoch, canonical := conservative rawPrice uncertainty }
 
@@ -217,10 +217,12 @@ theorem newer_checkpoint_then_withdrawal
     (synchronized : s slots.epoch = after.epoch)
     (validated : i.validated = some (timestamp, price))
     (newer : s slots.timestamp < timestamp) (completed : runAccepted s i = some events)
-    (afterCheckpoint : ∀ writes, events = writes ++ [.checkpoint price (timestamp + window i),
-        .operations i.reportId i.sponsor] →
+    (feedUncertainty : i.uncertainty = feed.uncertainty)
+    (afterCheckpoint : ∀ writes, events = writes ++
+        [.checkpoint price (timestamp + window i) ((project slots (replay s writes)).epoch) i.uncertainty,
+          .operations i.reportId i.sponsor] →
       ReadFrame (acceptLedgerPrice after
-        ((project slots (replay s writes)).epoch) price feed.uncertainty)
+        ((project slots (replay s writes)).epoch) price i.uncertainty)
         atRead (writer.owner address))
     (_readerReady : reader.ready) (_pledged : w.reachesValuation) :
     fundingLocation address (reader.owner address) = fundingLocation address (writer.owner address) ∧
@@ -231,7 +233,7 @@ theorem newer_checkpoint_then_withdrawal
       requiredRep w.commitment (conservative price feed.uncertainty) w.multiplier w.health := by
   obtain ⟨writes, trace, prestate⟩ := checkpoint_prestate s i timestamp price validated newer events completed
   have frame := afterCheckpoint writes trace
-  rw [prestate, synchronized] at frame
+  rw [prestate, synchronized, feedUncertainty] at frame
   obtain ⟨_, afterEpoch, slot, _⟩ := growth_slot growth
   have saved : atRead.funding (writer.owner address) = after.funding (writer.owner address) :=
     frame.1
@@ -250,7 +252,7 @@ theorem newer_checkpoint_then_withdrawal
 section DispatchChecks
 
 private def fixtureInput : Input :=
-  ⟨.callback 9, 1, 9, 7, 0, false, 10^18, 2, 0, 1, 1, 0, 10, some (2, 2)⟩
+  ⟨.callback 9, 1, 9, 7, 0, false, 10^18, 2, 0, 1, 1, 0, 10, 0, some (2, 2)⟩
 
 private def fixtureStorage : Storage :=
   fun slot => if slot = slots.epoch then 7 else if slot = slots.timestamp then 2 else 1

@@ -54,21 +54,31 @@ def frame (e : Environment) (sponsor : Address) (op : Operation) : Frame :=
 
 structure Calls (World : Type) where
   price : World → Nat
+  -- The ledger's `_requireInitialized` check in its feed guard.
+  initialized : World → Bool
   -- Includes the wrapper's idle and clear-owner requirements.
   blocked : World → Bool
   -- The returned result of the bounded frame, with committed world on success.
   returned : Frame → World → Option World
 
 def ledger (e : Environment) (calls : Calls World) : Ledger World :=
-  ⟨calls.price, calls.blocked, fun owner op gas world =>
+  ⟨calls.price, calls.initialized, calls.blocked, fun owner op gas world =>
     calls.returned { frame e owner op with callGasOperand := gas } world⟩
 
 theorem exact_call (s : Stored) (e : Environment) (calls : Calls World)
-    (op : Operation) (w : World) (linked : e.feed = e.canonicalFeed)
-    (clear : calls.blocked w = false) (nonzero : s.sponsor ≠ 0) :
+    (op : Operation) (w : World) (ready : calls.initialized w = true)
+    (linked : e.feed = e.canonicalFeed)
+    (clear : calls.blocked w = false) (nonzero : s.sponsor ≠ 0) (allowed : listed op = true) :
     wrapper (context s e) e.feed (ledger e calls) op w =
       calls.returned (frame e s.sponsor op) w :=
-  wrapper_uses_funder (context s e) (ledger e calls) op w linked clear nonzero
+  wrapper_uses_funder (context s e) (ledger e calls) op w ready linked clear nonzero allowed
+
+/-- The ledger wrapper rejects an unlisted operation before invoking it, so the feed's
+bounded call returns false and the loop keeps the pre-call world. -/
+theorem unlisted_call_fails (s : Stored) (e : Environment) (calls : Calls World)
+    (op : Operation) (w : World) (unlisted : listed op = false) :
+    wrapper (context s e) e.feed (ledger e calls) op w = none :=
+  wrapper_requires_listed _ _ _ op w unlisted
 
 -- Between consecutive dispatched slots. All parent-frame work from return
 -- through the next GAS sample is included in spent.
@@ -82,7 +92,7 @@ theorem adjacent_after_failure (r : Registration) (s : Stored) (e : Environment)
     (initial current final : World) (prior events : List Attempt)
     (registration : register r = some s)
     (declared : s.batch.operations = before ++ failed :: next :: rest)
-    (linked : e.feed = e.canonicalFeed)
+    (ready : calls.initialized current = true) (linked : e.feed = e.canonicalFeed)
     (clear : calls.blocked current = false)
     (prefixRun : run (context s e) s.batch (ledger e calls) before 0 initial = some (prior, current))
     (candidate : eligible s.batch e.timestamp (calls.price current) failed = true)
@@ -100,7 +110,11 @@ theorem adjacent_after_failure (r : Registration) (s : Stored) (e : Environment)
         some (later, final) ∧
       events = prior ++ ⟨r.reportId, r.caller, before.length, true, false⟩ :: event :: later := by
   obtain ⟨rfl, nonzero, _⟩ := registered r s registration
-  have failure := (exact_call ⟨r.reportId, r.caller, r.submitted⟩ e calls failed current linked clear nonzero).trans returnedFalse
+  have failure : wrapper (context ⟨r.reportId, r.caller, r.submitted⟩ e) e.feed (ledger e calls) failed current = none := by
+    cases allowed : listed failed
+    · exact unlisted_call_fails _ e calls failed current allowed
+    · exact (exact_call ⟨r.reportId, r.caller, r.submitted⟩ e calls failed current ready linked clear
+        nonzero allowed).trans returnedFalse
   obtain ⟨suffix, suffixRun, allEvents⟩ := completed_failure_preserves_prefix_and_runs_suffix
     _ _ _ _ before (next :: rest) failed _ _ _ _ _ declared completed prefixRun candidate firstGas failure
   have nextGate : eligible r.submitted (context ⟨r.reportId, r.caller, r.submitted⟩ e).now
@@ -131,14 +145,14 @@ theorem next_dispatch (s : Stored) (e : Environment) (calls : Calls World)
     (i : Nat) (op : Operation) (w : World) (remaining : Remaining e i)
     (enough : remaining.afterReturn > remaining.spent + gasThreshold op)
     (gate : eligible s.batch e.timestamp (calls.price w) op = true)
-    (linked : e.feed = e.canonicalFeed) (clear : calls.blocked w = false)
-    (nonzero : s.sponsor ≠ 0) :
+    (ready : calls.initialized w = true) (linked : e.feed = e.canonicalFeed)
+    (clear : calls.blocked w = false) (nonzero : s.sponsor ≠ 0) (allowed : listed op = true) :
     let actual := calls.returned (frame e s.sponsor op) w
     step (context s e) s.batch (ledger e calls) i op w =
       some (⟨s.reportId, s.sponsor, i, true, actual.isSome⟩, actual.getD w) := by
   have balance := remaining.balance
   have gas : e.guardGas i > gasThreshold op := by omega
-  exact eligible_call_uses_funder _ _ _ _ _ _ gate gas linked clear nonzero
+  exact eligible_call_uses_funder _ _ _ _ _ _ gate gas ready linked clear nonzero allowed
 
 -- Applies to any decomposition of the surviving suffix at a later slot.
 theorem later_eligible_slot (s : Stored) (e : Environment) (calls : Calls World)
@@ -149,8 +163,8 @@ theorem later_eligible_slot (s : Stored) (e : Environment) (calls : Calls World)
     (suffixRun : run (context s e) s.batch (ledger e calls) (earlier ++ op :: later) start initial =
       some (events, final))
     (gate : eligible s.batch e.timestamp (calls.price current) op = true)
-    (linked : e.feed = e.canonicalFeed) (clear : calls.blocked current = false)
-    (nonzero : s.sponsor ≠ 0) :
+    (ready : calls.initialized current = true) (linked : e.feed = e.canonicalFeed)
+    (clear : calls.blocked current = false) (nonzero : s.sponsor ≠ 0) (allowed : listed op = true) :
     let i := start + earlier.length
     let actual := calls.returned (frame e s.sponsor op) current
     let attempt : Attempt := ⟨s.reportId, s.sponsor, i, true, actual.isSome⟩
@@ -168,7 +182,7 @@ theorem later_eligible_slot (s : Stored) (e : Environment) (calls : Calls World)
   have dispatch : step (context s e) s.batch (ledger e calls) (start + earlier.length) op current =
       some (⟨s.reportId, s.sponsor, start + earlier.length, true, actual.isSome⟩,
         actual.getD current) :=
-    eligible_call_uses_funder _ _ _ _ _ _ gate gas linked clear nonzero
+    eligible_call_uses_funder _ _ _ _ _ _ gate gas ready linked clear nonzero allowed
   simp only [run, dispatch, bind, Option.bind, pure, Pure.pure] at suffixRun
   cases ht : run (context s e) s.batch (ledger e calls) later (start + earlier.length + 1)
       (actual.getD current) with
@@ -374,6 +388,7 @@ theorem executable_after_failure (ctx : Context) (batch : Batch) (calls : Ledger
 #print axioms dispatch_from_entry
 #print axioms registered
 #print axioms exact_call
+#print axioms unlisted_call_fails
 #print axioms adjacent_after_failure
 #print axioms next_dispatch
 #print axioms later_eligible_slot

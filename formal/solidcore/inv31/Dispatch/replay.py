@@ -17,9 +17,9 @@ HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location('inv31_check', HERE.parent / 'check.py')
 base = importlib.util.module_from_spec(spec)
 BASELINE_INPUTS = {
-    'Inv31.lean': 'ec1f03908b9030aba11823f978887d8b5cfb3aea7da224ae54feaa37d82cfebf',
-    'check.py': '9d68615dedf87bcea38ca3880ed792e7a0430e533a96d1a71e4c39b45cc9af91',
-    'sources.sha256': '5134edeb76c1364991c8d50bfebcf9f54841fa1530634f3f7ca95ae37d202a86',
+    'Inv31.lean': 'b679130f597f6f9dcc746f488625625fe8fcce7b0fc69a05f3213185655f41f5',
+    'check.py': '9d5afa70f85d58e5e4513259ac33234dcba3864e303e2ba84bbc25cb12a12759',
+    'sources.sha256': '9febea71064a644df39981c8c9dc012a5e0c127b9acba7d4725204c2b2a5c23f',
 }
 for filename, expected in BASELINE_INPUTS.items():
     if sha256((HERE.parent / filename).read_bytes()).hexdigest() != expected:
@@ -34,10 +34,12 @@ def definition(source, name):
 
 def compile_fixture(solc, sources, identifiers):
     feed = sources[base.CONTRACTS + 'SharedPoolPriceFeed.sol']
-    allowlist = definition(feed, '_isReportOperation')
     ledger = sources[base.CONTRACTS + 'SecurityPoolCapitalLedger.sol']
+    # On main the ledger wrapper, not the feed, filters listed owner operations.
+    allowlist = definition(ledger, '_isReportOperation')
     state = sources[base.CONTRACTS + 'SecurityPoolCapitalState.sol']
-    names = re.findall(r'SecurityPoolCapitalLedger\.(\w+)\.selector', allowlist)
+    names = re.findall(r'selector == this\.(\w+)\.selector', allowlist)
+    modifier = re.search(r'\bmodifier onlyPriceFeed\(\) \{.*?\n\t\}', ledger, re.S)[0]
     signatures = {sig.partition('(')[0]: sig for sig in identifiers if sig.partition('(')[0] in names}
     # Unused selectors have their native signatures for the unchanged filter.
     stubs = []
@@ -56,6 +58,8 @@ def compile_fixture(solc, sources, identifiers):
     substitutions = {
         'OWNER': definition(state, '_capitalOwner'),
         'WRAPPER': definition(ledger, 'executeReportOperation'),
+        'FEED_GUARD': modifier,
+        'INITIALIZED': definition(ledger, '_requireInitialized'),
         'REFUND': definition(feed, '_refundExcessBounty'),
         'REGISTER': definition(feed, 'requestSecurityPoolPriceWithOperations'),
         'ALLOWLIST': allowlist,
@@ -337,7 +341,7 @@ def main():
         run('Source')
         base.audit(run('Inv31'))
         audit(run('Dispatch'), 'Inv31.Dispatch', {
-            'registered', 'exact_call', 'adjacent_after_failure', 'next_dispatch',
+            'registered', 'exact_call', 'unlisted_call_fails', 'adjacent_after_failure', 'next_dispatch',
             'registered_margin', 'dispatch_registered', 'funded_suffix', 'dispatch_from_entry', 'exact_dispatch_budget', 'executable_after_failure',
             'settled_order_and_authority', 'later_eligible_slot',
         })

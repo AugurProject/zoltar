@@ -9,7 +9,7 @@ import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
-BASE = '57a87e13388173948132d9aec137d9732c6ff7a3'
+BASE = '4e35331bccf864d51559617cd82986ab517b20bc'
 TITLE = 'INV-46Funding target through runoff'
 CLAIM = (
     'Forking an underfunded settlement book with live units preserves its funding target. '
@@ -20,14 +20,15 @@ CORE = 'contracts/statoblast/'
 ORACLE = CORE + 'openOracle/'
 VENDOR = ORACLE + 'openzeppelin/contracts/'
 ALIAS = '@openzeppelin/contracts/'
-SOLC_VERSION = '0.8.35+commit.47b9dedd'
+SOLC_VERSION = '0.8.39+commit.ce47f2c8'
 FIXTURES = {
     'SecurityPoolSettlementBook': 'SecurityPoolSettlementBook',
     'SecurityPoolSettlementWriter': 'SecurityPoolSettlementState',
-    'SecurityPoolSettlementBookDeployer': 'SecurityPoolModuleDeployers',
+    # SecurityPool creates the book clone; Services drives purchases and funding.
+    'SecurityPool': 'SecurityPool',
     'SecurityPoolSettlement': 'SecurityPoolSettlement',
     'SecurityPoolForkCoordinator': 'SecurityPoolForkCoordinator',
-    'SecurityPoolPurchase': 'SecurityPoolPurchase',
+    'SecurityPoolServices': 'SecurityPoolServices',
 }
 
 
@@ -98,14 +99,10 @@ def source_inputs(repo):
         file.relative_to(repo / 'solidity').as_posix(): file.read_bytes()
         for file in sorted((repo / 'solidity/contracts').rglob('*.sol'))
     }
-    sources = {}
-    for key, data in raw.items():
-        content = data.decode().replace('\r\n', '\n').replace('\r', '\n')
-        if key.startswith(ORACLE):
-            content = content.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.35;', 1)
-        sources[key] = {'content': content}
-        if key.startswith(VENDOR):
-            sources[ALIAS + key.removeprefix(VENDOR)] = {'content': content}
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'shared'))
+    from main_sources import main_compiler_sources
+    # The main compiler profile, as solidity/ts/compile.ts builds it.
+    sources = {key: {'content': content} for key, content in main_compiler_sources(repo / 'solidity').items()}
     return raw, sources
 
 

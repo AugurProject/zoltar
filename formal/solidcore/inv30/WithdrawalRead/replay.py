@@ -100,7 +100,7 @@ def bind_ledger(upstream, result, sources):
         require([node['modifierName']['name'] for node in function['modifiers']] == ['onlyDelegateCall'],
                 f'Expected protected delegate entry {function["name"]}')
     contains(fn(LEDGER, '_setCommitment'), 'if (commitment >= position.commitment)',
-             'DelegateCall.invoke(address(lifecycleDelegate), abi.encodeCall(lifecycleDelegate.authorize, '
+             'DelegateCall.invoke(address(lifecycleDelegate()), abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.authorize, '
              '(commitment, reportId, useReport, position.rep, position.commitment)))', refs=(authorize,))
     contains(authorize, 'if (useReport)', 'feed.reportAuthorization(reportId, '
              'Math.max(demandAttoEth, totalCommitment - oldCommitment + commitment))',
@@ -110,7 +110,7 @@ def bind_ledger(upstream, result, sources):
              refs=(owners, epoch, funding, capital_owner, valuation))
     contains(fn(LEDGER, 'withdrawPrincipal'), '_checkpointAccounting()',
              '_serveRetirement(owners[_capitalOwner()].account.positionId)',
-             'DelegateCall.invoke(address(lifecycleDelegate), abi.encodeCall(lifecycleDelegate.withdrawPrincipal, '
+             'DelegateCall.invoke(address(lifecycleDelegate()), abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.withdrawPrincipal, '
              '(amount, recipient)))', refs=(withdraw, owners, capital_owner))
     required = fn(DELEGATE, '_requiredRep')
     contains(withdraw, '_settleOwner(_capitalOwner())', 'Owner storage owner = owners[_capitalOwner()].account',
@@ -130,7 +130,7 @@ def bind_ledger(upstream, result, sources):
         require(syntax(named(utils, name, 'VariableDeclaration')['value']) == value, f'Changed {name}')
 
     contains(fn('DelegateCall', 'invoke'), 'target.delegatecall(callData)', 'if (!success) bubbleRevert(returnData)')
-    contains(fn(LEDGER, 'executeReportOperation'), 'require(msg.sender == ICapitalLedgerAccounting(securityPool).priceFeed(universeId())',
+    contains(fn(LEDGER, 'executeReportOperation'), '_isReportOperation(bytes4(data))',
              'reportOwner = sponsor', 'address(this).call(data)', 'if (!success) DelegateCall.bubbleRevert(result)',
              'reportOwner = address(0)')
     dispatch = fn('SharedPoolPriceFeed', '_executeReportOperations')
@@ -139,25 +139,33 @@ def bind_ledger(upstream, result, sources):
              'if (accepted || canonicalOperations) _executeReportOperations(reportId, candidate.sponsor)',
              refs=(dispatch,))
     contains(dispatch, 'operationBatches[reportId]', 'operation = batch.operations[index]',
-             'bytes memory ownerData = operation.data',
-             'capitalLedger(universeId())', 'abi.encodeCall(IReportOperations.executeReportOperation, (sponsor, ownerData))',
+             'capitalLedger(universeId())', 'abi.encodeCall(IReportOperations.executeReportOperation, (sponsor, operation.data))',
              'ledger.call{gas: operation.gasLimit}(data)')
-    contains(fn('SharedPoolPriceFeed', '_isReportOperation'), 'SecurityPoolCapitalLedger.setCommitmentWithReport.selector',
-             'SecurityPoolCapitalLedger.withdrawPrincipal.selector')
+    # The ledger, not the feed, admits only its listed report operations.
+    contains(fn(LEDGER, '_isReportOperation'), 'selector == this.setCommitmentWithReport.selector',
+             'selector == this.withdrawPrincipal.selector')
+    modifier = named(contract(LEDGER)['nodes'], 'onlyPriceFeed', 'ModifierDefinition')
+    require("require(msg.sender == ISecurityPool(securityPool()).priceFeed(universeId()), 'Only canonical shared feed')"
+            in syntax(modifier['body']), 'Ledger feed authentication changed')
+    for name in ('executeReportOperation', 'acceptPrice'):
+        require([node['modifierName']['name'] for node in fn(LEDGER, name)['modifiers']] == ['onlyPriceFeed'],
+                f'Expected the canonical-feed guard on {name}')
     contains(fn('SharedPoolPriceFeed', 'reportAuthorization'),
              'candidate = reports[reportId]', 'candidate.outcome == REPORT_ACCEPTED',
              'storedGame(reportId)', 'return (conservativeReportPrice, acceptedEpoch)')
     accepted = named(contract('SharedPoolPriceFeed')['nodes'], 'REPORT_ACCEPTED', 'VariableDeclaration')
     require(syntax(accepted['value']) == '1', 'Changed accepted report outcome')
     contains(fn('SecurityPool', 'priceFeed'), 'factory.sharedPriceFeeds(address(this), universeId)')
-    contains(fn('SecurityPool', 'onSharedPriceAccepted'),
-             'require(msg.sender == factory.sharedPriceFeeds(address(this), universeId)',
-             'capitalLedger[universeId].acceptPrice(price, validUntil)', refs=(fn(LEDGER, 'acceptPrice'),))
-    contains(fn(LEDGER, 'acceptPrice'), "require(msg.sender == securityPool, 'Only security pool')",
-             'ICapitalLedgerAccounting(securityPool).priceFeed(universeId())',
-             'DelegateCall.invoke(address(lifecycleDelegate), abi.encodeCall(lifecycleDelegate.acceptPrice, '
-             '(feed, price, validUntil)))', refs=(accept,))
-    contains(accept, 'acceptedPriceEpoch = feed.acceptedEpoch()',
+    # The feed's newer accepted branch calls the ledger directly with the incremented epoch
+    # and its immutable uncertainty.
+    contains(fn('SharedPoolPriceFeed', '_completeReport'), 'acceptedEpoch++',
+             'securityPool().capitalLedger(universeId()).acceptPrice(candidatePrice, '
+             'uint48(priceTimestamp + validForSeconds), acceptedEpoch, targetPriceErrorForDispute)',
+             refs=(fn(LEDGER, 'acceptPrice'),))
+    contains(fn(LEDGER, 'acceptPrice'), '_checkpointAccounting()',
+             'DelegateCall.invoke(address(lifecycleDelegate()), abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.acceptPrice, '
+             '(price, validUntil, epoch, uncertainty)))', refs=(accept,))
+    contains(accept, 'acceptedPriceEpoch = epoch',
              'conservativePrice = OraclePriceMath.conservativePrice(price, uncertainty)', refs=(epoch, canonical))
 
     def layout(name):
@@ -210,7 +218,7 @@ def main():
     upstream = observation_replay()
     require, run = upstream.require, upstream.run
     require('version 4.36.0,' in run([args.lean, '--version']), 'Expected Lean 4.36.0')
-    require(re.search(r'^Version: 0\.8\.35\+', run([args.solc, '--version']), re.M), 'Expected solc 0.8.35')
+    require(re.search(r'^Version: 0\.8\.39\+', run([args.solc, '--version']), re.M), 'Expected solc 0.8.39')
     catalogue = (ROOT / 'docs/reference/invariants.html').read_text()
     claims = re.findall(r'<details\b[^>]*\bid="inv-30"[^>]*>(.*?)</details>', catalogue, re.S)
     require(len(claims) == 1, 'Expected one INV-30 catalogue entry')
@@ -218,11 +226,10 @@ def main():
     require([' '.join(prop.split()) for prop in properties] == [CLAIM], 'INV-30 catalogue property changed')
 
     observation_source = upstream.generate(*upstream.compile_sources(args.solc, upstream.pinned_sources()))
-    # Match the INV-28 compiler profile only for the imported oracle sources.
-    for name in ('OpenOracle.sol', 'interfaces/ISignatureTransfer.sol', 'libraries/Errors.sol'):
-        path = STATO + 'openOracle/' + name
-        if path in sources:
-            sources[path] = sources[path].replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.35;')
+    # The main compiler profile compiles the oracle's exact 0.8.28 pragma as 0.8.39.
+    for path in sources:
+        if path.startswith(STATO + 'openOracle/'):
+            sources[path] = sources[path].replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.39;', 1)
     result = compile_ledger(upstream, args.solc, sources)
     require(result['sources'].keys() == sources.keys(), 'Unexpected compiler source closure')
     layout_source = bind_ledger(upstream, result, sources)

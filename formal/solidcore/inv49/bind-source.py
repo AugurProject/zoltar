@@ -5,7 +5,7 @@ import re
 import subprocess
 import sys
 
-REVISION = '3cb143ecc5d02b4683f8d2639c0fa1993a699673'
+REVISION = '4e35331bccf864d51559617cd82986ab517b20bc'
 ROOT = 'solidity/contracts/'
 POOL = ROOT + 'statoblast/'
 ENTRY = POOL + 'SecurityPoolReporterLedger.sol'
@@ -51,8 +51,8 @@ def main(repo, solc):
         if path in sources:
             continue
         source = load(path)
-        # Match the main compiler pass for the imported OpenOracle sources.
-        sources[path] = (source.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.35;')
+        # The main compiler profile compiles the imported OpenOracle sources at 0.8.39.
+        sources[path] = (source.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.39;')
                          if path.startswith(ORACLE) else source)
         for imported in IMPORT.findall(source):
             if imported.startswith(OZ_ALIAS):
@@ -62,8 +62,8 @@ def main(repo, solc):
                 todo.append((repo / Path(path).parent / imported).resolve().relative_to(repo).as_posix())
 
     version = subprocess.check_output([solc, '--version'], text=True)
-    check(re.search(r'^Version: 0\.8\.35\+commit\.47b9dedd(?:\.|$)', version, re.MULTILINE),
-          'Expected solc 0.8.35+commit.47b9dedd')
+    check(re.search(r'^Version: 0\.8\.39\+commit\.ce47f2c8(?:\.|$)', version, re.MULTILINE),
+          'Expected solc 0.8.39+commit.ce47f2c8')
     payload = {
         'language': 'Solidity',
         'sources': {path: {'content': source} for path, source in sources.items()},
@@ -99,7 +99,7 @@ def main(repo, solc):
         return statements
 
     ordered(POOL + 'QuestionForker.sol', 'QuestionForker', 'forkZoltarWithOwnEscalationGame', [
-        'ISecurityPoolNative securityPool = ISecurityPoolNative(questionLedger.securityPoolFactory().securityPoolOf(questionLedger))',
+        'ISecurityPool securityPool = ISecurityPool(questionLedger.securityPoolFactory().securityPoolOf(questionLedger))',
         '(bool isFixed, ) = _inheritedFixedOutcome(securityPool, questionLedger)',
         "require(!isFixed, 'Forked')",
         'securityPool.forkWithReporterQuestion(questionLedger, msg.sender)',
@@ -119,10 +119,10 @@ def main(repo, solc):
     ])
     ordered(ENTRY, 'SecurityPoolReporterLedger', '_sealFork', [
         '_sealBook(universeId, book)',
-        'uint256 prepared = zoltar.getMigrationRepBalanceAttoRep(address(this), universeId)',
+        'uint256 prepared = zoltar().getMigrationRepBalanceAttoRep(address(this), universeId)',
         "require(prepared <= book.liveAttoRep, 'Reporter migration exceeds live inventory')",
         'uint256 remaining = book.liveAttoRep - prepared',
-        'if (remaining != 0) { IERC20(address(zoltar.getRepToken(universeId))).safeApprove(address(zoltar), remaining); zoltar.addRepToMigrationBalance(universeId, remaining); }',
+        'if (remaining != 0) { IERC20(address(zoltar().getRepToken(universeId))).safeApprove(address(zoltar()), remaining); zoltar().addRepToMigrationBalance(universeId, remaining); }',
         'emit ReporterForkFrozen(universeId, book.liveAttoRep, book.finalAttoRep)',
     ])
 
@@ -133,8 +133,8 @@ def main(repo, solc):
     expected = [
         '(Book storage book, Question memory state) = _liveQuestion(universeId, questionId, 0)',
         "require(state.balanceAttoRep != 0, 'Triggering question lacks fork admission REP')",
-        'uint256 threshold = zoltar.getForkThresholdAttoRep(universeId)',
-        'IERC20 repToken = IERC20(address(zoltar.getRepToken(universeId)))',
+        'uint256 threshold = zoltar().getForkThresholdAttoRep(universeId)',
+        'IERC20 repToken = IERC20(address(zoltar().getRepToken(universeId)))',
         None,
         None,
         'state.balanceAttoRep -= haircut',
@@ -143,8 +143,8 @@ def main(repo, solc):
         '_changeFinality(book, state.finalAfter, haircut, false)',
         '_writeQuestion(book, questionId, state)',
         'emit ReporterBalanceChanged(universeId, questionId, state.balanceAttoRep)',
-        'repToken.safeApprove(address(zoltar), threshold)',
-        'zoltar.forkUniverse(universeId, questionId, threshold)',
+        'repToken.safeApprove(address(zoltar()), threshold)',
+        'zoltar().forkUniverse(universeId, questionId, threshold)',
         '_sealFork(universeId, book)',
     ]
     check(len(statements) == len(expected) and all(
@@ -170,7 +170,7 @@ def main(repo, solc):
             return 'threshold'
         if kind == 'MemberAccess' and compact(node) == 'state.balanceAttoRep':
             return 'escrow'
-        if kind == 'FunctionCall' and compact(node) == 'zoltar.forkBurnDivisor()':
+        if kind == 'FunctionCall' and compact(node) == 'zoltar().forkBurnDivisor()':
             return 'divisor'
         if kind == 'BinaryOperation' and node['operator'] in {'<', '-', '/'}:
             left = lower(node['leftExpression'])

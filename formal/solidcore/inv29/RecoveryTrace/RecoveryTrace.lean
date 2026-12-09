@@ -48,6 +48,8 @@ structure Frame where
   challenge : Nat
   chainId : Nat
   minimum : Nat
+  /-- The feed's immutable dispute uncertainty, passed to the capital ledger. -/
+  uncertainty : Nat
 
 structure Reads where
   now : Nat
@@ -89,6 +91,7 @@ def input (f : Frame) (r : Reads) (e : Entry) : Input :=
     chainId := f.chainId
     baseFee := r.fee
     ceiling := f.candidate.ceiling
+    uncertainty := f.uncertainty
     validated := some (original f, r.price) }
 
 def reason (f : Frame) (r : Reads) : Reason := validate (config f) (projectState f) (context f r)
@@ -232,7 +235,9 @@ theorem accepted_expiry (f : Frame) (r : Reads) (e : Entry)
       expiry (replayWrites f.storage tail) (input f r e) = expiry f.storage (input f r e)) ∨
     (expiry (replayWrites f.storage tail) (input f r e) =
         some (original f + window (config f)) ∧
-      ∃ writes, tail = writes ++ [.checkpoint r.price (original f + window (config f)),
+      ∃ writes, tail = writes ++
+        [.checkpoint r.price (original f + window (config f))
+          (replayWrites f.storage writes slots.epoch) f.uncertainty,
         .operations f.candidate.id f.candidate.sponsor])) := by
   have valid := (of_decide_eq_true (accepted_validation_is_fresh accepted)).2
   refine ⟨valid, ?_⟩

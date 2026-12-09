@@ -9,7 +9,7 @@ minima as an independent specification of the median.
 | Catalog clause | Lean result |
 | --- | --- |
 | The non-decision threshold is reached exactly when at least two balances reach it, equivalently when the median reaches it. | `nondecision` proves the equivalence for every threshold, including zero and equality with the median. `at_threshold` names the equality case. `active_nondecision` and `refreshed_nondecision` cover the started-game view and refreshed cache comparison. |
-| At or below the median, the result is None. | `at_or_below` proves the inclusive boundary. `at_median` applies it to the verifier's returned median. |
+| At or below the median, the result is None. | `at_or_below` proves the inclusive boundary. `at_median` applies it to the library's returned median. |
 | Above the median, a strict leader wins. | `above` characterizes each labeled return. The leader need only exceed the other two balances. It can be below, equal to, or above the cost. |
 | A nonempty top tie gives None. | `above` characterizes None above the median. `nonzero_top_tie` extends this to all costs and covers two-way and three-way top ties. A tie below the maximum permits the strict leader to win above the median. |
 | An empty game gives Invalid at positive cost. | `empty_game` proves Invalid at every positive cost and None at zero cost. |
@@ -17,16 +17,17 @@ minima as an independent specification of the median.
 
 ## Solidity correspondence
 
-The source binding uses commit `54eed6d8e85dab24567ccb8e780a0c5e9d1f9677`.
-The checker compares the INV-23 required property and source files in the correspondence
-against that commit before obtaining typed ASTs from solc. Declaration IDs
+The source binding uses main `4e35331bccf864d51559617cd82986ab517b20bc`.
+The checker compares the INV-23 required property and every file in the import
+closure of the bound sources against that commit, after obtaining typed ASTs from
+solc 0.8.39 under the main compiler profile. Declaration IDs
 check the call targets, and the enum declaration checks the result labels. The
 binding uses the following source-to-model correspondence.
 
 - `EscalationGameCalculations.getOutcomeBalancesAttoRep` supplies the stored
   balances in slots 0, 1, and 2. `BinaryOutcomes.BinaryOutcome` orders these as
   Invalid, Yes, and No, with None at 3. `EscalationGame` inherits those reads.
-- `EscalationGameProofVerifier.medianBalanceAttoRep` returns the first
+- `EscalationGameMath.medianBalanceAttoRep` returns the first
   balance lying inclusively between the other two and otherwise returns No's
   balance. These are the branches in `solidityMedian`. The two threshold
   guards call `_countBalancesAtLeast`, which increments a zero-initialized
@@ -36,16 +37,18 @@ binding uses the following source-to-model correspondence.
   and `leader` preserve that branch order and the three pairs of strict
   comparisons. `getQuestionResolution` supplies the current cost from
   `totalCostAttoRep`; `getBindingCapitalAttoRep` directly returns the median.
-- The factory deploys the verifier and passes its address into game creation.
-  The game's base constructor stores that address as an immutable.
-  `hasReachedNonDecision` delegates to this verifier once the start bond is
-  positive. `_initializeStartParams` requires a positive start bond and a
+- The median, count, resolution and strict-leader functions are internal
+  functions of the `EscalationGameMath` library. Main moved them there from the
+  former external `EscalationGameProofVerifier` without changing their bodies; only
+  visibility and `calldata` to `memory` changed. `hasReachedNonDecision` calls
+  the library once the start bond is positive. `_initializeStartParams` requires a positive start bond and a
   strictly greater threshold.
 - `EscalationGameDepositDelegate._appendDeposit` refreshes the cache after
   writing the updated balance and uses its inclusive threshold comparison
-  for `NonDecisionState.Local`. The carry entry point delegates the
-  initialization, and `_finalizeForkCarrySnapshot` refreshes after all
-  three balances have been set, then uses the same comparison for
+  for `NonDecisionState.Local`. The carry entry point
+  `EscalationGameCarry.initializeForkCarry` delegates to
+  `EscalationGameDepositDelegate.initializeForkCarry`, which writes all three
+  inherited balances, refreshes once, then uses the same comparison for
   `NonDecisionState.InheritedThresholdTie`. `_refreshCurveCrossing` reads
   the median via the game interface and skips the cache write only on
   equality. `refreshed_nondecision` proves the threshold comparison even
@@ -63,21 +66,20 @@ binding uses the following source-to-model correspondence.
   Curve evaluation, finality, authorization, snapshot validity and
   reachability of balances are outside the claim.
 - The source correspondence is a translation of the pinned branches, checked
-  against their typed calls and labels. It assumes canonical verifier and
-  delegate wiring and successful reads and cache refreshes. The Lean kernel
+  against their typed calls and labels. It assumes canonical delegate wiring and successful reads and cache refreshes. The Lean kernel
   checks the arithmetic and branch claims. Solidity-to-EVM compilation
   correctness and universal bytecode equivalence are outside the proof.
 
 ## Validation
 
-From the repository root, use native solc 0.8.35 and Lean 4.36.0.
+From the repository root, use native solc 0.8.39 and Lean 4.36.0.
 
 ```sh
 python3 -IB formal/solidcore/inv23/check.py --solc /path/to/solc --lean /path/to/lean
 ```
 
-The AST pass mirrors the repository's in-memory pragma substitution and import
-alias for OpenOracle. No imported Solidity source is edited.
+The AST pass mirrors the main compiler profile's in-memory pragma substitution
+for OpenOracle, WETH9 and Multicall3, and the OpenOracle import alias. No imported Solidity source is edited.
 
 `bun run ensure-contract-artifacts` checks the current artifact set before
 the following local Anvil fixtures. They exercise deployed bytecode, while
@@ -105,7 +107,7 @@ bun ./tooling/testing/bun-test.mts --preload ./bun-test-setup.ts \
   solidity/ts/tests/auditChildFeeRestart.test.ts
 ```
 
-The pure verifier fixture covers all 125 labeled small triples, including the
+The pure-math fixture covers all 125 labeled small triples, including the
 zero triple and both kinds of ties, and tests costs and thresholds around the
 median. The other fixtures exercise the live ordinary views and local and
 inherited threshold paths, including the prepared-game guard. The filtered

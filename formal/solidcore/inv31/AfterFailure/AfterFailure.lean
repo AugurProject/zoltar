@@ -23,11 +23,11 @@ theorem addressExtent (n returned : Nat) (input : n ≤ 512) (output : returned 
   omega
 
 theorem batchHeap (seen : Nat) (slots : seen < 59) :
-    4 + 17 * 20 + 1 + seen * 58 + 58 ≤ 4096 := by omega
+    4 + 11 * 20 + 1 + seen * 58 + 58 ≤ 4096 := by omega
 
 theorem setupPrice (gas : Nat)
-    (bound : gas ≤ entryGas + getterGas + memCost 5 + 800 - 3 * 2500 - 2000) :
-    gas ≤ 5299 := by simpa [entryGas, getterGas, memCost] using bound
+    (bound : gas ≤ entryGas + getterGas + memCost 5 + 800 - 5 * 2500 - 2000) :
+    gas ≤ 5224 := by simpa [entryGas, getterGas, memCost] using bound
 
 theorem slotCount (ops : List Slot) (positive : ∀ op ∈ ops, 0 < op.allowance)
     (registration : budget ops ≤ 6000000) : ops.length ≤ 59 := by
@@ -58,7 +58,7 @@ theorem returnedFailure (gas limit access spent bytes used expansionWords : Nat)
 -- 45,000 even if an ordinary failed bounded CALL uses its full allowance.
 def costed (op : Slot) : Prop :=
   (op.allowance + 62) / 63 ≤ 93651 ∧
-  (op.eligible = true → op.before ≤ 49000 ∧ op.attempt ≤ op.allowance + 5700) ∧
+  (op.eligible = true → op.before ≤ 49000 ∧ op.attempt ≤ op.allowance + 5800) ∧
   (op.eligible = false → op.before ≤ 51200 ∧ op.attempt = 0)
 
 def warm (op : Slot) : Prop := op.eligible = true → op.before ≤ 43000
@@ -70,7 +70,7 @@ theorem localPrices {eligibleGas returnedGas skippedGas postEligibleGas n w d x 
     (after : postEligibleGas ≤ slotGas - 7 * 2000 + (memCost (w+d) - memCost w))
     (skipped : skippedGas ≤ slotGas - 4 * 2000 + skipEvent + (memCost (w+d) - memCost w))
     (event : returnedGas ≤ prefixCost + 2600 + dataSuffix + 3 * words n + (memCost (x+y) - memCost x)) :
-    eligibleGas ≤ 49000 ∧ postEligibleGas ≤ 43000 ∧ skippedGas ≤ 51200 ∧ returnedGas ≤ 5700 := by
+    eligibleGas ≤ 49000 ∧ postEligibleGas ≤ 43000 ∧ skippedGas ≤ 51200 ∧ returnedGas ≤ 5800 := by
   have sm := (expansion slotMem dslot).1 rfl
   have em := (expansion eventMem devent).2 rfl
   dsimp [slotGas, skipEvent, prefixCost, dataSuffix, words] at *

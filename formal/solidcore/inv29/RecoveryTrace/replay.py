@@ -139,7 +139,7 @@ def bind(obs, result, sources):
     verify(feed('_validateSettledReport'), [
         'isPriceReportingOpen(universeId())', 'uint48 finalReportTimestamp',
         'uint24 numReports', '= openOracle.storedGame(reportId);',
-        'numReports == type(uint24).max', 'numReports == 0 || !_isProfitableForExposure(amount1, aggregateExposureAttoEth())',
+        'numReports == type(uint24).max', '!_isProfitableForExposure(amount1, aggregateExposureAttoEth())',
         'amount2 < minimumToken2ReportAttoRep()', 'priceTimestamp = uint256(finalReportTimestamp) + settlementTime;',
         'priceTimestamp < lastSettlementTimestamp', '!_isFreshPriceTimestamp(priceTimestamp)',
         'price = Math.mulDiv(amount2, SecurityPoolUtils.PRICE_PRECISION, amount1);',
@@ -156,16 +156,20 @@ def bind(obs, result, sources):
     verify(feed('_executeReportOperations'), [
         'operationBatches[reportId]', 'if (batch.operations.length == 0) return;',
         'for (uint256 index = 0; index < batch.operations.length; index++)',
-        'abi.encodeCall(IReportOperations.executeReportOperation, (sponsor, ownerData))',
+        'abi.encodeCall(IReportOperations.executeReportOperation, (sponsor, operation.data))',
     ], ordered=True)
     ledger = 'SecurityPoolCapitalLedger'
     delegate = 'SecurityPoolCapitalLifecycleDelegate'
+    # The feed calls the ledger directly; the ledger admits only its pool's canonical feed.
+    verify(member(obs.STATO + ledger + '.sol', ledger, 'onlyPriceFeed', 'ModifierDefinition'), [
+        "require(msg.sender == ISecurityPool(securityPool()).priceFeed(universeId()), 'Only canonical shared feed');",
+    ])
     verify(member(obs.STATO + ledger + '.sol', ledger, 'acceptPrice'), [
-        'msg.sender == securityPool', '_checkpointAccounting();',
-        'abi.encodeCall(lifecycleDelegate.acceptPrice, (feed, price, validUntil))',
+        'external onlyPriceFeed', '_checkpointAccounting();',
+        'abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.acceptPrice, (price, validUntil, epoch, uncertainty))',
     ], ordered=True)
     verify(member(obs.STATO + ledger + '.sol', ledger, 'executeReportOperation'), [
-        'msg.sender == ICapitalLedgerAccounting(securityPool).priceFeed(universeId())',
+        'external onlyPriceFeed',
     ])
     verify(member(obs.STATO + delegate + '.sol', delegate, 'acceptPrice'), [
         'external onlyDelegateCall', 'priceValidUntil = validUntil;',
@@ -179,8 +183,8 @@ def main():
     args = parser.parse_args()
     obs = dependencies()
     require('version 4.36.0,' in obs.run([args.lean, '--version']), 'Expected Lean 4.36.0')
-    require(re.search(r'^Version: 0\.8\.35\+', obs.run([args.solc, '--version']), re.M),
-            'Expected solc 0.8.35')
+    require(re.search(r'^Version: 0\.8\.39\+', obs.run([args.solc, '--version']), re.M),
+            'Expected solc 0.8.39')
     # Resolve relative executable paths before invoking Lean in a temporary directory.
     args.lean = str(Path(args.lean).resolve()) if os.sep in args.lean else args.lean
     result, sources = obs.compile_sources(args.solc, obs.pinned_sources())

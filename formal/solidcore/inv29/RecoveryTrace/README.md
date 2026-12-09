@@ -1,7 +1,7 @@
 # INV-29 recovery trace
 
-This package extends [INV-29](../Inv29.lean) at baseline
-`1214396fdf` and consumes
+This package extends [INV-29](../Inv29.lean) at main
+`4e35331bcc` and consumes
 [INV-28 ObservationWrites](../../inv28/ObservationWrites/README.md). It checks
 the literal [catalogue entry](../../../../docs/reference/invariants.html#inv-29).
 
@@ -61,11 +61,11 @@ the literal [catalogue entry](../../../../docs/reference/invariants.html#inv-29)
   paths. In particular the newer accepted branch inherits INV-28's
   subtraction, product and epoch checks and uint48 expiry bound.
   The projected getter includes the zero-clock case. A successful
-  canonical checkpoint forwards the exact deadline through
-  `SecurityPool.onSharedPriceAccepted` to the registered capital ledger.
-  The pool authenticates the canonical feed. The initialized ledger
-  authenticates the pool, checkpoints accounting and delegates with that
-  unchanged deadline. The lifecycle delegate writes it to the ledger's
+  canonical checkpoint calls the universe's capital ledger `acceptPrice`
+  directly with the exact deadline, the new epoch and the feed's immutable
+  uncertainty (`accepted_expiry` records all four arguments). The ledger's
+  `onlyPriceFeed` modifier admits only its pool's canonical feed. The ledger
+  checkpoints accounting and delegates with that unchanged deadline. The lifecycle delegate writes it to the ledger's
   `priceValidUntil` in the ledger storage context. These downstream
   statements describe the successful call path and its writer, without
   modeling subsequent ledger state changes.
@@ -100,7 +100,7 @@ premises from a deployed instance.
 
 ## Focused replay
 
-Use Python 3.9 or later, Lean 4.36.0 and native solc 0.8.35. Run from the
+Use Python 3.9 or later, Lean 4.36.0 and native solc 0.8.39. Run from the
 repository root.
 
 ```sh

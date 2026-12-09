@@ -6,6 +6,7 @@ set_option maxRecDepth 4096
 
 def calls : Calls Nat where
   price := fun _ => 1
+  initialized := fun _ => true
   blocked := fun _ => false
   returned := fun call balance =>
     if call.wrapperSender = env.feed ∧ call.target = env.ledger ∧
@@ -40,14 +41,14 @@ theorem example_failure_preserves_next_dispatch :
       observedAttempts = [attempted 0 true, attempted 1 false, event] ++ later := by
   exact adjacent_after_failure request saved env calls [first] [] refused last
     initialBalance intermediateBalance finalBalance [attempted 0 true] observedAttempts
-    example_registration rfl rfl rfl (by decide) (by decide) (by decide) (by decide)
+    example_registration rfl rfl rfl rfl (by decide) (by decide) (by decide) (by decide)
     (by decide) remaining example_completion
 
 theorem example_exact_next_call :
     step (context saved env) saved.batch (ledger env calls) 2 last intermediateBalance =
       some (attempted 2 true, finalBalance) :=
   next_dispatch saved env calls 2 last intermediateBalance remaining
-    example_failure_preserves_next_dispatch.1 (by decide) rfl rfl (by decide)
+    example_failure_preserves_next_dispatch.1 (by decide) rfl rfl rfl (by decide) (by decide)
 
 /-- Actual guard samples and the gas remaining at the outer return satisfy
 the forward theorem, independently of the observed call return flags. -/

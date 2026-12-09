@@ -1,33 +1,36 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity 0.8.35;
+pragma solidity 0.8.39;
 
 import { IReportOperations } from "solidity/contracts/statoblast/interfaces/IReportOperations.sol";
 import { DelegateCall } from "solidity/contracts/statoblast/DelegateCall.sol";
 import { Math } from "solidity/contracts/statoblast/openOracle/openzeppelin/contracts/utils/math/Math.sol";
 
-interface ISharedPoolSecurityPoolPriceCheckpoint {
-	function capitalLedger(uint248) external view returns (IReportOperations);
-}
-
-interface ICapitalLedgerAccounting {
+// The fixture feed answers both security-pool reads the production code makes.
+interface ISecurityPool {
+	function capitalLedger(uint248) external view returns (address);
 	function priceFeed(uint248) external view returns (address);
 }
 
 contract SecurityPoolCapitalLedger {
-	address public immutable securityPool;
+	address private immutable pool;
+	address private commitmentIndex = address(1);
 	bool private entered;
 	address private reportOwner;
 	mapping(address => uint256) public principal;
 
 	constructor(address sponsor) {
-		securityPool = msg.sender;
+		pool = msg.sender;
 		principal[sponsor] = 5;
 	}
 
+	function securityPool() public view returns (address) { return pool; }
 	function universeId() private pure returns (uint248) { return 1; }
 
+	@FEED_GUARD@
+	@INITIALIZED@
 	@OWNER@
 	@WRAPPER@
+	@ALLOWLIST@
 
 	// A fixture principal account, with ordinary insufficient-balance rejection.
 	function withdrawPrincipal(uint256 amount, address) external {
@@ -46,7 +49,6 @@ contract Feed {
 	uint256 private constant settlementTime = 0;
 	uint256 private constant lastPrice = 1;
 	uint256 private constant reportIdForFixture = 1;
-	address private immutable securityPool = address(this);
 	SecurityPoolCapitalLedger private immutable ledger;
 	struct Candidate { address sponsor; }
 	mapping(uint256 => Candidate) public reports;
@@ -58,6 +60,7 @@ contract Feed {
 	constructor() { ledger = new SecurityPoolCapitalLedger(msg.sender); }
 
 	function universeId() private pure returns (uint248) { return 1; }
+	function securityPool() private view returns (ISecurityPool) { return ISecurityPool(address(this)); }
 	function capitalLedger(uint248) external view returns (address) { return address(ledger); }
 	function priceFeed(uint248) external view returns (address) { return address(this); }
 	function getSettlementCallbackGasLimit() private pure returns (uint32) { return @BASE_CALLBACK@; }
@@ -70,7 +73,6 @@ contract Feed {
 
 	@REFUND@
 	@REGISTER@
-	@ALLOWLIST@
 	@LOOP@
 
 	function registrationData() external view returns (bytes memory) {

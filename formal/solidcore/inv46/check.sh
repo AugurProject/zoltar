@@ -6,7 +6,7 @@ repo=$(git -C "$here" rev-parse --show-toplevel)
 # Let elan select the toolchain before changing into the scratch directory.
 lean_prefix=$("${LEAN:-lean}" --print-prefix)
 lean="$lean_prefix/bin/lean"
-solc=$(realpath "$(command -v "${SOLC_035:-solc-0.8.35}")")
+solc=$(realpath "$(command -v "${SOLC_039:-solc-0.8.39}")")
 if [[ $("$lean" --version) != 'Lean (version 4.36.0,'* ]]; then
   echo 'Expected Lean 4.36.0' >&2
   exit 1

@@ -240,7 +240,7 @@ private theorem complete_safe (safe : Safe s) : Safe (complete cfg s ctx) := by
   split
   · exact safe
   simp only [Safe, zero, Nat.zero_add]
-  split <;> split <;> simp
+  split <;> split <;> decide
 
 theorem single_local_batch (cfg : Config) (reportedAt canonicalAt : Nat) (actions : List Action) :
     (run cfg (requested reportedAt canonicalAt) actions).batchRuns ≤ 1 := by

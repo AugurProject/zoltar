@@ -10,12 +10,12 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 CONTRACTS = REPO / 'solidity/contracts/statoblast'
 SOURCES = {
-    'SharedPoolPriceFeed.sol': '870fbf35ba8644a742e70a51a2a8947c53e0c3257f97c442c11510fe03b1b1dc',
-    'SharedPoolReportEscrow.sol': '57d435fa640cef0ce011a52bd796c50c686677dd5578240dd23cac8da5cdbf9e',
-    'OraclePriceTypes.sol': '378c11bb635874b4c7128c761818b37336f47afc6e357e9d39947a312c544095',
-    'SecurityPool.sol': '62215eb06da7b5b9b78943173d61910540f185a1c773335a86b4e9c1446795bc',
-    'SecurityPoolCapitalLedger.sol': '4fe3bf2ccce08870aad6175cc035b0a85dc4389cb49fbed9c108a87bc09c8869',
-    'SecurityPoolCapitalLifecycleDelegate.sol': '641935651d95cbaa6359f2b22fac82f05e23379b1b95ee7873b0d2154e585b71',
+    'SharedPoolPriceFeed.sol': '781a237ffa6cb06a7f946c5f729b3c6e0c6210c17f9e4c9ecd79618cedfeb668',
+    'SharedPoolReportEscrow.sol': '7c22ebafe00e2031038e13215ad486e7b5045aa4ee85201443609c3dcaa609ab',
+    'OraclePriceTypes.sol': '5d3a3ecb5de5a3a46d5e74640d34474de2c0e98de90369d8634b20a92fe840f6',
+    'SecurityPool.sol': '866c46883d39d9a53ba51cee8b8e539333bb1d1d420e0dab1d0b19df89ed5184',
+    'SecurityPoolCapitalLedger.sol': '34853c32c53ec35e54b2bf350d333621769c78812e7535744a5dcc3f0b55cbe5',
+    'SecurityPoolCapitalLifecycleDelegate.sol': '24f37e3e5c81080b944a04e97d301619642f18153ad3bc20e3b5ef34a03d09a9',
     'openOracle/OpenOracle.sol': '7afa3edc2c0fb21ea560e67ad5220e461e9b5d3ef9dd68d18081ffef2d157728',
 }
 CLAIM = (

@@ -25,13 +25,19 @@ def body_at(source, pos):
 
 
 def allocator_census(artifact):
-    yul = artifact['irOptimized'].split('object "SharedPoolPriceFeed_53508_deployed"')[1]
-    yul = yul.split('object "SharedPoolReportEscrow_53864"')[0]
+    yul = artifact['irOptimized'].split('object "SharedPoolPriceFeed_49102_deployed"')[1]
+    yul = yul.split('object "SharedPoolReportEscrow_49458"')[0]
     yul = ' '.join(re.sub(r'/\*.*?\*/|///[^\n]*', '', yul, flags=re.S).split())
     assert 'mstore(64, memoryguard(0x80))' in yul
     funcs = {m[1]: body_at(yul, m.end()) for m in re.finditer(r'function (\w+)\(', yul)}
-    assert 'add(memPtr, 128)' in funcs['finalize_allocation_25592']
     assert 'add(memPtr, and(add(size, 31), not(31)))' in funcs['finalize_allocation']
+    # Fixed-size allocators: each advances the free pointer by at most 640 bytes.
+    fixed = {}
+    for name, body in funcs.items():
+        if name.startswith('finalize_allocation_'):
+            size = int(re.match(r'\s*let newFreePtr := add\(memPtr, (\d+)\)', body)[1])
+            assert size <= 640, (name, size)
+            fixed[name] = size
 
     def calls(body):
         return [s for s in re.findall(r'\b(\w+)\(', body) if s in funcs]
@@ -51,34 +57,30 @@ def allocator_census(artifact):
         for alloc, args in re.findall(r'\b(finalize_allocation\w*)\(([^()]*)\)', body):
             base, *size = (arg.strip() for arg in args.split(','))
             assert re.search(r'let ' + base + r' := mload\(\s*(?:0x40|64)\)', body)
-            if alloc == 'finalize_allocation_25592':
+            if alloc in fixed:
                 assert not size
                 continue
             arg, = size
-            if arg.isdecimal():
-                assert int(arg) <= 640
-            elif arg == 'var_reason_mpos':
-                assert body[:body.index('finalize_allocation(memPtr, var_reason_mpos)')].count(arg + ' :=') == 1
-                assert arg + ' := 96' in body
+            if re.fullmatch(r'0x[0-9a-f]+|\d+', arg):
+                assert int(arg, 0) <= 640
             else:
-                clipped = (r'let ' + arg + r' := (\d+) if gt\(\s*(\d+|' + arg +
+                clipped = (r'let ' + arg + r' := (0x[0-9a-f]+|\d+) if gt\(\s*(0x[0-9a-f]+|\d+|' + arg +
                            r'), returndatasize\(\)\) \{ ' + arg + r' := returndatasize\(\) \} ' +
                            r'finalize_allocation\(' + base + ', ' + arg + r'\)')
                 match = re.search(clipped, body)
-                assert match and int(match[1]) <= 640 and match[2] in (match[1], arg)
+                assert match and int(match[1], 0) <= 640 and match[2] in (match[1], arg)
         return total
 
     dispatch = re.sub(r'\s+', '', funcs['fun_executeReportOperations'])
     for step in ('let_1:=add(dataSlot,4)ifiszero(sload(_1)){leave}',
                  'ifiszero(lt(var_index,sload(_1))){break}',
                  'storage_array_index_access_struct_Operation_storage_dyn__ptr(_1,var_index)',
-                 'let_6:=add(dataSlot,3)', 'and(sload(_6),0xffffffffffff)',
-                 'let_9:=sload(0x08)expr_1:=iszero(lt(_9,sload(add(dataSlot,1))))',
-                 'let_10:=sload(0x08)expr_2:=iszero(gt(_10,sload(add(dataSlot,2))))',
-                 'let_4:=0x20ifgt(0x20,returndatasize()){_4:=returndatasize()}finalize_allocation(_2,_4)',
-                 'mstore(memPtr_1,length)', 'finalize_allocation(memPtr_1,sub(ret,memPtr_1))',
-                 'finalize_allocation(expr_mpos,_16)', 'pop(extract_returndata())',
-                 'let_18:=mload(0x40)mstore(_18,iszero(iszero(var_success)))log4'):
+                 'let_7:=add(dataSlot,0x03)', 'and(sload(_7),0xffffffffffff)',
+                 'let_11:=sload(0x08)expr_1:=iszero(lt(_11,sload(add(dataSlot,0x01))))',
+                 'let_12:=sload(0x08)expr_2:=iszero(gt(_12,sload(add(dataSlot,2))))',
+                 'let_5:=0x20ifgt(0x20,returndatasize()){_5:=returndatasize()}finalize_allocation(_3,_5)',
+                 'finalize_allocation(expr_mpos,_15)', 'pop(extract_returndata())',
+                 'let_17:=mload(0x40)mstore(_17,iszero(iszero(var_success)))log4'):
         assert step in dispatch, step
     assert 'sload(' in funcs['storage_array_index_access_struct_Operation_storage_dyn__ptr']
 
@@ -87,43 +89,62 @@ def allocator_census(artifact):
         body = body_at(yul, branch.start())
         if set(calls(body)) & {'fun_recoverReport', 'fun_completeReport'}:
             roots[branch[1]] = count(body, set())
-    assert roots == {'0x75364c7f': 17, '0xa12a1cd4': 17, '0xa9582dc4': 16}
+    assert roots == {'0x75364c7f': 11, '0xa12a1cd4': 11, '0xa9582dc4': 10}
     print('Prefix allocator counts', roots, flush=True)
 
 
+# Storage reads warmed before the first slot: the operation array length (read by the
+# batch-entry check, then by the loop condition and the bounds check) and lastPrice (read
+# or written by every completion that reaches dispatch).
+COMMON = (11369, 16541, 16999, 17015)
+# Batch deadline and price bounds, read in the feed frame by an eligible slot before its CALL.
+CONDITION = (16573, 17004, 17020)
+
+
 def warm_pricing(artifact, pool, source):
-    deployed = bytes.fromhex(artifact['evm']['deployedBytecode']['object'])
-    getter = bytes.fromhex(pool['evm']['deployedBytecode']['object'])
-    # Operations.length is warmed before entry GAS. Last price is read or written
-    # by the completion path. An eligible caller reads all three batch conditions
-    # before its external CALL. The parent accesses survive a child revert.
-    common = [15886, 10682, 16754, 16770]
-    condition = [15916, 16775, 16759]
-    for pc in [15732] + common + condition:
-        assert deployed[pc] == 0x54
-    assert deployed[16752:16755] == deployed[16768:16771] == bytes.fromhex('600854')
-    for pc in common + condition:
-        assert sum(count for lo, hi, count in batch.SLOT if lo <= pc <= hi) == 1
-    for pc, op in [(11744, 0x3b), (11760, 0x3c), (15848, 0xfa)]:
-        assert deployed[pc] == op
-        assert sum(count for lo, hi, count in batch.ENTRY if lo <= pc <= hi) == 1
-    assert deployed[11743] == deployed[11759] == 0x30
-    assert getter[3568] == 0x54
-    assert sum(count for lo, hi, count in batch.GETTER if lo <= 3568 <= hi) == 1
+    code = bytes.fromhex(artifact['evm']['deployedBytecode']['object'])
+    for pc in COMMON + CONDITION:
+        assert code[pc] == 0x54
+    assert code[16997:17000] == code[17013:17016] == bytes.fromhex('600854')
+    results = batch.prices(artifact, pool)[0]
+    slot = results['slotGas']
+    warm = {**batch.TARIFF, **{(pc, 0x54): 100 for pc in COMMON}}
+    first, _ = batch.price(artifact, batch.SLOT, {batch.GUARD_GAS + 1, batch.SLOT}, warm)
+    hot = {**warm, **{(pc, 0x54): 100 for pc in CONDITION}}
+    later, _ = batch.price(artifact, batch.SLOT, {batch.GUARD_GAS + 1, batch.SLOT}, hot)
+    assert first[batch.GUARD_GAS + 1] <= slot - 4 * 2000 and first[batch.SLOT] <= slot - 4 * 2000
+    assert later[batch.GUARD_GAS + 1] <= slot - 7 * 2000
+    # In the prelude the clone's own code (both binding-word reads) and the security pool are
+    # warm, and the getter's capitalLedger mapping slot was read by the pool's exposure getter.
+    _, seen = batch.price(artifact, batch.ENTRY_GAS + 1, {batch.LOOP})
+    accesses = sorted(pc for pc in seen if code[pc] in (0x3b, 0x3c, 0xf1, 0xfa, 0x31, 0x3f))
+    assert accesses == [12185, 12197, 12958, 12970, 16501], accesses
+    # Each EXTCODESIZE and EXTCODECOPY takes ADDRESS, the executing clone itself.
+    for pc in (12185, 12958, 12197, 12970):
+        assert code[pc - 1] == 0x30
+    pricing = {(12185, 0x3b): 100, (12958, 0x3b): 100, (12197, 0x3c): 106, (12970, 0x3c): 106,
+               (16501, 0xfa): 100}
+    entry, _ = batch.price(artifact, batch.ENTRY_GAS + 1, {batch.LOOP}, {**batch.TARIFF, **pricing})
+    pool_code = bytes.fromhex(pool['evm']['deployedBytecode']['object'])
+    _, pool_seen = batch.price(pool, 0, set(), calldata=batch.GETTER)
+    reads = [pc for pc in pool_seen if pool_code[pc] == 0x54]
+    assert reads == [2342], reads
+    getter, _ = batch.price(pool, 0, set(), {**batch.TARIFF, (2342, 0x54): 100}, calldata=batch.GETTER)
     for expression in ['if (batch.operations.length == 0) return;',
                        'block.timestamp <= batch.deadline && lastPrice >= batch.minimumPrice && lastPrice <= batch.maximumPrice',
                        'if (!_isProfitableForExposure(amount1, aggregateExposureAttoEth()))',
-                       'oracleExposure(universeId())', 'capitalLedger(universeId())',
+                       'return securityPool().oracleExposure(universeId());',
+                       'address ledger = address(securityPool().capitalLedger(universeId()));',
                        'emit PriceReported(reportId, lastPrice', 'emit PriceReportRejected(reportId, reason']:
         assert expression in source
     pool_source = (batch.window.ROOT / 'solidity/contracts/statoblast/SecurityPool.sol').read_text()
     exposure = pool_source.split('function oracleExposure(', 1)[1].split('function ', 1)[0]
     assert 'capitalLedger[universeId].totals()' in exposure
-    assert batch.cover(artifact, batch.SLOT) == 56096
-    assert batch.cover(artifact, batch.ENTRY, ((15806, 32),)) == 10507
-    assert batch.cover(pool, batch.GETTER) == 3477
-    assert (56096 - 2000 * len(common), 56096 - 2000 * (len(common) + len(condition))) == (48096, 42096)
-    assert 10507 + 3477 + 15 + 800 - 3 * 2500 - 2000 == 5299
+    assert (results['entryGas'], results['getterGas']) == (15809, 3100)
+    assert entry[batch.LOOP] == 15809 - 5 * 2500 and getter['stop'] == 3100 - 2000
+    setup = entry[batch.LOOP] + getter['stop'] + 15 + 800
+    assert setup == 15809 + 3100 + 15 + 800 - 5 * 2500 - 2000 == 5224
+    print('Warm slot envelopes', first, later, 'warm prelude', setup, flush=True)
 
 
 if __name__ == '__main__':
@@ -132,7 +153,8 @@ if __name__ == '__main__':
     parser.add_argument('--lean', default='lean')
     args = parser.parse_args()
     artifact, file_id, source = batch.window.compile_feed(args.solc)
-    assert batch.window.check(artifact, file_id, source) == (209, 2276, 2472)
+    assert batch.window.check(artifact, file_id, source) == (250, 2282, 2478)
+    batch.check_cuts(artifact, file_id, source)
     allocator_census(artifact)
     warm_pricing(artifact, batch.compile_getter(args.solc), source)
     with tempfile.TemporaryDirectory() as work:

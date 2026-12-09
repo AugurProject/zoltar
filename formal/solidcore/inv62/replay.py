@@ -7,11 +7,12 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
-BASELINE = '3cb143ecc5d02b4683f8d2639c0fa1993a699673'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 ROOTS = ('CapitalLedger', 'CapitalRepairAuctionDelegate', 'CommitmentIndex', 'RepairAuction')
 BASE = 'contracts/statoblast/'
 AUDITS = {
@@ -26,30 +27,51 @@ def run(*args, **kwargs):
     return subprocess.check_output(args, **kwargs)
 
 
+# The branch carries one test-only difference from main: the INV-35 harness wrapper added
+# by f8787e6eb6. It is pinned here by content and is outside every compiled closure below.
+BRANCH_ONLY = {
+    'solidity/contracts/trading/test/TwoWayConstantProductMathHarness.sol':
+        'ee717e0a1b4214a388f67fba13c3786b45e7213f',
+}
+
+
 def production(compiler):
     # Check the full production source snapshot as interface-typed calls can
     # reach concrete modules outside the compiler roots used for projection.
-    drift = run('git', 'diff', '--name-only', BASELINE, '--', 'solidity/contracts', cwd=REPO)
-    if drift:
-        raise SystemExit('Source drift in audited production contracts: ' + drift.decode().strip())
+    drift = run('git', 'diff', '--name-only', BASELINE, '--', 'solidity/contracts', cwd=REPO).decode().split()
+    for path in drift:
+        if path not in BRANCH_ONLY or run('git', 'hash-object', path, cwd=REPO).decode().strip() != BRANCH_ONLY[path]:
+            raise SystemExit('Source drift in audited production contracts: ' + path)
+    sys.path.insert(0, str(HERE.parent / 'shared'))
+    from main_sources import main_compiler_sources
+    # The main compiler profile compiles OpenOracle and the imported WETH9/Multicall3
+    # sources at the main 0.8.39 pragma and aliases the vendored OpenZeppelin files.
+    profile = main_compiler_sources(REPO / 'solidity')
     entries = [f'{BASE}SecurityPool{name}.sol' for name in ROOTS]
     request = {
         'language': 'Solidity',
-        'sources': {path: {'urls': [path]} for path in entries},
+        'sources': {path: {'content': text} for path, text in profile.items()},
         'settings': {'outputSelection': {'*': {'': ['ast']}}},
     }
-    output = json.loads(run(compiler, '--base-path', '.', '--standard-json',
-                            cwd=REPO / 'solidity', input=json.dumps(request).encode()))
+    output = json.loads(run(compiler, '--standard-json', cwd=REPO / 'solidity',
+                            input=json.dumps(request).encode()))
     errors = [item['formattedMessage'] for item in output.get('errors', [])
               if item['severity'] == 'error']
     if errors:
         raise SystemExit('\n'.join(errors))
-    sources = output['sources']
-    if not set(entries) <= sources.keys():
-        raise SystemExit('Missing production compiler inputs')
+    compiled = output['sources']
+    closure, pending = set(), list(entries)
+    while pending:
+        path = pending.pop()
+        if path in closure:
+            continue
+        closure.add(path)
+        pending += [node['absolutePath'] for node in compiled[path]['ast']['nodes']
+                    if node['nodeType'] == 'ImportDirective']
+    sources = {path: compiled[path] for path in closure}
     # The checkpoint adapter is compiled in the normal build with the repository's
     # OpenOracle interface substitution. It is only part of the manual frame audit.
-    names = set(sources) | {f'{BASE}SecurityPool{name}.sol' for name in (
+    names = {path for path in closure if not path.startswith('@')} | {f'{BASE}SecurityPool{name}.sol' for name in (
         'Services', 'Settlement', 'SettlementBook', 'SettlementPricing', 'SettlementState',
     )}
     contents = {}
@@ -58,6 +80,11 @@ def production(compiler):
         contents[path] = (REPO / relative).read_bytes()
         if contents[path] != run('git', 'cat-file', 'blob', f'{BASELINE}:{relative}', cwd=REPO):
             raise SystemExit(f'Source drift from {BASELINE}: {relative}')
+    for path in closure:
+        if path.startswith('@'):
+            contents[path] = profile[path].encode()
+        elif path in profile:
+            contents[path] = profile[path].encode()
     return sources, contents
 
 
@@ -121,34 +148,34 @@ class Projection:
         self.lines.append(f'def {name} (a b : Nat) : Option Nat := {op} a b')
 
     def generate(self):
-        ledger = self.statements('CapitalLedger', 'materializeRepairAuctionBids')
+        ledger = self.statements('CapitalLedger', 'claimRepairAuctionBids')
         self.check(ledger[2]['body']['expression'],
-                   'positionIds[slot] = _materializeRepairAuctionBid(bidIds[slot])')
+                   'positionIds[slot] = _claimRepairAuctionBid(bidIds[slot])')
         takeover = self.statements('CapitalLedger', 'takeOverRepairAuctionBid')
-        self.check(takeover[2]['initialValue'], '_materializeRepairAuctionBid(bidId)')
-        delegate = self.statements('CapitalLedger', '_materializeRepairAuctionBid')
+        self.check(takeover[2]['initialValue'], '_claimRepairAuctionBid(bidId)')
+        delegate = self.statements('CapitalLedger', '_claimRepairAuctionBid')
         self.check(delegate[0]['expression'],
-                   'abi.decode(DelegateCall.invoke(address(repairAuctionDelegate), abi.encodeCall(repairAuctionDelegate.materializeBid, (bidId))), (uint96))')
+                   'abi.decode(DelegateCall.invoke(address(repairAuctionDelegate()), abi.encodeCall(SecurityPoolCapitalRepairAuctionDelegate.claimBid, (bidId))), (uint96))')
 
-        claim = self.statements('CapitalRepairAuctionDelegate', 'materializeBid')
-        self.check(claim[2]['initialValue'], 'auction.bidPosition(bidId)')
+        claim = self.statements('CapitalRepairAuctionDelegate', 'claimBid')
+        self.check(claim[2]['initialValue'], 'auction.claimBid(bidId)')
         self.check(claim[5]['initialValue'], 'owners[bidder]')
         self.check(claim[6]['initialValue'], 'state.account')
         for index, name, args, bindings in (
-            (7, 'alreadyClaimed', '(claimed : Prop)', {'repairAuctionBidClaimed[bidId]': 'claimed'}),
-            (10, 'noFill', '(lots : Nat)', {'bid.filledLots': 'lots'}),
+            (7, 'alreadyClaimed', '(claimed : Prop)', {'bid.claimed': 'claimed'}),
+            (9, 'noFill', '(lots : Nat)', {'bid.filledLots': 'lots'}),
         ):
             self.compare(name, args, claim[index]['condition'], bindings)
-        for index in (7, 10):
+        for index in (7, 9):
             self.check(claim[index]['trueBody']['expression'], 'account.positionId')
-        self.check(claim[12]['expression'], '_settleOwner(bidder)')
-        self.check(claim[19]['initialValue'], 'account.positionId')
-        self.word('lotCommitment', claim[17]['initialValue'], 'bid.filledLots',
+        self.check(claim[11]['expression'], '_settleOwner(bidder)')
+        self.check(claim[20]['initialValue'], 'account.positionId')
+        self.word('lotCommitment', claim[18]['initialValue'], 'bid.filledLots',
                   'cohort.commitmentPerLot', '*')
-        self.check(claim[17]['declarations'][0]['typeName'], 'uint256')
-        move_call = claim[23]['expression']['rightHandSide']
+        self.check(claim[18]['declarations'][0]['typeName'], 'uint256')
+        move_call = claim[24]['expression']['rightHandSide']
         self.check(move_call, 'commitmentIndex.moveRepairAuctionShare(cohort.positionId, bidder, id, principal, commitment, maxPrice)')
-        self.read(claim[25], 'account.positionId', 'id')
+        self.read(claim[26], 'account.positionId', 'id')
 
         settle = self.statements('CapitalState', '_settleOwner')
         self.check(settle[4]['initialValue'], 'commitmentIndex.claim(id)')
@@ -233,8 +260,8 @@ def main():
     engine = args.solidcore.resolve()
     bin_dir = args.toolchain.resolve() / 'bin'
     lean = bin_dir / 'lean'
-    if b'Version: 0.8.35+commit.47b9dedd.' not in run(solc, '--version'):
-        raise SystemExit('Expected solc 0.8.35')
+    if b'Version: 0.8.39+commit.ce47f2c8.' not in run(solc, '--version'):
+        raise SystemExit('Expected solc 0.8.39')
     if b'Lean (version 4.36.0,' not in run(lean, '--version'):
         raise SystemExit('Expected Lean 4.36.0')
     if run('git', 'rev-parse', 'HEAD', cwd=engine).decode().strip() != 'e35dfa436c3855f16a9ed15d251ec5c640dd4399':

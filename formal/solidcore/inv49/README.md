@@ -1,6 +1,6 @@
 # INV-49 fork admission shortfall
 
-For a successful canonical reporting-triggered fork at `3cb143ecc5`, let
+For a successful canonical reporting-triggered fork at main `4e35331bcc`, let
 `e > 0` be the triggering question's reporter balance before admission, `T`
 the threshold read by admission, and `d` Zoltar's immutable burn divisor.
 `Inv49.successfulAdmission` proves that the projected execution:
@@ -13,8 +13,8 @@ the threshold read by admission, and `d` Zoltar's immutable burn divisor.
 ## Reproduce
 
 Run from a checkout containing the pinned Git object and its Solidity sources.
-Use Python 3.10+, Lean 4.36.0 and native solc 0.8.35+commit.47b9dedd.
-`LEAN` and `SOLC_035` can point to cached executables.
+Use Python 3.10+, Lean 4.36.0 and native solc 0.8.39+commit.ce47f2c8.
+`LEAN` and `SOLC_039` can point to cached executables.
 
 ```sh
 bash formal/solidcore/inv49/replay.sh
