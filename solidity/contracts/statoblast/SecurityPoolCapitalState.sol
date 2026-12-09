@@ -3,7 +3,7 @@ pragma solidity 0.8.39;
 
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 import { Collateral } from '../Collateral.sol';
-import { ICollateralConfig } from './interfaces/ICollateralConfig.sol';
+import { ISecurityPool } from './interfaces/ISecurityPool.sol';
 import { ICapitalFeeStreams } from './interfaces/ICapitalAccounting.sol';
 import { SecurityPoolCommitmentIndex } from './SecurityPoolCommitmentIndex.sol';
 import { ISecurityPoolRepairAuctionCapital } from './interfaces/ISecurityPoolRepairAuctionCapital.sol';
@@ -11,11 +11,6 @@ import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
 import { IERC20 } from '../IERC20.sol';
 import { Zoltar } from '../Zoltar.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
-
-/// @dev The fork coordinator's registry of each universe's repair auction.
-interface ICapitalRepairAuctions {
-	function repairAuctions(uint248 universeId) external view returns (address);
-}
 
 /// @dev The ledger getters its delegates read through the ledger: its immutable
 /// configuration during a delegatecall, and every input of the static previews,
@@ -34,9 +29,11 @@ interface ICapitalHost {
 			uint96 positionId,
 			uint256 remainingLots,
 			uint256 repPerLot,
-			uint256 commitmentPerLot
+			uint256 commitmentPerLot,
+			uint256 unallocatedFeesAttoEth,
+			uint256 feesPerLot,
+			uint256 feesPerLotRemainder
 		);
-	function repairAuctionBidClaimed(uint256 bidId) external view returns (bool);
 	function forkAuthority() external view returns (address);
 	function importing() external view returns (bool);
 	function exported(address owner) external view returns (bool);
@@ -70,9 +67,8 @@ abstract contract SecurityPoolCapitalState {
 	event CommitmentCured(uint96 indexed positionId, uint256 removedCommitment);
 	event CommitmentTakenOver(uint96 indexed sourceId, uint96 indexed receiverId, uint256 commitment, uint256 takeoverRewardAttoRep);
 	SecurityPoolCommitmentIndex public commitmentIndex;
-	/// @dev Purchase fees and resolution fees vest over their own periods.
+	/// @dev Purchase fees and resolution fees vest over their own periods, in two schedules of one module.
 	ICapitalFeeStreams public feeStreams;
-	ICapitalFeeStreams public resolutionFeeStreams;
 	address public services;
 	address public forkAuthority;
 	uint256 public acceptedPrice;
@@ -81,15 +77,11 @@ abstract contract SecurityPoolCapitalState {
 	uint256 public acceptedPriceEpoch;
 	uint48 public priceValidUntil;
 	uint256 public demandAttoEth;
-	uint256 public pendingServiceCash;
 	uint256 public pendingBurnCash;
 	uint256 public totalFreeAttoRep;
 	uint256 public retirementCashAttoRep;
-	uint256 public frozenBackingAttoRep;
-	uint256 public frozenCommitmentAttoEth;
 	bool public frozen;
 	bool public importing;
-	bool public migrationPrepared;
 	bool internal entered;
 	bool internal checkpointing;
 
@@ -125,13 +117,15 @@ abstract contract SecurityPoolCapitalState {
 		return owners[owner].exported;
 	}
 
-	/// @dev Read from the ledger clone's appended bindings, also under delegatecall.
-	function universeId() public view returns (uint248 universe) {
-		(universe, ) = SecurityPoolBoundClones.universeBindings();
+	/// @dev A ledger clone binds, as ABI words: its universe, that universe's REP, the security pool,
+	/// Zoltar, the security multiplier, the minimum commitment and the lifecycle and repair auction
+	/// delegates. They are read from the clone's code, also under delegatecall.
+	uint256 internal constant CAPITAL_BINDING_WORDS = 8;
+	function universeId() public view returns (uint248) {
+		return uint248(SecurityPoolBoundClones.word(0, CAPITAL_BINDING_WORDS));
 	}
 	function repToken() public view returns (IERC20) {
-		(, address token) = SecurityPoolBoundClones.universeBindings();
-		return IERC20(token);
+		return IERC20(SecurityPoolBoundClones.boundAddress(1, CAPITAL_BINDING_WORDS));
 	}
 	/// @dev Only an accepted positive price sets a nonzero validity end.
 	function isPriceValid() public view returns (bool) {
@@ -146,12 +140,24 @@ abstract contract SecurityPoolCapitalState {
 				: conservativePrice;
 	}
 
+	uint256 internal constant REPAIR_AUCTION_FEES_PER_LOT_SCALE = 1e18;
 	struct RepairAuctionCohort {
 		ISecurityPoolRepairAuctionCapital adapter;
 		uint96 positionId;
 		uint256 remainingLots;
 		uint256 repPerLot;
 		uint256 commitmentPerLot;
+		/// @dev Cohort fees claimed from the index but not yet paid to a claimed bid.
+		/// After the last claim it holds only rounding dust, which stays in the
+		/// ledger owned by no account.
+		uint256 unallocatedFeesAttoEth;
+		/// @dev Cumulative fees per lot since installation, scaled by
+		/// `REPAIR_AUCTION_FEES_PER_LOT_SCALE`. Every winning lot is in the cohort
+		/// from installation until its bid is claimed, so a bid is owed exactly
+		/// `filledLots * feesPerLot / scale`, floored, whatever order bids are claimed in.
+		uint256 feesPerLot;
+		/// @dev The scaled division remainder carried into the next accrual.
+		uint256 feesPerLotRemainder;
 	}
 	/// @dev Liquidation and earnings describe an unclaimed winning bid's share of
 	/// the cohort. A claimed bid's lots belong to its bidder's account.
@@ -164,10 +170,9 @@ abstract contract SecurityPoolCapitalState {
 		uint256 earnedAttoEth;
 	}
 	RepairAuctionCohort public repairAuctionCohort;
-	mapping(uint256 => bool) public repairAuctionBidClaimed;
 
 	function _settleOwner(address owner) internal {
-		require(owner != address(repairAuctionCohort.adapter), 'Materialize an individual repair auction bidder');
+		require(owner != address(repairAuctionCohort.adapter), 'Claim an individual repair auction bid');
 		Owner storage account = owners[owner].account;
 		uint96 id = account.positionId;
 		if (id == 0) return;
@@ -190,11 +195,10 @@ abstract contract SecurityPoolCapitalState {
 	}
 	function _sendCollateral(address recipient, uint256 amount) internal {
 		if (amount == 0) return;
-		if (pendingServiceCash != 0) {
-			pendingServiceCash = 0;
-			ICapitalServiceCash(services).withdrawCapitalCash();
-		}
-		Collateral.send(ICollateralConfig(ICapitalHost(address(this)).securityPool()).collateralToken(), recipient, amount);
+		// Earned timed and resolution fees stay in settlement until a payout needs them.
+		ISecurityPool pool = ISecurityPool(ICapitalHost(address(this)).securityPool());
+		pool.settlement().withdrawCapitalFees(universeId());
+		Collateral.send(pool.collateralToken(), recipient, amount);
 	}
 }
 
@@ -205,8 +209,4 @@ abstract contract SecurityPoolCapitalDelegate is SecurityPoolCapitalState {
 		require(address(this) != implementation, 'Only capital delegatecall');
 		_;
 	}
-}
-
-interface ICapitalServiceCash {
-	function withdrawCapitalCash() external;
 }

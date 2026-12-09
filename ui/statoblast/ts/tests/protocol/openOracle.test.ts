@@ -7,7 +7,7 @@ import { describe, expect, test } from 'bun:test'
 import { createWalletClient, custom, publicActions, encodeAbiParameters, encodeEventTopics, parseAbiParameters, decodeFunctionData, parseAbi, getAddress, toHex, zeroAddress, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { getOpenOracleGameTuple, hashOpenOracleStatePreimage, OPEN_ORACLE_FLAG_STORE_ALL, OPEN_ORACLE_FLAG_TRACK_DISPUTES, OPEN_ORACLE_FLAG_TIME_TYPE, type OpenOracleStatePreimage } from '@zoltar/open-oracle-shared/openOracle/openOracle'
 import { createOpenOracleReportInstance, disputeOracleReport, getOpenOracleSettleGasLimit, loadOpenOracleReportDetails, loadOpenOracleWithdrawableBalances, loadOpenOracleReportSummaries, settleOracleReport, withdrawOpenOracleBalance } from '@zoltar/ui-statoblast-shared/protocol/openOracle.js'
-import { getInfraContractAddresses, getOpenOracleAddress } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
+import { getOpenOracleAddress } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
 import { loadCoordinatorPriceValidUntilTimestamp } from '@zoltar/ui-statoblast-shared/protocol/openOracleSettlement.js'
 import { statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed, statoblast_openOracle_OpenOracle_OpenOracle } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { SEPOLIA_NETWORK_PROFILE } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
@@ -366,7 +366,6 @@ describe('openOracle protocol client', () => {
 							return [
 								{ status: 'success', result: [initialReporter, 0n] },
 								{ status: 'success', result: reportRelayAddress },
-								{ status: 'success', result: getInfraContractAddresses().securityPoolFactory },
 								{ status: 'success', result: alternateQuestionLedgerAddress },
 								{ status: 'success', result: 0n },
 								{ status: 'success', result: game.token1 },
@@ -398,8 +397,6 @@ describe('openOracle protocol client', () => {
 						return success(preimage.game.callbackContract)
 					case 'reportCandidates':
 						return success([initialReporter, 0n])
-					case 'securityPoolFactory':
-						return success(getInfraContractAddresses().securityPoolFactory)
 					case 'securityPool':
 						return success(alternateQuestionLedgerAddress)
 					case 'universeId':
@@ -422,7 +419,7 @@ describe('openOracle protocol client', () => {
 
 	const settlementOutcomes = {
 		accepted: { eventName: 'PriceReported', data: encodeAbiParameters(parseAbiParameters('uint256,uint256'), [123n, 11n]), expected: { status: 'accepted' } },
-		rejected: { eventName: 'PriceReportRejected', data: encodeAbiParameters(parseAbiParameters('string,uint256,uint256,uint256,uint256'), ['Report uneconomic', 0n, 0n, 0n, 0n]), expected: { status: 'rejected', reason: 'Report uneconomic' } },
+		rejected: { eventName: 'PriceReportRejected', data: encodeAbiParameters(parseAbiParameters('uint8,uint256,uint256,uint256,uint256'), [3, 0n, 0n, 0n, 0n]), expected: { status: 'rejected', reason: 'Report uneconomic' } },
 		deferred: { eventName: 'PriceReportDeferred', data: encodeAbiParameters(parseAbiParameters('uint256,uint256'), [34n, 33n]), expected: { status: 'deferred', maxSettlementBaseFee: 33n } },
 	} as const
 	for (const status of ['accepted', 'rejected', 'deferred'] as const) {
@@ -463,7 +460,7 @@ describe('openOracle protocol client', () => {
 		const abi = statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi
 		const rejection = {
 			address: vaultAddress,
-			data: encodeAbiParameters(parseAbiParameters('string,uint256,uint256,uint256,uint256'), ['Report stale', 0n, 0n, 0n, 0n]),
+			data: encodeAbiParameters(parseAbiParameters('uint8,uint256,uint256,uint256,uint256'), [6, 0n, 0n, 0n, 0n]),
 			topics: encodedLogTopics({ abi, eventName: 'PriceReportRejected', args: { reportId: 7n } }),
 		}
 		const client = {
@@ -628,7 +625,6 @@ for (const change of ['settlement preimage', 'settled report', 'withdraw balance
 						if (name === 'sharedPriceFeeds' || name === 'reportCallback') return success(vaultAddress)
 						if (name === 'storedHelper') return success([vaultAddress, 0n, 0n])
 						if (name === 'reportCandidates') return success([initialReporter, 0n])
-						if (name === 'securityPoolFactory') return success(getInfraContractAddresses().securityPoolFactory)
 						if (name === 'securityPool') return success(alternateQuestionLedgerAddress)
 						if (name === 'universeId') return success(0n)
 						if (name === 'openOracle') return success(getOpenOracleAddress())
@@ -769,8 +765,6 @@ function createOpenOracleMulticall({ tokens, universeTokens = {}, feed }: { toke
 						return success([feed.sponsor, 0n])
 					case 'reportCallback':
 						return success(feed.callback ?? reportRelayAddress)
-					case 'securityPoolFactory':
-						return success(getInfraContractAddresses().securityPoolFactory)
 					case 'securityPool':
 						return success(feedSecurityPoolAddress)
 					case 'universeId':

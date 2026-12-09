@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { priceReportRejectionReason } from '@zoltar/statoblast-shared/statoblast/priceReportRejection'
 import { decodeEventLog, encodeFunctionData, keccak256, parseAbi } from '@zoltar/core-shared/evm/ethereum'
 import { statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../types/contractArtifact'
 import { writeContractAndWait } from '../testSupport/simulator/utils/clients'
@@ -46,13 +47,13 @@ describe('audit4: settlement checks live exposure before accepting a report or i
 
 		await fixture.base.mockWindow.advanceTime(481n)
 		const receipt = await sponsor.waitForTransactionReceipt({ hash: await openOracleSettle(griefer, report) })
-		const rejectedTopic = keccak256('PriceReportRejected(uint256,string,uint256,uint256,uint256,uint256)')
+		const rejectedTopic = keccak256('PriceReportRejected(uint256,uint8,uint256,uint256,uint256,uint256)')
 		const reasons = receipt.logs
 			.filter(log => log.address.toLowerCase() === address.toLowerCase() && log.topics[0] === rejectedTopic)
 			.map(log => {
 				const event = decodeEventLog({ abi: feedArtifact.abi, topics: log.topics, data: log.data })
 				if (event.eventName !== 'PriceReportRejected') throw new Error('Unexpected feed event')
-				return event.args.reason
+				return priceReportRejectionReason(event.args.reason)
 			})
 		expect(reasons).toEqual(['Report uneconomic'])
 		expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [report] })).toBe(2n)

@@ -70,7 +70,7 @@ describe('audit4: escalation payouts conserve escrow whatever the fork threshold
 		const [r2, r3, r4, r5, r6] = [e2e.account(2), e2e.account(3), e2e.account(4), e2e.account(5), e2e.account(6)]
 		await fixture.prepare()
 		await fixture.mint(10n * unit)
-		const ledger = await e2e.reporterLedger(U0)
+		const ledger = await e2e.reporterLedger()
 		await base.mockWindow.setTime(base.questionData.endTime + 1n)
 		const plan: readonly (readonly [WriteClient, number, bigint])[] = [
 			[r2, YES, 70n * K],

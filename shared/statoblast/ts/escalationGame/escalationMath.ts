@@ -11,6 +11,11 @@ export const ESCALATION_TIME_LENGTH = 4233600n
 /** Delay between the first report and the start of the curve, and the fixed response period a resumed fork continuation guarantees. */
 export const ESCALATION_ACTIVATION_DELAY = 259200n
 
+/** The escalation non-decision threshold: half of the universe's Zoltar fork threshold, rounded up. */
+export function nonDecisionThresholdAttoRep(forkThresholdAttoRep: bigint) {
+	return forkThresholdAttoRep / 2n + (forkThresholdAttoRep % 2n)
+}
+
 const SCALE = 1000000n
 const LN2_SCALED = 693147n
 const MAX_ATANH_ITERATIONS = 16

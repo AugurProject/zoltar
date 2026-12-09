@@ -50,7 +50,6 @@ export function snapshotFixture(): EcosystemSnapshot {
 			{
 				address: pool,
 				securityPool: address(501),
-				awaitingForkContinuation: false,
 				coordinator,
 				childPoolPreparations: {},
 				priceFeed: address(80),
@@ -70,7 +69,7 @@ export function snapshotFixture(): EcosystemSnapshot {
 				escalationNonDecisionState: 0,
 				escalationNonDecisionThresholdAttoRep: 1_000n.toString(),
 				escalationOutcomeBalancesAttoRep: ['0', '0', '0'],
-				directEscalationDepositQuotes: [
+				escalationDepositQuotes: [
 					{ acceptedAmountAttoRep: 1_000n.toString(), maximumDepositAttoRep: 1_000n.toString(), mutationExpectedSuccess: false, resultingCumulativeAmountAttoRep: 1_000n.toString() },
 					{ acceptedAmountAttoRep: 1_000n.toString(), maximumDepositAttoRep: 1_000n.toString(), mutationExpectedSuccess: false, resultingCumulativeAmountAttoRep: 1_000n.toString() },
 					{ acceptedAmountAttoRep: 1_000n.toString(), maximumDepositAttoRep: 1_000n.toString(), mutationExpectedSuccess: false, resultingCumulativeAmountAttoRep: 1_000n.toString() },

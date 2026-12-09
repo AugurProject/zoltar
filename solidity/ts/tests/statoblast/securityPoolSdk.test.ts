@@ -1,6 +1,6 @@
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../../types/contractArtifact'
-import { zeroAddress, zeroHash } from '@zoltar/core-shared/evm/ethereum'
+import { zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import { createQuestion, makeQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { describe, expect, test } from 'bun:test'
@@ -11,6 +11,7 @@ import { redeemCompleteSet } from '../../testSupport/simulator/utils/contracts/q
 import { balanceOfShares } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
+import { settlementOf } from '../../testSupport/securityPoolModules'
 
 describe('Statoblast: central capital SDK against production contracts', () => {
 	const fixture = useSecurityPoolFixture()
@@ -20,7 +21,8 @@ describe('Statoblast: central capital SDK against production contracts', () => {
 		const question = makeQuestion('SDK first atomic purchase', fixture.secondEndTime)
 		await createQuestion(client, question, fixture.base.outcomes)
 		const questionId = getQuestionId(question, fixture.base.outcomes)
-		expect(await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'questionOriginIds', args: [questionId] })).toBe(zeroHash)
+		const registeredLedger = () => client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'getQuestionLedger', args: [questionId, fixture.base.genesisUniverse] })
+		await expect(registeredLedger()).rejects.toThrow('Question not registered')
 		const quote = await loadSecurityPoolMintQuote({ multicallAddress: getInfraContractAddresses().multicall3, client, securityPool: fixture.securityPool, universeId: fixture.base.genesisUniverse, questionId, mintAttoEth: 10n * unit })
 		expect(quote.pool).toBe(zeroAddress)
 		expect(quote.shares).toBe(10n * unit)
@@ -32,8 +34,8 @@ describe('Statoblast: central capital SDK against production contracts', () => {
 				buildSecurityPoolMintRequest({ trader: client.account.address, securityPool: fixture.securityPool, universeId: fixture.base.genesisUniverse, questionId, mintAttoEth: 10n * unit, recipient: client.account.address, minimumShares: quote.shares, maximumPurchaseFeeAttoEth: quote.maximumPurchaseFeeAttoEth }),
 			),
 		)
-		expect(await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'questionOriginIds', args: [questionId] })).not.toBe(zeroHash)
 		const pool = fixture.poolFor(questionId)
+		expect(await registeredLedger()).toBe(pool.questionLedger)
 		expect(await balanceOfShares(client, pool.shareToken, fixture.base.genesisUniverse, client.account.address)).toEqual([quote.shares, quote.shares, quote.shares])
 	})
 
@@ -43,7 +45,7 @@ describe('Statoblast: central capital SDK against production contracts', () => {
 		await fixture.mint(10n * unit, fixture.base.questionId, { sender: client })
 		await fixture.base.mockWindow.advanceTime(60n)
 		const pool = fixture.poolFor(fixture.base.questionId)
-		const stored = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'quoteQuestionMint', args: [pool.questionLedger, unit] })
+		const stored = await client.readContract({ ...(await settlementOf(client, fixture.securityPool)), functionName: 'quoteMint', args: [pool.questionLedger, unit] })
 		const quote = await loadSecurityPoolMintQuote({ multicallAddress: getInfraContractAddresses().multicall3, client, securityPool: fixture.securityPool, universeId: fixture.base.genesisUniverse, questionId: fixture.base.questionId, mintAttoEth: unit })
 		expect(quote.shares).toBeGreaterThan(stored + 1n)
 		const minimum = (stored + quote.shares) / 2n

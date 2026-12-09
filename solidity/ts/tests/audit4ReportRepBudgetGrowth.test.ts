@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { priceReportRejectionReason } from '@zoltar/statoblast-shared/statoblast/priceReportRejection'
 import { decodeEventLog, encodeFunctionData, keccak256 } from '@zoltar/core-shared/evm/ethereum'
 import { statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../types/contractArtifact'
 import { writeContractAndWait } from '../testSupport/simulator/utils/clients'
@@ -49,9 +50,9 @@ describe('audit4: a live REP-budget shortfall rejects a report without voiding i
 		const receipt = await griefer.waitForTransactionReceipt({ hash: await openOracleSettle(griefer, report) })
 		const feedLogs = receipt.logs.filter(log => log.address.toLowerCase() === address.toLowerCase())
 		const rejections = feedLogs
-			.filter(log => log.topics[0] === keccak256('PriceReportRejected(uint256,string,uint256,uint256,uint256,uint256)'))
+			.filter(log => log.topics[0] === keccak256('PriceReportRejected(uint256,uint8,uint256,uint256,uint256,uint256)'))
 			.map(log => decodeEventLog({ abi: feedArtifact.abi, topics: log.topics, data: log.data }))
-			.map(event => (event.eventName === 'PriceReportRejected' ? event.args.reason : undefined))
+			.map(event => (event.eventName === 'PriceReportRejected' ? priceReportRejectionReason(event.args.reason) : undefined))
 		const attempts = feedLogs
 			.filter(log => log.topics[0] === keccak256('ReportOperationAttempted(uint256,address,uint256,bool)'))
 			.map(log => decodeEventLog({ abi: feedArtifact.abi, topics: log.topics, data: log.data }))

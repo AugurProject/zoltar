@@ -24,9 +24,9 @@ contract CompleteSetReentrantReceiver is IERC1155Receiver {
 
 	function attack(uint256 initialValue, uint256 nestedValue) external payable {
 		reentrantValue = nestedValue;
-		uint256 fee = securityPool.purchaseQuote(universeId, questionId, initialValue);
+		uint256 fee = securityPool.services().purchaseQuote(universeId, questionId, initialValue);
 		IERC20 collateral = securityPool.collateralToken();
-		uint256 nestedFee = securityPool.purchaseQuote(universeId, questionId, nestedValue);
+		uint256 nestedFee = securityPool.services().purchaseQuote(universeId, questionId, nestedValue);
 		uint256 total = initialValue + fee + nestedValue + nestedFee;
 		IWeth9(address(collateral)).deposit{value: total}();
 		collateral.safeApprove(address(securityPool.services()), total);
@@ -44,7 +44,7 @@ contract CompleteSetReentrantReceiver is IERC1155Receiver {
 	function onERC1155BatchReceived(address, address, uint256[] calldata, uint256[] calldata, bytes calldata) external returns (bytes4) {
 		if (reentryCount == 0 && reentrantValue > 0) {
 			reentryCount = 1;
-			uint256 fee = securityPool.purchaseQuote(universeId, questionId, reentrantValue);
+			uint256 fee = securityPool.services().purchaseQuote(universeId, questionId, reentrantValue);
 			try
 				securityPool.createCompleteSet(universeId, questionId, reentrantValue, address(this), 0, fee)
 			{} catch Error(string memory reason) {

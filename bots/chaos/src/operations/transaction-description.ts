@@ -27,7 +27,6 @@ const previewAbis: readonly Abi[] = [
 	contractAbis.escalationGameAbi,
 	contractAbis.multicall3Abi,
 	contractAbis.securityPoolRepairAuctionAbi,
-	contractAbis.securityPoolUniformPriceRepairAuctionAbi,
 	contractAbis.securityPoolAbi,
 	contractAbis.securityPoolCapitalLedgerAbi,
 	contractAbis.securityPoolForkCoordinatorAbi,

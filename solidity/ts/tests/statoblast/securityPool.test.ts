@@ -13,13 +13,14 @@ import {
 import { createWriteClient, writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { deployContract } from '../../testSupport/deployContract'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
-import { getTestSecurityPoolDeployers } from '../../testSupport/simulator/utils/contracts/deployTestSecurityPool'
+import { getTestSecurityPoolModules } from '../../testSupport/simulator/utils/contracts/deployTestSecurityPool'
 import { getRepTokenAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { createCompleteSet, redeemCompleteSet } from '../../testSupport/simulator/utils/contracts/questionLedger'
 import { balanceOfShares } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import { createQuestion, makeQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { maximumQuestionHorizonSeconds, securityPoolEconomics, unit, useSecurityPoolFixture } from './securityPoolFixture'
+import { servicesOf } from '../../testSupport/securityPoolModules'
 
 // The creator-chosen tail of the security pool constructor, which the factory appends to its own leading arguments.
 const securityPoolConfigurationInputs = parseAbiParameters(
@@ -35,7 +36,7 @@ describe('Statoblast: central security pool and native question integration', ()
 
 	test('invalid setup economics and missing module code are rejected before creating an unfinished security pool', async () => {
 		const infrastructure = getInfraContractAddresses()
-		const deployers = getTestSecurityPoolDeployers()
+		const modules = getTestSecurityPoolModules()
 		const origin = (reportPriorityFeeAttoEthPerGas: bigint, securityMultiplierBps = fixture.base.statoblastSecurityMultiplierBps) => ({
 			collateralToken: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' as const,
 			minimumReportCollateral: 10n ** 16n,
@@ -69,11 +70,11 @@ describe('Statoblast: central security pool and native question integration', ()
 		// Both bounds of each range deploy.
 		await deploy({ ...securityPoolEconomics, purchaseFeePeriod: 86_400n, resolutionFeePeriod: 30n * 86_400n })
 		await deploy({ ...securityPoolEconomics, purchaseFeePeriod: 30n * 86_400n, resolutionFeePeriod: 3n * 86_400n })
-		// A creator can no longer choose module deployers. The constructor still rejects a deployer without code,
-		// which is what stops a factory whose pinned deployers are not all deployed yet from creating a security pool.
-		const construct = (modules: typeof deployers) =>
-			deployContract(fixture.owner(), encodeDeployData({ abi: securityPoolArtifact.abi, bytecode: creationCode, args: [infrastructure.securityPoolFactory, modules, origin(10_000_000_000n), maximumQuestionHorizonSeconds, fixture.questionAdmissionPolicy, securityPoolEconomics] }))
-		for (const key of Object.keys(deployers)) await expect(construct({ ...deployers, [key]: fixture.owner().account.address })).rejects.toThrow(key === 'repairAuctions' ? 'Auction deployer has no code' : 'Security pool deployer has no code')
+		// A creator can no longer choose module implementations. The constructor still rejects an implementation without code,
+		// which is what stops a factory whose pinned implementations are not all deployed yet from creating a security pool.
+		const construct = (implementations: typeof modules) =>
+			deployContract(fixture.owner(), encodeDeployData({ abi: securityPoolArtifact.abi, bytecode: creationCode, args: [infrastructure.securityPoolFactory, implementations, origin(10_000_000_000n), maximumQuestionHorizonSeconds, fixture.questionAdmissionPolicy, securityPoolEconomics] }))
+		for (const key of Object.keys(modules)) await expect(construct({ ...modules, [key]: fixture.owner().account.address })).rejects.toThrow('Security pool module has no code')
 	})
 
 	test('security pool setup creates its shared capital and oracle without any seed question ledger', async () => {
@@ -102,19 +103,20 @@ describe('Statoblast: central security pool and native question integration', ()
 		const feed = await fixture.owner().readContract({ ...factory, functionName: 'sharedPriceFeeds', args: [created, fixture.base.genesisUniverse] })
 		expect(registrations).toEqual([
 			{ eventName: 'SecurityPoolDeployed', args: { securityPool: getAddress(created), creator: getAddress(fixture.owner().account.address) } },
-			{ eventName: 'SecurityPoolRegistered', args: { securityPool: getAddress(created), originUniverseId: fixture.base.genesisUniverse } },
 			{ eventName: 'SharedPriceFeedRegistered', args: { securityPool: getAddress(created), universeId: fixture.base.genesisUniverse, priceFeed: getAddress(feed) } },
 		])
 		expect(await fixture.owner().readContract({ ...factory, functionName: 'isSecurityPool', args: [created] })).toBe(true)
-		// A configured namespace cannot be configured again or appear twice in the registry.
+		// Asking for the origin feed again returns the same feed and adds no registry entry.
 		await fixture.base.mockWindow.impersonateAccount(created)
 		await fixture.base.mockWindow.setBalance(created, unit)
 		const sender = createWriteClient(fixture.base.mockWindow, BigInt(created))
-		await expect(writeContractAndWait(sender, () => sender.writeContract({ ...factory, functionName: 'initializeSecurityPoolPriceFeed', args: [fixture.base.genesisUniverse, 10_000_000_000n] }))).rejects.toThrow('Security pool already configured')
+		const { result: originFeed } = await sender.simulateContract({ ...factory, functionName: 'initializeSecurityPoolPriceFeedForUniverse', args: [fixture.base.genesisUniverse] })
+		expect(getAddress(originFeed)).toBe(getAddress(feed))
+		await writeContractAndWait(sender, () => sender.writeContract({ ...factory, functionName: 'initializeSecurityPoolPriceFeedForUniverse', args: [fixture.base.genesisUniverse] }))
 		expect(await count()).toBe(before + 1n)
 		expect(await range(before - 1n, 2n)).toEqual([getAddress(fixture.securityPool), getAddress(created)])
-		// An account the factory did not deploy cannot open a namespace or leave a registry entry.
-		await expect(writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ ...factory, functionName: 'initializeSecurityPoolPriceFeed', args: [fixture.base.genesisUniverse, 10_000_000_000n] }))).rejects.toThrow('Security pool is not canonical')
+		// An account the factory did not deploy cannot open a feed or leave a registry entry.
+		await expect(writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ ...factory, functionName: 'initializeSecurityPoolPriceFeedForUniverse', args: [fixture.base.genesisUniverse] }))).rejects.toThrow('Security pool is not canonical')
 		expect(await count()).toBe(before + 1n)
 		await expect(range(before + 1n, 1n)).rejects.toThrow('Security pool range count too large')
 	})
@@ -129,7 +131,7 @@ describe('Statoblast: central security pool and native question integration', ()
 		expect(poolFor(base.questionId).shareToken).not.toBe(poolFor(secondQuestionId).shareToken)
 		for (const question of [base.questionId, secondQuestionId]) {
 			const pool = poolFor(question).questionLedger
-			expect(await owner().readContract({ abi: poolArtifact.abi, address: pool, functionName: 'securityPoolCustody' })).toBe(fixture.capitalLedger)
+			expect(await owner().readContract({ abi: poolArtifact.abi, address: pool, functionName: 'securityPool' })).toBe(securityPool().address)
 			expect(await owner().readContract({ ...securityPool(), functionName: 'getQuestionLedger', args: [question, base.genesisUniverse] })).toBe(pool)
 		}
 		expect(await ownerAccount()).toEqual(before)
@@ -146,14 +148,14 @@ describe('Statoblast: central security pool and native question integration', ()
 		await base.mockWindow.setTime(base.questionData.endTime - 1n)
 		expect(await capacity()).toBeGreaterThan(0n)
 		await base.mockWindow.setTime(base.questionData.endTime)
-		expect(await fixture.owner().readContract({ ...securityPool(), functionName: 'availableMintCapacity', args: [base.genesisUniverse] })).toBeGreaterThan(0n)
+		expect(await fixture.owner().readContract({ ...(await servicesOf(fixture.owner(), securityPool().address)), functionName: 'availableMintCapacity', args: [base.genesisUniverse] })).toBeGreaterThan(0n)
 		expect(await capacity()).toBe(0n)
 	})
 
 	test('#1506: existing question cash is not additional mint capacity', async () => {
 		await fixture.prepare(1_000n * unit, 100n * unit)
 		await fixture.mint(60n * unit)
-		const available = await fixture.owner().readContract({ ...securityPool(), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })
+		const available = await fixture.owner().readContract({ ...(await servicesOf(fixture.owner(), securityPool().address)), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })
 		for (const question of [fixture.base.questionId, fixture.secondQuestionId]) {
 			const address = fixture.poolFor(question).questionLedger
 			expect(await fixture.owner().readContract({ abi: poolArtifact.abi, address, functionName: 'additionalMintCapacityAttoEth' })).toBe(available)
@@ -225,9 +227,27 @@ describe('Statoblast: central security pool and native question integration', ()
 		// The simulator executes and reports reverting transactions before mining them.
 		await expect(fixture.owner().sendTransaction({ to: pool, data, gas: 1_000_000n })).rejects.toThrow('execution reverted')
 		expect(await fixture.owner().readContract({ ...capital(), functionName: 'totalFreeAttoRep' })).toBe(0n)
-		await expect(fixture.other().writeContract({ ...securityPool(), functionName: 'mintQuestionSettlement', args: [unit] })).rejects.toThrow('Unknown question callback')
-		await expect(fixture.other().writeContract({ ...securityPool(), functionName: 'onSharedPriceAccepted', args: [fixture.base.genesisUniverse, unit, 1] })).rejects.toThrow('Only canonical shared feed')
+		await expect(fixture.other().writeContract({ ...capital(), functionName: 'acceptPrice', args: [unit, 1, 1n, 0n] })).rejects.toThrow('Only canonical shared feed')
 		await expect(fixture.other().writeContract({ ...capital(), functionName: 'setDemand', args: [0n] })).rejects.toThrow('Only demand accounting')
+	})
+
+	test('Services question settlement callbacks reject every caller that settlement has not registered as a question ledger', async () => {
+		await fixture.prepare()
+		await fixture.mint(unit)
+		const target = await servicesOf(fixture.owner(), fixture.securityPool)
+		const settlement = await fixture.owner().readContract({ ...securityPool(), functionName: 'settlement' })
+		// The root and settlement used to be the only trusted forwarders of these callbacks; neither is a question ledger.
+		const callers = [fixture.other()]
+		for (const address of [fixture.securityPool, settlement]) {
+			await fixture.base.mockWindow.impersonateAccount(address)
+			await fixture.base.mockWindow.setBalance(address, unit)
+			callers.push(createWriteClient(fixture.base.mockWindow, BigInt(address)))
+		}
+		for (const caller of callers) {
+			await expect(caller.writeContract({ ...target, functionName: 'mintQuestionSettlement', args: [unit] })).rejects.toThrow('Unknown question callback')
+			await expect(caller.writeContract({ ...target, functionName: 'redeemQuestionSettlement', args: [caller.account.address, 1n] })).rejects.toThrow('Unknown question callback')
+			for (const refresh of [false, true]) await expect(caller.writeContract({ ...target, functionName: 'checkpointQuestionSettlement', args: [refresh] })).rejects.toThrow('Unknown question callback')
+		}
 	})
 
 	test('a registered pool cannot mint settlement outside an authorized funded purchase', async () => {
@@ -240,7 +260,8 @@ describe('Statoblast: central security pool and native question integration', ()
 		const settlement = await fixture.owner().readContract({ ...securityPool(), functionName: 'settlement' })
 		const snapshot = () => fixture.owner().readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'snapshotQuestion', args: [pool] })
 		const before = await snapshot()
-		await expect(writeContractAndWait(caller, () => caller.writeContract({ ...securityPool(), functionName: 'mintQuestionSettlement', args: [unit] }))).rejects.toThrow('No authorized security pool purchase')
+		const services = await servicesOf(fixture.owner(), fixture.securityPool)
+		await expect(writeContractAndWait(caller, () => caller.writeContract({ ...services, functionName: 'mintQuestionSettlement', args: [unit] }))).rejects.toThrow('No authorized security pool purchase')
 		expect(await demand()).toBe(beforeDemand)
 		expect(await snapshot()).toEqual(before)
 		// The same registered pool can mint through the purchase that funds settlement.
@@ -255,7 +276,7 @@ describe('Statoblast: central security pool and native question integration', ()
 		await fixture.deposit(100n * unit, fixture.other())
 		await fixture.base.mockWindow.setTime(await fixture.owner().readContract({ ...capital(), functionName: 'priceValidUntil' }))
 		await expect(fixture.mint()).rejects.toThrow()
-		expect(await fixture.owner().readContract({ ...securityPool(), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })).toBe(0n)
+		expect(await fixture.owner().readContract({ ...(await servicesOf(fixture.owner(), securityPool().address)), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })).toBe(0n)
 		await expect(fixture.owner().writeContract({ ...capital(), functionName: 'withdrawPrincipal', args: [100n * unit, fixture.owner().account.address] })).rejects.toThrow('Capital price stale')
 		await writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ ...capital(), functionName: 'withdrawPrincipal', args: [100n * unit, fixture.other().account.address] }))
 		expect((await ownerAccount()).freeAttoRep).toBe(0n)
@@ -302,7 +323,7 @@ describe('Statoblast: central security pool and native question integration', ()
 		const before = await fixture.owner().readContract({ abi: indexArtifact.abi, address: index, functionName: 'accountOf', args: [id] })
 		expect(before).toMatchObject({ commitment: 100n * unit, remainingCommitment: 90n * unit })
 		expect(before.batch).not.toBe(0n)
-		const capacity = await fixture.owner().readContract({ ...securityPool(), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })
+		const capacity = await fixture.owner().readContract({ ...(await servicesOf(fixture.owner(), securityPool().address)), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })
 		expect(capacity).toBe(90n * unit - (await demand()))
 		await fixture.mint(10n * unit)
 		expect(await fixture.owner().readContract({ abi: indexArtifact.abi, address: index, functionName: 'accountOf', args: [id] })).toMatchObject({ commitment: 100n * unit, remainingCommitment: 90n * unit })

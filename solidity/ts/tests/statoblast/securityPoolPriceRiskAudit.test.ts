@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
-import { statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact, statoblast_SecurityPoolUniformPriceRepairAuction_SecurityPoolUniformPriceRepairAuction as engineArtifact } from '../../types/contractArtifact'
+import { statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact, statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact } from '../../types/contractArtifact'
 import { prepareSecurityPoolCollateralRepairAuction } from './securityPoolCollateralRepairAuctionFixture'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 
@@ -33,14 +33,14 @@ describe('Statoblast: remaining accepted-price assumptions (#1344)', () => {
 		const saved = await context.mock.anvilSnapshot()
 		await context.closingQuote()
 		await context.finalize()
-		const fair = await context.owner.readContract({ abi: engineArtifact.abi, address: context.engine, functionName: 'previewBid', args: [bid.id] })
+		const fair = await context.owner.readContract({ abi: auctionArtifact.abi, address: context.auction, functionName: 'previewBid', args: [bid.id] })
 		expect(fair.principalAttoRep).toBe(30n * unit)
 		await context.mock.anvilRevert(saved)
 		await context.mock.setTime(context.deadline - 1000n)
 		const reportStake = await context.owner.readContract({ abi: feedArtifact.abi, address: context.feed, functionName: 'minimumToken1ReportAttoEthForPrice', args: [50n * unit] })
 		await context.report(50n * unit, reportStake)
 		await context.finalize()
-		const wrong = await context.owner.readContract({ abi: engineArtifact.abi, address: context.engine, functionName: 'previewBid', args: [bid.id] })
+		const wrong = await context.owner.readContract({ abi: auctionArtifact.abi, address: context.auction, functionName: 'previewBid', args: [bid.id] })
 		expect(wrong.usedAttoEth).toBe(fair.usedAttoEth)
 		expect(wrong.filledLots).toBe(fair.filledLots)
 		expect(wrong.principalAttoRep).toBeGreaterThan(fair.principalAttoRep)

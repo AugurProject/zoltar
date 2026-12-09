@@ -239,7 +239,7 @@ export async function discoverWithQuorum(settings: OperatorSettings, pool: RpcPo
 
 async function updateIndexWithQuorum(settings: OperatorSettings, pool: RpcPool, wallet: Address, anchor: CanonicalAnchor, topology: EcosystemSnapshot, previous: ChaosProtocolIndex | undefined) {
 	const connectivity = requiredConnectivity(settings)
-	const auctionAddresses = uniqueAddresses(topology.auctions.map(auction => auction.engine))
+	const auctionAddresses = uniqueAddresses(topology.auctions.map(auction => auction.address))
 	const games = escalationRoutes(topology)
 	const coordinatorReports = canonicalPoolReportRoutes(topology.pools)
 	const trustedRepTokens = uniqueAddresses(topology.universes.map(candidate => candidate.repToken))

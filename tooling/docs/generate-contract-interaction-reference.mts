@@ -4,10 +4,10 @@ import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { ensureContractArtifactsAreCurrent } from '../contracts/ensure-contract-artifacts.mts'
 import { walkFiles } from '../repo/walk.mts'
-import { entrypointSignaturesBySource, fallbackRoutedEntrypointSignatures, interfaceEntrypointExclusionsBySource, readDeclarationExclusionsBySource, stateChangingAbiFingerprintBySource } from './contract-reference-abi-surface.mts'
+import { entrypointSignaturesBySource, interfaceEntrypointExclusionsBySource, readDeclarationExclusionsBySource, stateChangingAbiFingerprintBySource } from './contract-reference-abi-surface.mts'
 import { assemblyEventEmissions, delegateEventDeclarationMirrors, documentedEventSchemas, referencedEventAbiFingerprint } from './contract-reference-event-schemas.mts'
 import { eventSourceByName } from './contract-reference-event-sources.mts'
-import { computeCompiledAbiFingerprint, countEntrypoints, getCompiledContractAbi, getFallbackSelectorReferences } from './contract-reference-abi-readers.mts'
+import { computeCompiledAbiFingerprint, countEntrypoints, getCompiledContractAbi } from './contract-reference-abi-readers.mts'
 import { contractPageOutputPath, contractPagesDirectory, contractReferences, expectedProductionSoliditySourceFingerprint, outputPath, type ContractDeclaration } from './contract-reference-metadata.mts'
 import { renderAccountingExamples } from './contract-reference-examples.mts'
 import { escapeHtml, headingId, renderRichText } from './contract-reference-rich-text.mts'
@@ -54,7 +54,6 @@ async function generateReferencePages(): Promise<GeneratedPage[]> {
 	const representedReadNamesBySource = new Map<string, Set<string>>()
 	const representedStorageNamesBySource = new Map<string, Set<string>>()
 	const representedEntrypointKeys = new Set<string>()
-	const representedFallbackEntrypointKeys = new Set<string>()
 	const entrypointSignatureCountsByContract = new Map<string, Map<string, number>>()
 	const referencedEventNames = new Set<string>()
 	const getSource = async (sourcePath: string): Promise<string> => {
@@ -85,17 +84,6 @@ async function generateReferencePages(): Promise<GeneratedPage[]> {
 		)
 		const actualFingerprint = computeStateChangingAbiFingerprint(getPublicStateChangingDeclarations(source))
 		assert.equal(actualFingerprint, expectedFingerprint, `${sourcePath} state-changing ABI changed; review the interaction rows and update its pinned fingerprint`)
-	}
-	for (const [routerSourcePath, signaturesByDelegateSource] of Object.entries(fallbackRoutedEntrypointSignatures)) {
-		const expectedSelectorReferences: string[] = []
-		for (const [delegateSourcePath, signaturesByName] of Object.entries(signaturesByDelegateSource)) {
-			const delegateSource = await getSource(delegateSourcePath)
-			for (const [name, expectedSignatures] of Object.entries(signaturesByName)) {
-				assertEntrypointSignatures(delegateSource, { name }, expectedSignatures, delegateSourcePath)
-				expectedSelectorReferences.push(`${path.basename(delegateSourcePath, '.sol')}.${name}`)
-			}
-		}
-		assert.deepEqual(getFallbackSelectorReferences(await getSource(routerSourcePath), routerSourcePath), expectedSelectorReferences.sort(), `${routerSourcePath} fallback must route exactly the documented delegate selectors`)
 	}
 	for (const eventSchema of documentedEventSchemas) {
 		assertEventSchema(await getSource(eventSchema.sourcePath), eventSchema, eventSchema.sourcePath)
@@ -133,16 +121,14 @@ async function generateReferencePages(): Promise<GeneratedPage[]> {
 			for (const declaration of interaction.declarations) {
 				const declarationSourcePath = declaration.sourcePath ?? contractReference.sourcePath
 				const source = await getSource(declarationSourcePath)
-				const isFallbackRouted = declaration.kind === 'fallback-routed'
-				const configuredSourceSignatures = isFallbackRouted ? fallbackRoutedEntrypointSignatures[contractReference.sourcePath]?.[declarationSourcePath] : entrypointSignaturesBySource[declarationSourcePath]
+				const configuredSourceSignatures = entrypointSignaturesBySource[declarationSourcePath]
 				assert.ok(configuredSourceSignatures, `No entrypoint signature metadata exists for ${declarationSourcePath}`)
 				const expectedSignatures = configuredSourceSignatures[declaration.name]
 				assert.ok(expectedSignatures, `No entrypoint signatures are configured for ${declarationSourcePath}#${declaration.name}`)
-				assertEntrypointSignatures(source, isFallbackRouted ? { name: declaration.name } : declaration, expectedSignatures, declarationSourcePath)
+				assertEntrypointSignatures(source, declaration, expectedSignatures, declarationSourcePath)
 				assert.ok(new RegExp(`\\\`${declaration.name}(?:\\\`|\\()`).test(interaction.call), `${contractReference.name} interaction call must name validated entrypoint ${declaration.name}`)
 				assert.doesNotMatch(interaction.call, /\.\.\./, `${contractReference.name} interaction call for ${declaration.name} must list every parameter`)
-				if (isFallbackRouted) representedFallbackEntrypointKeys.add(`${contractReference.sourcePath}#${declarationSourcePath}#${declaration.name}`)
-				else representedEntrypointKeys.add(`${declarationSourcePath}#${declaration.name}`)
+				representedEntrypointKeys.add(`${declarationSourcePath}#${declaration.name}`)
 				const signatureCounts = entrypointSignatureCountsByContract.get(contractReference.name) ?? new Map<string, number>()
 				signatureCounts.set(`${declarationSourcePath}#${declaration.name}`, expectedSignatures.length)
 				entrypointSignatureCountsByContract.set(contractReference.name, signatureCounts)
@@ -167,10 +153,6 @@ async function generateReferencePages(): Promise<GeneratedPage[]> {
 	}
 	const configuredEntrypointKeys = Object.entries(entrypointSignaturesBySource).flatMap(([sourcePath, signaturesByName]) => Object.keys(signaturesByName).map(name => `${sourcePath}#${name}`))
 	assert.deepEqual(Array.from(representedEntrypointKeys).sort(), configuredEntrypointKeys.sort(), 'Entrypoint signature metadata must exactly match the declarations represented by interaction rows')
-	const configuredFallbackEntrypointKeys = Object.entries(fallbackRoutedEntrypointSignatures).flatMap(([routerSourcePath, signaturesByDelegateSource]) =>
-		Object.entries(signaturesByDelegateSource).flatMap(([delegateSourcePath, signaturesByName]) => Object.keys(signaturesByName).map(name => `${routerSourcePath}#${delegateSourcePath}#${name}`)),
-	)
-	assert.deepEqual(Array.from(representedFallbackEntrypointKeys).sort(), configuredFallbackEntrypointKeys.sort(), 'Fallback-routed entrypoint metadata must exactly match the fallback-routed declarations represented by interaction rows')
 	assert.deepEqual(Array.from(referencedEventNames).sort(), Object.keys(eventSourceByName).sort(), 'Event source metadata must exactly match the events named in interaction signals')
 	const referencedEventDeclarations: string[] = []
 	for (const [eventName, sourcePath] of Object.entries(eventSourceByName)) {
@@ -249,7 +231,7 @@ ${rows}
 		<h1>Contract interactions</h1>
 		<p class="lede">Open a contract to see its read surface, any security assumptions or trust boundary, and each state-changing entrypoint with its caller, prerequisites, effects, and primary signals.</p>
 	</header>
-	<p>The entrypoint count is the number of state-changing function signatures a contract answers, counting each overload, each selector its <code>fallback()</code> routes to a delegate, and <code>receive()</code>.</p>
+	<p>The entrypoint count is the number of state-changing function signatures a contract answers, counting each overload and <code>receive()</code>.</p>
 	<h2 id="table-columns">Table columns</h2>
 	<ul>
 		<li><strong>Transaction</strong>: the function name with its parameter names in ABI order. Overloads appear as separate signatures.</li>
@@ -569,9 +551,6 @@ function assertDeclarationCheckerRegression(): void {
 			{ sourcePath: 'NewSupport.sol', source: 'library NewSupport {}' },
 		]),
 	)
-	const fallbackFixture = "contract Router {\n\tfallback() external {\n\t\trequire(msg.sig == Delegate.second.selector || msg.sig == Delegate.first.selector, 'Unsupported');\n\t\tif (true) { forward(); }\n\t}\n\tfunction later() external { Other.ignored.selector; }\n}"
-	assert.deepEqual(getFallbackSelectorReferences(fallbackFixture, 'fallback fixture'), ['Delegate.first', 'Delegate.second'])
-	assert.throws(() => getFallbackSelectorReferences('contract Plain {}', 'missing fallback fixture'), /missing fallback fixture must declare an external fallback/)
 	assert.deepEqual(getPublicStateChangingDeclarations('abstract contract Empty {}'), [])
 	assert.notDeepEqual(getPublicStateChangingDeclarations('abstract contract Empty {\nfunction added() external {}\n}'), [])
 	assert.throws(() => assertEventDeclaration('function SystemStateSet() external {}', { name: 'SystemStateSet' }, 'event fixture'), /event fixture must declare exactly one event SystemStateSet/)

@@ -15,7 +15,7 @@ import { createWriteClient, writeContractAndWait, type WriteClient } from '../..
 import { DAY, TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { getEscalationGameOutcomeState } from '../../testSupport/simulator/utils/contracts/escalationGame'
-import { getAwaitingForkContinuation, getRepToken, getQuestionLedgersEscalationGame, getSystemState } from '../../testSupport/simulator/utils/contracts/questionLedger'
+import { getRepToken, getQuestionLedgersEscalationGame, getSystemState } from '../../testSupport/simulator/utils/contracts/questionLedger'
 import { addRepToMigrationBalance, splitMigrationRep, forkUniverse, getZoltarAddress, getZoltarForkThreshold } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
@@ -51,8 +51,8 @@ describe('Statoblast: delayed repeated-fork carry', () => {
 
 	async function resumePool(pool: Address) {
 		const { client } = fixture
+		// Activation makes the child operational and resumes its continuation game together.
 		assert.equal(await getSystemState(client, pool), SystemState.Operational)
-		assert.equal(await getAwaitingForkContinuation(client, pool), false)
 	}
 
 	async function setupInheritedDispute() {
@@ -90,10 +90,10 @@ describe('Statoblast: delayed repeated-fork carry', () => {
 	test('a resumed continuation rejects every deposit path once its own universe forks', async () => {
 		const { client } = fixture
 		const { noDepositor, pool, game, universe, secondQuestionId } = await setupInheritedDispute()
-		// Live and open before its universe forks, in a non-genesis universe where the signed paths reach the fork guard.
+		// Live and open before its universe forks.
 		await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'previewDepositOnOutcome', args: [QuestionOutcome.No, 10n * ATTO_REP_PER_REP] })
 		await forkUniverse(noDepositor, universe, secondQuestionId)
-		await assertEveryDepositPathRejects(noDepositor, pool.questionLedger, game, { ledger: 'Forked', game: 'Forked' })
+		await assertEveryDepositPathRejects(noDepositor, pool.questionLedger, game, 'Forked')
 	})
 
 	for (const { offset, name } of [
@@ -135,11 +135,10 @@ describe('Statoblast: delayed repeated-fork carry', () => {
 				return
 			}
 
-			const nextUniverse = getChildUniverseId(universe, QuestionOutcome.Yes)
 			const nextPool = await activateChild(pool.questionLedger, universe)
 			const nextGame = await getQuestionLedgersEscalationGame(client, nextPool.questionLedger)
 			const nextRep = await getRepToken(client, nextPool.questionLedger)
-			const reporter = await client.readContract({ abi: securityPoolArtifact.abi, address: securityPool.securityPool, functionName: 'reporterLedger', args: [nextUniverse] })
+			const reporter = await client.readContract({ abi: securityPoolArtifact.abi, address: securityPool.securityPool, functionName: 'reporters' })
 			const migratedBacking = await client.readContract({ abi: reporterArtifact.abi, address: reporter, functionName: 'balanceOfGame', args: [nextGame] })
 			const inheritedNo = await getEscalationGameOutcomeState(client, nextGame, QuestionOutcome.No)
 			assert.equal(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: nextGame, functionName: 'sourceGame' }), game, 'the next continuation must carry from the interrupted game')

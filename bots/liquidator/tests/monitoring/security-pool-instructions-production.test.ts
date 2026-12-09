@@ -151,7 +151,7 @@ describe('explicit security pool instruction lifecycle', () => {
 			if (!('request' in claimFirst)) throw new Error('Fork choice did not claim the remaining bids first')
 			expect(claimFirst.completes).toBe(false)
 			expect(claimFirst.request.to).toBe(context.capital)
-			expect(decodeFunctionData({ abi: capitalAbi, data: claimFirst.request.data })).toEqual({ functionName: 'materializeRepairAuctionBids', args: [[loser.id]] })
+			expect(decodeFunctionData({ abi: capitalAbi, data: claimFirst.request.data })).toEqual({ functionName: 'claimRepairAuctionBids', args: [[loser.id]] })
 			expect(await executeSecurityPoolInstruction(wallet, settings, state, pool, choose, async () => true)).toBe(true)
 			expect(state.completedSecurityPoolInstructions?.['choose']).toBeUndefined()
 			expect(await client.readContract({ address: context.capital, abi: capitalAbi, functionName: 'unclaimedRepairAuctionBids', args: [account.address] })).toBe(0n)

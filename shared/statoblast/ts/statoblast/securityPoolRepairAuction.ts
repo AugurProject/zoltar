@@ -3,7 +3,7 @@ import { ceilDiv } from '@zoltar/core-shared/math/bigint'
 import type { SecurityPoolAuctionSnapshot } from './securityPoolAuctionRead.js'
 export { loadSecurityPoolAuctionSnapshot, loadSecurityPoolAuctionClaimableBidIds, type SecurityPoolAuctionSnapshot, type SecurityPoolAuctionBid } from './securityPoolAuctionRead.js'
 
-const abi = parseAbi(['function open()', 'function submitBid(uint256 lots,uint256 minimumAttoRepPerLot) returns (uint256 bidId)', 'function refundBid(uint256 bidId,address recipient) returns (uint256 amountAttoEth)', 'function materializeRepairAuctionBids(uint256[] bidIds) returns (uint96[] positionIds)'])
+const abi = parseAbi(['function open()', 'function submitBid(uint256 lots,uint256 minimumAttoRepPerLot) returns (uint256 bidId)', 'function refundBid(uint256 bidId,address recipient) returns (uint256 amountAttoEth)', 'function claimRepairAuctionBids(uint256[] bidIds) returns (uint96[] positionIds)'])
 const ATTO_UNITS = 10n ** 18n
 const BPS = 10_000n
 const secondsPerDay = 86_400n
@@ -120,7 +120,7 @@ export function buildSecurityPoolAuctionMaterializeRequest(snapshot: SecurityPoo
 		const reason = securityPoolAuctionClaimReason(snapshot, bidId)
 		if (reason !== undefined) throw new Error(reason)
 	}
-	return { account: snapshot.bidder, to: snapshot.capitalLedger, value: 0n, data: encodeFunctionData({ abi, functionName: 'materializeRepairAuctionBids', args: [[...bidIds]] }) }
+	return { account: snapshot.bidder, to: snapshot.capitalLedger, value: 0n, data: encodeFunctionData({ abi, functionName: 'claimRepairAuctionBids', args: [[...bidIds]] }) }
 }
 /**
  * Claims the bidder's bids that can be claimed now, across all pages: the first
@@ -132,7 +132,7 @@ export function buildSecurityPoolAuctionClaimAllRequest(snapshot: SecurityPoolAu
 	if (claimableBidIds.length === 0) throw new Error('No bids are waiting to be claimed.')
 	if (new Set(claimableBidIds).size !== claimableBidIds.length) throw new Error('Choose each bid once.')
 	const batch = securityPoolAuctionClaimBatch(claimableBidIds).bidIds
-	return { account: snapshot.bidder, to: snapshot.capitalLedger, value: 0n, data: encodeFunctionData({ abi, functionName: 'materializeRepairAuctionBids', args: [batch.map(id => uint(id, 'Bid ID'))] }) }
+	return { account: snapshot.bidder, to: snapshot.capitalLedger, value: 0n, data: encodeFunctionData({ abi, functionName: 'claimRepairAuctionBids', args: [batch.map(id => uint(id, 'Bid ID'))] }) }
 }
 /**
  * The unused collateral one bid returns to its bidder now: the whole bid once better bids exclude it before closing,

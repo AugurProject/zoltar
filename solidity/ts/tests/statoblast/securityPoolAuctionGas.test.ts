@@ -12,7 +12,6 @@ import {
 	statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact,
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPoolUniformPriceRepairAuction_SecurityPoolUniformPriceRepairAuction as engineArtifact,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
 } from '../../types/contractArtifact'
@@ -28,8 +27,8 @@ const bookSizes = [8, 256] as const
 const branchTransactions = new Set(['close: finalize branch and install the auction cohort', 'fork: winner chooses a branch', 'fork: start the chosen branch'])
 const withdrawPrincipalData = (amount: bigint, recipient: Address) => encodeFunctionData({ abi: capitalArtifact.abi, functionName: 'withdrawPrincipal', args: [amount, recipient] })
 
-// Production composition: the security pool fork coordinator, the real uniform-price
-// engine with its AVL bid tree and the child capital ledger, where winning lots
+// Production composition: the security pool fork coordinator, the real repair auction
+// with its AVL bid tree and the child capital ledger, where winning lots
 // join each bidder's own account. Every measured amount is receipt gas, net of refunds.
 // A larger tied book only grows logarithmic tree paths; the bounded-growth check
 // guards the owner, keeper and bidder paths against a history-dependent loop.
@@ -120,7 +119,6 @@ describe('Statoblast: collateral-repair-auction lifecycle gas baselines', () => 
 			return record(label, BigInt(receipt.gasUsed), 'reverted')
 		}
 		const auction = { abi: auctionArtifact.abi, address: context.auction } as const
-		const engine = { abi: engineArtifact.abi, address: context.engine } as const
 		const capital = { abi: capitalArtifact.abi, address: context.capital } as const
 		const token = { abi: tokenArtifact.abi, address: context.token } as const
 		const forks = { abi: forkArtifact.abi, address: context.forks } as const
@@ -128,7 +126,7 @@ describe('Statoblast: collateral-repair-auction lifecycle gas baselines', () => 
 			const collateral = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'collateralToken' })
 			await wrapWeth(bidder, lots * unit)
 			await approveToken(bidder, collateral, context.auction)
-			const id = (await bidder.readContract({ ...engine, functionName: 'bidCount' })) + 1n
+			const id = (await bidder.readContract({ ...auction, functionName: 'bidCount' })) + 1n
 			const send = () => bidder.writeContract({ ...auction, functionName: 'submitBid', args: [lots, price], value: 0n })
 			if (label === undefined) await writeContractAndWait(bidder, send)
 			else await gasOf(label, bidder, send)
@@ -143,7 +141,7 @@ describe('Statoblast: collateral-repair-auction lifecycle gas baselines', () => 
 			await mock.anvilRevert(point.id)
 			point.id = await mock.anvilSnapshot()
 		}
-		const fill = (id: bigint) => owner.readContract({ ...engine, functionName: 'previewBid', args: [id] })
+		const fill = (id: bigint) => owner.readContract({ ...auction, functionName: 'previewBid', args: [id] })
 		const positionIdOf = async (holder: Address) => (await owner.readContract({ ...capital, functionName: 'ownerAccount', args: [holder] })).positionId
 		const claim = (label: string, client: WriteClient) => gasOf(label, client, () => client.writeContract({ ...capital, functionName: 'claimEarnings', args: [client.account.address] }))
 
@@ -180,7 +178,7 @@ describe('Statoblast: collateral-repair-auction lifecycle gas baselines', () => 
 		const bidderOf = new Map<bigint, WriteClient>()
 		const sendFiller = async (count: number, price: bigint, label?: string) => {
 			const client = await fillerFor(count)
-			const id = (await client.readContract({ ...engine, functionName: 'bidCount' })) + 1n
+			const id = (await client.readContract({ ...auction, functionName: 'bidCount' })) + 1n
 			const send = () => client.writeContract({ ...auction, functionName: 'submitBid', args: [targetLots, price], value: 0n })
 			if (label === undefined) await writeContractAndWait(client, send)
 			else await gasOf(label, client, send)
@@ -222,7 +220,7 @@ describe('Statoblast: collateral-repair-auction lifecycle gas baselines', () => 
 		await restore(finalized)
 
 		// Claims: anyone claims bids explicitly; ordinary owner operations never move lots.
-		const claimBids = (label: string, client: WriteClient, ids: bigint[]) => gasOf(label, client, () => client.writeContract({ ...capital, functionName: 'materializeRepairAuctionBids', args: [ids] }))
+		const claimBids = (label: string, client: WriteClient, ids: bigint[]) => gasOf(label, client, () => client.writeContract({ ...capital, functionName: 'claimRepairAuctionBids', args: [ids] }))
 		await setTarget('owner: operation by an account that never bid', stranger)
 		await claimBids('claim: bidder claims its winning bid', other, [winner.id])
 		expect(await positionIdOf(other.account.address)).not.toBe(0n)
@@ -267,7 +265,7 @@ describe('Statoblast: collateral-repair-auction lifecycle gas baselines', () => 
 		// Expired price: claims and checkpoints continue; price-gated operations fail.
 		const validUntil = await owner.readContract({ ...capital, functionName: 'priceValidUntil' })
 		// The winner's claimed position is what the price-gated operations below would change.
-		await writeContractAndWait(other, () => other.writeContract({ ...capital, functionName: 'materializeRepairAuctionBids', args: [[winner.id]] }))
+		await writeContractAndWait(other, () => other.writeContract({ ...capital, functionName: 'claimRepairAuctionBids', args: [[winner.id]] }))
 		await mock.setTime(BigInt(validUntil) + 1n)
 		await gasOf('stale price: permissionless ledger checkpoint', stranger, () => stranger.writeContract({ ...capital, functionName: 'checkpoint' }))
 		await claim('stale price: first earnings claim by a winner', other)
@@ -302,7 +300,7 @@ describe('Statoblast: collateral-repair-auction lifecycle gas baselines', () => 
 		const liquidation = await snapshot()
 		// Only the winner cures, after claiming its bid. Without spare capacity the cure has
 		// nothing to remove and the whole exit waits in the retirement queue.
-		await writeContractAndWait(other, () => other.writeContract({ ...capital, functionName: 'materializeRepairAuctionBids', args: [[winner.id]] }))
+		await writeContractAndWait(other, () => other.writeContract({ ...capital, functionName: 'claimRepairAuctionBids', args: [[winner.id]] }))
 		await setOwnCommitment(totalCommitment > demand ? 'liquidation: winner cures its claimed lots' : 'liquidation: winner exit without spare capacity queues', other, 0n)
 		await restore(liquidation)
 		const takeoverBounds = { maximumOwnerPrincipal: 1_000n * unit, maximumOwnerCommitment: 10n * unit, expectedTargetHealthFactorBps: 10_000n, expectedAcceptedPriceEpoch: acceptedPriceEpoch, expectedSourceBatch: 0n }
@@ -322,7 +320,7 @@ describe('Statoblast: collateral-repair-auction lifecycle gas baselines', () => 
 		expect(repair.maximumTakeoverCommitment).toBeGreaterThanOrEqual(unit)
 		await gasOf('liquidation: keeper repairs an unmaterialized winner', keeper, () => keeper.writeContract({ ...capital, functionName: 'takeOverRepairAuctionBid', args: [winner.id, winnerCommitment, 0n, 600n * unit, takeoverBounds] }))
 		await restore(liquidation)
-		await writeContractAndWait(stranger, () => stranger.writeContract({ ...capital, functionName: 'materializeRepairAuctionBids', args: [[winner.id]] }))
+		await writeContractAndWait(stranger, () => stranger.writeContract({ ...capital, functionName: 'claimRepairAuctionBids', args: [[winner.id]] }))
 		const materializedId = await positionIdOf(other.account.address)
 		await gasOf('liquidation: keeper repairs a materialized winner', keeper, () => keeper.writeContract({ ...capital, functionName: 'takeOverWithBounds', args: [materializedId, winnerCommitment, 0n, 600n * unit, takeoverBounds] }))
 		await restore(finalized)
@@ -358,7 +356,7 @@ describe('Statoblast: collateral-repair-auction lifecycle gas baselines', () => 
 			const holder = target.bidder.account.address
 			const current = await positionIdOf(holder)
 			if (current !== 0n) return current
-			await writeContractAndWait(stranger, () => stranger.writeContract({ ...capital, functionName: 'materializeRepairAuctionBids', args: [[target.id]] }))
+			await writeContractAndWait(stranger, () => stranger.writeContract({ ...capital, functionName: 'claimRepairAuctionBids', args: [[target.id]] }))
 			return positionIdOf(holder)
 		}
 		return measurements

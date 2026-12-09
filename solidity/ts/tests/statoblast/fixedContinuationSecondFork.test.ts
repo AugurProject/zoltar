@@ -6,6 +6,7 @@ import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { DAY } from '../../testSupport/simulator/utils/constants'
 import { createE2E, median, NO, YES } from '../auditE2EHarness'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
+import { forkCoordinatorOf } from '../../testSupport/securityPoolModules'
 
 describe('Statoblast: a fixed outcome through another fork after delayed branch activation', () => {
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n })
@@ -88,7 +89,7 @@ describe('Statoblast: a fixed outcome through another fork after delayed branch 
 		// Activation is the child's first second of security pool time, so the fork question's deadline is the second before it.
 		const fixedEnd = (await e2e.activationTime(child)) - 1n
 		const [settlementClaim] = await e2e.bookQuestion(child, base.questionId)
-		expect(await owner.readContract({ ...root, functionName: 'nativeTimeForSecurityPoolTime', args: [child, settlementClaim.finalAfter] })).toBe(fixedEnd)
+		expect(await owner.readContract({ ...(await forkCoordinatorOf(owner, root.address)), functionName: 'nativeTimeForSecurityPoolTime', args: [child, settlementClaim.finalAfter] })).toBe(fixedEnd)
 		if (reports) {
 			const [reporterClaim] = await e2e.ledgerQuestion(child, base.questionId)
 			expect(reporterClaim.finalAfter).toBe(settlementClaim.finalAfter)

@@ -7,10 +7,11 @@ import {
 	statoblast_SecurityPoolCapitalRepairAuctionDelegate_SecurityPoolCapitalRepairAuctionDelegate as auctionArtifact,
 } from '../../types/contractArtifact'
 import { useSecurityPoolFixture } from './securityPoolFixture'
+import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 
 describe('Statoblast: production security pool module deployment', () => {
-	// The fixture measures every staged deployment receipt against Osaka's
-	// transaction cap, including constructor-created module descendants.
+	// The fixture measures the single deployment and setup receipt against Osaka's
+	// transaction cap, including every module clone it creates.
 	const fixture = useSecurityPoolFixture()
 	test('#1547: independent security pools share stateless delegates with isolated host state', async () => {
 		const client = fixture.owner()
@@ -37,7 +38,7 @@ describe('Statoblast: production security pool module deployment', () => {
 		await expect(client.writeContract({ abi: auctionArtifact.abi, address: auction, functionName: 'install', args: [firstCapital, 1n, 1n, 1n] })).rejects.toThrow('Only capital delegatecall')
 	})
 
-	test('staged setup creates correctly bound lifecycle and reporting modules with runtime headroom', async () => {
+	test('setup clones correctly bound modules of the shared implementations with runtime headroom', async () => {
 		const client = fixture.owner()
 		const capital = { abi: capitalArtifact.abi, address: fixture.capitalLedger }
 		const services = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'services' })
@@ -49,7 +50,7 @@ describe('Statoblast: production security pool module deployment', () => {
 		const observations = []
 		for (const [name, address] of [
 			['capital clone', fixture.capitalLedger],
-			['capital implementation', await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'capitalImplementation' })],
+			['capital implementation', getInfraContractAddresses().securityPoolCapitalLedgerImplementation],
 			['services', services],
 			['lifecycle', lifecycle],
 			['auction', auction],

@@ -1,4 +1,5 @@
 import { decodeEventLog, zeroAddress, type Address, type TransactionReceipt } from '@zoltar/core-shared/evm/ethereum'
+import { priceReportRejectionReason } from '@zoltar/statoblast-shared/statoblast/priceReportRejection'
 import { hasOpenOracleFlag, OPEN_ORACLE_FLAG_TIME_TYPE, type OpenOracleStatePreimage } from '@zoltar/open-oracle-shared/openOracle/openOracle'
 import { sameAddress } from '@zoltar/ui-core-shared/lib/address.js'
 import { isIgnorableLogDecodeError } from '@zoltar/ui-core-shared/lib/errors.js'
@@ -9,7 +10,6 @@ import type { OpenOraclePriceSettlement } from '../types/contracts.js'
 import { getInfraContractAddresses } from './deploymentHelpers.js'
 
 const sharedFeedLinkAbi = [
-	{ type: 'function', name: 'securityPoolFactory', stateMutability: 'view', inputs: [], outputs: [{ type: 'address' }] },
 	{ type: 'function', name: 'securityPool', stateMutability: 'view', inputs: [], outputs: [{ type: 'address' }] },
 	{ type: 'function', name: 'universeId', stateMutability: 'view', inputs: [], outputs: [{ type: 'uint248' }] },
 	{ type: 'function', name: 'priceValidityWindowSeconds', stateMutability: 'view', inputs: [], outputs: [{ type: 'uint256' }] },
@@ -45,10 +45,9 @@ export async function loadCoordinatorPriceValidUntilTimestamp(client: Pick<ReadC
 	if (reportId === undefined) return undefined
 	const feed = await readReportCreator(client, openOracleAddress, reportId)
 	if (feed === undefined) return undefined
-	const [candidate, callback, factory, securityPool, universe, weth, rep, oracle] = await readOptionalMulticall(client, [
+	const [candidate, callback, securityPool, universe, weth, rep, oracle] = await readOptionalMulticall(client, [
 		{ address: feed, abi, functionName: 'reportCandidates', args: [reportId] },
 		{ address: feed, abi: sharedFeedLinkAbi, functionName: 'reportCallback' },
-		{ address: feed, abi: sharedFeedLinkAbi, functionName: 'securityPoolFactory' },
 		{ address: feed, abi: sharedFeedLinkAbi, functionName: 'securityPool' },
 		{ address: feed, abi: sharedFeedLinkAbi, functionName: 'universeId' },
 		{ address: feed, abi, functionName: 'collateralToken' },
@@ -62,8 +61,6 @@ export async function loadCoordinatorPriceValidUntilTimestamp(client: Pick<ReadC
 		!sameAddress(callback.result, game.callbackContract) ||
 		oracle.status !== 'success' ||
 		!sameAddress(oracle.result, openOracleAddress) ||
-		factory.status !== 'success' ||
-		!sameAddress(factory.result, getInfraContractAddresses().securityPoolFactory) ||
 		securityPool.status !== 'success' ||
 		securityPool.result === zeroAddress ||
 		universe.status !== 'success' ||
@@ -74,7 +71,7 @@ export async function loadCoordinatorPriceValidUntilTimestamp(client: Pick<ReadC
 	)
 		return undefined
 	const [registeredFeed, validity] = await readOptionalMulticall(client, [
-		{ address: factory.result, abi: statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.abi, functionName: 'sharedPriceFeeds', args: [securityPool.result, universe.result] },
+		{ address: getInfraContractAddresses().securityPoolFactory, abi: statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.abi, functionName: 'sharedPriceFeeds', args: [securityPool.result, universe.result] },
 		{ address: feed, abi: sharedFeedLinkAbi, functionName: 'priceValidityWindowSeconds' },
 	])
 	if (registeredFeed.status !== 'success' || !sameAddress(registeredFeed.result, feed) || validity.status !== 'success') return undefined
@@ -90,10 +87,9 @@ export async function getAuthenticatedReportFeed(client: Pick<ReadClient, 'multi
 	const feed = await readReportCreator(client, openOracleAddress, reportId)
 	if (feed === undefined) return undefined
 	const feedAbi = statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi
-	const [candidate, callback, factory, securityPool, universe, feedOracle] = await readOptionalMulticall(client, [
+	const [candidate, callback, securityPool, universe, feedOracle] = await readOptionalMulticall(client, [
 		{ address: feed, abi: feedAbi, functionName: 'reportCandidates', args: [reportId] },
 		{ address: feed, abi: sharedFeedLinkAbi, functionName: 'reportCallback' },
-		{ address: feed, abi: feedAbi, functionName: 'securityPoolFactory' },
 		{ address: feed, abi: feedAbi, functionName: 'securityPool' },
 		{ address: feed, abi: feedAbi, functionName: 'universeId' },
 		{ address: feed, abi: feedAbi, functionName: 'openOracle' },
@@ -103,8 +99,6 @@ export async function getAuthenticatedReportFeed(client: Pick<ReadClient, 'multi
 		candidate.result[0] === zeroAddress ||
 		callback?.status !== 'success' ||
 		!sameAddress(callback.result, callbackContract) ||
-		factory?.status !== 'success' ||
-		!sameAddress(factory.result, getInfraContractAddresses().securityPoolFactory) ||
 		securityPool?.status !== 'success' ||
 		securityPool.result === zeroAddress ||
 		universe?.status !== 'success' ||
@@ -112,7 +106,7 @@ export async function getAuthenticatedReportFeed(client: Pick<ReadClient, 'multi
 		!sameAddress(feedOracle.result, openOracleAddress)
 	)
 		return undefined
-	const registeredFeed = (await readOptionalMulticall(client, [{ address: factory.result, abi: statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.abi, functionName: 'sharedPriceFeeds', args: [securityPool.result, universe.result] }])).at(0)
+	const registeredFeed = (await readOptionalMulticall(client, [{ address: getInfraContractAddresses().securityPoolFactory, abi: statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.abi, functionName: 'sharedPriceFeeds', args: [securityPool.result, universe.result] }])).at(0)
 	return registeredFeed?.status === 'success' && sameAddress(registeredFeed.result, feed) ? feed : undefined
 }
 
@@ -126,7 +120,7 @@ export function getOpenOraclePriceSettlement(receipt: Partial<Pick<TransactionRe
 		if (!sameAddress(log.address, priceSource)) continue
 		try {
 			const decoded = decodeEventLog({ abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi, data: log.data, topics: log.topics })
-			if (decoded.eventName === 'PriceReportRejected' && decoded.args.reportId === reportId) return { status: 'rejected', reason: decoded.args.reason }
+			if (decoded.eventName === 'PriceReportRejected' && decoded.args.reportId === reportId) return { status: 'rejected', reason: priceReportRejectionReason(decoded.args.reason) }
 			if (decoded.eventName === 'PriceReportDeferred' && decoded.args.reportId === reportId) return { status: 'deferred', maxSettlementBaseFee: decoded.args.maxSettlementBaseFee }
 			if (decoded.eventName === 'PriceCandidateAccepted' && decoded.args.reportId === reportId) {
 				const { candidatePrice, canonicalPrice, observationTimestamp, canonicalUpdated } = decoded.args

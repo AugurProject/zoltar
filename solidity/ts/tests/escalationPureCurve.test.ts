@@ -125,9 +125,9 @@ describe('escalation game: pure attrition curve', () => {
 		expect(await readGame(game, 'getFinalQuestionResolution')).toBe(BigInt(NO))
 	})
 
-	test('collective challenge escrow and batch reporting are gone from the ABI', async () => {
-		expect(Object.keys(contractArtifacts).filter(name => name.includes('EscalationChallengeEscrow'))).toEqual([])
-		const removed = ['depositRepOnOutcomeForBatch', 'responseRestartedUntil']
+	test('collective challenge escrow, batch reporting and direct game deposits are gone', async () => {
+		expect(Object.keys(contractArtifacts).filter(name => name.includes('EscalationChallengeEscrow') || name.includes('IEscalationGameAuthorization'))).toEqual([])
+		const removed = ['depositRepOnOutcomeForBatch', 'responseRestartedUntil', 'depositRepOnOutcome', 'depositRepOnOutcomeWithPermit', 'depositRepOnOutcomeWithAuthorization']
 		for (const abi of [gameArtifact.abi, depositDelegateArtifact.abi]) {
 			const names = abi.flatMap(item => ('name' in item ? [item.name] : []))
 			for (const name of removed) expect(names).not.toContain(name)
@@ -135,8 +135,20 @@ describe('escalation game: pure attrition curve', () => {
 		await prepare()
 		await depositRaw(fixture.other(), YES, 1_000n * unit)
 		const game = await gameFor(pool())
-		// The old batch selector now falls through to the claim delegate, which does not know it.
-		const selector = toFunctionSelector(parseAbiItem('function depositRepOnOutcomeForBatch(uint8,address[],uint256[])'))
-		await expect(fixture.owner().call({ to: game, data: selector })).rejects.toThrow()
+		// The game has no fallback: wallet deposits enter only through the question ledger, and every removed
+		// deposit selector, signed or not, reverts without reaching the deposit delegate.
+		const removedSelectors = [
+			'function depositRepOnOutcomeForBatch(uint8,address[],uint256[])',
+			'function depositRepOnOutcome(uint8,uint256)',
+			'function depositRepOnOutcomeWithPermit(uint8,uint256,uint256,uint8,bytes32,bytes32)',
+			'function depositRepOnOutcomeWithAuthorization(address,uint8,uint256,uint256,uint256,bytes32,uint8,bytes32,bytes32)',
+		]
+		const balances = await readGame(game, 'getOutcomeBalancesAttoRep')
+		for (const signature of removedSelectors) {
+			// Nine zero argument words cover the longest removed signature.
+			const data = `${toFunctionSelector(parseAbiItem(signature))}${'00'.repeat(32 * 9)}` as const
+			await expect(fixture.owner().call({ to: game, data })).rejects.toThrow()
+		}
+		expect(await readGame(game, 'getOutcomeBalancesAttoRep')).toEqual(balances)
 	})
 })

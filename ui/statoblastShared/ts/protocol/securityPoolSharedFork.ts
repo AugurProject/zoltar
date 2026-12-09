@@ -2,17 +2,16 @@ import { forkErrors } from '../copy/protocolErrors.js'
 import { encodeFunctionData, parseAbi, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import type { SecurityPoolForkSnapshot } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import type { ReadClient } from '@zoltar/ui-core-shared/types/contracts.js'
-import { requireAddressValue, requireBigintValue, requireBigintArray, requireBooleanValue } from './decoders.js'
+import { requireAddressValue, requireBigintValue, requireBigintArray, requireBooleanValue, requireObjectValue, requireTupleValue } from './decoders.js'
 import { loadSecurityPoolForkOutcome } from './securityPoolFork.js'
 import { getInfraContractAddresses } from './deploymentHelpers.js'
 
 const abi = parseAbi([
 	'function factory() view returns (address)',
-	'function questionOriginIds(uint256 questionId) view returns (bytes32)',
-	'function getQuestionLedger(bytes32 originId,uint248 universeId) view returns (address)',
+	'function getQuestionLedger(address securityPool,uint256 questionId,uint248 universeId) view returns (address)',
 	'function originUniverseId() view returns (uint248)',
-	'function getQuestionLedger(uint256 questionId,uint248 universeId) view returns (address)',
-	'function sourceGame(uint248 universeId,uint256 questionId) view returns (address)',
+	'function reporters() view returns (address)',
+	'function question(uint248 universeId,uint256 questionId) view returns ((uint256 balanceAttoRep,address sourceGame,uint48 finalAfter,bool winnerHaircutPaidByFork) state,bool finalClaim)',
 	'function questionLedger() view returns (address)',
 	'function shareToken() view returns (address)',
 	'function balanceOfSecurityPoolRecoveryRights(uint248 universeId,address owner) view returns (uint256[3])',
@@ -26,18 +25,22 @@ export async function loadSharedForkOutcome(client: ReadClient, snapshot: Securi
 }
 export async function loadSecurityPoolSourceRecovery(client: ReadClient, snapshot: Pick<SecurityPoolForkSnapshot, 'securityPool' | 'owner' | 'universeId' | 'blockNumber' | 'blockHash'>, questionId: bigint) {
 	const blockNumber = snapshot.blockNumber
-	const [factoryValue, originId, originValue, gameValue] = await Promise.all([
+	const [factoryValue, originValue, reportersValue] = await Promise.all([
 		client.readContract({ address: snapshot.securityPool, abi, functionName: 'factory', blockNumber }),
-		client.readContract({ address: snapshot.securityPool, abi, functionName: 'questionOriginIds', args: [questionId], blockNumber }),
 		client.readContract({ address: snapshot.securityPool, abi, functionName: 'originUniverseId', blockNumber }),
-		client.readContract({ address: snapshot.securityPool, abi, functionName: 'sourceGame', args: [snapshot.universeId, questionId], blockNumber }),
+		client.readContract({ address: snapshot.securityPool, abi, functionName: 'reporters', blockNumber }),
 	])
 	const factory = requireAddressValue(factoryValue, 'security pool deployment contract')
-	if (typeof originId !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(originId) || BigInt(originId) === 0n) throw new Error(forkErrors.questionUnregistered)
-	const pool = requireAddressValue(await client.readContract({ address: factory, abi, functionName: 'getQuestionLedger', args: [originId, snapshot.universeId], blockNumber }), 'parent question contract')
 	const origin = requireBigintValue(originValue, 'origin universe')
-	const game = requireAddressValue(gameValue, 'parent question reporting address')
-	const sourceValue = game === zeroAddress ? await client.readContract({ address: snapshot.securityPool, abi, functionName: 'getQuestionLedger', args: [questionId, origin], blockNumber }) : await client.readContract({ address: game, abi, functionName: 'questionLedger', blockNumber })
+	// The factory's registry holds the question's ledger in every universe it reached, starting with the origin.
+	const registeredLedger = async (universeId: bigint) => client.readContract({ address: factory, abi, functionName: 'getQuestionLedger', args: [snapshot.securityPool, questionId, universeId], blockNumber })
+	const [originLedgerValue, poolValue] = await Promise.all([registeredLedger(origin), registeredLedger(snapshot.universeId)])
+	const originLedger = requireAddressValue(originLedgerValue, 'origin question contract')
+	if (originLedger === zeroAddress) throw new Error(forkErrors.questionUnregistered)
+	const pool = requireAddressValue(poolValue, 'parent question contract')
+	const [reporterQuestion] = requireTupleValue(await client.readContract({ address: requireAddressValue(reportersValue, 'reporting deposits contract'), abi, functionName: 'question', args: [snapshot.universeId, questionId], blockNumber }), 2, 'parent question reporting deposits')
+	const game = requireAddressValue(Reflect.get(requireObjectValue(reporterQuestion, 'parent question reporting deposits'), 'sourceGame'), 'parent question reporting address')
+	const sourceValue = game === zeroAddress ? originLedger : await client.readContract({ address: game, abi, functionName: 'questionLedger', blockNumber })
 	const source = requireAddressValue(sourceValue, 'parent question contract used for reporting')
 	if (source === zeroAddress) throw new Error(forkErrors.questionUnregistered)
 	const shareTokenValue = await client.readContract({ address: source, abi, functionName: 'shareToken', blockNumber })

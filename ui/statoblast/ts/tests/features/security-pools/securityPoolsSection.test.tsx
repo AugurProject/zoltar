@@ -40,7 +40,6 @@ const renderSecurityPools = async (tab: 'capital' | 'price' | 'liquidations' = '
 	lifecycle.trackRendered(view)
 	return view
 }
-const sectionTitled = (container: Element, title: string) => [...container.querySelectorAll('section')].find(section => section.querySelector('h3')?.textContent === title)
 
 test('walletless Capital shows the pool without reading a zero-address position and keeps explicit positions viewable', async () => {
 	installStatoblastRouting()
@@ -142,20 +141,20 @@ const reduction = (container: Element) => {
 	return section
 }
 
-test('deploy and setup shows all six persistent transaction controls in the same workflow', async () => {
+test('the deploy step shows both persistent transaction controls in the same workflow', async () => {
 	installStatoblastRouting()
 	window.history.replaceState({}, '', '#/deploy-pool')
 	capitalClient().install()
 	const view = lifecycle.trackRendered(await renderIntoDocument(<SecurityPoolsSection deploying parameters={parameters} walletConnected enabled environmentKey={0} activeUniverseId={0n} />))
-	const step = [...view.container.querySelectorAll('button')].find(button => button.textContent?.includes('Deploy and set up'))
+	const step = [...view.container.querySelectorAll('button')].find(button => button.textContent?.includes('4. Deploy'))
 	if (step === undefined) throw new Error('Missing deployment step')
 	await act(() => step.click())
 	const workflow = view.container.querySelector('ol[aria-label="Deployment transactions"]')
 	const transactions = [...(workflow?.querySelectorAll('button.tx-action-button') ?? [])]
-	expect(transactions.map(button => button.textContent)).toEqual(['Prepare question rules', 'Deploy security pool', ...copy.prepareStages])
-	expect(transactions.map(button => button.hasAttribute('disabled'))).toEqual([false, true, true, true, true, true])
+	expect(transactions.map(button => button.textContent)).toEqual(['Prepare question rules', 'Deploy security pool'])
+	expect(transactions.map(button => button.hasAttribute('disabled'))).toEqual([false, true])
 	const panelTitles = () => [...view.container.querySelectorAll('.statoblast-deploy-layout > section .section-block-title-row')].map(heading => heading.textContent)
-	expect(panelTitles()).toEqual(['4. Deploy and set up', 'Fees and limits'])
+	expect(panelTitles()).toEqual(['4. Deploy', 'Fees and limits'])
 	expect(view.container.querySelector('.statoblast-deploy-summary input')).toBeNull()
 	const fees = [...view.container.querySelectorAll<HTMLButtonElement>('.statoblast-deploy-progress button')].find(button => button.textContent?.includes('3. Fees and limits'))
 	if (fees === undefined) throw new Error('Missing fees and limits step')
@@ -185,7 +184,7 @@ test('a hashless deployment offers a way to check the wallet again', async () =>
 	const view = lifecycle.trackRendered(await renderIntoDocument(<SecurityPoolsSection deploying parameters={parameters} walletConnected enabled environmentKey={0} activeUniverseId={0n} />))
 	const findCheck = () => [...view.container.querySelectorAll('button')].find(button => button.textContent === 'Check again' && !button.disabled)
 	await waitFor(() => expect(findCheck()).toBeDefined(), { timeout: 1000 })
-	expect([...view.container.querySelectorAll('.statoblast-deploy-layout > section .section-block-title-row')].map(heading => heading.textContent)).toEqual(['4. Deploy and set up', 'Approved settings'])
+	expect([...view.container.querySelectorAll('.statoblast-deploy-layout > section .section-block-title-row')].map(heading => heading.textContent)).toEqual(['4. Deploy', 'Approved settings'])
 	const lockedSummary = view.container.querySelector('.statoblast-deploy-summary')
 	expect(lockedSummary?.textContent).toContain('200%')
 	expect(lockedSummary?.querySelectorAll('dt')).toHaveLength(10)
@@ -243,27 +242,12 @@ test('Check again rereads a dropped transaction estimate and restart asks the wa
 	}
 })
 
-test('completed setup preserves the four transaction controls in their original order with completion reasons', async () => {
-	const source = capitalClient()
-	source.setSetupStage(2n)
-	source.install()
+test('a factory-registered security pool opens without any setup step', async () => {
+	capitalClient().install()
 	const view = await renderSecurityPools()
-	await waitFor(() => expect(view.container.textContent).toContain(copy.prepareProgress(2)))
-	const setup = sectionTitled(view.container, copy.prepareTitle)
-	if (setup === undefined) throw new Error('Setup section missing')
-	const buttons = [...setup.querySelectorAll('button')]
-	expect(buttons.map(button => button.textContent)).toEqual(copy.prepareStages)
-	expect(buttons.map(button => button.disabled)).toEqual([true, true, false, true])
-
-	source.setSetupStage(4n)
-	await act(() => invalidateAppData())
-	await waitFor(() => expect(setup.textContent).toContain(copy.prepareProgress(4)))
-	expect(setup.textContent).not.toContain(copy.prepareHint)
-	expect(setup.isConnected).toBe(true)
-	expect([...setup.querySelectorAll('button')]).toEqual(buttons)
-	expect(buttons.map(button => button.disabled)).toEqual([true, true, true, true])
-	expect(setup.textContent?.match(/This setup stage is complete\./g)).toHaveLength(4)
-	expect(view.container.textContent?.split(copy.prepareProgress(4))).toHaveLength(2)
+	await waitFor(() => expect(view.container.querySelector('section:has([id$="-commitment"]) input')).not.toBeNull())
+	expect(view.container.textContent).not.toContain('setup stage')
+	expect(view.container.textContent).not.toContain('Complete security pool setup')
 	expect(view.container.textContent).not.toContain('Auction reserve')
 	expect(view.container.textContent).not.toContain('Execution reserve')
 })

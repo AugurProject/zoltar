@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { loadCentralSecurityPoolQuestion } from '@zoltar/ui-statoblast-shared/protocol/securityPoolState.js'
 import { createMockLoaderClient } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
-import { centralSecurityPoolRead, owner, securityPool, capital, type CentralSecurityPoolMode } from '../features/security-pools/capitalFixture.js'
+import { centralSecurityPoolRead, owner, securityPool, token, type CentralSecurityPoolMode } from '../features/security-pools/capitalFixture.js'
 
 test.each<CentralSecurityPoolMode>(['active', 'stale', 'runoff', 'sealed', 'disabled', 'frozen'])('bound question previews use native fee time and central inherited supply while %s', async mode => {
 	const blocks: (bigint | undefined)[] = []
@@ -15,11 +15,12 @@ test.each<CentralSecurityPoolMode>(['active', 'stale', 'runoff', 'sealed', 'disa
 			return request.contracts.map(call => centralSecurityPoolRead(call.functionName, mode))
 		},
 	})
-	expect(await loadCentralSecurityPoolQuestion(client, owner, capital, 99n)).toEqual({
+	expect(await loadCentralSecurityPoolQuestion(client, owner, 99n)).toEqual({
 		centralSettlement: true,
 		priceValidUntil: 6000n,
 		centralCheckpointTimestamp: 5_000n,
 		securityPoolAddress: securityPool,
+		servicesAddress: token,
 		feePrincipalAttoEth: 100n,
 		settlementCollateralAttoEth: 60n,
 		shareTokenSupplyAttoShares: 100n,
@@ -51,5 +52,5 @@ test('cash funding is read from the ledger predicate independently of its intern
 				return indexed
 			}),
 	})
-	expect((await loadCentralSecurityPoolQuestion(client, owner, capital, 99n)).linearFee.rateAttoEthPerSecond).toBe(2_000_000_000n)
+	expect((await loadCentralSecurityPoolQuestion(client, owner, 99n)).linearFee.rateAttoEthPerSecond).toBe(2_000_000_000n)
 })

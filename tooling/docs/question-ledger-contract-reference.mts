@@ -1,12 +1,12 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const questionLedgerContractReference: ContractReference = {
-	compiledAbiFingerprint: 'be5015a98e71d9d5d2e348c379f06dc4c534ce6e7e0c98c247f6ac69a9c569c6',
+	compiledAbiFingerprint: '59a958a7274b95211c9bda7f54105ece6f20661ee6eb03e502e5224b4a072051',
 	name: 'QuestionLedger',
 	interactionNotes: 'See the [security pool module boundaries](./contract-inventory.html#security-pool-boundary) for capital, settlement, and reporter custody.',
 	purpose: 'Question ledger for one shared security pool, question and universe. Shares and reporting are question-specific; provider capital, settlement cash and fees are accounted centrally.',
-	readAbiFingerprint: 'ddbb3803fa6e8f0eb85e41a3dc3d094b451e64ce50aee00f0513aee3ac7ee4ad',
+	readAbiFingerprint: '18e5a1377e1c7b3d6f1f79318b58522e0baac9a492705b47824f397f8b26a24d',
 	readSurface:
-		'Read security pool owner positions from the capital ledger and question fee streams from the settlement book. Amounts named `AttoEth` use raw units of the security pool collateral token; no token metadata is required. After security pool binding, question storage mirrors settlement cash, share supply and `lastSettlementSecurityPoolTime`, the security pool time of its last checkpoint. Fee stream deadlines use native time; question storage does not enumerate owners. `additionalMintCapacityAttoEth` is zero once the question ends, reporting starts or its admission policy rejects it; otherwise it returns available shared capacity, excluding existing question collateral. `attoSharesToAttoEth` and `attoEthToAttoShares` quote central settlement including fork recovery rights. The collateral quote projects holding fees through the effective price checkpoint. After the source book seals, active source claims quote zero current collateral; protected claims finalized in that source retain their ordinary quotes. `isEscalationResolved` recognizes inherited final outcomes and locally finalized reports. The settlement book tracks each question’s fee stream. An unreported question can continue paying fees after its calendar end until reporting starts. `initialReportingResponseWindow` returns the seconds between the first report and ordinary escalation game activation, and can be read before a game exists. Additional validated configuration and accounting getters: `questionId`, `universeId`, `initialEscalationGameDepositAttoRep`, `zoltar`, `parent`, `shareToken`, `repToken`, `priceFeed`, `openOracle`, `escalationGameFactory`, `escalationGame`, `questionData`, `questionForker`, `securityPoolFactory`, `settlementCollateralAttoEth`, `statoblastSecurityMultiplierBps`, `shareTokenSupplyAttoShares`, `lastSettlementSecurityPoolTime`, `awaitingForkContinuation`, `systemState`, `securityPoolCustody`.',
+		'Read security pool owner positions from the capital ledger and question fee streams from the settlement book. Amounts named `AttoEth` use raw units of the security pool collateral token; no token metadata is required. Each question ledger is a clone of one shared implementation; its code binds its canonical security pool, parent, share token, price feed, REP token, universe, question and security multiplier, and exposes the security pool as `securityPool`. After the security pool registers the ledger, question storage mirrors settlement cash, share supply and `lastSettlementSecurityPoolTime`, the security pool time of its last checkpoint. Fee stream deadlines use native time; question storage does not enumerate owners. `additionalMintCapacityAttoEth` is zero once the question ends, reporting starts or its admission policy rejects it; otherwise it returns available shared capacity, excluding existing question collateral. `attoSharesToAttoEth` and `attoEthToAttoShares` quote central settlement including fork recovery rights. The collateral quote projects holding fees through the effective price checkpoint. After the source book seals, active source claims quote zero current collateral; protected claims finalized in that source retain their ordinary quotes. `isEscalationResolved` recognizes inherited final outcomes and locally finalized reports. The settlement book tracks each question’s fee stream. An unreported question can continue paying fees after its calendar end until reporting starts. `initialReportingResponseWindow` returns the seconds between the first report and ordinary escalation game activation, and can be read before a game exists. Additional validated configuration and accounting getters: `questionId`, `universeId`, `initialEscalationGameDepositAttoRep`, `zoltar`, `parent`, `shareToken`, `repToken`, `priceFeed`, `openOracle`, `escalationGameFactory`, `escalationGame`, `questionData`, `questionForker`, `securityPoolFactory`, `settlementCollateralAttoEth`, `statoblastSecurityMultiplierBps`, `shareTokenSupplyAttoShares`, `lastSettlementSecurityPoolTime`, `systemState`, `securityPool`.',
 	securityBoundary:
 		'Price-sensitive withdrawal, commitment-increase, and liquidation calls depend on [A16 timely inclusion](./security-model.html#assumption-a16), [A21 REP and selected collateral behavior](./security-model.html#assumption-a21), [A19 observable correctable price](./security-model.html#assumption-a19), and [A06 lifecycle executors](./security-model.html#assumption-a06). User-initiated question ledger calls additionally depend on [A28 account authority](./security-model.html#assumption-a28).',
 	readDeclarations: [
@@ -22,22 +22,11 @@ export const questionLedgerContractReference: ContractReference = {
 		{
 			name: 'isEscalationResolved',
 		},
-	],
-	readStorageDeclarations: [
-		{
-			name: 'initialReportingResponseWindow',
-		},
 		{
 			name: 'questionId',
 		},
 		{
 			name: 'universeId',
-		},
-		{
-			name: 'initialEscalationGameDepositAttoRep',
-		},
-		{
-			name: 'zoltar',
 		},
 		{
 			name: 'parent',
@@ -52,6 +41,23 @@ export const questionLedgerContractReference: ContractReference = {
 			name: 'priceFeed',
 		},
 		{
+			name: 'statoblastSecurityMultiplierBps',
+		},
+		{
+			name: 'securityPool',
+		},
+	],
+	readStorageDeclarations: [
+		{
+			name: 'initialReportingResponseWindow',
+		},
+		{
+			name: 'initialEscalationGameDepositAttoRep',
+		},
+		{
+			name: 'zoltar',
+		},
+		{
 			name: 'openOracle',
 		},
 		{
@@ -59,7 +65,7 @@ export const questionLedgerContractReference: ContractReference = {
 		},
 		{
 			name: 'escalationGame',
-			sourcePath: 'solidity/contracts/statoblast/QuestionLedgerStorage.sol',
+			sourcePath: 'solidity/contracts/statoblast/QuestionLedger.sol',
 		},
 		{
 			name: 'questionData',
@@ -72,45 +78,48 @@ export const questionLedgerContractReference: ContractReference = {
 		},
 		{
 			name: 'settlementCollateralAttoEth',
-			sourcePath: 'solidity/contracts/statoblast/QuestionLedgerStorage.sol',
-		},
-		{
-			name: 'statoblastSecurityMultiplierBps',
+			sourcePath: 'solidity/contracts/statoblast/QuestionLedger.sol',
 		},
 		{
 			name: 'shareTokenSupplyAttoShares',
-			sourcePath: 'solidity/contracts/statoblast/QuestionLedgerStorage.sol',
+			sourcePath: 'solidity/contracts/statoblast/QuestionLedger.sol',
 		},
 		{
 			name: 'lastSettlementSecurityPoolTime',
-			sourcePath: 'solidity/contracts/statoblast/QuestionLedgerStorage.sol',
-		},
-		{
-			name: 'awaitingForkContinuation',
-			sourcePath: 'solidity/contracts/statoblast/QuestionLedgerStorage.sol',
+			sourcePath: 'solidity/contracts/statoblast/QuestionLedger.sol',
 		},
 		{
 			name: 'systemState',
-			sourcePath: 'solidity/contracts/statoblast/QuestionLedgerStorage.sol',
-		},
-		{
-			name: 'securityPoolCustody',
-			sourcePath: 'solidity/contracts/statoblast/QuestionLedgerStorage.sol',
+			sourcePath: 'solidity/contracts/statoblast/QuestionLedger.sol',
 		},
 	],
 	sourcePath: 'solidity/contracts/statoblast/QuestionLedger.sol',
 	interactions: [
 		{
-			call: '`setSecurityPoolCustody(custody)`',
-			caller: 'The canonical security pool',
-			effect: 'Binds its central capital ledger once and registers the question fee stream.',
+			call: '`initialize()`',
+			caller: 'The SecurityPoolFactory only',
+			effect: 'Fixes the opening escalation deposit from the universe REP supply; a fork child enters fork migration and records whether its security pool carries a fixed outcome for the question. Sets `lastSettlementSecurityPoolTime` to the security pool time of the ledger universe.',
 			declarations: [
 				{
-					name: 'setSecurityPoolCustody',
+					name: 'initialize',
 				},
 			],
-			preconditions: 'Nonzero custody; not already bound; caller matches factory registration.',
-			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
+			preconditions:
+				'Called once, in the transaction that creates the clone and before the factory registers it; the shared implementation is already initialized and every clone binding read rejects it. A clone the factory did not create stays uninitialized and rejects minting, redemption, escalation deposits and every forker call (`Not initialized`).',
+			signals: '`QuestionAccountingCheckpoint` with reason PoolInitialization, zero settlement collateral and share supply, before the factory emits `DeployQuestionLedger`.',
+		},
+		{
+			call: '`initializeSettlement()`',
+			caller: 'The canonical security pool',
+			effect: 'Runs the first settlement synchronization after the security pool registers the ledger, in the transaction that creates it, and registers the question fee stream. A fork child whose universe has already forked then enters PoolForked.',
+			declarations: [
+				{
+					name: 'initializeSettlement',
+				},
+			],
+			preconditions: 'Caller is the security pool bound into this ledger clone, which has registered the ledger with settlement.',
+			signals:
+				'Usually none. `QuestionAccountingCheckpoint` with reason CollateralReconciliation only when the synchronized settlement differs from the PoolInitialization figures, as for a fork child whose universe already holds settlement for the question. Then `SystemStateSet` with PoolForked for a fork child whose universe has already forked, after the factory\u2019s `DeployQuestionLedger`.',
 		},
 		{
 			call: '`refreshSecurityPoolFees()`',
@@ -121,7 +130,7 @@ export const questionLedgerContractReference: ContractReference = {
 					name: 'refreshSecurityPoolFees',
 				},
 			],
-			preconditions: 'Central accounting is bound.',
+			preconditions: 'The security pool has registered the ledger.',
 			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
 		},
 		{
@@ -137,7 +146,7 @@ export const questionLedgerContractReference: ContractReference = {
 			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
 		},
 		{
-			call: '`createCompleteSet(cash, recipient, minimumShares, fee)`',
+			call: '`createCompleteSet(cash, recipient, minimumShares)`',
 			caller: 'The registered security pool purchase route',
 			effect: 'Completes central settlement and purchase-fee funding, then mints question complete sets directly to the recipient.',
 			declarations: [
@@ -175,14 +184,16 @@ export const questionLedgerContractReference: ContractReference = {
 		{
 			call: '`depositWalletRepToEscalationGame(outcome, maximumDepositAttoRep)`',
 			caller: 'Any reporter',
-			effect: 'Transfers accepted wallet REP into separate reporter custody and records the chosen outcome; starts the game if needed, deploying it unless `EscalationGameFactory.prepareEscalationGame` already did.',
+			effect:
+				'Transfers the accepted wallet REP from the caller into the escalation game, which moves it into separate reporter custody and appends its nominal deposit on the chosen outcome without minting reporter backing units; starts the game on the first deposit, deploying it unless `EscalationGameFactory.prepareEscalationGame` already did. This is the only wallet entry point into a game. Ordinary games burn each increase in the minimum outcome balance as it accrues; continuations do not.',
 			declarations: [
 				{
 					name: 'depositWalletRepToEscalationGame',
 				},
 			],
-			preconditions: 'Valid outcome, wallet allowance and balance, operational reporting window; no inherited fixed outcome.',
-			signals: '`EscalationGameSet` when the game is created, followed by reporter deposit and REP transfer events.',
+			preconditions:
+				'No inherited fixed outcome and universe unforked (`Forked`); question ledger operational (`Pool inactive`); without a game, the question has ended (`Question active`); the game is ordinary or a resumed continuation without a fixed outcome, its provisional resolution is `None`, the outcome is not `None`, the requested amount is at least the start bond, and the preview accepts a positive amount within the remaining threshold room, which may be one attoREP short to avoid a tie or below the start bond when it fills the threshold (`Invalid deposit preview`); the caller balance and allowance to this question ledger cover the accepted REP.',
+			signals: '`EscalationGameSet` when the game is created, then REP `Transfer`, `DepositOnOutcome`, `EscalationSurplusBurned` when the ordinary minimum increases, and `NonDecisionReached` when the deposit reaches non-decision.',
 		},
 		{
 			call: '`withdrawFromEscalationGame(outcome, depositIndexes)`',
@@ -218,19 +229,7 @@ export const questionLedgerContractReference: ContractReference = {
 					name: 'updateSettlementCollateral',
 				},
 			],
-			preconditions: 'Central accounting is bound.',
-			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
-		},
-		{
-			call: '`setStartingParams()`',
-			caller: 'The factory',
-			effect: 'Initializes the question fee clock.',
-			declarations: [
-				{
-					name: 'setStartingParams',
-				},
-			],
-			preconditions: 'Factory authentication; deployment initialization.',
+			preconditions: 'The security pool has registered the ledger.',
 			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
 		},
 		{
@@ -270,52 +269,17 @@ export const questionLedgerContractReference: ContractReference = {
 			signals: '`InheritedThresholdTie` when the copied balances meet the non-decision threshold',
 		},
 		{
-			call: '`resumeForkedEscalationGame()`',
-			caller: 'Anyone',
-			declarations: [
-				{
-					name: 'resumeForkedEscalationGame',
-				},
-			],
-			effect: 'Resumes a prepared continuation from the shared child branch activation timestamp.',
-			preconditions: 'Fork carry initialized by `initializeForkCarry` and funded in central reporter custody (`isForkCarryFundingComplete`).',
-			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
-		},
-		{
-			call: '`markAwaitingForkContinuation()`',
+			call: '`activate()`',
 			caller: '`QuestionForker` only',
 			declarations: [
 				{
-					name: 'markAwaitingForkContinuation',
+					name: 'activate',
 				},
 			],
-			effect: 'Marks the ledger as awaiting continuation, which blocks complete-set minting and wallet reporting until the continuation resumes, then refreshes bound security pool fee accounting.',
-			preconditions: 'No lifecycle or value-change guard.',
-			signals: '`AwaitingForkContinuationSet` with `true`, including when already set; bound question ledgers then emit central checkpoints and stream replacement when applicable',
-		},
-		{
-			call: '`setSystemState(newState)`',
-			caller: '`QuestionForker` only',
-			declarations: [
-				{
-					name: 'setSystemState',
-				},
-			],
-			effect: 'Replaces the question ledger lifecycle state directly, then refreshes bound security pool fee accounting.',
-			preconditions: 'No transition or value-change guard.',
-			signals: '`SystemStateSet`, including for a repeated state; bound question ledgers then emit central checkpoints and stream replacement when applicable',
-		},
-		{
-			call: '`authorizeChildQuestionLedger(pool)`',
-			caller: '`QuestionForker` only',
-			declarations: [
-				{
-					name: 'authorizeChildQuestionLedger',
-				},
-			],
-			effect: 'Asks the lineage share token to establish `pool` as the canonical authorized question ledger for its universe; reauthorizing the same question ledger is a no-op.',
-			preconditions: 'This parent question ledger is already authorized; candidate reports this share token; candidate universe has no different canonical question ledger. No question ledger lifecycle guard.',
-			signals: '`AuthorizationUpdated` only on first authorization; no event when already authorized',
+			effect:
+				'Makes a prepared child ledger operational and, when it has a continuation game, resumes that game from the shared child branch activation timestamp, then refreshes security pool fee accounting. Until then, a child with a continuation game is not operational, which blocks complete-set minting and wallet reporting.',
+			preconditions: 'The forker activates only a ledger that is not yet operational, after its inherited carry is installed and its game is registered as the reporter source; resumption requires funded central reporter custody.',
+			signals: '`SystemStateSet` with Operational; `ForkContinuationResumed` from a resumed game; central checkpoints and stream replacement when applicable',
 		},
 	],
 }

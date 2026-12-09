@@ -5,6 +5,8 @@ import { writeContractAndWait } from '../testSupport/simulator/utils/clients'
 import { DAY } from '../testSupport/simulator/utils/constants'
 import { BRANCH_GAS, createE2E, INVALID, median, NO, OUTCOMES, YES } from './auditE2EHarness'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
+import { settlementOf } from '../testSupport/securityPoolModules'
+import { getZoltarNonDecisionThreshold } from '../testSupport/simulator/utils/contracts/zoltar'
 
 type Variant = 'own-fork' | 'third-party-fork-in-non-decision' | 'third-party-fork-while-contested'
 
@@ -25,7 +27,7 @@ describe('auditE2E: fork on the escalated question conserves reporter REP and se
 		const thirdParty = e2e.account(6)
 		await fixture.prepare()
 		await fixture.mint(10n * unit)
-		const ledger = await e2e.reporterLedger(U0)
+		const ledger = await e2e.reporterLedger()
 		const capital0 = await e2e.capital(U0)
 		const engine = await e2e.settlement()
 		const coordinator = (await e2e.coordinator()).address
@@ -33,7 +35,7 @@ describe('auditE2E: fork on the escalated question conserves reporter REP and se
 
 		await base.mockWindow.setTime(base.questionData.endTime + 1n)
 		const F = await owner.readContract({ ...e2e.zoltar(), functionName: 'getForkThresholdAttoRep', args: [U0] })
-		const N = await owner.readContract({ ...e2e.zoltar(), functionName: 'getNonDecisionThresholdAttoRep', args: [U0] })
+		const N = await getZoltarNonDecisionThreshold(owner, U0)
 		const burnDivisor = await owner.readContract({ ...e2e.zoltar(), functionName: 'forkBurnDivisor' })
 		const walletStart = new Map<Address, bigint>()
 		for (const reporter of [...reporters, thirdParty]) walletStart.set(reporter.account.address, await e2e.rep(U0, reporter.account.address))
@@ -185,7 +187,7 @@ describe('auditE2E: fork on the escalated question conserves reporter REP and se
 		let cashOut = 0n
 		for (const { outcome, child, pool } of children) {
 			for (const held of OUTCOMES) expect(await e2e.shareBalance(trader.account.address, child, held)).toBe(10n * unit)
-			const quoteCash = await owner.readContract({ ...e2e.securityPool(), functionName: 'quoteQuestionSettlement', args: [pool, 10n * unit] })
+			const quoteCash = await owner.readContract({ ...(await settlementOf(owner, e2e.securityPool().address)), functionName: 'quoteRedemptionAt', args: [pool, 10n * unit] })
 			// Claims are collateral only: settlement never holds or pays REP.
 			expect(await e2e.rep(child, engine)).toBe(0n)
 			const got = await e2e.redeemShares(trader, pool)

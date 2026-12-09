@@ -89,8 +89,7 @@ function createAdvancingChain() {
 			const decoded = decodeFunctionData({ abi: routerAbi, data: transaction.data })
 			chain.transactionSimulations.push(decoded.functionName)
 			if (decoded.functionName === 'enterPosition') return encodeAbiParameters([{ type: 'tuple', components: [uint256, uint256, uint256, uint256, uint256, uint256] }], [[10n, 10n, 2n, chain.longSharesOut, 5_000n, 5_001n]])
-			if (decoded.functionName === 'addLiquidityWithEth' || decoded.functionName === 'initializeWithEth' || decoded.functionName === 'createPairAndInitializeWithEth')
-				return encodeAbiParameters([{ type: 'tuple', components: [address, uint256, uint256, uint256, uint256, uint256, uint256] }], [[pair, 10n, 5n, 5n, 5n, 5n, chain.liquidityOut]])
+			if (decoded.functionName === 'provideLiquidity') return encodeAbiParameters([{ type: 'tuple', components: [address, uint256, uint256, uint256, uint256, uint256, uint256] }], [[pair, 10n, 5n, 5n, 5n, 5n, chain.liquidityOut]])
 			throw new Error(`Unexpected simulation ${decoded.functionName}`)
 		},
 	}
@@ -124,7 +123,7 @@ test.each([undefined, pair])('signs the accepted initial LP floor and rejects a 
 	const data = chain.sends[0]
 	if (data === undefined) throw new Error('Missing initialization transaction')
 	const sent = decodeFunctionData({ abi: routerAbi, data })
-	if (sent.functionName !== 'createPairAndInitializeWithEth' && sent.functionName !== 'initializeWithEth') throw new Error('Unexpected initialization route')
+	if (sent.functionName !== 'provideLiquidity') throw new Error('Unexpected initialization route')
 	expect(sent.args[7]).toBe(10n)
 	chain.head++
 	chain.liquidityOut = 9n
@@ -159,11 +158,11 @@ describe('submitting a quote after the chain advances', () => {
 				},
 				write,
 			)
-			const name = { initialize: 'createPairAndInitializeWithEth', add: 'addLiquidityWithEth', remove: 'removeLiquidity' }[operation]
+			const name = { initialize: 'provideLiquidity', add: 'provideLiquidity', remove: 'removeLiquidity' }[operation]
 			expect(chain.transactionSimulations.filter(value => value === name)).toHaveLength(1)
 			expect(chain.sends).toHaveLength(1)
 			const submitted = operation === 'remove' ? decodeFunctionData({ abi: pairAbi, data: chain.sends[0] ?? '0x' }) : decodeFunctionData({ abi: routerAbi, data: chain.sends[0] ?? '0x' })
-			expect(submitted.args?.at(-1)).toBe(9n + 7n * 60n)
+			expect(submitted.args?.at(operation === 'remove' ? -1 : -2)).toBe(9n + 7n * 60n)
 		}
 	})
 
@@ -215,9 +214,9 @@ describe('submitting a quote after the chain advances', () => {
 				['latest', false],
 			])
 			const submitted = decodeFunctionData({ abi: routerAbi, data: chain.sends[0] ?? '0x' })
-			expect(submitted.functionName).toBe(existingPair === undefined ? 'createPairAndInitializeWithEth' : 'initializeWithEth')
+			expect(submitted.functionName).toBe('provideLiquidity')
 			// The simulated 5 YES and 5 NO deposits, raised by the slippage setting, bound a pair initialized first by someone else.
-			expect(submitted.args).toEqual([existingPair ?? pool, 10n, 5_000n, 6n, 6n, 4n, 4n, 9n, account, quote.deadline])
+			expect(submitted.args).toEqual([pool, 10n, 5_000n, 6n, 6n, 4n, 4n, 9n, account, quote.deadline, 10n])
 		}
 	})
 
@@ -351,7 +350,7 @@ describe('submitting a quote after the chain advances', () => {
 		expect(chain.sends).toHaveLength(1)
 		const submitted = decodeFunctionData({ abi: routerAbi, data: chain.sends[0] ?? '0x' })
 		expect(submitted.functionName).toBe('enterPosition')
-		expect(submitted.args).toEqual([pair, 10n, 1n, 9n, account, 2n + 7n * 60n])
+		expect(submitted.args).toEqual([pair, 10n, 1n, 9n, account, 2n + 7n * 60n, 10n])
 	})
 
 	test('rejects a later-block quote that falls below the approved minimum without broadcasting', async () => {

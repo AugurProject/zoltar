@@ -526,7 +526,7 @@ describe('audit fuzz: commitment index and fee streams against naive reference m
 		index = await client().readContract({ abi: harnessArtifact.abi, address: harness, functionName: 'index' })
 		multicall = await deployContract(`0x${multicallArtifact.evm.bytecode.object}`)
 		for (const duration of [1n, 2n, 7n, 100n, 3_600n, 86_400n]) {
-			const address = await deployContract(encodeDeployData({ abi: streamsHarnessArtifact.abi, bytecode: `0x${streamsHarnessArtifact.evm.bytecode.object}`, args: [Number(duration)] }))
+			const address = await deployContract(encodeDeployData({ abi: streamsHarnessArtifact.abi, bytecode: `0x${streamsHarnessArtifact.evm.bytecode.object}`, args: [Number(duration), Number(duration)] }))
 			streamHarnesses.push({ address, streams: await client().readContract({ abi: streamsHarnessArtifact.abi, address, functionName: 'streams' }), duration, deployedAt: await latest() })
 		}
 		genesis = await latest()
@@ -905,7 +905,7 @@ describe('audit fuzz: commitment index and fee streams against naive reference m
 				const futureEth = integral(future)
 				const [paidEth, outstandingEth, through, quote] = await Promise.all([
 					client().readContract({ abi, address: target.address, functionName: 'releasedEth' }),
-					client().readContract({ abi: streamsArtifact.abi, address: target.streams, functionName: 'outstandingEth' }),
+					client().readContract({ abi: streamsArtifact.abi, address: target.streams, functionName: 'outstandingEth', args: [0] }),
 					client().readContract({ abi: streamsArtifact.abi, address: target.streams, functionName: 'releasedThrough' }),
 					client().readContract({ abi: streamsArtifact.abi, address: target.streams, functionName: 'preview', args: [Number(future)] }),
 				])

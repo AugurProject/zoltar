@@ -24,6 +24,7 @@ import {
 } from '../../types/contractArtifact'
 import { collateralBalance } from './burnEvidence'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
+import { settlementOf } from '../../testSupport/securityPoolModules'
 
 describe('Statoblast: shared security pool multi-branch migration', () => {
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n })
@@ -230,7 +231,7 @@ describe('Statoblast: shared security pool multi-branch migration', () => {
 				const childPool = await client.readContract({ ...securityPool(), functionName: 'getQuestionLedger', args: [question, child] })
 				for (const source of [0, 1, 2]) await migrateShares(fixture.other(), parent.shareToken, genesisUniverse, source, [outcome])
 				expect(await balanceOfShares(client, parent.shareToken, child, fixture.other().account.address)).toEqual([amount, amount, amount])
-				const cash = await client.readContract({ ...securityPool(), functionName: 'quoteQuestionSettlement', args: [childPool, amount] })
+				const cash = await client.readContract({ ...(await settlementOf(client, securityPool().address)), functionName: 'quoteRedemptionAt', args: [childPool, amount] })
 				expect(cash).toBeGreaterThanOrEqual(amount / 2n - 1n)
 				expect(cash).toBeLessThanOrEqual((amount + 1n) / 2n)
 				// Claims are collateral only: the unchosen backing was auctioned or burned, never paid to holders.
@@ -252,11 +253,11 @@ describe('Statoblast: shared security pool multi-branch migration', () => {
 		await finishChoiceWindow()
 		const child = await activateBranch(1n)
 		const target = await controller()
-		expect((await client.readContract({ ...target, functionName: 'branches', args: [child] })).ready).toBe(true)
+		expect(await client.readContract({ ...target, functionName: 'isReady', args: [child] })).toBe(true)
 		expect(BigInt(await client.readContract({ ...target, functionName: 'repairAuctions', args: [child] }))).toBe(0n)
 		const childPool = await client.readContract({ ...securityPool(), functionName: 'getQuestionLedger', args: [questionId, child] })
 		expect(await getSystemState(client, childPool)).toBe(SystemState.Operational)
-		expect(await client.readContract({ ...securityPool(), functionName: 'quoteQuestionSettlement', args: [childPool, 0n] })).toBe(0n)
+		expect(await client.readContract({ ...(await settlementOf(client, securityPool().address)), functionName: 'quoteRedemptionAt', args: [childPool, 0n] })).toBe(0n)
 		expect(await client.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'shareTokenSupplyAttoShares' })).toBe(0n)
 	})
 })

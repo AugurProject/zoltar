@@ -276,7 +276,8 @@ describe('Statoblast: owner-wide deposited collateral', () => {
 		await deposit(bob, 77n * E)
 		const forkTime = (await alice.getBlock()).timestamp
 		await writeContractAndWait(alice, () => alice.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'setFork', args: [forkTime] }))
-		expect(await alice.readContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'frozenBackingAttoRep' })).toBe(158n * E)
+		// The harness plays the fork coordinator, which keeps the backing the ledger froze.
+		expect(await alice.readContract({ abi: harnessArtifact.abi, address: harness, functionName: 'frozenBackingAttoRep' })).toBe(158n * E)
 		expect([...(await alice.readContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'ownerCollateral', args: [alice.account.address] }))]).toEqual([158n * E, 100n * E, 0n])
 		await writeContractAndWait(alice, () => alice.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'exportChoice', args: [alice.account.address] }))
 		await expect(withdraw(alice, 1n)).rejects.toThrow('Capital universe inactive')

@@ -3,7 +3,7 @@ import type { AccountTransaction, EntityHistory, PoolRecord, QuestionRecord, Ric
 import type { ScannerContext } from './app-context.ts'
 import { element, lookup } from './app-dom.ts'
 import type { OperationsViews } from './app-operations-views.ts'
-import { applyLiveChanges, counted, exactTimestamp, liveSnapshot, renderRetryStatus, richListError, setLiveRecord, yesNoCheckpoint } from './app-presentation.ts'
+import { applyLiveChanges, counted, exactTimestamp, liveSnapshot, renderRetryStatus, richListError, setLiveRecord } from './app-presentation.ts'
 import type { SecurityPoolKind } from './security-pool-helpers.ts'
 import { renderAddressProfilePage } from './address-profile-page.ts'
 import { createAddressProfileRoute } from './address-profile-route.ts'
@@ -168,7 +168,6 @@ export const createEntityViews = (context: ScannerContext, { evidence, operation
 		staticField,
 		staticAddressField,
 		chartNumericValue,
-		yesNoCheckpoint,
 	})
 
 	const stateEntityDeps = (requestVersion: number, canonicalGeneration: number) => ({

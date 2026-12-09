@@ -15,7 +15,7 @@
 					<h1>Contract interactions</h1>
 					<p class="lede">Open a contract to see its read surface, any security assumptions or trust boundary, and each state-changing entrypoint with its caller, prerequisites, effects, and primary signals.</p>
 				</header>
-				<p>The entrypoint count is the number of state-changing function signatures a contract answers, counting each overload, each selector its <code>fallback()</code> routes to a delegate, and <code>receive()</code>.</p>
+				<p>The entrypoint count is the number of state-changing function signatures a contract answers, counting each overload and <code>receive()</code>.</p>
 				<h2 id="table-columns">Table columns</h2>
 				<ul>
 					<li><strong>Transaction</strong>: the function name with its parameter names in ABI order. Overloads appear as separate signatures.</li>
@@ -41,7 +41,7 @@
 						<tr id="zoltar">
 							<td><a href="./contracts/zoltar.html">Zoltar</a></td>
 							<td>Registers universe forks, charges the <a href="./glossary.html#fork-haircut">fork haircut</a>, and mints branch-specific <a href="./glossary.html#child-rep">child REP</a>.</td>
-							<td>6</td>
+							<td>5</td>
 						</tr>
 						<tr id="reputationtoken">
 							<td><a href="./contracts/reputationtoken.html">ReputationToken</a></td>
@@ -50,13 +50,13 @@
 						</tr>
 						<tr id="securitypoolfactory">
 							<td><a href="./contracts/securitypoolfactory.html">SecurityPoolFactory</a></td>
-							<td>Deploys every security pool from pinned creation code and module deployers, and deploys and registers their question ledgers and shared price feeds.</td>
-							<td>7</td>
+							<td>Deploys every security pool from pinned creation code and shared module implementations, and deploys and registers their question ledgers and shared price feeds.</td>
+							<td>5</td>
 						</tr>
 						<tr id="questionledger">
 							<td><a href="./contracts/questionledger.html">QuestionLedger</a></td>
 							<td>Question ledger for one shared security pool, question and universe.</td>
-							<td>18</td>
+							<td>15</td>
 						</tr>
 						<tr id="questionforker">
 							<td><a href="./contracts/questionforker.html">QuestionForker</a></td>
@@ -66,7 +66,7 @@
 						<tr id="escalationgame">
 							<td><a href="./contracts/escalationgame.html">EscalationGame</a></td>
 							<td>Escrows outcome REP, raises the running resolution cost, detects <a href="./glossary.html#non-decision-threshold">non-decision</a>, and settles local or carried deposits.</td>
-							<td>12</td>
+							<td>9</td>
 						</tr>
 						<tr id="sharedpoolpricefeed">
 							<td><a href="./contracts/sharedpoolpricefeed.html">SharedPoolPriceFeed</a></td>

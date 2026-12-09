@@ -38,8 +38,8 @@ contract EscalationGame is EscalationGameSettlement {
 	}
 
 	function previewDepositOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep) public view returns (uint256 acceptedAmountAttoRep, uint256 resultingCumulativeAmountAttoRep) {
-		// Keep one reason for this read-only quote path so the size-constrained game
-		// can retain the state-changing paths' more specific failure reasons.
+		// One reason covers every rejection: the question ledger runs this preview inside its deposit after
+		// reporting its own 'Forked' and 'Pool inactive' failures.
 		// Deposits close once the curve passes the median and a provisional leader exists.
 		require((!forkContinuation || (forkResumedAt != 0 && fixedQuestionOutcome == BinaryOutcomes.BinaryOutcome.None)) && _getUniverseForkTime() == 0 && outcome != BinaryOutcomes.BinaryOutcome.None && nonDecisionState == NonDecisionState.None && getQuestionResolution() == BinaryOutcomes.BinaryOutcome.None, 'Invalid deposit preview');
 		require(amountAttoRep >= startBondAttoRep, 'Invalid deposit preview');
@@ -53,10 +53,6 @@ contract EscalationGame is EscalationGameSettlement {
 		depositId = abi.decode(returnData, (uint256));
 	}
 
-	function depositRepOnOutcome(BinaryOutcomes.BinaryOutcome outcome, uint256 maximumDepositAttoRep) external {
-		_delegateDepositCall(abi.encodeCall(EscalationGameDepositDelegate.depositRepOnOutcome, (outcome, maximumDepositAttoRep)));
-	}
-
 	function _initializeStartParams(uint256 _startBondAttoRep, uint256 _nonDecisionThresholdAttoRep) private {
 		if (owner != msg.sender) revert('Only owner');
 		// Both start paths set a positive start bond, so a zero bond marks an unstarted game. The factory reuses a
@@ -65,30 +61,5 @@ contract EscalationGame is EscalationGameSettlement {
 		startBondAttoRep = _startBondAttoRep;
 		nonDecisionThresholdAttoRep = _nonDecisionThresholdAttoRep;
 		lnRatioScaled = EscalationGameMath.computeLnRatioScaled(_startBondAttoRep, _nonDecisionThresholdAttoRep);
-	}
-
-	/// @notice Routes only the signed deposit entry points to the deposit delegate.
-	/// @dev Returns or reverts with the delegate's exact output.
-	fallback() external {
-		address depositDelegateAddress = depositDelegate;
-		// Right-aligned selector words compare directly against `shr(224, calldataload(0))`.
-		uint256 depositWithPermitSelector = uint32(EscalationGameDepositDelegate.depositRepOnOutcomeWithPermit.selector);
-		uint256 depositWithAuthorizationSelector = uint32(EscalationGameDepositDelegate.depositRepOnOutcomeWithAuthorization.selector);
-		assembly ('memory-safe') {
-			let selector := shr(224, calldataload(0))
-			// Only the signed public deposit entrypoints reach the deposit delegate.
-			// Unknown and internal-only selectors are rejected.
-			if iszero(or(eq(selector, depositWithPermitSelector), eq(selector, depositWithAuthorizationSelector))) {
-				revert(0, 0)
-			}
-			let pointer := mload(0x40)
-			calldatacopy(pointer, 0, calldatasize())
-			if iszero(delegatecall(gas(), depositDelegateAddress, pointer, calldatasize(), 0, 0)) {
-				returndatacopy(pointer, 0, returndatasize())
-				revert(pointer, returndatasize())
-			}
-			returndatacopy(pointer, 0, returndatasize())
-			return(pointer, returndatasize())
-		}
 	}
 }

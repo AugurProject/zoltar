@@ -130,7 +130,7 @@ postgresTest('requires indexed start evidence to report that an auction is open'
 		const entries = [
 			[auction, 'BidSubmitted', { bidId: '1' }],
 			[oracle, 'RefundWithdrawn', { amount: '1' }],
-			[game, 'RepairAuctionStarted', { closesAt: '1767232800' }],
+			[game, 'RepairAuctionOpened', { closesAt: '1767232800' }],
 		] as const
 		for (const [logIndex, [address, name, data]] of entries.entries()) {
 			await connection`INSERT INTO collateral_repair_auction_events (chain_id, block_hash, tx_hash, log_index, block_number, auction_address, event_name, event_data, canonical)

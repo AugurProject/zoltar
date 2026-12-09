@@ -14,7 +14,7 @@ test('deployment rejects an origin that cannot admit any question (#1730)', asyn
 	const client = createMockReadClient(async request => {
 		if (request.functionName === 'getRepToken') return owner
 		if (request.functionName === 'getForkTime') return 0n
-		if (request.functionName === 'getNonDecisionThresholdAttoRep') return threshold
+		if (request.functionName === 'getForkThresholdAttoRep') return 2n * threshold
 		if (request.functionName === 'getUniverseTheoreticalSupplyAttoRep') return 40n * 10n ** 18n
 		throw new Error(`Unexpected ${request.functionName}`)
 	})

@@ -82,7 +82,7 @@ function formatRep(value: bigint) {
 /**
  * REP migration wizard: choose outcomes → amount → approve → review.
  *
- * One `prepareAndSplitMigrationRep` transaction burns any wallet REP the amount needs into the
+ * One `splitMigrationRep` transaction burns any wallet REP the amount needs into the
  * migration balance, then mints the amount in every chosen outcome universe (creating universes
  * that do not exist yet).
  */

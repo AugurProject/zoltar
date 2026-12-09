@@ -6,14 +6,14 @@ import { checkpointDefinition, deployPool } from './vaults.ts'
 
 import { completeSetDefinition } from './complete-sets.ts'
 
-import { directEscalationDeposit } from './direct-deposits.ts'
+import { ledgerEscalationDeposit } from './ledger-escalation-deposits.ts'
 import { escalationDeposit } from './deposits.ts'
 
 import { withdrawEscalation } from './reporter-claims.ts'
 
 import { recoverSettledReport, requestOraclePrice } from './oracle.ts'
 
-import { forkDefinition, resumeEscalation } from './forks.ts'
+import { forkDefinition } from './forks.ts'
 
 import { bidInCollateralRepairAuction, claimAuctionBids, finalizeCollateralRepairAuctionRoute, refundLosingAuctionBids, settleAuctionBids, startCollateralRepairAuction } from './auctions.ts'
 
@@ -34,11 +34,10 @@ export const STATOBLAST_OPERATIONS: readonly OperationDefinition[] = [
 	completeSetDefinition('create'),
 	completeSetDefinition('redeem'),
 	completeSetDefinition('winning'),
-	directEscalationDeposit,
+	ledgerEscalationDeposit,
 	escalationDeposit,
 	requestOraclePrice,
 	recoverSettledReport,
-	resumeEscalation,
 	forkDefinition('initiate'),
 	forkDefinition('create-child'),
 	forkDefinition('own-question'),

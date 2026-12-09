@@ -14,6 +14,7 @@ import { DAY } from '../../testSupport/simulator/utils/constants'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { approveToken, getChildUniverseId } from '../../testSupport/simulator/utils/utilities'
 import { forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
+import { settlementOf } from '../../testSupport/securityPoolModules'
 
 describe('Statoblast: native fork claim basket recovery', () => {
 	const fixture = useSecurityPoolFixture()
@@ -45,7 +46,7 @@ describe('Statoblast: native fork claim basket recovery', () => {
 		const capital = await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'capitalLedger', args: [child] })
 		const engine = await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'settlement' })
 		expect(await owner().readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'priceValidUntil' })).toBe(0n)
-		const expectedCash = await owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'quoteQuestionSettlement', args: [childPool, balances[1]] })
+		const expectedCash = await owner().readContract({ ...(await settlementOf(owner(), securityPool)), functionName: 'quoteRedemptionAt', args: [childPool, balances[1]] })
 		if (chosen) expect(expectedCash).toBeGreaterThan(0n)
 		else expect(expectedCash).toBe(0n)
 		const token = await owner().readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'repToken' })

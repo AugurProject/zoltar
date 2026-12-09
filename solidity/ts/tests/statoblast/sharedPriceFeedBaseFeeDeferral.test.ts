@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { priceReportRejectionReason } from '@zoltar/statoblast-shared/statoblast/priceReportRejection'
 import { decodeEventLog, encodeFunctionData, keccak256, maxUint256, parseAbi, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import {
 	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact,
@@ -18,7 +19,7 @@ const REPORT_ACCEPTED = 1n
 const REPORT_REJECTED = 2n
 
 type Log = { address: string; topics: readonly Hex[]; data: Hex }
-const feedTopics = new Set([keccak256('PriceReportRejected(uint256,string,uint256,uint256,uint256,uint256)'), keccak256('PriceReportDeferred(uint256,uint256,uint256)'), keccak256('PriceReported(uint256,uint256,uint256)'), keccak256('ReportOperationAttempted(uint256,address,uint256,bool)')])
+const feedTopics = new Set([keccak256('PriceReportRejected(uint256,uint8,uint256,uint256,uint256,uint256)'), keccak256('PriceReportDeferred(uint256,uint256,uint256)'), keccak256('PriceReported(uint256,uint256,uint256)'), keccak256('ReportOperationAttempted(uint256,address,uint256,bool)')])
 
 const feedEvents = (logs: readonly Log[], address: string) =>
 	logs
@@ -27,7 +28,7 @@ const feedEvents = (logs: readonly Log[], address: string) =>
 			const [signature, ...rest] = log.topics
 			if (signature === undefined) throw new Error('Feed log has no signature topic')
 			const event = decodeEventLog({ abi: feedArtifact.abi, topics: [signature, ...rest], data: log.data })
-			if (event.eventName === 'PriceReportRejected') return `PriceReportRejected(${event.args.reason})`
+			if (event.eventName === 'PriceReportRejected') return `PriceReportRejected(${priceReportRejectionReason(event.args.reason)})`
 			if (event.eventName === 'ReportOperationAttempted') return `ReportOperationAttempted(success=${event.args.success})`
 			return event.eventName
 		})

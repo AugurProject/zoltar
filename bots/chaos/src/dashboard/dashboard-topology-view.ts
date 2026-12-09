@@ -65,7 +65,7 @@ export function createDashboardTopologyView({ elements }: { elements: DashboardE
 			topologyRow(topologyIdentifier(stringValue(source['address']), 'Pool unavailable', 'question ledger address'), [
 				`universe ${String(source['universeId'] ?? '—')}`,
 				['Operational', 'Pool forked', 'Fork migration'][Number(source['systemState'] ?? NaN)] ?? `Unknown pool state (${String(source['systemState'] ?? 'unavailable')})`,
-				`Security pool ${String(source['securityPool'] ?? 'unavailable')}${source['awaitingForkContinuation'] === true ? ' · fork continuation pending' : ''}`,
+				`Security pool ${String(source['securityPool'] ?? 'unavailable')}`,
 			]),
 		)
 		renderTopologyGroup(elements.topologyReports, value.reports, source =>
@@ -88,7 +88,7 @@ export function createDashboardTopologyView({ elements }: { elements: DashboardE
 			topologyRow(topologyIdentifier(stringValue(source['address']), 'Pair unavailable', 'trading pair address'), [
 				topologyIdentifierFact('Pool', stringValue(source['pool']), 'trading pair pool address'),
 				`universe ${String(source['universeId'] ?? '—')}`,
-				['Open', 'Question ended', 'Pool inactive', 'Awaiting fork continuation', 'Universe forked', 'Question resolved', 'Uninitialized'][Number(source['status'] ?? NaN)] ?? `Unknown trading status (${String(source['status'] ?? 'unavailable')})`,
+				['Open', 'Question ended', 'Pool inactive', 'Universe forked', 'Question resolved', 'Uninitialized'][Number(source['status'] ?? NaN)] ?? `Unknown trading status (${String(source['status'] ?? 'unavailable')})`,
 				`${String(source['feeBps'] ?? '—')} bps`,
 			]),
 		)

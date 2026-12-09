@@ -2,7 +2,7 @@ import { formatStorageSlot } from '../testSupport/storage'
 import { REPUTATION_TOKEN_THEORETICAL_SUPPLY_SLOT } from '@zoltar/zoltar-shared/constants'
 import { statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact } from '../types/contractArtifact'
 import { QuestionOutcome } from '../testSupport/simulator/types/types'
-import { getRepTokenAddress, getZoltarAddress } from '../testSupport/simulator/utils/contracts/zoltar'
+import { getRepTokenAddress, getZoltarAddress, getZoltarNonDecisionThreshold } from '../testSupport/simulator/utils/contracts/zoltar'
 import { getQuestionLedgersEscalationGame, withdrawFromEscalationGame } from '../testSupport/simulator/utils/contracts/questionLedger'
 import { getQuestionOutcome } from '../testSupport/simulator/utils/contracts/questionForker'
 import assert from '../testSupport/simulator/utils/assert'
@@ -47,7 +47,7 @@ describe('Audit PoC: escalation logarithm precision liveness', () => {
 		await approveToken(client, token, zoltar)
 		await writeContractAndWait(client, () => client.writeContract({ abi: Zoltar_Zoltar.abi, address: zoltar, functionName: 'burnRep', args: [genesisUniverse, finalBurn] }))
 		assert.strictEqual(await readTrackedSupply(), targetSupply, 'public burns must reach the narrow threshold without overriding tracked supply')
-		assert.strictEqual(await client.readContract({ abi: Zoltar_Zoltar.abi, address: zoltar, functionName: 'getNonDecisionThresholdAttoRep', args: [genesisUniverse] }), threshold)
+		assert.strictEqual(await getZoltarNonDecisionThreshold(client, genesisUniverse), threshold)
 		assert.strictEqual(await client.readContract({ ...(await deployEscalationGameMath(client)), functionName: 'computeLnRatioScaled', args: [reportBond, threshold] }), 0n, 'the escalation math must round the positive threshold ratio to zero')
 
 		await mockWindow.setTime(questionData.endTime + 1n)

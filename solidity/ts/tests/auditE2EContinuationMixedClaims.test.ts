@@ -26,7 +26,7 @@ describe('auditE2E: continuation games mix inherited and local claims across gen
 		const [r2, r3, r4, r5, r6] = [e2e.account(2), e2e.account(3), e2e.account(4), e2e.account(5), e2e.account(6)]
 		await fixture.prepare()
 		await fixture.mint(10n * unit)
-		const ledger = await e2e.reporterLedger(U0)
+		const ledger = await e2e.reporterLedger()
 		const engine = await e2e.settlement()
 		const sealedCash = await e2e.cash(engine)
 		await base.mockWindow.setTime(base.questionData.endTime + 1n)

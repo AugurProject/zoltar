@@ -301,7 +301,8 @@ function mintingCapacityReason(payAttoEth: bigint, loadedMarket: LiveMarket, sid
 /** A refused price impact names the largest amount of the same trade the pool takes within the limit. */
 function priceImpactBlockedReason(estimate: TradeEstimate, market: LiveMarket, settings: TradeSettings, balances: LiveBalances | undefined) {
 	if (estimate.kind === 'entry') {
-		const largest = largestTradableBuy(market, estimate.side, estimate.payAttoEth, settings.slippageBps)
+		// A live market quotes only the entered budget, so smaller candidates are sized with local arithmetic like the shortcuts.
+		const largest = largestTradableBuy(inputSizingMarket(market), estimate.side, estimate.payAttoEth, settings.slippageBps)
 		return ticketCopy.formatPriceImpactBlockedReason(formatCollateralAmount(largest, market, limitDigits(largest, market), 'down'))
 	}
 	const longBalance = estimate.side === 'YES' ? balances?.yes : balances?.no
@@ -419,8 +420,9 @@ export function tradeTicketModel(inputs: TradeTicketInputs) {
 		parsed.error ?? availabilityCopy.amountReason(parsed.value),
 		inputs.amountSettling ? ticketCopy.updatingEstimate : undefined,
 		walletEthReason(inputs),
-		problem,
+		// An amount the wallet cannot cover is the cause to fix first, even when quoting it also failed.
 		insufficient,
+		problem,
 		estimate?.kind === 'entry' ? mintingCapacityReason(estimate.payAttoEth, market, estimate.side, settings.slippageBps) : undefined,
 		shortfall === undefined ? undefined : ticketCopy.invalidCoverageReason,
 		estimate?.kind === 'exit' ? sellHoldingFeeBlocker(market, estimate.quote.completeSetShares, estimate.minimumAttoEth, capSubmissionDeadline(market, mode, inputs.nowSeconds + settings.validityMinutes * 60n)) : undefined,

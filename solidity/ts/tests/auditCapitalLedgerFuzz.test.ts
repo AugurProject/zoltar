@@ -303,7 +303,8 @@ const generate = (m: Model, random: Random, owners: number, plan: Plan): Operati
 		if (roll < 80) return { c: 'fundEth', amount: randomAmount(random, 3, 18) }
 		if (roll < 84) return { c: 'creditTimed', amount: randomAmount(random, 0, 17) }
 		if (roll < 88) return { c: 'checkpoint', o }
-		if (roll < 92) return { c: 'releaseBacking' }
+		// Like the fork coordinator, the harness releases frozen backing at most once.
+		if (roll < 92) return m.backingReleased ? { c: 'checkpoint', o } : { c: 'releaseBacking' }
 		if (roll < 94) return { c: 'deposit', o, amount: randomAmount(random, 0, 20) }
 		if (roll < 96) return { c: 'commit', o, value: 0n }
 		if (roll < 97) return generatePrice(m, random)
@@ -418,7 +419,7 @@ const createScenario = (random: Random, steps: number, now: bigint): Scenario =>
 		let taken = 0n
 		let bid = 1n
 		const withAuction = random.chance(0.8)
-		if (withAuction) setup.push({ c: 'installRepairAuction', lots, repPerLot })
+		const installAt = setup.length
 		for (let o = 0; o < owners; o++) {
 			const kind = random.int(4)
 			if (kind === 0 && withAuction && taken < lots) {
@@ -434,6 +435,8 @@ const createScenario = (random: Random, steps: number, now: bigint): Scenario =>
 				setup.push({ c: 'importChoice', o, rep, k, batch, remaining, target: random.pick([10_000n, 12_500n]) })
 			}
 		}
+		// The installed cohort holds exactly the winning bids' lots.
+		if (taken !== 0n) setup.splice(installAt, 0, { c: 'installRepairAuction', lots: taken, repPerLot })
 		if (random.chance(0.3)) setup.push({ c: 'price', price, until })
 		setup.push({ c: 'finishImport', demand: random.chance(0.5) ? 0n : MINC * BigInt(random.int(20_000)) })
 		setup.push({ c: 'price', price, until })
@@ -470,7 +473,7 @@ const KNOWN_REVERTS = [
 	'Commitment below minimum',
 	'Retirement below economic minimum',
 	'Position is not live',
-	'Materialize an individual repair auction bidder',
+	'Claim an individual repair auction bid',
 	'Healthy commitment insufficient',
 	'Sync cannot add demand',
 	'Invalid capital price',
@@ -646,7 +649,7 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 			case 'checkpoint':
 				return [asOwner(op.o, encodeFunctionData({ abi: capitalAbi, functionName: 'checkpoint' }))]
 			case 'materialize':
-				return [asOwner(op.o, encodeFunctionData({ abi: capitalAbi, functionName: 'materializeRepairAuctionBids', args: [[op.bid]] }))]
+				return [asOwner(op.o, encodeFunctionData({ abi: capitalAbi, functionName: 'claimRepairAuctionBids', args: [[op.bid]] }))]
 			case 'beginImport':
 				return [asAdmin(encodeFunctionData({ abi: harnessAbi, functionName: 'beginImport' }))]
 			case 'installRepairAuction':
@@ -721,7 +724,6 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 		const indexAbi = indexArtifact.abi
 		const feesAbi = streamsArtifact.abi
 		const tokenAbi = tokenArtifact.abi
-		const adapterAbi = adapterArtifact.abi
 		const batch: { target: Address; allowFailure: boolean; callData: `0x${string}` }[] = []
 		let returned: readonly { success: boolean; returnData: `0x${string}` }[] = []
 		const add = <TValue>(target: Address, callData: `0x${string}`, decode: (data: string) => TValue) => {
@@ -749,7 +751,8 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 		const feeScalar = (functionName: 'outstandingEth' | 'releasedThrough') =>
 			add(
 				streams,
-				cached(`fees.${functionName}`, () => encodeFunctionData({ abi: feesAbi, functionName })),
+				// Schedule 0 vests the purchase fees this ledger custodies.
+				cached(`fees.${functionName}`, () => (functionName === 'outstandingEth' ? encodeFunctionData({ abi: feesAbi, functionName, args: [0] }) : encodeFunctionData({ abi: feesAbi, functionName }))),
 				first,
 			)
 		const balance = (asset: Address, holder: Address) =>
@@ -798,10 +801,11 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 			cached('token.supply', () => encodeFunctionData({ abi: tokenAbi, functionName: 'totalSupply' })),
 			first,
 		)
-		const mockEth = add(
-			adapter,
-			cached('mock.eth', () => encodeFunctionData({ abi: adapterAbi, functionName: 'ethFees' })),
-			first,
+		// The cohort's claimed but unallocated fees, word 5 of `repairAuctionCohort()`.
+		const cohortUnallocatedEth = add(
+			ledger,
+			cached('capital.cohortFees', () => encodeFunctionData({ abi: capitalAbi, functionName: 'repairAuctionCohort' })),
+			data => word(data, 5),
 		)
 		const ids = Array.from({ length: positions }, (_unused, offset) => BigInt(offset + 1))
 		const addresses = Array.from({ length: count }, (_unused, o) => ownerAddress(o))
@@ -855,7 +859,7 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 			pendingBurn: pendingBurn(),
 			releasedThrough: releasedThrough(),
 			supply: supply(),
-			mockEth: mockEth(),
+			cohortUnallocatedEth: cohortUnallocatedEth(),
 			frozen: frozen() !== 0n,
 			totals: totals(),
 			indexTotals: indexTotals(),
@@ -983,9 +987,9 @@ const compare = (m: Model, a: Snapshot, owners: number, addressOf: (o: number) =
 	if (ledgerRep === undefined || ledgerEth === undefined || burnedEth === undefined || serviceEth === undefined) throw new Error('Balance read missing')
 	// (a) custody: every held REP and collateral unit has exactly one claimant, including cash held by the fee service until withdrawal.
 	check('CONSERVATION.rep', ledgerRep + (m.backingReleased ? m.frozenBacking : 0n), a.indexTotals[0] + a.totalFree + a.retirementCash)
-	check('CONSERVATION.eth', ledgerEth + serviceEth, pendingEth + ownerEth + a.mockEth + a.outstandingEth + a.pendingBurn)
+	check('CONSERVATION.eth', ledgerEth + serviceEth, pendingEth + ownerEth + a.cohortUnallocatedEth + a.outstandingEth + a.pendingBurn)
 	// (c) every funded unit is credited, still vesting, or burned: no dust is created or lost.
-	check('FEES.totalEth', pendingEth + ownerEth + a.mockEth + earnedEth + burnedEth + a.outstandingEth + a.pendingBurn, m.fundedEth)
+	check('FEES.totalEth', pendingEth + ownerEth + a.cohortUnallocatedEth + earnedEth + burnedEth + a.outstandingEth + a.pendingBurn, m.fundedEth)
 	check('FEES.unassignedEth', burnedEth + a.pendingBurn, m.unassignedEth)
 	// No capital path burns REP: supply moves only by REP minted to the ledger.
 	check('SUPPLY.rep', a.supply, m.genesisSupply + m.mintedToLedger)

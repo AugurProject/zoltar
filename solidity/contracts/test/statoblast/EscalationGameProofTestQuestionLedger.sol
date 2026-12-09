@@ -58,7 +58,7 @@ contract EscalationGameProofTestQuestionLedger {
 	}
 
 	// Security pool binding.
-	function securityPoolCustody() external view virtual returns (address) {
+	function securityPool() external view virtual returns (address) {
 		return address(this);
 	}
 
@@ -70,7 +70,12 @@ contract EscalationGameProofTestQuestionLedger {
 		return address(this);
 	}
 
-	function reporterLedger(uint248) external view virtual returns (address) {
+	function reporters() external view virtual returns (address) {
+		return address(this);
+	}
+
+	/// @dev This contract also stands in for the security pool's fork coordinator clock.
+	function forkController() external view returns (address) {
 		return address(this);
 	}
 

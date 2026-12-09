@@ -9,7 +9,6 @@ import { CHAOS_OPERATION_CATALOG } from '../../src/operations/catalog.ts'
 
 /** The shared ABI exports the chaos bot executes against; every one must map to a compiled artifact below. */
 const chaosContractAbis = {
-	securityPoolUniformPriceRepairAuctionAbi: contractAbis.securityPoolUniformPriceRepairAuctionAbi,
 	securityPoolRepairAuctionAbi: contractAbis.securityPoolRepairAuctionAbi,
 	securityPoolForkCoordinatorAbi: contractAbis.securityPoolForkCoordinatorAbi,
 	securityPoolCommitmentIndexAbi: contractAbis.securityPoolCommitmentIndexAbi,
@@ -52,7 +51,6 @@ const {
 } = chaosContractAbis
 
 const curatedAbiBindings = [
-	{ abi: contractAbis.securityPoolUniformPriceRepairAuctionAbi, artifactSource: 'contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol', contract: 'SecurityPoolUniformPriceRepairAuction' },
 	{ abi: contractAbis.securityPoolRepairAuctionAbi, artifactSource: 'contracts/statoblast/SecurityPoolRepairAuction.sol', contract: 'SecurityPoolRepairAuction' },
 	{ abi: contractAbis.securityPoolForkCoordinatorAbi, artifactSource: 'contracts/statoblast/SecurityPoolForkCoordinator.sol', contract: 'SecurityPoolForkCoordinator' },
 	{ abi: contractAbis.securityPoolCommitmentIndexAbi, artifactSource: 'contracts/statoblast/SecurityPoolCommitmentIndex.sol', contract: 'SecurityPoolCommitmentIndex' },
@@ -86,13 +84,9 @@ const expectedCanonicalManifest = [
 	'GenesisReputationToken:contracts/GenesisReputationToken.sol:static-endpoint',
 	'ReputationToken:contracts/ReputationToken.sol:dynamic-endpoint',
 	'SecurityPoolFactory:contracts/statoblast/factories/SecurityPoolFactory.sol:static-endpoint',
-	'QuestionLedgerDeployer:contracts/statoblast/factories/QuestionLedgerDeployer.sol:deployment-helper',
 	'QuestionLedger:contracts/statoblast/QuestionLedger.sol:dynamic-endpoint',
-	'QuestionLedgerDelegate:contracts/statoblast/QuestionLedgerDelegate.sol:delegate-module',
 	'SharedPoolPriceFeed:contracts/statoblast/SharedPoolPriceFeed.sol:dynamic-endpoint',
 	'SharedPoolReportCallback:contracts/statoblast/SharedPoolReportCallback.sol:dynamic-endpoint',
-	'SharedPoolPriceFeedDeploymentWorker:contracts/statoblast/factories/SharedPoolPriceFeedFactory.sol:static-endpoint',
-	'SharedPoolPriceFeedFactory:contracts/statoblast/factories/SharedPoolPriceFeedFactory.sol:static-endpoint',
 	'QuestionForker:contracts/statoblast/QuestionForker.sol:static-endpoint',
 	'EscalationGameFactory:contracts/statoblast/factories/EscalationGameFactory.sol:static-endpoint',
 	'EscalationGame:contracts/statoblast/EscalationGame.sol:dynamic-endpoint',
@@ -111,21 +105,11 @@ const expectedCanonicalManifest = [
 	'SecurityPoolCommitmentIndex:contracts/statoblast/SecurityPoolCommitmentIndex.sol:dynamic-endpoint',
 	'SecurityPool:contracts/statoblast/SecurityPool.sol:dynamic-endpoint',
 	'SecurityPoolRepairAuction:contracts/statoblast/SecurityPoolRepairAuction.sol:dynamic-endpoint',
-	'SecurityPoolRepairAuctionDeployer:contracts/statoblast/SecurityPoolRepairAuction.sol:deployment-helper',
 	'SecurityPoolForkCoordinator:contracts/statoblast/SecurityPoolForkCoordinator.sol:dynamic-endpoint',
-	'SecurityPoolForkCoordinatorDeployer:contracts/statoblast/SecurityPoolForkCoordinator.sol:deployment-helper',
-	'SecurityPoolCapitalFeeStreamsDeployer:contracts/statoblast/SecurityPoolModuleDeployers.sol:deployment-helper',
-	'SecurityPoolCapitalLedgerDeployer:contracts/statoblast/SecurityPoolModuleDeployers.sol:deployment-helper',
-	'SecurityPoolCommitmentIndexDeployer:contracts/statoblast/SecurityPoolModuleDeployers.sol:deployment-helper',
-	'SecurityPoolServicesDeployer:contracts/statoblast/SecurityPoolModuleDeployers.sol:deployment-helper',
-	'SecurityPoolSettlementDeployer:contracts/statoblast/SecurityPoolModuleDeployers.sol:deployment-helper',
-	'SecurityPoolReporterLedgerDeployer:contracts/statoblast/SecurityPoolModuleDeployers.sol:deployment-helper',
-	'SecurityPoolSettlementBookDeployer:contracts/statoblast/SecurityPoolModuleDeployers.sol:deployment-helper',
 	'SecurityPoolServices:contracts/statoblast/SecurityPoolServices.sol:dynamic-endpoint',
 	'SecurityPoolSettlement:contracts/statoblast/SecurityPoolSettlement.sol:dynamic-endpoint',
 	'SecurityPoolReporterLedger:contracts/statoblast/SecurityPoolReporterLedger.sol:dynamic-endpoint',
 	'SecurityPoolSettlementBook:contracts/statoblast/SecurityPoolSettlementBook.sol:dynamic-endpoint',
-	'SecurityPoolUniformPriceRepairAuction:contracts/statoblast/SecurityPoolUniformPriceRepairAuction.sol:dynamic-endpoint',
 ] as const
 
 const artifactPath = path.resolve(import.meta.dir, '../../../../solidity/artifacts/Contracts.json')
@@ -331,16 +315,13 @@ describe('contract operation classification', () => {
 	test('keeps deployment helpers, direct delegates, orphan factories, and migration proxies out of random work', () => {
 		const helperContracts = new Set(CANONICAL_MUTATING_CONTRACT_MANIFEST.filter(entry => entry.exposure === 'deployment-helper' || entry.exposure === 'fallback-module').map(entry => entry.contract))
 		const directDelegateContracts = new Set(CANONICAL_MUTATING_CONTRACT_MANIFEST.filter(entry => entry.exposure === 'delegate-module').map(entry => entry.contract))
-		const orphanFactoryContracts = new Set(['EscalationGameFactory', 'SharedPoolPriceFeedFactory', 'ShareTokenFactory', 'UniformPriceDualCapBatchAuctionFactory'])
+		const orphanFactoryContracts = new Set(['EscalationGameFactory', 'ShareTokenFactory', 'UniformPriceDualCapBatchAuctionFactory'])
 		for (const entry of MUTATING_CONTRACT_SURFACE) {
 			if (helperContracts.has(entry.contract)) {
 				expect(['role-restricted', 'excluded-dangerous']).toContain(entry.classification)
 			}
 			if (directDelegateContracts.has(entry.contract)) expect(entry.classification, `${entry.contract}.${entry.method}`).toBe('excluded-dangerous')
-			if (orphanFactoryContracts.has(entry.contract)) {
-				const authenticatedFeedWiring = entry.contract === 'SharedPoolPriceFeedFactory' && ['deploySharedPoolPriceFeed', 'configureSharedPriceFeed', 'configureQuestionLedger'].includes(entry.method)
-				expect(entry.classification, `${entry.contract}.${entry.method}`).toBe(authenticatedFeedWiring ? 'role-restricted' : 'excluded-dangerous')
-			}
+			if (orphanFactoryContracts.has(entry.contract)) expect(entry.classification, `${entry.contract}.${entry.method}`).toBe('excluded-dangerous')
 		}
 	})
 
@@ -350,7 +331,8 @@ describe('contract operation classification', () => {
 		expect(classifiedMethod('WETH9', 'receive', 'receive')).toMatchObject({ abiEntryKind: 'receive', classification: wethDeposit?.classification, operationId: wethDeposit?.operationId })
 		expect(classifiedMethod('QuestionLedger', 'receive', 'receive')).toBeUndefined()
 		expect(classifiedMethod('TwoWayConstantProductRouter', 'receive', 'receive')).toMatchObject({ abiEntryKind: 'receive', classification: 'role-restricted' })
-		expect(classifiedMethod('EscalationGame', 'fallback', 'fallback')).toMatchObject({ abiEntryKind: 'fallback', classification: 'role-restricted' })
+		// The game has no fallback: wallet deposits enter only through the question ledger.
+		expect(classifiedMethod('EscalationGame', 'fallback', 'fallback')).toBeUndefined()
 	})
 
 	test('classifies every mutating method in the hand-maintained execution ABIs', () => {

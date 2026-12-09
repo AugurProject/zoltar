@@ -1,5 +1,5 @@
 import { loadSecurityPoolAuctionSnapshot, type SecurityPoolCapitalSnapshot } from '@zoltar/statoblast-shared/statoblast/securityPool'
-import { securityPoolRepairAuctionAbi as auctionAbi, securityPoolUniformPriceRepairAuctionAbi as engineAbi, securityPoolCapitalLedgerAbi as capitalAbi, securityPoolForkCoordinatorAbi as forkAbi } from '@zoltar/bot-shared/contracts/abi'
+import { securityPoolRepairAuctionAbi as auctionAbi, securityPoolCapitalLedgerAbi as capitalAbi, securityPoolForkCoordinatorAbi as forkAbi } from '@zoltar/bot-shared/contracts/abi'
 import { zeroAddress } from '@zoltar/bot-shared/ethereum'
 import type { ReadClient } from './read-client.ts'
 
@@ -17,8 +17,7 @@ export async function loadPendingSecurityPoolAuctionExposure(client: ReadClient,
 	let unclaimedPrincipal = 0n
 	const controller = await client.readContract({ address: snapshot.capitalLedger, abi: capitalAbi, functionName: 'forkAuthority', blockNumber })
 	const auctionAddress = await client.readContract({ address: controller, abi: forkAbi, functionName: 'repairAuctions', args: [snapshot.universeId], blockNumber })
-	const engine = auctionAddress === zeroAddress ? zeroAddress : await client.readContract({ address: auctionAddress, abi: auctionAbi, functionName: 'engine', blockNumber })
-	const count = engine === zeroAddress ? 0n : await client.readContract({ address: engine, abi: engineAbi, functionName: 'bidderBidCount', args: [snapshot.owner], blockNumber })
+	const count = auctionAddress === zeroAddress ? 0n : await client.readContract({ address: auctionAddress, abi: auctionAbi, functionName: 'bidderBidCount', args: [snapshot.owner], blockNumber })
 	if (count > 0n) {
 		for (let start = 0n; ; start += 64n) {
 			const page = await loadSecurityPoolAuctionSnapshot({ client: pinnedClient, securityPool: snapshot.securityPool, universeId: snapshot.universeId, bidder: snapshot.owner, bidStart: start, bidCount: 64 })

@@ -7,9 +7,18 @@ import { encodeDeployData, encodeFunctionData, parseAbi, zeroAddress, type Addre
 import { beforeEach, describe, test } from 'bun:test'
 import { deployContract } from '../../testSupport/deployContract'
 import { createWriteClient, writeContractAndWait } from '../../testSupport/simulator/utils/clients'
+import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { getQuestionLedgersEscalationGame, getSettlementCollateralAttoEth } from '../../testSupport/simulator/utils/contracts/questionLedger'
 import { approveToken, getERC20Balance, getETHBalance } from '../../testSupport/simulator/utils/utilities'
-import { ReputationToken_ReputationToken, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_EscalationGame_EscalationGame, statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate, statoblast_QuestionLedger_QuestionLedger } from '../../types/contractArtifact'
+import { shareTokenSupply } from '../../testSupport/simulator/utils/contracts/statoblast'
+import {
+	ReputationToken_ReputationToken,
+	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_EscalationGame_EscalationGame,
+	statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate,
+	statoblast_QuestionLedger_QuestionLedger,
+	statoblast_tokens_ShareToken_ShareToken,
+} from '../../types/contractArtifact'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 
 const assertRejectsWithoutStateChange = async <Snapshot>(readSnapshot: () => Promise<Snapshot>, execute: () => Promise<unknown>, expected: RegExp) => {
@@ -131,11 +140,10 @@ describe('Statoblast: privileged authorization matrix', () => {
 		owner: await client.readContract({ abi: capitalArtifact.abi, address: securityPool.capitalLedger, functionName: 'ownerAccount', args: [client.account.address] }),
 	})
 
-	test('factory initialization and security pool custody binding reject attackers without changing capital', async () => {
+	test('settlement initialization rejects attackers without changing capital', async () => {
 		await securityPool.prepare()
 		const attacker = securityPool.other()
-		await assertRejectsWithoutStateChange(readPoolSnapshot, () => attacker.writeContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedger, functionName: 'setStartingParams' }), /Only factory/)
-		await assertRejectsWithoutStateChange(readPoolSnapshot, () => attacker.writeContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedger, functionName: 'setSecurityPoolCustody', args: [attacker.account.address] }), /Only security pool/)
+		await assertRejectsWithoutStateChange(readPoolSnapshot, () => attacker.writeContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedger, functionName: 'initializeSettlement' }), /Only security pool/)
 	})
 
 	test('escalation accounting rejects direct callers without changing capital', async () => {
@@ -153,15 +161,39 @@ describe('Statoblast: privileged authorization matrix', () => {
 		const calls = [
 			{ name: 'activateForkMode', data: encodeFunctionData({ abi: poolAbi, functionName: 'activateForkMode', args: [] }) },
 			{ name: 'initializeForkedEscalationGame', data: encodeFunctionData({ abi: poolAbi, functionName: 'initializeForkedEscalationGame', args: [1n, 2n, 0n, QuestionOutcome.None] }) },
-			{ name: 'markAwaitingForkContinuation', data: encodeFunctionData({ abi: poolAbi, functionName: 'markAwaitingForkContinuation', args: [] }) },
-			{ name: 'setSystemState', data: encodeFunctionData({ abi: poolAbi, functionName: 'setSystemState', args: [1] }) },
-			{ name: 'authorizeChildQuestionLedger', data: encodeFunctionData({ abi: poolAbi, functionName: 'authorizeChildQuestionLedger', args: [zeroAddress] }) },
+			{ name: 'activate', data: encodeFunctionData({ abi: poolAbi, functionName: 'activate', args: [] }) },
 		]
 		const before = await readSnapshot()
 		for (const call of calls) {
 			await assert.rejects(attacker.sendTransaction({ to: questionLedger, data: call.data }), /Only forker/, call.name)
 			assert.deepStrictEqual(await readSnapshot(), before)
 		}
+	})
+
+	test('only the security pool factory registers canonical ledgers on a share token, and only canonical ledgers mint or burn', async () => {
+		await securityPool.prepare()
+		const shareToken = securityPool.poolFor(fixture.questionId).shareToken
+		const tokenAbi = statoblast_tokens_ShareToken_ShareToken.abi
+		const childUniverse = fixture.genesisUniverse + 1n
+		const canonicalLedger = (universeId: bigint) => client.readContract({ abi: tokenAbi, address: shareToken, functionName: 'canonicalQuestionLedgerByUniverse', args: [universeId] })
+		assert.strictEqual(await client.readContract({ abi: tokenAbi, address: shareToken, functionName: 'securityPoolFactory' }), getInfraContractAddresses().securityPoolFactory)
+		assert.strictEqual(await canonicalLedger(fixture.genesisUniverse), questionLedger)
+		// Neither an outsider, the canonical ledger nor its security pool or forker can register another ledger.
+		for (const caller of [TEST_ADDRESSES[1], BigInt(questionLedger), BigInt(securityPool.securityPool), BigInt(getInfraContractAddresses().questionForker)]) {
+			const impersonated = createWriteClient(mockWindow, caller)
+			for (const universeId of [fixture.genesisUniverse, childUniverse]) {
+				await assert.rejects(impersonated.simulateContract({ abi: tokenAbi, address: shareToken, functionName: 'registerQuestionLedger', args: [universeId, impersonated.account.address] }), /ShareToken caller is not its security pool factory/)
+			}
+		}
+		assert.strictEqual(await canonicalLedger(fixture.genesisUniverse), questionLedger)
+		assert.strictEqual(await canonicalLedger(childUniverse), zeroAddress)
+		const attacker = createWriteClient(mockWindow, TEST_ADDRESSES[1])
+		const tokenId = (fixture.genesisUniverse << 8n) | 1n
+		const supplyBefore = await shareTokenSupply(client, shareToken, tokenId)
+		await assert.rejects(attacker.writeContract({ abi: tokenAbi, address: shareToken, functionName: 'mintCompleteSets', args: [fixture.genesisUniverse, attacker.account.address, 1n] }), /ShareToken caller is not authorized to mint complete sets/)
+		await assert.rejects(attacker.writeContract({ abi: tokenAbi, address: shareToken, functionName: 'burnCompleteSets', args: [fixture.genesisUniverse, client.account.address, 1n] }), /ShareToken caller is not authorized to burn complete sets/)
+		await assert.rejects(attacker.writeContract({ abi: tokenAbi, address: shareToken, functionName: 'burnTokenId', args: [tokenId, client.account.address] }), /ShareToken caller is not authorized to burn this token id/)
+		assert.strictEqual(await shareTokenSupply(client, shareToken, tokenId), supplyBefore)
 	})
 
 	test('pool-only escalation deposit and withdrawal selectors reject direct callers', async () => {
@@ -228,7 +260,7 @@ describe('Statoblast: privileged authorization matrix', () => {
 					args: [attacker.account.address, QuestionOutcome.Yes, repDeposit, existingDeposit.cumulativeAmountAttoRep + repDeposit],
 				}),
 			},
-			// Removed delegate entry points stay unreachable through the game's fallback.
+			// Removed delegate entry points are unknown to the game, which has no fallback.
 			{ name: 'consumeCarriedDeposit', data: encodeFunctionData({ abi: parseAbi(['function consumeCarriedDeposit(uint8,uint256,uint256)']), functionName: 'consumeCarriedDeposit', args: [QuestionOutcome.Yes, 1n, 1n] }) },
 			{ name: 'creditExternalClaimOwners', data: encodeFunctionData({ abi: parseAbi(['function creditExternalClaimOwners(address,uint256,uint256)']), functionName: 'creditExternalClaimOwners', args: [attacker.account.address, 1n, 0n] }) },
 			{ name: 'burnReporterRep', data: encodeFunctionData({ abi: parseAbi(['function burnReporterRep(uint256)']), functionName: 'burnReporterRep', args: [1n] }) },

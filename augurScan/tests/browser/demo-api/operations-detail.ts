@@ -65,7 +65,7 @@ export const demoOperationsDetail = (env: DemoEnvironment, path: string): unknow
 		const coordinatorDecision = {
 			event_name: 'PriceReportRejected',
 			summary: 'Replacement round was required',
-			arguments: { reportId: identity[1], reason: 'Report uneconomic' },
+			arguments: { reportId: identity[1], reason: 3 },
 			emitter_address: '0x7777777777777777777777777777777777777777',
 			block_number: operations.asOf.blockNumber,
 		}
@@ -149,7 +149,7 @@ export const demoOperationsDetail = (env: DemoEnvironment, path: string): unknow
 								// The auction's collateral is 6-decimal USDC, so attoEth amounts are USDC base units.
 								read_result: {
 									collateral: auctionCollateral,
-									initialized: true,
+									opened: true,
 									finalized: true,
 									lotAttoEth: (10n ** 6n).toString(),
 									targetLots: '3',

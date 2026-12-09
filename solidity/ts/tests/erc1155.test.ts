@@ -12,6 +12,7 @@ import { ensureZoltarDeployed, forkUniverse, getZoltarAddress } from '../testSup
 import { createQuestion, makeQuestion } from '../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import { approveToken, getChildUniverseId, setupTestAccounts, sortStringArrayByKeccak } from '../testSupport/simulator/utils/utilities'
+import { shareTokenSupply } from '../testSupport/simulator/utils/contracts/statoblast'
 import { statoblast_tokens_ShareToken_ShareToken, test_statoblast_ERC1155ReceiverMock_ERC1155NonReceiver, test_statoblast_ERC1155ReceiverMock_ERC1155ReceiverMock, test_statoblast_ERC1155ReceiverMock_ShareTokenAuthorizationPoolMock } from '../types/contractArtifact'
 
 describe('ERC1155 Compliance Test Suite', () => {
@@ -20,8 +21,12 @@ describe('ERC1155 Compliance Test Suite', () => {
 	let client: WriteClient
 	let operatorClient: WriteClient
 
-	const deployShareToken = async (questionId = 1n) =>
-		await deployContract(
+	const registerQuestionLedger = async (shareTokenAddress: Address, universeId: bigint, ledger: Address, registrar = client) =>
+		await writeContractAndWait(registrar, () => registrar.writeContract({ abi: statoblast_tokens_ShareToken_ShareToken.abi, address: shareTokenAddress, functionName: 'registerQuestionLedger', args: [universeId, ledger] }))
+
+	/** Deploys a share token whose security pool factory is `client`; `client` is also universe 0's canonical ledger unless `canonical` is false. */
+	const deployShareToken = async (questionId = 1n, canonical = true) => {
+		const shareTokenAddress = await deployContract(
 			client,
 			encodeDeployData({
 				abi: statoblast_tokens_ShareToken_ShareToken.abi,
@@ -29,6 +34,9 @@ describe('ERC1155 Compliance Test Suite', () => {
 				args: [client.account.address, getZoltarAddress(), questionId],
 			}),
 		)
+		if (canonical) await registerQuestionLedger(shareTokenAddress, 0n, client.account.address)
+		return shareTokenAddress
+	}
 
 	const deployReceiver = async () =>
 		await deployContract(
@@ -300,185 +308,47 @@ describe('ERC1155 Compliance Test Suite', () => {
 		)
 	})
 
-	test('authorization events identify constructor and chained authorization actors', async () => {
-		const deploymentHash = await client.sendTransaction({
-			data: encodeDeployData({
-				abi: statoblast_tokens_ShareToken_ShareToken.abi,
-				bytecode: `0x${statoblast_tokens_ShareToken_ShareToken.evm.bytecode.object}`,
-				args: [client.account.address, getZoltarAddress(), 2n],
-			}),
-		})
-		const deploymentReceipt = await client.waitForTransactionReceipt({
-			hash: deploymentHash,
-		})
-		const shareTokenAddress = deploymentReceipt.contractAddress
-		if (shareTokenAddress === undefined || shareTokenAddress === null) throw new Error('share token address missing')
-		const constructorLog = deploymentReceipt.logs
-			.filter(log => log.address.toLowerCase() === shareTokenAddress.toLowerCase())
-			.map(log =>
-				decodeEventLog({
-					abi: statoblast_tokens_ShareToken_ShareToken.abi,
-					data: log.data,
-					topics: log.topics,
-				}),
-			)
-			.find(log => log.eventName === 'AuthorizationUpdated')
-		if (constructorLog === undefined) throw new Error('constructor authorization log missing')
-		assert.strictEqual(constructorLog.args.account, client.account.address)
-		assert.strictEqual(constructorLog.args.actor, client.account.address)
-		assert.strictEqual(constructorLog.args.authorized, true)
+	test('only the security pool factory registers canonical ledgers, once per universe, and each mints only its own universe', async () => {
+		const shareTokenAddress = await deployShareToken(2n, false)
+		const tokenAbi = statoblast_tokens_ShareToken_ShareToken.abi
+		const firstLedger = operatorClient.account.address
+		const secondLedger = await deployReceiver()
+		const canonicalLedger = (universeId: bigint) => client.readContract({ abi: tokenAbi, address: shareTokenAddress, functionName: 'canonicalQuestionLedgerByUniverse', args: [universeId] })
+		const mint = (minter: WriteClient, universeId: bigint) => writeContractAndWait(minter, () => minter.writeContract({ abi: tokenAbi, address: shareTokenAddress, functionName: 'mintCompleteSets', args: [universeId, minter.account.address, 1n] }))
 
-		const firstPool = await deployContract(
-			client,
-			encodeDeployData({
-				abi: test_statoblast_ERC1155ReceiverMock_ShareTokenAuthorizationPoolMock.abi,
-				bytecode: `0x${test_statoblast_ERC1155ReceiverMock_ShareTokenAuthorizationPoolMock.evm.bytecode.object}`,
-				args: [shareTokenAddress, 0n],
-			}),
-		)
-		const chainedPool = await deployContract(
-			client,
-			encodeDeployData({
-				abi: test_statoblast_ERC1155ReceiverMock_ShareTokenAuthorizationPoolMock.abi,
-				bytecode: `0x${test_statoblast_ERC1155ReceiverMock_ShareTokenAuthorizationPoolMock.evm.bytecode.object}`,
-				args: [shareTokenAddress, 1n],
-			}),
-		)
-		const collidingPool = await deployContract(
-			client,
-			encodeDeployData({
-				abi: test_statoblast_ERC1155ReceiverMock_ShareTokenAuthorizationPoolMock.abi,
-				bytecode: `0x${test_statoblast_ERC1155ReceiverMock_ShareTokenAuthorizationPoolMock.evm.bytecode.object}`,
-				args: [shareTokenAddress, 0n],
-			}),
-		)
-		await writeContractAndWait(client, () =>
-			client.writeContract({
-				abi: statoblast_tokens_ShareToken_ShareToken.abi,
-				address: shareTokenAddress,
-				functionName: 'authorize',
-				args: [firstPool],
-			}),
+		assert.strictEqual(await client.readContract({ abi: tokenAbi, address: shareTokenAddress, functionName: 'securityPoolFactory' }), client.account.address)
+		await assert.rejects(registerQuestionLedger(shareTokenAddress, 0n, firstLedger, operatorClient), /ShareToken caller is not its security pool factory/)
+		assert.strictEqual(await canonicalLedger(0n), zeroAddress)
+		await registerQuestionLedger(shareTokenAddress, 0n, firstLedger)
+		await assert.rejects(registerQuestionLedger(shareTokenAddress, 0n, secondLedger), /ShareToken universe already has a canonical pool/)
+		await assert.rejects(registerQuestionLedger(shareTokenAddress, 0n, firstLedger), /ShareToken universe already has a canonical pool/)
+		await registerQuestionLedger(shareTokenAddress, 1n, secondLedger)
+		assert.strictEqual(await canonicalLedger(0n), firstLedger)
+		assert.strictEqual(await canonicalLedger(1n), secondLedger)
+
+		// A canonical ledger mints only in its own universe, and the factory itself never mints.
+		await mint(operatorClient, 0n)
+		await assert.rejects(mint(operatorClient, 1n), /ShareToken caller is not authorized to mint complete sets/)
+		await assert.rejects(mint(client, 0n), /ShareToken caller is not authorized to mint complete sets/)
+		const invalidTokenId = await readTokenId(shareTokenAddress, 0)
+		assert.strictEqual(await client.readContract({ abi: tokenAbi, address: shareTokenAddress, functionName: 'balanceOf', args: [firstLedger, invalidTokenId] }), 1n)
+		await assert.rejects(
+			writeContractAndWait(operatorClient, () => operatorClient.writeContract({ abi: tokenAbi, address: shareTokenAddress, functionName: 'burnTokenId', args: [(1n << 8n) | 1n, firstLedger] })),
+			/ShareToken caller is not authorized to burn this token id/,
 		)
 		await assert.rejects(
-			writeContractAndWait(client, () =>
-				client.writeContract({
-					abi: statoblast_tokens_ShareToken_ShareToken.abi,
-					address: shareTokenAddress,
-					functionName: 'authorize',
-					args: [collidingPool],
-				}),
-			),
-			/ShareToken universe already has a canonical pool/,
-		)
-		assert.strictEqual(
-			await client.readContract({
-				abi: statoblast_tokens_ShareToken_ShareToken.abi,
-				address: shareTokenAddress,
-				functionName: 'canonicalQuestionLedgerByUniverse',
-				args: [0n],
-			}),
-			firstPool,
-		)
-		assert.strictEqual(
-			await client.readContract({
-				abi: statoblast_tokens_ShareToken_ShareToken.abi,
-				address: shareTokenAddress,
-				functionName: 'isAuthorized',
-				args: [firstPool],
-			}),
-			true,
-		)
-		assert.strictEqual(
-			await client.readContract({
-				abi: statoblast_tokens_ShareToken_ShareToken.abi,
-				address: shareTokenAddress,
-				functionName: 'isAuthorized',
-				args: [collidingPool],
-			}),
-			false,
-		)
-		const chainedHash = await writeContractAndWait(client, () =>
-			client.writeContract({
-				abi: test_statoblast_ERC1155ReceiverMock_ShareTokenAuthorizationPoolMock.abi,
-				address: firstPool,
-				functionName: 'authorizePool',
-				args: [chainedPool],
-			}),
-		)
-		const chainedReceipt = await client.waitForTransactionReceipt({
-			hash: chainedHash,
-		})
-		const chainedLog = chainedReceipt.logs
-			.map(log =>
-				decodeEventLog({
-					abi: statoblast_tokens_ShareToken_ShareToken.abi,
-					data: log.data,
-					topics: log.topics,
-				}),
-			)
-			.find(log => log.eventName === 'AuthorizationUpdated')
-		if (chainedLog === undefined) throw new Error('chained authorization log missing')
-		assert.strictEqual(chainedLog.args.account, chainedPool)
-		assert.strictEqual(chainedLog.args.actor, firstPool)
-		assert.strictEqual(chainedLog.args.authorized, true)
-		assert.strictEqual(
-			await client.readContract({
-				abi: statoblast_tokens_ShareToken_ShareToken.abi,
-				address: shareTokenAddress,
-				functionName: 'isAuthorized',
-				args: [chainedPool],
-			}),
-			true,
+			writeContractAndWait(operatorClient, () => operatorClient.writeContract({ abi: tokenAbi, address: shareTokenAddress, functionName: 'burnCompleteSets', args: [1n, firstLedger, 1n] })),
+			/ShareToken caller is not authorized to burn complete sets/,
 		)
 	})
 
 	test('share token authorization and privileged supply operations expose every guard reason', async () => {
 		const shareTokenAddress = await deployShareToken()
-		const otherShareTokenAddress = await deployShareToken(2n)
-		const wrongShareTokenPool = await deployContract(
-			client,
-			encodeDeployData({
-				abi: test_statoblast_ERC1155ReceiverMock_ShareTokenAuthorizationPoolMock.abi,
-				bytecode: `0x${test_statoblast_ERC1155ReceiverMock_ShareTokenAuthorizationPoolMock.evm.bytecode.object}`,
-				args: [otherShareTokenAddress, 0n],
-			}),
-		)
 		const tokenAbi = statoblast_tokens_ShareToken_ShareToken.abi
 		const tokenId = await readTokenId(shareTokenAddress, 1)
 
-		await assert.rejects(
-			writeContractAndWait(operatorClient, () =>
-				operatorClient.writeContract({
-					abi: tokenAbi,
-					address: shareTokenAddress,
-					functionName: 'authorize',
-					args: [wrongShareTokenPool],
-				}),
-			),
-			/ShareToken caller is not authorized to add another authorized pool/,
-		)
-		await assert.rejects(
-			writeContractAndWait(client, () =>
-				client.writeContract({
-					abi: tokenAbi,
-					address: shareTokenAddress,
-					functionName: 'authorize',
-					args: [wrongShareTokenPool],
-				}),
-			),
-			/ShareToken candidate must use this share token/,
-		)
-		assert.strictEqual(
-			await client.readContract({
-				abi: tokenAbi,
-				address: shareTokenAddress,
-				functionName: 'isAuthorized',
-				args: [wrongShareTokenPool],
-			}),
-			false,
-			'rejected candidates must remain unauthorized',
-		)
+		await assert.rejects(registerQuestionLedger(shareTokenAddress, 1n, operatorClient.account.address, operatorClient), /ShareToken caller is not its security pool factory/)
+		await assert.rejects(registerQuestionLedger(shareTokenAddress, 0n, operatorClient.account.address), /ShareToken universe already has a canonical pool/)
 
 		await assert.rejects(
 			writeContractAndWait(operatorClient, () =>
@@ -525,20 +395,11 @@ describe('ERC1155 Compliance Test Suite', () => {
 			/ShareToken caller is not authorized to burn this token id/,
 		)
 
-		assert.strictEqual(
-			await client.readContract({
-				abi: tokenAbi,
-				address: shareTokenAddress,
-				functionName: 'totalSupply',
-				args: [tokenId],
-			}),
-			0n,
-			'rejected privileged operations must not change supply',
-		)
+		assert.strictEqual(await shareTokenSupply(client, shareTokenAddress, tokenId), 0n, 'rejected privileged operations must not change supply')
 	})
 
 	test('share migration exposes precondition errors before canonical-pool migration begins', async () => {
-		const shareTokenAddress = await deployShareToken()
+		const shareTokenAddress = await deployShareToken(1n, false)
 		const tokenAbi = statoblast_tokens_ShareToken_ShareToken.abi
 		const sourceTokenId = await readTokenId(shareTokenAddress, 1)
 		const unforkedTokenId = (999n << 8n) | 1n
@@ -584,19 +445,7 @@ describe('ERC1155 Compliance Test Suite', () => {
 			/ShareToken holder has no balance to migrate from the source token id/,
 		)
 
-		await mintCompleteSets(shareTokenAddress, client.account.address, 1n)
-		await assert.rejects(
-			writeContractAndWait(client, () =>
-				client.writeContract({
-					abi: tokenAbi,
-					address: shareTokenAddress,
-					functionName: 'migrate',
-					args: [sourceTokenId, [1n]],
-				}),
-			),
-			/ShareToken source universe is missing a canonical pool/,
-		)
-
+		// Only a universe's canonical ledger mints there, so a source balance always has a canonical pool.
 		const nonMigratableSourcePool = await deployContract(
 			client,
 			encodeDeployData({
@@ -605,12 +454,13 @@ describe('ERC1155 Compliance Test Suite', () => {
 				args: [shareTokenAddress, 0n],
 			}),
 		)
+		await registerQuestionLedger(shareTokenAddress, 0n, nonMigratableSourcePool)
 		await writeContractAndWait(client, () =>
 			client.writeContract({
-				abi: tokenAbi,
-				address: shareTokenAddress,
-				functionName: 'authorize',
-				args: [nonMigratableSourcePool],
+				abi: test_statoblast_ERC1155ReceiverMock_ShareTokenAuthorizationPoolMock.abi,
+				address: nonMigratableSourcePool,
+				functionName: 'mintCompleteSets',
+				args: [client.account.address, 1n],
 			}),
 		)
 		await assert.rejects(
@@ -982,16 +832,7 @@ describe('ERC1155 Compliance Test Suite', () => {
 					args: [0n, client.account.address, 2n],
 				}),
 		)
-		assert.strictEqual(
-			await client.readContract({
-				abi: statoblast_tokens_ShareToken_ShareToken.abi,
-				address: shareTokenAddress,
-				functionName: 'totalSupply',
-				args: [yesTokenId],
-			}),
-			3n,
-			'batch burn should reduce the token supply',
-		)
+		assert.strictEqual(await shareTokenSupply(client, shareTokenAddress, yesTokenId), 3n, 'batch burn should reduce the token supply')
 
 		await writeContractAndWait(
 			client,
@@ -1003,16 +844,7 @@ describe('ERC1155 Compliance Test Suite', () => {
 					args: [yesTokenId, client.account.address],
 				}),
 		)
-		assert.strictEqual(
-			await client.readContract({
-				abi: statoblast_tokens_ShareToken_ShareToken.abi,
-				address: shareTokenAddress,
-				functionName: 'totalSupply',
-				args: [yesTokenId],
-			}),
-			0n,
-			'single-token burn should clear the remaining supply',
-		)
+		assert.strictEqual(await shareTokenSupply(client, shareTokenAddress, yesTokenId), 0n, 'single-token burn should clear the remaining supply')
 	})
 
 	test('ERC1155 supply equals modeled holder balances through mint, transfer, and burn churn', async () => {
@@ -1042,12 +874,7 @@ describe('ERC1155 Compliance Test Suite', () => {
 				if (expectedBalances === undefined) throw new Error(`${label}: missing modeled outcome ${outcomeIndex.toString()}`)
 				assert.deepStrictEqual(holderBalances, expectedBalances, `${label}: holder balances should match the model for outcome ${outcomeIndex.toString()}`)
 				assert.strictEqual(
-					await client.readContract({
-						abi: statoblast_tokens_ShareToken_ShareToken.abi,
-						address: shareTokenAddress,
-						functionName: 'totalSupply',
-						args: [tokenId],
-					}),
+					await shareTokenSupply(client, shareTokenAddress, tokenId),
 					expectedBalances.reduce((sum, balance) => sum + balance, 0n),
 					`${label}: total supply should equal modeled holder balances for outcome ${outcomeIndex.toString()}`,
 				)
@@ -1147,14 +974,6 @@ describe('ERC1155 Compliance Test Suite', () => {
 			shareTokenAddress,
 			encodeFunctionData({
 				abi: statoblast_tokens_ShareToken_ShareToken.abi,
-				functionName: 'totalSupply',
-				args: [yesTokenId],
-			}),
-		)
-		await transactWithShareToken(
-			shareTokenAddress,
-			encodeFunctionData({
-				abi: statoblast_tokens_ShareToken_ShareToken.abi,
 				functionName: 'balanceOfBatch',
 				args: [
 					[client.account.address, client.account.address, client.account.address],
@@ -1168,22 +987,6 @@ describe('ERC1155 Compliance Test Suite', () => {
 				abi: statoblast_tokens_ShareToken_ShareToken.abi,
 				functionName: 'isApprovedForAll',
 				args: [client.account.address, operatorClient.account.address],
-			}),
-		)
-		await transactWithShareToken(
-			shareTokenAddress,
-			encodeFunctionData({
-				abi: statoblast_tokens_ShareToken_ShareToken.abi,
-				functionName: 'totalSupplyForOutcome',
-				args: [0n, 1],
-			}),
-		)
-		await transactWithShareToken(
-			shareTokenAddress,
-			encodeFunctionData({
-				abi: statoblast_tokens_ShareToken_ShareToken.abi,
-				functionName: 'balanceOfOutcome',
-				args: [0n, 1, client.account.address],
 			}),
 		)
 		await transactWithShareToken(

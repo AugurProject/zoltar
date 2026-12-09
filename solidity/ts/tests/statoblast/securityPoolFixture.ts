@@ -1,7 +1,7 @@
 import { wrapWeth } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { beforeAll, expect } from 'bun:test'
 import { encodeDeployData, parseAbi, zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
-import { buildSecurityPoolDeploymentRequest, buildSecurityPoolPrepareNextRequest, securityPoolAddressFromDeploymentLogs, type SecurityPoolEconomicsConfig } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { buildSecurityPoolDeploymentRequest, securityPoolAddressFromDeploymentLogs, type SecurityPoolEconomicsConfig } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import { DEFAULT_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS } from '@zoltar/statoblast-shared/initialReport/oracleInitialReport'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import {
@@ -19,6 +19,7 @@ import { forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } f
 import { manipulatePriceOracle } from '../../testSupport/simulator/utils/contracts/statoblastTestUtils'
 import { approveToken, getChildUniverseId } from '../../testSupport/simulator/utils/utilities'
 import { useSecurityPoolProtocolFixture } from './securityPoolProtocolFixture'
+import { servicesOf } from '../../testSupport/securityPoolModules'
 
 export const unit = 10n ** 18n
 export const maximumQuestionHorizonSeconds = 20n * 365n * DAY
@@ -42,7 +43,7 @@ export function useSecurityPoolFixture(economicsOverrides: Partial<SecurityPoolE
 	let secondEndTime: bigint
 	const owner = () => base.client
 	const other = () => createWriteClient(base.mockWindow, TEST_ADDRESSES[1])
-	const poolFor = (questionId: bigint, universeId = base.genesisUniverse, parent = zeroAddress, namespace = securityPool) => getQuestionLedgerAddresses(parent, universeId, questionId, securityMultiplierBps, base.genesisUniverse, DEFAULT_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS, namespace)
+	const poolFor = (questionId: bigint, universeId = base.genesisUniverse, parent = zeroAddress, namespace = securityPool) => getQuestionLedgerAddresses(parent, universeId, questionId, securityMultiplierBps, namespace)
 	const deploySecurityPool = async (policy = questionAdmissionPolicy, configuration = economics, originOverrides: Partial<{ collateralToken: Address; minimumReportCollateral: bigint; universeId: bigint; securityMultiplierBps: bigint; reportPriorityFeeAttoEthPerGas: bigint }> = {}) => {
 		const infrastructure = getInfraContractAddresses()
 		const origin = {
@@ -64,23 +65,9 @@ export function useSecurityPoolFixture(economicsOverrides: Partial<SecurityPoolE
 		})
 		const receipt = await owner().waitForTransactionReceipt({ hash: await owner().sendTransaction({ ...request, gas: 16_777_216n }) })
 		if (receipt.status !== 'success') throw new Error('Security pool deployment must succeed within the transaction gas limit')
+		expect(receipt.gasUsed).toBeLessThanOrEqual(16_777_216n)
 		const created = securityPoolAddressFromDeploymentLogs(receipt.logs, infrastructure.securityPoolFactory)
-		const setupAbi = parseAbi(['function setupStage() view returns(uint8)'])
-		const setupGas = [receipt.gasUsed]
-		for (let stage = 1; stage <= 4; stage++) {
-			const sender = other()
-			await expect(sender.writeContract({ abi: securityPoolArtifact.abi, address: created, functionName: 'addQuestion', args: [base.questionId] })).rejects.toThrow('Security pool setup incomplete')
-			await expect(sender.writeContract({ abi: securityPoolArtifact.abi, address: created, functionName: 'createCompleteSet', args: [origin.universeId, base.questionId, unit, sender.account.address, 0n, 2n * unit - unit], value: 0n })).rejects.toThrow('Security pool setup incomplete')
-			const setup = buildSecurityPoolPrepareNextRequest({ caller: sender.account.address, securityPool: created })
-			const hash = await writeContractAndWait(sender, () => sender.sendTransaction({ ...setup, gas: 16_777_216n }))
-			const setupReceipt = await sender.waitForTransactionReceipt({ hash })
-			expect(setupReceipt.gasUsed).toBeLessThanOrEqual(16_777_216n)
-			expect(Number(await sender.readContract({ abi: setupAbi, address: created, functionName: 'setupStage' }))).toBe(stage)
-			setupGas.push(setupReceipt.gasUsed)
-		}
-		await writeContractAndWait(other(), () => other().sendTransaction(buildSecurityPoolPrepareNextRequest({ caller: other().account.address, securityPool: created })))
-		expect(Number(await owner().readContract({ abi: setupAbi, address: created, functionName: 'setupStage' }))).toBe(4)
-		if (process.env['COMMITMENT_REPORT_GAS'] === '1') console.log({ securityPoolSetupGas: setupGas })
+		if (process.env['COMMITMENT_REPORT_GAS'] === '1') console.log({ securityPoolSetupGas: receipt.gasUsed })
 		return created
 	}
 	const capitalFor = (namespace = securityPool) => owner().readContract({ abi: securityPoolArtifact.abi, address: namespace, functionName: 'capitalLedger', args: [base.genesisUniverse] })
@@ -103,7 +90,7 @@ export function useSecurityPoolFixture(economicsOverrides: Partial<SecurityPoolE
 	const mint = async (amount = 10n * unit, question = base.questionId, options: { sender?: WriteClient; namespace?: Address; minimumShares?: bigint; budget?: bigint; recipient?: Address } = {}) => {
 		const sender = options.sender ?? other()
 		const namespace = options.namespace ?? securityPool
-		const quote = await sender.readContract({ abi: securityPoolArtifact.abi, address: namespace, functionName: 'purchaseQuote', args: [base.genesisUniverse, question, amount] })
+		const quote = await sender.readContract({ ...(await servicesOf(sender, namespace)), functionName: 'purchaseQuote', args: [base.genesisUniverse, question, amount] })
 		const token = await sender.readContract({ abi: securityPoolArtifact.abi, address: namespace, functionName: 'collateralToken' })
 		const services = await sender.readContract({ abi: securityPoolArtifact.abi, address: namespace, functionName: 'services' })
 		const allowance = await sender.readContract({ abi: parseAbi(['function allowance(address,address) view returns (uint256)']), address: token, functionName: 'allowance', args: [sender.account.address, services] })

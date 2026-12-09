@@ -10,7 +10,6 @@ import {
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact,
-	statoblast_factories_SharedPoolPriceFeedFactory_SharedPoolPriceFeedFactory as oracleFactoryArtifact,
 	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
 	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
@@ -629,9 +628,21 @@ describe('Statoblast: central capital shared price feed', () => {
 		await writeContractAndWait(root, () => root.writeContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'finishForkImport', args: [128n * unit] }))
 		const validUntil = Number((await owner.getBlock()).timestamp + 1_000n)
 		// Leave an older whole-tree observation above newer partial-range stamps.
-		for (const price of [unit, unit + 127n]) await writeContractAndWait(root, () => root.writeContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'acceptPrice', args: [price, validUntil] }))
-		await writeContractAndWait(root, () => root.writeContract({ abi: tokenArtifact.abi, address: collateral, functionName: 'approve', args: [fixture.capitalLedger, unit] }))
-		await writeContractAndWait(root, () => root.writeContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'fundVestedFees', args: [unit], value: 0n }))
+		// Only the canonical feed delivers accepted prices, with its acceptance epoch and uncertainty.
+		const canonicalFeed = await feed()
+		const feedClient = createWriteClient(mock, BigInt(canonicalFeed))
+		await mock.impersonateAccount(canonicalFeed)
+		await mock.setBalance(canonicalFeed, unit)
+		const epoch = await owner.readContract({ abi: feedArtifact.abi, address: canonicalFeed, functionName: 'acceptedEpoch' })
+		const uncertainty = await owner.readContract({ abi: feedArtifact.abi, address: canonicalFeed, functionName: 'targetPriceErrorForDispute' })
+		for (const price of [unit, unit + 127n]) await writeContractAndWait(feedClient, () => feedClient.writeContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'acceptPrice', args: [price, validUntil, epoch, uncertainty] }))
+		// A purchase pays its fee to the capital ledger before services asks the ledger to vest it.
+		await writeContractAndWait(root, () => root.writeContract({ abi: tokenArtifact.abi, address: collateral, functionName: 'transfer', args: [fixture.capitalLedger, unit] }))
+		const services = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'services' })
+		await mock.impersonateAccount(services)
+		await mock.setBalance(services, unit)
+		const servicesClient = createWriteClient(mock, BigInt(services))
+		await writeContractAndWait(servicesClient, () => servicesClient.writeContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'fundVestedFees', args: [unit], value: 0n }))
 		expect((await owner.readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'totals' }))[1]).toBe(768n * unit)
 		expect((await owner.readContract({ abi: bookArtifact.abi, address: book, functionName: 'totals', args: [bookId] }))[0]).toBeGreaterThan(0n)
 		// A sparse new expiry previously forced expensive cold expiry-tree writes.
@@ -671,12 +682,12 @@ describe('Statoblast: central capital shared price feed', () => {
 		expect(secondFeed).not.toBe(await feed())
 		expect(await fixture.owner().readContract({ abi: feedArtifact.abi, address: secondFeed, functionName: 'lastPrice' })).toBe(0n)
 		const factory = { abi: factoryArtifact.abi, address: getInfraContractAddresses().securityPoolFactory }
-		const implementation = (securityPool: typeof second) => fixture.owner().readContract({ abi: oracleFactoryArtifact.abi, address: getInfraContractAddresses().sharedPoolPriceFeedFactory, functionName: 'sharedPriceFeedImplementations', args: [factory.address, securityPool] })
-		const [firstImplementation, secondImplementation] = await Promise.all([implementation(fixture.securityPool), implementation(second)])
-		expect(firstImplementation).not.toBe(zeroAddress)
-		expect(secondImplementation).not.toBe(firstImplementation)
-		expect(await fixture.owner().readContract({ abi: feedArtifact.abi, address: secondImplementation, functionName: 'securityPool' })).toBe(second)
-		await expect(fixture.other().writeContract({ ...factory, functionName: 'initializeSecurityPoolPriceFeed', args: [fixture.base.genesisUniverse, 10_000_000_000n] })).rejects.toThrow('Security pool is not canonical')
+		// Both feeds clone the one shared implementation; each binds its own security pool.
+		expect(await fixture.owner().readContract({ abi: feedArtifact.abi, address: secondFeed, functionName: 'securityPool' })).toBe(second)
+		expect(await fixture.owner().readContract({ abi: feedArtifact.abi, address: await feed(), functionName: 'securityPool' })).toBe(fixture.securityPool)
+		const implementation = getInfraContractAddresses().sharedPoolPriceFeedImplementation
+		for (const address of [secondFeed, await feed()]) expect((await fixture.owner().getCode({ address }))?.slice(22, 62).toLowerCase()).toBe(implementation.slice(2).toLowerCase())
+		await expect(fixture.other().writeContract({ ...factory, functionName: 'initializeSecurityPoolPriceFeedForUniverse', args: [fixture.base.genesisUniverse] })).rejects.toThrow('Security pool is not canonical')
 		const ownNamespace = await fixture.other().readContract({ ...factory, functionName: 'sharedPriceFeeds', args: [fixture.other().account.address, fixture.base.genesisUniverse] })
 		expect(ownNamespace).toBe(zeroAddress)
 		expect(await fixture.owner().readContract({ ...factory, functionName: 'sharedPriceFeeds', args: [fixture.securityPool, fixture.base.genesisUniverse] })).toBe(await feed())

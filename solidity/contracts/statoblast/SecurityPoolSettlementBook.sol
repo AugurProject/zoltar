@@ -9,6 +9,7 @@ import { SecurityPoolSettlementWriter } from './SecurityPoolSettlementState.sol'
 import { SecurityPoolPersistentMap } from './SecurityPoolPersistentMap.sol';
 import { SecurityPoolMaturityMap } from './SecurityPoolMaturityMap.sol';
 import { DelegateCall } from './DelegateCall.sol';
+import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
 import { SecurityPoolFrozenHistory } from './SecurityPoolFrozenHistory.sol';
 
 /// @notice Central collateral settlement accounting with distinct internal units and outcome supply.
@@ -25,12 +26,13 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 
 	/// @notice Exclusive bound of every fee-stream end (about year 2242). Streams stop charging after it.
 	uint48 public constant FEE_END_LIMIT = uint48(1) << 33;
-	address public immutable securityPool;
 	SecurityPoolSettlementWriter private immutable writer;
 	/// @notice Fee-stream ends round down to a multiple of this bucket duration in seconds.
 	/// @dev The largest bucket number is (FEE_END_LIMIT - 1) / feeEndGranularity.
 	/// The production daily cadence has at most 17 branch levels.
 	uint48 public immutable feeEndGranularity;
+	/// @dev Each book clone binds its authority and its minimum outcome exchange rate as ABI words.
+	uint256 private constant BINDING_WORDS = 2;
 
 	event SettlementBookRepaired(uint64 indexed bookId, uint256 cashAttoEth);
 	event BookCreated(uint64 indexed bookId, uint64 indexed sourceBookId, uint256 cashAttoEth, uint256 units);
@@ -40,11 +42,20 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	event FinalClaimsFrozen(uint64 indexed bookId, uint64 indexed frozenBookId, uint48 securityPoolTimestamp, uint256 units, uint256 cashAttoEth);
 	event FeeStreamReplaced(uint64 indexed bookId, uint256 indexed questionId, uint128 rateAttoEthPerSecond, uint48 end);
 
-	constructor(address authority, uint256 minimumExchangeRate, uint48 endGranularity) SecurityPoolSettlementPricing(minimumExchangeRate) {
+	/// @dev One implementation serves every book clone; `endGranularity` is shared by all of them.
+	constructor(uint48 endGranularity) {
 		require(endGranularity != 0 && endGranularity <= FEE_END_LIMIT >> 1, 'Invalid fee end granularity');
-		securityPool = authority;
 		writer = new SecurityPoolSettlementWriter();
 		feeEndGranularity = endGranularity;
+	}
+
+	/// @notice The settlement custody that authorizes every mutation of this book.
+	function securityPool() public view returns (address) {
+		return SecurityPoolBoundClones.boundAddress(0, BINDING_WORDS);
+	}
+
+	function minimumOutcomeExchangeRate() public view override returns (uint256) {
+		return SecurityPoolBoundClones.word(1, BINDING_WORDS);
 	}
 
 	modifier onlySecurityPool() {
@@ -53,7 +64,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	}
 
 	function _requireSecurityPool() private view {
-		require(msg.sender == securityPool, 'Only security pool');
+		require(msg.sender == securityPool(), 'Only security pool');
 	}
 
 	/// @notice New books start with fee accrual disabled; the security pool enables it once prices are valid.
@@ -150,7 +161,8 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 			uint256 units,
 			uint256 feeCashAttoEth,
 			uint48 securityPoolTimestamp,
-			bool isSealed
+			bool isSealed,
+			bool feesEnabled
 		)
 	{
 		Book storage book = _book(bookId);
@@ -159,7 +171,8 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 			_descaled(book.units),
 			book.feeCashAttoEth,
 			book.securityPoolTimestamp,
-			book.isSealed
+			book.isSealed,
+			book.feesEnabled
 		);
 	}
 

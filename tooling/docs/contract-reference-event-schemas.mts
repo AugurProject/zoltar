@@ -50,11 +50,6 @@ export const documentedEventSchemas: Array<{ name: string; parameters: string; s
 		sourcePath: 'solidity/contracts/Zoltar.sol',
 	},
 	{
-		name: 'QuestionLedgerRegistered',
-		parameters: 'bytes32 indexed originId,bytes32 indexed poolId,uint248 indexed universeId,IQuestionLedger questionLedger',
-		sourcePath: 'solidity/contracts/statoblast/factories/SecurityPoolFactory.sol',
-	},
-	{
 		name: 'SharedPriceFeedRegistered',
 		parameters: 'address indexed securityPool,uint248 indexed universeId,address indexed priceFeed',
 		sourcePath: 'solidity/contracts/statoblast/factories/SecurityPoolFactory.sol',
@@ -85,11 +80,6 @@ export const documentedEventSchemas: Array<{ name: string; parameters: string; s
 		sourcePath: 'solidity/contracts/vendor/authorization/ERC20Authorization.sol',
 	},
 	{
-		name: 'AwaitingForkContinuationSet',
-		parameters: 'bool awaitingForkContinuation',
-		sourcePath: 'solidity/contracts/statoblast/QuestionLedgerStorage.sol',
-	},
-	{
 		name: 'SystemStateSet',
 		parameters: 'SystemState systemState',
 		sourcePath: 'solidity/contracts/statoblast/QuestionLedger.sol',
@@ -102,4 +92,4 @@ export const documentedEventSchemas: Array<{ name: string; parameters: string; s
 ]
 export const delegateEventDeclarationMirrors: Array<{ name: string; sourcePath: string }> = []
 export const assemblyEventEmissions: Array<{ dataArguments: string; indexedArguments: string; name: string; signature: string; signatureConstant: string; sourcePath: string }> = []
-export const referencedEventAbiFingerprint = '47de9f31053ad1a304437462de13ad07f40f11cb0c2084e7064aed9cfe65f5ef'
+export const referencedEventAbiFingerprint = '6e6d91114aaad818fc565b41be4e779adda75499110e6a5026cce974e1e21604'

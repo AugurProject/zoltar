@@ -8,7 +8,6 @@ export function auctionFixture(): AuctionSnapshot {
 		collateralToken: address(7),
 		walletCollateral: '1000000000000000000',
 		collateralAllowance: '1000000000000000000',
-		engine: address(601),
 		securityPool: address(501),
 		universeId: '2',
 		forkController: address(602),

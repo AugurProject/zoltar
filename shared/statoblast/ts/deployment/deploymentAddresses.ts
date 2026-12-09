@@ -1,21 +1,62 @@
 import type { Address, Hex } from '@zoltar/core-shared/evm/ethereum'
 import { getProxyDeployerCreate2Address } from '@zoltar/core-shared/deployment/deploymentAddresses'
 
-type SecurityPoolFactoryAddressInputs = {
+/** Shared security pool module implementations, in the security pool constructor's `Modules` order. */
+export const SECURITY_POOL_MODULE_IDS = [
+	'securityPoolCapitalLedgerImplementation',
+	'securityPoolCapitalLifecycleDelegate',
+	'securityPoolCapitalRepairAuctionDelegate',
+	'securityPoolCommitmentIndexImplementation',
+	'securityPoolCapitalFeeStreamsImplementation',
+	'securityPoolSettlementBookImplementation',
+	'securityPoolSettlementImplementation',
+	'securityPoolReporterLedgerImplementation',
+	'securityPoolForkCoordinatorImplementation',
+	'securityPoolServicesImplementation',
+	'securityPoolRepairAuctionImplementation',
+] as const
+export type SecurityPoolModuleId = (typeof SECURITY_POOL_MODULE_IDS)[number]
+type SecurityPoolModuleAddresses = Record<SecurityPoolModuleId, Address>
+
+/** The values of `record` in the security pool constructor's `Modules` order. */
+export function securityPoolModuleList<T>(record: Readonly<Record<SecurityPoolModuleId, T>>) {
+	return [
+		record.securityPoolCapitalLedgerImplementation,
+		record.securityPoolCapitalLifecycleDelegate,
+		record.securityPoolCapitalRepairAuctionDelegate,
+		record.securityPoolCommitmentIndexImplementation,
+		record.securityPoolCapitalFeeStreamsImplementation,
+		record.securityPoolSettlementBookImplementation,
+		record.securityPoolSettlementImplementation,
+		record.securityPoolReporterLedgerImplementation,
+		record.securityPoolForkCoordinatorImplementation,
+		record.securityPoolServicesImplementation,
+		record.securityPoolRepairAuctionImplementation,
+	] as const
+}
+
+/** Builds a record with one value per security pool module. */
+export function mapSecurityPoolModules<T>(value: (id: SecurityPoolModuleId) => T): Record<SecurityPoolModuleId, T> {
+	return {
+		securityPoolCapitalLedgerImplementation: value('securityPoolCapitalLedgerImplementation'),
+		securityPoolCapitalLifecycleDelegate: value('securityPoolCapitalLifecycleDelegate'),
+		securityPoolCapitalRepairAuctionDelegate: value('securityPoolCapitalRepairAuctionDelegate'),
+		securityPoolCommitmentIndexImplementation: value('securityPoolCommitmentIndexImplementation'),
+		securityPoolCapitalFeeStreamsImplementation: value('securityPoolCapitalFeeStreamsImplementation'),
+		securityPoolSettlementBookImplementation: value('securityPoolSettlementBookImplementation'),
+		securityPoolSettlementImplementation: value('securityPoolSettlementImplementation'),
+		securityPoolReporterLedgerImplementation: value('securityPoolReporterLedgerImplementation'),
+		securityPoolForkCoordinatorImplementation: value('securityPoolForkCoordinatorImplementation'),
+		securityPoolServicesImplementation: value('securityPoolServicesImplementation'),
+		securityPoolRepairAuctionImplementation: value('securityPoolRepairAuctionImplementation'),
+	}
+}
+
+type SecurityPoolFactoryAddressInputs = SecurityPoolModuleAddresses & {
 	escalationGameFactory: Address
 	openOracle: Address
-	sharedPoolPriceFeedFactory: Address
+	sharedPoolPriceFeedImplementation: Address
 	questionForker: Address
-	questionLedgerDelegate: Address
-	securityPoolCapitalLedgerDeployer: Address
-	securityPoolCommitmentIndexDeployer: Address
-	securityPoolCapitalFeeStreamsDeployer: Address
-	securityPoolSettlementBookDeployer: Address
-	securityPoolSettlementDeployer: Address
-	securityPoolReporterLedgerDeployer: Address
-	securityPoolForkCoordinatorDeployer: Address
-	securityPoolServicesDeployer: Address
-	securityPoolRepairAuctionDeployer: Address
 	shareTokenFactory: Address
 	zoltar: Address
 	zoltarQuestionData: Address
@@ -29,43 +70,22 @@ type InfraContractAddressConfig = {
 	getShareTokenFactoryByteCode: (zoltarAddress: Address) => Hex
 	multicall3Bytecode: Hex
 	openOracleBytecode: Hex
-	sharedPoolPriceFeedFactoryBytecode: () => Hex
-	sharedPoolPriceFeedDeploymentWorkerBytecode: Hex
+	getSharedPoolPriceFeedImplementationByteCode: (openOracle: Address) => Hex
 	proxyDeployerAddress: Address
-	questionLedgerDelegateBytecode: Hex
-	securityPoolCapitalLedgerDeployerBytecode: Hex
-	securityPoolCommitmentIndexDeployerBytecode: Hex
-	securityPoolCapitalFeeStreamsDeployerBytecode: Hex
-	securityPoolSettlementBookDeployerBytecode: Hex
-	securityPoolSettlementDeployerBytecode: Hex
-	securityPoolServicesDeployerBytecode: Hex
-	securityPoolReporterLedgerDeployerBytecode: Hex
-	securityPoolForkCoordinatorDeployerBytecode: Hex
-	securityPoolRepairAuctionDeployerBytecode: Hex
+	securityPoolModuleBytecodes: Readonly<Record<SecurityPoolModuleId, Hex>>
 	zeroSalt: Hex
 	getZoltarAddress: () => Address
 	getZoltarQuestionDataAddress: () => Address
 }
 
-type InfraContractAddresses = {
+type InfraContractAddresses = SecurityPoolModuleAddresses & {
 	escalationGameFactory: Address
 	escalationGameDepositDelegate: Address
 	multicall3: Address
 	openOracle: Address
-	sharedPoolPriceFeedFactory: Address
-	sharedPoolPriceFeedDeploymentWorker: Address
+	sharedPoolPriceFeedImplementation: Address
 	securityPoolFactory: Address
 	questionForker: Address
-	questionLedgerDelegate: Address
-	securityPoolCapitalLedgerDeployer: Address
-	securityPoolCommitmentIndexDeployer: Address
-	securityPoolCapitalFeeStreamsDeployer: Address
-	securityPoolSettlementBookDeployer: Address
-	securityPoolSettlementDeployer: Address
-	securityPoolServicesDeployer: Address
-	securityPoolReporterLedgerDeployer: Address
-	securityPoolForkCoordinatorDeployer: Address
-	securityPoolRepairAuctionDeployer: Address
 	shareTokenFactory: Address
 	zoltar: Address
 	zoltarQuestionData: Address
@@ -73,50 +93,32 @@ type InfraContractAddresses = {
 
 export function createInfraContractAddressHelper(config: InfraContractAddressConfig) {
 	const getInfraContractAddresses = (): InfraContractAddresses => {
+		const modules = mapSecurityPoolModules(id => getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.securityPoolModuleBytecodes[id]))
 		const addresses = {
+			...modules,
 			multicall3: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.multicall3Bytecode),
-			securityPoolCapitalLedgerDeployer: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.securityPoolCapitalLedgerDeployerBytecode),
-			securityPoolCommitmentIndexDeployer: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.securityPoolCommitmentIndexDeployerBytecode),
-			securityPoolCapitalFeeStreamsDeployer: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.securityPoolCapitalFeeStreamsDeployerBytecode),
-			securityPoolSettlementBookDeployer: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.securityPoolSettlementBookDeployerBytecode),
-			securityPoolSettlementDeployer: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.securityPoolSettlementDeployerBytecode),
-			securityPoolServicesDeployer: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.securityPoolServicesDeployerBytecode),
-			securityPoolReporterLedgerDeployer: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.securityPoolReporterLedgerDeployerBytecode),
-			securityPoolForkCoordinatorDeployer: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.securityPoolForkCoordinatorDeployerBytecode),
-			securityPoolRepairAuctionDeployer: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.securityPoolRepairAuctionDeployerBytecode),
 			openOracle: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.openOracleBytecode),
 			zoltarQuestionData: config.getZoltarQuestionDataAddress(),
 			zoltar: config.getZoltarAddress(),
 			shareTokenFactory: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.getShareTokenFactoryByteCode(config.getZoltarAddress())),
-			sharedPoolPriceFeedDeploymentWorker: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.sharedPoolPriceFeedDeploymentWorkerBytecode),
-			sharedPoolPriceFeedFactory: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.sharedPoolPriceFeedFactoryBytecode()),
 			questionForker: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.getQuestionForkerByteCode(config.getZoltarAddress())),
 			escalationGameDepositDelegate: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.escalationGameDepositDelegateBytecode),
 		}
+		const sharedPoolPriceFeedImplementation = getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.getSharedPoolPriceFeedImplementationByteCode(addresses.openOracle))
 		const escalationGameFactory = getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.getEscalationGameFactoryByteCode(addresses.escalationGameDepositDelegate))
-		const questionLedgerDelegate = getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.questionLedgerDelegateBytecode)
 		return {
 			...addresses,
 			escalationGameFactory,
-			questionLedgerDelegate,
+			sharedPoolPriceFeedImplementation,
 			securityPoolFactory: getProxyDeployerCreate2Address(
 				config.proxyDeployerAddress,
 				config.zeroSalt,
 				config.getSecurityPoolFactoryByteCode({
 					escalationGameFactory,
 					openOracle: addresses.openOracle,
-					sharedPoolPriceFeedFactory: addresses.sharedPoolPriceFeedFactory,
+					sharedPoolPriceFeedImplementation,
 					questionForker: addresses.questionForker,
-					questionLedgerDelegate,
-					securityPoolCapitalLedgerDeployer: addresses.securityPoolCapitalLedgerDeployer,
-					securityPoolCommitmentIndexDeployer: addresses.securityPoolCommitmentIndexDeployer,
-					securityPoolCapitalFeeStreamsDeployer: addresses.securityPoolCapitalFeeStreamsDeployer,
-					securityPoolSettlementBookDeployer: addresses.securityPoolSettlementBookDeployer,
-					securityPoolSettlementDeployer: addresses.securityPoolSettlementDeployer,
-					securityPoolReporterLedgerDeployer: addresses.securityPoolReporterLedgerDeployer,
-					securityPoolForkCoordinatorDeployer: addresses.securityPoolForkCoordinatorDeployer,
-					securityPoolServicesDeployer: addresses.securityPoolServicesDeployer,
-					securityPoolRepairAuctionDeployer: addresses.securityPoolRepairAuctionDeployer,
+					...modules,
 					shareTokenFactory: addresses.shareTokenFactory,
 					zoltar: addresses.zoltar,
 					zoltarQuestionData: addresses.zoltarQuestionData,

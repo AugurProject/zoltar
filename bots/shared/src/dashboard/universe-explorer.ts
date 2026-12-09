@@ -201,7 +201,8 @@ export function createUniverseExplorer(host: HTMLElement, options: { onChange: (
 		for (const [label, value] of [
 			['Universe ID', node.id],
 			['REP token', node.repToken ?? 'Not available'],
-			['Fork question', node.forkQuestionId],
+			// Zoltar records a fork question only once the universe itself forks.
+			['Fork question', node.forkQuestionId === '0' ? undefined : node.forkQuestionId],
 		]) {
 			if (value === undefined || label === undefined) continue
 			metadata.append(make('dt', '', label), make('dd', '', value))

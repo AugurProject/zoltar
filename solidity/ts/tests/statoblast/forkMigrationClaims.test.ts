@@ -6,11 +6,10 @@ import {
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as coordinatorArtifact,
 	statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
-	Zoltar_Zoltar as zoltarArtifact,
 } from '../../types/contractArtifact'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { approveToken, getChildUniverseId, getERC20Balance } from '../../testSupport/simulator/utils/utilities'
-import { getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
+import { getRepTokenAddress, getZoltarNonDecisionThreshold } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { useSecurityPoolFixture } from './securityPoolFixture'
 
@@ -21,7 +20,7 @@ describe('Security pool own-fork reporter claims', () => {
 		const relayer = fixture.other()
 		const universe = fixture.base.genesisUniverse
 		const pool = fixture.poolFor(fixture.base.questionId).questionLedger
-		const threshold = await owner.readContract({ abi: zoltarArtifact.abi, address: getZoltarAddress(), functionName: 'getNonDecisionThresholdAttoRep', args: [universe] })
+		const threshold = await getZoltarNonDecisionThreshold(owner, universe)
 		await approveToken(owner, getRepTokenAddress(universe), pool)
 		await fixture.base.mockWindow.setTime(fixture.base.questionData.endTime + 1n)
 		for (const side of [1, 2]) await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'depositWalletRepToEscalationGame', args: [side, threshold] }))
@@ -40,7 +39,7 @@ describe('Security pool own-fork reporter claims', () => {
 		await writeContractAndWait(relayer, () => relayer.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [pool, child] }))
 		const childPool = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'getQuestionLedger', args: [fixture.base.questionId, child] })
 		const game = await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })
-		const reporters = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'reporterLedger', args: [child] })
+		const reporters = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'reporters' })
 		const backing = await owner.readContract({ abi: reporterArtifact.abi, address: reporters, functionName: 'balanceOfGame', args: [game] })
 		expect(backing).toBeGreaterThan(threshold)
 		expect(backing).toBeLessThan(2n * threshold)

@@ -30,7 +30,6 @@ describe('Escalation deposits in a forked universe', () => {
 		await writeContractAndWait(client, () => client.writeContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'depositWalletRepToEscalationGame', args: [QuestionOutcome.Yes, 100n * ATTO_REP_PER_REP] }))
 		const game: Address = await client.readContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'escalationGame' })
 		await approveToken(depositor, repToken, ledger)
-		await approveToken(depositor, repToken, game)
 		// The game is live and open: the same deposit succeeds before the fork.
 		await client.readContract({ abi: gameArtifact.abi, address: game, functionName: 'previewDepositOnOutcome', args: [QuestionOutcome.No, 10n * ATTO_REP_PER_REP] })
 
@@ -39,10 +38,10 @@ describe('Escalation deposits in a forked universe', () => {
 		await approveToken(depositor, repToken, getZoltarAddress())
 		await forkUniverse(depositor, genesisUniverse, getQuestionId(unrelated, outcomes))
 
-		// The game's own fork guard rejects first while the ledger is still operational, then the ledger's state once it enters fork mode.
-		await assertEveryDepositPathRejects(depositor, ledger, game, { ledger: 'Forked', game: 'Forked' })
+		// The ledger rejects the forked universe both while it is still operational and once it enters fork mode.
+		await assertEveryDepositPathRejects(depositor, ledger, game, 'Forked')
 		const forker = getInfraContractAddresses().questionForker
 		await writeContractAndWait(client, () => client.writeContract({ abi: forkerArtifact.abi, address: forker, functionName: 'initiateQuestionLedgerFork', args: [ledger] }))
-		await assertEveryDepositPathRejects(depositor, ledger, game, { ledger: 'Forked', game: 'Pool inactive' })
+		await assertEveryDepositPathRejects(depositor, ledger, game, 'Forked')
 	})
 })

@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { decodeEventLog, zeroAddress, type Abi, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import {
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolUniformPriceRepairAuction_SecurityPoolUniformPriceRepairAuction as uniformAuctionArtifact,
+	statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as repairAuctionArtifact,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
 	statoblast_EscalationGame_EscalationGame,
 	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory,
@@ -96,22 +96,22 @@ describe('event-only replay', () => {
 		expect(() => replayZoltarEvents([canonical, createReplayLog({ transactionHash: `0x${'fe'.repeat(32)}`, transactionIndex: 1 })])).toThrow('block log position contains conflicting transactions')
 	})
 
-	test('uniform auction replay tracks bid IDs, lots, partial fills and refunds', () => {
+	test('repair auction replay tracks bid IDs, lots, partial fills and refunds', () => {
 		const auction = '0x1111111111111111111111111111111111111111'
 		const bidder = '0x2222222222222222222222222222222222222222'
 		const logs = [
-			createReplayLog({ emitter: auction, logIndex: 0, eventName: 'RepairAuctionStarted', args: { closesAt: 20n, lotAttoEth: 5n, targetLots: 3n, inventoryAttoRep: 60n, maximumAttoRepPerLot: 20n } }),
+			createReplayLog({ emitter: auction, logIndex: 0, eventName: 'RepairAuctionOpened', args: { closesAt: 20n, lotAttoEth: 5n, targetLots: 3n, inventoryAttoRep: 60n, conservativePrice: 2n, minimumCollateralAttoRepPerLot: 10n, maximumBidAttoRepPerLot: 60n } }),
 			createReplayLog({ emitter: auction, logIndex: 1, eventName: 'BidSubmitted', args: { bidId: 1n, bidder, lots: 4n, minimumAttoRepPerLot: 20n } }),
 			createReplayLog({ emitter: auction, logIndex: 2, eventName: 'RepairAuctionFinalized', args: { attoRepPerLot: 20n, filledLots: 3n, raisedAttoEth: 15n, soldAttoRep: 60n } }),
 			createReplayLog({ emitter: auction, logIndex: 3, eventName: 'BidSettled', args: { bidId: 1n, bidder, filledLots: 3n, refundAttoEth: 5n } }),
 		]
 		for (const log of logs) {
-			const event = uniformAuctionArtifact.abi.find(item => item.type === 'event' && item.name === log.eventName)
-			if (event?.type !== 'event') throw new Error(`Missing uniform auction event ${log.eventName}`)
+			const event = repairAuctionArtifact.abi.find(item => item.type === 'event' && item.name === log.eventName)
+			if (event?.type !== 'event') throw new Error(`Missing repair auction event ${log.eventName}`)
 			expect(Object.keys(log.args).sort()).toEqual(event.inputs.map(input => input.name).sort())
 		}
 		const replayed = replayZoltarEvents(logs.toReversed())
-		expect(replayed.auctions.get(auction)).toEqual({ closesAt: 20n, lotAttoEth: 5n, targetLots: 3n, inventoryAttoRep: 60n, maximumAttoRepPerLot: 20n, attoRepPerLot: 20n, filledLots: 3n, raisedAttoEth: 15n, soldAttoRep: 60n })
+		expect(replayed.auctions.get(auction)).toEqual({ closesAt: 20n, lotAttoEth: 5n, targetLots: 3n, inventoryAttoRep: 60n, conservativePrice: 2n, minimumCollateralAttoRepPerLot: 10n, maximumBidAttoRepPerLot: 60n, attoRepPerLot: 20n, filledLots: 3n, raisedAttoEth: 15n, soldAttoRep: 60n })
 		expect(replayed.auctionBids.get(auction)?.get('1')).toEqual({ bidder, bidId: 1n, lots: 4n, minimumAttoRepPerLot: 20n, filledLots: 3n, refundAttoEth: 5n })
 		expect(() => replayZoltarEvents(logs.slice(3))).toThrow('BidSettled references unknown bid')
 	})
@@ -194,12 +194,6 @@ describe('event-only replay', () => {
 		const game = '0x8888888888888888888888888888888888888888'
 		const unrecognizedGame = '0x9999999999999999999999999999999999999999'
 		const logs = [
-			createReplayLog({
-				emitter: shareToken,
-				eventName: 'AuthorizationUpdated',
-				logIndex: 0,
-				args: { account: pool, actor: factory, authorized: true },
-			}),
 			createReplayLog({ emitter: pool, logIndex: 1 }),
 			createReplayLog({
 				emitter: shareToken,
@@ -236,9 +230,9 @@ describe('event-only replay', () => {
 			}),
 			createReplayLog({
 				emitter: unrecognizedEmitter,
-				eventName: 'AuthorizationUpdated',
+				eventName: 'TransferBatch',
 				logIndex: 9,
-				args: { account: holder, actor: holder, authorized: true },
+				args: { operator: holder, from: zeroAddress, to: holder, ids: [1n], values: [1n] },
 			}),
 			createReplayLog({ emitter: game, eventName: 'GameStarted', logIndex: 6, args: { activationTime: 10n, startBondAttoRep: 2n, nonDecisionThresholdAttoRep: 20n } }),
 			createReplayLog({ emitter: pool, eventName: 'EscalationGameSet', logIndex: 7, args: { escalationGame: game } }),
@@ -247,8 +241,7 @@ describe('event-only replay', () => {
 
 		const replayed = replayZoltarEvents(logs, new Set(), new Set([factory]))
 		if (replayed.poolDeployments.get(pool)?.shareToken !== shareToken) throw new Error('pool relationship was not pre-discovered')
-		if (replayed.authorizations.get(shareToken)?.get(pool) !== true) throw new Error('constructor authorization was not retained')
-		if (replayed.authorizations.has(unrecognizedEmitter)) throw new Error('unrecognized authorization emitter was accepted')
+		if (replayed.shareTokenSupplies.has(unrecognizedEmitter)) throw new Error('unrecognized share token emitter was accepted')
 		if (replayed.escalationLifecycles.get(game)?.activationTime !== 10n) throw new Error('initial game lifecycle was not retained')
 		if (replayed.escalationLifecycles.has(unrecognizedGame)) throw new Error('unrecognized escalation-game emitter was accepted')
 		if (replayed.pools.get(pool)?.settlementCollateralAttoEth !== 1n) throw new Error('pool initialization checkpoint was not retained')
@@ -328,7 +321,7 @@ describe('event-only replay', () => {
 				logIndex: 6,
 				args: {
 					reportId: 1n,
-					reason: 'Report stale',
+					reason: 6,
 					pendingReportId: 0n,
 					pendingReportMaxSettlementBaseFeeAttoEthPerGas: 0n,
 					lastPrice: 12n,
@@ -537,7 +530,8 @@ describe('event-only replay', () => {
 		if (replayed.migrationRepBalancesAttoRep.get('1')?.get(forker) !== 18n) throw new Error('fork initiator migration balance mismatch')
 		if (replayed.migrationRepBalancesAttoRep.get('1')?.get(migrator) !== 5n) throw new Error('later migration balance mismatch')
 		if (replayed.universes.get('1')?.universeTheoreticalSupplyAttoRep !== 75n) throw new Error('parent universe supply mismatch')
-		if (replayed.universes.get('9')?.forkQuestionId !== 8n) throw new Error('child fork question mismatch')
+		if (replayed.universes.get('9')?.forkQuestionId !== 0n) throw new Error('an unforked child must not inherit its parent fork question')
+		if (replayed.universes.get('1')?.forkQuestionId !== 8n) throw new Error('parent fork question mismatch')
 	})
 
 	test('canonical security-pool deployment and resulting-state events reconstruct child initialization', () => {
@@ -562,7 +556,6 @@ describe('event-only replay', () => {
 				},
 			}),
 			createReplayLog({ emitter: pool, eventName: 'CompleteSetCreated', logIndex: 1, args: { creator: parent, settlementCollateralProvidedAttoEth: 40n, completeSetsMintedAttoShares: 40n, resultingShareTokenSupplyAttoShares: 40n, resultingSettlementCollateralAttoEth: 40n } }),
-			createReplayLog({ emitter: pool, eventName: 'AwaitingForkContinuationSet', logIndex: 3, args: { awaitingForkContinuation: true } }),
 			createReplayLog({ emitter: pool, eventName: 'EscalationGameSet', logIndex: 4, args: { escalationGame: game } }),
 			createReplayLog({ emitter: pool, eventName: 'SystemStateSet', logIndex: 5, args: { systemState: 1n } }),
 		]
@@ -573,7 +566,6 @@ describe('event-only replay', () => {
 		const poolState = replayed.poolStates.get(pool)
 		if (poolState?.shareTokenSupplyAttoShares !== 40n) throw new Error('child pool share-token state mismatch')
 		if (poolState.systemState !== 1n) throw new Error('child system state mismatch')
-		if (poolState.awaitingForkContinuation !== true) throw new Error('child continuation state mismatch')
 		if (poolState.escalationGame !== game) throw new Error('child escalation-game relationship mismatch')
 	})
 
@@ -741,9 +733,9 @@ describe('event-only replay', () => {
 			}),
 			createReplayLog({
 				emitter: auction,
-				eventName: 'RepairAuctionStarted',
+				eventName: 'RepairAuctionOpened',
 				logIndex: 10,
-				args: { closesAt: 30n, lotAttoEth: 5n, targetLots: 1n, inventoryAttoRep: 8n, maximumAttoRepPerLot: 8n },
+				args: { closesAt: 30n, lotAttoEth: 5n, targetLots: 1n, inventoryAttoRep: 8n, conservativePrice: 1n, minimumCollateralAttoRepPerLot: 8n, maximumBidAttoRepPerLot: 8n },
 			}),
 			createReplayLog({
 				emitter: auction,
@@ -863,7 +855,7 @@ describe('event-only replay', () => {
 		await mockWindow.advanceTime(481n)
 		await openOracleSettle(owner, first)
 		const storedPending = await getPendingReportId(owner, address)
-		const storedCeiling = await owner.readContract({ ...feed, functionName: 'pendingReportMaxSettlementBaseFeeAttoEthPerGas' })
+		const [, storedCeiling] = await owner.readContract({ ...feed, functionName: 'reportCandidates', args: [storedPending] })
 		const logs = await getContractReplayLogs(address, feed.abi, 0n, await owner.getBlockNumber())
 		const replayed = replayZoltarEvents(logs).coordinators.get(address)
 		expect(storedPending).toBe(second)
@@ -894,13 +886,7 @@ describe('event-only replay', () => {
 			.flat()
 			.filter(log => log.transactionHash === deploymentHash)
 		const deploymentLog = replayLogs.find(log => log.eventName === 'DeployQuestionLedger')
-		const authorizationLog = replayLogs.find(log => log.eventName === 'AuthorizationUpdated')
-		if (deploymentLog === undefined || authorizationLog === undefined) {
-			throw new Error('origin deployment receipt is missing replay relationships or setup events')
-		}
-		for (const setupLog of [authorizationLog]) {
-			if (setupLog.logIndex >= deploymentLog.logIndex) throw new Error('setup checkpoint did not precede relationship discovery')
-		}
+		if (deploymentLog === undefined) throw new Error('origin deployment receipt is missing replay relationships')
 
 		const replayed = replayZoltarEvents(replayLogs, new Set(), new Set([factory]))
 		if (replayed.poolDeployments.get(addresses.questionLedger)?.shareToken !== addresses.shareToken) throw new Error('origin deployment relationship mismatch')
@@ -911,7 +897,6 @@ describe('event-only replay', () => {
 			args: [],
 		})
 		strictEqualTypeSafe(replayed.poolDeployments.get(addresses.questionLedger)?.initialReportPriorityFeeAttoEthPerGas, storedOriginPriorityFee, 'origin priority fee replay mismatch')
-		if (replayed.authorizations.get(addresses.shareToken)?.get(addresses.questionLedger) !== true) throw new Error('origin pool authorization was not replayed')
 		if (replayed.poolDeployments.get(addresses.questionLedger)?.coordinator !== addresses.priceFeed) {
 			throw new Error('origin canonical shared feed relationship was not replayed')
 		}
@@ -1131,7 +1116,7 @@ test('#1687 recovery retains a preceding decision and its price or rejection rea
 	const feed = '0x1111111111111111111111111111111111111111'
 	const logs = [
 		createReplayLog({ emitter: feed, logIndex: 0, eventName: 'PriceReported', args: { reportId: 1n, price: 7n, lastSettlementTimestamp: 10n } }),
-		createReplayLog({ emitter: feed, logIndex: 1, eventName: 'PriceReportRejected', args: { reportId: 2n, reason: 'Report stale', pendingReportId: 0n, pendingReportMaxSettlementBaseFeeAttoEthPerGas: 0n, lastPrice: 7n, lastSettlementTimestamp: 10n } }),
+		createReplayLog({ emitter: feed, logIndex: 1, eventName: 'PriceReportRejected', args: { reportId: 2n, reason: 6, pendingReportId: 0n, pendingReportMaxSettlementBaseFeeAttoEthPerGas: 0n, lastPrice: 7n, lastSettlementTimestamp: 10n } }),
 		...[1n, 2n].map((reportId, index) => createReplayLog({ emitter: feed, logIndex: 2 + index, eventName: 'PendingReportRecovered', args: { reportId, settlementTimestamp: 10n, pendingReportId: 0n, pendingReportMaxSettlementBaseFeeAttoEthPerGas: 0n, lastPrice: 7n, lastSettlementTimestamp: 10n } })),
 	]
 	const state = replayZoltarEvents(logs)

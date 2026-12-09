@@ -52,7 +52,7 @@ export function childRouteTopologyCapacityBlocker(snapshot: EcosystemSnapshot, p
 	})
 }
 
-export const operationalPools = (snapshot: EcosystemSnapshot) => snapshot.pools.filter(pool => pool.systemState === 0 && !pool.awaitingForkContinuation && pool.questionOutcome === BINARY_OUTCOME_NONE && snapshot.universes.find(universe => universe.id === pool.universeId)?.forkTime === '0')
+export const operationalPools = (snapshot: EcosystemSnapshot) => snapshot.pools.filter(pool => pool.systemState === 0 && pool.questionOutcome === BINARY_OUTCOME_NONE && snapshot.universes.find(universe => universe.id === pool.universeId)?.forkTime === '0')
 
 export function feeCheckpointDue(snapshot: EcosystemSnapshot, pool: PoolSnapshot) {
 	const target = feeCheckpointTarget(snapshot, pool)

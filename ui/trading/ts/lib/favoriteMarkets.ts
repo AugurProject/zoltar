@@ -44,7 +44,6 @@ function decodeCachedLiveMarket(value: unknown) {
 			collateral,
 			...(mintFees === undefined ? {} : { mintFees }),
 			availableMintingCapacityAttoEth: read.bigint('availableMintingCapacityAttoEth'),
-			awaitingForkContinuation: read.boolean('awaitingForkContinuation'),
 			description: read.string('description'),
 			endTime: read.bigint('endTime'),
 			feeBps: read.bigint('feeBps'),

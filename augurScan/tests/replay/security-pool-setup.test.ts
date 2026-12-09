@@ -1,16 +1,16 @@
 import { expect, spyOn, test } from 'bun:test'
-import { decodeFunctionResult, encodeAbiParameters, getAddress, keccak256, stringToHex, toHex, type Log } from '../../src/ethereum.ts'
+import { decodeFunctionResult, encodeAbiParameters, getAddress, keccak256, stringToHex, toHex, type Address, type Log } from '../../src/ethereum.ts'
 import { indexBlock } from '../../src/indexer/ingestion-operations.ts'
 import { discoveredReceiptReplay } from '../support/replay-receipt-block.ts'
 
-test('setup indexes the origin BookCreated before the pool emits SetupAdvanced without a question', async () => {
+test('a security pool deployment indexes the origin BookCreated its setup transaction emitted before the factory event', async () => {
 	const { database, indexer, hash, tx, header, position } = discoveredReceiptReplay()
-	const pool = getAddress(toHex(1n, { size: 20 }))
-	const settlement = getAddress(toHex(2n, { size: 20 }))
-	const book = getAddress(toHex(3n, { size: 20 }))
-	const sender = getAddress(toHex(4n, { size: 20 }))
+	const address = (value: bigint) => getAddress(toHex(value, { size: 20 }))
+	const [pool, settlement, book, sender, factory, services, controller, reporters, capital, index, streams] = [1n, 2n, 3n, 4n, 5n, 6n, 7n, 8n, 9n, 10n, 11n].map(address)
+	if (pool === undefined || settlement === undefined || book === undefined || sender === undefined || factory === undefined || capital === undefined) throw new Error('Fixture addresses missing')
 	const topic = (signature: string) => keccak256(stringToHex(signature))
-	const advanced: Log = { ...position, address: pool, logIndex: 1n, topics: [topic('SetupAdvanced(uint8)')], data: encodeAbiParameters([{ type: 'uint8' }], [1]) }
+	const word = (value: string) => encodeAbiParameters([{ type: 'address' }], [getAddress(value)])
+	const deployed: Log = { ...position, address: factory, logIndex: 1n, topics: [topic('SecurityPoolDeployed(address,address)'), word(pool), word(sender)], data: '0x' }
 	const created: Log = {
 		...position,
 		address: book,
@@ -18,14 +18,21 @@ test('setup indexes the origin BookCreated before the pool emits SetupAdvanced w
 		topics: [topic('BookCreated(uint64,uint64,uint256,uint256)'), toHex(1n, { size: 32 }), toHex(0n, { size: 32 })],
 		data: encodeAbiParameters([{ type: 'uint256' }, { type: 'uint256' }], [0n, 0n]),
 	}
+	// Every module back-reference names the pool, except the book (its settlement) and the capital custody (its ledger).
+	const values: Readonly<Record<string, Address | bigint | undefined>> = { factory, services, forkController: controller, settlement, reporters, ledger: book, originUniverseId: 0n, universeId: 0n, commitmentIndex: index, feeStreams: streams }
+	const read = (target: Address, functionName: string): Address | bigint | undefined => {
+		if (functionName === 'securityPool') return target === book ? settlement : pool
+		if (functionName === 'capitalLedger') return capital
+		return values[functionName]
+	}
 	const mocks = [
-		spyOn(indexer.providers.client, 'getTransaction').mockResolvedValue({ hash: tx, blockHash: hash, blockNumber: 10n, transactionIndex: 0n, from: sender, to: pool, gas: 1_000_000n, nonce: 0n, value: 0n, input: '0x' }),
-		spyOn(indexer.providers.client, 'getTransactionReceipt').mockResolvedValue({ transactionHash: tx, blockHash: hash, blockNumber: 10n, transactionIndex: 0n, from: sender, to: pool, gasUsed: 1_000_000n, cumulativeGasUsed: 1_000_000n, status: 'success', logs: [created, advanced] }),
+		spyOn(indexer.providers.client, 'getTransaction').mockResolvedValue({ hash: tx, blockHash: hash, blockNumber: 10n, transactionIndex: 0n, from: sender, to: factory, gas: 1_000_000n, nonce: 0n, value: 0n, input: '0x' }),
+		spyOn(indexer.providers.client, 'getTransactionReceipt').mockResolvedValue({ transactionHash: tx, blockHash: hash, blockNumber: 10n, transactionIndex: 0n, from: sender, to: factory, gasUsed: 1_000_000n, cumulativeGasUsed: 1_000_000n, status: 'success', logs: [created, deployed] }),
 		spyOn(indexer.providers.client, 'readContract').mockImplementation(async request => {
-			let value = pool
-			if (request.functionName === 'ledger') value = book
-			else if (request.functionName === 'settlement' || request.address === book) value = settlement
-			return decodeFunctionResult({ abi: request.abi, functionName: request.functionName, data: encodeAbiParameters([{ type: 'address' }], [value]) })
+			const value = read(getAddress(request.address), request.functionName)
+			if (value === undefined) throw new Error(`Unexpected setup read ${request.functionName}`)
+			const data = typeof value === 'bigint' ? encodeAbiParameters([{ type: 'uint256' }], [value]) : encodeAbiParameters([{ type: 'address' }], [value])
+			return decodeFunctionResult({ abi: request.abi, functionName: request.functionName, data })
 		}),
 	]
 	try {
@@ -33,14 +40,16 @@ test('setup indexes the origin BookCreated before the pool emits SetupAdvanced w
 			indexer,
 			10n,
 			10n,
-			new Map([[pool.toLowerCase(), { address: pool, kind: 'securityPool', label: 'Security Pool', provenance: 'factory' }]]),
+			new Map([[factory.toLowerCase(), { address: factory, kind: 'securityPoolFactory', label: 'Security Pool Factory', provenance: 'manifest' }]]),
 			new Map(),
 			header.parentHash,
 			header,
-			[advanced],
+			[deployed],
 			async addresses => (addresses.includes(book) ? [created] : []),
 			async () => header,
 		)
+		expect(result.contracts.get(pool.toLowerCase())).toMatchObject({ kind: 'securityPool', discoveryBlock: 10n })
+		expect(result.contracts.get(capital.toLowerCase())).toMatchObject({ kind: 'securityPoolCapitalLedger', discoveryBlock: 10n })
 		expect(result.contracts.get(book.toLowerCase())).toMatchObject({ kind: 'securityPoolSettlementBook', discoveryBlock: 10n })
 		expect(result.block.logs.find(log => log.address === book)?.decoded.name).toBe('BookCreated')
 	} finally {

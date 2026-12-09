@@ -31,7 +31,7 @@
 					<dt id="rep">REP</dt>
 					<dd>Universe-specific reputation tokens used as reporting, dispute, and security capital.</dd>
 					<dt id="theoretical-rep-supply">Theoretical REP supply</dt>
-					<dd>Zoltar's per-universe REP supply figure, from which it derives the fork and non-decision thresholds. Burns reduce it, and each child universe starts from its parent's supply after the fork threshold burn plus the fork initiator's migration balance.</dd>
+					<dd>Zoltar's per-universe REP supply figure, from which it derives the fork threshold (see also <a href="#non-decision-threshold">non-decision threshold</a>). Burns reduce the supply, and each child universe starts from its parent's supply after the fork threshold burn plus the fork initiator's migration balance.</dd>
 					<dt id="fork-threshold">Fork threshold</dt>
 					<dd>The amount of parent-universe REP that a fork initiator supplies and burns to begin a fork, derived by <code>getForkThresholdAttoRep</code> from that universe's theoretical REP supply. See <a href="../explanation/zoltar.html#accounting">migration accounting</a>.</dd>
 					<dt id="fork-haircut">Fork haircut</dt>
@@ -50,7 +50,7 @@
 					<dt id="question-ledger">Question ledger</dt>
 					<dd>The security-pool-bound contract for one question in one universe. It exposes shares, local reporting and redemption; its security pool modules hold capital and settlement cash.</dd>
 					<dt id="lineage">Lineage</dt>
-					<dd>An origin question ledger and every child question ledger forked from it. Question ledgers in one lineage share an origin ID and one outcome-share token contract.</dd>
+					<dd>An origin question ledger and every child question ledger forked from it. Question ledgers in one lineage share one security pool, one question and one outcome-share token contract.</dd>
 					<dt id="origin-pool">Origin question ledger</dt>
 					<dd>A question ledger first registered in a security pool, before any child question ledger is prepared for its lineage.</dd>
 					<dt id="settlement-collateral">Settlement collateral</dt>

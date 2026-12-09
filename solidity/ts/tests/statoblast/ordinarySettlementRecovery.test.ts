@@ -26,7 +26,7 @@ describe('Statoblast: ordinary settlement with security pool reporter custody', 
 		const game = { abi: gameArtifact.abi, address: await fixture.owner().readContract({ ...pool(), functionName: 'escalationGame' }) }
 		const end = await fixture.owner().readContract({ ...game, functionName: 'activationTime' })
 		await fixture.base.mockWindow.setTime(end + 49n * DAY + 1n)
-		const ledger = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'reporterLedger', args: [fixture.base.genesisUniverse] })
+		const ledger = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'reporters' })
 		const balance = () => fixture.owner().readContract({ abi: reporterArtifact.abi, address: ledger, functionName: 'balanceOfGame', args: [game.address] })
 		const settle = () => writeContractAndWait(fixture.owner(), () => fixture.owner().writeContract({ ...game, functionName: 'settleOrdinaryGame' }))
 		const sweep = () => writeContractAndWait(fixture.owner(), () => fixture.owner().writeContract({ ...game, functionName: 'sweepResidualRepToQuestionLedger' }))

@@ -126,16 +126,18 @@ const ledgerFields = (state: LedgerState): Record<string, unknown> => ({
 })
 
 /**
- * The fee state of one universe: the security pool's fee configuration, the ledger's two vesting fee streams (purchase
- * fees and resolution fees), and the universe's book in the security pool settlement book. Fee reads are optional: a
+ * The fee state of one universe: the security pool's fee configuration, the ledger's fee streams with their two vesting
+ * schedules (purchase fees and resolution fees), and the universe's book in the security pool settlement book. Fee reads are optional: a
  * failure is recorded beside an otherwise valid ledger snapshot instead of failing it.
  */
 const universeFees = async (ledger: Address, state: LedgerState, read: StateRead): Promise<Readonly<Record<string, unknown>>> => {
 	const call = caller(read)
 	const streamKind = 'securityPoolCapitalFeeStreams'
-	// Funded fees awaiting release at a checkpoint, the time they are released through, and the vesting duration.
-	const vesting = async (streams: Address) => {
-		const [outstandingEth, releasedThrough, rewardDuration] = await Promise.all([call(streams, streamKind, 'outstandingEth'), call(streams, streamKind, 'releasedThrough'), call(streams, streamKind, 'rewardDuration')])
+	// One schedule's funded fees awaiting release at a checkpoint, the time both schedules are released through, and the schedule's vesting duration.
+	const purchaseSchedule = 0n
+	const resolutionSchedule = 1n
+	const vesting = async (streams: Address, schedule: bigint) => {
+		const [outstandingEth, releasedThrough, rewardDuration] = await Promise.all([call(streams, streamKind, 'outstandingEth', [schedule]), call(streams, streamKind, 'releasedThrough'), call(streams, streamKind, 'rewardDuration', [schedule])])
 		return {
 			outstandingAttoEth: quantity(outstandingEth, 'outstandingEth').toString(),
 			releasedThrough: quantity(releasedThrough, 'releasedThrough').toString(),
@@ -143,19 +145,17 @@ const universeFees = async (ledger: Address, state: LedgerState, read: StateRead
 		}
 	}
 	try {
-		const [annualFeeBps, purchaseFeePeriod, resolutionFeePeriod, rawStreams, rawResolutionStreams, rawSettlement, rawServices] = await Promise.all([
+		const [annualFeeBps, purchaseFeePeriod, resolutionFeePeriod, rawStreams, rawSettlement, rawServices] = await Promise.all([
 			call(state.securityPool, 'securityPool', 'annualFeeBps'),
 			call(state.securityPool, 'securityPool', 'purchaseFeePeriod'),
 			call(state.securityPool, 'securityPool', 'resolutionFeePeriod'),
 			call(ledger, 'securityPoolCapitalLedger', 'feeStreams'),
-			call(ledger, 'securityPoolCapitalLedger', 'resolutionFeeStreams'),
 			call(state.securityPool, 'securityPool', 'settlement'),
 			call(state.securityPool, 'securityPool', 'services'),
 		])
 		const streams = address(rawStreams, 'feeStreams')
-		const resolutionStreams = address(rawResolutionStreams, 'resolutionFeeStreams')
 		const settlement = address(rawSettlement, 'settlement')
-		const [purchaseVesting, resolutionVesting, rawBook, rawBookId] = await Promise.all([vesting(streams), vesting(resolutionStreams), call(settlement, 'securityPoolSettlement', 'ledger'), call(settlement, 'securityPoolSettlement', 'bookIds', [state.universeId])])
+		const [purchaseVesting, resolutionVesting, rawBook, rawBookId] = await Promise.all([vesting(streams, purchaseSchedule), vesting(streams, resolutionSchedule), call(settlement, 'securityPoolSettlement', 'ledger'), call(settlement, 'securityPoolSettlement', 'bookIds', [state.universeId])])
 		const book = address(rawBook, 'settlement.ledger')
 		const bookId = quantity(rawBookId, 'bookIds')
 		// A universe without a registered book has id 0, which the book contract rejects.
@@ -166,7 +166,6 @@ const universeFees = async (ledger: Address, state: LedgerState, read: StateRead
 				purchaseFeePeriod: quantity(purchaseFeePeriod, 'purchaseFeePeriod').toString(),
 				resolutionFeePeriod: quantity(resolutionFeePeriod, 'resolutionFeePeriod').toString(),
 				feeStreams: streams.toLowerCase(),
-				resolutionFeeStreams: resolutionStreams.toLowerCase(),
 				services: address(rawServices, 'services').toLowerCase(),
 				vestingOutstandingAttoEth: purchaseVesting.outstandingAttoEth,
 				vestingReleasedThrough: purchaseVesting.releasedThrough,
@@ -195,17 +194,18 @@ export const capitalLedgerSnapshot = async (ledger: Address, read: StateRead): P
 	const call = caller(read)
 	const state = await ledgerState(ledger, read)
 	const kind = 'securityPoolCapitalLedger'
-	const [rawTotals, demand, free, retirement, frozenBacking, frozenCommitment, lastPositionId, feed] = await Promise.all([
+	const [rawTotals, demand, free, retirement, controller, lastPositionId, feed] = await Promise.all([
 		call(ledger, kind, 'totals'),
 		call(ledger, kind, 'demandAttoEth'),
 		call(ledger, kind, 'totalFreeAttoRep'),
 		call(ledger, kind, 'retirementCashAttoRep'),
-		call(ledger, kind, 'frozenBackingAttoRep'),
-		call(ledger, kind, 'frozenCommitmentAttoEth'),
+		call(state.securityPool, 'securityPool', 'forkController'),
 		call(state.index, 'securityPoolCommitmentIndex', 'lastPositionId'),
 		call(state.securityPool, 'securityPool', 'priceFeed', [state.universeId]),
 	])
 	const totals = tuple(rawTotals, 3, 'totals')
+	// The fork coordinator keeps the pledged backing and commitment the ledger froze at the universe's fork.
+	const fork = tuple(await call(address(controller, 'forkController'), 'securityPoolForkCoordinator', 'forks', [state.universeId]), 10, 'forks')
 	return {
 		...ledgerFields(state),
 		commitmentIndex: state.index.toLowerCase(),
@@ -218,8 +218,8 @@ export const capitalLedgerSnapshot = async (ledger: Address, read: StateRead): P
 		spareCommitmentAttoEth: (quantity(totals[1], 'totals.commitment') > quantity(demand, 'demandAttoEth') ? quantity(totals[1], 'totals.commitment') - quantity(demand, 'demandAttoEth') : 0n).toString(),
 		totalFreeAttoRep: quantity(free, 'totalFreeAttoRep').toString(),
 		retirementCashAttoRep: quantity(retirement, 'retirementCashAttoRep').toString(),
-		frozenBackingAttoRep: quantity(frozenBacking, 'frozenBackingAttoRep').toString(),
-		frozenCommitmentAttoEth: quantity(frozenCommitment, 'frozenCommitmentAttoEth').toString(),
+		frozenBackingAttoRep: quantity(fork[0], 'forks.backing').toString(),
+		frozenCommitmentAttoEth: quantity(fork[1], 'forks.commitment').toString(),
 		lastPositionId: quantity(lastPositionId, 'lastPositionId').toString(),
 		...(await universeFees(ledger, state, read)),
 		...(await collateralOf(state.securityPool, read)),
@@ -248,17 +248,16 @@ type UnclaimedRepairAuctionLots = {
 
 /**
  * The owner's winning repair-auction lots that no claim has moved into its account yet, or undefined when there are none.
- * Lots exist only once the auction installed its cohort, so the bidder's bids are listed through the bidding engine of
- * the cohort's auction and read in one batched `repairAuctionPositions` call. Claimed bids and bids that won nothing
+ * Lots exist only once the auction installed its cohort, so the bidder's bids are listed through the cohort's auction
+ * and read in one batched `repairAuctionPositions` call. Claimed bids and bids that won nothing
  * carry no lots.
  */
 const unclaimedRepairAuctionLots = async (ledger: Address, adapter: Address, owner: Address, read: StateRead): Promise<UnclaimedRepairAuctionLots | undefined> => {
 	const call = caller(read)
-	const engine = address(await call(adapter, 'securityPoolRepairAuction', 'engine'), 'engine')
-	const count = quantity(await call(engine, 'securityPoolUniformPriceRepairAuction', 'bidderBidCount', [owner]), 'bidderBidCount')
+	const count = quantity(await call(adapter, 'securityPoolRepairAuction', 'bidderBidCount', [owner]), 'bidderBidCount')
 	if (count === 0n) return undefined
 	const indexes = Array.from({ length: Number(count) }, (_, index) => BigInt(index))
-	const bidIds = await Promise.all(indexes.map(async index => quantity(await call(engine, 'securityPoolUniformPriceRepairAuction', 'bidderBidId', [owner, index]), 'bidderBidId')))
+	const bidIds = await Promise.all(indexes.map(async index => quantity(await call(adapter, 'securityPoolRepairAuction', 'bidderBidId', [owner, index]), 'bidderBidId')))
 	const positions = await call(ledger, 'securityPoolCapitalLedger', 'repairAuctionPositions', [bidIds])
 	if (!Array.isArray(positions) || positions.length !== bidIds.length) throw new Error('repairAuctionPositions returned an invalid list')
 	let principal = 0n
@@ -292,7 +291,7 @@ export const capitalOwnerSnapshot = async (ledger: Address, owner: Address, read
 	const [rawAccount, rawCollateral, ownerPrice, rawCohort] = await Promise.all([call(ledger, kind, 'ownerAccount', [owner]), call(ledger, kind, 'ownerCollateral', [owner]), call(ledger, kind, 'ownerConservativePrice', [owner]), call(ledger, kind, 'repairAuctionCohort')])
 	const account = struct(rawAccount, 'ownerAccount')
 	const collateral = tuple(rawCollateral, 3, 'ownerCollateral')
-	const cohort = tuple(rawCohort, 5, 'repairAuctionCohort')
+	const cohort = tuple(rawCohort, 8, 'repairAuctionCohort')
 	// The auction adapter owns the cohort's aggregate position in the index, but the ledger keeps its id in
 	// `repairAuctionCohort` and reports zero principal and commitment for the adapter itself.
 	const adapter = address(cohort[0], 'repairAuctionCohort.adapter')

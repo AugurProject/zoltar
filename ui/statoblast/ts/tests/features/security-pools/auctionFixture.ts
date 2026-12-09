@@ -1,9 +1,7 @@
-import { boundCloneRuntimeCode, universeCloneBindings } from '@zoltar/statoblast-shared/statoblast/securityPool'
-import { statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact, statoblast_SecurityPoolUniformPriceRepairAuction_SecurityPoolUniformPriceRepairAuction as engineArtifact } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
-import { auctionAddress, auctionEngine, capital, owner, token, unit } from './capitalFixture.js'
-import { modules } from './capitalClient.js'
+import { auctionAddress, capital, owner, unit } from './capitalFixture.js'
+import { auctionCloneCode, modules } from './capitalClient.js'
 import { priceFixture } from './priceFixture.js'
-export { auctionAddress, auctionEngine }
+export { auctionAddress }
 export async function auctionFixture() {
 	const fixture = priceFixture()
 	fixture.setWeth(100n * unit)
@@ -15,7 +13,6 @@ export async function auctionFixture() {
 		getForkTime: 0n,
 		forkAuthority: modules.fork,
 		capital,
-		engine: auctionEngine,
 		closesAt: 3_000n,
 		inventoryAttoRep: 100n * unit,
 		shortfallAttoEth: 10n * unit,
@@ -26,9 +23,7 @@ export async function auctionFixture() {
 		minimumCollateralAttoRepPerLot: 4n * unit,
 		opened: true,
 		finalized: false,
-		initialized: true,
 		unclaimedRepairAuctionBids: 1n,
-		controller: auctionAddress,
 		maximumBidAttoRepPerLot: 100n * unit,
 		maximumAdmissibleBidAttoRepPerLot: 100n * unit,
 		depositedAttoEth: 2n * unit,
@@ -48,8 +43,7 @@ export async function auctionFixture() {
 	})
 	fixture.set(capital, 'universeId', 42n)
 	fixture.set(auctionAddress, 'universeId', 42n)
-	fixture.source.codes.set(capital, boundCloneRuntimeCode(modules.capitalImplementation, universeCloneBindings(42n, token)))
-	fixture.source.codes.set(auctionAddress, `0x${auctionArtifact.evm.deployedBytecode.object}`)
-	fixture.source.codes.set(auctionEngine, `0x${engineArtifact.evm.deployedBytecode.object}`)
+	fixture.source.codes.set(capital, fixture.source.capitalCode(42n))
+	fixture.source.codes.set(auctionAddress, auctionCloneCode({ universeId: 42n, closesAt: 3_000n, inventoryAttoRep: 100n * unit, shortfallAttoEth: 10n * unit }))
 	return { ...fixture, fork }
 }

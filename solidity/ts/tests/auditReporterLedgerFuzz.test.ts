@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
-import { encodeDeployData, encodeFunctionData, getAddress, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import { encodeAbiParameters, encodeDeployData, encodeFunctionData, getAddress, parseAbiParameters, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
+import { boundCloneInitCode } from '../testSupport/boundClones'
 import type { AnvilWindowEthereum } from '../testSupport/simulator/AnvilWindowEthereum'
 import { useIsolatedAnvilNode } from '../testSupport/simulator/useIsolatedAnvilNode'
 import { createWriteClient, type WriteClient } from '../testSupport/simulator/utils/clients'
@@ -446,10 +447,13 @@ describe('audit fuzz: reporter ledger against an explicit per-question reference
 		const aux = (to: Address | undefined, data: Hex) => transact(to, data, lastTime + 1)
 		const authority = await aux(undefined, encodeDeployData({ abi: authorityArtifact.abi, bytecode: `0x${authorityArtifact.evm.bytecode.object}`, args: [getZoltarAddress()] }))
 		if (authority === undefined) throw new Error('authority deployment failed')
-		const ledger = await aux(undefined, encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [authority, getZoltarAddress(), 0n] }))
+		const implementation = await aux(undefined, `0x${artifact.evm.bytecode.object}`)
+		if (implementation === undefined) throw new Error('ledger implementation deployment failed')
+		const ledger = await aux(undefined, boundCloneInitCode(implementation, encodeAbiParameters(parseAbiParameters('address, address'), [authority, getZoltarAddress()])))
 		if (ledger === undefined) throw new Error('ledger deployment failed')
 		const target = { abi: artifact.abi, address: ledger }
 		const asAuthority = (data: Hex) => encodeFunctionData({ abi: authorityArtifact.abi, functionName: 'execute', args: [ledger, data] })
+		await aux(authority, asAuthority(encodeFunctionData({ abi: artifact.abi, functionName: 'initialize', args: [0n] })))
 
 		let model: Model = { books: new Map([['', { migrationPrepared: false, live: 0n, final: 0n, ts: 0, isSealed: false, minimumFinalAfter: 0, questions: new Map(), registered: new Set() }]]), forkTime: new Map(), forkQuestion: new Map(), now: lastTime }
 		const history: string[] = []
@@ -607,7 +611,7 @@ describe('audit fuzz: reporter ledger against an explicit per-question reference
 				if (fresh + prepared !== 0n) {
 					const parentToken = await token(concrete.u)
 					await aux(parentToken, encodeFunctionData({ abi: erc20, functionName: 'approve', args: [getZoltarAddress(), (1n << 255n) - 1n] }))
-					await aux(getZoltarAddress(), encodeFunctionData({ abi: zoltarArtifact.abi, functionName: 'prepareAndSplitMigrationRep', args: [parentId, fresh + prepared, [BigInt(concrete.outcome)], fresh] }))
+					await aux(getZoltarAddress(), encodeFunctionData({ abi: zoltarArtifact.abi, functionName: 'splitMigrationRep', args: [parentId, fresh + prepared, [BigInt(concrete.outcome)], fresh] }))
 					model.now = lastTime
 				}
 			}

@@ -25,7 +25,7 @@ describe('audit4: a second fork interrupts a continued game while holding fees a
 		const [r2, r3, r4, r5, r6] = [e2e.account(2), e2e.account(3), e2e.account(4), e2e.account(5), e2e.account(6)]
 		await fixture.prepare()
 		await fixture.mint(10n * unit)
-		const ledger = await e2e.reporterLedger(U0)
+		const ledger = await e2e.reporterLedger()
 		await base.mockWindow.setTime(base.questionData.endTime + 1n)
 		const plan: readonly (readonly [WriteClient, number, bigint])[] = [
 			[r2, YES, 30n * K],
@@ -201,7 +201,7 @@ describe('audit4: a second fork interrupts a continued game while holding fees a
 		const forkA = await e2e.forkOn(r6, A, await e2e.unrelatedQuestion('audit4 fees: fork over an unmaterialized child'))
 		// The stranded child can never activate in the forked universe, move REP, or accept reports.
 		await expect(r6.simulateContract({ ...e2e.forker(), functionName: 'materializeSecurityPoolQuestion', args: [source, A], gas: BRANCH_GAS })).rejects.toThrow('Only finalized questions can activate in a forked universe')
-		await expect(r6.simulateContract({ abi: poolArtifact.abi, address: poolA, functionName: 'resumeForkedEscalationGame' })).rejects.toThrow('Fork continuation unavailable')
+		await expect(r6.simulateContract({ abi: poolArtifact.abi, address: poolA, functionName: 'activate' })).rejects.toThrow('Only forker')
 		await expect(r6.simulateContract({ abi: poolArtifact.abi, address: poolA, functionName: 'depositWalletRepToEscalationGame', args: [YES, 10n * K] })).rejects.toThrow()
 		await e2e.choose(owner, A, YES)
 		const AA = await e2e.activateBranch(A, YES)

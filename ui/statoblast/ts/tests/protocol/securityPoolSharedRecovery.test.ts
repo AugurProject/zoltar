@@ -18,17 +18,16 @@ test.each([
 			switch (request.functionName) {
 				case 'factory':
 					return capital
-				case 'questionOriginIds':
-					return `0x${'11'.repeat(32)}`
 				case 'originUniverseId':
 					return 0n
-				case 'sourceGame':
-					return zeroAddress
+				case 'reporters':
+					return capital
+				case 'question':
+					return [{ balanceAttoRep: 0n, sourceGame: zeroAddress, finalAfter: 0, winnerHaircutPaidByFork: false }, false]
 				case 'getQuestionLedger':
-					// The factory lookup takes an origin ID; the security pool lookup takes a question ID.
-					if (typeof request.args?.[0] === 'string') return zeroAddress
-					expect(request.args).toEqual([7n, 0n])
-					return token
+					// The factory registry holds the origin ledger, but no ledger yet in the forked universe.
+					expect(request.args?.slice(0, 2)).toEqual([securityPool, 7n])
+					return request.args?.[2] === 0n ? token : zeroAddress
 				case 'shareToken':
 					return capital
 				case 'balanceOfSecurityPoolRecoveryRights':

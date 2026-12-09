@@ -471,7 +471,7 @@ async function scanProtocolIndex(context: UpdateProtocolIndexContext): Promise<P
 					const credit = readUnsigned(data, 32, 32)
 					if (credit > 0n) {
 						const prior = auctionRefunds[key]
-						// The engine pays each refund in the same call that settles the bid, so RefundWithdrawn follows
+						// The auction pays each refund in the same call that settles the bid, so RefundWithdrawn follows
 						// at once and clears this credit. Nothing reads the credit; the persisted index schema keeps it.
 						// After a missing prefix, skip it; the matching withdrawal is skipped too.
 						if (partialHistory && prior === undefined) continue

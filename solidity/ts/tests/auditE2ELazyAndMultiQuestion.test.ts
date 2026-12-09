@@ -4,6 +4,7 @@ import { writeContractAndWait, type WriteClient } from '../testSupport/simulator
 import { DAY } from '../testSupport/simulator/utils/constants'
 import { BRANCH_GAS, createE2E, INVALID, median, NO, NONE, YES } from './auditE2EHarness'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
+import { getZoltarNonDecisionThreshold } from '../testSupport/simulator/utils/contracts/zoltar'
 
 const K = 1_000n * unit
 
@@ -33,9 +34,9 @@ describe('auditE2E: lazy materialization and a second escalated question keep re
 		const r6 = e2e.account(6)
 		await fixture.prepare()
 		await fixture.mint(10n * unit)
-		const ledger = await e2e.reporterLedger(U0)
+		const ledger = await e2e.reporterLedger()
 		await base.mockWindow.setTime(base.questionData.endTime + 1n)
-		const N = await owner.readContract({ ...e2e.zoltar(), functionName: 'getNonDecisionThresholdAttoRep', args: [U0] })
+		const N = await getZoltarNonDecisionThreshold(owner, U0)
 		const burnDivisor = await owner.readContract({ ...e2e.zoltar(), functionName: 'forkBurnDivisor' })
 		for (const [sender, outcome, amount] of thresholdPlan(N, reporters)) await e2e.deposit(sender, source, outcome, amount)
 		const game0 = await e2e.gameOf(source)
@@ -91,7 +92,7 @@ describe('auditE2E: lazy materialization and a second escalated question keep re
 		const [r2, r3, r4, r5, r6] = [e2e.account(2), e2e.account(3), e2e.account(4), e2e.account(5), e2e.account(6)]
 		await fixture.prepare()
 		await fixture.mint(10n * unit)
-		const ledger = await e2e.reporterLedger(U0)
+		const ledger = await e2e.reporterLedger()
 		await base.mockWindow.setTime(base.questionData.endTime + 1n)
 		const plan: readonly (readonly [WriteClient, number, bigint])[] = [
 			[r2, YES, 30n * K],
@@ -155,9 +156,9 @@ describe('auditE2E: lazy materialization and a second escalated question keep re
 		const reporters = [e2e.account(2), e2e.account(3), e2e.account(4), e2e.account(5)] as const
 		const [r2, r3, , r5] = reporters
 		const r6 = e2e.account(6)
-		const ledger = await e2e.reporterLedger(U0)
+		const ledger = await e2e.reporterLedger()
 		await base.mockWindow.setTime(fixture.secondEndTime + 1n)
-		const N = await owner.readContract({ ...e2e.zoltar(), functionName: 'getNonDecisionThresholdAttoRep', args: [U0] })
+		const N = await getZoltarNonDecisionThreshold(owner, U0)
 		const burnDivisor = await owner.readContract({ ...e2e.zoltar(), functionName: 'forkBurnDivisor' })
 		// The second question is contested first: Yes 60k against No 40k.
 		await e2e.deposit(r2, source2, YES, 60n * K)

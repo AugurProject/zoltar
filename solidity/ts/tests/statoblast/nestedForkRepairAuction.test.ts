@@ -4,7 +4,6 @@ import {
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
 	statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact,
-	statoblast_SecurityPoolUniformPriceRepairAuction_SecurityPoolUniformPriceRepairAuction as engineArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
 } from '../../types/contractArtifact'
 import { writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
@@ -34,11 +33,13 @@ describe('Statoblast: collateral repair auctions across a child forked before it
 		return (await getUniverseData(owner, child)).forkTime
 	}
 	const coordinator = (context: Auction) => ({ abi: forkArtifact.abi, address: context.forks }) as const
-	const fill = (context: Auction, bidId: bigint) => context.owner.readContract({ abi: engineArtifact.abi, address: context.engine, functionName: 'previewBid', args: [bidId] })
+	const fill = (context: Auction, bidId: bigint) => context.owner.readContract({ abi: auctionArtifact.abi, address: context.auction, functionName: 'previewBid', args: [bidId] })
 	const supply = (context: Auction) => context.owner.readContract({ abi: tokenArtifact.abi, address: context.token, functionName: 'totalSupply' })
-	const claim = (context: Auction, bidIds: bigint[]) => writeContractAndWait(context.other, () => context.other.writeContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'materializeRepairAuctionBids', args: [bidIds], gas: BRANCH_GAS }))
+	const claim = (context: Auction, bidIds: bigint[]) => writeContractAndWait(context.other, () => context.other.writeContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'claimRepairAuctionBids', args: [bidIds], gas: BRANCH_GAS }))
 	const branch = async (context: Auction, universe: bigint) => {
-		const [, , chosenBacking, chosenCommitment, parentCash, , , ready, repairAuction] = await context.owner.readContract({ ...coordinator(context), functionName: 'branches', args: [universe] })
+		const [, , chosenBacking, chosenCommitment, parentCash, , , repairAuction] = await context.owner.readContract({ ...coordinator(context), functionName: 'branches', args: [universe] })
+		// A branch is ready once its universe clock is.
+		const ready = await context.owner.readContract({ ...coordinator(context), functionName: 'isReady', args: [universe] })
 		return { chosenBacking, chosenCommitment, parentCash, ready, repairAuction }
 	}
 	/** The child is active and frozen in its own fork, whose choice window runs eight weeks from activation. */
@@ -214,7 +215,7 @@ describe('Statoblast: collateral repair auctions across a child forked before it
 		const bid = await second.bid(other, lots)
 		await second.closingQuote()
 		await second.finalize()
-		const secondFill = await owner.readContract({ abi: engineArtifact.abi, address: second.engine, functionName: 'previewBid', args: [bid.id] })
+		const secondFill = await owner.readContract({ abi: auctionArtifact.abi, address: second.auction, functionName: 'previewBid', args: [bid.id] })
 		expect(secondFill.filledLots).toBe(lots)
 		const finished = await branch(context, grandchild)
 		expect(finished.ready).toBe(true)

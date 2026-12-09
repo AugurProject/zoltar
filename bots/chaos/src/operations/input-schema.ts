@@ -65,14 +65,10 @@ for (const id of ['statoblast.complete-set.create', 'statoblast.complete-set.red
 schemas['statoblast.shares.redeem-winning'] = [pool]
 for (const id of ['trading.pair.create-and-initialize', 'trading.pair.initialize-eth', 'trading.liquidity.add-eth', 'trading.position.enter']) {
 	const entering = id === 'trading.position.enter'
-	const adding = id === 'trading.liquidity.add-eth'
-	// Initialization takes the price, maximum deposits, and minimum YES and NO deposits before its minimum LP tokens.
-	const initializing = !entering && !adding
-	let minimumIndex = 4
-	if (entering) minimumIndex = 3
-	if (initializing) minimumIndex = 7
+	// provideLiquidity takes the price, maximum deposits, and minimum YES and NO deposits before its minimum LP tokens.
+	const minimumIndex = entering ? 3 : 7
 	schemas[id] = [
-		{ key: 'target', label: id === 'trading.pair.create-and-initialize' ? 'Question ledger' : 'Trading pair', kind: 'choice', choices: id === 'trading.pair.create-and-initialize' ? 'pools' : 'pairs', path: ['args', 0] },
+		{ key: 'target', label: id === 'trading.pair.create-and-initialize' ? 'Question ledger' : 'Trading pair', kind: 'choice', choices: id === 'trading.pair.create-and-initialize' ? 'pools' : 'pairs', path: ['metadata', 'target'] },
 		amountField(['args', 1], 'Mint cash (ETH, excluding fees)'),
 		amountField(['args', minimumIndex], entering ? 'Minimum long shares' : 'Minimum LP tokens', entering ? 'minimumOutput' : 'minimumLiquidity'),
 		integer('deadline', 'Deadline (Unix seconds)', ['args', minimumIndex + 2]),

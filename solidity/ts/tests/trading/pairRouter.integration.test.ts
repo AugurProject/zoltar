@@ -54,7 +54,7 @@ describe('factory, pair, and router integration', () => {
 		})
 
 	async function initialize(value = 10_000n, conditionalYesBps = 7_000n) {
-		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'initializeWithEth', args: [pair, value, conditionalYesBps, unboundedShares, unboundedShares, 0n, 0n, 1n, account, 10n ** 12n], value }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, value, conditionalYesBps, unboundedShares, unboundedShares, 0n, 0n, 1n, account, 10n ** 12n, value], value }))
 	}
 
 	async function tokenBalance(owner: Address, outcome: 0n | 1n | 2n) {
@@ -107,8 +107,7 @@ describe('factory, pair, and router integration', () => {
 		coreFactory = await deploy(mocks.TradingMockCoreFactory)
 		pool = await deploy(mocks.TradingMockQuestionLedger, [token, coreFactory, zoltar, questionData, forker, universe, question, rate])
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockForker.abi, address: forker, functionName: 'setQuestionOutcome', args: [pool, 3] }))
-		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'setCanonicalPool', args: [universe, pool] }))
-		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockCoreFactory.abi, address: coreFactory, functionName: 'setPool', args: [pool, universe] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockCoreFactory.abi, address: coreFactory, functionName: 'setSecurityPool', args: [pool, pool] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionData.abi, address: questionData, functionName: 'setEndTime', args: [question, 10n ** 12n] }))
 		factory = await deploy(factoryArtifact, [coreFactory, 30n])
 		router = await deploy(routerArtifact, [factory])
@@ -128,7 +127,7 @@ describe('factory, pair, and router integration', () => {
 	test('redeems a security pool basket for ETH and enforces the ETH minimum', async () => {
 		await initialize()
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'createCompleteSet', value: 10n }))
-		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureRedemption', args: [false, true] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureRedemption', args: [false] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockCoreFactory.abi, address: coreFactory, functionName: 'setSecurityPool', args: [pool, pool] }))
 		const recipient = `0x${TEST_ADDRESSES[1].toString(16).padStart(40, '0')}` as const
 		const beforeEth = await client.getBalance({ address: recipient })
@@ -153,7 +152,7 @@ describe('factory, pair, and router integration', () => {
 		await initialize()
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'createCompleteSet', value: 10n }))
 		// The mock ledger pays no collateral for the burned basket.
-		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureRedemption', args: [true, true] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureRedemption', args: [true] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockCoreFactory.abi, address: coreFactory, functionName: 'setSecurityPool', args: [pool, pool] }))
 		const recipient = `0x${TEST_ADDRESSES[1].toString(16).padStart(40, '0')}` as const
 		const beforeEth = await client.getBalance({ address: recipient })
@@ -168,7 +167,7 @@ describe('factory, pair, and router integration', () => {
 	test('a transferred exit accepts the internal swap output when the share token reports it through the batch hook', async () => {
 		await initialize()
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'createCompleteSet', value: 10n }))
-		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureRedemption', args: [false, true] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureRedemption', args: [false] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockCoreFactory.abi, address: coreFactory, functionName: 'setSecurityPool', args: [pool, pool] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'setReportSingleTransfersAsBatches', args: [true] }))
 		const recipient = `0x${TEST_ADDRESSES[1].toString(16).padStart(40, '0')}` as const
@@ -221,7 +220,7 @@ describe('factory, pair, and router integration', () => {
 		const recipient = createWriteClient(getAnvilWindowEthereum(), TEST_ADDRESSES[1]).account.address
 		const freshRouter = await deploy(routerArtifact, [freshFactory])
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'setApprovalForAll', args: [freshRouter, true] }))
-		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: freshRouter, functionName: 'initializeWithEth', args: [cleanPair, 10_000n, 5_000n, unboundedShares, unboundedShares, 0n, 0n, 1n, recipient, 10n ** 12n], value: 10_000n }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: freshRouter, functionName: 'provideLiquidity', args: [pool, 10_000n, 5_000n, unboundedShares, unboundedShares, 0n, 0n, 1n, recipient, 10n ** 12n, 10_000n], value: 10_000n }))
 		const [yes, no] = await client.readContract({ abi: pairArtifact.abi, address: cleanPair, functionName: 'getReserves' })
 		const scale = yes < no ? yes : no
 		expect(await client.readContract({ abi: pairArtifact.abi, address: cleanPair, functionName: 'totalSupply' })).toBe(scale)
@@ -231,7 +230,7 @@ describe('factory, pair, and router integration', () => {
 	for (const probability of [2_000n, 8_000n])
 		test(`#1440: manipulated first-liquidity fallback cannot pass signed bounds at ${probability} bps`, async () => {
 			const value = 100n * 10n ** 18n
-			const quote = await client.simulateContract({ abi: routerArtifact.abi, address: router, functionName: 'initializeWithEth', args: [pair, value, probability, unboundedShares, unboundedShares, 0n, 0n, 0n, account, NO_DEADLINE], value })
+			const quote = await client.simulateContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, value, probability, unboundedShares, unboundedShares, 0n, 0n, 0n, account, NO_DEADLINE, value], value })
 			const dust = 10n ** 9n
 			for (const outcome of [1n, 2n]) await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'mint', args: [account, (universe << 8n) | outcome, 4n * dust] }))
 			await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'setApprovalForAll', args: [pair, true] }))
@@ -241,8 +240,8 @@ describe('factory, pair, and router integration', () => {
 				client.writeContract({
 					abi: routerArtifact.abi,
 					address: router,
-					functionName: 'initializeWithEth',
-					args: [pair, value, probability, (quote.result.yesUsed * 10_050n) / 10_000n, (quote.result.noUsed * 10_050n) / 10_000n, (quote.result.yesUsed * 9_950n) / 10_000n, (quote.result.noUsed * 9_950n) / 10_000n, (quote.result.liquidity * 9_950n) / 10_000n, account, NO_DEADLINE],
+					functionName: 'provideLiquidity',
+					args: [pool, value, probability, (quote.result.yesUsed * 10_050n) / 10_000n, (quote.result.noUsed * 10_050n) / 10_000n, (quote.result.yesUsed * 9_950n) / 10_000n, (quote.result.noUsed * 9_950n) / 10_000n, (quote.result.liquidity * 9_950n) / 10_000n, account, NO_DEADLINE, value],
 					value,
 				}),
 			).rejects.toThrow('Liquidity price slippage')
@@ -259,10 +258,10 @@ describe('factory, pair, and router integration', () => {
 		const shares = value * rate
 		// At 70% YES the caller would deposit 3/7 of its YES; the dust pair sits at 50%, outside those bounds.
 		const seventyYes = (shares * 3_000n) / 7_000n
-		await expect(client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'initializeWithEth', args: [pair, value, 7_000n, seventyYes, shares, 0n, 0n, 1n, account, 10n ** 12n], value })).rejects.toThrow('Liquidity price slippage')
+		await expect(client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, value, 7_000n, seventyYes, shares, 0n, 0n, 1n, account, 10n ** 12n, value], value })).rejects.toThrow('Liquidity price slippage')
 		// At the caller's own price the atomic path still succeeds and adds liquidity proportionally.
 		const lpBefore = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'balanceOf', args: [account] })
-		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'createPairAndInitializeWithEth', args: [pool, value, 5_000n, shares, shares, 0n, 0n, shares - 1_000n, account, 10n ** 12n], value }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, value, 5_000n, shares, shares, 0n, 0n, shares - 1_000n, account, 10n ** 12n, value], value }))
 		const lpAfter = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'balanceOf', args: [account] })
 		expect(lpAfter - lpBefore).toBe(shares)
 		expect(await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'getReserves' })).toEqual([shares + 1_001n, shares + 1_001n])
@@ -290,7 +289,7 @@ describe('factory, pair, and router integration', () => {
 		const foreignFactory = await deploy(factoryArtifact, [coreFactory, 30n])
 		await writeContractAndWait(client, () => client.writeContract({ abi: factoryArtifact.abi, address: foreignFactory, functionName: 'createPair', args: [pool] }))
 		const foreignPair = await client.readContract({ abi: factoryArtifact.abi, address: foreignFactory, functionName: 'getPair', args: [pool] })
-		await expect(client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'enterPosition', args: [foreignPair, 1n, 1, 1n, account, 10n ** 12n], value: 1n })).rejects.toThrow('Unrecognized pair')
+		await expect(client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'enterPosition', args: [foreignPair, 1n, 1, 1n, account, 10n ** 12n, 1n], value: 1n })).rejects.toThrow('Unrecognized pair')
 		expect(await tokenBalance(router, 0n)).toBe(0n)
 		expect(await client.getBalance({ address: router })).toBe(0n)
 	})
@@ -299,8 +298,7 @@ describe('factory, pair, and router integration', () => {
 		const childUniverse = universe + 1n
 		const childPool = await deploy(mocks.TradingMockQuestionLedger, [token, coreFactory, zoltar, questionData, forker, childUniverse, question, rate])
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockForker.abi, address: forker, functionName: 'setQuestionOutcome', args: [childPool, 3] }))
-		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'setCanonicalPool', args: [childUniverse, childPool] }))
-		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockCoreFactory.abi, address: coreFactory, functionName: 'setPool', args: [childPool, childUniverse] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockCoreFactory.abi, address: coreFactory, functionName: 'setSecurityPool', args: [childPool, childPool] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionData.abi, address: questionData, functionName: 'setEndTime', args: [question, 10n ** 12n] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: factoryArtifact.abi, address: factory, functionName: 'createPair', args: [childPool] }))
 		const childPair = await client.readContract({ abi: factoryArtifact.abi, address: factory, functionName: 'getPair', args: [childPool] })
@@ -309,7 +307,7 @@ describe('factory, pair, and router integration', () => {
 
 		await initialize()
 		const parentReserves = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'getReserves' })
-		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'initializeWithEth', args: [childPair, 10_000n, 5_000n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, 10n ** 12n], value: 10_000n }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [childPool, 10_000n, 5_000n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, 10n ** 12n, 10_000n], value: 10_000n }))
 		expect(await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'getReserves' })).toEqual(parentReserves)
 		expect(await client.readContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'balanceOf', args: [childPair, childUniverse << 8n] })).toBe(0n)
 	})
@@ -372,16 +370,16 @@ describe('factory, pair, and router integration', () => {
 		expect(await tokenBalance(pair, 0n)).toBe(0n)
 	})
 
-	test('closes swaps and additions while awaiting continuation or inactive, but always permits removal', async () => {
+	test('closes swaps and additions while inactive, but always permits removal', async () => {
 		await initialize()
-		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'setAwaitingForkContinuation', args: [true] }))
-		await expect(client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'swapExactInput', args: [true, 1n, 0n, account, NO_DEADLINE] })).rejects.toThrow('Fork continuation pending')
-		await expect(client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'addLiquidityWithEth', args: [pair, 1n, unboundedShares, unboundedShares, 1n, account, 10n ** 12n], value: 1n })).rejects.toThrow('Fork continuation pending')
+		// A prepared fork child stays in fork migration until the forker activates it.
+		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'setSystemState', args: [2] }))
+		await expect(client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'swapExactInput', args: [true, 1n, 0n, account, NO_DEADLINE] })).rejects.toThrow('Pool inactive')
+		await expect(client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, 1n, 0n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, 10n ** 12n, 1n], value: 1n })).rejects.toThrow('Pool inactive')
 
-		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'setAwaitingForkContinuation', args: [false] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'setSystemState', args: [1] }))
 		await expect(client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'swapExactInput', args: [true, 1n, 0n, account, NO_DEADLINE] })).rejects.toThrow('Pool inactive')
-		await expect(client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'addLiquidityWithEth', args: [pair, 1n, unboundedShares, unboundedShares, 1n, account, 10n ** 12n], value: 1n })).rejects.toThrow('Pool inactive')
+		await expect(client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, 1n, 0n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, 10n ** 12n, 1n], value: 1n })).rejects.toThrow('Pool inactive')
 
 		const liquidity = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'balanceOf', args: [account] })
 		await writeContractAndWait(client, () => client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'removeLiquidity', args: [liquidity, 1n, 1n, account, 10n ** 12n] }))
@@ -394,18 +392,18 @@ describe('factory, pair, and router integration', () => {
 		await initialize(seed, 2_000n)
 		const deposit = 100n
 		const slippageBps = 50n
-		const quote = await client.simulateContract({ abi: routerArtifact.abi, address: router, functionName: 'addLiquidityWithEth', args: [pair, deposit, unboundedShares, unboundedShares, 0n, account, 10n ** 12n], value: deposit })
+		const quote = await client.simulateContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, deposit, 0n, unboundedShares, unboundedShares, 0n, 0n, 0n, account, 10n ** 12n, deposit], value: deposit })
 		const minimumLiquidity = (quote.result.liquidity * (10_000n - slippageBps)) / 10_000n
 		const maximumYes = (quote.result.yesUsed * (10_000n + slippageBps) + 9_999n) / 10_000n
 		const maximumNo = (quote.result.noUsed * (10_000n + slippageBps) + 9_999n) / 10_000n
-		await expect(client.simulateContract({ abi: routerArtifact.abi, address: router, functionName: 'addLiquidityWithEth', args: [pair, deposit, maximumYes, maximumNo, minimumLiquidity, account, 10n ** 12n], value: deposit })).resolves.toBeDefined()
+		await expect(client.simulateContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, deposit, 0n, maximumYes, maximumNo, 0n, 0n, minimumLiquidity, account, 10n ** 12n, deposit], value: deposit })).resolves.toBeDefined()
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'setApprovalForAll', args: [pair, true] }))
 		const frontRunNo = (seed * rate) / 4n
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'mint', args: [account, (universe << 8n) | 2n, frontRunNo] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'swapExactInput', args: [false, frontRunNo, 1n, account, NO_DEADLINE] }))
 		const [yesReserve, noReserve] = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'getReserves' })
 		expect((noReserve * 10_000n) / (yesReserve + noReserve)).toBeGreaterThan(4_900n)
-		await expect(client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'addLiquidityWithEth', args: [pair, deposit, maximumYes, maximumNo, minimumLiquidity, account, 10n ** 12n], value: deposit })).rejects.toThrow('Liquidity price slippage')
+		await expect(client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, deposit, 0n, maximumYes, maximumNo, 0n, 0n, minimumLiquidity, account, 10n ** 12n, deposit], value: deposit })).rejects.toThrow('Liquidity price slippage')
 	})
 
 	// The mock pool mints complete sets at a fixed share rate, so no holding fees accrue between the public read and the
@@ -441,7 +439,7 @@ describe('factory, pair, and router integration', () => {
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'createCompleteSet', value: 7n }))
 		const initialAmount = 10_007n
 		const initialYesBps = 3_300n
-		const initialQuote = await client.simulateContract({ abi: routerArtifact.abi, address: router, functionName: 'initializeWithEth', args: [pair, initialAmount, initialYesBps, unboundedShares, unboundedShares, 0n, 0n, 0n, account, deadline], value: initialAmount })
+		const initialQuote = await client.simulateContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, initialAmount, initialYesBps, unboundedShares, unboundedShares, 0n, 0n, 0n, account, deadline, initialAmount], value: initialAmount })
 		expectDepositMatches(estimateLiquidity(await readPoolState(), 'initialize', initialAmount, initialYesBps), initialQuote.result)
 		await initialize(initialAmount, initialYesBps)
 
@@ -452,9 +450,9 @@ describe('factory, pair, and router integration', () => {
 		await writeContractAndWait(client, () => client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'swapExactInput', args: [true, swapYes, 1n, account, NO_DEADLINE] }))
 		for (const deposit of [1n, 333n, 4_001n]) {
 			const state = await readPoolState()
-			const quote = await client.simulateContract({ abi: routerArtifact.abi, address: router, functionName: 'addLiquidityWithEth', args: [pair, deposit, unboundedShares, unboundedShares, 0n, account, deadline], value: deposit })
+			const quote = await client.simulateContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, deposit, 0n, unboundedShares, unboundedShares, 0n, 0n, 0n, account, deadline, deposit], value: deposit })
 			expectDepositMatches(estimateLiquidity(state, 'add', deposit, undefined), quote.result)
-			await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'addLiquidityWithEth', args: [pair, deposit, unboundedShares, unboundedShares, 0n, account, deadline], value: deposit }))
+			await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, deposit, 0n, unboundedShares, unboundedShares, 0n, 0n, 0n, account, deadline, deposit], value: deposit }))
 		}
 
 		const lpBalance = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'balanceOf', args: [account] })
@@ -473,7 +471,7 @@ describe('factory, pair, and router integration', () => {
 		expect(await tokenBalance(pair, 0n)).toBe(0n)
 		const invalidBefore = await tokenBalance(account, 0n)
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'setSharesPerEth', args: [2n * rate] }))
-		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'enterPosition', args: [pair, 1_000n, 1, 1n, account, 10n ** 12n], value: 1_000n }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'enterPosition', args: [pair, 1_000n, 1, 1n, account, 10n ** 12n, 1_000n], value: 1_000n }))
 		expect((await tokenBalance(account, 0n)) - invalidBefore).toBe(2_000n * rate)
 		expect(await tokenBalance(pair, 0n)).toBe(0n)
 
@@ -503,12 +501,12 @@ describe('factory, pair, and router integration', () => {
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'safeTransferFrom', args: [account, pair, (universe << 8n) | 1n, donation, '0x'] }))
 		const yesBalance = await tokenBalance(pair, 1n)
 		const noBalance = await tokenBalance(pair, 2n)
-		const simulation = await client.simulateContract({ abi: routerArtifact.abi, address: router, functionName: 'enterPosition', args: [pair, 1n, 1, 1n, account, 10n ** 12n], value: 1n })
+		const simulation = await client.simulateContract({ abi: routerArtifact.abi, address: router, functionName: 'enterPosition', args: [pair, 1n, 1, 1n, account, 10n ** 12n, 1n], value: 1n })
 		expect(simulation.result.conditionalYesBpsBefore).toBe((noBalance * 10_000n) / (yesBalance + noBalance))
 	})
 
 	test('preserves reserve, product, INVALID, and router-residue invariants across stateful swap sequences', async () => {
-		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'initializeWithEth', args: [pair, 50_000n, 5_000n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, 10n ** 12n], value: 50_000n }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, 50_000n, 5_000n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, 10n ** 12n, 50_000n], value: 50_000n }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'setApprovalForAll', args: [pair, true] }))
 		for (let index = 0n; index < 16n; index++) {
 			const yesForNo = index % 2n === 0n
@@ -543,7 +541,7 @@ describe('factory, pair, and router integration', () => {
 
 	test('keeps the pair INVALID balance at zero across liquidity and swap mutations', async () => {
 		await initialize()
-		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'addLiquidityWithEth', args: [pair, 1_000n, unboundedShares, unboundedShares, 1n, account, 10n ** 12n], value: 1_000n }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, 1_000n, 0n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, 10n ** 12n, 1_000n], value: 1_000n }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'mint', args: [account, (universe << 8n) | 1n, rate] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'setApprovalForAll', args: [pair, true] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'swapExactInput', args: [true, rate, 1n, account, NO_DEADLINE] }))
@@ -558,7 +556,7 @@ describe('factory, pair, and router integration', () => {
 		expect(await shareBalances(router)).toEqual(startingBalances)
 		await initialize()
 		expect(await shareBalances(router)).toEqual(startingBalances)
-		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'enterPosition', args: [pair, 1_000n, 1, 1n, account, 10n ** 12n], value: 1_000n }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'enterPosition', args: [pair, 1_000n, 1, 1n, account, 10n ** 12n, 1_000n], value: 1_000n }))
 		expect(await shareBalances(router)).toEqual(startingBalances)
 		expect(await shareBalances(router)).toEqual(startingBalances)
 	})
@@ -665,7 +663,7 @@ describe('factory, pair, and router integration', () => {
 				expect(await balance(lock)).toBe(0n)
 				expect(await balance(recipient)).toBe(0n)
 				if (viaRouter) {
-					const request = { abi: routerArtifact.abi, address: router, functionName: 'initializeWithEth', args: [pair, amount, 7_000n, unboundedShares, unboundedShares, 0n, 0n, liquidity, recipient, NO_DEADLINE], value: amount } as const
+					const request = { abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, amount, 7_000n, unboundedShares, unboundedShares, 0n, 0n, liquidity, recipient, NO_DEADLINE, amount], value: amount } as const
 					expect((await client.simulateContract(request)).result.liquidity).toBe(liquidity)
 					await writeContractAndWait(client, () => client.writeContract(request))
 					// The router also directs insurance and unused outcome shares to the recipient.
@@ -774,7 +772,7 @@ describe('factory, pair, and router integration', () => {
 	test('#1754 router returns actual complete sets when collateral and shares differ', async () => {
 		await initialize()
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'setSharesPerEth', args: [2n] }))
-		const request = { abi: routerArtifact.abi, address: router, functionName: 'enterPosition' as const, args: [pair, 1000n, 1, 1n, account, NO_DEADLINE] as const, value: 1000n }
+		const request = { abi: routerArtifact.abi, address: router, functionName: 'enterPosition' as const, args: [pair, 1000n, 1, 1n, account, NO_DEADLINE, 1000n] as const, value: 1000n }
 		const result = (await client.simulateContract(request)).result
 		expect(result.completeSetShares).toBe(2000n)
 		await writeContractAndWait(client, () => client.writeContract(request))
@@ -794,8 +792,8 @@ describe('factory, pair, and router integration', () => {
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'setApprovalForAll', args: [pair, true] }))
 		await measuredTransaction('exact-input-swap', () => client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'swapExactInput', args: [true, 100n * rate, 1n, account, NO_DEADLINE] }))
 		await measuredTransaction('exact-output-swap', () => client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'swapExactOutput', args: [false, 10n * rate, 100n * rate, account, NO_DEADLINE] }))
-		await measuredTransaction('eth-entry', () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'enterPosition', args: [pair, 1_000n, 1, 1n, account, 10n ** 12n], value: 1_000n }))
-		await measuredTransaction('add-liquidity', () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'addLiquidityWithEth', args: [pair, 1_000n, unboundedShares, unboundedShares, 1n, account, 10n ** 12n], value: 1_000n }))
+		await measuredTransaction('eth-entry', () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'enterPosition', args: [pair, 1_000n, 1, 1n, account, 10n ** 12n, 1_000n], value: 1_000n }))
+		await measuredTransaction('add-liquidity', () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, 1_000n, 0n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, 10n ** 12n, 1_000n], value: 1_000n }))
 		const liquidity = await client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'balanceOf', args: [account] })
 		const liquidityToRemove = liquidity / 10n
 		await measuredTransaction('remove-liquidity', () => client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'removeLiquidity', args: [liquidityToRemove, 1n, 1n, account, 10n ** 12n] }))
@@ -1030,16 +1028,13 @@ describe('factory, pair, and router integration', () => {
 		const swap = () => client.simulateContract({ abi: pairArtifact.abi, address: pair, functionName: 'swapExactInput', args: [true, 1n, 0n, account, NO_DEADLINE] })
 		expect(await status()).toBe(0n)
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockForker.abi, address: forker, functionName: 'setQuestionOutcome', args: [pool, 1] }))
-		expect(await status()).toBe(5n)
+		expect(await status()).toBe(4n)
 		await expect(swap()).rejects.toThrow('Question resolved')
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'setSystemState', args: [1] }))
 		expect(await status()).toBe(2n)
 		await expect(swap()).rejects.toThrow('Pool inactive')
-		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'setAwaitingForkContinuation', args: [true] }))
-		expect(await status()).toBe(3n)
-		await expect(swap()).rejects.toThrow('Fork continuation pending')
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockZoltar.abi, address: zoltar, functionName: 'setForkTime', args: [universe, 1n] }))
-		expect(await status()).toBe(4n)
+		expect(await status()).toBe(3n)
 		await expect(swap()).rejects.toThrow('Universe forked')
 	})
 
@@ -1063,21 +1058,22 @@ describe('factory, pair, and router integration', () => {
 		expect(await tokenBalance(pair, 0n)).toBe(0n)
 	})
 
-	test('collateral-token entry points pull exactly the spent collateral and reject a zero budget', async () => {
+	test('collateral-token funding pulls exactly the spent collateral and rejects a zero or mismatched budget', async () => {
 		const collateral = await client.readContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'collateralToken' })
 		const collateralAbi = trading_test_TradingProtocolMocks_TradingMockWeth.abi
 		const collateralBalance = async (owner: Address) => await client.readContract({ abi: collateralAbi, address: collateral, functionName: 'balanceOf', args: [owner] })
 		await writeContractAndWait(client, () => client.writeContract({ abi: collateralAbi, address: collateral, functionName: 'deposit', value: 100_000n }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: collateralAbi, address: collateral, functionName: 'approve', args: [router, unboundedShares] }))
 		const deadline = 10n ** 12n
-		const initializeRequest = (budget: bigint) => ({ abi: routerArtifact.abi, address: router, functionName: 'initializeWithCollateral' as const, args: [pair, 10_000n, 7_000n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, deadline, budget] as const })
-		const addRequest = (budget: bigint) => ({ abi: routerArtifact.abi, address: router, functionName: 'addLiquidityWithCollateral' as const, args: [pair, 1_000n, unboundedShares, unboundedShares, 1n, account, deadline, budget] as const })
-		const createRequest = (budget: bigint) => ({ abi: routerArtifact.abi, address: router, functionName: 'createPairAndInitializeWithCollateral' as const, args: [pool, 1_000n, 5_000n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, deadline, budget] as const })
-		const enterRequest = (budget: bigint) => ({ abi: routerArtifact.abi, address: router, functionName: 'enterPositionWithCollateral' as const, args: [pair, 1_000n, 1, 1n, account, deadline, budget] as const })
-		await expect(client.simulateContract(initializeRequest(0n))).rejects.toThrow('Invalid token budget')
-		await expect(client.simulateContract(addRequest(0n))).rejects.toThrow('Invalid token budget')
-		await expect(client.simulateContract(createRequest(0n))).rejects.toThrow('Invalid token budget')
-		await expect(client.simulateContract(enterRequest(0n))).rejects.toThrow('Invalid token budget')
+		const initializeRequest = (budget: bigint) => ({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity' as const, args: [pool, 10_000n, 7_000n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, deadline, budget] as const })
+		const addRequest = (budget: bigint) => ({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity' as const, args: [pool, 1_000n, 0n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, deadline, budget] as const })
+		const createRequest = (budget: bigint) => ({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity' as const, args: [pool, 1_000n, 5_000n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, deadline, budget] as const })
+		const enterRequest = (budget: bigint) => ({ abi: routerArtifact.abi, address: router, functionName: 'enterPosition' as const, args: [pair, 1_000n, 1, 1n, account, deadline, budget] as const })
+		await expect(client.simulateContract(initializeRequest(0n))).rejects.toThrow('Invalid budget')
+		await expect(client.simulateContract(enterRequest(0n))).rejects.toThrow('Invalid budget')
+		// Attached ETH selects native funding, which must carry exactly the signed budget.
+		await expect(client.simulateContract({ ...initializeRequest(10_000n), value: 9_999n })).rejects.toThrow('ETH value must equal budget')
+		await expect(client.simulateContract({ ...enterRequest(1_000n), value: 1_001n })).rejects.toThrow('ETH value must equal budget')
 		await expect(client.simulateContract(initializeRequest(9_999n))).rejects.toThrow('Purchase fee exceeds budget')
 
 		const expectSpent = async (spent: bigint, execute: () => Promise<Hex>) => {
@@ -1104,7 +1100,7 @@ describe('factory, pair, and router integration', () => {
 
 	test('refunds the unspent native ETH budget to the caller', async () => {
 		const before = await client.getBalance({ address: account })
-		const hash = await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'initializeWithEth', args: [pair, 10_000n, 7_000n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, 10n ** 12n], value: 12_345n }))
+		const hash = await writeContractAndWait(client, () => client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [pool, 10_000n, 7_000n, unboundedShares, unboundedShares, 0n, 0n, 1n, account, 10n ** 12n, 12_345n], value: 12_345n }))
 		const receipt = await client.getTransactionReceipt({ hash })
 		expect(before - (await client.getBalance({ address: account }))).toBe(10_000n + receipt.gasUsed * ensureDefined(receipt.effectiveGasPrice, 'Missing effective gas price'))
 		expect(await client.getBalance({ address: router })).toBe(0n)
@@ -1115,7 +1111,7 @@ describe('factory, pair, and router integration', () => {
 		for (const outcome of [1n, 2n]) await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'mint', args: [account, (universe << 8n) | outcome, half] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'setApprovalForAll', args: [pair, true] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: pairArtifact.abi, address: pair, functionName: 'initialize', args: [half, half, 0n, account, NO_DEADLINE] }))
-		const request = { abi: routerArtifact.abi, address: router, functionName: 'enterPosition' as const, args: [pair, 1n, 1, 1n, account, NO_DEADLINE] as const, value: 1n }
+		const request = { abi: routerArtifact.abi, address: router, functionName: 'enterPosition' as const, args: [pair, 1n, 1, 1n, account, NO_DEADLINE, 1n] as const, value: 1n }
 		const result = (await client.simulateContract(request)).result
 		expect(result.conditionalYesBpsBefore).toBe(5_000n)
 		expect(result.conditionalYesBpsAfter).toBe(5_000n)

@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import { encodeDeployData, encodeFunctionData, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import { encodeFunctionData, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as artifact } from '../types/contractArtifact'
+import { deploySettlementBook } from '../testSupport/boundClones'
 import { useIsolatedAnvilNode } from '../testSupport/simulator/useIsolatedAnvilNode'
 import type { AnvilWindowEthereum } from '../testSupport/simulator/AnvilWindowEthereum'
 import { createWriteClient, type WriteClient } from '../testSupport/simulator/utils/clients'
@@ -519,9 +520,7 @@ describe('audit fuzz: settlement book ETH accounting against an eager reference 
 		// Anvil slows down as blocks accumulate, so every lifecycle starts from the same snapshot.
 		await ethereum.anvilRevert(baseline)
 		baseline = await ethereum.anvilSnapshot()
-		const receipt = await client.waitForTransactionReceipt({ hash: await client.sendTransaction({ data: encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [client.account.address, minimum, granularity] }) }) })
-		if (receipt.contractAddress === undefined) throw new Error('deployment address missing')
-		const address: Address = receipt.contractAddress
+		const address: Address = await deploySettlementBook(client, client.account.address, minimum, Number(granularity))
 		const target = { abi: artifact.abi, address }
 		// Raw sends skip the provider's 100 ms receipt polling; a failed receipt is replayed for its reason.
 		const transact = async (data: Hex) => {

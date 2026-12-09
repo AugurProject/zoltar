@@ -1,6 +1,6 @@
 import { isCoverageBytecodeCompatible, resolveCoverageBytecodeCandidateForTest, resolveCoverageCreationCandidateForTest } from '../testSupport/coverage/bytecodeMatching'
 import { getSolidityBytecodeCoverageConfig } from '../testSupport/coverage/coverageConfig'
-import { type Address, encodeDeployData, encodeFunctionData, type Hash, type Hex, privateKeyToAccount, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
+import { type Address, encodeDeployData, encodeFunctionData, type Hash, type Hex, keccak256, privateKeyToAccount, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { beforeEach, describe, test } from 'bun:test'
 import { readFile } from 'node:fs/promises'
 import { provenUnreachableImportedLines } from '../testSupport/coverage/sourceMapCoverageGaps'
@@ -16,26 +16,26 @@ import {
 	resolveTraceStepAddressesForTest,
 } from '../testSupport/coverage/traceToSource'
 import { deployContract } from '../testSupport/deployContract'
+import { getSharedPoolPriceFeedImplementationByteCode } from '../testSupport/simulator/utils/contracts/deployStatoblast'
 import type { AnvilWindowEthereum } from '../testSupport/simulator/AnvilWindowEthereum'
 import { useIsolatedAnvilNode } from '../testSupport/simulator/useIsolatedAnvilNode'
 import assert from '../testSupport/simulator/utils/assert'
 import { createWriteClient, type WriteClient, writeContractAndWait } from '../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES, MAX_UINT256 } from '../testSupport/simulator/utils/constants'
 import { setupTestAccounts } from '../testSupport/simulator/utils/utilities'
+import { shareTokenSupply } from '../testSupport/simulator/utils/contracts/statoblast'
 import {
 	DeploymentStatusOracle_DeploymentStatusOracle,
 	ReputationToken_ReputationToken,
 	statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate,
 	statoblast_factories_EscalationGameFactory_EscalationGameFactory,
-	statoblast_factories_QuestionLedgerDeployer_QuestionLedgerDeployer,
 	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory,
-	statoblast_QuestionLedgerDelegate_QuestionLedgerDelegate,
+	statoblast_SecurityPool_SecurityPool,
 	test_statoblast_CoverageHelpersHarness_CoverageAttributionDecoy,
 	test_statoblast_CoverageHelpersHarness_CoverageAttributionExecuted,
 	test_statoblast_CoverageHelpersHarness_CoverageHelpersHarness,
 	test_statoblast_CoverageHelpersHarness_ERC1155CoverageHarness,
 	test_statoblast_CoverageHelpersHarness_EscalationGameFactoryCoverageQuestionLedger,
-	test_statoblast_QuestionLedgerConstructorFailureZoltar_QuestionLedgerConstructorFailureZoltar,
 } from '../types/contractArtifact'
 import { isObjectRecord } from '@zoltar/core-shared/validation/guards'
 
@@ -266,15 +266,15 @@ describe('Solidity bytecode coverage helpers', () => {
 
 	test('security pool factory constructor, range, and child authorization guards expose exact reasons', async () => {
 		const factoryArtifact = statoblast_factories_SecurityPoolFactory_SecurityPoolFactory
-		// Any nonzero hash constructs: the deployers may be deployed after the factory, so only the hash is checked here.
+		// Any nonzero hash constructs: the module implementations may be deployed after the factory, so only the hash is checked here.
 		const securityPoolCreationCodeHash = `0x${'11'.repeat(32)}` as const
-		const securityPoolModuleDeployers = [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress] as const
+		const securityPoolModules = Array.from({ length: 11 }, () => zeroAddress)
 		await assert.rejects(
 			client.sendTransaction({
 				data: encodeDeployData({
 					abi: factoryArtifact.abi,
 					bytecode: `0x${factoryArtifact.evm.bytecode.object}`,
-					args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, `0x${'00'.repeat(32)}`, securityPoolModuleDeployers],
+					args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, `0x${'00'.repeat(32)}`, securityPoolModules],
 				}),
 			}),
 			/Security pool creation code hash missing/,
@@ -284,35 +284,29 @@ describe('Solidity bytecode coverage helpers', () => {
 				data: encodeDeployData({
 					abi: factoryArtifact.abi,
 					bytecode: `0x${factoryArtifact.evm.bytecode.object}`,
-					args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, securityPoolCreationCodeHash, securityPoolModuleDeployers],
+					args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, securityPoolCreationCodeHash, securityPoolModules],
 				}),
 			}),
-			/Question ledger delegate has no code/,
+			/Shared price feed implementation invalid/,
 		)
+		// The implementation's oracle is the zero address, matching the zero oracle passed to the factory below.
+		const sharedPriceFeedImplementation = await deployContract(client, getSharedPoolPriceFeedImplementationByteCode(zeroAddress, zeroAddress))
 		await assert.rejects(
 			client.sendTransaction({
 				data: encodeDeployData({
 					abi: factoryArtifact.abi,
 					bytecode: `0x${factoryArtifact.evm.bytecode.object}`,
-					args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, client.account.address, securityPoolCreationCodeHash, securityPoolModuleDeployers],
+					args: [zeroAddress, zeroAddress, zeroAddress, client.account.address, zeroAddress, zeroAddress, sharedPriceFeedImplementation, securityPoolCreationCodeHash, securityPoolModules],
 				}),
 			}),
-			/Question ledger delegate has no code/,
+			/Shared price feed implementation invalid/,
 		)
-		const questionLedgerDelegate = await deployContract(
-			client,
-			encodeDeployData({
-				abi: statoblast_QuestionLedgerDelegate_QuestionLedgerDelegate.abi,
-				bytecode: `0x${statoblast_QuestionLedgerDelegate_QuestionLedgerDelegate.evm.bytecode.object}`,
-			}),
-		)
-
 		const factoryAddress = await deployContract(
 			client,
 			encodeDeployData({
 				abi: factoryArtifact.abi,
 				bytecode: `0x${factoryArtifact.evm.bytecode.object}`,
-				args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, questionLedgerDelegate, securityPoolCreationCodeHash, securityPoolModuleDeployers],
+				args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, sharedPriceFeedImplementation, securityPoolCreationCodeHash, securityPoolModules],
 			}),
 		)
 		await assert.rejects(
@@ -341,7 +335,7 @@ describe('Solidity bytecode coverage helpers', () => {
 				abi: factoryArtifact.abi,
 				address: factoryAddress,
 				functionName: 'deployChildQuestionLedger',
-				args: [zeroAddress, zeroAddress, 0n, 0n, 2n],
+				args: [zeroAddress, 0n],
 			}),
 			/Only question forker/,
 		)
@@ -1007,16 +1001,7 @@ describe('Solidity bytecode coverage helpers', () => {
 			}),
 		)
 
-		assert.strictEqual(
-			await client.readContract({
-				abi: test_statoblast_CoverageHelpersHarness_ERC1155CoverageHarness.abi,
-				address: tokenAddress,
-				functionName: 'totalSupply',
-				args: [1n],
-			}),
-			4n,
-			'single burn should reduce token supply',
-		)
+		assert.strictEqual(await shareTokenSupply(client, tokenAddress, 1n), 4n, 'single burn should reduce token supply')
 	})
 
 	test('ERC1155 internal batch mint and burn helpers reject the zero address', async () => {
@@ -1057,13 +1042,7 @@ describe('Solidity bytecode coverage helpers', () => {
 				functionName: 'balanceOf',
 				args: [account, id],
 			})
-		const readSupply = async (id: bigint) =>
-			await client.readContract({
-				abi: tokenAbi,
-				address: tokenAddress,
-				functionName: 'totalSupply',
-				args: [id],
-			})
+		const readSupply = async (id: bigint) => await shareTokenSupply(client, tokenAddress, id)
 		const rejectPanic = async (functionName: 'safeTransferFrom' | 'safeBatchTransferFrom' | 'mintOne' | 'mintMany' | 'burnOne' | 'burnMany', args: readonly unknown[]) => {
 			await assert.rejects(
 				transact(
@@ -1122,27 +1101,6 @@ describe('Solidity bytecode coverage helpers', () => {
 		)
 		await rejectPanic('mintMany', [client.account.address, [4n], [1n]])
 		assert.deepStrictEqual([await readBalance(4n), await readSupply(4n)], [MAX_UINT256, MAX_UINT256], 'failed batch mint balance overflow must retain balance and supply')
-
-		const supplyOverflowId = 5n
-		await transact(
-			tokenAddress,
-			encodeFunctionData({
-				abi: tokenAbi,
-				functionName: 'mintMany',
-				args: [client.account.address, [supplyOverflowId], [MAX_UINT256]],
-			}),
-		)
-		await transact(
-			tokenAddress,
-			encodeFunctionData({
-				abi: tokenAbi,
-				functionName: 'safeTransferFrom',
-				args: [client.account.address, participantClient.account.address, supplyOverflowId, MAX_UINT256, '0x'],
-			}),
-		)
-		assert.deepStrictEqual([await readBalance(supplyOverflowId), await readBalance(supplyOverflowId, participantClient.account.address), await readSupply(supplyOverflowId)], [0n, MAX_UINT256, MAX_UINT256], 'public mint and transfer setup must isolate the total-supply overflow path from recipient balance overflow')
-		await rejectPanic('mintMany', [client.account.address, [supplyOverflowId], [1n]])
-		assert.deepStrictEqual([await readBalance(supplyOverflowId), await readBalance(supplyOverflowId, participantClient.account.address), await readSupply(supplyOverflowId)], [0n, MAX_UINT256, MAX_UINT256], 'failed batch mint supply overflow must roll back its preceding balance update')
 	})
 
 	test('traces pure production libraries through transaction-backed harness calls', async () => {
@@ -1293,49 +1251,36 @@ describe('Solidity bytecode coverage helpers', () => {
 			await assert.rejects(transact(unboundPool, data), /Reporter security pool required/)
 		}
 
-		const fakeZoltar = await deployContract(
+		// A canonical security pool creation code with invalid configuration reverts inside the factory's nested CREATE2 frame.
+		const securityPoolCreationCode: Hex = `0x${statoblast_SecurityPool_SecurityPool.evm.bytecode.object}`
+		const sharedPriceFeedImplementation = await deployContract(client, getSharedPoolPriceFeedImplementationByteCode(zeroAddress, zeroAddress))
+		const securityPoolFactoryAddress = await deployContract(
 			client,
 			encodeDeployData({
-				abi: test_statoblast_QuestionLedgerConstructorFailureZoltar_QuestionLedgerConstructorFailureZoltar.abi,
-				bytecode: `0x${test_statoblast_QuestionLedgerConstructorFailureZoltar_QuestionLedgerConstructorFailureZoltar.evm.bytecode.object}`,
+				abi: statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.abi,
+				bytecode: `0x${statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.evm.bytecode.object}`,
+				args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, sharedPriceFeedImplementation, keccak256(securityPoolCreationCode), Array.from({ length: 11 }, () => zeroAddress)],
 			}),
 		)
-		const questionLedgerDeployerAddress = await deployContract(
-			client,
-			encodeDeployData({
-				abi: statoblast_factories_QuestionLedgerDeployer_QuestionLedgerDeployer.abi,
-				bytecode: `0x${statoblast_factories_QuestionLedgerDeployer_QuestionLedgerDeployer.evm.bytecode.object}`,
-				args: [zeroAddress, zeroAddress],
-			}),
-		)
-		await assert.rejects(
-			participantClient.writeContract({
-				abi: statoblast_factories_QuestionLedgerDeployer_QuestionLedgerDeployer.abi,
-				address: questionLedgerDeployerAddress,
-				functionName: 'deploy',
-				args: [{ questionForker: zeroAddress, questionData: zeroAddress, escalationGameFactory: zeroAddress, priceFeed: zeroAddress, shareToken: zeroAddress, openOracle: zeroAddress, parent: zeroAddress, zoltar: fakeZoltar, universeId: 0n, questionId: 0n, statoblastSecurityMultiplierBps: 2n }],
-			}),
-			/Only SecurityPoolFactory can use the deployer/,
-		)
-		const questionLedgerConstructorLine = await findLineNumberByExactSource('solidity/contracts/statoblast/QuestionLedger.sol', 'universeId = _universeId;')
-		const constructorHitsBefore = await getSolidityBytecodeCoverageProfileHitCountForTest('statoblast/QuestionLedger.sol', questionLedgerConstructorLine)
+		const constructorLine = await findLineNumberByExactSource('solidity/contracts/statoblast/SecurityPool.sol', "require(address(admission).code.length != 0, 'Admission policy has no code');")
+		const constructorHitsBefore = await getSolidityBytecodeCoverageProfileHitCountForTest('statoblast/SecurityPool.sol', constructorLine)
 		await assert.rejects(
 			writeContractAndWait(client, () =>
 				client.sendTransaction({
-					to: questionLedgerDeployerAddress,
+					to: securityPoolFactoryAddress,
 					data: encodeFunctionData({
-						abi: statoblast_factories_QuestionLedgerDeployer_QuestionLedgerDeployer.abi,
-						functionName: 'deploy',
-						args: [{ questionForker: zeroAddress, questionData: zeroAddress, escalationGameFactory: zeroAddress, priceFeed: zeroAddress, shareToken: zeroAddress, openOracle: zeroAddress, parent: zeroAddress, zoltar: fakeZoltar, universeId: 0n, questionId: 0n, statoblastSecurityMultiplierBps: 2n }],
+						abi: statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.abi,
+						functionName: 'deploySecurityPool',
+						args: [securityPoolCreationCode, `0x${'00'.repeat(13 * 32)}`],
 					}),
-					gas: 10_000_000n,
+					gas: 16_000_000n,
 				}),
 			),
-			/Contract deployment failed/,
+			/Admission policy has no code/,
 		)
 		if (isCoverageEnabled()) {
-			// The ledger's initcode runs in a nested CREATE frame and reverts there, so only its initcode can attribute this line.
-			assert.ok((await getSolidityBytecodeCoverageProfileHitCountForTest('statoblast/QuestionLedger.sol', questionLedgerConstructorLine)) > constructorHitsBefore, 'a reverted nested constructor must still attribute the constructor lines it executed')
+			// The security pool's initcode runs in a nested CREATE2 frame and reverts there, so only its initcode can attribute this line.
+			assert.ok((await getSolidityBytecodeCoverageProfileHitCountForTest('statoblast/SecurityPool.sol', constructorLine)) > constructorHitsBefore, 'a reverted nested constructor must still attribute the constructor lines it executed')
 		}
 	})
 })

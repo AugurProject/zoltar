@@ -7,61 +7,71 @@ import { SecurityPoolCapitalModule } from './SecurityPoolCapitalModule.sol';
 
 /// @notice Exact vesting of independently funded collateral fee budgets.
 /// @dev Amounts use raw collateral token units. The authority holds the tokens. Nothing here transfers assets or visits
-/// an old stream. All streams share the immutable reward duration, so rates and
-/// integrals keep exact numerators over that denominator until income is released. Later funding never accelerates an existing stream.
+/// an old stream. Each kind of fee has its own schedule with an immutable reward duration: purchase fees vest over the
+/// purchase-fee period and resolution fees over the resolution-fee period. Every stream of one schedule shares its
+/// duration, so rates and integrals keep exact numerators over that denominator until income is released. Both
+/// schedules release through the same time. Later funding never accelerates an existing stream.
 contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
+	uint8 public constant PURCHASE_FEES = 0;
+	uint8 public constant RESOLUTION_FEES = 1;
 	uint256 private constant MAX_TIMESTAMP = type(uint48).max;
 	uint256 private constant MAX_OUTSTANDING = type(uint128).max;
-	address private immutable initializer = msg.sender;
 	uint48 public releasedThrough;
-	uint48 private lastExpiryId;
-	uint48 private releasedExpiryId;
-	uint48 public rewardDuration;
-	uint256 public outstandingEth;
-	uint256 private lastEthIntegralNumerator;
 
 	struct Expiry {
 		uint48 end;
 		uint256 ethRateNumerator;
 		uint256 ethIntegralNumerator;
 	}
-	mapping(uint48 => Expiry) private expiries;
+	struct Schedule {
+		uint48 rewardDuration;
+		uint48 lastExpiryId;
+		uint48 releasedExpiryId;
+		uint256 outstandingEth;
+		uint256 lastEthIntegralNumerator;
+		mapping(uint48 => Expiry) expiries;
+	}
+	Schedule[2] private schedules;
 
-	/// @dev The deployer initializes each fresh clone once, in the transaction that creates it,
-	/// so every later capital-ledger call sees an initialized clone. Fees accrue from creation.
-	function initialize(uint48 vestingDuration) external {
-		require(msg.sender == initializer, 'Only fee streams deployer');
-		require(capitalLedger() != address(0), 'Invalid fee authority');
-		require(vestingDuration != 0, 'Invalid fee duration');
-		rewardDuration = vestingDuration;
+	/// @dev The bound capital ledger initializes its fresh clone once, in the transaction
+	/// that creates it. Fees accrue from creation.
+	function initialize(uint48 purchaseFeePeriod, uint48 resolutionFeePeriod) external onlyCapitalLedger {
+		require(schedules[PURCHASE_FEES].rewardDuration == 0, 'Fee streams initialized');
+		require(purchaseFeePeriod != 0 && resolutionFeePeriod != 0, 'Invalid fee duration');
+		schedules[PURCHASE_FEES].rewardDuration = purchaseFeePeriod;
+		schedules[RESOLUTION_FEES].rewardDuration = resolutionFeePeriod;
 		releasedThrough = CheckedCast.toUint48(block.timestamp);
+	}
+
+	function rewardDuration(uint8 kind) external view returns (uint48) {
+		return schedules[kind].rewardDuration;
+	}
+	function outstandingEth(uint8 kind) external view returns (uint256) {
+		return schedules[kind].outstandingEth;
 	}
 
 	/// @dev The caller must allocate all older income before it funds a new stream.
 	/// One checkpoint per wall-clock second is sufficient, regardless of calls.
-	/// Each funded amount is its stream's rate numerator over the shared duration.
-	function addStream(uint256 ethAmount) external onlyCapitalLedger {
+	/// Each funded amount is its stream's rate numerator over its schedule's duration.
+	function addStream(uint8 kind, uint256 ethAmount) external onlyCapitalLedger {
+		Schedule storage schedule = schedules[kind];
 		require(releasedThrough == block.timestamp, 'Checkpoint fees before funding');
-		require(uint256(releasedThrough) + rewardDuration <= MAX_TIMESTAMP, 'Invalid fee duration');
+		require(uint256(releasedThrough) + schedule.rewardDuration <= MAX_TIMESTAMP, 'Invalid fee duration');
 		require(ethAmount != 0, 'Empty fee stream');
-		outstandingEth += ethAmount;
-		require(outstandingEth <= MAX_OUTSTANDING, 'Fee budget exceeds token domain');
-		uint48 end = releasedThrough + rewardDuration;
-		Expiry memory previous = expiries[lastExpiryId];
-		if (previous.end != end) ++lastExpiryId;
-		expiries[lastExpiryId] = Expiry({end: end, ethRateNumerator: previous.ethRateNumerator + ethAmount, ethIntegralNumerator: previous.ethIntegralNumerator + ethAmount * end});
-		lastEthIntegralNumerator += ethAmount * releasedThrough;
+		schedule.outstandingEth += ethAmount;
+		require(schedule.outstandingEth <= MAX_OUTSTANDING, 'Fee budget exceeds token domain');
+		uint48 end = releasedThrough + schedule.rewardDuration;
+		Expiry memory previous = schedule.expiries[schedule.lastExpiryId];
+		if (previous.end != end) ++schedule.lastExpiryId;
+		schedule.expiries[schedule.lastExpiryId] = Expiry({end: end, ethRateNumerator: previous.ethRateNumerator + ethAmount, ethIntegralNumerator: previous.ethIntegralNumerator + ethAmount * end});
+		schedule.lastEthIntegralNumerator += ethAmount * releasedThrough;
 	}
 
-	/// @notice Return income earned since the previous checkpoint.
+	/// @notice Return income both schedules earned since the previous checkpoint.
 	function release(uint48 until) public onlyCapitalLedger returns (uint256 ethAmount) {
 		require(until <= block.timestamp, 'Future fee checkpoint');
-		uint48 expiredId;
-		(ethAmount, expiredId) = _preview(until);
-		lastEthIntegralNumerator += ethAmount * rewardDuration;
-		outstandingEth -= ethAmount;
+		ethAmount = _release(schedules[PURCHASE_FEES], until) + _release(schedules[RESOLUTION_FEES], until);
 		releasedThrough = until;
-		releasedExpiryId = expiredId;
 	}
 
 	/// @notice Checkpoint old eligibility before the authority changes it. Returns
@@ -71,17 +81,30 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 	}
 
 	/// @dev Future quote times are permitted. They do not release any assets.
-	function preview(uint48 until) public view returns (uint256 ethAmount) {
-		(ethAmount, ) = _preview(until);
+	function preview(uint48 until) external view returns (uint256 ethAmount) {
+		(uint256 purchase, ) = _preview(schedules[PURCHASE_FEES], until);
+		(uint256 resolution, ) = _preview(schedules[RESOLUTION_FEES], until);
+		return purchase + resolution;
 	}
 
-	function _preview(uint48 until) private view returns (uint256 ethAmount, uint48 expiredId) {
+	function _release(Schedule storage schedule, uint48 until) private returns (uint256 ethAmount) {
+		uint48 expiredId;
+		(ethAmount, expiredId) = _preview(schedule, until);
+		schedule.lastEthIntegralNumerator += ethAmount * schedule.rewardDuration;
+		schedule.outstandingEth -= ethAmount;
+		schedule.releasedExpiryId = expiredId;
+	}
+
+	function _preview(Schedule storage schedule, uint48 until) private view returns (uint256 ethAmount, uint48 expiredId) {
 		require(until >= releasedThrough, 'Fee time moved backwards');
-		expiredId = _expired(until);
-		return ((_integral(until, expiredId) - lastEthIntegralNumerator) / rewardDuration, expiredId);
+		expiredId = _expired(schedule, until);
+		return (
+			(_integral(schedule, until, expiredId) - schedule.lastEthIntegralNumerator) / schedule.rewardDuration,
+			expiredId
+		);
 	}
 
-	/// @dev The immutable horizon orders every funded expiry. Funding appends or
+	/// @dev The immutable horizon orders every funded expiry of a schedule. Funding appends or
 	/// merges one cumulative checkpoint; it never writes a path or migrates history.
 	/// Strictly increasing nonzero uint48 ends allow at most 2^48-1 checkpoints,
 	/// so binary search makes at most 48 probes. Its lower bound skips all settled
@@ -90,21 +113,21 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 	/// lifetime funded budgets below 2^176 and timestamp-weighted integral
 	/// numerators below 2^224: at most one outstanding uint128 budget can be reused
 	/// per second. The common duration denominator needs no extra scaling bits.
-	function _integral(uint48 timestamp, uint48 expiredId) private view returns (uint256) {
-		Expiry storage expired = expiries[expiredId];
+	function _integral(Schedule storage schedule, uint48 timestamp, uint48 expiredId) private view returns (uint256) {
+		Expiry storage expired = schedule.expiries[expiredId];
 		return
-			(expiries[lastExpiryId].ethRateNumerator - expired.ethRateNumerator) * timestamp +
+			(schedule.expiries[schedule.lastExpiryId].ethRateNumerator - expired.ethRateNumerator) * timestamp +
 			expired.ethIntegralNumerator;
 	}
 
-	function _expired(uint48 timestamp) private view returns (uint48) {
-		uint48 high = lastExpiryId;
-		if (high == 0 || expiries[high].end <= timestamp) return high;
-		uint48 low = releasedExpiryId + 1;
-		if (expiries[low].end > timestamp) return releasedExpiryId;
+	function _expired(Schedule storage schedule, uint48 timestamp) private view returns (uint48) {
+		uint48 high = schedule.lastExpiryId;
+		if (high == 0 || schedule.expiries[high].end <= timestamp) return high;
+		uint48 low = schedule.releasedExpiryId + 1;
+		if (schedule.expiries[low].end > timestamp) return schedule.releasedExpiryId;
 		while (low < high) {
 			uint48 middle = low + (high - low + 1) / 2;
-			if (expiries[middle].end <= timestamp) low = middle;
+			if (schedule.expiries[middle].end <= timestamp) low = middle;
 			else high = middle - 1;
 		}
 		return low;

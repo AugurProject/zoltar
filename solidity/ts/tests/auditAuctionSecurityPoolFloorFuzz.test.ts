@@ -7,14 +7,14 @@ import { addRepToMigrationBalance, splitMigrationRep } from '../testSupport/simu
 import { approveToken } from '../testSupport/simulator/utils/utilities'
 import {
 	statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact,
-	statoblast_SecurityPoolUniformPriceRepairAuction_SecurityPoolUniformPriceRepairAuction as engineArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
 	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact,
+	ReputationToken_ReputationToken as repArtifact,
 } from '../types/contractArtifact'
 
 // Full-stack scenarios for the closing-price floor of the collateral repair auction:
-// the real security pool, fork coordinator, price feed, auction, engine and the child
+// the real security pool, fork coordinator, price feed, auction and the child
 // capital ledger, where winning lots join each bidder's own account, compared with a brute-force clearing model.
 // Long run: AUDIT_FUZZ_FULL=1 (all seven closing prices instead of three) AUDIT_FUZZ_SEED=<n> (bid shapes and materialization order) bun ./tooling/testing/bun-test.mts solidity/ts/tests/auditAuctionSecurityPoolFloorFuzz.test.ts
 
@@ -116,16 +116,21 @@ describe('audit fuzz: collateral repair auction closing-price floor on the full 
 			const expected = modelClearing(inventory, grid, bids, targetLots, floor)
 			const label = `closing=${closing} opening=${opening} floor=${floor} grid=${grid} lot=${lot} target=${targetLots} inventory=${inventory} bids=[${bids.map(bid => `#${bid.id}:${bid.lots}@${bid.min}`).join(' ')}] model filled=${expected.filled} repPerLot=${expected.attoRepPerLot}`
 			const capitalRepBefore = await context.balance(context.capital)
+			const supply = () => context.owner.readContract({ abi: repArtifact.abi, address: context.token, functionName: 'totalSupply' })
+			const supplyBefore = await supply()
 			await context.finalize()
-			const clearing = await context.owner.readContract({ abi: engineArtifact.abi, address: context.engine, functionName: 'previewFinalization', args: [targetLots, floor] })
+			const clearing = await context.owner.readContract({ abi: auctionArtifact.abi, address: context.auction, functionName: 'previewFinalization', args: [targetLots, floor] })
 			expect({ label, filled: clearing.filledLots, attoRepPerLot: clearing.attoRepPerLot, sold: clearing.soldAttoRep }).toEqual({ label, filled: expected.filled, attoRepPerLot: expected.attoRepPerLot, sold: expected.sold })
 			// Every winning lot is backed at the closing conservative price, and at its own minimum.
 			if (clearing.filledLots !== 0n) expect(clearing.attoRepPerLot).toBeGreaterThanOrEqual(floor)
-			// Custody: sold REP reaches the ledger, the rest returns to the fork authority, the auction keeps nothing.
+			// Custody: the fork coordinator moves sold REP to the ledger and burns the rest; the auction never holds REP.
 			expect(await context.balance(context.auction)).toBe(0n)
 			expect((await context.balance(context.capital)) - capitalRepBefore).toBe(expected.sold)
+			// REP conservation: the sold and burned inventory together are exactly the inventory.
+			expect(expected.sold + (supplyBefore - (await supply()))).toBe(inventory)
+			expect(await context.balance(context.forks)).toBe(0n)
 			const refunds = bids.reduce((sum, bid) => sum + (bid.lots - (expected.fills.get(bid.id) ?? 0n)) * lot, 0n)
-			expect(await collateralBalance(context.owner, fixture.securityPool, context.engine)).toBe(refunds)
+			expect(await collateralBalance(context.owner, fixture.securityPool, context.auction)).toBe(refunds)
 			const cohort = await context.owner.readContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'repairAuctionCohort' })
 			expect(cohort[2]).toBe(expected.filled)
 			if (expected.filled !== 0n) expect(cohort[3]).toBe(expected.attoRepPerLot)
@@ -157,7 +162,7 @@ describe('audit fuzz: collateral repair auction closing-price floor on the full 
 				order[index] = second
 				order[other] = first
 			}
-			for (const bid of order) await writeContractAndWait(bid.bidder, () => bid.bidder.writeContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'materializeRepairAuctionBids', args: [[bid.id]] }))
+			for (const bid of order) await writeContractAndWait(bid.bidder, () => bid.bidder.writeContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'claimRepairAuctionBids', args: [[bid.id]] }))
 			for (const [slot, bidder] of bidders.entries()) {
 				const base = bases[slot]
 				if (base === undefined) throw new Error('Bidder base missing')
@@ -185,7 +190,7 @@ describe('audit fuzz: collateral repair auction closing-price floor on the full 
 					await writeContractAndWait(bidder, () => bidder.writeContract({ abi: auctionArtifact.abi, address: context.auction, functionName: 'refundBid', args: [bid.id, bidder.account.address] }))
 				expect((await collateralBalance(context.owner, fixture.securityPool, bidder.account.address)) - before).toBe(owed)
 			}
-			expect(await collateralBalance(context.owner, fixture.securityPool, context.engine)).toBe(0n)
+			expect(await collateralBalance(context.owner, fixture.securityPool, context.auction)).toBe(0n)
 		})
 	}
 })

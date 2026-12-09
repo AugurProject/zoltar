@@ -1,17 +1,17 @@
 import { describe, expect, test } from 'bun:test'
-import { balanceOfShares } from '../testSupport/simulator/utils/contracts/statoblast'
+import { balanceOfShares, outcomeShareSupply } from '../testSupport/simulator/utils/contracts/statoblast'
 import { getRepTokenAddress } from '../testSupport/simulator/utils/contracts/zoltar'
 import { getERC20Balance } from '../testSupport/simulator/utils/utilities'
 import { writeContractAndWait } from '../testSupport/simulator/utils/clients'
 import {
 	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
-	statoblast_tokens_ShareToken_ShareToken as shareArtifact,
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 } from '../types/contractArtifact'
 import { collateralBalance } from './statoblast/burnEvidence'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
+import { servicesOf } from '../testSupport/securityPoolModules'
 
 // Fee-stream, liquidation, retirement-tree, fork, and auction invariants have their
 // own model/consumer suites. This flat cash/share model exercises their common
@@ -21,7 +21,7 @@ describe('Security pool cross-question conservation model', () => {
 	test('two questions share the last unit of underwriting capacity', async () => {
 		await fixture.prepare(1_000n * unit, unit)
 		const buyer = fixture.other()
-		const capacity = () => buyer.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })
+		const capacity = async () => buyer.readContract({ ...(await servicesOf(buyer, fixture.securityPool)), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })
 		await fixture.mint(unit - 1n, fixture.base.questionId)
 		expect(await capacity()).toBe(1n)
 		await fixture.mint(1n, fixture.secondQuestionId)
@@ -59,7 +59,7 @@ describe('Security pool cross-question conservation model', () => {
 					const snapshot = await owner.readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'snapshotQuestion', args: [question.questionLedger] })
 					expect(snapshot.questionCashAttoEth).toBe(question.cash)
 					expect(snapshot.outcomeSupplyAttoShares).toBe(question.cash)
-					const supplies = await Promise.all([0, 1, 2].map(outcome => owner.readContract({ abi: shareArtifact.abi, address: question.shareToken, functionName: 'totalSupplyForOutcome', args: [fixture.base.genesisUniverse, outcome] })))
+					const supplies = await Promise.all([0, 1, 2].map(outcome => outcomeShareSupply(owner, question.shareToken, fixture.base.genesisUniverse, outcome)))
 					expect(supplies).toEqual([question.cash, question.cash, question.cash])
 					expect(snapshot.demandAttoEth).toBe(questions.reduce((sum, item) => sum + item.cash, 0n))
 					expect(await balanceOfShares(owner, question.shareToken, fixture.base.genesisUniverse, trader.account.address)).toEqual([question.cash, question.cash, question.cash])
@@ -70,7 +70,7 @@ describe('Security pool cross-question conservation model', () => {
 				expect(await owner.getBalance({ address: settlement })).toBe(forcedSurplus)
 				expect(await collateralBalance(owner, fixture.securityPool, settlement)).toBe(cash)
 				expect(await owner.readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'demandAttoEth' })).toBe(cash)
-				expect(await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })).toBe(200n * unit - cash)
+				expect(await owner.readContract({ ...(await servicesOf(owner, fixture.securityPool)), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })).toBe(200n * unit - cash)
 				expect(await getERC20Balance(owner, getRepTokenAddress(fixture.base.genesisUniverse), fixture.capitalLedger)).toBe(1_000n * unit)
 			}
 			for (let step = 0; step < 16; step++) {

@@ -7,7 +7,7 @@ const otherCoordinator = getAddress('0x0000000000000000000000000000000000000003'
 const sponsor = getAddress('0x0000000000000000000000000000000000000004')
 const relay = getAddress('0x0000000000000000000000000000000000000005')
 
-for (const mismatch of [undefined, 'feed', 'factory', 'collateralToken', 'rep', 'report', 'relay', 'creator'] as const) {
+for (const mismatch of [undefined, 'feed', 'collateralToken', 'rep', 'report', 'relay', 'creator'] as const) {
 	test(`shared report freshness authenticates canonical factory registration and report tokens (${mismatch ?? 'valid'})`, async () => {
 		const { createMulticallStub } = await import('@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js')
 		const { loadCoordinatorPriceValidUntilTimestamp } = await import('@zoltar/ui-statoblast-shared/protocol/openOracleSettlement.js')
@@ -28,7 +28,6 @@ for (const mismatch of [undefined, 'feed', 'factory', 'collateralToken', 'rep', 
 					return { status: 'success', result: [mismatch === 'report' ? zeroAddress : sponsor, 0n] }
 				}
 				if (request.functionName === 'openOracle') return { status: 'success', result: otherCoordinator }
-				if (request.functionName === 'securityPoolFactory') return { status: 'success', result: mismatch === 'factory' ? coordinator : getInfraContractAddresses().securityPoolFactory }
 				if (request.functionName === 'securityPool') return { status: 'success', result: coordinator }
 				if (request.functionName === 'universeId') return { status: 'success', result: 5n }
 				if (request.functionName === 'collateralToken') return { status: 'success', result: mismatch === 'collateralToken' ? feed : coordinator }

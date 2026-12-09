@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { decodeEventLog, parseAbi, encodeDeployData, encodeFunctionData, encodeAbiParameters, keccak256, type Address } from '@zoltar/core-shared/evm/ethereum'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
+import { deployReporterLedger } from '../../testSupport/boundClones'
 import { deployContract } from '../../testSupport/deployContract'
 import type { AnvilWindowEthereum } from '../../testSupport/simulator/AnvilWindowEthereum'
 import { useIsolatedAnvilNode } from '../../testSupport/simulator/useIsolatedAnvilNode'
@@ -65,7 +66,8 @@ describe('Statoblast: central reporter custody', () => {
 		await setupTestAccounts(ethereum)
 		await ensureZoltarDeployed(owner)
 		authority = await deployContract(owner, encodeDeployData({ abi: authorityArtifact.abi, bytecode: `0x${authorityArtifact.evm.bytecode.object}`, args: [getZoltarAddress()] }))
-		ledger = await deployContract(owner, encodeDeployData({ abi: artifact.abi, bytecode: `0x${artifact.evm.bytecode.object}`, args: [authority, getZoltarAddress(), 0n] }))
+		ledger = await deployReporterLedger(owner, authority, getZoltarAddress())
+		await writeContractAndWait(owner, () => owner.writeContract({ abi: authorityArtifact.abi, address: authority, functionName: 'execute', args: [ledger, encodeFunctionData({ abi: artifact.abi, functionName: 'initialize', args: [0n] })] }))
 		const data = { ...makeQuestion('central reporter fork'), startTime: 0n, endTime: 0n }
 		const outcomes = sortStringArrayByKeccak(['Yes', 'No'])
 		await createQuestion(owner, data, outcomes)
@@ -298,7 +300,7 @@ describe('Statoblast: central reporter custody', () => {
 
 	test('binds a protected untouched claim after its finalizing universe has itself forked', async () => {
 		await forkWithScheduledSource()
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: artifact.abi, address: ledger, functionName: 'freezeFork', args: [0n] }))
+		await rootCall(encodeFunctionData({ abi: artifact.abi, functionName: 'freezeFork', args: [0n] }))
 		const child = await createChild(1n)
 		const admission = await getZoltarForkThreshold(owner, child)
 		await addRepToMigrationBalance(owner, 0n, admission)
@@ -306,7 +308,7 @@ describe('Statoblast: central reporter custody', () => {
 		await approveToken(owner, getRepTokenAddress(child), getZoltarAddress())
 		await ethereum.setTime(1_001n + 70n * 86_400n)
 		await forkUniverse(owner, child, questionId)
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: artifact.abi, address: ledger, functionName: 'freezeFork', args: [child] }))
+		await rootCall(encodeFunctionData({ abi: artifact.abi, functionName: 'freezeFork', args: [child] }))
 		expect((await book(child))[0]).toBe(0n)
 		expect((await book(child))[1]).toBe(10n * unit)
 		const lateGame = await createGame(questionId, child)

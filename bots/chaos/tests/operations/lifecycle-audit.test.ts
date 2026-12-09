@@ -38,20 +38,6 @@ describe('raw lifecycle identity audit', () => {
 		})
 	})
 
-	test('keeps reporter resumption present independently of funding', () => {
-		const resume = snapshotFixture()
-		const resumePool = resume.pools[0]
-		if (resumePool === undefined) throw new Error('Resume pool missing')
-		resumePool.awaitingForkContinuation = true
-		resumePool.escalationForkCarryFundingComplete = false
-		resumePool.escalationForkResumedAt = '0'
-		expect(urgentOperationPlans(resume, options).find(plan => plan.definitionId === 'statoblast.escalation.resume')).toBeUndefined()
-		expect(canonicalLifecyclePresence(resume, options)).toContainEqual({ blocksNovelty: false, definitionId: 'statoblast.escalation.resume', ecosystem: 'statoblast', metadata: { pool: resumePool.address } })
-		resumePool.escalationForkCarryFundingComplete = true
-		expect(urgentOperationPlans(resume, options).find(plan => plan.definitionId === 'statoblast.escalation.resume')).toBeDefined()
-		expect(canonicalLifecyclePresence(resume, options).find(item => item.definitionId === 'statoblast.escalation.resume')).toMatchObject({ blocksNovelty: true })
-	})
-
 	test('keeps OpenOracle disputes selectable and out of raw lifecycle presence', () => {
 		const snapshot = snapshotFixture()
 		const pool = snapshot.pools[0]

@@ -20,7 +20,7 @@ describe('Statoblast: repair-auction bid positions before finalization', () => {
 		await writeContractAndWait(context.other, () => context.other.writeContract({ abi: auctionArtifact.abi, address: context.auction, functionName: 'refundBid', args: [loser.id, context.other.account.address] }))
 		expect(await context.owner.readContract({ abi: auctionArtifact.abi, address: context.auction, functionName: 'finalized' })).toBeFalse()
 		// Once refunded, the excluded bid is permanently outside every winning prefix.
-		expect(await bidPosition(loser.id)).toEqual({ bidder: context.other.account.address, filledLots: 0n })
+		expect(await bidPosition(loser.id)).toEqual({ bidder: context.other.account.address, filledLots: 0n, claimed: false })
 		const [position] = await context.owner.readContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'repairAuctionPositions', args: [[loser.id]] })
 		expect(position).toMatchObject({ bidder: context.other.account.address, principal: 0n, commitment: 0n, claimed: false })
 		await expect(context.owner.readContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'repairAuctionPositions', args: [[loser.id, winner.id]] })).rejects.toThrow('Auction has not been finalized')

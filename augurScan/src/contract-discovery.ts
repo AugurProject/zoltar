@@ -30,9 +30,7 @@ export const securityPoolComponentKinds = {
 	capitalLedger: { kind: 'securityPoolCapitalLedger', label: 'Security Pool Capital Ledger' },
 	commitmentIndex: { kind: 'securityPoolCommitmentIndex', label: 'Capital Commitment Index' },
 	feeStreams: { kind: 'securityPoolCapitalFeeStreams', label: 'Capital Fee Streams' },
-	resolutionFeeStreams: { kind: 'securityPoolCapitalFeeStreams', label: 'Capital Resolution Fee Streams' },
 	securityPoolRepairAuction: { kind: 'securityPoolRepairAuction', label: 'Security Pool Collateral Repair Auction' },
-	uniformPriceAuction: { kind: 'securityPoolUniformPriceRepairAuction', label: 'Uniform Price Auction' },
 } as const satisfies Readonly<Record<string, { readonly kind: SystemContractKind; readonly label: string }>>
 
 // Registered so their addresses are labelled and their logs decoded, but never scanned by address. The commitment

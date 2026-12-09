@@ -13,10 +13,9 @@ const owner = getAddress('0x6666666666666666666666666666666666666666')
 const other = getAddress('0x7777777777777777777777777777777777777777')
 const zoltar = getAddress('0x8888888888888888888888888888888888888888')
 const streams = getAddress('0x9999999999999999999999999999999999999999')
-const resolutionStreams = getAddress('0x1212121212121212121212121212121212121212')
+const controller = getAddress('0x1212121212121212121212121212121212121212')
 const settlement = getAddress('0xaAaAaAaaAaAaAaaAaAAAAAAAAaaaAaAaAaaAaaAa')
 const book = getAddress('0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB')
-const engine = getAddress('0xcccccccccccccccccccccccccccccccccccccccc')
 const services = getAddress('0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC')
 const kinds: Readonly<Record<string, string>> = {
 	[ledger]: 'securityPoolCapitalLedger',
@@ -24,11 +23,10 @@ const kinds: Readonly<Record<string, string>> = {
 	[securityPool]: 'securityPool',
 	[zoltar]: 'zoltar',
 	[streams]: 'securityPoolCapitalFeeStreams',
-	[resolutionStreams]: 'securityPoolCapitalFeeStreams',
+	[controller]: 'securityPoolForkCoordinator',
 	[settlement]: 'securityPoolSettlement',
 	[other]: 'securityPoolRepairAuction',
 	[book]: 'securityPoolSettlementBook',
-	[engine]: 'securityPoolUniformPriceRepairAuction',
 }
 
 type Outputs = Readonly<Record<string, readonly unknown[] | ((args: readonly unknown[]) => readonly unknown[])>>
@@ -50,30 +48,26 @@ const ledgerOutputs: Outputs = {
 	demandAttoEth: [25n],
 	totalFreeAttoRep: [5n],
 	retirementCashAttoRep: [1n],
-	frozenBackingAttoRep: [0n],
-	frozenCommitmentAttoEth: [0n],
+	forkController: [controller],
+	forks: [0n, 0n, 0n, 0n, 0n, 0n, 0n, false, false, false],
 	lastPositionId: [9n],
 	priceFeed: [feed],
 	collateralToken: [token],
 	ownerAccount: [{ freeAttoRep: 20n, feesAttoEth: 4n, targetHealthFactorBps: 12_000n, positionId: 7n }],
 	ownerCollateral: [520n, 10n, 30n],
 	ownerConservativePrice: [215n * 10n ** 18n],
-	repairAuctionCohort: [zeroAddress, 0n, 0n, 0n, 0n],
+	repairAuctionCohort: [zeroAddress, 0n, 0n, 0n, 0n, 0n, 0n, 0n],
 	unclaimedRepairAuctionBids: [0n],
 	annualFeeBps: [200n],
 	purchaseFeePeriod: [86_400],
 	resolutionFeePeriod: [259_200],
 	feeStreams: [streams],
-	resolutionFeeStreams: [resolutionStreams],
 	settlement: [settlement],
 	services: [services],
-	outstandingEth: [700n],
+	// Schedule 0 vests purchase fees and schedule 1 resolution fees; both release through the same time.
+	outstandingEth: args => [args[0] === 0n ? 700n : 50n],
 	releasedThrough: [1_700_000_100],
-	rewardDuration: [86_400],
-	// The resolution fee stream answers the same getters with its own balances; `name:address` keys select it.
-	[`outstandingEth:${resolutionStreams}`]: [50n],
-	[`releasedThrough:${resolutionStreams}`]: [1_700_000_200],
-	[`rewardDuration:${resolutionStreams}`]: [259_200],
+	rewardDuration: args => [args[0] === 0n ? 86_400 : 259_200],
 	ledger: [book],
 	bookIds: [4n],
 	books: [5_000n, 4_900n, 60n, 0n, 0n, 0n, 1_700_000_000, false, 0n, 0n, true, 0, 0, 0n],
@@ -132,13 +126,12 @@ test('a capital ledger snapshot reads its price, totals, feed and last position 
 			purchaseFeePeriod: '86400',
 			resolutionFeePeriod: '259200',
 			feeStreams: streams.toLowerCase(),
-			resolutionFeeStreams: resolutionStreams.toLowerCase(),
 			services: services.toLowerCase(),
 			vestingOutstandingAttoEth: '700',
 			vestingReleasedThrough: '1700000100',
 			vestingDurationSeconds: '86400',
 			resolutionVestingOutstandingAttoEth: '50',
-			resolutionVestingReleasedThrough: '1700000200',
+			resolutionVestingReleasedThrough: '1700000100',
 			resolutionVestingDurationSeconds: '259200',
 			settlementBook: book.toLowerCase(),
 			bookId: '4',
@@ -184,7 +177,7 @@ test('a capital position snapshot reads the permanent owner of one id', async ()
 test('the auction adapter owns the cohort position that the ledger keeps outside its owner account', async () => {
 	// The ledger reports zero principal and commitment for the adapter; the cohort's REP and commitment are in the index.
 	const cohort = reader({
-		repairAuctionCohort: [owner, 9n, 4n, 125n, 5n],
+		repairAuctionCohort: [owner, 9n, 4n, 125n, 5n, 0n, 0n, 0n],
 		ownerAccount: [{ freeAttoRep: 0n, feesAttoEth: 0n, targetHealthFactorBps: 0n, positionId: 0n }],
 		ownerCollateral: [0n, 0n, 0n],
 		accountOf: args => [{ owner, batch: 0n, rep: args[0] === 9n ? 500n : 0n, commitment: 20n, maxHealthyPrice: 195n * 10n ** 18n, releasedRep: 0n, ethFees: 0n, remainingCommitment: 0n }],
@@ -194,7 +187,7 @@ test('the auction adapter owns the cohort position that the ledger keeps outside
 	// A cohort is taken over per bid through `takeOverRepairAuctionBid`, never as a whole, even below the liquidation price.
 	const underwater = await sampleEntityStateWithRead(
 		{ entityType: 'capital-owner', entityIdentity: 'position', address: ledger, ownerAddress: owner },
-		reader({ repairAuctionCohort: [owner, 9n, 4n, 125n, 5n], ownerAccount: [{ freeAttoRep: 0n, feesAttoEth: 0n, targetHealthFactorBps: 0n, positionId: 0n }], ownerCollateral: [0n, 0n, 0n] }),
+		reader({ repairAuctionCohort: [owner, 9n, 4n, 125n, 5n, 0n, 0n, 0n], ownerAccount: [{ freeAttoRep: 0n, feesAttoEth: 0n, targetHealthFactorBps: 0n, positionId: 0n }], ownerCollateral: [0n, 0n, 0n] }),
 	)
 	expect(underwater.readResult).toMatchObject({ repairAuctionCohort: true, belowLiquidationPrice: true, takeoverPreconditionsMet: false })
 	const cohortRisk = capitalPositionRisk(underwater.readResult ?? {})
@@ -203,7 +196,7 @@ test('the auction adapter owns the cohort position that the ledger keeps outside
 	expect(cohortRisk.scannerReason).not.toContain('adverse observation')
 	expect(capitalPositionRisk(snapshot.readResult ?? {})).toMatchObject({ protocolState: 'healthy' })
 	// Any other owner is unaffected by an installed cohort.
-	const bystander = await sampleEntityStateWithRead({ entityType: 'capital-owner', entityIdentity: 'position', address: ledger, ownerAddress: owner }, reader({ repairAuctionCohort: [other, 9n, 4n, 125n, 5n] }))
+	const bystander = await sampleEntityStateWithRead({ entityType: 'capital-owner', entityIdentity: 'position', address: ledger, ownerAddress: owner }, reader({ repairAuctionCohort: [other, 9n, 4n, 125n, 5n, 0n, 0n, 0n] }))
 	expect(bystander.readResult).toMatchObject({ positionId: '7', principalAttoRep: '520' })
 	expect(bystander.readResult?.['repairAuctionCohort']).toBeUndefined()
 })
@@ -262,9 +255,8 @@ test('a bidder reports its unclaimed bids and the winning lots outside its accou
 	}
 	const bidIds = [2n, 5n, 6n]
 	const auction = {
-		repairAuctionCohort: [other, 9n, 4n, 125n, 5n],
+		repairAuctionCohort: [other, 9n, 4n, 125n, 5n, 0n, 0n, 0n],
 		unclaimedRepairAuctionBids: (args: readonly unknown[]) => [args[0] === owner ? 2n : 0n],
-		engine: [engine],
 		bidderBidCount: (args: readonly unknown[]) => [args[0] === owner ? BigInt(bidIds.length) : 0n],
 		bidderBidId: (args: readonly unknown[]) => [bidIds[Number(args[1])]],
 		repairAuctionPositions: (args: readonly unknown[]) => [Array.isArray(args[0]) ? args[0].map(lots) : []],
@@ -310,14 +302,14 @@ test('a bidder reports its unclaimed bids and the winning lots outside its accou
 	const losing = await sample({
 		...auction,
 		unclaimedRepairAuctionBids: [1n],
-		repairAuctionPositions: (args: readonly unknown[]) => [Array.isArray(args[0]) ? args[0].map(bidId => ({ ...lots(bidId), ...(bidId === 2n ? { claimed: true, materialized: true, positionId: 7n, earnedAttoEth: 0n } : {}) })) : []],
+		repairAuctionPositions: (args: readonly unknown[]) => [Array.isArray(args[0]) ? args[0].map(bidId => ({ ...lots(bidId), ...(bidId === 2n ? { claimed: true, positionId: 7n, earnedAttoEth: 0n } : {}) })) : []],
 	})
 	expect(losing).toMatchObject({ positionId: '7', principalAttoRep: '520', pledgedAttoRep: '500', unclaimedFeesAttoEth: '5', repairAuctionUnclaimedBids: '1' })
 	expect(losing?.['repairAuctionPendingBidIds']).toBeUndefined()
 
 	// An auction that installed no cohort awarded no lots, so only the unclaimed count is reported.
 	calls.length = 0
-	const noCohort = await sample({ ...auction, repairAuctionCohort: [zeroAddress, 0n, 0n, 0n, 0n] })
+	const noCohort = await sample({ ...auction, repairAuctionCohort: [zeroAddress, 0n, 0n, 0n, 0n, 0n, 0n, 0n] })
 	expect(noCohort).toMatchObject({ principalAttoRep: '520', repairAuctionUnclaimedBids: '2' })
 	expect(calls.filter(call => call.startsWith('securityPoolRepairAuction.') || call.endsWith('.repairAuctionPositions'))).toEqual([])
 

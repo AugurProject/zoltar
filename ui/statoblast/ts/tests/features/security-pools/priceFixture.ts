@@ -22,12 +22,12 @@ export function priceFixture(account = capitalSnapshot({ forkTime: 100n })) {
 		forks: [100n * unit, 20n * unit, 10n * unit, 10n * unit, 0n, 0n, 0n, true, false, true],
 		choices: [1n, true],
 		getChildUniverseId: 42n,
-		branches: [0n, 1n, 0n, 0n, 0n, true, true, false, zeroAddress, 0n],
+		branches: [0n, 1n, 0n, 0n, 0n, true, true, zeroAddress, 0n],
+		isReady: false,
 		seedPool: token,
 		getQuestions: [123n],
 		getQuestionLedger: token,
 		securityPoolOf: securityPool,
-		getQuestionLedgerOriginId: `0x${'11'.repeat(32)}`,
 		priceFeed,
 		sharedPriceFeeds: priceFeed,
 		isPriceReportingOpen: true,
@@ -93,7 +93,6 @@ export function priceFixture(account = capitalSnapshot({ forkTime: 100n })) {
 			expectForkCoordinatorDeadlineRead(request)
 			const override = `${request.address}:${request.functionName}`
 			if (scoped.has(override)) return scoped.get(override)
-			if (request.functionName === 'securityPoolFactory') return source.client.readContract({ ...request, address: securityPool, functionName: 'factory' })
 			if (request.functionName === 'universeId') return request.address === priceFeed ? 42n : 0n
 			if (request.functionName === 'balanceOf' && request.address === priceWeth) return wethBalanceAttoEth
 			if (request.functionName === 'allowance') return request.address === priceWeth ? wethAllowanceAttoEth : repAllowanceAttoRep

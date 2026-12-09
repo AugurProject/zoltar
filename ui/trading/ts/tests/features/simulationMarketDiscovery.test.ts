@@ -63,12 +63,11 @@ test('only missing pool identity reads are classified as a missing question ledg
 		securityPoolFactory: configuration.securityPoolFactory,
 		zoltar: configuration.zoltar,
 		shareToken: getAddress(`0x${'34'.repeat(20)}`),
-		getQuestionLedger: pool,
-		canonicalQuestionLedgerByUniverse: pool,
+		securityPoolOf: getAddress(`0x${'78'.repeat(20)}`),
 		priceFeed: getAddress(`0x${'56'.repeat(20)}`),
 	}
 	const abi = [...statoblast_QuestionLedger_QuestionLedger.abi, ...statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.abi, ...statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi, ...shareTokenAbi]
-	for (const failedFunction of ['securityPoolFactory', 'getQuestionLedgerOriginId', 'getQuestionLedger', 'initialReportPriorityFeeAttoEthPerGas']) {
+	for (const failedFunction of ['securityPoolFactory', 'securityPoolOf', 'initialReportPriorityFeeAttoEthPerGas']) {
 		const client = createPublicClient({
 			transport: custom({
 				request: async ({ method, params }) => {
@@ -79,7 +78,7 @@ test('only missing pool identity reads are classified as a missing question ledg
 					if (functionName === failedFunction) return '0x'
 					const address = addresses[functionName]
 					if (address !== undefined) return encodeAbiParameters([{ type: 'address' }], [address])
-					if (['universeId', 'getQuestionLedgerOriginId', 'questionId', 'statoblastSecurityMultiplierBps'].includes(functionName)) return encodeAbiParameters([{ type: 'uint256' }], [0n])
+					if (['universeId', 'questionId', 'statoblastSecurityMultiplierBps'].includes(functionName)) return encodeAbiParameters([{ type: 'uint256' }], [0n])
 					throw new Error(`Unexpected contract read: ${functionName}`)
 				},
 			}),
@@ -234,7 +233,9 @@ for (const scenario of [DEPLOYED_TRADING_SIMULATION_SCENARIO, FUNDED_TRADING_SIM
 					...client,
 					readContract: async parameters => {
 						if (['questionLedgerDeploymentCount', 'questionLedgerDeploymentsRange', 'pairDeploymentCount', 'pairDeploymentsRange'].includes(parameters.functionName)) throw new Error('Portfolio must never scan a pool registry')
-						if (parameters.functionName === 'getQuestionLedgerOriginId') checkedPools.push(getAddress(String(parameters.args?.[0])))
+						// Market discovery's canonical check reads the factory registry with the full factory ABI; fork views use their own.
+						const readAbi: unknown = parameters.abi
+						if (parameters.functionName === 'securityPoolOf' && readAbi === statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.abi) checkedPools.push(getAddress(String(parameters.args?.[0])))
 						return await client.readContract(parameters)
 					},
 				}

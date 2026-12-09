@@ -3,7 +3,7 @@ import { zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { loadStatoblastQuestion, type QuestionReadCheckpoint } from '@zoltar/ui-statoblast-shared/protocol/questionLedgers.js'
 import { loadQuestionLedgerMintCapacity } from '@zoltar/ui-statoblast-shared/protocol/trading.js'
 import { createMockLoaderClient, createMulticallStub } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
-import { centralSecurityPoolRead, owner, securityPool, capital, token } from '../features/security-pools/capitalFixture.js'
+import { centralSecurityPoolRead, owner, securityPool, token } from '../features/security-pools/capitalFixture.js'
 
 const block = { hash: `0x${'11'.repeat(32)}`, number: 99n, timestamp: 1000n } as const
 const deployment = { universeId: 42n, questionId: 7n }
@@ -21,10 +21,8 @@ function fixture({ forked = false, reporting = false, nonDecision = false, missi
 			switch (request.functionName) {
 				case 'shareToken':
 					return token
-				case 'securityPoolCustody':
-					return missingSecurityPool ? zeroAddress : capital
 				case 'securityPoolOf':
-					return securityPool
+					return missingSecurityPool ? zeroAddress : securityPool
 				case 'escalationGame':
 					return reporting ? token : zeroAddress
 				case 'forkContinuation':
@@ -35,9 +33,6 @@ function fixture({ forked = false, reporting = false, nonDecision = false, missi
 					return 0n
 				case 'getQuestionOutcome':
 					return 3n
-				case 'priceValidUntil':
-					expect(request.address).toBe(capital)
-					return 1200
 				case 'questions':
 					return ['Question', 'Description', 1n, 2n, 2n, 0n, 2000n, '']
 				case 'getOutcomeLabels':
@@ -56,8 +51,7 @@ function fixture({ forked = false, reporting = false, nonDecision = false, missi
 				if (call.functionName === 'initialReportingResponseWindow') return 172_800n
 				if (call.functionName === 'questions') return ['Question', 'Description', 1n, 2000n, 2n, 0n, 2000n, '']
 				if (call.functionName === 'questionCreatedTimestamp') return 1n
-				if (call.functionName === 'securityPoolCustody') return missingSecurityPool ? zeroAddress : capital
-				if (call.functionName === 'securityPoolOf') return securityPool
+				if (call.functionName === 'securityPoolOf') return missingSecurityPool ? zeroAddress : securityPool
 				if (call.functionName === 'escalationGame') return reporting ? token : zeroAddress
 				if (call.functionName === 'systemState') return 0n
 				if (call.functionName === 'getQuestionOutcome') return 3n
@@ -78,11 +72,11 @@ test.each([false, true])('a forked question snapshot reads whether its own game 
 test.each([false, true])('discovers native security pool question snapshots (reporting: %s)', async reporting => {
 	const { client, reads } = fixture({ reporting })
 	const { question } = await loadStatoblastQuestion(client, securityPool, deployment.questionId, deployment.universeId, false)
-	expect(question).toMatchObject({ securityPoolAddress: securityPool, questionLedgerAddress: owner, settlementCollateralAttoEth: 60n, totalPoolHeldAttoRep: 300n, mintingCapacityAttoEth: reporting ? 0n : 80n, initialReportingResponseWindow: 172_800n, oraclePriceValidUntilTimestamp: 1200n })
+	expect(question).toMatchObject({ securityPoolAddress: securityPool, questionLedgerAddress: owner, settlementCollateralAttoEth: 60n, totalPoolHeldAttoRep: 300n, mintingCapacityAttoEth: reporting ? 0n : 80n, initialReportingResponseWindow: 172_800n, oraclePriceValidUntilTimestamp: 6000n })
 	expect(reads).not.toContain('getVaults')
 	expect(reads).not.toContain('securityVaults')
 })
-test('direct loading rejects a question without verified security pool custody', async () => {
+test('direct loading rejects a question without a registered security pool', async () => {
 	await expect(loadStatoblastQuestion(fixture({ missingSecurityPool: true }).client, securityPool, deployment.questionId, deployment.universeId, false)).rejects.toThrow('Question has no security pool')
 })
 test('rejects a replaced discovery anchor after loading question snapshots', async () => {

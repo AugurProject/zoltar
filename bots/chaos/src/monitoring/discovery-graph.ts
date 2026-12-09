@@ -28,13 +28,11 @@ export async function authenticatePoolProtocolBindings(authentication: PoolProto
 		client.readContract({ abi: sharedPoolPriceFeedAbi, address: coordinator, blockNumber, functionName: 'reputationToken' }),
 	])
 	const factory = await client.readContract({ abi: questionLedgerAbi, address: pool, blockNumber, functionName: 'securityPoolFactory' })
-	const [securityPool, feedFactory, feedUniverse, poolUniverse] = await drainConcurrent([
+	const [securityPool, feedUniverse, poolUniverse] = await drainConcurrent([
 		client.readContract({ abi: securityPoolFactoryAbi, address: factory, blockNumber, functionName: 'securityPoolOf', args: [pool] }),
-		client.readContract({ abi: sharedPoolPriceFeedAbi, address: coordinator, blockNumber, functionName: 'securityPoolFactory' }),
 		client.readContract({ abi: sharedPoolPriceFeedAbi, address: coordinator, blockNumber, functionName: 'universeId' }),
 		client.readContract({ abi: questionLedgerAbi, address: pool, blockNumber, functionName: 'universeId' }),
 	])
-	requireGraphEdge(getAddress(feedFactory), getAddress(factory), 'Shared feed factory edge')
 	if (feedUniverse !== poolUniverse) throw new Error('Shared feed universe mismatch')
 	const [canonicalFeed, feedPool] = await drainConcurrent([
 		client.readContract({ abi: securityPoolFactoryAbi, address: factory, blockNumber, functionName: 'sharedPriceFeeds', args: [securityPool, poolUniverse] }),

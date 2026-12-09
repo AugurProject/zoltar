@@ -1,4 +1,4 @@
-import { encodeDeployData, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
+import { encodeDeployData } from '@zoltar/core-shared/evm/ethereum'
 import { beforeEach, describe, test } from 'bun:test'
 import { deployContract } from '../testSupport/deployContract'
 import type { AnvilWindowEthereum } from '../testSupport/simulator/AnvilWindowEthereum'
@@ -7,13 +7,7 @@ import assert from '../testSupport/simulator/utils/assert'
 import { createWriteClient, type WriteClient, writeContractAndWait } from '../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../testSupport/simulator/utils/constants'
 import { setupTestAccounts } from '../testSupport/simulator/utils/utilities'
-import {
-	ReputationToken_ReputationToken,
-	statoblast_factories_QuestionLedgerDeployer_QuestionLedgerDeployer,
-	test_statoblast_FalseReturningERC20_FalseReturningERC20,
-	test_statoblast_SafeERC20OpsHarness_SafeERC20OpsHarness,
-	test_statoblast_QuestionLedgerConstructorFailureZoltar_QuestionLedgerConstructorFailureZoltar,
-} from '../types/contractArtifact'
+import { ReputationToken_ReputationToken, test_statoblast_FalseReturningERC20_FalseReturningERC20, test_statoblast_SafeERC20OpsHarness_SafeERC20OpsHarness } from '../types/contractArtifact'
 
 describe('Safe ERC20 Operations', () => {
 	const { getAnvilWindowEthereum } = useIsolatedAnvilNode()
@@ -106,37 +100,6 @@ describe('Safe ERC20 Operations', () => {
 				}),
 			),
 			/SafeERC20Ops token call reverted/,
-		)
-	})
-
-	test('question ledger deployer reports constructor failures without revert data', async () => {
-		const fakeZoltar = await deployContract(
-			client,
-			encodeDeployData({
-				abi: test_statoblast_QuestionLedgerConstructorFailureZoltar_QuestionLedgerConstructorFailureZoltar.abi,
-				bytecode: `0x${test_statoblast_QuestionLedgerConstructorFailureZoltar_QuestionLedgerConstructorFailureZoltar.evm.bytecode.object}`,
-			}),
-		)
-		// The deploying account becomes the deployer's factory.
-		const questionLedgerDeployer = await deployContract(
-			client,
-			encodeDeployData({
-				abi: statoblast_factories_QuestionLedgerDeployer_QuestionLedgerDeployer.abi,
-				bytecode: `0x${statoblast_factories_QuestionLedgerDeployer_QuestionLedgerDeployer.evm.bytecode.object}`,
-				args: [zeroAddress, zeroAddress],
-			}),
-		)
-
-		await assert.rejects(
-			writeContractAndWait(client, () =>
-				client.writeContract({
-					abi: statoblast_factories_QuestionLedgerDeployer_QuestionLedgerDeployer.abi,
-					address: questionLedgerDeployer,
-					functionName: 'deploy',
-					args: [{ questionForker: zeroAddress, questionData: zeroAddress, escalationGameFactory: zeroAddress, priceFeed: zeroAddress, shareToken: zeroAddress, openOracle: zeroAddress, parent: zeroAddress, zoltar: fakeZoltar, universeId: 0n, questionId: 0n, statoblastSecurityMultiplierBps: 2n }],
-				}),
-			),
-			/Contract deployment failed/,
 		)
 	})
 })

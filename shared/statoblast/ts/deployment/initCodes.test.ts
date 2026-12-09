@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { encodeAbiParameters, getCreate2Address, keccak256, parseAbiParameters, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { createStatoblastInitCodes } from './initCodes.js'
+import { mapSecurityPoolModules, SECURITY_POOL_MODULE_IDS, securityPoolModuleList } from './deploymentAddresses.js'
 
 const proxy: Address = '0x0000000000000000000000000000000000000001'
 const zoltar: Address = '0x0000000000000000000000000000000000000002'
@@ -13,22 +14,12 @@ const artifacts = {
 	escalationGameFactory: artifact(3, 'address'),
 	multicall3: artifact(4),
 	openOracle: artifact(5),
-	sharedPoolPriceFeedFactory: artifact(6),
-	sharedPoolPriceFeedDeploymentWorker: artifact(8),
-	securityPoolFactory: artifact(9, 'address,address,address,address,address,address,address,address,bytes32,address[9]'),
+	sharedPoolPriceFeed: artifact(6),
+	securityPoolFactory: artifact(9, 'address,address,address,address,address,address,address,bytes32,address[11]'),
 	securityPool: artifact(26),
 	questionForker: artifact(10, 'address'),
-	questionLedgerDelegate: artifact(12),
 	shareTokenFactory: artifact(15, 'address'),
-	securityPoolCapitalLedgerDeployer: artifact(17),
-	securityPoolCommitmentIndexDeployer: artifact(18),
-	securityPoolCapitalFeeStreamsDeployer: artifact(19),
-	securityPoolSettlementBookDeployer: artifact(20),
-	securityPoolSettlementDeployer: artifact(21),
-	securityPoolServicesDeployer: artifact(23),
-	securityPoolReporterLedgerDeployer: artifact(22),
-	securityPoolForkCoordinatorDeployer: artifact(24),
-	securityPoolRepairAuctionDeployer: artifact(25),
+	securityPoolModules: mapSecurityPoolModules(id => artifact(30 + SECURITY_POOL_MODULE_IDS.indexOf(id))),
 }
 const builders = createStatoblastInitCodes(artifacts, { proxyDeployerAddress: proxy, zeroSalt })
 const constructorArgs = (code: Hex) => `0x${code.slice(10)}` as const
@@ -41,53 +32,40 @@ describe('shared capital infrastructure init codes', () => {
 		expect(addresses.questionForker).toBe(getCreate2Address({ bytecode: code, from: proxy, salt: zeroSalt }))
 	})
 
-	test('fork and auction deployers need no constructor parameters and all module addresses are distinct', () => {
+	test('only the settlement book implementation takes a constructor parameter and all module addresses are distinct', () => {
 		const addresses = builders.createInfraContractAddresses(weth, { getZoltarAddress: () => zoltar, getZoltarQuestionDataAddress: () => questionData })()
-		const modules = [
-			addresses.securityPoolCapitalLedgerDeployer,
-			addresses.securityPoolCommitmentIndexDeployer,
-			addresses.securityPoolCapitalFeeStreamsDeployer,
-			addresses.securityPoolSettlementBookDeployer,
-			addresses.securityPoolSettlementDeployer,
-			addresses.securityPoolServicesDeployer,
-			addresses.securityPoolReporterLedgerDeployer,
-			addresses.securityPoolForkCoordinatorDeployer,
-			addresses.securityPoolRepairAuctionDeployer,
-		]
-		expect(constructorArgs(builders.getSecurityPoolForkCoordinatorDeployerByteCode())).toBe('0x')
-		expect(constructorArgs(builders.getSecurityPoolRepairAuctionDeployerByteCode())).toBe('0x')
-		expect(new Set(modules).size).toBe(9)
-		expect(addresses.securityPoolRepairAuctionDeployer).toBe(getCreate2Address({ bytecode: builders.getSecurityPoolRepairAuctionDeployerByteCode(), from: proxy, salt: zeroSalt }))
+		for (const id of SECURITY_POOL_MODULE_IDS) {
+			const code = builders.getSecurityPoolModuleByteCode(id)
+			expect(constructorArgs(code)).toBe(id === 'securityPoolSettlementBookImplementation' ? encodeAbiParameters(parseAbiParameters('uint48'), [86_400]) : '0x')
+			expect(addresses[id]).toBe(getCreate2Address({ bytecode: code, from: proxy, salt: zeroSalt }))
+		}
+		expect(new Set(SECURITY_POOL_MODULE_IDS.map(id => addresses[id])).size).toBe(11)
 	})
 
-	test('the factory pins the security pool creation code hash and the module deployers in security pool constructor order', () => {
+	test('the factory pins the security pool creation code hash and the module implementations in security pool constructor order', () => {
 		const addresses = builders.createInfraContractAddresses(weth, { getZoltarAddress: () => zoltar, getZoltarQuestionDataAddress: () => questionData })()
 		const factoryCode = builders.getSecurityPoolFactoryByteCode(addresses)
-		const deployers = [
-			addresses.securityPoolCapitalLedgerDeployer,
-			addresses.securityPoolCommitmentIndexDeployer,
-			addresses.securityPoolCapitalFeeStreamsDeployer,
-			addresses.securityPoolSettlementBookDeployer,
-			addresses.securityPoolSettlementDeployer,
-			addresses.securityPoolReporterLedgerDeployer,
-			addresses.securityPoolForkCoordinatorDeployer,
-			addresses.securityPoolServicesDeployer,
-			addresses.securityPoolRepairAuctionDeployer,
-		] as const
 		expect(constructorArgs(factoryCode)).toBe(
-			encodeAbiParameters(parseAbiParameters('address,address,address,address,address,address,address,address,bytes32,address[9]'), [
+			encodeAbiParameters(parseAbiParameters('address,address,address,address,address,address,address,bytes32,address[11]'), [
 				addresses.questionForker,
 				addresses.zoltarQuestionData,
 				addresses.escalationGameFactory,
 				addresses.openOracle,
 				addresses.zoltar,
 				addresses.shareTokenFactory,
-				addresses.sharedPoolPriceFeedFactory,
-				addresses.questionLedgerDelegate,
+				addresses.sharedPoolPriceFeedImplementation,
 				keccak256(builders.getSecurityPoolCreationCode()),
-				deployers,
+				securityPoolModuleList(addresses),
 			]),
 		)
 		expect(addresses.securityPoolFactory).toBe(getCreate2Address({ bytecode: factoryCode, from: proxy, salt: zeroSalt }))
+	})
+
+	test('the one shared price feed implementation binds WETH and OpenOracle ahead of the oracle settlement parameters', () => {
+		const addresses = builders.createInfraContractAddresses(weth, { getZoltarAddress: () => zoltar, getZoltarQuestionDataAddress: () => questionData })()
+		const code = builders.getSharedPoolPriceFeedImplementationByteCode(weth, addresses.openOracle)
+		expect(code.startsWith('0x60066000')).toBe(true)
+		expect(`0x${code.slice(10, 10 + 128)}`).toBe(encodeAbiParameters(parseAbiParameters('address,address'), [weth, addresses.openOracle]))
+		expect(addresses.sharedPoolPriceFeedImplementation).toBe(getCreate2Address({ bytecode: code, from: proxy, salt: zeroSalt }))
 	})
 })

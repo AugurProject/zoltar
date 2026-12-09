@@ -17,7 +17,7 @@ const fixture = () => {
 			}
 			if (functionName === 'symbol') return 'USDC'
 			if (functionName === 'decimals') return 6n
-			if (functionName === 'awaitingForkContinuation' || functionName === 'isEscalationResolved') return false
+			if (functionName === 'isEscalationResolved') return false
 			return blockNumber ?? 0n
 		},
 	}

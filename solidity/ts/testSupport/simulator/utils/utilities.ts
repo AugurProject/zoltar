@@ -40,13 +40,6 @@ export function requireBigInt(value: unknown, context: string): bigint {
 	throw new Error(`${context} must be an integer`)
 }
 
-export function requireBoolean(value: unknown, context: string): boolean {
-	if (typeof value === 'boolean') return value
-	if (typeof value === 'bigint') return value !== 0n
-	if (typeof value === 'number') return value !== 0
-	throw new Error(`${context} must be a boolean`)
-}
-
 export function requireAddress(value: unknown, context: string): Address {
 	if (typeof value !== 'string') throw new Error(`${context} must be an address`)
 	return getAddress(value)

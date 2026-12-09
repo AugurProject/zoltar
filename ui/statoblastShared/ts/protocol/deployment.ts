@@ -17,19 +17,7 @@ import {
 	loadDeploymentStatusSnapshotFromCode,
 	withExpectedDeploymentRuntimeCodeHashes,
 } from '@zoltar/ui-zoltar-shared/protocol/deployment.js'
-import {
-	getInfraContractAddresses,
-	getEscalationGameFactoryByteCode,
-	getInfraStepConstructorArguments,
-	getSharedPoolPriceFeedFactoryByteCode,
-	getSharedPoolPriceFeedDeploymentWorkerByteCode,
-	getSecurityPoolFactoryByteCode,
-	getQuestionForkerByteCode,
-	securityPoolModuleDeployments,
-	getQuestionLedgerDelegateByteCode,
-	getQuestionLedgerDelegateRuntimeCode,
-	getShareTokenFactoryByteCode,
-} from './deploymentHelpers.js'
+import { getInfraContractAddresses, getEscalationGameFactoryByteCode, getInfraStepConstructorArguments, getSharedPoolPriceFeedImplementationByteCode, getSecurityPoolFactoryByteCode, getQuestionForkerByteCode, securityPoolModuleDeployments, getShareTokenFactoryByteCode } from './deploymentHelpers.js'
 import { DeploymentStatusOracle_DeploymentStatusOracle } from '@zoltar/ui-core-shared/contractArtifact.js'
 import { statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate, statoblast_openOracle_OpenOracle_OpenOracle } from '../contractArtifact.js'
 import { constructorArgumentsFromInitCode, createDeploymentStatusOracleAddressHelper } from '@zoltar/core-shared/deployment/deploymentAddresses'
@@ -38,75 +26,59 @@ import { PROXY_DEPLOYER_ADDRESS, ZERO_SALT } from './deploymentHelpers.js'
 export { loadErc20Balance } from '@zoltar/ui-zoltar-shared/protocol/deployment.js'
 
 export const EXPECTED_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
-	escalationGameDepositDelegate: '0x28a22e24e330d7669306c54dd1b397b91394afa730fd7fb1f12a4a2fb6c5d82c',
-	escalationGameFactory: '0xf4a893e8e236a6693ddc4ba81df9b01bc726cbc304918859ceb04fe47f19f20a',
+	escalationGameDepositDelegate: '0x81d19f6762ea84ce8fe5c5b9ad54aecc6021db5f9f6a9399e6ccba1790ffa5c1',
+	escalationGameFactory: '0xa6986960a79a6725f6dca8468683271b11b05c786b0a30ad9f76a30eff17c743',
 	openOracle: '0x994db45e5c25cab071f7f8cfecbe28badd177f9015fd8efe58f17dbf18aab408',
-	sharedPoolPriceFeedFactory: '0xe3d70c3b98b05f9707b8a68770433f55fe6717f2eae9f8e77d6fcc5ce403bcfe',
-	securityPoolFactory: '0x02e20b71bf6bd3e9215c9077ac11c22f30ded68fc19372737d5d1e34017114a9',
-	questionForker: '0xa83df74be52f3c0c2127c0dd9325eea6ea877d9e97d485e1eeb23ff33145ba51',
-	questionLedgerDelegate: '0xc716dd13a45864652700e15b7fc503509e84b18eac4f8dbf818c181db313498a',
-	shareTokenFactory: '0xe1e4a97005b9d5c4c7b92b9b95b1a01f4f6442cac4ca8e9dc83b10863cdf9372',
-	sharedPoolPriceFeedDeploymentWorker: '0xbc502e379e3d7761fec6d903a16adae011a0b91c083ff7a5442934bf34d54117',
+	sharedPoolPriceFeedImplementation: '0x5a6e3a733432bb65c893dea90755899daaa290d5cd998883089d5704a87c639f',
+	securityPoolFactory: '0xc4b8ad134056435709ef83b40601988873d4acf92f1175d28afd436ea411609a',
+	questionForker: '0xf833cba4c4695d2e6ce309ab9c5c641b98e0779743b33897c31792eeb41521f2',
+	shareTokenFactory: '0x6643ccd8a56af29f820376b8b1ced0cd928ed865cc502e6c4c3557ed897a2007',
 }
 
 const EXPECTED_NO_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
 	...EXPECTED_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES,
-	securityPoolFactory: '0xf6fa6b9c83f3ce0b45940e2f7211801518582bb3a82c6adcc75484aa6232925f',
-	questionForker: '0x35f077b9bcbac7627606890e0740d6f6e1700f26ded0d1b5ddb0909ce6362983',
-	shareTokenFactory: '0x9a3e752c32057469cc4e711b02e0cb40d61731ad2f65070fae70687cdbb3e644',
+	securityPoolFactory: '0x8f832ab0a48e468850ab32b281ac82934c87c55de536fc0df0d2cda4d40bf7e1',
+	questionForker: '0x68348bd26b978e7261a5d49c3d59bd126e1a93dcdda0f91a362c62302a84d700',
+	shareTokenFactory: '0x7733b6ca340db50b33c96c41f58269991d86f89d96088f69afc3ceb47d03ac4f',
 }
 
-function runtimeWithAddresses(artifact: { evm: { deployedBytecode: { object: string; immutableReferences: Readonly<Record<string, readonly { start: number; length: number }[]>> } } }, addresses: readonly Address[]) {
+/** Fee-stream end granularity the settlement book implementation is deployed with; see `getSecurityPoolModuleByteCode`. */
+const SETTLEMENT_FEE_END_GRANULARITY_SECONDS = 86_400n
+
+/** Fills each immutable group, in AST-id (declaration) order, with one 32-byte word: an address or an unsigned integer. */
+function runtimeWithImmutables(artifact: { evm: { deployedBytecode: { object: string; immutableReferences: Readonly<Record<string, readonly { start: number; length: number }[]>> } } }, values: readonly (Address | bigint)[]) {
 	const groups = Object.values(artifact.evm.deployedBytecode.immutableReferences)
-	if (groups.length !== addresses.length) throw new Error(deploymentErrors.contractCodeInvalid)
+	if (groups.length !== values.length) throw new Error(deploymentErrors.contractCodeInvalid)
 	const code = hexToBytes(`0x${artifact.evm.deployedBytecode.object}`)
 	for (const [index, group] of groups.entries()) {
-		const address = addresses[index]
-		if (address === undefined) throw new Error(deploymentErrors.contractAddressMissing)
-		const padded = hexToBytes(toHex(hexToBytes(address), { size: 32 }))
+		const value = values[index]
+		if (value === undefined) throw new Error(deploymentErrors.contractAddressMissing)
+		const word = hexToBytes(typeof value === 'bigint' ? toHex(value, { size: 32 }) : toHex(hexToBytes(value), { size: 32 }))
 		for (const reference of group) {
 			if (reference.length !== 32 || code.slice(reference.start, reference.start + reference.length).some(byte => byte !== 0)) throw new Error(deploymentErrors.contractCodeInvalid)
-			code.set(padded, reference.start)
+			code.set(word, reference.start)
 		}
 	}
 	return bytesToHex(code)
 }
 function moduleRuntimeCode(module: (typeof securityPoolModuleDeployments)[number], addresses: ReturnType<typeof getInfraContractAddresses>) {
-	if (module.id === 'securityPoolCommitmentIndexDeployer') return runtimeWithAddresses(module.artifact, [getCreateAddress({ from: addresses[module.id], nonce: 1n })])
-	if (module.id === 'securityPoolCapitalFeeStreamsDeployer' || module.id === 'securityPoolServicesDeployer' || module.id === 'securityPoolSettlementBookDeployer')
-		return runtimeWithAddresses(module.artifact, [getCreateAddress({ from: addresses[module.id], nonce: 1n }), getCreateAddress({ from: addresses[module.id], nonce: 2n })])
-	if (module.id === 'securityPoolForkCoordinatorDeployer') return runtimeWithAddresses(module.artifact, [getCreateAddress({ from: addresses[module.id], nonce: 1n }), getCreateAddress({ from: addresses[module.id], nonce: 2n })])
-	if (module.id === 'securityPoolCapitalLedgerDeployer') {
-		const chunkDeployer = securityPoolModuleDeployments.find(candidate => candidate.id === 'securityPoolForkCoordinatorDeployer')
-		if (chunkDeployer === undefined) throw new Error(deploymentErrors.libraryLayoutMissing)
-		const chunkIds = Object.keys(chunkDeployer.artifact.evm.deployedBytecode.immutableReferences)
-		return runtimeWithAddresses(
-			module.artifact,
-			Object.keys(module.artifact.evm.deployedBytecode.immutableReferences).map(id => getCreateAddress({ from: addresses[module.id], nonce: BigInt(chunkIds.indexOf(id) < 0 ? 3 : chunkIds.indexOf(id) + 1) })),
-		)
+	const address = addresses[module.id]
+	switch (module.id) {
+		// Capital delegates pin their own address to reject direct (non-delegate) calls.
+		case 'securityPoolCapitalLifecycleDelegate':
+		case 'securityPoolCapitalRepairAuctionDelegate':
+			return runtimeWithImmutables(module.artifact, [address])
+		// The book implementation creates its settlement writer and stores the fee-end granularity it was deployed with.
+		case 'securityPoolSettlementBookImplementation':
+			return runtimeWithImmutables(module.artifact, [getCreateAddress({ from: address, nonce: 1n }), SETTLEMENT_FEE_END_GRANULARITY_SECONDS])
+		default:
+			return runtimeWithImmutables(module.artifact, [])
 	}
-	// The auction deployer stores only its two creation-code chunks. Immutable groups follow AST ids, which depend on source
-	// file order, so the chunks are placed by the ids of the shared CreationCodeDeployer immutables instead of by position.
-	if (module.id === 'securityPoolRepairAuctionDeployer') {
-		const chunkDeployer = securityPoolModuleDeployments.find(candidate => candidate.id === 'securityPoolForkCoordinatorDeployer')
-		if (chunkDeployer === undefined) throw new Error(deploymentErrors.libraryLayoutMissing)
-		const chunkIds = Object.keys(chunkDeployer.artifact.evm.deployedBytecode.immutableReferences)
-		return runtimeWithAddresses(
-			module.artifact,
-			Object.keys(module.artifact.evm.deployedBytecode.immutableReferences).map(id => {
-				const index = chunkIds.indexOf(id)
-				if (index < 0) throw new Error('Unexpected auction creation-code address')
-				return getCreateAddress({ from: addresses[module.id], nonce: BigInt(index + 1) })
-			}),
-		)
-	}
-	return runtimeWithAddresses(module.artifact, [])
 }
 
 const STATIC_STATOBLAST_DEPLOYMENT_ARTIFACT_RUNTIME_CODE_BY_STEP_ID = {
 	escalationGameDepositDelegate: `0x${statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate.evm.deployedBytecode.object}`,
 	openOracle: `0x${statoblast_openOracle_OpenOracle_OpenOracle.evm.deployedBytecode.object}`,
-	questionLedgerDelegate: getQuestionLedgerDelegateRuntimeCode(),
 } satisfies Readonly<Partial<Record<DeploymentStepId, Hex>>>
 
 export function assertStaticStatoblastDeploymentArtifactRuntimeCodeHashes(
@@ -119,22 +91,20 @@ export function assertStaticStatoblastDeploymentArtifactRuntimeCodeHashes(
 }
 
 const EXPECTED_MAINNET_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
-	escalationGameDepositDelegate: '0x28a22e24e330d7669306c54dd1b397b91394afa730fd7fb1f12a4a2fb6c5d82c',
-	escalationGameFactory: '0xf4a893e8e236a6693ddc4ba81df9b01bc726cbc304918859ceb04fe47f19f20a',
+	escalationGameDepositDelegate: '0x81d19f6762ea84ce8fe5c5b9ad54aecc6021db5f9f6a9399e6ccba1790ffa5c1',
+	escalationGameFactory: '0xa6986960a79a6725f6dca8468683271b11b05c786b0a30ad9f76a30eff17c743',
 	openOracle: '0x994db45e5c25cab071f7f8cfecbe28badd177f9015fd8efe58f17dbf18aab408',
-	sharedPoolPriceFeedFactory: '0x0ea2d4499d111ddd4636a9bc0fe4ed0039df265d3c02d02a6c230e1ea928fdef',
-	securityPoolFactory: '0xbe3b377a31e6d100e127b43aa7f91ae3c1f4ea7e82a7ff9cfdeb841909e06b94',
-	questionForker: '0x4d7f2834c66ea2da25a612e59d284f50d859d35736bbfa13885d84ea4c3b82a5',
-	questionLedgerDelegate: '0xc716dd13a45864652700e15b7fc503509e84b18eac4f8dbf818c181db313498a',
-	shareTokenFactory: '0x76a39a67cb61281c35d35a0f3b1807be431db947b01a8e1c99fb09cc2cf407ce',
-	sharedPoolPriceFeedDeploymentWorker: '0xbc502e379e3d7761fec6d903a16adae011a0b91c083ff7a5442934bf34d54117',
+	sharedPoolPriceFeedImplementation: '0x833e25ecbb7113ea2f636008addba6f5b85f09b06ea0f8d376654bea8332855d',
+	securityPoolFactory: '0x6e584e97d100d8609c9fc67313d80404f13e1c232371162936d5f73a6ea490e4',
+	questionForker: '0xd9ded6b9be5832251849d9259c565b8eb3715e32f9559d6c005d407db26befc0',
+	shareTokenFactory: '0x437503859988856ffe442ee69c21c98ff6bb8c611a740d223a0ba9cacf003c96',
 }
 
 const EXPECTED_NO_MAINNET_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
 	...EXPECTED_MAINNET_RUNTIME_CODE_HASHES,
-	securityPoolFactory: '0x8059aab85294bf6070d5fe2368aa498bd0672965eea83edd48f19360888dbb31',
-	questionForker: '0x535150b3d929e10255aa362ba6abedb0b1f794e1589305db323047937ba8618f',
-	shareTokenFactory: '0x5b9c16f905f414eaf685aa0b868e92c990836a245b2297279e265d26e4f1dcbc',
+	securityPoolFactory: '0x06670e7cdef5993685e03c15bea32928f695fc376fcbcc298991610416854c85',
+	questionForker: '0xa6fa83ecee734a8d781ecfa230a934ba6532c5152155cffc35445730bdb1e903',
+	shareTokenFactory: '0x20832413b351621a49e6fa320eb29dd2da98fedacd13c1fabe93c9e707652e99',
 }
 const EXPECTED_PUBLIC_RUNTIME_CODE_HASHES = {
 	mainnet: { yes: EXPECTED_MAINNET_RUNTIME_CODE_HASHES, no: EXPECTED_NO_MAINNET_RUNTIME_CODE_HASHES },
@@ -160,13 +130,6 @@ export function getDeploymentSteps(profile: NetworkProfile = getRuntimeNetworkPr
 		}),
 
 		{
-			id: 'questionLedgerDelegate',
-			label: deploymentCopy.questionLedgerDelegateContract,
-			address: addresses.questionLedgerDelegate,
-			dependencies: ['proxyDeployer'],
-			deploy: async client => await deployViaProxy(client, getQuestionLedgerDelegateByteCode()),
-		},
-		{
 			id: 'openOracle',
 			label: 'OpenOracle',
 			address: addresses.openOracle,
@@ -181,18 +144,11 @@ export function getDeploymentSteps(profile: NetworkProfile = getRuntimeNetworkPr
 			deploy: async client => await deployViaProxy(client, getShareTokenFactoryByteCode(addresses.zoltar)),
 		},
 		{
-			id: 'sharedPoolPriceFeedDeploymentWorker',
-			label: deploymentCopy.priceFeedDeploymentSupport,
-			address: addresses.sharedPoolPriceFeedDeploymentWorker,
-			dependencies: ['proxyDeployer'],
-			deploy: async client => await deployViaProxy(client, getSharedPoolPriceFeedDeploymentWorkerByteCode()),
-		},
-		{
-			id: 'sharedPoolPriceFeedFactory',
-			label: deploymentCopy.priceFeedDeploymentContract,
-			address: addresses.sharedPoolPriceFeedFactory,
-			dependencies: ['proxyDeployer', 'sharedPoolPriceFeedDeploymentWorker'],
-			deploy: async client => await deployViaProxy(client, getSharedPoolPriceFeedFactoryByteCode(profile.wethAddress)),
+			id: 'sharedPoolPriceFeedImplementation',
+			label: deploymentCopy.priceFeedImplementation,
+			address: addresses.sharedPoolPriceFeedImplementation,
+			dependencies: ['proxyDeployer', 'openOracle'],
+			deploy: async client => await deployViaProxy(client, getSharedPoolPriceFeedImplementationByteCode(profile.wethAddress, addresses.openOracle)),
 		},
 		{
 			id: 'questionForker',
@@ -219,7 +175,7 @@ export function getDeploymentSteps(profile: NetworkProfile = getRuntimeNetworkPr
 			id: 'securityPoolFactory',
 			label: deploymentCopy.poolDeploymentContract,
 			address: addresses.securityPoolFactory,
-			dependencies: ['proxyDeployer', 'questionForker', 'questionLedgerDelegate', 'zoltarQuestionData', 'escalationGameFactory', 'openOracle', 'zoltar', 'shareTokenFactory', 'sharedPoolPriceFeedFactory'],
+			dependencies: ['proxyDeployer', 'questionForker', 'zoltarQuestionData', 'escalationGameFactory', 'openOracle', 'zoltar', 'shareTokenFactory', 'sharedPoolPriceFeedImplementation'],
 			deploy: async client => await deployViaProxy(client, getSecurityPoolFactoryByteCode(addresses)),
 		},
 		...securityPoolModuleDeployments.map(
@@ -272,11 +228,9 @@ function getStatoblastDeploymentStatusOracleStepAddresses(profile = getRuntimeNe
 	const addresses = getInfraContractAddresses(profile)
 	return [
 		...getZoltarDeploymentStatusOracleStepAddresses(profile),
-		addresses.questionLedgerDelegate,
 		addresses.openOracle,
 		addresses.shareTokenFactory,
-		addresses.sharedPoolPriceFeedDeploymentWorker,
-		addresses.sharedPoolPriceFeedFactory,
+		addresses.sharedPoolPriceFeedImplementation,
 		addresses.questionForker,
 		addresses.escalationGameDepositDelegate,
 		addresses.escalationGameFactory,
