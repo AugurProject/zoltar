@@ -12,7 +12,7 @@ import {
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { Constants } from '../Constants.sol';
 
-/// @dev Pure escalation math compiled into the game and its deposit delegate.
+/// @dev Pure escalation math compiled into the game.
 library EscalationGameMath {
 	function computeIterativeAttritionCostAttoRep(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, uint256 lnRatioScaled, uint256 timeSinceStart, uint256 escalationTimeLength) internal pure returns (uint256) {
 		require(timeSinceStart <= escalationTimeLength, 'Time too high');

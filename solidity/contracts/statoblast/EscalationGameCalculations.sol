@@ -65,7 +65,7 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 	}
 
 	/// @notice Exact last-open curve second for the current balances, independent of cached state.
-	/// @dev Deposit delegates use this when the median changes, including the threshold plateau.
+	/// @dev `EscalationGameDeposits._refreshCurveCrossing` uses this when the median changes, including the threshold plateau.
 	function computeCurveFinalityElapsed() public view returns (uint256) {
 		uint256 bindingCapital = getBindingCapitalAttoRep();
 		if (bindingCapital < startBondAttoRep) return 0;
