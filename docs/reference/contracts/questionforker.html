@@ -22,7 +22,7 @@
 				<h2 id="interactions">State-changing interactions</h2>
 				<p>The <a href="../contracts.html#table-columns">contract index</a> defines the columns. Child question ledgers and their fixed-size reporter snapshots are prepared lazily. See <a href="../contract-inventory.html#security-pool-shared-fork-processing">shared fork accounting</a> for capital and reporter migration.</p>
 				<!-- Validated read ABI fingerprint: b0388985e5969ec691cc6174c3f6deb67b8426d52c250afffa733716cd4a2938 -->
-				<!-- Validated complete compiled ABI fingerprint: 0d0b6b6f8748c1bd12ea66d4200ef7d92583ddd69ac6263872cda8f13f7d8be8 -->
+				<!-- Validated complete compiled ABI fingerprint: 54ce8dde77ebaebc58e81a5d3e2175af549892950fa54abe96cd63e8cb8cab67 -->
 				<table>
 					<thead>
 						<tr>
@@ -38,8 +38,15 @@
 							<td><code>materialize(questionLedger, targetUniverse, requireActivation)</code><wbr /></td>
 							<td>Anyone</td>
 							<td>Canonical question ledger (<code>Question ledger is not canonical</code>); the target universe’s REP token exists, deployed by <code>Zoltar.ensureChild</code> (<code>Native child not deployed</code>); the security pool readies the target branch, which must descend from its origin; the question was not final in the source universe (<code>Question finalized in source universe</code>); a child the call deploys or finds must come from the same factory (<code>Child pool is not from the source factory</code>). A target whose native universe has already forked can activate only a protected final reporter or trader claim owned by that universe; otherwise the call leaves the prepared, forked ledger for share migration, or reverts when <code>requireActivation</code> is set. Already operational targets return without duplicate installation.</td>
-							<td>Deploys the canonical target question contract when it is absent and activates it. <code>questionLedger</code> is any canonical ledger of the question and only names the security pool and question; the target’s parent is derived, never supplied: the ledger of the game the target’s reporter book continues, otherwise the ledger in the nearest ancestor universe. With inherited reporting, deploys the continuation game started with the source game’s per-outcome carried totals and balances, activates the question, and resumes reporting from the child branch activation timestamp, all in one call. Without reporter history, activates immediately. Late installation does not postpone finality. An already-final game must agree with the inherited reporter and outstanding-share settlement deadlines, including a fixed outcome’s activation-time deadline, or activation reverts.</td>
+							<td>Deploys the canonical target question contract when it is absent and activates it. <code>questionLedger</code> is any canonical ledger of the question and only names the security pool and question; the target’s parent is derived, never supplied: the ledger of the game the target’s reporter book continues, otherwise the ledger in the nearest ancestor universe. With inherited reporting, deploys the continuation game started with the source game’s per-outcome carried totals and balances, activates the question, and resumes reporting from the child branch activation timestamp, all in one call. Without reporter history, activates immediately. Late installation does not postpone finality: the continuation keeps its source game’s start, so its deadline is the inherited reporter and outstanding-share settlement deadline.</td>
 							<td>When the target is new, in emitted order: <code>SharedPriceFeedRegistered</code> when the branch feed is new, then <code>DeployQuestionLedger</code> from the factory, then <code>SystemStateSet</code> with PoolForked from the child’s settlement initialization when the target universe has already forked. Game continuation and resume events follow when a reporter game is installed.</td>
+						</tr>
+						<tr>
+							<td><code>prepare(questionLedger, targetUniverse)</code><wbr /></td>
+							<td>Anyone</td>
+							<td>The target universe has forked (<code>Only a forked universe prepares without activation</code>); otherwise the same canonical-ledger, target-branch, source-finality and factory checks as <code>materialize</code>. A live universe has no prepare-only state: <code>materialize</code> activates the question there in the same call.</td>
+							<td>Deploys the canonical target question contract in an already forked universe without activating it or installing a continuation game, so holders can recover unchosen collateral there. Repeating the call returns the existing contract.</td>
+							<td>When the target is new, in emitted order: <code>SharedPriceFeedRegistered</code> when the branch feed is new, then <code>DeployQuestionLedger</code> from the factory, then <code>SystemStateSet</code> with PoolForked from the child’s settlement initialization.</td>
 						</tr>
 						<tr>
 							<td><code>initiateQuestionLedgerFork(questionLedger)</code></td>
