@@ -137,7 +137,7 @@ contract QuestionForker {
 		// Share migration must not depend on someone else having deployed the branch.
 		uint248 targetUniverse = zoltar.ensureChild(source.universeId(), outcomeIndex);
 		ISecurityPool securityPool = ISecurityPool(source.securityPoolFactory().securityPoolOf(source));
-		securityPool.prepareQuestionUniverse(targetUniverse);
+		securityPool.forkController().ensureReady(targetUniverse);
 		(SecurityPoolReporterLedger.Question memory reporter, ) = securityPool.reporters().question(targetUniverse, source.questionId());
 		if (reporter.sourceGame != address(0)) source = EscalationGame(reporter.sourceGame).questionLedger();
 		_materialize(source, targetUniverse, false);
@@ -157,7 +157,7 @@ contract QuestionForker {
 		securityPool = ISecurityPool(factory.securityPoolOf(source));
 		require(address(securityPool) != address(0), 'Source pool is not canonical');
 		require(zoltar.getForkTime(source.universeId()) != 0, 'Source universe has not forked');
-		securityPool.prepareQuestionUniverse(targetUniverse);
+		securityPool.forkController().ensureReady(targetUniverse);
 		child = factory.getQuestionLedger(address(securityPool), source.questionId(), targetUniverse);
 		if (address(child) != address(0)) {
 			// An already operational child returns before its parent is checked, so prove its factory first.
@@ -176,12 +176,10 @@ contract QuestionForker {
 		sourceGame = reporterState.sourceGame;
 		require(sourceGame == address(0) || sourceGame == address(source.escalationGame()), 'Use last live reporter source');
 		if (address(child) != address(0)) return (child, securityPool, sourceGame, source);
-		factory.prepareSecurityPoolPriceFeed(source, targetUniverse);
 		// The factory registers the child with the question's share token as it deploys it.
 		child = factory.deployChildQuestionLedger(source, targetUniverse);
 		_requireChildProvenance(source, child, targetUniverse);
 		securityPool.registerChildQuestionLedger(child);
-		if (zoltar.getForkTime(targetUniverse) != 0) child.setSystemState(SystemState.PoolForked);
 		return (child, securityPool, sourceGame, source);
 	}
 

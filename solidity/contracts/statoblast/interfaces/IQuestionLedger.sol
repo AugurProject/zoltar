@@ -56,7 +56,6 @@ interface IQuestionLedger {
 	function initializeForkCarry(address sourceGame) external;
 	function activate() external;
 	function activateForkMode() external;
-	function setSystemState(SystemState newState) external;
 	function questionData() external view returns (ZoltarQuestionData);
 
 	function questionForker() external view returns (address);
@@ -66,7 +65,6 @@ interface ISecurityPoolFactory {
 	function maximumReportCollateral() external view returns (uint256);
 	function maximumReportPriorityFeeAttoEthPerGas() external view returns (uint256);
 	function zoltar() external view returns (Zoltar);
-	function prepareSecurityPoolPriceFeed(IQuestionLedger source, uint248 universeId) external returns (address);
 
 	struct QuestionLedgerDeployment {
 		IQuestionLedger questionLedger;

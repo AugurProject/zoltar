@@ -263,9 +263,6 @@ contract SecurityPool is ISecurityPool {
 		require(address(getQuestionLedger(questionId, universeId)) == address(pool), 'Pool is not canonical');
 		if (!_isRegistered(address(pool))) _registerPool(pool, universeId, questionId);
 	}
-	function prepareQuestionUniverse(uint248 universeId) external {
-		forkController.ensureReady(universeId);
-	}
 	/// @dev Settlement's question registry holds exactly the ledgers `_registerPool` registered.
 	function _isRegistered(address pool) private view returns (bool registered) {
 		(, , registered) = settlement.questions(pool);

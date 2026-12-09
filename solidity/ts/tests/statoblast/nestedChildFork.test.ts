@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { encodeFunctionData, maxUint256 } from '@zoltar/core-shared/evm/ethereum'
-import { ReputationToken_ReputationToken as tokenArtifact, statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact } from '../../types/contractArtifact'
+import { decodeEventLog, encodeFunctionData, getAddress, maxUint256, type Address } from '@zoltar/core-shared/evm/ethereum'
+import { ReputationToken_ReputationToken as tokenArtifact, statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact } from '../../types/contractArtifact'
 import { writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
+import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { DAY } from '../../testSupport/simulator/utils/constants'
 import { forkUniverse, getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { approveToken, getChildUniverseId } from '../../testSupport/simulator/utils/utilities'
@@ -121,6 +122,35 @@ describe('nested child fork during the parent fork phases', () => {
 		expect(await e2e.claimInherited(owner, child.pool, YES, leaves)).toBe(150n * unit)
 		await e2e.migrateShares(trader, U0, YES, [YES])
 		expect((await e2e.redeemShares(trader, child.pool)).cash).toBe(10n * unit)
+	})
+
+	test('a question ledger deployed into a child that has already forked starts forked after its deployment log', async () => {
+		const { U0, fork0, A, forkThreshold } = await forkGenesisWithYesChoice()
+		await e2e.mock().setTime(fork0 + DAY)
+		await forkChild(U0, A, forkThreshold, 'nested child fork: ledger deployed after the child forked')
+		await e2e.activateBranch(U0, YES)
+		const owner = e2e.owner()
+		const source = fixture.poolFor(fixture.base.questionId).questionLedger
+		const hash = await writeContractAndWait(owner, () => owner.writeContract({ ...e2e.forker(), functionName: 'prepareSecurityPoolQuestion', args: [source, A], gas: BRANCH_GAS }))
+		const factory = getAddress(getInfraContractAddresses().securityPoolFactory)
+		const child = getAddress(await owner.readContract({ abi: factoryArtifact.abi, address: factory, functionName: 'getQuestionLedger', args: [fixture.securityPool, fixture.base.questionId, A] }))
+		// Indexers that start from the factory's deployment log must still see the child enter fork mode.
+		const events: { name: string; child: Address; state?: bigint }[] = []
+		for (const log of (await owner.getTransactionReceipt({ hash })).logs) {
+			const emitter = getAddress(log.address)
+			if (emitter === factory) {
+				const decoded = decodeEventLog({ abi: factoryArtifact.abi, data: log.data, topics: log.topics })
+				if (decoded.eventName === 'DeployQuestionLedger') events.push({ name: 'DeployQuestionLedger', child: getAddress(decoded.args.questionLedger) })
+			} else if (emitter === child) {
+				const decoded = decodeEventLog({ abi: poolArtifact.abi, data: log.data, topics: log.topics })
+				if (decoded.eventName === 'SystemStateSet') events.push({ name: 'SystemStateSet', child: emitter, state: BigInt(decoded.args.systemState) })
+			}
+		}
+		expect(events).toEqual([
+			{ name: 'DeployQuestionLedger', child },
+			{ name: 'SystemStateSet', child, state: 1n },
+		])
+		expect(await owner.readContract({ abi: poolArtifact.abi, address: child, functionName: 'systemState' })).toBe(1n)
 	})
 
 	test('child forks one day into the parent choice window', async () => {

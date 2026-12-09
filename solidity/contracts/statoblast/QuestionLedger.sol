@@ -191,6 +191,8 @@ contract QuestionLedger {
 	/// @dev Registration follows deployment in the same transaction, so the sync normally reproduces the
 	/// `PoolInitialization` figures and emits nothing. A fork child whose universe's book already holds
 	/// this question's settlement, or whose book clock differs, gets one reconciliation checkpoint.
+	/// A fork child whose universe has already forked then enters fork mode, after the factory's
+	/// `DeployQuestionLedger`, so indexers that start from that log see the state change.
 	function initializeSettlement() external {
 		require(msg.sender == address(securityPool()), 'Only security pool');
 		uint256 previousTime = lastSettlementSecurityPoolTime;
@@ -200,6 +202,10 @@ contract QuestionLedger {
 			shareTokenSupplyAttoShares != 0 ||
 			lastSettlementSecurityPoolTime != previousTime
 		) _emitAccountingCheckpoint(AccountingReason.CollateralReconciliation);
+		if (systemState == SystemState.ForkMigration && zoltar.getForkTime(universeId()) != 0) {
+			systemState = SystemState.PoolForked;
+			emit SystemStateSet(systemState);
+		}
 	}
 
 	/// @notice Checkpoints the security pool settlement book; callable by anyone.
@@ -385,13 +391,6 @@ contract QuestionLedger {
 		emit SystemStateSet(systemState);
 		// A successful resume always records a nonzero native resume time.
 		if (address(escalationGame) != address(0x0)) escalationGame.resumeFromFork();
-		refreshSecurityPoolFees();
-	}
-
-	/// @notice Forker-only: sets the pool system state.
-	function setSystemState(SystemState newState) external onlyForker {
-		systemState = newState;
-		emit SystemStateSet(systemState);
 		refreshSecurityPoolFees();
 	}
 }

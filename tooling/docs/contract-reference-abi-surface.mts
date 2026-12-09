@@ -32,7 +32,6 @@ export const entrypointSignaturesBySource: Record<string, Record<string, string[
 		initializeSecurityPoolPriceFeedForUniverse: ['external(uint248)'],
 		prepareSecurityPoolPriceFeed: ['external(IQuestionLedger,uint248)'],
 		deploySecurityPoolQuestionLedger: ['external(uint248,uint256)'],
-		prepareSecurityPoolChildPriceFeed: ['external(IQuestionLedger,uint256)'],
 		deployChildQuestionLedger: ['external(IQuestionLedger,uint248)'],
 	},
 	'solidity/contracts/statoblast/QuestionLedger.sol': {
@@ -51,7 +50,6 @@ export const entrypointSignaturesBySource: Record<string, Record<string, string[
 		initializeForkedEscalationGame: ['external(uint256,uint256,int256,BinaryOutcomes.BinaryOutcome)'],
 		initializeForkCarry: ['external(address)'],
 		activate: ['external()'],
-		setSystemState: ['external(SystemState)'],
 	},
 	'solidity/contracts/statoblast/QuestionForker.sol': {
 		prepareSecurityPoolQuestion: ['external(IQuestionLedger,uint248)'],
@@ -110,9 +108,9 @@ export const stateChangingAbiFingerprintBySource: Record<string, string> = {
 	'solidity/contracts/statoblast/EscalationGameState.sol': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
 	'solidity/contracts/statoblast/EscalationGameStorage.sol': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
 	'solidity/contracts/statoblast/SharedPoolPriceFeed.sol': '4a076efc1331e03e5c13dfc76ace7267b4100fde8b0d8744dd22eaa1b9836cd1',
-	'solidity/contracts/statoblast/QuestionLedger.sol': '7f4585a298bb43911d1eaf5c8f4639bb0f44f1b3b896692ffc02ee3ae1f3b937',
+	'solidity/contracts/statoblast/QuestionLedger.sol': '5713c64ce89e31b454092a6e54b816e3acebbadf2d44f247e89189bf57fc2215',
 	'solidity/contracts/statoblast/QuestionForker.sol': '04e488e9cd2e23d2a7b9a0a052180fdd7ec2dfa1cded5445bf142ae78e8af15b',
-	'solidity/contracts/statoblast/factories/SecurityPoolFactory.sol': '1deefc6b5e3e548468bd44deb4b1f191b8812279c298bfa428d95125452a2889',
+	'solidity/contracts/statoblast/factories/SecurityPoolFactory.sol': '4b15943fd13ca03193e53f2d41e08427cccf77ffd6831efd6792e935ca4c2b9d',
 	'solidity/contracts/statoblast/tokens/ERC1155.sol': 'b844f1985ddaa7d364d1fa2a4a145a8f8ea1c2506dc625a4c68a485d5148da21',
 	'solidity/contracts/statoblast/tokens/ShareToken.sol': '49071c85a9d8a9e9990566c88aed242f7a70ff8085c3ff1b769a847d9c247cee',
 	'solidity/contracts/vendor/authorization/ERC20Authorization.sol': '6bfae34f9210ed80f176774eb2b5a3624060ce4be34825ca84949ddcfb8024d2',

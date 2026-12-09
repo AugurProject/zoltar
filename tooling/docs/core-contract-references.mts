@@ -365,7 +365,7 @@ export const coreContractReferences: ContractReference[] = [
 		],
 	},
 	{
-		compiledAbiFingerprint: 'eec0b33b68b413c270e2241a57f3bcace3fabef407d75e98f3c8de4229d847b7',
+		compiledAbiFingerprint: '0a19f8d9089e168dbf543aed43e217c46638573106c668151c7bb135540c624a',
 		name: 'SecurityPoolFactory',
 		purpose: 'Deploys every security pool from pinned creation code and shared module implementations, and deploys and registers their question ledgers and shared price feeds. No standalone deployment entry point exists.',
 		readAbiFingerprint: 'b8177d27cf2505bad1e7db86eec64f97cb0c6d320579e62a49a2dac41ddc9a46',
@@ -468,30 +468,17 @@ export const coreContractReferences: ContractReference[] = [
 				signals: '`DeployQuestionLedger`',
 			},
 			{
-				call: '`prepareSecurityPoolChildPriceFeed(parent, outcomeIndex)`',
-				caller: 'Anyone',
-				effect: 'Prepares the child universe\u2019s REP token and shared feed in a separate transaction before creating a child question ledger. Repeated preparation returns the same feed without moving capital or selecting any owner\u2019s migration.',
-				declarations: [
-					{
-						name: 'prepareSecurityPoolChildPriceFeed',
-					},
-				],
-				preconditions: 'The parent is a canonical question ledger in PoolForked state. Its namespace and oracle configuration determine the feed; Zoltar determines the selected child universe and its REP token.',
-				signals: 'Returns the canonical child feed address. A newly deployed feed emits `SharedPriceFeedRegistered`. Child REP deployment may emit Zoltar events.',
-			},
-			{
 				call: '`deployChildQuestionLedger(parent, universeId)`',
 				caller: '`QuestionForker` only (`Only question forker`)',
 				effect:
-					'Creates and initializes a canonical child question ledger clone with the parent\u2019s security pool, question, share token and security multiplier and its security pool\u2019s branch feed, records it in the registry and `securityPoolOf`, and makes it the share token\u2019s canonical ledger for the universe.',
+					'Creates and initializes a canonical child question ledger clone with the parent\u2019s security pool, question, share token and security multiplier and its security pool\u2019s branch feed, creating that feed if no one has prepared it, records it in the registry and `securityPoolOf`, and makes it the share token\u2019s canonical ledger for the universe.',
 				declarations: [
 					{
 						name: 'deployChildQuestionLedger',
 					},
 				],
-				preconditions:
-					'Parent is a canonical question ledger (`Parent pool is not canonical`); a security pool child feed has already been prepared (`Prepare shared child price feed`); the security pool has no ledger of the question in the target universe yet (`Question ledger already deployed`); the ledger initialization succeeds.',
-				signals: '`DeployQuestionLedger`',
+				preconditions: 'Parent is a canonical question ledger (`Parent pool is not canonical`); the security pool has no ledger of the question in the target universe yet (`Question ledger already deployed`); the ledger initialization succeeds.',
+				signals: 'In emitted order: `SharedPriceFeedRegistered` when the branch feed is newly deployed, then `DeployQuestionLedger`.',
 			},
 		],
 	},

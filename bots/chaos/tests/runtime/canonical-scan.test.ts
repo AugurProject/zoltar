@@ -522,7 +522,7 @@ describe('canonical scan policy', () => {
 	test('shows role-restricted and dangerous ABI methods as explicit non-candidates', () => {
 		const coverage = completeOperationCoverage([])
 		const rawTransfer = coverage.find(operation => operation.definition.contract === 'ReputationToken' && operation.definition.method === 'transfer')
-		const roleCall = coverage.find(operation => operation.definition.contract === 'QuestionLedger' && operation.definition.method === 'setSystemState')
+		const roleCall = coverage.find(operation => operation.definition.contract === 'QuestionLedger' && operation.definition.method === 'activateForkMode')
 		expect(rawTransfer?.definition.classification).toBe('excluded-dangerous')
 		expect(rawTransfer?.eligibility.eligible).toBeFalse()
 		expect(roleCall?.definition.classification).toBe('role-restricted')
