@@ -22,7 +22,7 @@ HERE = Path(__file__).resolve().parent
 LOWER = runpy.run_path(str(HERE / 'lower.py'))
 REV, ROOT = LOWER['REV'], LOWER['ROOT']
 
-SOLIDCORE_REV = '53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42'
+SOLIDCORE_REV = 'e35dfa436c3855f16a9ed15d251ec5c640dd4399'
 LOWERED = '51d7a27e11f5671cb239971301749245f2b8ab76d1f896ea8a09ac7b646c47ce'
 CHECKED = 'a6910fb0a779ff31bda94db55c164613a4149935cfa42a67a673692f4daa7406'
 WORD_AXIOMS = {'propext', 'Quot.sound'}

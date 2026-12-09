@@ -10,7 +10,8 @@ build its checked interpreter, replay the arithmetic probes, and lower every
 Zoltar contract from Solidity source. Safe to rerun in the same directory.
 Requires Git, Python 3.10+, Bun with the repository dependencies installed,
 elan with Lean 4.36.0, Forge 1.5.1, Anvil 1.5.1 and native Solidity compilers.
-Set SOLC_035 and SOLC_028 to the native solc executable paths. FORGE and ANVIL
+Set SOLC_039, SOLC_035 and SOLC_028 to the native solc executable paths; 0.8.39
+lowers the current contracts and 0.8.35 replays the historical compiler fixtures. FORGE and ANVIL
 override the respective binaries on PATH. Set SOLIDCORE_JOBS to limit parallel
 contract checks. Each run writes passing Lean modules under WORKDIR/models-*
 and coverage to WORKDIR/contracts.tsv, then proves INV-32 through INV-36 against the emitted
@@ -29,7 +30,7 @@ HELP
 if [[ ${1:-} == --help ]]; then usage; exit 0; fi
 if [[ $# != 1 ]]; then usage >&2; exit 2; fi
 
-base=53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42
+base=e35dfa436c3855f16a9ed15d251ec5c640dd4399
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 mkdir -p "$1"
@@ -40,6 +41,7 @@ resolve_tool() {
   path=$(command -v "$1") || { echo "Missing executable: $1" >&2; return 1; }
   realpath "$path"
 }
+solc39=$(resolve_tool "${SOLC_039:-solc-0.8.39}")
 solc35=$(resolve_tool "${SOLC_035:-solc-0.8.35}")
 solc28=$(resolve_tool "${SOLC_028:-solc-0.8.28}")
 forge=$(resolve_tool "${FORGE:-forge}")
@@ -79,10 +81,11 @@ git -C "$sc" diff --exit-code HEAD --
     python3 "prototypes/source/$probe.py" "$fixture" --solc "$solc35" --oracle-solc "$solc28" --anvil "$anvil"
   done
   python3 prototypes/source/discarded_bool.py --solc "$solc35" --anvil "$anvil"
+  python3 prototypes/source/clone_words.py --solc "$solc35" --anvil "$anvil"
   python3 prototypes/source/maturity_map.py "$fixture" --solc "$solc35" --anvil "$anvil" --forge "$forge"
   models=$(mktemp -d "$work/models-XXXXXX")
   echo "Writing checked Lean source modules to $models/contracts"
-  python3 "$here/check_contracts.py" --models "$models/contracts" --solidcore "$sc" --solc "$solc35" --oracle-solc "$solc28" --forge "$forge" --jobs "${SOLIDCORE_JOBS:-3}" --report "$work/contracts.tsv"
+  python3 "$here/check_contracts.py" --models "$models/contracts" --solidcore "$sc" --solc "$solc39" --oracle-solc "$solc28" --forge "$forge" --jobs "${SOLIDCORE_JOBS:-3}" --report "$work/contracts.tsv"
   python3 "$here/prove_inv32.py" "$models/contracts" "$sc" --with-pair --with-thresholds --with-index --with-settlement --with-streams --with-mask --with-labels --with-reputation
   if [[ ${SOLIDCORE_INV48_REPLAY:-0} == 1 ]]; then
     toolchain=$(lake env lean --print-prefix)

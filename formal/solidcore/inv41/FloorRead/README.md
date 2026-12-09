@@ -40,7 +40,7 @@ solc 0.8.35. Set `SC` to the absolute path for a fresh compiler checkout and bui
 
 ```bash
 git clone --no-checkout https://github.com/DarkFlorist/solidity-lean.git "$SC"
-git -C "$SC" checkout --detach 53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42
+git -C "$SC" checkout --detach e35dfa436c3855f16a9ed15d251ec5c640dd4399
 (cd "$SC" && lake build +SolidCore.Solidity.Checked:olean +SolidCore.Solidity.Keccak:olean)
 ```
 

@@ -10,7 +10,7 @@ endpoint has a tick suffix.
 ## Source correspondence
 
 [check.py](check.py) pins all four Solidity source files in the import
-closure and compiles those exact bytes with solc 0.8.35. It checks both
+closure and compiles those exact bytes with solc 0.8.39. It checks both
 public selector signatures and the scalar storage layout. The table maps the
 relevant source computations to the Lean definitions and proofs.
 
@@ -56,7 +56,7 @@ relevant source computations to the Lean definitions and proofs.
 ## Replay
 
 Use Python 3, Lean 4.36.0, a Mathlib checkout with built Lean 4.36.0 modules
-and dependencies, and native solc 0.8.35. The optional executable fixtures
+and dependencies, and native solc 0.8.39 (`SOLC_039`). The optional executable fixtures
 also need Anvil on PATH or the absolute binary path in `ANVIL`.
 
 ```bash
@@ -73,6 +73,11 @@ both reserved-mask boundaries, malformed payloads and an unregistered
 question.
 
 ## Validation results
+
+With Lean 4.36.0, SolidCore `e35dfa436c3855f16a9ed15d251ec5c640dd4399` and
+solc 0.8.39, the replay with `--evm` on the main source bytes passed: four source
+hashes, two selector signatures, the scalar storage layout, the axiom allowlist,
+and all 20 Anvil fixture cases with 40 public calls.
 
 These results were recorded before the move to Lean 4.36.0 and SolidCore
 `64889b3f72f0a773f92d17fcc5f7409c12549626` and have not been re-recorded.

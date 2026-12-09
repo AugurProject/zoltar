@@ -1,7 +1,8 @@
 """Compile Zoltar declarations with the pinned SolidCore source interpreter.
 
-Requires Python 3.10+, Bun with repository dependencies, Forge 1.5.1, both native
-solc versions and the pinned SolidCore checkout. Run with --help for options.
+Requires Python 3.10+, Bun with repository dependencies, Forge 1.5.1, native solc
+0.8.28 for OpenOracle and 0.8.39 (or 0.8.35 for historical sources) for the main
+profile, and the pinned SolidCore checkout. Run with --help for options.
 Only the checked source lowering can report success. Exit 1 means some targets
 remain unsupported. The TSV identifies each target and its first diagnostic.
 """
@@ -148,11 +149,18 @@ def check(args, work):
     profiles = json.loads(
         subprocess.check_output(['bun', '-e', DUMP], cwd=ROOT, text=True)
     )
+    # Historical replays analyze 0.8.35 sources; current sources use 0.8.39.
+    main_versions = ('0.8.35+commit.47b9dedd', '0.8.39+commit.ce47f2c8')
+    banner = subprocess.check_output([args.solc, '--version'], text=True)
+    analyzed_039 = main_versions[1] in banner
+    if not any(v in banner for v in main_versions):
+        raise ValueError(f'expected one of {main_versions}')
     for oracle, sources in enumerate(profiles):
         compiler = args.oracle_solc if oracle else args.solc
-        version = '0.8.28+commit.7893614a' if oracle else '0.8.35+commit.47b9dedd'
-        if version not in subprocess.check_output([compiler, '--version'], text=True):
-            raise ValueError(f'expected {version}')
+        if oracle and '0.8.28+commit.7893614a' not in subprocess.check_output(
+            [compiler, '--version'], text=True
+        ):
+            raise ValueError('expected 0.8.28+commit.7893614a')
         asts = read_ast(compiler, sources)
         directory = work / ('oracle' if oracle else 'main')
         for key, src in sources.items():
@@ -260,6 +268,7 @@ def check(args, work):
                         ns,
                         True,
                         analyzed_solc_028=compiler == args.oracle_solc,
+                        analyzed_solc_039=analyzed_039 and compiler == args.solc,
                     )
             except (Unsupported, importer.ImportError) as exc:
                 result.append((path, name, 'frontend rejected', str(exc)))

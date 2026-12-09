@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from check import AUDITED, CATALOGUE, CLAIM, REPO, audit, check_claim, checked_sources
+from check import AUDITED, CATALOGUE, CLAIM, CONTRACTS, REPO, audit, check_claim, checked_sources, generate_source
 
 
 class Bindings(unittest.TestCase):
@@ -108,6 +108,16 @@ class Bindings(unittest.TestCase):
             (root / path).write_text(sources[path].replace('function ceilDiv(', 'function alteredCeilDiv('))
             with self.assertRaisesRegex(ValueError, 'Source changed'):
                 checked_sources(root)
+
+    def test_allowlist_form_change_rejected(self):
+        sources = checked_sources(REPO)
+        ledger = CONTRACTS + 'SecurityPoolCapitalLedger.sol'
+        changed = dict(sources)
+        changed[ledger] = sources[ledger].replace(
+            'selector == this.deposit.selector', 'selector == bytes4(0x12345678)', 1)
+        self.assertNotEqual(changed[ledger], sources[ledger])
+        with self.assertRaisesRegex(ValueError, 'Unexpected report operation allowlist'):
+            generate_source(changed, {})
 
     def test_missing_ledger_or_repeated_row_rejected(self):
         rows = (Path(__file__).parent / 'sources.sha256').read_text().splitlines()

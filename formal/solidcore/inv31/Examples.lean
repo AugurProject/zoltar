@@ -14,22 +14,28 @@ private def batch : Batch :=
 private def ctx : Context := ⟨3, 7, 11, 11, 12, 100, 8000000, fun _ => 500000⟩
 
 private def ledger : Ledger Nat :=
-  ⟨fun _ => 10, fun _ => false, fun owner op gas balance =>
+  ⟨fun _ => 10, fun _ => true, fun _ => false, fun owner op gas balance =>
     if owner != 7 || gas != 300000 then none
     else if op.data.take 4 == deposit.data then some (balance + 5)
     else
       let amount := (op.data.getLastD 0).toNat
       if amount ≤ balance then some (balance - amount) else none⟩
 
--- A distinct settler triggers a success, a reverting self-call, two skipped slots,
--- a success that depends on the earlier deposit, and a subsequent revert.
+-- A distinct settler triggers a success, a reverting self-call, two calls the ledger
+-- wrapper rejects (a forbidden selector and short calldata), a success that depends on
+-- the earlier deposit, and a subsequent revert.
 example : complete ctx batch ledger 8 true 0 = some
-    ([⟨3, 7, 0, true, true⟩, ⟨3, 7, 1, true, false⟩, ⟨3, 7, 2, false, false⟩,
-      ⟨3, 7, 3, false, false⟩, ⟨3, 7, 4, true, true⟩, ⟨3, 7, 5, true, false⟩], 3) := by
+    ([⟨3, 7, 0, true, true⟩, ⟨3, 7, 1, true, false⟩, ⟨3, 7, 2, true, false⟩,
+      ⟨3, 7, 3, true, false⟩, ⟨3, 7, 4, true, true⟩, ⟨3, 7, 5, true, false⟩], 3) := by
   decide
 
 -- Appending the deposit selector cannot authorize a different four-byte prefix.
-example : eligible batch 100 10 ⟨300000, forbidden.data ++ deposit.data⟩ = false := by decide
+example : listed ⟨300000, forbidden.data ++ deposit.data⟩ = false := by decide
+example : wrapper ctx ctx.feed ledger ⟨300000, forbidden.data ++ deposit.data⟩ 0 = none := by decide
+example : wrapper ctx ctx.feed ledger short 0 = none := by decide
+-- An uninitialized ledger rejects even a listed operation from the canonical feed.
+example : wrapper ctx ctx.feed { ledger with initialized := fun _ => false } deposit 0 = none := by
+  decide
 
 example : wrapper ctx 8 ledger deposit 0 = none := rfl
 example : capitalOwner ctx.ledger 8 (some ctx.funder) = 8 := rfl

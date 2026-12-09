@@ -144,7 +144,7 @@ def main():
         raise SystemExit('Expected Lean 4.36.0')
     solidcore = args.solidcore.resolve()
     commit = run('git', 'rev-parse', 'HEAD', cwd=solidcore, text=True).strip()
-    if commit != '53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42':
+    if commit != 'e35dfa436c3855f16a9ed15d251ec5c640dd4399':
         raise SystemExit('Unexpected SolidCore commit')
     cache = solidcore / '.lake'
     if not (cache / 'build/lib/lean/SolidCore/Solidity/Interpreter.olean').is_file():

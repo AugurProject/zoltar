@@ -73,12 +73,19 @@ structure Context where
 -- The gas cap is passed through to the operation semantics.
 structure Ledger (World : Type) where
   price : World → Nat
+  initialized : World → Bool
   entered : World → Bool
   invoke : Address → Operation → Nat → World → Option World
 
+/-- The ledger wrapper admits only listed owner operations: at least four calldata bytes whose
+selector is in the compiler-derived allowlist. -/
+def listed (op : Operation) : Bool :=
+  4 ≤ op.data.length && permitted.contains (op.data.take 4)
+
 def wrapper (ctx : Context) (sender : Address) (ledger : Ledger World)
     (op : Operation) (world : World) : Option World :=
-  if sender == ctx.canonicalFeed && !ledger.entered world && ctx.funder != 0 then
+  if ledger.initialized world && sender == ctx.canonicalFeed && !ledger.entered world &&
+      ctx.funder != 0 && listed op then
     ledger.invoke (capitalOwner ctx.ledger ctx.ledger (some ctx.funder)) op op.gasLimit world
   else none
 
@@ -88,14 +95,20 @@ theorem wrapper_requires_feed (ctx : Context) (sender : Address) (ledger : Ledge
   simp [wrapper, unauthorized]
 
 theorem wrapper_uses_funder (ctx : Context) (ledger : Ledger World) (op : Operation) (world : World)
-    (canonical : ctx.feed = ctx.canonicalFeed) (idle : ledger.entered world = false)
-    (nonzero : ctx.funder ≠ 0) :
+    (ready : ledger.initialized world = true) (canonical : ctx.feed = ctx.canonicalFeed)
+    (idle : ledger.entered world = false) (nonzero : ctx.funder ≠ 0) (allowed : listed op = true) :
     wrapper ctx ctx.feed ledger op world = ledger.invoke ctx.funder op op.gasLimit world := by
-  simp [wrapper, canonical, idle, nonzero, capitalOwner]
+  simp [wrapper, ready, canonical, idle, nonzero, allowed, capitalOwner]
 
-def eligible (batch : Batch) (now price : Nat) (op : Operation) : Bool :=
-  now ≤ batch.deadline && batch.minimumPrice ≤ price && price ≤ batch.maximumPrice &&
-  4 ≤ op.data.length && permitted.contains (op.data.take 4)
+theorem wrapper_requires_listed (ctx : Context) (sender : Address) (ledger : Ledger World)
+    (op : Operation) (world : World) (unlisted : listed op = false) :
+    wrapper ctx sender ledger op world = none := by
+  simp [wrapper, unlisted]
+
+/-- The feed's eligibility is the inclusive deadline and canonical price bounds only. The
+operation itself is checked by the ledger wrapper after dispatch. -/
+def eligible (batch : Batch) (now price : Nat) (_op : Operation) : Bool :=
+  now ≤ batch.deadline && batch.minimumPrice ≤ price && price ≤ batch.maximumPrice
 
 def gasThreshold (op : Operation) : Nat :=
   op.gasLimit + (op.gasLimit + 62) / 63 + overhead
@@ -120,13 +133,13 @@ def step (ctx : Context) (batch : Batch) (ledger : Ledger World)
 theorem eligible_call_uses_funder (ctx : Context) (batch : Batch) (ledger : Ledger World)
     (index : Nat) (op : Operation) (world : World)
     (gate : eligible batch ctx.now (ledger.price world) op = true)
-    (gas : ctx.callGas index > gasThreshold op)
+    (gas : ctx.callGas index > gasThreshold op) (ready : ledger.initialized world = true)
     (canonical : ctx.feed = ctx.canonicalFeed) (idle : ledger.entered world = false)
-    (nonzero : ctx.funder ≠ 0) :
+    (nonzero : ctx.funder ≠ 0) (allowed : listed op = true) :
     let result := ledger.invoke ctx.funder op op.gasLimit world
     step ctx batch ledger index op world =
       some (⟨ctx.reportId, ctx.funder, index, true, result.isSome⟩, result.getD world) := by
-  simp [step, gate, gas, wrapper_uses_funder ctx ledger op world canonical idle nonzero]
+  simp [step, gate, gas, wrapper_uses_funder ctx ledger op world ready canonical idle nonzero allowed]
 
 -- Reverting the ledger call discards that call's writes. The enclosing step
 -- still emits a failed attempt and returns the pre-call world to the loop.
@@ -278,6 +291,7 @@ theorem completed_failure_preserves_prefix_and_runs_suffix (ctx : Context) (batc
 #print axioms external_owner
 #print axioms wrapper_requires_feed
 #print axioms wrapper_uses_funder
+#print axioms wrapper_requires_listed
 #print axioms dispatch_exact
 #print axioms completion_independent_of_settler
 #print axioms ordered_completion

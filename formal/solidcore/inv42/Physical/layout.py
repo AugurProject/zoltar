@@ -15,15 +15,23 @@ def require(condition, message):
         raise SystemExit(message)
 
 
-def main(solc, destination):
+def solc_pragma(solc):
+    """The exact pragma for pinned native solc: 0.8.35 for historical sources, 0.8.39 for current ones."""
     version = subprocess.check_output([solc, '--version'], text=True)
-    require('Version: 0.8.35+commit.47b9dedd' in version, 'Expected native solc 0.8.35+commit.47b9dedd')
+    for release in ('0.8.35+commit.47b9dedd', '0.8.39+commit.ce47f2c8'):
+        if f'Version: {release}' in version:
+            return release.split('+')[0]
+    raise SystemExit('Expected native solc 0.8.35+commit.47b9dedd or 0.8.39+commit.ce47f2c8')
+
+
+def main(solc, destination):
+    pragma = solc_pragma(solc)
     request = {
         'language': 'Solidity',
         'sources': {
             SOURCE: {'urls': [SOURCE]},
             PROBE: {'content': f'''
-                pragma solidity 0.8.35;
+                pragma solidity {pragma};
                 import {{ SecurityPoolMaturityMap }} from "{SOURCE}";
                 contract Probe {{ SecurityPoolMaturityMap.Store store; }}
             '''},

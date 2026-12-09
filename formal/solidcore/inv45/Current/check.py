@@ -7,10 +7,10 @@ import subprocess
 import sys
 
 SOURCES = {
-    'ZoltarQuestionData.sol': 'c2f5c536838ddd8a72e4137f060c4ac8b58c269b2db34ff0ca9770da158d12dc',
-    'ScalarOutcomes.sol': '76084d4c090e43c576240776d491f7e48e48d16590ea308a872f7224992db22c',
-    'DecimalStrings.sol': '05e57f1148df815f46b0ca70e7b046704555c7b0acbd9c1af13d6163444fb88b',
-    'Pagination.sol': '63efba64a1dfc083aa03836651d6508ec7c438c6ddb37047fa98ee78c3a3be14',
+    'ZoltarQuestionData.sol': '5bce6098ecc3dcf914ffdde43b397012448b0cf8af774763305587296cb7a003',
+    'ScalarOutcomes.sol': '89cf210206f5cd3fa2f288908e4ec00d22a547f0b077d9cbe3b155cd6b975c06',
+    'DecimalStrings.sol': 'cdc518e4c4bfb70f7963996618c6da544c96d852c328f4f107f03bbb1a2d7fa2',
+    'Pagination.sol': 'ff15423649a6d963b1e65b21223db9f7631b21e2c658e83a43b5b8e37b9a677e',
 }
 SELECTORS = {
     'getAnswerOptionName': ('ac9087c0', 'string'),
@@ -29,7 +29,7 @@ def positions(fields):
 
 def compile_bound_sources(solidity, solc):
     version = subprocess.check_output([solc, '--version'], text=True, timeout=30)
-    require('Version: 0.8.35+commit.47b9dedd.' in version, f'Unexpected solc: {version}')
+    require('Version: 0.8.39+commit.ce47f2c8.' in version, f'Unexpected solc: {version}')
     sources = {}
     for path, digest in SOURCES.items():
         data = (solidity / path).read_bytes()

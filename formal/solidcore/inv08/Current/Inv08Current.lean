@@ -666,6 +666,157 @@ theorem fullVesting (trace : Reachable s history paid)
   rw [checkpointFrequency trace schedule, total] at balance
   exact ⟨total, Nat.add_right_cancel (balance.trans (Nat.zero_add _).symm)⟩
 
+/-! ### Two schedules
+
+The contract keeps a purchase-fee and a resolution-fee schedule. Each has its own
+duration, records, cursor and outstanding budget, and both share `releasedThrough`.
+Funding writes one schedule. A release or checkpoint advances both to the same time
+and pays the sum of their quotes. Each component is the single-schedule machine above. -/
+
+structure Pair where
+  purchase : State
+  resolution : State
+
+namespace Pair
+
+def genesis (purchaseDuration resolutionDuration timestamp : Nat) : Pair :=
+  ⟨Current.genesis purchaseDuration timestamp, Current.genesis resolutionDuration timestamp⟩
+
+/-- `releasedThrough`; both components carry it. -/
+def through (p : Pair) := p.purchase.through
+
+def preview (p : Pair) (t : Nat) := Current.preview p.purchase t + Current.preview p.resolution t
+
+def release (p : Pair) (t : Nat) : Pair :=
+  ⟨Current.release p.purchase t, Current.release p.resolution t⟩
+
+def checkpoint (p : Pair) (wall : Nat) : Pair × Nat :=
+  if p.through < wall then (p.release wall, p.preview wall) else (p, 0)
+
+def run (p : Pair) : List Nat → Pair × Nat
+  | [] => (p, 0)
+  | t :: ts =>
+    let step := p.checkpoint t
+    let tail := run step.1 ts
+    (tail.1, step.2 + tail.2)
+
+end Pair
+
+/-- A ready clone and its successful funding of either schedule and releases. -/
+inductive PairReachable : Pair → List Deposit → Nat → List Deposit → Nat → Prop
+  | start (purchasePositive : 0 < dp) (resolutionPositive : 0 < dr) (timeFit : time < 2^48)
+      (purchaseFit : dp < 2^48) (resolutionFit : dr < 2^48) :
+      PairReachable (Pair.genesis dp dr time) [] 0 [] 0
+  | fundPurchase (prior : PairReachable p hp pp hr pr) (wall : wallTime = p.through)
+      (endFit : p.through + p.purchase.duration < 2^48)
+      (nonzero : 0 < amount) (cap : p.purchase.outstanding + amount < 2^128) :
+      PairReachable ⟨addStream p.purchase amount, p.resolution⟩
+        (hp ++ [⟨nextId p.purchase, ⟨p.purchase.through, amount⟩⟩]) pp hr pr
+  | fundResolution (prior : PairReachable p hp pp hr pr) (wall : wallTime = p.through)
+      (endFit : p.through + p.resolution.duration < 2^48)
+      (nonzero : 0 < amount) (cap : p.resolution.outstanding + amount < 2^128) :
+      PairReachable ⟨p.purchase, addStream p.resolution amount⟩ hp pp
+        (hr ++ [⟨nextId p.resolution, ⟨p.resolution.through, amount⟩⟩]) pr
+  | pay (prior : PairReachable p hp pp hr pr) (forward : p.through ≤ t)
+      (wall : t ≤ wallTime) (fit : t < 2^48) :
+      PairReachable (p.release t) hp (pp + Current.preview p.purchase t)
+        hr (pr + Current.preview p.resolution t)
+
+/-- Each schedule follows the single-schedule machine and both share the release clock. -/
+theorem pair_components (trace : PairReachable p hp pp hr pr) :
+    Reachable p.purchase hp pp ∧ Reachable p.resolution hr pr ∧
+      p.resolution.through = p.purchase.through := by
+  induction trace with
+  | start purchasePositive resolutionPositive timeFit purchaseFit resolutionFit =>
+    exact ⟨Reachable.start purchasePositive timeFit purchaseFit,
+      Reachable.start resolutionPositive timeFit resolutionFit, rfl⟩
+  | fundPurchase _ wall endFit nonzero cap ih =>
+    exact ⟨Reachable.fund ih.1 wall endFit nonzero cap, ih.2.1, ih.2.2⟩
+  | fundResolution _ wall endFit nonzero cap ih =>
+    have clock := ih.2.2
+    exact ⟨ih.1, Reachable.fund ih.2.1 (wall.trans clock.symm) (by rw [clock]; exact endFit) nonzero cap, clock⟩
+  | pay _ forward wall fit ih =>
+    exact ⟨Reachable.pay ih.1 forward wall fit, Reachable.pay ih.2.1 (by rw [ih.2.2]; exact forward) wall fit, rfl⟩
+
+/-- A run of the pair is the two schedules' runs over the same times, paying their sum. -/
+theorem pair_run {p : Pair} (clock : p.resolution.through = p.purchase.through) (times : List Nat) :
+    p.run times = (⟨(run p.purchase times).1, (run p.resolution times).1⟩,
+      (run p.purchase times).2 + (run p.resolution times).2) := by
+  induction times generalizing p with
+  | nil => rfl
+  | cons t ts ih =>
+    by_cases lt : p.purchase.through < t
+    · have lt' : p.resolution.through < t := clock ▸ lt
+      have tail := ih (p := p.release t) rfl
+      simp only [Pair.run, Pair.checkpoint, Pair.through, lt, ite_true, run, checkpoint, lt'] at tail ⊢
+      rw [tail]
+      simp only [Pair.preview, Pair.release, Prod.mk.injEq, true_and]
+      omega
+    · have lt' : ¬ p.resolution.through < t := clock ▸ lt
+      have tail := ih (p := p) clock
+      simp only [Pair.run, Pair.checkpoint, Pair.through, lt, ite_false, run, checkpoint, lt'] at tail ⊢
+      rw [tail]
+      simp
+
+/-- Any finite subdivision of the shared clock releases exactly the direct quote of both schedules. -/
+theorem pairCheckpointFrequency (trace : PairReachable p hp pp hr pr)
+    (schedule : Schedule p.through times stop) :
+    (p.run times).2 = p.preview stop := by
+  obtain ⟨purchase, resolution, clock⟩ := pair_components trace
+  have resolutionSchedule : Schedule p.resolution.through times stop := by
+    rw [clock]; exact schedule
+  rw [pair_run clock, Pair.preview, checkpointFrequency purchase schedule,
+    checkpointFrequency resolution resolutionSchedule]
+
+theorem pairSubdivisionsAgree (trace : PairReachable p hp pp hr pr)
+    (first : Schedule p.through a stop) (second : Schedule p.through b stop) :
+    (p.run a).2 = (p.run b).2 :=
+  (pairCheckpointFrequency trace first).trans (pairCheckpointFrequency trace second).symm
+
+/-- Every admissible release of both schedules stays within the checked arithmetic. -/
+theorem pairCheckedReleaseBounds (trace : PairReachable p hp pp hr pr) (forward : p.through ≤ t)
+    (fit : t < 2^48) :
+    let s := p.purchase
+    let r := p.resolution
+    ((s.records (expiryId s t)).rate ≤ (s.records s.last).rate ∧
+      s.cursor ≤ numerator s t (expiryId s t) ∧ Current.preview s t ≤ s.outstanding ∧
+      (Current.release s t).cursor ≤ numerator s t (expiryId s t) ∧
+      numerator s t (expiryId s t) < 2^224) ∧
+    ((r.records (expiryId r t)).rate ≤ (r.records r.last).rate ∧
+      r.cursor ≤ numerator r t (expiryId r t) ∧ Current.preview r t ≤ r.outstanding ∧
+      (Current.release r t).cursor ≤ numerator r t (expiryId r t) ∧
+      numerator r t (expiryId r t) < 2^224) := by
+  obtain ⟨purchase, resolution, clock⟩ := pair_components trace
+  exact ⟨checkedReleaseBounds purchase forward fit,
+    checkedReleaseBounds resolution (by rw [clock]; exact forward) fit⟩
+
+/-- Remainders of both schedules stay in their cursors at every admissible release. -/
+theorem pairRetainedRemainder (trace : PairReachable p hp pp hr pr) (forward : p.through ≤ t) :
+    integral p.purchase.duration t (streams hp) - (Current.release p.purchase t).cursor =
+      (integral p.purchase.duration t (streams hp) - p.purchase.cursor) % p.purchase.duration ∧
+    integral p.resolution.duration t (streams hr) - (Current.release p.resolution t).cursor =
+      (integral p.resolution.duration t (streams hr) - p.resolution.cursor) %
+        p.resolution.duration := by
+  obtain ⟨purchase, resolution, clock⟩ := pair_components trace
+  exact ⟨retainedRemainder (reachable_represents purchase) forward,
+    retainedRemainder (reachable_represents resolution) (by rw [clock]; exact forward)⟩
+
+/-- At or after both schedules' last stored expiries, every deposit of either kind has
+vested and both outstanding budgets are zero. -/
+theorem pairFullVesting (trace : PairReachable p hp pp hr pr)
+    (schedule : Schedule p.through times stop)
+    (purchaseExpiry : ends p.purchase p.purchase.last ≤ stop)
+    (resolutionExpiry : ends p.resolution p.resolution.last ≤ stop) :
+    pp + pr + (p.run times).2 = totalRate (streams hp) + totalRate (streams hr) ∧
+      (p.run times).1.purchase.outstanding = 0 ∧ (p.run times).1.resolution.outstanding = 0 := by
+  obtain ⟨purchase, resolution, clock⟩ := pair_components trace
+  have resolutionSchedule : Schedule p.resolution.through times stop := by
+    rw [clock]; exact schedule
+  obtain ⟨paidP, zeroP⟩ := fullVesting purchase schedule purchaseExpiry
+  obtain ⟨paidR, zeroR⟩ := fullVesting resolution resolutionSchedule resolutionExpiry
+  rw [pair_run clock]
+  exact ⟨by simp only; omega, zeroP, zeroR⟩
+
 end Inv08.Current
 
 open Lean in
@@ -673,7 +824,10 @@ run_cmd
   let allowed := #[``propext, ``Classical.choice, ``Quot.sound]
   for name in #[``Inv08.Current.reachable_represents, ``Inv08.Current.expiryBoundary,
     ``Inv08.Current.midpointFits, ``Inv08.Current.selected_eq_search, ``Inv08.Current.checkedReleaseBounds,
-    ``Inv08.Current.run_reachable, ``Inv08.Current.subdivisionsAgree, ``Inv08.Current.retainedRemainder, ``Inv08.Current.fullVesting] do
+    ``Inv08.Current.run_reachable, ``Inv08.Current.subdivisionsAgree, ``Inv08.Current.retainedRemainder, ``Inv08.Current.fullVesting,
+    ``Inv08.Current.pair_components, ``Inv08.Current.pair_run, ``Inv08.Current.pairCheckpointFrequency,
+    ``Inv08.Current.pairSubdivisionsAgree, ``Inv08.Current.pairCheckedReleaseBounds,
+    ``Inv08.Current.pairRetainedRemainder, ``Inv08.Current.pairFullVesting] do
     for dependency in ← collectAxioms name do
       unless allowed.contains dependency do
         throwError "Unexpected INV-08 dependency {dependency} in {name}"

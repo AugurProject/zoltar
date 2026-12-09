@@ -101,15 +101,16 @@ def main():
     parser.add_argument('lean_output', type=Path)
     args = parser.parse_args()
     version = subprocess.check_output([args.solc, '--version'], text=True)
-    require(re.search(r'^Version: 0\.8\.35(?:\+|$)', version, re.MULTILINE),
-            'Expected solc 0.8.35')
+    # Historical sources declare 0.8.35; the current sources declare 0.8.39.
+    match = re.search(r'^Version: (0\.8\.(?:35|39))(?:\+|$)', version, re.MULTILINE)
+    require(match, 'Expected solc 0.8.35 or 0.8.39')
     request = {
         'language': 'Solidity',
         'sources': {
             path: {'urls': [path]} for path in (TREE, QUESTION)
         } | {
             PROBE: {'content': f'''
-                pragma solidity 0.8.35;
+                pragma solidity {match[1]};
                 import {{ SecurityPoolQuestionMap }} from "{QUESTION}";
                 contract Inv16GetterLayoutProbe {{ SecurityPoolQuestionMap.Store questions; }}
             '''},

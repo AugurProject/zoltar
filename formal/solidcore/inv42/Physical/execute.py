@@ -10,12 +10,12 @@ import time
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-from layout import SOURCE, require
+from layout import SOURCE, require, solc_pragma
 
 
 PROBE = 'Inv42PhysicalProbe.sol'
 HARNESS = f'''
-pragma solidity 0.8.35;
+pragma solidity {{pragma}};
 import {{SecurityPoolMaturityMap as Map}} from "{SOURCE}";
 contract Probe {{
     Map.Store private store;
@@ -43,7 +43,8 @@ def compile_probe(solc, source, digest):
     require(sha256(source).hexdigest() == digest, 'Probe source digest mismatch')
     request = {
         'language': 'Solidity',
-        'sources': {SOURCE: {'content': source.decode()}, PROBE: {'content': HARNESS}},
+        'sources': {SOURCE: {'content': source.decode()},
+                    PROBE: {'content': HARNESS.replace('{pragma}', solc_pragma(solc), 1)}},
         'settings': {'outputSelection': {PROBE: {'Probe': [
             'evm.bytecode.object', 'evm.methodIdentifiers',
         ]}}},

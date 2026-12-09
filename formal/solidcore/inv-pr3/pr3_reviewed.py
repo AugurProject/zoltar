@@ -2,7 +2,7 @@
 
 Many replays authenticate current proof and driver files by byte equality with
 a historical Zoltar revision. The migration to DarkFlorist/solidity-lean
-53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42 and Lean 4.36.0 changes some of those
+e35dfa436c3855f16a9ed15d251ec5c640dd4399 and Lean 4.36.0 changes some of those
 files. ``sources.json`` lists each changed file with two exact SHA-256 digests:
 its bytes before the migration (``historical``) and its reviewed bytes after the
 migration (``migrated``).

@@ -112,11 +112,17 @@ def getForkThresholdAttoRep (state : Snapshot) (id : UniverseId) (d : Word) : Op
   let s ← readSupply state id
   forkThresholdAttoRep s d.val
 
-def getNonDecisionThresholdAttoRep (state : Snapshot) (id : UniverseId) (d : Word) : Option Nat := do
-  let t ← getForkThresholdAttoRep state id d
+/-- `SecurityPoolUtils.nonDecisionThresholdAttoRep`: division and remainder by two, then checked addition. -/
+def nonDecisionThresholdAttoRep (t : Nat) : Option Nat := do
   let q ← wordDiv t 2
   let r ← wordMod t 2
   checkedAdd q r
+
+/-- `SecurityPoolUtils.nonDecisionThresholdAttoRep(zoltar.getForkThresholdAttoRep(id))`, the
+non-decision threshold that `QuestionLedger` and `SecurityPoolFactory` compute. -/
+def nonDecisionOfFork (state : Snapshot) (id : UniverseId) (d : Word) : Option Nat := do
+  let t ← getForkThresholdAttoRep state id d
+  nonDecisionThresholdAttoRep t
 
 private theorem forkFits (hs : s < 2^256) (hd : 0 < d) : fork s d < 2^256 := by
   apply Nat.lt_of_le_of_lt _ hs
@@ -132,7 +138,7 @@ theorem privateHelper (hs : s < 2^256) (hd : 0 < d) :
 theorem getters (state : Snapshot) (id : UniverseId) (d : Word) (valid : 1 < d.val)
     (read : readSupply state id = some s) :
     getForkThresholdAttoRep state id d = some (fork s d.val) ∧
-    getNonDecisionThresholdAttoRep state id d = some (fork s (2*d.val)) := by
+    nonDecisionOfFork state id d = some (fork s (2*d.val)) := by
   have pos : 0 < d.val := by omega
   have hs := supplyFits state id read
   have forkCall : getForkThresholdAttoRep state id d = some (fork s d.val) := by
@@ -141,12 +147,13 @@ theorem getters (state : Snapshot) (id : UniverseId) (d : Word) (valid : 1 < d.v
   have halfFits : fork s d.val / 2 + fork s d.val % 2 < 2^256 := by omega
   refine ⟨forkCall, ?_⟩
   rw [← nonDecision_eq s d.val pos]
-  simp [getNonDecisionThresholdAttoRep, forkCall, wordDiv, wordMod, checkedAdd, halfFits, nonDecision]
+  simp [nonDecisionOfFork, nonDecisionThresholdAttoRep, forkCall, wordDiv, wordMod, checkedAdd, halfFits,
+    nonDecision]
 
 theorem ceilings (state : Snapshot) (id : UniverseId) (d : Word) (valid : 1 < d.val)
     (read : readSupply state id = some s) (k : Nat) :
     ((∃ t ≤ k, getForkThresholdAttoRep state id d = some t) ↔ s ≤ k * d.val) ∧
-    ((∃ t ≤ k, getNonDecisionThresholdAttoRep state id d = some t) ↔ s ≤ k * (2*d.val)) := by
+    ((∃ t ≤ k, nonDecisionOfFork state id d = some t) ↔ s ≤ k * (2*d.val)) := by
   have results := getters state id d valid read
   have forkCeil := fork_le s d.val k (by omega)
   have nonDecisionCeil := fork_le s (2*d.val) k (by omega)
@@ -158,7 +165,7 @@ theorem catalogue (snapshots : Nat → Snapshot) (id : UniverseId) (d : Word)
     (valid : 1 < d.val) (positive : 0 < s)
     (reads : ∀ loss ≤ s, readSupply (snapshots loss) id = some (s - loss)) :
     let forkAt := fun loss => getForkThresholdAttoRep (snapshots loss) id d
-    let nonDecisionAt := fun loss => getNonDecisionThresholdAttoRep (snapshots loss) id d
+    let nonDecisionAt := fun loss => nonDecisionOfFork (snapshots loss) id d
     let step := fun (getter : Nat → Option Nat) (divisor : Nat) =>
       let delta := 1 + (s - 1) % divisor
       delta ≤ s ∧ getter delta = some (fork s divisor - 1) ∧

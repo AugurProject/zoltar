@@ -1,6 +1,6 @@
 # Reviewed PR3 migration inputs
 
-Many invariant replays authenticate current proof and driver files by byte equality with a historical Zoltar revision. The move to [DarkFlorist/solidity-lean](https://github.com/DarkFlorist/solidity-lean) `53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42` and Lean 4.36.0 changes some of those files. [`pr3_reviewed.py`](pr3_reviewed.py) lets those replays accept the reviewed migrated bytes without weakening any other equality check.
+Many invariant replays authenticate current proof and driver files by byte equality with a historical Zoltar revision. The move to [DarkFlorist/solidity-lean](https://github.com/DarkFlorist/solidity-lean) `e35dfa436c3855f16a9ed15d251ec5c640dd4399` and Lean 4.36.0 changes some of those files. [`pr3_reviewed.py`](pr3_reviewed.py) lets those replays accept the reviewed migrated bytes without weakening any other equality check.
 
 [`sources.json`](sources.json) lists each migrated file under `formal/solidcore/` with two SHA-256 digests. `historical` is the digest of its bytes at the pre-migration commit `base`. `migrated` is the digest of its reviewed bytes after the migration. The rules are exact and fail closed:
 

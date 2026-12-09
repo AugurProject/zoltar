@@ -1,4 +1,4 @@
-# INV-50 purchase accounting at `69f7472544`
+# INV-50 purchase accounting
 
 For a successful ordinary purchase, let `C` be the raw collateral cash,
 `Q` the raw principal returned by the settlement book at the charge quote,
@@ -32,28 +32,35 @@ arithmetic requirements.
 files. The links below describe the manual source-to-model correspondence.
 
 - The [root](../../../../solidity/contracts/statoblast/SecurityPool.sol)
-  captures the configuration as immutables and uses its root-bound
-  [quote helper](../../../../solidity/contracts/statoblast/SecurityPoolPurchase.sol).
-  The helper reads the current universe book and calls
-  [`quoteMintPrincipal`](../../../../solidity/contracts/statoblast/SecurityPoolSettlementPricing.sol#L81).
+  captures the configuration as immutables.
+  [Services `purchaseQuote`](../../../../solidity/contracts/statoblast/SecurityPoolServices.sol#L54)
+  reads the current universe book and calls
+  [`quoteMintPrincipal`](../../../../solidity/contracts/statoblast/SecurityPoolSettlementPricing.sol#L78).
   The empty-book branch returns cash. The other branch calls
   [`rawValue`](../../../../solidity/contracts/statoblast/SecurityPoolSettlementMath.sol#L22)
-  with ceiling rounding. The helper uses this returned principal in the
-  minimum with cash, then applies the period ceiling and the configured floor.
-- [Services](../../../../solidity/contracts/statoblast/SecurityPoolServices.sol#L49)
+  with ceiling rounding. The quote uses this returned principal in the
+  minimum with cash, then applies the period ceiling
+  ([`_periodFee`](../../../../solidity/contracts/statoblast/SecurityPoolServices.sol#L59))
+  and the configured floor.
+- [Services `purchase`](../../../../solidity/contracts/statoblast/SecurityPoolServices.sol#L98)
   prepares the canonical question ledger, checkpoints capital, and then
-  quotes `F`. It enforces the buyer's fee budget, pulls cash and fee, and
-  checks available capacity. The capacity helper checks fork readiness,
+  quotes `F`. It enforces the buyer's fee budget, pulls the cash to
+  settlement and the fee `F` from the buyer directly into the capital ledger,
+  and checks available capacity. The capacity helper checks fork readiness,
   fork status, price validity and cash funding before computing active
   eligible commitment less demand, floored at zero. These reads govern
-  admission after the charge quote.
-- Services forwards the charged fee through
-  [the ledger mint callback](../../../../solidity/contracts/statoblast/QuestionLedger.sol#L181).
-  The mint consumes the prepared cash authorization. The authenticated
-  callback clears the preparation and funds the same fee via
-  [`fundVestedFees`](../../../../solidity/contracts/statoblast/SecurityPoolCapitalLedger.sol#L345).
-  The collateral pulls check exact token balance changes. A zero fee
-  skips stream funding.
+  admission after the charge quote. Services stores `F` in `currentPurchase`.
+- [The ledger mint](../../../../solidity/contracts/statoblast/QuestionLedger.sol#L252)
+  consumes the prepared cash authorization and calls back
+  [`completePurchaseFunding`](../../../../solidity/contracts/statoblast/SecurityPoolServices.sol#L117),
+  which clears the preparation and funds the stored `F`, not any caller-supplied
+  amount, through
+  [`fundVestedFees`](../../../../solidity/contracts/statoblast/SecurityPoolCapitalLedger.sol#L346)
+  into the purchase-fee schedule. The collateral pulls check exact token
+  balance changes. A zero fee skips stream funding. **The amount vested is
+  therefore exactly the amount pulled into the capital ledger**; this link is
+  manual source correspondence, and `fundedPurchaseVests` proves the vesting side:
+  once both schedules reach their last expiries the funded fee is fully released.
 
 This correspondence assumes successful calls through the canonical root,
 Services, question ledger, settlement and capital contracts with their
@@ -68,13 +75,13 @@ The comparison follows the settlement state through the commitment update
 and then through the purchase. Match the root, universe, book, question,
 positive purchase cash and fee configuration across the two paths.
 
-1. [`_setCommitment`](../../../../solidity/contracts/statoblast/SecurityPoolCapitalLedger.sol#L217)
+1. [`_setCommitment`](../../../../solidity/contracts/statoblast/SecurityPoolCapitalLedger.sol#L219)
    checks that the universe is open and checkpoints before settling the
    owner or changing commitment weights. On the active path,
    [`_checkpointAccounting`](../../../../solidity/contracts/statoblast/SecurityPoolCapitalLedger.sol#L305)
    calls Services through the earlier of capital effective time and
    `priceValidUntil`, then credits the two vesting streams to capital.
-   [Services](../../../../solidity/contracts/statoblast/SecurityPoolServices.sol#L123)
+   [Services](../../../../solidity/contracts/statoblast/SecurityPoolServices.sol#L182)
    reads the book clock and sealed flag, converts the cutoff to security
    pool time, and caps it at the current security pool time. For an
    unsealed book it first pauses enabled fees if the cutoff precedes
@@ -84,17 +91,17 @@ positive purchase cash and fee configuration across the two paths.
    demand at each of these steps. Accrual can change book cash, book units,
    and fee carry. Collection debits the separate fee escrow, and Services
    credits capital and synchronizes demand from the resulting book cash.
-   See [fee-mode changes and checkpoints](../../../../solidity/contracts/statoblast/SecurityPoolSettlementBook.sol#L287),
-   [aggregate accrual](../../../../solidity/contracts/statoblast/SecurityPoolSettlementBook.sol#L414),
-   and [fee collection](../../../../solidity/contracts/statoblast/SecurityPoolSettlement.sol#L301).
+   See [fee-mode changes and checkpoints](../../../../solidity/contracts/statoblast/SecurityPoolSettlementBook.sol#L343),
+   [aggregate accrual](../../../../solidity/contracts/statoblast/SecurityPoolSettlementBook.sol#L430),
+   and [fee collection](../../../../solidity/contracts/statoblast/SecurityPoolSettlement.sol#L303).
 2. After that checkpoint, owner settlement, index changes, cure and
    retirement affect capital accounting. Growth's report authorization
    and exposure validation read the price feed. These operations preserve
    the checkpoint's settlement book and question reads. The commitment
    change can affect eligibility and fee allocation to providers.
-   See [owner settlement](../../../../solidity/contracts/statoblast/SecurityPoolCapitalState.sol#L169)
-   and [growth authorization](../../../../solidity/contracts/statoblast/SecurityPoolCapitalLifecycleDelegate.sol#L75).
-3. [Services purchase](../../../../solidity/contracts/statoblast/SecurityPoolServices.sol#L49)
+   See [owner settlement](../../../../solidity/contracts/statoblast/SecurityPoolCapitalState.sol#L174)
+   and [growth authorization](../../../../solidity/contracts/statoblast/SecurityPoolCapitalLifecycleDelegate.sol#L70).
+3. [Services purchase](../../../../solidity/contracts/statoblast/SecurityPoolServices.sol#L98)
    prepares the canonical question ledger, checkpoints capital again, and
    reads the charge quote before pulling either collateral amount.
    Match preparation on the two paths. With a ready universe and an
@@ -104,8 +111,8 @@ positive purchase cash and fee configuration across the two paths.
    used by the purchase checkpoint must account for preparation's effects.
    The mint callback's `setDemand` checkpoint and the funding checkpoint
    occur after Services has fixed the charge.
-   See [purchase preparation](../../../../solidity/contracts/statoblast/SecurityPool.sol#L340)
-   and [the mint callback](../../../../solidity/contracts/statoblast/SecurityPoolServices.sol#L77).
+   See [purchase preparation](../../../../solidity/contracts/statoblast/SecurityPool.sol#L282)
+   and [the mint callback](../../../../solidity/contracts/statoblast/SecurityPoolServices.sol#L117).
 
 **The catalogue-wide no-discount clause remains open for unmatched checkpoint
 histories.** Equal settlement reads imply equal charges, as do two quotes
@@ -133,7 +140,7 @@ shared final timestamp alone does not establish a match. An earlier
 checkpoint may split the fee conversion, moving cash, units and carry
 before the purchase checkpoint.
 
-At the quote, [`scaledQuestion`](../../../../solidity/contracts/statoblast/SecurityPoolSettlementBook.sol#L110)
+At the quote, [`scaledQuestion`](../../../../solidity/contracts/statoblast/SecurityPoolSettlementBook.sol#L121)
 materializes the target question's units from stored units, its rate
 and interval, the book fee clock and funded seconds. The quote uses
 those units, outstanding outcome supply and stored fee-principal weight,
@@ -158,58 +165,55 @@ when both raw principals reach the cash cap. The checkpoint argument is
 manual source correspondence. Lean checks the relational arithmetic at
 the actual post-checkpoint quote reads.
 
-## Stream duration and denominations
+## Stream duration and vesting
 
-The root creates the purchase stream with `P` and the resolution stream
-with its separate configuration. The
-[deployer](../../../../solidity/contracts/statoblast/SecurityPoolModuleDeployers.sol#L52)
-initializes the fresh authorized purchase stream clone with `P`, and
-capital stores that clone as `feeStreams`. The ordinary fee path checkpoints
-and calls `feeStreams.addStream(F)`.
+The root creates the fee-stream clone and the capital ledger initializes it
+with the purchase-fee period `P` and the separate resolution-fee period
+([SecurityPool](../../../../solidity/contracts/statoblast/SecurityPool.sol#L321),
+[fee streams](../../../../solidity/contracts/statoblast/SecurityPoolCapitalFeeStreams.sol#L38)).
+The two schedules share one release time. The ordinary fee path checkpoints
+and calls `feeStreams.addStream(PURCHASE_FEES, F)`.
 
 `ordinaryFunding` applies
-[INV-08's reachable transition](../../inv08/Current/Inv08Current.lean)
-from a correctly initialized clone with duration `P`. Funding requires
-`F > 0`, a cursor checkpointed to the funding block timestamp `T`,
-`T + P < 2^48`, and outstanding plus `F` below `2^128`. These are
-successful stream funding premises in addition to quote arithmetic fit.
-The resulting deposit has stored expiry `T + P`, even when multiple
-deposits share an expiry record. The added contribution to the vesting
-numerator at a forward time `t` is exactly
-`F × min(t − T, P)` with denominator `P`. Thus its schedule begins at
-funding and saturates at the full budget at expiry. INV-08 accounts for
-whole-unit releases and the retained remainder on the combined stream
-history, with full release at or after the last stored expiry for a
-schedule that checkpoints through that time. Capital's allocation of
-released amounts to eligible providers is outside this stream calculation.
+[INV-08's two-schedule transition](../../inv08/Current/Inv08Current.lean)
+`PairReachable.fundPurchase` from a correctly initialized clone whose purchase
+schedule has duration `P`. Funding requires `F > 0`, the shared cursor
+checkpointed to the funding block timestamp `T`, `T + P < 2^48`, and purchase
+outstanding plus `F` below `2^128`. The resolution schedule is unchanged. The
+resulting deposit has stored expiry `T + P`, even when multiple deposits share
+an expiry record. The added contribution to the vesting numerator at a forward
+time `t` is exactly `F × min(t − T, P)` with denominator `P`
+(`ordinaryContribution`). Thus its schedule begins at funding and saturates at
+the full budget at expiry. INV-08 accounts for whole-unit releases and the
+retained remainder on the combined schedule history, with full release at or
+after the last stored expiries. Capital's allocation of released amounts to
+eligible providers is outside this stream calculation.
 
-The exact scheduled purchase rate is the rational `F / P` in raw
-collateral units per wall-clock second. The holding path calls
-`_periodFee` with period one and reads the scaled question
-`feePrincipalAttoEth` from `scaledQuestion`. The result is a rate in
-scaled settlement weight units per native fee second, subject to fee budget,
-reserve and horizon normalization. Fee weights convert through the book's
-cash and unit balances and scale, with fee carry. The ceiling lemma and
-the period-versus-seconds result in `PeriodFee.lean` concern rounding
-in a common denomination. At a unit conversion index, `scaled_period_comparison` compares the raw
-period charge with repeated scaled per-second charges after expressing both
-in scaled units. The raw charge is no larger precisely when its rounding
-excess times the scale is at most the per-second excess times the period.
-If the scaled per-second charge divides exactly, `exact_scaled_second`
-reduces that condition to exact divisibility of the raw period charge.
-**The catalogue’s provider-rate clause remains unproved.** The arithmetic
-condition can fail even at a unit conversion index. If the scaled
-per-second charge divides exactly and the raw period charge does not,
-the raw purchase schedule is faster in that comparison.
+## Release bound above the minimum
 
-A statement about actual provider receipts additionally needs to relate
-the cash-capped quote increment to the question’s holding principal.
-The holding path normalizes its rate and end against its fee budget,
-accrues over active native fee seconds, and converts debited weight using
-the book index and incoming fee remainder. Services credits whole raw
-timed fees to capital. The purchase stream runs in wall-clock time.
-A provider-level comparison must account for both paths’ whole-unit
-release and allocation to eligible positions at the comparison times.
+Above the minimum, `F = R` and the ceiling gives `F × D < B × A × P + D`.
+`releaseBound` (through `vestingBelowAccrual`) proves that at every elapsed
+`e` seconds after funding the fee's own vesting stays below the exact
+holding-rate accrual on that principal plus one raw unit:
+
+```text
+F × min(e, P) / P < B × A × e / D + 1        (as rationals)
+floor(F × min(e, P) / P) < B × A × e / D + 1  (in whole units)
+```
+
+"The amount it has released" is read per deposit: the fee's own linear
+vesting, exactly or floored to whole units. The contract releases one floor
+over the whole purchase schedule, whose cursor keeps the fractional remainder
+of earlier deposits. Attributing to a new fee every whole unit the schedule
+releases after it is funded is not bounded by this clause: with `A = 10,000`,
+`P = 86,400`, `B = 432,000` (so `F = 1,184`) funded after an older one-unit
+deposit whose remainder is `86,368 / 86,400`, the schedule releases two units
+in the next 73 seconds while the exact accrual is one unit. That remainder
+belongs to the older deposit.
+
+The earlier rational and scaled per-second comparisons
+(`period_vs_rounded_seconds`, `scaled_period_comparison`,
+`exact_scaled_second`) are retained as supplementary results.
 
 ## Checkpoint and provider comparisons
 
@@ -229,11 +233,11 @@ times to satisfy the comparison.
 
 ## Replay
 
-Use Lean 4.36.0, solc 0.8.35, Python 3 and the repository-pinned SolidCore
+Use Lean 4.36.0, solc 0.8.39, Python 3 and the repository-pinned SolidCore
 checkout with built Mathlib dependencies.
 
 ```bash
-LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 SOLIDCORE=/path/to/solidity-lean \
+LEAN=/path/to/lean SOLC_039=/path/to/solc-0.8.39 SOLIDCORE=/path/to/solidity-lean \
   bash formal/solidcore/inv50/Current/replay.sh
 ```
 

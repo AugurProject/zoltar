@@ -6,16 +6,16 @@ repo=$(cd "$here/../../../.." && pwd)
 : "${SC:?Set SC to the built pinned SolidCore checkout}"
 sc=$(cd "$SC" && pwd)
 lean=${LEAN:-lean}
-solc=${SOLC_035:-solc-0.8.35}
+solc=${SOLC_039:-solc-0.8.39}
 [[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]]
-[[ $("$solc" --version) == *'Version: 0.8.35+commit.47b9dedd.'* ]]
-test "$(git -C "$sc" rev-parse HEAD)" = 53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42
+[[ $("$solc" --version) == *'Version: 0.8.39+commit.ce47f2c8.'* ]]
+test "$(git -C "$sc" rev-parse HEAD)" = e35dfa436c3855f16a9ed15d251ec5c640dd4399
 solidcore_digest=$(
   cd "$sc"
   find SolidCore -type f -name '*.lean' -print0 |
     LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1
 )
-test "$solidcore_digest" = 516636124c30ae69cc7bb5c2d34f2c5b630497b337322b54c78644cac7030210
+test "$solidcore_digest" = 1da298306f93e0acab1734f9215ae6af154ed85ed6b10a42e2ce0c07eb3162ff
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/inv41-floor.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT

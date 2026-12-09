@@ -1,16 +1,17 @@
 # INV-50 ordinary provider credits
 
-Baseline `e6823a22e8efe654bd23bafa75ddbf5ba42f0b03`. This refinement proves
+Bound to main `4e35331bcc` (originally baseline `e6823a22e8`). This refinement proves
 a provider-level comparison for matched allocation states and checkpoints.
 It follows raw collateral through collection or release, proportional
 allocation, lazy fee tags, owner settlement and successful payout.
 
 ## Source correspondence
 
-- **Purchase fees.** Services pulls the charged fee, the canonical ledger
-  completes purchase funding, and Services passes the same fee to
-  `capital.fundVestedFees`. Capital pulls the fee and funds the authorized
-  purchase stream. [Current purchase accounting](../Current/README.md)
+- **Purchase fees.** Services pulls the charged fee from the buyer directly
+  into the capital ledger and stores it. The canonical ledger completes
+  purchase funding, and Services passes the stored fee to
+  `capital.fundVestedFees`, which funds the purchase-fee schedule of the
+  authorized fee-stream clone. [Current purchase accounting](../Current/README.md)
   supplies the charge and funding equations, including the zero-fee skip.
   In [Accounting.lean](Accounting.lean), `release_exact` uses the INV-08
   checkpoint invariant. The checkpoint returns cumulative whole vesting
@@ -124,56 +125,25 @@ specified counterfactual, with its initial tags, other calls and
 checkpoint order held fixed. The controls also check distinct
 eligibility floors and holding carry across collections.
 
-## Remaining catalogue obligations
+## Relation to the catalogue clause
 
-The catalogue compares the provider rate above the purchase minimum.
-To apply the refinement to that clause, establish the comparison
-window, the position and its qualifying capital state, and the two
-source inputs at the actual credit slots. In particular:
-
-1. Relate the cash-capped purchase quote increment to the holding
-   question's scaled principal on the same exposure. Show that the
-   hypothetical holding contribution is the relevant part of the
-   aggregate fee-integral delta, with a matched background or an
-   explicitly computed marginal against that background.
-2. Relate wall time since funding to the funded native fee intervals.
-   The holding rate uses a one-second ceiling. Its end is limited by the
-   held backing budget after reserve, the book horizon and end
-   granularity, and it can be normalized again when installed. Pauses,
-   stale price, sealing, schedule/finality and rate changes affect the
-   actual integral. The purchase schedule keeps vesting in wall time.
-3. Prove a raw-cash inequality at the matched allocation slot or prove
-   the order of the actual assigned amounts directly. For one holding
-   charge with empty starting escrow, the exact condition for a
-   purchase release `p` to be covered is
-   `p*S ≤ floor(W*net/U) + r` (`release_le_holding_iff`). This uses
-   the actual shared purchase-stream cursor and the actual incoming
-   holding carry. Across distinct conversions, retain the order of each
-   conversion, cash and unit updates, carry updates and collection.
-   At a unit conversion index, the existing
-   `scaled_period_comparison` still requires the raw purchase ceiling
-   excess times the scale to be at most the per-second ceiling excess
-   times the period. If the per-second scaled charge divides exactly
-   and the raw period charge rounds up, that arithmetic test fails.
-4. Match the actual capital call boundaries, starting fee tags,
-   eligibility and denominators, and account for resolution releases
-   and other collections. A bound on the sum of unmatched raw credits
-   gives no pointwise ordering at the individual allocation slots.
-   To compare paid balances specifically, match the claim timing and
-   establish successful delivery on both paths. For a cumulative
-   rate bound at every elapsed time, discharge these conditions at
-   every relevant prefix, with compatible intervening state changes.
-
-The unconditional catalogue-wide rate inequality remains open. This
-package proves the conditional provider refinement and cash bounds.
+Main's catalogue states the release clause per purchase: above the minimum, the
+amount the fee has released at any second is less than one raw unit above the
+exact holding-rate accrual on its principal. [Current purchase
+accounting](../Current/README.md) proves that bound for the fee's own vesting
+(`releaseBound`) and explains why the marginal attribution of the shared
+schedule's whole-unit releases is a different quantity. This package is a
+supplementary provider-level refinement: it follows the released cash through
+allocation, fee tags, owner settlement and payout for matched allocation states,
+and does not by itself compare provider receipts with holding fees.
 
 ## Replay
 
-From the repository root, with Lean 4.36.0, solc 0.8.35, Python 3 and the
+From the repository root, with Lean 4.36.0, solc 0.8.39, Python 3 and the
 repository-pinned SolidCore checkout with built Mathlib dependencies:
 
 ```sh
-LEAN=/path/to/lean SOLC_035=/path/to/solc-0.8.35 SOLIDCORE=/path/to/SolidCore \
+LEAN=/path/to/lean SOLC_039=/path/to/solc-0.8.39 SOLIDCORE=/path/to/SolidCore \
   bash formal/solidcore/inv50/Distribution/replay.sh
 ```
 

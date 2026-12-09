@@ -8,7 +8,7 @@ parent=formal/solidcore/inv43
 lean_bin=$(realpath -s "$(command -v "${LEAN:-lean}")")
 sc_source=$(realpath "${SC:?Set SC to the SolidCore Git checkout}")
 sc_build=$(realpath "${SC_BUILD:-$sc_source/.lake}")
-sc_pin=53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42
+sc_pin=e35dfa436c3855f16a9ed15d251ec5c640dd4399
 export LEAN="$lean_bin"
 export LEAN_NUM_THREADS=1
 unset LEAN_PATH LEAN_SRC_PATH

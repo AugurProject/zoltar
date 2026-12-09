@@ -5,7 +5,7 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 lean_prefix=$("${LEAN:-lean}" --print-prefix)
 lean="$lean_prefix/bin/lean"
-solc=$(realpath "$(command -v "${SOLC_035:-solc}")")
+solc=$(realpath "$(command -v "${SOLC_039:-solc}")")
 [[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]]
 
 scratch=$(realpath "${TMPDIR:-/tmp}")

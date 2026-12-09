@@ -9,6 +9,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
@@ -22,7 +23,7 @@ CLAIM = (
 )
 AUDITED = {
     'bounded_budget', 'current_budget', 'external_owner', 'wrapper_requires_feed',
-    'wrapper_uses_funder', 'dispatch_exact', 'completion_independent_of_settler',
+    'wrapper_uses_funder', 'wrapper_requires_listed', 'dispatch_exact', 'completion_independent_of_settler',
     'ordered_completion', 'eligible_call_uses_funder',
     'completed_failure_preserves_prefix_and_runs_suffix',
 }
@@ -148,21 +149,32 @@ def numeric_constant(source, name):
 def method_identifiers(solc):
     path = CONTRACTS + 'SecurityPoolCapitalLedger.sol'
     version = subprocess.check_output([solc, '--version'], text=True)
-    if '0.8.35+commit.47b9dedd' not in version:
-        raise ValueError('Expected native solc 0.8.35')
-    request = {'language': 'Solidity', 'sources': {path: {'urls': [path]}}, 'settings': {
-        'outputSelection': {path: {'SecurityPoolCapitalLedger': ['evm.methodIdentifiers']}},
+    if '0.8.39+commit.ce47f2c8' not in version:
+        raise ValueError('Expected native solc 0.8.39')
+    # Compile with the main profile's sources (solidity/ts/compile.ts createMainCompilerSources).
+    sys.path.insert(0, str(HERE.parent / 'shared'))
+    from main_sources import main_compiler_sources
+    sources = {name: {'content': text} for name, text in main_compiler_sources(REPO / 'solidity').items()}
+    target = path.removeprefix('solidity/')
+    request = {'language': 'Solidity', 'sources': sources, 'settings': {
+        'outputSelection': {target: {'SecurityPoolCapitalLedger': ['evm.methodIdentifiers']}},
     }}
-    result = json.loads(subprocess.check_output([solc, '--base-path', '.', '--standard-json'],
-                         input=json.dumps(request), text=True, cwd=REPO))
+    result = json.loads(subprocess.check_output([solc, '--standard-json'], input=json.dumps(request), text=True))
+    if 'contracts' not in result:
+        raise ValueError(json.dumps(result.get('errors'))[:2000])
+    path = target
     return result['contracts'][path]['SecurityPoolCapitalLedger']['evm']['methodIdentifiers']
 
 
 def generate_source(sources, identifiers):
     feed = sources[CONTRACTS + 'SharedPoolPriceFeed.sol']
     types = sources[CONTRACTS + 'OraclePriceTypes.sol']
-    body = re.search(r'function _isReportOperation\(.*?\{(.*?)\}', feed, re.S)[1]
-    selectors = re.findall(r'selector == SecurityPoolCapitalLedger\.(\w+)\.selector', body)
+    # The ledger wrapper, not the feed, admits only these selectors.
+    ledger = sources[CONTRACTS + 'SecurityPoolCapitalLedger.sol']
+    body = re.search(r'function _isReportOperation\(.*?\{(.*?)\}', ledger, re.S)[1]
+    selectors = re.findall(r'selector == this\.(\w+)\.selector', body)
+    if not selectors or len(selectors) != body.count('selector =='):
+        raise ValueError('Unexpected report operation allowlist')
     words = []
     for name in selectors:
         matches = [word for sig, word in identifiers.items() if sig.split('(', 1)[0] == name]

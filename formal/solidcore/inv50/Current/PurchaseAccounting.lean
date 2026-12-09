@@ -124,21 +124,94 @@ theorem idleCapacityIndependence_fromSettlementReads
 
 open Inv08 Inv08.Current
 
-/-- A successful nonzero funding call appends a logical deposit with expiry
-    funding time plus period, including when it merges a stored expiry record. -/
-theorem ordinaryFunding {s : State} {history : List Deposit} {paid wallTime : Nat}
+/-- A successful nonzero funding call appends a logical deposit to the purchase-fee
+    schedule with expiry funding time plus period, including when it merges a stored
+    expiry record. The resolution-fee schedule is unchanged. -/
+theorem ordinaryFunding {p : Pair} {hp hr : List Deposit} {pp pr wallTime : Nat}
     (cash principal bps period minimumFee : Nat)
-    (trace : Reachable s history paid) (configured : s.duration = period)
-    (wall : wallTime = s.through) (endFit : wallTime + period < 2^48)
+    (trace : PairReachable p hp pp hr pr) (configured : p.purchase.duration = period)
+    (wall : wallTime = p.through) (endFit : wallTime + period < 2^48)
     (nonzero : 0 < purchaseFee cash principal bps period minimumFee)
-    (cap : s.outstanding + purchaseFee cash principal bps period minimumFee < 2^128) :
+    (cap : p.purchase.outstanding + purchaseFee cash principal bps period minimumFee < 2^128) :
     let fee := purchaseFee cash principal bps period minimumFee
-    let post := addStream s fee
-    Reachable post (history ++ [⟨nextId s, ⟨wallTime, fee⟩⟩]) paid ∧
-    post.duration = period ∧ ends post (nextId s) = wallTime + period := by
+    let post : Pair := ⟨addStream p.purchase fee, p.resolution⟩
+    PairReachable post (hp ++ [⟨nextId p.purchase, ⟨p.purchase.through, fee⟩⟩]) pp hr pr ∧
+    post.purchase.duration = period ∧ ends post.purchase (nextId p.purchase) = wallTime + period := by
   subst wallTime
   subst period
-  exact ⟨Reachable.fund trace rfl endFit nonzero cap, rfl, by simp [ends, addStream]⟩
+  exact ⟨PairReachable.fundPurchase trace rfl endFit nonzero cap, rfl,
+    by simp [ends, addStream, Pair.through]⟩
+
+/-- The deposit appended by a funding call is the fee itself, so once both schedules
+    reach their last expiries the whole fee has vested along with every earlier deposit. -/
+theorem fundedPurchaseVests {p : Pair} {hp hr : List Deposit} {pp pr : Nat} (fee : Nat)
+    (trace : PairReachable p hp pp hr pr) (schedule : Schedule p.through times stop)
+    (purchaseExpiry : ends p.purchase p.purchase.last ≤ stop)
+    (resolutionExpiry : ends p.resolution p.resolution.last ≤ stop)
+    (funded : ∃ d ∈ hp, d.stream.budget = fee) :
+    pp + pr + (p.run times).2 = totalRate (streams hp) + totalRate (streams hr) ∧
+      fee ≤ totalRate (streams hp) ∧
+      (p.run times).1.purchase.outstanding = 0 := by
+  obtain ⟨paid, zero, _⟩ := pairFullVesting trace schedule purchaseExpiry resolutionExpiry
+  refine ⟨paid, ?_, zero⟩
+  obtain ⟨d, mem, rfl⟩ := funded
+  clear trace schedule purchaseExpiry resolutionExpiry paid zero
+  induction hp with
+  | nil => simp at mem
+  | cons x xs ih =>
+    simp only [streams, List.map_cons, totalRate, List.sum_cons, List.mem_cons] at mem ih ⊢
+    rcases mem with rfl | tail
+    · omega
+    · have := ih tail
+      omega
+
+/-- If `F · D < B · A · P + D`, then vesting `F` linearly over `P` seconds stays below the
+    exact accrual `B · A · e / D` plus one unit at every elapsed `e`, as a rational and after
+    flooring to whole units. -/
+theorem vestingBelowAccrual (F B A P D e : Nat) (positive : 0 < P) (dpos : 0 < D)
+    (charge : F * D < B * A * P + D) :
+    F * min e P * D < (B * A * e + D) * P ∧ F * min e P / P * D < B * A * e + D := by
+  have exact : F * min e P * D < (B * A * e + D) * P := by
+    rcases Nat.eq_zero_or_pos (min e P) with zero | pos
+    · rw [zero, Nat.mul_zero, Nat.zero_mul]
+      exact Nat.mul_pos (Nat.add_pos_right _ dpos) positive
+    · have le_e : min e P ≤ e := Nat.min_le_left ..
+      have le_p : min e P ≤ P := Nat.min_le_right ..
+      calc F * min e P * D
+          = F * D * min e P := by rw [Nat.mul_right_comm]
+        _ < (B * A * P + D) * min e P := Nat.mul_lt_mul_of_pos_right charge pos
+        _ = B * A * min e P * P + D * min e P := by
+            rw [Nat.add_mul, Nat.mul_right_comm (B * A) P, Nat.mul_comm D]
+        _ ≤ B * A * e * P + D * P :=
+            Nat.add_le_add (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ le_e))
+              (Nat.mul_le_mul_left _ le_p)
+        _ = (B * A * e + D) * P := (Nat.add_mul ..).symm
+  refine ⟨exact, ?_⟩
+  have floor := Nat.div_mul_le_self (F * min e P) P
+  have scaled : F * min e P / P * D * P < (B * A * e + D) * P := by
+    calc F * min e P / P * D * P
+        = F * min e P / P * P * D := Nat.mul_right_comm ..
+      _ ≤ F * min e P * D := Nat.mul_le_mul_right _ floor
+      _ < _ := exact
+  exact Nat.lt_of_mul_lt_mul_right scaled
+
+/-- Above the minimum the fee is the rounded-up period charge on base `B` at annual rate
+    `A` over period `P`. Its own vesting after `e` seconds, `fee · min(e, P) / P`, is less
+    than one raw unit above the exact holding-rate accrual `B · A · e / D` on that base,
+    both as a rational and after flooring to whole units. -/
+theorem releaseBound (cash principal bps period minimumFee e : Nat) (positive : 0 < period)
+    (above : minimumFee < periodCharge (purchaseBase cash principal) bps period) :
+    purchaseFee cash principal bps period minimumFee * min e period * denominator <
+        (purchaseBase cash principal * bps * e + denominator) * period ∧
+      purchaseFee cash principal bps period minimumFee * min e period / period * denominator <
+        purchaseBase cash principal * bps * e + denominator := by
+  have fee : purchaseFee cash principal bps period minimumFee =
+      periodCharge (purchaseBase cash principal) bps period := Nat.max_eq_right above.le
+  have ceiling := (ceiling_and_minimum cash principal bps period minimumFee).2.1
+  rw [fee]
+  apply vestingBelowAccrual _ _ _ _ _ _ positive (by decide)
+  rw [← Nat.mul_assoc] at ceiling
+  exact ceiling
 
 /-- The added deposit contributes this exact numerator on top of older deposits.
     The shared period is the denominator until INV-08 releases whole units. -/
@@ -173,6 +246,7 @@ run_cmd
     ``Inv50.Current.configuredWidths, ``Inv50.Current.idleCapacityIndependence,
     ``Inv50.Current.idleCapacityIndependence_cashCapped, ``Inv50.Current.settlementReads_sameBase,
     ``Inv50.Current.idleCapacityIndependence_fromSettlementReads, ``Inv50.Current.ordinaryFunding,
+    ``Inv50.Current.fundedPurchaseVests, ``Inv50.Current.vestingBelowAccrual, ``Inv50.Current.releaseBound,
     ``Inv50.Current.ordinaryContribution, ``Inv50.Current.ordinaryContribution_full] do
     let axioms ← Lean.collectAxioms name
     unless axioms.all allowed.contains do

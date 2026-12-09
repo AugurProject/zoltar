@@ -17270,7 +17270,7 @@
 		"SolidCore.Solidity.Ast": {
 			"root": "solidcore",
 			"relative_path": "SolidCore/Solidity/Ast.lean",
-			"sha256": "15e9f80cc667a2408008e75dd8b915f0d86b2a5c9ee7c43703786429a62f29e5"
+			"sha256": "e5434dc11d01ad422de169aafdac2aad92bfc580883b7f9eec9e2ef26b6f0894"
 		},
 		"SolidCore.Solidity.Checked": {
 			"root": "solidcore",
@@ -17370,7 +17370,7 @@
 		"SolidCore.Solidity.TypeCheck": {
 			"root": "solidcore",
 			"relative_path": "SolidCore/Solidity/TypeCheck.lean",
-			"sha256": "c2654a8d20d078a74e092ee910373db6c7d456e129ceb90155e1a6a3eb616209"
+			"sha256": "5b7c07eee6d454c07a80170a777f05c5913bdf4251cf11e4719afef0c2edc155"
 		},
 		"Std": {
 			"root": "toolchain",
@@ -27127,8 +27127,8 @@
 		"Inv48RawPriceMonotoneAudit"
 	],
 	"inv39_registry_sha256": "6dbd8188098a2a074c691cff017fd0220e1a6084874b8c0a2284b0b0467ce299",
-	"solidcore_revision": "53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42",
+	"solidcore_revision": "e35dfa436c3855f16a9ed15d251ec5c640dd4399",
 	"lean_version": "4.36.0",
-	"closure_sha256": "1548c5760526021ab0499f8a73ca8aaff569146317e850a508ec355f4f009283",
+	"closure_sha256": "e5bef6a5e4533cd9925743dd9b8ec1122c206a534eea613445f6332b1685be84",
 	"lean_binary_sha256": "db7f559d05795e7af52e42bc966c90240a39dcb9712161c54c97afa546e20c00"
 }

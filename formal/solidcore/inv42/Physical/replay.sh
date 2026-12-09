@@ -8,14 +8,14 @@ repo=$(cd "$formal/../.." && pwd -P)
 cd "$repo"
 sha256sum --strict -c "$parent/solidity-inputs.sha256"
 sed -n '/id="inv-42"/,/<\/details>/p' docs/reference/invariants.html |
-  sha256sum --strict -c <(printf '%s  -\n' f8942748372868f3683f796a369cfbf6d14e6cd02445126a4cafc7610a147955)
+  sha256sum --strict -c <(printf '%s  -\n' 2ed4077893e32de7d13d1ad521557a1f9021e9004d5ffbbaa052f6ef97a27430)
 
 sc=$(cd "${SC:?Set SC to the built SolidCore checkout}" && pwd -P)
 prefix=$("${LEAN:-lean}" --print-prefix)
 lean="$prefix/bin/lean"
 export PATH="$prefix/bin:$PATH"
 [[ $("$lean" --githash) == 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9 ]]
-[[ $(git -C "$sc" rev-parse HEAD) == 53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42 ]]
+[[ $(git -C "$sc" rev-parse HEAD) == e35dfa436c3855f16a9ed15d251ec5c640dd4399 ]]
 unset LEAN_PATH LEAN_SRC_PATH
 core_path=$(cd "$sc" && "$prefix/bin/lake" env printenv LEAN_PATH)
 build=$(mktemp -d)

@@ -24,7 +24,7 @@ from lower import generate
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 REV = '9b1cb1725a7c53c85b4e02e3065b2d246efb02d1'
-CORE_REV = '53fe5fa010a49cde0e5a61d3d059a43b3c5f9f42'
+CORE_REV = 'e35dfa436c3855f16a9ed15d251ec5c640dd4399'
 REPORT = re.compile(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)")
 
 
