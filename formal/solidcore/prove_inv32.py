@@ -19,9 +19,15 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
     with TemporaryDirectory(prefix='inv32-') as directory:
         work = Path(directory)
         shutil.copyfile(model, work / 'Inv32Generated.lean')
-        # Require each public proof even if its entry module is accidentally removed.
-        entries = [(number, f'Inv{number}Proved.lean') for number in range(32, 37)]
-        entries.append((37, 'Inv37Backing.lean'))
+        # Require each public proof even if its entry module is accidentally removed. Main's quote
+        # bodies are refined by Inv32MainProved; Inv37MainGenerated instantiates INV-33, INV-34 and
+        # INV-37 with it. The modules for the pre-main bodies (inv32/HISTORICAL.md) stay staged but
+        # are built only when a required trading module imports them.
+        entries = [(32, 'Inv32MainProved.lean'), (33, 'Inv33Main.lean'), (35, 'Inv35Proved.lean'),
+                   (36, 'Inv36Proved.lean'), (37, 'Inv37MainGenerated.lean')]
+        trading = {32, 33, 37}
+        roots = set()
+        optional = set()
         if with_thresholds or with_streams:
             entries.append((40, 'Inv40GeneratedThresholds.lean'))
             zoltar = models / 'contracts/Zoltar.sol/Zoltar.lean'
@@ -54,29 +60,48 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
             proof_sources = here / f'inv{number}'
             if not (proof_sources / name).is_file():
                 raise FileNotFoundError(proof_sources / name)
+            roots.add(Path(name).stem)
             for source in proof_sources.glob('*.lean'):
                 shutil.copyfile(source, work / source.name)
+                (optional if number in trading else roots).add(source.stem)
         if with_pair:
             pair = 'TwoWayConstantProductPair'
             pair_model = models / 'contracts/trading' / (pair + '.sol') / (pair + '.lean')
             shutil.copyfile(pair_model, work / 'Inv37PairGenerated.lean')
-            if not (here / 'pair/Inv37PairGuard.lean').is_file():
-                raise FileNotFoundError(here / 'pair/Inv37PairGuard.lean')
+            if not (here / 'pair/Inv37PairSwap.lean').is_file():
+                raise FileNotFoundError(here / 'pair/Inv37PairSwap.lean')
+            roots.update(('Inv37PairGenerated', 'Inv37PairSwap'))
             for source in (here / 'pair').glob('*.lean'):
                 shutil.copyfile(source, work / source.name)
+                optional.add(source.stem)
+        staged = {source.stem for source in work.glob('*.lean')}
+        roots.update(staged - optional)
         if with_reputation:
             stage_reputation(models, work)
+            roots.update(source.stem for source in work.glob('*.lean') if source.stem not in staged)
         modules = {source.stem: source for source in work.glob('*.lean')}
-        deps = TopologicalSorter()
-        for name, source in modules.items():
-            imports = [
+        imports = {
+            name: [
                 module
                 for line in source.read_text().splitlines()
                 if line.startswith('import ')
                 for module in line.split()[1:]
                 if module in modules
             ]
-            deps.add(name, *imports)
+            for name, source in modules.items()
+        }
+        required, pending = set(), list(roots)
+        while pending:
+            name = pending.pop()
+            if name not in required:
+                required.add(name)
+                pending.extend(imports[name])
+        skipped = sorted(set(modules) - required)
+        if skipped:
+            print('Not imported by a required module:', ' '.join(skipped), flush=True)
+        deps = TopologicalSorter()
+        for name in required:
+            deps.add(name, *imports[name])
         lean_path = subprocess.check_output(
             ['lake', 'env', 'printenv', 'LEAN_PATH'], text=True, cwd=solidcore
         ).strip()

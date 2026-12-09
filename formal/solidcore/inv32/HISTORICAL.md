@@ -18,24 +18,32 @@ Main's quotes are modelled by `Inv32.quoteExactInput` / `Inv32.quoteExactOutput`
 `Inv32Source`. INV-33, INV-34 and INV-37 swap backing are proved over that model in
 `inv33/Inv33Main`, `inv37/Inv37SwapMain` and `pair/Inv37PairMain`. Each also has a
 `…_of_refinement` form for the generated harness that assumes
-`Inv32Source.ForwardRefines` (and `InverseSound` for exact output). Those two
-refinements are not yet proved for main's bodies, so the generated-contract trading
-claims stay open until they are.
+`Inv32Source.ForwardRefines` (and `InverseSound` for exact output). Both refinements are
+proved for main's bodies below.
 
-## Execution refinement for main (in progress)
+## Execution refinement for main
 
-`ForwardRefines` and `InverseSound` for main's quote bodies are not proved yet, so
-INV-32, INV-33, INV-34 and the INV-37 swap sentence remain uncovered at the
-execution level. Two modules hold the parts proved so far:
+`Inv32MainProved` proves `Inv32Source.ForwardRefines` and `Inv32Source.InverseSound` for main's
+generated quote bodies, and `minimumGrossInput` from them. `inv37/Inv37MainGenerated` and
+`pair/Inv37PairSwap` instantiate the INV-33, INV-34 and INV-37 `…_of_refinement` theorems
+with these proofs. The chain, bottom up:
 
-- `Inv32MainArith`, over `Nat`:
-  - `_scaledProduct` and `_canBuy`, written as main lowers them, decide exactly
-    `x*q*10000 ≤ a*(y-q)*f` (`canBuy_iff`);
-  - both search targets equal the `Inv32Source` models (`forwardThreshold`,
-    `inverseThreshold`, `forwardModel`, `inverseModel`).
-- `Inv32LowerSearch`: the lower-midpoint loop that `quoteExactOutput` uses.
+- `Inv32MainBodies`: the generated `_scaledProduct`, `_canBuy`, `quoteExactInput` and
+  `quoteExactOutput` library bodies and both harness entry points, checked against the table;
+- `Inv32ScaledExec`, `Inv32CanBuyExec`: the two helpers return `Inv32MainArith.scaled` and
+  `Inv32MainArith.canBuy` for all words (with `q ≤ y` for `_canBuy`);
+- `Inv32QuoteInShape`/`Loop`/`Exec`/`Call` and `Inv32QuoteOutShape`/`Loop`/`Exec`/`Call`: guards,
+  the direct `Math.mulDiv` branches, both binary searches (`Inv32Loop.binarySearch`,
+  `Inv32LowerSearch.lowerSearch`) and the harness wrappers, each returning the `Inv32` model value
+  or reverting exactly when it is `none`;
+- `Inv32MainWords`: checked word arithmetic used by those bodies;
+- `Inv32MainObserved`: the one-word public call observation and `forwardRefines`.
 
-Still needed:
-- the `_scaledProduct`, `_canBuy` and quote body executions on the generated model;
-- single-word observation and dispatch;
-- the two refinement theorems themselves.
+The proofs use only `propext`, `Classical.choice`, `Quot.sound` and the `native_decide`/`bv_decide`
+evaluation axioms of the generated-model bindings, as the audits in `Inv32MainProved` check.
+
+`prove_inv32.py` requires `Inv32MainProved`, `Inv33Main`, `Inv35Proved`, `Inv36Proved`,
+`Inv37MainGenerated` and, with `--with-pair`, `pair/Inv37PairSwap`. It builds every module they
+import and every staged non-trading module, and prints the staged trading modules that nothing
+required imports. On main those are the historical modules listed above. Shared helpers such
+as `CheckedWordCall` are also printed when no selected flag needs them.
