@@ -478,7 +478,7 @@ export const coreContractReferences: ContractReference[] = [
 					},
 				],
 				preconditions: 'Parent is a canonical question ledger (`Parent pool is not canonical`); the security pool has no ledger of the question in the target universe yet (`Question ledger already deployed`); the ledger initialization succeeds.',
-				signals: 'A newly deployed feed emits `SharedPriceFeedRegistered`; `DeployQuestionLedger`.',
+				signals: 'In emitted order: `SharedPriceFeedRegistered` when the branch feed is newly deployed, then `DeployQuestionLedger`.',
 			},
 		],
 	},

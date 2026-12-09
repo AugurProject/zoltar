@@ -35,7 +35,7 @@ export const questionForkerContractReference: ContractReference = {
 			],
 			preconditions:
 				'Canonical bound source; its universe has forked; the target universe\u2019s REP token exists, deployed by `Zoltar.ensureChild` or by `createChildUniverse` (`Native child not deployed`); the security pool recognizes a ready target branch and the source reporter identity. Factory and share-token bindings are verified.',
-			signals: 'When the target is new: `DeployQuestionLedger` from the factory, `SharedPriceFeedRegistered` when the branch feed is new, and then `SystemStateSet` with PoolForked from the child\u2019s settlement initialization when the target universe has already forked.',
+			signals: 'When the target is new, in emitted order: `SharedPriceFeedRegistered` when the branch feed is new, then `DeployQuestionLedger` from the factory, then `SystemStateSet` with PoolForked from the child\u2019s settlement initialization when the target universe has already forked.',
 		},
 		{
 			call: '`materializeSecurityPoolQuestion(source, targetUniverse)`',
