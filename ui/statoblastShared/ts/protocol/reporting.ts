@@ -188,11 +188,13 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 			parentWithdrawalEnabled: false,
 		}
 	}
-	const forkContinuationSnapshot = await readForkContinuation(client, escalationGameAddress)
+	// Every game read below shares the snapshot block, so the curve start, deadline and balances describe one state.
+	const at = block.number === undefined ? {} : { blockNumber: block.number }
+	const forkContinuationSnapshot = await readForkContinuation(client, escalationGameAddress, block.number)
 	const continuationTiming = forkContinuationSnapshot
 		? await Promise.all([
-				client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkResumed', args: [] }),
-				client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'fixedQuestionOutcome', args: [] }),
+				client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkResumed', args: [], ...at }),
+				client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'fixedQuestionOutcome', args: [], ...at }),
 			])
 		: undefined
 	const walletReportingStatePromise = loadViewerReportingWalletState(client, questionLedgerAddress, accountAddress)
@@ -202,46 +204,53 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 			functionName: 'startBondAttoRep',
 			address: escalationGameAddress,
 			args: [],
+			...at,
 		}),
 		client.readContract({
 			abi: statoblast_EscalationGame_EscalationGame.abi,
 			functionName: 'nonDecisionThresholdAttoRep',
 			address: escalationGameAddress,
 			args: [],
+			...at,
 		}),
-		readEscalationNativeStart(client, escalationGameAddress),
+		readEscalationNativeStart(client, escalationGameAddress, block.number),
 		client.readContract({
 			abi: statoblast_EscalationGame_EscalationGame.abi,
 			functionName: 'totalCostAttoRep',
 			address: escalationGameAddress,
 			args: [],
+			...at,
 		}),
 		client.readContract({
 			abi: statoblast_EscalationGame_EscalationGame.abi,
 			functionName: 'getBindingCapitalAttoRep',
 			address: escalationGameAddress,
 			args: [],
+			...at,
 		}),
-		readEscalationOutcomeState(client, escalationGameAddress, 'invalid'),
-		readEscalationOutcomeState(client, escalationGameAddress, 'yes'),
-		readEscalationOutcomeState(client, escalationGameAddress, 'no'),
+		readEscalationOutcomeState(client, escalationGameAddress, 'invalid', block.number),
+		readEscalationOutcomeState(client, escalationGameAddress, 'yes', block.number),
+		readEscalationOutcomeState(client, escalationGameAddress, 'no', block.number),
 		client.readContract({
 			abi: statoblast_EscalationGame_EscalationGame.abi,
 			functionName: 'getEscalationGameEndDate',
 			address: escalationGameAddress,
 			args: [],
+			...at,
 		}),
 		client.readContract({
 			abi: Zoltar_Zoltar.abi,
 			functionName: 'getForkTime',
 			address: getInfraContractAddresses().zoltar,
 			args: [universeId],
+			...at,
 		}),
 		client.readContract({
 			abi: statoblast_EscalationGame_EscalationGame.abi,
 			functionName: 'hasReachedNonDecision',
 			address: escalationGameAddress,
 			args: [],
+			...at,
 		}),
 		walletReportingStatePromise,
 	])
@@ -314,8 +323,7 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 		status: 'active',
 		systemState,
 		settlementState,
-		// A game with no deadline yet has not started its curve.
-		activationTime: nativeStart ?? escalationEndTime,
+		activationTime: nativeStart,
 		totalCostAttoRep,
 		forkContinuation: forkContinuationSnapshot,
 		forkResumed: continuationTiming?.[0],

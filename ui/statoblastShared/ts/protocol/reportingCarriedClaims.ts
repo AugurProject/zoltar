@@ -20,12 +20,12 @@ import { formatCurrencyBalanceWithUnit } from '@zoltar/ui-core-shared/lib/format
 type ReadContract = Pick<ReadClient, 'readContract'>
 const gameAbi = statoblast_EscalationGame_EscalationGame.abi
 
-export async function readForkContinuation(client: ReadContract, escalationGameAddress: Address) {
-	return await client.readContract({ abi: gameAbi, address: escalationGameAddress, functionName: 'forkContinuation', args: [] })
+export async function readForkContinuation(client: ReadContract, escalationGameAddress: Address, blockNumber?: bigint) {
+	return await client.readContract({ abi: gameAbi, address: escalationGameAddress, functionName: 'forkContinuation', args: [], ...(blockNumber === undefined ? {} : { blockNumber }) })
 }
 
-export async function readEscalationOutcomeState(client: ReadContract, escalationGameAddress: Address, outcome: ReportingOutcomeKey) {
-	return await client.readContract({ abi: gameAbi, address: escalationGameAddress, functionName: 'getOutcomeState', args: [getReportingOutcomeValue(outcome)] })
+export async function readEscalationOutcomeState(client: ReadContract, escalationGameAddress: Address, outcome: ReportingOutcomeKey, blockNumber?: bigint) {
+	return await client.readContract({ abi: gameAbi, address: escalationGameAddress, functionName: 'getOutcomeState', args: [getReportingOutcomeValue(outcome)], ...(blockNumber === undefined ? {} : { blockNumber }) })
 }
 
 /** The games a continuation carries deposits from: its source, that game's source, and so on. Only continuations have a source. */

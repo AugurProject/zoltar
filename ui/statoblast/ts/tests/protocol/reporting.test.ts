@@ -76,6 +76,9 @@ describe('reporting protocol client', () => {
 			undefined,
 		)
 		expect(waiting.reportingBlockedReason).toBe('Resume the continuation game before reporting.')
+		// No deadline means no curve start yet, not a start at the uint256 sentinel.
+		if (waiting.status === 'not-started') throw new Error('Expected an active reporting game')
+		expect(waiting.activationTime).toBeUndefined()
 		const fixed = await loadReportingDetails(
 			createActiveReportingClient(() => [], { resumedAt: 10n, fixedOutcome: 1 }),
 			questionLedgerAddress,
@@ -113,29 +116,29 @@ describe('reporting protocol client', () => {
 		expect(details.reportingBlockedReason).toBe('This branch inherits a fixed question outcome; new reports are closed.')
 	})
 
-	test('reads the curve start, deadline and display end date at one pinned block', async () => {
+	test('reads every game value of the snapshot at the snapshot block', async () => {
 		const base = createActiveReportingClient(() => [])
-		const pinnedReads: Array<[string, bigint | undefined]> = []
+		const gameReads: Array<[string, bigint | undefined]> = []
 		const client = {
 			...base,
-			getBlockNumber: async () => 77n,
+			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 77n }),
+			getBlockNumber: async () => {
+				throw new Error('The snapshot block is already known')
+			},
 			readContract: createReadContractStub(async request => {
 				const blockNumber = 'blockNumber' in request && typeof request.blockNumber === 'bigint' ? request.blockNumber : undefined
-				if (request.functionName === 'startTime' || request.functionName === 'finalAfter') pinnedReads.push([request.functionName, blockNumber])
+				if (request.address === escalationGameAddress) gameReads.push([request.functionName, blockNumber])
 				// An inherited game started before the branch: its deadline maps 1000 seconds later on the native clock.
-				if (request.functionName === 'getEscalationGameEndDate') {
-					pinnedReads.push([request.functionName, blockNumber])
-					return 1150n
-				}
+				if (request.functionName === 'getEscalationGameEndDate') return 1150n
 				return base.readContract(request)
 			}),
 		}
 		const details = await loadReportingDetails(client, questionLedgerAddress, undefined)
 		if (details.status === 'not-started') throw new Error('Expected an active reporting game')
 		expect(details.activationTime).toBe(1012n)
-		const nativeStartReads = pinnedReads.filter(([, blockNumber]) => blockNumber !== undefined)
-		expect(nativeStartReads.map(([name]) => name).sort()).toEqual(['finalAfter', 'getEscalationGameEndDate', 'startTime'])
-		expect(nativeStartReads.every(([, blockNumber]) => blockNumber === 77n)).toBe(true)
+		const snapshotReads = ['startTime', 'finalAfter', 'getEscalationGameEndDate', 'startBondAttoRep', 'totalCostAttoRep', 'getOutcomeState', 'forkContinuation']
+		for (const name of snapshotReads) expect(gameReads.filter(([read]) => read === name).length).toBeGreaterThan(0)
+		expect(gameReads.filter(([read]) => snapshotReads.includes(read)).every(([, blockNumber]) => blockNumber === 77n)).toBe(true)
 	})
 
 	test('requires child settlement when a fork lands exactly at the game end', async () => {
