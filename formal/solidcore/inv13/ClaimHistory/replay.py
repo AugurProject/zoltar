@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-BASELINE = 'fcaeb34162055f7a2498f729b3b17b9f1480fb40'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 CATALOGUE = (
     'For eligible recovery questions at a fixed source snapshot, neutral cash <code>N</code>, '
     'total units <code>U&gt;0</code>, question units <code>uᵢ</code>, supply <code>sᵢ&gt;0</code> '
@@ -25,20 +25,18 @@ CATALOGUE = (
 # statements, cumulativeShare's declarations and checked arithmetic, and pins
 # the transitive sources. These anchors bind the additional read/effect model.
 BOUNDARIES = {
-    'solidity/contracts/Zoltar.sol': {
-        'getForkChoiceDeadline': (
-            'uint256 forkTime = universes[universeId].forkTime',
-            'forkTime == 0 ? 0 : forkTime + Constants.FORK_CHOICE_TIME',
-        ),
-    },
     'solidity/contracts/statoblast/SecurityPoolForkCoordinator.sol': {
+        'getForkChoiceDeadline': (
+            'if (forkTime == 0 || !clock.ready) return 0',
+            'return Math.max(forkTime, clock.wallAnchor) + FORK_CHOICE_TIME',
+        ),
         '_freeze': (
             'if (fork.frozen) return',
-            '(fork.cash, fork.units) = securityPool.settlement().sealUniverse',
+            '(fork.cash, fork.units) = securityPool().settlement().sealUniverse',
             'fork.frozen = true',
         ),
         'choose': (
-            'block.timestamp < zoltar.getForkChoiceDeadline(source)',
+            'block.timestamp < _choiceDeadline(source)',
             'fork.assignedCash += branch.parentCash - previousCash',
         ),
         '_recoveryQuestion': (
@@ -55,13 +53,13 @@ BOUNDARIES = {
         'bookIds': ('return universes[universeId].bookId',),
         'sealUniverse': (
             'ledger.sealForFork(bookId, timestamp)',
-            'cashAttoEth = _collectFees(bookId).demandAttoEth',
+            'cashAttoEth = _collectFees(universeId, bookId).demandAttoEth',
             'units = ledger.scaledUnits(bookId)',
         ),
         'withdrawForkRecoveryCash': (
             'cashAttoEth <= universes[universeId].availableForkCashAttoEth',
             'universes[universeId].availableForkCashAttoEth -= cashAttoEth',
-            'Collateral.send(collateralToken, msg.sender, cashAttoEth)',
+            'Collateral.send(collateralToken(), msg.sender, cashAttoEth)',
         ),
     },
     'solidity/contracts/statoblast/SecurityPoolSettlementBook.sol': {
@@ -80,17 +78,17 @@ BOUNDARIES = {
     },
     'solidity/contracts/statoblast/SecurityPool.sol': {
         'getQuestionLedger': (
-            'questionOriginIds[questionId]',
-            'pool = factory.getQuestionLedger(origin, universeId)',
+            'pool = factory.getQuestionLedger(address(this), questionId, universeId)',
+            'if (address(pool) != address(0)) return pool',
         ),
     },
     'solidity/contracts/statoblast/tokens/ShareToken.sol': {
         '_liveRecoveryAuthority': (
             'canonicalQuestionLedgerByUniverse[sourceUniverse]',
-            'settlement.ledger().hasLiveForkRecoveryRight(settlement.bookIds(sourceUniverse), source.questionId()',
+            'settlement.ledger().hasLiveForkRecoveryRight(settlement.bookIds(sourceUniverse), source.questionId(), securityPool.forkController().forkSecurityPoolTime(sourceUniverse))',
         ),
         'consumeSecurityPoolRecoveryCompleteSets': (
-            'msg.sender == _requireSecurityPoolRecoverySource(sourceUniverse).forkController()',
+            'msg.sender == address(_requireSecurityPoolRecoverySource(sourceUniverse).forkController())',
             'amountAttoShares != 0',
             'outcome < Constants.NUM_OUTCOMES',
             '_spendSecurityPoolRecoveryRights(id, holder, amountAttoShares',
@@ -200,7 +198,7 @@ def main():
     lean = str(Path(shutil.which(args.lean) or args.lean).resolve())
     solc = str(Path(shutil.which(args.solc) or args.solc).resolve())
     version = subprocess.check_output([solc, '--version'], text=True, timeout=20)
-    require('Version: 0.8.35+commit.47b9dedd.' in version, f'Expected native solc 0.8.35: {version}')
+    require('Version: 0.8.39+commit.ce47f2c8.' in version, f'Expected native solc 0.8.39: {version}')
     check_source(solc)
     check_lean(lean)
 

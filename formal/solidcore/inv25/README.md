@@ -1,6 +1,6 @@
 # INV-25 — Partitioned ordinary payouts
 
-At `dfde6bb0652cf8c92ea8341fc20ead5fd32b296b`, a successful ordinary
+At main `4e35331bccf864d51559617cd82986ab517b20bc`, a successful ordinary
 winning withdrawal over `[a,b]` pays the difference between the cumulative
 payouts at `b` and `a` and burns the difference between the cumulative burns.
 `Inv25.split` proves both identities for a cut anywhere in that interval.
@@ -33,7 +33,7 @@ The original source pin and validation record are in the published
 proof commit `431e46e76ad387a3ecc80809e7b5ca7a5402bf89`.
 
 The wallet deposit edge `EscalationGame.recordDepositFromQuestionLedger`
-and the local withdrawal edge `EscalationGameSettlement.withdrawDeposit(uint256,...)`
+and the local withdrawal edge `EscalationGameSettlement.claimLocalDeposit(uint256,BinaryOutcome)`
 both resolve `onlyQuestionLedger` to the inherited modifier on
 `EscalationGameState`. Its first statement requires
 `msg.sender == address(questionLedger)`, using the game's immutable ledger
@@ -46,13 +46,13 @@ proof's claim correspondence.
 
 | Solidity path | Correspondence |
 | --- | --- |
-| `EscalationGameProofVerifier.computeOrdinaryWinningWithdrawal`, `computeAllocatedWinningWithdrawal`, `EscalationGameTypes.sol`, `Constants.sol` | `ordinary` subtracts `amount` from the cumulative coordinate, evaluates the allocated helper twice, and subtracts each component independently. `allocated` implements the eligible deposit clamp, the zero-principal branch, both inner budget floors, and both allocation floors. |
-| `EscalationGameFactory`, `EscalationGameState`, `EscalationGame` | The factory supplies the immutable proof verifier and game delegate wiring. Game initialization sets the non-decision threshold. |
-| `EscalationGame.previewDepositOnOutcome`, `EscalationGameProofVerifier.computeAcceptedDepositAmount`, `EscalationGameDepositDelegate._recordDeposit` and `_appendDeposit` | The preview returns the accepted amount and old balance plus that amount, including recomputation after a tie trim. Deposit recording saves the same amount and cumulative coordinate in the node, and updates the balance. The wallet route through `QuestionLedgerDelegate.depositWalletRep` passes the previewed pair via `recordDepositFromQuestionLedger`. |
-| `EscalationGameSettlement.settleOrdinaryGame` and `EscalationGameDepositDelegate.settleOrdinaryGame` | The delegate requires no fork continuation and no non-decision. On first settlement it requires a final resolution, invokes the verifier on `(W,W)`, reserves payout plus burn, checks custody funding, and marks ordinary settlement initialized. The sweep also enters this delegate path. Surplus retirement is a separate burn. |
-| `QuestionLedger.withdrawFromEscalationGame`, `EscalationGameSettlement.withdrawDeposit(uint256,...)` and `_claimDepositForWinning`, `EscalationGameCarry._consumeLocalDeposit` | The ledger routes the local index to the game. The ordinary branch settles before the winning claim. Consumption returns the stored node pair, marks the index consumed, and debits unresolved principal. The winning claim debits payout plus burn from the reserve and the original principal from global logical escrow, passes the burn to `_burnRep`, and passes the payout to `_safeTransferRep`. Zero amounts skip the corresponding external operation. |
+| `EscalationGameMath.computeOrdinaryWinningWithdrawal`, `computeAllocatedWinningWithdrawal`, `EscalationGameTypes.sol`, `Constants.sol` | `ordinary` subtracts `amount` from the cumulative coordinate, evaluates the allocated helper twice, and subtracts each component independently. `allocated` implements the eligible deposit clamp, the zero-principal branch, both inner budget floors, and both allocation floors. |
+| `EscalationGameFactory`, `EscalationGameState`, `EscalationGame` | The factory supplies the game delegate wiring; the payout helpers are internal library functions of `EscalationGameMath`. Game initialization sets the non-decision threshold. |
+| `EscalationGame.previewDepositOnOutcome`, `EscalationGameMath.computeAcceptedDepositAmount`, `EscalationGameDepositDelegate.recordDeposit` and `_appendDeposit` | The preview returns the accepted amount and old balance plus that amount, including recomputation after a tie trim. Deposit recording saves the same amount and cumulative coordinate in the node, and updates the balance. The wallet route through `QuestionLedger.depositWalletRepToEscalationGame` passes the previewed pair via `recordDepositFromQuestionLedger`. |
+| `EscalationGameSettlement.settleOrdinaryGame` and `EscalationGameDepositDelegate.settleOrdinaryGame` | The delegate requires no fork continuation and no non-decision. On first settlement it requires a final resolution, evaluates `computeOrdinaryWinningWithdrawal` on `(W,W)`, reserves payout plus burn, checks custody funding, and marks ordinary settlement initialized. The sweep also enters this delegate path. Surplus retirement is a separate burn. |
+| `QuestionLedger.withdrawFromEscalationGame`, `EscalationGameSettlement.claimLocalDeposit(uint256,BinaryOutcome)` and `_claimDepositForWinning`, `EscalationGameCarry._consumeLocalDeposit` | The ledger routes the local index to the game. The ordinary branch settles before the winning claim. Consumption returns the stored node pair, marks the index consumed, and debits unresolved principal. The winning claim debits payout plus burn from the reserve and, through `_releaseLocalEscrow`, the original principal from global logical escrow, passes the burn to `_burnRep`, and passes the payout to `_transferRep`. A zero burn skips the burn call. |
 | `EscalationGameCalculations._computeWinningWithdrawal` and `getBindingCapitalAttoRep` | The initialized branch selects `ordinary`. It reads `B` as the median of the three outcome balances and `W` from the selected outcome. Reserve initialization uses the same balances. Ordinary claim consumption preserves them. |
-| `EscalationGameDepositDelegate.burnReporterRep` and `transferReporterRep`, `EscalationGameRepCustody`, `QuestionLedger.burnEscalationWinnerHaircut` and its delegate | The payout amount goes to the depositor through reporter custody. The burn amount moves from reporter custody to the ledger for the active-game burn call. |
+| `EscalationGameState._burnRep` and `_transferRep`, `EscalationGameRepCustody`, `QuestionLedger.burnEscalationWinnerHaircut` | The payout amount goes to the depositor through reporter custody. The burn amount moves from reporter custody to the ledger for the active-game burn call. |
 
 ## Assumptions and proved arithmetic
 
@@ -91,6 +91,6 @@ python3 -B formal/solidcore/inv25/bind_source.py
 lean formal/solidcore/inv25/Inv25.lean
 ```
 
-The source binder matched 14 files. Lean checked the theorems and
+The source binder matched 13 files at main `4e35331bcc`. Lean checked the theorems and
 boundary examples, with the axiom audit reporting only `propext` and
-`Quot.sound`. The earlier modifier rebind at `a6fa932901` used native solc 0.8.35 to resolve the inherited ledger guard. Revision `dfde6bb065` removed the threshold-dependent payout multiplier. The current proof follows the four-argument verifier and its two prefix calls.
+`Quot.sound`. The earlier modifier rebind at `a6fa932901` used native solc 0.8.35 to resolve the inherited ledger guard. Revision `dfde6bb065` removed the threshold-dependent payout multiplier. Main moved the payout helpers from the proof verifier into the internal `EscalationGameMath` library without changing their bodies; the proof follows the four-argument helper and its two prefix calls.

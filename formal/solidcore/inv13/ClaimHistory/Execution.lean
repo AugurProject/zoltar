@@ -100,16 +100,15 @@ def selected {n : Nat} (s : Source n) (id : Nat) : Option (Fin n) :=
   (List.finRange n).find? fun i => s.key i == id
 
 theorem selected_key {n : Nat} {s : Source n} {id : Nat} {i : Fin n}
-    (found : selected s id = some i) : s.key i = id := by
-  simpa using List.find?_some found
+    (found : selected s id = some i) : s.key i = id :=
+  Nat.eq_of_beq_eq_true (List.find?_some (p := fun i => s.key i == id) found)
 
 theorem selected_at_key {n : Nat} (s : Source n) (i : Fin n) :
     selected s (s.key i) = some i := by
   cases h : selected s (s.key i) with
   | none =>
-    have absent := List.find?_eq_none.mp h i (List.mem_finRange i)
-    simp at absent
-  | some j => rw [s.distinct (selected_key h)]
+    exact absurd (Nat.beq_refl (s.key i)) (List.find?_eq_none.mp h i (List.mem_finRange i))
+  | some j => exact congrArg some (s.distinct (selected_key h))
 
 /-- Checked local fragment of _recordRecovery, in the positive-total domain. -/
 def record {n : Nat} (neutral total : Nat) (a : Ledger n) (q : QuestionRead) (c : Claim n) :

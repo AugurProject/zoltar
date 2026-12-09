@@ -59,11 +59,11 @@ def pinned_sources():
 
 def compile_sources(solc, sources):
     adjusted = dict(sources)
-    # The upstream oracle has its own compiler profile. Only its three exact
-    # pragmas are widened in memory for this AST and storage-layout extraction.
-    for name in ('OpenOracle.sol', 'interfaces/ISignatureTransfer.sol', 'libraries/Errors.sol'):
-        path = STATO + 'openOracle/' + name
-        adjusted[path] = adjusted[path].replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.35;')
+    # The main compiler profile (solidity/ts/compile.ts) compiles the oracle's exact
+    # 0.8.28 pragmas as the main 0.8.39 pragma; this rewrite happens in memory.
+    for path, text in sources.items():
+        if path.startswith(STATO + 'openOracle/') and 'pragma solidity 0.8.28;' in text:
+            adjusted[path] = text.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.39;', 1)
     request = {
         'language': 'Solidity',
         'sources': {path: {'content': value} for path, value in adjusted.items()},
@@ -127,7 +127,7 @@ def generate(result, sources):
         '(uint128 amount1, uint128 amount2, , , uint48 settlementTimestamp) = IStoredOpenOracleGame(address(openOracle)).storedGame(reportId)',
         "require(settlementTimestamp != 0, 'Report not settled')",
         "require(_completeReport(reportId, amount1, amount2, candidate), 'Base fee too high')",
-        'emit PendingReportRecovered(reportId, settlementTimestamp, pendingReportId, pendingReportMaxSettlementBaseFeeAttoEthPerGas(), lastPrice, lastSettlementTimestamp)',
+        'emit PendingReportRecovered(reportId, settlementTimestamp, pendingReportId, _pendingReportMaxSettlementBaseFee(), lastPrice, lastSettlementTimestamp)',
     ], 'Recovery forwarding changed')
     for route in (callback, recovery):
         require(sum(node.get('referencedDeclaration') == complete['id']
@@ -141,17 +141,17 @@ def generate(result, sources):
     require(statements(complete)[:5] == [
         "require(!processingReport, 'Report processing active')",
         "require(candidate.outcome == REPORT_PENDING, 'Report already completed')",
-        '(string memory reason, uint256 priceTimestamp, uint256 candidatePrice) = _validateSettledReport(reportId, amount1, amount2)',
-        'bool accepted = bytes(reason).length == 0',
+        '(PriceReportRejectionReason reason, uint256 priceTimestamp, uint256 candidatePrice) = _validateSettledReport(reportId, amount1, amount2)',
+        'bool accepted = reason == PriceReportRejectionReason.None',
         'bool canonicalOperations = !accepted && operationBatches[reportId].operations.length != 0 && '
         'lastPrice != 0 && _isFreshPriceTimestamp(lastSettlementTimestamp) && '
-        '(keccak256(bytes(reason)) == keccak256(bytes(UNECONOMIC_REPORT_REASON)) || '
-        'keccak256(bytes(reason)) == keccak256(bytes(REP_BUDGET_REASON)) || '
-        'keccak256(bytes(reason)) == keccak256(bytes(OLD_REPORT_REASON)))',
+        '(reason == PriceReportRejectionReason.Uneconomic || '
+        'reason == PriceReportRejectionReason.RepBudgetInsufficient || '
+        'reason == PriceReportRejectionReason.NotNewer)',
     ], 'Accepted prefix changed')
     validation = statements(function('_validateSettledReport'))
     require('priceTimestamp = uint256(finalReportTimestamp) + settlementTime' in validation and
-            "if (priceTimestamp < lastSettlementTimestamp) return (OLD_REPORT_REASON, 0, 0)" in validation,
+            "if (priceTimestamp < lastSettlementTimestamp) return (PriceReportRejectionReason.NotNewer, 0, 0)" in validation,
             'Observation clock binding changed')
     require(statements(function('recoverSettledPendingReport')) == ['recoverReport(pendingReportId)'],
             'Pending recovery wrapper changed')
@@ -192,7 +192,7 @@ def generate(result, sources):
             'Operation dispatch changed')
 
     assignments = {
-        'acceptedExposureLimitAttoEth = (amount1 - minimumReportCollateral) * OPEN_INTEREST_DIVIDER':
+        'acceptedExposureLimitAttoEth = (amount1 - minimumReportCollateral()) * OPEN_INTEREST_DIVIDER':
             ('eth', '(i.amount1 - i.minimum) * divider'),
         'acceptedRepExposureLimitAttoRep = amount2 * OPEN_INTEREST_DIVIDER':
             ('rep', 'i.amount2 * divider'),
@@ -207,8 +207,16 @@ def generate(result, sources):
         'uint256 validForSeconds = priceValidityWindowSeconds()',
         "require(priceTimestamp + validForSeconds <= type(uint48).max, 'Price clock overflow')",
     ] and len(body) == 8 and set(body[2:7]) == assignments.keys() and body[-1] ==
-        'ISharedPoolSecurityPoolPriceCheckpoint(securityPool).onSharedPriceAccepted(universeId(), candidatePrice, uint48(priceTimestamp + validForSeconds))',
+        'securityPool().capitalLedger(universeId()).acceptPrice(candidatePrice, uint48(priceTimestamp + validForSeconds), acceptedEpoch, targetPriceErrorForDispute)',
         'Canonical write slice changed')
+    # The ledger call reads the epoch after the increment above and passes the feed's
+    # immutable dispute uncertainty.
+    require(body.index('acceptedEpoch++') < len(body) - 1, 'Ledger call must follow the epoch increment')
+    require(named(members, 'targetPriceErrorForDispute', 'VariableDeclaration')['mutability'] == 'immutable',
+            'Expected an immutable dispute uncertainty')
+    # Both reads of the collateral minimum return the pool's immutable value.
+    require(statements(function('minimumReportCollateral')) == ['return securityPool().minimumReportCollateral()'],
+            'Collateral minimum source changed')
 
     layout = result['contracts'][FEED]['SharedPoolPriceFeed']['storageLayout']
     slot_map = {}
@@ -254,7 +262,7 @@ def generate(result, sources):
     divider = constant(members, 'OPEN_INTEREST_DIVIDER')
     require(constant(members, 'REPORT_PENDING') == 0, 'Pending outcome changed')
     require(statements(function('_isProfitableForExposure')) == [
-        'return finalAmount1 >= minimumReportCollateral + Math.ceilDiv(exposure, OPEN_INTEREST_DIVIDER)',
+        'return finalAmount1 >= minimumReportCollateral() + Math.ceilDiv(exposure, OPEN_INTEREST_DIVIDER)',
     ], 'Profitability subtraction bound changed')
     require(statements(function('priceValidityWindowSeconds')) == [
         'return uint256(settlementTime) + (block.chainid == SEPOLIA_CHAIN_ID ? SEPOLIA_PRICE_VALID_FOR_SECONDS : PRICE_VALID_FOR_SECONDS)',
@@ -263,7 +271,7 @@ def generate(result, sources):
     ], 'Expiry source changed')
 
     events = [f'.write slots.{field} ({value})' for field, value in map(assignments.get, body[2:7])]
-    events.append('.checkpoint price (timestamp + window i)')
+    events.append('.checkpoint price (timestamp + window i) (s slots.epoch + 1) i.uncertainty')
     return f'''import Model
 
 namespace Inv28.ObservationWrites
@@ -289,8 +297,8 @@ def main():
     parser.add_argument('--solc', default='solc')
     args = parser.parse_args()
     require('version 4.36.0,' in run([args.lean, '--version']), 'Expected Lean 4.36.0')
-    require(re.search(r'^Version: 0\.8\.35\+', run([args.solc, '--version']), re.M),
-            'Expected solc 0.8.35')
+    require(re.search(r'^Version: 0\.8\.39\+', run([args.solc, '--version']), re.M),
+            'Expected solc 0.8.39')
     source = generate(*compile_sources(args.solc, pinned_sources()))
     with tempfile.TemporaryDirectory(prefix='inv28-observation-writes-') as directory:
         work = Path(directory)

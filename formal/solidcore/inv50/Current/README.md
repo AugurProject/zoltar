@@ -189,27 +189,50 @@ retained remainder on the combined schedule history, with full release at or
 after the last stored expiries. Capital's allocation of released amounts to
 eligible providers is outside this stream calculation.
 
-## Release bound above the minimum
+## Release clause: unresolved
 
-Above the minimum, `F = R` and the ceiling gives `F × D < B × A × P + D`.
-`releaseBound` (through `vestingBelowAccrual`) proves that at every elapsed
-`e` seconds after funding the fee's own vesting stays below the exact
-holding-rate accrual on that principal plus one raw unit:
+The catalogue clause is:
+
+> Above the minimum, the amount it has released at any second is less than one raw unit
+> above the exact holding-rate accrual on that principal, because rounding the fee up adds
+> less than one unit.
+
+With base `B`, annual rate `A` bps, period `P`, `D = 10,000 × 365 × 86,400` and fee
+`F = ceil(B × A × P / D) > M`, let `x(e) = B × A × e / D` be the exact accrual after `e`
+seconds. The clause does not say which released amount is meant, and the two readings
+differ. **The whole clause is unresolved.** Neither reading is assumed here.
+
+**Per-fee reading — proved.** The amount is the fee's own linear vesting.
+`releaseBound` (through `vestingBelowAccrual`) proves, for every `e`:
 
 ```text
-F × min(e, P) / P < B × A × e / D + 1        (as rationals)
-floor(F × min(e, P) / P) < B × A × e / D + 1  (in whole units)
+F × min(e, P) / P < x(e) + 1                 (as rationals)
+floor(F × min(e, P) / P) < x(e) + 1          (in whole units)
 ```
 
-"The amount it has released" is read per deposit: the fee's own linear
-vesting, exactly or floored to whole units. The contract releases one floor
-over the whole purchase schedule, whose cursor keeps the fractional remainder
-of earlier deposits. Attributing to a new fee every whole unit the schedule
-releases after it is funded is not bounded by this clause: with `A = 10,000`,
-`P = 86,400`, `B = 432,000` (so `F = 1,184`) funded after an older one-unit
-deposit whose remainder is `86,368 / 86,400`, the schedule releases two units
-in the next 73 seconds while the exact accrual is one unit. That remainder
-belongs to the older deposit.
+**Aggregate reading — fails.** The amount is the whole units the purchase-fee schedule
+releases after the fee is funded. That schedule floors one shared numerator over all
+purchase deposits, and its cursor keeps the fractional remainder of earlier deposits. The
+inequality `released(e) < x(e) + 1` fails for this configuration, kernel-checked in
+[AggregateWitness.lean](AggregateWitness.lean) (`aggregateWitness`, standard axioms only)
+with the INV-08 schedule transitions bound to main's `SecurityPoolCapitalFeeStreams`:
+
+- purchase-fee period `P = 86,400`, annual rate `A = 10,000` bps, minimum fee `0`;
+- an older purchase on principal 365 funds a fee of exactly 1 at time `T₀`;
+- a capital checkpoint releases at `T₀ + 86,368`, leaving `86,368 / 86,400` of that fee
+  in the cursor remainder;
+- at that same second the purchase under test, principal `B = 432,000`, funds
+  `F = 1,184`, which is above the minimum;
+- 73 seconds later `x(73) = 1` exactly and the schedule's preview is 2 units. The fee's
+  own vesting floors to 1.
+
+Prerequisites of the witness: a reachable purchase-fee schedule with those two fundings
+and the checkpoint, configuration inside the constructor bounds (`A ≤ 10,000`,
+`86,400 ≤ P ≤ 30 × 86,400`), and no resolution-fee release in the same interval, which
+would only add to the released amount. Capital releases both schedules together;
+`pair_run` splits a release into the two schedules' amounts. The extra unit is the older
+deposit's remainder. Under the aggregate reading the bound can be missed by just under
+two units.
 
 The earlier rational and scaled per-second comparisons
 (`period_vs_rounded_seconds`, `scaled_period_comparison`,

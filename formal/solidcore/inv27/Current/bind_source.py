@@ -25,17 +25,17 @@ def descendants(node):
             yield from descendants(child)
 
 
-def compile_sources(solidity, solc, paths, oracle_pass=False):
-    # Mirror the main compiler pass for the imported 0.8.28 compatibility sources.
+def compile_sources(solidity, solc, paths):
+    # The main compiler profile (solidity/ts/compile.ts) compiles the imported OpenOracle
+    # sources' exact 0.8.28 pragma as the main 0.8.39 pragma; the rewrite happens in memory.
     sources = {}
     for path in paths:
         content = (solidity / path).read_bytes().decode()
-        if not oracle_pass and path.startswith(STATO + 'openOracle/'):
-            content = content.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.35;', 1)
+        if path.startswith(STATO + 'openOracle/'):
+            content = content.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.39;', 1)
         sources[path] = {'content': content}
     version = subprocess.check_output([solc, '--version'], text=True, timeout=30)
-    expected = '0.8.28+commit.7893614a' if oracle_pass else '0.8.35+commit.47b9dedd'
-    require(f'Version: {expected}.' in version, f'Unexpected solc: {version}')
+    require('Version: 0.8.39+commit.ce47f2c8.' in version, f'Unexpected solc: {version}')
     request = {
         'language': 'Solidity',
         'sources': sources,
@@ -50,7 +50,17 @@ def compile_sources(solidity, solc, paths, oracle_pass=False):
     errors = [item['formattedMessage'] for item in output.get('errors', [])
               if item['severity'] == 'error']
     require(not errors, '\n'.join(errors))
+    output['text'] = {unit['id']: sources[path]['content'].encode() for path, unit in output['sources'].items()}
     return output
+
+
+def source_text(output, node):
+    start, length, file_id = map(int, node['src'].split(':'))
+    return output['text'][file_id][start:start + length].decode()
+
+
+def statement_texts(output, body):
+    return [source_text(output, statement) for statement in body['statements']]
 
 
 def members(output, path, contract):
@@ -125,14 +135,23 @@ def check_transport(output, oracle, feed, pool, ledger, lifecycle):
                 f'Unexpected settlement local {local}')
     forwarded(upstream['settle'], 'encodeWithSelector', ['reportId', 'currentAmount1', 'currentAmount2'], 1)
     forwarded(escrow['openOracleCallback'], 'settleReport', ['id', 'amount1', 'amount2'])
-    forwarded(pool['onSharedPriceAccepted'], 'acceptPrice', ['price', 'validUntil'])
+    # The ledger accepts prices only from the pool's registered feed for its universe.
+    modifier = ledger['onlyPriceFeed']
+    require(any(' '.join(text.split()) ==
+                "require(msg.sender == ISecurityPool(securityPool()).priceFeed(universeId()), 'Only canonical shared feed')"
+                for text in statement_texts(output, modifier['body'])), 'Unexpected ledger feed authentication')
+    require([item['modifierName']['name'] for item in ledger['acceptPrice']['modifiers']] == ['onlyPriceFeed'],
+            'Ledger price acceptance must authenticate the feed')
+    require(' '.join(source_text(output, returned_value(pool['priceFeed'])).split())
+            == 'factory.sharedPriceFeeds(address(this), universeId)', 'Unexpected pool feed lookup')
+    require(pool['factory']['mutability'] == 'immutable', 'Expected an immutable pool factory')
     encoded = [node for node in descendants(ledger['acceptPrice']['body'])
                if node.get('nodeType') == 'FunctionCall'
                and node['expression'].get('memberName') == 'encodeCall']
     require(len(encoded) == 1
             and encoded[0]['arguments'][0].get('referencedDeclaration') == lifecycle['acceptPrice']['id']
             and [arg.get('name') for arg in encoded[0]['arguments'][1]['components']]
-            == ['feed', 'price', 'validUntil'], 'Unexpected ledger lifecycle payload')
+            == ['price', 'validUntil', 'epoch', 'uncertainty'], 'Unexpected ledger lifecycle payload')
     utils = members(output, STATO + 'SecurityPoolUtils.sol', 'SecurityPoolUtils')
     precision = utils['PRICE_PRECISION']
     require(precision['value']['value'] == '1e18', 'Unexpected funded-price precision')
@@ -167,14 +186,14 @@ def check_transport(output, oracle, feed, pool, ledger, lifecycle):
                         and stmt['expression']['rightHandSide']['id'] == price_calls[0]['id']
                         for stmt in validate['body']['statements']),
                     'Expected unconditional assignment of the funded quotient to the return price')
-            constants = {node['id']: node['value'] for node in feed.values()
-                         if node.get('constant') and node.get('value')}
             for node in descendants(validate['body']):
                 if node.get('nodeType') == 'Return':
                     parts = node.get('expression', {}).get('components', [])
                     require(len(parts) == 3, 'Unexpected report validation return')
-                    reason = constants.get(parts[0].get('referencedDeclaration'), parts[0])
-                    require(reason.get('kind') == 'string' and reason.get('value')
+                    reason = parts[0]
+                    require(reason.get('nodeType') == 'MemberAccess'
+                            and reason['expression'].get('name') == 'PriceReportRejectionReason'
+                            and reason['memberName'] != 'None'
                             and all(part.get('value') == '0' for part in parts[1:]),
                             'Expected an explicit rejection with zero timestamp and price')
 
@@ -217,7 +236,7 @@ def check_ledger_layout(output, state, names):
     require(layouts[0] == layouts[1], 'Lifecycle delegate price storage differs from ledger')
 
 
-def check_price_writes(feed, state, lifecycle, math, exposure, checkpoint):
+def check_price_writes(output, feed, state, lifecycle, math, ledger):
     complete = feed['_completeReport']
     validation, = call_sites(complete, feed['_validateSettledReport'])
     result, = [node for node in descendants(complete['body'])
@@ -249,35 +268,33 @@ def check_price_writes(feed, state, lifecycle, math, exposure, checkpoint):
                  if node.get('nodeType') == 'VariableDeclarationStatement'
                  and [child.get('name') for child in node['declarations']] == ['accepted']]
     condition = accepted['initialValue']
-    length = condition['leftExpression']
     require(references(branches[0]['condition'], accepted['declarations'][0])
-            and condition.get('operator') == '==' and condition['rightExpression'].get('value') == '0'
-            and length.get('memberName') == 'length'
-            and length['expression'].get('kind') == 'typeConversion'
-            and length['expression']['expression']['typeName'].get('name') == 'bytes'
-            and references(length['expression']['arguments'][0], reason),
-            'Canonical acceptance must require an empty validation reason')
-    notification, = call_sites(complete, checkpoint['onSharedPriceAccepted'])
+            and condition.get('operator') == '==' and references(condition['leftExpression'], reason)
+            and condition['rightExpression'].get('memberName') == 'None'
+            and condition['rightExpression']['expression'].get('name') == 'PriceReportRejectionReason',
+            'Canonical acceptance must require no validation rejection')
+    # The feed forwards the accepted price straight to its universe's capital ledger, with the
+    # feed's immutable uncertainty.
+    notification, = call_sites(complete, ledger['acceptPrice'])
     require(any(node.get('id') == notification['id'] for node in descendants(branches[1]['trueBody']))
-            and references(notification['arguments'][1], price), 'Unexpected canonical notification')
+            and references(notification['arguments'][0], price)
+            and references(notification['arguments'][3], feed['targetPriceErrorForDispute'])
+            and ' '.join(source_text(output, notification['expression']['expression']).split())
+            == 'securityPool().capitalLedger(universeId())', 'Unexpected canonical notification')
 
     accept = lifecycle['acceptPrice']
-    feed_arg, delivered, expiry = accept['parameters']['parameters']
-    uncertainty, = [node for node in descendants(accept['body'])
-                    if node.get('nodeType') == 'VariableDeclarationStatement'
-                    and [child.get('name') for child in node['declarations']] == ['uncertainty']]
-    source = uncertainty['initialValue']
-    check_call(source, exposure['targetPriceErrorForDispute'], [], 'uncertainty getter')
-    require(references(source['expression']['expression'], feed_arg), 'Wrong uncertainty receiver')
+    delivered, expiry, _, uncertainty = accept['parameters']['parameters']
+    require([item['modifierName']['name'] for item in accept['modifiers']] == ['onlyDelegateCall'],
+            'Lifecycle acceptance must run only by delegatecall')
     require(references(assigned_value(accept, state['acceptedPrice']), delivered)
             and references(assigned_value(accept, state['priceValidUntil']), expiry),
             'Unexpected ledger price or expiry assignment')
     for name in ('conservativePrice', 'liquidationPrice'):
         check_call(assigned_value(accept, state[name]), math[name],
-                   [delivered, uncertainty['declarations'][0]], f'ledger {name} assignment')
+                   [delivered, uncertainty], f'ledger {name} assignment')
 
 
-def check_consumer_reads(ledger, lifecycle, state, index):
+def check_consumer_reads(output, ledger, lifecycle, state, index):
     valid = returned_value(state['isPriceValid'])
     require(valid.get('operator') == '<' and references(valid['rightExpression'], state['priceValidUntil'])
             and valid['leftExpression'].get('memberName') == 'timestamp'
@@ -293,9 +310,15 @@ def check_consumer_reads(ledger, lifecycle, state, index):
 
     commitment, health = ledger['requiredRep']['parameters']['parameters']
     required = returned_value(ledger['requiredRep'])
-    check_call(required, index['requiredRep'],
-               [commitment, state['conservativePrice'], ledger['securityMultiplierBps'], health],
-               'required REP operands')
+    require(required.get('nodeType') == 'FunctionCall' and references(required['expression'], index['requiredRep'])
+            and references(required['arguments'][0], commitment)
+            and references(required['arguments'][1], state['conservativePrice'])
+            and required['arguments'][2].get('nodeType') == 'FunctionCall'
+            and references(required['arguments'][2]['expression'], ledger['securityMultiplierBps'])
+            and references(required['arguments'][3], health), 'Unexpected required REP operands')
+    # The multiplier is clone word 4 of the ledger's binding and cannot change.
+    require(' '.join(source_text(output, returned_value(ledger['securityMultiplierBps'])).split())
+            == 'SecurityPoolBoundClones.word(4, CAPITAL_BINDING_WORDS)', 'Unexpected security multiplier source')
 
     for call in (healthy['trueExpression'], required):
         require(references(call['expression']['expression'], state['commitmentIndex']),
@@ -334,7 +357,7 @@ def check_raw_slices(solidity, output, raw_slices):
                     f'Raw helper slice differs from 7e1892163e: {path}:{name}')
 
 
-def main(solidity, solc, solc_oracle):
+def main(solidity, solc):
     manifest = json.loads((HERE / 'sources.json').read_text())
     for path, digest in manifest['current'].items():
         require(sha256((solidity / path).read_bytes()).hexdigest() == digest,
@@ -352,8 +375,6 @@ def main(solidity, solc, solc_oracle):
     ledger = members(output, STATO + 'SecurityPoolCapitalLedger.sol', 'SecurityPoolCapitalLedger')
     lifecycle = members(output, STATO + 'SecurityPoolCapitalLifecycleDelegate.sol',
                         'SecurityPoolCapitalLifecycleDelegate')
-    checkpoint = members(output, STATO + 'SharedPoolPriceFeed.sol', 'ISharedPoolSecurityPoolPriceCheckpoint')
-    exposure = members(output, STATO + 'interfaces/ICapitalAccounting.sol', 'ICapitalPriceExposure')
     index = members(output, STATO + 'SecurityPoolCommitmentIndex.sol', 'SecurityPoolCommitmentIndex')
     ledger_fields = ('acceptedPrice', 'conservativePrice', 'liquidationPrice', 'priceValidUntil')
     for contract, names in ((feed, ('lastPrice', 'lastSettlementTimestamp')), (state, ledger_fields)):
@@ -363,19 +384,31 @@ def main(solidity, solc, solc_oracle):
                     and declaration['mutability'] == 'mutable' and 'value' not in declaration,
                     f'Expected default-zero public storage for {name}')
     require(all(feed[name]['mutability'] == 'immutable'
-                for name in ('minimumReportCollateral', 'targetPriceErrorForDispute', 'openOracle')),
+                for name in ('targetPriceErrorForDispute', 'openOracle')),
             'Expected immutable feed inputs')
+    # The collateral floor is the bound pool's positive constructor-set immutable.
+    require(' '.join(source_text(output, returned_value(feed['minimumReportCollateral'])).split())
+            == 'securityPool().minimumReportCollateral()', 'Unexpected feed collateral floor')
+    require(' '.join(source_text(output, returned_value(feed['securityPool'])).split())
+            == 'ISecurityPool(SecurityPoolBoundClones.boundAddress(0, BINDING_WORDS))', 'Unexpected feed pool binding')
+    require(pool['minimumReportCollateral']['mutability'] == 'immutable', 'Expected an immutable collateral floor')
+    constructor = [node for node in pool.values() if node.get('kind') == 'constructor']
+    require(len(constructor) == 1 and
+            "require(origin.minimumReportCollateral > 0 && origin.minimumReportCollateral <= _factory.maximumReportCollateral(), 'Invalid report collateral floor')"
+            in [' '.join(text.split()) for text in statement_texts(output, constructor[0]['body'])]
+            and 'minimumReportCollateral = origin.minimumReportCollateral'
+            in [' '.join(text.split()) for text in statement_texts(output, constructor[0]['body'])],
+            'Expected a positive constructor collateral floor')
     check_writers(output, feed, {name: ['_completeReport'] for name in ('lastPrice', 'lastSettlementTimestamp')})
     check_writers(output, factory, {'sharedPriceFeeds': ['_getOrCreateSharedPriceFeed']})
     check_writers(output, pool, {'capitalLedger': ['_createCapital']})
     check_writers(output, state, {name: ['acceptPrice'] for name in ledger_fields})
-    oracle = compile_sources(solidity, solc_oracle, [STATO + 'openOracle/OpenOracle.sol'], oracle_pass=True)
-    require(set(oracle['sources']) <= set(manifest['current']), 'Unexpected OpenOracle import closure')
+    oracle = output
     check_calls(oracle, feed, math)
     check_transport(output, oracle, feed, pool, ledger, lifecycle)
     check_ledger_layout(output, state, ledger_fields)
-    check_price_writes(feed, state, lifecycle, math, exposure, checkpoint)
-    check_consumer_reads(ledger, lifecycle, state, index)
+    check_price_writes(output, feed, state, lifecycle, math, ledger)
+    check_consumer_reads(output, ledger, lifecycle, state, index)
     check_raw_slices(solidity, output, manifest['rawSlices'])
     catalogue = (solidity.parent / 'docs/reference/invariants.html').read_text()
     claim = catalogue.split('id="inv-27">', 1)[1].split('<dl class="invariant-metadata">', 1)[0]
@@ -386,4 +419,4 @@ def main(solidity, solc, solc_oracle):
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3])
+    main(Path(sys.argv[1]).resolve(), sys.argv[2])

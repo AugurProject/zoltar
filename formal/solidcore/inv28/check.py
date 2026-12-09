@@ -8,7 +8,7 @@ import subprocess
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 FEED = REPO / 'solidity/contracts/statoblast/SharedPoolPriceFeed.sol'
-FEED_SHA256 = '870fbf35ba8644a742e70a51a2a8947c53e0c3257f97c442c11510fe03b1b1dc'
+FEED_SHA256 = '781a237ffa6cb06a7f946c5f729b3c6e0c6210c17f9e4c9ecd79618cedfeb668'
 CLAIM = (
     'Canonical price, accepted epoch, observation timestamp and both funded exposure limits '
     'update together on a strictly newer accepted observation. An equal-time accepted report '

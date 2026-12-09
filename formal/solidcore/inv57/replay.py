@@ -8,9 +8,10 @@ import subprocess
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-BASELINE = 'de4776bf5475d37aee5fe609764b6f04eac959f6'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
+CATALOGUE = 'docs/reference/invariants.html'
 SOURCE_PATHS = {
-    'docs/reference/invariants.html',
+    'docs/reference/invariants.html#inv-57',
     'solidity/contracts/ERC20.sol',
     'solidity/contracts/ReputationToken.sol',
     'solidity/contracts/vendor/authorization/AuthorizationSignatures.sol',
@@ -47,7 +48,15 @@ def main() -> None:
         raise SystemExit('Missing, duplicate or unexpected INV-57 source path')
     for entry in manifest:
         expected, relative = entry.split('  ', 1)
-        if hashlib.sha256((ROOT / relative).read_bytes()).hexdigest() != expected:
+        if relative == CATALOGUE + '#inv-57':
+            # Only the INV-57 catalogue entry is bound; other catalogue text may change.
+            found = re.findall(r'<details[^>]*id="inv-57".*?</details>', (ROOT / CATALOGUE).read_text(), re.S)
+            if len(found) != 1:
+                raise SystemExit('Expected exactly one INV-57 catalogue entry')
+            data = found[0].encode()
+        else:
+            data = (ROOT / relative).read_bytes()
+        if hashlib.sha256(data).hexdigest() != expected:
             raise SystemExit(f'Source drift from {BASELINE}: {relative}')
     print(f'INV-57 source and catalogue digests match {BASELINE}', flush=True)
 

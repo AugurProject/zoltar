@@ -1,7 +1,15 @@
 # INV-26 Carry proof geometry
 
-The [current catalogue entry](../../../docs/reference/invariants.html#inv-26) at
-`dfde6bb0652cf8c92ea8341fc20ead5fd32b296b` requires the mountains to partition
+> **Historical only.** Main `4e35331bccf864d51559617cd82986ab517b20bc` has no
+> INV-26. Commit `367920db29` (#1908) replaced Merkle-mountain-range carry proofs
+> with direct lookups of carried deposits in ancestor games. It deleted
+> `MerkleMountainRange.sol`, `EscalationGameProofVerifier.sol` and their
+> catalogue entry. This directory remains a record of the proof at
+> `dfde6bb065`. `bind_source.py` checks that historical revision, so it fails on
+> later checkouts and is not a current-source runner.
+
+The catalogue entry at
+`dfde6bb0652cf8c92ea8341fc20ead5fd32b296b` required the mountains to partition
 the supported leaf interval without gaps or overlaps. The containing mountain
 determines each leaf's offset and branch orientation. The proof has exactly
 `peakHeight + popcount(leafCount) − 1` sibling hashes.

@@ -6,7 +6,7 @@
 	"entries": {
 		"formal/solidcore/check_contracts.py": {
 			"historical": "4fef55fd81bca70da12d97f4ecef267f0750733406f3fa92bfaec303ddf65616",
-			"migrated": "3d268287ca1128665442e20353322aaa0374b75167b9f4a0724670e77ee2b1a5"
+			"migrated": "60d7a5a45d7e1c962e230d2b9eedc0b6cefe667eae09a96651ee6dfc7b036d27"
 		},
 		"formal/solidcore/inv01/Current/Proof.lean": {
 			"historical": "f026a7cec38a39d78314914fa95d5162625f2fc291d83d6db4d5f2bb054bb12b",
@@ -22,7 +22,7 @@
 		},
 		"formal/solidcore/inv01/Inv01PriceBoundary.lean": {
 			"historical": "9602c3efd7d4032decf40c9ac894643d67a9c96729ba7c34f8de6239db8b4068",
-			"migrated": "4d5f4b00d4bd63705eea7b502d98acb1b296aafec6f70d56113f4ca8c2440aa4"
+			"migrated": "2ac074b2bcc390e591516e5f0c4810dd6bae30402d229ec76f3cb987fa87f430"
 		},
 		"formal/solidcore/inv02/Current/GridPrice.lean": {
 			"historical": "ef45554916b0f96226a9e8c56aaf6b5620d0cb980b4df1c755248290e559db4e",
@@ -448,6 +448,10 @@
 			"historical": "0ec2db2e6f5f487bc51546805980605a7cc533d3235f49986519efa18798a85a",
 			"migrated": "d2c6a16ef66a15906790e60b1751f26bab866f05929f4645377bbc3b69eed7d7"
 		},
+		"formal/solidcore/inv08/Inv08Overlapping.lean": {
+			"historical": "8fb31e6e415d1066755a6ed190955f9e19707ace4b510520130b7d9c143cb386",
+			"migrated": "a86af229a1c01ecb7fbf3ce729770950d6a2f2ad007fd35f4e6e0d568c3b5968"
+		},
 		"formal/solidcore/inv08/Inv08PackedDigits.lean": {
 			"historical": "d1840d97bdd83182070ab4da9b1940ea8749a1b09b36fce0fb190b74439036c7",
 			"migrated": "291c4922345cd2c106c8804d8852b689bf0e61db22fd07344fa584d9ae491ad5"
@@ -495,6 +499,10 @@
 		"formal/solidcore/inv08/Inv08ReleaseWrites.lean": {
 			"historical": "cb958b831920d094db4fb7cd786bcadb846dfc73b884f9113c0b303e610db241",
 			"migrated": "048c4883052ad528b35e50ce9bd4a93b81870e4e69e05529341a984fedb51a41"
+		},
+		"formal/solidcore/inv08/Inv08Scenario.lean": {
+			"historical": "fce980f79f3bce1080d84932cdf18ea9763b6138fe4dc0a9d25e5cf366fec61c",
+			"migrated": "5ad12a45bb15e8136e6b91901bfd0d27840f8b853557f255dff7d9b4b294d02e"
 		},
 		"formal/solidcore/inv08/Inv08SearchBody.lean": {
 			"historical": "f35b17d4c01a34f0cd62bf934db4a84002ffc9626e15630da9999ca7e8fb0b90",
@@ -1208,21 +1216,25 @@
 			"historical": "990b0af894735f5f9d84c0c8a206c626723719ae59ed47c65b0dfab8e24582db",
 			"migrated": "19feb22675e6dc9fdaf7cfd22afd76cd306a4e4e549609a4e00782c46bb279e2"
 		},
+		"formal/solidcore/inv13/ClaimHistory/Execution.lean": {
+			"historical": "44ec85c9430388dc0f04cc9b120baeb0c575c9de59588788ca80461a308a03e4",
+			"migrated": "146cd779b50a00fcb43f40fdbe840af6a37dbe58d9da3aab36b6eab9d2e903b2"
+		},
 		"formal/solidcore/inv13/ClaimHistory/README.md": {
 			"historical": "3710c77f44a581b96519a8dc9c1567c8bdc0348a89a00636338e1f123cca93aa",
-			"migrated": "57dee450c6234fde89d344e59d62d9c297bb32b0664470d60b971465c6ffb743"
+			"migrated": "fa298dc44733c67f5774b47085e2b1173c97901ea1bf9b497ccfa640216ba2f9"
 		},
 		"formal/solidcore/inv13/ClaimHistory/replay.py": {
 			"historical": "3f8bcdb419e874ceff65e07275df7dcd37867448aa21d2ae13f7bcd7db5b48df",
-			"migrated": "0680365eae65ec2051fee18625e31ba543a76befeac07dd36c1c2debd59a3c46"
+			"migrated": "cfa6db83ed1844a50ee220c9543e01be3db2e28664d53342d0ed50927d9f3ee8"
 		},
 		"formal/solidcore/inv13/README.md": {
 			"historical": "57c201c3fd2c280be92b69c2d1ecc8f7f4c8cc39f0d931616cee044208cd4db4",
-			"migrated": "6facad455ed7868f6b53f56b11202cb59149f31ecff6c0dca021fad57cea0d89"
+			"migrated": "d5f31fc8ea8664715b83a32f2a167c77b73e98ae01233df9e93b4d6c6fe44656"
 		},
 		"formal/solidcore/inv13/check.py": {
 			"historical": "e45e20a0304e6ef3458a4369a2fb9d5843be7217dccf5b3874f43e03a0765cf4",
-			"migrated": "c650286712e3955dd6443dc42f76bc68380e1aeabbf0468794e80ab989293b2d"
+			"migrated": "8a7c0d8bab9638a3eb3129921af7c1b3fcb6f24b5d039232d3edba9ffe7d2f44"
 		},
 		"formal/solidcore/inv14/Inv14.lean": {
 			"historical": "06726b53902fae7aa9fd750fdf9333bb0d700b7ec4bc8bed9dde0c0fe5526e1d",
@@ -1252,13 +1264,33 @@
 			"historical": "8bed9d96cae1daa5ce6f196a6dbfa1aa2ffdf9db62148198ec48c8aaeed875db",
 			"migrated": "2bfa9cd1d89ef76569954105be6e73756e27982418e2efcc17e76b0957bb0169"
 		},
+		"formal/solidcore/inv15/Current/Clock.lean": {
+			"historical": "5bd8903efc912c8c31b171a7e0b422409789f61031973767a6cc1a4719bc3941",
+			"migrated": "ca1710b9720096636542ca1ad5430b7cb7e004de09bd15cc069d18edb55a5f11"
+		},
+		"formal/solidcore/inv15/Current/Fixtures.lean": {
+			"historical": "05beaf002ab89ccc694f9c866b9c0f977a087276b8d87a077be10efaf3311675",
+			"migrated": "e0d905bf27113f423119cc3ae7f6c53bdd24dda15c8fa360e6361a1d441c2f68"
+		},
 		"formal/solidcore/inv15/Current/README.md": {
 			"historical": "75f565fa7d4d4f3638f762a5a5486ffaf112f2c6d66f6909dcb5815b9bc698be",
-			"migrated": "f66c91165d6011af9f2b7af50b160057f5cd6bbd61eb36fdf086ac60d8c1714f"
+			"migrated": "7d2eba125d0be8568255f722bfe2c8d5df6149272ec95526242d63bf2a717db9"
+		},
+		"formal/solidcore/inv15/Current/Reporting.lean": {
+			"historical": "7eee2873b93584a56488c8dc406d0986c47ca8f502da67f5bd277ff01da62a16",
+			"migrated": "ea9a14acd44feac5076c44781840f7ce0d153825d1b2bd26357a1c090e6ca0b9"
+		},
+		"formal/solidcore/inv15/Current/check.py": {
+			"historical": "971aa63ceee171f09eb4012acbfbd94641731b392e1c36ddb9338459ae30a299",
+			"migrated": "c60afa5d7b63112ddcc5ca6d05980541a0d7133581f33f6dc070ca5f7574b80e"
 		},
 		"formal/solidcore/inv15/Current/replay.sh": {
 			"historical": "5fe77441c6f6cfe2d00fb62709e518cc8a1e6920ea9ca073080cc3be0a4f2eed",
-			"migrated": "c8365e8e9833d4963c27a9354e34e9d2d092249395e1cfb4e215ec24996f7c61"
+			"migrated": "67609787b0559e987d73ab0e27cb712563503a6cfc276097aaf864b65efbe55e"
+		},
+		"formal/solidcore/inv15/Current/sources.json": {
+			"historical": "a1fda76c37413aa125581abbb24fc7bb5dcb5e88937a377ee0637c9651536295",
+			"migrated": "db263f28af2dd41b02248d12853c3c375692f3dcabdf13b065dc265603d1f242"
 		},
 		"formal/solidcore/inv16/BranchAncestry/BranchAncestry.lean": {
 			"historical": "bac5040ab9355ba22cd2c16c6169662c20ab542b363f8e85672d4b4bb2c12128",
@@ -1482,11 +1514,11 @@
 		},
 		"formal/solidcore/inv17/OneResolutionFee/README.md": {
 			"historical": "753cd596d4e984f871d751bda878725c10639fce770c0908752b324626710f74",
-			"migrated": "041f32dd4604de2331c64c49268409f73152fb195f10e7f32cb12fff17466ea6"
+			"migrated": "57cb5ba587d08b06dd1fc6d698bef2045c000346e23a5b297c0a0aba9292d9a4"
 		},
 		"formal/solidcore/inv17/OneResolutionFee/bind.py": {
 			"historical": "05a3ce906e6fe882314d22a107d0932363bf0b11a61534eb33efb2d5a0778518",
-			"migrated": "3b792c3ec08b7c535d33a938f203a3a917b5b95587502497339d02b7d4945b57"
+			"migrated": "a851998502cbce4bc0bc75b1bc0a26d7813da3a61ab3042ac26cbb4b576e6748"
 		},
 		"formal/solidcore/inv17/OneResolutionFee/replay.sh": {
 			"historical": "6a7375764a107246387cbe8811deb37a8c99e2aabf5a563bfd6feceb7df58cb4",
@@ -1686,11 +1718,15 @@
 		},
 		"formal/solidcore/inv24/Inv24.lean": {
 			"historical": "efbda54acf6eb9c4826d5366eb33c762e53b9e953b1d76ebd27629e70a4e68b0",
-			"migrated": "1674c7ca49db1b61f2915cf224ac3dbb458810cc40d593ed10cce88d546c747d"
+			"migrated": "a952636c699dce705736897e247a5e5040119b83cb8be4e3ec2734e949c7d79b"
 		},
 		"formal/solidcore/inv24/README.md": {
 			"historical": "243dd6ac6a06603e388f90ddedc19de068acd0e7ce27bd4693163814926e3765",
-			"migrated": "3695e94556926b632e98d651f81c853ea09d1639ad2a0aa52402e19782e0784e"
+			"migrated": "066fafb6714db732247efdcc8115d96fa1c5e3f2c60408599ee77682a6e24717"
+		},
+		"formal/solidcore/inv24/bind_source.py": {
+			"historical": "6b5d740f61afed35c214a8c24eed4ed125f53cfea006a1ca0c48e4b9520d6d27",
+			"migrated": "5a9510a052f903b59afd0716193f93592df1549adc4c85881986558f49f64334"
 		},
 		"formal/solidcore/inv25/Inv25.lean": {
 			"historical": "90640dc61ea4e5b0e0e4ab14485ae75293a9422d966283de11ccadfeaf198322",
@@ -1698,7 +1734,11 @@
 		},
 		"formal/solidcore/inv25/README.md": {
 			"historical": "2409a67be21310dfc7548c081bd6856a6f0016ea4d9c6680a398641735283850",
-			"migrated": "23a70a547dc9330934712f1ad056d6fce6748b6145826517a24ef9ad65fddfec"
+			"migrated": "f2fc278ccde0cd2b4038d04f147ca5435293d5d633c09cc43ba8ea63291b1bf2"
+		},
+		"formal/solidcore/inv25/bind_source.py": {
+			"historical": "0666409580f1726c9954c6eecd5c42c8931109b56b7ccf27b91dd742e4bb5534",
+			"migrated": "634848230083f7211143fdb068f63f63c23faeee49e3fbd4ce9081d578404259"
 		},
 		"formal/solidcore/inv26/Inv26.lean": {
 			"historical": "97a18a6f7f745f9679dc331bcd9c0917e602b040521d0b9e74dba84782831db7",
@@ -1706,15 +1746,23 @@
 		},
 		"formal/solidcore/inv26/README.md": {
 			"historical": "1635fac44ee172a481ee2192f263d995e92cd9636c9f03a0f260c304e91c62b6",
-			"migrated": "8271e392d0a76b93e6a51e1b19cc5585105e38a0c65eb69740d0d9842ddf0b77"
+			"migrated": "7aacdf7a28c6e9173c3ec04119a2238a861d34ddf5d3ad9826c60e5e547abe04"
 		},
 		"formal/solidcore/inv27/Current/README.md": {
 			"historical": "1c086a67019d5a3dd7c18382f49141ffe7b809f6bc0f519d645f9c63fcc6038d",
-			"migrated": "563717d6a974b04d12d30926cfbd0184d39d97a6e99850657ffb368be8fb111e"
+			"migrated": "1f3c87dce0e75d0dada0d371910f245ff0f6bdde94beb6cf0396b9d40f279fae"
+		},
+		"formal/solidcore/inv27/Current/bind_source.py": {
+			"historical": "cfe569b3a5b155236abfe65d78bfa11ecf0eccf479caed81e31a9f9426aef475",
+			"migrated": "bbfb8d46773f802e601430275387b941cd1665ecde58c571d761ec333fcbca04"
 		},
 		"formal/solidcore/inv27/Current/replay.sh": {
 			"historical": "3d8b7abdb2bb7501173841ec6b35c2dca1982cff9623015f329896c71c1592b6",
-			"migrated": "49ea2c40ac334c0ec238908f2a65986fe898e552034f2d37c271a4f690ac6d6d"
+			"migrated": "bb7aa308fa138c89406dcf490fad85a9e9f0d0e62d38879b1d95e3bde52b5ab0"
+		},
+		"formal/solidcore/inv27/Current/sources.json": {
+			"historical": "c07dc015c7f6d1e40ba9fc9008ea0ff6f1acfa20488fd18e5e9e47ad47b3b7c8",
+			"migrated": "d5b9b837c86aac00a8af67ec41a4f4f802a59ee96f6cac1fecf3f004b08a8ff4"
 		},
 		"formal/solidcore/inv27/Inv27Calls.lean": {
 			"historical": "f657cade745767d0382e83318aca3358b380e620dda09482b761ee86ca2fd7f5",
@@ -1740,21 +1788,33 @@
 			"historical": "32116a370a94acfcb524a1072f8b27aa74244fb77530ec0b4e2f9d1d44dcead9",
 			"migrated": "69caf541cefe00acfb8287b2ccf07cfef28dbd044d9a8c794b43fb7e161d4831"
 		},
+		"formal/solidcore/inv28/ObservationWrites/Model.lean": {
+			"historical": "bec6b6a5210f94c728279bb5b0702e93fe102d97fb040448c7859ab0c39665eb",
+			"migrated": "675addc1c88e300916102ea146079d30f138403bbf551abb255be352a15d0aa8"
+		},
+		"formal/solidcore/inv28/ObservationWrites/Proof.lean": {
+			"historical": "6d4a87b150057adc9193d1c3be2c9b8f6b7729b6e44c031b3bee79599a8e104a",
+			"migrated": "457265f9a48f45ded80942051a6b8649db6821721d343a4bd06b303b1312cdb3"
+		},
 		"formal/solidcore/inv28/ObservationWrites/README.md": {
 			"historical": "8d5eaeb9bfd0020488f11e46d82b997bed44adac6255b6916aa20d42fc88406d",
-			"migrated": "7c354a0d46d69e5be1c6a811cb9471513cf36723507f5ce41ca4187cd6f53f03"
+			"migrated": "a7893d4098fd7272ffbcfa671fafbc65df14584d44e510589df293a17e387c7a"
+		},
+		"formal/solidcore/inv28/ObservationWrites/inputs.sha256": {
+			"historical": "7fc7e408af2d56ea23eb491ebe1159ee090e09bdf63e43509200dad81fd9bb39",
+			"migrated": "33705af7dac69ba4f1e0071f54ede9c0e1056ecbc0471ab04a32af46c7acf2a7"
 		},
 		"formal/solidcore/inv28/ObservationWrites/replay.py": {
 			"historical": "b8032cda1dfaeae9bf3e821ff4fb045a08191327dec82136e6d33fcc68d283fe",
-			"migrated": "6e6b558b73af3f6bd1cb6bb019fd82081795cafe5c50dc8bb59e6f46a531f097"
+			"migrated": "6e0345348ff8eb2ec3a6dc510754e1a01fa294caa0151ca75d31d981bfa447ea"
 		},
 		"formal/solidcore/inv28/README.md": {
 			"historical": "1ae4a788116817cb3d3f90654dda971aeb58ee7d968d7a030006c6368462cd56",
-			"migrated": "938406c3e9967333572c3af5b579603d57f6de6da9e79047d54e1d231ad474c3"
+			"migrated": "63b11b9507aa5bd405f987e164c9648ab3e2b7a962680b59a7a78b1da7c50790"
 		},
 		"formal/solidcore/inv28/check.py": {
 			"historical": "2d4b0987e307f508735e3a59ea59d79f8980a46d1933edd2028e64a017f3a852",
-			"migrated": "a0b5d51a3972d8cf307fad236b0ea9300e0dd1284835bf0b945de8593c9c71bc"
+			"migrated": "964591cfacac8ce2286132ae736af20b59790fa4e5e7c184c03103160ea90588"
 		},
 		"formal/solidcore/inv29/Inv29.lean": {
 			"historical": "2f9323a48b30b477969c98e13472cb4e53e543fe6e743ee511ef3d80d02dce92",
@@ -1916,6 +1976,10 @@
 			"historical": "ecb683db473c9bb036890df7db5058af5324a67d8e10e699de666208fdccb0d7",
 			"migrated": "4985ba112c9460f8a8f782e682cf71120e123cd27a6fe6dc8a99a10f3ce37070"
 		},
+		"formal/solidcore/inv32/Inv32Dispatch.lean": {
+			"historical": "289b18692ac7185f32cf72f29b73be1d385cda5c5974e7dd4d1eb439d59c13ca",
+			"migrated": "2e91d458d0a4d3f7d9754f72ac68729c4d2064c3870eed81995190c112761109"
+		},
 		"formal/solidcore/inv32/Inv32Division.lean": {
 			"historical": "b376c8115705292c89b74babf4c92d06ba9e28a7421020f18ad49a28d7e4808d",
 			"migrated": "474b3fae8c9aa9f6c781a5c32f0bcb8a508f08b8e2188b0aa3025667c4de3d5b"
@@ -2010,7 +2074,7 @@
 		},
 		"formal/solidcore/inv32/Inv32Source.lean": {
 			"historical": "1983015d6c13dacebfa2dafdd0297bce4b5a728f95d98800912824ce8eef99ea",
-			"migrated": "a928aa2bf1f914c8edf52f053604ed789b6e42b07cbb82119fcb7dcfa8e33c43"
+			"migrated": "eb1bc6fc6dfd0d479788fc0e0f8b3629d5ac7540b62d4bd464c658693503ad92"
 		},
 		"formal/solidcore/inv32/Inv32Temps.lean": {
 			"historical": "84e7bd008fc9d2cb3c19c03fd716b370dcf0a2f9711dbfe847821a2f3a47492e",
@@ -2118,11 +2182,19 @@
 		},
 		"formal/solidcore/inv39/Current/README.md": {
 			"historical": "735f48cd8d0e0a6b67e2710ed0a0cc8f252ead82640b7e705522c5100cf6df66",
-			"migrated": "3e4359107cfdf7f8af8aa0f899241a12aeae33ae901014ed38584fa14c60c719"
+			"migrated": "1afec1cd82fad8299efddfde98680d6707cb5da971266c589a633a8648334b41"
+		},
+		"formal/solidcore/inv39/Current/bind.py": {
+			"historical": "564f2aed9b5d62ea20c9ef43ceab780a8600b7b6a385830932c44cc3e37987f5",
+			"migrated": "35279498651ae67968632e4743f896aa0b0cdba3a7391b2ca485ccbde8a95360"
 		},
 		"formal/solidcore/inv39/Current/replay.sh": {
 			"historical": "4520f53ae256a35df9d8761e8d0aa40976f440f6275f866dbe851e611fd9af23",
 			"migrated": "5b9deddb94690dca7ffae0866dbeb9cd8af43692af1954aee8b6531bcf81e8e7"
+		},
+		"formal/solidcore/inv39/Current/sources.sha256": {
+			"historical": "cb975c9150b96fc73afcf549568a9e87f6e6c3b6c1f007cf2d35c67c8c248132",
+			"migrated": "bf2fd21e91754c0e8ae76f3a29bd883359375adcf87777be6cb98886401b0519"
 		},
 		"formal/solidcore/inv39/FactoryExecution/Audit.lean": {
 			"historical": "5049b2b672c85451ecc59fb0473c1a60167ec12c1d6dad965afecfb079e03d3e",
@@ -3003,6 +3075,10 @@
 		"formal/solidcore/inv44/Inv44Loop.lean": {
 			"historical": "75508d061b612dfdb1b5323f3ee0f753a9db7c7c3fb322082036c7b2bd30aa31",
 			"migrated": "f2e7cd7f429d92e782798a6607777878b3e4fd208e2aa461f45e3501d7d523eb"
+		},
+		"formal/solidcore/inv44/Inv44Model.lean": {
+			"historical": "7f292092e67e98df557004f96cf4087022c1e6940fc401329f309a9d2a636599",
+			"migrated": "6b3b6839e12f653d64ce10e7ea30fde40c5e6620992ea8d23ed4dfe494da4d01"
 		},
 		"formal/solidcore/inv44/Inv44Proved.lean": {
 			"historical": "a82f7e5ff84f7cc8c17e4ecef165e9c2a21bddf7b4aee94f4c0319fc64c44735",
@@ -4118,7 +4194,7 @@
 		},
 		"formal/solidcore/inv50/Current/README.md": {
 			"historical": "340b8793139ecc2d23e333dc9d04dc75e8c483d15644c307521caec1312c899e",
-			"migrated": "1d18f1f56e878b118c289a8392c35e8ad046cb1cb8ade5b42ca88929a1393b2d"
+			"migrated": "63a6a86a21aa629910bd7e22507729d0e5f878aecd2c9d872a2ee3c21ed01607"
 		},
 		"formal/solidcore/inv50/Current/SHA256SUMS": {
 			"historical": "86f7202b8d11603631b4bc7691837a791c055b8300ea7fe6ac9166601f7a57f6",
@@ -4126,7 +4202,7 @@
 		},
 		"formal/solidcore/inv50/Current/replay.sh": {
 			"historical": "c7e20cd9f6031b03a7064b867742774aed70e9bf648e5ccdb4e3a6ca3f67b923",
-			"migrated": "1e5a95e77d4f6919a3beeb38cea7eacab69d8efe7dcd35543471cc0f59eec84c"
+			"migrated": "59dd7d2979623bc3c666b1449ab4dd349c37c7520983582c04de5df61077622a"
 		},
 		"formal/solidcore/inv50/Distribution/Accounting.lean": {
 			"historical": "f2f62e4fabba8b20b4255837f0d4e5d7acda6586192a9a20f3a8d1a344c2ad76",
@@ -4138,7 +4214,7 @@
 		},
 		"formal/solidcore/inv50/Distribution/README.md": {
 			"historical": "bc740f2c349ba72f904caa0df69cef6c1715209738b5bb83a7679f838338809a",
-			"migrated": "284022aad4aea38ef12d78a0cc24720e50104dca2f133542693e0af2a5b48fb8"
+			"migrated": "daf8780173adf2617280d400c7bad8b0fe28d3b1043ddd907af8342df1634872"
 		},
 		"formal/solidcore/inv50/Distribution/SHA256SUMS": {
 			"historical": "f594dc94b8067ac4ab15f953f0fb0a6e217e7d70d3b04536a0e35857ffc72ee9",
@@ -4298,7 +4374,7 @@
 		},
 		"formal/solidcore/inv52/README.md": {
 			"historical": "e4942c0524148802c244ceea5082753f71b29c9f07f02e3a98d5fb0ad083ab8f",
-			"migrated": "02ef3db1205a2151890a1eb67bb946368c86a14561e2cab87e8d63b6693c8531"
+			"migrated": "104c92f8ac0e0ae4cd15d7dbef4d1357a73aff4c2daa34689ad186cf749f7d1f"
 		},
 		"formal/solidcore/inv52/import-source.py": {
 			"historical": "cea85bcf18e7255fff67cdcd91086687eb6721fbdce83828bd9cd1765b93dea3",
@@ -4306,7 +4382,7 @@
 		},
 		"formal/solidcore/inv52/replay.sh": {
 			"historical": "1dff49253513f92deb6e89e40066a1f3275fc67944cb0634650fd7a9ff8bec27",
-			"migrated": "eba7210029d1123d441c6b370b68afd3c1c3c440a49d3f542244719315675362"
+			"migrated": "4812b174e89efcaf750e79b4f59ab6f00927aa0784654f5a9692ef0d4ce4dec8"
 		},
 		"formal/solidcore/inv52/solidcore.sha256": {
 			"historical": "0032121b2b9b44fc58f13b55707a4dec03c6c34143b7e4d1eb4688e94ed0b071",
@@ -4314,7 +4390,7 @@
 		},
 		"formal/solidcore/inv52/solidity.sha256": {
 			"historical": "8d524623d7ed7841a04ecd8fabd66b6558e18cb0e23d5cf42135c359c3a8b0bf",
-			"migrated": "2273d8e5d45faea31106a31862f2985fc87d4ff28d1f69ab718487e9bc4215e1"
+			"migrated": "90693b97f371d68afe0d352a83dc1eb6df3bc98814e1776cd6f5302c891c6892"
 		},
 		"formal/solidcore/inv54/AdmissionWrites/AdmissionWrites.lean": {
 			"historical": "94f817e0c0c84623ff840026a1211496b665bf7962c7bc3048a111f7ec1ccbd7",
@@ -4538,11 +4614,15 @@
 		},
 		"formal/solidcore/inv57/README.md": {
 			"historical": "5a56a9f4f761ec7a5d23ff6ee912d4f03397a10a16cbd17f90839ada62c5ed58",
-			"migrated": "39f41f23f658b5dea12286368b0ce93d1d8d54bcd2a85f03680bce0d8d07e05d"
+			"migrated": "be0c7441285099416666cd6ca31d5beb3600ce4f7681db57e2a373300b0ec65e"
 		},
 		"formal/solidcore/inv57/replay.py": {
 			"historical": "c5e82dade6dfd25d2265240ba0db85afd53c22bed817989cec7fa1481be4bd4d",
-			"migrated": "572c6b2004c8c36ae4bd5f42539851c2d24f815b7680ea068109cfaa7d36a04a"
+			"migrated": "2965be806e37196d15190ad8e455b6f9d4e19a64da5e87e8fdfe52d05de0ca4c"
+		},
+		"formal/solidcore/inv57/sources.sha256": {
+			"historical": "2924f9cbdf3722abc0a1727c562ccc8c546b31f4f63338943e0a09d14b57fab3",
+			"migrated": "42724c03bac60df70a649323b135d28b5effabda9386ea8d29f4e68a87dffaf0"
 		},
 		"formal/solidcore/inv58/CanonicalWithdrawal/Canonical.lean": {
 			"historical": "9c365ab6e3cf86291c510f9e8f509a14b37d49d24b0dfb92705c5b0c387b3941",
@@ -5259,6 +5339,10 @@
 		"formal/solidcore/pair/Inv37PairGuard.lean": {
 			"historical": "b2da3de3da9e44484b5e8446691402057738d516e5a8b5ce30f5ccab488b05c0",
 			"migrated": "dae6dd9b5cc641159f6c71dd11fc72c5953fe46192b8e0ad97037863992ad7d5"
+		},
+		"formal/solidcore/prove_inv32.py": {
+			"historical": "977904393f64381396ccd3c621b535ed878756c32a6e1f7833b290d64dc36c80",
+			"migrated": "510398e03a879f87655be35da770d99d31519809872d3c91b7bd62d28bb8ee08"
 		},
 		"formal/solidcore/replay.sh": {
 			"historical": "ca8d4c2486cebfff67178e9e64843d954862098edffacf9527e8ae4c8ab33bf8",

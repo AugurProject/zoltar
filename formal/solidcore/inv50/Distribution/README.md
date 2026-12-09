@@ -127,15 +127,15 @@ eligibility floors and holding carry across collections.
 
 ## Relation to the catalogue clause
 
-Main's catalogue states the release clause per purchase: above the minimum, the
-amount the fee has released at any second is less than one raw unit above the
-exact holding-rate accrual on its principal. [Current purchase
-accounting](../Current/README.md) proves that bound for the fee's own vesting
-(`releaseBound`) and explains why the marginal attribution of the shared
-schedule's whole-unit releases is a different quantity. This package is a
-supplementary provider-level refinement: it follows the released cash through
-allocation, fee tags, owner settlement and payout for matched allocation states,
-and does not by itself compare provider receipts with holding fees.
+Main's catalogue states the release clause per purchase: above the minimum, the amount
+"it has released at any second" is less than one raw unit above the exact holding-rate
+accrual on its principal. That clause is unresolved; see [Current purchase
+accounting](../Current/README.md#release-clause-unresolved). The fee's own vesting
+satisfies it (`releaseBound`), and the whole-schedule release after a new fee does not
+(`aggregateWitness`). This package is a supplementary provider-level refinement: it
+follows the released cash through allocation, fee tags, owner settlement and payout for
+matched allocation states, and does not by itself compare provider receipts with
+holding fees.
 
 ## Replay
 

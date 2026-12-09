@@ -13,7 +13,7 @@ theorem checked_ok : checked = .ok model := by
 
 def args (x y a f : Nat) : List Source.Value := [.word x,.word y,.word a,.word f]
 def observe : Option Source.CallResult → Inv32Source.Outcome
-  | some (.returned _ [.word a,.word f]) => .returned a f
+  | some (.returned _ [.word a]) => .returned a
   | some (.reverted _ _) => .reverted
   | _ => .failed
 
@@ -44,9 +44,7 @@ theorem execution (name : String) (x y a f : Nat) :
       | nil => rfl
       | cons v vs =>
         cases v <;> try rfl
-        cases vs with
-        | nil => rfl
-        | cons w ws => cases ws <;> cases w <;> rfl
+        cases vs <;> rfl
 
 inductive Direction | forward | inverse deriving DecidableEq
 def method : Direction → String

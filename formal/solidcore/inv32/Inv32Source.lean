@@ -1,9 +1,12 @@
 import Inv32Generated
+import Mathlib.Tactic.Ring
 
 open SolidCore.Solidity
 namespace Inv32Source
+/-- One observed call of the generated `TwoWayConstantProductMathHarness` quote functions,
+    which return one word on main. -/
 inductive Outcome where
-  | returned (amount fee : Nat)
+  | returned (amount : Nat)
   | reverted
   | failed
   deriving DecidableEq
@@ -12,41 +15,43 @@ def quote (name : String) (x y amount fee : Nat) : Outcome := Id.run do
   let .ok c := TypeCheck.CheckedInput.contract Inv32Generated.importedSourceUnit "TwoWayConstantProductMathHarness" | return .failed
   match TypeCheck.CheckedContract.call 50000 c (.name name) Source.State.empty
     ([x,y,amount,fee].map fun n => .word n) with
-  | .ok (.returned _ [.word a, .word f]) => return .returned a f
+  | .ok (.returned _ [.word a]) => return .returned a
   | .ok (.reverted _ _) => return .reverted
   | _ => return .failed
 
 def leastSufficient (x y target fee gross : Nat) : Prop :=
-  (∃ f, quote "quoteExactOutput" x y target fee = .returned gross f) ∧
-  (∃ out f, quote "quoteExactInput" x y gross fee = .returned out f ∧ target ≤ out) ∧
+  quote "quoteExactOutput" x y target fee = .returned gross ∧
+  (∃ out, quote "quoteExactInput" x y gross fee = .returned out ∧ target ≤ out) ∧
   ∀ smaller, smaller < gross →
     quote "quoteExactInput" x y smaller fee = .reverted ∨
-    ∃ out f, quote "quoteExactInput" x y smaller fee = .returned out f ∧ out < target
+    ∃ out, quote "quoteExactInput" x y smaller fee = .returned out ∧ out < target
 
+-- The catalogue example: at reserves (1, 4) with no fee, a target of 1 costs 1,
+-- and that input buys 2.
 theorem overshoot : leastSufficient 1 4 1 0 1 := by
-  refine ⟨⟨0, by native_decide⟩, ⟨2, 0, by native_decide, by decide⟩, ?_⟩
+  refine ⟨by native_decide, ⟨2, by native_decide, by decide⟩, ?_⟩
   intro smaller below
   have : smaller = 0 := by omega
   subst smaller
   exact Or.inl (by native_decide)
 
--- At reserves (3, 10) and a 10% fee, a target of 4 requires
--- two net input units and three gross units.
+-- At reserves (3, 10) and a 10% fee, a target of 4 costs three gross units.
+-- Two units buy 3 and one unit buys 2.
 theorem roundedFee : leastSufficient 3 10 4 1000 3 := by
-  refine ⟨⟨1, by native_decide⟩, ⟨4, 1, by native_decide, by decide⟩, ?_⟩
+  refine ⟨by native_decide, ⟨4, by native_decide, by decide⟩, ?_⟩
   intro smaller below
   have : smaller = 0 ∨ smaller = 1 ∨ smaller = 2 := by omega
   rcases this with rfl | rfl | rfl
   · exact Or.inl (by native_decide)
-  · exact Or.inl (by native_decide)
-  · exact Or.inr ⟨2, 1, by native_decide, by decide⟩
+  · exact Or.inr ⟨2, by native_decide, by decide⟩
+  · exact Or.inr ⟨3, by native_decide, by decide⟩
 
--- The true sum of the reserves and net input is wider than a word.
+-- Full-word operands take both exact binary-search branches.
 theorem wideDenominatorBoundary :
     let m := 2^256 - 1
-    quote "quoteExactOutput" m 4 2 0 = .returned m 0 ∧
-    quote "quoteExactInput" m 4 m 0 = .returned 2 0 ∧
-    quote "quoteExactInput" m 4 (m-1) 0 = .returned 1 0 := by native_decide
+    quote "quoteExactOutput" m 4 2 0 = .returned m ∧
+    quote "quoteExactInput" m 4 m 0 = .returned 2 ∧
+    quote "quoteExactInput" m 4 (m-1) 0 = .returned 1 := by native_decide
 
 end Inv32Source
 
@@ -155,103 +160,71 @@ theorem ratio_correct (scale part other : Nat)
       omega
     · exact Nat.le_refl _
 
-def netInput (gross fee : Nat) := gross*(bps-fee)/bps
-
-def requiredNet (x y target : Nat) := ceilDiv (x*target) (y-target)
-
-def cost (x y target fee : Nat) := ceilDiv (requiredNet x y target*bps) (bps-fee)
-
-def quoteExactOutput (x y target fee : Nat) : Option Nat :=
-  if 0 < x ∧ 0 < target ∧ target < y ∧ fee < bps ∧
-      requiredNet x y target < word ∧ cost x y target fee < word
-    then some (cost x y target fee) else none
-
+/-- `quoteExactInput` on main: with fee factor `f = bps - fee`, the output is the largest `q`
+    with `bps*x*q ≤ a*f*(y-q)`, which is `⌊y*a*f/(bps*x + a*f)⌋`. The direct and
+    binary-search branches compute the same value; zero output reverts. -/
 def quoteExactInput (x y gross fee : Nat) : Option Nat :=
-  let n := netInput gross fee
-  let out := ratio y n x
-  if 0 < x ∧ 0 < y ∧ 0 < gross ∧ fee < bps ∧ 0 < n ∧ 0 < out ∧ out < y
-    then some out else none
+  let net := gross*(bps-fee)
+  let out := y*net/(bps*x + net)
+  if 0 < x ∧ 0 < y ∧ 0 < gross ∧ fee < bps ∧ 0 < out then some out else none
 
-private theorem net_le (g f : Nat) : netInput g f ≤ g := by
-  apply (Nat.div_le_iff_le_mul (by decide : 0 < bps)).mpr
-  have := Nat.mul_le_mul_left g (Nat.sub_le bps f)
-  have : 0 < bps := by decide
+/-- `quoteExactOutput` on main: the least gross input `a` with
+    `bps*x*target ≤ a*f*(y-target)`, reverting when it exceeds uint256. -/
+def quoteExactOutput (x y target fee : Nat) : Option Nat :=
+  let c := ceilDiv (bps*x*target) ((y-target)*(bps-fee))
+  if 0 < x ∧ 0 < target ∧ target < y ∧ fee < bps ∧ c < word then some c else none
+
+private theorem threshold (x y t g f : Nat) (hx : 0 < x) (ht : t < y) (hf : 0 < f) :
+    ceilDiv (bps*x*t) ((y-t)*f) ≤ g ↔ t ≤ y*(g*f)/(bps*x + g*f) := by
+  have hd : 0 < (y-t)*f := Nat.mul_pos (by omega) hf
+  have hD : 0 < bps*x + g*f := by
+    have : 0 < bps*x := Nat.mul_pos (by decide) hx
+    omega
+  rw [ceil_le hd, Nat.le_div_iff_mul_le hD]
+  have split : y*(g*f) = (y-t)*(g*f) + t*(g*f) := by
+    rw [← Nat.add_mul, Nat.sub_add_cancel (Nat.le_of_lt ht)]
+  have left : t*(bps*x + g*f) = bps*x*t + t*(g*f) := by ring
+  have right : g*((y-t)*f) = (y-t)*(g*f) := by ring
+  rw [split, left, right]
   omega
 
-private theorem threshold (x y t g f : Nat) (hx : 0 < x) (ht : t < y) (hf : f < bps) :
-    cost x y t f ≤ g ↔ t ≤ y*netInput g f/(x+netInput g f) := by
-  unfold cost requiredNet
-  rw [ceil_le (by omega), ← Nat.le_div_iff_mul_le (by decide : 0 < bps),
-    ceil_le (by omega), Nat.le_div_iff_mul_le (by omega), Nat.mul_add,
-    Nat.mul_comm t x, Nat.mul_comm t (netInput g f), Nat.mul_comm y (netInput g f)]
-  change x*t ≤ netInput g f*(y-t) ↔ _
-  rw [Nat.mul_sub]
-  have := Nat.mul_le_mul_left (netInput g f) (Nat.le_of_lt ht)
-  omega
-
-/-- For unchanged uint256 reserves, a successful inverse quote is precisely the
-    threshold among all uint256 forward inputs, including inputs that revert. -/
+/-- For unchanged reserves, a successful inverse quote is precisely the threshold among
+    all forward inputs, including inputs that revert. -/
 theorem minimumGrossInput (x y target fee quoted gross : Nat)
-    (hx : x < word) (hy : y < word) (hg : gross < word)
     (inverse : quoteExactOutput x y target fee = some quoted) :
     quoted ≤ gross ↔ ∃ out, quoteExactInput x y gross fee = some out ∧ target ≤ out := by
   unfold quoteExactOutput at inverse
+  dsimp only at inverse
   split at inverse <;> simp only [Option.some.injEq, reduceCtorEq] at inverse
   next valid =>
-    obtain ⟨xPos,tPos,ty,feeBound,_,_⟩ := valid
+    obtain ⟨xPos, tPos, ty, feeBound, _⟩ := valid
     subst quoted
-    let n := netInput gross fee
-    have ng : n ≤ gross := net_le _ _
-    have denom : 0 < x+n := by omega
-    have ratioEq := ratio_correct y n x hy (Nat.lt_of_le_of_lt ng hg) hx denom
-    have below : y*n/(x+n) < y := by
-      apply (Nat.div_lt_iff_lt_mul denom).mpr
-      rw [Nat.mul_add]
-      have := Nat.mul_pos (Nat.lt_trans tPos ty) xPos
-      omega
-    rw [threshold _ _ _ _ _ xPos ty feeBound]
-    change target ≤ y*n/(x+n) ↔ _
+    rw [threshold x y target gross (bps-fee) xPos ty (by omega)]
     unfold quoteExactInput
-    change _ ↔ ∃ out, (if 0 < x ∧ 0 < y ∧ 0 < gross ∧ fee < bps ∧ 0 < n ∧
-      0 < ratio y n x ∧ ratio y n x < y then some (ratio y n x) else none) = some out ∧ _
-    rw [ratioEq]
+    dsimp only
     constructor
     · intro meets
-      have np : 0 < n := by
+      have gPos : 0 < gross := by
         apply Nat.pos_of_ne_zero
         intro zero
         simp [zero] at meets
         omega
-      rw [ite_eq_left (by exact ⟨xPos, by omega, by omega, feeBound, np, by omega, below⟩)]
-      exact ⟨_, rfl, meets⟩
-    · rintro ⟨out,success,enough⟩
+      exact ⟨_, ite_eq_left ⟨xPos, by omega, gPos, feeBound, by omega⟩, meets⟩
+    · rintro ⟨out, success, enough⟩
       split at success <;> simp_all
--- The inverse quote can return its fee field without checked subtraction reverting.
-theorem inverseNetLeGross (x y t f : Nat) (hf : f < bps) :
-    requiredNet x y t ≤ cost x y t f := by
-  have h := (ceil_le (n := requiredNet x y t*bps) (d := bps-f)
-    (k := cost x y t f) (by omega)).mp (Nat.le_refl _)
-  have upper := Nat.mul_le_mul_left (cost x y t f) (Nat.sub_le bps f)
-  exact Nat.le_of_mul_le_mul_right (Nat.le_trans h upper) (by decide)
 
 -- Concrete witnesses exercise overshoot, the wide denominator, and inverse overflow.
 example : quoteExactOutput 1 4 1 0 = some 1 ∧ quoteExactInput 1 4 1 0 = some 2 := by decide
 example : quoteExactOutput (word-1) 4 2 0 = some (word-1) ∧
-    quoteExactInput (word-1) 4 (word-1) 0 = some 2 := by
-  constructor
-  · decide
-  · unfold quoteExactInput
-    dsimp only
-    rw [ratio_correct 4 (netInput (word-1) 0) (word-1) (by decide) (by decide) (by decide) (by decide)]
-    decide
+    quoteExactInput (word-1) 4 (word-1) 0 = some 2 := by decide
 example : quoteExactOutput (word-1) 3 2 0 = none := by decide
 
 end Inv32
 
 namespace Inv32Source
-/-- Observable quote success, including the two return words. -/
+/-- Observable quote success with its one return word. -/
 def returnsAmount (method : String) (x y a fee amount : Nat) : Prop :=
-  ∃ paid, quote method x y a fee = .returned amount paid
+  quote method x y a fee = .returned amount
 
 def ForwardRefines : Prop := ∀ x y g fee out,
   x < Inv32.word → y < Inv32.word → g < Inv32.word → fee < Inv32.word →
@@ -267,5 +240,5 @@ theorem minimumGrossInput_of_refinement (forward : ForwardRefines) (inverse : In
     (returned : returnsAmount "quoteExactOutput" x y t fee q) :
     q ≤ g ↔ ∃ out, returnsAmount "quoteExactInput" x y g fee out ∧ t ≤ out := by
   simp only [forward x y g fee _ hx hy hg hf]
-  exact Inv32.minimumGrossInput _ _ _ _ _ _ hx hy hg (inverse x y t fee q hx hy ht hf returned)
+  exact Inv32.minimumGrossInput _ _ _ _ _ _ (inverse x y t fee q hx hy ht hf returned)
 end Inv32Source

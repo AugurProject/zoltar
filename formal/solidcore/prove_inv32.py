@@ -29,6 +29,9 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
         if with_index or with_streams:
             index = models / 'contracts/statoblast/SecurityPoolCommitmentIndex.sol/SecurityPoolCommitmentIndex.lean'
             shutil.copyfile(index, work / 'Inv01Generated.lean')
+            # The repository's inspection harness inherits the index and exposes its free price helper.
+            harness_model = models / 'contracts/test/statoblast/CommitmentIndexHarness.sol/InspectableCommitmentIndex.lean'
+            shutil.copyfile(harness_model, work / 'Inv01HarnessGenerated.lean')
             entries.extend([('01', 'Inv01PriceBoundary.lean'), ('02', 'Inv02Proved.lean')])
         if with_settlement or with_streams:
             settlement = models / 'contracts/test/statoblast/InvariantMathHarness.sol/InvariantMathHarness.lean'

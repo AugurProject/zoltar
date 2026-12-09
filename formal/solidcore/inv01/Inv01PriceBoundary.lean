@@ -1,4 +1,4 @@
-import Inv01Generated
+import Inv01HarnessGenerated
 
 open SolidCore.Solidity SolidCore.Solidity.Source
 namespace Inv01
@@ -30,8 +30,11 @@ private def boundaryAt (model : TypeCheck.CheckedContract) (k : Nat) : Bool :=
     observe model "maximumHealthyPrice" [backing-1,1,multiplier] = some (.returned (lastQuotient*scale)) ∧
     observe model "maximumHealthyPrice" [backing,1,multiplier] = some (.panic 0x11))
 
+/-- `InspectableCommitmentIndex` inherits the production index and exposes the free
+`maximumHealthyPriceOf` helper as `maximumHealthyPrice`; `requiredRep` is the index's own. -/
 private def counterexample : Bool := Id.run do
-  let .ok model := TypeCheck.CheckedInput.contract Inv01Generated.importedSourceUnit "SecurityPoolCommitmentIndex" | return false
+  let .ok model := TypeCheck.CheckedInput.contract Inv01HarnessGenerated.importedSourceUnit
+      "InspectableCommitmentIndex" | return false
   return boundaryAt model 1 && boundaryAt model 2
 
 theorem unrestrictedBoundaryFails : lastQuotient*scale ≤ maxWord ∧ maxWord < (lastQuotient+1)*scale ∧

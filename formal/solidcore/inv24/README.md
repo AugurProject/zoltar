@@ -34,17 +34,17 @@ A local non-decision selects its recorded timestamp before the curve branch.
 ## Source correspondence
 
 The source binder checks the exact Solidity bytes used for this manual
-projection at `dfde6bb0652cf8c92ea8341fc20ead5fd32b296b`. The current
+projection at main `4e35331bccf864d51559617cd82986ab517b20bc`. The current
 checkout is the validation input.
 
 | Solidity location | Lean projection and correspondence |
 | --- | --- |
-| `EscalationGameFactory._escalationGameInitCode`, `EscalationGameState` constructor, `EscalationGame._initializeStartParams` | The factory supplies the immutable proof verifier. Initialization stores positive (B), larger (H), and the verifier's `computeLnRatioScaled` result as (L). The proof takes that stored integer as an input. |
-| `EscalationGameProofVerifier.computeIterativeAttritionCostAttoRep`, `EscalationGameTypes.sol`, `Constants.sol` | `Curve.cost` reproduces the endpoint returns, exponent `L * elapsed / T`, quotient and remainder by 693,147, scaled Taylor recurrence for `k = 2,…,15` starting from `SCALE + remainder`, shift by the quotient, multiplication by the bond followed by division by 1,000,000, and the threshold cap. Every division floors. Iterating past a zero term adds only zeros. The largest remainder's sum is checked against twice the scale to prove monotonicity across quotient changes. The proof also shows that the shift fits when the quotient is below 235. |
-| `EscalationGameCalculations.getOutcomeBalancesAttoRep` and `getBindingCapitalAttoRep`, `EscalationGameProofVerifier.medianBalanceAttoRep` | `medianBalance` reads the three balances in Invalid, Yes, No order and implements the same inclusive between checks. |
+| `EscalationGameFactory._escalationGameInitCode`, `EscalationGameState` constructor, `EscalationGame._initializeStartParams` | The factory supplies the game delegate wiring. Initialization stores positive (B), larger (H), and the internal `EscalationGameMath.computeLnRatioScaled` result as (L). The proof takes that stored integer as an input. |
+| `EscalationGameMath.computeIterativeAttritionCostAttoRep`, `EscalationGameTypes.sol`, `Constants.sol` | `Curve.cost` reproduces the endpoint returns, exponent `L * elapsed / T`, quotient and remainder by 693,147, scaled Taylor recurrence for `k = 2,…,15` starting from `SCALE + remainder`, shift by the quotient, multiplication by the bond followed by division by 1,000,000, and the threshold cap. Every division floors. Iterating past a zero term adds only zeros. The largest remainder's sum is checked against twice the scale to prove monotonicity across quotient changes. The proof also shows that the shift fits when the quotient is below 235. |
+| `EscalationGameCalculations.getOutcomeBalancesAttoRep` and `getBindingCapitalAttoRep`, `EscalationGameMath.medianBalanceAttoRep` | `medianBalance` reads the three balances in Invalid, Yes, No order and implements the same inclusive between checks. |
 | `EscalationGameCalculations._firstSecondAtCost`, `computeCurveFinalityElapsed`, and `computeTimeSinceStartFromAttritionCostAttoRep` | `firstSecond` uses the same midpoint and branch update. `Curve.finalityElapsed` models the median-based elapsed read. `Curve.inverse` gives the public inverse's distinct lower-endpoint behavior. |
-| `EscalationGameDepositDelegate._appendDeposit`, `_refreshCurveCrossing`, and `_finalizeForkCarrySnapshot` | The ordinary balance write refreshes the cache immediately. The continuation snapshot can stage balance writes and refreshes the cache when sealed. A fresh ordinary game begins with zero median and zero cached elapsed. Since its bond is positive, the below-bond branch returns zero. The cache proof covers refreshes from this coherent state and assumes the cache invariant at the selected read. |
-| `EscalationGameCalculations.getEscalationGameEndDate`, `_fixedQuestionEndDate`, and `totalCostAttoRep` | `endDate` projects the deadline selector. `fixedQuestionEndDate` models the fallback or the translated deadline returned by the pool. `Curve.clockCost` projects the cost wrapper after clock selection. |
+| `EscalationGameDepositDelegate._appendDeposit`, `_refreshCurveCrossing`, and `initializeForkCarry` | The ordinary balance write refreshes the cache immediately. A continuation installs all three inherited balances in one call and then refreshes the cache once. A fresh ordinary game begins with zero median and zero cached elapsed. Since its bond is positive, the below-bond branch returns zero. The cache proof covers refreshes from this coherent state and assumes the cache invariant at the selected read. |
+| `EscalationGameCalculations.getEscalationGameEndDate`, `_fixedQuestionEndDate`, and `totalCostAttoRep` | `endDate` projects the deadline selector. `fixedQuestionEndDate` translates the stored security-pool final-after time, or the branch anchor when none is stored, to native time through the pool clock, which the model takes as an input function. `Curve.clockCost` projects the cost wrapper after clock selection; after a fork its timestamp is the pool clock translated to native time. |
 
 ## Exceptions and assumptions
 
@@ -59,12 +59,12 @@ checkout is the validation input.
 - An unstarted game or paused continuation has no finite deadline. Local
   non-decision takes the recorded timestamp. An inherited threshold tie
   uses the continuation branches. A resumed fixed outcome uses the fixed
-  deadline, with a three-day fallback when there is no stored final-after
-  time. A resumed, non-fixed continuation that has already reached its
+  deadline, with the branch anchor as the fallback when there is no stored
+  final-after time. A resumed, non-fixed continuation that has already reached its
   cached elapsed deadline clamps to its resume time. Fixed outcome
   finalization still observes the timestamp and fork checks in
   `getFinalQuestionResolution`.
-- Solidity correspondence assumes canonical verifier and delegate wiring,
+- Solidity correspondence assumes canonical delegate and clock wiring,
   and successful arithmetic and execution. For an interior cost read, the
   two variable products `L * elapsed` and `B * expScaled` must fit
   uint256 and the shift quotient must be below 235. The recurrence itself

@@ -1,6 +1,6 @@
 # INV-52 · Frozen history allocation
 
-The production writer audit and complete Solidity snapshot are pinned to `3cb143ecc5d02b4683f8d2639c0fa1993a699673`. Replay also compares the frozen-history library with its byte-identical historical proof input at `348eed4c77022d0a0bc7350e4575b24e36e26830`. The library property is proved in a source-level storage model. Every successful append from a reachable store increments the ID by one, populates that previously empty row with the new checkpoint, and leaves every other row unchanged. For every old head (including zero) and every deadline, the source-level ceiling relation returns the same unique value before and after the append.
+The production writer audit and complete Solidity snapshot are pinned twice. The main mode pins main `4e35331bccf864d51559617cd82986ab517b20bc` under solc 0.8.39, and compares the frozen-history library with its main blob. The historical mode pins `3cb143ecc5d02b4683f8d2639c0fa1993a699673` under solc 0.8.35, and compares the library with its byte-identical historical proof input at `348eed4c77022d0a0bc7350e4575b24e36e26830`. On main the library differs from that input only in its pragma. The library property is proved in a source-level storage model. Every successful append from a reachable store increments the ID by one, populates that previously empty row with the new checkpoint, and leaves every other row unchanged. For every old head (including zero) and every deadline, the source-level ceiling relation returns the same unique value before and after the append.
 
 [Inv52.lean](Inv52.lean) contains the proof. Reachability starts with default storage and allows appends from zero or **any** allocated head. Each successful append with such a head preserves strict backward links. Both ceiling loops therefore terminate and can only read rows from the old store when started at an old head. `catalogue` combines these facts using the unbounded loop-return relation. `joins_iff`, `join_fields` and `leaf_fields` give the precise equal-size decision and row contents. `sibling_branches` shows that two successful appends from the same parent build their rows independently, preserve the parent lookup, and preserve the first child lookup. The argument allows either append to join and places no order constraint on timestamps across siblings.
 
@@ -26,7 +26,7 @@ The replay checks the complete sources of the frozen-history users and pins the 
 | Store owner | First head | Fork copy | Append |
 | --- | --- | --- | --- |
 | SecurityPoolSettlementBook | `createBook` initializes a fresh book with default head zero | `createChildBook` copies the local sealed source head into a fresh child | `_freezeMatured` reads the destination book's head, calls its own history store, and installs the returned ID in that book |
-| SecurityPoolReporterLedger | Constructor registers the origin with default head zero | `createChild` initializes the absent child with the sealed source's head in the same ledger | `_freezeMatured` reads and replaces the local book's head using its own history store |
+| SecurityPoolReporterLedger | `initialize` registers the origin with default head zero | `createChild` initializes the absent child with the sealed source's head in the same ledger | `_freezeMatured` reads and replaces the local book's head using its own history store |
 | SettlementPersistentMapHarness (test) | Constructor saves zero | Any retained array entry can select the parent | `appendFrozen` saves the returned ID in the same instance's root array |
 
 The audited inheritance chain includes settlement state, pricing, book and writer, and the reporter ledger. Replay rejects any new or changed Solidity source, including descendants introduced through aliased imports. A source change requires re-auditing the writer boundary before updating the snapshot digest. It pins the inherited pricing implementation and the DelegateCall helper that dispatches the two writer calls. The settlement book constructs its immutable delegate writer. Its two delegated entry points, `writeQuestion` and `addFeeRate`, update question or fee-rate storage. The inherited `_frozenBookId` only reads the frozen store. The reporter's whole-book assignment occurs at child creation. Neither production owner deletes books or accepts a raw external head.
@@ -35,12 +35,12 @@ Induct separately for each owning instance. Initially every head is zero. Copyin
 
 ## Replay
 
-From the repository root, use Bash, Python 3, GNU coreutils, native solc 0.8.35 and Lean 4.36.0.
+From the repository root, use Bash, Python 3, GNU coreutils, native solc and Lean 4.36.0. solc 0.8.39 selects the main pins (`*-main.*`); solc 0.8.35 selects the historical pins.
 
 ```bash
 SC=/path/to/built/solidity-lean \
 LEAN=/path/to/lean \
-SOLC_035=/path/to/solc-0.8.35 \
+SOLC=/path/to/solc-0.8.39 \
 bash formal/solidcore/inv52/replay.sh
 ```
 

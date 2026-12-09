@@ -1,6 +1,6 @@
 # INV-13 partial recovery across questions
 
-At source revision `86a319552b5cb8ad5c6d961e69246ee8a75ea9da`, let
+At main `4e35331bccf864d51559617cd82986ab517b20bc`, let
 `xᵢ` be the total accepted complete-set shares of question `i` in one
 source universe of one coordinator. From zero recovered shares and units,
 for a fixed snapshot with neutral cash `N`, total scaled units `U > 0`,
@@ -38,6 +38,11 @@ even though their combined fractional weight is one.
   closed. `_freeze` captures the settlement cash and scaled units from
   `SecurityPoolSettlement.sealUniverse` at the source's fork clock.
   `choose` can add to `assignedCash` only before the choice deadline.
+  The coordinator computes that deadline as the later of the native fork
+  time and the branch clock's wall anchor, plus the choice window, and
+  both entry points require the branch clock to be ready. The wall anchor
+  is written only before the clock becomes ready, so the deadline is
+  fixed once either entry point can run.
   `_recoveryQuestion` initializes `neutralCash = cash - assignedCash`
   once and withdraws that amount to the coordinator. This funding transfer
   is separate from the claimant's payout.
@@ -104,7 +109,7 @@ From the checkout run:
 python3 formal/solidcore/inv13/check.py
 ```
 
-Use Lean 4.36.0 and native solc 0.8.35 on PATH, or set `LEAN` and `SOLC`
+Use Lean 4.36.0 and native solc 0.8.39 on PATH, or set `LEAN` and `SOLC`
 to their executable paths. Without native solc the checker uses Node and
 the checkout's pinned `solidity/node_modules/solc`. It compiles the typed
 AST directly from source and rebuilds all proof modules in a temporary

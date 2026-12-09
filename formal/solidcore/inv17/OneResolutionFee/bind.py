@@ -14,7 +14,7 @@ except ImportError:
                             / 'inv-pr3'))
     import pr3_reviewed as PR3
 
-BASELINE = '007d38df2d340043442fd757e9dc2a3a08d80bff'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 ROOT = 'solidity/contracts/statoblast/'
 repo, solc = sys.argv[1:]
 
@@ -35,7 +35,7 @@ def pinned(path):
 
 
 version = run(solc, '--version').decode()
-require('Version: 0.8.35+commit.47b9dedd.' in version, 'Expected solc 0.8.35')
+require('Version: 0.8.39+commit.ce47f2c8.' in version, 'Expected solc 0.8.39')
 catalogue = pinned('docs/reference/invariants.html')
 entry = catalogue.split(b'id="inv-17">', 1)[1].split(b'</details>', 1)[0]
 for phrase in (
@@ -60,9 +60,12 @@ inputs = {
     for path in paths
     if path.endswith('.sol')
 }
-# Widen the pinned legacy pragmas in memory for AST-only resolution.
-for file in inputs.values():
-    file['content'] = file['content'].replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.35;', 1)
+# The main compiler profile compiles OpenOracle's exact 0.8.28 pragma as the main 0.8.39 pragma.
+# solidity/ts/compile.ts also compiles the imported WETH9 and Multicall3 0.8.35 sources at 0.8.39.
+for path, file in inputs.items():
+    file['content'] = file['content'].replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.39;', 1)
+    if path.endswith(('statoblast/WETH9.sol', 'statoblast/Multicall3.sol')):
+        file['content'] = file['content'].replace('pragma solidity 0.8.35;', 'pragma solidity 0.8.39;', 1)
 request = {
     'language': 'Solidity',
     'sources': inputs,
@@ -154,7 +157,7 @@ def sole_caller(callee, caller):
     require(callers(callee) == {caller}, f'Unexpected callers of {callee}: {callers(callee)}')
 
 
-deposit = ('EscalationGameDepositDelegate', '_recordDeposit')
+deposit = ('EscalationGameDepositDelegate', 'recordDeposit')
 host = ('SecurityPool', 'onQuestionFinalityChanged')
 service = ('SecurityPoolServices', 'onQuestionFinalityChanged')
 schedule = ('SecurityPoolSettlement', 'scheduleFinality')
@@ -162,18 +165,17 @@ book = ('SecurityPoolSettlementBook', 'scheduleFinality')
 fork = ('SecurityPoolSettlement', 'createChildUniverse')
 charge = ('SecurityPoolSettlementPricing', '_chargeFees')
 capital = ('SecurityPoolCapitalLedger', 'fundDeferredResolutionFees')
-for name in (
-    'recordDeposit', 'depositRepOnOutcome', 'depositRepOnOutcomeWithPermit',
-    'depositRepOnOutcomeWithAuthorization',
-):
-    direct_call(('EscalationGameDepositDelegate', name), deposit)
+# The question ledger records a deposit by delegatecalling the deposit delegate.
+contains(('EscalationGame', 'recordDepositFromQuestionLedger'),
+         b'abi.encodeCall(EscalationGameDepositDelegate.recordDeposit, (depositor, outcome, amountAttoRep, expectedCumulativeAttoRep))',
+         kind='FunctionCall')
 direct_call(('EscalationGameDepositDelegate', 'resumeFromFork'),
             ('EscalationGameRepCustody', 'scheduleFinality'))
 direct_call(('EscalationGameRepCustody', 'scheduleFinality'),
-            ('ISecurityPoolReporterHost', 'onQuestionFinalityChanged'))
-direct_call(('QuestionLedgerDelegate', 'depositWalletRep'),
+            ('ISecurityPool', 'onQuestionFinalityChanged'))
+direct_call(('QuestionLedger', 'depositWalletRepToEscalationGame'),
             ('EscalationGame', 'recordDepositFromQuestionLedger'))
-direct_call(deposit, ('ISecurityPoolReporterHost', 'onQuestionFinalityChanged'))
+direct_call(deposit, ('ISecurityPool', 'onQuestionFinalityChanged'))
 direct_call(host, service)
 direct_call(service, schedule)
 direct_call(schedule, ('SecurityPoolSettlement', '_collectFees'))
@@ -186,8 +188,8 @@ direct_call(capital, ('ICapitalFeeStreams', 'addStream'))
 direct_call(fork, ('SecurityPoolSettlementBook', 'createChildBook'))
 direct_call(('SecurityPoolForkCoordinator', '_initializeChildSettlement'), fork)
 direct_call(('SecurityPoolServices', 'checkpointQuestionSettlement'),
-            ('SecurityPoolPurchase', 'feeStream'))
-direct_call(('SecurityPoolPurchase', 'feeStream'),
+            ('SecurityPoolServices', 'feeStream'))
+direct_call(('SecurityPoolServices', 'feeStream'),
             ('SecurityPoolSettlementBook', 'normalizeFeeStream'))
 direct_call(('SecurityPoolSettlementPricing', '_feeBudget'),
             ('SecurityPoolSettlementMath', 'feeBudget'))
@@ -257,31 +259,46 @@ contains(('SecurityPoolSettlementPricing', '_escrowFees'), b'book.cashAttoEth -=
          b'book.feeCashAttoEth += cashAttoEth', kind='Assignment')
 contains(service, b'snapshot.earnedFeesAttoEth -= resolutionFee', b'if (resolutionFee == 0) return;',
          b'capital.fundDeferredResolutionFees(resolutionFee)')
-contains(capital, b'resolutionFeeStreams.addStream(cash)')
-contains(('SecurityPool', '_createCapital'), b'deployers.fees.create(address(capital), resolutionFeePeriod)',
+contains(capital, b'feeStreams.addStream(RESOLUTION_FEES, cash)')
+# One fee-stream clone keeps both schedules; the resolution schedule vests over the
+# root's resolution period.
+for owner in ('SecurityPoolCapitalLedger', 'SecurityPoolCapitalFeeStreams'):
+    require(source_text(declaration(owner, 'RESOLUTION_FEES', 'VariableDeclaration')['value']) == b'1',
+            f'Unexpected {owner}.RESOLUTION_FEES')
+contains(('SecurityPool', '_createCapital'), b'capital.initialize(SecurityPoolCommitmentIndex(SecurityPoolBoundClones.create(commitmentIndexImplementation, bindings)), ICapitalFeeStreams(SecurityPoolBoundClones.create(feeStreamsImplementation, bindings)), purchaseFeePeriod, resolutionFeePeriod, address(forkController), address(services))',
          kind='FunctionCall')
+contains(('SecurityPoolCapitalLedger', 'initialize'), b'streams.initialize(purchaseFeePeriod, resolutionFeePeriod)',
+         kind='FunctionCall')
+contains(('SecurityPoolCapitalFeeStreams', 'initialize'),
+         b'schedules[RESOLUTION_FEES].rewardDuration = resolutionFeePeriod', kind='Assignment')
 
 streams = 'SecurityPoolCapitalFeeStreams'
 contains((streams, 'addStream'), b'releasedThrough == block.timestamp',
-         b'releasedThrough + rewardDuration', b'previous.ethRateNumerator + ethAmount',
-         b'previous.ethIntegralNumerator + ethAmount * end', b'lastEthIntegralNumerator += ethAmount * releasedThrough')
-contains((streams, '_preview'), b'(_integral(until, expiredId) - lastEthIntegralNumerator) / rewardDuration')
-contains(('SecurityPoolPurchase', 'feeStream'),
-         b'_periodFee(question.feePrincipalAttoEth, root.annualFeeBps(), root.resolutionFeePeriod())',
+         b'releasedThrough + schedule.rewardDuration', b'previous.ethRateNumerator + ethAmount',
+         b'previous.ethIntegralNumerator + ethAmount * end', b'schedule.lastEthIntegralNumerator += ethAmount * releasedThrough')
+contains((streams, '_preview'), b'(_integral(schedule, until, expiredId) - schedule.lastEthIntegralNumerator) / schedule.rewardDuration')
+contains(('SecurityPoolServices', 'feeStream'),
+         b'_periodFee(question.feePrincipalAttoEth, securityPool().annualFeeBps(), securityPool().resolutionFeePeriod())',
          b'budget > reserve ? budget - reserve : 0')
 
 # Bind the actual reporting input, the immutable root and its positive period.
-contains(service, b'root.annualFeeBps() * root.resolutionFeePeriod()', kind='BinaryOperation')
-contains(service, b'ISecurityPoolServiceRoot(securityPool)', kind='FunctionCall')
-contains(('SecurityPoolServices', ''), b'securityPool = authority', kind='Assignment')
-contains(('SecurityPool', ''), b'services = deployment.services.create(address(this))', kind='Assignment')
+contains(service, b'securityPool().annualFeeBps() * securityPool().resolutionFeePeriod()', kind='BinaryOperation')
+# Services is a clone whose only bound word is its root; clone code cannot change.
+contains(('SecurityPoolServices', 'securityPool'), b'ISecurityPool(SecurityPoolBoundClones.boundAddress(0, 1))',
+         kind='FunctionCall')
+contains(('SecurityPoolBoundClones', 'word'),
+         b"require(index < count && address(this).code.length == FORWARDER_LENGTH + count * 32, 'Module requires a clone')",
+         kind='FunctionCall')
+contains(('SecurityPool', ''),
+         b'services = SecurityPoolServices(payable(SecurityPoolBoundClones.create(deployment.services, abi.encode(address(this)))))',
+         kind='Assignment')
 contains(host, b"require(address(pool.escalationGame()) == msg.sender, 'Finality caller is not canonical')",
          kind='FunctionCall')
-require(callers(('ISecurityPoolReporterHost', 'onQuestionFinalityChanged')) ==
+require(callers(('ISecurityPool', 'onQuestionFinalityChanged')) ==
         {deposit, ('EscalationGameRepCustody', 'scheduleFinality')},
         'Unexpected game-to-root finality callbacks')
-service_root = declaration('SecurityPoolServices', 'securityPool', 'VariableDeclaration')
-require(service_root['mutability'] == 'immutable', 'Expected immutable Services root')
+service_root = declaration('SecurityPool', 'services', 'VariableDeclaration')
+require(service_root['mutability'] == 'immutable', 'Expected immutable root Services clone')
 for name in ('annualFeeBps', 'resolutionFeePeriod'):
     field = declaration('SecurityPool', name, 'VariableDeclaration')
     require(field['mutability'] == 'immutable', f'Expected immutable {name}')
@@ -298,40 +315,34 @@ contains(schedule,
 require(callers(schedule) == {service}, 'Unexpected reporting schedule callers')
 require(callers(service) == {host}, 'Unexpected Services finality callers')
 
-# All authorized mint callbacks reach the native pre-end guard. The host/delegate
-# ABI references are checked separately from direct calls.
-ledger_delegate = 'QuestionLedgerDelegate'
-mint_gate = (ledger_delegate, 'createCompleteSet')
-wallet = (ledger_delegate, 'depositWalletRep')
+# The Services mint callback reaches the native pre-end guard; wallet deposits
+# reach the game only after the question ends.
+mint_gate = ('QuestionLedger', 'createCompleteSet')
+wallet = ('QuestionLedger', 'depositWalletRepToEscalationGame')
 end_date = ('ZoltarQuestionData', 'getQuestionEndDate')
 contains(mint_gate,
+         b"require(msg.sender == address(services), 'Use security pool purchase')",
          b"require(address(escalationGame) == address(0), 'Escalation mint closed')",
-         b"require(block.timestamp < questionData.getQuestionEndDate(questionId), 'Question ended')",
+         b"require(block.timestamp < questionData.getQuestionEndDate(questionId()), 'Question ended')",
          kind='FunctionCall')
 contains(wallet,
-         b"require(block.timestamp >= context.questionData.getQuestionEndDate(context.questionId), 'Question active')",
+         b"require(block.timestamp >= questionData.getQuestionEndDate(questionId()), 'Question active')",
          kind='FunctionCall')
 direct_call(mint_gate, end_date)
 direct_call(wallet, end_date)
 contains(end_date, b'questions[questionId].endTime', kind='MemberAccess')
 contains(('ZoltarQuestionData', 'createQuestion'),
          b'questionCreatedTimestamp[questionId] == 0', kind='BinaryOperation')
-require(callers(mint_gate) == {('QuestionLedger', 'createCompleteSet')}, 'Unexpected mint delegate entry')
-require(callers(wallet) == {('QuestionLedger', 'depositWalletRepToEscalationGame')},
-        'Unexpected ordinary game delegate entry')
-mint_callback = ('ISecurityPoolSettlement', 'mintQuestionSettlement')
-sole_caller(mint_callback, mint_gate)
-sole_caller(('SecurityPoolServices', 'mintQuestionSettlement'), ('SecurityPool', 'mintQuestionSettlement'))
+sole_caller(('SecurityPoolServices', 'mintQuestionSettlement'), mint_gate)
 sole_caller(('SecurityPoolSettlement', 'mint'), ('SecurityPoolServices', 'mintQuestionSettlement'))
 mint = ('SecurityPoolSettlementBook', 'mint')
 redeem = ('SecurityPoolSettlementBook', 'redeem')
 sole_caller(mint, ('SecurityPoolSettlement', 'mint'))
 sole_caller(redeem, ('SecurityPoolSettlement', 'redeem'))
 sole_caller(('SecurityPoolSettlement', 'redeem'), ('SecurityPoolServices', 'redeemQuestionSettlement'))
-sole_caller(('SecurityPoolServices', 'redeemQuestionSettlement'), ('SecurityPool', 'redeemQuestionSettlement'))
-redeem_callback = (ledger_delegate, '_redeemSecurityPoolSettlement')
-sole_caller(('ISecurityPoolSettlement', 'redeemQuestionSettlement'), redeem_callback)
-require(callers(redeem_callback) == {(ledger_delegate, 'redeemCompleteSet'), (ledger_delegate, 'redeemShares')},
+redeem_callback = ('QuestionLedger', '_redeemSecurityPoolSettlement')
+sole_caller(('SecurityPoolServices', 'redeemQuestionSettlement'), redeem_callback)
+require(callers(redeem_callback) == {('QuestionLedger', 'redeemCompleteSet'), ('QuestionLedger', 'redeemShares')},
         'Unexpected redemption callbacks')
 factory = 'EscalationGameFactory'
 sole_caller((factory, 'deployEscalationGame'), wallet)
@@ -340,11 +351,15 @@ sole_caller(('IQuestionLedger', 'initializeForkedEscalationGame'), ('QuestionFor
 contains(('QuestionForker', '_prepareSecurityPoolQuestion'),
          b'sourceGame == address(0) || sourceGame == address(source.escalationGame())', kind='BinaryOperation')
 contains(('QuestionForker', '_prepareSecurityPoolQuestion'),
-         b'factory.deployChildQuestionLedger(source, source.shareToken(), targetUniverse, source.questionId(), source.statoblastSecurityMultiplierBps())',
+         b'factory.deployChildQuestionLedger(source, targetUniverse)', kind='FunctionCall')
+# A child ledger binds its parent's question ID as clone word 6.
+contains(('SecurityPoolFactory', 'deployChildQuestionLedger'), b'parent.questionId()', kind='FunctionCall')
+contains(('SecurityPoolFactory', '_deployQuestionLedger'),
+         b'abi.encode(securityPool, deployment.parent, deployment.shareToken, deployment.priceFeed, zoltar.getRepToken(deployment.universeId), deployment.universeId, deployment.questionId, deployment.statoblastSecurityMultiplierBps)',
          kind='FunctionCall')
-for name in ('questionId', 'questionData'):
-    require(declaration('QuestionLedger', name, 'VariableDeclaration')['mutability'] == 'immutable',
-            f'Expected immutable ledger {name}')
+contains(('QuestionLedger', 'questionId'), b'SecurityPoolBoundClones.word(6, BINDING_WORDS)', kind='FunctionCall')
+require(declaration('QuestionLedger', 'questionData', 'VariableDeclaration')['mutability'] == 'immutable',
+        'Expected immutable ledger questionData')
 
 # Distinguish the raw-value view assignment from actual persisted scaled weights.
 # Fail closed on any additional use of the field in the compiled source closure.
@@ -356,7 +371,7 @@ require(principal_accesses == {
     schedule: 1,
     ('SecurityPoolSettlementPricing', 'question'): 2,
     ('SecurityPoolSettlementPricing', 'quoteMintPrincipal'): 2,
-    ('SecurityPoolPurchase', 'feeStream'): 2,
+    ('SecurityPoolServices', 'feeStream'): 2,
 }, f'Unexpected scaled principal access inventory: {principal_accesses}')
 contains(mint,
          b'state.feePrincipalAttoEth += SettlementMath.principal(state.feePrincipalAttoEth, state.outcomeSupplyAttoShares, outcomeShares, creditedUnits)',

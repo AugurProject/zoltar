@@ -247,6 +247,12 @@ def check(args, work):
                 'contracts/statoblast/SecurityPoolCapitalFeeStreams.sol', 'SecurityPoolCapitalFeeStreams',
             ):
                 ns = 'SolidCore.Solidity.Inv08Generated'
+            elif (path, name) == (
+                'contracts/test/statoblast/CommitmentIndexHarness.sol', 'InspectableCommitmentIndex',
+            ):
+                ns = 'SolidCore.Solidity.Inv01HarnessGenerated'
+            elif (path, name) == ('contracts/DeploymentStatusOracle.sol', 'DeploymentStatusOracle'):
+                ns = 'SolidCore.Solidity.Inv44Generated'
             try:
                 selected = project(ast, name)
                 root = next(

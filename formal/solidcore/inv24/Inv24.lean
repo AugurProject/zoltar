@@ -267,12 +267,15 @@ theorem refresh_current (p : Curve) (oldMedian oldElapsed currentMedian : Nat)
     rwa [h]
   · rfl
 
-def fixedQuestionEndDate (resumedAt finalAfter translatedDeadline : Nat) : Nat :=
-  if finalAfter = 0 then resumedAt + 259200 else translatedDeadline
+/-- `_fixedQuestionEndDate`: the stored security-pool final-after time, or the branch anchor
+    `securityPoolTimeForNative(universe, 0)` when none is stored, translated to native time
+    by the pool clock `toNative`. -/
+def fixedQuestionEndDate (finalAfter anchor : Nat) (toNative : Nat → Nat) : Nat :=
+  toNative (if finalAfter = 0 then anchor else finalAfter)
 
-theorem fixed_question_dates (resumedAt finalAfter translatedDeadline : Nat) :
-    fixedQuestionEndDate resumedAt 0 translatedDeadline = resumedAt + 259200 ∧
-    (finalAfter ≠ 0 → fixedQuestionEndDate resumedAt finalAfter translatedDeadline = translatedDeadline) := by
+theorem fixed_question_dates (finalAfter anchor : Nat) (toNative : Nat → Nat) :
+    fixedQuestionEndDate 0 anchor toNative = toNative anchor ∧
+    (finalAfter ≠ 0 → fixedQuestionEndDate finalAfter anchor toNative = toNative finalAfter) := by
   constructor
   · rfl
   · intro h

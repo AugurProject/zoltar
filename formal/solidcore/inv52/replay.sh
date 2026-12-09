@@ -5,8 +5,9 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 sc=$(realpath "${SC:?Set SC to a built DarkFlorist/solidity-lean checkout}")
 lean=$(realpath "$(command -v "${LEAN:-lean}")")
-solc=$(realpath "$(command -v "${SOLC_035:-solc-0.8.35}")")
-baseline=348eed4c77022d0a0bc7350e4575b24e36e26830
+# solc 0.8.39 replays main (4e35331bcc) under the main compiler profile; solc 0.8.35
+# replays the historical snapshot. Each mode has its own audited pins.
+solc=$(realpath "$(command -v "${SOLC:-${SOLC_035:-solc-0.8.35}}")")
 source=solidity/contracts/statoblast/SecurityPoolFrozenHistory.sol
 scratch=$(realpath "${TMPDIR:-/tmp}")
 
@@ -19,7 +20,16 @@ printf 'Replay output %s\n' "$work"
 lean_version=$("$lean" --version)
 solc_version=$("$solc" --version)
 [[ $lean_version == 'Lean (version 4.36.0,'* ]]
-[[ $solc_version == *'Version: 0.8.35+commit.47b9dedd.'* ]]
+if [[ $solc_version == *'Version: 0.8.39+commit.ce47f2c8.'* ]]; then
+  baseline=4e35331bccf864d51559617cd82986ab517b20bc
+  pins=-main
+elif [[ $solc_version == *'Version: 0.8.35+commit.47b9dedd.'* ]]; then
+  baseline=348eed4c77022d0a0bc7350e4575b24e36e26830
+  pins=
+else
+  echo 'Use solc 0.8.39 for main or 0.8.35 for the historical snapshot' >&2
+  exit 1
+fi
 test "$(git -C "$sc" rev-parse HEAD)" = e35dfa436c3855f16a9ed15d251ec5c640dd4399
 (
   cd "$sc"
@@ -31,11 +41,11 @@ test "$(tail -n1 "$work/solidcore.log")" = 1da298306f93e0acab1734f9215ae6af154ed
 (
   cd "$repo"
   python3 -I -B "$here/history-users.py" > "$work/contracts.digest"
-  cmp "$here/contracts.digest" "$work/contracts.digest"
-  cut -c67- "$here/history-users.sha256" > "$work/history-users.txt"
-  cmp "$here/history-users.txt" "$work/history-users.txt"
-  sha256sum --check "$here/history-users.sha256"
-  sha256sum --check "$here/solidity.sha256"
+  cmp "$here/contracts$pins.digest" "$work/contracts.digest"
+  cut -c67- "$here/history-users$pins.sha256" > "$work/history-users.txt"
+  cmp "$here/history-users$pins.txt" "$work/history-users.txt"
+  sha256sum --check "$here/history-users$pins.sha256"
+  sha256sum --check "$here/solidity$pins.sha256"
   git cat-file blob "$baseline:$source" > "$work/SecurityPoolFrozenHistory.sol"
   cmp "$source" "$work/SecurityPoolFrozenHistory.sol"
 )

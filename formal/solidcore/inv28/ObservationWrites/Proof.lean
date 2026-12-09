@@ -43,7 +43,7 @@ theorem newer_write_trace (s : Storage) (i : Input) (timestamp price : Nat)
        .write slots.epoch (s slots.epoch + 1),
        .write slots.timestamp timestamp,
        .write slots.price price,
-       .checkpoint price (timestamp + window i),
+       .checkpoint price (timestamp + window i) (s slots.epoch + 1) i.uncertainty,
        .operations i.reportId i.sponsor] := by
   simp [runAccepted, accepted, Nat.not_lt_of_ge (Nat.le_of_lt newer), newer] at success
   exact ⟨success.2.1, by simpa [newerTrace, divider] using success.2.2.symm⟩
@@ -151,14 +151,16 @@ theorem first_price_both_orders (s : Storage) (a b : Input) (timestamp priceA pr
 theorem checkpoint_prestate (s : Storage) (i : Input) (timestamp price : Nat)
     (accepted : i.validated = some (timestamp, price)) (newer : s slots.timestamp < timestamp)
     (events : List Event) (success : runAccepted s i = some events) :
-    ∃ writes, events = writes ++ [.checkpoint price (timestamp + window i),
-      .operations i.reportId i.sponsor] ∧
+    ∃ writes, events = writes ++
+      [.checkpoint price (timestamp + window i) (replay s writes slots.epoch) i.uncertainty,
+        .operations i.reportId i.sponsor] ∧
       project slots (replay s writes) =
         ⟨price, s slots.epoch + 1, timestamp,
           (i.amount1 - i.minimum) * divider, i.amount2 * divider⟩ := by
   obtain ⟨_, trace⟩ := newer_write_trace s i timestamp price accepted newer events success
   refine ⟨(newerTrace s i timestamp price).take 5, ?_, ?_⟩
-  · simpa [newerTrace, divider] using trace
+  · rw [trace]
+    simp [newerTrace, divider, replay, applyEvent, slots]
   · simp [newerTrace, project, replay, applyEvent, slots]
 
 theorem profitable_subtraction (i : Input) (roundedExposure : Nat)

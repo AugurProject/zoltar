@@ -54,10 +54,10 @@ source and selector census. Lean checks the transition algebra and lifecycle
 induction. A machine-checked bytecode or generated SolidCore execution
 refinement is outside this replay.
 
-- **Fresh child and its initializer.** In `Zoltar.deployChild`, the parent must
-  be forked and the outcome must pass validation. Zoltar computes the child
-  ID and checks that its registry token is zero before deploying with that ID
-  as salt and `address(this)` as constructor argument. The token constructor
+- **Fresh child and its initializer.** `Zoltar.ensureChild` computes the child
+  ID and returns it at once when the registry already holds a token for it.
+  Otherwise the parent must be forked and the outcome must pass validation
+  before Zoltar deploys with that ID as salt and `address(this)` as constructor argument. The token constructor
   installs that nonzero immutable owner. ERC20's base constructor writes only
   the name and symbol, so the fresh token has zero circulation and empty
   balances. The next external call after construction is `initialize` on
@@ -71,8 +71,8 @@ refinement is outside this replay.
   closure is the one on the creation result. Zoltar has no arbitrary calldata
   forwarding or delegated execution. The low-level route through
   `SafeERC20Ops` encodes fixed ERC20 selectors. Reentering Zoltar cannot change
-  the target of an initializer to an existing token. The registry check rejects
-  duplicate deployment for the same ID. EVM occupied-address creation rejection
+  the target of an initializer to an existing token. An existing registry entry makes
+  `ensureChild` return before any deployment for the same ID. EVM occupied-address creation rejection
   also rules out successful CREATE2 into the same live address, including if
   distinct inputs map to it. The canonical token has no code replacement or
   destruction route. These facts give `Frame.deploy` on a vacant address and
@@ -111,7 +111,7 @@ genesis REP and independently owned REP tokens.
 ## Replay
 
 From any directory, invoke this package's `replay.sh` with Lean 4.36.0 and native
-solc 0.8.35 on PATH, or set `LEAN` and `SOLC`. It also uses Python 3, Bash, and
+solc 0.8.39 on PATH, or set `LEAN` and `SOLC`. It also uses Python 3, Bash, and
 ripgrep. Use `INV39_CACHE` to point to a trusted compatible directory containing
 `Inv39History.olean` and `Inv39Balances.olean`. Without that setting, replay builds
 those two source modules in a temporary directory. Both routes compile the

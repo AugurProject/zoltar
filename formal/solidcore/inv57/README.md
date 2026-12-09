@@ -1,6 +1,6 @@
 # INV-57 — Authorization namespaces
 
-Baseline `de4776bf5475d37aee5fe609764b6f04eac959f6`. The
+Baseline main `4e35331bccf864d51559617cd82986ab517b20bc` (originally `de4776bf54`). The
 [catalogue](../../../docs/reference/invariants.html#inv-57) requires token-local
 and authorizer-local ERC-3009 keys, consumption by transfer, receive and
 cancellation, preservation of the permit counter, independent use of the same
@@ -15,7 +15,7 @@ Run from the repository root with Python 3 and Lean 4.36.0.
 python3 formal/solidcore/inv57/replay.py --lean /path/to/lean
 ```
 
-The runner checks the source and catalogue digests, then checks the Lean module
+The runner checks the source digests and the digest of the INV-57 catalogue entry, then checks the Lean module
 and the axiom reports for its 15 theorems. It uses only Lean's standard library
 and the pinned source files in this checkout. It writes no build outputs.
 

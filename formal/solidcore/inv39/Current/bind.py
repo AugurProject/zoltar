@@ -54,7 +54,7 @@ def named(nodes, name, kind):
 
 def bind(solc, output):
     version = subprocess.check_output([solc, '--version'], text=True)
-    require('Version: 0.8.35+' in version, 'Use solc 0.8.35')
+    require('Version: 0.8.39+' in version, 'Use solc 0.8.39')
     pins = dict(reversed(line.split(maxsplit=1)) for line in (HERE / 'sources.sha256').read_text().splitlines())
     sources = {}
     for path, digest in pins.items():
@@ -76,7 +76,7 @@ def bind(solc, output):
     erc20 = named(asts[ERC20], 'ERC20', 'ContractDefinition')
     auth = named(asts[AUTH], 'ERC20Authorization', 'ContractDefinition')
     init = named(token['nodes'], 'initialize', 'FunctionDefinition')
-    deploy = named(z['nodes'], 'deployChild', 'FunctionDefinition')
+    deploy = named(z['nodes'], 'ensureChild', 'FunctionDefinition')
     owner = named(token['nodes'], 'zoltar', 'VariableDeclaration')
     require(owner['mutability'] == 'immutable', 'Token owner must be immutable')
     modifier = named(token['nodes'], 'isZoltar', 'ModifierDefinition')
@@ -86,7 +86,7 @@ def bind(solc, output):
     calls = [node for ast in asts.values() for node in walk(ast)
              if node.get('referencedDeclaration') == init['id']]
     require(len(calls) == 1 and calls[0] in list(walk(deploy)),
-            'Expected one resolved initialize site in deployChild')
+            'Expected one resolved initialize site in ensureChild')
     creations = [node for node in walk(z) if node['nodeType'] == 'NewExpression'
                  and node['typeName'].get('pathNode', {}).get('referencedDeclaration') == token['id']]
     require(len(creations) == 1 and creations[0] in list(walk(deploy)),

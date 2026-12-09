@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[3]
 PACKAGE = Path(__file__).resolve().parent
-BASELINE = '86a319552b5cb8ad5c6d961e69246ee8a75ea9da'
+BASELINE = '4e35331bccf864d51559617cd82986ab517b20bc'
 POOL = 'solidity/contracts/statoblast/'
 COORD = POOL + 'SecurityPoolForkCoordinator.sol'
 UTILS = POOL + 'SecurityPoolUtils.sol'
@@ -47,7 +47,7 @@ def source_check():
         src = data.decode()
         if disk_path.startswith(ORACLE):
             # Match createMainCompilerSources for the oracle declarations.
-            src = src.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.35;', 1)
+            src = src.replace('pragma solidity 0.8.28;', 'pragma solidity 0.8.39;', 1)
         sources[path] = {'content': src}
         for target in re.findall(r'\bimport\s+[^;]*?[\x27"]([^\x27"]+)[\x27"]\s*;', src):
             if target.startswith('.'):
@@ -60,7 +60,7 @@ def source_check():
     native = os.environ.get('SOLC') or shutil.which('solc')
     solc = [native] if native else ['node', 'solidity/node_modules/solc/solc.js']
     version = run([*solc, '--version']).decode().strip()
-    require('0.8.35+commit.47b9dedd' in version, f'Expected Solidity 0.8.35: {version}')
+    require('0.8.39+commit.ce47f2c8' in version, f'Expected Solidity 0.8.39: {version}')
     request = {'language': 'Solidity', 'sources': sources,
                'settings': {'outputSelection': {'*': {'': ['ast']}}}}
     encoded = json.dumps(request).encode()
@@ -147,11 +147,11 @@ def source_check():
         (public, question, ('source', 'questionId')),
         (public, consume, ('source', 'msg.sender', 'shares')),
         (public, record, ('source', 'questionId', 'question', 'shares')),
-        (public, send, ('ICollateralConfig(address(securityPool)).collateralToken()', 'msg.sender', 'cash')),
+        (public, send, ('securityPool().collateralToken()', 'msg.sender', 'cash')),
         (question, scaled, ('bookId', 'questionId')),
         (question, live, ('bookId', 'questionId', '0')),
         (question, withdraw, ('source', 'fork.neutralCash')),
-        (freeze, seal, ('universeId', '_securityPoolTimeAt(universeId, forkTime)')),
+        (freeze, seal, ('universeId', '_forkAwareTimeAt(universeId, forkTime)')),
     ):
         require(call_args(COORD, fn, callee) == [args],
                 f"source call {fn['name']} → {callee['name']}")
@@ -175,17 +175,33 @@ def source_check():
     ], 'checked per-source recovery storage transition')
     require(body_statements(public) == [
         '_freeze(source)',
-        "require(block.timestamp >= zoltar.getForkChoiceDeadline(source), 'Fork choices still open')",
+        "require(block.timestamp >= _choiceDeadline(source), 'Fork choices still open')",
         'SecurityPoolSettlementBook.Question memory question = _recoveryQuestion(source, questionId)',
-        'IQuestionLedger pool = securityPool.getQuestionLedger(questionId, source)',
+        'IQuestionLedger pool = securityPool().getQuestionLedger(questionId, source)',
         'ISecurityPoolRecoveryShares(address(pool.shareToken())).consumeSecurityPoolRecoveryCompleteSets(source, msg.sender, shares)',
         'cash = _recordRecovery(source, questionId, question, shares)',
-        'Collateral.send(ICollateralConfig(address(securityPool)).collateralToken(), msg.sender, cash)',
+        'Collateral.send(securityPool().collateralToken(), msg.sender, cash)',
         'emit NeutralCashRecovered(source, questionId, msg.sender, shares, cash)',
     ], 'public ordered recovery transition')
     require(public['returnParameters']['parameters'][0]['name'] == 'cash',
             'public named payout return')
-    print(f'Solidity 0.8.35 AST and {len(sources)} pinned sources checked at {BASELINE[:10]}')
+    # The choice deadline is the coordinator's: the later of the native fork and the
+    # branch's wall anchor, plus the choice window, once the branch clock is ready.
+    deadline, = functions(COORD, '_choiceDeadline')
+    public_deadline, = functions(COORD, 'getForkChoiceDeadline')
+    require(body_statements(deadline) == [
+        'deadline = getForkChoiceDeadline(universeId)',
+        "require(deadline != 0, 'Fork schedule unavailable')",
+    ] and body_statements(public_deadline) == [
+        'uint256 forkTime = zoltar().getForkTime(universeId)',
+        'UniverseClock memory clock = clocks[universeId]',
+        'if (forkTime == 0 || !clock.ready) return 0',
+        'return Math.max(forkTime, clock.wallAnchor) + FORK_CHOICE_TIME',
+    ], 'coordinator choice deadline')
+    choose, = functions(COORD, 'choose')
+    require("require(block.timestamp < _choiceDeadline(source), 'Fork choice window closed')"
+            in body_statements(choose), 'choices close at the recovery deadline')
+    print(f'Solidity 0.8.39 AST and {len(sources)} pinned sources checked at {BASELINE[:10]}')
 
 
 def lean_check():

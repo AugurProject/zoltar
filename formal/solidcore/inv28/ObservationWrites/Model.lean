@@ -23,6 +23,8 @@ structure Input where
   chainId : Nat
   baseFee : Nat
   ceiling : Nat
+  /-- The feed's immutable dispute uncertainty, passed to the capital ledger. -/
+  uncertainty : Nat
   /-- Successful validation supplies the observation timestamp and computed price. -/
   validated : Option (Nat × Nat)
 
@@ -39,7 +41,8 @@ instance (i : Input) : Decidable (routeReady i) := by
 
 inductive Event where
   | write (slot value : Nat)
-  | checkpoint (price expiry : Nat)
+  /-- The capital ledger's `acceptPrice(price, expiry, epoch, uncertainty)` call. -/
+  | checkpoint (price expiry epoch uncertainty : Nat)
   | operations (reportId sponsor : Nat)
   deriving DecidableEq
 
@@ -78,7 +81,7 @@ instance (s : Storage) (slots : Slots) (i : Input) (d w t : Nat) :
 
 def checkpointOf : List Event → Option (Nat × Nat)
   | [] => none
-  | .checkpoint price expiry :: _ => some (price, expiry)
+  | .checkpoint price expiry _ _ :: _ => some (price, expiry)
   | _ :: rest => checkpointOf rest
 
 def operationsOf : List Event → Option (Nat × Nat)

@@ -9,7 +9,10 @@ from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parent
 REPO = PACKAGE.parents[3]
-BASELINE = "86a319552b"
+sys.path.insert(0, str(PACKAGE.parents[1] / "shared"))
+from main_sources import main_compiler_sources  # noqa: E402
+
+BASELINE = "4e35331bccf864d51559617cd82986ab517b20bc"
 ROOTS = {
     "statoblast/SecurityPoolForkCoordinator.sol": "SecurityPoolForkCoordinator",
     "statoblast/SecurityPool.sol": "SecurityPool",
@@ -40,17 +43,18 @@ def baseline_hash(path):
 def compile_solidity(solc):
     contracts = REPO / "solidity/contracts"
     version = run(solc, "--version").decode()
-    if "Version: 0.8.35+commit.47b9dedd." not in version:
+    if "Version: 0.8.39+commit.ce47f2c8." not in version:
         raise ValueError(f"Unexpected solc version: {version}")
-    sources = {name: {"content": (contracts / name).read_text()} for name in ROOTS}
-    # The repository's main profile makes this exact pragma substitution;
-    # upstream OpenOracle has a separate compiler profile.
-    for path in sorted((contracts / "statoblast/openOracle").rglob("*.sol")):
-        content = path.read_text()
-        if "pragma solidity 0.8.28;" in content:
-            sources[path.relative_to(contracts).as_posix()] = {
-                "content": content.replace("pragma solidity 0.8.28;", "pragma solidity 0.8.35;", 1)
-            }
+    # The main compiler profile (solidity/ts/compile.ts) compiles OpenOracle's exact
+    # 0.8.28 pragma and the imported WETH9 and Multicall3 0.8.35 pragmas as 0.8.39.
+    # The roots are given here and solc reads their other imports from disk, so the
+    # rewritten OpenOracle files are supplied explicitly. WETH9 and Multicall3 are not
+    # in this closure; an import of either would fail on its unrewritten pragma.
+    profile = main_compiler_sources(REPO / "solidity")
+    sources = {name: {"content": profile["contracts/" + name]} for name in ROOTS}
+    for key, content in profile.items():
+        if key.startswith("contracts/statoblast/openOracle/") and content != (REPO / "solidity" / key).read_text():
+            sources[key.removeprefix("contracts/")] = {"content": content}
     request = {
         "language": "Solidity",
         "sources": sources,
@@ -114,16 +118,158 @@ def check_layout(output):
             raise ValueError(f"Unexpected continuation storage layout in {path}")
 
 
+# Statements of the projected bodies, in order. Each entry lists the complete
+# top-level statement sequence (comments removed, whitespace normalized).
+BODIES = {
+    ("statoblast/SecurityPoolForkCoordinator.sol", "SecurityPoolForkCoordinator", "securityPoolTime"): [
+        "uint256 wall = zoltar().getForkTime(universeId)",
+        "return _forkAwareTimeAt(universeId, wall == 0 ? block.timestamp : Math.min(wall, block.timestamp))",
+    ],
+    ("statoblast/SecurityPoolForkCoordinator.sol", "SecurityPoolForkCoordinator", "_forkAwareTimeAt"): [
+        "UniverseClock memory clock = clocks[universeId]",
+        "if (clock.ready && universeId != originUniverseId()) wall = Math.max(wall, clock.wallAnchor)",
+        "return _securityPoolTimeAt(universeId, wall)",
+    ],
+    ("statoblast/SecurityPoolForkCoordinator.sol", "SecurityPoolForkCoordinator", "_securityPoolTimeAt"): [
+        "UniverseClock memory clock = clocks[universeId]",
+        "require(clock.registered, 'Unknown security pool universe')",
+        "uint256 wallAnchor = _effectiveWallAnchor(universeId, clock)",
+        "uint256 securityPoolTimestamp = clock.securityPoolTimeAnchor + ((clock.ready || universeId == originUniverseId()) && wall > wallAnchor ? wall - wallAnchor : 0)",
+        "require(securityPoolTimestamp <= type(uint48).max, 'Security pool clock exhausted')",
+        "return uint48(securityPoolTimestamp)",
+    ],
+    ("statoblast/SecurityPoolForkCoordinator.sol", "SecurityPoolForkCoordinator", "_effectiveWallAnchor"): [
+        "return clock.ready && universeId != originUniverseId() ? uint256(clock.wallAnchor) - 1 : clock.wallAnchor",
+    ],
+    ("statoblast/SecurityPoolForkCoordinator.sol", "SecurityPoolForkCoordinator", "forkSecurityPoolTime"): [
+        "uint256 forkTime = zoltar().getForkTime(universeId)",
+        "require(forkTime != 0, 'Universe has not forked')",
+        "return _forkAwareTimeAt(universeId, forkTime)",
+    ],
+    ("statoblast/SecurityPoolForkCoordinator.sol", "SecurityPoolForkCoordinator", "securityPoolTimeForNative"): [
+        "return _securityPoolTimeAt(universeId, timestamp)",
+    ],
+    ("statoblast/SecurityPoolForkCoordinator.sol", "SecurityPoolForkCoordinator", "nativeTimeForSecurityPoolTime"): [
+        "UniverseClock memory clock = clocks[universeId]",
+        "require(clock.registered && timestamp >= clock.securityPoolTimeAnchor, 'Security pool time precedes universe')",
+        "uint256 wall = _effectiveWallAnchor(universeId, clock) + timestamp - clock.securityPoolTimeAnchor",
+        "require(wall <= type(uint48).max, 'Native clock exhausted')",
+        "return uint48(wall)",
+    ],
+    ("statoblast/SecurityPoolForkCoordinator.sol", "SecurityPoolForkCoordinator", "activateOrigin"): [
+        "require(msg.sender == address(securityPool()), 'Origin activation unavailable')",
+        "UniverseClock storage clock = clocks[originUniverseId()]",
+        "clock.registered = true",
+        "clock.ready = true",
+    ],
+}
+# Statements that must occur, in this order, among a body's top-level statements.
+SLICES = {
+    ("statoblast/SecurityPoolForkCoordinator.sol", "SecurityPoolForkCoordinator", "_prepare"): [
+        "uint256 anchor = _recapitalizationDeadline(parent)",
+        "require(anchor <= type(uint48).max, 'Fork clock exhausted')",
+        "clocks[child] = UniverseClock({securityPoolTimeAnchor: _forkAwareTimeAt(parent, zoltar().getForkTime(parent)), wallAnchor: uint48(anchor), registered: true, ready: false})",
+    ],
+    ("statoblast/SecurityPoolForkCoordinator.sol", "SecurityPoolForkCoordinator", "_finalize"): [
+        "if (clocks[child].ready) return",
+        "clocks[child].wallAnchor = CheckedCast.toUint48(block.timestamp)",
+        "clocks[child].ready = true",
+    ],
+    ("statoblast/EscalationGameDepositDelegate.sol", "EscalationGameDepositDelegate", "resumeFromFork"): [
+        "require(forkResumedAt == 0, 'Fork resumed')",
+        "uint48 securityPoolTimeAnchor = clock.securityPoolTimeForNative(universeId, 0)",
+        "forkResumedAt = clock.nativeTimeForSecurityPoolTime(universeId, securityPoolTimeAnchor)",
+        "require(block.timestamp >= forkResumedAt, 'Security pool response period has not started')",
+    ],
+    ("statoblast/EscalationGameCalculations.sol", "EscalationGameCalculations", "totalCostAttoRep"): [
+        "uint256 timestamp = block.timestamp",
+        "if (_getUniverseForkTime() != 0) { ISecurityPoolForkCoordinator clock = ISecurityPool(EscalationGameRepCustody.securityPool(address(questionLedger))).forkController(); uint248 universe = questionLedger.universeId(); timestamp = clock.nativeTimeForSecurityPoolTime(universe, clock.securityPoolTime(universe)); }",
+        "int256 elapsed",
+        "if (forkContinuation) { elapsed = forkElapsedAtStart; if (forkResumedAt != 0 && timestamp > forkResumedAt) elapsed += int256(timestamp - forkResumedAt); } else elapsed = int256(timestamp) - int256(activationTime)",
+        "if (elapsed <= 0) return 0",
+        "if (elapsed >= int256(ESCALATION_TIME_LENGTH)) return nonDecisionThresholdAttoRep",
+    ],
+    ("statoblast/EscalationGameCalculations.sol", "EscalationGameCalculations", "getFinalQuestionResolution"): [
+        "uint256 endDate = getEscalationGameEndDate()",
+        "if (block.timestamp <= endDate) return BinaryOutcomes.BinaryOutcome.None",
+        "if (_getUniverseForkTime() != 0 && !_isFinalOnSecurityPoolClock(endDate)) return BinaryOutcomes.BinaryOutcome.None",
+    ],
+    ("statoblast/EscalationGameCalculations.sol", "EscalationGameCalculations", "_isFinalOnSecurityPoolClock"): [
+        "return clock.securityPoolTime(universe) > clock.securityPoolTimeForNative(universe, uint48(endDate))",
+    ],
+    ("statoblast/EscalationGameCalculations.sol", "EscalationGameCalculations", "_fixedQuestionEndDate"): [
+        "return clock.nativeTimeForSecurityPoolTime(universe, finalAfter)",
+    ],
+    ("statoblast/EscalationGameCalculations.sol", "EscalationGameCalculations", "_fixedQuestionDeadline"): [
+        "finalAfter = EscalationGameRepCustody.fixedQuestionFinalAfter(authority, universe, questionLedger.questionId())",
+        "if (finalAfter == 0) finalAfter = clock.securityPoolTimeForNative(universe, 0)",
+    ],
+    ("statoblast/QuestionForker.sol", "QuestionForker", "getQuestionOutcome"): [
+        "uint48 finalAfter = EscalationGameRepCustody.fixedQuestionFinalAfter(address(securityPool), pool.universeId(), pool.questionId())",
+        "if (finalAfter == 0) finalAfter = securityPool.forkController().securityPoolTimeForNative(pool.universeId(), 0)",
+        "return securityPool.forkController().securityPoolTime(pool.universeId()) > finalAfter ? fixedOutcome : BinaryOutcomes.BinaryOutcome.None",
+    ],
+    ("statoblast/QuestionForker.sol", "QuestionForker", "_initializeReporterGame"): [
+        "uint48 securityPoolTimeAnchor = securityPool.forkController().securityPoolTimeForNative(child.universeId(), 0)",
+        "uint256 sourceStart = sourceIsContinuation ? game.forkResumedAt() : game.activationTime()",
+        "require(sourceStart != 0 && sourceStart <= type(uint48).max, 'Source reporter clock is invalid')",
+        "uint256 securityPoolStartTime = securityPool.forkController().securityPoolTimeForNative(source.universeId(), uint48(sourceStart))",
+        "int256 elapsed = sourceIsContinuation ? game.forkElapsedAtStart() : int256(0)",
+        "elapsed += int256(uint256(securityPoolTimeAnchor)) - int256(securityPoolStartTime)",
+        "if (elapsed > int256(ESCALATION_TIME_LENGTH)) elapsed = int256(ESCALATION_TIME_LENGTH)",
+    ],
+    ("statoblast/EscalationGameRepCustody.sol", "EscalationGameRepCustody", "_finalityInSecurityPoolTime"): [
+        "return finalAfter == 0 ? 0 : ISecurityPool(authority).forkController().securityPoolTimeForNative(IQuestionLedger(payable(questionLedger)).universeId(), finalAfter)",
+    ],
+    ("statoblast/EscalationGameRepCustody.sol", "EscalationGameRepCustody", "normalizeFinalAfter"): [
+        "return finalAfter != 0 && finalAfter < block.timestamp ? CheckedCast.toUint48(block.timestamp) : finalAfter",
+    ],
+}
+
+
+def check_bodies(contracts, output):
+    def statements(path, contract, function):
+        unit = output["sources"][path]["ast"]
+        owner = next(node for node in unit["nodes"]
+                     if node["nodeType"] == "ContractDefinition" and node["name"] == contract)
+        matches = [node for node in owner["nodes"]
+                   if node["nodeType"] == "FunctionDefinition" and node["name"] == function]
+        if len(matches) != 1:
+            raise ValueError(f"Expected one {contract}.{function}")
+        data = (contracts / path).read_bytes()
+        result = []
+        for statement in matches[0]["body"]["statements"]:
+            offset, length, _ = map(int, statement["src"].split(":"))
+            text = data[offset:offset + length].decode()
+            text = re.sub(r"//[^\n]*", "", text)
+            result.append(" ".join(text.split()).rstrip(";"))
+        return result
+
+    for key, expected in BODIES.items():
+        if statements(*key) != expected:
+            raise ValueError(f"Clock body changed: {key[1]}.{key[2]}")
+    for key, expected in SLICES.items():
+        found = statements(*key)
+        position = 0
+        for statement in expected:
+            try:
+                position = found.index(statement, position) + 1
+            except ValueError:
+                raise ValueError(f"Missing clock statement in {key[1]}.{key[2]}: {statement}") from None
+
+
 def main(solc, destination):
     contracts, output = compile_solidity(solc)
     check_layout(output)
+    check_bodies(contracts, output)
     sources = sorted(f"solidity/contracts/{name}" for name in output["sources"])
     manifest = {path: baseline_hash(path) for path in [*sources, *FIXTURES]}
     expected = json.loads((PACKAGE / "sources.json").read_text())
     if manifest != expected:
         raise ValueError("Solidity closure or fixture hashes differ from sources.json")
     Path(destination).write_text(time_constants(contracts, output))
-    print(f"solc checked {len(sources)} current sources and {len(ROOTS)} code-generation roots, "
+    print(f"solc 0.8.39 checked {len(sources)} sources at {BASELINE[:10]}, {len(ROOTS)} code-generation roots "
+          f"and {len(BODIES) + len(SLICES)} clock bodies, "
           f"plus baseline identity for {len(FIXTURES)} test fixtures")
 
 

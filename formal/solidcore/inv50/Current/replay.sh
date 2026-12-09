@@ -33,4 +33,6 @@ for source in "$inv08"/{Inv08Schedule,Inv08Prefix,Inv08Expired}.lean \
   name=$(basename "$source" .lean)
   "$lean" -j1 -DwarningAsError=true -o "$name.olean" "$name.lean"
 done
-"$lean" -j1 -DwarningAsError=true "$here/PurchaseAccounting.lean"
+cp "$here/PurchaseAccounting.lean" .
+"$lean" -j1 -DwarningAsError=true -o PurchaseAccounting.olean PurchaseAccounting.lean
+"$lean" -j1 -DwarningAsError=true "$here/AggregateWitness.lean"
