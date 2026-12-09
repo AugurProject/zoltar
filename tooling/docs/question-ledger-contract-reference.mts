@@ -98,8 +98,7 @@ export const questionLedgerContractReference: ContractReference = {
 		{
 			call: '`initialize()`',
 			caller: 'The SecurityPoolFactory only',
-			effect:
-				'Fixes the opening escalation deposit from the universe REP supply; a fork child enters fork migration, or starts forked when its universe has already forked, and records whether its security pool carries a fixed outcome for the question. Sets `lastSettlementSecurityPoolTime` to the security pool time of the ledger universe.',
+			effect: 'Fixes the opening escalation deposit from the universe REP supply; a fork child enters fork migration and records whether its security pool carries a fixed outcome for the question. Sets `lastSettlementSecurityPoolTime` to the security pool time of the ledger universe.',
 			declarations: [
 				{
 					name: 'initialize',
@@ -107,19 +106,20 @@ export const questionLedgerContractReference: ContractReference = {
 			],
 			preconditions:
 				'Called once, in the transaction that creates the clone and before the factory registers it; the shared implementation is already initialized and every clone binding read rejects it. A clone the factory did not create stays uninitialized and rejects minting, redemption, escalation deposits and every forker call (`Not initialized`).',
-			signals: '`SystemStateSet` with PoolForked for a child that starts forked; `QuestionAccountingCheckpoint` with reason PoolInitialization, zero settlement collateral and share supply, before the factory emits `DeployQuestionLedger`.',
+			signals: '`QuestionAccountingCheckpoint` with reason PoolInitialization, zero settlement collateral and share supply, before the factory emits `DeployQuestionLedger`.',
 		},
 		{
 			call: '`initializeSettlement()`',
 			caller: 'The canonical security pool',
-			effect: 'Runs the first settlement synchronization after the security pool registers the ledger, in the transaction that creates it, and registers the question fee stream.',
+			effect: 'Runs the first settlement synchronization after the security pool registers the ledger, in the transaction that creates it, and registers the question fee stream. A fork child whose universe has already forked then enters PoolForked.',
 			declarations: [
 				{
 					name: 'initializeSettlement',
 				},
 			],
 			preconditions: 'Caller is the security pool bound into this ledger clone, which has registered the ledger with settlement.',
-			signals: 'Usually none. `QuestionAccountingCheckpoint` with reason CollateralReconciliation only when the synchronized settlement differs from the PoolInitialization figures, as for a fork child whose universe already holds settlement for the question.',
+			signals:
+				'Usually none. `QuestionAccountingCheckpoint` with reason CollateralReconciliation only when the synchronized settlement differs from the PoolInitialization figures, as for a fork child whose universe already holds settlement for the question. Then `SystemStateSet` with PoolForked for a fork child whose universe has already forked, after the factory\u2019s `DeployQuestionLedger`.',
 		},
 		{
 			call: '`refreshSecurityPoolFees()`',

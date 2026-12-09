@@ -18,27 +18,27 @@ const PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES: Readonly<Rec
 export const EXPECTED_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES: Readonly<Record<BootstrapDescendantHashProfile, Readonly<Record<string, Hash>>>> = {
 	sepolia: {
 		...PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES,
-		questionLedgerImplementation: '0xa4997ceb1b7788187f716a83368bea62ca09bc1bb083713acacfd70bbb5dd819',
+		questionLedgerImplementation: '0xf448cb9ce26a1dfa50bff981f4baa19536eb19a20620bb3db579516e8383a443',
 	},
 	deterministic: {
 		...PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES,
-		questionLedgerImplementation: '0x58b249bfb2d929488eb0e216462eb46d33949d4dca189898d30e2630295823ad',
+		questionLedgerImplementation: '0xb5a78479db404c2b32eb245f8f9118143d65c92161dec420852d26d456671d13',
 	},
 	mainnet: {
 		...PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES,
-		questionLedgerImplementation: '0x3225d4e9045f38eb4044cc242b6dedb2fec18de994e8e32d759d43c3e7a22d56',
+		questionLedgerImplementation: '0x32be7e6b8e969f5d3551b52a4aa5850a279c477d181952684d4ed4ddad4ac5fe',
 	},
 }
 
 // Only descendants that embed a selected Zoltar address differ between the two genesis deployments.
 export const EXPECTED_NO_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES: Readonly<Record<BootstrapDescendantHashProfile, Readonly<Record<string, Hash>>>> = {
 	sepolia: {
-		questionLedgerImplementation: '0x9a0c8897744cee24d9f4842080fcf8c304f3b4cbb3fe8805dedf1934087166aa',
+		questionLedgerImplementation: '0x582f538d013a30e06243d61896172175b0029c2c77fc935961866161fb1e4220',
 	},
 	deterministic: {
-		questionLedgerImplementation: '0x71dc3e62e788e75a4044996b6c7e9847c85a667cf45b511a1772bc2110b8884d',
+		questionLedgerImplementation: '0x7a46a62feb197763449fc1f91cf45bfcd89b0ac8c7b8850bd8d147b3037cf701',
 	},
 	mainnet: {
-		questionLedgerImplementation: '0x2d7d4cf93e7d9dce14ec825ed986a300cc52df61daaf890666157746450fcf8d',
+		questionLedgerImplementation: '0x2f2afaf4ed0d38eb7a3a3ecafafe68e9a2fe1cdd28c9e8c6488ee6aca02f895d',
 	},
 }

@@ -99,8 +99,7 @@ contract QuestionLedger {
 
 	/// @notice Factory only, once, in the transaction that creates this clone and before it registers it.
 	/// @dev Fixes the opening escalation deposit from the universe's current REP supply. A fork child
-	/// starts in fork migration, or forked when its universe has already forked, and records whether
-	/// its security pool carries a fixed outcome for it.
+	/// starts in fork migration and records whether its security pool carries a fixed outcome for it.
 	/// Emits the `PoolInitialization` checkpoint at deployment: no settlement or shares yet, at the
 	/// security pool time of the ledger's universe, whose clock is ready before any ledger deploys there.
 	function initialize() external {
@@ -111,12 +110,7 @@ contract QuestionLedger {
 		ISecurityPoolForkCoordinator forkController = securityPool().forkController();
 		initialEscalationGameDepositAttoRep = SecurityPoolUtils.calculateInitialEscalationDepositAttoRep(zoltar.getUniverseTheoreticalSupplyAttoRep(universe));
 		if (address(parent()) != address(0x0)) {
-			// A child of a universe that has already forked starts forked itself.
-			if (zoltar.getForkTime(universe) == 0) systemState = SystemState.ForkMigration;
-			else {
-				systemState = SystemState.PoolForked;
-				emit SystemStateSet(systemState);
-			}
+			systemState = SystemState.ForkMigration;
 			(hasInheritedForkOutcome, ) = forkController.inheritedFixedOutcome(universe, questionId());
 		}
 		lastSettlementSecurityPoolTime = forkController.securityPoolTime(universe);
@@ -197,6 +191,8 @@ contract QuestionLedger {
 	/// @dev Registration follows deployment in the same transaction, so the sync normally reproduces the
 	/// `PoolInitialization` figures and emits nothing. A fork child whose universe's book already holds
 	/// this question's settlement, or whose book clock differs, gets one reconciliation checkpoint.
+	/// A fork child whose universe has already forked then enters fork mode, after the factory's
+	/// `DeployQuestionLedger`, so indexers that start from that log see the state change.
 	function initializeSettlement() external {
 		require(msg.sender == address(securityPool()), 'Only security pool');
 		uint256 previousTime = lastSettlementSecurityPoolTime;
@@ -206,6 +202,10 @@ contract QuestionLedger {
 			shareTokenSupplyAttoShares != 0 ||
 			lastSettlementSecurityPoolTime != previousTime
 		) _emitAccountingCheckpoint(AccountingReason.CollateralReconciliation);
+		if (systemState == SystemState.ForkMigration && zoltar.getForkTime(universeId()) != 0) {
+			systemState = SystemState.PoolForked;
+			emit SystemStateSet(systemState);
+		}
 	}
 
 	/// @notice Checkpoints the security pool settlement book; callable by anyone.

@@ -38,15 +38,15 @@
 							<td><code>initialize()</code></td>
 							<td>The SecurityPoolFactory only</td>
 							<td>Called once, in the transaction that creates the clone and before the factory registers it; the shared implementation is already initialized and every clone binding read rejects it. A clone the factory did not create stays uninitialized and rejects minting, redemption, escalation deposits and every forker call (<code>Not initialized</code>).</td>
-							<td>Fixes the opening escalation deposit from the universe REP supply; a fork child enters fork migration, or starts forked when its universe has already forked, and records whether its security pool carries a fixed outcome for the question. Sets <code>lastSettlementSecurityPoolTime</code> to the security pool time of the ledger universe.</td>
-							<td><code>SystemStateSet</code> with PoolForked for a child that starts forked; <code>QuestionAccountingCheckpoint</code> with reason PoolInitialization, zero settlement collateral and share supply, before the factory emits <code>DeployQuestionLedger</code>.</td>
+							<td>Fixes the opening escalation deposit from the universe REP supply; a fork child enters fork migration and records whether its security pool carries a fixed outcome for the question. Sets <code>lastSettlementSecurityPoolTime</code> to the security pool time of the ledger universe.</td>
+							<td><code>QuestionAccountingCheckpoint</code> with reason PoolInitialization, zero settlement collateral and share supply, before the factory emits <code>DeployQuestionLedger</code>.</td>
 						</tr>
 						<tr>
 							<td><code>initializeSettlement()</code></td>
 							<td>The canonical security pool</td>
 							<td>Caller is the security pool bound into this ledger clone, which has registered the ledger with settlement.</td>
-							<td>Runs the first settlement synchronization after the security pool registers the ledger, in the transaction that creates it, and registers the question fee stream.</td>
-							<td>Usually none. <code>QuestionAccountingCheckpoint</code> with reason CollateralReconciliation only when the synchronized settlement differs from the PoolInitialization figures, as for a fork child whose universe already holds settlement for the question.</td>
+							<td>Runs the first settlement synchronization after the security pool registers the ledger, in the transaction that creates it, and registers the question fee stream. A fork child whose universe has already forked then enters PoolForked.</td>
+							<td>Usually none. <code>QuestionAccountingCheckpoint</code> with reason CollateralReconciliation only when the synchronized settlement differs from the PoolInitialization figures, as for a fork child whose universe already holds settlement for the question. Then <code>SystemStateSet</code> with PoolForked for a fork child whose universe has already forked, after the factory’s <code>DeployQuestionLedger</code>.</td>
 						</tr>
 						<tr>
 							<td><code>refreshSecurityPoolFees()</code></td>
