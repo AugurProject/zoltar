@@ -31,12 +31,12 @@ import { getSecondLargestEscalationBalance, getStrictLeadingEscalationOutcome } 
 const NO_DEADLINE = 2n ** 256n - 1n
 
 /**
- * The native time a game's curve starts. Game times are security pool time, which runs in step with native time
- * while the universe is operational and unforked, so the game's display end date fixes the offset. Undefined
- * while the game has no deadline (unstarted, or a continuation not yet resumed).
+ * The native time a game's curve starts. Game times are security pool time, which an operational branch maps
+ * linearly to native time, so the game's display end date fixes the offset. The three reads share one block, so the
+ * offset never mixes two states. Undefined while the game has no deadline (unstarted, or a continuation not yet resumed).
  */
 async function readEscalationNativeStart(client: ReadClient, address: Address, blockNumber?: bigint) {
-	const game = { address, abi: statoblast_EscalationGame_EscalationGame.abi, ...(blockNumber === undefined ? {} : { blockNumber }) }
+	const game = { address, abi: statoblast_EscalationGame_EscalationGame.abi, blockNumber: blockNumber ?? (await client.getBlockNumber()) }
 	const [startTime, finalAfter, endDate] = await Promise.all([client.readContract({ ...game, functionName: 'startTime' }), client.readContract({ ...game, functionName: 'finalAfter' }), client.readContract({ ...game, functionName: 'getEscalationGameEndDate' })])
 	return finalAfter === NO_DEADLINE ? undefined : startTime + endDate - finalAfter
 }
