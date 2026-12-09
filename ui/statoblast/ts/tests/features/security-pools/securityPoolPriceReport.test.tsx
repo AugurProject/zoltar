@@ -157,14 +157,8 @@ test('returning the funder’s pooled OpenOracle balance names the next token an
 	fixture.values['reportOutcome'] = 1n
 	fixture.game.settlementTimestamp = 900n
 	const actions: SecurityPoolPriceParameters['actions'] = { scope: unscopedTransaction, busy: undefined, ownerReason: undefined, runSecurityPoolAction: async () => undefined }
-	let refresh: (() => Promise<unknown>) | undefined
-	const registerPageRefresh = (refreshPage: () => Promise<unknown>) => {
-		refresh = refreshPage
-		return () => {
-			refresh = undefined
-		}
-	}
-	const view = lifecycle.trackRendered(await renderIntoDocument(<SecurityPoolPriceReport scope='universe' target={accountPriceTarget(capitalSnapshot())} actions={actions} bidder={owner} registerPageRefresh={registerPageRefresh} />))
+	const report = (snapshot: ReturnType<typeof capitalSnapshot>) => <SecurityPoolPriceReport scope='universe' target={accountPriceTarget(snapshot)} actions={actions} bidder={owner} />
+	const view = lifecycle.trackRendered(await renderIntoDocument(report(capitalSnapshot())))
 	// The main return action sits outside the older-reports disclosure.
 	const returnButton = () => Array.from(view.container.querySelectorAll('button')).find(button => button.closest('details') === null && button.textContent?.startsWith('Return released'))
 	const returned = () =>
@@ -180,19 +174,13 @@ test('returning the funder’s pooled OpenOracle balance names the next token an
 
 	// Each return lands in a new block, which the report reloads.
 	fixture.setHoldings(1n, 4n * unit + 1n)
-	fixture.source.setSnapshot(capitalSnapshot({ blockNumber: 11n, blockHash: `0x${'11'.repeat(32)}` }))
-	await act(async () => {
-		await refresh?.()
-	})
+	await act(() => render(report(capitalSnapshot({ blockNumber: 11n, blockHash: `0x${'11'.repeat(32)}` })), view.container))
 	await waitFor(() => expect(returnButton()?.textContent).toBe(copy.withdrawToken('REP')))
 	expect(returnButton()?.disabled).toBe(false)
 	expect(returned()).toBe('false')
 
 	fixture.setHoldings(1n, 1n)
-	fixture.source.setSnapshot(capitalSnapshot({ blockNumber: 12n, blockHash: `0x${'12'.repeat(32)}` }))
-	await act(async () => {
-		await refresh?.()
-	})
+	await act(() => render(report(capitalSnapshot({ blockNumber: 12n, blockHash: `0x${'12'.repeat(32)}` })), view.container))
 	await waitFor(() => expect(returned()).toBe('true'))
 	expect(returnButton()?.disabled).toBe(true)
 })

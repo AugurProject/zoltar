@@ -129,7 +129,7 @@ export const getPendingReportId = async (client: ReadClient, priceFeed: Address)
 
 /** The pending candidate's base-fee ceiling; zero once no report is pending. */
 export const getPendingReportMaxSettlementBaseFee = async (client: ReadClient, priceFeed: Address) => {
-	const [, , maxSettlementBaseFee] = await client.readContract({
+	const [, maxSettlementBaseFee] = await client.readContract({
 		abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 		functionName: 'reportCandidates',
 		address: priceFeed,
