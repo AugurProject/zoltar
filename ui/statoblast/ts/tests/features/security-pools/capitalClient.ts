@@ -1,4 +1,4 @@
-import { addressCloneBindings, boundCloneRuntimeCode, capitalCloneBindings, repairAuctionCloneBindings } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { addressCloneBindings, boundCloneRuntimeCode, capitalCloneBindings, feeStreamsCloneBindings, repairAuctionCloneBindings } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import { createPublicClient, encodeAbiParameters, http, getAddress, parseAbiParameters, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { createMockReadClient, createBlockWithTimestamp, createMulticallStub, getContractFunctionName } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
 import { createFakeBackend } from '@zoltar/ui-core-shared/tests/testUtils/fakeBackend.js'
@@ -18,8 +18,13 @@ export const modules = {
 }
 const infrastructures = new WeakMap<NetworkProfile, ReturnType<typeof getInfraContractAddresses>>()
 /** The runtime of a repair auction clone that the fixture's fork coordinator created for `terms`. */
-export function auctionCloneCode(terms: { universeId: bigint; closesAt: bigint; inventoryAttoRep: bigint; shortfallAttoEth: bigint }) {
-	return boundCloneRuntimeCode(fixtureInfrastructure().securityPoolRepairAuctionImplementation, repairAuctionCloneBindings({ forkAuthority: modules.fork, securityPool, ...terms }))
+/** The pool's minimum commitment defaults to the fixture snapshot's. */
+export function auctionCloneCode(terms: { universeId: bigint; closesAt: bigint; inventoryAttoRep: bigint; shortfallAttoEth: bigint; minimumCommitmentAttoEth?: bigint }) {
+	const defaults = capitalSnapshot()
+	return boundCloneRuntimeCode(
+		fixtureInfrastructure().securityPoolRepairAuctionImplementation,
+		repairAuctionCloneBindings({ forkAuthority: modules.fork, securityPool, capitalLedger: capital, collateralToken: defaults.collateralToken, minimumCommitmentAttoEth: defaults.economics.minimumCommitmentAttoEth, securityMultiplierBps: defaults.securityMultiplierBps, ...terms }),
+	)
 }
 /** Deriving deployment addresses hashes large init codes, so the fixture derives them once per network profile. */
 export function fixtureInfrastructure() {
@@ -57,6 +62,8 @@ export function capitalClient(initial = capitalSnapshot()) {
 				minimumCommitmentAttoEth: economics.minimumCommitmentAttoEth ?? snapshot.economics.minimumCommitmentAttoEth,
 				lifecycleDelegate: infra.securityPoolCapitalLifecycleDelegate,
 				repairAuctionDelegate: infra.securityPoolCapitalRepairAuctionDelegate,
+				services: modules.services,
+				forkAuthority: modules.fork,
 			}),
 		)
 	}
@@ -72,7 +79,7 @@ export function capitalClient(initial = capitalSnapshot()) {
 			case index:
 				return boundCloneRuntimeCode(infra.securityPoolCommitmentIndexImplementation, addressCloneBindings(capital))
 			case modules.fees:
-				return boundCloneRuntimeCode(infra.securityPoolCapitalFeeStreamsImplementation, addressCloneBindings(capital))
+				return boundCloneRuntimeCode(infra.securityPoolCapitalFeeStreamsImplementation, feeStreamsCloneBindings({ capitalLedger: capital, purchaseFeePeriod: snapshot.economics.purchaseFeePeriod, resolutionFeePeriod: snapshot.economics.resolutionFeePeriod }))
 			case modules.engine:
 				return boundCloneRuntimeCode(infra.securityPoolSettlementImplementation, words('address, address', [securityPool, snapshot.collateralToken]))
 			case modules.book:

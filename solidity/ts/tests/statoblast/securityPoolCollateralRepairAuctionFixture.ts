@@ -47,7 +47,7 @@ export async function repairAuctionControls(fixture: ReturnType<typeof useSecuri
 	if (auction === zeroAddress) throw new Error('Collateral repair auction was not created')
 	const capital = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'capitalLedger', args: [child] })
 	const index = await owner.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'commitmentIndex' })
-	await writeContractAndWait(owner, () => owner.writeContract({ abi: factoryArtifact.abi, address: getInfraContractAddresses().securityPoolFactory, functionName: 'prepareSecurityPoolPriceFeed', args: [fixture.poolFor(fixture.base.questionId).questionLedger, child] }))
+	await writeContractAndWait(owner, () => owner.writeContract({ abi: factoryArtifact.abi, address: getInfraContractAddresses().securityPoolFactory, functionName: 'ensurePriceFeed', args: [fixture.securityPool, child] }))
 	const feed = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'priceFeed', args: [child] })
 	await addRepToMigrationBalance(owner, parent, 200n * unit)
 	await splitMigrationRep(owner, parent, 200n * unit, [outcome])

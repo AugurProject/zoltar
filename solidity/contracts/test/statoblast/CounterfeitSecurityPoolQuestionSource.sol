@@ -37,7 +37,7 @@ contract CounterfeitSecurityPoolQuestionSource {
 	function statoblastSecurityMultiplierBps() external pure returns (uint256) {
 		return 0;
 	}
-	function prepareSecurityPoolPriceFeed(address, uint248) external pure returns (address) {
+	function ensurePriceFeed(address, uint248) external pure returns (address) {
 		return address(0);
 	}
 	function deployChildQuestionLedger(address, uint248) external view returns (address) {

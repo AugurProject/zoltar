@@ -113,15 +113,16 @@ describe('Statoblast: central security pool and native question integration', ()
 			{ eventName: 'SharedPriceFeedRegistered', args: { securityPool: getAddress(created), universeId: fixture.base.genesisUniverse, priceFeed: getAddress(feed) } },
 		])
 		expect(await fixture.owner().readContract({ ...factory, functionName: 'isSecurityPool', args: [created] })).toBe(true)
-		// A configured namespace cannot be configured again or appear twice in the registry.
+		// Recreating an existing feed returns it and never adds a registry entry.
 		await fixture.base.mockWindow.impersonateAccount(created)
 		await fixture.base.mockWindow.setBalance(created, unit)
 		const sender = createWriteClient(fixture.base.mockWindow, BigInt(created))
-		await expect(writeContractAndWait(sender, () => sender.writeContract({ ...factory, functionName: 'initializeSecurityPoolPriceFeed', args: [fixture.base.genesisUniverse, 10_000_000_000n] }))).rejects.toThrow('Security pool already configured')
+		await writeContractAndWait(sender, () => sender.writeContract({ ...factory, functionName: 'ensurePriceFeed', args: [created, fixture.base.genesisUniverse] }))
+		expect(await fixture.owner().readContract({ ...factory, functionName: 'sharedPriceFeeds', args: [created, fixture.base.genesisUniverse] })).toBe(getAddress(feed))
 		expect(await count()).toBe(before + 1n)
 		expect(await range(before - 1n, 2n)).toEqual([getAddress(fixture.securityPool), getAddress(created)])
 		// An account the factory did not deploy cannot open a namespace or leave a registry entry.
-		await expect(writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ ...factory, functionName: 'initializeSecurityPoolPriceFeed', args: [fixture.base.genesisUniverse, 10_000_000_000n] }))).rejects.toThrow('Security pool is not canonical')
+		await expect(writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ ...factory, functionName: 'ensurePriceFeed', args: [fixture.other().account.address, fixture.base.genesisUniverse] }))).rejects.toThrow('Security pool is not canonical')
 		expect(await count()).toBe(before + 1n)
 		await expect(range(before + 1n, 1n)).rejects.toThrow('Security pool range count too large')
 	})

@@ -97,6 +97,11 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree, SecurityPool
 	}
 
 	/// @dev The bound capital ledger initializes its fresh clone once, in the transaction that creates it.
+	/// @dev An index clone binds only its capital ledger.
+	function _bindingWords() internal pure override returns (uint256) {
+		return 1;
+	}
+
 	function initialize() external onlyCapitalLedger {
 		require(nextBatch == 0, 'Commitment index initialized');
 		nextBatch = 1;

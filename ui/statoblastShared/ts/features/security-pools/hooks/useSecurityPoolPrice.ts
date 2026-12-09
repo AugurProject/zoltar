@@ -191,7 +191,7 @@ export function useSecurityPoolPrice({ scope, target, displayTarget = target, bi
 	}
 	const baseReason = (bidder === undefined ? actions.ownerReason : undefined) ?? (target === undefined ? scoped.missingTarget : undefined) ?? current?.error ?? (snapshot === undefined ? scoped.loading : undefined)
 	const startReason = baseReason ?? (!target?.started ? scoped.waitForStart : undefined)
-	const prepareReason = startReason ?? (snapshot?.feed !== zeroAddress ? scoped.prepared : undefined) ?? (snapshot?.sourcePool === undefined ? copy.noPreparationSource : undefined)
+	const prepareReason = startReason ?? (snapshot?.feed !== zeroAddress ? scoped.prepared : undefined)
 	const reportingDeadline = target?.reportingDeadline
 	const earliestSettlement = snapshot?.reportingOpen && snapshot.observation !== undefined ? snapshot.timestamp + snapshot.observation.settlementSeconds : undefined
 	const tooLate = earliestSettlement !== undefined && reportingDeadline !== undefined && earliestSettlement >= reportingDeadline
@@ -243,15 +243,7 @@ export function useSecurityPoolPrice({ scope, target, displayTarget = target, bi
 						if (getActiveBackend() !== backend || previous.current?.identity !== identity) throw new Error(copy.priceEnvironmentChanged)
 						const client = withStatoblastRequestTimeout(createConnectedReadClient(), currentStateCheckFailed)
 						const latest = await loadSecurityPoolBranchPrice(client, selected.securityPool, selected.owner, selected.universeId)
-						if (
-							latest.chainId !== selected.chainId ||
-							latest.feed !== selected.feed ||
-							latest.repToken !== selected.repToken ||
-							latest.factory !== selected.factory ||
-							latest.sourcePool !== selected.sourcePool ||
-							latest.observation?.weth !== selected.observation?.weth ||
-							latest.observation?.openOracle !== selected.observation?.openOracle
-						)
+						if (latest.chainId !== selected.chainId || latest.feed !== selected.feed || latest.repToken !== selected.repToken || latest.factory !== selected.factory || latest.observation?.weth !== selected.observation?.weth || latest.observation?.openOracle !== selected.observation?.openOracle)
 							throw new Error(copy.priceIdentityChanged)
 						reviewRows = (await check(latest, client)) ?? []
 						if (getActiveBackend() !== backend || previous.current?.identity !== identity) throw new Error(copy.priceEnvironmentChanged)

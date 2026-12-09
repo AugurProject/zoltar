@@ -66,7 +66,6 @@ export const scopes: Record<SecurityPoolPriceScope, ScopeCopy> = {
 }
 export const prepare = 'Prepare price feed'
 export const preparing = 'Preparing price feed…'
-export const noPreparationSource = 'No registered origin question is available to prepare this feed.'
 export const tooLate = 'Too little time remains to challenge and accept a new report before the preparation reporting window closes.'
 export const reportingDeadline = 'Preparation reporting closes'
 export const earliestSettlement = 'New report can settle from'

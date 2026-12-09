@@ -107,7 +107,7 @@ describe('Statoblast: permissionless settlement repair', () => {
 		const infrastructure = getInfraContractAddresses()
 		const forker = { abi: forkerArtifact.abi, address: infrastructure.questionForker }
 		for (const questionId of [fixture.secondQuestionId, freshQuestionId]) await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [fixture.poolFor(questionId).questionLedger, child] }))
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: factoryArtifact.abi, address: infrastructure.securityPoolFactory, functionName: 'prepareSecurityPoolPriceFeed', args: [fixture.poolFor(fixture.secondQuestionId).questionLedger, child] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ abi: factoryArtifact.abi, address: infrastructure.securityPoolFactory, functionName: 'ensurePriceFeed', args: [fixture.securityPool, child] }))
 		const feed = { abi: feedArtifact.abi, address: await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'priceFeed', args: [child] }) }
 		await addRepToMigrationBalance(owner, fixture.base.genesisUniverse, 100n * unit)
 		await splitMigrationRep(owner, fixture.base.genesisUniverse, 100n * unit, [1])

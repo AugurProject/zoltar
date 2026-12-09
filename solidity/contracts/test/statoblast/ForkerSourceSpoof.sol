@@ -43,7 +43,7 @@ contract ForkerSourceSpoof {
 	function securityPoolOf(address) external view returns (address) {
 		return address(this);
 	}
-	function prepareSecurityPoolPriceFeed(address, uint248) external pure returns (address) {
+	function ensurePriceFeed(address, uint248) external pure returns (address) {
 		return address(0);
 	}
 	function deployChildQuestionLedger(address, uint248) external view returns (address) {

@@ -350,11 +350,20 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 		uint256 targetCash = settlement.ledger().requiredForkCash(settlement.bookIds(branch.parent));
 		uint256 settlementShortfallAttoEth = targetCash - branch.parentCash;
 		if (fork.units != 0 && settlementShortfallAttoEth >= securityPool().minimumCommitmentAttoEth()) {
-			SecurityPoolRepairAuction repairAuction = SecurityPoolRepairAuction(SecurityPoolBoundClones.create(securityPool().repairAuctionImplementation(), abi.encode(address(this), securityPool(), child, _recapitalizationDeadline(branch.parent), inventoryAttoRep, settlementShortfallAttoEth)));
+			SecurityPoolRepairAuction repairAuction = _createRepairAuction(child, _recapitalizationDeadline(branch.parent), inventoryAttoRep, settlementShortfallAttoEth);
 			repairAuction.initialize();
 			branch.repairAuction = repairAuction;
 			return true;
 		}
+	}
+
+	/// @dev Binds the auction's configuration in `SecurityPoolRepairAuction`'s binding order.
+	function _createRepairAuction(uint248 child, uint256 closesAt, uint256 inventoryAttoRep, uint256 shortfallAttoEth) private returns (SecurityPoolRepairAuction) {
+		ISecurityPool pool = securityPool();
+		SecurityPoolCapitalLedger capital = pool.capitalLedger(child);
+		uint256 multiplier = capital.securityMultiplierBps();
+		return
+			SecurityPoolRepairAuction(SecurityPoolBoundClones.create(pool.repairAuctionImplementation(), abi.encode(address(this), pool, child, closesAt, inventoryAttoRep, shortfallAttoEth, capital, pool.collateralToken(), pool.minimumCommitmentAttoEth(), multiplier, SecurityPoolUtils.repairRepGrid(multiplier))));
 	}
 
 	function finalizeBranch(uint248 child) external nonReentrant {

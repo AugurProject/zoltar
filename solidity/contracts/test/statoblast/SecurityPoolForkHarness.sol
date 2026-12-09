@@ -163,8 +163,8 @@ contract SecurityPoolForkHarness {
 		return ITestForkInitializer(forkController).forkSecurityPoolTime(u);
 	}
 	function _createCapital(uint248 u) private returns (SecurityPoolCapitalLedger capital) {
-		capital = components.createCapital(address(this), Zoltar(address(zoltar)), u, 10_500, minimumCommitmentAttoEth);
-		capital.initialize(components.createIndex(address(capital)), components.createStreams(address(capital)), 1 days, 3 days, forkController, address(this));
+		capital = components.createCapital(address(this), Zoltar(address(zoltar)), u, 10_500, minimumCommitmentAttoEth, forkController);
+		capital.initialize(components.createIndex(address(capital)), components.createStreams(address(capital)));
 		capitalLedger[u] = capital;
 	}
 	function prepareForkChild(uint248 source, uint256 outcome) external {

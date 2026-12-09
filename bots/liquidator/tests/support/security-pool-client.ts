@@ -1,4 +1,4 @@
-import { addressCloneBindings, boundCloneRuntimeCode, capitalCloneBindings, repairAuctionCloneBindings } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { addressCloneBindings, boundCloneRuntimeCode, capitalCloneBindings, feeStreamsCloneBindings, repairAuctionCloneBindings } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import { readFileSync } from 'node:fs'
 import { encodeAbiParameters, getAddress, createPublicClient, type Address, type Hex } from '@zoltar/bot-shared/ethereum'
 import { custom } from '@zoltar/bot-shared/ethereum/rpc-transport'
@@ -71,19 +71,34 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 			minimumCommitmentAttoEth: snapshot.economics.minimumCommitmentAttoEth,
 			lifecycleDelegate: module('SecurityPoolCapitalLifecycleDelegate'),
 			repairAuctionDelegate: module('SecurityPoolCapitalRepairAuctionDelegate'),
+			services: module('SecurityPoolServices'),
+			forkAuthority: module('SecurityPoolForkCoordinator'),
 		}),
 	)
 	setClone(snapshot.commitmentIndex, implementation(1), addressCloneBindings(snapshot.capitalLedger))
 	// The pool itself is a clone of the security pool implementation that binds its 13-word configuration.
 	setClone(pool, implementation(20), `0x${'00'.repeat(13 * 32)}`)
-	setClone(module('SecurityPoolCapitalFeeStreams'), implementation(2), addressCloneBindings(snapshot.capitalLedger))
+	setClone(module('SecurityPoolCapitalFeeStreams'), implementation(2), feeStreamsCloneBindings({ capitalLedger: snapshot.capitalLedger, purchaseFeePeriod: snapshot.economics.purchaseFeePeriod, resolutionFeePeriod: snapshot.economics.resolutionFeePeriod }))
 	setClone(module('SecurityPoolSettlement'), implementation(3), `0x${word('address', pool)}${word('address', settings.deployment.weth)}`)
 	setClone(module('SecurityPoolSettlementBook'), implementation(4), `0x${word('address', module('SecurityPoolSettlement'))}${word('uint256', snapshot.economics.minimumOutcomeRate)}`)
 	setClone(module('SecurityPoolReporterLedger'), implementation(5), `0x${word('address', pool)}${word('address', protocol)}`)
 	setClone(module('SecurityPoolForkCoordinator'), implementation(7), `0x${word('address', pool)}${word('address', protocol)}${word('uint248', 0n)}`)
 	setClone(module('SecurityPoolServices'), implementation(8), addressCloneBindings(pool))
 	const auctionTerms = { closesAt: 1_000n, inventoryAttoRep: 2_000n, shortfallAttoEth: 30n }
-	setClone(module('SecurityPoolRepairAuction'), implementation(9), repairAuctionCloneBindings({ forkAuthority: module('SecurityPoolForkCoordinator'), securityPool: pool, universeId: snapshot.universeId, ...auctionTerms }))
+	setClone(
+		module('SecurityPoolRepairAuction'),
+		implementation(9),
+		repairAuctionCloneBindings({
+			forkAuthority: module('SecurityPoolForkCoordinator'),
+			securityPool: pool,
+			universeId: snapshot.universeId,
+			...auctionTerms,
+			capitalLedger: snapshot.capitalLedger,
+			collateralToken: settings.deployment.weth,
+			minimumCommitmentAttoEth: snapshot.economics.minimumCommitmentAttoEth,
+			securityMultiplierBps,
+		}),
+	)
 	const reads: { address: string; functionName: string; blockNumber?: bigint; args?: readonly unknown[] }[] = []
 	const values: Record<string, unknown> = {
 		collateralToken: settings.deployment.weth,

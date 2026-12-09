@@ -49,7 +49,6 @@ export const MUTATING_CONTRACT_SURFACE: readonly ContractMethodClassification[] 
 	entry('ReputationToken', 'burn', 'role-restricted', undefined, 'Only Zoltar may burn child-universe REP.'),
 	entry('ReputationToken', 'initialize', 'role-restricted', undefined, 'Only Zoltar initializes child REP identity and theoretical supply.'),
 
-	entry('SecurityPoolFactory', 'prepareSecurityPoolChildPriceFeed', 'excluded-dangerous', undefined, 'Shared branch and question preparation perform authenticated feed creation; direct randomized preparation is unnecessary.'),
 	entry('SecurityPoolFactory', 'deployChildQuestionLedger', 'role-restricted', undefined, 'Only QuestionForker deploys canonical children.'),
 	entry('QuestionLedger', 'initialize', 'role-restricted', undefined, 'Only the SecurityPoolFactory initializes a question ledger clone, once, in the transaction that creates it.'),
 	entry('QuestionLedger', 'updateSettlementCollateral', 'selectable', 'statoblast.pool.checkpoint-collateral'),
@@ -78,9 +77,7 @@ export const MUTATING_CONTRACT_SURFACE: readonly ContractMethodClassification[] 
 	entry('SharedPoolReportEscrow', 'withdrawFunding', 'excluded-dangerous', undefined, 'Permissionless funding withdrawal returns only to the immutable sponsor; isolated escrow recovery has no reviewed standalone wallet workflow.'),
 	entry('SharedPoolReportEscrow', 'withdrawTokenFunding', 'excluded-dangerous', undefined, 'Only the sponsor may redirect its isolated per-token refund; alternate payout selection requires explicit owner intent.'),
 	entry('SecurityPoolFactory', 'deploySecurityPool', 'excluded-dangerous', undefined, 'Deploying a security pool needs a deployed admission policy and deliberate economics; one transaction creates and fully sets up the pool. Fixtures create security pools, random traffic does not.'),
-	entry('SecurityPoolFactory', 'initializeSecurityPoolPriceFeed', 'role-restricted', undefined, 'Only a security pool the factory deployed may open a feed namespace; security pool setup performs this call.'),
-	entry('SecurityPoolFactory', 'initializeSecurityPoolPriceFeedForUniverse', 'excluded-dangerous', undefined, 'The security pool initializes its registered universe feed; wallet namespaces cannot supply its security pool clock.'),
-	entry('SecurityPoolFactory', 'prepareSecurityPoolPriceFeed', 'excluded-dangerous', undefined, 'Bound native question preparation performs this dependency step after shared branch readiness.'),
+	entry('SecurityPoolFactory', 'ensurePriceFeed', 'excluded-dangerous', undefined, 'Shared branch preparation and security pool setup create feeds; direct randomized feed creation is unnecessary.'),
 	entry('SecurityPoolFactory', 'deploySecurityPoolQuestionLedger', 'role-restricted', undefined, 'Only a factory-deployed security pool holds a namespace to deploy into; question admission runs through its immutable rules.'),
 
 	entry('QuestionForker', 'initiateQuestionLedgerFork', 'selectable', 'statoblast.fork.initiate'),

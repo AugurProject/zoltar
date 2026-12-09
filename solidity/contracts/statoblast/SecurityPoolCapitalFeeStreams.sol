@@ -4,6 +4,7 @@ pragma solidity 0.8.39;
 import { CheckedCast } from '../CheckedCast.sol';
 
 import { SecurityPoolCapitalModule } from './SecurityPoolCapitalModule.sol';
+import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
 
 /// @notice Exact vesting of independently funded collateral fee budgets.
 /// @dev Amounts use raw collateral token units. The authority holds the tokens. Nothing here transfers assets or visits
@@ -24,7 +25,6 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 		uint256 ethIntegralNumerator;
 	}
 	struct Schedule {
-		uint48 rewardDuration;
 		uint48 lastExpiryId;
 		uint48 releasedExpiryId;
 		uint256 outstandingEth;
@@ -33,18 +33,23 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 	}
 	Schedule[2] private schedules;
 
+	/// @dev A fee streams clone binds, as ABI words in this order: its capital ledger, the purchase-fee
+	/// period and the resolution-fee period, which are the security pool's and are validated there.
+	function _bindingWords() internal pure override returns (uint256) {
+		return 3;
+	}
+
 	/// @dev The bound capital ledger initializes its fresh clone once, in the transaction
 	/// that creates it. Fees accrue from creation.
-	function initialize(uint48 purchaseFeePeriod, uint48 resolutionFeePeriod) external onlyCapitalLedger {
-		require(schedules[PURCHASE_FEES].rewardDuration == 0, 'Fee streams initialized');
-		require(purchaseFeePeriod != 0 && resolutionFeePeriod != 0, 'Invalid fee duration');
-		schedules[PURCHASE_FEES].rewardDuration = purchaseFeePeriod;
-		schedules[RESOLUTION_FEES].rewardDuration = resolutionFeePeriod;
+	function initialize() external onlyCapitalLedger {
+		require(releasedThrough == 0, 'Fee streams initialized');
+		require(rewardDuration(PURCHASE_FEES) != 0 && rewardDuration(RESOLUTION_FEES) != 0, 'Invalid fee duration');
 		releasedThrough = CheckedCast.toUint48(block.timestamp);
 	}
 
-	function rewardDuration(uint8 kind) external view returns (uint48) {
-		return schedules[kind].rewardDuration;
+	/// @notice The period over which every stream of schedule `kind` vests.
+	function rewardDuration(uint8 kind) public view returns (uint48) {
+		return uint48(SecurityPoolBoundClones.word(1 + kind, 3));
 	}
 	function outstandingEth(uint8 kind) external view returns (uint256) {
 		return schedules[kind].outstandingEth;
@@ -55,12 +60,13 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 	/// Each funded amount is its stream's rate numerator over its schedule's duration.
 	function addStream(uint8 kind, uint256 ethAmount) external onlyCapitalLedger {
 		Schedule storage schedule = schedules[kind];
+		uint48 duration = rewardDuration(kind);
 		require(releasedThrough == block.timestamp, 'Checkpoint fees before funding');
-		require(uint256(releasedThrough) + schedule.rewardDuration <= MAX_TIMESTAMP, 'Invalid fee duration');
+		require(uint256(releasedThrough) + duration <= MAX_TIMESTAMP, 'Invalid fee duration');
 		require(ethAmount != 0, 'Empty fee stream');
 		schedule.outstandingEth += ethAmount;
 		require(schedule.outstandingEth <= MAX_OUTSTANDING, 'Fee budget exceeds token domain');
-		uint48 end = releasedThrough + schedule.rewardDuration;
+		uint48 end = releasedThrough + duration;
 		Expiry memory previous = schedule.expiries[schedule.lastExpiryId];
 		if (previous.end != end) ++schedule.lastExpiryId;
 		schedule.expiries[schedule.lastExpiryId] = Expiry({end: end, ethRateNumerator: previous.ethRateNumerator + ethAmount, ethIntegralNumerator: previous.ethIntegralNumerator + ethAmount * end});
@@ -70,7 +76,7 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 	/// @notice Return income both schedules earned since the previous checkpoint.
 	function release(uint48 until) public onlyCapitalLedger returns (uint256 ethAmount) {
 		require(until <= block.timestamp, 'Future fee checkpoint');
-		ethAmount = _release(schedules[PURCHASE_FEES], until) + _release(schedules[RESOLUTION_FEES], until);
+		ethAmount = _release(PURCHASE_FEES, until) + _release(RESOLUTION_FEES, until);
 		releasedThrough = until;
 	}
 
@@ -82,24 +88,26 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 
 	/// @dev Future quote times are permitted. They do not release any assets.
 	function preview(uint48 until) external view returns (uint256 ethAmount) {
-		(uint256 purchase, ) = _preview(schedules[PURCHASE_FEES], until);
-		(uint256 resolution, ) = _preview(schedules[RESOLUTION_FEES], until);
+		(uint256 purchase, ) = _preview(PURCHASE_FEES, until);
+		(uint256 resolution, ) = _preview(RESOLUTION_FEES, until);
 		return purchase + resolution;
 	}
 
-	function _release(Schedule storage schedule, uint48 until) private returns (uint256 ethAmount) {
+	function _release(uint8 kind, uint48 until) private returns (uint256 ethAmount) {
+		Schedule storage schedule = schedules[kind];
 		uint48 expiredId;
-		(ethAmount, expiredId) = _preview(schedule, until);
-		schedule.lastEthIntegralNumerator += ethAmount * schedule.rewardDuration;
+		(ethAmount, expiredId) = _preview(kind, until);
+		schedule.lastEthIntegralNumerator += ethAmount * rewardDuration(kind);
 		schedule.outstandingEth -= ethAmount;
 		schedule.releasedExpiryId = expiredId;
 	}
 
-	function _preview(Schedule storage schedule, uint48 until) private view returns (uint256 ethAmount, uint48 expiredId) {
+	function _preview(uint8 kind, uint48 until) private view returns (uint256 ethAmount, uint48 expiredId) {
+		Schedule storage schedule = schedules[kind];
 		require(until >= releasedThrough, 'Fee time moved backwards');
 		expiredId = _expired(schedule, until);
 		return (
-			(_integral(schedule, until, expiredId) - schedule.lastEthIntegralNumerator) / schedule.rewardDuration,
+			(_integral(schedule, until, expiredId) - schedule.lastEthIntegralNumerator) / rewardDuration(kind),
 			expiredId
 		);
 	}

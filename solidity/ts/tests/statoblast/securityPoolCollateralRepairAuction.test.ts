@@ -30,9 +30,16 @@ describe('Statoblast: collateral repair auction winners own their lots', () => {
 		const context = await prepare()
 		const shortfall = (35n * unit) / 10n
 		// A clone of the shared implementation, bound like the coordinator's but with the owner as fork authority.
+		const pool = { abi: securityPoolArtifact.abi, address: fixture.securityPool } as const
+		const [capitalLedger, collateralToken, minimumCommitmentAttoEth, securityMultiplierBps] = await Promise.all([
+			context.owner.readContract({ ...pool, functionName: 'capitalLedger', args: [context.child] }),
+			context.owner.readContract({ ...pool, functionName: 'collateralToken' }),
+			context.owner.readContract({ ...pool, functionName: 'minimumCommitmentAttoEth' }),
+			context.owner.readContract({ ...pool, functionName: 'statoblastSecurityMultiplierBps' }),
+		])
 		const runtime = boundCloneRuntimeCode(
 			getInfraContractAddresses().securityPoolRepairAuctionImplementation,
-			repairAuctionCloneBindings({ forkAuthority: context.owner.account.address, securityPool: fixture.securityPool, universeId: context.child, closesAt: context.deadline, inventoryAttoRep: 1_000n * unit, shortfallAttoEth: shortfall }),
+			repairAuctionCloneBindings({ forkAuthority: context.owner.account.address, securityPool: fixture.securityPool, universeId: context.child, closesAt: context.deadline, inventoryAttoRep: 1_000n * unit, shortfallAttoEth: shortfall, capitalLedger, collateralToken, minimumCommitmentAttoEth, securityMultiplierBps }),
 		)
 		const length = ((runtime.length - 2) / 2).toString(16).padStart(4, '0')
 		const receipt = await context.owner.waitForTransactionReceipt({ hash: await context.owner.sendTransaction({ data: `0x3d61${length}80600b3d3981f3${runtime.slice(2)}` }) })

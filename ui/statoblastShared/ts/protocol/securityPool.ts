@@ -17,6 +17,7 @@ import {
 	addressCloneBindings,
 	boundCloneRuntimeCode,
 	capitalCloneBindings,
+	feeStreamsCloneBindings,
 	verifyBoundCloneCode,
 	verifyBoundCloneOf,
 	type SecurityPoolReadClient,
@@ -94,17 +95,28 @@ async function verifyModuleClone(client: Pick<ReadClient, 'getCode'>, address: A
 	verifyBoundCloneCode(await client.getCode({ address, blockNumber }), boundCloneRuntimeCode(implementation, bindings), label)
 }
 
-/** Commitment index and fee stream clones are bound to their capital ledger. */
+/** A commitment index clone is bound to its capital ledger. */
 export async function verifyCapitalModuleClone(client: Pick<ReadClient, 'getCode'>, address: Address, implementation: Address, ledger: Address, label: string, blockNumber: bigint) {
 	await verifyModuleClone(client, address, implementation, addressCloneBindings(ledger), label, blockNumber)
 }
 
-/** A capital ledger clone binds its universe, REP token, pool, protocol, pool economics, and the shared capital delegates. */
+/** A fee streams clone binds its capital ledger and the security pool's purchase- and resolution-fee periods. */
+export async function verifyFeeStreamsClone(client: ReadClient, securityPool: Address, address: Address, ledger: Address, blockNumber: bigint) {
+	const [purchaseFeePeriod, resolutionFeePeriod] = await Promise.all([
+		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'purchaseFeePeriod', blockNumber }),
+		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'resolutionFeePeriod', blockNumber }),
+	])
+	await verifyModuleClone(client, address, getInfraContractAddresses().securityPoolCapitalFeeStreamsImplementation, feeStreamsCloneBindings({ capitalLedger: ledger, purchaseFeePeriod, resolutionFeePeriod }), 'pool fees contract', blockNumber)
+}
+
+/** A capital ledger clone binds its universe, REP token, pool, protocol, pool economics, the shared capital delegates, and the pool's services and fork coordinator. */
 export async function verifyCapitalLedgerClone(client: ReadClient, securityPool: Address, ledger: Address, universeId: bigint, repToken: Address, blockNumber: bigint) {
 	const infrastructure = getInfraContractAddresses()
-	const [securityMultiplierBps, minimumCommitmentAttoEth] = await Promise.all([
+	const [securityMultiplierBps, minimumCommitmentAttoEth, services, forkAuthority] = await Promise.all([
 		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'statoblastSecurityMultiplierBps', blockNumber }),
 		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'minimumCommitmentAttoEth', blockNumber }),
+		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'services', blockNumber }),
+		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'forkController', blockNumber }),
 	])
 	const bindings = capitalCloneBindings({
 		universeId,
@@ -115,6 +127,8 @@ export async function verifyCapitalLedgerClone(client: ReadClient, securityPool:
 		minimumCommitmentAttoEth,
 		lifecycleDelegate: infrastructure.securityPoolCapitalLifecycleDelegate,
 		repairAuctionDelegate: infrastructure.securityPoolCapitalRepairAuctionDelegate,
+		services,
+		forkAuthority,
 	})
 	await verifyModuleClone(client, ledger, infrastructure.securityPoolCapitalLedgerImplementation, bindings, 'capital contract', blockNumber)
 }
@@ -206,7 +220,7 @@ export async function loadSecurityPoolAccount(client: ReadClient, securityPool: 
 	await Promise.all([
 		verifyCapitalLedgerClone(client, securityPool, snapshot.capitalLedger, universeId, snapshot.repToken, blockNumber),
 		verifyCapitalModuleClone(client, snapshot.commitmentIndex, infrastructure.securityPoolCommitmentIndexImplementation, snapshot.capitalLedger, 'pool capacity contract', blockNumber),
-		verifyCapitalModuleClone(client, feeStreams, infrastructure.securityPoolCapitalFeeStreamsImplementation, snapshot.capitalLedger, 'pool fees contract', blockNumber),
+		verifyFeeStreamsClone(client, securityPool, feeStreams, snapshot.capitalLedger, blockNumber),
 		verifyModuleClone(client, settlement, infrastructure.securityPoolSettlementImplementation, encodeAbiParameters(parseAbiParameters('address, address'), [securityPool, collateralToken]), 'payout contract', blockNumber),
 		verifyModuleClone(client, book, infrastructure.securityPoolSettlementBookImplementation, encodeAbiParameters(parseAbiParameters('address, uint256'), [settlement, minimumOutcomeRate]), 'payout records', blockNumber),
 		verifyModuleClone(client, reporters, infrastructure.securityPoolReporterLedgerImplementation, encodeAbiParameters(parseAbiParameters('address, address'), [securityPool, zoltar]), 'reporting contract', blockNumber),

@@ -187,4 +187,4 @@ export {
 	buildSecurityPoolAuctionRefundRequest,
 	type SecurityPoolAuctionBid,
 } from './securityPoolRepairAuction.js'
-export { addressCloneBindings, boundCloneImplementation, boundCloneInitCode, boundCloneRuntimeCode, capitalCloneBindings, repairAuctionCloneBindings, verifyBoundCloneCode, verifyBoundCloneOf } from './securityPoolBoundClone.js'
+export { addressCloneBindings, boundCloneImplementation, boundCloneInitCode, boundCloneRuntimeCode, capitalCloneBindings, feeStreamsCloneBindings, repairAuctionCloneBindings, verifyBoundCloneCode, verifyBoundCloneOf } from './securityPoolBoundClone.js'

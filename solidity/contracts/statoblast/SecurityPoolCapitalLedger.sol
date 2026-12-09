@@ -15,7 +15,6 @@ import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
 import { DelegateCall } from './DelegateCall.sol';
 import { IERC20 } from '../IERC20.sol';
 import { SafeERC20Ops } from '../SafeERC20Ops.sol';
-import { Zoltar } from '../Zoltar.sol';
 import { Constants } from '../Constants.sol';
 import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from './SecurityPoolCommitmentIndex.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
@@ -38,19 +37,6 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	event RetirementServed(uint256 rep, uint256 commitment);
 	event UnassignedFeesBurned(uint256 ethAmount);
 
-	/// @notice The security pool that created this ledger and authorizes its accounting.
-	function securityPool() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(2, CAPITAL_BINDING_WORDS);
-	}
-	function zoltar() public view returns (Zoltar) {
-		return Zoltar(SecurityPoolBoundClones.boundAddress(3, CAPITAL_BINDING_WORDS));
-	}
-	function securityMultiplierBps() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(4, CAPITAL_BINDING_WORDS);
-	}
-	function minimumCommitmentAttoEth() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(5, CAPITAL_BINDING_WORDS);
-	}
 	function lifecycleDelegate() public view returns (SecurityPoolCapitalLifecycleDelegate) {
 		return SecurityPoolCapitalLifecycleDelegate(SecurityPoolBoundClones.boundAddress(6, CAPITAL_BINDING_WORDS));
 	}
@@ -64,12 +50,12 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 
 	modifier onlyDemandAccounting() {
 		_requireInitialized();
-		require(msg.sender == securityPool() || msg.sender == services || msg.sender == forkAuthority, 'Only demand accounting');
+		require(msg.sender == securityPool() || msg.sender == services() || msg.sender == forkAuthority(), 'Only demand accounting');
 		_;
 	}
 	modifier onlyForkAuthority() {
 		_requireInitialized();
-		require(msg.sender == securityPool() || msg.sender == forkAuthority, 'Only fork authority');
+		require(msg.sender == securityPool() || msg.sender == forkAuthority(), 'Only fork authority');
 		_;
 	}
 	modifier onlyPriceFeed() {
@@ -85,17 +71,15 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		entered = false;
 	}
 
-	/// @notice Installs this ledger's commitment index and fee streams, which are bound to it, and its
-	/// fork and service authorities. The security pool calls this once, in the transaction that creates the clone.
-	function initialize(SecurityPoolCommitmentIndex index, ICapitalFeeStreams streams, uint48 purchaseFeePeriod, uint48 resolutionFeePeriod, address coordinator, address serviceAuthority) external {
+	/// @notice Installs this ledger's commitment index and fee streams, which are bound to it.
+	/// The security pool calls this once, in the transaction that creates the clone.
+	function initialize(SecurityPoolCommitmentIndex index, ICapitalFeeStreams streams) external {
 		require(msg.sender == securityPool(), 'Only security pool');
 		require(address(commitmentIndex) == address(0), 'Capital already initialized');
 		index.initialize();
-		streams.initialize(purchaseFeePeriod, resolutionFeePeriod);
+		streams.initialize();
 		commitmentIndex = index;
 		feeStreams = streams;
-		services = serviceAuthority;
-		forkAuthority = coordinator;
 		if (universeId() == 0) repToken().safeApprove(address(zoltar()), type(uint256).max);
 	}
 
@@ -115,7 +99,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	}
 	/// @notice Count one more unclaimed bid for `bidder`. Only this universe's auction calls.
 	function registerRepairAuctionBidder(address bidder) external {
-		require(msg.sender == address(ISecurityPoolForkCoordinator(forkAuthority).repairAuctions(universeId())), 'Only the repair auction');
+		require(msg.sender == address(ISecurityPoolForkCoordinator(forkAuthority()).repairAuctions(universeId())), 'Only the repair auction');
 		owners[bidder].unclaimedRepairAuctionBids += 1;
 	}
 	function unclaimedRepairAuctionBids(address owner) external view returns (uint256) {
@@ -165,7 +149,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	function _deposit(uint256 amount) private {
 		_requireOpen();
 		address owner = _capitalOwner();
-		require(owner != forkAuthority && amount > 0, 'Invalid capital deposit');
+		require(owner != forkAuthority() && amount > 0, 'Invalid capital deposit');
 		_checkpointAccounting();
 		_settleOwner(owner);
 		Owner storage account = owners[owner].account;
@@ -296,7 +280,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	function acceptPrice(uint256 price, uint48 validUntil, uint256 epoch, uint256 uncertainty) external onlyPriceFeed {
 		_checkpointAccounting();
 		DelegateCall.invoke(address(lifecycleDelegate()), abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.acceptPrice, (price, validUntil, epoch, uncertainty)));
-		ICapitalServiceAccounting(services).activateFees(universeId());
+		ICapitalServiceAccounting(services()).activateFees(universeId());
 	}
 
 	function checkpoint() external nonReentrant {
@@ -307,7 +291,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		if (checkpointing) return;
 		checkpointing = true;
 		// The canonical book pauses cash-funded fees at stale-price boundaries.
-		ICapitalServiceAccounting(services).checkpointCapitalFees(universeId(), uint48(Math.min(effectiveTime(), priceValidUntil)));
+		ICapitalServiceAccounting(services()).checkpointCapitalFees(universeId(), uint48(Math.min(effectiveTime(), priceValidUntil)));
 		// Purchase and resolution fees keep their original vesting dates after a fork and belong
 		// to the commitments at the last accepted price, including during a price
 		// lapse; without an accepted price, all of them are unassigned and burned.
@@ -332,7 +316,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	}
 
 	modifier onlyServices() {
-		require(msg.sender == services, 'Only capital services');
+		require(msg.sender == services(), 'Only capital services');
 		_;
 	}
 

@@ -7,7 +7,7 @@ import { decodeStoredValue, isStoredRecord } from '@zoltar/ui-core-shared/lib/st
 import type { NetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
 import { statoblastDisplayCache } from './statoblastPageCache.js'
 import { getInfraContractAddresses } from './deploymentHelpers.js'
-import { securityPoolReadClient, verifyCapitalLedgerClone, verifyCapitalModuleClone, verifySecurityPoolClone } from './securityPool.js'
+import { securityPoolReadClient, verifyCapitalLedgerClone, verifyCapitalModuleClone, verifyFeeStreamsClone, verifySecurityPoolClone } from './securityPool.js'
 import { requireAddressValue } from './decoders.js'
 
 const custodyAbi = parseAbi([
@@ -18,6 +18,8 @@ const custodyAbi = parseAbi([
 	'function services() view returns (address)',
 	'function repairAuctionImplementation() view returns (address)',
 	'function originUniverseId() view returns (uint248)',
+	'function minimumCommitmentAttoEth() view returns (uint256)',
+	'function statoblastSecurityMultiplierBps() view returns (uint256)',
 ])
 
 /** Authenticate compiler runtime and canonical bindings before presenting any funding action. */
@@ -35,8 +37,24 @@ export async function loadSecurityPoolBranchAuction(client: ReadClient, security
 	if (auction !== undefined) {
 		await verifyAuctionCapitalCustody(client, securityPool, snapshot.capitalLedger, blockNumber)
 		await verifyCapitalLedgerClone(client, securityPool, snapshot.capitalLedger, universeId, snapshot.repToken, blockNumber)
-		// The auction clone binds its fork coordinator, pool, branch and sale terms to the shared implementation.
-		const auctionBindings = repairAuctionCloneBindings({ forkAuthority: snapshot.controller, securityPool, universeId, closesAt: auction.closesAt, inventoryAttoRep: auction.inventoryAttoRep, shortfallAttoEth: auction.shortfallAttoEth })
+		// The auction clone binds its fork coordinator, pool, branch, sale terms, capital ledger and the pool's lot economics to the shared implementation.
+		const [minimumCommitmentAttoEth, securityMultiplierBps] = await Promise.all([
+			client.readContract({ abi: custodyAbi, address: securityPool, functionName: 'minimumCommitmentAttoEth', blockNumber }),
+			client.readContract({ abi: custodyAbi, address: securityPool, functionName: 'statoblastSecurityMultiplierBps', blockNumber }),
+		])
+		if (typeof minimumCommitmentAttoEth !== 'bigint' || typeof securityMultiplierBps !== 'bigint') throw new Error(auctionErrors.auctionNotVerified)
+		const auctionBindings = repairAuctionCloneBindings({
+			forkAuthority: snapshot.controller,
+			securityPool,
+			universeId,
+			closesAt: auction.closesAt,
+			inventoryAttoRep: auction.inventoryAttoRep,
+			shortfallAttoEth: auction.shortfallAttoEth,
+			capitalLedger: snapshot.capitalLedger,
+			collateralToken: snapshot.collateralToken,
+			minimumCommitmentAttoEth,
+			securityMultiplierBps,
+		})
 		verifyBoundCloneCode(await client.getCode({ address: auction.address, blockNumber }), boundCloneRuntimeCode(infrastructure.securityPoolRepairAuctionImplementation, auctionBindings), 'security pool auction')
 	}
 	// Every bid of this bidder that can be claimed now, on any page, for one claim-all transaction.
@@ -132,7 +150,7 @@ async function verifyAuctionCapitalCustody(client: ReadClient, securityPool: Add
 		throw new Error(auctionErrors.collateralContractMismatch)
 	await Promise.all([
 		verifyCapitalModuleClone(client, requireAddressValue(index, 'pool capacity contract'), infrastructure.securityPoolCommitmentIndexImplementation, capitalLedger, 'pool capacity contract', blockNumber),
-		verifyCapitalModuleClone(client, requireAddressValue(fees, 'pool fees contract'), infrastructure.securityPoolCapitalFeeStreamsImplementation, capitalLedger, 'pool fees contract', blockNumber),
+		verifyFeeStreamsClone(client, securityPool, requireAddressValue(fees, 'pool fees contract'), capitalLedger, blockNumber),
 		client.getCode({ address: requireAddressValue(securityPoolServices, 'pool operations contract'), blockNumber }).then(code => verifyBoundCloneCode(code, boundCloneRuntimeCode(infrastructure.securityPoolServicesImplementation, addressCloneBindings(securityPool)), 'pool operations contract')),
 	])
 }

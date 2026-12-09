@@ -176,7 +176,7 @@ contract QuestionForker {
 		sourceGame = reporterState.sourceGame;
 		require(sourceGame == address(0) || sourceGame == address(source.escalationGame()), 'Use last live reporter source');
 		if (address(child) != address(0)) return (child, securityPool, sourceGame, source);
-		factory.prepareSecurityPoolPriceFeed(source, targetUniverse);
+		factory.ensurePriceFeed(address(securityPool), targetUniverse);
 		// The factory registers the child with the question's share token as it deploys it.
 		child = factory.deployChildQuestionLedger(source, targetUniverse);
 		_requireChildProvenance(source, child, targetUniverse);

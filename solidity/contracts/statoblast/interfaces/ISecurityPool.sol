@@ -21,6 +21,7 @@ interface ISecurityPool {
 	function questionAdmissionPolicy() external view returns (ISecurityPoolQuestionAdmissionPolicy);
 	function collateralToken() external view returns (IERC20);
 	function minimumReportCollateral() external view returns (uint256);
+	function statoblastSecurityMultiplierBps() external view returns (uint256);
 	function initialReportPriorityFeeAttoEthPerGas() external view returns (uint256);
 	function annualFeeBps() external view returns (uint256);
 	function minimumPurchaseFeeAttoEth() external view returns (uint256);

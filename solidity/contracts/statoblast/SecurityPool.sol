@@ -189,7 +189,7 @@ contract SecurityPool is ISecurityPool {
 		settlement.initialize(book, address(services), origin.universeId, CheckedCast.toUint48(block.timestamp));
 		reporters.initialize(origin.universeId);
 		_createCapital(origin.universeId);
-		factory.initializeSecurityPoolPriceFeed(origin.universeId, origin.reportPriorityFeeAttoEthPerGas);
+		factory.ensurePriceFeed(address(this), origin.universeId);
 		forkController.activateOrigin();
 	}
 
@@ -206,10 +206,7 @@ contract SecurityPool is ISecurityPool {
 		require(origin.reportPriorityFeeAttoEthPerGas <= factory.maximumReportPriorityFeeAttoEthPerGas(), 'Initial report priority fee exceeds OpenOracle limits');
 		require(origin.securityMultiplierBps >= SecurityPoolUtils.MINIMUM_SECURITY_MULTIPLIER_BPS, 'Multiplier must be at least 10500 BPS');
 		require(origin.securityMultiplierBps <= uint256(Constants.MAX_ATTO_REP) * 10_000, 'Security multiplier exceeds REP supply');
-		uint256 a = origin.securityMultiplierBps;
-		uint256 b = 10_000;
-		while (b != 0) (a, b) = (b, a % b);
-		require(origin.securityMultiplierBps / a <= Constants.MAX_ATTO_REP, 'Repair grid exceeds REP supply');
+		require(SecurityPoolUtils.repairRepGrid(origin.securityMultiplierBps) <= Constants.MAX_ATTO_REP, 'Repair grid exceeds REP supply');
 		require(address(zoltar.getRepToken(origin.universeId)) != address(0), 'Universe REP token missing');
 		require(zoltar.getForkTime(origin.universeId) == 0, 'Origin universe forked');
 		address token = address(origin.collateralToken);
@@ -278,7 +275,7 @@ contract SecurityPool is ISecurityPool {
 		_createCapital(child).beginForkImport();
 	}
 	function activateForkChild(uint248 child) external onlyForkController {
-		factory.initializeSecurityPoolPriceFeedForUniverse(child);
+		factory.ensurePriceFeed(address(this), child);
 		if (zoltar.getForkTime(child) == 0 && capitalLedger[child].isPriceValid()) services.activateFees(child);
 	}
 	function addQuestion(uint256 questionId) public returns (IQuestionLedger pool) {
@@ -287,7 +284,7 @@ contract SecurityPool is ISecurityPool {
 		pool = factory.getQuestionLedger(address(this), questionId, origin);
 		if (address(pool) != address(0)) return pool;
 		require(zoltar.getForkTime(origin) == 0, 'Origin universe forked');
-		pool = factory.deploySecurityPoolQuestionLedger(origin, questionId, statoblastSecurityMultiplierBps(), initialReportPriorityFeeAttoEthPerGas());
+		pool = factory.deploySecurityPoolQuestionLedger(origin, questionId);
 		// The factory rejects a question that has already ended.
 		require(pool.questionData().getQuestionEndDate(questionId) - block.timestamp <= maximumQuestionHorizonSeconds(), 'Question outside security pool horizon');
 		questions.push(questionId);
@@ -364,9 +361,9 @@ contract SecurityPool is ISecurityPool {
 	function _createCapital(uint248 universeId) private returns (SecurityPoolCapitalLedger capital) {
 		address rep = address(zoltar.getRepToken(universeId));
 		require(rep != address(0), 'Capital REP unavailable');
-		capital = SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, abi.encode(universeId, rep, address(this), zoltar, statoblastSecurityMultiplierBps(), minimumCommitmentAttoEth(), capitalLifecycleDelegate, capitalRepairAuctionDelegate)));
-		bytes memory bindings = abi.encode(address(capital));
-		capital.initialize(SecurityPoolCommitmentIndex(SecurityPoolBoundClones.create(commitmentIndexImplementation, bindings)), ICapitalFeeStreams(SecurityPoolBoundClones.create(feeStreamsImplementation, bindings)), purchaseFeePeriod(), resolutionFeePeriod(), address(forkController), address(services));
+		// Bindings in `SecurityPoolCapitalState`'s, `SecurityPoolCommitmentIndex`'s and `SecurityPoolCapitalFeeStreams`' orders.
+		capital = SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, abi.encode(universeId, rep, address(this), zoltar, statoblastSecurityMultiplierBps(), minimumCommitmentAttoEth(), capitalLifecycleDelegate, capitalRepairAuctionDelegate, services, forkController)));
+		capital.initialize(SecurityPoolCommitmentIndex(SecurityPoolBoundClones.create(commitmentIndexImplementation, abi.encode(address(capital)))), ICapitalFeeStreams(SecurityPoolBoundClones.create(feeStreamsImplementation, abi.encode(address(capital), purchaseFeePeriod(), resolutionFeePeriod()))));
 		capitalLedger[universeId] = capital;
 		emit UniversePrepared(universeId, address(capital));
 	}

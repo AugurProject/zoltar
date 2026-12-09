@@ -47,10 +47,9 @@ describe('Statoblast: child security pool price preparation', () => {
 		if (useSdk) {
 			const missing = await loadSecurityPoolPriceSnapshot({ client: owner, securityPool: fixture.securityPool, owner: owner.account.address, universeId: child })
 			expect(missing.observation).toBeUndefined()
-			expect(missing.sourcePool).toBe(fixture.poolFor(fixture.base.questionId).questionLedger)
 			await writeContractAndWait(owner, () => owner.sendTransaction(buildSecurityPoolPricePreparationRequest(missing)))
 		} else {
-			await writeContractAndWait(owner, () => owner.writeContract({ abi: factoryArtifact.abi, address: getInfraContractAddresses().securityPoolFactory, functionName: 'prepareSecurityPoolPriceFeed', args: [fixture.poolFor(fixture.base.questionId).questionLedger, child] }))
+			await writeContractAndWait(owner, () => owner.writeContract({ abi: factoryArtifact.abi, address: getInfraContractAddresses().securityPoolFactory, functionName: 'ensurePriceFeed', args: [fixture.securityPool, child] }))
 		}
 		const feed = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'priceFeed', args: [child] })
 		const capital = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'capitalLedger', args: [child] })

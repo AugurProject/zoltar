@@ -15,11 +15,11 @@ import type { SecurityPoolAccountSnapshot, SecurityPoolTransaction } from '@zolt
 import * as priceCopy from '@zoltar/ui-statoblast-shared/copy/securityPoolPrice.js'
 import { createReviewedClient } from '@zoltar/ui-statoblast-shared/protocol/reviewedClient.js'
 import { renderHookWithProps } from '../../support/renderHook.js'
-import { capitalSnapshot, owner, token, unit } from './capitalFixture.js'
+import { capitalSnapshot, owner, securityPool, token, unit } from './capitalFixture.js'
 import { priceFixture, priceFeed, priceWeth } from './priceFixture.js'
 const lifecycle = installDomTestLifecycle({ afterTest: resetActiveEnvironmentForTesting })
 const abi = parseAbi([
-	'function prepareSecurityPoolPriceFeed(address source,uint248 universeId) returns (address)',
+	'function ensurePriceFeed(address securityPool,uint248 universeId) returns (address)',
 	'function requestSecurityPoolPrice(uint256 proposedRepPerEthPrice,uint256 requestedInitialAttoWeth,uint256 bountyAttoEth) payable returns (uint256)',
 	'function approve(address spender,uint256 amount) returns (bool)',
 	'function deposit() payable',
@@ -74,7 +74,7 @@ test('price preparation blocks before start and creates only one explicit prepar
 	expect(state.hook.state().prepareReason).toBeUndefined()
 	await act(() => state.hook.state().prepare())
 	expect(state.requests).toHaveLength(1)
-	expect(decodeFunctionData({ abi, data: lastRequest(state.requests).data })).toEqual({ functionName: 'prepareSecurityPoolPriceFeed', args: [token, 42n] })
+	expect(decodeFunctionData({ abi, data: lastRequest(state.requests).data })).toEqual({ functionName: 'ensurePriceFeed', args: [securityPool, 42n] })
 	await state.hook.setProps({ target: { ...state.target, started: false } })
 	expect(state.hook.state().prepareReason).toContain('Start branch migration')
 	await expect(state.hook.state().prepare()).rejects.toThrow('Start branch migration')

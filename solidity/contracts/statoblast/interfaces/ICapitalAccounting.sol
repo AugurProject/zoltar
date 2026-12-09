@@ -2,7 +2,7 @@
 pragma solidity 0.8.39;
 
 interface ICapitalFeeStreams {
-	function initialize(uint48 purchaseFeePeriod, uint48 resolutionFeePeriod) external;
+	function initialize() external;
 	function addStream(uint8 kind, uint256 ethAmount) external;
 	function checkpoint() external returns (uint256 ethAmount);
 }

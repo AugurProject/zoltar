@@ -8,12 +8,9 @@ const abi = parseAbi([
 	'function forkController() view returns (address)',
 	'function factory() view returns (address)',
 	'function originUniverseId() view returns (uint248)',
-	'function getQuestions(uint256 start,uint256 count) view returns (uint256[])',
-	'function getQuestionLedger(uint256 questionId,uint248 universeId) view returns (address)',
 	'function zoltar() view returns (address)',
 	'function universeId() view returns (uint248)',
 	'function getRepToken(uint248 universeId) view returns (address)',
-	'function securityPoolOf(address pool) view returns (address)',
 	'function sharedPriceFeeds(address securityPool,uint248 universeId) view returns (address)',
 	'function priceFeed(uint248 universeId) view returns (address)',
 	'function isPriceReportingOpen(uint248 universeId) view returns (bool)',
@@ -38,7 +35,7 @@ const abi = parseAbi([
 	'function settlementTime() view returns (uint48)',
 	'function balanceOf(address owner) view returns (uint256)',
 	'function allowance(address owner,address spender) view returns (uint256)',
-	'function prepareSecurityPoolPriceFeed(address source,uint248 universeId) returns (address)',
+	'function ensurePriceFeed(address securityPool,uint248 universeId) returns (address)',
 	'function requestSecurityPoolPrice(uint256 proposedRepPerEthPrice,uint256 requestedInitialAttoWeth,uint256 bountyAttoEth) payable returns (uint256)',
 	'function requestSecurityPoolPriceWithOperations(uint256 price,uint256 weth,uint256 bounty,(uint32 gasLimit,uint256 minimumPrice,uint256 maximumPrice,uint48 deadline,(uint32 gasLimit,bytes data)[] operations) batch) payable returns(uint256)',
 	'function approve(address spender,uint256 amount) returns (bool)',
@@ -69,22 +66,14 @@ export async function loadSecurityPoolPriceSnapshot(parameters: { client: PriceR
 	const originUniverseId = decodeUint(originUniverseValue, 'Origin universe', 248)
 	const zoltar = decodeAddress(protocolValue, 'universe contract for the security pool')
 	const feed = decodeAddress(feedValue, 'Security pool price feed', true)
-	const [openValue, questionPage, factoryProtocol, registeredFeed, repValue] = await Promise.all([
+	const [openValue, factoryProtocol, registeredFeed, repValue] = await Promise.all([
 		read(decodeAddress(forkControllerValue, 'fork contract for the security pool'), 'isPriceReportingOpen', [universeId]),
-		read(securityPool, 'getQuestions', [0n, 1n]),
 		read(factory, 'zoltar'),
 		read(factory, 'sharedPriceFeeds', [securityPool, universeId]),
 		read(zoltar, 'getRepToken', [universeId]),
 	])
 	const reportingOpen = decodeBool(openValue, 'Reporting window must be a boolean.')
 	if (decodeAddress(factoryProtocol, 'universe contract for pool deployment') !== zoltar || decodeAddress(registeredFeed, 'Registered price feed', true) !== feed) throw new Error('Security pool price identities do not match.')
-	if (!Array.isArray(questionPage) || questionPage.length > 1) throw new Error('Invalid security pool preparation source page.')
-	let sourcePool: Address | undefined
-	if (questionPage.length === 1) {
-		sourcePool = decodeAddress(await read(securityPool, 'getQuestionLedger', [decodeUint(questionPage[0], 'Source question'), originUniverseId]), 'Preparation source')
-		// The security pool reads its ledgers from the factory's registry, which also records each ledger's security pool.
-		if (decodeAddress(await read(factory, 'securityPoolOf', [sourcePool]), 'Source security pool') !== securityPool) throw new Error('The source question does not match the question registered for this security pool.')
-	}
 	const repToken = decodeAddress(repValue, 'Branch REP', true)
 	let observation:
 		| {
@@ -169,7 +158,7 @@ export async function loadSecurityPoolPriceSnapshot(parameters: { client: PriceR
 	}
 	const [finalBlock, finalChain] = await Promise.all([client.getBlock({ blockNumber }), client.getChainId()])
 	if (finalChain !== chainId || finalBlock.hash !== block.hash) throw new Error('Price preparation changed. Refresh and retry.')
-	return { chainId, blockNumber, blockHash: block.hash, timestamp: block.timestamp, securityPool, owner, universeId, factory, originUniverseId, sourcePool, zoltar, feed, repToken, reportingOpen, ethBalanceAttoEth: decodeUint(eth, 'ETH balance'), observation }
+	return { chainId, blockNumber, blockHash: block.hash, timestamp: block.timestamp, securityPool, owner, universeId, factory, originUniverseId, zoltar, feed, repToken, reportingOpen, ethBalanceAttoEth: decodeUint(eth, 'ETH balance'), observation }
 }
 export type SecurityPoolPriceSnapshot = Awaited<ReturnType<typeof loadSecurityPoolPriceSnapshot>>
 
@@ -204,8 +193,7 @@ export function quoteSecurityPoolPriceFunding(snapshot: SecurityPoolPriceSnapsho
 	return { price, weth, minimumWeth: required, rep, wrap, bounty, requiredEth: wrap + bounty, coveredExposureAttoEth, growthHeadroomAttoEth }
 }
 export function buildSecurityPoolPricePreparationRequest(snapshot: SecurityPoolPriceSnapshot) {
-	if (snapshot.sourcePool === undefined) throw new Error('No registered origin question is available to prepare this feed.')
-	return { account: snapshot.owner, to: snapshot.factory, value: 0n, data: encodeFunctionData({ abi, functionName: 'prepareSecurityPoolPriceFeed', args: [snapshot.sourcePool, snapshot.universeId] }) }
+	return { account: snapshot.owner, to: snapshot.factory, value: 0n, data: encodeFunctionData({ abi, functionName: 'ensurePriceFeed', args: [snapshot.securityPool, snapshot.universeId] }) }
 }
 export function buildSecurityPoolPriceRequest(snapshot: SecurityPoolPriceSnapshot, proposedRepPerEth: bigint, requestedWeth = 0n) {
 	const funding = quoteSecurityPoolPriceFunding(snapshot, proposedRepPerEth, requestedWeth)

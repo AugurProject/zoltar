@@ -22,7 +22,13 @@ function address(value: unknown): Address {
 	if (typeof value !== 'string') throw new Error('Invalid auction position address response')
 	return getAddress(value)
 }
-const links = [parseAbiItem('function forkController() view returns (address)'), parseAbiItem('function repairAuctions(uint248 universeId) view returns (address)')] as const
+const links = [
+	parseAbiItem('function forkController() view returns (address)'),
+	parseAbiItem('function repairAuctions(uint248 universeId) view returns (address)'),
+	parseAbiItem('function collateralToken() view returns (address)'),
+	parseAbiItem('function minimumCommitmentAttoEth() view returns (uint256)'),
+	parseAbiItem('function statoblastSecurityMultiplierBps() view returns (uint256)'),
+] as const
 
 /** Follow only remaining winners at the same confirmed block; no losing-history scan. */
 export async function securityPoolAuctionPage(client: ReadClient, auction: Address, blockNumber: bigint, afterBidId: bigint, count: bigint, maximum: number) {
@@ -41,8 +47,11 @@ export async function securityPoolAuctionPage(client: ReadClient, auction: Addre
 
 export async function authenticateSecurityPoolAuction(client: ReadClient, snapshot: SecurityPoolCapitalSnapshot, auction: Address) {
 	const blockNumber = snapshot.blockNumber
-	const [fork, securityPool, capital, universe, authority, closesAt, inventoryAttoRep, shortfallAttoEth, count, finalized] = await Promise.all([
+	const [fork, collateralToken, minimumCommitmentAttoEth, securityMultiplierBps, securityPool, capital, universe, authority, closesAt, inventoryAttoRep, shortfallAttoEth, count, finalized] = await Promise.all([
 		client.readContract({ address: snapshot.securityPool, abi: links, functionName: 'forkController', blockNumber }),
+		client.readContract({ address: snapshot.securityPool, abi: links, functionName: 'collateralToken', blockNumber }),
+		client.readContract({ address: snapshot.securityPool, abi: links, functionName: 'minimumCommitmentAttoEth', blockNumber }),
+		client.readContract({ address: snapshot.securityPool, abi: links, functionName: 'statoblastSecurityMultiplierBps', blockNumber }),
 		client.readContract({ address: auction, abi: auctionAbi, functionName: 'securityPool', blockNumber }),
 		client.readContract({ address: auction, abi: auctionAbi, functionName: 'capital', blockNumber }),
 		client.readContract({ address: auction, abi: auctionAbi, functionName: 'universeId', blockNumber }),
@@ -53,9 +62,21 @@ export async function authenticateSecurityPoolAuction(client: ReadClient, snapsh
 		client.readContract({ address: auction, abi: auctionAbi, functionName: 'bidCount', blockNumber }),
 		client.readContract({ address: auction, abi: auctionAbi, functionName: 'finalized', blockNumber }),
 	])
-	if (typeof fork !== 'string') throw new Error('Security pool fork authority is invalid')
-	// The auction is a clone of the shared implementation that binds its fork coordinator, pool, branch and sale terms.
-	const bindings = repairAuctionCloneBindings({ forkAuthority: getAddress(authority), securityPool: getAddress(securityPool), universeId: universe, closesAt, inventoryAttoRep, shortfallAttoEth })
+	if (typeof fork !== 'string' || typeof collateralToken !== 'string' || typeof minimumCommitmentAttoEth !== 'bigint' || typeof securityMultiplierBps !== 'bigint') throw new Error('Security pool auction configuration is invalid')
+	// The auction is a clone of the shared implementation that binds its fork coordinator, pool, branch, sale terms,
+	// capital ledger and the pool's lot economics.
+	const bindings = repairAuctionCloneBindings({
+		forkAuthority: getAddress(authority),
+		securityPool: getAddress(securityPool),
+		universeId: universe,
+		closesAt,
+		inventoryAttoRep,
+		shortfallAttoEth,
+		capitalLedger: snapshot.capitalLedger,
+		collateralToken: getAddress(collateralToken),
+		minimumCommitmentAttoEth,
+		securityMultiplierBps,
+	})
 	const implementation = boundCloneImplementation(await client.getCode({ address: auction, blockNumber }), bindings, 'security pool auction')
 	verifyRuntimeIdentity(await client.getCode({ address: implementation, blockNumber }), securityPoolRuntimeIdentities.SecurityPoolRepairAuction, 'security pool auction')
 	const registered = await client.readContract({ address: getAddress(fork), abi: links, functionName: 'repairAuctions', args: [snapshot.universeId], blockNumber })
