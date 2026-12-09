@@ -12,6 +12,7 @@ import { ensureZoltarDeployed, forkUniverse, getZoltarAddress } from '../testSup
 import { createQuestion, makeQuestion } from '../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import { approveToken, getChildUniverseId, setupTestAccounts, sortStringArrayByKeccak } from '../testSupport/simulator/utils/utilities'
+import { shareTokenSupply } from '../testSupport/simulator/utils/contracts/statoblast'
 import { statoblast_tokens_ShareToken_ShareToken, test_statoblast_ERC1155ReceiverMock_ERC1155NonReceiver, test_statoblast_ERC1155ReceiverMock_ERC1155ReceiverMock, test_statoblast_ERC1155ReceiverMock_ShareTokenAuthorizationPoolMock } from '../types/contractArtifact'
 
 describe('ERC1155 Compliance Test Suite', () => {
@@ -394,16 +395,7 @@ describe('ERC1155 Compliance Test Suite', () => {
 			/ShareToken caller is not authorized to burn this token id/,
 		)
 
-		assert.strictEqual(
-			await client.readContract({
-				abi: tokenAbi,
-				address: shareTokenAddress,
-				functionName: 'totalSupply',
-				args: [tokenId],
-			}),
-			0n,
-			'rejected privileged operations must not change supply',
-		)
+		assert.strictEqual(await shareTokenSupply(client, shareTokenAddress, tokenId), 0n, 'rejected privileged operations must not change supply')
 	})
 
 	test('share migration exposes precondition errors before canonical-pool migration begins', async () => {
@@ -840,16 +832,7 @@ describe('ERC1155 Compliance Test Suite', () => {
 					args: [0n, client.account.address, 2n],
 				}),
 		)
-		assert.strictEqual(
-			await client.readContract({
-				abi: statoblast_tokens_ShareToken_ShareToken.abi,
-				address: shareTokenAddress,
-				functionName: 'totalSupply',
-				args: [yesTokenId],
-			}),
-			3n,
-			'batch burn should reduce the token supply',
-		)
+		assert.strictEqual(await shareTokenSupply(client, shareTokenAddress, yesTokenId), 3n, 'batch burn should reduce the token supply')
 
 		await writeContractAndWait(
 			client,
@@ -861,16 +844,7 @@ describe('ERC1155 Compliance Test Suite', () => {
 					args: [yesTokenId, client.account.address],
 				}),
 		)
-		assert.strictEqual(
-			await client.readContract({
-				abi: statoblast_tokens_ShareToken_ShareToken.abi,
-				address: shareTokenAddress,
-				functionName: 'totalSupply',
-				args: [yesTokenId],
-			}),
-			0n,
-			'single-token burn should clear the remaining supply',
-		)
+		assert.strictEqual(await shareTokenSupply(client, shareTokenAddress, yesTokenId), 0n, 'single-token burn should clear the remaining supply')
 	})
 
 	test('ERC1155 supply equals modeled holder balances through mint, transfer, and burn churn', async () => {
@@ -900,12 +874,7 @@ describe('ERC1155 Compliance Test Suite', () => {
 				if (expectedBalances === undefined) throw new Error(`${label}: missing modeled outcome ${outcomeIndex.toString()}`)
 				assert.deepStrictEqual(holderBalances, expectedBalances, `${label}: holder balances should match the model for outcome ${outcomeIndex.toString()}`)
 				assert.strictEqual(
-					await client.readContract({
-						abi: statoblast_tokens_ShareToken_ShareToken.abi,
-						address: shareTokenAddress,
-						functionName: 'totalSupply',
-						args: [tokenId],
-					}),
+					await shareTokenSupply(client, shareTokenAddress, tokenId),
 					expectedBalances.reduce((sum, balance) => sum + balance, 0n),
 					`${label}: total supply should equal modeled holder balances for outcome ${outcomeIndex.toString()}`,
 				)
@@ -1005,14 +974,6 @@ describe('ERC1155 Compliance Test Suite', () => {
 			shareTokenAddress,
 			encodeFunctionData({
 				abi: statoblast_tokens_ShareToken_ShareToken.abi,
-				functionName: 'totalSupply',
-				args: [yesTokenId],
-			}),
-		)
-		await transactWithShareToken(
-			shareTokenAddress,
-			encodeFunctionData({
-				abi: statoblast_tokens_ShareToken_ShareToken.abi,
 				functionName: 'balanceOfBatch',
 				args: [
 					[client.account.address, client.account.address, client.account.address],
@@ -1026,22 +987,6 @@ describe('ERC1155 Compliance Test Suite', () => {
 				abi: statoblast_tokens_ShareToken_ShareToken.abi,
 				functionName: 'isApprovedForAll',
 				args: [client.account.address, operatorClient.account.address],
-			}),
-		)
-		await transactWithShareToken(
-			shareTokenAddress,
-			encodeFunctionData({
-				abi: statoblast_tokens_ShareToken_ShareToken.abi,
-				functionName: 'totalSupplyForOutcome',
-				args: [0n, 1],
-			}),
-		)
-		await transactWithShareToken(
-			shareTokenAddress,
-			encodeFunctionData({
-				abi: statoblast_tokens_ShareToken_ShareToken.abi,
-				functionName: 'balanceOfOutcome',
-				args: [0n, 1, client.account.address],
 			}),
 		)
 		await transactWithShareToken(

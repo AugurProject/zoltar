@@ -5,13 +5,13 @@
 	"observablePredicates": {
 		"cache": ["fresh-price", "stale-price"],
 		"report": ["independent-candidates"],
-		"recoveryEligibility": "candidate has settled but its escrow callback was not processed"
+		"recoveryEligibility": "candidate has settled but its feed callback was not processed"
 	},
 	"outcomes": [
 		{
 			"trigger": "requestSecurityPoolPrice",
 			"preconditions": ["sponsor funding and allowance cover the exact reviewed budget", "security pool reporting window open"],
-			"outcomes": ["isolated candidate escrow", "exact public bounty forwarded", "excess ETH refunded"]
+			"outcomes": ["sponsor recorded as the candidate's OpenOracle reporter", "exact public bounty forwarded", "excess ETH refunded"]
 		},
 		{
 			"trigger": "recoverSettledPendingReport",
@@ -56,6 +56,7 @@
 		"recoverReport": "nonpayable",
 		"recoverSettledPendingReport": "nonpayable",
 		"reportAuthorization": "view",
+		"reportCallback": "view",
 		"reportCandidates": "view",
 		"reportOutcome": "view",
 		"reputationToken": "view",
@@ -109,6 +110,7 @@
 		"recoverReport": "recoverReport(uint256)",
 		"recoverSettledPendingReport": "recoverSettledPendingReport()",
 		"reportAuthorization": "reportAuthorization(uint256,uint256)",
+		"reportCallback": "reportCallback()",
 		"reportCandidates": "reportCandidates(uint256)",
 		"reportOutcome": "reportOutcome(uint256)",
 		"reputationToken": "reputationToken()",

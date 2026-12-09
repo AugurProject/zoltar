@@ -526,15 +526,6 @@ export const securityPoolFactoryAbi = [
 	},
 	{
 		type: 'event',
-		name: 'SecurityPoolRegistered',
-		anonymous: false,
-		inputs: [
-			{ name: 'securityPool', type: 'address', internalType: 'address', indexed: true },
-			{ name: 'originUniverseId', type: 'uint248', internalType: 'uint248', indexed: true },
-		],
-	},
-	{
-		type: 'event',
 		name: 'SharedPriceFeedRegistered',
 		anonymous: false,
 		inputs: [
@@ -763,7 +754,6 @@ export const questionLedgerAbi = [
 	{ type: 'function', name: 'repToken', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'address', internalType: 'contract ReputationToken' }] },
 	{ type: 'function', name: 'securityPool', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'address', internalType: 'contract ISecurityPool' }] },
 	{ type: 'function', name: 'securityPoolFactory', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'address', internalType: 'contract ISecurityPoolFactory' }] },
-	{ type: 'function', name: 'setSystemState', stateMutability: 'nonpayable', inputs: [{ name: 'newState', type: 'uint8', internalType: 'enum SystemState' }], outputs: [] },
 	{ type: 'function', name: 'settlementCollateralAttoEth', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'uint256', internalType: 'uint256' }] },
 	{ type: 'function', name: 'shareToken', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'address', internalType: 'contract IShareToken' }] },
 	{ type: 'function', name: 'shareTokenSupplyAttoShares', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'uint256', internalType: 'uint256' }] },
@@ -955,13 +945,13 @@ export const sharedPoolPriceFeedAbi = [
 			{ name: 'epoch', type: 'uint256', internalType: 'uint256' },
 		],
 	},
+	{ type: 'function', name: 'reportCallback', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'address', internalType: 'contract SharedPoolReportCallback' }] },
 	{
 		type: 'function',
 		name: 'reportCandidates',
 		stateMutability: 'view',
 		inputs: [{ name: 'reportId', type: 'uint256', internalType: 'uint256' }],
 		outputs: [
-			{ name: 'escrow', type: 'address', internalType: 'contract SharedPoolReportEscrow' },
 			{ name: 'sponsor', type: 'address', internalType: 'address' },
 			{ name: 'maxSettlementBaseFee', type: 'uint256', internalType: 'uint256' },
 		],
@@ -2321,7 +2311,6 @@ export const securityPoolAbi = [
 		],
 		outputs: [],
 	},
-	{ type: 'function', name: 'prepareQuestionUniverse', stateMutability: 'nonpayable', inputs: [{ name: 'universeId', type: 'uint248', internalType: 'uint248' }], outputs: [] },
 	{
 		type: 'function',
 		name: 'prepareServicePurchase',
@@ -3792,7 +3781,6 @@ export const erc1155Abi = [
 		outputs: [],
 	},
 	{ type: 'function', name: 'supportsInterface', stateMutability: 'pure', inputs: [{ name: 'interfaceId', type: 'bytes4', internalType: 'bytes4' }], outputs: [{ name: '', type: 'bool', internalType: 'bool' }] },
-	{ type: 'function', name: 'totalSupply', stateMutability: 'view', inputs: [{ name: 'id', type: 'uint256', internalType: 'uint256' }], outputs: [{ name: '', type: 'uint256', internalType: 'uint256' }] },
 ] as const
 
 export const shareTokenAbi = [
@@ -3894,17 +3882,6 @@ export const shareTokenAbi = [
 	},
 	{
 		type: 'function',
-		name: 'balanceOfOutcome',
-		stateMutability: 'view',
-		inputs: [
-			{ name: '_universeId', type: 'uint248', internalType: 'uint248' },
-			{ name: '_outcome', type: 'uint8', internalType: 'enum BinaryOutcomes.BinaryOutcome' },
-			{ name: '_account', type: 'address', internalType: 'address' },
-		],
-		outputs: [{ name: 'balanceAttoShares', type: 'uint256', internalType: 'uint256' }],
-	},
-	{
-		type: 'function',
 		name: 'balanceOfSecurityPoolRecoveryRights',
 		stateMutability: 'view',
 		inputs: [
@@ -3998,7 +3975,6 @@ export const shareTokenAbi = [
 		],
 		outputs: [{ name: '', type: 'bool', internalType: 'bool' }],
 	},
-	{ type: 'function', name: 'maximumOutcomeSupply', stateMutability: 'view', inputs: [{ name: '_universeId', type: 'uint248', internalType: 'uint248' }], outputs: [{ name: 'maximumSupplyAttoShares', type: 'uint256', internalType: 'uint256' }] },
 	{
 		type: 'function',
 		name: 'migrate',
@@ -4080,17 +4056,6 @@ export const shareTokenAbi = [
 	},
 	{ type: 'function', name: 'supportsInterface', stateMutability: 'pure', inputs: [{ name: 'interfaceId', type: 'bytes4', internalType: 'bytes4' }], outputs: [{ name: '', type: 'bool', internalType: 'bool' }] },
 	{ type: 'function', name: 'symbol', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'string', internalType: 'string' }] },
-	{ type: 'function', name: 'totalSupply', stateMutability: 'view', inputs: [{ name: 'id', type: 'uint256', internalType: 'uint256' }], outputs: [{ name: '', type: 'uint256', internalType: 'uint256' }] },
-	{
-		type: 'function',
-		name: 'totalSupplyForOutcome',
-		stateMutability: 'view',
-		inputs: [
-			{ name: '_universeId', type: 'uint248', internalType: 'uint248' },
-			{ name: '_outcome', type: 'uint8', internalType: 'enum BinaryOutcomes.BinaryOutcome' },
-		],
-		outputs: [{ name: 'totalSupplyAttoShares', type: 'uint256', internalType: 'uint256' }],
-	},
 	{
 		type: 'function',
 		name: 'transferSecurityPoolRecoveryRights',
@@ -4634,68 +4599,68 @@ export const deployQuestionLedgerEvent = {
 
 export const securityPoolRuntimeIdentities = {
 	SecurityPool: {
-		runtimeCodeHash: '0x9f7d09323aa53912444a7ffd7d2f26d7ff45ed3f646d79ce80e429e0d37cb6c4',
-		runtimeCodeLength: 15654,
+		runtimeCodeHash: '0xc0b0b6441e4de6463b83f2ea77e9487094213834794cd6534928b4429af7ade0',
+		runtimeCodeLength: 15540,
 		immutableReferences: {
-			'16456': [
-				{ length: 32, start: 2240 },
-				{ length: 32, start: 2371 },
-				{ length: 32, start: 4370 },
-				{ length: 32, start: 10231 },
-				{ length: 32, start: 11798 },
-				{ length: 32, start: 12659 },
+			'16436': [
+				{ length: 32, start: 2229 },
+				{ length: 32, start: 2360 },
+				{ length: 32, start: 4359 },
+				{ length: 32, start: 10220 },
+				{ length: 32, start: 11684 },
+				{ length: 32, start: 12545 },
 			],
-			'16459': [
-				{ length: 32, start: 2465 },
-				{ length: 32, start: 5193 },
-				{ length: 32, start: 9637 },
-				{ length: 32, start: 10046 },
-				{ length: 32, start: 12779 },
-				{ length: 32, start: 13845 },
+			'16439': [
+				{ length: 32, start: 2454 },
+				{ length: 32, start: 5182 },
+				{ length: 32, start: 9626 },
+				{ length: 32, start: 10035 },
+				{ length: 32, start: 12665 },
+				{ length: 32, start: 13731 },
+			],
+			'16463': [
+				{ length: 32, start: 8293 },
+				{ length: 32, start: 9966 },
+			],
+			'16465': [
+				{ length: 32, start: 4832 },
+				{ length: 32, start: 14016 },
+			],
+			'16467': [
+				{ length: 32, start: 8671 },
+				{ length: 32, start: 13888 },
+			],
+			'16469': [
+				{ length: 32, start: 8629 },
+				{ length: 32, start: 13928 },
+			],
+			'16471': [
+				{ length: 32, start: 8587 },
+				{ length: 32, start: 14093 },
+			],
+			'16473': [
+				{ length: 32, start: 8545 },
+				{ length: 32, start: 14213 },
+			],
+			'16475': [
+				{ length: 32, start: 6092 },
+				{ length: 32, start: 8503 },
+			],
+			'16477': [
+				{ length: 32, start: 5771 },
+				{ length: 32, start: 8461 },
+			],
+			'16479': [
+				{ length: 32, start: 5869 },
+				{ length: 32, start: 8419 },
+			],
+			'16481': [
+				{ length: 32, start: 5982 },
+				{ length: 32, start: 8377 },
 			],
 			'16483': [
-				{ length: 32, start: 8304 },
-				{ length: 32, start: 9977 },
-			],
-			'16485': [
-				{ length: 32, start: 4843 },
-				{ length: 32, start: 14130 },
-			],
-			'16487': [
-				{ length: 32, start: 8682 },
-				{ length: 32, start: 14002 },
-			],
-			'16489': [
-				{ length: 32, start: 8640 },
-				{ length: 32, start: 14042 },
-			],
-			'16491': [
-				{ length: 32, start: 8598 },
-				{ length: 32, start: 14207 },
-			],
-			'16493': [
-				{ length: 32, start: 8556 },
-				{ length: 32, start: 14327 },
-			],
-			'16495': [
-				{ length: 32, start: 6103 },
-				{ length: 32, start: 8514 },
-			],
-			'16497': [
-				{ length: 32, start: 5782 },
-				{ length: 32, start: 8472 },
-			],
-			'16499': [
-				{ length: 32, start: 5880 },
-				{ length: 32, start: 8430 },
-			],
-			'16501': [
-				{ length: 32, start: 5993 },
-				{ length: 32, start: 8388 },
-			],
-			'16503': [
-				{ length: 32, start: 5674 },
-				{ length: 32, start: 8346 },
+				{ length: 32, start: 5663 },
+				{ length: 32, start: 8335 },
 			],
 		},
 	},
@@ -4707,11 +4672,11 @@ export const securityPoolRuntimeIdentities = {
 		runtimeCodeHash: '0x0563f36a81066d830a5f91db8f9bf62e5672f0852a0d7821caa55ba76782bb93',
 		runtimeCodeLength: 21073,
 		immutableReferences: {
-			'41064': [
+			'41032': [
 				{ length: 32, start: 11887 },
 				{ length: 32, start: 16231 },
 			],
-			'41067': [
+			'41035': [
 				{ length: 32, start: 2874 },
 				{ length: 32, start: 8950 },
 				{ length: 32, start: 17211 },
@@ -4728,7 +4693,7 @@ export const securityPoolRuntimeIdentities = {
 		runtimeCodeHash: '0x575105090f8a2569b83df4684d494aebfde9ab724e4ca616faafef4c200ef1f0',
 		runtimeCodeLength: 16049,
 		immutableReferences: {
-			'24430': [
+			'24398': [
 				{ length: 32, start: 625 },
 				{ length: 32, start: 1423 },
 				{ length: 32, start: 1749 },
@@ -4749,7 +4714,7 @@ export const securityPoolRuntimeIdentities = {
 		runtimeCodeHash: '0x883d7eb302be7f3da7315a78e17b42991722c312c59021bea24363634a6521ec',
 		runtimeCodeLength: 9993,
 		immutableReferences: {
-			'24430': [
+			'24398': [
 				{ length: 32, start: 2723 },
 				{ length: 32, start: 3056 },
 				{ length: 32, start: 3205 },

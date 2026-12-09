@@ -1,7 +1,7 @@
 import { MAINNET_NETWORK_PROFILE } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
 import { expect, mock, spyOn, test } from 'bun:test'
 import { act } from 'preact/test-utils'
-import { createWalletClient, custom, decodeFunctionData, parseAbi, publicActions, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
+import { createWalletClient, custom, decodeFunctionData, maxUint256, parseAbi, publicActions, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { installDomTestLifecycle } from '@zoltar/ui-core-shared/tests/testUtils/domTestLifecycle.js'
 import { installActiveEnvironmentForTesting, resetActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
 import { createDeferred } from '@zoltar/ui-core-shared/tests/testUtils/deferred.js'
@@ -15,8 +15,8 @@ import type { SecurityPoolAccountSnapshot, SecurityPoolTransaction } from '@zolt
 import * as priceCopy from '@zoltar/ui-statoblast-shared/copy/securityPoolPrice.js'
 import { createReviewedClient } from '@zoltar/ui-statoblast-shared/protocol/reviewedClient.js'
 import { renderHookWithProps } from '../../support/renderHook.js'
-import { capitalSnapshot, owner, securityPool, token, unit } from './capitalFixture.js'
-import { priceFixture, priceFeed, priceWeth } from './priceFixture.js'
+import { capital, capitalSnapshot, owner, securityPool, token, unit } from './capitalFixture.js'
+import { priceFixture, priceFeed, priceOracle, priceWeth } from './priceFixture.js'
 const lifecycle = installDomTestLifecycle({ afterTest: resetActiveEnvironmentForTesting })
 const abi = parseAbi([
 	'function ensurePriceFeed(address securityPool,uint248 universeId) returns (address)',
@@ -200,16 +200,45 @@ test('settlement and recovery remain independent after funding closes', async ()
 	state.values['reportOutcome'] = 2n
 	await act(() => state.hook.state().refresh())
 	await waitFor(() => expect(state.hook.state().recoverReason).toBe('This report is already recovered.'))
-	expect(state.hook.state().withdrawReason).toBeUndefined()
-	await act(() => state.hook.state().withdraw())
-	expect(state.requests).toHaveLength(3)
+	expect(state.requests).toHaveLength(2)
 })
 
-test.each(['minimumToken1ReportAttoEth', 'reportCandidates'] as const)('retrying Review can recover a timed-out %s price read', async read => {
-	const state = await setup()
-	await act(() => state.hook.state().setReportId('9'))
+test('the wallet returns its OpenOracle balance whatever the current report’s state, one token per transaction', async () => {
+	const state = await setup(f => {
+		f.values['pendingReportId'] = 9n
+	})
 	await waitFor(() => expect(state.hook.state().report?.reportId).toBe(9n))
-	await act(() => state.hook.state().withdraw())
+	expect(state.hook.state().report?.state.settled).toBe(false)
+	expect(state.hook.state().balance).toEqual({ collateral: 2n * unit, rep: 4n * unit })
+	expect(state.hook.state().withdrawCollateralReason).toBeUndefined()
+	expect(state.hook.state().withdrawRepReason).toBeUndefined()
+	const withdrawTo = parseAbi(['function withdrawTo(address token,uint256 amount,address to) returns (uint256)'])
+	await act(() => state.hook.state().withdrawToken('rep'))
+	expect(decodeFunctionData({ abi: withdrawTo, data: lastRequest(state.requests).data }).args).toEqual([token, maxUint256, owner])
+	await lastRequest(state.requests).validateBeforeSubmit?.()
+	await act(() => state.hook.state().setRecipient(capital))
+	await act(() => state.hook.state().withdrawToken('collateral'))
+	expect(decodeFunctionData({ abi: withdrawTo, data: lastRequest(state.requests).data }).args).toEqual([priceWeth, maxUint256, capital])
+	await act(() => state.hook.state().setRecipient(priceOracle))
+	expect(state.hook.state().withdrawCollateralReason).toBe(priceCopy.invalidWithdrawalRecipient)
+})
+
+test('each token’s return names that token when its balance is empty', async () => {
+	const state = await setup(f => {
+		f.setHoldings(1n, 5n)
+	})
+	await waitFor(() => expect(state.hook.state().balance).toEqual({ collateral: 0n, rep: 4n }))
+	expect(state.hook.state().withdrawCollateralReason).toBe(priceCopy.noTokenFunding('WETH'))
+	expect(state.hook.state().withdrawRepReason).toBeUndefined()
+	state.setHoldings(1n, 1n)
+	await act(() => state.hook.state().refresh())
+	await waitFor(() => expect(state.hook.state().withdrawRepReason).toBe(priceCopy.noTokenFunding('REP')))
+})
+
+test.each(['minimumToken1ReportAttoEth', 'isPriceReportingOpen'] as const)('retrying Review can recover a timed-out %s price read', async read => {
+	const state = await setup()
+	await waitFor(() => expect(state.hook.state().withdrawCollateralReason).toBeUndefined())
+	await act(() => state.hook.state().withdrawToken('collateral'))
 	const request = lastRequest(state.requests)
 	const { validateBeforeSubmit } = request
 	if (validateBeforeSubmit === undefined) throw new Error('Missing price review validation')
@@ -258,7 +287,7 @@ test.each(['minimumToken1ReportAttoEth', 'reportCandidates'] as const)('retrying
 test('an older report remains readable on a cold open while its RPC reads are unavailable', async () => {
 	const state = await setup()
 	await act(() => state.hook.state().setReportId('9'))
-	await waitFor(() => expect(state.hook.state().report?.wethCredit).toBe(2n * unit))
+	await waitFor(() => expect(state.hook.state().report?.sponsor).toBe(owner))
 	const failedClient = state.client.extend(() => ({
 		getBlock: async () => {
 			throw new Error('RPC unavailable')
@@ -269,9 +298,9 @@ test('an older report remains readable on a cold open while its RPC reads are un
 	lifecycle.trackRendered(restored)
 	await act(() => restored.state().setReportId('9'))
 	await waitFor(() => expect(restored.state().error).toContain('RPC unavailable'))
-	expect(restored.state().report).toMatchObject({ reportId: 9n, wethCredit: 2n * unit, repCredit: 4n * unit })
-	expect(restored.state().withdrawReason).toContain('RPC unavailable')
-	await expect(restored.state().withdraw()).rejects.toThrow('RPC unavailable')
+	expect(restored.state().report).toMatchObject({ reportId: 9n, sponsor: owner })
+	expect(restored.state().recoverReason).toContain('RPC unavailable')
+	await expect(restored.state().recover()).rejects.toThrow('RPC unavailable')
 	expect(state.requests).toHaveLength(0)
 })
 

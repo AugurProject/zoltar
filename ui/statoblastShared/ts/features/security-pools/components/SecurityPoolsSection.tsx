@@ -96,7 +96,7 @@ export function SecurityPoolsSection({
 	return (
 		<div className='security-pool-flow'>
 			{deploying && <SecurityPoolDeployment actions={actions} model={model} />}
-			{!deploying && page !== undefined && <StatoblastPoolHead page={page} model={model} wallet={readingWallet} priceChecking={priceDeadline.status !== undefined} fundsRemain={(fundedPriceReports?.length ?? 0) > 0} />}
+			{!deploying && page !== undefined && <StatoblastPoolHead page={page} model={model} wallet={readingWallet} priceChecking={priceDeadline.status !== undefined} fundsRemain={fundedPriceReports?.walletFunds ?? false} />}
 			{priceDeadline.status === 'checking' && <UserMessage placement='section' announcement='polite' detail={pageCopy.priceWindowEndedChecking} />}
 			{priceDeadline.status === 'failed' && (
 				<button type='button' onClick={priceDeadline.retry}>
@@ -154,7 +154,7 @@ export function SecurityPoolsSection({
 							actions={actions}
 							bidder={parameters.accountAddress}
 							returnFundsOnly={(shown?.forkTime ?? 0n) > 0n}
-							defaultReportId={fundedPriceReports?.find(report => sameAddress(report.funder, parameters.accountAddress))?.reportId ?? fundedPriceReports?.[0]?.reportId}
+							defaultReportId={fundedPriceReports?.reports.find(report => sameAddress(report.funder, parameters.accountAddress))?.reportId ?? fundedPriceReports?.reports[0]?.reportId}
 							priceWindowChecking={priceDeadline.status !== undefined}
 							autoRefresh={autoRefresh ?? false}
 							registerPageRefresh={registerPageRefresh}

@@ -3,7 +3,6 @@ import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import { buildSecurityPoolPricePreparationRequest, buildSecurityPoolPriceRequest, loadSecurityPoolPriceSnapshot, quoteSecurityPoolPriceFunding } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import {
 	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact,
-	statoblast_SharedPoolReportEscrow_SharedPoolReportEscrow as escrowArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
@@ -15,7 +14,7 @@ import {
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { DAY } from '../../testSupport/simulator/utils/constants'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
-import { openOracleSettle, wrapWeth } from '../../testSupport/simulator/utils/contracts/statoblast'
+import { openOracleSettle, withdrawSettledReportFunding, wrapWeth } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { addRepToMigrationBalance, forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress, getZoltarForkThreshold, splitMigrationRep } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { approveToken, getChildUniverseId } from '../../testSupport/simulator/utils/utilities'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
@@ -114,8 +113,7 @@ describe('Statoblast: child security pool price preparation', () => {
 		expect(await feesEnabled(context.child)).toBe(false)
 		expect((await context.owner.readContract({ ...(await forkCoordinatorOf(context.owner, fixture.securityPool)), functionName: 'clocks', args: [context.child] }))[2]).toBe(false)
 		await expect(context.owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'getQuestionLedger', args: [fixture.base.questionId, context.child] })).rejects.toThrow('Question pool unavailable')
-		const [escrow] = await context.owner.readContract({ abi: feedArtifact.abi, address: context.feed, functionName: 'reportCandidates', args: [report] })
-		await writeContractAndWait(context.owner, () => context.owner.writeContract({ abi: escrowArtifact.abi, address: escrow, functionName: 'withdrawFunding' }))
+		await withdrawSettledReportFunding(context.owner, report)
 		expect(await context.balance(context.weth)).toBe(wethBefore)
 		expect(await context.balance(context.token)).toBe(repBefore)
 	})
@@ -134,8 +132,7 @@ describe('Statoblast: child security pool price preparation', () => {
 		const late = await context.request(2n * unit)
 		await fixture.base.mockWindow.setTime(context.deadline)
 		await openOracleSettle(context.owner, late)
-		const [escrow] = await context.owner.readContract({ abi: feedArtifact.abi, address: context.feed, functionName: 'reportCandidates', args: [late] })
-		await writeContractAndWait(context.owner, () => context.owner.writeContract({ abi: escrowArtifact.abi, address: escrow, functionName: 'withdrawFunding' }))
+		await withdrawSettledReportFunding(context.owner, late)
 		expect(await context.owner.readContract({ abi: feedArtifact.abi, address: context.feed, functionName: 'reportOutcome', args: [late] })).toBe(2n)
 		expect(await context.owner.readContract({ abi: feedArtifact.abi, address: context.feed, functionName: 'lastPrice' })).toBe(unit)
 		expect(await context.balance(context.weth)).toBe(wethBefore)
@@ -240,9 +237,8 @@ describe('Statoblast: child security pool price preparation', () => {
 		const bounty = await owner.readContract({ abi: feedArtifact.abi, address: feed, functionName: 'getRequestPriceCostAttoEth' })
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: feedArtifact.abi, address: feed, functionName: 'requestSecurityPoolPrice', args: [2n * unit, budget, bounty], value: bounty }))
 		const report = await owner.readContract({ abi: feedArtifact.abi, address: feed, functionName: 'pendingReportId' })
-		const [escrow, sponsor] = await owner.readContract({ abi: feedArtifact.abi, address: feed, functionName: 'reportCandidates', args: [report] })
+		const [sponsor] = await owner.readContract({ abi: feedArtifact.abi, address: feed, functionName: 'reportCandidates', args: [report] })
 		expect(sponsor).toBe(owner.account.address)
-		expect(escrow).not.toBe(feed)
 		await fixture.base.mockWindow.advanceTime(481n)
 		await openOracleSettle(owner, report)
 		expect(await owner.readContract({ abi: feedArtifact.abi, address: feed, functionName: 'reportOutcome', args: [report] })).toBe(1n)

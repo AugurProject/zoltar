@@ -1,11 +1,13 @@
 import { expect, test } from 'bun:test'
-import { getAddress } from '@zoltar/core-shared/evm/ethereum'
+import { getAddress, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 
 const coordinator = getAddress('0x0000000000000000000000000000000000000001')
 const feed = getAddress('0x0000000000000000000000000000000000000002')
 const otherCoordinator = getAddress('0x0000000000000000000000000000000000000003')
+const sponsor = getAddress('0x0000000000000000000000000000000000000004')
+const relay = getAddress('0x0000000000000000000000000000000000000005')
 
-for (const mismatch of [undefined, 'feed', 'collateralToken', 'rep', 'escrow', 'report'] as const) {
+for (const mismatch of [undefined, 'feed', 'collateralToken', 'rep', 'report', 'relay', 'creator'] as const) {
 	test(`shared report freshness authenticates canonical factory registration and report tokens (${mismatch ?? 'valid'})`, async () => {
 		const { createMulticallStub } = await import('@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js')
 		const { loadCoordinatorPriceValidUntilTimestamp } = await import('@zoltar/ui-statoblast-shared/protocol/openOracleSettlement.js')
@@ -13,9 +15,18 @@ for (const mismatch of [undefined, 'feed', 'collateralToken', 'rep', 'escrow', '
 		const { getInfraContractAddresses } = await import('@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js')
 		const multicall = createMulticallStub(async requests =>
 			requests.contracts.map(request => {
-				if (request.functionName === 'feed') return { status: 'success', result: feed }
-				if (request.functionName === 'reportId') return { status: 'success', result: mismatch === 'report' ? 8n : 7n }
-				if (request.functionName === 'reportCandidates') return { status: 'success', result: [mismatch === 'escrow' ? feed : coordinator, coordinator, 0n] }
+				if (request.functionName === 'storedHelper') {
+					expect(request.address).toBe(otherCoordinator)
+					expect(request.args).toEqual([7n])
+					return { status: 'success', result: [mismatch === 'creator' ? zeroAddress : feed, 0n, 0n] }
+				}
+				// The feed opened the report and names its implementation's settlement relay as the callback.
+				if (request.functionName === 'reportCallback') return { status: 'success', result: mismatch === 'relay' ? feed : relay }
+				if (request.functionName === 'reportCandidates') {
+					expect(request.address).toBe(feed)
+					expect(request.args).toEqual([7n])
+					return { status: 'success', result: [mismatch === 'report' ? zeroAddress : sponsor, 0n] }
+				}
 				if (request.functionName === 'openOracle') return { status: 'success', result: otherCoordinator }
 				if (request.functionName === 'securityPool') return { status: 'success', result: coordinator }
 				if (request.functionName === 'universeId') return { status: 'success', result: 5n }
@@ -32,11 +43,11 @@ for (const mismatch of [undefined, 'feed', 'collateralToken', 'rep', 'escrow', '
 			}),
 		)
 		const game = {
-			callbackContract: coordinator,
+			callbackContract: relay,
 			callbackGasLimit: 1n,
 			currentAmount1: 1n,
 			currentAmount2: 1n,
-			currentReporter: coordinator,
+			currentReporter: sponsor,
 			disputeDelay: 1n,
 			escalationHalt: 1n,
 			feePercentage: 1n,

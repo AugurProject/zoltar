@@ -40,10 +40,9 @@ interface ISecurityPool {
 	function oracleExposure(uint248 universeId) external view returns (uint256);
 	function oracleRepExposure(uint248 universeId) external view returns (uint256);
 
-	/// @dev The factory only, once, in the transaction that creates the pool.
+	/// @dev The factory only, once, in the transaction that clones the pool: a clone has no constructor.
 	function initialize() external;
 	function createCompleteSet(uint248 universeId, uint256 questionId, uint256 mintAttoEth, address recipient, uint256 minimumShares, uint256 maximumFee) external returns (uint256);
-	function prepareQuestionUniverse(uint248 universeId) external;
 	function registerChildQuestionLedger(IQuestionLedger pool) external;
 
 	/// @dev Fork coordinator only.

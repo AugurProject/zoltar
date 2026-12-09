@@ -55,7 +55,6 @@ interface IQuestionLedger {
 	function initializeForkedEscalationGame(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, BinaryOutcomes.BinaryOutcome fixedQuestionOutcome, address sourceGame) external;
 	function activate() external;
 	function activateForkMode() external;
-	function setSystemState(SystemState newState) external;
 	function questionData() external view returns (ZoltarQuestionData);
 
 	function questionForker() external view returns (address);

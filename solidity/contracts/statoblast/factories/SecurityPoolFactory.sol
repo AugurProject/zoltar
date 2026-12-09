@@ -42,7 +42,6 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 	mapping(address => uint256) private securityPoolCreationCount;
 
 	event DeployQuestionLedger(IQuestionLedger indexed questionLedger, SharedPoolPriceFeed priceFeed, IShareToken shareToken, IQuestionLedger indexed parent, uint248 indexed universeId, uint256 questionId, uint256 statoblastSecurityMultiplierBps, uint256 initialReportPriorityFeeAttoEthPerGas);
-	event SecurityPoolRegistered(address indexed securityPool, uint248 indexed originUniverseId);
 	event SharedPriceFeedRegistered(address indexed securityPool, uint248 indexed universeId, address indexed priceFeed);
 	event SecurityPoolDeployed(address indexed securityPool, address indexed creator);
 
@@ -94,15 +93,13 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 	}
 
 	/// @notice Forker only: the fork child of a canonical `parent` in `universeId`, with the parent's
-	/// security pool, question and share token.
+	/// security pool, question and share token. Creates the branch's shared price feed if no one has yet.
 	function deployChildQuestionLedger(IQuestionLedger parent, uint248 universeId) external returns (IQuestionLedger) {
 		require(msg.sender == address(questionForker), 'Only question forker');
 		address securityPool = securityPoolOf[parent];
 		require(securityPool != address(0), 'Parent pool is not canonical');
-		address priceFeed = sharedPriceFeeds[securityPool][universeId];
-		require(priceFeed != address(0), 'Prepare shared child price feed');
 		return
-			_deployQuestionLedger(SharedPoolPriceFeed(payable(priceFeed)), parent.shareToken(), parent, universeId, parent.questionId(), securityPool);
+			_deployQuestionLedger(_getOrCreateSharedPriceFeed(securityPool, universeId), parent.shareToken(), parent, universeId, parent.questionId(), securityPool);
 	}
 
 	/// @notice Maximum supported priority fee for a new oracle configuration.
@@ -134,8 +131,6 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 		isSecurityPool[securityPool] = true;
 		securityPools.push(securityPool);
 		emit SecurityPoolDeployed(securityPool, msg.sender);
-		// The origin universe is a bound configuration word, readable before setup.
-		emit SecurityPoolRegistered(securityPool, ISecurityPool(securityPool).originUniverseId());
 		ISecurityPool(securityPool).initialize();
 	}
 

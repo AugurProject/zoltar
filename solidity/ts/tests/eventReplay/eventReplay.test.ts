@@ -850,7 +850,7 @@ describe('event-only replay', () => {
 		await mockWindow.advanceTime(481n)
 		await openOracleSettle(owner, first)
 		const storedPending = await getPendingReportId(owner, address)
-		const [, , storedCeiling] = await owner.readContract({ ...feed, functionName: 'reportCandidates', args: [storedPending] })
+		const [, storedCeiling] = await owner.readContract({ ...feed, functionName: 'reportCandidates', args: [storedPending] })
 		const logs = await getContractReplayLogs(address, feed.abi, 0n, await owner.getBlockNumber())
 		const replayed = replayZoltarEvents(logs).coordinators.get(address)
 		expect(storedPending).toBe(second)

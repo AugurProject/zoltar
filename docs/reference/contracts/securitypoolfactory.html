@@ -21,7 +21,7 @@
 				<h2 id="interactions">State-changing interactions</h2>
 				<p>The <a href="../contracts.html#table-columns">contract index</a> defines the columns.</p>
 				<!-- Validated read ABI fingerprint: 64e5d4a950590b681eca0eb17711ee70f861fefbea7279c8961a3dd724f662a0 -->
-				<!-- Validated complete compiled ABI fingerprint: 2abd881a70f16e20c3b15f896b1537550d1be54cf2558ec83c4bd5dae1b7f21d -->
+				<!-- Validated complete compiled ABI fingerprint: 30703fda79f8dae9f7c4208417680806493d5817c4cf09019656c52b2f467e78 -->
 				<table>
 					<thead>
 						<tr>
@@ -38,7 +38,7 @@
 							<td>Anyone</td>
 							<td><code>configuration</code> is exactly 13 words (<code>Security pool configuration length invalid</code>). The security pool’s <code>initialize</code> checks apply and revert the deployment.</td>
 							<td>Deploys a <code>SecurityPool</code> as an EIP-1167 clone of <code>securityPoolImplementation</code> that binds <code>configuration</code>, records it in <code>isSecurityPool</code> and the security pool registry, calls the security pool’s <code>initialize</code>, and returns its address. <code>initialize</code> validates the configuration and creates the pool’s modules as EIP-1167 clones of the pinned implementations, so the pool is fully set up when this call returns. The deployment uses CREATE2 with a salt derived from the caller and the number of security pools that caller has deployed, so the address depends on its creator and no other deployment can occupy it. <code>configuration</code> is the ABI encoding of the origin configuration, question horizon, admission policy and economics, in that order: the only values the creator chooses.</td>
-							<td><code>SecurityPoolDeployed</code> with the security pool and the caller, then <code>SecurityPoolRegistered</code> with its origin universe, then <code>SharedPriceFeedRegistered</code> for the origin universe’s feed, which the pool’s <code>initialize</code> creates through <code>ensurePriceFeed</code>.</td>
+							<td><code>SecurityPoolDeployed</code> with the security pool and the caller, then <code>SharedPriceFeedRegistered</code> for the origin universe’s feed, which the pool’s <code>initialize</code> creates through <code>ensurePriceFeed</code>.</td>
 						</tr>
 						<tr>
 							<td><code>ensurePriceFeed(securityPool, universeId)</code><wbr /></td>
@@ -57,9 +57,9 @@
 						<tr>
 							<td><code>deployChildQuestionLedger(parent, universeId)</code><wbr /></td>
 							<td><code>QuestionForker</code> only (<code>Only question forker</code>)</td>
-							<td>Parent is a canonical question ledger (<code>Parent pool is not canonical</code>); a security pool child feed has already been prepared (<code>Prepare shared child price feed</code>); the security pool has no ledger of the question in the target universe yet (<code>Question ledger already deployed</code>); the ledger initialization succeeds.</td>
-							<td>Creates and initializes a canonical child question ledger clone with the parent’s security pool, question and share token, the pool’s security multiplier and its branch feed, records it in the registry and <code>securityPoolOf</code>, and makes it the share token’s canonical ledger for the universe.</td>
-							<td><code>DeployQuestionLedger</code></td>
+							<td>Parent is a canonical question ledger (<code>Parent pool is not canonical</code>); the security pool has no ledger of the question in the target universe yet (<code>Question ledger already deployed</code>); the ledger initialization succeeds.</td>
+							<td>Creates and initializes a canonical child question ledger clone with the parent’s security pool, question and share token, the pool’s security multiplier and its branch feed, creating that feed if no one has yet, records it in the registry and <code>securityPoolOf</code>, and makes it the share token’s canonical ledger for the universe.</td>
+							<td>In emitted order: <code>SharedPriceFeedRegistered</code> when the branch feed is newly deployed, then <code>DeployQuestionLedger</code>.</td>
 						</tr>
 					</tbody>
 				</table>

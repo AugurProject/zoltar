@@ -126,7 +126,7 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 	test('a factory-deployed security pool is canonical, set up in its creation transaction and registers a question', async () => {
 		const { base } = fixture
 		const before = await securityPoolCount()
-		// The fixture's single factory transaction deploys and initializes the pool.
+		// The fixture's single factory transaction deploys the pool and creates its origin price feed.
 		const created = await fixture.deploySecurityPool()
 		expect(await isSecurityPool(created)).toBe(true)
 		expect(await isOriginReady(created)).toBe(true)

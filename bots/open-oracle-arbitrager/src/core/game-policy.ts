@@ -16,8 +16,10 @@ export type CoordinatorGamePolicy = {
 	 */
 	collateralTokens?: readonly Address[] | undefined
 	coordinator: Address
-	/** Shared feeds authenticate independently created escrows for exact report IDs. */
-	reportEscrows?: Readonly<Record<string, Address>>
+	/** A shared feed creates each candidate itself; this maps each authenticated candidate's report ID to its funding sponsor. */
+	reportSponsors?: Readonly<Record<string, Address>>
+	/** Settlement callback relay a shared feed binds into its reports; other coordinators receive their own callback. */
+	reportCallback?: Address
 	disputeDelay: bigint
 	feePercentage: bigint
 	flags: bigint
@@ -36,7 +38,7 @@ function fieldMismatch(actual: bigint, expected: bigint, name: string) {
 
 /** A shared-feed report may add its sponsor's operation gas to the template callback gas, and the feed accepts its price like any other. */
 function callbackGasMismatch(actual: bigint, policy: CoordinatorGamePolicy) {
-	if (policy.reportEscrows === undefined) return fieldMismatch(actual, policy.callbackGasLimit, 'Callback gas limit')
+	if (policy.reportSponsors === undefined) return fieldMismatch(actual, policy.callbackGasLimit, 'Callback gas limit')
 	return actual >= policy.callbackGasLimit && actual <= MAX_SAFE_CALLBACK_GAS_LIMIT ? undefined : 'Callback gas limit is outside the approved shared-feed range'
 }
 
@@ -50,15 +52,12 @@ export function coordinatorPolicySafetyMismatch(policy: CoordinatorGamePolicy) {
 }
 
 export function gamePolicyMismatch(report: OpenOracleStatePreimage, policies: readonly CoordinatorGamePolicy[], expectedOpenOracle: Address) {
-	const creator = (candidate: CoordinatorGamePolicy) => (candidate.reportEscrows === undefined ? candidate.coordinator : candidate.reportEscrows[report.helper.reportId.toString()])
-	const policy = policies.find(candidate => {
-		const expected = creator(candidate)
-		return expected !== undefined && sameAddress(expected, report.helper.creator)
-	})
+	const authenticated = (candidate: CoordinatorGamePolicy) => candidate.reportSponsors === undefined || candidate.reportSponsors[report.helper.reportId.toString()] !== undefined
+	const policy = policies.find(candidate => sameAddress(candidate.coordinator, report.helper.creator) && authenticated(candidate))
 	if (policy === undefined) return 'Report creator is not an approved coordinator'
 	if (!sameAddress(policy.openOracle, expectedOpenOracle)) return 'Coordinator is bound to a different OpenOracle'
 	const game = report.game
-	if (!sameAddress(game.callbackContract, report.helper.creator)) return 'Settlement callback is not the report coordinator'
+	if (!sameAddress(game.callbackContract, policy.reportCallback ?? policy.coordinator)) return 'Settlement callback is not the report coordinator'
 	if (!sameAddress(game.token2, policy.token2)) return 'Token pair differs from the approved coordinator template'
 	if (!sameAddress(game.token1, policy.token1) && !(policy.collateralTokens ?? []).some(collateral => sameAddress(collateral, game.token1))) return unlistedCollateralReason(game.token1)
 	if (!sameAddress(game.protocolFeeRecipient, policy.protocolFeeRecipient)) return 'Protocol fee recipient differs from the approved coordinator template'

@@ -109,7 +109,6 @@ describe('Statoblast: central security pool and native question integration', ()
 		const feed = await fixture.owner().readContract({ ...factory, functionName: 'sharedPriceFeeds', args: [created, fixture.base.genesisUniverse] })
 		expect(registrations).toEqual([
 			{ eventName: 'SecurityPoolDeployed', args: { securityPool: getAddress(created), creator: getAddress(fixture.owner().account.address) } },
-			{ eventName: 'SecurityPoolRegistered', args: { securityPool: getAddress(created), originUniverseId: fixture.base.genesisUniverse } },
 			{ eventName: 'SharedPriceFeedRegistered', args: { securityPool: getAddress(created), universeId: fixture.base.genesisUniverse, priceFeed: getAddress(feed) } },
 		])
 		expect(await fixture.owner().readContract({ ...factory, functionName: 'isSecurityPool', args: [created] })).toBe(true)

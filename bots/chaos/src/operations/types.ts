@@ -116,10 +116,12 @@ export interface PoolSnapshot {
 	shareToken: Address
 	coordinator: Address
 	childPoolPreparations: Record<string, { securityPool: Address; branchReady: boolean; sourcePool: Address; sourceGame: Address; childUniverseId: string; childPool: Address; game: Address; historyReady: boolean }>
-	/** Canonical price authority, shared by security pool questions and authenticating candidate escrows. */
+	/** Canonical price authority, shared by security pool questions. It creates every candidate report. */
 	priceFeed: Address
-	/** Creator and callback authenticated for each current or retained shared candidate. */
-	reportEscrows?: Readonly<Record<string, Address>>
+	/** Settlement callback relay the feed binds into each report it creates. */
+	reportCallback?: Address
+	/** Funding sponsor of each current or retained shared candidate, keyed by report ID. */
+	reportSponsors?: Readonly<Record<string, Address>>
 	/** Conservative report exposure across this feed at the snapshot block. */
 	oracleExposureAttoEth: CanonicalUintString
 	escalationGame: Address

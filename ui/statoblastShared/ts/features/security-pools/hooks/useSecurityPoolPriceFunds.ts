@@ -7,7 +7,7 @@ import { withStatoblastRequestTimeout } from '../../../protocol/requestTimeout.j
 import type { SecurityPoolAccountSnapshot } from '../../../protocol/securityPool.js'
 import * as copy from '../../../copy/securityPoolPrice.js'
 
-/** Reads refund availability as part of the forked pool page, whichever tab is open. */
+/** Reads known locked reports and whether the wallet has funds to return, whichever tab of the forked pool page is open. */
 export function useSecurityPoolPriceFunds(snapshot: SecurityPoolAccountSnapshot | undefined, shown: SecurityPoolAccountSnapshot | undefined, enabled: boolean, wallet: Address | undefined) {
 	const backend = getActiveBackend()
 	const pool = shown?.forkTime === undefined || shown.forkTime === 0n || shown.priceFeed === zeroAddress ? undefined : shown.securityPool
@@ -26,11 +26,13 @@ export function useSecurityPoolPriceFunds(snapshot: SecurityPoolAccountSnapshot 
 		void loadSecurityPoolPriceFunds(client, backend.profile, snapshot, wallet)
 			.then(reports => {
 				if (abort.signal.aborted || !guard.isCurrent()) return
-				cache.write(reports, { number: snapshot.blockNumber, timestamp: snapshot.timestamp })
+				cache.write(reports.reports, { number: snapshot.blockNumber, timestamp: snapshot.timestamp })
 				setConfirmed({ cache, reports })
 			})
 			.catch(() => undefined)
 		return () => abort.abort()
 	}, [backend, cache, enabled, snapshot, wallet])
-	return confirmed?.cache === cache ? confirmed?.reports : saved
+	if (confirmed?.cache === cache) return confirmed?.reports
+	// Saved reports belong to the device, not the wallet, so only a confirmed read reports wallet funds.
+	return saved === undefined ? undefined : { reports: saved, walletFunds: false }
 }

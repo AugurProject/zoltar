@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import { getOpenOracleGameTuple, getOpenOracleHelperTuple } from '@zoltar/open-oracle-shared/openOracle/openOracle'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
-import { statoblast_openOracle_OpenOracle_OpenOracle as oracleArtifact, statoblast_SharedPoolReportEscrow_SharedPoolReportEscrow as escrowArtifact } from '../../types/contractArtifact'
+import { statoblast_openOracle_OpenOracle_OpenOracle as oracleArtifact } from '../../types/contractArtifact'
 import { encodeFunctionData, parseAbi } from '@zoltar/core-shared/evm/ethereum'
 import { statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../../types/contractArtifact'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
 import { ReputationToken_ReputationToken as tokenArtifact } from '../../types/contractArtifact'
 import { createWriteClient, writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { approveToken } from '../../testSupport/simulator/utils/utilities'
-import { loadOpenOracleEventState, openOracleSettle, wrapWeth } from '../../testSupport/simulator/utils/contracts/statoblast'
+import { loadOpenOracleEventState, openOracleSettle, withdrawSettledReportFunding, wrapWeth } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { prepareSecurityPoolCollateralRepairAuction } from './securityPoolCollateralRepairAuctionFixture'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 
@@ -136,8 +136,7 @@ describe('Statoblast: report sponsor takeover priority', () => {
 		const ledger = { abi: capitalArtifact.abi, address: context.capital }
 		await writeContractAndWait(context.owner, () => context.owner.writeContract({ ...ledger, functionName: 'setCommitment', args: [5n * unit] }))
 		const reportId = await context.report(5n * unit)
-		const [escrow] = await context.owner.readContract({ abi: feedArtifact.abi, address: context.feed, functionName: 'reportCandidates', args: [reportId] })
-		await writeContractAndWait(context.owner, () => context.owner.writeContract({ abi: escrowArtifact.abi, address: escrow, functionName: 'withdrawFunding' }))
+		await withdrawSettledReportFunding(context.owner, reportId)
 		await context.mock.advanceTime(3601n)
 		const sponsor = createWriteClient(context.mock, TEST_ADDRESSES[2])
 		await writeContractAndWait(context.owner, () => context.owner.writeContract({ abi: tokenArtifact.abi, address: context.token, functionName: 'transfer', args: [sponsor.account.address, 150n * unit] }))
@@ -179,7 +178,7 @@ describe('Statoblast: report sponsor takeover priority', () => {
 		const preimage = (await loadOpenOracleEventState(sponsor, report)).latest
 		await fixture.base.mockWindow.advanceTime(481n)
 		const attacker = fixture.owner()
-		// The escrow burns an under-funded callback's gas, so OpenOracle rejects the whole settlement (InvalidGasLimit).
+		// The callback relay burns an under-funded callback's gas, so OpenOracle rejects the whole settlement (InvalidGasLimit).
 		await expect(writeContractAndWait(attacker, () => attacker.writeContract({ abi: oracleArtifact.abi, address: getInfraContractAddresses().openOracle, functionName: 'settle', args: [report, getOpenOracleGameTuple(preimage.game), getOpenOracleHelperTuple(preimage.helper)], gas: 1_500_000n }))).rejects.toThrow(
 			'0x98bdb2e0',
 		)

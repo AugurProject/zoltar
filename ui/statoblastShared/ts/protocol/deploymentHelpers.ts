@@ -103,6 +103,7 @@ type BootstrapDescendantAddresses = {
 	questionLedgerImplementation: Address
 	securityPoolImplementation: Address
 	securityPoolSettlementWriter: Address
+	sharedPoolReportCallback: Address
 }
 
 export function getBootstrapDescendantAddresses(profile: NetworkProfile = getRuntimeNetworkProfile()): BootstrapDescendantAddresses {
@@ -113,6 +114,8 @@ export function getBootstrapDescendantAddresses(profile: NetworkProfile = getRun
 		questionLedgerImplementation: getCreateAddress({ from: infrastructure.securityPoolFactory, nonce: 1n }),
 		securityPoolImplementation: getCreateAddress({ from: infrastructure.securityPoolFactory, nonce: 2n }),
 		securityPoolSettlementWriter: getCreateAddress({ from: infrastructure.securityPoolSettlementBookImplementation, nonce: 1n }),
+		// The shared price feed implementation constructor creates only the report settlement relay.
+		sharedPoolReportCallback: getCreateAddress({ from: infrastructure.sharedPoolPriceFeedImplementation, nonce: 1n }),
 	}
 }
 

@@ -18,7 +18,7 @@ import { getProtocolPageOffset, hasTimestampAndNumber } from '@zoltar/ui-zoltar-
 import { type WriteContractClient, writeContractAndWait, writeContractAndWaitForReceipt } from '@zoltar/ui-zoltar-shared/protocol/core.js'
 import { getOpenOracleAddress } from './deploymentHelpers.js'
 import { loadOpenOracleStoredState, isOpenOracleStateUnavailable } from './openOracleState.js'
-import { getAuthenticatedReportEscrowFeed, getOpenOraclePriceSettlement, isFeedAuthenticatedReportEscrow, loadCoordinatorPriceValidUntilTimestamp } from './openOracleSettlement.js'
+import { getAuthenticatedReportFeed, getOpenOraclePriceSettlement, isFeedAuthenticatedReport, loadCoordinatorPriceValidUntilTimestamp } from './openOracleSettlement.js'
 import * as openOracleCopy from '../copy/openOracle.js'
 import { requireBigintValue } from './decoders.js'
 import { requireOpenOracleDisputeSubmissionWindow } from './openOracleDisputeTiming.js'
@@ -61,7 +61,7 @@ export function calculateOpenOraclePrice(amount1: bigint, amount2: bigint, decim
 }
 
 /**
- * Budgets callback execution and, unless the callback is a feed-authenticated report escrow,
+ * Budgets callback execution and, unless the callback is the settlement relay of a feed-authenticated shared price feed,
  * caller-side return-data processing. Throws instead of requesting more than one transaction may use.
  */
 export function getOpenOracleSettleGasLimit(game: Pick<OpenOracleStatePreimage['game'], 'callbackContract' | 'callbackGasLimit'>, trustedCallback: boolean) {
@@ -88,7 +88,7 @@ export async function loadOpenOracleReportDetails(client: ReadClient, openOracle
 	const { game } = storedState.latest
 	const expectedStateHash = hashOpenOracleStatePreimage(storedState.latest)
 	if (stateHash.toLowerCase() !== expectedStateHash.toLowerCase()) throw new Error(reportStateMismatch(reportId))
-	const [tokenMetadata, trustedSettlementCallback] = await Promise.all([loadOpenOracleTokenMetadata(client, [game.token1, game.token2]), isFeedAuthenticatedReportEscrow(client, openOracleAddress, game.callbackContract, reportId)])
+	const [tokenMetadata, trustedSettlementCallback] = await Promise.all([loadOpenOracleTokenMetadata(client, [game.token1, game.token2]), isFeedAuthenticatedReport(client, openOracleAddress, game.callbackContract, reportId)])
 	const token1Metadata = requireOpenOracleTokenMetadata(tokenMetadata, game.token1)
 	const token2Metadata = requireOpenOracleTokenMetadata(tokenMetadata, game.token2)
 	if (token1Metadata.status === 'failure') throw new Error(token1Metadata.message)
@@ -476,7 +476,7 @@ export async function settleOracleReport<TReceipt extends Pick<TransactionReceip
 	const reviewedBlock = coordinatorPriceValidUntilTimestamp === undefined ? undefined : await client.getBlock?.()
 	const reviewedPriceExpired = coordinatorPriceValidUntilTimestamp !== undefined && reviewedBlock !== undefined && reviewedBlock.timestamp >= coordinatorPriceValidUntilTimestamp
 	const reviewedStateHash = hashOpenOracleStatePreimage(resolvedPreimage)
-	const priceFeed = client.multicall === undefined ? undefined : await getAuthenticatedReportEscrowFeed({ multicall: client.multicall }, openOracleAddress, resolvedPreimage.game.callbackContract, reportId)
+	const priceFeed = client.multicall === undefined ? undefined : await getAuthenticatedReportFeed({ multicall: client.multicall }, openOracleAddress, resolvedPreimage.game.callbackContract, reportId)
 	const callParams = {
 		address: openOracleAddress,
 		abi: statoblast_openOracle_OpenOracle_OpenOracle.abi,

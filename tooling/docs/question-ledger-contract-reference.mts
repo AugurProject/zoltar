@@ -1,6 +1,6 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const questionLedgerContractReference: ContractReference = {
-	compiledAbiFingerprint: 'a366a0e7e6ccc89d96cfe32805c7568424d4ea8d7666d1fde6d88b40fe9b5c4d',
+	compiledAbiFingerprint: 'd925ef92f19133a20282a0c6fb3895b28ac0ed0e569f21973d6d0022c040a355',
 	name: 'QuestionLedger',
 	interactionNotes: 'See the [security pool module boundaries](./contract-inventory.html#security-pool-boundary) for capital, settlement, and reporter custody.',
 	purpose: 'Question ledger for one shared security pool, question and universe. Shares and reporting are question-specific; provider capital, settlement cash and fees are accounted centrally.',
@@ -98,7 +98,7 @@ export const questionLedgerContractReference: ContractReference = {
 		{
 			call: '`initialize()`',
 			caller: 'The SecurityPoolFactory only',
-			effect: 'Fixes the opening escalation deposit from the universe REP supply; a fork child also enters fork migration and records whether its security pool carries a fixed outcome for the question. Sets `lastSettlementSecurityPoolTime` to the security pool time of the ledger universe.',
+			effect: 'Fixes the opening escalation deposit from the universe REP supply; a fork child enters fork migration and records whether its security pool carries a fixed outcome for the question. Sets `lastSettlementSecurityPoolTime` to the security pool time of the ledger universe.',
 			declarations: [
 				{
 					name: 'initialize',
@@ -111,14 +111,15 @@ export const questionLedgerContractReference: ContractReference = {
 		{
 			call: '`initializeSettlement()`',
 			caller: 'The canonical security pool',
-			effect: 'Runs the first settlement synchronization after the security pool registers the ledger, in the transaction that creates it, and registers the question fee stream.',
+			effect: 'Runs the first settlement synchronization after the security pool registers the ledger, in the transaction that creates it, and registers the question fee stream. A fork child whose universe has already forked then enters PoolForked.',
 			declarations: [
 				{
 					name: 'initializeSettlement',
 				},
 			],
 			preconditions: 'Caller is the security pool bound into this ledger clone, which has registered the ledger with settlement.',
-			signals: 'Usually none. `QuestionAccountingCheckpoint` with reason CollateralReconciliation only when the synchronized settlement differs from the PoolInitialization figures, as for a fork child whose universe already holds settlement for the question.',
+			signals:
+				'Usually none. `QuestionAccountingCheckpoint` with reason CollateralReconciliation only when the synchronized settlement differs from the PoolInitialization figures, as for a fork child whose universe already holds settlement for the question. Then `SystemStateSet` with PoolForked for a fork child whose universe has already forked, after the factory\u2019s `DeployQuestionLedger`.',
 		},
 		{
 			call: '`refreshSecurityPoolFees()`',
@@ -267,18 +268,6 @@ export const questionLedgerContractReference: ContractReference = {
 				'Makes a prepared child ledger operational and, when it has a continuation game, resumes that game from the shared child branch activation timestamp, then refreshes security pool fee accounting. Until then, a child with a continuation game is not operational, which blocks complete-set minting and wallet reporting.',
 			preconditions: 'The forker activates only a ledger that is not yet operational, after its inherited carry is installed and its game is registered as the reporter source; resumption requires funded central reporter custody.',
 			signals: '`SystemStateSet` with Operational; `ForkContinuationResumed` from a resumed game; central checkpoints and stream replacement when applicable',
-		},
-		{
-			call: '`setSystemState(newState)`',
-			caller: '`QuestionForker` only',
-			declarations: [
-				{
-					name: 'setSystemState',
-				},
-			],
-			effect: 'Replaces the question ledger lifecycle state directly, then refreshes security pool fee accounting. The forker uses it to mark a child prepared in an already forked universe as forked.',
-			preconditions: 'No transition or value-change guard.',
-			signals: '`SystemStateSet`, including for a repeated state; central checkpoints and stream replacement when applicable',
 		},
 	],
 }

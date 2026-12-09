@@ -14,7 +14,6 @@ export const purchaseFee = (symbol: string) => amount('Minimum purchase fee', sy
 export const commitment = (symbol: string) => amount('Minimum commitment', symbol)
 export const reportStake = (symbol: string) => amount('Report collateral', symbol)
 export const walletBalance = (symbol: string) => `Wallet ${symbol}`
-export const released = (symbol: string) => `Released ${symbol}`
 export const approvalPending = 'Wait for the current approval to finish.'
 
 export const fundingReadFailed = 'Unable to load collateral funding.'

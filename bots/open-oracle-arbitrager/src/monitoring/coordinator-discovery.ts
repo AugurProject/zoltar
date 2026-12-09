@@ -10,7 +10,6 @@ import { batchRead } from '#core/batch-read'
 import { endpointLabel } from '@zoltar/bot-shared/monitoring/connectivity'
 
 type ObservedReport = { reportId: bigint; creator: Address }
-const escrowFeedAbi = [{ type: 'function', name: 'feed', stateMutability: 'view', inputs: [], outputs: [{ type: 'address' }] }] as const
 
 type DiscoveryConfiguration = Pick<Configuration, 'collateralTokens' | 'network' | 'openOracle' | 'operatorSettings' | 'execute' | 'connectivity' | 'quorumRpcUrls' | 'rpcQuorum'>
 
@@ -36,9 +35,9 @@ export async function discoverCoordinatorPolicies(clients: readonly ReadClient[]
 				}
 				const priceFeeds = new Set<Address>()
 				const sharedFeeds = new Set<string>()
-				// Reports are discoverable before the first question exists. Untrusted
-				// creators are probed through allow-failure calls; factory custody is
-				// the authority, not a creator's self-reported feed address.
+				// Reports are discoverable before the first question exists. A shared feed
+				// creates its own reports, so each observed creator is probed as a feed through
+				// allow-failure calls; factory custody is the authority, not the creator's own claims.
 				const observedIds = new Map<string, Set<bigint>>()
 				const byCreator = new Map<Address, Set<bigint>>()
 				for (const report of observedReports) {
@@ -48,46 +47,34 @@ export async function discoverCoordinatorPolicies(clients: readonly ReadClient[]
 					byCreator.set(creator, ids)
 				}
 				const creators = [...byCreator.keys()]
-				const escrowFeeds = await batchRead(
+				const bindings = await batchRead(
 					client,
 					config.network.multicall3,
-					creators.map(address => ({ address, abi: escrowFeedAbi, functionName: 'feed' })),
+					creators.flatMap(address => [
+						{ address, abi: sharedPoolPriceFeedAbi, functionName: 'securityPool' },
+						{ address, abi: sharedPoolPriceFeedAbi, functionName: 'universeId' },
+					]),
 					blockNumber,
 					{ gas: 100_000n },
 				)
-				for (const [index, creator] of creators.entries()) {
-					const result = escrowFeeds[index]
-					if (result?.status !== 'success' || typeof result.result !== 'string' || !isAddress(result.result) || result.result === zeroAddress) continue
-					const feed = getAddress(result.result)
+				for (const [index, feed] of creators.entries()) {
+					const securityPool = bindings[index * 2]
+					const universe = bindings[index * 2 + 1]
+					if (securityPool?.status !== 'success' || typeof securityPool.result !== 'string' || !isAddress(securityPool.result) || universe?.status !== 'success' || typeof universe.result !== 'bigint' || !approved.includes(universe.result)) continue
+					const registered = await client.readContract({ address: factory, abi: securityPoolFactoryAbi, functionName: 'sharedPriceFeeds', args: [getAddress(securityPool.result), universe.result], blockNumber })
 					const key = feed.toLowerCase()
-					if (!observedIds.has(key)) {
-						const bindings = await batchRead(
-							client,
-							config.network.multicall3,
-							[
-								{ address: feed, abi: sharedPoolPriceFeedAbi, functionName: 'securityPool' },
-								{ address: feed, abi: sharedPoolPriceFeedAbi, functionName: 'universeId' },
-							],
-							blockNumber,
-							{ gas: 100_000n },
-						)
-						const securityPool = bindings[0]
-						const universe = bindings[1]
-						if (securityPool?.status !== 'success' || typeof securityPool.result !== 'string' || !isAddress(securityPool.result) || universe?.status !== 'success' || typeof universe.result !== 'bigint' || !approved.includes(universe.result)) continue
-						const registered = await client.readContract({ address: factory, abi: securityPoolFactoryAbi, functionName: 'sharedPriceFeeds', args: [getAddress(securityPool.result), universe.result], blockNumber })
-						if (registered.toLowerCase() !== key) continue
-						observedIds.set(key, new Set())
-						priceFeeds.add(feed)
-						sharedFeeds.add(key)
-					}
-					for (const reportId of byCreator.get(creator) ?? []) observedIds.get(key)?.add(reportId)
+					if (registered.toLowerCase() !== key) continue
+					observedIds.set(key, new Set(byCreator.get(feed)))
+					priceFeeds.add(feed)
+					sharedFeeds.add(key)
 				}
 				const templates = await loadCoordinatorPolicies(client, { collateralTokens: config.collateralTokens, network: config.network, openOracle: config.openOracle, coordinatorAddresses: [...priceFeeds].sort() }, blockNumber)
 				const policies: CoordinatorGamePolicy[] = await Promise.all(
 					templates.map(async policy => {
 						if (!sharedFeeds.has(policy.coordinator.toLowerCase())) return policy
 						const pendingId = await client.readContract({ address: policy.coordinator, abi: sharedPoolPriceFeedAbi, functionName: 'pendingReportId', blockNumber })
-						const reportEscrows: Record<string, Address> = {}
+						const reportCallback = getAddress(await client.readContract({ address: policy.coordinator, abi: sharedPoolPriceFeedAbi, functionName: 'reportCallback', blockNumber }))
+						const reportSponsors: Record<string, Address> = {}
 						// Only the creator-authenticated ids for this feed belong in its candidate reads.
 						// Retained ids are matched to creators by the discovery caller, not probed on every feed.
 						const ids = [...new Set([pendingId, ...(observedIds.get(policy.coordinator.toLowerCase()) ?? [])])].filter(id => id !== 0n)
@@ -100,11 +87,11 @@ export async function discoverCoordinatorPolicies(clients: readonly ReadClient[]
 						for (const [index, reportId] of ids.entries()) {
 							const result = candidates[index]
 							if (result?.status !== 'success' || !Array.isArray(result.result) || typeof result.result[0] !== 'string' || !isAddress(result.result[0])) throw new Error('Shared feed candidate read failed')
-							const escrow = getAddress(result.result[0])
-							if (escrow !== zeroAddress) reportEscrows[reportId.toString()] = escrow
-							else if (reportId === pendingId) throw new Error('Shared feed pending report has no authenticated escrow')
+							const sponsor = getAddress(result.result[0])
+							if (sponsor !== zeroAddress) reportSponsors[reportId.toString()] = sponsor
+							else if (reportId === pendingId) throw new Error('Shared feed pending report is not a registered candidate')
 						}
-						return { ...policy, reportEscrows }
+						return { ...policy, reportCallback, reportSponsors }
 					}),
 				)
 				await assertBlock()

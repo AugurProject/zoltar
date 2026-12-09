@@ -26,7 +26,7 @@
 			<section id="example">
 				<h2>One request, dispute, and settlement</h2>
 				<p>Alice wants to increase her commitment while the shared REP/collateral price is stale. She funds an independent report. Bob can trade against an inaccurate report before it settles, restarting its settlement clock. Once a valid report is accepted, Alice can submit her capital change with explicit bounds.</p>
-				<p>The security pool shares one accepted price across its questions, but each candidate has its own escrow. A pending dispute cannot lock another sponsor’s funds. A sponsor can attach capital operations to a report, though another candidate may settle first. See <a href="../reference/open-oracle.html#shared-report-coverage">shared report coverage</a> for funding and callback rules.</p>
+				<p>The security pool shares one accepted price across its questions, but each candidate’s funding is credited to its own sponsor in OpenOracle. A pending dispute cannot lock another sponsor’s funds. A sponsor can attach capital operations to a report, though another candidate may settle first. See <a href="../reference/open-oracle.html#shared-report-coverage">shared report coverage</a> for funding and callback rules.</p>
 			</section>
 			<section id="limitations">
 				<h2>Security limitations</h2>

@@ -60,7 +60,7 @@ contract QuestionForker {
 		require(address(securityPool) != address(0), 'Question ledger is not canonical');
 		uint256 questionId = questionLedger.questionId();
 		// Readies the target branch, which proves it descends from the security pool's origin.
-		securityPool.prepareQuestionUniverse(targetUniverse);
+		securityPool.forkController().ensureReady(targetUniverse);
 		child = factory.getQuestionLedger(address(securityPool), questionId, targetUniverse);
 		if (address(child) != address(0)) {
 			_requireFromFactory(child, factory);
@@ -76,12 +76,11 @@ contract QuestionForker {
 				sourceGame == address(0)
 					? _nearestAncestorLedger(factory, securityPool, questionId, targetUniverse)
 					: EscalationGame(sourceGame).questionLedger();
-			factory.ensurePriceFeed(address(securityPool), targetUniverse);
-			// The factory registers the child with the question's share token as it deploys it.
+			// The factory creates the branch's shared price feed if needed and registers the child with the
+			// question's share token as it deploys it. A child in an already forked universe starts forked.
 			child = factory.deployChildQuestionLedger(source, targetUniverse);
 			_requireFromFactory(child, factory);
 			securityPool.registerChildQuestionLedger(child);
-			if (zoltar.getForkTime(targetUniverse) != 0) child.setSystemState(SystemState.PoolForked);
 		}
 		if (
 			zoltar.getForkTime(targetUniverse) != 0 &&

@@ -1,5 +1,5 @@
 import { priceErrors } from '../copy/protocolErrors.js'
-import { decodeEventLog, encodeFunctionData, getAddress, parseAbi, parseAbiItem, toEventSelector, zeroAddress, type Address, type TransactionReceipt } from '@zoltar/core-shared/evm/ethereum'
+import { decodeEventLog, encodeFunctionData, getAddress, maxUint256, parseAbi, parseAbiItem, toEventSelector, zeroAddress, type Address, type TransactionReceipt } from '@zoltar/core-shared/evm/ethereum'
 import { getErrorDetail } from '@zoltar/ui-core-shared/lib/errors.js'
 import { decodeStoredValue } from '@zoltar/ui-core-shared/lib/storedValueReader.js'
 import type { NetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
@@ -17,19 +17,15 @@ import { statoblastDisplayCache } from './statoblastPageCache.js'
 import * as priceCopy from '../copy/securityPoolPrice.js'
 
 const abi = parseAbi([
-	'function reportCandidates(uint256 id) view returns (address escrow,address sponsor,uint256 maxSettlementBaseFee)',
+	'function reportCandidates(uint256 id) view returns (address sponsor,uint256 maxSettlementBaseFee)',
 	'function reportOutcome(uint256 id) view returns (uint8)',
 	'function pendingReportId() view returns (uint256)',
 	'function sponsorOperationReport(address funder) view returns (uint256)',
-	'function feed() view returns (address)',
-	'function reportId() view returns (uint256)',
-	'function sponsor() view returns (address)',
 	'function openOracle() view returns (address)',
-	'function balanceOf(address owner) view returns (uint256)',
+	'function reportCallback() view returns (address)',
 	'function tokenHolder(address owner,address token) view returns (uint256)',
 	'function recoverReport(uint256 id)',
-	'function withdrawFunding()',
-	'function withdrawTokenFunding(address token,address recipient)',
+	'function withdrawTo(address token,uint256 amount,address to) returns (uint256)',
 	'event PriceRequested(uint256 indexed reportId,uint256 pendingReportMaxSettlementBaseFeeAttoEthPerGas)',
 ])
 const priceReportedEvent = {
@@ -64,30 +60,17 @@ export async function loadSecurityPoolPriceReport(client: ReadClient, snapshot: 
 	if (observation === undefined || reportId <= 0n || reportId >= 1n << 256n) throw new Error(priceErrors.validReportId)
 	const blockNumber = snapshot.blockNumber
 	const [candidate, outcome] = await Promise.all([client.readContract({ abi, address: snapshot.feed, functionName: 'reportCandidates', args: [reportId], blockNumber }), client.readContract({ abi, address: snapshot.feed, functionName: 'reportOutcome', args: [reportId], blockNumber })])
-	const tuple = requireTupleValue(candidate, 3, 'price report details')
-	const escrow = requireAddressValue(tuple[0], 'report funding address')
-	const sponsor = requireAddressValue(tuple[1], 'report funder')
-	const maxSettlementBaseFee = requireBigintValue(tuple[2], 'report settlement base-fee ceiling')
-	if (escrow === zeroAddress) throw new Error(priceErrors.reportNotFromFeed)
+	const tuple = requireTupleValue(candidate, 2, 'price report details')
+	const sponsor = requireAddressValue(tuple[0], 'report funder')
+	const maxSettlementBaseFee = requireBigintValue(tuple[1], 'report settlement base-fee ceiling')
+	if (sponsor === zeroAddress) throw new Error(priceErrors.reportNotFromFeed)
 	const pinned: Pick<ReadClient, 'readContract'> = { readContract: parameters => client.readContract({ ...parameters, blockNumber }) }
-	const [escrowFeed, escrowId, escrowSponsor, escrowOracle, state, wethCredit, repCredit, directWeth, directRep] = await Promise.all([
-		client.readContract({ abi, address: escrow, functionName: 'feed', blockNumber }),
-		client.readContract({ abi, address: escrow, functionName: 'reportId', blockNumber }),
-		client.readContract({ abi, address: escrow, functionName: 'sponsor', blockNumber }),
-		client.readContract({ abi, address: escrow, functionName: 'openOracle', blockNumber }),
-		loadOpenOracleStoredState(pinned, observation.openOracle, reportId),
-		client.readContract({ abi, address: observation.openOracle, functionName: 'tokenHolder', args: [escrow, observation.weth], blockNumber }),
-		client.readContract({ abi, address: observation.openOracle, functionName: 'tokenHolder', args: [escrow, snapshot.repToken], blockNumber }),
-		client.readContract({ abi, address: observation.weth, functionName: 'balanceOf', args: [escrow], blockNumber }),
-		client.readContract({ abi, address: snapshot.repToken, functionName: 'balanceOf', args: [escrow], blockNumber }),
-	])
+	const [state, callbackValue] = await Promise.all([loadOpenOracleStoredState(pinned, observation.openOracle, reportId), client.readContract({ abi, address: snapshot.feed, functionName: 'reportCallback', blockNumber })])
 	const game = state.latest.game
+	// The feed opens its reports itself, with its implementation's settlement relay as callback.
 	if (
-		requireAddressValue(escrowFeed, 'report funding source') !== snapshot.feed ||
-		requireBigintValue(escrowId, 'funded report ID') !== reportId ||
-		requireAddressValue(escrowSponsor, 'report funder address') !== getAddress(sponsor) ||
-		requireAddressValue(escrowOracle, 'report funding contract') !== observation.openOracle ||
-		getAddress(game.callbackContract) !== getAddress(escrow) ||
+		getAddress(state.latest.helper.creator) !== getAddress(snapshot.feed) ||
+		getAddress(game.callbackContract) !== requireAddressValue(callbackValue, 'report settlement relay') ||
 		getAddress(game.token1) !== observation.weth ||
 		getAddress(game.token2) !== snapshot.repToken ||
 		!hasOpenOracleFlag(game, OPEN_ORACLE_FLAG_TIME_TYPE)
@@ -112,7 +95,6 @@ export async function loadSecurityPoolPriceReport(client: ReadClient, snapshot: 
 	}
 	return {
 		reportId,
-		escrow,
 		sponsor,
 		outcome: reportOutcome,
 		state,
@@ -122,14 +104,28 @@ export async function loadSecurityPoolPriceReport(client: ReadClient, snapshot: 
 		baseFeePerGas: block.baseFeePerGas,
 		maxSettlementBaseFee,
 		recoveryBaseFeeBlocked,
-		wethCredit: releasedCredit(wethCredit) + requireBigintValue(directWeth, 'collateral held for the report'),
-		repCredit: releasedCredit(repCredit) + requireBigintValue(directRep, 'REP held for the report'),
 	}
 }
+/** OpenOracle keeps a one-unit sentinel in every touched internal balance. */
 function releasedCredit(value: unknown) {
-	const amount = requireBigintValue(value, 'report funds available to withdraw')
+	const amount = requireBigintValue(value, 'OpenOracle balance')
 	return amount > 1n ? amount - 1n : 0n
 }
+/**
+ * A report's sponsor is its OpenOracle reporter, so returned funding and dispute proceeds of
+ * all its reports land in one OpenOracle balance per wallet and token, withdrawable at any time.
+ */
+export async function loadSecurityPoolPriceBalance(client: Pick<ReadClient, 'readContract'>, snapshot: SecurityPoolPriceSnapshot) {
+	const observation = snapshot.observation
+	if (observation === undefined) return undefined
+	const blockNumber = snapshot.blockNumber
+	const [collateral, rep] = await Promise.all([
+		client.readContract({ abi, address: observation.openOracle, functionName: 'tokenHolder', args: [snapshot.owner, observation.weth], blockNumber }),
+		client.readContract({ abi, address: observation.openOracle, functionName: 'tokenHolder', args: [snapshot.owner, snapshot.repToken], blockNumber }),
+	])
+	return { collateral: releasedCredit(collateral), rep: releasedCredit(rep) }
+}
+export type SecurityPoolPriceBalance = NonNullable<Awaited<ReturnType<typeof loadSecurityPoolPriceBalance>>>
 export type SecurityPoolPriceReport = Awaited<ReturnType<typeof loadSecurityPoolPriceReport>>
 
 const reportPagePrefix = (pool: Address) => `price-report:${pool.toLowerCase()}:`
@@ -158,18 +154,25 @@ export function securityPoolPriceFundsCache(profile: NetworkProfile, pool: Addre
 	return statoblastDisplayCache(profile, { universeId, owner: undefined, page: `price-funds:${pool.toLowerCase()}` }, value => (Array.isArray(value) ? value.flatMap(item => knownFundedReport(item) ?? []) : undefined))
 }
 
-/** Candidate lookups are limited to feed pointers and report identities observed on this device. */
+/**
+ * Candidate lookups are limited to feed pointers and report identities observed on this device.
+ * Lists every known report whose funding is still locked in an unsettled OpenOracle game, and
+ * whether the wallet has funds to return: a locked report or a nonzero OpenOracle balance.
+ */
 export async function loadSecurityPoolPriceFunds(client: Pick<ReadClient, 'multicall' | 'getBlock'>, profile: NetworkProfile, snapshot: Pick<SecurityPoolAccountSnapshot, 'securityPool' | 'universeId' | 'priceFeed' | 'repToken' | 'collateralToken' | 'blockNumber' | 'blockHash'>, wallet?: Address) {
 	const { securityPool, universeId, priceFeed, repToken, collateralToken, blockNumber, blockHash } = snapshot
-	if (priceFeed === zeroAddress) return []
-	const calls = [{ abi, address: priceFeed, functionName: 'pendingReportId' }, { abi, address: priceFeed, functionName: 'openOracle' }, ...(wallet === undefined || wallet === zeroAddress ? [] : ([{ abi, address: priceFeed, functionName: 'sponsorOperationReport', args: [wallet] }] as const))] as const
-	const [pending, oracleValue, operation] = await readRequiredMulticall(client, calls, blockNumber)
+	const connected = wallet === undefined || wallet === zeroAddress ? undefined : wallet
+	if (priceFeed === zeroAddress) return { reports: [], walletFunds: false }
+	const calls = [
+		{ abi, address: priceFeed, functionName: 'pendingReportId' },
+		{ abi, address: priceFeed, functionName: 'openOracle' },
+		{ abi, address: priceFeed, functionName: 'reportCallback' },
+		...(connected === undefined ? [] : ([{ abi, address: priceFeed, functionName: 'sponsorOperationReport', args: [connected] }] as const)),
+	] as const
+	const [pending, oracleValue, callbackValue, operation] = await readRequiredMulticall(client, calls, blockNumber)
 	const pendingId = requireBigintValue(pending, 'pending price report ID')
 	const oracle = requireAddressValue(oracleValue, 'price feed oracle')
-	const requirePinnedBlock = async () => {
-		const block = await client.getBlock({ blockNumber })
-		if (block.hash !== blockHash) throw new Error(priceErrors.reportStateChanged)
-	}
+	const reportCallback = requireAddressValue(callbackValue, 'report settlement relay')
 	const ids = new Set<bigint>()
 	if (pendingId > 0n) ids.add(pendingId)
 	if (operation !== undefined) {
@@ -182,49 +185,50 @@ export async function loadSecurityPoolPriceFunds(client: Pick<ReadClient, 'multi
 		const id = knownReportId(suffix)
 		if (id !== undefined) ids.add(id)
 	}
-	if (ids.size === 0) {
-		await requirePinnedBlock()
-		return []
-	}
 	const reports = [...ids]
-	const candidates = await readRequiredMulticall(
-		client,
-		reports.map(id => ({ abi, address: priceFeed, functionName: 'reportCandidates', args: [id] }) as const),
-		blockNumber,
-	)
+	const [candidates, balances] = await Promise.all([
+		reports.length === 0
+			? []
+			: readRequiredMulticall(
+					client,
+					reports.map(id => ({ abi, address: priceFeed, functionName: 'reportCandidates', args: [id] }) as const),
+					blockNumber,
+				),
+		connected === undefined
+			? []
+			: readRequiredMulticall(
+					client,
+					[
+						{ abi, address: oracle, functionName: 'tokenHolder', args: [connected, collateralToken] },
+						{ abi, address: oracle, functionName: 'tokenHolder', args: [connected, repToken] },
+					] as const,
+					blockNumber,
+				),
+	])
 	const registered = candidates.flatMap((value, index) => {
-		const [escrowValue, sponsorValue] = requireTupleValue(value, 3, 'price report details')
-		const escrow = requireAddressValue(escrowValue, 'report funding address')
+		const [sponsorValue] = requireTupleValue(value, 2, 'price report details')
 		const funder = requireAddressValue(sponsorValue, 'report funder')
 		const id = reports[index]
-		return id !== undefined && escrow !== zeroAddress && funder !== zeroAddress ? [{ id, escrow, funder }] : []
+		return id !== undefined && funder !== zeroAddress ? [{ id, funder }] : []
 	})
-	if (registered.length === 0) {
-		await requirePinnedBlock()
-		return []
-	}
-	const funding = await readRequiredMulticall(
-		client,
-		registered.flatMap(
-			({ id, escrow }) =>
-				[
-					{ abi: statoblast_openOracle_OpenOracle_OpenOracle.abi, address: oracle, functionName: 'storedGame', args: [id] },
-					{ abi, address: oracle, functionName: 'tokenHolder', args: [escrow, collateralToken] },
-					{ abi, address: oracle, functionName: 'tokenHolder', args: [escrow, repToken] },
-				] as const,
-		),
-		blockNumber,
-	)
-	await requirePinnedBlock()
-	return registered.flatMap(({ id, escrow, funder }, index) => {
-		const game = requireTupleValue(funding[index * 3], 20, 'stored report')
-		const collateral = releasedCredit(funding[index * 3 + 1])
-		const rep = releasedCredit(funding[index * 3 + 2])
-		const [amount1, amount2, reporter, , settled, token1, , , , , , token2, , , , , callback] = game
-		if (requireAddressValue(callback, 'report funding address') !== escrow || requireAddressValue(token1, 'report collateral') !== collateralToken || requireAddressValue(token2, 'report REP') !== repToken) throw new Error(priceErrors.reportFundingMismatch)
-		const locked = BigInt(requireIntegerLikeValue(settled, 'report settlement time')) === 0n && requireAddressValue(reporter, 'current reporter') === escrow && (requireBigintValue(amount1, 'locked collateral') > 0n || requireBigintValue(amount2, 'locked REP') > 0n)
-		return locked || collateral > 0n || rep > 0n ? [{ reportId: id, funder }] : []
+	const games =
+		registered.length === 0
+			? []
+			: await readRequiredMulticall(
+					client,
+					registered.map(({ id }) => ({ abi: statoblast_openOracle_OpenOracle_OpenOracle.abi, address: oracle, functionName: 'storedGame', args: [id] }) as const),
+					blockNumber,
+				)
+	const block = await client.getBlock({ blockNumber })
+	if (block.hash !== blockHash) throw new Error(priceErrors.reportStateChanged)
+	const locked = registered.filter(({ funder }, index) => {
+		const [amount1, amount2, reporter, , settled, token1, , , , , , token2, , , , , callback] = requireTupleValue(games[index], 20, 'stored report')
+		if (requireAddressValue(callback, 'report settlement relay') !== reportCallback || requireAddressValue(token1, 'report collateral') !== collateralToken || requireAddressValue(token2, 'report REP') !== repToken) throw new Error(priceErrors.reportFundingMismatch)
+		return BigInt(requireIntegerLikeValue(settled, 'report settlement time')) === 0n && requireAddressValue(reporter, 'current reporter') === funder && (requireBigintValue(amount1, 'locked collateral') > 0n || requireBigintValue(amount2, 'locked REP') > 0n)
 	})
+	const walletBalance = balances.some(value => releasedCredit(value) > 0n)
+	const walletLocked = connected !== undefined && locked.some(({ funder }) => getAddress(funder) === getAddress(connected))
+	return { reports: locked.map(({ id, funder }) => ({ reportId: id, funder })), walletFunds: walletBalance || walletLocked }
 }
 
 export function securityPoolPriceReportCache(profile: NetworkProfile, pool: Address, universeId: bigint, owner: Address, reportId: bigint) {
@@ -239,8 +243,6 @@ export function securityPoolPriceReportCache(profile: NetworkProfile, pool: Addr
 			bounty: read.optional('bounty', read.bigint),
 			baseFeePerGas: read.optional('baseFeePerGas', read.bigint),
 			maxSettlementBaseFee: read.bigint('maxSettlementBaseFee'),
-			wethCredit: read.bigint('wethCredit'),
-			repCredit: read.bigint('repCredit'),
 			collateralToken: read.address('collateralToken'),
 		})),
 	)
@@ -251,7 +253,7 @@ export function buildSecurityPoolPriceSettlement(snapshot: SecurityPoolPriceSnap
 		account: snapshot.owner,
 		to: snapshot.observation.openOracle,
 		value: 0n,
-		// loadSecurityPoolPriceReport proved the callback is this registered feed's escrow for the report.
+		// loadSecurityPoolPriceReport proved the callback is this registered feed, which opened the report.
 		gas: getOpenOracleSettleGasLimit(report.state.latest.game, true),
 		data: encodeFunctionData({ abi: statoblast_openOracle_OpenOracle_OpenOracle.abi, functionName: 'settle', args: [report.reportId, getOpenOracleGameTuple(report.state.latest.game), getOpenOracleHelperTuple(report.state.latest.helper)] }),
 	}
@@ -259,15 +261,13 @@ export function buildSecurityPoolPriceSettlement(snapshot: SecurityPoolPriceSnap
 export function buildSecurityPoolPriceRecovery(snapshot: SecurityPoolPriceSnapshot, report: SecurityPoolPriceReport): SecurityPoolTransaction {
 	return { account: snapshot.owner, to: snapshot.feed, value: 0n, data: encodeFunctionData({ abi, functionName: 'recoverReport', args: [report.reportId] }) }
 }
-export function buildSecurityPoolPriceFundingWithdrawal(snapshot: SecurityPoolPriceSnapshot, report: SecurityPoolPriceReport): SecurityPoolTransaction {
-	return { account: snapshot.owner, to: report.escrow, value: 0n, data: encodeFunctionData({ abi, functionName: 'withdrawFunding' }) }
-}
-export function buildSecurityPoolPriceTokenWithdrawal(snapshot: SecurityPoolPriceSnapshot, report: SecurityPoolPriceReport, token: 'collateral' | 'rep', recipient: Address): SecurityPoolTransaction {
+/** OpenOracle withdraws one token per call from the connected wallet's own balance. */
+export function buildSecurityPoolPriceTokenWithdrawal(snapshot: SecurityPoolPriceSnapshot, token: 'collateral' | 'rep', recipient: Address): SecurityPoolTransaction {
 	const tokenAddress = token === 'rep' ? snapshot.repToken : snapshot.observation?.weth
-	if (tokenAddress === undefined) throw new Error(priceErrors.branchPriceUnavailable)
-	if (recipient === zeroAddress || recipient === report.escrow) throw new Error(priceCopy.invalidWithdrawalRecipient)
-	if (recipient !== getAddress(report.sponsor) && getAddress(snapshot.owner) !== getAddress(report.sponsor)) throw new Error(priceCopy.withdrawalRecipientRequiresFunder)
-	return { account: snapshot.owner, to: report.escrow, value: 0n, data: encodeFunctionData({ abi, functionName: 'withdrawTokenFunding', args: [tokenAddress, recipient] }) }
+	const oracle = snapshot.observation?.openOracle
+	if (tokenAddress === undefined || oracle === undefined) throw new Error(priceErrors.branchPriceUnavailable)
+	if (recipient === zeroAddress || recipient === oracle) throw new Error(priceCopy.invalidWithdrawalRecipient)
+	return { account: snapshot.owner, to: oracle, value: 0n, data: encodeFunctionData({ abi, functionName: 'withdrawTo', args: [tokenAddress, maxUint256, recipient] }) }
 }
 export function submittedSecurityPoolPriceReport(receipt: Pick<TransactionReceipt, 'logs'>, feed: Address) {
 	for (const log of receipt.logs) {

@@ -103,7 +103,6 @@ export const recoverStep = 'Recover'
 export const settleReportStep = (id: bigint) => `Settle report #${id}`
 export const settleEarns = <Amount>(amount: Amount) => ['Anyone can settle and earn ', amount, '.']
 export const now = 'Now'
-export const fundsRecipient = 'To the funder'
 export const howReportWorks = 'How a price report works'
 export const disputeTip = 'Disputers can trade against your quote. You may get back a different mix of tokens.'
 export const coverageTip = 'You fund a two-sided quote at your price. A report that covers less than the pool’s exposure is rejected.'
@@ -112,15 +111,15 @@ export const exposureNow = 'Exposure now'
 export const extraCoverage = 'Extra coverage'
 export const bountyPaidByYou = 'Settle bounty, paid by you'
 export const deviationLabel = (percent: string) => `±${percent}%`
-export const latestReportHint = 'Enter an older ID to return its funds.'
+export const latestReportHint = 'Enter an older ID to settle or recover it.'
 export const asOf = (age: string) => `as of ${age} ago`
 export const currentReport = 'Current report'
+export const openOracleBalance = 'Your OpenOracle balance'
 export const releasedToken = (symbol: string) => `Released ${symbol}`
 export const reportHeading = (id: bigint) => `Report #${id}`
 export const reportedStep = 'Reported'
 export const disputeStep = 'Dispute window'
 export const settleStep = 'Settle'
-export const fundsReturnedStep = 'Funds returned'
 export const olderReports = 'Older reports and exceptions'
 export const openOracleReport = 'Open it in OpenOracle ↗'
 export const liquidationsUse = 'Liquidations use'
@@ -130,7 +129,7 @@ export const reportId = 'Report ID'
 export const reportInvalid = 'Enter a positive report ID.'
 export const noReport = 'No report selected.'
 export const states = { pending: 'Dispute window open', settle: 'Ready to settle', accepted: 'Accepted', rejected: 'Settled without an accepted price', recovery: 'Settled · recovery available' }
-export const sponsor = 'Return funds to'
+export const sponsor = 'Funder'
 export const settle = 'Settle price report'
 export const settling = 'Settling price report…'
 export const waitForSettlement = 'Wait until the report dispute window ends.'
@@ -139,24 +138,19 @@ export const recover = 'Recover settled report'
 export const recovering = 'Recovering settled report…'
 export const notSettled = 'Settle the report first.'
 export const callbackComplete = 'This report is already recovered.'
-export const withdraw = 'Return released funding'
-export const withdrawing = 'Returning released funding…'
-export const noFunding = 'No released report funding is waiting to be returned.'
+export const noTokenFunding = (symbol: string) => `No ${symbol} to return.`
 export const withdrawToken = (symbol: string) => `Return released ${symbol}`
 export const withdrawingToken = (symbol: string) => `Returning released ${symbol}…`
 export const withdrawalRecipient = 'Single-token recipient'
-export const withdrawalRecipientHint = 'Leave blank to return funds to the original funder.'
-export const invalidWithdrawalRecipient = 'Enter a valid recipient address other than the report funding address.'
-export const withdrawalRecipientRequiresFunder = 'Only the original funder can send funds to a different address.'
-export const reportFunderChanged = 'The report funder changed. Refresh and review it again.'
-export const tokenWithdrawalReview = (symbol: string, recipient: string) => `Send released ${symbol} to ${recipient}.`
+export const withdrawalRecipientHint = 'Leave blank to return funds to your wallet.'
+export const invalidWithdrawalRecipient = 'Enter a valid recipient address other than OpenOracle.'
+export const tokenWithdrawalReview = (symbol: string, recipient: string) => `Send your OpenOracle ${symbol} to ${recipient}.`
 export const formatInvertedPriceWarning = (reference: string, collateral: string) => `This looks inverted (${collateral} per REP). Enter REP per ${collateral}; the last accepted price is ${reference}\u00a0REP per ${collateral}.`
 export const formatPriceAboveReferenceWarning = (reference: string, collateral: string) => `More than double the last accepted price of ${reference}\u00a0REP per ${collateral}. Check the price before sending.`
 export const formatPriceBelowReferenceWarning = (reference: string, collateral: string) => `Less than half the last accepted price of ${reference}\u00a0REP per ${collateral}. Check the price before sending.`
 
 export const deviation = 'Deviation'
 export const formatDeviation = (percent: string) => `${percent}%`
-export const returnFunds = 'Return funds'
 
 export const invalidReportFunding = 'Invalid report funding.'
 export const wrappingUnavailable = 'Wrapping does not apply to this collateral.'

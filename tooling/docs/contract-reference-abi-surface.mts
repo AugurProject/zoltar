@@ -48,7 +48,6 @@ export const entrypointSignaturesBySource: Record<string, Record<string, string[
 		activateForkMode: ['external()'],
 		initializeForkedEscalationGame: ['external(uint256,uint256,BinaryOutcomes.BinaryOutcome,address)'],
 		activate: ['external()'],
-		setSystemState: ['external(SystemState)'],
 	},
 	'solidity/contracts/statoblast/QuestionForker.sol': {
 		materialize: ['external(IQuestionLedger,uint248,bool)'],
@@ -102,7 +101,7 @@ export const stateChangingAbiFingerprintBySource: Record<string, string> = {
 	'solidity/contracts/statoblast/EscalationGameState.sol': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
 	'solidity/contracts/statoblast/EscalationGameStorage.sol': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
 	'solidity/contracts/statoblast/SharedPoolPriceFeed.sol': '4a076efc1331e03e5c13dfc76ace7267b4100fde8b0d8744dd22eaa1b9836cd1',
-	'solidity/contracts/statoblast/QuestionLedger.sol': 'b6f160addd99aaf2e4a582333a350002454e48daca832d3f7846f0a196dac6ed',
+	'solidity/contracts/statoblast/QuestionLedger.sol': '169f270bc5049b5fd314cda5d66c6c75a8c2a70aad2235a07b97aa770e0ab0c0',
 	'solidity/contracts/statoblast/QuestionForker.sol': '42d187c4a4d70ccffafeefa07a2774c09189b58c7e8c996763595f912386abf8',
 	'solidity/contracts/statoblast/factories/SecurityPoolFactory.sol': '683b1ffa9bca29dceb8314396e65a235465a33563bc13b94fe81686d86a11000',
 	'solidity/contracts/statoblast/tokens/ERC1155.sol': 'b844f1985ddaa7d364d1fa2a4a145a8f8ea1c2506dc625a4c68a485d5148da21',
