@@ -79,8 +79,8 @@ python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-stream-sea
 ```
 
 This is a helper refinement, not the complete INV-08 claim. Generated
-correspondence for funding, release and the two-schedule
-public checkpoint remains open. `--with-streams` still requests its original
+correspondence for funding and the public two-schedule preview, release and
+checkpoint remains open. `--with-streams` still requests its original
 full endpoint and scenarios; combining it with `--with-stream-search` does not
 suppress that obligation. The earlier bindings retain their original source
 checks. Moved generic midpoint and boundary declarations retain their names,
@@ -110,8 +110,8 @@ axioms. The generic member-read extraction preserves the search theorem's
 statement and physical read premises.
 
 This is a helper refinement, not the full INV-08 checkpoint-frequency claim.
-Funding, release, the public two-schedule checkpoint and their reachable
-storage correspondence remain open. `--with-streams` still requests the full
+Funding and the public two-schedule preview, release and checkpoint, together
+with their reachable storage correspondence, remain open. `--with-streams` still requests the full
 original endpoint and scenarios, including when either helper flag is supplied.
 
 ## Current generated preview helper
@@ -121,8 +121,8 @@ storage-reference ABI. It checks the global release clock, calls the verified
 expiry search, snapshots duration and cursor in generated order, calls the
 verified integral helper and returns `(integral - cursor) / duration` with the
 selected expiry. The body uses `fuel+63`; the internal call uses `fuel+64`.
-It preserves storage and memory, restoring caller locals except for return
-targets. Reads use the actual packed schedule and released-time fields.
+Helper evaluation preserves storage and memory; the call performs only the
+requested return assignments. Reads use the actual packed schedule and released-time fields.
 
 ```bash
 python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-stream-preview
@@ -134,7 +134,7 @@ ordered rate subtraction, a fitting integral, cursor at most integral and
 positive duration. This helper proof does not yet derive
 those premises from physically stored reachable funding history. The source
 projection already derives the analogous arithmetic bounds from reachability;
-the remaining funding and release correspondence must connect those layers.
+the remaining funding and public-call correspondence must connect those layers.
 
 Eleven actual-body fixtures cover empty and active schedules, exact expiry,
 rounding, prior cursor, settled history, both schedule bases and the exact
@@ -143,6 +143,41 @@ overflow panic. The entrypoint also retains all fifteen search/integral fixtures
 and their recursive axiom audits. The full INV-08 public checkpoint claim remains
 open, and `--with-streams` still requests its original endpoint and scenarios
 when combined with any helper flags.
+
+## Current generated release helper
+
+`Inv08.MainRelease.correct` executes the complete current `_release` through its
+storage-reference ABI and proves the accounting fields after the call. It calls
+the verified preview, credits `payout × duration` to the cursor, debits payout
+from outstanding and stores the selected expiry in the packed header. Duration
+and last-expiry ID remain unchanged. The body uses `fuel+68`; the internal call
+uses `fuel+69`. The public release advances the shared clock after both schedules;
+that public correspondence remains open.
+
+```bash
+python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-stream-release
+```
+
+The release `Ready` premises combine preview readiness with payout at most the
+stored outstanding balance. Cursor-update representability follows from the
+preview bounds: `cursor + payout × duration ≤ integral < 2^256`. Full-width
+storage reads already fit uint256. Modular slot separation holds for every
+captured base, including wrapped slot addresses. The three writes follow the
+actual generated evaluation order and layout.
+
+The generic packed-digit and write lemmas moved without changing their
+statements or proof text. Their original modules remain wrappers that retain
+the original historical storage/binding dependencies. Current helper replay
+uses the generic modules; explicit `--with-streams` still requests the full
+original endpoint, scenarios and historical binding checks.
+
+Thirteen actual-body fixtures inspect payout, cursor, outstanding, settled and
+last IDs, duration, shared time and header padding. They cover empty history,
+partial and final vesting, rounding, prior releases, both schedule bases,
+nonzero padding, backwards time, zero duration, insufficient outstanding and
+integral overflow. This entrypoint retains all 26 earlier helper fixtures and
+all recursive axiom audits. Funding and the public two-schedule preview,
+release and checkpoint refinements remain open. Catalogue coverage stays 50/74.
 
 ## Replay
 

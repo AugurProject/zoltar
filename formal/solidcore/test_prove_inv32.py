@@ -102,6 +102,19 @@ class OptionalModels(unittest.TestCase):
                           'Inv01Generated', 'Inv02Proved', 'Inv27Generated', 'Inv40MainProved'):
             self.assertNotIn(unrelated, compiled)
 
+    def test_stream_release_requires_accounting_and_query_chain_without_claiming_frequency(self):
+        compiled = self.compile_group([
+            'contracts/statoblast/SecurityPoolCapitalFeeStreams.sol/SecurityPoolCapitalFeeStreams.lean',
+        ], with_stream_release=True)
+        self.assertLessEqual({'Inv08MainReleaseProved', 'Inv08MainReleaseCorrect', 'Inv08MainReleaseCall',
+                              'Inv08MainReleaseExecution', 'Inv08MainReleaseEffects', 'Inv08MainReleaseWrites',
+                              'Inv08MainPreviewProved', 'Inv08MainSearchProved', 'Inv08MainIntegralProved',
+                              'Inv08PackedDigitMath', 'Inv08PackedWriteMath', 'Inv08StorageRefCompound'}, compiled)
+        for unrelated in ('Inv08Proved', 'Inv08Scenario', 'Inv08SearchBinding', 'Inv08SearchBody',
+                          'Inv08PackedDigits', 'Inv08PackedWrite', 'Inv08RecordReadback',
+                          'Inv01Generated', 'Inv02Proved', 'Inv27Generated', 'Inv40MainProved'):
+            self.assertNotIn(unrelated, compiled)
+
     def test_partial_scalar_flag_does_not_replace_an_explicit_full_label_request(self):
         compiled = self.compile_group([
             'contracts/ZoltarQuestionData.sol/ZoltarQuestionData.lean',
@@ -138,14 +151,16 @@ class OptionalModels(unittest.TestCase):
                     'Inv40MainProved'} | {f'Inv{number:02d}Proved' for number in range(3, 8)}
         endpoints = {'with_stream_search': 'Inv08MainSearchProved',
                      'with_stream_integral': 'Inv08MainIntegralProved',
-                     'with_stream_preview': 'Inv08MainPreviewProved'}
+                     'with_stream_preview': 'Inv08MainPreviewProved',
+                     'with_stream_release': 'Inv08MainReleaseProved'}
         for helpers in ((), ('with_stream_search',), ('with_stream_integral',), ('with_stream_preview',),
-                        tuple(endpoints)):
+                        ('with_stream_release',), tuple(endpoints)):
             with self.subTest(helpers=helpers):
                 flags = {'with_streams': True, **dict.fromkeys(helpers, True)}
                 compiled = self.compile_group(models, **flags)
                 self.assertLessEqual(expected, compiled)
-                self.assertIn('Inv08SearchBinding', compiled)
+                self.assertLessEqual({'Inv08SearchBinding', 'Inv08PackedDigits', 'Inv08PackedWrite',
+                                      'Inv08RecordReadback'}, compiled)
                 self.assertLessEqual({endpoints[helper] for helper in helpers}, compiled)
 
 
