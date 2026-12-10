@@ -107,10 +107,14 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 	function getQuestionResolution() public view returns (BinaryOutcomes.BinaryOutcome outcome) {
 		(ISecurityPoolForkCoordinator clock, uint248 universe) = _clock();
 		uint256 current = clock.securityPoolTime(universe);
-		// A fixed outcome replaces the curve leader only once its deadline passes; only then is the deadline read.
-		if (fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None && current > _finalAfter(clock, universe))
-			return fixedQuestionOutcome;
-		outcome = EscalationGameMath.resolveQuestion(getOutcomeBalancesAttoRep(), _totalCostAt(current));
+		return
+			_questionResolutionAt(current, fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None && current > _finalAfter(clock, universe));
+	}
+
+	function _questionResolutionAt(uint256 current, bool finalized) private view returns (BinaryOutcomes.BinaryOutcome) {
+		// A fixed outcome replaces the curve leader only once its deadline passes.
+		if (fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None && finalized) return fixedQuestionOutcome;
+		return EscalationGameMath.resolveQuestion(getOutcomeBalancesAttoRep(), _totalCostAt(current));
 	}
 
 	/// @dev Final once the security pool clock passes `finalAfter`, the clock the reporter and settlement ledgers
@@ -119,8 +123,7 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 		(ISecurityPoolForkCoordinator clock, uint248 universe) = _clock();
 		uint256 current = clock.securityPoolTime(universe);
 		if (current <= _finalAfter(clock, universe)) return BinaryOutcomes.BinaryOutcome.None;
-		if (fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None) return fixedQuestionOutcome;
-		return EscalationGameMath.resolveQuestion(getOutcomeBalancesAttoRep(), _totalCostAt(current));
+		return _questionResolutionAt(current, true);
 	}
 
 	function _getUniverseForkTime() internal view returns (uint256) {

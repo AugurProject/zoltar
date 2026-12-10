@@ -265,19 +265,16 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		require(request.completeSetShares > 0, 'Complete set is zero');
 		require(request.payoutRecipient != address(0) && request.payoutRecipient != address(this), 'Invalid payout recipient');
 		require(request.refundRecipient != address(0) && request.refundRecipient != address(this), 'Invalid refund recipient');
-		uint248 universe;
 		if (address(request.pair) != address(0) || request.operation != ReceiveOperation.RedeemCompleteSet) {
 			// The pair factory authenticated this ledger against the security pool factory's registry at pair creation.
 			_validatePair(request.pair);
 			require(address(request.questionLedger) == address(request.pair.questionLedger()), 'Wrong question ledger');
-			universe = request.questionLedger.universeId();
-			context.shareToken = address(request.questionLedger.shareToken());
 		} else {
 			// Derive metadata only after the configured factory's registry authenticates this ledger.
 			require(factory.securityPoolFactory().securityPoolOf(request.questionLedger) != address(0), 'Noncanonical question ledger');
-			universe = request.questionLedger.universeId();
-			context.shareToken = address(request.questionLedger.shareToken());
 		}
+		uint248 universe = request.questionLedger.universeId();
+		context.shareToken = address(request.questionLedger.shareToken());
 		(context.invalidTokenId, context.yesTokenId, context.noTokenId) = _tokenIds(universe);
 		context.request = request;
 	}
