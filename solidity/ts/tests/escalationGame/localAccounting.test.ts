@@ -65,8 +65,11 @@ describe('Escalation Game: local accounting', () => {
 		await depositOnOutcomeViaProofTestQuestionLedger(testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, 3n * reportBond)
 		await depositOnOutcomeViaProofTestQuestionLedger(testQuestionLedgerAddress, client.account.address, QuestionOutcome.No, 2n * reportBond)
 		await depositOnOutcomeViaProofTestQuestionLedger(testQuestionLedgerAddress, client.account.address, QuestionOutcome.Invalid, reportBond)
+		const carryTotals = () => client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'getCarryTotalsAttoRep' })
+		assert.deepStrictEqual(await carryTotals(), [reportBond, 3n * reportBond, 2n * reportBond])
 		await mockWindow.setTime((await getActivationTime(client, escalationGameAddress)) + ESCALATION_TIME_LENGTH + 1n)
 		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'settleOrdinaryGame' }))
+		assert.deepStrictEqual(await carryTotals(), [0n, 3n * reportBond, 0n])
 		// Settlement burns the losers' surplus, so custody holds exactly the winner's reserved payout and haircut.
 		await assertEscrowAccounting(escalationGameAddress, await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'ordinaryWinningReserveAttoRep' }))
 		await claimLocalDepositViaTestQuestionLedger(testQuestionLedgerAddress, 0n, QuestionOutcome.Yes)

@@ -104,18 +104,10 @@ library EscalationGameMath {
 	}
 
 	function medianBalanceAttoRep(uint256[3] memory balancesAttoRep) internal pure returns (uint256 medianAttoRep) {
-		uint256 invalidBalanceAttoRep = balancesAttoRep[0];
-		uint256 yesBalanceAttoRep = balancesAttoRep[1];
-		uint256 noBalanceAttoRep = balancesAttoRep[2];
-		if (
-			(invalidBalanceAttoRep >= yesBalanceAttoRep && invalidBalanceAttoRep <= noBalanceAttoRep) ||
-			(invalidBalanceAttoRep >= noBalanceAttoRep && invalidBalanceAttoRep <= yesBalanceAttoRep)
-		) return invalidBalanceAttoRep;
-		if (
-			(yesBalanceAttoRep >= invalidBalanceAttoRep && yesBalanceAttoRep <= noBalanceAttoRep) ||
-			(yesBalanceAttoRep >= noBalanceAttoRep && yesBalanceAttoRep <= invalidBalanceAttoRep)
-		) return yesBalanceAttoRep;
-		return noBalanceAttoRep;
+		(uint256 low, uint256 middle, uint256 high) = (balancesAttoRep[0], balancesAttoRep[1], balancesAttoRep[2]);
+		if (low > middle) (low, middle) = (middle, low);
+		if (middle > high) (middle, high) = (high, middle);
+		return low > middle ? low : middle;
 	}
 
 	function computeLnRatioScaled(uint256 lowValue, uint256 highValue) internal pure returns (uint256) {
