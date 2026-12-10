@@ -443,6 +443,42 @@ describe('Statoblast: individual shared-custody capital', () => {
 		expect(await alice.readContract({ abi: artifact.abi, address: ledger, functionName: 'liquidationStarted', args: [id] })).toBeGreaterThan(previousStart)
 	})
 
+	test('#1906 stale-price partial takeovers preserve source liquidation history', async () => {
+		await deposit(alice, 105n * E)
+		const id = await authorize(alice, 100n * E)
+		await demand(100n * E)
+		await deposit(bob, 1_000n * E)
+		await price(2n * E, 20)
+		const started = await alice.readContract({ abi: indexArtifact.abi, address: index, functionName: 'liquidationStarted', args: [id] })
+		expect(started).toBeGreaterThan(0n)
+		await getAnvilWindowEthereum().advanceTime(1800n)
+		expect(await alice.readContract({ abi: artifact.abi, address: ledger, functionName: 'isPriceValid' })).toBe(false)
+		await writeContractAndWait(bob, () => bob.sendTransaction(buildSecurityPoolCapitalTakeOverRequest({ owner: bob.account.address, capitalLedger: ledger, positionId: id, commitment: 100n * E, minimumTakeoverReward: 0n, maximumOwnRep: 1_000n * E })))
+		const remaining = await position(id)
+		expect(remaining.commitment).toBeGreaterThan(0n)
+		expect(remaining.rep).toBeLessThan(105n * E)
+		expect(remaining.maxHealthyPrice).toBeGreaterThanOrEqual(2n * E)
+		// A healthy balance at the expired price is not a certified recovery.
+		await price(3n * E)
+		expect(await alice.readContract({ abi: indexArtifact.abi, address: index, functionName: 'liquidationElapsed', args: [id] })).toBe((await alice.getBlock()).timestamp - started)
+	})
+
+	test('#1906 a stale-price cure during takeover preserves source liquidation history', async () => {
+		await deposit(alice, 105n * E)
+		const id = await authorize(alice, 100n * E)
+		await deposit(bob, 1_000n * E)
+		await price(2n * E, 20)
+		const started = await alice.readContract({ abi: indexArtifact.abi, address: index, functionName: 'liquidationStarted', args: [id] })
+		expect(started).toBeGreaterThan(0n)
+		await getAnvilWindowEthereum().advanceTime(1800n)
+		// With spare capacity, the cure repairs the source without a transfer.
+		await writeContractAndWait(bob, () => bob.sendTransaction(buildSecurityPoolCapitalTakeOverRequest({ owner: bob.account.address, capitalLedger: ledger, positionId: id, commitment: 100n * E, minimumTakeoverReward: 0n, maximumOwnRep: 1_000n * E })))
+		expect((await position(id)).commitment).toBe(50n * E)
+		expect((await position(id)).rep).toBe(105n * E)
+		await price(3n * E)
+		expect(await alice.readContract({ abi: indexArtifact.abi, address: index, functionName: 'liquidationElapsed', args: [id] })).toBe((await alice.getBlock()).timestamp - started)
+	})
+
 	test('oracle-only recovery clears the old distress interval before a later price decline', async () => {
 		await deposit(alice, 105n * E)
 		await deposit(keeper, 1_000n * E)
