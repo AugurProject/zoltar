@@ -6,6 +6,10 @@ import { EscalationGameMath } from '../../statoblast/EscalationGameMath.sol';
 
 /// @dev Exposes the internal escalation math library so tests can call it directly.
 contract EscalationGameMathHarness {
+	function strictLeader(uint256[3] memory balances) external pure returns (BinaryOutcomes.BinaryOutcome) {
+		return EscalationGameMath.strictLeader(balances[0], balances[1], balances[2]);
+	}
+
 	function computeIterativeAttritionCostAttoRep(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, uint256 lnRatioScaled, uint256 timeSinceStart, uint256 escalationTimeLength) external pure returns (uint256) {
 		return
 			EscalationGameMath.computeIterativeAttritionCostAttoRep(startBondAttoRep, nonDecisionThresholdAttoRep, lnRatioScaled, timeSinceStart, escalationTimeLength);
