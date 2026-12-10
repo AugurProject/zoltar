@@ -1,4 +1,4 @@
-import Inv08SearchBinding
+import Inv08MidpointPatterns
 import Inv08Expired
 import Inv32Midpoint
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Scalar Inv32Division Inv32Actions
@@ -55,11 +55,4 @@ theorem computes (env : Env) (lo hi : Nat) (positive : 0<lo) (ordered : lo<hi) (
     simp [Inv32FloorNarrow.divF,binary,inc,two,Inv32Eval.divideWords true (hi-lo+1) 2 hinc (by decide) (by decide),projectWord]
   exact add env _ _ _ _ (by omega : lo+(hi-lo+1)/2<2^48) lw dv
 
-theorem evaluates (c : Context) (r : Runtime) (lo hi : Nat) (ch : c.checked=true)
-    (pos : 0<lo) (ordered : lo<hi) (fit : hi<2^48)
-    (L : locals r "low"=some lo) (H : locals r "high"=some hi) :
-    ∃ term, loopMidpoint=some term ∧ term.eval c r=pure (.word (middle lo hi),r) := by
-  refine ⟨formula.core,by rw [boundToSolidity,shape],evalFormula formula _ _ _ (by decide) ?_⟩
-  rw [ch]
-  exact computes _ _ _ pos ordered fit L H
 end Inv08.Expiry

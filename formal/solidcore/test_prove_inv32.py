@@ -71,6 +71,16 @@ class OptionalModels(unittest.TestCase):
         for historical in ('Inv45Proved', 'Inv45MainGetterRun', 'Inv45ScalarShape', 'Inv45FormatterShape', 'Inv45MulShape'):
             self.assertNotIn(historical, compiled)
 
+    def test_stream_search_requires_current_reference_helper_without_claiming_frequency(self):
+        compiled = self.compile_group([
+            'contracts/statoblast/SecurityPoolCapitalFeeStreams.sol/SecurityPoolCapitalFeeStreams.lean',
+        ], with_stream_search=True)
+        self.assertLessEqual({'Inv08MainSearchProved', 'Inv08MainSearchCall', 'Inv08MainSearchShape',
+                              'Inv08MainStorage', 'Inv08MidpointPatterns', 'Inv08SearchBoundaryMath'}, compiled)
+        for unrelated in ('Inv08Proved', 'Inv08Scenario', 'Inv08SearchBinding', 'Inv08SearchBody',
+                          'Inv01Generated', 'Inv02Proved', 'Inv27Generated', 'Inv40MainProved'):
+            self.assertNotIn(unrelated, compiled)
+
     def test_partial_scalar_flag_does_not_replace_an_explicit_full_label_request(self):
         compiled = self.compile_group([
             'contracts/ZoltarQuestionData.sol/ZoltarQuestionData.lean',
@@ -95,17 +105,26 @@ class OptionalModels(unittest.TestCase):
         self.assertNotIn('Inv40GeneratedThresholds', compiled)
 
     def test_explicit_streams_retains_all_requested_endpoints(self):
-        compiled = self.compile_group([
+        models = [
             'contracts/Zoltar.sol/Zoltar.lean',
             'contracts/statoblast/SecurityPoolUtils.sol/SecurityPoolUtils.lean',
             'contracts/statoblast/SecurityPoolCommitmentIndex.sol/SecurityPoolCommitmentIndex.lean',
             'contracts/test/statoblast/CommitmentIndexHarness.sol/InspectableCommitmentIndex.lean',
             'contracts/test/statoblast/InvariantMathHarness.sol/InvariantMathHarness.lean',
             'contracts/statoblast/SecurityPoolCapitalFeeStreams.sol/SecurityPoolCapitalFeeStreams.lean',
-        ], with_streams=True)
+        ]
         expected = {'Inv01PriceBoundary', 'Inv02Proved', 'Inv08Proved', 'Inv08Scenario', 'Inv27Proved',
                     'Inv40MainProved'} | {f'Inv{number:02d}Proved' for number in range(3, 8)}
-        self.assertLessEqual(expected, compiled)
+        for partial in (False, True):
+            with self.subTest(with_stream_search=partial):
+                flags = {'with_streams': True}
+                if partial:
+                    flags['with_stream_search'] = True
+                compiled = self.compile_group(models, **flags)
+                self.assertLessEqual(expected, compiled)
+                self.assertIn('Inv08SearchBinding', compiled)
+                if partial:
+                    self.assertIn('Inv08MainSearchProved', compiled)
 
 
 if __name__ == '__main__':

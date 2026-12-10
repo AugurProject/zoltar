@@ -1,4 +1,5 @@
 import Inv08Middle
+import Inv08SearchBinding
 import Inv08ExpiryPatterns
 
 open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies

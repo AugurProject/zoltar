@@ -1,12 +1,7 @@
 import Inv08SearchLower
+import Inv08SearchSelection
 open SolidCore.Solidity.Source Inv32Division Inv03.Bodies
 namespace Inv08.Expiry
-/-- Result of `_expired(tm)`: `last` if there is no record or the last record ended, `settled` if the first unsettled record has not ended, otherwise the binary search over the unsettled records. -/
-def selected (ends : Nat → Nat) (tm settled last : Nat) :=
-  if last=0 ∨ ends last≤tm then last
-  else if tm<ends (settled+1) then settled
-  else search ends tm 48 (settled+1) last
-
 set_option maxHeartbeats 1200000 in
 theorem execute (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (tm settled last : Nat)
     (ch : c.checked=true) (tf : tm<2^48) (fields : c.storageFields=model.core.context.storageFields)

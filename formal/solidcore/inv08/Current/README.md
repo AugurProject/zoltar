@@ -56,6 +56,36 @@ and `Inv08Expired` with the current proof. The search boundary proof adapts the
 arithmetic from `Inv08SearchBoundary`. These dependencies are independent of
 the earlier contract model.
 
+## Current generated expiry search
+
+`Inv08.MainExpiry.correct` executes the complete current `_expired` helper
+through its storage-reference ABI and identifies the greatest funded expiry
+reached by its timestamp. It reads the packed last/released IDs and expiry ends
+through the captured schedule reference and the current three-field expiry
+layout. `schedulesRegistered` checks the actual fixed array of two schedules.
+The original midpoint arithmetic and 48-iteration bound are retained, with
+`fuel+57` for the body and `fuel+58` for the internal call.
+
+The helper assumes a fitting uint48 timestamp, ordered released/last IDs, and
+that the released cursor is zero or its expiry has already passed. The boundary
+theorem requires ordering only for funded IDs 1 through last; zero-filled
+mapping entries beyond last need not be ordered. The recursive axiom audit
+permits only standard axioms and native Boolean-equality facts. Eight fixtures
+execute the actual helper for empty history, exact expiries, settled cursors
+and both schedule positions.
+
+```bash
+python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-stream-search
+```
+
+This is a helper refinement, not the complete INV-08 claim. Generated
+correspondence for funding, integral/preview, release and the two-schedule
+public checkpoint remains open. `--with-streams` still requests its original
+full endpoint and scenarios; combining it with `--with-stream-search` does not
+suppress that obligation. The earlier bindings retain their original source
+checks. Moved generic midpoint and boundary declarations retain their names,
+statements and proofs.
+
 ## Replay
 
 Use Python 3, native solc 0.8.39, Lean 4.36.0 and the built Mathlib dependencies
