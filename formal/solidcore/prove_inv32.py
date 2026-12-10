@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from replay_inv39 import stage as stage_reputation
 
 
-def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=False, with_settlement=False, with_streams=False, with_mask=False, with_labels=False, with_reputation=False, with_scalar_core=False, with_stream_search=False, with_stream_integral=False, with_stream_preview=False, with_stream_release=False):
+def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=False, with_settlement=False, with_streams=False, with_mask=False, with_labels=False, with_reputation=False, with_scalar_core=False, with_stream_search=False, with_stream_integral=False, with_stream_preview=False, with_stream_release=False, with_stream_checkpoint=False):
     harness = 'TwoWayConstantProductMathHarness'
     model = models / 'contracts/trading/test' / (harness + '.sol') / (harness + '.lean')
     here = Path(__file__).parent
@@ -43,7 +43,7 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
             settlement = models / 'contracts/test/statoblast/InvariantMathHarness.sol/InvariantMathHarness.lean'
             shutil.copyfile(settlement, work / 'Inv27Generated.lean')
             entries.extend([('03', 'Inv03Proved.lean'), ('04', 'Inv04Proved.lean'), ('05', 'Inv05Proved.lean'), ('06', 'Inv06Proved.lean'), ('07', 'Inv07Proved.lean'), (27, 'Inv27Proved.lean')])
-        if with_streams or with_stream_search or with_stream_integral or with_stream_preview or with_stream_release:
+        if with_streams or with_stream_search or with_stream_integral or with_stream_preview or with_stream_release or with_stream_checkpoint:
             streams = 'SecurityPoolCapitalFeeStreams'
             stream_model = models / 'contracts/statoblast' / (streams + '.sol') / (streams + '.lean')
             shutil.copyfile(stream_model, work / 'Inv08Generated.lean')
@@ -57,6 +57,8 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
             entries.append(('08', 'Inv08MainPublicPreviewProved.lean'))
         if with_stream_release:
             entries.append(('08', 'Inv08MainPublicReleaseProved.lean'))
+        if with_stream_checkpoint:
+            entries.append(('08', 'Inv08MainCheckpointProved.lean'))
         if with_mask:
             oracle = models / 'contracts/DeploymentStatusOracle.sol/DeploymentStatusOracle.lean'
             shutil.copyfile(oracle, work / 'Inv44Generated.lean')
@@ -82,7 +84,7 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
         # staged as optional sources, not extra obligations on current entrypoints.
         eager = selected - ({'45'} if with_labels or with_scalar_core else set())
         # A partial stream replay cannot suppress an explicit full-stream request.
-        if (with_stream_search or with_stream_integral or with_stream_preview or with_stream_release) and not with_streams:
+        if (with_stream_search or with_stream_integral or with_stream_preview or with_stream_release or with_stream_checkpoint) and not with_streams:
             eager.discard('08')
         directories = selected | {'03', '08', '40'}
         for number in directories:
@@ -163,5 +165,6 @@ if __name__ == '__main__':
     cli.add_argument('--with-stream-integral', action='store_true', help='check the current storage-reference integral helper; not the full INV-08 checkpoint-frequency claim')
     cli.add_argument('--with-stream-preview', action='store_true', help='check the complete current public fee-stream preview; not the full INV-08 checkpoint-frequency claim')
     cli.add_argument('--with-stream-release', action='store_true', help='check the complete current public fee-stream release and clone caller guard; not the full INV-08 checkpoint-frequency claim')
+    cli.add_argument('--with-stream-checkpoint', action='store_true', help='check the complete current public fee-stream checkpoint; not the full INV-08 checkpoint-frequency claim')
     args = cli.parse_args()
-    prove(args.models.resolve(), args.solidcore.resolve(), args.with_pair, args.with_thresholds, args.with_index, args.with_settlement, args.with_streams, args.with_mask, args.with_labels, args.with_reputation, args.with_scalar_core, args.with_stream_search, args.with_stream_integral, args.with_stream_preview, args.with_stream_release)
+    prove(args.models.resolve(), args.solidcore.resolve(), args.with_pair, args.with_thresholds, args.with_index, args.with_settlement, args.with_streams, args.with_mask, args.with_labels, args.with_reputation, args.with_scalar_core, args.with_stream_search, args.with_stream_integral, args.with_stream_preview, args.with_stream_release, args.with_stream_checkpoint)

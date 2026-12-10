@@ -251,9 +251,31 @@ earlier helper, preview-selector and authority fixtures and all recursive axiom
 audits. Historical full-stream endpoints remain mandatory when explicitly
 requested with `--with-streams`.
 
-Funding, the public checkpoint and the reachable physical-storage
-correspondence remain open. These conditional public refinements do not yet
+Funding and the reachable physical-storage correspondence remain open. These conditional public refinements do not yet
 establish the full catalogue claim; coverage stays 50/74.
+
+## Current public checkpoint
+
+`prove_inv32.py --with-stream-checkpoint` checks the complete current generated
+`checkpoint()` selector `3267675585`, its internal call and both clock branches.
+The selector/body bound is `fuel+86`; the internal-call bound is `fuel+87`.
+Every call authenticates the 77-byte clone, including an equal or older clock.
+Those no-op branches return zero and preserve storage. An advancing clock passes
+the checked uint48 conversion, forwards to the complete current public release,
+and returns its captured result. Readiness is required only on that advancing
+branch. The proof retains the nested release authorization and its allocation.
+
+Eighteen actual selector fixtures cover advancing, equal and older clocks,
+prior cursors, maximal uint48 time, exact timestamp overflow, division by zero,
+insufficient outstanding funds, sum overflow, wrong callers, malformed clones,
+nonpayable rejection and nonzero ABI padding. Four repeated-call fixtures use
+`[7]`, `[1, 2, 7]`, `[1, 1, 2, 7]` and `[2, 1, 7]`; all produce the same final
+state and cumulative 21 units. All 95 earlier fixtures and recursive axiom audits
+remain required, for 117 fixtures in total.
+
+Funding, initialization and the reachable physical-storage correspondence remain
+open. These conditional generated refinements do not yet establish the full
+INV-08 frequency claim; coverage remains 50/74.
 
 ## Replay
 
