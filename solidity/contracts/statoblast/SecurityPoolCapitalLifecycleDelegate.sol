@@ -148,7 +148,7 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 			uint256 repaired,
 			uint256 takeoverReward,
 			uint256 debit
-		) = commitmentIndex.takeover(id, repairAuctionCohort.positionId, receiverOwner, commitment, minimumCommitment, demandAttoEth, liquidationPrice, conservativePrice, multiplier);
+		) = commitmentIndex.takeover(id, repairAuctionCohort.positionId, receiverOwner, commitment, minimumCommitment, demandAttoEth, liquidationPrice, conservativePrice, multiplier, isPriceValid());
 		require(takeoverReward >= minimumTakeoverReward, 'Takeover reward below minimum');
 		_recordCure(id, cured);
 		// A cure that alone repairs the source leaves nothing to take over.
@@ -182,7 +182,7 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 		}
 		receiverId = _transferTakeoverPosition(id, commitment, debit, receiver, existing, plan, receiverOwner, minimumCommitment, multiplier);
 		// A fully transferred source has the maximum sentinel price.
-		if (plan.remainingMaxPrice >= liquidationPrice) commitmentIndex.clearLiquidation(id);
+		if (isPriceValid() && plan.remainingMaxPrice >= liquidationPrice) commitmentIndex.clearLiquidation(id);
 		receiver.freeAttoRep -= receiverFreePrincipalAttoRep;
 		totalFreeAttoRep -= receiverFreePrincipalAttoRep;
 		owners[source.owner].account.freeAttoRep += debit - takeoverReward;
