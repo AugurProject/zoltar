@@ -131,6 +131,21 @@ describe('Question Data', () => {
 		assert.strictEqual(await getAnswerOptionName(client, questionId, answer), expectedName, `${context} outcome name mismatch`)
 	}
 
+	test('full signed-range interpolation matches the parity model at the uint120 tick limit', async () => {
+		const parity: ScalarParityQuestion = {
+			name: 'full signed range at maximum ticks',
+			answerUnit: '',
+			displayValueMin: -(1n << 255n),
+			displayValueMax: (1n << 255n) - 1n,
+			numTicks: (1n << 120n) - 1n,
+		}
+		const id = await createScalarParityQuestion(parity)
+		for (const tick of [0n, 1n, parity.numTicks / 2n, parity.numTicks - 1n, parity.numTicks]) {
+			const answer = combineUint256FromTwoWithInvalid(false, parity.numTicks - tick, tick)
+			await assertScalarContractMatchesParityModel(id, parity, answer, `maximum-width tick ${tick}`)
+		}
+	})
+
 	test.each(['Invalid', 'invalid', 'In valid', 'Malformed', 'malformed', 'M a l f o r m e d'])('reserves protocol outcome name %s at the contract boundary', async label => {
 		const question = await futureQuestion({ title: `Reserved label ${label}` })
 		await assert.rejects(createQuestion(client, question, sortStringArrayByKeccak(['Yes', label])), /Reserved protocol outcome label/)

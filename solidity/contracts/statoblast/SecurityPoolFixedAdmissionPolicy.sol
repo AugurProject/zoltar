@@ -12,11 +12,9 @@ contract SecurityPoolFixedAdmissionPolicy is ISecurityPoolQuestionAdmissionPolic
 	constructor(uint248 _universeId, uint256[] memory questionIds) {
 		require(questionIds.length > 0, 'Question list empty');
 		universeId = _universeId;
-		for (uint256 index; index < questionIds.length; index++) {
-			uint256 questionId = questionIds[index];
-			require(index == 0 || questionId > questionIds[index - 1], 'Choose increasing unique questions');
-			questions.push(questionId);
-		}
+		for (uint256 index = 1; index < questionIds.length; index++)
+			require(questionIds[index] > questionIds[index - 1], 'Choose increasing unique questions');
+		questions = questionIds;
 	}
 
 	function isQuestionAllowed(address, uint248 requestedUniverseId, uint256 questionId) external view returns (bool) {

@@ -2,6 +2,7 @@
 pragma solidity 0.8.39;
 
 import { DecimalStrings } from './DecimalStrings.sol';
+import { Math } from './statoblast/openOracle/openzeppelin/contracts/utils/math/Math.sol';
 
 library ScalarOutcomes {
 	uint256 internal constant DECIMALS = 18;
@@ -15,10 +16,8 @@ library ScalarOutcomes {
 		unchecked {
 			diffU = uint256(maxValue) - uint256(minValue);
 		}
-		// floor(payout * diffU / numTicks) split as diffU = q * numTicks + r. Since
-		// payout <= numTicks, q * payout <= diffU and remainderProduct < numTicks ** 2 <= 2 ** 240.
-		uint256 remainderProduct = (diffU % numTicks) * payout;
-		uint256 scalarValueU = (diffU / numTicks) * payout + remainderProduct / numTicks;
+		// Full-precision interpolation rounds down; payout <= numTicks keeps the result within diffU.
+		uint256 scalarValueU = Math.mulDiv(payout, diffU, numTicks);
 		int256 scalarValue;
 		unchecked {
 			scalarValue = int256(uint256(minValue) + scalarValueU);
@@ -28,7 +27,7 @@ library ScalarOutcomes {
 		// Ticks closer together than one 18-decimal unit can floor to the same
 		// displayed value. Name every such inexact tick by its index so distinct
 		// answers never share a label; exact values are already unique.
-		if (diffU < numTicks && remainderProduct % numTicks != 0) {
+		if (diffU < numTicks && mulmod(diffU, payout, numTicks) != 0) {
 			label = string.concat(label, ' (tick ', DecimalStrings.toString(payout), ' of ', DecimalStrings.toString(numTicks), ')');
 		}
 		return label;
