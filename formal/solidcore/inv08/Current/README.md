@@ -79,12 +79,40 @@ python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-stream-sea
 ```
 
 This is a helper refinement, not the complete INV-08 claim. Generated
-correspondence for funding, integral/preview, release and the two-schedule
+correspondence for funding, preview, release and the two-schedule
 public checkpoint remains open. `--with-streams` still requests its original
 full endpoint and scenarios; combining it with `--with-stream-search` does not
 suppress that obligation. The earlier bindings retain their original source
 checks. Moved generic midpoint and boundary declarations retain their names,
 statements and proofs.
+
+## Current generated integral helper
+
+The complete current `_integral` helper now passes through its storage-reference
+ABI, including both 48-bit parameter cleanups, the captured expiry alias and
+its return expression, with `fuel+3` for the body and `fuel+4` for the call.
+`Inv08.MainIntegral.call` computes
+`(latestRate - expiredRate) * timestamp + expiredWeight` under the rate-order
+and uint256 representability premises. It preserves caller storage, memory and
+locals except for the requested return targets. Physical reads use the current
+packed schedule header, expiry mapping and three-field expiry layout.
+
+```bash
+python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-stream-integral
+```
+
+Seven actual-body fixtures cover the empty schedule, rate difference, final
+expiry, second schedule base, a large timestamp/product, rate underflow and
+product overflow. The last two retain the exact arithmetic panic. The recursive
+axiom audit permits only standard Lean axioms and native Boolean equality
+checks. The arithmetic and interpreter execution lemmas use only standard
+axioms. The generic member-read extraction preserves the search theorem's
+statement and physical read premises.
+
+This is a helper refinement, not the full INV-08 checkpoint-frequency claim.
+Funding, preview/release, the public two-schedule checkpoint and their reachable
+storage correspondence remain open. `--with-streams` still requests the full
+original endpoint and scenarios, including when either helper flag is supplied.
 
 ## Replay
 

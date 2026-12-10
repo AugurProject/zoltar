@@ -1,5 +1,6 @@
 import Inv08MainStorage
 import Inv08ReleaseQuote
+import Inv08StorageRefReads
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.MainExpiry
 open Expiry
@@ -55,23 +56,8 @@ theorem records (c : Context) (state : State) (base last : Nat) (domain : last<2
 theorem readMember (c : Context) (r : Runtime) (base i value : Nat) (I : i<R)
     (pointer : r.lookupLocal? "schedule"=some (scheduleRef base))
     (load : r.loadStorageBasePath c (.slot base scheduleLayout) [.word i]=.ok (.word value)) :
-    Inv40.Reads c r (memberP i).value value := by
-  have baseLookup : r.lookupStorageBase? "schedule"=some (.slot base scheduleLayout) := by
-    simp [Runtime.lookupStorageBase?,pointer,scheduleRef]
-  intro fuel enough
-  change 3≤fuel at enough
-  obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le enough
-  rw [Nat.add_comm]
-  change Expr.evalFuel (n+3) c r (.index (.var "schedule") (.word i))=_
-  rw [Expr.evalFuel]
-  simp only [Expr.hasStorageRoot,Expr.hasStorageRefRoot,baseLookup,Option.isSome_some,Bool.false_eq_true,ite_false,ite_true]
-  rw [Expr.resolveLValueFuel,Expr.resolveLValueFuel,baseLookup]
-  simp only [bindOk]
-  rw [Expr.evalFuel,show normWord i=i from Nat.mod_eq_of_lt I]
-  change (do let v ← liftM ((ResolvedLValue.storageSlotPath base scheduleLayout [.word i]).read c r)
-             pure (v,r) : SolI (Value × Runtime))=_
-  simp only [ResolvedLValue.read,ResolvedLValue.readRaw,load,Bind.bind,Except.bind]
-  rfl
+    Inv40.Reads c r (memberP i).value value :=
+  RefReads.member c r "schedule" base scheduleLayout i value I pointer load
 
 theorem readEnd (c : Context) (r : Runtime) (base : Nat) (name : String) (id value : Nat)
     (pointer : r.lookupLocal? "schedule"=some (scheduleRef base))

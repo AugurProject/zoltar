@@ -81,6 +81,16 @@ class OptionalModels(unittest.TestCase):
                           'Inv01Generated', 'Inv02Proved', 'Inv27Generated', 'Inv40MainProved'):
             self.assertNotIn(unrelated, compiled)
 
+    def test_stream_integral_requires_current_reference_helper_without_claiming_frequency(self):
+        compiled = self.compile_group([
+            'contracts/statoblast/SecurityPoolCapitalFeeStreams.sol/SecurityPoolCapitalFeeStreams.lean',
+        ], with_stream_integral=True)
+        self.assertLessEqual({'Inv08MainIntegralProved', 'Inv08MainIntegralCall', 'Inv08MainIntegralExecution',
+                              'Inv08MainIntegralReads', 'Inv08MainIntegralStorage', 'Inv08StorageRefReads'}, compiled)
+        for unrelated in ('Inv08Proved', 'Inv08Scenario', 'Inv08SearchBinding', 'Inv08SearchBody',
+                          'Inv08MainSearchProved', 'Inv01Generated', 'Inv02Proved', 'Inv27Generated', 'Inv40MainProved'):
+            self.assertNotIn(unrelated, compiled)
+
     def test_partial_scalar_flag_does_not_replace_an_explicit_full_label_request(self):
         compiled = self.compile_group([
             'contracts/ZoltarQuestionData.sol/ZoltarQuestionData.lean',
@@ -115,16 +125,17 @@ class OptionalModels(unittest.TestCase):
         ]
         expected = {'Inv01PriceBoundary', 'Inv02Proved', 'Inv08Proved', 'Inv08Scenario', 'Inv27Proved',
                     'Inv40MainProved'} | {f'Inv{number:02d}Proved' for number in range(3, 8)}
-        for partial in (False, True):
-            with self.subTest(with_stream_search=partial):
+        for partial in (None, 'with_stream_search', 'with_stream_integral'):
+            with self.subTest(partial=partial):
                 flags = {'with_streams': True}
                 if partial:
-                    flags['with_stream_search'] = True
+                    flags[partial] = True
                 compiled = self.compile_group(models, **flags)
                 self.assertLessEqual(expected, compiled)
                 self.assertIn('Inv08SearchBinding', compiled)
                 if partial:
-                    self.assertIn('Inv08MainSearchProved', compiled)
+                    endpoint = 'Inv08MainSearchProved' if partial == 'with_stream_search' else 'Inv08MainIntegralProved'
+                    self.assertIn(endpoint, compiled)
 
 
 if __name__ == '__main__':
