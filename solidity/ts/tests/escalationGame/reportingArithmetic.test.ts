@@ -56,3 +56,52 @@ test('ordinary payout and burn split exactly at any boundary, including reward-c
 			expect(burn).toBe(wholeB)
 		}
 })
+
+test('threshold decisions preserve full-width balances, equality, and zero thresholds', async () => {
+	const maximum = (1n << 256n) - 1n
+	for (const a of [0n, 1n, maximum / 2n, maximum])
+		for (const b of [0n, 1n, maximum / 2n, maximum])
+			for (const c of [0n, 1n, maximum / 2n, maximum]) {
+				const balances = [a, b, c] as const
+				for (const threshold of new Set([0n, 1n, a, b, c, maximum])) {
+					const nonDecision = balances.filter(balance => balance >= threshold).length >= 2
+					const maximumBalance = balances.reduce((highest, balance) => (balance > highest ? balance : highest), 0n)
+					const leaderCount = balances.filter(balance => balance === maximumBalance).length
+					let expected = 3
+					if (!nonDecision) {
+						if (maximumBalance === 0n) expected = 0
+						else if (leaderCount === 1) expected = balances.indexOf(maximumBalance)
+					}
+					expect(await client.readContract({ abi: artifact.abi, address, functionName: 'resolveQuestion', args: [balances, threshold] })).toBe(BigInt(expected))
+					expect(await client.readContract({ abi: artifact.abi, address, functionName: 'hasReachedNonDecision', args: [balances, threshold] })).toBe(nonDecision)
+				}
+			}
+})
+
+test('deposit tie trimming matches the capped-deposit model for every selected outcome', async () => {
+	const maximum = (1n << 256n) - 1n
+	for (const balances of [
+		[0n, 1n, 7n],
+		[7n, 7n, 0n],
+		[maximum - 3n, maximum - 2n, maximum - 1n],
+	] as const) {
+		for (const [outcome, current] of balances.entries()) {
+			for (const threshold of new Set([current, ...balances.filter(balance => balance >= current), maximum])) {
+				for (const requested of new Set([1n, 7n, threshold - current, maximum])) {
+					const accepted = requested < threshold - current ? requested : threshold - current
+					const result = current + accepted
+					const maximumBefore = balances.reduce((highest, balance) => (balance > highest ? balance : highest), 0n)
+					const otherHasMaximum = balances.some((balance, index) => index !== outcome && balance === maximumBefore)
+					const trim = result === maximumBefore && otherHasMaximum && maximumBefore < threshold ? 1n : 0n
+					const read = () => client.readContract({ abi: artifact.abi, address, functionName: 'computeAcceptedDepositAmount', args: [BigInt(outcome), requested, threshold, balances] })
+					if (accepted < trim) await expect(read()).rejects.toThrow()
+					else {
+						const [actualAccepted, actualBalance] = await read()
+						expect(actualAccepted).toBe(accepted - trim)
+						expect(actualBalance).toBe(result - trim)
+					}
+				}
+			}
+		}
+	}
+})

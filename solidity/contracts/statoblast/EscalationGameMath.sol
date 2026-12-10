@@ -45,9 +45,10 @@ library EscalationGameMath {
 		newBalanceAttoRep = currentBalanceAttoRep + acceptedAmountAttoRep;
 		// The caller requires the amount offered to meet the start bond, so a capped amount fills the
 		// outcome. The tie trim below may then leave a start-bond report one attoREP under the bond.
-		uint256 maxBalanceAttoRep = _maxOutcomeBalance(balancesAttoRep[0], balancesAttoRep[1], balancesAttoRep[2]);
-		bool otherHasMax = _otherOutcomeHasBalance(outcomeIndex, balancesAttoRep[0], balancesAttoRep[1], balancesAttoRep[2], maxBalanceAttoRep);
-		if (newBalanceAttoRep == maxBalanceAttoRep && otherHasMax && maxBalanceAttoRep < nonDecisionThresholdAttoRep) {
+		uint256 maximumOtherBalanceAttoRep = _maxOtherOutcomeBalance(outcomeIndex, balancesAttoRep);
+		if (
+			newBalanceAttoRep == maximumOtherBalanceAttoRep && maximumOtherBalanceAttoRep < nonDecisionThresholdAttoRep
+		) {
 			acceptedAmountAttoRep -= 1;
 			newBalanceAttoRep = currentBalanceAttoRep + acceptedAmountAttoRep;
 		}
@@ -89,9 +90,7 @@ library EscalationGameMath {
 	}
 
 	function resolveQuestion(uint256[3] memory balancesAttoRep, uint256 currentTotalCostAttoRep) internal pure returns (BinaryOutcomes.BinaryOutcome) {
-		if (
-			_countBalancesAtLeast(balancesAttoRep[0], balancesAttoRep[1], balancesAttoRep[2], currentTotalCostAttoRep) >= 2
-		) {
+		if (medianBalanceAttoRep(balancesAttoRep) >= currentTotalCostAttoRep) {
 			return BinaryOutcomes.BinaryOutcome.None;
 		}
 		if (balancesAttoRep[0] == 0 && balancesAttoRep[1] == 0 && balancesAttoRep[2] == 0) {
@@ -101,8 +100,7 @@ library EscalationGameMath {
 	}
 
 	function hasReachedNonDecision(uint256[3] memory balancesAttoRep, uint256 nonDecisionThresholdAttoRep) internal pure returns (bool) {
-		return
-			_countBalancesAtLeast(balancesAttoRep[0], balancesAttoRep[1], balancesAttoRep[2], nonDecisionThresholdAttoRep) >= 2;
+		return medianBalanceAttoRep(balancesAttoRep) >= nonDecisionThresholdAttoRep;
 	}
 
 	function medianBalanceAttoRep(uint256[3] memory balancesAttoRep) internal pure returns (uint256 medianAttoRep) {
@@ -158,24 +156,10 @@ library EscalationGameMath {
 		}
 	}
 
-	function _countBalancesAtLeast(uint256 invalidBalanceAttoRep, uint256 yesBalanceAttoRep, uint256 noBalanceAttoRep, uint256 threshold) private pure returns (uint8 count) {
-		if (invalidBalanceAttoRep >= threshold) count += 1;
-		if (yesBalanceAttoRep >= threshold) count += 1;
-		if (noBalanceAttoRep >= threshold) count += 1;
-	}
-
-	function _maxOutcomeBalance(uint256 invalidBalanceAttoRep, uint256 yesBalanceAttoRep, uint256 noBalanceAttoRep) private pure returns (uint256 maximumBalanceAttoRep) {
-		maximumBalanceAttoRep = invalidBalanceAttoRep;
-		if (yesBalanceAttoRep > maximumBalanceAttoRep) maximumBalanceAttoRep = yesBalanceAttoRep;
-		if (noBalanceAttoRep > maximumBalanceAttoRep) maximumBalanceAttoRep = noBalanceAttoRep;
-	}
-
-	function _otherOutcomeHasBalance(uint256 outcomeIndex, uint256 invalidBalanceAttoRep, uint256 yesBalanceAttoRep, uint256 noBalanceAttoRep, uint256 targetBalanceAttoRep) private pure returns (bool) {
-		if (outcomeIndex == 0)
-			return yesBalanceAttoRep == targetBalanceAttoRep || noBalanceAttoRep == targetBalanceAttoRep;
-		if (outcomeIndex == 1)
-			return invalidBalanceAttoRep == targetBalanceAttoRep || noBalanceAttoRep == targetBalanceAttoRep;
-		return invalidBalanceAttoRep == targetBalanceAttoRep || yesBalanceAttoRep == targetBalanceAttoRep;
+	function _maxOtherOutcomeBalance(uint256 outcomeIndex, uint256[3] memory balancesAttoRep) private pure returns (uint256) {
+		if (outcomeIndex == 0) return Math.max(balancesAttoRep[1], balancesAttoRep[2]);
+		if (outcomeIndex == 1) return Math.max(balancesAttoRep[0], balancesAttoRep[2]);
+		return Math.max(balancesAttoRep[0], balancesAttoRep[1]);
 	}
 
 	function _getStrictLeaderOrNone(uint256 invalidBalanceAttoRep, uint256 yesBalanceAttoRep, uint256 noBalanceAttoRep) private pure returns (BinaryOutcomes.BinaryOutcome) {
