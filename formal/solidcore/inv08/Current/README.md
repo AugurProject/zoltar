@@ -79,7 +79,7 @@ python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-stream-sea
 ```
 
 This is a helper refinement, not the complete INV-08 claim. Generated
-correspondence for funding, preview, release and the two-schedule
+correspondence for funding, release and the two-schedule
 public checkpoint remains open. `--with-streams` still requests its original
 full endpoint and scenarios; combining it with `--with-stream-search` does not
 suppress that obligation. The earlier bindings retain their original source
@@ -110,9 +110,39 @@ axioms. The generic member-read extraction preserves the search theorem's
 statement and physical read premises.
 
 This is a helper refinement, not the full INV-08 checkpoint-frequency claim.
-Funding, preview/release, the public two-schedule checkpoint and their reachable
+Funding, release, the public two-schedule checkpoint and their reachable
 storage correspondence remain open. `--with-streams` still requests the full
 original endpoint and scenarios, including when either helper flag is supplied.
+
+## Current generated preview helper
+
+`Inv08.MainPreview.call` executes the complete current `_preview` through its
+storage-reference ABI. It checks the global release clock, calls the verified
+expiry search, snapshots duration and cursor in generated order, calls the
+verified integral helper and returns `(integral - cursor) / duration` with the
+selected expiry. The body uses `fuel+63`; the internal call uses `fuel+64`.
+It preserves storage and memory, restoring caller locals except for return
+targets. Reads use the actual packed schedule and released-time fields.
+
+```bash
+python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-stream-preview
+```
+
+The `Ready` premises state fitting and forward time, ordered released/last IDs
+and funded expiry ends, a released expiry that is zero or already reached,
+ordered rate subtraction, a fitting integral, cursor at most integral and
+positive duration. This helper proof does not yet derive
+those premises from physically stored reachable funding history. The source
+projection already derives the analogous arithmetic bounds from reachability;
+the remaining funding and release correspondence must connect those layers.
+
+Eleven actual-body fixtures cover empty and active schedules, exact expiry,
+rounding, prior cursor, settled history, both schedule bases and the exact
+backwards-time error, division-by-zero panic, cursor-underflow panic and integral
+overflow panic. The entrypoint also retains all fifteen search/integral fixtures
+and their recursive axiom audits. The full INV-08 public checkpoint claim remains
+open, and `--with-streams` still requests its original endpoint and scenarios
+when combined with any helper flags.
 
 ## Replay
 

@@ -91,6 +91,17 @@ class OptionalModels(unittest.TestCase):
                           'Inv08MainSearchProved', 'Inv01Generated', 'Inv02Proved', 'Inv27Generated', 'Inv40MainProved'):
             self.assertNotIn(unrelated, compiled)
 
+    def test_stream_preview_requires_full_current_query_chain_without_claiming_frequency(self):
+        compiled = self.compile_group([
+            'contracts/statoblast/SecurityPoolCapitalFeeStreams.sol/SecurityPoolCapitalFeeStreams.lean',
+        ], with_stream_preview=True)
+        self.assertLessEqual({'Inv08MainPreviewProved', 'Inv08MainPreviewCall', 'Inv08MainPreviewExecution',
+                              'Inv08MainPreviewShape', 'Inv08MainPreviewStorage', 'Inv08MainPreviewOutput',
+                              'Inv08MainSearchProved', 'Inv08MainIntegralProved'}, compiled)
+        for unrelated in ('Inv08Proved', 'Inv08Scenario', 'Inv08SearchBinding', 'Inv08SearchBody',
+                          'Inv01Generated', 'Inv02Proved', 'Inv27Generated', 'Inv40MainProved'):
+            self.assertNotIn(unrelated, compiled)
+
     def test_partial_scalar_flag_does_not_replace_an_explicit_full_label_request(self):
         compiled = self.compile_group([
             'contracts/ZoltarQuestionData.sol/ZoltarQuestionData.lean',
@@ -125,17 +136,17 @@ class OptionalModels(unittest.TestCase):
         ]
         expected = {'Inv01PriceBoundary', 'Inv02Proved', 'Inv08Proved', 'Inv08Scenario', 'Inv27Proved',
                     'Inv40MainProved'} | {f'Inv{number:02d}Proved' for number in range(3, 8)}
-        for partial in (None, 'with_stream_search', 'with_stream_integral'):
-            with self.subTest(partial=partial):
-                flags = {'with_streams': True}
-                if partial:
-                    flags[partial] = True
+        endpoints = {'with_stream_search': 'Inv08MainSearchProved',
+                     'with_stream_integral': 'Inv08MainIntegralProved',
+                     'with_stream_preview': 'Inv08MainPreviewProved'}
+        for helpers in ((), ('with_stream_search',), ('with_stream_integral',), ('with_stream_preview',),
+                        tuple(endpoints)):
+            with self.subTest(helpers=helpers):
+                flags = {'with_streams': True, **dict.fromkeys(helpers, True)}
                 compiled = self.compile_group(models, **flags)
                 self.assertLessEqual(expected, compiled)
                 self.assertIn('Inv08SearchBinding', compiled)
-                if partial:
-                    endpoint = 'Inv08MainSearchProved' if partial == 'with_stream_search' else 'Inv08MainIntegralProved'
-                    self.assertIn(endpoint, compiled)
+                self.assertLessEqual({endpoints[helper] for helper in helpers}, compiled)
 
 
 if __name__ == '__main__':
