@@ -144,6 +144,9 @@ abstract contract SecurityPoolCapitalState {
 	function forkAuthority() public view returns (address) {
 		return SecurityPoolBoundClones.boundAddress(9, CAPITAL_BINDING_WORDS);
 	}
+	function _requireOpen() internal view {
+		require(!importing && zoltar().getForkTime(universeId()) == 0, 'Capital universe inactive');
+	}
 	/// @dev Only an accepted positive price sets a nonzero validity end.
 	function isPriceValid() public view returns (bool) {
 		return block.timestamp < priceValidUntil;

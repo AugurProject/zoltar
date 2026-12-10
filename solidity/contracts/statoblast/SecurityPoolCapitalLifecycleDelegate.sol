@@ -257,9 +257,6 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 		commitmentIndex.replace(id, rep, commitment, maxPrice);
 		if (commitment == 0 || (isPriceValid() && maxPrice >= liquidationPrice)) commitmentIndex.clearLiquidation(id);
 	}
-	function _requireOpen() private view {
-		require(!importing && zoltar().getForkTime(universeId()) == 0, 'Capital universe inactive');
-	}
 	function _requiredRep(uint256 commitment, uint256 health, uint256 multiplier) private view returns (uint256) {
 		return requiredRepOf(commitment, ownerConservativePrice(_capitalOwner()), multiplier, health);
 	}
